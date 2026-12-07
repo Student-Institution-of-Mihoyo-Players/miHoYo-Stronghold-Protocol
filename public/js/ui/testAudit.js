@@ -29,20 +29,34 @@ export function explainTestDetail(detail) {
   const kind = bar < 0 ? detail : detail.slice(0, bar);
   let params = {};
   if (bar >= 0) {
-    try { params = JSON.parse(detail.slice(bar + 1)); } catch { params = {}; }
+    try {
+      params = JSON.parse(detail.slice(bar + 1));
+    } catch {
+      params = {};
+    }
   }
   if (!params || typeof params !== 'object') params = {};
   switch (kind) {
-    case 'shop': return t('这一级商店要 {chess} 个干员和 {item} 个装备', params);
-    case 'round': return t('回合只能是 1 到 {hi}', params);
-    case 'layers': return t('层数不能减少');
-    case 'timers': return t('作战进行中不能开关计时');
-    case 'bond': return t('这个盟约不能在本模式使用');
-    case 'chessUnknown': return t('当前对局没有这个干员');
-    case 'chessDiy': return t('这个自选干员槽位还没有填入干员');
-    case 'bondChoice': return t('请先选择本局盟约分组');
-    case 'chessBanned': return t('这个干员所属盟约在本局已被禁用');
-    default: return '';
+    case 'shop':
+      return t('这一级商店要 {chess} 个干员和 {item} 个装备', params);
+    case 'round':
+      return t('回合只能是 1 到 {hi}', params);
+    case 'layers':
+      return t('层数不能减少');
+    case 'timers':
+      return t('作战进行中不能开关计时');
+    case 'bond':
+      return t('这个盟约不能在本模式使用');
+    case 'chessUnknown':
+      return t('当前对局没有这个干员');
+    case 'chessDiy':
+      return t('这个自选干员槽位还没有填入干员');
+    case 'bondChoice':
+      return t('请先选择本局盟约分组');
+    case 'chessBanned':
+      return t('这个干员所属盟约在本局已被禁用');
+    default:
+      return '';
   }
 }
 
@@ -65,6 +79,8 @@ export function testRefusalText(err) {
 export function formatAuditLine(entry, name) {
   const e = entry || {};
   const who = name || e.playerId || '';
-  const result = e.ok ? t('成功') : (explainTestDetail(e.detail) || (e.code && Object.hasOwn(ERR_TEXT, e.code) ? t(ERR_TEXT[e.code]) : (e.code || '')));
+  const result = e.ok
+    ? t('成功')
+    : explainTestDetail(e.detail) || (e.code && Object.hasOwn(ERR_TEXT, e.code) ? t(ERR_TEXT[e.code]) : e.code || '');
   return `${e.seq} ${who} ${matchClock(e.at)} ${e.cmd} ${result}`;
 }

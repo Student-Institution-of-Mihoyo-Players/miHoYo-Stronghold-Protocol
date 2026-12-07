@@ -28,21 +28,31 @@ import { t, tParts } from '../../../shared/i18n.js';
 export const factionDescId = (scope, type) => `${scope}-fdesc-${String(type).replace(/[^A-Za-z0-9_-]/g, '_')}`;
 
 /** What a 特训敌人 tooltip keeps clear of: the leader block — the portrait with its tag, and each line of its text. */
-export const leaderBlockOf = (el) => el.closest('.brief-enemy')?.querySelectorAll('.brief-boss, .brief-boss__text > *') || [];
+export const leaderBlockOf = (el) =>
+  el.closest('.brief-enemy')?.querySelectorAll('.brief-boss, .brief-boss__text > *') || [];
 
 /** A faction's name with a break opportunity after each '/' (「特训敌人/飞行」: English 「Tactical Training/Flying」 broke
  * inside 「Flying」, a slash between letters giving none — §35.51 review); its text and accessible name unchanged. */
-const slashBreaks = (s) => String(s).split('/').flatMap((part, i) => (i ? [html`/<wbr />`, part] : [part]));
+const slashBreaks = (s) =>
+  String(s)
+    .split('/')
+    .flatMap((part, i) => (i ? [html`/<wbr />`, part] : [part]));
 
 /** Round, abilities and battlefield for the 规程 leader: the tooltip, and an .sr-only copy on the button. */
 function leaderDetails({ mode, pub, boss, stage, pool }) {
-  const when = tParts('第 {r} 回合 · 最终攻势', { r: html`<b class="num">${mode?.bossRound ?? pub.lastRound ?? 14}</b>` });
+  const when = tParts('第 {r} 回合 · 最终攻势', {
+    r: html`<b class="num">${mode?.bossRound ?? pub.lastRound ?? 14}</b>`,
+  });
   const abilities = Array.isArray(boss?.abilities) ? boss.abilities.slice(0, 3) : [];
   return html`<div class="reg-boss__tipbody">
     <span class="brief-boss__when">${when}</span>
-    ${abilities.length ? html`<ul class="reg-boss__abil">
+    ${
+      abilities.length
+        ? html`<ul class="reg-boss__abil">
       ${abilities.map((a, i) => html`<li key=${i}><${RichText} text=${a} /></li>`)}
-    </ul>` : null}
+    </ul>`
+        : null
+    }
     <span class="brief-stage"><${Icon} name="rook" /><b class="brief-stage__name">${stage?.name || pub.stageId || '—'}</b>${pool ? html`<span class="brief-stage__pool">${pool}</span>` : null}</span>
   </div>`;
 }
@@ -55,8 +65,11 @@ function regulationEnemies({ boss, bossEnemy, m, mode, pub, stage, pool, types, 
       <${Tooltip} text=${leaderDetails({ mode, pub, boss, stage, pool })} tap=${true} block=${true} class="reg-boss__tt" tipClass="reg-boss__tip">
         <button type="button" class="brief-boss reg-boss">
           <div class="brief-boss__art">
-            ${bossEnemy ? html`<${Img} src=${enemyIconUrl(m, boss.enemyKey)} class="brief-boss__img" fallback=${html`<span class="brief-boss__q">?</span>`} />`
-              : html`<span class="brief-boss__q">?</span>`}
+            ${
+              bossEnemy
+                ? html`<${Img} src=${enemyIconUrl(m, boss.enemyKey)} class="brief-boss__img" fallback=${html`<span class="brief-boss__q">?</span>`} />`
+                : html`<span class="brief-boss__q">?</span>`
+            }
           </div>
           <div class="brief-boss__text">
             <span class="brief-boss__tag">${t('敌方领袖')}</span>
@@ -66,8 +79,11 @@ function regulationEnemies({ boss, bossEnemy, m, mode, pub, stage, pool, types, 
         </button>
       <//>
       <div class="brief-factions reg-factions">
-        ${types.length ? types.map((type) => factionCell({ type, info: factions[type], m, scope: idScope }))
-          : html`<p class="t-dim">${t('本局没有特训敌人')}</p>`}
+        ${
+          types.length
+            ? types.map((type) => factionCell({ type, info: factions[type], m, scope: idScope }))
+            : html`<p class="t-dim">${t('本局没有特训敌人')}</p>`
+        }
       </div>
     </div>
   </div>`;
@@ -123,22 +139,32 @@ export function MatchEnemies({ pub, gd, idScope = 'brief', layout = null }) {
     <div class="brief-enemy">
       <div class="brief-boss">
         <div class="brief-boss__art">
-          ${bossEnemy ? html`<${Img} src=${enemyIconUrl(m, boss.enemyKey)} class="brief-boss__img" fallback=${html`<span class="brief-boss__q">?</span>`} />`
-            : html`<span class="brief-boss__q">?</span>`}
+          ${
+            bossEnemy
+              ? html`<${Img} src=${enemyIconUrl(m, boss.enemyKey)} class="brief-boss__img" fallback=${html`<span class="brief-boss__q">?</span>`} />`
+              : html`<span class="brief-boss__q">?</span>`
+          }
         </div>
         <span class="brief-boss__tag">${t('敌方领袖')}</span>
       </div>
       <div class="brief-boss__text">
         <h2 class="brief-boss__name">${boss?.name || bossEnemy?.name || t('未知领袖')}</h2>
         <span class="brief-boss__when">${tParts('第 {r} 回合 · 最终攻势', { r: html`<b class="num">${mode?.bossRound ?? pub.lastRound ?? 14}</b>` })}</span>
-        ${Array.isArray(boss?.abilities) && boss.abilities.length ? html`<ul class="brief-boss__abil">
+        ${
+          Array.isArray(boss?.abilities) && boss.abilities.length
+            ? html`<ul class="brief-boss__abil">
           ${boss.abilities.slice(0, 3).map((a, i) => html`<li key=${i}><${RichText} text=${a} /></li>`)}
-        </ul>` : null}
+        </ul>`
+            : null
+        }
         <span class="brief-stage"><${Icon} name="rook" /><b class="brief-stage__name">${stage?.name || pub.stageId || '—'}</b>${pool ? html`<span class="brief-stage__pool">${pool}</span>` : null}</span>
       </div>
       <div class="brief-factions">
-        ${types.length ? types.map((type) => factionCell({ type, info: factions[type], m, scope: idScope }))
-          : html`<p class="t-dim">${t('本局没有特训敌人')}</p>`}
+        ${
+          types.length
+            ? types.map((type) => factionCell({ type, info: factions[type], m, scope: idScope }))
+            : html`<p class="t-dim">${t('本局没有特训敌人')}</p>`
+        }
       </div>
     </div>
   </div>`;

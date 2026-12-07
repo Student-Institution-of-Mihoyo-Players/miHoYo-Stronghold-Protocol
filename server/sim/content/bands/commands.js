@@ -7,18 +7,25 @@ const CHEST_ENEMY = 'enemy_9038_achest';
 
 const MARKS = {
   act3autochess_band12_buff(battle, ps, mark, p) {
-    const unit = ps.units.find(u => u.uid === mark.uid && isOp(u));
+    const unit = ps.units.find((u) => u.uid === mark.uid && isOp(u));
     if (!unit) return;
     let left = p.max_respawn_cnt + (p.start_dead ? 1 : 0);
-    battle.on('death', c => {
-      if (c.unit === unit && left > 0 && reviveNow(battle, c, 'command')) left--;
-    }, { priority: 12 });
-    if (p.start_dead) battle.on('battleStart', () => { if (onField(unit)) battle.kill(unit); });
+    battle.on(
+      'death',
+      (c) => {
+        if (c.unit === unit && left > 0 && reviveNow(battle, c, 'command')) left--;
+      },
+      { priority: 12 },
+    );
+    if (p.start_dead)
+      battle.on('battleStart', () => {
+        if (onField(unit)) battle.kill(unit);
+      });
   },
   act1autochess_band17_buff(battle, ps, mark, p) {
-    const unit = ps.units.find(u => u.uid === mark.uid && isOp(u));
+    const unit = ps.units.find((u) => u.uid === mark.uid && isOp(u));
     if (!unit) return;
-    battle.on('attack', c => {
+    battle.on('attack', (c) => {
       if (c.attacker === unit && onField(unit) && battle.rng() < p.prob) {
         addShieldLayer(battle, unit, `command:shield:${mark.id}`, 1);
       }
@@ -29,7 +36,7 @@ const MARKS = {
     let used = false;
     battle.on('tick', () => {
       if (used) return;
-      const enemy = battle.enemies.find(e => e.alive && bodyOnTile(e, r, c));
+      const enemy = battle.enemies.find((e) => e.alive && bodyOnTile(e, r, c));
       if (!enemy) return;
       used = true;
       battle.applyStatus(enemy, 'fear', { duration: p.fear, source: null });
@@ -37,30 +44,36 @@ const MARKS = {
     });
   },
   act3autochess_band22_buff(battle, ps, mark) {
-    const unit = ps.units.find(u => u.uid === mark.uid && isOp(u));
-    const reserve = ps.units.find(u => u.commandReserveFor === mark.uid);
+    const unit = ps.units.find((u) => u.uid === mark.uid && isOp(u));
+    const reserve = ps.units.find((u) => u.commandReserveFor === mark.uid);
     if (!unit) return;
     let used = false;
-    battle.on('damaged', c => {
-      if (used || c.target !== unit || !(c.amount > 0)) return;
-      used = true;
-      if (unit.alive) battle.kill(unit);
-      if (!reserve) return;
-      // [ASSUMED] The summoned reserve replaces the knocked-down body's tile for the rest of this battle.
-      // The owned board and bench stay intact; the ordinary knock-down hooks above still run.
-      if (unit.alive) battle.retreat(unit, { permanent: true });
-      unit.removed = true;
-      unit.respawnAt = Infinity;
-      reserve.deferDeploy = false;
-      battle.redeploy(reserve, { free: true });
-    }, { priority: -100 });
+    battle.on(
+      'damaged',
+      (c) => {
+        if (used || c.target !== unit || !(c.amount > 0)) return;
+        used = true;
+        if (unit.alive) battle.kill(unit);
+        if (!reserve) return;
+        // [ASSUMED] The summoned reserve replaces the knocked-down body's tile for the rest of this battle.
+        // The owned board and bench stay intact; the ordinary knock-down hooks above still run.
+        if (unit.alive) battle.retreat(unit, { permanent: true });
+        unit.removed = true;
+        unit.respawnAt = Infinity;
+        reserve.deferDeploy = false;
+        battle.redeploy(reserve, { free: true });
+      },
+      { priority: -100 },
+    );
   },
 };
 
 function installChest(battle, ps, mark) {
   const [r, c] = battle.mapTile(ps, mark.row, mark.col);
   // touched = an enemy overlapped the tile this battle (the mark must not return). spawned = the device stood.
-  let touched = false, spawned = false, chest = null;
+  let touched = false,
+    spawned = false,
+    chest = null;
   battle.on('battleStart', () => {
     const rec = battle.data.raw.enemies?.[CHEST_ENEMY];
     // Ally device, not spawnEnemy: the touch scan walks battle.enemies and must not see the chest itself.
@@ -70,7 +83,11 @@ function installChest(battle, ps, mark) {
     chest = battle.spawnDevice(CHEST_ENEMY, r, c, { hp, atk: 0, blockCnt: 0, name: rec?.name });
     if (!chest) return;
     spawned = true;
-    battle.addBuff(chest, { key: 'command:chest', flags: { untargetable: true, invulnerable: true, noMove: true }, persist: true });
+    battle.addBuff(chest, {
+      key: 'command:chest',
+      flags: { untargetable: true, invulnerable: true, noMove: true },
+      persist: true,
+    });
   });
   battle.on('tick', () => {
     if (touched || !spawned) return;
@@ -79,7 +96,8 @@ function installChest(battle, ps, mark) {
     // A kill on this tick (allies strike before the tick hook) still touched the tile. Dead enemies from
     // earlier ticks are already compacted out. [ASSUMED] one sample after movement: no enemy here moves
     // far enough in a 1/30 s tick to cross the overlap and leave it.
-    if (!battle.enemies.some(e => !e.hidden && (e.alive || e.deathAt === battle.time) && bodyInRangeTile(e, r, c))) return;
+    if (!battle.enemies.some((e) => !e.hidden && (e.alive || e.deathAt === battle.time) && bodyInRangeTile(e, r, c)))
+      return;
     touched = true;
     if (chest?.alive) battle.retreat(chest, { permanent: true });
   });
@@ -96,8 +114,9 @@ function installChest(battle, ps, mark) {
 }
 
 export function installCommandMarks(battle) {
-  for (const ps of battle.players) for (const mark of ps.input.commandMarks || []) {
-    if (mark.enemyId === CHEST_ENEMY) installChest(battle, ps, mark);
-    for (const b of buffsOf(battle.data.raw.effects?.[mark.tag])) MARKS[b.bbKey]?.(battle, ps, mark, b.p);
-  }
+  for (const ps of battle.players)
+    for (const mark of ps.input.commandMarks || []) {
+      if (mark.enemyId === CHEST_ENEMY) installChest(battle, ps, mark);
+      for (const b of buffsOf(battle.data.raw.effects?.[mark.tag])) MARKS[b.bbKey]?.(battle, ps, mark, b.p);
+    }
 }

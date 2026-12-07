@@ -14,25 +14,38 @@ import { loadProfile, pinnedShaOf } from '../tools/versions/profiles.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (...p) => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
 
-test('official per-form equipment slot counts survive the regulation build', {
-  skip: !existsSync(join(ROOT, '.cache/gamedata@6f63c14e27b847ef74b53b00fe51fc322b3cd7ff/excel/activity_table.json')) && 'pinned official activity table is not installed',
-}, () => {
-  const act = readJson('.cache/gamedata@6f63c14e27b847ef74b53b00fe51fc322b3cd7ff/excel/activity_table.json').activity.AUTOCHESS.act3autochess.V3_1;
-  const chess = readJson('data/versions/act3autochess-v3_1/chess.json');
-  for (const [id, rec] of Object.entries(chess)) assert.equal(rec.equipSlotNum ?? 2, act.charChessDataDict[id].equipSlotNum, id);
-  assert.equal(chess.chess_char_5_22_a.equipSlotNum, 4);
-  assert.equal(chess.chess_char_5_22_b.equipSlotNum, 6);
-  assert.deepEqual(Object.values(chess).filter(c => c.recruitTierExempt).map(c => c.chessId), ['chess_char_5_22_a', 'chess_char_5_22_b']);
-});
+test(
+  'official per-form equipment slot counts survive the regulation build',
+  {
+    skip:
+      !existsSync(join(ROOT, '.cache/gamedata@6f63c14e27b847ef74b53b00fe51fc322b3cd7ff/excel/activity_table.json')) &&
+      'pinned official activity table is not installed',
+  },
+  () => {
+    const act = readJson('.cache/gamedata@6f63c14e27b847ef74b53b00fe51fc322b3cd7ff/excel/activity_table.json').activity
+      .AUTOCHESS.act3autochess.V3_1;
+    const chess = readJson('data/versions/act3autochess-v3_1/chess.json');
+    for (const [id, rec] of Object.entries(chess))
+      assert.equal(rec.equipSlotNum ?? 2, act.charChessDataDict[id].equipSlotNum, id);
+    assert.equal(chess.chess_char_5_22_a.equipSlotNum, 4);
+    assert.equal(chess.chess_char_5_22_b.equipSlotNum, 6);
+    assert.deepEqual(
+      Object.values(chess)
+        .filter((c) => c.recruitTierExempt)
+        .map((c) => c.chessId),
+      ['chess_char_5_22_a', 'chess_char_5_22_b'],
+    );
+  },
+);
 
 test('normalizeMirror: an empty {} becomes [] / null / stays {} by the key, its table siblings and the reference', () => {
   const mirror = {
-    table: { a: { list: [1], dict: { k: 1 } }, b: { list: {}, dict: {} } },              // the key elsewhere decides
-    effectBuffInfoDataDict: { e1: [{ key: 'x' }], e2: [{ key: 'y' }], e3: {} },           // an id table: siblings decide
-    effectInfoDataDict: { e3: { name: 'n' } },                                           // the same id, an object here
-    level: { runes: {}, checkpoints: {} },                                               // the reference decides
-    holder: { someDict: {}, n: 1 },                                                       // a …Dict name stays an object
-    mixed: { a: [1], b: { k: 1 }, mystery: {} },                                         // nothing decides
+    table: { a: { list: [1], dict: { k: 1 } }, b: { list: {}, dict: {} } }, // the key elsewhere decides
+    effectBuffInfoDataDict: { e1: [{ key: 'x' }], e2: [{ key: 'y' }], e3: {} }, // an id table: siblings decide
+    effectInfoDataDict: { e3: { name: 'n' } }, // the same id, an object here
+    level: { runes: {}, checkpoints: {} }, // the reference decides
+    holder: { someDict: {}, n: 1 }, // a …Dict name stays an object
+    mixed: { a: [1], b: { k: 1 }, mystery: {} }, // nothing decides
   };
   const ref = { level: { runes: null, checkpoints: [] } };
   const { obj, unresolved } = normalizeMirror('excel/activity_table.json', mirror, [ref]);
@@ -46,7 +59,7 @@ test('normalizeMirror: an empty {} becomes [] / null / stays {} by the key, its 
   assert.deepEqual(unresolved, ['mixed.mystery']);
 });
 
-test('normalizeMirror: the mirror\'s enemy_database { id: levels } becomes { enemies: [{ Key, Value }] }', () => {
+test("normalizeMirror: the mirror's enemy_database { id: levels } becomes { enemies: [{ Key, Value }] }", () => {
   const { obj } = normalizeMirror('levels/enemydata/enemy_database.json', { enemy_1: [{ level: 0, enemyData: {} }] });
   assert.deepEqual(obj, { enemies: [{ Key: 'enemy_1', Value: [{ level: 0, enemyData: {} }] }] });
 });
@@ -70,14 +83,25 @@ test('the 规程 profile reads Kengxxiao (6f63c14e, CN data 79.2.0) with the reg
 function levelOf(rows, extra = {}) {
   const keys = { x: 'tile_forbidden', '=': 'tile_road', S: 'tile_start', E: 'tile_end' };
   const chars = [...new Set(rows.join(''))];
-  const tiles = chars.map((c) => ({ tileKey: keys[c] ?? 'tile_floor', passableMask: c === 'x' ? 'FLY_ONLY' : 'ALL', blackboard: [] }));
+  const tiles = chars.map((c) => ({
+    tileKey: keys[c] ?? 'tile_floor',
+    passableMask: c === 'x' ? 'FLY_ONLY' : 'ALL',
+    blackboard: [],
+  }));
   return { levelId: 'test', mapData: { map: rows.map((r) => [...r].map((c) => chars.indexOf(c))), tiles }, ...extra };
 }
 const glyphAt = (lv, r, c) => lv.mapData.tiles[lv.mapData.map[lv.mapData.map.length - 1 - r][c]].tileKey;
 
 test('placeRegulationTemplate: a 5×9 normal round lands on the left road half (rows 9–12, cols 2–10) with its routes', () => {
-  const lv = levelOf(['xxxxxxxxx', 'x=======S', 'x=======x', 'x=======x', 'E=======S'],
-    { routes: [{ startPosition: { row: 0, col: 8 }, endPosition: { row: 0, col: 0 }, checkpoints: [{ position: { row: 3, col: 8 } }] }] });
+  const lv = levelOf(['xxxxxxxxx', 'x=======S', 'x=======x', 'x=======x', 'E=======S'], {
+    routes: [
+      {
+        startPosition: { row: 0, col: 8 },
+        endPosition: { row: 0, col: 0 },
+        checkpoints: [{ position: { row: 3, col: 8 } }],
+      },
+    ],
+  });
   const out = placeRegulationTemplate(lv);
   assert.equal(out.mapData.map.length, 19);
   assert.equal(out.mapData.map[0].length, 21);
@@ -94,9 +118,10 @@ test('placeRegulationTemplate: a 5×9 normal round lands on the left road half (
 
 // the 盟约 cells every 规程 stage must keep: gates S, objectives E, teleport exits O, hand slots a, temp/equipment slots A
 const KEY_GLYPHS = ['S', 'E', 'O', 'a', 'A'];
-const cellsOf = (rows, g) => rows.flatMap((line, r) => [...line].map((x, c) => (x === g ? `${r},${c}` : null)).filter(Boolean)).sort();
+const cellsOf = (rows, g) =>
+  rows.flatMap((line, r) => [...line].map((x, c) => (x === g ? `${r},${c}` : null)).filter(Boolean)).sort();
 
-test('data/versions/act3autochess-v3_1: every stage keeps 盟约\'s gates, objectives, exits, hand and temp rows', () => {
+test("data/versions/act3autochess-v3_1: every stage keeps 盟约's gates, objectives, exits, hand and temp rows", () => {
   const dir = join(ROOT, 'data', 'versions', 'act3autochess-v3_1');
   if (!existsSync(join(dir, 'stages.json'))) return;
   const ours = readJson('data', 'versions', 'act3autochess-v3_1', 'stages.json');
@@ -107,13 +132,24 @@ test('data/versions/act3autochess-v3_1: every stage keeps 盟约\'s gates, objec
     assert.deepEqual(s.size, [19, 21], id);
     for (const g of KEY_GLYPHS) assert.deepEqual(cellsOf(s.rows, g), cellsOf(covenant, g), `${id} ${g}`);
     // 盟约's own board has a teleport entrance at (8,11) for nothing a 规程 field has; the boss field's two match
-    assert.deepEqual(cellsOf(s.rows, 'I'), cellsOf(covenant, 'I').filter((p) => p !== '8,11'), `${id} I`);
+    assert.deepEqual(
+      cellsOf(s.rows, 'I'),
+      cellsOf(covenant, 'I').filter((p) => p !== '8,11'),
+      `${id} I`,
+    );
   }
 });
 
 test('composeRegulationStage: the cached 战场 m01 pieces give the built rows (skipped without the gamedata cache)', async () => {
   const { profile } = await loadProfile('act3autochess@V3_1');
-  const base = join(ROOT, '.cache', `gamedata@${sourceOfProfile(profile).cacheTag(profile.pins.default)}`, 'levels', 'activities', 'act3autochess');
+  const base = join(
+    ROOT,
+    '.cache',
+    `gamedata@${sourceOfProfile(profile).cacheTag(profile.pins.default)}`,
+    'levels',
+    'activities',
+    'act3autochess',
+  );
   if (!existsSync(join(base, 'level_act3autochess_m01', 'level_act3autochess_m01_sub_01.json'))) return;
   const read = (f) => JSON.parse(readFileSync(join(base, f), 'utf8'));
   const pieces = [1, 2, 3].map((n) => read(`level_act3autochess_m01/level_act3autochess_m01_sub_0${n}.json`));
@@ -121,9 +157,15 @@ test('composeRegulationStage: the cached 战场 m01 pieces give the built rows (
   assert.equal(out.mapData.map.length, 19);
   assert.equal(glyphAt(out, 9, 2), 'tile_end');
   assert.equal(glyphAt(out, 7, 0), 'tile_achand');
-  assert.ok(out.mapData.tiles[out.mapData.map[18 - 7][0]].blackboard.some((b) => b.key === 'isValidHand'), 'hand row marked');
+  assert.ok(
+    out.mapData.tiles[out.mapData.map[18 - 7][0]].blackboard.some((b) => b.key === 'isValidHand'),
+    'hand row marked',
+  );
   assert.equal(glyphAt(out, 8, 4), 'tile_acbag', 'the equipment row where 盟约 has its temp row');
-  assert.throws(() => composeRegulationStage(read('level_act3autochess_m01.json'), [pieces[1], pieces[0], pieces[2]]), /sub_01 is 6x21/);
+  assert.throws(
+    () => composeRegulationStage(read('level_act3autochess_m01.json'), [pieces[1], pieces[0], pieces[2]]),
+    /sub_01 is 6x21/,
+  );
 });
 
 test('data/versions/act3autochess-v3_1: regulation bond rule and editable counts (owner 2026-11-09; recordings 2026-11-12: co-op 标准 0 core, 险境+ 5 core, add-ons 5 / 2)', () => {
@@ -143,11 +185,22 @@ test('data/versions/act3autochess-v3_1: strategies keep the official bandType an
   assert.equal(list.filter((b) => b.bandType === 'GENERAL').length, 44);
   assert.equal(list.filter((b) => b.bandType === 'BONDRELEVANT').length, 17);
   // these four name their bond only in relateBondList (no <bond> in the text, no bond id in the blackboards)
-  for (const [id, bond] of [['band_egir', 'egirShip'], ['band_kjerag2', 'kjeragShip'], ['band_siracusa', 'siracusaShip'], ['band_iberia', 'iberiaShip']]) {
+  for (const [id, bond] of [
+    ['band_egir', 'egirShip'],
+    ['band_kjerag2', 'kjeragShip'],
+    ['band_siracusa', 'siracusaShip'],
+    ['band_iberia', 'iberiaShip'],
+  ]) {
     assert.deepEqual(bands[id].bondIds, [bond], id);
   }
-  assert.ok(list.filter((b) => b.bandType === 'BONDRELEVANT').every((b) => b.bondIds.length === 1), 'every 盟约型策略 has its bond');
-  assert.ok(list.every((b) => !('relateBondIds' in b)), 'relateBondList is folded into bondIds');
+  assert.ok(
+    list.filter((b) => b.bandType === 'BONDRELEVANT').every((b) => b.bondIds.length === 1),
+    'every 盟约型策略 has its bond',
+  );
+  assert.ok(
+    list.every((b) => !('relateBondIds' in b)),
+    'relateBondList is folded into bondIds',
+  );
   // the default data has no bandType (older seasons keep their exact shape)
   const def = readJson('data/bands.json');
   assert.ok(Object.values(def).every((b) => !('bandType' in b)));

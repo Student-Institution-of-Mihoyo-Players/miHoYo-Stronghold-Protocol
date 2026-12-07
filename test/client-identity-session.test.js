@@ -18,14 +18,23 @@ function storage(seed = {}) {
 
 function nextEvent(net, type) {
   return new Promise((resolve, reject) => {
-    const off = net.on(type, (value) => { clearTimeout(timer); off(); resolve(value); });
-    const timer = setTimeout(() => { off(); reject(new Error(`Timed out waiting for ${type}`)); }, 2000);
+    const off = net.on(type, (value) => {
+      clearTimeout(timer);
+      off();
+      resolve(value);
+    });
+    const timer = setTimeout(() => {
+      off();
+      reject(new Error(`Timed out waiting for ${type}`));
+    }, 2000);
   });
 }
 
 async function harness(t) {
   const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
-  const clients = [], channels = [], replaced = [];
+  const clients = [],
+    channels = [],
+    replaced = [];
   const local = storage();
   const channelName = `sp.identity.test.${process.pid}.${srv.port}`;
   t.after(async () => {
@@ -34,7 +43,8 @@ async function harness(t) {
     await srv.close();
   });
   return {
-    local, replaced,
+    local,
+    replaced,
     tab(tabId, session = storage(), setTimeout) {
       const channel = new BroadcastChannel(channelName);
       channels.push(channel);
@@ -42,7 +52,11 @@ async function harness(t) {
       return { id, session, channel };
     },
     async connect(name, tab) {
-      const net = new Net({ url: `ws://127.0.0.1:${srv.port}/ws`, WebSocket, getToken: () => tab?.id.getToken() ?? null });
+      const net = new Net({
+        url: `ws://127.0.0.1:${srv.port}/ws`,
+        WebSocket,
+        getToken: () => tab?.id.getToken() ?? null,
+      });
       clients.push(net);
       net.on('replaced', (error) => replaced.push({ name, code: error.code }));
       net.on('welcome', (welcome) => tab?.id.saveToken(welcome.token));
@@ -71,7 +85,10 @@ async function assertOnline(h, clients) {
   }
 }
 
-for (const [firstId, secondId] of [['a-tab', 'b-tab'], ['b-tab', 'a-tab']]) {
+for (const [firstId, secondId] of [
+  ['a-tab', 'b-tab'],
+  ['b-tab', 'a-tab'],
+]) {
   test(`staggered tabs ${firstId} then ${secondId} keep separate server sessions`, { timeout: 5000 }, async (t) => {
     const h = await harness(t);
     const seed = await h.connect('Seed');
@@ -79,7 +96,10 @@ for (const [firstId, secondId] of [['a-tab', 'b-tab'], ['b-tab', 'a-tab']]) {
     h.local.setItem('sp.tokens', JSON.stringify([seed.welcome.token]));
 
     const deadlines = [];
-    const holdDeadline = (fn, ms) => { assert.equal(ms, CLAIM_QUERY_MS); deadlines.push(fn); };
+    const holdDeadline = (fn, ms) => {
+      assert.equal(ms, CLAIM_QUERY_MS);
+      deadlines.push(fn);
+    };
     const first = h.tab(firstId, storage(), holdDeadline);
     const firstInit = first.id.init();
     // The first who has already been sent when the second channel is created.

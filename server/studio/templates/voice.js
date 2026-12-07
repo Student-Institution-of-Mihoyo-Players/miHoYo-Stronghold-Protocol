@@ -15,11 +15,25 @@ export default {
   slots(target, manifest) {
     if (!target || target.kind !== 'operator') return [];
     const out = [];
-    for (const [book, dub] of [['voice', 'cn'], ['voiceJp', 'jp']]) {
+    for (const [book, dub] of [
+      ['voice', 'cn'],
+      ['voiceJp', 'jp'],
+    ]) {
       const lines = manifest?.audio?.[book]?.[target.key];
       // the installation's lines of this operator (a new operator of the installation: the usual battle lines)
-      const keys = isObj(lines) ? Object.keys(lines) : book === 'voice' ? ['start', 'select', 'place', 'skill1', 'skill2', 'skill3', 'die'] : [];
-      for (const line of keys) out.push({ at: ['audio', book, target.key, line], kind: 'audioList', field: `${book}.${line}`, dir: `voice/${keyDir(target.key)}/${dub}`, base: line });
+      const keys = isObj(lines)
+        ? Object.keys(lines)
+        : book === 'voice'
+          ? ['start', 'select', 'place', 'skill1', 'skill2', 'skill3', 'die']
+          : [];
+      for (const line of keys)
+        out.push({
+          at: ['audio', book, target.key, line],
+          kind: 'audioList',
+          field: `${book}.${line}`,
+          dir: `voice/${keyDir(target.key)}/${dub}`,
+          base: line,
+        });
     }
     return out;
   },

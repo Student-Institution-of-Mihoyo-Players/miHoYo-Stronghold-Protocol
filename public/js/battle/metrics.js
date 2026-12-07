@@ -1,14 +1,17 @@
 // Browser-only, read-only combat accounting. No event history or network payloads.
 export const DAMAGE_TYPES = Object.freeze(['phys', 'arts', 'true', 'elemental']);
-const positive = (n) => Number.isFinite(n) && n > 0 ? n : 0;
+const positive = (n) => (Number.isFinite(n) && n > 0 ? n : 0);
 
 function operatorOf(source) {
   const seen = new Set();
-  while (source && source.kind === 'token' && source.ownerUnit && !seen.has(source)) { // loop-cap: distinct units in the ownerUnit chain
+  while (source && source.kind === 'token' && source.ownerUnit && !seen.has(source)) {
+    // loop-cap: distinct units in the ownerUnit chain
     seen.add(source);
     source = source.ownerUnit;
   }
-  return source?.side === 'ally' && source.ownerId != null && (source.kind === 'op' || source.kind === 'token') ? source : null;
+  return source?.side === 'ally' && source.ownerId != null && (source.kind === 'op' || source.kind === 'token')
+    ? source
+    : null;
 }
 
 /** Attach before the first tick, including silent catch-up. The simulation's own counters define effective HP loss. */
@@ -20,12 +23,24 @@ export function trackCombat(battle) {
     const u = operatorOf(source);
     if (!u) return null;
     const key = JSON.stringify([u.ownerId, u.uid != null ? `uid:${u.uid}` : `unit:${u.id}:${u.defId}`]);
-    if (!rows.has(key)) rows.set(key, {
-      key, ownerId: u.ownerId, uid: u.uid, defId: u.defId, name: u.name, kind: u.kind,
-      // B6: retain the effective body just like snapshot.unitInfo; defId alone is the original chess / DIY slot.
-      picture: { charId: u.def?.charId, isGolden: !!u.def?.golden, assets: { avatar: u.def?.avatar ?? u.def?.charId } },
-      damage: 0, healing: 0, types: Object.fromEntries(DAMAGE_TYPES.map((t) => [t, 0])),
-    });
+    if (!rows.has(key))
+      rows.set(key, {
+        key,
+        ownerId: u.ownerId,
+        uid: u.uid,
+        defId: u.defId,
+        name: u.name,
+        kind: u.kind,
+        // B6: retain the effective body just like snapshot.unitInfo; defId alone is the original chess / DIY slot.
+        picture: {
+          charId: u.def?.charId,
+          isGolden: !!u.def?.golden,
+          assets: { avatar: u.def?.avatar ?? u.def?.charId },
+        },
+        damage: 0,
+        healing: 0,
+        types: Object.fromEntries(DAMAGE_TYPES.map((t) => [t, 0])),
+      });
     return rows.get(key);
   }
   for (const u of battle.allyUnits || []) rowOf(u);
@@ -98,9 +113,15 @@ export function combineCombat(records, ownerId = null) {
     }
     for (const owner of owners) elapsed.set(owner, (elapsed.get(owner) || 0) + positive(record.seconds));
   }
-  const list = [...rows.values()].map((r) => {
-    const seconds = elapsed.get(r.ownerId) || 0;
-    return { ...r, seconds, dps: seconds > 0 ? r.damage / seconds : 0, hps: seconds > 0 ? r.healing / seconds : 0 };
-  }).sort((a, b) => b.damage - a.damage || b.healing - a.healing || a.key.localeCompare(b.key));
-  return { rows: list, damage: list.reduce((n, r) => n + r.damage, 0), healing: list.reduce((n, r) => n + r.healing, 0) };
+  const list = [...rows.values()]
+    .map((r) => {
+      const seconds = elapsed.get(r.ownerId) || 0;
+      return { ...r, seconds, dps: seconds > 0 ? r.damage / seconds : 0, hps: seconds > 0 ? r.healing / seconds : 0 };
+    })
+    .sort((a, b) => b.damage - a.damage || b.healing - a.healing || a.key.localeCompare(b.key));
+  return {
+    rows: list,
+    damage: list.reduce((n, r) => n + r.damage, 0),
+    healing: list.reduce((n, r) => n + r.healing, 0),
+  };
 }

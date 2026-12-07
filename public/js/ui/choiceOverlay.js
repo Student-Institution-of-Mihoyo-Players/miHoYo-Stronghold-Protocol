@@ -55,17 +55,27 @@ export function cardText(card, rich, rawRich = rich) {
 export function resolveSpCard(card, family) {
   const choices = data.get('choices');
   const byEffect = (list, id) => (Array.isArray(list) && id ? list.find((x) => x && x.effectId === id) : null);
-  const effectId = card.effectId || (!card.itemId && typeof card.id === 'string' && data.lookup('effects', card.id) ? card.id : null);
+  const effectId =
+    card.effectId || (!card.itemId && typeof card.id === 'string' && data.lookup('effects', card.id) ? card.id : null);
   const eff = effectId ? data.lookup('effects', effectId) : null;
-  const itemId = card.itemId || (!effectId && typeof card.id === 'string' && data.lookup('items', card.id) ? card.id : null);
+  const itemId =
+    card.itemId || (!effectId && typeof card.id === 'string' && data.lookup('items', card.id) ? card.id : null);
   const item = itemId ? data.lookup('items', itemId) : null;
-  const rawRich = (itemId && data.lookupRaw('items', itemId)?.descRaw) || (effectId && data.lookupRaw('effects', effectId)?.descRaw) || '';
+  const rawRich =
+    (itemId && data.lookupRaw('items', itemId)?.descRaw) ||
+    (effectId && data.lookupRaw('effects', effectId)?.descRaw) ||
+    '';
   const bounty = byEffect(choices?.cards?.bounty, effectId);
   const tactic = byEffect(choices?.cards?.tactic, effectId);
   const m = data.get('assets');
-  const kind = card.kind === 'item' || item ? 'item' : card.kind === 'bounty' || bounty || family === 'bounty' ? 'bounty' : 'tactic';
+  const kind =
+    card.kind === 'item' || item
+      ? 'item'
+      : card.kind === 'bounty' || bounty || family === 'bounty'
+        ? 'bounty'
+        : 'tactic';
   const enemyKey = card.enemyKey || bounty?.enemyKey || eff?.params?.enemy_id || null;
-  const team = card.team ?? tactic?.team ?? (eff?.decoIconId === 'icon_team_buff');
+  const team = card.team ?? tactic?.team ?? eff?.decoIconId === 'icon_team_buff';
   let icon = null;
   if (item) icon = itemIconUrl(m, item);
   else if (kind === 'bounty' && enemyKey) icon = enemyIconUrl(m, enemyKey);
@@ -75,8 +85,14 @@ export function resolveSpCard(card, family) {
   return {
     kind,
     name: tName(card.name) || item?.name || eff?.name || bounty?.name || tactic?.name || t('机变'),
-    desc: cardText(card, item?.descRaw || eff?.descRaw || '', rawRich) || item?.desc || eff?.desc || bounty?.desc || tactic?.desc || '',
-    tier: Number.isFinite(card.tier) ? card.tier : item?.tier ?? bounty?.tier ?? null,
+    desc:
+      cardText(card, item?.descRaw || eff?.descRaw || '', rawRich) ||
+      item?.desc ||
+      eff?.desc ||
+      bounty?.desc ||
+      tactic?.desc ||
+      '',
+    tier: Number.isFinite(card.tier) ? card.tier : (item?.tier ?? bounty?.tier ?? null),
     icon,
     team: !!team,
     coin: card.coin ?? bounty?.coin ?? eff?.enemyPrice ?? null,
@@ -139,13 +155,19 @@ export function ChoiceOverlay(props) {
   // a new draft opens expanded again
   const [collapsed, setCollapsed] = useState(false);
   const draftKey = sp ? `${sp.family}|${sp.round ?? ''}|${sp.cards?.length ?? 0}` : '';
-  useEffect(() => { setCollapsed(false); }, [draftKey]);
+  useEffect(() => {
+    setCollapsed(false);
+  }, [draftKey]);
   const armed = armedCard(sel, sp, { myId, solo, busyIdx });
   // a selection whose card cannot be picked any more (taken, the turn moved on, a pick in flight) is dropped
-  useEffect(() => { if (sel != null && armed == null) setSel(null); }, [sel, armed]);
+  useEffect(() => {
+    if (sel != null && armed == null) setSel(null);
+  }, [sel, armed]);
   useEffect(() => {
     if (armed == null) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setSel(null); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSel(null);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [armed]);
@@ -160,9 +182,15 @@ export function ChoiceOverlay(props) {
     setSel(r.armed);
     if (r.pick != null) onPick(r.pick);
   };
-  if (collapsed) return html`<${ChoicePill} sp=${sp} myId=${myId} solo=${solo} onExpand=${() => setCollapsed(false)} />`;
+  if (collapsed)
+    return html`<${ChoicePill} sp=${sp} myId=${myId} solo=${solo} onExpand=${() => setCollapsed(false)} />`;
   return html`<${ChoiceView} ...${props} armed=${armed} onTap=${tap} pfPack=${pack} pfStill=${settings?.themeMotion === false}
-    onConfirm=${() => { if (armed != null) tap(armed); }} onDisarm=${() => setSel(null)} onCollapse=${() => { setSel(null); setCollapsed(true); }} />`;
+    onConfirm=${() => {
+      if (armed != null) tap(armed);
+    }} onDisarm=${() => setSel(null)} onCollapse=${() => {
+      setSel(null);
+      setCollapsed(true);
+    }} />`;
 }
 
 /**
@@ -204,7 +232,22 @@ export function spMarks(sp, { solo }) {
  *   onTap?:(idx:number)=>void, onConfirm?:()=>void, onDisarm?:()=>void, pfPack?: any, pfStill?: boolean }} props
  *   pfPack: 规程's official pack — 乌萨斯齐心团 draws its own 机变 countdown (panel_countdown_effect_choose)
  */
-export function ChoiceView({ pub, sp, myId, solo, personal = false, busyIdx = null, total = null, armed = null, onTap = () => {}, onConfirm = () => {}, onDisarm = () => {}, onCollapse = null, pfPack = null, pfStill = false }) {
+export function ChoiceView({
+  pub,
+  sp,
+  myId,
+  solo,
+  personal = false,
+  busyIdx = null,
+  total = null,
+  armed = null,
+  onTap = () => {},
+  onConfirm = () => {},
+  onDisarm = () => {},
+  onCollapse = null,
+  pfPack = null,
+  pfStill = false,
+}) {
   if (!sp) return null;
   const fam = data.get('choices')?.families?.[sp.family] || null;
   const rawFam = data.getRaw('choices')?.families?.[sp.family] || null;
@@ -236,19 +279,36 @@ export function ChoiceView({ pub, sp, myId, solo, personal = false, busyIdx = nu
           <p class="spov__sub">${timed ? (personal ? t('休整期结束时未选择将自动选定') : t('倒计时结束后仍未选定将自动分配')) : t('选择一项（无时间限制）')}${mine == null && myTurn ? t(' · 点击卡牌选中，再次点击确认') : ''}</p>
         </div>
         <div class="spov__turn">
-          ${personal ? html`<span class="spov__turntxt is-mine">${t('从候选中选择一项战术特训')}</span>`
-            : mine != null ? html`<span class="spov__turntxt is-done"><${Icon} name="check" />${t('已完成选择')}</span>`
-            : myTurn ? html`<span class="spov__turntxt is-mine">${t('当前轮到你决策')}</span>`
-            : html`<span class="spov__turntxt is-other"><span class="spov__tw"><b>${turnName}</b><small>${t('正在决策…')}</small></span><${Icon} name="hourglass" /></span>`}
-          ${armed != null ? html`<${Button} variant="primary" size="lg" icon="check" class="spov__confirm" data-testid="sp-confirm"
-              title=${armedName ? t('确认选择「{armedName}」（再次点击卡牌亦可）', { armedName }) : t('确认选择')} onClick=${onConfirm}>${t('确认选择')}<//>` : null}
-          ${timed ? (pfPack?.doc?.prefabs?.panel_countdown_effect_choose
-            ? html`<${RegDeadlineCountdown} pack=${pfPack} deadline=${pub?.deadline} total=${total ?? null} still=${pfStill} prefabKey="panel_countdown_effect_choose" />`
-            : html`<${Countdown} deadline=${pub?.deadline} total=${total ?? undefined} size="md" />`) : null}
+          ${
+            personal
+              ? html`<span class="spov__turntxt is-mine">${t('从候选中选择一项战术特训')}</span>`
+              : mine != null
+                ? html`<span class="spov__turntxt is-done"><${Icon} name="check" />${t('已完成选择')}</span>`
+                : myTurn
+                  ? html`<span class="spov__turntxt is-mine">${t('当前轮到你决策')}</span>`
+                  : html`<span class="spov__turntxt is-other"><span class="spov__tw"><b>${turnName}</b><small>${t('正在决策…')}</small></span><${Icon} name="hourglass" /></span>`
+          }
+          ${
+            armed != null
+              ? html`<${Button} variant="primary" size="lg" icon="check" class="spov__confirm" data-testid="sp-confirm"
+              title=${armedName ? t('确认选择「{armedName}」（再次点击卡牌亦可）', { armedName }) : t('确认选择')} onClick=${onConfirm}>${t('确认选择')}<//>`
+              : null
+          }
+          ${
+            timed
+              ? pfPack?.doc?.prefabs?.panel_countdown_effect_choose
+                ? html`<${RegDeadlineCountdown} pack=${pfPack} deadline=${pub?.deadline} total=${total ?? null} still=${pfStill} prefabKey="panel_countdown_effect_choose" />`
+                : html`<${Countdown} deadline=${pub?.deadline} total=${total ?? undefined} size="md" />`
+              : null
+          }
         </div>
       </header>
-      ${onCollapse ? html`<button type="button" class="spov__collapse" data-testid="sp-collapse" onClick=${onCollapse} title=${t('收起，查看战场')}>
-        <${Icon} name="collapse" /><span>${t('收起')}</span></button>` : null}
+      ${
+        onCollapse
+          ? html`<button type="button" class="spov__collapse" data-testid="sp-collapse" onClick=${onCollapse} title=${t('收起，查看战场')}>
+        <${Icon} name="collapse" /><span>${t('收起')}</span></button>`
+          : null
+      }
       <div class=${cx('spov__grid', sp.cards.length <= 3 && 'spov__grid--3', onCollapse && 'spov__grid--collapse')}>
         ${sp.cards.map((card) => {
           const r = resolveSpCard(card, sp.family);
@@ -265,10 +325,14 @@ export function ChoiceView({ pub, sp, myId, solo, personal = false, busyIdx = nu
               <span class="spcard__icon"><${Img} src=${r.icon} fallback=${html`<${GIcon} name=${r.kind === 'bounty' ? 'target' : 'bolt'} />`} /></span>
               <span class="spcard__title">
                 <b class="spcard__name">${r.name}</b>
-                ${r.team || (r.kind === 'bounty' && r.coin) ? html`<span class="spcard__tags">
+                ${
+                  r.team || (r.kind === 'bounty' && r.coin)
+                    ? html`<span class="spcard__tags">
                   ${r.team ? html`<span class="spcard__tag spcard__tag--team">${t('全队获得')}</span>` : null}
                   ${r.kind === 'bounty' && r.coin ? html`<span class="spcard__tag spcard__tag--coin">${t('赏金 {coin}', { coin: r.coin })}</span>` : null}
-                </span>` : null}
+                </span>`
+                    : null
+                }
               </span>
             </span>
             <${RichText} text=${r.desc} class="spcard__desc" />

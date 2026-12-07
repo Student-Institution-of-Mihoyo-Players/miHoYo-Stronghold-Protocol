@@ -11,7 +11,8 @@ export const VOICE_TREES = Object.freeze({ jp: 'voiceJp', en: 'voiceEn', kr: 'vo
 const TREE = Object.freeze({ cn: 'voice', ...VOICE_TREES });
 
 /** Official and plugin operator IDs share the char_ prefix; plugins may add more segments. */
-export const isVoiceCharId = (id) => typeof id === 'string' && id.length <= 80 && /^char_[a-z0-9]+(?:_[a-z0-9]+)+$/.test(id);
+export const isVoiceCharId = (id) =>
+  typeof id === 'string' && id.length <= 80 && /^char_[a-z0-9]+(?:_[a-z0-9]+)+$/.test(id);
 
 export function sanitizeVoiceOverrides(raw) {
   const out = {};
@@ -44,7 +45,7 @@ function hasTree(audio, charId, lang) {
 export function voiceLangFor(charId, globalLang, overrides, opts) {
   const own = Object.hasOwn(overrides || {}, charId) ? overrides[charId] : null;
   const audio = opts?.audio;
-  if (audio == null) return (own === 'cn' || own === 'jp') ? own : globalLang === 'jp' ? 'jp' : 'cn';
+  if (audio == null) return own === 'cn' || own === 'jp' ? own : globalLang === 'jp' ? 'jp' : 'cn';
   if (VOICE_PICKS.includes(own) && hasTree(audio, charId, own)) return own;
   if (opts.native === true && hasTree(audio, charId, 'native')) return 'native';
   const global = VOICE_LANGS.includes(globalLang) ? globalLang : 'cn';

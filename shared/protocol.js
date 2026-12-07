@@ -1,10 +1,25 @@
 // Normative message catalogue (DESIGN §8). Used by server (validation) and client (building requests).
 // Every client→server message is `{ t, rid?, ...fields }`. Unknown `t` or invalid fields ⇒ ERR.BAD_MSG.
 
-import { DIFFICULTIES, NAME_MAX_LEN, ROOM_CODE_LEN, MAX_SEATS, EMOTES, GEO, REHEARSAL_MAX_CANDIDATES } from './constants.js';
+import {
+  DIFFICULTIES,
+  NAME_MAX_LEN,
+  ROOM_CODE_LEN,
+  MAX_SEATS,
+  EMOTES,
+  GEO,
+  REHEARSAL_MAX_CANDIDATES,
+} from './constants.js';
 import { isDroppableChess } from './standIn.js';
 import { diySlotIds, validateDiyPicks } from './diy.js';
-import { cultivatedStats, isPotential, isCultivate, POTENTIAL_DEFAULT, CULTIVATE_DEFAULT, hasPotentialData } from './potential.js';
+import {
+  cultivatedStats,
+  isPotential,
+  isCultivate,
+  POTENTIAL_DEFAULT,
+  CULTIVATE_DEFAULT,
+  hasPotentialData,
+} from './potential.js';
 import { isContentHash } from './plugins/identity.js';
 import { isPluginId } from './plugins/manifest.js';
 import { isTestCommand } from './testMode.js';
@@ -18,7 +33,8 @@ const isBool = (v) => typeof v === 'boolean';
 const isId = (v) => typeof v === 'string' && v.length > 0 && v.length <= 64 && /^[A-Za-z0-9_\-.:]+$/.test(v);
 const isUid = (v) => isInt(v, 1, 2 ** 31);
 const isNum = (v, lo = -Infinity, hi = Infinity) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+const isPlain = (v) =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const optional = (check) => (v) => v === undefined || check(v);
 const nullable = (check) => (v) => v === null || v === undefined || check(v);
 /** A plain object with at most `max` own keys, every key passing `key` and every value passing `val`. */
@@ -32,58 +48,117 @@ const isMap = (v, max, key, val) => {
 const isList = (v, max, item) => Array.isArray(v) && v.length <= max && v.every(item);
 const isScalar = (v) => isStr(v, 64) || isNum(v) || isBool(v);
 /** An official version id (shared/versions.js: the activity id, `@<sub-version>` for a sub-version) — structural only; the lobby answers VERSION_UNKNOWN for one this server does not enable (DESIGN §35.23). */
-export const isVersionId = (v) => typeof v === 'string' && v.length <= 40 && /^[a-z0-9]{1,32}(?:@[A-Za-z0-9_]{1,16})?$/.test(v);
+export const isVersionId = (v) =>
+  typeof v === 'string' && v.length <= 40 && /^[a-z0-9]{1,32}(?:@[A-Za-z0-9_]{1,16})?$/.test(v);
 const isPeerDescription = (v) => isPlain(v) && (v.type === 'offer' || v.type === 'answer') && isStr(v.sdp, 16 * 1024);
-const isPeerCandidate = (v) => isPlain(v) && isStr(v.candidate, 2048)
-  && (v.sdpMid === null || isStr(v.sdpMid, 256)) && (v.sdpMLineIndex === null || isInt(v.sdpMLineIndex, 0, 65535));
+const isPeerCandidate = (v) =>
+  isPlain(v) &&
+  isStr(v.candidate, 2048) &&
+  (v.sdpMid === null || isStr(v.sdpMid, 256)) &&
+  (v.sdpMLineIndex === null || isInt(v.sdpMLineIndex, 0, 65535));
 
 // ---- client-side combat (DESIGN §14): b.progress / b.result payloads -------------------------------------------
 
 /** Size limits of a b.result payload (the whole frame also obeys the 64 KB inbound limit). */
-export const RESULT_LIMITS = Object.freeze({ players: 4, leaked: 400, unitsEnd: 64, unitStats: 160, layerGains: 40, mods: 16, unspawned: 400 });
+export const RESULT_LIMITS = Object.freeze({
+  players: 4,
+  leaked: 400,
+  unitsEnd: 64,
+  unitStats: 160,
+  layerGains: 40,
+  mods: 16,
+  unspawned: 400,
+});
 const BIG = 1e13;
 const isStat = (v) => v === undefined || isNum(v, 0, BIG);
 const isModVal = (v) => v === null || isNum(v, -BIG, BIG) || isStr(v, 64) || isBool(v);
-const isLeak = (l) => isPlain(l) && isId(l.enemyKey)
-  && (l.mods === undefined || l.mods === null || isMap(l.mods, RESULT_LIMITS.mods, (k) => isStr(k, 32), isModVal))
-  && optional((v) => isNum(v, 0, 1000))(l.lpr) && nullable(isId)(l.sourcePlayerId) && nullable((v) => isStr(v, 16))(l.tag)
-  && optional(isBool)(l.counted) && optional(isBool)(l.boss) && optional(isBool)(l.spawned) && optional(isBool)(l.uniteRuntime);
-const isUnitEnd = (u) => isPlain(u) && nullable(isUid)(u.uid) && isNum(u.hpPct, 0, 1) && isNum(u.sp, 0, 1e5) && isBool(u.alive)
-  && optional(isBool)(u.skillActive) && nullable(isId)(u.defId);
-const isUnitStat = (u) => isPlain(u) && nullable(isUid)(u.uid) && nullable(isId)(u.defId) && optional((v) => isStr(v, 16))(u.kind)
-  && isStat(u.dmg) && isStat(u.kills) && isStat(u.heal) && isStat(u.taken) && isStat(u.attacks);
-const isPerPlayer = (p) => isPlain(p) && isInt(p.killed, 0, 1e5) && isInt(p.total, 0, 1e5)
+const isLeak = (l) =>
+  isPlain(l) &&
+  isId(l.enemyKey) &&
+  (l.mods === undefined || l.mods === null || isMap(l.mods, RESULT_LIMITS.mods, (k) => isStr(k, 32), isModVal)) &&
+  optional((v) => isNum(v, 0, 1000))(l.lpr) &&
+  nullable(isId)(l.sourcePlayerId) &&
+  nullable((v) => isStr(v, 16))(l.tag) &&
+  optional(isBool)(l.counted) &&
+  optional(isBool)(l.boss) &&
+  optional(isBool)(l.spawned) &&
+  optional(isBool)(l.uniteRuntime);
+const isUnitEnd = (u) =>
+  isPlain(u) &&
+  nullable(isUid)(u.uid) &&
+  isNum(u.hpPct, 0, 1) &&
+  isNum(u.sp, 0, 1e5) &&
+  isBool(u.alive) &&
+  optional(isBool)(u.skillActive) &&
+  nullable(isId)(u.defId);
+const isUnitStat = (u) =>
+  isPlain(u) &&
+  nullable(isUid)(u.uid) &&
+  nullable(isId)(u.defId) &&
+  optional((v) => isStr(v, 16))(u.kind) &&
+  isStat(u.dmg) &&
+  isStat(u.kills) &&
+  isStat(u.heal) &&
+  isStat(u.taken) &&
+  isStat(u.attacks);
+const isPerPlayer = (p) =>
+  isPlain(p) &&
+  isInt(p.killed, 0, 1e5) &&
+  isInt(p.total, 0, 1e5) &&
   // `resolved` = the HUD capsule's numerator of this player's own field (the round's own scheduled enemies knocked out
   // or leaked: server/sim/battle/deploy.js killedInTotal / leakedInTotal, Battle.resolved). `killed` counts every counted
   // knock-out — a runtime split child / summon too — and may therefore exceed `total`, which counts only the round's own
   // scheduled enemies (server/match/fields.js validateClientResult bounds it against maxTotal instead).
-  && optional((x) => isInt(x, 0, 1e5))(p.resolved)
-  && optional((x) => isInt(x, 0, 1e9))(p.creditedKills)
-  && isList(p.leaked, RESULT_LIMITS.leaked, isLeak) && isBool(p.perfect)
-  && isMap(p.layerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4))
+  optional((x) => isInt(x, 0, 1e5))(p.resolved) &&
+  optional((x) => isInt(x, 0, 1e9))(p.creditedKills) &&
+  isList(p.leaked, RESULT_LIMITS.leaked, isLeak) &&
+  isBool(p.perfect) &&
+  isMap(p.layerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4)) &&
   // 规程: temporary layers converted at settle. Absent on every result that has none.
-  && (p.tempLayerGains === undefined || isMap(p.tempLayerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4)))
-  && isStat(p.coins) && isStat(p.damageDealt) && isStat(p.bossDamage) && isStat(p.healingDone) && isStat(p.deaths)
-  && optional(v => isList(v, 64, c => isPlain(c) && isUid(c.id) && isBool(c.alive)))(p.commandChests)
-  && isList(p.unitsEnd, RESULT_LIMITS.unitsEnd, isUnitEnd)
-  && (p.unitStats === undefined || isList(p.unitStats, RESULT_LIMITS.unitStats, isUnitStat));
-const isUnspawned = (u) => isPlain(u) && isId(u.enemyKey) && nullable(isId)(u.sourcePlayerId) && nullable((v) => isStr(v, 16))(u.tag)
-  && optional((v) => isNum(v, 0, 1e6))(u.time);
+  (p.tempLayerGains === undefined ||
+    isMap(p.tempLayerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4))) &&
+  isStat(p.coins) &&
+  isStat(p.damageDealt) &&
+  isStat(p.bossDamage) &&
+  isStat(p.healingDone) &&
+  isStat(p.deaths) &&
+  optional((v) => isList(v, 64, (c) => isPlain(c) && isUid(c.id) && isBool(c.alive)))(p.commandChests) &&
+  isList(p.unitsEnd, RESULT_LIMITS.unitsEnd, isUnitEnd) &&
+  (p.unitStats === undefined || isList(p.unitStats, RESULT_LIMITS.unitStats, isUnitStat));
+const isUnspawned = (u) =>
+  isPlain(u) &&
+  isId(u.enemyKey) &&
+  nullable(isId)(u.sourcePlayerId) &&
+  nullable((v) => isStr(v, 16))(u.tag) &&
+  optional((v) => isNum(v, 0, 1e6))(u.time);
 // 规程 leader ranking (b.progress `ops`): exactly these five keys. A 盟约 server accepts the field and stores nothing.
-const isLeaderOp = (row) => isPlain(row) && Object.keys(row).length === 5
-  && isUid(row.uid) && isId(row.pid) && isId(row.chess) && isInt(row.tier, 0, 10) && isNum(row.dmg, 0, BIG);
+const isLeaderOp = (row) =>
+  isPlain(row) &&
+  Object.keys(row).length === 5 &&
+  isUid(row.uid) &&
+  isId(row.pid) &&
+  isId(row.chess) &&
+  isInt(row.tier, 0, 10) &&
+  isNum(row.dmg, 0, BIG);
 
 /**
  * Structural check of a client BattleResult (DESIGN §5.1 / §14 `b.result`): types, ranges and size limits only —
  * the semantic checks against the battle's spec are the server's (server/match/fields.js validateClientResult).
  */
 export function isBattleResult(v) {
-  return isPlain(v) && ['cleared', 'timeout', 'forced'].includes(v.reason) && isNum(v.time, 0, 1e5)
-    && optional((x) => isInt(x, 0, 1e5))(v.killed) && optional((x) => isInt(x, 0, 1e5))(v.total)
-    && optional((x) => isInt(x, 0, 1e5))(v.resolved)
-    && isMap(v.perPlayer, RESULT_LIMITS.players, isId, isPerPlayer) && Object.keys(v.perPlayer).length > 0
-    && (v.unspawned === undefined || isList(v.unspawned, RESULT_LIMITS.unspawned, isUnspawned))
-    && optional((x) => isInt(x, 0, 1e9))(v.errors) && optional((x) => isNum(x, 0, BIG))(v.bossHpLeft);
+  return (
+    isPlain(v) &&
+    ['cleared', 'timeout', 'forced'].includes(v.reason) &&
+    isNum(v.time, 0, 1e5) &&
+    optional((x) => isInt(x, 0, 1e5))(v.killed) &&
+    optional((x) => isInt(x, 0, 1e5))(v.total) &&
+    optional((x) => isInt(x, 0, 1e5))(v.resolved) &&
+    isMap(v.perPlayer, RESULT_LIMITS.players, isId, isPerPlayer) &&
+    Object.keys(v.perPlayer).length > 0 &&
+    (v.unspawned === undefined || isList(v.unspawned, RESULT_LIMITS.unspawned, isUnspawned)) &&
+    optional((x) => isInt(x, 0, 1e9))(v.errors) &&
+    optional((x) => isNum(x, 0, BIG))(v.bossHpLeft)
+  );
 }
 
 // ---- operator loadout (DESIGN §16): room.loadout { entries } -------------------------------------------------
@@ -100,8 +175,12 @@ export function isBattleResult(v) {
 export const LOADOUT_LIMITS = Object.freeze({ entries: 160, skillIndex: 9, ops: 256 });
 /** The "no module" choice of an elite (模组: 不装备). */
 export const MODULE_NONE = 'none';
-const isLoadoutEntry = (e) => isPlain(e) && Object.keys(e).length > 0 && Object.keys(e).every((k) => k === 'skill' || k === 'module')
-  && optional((v) => isInt(v, 0, LOADOUT_LIMITS.skillIndex))(e.skill) && optional(isId)(e.module);
+const isLoadoutEntry = (e) =>
+  isPlain(e) &&
+  Object.keys(e).length > 0 &&
+  Object.keys(e).every((k) => k === 'skill' || k === 'module') &&
+  optional((v) => isInt(v, 0, LOADOUT_LIMITS.skillIndex))(e.skill) &&
+  optional(isId)(e.module);
 /** Structural check of `room.loadout.entries`. */
 export const isLoadoutEntries = (v) => isMap(v, LOADOUT_LIMITS.entries, isId, isLoadoutEntry);
 
@@ -109,7 +188,9 @@ export const isLoadoutEntries = (v) => isMap(v, LOADOUT_LIMITS.entries, isId, is
 function skillIndexesOf(c) {
   if (!c || typeof c !== 'object') return [];
   if (Array.isArray(c.skills) && c.skills.length) {
-    return [...new Set(c.skills.map((s) => s && s.index).filter((i) => isInt(i, 0, LOADOUT_LIMITS.skillIndex)))].sort((a, b) => a - b);
+    return [...new Set(c.skills.map((s) => s && s.index).filter((i) => isInt(i, 0, LOADOUT_LIMITS.skillIndex)))].sort(
+      (a, b) => a - b,
+    );
   }
   return isInt(c.skill?.index, 0, LOADOUT_LIMITS.skillIndex) ? [c.skill.index] : [];
 }
@@ -128,21 +209,30 @@ export function loadoutOptions(base, golden = null) {
   const n = skillIndexesOf(base);
   const g = golden ? skillIndexesOf(golden) : null;
   const skills = g && g.length ? n.filter((i) => g.includes(i)) : n;
-  const flagged = Array.isArray(base?.skills) ? base.skills.find((s) => s && s.isDefault && isInt(s.index, 0, LOADOUT_LIMITS.skillIndex)) : null;
-  let defaultSkill = flagged ? flagged.index : isInt(base?.skill?.index, 0, LOADOUT_LIMITS.skillIndex) ? base.skill.index : null;
+  const flagged = Array.isArray(base?.skills)
+    ? base.skills.find((s) => s && s.isDefault && isInt(s.index, 0, LOADOUT_LIMITS.skillIndex))
+    : null;
+  let defaultSkill = flagged
+    ? flagged.index
+    : isInt(base?.skill?.index, 0, LOADOUT_LIMITS.skillIndex)
+      ? base.skill.index
+      : null;
   if (defaultSkill == null || !skills.includes(defaultSkill)) defaultSkill = skills.length ? skills[0] : defaultSkill;
   let modules = [];
   let defaultModule = null;
   if (golden) {
     let def = null;
     if (Array.isArray(golden.modules)) {
-      modules = [...new Set(golden.modules.map((m) => m && m.uniEquipId).filter((id) => isId(id) && id !== MODULE_NONE))];
+      modules = [
+        ...new Set(golden.modules.map((m) => m && m.uniEquipId).filter((id) => isId(id) && id !== MODULE_NONE)),
+      ];
       const d = golden.modules.find((m) => m && m.isDefault && isId(m.uniEquipId));
       def = d ? d.uniEquipId : null;
     } else if (golden.module && golden.module.active && isId(golden.module.id)) {
       modules = [golden.module.id];
     }
-    if (def == null && golden.module && golden.module.active && modules.includes(golden.module.id)) def = golden.module.id;
+    if (def == null && golden.module && golden.module.active && modules.includes(golden.module.id))
+      def = golden.module.id;
     modules.push(MODULE_NONE);
     defaultModule = def || MODULE_NONE;
   }
@@ -163,7 +253,14 @@ export function checkLoadout(entries, getChess) {
   for (const id of Object.keys(entries)) {
     const e = entries[id];
     const base = typeof getChess === 'function' ? getChess(id) : null;
-    if (!base || base.isGolden || base.visible === false || base.isHidden || base.isDiy || (base.baseId && base.baseId !== id)) {
+    if (
+      !base ||
+      base.isGolden ||
+      base.visible === false ||
+      base.isHidden ||
+      base.isDiy ||
+      (base.baseId && base.baseId !== id)
+    ) {
       return { error: 'BAD_TARGET', detail: `unknown chess ${id}` };
     }
     const golden = base.goldenId ? getChess(base.goldenId) || null : null;
@@ -172,7 +269,8 @@ export function checkLoadout(entries, getChess) {
     if (!opt.skills.includes(skill)) return { error: 'BAD_TARGET', detail: `skill ${e.skill} not available for ${id}` };
     if (e.module !== undefined && !golden) return { error: 'BAD_TARGET', detail: `${id} has no elite module` };
     const module = golden ? (e.module ?? opt.defaultModule) : null;
-    if (golden && !opt.modules.includes(module)) return { error: 'BAD_TARGET', detail: `module ${e.module} not available for ${id}` };
+    if (golden && !opt.modules.includes(module))
+      return { error: 'BAD_TARGET', detail: `module ${e.module} not available for ${id}` };
     if (skill === opt.defaultSkill && module === opt.defaultModule) continue;
     out[id] = { skill, module };
   }
@@ -191,9 +289,9 @@ export function checkLoadout(entries, getChess) {
 export function resolveLoadout(loadout, chess, getChess) {
   if (!chess || typeof chess !== 'object') return { skillIndex: null, moduleId: null };
   const baseId = chess.baseId || chess.chessId;
-  const base = chess.isGolden ? (getChess(baseId) || chess) : chess;
+  const base = chess.isGolden ? getChess(baseId) || chess : chess;
   const golden = chess.isGolden ? chess : null;
-  const opt = loadoutOptions(base, chess.isGolden ? chess : (base.goldenId ? getChess(base.goldenId) || null : null));
+  const opt = loadoutOptions(base, chess.isGolden ? chess : base.goldenId ? getChess(base.goldenId) || null : null);
   const e = loadout && Object.hasOwn(loadout, baseId) ? loadout[baseId] : null;
   const skillIndex = e && opt.skills.includes(e.skill) ? e.skill : opt.defaultSkill;
   let moduleId = null;
@@ -202,8 +300,12 @@ export function resolveLoadout(loadout, chess, getChess) {
 }
 
 /** One `room.loadout.ops` entry: `{ potential?: 1–6, cultivate?: 0–3 }`, at least one of them. */
-const isOpsEntry = (e) => isPlain(e) && Object.keys(e).length > 0 && Object.keys(e).every((k) => k === 'potential' || k === 'cultivate')
-  && optional(isPotential)(e.potential) && optional(isCultivate)(e.cultivate);
+const isOpsEntry = (e) =>
+  isPlain(e) &&
+  Object.keys(e).length > 0 &&
+  Object.keys(e).every((k) => k === 'potential' || k === 'cultivate') &&
+  optional(isPotential)(e.potential) &&
+  optional(isCultivate)(e.cultivate);
 /** Structural check of `room.loadout.ops` (0.2.2): a map of ≤ 256 charIds → `{ potential?, cultivate? }`. */
 export const isLoadoutOps = (v) => isMap(v, LOADOUT_LIMITS.ops, isId, isOpsEntry);
 
@@ -219,7 +321,16 @@ export const isLoadoutOps = (v) => isMap(v, LOADOUT_LIMITS.ops, isId, isOpsEntry
 export function cultivationCharIds(chess, backups = null) {
   const out = new Set();
   for (const c of Object.values(chess && typeof chess === 'object' ? chess : {})) {
-    if (c && !c.isGolden && !c.isDiy && c.visible !== false && !c.isHidden && (!c.baseId || c.baseId === c.chessId) && isId(c.charId)) out.add(c.charId);
+    if (
+      c &&
+      !c.isGolden &&
+      !c.isDiy &&
+      c.visible !== false &&
+      !c.isHidden &&
+      (!c.baseId || c.baseId === c.chessId) &&
+      isId(c.charId)
+    )
+      out.add(c.charId);
   }
   for (const id of Array.isArray(backups?.diy?.ownedPool) ? backups.diy.ownedPool : []) if (isId(id)) out.add(id);
   return out;
@@ -262,10 +373,15 @@ export function checkLoadoutOps(ops, isOperator, changesWithPotential = null) {
   if (!isLoadoutOps(ops)) return { error: 'BAD_MSG', detail: 'bad operator settings' };
   const out = {};
   for (const id of Object.keys(ops)) {
-    if (typeof isOperator !== 'function' || !isOperator(id)) return { error: 'BAD_TARGET', detail: `unknown operator ${id}` };
+    if (typeof isOperator !== 'function' || !isOperator(id))
+      return { error: 'BAD_TARGET', detail: `unknown operator ${id}` };
     const potential = ops[id].potential ?? POTENTIAL_DEFAULT;
     const cultivate = ops[id].cultivate ?? CULTIVATE_DEFAULT;
-    if (potential !== POTENTIAL_DEFAULT && typeof changesWithPotential === 'function' && changesWithPotential(id) === false) {
+    if (
+      potential !== POTENTIAL_DEFAULT &&
+      typeof changesWithPotential === 'function' &&
+      changesWithPotential(id) === false
+    ) {
       return { error: 'BAD_TARGET', detail: `potential does not change ${id}` };
     }
     if (potential === POTENTIAL_DEFAULT && cultivate === CULTIVATE_DEFAULT) continue;
@@ -294,10 +410,13 @@ export const SKIN_LIMITS = Object.freeze({
   // [ASSUMED] absolute ceiling of one message. The practical cap is the operator count of the room's content
   // (checkSkinSelection drops the rest); 256 is above the vanilla roster (210) and the same order as the loadout's
   // operator map. A larger map is refused whole, the way an over-long loadout is.
-  entries: 256, idLen: 64, charIdLen: 64,
+  entries: 256,
+  idLen: 64,
+  charIdLen: 64,
 });
 /** A skinId. NOT `isId`: that allows only `[A-Za-z0-9_\-.:]`, while a skin key carries `@` and `#` (`char_002_amiya@winter#1`). The same character class as shared/plugins/visual.js `isSkinKey`. */
-export const isSkinId = (v) => typeof v === 'string' && v.length > 0 && v.length <= SKIN_LIMITS.idLen && /^[A-Za-z0-9_][A-Za-z0-9_@#+.\-]*$/.test(v);
+export const isSkinId = (v) =>
+  typeof v === 'string' && v.length > 0 && v.length <= SKIN_LIMITS.idLen && /^[A-Za-z0-9_][A-Za-z0-9_@#+.\-]*$/.test(v);
 /**
  * An operator charId. Official ids are `char_<digits>_<token>` (character_table / data/chess.json: `char_498_inside`,
  * `char_1012_skadi2`, `char_4145_ulpia`, `char_616_pithst`). A plugin operator is `char_x_<id>`
@@ -350,7 +469,10 @@ export function checkSkinSelection(skins, hasOperator) {
   const out = {};
   let dropped = 0;
   for (const id of Object.keys(skins)) {
-    if (typeof hasOperator === 'function' && !hasOperator(id)) { dropped++; continue; }
+    if (typeof hasOperator === 'function' && !hasOperator(id)) {
+      dropped++;
+      continue;
+    }
     out[id] = skins[id];
   }
   return { ok: true, skins: out, dropped };
@@ -400,8 +522,9 @@ export function checkNotOwned(list, getChess) {
  * never the whole roster; only malformed input is BAD_MSG.
  */
 export const DIY_LIMITS = Object.freeze({ slots: 12 });
-const isDiyPickWire = (p) => p === null || (isPlain(p) && isId(p.charId)
-  && nullable((v) => isInt(v, 0, 9))(p.skillIndex) && nullable(isId)(p.uniEquipId));
+const isDiyPickWire = (p) =>
+  p === null ||
+  (isPlain(p) && isId(p.charId) && nullable((v) => isInt(v, 0, 9))(p.skillIndex) && nullable(isId)(p.uniEquipId));
 /** Structural check of `room.diy.picks`: a map of ≤ 12 slot ids → a pick `{ charId, skillIndex?, uniEquipId? }` or null. */
 export const isDiyPicks = (v) => isMap(v, DIY_LIMITS.slots, isId, isDiyPickWire);
 
@@ -447,8 +570,13 @@ const intervalOf = (x) => {
   return bat > 0 ? round2((bat * 100) / aspd) : null;
 };
 const statView = (x) => ({
-  maxHp: Math.round(fin(x.maxHp)), atk: Math.round(fin(x.atk)), def: Math.round(fin(x.def)), res: round1(fin(x.res)),
-  interval: intervalOf(x), blockCnt: Math.max(0, Math.round(fin(x.blockCnt))), moveSpeed: round2(fin(x.moveSpeed)),
+  maxHp: Math.round(fin(x.maxHp)),
+  atk: Math.round(fin(x.atk)),
+  def: Math.round(fin(x.def)),
+  res: round1(fin(x.res)),
+  interval: intervalOf(x),
+  blockCnt: Math.max(0, Math.round(fin(x.blockCnt))),
+  moveSpeed: round2(fin(x.moveSpeed)),
 });
 
 /**
@@ -473,9 +601,12 @@ export function unitStatsEntry(u, s = null) {
   const own = u && u.base && typeof u.base === 'object' ? u.base : {};
   const base = u && u.cultMul ? cultivatedStats(own, u.cultMul) : own;
   const cur = s && typeof s === 'object' ? s : base;
-  const range = u?.side !== 'enemy' && Array.isArray(u?.liveRangeGrid)
-    ? u.liveRangeGrid.filter((p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1])).map((p) => [p[0], p[1]])
-    : null;
+  const range =
+    u?.side !== 'enemy' && Array.isArray(u?.liveRangeGrid)
+      ? u.liveRangeGrid
+          .filter((p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]))
+          .map((p) => [p[0], p[1]])
+      : null;
   return {
     id: Number.isInteger(u?.id) ? u.id : null,
     uid: Number.isInteger(u?.uid) ? u.uid : null,
@@ -509,9 +640,15 @@ export const C2S = {
   // `delta`: the client speaks the state-delta transport (shared/stateDelta.js) and wants m.public / m.private as
   // `m.state` frames. Omitted by every client that cannot decode them — those keep receiving the plain frames, and a
   // server that does not know the field ignores it (it is only read after a full validateC2S pass).
-  hello: { name: (v) => isStr(v, NAME_MAX_LEN) && v.trim().length > 0, token: (v) => v == null || isStr(v, 64), version: (v) => v == null || isInt(v, 0, 1e6),
-    noReplace: isBool, claimAt: (v) => isNum(v, 0, Number.MAX_SAFE_INTEGER), delta: (v) => v == null || isInt(v, 0, 1e6),
-    $optional: ['token', 'version', 'noReplace', 'claimAt', 'delta'] },
+  hello: {
+    name: (v) => isStr(v, NAME_MAX_LEN) && v.trim().length > 0,
+    token: (v) => v == null || isStr(v, 64),
+    version: (v) => v == null || isInt(v, 0, 1e6),
+    noReplace: isBool,
+    claimAt: (v) => isNum(v, 0, Number.MAX_SAFE_INTEGER),
+    delta: (v) => v == null || isInt(v, 0, 1e6),
+    $optional: ['token', 'version', 'noReplace', 'claimAt', 'delta'],
+  },
   ping: { c: (v) => typeof v === 'number' && Number.isFinite(v) },
   // test: only the literal true (DESIGN §34.8). Omit it for a normal room — `false` is a bad field, so a
   // string cannot sneak in as "not a test". The server still refuses it unless SP_TEST_MODE is on.
@@ -521,10 +658,28 @@ export const C2S = {
   // the server applies `true` solely to a solo room of a version whose solo is timed, and ignores it otherwise, so a
   // default create stays the message it was.
   // modeId: an official mode of a laddered version's room mode (规程's solo: 极速模拟 / 规程等级 n); ignored elsewhere
-  'room.create': { mode: (v) => v === 'solo' || v === 'coop', difficulty: (v) => DIFFICULTIES.includes(v), test: (v) => v === true, version: isVersionId, soloUnlimited: isBool, modeId: isId, $optional: ['test', 'difficulty', 'version', 'soloUnlimited', 'modeId'] },
-  'room.join': { $optional: ['testAck'], testAck: (v) => v === true, code: (v) => isStr(v, ROOM_CODE_LEN + 2) && /^[A-Za-z0-9]+$/.test(v) },
+  'room.create': {
+    mode: (v) => v === 'solo' || v === 'coop',
+    difficulty: (v) => DIFFICULTIES.includes(v),
+    test: (v) => v === true,
+    version: isVersionId,
+    soloUnlimited: isBool,
+    modeId: isId,
+    $optional: ['test', 'difficulty', 'version', 'soloUnlimited', 'modeId'],
+  },
+  'room.join': {
+    $optional: ['testAck'],
+    testAck: (v) => v === true,
+    code: (v) => isStr(v, ROOM_CODE_LEN + 2) && /^[A-Za-z0-9]+$/.test(v),
+  },
   'p2p.enable': { enabled: isBool },
-  'p2p.signal': { epoch: isId, to: isId, description: isPeerDescription, candidate: isPeerCandidate, $optional: ['description', 'candidate'] },
+  'p2p.signal': {
+    epoch: isId,
+    to: isId,
+    description: isPeerDescription,
+    candidate: isPeerCandidate,
+    $optional: ['description', 'candidate'],
+  },
   'p2p.ready': { epoch: isId, ready: isBool, seq: (v) => Number.isSafeInteger(v) && v >= 0 },
   'room.leave': {},
   'room.ready': { ready: isBool },
@@ -571,15 +726,28 @@ export const C2S = {
   // spectator seats (remake feature, community report #26; MAX_SPECTATORS): take one of a co-op room's spectator seats —
   // in its lobby or while its match runs — never a player seat; the host frees one by playerId (the spectator gets
   // room.closed { reason: 'kicked' }). room.leave / g.leave leave a spectator seat like a player seat.
-  'room.spectate': { $optional: ['testAck'], testAck: (v) => v === true, code: (v) => isStr(v, ROOM_CODE_LEN + 2) && /^[A-Za-z0-9]+$/.test(v) },
+  'room.spectate': {
+    $optional: ['testAck'],
+    testAck: (v) => v === true,
+    code: (v) => isStr(v, ROOM_CODE_LEN + 2) && /^[A-Za-z0-9]+$/.test(v),
+  },
   'room.removeSpectator': { playerId: isId },
   // the room's plugins (DESIGN §32, P1a; host, before the match — like a difficulty change it un-readies the others):
   // the plugins of this server the room switches on, in any order (the server closes the set over their requirements
   // and sorts it: shared/plugins/order.js); [] = the original content. Cosmetic plugins (art: the room's visual set,
   // `vs`) and, from P1c (DESIGN §32.6), content plugins (gameplay: the room's content set, a `cs` of its own); `settings`
   // is for the classes that have settings (a cosmetic plugin has none, so it is ignored). room.state.content names the set
-  'room.setPlugins': { plugins: (v) => isList(v, 32, (p) => isPlain(p) && isPluginId(p.id)
-    && (p.settings === undefined || isMap(p.settings, 32, (k) => isStr(k, 32), isScalar))) },
+  'room.setPlugins': {
+    plugins: (v) =>
+      isList(
+        v,
+        32,
+        (p) =>
+          isPlain(p) &&
+          isPluginId(p.id) &&
+          (p.settings === undefined || isMap(p.settings, 32, (k) => isStr(k, 32), isScalar)),
+      ),
+  },
   // the room's mode (DESIGN §32.6, P1c; host, before the match — like a difficulty change it un-readies the others): an
   // official mode of the room's type (the one of a difficulty: it sets the difficulty) or a mode a plugin of the room's
   // content set provides (room.state.content.modes; room.state.content.modeId while it is chosen)
@@ -597,12 +765,17 @@ export const C2S = {
   'g.band': { bandId: isId },
   // 规程 选择自编: the slots this match brings (0–2 per tier). Shape only; the match re-checks caps, bans and the roster.
   'g.diyBring': { slots: (v) => isList(v, DIY_LIMITS.slots, isId) },
-  'g.command': { effectId: isId, target: (v) => isPlain(v) && (
-    Object.keys(v).length === 0
-    || (Object.keys(v).length === 1 && (isUid(v.uid) || isInt(v.slot, 0, 15)))
-    || (Object.keys(v).length === 2 && isInt(v.row, GEO.FIELD.r0, GEO.FIELD.r1) && isInt(v.col, GEO.FIELD.c0, GEO.FIELD.c1))
-  ) },
-  'g.commandChoice': { choiceId: isId, idx: v => isInt(v, 0, 2) },
+  'g.command': {
+    effectId: isId,
+    target: (v) =>
+      isPlain(v) &&
+      (Object.keys(v).length === 0 ||
+        (Object.keys(v).length === 1 && (isUid(v.uid) || isInt(v.slot, 0, 15))) ||
+        (Object.keys(v).length === 2 &&
+          isInt(v.row, GEO.FIELD.r0, GEO.FIELD.r1) &&
+          isInt(v.col, GEO.FIELD.c0, GEO.FIELD.c1))),
+  },
+  'g.commandChoice': { choiceId: isId, idx: (v) => isInt(v, 0, 2) },
   'g.bandSkip': {},
   // the strategy highlighted in the draft screen (user playtest #4 item 4): a turn that runs out takes it while it is
   // free (Match.timeoutBand); absent / null clears it
@@ -618,7 +791,13 @@ export const C2S = {
   // replaceUid: with both of the target's slots used, the equipped item the replace dialog picked (research 09 §1.2
   // UseEquipUp.unloadInstId; absent ⇒ the oldest; not one of the target's items ⇒ BAD_TARGET)
   'g.equip': { itemUid: isUid, targetUid: isUid, replaceUid: nullable(isUid), $optional: ['replaceUid'] },
-  'g.art': { itemUid: isUid, row: (v) => isInt(v, 0, GEO.ROWS - 1), col: (v) => isInt(v, 0, GEO.COLS - 1), dir: isDir, $optional: ['dir'] },
+  'g.art': {
+    itemUid: isUid,
+    row: (v) => isInt(v, 0, GEO.ROWS - 1),
+    col: (v) => isInt(v, 0, GEO.COLS - 1),
+    dir: isDir,
+    $optional: ['dir'],
+  },
   'g.destroy': { uid: isUid },
   // unequip (DESIGN §34.15): one equipped item back to the hand, else the visible temp window. Official rooms refuse it.
   'g.unequip': { itemUid: isUid },
@@ -627,8 +806,20 @@ export const C2S = {
   // a plugin interaction window (PLUGIN API v2, docs/PLUGINS.md §10b): offerId is the window's declared id, idx the
   // slot picked; g.offerRefresh redraws one slot (the window's own `refresh.perSlot` bounds how often). The host
   // applies the window's declared effect primitive — a plugin never receives these messages itself.
-  'g.offer': { offerId: isId, pluginId: isId, seq: (v) => isInt(v, 0, 1000000), cardId: optional(isId), idx: (v) => isInt(v, 0, PLUGIN_OFFER_SLOTS - 1) },
-  'g.offerRefresh': { offerId: isId, pluginId: isId, seq: (v) => isInt(v, 0, 1000000), cardId: optional(isId), idx: (v) => isInt(v, 0, PLUGIN_OFFER_SLOTS - 1) },
+  'g.offer': {
+    offerId: isId,
+    pluginId: isId,
+    seq: (v) => isInt(v, 0, 1000000),
+    cardId: optional(isId),
+    idx: (v) => isInt(v, 0, PLUGIN_OFFER_SLOTS - 1),
+  },
+  'g.offerRefresh': {
+    offerId: isId,
+    pluginId: isId,
+    seq: (v) => isInt(v, 0, 1000000),
+    cardId: optional(isId),
+    idx: (v) => isInt(v, 0, PLUGIN_OFFER_SLOTS - 1),
+  },
   'g.ready': { ready: isBool },
   'g.emote': { id: (v) => EMOTES.includes(v) },
   // playerId: the player tapped in the team panel (a 联防 / boss pair field shows two) — what an eliminated viewer or a
@@ -644,7 +835,11 @@ export const C2S = {
   'g.leave': {},
   // host test commands (DESIGN §34.8 phase 2). The server applies them only in a test match. `args` is checked
   // again by shared/testMode.js parseTestArgs (ids, bounds). Unknown keys inside args fail there, not here.
-  'g.test': { cmd: isTestCommand, args: (v) => v === undefined || (isPlain(v) && Object.keys(v).length <= 8), $optional: ['args'] },
+  'g.test': {
+    cmd: isTestCommand,
+    args: (v) => v === undefined || (isPlain(v) && Object.keys(v).length <= 8),
+    $optional: ['args'],
+  },
 
   // client-side combat (DESIGN §14): the authoritative client of a field reports its battle; a 联防 field adds
   // `left` = { [leakerId]: its enemies still standing (unspawned, alive, or through again) } (server/sim/spec.js
@@ -656,10 +851,15 @@ export const C2S = {
   // `ops` (规程 ranking; a 盟约 server accepts it and stores nothing) = up to 48 { uid, pid, chess, tier, dmg } rows,
   // this field's cumulative per-operator damage to the leader. The server credits no operator past the player's clamped `by`.
   'b.progress': {
-    battleId: isId, gt: (v) => isNum(v, 0, 1e5), killed: (v) => isInt(v, 0, 1e5), total: (v) => isInt(v, 0, 1e5),
+    battleId: isId,
+    gt: (v) => isNum(v, 0, 1e5),
+    killed: (v) => isInt(v, 0, 1e5),
+    total: (v) => isInt(v, 0, 1e5),
     resolved: (v) => isInt(v, 0, 1e5),
-    leaks: (v) => isNum(v, 0, 1e6), bossDmg: (v) => isNum(v, 0, BIG),
-    by: (v) => isMap(v, RESULT_LIMITS.players, isId, (x) => isNum(x, 0, BIG)), done: isBool,
+    leaks: (v) => isNum(v, 0, 1e6),
+    bossDmg: (v) => isNum(v, 0, BIG),
+    by: (v) => isMap(v, RESULT_LIMITS.players, isId, (x) => isNum(x, 0, BIG)),
+    done: isBool,
     left: (v) => isMap(v, RESULT_LIMITS.players, isId, (x) => isInt(x, 0, 1e5)),
     leaksBy: (v) => isMap(v, RESULT_LIMITS.players, isId, (x) => isNum(x, 0, 1e6)),
     ops: (v) => isList(v, LEADER_OPS_MAX, isLeaderOp),
@@ -677,7 +877,9 @@ export const C2S = {
   // An unknown task, another sender or a task the server already took over is ignored; an invalid `choice` makes the
   // server run the candidates itself. `choice` stops below REHEARSAL_MAX_CANDIDATES, the most one prep rehearses.
   'b.rehearsalResult': {
-    taskId: isId, choice: (v) => v === undefined || isInt(v, 0, REHEARSAL_MAX_CANDIDATES - 1), error: (v) => v === undefined || v === true,
+    taskId: isId,
+    choice: (v) => v === undefined || isInt(v, 0, REHEARSAL_MAX_CANDIDATES - 1),
+    error: (v) => v === undefined || v === true,
     $optional: ['choice', 'error'],
   },
   // State-delta transport (shared/stateDelta.js): the client asks for one full frame after it missed one. The server
@@ -689,10 +891,22 @@ export const C2S = {
 
 // Server → client message types (documentation + client dispatch table keys).
 export const S2C = [
-  'welcome', 'ok', 'error', 'pong',
-  'p2p.config', 'p2p.signal', 'p2p.frame',
-  'room.state', 'room.closed',
-  'm.public', 'm.private', 'm.field', 'm.toast', 'm.ticker', 'm.emote', 'm.result',
+  'welcome',
+  'ok',
+  'error',
+  'pong',
+  'p2p.config',
+  'p2p.signal',
+  'p2p.frame',
+  'room.state',
+  'room.closed',
+  'm.public',
+  'm.private',
+  'm.field',
+  'm.toast',
+  'm.ticker',
+  'm.emote',
+  'm.result',
   // m.layer { playerId, bondId, add } — own live prep layer gain; ephemeral, never replayed on resync.
   'm.layer',
   // m.unitStats { seq, round, units: [unitStatsEntry] } — the answer to g.unitStats (the requester only)
@@ -700,14 +914,18 @@ export const S2C = [
   // client-side combat (DESIGN §14): b.start { battleId, fieldId, kind, spec, authoritative, startAt, serverNow, elapsed,
   // speed, watch? } · b.pool { hp, max, teamLp, acked: { [fieldId]: cumulative boss damage counted } } ·
   // b.end { battleId, fieldId, reason }
-  'b.start', 'b.pool', 'b.end',
+  'b.start',
+  'b.pool',
+  'b.end',
   // a delegated bot layout rehearsal (DESIGN §14): b.rehearsal { taskId, playerId, cap, specs } — the host's browser
   // runs the candidate BattleSpecs off the page's main thread and answers with a C2S b.rehearsalResult ·
   // b.rehearsalCancel { taskId } — the server dropped that task (it timed out, the host changed, the prep ended):
   // the executor drops it too, and only a running simulation (the Worker) is really stopped
-  'b.rehearsal', 'b.rehearsalCancel',
+  'b.rehearsal',
+  'b.rehearsalCancel',
   // server-run combat streaming (legacy / SP_COMBAT=server only)
-  'b.snap', 'b.ev',
+  'b.snap',
+  'b.ev',
 ];
 
 /**
@@ -718,7 +936,8 @@ export function validateC2S(msg) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return 'not an object';
   const spec = typeof msg.t === 'string' && Object.hasOwn(C2S, msg.t) ? C2S[msg.t] : null;
   if (!spec) return `unknown type ${String(msg.t).slice(0, 32)}`;
-  if (msg.t === 'p2p.signal' && (msg.description !== undefined) === (msg.candidate !== undefined)) return 'exactly one signal required';
+  if (msg.t === 'p2p.signal' && (msg.description !== undefined) === (msg.candidate !== undefined))
+    return 'exactly one signal required';
   if (msg.rid != null && !isInt(msg.rid, 0, 2 ** 31)) return 'bad rid';
   const optional = spec.$optional || [];
   for (const [k, check] of Object.entries(spec)) {
@@ -735,8 +954,20 @@ export function validateC2S(msg) {
 // clip and official skill effects — render/app.js); `clip` (s) when it is an attack-class skill cast in the attack's
 // turn: the clip played in place of the attack, 0 = the attack clip (DESIGN §35.57).
 export const EV = Object.freeze({
-  SPAWN: 'spawn', ATK: 'atk', DMG: 'dmg', HEAL: 'heal', SKILL: 'skill', ENGAGE: 'engage', DIE: 'die', LEAK: 'leak',
-  STATUS: 'status', FX: 'fx', LAYER: 'layer', BOUNTY: 'bounty', DEPLOY: 'deploy', CAST: 'cast',
+  SPAWN: 'spawn',
+  ATK: 'atk',
+  DMG: 'dmg',
+  HEAL: 'heal',
+  SKILL: 'skill',
+  ENGAGE: 'engage',
+  DIE: 'die',
+  LEAK: 'leak',
+  STATUS: 'status',
+  FX: 'fx',
+  LAYER: 'layer',
+  BOUNTY: 'bounty',
+  DEPLOY: 'deploy',
+  CAST: 'cast',
   // ['rate', id, seconds] - the unit's OWN attack interval (`u.s.interval`, buffs and skills included) changed. Sent
   // once per change: the FIRST value travels in the spawn UnitInfo (`atkInterval`) and is not repeated, and a change is
   // never swallowed by that seed; an event's value outranks the spawn-time UnitInfo for the rest of the battle (ordinary

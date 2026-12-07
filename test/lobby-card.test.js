@@ -17,11 +17,11 @@ import { DEFAULT_VERSION } from '../shared/versions.js';
 // settings outside a room are checked against the server's default version: these tests use 第二期下半's records
 const CLASSIC = Object.freeze({ default: DEFAULT_VERSION });
 
-const OPERATOR = 'char_498_inside';   // 隐现 (chess.json)
-const OTHER = 'char_1012_skadi2';     // 浊心斯卡蒂 (chess.json)
-const STAND_IN = 'char_600_cpione';   // a 补位 body (backups.units), no chess record
-const DIY_ONLY = 'char_003_kalts';    // a 自选 operator (backups.diy.ownedPool), no chess record
-const HIDDEN = 'char_616_pithst';     // a hidden preset (chess.json visible: false), not in the picker
+const OPERATOR = 'char_498_inside'; // 隐现 (chess.json)
+const OTHER = 'char_1012_skadi2'; // 浊心斯卡蒂 (chess.json)
+const STAND_IN = 'char_600_cpione'; // a 补位 body (backups.units), no chess record
+const DIY_ONLY = 'char_003_kalts'; // a 自选 operator (backups.diy.ownedPool), no chess record
+const HIDDEN = 'char_616_pithst'; // a hidden preset (chess.json visible: false), not in the picker
 
 function clientPool(getUrl) {
   const open = new Set();
@@ -41,8 +41,17 @@ function clientPool(getUrl) {
   };
 }
 const quietLog = () => ({ info() {}, warn() {}, debug() {}, error() {} });
-const ok = async (c, msg) => { const r = await c.request(msg); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
-const err = async (c, msg, code) => { const r = await c.request(msg); assert.equal(r.t, 'error', JSON.stringify(r)); assert.equal(r.code, code, JSON.stringify(r)); return r; };
+const ok = async (c, msg) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+  return r;
+};
+const err = async (c, msg, code) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'error', JSON.stringify(r));
+  assert.equal(r.code, code, JSON.stringify(r));
+  return r;
+};
 async function createRoom(c, mode = 'coop') {
   await ok(c, { t: 'room.create', mode, difficulty: 'FUNNY' });
   return c.waitFor('room.state', (s) => s.hostId === c.id && s.mode === mode);
@@ -54,11 +63,24 @@ describe('room.card (lobby, stub match)', () => {
   let pool;
   before(async () => {
     // a burst large enough for the test that walks the whole picker list
-    srv = await startServer({ port: 0, host: '127.0.0.1', versions: CLASSIC, log: quietLog(), MatchClass: StubMatch, heavyBurst: 400, heavyPerSec: 4, rateBurst: 400 });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      versions: CLASSIC,
+      log: quietLog(),
+      MatchClass: StubMatch,
+      heavyBurst: 400,
+      heavyPerSec: 4,
+      rateBurst: 400,
+    });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('the wire check: a charId or "" passes; a chess id, a number, junk or a missing field is BAD_MSG', async () => {
     const c = await pool.player('Wire');

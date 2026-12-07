@@ -32,7 +32,9 @@ export function specMeta(difficulty, msg, round) {
   return {
     name: `${difficulty.toLowerCase()}-${msg.kind}-r${round}`,
     title: `${KIND_TITLE[msg.kind] || msg.kind} · 第 ${round} 回合`,
-    kind: msg.kind, round, stageId: spec.stageId,
+    kind: msg.kind,
+    round,
+    stageId: spec.stageId,
     players: players.length,
     units: players.reduce((n, p) => n + (Array.isArray(p?.units) ? p.units.length : 0), 0),
   };
@@ -53,50 +55,89 @@ export function cleanStart(msg) {
 }
 
 /** Run one bot match and return seat 1's b.start messages in order: [{ round, msg }]. */
-export function captureMatch({ difficulty = 'HARD', seed = 7, data = getData({ log: { warn() {}, error() {}, info() {} } }) } = {}) {
+export function captureMatch({
+  difficulty = 'HARD',
+  seed = 7,
+  data = getData({ log: { warn() {}, error() {}, info() {} } }),
+} = {}) {
   const sched = new VirtualScheduler();
-  const seats = [0, 1, 2, 3].map((i) => ({ seat: i, playerId: i < 2 ? `p_${i}` : `ai_${i}`, name: i < 2 ? `P${i + 1}` : `AI-${i + 1}`, isBot: i >= 2, connected: true }));
+  const seats = [0, 1, 2, 3].map((i) => ({
+    seat: i,
+    playerId: i < 2 ? `p_${i}` : `ai_${i}`,
+    name: i < 2 ? `P${i + 1}` : `AI-${i + 1}`,
+    isBot: i >= 2,
+    connected: true,
+  }));
   const captured = [];
   let summary = null;
   const m = new Match({
-    roomCode: 'PERF', mode: 'coop', difficulty, seats, seed, data, scheduler: sched, clientCombat: true,
+    roomCode: 'PERF',
+    mode: 'coop',
+    difficulty,
+    seats,
+    seed,
+    data,
+    scheduler: sched,
+    clientCombat: true,
     log: { info() {}, debug() {}, warn() {}, error() {} },
     send: (pid, msg) => {
-      if (pid === 'p_0' && msg && msg.t === 'b.start' && !msg.watch) captured.push({ round: m.round, msg: JSON.parse(JSON.stringify(msg)) });
+      if (pid === 'p_0' && msg && msg.t === 'b.start' && !msg.watch)
+        captured.push({ round: m.round, msg: JSON.parse(JSON.stringify(msg)) });
       return true;
     },
-    broadcast: () => {}, onEnd: (s) => { summary = s; },
+    broadcast: () => {},
+    onEnd: (s) => {
+      summary = s;
+    },
   });
   for (const ps of m.players.values()) if (!ps.isBot) ps.autoplay = true;
   let lpSet = false;
   m.start();
-  sched.runUntil(() => {
-    if (!lpSet && m.phase === 'PREP' && m.round === 1) { for (const ps of m.players.values()) ps.lp = 400; lpSet = true; }
-    return summary != null;
-  }, { maxSteps: 5e6 });
+  sched.runUntil(
+    () => {
+      if (!lpSet && m.phase === 'PREP' && m.round === 1) {
+        for (const ps of m.players.values()) ps.lp = 400;
+        lpSet = true;
+      }
+      return summary != null;
+    },
+    { maxSteps: 5e6 },
+  );
   m.dispose();
   return { captured, summary };
 }
 
 function main() {
   const argv = process.argv.slice(2);
-  const opt = (k, d) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : d; };
+  const opt = (k, d) => {
+    const i = argv.indexOf(`--${k}`);
+    return i >= 0 ? argv[i + 1] : d;
+  };
   const difficulty = String(opt('difficulty', 'HARD')).toUpperCase();
   const seed = Number(opt('seed', 7));
   const out = path.resolve(ROOT, opt('out', 'public/dev/perf'));
   const { captured, summary } = captureMatch({ difficulty, seed });
-  if (!summary) { console.error('the match did not end'); return 1; }
-  const keep = argv.includes('--all') ? [...new Map(captured.map((c) => [`${c.msg.kind}-r${c.round}`, c])).values()] : pickDefaults(captured);
+  if (!summary) {
+    console.error('the match did not end');
+    return 1;
+  }
+  const keep = argv.includes('--all')
+    ? [...new Map(captured.map((c) => [`${c.msg.kind}-r${c.round}`, c])).values()]
+    : pickDefaults(captured);
   fs.mkdirSync(out, { recursive: true });
   const index = [];
   for (const c of keep) {
     const meta = specMeta(difficulty, c.msg, c.round);
     fs.writeFileSync(path.join(out, `${meta.name}.json`), JSON.stringify(cleanStart(c.msg)));
     index.push(meta);
-    console.log(`${meta.name.padEnd(18)} ${meta.title}  stage ${meta.stageId}  players ${meta.players}  units ${meta.units}`);
+    console.log(
+      `${meta.name.padEnd(18)} ${meta.title}  stage ${meta.stageId}  players ${meta.players}  units ${meta.units}`,
+    );
   }
   fs.writeFileSync(path.join(out, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
-  console.log(`${index.length} specs → ${path.relative(ROOT, out)} (match: ${summary.reason}, rounds ${summary.roundsPassed})`);
+  console.log(
+    `${index.length} specs → ${path.relative(ROOT, out)} (match: ${summary.reason}, rounds ${summary.roundsPassed})`,
+  );
   return 0;
 }
 

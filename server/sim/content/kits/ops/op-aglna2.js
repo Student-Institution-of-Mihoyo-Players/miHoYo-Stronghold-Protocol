@@ -73,10 +73,23 @@ export const MARKER = 'token_10071_aglna2_agairp';
 /** 起飞 (ba.liftoff): air block mode + 对地规避 (as 蒂比's kit). */
 const LIFTOFF = Object.freeze({ liftoff: true, blockFly: true });
 /** range x-4: her tile and the eight around it (S3 attack@attack_range_id). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 const ANY = Object.freeze({ canHitFly: true });
 /** S2's sweep (PRTS 备注; projectile_chr_aglna2_s2_fly `_speed` 6, `_distanceMax` 4). */
-const GLIDE_SPEED = 6, GLIDE_DIST = 4, GLIDE_HALF_WIDTH = 1.5, GLIDE_HALF_THICK = 0.65;
+const GLIDE_SPEED = 6,
+  GLIDE_DIST = 4,
+  GLIDE_HALF_WIDTH = 1.5,
+  GLIDE_HALF_THICK = 0.65;
 /** S3's flight speed (projectile_chr_aglna2_s3_fly `_finalSpeed` 2) [ASSUMED constant]. */
 const MOVE_SPEED = 2;
 /** S3's move check (aglna2_s_3[mode] / the flight's `_selectorRefreshInterval`). */
@@ -92,10 +105,12 @@ const skillOn = (unit, id) => !!(unit.skill && unit.skill.active && unit.skill.i
 const keyOf = (r, c) => `${r},${c}`;
 
 function takeOff(battle, unit) {
-  battle.releaseBlocked(unit);   // 起飞 "不阻挡地面敌人": the ground enemies she held walk on
+  battle.releaseBlocked(unit); // 起飞 "不阻挡地面敌人": the ground enemies she held walk on
   battle.fx('takeoff', { x: unit.x, y: unit.y, id: unit.id });
 }
-function land(battle, unit) { battle.releaseBlocked(unit); }   // the flyers she held
+function land(battle, unit) {
+  battle.releaseBlocked(unit);
+} // the flyers she held
 
 /** “一会儿见！”'s kit: 无敌, 孤立, not selectable by enemies, blocks nothing, no attack, no skill. */
 function markerKit() {
@@ -103,7 +118,12 @@ function markerKit() {
     skill: null,
     trait: { noAttack: true },
     install(battle, t) {
-      battle.addBuff(t, { key: 'trait:aglna2:marker', flags: { invulnerable: true, untargetable: true, isolated: true, noBlock: true, noHeal: true }, persist: true, allowDead: true });
+      battle.addBuff(t, {
+        key: 'trait:aglna2:marker',
+        flags: { invulnerable: true, untargetable: true, isolated: true, noBlock: true, noHeal: true },
+        persist: true,
+        allowDead: true,
+      });
     },
   };
 }
@@ -111,32 +131,50 @@ function markerKit() {
 /** S2's sweep from (x0, y0) along `fwd`: each selectable enemy once — an air unit 缚地 `gb` s, any other 浮空 `lev` s. */
 function glide(battle, unit, lev, gb) {
   const [fr, fc] = unit.fwd;
-  const x0 = unit.x, y0 = unit.y, t0 = battle.time;
+  const x0 = unit.x,
+    y0 = unit.y,
+    t0 = battle.time;
   const hit = new Set();
   const sweep = () => {
     const lead = Math.min(GLIDE_DIST, (battle.time - t0) * GLIDE_SPEED);
     for (const e of battle.enemies) {
       if (hit.has(e) || !canTargetEnemy(unit, e, ANY)) continue;
-      const dx = e.x - x0, dy = e.y - y0;
-      const along = dx * fc + dy * fr, side = Math.abs(dx * fr - dy * fc);
-      if (side > GLIDE_HALF_WIDTH + 1e-9 || along < -GLIDE_HALF_THICK - 1e-9 || along > lead + GLIDE_HALF_THICK + 1e-9) continue;
+      const dx = e.x - x0,
+        dy = e.y - y0;
+      const along = dx * fc + dy * fr,
+        side = Math.abs(dx * fr - dy * fc);
+      if (side > GLIDE_HALF_WIDTH + 1e-9 || along < -GLIDE_HALF_THICK - 1e-9 || along > lead + GLIDE_HALF_THICK + 1e-9)
+        continue;
       hit.add(e);
       if (e.isFlying) battle.applyStatus(e, 'groundbind', { duration: gb, source: unit });
       else battle.applyStatus(e, 'levitate', { duration: lev, source: unit });
     }
     return lead >= GLIDE_DIST;
   };
-  battle.fx('dash', { x: x0, y: y0, id: unit.id, tx: x0 + fc * GLIDE_DIST, ty: y0 + fr * GLIDE_DIST, t: GLIDE_DIST / GLIDE_SPEED });
+  battle.fx('dash', {
+    x: x0,
+    y: y0,
+    id: unit.id,
+    tx: x0 + fc * GLIDE_DIST,
+    ty: y0 + fr * GLIDE_DIST,
+    t: GLIDE_DIST / GLIDE_SPEED,
+  });
   if (sweep()) return;
-  battle.every(TICK, (b, sched) => { if (sweep()) sched.cancel(); });
+  battle.every(TICK, (b, sched) => {
+    if (sweep()) sched.cancel();
+  });
 }
 
 export default {
   char_1015_aglna2: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // atk_scale_lo / atk_scale_hi / mass_level
-    const t1 = talentBb(chess, 1);   // atk / hp_recovery_per_sec_by_max_hp_ratio
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const r1 = skillRec(chess, S1), r2 = skillRec(chess, S2), r3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0); // atk_scale_lo / atk_scale_hi / mass_level
+    const t1 = talentBb(chess, 1); // atk / hp_recovery_per_sec_by_max_hp_ratio
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const r1 = skillRec(chess, S1),
+      r2 = skillRec(chess, S2),
+      r3 = skillRec(chess, S3);
     const g39 = (r3?.rangeGrid ?? []).map((p) => [p[0], p[1]]);
     const seen = new Set(g39.map(([r, c]) => keyOf(r, c)));
     const g39x4 = [...g39, ...X4.filter(([r, c]) => !seen.has(keyOf(r, c))).map((p) => [p[0], p[1]])];
@@ -152,8 +190,13 @@ export default {
     const keys39 = (unit) => absoluteRangeKeys(g39, st.r0, st.c0, st.dir0, unit.s.baseRangeExtend || 0);
     const atHome = (unit) => !!st && unit.tileR === st.r0 && unit.tileC === st.c0;
     /** May she (blocking nothing) block flyer `e` once there: unblocked, no 无法被阻挡 state, room for its weight. */
-    const blockable = (unit, e) => !e.blockedBy && !e.s.flags.unblockable && !e.s.flags.levitate && !e.s.flags.fear && !e.s.flags.attract
-      && (e.blockWeight ?? 1) <= unit.s.blockCnt;
+    const blockable = (unit, e) =>
+      !e.blockedBy &&
+      !e.s.flags.unblockable &&
+      !e.s.flags.levitate &&
+      !e.s.flags.fear &&
+      !e.s.flags.attract &&
+      (e.blockWeight ?? 1) <= unit.s.blockCnt;
     /** A tile her S3 may take: on the field, not impassable, no start / end tile, not hers, empty or her marker's. */
     function tileOk(battle, unit, r, c) {
       if (!battle.grid.inRect(r, c) || (r === unit.tileR && c === unit.tileC)) return false;
@@ -168,7 +211,8 @@ export default {
       const cands = battle.enemiesInKeys(keys39(unit), unit, ANY).filter((e) => e.isFlying && blockable(unit, e));
       sortEnemyTargets(battle, unit, cands, null);
       for (const e of cands) {
-        const r = Math.round(e.y), c = Math.round(e.x);
+        const r = Math.round(e.y),
+          c = Math.round(e.x);
         if (tileOk(battle, unit, r, c)) return { e, r, c };
       }
       return null;
@@ -205,34 +249,60 @@ export default {
     }
 
     return {
-      trait: { blockFly: false },   // the profession's permanent air block: only while airborne here
+      trait: { blockFly: false }, // the profession's permanent air block: only while airborne here
       skills: {
         [S1]: {
-          kind: 'duration', activateOnDeploy: true, spCost: 0, spType: 'none', trigger: 'NEVER',
-          mods: { atkPct: num(b1.atk) }, flags: LIFTOFF,
-          targeting: { rangeGrid: r1?.rangeGrid ?? null, maxTargets: Math.max(1, Math.floor(num(b1['attack@max_target'], 1))) },
-          onStart({ battle, unit }) { takeOff(battle, unit); },
-          onEnd({ battle, unit }) { land(battle, unit); },
+          kind: 'duration',
+          activateOnDeploy: true,
+          spCost: 0,
+          spType: 'none',
+          trigger: 'NEVER',
+          mods: { atkPct: num(b1.atk) },
+          flags: LIFTOFF,
+          targeting: {
+            rangeGrid: r1?.rangeGrid ?? null,
+            maxTargets: Math.max(1, Math.floor(num(b1['attack@max_target'], 1))),
+          },
+          onStart({ battle, unit }) {
+            takeOff(battle, unit);
+          },
+          onEnd({ battle, unit }) {
+            land(battle, unit);
+          },
         },
         [S2]: {
           kind: 'duration',
-          mods: { atkPct: num(b2.atk), batPct: batMod(b2.base_attack_time, chess) }, flags: LIFTOFF,
-          targeting: { rangeGrid: r2?.rangeGrid ?? null, maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target'], 1))) },
+          mods: { atkPct: num(b2.atk), batPct: batMod(b2.base_attack_time, chess) },
+          flags: LIFTOFF,
+          targeting: {
+            rangeGrid: r2?.rangeGrid ?? null,
+            maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target'], 1))),
+          },
           attack: { dmgType: 'arts' },
           onStart({ battle, unit }) {
             takeOff(battle, unit);
             const chant = num(b2.chant_duration);
-            if (chant > 0) battle.addBuff(unit, { key: CHANT_KEY, duration: chant, flags: { disarm: true, invulnerable: true }, tags: ['skill'] });
+            if (chant > 0)
+              battle.addBuff(unit, {
+                key: CHANT_KEY,
+                duration: chant,
+                flags: { disarm: true, invulnerable: true },
+                tags: ['skill'],
+              });
             glide(battle, unit, num(b2.buff_duration_levitate), num(b2.buff_duration_ground_bound));
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, CHANT_KEY); land(battle, unit); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, CHANT_KEY);
+            land(battle, unit);
+          },
         },
         [S3]: {
           kind: 'ammo',
           // The skill's initial attack area includes the eight surrounding tiles as well as its 3-9 grid.
           trigger: { rule: 'ACTIVE_RANGE', grid: g39x4 },
           ammo: Math.max(1, Math.floor(num(b3['attack@trigger_time'], 1))),
-          mods: { atkPct: num(b3.atk) }, flags: LIFTOFF,
+          mods: { atkPct: num(b3.atk) },
+          flags: LIFTOFF,
           targeting: s3Targeting,
           attack: { atkScale: num(b3['attack@atk_scale'], 1) },
           onStart({ battle, unit, skill }) {
@@ -247,7 +317,8 @@ export default {
             // back to her deployment tile by a 【移动】 (备注 "技能结束时若位于初始位置则降落；否则执行一次以初始位置为目标的返回移动")
             if (reason !== 'death' && st && !atHome(unit) && unit.alive && unit.deployed) {
               const from = { x: unit.x, y: unit.y };
-              if (battle.moveRedeploy(unit, st.r0, st.c0)) battle.fx('blink', { x: unit.x, y: unit.y, id: unit.id, fx: from.x, fy: from.y });
+              if (battle.moveRedeploy(unit, st.r0, st.c0))
+                battle.fx('blink', { x: unit.x, y: unit.y, id: unit.id, fx: from.x, fy: from.y });
             }
             st = null;
             s3Targeting.rangeGrid = g39x4;
@@ -257,115 +328,219 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 飘浮大地之上: the arts addition on every output of hers; 失重 in her range while airborne
-          battle.removeBuff(unit, 'trait:skywalker');   // (the profession's permanent blockFly)
-          const hi = num(t0.atk_scale_hi), lo = num(t0.atk_scale_lo), mass = num(t0.mass_level, 3);
-          const extra = (target, dmg) => {
-            if (!up(unit) || !target || target.side !== 'enemy' || !target.alive || !hasHp(target) || !dmg) return;
-            if (dmg.type === 'element' || dmg.type === 'elemental' || (dmg.tags && (dmg.tags.includes(TAG_EXTRA) || dmg.tags.includes('dot')))) return;
-            const s = target.weight <= mass ? hi : lo;
-            if (s > 0) battle.dealDamage(unit, target, { amount: unit.s.atk * s, type: 'arts', tags: ['talent', TAG_EXTRA] });
-          };
-          battle.on('damaged', (ctx) => { if (ctx.source === unit && ctx.type !== 'element') extra(ctx.target, ctx.dmg); }, { owner: unit });
-          battle.on('dodge', (ctx) => { if (ctx.source === unit) extra(ctx.target, ctx.dmg); }, { owner: unit });
-          // 失重 (同名效果不可叠加) on every selectable enemy of her range while she is airborne
-          const myKey = `aglna2:weightless:${unit.id}`;
-          battle.on('tick', () => {
-            const on = up(unit) && !!unit.s.flags.liftoff;
-            const inRange = on ? new Set(battle.enemiesInKeys(unit.rangeKeys, unit, ANY)) : null;
-            for (const e of battle.enemies) {
-              const mine = e.findBuff(myKey);
-              const want = on && e.alive && inRange.has(e) && !e.buffs.some((b) => b.status === 'weightless' && b.key !== myKey);
-              if (want && !mine) battle.addBuff(e, { key: myKey, status: 'weightless', visible: true, mods: { massFlat: -1 }, source: unit });
-              else if (!want && mine) battle.removeBuff(e, mine);
-            }
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 天穹间的舞步: airborne allied operators ATK +atk, and 生命回复速度 while they block
-          const atk = num(t1.atk), regen = num(t1.hp_recovery_per_sec_by_max_hp_ratio);
-          if (!(atk > 0) && !(regen > 0)) return;
-          installAura(battle, unit, {
-            key: 'talent:aglna2:dance', value: atk, interval: DANCE_IV,
-            select: (a) => a.kind === 'op' && !!a.s.flags.liftoff,
-            mods: (a) => (regen > 0 && a.blocking.length > 0 ? { atkPct: atk, hpRegenRatio: regen } : { atkPct: atk }),
-          });
-        } },
+        {
+          install(battle, unit) {
+            // 飘浮大地之上: the arts addition on every output of hers; 失重 in her range while airborne
+            battle.removeBuff(unit, 'trait:skywalker'); // (the profession's permanent blockFly)
+            const hi = num(t0.atk_scale_hi),
+              lo = num(t0.atk_scale_lo),
+              mass = num(t0.mass_level, 3);
+            const extra = (target, dmg) => {
+              if (!up(unit) || !target || target.side !== 'enemy' || !target.alive || !hasHp(target) || !dmg) return;
+              if (
+                dmg.type === 'element' ||
+                dmg.type === 'elemental' ||
+                (dmg.tags && (dmg.tags.includes(TAG_EXTRA) || dmg.tags.includes('dot')))
+              )
+                return;
+              const s = target.weight <= mass ? hi : lo;
+              if (s > 0)
+                battle.dealDamage(unit, target, { amount: unit.s.atk * s, type: 'arts', tags: ['talent', TAG_EXTRA] });
+            };
+            battle.on(
+              'damaged',
+              (ctx) => {
+                if (ctx.source === unit && ctx.type !== 'element') extra(ctx.target, ctx.dmg);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'dodge',
+              (ctx) => {
+                if (ctx.source === unit) extra(ctx.target, ctx.dmg);
+              },
+              { owner: unit },
+            );
+            // 失重 (同名效果不可叠加) on every selectable enemy of her range while she is airborne
+            const myKey = `aglna2:weightless:${unit.id}`;
+            battle.on(
+              'tick',
+              () => {
+                const on = up(unit) && !!unit.s.flags.liftoff;
+                const inRange = on ? new Set(battle.enemiesInKeys(unit.rangeKeys, unit, ANY)) : null;
+                for (const e of battle.enemies) {
+                  const mine = e.findBuff(myKey);
+                  const want =
+                    on &&
+                    e.alive &&
+                    inRange.has(e) &&
+                    !e.buffs.some((b) => b.status === 'weightless' && b.key !== myKey);
+                  if (want && !mine)
+                    battle.addBuff(e, {
+                      key: myKey,
+                      status: 'weightless',
+                      visible: true,
+                      mods: { massFlat: -1 },
+                      source: unit,
+                    });
+                  else if (!want && mine) battle.removeBuff(e, mine);
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 天穹间的舞步: airborne allied operators ATK +atk, and 生命回复速度 while they block
+            const atk = num(t1.atk),
+              regen = num(t1.hp_recovery_per_sec_by_max_hp_ratio);
+            if (!(atk > 0) && !(regen > 0)) return;
+            installAura(battle, unit, {
+              key: 'talent:aglna2:dance',
+              value: atk,
+              interval: DANCE_IV,
+              select: (a) => a.kind === 'op' && !!a.s.flags.liftoff,
+              mods: (a) =>
+                regen > 0 && a.blocking.length > 0 ? { atkPct: atk, hpRegenRatio: regen } : { atkPct: atk },
+            });
+          },
+        },
       ],
       install(battle, unit) {
         const sid = unit.skill?.id;
         // the 吟唱 (S2) and the flight (S3) refuse every control status (一减状态抵抗率×0)
-        battle.on('beforeStatus', (ctx) => {
-          if (ctx.target !== unit || !RESIST_STATUSES.has(ctx.status) || (ctx.source && ctx.source.side === 'ally')) return;
-          if (unit.findBuff(CHANT_KEY) || unit.findBuff(MOVE_KEY)) ctx.cancel = true;
-        }, { owner: unit });
+        battle.on(
+          'beforeStatus',
+          (ctx) => {
+            if (ctx.target !== unit || !RESIST_STATUSES.has(ctx.status) || (ctx.source && ctx.source.side === 'ally'))
+              return;
+            if (unit.findBuff(CHANT_KEY) || unit.findBuff(MOVE_KEY)) ctx.cancel = true;
+          },
+          { owner: unit },
+        );
         if (sid !== S3) return;
-        const dr = num(b3.damage_resistance), slow = -num(b3.move_speed);
-        const aspdB = num(b3['aglna2_s_3[blocked].attack_speed']), aspdU = num(b3['aglna2_s_3[unblocked].attack_speed']);
-        if (aspdB) toggleBuff(battle, unit, 'skill:aglna2:blocked', () => skillOn(unit, S3) && unit.blocking.length > 0, { aspd: aspdB });
-        if (aspdU) toggleBuff(battle, unit, 'skill:aglna2:unblocked', () => skillOn(unit, S3) && unit.blocking.length === 0, { aspd: aspdU });
+        const dr = num(b3.damage_resistance),
+          slow = -num(b3.move_speed);
+        const aspdB = num(b3['aglna2_s_3[blocked].attack_speed']),
+          aspdU = num(b3['aglna2_s_3[unblocked].attack_speed']);
+        if (aspdB)
+          toggleBuff(battle, unit, 'skill:aglna2:blocked', () => skillOn(unit, S3) && unit.blocking.length > 0, {
+            aspd: aspdB,
+          });
+        if (aspdU)
+          toggleBuff(battle, unit, 'skill:aglna2:unblocked', () => skillOn(unit, S3) && unit.blocking.length === 0, {
+            aspd: aspdU,
+          });
         // 对空庇护: physical / arts damage from an air unit ×(1 − damage_resistance)
         if (dr > 0) {
-          battle.on('hit', (ctx) => {
-            const s = ctx.source, d = ctx.dmg;
-            if (ctx.target !== unit || !skillOn(unit, S3) || !s || !s.isFlying || !d || (d.type !== 'phys' && d.type !== 'arts')) return;
-            if (d.tags && d.tags.includes('dot')) return;
-            d.mul = (d.mul ?? 1) * (1 - dr);
-          }, { owner: unit });
+          battle.on(
+            'hit',
+            (ctx) => {
+              const s = ctx.source,
+                d = ctx.dmg;
+              if (
+                ctx.target !== unit ||
+                !skillOn(unit, S3) ||
+                !s ||
+                !s.isFlying ||
+                !d ||
+                (d.type !== 'phys' && d.type !== 'arts')
+              )
+                return;
+              if (d.tags && d.tags.includes('dot')) return;
+              d.mul = (d.mul ?? 1) * (1 - dr);
+            },
+            { owner: unit },
+          );
         }
         // at most attack@max_walk_target ground targets, flyers up to attack@max_target
-        battle.on('beforeAttack', (ctx) => {
-          if (ctx.attacker !== unit || !skillOn(unit, S3)) return;
-          const prof = ctx.profile || unit.profile;
-          const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
-          for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
-          if (!cands.length) return;
-          sortEnemyTargets(battle, unit, cands, prof.priority);
-          let g = 0;
-          const out = [];
-          for (const e of cands) {
-            if (out.length >= maxT3) break;
-            if (!e.isFlying) { if (g >= maxWalk3) continue; g++; }
-            out.push(e);
-          }
-          if (out.length) ctx.targets = out;
-        }, { owner: unit });
-        battle.on('tick', () => {
-          if (!skillOn(unit, S3) || !up(unit)) return;
-          // the flyers of her range move ×(1 − move_speed), selectable or not
-          if (slow > 0) {
-            const keys = unit.rangeKeySet;
-            for (const e of battle.enemies) {
-              if (!e.alive || e.hidden || !e.isFlying || !keys || !bodyInRange(e, keys)) continue;
-              battle.applyStrongest(e, 'aglna2:airSlow', { duration: MOVE_CHECK * 2, value: slow, mods: (v) => ({ moveMul: 1 - v }), source: unit });
+        battle.on(
+          'beforeAttack',
+          (ctx) => {
+            if (ctx.attacker !== unit || !skillOn(unit, S3)) return;
+            const prof = ctx.profile || unit.profile;
+            const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
+            for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
+            if (!cands.length) return;
+            sortEnemyTargets(battle, unit, cands, prof.priority);
+            let g = 0;
+            const out = [];
+            for (const e of cands) {
+              if (out.length >= maxT3) break;
+              if (!e.isFlying) {
+                if (g >= maxWalk3) continue;
+                g++;
+              }
+              out.push(e);
             }
-          }
-        }, { owner: unit });
+            if (out.length) ctx.targets = out;
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'tick',
+          () => {
+            if (!skillOn(unit, S3) || !up(unit)) return;
+            // the flyers of her range move ×(1 − move_speed), selectable or not
+            if (slow > 0) {
+              const keys = unit.rangeKeySet;
+              for (const e of battle.enemies) {
+                if (!e.alive || e.hidden || !e.isFlying || !keys || !bodyInRange(e, keys)) continue;
+                battle.applyStrongest(e, 'aglna2:airSlow', {
+                  duration: MOVE_CHECK * 2,
+                  value: slow,
+                  mods: (v) => ({ moveMul: 1 - v }),
+                  source: unit,
+                });
+              }
+            }
+          },
+          { owner: unit },
+        );
         // the move (every MOVE_CHECK s): fly to a blockable flyer of the original 3-9 while she blocks nothing
-        battle.every(MOVE_CHECK, () => {
-          if (!st || !skillOn(unit, S3) || !up(unit) || st.flight || !unit.canAct || unit.blocking.length) return;
-          const tgt = moveTarget(battle, unit);
-          if (!tgt) return;
-          const dur = hypot(tgt.r - unit.tileR, tgt.c - unit.tileC) / MOVE_SPEED;
-          const act = unit.skill.activations;
-          st.flight = tgt;
-          battle.releaseBlocked(unit);
-          battle.addBuff(unit, { key: MOVE_KEY, duration: dur + 1, flags: { disarm: true, invulnerable: true, noHeal: true, noBlock: true }, tags: ['skill'] });
-          battle.fx('dash', { x: unit.x, y: unit.y, id: unit.id, tx: tgt.c, ty: tgt.r, t: dur });
-          battle.after(dur, () => {
-            battle.removeBuff(unit, MOVE_KEY);
-            if (!st || !skillOn(unit, S3) || unit.skill.activations !== act || !up(unit)) return;
-            st.flight = null;
-            const now = moveTarget(battle, unit);
-            if (now) moveTo(battle, unit, now.r, now.c);
-          }, { owner: unit });
-        }, { owner: unit });
+        battle.every(
+          MOVE_CHECK,
+          () => {
+            if (!st || !skillOn(unit, S3) || !up(unit) || st.flight || !unit.canAct || unit.blocking.length) return;
+            const tgt = moveTarget(battle, unit);
+            if (!tgt) return;
+            const dur = hypot(tgt.r - unit.tileR, tgt.c - unit.tileC) / MOVE_SPEED;
+            const act = unit.skill.activations;
+            st.flight = tgt;
+            battle.releaseBlocked(unit);
+            battle.addBuff(unit, {
+              key: MOVE_KEY,
+              duration: dur + 1,
+              flags: { disarm: true, invulnerable: true, noHeal: true, noBlock: true },
+              tags: ['skill'],
+            });
+            battle.fx('dash', { x: unit.x, y: unit.y, id: unit.id, tx: tgt.c, ty: tgt.r, t: dur });
+            battle.after(
+              dur,
+              () => {
+                battle.removeBuff(unit, MOVE_KEY);
+                if (!st || !skillOn(unit, S3) || unit.skill.activations !== act || !up(unit)) return;
+                st.flight = null;
+                const now = moveTarget(battle, unit);
+                if (now) moveTo(battle, unit, now.r, now.c);
+              },
+              { owner: unit },
+            );
+          },
+          { owner: unit },
+        );
         // knocked out / withdrawn: the marker leaves and the anchored range is dropped (S3's onEnd runs before the
         // removal finishes; this covers a removal with no skill end)
-        battle.on('death', (ctx) => {
-          if (ctx.unit !== unit) return;
-          dropMarker(battle);
-          battle.setExtraRange(unit, null);
-        }, { owner: unit });
+        battle.on(
+          'death',
+          (ctx) => {
+            if (ctx.unit !== unit) return;
+            dropMarker(battle);
+            battle.setExtraRange(unit, null);
+          },
+          { owner: unit },
+        );
       },
     };
   },

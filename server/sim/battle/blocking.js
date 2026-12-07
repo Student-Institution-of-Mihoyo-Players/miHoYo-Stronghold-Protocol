@@ -27,9 +27,11 @@ export class BattleBlocking {
     if (e.blockedBy || e.hidden || !e.alive) return !!e.blockedBy;
     const f = e.s.flags;
     if (f.unblockable || f.levitate || f.fear || f.sleep) return false;
-    const r0 = Math.round(e.y), c0 = Math.round(e.x);
+    const r0 = Math.round(e.y),
+      c0 = Math.round(e.x);
     const w = e.blockWeight ?? 1;
-    let u = null, bd = Infinity;
+    let u = null,
+      bd = Infinity;
     const fly = e.isFlying;
     for (let r = r0 - 1; r <= r0 + 1; r++) {
       if (r < 0 || r >= ROWS) continue;
@@ -41,21 +43,29 @@ export class BattleBlocking {
         if (!this._blockerFor(o, e, w, fly)) continue;
         const d2 = (e.x - c) * (e.x - c) + (e.y - r) * (e.y - r);
         const k = fly ? 1 + (o.s.blockRadiusScale || 0) : 1;
-        const r2 = o.kind === 'device' ? BLOCK_RADIUS_SQ.device : fly ? BLOCK_RADIUS_SQ.fly * k * k : BLOCK_RADIUS_SQ.ground;
-        if (d2 < r2 && d2 < bd) { u = o; bd = d2; }
+        const r2 =
+          o.kind === 'device' ? BLOCK_RADIUS_SQ.device : fly ? BLOCK_RADIUS_SQ.fly * k * k : BLOCK_RADIUS_SQ.ground;
+        if (d2 < r2 && d2 < bd) {
+          u = o;
+          bd = d2;
+        }
       }
     }
     // Continuous Leithania pursuers do not occupy `_occ`; scan their entity list by actual coordinates so multiple
     // summons may share a deployment tile without hiding one another from blocking. Only in a battle that has had a
     // pursuer (`_lethaniaPursuers`, set where the mark is given): elsewhere the scan would cost every enemy every tick.
-    if (this._lethaniaPursuers) for (const o of this.allyUnits) {
-      if (!o.mem?.lethaniaPursuit || o.kind !== 'token' || !o.alive || !o.deployed) continue;
-      if (!this._blockerFor(o, e, w, fly)) continue;
-      const d2 = (e.x - o.x) * (e.x - o.x) + (e.y - o.y) * (e.y - o.y);
-      const k = fly ? 1 + (o.s.blockRadiusScale || 0) : 1;
-      const r2 = fly ? BLOCK_RADIUS_SQ.fly * k * k : BLOCK_RADIUS_SQ.ground;
-      if (d2 < r2 && d2 < bd) { u = o; bd = d2; }
-    }
+    if (this._lethaniaPursuers)
+      for (const o of this.allyUnits) {
+        if (!o.mem?.lethaniaPursuit || o.kind !== 'token' || !o.alive || !o.deployed) continue;
+        if (!this._blockerFor(o, e, w, fly)) continue;
+        const d2 = (e.x - o.x) * (e.x - o.x) + (e.y - o.y) * (e.y - o.y);
+        const k = fly ? 1 + (o.s.blockRadiusScale || 0) : 1;
+        const r2 = fly ? BLOCK_RADIUS_SQ.fly * k * k : BLOCK_RADIUS_SQ.ground;
+        if (d2 < r2 && d2 < bd) {
+          u = o;
+          bd = d2;
+        }
+      }
     if (!u) return false;
     e.blockedBy = u;
     u.blocking.push(e);
@@ -122,7 +132,11 @@ export class BattleBlocking {
     if (!u || !u.blocking || !u.blocking.length) return;
     const was = u.blocking;
     u.blocking = [];
-    for (const e of was) if (e.blockedBy === u) { e.blockedBy = null; this._stealthSwitch(e); }
+    for (const e of was)
+      if (e.blockedBy === u) {
+        e.blockedBy = null;
+        this._stealthSwitch(e);
+      }
   }
 
   /**

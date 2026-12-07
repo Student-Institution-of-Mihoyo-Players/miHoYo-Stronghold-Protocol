@@ -108,9 +108,30 @@ import { isOfficialId, isVersionData, gameData } from './support/index.js';
 // a kit calls it with no argument.
 export { isVersionData, gameData };
 
-const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : d));
-const GRID_3X3 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
-const GRID_PLUS = Object.freeze([[1, 0], [0, -1], [0, 0], [0, 1], [-1, 0]]);
+const num = (v, d = 0) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)
+      ? +v
+      : d;
+const GRID_3X3 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
+const GRID_PLUS = Object.freeze([
+  [1, 0],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, 0],
+]);
 /** Buff key of the 爬行号·防护单元 shield on an operator (凯瑟琳 S1 岁月锻打 buffs the operators holding one). */
 export const CAT_SHIELD_KEY = 'cathy:shield';
 
@@ -145,7 +166,10 @@ export const TOKEN_IDS = Object.freeze({
 const STATE = new WeakMap();
 function stateOf(battle) {
   let s = STATE.get(battle);
-  if (!s) { s = { lastOp: new Map(), catTargets: new Map() }; STATE.set(battle, s); }
+  if (!s) {
+    s = { lastOp: new Map(), catTargets: new Map() };
+    STATE.set(battle, s);
+  }
   return s;
 }
 
@@ -157,8 +181,10 @@ function stateOf(battle) {
 function withLoadout(v, lo) {
   if (!v || !lo || typeof lo !== 'object') return v;
   let out = v;
-  if (Number.isInteger(lo.skillIndex) && v.bySkill && v.bySkill[lo.skillIndex]) out = { ...out, ...v.bySkill[lo.skillIndex] };
-  if (typeof lo.moduleId === 'string' && v.byModule && v.byModule[lo.moduleId]) out = { ...out, ...v.byModule[lo.moduleId] };
+  if (Number.isInteger(lo.skillIndex) && v.bySkill && v.bySkill[lo.skillIndex])
+    out = { ...out, ...v.bySkill[lo.skillIndex] };
+  if (typeof lo.moduleId === 'string' && v.byModule && v.byModule[lo.moduleId])
+    out = { ...out, ...v.byModule[lo.moduleId] };
   return out;
 }
 
@@ -206,7 +232,13 @@ const baseKey = (id) => String(id ?? '').replace(/_[ab]$/, '');
 const DUSK_CHAR = 'char_2015_dusk';
 
 function onDeploy(battle, unit, fn, priority = 0) {
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit) fn(ctx); }, { owner: unit, priority });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit) fn(ctx);
+    },
+    { owner: unit, priority },
+  );
 }
 
 function untargetable(battle, unit) {
@@ -225,10 +257,17 @@ function untargetable(battle, unit) {
  * 战术装备, “小自在”, 结构性原理 …) block and are attacked: their HP stays HP. Until 0.2.0 a 海嗣 on 活性源石 lost 70 HP/s (of
  * 100) and a hurt drone drew every medic's heals.
  */
-export const COUNTDOWN_SUMMONS = Object.freeze(new Set([
-  TOKEN_IDS.healDrone, TOKEN_IDS.curseDoll, TOKEN_IDS.seaborn,
-  'token_10009_weedy_cannon', 'token_10034_ray_sndbst', 'token_10026_bgsnow_subbow', 'token_10054_phatm2_encdool',
-]));
+export const COUNTDOWN_SUMMONS = Object.freeze(
+  new Set([
+    TOKEN_IDS.healDrone,
+    TOKEN_IDS.curseDoll,
+    TOKEN_IDS.seaborn,
+    'token_10009_weedy_cannon',
+    'token_10034_ray_sndbst',
+    'token_10026_bgsnow_subbow',
+    'token_10054_phatm2_encdool',
+  ]),
+);
 const COUNTDOWN_KEY = 'token:countdown';
 
 /**
@@ -240,7 +279,13 @@ export function startCountdown(battle, unit, seconds) {
   const s = num(seconds, 0);
   if (!unit || !COUNTDOWN_SUMMONS.has(unit.defId) || !(s > 0)) return false;
   unit.countdown = { from: battle.time, until: battle.time + s };
-  if (!unit.findBuff(COUNTDOWN_KEY)) battle.addBuff(unit, { key: COUNTDOWN_KEY, flags: { invulnerable: true, noHeal: true, healFree: true }, persist: true, allowDead: true });
+  if (!unit.findBuff(COUNTDOWN_KEY))
+    battle.addBuff(unit, {
+      key: COUNTDOWN_KEY,
+      flags: { invulnerable: true, noHeal: true, healFree: true },
+      persist: true,
+      allowDead: true,
+    });
   return true;
 }
 
@@ -251,7 +296,13 @@ function scheduleLifetime(battle, unit, seconds) {
   startCountdown(battle, unit, s);
   const seq = unit.deploySeq;
   unit.mem.expiresAt = battle.time + s;
-  battle.after(s, () => { if (unit.alive && unit.deploySeq === seq) battle.retreat(unit, { reason: 'expired', permanent: true }); }, { owner: unit });
+  battle.after(
+    s,
+    () => {
+      if (unit.alive && unit.deploySeq === seq) battle.retreat(unit, { reason: 'expired', permanent: true });
+    },
+    { owner: unit },
+  );
 }
 
 /** Visible enemies whose body is on any of the absolute tile keys (sim/body.js); auras / bursts hit stealthed ones. */
@@ -270,11 +321,16 @@ function enemiesOnKeys(battle, keys) {
  * units (Unit.isFlying) are hit too **[ASSUMED]**: PRTS has no 对空 note on any of them — 沙之碑 (蜜蜡 S2), 迷迭香的战术装备
  * ("对自身攻击范围内的敌人造成晕眩"), “耀阳”, 纸偶 (风丸 折纸生花) — so a stun here also drops a hovering 掠海漂移体.
  */
-function burst(battle, unit, { grid, amount = 0, type = 'phys', stun = 0, hits = 1, source = unit, fx = 'summonBurst' }) {
+function burst(
+  battle,
+  unit,
+  { grid, amount = 0, type = 'phys', stun = 0, hits = 1, source = unit, fx = 'summonBurst' },
+) {
   const keys = absoluteRangeKeys(grid || GRID_3X3, unit.tileR, unit.tileC, unit.dir, 0);
   const victims = enemiesOnKeys(battle, keys);
   for (const e of victims) {
-    for (let i = 0; i < hits && e.alive && amount > 0; i++) battle.dealDamage(source, e, { amount, type, isSkill: true, canDodge: false, tags: ['summon', 'burst'] });
+    for (let i = 0; i < hits && e.alive && amount > 0; i++)
+      battle.dealDamage(source, e, { amount, type, isSkill: true, canDodge: false, tags: ['summon', 'burst'] });
     if (stun > 0 && e.alive) battle.applyStatus(e, 'stun', { duration: stun, source });
   }
   battle.fx(fx, { x: unit.x, y: unit.y, id: unit.id, token: unit.defId, n: victims.length });
@@ -287,24 +343,44 @@ function burst(battle, unit, { grid, amount = 0, type = 'phys', stun = 0, hits =
  * (`removed = false`) so its hooks survive and `battle.redeploy` accepts it.
  */
 function enableRespawn(battle, unit, { delay, onExpire = false, unlessManaged = false, requireOwner = false }) {
-  battle.on('death', (ctx) => {
-    if (ctx.unit !== unit || battle.finished || unit.mem.isClone || (unlessManaged && managed(unit))) return;
-    if (unit.mem.replaced) { unit.mem.replaced = false; return; }
-    const r = ctx.reason;
-    if (!(r === 'killed' || (onExpire && r === 'expired'))) return;
-    const d = num(typeof delay === 'function' ? delay(unit) : delay, -1);
-    if (!(d >= 0)) return;
-    unit.removed = false;
-    unit.mem.respawnAt = battle.time + d;
-    battle.every(0.25, (b, sched) => {
-      if (unit.alive || unit.removed) { sched.cancel(); return; }
-      // a tactician's 援军 never comes back without its tactician (its redeploy brings the piece back, see
-      // ensureReinforcement)
-      if ((typeof requireOwner === 'function' ? requireOwner() : requireOwner) && !(unit.ownerUnit && unit.ownerUnit.alive)) { sched.cancel(); return; }
-      if (b.time + 1e-9 < unit.mem.respawnAt) return;
-      if (b.redeploy(unit, { free: false })) sched.cancel();
-    }, { owner: unit });
-  }, { owner: unit, priority: -10 });
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit !== unit || battle.finished || unit.mem.isClone || (unlessManaged && managed(unit))) return;
+      if (unit.mem.replaced) {
+        unit.mem.replaced = false;
+        return;
+      }
+      const r = ctx.reason;
+      if (!(r === 'killed' || (onExpire && r === 'expired'))) return;
+      const d = num(typeof delay === 'function' ? delay(unit) : delay, -1);
+      if (!(d >= 0)) return;
+      unit.removed = false;
+      unit.mem.respawnAt = battle.time + d;
+      battle.every(
+        0.25,
+        (b, sched) => {
+          if (unit.alive || unit.removed) {
+            sched.cancel();
+            return;
+          }
+          // a tactician's 援军 never comes back without its tactician (its redeploy brings the piece back, see
+          // ensureReinforcement)
+          if (
+            (typeof requireOwner === 'function' ? requireOwner() : requireOwner) &&
+            !(unit.ownerUnit && unit.ownerUnit.alive)
+          ) {
+            sched.cancel();
+            return;
+          }
+          if (b.time + 1e-9 < unit.mem.respawnAt) return;
+          if (b.redeploy(unit, { free: false })) sched.cancel();
+        },
+        { owner: unit },
+      );
+    },
+    { owner: unit, priority: -10 },
+  );
 }
 
 /** Lifetime bound to the owner's running timed skill (the token vanishes when that activation ends). */
@@ -313,10 +389,15 @@ function bindToOwnerSkill(battle, unit) {
     const o = ownerOf(unit);
     unit.mem.boundActivation = o && o.skill && o.skill.active && o.skill.isTimed ? o.skill.activations : null;
   });
-  battle.on('skillEnd', (ctx) => {
-    if (!unit.alive || ctx.unit !== unit.ownerUnit || unit.mem.boundActivation == null) return;
-    if (ctx.skill.activations === unit.mem.boundActivation) battle.retreat(unit, { reason: 'expired', permanent: true });
-  }, { owner: unit });
+  battle.on(
+    'skillEnd',
+    (ctx) => {
+      if (!unit.alive || ctx.unit !== unit.ownerUnit || unit.mem.boundActivation == null) return;
+      if (ctx.skill.activations === unit.mem.boundActivation)
+        battle.retreat(unit, { reason: 'expired', permanent: true });
+    },
+    { owner: unit },
+  );
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -352,21 +433,32 @@ function pieceSource(battle, u) {
 function dockSkillSummons(battle) {
   for (const u of battle.allyUnits) {
     const how = pieceSource(battle, u);
-    if (how === 'none') { u.deferDeploy = true; continue; }
+    if (how === 'none') {
+      u.deferDeploy = true;
+      continue;
+    }
     if (how !== 'skill') continue;
     u.mem.docked = true;
     u.mem.readyAt = -Infinity;
     if (!SKILL_SUMMON_START_DEPLOY) u.deferDeploy = true;
-    battle.on('death', (ctx) => {
-      if (ctx.unit !== u || battle.finished) return;
-      u.removed = false;
-      u.mem.readyAt = battle.time + Math.max(0, num(u.base.respawnTime, 0));
-      deployDocked(battle, u);
-    }, { owner: u, priority: -10 });
+    battle.on(
+      'death',
+      (ctx) => {
+        if (ctx.unit !== u || battle.finished) return;
+        u.removed = false;
+        u.mem.readyAt = battle.time + Math.max(0, num(u.base.respawnTime, 0));
+        deployDocked(battle, u);
+      },
+      { owner: u, priority: -10 },
+    );
     // the owner back on the field with one in stock: the condition of the PRTS redeploy is met at once
-    battle.on('deploy', (ctx) => {
-      if (ctx.unit === u.ownerUnit && !battle.finished) deployDocked(battle, u);
-    }, { owner: u });
+    battle.on(
+      'deploy',
+      (ctx) => {
+        if (ctx.unit === u.ownerUnit && !battle.finished) deployDocked(battle, u);
+      },
+      { owner: u },
+    );
   }
 }
 
@@ -382,7 +474,14 @@ function deployDocked(battle, u) {
   if (wait > 1e-9 || !battle.redeploy(u, { free: true })) {
     if (!u.mem.dockRetry) {
       u.mem.dockRetry = true;
-      battle.after(Math.max(wait, DOCK_RETRY), () => { u.mem.dockRetry = false; deployDocked(battle, u); }, { owner: u });
+      battle.after(
+        Math.max(wait, DOCK_RETRY),
+        () => {
+          u.mem.dockRetry = false;
+          deployDocked(battle, u);
+        },
+        { owner: u },
+      );
     }
     return false;
   }
@@ -398,7 +497,9 @@ function deployDocked(battle, u) {
  */
 export function releaseSkillSummon(battle, owner, tokenId, { cap = 1 } = {}) {
   if (!owner) return null;
-  const pieces = battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === tokenId && t.ownerUnit === owner && t.mem.docked);
+  const pieces = battle.allyUnits.filter(
+    (t) => t.kind === 'token' && t.defId === tokenId && t.ownerUnit === owner && t.mem.docked,
+  );
   if (!pieces.length) return null;
   const stock = owner.mem.summonStock || (owner.mem.summonStock = {});
   stock[tokenId] = Math.min(Math.max(1, Math.floor(num(cap, 1))), (stock[tokenId] || 0) + 1);
@@ -406,7 +507,9 @@ export function releaseSkillSummon(battle, owner, tokenId, { cap = 1 } = {}) {
   return null;
 }
 
-function inRectTile(battle, r, c) { return Number.isInteger(r) && Number.isInteger(c) && battle.grid.inRect(r, c); }
+function inRectTile(battle, r, c) {
+  return Number.isInteger(r) && Number.isInteger(c) && battle.grid.inRect(r, c);
+}
 
 /**
  * A tile a summon may take: inside the field, nobody on it, and not the home tile of a board unit that has not
@@ -418,11 +521,15 @@ export function tileFree(battle, r, c) {
 }
 
 function mostAdvancedEnemy(battle) {
-  let best = null, bd = Infinity;
+  let best = null,
+    bd = Infinity;
   for (const e of battle.enemies) {
     if (!e.alive || e.hidden) continue;
     const d = battle.remainingDistance(e);
-    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) { bd = d; best = e; }
+    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) {
+      bd = d;
+      best = e;
+    }
   }
   return best;
 }
@@ -456,12 +563,17 @@ export function findSummonTile(battle, owner, placement = 'melee', opts = {}) {
   const enemies = battle.enemies.filter((e) => e.alive && !e.hidden);
   const focus = opts.at ?? mostAdvancedEnemy(battle) ?? owner;
   // injured allies a heal could reach: never 孤立 (Battle.alliesFor) nor 禁疗 units (炎佑, the 禁疗 summons)
-  const injured = placement === 'ally'
-    ? battle.alliesFor(owner, owner.ownerId).filter((a) => a.hp < a.s.maxHp - 1e-6 && !(a.s.flags.noHeal || a.profile?.noHeal))
-    : null;
-  let best = null, bestS = null;
+  const injured =
+    placement === 'ally'
+      ? battle
+          .alliesFor(owner, owner.ownerId)
+          .filter((a) => a.hp < a.s.maxHp - 1e-6 && !(a.s.flags.noHeal || a.profile?.noHeal))
+      : null;
+  let best = null,
+    bestS = null;
   for (const k of keys) {
-    const r = (k / COLS) | 0, c = k % COLS;
+    const r = (k / COLS) | 0,
+      c = k % COLS;
     if (!tileFree(battle, r, c)) continue;
     if (!battle.grid.canStand(r, c, { ranged: !melee })) continue;
     const gp = battle.grid.groundPassable(r, c, true) ? 1 : 0;
@@ -475,8 +587,18 @@ export function findSummonTile(battle, owner, placement = 'melee', opts = {}) {
     const [lr, lc] = localOrder(r - owner.tileR, c - owner.tileC, owner.dir);
     const s = [-cover, placement === 'ally' || placement === 'enemy' || placement === 'near' ? 0 : -gp, d, lr, lc];
     let less = !bestS;
-    if (!less) for (let i = 0; i < s.length; i++) { if (s[i] < bestS[i] - 1e-9) { less = true; break; } if (s[i] > bestS[i] + 1e-9) break; }
-    if (less) { best = [r, c]; bestS = s; }
+    if (!less)
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] < bestS[i] - 1e-9) {
+          less = true;
+          break;
+        }
+        if (s[i] > bestS[i] + 1e-9) break;
+      }
+    if (less) {
+      best = [r, c];
+      bestS = s;
+    }
   }
   return best;
 }
@@ -491,14 +613,17 @@ export function summonToken(battle, owner, tokenId, placement = 'melee', opts = 
 // ---------------------------------------------------------------------------------------------------------------
 // token kits
 
-const inert = ({ hideFromEnemies = false, block = null } = {}) => () => ({
-  skill: null,
-  trait: { noAttack: true },
-  install(battle, unit) {
-    if (hideFromEnemies) untargetable(battle, unit);
-    if (block != null) battle.addBuff(unit, { key: 'token:block', persist: true, allowDead: true, mods: { blockCnt: block } });
-  },
-});
+const inert =
+  ({ hideFromEnemies = false, block = null } = {}) =>
+  () => ({
+    skill: null,
+    trait: { noAttack: true },
+    install(battle, unit) {
+      if (hideFromEnemies) untargetable(battle, unit);
+      if (block != null)
+        battle.addBuff(unit, { key: 'token:block', persist: true, allowDead: true, mods: { blockCnt: block } });
+    },
+  });
 
 /** 医疗探机 (赫默 S2): heals nearby allies (data heal profile), self-destructs after the withdraw skill time. */
 function healDrone() {
@@ -527,7 +652,9 @@ function curseDoll(bb, raw, def) {
   return {
     skill: {
       kind: 'passive',
-      onStart({ unit }) { unit.mem.auraAcc = AURA; },
+      onStart({ unit }) {
+        unit.mem.auraAcc = AURA;
+      },
       onTick({ battle, unit, dt }) {
         unit.mem.auraAcc = (unit.mem.auraAcc ?? 0) + (dt ?? battle.dt);
         if (unit.mem.auraAcc < AURA - 1e-9) return;
@@ -541,7 +668,13 @@ function curseDoll(bb, raw, def) {
     install(battle, unit) {
       onDeploy(battle, unit, () => scheduleLifetime(battle, unit, life));
       // PRTS 诅咒娃娃 备注: "巫恋退场时强制撤退场上的诅咒娃娃" (knocked out or withdrawn)
-      battle.on('death', (ctx) => { if (ctx.unit === unit.ownerUnit && unit.alive) battle.retreat(unit, { reason: 'expired', permanent: true }); }, { owner: unit });
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit === unit.ownerUnit && unit.alive) battle.retreat(unit, { reason: 'expired', permanent: true });
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -555,7 +688,13 @@ function obelisk(bb, raw, def) {
     trait: { noAttack: true }, // a blocking pillar (the 蜜蜡 kit's obelisk does not attack either) [ASSUMED]
     install(battle, unit) {
       onDeploy(battle, unit, () => {
-        burst(battle, unit, { grid, amount: ownerAtk(unit) * num(bb.atk_scale, 0), type: 'arts', stun: num(bb.stun, 0), source: unit });
+        burst(battle, unit, {
+          grid,
+          amount: ownerAtk(unit) * num(bb.atk_scale, 0),
+          type: 'arts',
+          stun: num(bb.stun, 0),
+          source: unit,
+        });
         scheduleLifetime(battle, unit, life);
       });
     },
@@ -576,10 +715,22 @@ function rosmonGear(bb, raw, def) {
         scheduleLifetime(battle, unit, life);
       });
       if (defFlat !== 0) {
-        battle.on('tick', () => {
-          if (!unit.alive || !unit.blocking.length) return;
-          for (const e of unit.blocking) if (e.alive) battle.addBuff(e, { key: 'token:rosmonGear', duration: 0.2, refresh: 'extend', mods: { defFlat }, source: unit });
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            if (!unit.alive || !unit.blocking.length) return;
+            for (const e of unit.blocking)
+              if (e.alive)
+                battle.addBuff(e, {
+                  key: 'token:rosmonGear',
+                  duration: 0.2,
+                  refresh: 'extend',
+                  mods: { defFlat },
+                  source: unit,
+                });
+          },
+          { owner: unit },
+        );
       }
     },
   };
@@ -610,34 +761,54 @@ function seaborn(bb, raw, def) {
     skill: null,
     trait: { noAttack: true },
     install(battle, unit) {
-      onDeploy(battle, unit, () => { unit.mem.pulseAcc = 0; if (!managed(unit)) scheduleLifetime(battle, unit, life); });
+      onDeploy(battle, unit, () => {
+        unit.mem.pulseAcc = 0;
+        if (!managed(unit)) scheduleLifetime(battle, unit, life);
+      });
       enableRespawn(battle, unit, { delay: (u) => u.base.respawnTime, onExpire: true, unlessManaged: true });
-      battle.on('tick', ({ dt }) => {
-        if (!unit.alive || !unit.deployed || !unit.canAct || managed(unit)) return;
-        unit.mem.pulseAcc = (unit.mem.pulseAcc ?? 0) + dt;
-        if (unit.mem.pulseAcc < 1 - 1e-9) return;
-        unit.mem.pulseAcc -= 1;
-        const o = ownerOf(unit);
-        const atk = ownerAtk(unit);
-        const keys = unit.rangeKeySet || new Set(unit.rangeKeys || []);
-        const skillOn = !!(o && o.alive && o.skill && o.skill.active && o.skill.kind !== 'passive');
-        if (skillOn) {
-          for (const e of enemiesOnKeys(battle, keys)) battle.dealDamage(unit, e, { amount: atk * dmgScale, type: 'true', isSkill: true, canDodge: false, tags: ['seaborn'] });
-          if (inspire > 0) {
+      battle.on(
+        'tick',
+        ({ dt }) => {
+          if (!unit.alive || !unit.deployed || !unit.canAct || managed(unit)) return;
+          unit.mem.pulseAcc = (unit.mem.pulseAcc ?? 0) + dt;
+          if (unit.mem.pulseAcc < 1 - 1e-9) return;
+          unit.mem.pulseAcc -= 1;
+          const o = ownerOf(unit);
+          const atk = ownerAtk(unit);
+          const keys = unit.rangeKeySet || new Set(unit.rangeKeys || []);
+          const skillOn = !!(o && o.alive && o.skill && o.skill.active && o.skill.kind !== 'passive');
+          if (skillOn) {
+            for (const e of enemiesOnKeys(battle, keys))
+              battle.dealDamage(unit, e, {
+                amount: atk * dmgScale,
+                type: 'true',
+                isSkill: true,
+                canDodge: false,
+                tags: ['seaborn'],
+              });
+            if (inspire > 0) {
+              for (const a of battle.alliesInGrid(unit)) {
+                if (a === unit || a === o) continue; // 自身不受鼓舞影响
+                battle.addBuff(a, {
+                  key: `inspire:${o.id}`,
+                  duration: 1.25,
+                  refresh: 'replace',
+                  mods: { atkFlat: atk * inspire },
+                  source: unit,
+                });
+              }
+            }
+          } else if (healRatio > 0) {
+            const ownerKeys = o && o.alive && o.deployed ? o.rangeKeySet || new Set(o.rangeKeys || []) : null;
             for (const a of battle.alliesInGrid(unit)) {
-              if (a === unit || a === o) continue; // 自身不受鼓舞影响
-              battle.addBuff(a, { key: `inspire:${o.id}`, duration: 1.25, refresh: 'replace', mods: { atkFlat: atk * inspire }, source: unit });
+              if (a === unit) continue;
+              if (ownerKeys && ownerKeys.has(a.tileR * COLS + a.tileC)) continue; // the owner's own trait already covers it
+              bardRegen(battle, o ?? unit, a, atk * healRatio, 1.25); // refreshed every second
             }
           }
-        } else if (healRatio > 0) {
-          const ownerKeys = o && o.alive && o.deployed ? (o.rangeKeySet || new Set(o.rangeKeys || [])) : null;
-          for (const a of battle.alliesInGrid(unit)) {
-            if (a === unit) continue;
-            if (ownerKeys && ownerKeys.has(a.tileR * COLS + a.tileC)) continue; // the owner's own trait already covers it
-            bardRegen(battle, o ?? unit, a, atk * healRatio, 1.25); // refreshed every second
-          }
-        }
-      }, { owner: unit });
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -658,7 +829,15 @@ function radiantSword(bb, raw, def) {
       onDeploy(battle, unit, () => {
         const last = stateOf(battle).lastOp.get(unit.ownerId);
         const kaz = !!(last && (last.def?.bonds || []).includes('kazimierzShip'));
-        burst(battle, unit, { grid, amount: ownerAtk(unit) * num(bb.atk_scale, 0), type: 'true', stun: num(bb.stun, 0), hits: kaz ? 2 : 1, source: unit, fx: 'radiantSword' });
+        burst(battle, unit, {
+          grid,
+          amount: ownerAtk(unit) * num(bb.atk_scale, 0),
+          type: 'true',
+          stun: num(bb.stun, 0),
+          hits: kaz ? 2 : 1,
+          source: unit,
+          fx: 'radiantSword',
+        });
       });
     },
   };
@@ -670,13 +849,24 @@ function paperDoll(bb, raw, def) {
   return {
     skill: null,
     install(battle, unit) {
-      onDeploy(battle, unit, () => { if (scale > 0 && !managed(unit)) burst(battle, unit, { grid: GRID_3X3, amount: unit.s.atk * scale, type: 'arts', source: unit, fx: 'paperDoll' }); });
+      onDeploy(battle, unit, () => {
+        if (scale > 0 && !managed(unit))
+          burst(battle, unit, {
+            grid: GRID_3X3,
+            amount: unit.s.atk * scale,
+            type: 'arts',
+            source: unit,
+            fx: 'paperDoll',
+          });
+      });
     },
   };
 }
 
 /** Current “狼影” count of a 狼群 token (0 when not a wolf pack, and in its 战术点形态). */
-export function wolfShadows(unit) { return unit && unit.defId === TOKEN_IDS.wolfPack ? (unit.mem.shadows ?? 0) : 0; }
+export function wolfShadows(unit) {
+  return unit && unit.defId === TOKEN_IDS.wolfPack ? (unit.mem.shadows ?? 0) : 0;
+}
 
 // ---- 狼群 战术点形态 — both packs: the board piece (wolfPack below) and the 伺夜 kit's own pack
 // (kits/ops/chess_char_3_19-vigil.js). PRTS 伺夜 天赋 狼群领袖 备注 and 狼群 召唤物信息 备注: "受到致命伤时，如果狼影层数＞1则
@@ -700,7 +890,8 @@ const WOLF_TAC_EXITS = new Set(['killed', 'retreat', FORCED_EXIT]);
 const WOLF_RETURN_RETRY = 0.25;
 
 /** The 狼群领袖 talent of a 狼群 def (its 狼影 stack talent), else its first talent. */
-const wolfLeader = (def) => talentWith(def, 'vigil_wolf_t_1_enhance[trigger].max_stack_cnt') ?? def?.talents?.[0] ?? null;
+const wolfLeader = (def) =>
+  talentWith(def, 'vigil_wolf_t_1_enhance[trigger].max_stack_cnt') ?? def?.talents?.[0] ?? null;
 
 /**
  * “狼影” recovery time of a 狼群 def: its 狼群领袖 talent interval ("每25秒增加一只"; data — 25 s for both 伺夜 chess). The
@@ -731,7 +922,11 @@ export function wolfReturnNow(battle, unit, src = null) {
   if (!tp || battle.finished || !wolfOwnerStands(unit)) return false;
   unit.mem.wolfReturn = { src };
   let ok;
-  try { ok = battle.redeploy(unit, { free: true }); } finally { unit.mem.wolfReturn = null; }
+  try {
+    ok = battle.redeploy(unit, { free: true });
+  } finally {
+    unit.mem.wolfReturn = null;
+  }
   if (!ok) return false;
   if (unit.mem.wolfTac === tp) unit.mem.wolfTac = null;
   if (tp.timer) tp.timer.cancel();
@@ -751,26 +946,34 @@ function wolfTimerReturn(battle, unit, seq) {
  * buff and fx.
  */
 export function installWolfTacticalPoint(battle, unit, { onEnter = null } = {}) {
-  battle.on('death', (ctx) => {
-    if (ctx.unit !== unit || battle.finished || !WOLF_TAC_EXITS.has(ctx.reason) || !wolfOwnerStands(unit)) return;
-    unit.removed = false;
-    // the 狼影 recovery time from the data; a record without one falls back to the token's redeploy time (data)
-    const t = wolfShadowInterval(unit.def) || Math.max(0, num(unit.base.respawnTime, 0));
-    const seq = (unit.mem.wolfTacSeq ?? 0) + 1;
-    unit.mem.wolfTacSeq = seq;
-    const tp = { seq, since: battle.time, until: battle.time + t, timer: null };
-    unit.mem.wolfTac = tp;
-    if (onEnter) onEnter(battle, unit);
-    tp.timer = battle.after(t, () => wolfTimerReturn(battle, unit, seq), { owner: unit });
-  }, { owner: unit, priority: -10 });
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit !== unit || battle.finished || !WOLF_TAC_EXITS.has(ctx.reason) || !wolfOwnerStands(unit)) return;
+      unit.removed = false;
+      // the 狼影 recovery time from the data; a record without one falls back to the token's redeploy time (data)
+      const t = wolfShadowInterval(unit.def) || Math.max(0, num(unit.base.respawnTime, 0));
+      const seq = (unit.mem.wolfTacSeq ?? 0) + 1;
+      unit.mem.wolfTacSeq = seq;
+      const tp = { seq, since: battle.time, until: battle.time + t, timer: null };
+      unit.mem.wolfTac = tp;
+      if (onEnter) onEnter(battle, unit);
+      tp.timer = battle.after(t, () => wolfTimerReturn(battle, unit, seq), { owner: unit });
+    },
+    { owner: unit, priority: -10 },
+  );
   // its owner leaving ends the form without a return ("不触发上述效果"): the piece waits for the owner's redeploy, which
   // brings a fresh pack (its initial 狼影) — as for a standing pack, which leaves with its owner
-  battle.on('death', (ctx) => {
-    const tp = wolfTacticalPoint(unit);
-    if (!tp || !unit.ownerUnit || ctx.unit !== unit.ownerUnit) return;
-    unit.mem.wolfTac = null;
-    if (tp.timer) tp.timer.cancel();
-  }, { owner: unit });
+  battle.on(
+    'death',
+    (ctx) => {
+      const tp = wolfTacticalPoint(unit);
+      if (!tp || !unit.ownerUnit || ctx.unit !== unit.ownerUnit) return;
+      unit.mem.wolfTac = null;
+      if (tp.timer) tp.timer.cancel();
+    },
+    { owner: unit },
+  );
 }
 
 /** 狼群 (伺夜 talent 狼群领袖/狼群天性; S3 bb on the token). */
@@ -780,14 +983,25 @@ function wolfPack(bb, raw, def) {
   const interval = wolfShadowInterval(def);
   const perBlock = num(lb['vigil_wolf_t_1_enhance[trigger].block_cnt'] ?? lb.block_cnt, 1);
   // (counts read from text are capped like every other — textCount, DESIGN §32.5; the official 至多3只 reads 3)
-  const maxShadows = textCount(leader?.description, /至多(\d+)只/, 1 + num(lb['vigil_wolf_t_1_enhance[trigger].max_stack_cnt'], 0), 'at-most-pack');
+  const maxShadows = textCount(
+    leader?.description,
+    /至多(\d+)只/,
+    1 + num(lb['vigil_wolf_t_1_enhance[trigger].max_stack_cnt'], 0),
+    'at-most-pack',
+  );
   const defPen = num(talentBb(def, 'def_penetrate_fixed').def_penetrate_fixed, 0);
   const guardMul = num(talentWith(def, 'prob')?.bb?.damage_scale, 1); // module: 援军受到来自自身阻挡单位的伤害降低
   const s3Key = Object.keys(bb || {}).find((k) => /atk_scale$/.test(k));
   const s3Scale = s3Key ? num(bb[s3Key], 0) : 0;
   const setShadows = (battle, unit, n) => {
     unit.mem.shadows = n;
-    battle.addBuff(unit, { key: 'wolf:shadows', persist: true, allowDead: true, refresh: 'replace', mods: { blockCnt: n * perBlock } });
+    battle.addBuff(unit, {
+      key: 'wolf:shadows',
+      persist: true,
+      allowDead: true,
+      refresh: 'replace',
+      mods: { blockCnt: n * perBlock },
+    });
   };
   return {
     skill: null,
@@ -796,36 +1010,55 @@ function wolfPack(bb, raw, def) {
       unit.mem.wolfCapacity = maxShadows; // (b.snap `wolves`, snapshot.js wolfView: the pips under the HP bar)
       // initial shadows: 伺夜's talent text ("初始两只"), else one below the maximum
       const ot = (ownerOf(unit)?.def?.talents || []).map((t) => t.description || '').join(' ');
-      const initShadows = Math.max(1, Math.min(maxShadows, textCount(ot, /初始(两|二|\d+)只/, maxShadows - 1, 'initial-pack')));
-      onDeploy(battle, unit, () => {
-        // back from its 战术点形态 (wolfReturnNow): 1 狼影 (PRTS 狼群 "从战术点形态转变为召唤物形态后拥有1只“狼影”") and a
-        // fresh growth cycle; any other deployment: the initial count
-        const back = unit.mem.wolfReturn;
-        setShadows(battle, unit, back ? 1 : initShadows);
-        unit.hp = unit.s.maxHp;
-        // (伺夜 S1 ① shows its own summon fx)
-        if (back && back.src == null) battle.fx('wolfShadow', { x: unit.x, y: unit.y, id: unit.id, n: 1 });
-        const seq = unit.deploySeq;
-        if (interval > 0) {
-          battle.every(interval, (b, sched) => {
-            if (!unit.alive || unit.deploySeq !== seq) { sched.cancel(); return; }
-            if ((unit.mem.shadows ?? 0) < maxShadows) {
-              setShadows(b, unit, (unit.mem.shadows ?? 0) + 1);
-              b.fx('wolfShadow', { x: unit.x, y: unit.y, id: unit.id, n: unit.mem.shadows });
-            }
-          }, { owner: unit });
-        }
-        const o = ownerOf(unit);
-        if (o && o.profile?.sub === 'tactician') o.trait.reinforcement = unit;
-      }, 20);
+      const initShadows = Math.max(
+        1,
+        Math.min(maxShadows, textCount(ot, /初始(两|二|\d+)只/, maxShadows - 1, 'initial-pack')),
+      );
+      onDeploy(
+        battle,
+        unit,
+        () => {
+          // back from its 战术点形态 (wolfReturnNow): 1 狼影 (PRTS 狼群 "从战术点形态转变为召唤物形态后拥有1只“狼影”") and a
+          // fresh growth cycle; any other deployment: the initial count
+          const back = unit.mem.wolfReturn;
+          setShadows(battle, unit, back ? 1 : initShadows);
+          unit.hp = unit.s.maxHp;
+          // (伺夜 S1 ① shows its own summon fx)
+          if (back && back.src == null) battle.fx('wolfShadow', { x: unit.x, y: unit.y, id: unit.id, n: 1 });
+          const seq = unit.deploySeq;
+          if (interval > 0) {
+            battle.every(
+              interval,
+              (b, sched) => {
+                if (!unit.alive || unit.deploySeq !== seq) {
+                  sched.cancel();
+                  return;
+                }
+                if ((unit.mem.shadows ?? 0) < maxShadows) {
+                  setShadows(b, unit, (unit.mem.shadows ?? 0) + 1);
+                  b.fx('wolfShadow', { x: unit.x, y: unit.y, id: unit.id, n: unit.mem.shadows });
+                }
+              },
+              { owner: unit },
+            );
+          }
+          const o = ownerOf(unit);
+          if (o && o.profile?.sub === 'tactician') o.trait.reinforcement = unit;
+        },
+        20,
+      );
       // fatal with more than one 狼影: one is lost, full HP; on the last one the knock-out goes through — 战术点形态
-      battle.on('fatal', (ctx) => {
-        if (ctx.unit !== unit || ctx.prevented || !((unit.mem.shadows ?? 0) > 1)) return;
-        ctx.prevented = true;
-        setShadows(battle, unit, unit.mem.shadows - 1);
-        unit.hp = unit.s.maxHp;
-        battle.fx('wolfShadowLost', { x: unit.x, y: unit.y, id: unit.id, n: unit.mem.shadows });
-      }, { owner: unit, priority: -50 });
+      battle.on(
+        'fatal',
+        (ctx) => {
+          if (ctx.unit !== unit || ctx.prevented || !((unit.mem.shadows ?? 0) > 1)) return;
+          ctx.prevented = true;
+          setShadows(battle, unit, unit.mem.shadows - 1);
+          unit.hp = unit.s.maxHp;
+          battle.fx('wolfShadowLost', { x: unit.x, y: unit.y, id: unit.id, n: unit.mem.shadows });
+        },
+        { owner: unit, priority: -50 },
+      );
       installWolfTacticalPoint(battle, unit, {
         onEnter: (b, u) => {
           setShadows(b, u, 0);
@@ -837,28 +1070,65 @@ function wolfPack(bb, raw, def) {
       // attacks; with a hand-authored 伺夜 kit (managed) that kit applies both. The module guard is intrinsic.
       const packOrOwner = (s) => s === unit || (s != null && s === ownerOf(unit));
       if (defPen > 0 || guardMul !== 1) {
-        battle.on('hit', (ctx) => {
-          const { source, target, dmg } = ctx;
-          if (defPen > 0 && target && target.blockedBy === unit && unit.alive && packOrOwner(source) && dmg.isAttack && !managed(unit)) dmg.defIgnoreFlat += defPen;
-          if (target === unit && guardMul !== 1 && source && source.blockedBy === unit) dmg.mul *= guardMul;
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (ctx) => {
+            const { source, target, dmg } = ctx;
+            if (
+              defPen > 0 &&
+              target &&
+              target.blockedBy === unit &&
+              unit.alive &&
+              packOrOwner(source) &&
+              dmg.isAttack &&
+              !managed(unit)
+            )
+              dmg.defIgnoreFlat += defPen;
+            if (target === unit && guardMul !== 1 && source && source.blockedBy === unit) dmg.mul *= guardMul;
+          },
+          { owner: unit },
+        );
       }
       if (s3Scale > 0) {
-        battle.on('damaged', (ctx) => {
-          const e = ctx.target, o = ownerOf(unit);
-          if (!o || !ctx.dmg?.isAttack || !packOrOwner(ctx.source) || !e || e.side !== 'enemy' || !e.alive || e.blockedBy !== unit) return;
-          if (!unit.alive || !o.alive || !o.skill?.active || !o.skill.isTimed || managed(unit)) return;
-          battle.dealDamage(ctx.source, e, { amount: o.s.atk * s3Scale, type: 'arts', isSkill: true, canDodge: false, tags: ['vigil'] });
-        }, { owner: unit });
+        battle.on(
+          'damaged',
+          (ctx) => {
+            const e = ctx.target,
+              o = ownerOf(unit);
+            if (
+              !o ||
+              !ctx.dmg?.isAttack ||
+              !packOrOwner(ctx.source) ||
+              !e ||
+              e.side !== 'enemy' ||
+              !e.alive ||
+              e.blockedBy !== unit
+            )
+              return;
+            if (!unit.alive || !o.alive || !o.skill?.active || !o.skill.isTimed || managed(unit)) return;
+            battle.dealDamage(ctx.source, e, {
+              amount: o.s.atk * s3Scale,
+              type: 'arts',
+              isSkill: true,
+              canDodge: false,
+              tags: ['vigil'],
+            });
+          },
+          { owner: unit },
+        );
       }
       // the 援军 leaves with its tactician (a hand-authored 伺夜 kit does the same for its pack); a pack in its 战术点形态
       // ends it then (installWolfTacticalPoint) and the tactician's redeploy brings it back fresh. No respawn timer of
       // its own: the token's redeploy time (data 10 s) is not the 战术点形态's length (the 狼影 interval)
       const tacticianOwner = () => ownerOf(unit)?.profile?.sub === 'tactician';
-      battle.on('death', (ctx) => {
-        if (ctx.unit !== unit.ownerUnit || !unit.alive || managed(unit) || !tacticianOwner()) return;
-        battle.retreat(unit, { reason: 'expired', permanent: true });
-      }, { owner: unit });
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit !== unit.ownerUnit || !unit.alive || managed(unit) || !tacticianOwner()) return;
+          battle.retreat(unit, { reason: 'expired', permanent: true });
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -870,20 +1140,48 @@ function wolfPack(bb, raw, def) {
  * kit, content/kits/ops/chess_char_6_11-mlyss.js.) Null when there is none: the 流形 then waits with its copy skill ready.
  */
 export function pickCopyTarget(battle, unit) {
-  let best = null, bs = null;
+  let best = null,
+    bs = null;
   for (const a of battle.allyUnits) {
-    if (a.kind !== 'op' || !a.alive || !a.deployed || a.removed || a.hidden || a === unit.ownerUnit || a.ownerId !== unit.ownerId) continue;
+    if (
+      a.kind !== 'op' ||
+      !a.alive ||
+      !a.deployed ||
+      a.removed ||
+      a.hidden ||
+      a === unit.ownerUnit ||
+      a.ownerId !== unit.ownerId
+    )
+      continue;
     const d = Math.max(Math.abs(a.tileR - unit.tileR), Math.abs(a.tileC - unit.tileC));
     const s = [d, -a.base.atk, a.id];
     let less = !bs;
-    if (!less) for (let i = 0; i < 3; i++) { if (s[i] < bs[i]) { less = true; break; } if (s[i] > bs[i]) break; }
-    if (less) { best = a; bs = s; }
+    if (!less)
+      for (let i = 0; i < 3; i++) {
+        if (s[i] < bs[i]) {
+          less = true;
+          break;
+        }
+        if (s[i] > bs[i]) break;
+      }
+    if (less) {
+      best = a;
+      bs = s;
+    }
   }
   return best;
 }
 
 const MANIFOLD_STATS = Object.freeze(['maxHp', 'atk', 'def', 'res', 'blockCnt', 'bat', 'aspd']);
-const MANIFOLD_PROFILE = Object.freeze(['attack', 'projectile', 'canHitFly', 'dmgType', 'heal', 'noAttack', 'noAttackUnlessSkill']);
+const MANIFOLD_PROFILE = Object.freeze([
+  'attack',
+  'projectile',
+  'canHitFly',
+  'dmgType',
+  'heal',
+  'noAttack',
+  'noAttackUnlessSkill',
+]);
 
 /** Apply a 流形 copy of `target` (scale × base stats, block, attack timing, range, damage type). */
 function applyManifoldCopy(battle, unit, target, scale) {
@@ -909,10 +1207,15 @@ function applyManifoldCopy(battle, unit, target, scale) {
     p.attack = ranged ? 'ranged' : 'melee';
     // the talent's list of copied attributes (生命上限 … 伤害类型) names no attack shape: a 阵法术师 / 轰击术师's instant
     // 'beam' (rangeAoe: every enemy in range) becomes a plain single-target bolt, like a healer's orb
-    p.projectile = ranged ? (tp.projectile && tp.projectile !== 'none' && tp.projectile !== 'orb' && tp.projectile !== 'beam' ? tp.projectile : 'bolt') : 'none';
+    p.projectile = ranged
+      ? tp.projectile && tp.projectile !== 'none' && tp.projectile !== 'orb' && tp.projectile !== 'beam'
+        ? tp.projectile
+        : 'bolt'
+      : 'none';
     p.canHitFly = ranged ? true : !!tp.canHitFly;
     // 初始伤害类型（不攻击、治疗类型则不继承）
-    if (!(tp.dmgType === 'heal' || tp.dmgType === 'none' || tp.noAttack || tp.noAttackUnlessSkill)) p.dmgType = tp.dmgType;
+    if (!(tp.dmgType === 'heal' || tp.dmgType === 'none' || tp.noAttack || tp.noAttackUnlessSkill))
+      p.dmgType = tp.dmgType;
     p.heal = null;
     p.noAttack = false; // a 流形 attacks only once it copied an operator
     p.noAttackUnlessSkill = false;
@@ -928,7 +1231,10 @@ function applyManifoldCopy(battle, unit, target, scale) {
 /** A split clone takes its origin's current copy (stats, range, attack profile) as it is. */
 function cloneManifold(battle, clone, origin) {
   for (const k of MANIFOLD_STATS) clone.base[k] = origin.base[k];
-  if (Array.isArray(origin.rangeGrid) && origin.rangeGrid.length) { clone.rangeGrid = origin.rangeGrid; battle.refreshRange(clone); }
+  if (Array.isArray(origin.rangeGrid) && origin.rangeGrid.length) {
+    clone.rangeGrid = origin.rangeGrid;
+    battle.refreshRange(clone);
+  }
   if (clone.profile && origin.profile) for (const k of MANIFOLD_PROFILE) clone.profile[k] = origin.profile[k];
   if (clone.profile) clone.profile.noAttack = false;
   clone.markDirty();
@@ -954,8 +1260,10 @@ function manifold(bb, raw, def) {
   const guardMul = num(talentBb(def, 'damage_scale').damage_scale, 1);
   const scale = num(tCopy.scale, 1);
   const respawn = num(tCopy.interval, 0);
-  const stealAtk = num(tSteal.steal_atk, 0), stealAtkMax = num(tSteal.steal_atk_max, 0);
-  const stealDef = num(tSteal.steal_def, 0), stealDefMax = num(tSteal.steal_def_max, 0);
+  const stealAtk = num(tSteal.steal_atk, 0),
+    stealAtkMax = num(tSteal.steal_atk_max, 0);
+  const stealDef = num(tSteal.steal_def, 0),
+    stealDefMax = num(tSteal.steal_def_max, 0);
   const splitEvery = Math.floor(num(tSteal['mlyss_wtrman_t_2[range].max_stack_cnt'], 0));
   const splitLife = num(tSteal.interval, 0);
   const sk = def?.skill;
@@ -968,7 +1276,13 @@ function manifold(bb, raw, def) {
     const st = stateOf(battle);
     st.spawningClone = true; // read by the clone's install (before its deploy: deploy limits / tactician link skip it)
     let c = null;
-    try { c = battle.spawnToken(unit.ownerUnit ?? unit.ownerId, TOKEN_IDS.manifold, tile[0], tile[1], { duration: splitLife }); } finally { st.spawningClone = false; }
+    try {
+      c = battle.spawnToken(unit.ownerUnit ?? unit.ownerId, TOKEN_IDS.manifold, tile[0], tile[1], {
+        duration: splitLife,
+      });
+    } finally {
+      st.spawningClone = false;
+    }
     if (!c) return;
     cloneManifold(battle, c, unit);
     battle.fx('manifoldSplit', { x: c.x, y: c.y, id: c.id, from: unit.id });
@@ -976,7 +1290,11 @@ function manifold(bb, raw, def) {
   return {
     skill: {
       // started by the install tick below only when there is an operator to copy (rule NEVER: no auto-cast on nobody)
-      kind: 'toggle', trigger: 'NEVER', spType: 'time', spCost, initSp,
+      kind: 'toggle',
+      trigger: 'NEVER',
+      spType: 'time',
+      spCost,
+      initSp,
       onStart({ battle, unit }) {
         if (unit.mem.noCopy || managed(unit)) return;
         const t = pickCopyTarget(battle, unit);
@@ -994,11 +1312,21 @@ function manifold(bb, raw, def) {
         if (!(ga > 0 || gd > 0)) return;
         u.mem.stolenAtk = (u.mem.stolenAtk ?? 0) + ga;
         u.mem.stolenDef = (u.mem.stolenDef ?? 0) + gd;
-        b.addBuff(u, { key: 'mlyss:steal', refresh: 'replace', mods: { atkFlat: u.mem.stolenAtk, defFlat: u.mem.stolenDef } });
+        b.addBuff(u, {
+          key: 'mlyss:steal',
+          refresh: 'replace',
+          mods: { atkFlat: u.mem.stolenAtk, defFlat: u.mem.stolenDef },
+        });
         // the robbed enemy keeps exactly what was taken from it (a capped last steal takes less than steal_atk)
         const robbed = (target.mem.mlyssRobbed ??= { atk: 0, def: 0 });
-        robbed.atk += ga; robbed.def += gd;
-        b.addBuff(target, { key: 'mlyss:stolen', refresh: 'replace', mods: { atkFlat: -robbed.atk, defFlat: -robbed.def }, source: u });
+        robbed.atk += ga;
+        robbed.def += gd;
+        b.addBuff(target, {
+          key: 'mlyss:stolen',
+          refresh: 'replace',
+          mods: { atkFlat: -robbed.atk, defFlat: -robbed.def },
+          source: u,
+        });
       },
       afterAttack: (b, u) => {
         const c = u.mem.copy;
@@ -1008,43 +1336,83 @@ function manifold(bb, raw, def) {
       },
     },
     install(battle, unit) {
-      if (stateOf(battle).spawningClone) { unit.mem.isClone = true; unit.mem.noCopy = true; }
+      if (stateOf(battle).spawningClone) {
+        unit.mem.isClone = true;
+        unit.mem.noCopy = true;
+      }
       // the uncopied 流形 (data stats, own-tile range, no attack): every (re)deployment starts from it again
-      const defaults = { base: Object.fromEntries(MANIFOLD_STATS.map((k) => [k, unit.base[k]])), rangeGrid: unit.rangeGrid, profile: {} };
+      const defaults = {
+        base: Object.fromEntries(MANIFOLD_STATS.map((k) => [k, unit.base[k]])),
+        rangeGrid: unit.rangeGrid,
+        profile: {},
+      };
       if (unit.profile) for (const k of MANIFOLD_PROFILE) defaults.profile[k] = unit.profile[k];
-      onDeploy(battle, unit, () => {
-        if (unit.mem.isClone) return;
-        if (unit.mem.copy || unit.mem.mlyss) { // redeployed after a copy (this kit's / the 缪尔赛思 kit's)
-          Object.assign(unit.base, defaults.base);
-          if (unit.profile) Object.assign(unit.profile, defaults.profile);
-          if (unit.rangeGrid !== defaults.rangeGrid) { unit.rangeGrid = defaults.rangeGrid; battle.refreshRange(unit); }
-          battle.removeBuff(unit, 'mlyss:steal');
-          battle.removeBuff(unit, 'mlyss:stolen');
-          unit.markDirty();
-          unit.hp = unit.s.maxHp;
-        }
-        unit.mem.copy = null;
-        unit.mem.mlyss = null;
-        const o = ownerOf(unit);
-        if (o && o.profile?.sub === 'tactician') o.trait.reinforcement = unit;
-        // a hand-authored 缪尔赛思 kit grants the first-deployment SP itself (it tracks her first 流形 across respawns)
-        if (firstSp > 0 && !unit.mem.firstSpDone && !managed(unit) && unit.skill) { unit.mem.firstSpDone = true; unit.skill.gainSp(firstSp, 'talent'); }
-      }, 20);
+      onDeploy(
+        battle,
+        unit,
+        () => {
+          if (unit.mem.isClone) return;
+          if (unit.mem.copy || unit.mem.mlyss) {
+            // redeployed after a copy (this kit's / the 缪尔赛思 kit's)
+            Object.assign(unit.base, defaults.base);
+            if (unit.profile) Object.assign(unit.profile, defaults.profile);
+            if (unit.rangeGrid !== defaults.rangeGrid) {
+              unit.rangeGrid = defaults.rangeGrid;
+              battle.refreshRange(unit);
+            }
+            battle.removeBuff(unit, 'mlyss:steal');
+            battle.removeBuff(unit, 'mlyss:stolen');
+            unit.markDirty();
+            unit.hp = unit.s.maxHp;
+          }
+          unit.mem.copy = null;
+          unit.mem.mlyss = null;
+          const o = ownerOf(unit);
+          if (o && o.profile?.sub === 'tactician') o.trait.reinforcement = unit;
+          // a hand-authored 缪尔赛思 kit grants the first-deployment SP itself (it tracks her first 流形 across respawns)
+          if (firstSp > 0 && !unit.mem.firstSpDone && !managed(unit) && unit.skill) {
+            unit.mem.firstSpDone = true;
+            unit.skill.gainSp(firstSp, 'talent');
+          }
+        },
+        20,
+      );
       // copy skill: starts once ready AND an operator to copy exists (both modes: the 缪尔赛思 kit copies on skillStart)
       if (!unit.mem.noCopy) {
-        battle.on('tick', () => {
-          const sk = unit.skill;
-          if (!sk || !unit.alive || !unit.deployed || sk.active || !sk.ready || sk.opCooling || !unit.canAct || unit.s.flags.silence) return;
-          if (pickCopyTarget(battle, unit)) sk.activate('MLYSS_WTRMAN');
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            const sk = unit.skill;
+            if (
+              !sk ||
+              !unit.alive ||
+              !unit.deployed ||
+              sk.active ||
+              !sk.ready ||
+              sk.opCooling ||
+              !unit.canAct ||
+              unit.s.flags.silence
+            )
+              return;
+            if (pickCopyTarget(battle, unit)) sk.activate('MLYSS_WTRMAN');
+          },
+          { owner: unit },
+        );
       }
       // module 梳妆流形 (isToken part on the token talents): 援军受到来自自身阻挡单位的伤害降低15% — intrinsic to the token,
       // applied here for managed tokens too (the 缪尔赛思 kit leaves it to this kit when the token runs it)
       if (guardMul !== 1) {
-        battle.on('hit', (ctx) => { if (ctx.target === unit && ctx.source && ctx.source.blockedBy === unit) ctx.dmg.mul *= guardMul; }, { owner: unit });
+        battle.on(
+          'hit',
+          (ctx) => {
+            if (ctx.target === unit && ctx.source && ctx.source.blockedBy === unit) ctx.dmg.mul *= guardMul;
+          },
+          { owner: unit },
+        );
       }
       // like the 缪尔赛思 kit: no respawn while its summoner is down (her redeploy brings it back, ensureReinforcement)
-      if (respawn > 0) enableRespawn(battle, unit, { delay: respawn, unlessManaged: true, requireOwner: () => !!unit.ownerUnit });
+      if (respawn > 0)
+        enableRespawn(battle, unit, { delay: respawn, unlessManaged: true, requireOwner: () => !!unit.ownerUnit });
     },
   };
 }
@@ -1061,10 +1429,33 @@ function manifold(bb, raw, def) {
 export function champagneHold(battle, bomb) {
   // PRTS 香槟炸弹: entity type 装置, not selected by ordinary auras/talents. The internal selection barrier has no
   // visible status icon; it does not change the owner's explosion or the established HP protection (#476).
-  battle.addBuff(bomb, { key: 'token:champagneHold', flags: { noHeal: true, healFree: true, isolated: true }, persist: true, allowDead: true });
-  battle.on('hit', (ctx) => { if (ctx.target === bomb) ctx.dmg.cancel = true; }, { owner: bomb, priority: 1000 });
-  battle.on('elementHit', (ctx) => { if (ctx.target === bomb) ctx.dmg.cancel = true; }, { owner: bomb, priority: 1000 });
-  battle.on('damaged', (ctx) => { if (ctx.target === bomb && bomb.alive) bomb.hp = bomb.s.maxHp; }, { owner: bomb, priority: 1000 });
+  battle.addBuff(bomb, {
+    key: 'token:champagneHold',
+    flags: { noHeal: true, healFree: true, isolated: true },
+    persist: true,
+    allowDead: true,
+  });
+  battle.on(
+    'hit',
+    (ctx) => {
+      if (ctx.target === bomb) ctx.dmg.cancel = true;
+    },
+    { owner: bomb, priority: 1000 },
+  );
+  battle.on(
+    'elementHit',
+    (ctx) => {
+      if (ctx.target === bomb) ctx.dmg.cancel = true;
+    },
+    { owner: bomb, priority: 1000 },
+  );
+  battle.on(
+    'damaged',
+    (ctx) => {
+      if (ctx.target === bomb && bomb.alive) bomb.hp = bomb.s.maxHp;
+    },
+    { owner: bomb, priority: 1000 },
+  );
 }
 
 /**
@@ -1081,7 +1472,13 @@ export function champagneLeavesWithOwner(battle, bomb) {
   const leave = () => {
     if (bomb.alive) battle.retreat(bomb, { reason: 'expired', permanent: true });
   };
-  battle.on('death', (ctx) => { if (ctx.unit === owner) leave(); }, { owner: bomb });
+  battle.on(
+    'death',
+    (ctx) => {
+      if (ctx.unit === owner) leave();
+    },
+    { owner: bomb },
+  );
   if (!owner.alive) onDeploy(battle, bomb, leave);
 }
 
@@ -1105,22 +1502,29 @@ function champagne(bb) {
         if (!unit.alive) return;
         let hit = null;
         for (const e of battle.enemies) {
-          if (!canTargetEnemy(unit, e, CHAMPAGNE_TRIGGER)) continue;   // (no unrevealed 隐匿 enemy)
+          if (!canTargetEnemy(unit, e, CHAMPAGNE_TRIGGER)) continue; // (no unrevealed 隐匿 enemy)
           // touching its tile: a huge enemy on any tile of its body (body.js)
-          const on = e.hitArea ? bodyOnTile(e, unit.tileR, unit.tileC) : Math.abs(e.x - unit.tileC) <= 0.5 && Math.abs(e.y - unit.tileR) <= 0.5;
+          const on = e.hitArea
+            ? bodyOnTile(e, unit.tileR, unit.tileC)
+            : Math.abs(e.x - unit.tileC) <= 0.5 && Math.abs(e.y - unit.tileR) <= 0.5;
           if (on && (!hit || e.spawnSeq < hit.spawnSeq)) hit = e;
         }
         if (!hit) return;
         const hits = battle.time - unit.deployedAt >= extraAfter - 1e-9 ? 2 : 1;
         const amount = ownerAtk(unit) * scale;
-        for (let i = 0; i < hits && hit.alive; i++) battle.dealDamage(unit, hit, { amount, type: 'phys', isSkill: true, tags: ['summon', 'trap'] });
+        for (let i = 0; i < hits && hit.alive; i++)
+          battle.dealDamage(unit, hit, { amount, type: 'phys', isSkill: true, tags: ['summon', 'trap'] });
         if (hit.alive && slug > 0) battle.applyStatus(hit, 'sluggish', { duration: slug, source: unit });
         battle.fx('champagneBomb', { x: unit.x, y: unit.y, id: unit.id, target: hit.id, hits, consumed: true });
         battle.retreat(unit, { reason: 'expired', permanent: true });
       },
     },
     trait: { noAttack: true },
-    install(battle, unit) { untargetable(battle, unit); champagneHold(battle, unit); champagneLeavesWithOwner(battle, unit); },
+    install(battle, unit) {
+      untargetable(battle, unit);
+      champagneHold(battle, unit);
+      champagneLeavesWithOwner(battle, unit);
+    },
   };
 }
 
@@ -1138,16 +1542,39 @@ function ulpiaMarker() {
       bindToOwnerSkill(battle, unit);
       const home = () => {
         if (!unit.alive) return;
-        const r = unit.tileR, c = unit.tileC;
+        const r = unit.tileR,
+          c = unit.tileC;
         battle.retreat(unit, { reason: 'expired', permanent: true });
         const o = ownerOf(unit);
-        if (o && o.alive && o.deployed && (o.tileR !== r || o.tileC !== c) && battle.moveRedeploy(o, r, c, { clearSp: true })) battle.fx('ulpiaReturn', { x: c, y: r, id: o.id });
+        if (
+          o &&
+          o.alive &&
+          o.deployed &&
+          (o.tileR !== r || o.tileC !== c) &&
+          battle.moveRedeploy(o, r, c, { clearSp: true })
+        )
+          battle.fx('ulpiaReturn', { x: c, y: r, id: o.id });
       };
       // runs before bindToOwnerSkill's plain retreat (higher priority): retreat + bring the owner home
-      battle.on('skillEnd', (ctx) => {
-        if (ctx.unit === unit.ownerUnit && unit.mem.boundActivation != null && ctx.skill.activations === unit.mem.boundActivation) home();
-      }, { owner: unit, priority: 10 });
-      battle.on('death', (ctx) => { if (ctx.unit === unit.ownerUnit && unit.alive) battle.retreat(unit, { reason: 'expired', permanent: true }); }, { owner: unit });
+      battle.on(
+        'skillEnd',
+        (ctx) => {
+          if (
+            ctx.unit === unit.ownerUnit &&
+            unit.mem.boundActivation != null &&
+            ctx.skill.activations === unit.mem.boundActivation
+          )
+            home();
+        },
+        { owner: unit, priority: 10 },
+      );
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit === unit.ownerUnit && unit.alive) battle.retreat(unit, { reason: 'expired', permanent: true });
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -1158,7 +1585,9 @@ function goldenOath(bb, raw, def) {
   return {
     skill: null,
     trait: trueDmg ? { dmgType: 'true' } : {},
-    install(battle, unit) { bindToOwnerSkill(battle, unit); },
+    install(battle, unit) {
+      bindToOwnerSkill(battle, unit);
+    },
   };
 }
 
@@ -1181,7 +1610,10 @@ function catShield(bb, raw, def) {
     install(battle, unit) {
       const st = stateOf(battle);
       battle.addBuff(unit, { key: 'token:catDevice', flags: { invulnerable: true }, persist: true, allowDead: true });
-      const ownerHp = () => { const o = ownerOf(unit); return o ? o.s.maxHp : unit.s.maxHp; };
+      const ownerHp = () => {
+        const o = ownerOf(unit);
+        return o ? o.s.maxHp : unit.s.maxHp;
+      };
       const valid = (a) => a && a.alive && a.deployed && a.kind === 'op';
       const pick = () => {
         let best = null;
@@ -1202,26 +1634,51 @@ function catShield(bb, raw, def) {
         const cap = ownerHp() * maxRatio;
         if (!(cap > 0) || !(amount > 0)) return;
         const b = a.findBuff(CAT_SHIELD_KEY);
-        if (b) { b.shield = Math.min(cap, (b.shield || 0) + amount); a.markDirty(); } else battle.addBuff(a, { key: CAT_SHIELD_KEY, shield: Math.min(cap, amount), duration: Infinity, visible: true, source: unit });
+        if (b) {
+          b.shield = Math.min(cap, (b.shield || 0) + amount);
+          a.markDirty();
+        } else
+          battle.addBuff(a, {
+            key: CAT_SHIELD_KEY,
+            shield: Math.min(cap, amount),
+            duration: Infinity,
+            visible: true,
+            source: unit,
+          });
       };
       const connect = () => {
         const a = pick();
-        if (a) { give(a, ownerHp() * maxRatio); battle.fx('catShield', { x: a.x, y: a.y, id: a.id, from: unit.id }); }
+        if (a) {
+          give(a, ownerHp() * maxRatio);
+          battle.fx('catShield', { x: a.x, y: a.y, id: a.id, from: unit.id });
+        }
         return a;
       };
       onDeploy(battle, unit, connect);
-      battle.every(every, () => {
-        if (!unit.alive || !unit.deployed) return;
-        const a = unit.mem.target;
-        if (!valid(a)) { connect(); return; }
-        const o = ownerOf(unit);
-        const skillOn = !!(o && o.alive && o.skill && o.skill.active && o.skill.isTimed);
-        const rate = skillOn ? num(o.skill.bb?.overwrite_ratio, refill) : refill;
-        if (skillOn || battle.time - a.lastHitAt >= idle - 1e-9) give(a, ownerHp() * rate * every);
-      }, { owner: unit });
-      battle.on('death', (ctx) => {
-        if (ctx.unit === unit && unit.mem.target && st.catTargets.get(unit.mem.target.id) === unit) st.catTargets.delete(unit.mem.target.id);
-      }, { owner: unit });
+      battle.every(
+        every,
+        () => {
+          if (!unit.alive || !unit.deployed) return;
+          const a = unit.mem.target;
+          if (!valid(a)) {
+            connect();
+            return;
+          }
+          const o = ownerOf(unit);
+          const skillOn = !!(o && o.alive && o.skill && o.skill.active && o.skill.isTimed);
+          const rate = skillOn ? num(o.skill.bb?.overwrite_ratio, refill) : refill;
+          if (skillOn || battle.time - a.lastHitAt >= idle - 1e-9) give(a, ownerHp() * rate * every);
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit === unit && unit.mem.target && st.catTargets.get(unit.mem.target.id) === unit)
+            st.catTargets.delete(unit.mem.target.id);
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -1257,28 +1714,37 @@ function yanyouFallbackDef(battle) {
  *     [ASSUMED: the cooldown counts from the end of the channel, like the engine's timed skills]. While stunned /
  *     frozen the channel keeps its lock but deals nothing.
  */
-const YANYOU_STOP = 0.25;             // [ASSUMED] how close it hovers to the tracked enemy (tiles)
-const YANYOU_FRAGILE_RADIUS = 1.5;    // PRTS "在场期间自身<!--固定半径-->半径1.5范围内的敌方单位受到20%的元素脆弱"
-const YANYOU_AURA_EVERY = 0.2;        // aura refresh period (s); the status lasts two periods
+const YANYOU_STOP = 0.25; // [ASSUMED] how close it hovers to the tracked enemy (tiles)
+const YANYOU_FRAGILE_RADIUS = 1.5; // PRTS "在场期间自身<!--固定半径-->半径1.5范围内的敌方单位受到20%的元素脆弱"
+const YANYOU_AURA_EVERY = 0.2; // aura refresh period (s); the status lasts two periods
 const YANYOU_PROFILE = Object.freeze({ canHitFly: true });
 
 /** Highest-aggro targetable enemy of the whole field for `u` (operator order, targeting.js sortEnemyTargets). */
 function topAggroEnemy(battle, u) {
-  let best = null, bk = null;
+  let best = null,
+    bk = null;
   for (const e of battle.enemies) {
     if (!canTargetEnemy(u, e, YANYOU_PROFILE)) continue;
     const k = [-(e.s.taunt || 0), battle.remainingDistance(e), e.spawnSeq];
-    if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] - 1e-9 || (Math.abs(k[1] - bk[1]) <= 1e-9 && k[2] < bk[2])))) { best = e; bk = k; }
+    if (
+      !bk ||
+      k[0] < bk[0] ||
+      (k[0] === bk[0] && (k[1] < bk[1] - 1e-9 || (Math.abs(k[1] - bk[1]) <= 1e-9 && k[2] < bk[2])))
+    ) {
+      best = e;
+      bk = k;
+    }
   }
   return best;
 }
 
 function yanyouKit(bb, raw) {
   // enemy-shaped record: `talents` is one { bb } object, `skills` the enemy skill list
-  const tal = raw?.talents && !Array.isArray(raw.talents) ? raw.talents.bb ?? {} : raw?.talent ?? {};
+  const tal = raw?.talents && !Array.isArray(raw.talents) ? (raw.talents.bb ?? {}) : (raw?.talent ?? {});
   const skills = Array.isArray(raw?.skills) ? raw.skills : [];
   // the 炎 bond summons 模式乙 (Skill_2, PRTS: "由核心盟约-炎召唤时为模式乙"); 模式甲 (Skill) hits the target only
-  const sk = skills.find((s) => s.prefabKey === 'Skill_2') ?? skills.find((s) => s.prefabKey === 'Skill') ?? skills[0] ?? {};
+  const sk =
+    skills.find((s) => s.prefabKey === 'Skill_2') ?? skills.find((s) => s.prefabKey === 'Skill') ?? skills[0] ?? {};
   const maxTargets = Math.max(1, Math.floor(num(tal['1.attack@max_target'], 1)));
   const epRatio = num(tal['2.ep_damage_ratio'], 0);
   // V1_1 text promises 15% 元素脆弱; [ASSUMED] the older ep_damage_scale names the same HP-damage multiplier.
@@ -1298,11 +1764,21 @@ function yanyouKit(bb, raw) {
   const refreshKeys = (u) => {
     // cached while it hovers in place — unless the engine rebuilt the range from the (dummy) grid meanwhile
     // (a rangeExtend buff / skill range switch calls _refreshRange around its spawn tile)
-    if (u.mem.keysAt && u.rangeKeys === u.mem.keysRef && Math.abs(u.mem.keysAt.x - u.x) < 0.05 && Math.abs(u.mem.keysAt.y - u.y) < 0.05) return;
+    if (
+      u.mem.keysAt &&
+      u.rangeKeys === u.mem.keysRef &&
+      Math.abs(u.mem.keysAt.x - u.x) < 0.05 &&
+      Math.abs(u.mem.keysAt.y - u.y) < 0.05
+    )
+      return;
     const keys = [];
-    const r0 = Math.floor(u.y - radius), r1 = Math.ceil(u.y + radius), c0 = Math.floor(u.x - radius), c1 = Math.ceil(u.x + radius);
+    const r0 = Math.floor(u.y - radius),
+      r1 = Math.ceil(u.y + radius),
+      c0 = Math.floor(u.x - radius),
+      c1 = Math.ceil(u.x + radius);
     for (let r = Math.max(0, r0); r <= Math.min(ROWS - 1, r1); r++) {
-      for (let c = Math.max(0, c0); c <= Math.min(COLS - 1, c1); c++) if (hypot(c - u.x, r - u.y) <= radius + 1e-9) keys.push(r * COLS + c);
+      for (let c = Math.max(0, c0); c <= Math.min(COLS - 1, c1); c++)
+        if (hypot(c - u.x, r - u.y) <= radius + 1e-9) keys.push(r * COLS + c);
     }
     u.rangeKeys = keys;
     u.rangeKeySet = new Set(keys);
@@ -1311,78 +1787,135 @@ function yanyouKit(bb, raw) {
     u.mem.keysAt = { x: u.x, y: u.y };
   };
   return {
-    skill: cd > 0 && flameDur > 0 ? {
-      kind: 'duration', duration: flameDur, spType: 'time', spCost: cd, initSp: Math.max(0, cd - initCd), trigger: 'DEFAULT',
-      attack: { noAttack: true },                                  // channelling: no normal attacks
-      onStart({ battle, unit }) {
-        // "触发索敌和普通攻击相同": the normal attack's first target
-        const list = battle.enemiesInKeys(unit.rangeKeys, unit, YANYOU_PROFILE);
-        sortEnemyTargets(battle, unit, list, null);
-        unit.mem.flame = { target: list[0] ?? null, acc: 1 };
-        if (!list[0]) unit.skill.end('noTarget');
-      },
-      onTick({ battle, unit, dt }) {
-        const f = unit.mem.flame;
-        if (!f) return;
-        if (unit.s.flags.silence) { unit.skill.end('silence'); return; }
-        const t = lockOf(unit);
-        if (!t) { unit.skill.end('targetLost'); return; }
-        if (!unit.canAct) return;                                  // stunned / frozen: the lock holds, no damage
-        f.acc += dt ?? battle.dt;
-        if (f.acc < 1 - 1e-9) return;
-        f.acc -= 1;
-        // centre-point AoE around the locked target, searched again every second (the target itself included)
-        const hit = flameR > 0 ? battle.foesInRadius(t.x, t.y, flameR) : [];
-        if (!hit.includes(t)) hit.unshift(t);
-        for (const e of hit) battle.dealDamage(unit, e, { amount: unit.s.atk * flameScale, type: 'arts', isSkill: true, tags: ['flame'] });
-        battle.fx('yanyouFlame', { x: t.x, y: t.y, id: unit.id, target: t.id, r: flameR, n: hit.length, dur: 1 });
-      },
-      onEnd({ unit }) { unit.mem.flame = null; },
-    } : null,
-    trait: { attack: 'ranged', dmgType: 'arts', projectile: 'bolt', canHitFly: true, maxTargets, heal: null, noAttack: false },
+    skill:
+      cd > 0 && flameDur > 0
+        ? {
+            kind: 'duration',
+            duration: flameDur,
+            spType: 'time',
+            spCost: cd,
+            initSp: Math.max(0, cd - initCd),
+            trigger: 'DEFAULT',
+            attack: { noAttack: true }, // channelling: no normal attacks
+            onStart({ battle, unit }) {
+              // "触发索敌和普通攻击相同": the normal attack's first target
+              const list = battle.enemiesInKeys(unit.rangeKeys, unit, YANYOU_PROFILE);
+              sortEnemyTargets(battle, unit, list, null);
+              unit.mem.flame = { target: list[0] ?? null, acc: 1 };
+              if (!list[0]) unit.skill.end('noTarget');
+            },
+            onTick({ battle, unit, dt }) {
+              const f = unit.mem.flame;
+              if (!f) return;
+              if (unit.s.flags.silence) {
+                unit.skill.end('silence');
+                return;
+              }
+              const t = lockOf(unit);
+              if (!t) {
+                unit.skill.end('targetLost');
+                return;
+              }
+              if (!unit.canAct) return; // stunned / frozen: the lock holds, no damage
+              f.acc += dt ?? battle.dt;
+              if (f.acc < 1 - 1e-9) return;
+              f.acc -= 1;
+              // centre-point AoE around the locked target, searched again every second (the target itself included)
+              const hit = flameR > 0 ? battle.foesInRadius(t.x, t.y, flameR) : [];
+              if (!hit.includes(t)) hit.unshift(t);
+              for (const e of hit)
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * flameScale,
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['flame'],
+                });
+              battle.fx('yanyouFlame', { x: t.x, y: t.y, id: unit.id, target: t.id, r: flameR, n: hit.length, dur: 1 });
+            },
+            onEnd({ unit }) {
+              unit.mem.flame = null;
+            },
+          }
+        : null,
+    trait: {
+      attack: 'ranged',
+      dmgType: 'arts',
+      projectile: 'bolt',
+      canHitFly: true,
+      maxTargets,
+      heal: null,
+      noAttack: false,
+    },
     install(battle, unit) {
       unit.motion = 'FLY';
       if (!(unit.base.spRecovery > 0)) unit.base.spRecovery = 1; // the cooldown ticks as time SP (data spRecovery 0)
       unit.base.blockCnt = 0;
       const speed = moveSpeed * MOVE_SCALE;
-      onDeploy(battle, unit, () => { unit.mem.keysAt = null; refreshKeys(unit); });
+      onDeploy(battle, unit, () => {
+        unit.mem.keysAt = null;
+        refreshKeys(unit);
+      });
       // every damage it deals adds burn (not the burn itself, not element bursts; not a killing blow — the hook runs
       // before the kill, at 0 HP: no burst on the corpse)
       if (epRatio > 0) {
-        battle.on('damaged', (ctx) => {
-          const t = ctx.target;
-          if (ctx.source !== unit || !t || t.side !== 'enemy' || !hasHp(t)) return;
-          if (ctx.type === 'element' || ctx.type === 'elemental' || !(ctx.amount > 0)) return;
-          battle.dealDamage(unit, ctx.target, { type: 'element', element: 'burn', amount: unit.s.atk * epRatio, tags: ['yanyou'] });
-        }, { owner: unit });
+        battle.on(
+          'damaged',
+          (ctx) => {
+            const t = ctx.target;
+            if (ctx.source !== unit || !t || t.side !== 'enemy' || !hasHp(t)) return;
+            if (ctx.type === 'element' || ctx.type === 'elemental' || !(ctx.amount > 0)) return;
+            battle.dealDamage(unit, ctx.target, {
+              type: 'element',
+              element: 'burn',
+              amount: unit.s.atk * epRatio,
+              tags: ['yanyou'],
+            });
+          },
+          { owner: unit },
+        );
       }
       // "即将受到元素损伤前取消此元素损伤"
-      battle.on('elementHit', (ctx) => { if (ctx.target === unit) ctx.dmg.cancel = true; }, { owner: unit });
+      battle.on(
+        'elementHit',
+        (ctx) => {
+          if (ctx.target === unit) ctx.dmg.cancel = true;
+        },
+        { owner: unit },
+      );
       let auraAcc = YANYOU_AURA_EVERY;
-      battle.on('tick', ({ dt }) => {
-        if (!unit.alive || !unit.deployed) return;
-        if (unit.canAct && !unit.s.flags.noMove && speed > 0) {
-          const tgt = lockOf(unit) ?? topAggroEnemy(battle, unit);
-          if (tgt) {
-            const dx = tgt.x - unit.x, dy = tgt.y + num(unit.mem.hoverDy, 0) - unit.y;
-            const d = hypot(dx, dy);
-            if (d > YANYOU_STOP + 1e-6) {
-              const step = Math.min(d - YANYOU_STOP, speed * dt);
-              const R = battle.rect;
-              unit.x = Math.max(R.c0, Math.min(R.c1, unit.x + (dx / d) * step));
-              unit.y = Math.max(R.r0, Math.min(R.r1, unit.y + (dy / d) * step));
+      battle.on(
+        'tick',
+        ({ dt }) => {
+          if (!unit.alive || !unit.deployed) return;
+          if (unit.canAct && !unit.s.flags.noMove && speed > 0) {
+            const tgt = lockOf(unit) ?? topAggroEnemy(battle, unit);
+            if (tgt) {
+              const dx = tgt.x - unit.x,
+                dy = tgt.y + num(unit.mem.hoverDy, 0) - unit.y;
+              const d = hypot(dx, dy);
+              if (d > YANYOU_STOP + 1e-6) {
+                const step = Math.min(d - YANYOU_STOP, speed * dt);
+                const R = battle.rect;
+                unit.x = Math.max(R.c0, Math.min(R.c1, unit.x + (dx / d) * step));
+                unit.y = Math.max(R.r0, Math.min(R.r1, unit.y + (dy / d) * step));
+              }
             }
           }
-        }
-        refreshKeys(unit);
-        auraAcc += dt;
-        if (fragMul > 1 && auraAcc >= YANYOU_AURA_EVERY - 1e-9) {
-          auraAcc = 0;
-          for (const e of battle.foesInRadius(unit.x, unit.y, YANYOU_FRAGILE_RADIUS)) {
-            battle.applyStatus(e, 'elemFragile', { duration: 2 * YANYOU_AURA_EVERY, value: fragMul - 1, source: unit });
+          refreshKeys(unit);
+          auraAcc += dt;
+          if (fragMul > 1 && auraAcc >= YANYOU_AURA_EVERY - 1e-9) {
+            auraAcc = 0;
+            for (const e of battle.foesInRadius(unit.x, unit.y, YANYOU_FRAGILE_RADIUS)) {
+              battle.applyStatus(e, 'elemFragile', {
+                duration: 2 * YANYOU_AURA_EVERY,
+                value: fragMul - 1,
+                source: unit,
+              });
+            }
           }
-        }
-      }, { owner: unit });
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -1407,11 +1940,17 @@ function mapCharKeys(battle) {
 function airTile(battle, playerId, taken) {
   const R = battle.rect;
   const ps = battle.getPlayer(playerId);
-  let c0 = R.c0, c1 = R.c1;
-  if (battle.players.length > 1 && ps) { if (ps.half === 'R') c0 = Math.max(c0, 11); else c1 = Math.min(c1, 10); }
-  const cr = (R.r0 + R.r1) / 2, cc = (c0 + c1) / 2;
+  let c0 = R.c0,
+    c1 = R.c1;
+  if (battle.players.length > 1 && ps) {
+    if (ps.half === 'R') c0 = Math.max(c0, 11);
+    else c1 = Math.min(c1, 10);
+  }
+  const cr = (R.r0 + R.r1) / 2,
+    cc = (c0 + c1) / 2;
   const held = mapCharKeys(battle);
-  let best = null, bs = null;
+  let best = null,
+    bs = null;
   for (let r = R.r0; r <= R.r1; r++) {
     for (let c = c0; c <= c1; c++) {
       if (taken.has(r * COLS + c) || held.has(r * COLS + c) || !tileFree(battle, r, c)) continue;
@@ -1419,8 +1958,18 @@ function airTile(battle, playerId, taken) {
       const cls = t.build === 'NONE' && t.pass !== 'ALL' ? 0 : t.build === 'NONE' ? 1 : 2;
       const s = [cls, hypot(r - cr, c - cc), r * COLS + c];
       let less = !bs;
-      if (!less) for (let i = 0; i < 3; i++) { if (s[i] < bs[i] - 1e-9) { less = true; break; } if (s[i] > bs[i] + 1e-9) break; }
-      if (less) { best = [r, c]; bs = s; }
+      if (!less)
+        for (let i = 0; i < 3; i++) {
+          if (s[i] < bs[i] - 1e-9) {
+            less = true;
+            break;
+          }
+          if (s[i] > bs[i] + 1e-9) break;
+        }
+      if (less) {
+        best = [r, c];
+        bs = s;
+      }
     }
   }
   return best;
@@ -1436,7 +1985,10 @@ export function spawnYanyou(battle, playerId, { atk, hp, atkMul = 1, dmgTakenMul
   const rec = battle.data.rawToken?.(TOKEN_IDS.yanyou) ?? battle.data.rawEnemy?.(TOKEN_IDS.yanyou) ?? null;
   if (!rec) return [];
   const def = yanyouFallbackDef(battle);
-  const n = Math.max(0, Math.min(Math.floor(num(count, 1)), Math.max(1, Math.floor(num(rec.deployLimit ?? rec.stats?.deployLimit, 2)))));
+  const n = Math.max(
+    0,
+    Math.min(Math.floor(num(count, 1)), Math.max(1, Math.floor(num(rec.deployLimit ?? rec.stats?.deployLimit, 2)))),
+  );
   const out = [];
   const taken = new Set();
   const base = rec.stats || {};
@@ -1448,13 +2000,17 @@ export function spawnYanyou(battle, playerId, { atk, hp, atkMul = 1, dmgTakenMul
     const tile = airTile(battle, playerId, taken);
     if (!tile) break;
     taken.add(tile[0] * COLS + tile[1]);
-    const u = battle.spawnToken(playerId, TOKEN_IDS.yanyou, tile[0], tile[1], { ...(def ? { def } : {}), stats, dir: ps ? ps.dir : 'RIGHT' });
+    const u = battle.spawnToken(playerId, TOKEN_IDS.yanyou, tile[0], tile[1], {
+      ...(def ? { def } : {}),
+      stats,
+      dir: ps ? ps.dir : 'RIGHT',
+    });
     if (!u) continue;
     const mods = {};
     if (num(atkMul, 1) !== 1 && num(atkMul, 1) >= 0) mods.atkMul = num(atkMul, 1);
     if (num(dmgTakenMul, 1) !== 1 && num(dmgTakenMul, 1) >= 0) mods.dmgTakenMul = num(dmgTakenMul, 1);
     if (Object.keys(mods).length) battle.addBuff(u, { key: 'bond:yanyou', persist: true, allowDead: true, mods });
-    u.mem.hoverDy = out.length === 0 ? 0 : (out.length % 2 ? 0.8 : -0.8); // the 2nd one hovers beside the first
+    u.mem.hoverDy = out.length === 0 ? 0 : out.length % 2 ? 0.8 : -0.8; // the 2nd one hovers beside the first
     u.hp = u.s.maxHp;
     battle.fx('yanyouSummon', { x: u.x, y: u.y, id: u.id, playerId });
     out.push(u);
@@ -1493,24 +2049,54 @@ export function mapCharTalents(def) {
     const text = String(t?.description ?? '');
     const sp = num(bb.sp, 0);
     if (sp > 0 && /治疗.*技力/.test(text)) {
-      out.push({ install(battle, unit) {
-        battle.on('heal', (ctx) => {
-          const tg = ctx.target;
-          if (ctx.source !== unit || ctx.opts?.regen || !tg || tg.kind === 'device' || !tg.skill || tg.skill.noSkill) return;
-          tg.skill.gainSp(sp, 'talent');
-        }, { owner: unit, priority: -200 });
-      } });
+      out.push({
+        install(battle, unit) {
+          battle.on(
+            'heal',
+            (ctx) => {
+              const tg = ctx.target;
+              if (
+                ctx.source !== unit ||
+                ctx.opts?.regen ||
+                !tg ||
+                tg.kind === 'device' ||
+                !tg.skill ||
+                tg.skill.noSkill
+              )
+                return;
+              tg.skill.gainSp(sp, 'talent');
+            },
+            { owner: unit, priority: -200 },
+          );
+        },
+      });
     } else if (sp > 0 && /被击倒/.test(text)) {
-      out.push({ install(battle, unit) {
-        battle.on('death', (ctx) => {
-          const d = ctx.unit;
-          if (!touchExitCounts(ctx) || !unit.alive || !unit.deployed || !unit.skill || !d || d === unit || d.kind !== 'op' || d.ownerId !== unit.ownerId) return;
-          if ((unit.rangeKeySet || new Set(unit.rangeKeys || [])).has(d.tileR * COLS + d.tileC)) {
-            unit.skill.gainSp(sp, 'talent');
-            battle.fx('spGain', { x: unit.x, y: unit.y, id: unit.id, n: sp });
-          }
-        }, { owner: unit });
-      } });
+      out.push({
+        install(battle, unit) {
+          battle.on(
+            'death',
+            (ctx) => {
+              const d = ctx.unit;
+              if (
+                !touchExitCounts(ctx) ||
+                !unit.alive ||
+                !unit.deployed ||
+                !unit.skill ||
+                !d ||
+                d === unit ||
+                d.kind !== 'op' ||
+                d.ownerId !== unit.ownerId
+              )
+                return;
+              if ((unit.rangeKeySet || new Set(unit.rangeKeys || [])).has(d.tileR * COLS + d.tileC)) {
+                unit.skill.gainSp(sp, 'talent');
+                battle.fx('spGain', { x: unit.x, y: unit.y, id: unit.id, n: sp });
+              }
+            },
+            { owner: unit },
+          );
+        },
+      });
     } else if (!/时|每|若|当/.test(text)) {
       const mods = {};
       if (num(bb.atk, 0)) mods.atkPct = num(bb.atk, 0);
@@ -1518,7 +2104,17 @@ export function mapCharTalents(def) {
       if (num(bb.max_hp, 0)) mods.hpPct = num(bb.max_hp, 0);
       if (num(bb.attack_speed, 0)) mods.aspd = num(bb.attack_speed, 0);
       if (Object.keys(mods).length) {
-        out.push({ install(battle, unit) { battle.addBuff(unit, { key: `talent:${t.name || 'stat'}`, persist: true, allowDead: true, mods, tags: ['talent'] }); } });
+        out.push({
+          install(battle, unit) {
+            battle.addBuff(unit, {
+              key: `talent:${t.name || 'stat'}`,
+              persist: true,
+              allowDead: true,
+              mods,
+              tags: ['talent'],
+            });
+          },
+        });
       }
     }
   }
@@ -1547,13 +2143,16 @@ function reserveMedicKit(bb, raw, def) {
  *     when it is below hp_ratio (and the stand-in's PHY-X ×1.15), and its target gets 攫升's SP.
  */
 export function touchGospel(bb, skill) {
-  const hpRatio = num(bb.hp_ratio, 0), boost = num(bb.heal_scale, 1), extra = num(bb['attack@addition_heal_scale'], 0);
+  const hpRatio = num(bb.hp_ratio, 0),
+    boost = num(bb.heal_scale, 1),
+    extra = num(bb['attack@addition_heal_scale'], 0);
   const targeting = {};
   if (num(bb['attack@max_target'], 0) > 1) targeting.maxTargets = Math.floor(num(bb['attack@max_target'], 1));
   if (skill.rangeGrid && skill.rangeGrid.length) targeting.rangeGrid = skill.rangeGrid;
   return {
     skill: {
-      kind: skill.duration > 0 ? 'duration' : 'instant', heal: true,
+      kind: skill.duration > 0 ? 'duration' : 'instant',
+      heal: true,
       mods: num(bb.atk, 0) ? { atkPct: num(bb.atk, 0) } : undefined,
       targeting,
       onHit({ battle, unit, target, heal }) {
@@ -1573,10 +2172,14 @@ export function touchGospel(bb, skill) {
       },
     },
     install(battle, unit) {
-      battle.on('heal', (ctx) => {
-        if (ctx.source !== unit || ctx.opts?.regen || !unit.skill?.active) return;
-        if (boost !== 1 && hpRatio > 0 && ctx.target.hpRatio < hpRatio - 1e-9) ctx.amount *= boost;
-      }, { owner: unit });
+      battle.on(
+        'heal',
+        (ctx) => {
+          if (ctx.source !== unit || ctx.opts?.regen || !unit.skill?.active) return;
+          if (boost !== 1 && hpRatio > 0 && ctx.target.hpRatio < hpRatio - 1e-9) ctx.amount *= boost;
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -1606,16 +2209,31 @@ export function spawnMapChar(battle, playerId, tokenId, { alias = null, preBattl
   const list = battle.stage?.raw?.mapChars ?? battle.stage?.mapChars ?? [];
   const ps = battle.getPlayer(playerId);
   const multi = battle.players.length > 1;
-  const cands = list.filter((m) => m && m.key === tokenId && Array.isArray(m.pos) && (alias == null || m.alias === alias)
-    && (multi || !/multi_only/.test(String(m.alias))) && battle.grid.inRect(m.pos[0], m.pos[1]));
+  const cands = list.filter(
+    (m) =>
+      m &&
+      m.key === tokenId &&
+      Array.isArray(m.pos) &&
+      (alias == null || m.alias === alias) &&
+      (multi || !/multi_only/.test(String(m.alias))) &&
+      battle.grid.inRect(m.pos[0], m.pos[1]),
+  );
   // the player's own board columns on this field (board cols 2–10 mapped: unite R = 10–18, boss R mirrored 18–10)
   let span = null;
   if (ps && typeof battle.mapTile === 'function') {
-    const a = battle.mapTile(ps, 9, 2)[1], b = battle.mapTile(ps, 9, 10)[1];
+    const a = battle.mapTile(ps, 9, 2)[1],
+      b = battle.mapTile(ps, 9, 10)[1];
     span = [Math.min(a, b), Math.max(a, b)];
   }
-  const halfOk = (m) => !ps || battle.players.length < 2 || (span ? m.pos[1] >= span[0] && m.pos[1] <= span[1] : (ps.half === 'R' ? m.pos[1] >= 11 : m.pos[1] <= 10));
-  cands.sort((a, b) => (halfOk(b) ? 1 : 0) - (halfOk(a) ? 1 : 0) || (/multi_only/.test(String(a.alias)) ? 1 : 0) - (/multi_only/.test(String(b.alias)) ? 1 : 0));
+  const halfOk = (m) =>
+    !ps ||
+    battle.players.length < 2 ||
+    (span ? m.pos[1] >= span[0] && m.pos[1] <= span[1] : ps.half === 'R' ? m.pos[1] >= 11 : m.pos[1] <= 10);
+  cands.sort(
+    (a, b) =>
+      (halfOk(b) ? 1 : 0) - (halfOk(a) ? 1 : 0) ||
+      (/multi_only/.test(String(a.alias)) ? 1 : 0) - (/multi_only/.test(String(b.alias)) ? 1 : 0),
+  );
   for (const m of cands) {
     if (!tileFree(battle, m.pos[0], m.pos[1])) continue;
     // stage positions are field tiles: their direction is taken as it is (default RIGHT)
@@ -1653,11 +2271,18 @@ const RAW_KITS = {
   [TOKEN_IDS.touch]: touchKit,
 };
 /** tokenId → kit fn; kits built here carry `fromTokens: true` (deploy limits only police those). */
-export const kits = Object.freeze(Object.fromEntries(Object.entries(RAW_KITS).map(([id, f]) => [id, (bb, raw, def) => {
-  const k = f(bb ?? {}, raw ?? {}, def ?? null);
-  if (k && typeof k === 'object') k.fromTokens = true;
-  return k;
-}])));
+export const kits = Object.freeze(
+  Object.fromEntries(
+    Object.entries(RAW_KITS).map(([id, f]) => [
+      id,
+      (bb, raw, def) => {
+        const k = f(bb ?? {}, raw ?? {}, def ?? null);
+        if (k && typeof k === 'object') k.fromTokens = true;
+        return k;
+      },
+    ]),
+  ),
+);
 export default kits;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1709,7 +2334,10 @@ function tokenSources(battle, tokenId, owner) {
 
 function deployLimitOf(u) {
   const v = variantOf(u);
-  return num(v?.stats?.deployLimit ?? v?.deployLimit ?? u.def?.raw?.deployLimit ?? u.def?.raw?.stats?.deployLimit, Infinity);
+  return num(
+    v?.stats?.deployLimit ?? v?.deployLimit ?? u.def?.raw?.deployLimit ?? u.def?.raw?.stats?.deployLimit,
+    Infinity,
+  );
 }
 
 /**
@@ -1725,21 +2353,41 @@ export function tacticalPoint(battle, owner) {
 /** Make sure a tactician's 援军 is its real talent token (board piece, or a fresh summon on a tactical point). */
 function ensureReinforcement(battle, owner, tokenId) {
   // (split 流形 clones — this file's `isClone`, the 缪尔赛思 kit's `mlyssClone` — are never the 援军)
-  const mine = battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === tokenId && t.ownerUnit === owner && !t.mem.isClone && !t.mem.mlyssClone);
+  const mine = battle.allyUnits.filter(
+    (t) => t.kind === 'token' && t.defId === tokenId && t.ownerUnit === owner && !t.mem.isClone && !t.mem.mlyssClone,
+  );
   const live = mine.find((t) => t.alive);
-  if (live) { owner.trait.reinforcement = live; return live; }
+  if (live) {
+    owner.trait.reinforcement = live;
+    return live;
+  }
   // a 狼群 in its 战术点形态 is still the 援军 on the field: it comes back by its own timer (a 【移动】 of the owner fires
   // `deploy` without ending the form)
   const tac = mine.find((t) => wolfTacticalPoint(t));
-  if (tac) { owner.trait.reinforcement = tac; return tac; }
+  if (tac) {
+    owner.trait.reinforcement = tac;
+    return tac;
+  }
   const waiting = mine.find((t) => !t.alive && !t.removed);
-  if (waiting && battle.redeploy(waiting, { free: true })) { owner.trait.reinforcement = waiting; return waiting; }
+  if (waiting && battle.redeploy(waiting, { free: true })) {
+    owner.trait.reinforcement = waiting;
+    return waiting;
+  }
   // the tactical point the player chose (the board piece's tile, else the last one's) when still usable, else the
   // shared tactical point
   const inRange = new Set(owner.baseRangeKeys || owner.rangeKeys || []);
-  const prev = mine.slice().sort((a, b) => (b.uid != null) - (a.uid != null) || b.deploySeq - a.deploySeq)
-    .map((t) => [t.homeR, t.homeC]).find(([r, c]) => Number.isInteger(r) && Number.isInteger(c) && inRange.has(r * COLS + c)
-      && tileFree(battle, r, c) && battle.grid.canStand(r, c, { ranged: true }));
+  const prev = mine
+    .slice()
+    .sort((a, b) => (b.uid != null) - (a.uid != null) || b.deploySeq - a.deploySeq)
+    .map((t) => [t.homeR, t.homeC])
+    .find(
+      ([r, c]) =>
+        Number.isInteger(r) &&
+        Number.isInteger(c) &&
+        inRange.has(r * COLS + c) &&
+        tileFree(battle, r, c) &&
+        battle.grid.canStand(r, c, { ranged: true }),
+    );
   const best = prev ?? tacticalPoint(battle, owner);
   if (!best) return null;
   const t = battle.spawnToken(owner, tokenId, best[0], best[1]);
@@ -1761,32 +2409,61 @@ export function install(battle) {
   dockSkillSummons(battle);
 
   // last deployed operator per player (“耀阳”: 上一名部署干员势力为【卡西米尔】) — tokens are not operators
-  battle.on('deploy', (ctx) => {
-    const u = ctx.unit;
-    if (u && u.kind === 'op' && u.side === 'ally') st.lastOp.set(u.ownerId, u);
-  }, { priority: -100 });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      const u = ctx.unit;
+      if (u && u.kind === 'op' && u.side === 'ally') st.lastOp.set(u.ownerId, u);
+    },
+    { priority: -100 },
+  );
 
   // deploy limit per owner (data deployLimit): a new summon withdraws the oldest one of the same kind
-  battle.on('deploy', (ctx) => {
-    const u = ctx.unit;
-    if (!u || u.kind !== 'token' || !u.ownerUnit || u.mem.isClone || !u.kit?.fromTokens || SKILL_SUMMON_UNCAPPED.has(u.defId)) return;
-    const lim = deployLimitOf(u);
-    if (!(lim >= 1) || !Number.isFinite(lim)) return;
-    const same = battle.allyUnits.filter((t) => t.alive && t.kind === 'token' && t.defId === u.defId && t.ownerUnit === u.ownerUnit && !t.mem.isClone && t.kit?.fromTokens);
-    if (same.length <= lim) return;
-    same.sort((a, b) => a.deploySeq - b.deploySeq);
-    for (const t of same.slice(0, same.length - lim)) {
-      if (t === u) continue;
-      t.mem.replaced = true; // withdrawn by the limit: no respawn (enableRespawn), or two pieces would take turns forever
-      battle.retreat(t, { reason: 'expired', permanent: true });
-    }
-  }, { priority: -90 });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      const u = ctx.unit;
+      if (
+        !u ||
+        u.kind !== 'token' ||
+        !u.ownerUnit ||
+        u.mem.isClone ||
+        !u.kit?.fromTokens ||
+        SKILL_SUMMON_UNCAPPED.has(u.defId)
+      )
+        return;
+      const lim = deployLimitOf(u);
+      if (!(lim >= 1) || !Number.isFinite(lim)) return;
+      const same = battle.allyUnits.filter(
+        (t) =>
+          t.alive &&
+          t.kind === 'token' &&
+          t.defId === u.defId &&
+          t.ownerUnit === u.ownerUnit &&
+          !t.mem.isClone &&
+          t.kit?.fromTokens,
+      );
+      if (same.length <= lim) return;
+      same.sort((a, b) => a.deploySeq - b.deploySeq);
+      for (const t of same.slice(0, same.length - lim)) {
+        if (t === u) continue;
+        t.mem.replaced = true; // withdrawn by the limit: no respawn (enableRespawn), or two pieces would take turns forever
+        battle.retreat(t, { reason: 'expired', permanent: true });
+      }
+    },
+    { priority: -90 },
+  );
 
   // summon kills (夕 化境, …): owner kits listen to `summonKill`
-  battle.on('kill', (ctx) => {
-    const k = ctx.killer;
-    if (k && k.kind === 'token' && k.ownerUnit && ctx.victim && ctx.victim.side === 'enemy') battle.emit('summonKill', { token: k, owner: k.ownerUnit, victim: ctx.victim });
-  }, { priority: -100 });
+  battle.on(
+    'kill',
+    (ctx) => {
+      const k = ctx.killer;
+      if (k && k.kind === 'token' && k.ownerUnit && ctx.victim && ctx.victim.side === 'enemy')
+        battle.emit('summonKill', { token: k, owner: k.ownerUnit, victim: ctx.victim });
+    },
+    { priority: -100 },
+  );
 
   for (const owner of battle.allyUnits) {
     if (owner.kind !== 'op') continue;
@@ -1798,14 +2475,24 @@ export function install(battle) {
     const tac = toks.find((t) => TACTICIAN_TOKENS.has(t));
     if (tac && owner.profile?.sub === 'tactician') {
       const engineDefault = !!(owner.profile.install && owner.profile.install.name === 'installTactician');
-      battle.on('deploy', (ctx) => {
-        if (ctx.unit !== owner) return;
-        if (engineDefault) { ensureReinforcement(battle, owner, tac); return; }
-        // a hand-authored kit summons its own 援军 unless one stands: bring the player's board piece in first
-        const piece = battle.allyUnits.find((t) => t.kind === 'token' && t.defId === tac && t.ownerUnit === owner && t.uid != null && !t.mem.isClone);
-        if (piece && ctx.initial && !piece.alive && !piece.removed && piece.deploySeq === 0) battle.redeploy(piece, { free: true });
-        if (piece && piece.alive) owner.trait.reinforcement = piece;
-      }, { owner, priority: 50 });
+      battle.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit !== owner) return;
+          if (engineDefault) {
+            ensureReinforcement(battle, owner, tac);
+            return;
+          }
+          // a hand-authored kit summons its own 援军 unless one stands: bring the player's board piece in first
+          const piece = battle.allyUnits.find(
+            (t) => t.kind === 'token' && t.defId === tac && t.ownerUnit === owner && t.uid != null && !t.mem.isClone,
+          );
+          if (piece && ctx.initial && !piece.alive && !piece.removed && piece.deploySeq === 0)
+            battle.redeploy(piece, { free: true });
+          if (piece && piece.alive) owner.trait.reinforcement = piece;
+        },
+        { owner, priority: 50 },
+      );
     }
 
     // generic-kit fallbacks (a hand-authored kit for the summoner replaces them); skill summons also run when only the
@@ -1814,33 +2501,62 @@ export function install(battle) {
     if (kitGeneric || owner.kit?.skillSource === 'generic') {
       const skillSummons = toks.filter((t) => SKILL_SUMMONS[t] && tokenSources(battle, t, owner).includes('skill'));
       if (skillSummons.length) {
-        battle.on('skillStart', (ctx) => {
-          if (ctx.unit !== owner) return;
-          for (const t of skillSummons) {
-            // a hand piece (医疗探机 / 诅咒娃娃) deploys where the player placed it — nowhere when not placed
-            if (battle.data.rawToken?.(t)?.placeable === true) { releaseSkillSummon(battle, owner, t); continue; }
-            for (let i = 0; i < (SKILL_SUMMON_PER_CAST[t] ?? 1); i++) if (!summonToken(battle, owner, t, SKILL_SUMMONS[t])) break;
-          }
-        }, { owner });
+        battle.on(
+          'skillStart',
+          (ctx) => {
+            if (ctx.unit !== owner) return;
+            for (const t of skillSummons) {
+              // a hand piece (医疗探机 / 诅咒娃娃) deploys where the player placed it — nowhere when not placed
+              if (battle.data.rawToken?.(t)?.placeable === true) {
+                releaseSkillSummon(battle, owner, t);
+                continue;
+              }
+              for (let i = 0; i < (SKILL_SUMMON_PER_CAST[t] ?? 1); i++)
+                if (!summonToken(battle, owner, t, SKILL_SUMMONS[t])) break;
+            }
+          },
+          { owner },
+        );
       }
     }
     if (!kitGeneric) continue;
     // 夕: chess_char_5_12, or on another version's build by charId (上半 gives chess_char_5_12 to 林) and an official
     // chess only (a plugin chess_x_ record keeps its own kit's behaviour)
-    const isDusk = isVersionData() ? owner.def?.charId === DUSK_CHAR && isOfficialId('chess', base) : base === 'chess_char_5_12';
+    const isDusk = isVersionData()
+      ? owner.def?.charId === DUSK_CHAR && isOfficialId('chess', base)
+      : base === 'chess_char_5_12';
     if (toks.includes(TOKEN_IDS.duskDragon) && isDusk) {
-      const life = num(owner.def?.talents?.find((t) => t.tokenKey === TOKEN_IDS.duskDragon)?.bb?.['attack@tokenduration'], 0);
-      battle.on('deploy', (ctx) => { if (ctx.unit === owner) owner.mem.duskPending = true; }, { owner });
-      battle.on('attack', (ctx) => {
-        if (ctx.attacker !== owner || !owner.mem.duskPending) return;
-        const t = (ctx.targets || []).find((x) => x && x.side === 'enemy');
-        if (!t) return;
-        owner.mem.duskPending = false;
-        const tile = findSummonTile(battle, owner, 'near', { melee: true, at: { x: t.x, y: t.y } });
-        if (!tile) return;
-        const d = battle.spawnToken(owner, TOKEN_IDS.duskDragon, tile[0], tile[1], life > 0 ? { duration: life } : {});
-        if (d) battle.fx('duskDragon', { x: d.x, y: d.y, id: d.id });
-      }, { owner });
+      const life = num(
+        owner.def?.talents?.find((t) => t.tokenKey === TOKEN_IDS.duskDragon)?.bb?.['attack@tokenduration'],
+        0,
+      );
+      battle.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit === owner) owner.mem.duskPending = true;
+        },
+        { owner },
+      );
+      battle.on(
+        'attack',
+        (ctx) => {
+          if (ctx.attacker !== owner || !owner.mem.duskPending) return;
+          const t = (ctx.targets || []).find((x) => x && x.side === 'enemy');
+          if (!t) return;
+          owner.mem.duskPending = false;
+          const tile = findSummonTile(battle, owner, 'near', { melee: true, at: { x: t.x, y: t.y } });
+          if (!tile) return;
+          const d = battle.spawnToken(
+            owner,
+            TOKEN_IDS.duskDragon,
+            tile[0],
+            tile[1],
+            life > 0 ? { duration: life } : {},
+          );
+          if (d) battle.fx('duskDragon', { x: d.x, y: d.y, id: d.id });
+        },
+        { owner },
+      );
     }
   }
 }

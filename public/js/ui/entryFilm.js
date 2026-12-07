@@ -41,7 +41,13 @@ const CSS = `
 .spa-entry__skip{position:absolute;right:3%;bottom:3.5%;z-index:2;font:12px/1 "Microsoft YaHei","Noto Sans SC",sans-serif;
   letter-spacing:.2em;color:rgba(220,240,236,.45);pointer-events:none;transition:opacity .3s}`;
 
-const mq = (q) => { try { return !!globalThis.matchMedia(q).matches; } catch { return false; } };
+const mq = (q) => {
+  try {
+    return !!globalThis.matchMedia(q).matches;
+  } catch {
+    return false;
+  }
+};
 /** A phone / tablet: a coarse (touch) pointer and no mouse. */
 const touchDevice = () => (mq('(pointer: coarse)') || mq('(any-pointer: coarse)')) && !mq('(any-pointer: fine)');
 /** Phones play the opening in landscape (in portrait the game shows its rotate hint; a 16:9 film would be a strip). */
@@ -59,8 +65,13 @@ async function prepareSound(version) {
   const manifest = data.get('assets');
   const track = resolveBgm(manifest, 'lobby', version);
   const listed = manifest?.audio?.sfx?.ui?.load;
-  const wait = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(() => r(null), 2500))]);
-  const [sfx] = await Promise.all([wait(audio._buffer(typeof listed === 'string' && listed ? listed : ENTRY_SFX)), wait(track?.intro ? audio._buffer(track.intro) : null), wait(track ? audio._buffer(track.loop) : null)]);
+  const wait = (p) =>
+    Promise.race([Promise.resolve(p).catch(() => null), new Promise((r) => setTimeout(() => r(null), 2500))]);
+  const [sfx] = await Promise.all([
+    wait(audio._buffer(typeof listed === 'string' && listed ? listed : ENTRY_SFX)),
+    wait(track?.intro ? audio._buffer(track.intro) : null),
+    wait(track ? audio._buffer(track.loop) : null),
+  ]);
   return { sfx };
 }
 /**
@@ -81,20 +92,33 @@ export function holdBgm(a = audio) {
     if (a.lobbyTrack) {
       if (a.playBgm === placeholder) delete a.playBgm;
       passed = true;
-      try { a.playBgm(key); } catch { /* ignore */ }
+      try {
+        a.playBgm(key);
+      } catch {
+        /* ignore */
+      }
       return;
     }
     asked = key;
   };
   a.playBgm = placeholder;
-  try { ++a.bgmToken; a._fadeOutBgm(null, 0.4); } catch { /* ignore */ }
+  try {
+    ++a.bgmToken;
+    a._fadeOutBgm(null, 0.4);
+  } catch {
+    /* ignore */
+  }
   let held = true;
   return () => {
     if (!held) return;
     held = false;
     if (a.playBgm === placeholder) delete a.playBgm;
     if (passed) return; // already started from its top; releasing must not start it again
-    try { a.playBgm(asked !== undefined ? asked : a.lastBgmKey ?? 'lobby'); } catch { /* ignore */ }
+    try {
+      a.playBgm(asked !== undefined ? asked : (a.lastBgmKey ?? 'lobby'));
+    } catch {
+      /* ignore */
+    }
   };
 }
 
@@ -168,7 +192,8 @@ function run(allowed, film) {
   el.firstChild.textContent = t('点击跳过');
   const locked = !(audio.ctx && audio.ctx.state === 'running');
   const skipLabel = el.querySelector('.spa-entry__skip');
-  let gate = Promise.resolve(), gateKey = null;
+  let gate = Promise.resolve(),
+    gateKey = null;
   if (locked) {
     skipLabel.style.opacity = '0';
     const card = document.createElement('div');
@@ -181,10 +206,12 @@ function run(allowed, film) {
     gate = new Promise((resolve) => {
       const go = () => {
         removeEventListener('keydown', go, true);
-        card.remove(); skipLabel.style.opacity = '';
+        card.remove();
+        skipLabel.style.opacity = '';
         // audio.js creates / resumes the context on this same gesture; give it a moment to start running
         const until = performance.now() + 600;
-        const wait = () => (audio.ctx?.state === 'running' || performance.now() > until ? resolve() : setTimeout(wait, 30));
+        const wait = () =>
+          audio.ctx?.state === 'running' || performance.now() > until ? resolve() : setTimeout(wait, 30);
         setTimeout(wait, 0);
       };
       gateKey = go;
@@ -193,13 +220,30 @@ function run(allowed, film) {
     });
   }
   document.body.append(el);
-  try { el.showModal(); } catch { el.setAttribute('open', ''); }
+  try {
+    el.showModal();
+  } catch {
+    el.setAttribute('open', '');
+  }
 
-  let scene = null, raf = 0, release = null, bgmTimer = 0, done = false, src = null;
+  let scene = null,
+    raf = 0,
+    release = null,
+    bgmTimer = 0,
+    done = false,
+    src = null;
   const cleanup = () => {
     cancelAnimationFrame(raf);
-    try { scene?.destroy(); } catch { /* ignore */ }
-    try { el.close(); } catch { /* ignore */ }
+    try {
+      scene?.destroy();
+    } catch {
+      /* ignore */
+    }
+    try {
+      el.close();
+    } catch {
+      /* ignore */
+    }
     el.remove();
     playing = false;
   };
@@ -217,13 +261,19 @@ function run(allowed, film) {
       // disconnect in the same try and let the cue play inside the match. Disconnect first; stop on its own,
       // at a time that is not before that start.
       const cue = src;
-      try { cue?.gain.disconnect(); } catch { /* ignore */ }
+      try {
+        cue?.gain.disconnect();
+      } catch {
+        /* ignore */
+      }
       try {
         if (cue?.node) {
           const now = audio.ctx?.currentTime ?? cue.when ?? 0;
           cue.node.stop(cue.when == null ? now : Math.max(now, cue.when));
         }
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
       release?.(); // the music goes back to audio.js, which plays the new screen's track
       cleanup();
       return;
@@ -232,12 +282,26 @@ function run(allowed, film) {
     if (how === 'skip') {
       // a skip: the cue stops with the picture (the music starts now, from its top); a cue not started yet is cut off
       // like the leave's (a fade-out stop before its start time would throw and let it play)
-      const cue = src, now = audio.ctx?.currentTime ?? 0;
+      const cue = src,
+        now = audio.ctx?.currentTime ?? 0;
       if (cue?.node && cue.when != null && now < cue.when) {
-        try { cue.gain.disconnect(); } catch { /* ignore */ }
-        try { cue.node.stop(cue.when); } catch { /* ignore */ }
+        try {
+          cue.gain.disconnect();
+        } catch {
+          /* ignore */
+        }
+        try {
+          cue.node.stop(cue.when);
+        } catch {
+          /* ignore */
+        }
       } else {
-        try { cue?.gain.gain.setTargetAtTime(0, now, 0.08); cue?.node.stop(now + 0.5); } catch { /* ignore */ }
+        try {
+          cue?.gain.gain.setTargetAtTime(0, now, 0.08);
+          cue?.node.stop(now + 0.5);
+        } catch {
+          /* ignore */
+        }
       }
       el.style.transition = 'opacity .3s ease';
       el.style.opacity = '0';
@@ -246,58 +310,95 @@ function run(allowed, film) {
     } else cleanup();
   };
   const onKey = () => finish('skip');
-  el.addEventListener('cancel', (e) => { e.preventDefault(); if (!locked) finish('skip'); }); // Esc skips like any other key
+  el.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    if (!locked) finish('skip');
+  }); // Esc skips like any other key
   // skipping is armed once the film runs (the gate's own tap must not skip it)
-  const armSkip = () => { el.addEventListener('pointerdown', () => finish('skip')); addEventListener('keydown', onKey, true); };
+  const armSkip = () => {
+    el.addEventListener('pointerdown', () => finish('skip'));
+    addEventListener('keydown', onKey, true);
+  };
   // the route, from the card on: a session restored into a room / a match takes the film down at once
-  const unwatch = store.subscribe(() => { if (!done && !allowed()) finish('leave'); });
+  const unwatch = store.subscribe(() => {
+    if (!done && !allowed()) finish('leave');
+  });
 
   const fonts = document.fonts?.load
-    ? Promise.race([Promise.all(['300 40px Bender', '400 40px Bender'].map((f) => document.fonts.load(f).catch(() => null))), new Promise((r) => setTimeout(r, 1200))])
+    ? Promise.race([
+        Promise.all(['300 40px Bender', '400 40px Bender'].map((f) => document.fonts.load(f).catch(() => null))),
+        new Promise((r) => setTimeout(r, 1200)),
+      ])
     : null;
   const pictures = film.preload(3000);
-  gate.then(() => Promise.all([pictures, fonts, prepareSound(film.version)])).then((res) => {
-    if (done) return;
-    // a sprite that 404'd (or never loaded) is not a film: take the cover down instead of playing blank frames
-    if (!res || res[0] !== true) { finish('end'); return; }
-    if (!allowed()) { finish('leave'); return; }
-    const sound = res[2];
-    armSkip();
-    try { scene = film.mount(el); } catch (err) { console.warn('[intro] could not start', err); finish('end'); return; }
-    const { from, fadeAt, to } = film.span;
-    const lead = 0.04;
-    const t0 = performance.now() + lead * 1000; // video second `from` is on screen at t0
-    film.origin?.(t0);
-    if (sound && audio.ctx?.state === 'running') {
-      const ctx = audio.ctx;
-      if (sound.sfx && audio.sfxGain) {
-        try {
-          const node = ctx.createBufferSource(), gain = ctx.createGain();
-          node.buffer = sound.sfx; gain.gain.value = SFX_GAIN;
-          node.connect(gain); gain.connect(audio.sfxGain);
-          const when = ctx.currentTime + lead + Math.max(0, film.audio.sfxAt - from);
-          node.start(when);
-          src = { node, gain, when };
-        } catch { /* ignore */ }
-      }
-      release = holdBgm();
-      // audio.js starts a track 50 ms after it is asked for
-      if (release) bgmTimer = setTimeout(() => release?.(), Math.max(0, (lead + film.audio.bgmAt - from - 0.05) * 1000));
-    }
-    const frame = () => {
+  gate
+    .then(() => Promise.all([pictures, fonts, prepareSound(film.version)]))
+    .then((res) => {
       if (done) return;
-      const T = from + (performance.now() - t0) / 1000;
-      if (T >= to) { finish('end'); return; }
-      if (T < 3.2) scene.grain();
-      scene.render(Math.max(from, T));
-      const fade = Math.min(1, Math.max(0, (T - fadeAt) / (to - fadeAt)));
-      el.style.opacity = (1 - fade).toFixed(3);
-      if (fade > 0) { el.style.pointerEvents = 'none'; skipLabel.style.opacity = '0'; }
+      // a sprite that 404'd (or never loaded) is not a film: take the cover down instead of playing blank frames
+      if (!res || res[0] !== true) {
+        finish('end');
+        return;
+      }
+      if (!allowed()) {
+        finish('leave');
+        return;
+      }
+      const sound = res[2];
+      armSkip();
+      try {
+        scene = film.mount(el);
+      } catch (err) {
+        console.warn('[intro] could not start', err);
+        finish('end');
+        return;
+      }
+      const { from, fadeAt, to } = film.span;
+      const lead = 0.04;
+      const t0 = performance.now() + lead * 1000; // video second `from` is on screen at t0
+      film.origin?.(t0);
+      if (sound && audio.ctx?.state === 'running') {
+        const ctx = audio.ctx;
+        if (sound.sfx && audio.sfxGain) {
+          try {
+            const node = ctx.createBufferSource(),
+              gain = ctx.createGain();
+            node.buffer = sound.sfx;
+            gain.gain.value = SFX_GAIN;
+            node.connect(gain);
+            gain.connect(audio.sfxGain);
+            const when = ctx.currentTime + lead + Math.max(0, film.audio.sfxAt - from);
+            node.start(when);
+            src = { node, gain, when };
+          } catch {
+            /* ignore */
+          }
+        }
+        release = holdBgm();
+        // audio.js starts a track 50 ms after it is asked for
+        if (release)
+          bgmTimer = setTimeout(() => release?.(), Math.max(0, (lead + film.audio.bgmAt - from - 0.05) * 1000));
+      }
+      const frame = () => {
+        if (done) return;
+        const T = from + (performance.now() - t0) / 1000;
+        if (T >= to) {
+          finish('end');
+          return;
+        }
+        if (T < 3.2) scene.grain();
+        scene.render(Math.max(from, T));
+        const fade = Math.min(1, Math.max(0, (T - fadeAt) / (to - fadeAt)));
+        el.style.opacity = (1 - fade).toFixed(3);
+        if (fade > 0) {
+          el.style.pointerEvents = 'none';
+          skipLabel.style.opacity = '0';
+        }
+        raf = requestAnimationFrame(frame);
+      };
+      scene.render(from);
       raf = requestAnimationFrame(frame);
-    };
-    scene.render(from);
-    raf = requestAnimationFrame(frame);
-  });
+    });
 }
 
 /**
@@ -318,16 +419,31 @@ export async function playEntryFilm(opts = {}) {
   if (reducedMotion()) return;
   // once, as the title is entered — a later rotation does not get a second look
   if (touchDevice() && !phoneReady()) return;
-  try { await data.load('assets'); } catch { return; }
-  const allowed = () => { const r = selectRoute(store.get()); return r !== 'room' && r !== 'game' && !skip(); };
+  try {
+    await data.load('assets');
+  } catch {
+    return;
+  }
+  const allowed = () => {
+    const r = selectRoute(store.get());
+    return r !== 'room' && r !== 'game' && !skip();
+  };
   if (!allowed()) return;
   let film;
-  try { film = regulation() ? await regulationFilm(regulationMount) : allianceFilm(mount); } catch { return; }
+  try {
+    film = regulation() ? await regulationFilm(regulationMount) : allianceFilm(mount);
+  } catch {
+    return;
+  }
   if (!film || !allowed()) return;
   // a short look: the title is already on screen, so a film that would only cover it seconds later is skipped this
   // time (the sprites it did load are cached for the next page load)
   let pictures;
-  try { pictures = await film.preload(1200); } catch { return; }
+  try {
+    pictures = await film.preload(1200);
+  } catch {
+    return;
+  }
   if (pictures !== true || !allowed()) return;
   run(allowed, film);
 }

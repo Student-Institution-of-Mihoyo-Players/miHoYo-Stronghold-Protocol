@@ -13,7 +13,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
-import { PRIO_REVIVE, PRIO_RESPAWN, holdsUndying, lendItemEffects, itemGrants } from '../../server/sim/content/items/battle.js';
+import {
+  PRIO_REVIVE,
+  PRIO_RESPAWN,
+  holdsUndying,
+  lendItemEffects,
+  itemGrants,
+} from '../../server/sim/content/items/battle.js';
 import { PRIO_BAND_REVIVE } from '../../server/sim/content/bands/battle.js';
 
 const HAMMER = 'chess_item_3_09_e_a';
@@ -22,18 +28,28 @@ const M3 = 'chess_item_4_12_e_a';
 const SOLVENT = 'chess_item_1_05_e_a';
 
 /** Synthetic operator: 2000 HP, 500 ATK, 200 DEF, 1 s attacks, 20 s redeploy. */
-const op = (id) => chessRec({
-  id, profession: 'WARRIOR', bonds: [], tier: 1, rangeGrid: [[0, 0], [0, 1]],
-  stats: { maxHp: 2000, atk: 500, def: 200, res: 10, aspd: 100, bat: 1, respawnTime: 20, spRecovery: 1, blockCnt: 2 },
-  skill: { spCost: 60, duration: 5, initSp: 0 },
-});
+const op = (id) =>
+  chessRec({
+    id,
+    profession: 'WARRIOR',
+    bonds: [],
+    tier: 1,
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+    ],
+    stats: { maxHp: 2000, atk: 500, def: 200, res: 10, aspd: 100, bat: 1, respawnTime: 20, spRecovery: 1, blockCnt: 2 },
+    skill: { spCost: 60, duration: 5, initSp: 0 },
+  });
 
 /** One synthetic carrier at (10, 4) with `items` and a harmless static dummy at (10, 9). */
 function carrier(items) {
   const h = makeBattle({
     defs: { chess: { t_op: op('t_op') }, enemies: { e_d: enemyRec({ key: 'e_d', hp: 1e7, speed: 0 }) } },
     units: [{ chessId: 't_op', row: 10, col: 4, items }],
-    enemies: [{ key: 'e_d', pos: [10, 9] }], timeLimit: 999, autoFinish: false,
+    enemies: [{ key: 'e_d', pos: [10, 9] }],
+    timeLimit: 999,
+    autoFinish: false,
   });
   h.step(1);
   return { h, u: h.unit('t_op'), e: h.b.enemies.find((x) => x.alive) };
@@ -43,7 +59,10 @@ function carrier(items) {
 function fxLog(h, u) {
   const log = [];
   const fx0 = h.b.fx.bind(h.b);
-  h.b.fx = (kind, p) => { if (p && p.id === u.id) log.push([kind, Math.round(h.b.time * 100) / 100, p.src ?? null]); return fx0(kind, p); };
+  h.b.fx = (kind, p) => {
+    if (p && p.id === u.id) log.push([kind, Math.round(h.b.time * 100) / 100, p.src ?? null]);
+    return fx0(kind, p);
+  };
   return log;
 }
 
@@ -54,7 +73,10 @@ test('F1 坚固维式重锤: every kind of lethal damage is held at ≥ 1 HP for
     true: ({ h, u, e }) => h.b.dealDamage(e, u, { amount: 1e7, type: 'true', canDodge: false }),
     sourceless: ({ h, u, e }) => h.b.dealDamage(e, u, { amount: 1e7, type: 'true', canDodge: false, sourceless: true }),
     // a full 神经 gauge bursts on the carrier: stun, then 1000 无来源 true damage (sim/constants.js ELEMENT)
-    burst: ({ h, u, e }) => { u.hp = 5; h.b.dealDamage(e, u, { type: 'element', element: 'neural', amount: 5000 }); },
+    burst: ({ h, u, e }) => {
+      u.hp = 5;
+      h.b.dealDamage(e, u, { type: 'element', element: 'neural', amount: 5000 });
+    },
     hpLoss: ({ h, u, e }) => h.b.loseHp(u, 1e7, { source: e }),
     hpLossSourceless: ({ h, u, e }) => h.b.loseHp(u, 1e7, { source: e, sourceless: true }),
   };
@@ -64,7 +86,11 @@ test('F1 坚固维式重锤: every kind of lethal damage is held at ≥ 1 HP for
       const log = fxLog(c.h, c.u);
       hit(c);
       assert.ok(c.u.alive && c.u.hp >= 1, `${name} ${id}: the first lethal ${name} leaves ≥ 1 HP`);
-      assert.deepEqual(log.filter((x) => x[0] === 'undying').map((x) => x[2]), ['item:hammer'], `${name}: the hammer's lock`);
+      assert.deepEqual(
+        log.filter((x) => x[0] === 'undying').map((x) => x[2]),
+        ['item:hammer'],
+        `${name}: the hammer's lock`,
+      );
       c.h.run(7.8);
       for (let i = 0; i < 3; i++) c.h.b.dealDamage(c.e, c.u, { amount: 1e7, type: 'true', canDodge: false });
       assert.ok(c.u.alive && c.u.hp >= 1, `${name} ${id}: still held inside the 8 s`);
@@ -75,7 +101,7 @@ test('F1 坚固维式重锤: every kind of lethal damage is held at ≥ 1 HP for
   }
 });
 
-test('F1 坚固维式重锤: the carrier\'s own 源石溶剂 drain cannot finish it inside the lock', () => {
+test("F1 坚固维式重锤: the carrier's own 源石溶剂 drain cannot finish it inside the lock", () => {
   const c = carrier([HAMMER, SOLVENT]);
   c.u.hp = 1;
   c.h.run(1.05); // the drain's first tick (60 per second) is lethal at 1 HP
@@ -123,7 +149,7 @@ test('F1 坚固维式重锤: a retreat + redeploy (a 突袭 jump) is a new deplo
   c.h.run(2);
   c.h.b.retreat(c.u, { reason: 'raid' });
   assert.ok(c.h.b.redeploy(c.u, { free: true, tile: [10, 5], keepSp: true }), 'redeployed one tile on');
-  assert.ok(!holdsUndying(c.h.b, c.u), 'the first deployment\'s window ended with it');
+  assert.ok(!holdsUndying(c.h.b, c.u), "the first deployment's window ended with it");
   c.h.run(1);
   hit();
   assert.ok(c.u.alive && c.u.hp >= 1 && c.u.hp < 2, 'the new deployment has its own lock');
@@ -137,18 +163,39 @@ test('F1 坚固维式重锤: a retreat + redeploy (a 突袭 jump) is a new deplo
 // of its first deployment at t = 0 (in forced-hammer 绝境 bot matches 10 of 179 locks went this way). Kept: the text calls
 // it damage and 异常效果 不死 holds any HP reset at 1 [ASSUMED that the official engine does the same].
 test('F1 坚固维式重锤 in front of an 阿戈尔: the battle-start devour spends the lock (fodder kept at 1 HP for 8 s)', () => {
-  const g = (id) => chessRec({ id, bonds: ['egirShip'], profession: 'WARRIOR', skill: null, stats: { atk: 1000, maxHp: 10000, def: 0, blockCnt: 2 } });
+  const g = (id) =>
+    chessRec({
+      id,
+      bonds: ['egirShip'],
+      profession: 'WARRIOR',
+      skill: null,
+      stats: { atk: 1000, maxHp: 10000, def: 0, blockCnt: 2 },
+    });
   const h = makeBattle({
-    defs: { chess: { g1_a: g('g1_a'), g2_a: g('g2_a'), g3_a: g('g3_a'), t_op: op('t_op') }, enemies: { e_d: enemyRec({ key: 'e_d', hp: 1e7, speed: 0 }) } },
-    units: [{ chessId: 'g1_a', row: 10, col: 3 }, { chessId: 't_op', row: 10, col: 4, items: [HAMMER] }, { chessId: 'g2_a', row: 12, col: 3 }, { chessId: 'g3_a', row: 12, col: 5 }],
+    defs: {
+      chess: { g1_a: g('g1_a'), g2_a: g('g2_a'), g3_a: g('g3_a'), t_op: op('t_op') },
+      enemies: { e_d: enemyRec({ key: 'e_d', hp: 1e7, speed: 0 }) },
+    },
+    units: [
+      { chessId: 'g1_a', row: 10, col: 3 },
+      { chessId: 't_op', row: 10, col: 4, items: [HAMMER] },
+      { chessId: 'g2_a', row: 12, col: 3 },
+      { chessId: 'g3_a', row: 12, col: 5 },
+    ],
     bonds: { egirShip: { count: 3, active: true, tier: 1, layers: 0 } },
-    enemies: [{ key: 'e_d', pos: [9, 9] }], timeLimit: 999, autoFinish: false,
+    enemies: [{ key: 'e_d', pos: [9, 9] }],
+    timeLimit: 999,
+    autoFinish: false,
   });
   const u = h.unit('t_op');
   const log = fxLog(h, u);
   h.step(1);
   assert.ok(u.alive && u.hp >= 1 && u.hp < 2, 'devoured (5000 > 2000 HP) but held at 1 HP');
-  assert.deepEqual(log.filter((x) => x[0] === 'undying').map((x) => [x[1], x[2]]), [[0, 'item:hammer']], 'the lock fired at t = 0');
+  assert.deepEqual(
+    log.filter((x) => x[0] === 'undying').map((x) => [x[1], x[2]]),
+    [[0, 'item:hammer']],
+    'the lock fired at t = 0',
+  );
   const e = h.b.enemies.find((x) => x.alive);
   h.run(8.2);
   h.b.dealDamage(e, u, { amount: 1e7, type: 'true', canDodge: false });
@@ -158,22 +205,35 @@ test('F1 坚固维式重锤 in front of an 阿戈尔: the battle-start devour sp
 test('F1 坚固维式重锤 + M3茧甲: the lock comes before the revive whatever the equip order (PRTS: a revive acts on 退场)', () => {
   // revive items: a `death` hook (after every 不死 — a fatal saver), before 埃芒加德's
   assert.ok(Number.isFinite(PRIO_REVIVE) && PRIO_RESPAWN > PRIO_BAND_REVIVE, 'revive items before 埃芒加德');
-  for (const items of [[M3, HAMMER], [HAMMER, M3]]) {
+  for (const items of [
+    [M3, HAMMER],
+    [HAMMER, M3],
+  ]) {
     const c = carrier(items);
     const log = fxLog(c.h, c.u);
     const hit = () => c.h.b.dealDamage(c.e, c.u, { amount: 1e7, type: 'true', canDodge: false });
     hit();
     assert.ok(c.u.alive && c.u.hp < 2, `${items}: the first lethal hit is held at 1 HP (lock), not revived to full`);
-    assert.deepEqual(log.map((x) => x[0]), ['undying'], `${items}: lock first`);
+    assert.deepEqual(
+      log.map((x) => x[0]),
+      ['undying'],
+      `${items}: lock first`,
+    );
     c.h.run(8.2);
     hit();
     assert.ok(c.u.alive, `${items}: after the 8 s the 茧甲 revives`);
     assert.equal(Math.round(c.u.hp), 2000, 'full HP');
-    assert.deepEqual(log.map((x) => x[0]), ['undying', 'revive']);
+    assert.deepEqual(
+      log.map((x) => x[0]),
+      ['undying', 'revive'],
+    );
     // the revive stands for PRTS's 0-time / 0-cost redeploy: a new deployment, so the lock is armed again
     hit();
     assert.ok(c.u.alive && c.u.hp < 2, `${items}: the revived carrier locks again`);
-    assert.deepEqual(log.map((x) => x[0]), ['undying', 'revive', 'undying']);
+    assert.deepEqual(
+      log.map((x) => x[0]),
+      ['undying', 'revive', 'undying'],
+    );
     c.h.run(8.2);
     hit();
     assert.equal(c.u.alive, false, `${items}: nothing left (one revive, one lock in that deployment)`);
@@ -185,8 +245,11 @@ test('F1 坚固维式重锤 + M3茧甲: the lock comes before the revive whateve
 test('F1 坚固维式重锤 + 埃芒加德: the band revive re-arms the lock, once per revive', () => {
   const h = makeBattle({
     defs: { chess: { t_op: op('t_op') }, enemies: { e_d: enemyRec({ key: 'e_d', hp: 1e7, speed: 0 }) } },
-    units: [{ chessId: 't_op', row: 10, col: 4, items: [HAMMER] }], bandId: 'band_ermengard',
-    enemies: [{ key: 'e_d', pos: [10, 9] }], timeLimit: 999, autoFinish: false,
+    units: [{ chessId: 't_op', row: 10, col: 4, items: [HAMMER] }],
+    bandId: 'band_ermengard',
+    enemies: [{ key: 'e_d', pos: [10, 9] }],
+    timeLimit: 999,
+    autoFinish: false,
   });
   h.step(1);
   const u = h.unit('t_op');
@@ -202,7 +265,14 @@ test('F1 坚固维式重锤 + 埃芒加德: the band revive re-arms the lock, on
   h.run(1);
   hit();
   assert.ok(u.alive && u.hp < 2, 'inside the new window');
-  assert.deepEqual(log.map((x) => [x[0], x[2]]), [['undying', 'item:hammer'], ['revive', 'band:band_ermengard'], ['undying', 'item:hammer']]);
+  assert.deepEqual(
+    log.map((x) => [x[0], x[2]]),
+    [
+      ['undying', 'item:hammer'],
+      ['revive', 'band:band_ermengard'],
+      ['undying', 'item:hammer'],
+    ],
+  );
 });
 
 // 萨尔贡 × 娜仁图亚 lends a carrier's items to its neighbours for 60 s (items/battle.js lendItemEffects). The lock belongs to
@@ -213,9 +283,17 @@ test('F1 坚固维式重锤 + 埃芒加德: the band revive re-arms the lock, on
 /** A lender carrying the hammer at (10, 4), a borrower (no items) at (11, 4) and a static dummy. */
 function lendPair() {
   const h = makeBattle({
-    defs: { chess: { t_op: op('t_op'), t_bor: op('t_bor') }, enemies: { e_d: enemyRec({ key: 'e_d', hp: 1e7, speed: 0 }) } },
-    units: [{ chessId: 't_op', row: 10, col: 4, items: [HAMMER] }, { chessId: 't_bor', row: 11, col: 4 }],
-    enemies: [{ key: 'e_d', pos: [10, 9] }], timeLimit: 999, autoFinish: false,
+    defs: {
+      chess: { t_op: op('t_op'), t_bor: op('t_bor') },
+      enemies: { e_d: enemyRec({ key: 'e_d', hp: 1e7, speed: 0 }) },
+    },
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [HAMMER] },
+      { chessId: 't_bor', row: 11, col: 4 },
+    ],
+    enemies: [{ key: 'e_d', pos: [10, 9] }],
+    timeLimit: 999,
+    autoFinish: false,
   });
   h.step(1);
   return { h, lender: h.unit('t_op'), u: h.unit('t_bor'), e: h.b.enemies.find((x) => x.alive) };
@@ -272,15 +350,24 @@ test('F1 坚固维式重锤 lent by 萨尔贡 × 娜仁图亚: a window started 
 test('F1 坚固维式重锤 on a real operator in a real fight: 角峰 blocking scaled-up real enemies stands 8 s at 1 HP', () => {
   for (const id of [HAMMER, HAMMER_B]) {
     const h = makeBattle({
-      stageId: 'flat', seed: 7,
+      stageId: 'flat',
+      seed: 7,
       units: [{ chessId: 'chess_char_1_02_a', row: 9, col: 5, items: [id] }],
-      enemies: Array.from({ length: 6 }, (_, i) => ({ key: 'enemy_1422_lrsldr', time: i * 0.5, route: 0, mods: { atkMul: 30, hpMul: 50 } })),
-      timeLimit: 120, autoFinish: false,
+      enemies: Array.from({ length: 6 }, (_, i) => ({
+        key: 'enemy_1422_lrsldr',
+        time: i * 0.5,
+        route: 0,
+        mods: { atkMul: 30, hpMul: 50 },
+      })),
+      timeLimit: 120,
+      autoFinish: false,
     });
     const u = h.unit('chess_char_1_02_a');
     const log = fxLog(h, u);
     let out = null;
-    h.b.on('death', (c) => { if (c.unit === u && out == null) out = h.b.time; });
+    h.b.on('death', (c) => {
+      if (c.unit === u && out == null) out = h.b.time;
+    });
     h.runUntil(() => out != null, 60);
     const lock = log.find((x) => x[0] === 'undying');
     assert.ok(lock && lock[2] === 'item:hammer', `${id}: the hammer locked (${JSON.stringify(log)})`);

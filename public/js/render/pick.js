@@ -35,7 +35,8 @@ export const AREA_PICK = 1;
  */
 export function hitRectAt(x, y, a) {
   if (!a || !(a.w > 0) || !(a.h > 0) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-  const cx = x + (Number(a.dx) || 0), cy = y + (Number(a.dy) || 0);
+  const cx = x + (Number(a.dx) || 0),
+    cy = y + (Number(a.dy) || 0);
   return { x0: cx - a.w / 2, x1: cx + a.w / 2, y0: cy - a.h / 2, y1: cy + a.h / 2 };
 }
 /**
@@ -46,17 +47,28 @@ export function hitRectAt(x, y, a) {
 export function hitTiles(x, y, a, rows = 19, cols = 21) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return [];
   const R = hitRectAt(x, y, a);
-  if (!R) { const r = Math.round(y), c = Math.round(x); return r >= 0 && r < rows && c >= 0 && c < cols ? [[r, c]] : []; }
-  const r0 = Math.max(0, Math.floor(R.y0 + 0.5 + EPS)), r1 = Math.min(rows - 1, Math.ceil(R.y1 - 0.5 - EPS));
-  const c0 = Math.max(0, Math.floor(R.x0 + 0.5 + EPS)), c1 = Math.min(cols - 1, Math.ceil(R.x1 - 0.5 - EPS));
+  if (!R) {
+    const r = Math.round(y),
+      c = Math.round(x);
+    return r >= 0 && r < rows && c >= 0 && c < cols ? [[r, c]] : [];
+  }
+  const r0 = Math.max(0, Math.floor(R.y0 + 0.5 + EPS)),
+    r1 = Math.min(rows - 1, Math.ceil(R.y1 - 0.5 - EPS));
+  const c0 = Math.max(0, Math.floor(R.x0 + 0.5 + EPS)),
+    c1 = Math.min(cols - 1, Math.ceil(R.x1 - 0.5 - EPS));
   const out = [];
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push([r, c]);
   return out;
 }
 const inArea = (A, g) => !!A && !!g && g.x >= A.x0 && g.x <= A.x1 && g.y >= A.y0 && g.y <= A.y1;
 /** Screen point inside a huge body's upright box: `hw` tiles (its px per tile) either side of its x, feet up to head. */
-const inBox = (b, px, py) => !!b && b.hw > 0 && b.s > 0 && Math.abs(px - b.x) <= b.hw * b.s
-  && py >= Math.min(b.top, b.feet) && py <= Math.max(b.top, b.feet);
+const inBox = (b, px, py) =>
+  !!b &&
+  b.hw > 0 &&
+  b.s > 0 &&
+  Math.abs(px - b.x) <= b.hw * b.s &&
+  py >= Math.min(b.top, b.feet) &&
+  py <= Math.max(b.top, b.feet);
 
 const EPS = 1e-9;
 const isTile = (t) => !!t && Number.isInteger(t.row) && Number.isInteger(t.col);
@@ -95,11 +107,15 @@ function bodyDist(b, px, py) {
  */
 export function pickOnTile(units, ground) {
   if (!Array.isArray(units) || !isTile(ground)) return null;
-  let best = null, bd = Infinity;
+  let best = null,
+    bd = Infinity;
   for (const u of units) {
     if (!u || !onTile(u, ground)) continue;
     const d = groundDist(u, ground);
-    if (d < bd - EPS || (Math.abs(d - bd) <= EPS && depthOf(u) > depthOf(best))) { best = u; bd = d; }
+    if (d < bd - EPS || (Math.abs(d - bd) <= EPS && depthOf(u) > depthOf(best))) {
+      best = u;
+      bd = d;
+    }
   }
   return best;
 }
@@ -115,7 +131,8 @@ export function pickOnTile(units, ground) {
 export function pickBattle(units, ground, px, py) {
   if (!Array.isArray(units)) return null;
   const onGround = !!ground && Number.isFinite(ground.x) && Number.isFinite(ground.y);
-  let best = null, bd = Infinity;
+  let best = null,
+    bd = Infinity;
   const better = (u, d) => {
     if (d < bd - EPS) return true;
     if (Math.abs(d - bd) > EPS) return false;
@@ -125,16 +142,21 @@ export function pickBattle(units, ground, px, py) {
   for (const u of units) {
     if (!u) continue;
     let d = Infinity;
-    if (u.tile) { if (onTile(u, ground)) d = groundDist(u, ground); }
-    else {
+    if (u.tile) {
+      if (onTile(u, ground)) d = groundDist(u, ground);
+    } else {
       d = bodyDist(u.body, px, py);
-      if (!u.fly && onGround && Number.isFinite(u.x) && Number.isFinite(u.y)) d = Math.min(d, Math.hypot(u.x - ground.x, u.y - ground.y));
+      if (!u.fly && onGround && Number.isFinite(u.x) && Number.isFinite(u.y))
+        d = Math.min(d, Math.hypot(u.x - ground.x, u.y - ground.y));
       if (!(d <= ENEMY_REACH)) {
         if (u.fly || !(inBox(u.body, px, py) || (onGround && inArea(u.area, ground)))) continue;
         d = AREA_PICK;
       }
     }
-    if (d < Infinity && better(u, d)) { best = u; bd = d; }
+    if (d < Infinity && better(u, d)) {
+      best = u;
+      bd = d;
+    }
   }
   return best;
 }

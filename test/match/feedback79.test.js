@@ -16,7 +16,7 @@ import { makeMatch, give } from './harness.js';
 
 const dataOf = (v) => (v === 'act2autochess' ? getData() : getVersionData(v));
 
-test('an effect\'s card in a frozen shop is frozen too (an explicit `frozen` still wins) and stays at the combat start', () => {
+test("an effect's card in a frozen shop is frozen too (an explicit `frozen` still wins) and stays at the combat start", () => {
   const h = makeMatch({ fake: true, seed: 4 }).start();
   h.toPrep(1);
   const m = h.m;
@@ -43,7 +43,9 @@ test('巫恋 (band_vodfox): the first sale of a normal operator into a frozen sh
   const ps = h.ps('p_0');
   assert.equal(ps.bandId, 'band_vodfox');
   const inShop = new Set(ps.shop.slots.filter(Boolean).map((s) => s.id));
-  const id = [...m.pool.entries.keys()].find((x) => /_a$/.test(x) && !inShop.has(x) && !m.chessExcluded(m.gd.chess(x)) && m.pool.entries.get(x)?.left > 0);
+  const id = [...m.pool.entries.keys()].find(
+    (x) => /_a$/.test(x) && !inShop.has(x) && !m.chessExcluded(m.gd.chess(x)) && m.pool.entries.get(x)?.left > 0,
+  );
   const piece = give(m, ps, id, 'hand');
   ps.shop.frozen = true;
   for (const s of ps.shop.slots) if (s) s.frozen = true;
@@ -58,14 +60,15 @@ test('巫恋 (band_vodfox): the first sale of a normal operator into a frozen sh
 /** The `_a` trait text of the chess named `name` in version `v`. */
 function traitText(v, name) {
   const d = dataOf(v);
-  const chess = Object.values(d.chess.chess ?? d.chess).find((c) => c && c.name === name && /_a$/.test(c.chessId ?? c.id ?? ''))
-    ?? Object.entries(d.chess.chess ?? d.chess).find(([k, c]) => c && c.name === name && /_a$/.test(k))?.[1];
+  const chess =
+    Object.values(d.chess.chess ?? d.chess).find((c) => c && c.name === name && /_a$/.test(c.chessId ?? c.id ?? '')) ??
+    Object.entries(d.chess.chess ?? d.chess).find(([k, c]) => c && c.name === name && /_a$/.test(k))?.[1];
   const gid = (chess?.garrisonIds ?? [])[0];
   const g = (d.garrisons.garrisons ?? d.garrisons)[gid];
   return { gid, g };
 }
 
-test('every 「当前人数最多盟约的干员」 is capped at the shop level; only 伊桑\'s texts (第一期 「（自身除外）」, 规程 「（无法获得自身）」) skip the operator itself', () => {
+test("every 「当前人数最多盟约的干员」 is capped at the shop level; only 伊桑's texts (第一期 「（自身除外）」, 规程 「（无法获得自身）」) skip the operator itself", () => {
   for (const [v, name, want] of [
     ['act1autochess', '伊桑', { noSelf: true, capped: true }],
     ['act1autochess@V1_1', '伊桑', { noSelf: true, capped: true }],
@@ -90,7 +93,10 @@ function fakeCtx(desc, { shopLevel = 3, selfId = 'chess_char_3_18_a' } = {}) {
     bondCount: (id) => (id === 'big' ? 4 : 1),
     rng: { shuffle: (a) => a },
     shopLevel: () => shopLevel,
-    rollChess: (opts) => { calls.push(opts); return 'chess_char_2_01_a'; },
+    rollChess: (opts) => {
+      calls.push(opts);
+      return 'chess_char_2_01_a';
+    },
     grantChess: () => true,
   };
   return { ctx, calls };
@@ -120,7 +126,12 @@ test('SERVER_MOST_BOND: the most-member bond at most at the shop level; 伊桑 n
 });
 
 test('第一期 greys 2 of its 6 core bonds (险境 / 绝境 / 终极), 4 add-ons; 标准 none of them; 第二期 keeps 3 of 8', () => {
-  for (const [v, core] of [['act1autochess', 2], ['act1autochess@V1_1', 2], ['act2autochess@V2_1', 3], ['act2autochess', 3]]) {
+  for (const [v, core] of [
+    ['act1autochess', 2],
+    ['act1autochess@V1_1', 2],
+    ['act2autochess@V2_1', 3],
+    ['act2autochess', 3],
+  ]) {
     const data = dataOf(v);
     for (const mode of ['normal', 'hard']) {
       const gd = new GameData(data, `mode_multi_${mode}`);

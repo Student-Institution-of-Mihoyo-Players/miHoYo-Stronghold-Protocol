@@ -62,14 +62,16 @@ const LURE = new WeakMap();
 function lureCut(st, e, type) {
   let cut = 0;
   for (const s of st.srcs) {
-    const u = s.unit, v = Math.abs(type === 'arts' ? s.arts : s.phys);
+    const u = s.unit,
+      v = Math.abs(type === 'arts' ? s.arts : s.phys);
     if (v > cut && up(u) && u.rangeKeySet && canTargetEnemy(u, e, ANY) && bodyInRange(e, u.rangeKeySet)) cut = v;
   }
   return Math.min(1, cut);
 }
 
 function lureHit(battle, st, ctx) {
-  const e = ctx.source, d = ctx.dmg;
+  const e = ctx.source,
+    d = ctx.dmg;
   if (!e || e.side !== 'enemy' || !d || !d.isAttack || d.cancel || (d.type !== 'phys' && d.type !== 'arts')) return;
   // one roll per attack: every damage instance of it (each target, a multi-hit) shares the first instance's result
   const prev = d.attackId ? st.last.get(e) : null;
@@ -101,22 +103,32 @@ function installLure(battle, unit, phys, arts) {
 // ---- the kit ---------------------------------------------------------------------------------------------------------
 export default {
   char_614_acsupo: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const grid3 = skillRec(chess, S3)?.rangeGrid;
-    const self = num(t0.attack_speed), ally = num(t0['acsupo_t_1[ally].attack_speed']);
+    const self = num(t0.attack_speed),
+      ally = num(t0['acsupo_t_1[ally].attack_speed']);
     const scale = num(b3.talent_scale, 1);
-    const fragile = num(b3.damage_scale, 1) - 1, atkMul = num(b3.atk, 1);
+    const fragile = num(b3.damage_scale, 1) - 1,
+      atkMul = num(b3.atk, 1);
     /** S3: 脆弱 / 虚弱 on every enemy of her (skill) range — at the cast, then every AURA_IV s while it runs. */
     const s3Aura = (battle, unit) => {
       for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, ANY)) {
         if (fragile > 0) battle.applyStatus(e, 'fragile', { duration: AURA_DUR, value: fragile, source: unit });
-        if (atkMul > 0 && atkMul < 1 && e.alive) battle.applyStatus(e, 'weaken', { duration: AURA_DUR, value: 1 - atkMul, stackAs: atkMul, source: unit });
+        if (atkMul > 0 && atkMul < 1 && e.alive)
+          battle.applyStatus(e, 'weaken', { duration: AURA_DUR, value: 1 - atkMul, stackAs: atkMul, source: unit });
       }
     };
     return {
       skills: {
-        [S1]: { kind: 'duration', mods: { atkPct: num(b1.atk) }, targeting: { maxTargets: count(b1['attack@max_target'], 2) } },
+        [S1]: {
+          kind: 'duration',
+          mods: { atkPct: num(b1.atk) },
+          targeting: { maxTargets: count(b1['attack@max_target'], 2) },
+        },
         [S2]: {
           kind: 'duration',
           mods: { batPct: batMod(b2.base_attack_time, chess) },
@@ -128,29 +140,56 @@ export default {
           // T1 × talent_scale: her own part here, the allies' in the T1 aura
           mods: { atkPct: num(b3['acsupo_s_3.atk']), aspd: self * (scale - 1) },
           ...(grid3 && grid3.length ? { targeting: { rangeGrid: grid3.map((p) => [p[0], p[1]]) } } : {}),
-          onStart({ battle, unit }) { s3Aura(battle, unit); },
+          onStart({ battle, unit }) {
+            s3Aura(battle, unit);
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 同调
-          statBuff(battle, unit, 'talent:acsupo', { aspd: self });
-          if (!ally) return;
-          battle.every(AURA_IV, () => {
-            if (!up(unit)) return;
-            const v = ally * (s3On(unit) ? scale : 1);
-            for (const a of battle.alliesFor(unit)) {
-              if (a === unit || a.kind !== 'op' || !adjacent4(a, unit)) continue;
-              const cur = a.findBuff(T1_KEY);
-              if (cur && cur.source !== unit && (cur.data?.v ?? 0) > v && cur.timeLeft > 0.05) continue;
-              battle.addBuff(a, { key: T1_KEY, duration: AURA_DUR, mods: { aspd: v }, source: unit, data: { v }, tags: ['aura'] });
-            }
-          }, { owner: unit, immediate: true });
-        } },
-        { install(battle, unit) { installLure(battle, unit, num(t1.damage_hitrate_physical), num(t1.damage_hitrate_magical)); } }, // 诱引
+        {
+          install(battle, unit) {
+            // 同调
+            statBuff(battle, unit, 'talent:acsupo', { aspd: self });
+            if (!ally) return;
+            battle.every(
+              AURA_IV,
+              () => {
+                if (!up(unit)) return;
+                const v = ally * (s3On(unit) ? scale : 1);
+                for (const a of battle.alliesFor(unit)) {
+                  if (a === unit || a.kind !== 'op' || !adjacent4(a, unit)) continue;
+                  const cur = a.findBuff(T1_KEY);
+                  if (cur && cur.source !== unit && (cur.data?.v ?? 0) > v && cur.timeLeft > 0.05) continue;
+                  battle.addBuff(a, {
+                    key: T1_KEY,
+                    duration: AURA_DUR,
+                    mods: { aspd: v },
+                    source: unit,
+                    data: { v },
+                    tags: ['aura'],
+                  });
+                }
+              },
+              { owner: unit, immediate: true },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            installLure(battle, unit, num(t1.damage_hitrate_physical), num(t1.damage_hitrate_magical));
+          },
+        }, // 诱引
       ],
       install(battle, unit) {
         spTimeBonus(battle, unit, num(moduleBb(chess).sp_recovery_per_sec), () => enemyInRange(battle, unit)); // DEC-X
-        if (unit.skill?.id === S3) battle.every(AURA_IV, () => { if (up(unit) && s3On(unit)) s3Aura(battle, unit); }, { owner: unit });
+        if (unit.skill?.id === S3)
+          battle.every(
+            AURA_IV,
+            () => {
+              if (up(unit) && s3On(unit)) s3Aura(battle, unit);
+            },
+            { owner: unit },
+          );
       },
     };
   },

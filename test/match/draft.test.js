@@ -53,7 +53,11 @@ test('band draft (co-op): random order, one pick per turn, NOT_YOUR_TURN, one sk
   assert.equal(h.ps(second).lp, 45, '歌利亚 starts with 45 LP');
   assert.deepEqual(m.handle(second, { t: 'g.band', bandId: 'band_sarkazb' }), { error: ERR.ALREADY });
   // research 09 §5 / DESIGN §14 corrections: a strategy a teammate already took is 队友已选 (test/ui/bandDraft.test.js)
-  assert.equal(m.handle(third, { t: 'g.band', bandId: 'band_sarkazb' }).error, ERR.BAD_TARGET, '队友已选: no duplicates');
+  assert.equal(
+    m.handle(third, { t: 'g.band', bandId: 'band_sarkazb' }).error,
+    ERR.BAD_TARGET,
+    '队友已选: no duplicates',
+  );
   assert.equal(m.draftTurn(), third, 'the refused pick keeps the turn');
   assert.deepEqual(m.handle(third, { t: 'g.band', bandId: 'band_amiya' }), { ok: true });
   assert.equal(m.draftTurn(), first);
@@ -75,11 +79,16 @@ test('band draft timers (user playtest #4 item 4): one countdown of BAND_TURN_SE
   // humans never act: each human turn times out after BAND_TURN_SECONDS; bots pick at once (no bot turn is timed out)
   const t0 = h.sched.now();
   const seen = [];
-  h.onBroadcast.push((msg) => { if (msg.t === 'm.public' && msg.phase === PHASE.BAND_DRAFT && msg.draft) seen.push(msg); });
+  h.onBroadcast.push((msg) => {
+    if (msg.t === 'm.public' && msg.phase === PHASE.BAND_DRAFT && msg.draft) seen.push(msg);
+  });
   h.run(() => m.phase !== PHASE.BAND_DRAFT, { maxTime: 10 * TURN_MS });
   assert.equal(m.phase, PHASE.BATTLE_CHECK);
   const took = h.sched.now() - t0;
-  assert.ok(took >= 2 * TURN_MS - 5 && took <= 2 * TURN_MS + 50, `two human turns of ${BAND_TURN_SECONDS} s each (${took} ms)`);
+  assert.ok(
+    took >= 2 * TURN_MS - 5 && took <= 2 * TURN_MS + 50,
+    `two human turns of ${BAND_TURN_SECONDS} s each (${took} ms)`,
+  );
   // every published draft view: the step's deadline IS the current turn's
   assert.ok(seen.length > 0);
   for (const pub of seen) {
@@ -90,7 +99,11 @@ test('band draft timers (user playtest #4 item 4): one countdown of BAND_TURN_SE
   // (Match.defaultBand): replay the assignments in draft order
   const taken = new Set();
   for (const pid of m.draft.order) {
-    if (pid.startsWith('ai_')) { assert.ok(DATA.bands[h.ps(pid).bandId], 'bot picked a band'); taken.add(h.ps(pid).bandId); continue; }
+    if (pid.startsWith('ai_')) {
+      assert.ok(DATA.bands[h.ps(pid).bandId], 'bot picked a band');
+      taken.add(h.ps(pid).bandId);
+      continue;
+    }
     const want = !taken.has('band_bldsk') ? 'band_bldsk' : m.gd.bandIds().find((b) => !taken.has(b));
     assert.equal(h.ps(pid).bandId, want, `${pid} gets the default strategy nobody else holds`);
     assert.equal(h.ps(pid).lp, DATA.bands[want].totalHp);
@@ -110,7 +123,11 @@ test('band draft timers (user playtest #4 item 4): one countdown of BAND_TURN_SE
   assert.ok(took2 >= 4 * TURN_MS - 5 && took2 <= 4 * TURN_MS + 50, `four turns (${took2} ms)`);
   assert.equal(h2.ps(first).bandId, 'band_amiya', 'the first timeout takes the highlighted strategy');
   assert.equal(h2.ps(h2.m.draft.order[1]).bandId, 'band_bldsk', 'the next one the official default');
-  assert.equal(new Set([...h2.m.players.values()].map((ps) => ps.bandId)).size, 4, 'the rest get distinct free strategies');
+  assert.equal(
+    new Set([...h2.m.players.values()].map((ps) => ps.bandId)).size,
+    4,
+    'the rest get distinct free strategies',
+  );
   h2.m.dispose();
   // data and code say the same: data/config.json timers.bandTurn (tools/build-data.mjs) = Match.BAND_TURN_SECONDS
   assert.equal(BAND_TURN_SECONDS, 50, 'owner official-play report: 50 seconds per multiplayer pick');
@@ -162,7 +179,10 @@ test('机变 (co-op): 6 shared cards, random order, 30 s first / 16 s others, ti
   // b times out → auto-assigned a random remaining card
   h2.sched.advance(16001);
   assert.ok(m2.sp.picks[b] != null && m2.sp.picks[b] !== 2);
-  assert.deepEqual(m2.handle(c, { t: 'g.choice', idx: m2.sp.cards.map((x) => x.idx).find((i) => m2.sp.taken[i] == null) }), { ok: true });
+  assert.deepEqual(
+    m2.handle(c, { t: 'g.choice', idx: m2.sp.cards.map((x) => x.idx).find((i) => m2.sp.taken[i] == null) }),
+    { ok: true },
+  );
   h2.sched.advance(1);
   assert.equal(m2.phase, PHASE.PREP, '机变 → prep');
   checkInvariants(m2);
@@ -186,14 +206,20 @@ test('机变 (solo): 3 cards, untimed; supply/shop cards give the item, bounty c
   assert.equal(card.kind, 'item');
   assert.deepEqual(m.handle('p_0', { t: 'g.choice', idx: 1 }), { ok: true });
   const ps = h.ps('p_0');
-  assert.ok([...ps.hand, ...ps.temp].some((p) => p && (p.id === card.id || p.id === DATA.items[card.id].goldenId)), 'item granted');
+  assert.ok(
+    [...ps.hand, ...ps.temp].some((p) => p && (p.id === card.id || p.id === DATA.items[card.id].goldenId)),
+    'item granted',
+  );
   h.sched.advance(1);
   assert.equal(m.phase, PHASE.PREP);
   // a bounty card applied through the default
   const bounty = DATA.choices.cards.bounty.find((c) => c.payout === 'kill' && DATA.enemies[c.enemyKey]);
   m.addBounty(ps, bounty);
   const prev = ps.privateView().nextEnemies;
-  assert.ok(prev.some((e) => e.enemyKey === bounty.enemyKey && e.tag === 'bounty'), 'preview shows the bounty enemies');
+  assert.ok(
+    prev.some((e) => e.enemyKey === bounty.enemyKey && e.tag === 'bounty'),
+    'preview shows the bounty enemies',
+  );
   m.dispose();
 });
 
@@ -203,7 +229,15 @@ test('机变 tactic defaults: team cards reach teammates; layers / funds / free 
   h.toPrep(1);
   const [a, b] = [h.ps('p_0'), h.ps('p_1')];
   const { applyCard } = awaitImport;
-  const tactic = (id) => ({ kind: 'tactic', id, name: DATA.effects[id].name, desc: '', team: !!DATA.choices.cards.tactic.find((c) => c.effectId === id)?.team, family: 'tactic', idx: 0 });
+  const tactic = (id) => ({
+    kind: 'tactic',
+    id,
+    name: DATA.effects[id].name,
+    desc: '',
+    team: !!DATA.choices.cards.tactic.find((c) => c.effectId === id)?.team,
+    family: 'tactic',
+    idx: 0,
+  });
   applyCard(m, a, tactic('allybuff_select_2_1'));
   for (const bond of ['raidShip', 'steadShip', 'egirShip']) {
     assert.equal(a.layers[bond], 8, `${bond} picker`);
@@ -225,7 +259,10 @@ test('机变 tactic defaults: team cards reach teammates; layers / funds / free 
   const id = a.shop.slots[slot].id;
   if (m.pool.left(id) >= 3) {
     m.handle('p_0', { t: 'g.buy', slot });
-    assert.ok([...a.hand].some((p) => p && p.id === DATA.chess[id].goldenId), '升华: bought operator became elite');
+    assert.ok(
+      [...a.hand].some((p) => p && p.id === DATA.chess[id].goldenId),
+      '升华: bought operator became elite',
+    );
     assert.ok(!a.effects.some((e) => e.key === 'effect:builtin_next_buy_elite'), 'consumed');
   }
   applyCard(m, a, tactic('enemydebuff_select_1'));
@@ -240,14 +277,27 @@ const awaitImport = await import('../../server/match/choices.js');
 
 test('a single human (a 同盟 room started alone or with AI teammates only) is never timed outside battles — user playtest #4 item 3', () => {
   for (const bots of [0, 3]) {
-    const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots, seed: 12, fake: true, instant: false }).start();
+    const h = makeMatch({
+      mode: 'coop',
+      difficulty: 'NORMAL',
+      humans: 1,
+      bots,
+      seed: 12,
+      fake: true,
+      instant: false,
+    }).start();
     const m = h.m;
     assert.equal(m.soloUntimed, true);
     assert.equal(m.isSolo, false, 'the co-op mode rules stay');
     const seen = new Map(); // phase → deadlines published
-    const note = (pub) => { if (!seen.has(pub.phase)) seen.set(pub.phase, []); seen.get(pub.phase).push(pub.deadline); };
+    const note = (pub) => {
+      if (!seen.has(pub.phase)) seen.set(pub.phase, []);
+      seen.get(pub.phase).push(pub.deadline);
+    };
     for (const msg of h.bc) if (msg.t === 'm.public') note(msg);
-    h.onBroadcast.push((msg) => { if (msg.t === 'm.public') note(msg); });
+    h.onBroadcast.push((msg) => {
+      if (msg.t === 'm.public') note(msg);
+    });
     assert.equal(m.phase, PHASE.INFO_CHECK);
     h.sched.advance(10 * 60_000);
     assert.equal(m.phase, PHASE.INFO_CHECK, `briefing waits (${bots} AI)`);
@@ -256,16 +306,36 @@ test('a single human (a 同盟 room started alone or with AI teammates only) is 
     h.run(() => m.draftTurn() === 'p_0', { maxTime: 1000 });
     h.sched.advance(10 * 60_000);
     assert.equal(m.phase, PHASE.BAND_DRAFT, 'the strategy draft waits');
-    assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === 2), 'reached PREP R2');
+    assert.ok(
+      h.drive(() => m.phase === PHASE.PREP && m.round === 2),
+      'reached PREP R2',
+    );
     h.sched.advance(60 * 60_000);
     assert.equal(m.phase, PHASE.PREP, 'prep waits');
-    assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === 4), 'past the R3 机变');
+    assert.ok(
+      h.drive(() => m.phase === PHASE.PREP && m.round === 4),
+      'past the R3 机变',
+    );
     h.flushAll();
-    for (const ph of [PHASE.INFO_CHECK, PHASE.BAND_DRAFT, PHASE.BATTLE_CHECK, PHASE.ROUND_START, PHASE.SP_DRAFT, PHASE.PREP, PHASE.SETTLE]) {
+    for (const ph of [
+      PHASE.INFO_CHECK,
+      PHASE.BAND_DRAFT,
+      PHASE.BATTLE_CHECK,
+      PHASE.ROUND_START,
+      PHASE.SP_DRAFT,
+      PHASE.PREP,
+      PHASE.SETTLE,
+    ]) {
       assert.ok(seen.has(ph), `saw ${ph}`);
-      assert.ok(seen.get(ph).every((d) => d === 0), `${ph}: no countdown with a single human (${bots} AI): ${seen.get(ph)}`);
+      assert.ok(
+        seen.get(ph).every((d) => d === 0),
+        `${ph}: no countdown with a single human (${bots} AI): ${seen.get(ph)}`,
+      );
     }
-    assert.ok(seen.get(PHASE.COMBAT).some((d) => d > 0), 'the battles keep their clock');
+    assert.ok(
+      seen.get(PHASE.COMBAT).some((d) => d > 0),
+      'the battles keep their clock',
+    );
     m.dispose();
   }
   // two humans: the co-op timers stay

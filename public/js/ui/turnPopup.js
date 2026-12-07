@@ -32,7 +32,13 @@ export const TURN_CUE_WAIT_MS = 1800;
  */
 export const TURN_CUE_PLATE_WAIT_MS = 2000;
 
-const ART = ['effectChoose/bg_circle', 'effectChoose/square_1', 'effectChoose/square_2', 'effectChoose/plus', 'effectChoose/bottom'];
+const ART = [
+  'effectChoose/bg_circle',
+  'effectChoose/square_1',
+  'effectChoose/square_2',
+  'effectChoose/plus',
+  'effectChoose/bottom',
+];
 
 /** Whether every sprite has loaded (preloadTurnPopupArt): null = not fetched yet, false = missing or still loading. */
 let turnArt = null;
@@ -50,8 +56,13 @@ export function preloadTurnPopupArt() {
   let left = urls.length;
   for (const src of urls) {
     const img = new Image();
-    img.onload = () => { left -= 1; if (left === 0) turnArt = true; };
-    img.onerror = () => { left = -1; };
+    img.onload = () => {
+      left -= 1;
+      if (left === 0) turnArt = true;
+    };
+    img.onerror = () => {
+      left = -1;
+    };
     img.src = src;
   }
 }

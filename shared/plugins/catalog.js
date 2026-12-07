@@ -33,7 +33,20 @@ export const CATALOG_FETCH_MAX_BYTES = 1024 * 1024;
 /** Top-level fields. `$schema` is optional; the other three are required. */
 export const CATALOG_FIELDS = Object.freeze(['$schema', 'catalog', 'name', 'plugins']);
 /** Entry fields. Required: id, name, version, class, url, sha256. The rest are checked when present. */
-export const CATALOG_ENTRY_FIELDS = Object.freeze(['id', 'name', 'version', 'class', 'description', 'url', 'sha256', 'bytes', 'homepage', 'license', 'authors', 'app']);
+export const CATALOG_ENTRY_FIELDS = Object.freeze([
+  'id',
+  'name',
+  'version',
+  'class',
+  'description',
+  'url',
+  'sha256',
+  'bytes',
+  'homepage',
+  'license',
+  'authors',
+  'app',
+]);
 export const CATALOG_ENTRY_REQUIRED = Object.freeze(['id', 'name', 'version', 'class', 'url', 'sha256']);
 
 /**
@@ -42,7 +55,8 @@ export const CATALOG_ENTRY_REQUIRED = Object.freeze(['id', 'name', 'version', 'c
  * The download (server/plugins/install.js) then refuses a non-public address, a non-443 port, and `.local`.
  * The schema's `pattern` is this source.
  */
-export const HTTPS_URL_SOURCE = '^https:\\/\\/(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?::[0-9]{1,5})?(?:\\/[A-Za-z0-9._~:/?#\\[\\]@!$&\'()*+,;=%-]*)?$';
+export const HTTPS_URL_SOURCE =
+  "^https:\\/\\/(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?::[0-9]{1,5})?(?:\\/[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]*)?$";
 export const HTTPS_URL_RE = new RegExp(HTTPS_URL_SOURCE);
 
 /**
@@ -83,7 +97,8 @@ export function compareSemver(a, b) {
 }
 
 /** Whether `value` is an https URL the catalogue accepts. @param {unknown} value */
-export const isCatalogUrl = (value) => typeof value === 'string' && chars(value) <= CATALOG_LIMITS.url && HTTPS_URL_RE.test(value);
+export const isCatalogUrl = (value) =>
+  typeof value === 'string' && chars(value) <= CATALOG_LIMITS.url && HTTPS_URL_RE.test(value);
 
 /**
  * Read a catalogue value (already parsed). `ok` is true only when there is neither a problem nor a warning, which is
@@ -97,57 +112,127 @@ export function readCatalog(raw) {
   /** @type {CatalogIssue[]} */
   const warnings = [];
   const bad = (code, detail, path) => problems.push({ code, detail, path, level: 'problem' });
-  const done = (catalog) => ({ ok: problems.length === 0 && warnings.length === 0, catalog: problems.length ? null : catalog, problems, warnings });
+  const done = (catalog) => ({
+    ok: problems.length === 0 && warnings.length === 0,
+    catalog: problems.length ? null : catalog,
+    problems,
+    warnings,
+  });
   if (!isObj(raw)) {
     bad('PLUGIN_CATALOG_SHAPE', 'the catalogue is not a JSON object', '$');
     return done(null);
   }
-  for (const k of Object.keys(raw)) if (!CATALOG_FIELDS.includes(k)) bad('PLUGIN_CATALOG_SHAPE', `unknown field ${k}`, k);
-  if (Object.hasOwn(raw, '$schema') && (typeof raw.$schema !== 'string' || chars(raw.$schema) > 200)) bad('PLUGIN_CATALOG_FIELD', '"$schema" must be a string of at most 200 characters', '$schema');
+  for (const k of Object.keys(raw))
+    if (!CATALOG_FIELDS.includes(k)) bad('PLUGIN_CATALOG_SHAPE', `unknown field ${k}`, k);
+  if (Object.hasOwn(raw, '$schema') && (typeof raw.$schema !== 'string' || chars(raw.$schema) > 200))
+    bad('PLUGIN_CATALOG_FIELD', '"$schema" must be a string of at most 200 characters', '$schema');
   if (raw.catalog !== 1) bad('PLUGIN_CATALOG_SHAPE', '"catalog" must be 1', 'catalog');
-  if (typeof raw.name !== 'string' || chars(raw.name) < 1 || chars(raw.name) > CATALOG_LIMITS.name) bad('PLUGIN_CATALOG_FIELD', `"name" must be 1–${CATALOG_LIMITS.name} characters`, 'name');
+  if (typeof raw.name !== 'string' || chars(raw.name) < 1 || chars(raw.name) > CATALOG_LIMITS.name)
+    bad('PLUGIN_CATALOG_FIELD', `"name" must be 1–${CATALOG_LIMITS.name} characters`, 'name');
   if (!Array.isArray(raw.plugins)) bad('PLUGIN_CATALOG_SHAPE', '"plugins" must be an array', 'plugins');
-  else if (raw.plugins.length > CATALOG_LIMITS.plugins) bad('PLUGIN_CATALOG_FIELD', `${raw.plugins.length} plugins, more than ${CATALOG_LIMITS.plugins}`, 'plugins');
+  else if (raw.plugins.length > CATALOG_LIMITS.plugins)
+    bad('PLUGIN_CATALOG_FIELD', `${raw.plugins.length} plugins, more than ${CATALOG_LIMITS.plugins}`, 'plugins');
   /** @type {Record<string, unknown>[]} */
   const plugins = [];
   const seen = new Set();
   if (Array.isArray(raw.plugins)) {
     raw.plugins.forEach((entry, i) => {
       const at = `plugins[${i}]`;
-      if (!isObj(entry)) { bad('PLUGIN_CATALOG_SHAPE', `${at} is not an object`, at); return; }
-      for (const k of Object.keys(entry)) if (!CATALOG_ENTRY_FIELDS.includes(k)) bad('PLUGIN_CATALOG_FIELD', `${at}.${k} is not a catalogue field`, `${at}.${k}`);
-      for (const k of CATALOG_ENTRY_REQUIRED) if (!Object.hasOwn(entry, k)) {
-        const code = k === 'id' ? 'PLUGIN_CATALOG_ID' : k === 'sha256' ? 'PLUGIN_CATALOG_HASH' : k === 'url' ? 'PLUGIN_CATALOG_URL' : 'PLUGIN_CATALOG_FIELD';
-        bad(code, `${at} lacks ${k}`, `${at}.${k}`);
+      if (!isObj(entry)) {
+        bad('PLUGIN_CATALOG_SHAPE', `${at} is not an object`, at);
+        return;
       }
-      if (Object.hasOwn(entry, 'id') && !isPluginId(entry.id)) bad('PLUGIN_CATALOG_ID', `${at}.id is not a plugin id`, `${at}.id`);
+      for (const k of Object.keys(entry))
+        if (!CATALOG_ENTRY_FIELDS.includes(k))
+          bad('PLUGIN_CATALOG_FIELD', `${at}.${k} is not a catalogue field`, `${at}.${k}`);
+      for (const k of CATALOG_ENTRY_REQUIRED)
+        if (!Object.hasOwn(entry, k)) {
+          const code =
+            k === 'id'
+              ? 'PLUGIN_CATALOG_ID'
+              : k === 'sha256'
+                ? 'PLUGIN_CATALOG_HASH'
+                : k === 'url'
+                  ? 'PLUGIN_CATALOG_URL'
+                  : 'PLUGIN_CATALOG_FIELD';
+          bad(code, `${at} lacks ${k}`, `${at}.${k}`);
+        }
+      if (Object.hasOwn(entry, 'id') && !isPluginId(entry.id))
+        bad('PLUGIN_CATALOG_ID', `${at}.id is not a plugin id`, `${at}.id`);
       if (isPluginId(entry.id)) {
         if (seen.has(entry.id)) bad('PLUGIN_CATALOG_ID', `${entry.id} is listed twice`, `${at}.id`);
         seen.add(entry.id);
       }
-      if (Object.hasOwn(entry, 'name') && (typeof entry.name !== 'string' || chars(entry.name) < 1 || chars(entry.name) > CATALOG_LIMITS.name)) bad('PLUGIN_CATALOG_FIELD', `${at}.name must be 1–${CATALOG_LIMITS.name} characters`, `${at}.name`);
-      if (Object.hasOwn(entry, 'version') && !isSemver(entry.version)) bad('PLUGIN_CATALOG_FIELD', `${at}.version is not semver`, `${at}.version`);
-      if (Object.hasOwn(entry, 'class') && (typeof entry.class !== 'string' || !Object.hasOwn(PLUGIN_CLASSES, entry.class))) bad('PLUGIN_CATALOG_FIELD', `${at}.class is not a plugin class`, `${at}.class`);
+      if (
+        Object.hasOwn(entry, 'name') &&
+        (typeof entry.name !== 'string' || chars(entry.name) < 1 || chars(entry.name) > CATALOG_LIMITS.name)
+      )
+        bad('PLUGIN_CATALOG_FIELD', `${at}.name must be 1–${CATALOG_LIMITS.name} characters`, `${at}.name`);
+      if (Object.hasOwn(entry, 'version') && !isSemver(entry.version))
+        bad('PLUGIN_CATALOG_FIELD', `${at}.version is not semver`, `${at}.version`);
+      if (
+        Object.hasOwn(entry, 'class') &&
+        (typeof entry.class !== 'string' || !Object.hasOwn(PLUGIN_CLASSES, entry.class))
+      )
+        bad('PLUGIN_CATALOG_FIELD', `${at}.class is not a plugin class`, `${at}.class`);
       if (Object.hasOwn(entry, 'description')) {
-        if (typeof entry.description !== 'string' || chars(entry.description) < 1 || chars(entry.description) > CATALOG_LIMITS.description) bad('PLUGIN_CATALOG_FIELD', `${at}.description must be 1–${CATALOG_LIMITS.description} characters`, `${at}.description`);
+        if (
+          typeof entry.description !== 'string' ||
+          chars(entry.description) < 1 ||
+          chars(entry.description) > CATALOG_LIMITS.description
+        )
+          bad(
+            'PLUGIN_CATALOG_FIELD',
+            `${at}.description must be 1–${CATALOG_LIMITS.description} characters`,
+            `${at}.description`,
+          );
       }
-      if (Object.hasOwn(entry, 'url') && !isCatalogUrl(entry.url)) bad('PLUGIN_CATALOG_URL', `${at}.url must be an https address with no user or password`, `${at}.url`);
-      if (Object.hasOwn(entry, 'sha256') && !isContentHash(entry.sha256)) bad('PLUGIN_CATALOG_HASH', `${at}.sha256 must be 64 lowercase hex digits`, `${at}.sha256`);
+      if (Object.hasOwn(entry, 'url') && !isCatalogUrl(entry.url))
+        bad('PLUGIN_CATALOG_URL', `${at}.url must be an https address with no user or password`, `${at}.url`);
+      if (Object.hasOwn(entry, 'sha256') && !isContentHash(entry.sha256))
+        bad('PLUGIN_CATALOG_HASH', `${at}.sha256 must be 64 lowercase hex digits`, `${at}.sha256`);
       if (Object.hasOwn(entry, 'bytes')) {
         // the zip: bounded by the largest class ceiling (PLUGIN_MAX_BYTES), the same bound install and the zip reader use;
         // the class's own ceiling is enforced on the extracted folder (checkPluginFolder)
-        if (!Number.isInteger(entry.bytes) || entry.bytes < 0 || entry.bytes > PLUGIN_MAX_BYTES) bad('PLUGIN_CATALOG_FIELD', `${at}.bytes must be a whole number from 0 to ${PLUGIN_MAX_BYTES}`, `${at}.bytes`);
+        if (!Number.isInteger(entry.bytes) || entry.bytes < 0 || entry.bytes > PLUGIN_MAX_BYTES)
+          bad(
+            'PLUGIN_CATALOG_FIELD',
+            `${at}.bytes must be a whole number from 0 to ${PLUGIN_MAX_BYTES}`,
+            `${at}.bytes`,
+          );
       }
-      if (Object.hasOwn(entry, 'homepage') && !isCatalogUrl(entry.homepage)) bad('PLUGIN_CATALOG_URL', `${at}.homepage must be an https address`, `${at}.homepage`);
-      if (Object.hasOwn(entry, 'license') && (typeof entry.license !== 'string' || chars(entry.license) < 1 || chars(entry.license) > CATALOG_LIMITS.license)) bad('PLUGIN_CATALOG_FIELD', `${at}.license must be 1–${CATALOG_LIMITS.license} characters`, `${at}.license`);
+      if (Object.hasOwn(entry, 'homepage') && !isCatalogUrl(entry.homepage))
+        bad('PLUGIN_CATALOG_URL', `${at}.homepage must be an https address`, `${at}.homepage`);
+      if (
+        Object.hasOwn(entry, 'license') &&
+        (typeof entry.license !== 'string' || chars(entry.license) < 1 || chars(entry.license) > CATALOG_LIMITS.license)
+      )
+        bad('PLUGIN_CATALOG_FIELD', `${at}.license must be 1–${CATALOG_LIMITS.license} characters`, `${at}.license`);
       if (Object.hasOwn(entry, 'authors')) {
         const list = typeof entry.authors === 'string' ? [entry.authors] : entry.authors;
-        if (typeof entry.authors !== 'string' && !Array.isArray(entry.authors)) bad('PLUGIN_CATALOG_FIELD', `${at}.authors must be a string or a list of strings`, `${at}.authors`);
-        else if (!list.length || list.length > CATALOG_LIMITS.authors || list.some((a) => typeof a !== 'string' || chars(a) < 1 || chars(a) > CATALOG_LIMITS.author)) bad('PLUGIN_CATALOG_FIELD', `${at}.authors must be 1–${CATALOG_LIMITS.authors} names of 1–${CATALOG_LIMITS.author} characters`, `${at}.authors`);
+        if (typeof entry.authors !== 'string' && !Array.isArray(entry.authors))
+          bad('PLUGIN_CATALOG_FIELD', `${at}.authors must be a string or a list of strings`, `${at}.authors`);
+        else if (
+          !list.length ||
+          list.length > CATALOG_LIMITS.authors ||
+          list.some((a) => typeof a !== 'string' || chars(a) < 1 || chars(a) > CATALOG_LIMITS.author)
+        )
+          bad(
+            'PLUGIN_CATALOG_FIELD',
+            `${at}.authors must be 1–${CATALOG_LIMITS.authors} names of 1–${CATALOG_LIMITS.author} characters`,
+            `${at}.authors`,
+          );
       }
       if (Object.hasOwn(entry, 'app')) {
         const app = entry.app;
-        if (typeof app !== 'string' || chars(app) < 1 || chars(app) > CATALOG_LIMITS.app || app.trim() === '' || !isVersionRange(app)) bad('PLUGIN_CATALOG_FIELD', `${at}.app is not a version range`, `${at}.app`);
+        if (
+          typeof app !== 'string' ||
+          chars(app) < 1 ||
+          chars(app) > CATALOG_LIMITS.app ||
+          app.trim() === '' ||
+          !isVersionRange(app)
+        )
+          bad('PLUGIN_CATALOG_FIELD', `${at}.app is not a version range`, `${at}.app`);
       }
       if (!problems.some((p) => p.path === at || p.path.startsWith(`${at}.`))) plugins.push(entry);
     });
@@ -171,11 +256,14 @@ export function readCatalog(raw) {
  */
 export function entryStatus(entry, installed, appVersion = APP_VERSION) {
   const app = entry.app;
-  const incompatible = Object.hasOwn(entry, 'app') && (typeof app !== 'string' || app.trim() === '' || !isVersionRange(app) || !appCompatible(app, appVersion));
+  const incompatible =
+    Object.hasOwn(entry, 'app') &&
+    (typeof app !== 'string' || app.trim() === '' || !isVersionRange(app) || !appCompatible(app, appVersion));
   const installedVersion = installed === undefined ? null : installed;
   if (incompatible) return { status: 'incompatible', installedVersion };
   if (installed === undefined) return { status: 'available', installedVersion: null };
-  if (installed !== null && compareSemver(installed, entry.version) < 0) return { status: 'updatable', installedVersion: installed };
+  if (installed !== null && compareSemver(installed, entry.version) < 0)
+    return { status: 'updatable', installedVersion: installed };
   return { status: 'installed', installedVersion };
 }
 

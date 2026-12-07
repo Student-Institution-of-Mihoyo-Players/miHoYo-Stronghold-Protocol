@@ -32,9 +32,11 @@ export class PlayerItems {
    * target its effect refuses (博士投影 on an elite) gets the picked item back — nothing is destroyed.
    */
   equip(itemUid, targetUid, replaceUid = null) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     const iloc = this.find(itemUid);
-    if (!iloc || iloc.piece.kind !== 'item' || (iloc.area !== 'hand' && iloc.area !== 'temp')) return fail(ERR.BAD_TARGET);
+    if (!iloc || iloc.piece.kind !== 'item' || (iloc.area !== 'hand' && iloc.area !== 'temp'))
+      return fail(ERR.BAD_TARGET);
     const rec = this.gd.item(iloc.piece.id);
     if (!rec || rec.itemType !== 'EQUIP') return fail(ERR.BAD_TARGET, 'not equipment');
     const tloc = this.find(targetUid);
@@ -44,7 +46,8 @@ export class PlayerItems {
     const target = tloc.piece;
     // Before anything moves: 信标's text (and any other item whose official sentence says so) cannot go on a 自选 piece.
     if (itemForbidsDiy(rec) && chessIsDiy(this.gd.chess(target.id))) return fail(ERR.BAD_TARGET, 'diy');
-    if (replaceUid != null && !(Number.isInteger(replaceUid) && (target.items || []).some((x) => x.uid === replaceUid))) return fail(ERR.BAD_TARGET, 'replace: not equipped on the target');
+    if (replaceUid != null && !(Number.isInteger(replaceUid) && (target.items || []).some((x) => x.uid === replaceUid)))
+      return fail(ERR.BAD_TARGET, 'replace: not equipped on the target');
     const policy = this._slotPolicy();
     // [ASSUMED] a second 变形同构体 is refused before anything moves. Official accepts() is always true.
     if (!policy.accepts(target.items || [], rec)) return fail(ERR.BAD_TARGET, 'morph already equipped');
@@ -64,7 +67,11 @@ export class PlayerItems {
         return fail(ERR[ev.error] ? ev.error : ERR.BAD_TARGET, typeof ev.detail === 'string' ? ev.detail : undefined);
       }
       if (off) {
-        this.m.dispatchItem(this, off.piece, target, 'onDestroy', { item: off.piece, holder: target, reason: 'replace' });
+        this.m.dispatchItem(this, off.piece, target, 'onDestroy', {
+          item: off.piece,
+          holder: target,
+          reason: 'replace',
+        });
         this.releaseItemStock(off.piece);
       }
       // the handler may have destroyed the target (信标) — resolve the item again
@@ -85,7 +92,10 @@ export class PlayerItems {
     if (this.completesItemMerge(item.id)) {
       // an identical normal copy is already owned (equipped somewhere): merge instead of equipping — the golden
       // item goes to the hand (research 04 §2 "copies in hand and on operators both count")
-      if (this._mergeItem(item.id, item)) { this.recompute(); return OK; }
+      if (this._mergeItem(item.id, item)) {
+        this.recompute();
+        return OK;
+      }
       if (!this.find(item.uid)) this.stow(item, { allowTemp: true });
     }
     this._attach(target, item, replaceUid);
@@ -112,7 +122,8 @@ export class PlayerItems {
     const cap = policy.slotCap(this.gd.equipSlots(target.id));
     // A plus morph does not occupy a slot, so this while does not run for it. Official occupies() is always true
     // and slotsUsed is items.length, so the comparison and the splice index stay today's.
-    while (policy.occupies(rec) && policy.slotsUsed(target.items) >= cap) { // loop-cap: splices one item each pass
+    while (policy.occupies(rec) && policy.slotsUsed(target.items) >= cap) {
+      // loop-cap: splices one item each pass
       const i = policy.replacedIndex(target.items, replaceUid);
       const [old] = target.items.splice(i, 1);
       replaceUid = null;
@@ -139,7 +150,8 @@ export class PlayerItems {
 
   /** g.art {itemUid, row, col, dir?}: the Art's range grid is rotated by `dir` (absent ⇒ RIGHT). */
   useArt(itemUid, row, col, dir) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     const d = parseDir(dir);
     if (!d) return fail(ERR.BAD_TARGET, 'bad dir');
     const loc = this.find(itemUid);
@@ -159,7 +171,8 @@ export class PlayerItems {
     }
     const ev = { item: loc.piece, row, col, dir: d, targets, error: null, used: true };
     this.m.dispatchItem(this, loc.piece, null, 'onArt', ev);
-    if (ev.error) return fail(ERR[ev.error] ? ev.error : ERR.BAD_TARGET, typeof ev.detail === 'string' ? ev.detail : undefined);
+    if (ev.error)
+      return fail(ERR[ev.error] ? ev.error : ERR.BAD_TARGET, typeof ev.detail === 'string' ? ev.detail : undefined);
     if (ev.used !== false) {
       const again = this.find(itemUid);
       if (again) this._detach(again);
@@ -175,13 +188,18 @@ export class PlayerItems {
    * they leave the operator only on promotion, merge or sale); replacing one is g.equip's `replaceUid`.
    */
   destroy(uid) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     const loc = this.find(uid);
     if (!loc || loc.piece.kind !== 'item') return fail(ERR.BAD_TARGET, 'only items can be destroyed');
     if (loc.area === 'equipped') return fail(ERR.BAD_TARGET, 'equipped items are locked');
     this._detach(loc);
     this.releaseItemStock(loc.piece);
-    this.m.dispatchItem(this, loc.piece, loc.holder || null, 'onDestroy', { item: loc.piece, holder: loc.holder || null, reason: 'player' });
+    this.m.dispatchItem(this, loc.piece, loc.holder || null, 'onDestroy', {
+      item: loc.piece,
+      holder: loc.holder || null,
+      reason: 'player',
+    });
     this.recompute();
     return OK;
   }
@@ -193,7 +211,8 @@ export class PlayerItems {
    * [ASSUMED] shares the existing prep-intent ready lock; hidden temp overflow is not a free slot. Never calls stow.
    */
   unequip(itemUid) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     if (ruleOption(this.m?.rules, 'unequip') !== 'allow') return fail(ERR.BAD_TARGET, 'equipped items are locked');
     const loc = this.find(itemUid);
     if (!loc || loc.piece.kind !== 'item' || loc.area !== 'equipped') return fail(ERR.BAD_TARGET);

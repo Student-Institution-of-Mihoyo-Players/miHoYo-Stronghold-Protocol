@@ -17,14 +17,24 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'test/e2e/out');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const hasArt = existsSync(path.join(ROOT, 'public/assets/local/map/autochess/TX_autochessi_D.png'));
-const enabled = process.env.RENDER_E2E === '1' && existsSync(CHROME) && existsSync(path.join(ROOT, 'public/assets')) && hasArt;
+const enabled =
+  process.env.RENDER_E2E === '1' && existsSync(CHROME) && existsSync(path.join(ROOT, 'public/assets')) && hasArt;
 const skip = enabled ? false : 'set RENDER_E2E=1 (needs Chrome, downloaded assets and the local-client board art)';
 
 const STAGES = [
-  ['act1autochess_m01', 'normal-a1m01'], ['act1autochess_m02', 'normal-a1m02'], ['act1autochess_m03', 'normal-a1m03'], ['act1autochess_m04', 'normal-a1m04'],
-  ['act2autochess_m01', 'normal-m01'], ['act2autochess_m02', 'normal-m02'], ['act2autochess_m03', 'normal-m03'], ['act2autochess_m04', 'normal-m04'],
+  ['act1autochess_m01', 'normal-a1m01'],
+  ['act1autochess_m02', 'normal-a1m02'],
+  ['act1autochess_m03', 'normal-a1m03'],
+  ['act1autochess_m04', 'normal-a1m04'],
+  ['act2autochess_m01', 'normal-m01'],
+  ['act2autochess_m02', 'normal-m02'],
+  ['act2autochess_m03', 'normal-m03'],
+  ['act2autochess_m04', 'normal-m04'],
 ];
-const SIZES = [[1920, 1080], [1280, 720]];
+const SIZES = [
+  [1920, 1080],
+  [1280, 720],
+];
 
 describe('3D board in headless Chrome', { skip }, () => {
   let srv, browser;
@@ -33,11 +43,19 @@ describe('3D board in headless Chrome', { skip }, () => {
     const puppeteer = (await import('puppeteer-core')).default;
     const { startServer } = await import('../../server/index.js');
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-first-run', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
+    });
     mkdirSync(OUT, { recursive: true });
   });
   after(async () => {
-    try { writeFileSync(path.join(OUT, 'board3d-perf.json'), JSON.stringify(perf, null, 1)); } catch { /* ignore */ }
+    try {
+      writeFileSync(path.join(OUT, 'board3d-perf.json'), JSON.stringify(perf, null, 1));
+    } catch {
+      /* ignore */
+    }
     await browser?.close();
     await srv?.close();
   });
@@ -45,9 +63,13 @@ describe('3D board in headless Chrome', { skip }, () => {
   async function open(query, w, h) {
     const page = await browser.newPage();
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.setViewport({ width: w, height: h });
     await page.goto(`http://127.0.0.1:${srv.port}/dev/render-demo.html?${query}&panel=0`);
     await page.waitForFunction('window.__demo && (window.__demo.ready || window.__demo.error)', { timeout: 30000 });
@@ -66,7 +88,19 @@ describe('3D board in headless Chrome', { skip }, () => {
           const st = await page.evaluate(() => window.__demo.stats());
           await page.screenshot({ path: path.join(OUT, `board3d-${short(stageId)}-${phase}-${h}.png`) });
           await page.close();
-          perf.views.push({ stageId, phase, w, h, fps: st.fps, frameMs: st.frameMs, cpuMs: st.cpuMs, renderMs: st.renderMs, calls: st.board3d?.calls, triangles: st.board3d?.triangles, board3dMs: st.board3d?.cpuMs });
+          perf.views.push({
+            stageId,
+            phase,
+            w,
+            h,
+            fps: st.fps,
+            frameMs: st.frameMs,
+            cpuMs: st.cpuMs,
+            renderMs: st.renderMs,
+            calls: st.board3d?.calls,
+            triangles: st.board3d?.triangles,
+            board3dMs: st.board3d?.cpuMs,
+          });
           assert.deepEqual(problems, []);
           assert.equal(st.board3d?.on, true, `3D board on (${st.board3d?.error || ''})`);
           assert.ok(st.board3d.calls > 3 && st.board3d.calls <= 20, `draw calls ${st.board3d.calls}`);
@@ -87,19 +121,22 @@ describe('3D board in headless Chrome', { skip }, () => {
       for (const kind of ['prep', 'normal', 'unite', 'boss', 'pen']) {
         v.setCamera(kind, { instant: true });
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const cam = v.debug.cam, b = v.debug.board3d;
+        const cam = v.debug.cam,
+          b = v.debug.board3d;
         const canvas = b.renderer.domElement;
-        const W = canvas.clientWidth, H = canvas.clientHeight;
+        const W = canvas.clientWidth,
+          H = canvas.clientHeight;
         b.camera.updateMatrixWorld(true);
         let worst = 0;
         const p = new THREE.Vector3();
-        for (let r = 0; r < 19; r++) for (let c = 0; c < 21; c++) {
-          const z = v.debug.tiles.heightAt(r, c);
-          if (cam.depthOf(c, r, z) < 0.5) continue;
-          const a = cam.project(c, r, z);
-          p.set(c, r, z).project(b.camera);
-          worst = Math.max(worst, Math.abs((p.x + 1) / 2 * W - a.x), Math.abs((1 - p.y) / 2 * H - a.y));
-        }
+        for (let r = 0; r < 19; r++)
+          for (let c = 0; c < 21; c++) {
+            const z = v.debug.tiles.heightAt(r, c);
+            if (cam.depthOf(c, r, z) < 0.5) continue;
+            const a = cam.project(c, r, z);
+            p.set(c, r, z).project(b.camera);
+            worst = Math.max(worst, Math.abs(((p.x + 1) / 2) * W - a.x), Math.abs(((1 - p.y) / 2) * H - a.y));
+          }
         res.push({ kind, worst, W, H, pixi: [v.debug.app.view.clientWidth, v.debug.app.view.clientHeight] });
       }
       return res;
@@ -116,13 +153,14 @@ describe('3D board in headless Chrome', { skip }, () => {
     const { page, problems } = await open('scene=prep&stage=act2autochess_m02', 1280, 720);
     await wait(1200);
     const keys = await page.evaluate(async () => {
-      const v = window.__demo.view, b = () => v.debug.board3d;
+      const v = window.__demo.view,
+        b = () => v.debug.board3d;
       const k = [b().areaKey];
       v.setCamera('boss');
       await new Promise((r) => setTimeout(r, 200));
-      k.push(b().areaKey);                        // union while flying
+      k.push(b().areaKey); // union while flying
       await new Promise((r) => setTimeout(r, 1200));
-      k.push(b().areaKey);                        // the boss field only
+      k.push(b().areaKey); // the boss field only
       v.setCamera('prep', { instant: true });
       k.push(b().areaKey);
       return k;
@@ -144,22 +182,44 @@ describe('3D board in headless Chrome', { skip }, () => {
     const { page, problems } = await open('scene=prep&stage=act1autochess_m01', 1280, 720);
     await wait(1200);
     const r = await page.evaluate(async () => {
-      const v = window.__demo.view, b = () => v.debug.board3d;
+      const v = window.__demo.view,
+        b = () => v.debug.board3d;
       const out = {};
       // a 'prep' camera on the boss rows (the right-hand player's half): the boss field is built, drawn and lit
       v.setCamera('prep', { rect: { r0: 0, r1: 5, c0: 10, c1: 20 }, side: 'R', instant: true });
-      out.faArea = b().areaKey; out.faBand = v.debug.tiles.band; out.faCamTx = v.debug.cam.tx;
+      out.faArea = b().areaKey;
+      out.faBand = v.debug.tiles.band;
+      out.faCamTx = v.debug.cam.tx;
       v.setCamera('prep', { rect: { r0: 9, r1: 12, c0: 0, c1: 10 }, side: 'L', instant: true });
       out.prepArea = b().areaKey;
       // boss battle with two crate devices entered while the camera flies prep → boss (two area rebuilds)
-      v.enterBattle({ fieldId: 'fa', kind: 'boss', rect: { r0: 0, r1: 5, c0: 0, c1: 20 }, stageId: 'act1autochess_m01', units: [
-        { id: 1, kind: 'device', side: 'enemy', defId: 'trap_1105_accrate', x: 5, y: 4, maxHp: 100 },
-        { id: 2, kind: 'device', side: 'enemy', defId: 'trap_1105_accrate', x: 5, y: 3, maxHp: 100 },
-      ] });
+      v.enterBattle({
+        fieldId: 'fa',
+        kind: 'boss',
+        rect: { r0: 0, r1: 5, c0: 0, c1: 20 },
+        stageId: 'act1autochess_m01',
+        units: [
+          { id: 1, kind: 'device', side: 'enemy', defId: 'trap_1105_accrate', x: 5, y: 4, maxHp: 100 },
+          { id: 2, kind: 'device', side: 'enemy', defId: 'trap_1105_accrate', x: 5, y: 3, maxHp: 100 },
+        ],
+      });
       v.setCamera('boss', { rect: { r0: 0, r1: 5, c0: 0, c1: 20 }, side: 'L' });
-      v.pushEvents({ ev: [['deploy', 1], ['deploy', 2]], gt: 0 });
+      v.pushEvents({
+        ev: [
+          ['deploy', 1],
+          ['deploy', 2],
+        ],
+        gt: 0,
+      });
       for (let i = 0; i < 16; i++) {
-        v.pushSnapshot({ fieldId: 'fa', gt: i * 0.1, units: [[1, 5, 4, 100, 100, 0, 0, 0, 0], [2, 5, 3, 100, 100, 0, 0, 0, 0]] });
+        v.pushSnapshot({
+          fieldId: 'fa',
+          gt: i * 0.1,
+          units: [
+            [1, 5, 4, 100, 100, 0, 0, 0, 0],
+            [2, 5, 3, 100, 100, 0, 0, 0, 0],
+          ],
+        });
         await new Promise((res) => setTimeout(res, 100));
       }
       out.bossArea = b().areaKey;
@@ -169,7 +229,10 @@ describe('3D board in headless Chrome', { skip }, () => {
       b().renderer.forceContextLoss();
       await new Promise((res) => setTimeout(res, 600));
       out.on = !!v.debug.board3d;
-      out.pixiBoxes = [1, 2].map((id) => { const dv = v.debug.views.get(id); return !!(dv && dv.box && dv.box.mesh && dv.box.mesh.parent); });
+      out.pixiBoxes = [1, 2].map((id) => {
+        const dv = v.debug.views.get(id);
+        return !!(dv && dv.box && dv.box.mesh && dv.box.mesh.parent);
+      });
       return out;
     });
     await page.screenshot({ path: path.join(OUT, 'board3d-fa-crates-2d.png') });
@@ -178,7 +241,11 @@ describe('3D board in headless Chrome', { skip }, () => {
     assert.equal(r.faArea, '0,6,0,20', 'FA prep builds the boss field');
     assert.deepEqual(r.faBand, [0, 13]);
     assert.ok(r.faCamTx > 10, `right-hand boss prep camera (tx ${r.faCamTx})`);
-    assert.equal(r.prepArea, '13,18,6,14;6,13,0,10', 'prep board with the pen block (the decision of 2026-10-15) and the row-13 wall');
+    assert.equal(
+      r.prepArea,
+      '13,18,6,14;6,13,0,10',
+      'prep board with the pen block (the decision of 2026-10-15) and the row-13 wall',
+    );
     assert.equal(r.bossArea, '0,6,0,20');
     assert.equal(r.devices, 2);
     assert.equal(r.attached, 2, 'both crate meshes still in the scene after the flight');
@@ -215,12 +282,14 @@ describe('3D board in headless Chrome', { skip }, () => {
 
   test('no local-art manifest: 2D board, three.js is never downloaded; settings quality toggles the 3D shadows', async () => {
     const page = await browser.newPage();
-    const problems = [], three = [];
+    const problems = [],
+      three = [];
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
     await page.setRequestInterception(true);
     page.on('request', (r) => {
       if (r.url().includes('/vendor/three')) three.push(r.url());
-      if (r.url().endsWith('/data/local-assets.json')) r.respond({ status: 404, body: '' }); else r.continue();
+      if (r.url().endsWith('/data/local-assets.json')) r.respond({ status: 404, body: '' });
+      else r.continue();
     });
     await page.setViewport({ width: 1280, height: 720 });
     await page.goto(`http://127.0.0.1:${srv.port}/dev/render-demo.html?scene=prep&panel=0`);
@@ -234,7 +303,8 @@ describe('3D board in headless Chrome', { skip }, () => {
     const q = await open('scene=prep&stage=act2autochess_m02', 1280, 720);
     await wait(1200);
     const sh = await q.page.evaluate(async () => {
-      const v = window.__demo.view, out = [];
+      const v = window.__demo.view,
+        out = [];
       for (const quality of ['low', 'high']) {
         v.setSettings({ quality });
         await new Promise((r) => setTimeout(r, 300));
@@ -253,7 +323,15 @@ describe('3D board in headless Chrome', { skip }, () => {
     const st = await page.evaluate(() => window.__demo.stats());
     await page.screenshot({ path: path.join(OUT, 'board3d-stress.png') });
     await page.close();
-    perf.stress = { fps: st.fps, frameMs: st.frameMs, cpuMs: st.cpuMs, renderMs: st.renderMs, units: st.units, calls: st.board3d?.calls, board3dMs: st.board3d?.cpuMs };
+    perf.stress = {
+      fps: st.fps,
+      frameMs: st.frameMs,
+      cpuMs: st.cpuMs,
+      renderMs: st.renderMs,
+      units: st.units,
+      calls: st.board3d?.calls,
+      board3dMs: st.board3d?.cpuMs,
+    };
     assert.deepEqual(problems, []);
     assert.equal(st.board3d.on, true);
     assert.equal(st.units, 120);
@@ -264,7 +342,12 @@ describe('3D board in headless Chrome', { skip }, () => {
   test('summary written', () => {
     if (perf.views.length) {
       const fps = perf.views.map((v) => v.fps);
-      perf.summary = { views: perf.views.length, minFps: Math.min(...fps), meanFps: Math.round(fps.reduce((a, b) => a + b, 0) / fps.length * 10) / 10, maxCalls: Math.max(...perf.views.map((v) => v.calls || 0)) };
+      perf.summary = {
+        views: perf.views.length,
+        minFps: Math.min(...fps),
+        meanFps: Math.round((fps.reduce((a, b) => a + b, 0) / fps.length) * 10) / 10,
+        maxCalls: Math.max(...perf.views.map((v) => v.calls || 0)),
+      };
     }
     writeFileSync(path.join(OUT, 'board3d-perf.json'), JSON.stringify(perf, null, 1));
     assert.ok(JSON.parse(readFileSync(path.join(OUT, 'board3d-perf.json'), 'utf8')));

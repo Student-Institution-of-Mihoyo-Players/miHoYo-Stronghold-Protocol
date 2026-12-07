@@ -29,7 +29,9 @@ const isLiteral = (n) => !!n && typeof n === 'object' && Object.hasOwn(n, LITERA
  * the metadata of a local-client Spine model (plan.mjs enemies[id].spineLocal).
  * @param {any} value JSON value
  */
-export function literal(value) { return { [LITERAL]: JSON.parse(JSON.stringify(value)) }; }
+export function literal(value) {
+  return { [LITERAL]: JSON.parse(JSON.stringify(value)) };
+}
 
 /**
  * Collect every leaf of the template with its dotted path.
@@ -39,7 +41,10 @@ export function literal(value) { return { [LITERAL]: JSON.parse(JSON.stringify(v
  * @returns {{path:string, leaf:any}[]}
  */
 export function collectLeaves(node, path = '', out = []) {
-  if (isLeaf(node)) { out.push({ path, leaf: node }); return out; }
+  if (isLeaf(node)) {
+    out.push({ path, leaf: node });
+    return out;
+  }
   if (isModelRef(node) || isLiteral(node) || !node || typeof node !== 'object') return out;
   for (const [k, v] of Object.entries(node)) collectLeaves(v, path ? `${path}.${k}` : k, out);
   return out;
@@ -60,8 +65,10 @@ export function collectLeaves(node, path = '', out = []) {
 export async function downloadLeaves(leaves, dl, root, label = 'files') {
   const tried = new Map(leaves.map((l) => [l, 0]));
   const blocked = new Set();
-  const satisfied = (l) => l.leaf.alts.slice(0, tried.get(l)).some((a) =>
-    (!dl.verifier || dl.accepted.has(a.rel)) && existsSync(join(root, a.rel)));
+  const satisfied = (l) =>
+    l.leaf.alts
+      .slice(0, tried.get(l))
+      .some((a) => (!dl.verifier || dl.accepted.has(a.rel)) && existsSync(join(root, a.rel)));
   let last = new Map();
   for (let round = 0; round < 8; round++) {
     const jobs = [];
@@ -129,7 +136,10 @@ export function resolveTemplate(template, { root, spine, sourceOf = () => undefi
     }
     if (isModelRef(node)) {
       const e = spine.get(node.model);
-      if (!e) { misses.push(`${path} (spine ${node.model})`); return undefined; }
+      if (!e) {
+        misses.push(`${path} (spine ${node.model})`);
+        return undefined;
+      }
       for (const u of [e.skel, e.atlas, ...e.textures]) files.add(u.replace(/^\/assets\//, ''));
       return e;
     }
@@ -162,7 +172,13 @@ export function resolveTemplate(template, { root, spine, sourceOf = () => undefi
  */
 export function totalBytes(root, rels) {
   let n = 0;
-  for (const r of rels) { try { n += statSync(join(root, r)).size; } catch { /* missing */ } }
+  for (const r of rels) {
+    try {
+      n += statSync(join(root, r)).size;
+    } catch {
+      /* missing */
+    }
+  }
   return n;
 }
 
@@ -191,11 +207,17 @@ export function droppedEntries(prev, next) {
   const out = [];
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const leaves = (v, path) => {
-    if (!isObj(v)) { out.push(path); return; }
+    if (!isObj(v)) {
+      out.push(path);
+      return;
+    }
     for (const [k, x] of Object.entries(v)) leaves(x, `${path}.${k}`);
   };
   const walk = (p, n, path) => {
-    if (n === undefined) { leaves(p, path); return; }
+    if (n === undefined) {
+      leaves(p, path);
+      return;
+    }
     if (!isObj(p) || !isObj(n)) return;
     for (const [k, v] of Object.entries(p)) walk(v, Object.hasOwn(n, k) ? n[k] : undefined, `${path}.${k}`);
   };

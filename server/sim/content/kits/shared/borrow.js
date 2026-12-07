@@ -70,9 +70,10 @@ function specFrom(part, id, rec, chess, def) {
 export function borrowTierKits(parts) {
   return (bb, chess, def) => {
     const selected = chess?.skill?.skillId ?? def?.skill?.id ?? null;
-    const owner = parts.find((p) => p.skillId === selected)
-      ?? parts.find((p) => p.tier != null && p.tier === def?.tier)
-      ?? parts[0];
+    const owner =
+      parts.find((p) => p.skillId === selected) ??
+      parts.find((p) => p.tier != null && p.tier === def?.tier) ??
+      parts[0];
     const body = owner.builder(bb || {}, chess, def) || {};
     const ids = [];
     for (const s of chess?.skills ?? []) if (s?.skillId && !ids.includes(s.skillId)) ids.push(s.skillId);
@@ -84,7 +85,11 @@ export function borrowTierKits(parts) {
       if (rec) {
         const ordered = [...parts.filter((p) => p.skillId === id), ...parts.filter((p) => p.skillId !== id)];
         for (const part of ordered) {
-          try { spec = specFrom(part, id, rec, chess, def); } catch { spec = null; }
+          try {
+            spec = specFrom(part, id, rec, chess, def);
+          } catch {
+            spec = null;
+          }
           if (spec) break;
         }
         if (!spec) spec = genericSkillSpec(asGenericSkill(rec), rec.bb || {}, def);

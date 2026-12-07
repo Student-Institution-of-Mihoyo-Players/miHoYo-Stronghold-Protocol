@@ -42,7 +42,10 @@ export const WS_DEFLATE = Object.freeze({
  */
 export function narrowDeflateOffer(header) {
   if (typeof header !== 'string') return false;
-  const offers = header.split(',').map((s) => s.trim()).filter((s) => /^permessage-deflate\b/i.test(s));
+  const offers = header
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => /^permessage-deflate\b/i.test(s));
   if (!offers.length) return false;
   return offers.every((offer) => {
     const m = /(?:^|;)\s*server_max_window_bits\s*=\s*"?(\d+)"?/i.exec(offer);
@@ -51,7 +54,9 @@ export function narrowDeflateOffer(header) {
 }
 
 /** A per-network cap, as printed on boot ('unlimited' for 0). */
-function perNetwork(n) { return n > 0 ? n : 'unlimited'; }
+function perNetwork(n) {
+  return n > 0 ? n : 'unlimited';
+}
 
 /**
  * The session stack of one server.
@@ -67,18 +72,38 @@ function perNetwork(n) { return n > 0 ? n : 'unlimited'; }
  *   gameplay plugins plays in (DESIGN §32.6), the official versions and their match hosts (DESIGN §35.23)
  * @returns {{ registry: SessionRegistry, lobby: Lobby, network: Network }}
  */
-export function createSessionStack(opts, { data, log, content = null, plugins = null, hosts = null, versions = null, versionHosts = null, simPool = null }) {
+export function createSessionStack(
+  opts,
+  { data, log, content = null, plugins = null, hosts = null, versions = null, versionHosts = null, simPool = null },
+) {
   const netOptions = netOptionsFrom(opts, log);
-  const registry = new SessionRegistry({ reconnectWindowMs: netOptions.reconnectWindowMs ?? NET_DEFAULTS.reconnectWindowMs });
+  const registry = new SessionRegistry({
+    reconnectWindowMs: netOptions.reconnectWindowMs ?? NET_DEFAULTS.reconnectWindowMs,
+  });
   const lobbyOptions = lobbyOptionsFrom(opts, log);
-  const lobby = new Lobby({ registry, log, MatchClass: opts.MatchClass, getData: () => data, seedFn: opts.seedFn, content, plugins, hosts, versions, versionHosts, simPool, options: lobbyOptions });
+  const lobby = new Lobby({
+    registry,
+    log,
+    MatchClass: opts.MatchClass,
+    getData: () => data,
+    seedFn: opts.seedFn,
+    content,
+    plugins,
+    hosts,
+    versions,
+    versionHosts,
+    simPool,
+    options: lobbyOptions,
+  });
   const network = new Network({ registry, handler: lobby, log, options: netOptions });
   // The caps in effect, printed once when the stack is built, so the deploy log states the configuration the server is
   // actually running with. A global cap of 0 is printed as 0 (it rejects every room / socket); a per-network 0 is
   // printed as "unlimited". `log` is the quiet-aware logger, so a test server stays silent.
-  log.info(`[http] limits: rooms ${lobby.opts.maxRooms} (${perNetwork(lobby.opts.maxRoomsPerAddr)}/network), `
-    + `matches ${perNetwork(lobby.opts.maxMatchesPerAddr)}/network, `
-    + `sockets ${network.opts.maxConnections} (${perNetwork(network.opts.maxConnectionsPerAddr)}/network)`);
+  log.info(
+    `[http] limits: rooms ${lobby.opts.maxRooms} (${perNetwork(lobby.opts.maxRoomsPerAddr)}/network), ` +
+      `matches ${perNetwork(lobby.opts.maxMatchesPerAddr)}/network, ` +
+      `sockets ${network.opts.maxConnections} (${perNetwork(network.opts.maxConnectionsPerAddr)}/network)`,
+  );
 
   lobby.network = network;
   return { registry, lobby, network };
@@ -116,7 +141,10 @@ const PLAIN = Object.freeze({ compress: false });
 function applySendThreshold(ws) {
   const send = ws.send;
   ws.send = function sendWithThreshold(data, options, callback) {
-    if (typeof options === 'function') { callback = options; options = null; }
+    if (typeof options === 'function') {
+      callback = options;
+      options = null;
+    }
     if (typeof data === 'string' && Buffer.byteLength(data, 'utf8') < WS_DEFLATE.threshold) {
       return send.call(this, data, options ? { ...options, compress: false } : PLAIN, callback);
     }
@@ -131,7 +159,12 @@ function applySendThreshold(ws) {
  * @returns {WebSocketServer}
  */
 export function attachWebSocket(server, { network, log, traffic = null }) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: WS_MAX_PAYLOAD, perMessageDeflate: { ...WS_DEFLATE }, clientTracking: false });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: WS_MAX_PAYLOAD,
+    perMessageDeflate: { ...WS_DEFLATE },
+    clientTracking: false,
+  });
   wss.on('connection', (ws, req) => {
     applySendThreshold(ws);
     if (traffic) meterSocket(ws, req, traffic);
@@ -143,12 +176,25 @@ export function attachWebSocket(server, { network, log, traffic = null }) {
     socket.on('error', () => {});
     const parts = splitUrl(req.url || '/');
     const reject = (status, text) => {
-      try { socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); } catch { socket.destroy(); }
+      try {
+        socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+      } catch {
+        socket.destroy();
+      }
     };
-    if (!parts || parts.rawPath !== '/ws') { reject(404, 'Not Found'); return; }
+    if (!parts || parts.rawPath !== '/ws') {
+      reject(404, 'Not Found');
+      return;
+    }
     const refused = network.admission(req);
-    if (refused === 'per-address') { reject(429, 'Too Many Requests'); return; }
-    if (refused) { reject(503, 'Service Unavailable'); return; }
+    if (refused === 'per-address') {
+      reject(429, 'Too Many Requests');
+      return;
+    }
+    if (refused) {
+      reject(503, 'Service Unavailable');
+      return;
+    }
     if (narrowDeflateOffer(req.headers['sec-websocket-extensions'])) delete req.headers['sec-websocket-extensions'];
     try {
       wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));

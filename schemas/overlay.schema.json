@@ -255,22 +255,13 @@
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
             "not": {
-              "enum": [
-                "constructor",
-                "prototype",
-                "__proto__"
-              ]
+              "enum": ["constructor", "prototype", "__proto__"]
             }
           },
           "additionalProperties": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "image",
-              "frames",
-              "cols",
-              "fps"
-            ],
+            "required": ["image", "frames", "cols", "fps"],
             "properties": {
               "image": {
                 "type": "string",
@@ -307,37 +298,34 @@
                 "maximum": 8
               },
               "blend": {
-                "enum": [
-                  "normal",
-                  "add"
-                ]
+                "enum": ["normal", "add"]
               },
               "loop": {
                 "type": "boolean"
-            },
-            "orientToFlight": {
-              "type": "boolean"
-            },
-            "flightSpeed": {
-              "type": "number",
-              "minimum": 1,
-              "maximum": 30
-            },
-            "launchOffset": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1
-            },
-            "launchBone": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            },
-            "chargeTime": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1
-            }
+              },
+              "orientToFlight": {
+                "type": "boolean"
+              },
+              "flightSpeed": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "launchOffset": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "launchBone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "chargeTime": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
             }
           }
         },
@@ -355,11 +343,7 @@
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
               "not": {
-                "enum": [
-                  "constructor",
-                  "prototype",
-                  "__proto__"
-                ]
+                "enum": ["constructor", "prototype", "__proto__"]
               }
             },
             "additionalProperties": {
@@ -370,66 +354,42 @@
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
                   "not": {
-                    "enum": [
-                      "constructor",
-                      "prototype",
-                      "__proto__"
-                    ]
+                    "enum": ["constructor", "prototype", "__proto__"]
                   }
                 },
                 "skillLoop": {
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
                   "not": {
-                    "enum": [
-                      "constructor",
-                      "prototype",
-                      "__proto__"
-                    ]
+                    "enum": ["constructor", "prototype", "__proto__"]
                   }
                 },
                 "skillEnd": {
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
                   "not": {
-                    "enum": [
-                      "constructor",
-                      "prototype",
-                      "__proto__"
-                    ]
+                    "enum": ["constructor", "prototype", "__proto__"]
                   }
                 },
                 "attack": {
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
                   "not": {
-                    "enum": [
-                      "constructor",
-                      "prototype",
-                      "__proto__"
-                    ]
+                    "enum": ["constructor", "prototype", "__proto__"]
                   }
                 },
                 "hit": {
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
                   "not": {
-                    "enum": [
-                      "constructor",
-                      "prototype",
-                      "__proto__"
-                    ]
+                    "enum": ["constructor", "prototype", "__proto__"]
                   }
                 },
                 "projectile": {
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$",
                   "not": {
-                    "enum": [
-                      "constructor",
-                      "prototype",
-                      "__proto__"
-                    ]
+                    "enum": ["constructor", "prototype", "__proto__"]
                   }
                 }
               }
@@ -505,11 +465,7 @@
       "maxLength": 128,
       "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*$",
       "not": {
-        "enum": [
-          "__proto__",
-          "constructor",
-          "prototype"
-        ]
+        "enum": ["__proto__", "constructor", "prototype"]
       }
     },
     "skinKey": {
@@ -519,20 +475,14 @@
       "maxLength": 64,
       "pattern": "^[A-Za-z0-9_][A-Za-z0-9_@#+.\\-]*$",
       "not": {
-        "enum": [
-          "__proto__",
-          "constructor",
-          "prototype"
-        ]
+        "enum": ["__proto__", "constructor", "prototype"]
       }
     },
 
     "leafRef": {
       "type": "object",
       "description": "That field of another entry of the installation's manifest: { \"ref\": \"char_112_siege\" } (no other key).",
-      "required": [
-        "ref"
-      ],
+      "required": ["ref"],
       "properties": {
         "ref": {
           "$ref": "#/$defs/assetKey"
@@ -586,9 +536,7 @@
       "anyOf": [
         {
           "type": "object",
-          "required": [
-            "loop"
-          ],
+          "required": ["loop"],
           "properties": {
             "loop": {
               "$ref": "#/$defs/audioPath"
@@ -609,9 +557,7 @@
       "anyOf": [
         {
           "type": "object",
-          "required": [
-            "skel"
-          ],
+          "required": ["skel"],
           "properties": {
             "skel": {
               "$ref": "#/$defs/skelPath"

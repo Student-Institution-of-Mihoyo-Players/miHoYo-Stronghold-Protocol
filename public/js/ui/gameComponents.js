@@ -11,14 +11,38 @@ import { useStore, store } from '../store.js';
 import { skinsStore, ownerSkin, tokenSkinShown } from './skins.js';
 import { settingsStore } from './settingsStore.js';
 import {
-  uiUrl, chessAvatarUrl, chessPortraitUrl, chessIllustrationUrl, itemIconUrl, tokenAvatarUrl, enemyIconUrl, bondIconUrl, bandIconUrl,
+  uiUrl,
+  chessAvatarUrl,
+  chessPortraitUrl,
+  chessIllustrationUrl,
+  itemIconUrl,
+  tokenAvatarUrl,
+  enemyIconUrl,
+  bondIconUrl,
+  bandIconUrl,
 } from './assetUrls.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
 /** Data files the in-match screens use (`backups`: the 补位 stand-ins' bodies — cards, the board model, the detail card). */
-export const GAME_FILES = ['config', 'assets', 'chess', 'bonds', 'items', 'bands', 'enemies', 'bosses', 'stages', 'tokens',
-  'choices', 'effects', 'garrisons', 'factions', 'local', 'backups'];
+export const GAME_FILES = [
+  'config',
+  'assets',
+  'chess',
+  'bonds',
+  'items',
+  'bands',
+  'enemies',
+  'bosses',
+  'stages',
+  'tokens',
+  'choices',
+  'effects',
+  'garrisons',
+  'factions',
+  'local',
+  'backups',
+];
 
 /**
  * Load every in-match data file; returns lookups (sync, null until loaded).
@@ -77,18 +101,40 @@ export function Img({ src, class: cls, alt = '', fallback = null, style }) {
  * `ownerId` omitted = local picker; null = unowned catalogue art. Callers resolve stand-ins / DIY first.
  * B6, maintainer option A (2026-10-18); docs/SKINS.md and §35.4. Model outfits retain their models.
  */
-export function OperatorImage({ m, chess, ownerId, skin = null, portrait = false, illustration = false, avatarFallback = false,
-  portraitClass, avatarClass, ...props }) {
+export function OperatorImage({
+  m,
+  chess,
+  ownerId,
+  skin = null,
+  portrait = false,
+  illustration = false,
+  avatarFallback = false,
+  portraitClass,
+  avatarClass,
+  ...props
+}) {
   useData('assets');
   m = data.get('assets') || m;
   const localSkins = useStore((s) => s.skins, Object.is, skinsStore);
   const otherSkins = useStore((s) => s.otherSkins, Object.is, settingsStore);
-  const selected = useStore((s) => ownerSkin(chess?.charId, { ownerId, skin, myId: s.me.playerId,
-    players: s.match.public?.players || [], localSkins, otherSkins }));
-  const art = illustration ? chessIllustrationUrl(m, chess, { skin: selected })
-    : portrait ? chessPortraitUrl(m, chess, { skin: selected }) : null;
-  const src = art || ((!portrait && !illustration) || avatarFallback ? chessAvatarUrl(m, chess, { skin: selected }) : null);
-  return html`<${Img} ...${props} src=${src} class=${art ? portraitClass ?? props.class : avatarClass ?? props.class} />`;
+  const selected = useStore((s) =>
+    ownerSkin(chess?.charId, {
+      ownerId,
+      skin,
+      myId: s.me.playerId,
+      players: s.match.public?.players || [],
+      localSkins,
+      otherSkins,
+    }),
+  );
+  const art = illustration
+    ? chessIllustrationUrl(m, chess, { skin: selected })
+    : portrait
+      ? chessPortraitUrl(m, chess, { skin: selected })
+      : null;
+  const src =
+    art || ((!portrait && !illustration) || avatarFallback ? chessAvatarUrl(m, chess, { skin: selected }) : null);
+  return html`<${Img} ...${props} src=${src} class=${art ? (portraitClass ?? props.class) : (avatarClass ?? props.class)} />`;
 }
 
 /** Official UI sprite by 'group/key' with a fallback. */
@@ -120,15 +166,25 @@ export function LocalSprite({ group = 'ui/battle', name, class: cls, fallback = 
 export function RichText({ text, class: cls, as = 'span' }) {
   const segs = useMemo(() => parseRichText(typeof text === 'string' ? fillShowTags(text, null) : text), [text]);
   const Tag = as;
-  return html`<${Tag} class=${cx('rt', cls)}>${segs.map((s, i) => (s.br
-    ? html`<br key=${i} />`
-    : s.cls.length || s.term
-      ? html`<span key=${i} class=${cx(s.cls.map((c) => rtClassName(c)), s.term && 'rt-term')}>${s.text}</span>`
-      : s.text))}<//>`;
+  return html`<${Tag} class=${cx('rt', cls)}>${segs.map((s, i) =>
+    s.br
+      ? html`<br key=${i} />`
+      : s.cls.length || s.term
+        ? html`<span key=${i} class=${cx(
+            s.cls.map((c) => rtClassName(c)),
+            s.term && 'rt-term',
+          )}>${s.text}</span>`
+        : s.text,
+  )}<//>`;
 }
 
 /** Golden (elite) chess? */
-export const isGoldenPiece = (piece, chess) => !!(piece?.golden || chess?.isGolden || (typeof piece?.id === 'string' && /_b$/.test(piece.id) && piece.kind !== 'item'));
+export const isGoldenPiece = (piece, chess) =>
+  !!(
+    piece?.golden ||
+    chess?.isGolden ||
+    (typeof piece?.id === 'string' && /_b$/.test(piece.id) && piece.kind !== 'item')
+  );
 
 /**
  * Square unit thumbnail for a piece / chess / item / token / enemy: art + tier chip + elite frame.
@@ -141,7 +197,11 @@ export const isGoldenPiece = (piece, chess) => !!(piece?.golden || chess?.isGold
  * also rendered as plain functions — and only when there is a skin to gate. */
 function shownTokenSkin(skin, ownerId) {
   if (!skin) return null;
-  return tokenSkinShown(skin, { ownerId, myId: store.get()?.me?.playerId ?? null, otherSkins: settingsStore.get()?.otherSkins !== false });
+  return tokenSkinShown(skin, {
+    ownerId,
+    myId: store.get()?.me?.playerId ?? null,
+    otherSkins: settingsStore.get()?.otherSkins !== false,
+  });
 }
 
 /** A summon's avatar in its owner's outfit (#876) under the operators' 显示其他玩家的皮肤 gate (round-54 audit). */
@@ -149,7 +209,21 @@ export function TokenAvatar({ m, tokenId, ownerId = null, skin = null, fallback 
   return html`<${Img} src=${tokenAvatarUrl(m, tokenId, { skin: shownTokenSkin(skin, ownerId) })} fallback=${fallback} />`;
 }
 
-export function UnitThumb({ kind = 'chess', id, golden, size = 'md', tier, showTier = true, class: cls, dim = false, badge = null, title, rec = null, ownerId, skin = null }) {
+export function UnitThumb({
+  kind = 'chess',
+  id,
+  golden,
+  size = 'md',
+  tier,
+  showTier = true,
+  class: cls,
+  dim = false,
+  badge = null,
+  title,
+  rec = null,
+  ownerId,
+  skin = null,
+}) {
   const m = data.get('assets');
   // a summon wears its owner's outfit (#876) under the operators' 显示其他玩家的皮肤 gate (round-54 audit)
   const tokenSkin = kind === 'token' ? shownTokenSkin(skin, ownerId) : null;
@@ -182,9 +256,11 @@ export function UnitThumb({ kind = 'chess', id, golden, size = 'md', tier, showT
   return html`<span class=${cx('uthumb', `uthumb--${size}`, `uthumb--${kind}`, golden && 'is-golden', dim && 'is-dim', t && `uthumb--t${Math.max(1, Math.min(6, t | 0))}`, cls)}
       title=${title ?? name}>
     <span class="uthumb__art">
-      ${kind === 'chess'
-        ? html`<${OperatorImage} m=${m} chess=${rec || data.lookup('chess', id)} ownerId=${ownerId} skin=${skin} fallback=${html`<span class="uthumb__glyph">${glyph}</span>`} />`
-        : html`<${Img} src=${src} fallback=${html`<span class="uthumb__glyph">${glyph}</span>`} />`}
+      ${
+        kind === 'chess'
+          ? html`<${OperatorImage} m=${m} chess=${rec || data.lookup('chess', id)} ownerId=${ownerId} skin=${skin} fallback=${html`<span class="uthumb__glyph">${glyph}</span>`} />`
+          : html`<${Img} src=${src} fallback=${html`<span class="uthumb__glyph">${glyph}</span>`} />`
+      }
     </span>
     ${showTier && t && kind !== 'enemy' && kind !== 'token' ? html`<${TierChip} tier=${t} golden=${golden} size="sm" class="uthumb__tier" />` : null}
     ${kind === 'token' ? html`<span class="uthumb__tag">${tr('召唤')}</span>` : null}
@@ -211,30 +287,38 @@ export function gearPath({ teeth = 8, rTip = 10, rRoot = 7.4, tipW = 3.2, rootW 
   const c = 12;
   const f = (v) => String(Math.round(v * 100) / 100 + 0);
   const pt = (a, r) => `${f(c + r * Math.cos(a))} ${f(c + r * Math.sin(a))}`;
-  const at = Math.asin(tipW / 2 / rTip), ar = Math.asin(rootW / 2 / rRoot), step = (2 * Math.PI) / teeth;
+  const at = Math.asin(tipW / 2 / rTip),
+    ar = Math.asin(rootW / 2 / rRoot),
+    step = (2 * Math.PI) / teeth;
   let d = `M${pt(-Math.PI / 2 - ar, rRoot)}`;
   for (let i = 0; i < teeth; i++) {
     const t = -Math.PI / 2 + i * step;
-    d += `L${pt(t - at, rTip)}A${f(rTip)} ${f(rTip)} 0 0 1 ${pt(t + at, rTip)}L${pt(t + ar, rRoot)}`
-      + `A${f(rRoot)} ${f(rRoot)} 0 0 1 ${pt(t + step - ar, rRoot)}`;
+    d +=
+      `L${pt(t - at, rTip)}A${f(rTip)} ${f(rTip)} 0 0 1 ${pt(t + at, rTip)}L${pt(t + ar, rRoot)}` +
+      `A${f(rRoot)} ${f(rRoot)} 0 0 1 ${pt(t + step - ar, rRoot)}`;
   }
-  return `${d}ZM${f(c)} ${f(c - rHole)}A${f(rHole)} ${f(rHole)} 0 1 0 ${f(c)} ${f(c + rHole)}`
-    + `A${f(rHole)} ${f(rHole)} 0 1 0 ${f(c)} ${f(c - rHole)}Z`;
+  return (
+    `${d}ZM${f(c)} ${f(c - rHole)}A${f(rHole)} ${f(rHole)} 0 1 0 ${f(c)} ${f(c + rHole)}` +
+    `A${f(rHole)} ${f(rHole)} 0 1 0 ${f(c)} ${f(c - rHole)}Z`
+  );
 }
 
 /** Extra 24×24 glyphs used by the in-match HUD (original shapes). */
 export const GLYPHS = Object.freeze({
   gear: gearPath(),
   eye: 'M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
-  emote: 'M8.2 2h7.6L22 8.2v7.6L15.8 22H8.2L2 15.8V8.2zM8.5 8.5v3h2v-3zm5 0v3h2v-3zM7.8 14.2a5.5 5.5 0 0 0 8.4 0l-1.5-1.3a3.5 3.5 0 0 1-5.4 0z',
+  emote:
+    'M8.2 2h7.6L22 8.2v7.6L15.8 22H8.2L2 15.8V8.2zM8.5 8.5v3h2v-3zm5 0v3h2v-3zM7.8 14.2a5.5 5.5 0 0 0 8.4 0l-1.5-1.3a3.5 3.5 0 0 1-5.4 0z',
   dp: 'M13 2 4 13.5h6.2L9 22l11-12.5h-6.4z',
-  skull: 'M12 2a8.5 8.5 0 0 0-5 15.4V21h3v-2h1v2h2v-2h1v2h3v-3.6A8.5 8.5 0 0 0 12 2zM8.5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  skull:
+    'M12 2a8.5 8.5 0 0 0-5 15.4V21h3v-2h1v2h2v-2h1v2h3v-3.6A8.5 8.5 0 0 0 12 2zM8.5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
   sell: 'M12 2 3 7v10l9 5 9-5V7zm-1 5h2v2.1c1.3.3 2.3 1.2 2.4 2.4h-2c-.1-.4-.6-.7-1.4-.7-.9 0-1.3.3-1.3.7 0 .4.3.6 1.6.9 1.9.4 3.2 1 3.2 2.6 0 1.2-1 2.1-2.5 2.4V19h-2v-1.6c-1.4-.3-2.5-1.2-2.6-2.6h2c.1.5.7.9 1.6.9 1 0 1.5-.3 1.5-.8 0-.4-.4-.6-1.8-.9-1.8-.4-3-1-3-2.5 0-1.2 1-2 2.3-2.3z',
   trash: 'M9 2h6l1 2h4v2H4V4h4zM5 7h14l-1.2 15H6.2zm4 3v9h2v-9zm4 0v9h2v-9z',
   back: 'M10 5 3 12l7 7 1.4-1.4L6.8 13H21v-2H6.8l4.6-4.6z',
   flag: 'M5 2h2v20H5zm3 1h11l-2.5 4.5L19 12H8z',
-  target: 'M11 2h2v3.1A7 7 0 0 1 18.9 11H22v2h-3.1A7 7 0 0 1 13 18.9V22h-2v-3.1A7 7 0 0 1 5.1 13H2v-2h3.1A7 7 0 0 1 11 5.1zm1 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  target:
+    'M11 2h2v3.1A7 7 0 0 1 18.9 11H22v2h-3.1A7 7 0 0 1 13 18.9V22h-2v-3.1A7 7 0 0 1 5.1 13H2v-2h3.1A7 7 0 0 1 11 5.1zm1 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
 });
 
 /** Extra HUD glyph. */
@@ -313,9 +397,17 @@ export function PlayerAvatar({ player, size = 'md', self = false, class: cls }) 
   const glyph = [...(player?.name || '').trim()][0] || '?';
   const dead = player?.alive === false || player?.status === 'dead';
   const left = player?.status === 'left';
-  const hue = [162, 196, 38, 280][((player?.seat | 0) % 4 + 4) % 4];
-  return html`<span class=${cx('pavatar', `pavatar--${size}`, self && 'is-self', dead && 'is-dead', left && 'is-left', player?.isBot && 'is-bot',
-      player?.connected === false && !player?.isBot && 'is-offline', cls)} style=${`--seat-hue:${hue}`}>
+  const hue = [162, 196, 38, 280][(((player?.seat | 0) % 4) + 4) % 4];
+  return html`<span class=${cx(
+    'pavatar',
+    `pavatar--${size}`,
+    self && 'is-self',
+    dead && 'is-dead',
+    left && 'is-left',
+    player?.isBot && 'is-bot',
+    player?.connected === false && !player?.isBot && 'is-offline',
+    cls,
+  )} style=${`--seat-hue:${hue}`}>
     <span class="pavatar__img">
       <${Img} src=${src} fallback=${player?.isBot ? html`<${Icon} name="robot" class="pavatar__bot" />` : html`<span class="pavatar__glyph">${glyph}</span>`} />
     </span>

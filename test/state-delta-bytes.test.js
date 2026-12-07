@@ -24,7 +24,9 @@ function capturePublicViews() {
     hostId: 'p_0',
   }).start();
   const views = [];
-  h.onBroadcast.push((msg) => { if (msg.t === 'm.public') views.push(msg); });
+  h.onBroadcast.push((msg) => {
+    if (msg.t === 'm.public') views.push(msg);
+  });
   // The human seat decides nothing; the AI seats play, which is enough to walk the match through several rounds.
   h.drive(() => h.ended != null, { maxSteps: 4e6 });
   h.m.dispose();
@@ -54,6 +56,8 @@ test('a real match: the delta frames carry fewer bytes than the same public view
   // A compression that made frames bigger would be a regression, not a win: this is the hard half of the assertion.
   assert.ok(ratio < 1, `the delta frames cost less than the whole views (ratio ${ratio.toFixed(3)})`);
   // Printed for the PR conversation: the reviewer asked for the number on a real match.
-  console.log(`[delta-bytes] views=${views.length} patched=${patched} whole=${whole}B sent=${sent}B ` +
-    `saved=${whole - sent}B ratio=${ratio.toFixed(3)}`);
+  console.log(
+    `[delta-bytes] views=${views.length} patched=${patched} whole=${whole}B sent=${sent}B ` +
+      `saved=${whole - sent}B ratio=${ratio.toFixed(3)}`,
+  );
 });

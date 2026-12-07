@@ -31,19 +31,26 @@ import { bodyInRange } from '../../../body.js';
 import { canTargetEnemy, sortEnemyTargets } from '../../../targeting.js';
 import { normalizeChess } from '../../../simdata.js';
 
-const AURA = 0.2;          // aura refresh period (s)
-const AURA_DUR = 0.25;     // aura buff lifetime (s): lapses ~1 tick after the source stops refreshing it
+const AURA = 0.2; // aura refresh period (s)
+const AURA_DUR = 0.25; // aura buff lifetime (s): lapses ~1 tick after the source stops refreshing it
 
 // ---------------------------------------------------------------------------------------------------------------
 // helpers
 
-const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v !== '' && Number.isFinite(+v) ? +v : d));
+const num = (v, d = 0) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v !== '' && Number.isFinite(+v) ? +v : d;
 const tbb = (def, i) => (def && def.talents && def.talents[i] && def.talents[i].bb) || {};
 /** Hidden module talent blackboard (name null, e.g. 水月 move_speed, 魔王 cnt/atk). */
-const moduleBb = (def) => (def?.talents || []).filter((t) => !t.name && t.bb && Object.keys(t.bb).length).reduce((o, t) => Object.assign(o, t.bb), {});
+const moduleBb = (def) =>
+  (def?.talents || [])
+    .filter((t) => !t.name && t.bb && Object.keys(t.bb).length)
+    .reduce((o, t) => Object.assign(o, t.bb), {});
 const grid = (g) => (Array.isArray(g) && g.length ? g.map((p) => [p[0], p[1]]) : null);
 /** Flat BAT change (s) → batPct. */
-const batFlat = (def, v) => { const b = num(def?.stats?.bat, 1) || 1; return Math.max(-0.9, num(v, 0) / b); };
+const batFlat = (def, v) => {
+  const b = num(def?.stats?.bat, 1) || 1;
+  return Math.max(-0.9, num(v, 0) / b);
+};
 const nationOf = (u) => u?.def?.raw?.nationId ?? null;
 const enemyHasTag = (e, tag) => !!e && e.side === 'enemy' && Array.isArray(e.def?.tags) && e.def.tags.includes(tag);
 const keySet = (unit) => unit.rangeKeySet || new Set(unit.rangeKeys || []);
@@ -65,9 +72,17 @@ function targetsInGrid(battle, unit, g) {
   return battle.unitsInGrid(unit, g, { side: 'enemy' }).filter((e) => canTargetEnemy(unit, e, { canHitFly: true }));
 }
 /** Run `fn` every `iv` s while the unit is alive and deployed. */
-const whileDeployed = (battle, unit, iv, fn) => battle.every(iv, () => { if (unit.alive && unit.deployed) fn(); }, { owner: unit });
+const whileDeployed = (battle, unit, iv, fn) =>
+  battle.every(
+    iv,
+    () => {
+      if (unit.alive && unit.deployed) fn();
+    },
+    { owner: unit },
+  );
 /** Short-lived aura buff. */
-const pulse = (battle, target, key, mods, extra = {}) => battle.addBuff(target, { key, mods, duration: AURA_DUR, ...extra });
+const pulse = (battle, target, key, mods, extra = {}) =>
+  battle.addBuff(target, { key, mods, duration: AURA_DUR, ...extra });
 /** Keep (or remove) a permanent self buff. */
 function toggleBuff(battle, unit, key, on, mods) {
   const cur = unit.findBuff(key);
@@ -82,14 +97,22 @@ function spAura(battle, source, value, filter) {
       if (!filter(a)) continue;
       const cur = a.findBuff('aura:spRecovery');
       if (cur && cur.source !== source && cur.source?.alive && (cur.data?.v ?? 0) > value) continue;
-      battle.addBuff(a, { key: 'aura:spRecovery', mods: { spRecoveryFlat: value }, duration: AURA_DUR, source, data: { v: value } });
+      battle.addBuff(a, {
+        key: 'aura:spRecovery',
+        mods: { spRecoveryFlat: value },
+        duration: AURA_DUR,
+        source,
+        data: { v: value },
+      });
     }
   });
 }
 /** Reveal stealthed enemies on the given tiles. */
 /** RES cut mods for a blackboard magic_resistance value (battle.applyStrongest): |v| < 1 = ×(1 + v), else flat v. */
 const resCut = (v) => (Math.abs(v) < 1 ? { resMul: Math.max(0, 1 + v) } : { resFlat: v });
-const reveal = (battle, enemies) => { for (const e of enemies) if (e.s.flags.stealth) pulse(battle, e, 'aura:reveal', null, { flags: { reveal: true } }); };
+const reveal = (battle, enemies) => {
+  for (const e of enemies) if (e.s.flags.stealth) pulse(battle, e, 'aura:reveal', null, { flags: { reveal: true } });
+};
 const skillActive = (u) => !!(u.skill && u.skill.active && u.skill.kind !== 'passive');
 
 // ---- operator loadouts (DESIGN §16) ----------------------------------------------------------------------------
@@ -114,7 +137,8 @@ function lonely(battle, unit, diag = false) {
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       if ((!dr && !dc) || (!diag && dr && dc)) continue;
-      const r = unit.tileR + dr, c = unit.tileC + dc;
+      const r = unit.tileR + dr,
+        c = unit.tileC + dc;
       if (!battle.grid.inBounds(r, c)) continue;
       const o = battle.unitAt(r, c);
       if (o && o !== unit && o.side === 'ally' && o.kind !== 'device') return false;
@@ -133,10 +157,19 @@ function moduleRangeGrid(def) {
   const m = def?.raw?.module;
   if (!m || !m.active || !m.id) return null;
   const rec = (def.raw.modules || []).find((x) => x && x.uniEquipId === m.id);
-  for (const t of rec?.talentChanges || []) { const g = grid(t?.rangeGrid); if (g) return g; }
+  for (const t of rec?.talentChanges || []) {
+    const g = grid(t?.rangeGrid);
+    if (g) return g;
+  }
   return null;
 }
-const applyModuleRange = (battle, unit, def) => { const g = moduleRangeGrid(def); if (g) { unit.rangeGrid = g; battle.refreshRange(unit); } };
+const applyModuleRange = (battle, unit, def) => {
+  const g = moduleRangeGrid(def);
+  if (g) {
+    unit.rangeGrid = g;
+    battle.refreshRange(unit);
+  }
+};
 /**
  * Pull `e` "至面前" of the unit with 力度 `force` (Battle.pullToFront: the official 拉力起点 half a tile ahead, 急停 0.6708
  * around it, 力度 − 重量 — weight ≤ force all the way, one heavier a third of the way, …); returns the distance moved.
@@ -152,17 +185,52 @@ function pullToFront(battle, unit, e, force) {
  * PHY-X), strictly below otherwise (录武官's reckpr_e_002_tr: LT). [ASSUMED as before: not on herself]
  */
 function installLowHpHealBonus(battle, unit, tb, { atOrBelow = false } = {}) {
-  const s = num(tb.heal_scale, 0), r = num(tb.hp_ratio, 0);
+  const s = num(tb.heal_scale, 0),
+    r = num(tb.hp_ratio, 0);
   if (!(s > 0) || !(r > 0)) return;
   const low = atOrBelow ? (t) => t.hpRatio <= r + 1e-9 : (t) => t.hpRatio < r;
-  battle.on('heal', (c) => { if (c.source === unit && c.target !== unit && low(c.target)) c.amount *= s; }, { owner: unit });
+  battle.on(
+    'heal',
+    (c) => {
+      if (c.source === unit && c.target !== unit && low(c.target)) c.amount *= s;
+    },
+    { owner: unit },
+  );
 }
 
 // DESIGN §5.6 documents `(bb, chess)`; content/index.js also passes the normalised def — rebuild it when absent.
-const withDefaults = (kits) => Object.fromEntries(Object.entries(kits).map(([id, f]) => [id, (bb, chess, def) => f(bb || {}, chess, def || normalizeChess(chess))]));
+const withDefaults = (kits) =>
+  Object.fromEntries(
+    Object.entries(kits).map(([id, f]) => [id, (bb, chess, def) => f(bb || {}, chess, def || normalizeChess(chess))]),
+  );
 
 export {
-  AURA, AURA_DUR, num, tbb, moduleBb, grid, batFlat, nationOf, enemyHasTag, keySet, enemiesOnRange, targetsInRange,
-  targetsInGrid, whileDeployed, pulse, toggleBuff, spAura, resCut, reveal, skillActive, isSel, alt, instantKind, lonely,
-  applyModuleRange, pullToFront, installLowHpHealBonus, withDefaults,
+  AURA,
+  AURA_DUR,
+  num,
+  tbb,
+  moduleBb,
+  grid,
+  batFlat,
+  nationOf,
+  enemyHasTag,
+  keySet,
+  enemiesOnRange,
+  targetsInRange,
+  targetsInGrid,
+  whileDeployed,
+  pulse,
+  toggleBuff,
+  spAura,
+  resCut,
+  reveal,
+  skillActive,
+  isSel,
+  alt,
+  instantKind,
+  lonely,
+  applyModuleRange,
+  pullToFront,
+  installLowHpHealBonus,
+  withDefaults,
 };

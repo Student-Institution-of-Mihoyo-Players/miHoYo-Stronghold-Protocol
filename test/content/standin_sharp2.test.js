@@ -17,23 +17,33 @@ const BACKUPS = load('backups');
 const CHAR = 'char_617_sharp2';
 const UNIT = BACKUPS.units[CHAR];
 const formOf = (id) => unitForm(BACKUPS, CHAR, CHESS[id].status);
-const approx = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
+const approx = (a, b, msg, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e9, speed: 0, ...o });
 const ENEMIES = {
-  enemy_dummy: dummy('enemy_dummy'), enemy_fly: dummy('enemy_fly', { motion: 'FLY' }), enemy_res: dummy('enemy_res', { res: 50 }),
+  enemy_dummy: dummy('enemy_dummy'),
+  enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
+  enemy_res: dummy('enemy_res', { res: 50 }),
 };
 
 function battle(units, o = {}) {
   return makeBattle({
-    defs: { enemies: ENEMIES }, units, timeLimit: o.timeLimit ?? 200, autoFinish: false, seed: o.seed ?? 5,
-    flags: { dpPerSec: 0 }, hooks: ['damaged', 'skillStart', 'skillEnd'], captureNoisy: true,
+    defs: { enemies: ENEMIES },
+    units,
+    timeLimit: o.timeLimit ?? 200,
+    autoFinish: false,
+    seed: o.seed ?? 5,
+    flags: { dpPerSec: 0 },
+    hooks: ['damaged', 'skillStart', 'skillEnd'],
+    captureNoisy: true,
   });
 }
 const SHARP2 = (id, standIn = true) => ({ chessId: id, row: 10, col: 4, standIn });
 /** Her normal / skill attack hits (no 流失). */
 const atkHits = (h, u) => h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.isAttack);
 /** The LOR-X 流失 she causes. */
-const lorx = (h, u) => h.hooksOf('damaged').filter((c) => c.source === u && isHpLoss(c.dmg) && c.dmg.tags.includes('sharp2:lorx'));
+const lorx = (h, u) =>
+  h.hooksOf('damaged').filter((c) => c.source === u && isHpLoss(c.dmg) && c.dmg.tags.includes('sharp2:lorx'));
 function done(h) {
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
@@ -44,16 +54,28 @@ test('领主·Sharp on every chess she replaces (normal + elite): her body and r
   assert.equal(ids.length, 8);
   const withModule = [];
   for (const id of ids) {
-    const c = CHESS[id], form = formOf(id);
+    const c = CHESS[id],
+      form = formOf(id);
     const h = battle([SHARP2(id)]);
     h.step();
     const u = h.unit(1);
-    assert.deepEqual([u.def.charId, u.def.standInFor, u.skill.id, !!u.kit.generic, u.kit.skillSource], [CHAR, c.charId, 'skchr_sharp2_1', false, 'skills'], id);
-    const mod = c.backup.uniEquipId && c.status.equipLevel > 0 ? form.modules.find((m) => m.uniEquipId === c.backup.uniEquipId) : null;
+    assert.deepEqual(
+      [u.def.charId, u.def.standInFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+      [CHAR, c.charId, 'skchr_sharp2_1', false, 'skills'],
+      id,
+    );
+    const mod =
+      c.backup.uniEquipId && c.status.equipLevel > 0
+        ? form.modules.find((m) => m.uniEquipId === c.backup.uniEquipId)
+        : null;
     assert.equal(!!u.def.raw.module?.active, !!mod, `${id}: module`);
     if (mod) withModule.push(`${id} L${mod.level}`);
     assert.equal(u.base.atk, form.stats.atk + (mod?.attr.atk ?? 0), `${id}: ATK`);
-    assert.deepEqual([u.profile.sub, u.profile.attack, u.profile.canHitFly, u.s.blockCnt, u.profile.rangedScale], ['lord', 'ranged', true, 2, 0.8], `${id}: lord, ranged, hits air units, blocks 2, trait 80 %`);
+    assert.deepEqual(
+      [u.profile.sub, u.profile.attack, u.profile.canHitFly, u.s.blockCnt, u.profile.rangedScale],
+      ['lord', 'ranged', true, 2, 0.8],
+      `${id}: lord, ranged, hits air units, blocks 2, trait 80 %`,
+    );
     assert.deepEqual(u.rangeGrid, form.rangeGrid, `${id}: range`);
     assert.equal(form.rangeId, '3-12');
     assert.equal(u.skill.rule, 'DEFAULT', `${id}: S1 has no range of its own — the basic strategy`);
@@ -87,34 +109,53 @@ test('领主·Sharp trait: ranged attacks at 80 % ATK — full ATK on her tile, 
 
 test('领主·Sharp S1 沉默的爆发 (水月): ATK +130 % / +180 %, ASPD +35 / +50, two targets, no ranged reduction for 30 s; then one target at 80 % again', () => {
   for (const id of ['chess_char_4_09_a', 'chess_char_4_09_b']) {
-    const sk = formOf(id).skills[0], bb = sk.bb;
+    const sk = formOf(id).skills[0],
+      bb = sk.bb;
     const h = battle([SHARP2(id)]);
     h.step();
     const u = h.unit(1);
-    const t0 = u.def.raw.talents.find((t) => t.index === 0).bb, t1 = u.def.raw.talents.find((t) => t.index === 1).bb;
-    const near = h.spawn('enemy_dummy', { pos: [10, 6] }), far = h.spawn('enemy_dummy', { pos: [10, 7] });
+    const t0 = u.def.raw.talents.find((t) => t.index === 0).bb,
+      t1 = u.def.raw.talents.find((t) => t.index === 1).bb;
+    const near = h.spawn('enemy_dummy', { pos: [10, 6] }),
+      far = h.spawn('enemy_dummy', { pos: [10, 7] });
     u.skill.gainSp(999);
-    assert.ok(h.runUntil(() => u.skill.active, 3), `${id}: cast (DEFAULT)`);
+    assert.ok(
+      h.runUntil(() => u.skill.active, 3),
+      `${id}: cast (DEFAULT)`,
+    );
     const t = h.b.time;
     approx(u.s.atk, u.base.atk * (1 + t0.atk + bb.atk), `${id}: ATK +${bb.atk}`);
-    assert.equal(u.s.aspd, 100 + bb.attack_speed + t1.attack_speed, `${id}: ASPD +${bb.attack_speed} (and 陷阵勇气 with two enemies)`);
+    assert.equal(
+      u.s.aspd,
+      100 + bb.attack_speed + t1.attack_speed,
+      `${id}: ASPD +${bb.attack_speed} (and 陷阵勇气 with two enemies)`,
+    );
     assert.deepEqual(u.liveRangeGrid, formOf(id).rangeGrid, `${id}: the range stays 3-12`);
     h.run(10);
     const hits = atkHits(h, u).filter((c) => c.dmg.isSkill && c.t < t + 10);
     const per = new Map();
     for (const c of hits) per.set(c.dmg.attackId, [...(per.get(c.dmg.attackId) ?? []), c.target]);
     assert.ok(per.size >= 5, `${id}: ${per.size} attacks`);
-    for (const targets of per.values()) assert.deepEqual(new Set(targets), new Set([near, far]), `${id}: both targets every attack`);
+    for (const targets of per.values())
+      assert.deepEqual(new Set(targets), new Set([near, far]), `${id}: both targets every attack`);
     for (const c of hits) approx(c.amount, u.s.atk, `${id}: full ATK at range`);
     assert.ok(h.runUntil(() => !u.skill.active, 25));
     approx(h.b.time - t, sk.duration, `${id}: ${sk.duration} s`, 0.01);
     const n = atkHits(h, u).length;
     h.run(5);
-    const after = atkHits(h, u).slice(n).filter((c) => c.t > h.b.time - 4);
+    const after = atkHits(h, u)
+      .slice(n)
+      .filter((c) => c.t > h.b.time - 4);
     assert.ok(after.length >= 2, `${id}: attacks after`);
     const ids = new Map();
-    for (const c of after) { ids.set(c.dmg.attackId, (ids.get(c.dmg.attackId) ?? 0) + 1); approx(c.amount, u.s.atk * 0.8, `${id}: 80 % again`); }
-    assert.ok([...ids.values()].every((v) => v === 1), `${id}: one target again`);
+    for (const c of after) {
+      ids.set(c.dmg.attackId, (ids.get(c.dmg.attackId) ?? 0) + 1);
+      approx(c.amount, u.s.atk * 0.8, `${id}: 80 % again`);
+    }
+    assert.ok(
+      [...ids.values()].every((v) => v === 1),
+      `${id}: one target again`,
+    );
     done(h);
   }
 });
@@ -150,20 +191,32 @@ test('领主·Sharp LOR-X (玛恩纳 / 妮芙 精锐): every damage she deals ma
     assert.equal(m, 0.1);
     const e = h.spawn('enemy_res', { pos: [10, 6] }); // RES 50
     h.run(4);
-    const hits = atkHits(h, u), losses = lorx(h, u);
-    assert.ok(hits.length >= 2 && losses.length === hits.length, `${id}: one loss per hit (${losses.length} / ${hits.length})`);
+    const hits = atkHits(h, u),
+      losses = lorx(h, u);
+    assert.ok(
+      hits.length >= 2 && losses.length === hits.length,
+      `${id}: one loss per hit (${losses.length} / ${hits.length})`,
+    );
     for (const c of hits) approx(c.amount, u.s.atk * 0.8, `${id}: the attack: physical, 80 % at range (DEF 0)`);
-    for (const c of losses) { assert.equal(c.target, e); approx(c.amount, u.s.atk * m, `${id}: the arts 流失 ignores RES 50`); }
+    for (const c of losses) {
+      assert.equal(c.target, e);
+      approx(c.amount, u.s.atk * m, `${id}: the arts 流失 ignores RES 50`);
+    }
     // a shield takes the attack but not the loss
     h.b.addBuff(e, { key: 'test:shield', shield: 1e9 });
-    const hp = e.hp, n = lorx(h, u).length;
+    const hp = e.hp,
+      n = lorx(h, u).length;
     h.run(4);
     const more = lorx(h, u).length - n;
     assert.ok(more >= 2, `${id}: losses behind the shield`);
     approx(hp - e.hp, more * u.s.atk * m, `${id}: only the losses reach the HP`);
     done(h);
   }
-  for (const [id, standIn] of [['chess_char_4_09_b', true], ['chess_char_6_10_b', { moduleId: 'none' }], ['chess_char_6_10_a', true]]) {
+  for (const [id, standIn] of [
+    ['chess_char_4_09_b', true],
+    ['chess_char_6_10_b', { moduleId: 'none' }],
+    ['chess_char_6_10_a', true],
+  ]) {
     const h = battle([SHARP2(id, standIn)]);
     h.step();
     const u = h.unit(1);

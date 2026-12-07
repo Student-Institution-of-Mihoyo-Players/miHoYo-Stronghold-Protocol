@@ -28,11 +28,15 @@ test('attackCountdown: every interval bat × 100 / aspd (bat 0.1 … 10 s, aspd 
   for (let j = 1; j <= 100; j++) {
     const bat = j / 10;
     for (const aspd of [20, 50, 60, 75, 80, 100, 110, 120, 125, 150, 200, 240, 300, 600]) {
-      const interval = (bat * 100) / aspd;                          // units.js _recalc
-      const exact = 300 * j;                                        // 30 × interval = 300 j / aspd, in integers
+      const interval = (bat * 100) / aspd; // units.js _recalc
+      const exact = 300 * j; // 30 × interval = 300 j / aspd, in integers
       const want = exact % aspd === 0 ? exact / aspd : Math.ceil(exact / aspd);
-      let left = interval, n = 0;
-      while (left > 0) { left = attackCountdown(left, TICK); n++; }
+      let left = interval,
+        n = 0;
+      while (left > 0) {
+        left = attackCountdown(left, TICK);
+        n++;
+      }
       if (n !== want) wrong.push(`${bat} s @ ${aspd}: ${n} ticks, want ${want}`);
     }
   }
@@ -42,7 +46,10 @@ test('attackCountdown: every interval bat × 100 / aspd (bat 0.1 … 10 s, aspd 
 /** Ticks between consecutive normal attacks of `id` (hook `attack`), over `seconds` of battle. */
 function attackGaps(h, id, seconds) {
   h.run(seconds);
-  const t = h.hooksOf('attack').filter((c) => c.attacker.id === id && !c.isSkill).map((c) => Math.round(c.t / TICK));
+  const t = h
+    .hooksOf('attack')
+    .filter((c) => c.attacker.id === id && !c.isSkill)
+    .map((c) => Math.round(c.t / TICK));
   return t.slice(1).map((x, i) => x - t[i]);
 }
 
@@ -54,13 +61,20 @@ test('a 1 s operator attacks every 30 ticks, a 3 s ranged enemy every 90', () =>
     },
     units: [{ chessId: 't_one', row: 10, col: 4 }],
     enemies: [{ key: 'enemy_t_three', pos: [10, 5] }],
-    hooks: ['attack'], captureNoisy: true, timeLimit: 60,
+    hooks: ['attack'],
+    captureNoisy: true,
+    timeLimit: 60,
   });
-  h.run(0.5);                                    // both deployed / spawned and fighting from here on
-  const u = h.unit('t_one'), e = h.enemy('enemy_t_three');
+  h.run(0.5); // both deployed / spawned and fighting from here on
+  const u = h.unit('t_one'),
+    e = h.enemy('enemy_t_three');
   assert.equal(u.s.interval, 1);
   assert.equal(e.s.interval, 3);
-  const ally = attackGaps(h, u.id, 20), enemy = h.hooksOf('attack').filter((c) => c.attacker.id === e.id).map((c) => Math.round(c.t / TICK));
+  const ally = attackGaps(h, u.id, 20),
+    enemy = h
+      .hooksOf('attack')
+      .filter((c) => c.attacker.id === e.id)
+      .map((c) => Math.round(c.t / TICK));
   assert.ok(ally.length >= 15, `${ally.length} operator attacks`);
   assert.deepEqual([...new Set(ally)], [30]);
   const eg = enemy.slice(1).map((x, i) => x - enemy[i]);
@@ -70,7 +84,10 @@ test('a 1 s operator attacks every 30 ticks, a 3 s ranged enemy every 90', () =>
 });
 
 test('the non-integer control: 1.2 s takes 36 ticks (on time before as well), 1.25 s still ⌈37.5⌉ = 38', () => {
-  for (const [bat, want] of [[1.2, 36], [1.25, 38]]) {
+  for (const [bat, want] of [
+    [1.2, 36],
+    [1.25, 38],
+  ]) {
     const h = makeBattle({
       defs: {
         chess: { t_bat: chessRec({ id: 't_bat', stats: { bat, maxHp: 1e6 }, skill: null }) },
@@ -78,7 +95,9 @@ test('the non-integer control: 1.2 s takes 36 ticks (on time before as well), 1.
       },
       units: [{ chessId: 't_bat', row: 10, col: 4 }],
       enemies: [{ key: 'enemy_t_wall', pos: [10, 5] }],
-      hooks: ['attack'], captureNoisy: true, timeLimit: 60,
+      hooks: ['attack'],
+      captureNoisy: true,
+      timeLimit: 60,
     });
     h.run(0.5);
     const u = h.unit('t_bat');
@@ -91,35 +110,56 @@ test('the non-integer control: 1.2 s takes 36 ticks (on time before as well), 1.
 
 test('a time skill of cost N at 1 SP/s gets each charge after exactly 30 × N more gains (one and two charges)', () => {
   // 4, 10, 16 and 50 were a tick late (their float sums fall short); a second charge counts on from the first's remainder
-  for (const charges of [1, 2]) for (const cost of [4, 10, 16, 20, 30, 50]) {
-    const h = makeBattle({
-      defs: { chess: { t_sp: chessRec({ id: 't_sp', skill: { spCost: cost, initSp: 0, maxChargeTime: charges } }) } },
-      units: [{ chessId: 't_sp', row: 10, col: 4 }],
-      timeLimit: charges * cost + 10, autoFinish: false,
-    });
-    const u = h.unit('t_sp');
-    const at = [];
-    let gains = 0;
-    while (u.skill.charges < charges && gains < 30 * charges * cost + 5) {
-      const sp = u.skill.sp, n = u.skill.charges;
-      h.step(1);
-      if (u.skill.sp !== sp || u.skill.charges > n) gains++;
-      if (u.skill.charges > n) at.push(gains);
+  for (const charges of [1, 2])
+    for (const cost of [4, 10, 16, 20, 30, 50]) {
+      const h = makeBattle({
+        defs: { chess: { t_sp: chessRec({ id: 't_sp', skill: { spCost: cost, initSp: 0, maxChargeTime: charges } }) } },
+        units: [{ chessId: 't_sp', row: 10, col: 4 }],
+        timeLimit: charges * cost + 10,
+        autoFinish: false,
+      });
+      const u = h.unit('t_sp');
+      const at = [];
+      let gains = 0;
+      while (u.skill.charges < charges && gains < 30 * charges * cost + 5) {
+        const sp = u.skill.sp,
+          n = u.skill.charges;
+        h.step(1);
+        if (u.skill.sp !== sp || u.skill.charges > n) gains++;
+        if (u.skill.charges > n) at.push(gains);
+      }
+      assert.deepEqual(
+        at,
+        Array.from({ length: charges }, (_, i) => 30 * cost * (i + 1)),
+        `cost ${cost}, ${charges} charge(s)`,
+      );
+      checkInvariants(h.b);
     }
-    assert.deepEqual(at, Array.from({ length: charges }, (_, i) => 30 * cost * (i + 1)), `cost ${cost}, ${charges} charge(s)`);
-    checkInvariants(h.b);
-  }
 });
 
 test('the same countdown: a “双眼皮” turret at 0 layers (BAT 4 s) shoots every 120 ticks', REAL, () => {
   const ds = getDefaultSource();
   const d = ds.getStage('act2autochess_m01').devices.find((x) => x.raw?.alias === 'trap_1104_aclasert#1');
   assert.equal(d.raw.stats.bat, 4);
-  const players = [{ playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [],
-    playerEffects: [{ id: 'aceffect_band_43', key: 'auto_chess_change_map', params: { 'trap_1104_aclasert#1': 1 } }] }];
+  const players = [
+    {
+      playerId: 'p1',
+      seat: 0,
+      side: 'L',
+      colOffset: 0,
+      units: [],
+      playerEffects: [{ id: 'aceffect_band_43', key: 'auto_chess_change_map', params: { 'trap_1104_aclasert#1': 1 } }],
+    },
+  ];
   const h = makeBattle({
-    stageId: 'act2autochess_m01', players, defs: { enemies: { enemy_t_wall: enemyRec({ key: 'enemy_t_wall', hp: 1e9, speed: 0 }) } },
-    enemies: [{ key: 'enemy_t_wall', pos: [10, 9] }], hooks: ['attack'], captureNoisy: true, autoFinish: false, timeLimit: 60,
+    stageId: 'act2autochess_m01',
+    players,
+    defs: { enemies: { enemy_t_wall: enemyRec({ key: 'enemy_t_wall', hp: 1e9, speed: 0 }) } },
+    enemies: [{ key: 'enemy_t_wall', pos: [10, 9] }],
+    hooks: ['attack'],
+    captureNoisy: true,
+    autoFinish: false,
+    timeLimit: 60,
   });
   h.step();
   const t = h.b.allyUnits.find((u) => u.defId === 'trap_1104_aclasert');
@@ -135,7 +175,9 @@ test('the same countdown: 寒檀 S2 drops an icicle every 15 ticks (BAT 2.9 − 
   const h = makeBattle({
     defs: { enemies: { enemy_t_wall: enemyRec({ key: 'enemy_t_wall', hp: 1e9, speed: 0 }) } },
     units: [{ chessId: 'chess_char_5_21_a', row: 10, col: 3 }],
-    enemies: [{ key: 'enemy_t_wall', pos: [10, 4] }], autoFinish: false, timeLimit: 60,
+    enemies: [{ key: 'enemy_t_wall', pos: [10, 4] }],
+    autoFinish: false,
+    timeLimit: 60,
   });
   h.step();
   const u = h.unit('chess_char_5_21_a');

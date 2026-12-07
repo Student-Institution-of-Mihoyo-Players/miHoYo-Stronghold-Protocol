@@ -28,15 +28,27 @@ const MAX_URL_LENGTH = 4096;
 /** `{ plugins: n }` when the server has n > 0 unofficial plugins (the lobby's visual sets count them), else nothing. */
 function pluginCount(lobby) {
   let n;
-  try { n = Number(lobby?.plugins?.unofficial?.()) || 0; } catch { n = 0; }
+  try {
+    n = Number(lobby?.plugins?.unofficial?.()) || 0;
+  } catch {
+    n = 0;
+  }
   let notices = false;
-  try { notices = lobby?.plugins?.hasNotices?.() === true; } catch { /* optional catalogue hint */ }
+  try {
+    notices = lobby?.plugins?.hasNotices?.() === true;
+  } catch {
+    /* optional catalogue hint */
+  }
   return { ...(n > 0 ? { plugins: n } : {}), ...(notices ? { notices: true } : {}) };
 }
 
 /** The content sets with gameplay plugins rooms hold now (DESIGN §32.6; 0 without any). */
 function contentSets(lobby) {
-  try { return Number(lobby?.plugins?.contentInUse?.()) || 0; } catch { return 0; }
+  try {
+    return Number(lobby?.plugins?.contentInUse?.()) || 0;
+  } catch {
+    return 0;
+  }
 }
 
 /**
@@ -52,9 +64,27 @@ function contentSets(lobby) {
  *   and their match hosts (DESIGN §35.23)
  * @param {boolean} [withTraffic]
  */
-export function healthReport({ startedAt, network, registry, lobby, content = null, traffic, assetIndex, views, trusted, versions = null, versionHosts = null }, withTraffic = false) {
+export function healthReport(
+  {
+    startedAt,
+    network,
+    registry,
+    lobby,
+    content = null,
+    traffic,
+    assetIndex,
+    views,
+    trusted,
+    versions = null,
+    versionHosts = null,
+  },
+  withTraffic = false,
+) {
   const report = {
-    ok: true, version: PROTOCOL_VERSION, app: APP_VERSION, uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+    ok: true,
+    version: PROTOCOL_VERSION,
+    app: APP_VERSION,
+    uptimeSec: Math.round((Date.now() - startedAt) / 1000),
     // the runtime the server is serving right now (public/js/ui/buildGuard.js): a page whose own build is
     // older than this reloads itself, so a deploy reaches clients that never reload
     build: buildTag(),
@@ -62,17 +92,23 @@ export function healthReport({ startedAt, network, registry, lobby, content = nu
     // hold now (P1c, §32.6 — a room's cosmetic plugins leave its cs the vanilla one, §32.3); how many unofficial plugins
     // it has, when it has some (a page's title screen says so; P1a)
     ...(content ? { content: { vanilla: content.cs, sets: contentSets(lobby), ...pluginCount(lobby) } } : {}),
-    sockets: network.connectionCount, sessions: registry.size, ...lobby.stats(),
+    sockets: network.connectionCount,
+    sessions: registry.size,
+    ...lobby.stats(),
   };
   if (trusted && Object.keys(trusted).length) report.plugins = trusted;
   // the official versions (DESIGN §35.23): only when another one than 第二期下半 is enabled
   if (versions && versions.nonDefault.length) {
-    report.versions = { enabled: [...versions.ids], default: versions.defaultId,
-      hosts: versionHosts ? versionHosts.stats() : { workers: 0, matches: 0, transport: 'process' } };
+    report.versions = {
+      enabled: [...versions.ids],
+      default: versions.defaultId,
+      hosts: versionHosts ? versionHosts.stats() : { workers: 0, matches: 0, transport: 'process' },
+    };
   }
   if (withTraffic && traffic) report.traffic = traffic.snapshot();
   // content-hashed asset URLs (assetIndex.js / assetViews.js): off, building, or ready with how many files and URLs
-  if (withTraffic) report.assetHashes = assetIndex ? { ...assetIndex.stats(), views: views ? views.stats() : null } : null;
+  if (withTraffic)
+    report.assetHashes = assetIndex ? { ...assetIndex.stats(), views: views ? views.stats() : null } : null;
   return report;
 }
 
@@ -90,14 +126,32 @@ const wantsTraffic = (query) => /(?:^|&)traffic(?:=(?:1|true|yes))?(?:&|$)/i.tes
  *   plugin studio (server/studio/index.js), or none
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => void}
  */
-export function createRequestHandler({ serveStatic, health, log, trustProxy = 'auto', studio = null, csp = null, trustedRuntime = null }) {
+export function createRequestHandler({
+  serveStatic,
+  health,
+  log,
+  trustProxy = 'auto',
+  studio = null,
+  csp = null,
+  trustedRuntime = null,
+}) {
   async function handleRequest(req, res) {
     const url = req.url || '/';
-    if (url.length > MAX_URL_LENGTH) { sendError(req, res, 414, '请求地址过长 · URI too long'); return; }
+    if (url.length > MAX_URL_LENGTH) {
+      sendError(req, res, 414, '请求地址过长 · URI too long');
+      return;
+    }
     const parts = splitUrl(url);
-    if (!parts) { sendError(req, res, 400, '请求地址无效 · Bad request'); return; }
-    if (trustedRuntime && parts.rawPath.startsWith('/x/') && await trustedRuntime.route(req,res,parts.rawPath)) return;
-    if (studio && studio.handles(parts.rawPath)) { await studio.handle(req, res, parts.rawPath, parts.query); return; }
+    if (!parts) {
+      sendError(req, res, 400, '请求地址无效 · Bad request');
+      return;
+    }
+    if (trustedRuntime && parts.rawPath.startsWith('/x/') && (await trustedRuntime.route(req, res, parts.rawPath)))
+      return;
+    if (studio && studio.handles(parts.rawPath)) {
+      await studio.handle(req, res, parts.rawPath, parts.query);
+      return;
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.setHeader('Allow', 'GET, HEAD');
       sendError(req, res, 405, '不支持的请求方法 · Method not allowed');

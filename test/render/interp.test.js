@@ -77,8 +77,24 @@ describe('normalizeSnapshot', () => {
 });
 
 test('face keeps ±1 for listed units and sample uses the older snapshot', () => {
-  const s = normalizeSnapshot({ t: 1, units: [U(1, 2, 3), U(2, 4, 5)], face: [[1, 1], [2, -1], [9, 1], [1, 0], [2, 2]] });
-  assert.deepEqual([...s.face], [[1, 1], [2, -1]]);
+  const s = normalizeSnapshot({
+    t: 1,
+    units: [U(1, 2, 3), U(2, 4, 5)],
+    face: [
+      [1, 1],
+      [2, -1],
+      [9, 1],
+      [1, 0],
+      [2, 2],
+    ],
+  });
+  assert.deepEqual(
+    [...s.face],
+    [
+      [1, 1],
+      [2, -1],
+    ],
+  );
   assert.equal(normalizeSnapshot({ t: 1, units: [U(1, 0, 0)] }).face, null);
   const b = new SnapshotBuffer();
   b.push({ t: 0, units: [U(1, 0, 0)], face: [[1, 1]] });
@@ -97,9 +113,11 @@ describe('SnapshotBuffer', () => {
     assert.ok(near(b.rate, 2, 0.05), `rate ${b.rate}`);
     assert.ok(near(b.renderT, b.newestT - 0.2, 0.03), `renderT ${b.renderT} newest ${b.newestT}`);
     // steady state: snapshots keep arriving every 50 ms real, frames every 16 ms → stays ~0.2 game s behind
-    let t = 2, real = now;
+    let t = 2,
+      real = now;
     for (let i = 0; i < 60; i++) {
-      real += 0.05; t += 0.1;
+      real += 0.05;
+      t += 0.1;
       b.push(snap(t, [U(1, t, 10)]), real);
       for (let f = 1; f <= 3; f++) b.update(real + f * 0.0166);
     }
@@ -157,10 +175,14 @@ describe('SnapshotBuffer', () => {
   test('unrelated short teleport effects keep the usual interpolation and extrapolation', () => {
     const b = new SnapshotBuffer();
     b.push(snap(0, [U(1, 5.7, 9), U(2, 3.7, 9)]), 0);
-    b.pushEvents([
-      ['fx', 'teleport', 5, 9, { id: 1, kind: 'other' }],
-      ['fx', 'teleport', 3, 9, { id: 2 }],
-    ], 0.05, 0.1);
+    b.pushEvents(
+      [
+        ['fx', 'teleport', 5, 9, { id: 1, kind: 'other' }],
+        ['fx', 'teleport', 3, 9, { id: 2 }],
+      ],
+      0.05,
+      0.1,
+    );
     b.push(snap(0.1, [U(1, 5, 9), U(2, 3, 9)]), 0.05);
     assert.ok(near(b.sample(0.05).get(1).x, 5.35));
     assert.ok(near(b.sample(0.05).get(2).x, 3.35));
@@ -208,7 +230,7 @@ describe('SnapshotBuffer', () => {
   test('rate estimation follows the stream (1× and 4×) within clamps', () => {
     for (const rate of [1, 4]) {
       const b = new SnapshotBuffer({ rate: 2 });
-      for (let i = 0; i < 80; i++) b.push(snap(i * 0.1, [U(1, 0, 0)]), i * 0.1 / rate);
+      for (let i = 0; i < 80; i++) b.push(snap(i * 0.1, [U(1, 0, 0)]), (i * 0.1) / rate);
       assert.ok(near(b.rate, rate, 0.1), `estimated ${b.rate} for ${rate}`);
     }
   });
@@ -217,7 +239,42 @@ describe('SnapshotBuffer', () => {
     const b = new SnapshotBuffer({ keep: 1 });
     for (let i = 0; i < 200; i++) {
       b.push(snap(i * 0.1, [U(1, i, 0)]), i * 0.05);
-      b.pushEvents([['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['dmg', 1, 5, 'phys'], ['die', i]], i * 0.05);
+      b.pushEvents(
+        [
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['dmg', 1, 5, 'phys'],
+          ['die', i],
+        ],
+        i * 0.05,
+      );
     }
     assert.ok(b.size < 40, `size ${b.size}`);
     assert.ok(b.events.length <= 6000, `events ${b.events.length}`);
@@ -237,35 +294,66 @@ describe('SnapshotBuffer', () => {
     assert.equal(b.events.length, 3);
     assert.deepEqual(b.takeEvents(0.0), []);
     const first = b.takeEvents(0.06);
-    assert.deepEqual(first.map((e) => e[0]), ['atk', 'dmg']);
-    assert.deepEqual(b.takeEvents(0.2).map((e) => e[0]), ['die']);
+    assert.deepEqual(
+      first.map((e) => e[0]),
+      ['atk', 'dmg'],
+    );
+    assert.deepEqual(
+      b.takeEvents(0.2).map((e) => e[0]),
+      ['die'],
+    );
     // server-provided stamp
     b.pushEvents([['skill', 1, 1]], 0.2, 0.15);
     b.pushEvents([['skill', 1, 0]], 0.2, 5);
-    assert.deepEqual(b.takeEvents(0.16).map((e) => e[2]), [1]);
+    assert.deepEqual(
+      b.takeEvents(0.16).map((e) => e[2]),
+      [1],
+    );
   });
 
   test('takeEvents can drop stale cosmetic events but keeps state events', () => {
     const b = new SnapshotBuffer();
-    b.pushEvents([['dmg', 1, 5, 'phys'], ['die', 1], ['fx', 'burst', 1, 1, {}], ['spawn', { id: 3 }]], 0, 1);
+    b.pushEvents(
+      [
+        ['dmg', 1, 5, 'phys'],
+        ['die', 1],
+        ['fx', 'burst', 1, 1, {}],
+        ['spawn', { id: 3 }],
+      ],
+      0,
+      1,
+    );
     const out = b.takeEvents(10, [], 5);
-    assert.deepEqual(out.map((e) => e[0]), ['die', 'spawn']);
+    assert.deepEqual(
+      out.map((e) => e[0]),
+      ['die', 'spawn'],
+    );
     assert.ok(isCosmeticEvent(['atk']) && !isCosmeticEvent(['leak']) && !isCosmeticEvent(null));
     b.pushEvents([['leak', 4]], 0, 50);
-    assert.deepEqual(b.flushEvents().map((e) => e[0]), ['leak']);
+    assert.deepEqual(
+      b.flushEvents().map((e) => e[0]),
+      ['leak'],
+    );
   });
 
-  test('an enemy\'s form fx is state (player report #5 after 0.1.0): it survives the stale drop and the full-queue shed, a plain fx does not', () => {
+  test("an enemy's form fx is state (player report #5 after 0.1.0): it survives the stale drop and the full-queue shed, a plain fx does not", () => {
     const form = (id, f) => ['fx', 'phase', 1, 1, { id, kind: f, form: f, dur: 2 }];
     assert.ok(!isCosmeticEvent(form(3, 'translator_youling')), 'a form fx is never cosmetic');
-    assert.ok(!isCosmeticEvent(['fx', 'revive', 1, 1, { id: 3, form: null }]), 'back to the base clips (form null) too');
+    assert.ok(
+      !isCosmeticEvent(['fx', 'revive', 1, 1, { id: 3, form: null }]),
+      'back to the base clips (form null) too',
+    );
     assert.ok(isCosmeticEvent(['fx', 'phase', 1, 1, { id: 3, kind: 'artsBarrier' }]), 'a barrier phase stays cosmetic');
     // a 1 s stall at 2×: the render clock jumps past the 1.5 game s window
     const b = new SnapshotBuffer();
     b.pushEvents([['dmg', 3, 5, 'phys'], form(3, 'translator_youling'), ['fx', 'burst', 1, 1, {}]], 0, 1);
     const late = new Map();
     const out = b.takeEvents(10, [], 10 - 1.5, late);
-    assert.deepEqual(out.map((e) => e[4]?.form ?? e[0]), ['translator_youling'], 'only the form fx is handed out');
+    assert.deepEqual(
+      out.map((e) => e[4]?.form ?? e[0]),
+      ['translator_youling'],
+      'only the form fx is handed out',
+    );
     assert.ok(Math.abs(late.get(out[0]) - 9) < 1e-9, 'with its lateness (game s)');
     // replayed without a stamp right after a reset (screens/game.js early buffer: stamped 0)
     const r = new SnapshotBuffer();
@@ -274,7 +362,12 @@ describe('SnapshotBuffer', () => {
     // a hidden-tab flood: the shed keeps it
     const q = new SnapshotBuffer();
     q.pushEvents([form(5, 'reborn')], 0, 0.5);
-    for (let i = 0; i < 70; i++) q.pushEvents(Array.from({ length: 100 }, () => ['fx', 'burst', 1, 1, {}]), 0, 1 + i * 0.01);
+    for (let i = 0; i < 70; i++)
+      q.pushEvents(
+        Array.from({ length: 100 }, () => ['fx', 'burst', 1, 1, {}]),
+        0,
+        1 + i * 0.01,
+      );
     assert.ok(q.events.length <= 6000, `bounded (${q.events.length})`);
     assert.equal(q.events.filter((e) => e.ev[4]?.form === 'reborn').length, 1, 'never shed');
   });
@@ -290,16 +383,21 @@ describe('SnapshotBuffer', () => {
 
   test('no NaN anywhere through a noisy stream', () => {
     const b = new SnapshotBuffer();
-    let now = 0, t = 0;
+    let now = 0,
+      t = 0;
     let seed = 7;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     const out = new Map();
     for (let i = 0; i < 500; i++) {
       now += 0.03 + rnd() * 0.05;
-      if (rnd() < 0.8) { t += 0.1; b.push(snap(t, [U(1, rnd() * 20, rnd() * 18, rnd() * 100), U(2 + (i % 5), 3, 3)]), now); }
+      if (rnd() < 0.8) {
+        t += 0.1;
+        b.push(snap(t, [U(1, rnd() * 20, rnd() * 18, rnd() * 100), U(2 + (i % 5), 3, 3)]), now);
+      }
       b.update(now);
       b.sample(undefined, out);
-      for (const s of out.values()) for (const k of ['x', 'y', 'hp', 'sp', 'vx', 'vy']) assert.ok(Number.isFinite(s[k]), k);
+      for (const s of out.values())
+        for (const k of ['x', 'y', 'hp', 'sp', 'vx', 'vy']) assert.ok(Number.isFinite(s[k]), k);
     }
   });
 });

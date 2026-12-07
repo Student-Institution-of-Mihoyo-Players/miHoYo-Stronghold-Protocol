@@ -5,8 +5,11 @@ import { readFileSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
 import { parseWorkflow } from '../tools/ci.mjs';
 
-test('local extractor CI compiles every Python source with setup\'s minimum version and no extraction dependencies', () => {
-  const src = readFileSync(new URL('../.github/workflows/local-extract-python.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+test("local extractor CI compiles every Python source with setup's minimum version and no extraction dependencies", () => {
+  const src = readFileSync(new URL('../.github/workflows/local-extract-python.yml', import.meta.url), 'utf8').replace(
+    /\r\n/g,
+    '\n',
+  );
   const main = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const setup = readFileSync(new URL('../tools/setup.mjs', import.meta.url), 'utf8');
   const minimum = setup.match(/major === 3 && minor >= (\d+)/)?.[1];
@@ -32,5 +35,8 @@ test('local extractor CI compiles every Python source with setup\'s minimum vers
   const steps = parseWorkflow(src).jobs.compile.steps;
   assert.equal(steps[0].uses, main.match(/uses: (actions\/checkout@v\d+)/)?.[1]);
   assert.equal(steps[1].uses, 'actions/setup-python@v7');
-  assert.deepEqual(steps.filter((s) => s.run).map((s) => s.run), ['python -m compileall -q -f tools/local-extract']);
+  assert.deepEqual(
+    steps.filter((s) => s.run).map((s) => s.run),
+    ['python -m compileall -q -f tools/local-extract'],
+  );
 });

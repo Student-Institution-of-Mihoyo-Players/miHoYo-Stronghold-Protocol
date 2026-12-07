@@ -42,7 +42,10 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
  * @param {(string|number)[]} [path]
  */
 export function walkOverlay(ov, visit, path = []) {
-  if (typeof ov === 'string') { visit(path, ov); return; }
+  if (typeof ov === 'string') {
+    visit(path, ov);
+    return;
+  }
   if (Array.isArray(ov)) {
     for (let i = 0; i < ov.length; i++) if (ov[i] != null) walkOverlay(ov[i], visit, [...path, i]);
     return;
@@ -99,13 +102,21 @@ export function buildRecordOverlay(leaves) {
   }
   // sparse arrays → explicit nulls (JSON has no holes)
   const fill = (v) => {
-    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = v[i] === undefined ? null : fill(v[i]); return v; }
-    if (isObj(v)) { for (const k of Object.keys(v)) v[k] = fill(v[k]); return v; }
+    if (Array.isArray(v)) {
+      for (let i = 0; i < v.length; i++) v[i] = v[i] === undefined ? null : fill(v[i]);
+      return v;
+    }
+    if (isObj(v)) {
+      for (const k of Object.keys(v)) v[k] = fill(v[k]);
+      return v;
+    }
     return v;
   };
   fill(root);
   let h = '';
-  walkOverlay(root, (path) => { h += textHash2(zhAt.get(pathKey(path)) ?? ''); });
+  walkOverlay(root, (path) => {
+    h += textHash2(zhAt.get(pathKey(path)) ?? '');
+  });
   return { ...root, _h: h };
 }
 
@@ -134,22 +145,40 @@ export function applyRecordOverlay(base, ov, onto = base) {
     if (typeof o === 'string') {
       const want = hashes.slice(i * 2, i * 2 + 2);
       i++;
-      if (typeof b === 'string' && want && textHash2(b) === want) { applied++; return o; }
+      if (typeof b === 'string' && want && textHash2(b) === want) {
+        applied++;
+        return o;
+      }
       stale++;
       return t;
     }
     if (Array.isArray(o)) {
-      if (!Array.isArray(b) || !Array.isArray(t)) { walkOverlay(o, () => { i++; stale++; }); return t; }
+      if (!Array.isArray(b) || !Array.isArray(t)) {
+        walkOverlay(o, () => {
+          i++;
+          stale++;
+        });
+        return t;
+      }
       let out = t;
       for (let k = 0; k < o.length; k++) {
         if (o[k] == null) continue;
         const nv = rec(b[k], t[k], o[k], depth + 1);
-        if (nv !== t[k]) { if (out === t) out = t.slice(); out[k] = nv; }
+        if (nv !== t[k]) {
+          if (out === t) out = t.slice();
+          out[k] = nv;
+        }
       }
       return out;
     }
     if (isObj(o)) {
-      if (b == null || typeof b !== 'object' || t == null || typeof t !== 'object') { walkOverlay(o, () => { i++; stale++; }); return t; }
+      if (b == null || typeof b !== 'object' || t == null || typeof t !== 'object') {
+        walkOverlay(o, () => {
+          i++;
+          stale++;
+        });
+        return t;
+      }
       // an array record's overlay is keyed by index (see buildRecordOverlay)
       const arr = Array.isArray(b);
       let out = t;
@@ -159,7 +188,10 @@ export function applyRecordOverlay(base, ov, onto = base) {
         const cur = at === -1 ? undefined : b[at];
         const tcur = at === -1 ? undefined : t[at];
         const nv = rec(cur, tcur, o[k], depth + 1);
-        if (at !== -1 && nv !== tcur) { if (out === t) out = Array.isArray(t) ? t.slice() : { ...t }; out[at] = nv; }
+        if (at !== -1 && nv !== tcur) {
+          if (out === t) out = Array.isArray(t) ? t.slice() : { ...t };
+          out[at] = nv;
+        }
       }
       return out;
     }
@@ -187,7 +219,10 @@ export function applyFileOverlay(json, fileOverlay, onto = json) {
     const r = applyRecordOverlay(json[id], ov, onto[id]);
     applied += r.applied;
     stale += r.stale;
-    if (r.value !== onto[id]) { if (out === onto) out = { ...onto }; out[id] = r.value; }
+    if (r.value !== onto[id]) {
+      if (out === onto) out = { ...onto };
+      out[id] = r.value;
+    }
   }
   return { value: out, applied, stale };
 }

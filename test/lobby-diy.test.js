@@ -21,7 +21,11 @@ const SHARP_FULL = { charId: 'char_609_acguad', skillIndex: 2, uniEquipId: 'unie
 
 class RecordingStub extends StubMatch {
   static instances = [];
-  constructor(opts) { super(opts); this.opts = opts; RecordingStub.instances.push(this); }
+  constructor(opts) {
+    super(opts);
+    this.opts = opts;
+    RecordingStub.instances.push(this);
+  }
 }
 
 function clientPool(getUrl) {
@@ -46,8 +50,17 @@ const quietLog = () => {
   const errors = [];
   return { errors, log: { info() {}, warn() {}, debug() {}, error: (...a) => errors.push(a.map(String).join(' ')) } };
 };
-const ok = async (c, msg) => { const r = await c.request(msg); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
-const err = async (c, msg, code) => { const r = await c.request(msg); assert.equal(r.t, 'error', JSON.stringify(r)); assert.equal(r.code, code, JSON.stringify(r)); return r; };
+const ok = async (c, msg) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+  return r;
+};
+const err = async (c, msg, code) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'error', JSON.stringify(r));
+  assert.equal(r.code, code, JSON.stringify(r));
+  return r;
+};
 async function createRoom(c, mode = 'coop', difficulty = 'NORMAL') {
   await ok(c, { t: 'room.create', mode, difficulty });
   return c.waitFor('room.state', (s) => s.hostId === c.id && s.mode === mode);
@@ -58,11 +71,23 @@ describe('room.diy (lobby, stub match)', () => {
   let pool;
   const cap = quietLog();
   before(async () => {
-    srv = await startServer({ port: 0, host: '127.0.0.1', log: cap.log, MatchClass: RecordingStub, heavyBurst: 12, heavyPerSec: 4 });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      log: cap.log,
+      MatchClass: RecordingStub,
+      heavyBurst: 12,
+      heavyPerSec: 4,
+    });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { RecordingStub.instances = []; await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    RecordingStub.instances = [];
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('welcome lists the operators a 自选 slot may field (the kit registry)', async () => {
     const c = await pool.player('Kit');
@@ -75,7 +100,15 @@ describe('room.diy (lobby, stub match)', () => {
     await err(host, { t: 'room.diy', picks: [SIEGE] }, ERR.BAD_MSG);
     await err(host, { t: 'room.diy', picks: { [T5A]: { skillIndex: 1 } } }, ERR.BAD_MSG);
     // outside a room: accepted (a prototype off its locked skill, a second slot of the owned operator, junk dropped)
-    await ok(host, { t: 'room.diy', picks: { [T5A]: SIEGE, [T6A]: { charId: 'char_609_acguad', skillIndex: 0 }, [T6B]: { charId: SIEGE.charId, skillIndex: 1 }, nope: SHARP } });
+    await ok(host, {
+      t: 'room.diy',
+      picks: {
+        [T5A]: SIEGE,
+        [T6A]: { charId: 'char_609_acguad', skillIndex: 0 },
+        [T6B]: { charId: SIEGE.charId, skillIndex: 1 },
+        nope: SHARP,
+      },
+    });
     const st = await createRoom(host);
     const guest = await pool.player('Guest');
     await ok(guest, { t: 'room.join', code: st.code });
@@ -94,7 +127,11 @@ describe('room.diy (lobby, stub match)', () => {
     const by = (id) => seats.find((s) => s.playerId === id);
     assert.deepEqual(by(host.id).diy, { [T5A]: SIEGE });
     assert.ok(Object.isFrozen(by(host.id).diy) && Object.isFrozen(by(host.id).diy[T5A]));
-    assert.deepEqual(by(guest.id).diy, { [T5A]: SHARP_FULL, [T6A]: SHARP_FULL }, 'a prototype may fill a tier-5 and a tier-6 slot');
+    assert.deepEqual(
+      by(guest.id).diy,
+      { [T5A]: SHARP_FULL, [T6A]: SHARP_FULL },
+      'a prototype may fill a tier-5 and a tier-6 slot',
+    );
     assert.equal(seats.find((s) => s.isBot).diy, null, 'bots field no 自选 piece');
     // during the match: refused for this match (ROOM_STARTED) but stored for the next one
     const r = await err(host, { t: 'room.diy', picks: { [T6B]: SIEGE } }, ERR.ROOM_STARTED);
@@ -113,7 +150,7 @@ describe('room.diy (lobby, stub match)', () => {
     assert.deepEqual(cap.errors, []);
   });
 
-  test('a spectator\'s picks stay on its session (never on a seat, never handed to the match)', async () => {
+  test("a spectator's picks stay on its session (never on a seat, never handed to the match)", async () => {
     const host = await pool.player('Host2');
     const st = await createRoom(host);
     const spec = await pool.player('Watcher');
@@ -136,10 +173,14 @@ describe('room.diy (lobby + real match)', () => {
     srv = await startServer({ port: 0, host: '127.0.0.1', log: cap.log, seedFn: () => 4242 });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
-  test('the picks the seat had at the start are the match\'s m.private.diy; a change during the briefing waits for the next match', async () => {
+  test("the picks the seat had at the start are the match's m.private.diy; a change during the briefing waits for the next match", async () => {
     const a = await pool.player('Solo');
     await ok(a, { t: 'room.diy', picks: { [T5A]: SIEGE, [T6A]: SHARP } });
     await createRoom(a, 'solo');

@@ -14,12 +14,21 @@ export class MatchMessaging {
     if (this.disposed) return false;
     const ps = this.players.get(playerId) || this.spectators.get(playerId);
     if (!ps || ps.isBot || ps.left) return false;
-    try { return !!this.sendFn(playerId, msg); } catch (e) { this.reportError('send', e); return false; }
+    try {
+      return !!this.sendFn(playerId, msg);
+    } catch (e) {
+      this.reportError('send', e);
+      return false;
+    }
   }
 
   broadcast(msg) {
     if (this.disposed) return;
-    try { this.broadcastFn(msg); } catch (e) { this.reportError('broadcast', e); }
+    try {
+      this.broadcastFn(msg);
+    } catch (e) {
+      this.reportError('broadcast', e);
+    }
   }
 
   /** @param {string|{ msgid: string, params?: object }} text a string or msg() (shared/i18n.js) */
@@ -30,13 +39,23 @@ export class MatchMessaging {
 
   /** Broadcast ticker from config.broadcasts by type; `param` picks the variant (SHOP_LEVEL level, BOSS_HIT share…). */
   tickerFor(type, args = [], { playerId = null, to = null, param = null } = {}) {
-    const list = Array.isArray(this.gd.config.broadcasts) ? this.gd.config.broadcasts.filter((b) => b && b.type === type) : [];
+    const list = Array.isArray(this.gd.config.broadcasts)
+      ? this.gd.config.broadcasts.filter((b) => b && b.type === type)
+      : [];
     let b = list[0];
     if (param != null) b = list.find((x) => Array.isArray(x.params) && x.params.includes(String(param))) || b;
     const tpl = b && typeof b.text === 'string' ? b.text : null;
     if (!tpl) return;
     const text = tpl.replace(/\{(\d)\}/g, (_, i) => (args[Number(i)] != null ? String(args[Number(i)]) : ''));
-    const msg = { t: 'm.ticker', text, id: b.id, type, priority: Number(b.priority) || 0, playerId, args: args.map((a) => String(a ?? '')) };
+    const msg = {
+      t: 'm.ticker',
+      text,
+      id: b.id,
+      type,
+      priority: Number(b.priority) || 0,
+      playerId,
+      args: args.map((a) => String(a ?? '')),
+    };
     if (to) this.sendTo(to, msg);
     else this.broadcast(msg);
   }
@@ -48,10 +67,20 @@ export class MatchMessaging {
   tickerText(text, priority = 0) {
     if (!text) return;
     const w = wireMessage(text);
-    this.broadcast({ t: 'm.ticker', ...w, text: w.text.slice(0, 200), id: null, type: 'CUSTOM', priority: Number(priority) || 0, playerId: null });
+    this.broadcast({
+      t: 'm.ticker',
+      ...w,
+      text: w.text.slice(0, 200),
+      id: null,
+      type: 'CUSTOM',
+      priority: Number(priority) || 0,
+      playerId: null,
+    });
   }
 
-  markPublic() { this._pubDirty = true; }
+  markPublic() {
+    this._pubDirty = true;
+  }
   /**
    * A player's state changed: its m.private and (throttled, deduplicated) m.public (level, board, bonds…) — in a boss
    * round's prep also its pair partner's m.private, which shows this board on its other half (bossMate, item 51).
@@ -80,7 +109,12 @@ export class MatchMessaging {
 
   _sendPrivate(ps, force) {
     let view;
-    try { view = ps.privateView(); } catch (e) { this.reportError('privateView', e); return; }
+    try {
+      view = ps.privateView();
+    } catch (e) {
+      this.reportError('privateView', e);
+      return;
+    }
     const json = JSON.stringify(view);
     if (!force && json === ps._lastPriv) return;
     ps._lastPriv = json;
@@ -95,14 +129,23 @@ export class MatchMessaging {
         this._pubTimer = this.sched.setTimeout(() => {
           this._pubTimer = null;
           if (this.disposed) return;
-          try { this._maybeSendPublic(false); } catch (e) { this.reportError('public', e); }
+          try {
+            this._maybeSendPublic(false);
+          } catch (e) {
+            this.reportError('public', e);
+          }
         }, wait);
       }
       return;
     }
     this._pubDirty = false;
     let view;
-    try { view = this.publicView(); } catch (e) { this.reportError('publicView', e); return; }
+    try {
+      view = this.publicView();
+    } catch (e) {
+      this.reportError('publicView', e);
+      return;
+    }
     const { serverNow, ...rest } = view;
     const json = JSON.stringify(rest);
     if (!force && json === this._lastPubJson) return;

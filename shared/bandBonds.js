@@ -19,7 +19,9 @@ const isObj = (v) => !!v && typeof v === 'object';
  * @returns {string[]}
  */
 export function bandBondIds(band, { bonds, pools = null } = {}) {
-  const list = Array.isArray(bonds) ? bonds.filter(isObj).map((b) => [b.bondId, b]) : Object.entries(isObj(bonds) ? bonds : {});
+  const list = Array.isArray(bonds)
+    ? bonds.filter(isObj).map((b) => [b.bondId, b])
+    : Object.entries(isObj(bonds) ? bonds : {});
   const ids = list.map(([id]) => id).filter((id) => typeof id === 'string');
   if (!isObj(band) || !ids.length) return [];
   const known = new Set(ids);

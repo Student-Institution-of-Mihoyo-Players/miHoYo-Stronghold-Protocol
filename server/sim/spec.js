@@ -55,7 +55,8 @@ export function jsonClone(v) {
 // JSON has no Infinity: ±Infinity inputs become ±1e308 (still "larger than anything" for the sim's comparisons and
 // caps) instead of null (which the sim would read as 0); NaN becomes null (the sim treats both as "missing").
 const INF = 1e308;
-const specReplacer = (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? (Number.isNaN(v) ? null : v > 0 ? INF : -INF) : v);
+const specReplacer = (k, v) =>
+  typeof v === 'number' && !Number.isFinite(v) ? (Number.isNaN(v) ? null : v > 0 ? INF : -INF) : v;
 
 /**
  * Build the JSON BattleSpec of one field (DESIGN §14). Inputs are the Battle options the match computed (DESIGN §5.1)
@@ -71,7 +72,7 @@ export function buildBattleSpec(o = {}) {
     battleId: o.battleId ?? null,
     fieldId: o.fieldId ?? null,
     kind: o.kind ?? 'normal',
-    seed: (Number(o.seed) >>> 0) || 1,
+    seed: Number(o.seed) >>> 0 || 1,
     modeId: o.modeId ?? null,
     round: Number.isInteger(o.round) ? o.round : 0,
     stageId: o.stageId ?? null,
@@ -96,7 +97,8 @@ export function buildBattleSpec(o = {}) {
     ...(o.morphPairing === 'plus' ? { morphPairing: 'plus' } : {}),
   };
   const out = JSON.parse(JSON.stringify(spec, specReplacer));
-  for (const p of out.players) for (const u of (p && Array.isArray(p.units) ? p.units : [])) if (u && typeof u === 'object') sanitizeUnitLoadout(u);
+  for (const p of out.players)
+    for (const u of p && Array.isArray(p.units) ? p.units : []) if (u && typeof u === 'object') sanitizeUnitLoadout(u);
   return out;
 }
 
@@ -107,7 +109,8 @@ const LOADOUT_ID = /^[A-Za-z0-9_\-]{1,64}$/;
  * loadout id or null), or null.
  */
 function cleanDiyPick(d) {
-  if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.charId !== 'string' || !LOADOUT_ID.test(d.charId)) return null;
+  if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.charId !== 'string' || !LOADOUT_ID.test(d.charId))
+    return null;
   const out = { charId: d.charId };
   if (d.skillIndex != null) {
     if (!(Number.isInteger(d.skillIndex) && d.skillIndex >= 0 && d.skillIndex <= 9)) return null;
@@ -126,14 +129,29 @@ function cleanDiyPick(d) {
  * well-formed and not on a stand-in. Mutates `u`.
  */
 export function sanitizeUnitLoadout(u) {
-  if ('skillIndex' in u && !(Number.isInteger(u.skillIndex) && u.skillIndex >= 0 && u.skillIndex <= 9)) delete u.skillIndex;
+  if ('skillIndex' in u && !(Number.isInteger(u.skillIndex) && u.skillIndex >= 0 && u.skillIndex <= 9))
+    delete u.skillIndex;
   if ('moduleId' in u && !(typeof u.moduleId === 'string' && LOADOUT_ID.test(u.moduleId))) delete u.moduleId;
   if ('standIn' in u && u.standIn !== true) delete u.standIn;
-  if ('diy' in u) { const d = cleanDiyPick(u.diy); if (d) u.diy = d; else delete u.diy; }
+  if ('diy' in u) {
+    const d = cleanDiyPick(u.diy);
+    if (d) u.diy = d;
+    else delete u.diy;
+  }
   if ('potential' in u && !isPotential(u.potential)) delete u.potential;
   if ('cultivate' in u && !isCultivate(u.cultivate)) delete u.cultivate;
-  if (u.standIn === true) { delete u.potential; delete u.cultivate; }
-  if (u.kind === 'token') { delete u.skillIndex; delete u.moduleId; delete u.standIn; delete u.diy; delete u.potential; delete u.cultivate; }
+  if (u.standIn === true) {
+    delete u.potential;
+    delete u.cultivate;
+  }
+  if (u.kind === 'token') {
+    delete u.skillIndex;
+    delete u.moduleId;
+    delete u.standIn;
+    delete u.diy;
+    delete u.potential;
+    delete u.cultivate;
+  }
   return u;
 }
 
@@ -250,17 +268,32 @@ export class LocalBossPool {
 export function attachLpMeter(battle) {
   const meter = { lp: 0, detach() {} };
   if (!battle || typeof battle.on !== 'function') return meter;
-  const h1 = battle.on('enemyLeak', (ctx) => {
-    const e = ctx && ctx.enemy;
-    if (!e) return;
-    const lpr = Number.isFinite(e.lpr) && e.lpr >= 0 ? e.lpr : 1;
-    meter.lp += lpr;
-  }, { priority: -1000, owner: 'lpMeter' });
-  const h2 = battle.on('lpLoss', (ctx) => {
-    const n = Number(ctx && ctx.amount);
-    if (Number.isFinite(n) && n > 0) meter.lp += n;
-  }, { priority: -1000, owner: 'lpMeter' });
-  meter.detach = () => { try { battle.off?.(h1); battle.off?.(h2); } catch { /* ignore */ } };
+  const h1 = battle.on(
+    'enemyLeak',
+    (ctx) => {
+      const e = ctx && ctx.enemy;
+      if (!e) return;
+      const lpr = Number.isFinite(e.lpr) && e.lpr >= 0 ? e.lpr : 1;
+      meter.lp += lpr;
+    },
+    { priority: -1000, owner: 'lpMeter' },
+  );
+  const h2 = battle.on(
+    'lpLoss',
+    (ctx) => {
+      const n = Number(ctx && ctx.amount);
+      if (Number.isFinite(n) && n > 0) meter.lp += n;
+    },
+    { priority: -1000, owner: 'lpMeter' },
+  );
+  meter.detach = () => {
+    try {
+      battle.off?.(h1);
+      battle.off?.(h2);
+    } catch {
+      /* ignore */
+    }
+  };
   return meter;
 }
 
@@ -278,18 +311,22 @@ export function attachLpMeter(battle) {
 export function uniteLeft(battle) {
   if (!battle) return null;
   const out = {};
-  const add = (pid) => { if (typeof pid === 'string' && pid) out[pid] = (out[pid] || 0) + 1; };
+  const add = (pid) => {
+    if (typeof pid === 'string' && pid) out[pid] = (out[pid] || 0) + 1;
+  };
   if (battle.finished && typeof battle.result === 'function') {
     const r = battle.result();
     if (!r || !r.perPlayer) return null;
-    for (const pp of Object.values(r.perPlayer)) for (const l of (pp && pp.leaked) || []) if (l && l.counted !== false && !l.uniteRuntime) add(l.sourcePlayerId);
+    for (const pp of Object.values(r.perPlayer))
+      for (const l of (pp && pp.leaked) || []) if (l && l.counted !== false && !l.uniteRuntime) add(l.sourcePlayerId);
     for (const u of r.unspawned || []) if (u) add(u.sourcePlayerId);
     return out;
   }
   if (!battle._perPlayer || !Array.isArray(battle._pending) || !Array.isArray(battle.enemies)) return null;
   for (const p of battle._pending) if (p) add(p.sourcePlayerId);
   for (const e of battle.enemies) if (e && e.alive && e.counted && !e.uniteRuntime) add(e.sourcePlayerId ?? e.ownerId);
-  for (const pp of Object.values(battle._perPlayer)) for (const l of (pp && pp.leaked) || []) if (l && l.counted !== false && !l.uniteRuntime) add(l.sourcePlayerId);
+  for (const pp of Object.values(battle._perPlayer))
+    for (const l of (pp && pp.leaked) || []) if (l && l.counted !== false && !l.uniteRuntime) add(l.sourcePlayerId);
   return out;
 }
 
@@ -326,7 +363,11 @@ export function battleProgress(battle) {
   }
   if (battle && (battle.kind === 'boss' || battle.kind === 'hidden')) {
     const leaksBy = {};
-    for (const pid of Object.keys(pp).slice(0, 4)) leaksBy[pid] = Math.min(1e6, leakEntries(pp[pid]).reduce((n, l) => n + leakLpr(l), 0));
+    for (const pid of Object.keys(pp).slice(0, 4))
+      leaksBy[pid] = Math.min(
+        1e6,
+        leakEntries(pp[pid]).reduce((n, l) => n + leakLpr(l), 0),
+      );
     out.leaksBy = leaksBy;
   }
   return out;
@@ -334,20 +375,31 @@ export function battleProgress(battle) {
 
 /** A finite, non-negative integer (never above `cap`), else null — a value the HUD may fall back from. */
 function numberOrNull(v, cap = Infinity) {
-  if (v == null) return null;   // Number(null) === 0: a battle without the counter (a stand-in) must not read as "0"
+  if (v == null) return null; // Number(null) === 0: a battle without the counter (a stand-in) must not read as "0"
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
   return Math.max(0, Math.min(cap, Math.trunc(n)));
 }
 
 const r4 = (v) => Math.round((Number(v) || 0) * 1e4) / 1e4;
-const modsKey = (m) => (m && typeof m === 'object' ? JSON.stringify(Object.keys(m).filter((k) => m[k] !== undefined).sort().map((k) => [k, m[k]])) : '');
+const modsKey = (m) =>
+  m && typeof m === 'object'
+    ? JSON.stringify(
+        Object.keys(m)
+          .filter((k) => m[k] !== undefined)
+          .sort()
+          .map((k) => [k, m[k]]),
+      )
+    : '';
 
 /** Actual enemy kills credited to a player, with a fallback for older reports. @param {any} player */
 export function creditedKillsOf(player) {
   if (Number.isInteger(player?.creditedKills) && player.creditedKills >= 0) return player.creditedKills;
   // Compatibility with battle reports made before the summary existed; never use wave-owned `killed` here.
-  return (Array.isArray(player?.unitStats) ? player.unitStats : []).reduce((n, u) => n + (Number.isFinite(u?.kills) ? Math.max(0, Math.trunc(u.kills)) : 0), 0);
+  return (Array.isArray(player?.unitStats) ? player.unitStats : []).reduce(
+    (n, u) => n + (Number.isFinite(u?.kills) ? Math.max(0, Math.trunc(u.kills)) : 0),
+    0,
+  );
 }
 
 /**
@@ -359,29 +411,55 @@ export function creditedKillsOf(player) {
 export function resultDigest(result) {
   const res = result && typeof result === 'object' ? result : {};
   const per = res.perPlayer && typeof res.perPlayer === 'object' ? res.perPlayer : {};
-  const players = Object.keys(per).sort().map((pid) => {
-    const p = per[pid] || {};
-    const lg = p.layerGains && typeof p.layerGains === 'object' ? p.layerGains : {};
-    const row = [
-      pid,
-      p.killed | 0, p.total | 0, !!p.perfect, r4(p.coins),
-      Object.keys(lg).sort().map((k) => [k, r4(lg[k])]),
-      // mods included: a leak re-enters the 联防 with them (round multipliers, bounty id)
-      // mods included: a leak re-enters the 联防 with them (round multipliers, bounty id); `uniteRuntime` too — it decides
-      // whether the 联防 bills the leak, so a client must not be able to report it differently from the re-simulation
-      (Array.isArray(p.leaked) ? p.leaked : []).map((l) => `${l && l.enemyKey}|${l && l.counted === false ? 0 : 1}|${l && l.uniteRuntime ? 'x' : ''}|${(l && l.sourcePlayerId) || ''}|${modsKey(l && l.mods)}`).sort(),
-      Math.round(Number(p.damageDealt) || 0), Math.round(Number(p.bossDamage) || 0),
-      (Array.isArray(p.unitsEnd) ? p.unitsEnd : []).map((u) => [u && u.uid, r4(u && u.hpPct), r4(u && u.sp), !!(u && u.alive)]),
-      ...(p.commandChests ? [p.commandChests.map(c => [c.id, c.alive])] : []),
-    ];
-    // Optional. A result with no temporary layers keeps the same tuple length as before 规程.
-    const tg = p.tempLayerGains && typeof p.tempLayerGains === 'object' ? p.tempLayerGains : null;
-    if (tg && Object.keys(tg).length) row.push(Object.keys(tg).sort().map((k) => [k, r4(tg[k])]));
-    return row;
-  });
+  const players = Object.keys(per)
+    .sort()
+    .map((pid) => {
+      const p = per[pid] || {};
+      const lg = p.layerGains && typeof p.layerGains === 'object' ? p.layerGains : {};
+      const row = [
+        pid,
+        p.killed | 0,
+        p.total | 0,
+        !!p.perfect,
+        r4(p.coins),
+        Object.keys(lg)
+          .sort()
+          .map((k) => [k, r4(lg[k])]),
+        // mods included: a leak re-enters the 联防 with them (round multipliers, bounty id)
+        // mods included: a leak re-enters the 联防 with them (round multipliers, bounty id); `uniteRuntime` too — it decides
+        // whether the 联防 bills the leak, so a client must not be able to report it differently from the re-simulation
+        (Array.isArray(p.leaked) ? p.leaked : [])
+          .map(
+            (l) =>
+              `${l && l.enemyKey}|${l && l.counted === false ? 0 : 1}|${l && l.uniteRuntime ? 'x' : ''}|${(l && l.sourcePlayerId) || ''}|${modsKey(l && l.mods)}`,
+          )
+          .sort(),
+        Math.round(Number(p.damageDealt) || 0),
+        Math.round(Number(p.bossDamage) || 0),
+        (Array.isArray(p.unitsEnd) ? p.unitsEnd : []).map((u) => [
+          u && u.uid,
+          r4(u && u.hpPct),
+          r4(u && u.sp),
+          !!(u && u.alive),
+        ]),
+        ...(p.commandChests ? [p.commandChests.map((c) => [c.id, c.alive])] : []),
+      ];
+      // Optional. A result with no temporary layers keeps the same tuple length as before 规程.
+      const tg = p.tempLayerGains && typeof p.tempLayerGains === 'object' ? p.tempLayerGains : null;
+      if (tg && Object.keys(tg).length)
+        row.push(
+          Object.keys(tg)
+            .sort()
+            .map((k) => [k, r4(tg[k])]),
+        );
+      return row;
+    });
   const json = JSON.stringify([res.reason ?? null, r4(res.time), res.killed | 0, res.total | 0, players]);
   let h = 2166136261;
-  for (let i = 0; i < json.length; i++) { h ^= json.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  for (let i = 0; i < json.length; i++) {
+    h ^= json.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
   return { json, hash: h.toString(16).padStart(8, '0') };
 }
 
@@ -402,7 +480,15 @@ function compactMods(m) {
   for (const k of Object.keys(m)) {
     if (n >= 16 || k.length > 32) break;
     const v = m[k];
-    if ((typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 64) || v === null) { out[k] = v; n++; }
+    if (
+      (typeof v === 'number' && Number.isFinite(v)) ||
+      typeof v === 'boolean' ||
+      (typeof v === 'string' && v.length <= 64) ||
+      v === null
+    ) {
+      out[k] = v;
+      n++;
+    }
   }
   return out;
 }
@@ -417,7 +503,8 @@ export function compactResult(res) {
   for (const pid of Object.keys(r.perPlayer || {}).slice(0, 4)) {
     const p = r.perPlayer[pid] || {};
     const layerGains = {};
-    for (const [k, v] of Object.entries(p.layerGains || {}).slice(0, 40)) if (isKey(k) && fnum(v) > 0) layerGains[k] = Math.min(1e4, fnum(v));
+    for (const [k, v] of Object.entries(p.layerGains || {}).slice(0, 40))
+      if (isKey(k) && fnum(v) > 0) layerGains[k] = Math.min(1e4, fnum(v));
     const total = Math.max(0, Math.trunc(fnum(p.total)));
     perPlayer[pid] = {
       // `killed` keeps the sim's reading (every counted knock-out, runtime splits / summons included) and is deliberately
@@ -426,7 +513,14 @@ export function compactResult(res) {
       creditedKills: creditedKillsOf(p),
       total,
       leaked: leakEntries(p).map((l) => {
-        const o = { enemyKey: l.enemyKey, mods: compactMods(l.mods), lpr: leakLpr(l), sourcePlayerId: keyOr(l.sourcePlayerId), tag: typeof l.tag === 'string' && l.tag.length <= 16 ? l.tag : null, counted: l.counted !== false };
+        const o = {
+          enemyKey: l.enemyKey,
+          mods: compactMods(l.mods),
+          lpr: leakLpr(l),
+          sourcePlayerId: keyOr(l.sourcePlayerId),
+          tag: typeof l.tag === 'string' && l.tag.length <= 16 ? l.tag : null,
+          counted: l.counted !== false,
+        };
         if (l.uniteRuntime) o.uniteRuntime = true; // born on a 联防 field: the server must not bill it (unite.js uniteSurvivors)
         if (l.boss) o.boss = true;
         if (l.spawned) o.spawned = true;
@@ -439,18 +533,34 @@ export function compactResult(res) {
       bossDamage: Math.max(0, Math.round(fnum(p.bossDamage))),
       healingDone: Math.max(0, Math.round(fnum(p.healingDone))),
       deaths: Math.max(0, Math.trunc(fnum(p.deaths))),
-      unitsEnd: cap(p.unitsEnd, 64).filter(Boolean).map((u) => ({
-        uid: uidOr(u.uid), defId: keyOr(u.defId), hpPct: Math.max(0, Math.min(1, fnum(u.hpPct))), sp: Math.max(0, Math.min(1e5, fnum(u.sp))),
-        skillActive: !!u.skillActive, alive: !!u.alive,
-      })),
-      unitStats: cap(p.unitStats, 160).filter(Boolean).map((u) => ({
-        uid: uidOr(u.uid), defId: keyOr(u.defId), kind: typeof u.kind === 'string' && u.kind.length <= 16 ? u.kind : 'op',
-        dmg: Math.max(0, Math.round(fnum(u.dmg))), kills: Math.max(0, Math.trunc(fnum(u.kills))), heal: Math.max(0, Math.round(fnum(u.heal))),
-        taken: Math.max(0, Math.round(fnum(u.taken))), attacks: Math.max(0, Math.trunc(fnum(u.attacks))),
-      })),
+      unitsEnd: cap(p.unitsEnd, 64)
+        .filter(Boolean)
+        .map((u) => ({
+          uid: uidOr(u.uid),
+          defId: keyOr(u.defId),
+          hpPct: Math.max(0, Math.min(1, fnum(u.hpPct))),
+          sp: Math.max(0, Math.min(1e5, fnum(u.sp))),
+          skillActive: !!u.skillActive,
+          alive: !!u.alive,
+        })),
+      unitStats: cap(p.unitStats, 160)
+        .filter(Boolean)
+        .map((u) => ({
+          uid: uidOr(u.uid),
+          defId: keyOr(u.defId),
+          kind: typeof u.kind === 'string' && u.kind.length <= 16 ? u.kind : 'op',
+          dmg: Math.max(0, Math.round(fnum(u.dmg))),
+          kills: Math.max(0, Math.trunc(fnum(u.kills))),
+          heal: Math.max(0, Math.round(fnum(u.heal))),
+          taken: Math.max(0, Math.round(fnum(u.taken))),
+          attacks: Math.max(0, Math.trunc(fnum(u.attacks))),
+        })),
     };
-    if (Array.isArray(p.commandChests)) perPlayer[pid].commandChests = p.commandChests.slice(0, 64)
-      .filter(c => c && Number.isInteger(c.id) && c.id > 0 && typeof c.alive === 'boolean').map(c => ({ id: c.id, alive: c.alive }));
+    if (Array.isArray(p.commandChests))
+      perPlayer[pid].commandChests = p.commandChests
+        .slice(0, 64)
+        .filter((c) => c && Number.isInteger(c.id) && c.id > 0 && typeof c.alive === 'boolean')
+        .map((c) => ({ id: c.id, alive: c.alive }));
     // the HUD capsule's numerator (or absent for a result that has none: the teammate UI falls back to `killed`)
     const resolved = Number.isFinite(p.resolved) ? Math.max(0, Math.min(total, Math.trunc(p.resolved))) : null;
     if (resolved != null) perPlayer[pid].resolved = resolved;
@@ -471,10 +581,14 @@ export function compactResult(res) {
   };
   if (Number.isFinite(r.resolved)) out.resolved = Math.max(0, Math.min(out.total, Math.trunc(r.resolved)));
   if (Array.isArray(r.unspawned) && r.unspawned.length) {
-    out.unspawned = cap(r.unspawned, 400).filter((u) => u && isKey(u.enemyKey)).map((u) => ({
-      enemyKey: u.enemyKey, sourcePlayerId: keyOr(u.sourcePlayerId), tag: typeof u.tag === 'string' && u.tag.length <= 16 ? u.tag : null,
-      time: Math.max(0, Math.min(1e6, fnum(u.time))),
-    }));
+    out.unspawned = cap(r.unspawned, 400)
+      .filter((u) => u && isKey(u.enemyKey))
+      .map((u) => ({
+        enemyKey: u.enemyKey,
+        sourcePlayerId: keyOr(u.sourcePlayerId),
+        tag: typeof u.tag === 'string' && u.tag.length <= 16 ? u.tag : null,
+        time: Math.max(0, Math.min(1e6, fnum(u.time))),
+      }));
   }
   return out;
 }

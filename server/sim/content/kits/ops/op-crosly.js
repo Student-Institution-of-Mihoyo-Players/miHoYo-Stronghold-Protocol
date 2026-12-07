@@ -65,9 +65,33 @@ const S1 = 'skchr_crosly_1';
 const S2 = 'skchr_crosly_2';
 const S3 = 'skchr_crosly_3';
 /** 吞咽苦厄's smoke (PRTS 备注 "天赋生效范围为x-4"): her tile and the eight around it. */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** 烽烟行刑场's smoke when its record carries no grid: range x-1 (the diamond of radius 2). */
-const X1 = Object.freeze([[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]]);
+const X1 = Object.freeze([
+  [2, 0],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-2, 0],
+]);
 /** The smoke's 命中率 handler runs after Raidian's (300) and 阿斯卡纶's (290), before the enemy content's riders (200). */
 const MISS_PRIORITY = 280;
 const GROUND = Object.freeze({ canHitFly: false, groundOnly: true });
@@ -96,8 +120,18 @@ function smokeCut(st, e, type) {
 }
 
 function smokeHit(battle, st, ctx) {
-  const e = ctx.source, d = ctx.dmg;
-  if (!e || e.side !== 'enemy' || e.isFlying || !d || !d.isAttack || d.cancel || (d.type !== 'phys' && d.type !== 'arts')) return;
+  const e = ctx.source,
+    d = ctx.dmg;
+  if (
+    !e ||
+    e.side !== 'enemy' ||
+    e.isFlying ||
+    !d ||
+    !d.isAttack ||
+    d.cancel ||
+    (d.type !== 'phys' && d.type !== 'arts')
+  )
+    return;
   // one roll per attack: every damage instance of it shares the first instance's result
   const prev = d.attackId ? st.last.get(e) : null;
   let miss;
@@ -129,7 +163,8 @@ function installSmoke(battle, src) {
 /** The strike's target: a selectable ground enemy of the x-1 smoke without her mark, the engine's default order. */
 function strikeTarget(battle, unit, s3Grid) {
   const marks = unit.mem.croslyMarks;
-  const list = battle.enemiesInKeys(smokeKeys(unit, s3Grid), unit, GROUND)
+  const list = battle
+    .enemiesInKeys(smokeKeys(unit, s3Grid), unit, GROUND)
     .filter((e) => !(marks && marks.get(e) > battle.time + 1e-9));
   if (!list.length) return null;
   sortEnemyTargets(battle, unit, list, null);
@@ -138,40 +173,65 @@ function strikeTarget(battle, unit, s3Grid) {
 
 export default {
   char_1502_crosly: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // 吞咽苦厄 (EXE-X stage 2+: −0.25)
-    const t1 = talentBb(chess, 1);   // 弑君者威名 (EXE-Y stage 2+: 1.37)
-    const osr = num(moduleBb(chess).one_minus_status_resistance);   // EXE-Y stage 2+: the stun duration share
-    const lonelyAtk = num(traitBb(chess).atk);                       // EXE-Y trait (EXE-X: withdraw_cost_recover_ratio)
-    const r1 = skillRec(chess, S1), r2 = skillRec(chess, S2), r3 = skillRec(chess, S3);
-    const b1 = r1?.bb ?? {}, b2 = r2?.bb ?? {}, b3 = r3?.bb ?? {};
+    const t0 = talentBb(chess, 0); // 吞咽苦厄 (EXE-X stage 2+: −0.25)
+    const t1 = talentBb(chess, 1); // 弑君者威名 (EXE-Y stage 2+: 1.37)
+    const osr = num(moduleBb(chess).one_minus_status_resistance); // EXE-Y stage 2+: the stun duration share
+    const lonelyAtk = num(traitBb(chess).atk); // EXE-Y trait (EXE-X: withdraw_cost_recover_ratio)
+    const r1 = skillRec(chess, S1),
+      r2 = skillRec(chess, S2),
+      r3 = skillRec(chess, S3);
+    const b1 = r1?.bb ?? {},
+      b2 = r2?.bb ?? {},
+      b3 = r3?.bb ?? {};
     const s3Grid = Array.isArray(r3?.rangeGrid) && r3.rangeGrid.length ? r3.rangeGrid.map((p) => [p[0], p[1]]) : X1;
     const cd3 = Math.max(0.1, num(b3['attack@s3_cd'], 2));
     const markDur = num(b3.mark_duration, 6);
     return {
       skills: {
-        [S1]: { ...TIMED, duration: num(r1?.duration, 10), mods: { atkPct: num(b1.atk), dodgePhys: num(b1.prob), dodgeArts: num(b1.prob) } },
+        [S1]: {
+          ...TIMED,
+          duration: num(r1?.duration, 10),
+          mods: { atkPct: num(b1.atk), dodgePhys: num(b1.prob), dodgeArts: num(b1.prob) },
+        },
         [S2]: {
-          ...TIMED, duration: num(b2.duration, 8), mods: { taunt: num(b2.taunt_level) }, attack: { noAttack: true },
+          ...TIMED,
+          duration: num(b2.duration, 8),
+          mods: { taunt: num(b2.taunt_level) },
+          attack: { noAttack: true },
           onEnd({ battle, unit, reason }) {
             // crosly_s_2[end]: STUNNED / FROZEN / DISARMED when it ends ⇒ no blast
             if (reason !== 'duration' || !up(unit) || !unit.canAct || unit.s.flags.disarm) return;
             const scale = num(b2['attack@atk_scale_s2']);
-            for (const e of battle.enemiesInKeys(absoluteRangeKeys(X4, unit.tileR, unit.tileC, unit.dir, 0), unit, GROUND)) {
-              if (e.alive && scale > 0) battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'phys', isSkill: true, tags: ['skill', TAG_BLAST] });
+            for (const e of battle.enemiesInKeys(
+              absoluteRangeKeys(X4, unit.tileR, unit.tileC, unit.dir, 0),
+              unit,
+              GROUND,
+            )) {
+              if (e.alive && scale > 0)
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * scale,
+                  type: 'phys',
+                  isSkill: true,
+                  tags: ['skill', TAG_BLAST],
+                });
             }
             battle.fx('aoe', { x: unit.x, y: unit.y, radius: 1, id: unit.id, skill: TAG_BLAST });
           },
         },
         [S3]: {
-          ...TIMED, duration: num(r3?.duration, 16),
-          flags: { stealth: true }, mods: { blockCnt: -99 },
+          ...TIMED,
+          duration: num(r3?.duration, 16),
+          flags: { stealth: true },
+          mods: { blockCnt: -99 },
           attack: {
-            noAttack: true, atkScale: num(b3['attack@atk_scale_s3'], 1), hits: Math.max(1, Math.floor(num(b3['attack@times'], 2))),
+            noAttack: true,
+            atkScale: num(b3['attack@atk_scale_s3'], 1),
+            hits: Math.max(1, Math.floor(num(b3['attack@times'], 2))),
             onHitStatus: { key: 'stun', duration: num(b3['attack@stun']) },
           },
           onStart({ battle, unit }) {
             unit.mem.croslyMarks = new Map();
-            unit.mem.croslyNext = battle.time;   // the strike is ready at the start
+            unit.mem.croslyNext = battle.time; // the strike is ready at the start
             battle.fx('stealth', { x: unit.x, y: unit.y, id: unit.id });
           },
           onTick({ battle, unit }) {
@@ -183,49 +243,113 @@ export default {
               battle.fx('strike', { x: t.x, y: t.y, id: unit.id, target: t.id });
             }
           },
-          onEnd({ unit }) { unit.mem.croslyMarks = null; },
+          onEnd({ unit }) {
+            unit.mem.croslyMarks = null;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 吞咽苦厄: the smoke's 命中率 cut (×talent_scale while S2 runs)
-          installSmoke(battle, { unit, phys: Math.abs(num(t0.damage_hitrate_physical)), arts: Math.abs(num(t0.damage_hitrate_magical)), scale: num(b2.talent_scale, 1), s3Grid });
-        } },
-        { install(battle, unit) { // 弑君者威名 (+ EXE-Y stage 2+: the stun duration)
-          const ds = num(t1.damage_scale, 1);
-          battle.on('deploy', (c) => { if (c.unit === unit && !c.move) unit.mem.croslyHurtBy = new WeakSet(); }, { owner: unit, priority: 10 });
-          battle.on('damaged', (c) => {
-            const e = c.source, d = c.dmg;
-            if (c.target !== unit || !e || e.side !== 'enemy' || c.type === 'element' || !d) return;
-            if (d.tags && (d.tags.includes('dot') || d.tags.includes('periodic') || d.tags.includes('hpLoss'))) return;
-            (unit.mem.croslyHurtBy ??= new WeakSet()).add(e);
-          }, { owner: unit });
-          const fresh = (e) => !(unit.mem.croslyHurtBy && unit.mem.croslyHurtBy.has(e));
-          if (ds !== 1) {
-            battle.on('hit', (c) => {
-              const t = c.target, d = c.dmg;
-              if (c.source !== unit || !t || t.side !== 'enemy' || t.isFlying || !d || d.type !== 'phys' || !fresh(t)) return;
-              d.mul *= ds;
-            }, { owner: unit });
-          }
-          if (osr > 0) {
-            battle.on('beforeStatus', (c) => {
-              if (c.source !== unit || c.status !== 'stun' || !c.target || c.target.side !== 'enemy' || !fresh(c.target)) return;
-              c.duration *= Math.abs(1 + osr);
-            }, { owner: unit });
-          }
-        } },
+        {
+          install(battle, unit) {
+            // 吞咽苦厄: the smoke's 命中率 cut (×talent_scale while S2 runs)
+            installSmoke(battle, {
+              unit,
+              phys: Math.abs(num(t0.damage_hitrate_physical)),
+              arts: Math.abs(num(t0.damage_hitrate_magical)),
+              scale: num(b2.talent_scale, 1),
+              s3Grid,
+            });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 弑君者威名 (+ EXE-Y stage 2+: the stun duration)
+            const ds = num(t1.damage_scale, 1);
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit && !c.move) unit.mem.croslyHurtBy = new WeakSet();
+              },
+              { owner: unit, priority: 10 },
+            );
+            battle.on(
+              'damaged',
+              (c) => {
+                const e = c.source,
+                  d = c.dmg;
+                if (c.target !== unit || !e || e.side !== 'enemy' || c.type === 'element' || !d) return;
+                if (d.tags && (d.tags.includes('dot') || d.tags.includes('periodic') || d.tags.includes('hpLoss')))
+                  return;
+                (unit.mem.croslyHurtBy ??= new WeakSet()).add(e);
+              },
+              { owner: unit },
+            );
+            const fresh = (e) => !(unit.mem.croslyHurtBy && unit.mem.croslyHurtBy.has(e));
+            if (ds !== 1) {
+              battle.on(
+                'hit',
+                (c) => {
+                  const t = c.target,
+                    d = c.dmg;
+                  if (
+                    c.source !== unit ||
+                    !t ||
+                    t.side !== 'enemy' ||
+                    t.isFlying ||
+                    !d ||
+                    d.type !== 'phys' ||
+                    !fresh(t)
+                  )
+                    return;
+                  d.mul *= ds;
+                },
+                { owner: unit },
+              );
+            }
+            if (osr > 0) {
+              battle.on(
+                'beforeStatus',
+                (c) => {
+                  if (
+                    c.source !== unit ||
+                    c.status !== 'stun' ||
+                    !c.target ||
+                    c.target.side !== 'enemy' ||
+                    !fresh(c.target)
+                  )
+                    return;
+                  c.duration *= Math.abs(1 + osr);
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
       ],
       install(battle, unit) {
         // 烽烟行刑场: every damage she deals while it runs marks its target for mark_duration s
         if (chess?.skill?.skillId === S3) {
-          battle.on('damaged', (c) => {
-            const t = c.target;
-            if (c.source !== unit || !t || t.side !== 'enemy' || c.type === 'element' || !skillOn(unit, S3) || !unit.mem.croslyMarks) return;
-            unit.mem.croslyMarks.set(t, battle.time + markDur);
-          }, { owner: unit });
+          battle.on(
+            'damaged',
+            (c) => {
+              const t = c.target;
+              if (
+                c.source !== unit ||
+                !t ||
+                t.side !== 'enemy' ||
+                c.type === 'element' ||
+                !skillOn(unit, S3) ||
+                !unit.mem.croslyMarks
+              )
+                return;
+              unit.mem.croslyMarks.set(t, battle.time + markDur);
+            },
+            { owner: unit },
+          );
         }
         // EXE-Y "周围四格没有友方干员时攻击力+10%"
-        if (lonelyAtk > 0) toggleBuff(battle, unit, 'trait:crosly:lonely', () => noOperatorBeside(battle, unit), { atkPct: lonelyAtk });
+        if (lonelyAtk > 0)
+          toggleBuff(battle, unit, 'trait:crosly:lonely', () => noOperatorBeside(battle, unit), { atkPct: lonelyAtk });
       },
     };
   },

@@ -67,7 +67,17 @@ const OP_MON3TR = 'char_4179_monstr';
 const PHY_X = 'uniequip_002_kalts';
 const PHY_Y = 'uniequip_003_kalts';
 /** 不毁重构's area when the token talent lacks it (x-4: its tile and the 8 around it). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** 绑定's check period (RecoverSpCond triggerInterval 0.1). */
 const BIND_IV = 0.1;
 /** How often a waiting Mon3tr tries to come back once ready. */
@@ -82,7 +92,10 @@ const skillOn = (unit, id) => !!(unit.skill && unit.skill.active && unit.skill.i
 /** Keep buff `key` with `mods` on `u` while `want`; replace it when the mods changed. */
 function holdBuff(battle, u, key, want, mods) {
   const has = u.findBuff(key);
-  if (!want) { if (has) battle.removeBuff(u, key); return; }
+  if (!want) {
+    if (has) battle.removeBuff(u, key);
+    return;
+  }
   if (has && Object.keys(mods).every((k) => has.mods?.[k] === mods[k])) return;
   battle.addBuff(u, { key, mods, tags: ['skill'] });
 }
@@ -109,74 +122,123 @@ function mon3trKit(owner, { t0, b1, b2, b3 }) {
     install(battle, m) {
       const rt = (m.def?.talents ?? []).find((x) => x && x.bb && x.bb.value != null);
       const rb = rt?.bb ?? {};
-      const blast = { value: num(rb.value, 1200), stun: num(rb.stun, 3), grid: rt?.rangeGrid?.length ? rt.rangeGrid : X4 };
-      const halfAt = num(rb.hp_ratio);   // PHY-X stage 3: 生命值首次低于50%
-      battle.addBuff(m, { key: 'kalts:mon3tr:abnormal', flags: { noHeal: true }, persist: true, allowDead: true });   // 持有禁疗
-      battle.on('deploy', (c) => {
-        if (c.unit !== m) return;
-        m.mem.halfDone = false;
-        m.mem.s3NoKill = false;
-      }, { owner: m });
+      const blast = {
+        value: num(rb.value, 1200),
+        stun: num(rb.stun, 3),
+        grid: rt?.rangeGrid?.length ? rt.rangeGrid : X4,
+      };
+      const halfAt = num(rb.hp_ratio); // PHY-X stage 3: 生命值首次低于50%
+      battle.addBuff(m, { key: 'kalts:mon3tr:abnormal', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== m) return;
+          m.mem.halfDone = false;
+          m.mem.s3NoKill = false;
+        },
+        { owner: m },
+      );
       // her range, her skills: buffs held every tick
-      battle.on('tick', () => {
-        if (!up(m)) return;
-        const inRange = up(owner) && !!owner.rangeKeySet && owner.rangeKeySet.has(m.tileR * COLS + m.tileC);
-        holdBuff(battle, m, 'kalts:mon3tr:defZero', !inRange, { defMul: 0 });
-        holdBuff(battle, m, 'kalts:mon3tr:near', inRange && (num(t0.attack_speed) > 0 || num(t0.def) > 0), { aspd: num(t0.attack_speed), defPct: num(t0.def) });
-        holdBuff(battle, m, 'kalts:s1:mon3tr', skillOn(owner, S1), { defPct: num(b1['attack@def']) });
-        holdBuff(battle, m, 'kalts:s2:mon3tr', skillOn(owner, S2), { atkPct: num(b2['attack@atk']) });
-        let s3Atk = 0;
-        if (skillOn(owner, S3)) {
-          const sk = owner.skill;
-          const dur = sk.duration > 0 ? sk.duration : 1;
-          const steps = Math.floor(battle.time - sk.lastStart + 1e-9);   // "攻击力加成每秒更新一次", from the cast
-          s3Atk = num(b3['attack@atk']) * Math.max(0, 1 - steps / dur);
-        }
-        holdBuff(battle, m, 'kalts:s3:mon3tr', skillOn(owner, S3), { atkPct: s3Atk, defPct: num(b3['attack@def']) });
-      }, { owner: m });
+      battle.on(
+        'tick',
+        () => {
+          if (!up(m)) return;
+          const inRange = up(owner) && !!owner.rangeKeySet && owner.rangeKeySet.has(m.tileR * COLS + m.tileC);
+          holdBuff(battle, m, 'kalts:mon3tr:defZero', !inRange, { defMul: 0 });
+          holdBuff(battle, m, 'kalts:mon3tr:near', inRange && (num(t0.attack_speed) > 0 || num(t0.def) > 0), {
+            aspd: num(t0.attack_speed),
+            defPct: num(t0.def),
+          });
+          holdBuff(battle, m, 'kalts:s1:mon3tr', skillOn(owner, S1), { defPct: num(b1['attack@def']) });
+          holdBuff(battle, m, 'kalts:s2:mon3tr', skillOn(owner, S2), { atkPct: num(b2['attack@atk']) });
+          let s3Atk = 0;
+          if (skillOn(owner, S3)) {
+            const sk = owner.skill;
+            const dur = sk.duration > 0 ? sk.duration : 1;
+            const steps = Math.floor(battle.time - sk.lastStart + 1e-9); // "攻击力加成每秒更新一次", from the cast
+            s3Atk = num(b3['attack@atk']) * Math.max(0, 1 - steps / dur);
+          }
+          holdBuff(battle, m, 'kalts:s3:mon3tr', skillOn(owner, S3), { atkPct: s3Atk, defPct: num(b3['attack@def']) });
+        },
+        { owner: m },
+      );
       // S2: "Mon3tr可以攻击阻挡的所有敌人" — the 强攻手 rule (its mode's _limitedMaxTargetNumToBlockedCnt): up to its block count
       // of targets, the blocked ones first (ai.js acquireTargets with `hitAllBlocked`)
-      battle.on('beforeAttack', (c) => {
-        if (c.attacker !== m || !skillOn(owner, S2) || !c.profile) return;
-        const t = acquireTargets(battle, m, { ...c.profile, hitAllBlocked: true });
-        if (t.length) c.targets = t;
-      }, { owner: m });
+      battle.on(
+        'beforeAttack',
+        (c) => {
+          if (c.attacker !== m || !skillOn(owner, S2) || !c.profile) return;
+          const t = acquireTargets(battle, m, { ...c.profile, hitAllBlocked: true });
+          if (t.length) c.targets = t;
+        },
+        { owner: m },
+      );
       // S3: true damage; a kill keeps its HP
-      battle.on('hit', (c) => {
-        if (c.source === m && c.dmg && c.dmg.isAttack && skillOn(owner, S3)) c.dmg.type = 'true';
-      }, { owner: m, priority: 50 });
-      battle.on('kill', (c) => { if (c.killer === m && c.victim && c.victim.side === 'enemy') m.mem.s3NoKill = false; }, { owner: m });
+      battle.on(
+        'hit',
+        (c) => {
+          if (c.source === m && c.dmg && c.dmg.isAttack && skillOn(owner, S3)) c.dmg.type = 'true';
+        },
+        { owner: m, priority: 50 },
+      );
+      battle.on(
+        'kill',
+        (c) => {
+          if (c.killer === m && c.victim && c.victim.side === 'enemy') m.mem.s3NoKill = false;
+        },
+        { owner: m },
+      );
       // PHY-X stage 3: once per deployment, a hit that leaves it at or below half
       if (halfAt > 0) {
-        battle.on('damaged', (c) => {
-          if (c.target !== m || m.mem.halfDone || !m.alive || !(m.hp > 0) || m.hpRatio > halfAt + 1e-9) return;
-          m.mem.halfDone = true;
-          rattle(battle, m, blast);
-        }, { owner: m });
+        battle.on(
+          'damaged',
+          (c) => {
+            if (c.target !== m || m.mem.halfDone || !m.alive || !(m.hp > 0) || m.hpRatio > halfAt + 1e-9) return;
+            m.mem.halfDone = true;
+            rattle(battle, m, blast);
+          },
+          { owner: m },
+        );
       }
-      battle.on('death', (c) => {
-        if (c.unit !== m || battle.finished) return;
-        if (c.reason === 'killed') rattle(battle, m, blast);   // 被击倒后（不包括撤退）
-        // the piece stays (退场时返还1个可部署的Mon3tr): back on its tile once ready, while she stands
-        m.removed = false;
-        m.mem.readyAt = battle.time + Math.max(0, num(m.base.respawnTime));
-        if (m.mem.retry) return;
-        m.mem.retry = battle.every(RETRY, (b, sched) => {
-          const stop = () => { sched.cancel(); m.mem.retry = null; };
-          if (m.alive || m.removed || b.finished) { stop(); return; }
-          if (!up(owner) || b.time + 1e-9 < m.mem.readyAt) return;
-          if (b.redeploy(m, { free: false })) stop();
-        }, { owner: m });
-      }, { owner: m, priority: -10 });
+      battle.on(
+        'death',
+        (c) => {
+          if (c.unit !== m || battle.finished) return;
+          if (c.reason === 'killed') rattle(battle, m, blast); // 被击倒后（不包括撤退）
+          // the piece stays (退场时返还1个可部署的Mon3tr): back on its tile once ready, while she stands
+          m.removed = false;
+          m.mem.readyAt = battle.time + Math.max(0, num(m.base.respawnTime));
+          if (m.mem.retry) return;
+          m.mem.retry = battle.every(
+            RETRY,
+            (b, sched) => {
+              const stop = () => {
+                sched.cancel();
+                m.mem.retry = null;
+              };
+              if (m.alive || m.removed || b.finished) {
+                stop();
+                return;
+              }
+              if (!up(owner) || b.time + 1e-9 < m.mem.readyAt) return;
+              if (b.redeploy(m, { free: false })) stop();
+            },
+            { owner: m },
+          );
+        },
+        { owner: m, priority: -10 },
+      );
     },
   };
 }
 
 export default {
   char_003_kalts: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // Mon3tr: def, attack_speed (PHY-Y stage 3: 0.2 / 20 inside her range)
-    const tb = traitBb(chess);       // PHY-X: heal_scale, hp_ratio; PHY-Y: heal_scale (ISW-A's: 集成战略-only, unused)
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0); // Mon3tr: def, attack_speed (PHY-Y stage 3: 0.2 / 20 inside her range)
+    const tb = traitBb(chess); // PHY-X: heal_scale, hp_ratio; PHY-Y: heal_scale (ISW-A's: 集成战略-only, unused)
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const mod = moduleOn(chess) ? chess.module.id : null;
     const picked = chess?.skill?.skillId ?? null;
     return {
@@ -184,27 +246,41 @@ export default {
       trait: { healThrough: (healer, a) => isMon3trOf(a, healer) },
       skills: {
         [S1]: {
-          kind: 'duration', mods: { defPct: num(b1.def) },
+          kind: 'duration',
+          mods: { defPct: num(b1.def) },
           onStart({ battle, unit }) {
-            battle.addBuff(unit, { key: 'kalts:physicalBlock', tags: ['skill'], injury(c) {
-              if (c.type === 'phys' && c.block(num(b1.prob))) battle.fx('block', { x: unit.x, y: unit.y, id: unit.id });
-            } });
+            battle.addBuff(unit, {
+              key: 'kalts:physicalBlock',
+              tags: ['skill'],
+              injury(c) {
+                if (c.type === 'phys' && c.block(num(b1.prob)))
+                  battle.fx('block', { x: unit.x, y: unit.y, id: unit.id });
+              },
+            });
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, 'kalts:physicalBlock'); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, 'kalts:physicalBlock');
+          },
         },
         [S2]: {
-          kind: 'duration', mods: { aspd: num(b2.attack_speed) },
-          onStart({ battle, unit, skill }) { if (!mon3trsOf(battle, unit).some(up)) skill.end('binding'); },   // 绑定
+          kind: 'duration',
+          mods: { aspd: num(b2.attack_speed) },
+          onStart({ battle, unit, skill }) {
+            if (!mon3trsOf(battle, unit).some(up)) skill.end('binding');
+          }, // 绑定
         },
         [S3]: {
           kind: 'duration',
           onStart({ battle, unit, skill }) {
             const m = mon3trsOf(battle, unit).find(up);
-            if (!m) { skill.end('binding'); return; }
-            m.mem.s3NoKill = true;   // kalts_s_3[no_kill_mark]
+            if (!m) {
+              skill.end('binding');
+              return;
+            }
+            m.mem.s3NoKill = true; // kalts_s_3[no_kill_mark]
           },
           onEnd({ battle, unit, reason }) {
-            if (reason !== 'duration') return;   // ended by 绑定 or her leaving: no loss
+            if (reason !== 'duration') return; // ended by 绑定 or her leaving: no loss
             for (const m of mon3trsOf(battle, unit)) {
               if (!up(m) || !m.mem.s3NoKill) continue;
               m.mem.s3NoKill = false;
@@ -214,54 +290,87 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // Mon3tr: her pieces run Mon3tr's kit; withdrawn with her, readied by her deployment
-          for (const t of battle.allyUnits) {
-            if (!isMon3trOf(t, unit) || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, mon3trKit(unit, { t0, b1, b2, b3 }));
-          }
-          battle.on('death', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of mon3trsOf(battle, unit)) if (t.alive) battle.retreat(t, { reason: 'retreat', permanent: true });
-          }, { owner: unit });
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of mon3trsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
-          }, { owner: unit });
-          // the heal order: herself, her Mon3tr (and, with no module, an operator Mon3tr) first when injured
-          const noModule = !moduleOn(chess);
-          const first = (a) => a === unit || isMon3trOf(a, unit) || (noModule && a.kind === 'op' && a.def?.charId === OP_MON3TR);
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit || !c.profile || c.profile.dmgType !== 'heal') return;
-            const pri = battle.injuredAlliesInKeys(unit.rangeKeys, unit).filter(first);
-            if (!pri.length) return;
-            pri.sort((a, b) => a.hpRatio - b.hpRatio || (a === unit ? -1 : b === unit ? 1 : 0) || a.deploySeq - b.deploySeq);
-            c.targets = [pri[0]];
-          }, { owner: unit, priority: 10 });
-        } },
+        {
+          install(battle, unit) {
+            // Mon3tr: her pieces run Mon3tr's kit; withdrawn with her, readied by her deployment
+            for (const t of battle.allyUnits) {
+              if (!isMon3trOf(t, unit) || t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, mon3trKit(unit, { t0, b1, b2, b3 }));
+            }
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of mon3trsOf(battle, unit))
+                  if (t.alive) battle.retreat(t, { reason: 'retreat', permanent: true });
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of mon3trsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
+              },
+              { owner: unit },
+            );
+            // the heal order: herself, her Mon3tr (and, with no module, an operator Mon3tr) first when injured
+            const noModule = !moduleOn(chess);
+            const first = (a) =>
+              a === unit || isMon3trOf(a, unit) || (noModule && a.kind === 'op' && a.def?.charId === OP_MON3TR);
+            battle.on(
+              'beforeAttack',
+              (c) => {
+                if (c.attacker !== unit || !c.profile || c.profile.dmgType !== 'heal') return;
+                const pri = battle.injuredAlliesInKeys(unit.rangeKeys, unit).filter(first);
+                if (!pri.length) return;
+                pri.sort(
+                  (a, b) =>
+                    a.hpRatio - b.hpRatio || (a === unit ? -1 : b === unit ? 1 : 0) || a.deploySeq - b.deploySeq,
+                );
+                c.targets = [pri[0]];
+              },
+              { owner: unit, priority: 10 },
+            );
+          },
+        },
         // 不毁重构 lives in Mon3tr's kit (its knock-out, PHY-X stage 3's half-HP blast)
       ],
       install(battle, unit) {
         // PHY-X / PHY-Y: ×heal_scale on the heals she outputs to a target at or below hp_ratio / on a 地面 tile
         const hs = num(tb.heal_scale, 1);
-        const boosted = mod === PHY_X ? (t) => t.hpRatio <= num(tb.hp_ratio, 0.5) + 1e-9 : mod === PHY_Y ? (t) => !!t.ground : null;
+        const boosted =
+          mod === PHY_X ? (t) => t.hpRatio <= num(tb.hp_ratio, 0.5) + 1e-9 : mod === PHY_Y ? (t) => !!t.ground : null;
         if (boosted && hs !== 1) {
-          battle.on('heal', (c) => {
-            if (c.source !== unit || c.opts?.regen || !c.target || !boosted(c.target)) return;
-            c.amount *= hs;
-          }, { owner: unit });
+          battle.on(
+            'heal',
+            (c) => {
+              if (c.source !== unit || c.opts?.regen || !c.target || !boosted(c.target)) return;
+              c.amount *= hs;
+            },
+            { owner: unit },
+          );
         }
         // 绑定 (S2 / S3): no Mon3tr on the field ⇒ the skill ends, the SP is emptied and recovers no more
         if (picked === S2 || picked === S3) {
-          battle.every(BIND_IV, () => {
-            if (!unit.alive || !unit.deployed || !unit.skill) return;
-            if (mon3trsOf(battle, unit).some(up)) { if (unit.findBuff(BIND_KEY)) battle.removeBuff(unit, BIND_KEY); return; }
-            const sk = unit.skill;
-            if (sk.active) sk.end('binding');
-            sk.sp = 0;
-            sk.charges = 0;
-            if (!unit.findBuff(BIND_KEY)) battle.addBuff(unit, { key: BIND_KEY, flags: { noSp: true }, tags: ['skill'] });
-          }, { owner: unit, immediate: true });
+          battle.every(
+            BIND_IV,
+            () => {
+              if (!unit.alive || !unit.deployed || !unit.skill) return;
+              if (mon3trsOf(battle, unit).some(up)) {
+                if (unit.findBuff(BIND_KEY)) battle.removeBuff(unit, BIND_KEY);
+                return;
+              }
+              const sk = unit.skill;
+              if (sk.active) sk.end('binding');
+              sk.sp = 0;
+              sk.charges = 0;
+              if (!unit.findBuff(BIND_KEY))
+                battle.addBuff(unit, { key: BIND_KEY, flags: { noSp: true }, tags: ['skill'] });
+            },
+            { owner: unit, immediate: true },
+          );
         }
       },
     };

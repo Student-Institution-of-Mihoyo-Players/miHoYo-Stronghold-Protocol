@@ -50,7 +50,23 @@ const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 /** The lobby options a worker can take (JSON-safe: no callbacks, no data, no class). */
 export function wireOptions(opts) {
   const out = {};
-  for (const k of ['roomCode', 'mode', 'difficulty', 'modeId', 'aiPicksLast', 'soloUnlimited', 'seats', 'spectators', 'seed', 'matchNo', 'cs', 'vs', 'requireCs', 'kitted', 'version']) {
+  for (const k of [
+    'roomCode',
+    'mode',
+    'difficulty',
+    'modeId',
+    'aiPicksLast',
+    'soloUnlimited',
+    'seats',
+    'spectators',
+    'seed',
+    'matchNo',
+    'cs',
+    'vs',
+    'requireCs',
+    'kitted',
+    'version',
+  ]) {
     if (opts[k] !== undefined) out[k] = opts[k];
   }
   // A test room must arrive as a test match. Forwarding these only when the flag is set keeps every other
@@ -90,7 +106,11 @@ export class MatchProxy {
 
   /** Post one message of this match to the worker (never throws). */
   _post(m) {
-    try { this.host.post({ ...m, matchId: this.matchId }); } catch (e) { this.log.error?.(`[match ${this.roomCode}] host post failed`, e); }
+    try {
+      this.host.post({ ...m, matchId: this.matchId });
+    } catch (e) {
+      this.log.error?.(`[match ${this.roomCode}] host post failed`, e);
+    }
   }
 
   /**
@@ -99,12 +119,15 @@ export class MatchProxy {
    * @returns {Promise<any>}
    */
   _request(method, args, afterEnd = false) {
-    if (this.disposed || (this.ended && !afterEnd) || this.forgotten) return Promise.resolve({ error: ERR.WRONG_PHASE, detail: 'no running match' });
+    if (this.disposed || (this.ended && !afterEnd) || this.forgotten)
+      return Promise.resolve({ error: ERR.WRONG_PHASE, detail: 'no running match' });
     const id = ++this.seq;
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         if (!this.pending.delete(id)) return;
-        this.log.warn?.(`[match ${this.roomCode}] the match host did not answer ${method} in ${this.requestTimeoutMs} ms`);
+        this.log.warn?.(
+          `[match ${this.roomCode}] the match host did not answer ${method} in ${this.requestTimeoutMs} ms`,
+        );
         resolve({ error: ERR.INTERNAL, detail: 'the match host did not answer' });
         this._forgetIfDone();
       }, this.requestTimeoutMs);
@@ -125,20 +148,38 @@ export class MatchProxy {
     this._post({ type: 'create', opts: wireOptions(this.opts) });
   }
 
-  handle(playerId, msg) { return this._request('handle', [playerId, msg]); }
+  handle(playerId, msg) {
+    return this._request('handle', [playerId, msg]);
+  }
   /** Eligibility snapshot for a spectator AI handover. @returns {Promise<any>} */
-  aiHandoverView() { return this._request('aiHandoverView', []); }
+  aiHandoverView() {
+    return this._request('aiHandoverView', []);
+  }
   /**
    * Match half of inheriting a bot seat. @param {string} botId @param {string} name
    * @returns {Promise<{ ok?: boolean, error?: string, detail?: string }>}
    */
-  acceptAiHandover(botId, name) { return this._request('acceptAiHandover', [botId, name]); }
-  setLoadout(playerId, loadout, ops) { return this._request('setLoadout', [playerId, loadout, ops]); }
-  requestSetupReroll(playerId, revision) { return this._request('requestSetupReroll', [playerId, revision]); }
-  cancelSetupReroll(playerId, voteId) { return this._request('cancelSetupReroll', [playerId, voteId]); }
-  onDisconnect(playerId) { this._notify('onDisconnect', [playerId]); }
-  onReconnect(playerId) { this._notify('onReconnect', [playerId]); }
-  onLeave(playerId) { this._notify('onLeave', [playerId]); }
+  acceptAiHandover(botId, name) {
+    return this._request('acceptAiHandover', [botId, name]);
+  }
+  setLoadout(playerId, loadout, ops) {
+    return this._request('setLoadout', [playerId, loadout, ops]);
+  }
+  requestSetupReroll(playerId, revision) {
+    return this._request('requestSetupReroll', [playerId, revision]);
+  }
+  cancelSetupReroll(playerId, voteId) {
+    return this._request('cancelSetupReroll', [playerId, voteId]);
+  }
+  onDisconnect(playerId) {
+    this._notify('onDisconnect', [playerId]);
+  }
+  onReconnect(playerId) {
+    this._notify('onReconnect', [playerId]);
+  }
+  onLeave(playerId) {
+    this._notify('onLeave', [playerId]);
+  }
   /**
    * Host migration. A normal plugin match never posted setHost (the proxy had no such method, so lobby
    * callMatch no-op'd). Only a test match follows the new host, because g.test checks hostId in the worker.
@@ -148,10 +189,16 @@ export class MatchProxy {
     this.opts.hostId = typeof playerId === 'string' ? playerId : null;
     this._notify('setHost', [playerId]);
   }
-  addSpectator(playerId) { this._notify('addSpectator', [playerId]); }
-  removeSpectator(playerId) { this._notify('removeSpectator', [playerId]); }
+  addSpectator(playerId) {
+    this._notify('addSpectator', [playerId]);
+  }
+  removeSpectator(playerId) {
+    this._notify('removeSpectator', [playerId]);
+  }
   /** The match's diagnostics in the worker (tests). @returns {Promise<any>} */
-  diag() { return this.disposed ? Promise.resolve(null) : this._request('diag', [], true); }
+  diag() {
+    return this.disposed ? Promise.resolve(null) : this._request('diag', [], true);
+  }
 
   /**
    * The lobby is done with the match. The worker still answers what was asked before (its port keeps the order: those
@@ -166,12 +213,19 @@ export class MatchProxy {
 
   /** Disposed and nothing pending: the host stops routing this match's messages (it may stop the idle worker). */
   _forgetIfDone() {
-    if (this.disposed && this.pending.size === 0 && !this.forgotten) { this.forgotten = true; this.host.forget?.(this.matchId); }
+    if (this.disposed && this.pending.size === 0 && !this.forgotten) {
+      this.forgotten = true;
+      this.host.forget?.(this.matchId);
+    }
   }
 
   /** Answer every pending request with `result`. */
   _settle(result) {
-    for (const [id, p] of this.pending) { clearTimeout(p.timer); this.pending.delete(id); p.resolve(result); }
+    for (const [id, p] of this.pending) {
+      clearTimeout(p.timer);
+      this.pending.delete(id);
+      p.resolve(result);
+    }
     this._forgetIfDone();
   }
 
@@ -192,10 +246,29 @@ export class MatchProxy {
       return;
     }
     if (this.disposed) return;
-    if (m.type === 'send') { try { this.opts.send(m.playerId, m.msg); } catch (e) { this.log.error?.(`[match ${this.roomCode}] send failed`, e); } return; }
-    if (m.type === 'broadcast') { try { this.opts.broadcast(m.msg); } catch (e) { this.log.error?.(`[match ${this.roomCode}] broadcast failed`, e); } return; }
-    if (m.type === 'end') { this._end(m.summary ?? null); return; }
-    if (m.type === 'failed') { this.crash(/** @type {any} */ (this.host).kind === 'version' ? 'version-start' : 'plugin-start', m.error); }
+    if (m.type === 'send') {
+      try {
+        this.opts.send(m.playerId, m.msg);
+      } catch (e) {
+        this.log.error?.(`[match ${this.roomCode}] send failed`, e);
+      }
+      return;
+    }
+    if (m.type === 'broadcast') {
+      try {
+        this.opts.broadcast(m.msg);
+      } catch (e) {
+        this.log.error?.(`[match ${this.roomCode}] broadcast failed`, e);
+      }
+      return;
+    }
+    if (m.type === 'end') {
+      this._end(m.summary ?? null);
+      return;
+    }
+    if (m.type === 'failed') {
+      this.crash(/** @type {any} */ (this.host).kind === 'version' ? 'version-start' : 'plugin-start', m.error);
+    }
   }
 
   /**
@@ -205,7 +278,11 @@ export class MatchProxy {
   _end(summary) {
     if (this.ended) return;
     this.ended = true;
-    try { this.opts.onEnd(summary); } catch (e) { this.log.error?.(`[match ${this.roomCode}] onEnd failed`, e); }
+    try {
+      this.opts.onEnd(summary);
+    } catch (e) {
+      this.log.error?.(`[match ${this.roomCode}] onEnd failed`, e);
+    }
   }
 
   /** The worker was stopped without a fault (the server stops): pending requests answered, the match over, nobody told. */
@@ -222,9 +299,16 @@ export class MatchProxy {
    */
   crash(reason, detail = '') {
     this.forgotten = true; // the worker is gone: nothing more to route (the host already dropped its matches)
-    if (this.ended || this.disposed) { this._settle({ error: ERR.INTERNAL, detail: 'the match host stopped' }); return; }
+    if (this.ended || this.disposed) {
+      this._settle({ error: ERR.INTERNAL, detail: 'the match host stopped' });
+      return;
+    }
     this._settle({ error: ERR.INTERNAL, detail: 'the match host stopped' });
-    try { this.opts.broadcast({ t: 'm.toast', kind: 'error', ...wireMessage(crashMessage(reason)) }); } catch { /* the room may be gone */ }
+    try {
+      this.opts.broadcast({ t: 'm.toast', kind: 'error', ...wireMessage(crashMessage(reason)) });
+    } catch {
+      /* the room may be gone */
+    }
     this._end({ reason, detail: String(detail || '').slice(0, 300), cs: this.opts.cs ?? null });
   }
 }

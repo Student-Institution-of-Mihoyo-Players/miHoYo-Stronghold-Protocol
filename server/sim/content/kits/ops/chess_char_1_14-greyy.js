@@ -11,10 +11,16 @@ export default {
   chess_char_1_14_a: (bb, chess) => {
     const sl = num(talentBb(chess, 0).sluggish);
     return {
-      skills: { 'skcom_magic_rage[2]': { kind: 'duration', mods: { aspd: num(skillBbOf(chess, 'skcom_magic_rage[2]').attack_speed) } } },
+      skills: {
+        'skcom_magic_rage[2]': {
+          kind: 'duration',
+          mods: { aspd: num(skillBbOf(chess, 'skcom_magic_rage[2]').attack_speed) },
+        },
+      },
       trait: sl > 0 ? { onHitStatus: { key: 'sluggish', duration: sl } } : undefined,
       skill: {
-        kind: 'duration', mods: { aspd: num(bb.attack_speed) },
+        kind: 'duration',
+        mods: { aspd: num(bb.attack_speed) },
         attack: sl > 0 ? { onHitStatus: { key: 'sluggish', duration: sl * num(bb.talent_scale, 1) } } : {},
       },
     };

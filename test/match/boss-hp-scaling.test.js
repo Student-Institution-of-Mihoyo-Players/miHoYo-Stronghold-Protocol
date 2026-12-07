@@ -68,23 +68,42 @@ test('config restores the fixed pool of 0.1.x (perPlayer false, solo 0.25) — G
       assert.equal(gd.bossPoolHp('boss_8', n), expected, `${modeId} ×${n}`);
       assert.equal(bossPoolHp(gd, 'boss_8', n), expected);
       // a caller's game-data object without bossPoolShare reads the same config through bossPoolShareOf
-      const plain = { boss: (id) => gd.boss(id), difficulty: gd.difficulty, mode: gd.mode, config: gd.config, isSolo: gd.isSolo };
+      const plain = {
+        boss: (id) => gd.boss(id),
+        difficulty: gd.difficulty,
+        mode: gd.mode,
+        config: gd.config,
+        isSolo: gd.isSolo,
+      };
       assert.equal(bossPoolHp(plain, 'boss_8', n), expected);
     }
   }
   // and the per-player rule through the same fallback
   const gd = new GameData(DATA, 'mode_multi_abyss');
-  const plain = { boss: (id) => gd.boss(id), difficulty: gd.difficulty, mode: gd.mode, config: gd.config, isSolo: false };
+  const plain = {
+    boss: (id) => gd.boss(id),
+    difficulty: gd.difficulty,
+    mode: gd.mode,
+    config: gd.config,
+    isSolo: false,
+  };
   assert.equal(bossPoolHp(plain, 'boss_8', 3), DATA.bosses.boss_8.bloodPoint.ABYSS * 3);
 });
 
-test('only the leader\'s pool scales: escorts and the Hidden Core\'s parts keep their stats', () => {
+test("only the leader's pool scales: escorts and the Hidden Core's parts keep their stats", () => {
   for (const kind of ['boss', 'hidden']) {
     const bossKey = kind === 'boss' ? 'enemy_9013_acstmk' : 'enemy_9013_acstmk_2';
     const snapshot = (n) => {
       const h = makeBattle({
-        kind, content: 'none', sharedBoss: new SharedBossPool(7200000 * n), autoFinish: false,
-        enemies: [{ key: bossKey, tag: 'boss', pos: [3, 10] }, { key: 'enemy_1427_lrnazg', pos: [2, 10] }, { key: 'enemy_9014_acstma', pos: [4, 10] }],
+        kind,
+        content: 'none',
+        sharedBoss: new SharedBossPool(7200000 * n),
+        autoFinish: false,
+        enemies: [
+          { key: bossKey, tag: 'boss', pos: [3, 10] },
+          { key: 'enemy_1427_lrnazg', pos: [2, 10] },
+          { key: 'enemy_9014_acstma', pos: [4, 10] },
+        ],
       });
       h.step();
       return [bossKey, 'enemy_1427_lrnazg', 'enemy_9014_acstma'].map((key) => {
@@ -93,7 +112,8 @@ test('only the leader\'s pool scales: escorts and the Hidden Core\'s parts keep 
         return { hp: e.s.maxHp, atk: e.s.atk, def: e.s.def };
       });
     };
-    const one = snapshot(1), four = snapshot(4);
+    const one = snapshot(1),
+      four = snapshot(4);
     assert.equal(four[0].hp, one[0].hp * 4, `${kind}: the leader shows the pool`);
     assert.equal(four[0].atk, one[0].atk);
     assert.equal(four[0].def, one[0].def);

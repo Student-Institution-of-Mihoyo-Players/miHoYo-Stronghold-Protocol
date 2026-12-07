@@ -25,17 +25,21 @@ export const IMPORTED_ASSET_PATH = /^\/(?:assets|fonts|media)\/~[0-9a-f]{16}\//;
  * @param {string} [pageOrigin]
  */
 export function shouldServeImportedAsset(request, pageOrigin) {
-  const method = typeof request === 'string' ? 'GET' : (request?.method || 'GET');
+  const method = typeof request === 'string' ? 'GET' : request?.method || 'GET';
   if (String(method).toUpperCase() !== 'GET') return false;
   if (request && typeof request === 'object' && request.headers) {
     const headers = request.headers;
-    const range = typeof headers.get === 'function' ? headers.get('range') : (headers.range || headers.Range);
+    const range = typeof headers.get === 'function' ? headers.get('range') : headers.range || headers.Range;
     if (range) return false;
   }
   const raw = typeof request === 'string' ? request : request?.url;
   if (!raw || !pageOrigin) return false;
   let url;
-  try { url = new URL(raw, pageOrigin); } catch { return false; }
+  try {
+    url = new URL(raw, pageOrigin);
+  } catch {
+    return false;
+  }
   if (url.origin !== pageOrigin) return false;
   return IMPORTED_ASSET_PATH.test(url.pathname);
 }
@@ -43,7 +47,8 @@ export function shouldServeImportedAsset(request, pageOrigin) {
 /** Why import is unavailable, or `{ ok: true }` on a secure context that has the APIs. */
 export function importSupport(nav = globalThis.navigator, secure = globalThis.isSecureContext) {
   if (!secure) return { ok: false, reason: 'insecure' };
-  if (!nav?.serviceWorker || !globalThis.caches || !globalThis.crypto?.subtle) return { ok: false, reason: 'unsupported' };
+  if (!nav?.serviceWorker || !globalThis.caches || !globalThis.crypto?.subtle)
+    return { ok: false, reason: 'unsupported' };
   return { ok: true };
 }
 
@@ -54,12 +59,17 @@ export function importSupport(nav = globalThis.navigator, secure = globalThis.is
  */
 export function registerImportedAssetWorker(nav = globalThis.navigator, secure = globalThis.isSecureContext) {
   if (!secure || !nav?.serviceWorker?.register) return Promise.resolve(false);
-  return nav.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(() => true, () => false);
+  return nav.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(
+    () => true,
+    () => false,
+  );
 }
 
 /** Content-Type stored with an imported response, chosen from the URL the game will request. */
 export function contentTypeFor(url) {
-  const path = String(url || '').split('?')[0].toLowerCase();
+  const path = String(url || '')
+    .split('?')[0]
+    .toLowerCase();
   if (path.endsWith('.png')) return 'image/png';
   if (path.endsWith('.jpg') || path.endsWith('.jpeg')) return 'image/jpeg';
   if (path.endsWith('.webp')) return 'image/webp';
@@ -80,18 +90,24 @@ export function contentTypeFor(url) {
 /** Put one body at each URL. Each put gets its own copy: Cache Storage consumes the body. */
 export async function putImportedAsset(cache, urls, bytes, typeFor = contentTypeFor) {
   const body = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  await Promise.all([...urls].map((url) => {
-    const copy = body.slice();
-    const response = new Response(copy, {
-      status: 200,
-      headers: { 'Content-Type': typeFor(url) },
-    });
-    return cache.put(url, response);
-  }));
+  await Promise.all(
+    [...urls].map((url) => {
+      const copy = body.slice();
+      const response = new Response(copy, {
+        status: 200,
+        headers: { 'Content-Type': typeFor(url) },
+      });
+      return cache.put(url, response);
+    }),
+  );
 }
 
 function pathnameOf(url) {
-  try { return new URL(url, 'http://localhost').pathname; } catch { return ''; }
+  try {
+    return new URL(url, 'http://localhost').pathname;
+  } catch {
+    return '';
+  }
 }
 
 /**
@@ -139,7 +155,7 @@ export async function listImportedPaths(cachesApi = globalThis.caches) {
   if (!cachesApi?.open) return new Set();
   try {
     const cache = await cachesApi.open(IMPORTED_ASSET_CACHE);
-    return (await readImportIndex(cache)) ?? await keyPaths(cache);
+    return (await readImportIndex(cache)) ?? (await keyPaths(cache));
   } catch {
     return new Set();
   }
@@ -158,12 +174,20 @@ export async function addImportedPaths(cache, paths) {
 async function addToImportIndex(cache, paths) {
   let all = await readImportIndex(cache);
   if (!all) {
-    try { all = await keyPaths(cache); } catch { all = new Set(); }
+    try {
+      all = await keyPaths(cache);
+    } catch {
+      all = new Set();
+    }
   }
   for (const p of paths) if (typeof p === 'string' && p && p !== IMPORTED_INDEX_URL) all.add(p);
-  await cache.put(IMPORTED_INDEX_URL, new Response(JSON.stringify([...all].sort()), {
-    status: 200, headers: { 'Content-Type': 'application/json' },
-  }));
+  await cache.put(
+    IMPORTED_INDEX_URL,
+    new Response(JSON.stringify([...all].sort()), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
 }
 
 /**
@@ -224,22 +248,34 @@ export async function pruneImportedPaths(wanted, cachesApi = globalThis.caches) 
 async function pruneImportIndex(wanted, cachesApi) {
   const cache = await cachesApi.open(IMPORTED_ASSET_CACHE);
   // no index yet: the keys, when Cache.keys() still answers (a whole pack always wrote an index)
-  const stored = (await readImportIndex(cache)) ?? await keyPaths(cache);
+  const stored = (await readImportIndex(cache)) ?? (await keyPaths(cache));
   const stale = [...stored].filter((p) => !wanted.has(p));
   const kept = [...stored].filter((p) => wanted.has(p));
-  let removed = 0, removedFiles = 0;
+  let removed = 0,
+    removedFiles = 0;
   for (let i = 0; i < stale.length; i += 32) {
-    await Promise.all(stale.slice(i, i + 32).map(async (p) => {
-      let gone;
-      try { gone = await cache.delete(p); } catch { kept.push(p); return; }
-      if (!gone) return; // listed but absent: it leaves the index
-      removed++;
-      if (p.startsWith('/assets/') || p.startsWith('/fonts/')) removedFiles++;
-    }));
+    await Promise.all(
+      stale.slice(i, i + 32).map(async (p) => {
+        let gone;
+        try {
+          gone = await cache.delete(p);
+        } catch {
+          kept.push(p);
+          return;
+        }
+        if (!gone) return; // listed but absent: it leaves the index
+        removed++;
+        if (p.startsWith('/assets/') || p.startsWith('/fonts/')) removedFiles++;
+      }),
+    );
   }
-  await cache.put(IMPORTED_INDEX_URL, new Response(JSON.stringify(kept.sort()), {
-    status: 200, headers: { 'Content-Type': 'application/json' },
-  }));
+  await cache.put(
+    IMPORTED_INDEX_URL,
+    new Response(JSON.stringify(kept.sort()), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
   return { removed, removedFiles, kept: kept.length };
 }
 

@@ -14,7 +14,13 @@ export class RoomWorkerPool {
     if (!Number.isInteger(totalWorkers) || totalWorkers < 1 || totalWorkers > 32) {
       throw new RangeError('room worker total must be 1..32');
     }
-    this.pool = new SimulationPool({ data, size: totalWorkers, maxQueue, timeoutMs, ...(workerUrl ? { workerUrl } : {}) });
+    this.pool = new SimulationPool({
+      data,
+      size: totalWorkers,
+      maxQueue,
+      timeoutMs,
+      ...(workerUrl ? { workerUrl } : {}),
+    });
     /** The rooms (or standalone match keys) currently holding work here — bookkeeping for stats(), never a scheduling hint. */
     this.rooms = new Set();
     this.closed = false;
@@ -30,10 +36,14 @@ export class RoomWorkerPool {
   }
 
   /** Submit through the same object startServer passes to Match. */
-  submit(type, payload, options) { return this.pool.submit(type, payload, options); }
+  submit(type, payload, options) {
+    return this.pool.submit(type, payload, options);
+  }
 
   /** How many keys a room's tasks can be told apart by: the pool itself does not. */
-  has(key) { return this.rooms.has(String(key || '')); }
+  has(key) {
+    return this.rooms.has(String(key || ''));
+  }
 
   release(key) {
     this.rooms.delete(String(key || ''));

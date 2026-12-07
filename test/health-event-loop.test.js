@@ -12,8 +12,17 @@ import { eventLoopSettings, createEventLoopSampler, LOOP_LOG_MAX, LOOP_WINDOW_MS
 
 /** A fake histogram with the same surface the sampler reads (ns values). */
 function fakeHistogram(samples) {
-  const h = { count: samples.length, min: Math.min(...samples), max: Math.max(...samples),
-    mean: samples.reduce((a, b) => a + b, 0) / samples.length, samples, reset() { this.count = 0; this.samples = []; } };
+  const h = {
+    count: samples.length,
+    min: Math.min(...samples),
+    max: Math.max(...samples),
+    mean: samples.reduce((a, b) => a + b, 0) / samples.length,
+    samples,
+    reset() {
+      this.count = 0;
+      this.samples = [];
+    },
+  };
   h.percentile = (p) => {
     if (!h.count) return 0;
     const sorted = [...h.samples].sort((a, b) => a - b);
@@ -29,7 +38,11 @@ test('the sampler is off by default and only SP_LOOP_SAMPLE=1 enables it', () =>
   assert.equal(eventLoopSettings({ SP_LOOP_SAMPLE: 'off' }).enabled, false);
   assert.equal(eventLoopSettings({ SP_LOOP_SAMPLE: 'junk' }).enabled, false, 'junk keeps the default');
   assert.equal(eventLoopSettings({ SP_LOOP_WINDOW_MS: '1000' }).windowMs, 1000);
-  assert.equal(eventLoopSettings({ SP_LOOP_WINDOW_MS: '10' }).windowMs, LOOP_WINDOW_MS, 'out of bounds keeps the default');
+  assert.equal(
+    eventLoopSettings({ SP_LOOP_WINDOW_MS: '10' }).windowMs,
+    LOOP_WINDOW_MS,
+    'out of bounds keeps the default',
+  );
 });
 
 test('the sampler works with no pool at all and never reaches /healthz', async () => {
@@ -59,7 +72,10 @@ test('the log stays bounded and drops the oldest lines', () => {
   const sampler = createEventLoopSampler({ log: { info: (m) => lines.push(m) }, windowMs: 1000, keep: 3 });
   for (let i = 0; i < 6; i++) sampler.report({ phase: `p${i}` });
   assert.equal(sampler.recent().length, 3, 'only the newest lines are kept');
-  assert.deepEqual(sampler.recent().map((l) => l.phase), ['p3', 'p4', 'p5']);
+  assert.deepEqual(
+    sampler.recent().map((l) => l.phase),
+    ['p3', 'p4', 'p5'],
+  );
   assert.ok(LOOP_LOG_MAX >= 3);
 });
 
@@ -75,8 +91,11 @@ test('percentiles come from the real histogram, so a stalled tick shows up', () 
 
 test('a real sampler observes the loop and stays quiet when it is closed', async () => {
   const lines = [];
-  const sampler = createEventLoopSampler({ log: { info: (m) => lines.push(m) }, windowMs: 30,
-    histogram: monitorEventLoopDelay({ resolution: 5 }) });
+  const sampler = createEventLoopSampler({
+    log: { info: (m) => lines.push(m) },
+    windowMs: 30,
+    histogram: monitorEventLoopDelay({ resolution: 5 }),
+  });
   sampler.start();
   await new Promise((r) => setTimeout(r, 90));
   sampler.stop();

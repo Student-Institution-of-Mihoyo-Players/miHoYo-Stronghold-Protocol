@@ -25,13 +25,27 @@ function gd() {
  */
 function uniteInput(board, unitsEnd) {
   const ps = {
-    playerId: 'p1', seat: 0,
+    playerId: 'p1',
+    seat: 0,
     board: new Map(board.map(([uid, kind], i) => [`10,${3 + i}`, { uid, kind }])),
     battleInput: ({ side, colOffset, carry }) => ({
-      playerId: 'p1', seat: 0, side, colOffset, bonds: {}, bandId: null, playerEffects: [],
+      playerId: 'p1',
+      seat: 0,
+      side,
+      colOffset,
+      bonds: {},
+      bandId: null,
+      playerEffects: [],
       units: board.map(([uid, kind, id, extra], i) => ({
-        uid, kind, ...(kind === 'token' ? { tokenId: id } : { chessId: id }), row: 10, col: 3 + i, dir: 'RIGHT', items: [],
-        ...(extra || {}), ...(carry.has(uid) ? { carryState: carry.get(uid) } : {}),
+        uid,
+        kind,
+        ...(kind === 'token' ? { tokenId: id } : { chessId: id }),
+        row: 10,
+        col: 3 + i,
+        dir: 'RIGHT',
+        items: [],
+        ...(extra || {}),
+        ...(carry.has(uid) ? { carryState: carry.get(uid) } : {}),
       })),
     }),
   };
@@ -42,7 +56,12 @@ function uniteInput(board, unitsEnd) {
 
 test('unite.js carry: HP ratio + SP for an operator (never skillActive), SP only for a summon on the field, down for a knocked-out operator', () => {
   const input = uniteInput(
-    [[1, 'chess', 't_run'], [2, 'token', 'tok'], [3, 'chess', 't_down'], [4, 'token', 'tok2']],
+    [
+      [1, 'chess', 't_run'],
+      [2, 'token', 'tok'],
+      [3, 'chess', 't_down'],
+      [4, 'token', 'tok2'],
+    ],
     [
       { uid: 1, hpPct: 0.4, sp: 0, skillActive: true, alive: true },
       { uid: 2, hpPct: 0.3, sp: 40, skillActive: false, alive: true },
@@ -71,17 +90,37 @@ test('an operator whose skill runs at the end of its own combat enters 联防 wi
   const defs = {
     chess: {
       // a 30 s skill (cost 10, ready at once) cast on the dummy in range: running when the own combat ends
-      t_run: chessRec({ id: 't_run', profession: 'SNIPER', rangeGrid: [[0, 0], [0, 1], [0, 2]], stats: { atk: 100 },
-        skill: { duration: 30, spCost: 10, initSp: 10, bb: { atk: 1 } } }),
+      t_run: chessRec({
+        id: 't_run',
+        profession: 'SNIPER',
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+          [0, 2],
+        ],
+        stats: { atk: 100 },
+        skill: { duration: 30, spCost: 10, initSp: 10, bb: { atk: 1 } },
+      }),
       // 2 charges of a cost-5 skill, nothing in range: both charges stored at the end (技力 10 = 2 × 5)
-      t_chg: chessRec({ id: 't_chg', profession: 'SNIPER', rangeGrid: [[0, 0]], stats: { atk: 100 },
-        skill: { duration: 5, spCost: 5, initSp: 0, maxChargeTime: 2, bb: { atk: 1 } } }),
+      t_chg: chessRec({
+        id: 't_chg',
+        profession: 'SNIPER',
+        rangeGrid: [[0, 0]],
+        stats: { atk: 100 },
+        skill: { duration: 5, spCost: 5, initSp: 0, maxChargeTime: 2, bb: { atk: 1 } },
+      }),
     },
     enemies: { e_dummy: enemyRec({ key: 'e_dummy', hp: 1e9, speed: 0 }) },
   };
   const own = makeBattle({
-    defs, content: 'generic', autoFinish: false, timeLimit: 60,
-    units: [{ uid: 1, chessId: 't_run', row: 10, col: 3 }, { uid: 2, chessId: 't_chg', row: 12, col: 3 }],
+    defs,
+    content: 'generic',
+    autoFinish: false,
+    timeLimit: 60,
+    units: [
+      { uid: 1, chessId: 't_run', row: 10, col: 3 },
+      { uid: 2, chessId: 't_chg', row: 12, col: 3 },
+    ],
     enemies: [{ key: 'e_dummy', pos: [10, 5] }],
   });
   own.runUntil(() => own.unit('t_run').skill.active, 10);
@@ -94,11 +133,18 @@ test('an operator whose skill runs at the end of its own combat enters 联防 wi
   assert.equal(own.unit('t_chg').skill.charges, 2);
   assert.equal(end(2).sp, 10, 'the official 技力: both charges (PRTS 技能 "当前技力上限等于该技能技力需求的X倍")');
 
-  const input = uniteInput([[1, 'chess', 't_run'], [2, 'chess', 't_chg']], unitsEnd);
+  const input = uniteInput(
+    [
+      [1, 'chess', 't_run'],
+      [2, 'chess', 't_chg'],
+    ],
+    unitsEnd,
+  );
   input.units[1].row = 12; // as on the own field
   const u = makeBattle({ kind: 'unite', defs, content: 'generic', autoFinish: false, players: [input] });
   u.step();
-  const run = u.unit('t_run'), chg = u.unit('t_chg');
+  const run = u.unit('t_run'),
+    chg = u.unit('t_chg');
   close(run.hpRatio, end(1).hpPct, 1e-6, 'HP ratio');
   assert.equal(run.skill.active, false, 'the skill enters 联防 switched off (it used to restart for free)');
   assert.equal(run.skill.activations, 0);
@@ -109,33 +155,85 @@ test('an operator whose skill runs at the end of its own combat enters 联防 wi
 
 test('a summon piece enters 联防 with its carried SP only (流形: SP set, HP full)', () => {
   // 缪尔赛思 (chess_char_6_11_a) and her board 流形 (token_10030_mlyss_wtrman: cost 100, initial SP 95)
-  const players = [{
-    playerId: 'p1', seat: 0, side: 'L', colOffset: 0, bonds: {}, bandId: null, playerEffects: [],
-    units: [
-      { uid: 1, kind: 'chess', chessId: 'chess_char_6_11_a', row: 10, col: 3, dir: 'RIGHT', items: [], carryState: { hpPct: 0.5, sp: 3 } },
-      { uid: 2, kind: 'token', tokenId: 'token_10030_mlyss_wtrman', ownerUid: 1, row: 10, col: 4, dir: 'RIGHT', carryState: { sp: 40, hpPct: 0.3 } },
-    ],
-  }];
+  const players = [
+    {
+      playerId: 'p1',
+      seat: 0,
+      side: 'L',
+      colOffset: 0,
+      bonds: {},
+      bandId: null,
+      playerEffects: [],
+      units: [
+        {
+          uid: 1,
+          kind: 'chess',
+          chessId: 'chess_char_6_11_a',
+          row: 10,
+          col: 3,
+          dir: 'RIGHT',
+          items: [],
+          carryState: { hpPct: 0.5, sp: 3 },
+        },
+        {
+          uid: 2,
+          kind: 'token',
+          tokenId: 'token_10030_mlyss_wtrman',
+          ownerUid: 1,
+          row: 10,
+          col: 4,
+          dir: 'RIGHT',
+          carryState: { sp: 40, hpPct: 0.3 },
+        },
+      ],
+    },
+  ];
   const h = makeBattle({ kind: 'unite', players, autoFinish: false });
   h.step();
   const tok = h.b.allyUnits.find((x) => x.uid === 2);
   assert.ok(tok && tok.alive && tok.deployed, 'the 流形 is on the field');
-  assert.ok(tok.skill.sp >= 40 && tok.skill.sp < 41, `its SP is the carried 40 (fresh it would be 95), got ${tok.skill.sp}`);
+  assert.ok(
+    tok.skill.sp >= 40 && tok.skill.sp < 41,
+    `its SP is the carried 40 (fresh it would be 95), got ${tok.skill.sp}`,
+  );
   close(tok.hp, tok.s.maxHp, 1e-6, 'a summon keeps no HP ratio (召唤物仅修改技力)');
 });
 
 test('联防: the carried SP is set after the deployment ("部署完成后…技力修改") — 独行 / 黄沙罗盘 deploy-time SP does not come on top; a later redeploy keeps it', () => {
-  const caster = (id, bonds = []) => chessRec({ id, bonds, profession: 'CASTER', stats: { maxHp: 1000, atk: 100 }, skill: { spCost: 40, initSp: 10, duration: 10 } });
+  const caster = (id, bonds = []) =>
+    chessRec({
+      id,
+      bonds,
+      profession: 'CASTER',
+      stats: { maxHp: 1000, atk: 100 },
+      skill: { spCost: 40, initSp: 10, duration: 10 },
+    });
   const cases = [
     // 独行 (bonds.json soloShip bb.sp 15: "初始技力+15") on its lone member
-    { name: '独行', unit: { chessId: 't_solo' }, defs: { t_solo: caster('t_solo', ['soloShip']) }, bonds: { soloShip: { count: 1, active: true, tier: 1, layers: 0 } }, gift: 15 },
+    {
+      name: '独行',
+      unit: { chessId: 't_solo' },
+      defs: { t_solo: caster('t_solo', ['soloShip']) },
+      bonds: { soloShip: { count: 1, active: true, tier: 1, layers: 0 } },
+      gift: 15,
+    },
     // 黄沙罗盘 (chess_item_6_07_e "初始技力+30")
-    { name: '黄沙罗盘', unit: { chessId: 't_comp', items: ['chess_item_6_07_e_a'] }, defs: { t_comp: caster('t_comp') }, bonds: {}, gift: 30 },
+    {
+      name: '黄沙罗盘',
+      unit: { chessId: 't_comp', items: ['chess_item_6_07_e_a'] },
+      defs: { t_comp: caster('t_comp') },
+      bonds: {},
+      gift: 30,
+    },
   ];
   for (const c of cases) {
     for (const sp of [0, 30]) {
       const h = makeBattle({
-        kind: 'unite', defs: { chess: c.defs }, bonds: c.bonds, autoFinish: false, timeLimit: 60,
+        kind: 'unite',
+        defs: { chess: c.defs },
+        bonds: c.bonds,
+        autoFinish: false,
+        timeLimit: 60,
         units: [{ ...c.unit, row: 10, col: 4, carryState: { hpPct: 0.5, sp } }],
       });
       h.b.start();

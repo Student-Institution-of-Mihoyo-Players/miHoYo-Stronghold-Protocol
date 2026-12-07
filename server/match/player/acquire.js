@@ -63,7 +63,8 @@ export class PlayerAcquire {
   acquireChess(chessId, { source = 'grant', toTemp = false, fromPool = true, silent = false } = {}) {
     const rec = this.gd.chess(chessId);
     // a DIY slot is only ever this player's own 自选 piece: a slot it has not filled has no body (甄选干员) to gain
-    if (!rec || (rec.isDiy && !rec.diyFor) || this.m.bondChoice?.picked === null || this.m.chessExcluded(rec)) return null;
+    if (!rec || (rec.isDiy && !rec.diyFor) || this.m.bondChoice?.picked === null || this.m.chessExcluded(rec))
+      return null;
     const base = this.gd.baseIdOf(chessId);
     const need = rec.isGolden ? this.gd.goldenCopies : 1;
     // the shared pool, or this player's stock of a slotted 自选 piece (player/diy.js poolOf)
@@ -106,10 +107,15 @@ export class PlayerAcquire {
     const need = this.gd.mergeCount(baseId);
     const goldenId = this.gd.goldenIdOf(baseId);
     if (!(need > 1) || !goldenId) return null;
-    const locs = this._chessLocations().filter((l) => !this.gd.isGolden(l.piece.id) && this.gd.baseIdOf(l.piece.id) === baseId);
+    const locs = this._chessLocations().filter(
+      (l) => !this.gd.isGolden(l.piece.id) && this.gd.baseIdOf(l.piece.id) === baseId,
+    );
     const consumed = [];
     if (incoming) consumed.push({ piece: incoming, area: 'new' });
-    for (const l of locs) { if (consumed.length >= need) break; consumed.push(l); }
+    for (const l of locs) {
+      if (consumed.length >= need) break;
+      consumed.push(l);
+    }
     if (consumed.length < need) return null;
     let copies = 0;
     const items = [];
@@ -125,11 +131,21 @@ export class PlayerAcquire {
     // decision of 2026-10-06; pieceRoundCount). Only the sale price carries over (carrySellPrice).
     copies += this.poolOf(baseId).take(baseId, Math.max(0, this.gd.goldenCopies - copies), { overdraw: true });
     const elite = this.newPiece('chess', goldenId, { poolCopies: copies });
-    carrySellPrice(elite, consumed.map((l) => l.piece), this.gd.sellPrice(goldenId));
+    carrySellPrice(
+      elite,
+      consumed.map((l) => l.piece),
+      this.gd.sellPrice(goldenId),
+    );
     // the copies are gone; a refresh dispatch that saw them still runs their 刷新时 特质 (effectsMeta.js _garrisons, #627)
     for (const l of consumed) if (l.area !== 'new') l.piece.mergedInto = elite.uid;
-    const deployed = consumed.filter((l) => l.key && !this.board.has(l.key)).map((l) => ({ key: l.key, dir: pieceDir(l.piece) }));
-    const toTile = (t) => { elite.dir = parseDir(t.dir) || 'RIGHT'; this.board.set(t.key, elite); return 'board'; };
+    const deployed = consumed
+      .filter((l) => l.key && !this.board.has(l.key))
+      .map((l) => ({ key: l.key, dir: pieceDir(l.piece) }));
+    const toTile = (t) => {
+      elite.dir = parseDir(t.dir) || 'RIGHT';
+      this.board.set(t.key, elite);
+      return 'board';
+    };
     const tile = mergeTile(deployed, (r, c) => this._legal(elite, r, c));
     const where = tile ? toTile(tile) : this.stow(elite, { allowTemp: true });
     for (const it of items) this.stow(it, { allowTemp: true });
@@ -144,7 +160,13 @@ export class PlayerAcquire {
     const rec = this.gd.chess(goldenId);
     const shown = rec ? this.fieldRecord(rec) || rec : null;
     this.m.tickerFor('GOLDEN_CHAR', [this.name, shown ? shown.name : goldenId], { playerId: this.playerId });
-    this.m.dispatch(this, 'onMerge', { kind: 'chess', piece: elite, baseId, consumed: consumed.map((l) => l.piece.uid), area: where });
+    this.m.dispatch(this, 'onMerge', {
+      kind: 'chess',
+      piece: elite,
+      baseId,
+      consumed: consumed.map((l) => l.piece.uid),
+      area: where,
+    });
     onMerge(this.m, this, { kind: 'chess' }); // AI bot says "害怕" on its 3rd chess merge of a round (enabled by default; SP_BOT_EMOTES=0 silences it)
     return elite;
   }
@@ -182,7 +204,8 @@ export class PlayerAcquire {
    */
   transformChess(piece, newId) {
     const loc = this.find(piece.uid);
-    if (!loc || loc.piece.kind !== 'chess' || !this.gd.chess(newId) || this.m.chessExcluded(this.gd.chess(newId))) return null;
+    if (!loc || loc.piece.kind !== 'chess' || !this.gd.chess(newId) || this.m.chessExcluded(this.gd.chess(newId)))
+      return null;
     // Remove the original carrier, its summons, and its pool occupation.
     this._detach(loc);
     this.removeTokensOf(piece.uid);
@@ -227,18 +250,27 @@ export class PlayerAcquire {
     const ro = this.gd.rewardOffer();
     const t = Number.isInteger(tier) ? tier : Math.min(this.shop.level + ro.tierOffset, ro.maxTier);
     // an offer never shows one operator twice, whoever built the list (user playtest #6 item 19)
-    let list = Array.isArray(ids) ? [...new Set(ids)].filter((id) => this.gd.chess(id) && !this.m.chessExcluded(this.gd.chess(id))) : null;
+    let list = Array.isArray(ids)
+      ? [...new Set(ids)].filter((id) => this.gd.chess(id) && !this.m.chessExcluded(this.gd.chess(id)))
+      : null;
     if (!list) {
       list = [];
       const fresh = (id) => !list.includes(id);
-      for (let i = 0; i < ro.count; i++) { // loop-cap: rewardOffer().count ≤ MAX_OFFER_SLOTS
+      for (let i = 0; i < ro.count; i++) {
+        // loop-cap: rewardOffer().count ≤ MAX_OFFER_SLOTS
         let id = null;
-        for (let tt = t; tt >= 1 && !id; tt--) id = this.m.pool.roll(this.m.rngShop, { tier: tt, filter: fresh, extra: this.diyStockEntries() });
+        for (let tt = t; tt >= 1 && !id; tt--)
+          id = this.m.pool.roll(this.m.rngShop, { tier: tt, filter: fresh, extra: this.diyStockEntries() });
         if (id) list.push(id);
       }
     }
     if (!list.length) return null;
-    const offer = { tier: t, source, label: typeof label === 'string' && label ? label : null, slots: list.slice(0, MAX_OFFER_SLOTS).map((id) => ({ kind: 'chess', id, price: ro.price, sold: false })) };
+    const offer = {
+      tier: t,
+      source,
+      label: typeof label === 'string' && label ? label : null,
+      slots: list.slice(0, MAX_OFFER_SLOTS).map((id) => ({ kind: 'chess', id, price: ro.price, sold: false })),
+    };
     if (Number.isInteger(picks) && picks > 1) offer.picks = Math.min(picks, offer.slots.length);
     this.offers.push(offer);
     this.dirty();
@@ -250,9 +282,16 @@ export class PlayerAcquire {
    * 'item' under its `label` (the effect's name; player report #6 after 0.1.0).
    */
   pushItemOffer(ids, { source = 'effect', tier = null, label = null, picks = null } = {}) {
-    const list = [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => this.gd.item(id) && this.m.itemPool.canGain(id)).slice(0, MAX_OFFER_SLOTS);
+    const list = [...new Set(Array.isArray(ids) ? ids : [])]
+      .filter((id) => this.gd.item(id) && this.m.itemPool.canGain(id))
+      .slice(0, MAX_OFFER_SLOTS);
     if (!list.length) return null;
-    const offer = { tier: Number.isInteger(tier) ? tier : null, source, label: typeof label === 'string' && label ? label : null, slots: list.map((id) => ({ kind: 'item', id, price: 0, sold: false })) };
+    const offer = {
+      tier: Number.isInteger(tier) ? tier : null,
+      source,
+      label: typeof label === 'string' && label ? label : null,
+      slots: list.map((id) => ({ kind: 'item', id, price: 0, sold: false })),
+    };
     if (Number.isInteger(picks) && picks > 1) offer.picks = Math.min(picks, offer.slots.length);
     this.offers.push(offer);
     this.dirty();
@@ -271,9 +310,14 @@ export class PlayerAcquire {
 
   _itemLocations(id) {
     const out = [];
-    for (let i = 0; i < this.temp.length; i++) if (this.temp[i] && this.temp[i].kind === 'item' && this.temp[i].id === id) out.push({ piece: this.temp[i], area: 'temp', idx: i });
-    for (let i = 0; i < this.hand.length; i++) if (this.hand[i] && this.hand[i].kind === 'item' && this.hand[i].id === id) out.push({ piece: this.hand[i], area: 'hand', idx: i });
-    for (const holder of this.allChess()) for (const it of holder.items || []) if (it.id === id) out.push({ piece: it, area: 'equipped', holder });
+    for (let i = 0; i < this.temp.length; i++)
+      if (this.temp[i] && this.temp[i].kind === 'item' && this.temp[i].id === id)
+        out.push({ piece: this.temp[i], area: 'temp', idx: i });
+    for (let i = 0; i < this.hand.length; i++)
+      if (this.hand[i] && this.hand[i].kind === 'item' && this.hand[i].id === id)
+        out.push({ piece: this.hand[i], area: 'hand', idx: i });
+    for (const holder of this.allChess())
+      for (const it of holder.items || []) if (it.id === id) out.push({ piece: it, area: 'equipped', holder });
     return out;
   }
 
@@ -298,7 +342,17 @@ export class PlayerAcquire {
    * is actually kept, record the copies that did not fit (`need` minus `left` before the gain). A failed stow or
    * merge records nothing. Fixed gift families stay unlimited without a debt entry. Every other grant still refuses.
    */
-  acquireItem(itemId, { source = 'grant', toTemp = false, silent = false, deferMerge = false, requirePool = true, displayed = false } = {}) {
+  acquireItem(
+    itemId,
+    {
+      source = 'grant',
+      toTemp = false,
+      silent = false,
+      deferMerge = false,
+      requirePool = true,
+      displayed = false,
+    } = {},
+  ) {
     const rec = this.gd.item(itemId);
     if (!rec) return null;
     // Only the fixed operator-gift families can overdraw. Several unrelated strategy grants also pass
@@ -373,7 +427,12 @@ export class PlayerAcquire {
       this.m.dispatchItem(this, loc.piece, holder, 'onDestroy', { item: loc.piece, holder, reason: 'fuse' });
     }
     this.stats.itemMerges++;
-    this.m.dispatch(this, 'onMerge', { kind: 'item', piece, itemId: incoming.id, consumed: consumed.map((l) => l.piece.uid) });
+    this.m.dispatch(this, 'onMerge', {
+      kind: 'item',
+      piece,
+      itemId: incoming.id,
+      consumed: consumed.map((l) => l.piece.uid),
+    });
     return piece;
   }
 
@@ -382,19 +441,29 @@ export class PlayerAcquire {
     const need = Number.isInteger(rec.upgradeNum) ? rec.upgradeNum : this.gd.itemMergeCount;
     const locs = this._itemLocations(itemId);
     const consumed = incoming ? [{ piece: incoming, area: 'new' }] : [];
-    for (const l of locs) { if (consumed.length >= need) break; consumed.push(l); }
+    for (const l of locs) {
+      if (consumed.length >= need) break;
+      consumed.push(l);
+    }
     if (consumed.length < need) return null;
     for (const l of consumed) if (l.area !== 'new') this._detach(l);
     const golden = this.newPiece('item', rec.upgradeChessId || rec.goldenId);
     this.stow(golden, { allowTemp: true });
     this.stats.itemMerges++;
-    this.m.dispatch(this, 'onMerge', { kind: 'item', piece: golden, itemId, consumed: consumed.map((l) => l.piece.uid) });
+    this.m.dispatch(this, 'onMerge', {
+      kind: 'item',
+      piece: golden,
+      itemId,
+      consumed: consumed.map((l) => l.piece.uid),
+    });
     return golden;
   }
 
   /** Drop deferMerge on owned items. pendingFusion stays until _fusePending consumes the component. */
   _clearDeferredItemMarks() {
-    const clear = (p) => { if (p && p.kind === 'item') delete p.deferMerge; };
+    const clear = (p) => {
+      if (p && p.kind === 'item') delete p.deferMerge;
+    };
     for (const p of this.hand) clear(p);
     for (const p of this.temp) clear(p);
     for (const holder of this.allChess()) for (const it of holder.items || []) clear(it);
@@ -410,7 +479,9 @@ export class PlayerAcquire {
   _fusePending() {
     if (!this.m?.itemPool) return false;
     const pending = [];
-    const take = (p) => { if (p && p.kind === 'item' && p.pendingFusion && !p.deferMerge) pending.push(p); };
+    const take = (p) => {
+      if (p && p.kind === 'item' && p.pendingFusion && !p.deferMerge) pending.push(p);
+    };
     for (const p of this.temp) take(p);
     for (const p of this.hand) take(p);
     for (const holder of this.allChess()) for (const it of holder.items || []) take(it);
@@ -422,11 +493,16 @@ export class PlayerAcquire {
         continue;
       }
       const result = this.gd.item(rec.fuseResult);
-      if (!result || result.itemType !== 'EQUIP') { delete piece.pendingFusion; continue; }
+      if (!result || result.itemType !== 'EQUIP') {
+        delete piece.pendingFusion;
+        continue;
+      }
       if (!this.m.itemPool.canGain(result.id)) continue;
       const self = this.find(piece.uid);
       if (!self) continue;
-      const partner = this._itemLocations(rec.fuseWith).find((loc) => loc.piece.uid !== piece.uid && !loc.piece.deferMerge);
+      const partner = this._itemLocations(rec.fuseWith).find(
+        (loc) => loc.piece.uid !== piece.uid && !loc.piece.deferMerge,
+      );
       if (!partner) continue;
       const consumed = [
         { piece, holder: self.holder || null },
@@ -443,10 +519,19 @@ export class PlayerAcquire {
       this.stow(out, { allowTemp: true });
       for (const loc of consumed) this.releaseItemStock(loc.piece);
       for (const loc of consumed) {
-        this.m.dispatchItem(this, loc.piece, loc.holder, 'onDestroy', { item: loc.piece, holder: loc.holder, reason: 'fuse' });
+        this.m.dispatchItem(this, loc.piece, loc.holder, 'onDestroy', {
+          item: loc.piece,
+          holder: loc.holder,
+          reason: 'fuse',
+        });
       }
       this.stats.itemMerges++;
-      this.m.dispatch(this, 'onMerge', { kind: 'item', piece: out, itemId: piece.id, consumed: consumed.map((l) => l.piece.uid) });
+      this.m.dispatch(this, 'onMerge', {
+        kind: 'item',
+        piece: out,
+        itemId: piece.id,
+        consumed: consumed.map((l) => l.piece.uid),
+      });
       return true;
     }
     return false;
@@ -465,7 +550,9 @@ export class PlayerAcquire {
     for (let guard = 0; guard < limit; guard++) {
       if (this._fusePending()) continue;
       const counts = new Map();
-      const scan = (p) => { if (p && p.kind === 'item' && this._itemMergeable(p.id)) counts.set(p.id, (counts.get(p.id) || 0) + 1); };
+      const scan = (p) => {
+        if (p && p.kind === 'item' && this._itemMergeable(p.id)) counts.set(p.id, (counts.get(p.id) || 0) + 1);
+      };
       for (const p of this.hand) scan(p);
       for (const p of this.temp) scan(p);
       for (const holder of this.allChess()) for (const it of holder.items || []) scan(it);
@@ -473,7 +560,10 @@ export class PlayerAcquire {
       for (const [id, n] of counts) {
         const rec = this.gd.item(id);
         const need = Number.isInteger(rec.upgradeNum) ? rec.upgradeNum : this.gd.itemMergeCount;
-        if (n >= need) { if (this._mergeItem(id, null)) did = true; break; }
+        if (n >= need) {
+          if (this._mergeItem(id, null)) did = true;
+          break;
+        }
       }
       if (!did) return;
     }

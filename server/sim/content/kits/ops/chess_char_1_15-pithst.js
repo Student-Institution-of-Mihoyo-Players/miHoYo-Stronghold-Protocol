@@ -37,14 +37,19 @@ function pithst(bb, chess, def) {
     trait: { priority: 'notBurst' },
     install(battle, unit) {
       if (!(ratio > 0)) return;
-      battle.on('damaged', (ctx) => {
-        const t = ctx.target, d = ctx.dmg;
-        // hasHp: a killing blow attaches nothing (the hook runs before battle.kill, see hasHp)
-        if (ctx.source !== unit || !t || t.side !== 'enemy' || !hasHp(t) || !(ctx.amount > 0)) return;
-        if (ctx.type === 'element' || ctx.type === 'elemental' || (d && d.tags && d.tags.includes('burst'))) return;
-        const amount = unit.s.atk * (isElite(t) ? ratioBoss : ratio);
-        for (const el of PITHST_ELEMENTS) elementDmg(battle, unit, t, el, amount, ['talent', 'pithst']);
-      }, { owner: unit });
+      battle.on(
+        'damaged',
+        (ctx) => {
+          const t = ctx.target,
+            d = ctx.dmg;
+          // hasHp: a killing blow attaches nothing (the hook runs before battle.kill, see hasHp)
+          if (ctx.source !== unit || !t || t.side !== 'enemy' || !hasHp(t) || !(ctx.amount > 0)) return;
+          if (ctx.type === 'element' || ctx.type === 'elemental' || (d && d.tags && d.tags.includes('burst'))) return;
+          const amount = unit.s.atk * (isElite(t) ? ratioBoss : ratio);
+          for (const el of PITHST_ELEMENTS) elementDmg(battle, unit, t, el, amount, ['talent', 'pithst']);
+        },
+        { owner: unit },
+      );
     },
   };
 }

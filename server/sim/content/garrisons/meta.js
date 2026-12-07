@@ -36,8 +36,17 @@
 import { garrisonUpgradeKey, nextGarrisonUpgrade } from '../../../../shared/garrisonUpgrades.js';
 import { metaBonds, frontPiece, behindPiece, distinctTiers } from '../support/meta.js';
 
-const ids = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : d);
+const ids = (s) =>
+  String(s ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+const num = (v, d = 0) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)
+      ? +v
+      : d;
 
 /** "（无需激活盟约）" → false; "使已激活的…" / "当前激活且…" / "自身已激活的盟约" → true. */
 export function requireActiveOf(g) {
@@ -46,15 +55,20 @@ export function requireActiveOf(g) {
   return /已激活|激活且/.test(d);
 }
 
-const bondOrder = (ctx) => (Array.isArray(ctx.gd && ctx.gd.bondIds) ? ctx.gd.bondIds : Object.keys(ctx.data.bonds || {}));
+const bondOrder = (ctx) =>
+  Array.isArray(ctx.gd && ctx.gd.bondIds) ? ctx.gd.bondIds : Object.keys(ctx.data.bonds || {});
 
 /** Active bond with the most layers (ties → bond data order), or null. */
 export function topActiveBondMeta(ctx) {
-  let best = null, bl = -1;
+  let best = null,
+    bl = -1;
   for (const id of bondOrder(ctx)) {
     if (!ctx.bondActive(id)) continue;
     const l = ctx.layers(id);
-    if (l > bl) { bl = l; best = id; }
+    if (l > bl) {
+      bl = l;
+      best = id;
+    }
   }
   return best;
 }
@@ -85,9 +99,13 @@ function rowCondition(ctx, me) {
   // Maintainer 2026-10-10, #473's official-game recording: Ptilopsis's copied Gladiia / Yu prep-start gifts skip
   // the three-in-a-row gate. This is not a general change to copying or to either original operator's condition.
   const from = ctx.source.copiedFrom;
-  if (from && ctx.source.garrison?.eventType === 'SERVER_PREP_START'
-    && ctx.chessRecord(me?.id)?.charId === 'char_128_plosis'
-    && ['char_474_glady', 'char_2026_yu'].includes(ctx.chessRecord(from.id)?.charId)) return true;
+  if (
+    from &&
+    ctx.source.garrison?.eventType === 'SERVER_PREP_START' &&
+    ctx.chessRecord(me?.id)?.charId === 'char_128_plosis' &&
+    ['char_474_glady', 'char_2026_yu'].includes(ctx.chessRecord(from.id)?.charId)
+  )
+    return true;
   if (bbStr.conditionkey === 'character_same_row') return sameRowCount(ctx, me) >= num(bb.check_count, 0);
   return true;
 }
@@ -107,7 +125,8 @@ H.SERVER_ADD_BOND_ACTIVATED_RANDOM = {
   run(ctx) {
     const active = bondOrder(ctx).filter((id) => ctx.bondActive(id));
     if (!active.length) return;
-    for (let i = 0; i < Math.min(10, num(ctx.source.bb.rand_count, 1)); i++) ctx.addLayers(ctx.rng.pick(active), num(ctx.source.bb.count), { requireActive: true });
+    for (let i = 0; i < Math.min(10, num(ctx.source.bb.rand_count, 1)); i++)
+      ctx.addLayers(ctx.rng.pick(active), num(ctx.source.bb.count), { requireActive: true });
   },
 };
 
@@ -117,8 +136,14 @@ H.SERVER_ADD_BOND_FRONT_ALL_LAYER = {
     if (!onBoard(me)) return;
     const dir = me.dir || 'RIGHT';
     for (const p of chessOnBoard(ctx)) {
-      const ahead = dir === 'UP' ? p.col === me.col && p.row > me.row : dir === 'DOWN' ? p.col === me.col && p.row < me.row
-        : dir === 'LEFT' ? p.row === me.row && p.col < me.col : p.row === me.row && p.col > me.col;
+      const ahead =
+        dir === 'UP'
+          ? p.col === me.col && p.row > me.row
+          : dir === 'DOWN'
+            ? p.col === me.col && p.row < me.row
+            : dir === 'LEFT'
+              ? p.row === me.row && p.col < me.col
+              : p.row === me.row && p.col > me.col;
       if (ahead) addAll(ctx, metaBonds(ctx, p), num(ctx.source.bb.count), true);
     }
   },
@@ -133,11 +158,23 @@ H.SERVER_ADD_BOND = {
     // the text grants 奇迹 once, so a bond already covered by the piece's SERVER_ADD_MULTIPLE_BOND is skipped.
     const rec = piece ? ctx.chessRecord(piece.id) : null;
     const covered = new Set();
-    for (const gid of (rec && Array.isArray(rec.garrisonIds) ? rec.garrisonIds : [])) {
+    for (const gid of rec && Array.isArray(rec.garrisonIds) ? rec.garrisonIds : []) {
       const g = ctx.gd.garrison(gid);
-      if (g && g !== garrison && g.effectType === 'SERVER_ADD_MULTIPLE_BOND' && g.eventType === garrison.eventType && g.desc === garrison.desc) for (const b of ids(g.bbStr && g.bbStr.bond)) covered.add(b);
+      if (
+        g &&
+        g !== garrison &&
+        g.effectType === 'SERVER_ADD_MULTIPLE_BOND' &&
+        g.eventType === garrison.eventType &&
+        g.desc === garrison.desc
+      )
+        for (const b of ids(g.bbStr && g.bbStr.bond)) covered.add(b);
     }
-    addAll(ctx, bonds.filter((b) => !covered.has(b)), num(bb.count), requireActiveOf(garrison));
+    addAll(
+      ctx,
+      bonds.filter((b) => !covered.has(b)),
+      num(bb.count),
+      requireActiveOf(garrison),
+    );
   },
 };
 
@@ -158,16 +195,27 @@ H.SERVER_ADD_BOND_METHOD = {
     // [ASSUMED] `max` caps this trigger's grant to each listed bond. Absent on 盟约 rows: those amounts stay as they were.
     const capped = (n) => ('max' in bb ? Math.min(n, num(bb.max, 0)) : n);
     switch (bbStr.add_method) {
-      case 'shoplv': addAll(ctx, bonds, capped(ctx.shopLevel() * multi), ra); break;
-      case 'round_gain_char': addAll(ctx, bonds, capped((ctx.roundStats().gainedChess | 0) * multi), ra); break;
-      case 'hand_count': addAll(ctx, bonds, capped(ctx.hand().filter((p) => p && p.kind === 'chess').length * multi), ra); break;
-      case 'same_row': addAll(ctx, bonds, capped(sameRowCount(ctx, me) * multi), ra); break;
+      case 'shoplv':
+        addAll(ctx, bonds, capped(ctx.shopLevel() * multi), ra);
+        break;
+      case 'round_gain_char':
+        addAll(ctx, bonds, capped((ctx.roundStats().gainedChess | 0) * multi), ra);
+        break;
+      case 'hand_count':
+        addAll(ctx, bonds, capped(ctx.hand().filter((p) => p && p.kind === 'chess').length * multi), ra);
+        break;
+      case 'same_row':
+        addAll(ctx, bonds, capped(sameRowCount(ctx, me) * multi), ra);
+        break;
       case 'same_bond_diff_lv':
         // V1's garrison_53 text names both bonds although its blackboard names only Victoria.
-        if (ctx.data.config?.season === 'act1autochess' && /^garrison_53_[ab]$/.test(ctx.source.garrisonId)) bonds.push('miraShip');
-        for (const b of bonds) addAll(ctx, [b], capped(distinctTiers(ctx, (p) => metaBonds(ctx, p).includes(b)).size * multi), ra);
+        if (ctx.data.config?.season === 'act1autochess' && /^garrison_53_[ab]$/.test(ctx.source.garrisonId))
+          bonds.push('miraShip');
+        for (const b of bonds)
+          addAll(ctx, [b], capped(distinctTiers(ctx, (p) => metaBonds(ctx, p).includes(b)).size * multi), ra);
         break;
-      default: break;
+      default:
+        break;
     }
   },
 };
@@ -218,7 +266,9 @@ H.SERVER_ADD_BOND_POSITION = {
     const other = bbStr.dir === 'behind' ? behindPiece(ctx, me) : frontPiece(ctx, me);
     const targets = [me];
     if (other && other.kind === 'chess' && other.uid !== me.uid) targets.push(other);
-    for (const t of targets) for (const b of metaBonds(ctx, t)) if (ctx.bondActive(b)) ctx.addLayers(b, num(bb.count), { requireActive: true });
+    for (const t of targets)
+      for (const b of metaBonds(ctx, t))
+        if (ctx.bondActive(b)) ctx.addLayers(b, num(bb.count), { requireActive: true });
   },
 };
 
@@ -285,7 +335,9 @@ H.SERVER_GAIN_EQUIP = {
 };
 
 H.SERVER_GAIN_FREE_REFRESH_COUNT = {
-  run(ctx) { ctx.grantFreeRefresh(num(ctx.source.bb.count, 1)); },
+  run(ctx) {
+    ctx.grantFreeRefresh(num(ctx.source.bb.count, 1));
+  },
 };
 
 H.SERVER_GAIN_RANDOM_EQUIP_CHESS_IN_POOL = {
@@ -304,13 +356,24 @@ H.SERVER_GAIN_RANDOM_EQUIP_CHESS_IN_POOL = {
 /** Weighted item roll of an equip pool; elite garrisons use the pool's `goldenWeights` when present. */
 function rollEquip(ctx, poolId, golden) {
   const pool = ctx.data.choices && ctx.data.choices.pools ? ctx.data.choices.pools[poolId] : null;
-  if (golden && pool && Array.isArray(pool.weighted) && Array.isArray(pool.goldenWeights) && pool.goldenWeights.length === pool.weighted.length) {
-    const pairs = pool.weighted.map((x, i) => [x[0], Math.max(0, num(pool.goldenWeights[i]))]).filter(([id, w]) => w > 0 && ctx.gd.item(id));
+  if (
+    golden &&
+    pool &&
+    Array.isArray(pool.weighted) &&
+    Array.isArray(pool.goldenWeights) &&
+    pool.goldenWeights.length === pool.weighted.length
+  ) {
+    const pairs = pool.weighted
+      .map((x, i) => [x[0], Math.max(0, num(pool.goldenWeights[i]))])
+      .filter(([id, w]) => w > 0 && ctx.gd.item(id));
     let total = 0;
     for (const [, w] of pairs) total += w;
     if (total > 0) {
       let r = ctx.rng() * total;
-      for (const [id, w] of pairs) { r -= w; if (r < 0) return id; }
+      for (const [id, w] of pairs) {
+        r -= w;
+        if (r < 0) return id;
+      }
       return pairs[pairs.length - 1][0];
     }
   }
@@ -353,18 +416,23 @@ export function mostBondRules(g) {
   return { noSelf: /自身除外|无法获得自身/.test(d), capped: true };
 }
 
-const baseOf = (ctx, id) => (typeof ctx.gd?.baseIdOf === 'function' ? ctx.gd.baseIdOf(id) : String(id ?? '').replace(/_[ab]$/, ''));
+const baseOf = (ctx, id) =>
+  typeof ctx.gd?.baseIdOf === 'function' ? ctx.gd.baseIdOf(id) : String(id ?? '').replace(/_[ab]$/, '');
 
 H.SERVER_MOST_BOND = {
   run(ctx) {
     if (!rowCondition(ctx, selfView(ctx))) return;
     // Official sale captures with 3 绝技 / 2 助力 grant 罗比菈塔: counting-only bonds have no member candidates.
     const sold = ctx.source.garrison?.eventType === 'SERVER_CHESS_SOLD';
-    let best = [], bc = 0;
+    let best = [],
+      bc = 0;
     for (const id of bondOrder(ctx)) {
       if (sold && ctx.gd.bond(id)?.countMode === 'BOARD_ALL_CHESS') continue;
       const c = ctx.bondCount(id);
-      if (c > bc) { bc = c; best = [id]; } else if (c === bc && c > 0) best.push(id);
+      if (c > bc) {
+        bc = c;
+        best = [id];
+      } else if (c === bc && c > 0) best.push(id);
     }
     const order = best.length > 1 ? ctx.rng.shuffle(best.slice()) : best;
     const { noSelf, capped } = mostBondRules(ctx.source.garrison);
@@ -379,7 +447,9 @@ H.SERVER_MOST_BOND = {
 };
 
 H.SERVER_ONCE_GOLD = {
-  run(ctx) { ctx.addPendingFunds(num(ctx.source.bb.count)); },
+  run(ctx) {
+    ctx.addPendingFunds(num(ctx.source.bb.count));
+  },
 };
 
 H.SERVER_ONCE_GOLD_WITH_BOND_CONDITION = {
@@ -398,7 +468,8 @@ H.SERVER_SELL_CHESS_GAIN_SPECIAL_GOODS = {
     const tier = pool && Number.isInteger(pool.tier) ? pool.tier : null;
     const count = Math.max(1, num(ctx.gd.rewardOffer ? ctx.gd.rewardOffer().count : 3, 3));
     const list = [];
-    for (let i = 0; i < count * 4 && list.length < count; i++) { // loop-cap: 4 × rewardOffer().count (≤ MAX_OFFER_SLOTS)
+    for (let i = 0; i < count * 4 && list.length < count; i++) {
+      // loop-cap: 4 × rewardOffer().count (≤ MAX_OFFER_SLOTS)
       const r = ctx.rollPool(poolId);
       if (r && r.kind === 'chess' && !list.includes(r.id)) list.push(r.id);
     }
@@ -413,7 +484,9 @@ H.SERVER_SELL_CHESS_GAIN_SPECIAL_GOODS = {
 
 const garrisonsOfPiece = (ctx, piece) => {
   const rec = piece ? ctx.chessRecord(piece.id) : null;
-  return (rec && Array.isArray(rec.garrisonIds) ? rec.garrisonIds : []).map((gid) => ctx.gd.garrison(gid)).filter(Boolean);
+  return (rec && Array.isArray(rec.garrisonIds) ? rec.garrisonIds : [])
+    .map((gid) => ctx.gd.garrison(gid))
+    .filter(Boolean);
 };
 const hasEvent = (ctx, piece, eventType) => garrisonsOfPiece(ctx, piece).some((g) => g.eventType === eventType);
 
@@ -423,14 +496,21 @@ const hasEvent = (ctx, piece, eventType) => garrisonsOfPiece(ctx, piece).some((g
  * Returns the number of garrison effects run.
  */
 export function runGarrisonsOf(ctx, piece, eventType, { asPiece = null } = {}) {
-  if (!ctx || typeof ctx.triggerGarrisons !== 'function' || !piece || piece.kind !== 'chess' || !Number.isInteger(piece.uid)) return 0;
+  if (
+    !ctx ||
+    typeof ctx.triggerGarrisons !== 'function' ||
+    !piece ||
+    piece.kind !== 'chess' ||
+    !Number.isInteger(piece.uid)
+  )
+    return 0;
   const opts = asPiece && Number.isInteger(asPiece.uid) ? { asUid: asPiece.uid } : {};
   return ctx.triggerGarrisons(piece.uid, eventType, opts) | 0;
 }
 
 /** Run the 获得时 (SERVER_GAIN) garrisons of an owned chess piece once more (×投资人). Returns the effects run. */
 export function triggerGainEffects(ctx, piece) {
-  const p = piece && Number.isInteger(piece.uid) && piece.uid > 0 ? (ctx.piece(piece.uid) || piece) : piece;
+  const p = piece && Number.isInteger(piece.uid) && piece.uid > 0 ? ctx.piece(piece.uid) || piece : piece;
   if (!p || p.kind !== 'chess') return 0;
   return runGarrisonsOf(ctx, p, 'SERVER_GAIN');
 }
@@ -450,7 +530,7 @@ H.SERVER_TRIGGER_ANOTHER = {
       return;
     }
     const cands = chessOnBoard(ctx).filter((p) => (!self || p.uid !== self.uid) && hasEvent(ctx, p, event));
-    cands.sort((a, b) => (b.row - a.row) || (b.col - a.col));
+    cands.sort((a, b) => b.row - a.row || b.col - a.col);
     if (cands.length) runGarrisonsOf(ctx, cands[0], event);
   },
 };
@@ -486,10 +566,14 @@ function copyFront(ctx, eventType, selfKey) {
 }
 
 H.SERVER_FRONT_SAME_EFFECT_PREP_FIN = {
-  run(ctx) { copyFront(ctx, 'SERVER_PREP_FIN', 'SERVER_FRONT_SAME_EFFECT_PREP_FIN'); },
+  run(ctx) {
+    copyFront(ctx, 'SERVER_PREP_FIN', 'SERVER_FRONT_SAME_EFFECT_PREP_FIN');
+  },
 };
 H.SERVER_FRONT_SAME_EFFECT_PREP_START = {
-  run(ctx) { copyFront(ctx, 'SERVER_PREP_START', 'SERVER_FRONT_SAME_EFFECT_PREP_START'); },
+  run(ctx) {
+    copyFront(ctx, 'SERVER_PREP_START', 'SERVER_FRONT_SAME_EFFECT_PREP_START');
+  },
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -634,13 +718,14 @@ H.SERVER_ADD_ACTIVATED_BOND_BY_ALIVE_CHAR = {
     const { bb, bbStr, piece } = ctx.source;
     const living = livingOperators(ctx, ev);
     if (!(living > 0)) return;
-    const counted = ('max_count' in bb) ? Math.min(living, num(bb.max_count, 0)) : living;
+    const counted = 'max_count' in bb ? Math.min(living, num(bb.max_count, 0)) : living;
     const n = counted * num(bb.count, 0);
     if (!(n > 0)) return;
     const listed = ids(bbStr.bond);
-    const bonds = listed.length === 1 && listed[0] === 'SELF'
-      ? metaBonds(ctx, piece).filter((b) => ctx.bondActive(b))
-      : listed.filter((b) => ctx.bondActive(b));
+    const bonds =
+      listed.length === 1 && listed[0] === 'SELF'
+        ? metaBonds(ctx, piece).filter((b) => ctx.bondActive(b))
+        : listed.filter((b) => ctx.bondActive(b));
     addAll(ctx, bonds, n, true);
   },
 };
@@ -725,7 +810,6 @@ H.SERVER_ADD_BOND_BOARD_EQUIP_CHAR = {
     }
   },
 };
-
 
 /** effectKey → handler (the registered objects). */
 export const HANDLERS = Object.freeze(H);

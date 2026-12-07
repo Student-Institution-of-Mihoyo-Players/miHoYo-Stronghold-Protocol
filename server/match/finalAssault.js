@@ -72,12 +72,17 @@ export function pairPlayers(alive, rng, previous = null) {
   const groups = [];
   let singles;
   if (Array.isArray(previous)) {
-    const remaining = new Map(sorted.map(p => [p.playerId, p]));
+    const remaining = new Map(sorted.map((p) => [p.playerId, p]));
     singles = [];
     for (const ids of previous) {
       const group = [];
-      for (const id of ids) if (remaining.has(id)) { group.push(remaining.get(id)); remaining.delete(id); }
-      if (group.length === 2) groups.push(group); else singles.push(...group);
+      for (const id of ids)
+        if (remaining.has(id)) {
+          group.push(remaining.get(id));
+          remaining.delete(id);
+        }
+      if (group.length === 2) groups.push(group);
+      else singles.push(...group);
     }
     singles.push(...remaining.values());
   } else singles = sorted.length > 1 ? rng.shuffle(sorted) : sorted;
@@ -92,11 +97,14 @@ export function bossPoolHp(gd, bossId, aliveCount) {
   // 规程's per-mode pool first (GameData.bossPoolHp)
   let base = Number.isFinite(boss?.bloodByMode?.[gd.modeId]) ? boss.bloodByMode[gd.modeId] : null;
   if (base == null && boss && boss.bloodPoint && Number.isFinite(boss.bloodPoint[diff])) base = boss.bloodPoint[diff];
-  if (base == null && boss && boss.bloodPoint) base = Object.values(boss.bloodPoint).find((v) => Number.isFinite(v)) ?? null;
+  if (base == null && boss && boss.bloodPoint)
+    base = Object.values(boss.bloodPoint).find((v) => Number.isFinite(v)) ?? null;
   if (base == null) base = 500000;
   const tune = typeof gd.bossHpMul === 'function' ? gd.bossHpMul(bossId) : 1;
-  const share = typeof gd.bossPoolShare === 'function' ? gd.bossPoolShare(aliveCount)
-    : bossPoolShareOf(gd.mode && gd.mode.bossHpScale, gd.config && gd.config.bossHpScale, !!gd.isSolo, aliveCount);
+  const share =
+    typeof gd.bossPoolShare === 'function'
+      ? gd.bossPoolShare(aliveCount)
+      : bossPoolShareOf(gd.mode && gd.mode.bossHpScale, gd.config && gd.config.bossHpScale, !!gd.isSolo, aliveCount);
   return Math.max(1, Math.round(base * share * tune));
 }
 
@@ -120,7 +128,11 @@ export class SharedBossPool {
     this.hp -= dealt; // exactly 0 when the rest is taken (x − x): no float dust
     if (playerId != null) this.byPlayer.set(playerId, (this.byPlayer.get(playerId) || 0) + dealt);
     if (this.onHit) {
-      try { this.onHit(playerId, dealt); } catch { /* reported by the caller */ }
+      try {
+        this.onHit(playerId, dealt);
+      } catch {
+        /* reported by the caller */
+      }
     }
     return dealt;
   }
@@ -156,9 +168,15 @@ export class CreditPool {
     this.onCredit = onCredit;
   }
 
-  get hp() { return this.pool.hp; }
-  set hp(v) { /* the sim's fallback path writes hp only when damage() threw; the real pool is never written here */ void v; }
-  get maxHp() { return this.pool.maxHp; }
+  get hp() {
+    return this.pool.hp;
+  }
+  set hp(v) {
+    /* the sim's fallback path writes hp only when damage() threw; the real pool is never written here */ void v;
+  }
+  get maxHp() {
+    return this.pool.maxHp;
+  }
 
   /**
    * Replay-aware hit accounting for server takeover: `credited` is the new damage applied to the
@@ -178,12 +196,21 @@ export class CreditPool {
     if (credit > 0) {
       const poolBefore = this.pool.hp;
       const raw = this.pool.damage(playerId, credit);
-      dealt = Number.isFinite(raw) ? Math.max(0, raw)
-        : (Number.isFinite(this.pool.hp) ? Math.max(0, poolBefore - this.pool.hp) : 0);
+      dealt = Number.isFinite(raw)
+        ? Math.max(0, raw)
+        : Number.isFinite(this.pool.hp)
+          ? Math.max(0, poolBefore - this.pool.hp)
+          : 0;
     }
     const removed = ackedSlice + dealt;
     this.cum = before + removed;
-    if (dealt > 0 && this.onCredit) { try { this.onCredit(playerId, dealt); } catch { /* reported by the caller */ } }
+    if (dealt > 0 && this.onCredit) {
+      try {
+        this.onCredit(playerId, dealt);
+      } catch {
+        /* reported by the caller */
+      }
+    }
     return { credited: dealt, removed };
   }
 

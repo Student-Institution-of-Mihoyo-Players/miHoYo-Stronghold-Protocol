@@ -30,9 +30,30 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 
 /** startServer() options handed on to net.js Network / lobby.js Lobby (an absent one keeps that module's default). */
-const NET_OPTION_KEYS = ['reconnectWindowMs', 'heartbeatMs', 'helloTimeoutMs', 'ratePerSec', 'rateBurst', 'maxConnections', 'maxOnline', 'abuseDropsPerSec',
-  'maxConnectionsPerAddr', 'heavyPerSec', 'heavyBurst', 'trustProxy'];
-const LOBBY_OPTION_KEYS = ['lobbyGraceMs', 'maxRooms', 'maxRoomsPerAddr', 'maxMatchesPerAddr', 'resyncMinGapMs', 'soloReconnectWindowMs', 'versionVoteMs', 'versionRetryMs'];
+const NET_OPTION_KEYS = [
+  'reconnectWindowMs',
+  'heartbeatMs',
+  'helloTimeoutMs',
+  'ratePerSec',
+  'rateBurst',
+  'maxConnections',
+  'maxOnline',
+  'abuseDropsPerSec',
+  'maxConnectionsPerAddr',
+  'heavyPerSec',
+  'heavyBurst',
+  'trustProxy',
+];
+const LOBBY_OPTION_KEYS = [
+  'lobbyGraceMs',
+  'maxRooms',
+  'maxRoomsPerAddr',
+  'maxMatchesPerAddr',
+  'resyncMinGapMs',
+  'soloReconnectWindowMs',
+  'versionVoteMs',
+  'versionRetryMs',
+];
 
 /**
  * Bind address used when neither the `host` option nor `HOST` says otherwise: one dual-stack socket, so the server
@@ -50,7 +71,7 @@ export const DEFAULT_BIND_HOST = '::';
  */
 export function listenAddress(opts) {
   const port = opts.port ?? (process.env.PORT != null && process.env.PORT !== '' ? Number(process.env.PORT) : 3000);
-  const host = (opts.host || process.env.HOST) || DEFAULT_BIND_HOST;
+  const host = opts.host || process.env.HOST || DEFAULT_BIND_HOST;
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new RangeError(`invalid PORT ${port}`);
   return { port, host };
 }
@@ -93,11 +114,14 @@ export function serveDirs(opts) {
  */
 export function assetIndexOptionsFrom(opts, publicDir) {
   if (opts.assetIndex === false) return null;
-  const env = String(process.env.SP_ASSET_INDEX ?? '').trim().toLowerCase();
+  const env = String(process.env.SP_ASSET_INDEX ?? '')
+    .trim()
+    .toLowerCase();
   if (opts.assetIndex == null && ['0', 'off', 'false', 'no'].includes(env)) return null;
   const o = typeof opts.assetIndex === 'object' && opts.assetIndex ? opts.assetIndex : {};
   const own = path.resolve(publicDir) === path.join(ROOT, 'public');
-  const cacheFile = o.cacheFile !== undefined ? o.cacheFile : (own ? path.join(ROOT, '.cache', 'asset-hashes.json') : null);
+  const cacheFile =
+    o.cacheFile !== undefined ? o.cacheFile : own ? path.join(ROOT, '.cache', 'asset-hashes.json') : null;
   return { cacheFile, ...(Number.isFinite(o.delayMs) ? { delayMs: o.delayMs } : {}) };
 }
 
@@ -153,9 +177,17 @@ export function lobbyOptionsFrom(opts, log = null) {
 }
 
 /** Socket caps that SP_MAX_CONNECTIONS / SP_MAX_CONNECTIONS_PER_ADDR may override (net.js). */
-const NET_LIMIT_ENV = [['maxConnections', 'SP_MAX_CONNECTIONS'], ['maxConnectionsPerAddr', 'SP_MAX_CONNECTIONS_PER_ADDR'], ['maxOnline', 'SP_MAX_ONLINE']];
+const NET_LIMIT_ENV = [
+  ['maxConnections', 'SP_MAX_CONNECTIONS'],
+  ['maxConnectionsPerAddr', 'SP_MAX_CONNECTIONS_PER_ADDR'],
+  ['maxOnline', 'SP_MAX_ONLINE'],
+];
 /** Room / match caps that SP_MAX_ROOMS / SP_MAX_ROOMS_PER_ADDR / SP_MAX_MATCHES_PER_ADDR may override (lobby.js). */
-const LOBBY_LIMIT_ENV = [['maxRooms', 'SP_MAX_ROOMS'], ['maxRoomsPerAddr', 'SP_MAX_ROOMS_PER_ADDR'], ['maxMatchesPerAddr', 'SP_MAX_MATCHES_PER_ADDR']];
+const LOBBY_LIMIT_ENV = [
+  ['maxRooms', 'SP_MAX_ROOMS'],
+  ['maxRoomsPerAddr', 'SP_MAX_ROOMS_PER_ADDR'],
+  ['maxMatchesPerAddr', 'SP_MAX_MATCHES_PER_ADDR'],
+];
 
 /**
  * One limit out of the environment: an empty or absent value keeps `fallback`; an unusable one warns and keeps it too,
@@ -201,7 +233,7 @@ export function versionsFrom(opts, log = null) {
   const o = opts.versions && typeof opts.versions === 'object' ? opts.versions : {};
   const envList = String(process.env.SP_VERSIONS ?? '').trim();
   /** @type {unknown} */
-  let wanted = o.enabled ?? (envList === '' ? null : (envList.toLowerCase() === 'all' ? 'all' : envList.split(',')));
+  let wanted = o.enabled ?? (envList === '' ? null : envList.toLowerCase() === 'all' ? 'all' : envList.split(','));
   // Nothing set: every official version (registry order). A set list, including one id, narrows it.
   if (wanted == null) wanted = 'all';
   let ids;
@@ -212,7 +244,10 @@ export function versionsFrom(opts, log = null) {
     for (const raw of list) {
       const id = String(raw ?? '').trim();
       if (id === '') continue;
-      if (!versionById(id)) log?.warn?.(`[versions] unknown version "${id}" ignored (shared/versions.js lists ${VERSIONS.map((v) => v.id).join(', ')})`);
+      if (!versionById(id))
+        log?.warn?.(
+          `[versions] unknown version "${id}" ignored (shared/versions.js lists ${VERSIONS.map((v) => v.id).join(', ')})`,
+        );
       else if (!ids.includes(id)) ids.push(id);
     }
   }
@@ -222,7 +257,7 @@ export function versionsFrom(opts, log = null) {
   }
   const enabled = VERSIONS.map((v) => v.id).filter((id) => ids.includes(id));
   const envDefault = String(process.env.SP_VERSION_DEFAULT ?? '').trim();
-  const want = o.default != null ? String(o.default).trim() : (envDefault || null);
+  const want = o.default != null ? String(o.default).trim() : envDefault || null;
   // unset: the lobby preselects the running season (LOBBY_DEFAULT_VERSION) when enabled, else 第二期下半, else the first
   let def = want ?? [LOBBY_DEFAULT_VERSION, DEFAULT_VERSION].find((id) => enabled.includes(id)) ?? enabled[0];
   if (!enabled.includes(def)) {
@@ -230,8 +265,10 @@ export function versionsFrom(opts, log = null) {
     def = enabled[0];
   }
   const nonDefault = enabled.filter((id) => id !== DEFAULT_VERSION).length;
-  let maxHosts = Number.isSafeInteger(o.maxHosts) && /** @type {number} */ (o.maxHosts) >= 0 ? /** @type {number} */ (o.maxHosts)
-    : parseEnvLimit(process.env.SP_MAX_VERSION_HOSTS, nonDefault, 'SP_MAX_VERSION_HOSTS', log) ?? nonDefault;
+  let maxHosts =
+    Number.isSafeInteger(o.maxHosts) && /** @type {number} */ (o.maxHosts) >= 0
+      ? /** @type {number} */ (o.maxHosts)
+      : (parseEnvLimit(process.env.SP_MAX_VERSION_HOSTS, nonDefault, 'SP_MAX_VERSION_HOSTS', log) ?? nonDefault);
   if (nonDefault > 0 && maxHosts < 1) {
     log?.warn?.(`[versions] maxHosts ${maxHosts} raised to 1: ${nonDefault} non-default version(s) need a match host`);
     maxHosts = 1;
@@ -241,7 +278,9 @@ export function versionsFrom(opts, log = null) {
 
 /** TRUST_PROXY env → net.js trustProxy ('auto' unless explicitly on/off). @param {string | undefined} v */
 export function parseTrustProxy(v) {
-  const s = String(v ?? '').trim().toLowerCase();
+  const s = String(v ?? '')
+    .trim()
+    .toLowerCase();
   if (['1', 'true', 'yes', 'on', 'always'].includes(s)) return true;
   if (['0', 'false', 'no', 'off', 'never'].includes(s)) return false;
   return 'auto';

@@ -29,7 +29,7 @@ export const levelOf = (v, steps) => steps.reduce((n, step) => (v >= step ? n + 
 
 /** A reported capsule numerator clamped to its denominator, else null (unknown — never a fabricated 0). */
 const finiteOrNull = (v, cap = Infinity) => {
-  if (v == null) return null;   // Number(null) === 0: an unreported value must not read as "0 resolved"
+  if (v == null) return null; // Number(null) === 0: an unreported value must not read as "0 resolved"
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
   return Math.max(0, Math.min(Number.isFinite(cap) ? cap : Infinity, Math.trunc(n)));
@@ -51,22 +51,30 @@ export class MatchViews {
     if (ps.left) return 'left';
     if (!ps.alive) return 'dead';
     switch (this.phase) {
-      case PHASE.INFO_CHECK: return ps.infoReady ? 'ready' : 'deciding';
-      case PHASE.CUSTOM_CHECK: return ps.diyBring != null ? 'ready' : 'deciding';
+      case PHASE.INFO_CHECK:
+        return ps.infoReady ? 'ready' : 'deciding';
+      case PHASE.CUSTOM_CHECK:
+        return ps.diyBring != null ? 'ready' : 'deciding';
       case PHASE.BAND_DRAFT:
         if (this.draft && this.draft.picks[ps.playerId]) return 'ready';
         return this.draft && this.draftTurn() === ps.playerId ? 'deciding' : 'acting';
       case PHASE.SP_DRAFT:
         if (this.sp && this.sp.picks[ps.playerId] != null) return 'ready';
         return this.sp && this.spTurn() === ps.playerId ? 'deciding' : 'acting';
-      case PHASE.PREP: return ps.ready ? 'ready' : 'acting';
-      case PHASE.COMBAT: case PHASE.FINAL_ASSAULT: case PHASE.HIDDEN_CORE: {
+      case PHASE.PREP:
+        return ps.ready ? 'ready' : 'acting';
+      case PHASE.COMBAT:
+      case PHASE.FINAL_ASSAULT:
+      case PHASE.HIDDEN_CORE: {
         const f = this.fields.find((x) => x.players.includes(ps.playerId));
         return f && f.live ? 'combat' : 'done';
       }
-      case PHASE.UNITE: return this.unitePlan && this.unitePlan.helpers.includes(ps) ? 'helping' : 'done';
-      case PHASE.ROUND_START: return 'acting';
-      default: return 'done';
+      case PHASE.UNITE:
+        return this.unitePlan && this.unitePlan.helpers.includes(ps) ? 'helping' : 'done';
+      case PHASE.ROUND_START:
+        return 'acting';
+      default:
+        return 'done';
     }
   }
 
@@ -91,23 +99,31 @@ export class MatchViews {
       // default, whose frames stay byte-identical
       ...(this.version ? { version: this.version } : {}),
       setupRevision: this.setupRevision,
-      rerollVote: this.setupVote ? {
-        id: this.setupVote.id,
-        proposerId: this.setupVote.proposerId,
-        voters: this.setupVote.voters.slice(),
-        agreed: [...this.setupVote.agreed],
-      } : null,
+      rerollVote: this.setupVote
+        ? {
+            id: this.setupVote.id,
+            proposerId: this.setupVote.proposerId,
+            voters: this.setupVote.voters.slice(),
+            agreed: [...this.setupVote.agreed],
+          }
+        : null,
       factions: this.factions.slice(),
       disabledBonds: [...new Set([...this.disabledBonds, ...this.staticInactiveBonds])].sort(),
       drawnDisabledBonds: this.disabledBonds.slice(),
       bannedChess: this.bannedChess.slice(),
       ...(this.gd.regulationBondDraw ? { bondDraw: 'regulation' } : {}),
-      ...(this.bondChoice ? { bondChoice: { groups: this.bondChoice.groups.map(g => g.slice()), picked: this.bondChoice.picked } } : {}),
+      ...(this.bondChoice
+        ? { bondChoice: { groups: this.bondChoice.groups.map((g) => g.slice()), picked: this.bondChoice.picked } }
+        : {}),
       bossId: this.bossId,
       hiddenBossId: this.hiddenBossId,
       bossRound: this.gd.bossRound,
       hiddenRound: this.gd.hiddenRound,
-      bossPairs: this.bossWaves ? this.bossWaves.map(w => w.players.slice()) : this.bossPairs ? this.bossPairs.map(ids => ids.slice()) : null,
+      bossPairs: this.bossWaves
+        ? this.bossWaves.map((w) => w.players.slice())
+        : this.bossPairs
+          ? this.bossPairs.map((ids) => ids.slice())
+          : null,
       spRound: this.gd.spRounds().includes(this.round),
       // DESIGN §14: 'client' = battles are simulated by the browsers (b.start specs), 'server' = legacy streaming
       combatMode: this.clientCombat ? 'client' : 'server',
@@ -125,7 +141,12 @@ export class MatchViews {
         bandId: ps.bandId,
         shopLevel: ps.shop.level,
         boardCount: ps.deployCount,
-        ready: this.phase === PHASE.INFO_CHECK ? ps.infoReady : this.phase === PHASE.CUSTOM_CHECK ? ps.diyBring != null : ps.ready,
+        ready:
+          this.phase === PHASE.INFO_CHECK
+            ? ps.infoReady
+            : this.phase === PHASE.CUSTOM_CHECK
+              ? ps.diyBring != null
+              : ps.ready,
         // the strip of a teammate watching this player (DESIGN §20.15): every bond with members, layers or an active tier
         // (= the player's own m.private list without thresholds / countsHand — the client reads those from bonds.json),
         // this round's in-battle gains included once the COMBAT phase ended (PlayerState.bondsView); [] once eliminated —
@@ -133,7 +154,12 @@ export class MatchViews {
         // m.result's own bonds, so their layers would only cost every m.public bytes for the rest of the match
         // (the mode-off bonds with members included, `off: true`, as in m.private — bondsMeta.offBondCounts).
         // A 规程 replacement adds `effectId` and, when that bond has no members yet, a zero row the strip does not draw.
-        bonds: ps.alive ? bondList(this.gd, ps.bondsView(), { off: offBondCounts(ps.gd || this.gd, ps), effectOverrides: commandBondOverrides(ps) }) : [],
+        bonds: ps.alive
+          ? bondList(this.gd, ps.bondsView(), {
+              off: offBondCounts(ps.gd || this.gd, ps),
+              effectOverrides: commandBondOverrides(ps),
+            })
+          : [],
         fieldId: this.fieldOf(ps),
         status: this.statusOf(ps),
         autoplay: ps.autoplay,
@@ -156,7 +182,8 @@ export class MatchViews {
     if (this.offers.length) v.offers = this.offerViews();
     if (this.teamLp != null) v.teamLp = Math.max(0, Math.round(this.teamLp));
     // 最终攻势 / 隐秘核心: when the overtime drain starts (ms epoch; `deadline` is the level's 120 s countdown)
-    if ((this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE) && this.overtimeAt) v.overtimeAt = this.overtimeAt;
+    if ((this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE) && this.overtimeAt)
+      v.overtimeAt = this.overtimeAt;
     if (this.bossPool) {
       v.bossHp = { hp: Math.max(0, Math.round(this.bossPool.hp)), max: Math.round(this.bossPool.maxHp) };
       // the leader ranking's top 3 while the pool runs, every version (§37.149; 规程 only from §37.124)
@@ -171,25 +198,46 @@ export class MatchViews {
       const d = this.draft;
       // turnSeconds: the length of a turn (the countdown gauge's total; 0 when untimed) — deadline = turnDeadline
       v.draft = {
-        order: d.order.slice(), turn: this.draftTurn(), picks: { ...d.picks }, skipsLeft: { ...d.skipsLeft }, turnDeadline: d.turnDeadline || 0,
-        turnSeconds: d.untimed ? 0 : this.bandTurnMs() / 1000, untimed: !!d.untimed,
+        order: d.order.slice(),
+        turn: this.draftTurn(),
+        picks: { ...d.picks },
+        skipsLeft: { ...d.skipsLeft },
+        turnDeadline: d.turnDeadline || 0,
+        turnSeconds: d.untimed ? 0 : this.bandTurnMs() / 1000,
+        untimed: !!d.untimed,
       };
     }
     if (this.phase === PHASE.SP_DRAFT && this.sp) {
       const s = this.sp;
       v.sp = {
-        family: s.family, name: s.name, desc: s.desc, eventId: s.eventId,
-        cards: s.cards.map(c => ({ ...cardView(c), soldOut: c.kind === 'item' && !this.itemPool.canGain(c.id) })), order: s.order.slice(),
-        turn: this.spTurn(), picks: { ...s.picks }, taken: { ...s.taken }, untimed: !!s.untimed,
+        family: s.family,
+        name: s.name,
+        desc: s.desc,
+        eventId: s.eventId,
+        cards: s.cards.map((c) => ({ ...cardView(c), soldOut: c.kind === 'item' && !this.itemPool.canGain(c.id) })),
+        order: s.order.slice(),
+        turn: this.spTurn(),
+        picks: { ...s.picks },
+        taken: { ...s.taken },
+        untimed: !!s.untimed,
       };
     }
-    if (this.phase === PHASE.UNITE && this.unitePlan) v.unite = { helpers: this.unitePlan.helpers.map((p) => p.playerId), leakers: this.unitePlan.leakers.map((p) => p.playerId) };
+    if (this.phase === PHASE.UNITE && this.unitePlan)
+      v.unite = {
+        helpers: this.unitePlan.helpers.map((p) => p.playerId),
+        leakers: this.unitePlan.leakers.map((p) => p.playerId),
+      };
     // SETTLE after a 联防: its outcome as data (settle.js uniteResultView; GitHub #235, PR #112) — { through, helpers,
     // leakers, losses: { playerId: the LP settlement charged this round } } — the client's result box reads the viewer's
     // own charge from it; absent when no 联防 resolved (the client then shows the round's own battle result)
     if (this.phase === PHASE.SETTLE && this.uniteResultView) {
       const ur = this.uniteResultView;
-      v.uniteResult = { through: ur.through, helpers: ur.helpers.slice(), leakers: ur.leakers.slice(), losses: { ...ur.losses } };
+      v.uniteResult = {
+        through: ur.through,
+        helpers: ur.helpers.slice(),
+        leakers: ur.leakers.slice(),
+        losses: { ...ur.losses },
+      };
     }
     // Test match (DESIGN §34.8). Omitted entirely when the flag is off, so a normal m.public stays identical.
     if (this.test === true) {
@@ -198,7 +246,10 @@ export class MatchViews {
       v.testTimers = this.testTimers !== false;
       const log = Array.isArray(this.testLog) ? this.testLog : [];
       v.testLog = log.slice(-TEST_PUBLIC_LOG).map((e) => ({
-        seq: e.seq, playerId: e.playerId, cmd: e.cmd, args: e.args,
+        seq: e.seq,
+        playerId: e.playerId,
+        cmd: e.cmd,
+        args: e.args,
         // The stored row keeps the scheduler epoch. The dock clock is time since this match started.
         at: auditClock(e.at, this.startedAt),
         ok: e.ok === true,
@@ -225,18 +276,26 @@ export class MatchViews {
       return { killed: Number(b.killed) || 0, resolved: finiteOrNull(b.resolved, total), total, done: !f.live };
     }
     if (f.done && f.result) {
-      let killed = 0, total = 0, own = 0, ownKnown = true;
+      let killed = 0,
+        total = 0,
+        own = 0,
+        ownKnown = true;
       for (const pp of Object.values(f.result.perPlayer || {})) {
         killed += Number(pp && pp.killed) || 0;
         total += Number(pp && pp.total) || 0;
-        if (Number.isFinite(pp && pp.resolved)) own += Number(pp.resolved); else ownKnown = false;
+        if (Number.isFinite(pp && pp.resolved)) own += Number(pp.resolved);
+        else ownKnown = false;
       }
       // the FIELD's numerator (the validated client result / Battle.result(): what the capsule showed) — not the sum of the
       // players' own: an enemy that spawns on one half and leaks on the other (a 联防 lane, the boss pair's crossing routes)
       // is billed to one player's `total` and to the other's leak, so their own min(total, …) clamp it to 0
       let resolved = finiteOrNull(f.result.resolved, total);
       if (resolved == null && ownKnown) resolved = Math.min(total, own);
-      if (f.result.synthetic) { killed = f.progress.killed; total = f.progress.total; resolved = finiteOrNull(f.progress.resolved, total); }
+      if (f.result.synthetic) {
+        killed = f.progress.killed;
+        total = f.progress.total;
+        resolved = finiteOrNull(f.progress.resolved, total);
+      }
       return { killed, resolved, total, done: true };
     }
     if (f.mode === 'server' && f.timeline) {
@@ -272,9 +331,21 @@ export class MatchViews {
     let n = 0;
     if (this.lastResults.has(ps.playerId)) n = counted(this.lastResults.get(ps.playerId));
     else if (this.phase === PHASE.COMBAT) {
-      const f = this.fields.find((x) => x && x.kind === 'normal' && Array.isArray(x.players) && x.players.includes(ps.playerId));
-      if (f && f.cc) n = f.done && f.result ? counted(f.result.perPlayer && f.result.perPlayer[ps.playerId]) : Number(f.progress && f.progress.leaks) || 0;
-      else if (f && f.battle) { try { n = battleProgress(f.battle).leaks; } catch { n = 0; } }
+      const f = this.fields.find(
+        (x) => x && x.kind === 'normal' && Array.isArray(x.players) && x.players.includes(ps.playerId),
+      );
+      if (f && f.cc)
+        n =
+          f.done && f.result
+            ? counted(f.result.perPlayer && f.result.perPlayer[ps.playerId])
+            : Number(f.progress && f.progress.leaks) || 0;
+      else if (f && f.battle) {
+        try {
+          n = battleProgress(f.battle).leaks;
+        } catch {
+          n = 0;
+        }
+      }
     }
     const loss = Math.min(this.gd.lpCapPerRound, Math.max(0, Math.trunc(Number(n) || 0)));
     return loss > 0 ? { pendingLp: loss } : {};
@@ -292,10 +363,16 @@ export class MatchViews {
     const out = {};
     const streak = Math.max(0, Math.trunc(Number(ps.stats.perfectStreak) || 0));
     const streakLevel = levelOf(streak, this.gd.winStreakThresholds);
-    if (streakLevel) { out.winStreak = streak; out.winStreakLevel = streakLevel; }
+    if (streakLevel) {
+      out.winStreak = streak;
+      out.winStreakLevel = streakLevel;
+    }
     const pool = this.bossPool;
     if (pool && pool.maxHp > 0 && pool.byPlayer) {
-      const damageLevel = levelOf((Number(pool.byPlayer.get(ps.playerId)) || 0) / pool.maxHp, this.gd.bossDamageThresholds);
+      const damageLevel = levelOf(
+        (Number(pool.byPlayer.get(ps.playerId)) || 0) / pool.maxHp,
+        this.gd.bossDamageThresholds,
+      );
       if (damageLevel) out.bossDamageLevel = damageLevel;
     }
     return out;
@@ -307,7 +384,10 @@ export class MatchViews {
     if (this.bossWaves) {
       const g = this.bossGroupOf(ps);
       if (!g) return [];
-      return previewOf([...g.wave.spawns, ...bountySpawns(this.gd, this.round, g.wave, ps.bounties, ps.playerId, { solo: this.isSolo, side: g.side })]);
+      return previewOf([
+        ...g.wave.spawns,
+        ...bountySpawns(this.gd, this.round, g.wave, ps.bounties, ps.playerId, { solo: this.isSolo, side: g.side }),
+      ]);
     }
     if (!this.wave) return [];
     const bounty = bountySpawns(this.gd, this.round, this.wave, ps.bounties, ps.playerId, { solo: this.isSolo });
@@ -328,16 +408,37 @@ export class MatchViews {
     const out = [];
     if (this.teamMedicGranted()) {
       const id = 'char_605_cmedic';
-      const slot = this.stage?.mapChars?.find((m) => m?.key === id && Array.isArray(m.pos) && m.pos[0] >= 9 && m.pos[0] <= 12
-        && m.pos[1] >= 0 && m.pos[1] <= 10 && !/multi_only/.test(String(m.alias)));
+      const slot = this.stage?.mapChars?.find(
+        (m) =>
+          m?.key === id &&
+          Array.isArray(m.pos) &&
+          m.pos[0] >= 9 &&
+          m.pos[0] <= 12 &&
+          m.pos[1] >= 0 &&
+          m.pos[1] <= 10 &&
+          !/multi_only/.test(String(m.alias)),
+      );
       const rec = this.gd.token(id);
       if (slot && rec) {
         const dir = slot.dir || 'RIGHT';
         out.push({
-          id: -ps.seat - 1, uid: -ps.seat - 1, kind: 'token', side: 'ally', ownerId: ps.playerId, defId: id,
-          area: 'board', name: rec.name || id, tier: 1, golden: false,
-          spine: rec.assets?.spine || id, avatar: rec.assets?.avatar || id,
-          x: slot.pos[1], y: slot.pos[0], dir, facing: dir === 'LEFT' ? -1 : 1, maxHp: rec.stats?.maxHp || 1,
+          id: -ps.seat - 1,
+          uid: -ps.seat - 1,
+          kind: 'token',
+          side: 'ally',
+          ownerId: ps.playerId,
+          defId: id,
+          area: 'board',
+          name: rec.name || id,
+          tier: 1,
+          golden: false,
+          spine: rec.assets?.spine || id,
+          avatar: rec.assets?.avatar || id,
+          x: slot.pos[1],
+          y: slot.pos[0],
+          dir,
+          facing: dir === 'LEFT' ? -1 : 1,
+          maxHp: rec.stats?.maxHp || 1,
         });
       }
     }
@@ -349,10 +450,23 @@ export class MatchViews {
       const rec = this.gd.enemy(mark.enemyId);
       const uid = -(mark.id + 16);
       out.push({
-        id: uid, uid, kind: 'enemy', side: 'ally', ownerId: ps.playerId, defId: mark.enemyId,
-        area: 'board', name: rec?.name || mark.enemyId, tier: 1, golden: false,
-        spine: rec?.spine || mark.enemyId, avatar: rec?.iconId || rec?.spine || mark.enemyId,
-        x: mark.col, y: mark.row, dir: 'RIGHT', facing: 1, maxHp: rec?.stats?.maxHp > 0 ? rec.stats.maxHp : 100,
+        id: uid,
+        uid,
+        kind: 'enemy',
+        side: 'ally',
+        ownerId: ps.playerId,
+        defId: mark.enemyId,
+        area: 'board',
+        name: rec?.name || mark.enemyId,
+        tier: 1,
+        golden: false,
+        spine: rec?.spine || mark.enemyId,
+        avatar: rec?.iconId || rec?.spine || mark.enemyId,
+        x: mark.col,
+        y: mark.row,
+        dir: 'RIGHT',
+        facing: 1,
+        maxHp: rec?.stats?.maxHp > 0 ? rec.stats.maxHp : 100,
       });
     }
     return out;
@@ -375,15 +489,30 @@ export class MatchViews {
       const lo = piece.kind === 'chess' && chess ? ps.loadoutFor(chess) : null;
       const diy = this._diyInfo(ps, piece);
       units.push({
-        id: piece.uid, uid: piece.uid, kind: piece.kind === 'token' ? 'token' : 'op', side: 'ally', ownerId: ps.playerId, defId: piece.id,
+        id: piece.uid,
+        uid: piece.uid,
+        kind: piece.kind === 'token' ? 'token' : 'op',
+        side: 'ally',
+        ownerId: ps.playerId,
+        defId: piece.id,
         area: 'board',
-        name: rec ? rec.name : piece.id, tier: rec && Number.isInteger(rec.tier) ? rec.tier : 1, golden: !!(rec && rec.isGolden),
-        spine: assets.spine || (rec && rec.charId) || piece.id, avatar: assets.avatar || (rec && rec.charId) || piece.id,
-        x: c, y: r, dir: pieceDir(piece), facing: pieceDir(piece) === 'LEFT' ? -1 : 1, maxHp: rec && rec.stats && Number.isFinite(rec.stats.maxHp) ? rec.stats.maxHp : 1,
+        name: rec ? rec.name : piece.id,
+        tier: rec && Number.isInteger(rec.tier) ? rec.tier : 1,
+        golden: !!(rec && rec.isGolden),
+        spine: assets.spine || (rec && rec.charId) || piece.id,
+        avatar: assets.avatar || (rec && rec.charId) || piece.id,
+        x: c,
+        y: r,
+        dir: pieceDir(piece),
+        facing: pieceDir(piece) === 'LEFT' ? -1 : 1,
+        maxHp: rec && rec.stats && Number.isFinite(rec.stats.maxHp) ? rec.stats.maxHp : 1,
         skillIndex: lo && Number.isInteger(lo.skillIndex) ? lo.skillIndex : undefined,
         moduleId: lo && typeof lo.moduleId === 'string' ? lo.moduleId : undefined,
         // the equipped items (like the sim's UnitInfo): a 变形同构体 wearer shows as a member of the bond it grants
-        items: piece.kind === 'chess' && Array.isArray(piece.items) && piece.items.length ? piece.items.map((it) => it.id) : undefined,
+        items:
+          piece.kind === 'chess' && Array.isArray(piece.items) && piece.items.length
+            ? piece.items.map((it) => it.id)
+            : undefined,
         itemProgress: equippedItemProgress(ps, piece),
         progress: piece.kind === 'item' ? itemProgress(ps, piece) : undefined,
         standInFor: rec && rec.standInFor ? rec.standInFor : undefined,
@@ -420,7 +549,11 @@ export class MatchViews {
   bossMateView(ps) {
     const m = ps && ps.alive ? this._bossMateOf(ps) : null;
     if (!m) return null;
-    return { playerId: m.mate.playerId, side: m.side, units: this._prepBoardUnits(m.mate).map((u) => this._onBossHalf(u, m.side)) };
+    return {
+      playerId: m.mate.playerId,
+      side: m.side,
+      units: this._prepBoardUnits(m.mate).map((u) => this._onBossHalf(u, m.side)),
+    };
   }
 
   /** UnitInfo list of a player's board and hand (prep scouting): board pieces on their tiles, held pieces on the
@@ -440,21 +573,35 @@ export class MatchViews {
     // 奇迹, a temp one counts for nothing; GitHub #385, PR #387). The tag survives the boss-half remap (_onBossHalf), the
     // row does not.
     const benchUnit = (piece, i, y, area) => {
-      const rec = piece.kind === 'item' ? gd.item(piece.id) : piece.kind === 'token' ? gd.token(piece.id) : gd.chess(piece.id);
+      const rec =
+        piece.kind === 'item' ? gd.item(piece.id) : piece.kind === 'token' ? gd.token(piece.id) : gd.chess(piece.id);
       const standIn = piece.kind === 'chess' && rec && ps.fieldsStandIn(rec) ? this.gd.standIn(rec.chessId) : null;
       const body = standIn || rec;
       const assets = (body && body.assets) || {};
       const lo = piece.kind === 'chess' && rec ? ps.loadoutFor(rec) : null;
       const diy = this._diyInfo(ps, piece);
       units.push({
-        id: piece.uid, uid: piece.uid, kind: piece.kind === 'token' ? 'token' : piece.kind === 'item' ? 'item' : 'op',
-        side: 'ally', ownerId: ps.playerId, defId: piece.id, area,
-        name: body ? body.name : piece.id, tier: rec && Number.isInteger(rec.tier) ? rec.tier : 1, golden: !!(rec && rec.isGolden),
-        spine: assets.spine || (body && body.charId) || piece.id, avatar: assets.avatar || (body && body.charId) || piece.id,
-        x: i, y, maxHp: body && body.stats && Number.isFinite(body.stats.maxHp) ? body.stats.maxHp : 1,
+        id: piece.uid,
+        uid: piece.uid,
+        kind: piece.kind === 'token' ? 'token' : piece.kind === 'item' ? 'item' : 'op',
+        side: 'ally',
+        ownerId: ps.playerId,
+        defId: piece.id,
+        area,
+        name: body ? body.name : piece.id,
+        tier: rec && Number.isInteger(rec.tier) ? rec.tier : 1,
+        golden: !!(rec && rec.isGolden),
+        spine: assets.spine || (body && body.charId) || piece.id,
+        avatar: assets.avatar || (body && body.charId) || piece.id,
+        x: i,
+        y,
+        maxHp: body && body.stats && Number.isFinite(body.stats.maxHp) ? body.stats.maxHp : 1,
         skillIndex: lo && Number.isInteger(lo.skillIndex) ? lo.skillIndex : undefined,
         moduleId: lo && typeof lo.moduleId === 'string' ? lo.moduleId : undefined,
-        items: piece.kind === 'chess' && Array.isArray(piece.items) && piece.items.length ? piece.items.map((it) => it.id) : undefined,
+        items:
+          piece.kind === 'chess' && Array.isArray(piece.items) && piece.items.length
+            ? piece.items.map((it) => it.id)
+            : undefined,
         itemProgress: equippedItemProgress(ps, piece),
         progress: piece.kind === 'item' ? itemProgress(ps, piece) : undefined,
         standInFor: standIn && standIn.standInFor ? standIn.standInFor : undefined,
@@ -473,10 +620,24 @@ export class MatchViews {
     // `nextEnemies`: the scouted player's coming enemies — their preview pen shows on the scouting board too (research 09
     // §2.2 "Teammates"; render/app.js enterBattle({ prep: true, nextEnemies }))
     let nextEnemies = [];
-    try { nextEnemies = this.nextEnemiesFor(ps); } catch (e) { this.reportError('nextEnemies', e); }
+    try {
+      nextEnemies = this.nextEnemiesFor(ps);
+    } catch (e) {
+      this.reportError('nextEnemies', e);
+    }
     // the scouted player's effects column (策略 / 机变 / 悬赏 …), display-ready (user playtest #2: while scouting, the
     // right column shows the watched player's effects, not one's own)
-    const meta = { t: 'm.field', fieldId: `n:${ps.playerId}`, kind: 'normal', rect: { ...GEO.NORMAL_RECT }, stageId: this.stageId, units, effects: ps.effectsView(), prep: true, nextEnemies };
+    const meta = {
+      t: 'm.field',
+      fieldId: `n:${ps.playerId}`,
+      kind: 'normal',
+      rect: { ...GEO.NORMAL_RECT },
+      stageId: this.stageId,
+      units,
+      effects: ps.effectsView(),
+      prep: true,
+      nextEnemies,
+    };
     // 最终攻势 / 隐秘核心 prep: the pieces stand on the player's half of the boss field — the scout shows them there (rows
     // − 7, the right half mirrored with RIGHT ↔ LEFT: finalAssault.js bossFieldPlacement, as the own prep view), with the
     // round's leader at its spawn tile (nextEnemies `start`), framed by the boss-field prep camera of the player's side
@@ -487,7 +648,14 @@ export class MatchViews {
     if (!g) return meta;
     const mate = this.bossMateView(ps);
     const own = units.map((u) => this._onBossHalf(u, g.side));
-    return { ...meta, kind: 'boss', rect: { ...GEO.BOSS_RECT }, side: g.side, units: mate ? [...own, ...mate.units] : own, ...(mate ? { mate: { playerId: mate.playerId, side: mate.side } } : {}) };
+    return {
+      ...meta,
+      kind: 'boss',
+      rect: { ...GEO.BOSS_RECT },
+      side: g.side,
+      units: mate ? [...own, ...mate.units] : own,
+      ...(mate ? { mate: { playerId: mate.playerId, side: mate.side } } : {}),
+    };
   }
 
   /** A prep UnitInfo (board, bench or temp row) placed on side 'L' | 'R' of the boss field (bossFieldPlacement). */
@@ -496,7 +664,10 @@ export class MatchViews {
     const v = { ...u, x: p.col, y: p.row };
     // a board piece keeps facing the same way relative to the leader (mirrored on the right half); a bench piece has no
     // stored facing (it faces right, as the own prep bench draws it)
-    if (u.dir) { v.dir = p.dir; v.facing = p.dir === 'LEFT' ? -1 : 1; }
+    if (u.dir) {
+      v.dir = p.dir;
+      v.facing = p.dir === 'LEFT' ? -1 : 1;
+    }
     return v;
   }
 }

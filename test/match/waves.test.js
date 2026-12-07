@@ -4,7 +4,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GameData } from '../../server/match/gamedata.js';
 import {
-  setupMatchWaves, buildNormalWave, buildBossWave, bountySpawns, withBounties, buildUniteWave, previewOf, roundPick, gateOf,
+  setupMatchWaves,
+  buildNormalWave,
+  buildBossWave,
+  bountySpawns,
+  withBounties,
+  buildUniteWave,
+  previewOf,
+  roundPick,
+  gateOf,
   isFlyKey,
 } from '../../server/match/waves.js';
 import { createRng } from '../../server/sim/rng.js';
@@ -15,7 +23,13 @@ const PLACEHOLDERS = new Set([TS.N, TS.E, TS.S, TS.NF, TS.EF, TS.SF]);
 const fly = (k) => DATA.enemies[k].isFlyEnemy;
 
 test('match setup: stage allowed by the mode, 3 distinct random factions, weighted boss, hidden boss only with a hidden round', () => {
-  for (const modeId of ['mode_single_funny', 'mode_multi_funny', 'mode_multi_normal', 'mode_single_hard', 'mode_multi_abyss']) {
+  for (const modeId of [
+    'mode_single_funny',
+    'mode_multi_funny',
+    'mode_multi_normal',
+    'mode_single_hard',
+    'mode_multi_abyss',
+  ]) {
     const gd = new GameData(DATA, modeId);
     const bosses = new Set();
     for (let seed = 1; seed <= 30; seed++) {
@@ -68,11 +82,18 @@ test('type schedule: each chosen type owns exactly 3 of the 15 round slots, SPEC
   }
   assert.ok(firstSlot.size >= 3, 'R1 type varies (shuffled slots)');
   // the extra schedule draws do not shift what the caller draws next from the setup rng (bans stay seed-stable)
-  const r1 = createRng(9); setupMatchWaves(gd, r1);
+  const r1 = createRng(9);
+  setupMatchWaves(gd, r1);
   const r2 = createRng(9);
-  const stageIds = gd.mode.stages.filter((id) => gd.stage(id) && gd.stage(id).active !== false && gd.stage(id).weight > 0);
+  const stageIds = gd.mode.stages.filter(
+    (id) => gd.stage(id) && gd.stage(id).active !== false && gd.stage(id).weight > 0,
+  );
   r2(); // stage
-  r2.shuffle(Object.values(DATA.factions.types).filter((t) => t.involveRandom).map((t) => t.type));
+  r2.shuffle(
+    Object.values(DATA.factions.types)
+      .filter((t) => t.involveRandom)
+      .map((t) => t.type),
+  );
   r2(); // boss
   if (gd.hiddenRound) r2();
   assert.ok(stageIds.length > 0);
@@ -103,7 +124,11 @@ test('normal waves: one pick per round, per-action counts 1–5, the other movem
             assert.ok(allowed.has(s.enemyKey), `${modeId} R${r}: ${s.enemyKey} not from the pick`);
             assert.equal(fly(s.enemyKey), pick.fly, 'one movement class per round');
             assert.ok(s.count >= 1 && s.count <= 5, 'clamp 1–5 per action');
-            if (s.count > 1) assert.ok(Math.abs(s.interval - Math.max(a.count * a.interval / s.count, 0.05 * a.count * a.interval)) < 1e-9, 'same window');
+            if (s.count > 1)
+              assert.ok(
+                Math.abs(s.interval - Math.max((a.count * a.interval) / s.count, 0.05 * a.count * a.interval)) < 1e-9,
+                'same window',
+              );
           } else {
             assert.equal(s.enemyKey, a.key, 'literal key kept');
             assert.equal(s.count, a.count);
@@ -118,7 +143,11 @@ test('normal waves: one pick per round, per-action counts 1–5, the other movem
         for (const [i, a] of tpl.spawns.entries()) {
           if (a.action || !PLACEHOLDERS.has(a.key)) continue;
           const sameClass = DATA.factions.generation.placeholders[a.key].fly === pick.fly;
-          assert.equal(w.spawns.some((s) => s.actionIndex === i), sameClass, `R${r} action ${i} (${a.slot})`);
+          assert.equal(
+            w.spawns.some((s) => s.actionIndex === i),
+            sameClass,
+            `R${r} action ${i} (${a.slot})`,
+          );
           assert.equal(w.actions.find((x) => x.index === i).valid, sameClass);
         }
         assert.equal(w.entries[pick.fly ? 'fly' : 'ground'].key, pick.key);
@@ -131,7 +160,8 @@ test('normal waves: one pick per round, per-action counts 1–5, the other movem
 test('plain factions array (tools): the round type is drawn from the schedule marginal; ABYSS speed; ACLOON never spawns', () => {
   const gd = new GameData(DATA, 'mode_multi_abyss');
   const seen = new Set();
-  for (let seed = 1; seed <= 80; seed++) seen.add(buildNormalWave(gd, createRng(seed), ['FLY', 'DOT', 'TIMES'], 5).pick.type);
+  for (let seed = 1; seed <= 80; seed++)
+    seen.add(buildNormalWave(gd, createRng(seed), ['FLY', 'DOT', 'TIMES'], 5).pick.type);
   assert.deepEqual([...seen].sort(), ['DOT', 'FLY', 'SPECIAL', 'TIMES']);
   assert.equal(gd.enemyScale(2).speedMul, 1);
   assert.ok(Math.abs(gd.enemyScale(3).speedMul - 1.15) < 1e-9);
@@ -153,12 +183,18 @@ test('boss templates: leaders never scaled, pairs use the multi template, single
     for (const bossId of Object.keys(gd.mode.bossWeights)) {
       const pair = buildBossWave(gd, createRng(1), setup.factions, 14, { bossId, solo: false });
       const single = buildBossWave(gd, createRng(1), setup.factions, 14, { bossId, solo: true });
-      assert.ok(!/_s$/.test(pair.templateId) && /_s$/.test(single.templateId), `${bossId}: ${pair.templateId} / ${single.templateId}`);
+      assert.ok(
+        !/_s$/.test(pair.templateId) && /_s$/.test(single.templateId),
+        `${bossId}: ${pair.templateId} / ${single.templateId}`,
+      );
       for (const w of [pair, single]) {
         assert.equal(w.pick, pick);
         const boss = w.spawns.filter((s) => s.tag === 'boss');
         assert.ok(boss.length >= 1);
-        for (const s of boss) { assert.equal(s.mods.hpMul, undefined); assert.equal(s.preview.boss, true); }
+        for (const s of boss) {
+          assert.equal(s.mods.hpMul, undefined);
+          assert.equal(s.preview.boss, true);
+        }
         assert.equal(w.timeLimit, Infinity);
         const tpl = DATA.waves[w.templateId];
         for (const s of w.spawns) {
@@ -166,7 +202,7 @@ test('boss templates: leaders never scaled, pairs use the multi template, single
           const a = tpl.spawns[s.actionIndex];
           if (a.slot === 'E' || a.slot === 'EF') {
             assert.equal(s.enemyKey, pick.elite);
-            assert.equal(a.slot === 'EF', pick.fly, 'only the escorts of the pick\'s class');
+            assert.equal(a.slot === 'EF', pick.fly, "only the escorts of the pick's class");
           }
         }
       }
@@ -183,14 +219,18 @@ test('co-op 终极: supplyHpMul = the 补给线 / 补给线II share of hp (hp ÷
   const gd = new GameData(DATA, 'mode_multi_abyss');
   for (const [r, row] of Object.entries(gd.mode.enemyScale)) {
     const sc = gd.enemyScale(Number(r));
-    assert.ok(Math.abs(sc.hpMul / (sc.supplyHpMul ?? 1) - 1.2 ** row.kAtk) < 1e-5, `R${r}: ${sc.hpMul} / ${sc.supplyHpMul}`);
+    assert.ok(
+      Math.abs(sc.hpMul / (sc.supplyHpMul ?? 1) - 1.2 ** row.kAtk) < 1e-5,
+      `R${r}: ${sc.hpMul} / ${sc.supplyHpMul}`,
+    );
   }
   assert.equal(gd.enemyScale(4).supplyHpMul, undefined);
-  assert.equal(gd.enemyScale(5).supplyHpMul, 1.2);    // 补给线II
-  assert.equal(gd.enemyScale(6).supplyHpMul, 1.08);   // 补给线
+  assert.equal(gd.enemyScale(5).supplyHpMul, 1.2); // 补给线II
+  assert.equal(gd.enemyScale(6).supplyHpMul, 1.08); // 补给线
   for (const id of ['mode_single_funny', 'mode_single_abyss', 'mode_multi_hard']) {
     const g = new GameData(DATA, id);
-    for (const r of Object.keys(g.mode.enemyScale)) assert.equal(g.enemyScale(Number(r)).supplyHpMul, undefined, `${id} R${r}`);
+    for (const r of Object.keys(g.mode.enemyScale))
+      assert.equal(g.enemyScale(Number(r)).supplyHpMul, undefined, `${id} R${r}`);
   }
   const key = 'enemy_1200_msfjin';
   const picks = [];
@@ -203,16 +243,38 @@ test('co-op 终极: supplyHpMul = the 补给线 / 补给线II share of hp (hp ÷
   assert.deepEqual([b.mods.hpMul, b.mods.supplyHpMul], [gd.enemyScale(6).hpMul, 1.08]);
 });
 
-test('bounty spawns: joined to the template\'s first normal action of the enemy\'s class, spread over its window; no solo ×0.7', () => {
+test("bounty spawns: joined to the template's first normal action of the enemy's class, spread over its window; no solo ×0.7", () => {
   const gd = new GameData(DATA, 'mode_multi_hard');
   const picks = [];
-  picks[5] = { round: 5, type: 'DOT', key: 'enemy_1270_nhstlk', normal: 'enemy_1271_nhsbr', elite: 'enemy_1271_nhsbr_2', fly: false, firstHalf: true };
+  picks[5] = {
+    round: 5,
+    type: 'DOT',
+    key: 'enemy_1270_nhstlk',
+    normal: 'enemy_1271_nhsbr',
+    elite: 'enemy_1271_nhsbr_2',
+    fly: false,
+    firstHalf: true,
+  };
   const pickKeys = DATA.factions.entries.enemy_1270_nhstlk;
-  picks[5].normal = pickKeys.N[0].key; picks[5].elite = pickKeys.E[0].key;
+  picks[5].normal = pickKeys.N[0].key;
+  picks[5].elite = pickKeys.E[0].key;
   const w = buildNormalWave(gd, createRng(1), { picks }, 5);
-  const kill = DATA.choices.cards.bounty.find((c) => c.payout === 'kill' && DATA.enemies[c.enemyKey] && !isFlyKey(gd, c.enemyKey));
-  const perf = DATA.choices.cards.bounty.find((c) => c.payout === 'perfect' && DATA.enemies[c.enemyKey] && !isFlyKey(gd, c.enemyKey));
-  const specs = bountySpawns(gd, 5, w, [{ id: 'b1', card: kill }, { id: 'b2', card: perf }], 'p1');
+  const kill = DATA.choices.cards.bounty.find(
+    (c) => c.payout === 'kill' && DATA.enemies[c.enemyKey] && !isFlyKey(gd, c.enemyKey),
+  );
+  const perf = DATA.choices.cards.bounty.find(
+    (c) => c.payout === 'perfect' && DATA.enemies[c.enemyKey] && !isFlyKey(gd, c.enemyKey),
+  );
+  const specs = bountySpawns(
+    gd,
+    5,
+    w,
+    [
+      { id: 'b1', card: kill },
+      { id: 'b2', card: perf },
+    ],
+    'p1',
+  );
   assert.equal(specs.length, 2);
   assert.deepEqual(specs[0].bounty, { coins: kill.coin, ownerPlayerId: 'p1' });
   assert.equal(specs[0].count, kill.count);
@@ -226,25 +288,51 @@ test('bounty spawns: joined to the template\'s first normal action of the enemy\
   const host = tpl.spawns[hostIdx];
   const own = w.spawns.find((s) => s.actionIndex === hostIdx).count;
   const total = own + kill.count + perf.count;
-  const step = Math.max(host.count * host.interval / total, 0.05 * host.count * host.interval);
+  const step = Math.max((host.count * host.interval) / total, 0.05 * host.count * host.interval);
   const list = new Array(own).fill('own');
   list.splice(Math.floor((1 * list.length) / 3), 0, 'kill');
   list.splice(Math.floor((2 * list.length) / 3), 0, 'perf');
   assert.equal(specs[0].routeIndex, host.routeIndex);
-  assert.ok(Math.abs(specs[0].time - (host.time + list.indexOf('kill') * step)) < 1e-9, 'kill bounty inserted among the own units');
+  assert.ok(
+    Math.abs(specs[0].time - (host.time + list.indexOf('kill') * step)) < 1e-9,
+    'kill bounty inserted among the own units',
+  );
   assert.ok(Math.abs(specs[1].time - (host.time + list.indexOf('perf') * step)) < 1e-9);
   assert.ok(specs[0].time < host.time + (total - 1) * step, 'not appended after the own units');
   assert.equal(specs[0].preview.gate, 'lower');
   // withBounties re-times the host action's own units around the inserted bounty units (one spec per run)
-  const all = withBounties(gd, 5, w, [{ id: 'b1', card: kill }, { id: 'b2', card: perf }], 'p1');
+  const all = withBounties(
+    gd,
+    5,
+    w,
+    [
+      { id: 'b1', card: kill },
+      { id: 'b2', card: perf },
+    ],
+    'p1',
+  );
   const hostSpecs = all.filter((s) => s.actionIndex === hostIdx && s.tag !== 'bounty');
-  assert.equal(hostSpecs.reduce((n, s) => n + s.count, 0), own);
+  assert.equal(
+    hostSpecs.reduce((n, s) => n + s.count, 0),
+    own,
+  );
   const ownTimes = [];
   for (const s of hostSpecs) for (let i = 0; i < s.count; i++) ownTimes.push(s.time + i * s.interval);
   const wantOwn = list.map((v, j) => (v === 'own' ? host.time + j * step : null)).filter((t) => t !== null);
-  assert.deepEqual(ownTimes.map((t) => t.toFixed(6)), wantOwn.map((t) => t.toFixed(6)));
-  assert.equal(all.reduce((n, s) => n + s.count, 0), w.spawns.reduce((n, s) => n + s.count, 0) + 2, 'Σ units = wave + bounties');
-  assert.notEqual(w.spawns.find((s) => s.actionIndex === hostIdx).interval, hostSpecs[0].interval, 'the shared wave is not mutated');
+  assert.deepEqual(
+    ownTimes.map((t) => t.toFixed(6)),
+    wantOwn.map((t) => t.toFixed(6)),
+  );
+  assert.equal(
+    all.reduce((n, s) => n + s.count, 0),
+    w.spawns.reduce((n, s) => n + s.count, 0) + 2,
+    'Σ units = wave + bounties',
+  );
+  assert.notEqual(
+    w.spawns.find((s) => s.actionIndex === hostIdx).interval,
+    hostSpecs[0].interval,
+    'the shared wave is not mutated',
+  );
   // no bounty-specific multiplier in solo (the 70 % base is already in enemyScale)
   const sgd = new GameData(DATA, 'mode_single_hard');
   const solo = bountySpawns(sgd, 5, w, [{ id: 'b2', card: perf }], 'p1', { solo: true });
@@ -260,9 +348,16 @@ test('bounty spawns: joined to the template\'s first normal action of the enemy\
 test('联防 wave: walkers on the escaped lrsldr action, flyers on yokai, tokens on gopro_2/lazerd; per-owner offsets, window spread', () => {
   const gd = new GameData(DATA, 'mode_multi_normal');
   const leaked = [];
-  for (let i = 0; i < 12; i++) leaked.push({ enemyKey: 'enemy_1422_lrsldr', mods: { hpMul: 1.2, slot: 'N' }, sourcePlayerId: 'a' });
+  for (let i = 0; i < 12; i++)
+    leaked.push({ enemyKey: 'enemy_1422_lrsldr', mods: { hpMul: 1.2, slot: 'N' }, sourcePlayerId: 'a' });
   leaked.push({ enemyKey: 'enemy_1427_lrnazg', mods: { slot: 'E' }, sourcePlayerId: 'c' });
-  for (let i = 0; i < 3; i++) leaked.push({ enemyKey: 'enemy_1005_yokai', mods: { slot: 'NF' }, sourcePlayerId: 'b', bounty: { coins: 2, ownerPlayerId: 'b' } });
+  for (let i = 0; i < 3; i++)
+    leaked.push({
+      enemyKey: 'enemy_1005_yokai',
+      mods: { slot: 'NF' },
+      sourcePlayerId: 'b',
+      bounty: { coins: 2, ownerPlayerId: 'b' },
+    });
   leaked.push({ enemyKey: 'enemy_1007_slime', mods: null, sourcePlayerId: 'b' });
   leaked.push({ enemyKey: 'enemy_1269_nhfly', mods: null, sourcePlayerId: 'b' }); // 枯朽之种: summoned only ⇒ token
   const one = buildUniteWave(gd, leaked, 1, 60);
@@ -277,7 +372,7 @@ test('联防 wave: walkers on the escaped lrsldr action, flyers on yokai, tokens
     for (const s of w.spawns) {
       const tokenOnly = DATA.enemies[s.enemyKey].tokenOnly;
       const f = DATA.enemies[s.enemyKey].isFlyEnemy;
-      const want = act(tokenOnly ? (f ? TS.TF : TS.T) : (f ? TS.NF : TS.N));
+      const want = act(tokenOnly ? (f ? TS.TF : TS.T) : f ? TS.NF : TS.N);
       assert.equal(s.routeIndex, want.routeIndex, `${s.enemyKey}: on the ${want.key} action`);
       assert.equal(w.routes[s.routeIndex].motion === 'FLY', f);
     }
@@ -286,12 +381,15 @@ test('联防 wave: walkers on the escaped lrsldr action, flyers on yokai, tokens
     const walkers = w.spawns.filter((s) => s.routeIndex === n.routeIndex);
     assert.equal(walkers.length, 12 + 1 + 1);
     const a = walkers.filter((s) => s.sourcePlayerId === 'a');
-    const step = Math.max(n.count * n.interval / 12, 0.05 * n.count * n.interval);
+    const step = Math.max((n.count * n.interval) / 12, 0.05 * n.count * n.interval);
     assert.equal(a[0].time, n.time);
     assert.ok(Math.abs(a[11].time - (n.time + 11 * step)) < 1e-9, 'owner a spread over the action window');
     const c = walkers.find((s) => s.sourcePlayerId === 'c');
     assert.equal(c.time, n.time + 0.5, 'second owner offset 0.5 s');
-    assert.ok(w.spawns.some((s) => s.bounty && s.bounty.coins === 2), 'kill bounties keep paying');
+    assert.ok(
+      w.spawns.some((s) => s.bounty && s.bounty.coins === 2),
+      'kill bounties keep paying',
+    );
   }
 });
 
@@ -306,7 +404,17 @@ test('preview: one entry per action with gate / time / class flags, bounty and b
   assert.deepEqual(p, [
     { enemyKey: 'c', count: 1, gate: 'lower', t: 0, fly: false, elite: true, boss: true, source: 'wave', tag: 'boss' },
     { enemyKey: 'a', count: 1, gate: 'lower', t: 3, fly: false, elite: false, boss: false, source: 'wave', tag: null },
-    { enemyKey: 'b', count: 1, gate: 'lower', t: 4, fly: true, elite: true, boss: false, source: 'bounty', tag: 'bounty' },
+    {
+      enemyKey: 'b',
+      count: 1,
+      gate: 'lower',
+      t: 4,
+      fly: true,
+      elite: true,
+      boss: false,
+      source: 'bounty',
+      tag: 'bounty',
+    },
     { enemyKey: 'a', count: 2, gate: 'upper', t: 5, fly: false, elite: false, boss: false, source: 'wave', tag: null },
   ]);
   // a real round: the preview Σ equals the spawned enemies, gates follow the action routes
@@ -315,8 +423,15 @@ test('preview: one entry per action with gate / time / class flags, bounty and b
   const w = buildNormalWave(gd, createRng(11), setup.factions, 12);
   const pv = previewOf(w.spawns);
   assert.equal(pv.length, w.spawns.length);
-  assert.equal(pv.reduce((n, e) => n + e.count, 0), w.spawns.reduce((n, s) => n + s.count, 0));
+  assert.equal(
+    pv.reduce((n, e) => n + e.count, 0),
+    w.spawns.reduce((n, s) => n + s.count, 0),
+  );
   assert.ok(pv.some((e) => e.gate === 'upper') && pv.some((e) => e.gate === 'lower'), 'R12 uses both gates');
   for (let i = 1; i < pv.length; i++) assert.ok(pv[i].t >= pv[i - 1].t, 'sorted by spawn time');
-  for (const r of [1, 2, 3]) assert.ok(previewOf(buildNormalWave(gd, createRng(1), setup.factions, r).spawns).every((e) => e.gate === 'lower'), `R${r}: lower gate only`);
+  for (const r of [1, 2, 3])
+    assert.ok(
+      previewOf(buildNormalWave(gd, createRng(1), setup.factions, r).spawns).every((e) => e.gate === 'lower'),
+      `R${r}: lower gate only`,
+    );
 });

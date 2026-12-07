@@ -50,7 +50,7 @@ export function isMp3(buf) {
 export function isSfnt(buf) {
   if (!buf || buf.length < 12) return false;
   const tag = buf.readUInt32BE(0);
-  return tag === 0x00010000 || tag === 0x4f54544f /* OTTO */ || tag === 0x74727565 /* true */;
+  return tag === 0x00010000 || tag === 0x4f54544f /* OTTO */ || tag === 0x74727565; /* true */
 }
 
 /**
@@ -93,14 +93,25 @@ export function isSkelBinary(buf) {
  */
 export function validate(kind, buf) {
   switch (kind) {
-    case 'png': return isCompletePng(buf);
-    case 'mp3': return isMp3(buf);
-    case 'font': return isSfnt(buf) || isWoff2(buf);
-    case 'atlas': return isAtlasText(buf);
-    case 'skel': return isSkelBinary(buf);
+    case 'png':
+      return isCompletePng(buf);
+    case 'mp3':
+      return isMp3(buf);
+    case 'font':
+      return isSfnt(buf) || isWoff2(buf);
+    case 'atlas':
+      return isAtlasText(buf);
+    case 'skel':
+      return isSkelBinary(buf);
     case 'json':
-      try { JSON.parse(buf.toString('utf8')); return true; } catch { return false; }
-    default: return !!buf && buf.length > 0;
+      try {
+        JSON.parse(buf.toString('utf8'));
+        return true;
+      } catch {
+        return false;
+      }
+    default:
+      return !!buf && buf.length > 0;
   }
 }
 

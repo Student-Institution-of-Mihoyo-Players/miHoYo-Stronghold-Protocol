@@ -12,14 +12,14 @@ const source = process.argv[2] ?? new URL('.cache/plugin-authoring/hsr-welt/welt
 const output = process.argv[3] ?? new URL('plugins/hsr-welt/assets/spine/welt/welt.skel', repo);
 const base = readFileSync(source);
 
-const times = [0, 0.10, 0.22, 0.31, 0.39, 0.52, 0.66];
+const times = [0, 0.1, 0.22, 0.31, 0.39, 0.52, 0.66];
 const release = times[3];
 const rotations = {
-  '站上臂': [0, 22, 92, 74, 70, 32, 0],
+  站上臂: [0, 22, 92, 74, 70, 32, 0],
   '站小臂-1': [0, 18, 38, 14, 18, 18, 0],
-  '站左手': [0, -8, 5, -14, -10, -2, 0],
-  '站大臂': [0, -5, -14, -10, -7, -3, 0],
-  '站小臂': [0, -4, -8, -6, -3, 0, 0],
+  站左手: [0, -8, 5, -14, -10, -2, 0],
+  站大臂: [0, -5, -14, -10, -7, -3, 0],
+  站小臂: [0, -4, -8, -6, -3, 0, 0],
 };
 
 function uint(value) {
@@ -44,14 +44,17 @@ function floats(...values) {
   return bytes;
 }
 
-const loader = Object.fromEntries(['Region', 'Mesh', 'BoundingBox', 'Path', 'Point', 'Clipping'].map((kind) => [
-  `new${kind}Attachment`, (_skin, name) => {
-    const attachment = new spine[`${kind}Attachment`](name);
-    // Only slot selection and bone transforms are needed during authoring.
-    if (kind === 'Region') attachment.updateRegion = () => {};
-    return attachment;
-  },
-]));
+const loader = Object.fromEntries(
+  ['Region', 'Mesh', 'BoundingBox', 'Path', 'Point', 'Clipping'].map((kind) => [
+    `new${kind}Attachment`,
+    (_skin, name) => {
+      const attachment = new spine[`${kind}Attachment`](name);
+      // Only slot selection and bone transforms are needed during authoring.
+      if (kind === 'Region') attachment.updateRegion = () => {};
+      return attachment;
+    },
+  ]),
+);
 
 // Let the runtime locate the binary sections. All original clips and attachments retain their original bytes.
 class ClipLocator extends spine.SkeletonBinary {
@@ -76,7 +79,8 @@ assert.equal(base[parser.firstClip - 2], 0);
 assert.equal(base[parser.firstClip - 1], data.animations.length);
 
 const header = new BinaryInput(bytes);
-header.readInt32(); header.readInt32(); // hash
+header.readInt32();
+header.readInt32(); // hash
 header.readString(); // version
 for (let i = 0; i < 4; i++) header.readFloat(); // x, y, width, height
 if (header.readBoolean()) {
@@ -97,7 +101,8 @@ original.apply(idle, -1, 0, false, [], 1, MixBlend.setup, MixDirection.mixIn);
 idle.updateWorldTransform();
 const attachments = new Map(data.defaultSkin.getAttachments().map((entry) => [entry.attachment, entry.name]));
 const slots = idle.slots.filter((slot) => slot.attachment !== setup.slots[slot.data.index].attachment);
-const zero = uint(0), one = uint(1);
+const zero = uint(0),
+  one = uint(1);
 const slotTimelines = slots.map((slot) => {
   const ref = parser.strings.indexOf(attachments.get(slot.attachment)) + 1;
   assert.ok(!slot.attachment || ref, `Missing attachment key for ${slot.data.name}`);
@@ -121,7 +126,14 @@ for (const bone of idle.bones) {
   const timelines = [];
   const angle = bone.rotation - origin.rotation;
   const motion = rotations[name];
-  if (motion) timelines.push(boneTimeline(0, times, motion.map((offset) => [angle + offset])));
+  if (motion)
+    timelines.push(
+      boneTimeline(
+        0,
+        times,
+        motion.map((offset) => [angle + offset]),
+      ),
+    );
   else if (angle) timelines.push(boneTimeline(0, [0], [[angle]]));
   if (bone.x !== origin.x || bone.y !== origin.y) {
     timelines.push(boneTimeline(1, [0], [[bone.x - origin.x, bone.y - origin.y]]));
@@ -137,22 +149,48 @@ for (const bone of idle.bones) {
 
 const drawIndices = new Map(idle.drawOrder.map((slot, index) => [slot, index]));
 const movedSlots = idle.slots.filter((slot) => drawIndices.get(slot) !== slot.data.index);
-const drawOrder = movedSlots.length ? Buffer.concat([
-  one, floats(0), uint(movedSlots.length),
-  ...movedSlots.flatMap((slot) => [uint(slot.data.index), uint(drawIndices.get(slot) - slot.data.index)]),
-]) : zero;
+const drawOrder = movedSlots.length
+  ? Buffer.concat([
+      one,
+      floats(0),
+      uint(movedSlots.length),
+      ...movedSlots.flatMap((slot) => [uint(slot.data.index), uint(drawIndices.get(slot) - slot.data.index)]),
+    ])
+  : zero;
 const clip = Buffer.concat([
-  string('Attack'), uint(slots.length + boneTimelineCount + Number(movedSlots.length > 0) + 1),
-  uint(slots.length), ...slotTimelines, uint(bones.length), ...bones,
-  zero, zero, zero, zero, // IK, transform, path, deform
+  string('Attack'),
+  uint(slots.length + boneTimelineCount + Number(movedSlots.length > 0) + 1),
+  uint(slots.length),
+  ...slotTimelines,
+  uint(bones.length),
+  ...bones,
+  zero,
+  zero,
+  zero,
+  zero, // IK, transform, path, deform
   drawOrder,
-  one, floats(release), zero, zero, floats(0), zero, // OnAttack event at the release pose
+  one,
+  floats(release),
+  zero,
+  zero,
+  floats(0),
+  zero, // OnAttack event at the release pose
 ]);
 const result = Buffer.concat([
-  base.subarray(0, stringCountAt), uint(stringCount + 1), base.subarray(stringsAt, header.index), string('OnAttack'),
+  base.subarray(0, stringCountAt),
+  uint(stringCount + 1),
+  base.subarray(stringsAt, header.index),
+  string('OnAttack'),
   base.subarray(header.index, parser.firstClip - 2),
-  one, uint(stringCount + 1), zero, floats(0), zero, zero, // one event definition with no audio
-  uint(data.animations.length + 1), base.subarray(parser.firstClip), clip,
+  one,
+  uint(stringCount + 1),
+  zero,
+  floats(0),
+  zero,
+  zero, // one event definition with no audio
+  uint(data.animations.length + 1),
+  base.subarray(parser.firstClip),
+  clip,
 ]);
 
 const built = parseSkel(result);
@@ -162,8 +200,14 @@ const verifyData = new spine.SkeletonBinary(loader).readSkeletonData(new Uint8Ar
 const pose = new spine.Skeleton(verifyData);
 const attack = verifyData.findAnimation('Attack');
 attack.apply(pose, -1, 0, false, [], 1, MixBlend.setup, MixDirection.mixIn);
-assert.deepEqual(pose.slots.map((slot) => slot.attachment?.name), idle.slots.map((slot) => slot.attachment?.name));
-assert.deepEqual(pose.drawOrder.map((slot) => slot.data.index), idle.drawOrder.map((slot) => slot.data.index));
+assert.deepEqual(
+  pose.slots.map((slot) => slot.attachment?.name),
+  idle.slots.map((slot) => slot.attachment?.name),
+);
+assert.deepEqual(
+  pose.drawOrder.map((slot) => slot.data.index),
+  idle.drawOrder.map((slot) => slot.data.index),
+);
 attack.apply(pose, 0, release, false, [], 1, MixBlend.setup, MixDirection.mixIn);
 pose.updateWorldTransform();
 const hand = pose.findBone('站左手').matrix;

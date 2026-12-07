@@ -19,16 +19,53 @@
   "definitions": {
     "pluginId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
     "trigger": {
-      "enum": ["always", "deploy", "battleStart", "attack", "hitDealt", "damageDealt", "hitTaken", "kill", "allyDeath", "skillStart", "skillEnd", "every", "hpBelow"]
+      "enum": [
+        "always",
+        "deploy",
+        "battleStart",
+        "attack",
+        "hitDealt",
+        "damageDealt",
+        "hitTaken",
+        "kill",
+        "allyDeath",
+        "skillStart",
+        "skillEnd",
+        "every",
+        "hpBelow"
+      ]
     },
     "condition": {
       "enum": ["chance", "targetHas", "selfHpBelow", "enemiesInRange", "bondActive", "skillActive", "damageType"]
     },
     "action": {
-      "enum": ["buff", "status", "statusZone", "damage", "heal", "sp", "dp", "push", "pull", "spawnToken", "layers", "shield", "fx"]
+      "enum": [
+        "buff",
+        "status",
+        "statusZone",
+        "damage",
+        "heal",
+        "sp",
+        "dp",
+        "push",
+        "pull",
+        "spawnToken",
+        "layers",
+        "shield",
+        "fx"
+      ]
     },
     "target": {
-      "enum": ["self", "target", "source", "alliesInRange", "enemiesInRange", "enemiesInRadius", "lowestHpAlly", "allAllies"]
+      "enum": [
+        "self",
+        "target",
+        "source",
+        "alliesInRange",
+        "enemiesInRange",
+        "enemiesInRadius",
+        "lowestHpAlly",
+        "allAllies"
+      ]
     },
     "metaTrigger": {
       "enum": ["roundStart", "income", "buy", "sell", "refresh", "merge", "levelUp", "battleResult"]
@@ -89,10 +126,7 @@
         "talent": {
           "type": "array",
           "minItems": 2,
-          "items": [
-            { "type": "integer", "minimum": 0 },
-            { "type": "string" }
-          ]
+          "items": [{ "type": "integer", "minimum": 0 }, { "type": "string" }]
         },
         "default": { "$ref": "#/definitions/value" },
         "of": { "$ref": "#/definitions/ofName" }
@@ -168,10 +202,7 @@
           "minItems": 1,
           "items": [{ "$ref": "#/definitions/value" }],
           "additionalItems": {
-            "allOf": [
-              { "$ref": "#/definitions/value" },
-              { "not": { "const": 0 } }
-            ]
+            "allOf": [{ "$ref": "#/definitions/value" }, { "not": { "const": 0 } }]
           }
         },
         "default": { "$ref": "#/definitions/value" },
@@ -641,7 +672,12 @@
     },
     "skill": {
       "type": "object",
-      "allOf": [{ "if": { "required": ["endCooldown"] }, "then": { "required": ["kind"], "properties": { "kind": { "const": "duration" } } } }],
+      "allOf": [
+        {
+          "if": { "required": ["endCooldown"] },
+          "then": { "required": ["kind"], "properties": { "kind": { "const": "duration" } } }
+        }
+      ],
       "additionalProperties": false,
       "if": {
         "required": ["attack"],

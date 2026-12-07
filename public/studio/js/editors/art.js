@@ -8,5 +8,8 @@ export default {
   previews: () => ['cards'],
   accept: () => '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp',
   multiple: () => false,
-  hint: (slot) => (slot.field === 'portrait' || slot.field === 'portraitE2' ? t('PNG / JPG / WebP，立绘约 1024 × 1024，人物居中靠上') : t('PNG / JPG / WebP，最好和原图一样大小（头像 180 × 180）')),
+  hint: (slot) =>
+    slot.field === 'portrait' || slot.field === 'portraitE2'
+      ? t('PNG / JPG / WebP，立绘约 1024 × 1024，人物居中靠上')
+      : t('PNG / JPG / WebP，最好和原图一样大小（头像 180 × 180）'),
 };

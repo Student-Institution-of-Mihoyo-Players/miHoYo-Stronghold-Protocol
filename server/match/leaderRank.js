@@ -34,13 +34,17 @@ export function clientPartsForField(ops, players, capOf) {
     if (!row || !allowed.has(row.pid)) continue;
     const key = rowKey(row.pid, row.uid);
     const prev = best.get(key);
-    if (!prev || row.dmg > prev.dmg) best.set(key, { pid: row.pid, uid: row.uid, chess: row.chess, tier: row.tier, dmg: row.dmg });
+    if (!prev || row.dmg > prev.dmg)
+      best.set(key, { pid: row.pid, uid: row.uid, chess: row.chess, tier: row.tier, dmg: row.dmg });
   }
   /** @type {Map<string, Array<{ pid: string, uid: number, chess: string, tier: number, dmg: number }>>} */
   const byPid = new Map();
   for (const row of best.values()) {
     let list = byPid.get(row.pid);
-    if (!list) { list = []; byPid.set(row.pid, list); }
+    if (!list) {
+      list = [];
+      byPid.set(row.pid, list);
+    }
     list.push(row);
   }
   const out = [];
@@ -51,7 +55,8 @@ export function clientPartsForField(ops, players, capOf) {
     for (const r of list) sum += r.dmg;
     if (!(sum > DUST) || !(cap > DUST)) continue;
     if (sum <= cap) {
-      for (const r of list) if (r.dmg > DUST) out.push({ pid: r.pid, uid: r.uid, chess: r.chess, tier: r.tier, dmg: r.dmg });
+      for (const r of list)
+        if (r.dmg > DUST) out.push({ pid: r.pid, uid: r.uid, chess: r.chess, tier: r.tier, dmg: r.dmg });
       continue;
     }
     let used = 0;

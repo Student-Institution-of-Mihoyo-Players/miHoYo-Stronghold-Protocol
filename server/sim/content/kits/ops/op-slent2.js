@@ -82,12 +82,34 @@ export const GRAVE_KEY = 'slent2:grave';
 /** S3's place in the `fatal` step: right after the items' 不死 lock (−100) — see the header. */
 const PRIO_GRAVE = PRIO_REVIVE - 0.5;
 /** 夜灯's area when its record carries no grid: its tile and the 8 around (x-4). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** 【莱茵生命】 (character_table groupId "rhine": every member, so a 自选 pick counts too). */
-export const RHINE = Object.freeze(new Set([
-  'char_128_plosis', 'char_135_halo', 'char_242_otter', 'char_108_silent', 'char_249_mlyss', 'char_134_ifrit',
-  'char_1047_halo2', 'char_248_mgllan', 'char_1031_slent2', 'char_4212_nasti', 'char_4048_doroth', 'char_202_demkni',
-]));
+export const RHINE = Object.freeze(
+  new Set([
+    'char_128_plosis',
+    'char_135_halo',
+    'char_242_otter',
+    'char_108_silent',
+    'char_249_mlyss',
+    'char_134_ifrit',
+    'char_1047_halo2',
+    'char_248_mgllan',
+    'char_1031_slent2',
+    'char_4212_nasti',
+    'char_4048_doroth',
+    'char_202_demkni',
+  ]),
+);
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 const tileKey = (r, c) => r * COLS + c;
@@ -110,7 +132,9 @@ export function shelterOf(t, ally, scale = 1) {
 
 /** The allies (operators and summons; never a 孤立 one) on absolute tile keys `keys`. */
 function alliesOn(battle, by, keys) {
-  return battle.allyUnits.filter((a) => a.alive && a.deployed && !a.hidden && a.kind !== 'device' && inKeys(keys, a) && battle.allySelectable(a, by));
+  return battle.allyUnits.filter(
+    (a) => a.alive && a.deployed && !a.hidden && a.kind !== 'device' && inKeys(keys, a) && battle.allySelectable(a, by),
+  );
 }
 
 /**
@@ -128,14 +152,18 @@ function lampKit(t, owner, t1) {
     skill: null,
     trait: { noAttack: true },
     install(battle, lamp) {
-      battle.every(TALENT_IV, () => {
-        if (!up(lamp)) return;
-        const keys = new Set(absoluteRangeKeys(grid, lamp.tileR, lamp.tileC, lamp.dir, 0));
-        for (const a of alliesOn(battle, lamp, keys)) {
-          const v = shelterOf(tb, a, scale);
-          holdProtect(battle, a, v, HOLD, lamp);   // 庇护 (the client's damage_resistance[inf]): the shared effect
-        }
-      }, { owner: lamp, immediate: true });
+      battle.every(
+        TALENT_IV,
+        () => {
+          if (!up(lamp)) return;
+          const keys = new Set(absoluteRangeKeys(grid, lamp.tileR, lamp.tileC, lamp.dir, 0));
+          for (const a of alliesOn(battle, lamp, keys)) {
+            const v = shelterOf(tb, a, scale);
+            holdProtect(battle, a, v, HOLD, lamp); // 庇护 (the client's damage_resistance[inf]): the shared effect
+          }
+        },
+        { owner: lamp, immediate: true },
+      );
     },
   };
 }
@@ -143,17 +171,26 @@ function lampKit(t, owner, t1) {
 export default {
   char_1031_slent2: (bb, chess) => {
     const tb = traitBb(chess);
-    const t1 = talentBb(chess, 0), t2 = talentBb(chess, 1), hidden = moduleBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t1 = talentBb(chess, 0),
+      t2 = talentBb(chess, 1),
+      hidden = moduleBb(chess);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const targets = Math.max(1, Math.floor(num(tb['attack@max_target'], 1)));
     const healAttack = Object.freeze({
-      dmgType: 'heal', heal: targets > 1 ? { mode: 'multi', count: targets } : { mode: 'single' },
-      healScale: num(tb.heal_scale, 0.75), projectile: 'none',
+      dmgType: 'heal',
+      heal: targets > 1 ? { mode: 'multi', count: targets } : { mode: 'single' },
+      healScale: num(tb.heal_scale, 0.75),
+      projectile: 'none',
     });
-    const regenRatio = num(t2.atk_to_hp_recovery_ratio), regenBelow = num(t2.hp_ratio, 0.5);
-    const maxHp = num(hidden.max_hp);                                   // BLS-X stage 2+
-    const barrierScale = num(hidden.scale), barrierBelow = num(hidden.hp_ratio, 0.5); // BLS-Y stage 2+
-    const graveDur = num(b3.grave_duration), s3Uses = Math.max(1, Math.floor(num(b3.skill_max_trigger_time, 2)));
+    const regenRatio = num(t2.atk_to_hp_recovery_ratio),
+      regenBelow = num(t2.hp_ratio, 0.5);
+    const maxHp = num(hidden.max_hp); // BLS-X stage 2+
+    const barrierScale = num(hidden.scale),
+      barrierBelow = num(hidden.hp_ratio, 0.5); // BLS-Y stage 2+
+    const graveDur = num(b3.grave_duration),
+      s3Uses = Math.max(1, Math.floor(num(b3.skill_max_trigger_time, 2)));
     const talentScale = num(b3.talent_scale, 1);
     return {
       trait: targets > 1 ? { maxTargets: targets } : null,
@@ -161,102 +198,193 @@ export default {
         // [ASSUMED] her skills' attacks heal: 白铁's 铁钳号 (禁疗, no patient) alone does not open them (skills.js allyTargetsOk)
         [S1]: { kind: 'duration', mods: { atkPct: num(b1.atk) }, attack: healAttack, allyTargets: false },
         [S2]: {
-          kind: 'duration', mods: { aspd: num(b2.attack_speed) }, attack: healAttack, allyTargets: false,
+          kind: 'duration',
+          mods: { aspd: num(b2.attack_speed) },
+          attack: healAttack,
+          allyTargets: false,
           onStart({ battle, unit }) {
             // a 夜灯 already up (the battle-start deploy) is this skill's drone; else her placed piece takes the field
-            if (!battle.allyUnits.some((t) => t.kind === 'token' && t.defId === LAMP && t.ownerUnit === unit && t.alive)) releaseSkillSummon(battle, unit, LAMP);
+            if (
+              !battle.allyUnits.some((t) => t.kind === 'token' && t.defId === LAMP && t.ownerUnit === unit && t.alive)
+            )
+              releaseSkillSummon(battle, unit, LAMP);
           },
-          onEnd({ battle, unit }) { withdrawLamps(battle, unit); },
+          onEnd({ battle, unit }) {
+            withdrawLamps(battle, unit);
+          },
         },
         [S3]: {
-          kind: 'duration', mods: { atkPct: num(b3.atk) }, attack: healAttack, allyTargets: false,
-          onStart({ unit }) { unit.mem.slent2Grave = true; },   // the one 不死 of this cast (slent2_shallow_grave[self])
-          onEnd({ unit }) { unit.mem.slent2Grave = false; },
+          kind: 'duration',
+          mods: { atkPct: num(b3.atk) },
+          attack: healAttack,
+          allyTargets: false,
+          onStart({ unit }) {
+            unit.mem.slent2Grave = true;
+          }, // the one 不死 of this cast (slent2_shallow_grave[self])
+          onEnd({ unit }) {
+            unit.mem.slent2Grave = false;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 无声砥柱 (+ S3 ×talent_scale) and 丰润羽翼 (+ BLS-X max HP, BLS-Y barrier on entering)
-          const regenKey = `talent:slent2:regen#${unit.id}`;
-          const regen = new Map();   // ally → { next: battle time of its next atk_to_hp_recovery trigger }
-          let prevIn = new Set();     // the allies of her range at the previous scan (slent2_t_2 started on them)
-          const stopRegen = (a) => { regen.delete(a); if (a.findBuff(regenKey)) battle.removeBuff(a, regenKey); };
-          battle.on('deploy', (c) => { if (c.unit === unit) { unit.mem.slent2Marks = new Set(); prevIn = new Set(); } }, { owner: unit });
-          battle.every(TALENT_IV, () => {
-            if (!up(unit)) {
-              for (const a of [...regen.keys()]) stopRegen(a);
-              prevIn = new Set();
-              return;
-            }
-            const scale = unit.skill?.id === S3 && unit.skill.active ? talentScale : 1;
-            const allies = alliesOn(battle, unit, unit.rangeKeySet);
-            const now = new Set(allies);
-            for (const a of allies) {
-              const v = shelterOf(t1, a, scale);
-              holdProtect(battle, a, v, HOLD, unit);
-              const mult = isRhine(a) ? 2 : 1;
-              if (maxHp > 0) battle.applyStrongest(a, MAXHP_KEY, { duration: HOLD, value: maxHp * mult, mods: (x) => ({ hpPct: x }), source: unit });
-              if (regenRatio > 0 && a.hpRatio < regenBelow - 1e-9) {
-                const st = regen.get(a) ?? { next: battle.time + REGEN_IV };
-                regen.set(a, st);
-                if (battle.time + 1e-9 >= st.next) {
-                  st.next += REGEN_IV;
-                  battle.addBuff(a, { key: regenKey, mods: { hpRegen: unit.s.atk * regenRatio * mult }, source: unit, tags: ['talent'] });
+        {
+          install(battle, unit) {
+            // 无声砥柱 (+ S3 ×talent_scale) and 丰润羽翼 (+ BLS-X max HP, BLS-Y barrier on entering)
+            const regenKey = `talent:slent2:regen#${unit.id}`;
+            const regen = new Map(); // ally → { next: battle time of its next atk_to_hp_recovery trigger }
+            let prevIn = new Set(); // the allies of her range at the previous scan (slent2_t_2 started on them)
+            const stopRegen = (a) => {
+              regen.delete(a);
+              if (a.findBuff(regenKey)) battle.removeBuff(a, regenKey);
+            };
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) {
+                  unit.mem.slent2Marks = new Set();
+                  prevIn = new Set();
                 }
-              } else if (regen.has(a)) stopRegen(a);
-              if (barrierScale > 0 && !prevIn.has(a) && a.hpRatio < barrierBelow - 1e-9) giveBarrier(battle, unit, a, null);
+              },
+              { owner: unit },
+            );
+            battle.every(
+              TALENT_IV,
+              () => {
+                if (!up(unit)) {
+                  for (const a of [...regen.keys()]) stopRegen(a);
+                  prevIn = new Set();
+                  return;
+                }
+                const scale = unit.skill?.id === S3 && unit.skill.active ? talentScale : 1;
+                const allies = alliesOn(battle, unit, unit.rangeKeySet);
+                const now = new Set(allies);
+                for (const a of allies) {
+                  const v = shelterOf(t1, a, scale);
+                  holdProtect(battle, a, v, HOLD, unit);
+                  const mult = isRhine(a) ? 2 : 1;
+                  if (maxHp > 0)
+                    battle.applyStrongest(a, MAXHP_KEY, {
+                      duration: HOLD,
+                      value: maxHp * mult,
+                      mods: (x) => ({ hpPct: x }),
+                      source: unit,
+                    });
+                  if (regenRatio > 0 && a.hpRatio < regenBelow - 1e-9) {
+                    const st = regen.get(a) ?? { next: battle.time + REGEN_IV };
+                    regen.set(a, st);
+                    if (battle.time + 1e-9 >= st.next) {
+                      st.next += REGEN_IV;
+                      battle.addBuff(a, {
+                        key: regenKey,
+                        mods: { hpRegen: unit.s.atk * regenRatio * mult },
+                        source: unit,
+                        tags: ['talent'],
+                      });
+                    }
+                  } else if (regen.has(a)) stopRegen(a);
+                  if (barrierScale > 0 && !prevIn.has(a) && a.hpRatio < barrierBelow - 1e-9)
+                    giveBarrier(battle, unit, a, null);
+                }
+                for (const a of [...regen.keys()]) if (!now.has(a) || !a.alive) stopRegen(a);
+                prevIn = now;
+              },
+              { owner: unit, immediate: true },
+            );
+            // BLS-Y: a damage instance that would leave an operator of her range below barrierBelow — the barrier takes it
+            if (barrierScale > 0) {
+              battle.on(
+                'hpDamage',
+                (c) => {
+                  const a = c.target;
+                  if (!up(unit) || !a || a.side !== 'ally' || !(c.amount > 0) || !inKeys(unit.rangeKeySet, a)) return;
+                  if (a.hp - c.amount < a.s.maxHp * barrierBelow - 1e-9) giveBarrier(battle, unit, a, c);
+                },
+                { owner: unit, priority: 100 },
+              );
             }
-            for (const a of [...regen.keys()]) if (!now.has(a) || !a.alive) stopRegen(a);
-            prevIn = now;
-          }, { owner: unit, immediate: true });
-          // BLS-Y: a damage instance that would leave an operator of her range below barrierBelow — the barrier takes it
-          if (barrierScale > 0) {
-            battle.on('hpDamage', (c) => {
-              const a = c.target;
-              if (!up(unit) || !a || a.side !== 'ally' || !(c.amount > 0) || !inKeys(unit.rangeKeySet, a)) return;
-              if (a.hp - c.amount < a.s.maxHp * barrierBelow - 1e-9) giveBarrier(battle, unit, a, c);
-            }, { owner: unit, priority: 100 });
-          }
-          /** BLS-Y barrier on operator `a` (once per deployment of hers); `c` = the hpDamage ctx it takes, if any. */
-          function giveBarrier(b, u, a, c) {
-            const marks = u.mem.slent2Marks ?? (u.mem.slent2Marks = new Set());
-            if (a.kind !== 'op' || marks.has(a.id)) return;
-            marks.add(a.id);
-            let cap = u.s.maxHp * barrierScale * (isRhine(a) ? 2 : 1);
-            if (c) { const took = Math.min(cap, c.amount); c.amount -= took; cap -= took; }
-            if (cap > 1e-6) b.addBuff(a, { key: `slent2:barrier#${u.id}`, shield: cap, source: u, visible: true, tags: ['talent'] });
-            b.fx('shield', { x: a.x, y: a.y, id: a.id });
-          }
-        } },
-        { install(battle, unit) { // 夜灯: her placed pieces run the drone's kit; withdrawn when she leaves the field
-          for (const t of battle.allyUnits) {
-            if (t.kind !== 'token' || t.defId !== LAMP || t.ownerUnit !== unit || t.alive || t.deployed) continue;
-            // (no offOwner for a piece set up before her: its hooks are content/tokens.js's dock hooks — the generic token
-            // kit registers none — and they must stay)
-            battle._setupUnit(t, lampKit(t, unit, t1));
-          }
-          battle.on('death', (c) => { if (c.unit === unit) withdrawLamps(battle, unit); }, { owner: unit });
-        } },
+            /** BLS-Y barrier on operator `a` (once per deployment of hers); `c` = the hpDamage ctx it takes, if any. */
+            function giveBarrier(b, u, a, c) {
+              const marks = u.mem.slent2Marks ?? (u.mem.slent2Marks = new Set());
+              if (a.kind !== 'op' || marks.has(a.id)) return;
+              marks.add(a.id);
+              let cap = u.s.maxHp * barrierScale * (isRhine(a) ? 2 : 1);
+              if (c) {
+                const took = Math.min(cap, c.amount);
+                c.amount -= took;
+                cap -= took;
+              }
+              if (cap > 1e-6)
+                b.addBuff(a, {
+                  key: `slent2:barrier#${u.id}`,
+                  shield: cap,
+                  source: u,
+                  visible: true,
+                  tags: ['talent'],
+                });
+              b.fx('shield', { x: a.x, y: a.y, id: a.id });
+            }
+          },
+        },
+        {
+          install(battle, unit) {
+            // 夜灯: her placed pieces run the drone's kit; withdrawn when she leaves the field
+            for (const t of battle.allyUnits) {
+              if (t.kind !== 'token' || t.defId !== LAMP || t.ownerUnit !== unit || t.alive || t.deployed) continue;
+              // (no offOwner for a piece set up before her: its hooks are content/tokens.js's dock hooks — the generic token
+              // kit registers none — and they must stay)
+              battle._setupUnit(t, lampKit(t, unit, t1));
+            }
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit === unit) withdrawLamps(battle, unit);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         if (unit.skill?.id !== S3) return;
         // 同一次作战中最多使用2次: after the last use no SP comes back (activations count every deployment of the battle)
-        battle.on('spGain', (c) => {
-          if (c.unit === unit && !unit.skill.active && unit.skill.activations >= s3Uses) c.amount = 0;
-        }, { owner: unit });
+        battle.on(
+          'spGain',
+          (c) => {
+            if (c.unit === unit && !unit.skill.active && unit.skill.activations >= s3Uses) c.amount = 0;
+          },
+          { owner: unit },
+        );
         // the one 不死 of each cast: the first operator of her range taking lethal damage (see the header)
-        battle.on('fatal', (c) => {
-          const a = c.unit;
-          if (c.prevented || !unit.mem.slent2Grave || !unit.skill?.active || !up(unit)) return;
-          if (!a || a.side !== 'ally' || a.kind !== 'op' || !inKeys(unit.rangeKeySet, a)) return;
-          if (c.source === a || c.credit === a || holdsUndying(battle, a)) return;
-          c.prevented = true;
-          unit.mem.slent2Grave = false;
-          battle.addBuff(a, { key: GRAVE_KEY, duration: graveDur, flags: { undying: true }, source: unit, visible: true, tags: ['skill'] });
-          battle.fx('undying', { x: a.x, y: a.y, id: a.id, duration: graveDur });
-        }, { owner: unit, priority: PRIO_GRAVE });
+        battle.on(
+          'fatal',
+          (c) => {
+            const a = c.unit;
+            if (c.prevented || !unit.mem.slent2Grave || !unit.skill?.active || !up(unit)) return;
+            if (!a || a.side !== 'ally' || a.kind !== 'op' || !inKeys(unit.rangeKeySet, a)) return;
+            if (c.source === a || c.credit === a || holdsUndying(battle, a)) return;
+            c.prevented = true;
+            unit.mem.slent2Grave = false;
+            battle.addBuff(a, {
+              key: GRAVE_KEY,
+              duration: graveDur,
+              flags: { undying: true },
+              source: unit,
+              visible: true,
+              tags: ['skill'],
+            });
+            battle.fx('undying', { x: a.x, y: a.y, id: a.id, duration: graveDur });
+          },
+          { owner: unit, priority: PRIO_GRAVE },
+        );
         // the 不死 window, held whoever opened it (one battle-wide hook, like 坚固维式重锤's running windows)
         once(battle, 'slent2:grave', () => {
-          battle.on('fatal', (c) => { if (!c.prevented && c.unit && c.unit.findBuff(GRAVE_KEY)) c.prevented = true; }, { priority: PRIO_UNDYING_HELD });
+          battle.on(
+            'fatal',
+            (c) => {
+              if (!c.prevented && c.unit && c.unit.findBuff(GRAVE_KEY)) c.prevented = true;
+            },
+            { priority: PRIO_UNDYING_HELD },
+          );
         });
       },
     };
@@ -268,6 +396,7 @@ function withdrawLamps(battle, unit) {
   const stock = unit.mem.summonStock;
   if (stock) stock[LAMP] = 0;
   for (const t of battle.allyUnits) {
-    if (t.kind === 'token' && t.defId === LAMP && t.ownerUnit === unit && t.alive) battle.retreat(t, { reason: 'expired', permanent: true });
+    if (t.kind === 'token' && t.defId === LAMP && t.ownerUnit === unit && t.alive)
+      battle.retreat(t, { reason: 'expired', permanent: true });
   }
 }

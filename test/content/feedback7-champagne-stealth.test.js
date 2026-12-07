@@ -13,32 +13,48 @@ const trapHits = (h, e) => h.hooksOf('damaged').filter((c) => c.target === e && 
 
 test('her bombs: a 隐匿 walker crosses one unharmed; a visible walker after it sets it off', () => {
   const h = makeBattle({
-    timeLimit: 120, autoFinish: false, hooks: ['damaged', 'death'], captureNoisy: true,
+    timeLimit: 120,
+    autoFinish: false,
+    hooks: ['damaged', 'death'],
+    captureNoisy: true,
     defs: { enemies: { e_w: enemyRec({ key: 'e_w', hp: 1e6, speed: 1, def: 0, atk: 0 }) } },
     units: [{ uid: 1, chessId: 'chess_char_3_04_a', row: 9, col: 5 }],
   });
   h.step();
   const sw = h.unit(1);
   const bombAt = (r, c) => h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.tileR === r && t.tileC === c);
-  for (let i = 0; i < 15 && !bombAt(9, 7); i++) { sw.mem.coins = 3; h.run(2); }
+  for (let i = 0; i < 15 && !bombAt(9, 7); i++) {
+    sw.mem.coins = 3;
+    h.run(2);
+  }
   const bomb = bombAt(9, 7);
-  assert.ok(bomb, 'a bomb on (9,7), on the walkers\' road before her block');
+  assert.ok(bomb, "a bomb on (9,7), on the walkers' road before her block");
   const hidden = h.spawn('e_w', { route: 0 });
   h.b.addBuff(hidden, { key: 'test:stealth', persist: true, flags: { stealth: true } });
-  assert.ok(h.runUntil(() => hidden.x < 6.6, 20), 'it walked over (9,7)');
+  assert.ok(
+    h.runUntil(() => hidden.x < 6.6, 20),
+    'it walked over (9,7)',
+  );
   assert.ok(bomb.alive, 'not set off');
   assert.equal(trapHits(h, hidden).length, 0);
   const seen = h.spawn('e_w', { route: 0 });
-  assert.ok(h.runUntil(() => !bomb.alive, 20), 'a visible walker sets it off');
+  assert.ok(
+    h.runUntil(() => !bomb.alive, 20),
+    'a visible walker sets it off',
+  );
   assert.ok(trapHits(h, seen).length > 0 && seen.findBuff('sluggish'));
   checkInvariants(h.b);
 });
 
 test('a bomb (the token kit) under a standing 隐匿 enemy waits; revealed (反隐), it goes off', () => {
   const h = makeBattle({
-    timeLimit: 30, autoFinish: false, hooks: ['damaged'], captureNoisy: true,
+    timeLimit: 30,
+    autoFinish: false,
+    hooks: ['damaged'],
+    captureNoisy: true,
     defs: { enemies: { e_d: enemyRec({ key: 'e_d', hp: 1e6, speed: 0, def: 0, atk: 0 }) } },
-    units: [{ uid: 1, chessId: 'chess_char_3_04_a', row: 12, col: 3 }], enemies: [{ key: 'e_d', pos: [9, 7] }],
+    units: [{ uid: 1, chessId: 'chess_char_3_04_a', row: 12, col: 3 }],
+    enemies: [{ key: 'e_d', pos: [9, 7] }],
   });
   h.step();
   const e = h.b.enemies.find((x) => x.alive);

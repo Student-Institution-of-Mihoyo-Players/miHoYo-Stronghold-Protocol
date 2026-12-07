@@ -10,7 +10,9 @@ export function touchDevice() {
     const mm = globalThis.matchMedia;
     if (typeof mm !== 'function') return false;
     return mm('(pointer: coarse)').matches && !mm('(any-pointer: fine)').matches;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 /** The effective tier of a setting value ('off' | 'lite' | 'full'). */

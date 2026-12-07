@@ -55,7 +55,21 @@ import { fxForm } from '../../../shared/protocol.js';
 import { MOTE_MAX } from './motes.js';
 import { ANIM, UF } from '../../../shared/constants.js';
 
-export const TUPLE = Object.freeze({ ID: 0, X: 1, Y: 2, HP: 3, MAXHP: 4, SP: 5, SPMAX: 6, FLAGS: 7, ANIM: 8, EL: 9, EL_FILL: 10, EL_UNTIL: 11, EL_DUR: 12 });
+export const TUPLE = Object.freeze({
+  ID: 0,
+  X: 1,
+  Y: 2,
+  HP: 3,
+  MAXHP: 4,
+  SP: 5,
+  SPMAX: 6,
+  FLAGS: 7,
+  ANIM: 8,
+  EL: 9,
+  EL_FILL: 10,
+  EL_UNTIL: 11,
+  EL_DUR: 12,
+});
 /** The unit was (re)deployed between tuples `a` and the newer `b`: `b` plays the deploy animation, `a` did not (sim snapshot animOf). */
 const redeployed = (a, b) => b[8] === ANIM.DEPLOY && a[8] !== ANIM.DEPLOY;
 /** Element keys a snapshot `elem` entry may carry (server/sim/constants.js ELEMENT_ORDER). */
@@ -70,7 +84,8 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
  * the end of `a`'s stand when it falls inside the interval and `b` records no cut there, else `a.t`.
  */
 function movementStart(a, b, id) {
-  const until = a.stand?.get(id), cutAt = b.standCut?.get(id);
+  const until = a.stand?.get(id),
+    cutAt = b.standCut?.get(id);
   return until > a.t && until <= b.t && !(cutAt >= a.t && cutAt <= b.t) ? until : a.t;
 }
 
@@ -113,9 +128,20 @@ export function normalizeSnapshot(snap) {
     if (!Array.isArray(u) || u.length < 3) continue;
     const id = u[0];
     if (!(typeof id === 'number' || typeof id === 'string')) continue;
-    const x = u[1], y = u[2];
+    const x = u[1],
+      y = u[2];
     if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) continue;
-    units.set(id, [id, x, y, finite(u[3]), finite(u[4]), finite(u[5]), finite(u[6]), finite(u[7]) | 0, finite(u[8]) | 0]);
+    units.set(id, [
+      id,
+      x,
+      y,
+      finite(u[3]),
+      finite(u[4]),
+      finite(u[5]),
+      finite(u[6]),
+      finite(u[7]) | 0,
+      finite(u[8]) | 0,
+    ]);
   }
   if (Array.isArray(snap.elem)) {
     for (const e of snap.elem) {
@@ -124,8 +150,11 @@ export function normalizeSnapshot(snap) {
       if (tu && tu.length === 9) tu.push(e[1], clamp(finite(e[2]), 0, 1), finite(e[3]), Math.max(0, finite(e[4])));
     }
   }
-  const ammo = countList(snap.ammo, units), wolves = countList(snap.wolves, units), coins = countList(snap.coins, units);
-  const energy = countList(snap.energy, units), charges = countList(snap.charges, units);
+  const ammo = countList(snap.ammo, units),
+    wolves = countList(snap.wolves, units),
+    coins = countList(snap.coins, units);
+  const energy = countList(snap.energy, units),
+    charges = countList(snap.charges, units);
   let layers = null;
   if (Array.isArray(snap.layers)) {
     for (const e of snap.layers) {
@@ -178,14 +207,43 @@ export function normalizeSnapshot(snap) {
       (face || (face = new Map())).set(e[0], e[1]);
     }
   }
-  const blackHoles = Array.isArray(snap.blackHoles) ? snap.blackHoles.filter((field) => {
-    if (!Array.isArray(field) || field.length !== 6) return false;
-    const [id, x, y, radius, start, end] = field;
-    return Number.isSafeInteger(id) && id > 0 && Number.isFinite(x) && Number.isFinite(y)
-      && Number.isFinite(radius) && radius > 0 && radius <= 10
-      && Number.isFinite(start) && Number.isFinite(end) && end > start && end - start <= 30.001;
-  }) : undefined;
-  return { t, units, down, ammo, wolves, coins, energy, charges, layers, neg, motes, stand, standCut, face, blackHoles, raw: snap };
+  const blackHoles = Array.isArray(snap.blackHoles)
+    ? snap.blackHoles.filter((field) => {
+        if (!Array.isArray(field) || field.length !== 6) return false;
+        const [id, x, y, radius, start, end] = field;
+        return (
+          Number.isSafeInteger(id) &&
+          id > 0 &&
+          Number.isFinite(x) &&
+          Number.isFinite(y) &&
+          Number.isFinite(radius) &&
+          radius > 0 &&
+          radius <= 10 &&
+          Number.isFinite(start) &&
+          Number.isFinite(end) &&
+          end > start &&
+          end - start <= 30.001
+        );
+      })
+    : undefined;
+  return {
+    t,
+    units,
+    down,
+    ammo,
+    wolves,
+    coins,
+    energy,
+    charges,
+    layers,
+    neg,
+    motes,
+    stand,
+    standCut,
+    face,
+    blackHoles,
+    raw: snap,
+  };
 }
 
 /**
@@ -196,8 +254,16 @@ function countList(list, units) {
   if (!Array.isArray(list)) return null;
   let m = null;
   for (const e of list) {
-    if (!Array.isArray(e) || !units.has(e[0]) || !Number.isSafeInteger(e[1]) || !Number.isSafeInteger(e[2])
-      || e[1] < 0 || e[2] < 1 || e[1] > e[2]) continue;
+    if (
+      !Array.isArray(e) ||
+      !units.has(e[0]) ||
+      !Number.isSafeInteger(e[1]) ||
+      !Number.isSafeInteger(e[2]) ||
+      e[1] < 0 ||
+      e[2] < 1 ||
+      e[1] > e[2]
+    )
+      continue;
     (m || (m = new Map())).set(e[0], [e[1], e[2]]);
   }
   return m;
@@ -230,7 +296,7 @@ export class SnapshotBuffer {
     this.rate = this.defaultRate;
     this.renderT = NaN;
     this.lastNow = NaN;
-    this.interval = 0.1 * this.defaultRate / 2; // game s between snapshots (estimated)
+    this.interval = (0.1 * this.defaultRate) / 2; // game s between snapshots (estimated)
     /** @type {{t:number, ev:any}[]} */
     this.events = [];
     /** @type {Map<number|string, number[]>} Parasite attachment blink times, retained after cosmetic fx is consumed. */
@@ -240,9 +306,15 @@ export class SnapshotBuffer {
     return this;
   }
 
-  get newestT() { return this.snaps.length ? this.snaps[this.snaps.length - 1].t : NaN; }
-  get oldestT() { return this.snaps.length ? this.snaps[0].t : NaN; }
-  get size() { return this.snaps.length; }
+  get newestT() {
+    return this.snaps.length ? this.snaps[this.snaps.length - 1].t : NaN;
+  }
+  get oldestT() {
+    return this.snaps.length ? this.snaps[0].t : NaN;
+  }
+  get size() {
+    return this.snaps.length;
+  }
 
   /**
    * Add a snapshot received at real time `now` (seconds). Out-of-order / duplicate snapshots are dropped;
@@ -255,7 +327,8 @@ export class SnapshotBuffer {
     now = finite(now, this.lastNow || 0);
     const newest = this.newestT;
     if (this.snaps.length) {
-      if (s.t < newest - 5) this.reset(); // the server restarted the stream (new battle): old events are obsolete
+      if (s.t < newest - 5)
+        this.reset(); // the server restarted the stream (new battle): old events are obsolete
       else if (s.t <= newest) return false;
     }
     s.at = now;
@@ -271,9 +344,12 @@ export class SnapshotBuffer {
     this.arrivals.push({ t: s.t, at: now });
     while (this.arrivals.length > 2 && now - this.arrivals[0].at > 1.5) this.arrivals.shift();
     if (this.arrivals.length >= 4) {
-      const a = this.arrivals[0], b = this.arrivals[this.arrivals.length - 1];
-      const dReal = b.at - a.at, dGame = b.t - a.t;
-      if (dReal > 0.2 && dGame > 0) this.rate = clamp(this.rate * 0.7 + (dGame / dReal) * 0.3, this.minRate, this.maxRate);
+      const a = this.arrivals[0],
+        b = this.arrivals[this.arrivals.length - 1];
+      const dReal = b.at - a.at,
+        dGame = b.t - a.t;
+      if (dReal > 0.2 && dGame > 0)
+        this.rate = clamp(this.rate * 0.7 + (dGame / dReal) * 0.3, this.minRate, this.maxRate);
     }
     // trim old snapshots (keep at least 2). Trimming never waits for the render clock: while the page is hidden
     // (no animation frames) snapshots keep arriving and must not pile up; a clock left behind is clamped.
@@ -298,7 +374,7 @@ export class SnapshotBuffer {
     let stamp = typeof t === 'number' && Number.isFinite(t) ? t : NaN;
     if (!Number.isFinite(stamp)) {
       const n = this.newestT;
-      stamp = Number.isFinite(n) ? n - this.interval * 0.5 : (Number.isFinite(this.renderT) ? this.renderT : 0);
+      stamp = Number.isFinite(n) ? n - this.interval * 0.5 : Number.isFinite(this.renderT) ? this.renderT : 0;
     }
     let added = 0;
     for (const ev of evs) {
@@ -321,13 +397,19 @@ export class SnapshotBuffer {
       const excess = this.events.length - MAX_EVENTS;
       let shed = 0;
       for (const e of this.events) {
-        if (shed < excess && isCosmeticEvent(e.ev)) { shed++; continue; }
+        if (shed < excess && isCosmeticEvent(e.ev)) {
+          shed++;
+          continue;
+        }
         keep.push(e);
       }
       this.events = keep.length > MAX_EVENTS * 2 ? keep.slice(keep.length - MAX_EVENTS * 2) : keep;
     }
     // keep sorted (batches normally arrive in order; a server stamp may be older)
-    if (this.events.length > 1 && this.events[this.events.length - 1].t < this.events[this.events.length - 1 - added]?.t) {
+    if (
+      this.events.length > 1 &&
+      this.events[this.events.length - 1].t < this.events[this.events.length - 1 - added]?.t
+    ) {
       this.events.sort((a, b) => a.t - b.t);
     }
     return added;
@@ -338,7 +420,10 @@ export class SnapshotBuffer {
    */
   update(now) {
     now = finite(now, 0);
-    if (!this.snaps.length) { this.lastNow = now; return NaN; }
+    if (!this.snaps.length) {
+      this.lastNow = now;
+      return NaN;
+    }
     const dt = Number.isFinite(this.lastNow) ? clamp(now - this.lastNow, 0, 1) : 0;
     this.lastNow = now;
     const newest = this.newestT;
@@ -363,10 +448,15 @@ export class SnapshotBuffer {
   /** Index of the newest snapshot with t ≤ time (−1 when time is before all). */
   _indexAt(time) {
     const s = this.snaps;
-    let lo = 0, hi = s.length - 1, ans = -1;
+    let lo = 0,
+      hi = s.length - 1,
+      ans = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      if (s[mid].t <= time) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+      if (s[mid].t <= time) {
+        ans = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
     }
     return ans;
   }
@@ -412,15 +502,25 @@ export class SnapshotBuffer {
     const b = this.snaps[i + 1];
     const k = b && b.t > a.t ? clamp((time - a.t) / (b.t - a.t), 0, 1) : 0;
     const next = new Map((b?.raw?.chimeras ?? []).map((v) => [v[0], v]));
-    return (a.raw?.chimeras ?? []).filter((v) => Array.isArray(v) && typeof v[0] === 'string'
-      && Number.isFinite(v[3]) && Number.isFinite(v[4])).map((v) => {
-      const n = next.get(v[0]);
-      return { key: v[0], ownerId: v[1], visual: v[2] || this.chimeraVisuals.get(v[0]),
-        x: n && Number.isFinite(n[3]) ? v[3] + (n[3] - v[3]) * k : v[3],
-        y: n && Number.isFinite(n[4]) ? v[4] + (n[4] - v[4]) * k : v[4], moving: !!v[5],
-        heading: Number.isFinite(v[6]) && Number.isFinite(v[7]) ? [v[6], v[7]]
-          : n && Number.isFinite(n[3]) && Number.isFinite(n[4]) ? [n[3] - v[3], n[4] - v[4]] : null };
-    });
+    return (a.raw?.chimeras ?? [])
+      .filter((v) => Array.isArray(v) && typeof v[0] === 'string' && Number.isFinite(v[3]) && Number.isFinite(v[4]))
+      .map((v) => {
+        const n = next.get(v[0]);
+        return {
+          key: v[0],
+          ownerId: v[1],
+          visual: v[2] || this.chimeraVisuals.get(v[0]),
+          x: n && Number.isFinite(n[3]) ? v[3] + (n[3] - v[3]) * k : v[3],
+          y: n && Number.isFinite(n[4]) ? v[4] + (n[4] - v[4]) * k : v[4],
+          moving: !!v[5],
+          heading:
+            Number.isFinite(v[6]) && Number.isFinite(v[7])
+              ? [v[6], v[7]]
+              : n && Number.isFinite(n[3]) && Number.isFinite(n[4])
+                ? [n[3] - v[3], n[4] - v[4]]
+                : null,
+        };
+      });
   }
 
   /**
@@ -431,7 +531,10 @@ export class SnapshotBuffer {
    */
   sample(time = this.renderT, out = new Map()) {
     const s = this.snaps;
-    if (!s.length || !Number.isFinite(time)) { out.clear(); return out; }
+    if (!s.length || !Number.isFinite(time)) {
+      out.clear();
+      return out;
+    }
     let ia = this._indexAt(time);
     if (ia < 0) ia = 0;
     const A = s[ia];
@@ -443,10 +546,36 @@ export class SnapshotBuffer {
     const stamp = A.t;
     for (const [id, a] of A.units) {
       let o = out.get(id);
-      if (!o) { o = { id, x: 0, y: 0, hp: 0, maxHp: 0, sp: 0, spMax: 0, flags: 0, anim: 0, vx: 0, vy: 0, seen: 0, el: null, elFill: 0, elUntil: 0, elDur: 0, ammo: null, wolves: null, neg: 0, motes: null, face: null }; out.set(id, o); }
+      if (!o) {
+        o = {
+          id,
+          x: 0,
+          y: 0,
+          hp: 0,
+          maxHp: 0,
+          sp: 0,
+          spMax: 0,
+          flags: 0,
+          anim: 0,
+          vx: 0,
+          vy: 0,
+          seen: 0,
+          el: null,
+          elFill: 0,
+          elUntil: 0,
+          elDur: 0,
+          ammo: null,
+          wolves: null,
+          neg: 0,
+          motes: null,
+          face: null,
+        };
+        out.set(id, o);
+      }
       const b = B ? B.units.get(id) : null;
       if (b) {
-        const dx = b[1] - a[1], dy = b[2] - a[2];
+        const dx = b[1] - a[1],
+          dy = b[2] - a[2];
         // (a deployment in between — the newer snapshot starts its deploy animation — lands on its tile, no slide)
         const jumpAt = this._parasiteBlinkAt(id, A.t, B.t);
         const tele = dx * dx + dy * dy > this.teleport * this.teleport || redeployed(a, b) || jumpAt < Infinity;
@@ -463,7 +592,8 @@ export class SnapshotBuffer {
         o.sp = a[5] + (b[5] - a[5]) * alpha;
         o.spMax = b[6] || a[6];
       } else {
-        let vx = 0, vy = 0;
+        let vx = 0,
+          vy = 0;
         // a stand in the newest snapshot: the old velocity cannot predict the walk after it, even once the clock passes
         // `until` — the next snapshot confirms the position
         if (P && ext > 0 && a[8] !== ANIM.DIE && a[8] !== ANIM.STUN && !(a[7] & UF.BLOCKED) && !A.stand?.has(id)) {
@@ -471,24 +601,43 @@ export class SnapshotBuffer {
           const dtp = A.t - P.t;
           const moveSpan = A.t - movementStart(P, A, id);
           if (p && dtp > 0 && moveSpan > 0) {
-            const dx = a[1] - p[1], dy = a[2] - p[2];
-            if (dx * dx + dy * dy <= this.teleport * this.teleport && !redeployed(p, a)
-              && this._parasiteBlinkAt(id, P.t, A.t) === Infinity) {
-              vx = dx / moveSpan; vy = dy / moveSpan;
+            const dx = a[1] - p[1],
+              dy = a[2] - p[2];
+            if (
+              dx * dx + dy * dy <= this.teleport * this.teleport &&
+              !redeployed(p, a) &&
+              this._parasiteBlinkAt(id, P.t, A.t) === Infinity
+            ) {
+              vx = dx / moveSpan;
+              vy = dy / moveSpan;
             }
           }
         }
         o.x = a[1] + vx * ext;
         o.y = a[2] + vy * ext;
-        o.vx = vx; o.vy = vy;
-        o.hp = a[3]; o.maxHp = a[4]; o.sp = a[5]; o.spMax = a[6];
+        o.vx = vx;
+        o.vy = vy;
+        o.hp = a[3];
+        o.maxHp = a[4];
+        o.sp = a[5];
+        o.spMax = a[6];
       }
       // the sim rounds hp up and maxHp to nearest, so a snapshot may say hp = maxHp + 1
       if (o.hp > o.maxHp && o.maxHp > 0) o.hp = o.maxHp;
       else if (!(o.hp > 0)) o.hp = 0;
       o.flags = a[7];
       o.anim = a[8];
-      if (a.length > 9) { o.el = a[9]; o.elFill = a[10]; o.elUntil = a[11]; o.elDur = a[12]; } else if (o.el !== null) { o.el = null; o.elFill = 0; o.elUntil = 0; o.elDur = 0; }
+      if (a.length > 9) {
+        o.el = a[9];
+        o.elFill = a[10];
+        o.elUntil = a[11];
+        o.elDur = a[12];
+      } else if (o.el !== null) {
+        o.el = null;
+        o.elFill = 0;
+        o.elUntil = 0;
+        o.elDur = 0;
+      }
       // the HP-bar readouts come with the older snapshot, like flags (whole rounds step with the skill flag)
       o.ammo = A.ammo ? A.ammo.get(id) || null : null;
       o.wolves = A.wolves ? A.wolves.get(id) || null : null;
@@ -498,7 +647,7 @@ export class SnapshotBuffer {
       o.layers = A.layers?.get(id) ?? 0;
       o.neg = A.neg ? A.neg.get(id) || 0 : 0;
       o.motes = A.motes ? A.motes.get(id) || null : null;
-      o.face = A.face ? A.face.get(id) ?? null : null;
+      o.face = A.face ? (A.face.get(id) ?? null) : null;
       o.seen = stamp;
     }
     for (const id of out.keys()) if (!A.units.has(id)) out.delete(id);

@@ -76,9 +76,23 @@ import { computeVanillaContent } from '../plugins/identity.js';
 import { createVisualSets } from '../plugins/visualSet.js';
 import { isStudioPath } from '../studio/paths.js';
 import { PACKS_URL, PACK_INDEX_FILE } from '../../shared/packs.js';
-import { PLUGINS_URL, PLUGIN_INDEX_VERSION, buildPluginIndex, extOf, isPackPath, isPluginId } from '../../shared/plugins/manifest.js';
+import {
+  PLUGINS_URL,
+  PLUGIN_INDEX_VERSION,
+  buildPluginIndex,
+  extOf,
+  isPackPath,
+  isPluginId,
+} from '../../shared/plugins/manifest.js';
 import { csUrlPart } from '../../shared/plugins/identity.js';
-import { FILE_URL_DIGITS, PLUGIN_AUDIO_EXTS, PLUGIN_FILES_URL, VISUAL_DOC_FILE, VISUAL_SETS_URL, VS_URL_DIGITS } from '../../shared/plugins/visual.js';
+import {
+  FILE_URL_DIGITS,
+  PLUGIN_AUDIO_EXTS,
+  PLUGIN_FILES_URL,
+  VISUAL_DOC_FILE,
+  VISUAL_SETS_URL,
+  VS_URL_DIGITS,
+} from '../../shared/plugins/visual.js';
 import { SIM_WORKER_CSP } from './csp.js';
 import { UI_FRAME_CSP } from '../../shared/plugins/ui.js';
 
@@ -105,7 +119,9 @@ const EMPTY_LOCAL_ART = Buffer.from(JSON.stringify({ version: 1, source: 'none',
 /** The content-set manifest's cache policy: its URL names its content (the `cs`), so it never changes. */
 const IMMUTABLE_JSON = 'public, max-age=31536000, immutable';
 /** /vs/<vs16>/overlay.json */
-const VISUAL_DOC = new RegExp(`^${VISUAL_SETS_URL}([0-9a-f]{${VS_URL_DIGITS}})/${VISUAL_DOC_FILE.replace('.', '\\.')}$`);
+const VISUAL_DOC = new RegExp(
+  `^${VISUAL_SETS_URL}([0-9a-f]{${VS_URL_DIGITS}})/${VISUAL_DOC_FILE.replace('.', '\\.')}$`,
+);
 /** A plugin file URL's hash segment. */
 const FILE_HASH = new RegExp(`^[0-9a-f]{${FILE_URL_DIGITS}}$`);
 /** /cs/<cs16>/<path> of a content set with gameplay plugins (DESIGN §32.6). */
@@ -130,13 +146,34 @@ const CS_FILE = /^\/cs\/([0-9a-f]{16})\/([A-Za-z0-9._\/-]{1,200})$/;
  *   never served)
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, rawPath: string, query: string) => Promise<void>}
  */
-export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = path.join(ROOT, 'server', 'sim'), packsDir = path.join(ROOT, 'packs'),
-  pluginsDir = path.join(path.dirname(path.resolve(packsDir)), 'plugins'), packs = null, content = null, log = noopLog,
-  assetIndex = null, views = null, visual = null, contents = null, versions = null }) {
-  const registry = packs || createPluginRegistry({ publicDir, dataDir, packsDir, pluginsDir }, { log: /** @type {any} */ (log) });
+export function createStaticHandler({
+  publicDir,
+  dataDir,
+  sharedDir,
+  simDir = path.join(ROOT, 'server', 'sim'),
+  packsDir = path.join(ROOT, 'packs'),
+  pluginsDir = path.join(path.dirname(path.resolve(packsDir)), 'plugins'),
+  packs = null,
+  content = null,
+  log = noopLog,
+  assetIndex = null,
+  views = null,
+  visual = null,
+  contents = null,
+  versions = null,
+}) {
+  const registry =
+    packs || createPluginRegistry({ publicDir, dataDir, packsDir, pluginsDir }, { log: /** @type {any} */ (log) });
   const sets = visual || (typeof registry.pluginFile === 'function' ? createVisualSets({ registry, log }) : null);
   let vanilla = content;
-  const vanillaContent = () => (vanilla ||= computeVanillaContent({ simDir, sharedDir, dataDir, shim: DATA_SHIM_JS, log: /** @type {any} */ (log) }));
+  const vanillaContent = () =>
+    (vanilla ||= computeVanillaContent({
+      simDir,
+      sharedDir,
+      dataDir,
+      shim: DATA_SHIM_JS,
+      log: /** @type {any} */ (log),
+    }));
   const mounts = [
     { prefix: '/data/', name: 'data', dir: path.resolve(dataDir) },
     { prefix: '/shared/', name: 'shared', dir: path.resolve(sharedDir) },
@@ -148,7 +185,8 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
   // /ſtudio/ on a case-insensitive macOS disk, /studio./ on Windows)
   let studioReal;
   const studioRealPath = async () => {
-    if (studioReal === undefined) studioReal = await fsp.realpath(path.join(path.resolve(publicDir), 'studio')).catch(() => null);
+    if (studioReal === undefined)
+      studioReal = await fsp.realpath(path.join(path.resolve(publicDir), 'studio')).catch(() => null);
     return studioReal;
   };
   // another official version's data (data/versions/<slug>/, DESIGN §35.22, §35.23): the release carries every version,
@@ -163,7 +201,9 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     if (!versionsReal) return false;
     const real = await fsp.realpath(abs).catch(() => null);
     if (!real || !real.startsWith(versionsReal + path.sep)) return false;
-    servedReal ||= (await Promise.all((versions?.servedDirs() || []).map((d) => fsp.realpath(d).catch(() => null)))).filter((d) => typeof d === 'string');
+    servedReal ||= (
+      await Promise.all((versions?.servedDirs() || []).map((d) => fsp.realpath(d).catch(() => null)))
+    ).filter((d) => typeof d === 'string');
     return !servedReal.some((d) => real.startsWith(d + path.sep));
   };
   const shimBody = Buffer.from(DATA_SHIM_JS);
@@ -172,7 +212,12 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
 
   return async function serveStatic(req, res, rawPath, query) {
     let decoded;
-    try { decoded = decodeURIComponent(rawPath); } catch { sendError(req, res, 400, '请求地址无效 · Bad request'); return; }
+    try {
+      decoded = decodeURIComponent(rawPath);
+    } catch {
+      sendError(req, res, 400, '请求地址无效 · Bad request');
+      return;
+    }
     if (!decoded.startsWith('/') || decoded.includes('\0') || decoded.includes('\\')) {
       sendError(req, res, 400, '请求地址无效 · Bad request');
       return;
@@ -181,21 +226,38 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     if (decoded === '/CHANGELOG.md') {
       const abs = path.resolve(publicDir, '..', 'CHANGELOG.md');
       const st = await fsp.stat(abs).catch(() => null);
-      if (!st?.isFile()) { sendError(req, res, 404, '页面不存在 · Not found'); return; }
+      if (!st?.isFile()) {
+        sendError(req, res, 404, '页面不存在 · Not found');
+        return;
+      }
       await serveFile(req, res, abs, st, 'release', ['CHANGELOG.md'], query, gzipCache, log, {
-        cacheControl: 'no-cache', headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        cacheControl: 'no-cache',
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });
       return;
     }
     // the plugin studio's page is never a static file (server/studio/index.js isStudioPath: any spelling of /studio/)
-    if (isStudioPath(decoded)) { sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : ''); return; }
+    if (isStudioPath(decoded)) {
+      sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
+      return;
+    }
     // /assets/~<hash>/x → /assets/x (the hash decides the cache policy below)
     const hashed = splitHashedPath(decoded);
     const urlHash = hashed.hash;
     decoded = hashed.path;
     if (decoded === '/data.js') {
-      const headers = { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', ETag: shimTag, 'Content-Length': shimBody.length };
-      if (isNotModified(req, shimTag, new Date(0))) { delete headers['Content-Length']; res.writeHead(304, headers); res.end(); return; }
+      const headers = {
+        'Content-Type': MIME['.js'],
+        'Cache-Control': 'no-cache',
+        ETag: shimTag,
+        'Content-Length': shimBody.length,
+      };
+      if (isNotModified(req, shimTag, new Date(0))) {
+        delete headers['Content-Length'];
+        res.writeHead(304, headers);
+        res.end();
+        return;
+      }
       res.writeHead(200, headers);
       res.end(req.method === 'HEAD' ? undefined : shimBody);
       return;
@@ -204,7 +266,14 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     if (decoded === `${PLUGINS_URL}index.json`) {
       const vanilla = vanillaContent().cs;
       // a registry of 0.2.0's shape (a caller's own `packs`) has no catalogue: an empty one
-      sendJson(req, res, 200, typeof registry.pluginIndex === 'function' ? registry.pluginIndex({ vanilla }) : buildPluginIndex([], { vanilla }));
+      sendJson(
+        req,
+        res,
+        200,
+        typeof registry.pluginIndex === 'function'
+          ? registry.pluginIndex({ vanilla })
+          : buildPluginIndex([], { vanilla }),
+      );
       return;
     }
     if (decoded.startsWith('/cs/')) {
@@ -215,15 +284,35 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
         // its content, so cached for good; 404 for a set this server does not keep
         const m = CS_FILE.exec(decoded);
         const safe = !!m && !m[2].split('/').some((s) => s === '' || s === '.' || s === '..' || s.startsWith('.'));
-        const f = safe && m ? (versions?.file(m[1], m[2]) || (contents ? contents.file(m[1], m[2]) : null)) : null;
-        if (!f) { sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : ''); return; }
-        await serveBuffer(req, res, { body: f.body, hash: `cs-${m[1]}-${(f.sha256 || 'index').slice(0, 8)}`, type: f.type || MIME['.json'], cacheControl: IMMUTABLE_JSON, key: `cs:${decoded}`, cache: gzipCache });
+        const f = safe && m ? versions?.file(m[1], m[2]) || (contents ? contents.file(m[1], m[2]) : null) : null;
+        if (!f) {
+          sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
+          return;
+        }
+        await serveBuffer(req, res, {
+          body: f.body,
+          hash: `cs-${m[1]}-${(f.sha256 || 'index').slice(0, 8)}`,
+          type: f.type || MIME['.json'],
+          cacheControl: IMMUTABLE_JSON,
+          key: `cs:${decoded}`,
+          cache: gzipCache,
+        });
         return;
       }
       const body = Buffer.from(JSON.stringify(c.index));
       const tag = `"cs-${csUrlPart(c.cs)}-v${PLUGIN_INDEX_VERSION}"`;
-      const headers = { 'Content-Type': MIME['.json'], 'Cache-Control': IMMUTABLE_JSON, ETag: tag, 'Content-Length': body.length };
-      if (isNotModified(req, tag, new Date(0))) { delete headers['Content-Length']; res.writeHead(304, headers); res.end(); return; }
+      const headers = {
+        'Content-Type': MIME['.json'],
+        'Cache-Control': IMMUTABLE_JSON,
+        ETag: tag,
+        'Content-Length': body.length,
+      };
+      if (isNotModified(req, tag, new Date(0))) {
+        delete headers['Content-Length'];
+        res.writeHead(304, headers);
+        res.end();
+        return;
+      }
       res.writeHead(200, headers);
       res.end(req.method === 'HEAD' ? undefined : body);
       return;
@@ -232,16 +321,30 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     if (decoded.startsWith(VISUAL_SETS_URL)) {
       const m = VISUAL_DOC.exec(decoded);
       const doc = m && sets ? await sets.doc(m[1]) : null;
-      if (!doc) { sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : ''); return; }
-      await serveBuffer(req, res, { body: doc.body, hash: doc.hash, type: MIME['.json'], cacheControl: 'no-cache', key: `vs:${decoded}`, cache: gzipCache });
+      if (!doc) {
+        sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
+        return;
+      }
+      await serveBuffer(req, res, {
+        body: doc.body,
+        hash: doc.hash,
+        type: MIME['.json'],
+        cacheControl: 'no-cache',
+        key: `vs:${decoded}`,
+        cache: gzipCache,
+      });
       return;
     }
     // A cosmetic plugin's files, or a ui plugin's frame files, at the hash of their bytes (see the header)
     if (decoded.startsWith(PLUGIN_FILES_URL)) {
       const [id, hash, ...segments] = decoded.slice(PLUGIN_FILES_URL.length).split('/');
       const rel = segments.join('/');
-      const ok = isPluginId(id) && FILE_HASH.test(hash || '') && segments.length > 0 && isPackPath(rel)
-        && !segments.some((x) => x === '' || x === '.' || x === '..' || x.startsWith('.'));
+      const ok =
+        isPluginId(id) &&
+        FILE_HASH.test(hash || '') &&
+        segments.length > 0 &&
+        isPackPath(rel) &&
+        !segments.some((x) => x === '' || x === '.' || x === '..' || x.startsWith('.'));
       let f = ok && sets ? sets.file(id, rel) : null;
       // extension-less audio (download managers: shared/media.js): the listed audio file of that name — the one whose
       // hash the URL names when there are two
@@ -253,7 +356,10 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       // file of the folder, a dot file, outside), nor is one put in place of a folder on its way (its real path changed)
       const st = f ? await fsp.lstat(f.abs).catch(() => null) : null;
       const real = st && st.isFile() ? await fsp.realpath(f.abs).catch(() => null) : null;
-      if (!st || !st.isFile() || !real || real !== f.real) { sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : ''); return; }
+      if (!st || !st.isFile() || !real || real !== f.real) {
+        sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
+        return;
+      }
       // still the bytes that were hashed: the same size, mtime, inode and ctime (registry.js statIdentity) — else the
       // current file goes out with no-cache and the folders are read again
       const same = sameIdentity(statIdentity(st), f);
@@ -261,7 +367,9 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       await serveFile(req, res, f.abs, st, 'plugins', segments, query, gzipCache, log, {
         // the ETag: the content hash of the bytes the scan hashed — of a changed file, its stat identity (size and mtime
         // alone would revalidate a rewrite that kept them: a 304 for other bytes)
-        contentHash: same ? f.sha256.slice(0, 16) : `${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}-${st.ino.toString(16)}-${Math.floor(st.ctimeMs * 1000).toString(16)}`,
+        contentHash: same
+          ? f.sha256.slice(0, 16)
+          : `${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}-${st.ino.toString(16)}-${Math.floor(st.ctimeMs * 1000).toString(16)}`,
         cacheControl: same && f.urlHashes.has(hash) ? IMMUTABLE_CACHE : 'no-cache',
         // [ASSUMED] the frame CSP is only on a ui plugin's /p/ files (f.frame), including its sandbox
         // allow-scripts (no allow-same-origin). serveFile puts it on 200, 206 and 304. 'self' may not match
@@ -273,40 +381,77 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     // Language packs (server/plugins/registry.js): the live index, and only the files a lang manifest names
     if (decoded.startsWith(PACKS_URL)) {
       const parts = decoded.slice(PACKS_URL.length).split('/');
-      if (parts.length === 1 && parts[0] === PACK_INDEX_FILE) { sendJson(req, res, 200, registry.index()); return; }
-      const abs = parts.length >= 2 && !parts.some((s) => s === '' || s === '.' || s === '..') ? registry.servable(parts[0], parts.slice(1).join('/')) : null;
+      if (parts.length === 1 && parts[0] === PACK_INDEX_FILE) {
+        sendJson(req, res, 200, registry.index());
+        return;
+      }
+      const abs =
+        parts.length >= 2 && !parts.some((s) => s === '' || s === '.' || s === '..')
+          ? registry.servable(parts[0], parts.slice(1).join('/'))
+          : null;
       const st = abs ? await fsp.stat(abs).catch(() => null) : null;
-      if (!st || !st.isFile()) { sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : ''); return; }
+      if (!st || !st.isFile()) {
+        sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
+        return;
+      }
       await serveFile(req, res, abs, st, 'packs', parts, query, gzipCache, log);
       return;
     }
     // Extension-less audio (download-manager avoidance): /media/bgm/act1 → /assets/audio/bgm/act1.mp3
     if (decoded.startsWith(MEDIA_PREFIX)) {
-      await serveMedia(req, res, decoded.slice(MEDIA_PREFIX.length), query, publicDir, gzipCache, log, { urlHash, assetIndex });
+      await serveMedia(req, res, decoded.slice(MEDIA_PREFIX.length), query, publicDir, gzipCache, log, {
+        urlHash,
+        assetIndex,
+      });
       return;
     }
     // The served manifests: every art URL with its content hash (assetViews.js), once the index is ready
-    if (views && (decoded === '/data/assets.json' || decoded === '/data/local-assets.json' || decoded === '/data/local-fx.json')) {
+    if (
+      views &&
+      (decoded === '/data/assets.json' || decoded === '/data/local-assets.json' || decoded === '/data/local-fx.json')
+    ) {
       const view = await views.get(decoded.slice('/data/'.length));
       if (view) {
-        await serveBuffer(req, res, { body: view.body, hash: view.hash, type: MIME['.json'], cacheControl: 'no-cache', key: `view:${decoded}`, cache: gzipCache });
+        await serveBuffer(req, res, {
+          body: view.body,
+          hash: view.hash,
+          type: MIME['.json'],
+          cacheControl: 'no-cache',
+          key: `view:${decoded}`,
+          cache: gzipCache,
+        });
         return;
       }
     }
     // Bare mount paths (e.g. "/data") → treat as the mount directory.
-    const mount = mounts.find((m) => decoded.startsWith(m.prefix) || decoded === m.prefix.slice(0, -1)) || mounts[mounts.length - 1];
+    const mount =
+      mounts.find((m) => decoded.startsWith(m.prefix) || decoded === m.prefix.slice(0, -1)) ||
+      mounts[mounts.length - 1];
     const rest = decoded.length > mount.prefix.length ? decoded.slice(mount.prefix.length) : '';
     const segments = rest.split('/').filter((s) => s.length > 0);
-    if (segments.some((s) => s === '..' || s === '.')) { sendError(req, res, 403, '禁止访问 · Forbidden'); return; }
-    if (segments.some((s) => s.startsWith('.'))) { sendError(req, res, 404, '页面不存在 · Not found'); return; }
-    if (mount.only && (!segments.length || !mount.only.has(path.extname(segments[segments.length - 1]).toLowerCase())
-      // (case-insensitive: the host may be Windows / macOS, where NODEDATA.JS opens nodeData.js)
-      || (mount.deny && mount.deny.has(segments[segments.length - 1].toLowerCase())))) {
+    if (segments.some((s) => s === '..' || s === '.')) {
+      sendError(req, res, 403, '禁止访问 · Forbidden');
+      return;
+    }
+    if (segments.some((s) => s.startsWith('.'))) {
+      sendError(req, res, 404, '页面不存在 · Not found');
+      return;
+    }
+    if (
+      mount.only &&
+      (!segments.length ||
+        !mount.only.has(path.extname(segments[segments.length - 1]).toLowerCase()) ||
+        // (case-insensitive: the host may be Windows / macOS, where NODEDATA.JS opens nodeData.js)
+        (mount.deny && mount.deny.has(segments[segments.length - 1].toLowerCase())))
+    ) {
       sendError(req, res, 404, '页面不存在 · Not found');
       return;
     }
     let absPath = path.join(mount.dir, ...segments);
-    if (absPath !== mount.dir && !absPath.startsWith(mount.dir + path.sep)) { sendError(req, res, 403, '禁止访问 · Forbidden'); return; }
+    if (absPath !== mount.dir && !absPath.startsWith(mount.dir + path.sep)) {
+      sendError(req, res, 403, '禁止访问 · Forbidden');
+      return;
+    }
 
     let stat;
     let viaDirectory = false;
@@ -316,7 +461,11 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
         if (!decoded.endsWith('/')) {
           // Built from normalized segments (never from the raw path) so "//host" can't become an open redirect.
           const loc = (mount.prefix + segments.map(encodeURIComponent).join('/') + '/').replace(/\/{2,}/g, '/');
-          res.writeHead(301, { Location: loc + (query ? `?${query}` : ''), 'Cache-Control': 'no-cache', 'Content-Length': 0 });
+          res.writeHead(301, {
+            Location: loc + (query ? `?${query}` : ''),
+            'Cache-Control': 'no-cache',
+            'Content-Length': 0,
+          });
           res.end();
           return;
         }
@@ -332,18 +481,32 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       if (mount.deny) {
         // the on-disk name decides (case-insensitive file systems, Windows 8.3 short names like NODEDA~1.JS)
         const real = await fsp.realpath(absPath);
-        if (mount.deny.has(path.basename(real).toLowerCase())) throw Object.assign(new Error('private'), { code: 'ENOENT' });
+        if (mount.deny.has(path.basename(real).toLowerCase()))
+          throw Object.assign(new Error('private'), { code: 'ENOENT' });
       }
-      if (mount.name === 'data' && segments.length > 1 && await isVersionData(absPath)) {
+      if (mount.name === 'data' && segments.length > 1 && (await isVersionData(absPath))) {
         throw Object.assign(new Error('version data'), { code: 'ENOENT' });
       }
     } catch (e) {
-      if (e && e.code === 'ENOENT' && mount.name === 'data' && segments.length === 1 && LOCAL_ART_MANIFESTS.has(segments[0])) {
+      if (
+        e &&
+        e.code === 'ENOENT' &&
+        mount.name === 'data' &&
+        segments.length === 1 &&
+        LOCAL_ART_MANIFESTS.has(segments[0])
+      ) {
         // Optional local-client art (DESIGN §13): an install without it gets an empty manifest instead of a 404,
         // so browsers don't log an error on every page load. Clients treat empty groups as "no local art".
-        res.writeHead(200, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-cache', 'Content-Length': EMPTY_LOCAL_ART.length });
+        res.writeHead(200, {
+          'Content-Type': MIME['.json'],
+          'Cache-Control': 'no-cache',
+          'Content-Length': EMPTY_LOCAL_ART.length,
+        });
         res.end(req.method === 'HEAD' ? undefined : EMPTY_LOCAL_ART);
-      } else if (e && (e.code === 'ENOENT' || e.code === 'ENOTDIR' || e.code === 'EISDIR' || e.code === 'ENAMETOOLONG')) {
+      } else if (
+        e &&
+        (e.code === 'ENOENT' || e.code === 'ENOTDIR' || e.code === 'EISDIR' || e.code === 'ENAMETOOLONG')
+      ) {
         sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
       } else if (e && (e.code === 'EACCES' || e.code === 'EPERM')) {
         sendError(req, res, 403, '禁止访问 · Forbidden');
@@ -357,7 +520,10 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     if (mount.name === 'public' && (first.toLowerCase().startsWith('studio') || /[^\x00-\x7f]/.test(first))) {
       const studio = await studioRealPath();
       const real = studio ? await fsp.realpath(absPath).catch(() => null) : null;
-      if (studio && (!real || real === studio || real.startsWith(studio + path.sep))) { sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : ''); return; }
+      if (studio && (!real || real === studio || real.startsWith(studio + path.sep))) {
+        sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
+        return;
+      }
     }
     // Compare the actual file, including case-insensitive / encoded aliases, before every 200/206/304.
     if (mount.name === 'public' && path.basename(absPath).toLowerCase() === 'simworker.js') {
@@ -366,7 +532,11 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       if (real === worker) res.setHeader('Content-Security-Policy', SIM_WORKER_CSP);
     }
     const indexed = mount.name === 'public' && segments.length > 1 && ASSET_INDEX_ROOTS.includes(segments[0]);
-    const opts = indexed ? hashedFileOpts(assetIndex, segments.join('/'), stat, urlHash) : (urlHash ? { cacheControl: 'no-cache' } : {});
+    const opts = indexed
+      ? hashedFileOpts(assetIndex, segments.join('/'), stat, urlHash)
+      : urlHash
+        ? { cacheControl: 'no-cache' }
+        : {};
     await serveFile(req, res, absPath, stat, mount.name, segments, query, gzipCache, log, opts);
   };
 }

@@ -19,21 +19,11 @@
     "shop_main": "ui/shop.png",
     "prep_ready": {
       "src": "ui/ready.png",
-      "slice": [
-        16,
-        16,
-        16,
-        16
-      ]
+      "slice": [16, 16, 16, 16]
     },
     "chess_frame_normal": {
       "src": "ui/frame.png",
-      "slice": [
-        14,
-        14,
-        14,
-        14
-      ]
+      "slice": [14, 14, 14, 14]
     },
     "countdown": "ui/countdown.png"
   },
@@ -41,21 +31,14 @@
     "coop": "banners/coop.webp",
     "battleEnd": {
       "src": "banners/result.png",
-      "slice": [
-        24,
-        24,
-        24,
-        24
-      ]
+      "slice": [24, 24, 24, 24]
     }
   },
   "character": {
     "spine": {
       "skel": "character/neon.json",
       "atlas": "character/neon.atlas",
-      "textures": [
-        "character/neon.png"
-      ]
+      "textures": ["character/neon.png"]
     },
     "anims": {
       "idle": "Idle"

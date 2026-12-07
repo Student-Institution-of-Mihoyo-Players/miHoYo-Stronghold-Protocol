@@ -89,11 +89,21 @@ function diyOf(data) {
 export function diySlot(slotId, data) {
   const diy = diyOf(data);
   if (!diy || typeof slotId !== 'string') return null;
-  const baseId = own(diy.slots, slotId) ? slotId : Object.keys(diy.slots).find((id) => diy.slots[id]?.goldenId === slotId);
+  const baseId = own(diy.slots, slotId)
+    ? slotId
+    : Object.keys(diy.slots).find((id) => diy.slots[id]?.goldenId === slotId);
   const s = baseId ? diy.slots[baseId] : null;
   if (!s) return null;
   const shopLevel = Number.isInteger(s.shopLevel) && s.shopLevel > 0 ? s.shopLevel : s.tier;
-  return { baseId, goldenId: s.goldenId, tier: s.tier, shopLevel, elite: slotId !== baseId, normal: chessOf(data, baseId), golden: chessOf(data, s.goldenId) };
+  return {
+    baseId,
+    goldenId: s.goldenId,
+    tier: s.tier,
+    shopLevel,
+    elite: slotId !== baseId,
+    normal: chessOf(data, baseId),
+    golden: chessOf(data, s.goldenId),
+  };
 }
 
 /** The base ids of the 自选 slots (data order: tier 5 then tier 6). @param {DiyData} data @returns {string[]} */
@@ -122,7 +132,9 @@ export function isPrototypePick(data, tier, charId) {
  */
 export function lockedSelection(data, tier, charId) {
   const l = diyOf(data)?.locked?.[tier]?.[charId];
-  return isObj(l) && Number.isInteger(l.skillIndex) ? { skillIndex: l.skillIndex, uniEquipId: l.uniEquipId ?? null } : null;
+  return isObj(l) && Number.isInteger(l.skillIndex)
+    ? { skillIndex: l.skillIndex, uniEquipId: l.uniEquipId ?? null }
+    : null;
 }
 
 /** A `kitted` option as a predicate (no option = everyone). @param {Kitted} kitted @returns {(id: string) => boolean} */
@@ -159,15 +171,19 @@ export function diyPool(tier, { data, kitted = null } = { data: null }) {
 export function checkDiyPick(slotId, pick, data) {
   const slot = diySlot(slotId, data);
   if (!slot) return { error: `not a 自选 slot: ${slotId}` }; // i18n-ignore: developer detail
-  if (!isObj(pick) || typeof pick.charId !== 'string' || !ID.test(pick.charId)) return { error: `${slot.baseId}: bad pick` };
+  if (!isObj(pick) || typeof pick.charId !== 'string' || !ID.test(pick.charId))
+    return { error: `${slot.baseId}: bad pick` };
   const { charId } = pick;
   const diy = diyOf(data);
   const proto = isPrototypePick(data, slot.tier, charId);
-  if (!proto && !(diy.ownedPool ?? []).includes(charId)) return { error: `${charId} is not a tier-${slot.tier} 自选 pick` }; // i18n-ignore: developer detail
+  if (!proto && !(diy.ownedPool ?? []).includes(charId))
+    return { error: `${charId} is not a tier-${slot.tier} 自选 pick` }; // i18n-ignore: developer detail
   const want = pick.skillIndex ?? null;
   const wantMod = pick.uniEquipId === undefined || pick.uniEquipId === 'none' ? null : pick.uniEquipId;
-  if (want !== null && !(Number.isInteger(want) && want >= 0 && want <= 9)) return { error: `${charId}: bad skill index ${want}` };
-  if (wantMod !== null && (typeof wantMod !== 'string' || !ID.test(wantMod))) return { error: `${charId}: bad module ${wantMod}` };
+  if (want !== null && !(Number.isInteger(want) && want >= 0 && want <= 9))
+    return { error: `${charId}: bad skill index ${want}` };
+  if (wantMod !== null && (typeof wantMod !== 'string' || !ID.test(wantMod)))
+    return { error: `${charId}: bad module ${wantMod}` };
   const forms = [slot.normal, slot.golden].map((rec) => (rec ? unitForm(backupsOf(data), charId, rec.status) : null));
   if (forms.some((f) => !f)) return { error: `${charId}: no form for ${slot.baseId}` };
   let skillIndex, uniEquipId;
@@ -175,15 +191,18 @@ export function checkDiyPick(slotId, pick, data) {
     const lk = lockedSelection(data, slot.tier, charId);
     if (!lk) return { error: `${charId}: no locked selection at tier ${slot.tier}` };
     // omitted / null = its locked selection; another skill, another module or an explicit 'none' is refused
-    if (want !== null && want !== lk.skillIndex) return { error: `${charId}: a prototype carries skill ${lk.skillIndex} (与系统补位时一致)` }; // i18n-ignore: developer detail
-    if (pick.uniEquipId != null && wantMod !== lk.uniEquipId) return { error: `${charId}: a prototype carries module ${lk.uniEquipId ?? 'none'}` };
+    if (want !== null && want !== lk.skillIndex)
+      return { error: `${charId}: a prototype carries skill ${lk.skillIndex} (与系统补位时一致)` }; // i18n-ignore: developer detail
+    if (pick.uniEquipId != null && wantMod !== lk.uniEquipId)
+      return { error: `${charId}: a prototype carries module ${lk.uniEquipId ?? 'none'}` };
     ({ skillIndex, uniEquipId } = lk);
   } else {
     if (want === null) return { error: `${charId}: an owned pick needs a skill index` };
     skillIndex = want;
     uniEquipId = wantMod;
   }
-  if (!forms.every((f) => (f.skills ?? []).some((s) => s && s.index === skillIndex))) return { error: `${charId}: no skill ${skillIndex}` };
+  if (!forms.every((f) => (f.skills ?? []).some((s) => s && s.index === skillIndex)))
+    return { error: `${charId}: no skill ${skillIndex}` };
   const elite = forms[1];
   const mod = uniEquipId !== null ? (elite.modules ?? []).find((m) => m && m.uniEquipId === uniEquipId) : null;
   if (uniEquipId !== null && !mod) {
@@ -214,8 +233,11 @@ export function diyRecordOf(slot, pick, data, { potential = null } = {}) {
   const unit = backups?.units?.[charId] ?? null;
   const proto = isPrototypePick(data, slot.tier, charId);
   const form = unitForm(backups, charId, slot.status);
-  const rec = composeUnitRecord(slot, unit, proto ? form : atPotential(form, potential),
-    { skillIndex, moduleId: uniEquipId, bonds: diyOf(data)?.operators?.[charId]?.bonds ?? null });
+  const rec = composeUnitRecord(slot, unit, proto ? form : atPotential(form, potential), {
+    skillIndex,
+    moduleId: uniEquipId,
+    bonds: diyOf(data)?.operators?.[charId]?.bonds ?? null,
+  });
   if (!rec || !rec.skill) return null;
   rec.diyFor = slot.baseId ?? slot.chessId;
   if (proto) rec.diyProto = true;
@@ -272,14 +294,22 @@ export function validateDiyPicks(picks, { data, kitted = null } = { data: null }
     const { charId } = c.pick;
     if (!ok(charId)) return { error: 'BAD_TARGET', detail: `${charId} has no kit yet` };
     const mod = c.pick.uniEquipId ? diyModuleOf(slotId, charId, c.pick.uniEquipId, data) : null;
-    if (mod && !isDiyModule(mod)) return { error: 'BAD_TARGET', detail: `${charId}: ${c.pick.uniEquipId} is a module of another game mode (${mod.typeName}, ${/^RA-/.test(mod.typeName || '') ? '生息演算' : '集成战略'})` };
+    if (mod && !isDiyModule(mod))
+      return {
+        error: 'BAD_TARGET',
+        detail: `${charId}: ${c.pick.uniEquipId} is a module of another game mode (${mod.typeName}, ${/^RA-/.test(mod.typeName || '') ? '生息演算' : '集成战略'})`,
+      };
     const tier = diy.slots[slotId].tier;
     const inTier = byTier.get(tier) ?? new Set();
     if (inTier.has(charId)) return { error: 'BAD_TARGET', detail: `${charId} fills two tier-${tier} slots` };
     inTier.add(charId);
     byTier.set(tier, inTier);
     if (!isPrototypePick(data, tier, charId)) {
-      if (ownedSeen.has(charId)) return { error: 'BAD_TARGET', detail: `${charId} fills ${ownedSeen.get(charId)} and ${slotId} (an owned operator fills one slot)` };
+      if (ownedSeen.has(charId))
+        return {
+          error: 'BAD_TARGET',
+          detail: `${charId} fills ${ownedSeen.get(charId)} and ${slotId} (an owned operator fills one slot)`,
+        };
       ownedSeen.set(charId, slotId);
     }
     out[slotId] = c.pick;

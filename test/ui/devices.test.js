@@ -6,7 +6,16 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { installCompat } from '../../public/js/ui/compat.js';
-import { detectFeatures, featureClasses, fullscreen, installDeviceSupport, installScreenWakeLock, isIOS, LONG_PRESS_MS, screenLandscape } from '../../public/js/ui/device.js';
+import {
+  detectFeatures,
+  featureClasses,
+  fullscreen,
+  installDeviceSupport,
+  installScreenWakeLock,
+  isIOS,
+  LONG_PRESS_MS,
+  screenLandscape,
+} from '../../public/js/ui/device.js';
 import { checkButtons } from '../../public/js/ui/hud.js';
 import { penPlacement, penZoneTiles, previewEnemyKey, PEN } from '../../public/js/ui/gameLogic.js';
 import { bannerVisible } from '../../public/js/ui/connBanner.js';
@@ -17,37 +26,92 @@ import { AudioManager } from '../../public/js/audio.js';
 // ---- fakes -----------------------------------------------------------------------------------------------------------
 
 class FakeEvent {
-  constructor(type, init = {}) { Object.assign(this, { cancelable: true, isTrusted: true, ...init }); this.type = type; this.defaultPrevented = false; this.stopped = false; }
-  preventDefault() { if (this.cancelable) this.defaultPrevented = true; }
-  stopPropagation() { this.stopped = true; }
+  constructor(type, init = {}) {
+    Object.assign(this, { cancelable: true, isTrusted: true, ...init });
+    this.type = type;
+    this.defaultPrevented = false;
+    this.stopped = false;
+  }
+  preventDefault() {
+    if (this.cancelable) this.defaultPrevented = true;
+  }
+  stopPropagation() {
+    this.stopped = true;
+  }
 }
 function emitter() {
   const map = new Map();
   return {
-    addEventListener(t, fn) { if (!map.has(t)) map.set(t, new Set()); map.get(t).add(fn); },
-    removeEventListener(t, fn) { map.get(t)?.delete(fn); },
-    dispatch(ev) { for (const fn of [...(map.get(ev.type) || [])]) fn(ev); return ev; },
-    count(t) { return map.get(t)?.size || 0; },
+    addEventListener(t, fn) {
+      if (!map.has(t)) map.set(t, new Set());
+      map.get(t).add(fn);
+    },
+    removeEventListener(t, fn) {
+      map.get(t)?.delete(fn);
+    },
+    dispatch(ev) {
+      for (const fn of [...(map.get(ev.type) || [])]) fn(ev);
+      return ev;
+    },
+    count(t) {
+      return map.get(t)?.size || 0;
+    },
   };
 }
 class FakeElement {
   /** `handles`: a contextmenu handler on the element (or an ancestor) takes the event (preventDefault). */
-  constructor(tag = 'div', { closest = () => null, handles = false } = {}) { this.tagName = tag.toUpperCase(); this.isConnected = true; this._closest = closest; this._handles = handles; this.dispatched = []; }
-  closest(sel) { return this._closest(sel); }
-  dispatchEvent(ev) { this.dispatched.push(ev); if (this._handles && ev.type === 'contextmenu') ev.preventDefault(); return !ev.defaultPrevented; }
+  constructor(tag = 'div', { closest = () => null, handles = false } = {}) {
+    this.tagName = tag.toUpperCase();
+    this.isConnected = true;
+    this._closest = closest;
+    this._handles = handles;
+    this.dispatched = [];
+  }
+  closest(sel) {
+    return this._closest(sel);
+  }
+  dispatchEvent(ev) {
+    this.dispatched.push(ev);
+    if (this._handles && ev.type === 'contextmenu') ev.preventDefault();
+    return !ev.defaultPrevented;
+  }
 }
 function fakeWindow({ media = {}, touchPoints = 0, fs = true } = {}) {
   const classes = new Set();
   const props = new Map();
   const doc = emitter();
-  const el = { classList: { toggle: (k, on) => (on ? classes.add(k) : classes.delete(k)), add: (k) => classes.add(k), remove: (k) => classes.delete(k), contains: (k) => classes.has(k) },
-    style: { setProperty: (k, v) => props.set(k, v) }, requestFullscreen: fs ? async () => { doc.fullscreenElement = el; } : undefined };
-  Object.assign(doc, { documentElement: el, fullscreenEnabled: fs, fullscreenElement: null, exitFullscreen: async () => { doc.fullscreenElement = null; } });
+  const el = {
+    classList: {
+      toggle: (k, on) => (on ? classes.add(k) : classes.delete(k)),
+      add: (k) => classes.add(k),
+      remove: (k) => classes.delete(k),
+      contains: (k) => classes.has(k),
+    },
+    style: { setProperty: (k, v) => props.set(k, v) },
+    requestFullscreen: fs
+      ? async () => {
+          doc.fullscreenElement = el;
+        }
+      : undefined,
+  };
+  Object.assign(doc, {
+    documentElement: el,
+    fullscreenEnabled: fs,
+    fullscreenElement: null,
+    exitFullscreen: async () => {
+      doc.fullscreenElement = null;
+    },
+  });
   const win = emitter();
   Object.assign(win, {
-    document: doc, navigator: { maxTouchPoints: touchPoints }, innerHeight: 390,
+    document: doc,
+    navigator: { maxTouchPoints: touchPoints },
+    innerHeight: 390,
     matchMedia: (q) => ({ matches: !!media[q], addEventListener() {}, removeEventListener() {} }),
-    Element: FakeElement, MouseEvent: FakeEvent, Event: FakeEvent, screen: {},
+    Element: FakeElement,
+    MouseEvent: FakeEvent,
+    Event: FakeEvent,
+    screen: {},
   });
   return { win, doc, classes, props };
 }
@@ -57,11 +121,16 @@ function fakeWindow({ media = {}, touchPoints = 0, fs = true } = {}) {
 describe('ui/compat.js polyfills (Safari 15.0–15.3 / Firefox ESR)', () => {
   test('installs only what is missing, with standard behaviour', () => {
     // a global whose builtins lack the newer methods (bare prototypes; the polyfills are generic, called with real values)
-    const g = { Object: { ...Object, hasOwn: undefined }, Array: function FakeArray() {}, String: function FakeString() {} };
+    const g = {
+      Object: { ...Object, hasOwn: undefined },
+      Array: function FakeArray() {},
+      String: function FakeString() {},
+    };
     g.Array.prototype = {};
     g.String.prototype = {};
     const added = installCompat(g);
-    for (const k of ['hasOwn', 'at', 'findLast', 'findLastIndex', 'structuredClone']) assert.ok(added.includes(k), `${k} installed`);
+    for (const k of ['hasOwn', 'at', 'findLast', 'findLastIndex', 'structuredClone'])
+      assert.ok(added.includes(k), `${k} installed`);
     assert.equal(g.Object.hasOwn({ a: 1 }, 'a'), true);
     assert.equal(g.Object.hasOwn(Object.create({ a: 1 }), 'a'), false, 'own properties only');
     assert.throws(() => g.Object.hasOwn(null, 'a'), TypeError);
@@ -69,8 +138,14 @@ describe('ui/compat.js polyfills (Safari 15.0–15.3 / Firefox ESR)', () => {
     assert.equal(at.call([1, 2, 3], -1), 3);
     assert.equal(at.call([1, 2, 3], 5), undefined);
     assert.equal(g.String.prototype.at.call('abc', -1), 'c');
-    assert.equal(g.Array.prototype.findLast.call([1, 2, 3, 4], (x) => x % 2), 3);
-    assert.equal(g.Array.prototype.findLastIndex.call([1, 2, 3], (x) => x > 5), -1);
+    assert.equal(
+      g.Array.prototype.findLast.call([1, 2, 3, 4], (x) => x % 2),
+      3,
+    );
+    assert.equal(
+      g.Array.prototype.findLastIndex.call([1, 2, 3], (x) => x > 5),
+      -1,
+    );
     const src = { a: [1, { b: 2 }], m: new Map([['k', new Set([1])]]), d: new Date(5) };
     src.self = src;
     const c = g.structuredClone(src);
@@ -129,32 +204,67 @@ describe('ui/device.js feature detection', () => {
     assert.equal(isIOS({}), false, 'missing navigator');
   });
   test('touch / coarse / hover / fullscreen / reduced motion from media queries and APIs (no UA sniffing)', () => {
-    const phone = detectFeatures(fakeWindow({ media: { '(any-pointer: coarse)': true, '(prefers-reduced-motion: reduce)': true }, touchPoints: 5 }).win);
+    const phone = detectFeatures(
+      fakeWindow({ media: { '(any-pointer: coarse)': true, '(prefers-reduced-motion: reduce)': true }, touchPoints: 5 })
+        .win,
+    );
     assert.equal(phone.touch, true);
     assert.equal(phone.coarse, true);
     assert.equal(phone.hover, false);
     assert.equal(phone.reducedMotion, true);
     assert.equal(phone.fullscreen, true);
-    const desk = detectFeatures(fakeWindow({ media: { '(any-hover: hover)': true, '(any-pointer: fine)': true }, fs: false }).win);
-    assert.deepEqual({ touch: desk.touch, coarse: desk.coarse, hover: desk.hover, fullscreen: desk.fullscreen }, { touch: false, coarse: false, hover: true, fullscreen: false });
+    const desk = detectFeatures(
+      fakeWindow({ media: { '(any-hover: hover)': true, '(any-pointer: fine)': true }, fs: false }).win,
+    );
+    assert.deepEqual(
+      { touch: desk.touch, coarse: desk.coarse, hover: desk.hover, fullscreen: desk.fullscreen },
+      { touch: false, coarse: false, hover: true, fullscreen: false },
+    );
     assert.deepEqual(featureClasses(phone), {
-      'sp-touch': true, 'sp-coarse': true, 'sp-hover': false, 'sp-no-hover': true, 'sp-fs': true, 'sp-standalone': false, 'sp-reduced-motion': true,
+      'sp-touch': true,
+      'sp-coarse': true,
+      'sp-hover': false,
+      'sp-no-hover': true,
+      'sp-fs': true,
+      'sp-standalone': false,
+      'sp-reduced-motion': true,
       'sp-rotatable': true,
     });
   });
   test('review regression: the rotate hint is for devices that can turn — not a narrow desktop window, not split view', () => {
-    const w = (media, screen, orientation) => { const f = fakeWindow({ media, touchPoints: media['(any-pointer: coarse)'] ? 5 : 0 }).win; f.screen = screen; if (orientation !== undefined) f.orientation = orientation; return f; };
+    const w = (media, screen, orientation) => {
+      const f = fakeWindow({ media, touchPoints: media['(any-pointer: coarse)'] ? 5 : 0 }).win;
+      f.screen = screen;
+      if (orientation !== undefined) f.orientation = orientation;
+      return f;
+    };
     const coarse = { '(any-pointer: coarse)': true };
     const fine = { '(any-pointer: fine)': true, '(any-hover: hover)': true };
     assert.equal(screenLandscape(w(coarse, { orientation: { type: 'landscape-primary' } })), true);
     assert.equal(screenLandscape(w(coarse, {}, 0)), false, 'old iOS: window.orientation');
     assert.equal(screenLandscape(w(coarse, {}, -90)), true);
-    assert.equal(screenLandscape(w(coarse, { width: 390, height: 844 })), null, 'no size guess (iOS reports portrait sizes)');
+    assert.equal(
+      screenLandscape(w(coarse, { width: 390, height: 844 })),
+      null,
+      'no size guess (iOS reports portrait sizes)',
+    );
     const cls = (win) => featureClasses(detectFeatures(win))['sp-rotatable'];
     assert.equal(cls(w(coarse, { orientation: { type: 'portrait-primary' } })), true, 'a phone held upright');
-    assert.equal(cls(w(coarse, {}, undefined)), true, 'unknown screen orientation on a touch device: the hint may show');
-    assert.equal(cls(w(coarse, { orientation: { type: 'landscape-primary' } })), false, 'split-view iPad: the screen is landscape');
-    assert.equal(cls(w(fine, { orientation: { type: 'portrait-primary' } })), false, 'a desktop window (even on a portrait monitor)');
+    assert.equal(
+      cls(w(coarse, {}, undefined)),
+      true,
+      'unknown screen orientation on a touch device: the hint may show',
+    );
+    assert.equal(
+      cls(w(coarse, { orientation: { type: 'landscape-primary' } })),
+      false,
+      'split-view iPad: the screen is landscape',
+    );
+    assert.equal(
+      cls(w(fine, { orientation: { type: 'portrait-primary' } })),
+      false,
+      'a desktop window (even on a portrait monitor)',
+    );
   });
   test('fullscreen: standard API, and unsupported (iPhone Safari) → false', async () => {
     const f = fakeWindow();
@@ -171,19 +281,29 @@ describe('ui/device.js feature detection', () => {
 
 describe('ui/device.js screen wake lock', () => {
   const flush = () => new Promise((resolve) => setImmediate(resolve));
-  const sentinel = () => ({ releases: 0, async release() { this.releases++; } });
+  const sentinel = () => ({
+    releases: 0,
+    async release() {
+      this.releases++;
+    },
+  });
   function wakeWindow(visibility = 'visible') {
     const f = fakeWindow();
     f.doc.visibilityState = visibility;
     f.requests = [];
     f.locks = [];
-    f.win.navigator.wakeLock = { async request(type) {
-      f.requests.push(type);
-      const lock = sentinel();
-      f.locks.push(lock);
-      return lock;
-    } };
-    f.visibility = (state) => { f.doc.visibilityState = state; f.doc.dispatch(new FakeEvent('visibilitychange')); };
+    f.win.navigator.wakeLock = {
+      async request(type) {
+        f.requests.push(type);
+        const lock = sentinel();
+        f.locks.push(lock);
+        return lock;
+      },
+    };
+    f.visibility = (state) => {
+      f.doc.visibilityState = state;
+      f.doc.dispatch(new FakeEvent('visibilitychange'));
+    };
     return f;
   }
 
@@ -231,10 +351,16 @@ describe('ui/device.js screen wake lock', () => {
 
   test('request and release rejections stay silent', async () => {
     const f = wakeWindow();
-    f.win.navigator.wakeLock.request = async () => { throw new Error('denied'); };
+    f.win.navigator.wakeLock.request = async () => {
+      throw new Error('denied');
+    };
     const dispose = installScreenWakeLock(f.win);
     await flush();
-    f.win.navigator.wakeLock.request = async () => ({ async release() { throw new Error('release denied'); } });
+    f.win.navigator.wakeLock.request = async () => ({
+      async release() {
+        throw new Error('release denied');
+      },
+    });
     f.visibility('hidden');
     f.visibility('visible');
     await flush();
@@ -271,7 +397,10 @@ describe('ui/device.js screen wake lock', () => {
 
   test('a failed gesture retry stops; a new foreground request can retry once again', async () => {
     const f = wakeWindow();
-    f.win.navigator.wakeLock.request = async (type) => { f.requests.push(type); throw new Error('denied'); };
+    f.win.navigator.wakeLock.request = async (type) => {
+      f.requests.push(type);
+      throw new Error('denied');
+    };
     const dispose = installScreenWakeLock(f.win);
     await flush();
     f.doc.dispatch(new FakeEvent('pointerdown'));
@@ -297,11 +426,15 @@ describe('ui/device.js screen wake lock', () => {
   for (const end of ['cleanup', 'hidden']) {
     test(`${end} cancels a pending gesture retry`, async () => {
       const f = wakeWindow();
-      f.win.navigator.wakeLock.request = async (type) => { f.requests.push(type); throw new Error('denied'); };
+      f.win.navigator.wakeLock.request = async (type) => {
+        f.requests.push(type);
+        throw new Error('denied');
+      };
       const dispose = installScreenWakeLock(f.win);
       await flush();
       assert.equal(f.doc.count('pointerdown'), 1);
-      if (end === 'cleanup') dispose(); else f.visibility('hidden');
+      if (end === 'cleanup') dispose();
+      else f.visibility('hidden');
       assert.equal(f.doc.count('pointerdown'), 0);
       assert.equal(f.doc.count('touchstart'), 0);
       f.doc.dispatch(new FakeEvent('pointerdown'));
@@ -315,13 +448,17 @@ describe('ui/device.js screen wake lock', () => {
       let resolveRetry;
       f.win.navigator.wakeLock.request = (type) => {
         f.requests.push(type);
-        return f.requests.length === 1 ? Promise.reject(new Error('needs a gesture'))
-          : new Promise((resolve) => { resolveRetry = resolve; });
+        return f.requests.length === 1
+          ? Promise.reject(new Error('needs a gesture'))
+          : new Promise((resolve) => {
+              resolveRetry = resolve;
+            });
       };
       const dispose = installScreenWakeLock(f.win);
       await flush();
       f.doc.dispatch(new FakeEvent('touchstart'));
-      if (end === 'cleanup') dispose(); else f.visibility('hidden');
+      if (end === 'cleanup') dispose();
+      else f.visibility('hidden');
       const lock = sentinel();
       resolveRetry(lock);
       await flush();
@@ -335,7 +472,10 @@ describe('ui/device.js screen wake lock', () => {
   test('a request rejected after hiding cannot arm a gesture retry', async () => {
     const f = wakeWindow();
     let rejectRequest;
-    f.win.navigator.wakeLock.request = () => new Promise((_, reject) => { rejectRequest = reject; });
+    f.win.navigator.wakeLock.request = () =>
+      new Promise((_, reject) => {
+        rejectRequest = reject;
+      });
     const dispose = installScreenWakeLock(f.win);
     f.visibility('hidden');
     rejectRequest(new Error('hidden'));
@@ -348,7 +488,10 @@ describe('ui/device.js screen wake lock', () => {
   test('a request that resolves after cleanup is released', async () => {
     const f = wakeWindow();
     let resolveRequest;
-    f.win.navigator.wakeLock.request = () => new Promise((resolve) => { resolveRequest = resolve; });
+    f.win.navigator.wakeLock.request = () =>
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      });
     const dispose = installScreenWakeLock(f.win);
     dispose();
     const lock = sentinel();
@@ -366,7 +509,8 @@ describe('ui/device.js screen wake lock', () => {
     f.visibility('hidden');
     f.visibility('visible');
     assert.equal(pending.length, 2);
-    const old = sentinel(), current = sentinel();
+    const old = sentinel(),
+      current = sentinel();
     pending[1](current);
     await flush();
     pending[0](old);
@@ -390,7 +534,11 @@ describe('ui/device.js installDeviceSupport', () => {
       // iOS pinch zoom and ctrl+wheel (trackpad pinch) are cancelled
       assert.equal(f.doc.dispatch(new FakeEvent('gesturestart')).defaultPrevented, true);
       assert.equal(f.doc.dispatch(new FakeEvent('wheel', { ctrlKey: true })).defaultPrevented, true);
-      assert.equal(f.doc.dispatch(new FakeEvent('wheel', { ctrlKey: false })).defaultPrevented, false, 'plain scrolling untouched');
+      assert.equal(
+        f.doc.dispatch(new FakeEvent('wheel', { ctrlKey: false })).defaultPrevented,
+        false,
+        'plain scrolling untouched',
+      );
       // long press on a DOM control (iOS never sends contextmenu): a synthetic one after LONG_PRESS_MS
       const card = new FakeElement('button', { handles: true });
       f.doc.dispatch(new FakeEvent('pointerdown', { pointerType: 'touch', target: card, clientX: 10, clientY: 10 }));
@@ -401,7 +549,11 @@ describe('ui/device.js installDeviceSupport', () => {
       assert.equal(card.dispatched[0].type, 'contextmenu');
       f.doc.dispatch(new FakeEvent('pointerup', { pointerType: 'touch' }));
       const click = f.doc.dispatch(new FakeEvent('click'));
-      assert.equal(click.defaultPrevented && click.stopped, true, 'the release after a handled long press is not a tap');
+      assert.equal(
+        click.defaultPrevented && click.stopped,
+        true,
+        'the release after a handled long press is not a tap',
+      );
       assert.equal(f.doc.dispatch(new FakeEvent('click')).stopped, false, 'only that one click');
       // review regression: a slow tap (held ≥ LONG_PRESS_MS) on a control nobody long-presses (准备就绪, 撤退, 出售 …)
       // is still a tap — iOS sends its click and it must not be swallowed
@@ -443,7 +595,12 @@ describe('ui/device.js installDeviceSupport', () => {
 describe('hud.js checkButtons', () => {
   test('prep: mint 🔍 (本局信息) + amber 🔍▶▶; pen: 🔍◀◀ + grey 🔍; outside prep: grey 🔍', () => {
     assert.deepEqual(checkButtons({ pen: false, penAvail: true, infoOpen: false }), {
-      left: { sprite: 'btn_check_player_normal', back: false, label: '本局信息', tip: '本局信息（策略 / 禁用盟约 / 干员）' },
+      left: {
+        sprite: 'btn_check_player_normal',
+        back: false,
+        label: '本局信息',
+        tip: '本局信息（策略 / 禁用盟约 / 干员）',
+      },
       right: { sprite: 'btn_check_enemy', grey: false, label: '敌方情报', tip: '查看即将迎击的敌方单位' },
     });
     const pen = checkButtons({ pen: true, penAvail: true, infoOpen: false });
@@ -466,49 +623,100 @@ describe('gameLogic pen helpers (research 08 §4.2 / 09 §2.2)', () => {
     assert.equal(up.length, 13);
     assert.ok(lo.every(([r]) => r === 14 || r === 15));
     assert.ok(up.every(([r]) => r === 17 || r === 18));
-    assert.ok(![...lo, ...up].some(([r, c]) => (r === 15 && c === 7) || (r === 18 && c === 7)), 'the pen gates are not stands');
+    assert.ok(
+      ![...lo, ...up].some(([r, c]) => (r === 15 && c === 7) || (r === 18 && c === 7)),
+      'the pen gates are not stands',
+    );
     assert.deepEqual(lo[0], [14, 7], 'row-major, low row first, from the gate column');
   });
   test('one model per enemy in spawn order, by gate; > 50 thinned (elites always kept), ≤ 50 in all', () => {
     const few = penPlacement([
-      { enemyKey: 'b', count: 2, gate: 'upper', t: 8 }, { enemyKey: 'a', count: 3, gate: 'lower', t: 2 }, { enemyKey: 'e', count: 1, gate: 'lower', t: 9, elite: true },
+      { enemyKey: 'b', count: 2, gate: 'upper', t: 8 },
+      { enemyKey: 'a', count: 3, gate: 'lower', t: 2 },
+      { enemyKey: 'e', count: 1, gate: 'lower', t: 9, elite: true },
     ]);
     assert.equal(few.length, 6);
-    assert.deepEqual(few.map((m) => m.enemyKey), ['a', 'a', 'a', 'b', 'b', 'e'], 'spawn-time order');
-    assert.ok(few.filter((m) => m.enemyKey === 'b').every((m) => m.row >= 17), 'upper-gate enemies in rows 17–18');
-    assert.ok(few.filter((m) => m.enemyKey !== 'b').every((m) => m.row <= 15), 'lower-gate enemies in rows 14–15');
+    assert.deepEqual(
+      few.map((m) => m.enemyKey),
+      ['a', 'a', 'a', 'b', 'b', 'e'],
+      'spawn-time order',
+    );
+    assert.ok(
+      few.filter((m) => m.enemyKey === 'b').every((m) => m.row >= 17),
+      'upper-gate enemies in rows 17–18',
+    );
+    assert.ok(
+      few.filter((m) => m.enemyKey !== 'b').every((m) => m.row <= 15),
+      'lower-gate enemies in rows 14–15',
+    );
     assert.ok(few.every((m) => m.col >= PEN.c0 && m.col <= PEN.c1 && m.row !== PEN.emptyRow));
-    const many = penPlacement([{ enemyKey: 'x', count: 90, gate: 'lower', t: 0 }, { enemyKey: 'y', count: 30, gate: 'upper', t: 1 }, { enemyKey: 'z', count: 3, gate: 'upper', t: 5, elite: true }]);
+    const many = penPlacement([
+      { enemyKey: 'x', count: 90, gate: 'lower', t: 0 },
+      { enemyKey: 'y', count: 30, gate: 'upper', t: 1 },
+      { enemyKey: 'z', count: 3, gate: 'upper', t: 5, elite: true },
+    ]);
     assert.ok(many.length <= 50, `capped (${many.length})`);
     assert.equal(many.filter((m) => m.enemyKey === 'z').length, 3, 'elites never thinned');
-    assert.ok(many.filter((m) => m.enemyKey === 'x').length > many.filter((m) => m.enemyKey === 'y').length, 'proportional');
+    assert.ok(
+      many.filter((m) => m.enemyKey === 'x').length > many.filter((m) => m.enemyKey === 'y').length,
+      'proportional',
+    );
     const slots = new Map();
-    for (const m of many) { const k = `${m.row},${m.col}`; assert.equal(m.slot, slots.get(k) || 0); slots.set(k, (slots.get(k) || 0) + 1); }
+    for (const m of many) {
+      const k = `${m.row},${m.col}`;
+      assert.equal(m.slot, slots.get(k) || 0);
+      slots.set(k, (slots.get(k) || 0) + 1);
+    }
     assert.deepEqual(penPlacement(null), []);
     assert.deepEqual(penPlacement([{ nope: 1 }]), []);
     assert.deepEqual(penPlacement(few.map(() => null)), []);
-    assert.deepEqual(penPlacement([{ enemyKey: 'a', count: 3, gate: 'lower', t: 2 }]), penPlacement([{ enemyKey: 'a', count: 3, gate: 'lower', t: 2 }]), 'deterministic');
+    assert.deepEqual(
+      penPlacement([{ enemyKey: 'a', count: 3, gate: 'lower', t: 2 }]),
+      penPlacement([{ enemyKey: 'a', count: 3, gate: 'lower', t: 2 }]),
+      'deterministic',
+    );
   });
   test('review regression: the DOM fallback lays the pen out exactly like the render engine (render/pen.js)', () => {
     const list = [
-      { enemyKey: 'x', count: 40, gate: 'lower', t: 0 }, { enemyKey: 'y', count: 25, gate: 'upper', t: 3 },
-      { enemyKey: 'e', count: 2, gate: 'upper', t: 9, elite: true }, { enemyKey: 'f', count: 6, gate: 'lower', t: 12, fly: true },
+      { enemyKey: 'x', count: 40, gate: 'lower', t: 0 },
+      { enemyKey: 'y', count: 25, gate: 'upper', t: 3 },
+      { enemyKey: 'e', count: 2, gate: 'upper', t: 9, elite: true },
+      { enemyKey: 'f', count: 6, gate: 'lower', t: 12, fly: true },
     ];
     const dom = penPlacement(list);
     const eng = layoutPen(list).figures;
-    assert.deepEqual(dom.map((m) => [m.enemyKey, m.row, m.col]), eng.map((f) => [f.enemyKey, f.row, f.col]));
+    assert.deepEqual(
+      dom.map((m) => [m.enemyKey, m.row, m.col]),
+      eng.map((f) => [f.enemyKey, f.row, f.col]),
+    );
     const load = new Map();
     for (const m of dom) load.set(`${m.row},${m.col}`, (load.get(`${m.row},${m.col}`) || 0) + 1);
-    assert.ok([...load.values()].every((n) => n <= 3), 'at most 3 per tile while the zone has room');
+    assert.ok(
+      [...load.values()].every((n) => n <= 3),
+      'at most 3 per tile while the zone has room',
+    );
     // a small zone stays by its gate: the k-th model of a zone, not of the whole preview
-    const small = penPlacement([{ enemyKey: 'a', count: 20, gate: 'lower', t: 0 }, { enemyKey: 'b', count: 2, gate: 'upper', t: 30 }]);
-    assert.ok(small.filter((m) => m.enemyKey === 'b').every((m) => m.row === 17 && m.col <= 8), JSON.stringify(small.filter((m) => m.enemyKey === 'b')));
+    const small = penPlacement([
+      { enemyKey: 'a', count: 20, gate: 'lower', t: 0 },
+      { enemyKey: 'b', count: 2, gate: 'upper', t: 30 },
+    ]);
+    assert.ok(
+      small.filter((m) => m.enemyKey === 'b').every((m) => m.row === 17 && m.col <= 8),
+      JSON.stringify(small.filter((m) => m.enemyKey === 'b')),
+    );
   });
   test('previewEnemyKey: the engine / fallback pen tap payloads, never a live battle unit', () => {
     assert.equal(previewEnemyKey({ enemyKey: 'enemy_1007_slime', preview: true }), 'enemy_1007_slime');
     assert.equal(previewEnemyKey({ preview: true, unit: { side: 'enemy', defId: 'enemy_x' } }), 'enemy_x');
-    assert.equal(previewEnemyKey({ unit: { side: 'enemy', defId: 'enemy_x', preview: true, enemyKey: 'enemy_y' } }), 'enemy_y');
-    assert.equal(previewEnemyKey({ unitId: 3, unit: { side: 'enemy', defId: 'enemy_x' } }), null, 'battle enemies are units');
+    assert.equal(
+      previewEnemyKey({ unit: { side: 'enemy', defId: 'enemy_x', preview: true, enemyKey: 'enemy_y' } }),
+      'enemy_y',
+    );
+    assert.equal(
+      previewEnemyKey({ unitId: 3, unit: { side: 'enemy', defId: 'enemy_x' } }),
+      null,
+      'battle enemies are units',
+    );
     assert.equal(previewEnemyKey({ preview: true, unit: { side: 'ally', defId: 'char_x' } }), null);
     assert.equal(previewEnemyKey(null), null);
     assert.equal(previewEnemyKey({ uid: 5 }), null);
@@ -523,7 +731,11 @@ describe('connection banner class (replaces CSS :has())', () => {
     assert.equal(bannerVisible({ status: 'online' }, true, true), true, 'syncing after a resume');
     assert.equal(bannerVisible({ status: 'online' }, true, false, true), true, 'a stale build during a match');
     assert.equal(bannerVisible({ status: 'reconnecting', everOnline: true }, true, false, true), true);
-    assert.equal(bannerVisible({ status: 'connecting', everOnline: false }, true, false), false, 'first connect is silent');
+    assert.equal(
+      bannerVisible({ status: 'connecting', everOnline: false }, true, false),
+      false,
+      'first connect is silent',
+    );
     assert.equal(bannerVisible({ status: 'closed' }, false, false), false, 'not before the title');
   });
 });
@@ -539,28 +751,66 @@ describe('audio unlock on iOS-like contexts', () => {
   test('a context that starts suspended keeps the gesture listeners until it runs; a silent buffer primes the output', async () => {
     const listeners = new Map();
     const made = { primed: 0, resumed: 0 };
-    class Node { connect() {} disconnect() {} }
-    class Param { setTargetAtTime() {} setValueAtTime() {} linearRampToValueAtTime() {} cancelScheduledValues() {} }
+    class Node {
+      connect() {}
+      disconnect() {}
+    }
+    class Param {
+      setTargetAtTime() {}
+      setValueAtTime() {}
+      linearRampToValueAtTime() {}
+      cancelScheduledValues() {}
+    }
     class Ctx {
-      constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = new Node(); this.sampleRate = 44100; }
-      createGain() { const n = new Node(); n.gain = new Param(); return n; }
-      createBuffer() { return {}; }
-      createBufferSource() { const n = new Node(); n.start = () => { made.primed++; }; return n; }
-      resume() { made.resumed++; if (made.resumed >= 2) this.state = 'running'; return Promise.resolve(); }
-      suspend() { return Promise.resolve(); }
+      constructor() {
+        this.state = 'suspended';
+        this.currentTime = 0;
+        this.destination = new Node();
+        this.sampleRate = 44100;
+      }
+      createGain() {
+        const n = new Node();
+        n.gain = new Param();
+        return n;
+      }
+      createBuffer() {
+        return {};
+      }
+      createBufferSource() {
+        const n = new Node();
+        n.start = () => {
+          made.primed++;
+        };
+        return n;
+      }
+      resume() {
+        made.resumed++;
+        if (made.resumed >= 2) this.state = 'running';
+        return Promise.resolve();
+      }
+      suspend() {
+        return Promise.resolve();
+      }
     }
     const win = {
-      AudioContext: Ctx, document: { hidden: false, addEventListener() {} },
-      addEventListener(t, fn) { listeners.set(t, fn); }, removeEventListener(t) { listeners.delete(t); },
+      AudioContext: Ctx,
+      document: { hidden: false, addEventListener() {} },
+      addEventListener(t, fn) {
+        listeners.set(t, fn);
+      },
+      removeEventListener(t) {
+        listeners.delete(t);
+      },
     };
     const a = new AudioManager({ win, getManifest: () => null });
     a.install();
-    listeners.get('pointerdown')();          // iOS: not an activation — the context stays suspended
+    listeners.get('pointerdown')(); // iOS: not an activation — the context stays suspended
     await Promise.resolve();
     assert.equal(a.unlocked, true);
     assert.ok(listeners.has('touchend'), 'still listening while suspended');
-    listeners.get('touchend')();             // the finger lifts: resume() succeeds
-    await Promise.resolve(); await Promise.resolve();
+    listeners.get('touchend')(); // the finger lifts: resume() succeeds
+    await Promise.resolve();
+    await Promise.resolve();
     assert.equal(a.ctx.state, 'running');
     assert.ok(!listeners.has('touchend') && !listeners.has('pointerdown'), 'listeners dropped once running');
     assert.ok(made.primed >= 1, 'a silent buffer was started inside a gesture');
@@ -570,22 +820,68 @@ describe('audio unlock on iOS-like contexts', () => {
     const listeners = new Map();
     const docListeners = new Map();
     let refuse = false;
-    class Node { connect() {} disconnect() {} }
-    class Param { setTargetAtTime() {} setValueAtTime() {} linearRampToValueAtTime() {} cancelScheduledValues() {} }
-    class Ctx {
-      constructor() { this.state = 'running'; this.currentTime = 0; this.destination = new Node(); this.sampleRate = 44100; this.ls = new Map(); }
-      addEventListener(t, fn) { this.ls.set(t, fn); }
-      set(state) { this.state = state; this.ls.get('statechange')?.(); }
-      createGain() { const n = new Node(); n.gain = new Param(); return n; }
-      createBuffer() { return {}; }
-      createBufferSource() { const n = new Node(); n.start = () => {}; return n; }
-      resume() { if (!refuse) this.state = 'running'; return Promise.resolve(); }
-      suspend() { this.set('suspended'); return Promise.resolve(); }
+    class Node {
+      connect() {}
+      disconnect() {}
     }
-    const doc = { hidden: false, addEventListener(t, fn) { docListeners.set(t, fn); } };
+    class Param {
+      setTargetAtTime() {}
+      setValueAtTime() {}
+      linearRampToValueAtTime() {}
+      cancelScheduledValues() {}
+    }
+    class Ctx {
+      constructor() {
+        this.state = 'running';
+        this.currentTime = 0;
+        this.destination = new Node();
+        this.sampleRate = 44100;
+        this.ls = new Map();
+      }
+      addEventListener(t, fn) {
+        this.ls.set(t, fn);
+      }
+      set(state) {
+        this.state = state;
+        this.ls.get('statechange')?.();
+      }
+      createGain() {
+        const n = new Node();
+        n.gain = new Param();
+        return n;
+      }
+      createBuffer() {
+        return {};
+      }
+      createBufferSource() {
+        const n = new Node();
+        n.start = () => {};
+        return n;
+      }
+      resume() {
+        if (!refuse) this.state = 'running';
+        return Promise.resolve();
+      }
+      suspend() {
+        this.set('suspended');
+        return Promise.resolve();
+      }
+    }
+    const doc = {
+      hidden: false,
+      addEventListener(t, fn) {
+        docListeners.set(t, fn);
+      },
+    };
     const win = {
-      AudioContext: Ctx, document: doc,
-      addEventListener(t, fn) { listeners.set(t, fn); }, removeEventListener(t) { listeners.delete(t); },
+      AudioContext: Ctx,
+      document: doc,
+      addEventListener(t, fn) {
+        listeners.set(t, fn);
+      },
+      removeEventListener(t) {
+        listeners.delete(t);
+      },
     };
     const a = new AudioManager({ win, getManifest: () => null });
     a.install();
@@ -599,7 +895,8 @@ describe('audio unlock on iOS-like contexts', () => {
     assert.ok(listeners.has('touchend') && listeners.has('click'), 'the next gesture may resume it');
     refuse = false;
     listeners.get('touchend')();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     assert.equal(a.ctx.state, 'running');
     assert.ok(!listeners.has('touchend'), 'dropped again once running');
     // tab hidden → suspended by us (no re-arm while hidden); visible again → resumed without a gesture where allowed
@@ -611,12 +908,14 @@ describe('audio unlock on iOS-like contexts', () => {
     doc.hidden = false;
     refuse = true;
     docListeners.get('visibilitychange')();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     assert.equal(a.ctx.state, 'suspended', 'the browser wants a gesture first');
     assert.ok(listeners.has('touchend'), 'so a gesture is armed');
     refuse = false;
     listeners.get('click')();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     assert.equal(a.ctx.state, 'running');
     assert.ok(!listeners.has('click'));
   });
@@ -627,26 +926,58 @@ describe('room: copy the invite without navigator.clipboard (LAN over http, iOS)
     const { copyText } = await import('../../public/js/screens/room.js');
     const calls = [];
     const ta = {
-      style: {}, value: '',
-      setAttribute(k) { calls.push(['attr', k]); },
-      focus() { document.activeElement = ta; },
-      select() { calls.push(['select']); },
-      setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b; calls.push(['range', a, b]); },
-      remove() { calls.push(['remove']); },
+      style: {},
+      value: '',
+      setAttribute(k) {
+        calls.push(['attr', k]);
+      },
+      focus() {
+        document.activeElement = ta;
+      },
+      select() {
+        calls.push(['select']);
+      },
+      setSelectionRange(a, b) {
+        this.selectionStart = a;
+        this.selectionEnd = b;
+        calls.push(['range', a, b]);
+      },
+      remove() {
+        calls.push(['remove']);
+      },
     };
-    const saved = { document: globalThis.document, secure: globalThis.isSecureContext, nav: Object.getOwnPropertyDescriptor(globalThis, 'navigator') };
-    globalThis.document = { createElement: () => ta, body: { appendChild: () => calls.push(['append']) }, execCommand: (c) => { calls.push(['exec', c]); return true; } };
+    const saved = {
+      document: globalThis.document,
+      secure: globalThis.isSecureContext,
+      nav: Object.getOwnPropertyDescriptor(globalThis, 'navigator'),
+    };
+    globalThis.document = {
+      createElement: () => ta,
+      body: { appendChild: () => calls.push(['append']) },
+      execCommand: (c) => {
+        calls.push(['exec', c]);
+        return true;
+      },
+    };
     Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true, writable: true });
     globalThis.isSecureContext = false;
     try {
       assert.equal(await copyText('http://192.168.1.5:8080/?room=ABCD'), true);
-      assert.deepEqual(calls.find((c) => c[0] === 'range'), ['range', 0, 'http://192.168.1.5:8080/?room=ABCD'.length]);
-      assert.ok(calls.findIndex((c) => c[0] === 'range') < calls.findIndex((c) => c[0] === 'exec'), 'selected before copying');
+      assert.deepEqual(
+        calls.find((c) => c[0] === 'range'),
+        ['range', 0, 'http://192.168.1.5:8080/?room=ABCD'.length],
+      );
+      assert.ok(
+        calls.findIndex((c) => c[0] === 'range') < calls.findIndex((c) => c[0] === 'exec'),
+        'selected before copying',
+      );
       assert.ok(calls.some((c) => c[0] === 'remove'));
     } finally {
-      if (saved.document === undefined) delete globalThis.document; else globalThis.document = saved.document;
+      if (saved.document === undefined) delete globalThis.document;
+      else globalThis.document = saved.document;
       if (saved.nav) Object.defineProperty(globalThis, 'navigator', saved.nav);
-      if (saved.secure === undefined) delete globalThis.isSecureContext; else globalThis.isSecureContext = saved.secure;
+      if (saved.secure === undefined) delete globalThis.isSecureContext;
+      else globalThis.isSecureContext = saved.secure;
     }
   });
 });

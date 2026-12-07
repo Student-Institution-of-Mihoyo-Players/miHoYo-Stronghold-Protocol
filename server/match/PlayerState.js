@@ -224,8 +224,12 @@ export class PlayerState {
     /** computed bond states */
     this.bonds = {};
     /** Match-long Chimera inventories and shop covers, keyed by the declaring bond. */
-    this.gardens = Object.fromEntries(gardenEntries(this.gd).map(({ bondId }) =>
-      [bondId, { rewardsGranted: 0, pending: 0, firstGranted: false, inventory: {}, overlays: [] }]));
+    this.gardens = Object.fromEntries(
+      gardenEntries(this.gd).map(({ bondId }) => [
+        bondId,
+        { rewardsGranted: 0, pending: 0, firstGranted: false, inventory: {}, overlays: [] },
+      ]),
+    );
     /**
      * this round's IN_BATTLE layer gains of the finished normal battle ({ [bondId]: n }, Match._finishCombat) until
      * settle() makes them persistent — the views add them (bondsView, DESIGN §20.15); null otherwise
@@ -253,8 +257,21 @@ export class PlayerState {
     this.deviceOverrides = {};
     this.tileOverrides = {};
     this.stats = {
-      dmgDealt: 0, kills: 0, leaks: 0, gold: 0, refreshes: 0, merges: 0, itemMerges: 0, itemsEquipped: 0,
-      bossDamage: 0, lpLost: 0, buys: 0, sells: 0, perfectRounds: 0, fundsGained: 0, healing: 0,
+      dmgDealt: 0,
+      kills: 0,
+      leaks: 0,
+      gold: 0,
+      refreshes: 0,
+      merges: 0,
+      itemMerges: 0,
+      itemsEquipped: 0,
+      bossDamage: 0,
+      lpLost: 0,
+      buys: 0,
+      sells: 0,
+      perfectRounds: 0,
+      fundsGained: 0,
+      healing: 0,
       // 完美连胜 (§37.148): the rounds in a row this player settled without an LP loss, now (0 after a loss)
       perfectStreak: 0,
     };
@@ -275,10 +292,23 @@ export class PlayerState {
 }
 
 // the method modules, in this order (a name defined twice is an error, never a silent override)
-for (const part of [PlayerBasics, PlayerPieces, PlayerAcquire, PlayerEconomy, PlayerPlacement, PlayerItems, PlayerPrep, PlayerRound, PlayerViews, PlayerDiy, PlayerCommands]) {
+for (const part of [
+  PlayerBasics,
+  PlayerPieces,
+  PlayerAcquire,
+  PlayerEconomy,
+  PlayerPlacement,
+  PlayerItems,
+  PlayerPrep,
+  PlayerRound,
+  PlayerViews,
+  PlayerDiy,
+  PlayerCommands,
+]) {
   for (const key of Reflect.ownKeys(part.prototype)) {
     if (key === 'constructor') continue;
-    if (Object.prototype.hasOwnProperty.call(PlayerState.prototype, key)) throw new Error(`PlayerState.${String(key)} is defined twice`);
+    if (Object.prototype.hasOwnProperty.call(PlayerState.prototype, key))
+      throw new Error(`PlayerState.${String(key)} is defined twice`);
     Object.defineProperty(PlayerState.prototype, key, Object.getOwnPropertyDescriptor(part.prototype, key));
   }
 }

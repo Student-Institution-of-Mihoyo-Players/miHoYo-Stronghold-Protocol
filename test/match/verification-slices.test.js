@@ -10,8 +10,18 @@ import { makeMatch } from './harness.js';
 const SLICE_MS = 0.000001;
 
 function combat(t, verify = 'all', options = {}) {
-  const h = makeMatch({ mode: 'coop', humans: 1, bots: 0, seed: 345, clientCombat: true,
-    clients: false, verify, headlessSliceMs: SLICE_MS, timerScale: 0, ...options });
+  const h = makeMatch({
+    mode: 'coop',
+    humans: 1,
+    bots: 0,
+    seed: 345,
+    clientCombat: true,
+    clients: false,
+    verify,
+    headlessSliceMs: SLICE_MS,
+    timerScale: 0,
+    ...options,
+  });
   t.after(() => h.m.dispose());
   h.start();
   assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT));
@@ -19,7 +29,9 @@ function combat(t, verify = 'all', options = {}) {
 }
 
 function results(h, f) {
-  const run = runHeadless(createBattleFromSpec(f.spec, h.m.ds, { recordEvents: false, quiet: true }), { players: f.players });
+  const run = runHeadless(createBattleFromSpec(f.spec, h.m.ds, { recordEvents: false, quiet: true }), {
+    players: f.players,
+  });
   const checked = validateClientResult(f.spec, compactResult(run.result), { gd: h.m.gd });
   assert.ok(checked.ok, checked.reason);
   const server = checked.result;
@@ -61,9 +73,10 @@ test('all verification yields between slices and settles with the synchronous se
   const { server, forged } = results(h, f);
   let between = null;
   const seen = observeSimulation(m, (battle, state) => {
-    if (state.steps === 1) h.sched.setTimeout(() => {
-      between = { steps: state.steps, finished: battle.finished, checked: m.verifyStats.checked, done: f.done };
-    }, 0);
+    if (state.steps === 1)
+      h.sched.setTimeout(() => {
+        between = { steps: state.steps, finished: battle.finished, checked: m.verifyStats.checked, done: f.done };
+      }, 0);
   });
   report(h, f, forged);
   assert.equal(seen.steps, 0, 'report handling schedules simulation without stepping it');
@@ -71,8 +84,16 @@ test('all verification yields between slices and settles with the synchronous se
   assert.equal(m.lastResults.has('p_0'), false, 'settlement cannot consume the unverified report');
   assert.ok(h.run(() => m.verifyStats.checked === 1));
   assert.ok(between && between.steps > 0, 'an unrelated timer runs after simulation starts');
-  assert.deepEqual([between.finished, between.checked, between.done], [false, 0, false], 'the timer runs between unfinished slices');
-  assert.equal(resultDigest(f.result).hash, resultDigest(server).hash, 'sliced verification matches synchronous simulation');
+  assert.deepEqual(
+    [between.finished, between.checked, between.done],
+    [false, 0, false],
+    'the timer runs between unfinished slices',
+  );
+  assert.equal(
+    resultDigest(f.result).hash,
+    resultDigest(server).hash,
+    'sliced verification matches synchronous simulation',
+  );
   assert.equal(m.verifyStats.mismatches, 1);
   assert.equal(m.verifyStats.rejected, 0, 'the forgery passes plausibility validation');
   h.runToPhase(PHASE.SETTLE);
@@ -82,13 +103,25 @@ test('all verification yields between slices and settles with the synchronous se
 
 for (const verify of ['all', 'sample']) {
   test(`${verify} verification lets an unrelated real timer run between battle slices`, async (t) => {
-    const h = makeMatch({ mode: 'coop', humans: 1, bots: 0, seed: 345, clientCombat: true,
-      clients: false, verify, headlessSliceMs: SLICE_MS, timerScale: 0 });
+    const h = makeMatch({
+      mode: 'coop',
+      humans: 1,
+      bots: 0,
+      seed: 345,
+      clientCombat: true,
+      clients: false,
+      verify,
+      headlessSliceMs: SLICE_MS,
+      timerScale: 0,
+    });
     const m = h.m;
     // Install the real scheduler before start, while the harness has no queued timers.
     const scheduler = new RealScheduler();
     m.sched = scheduler;
-    t.after(() => { m.dispose(); scheduler.dispose(); });
+    t.after(() => {
+      m.dispose();
+      scheduler.dispose();
+    });
     const waitFor = async (predicate) => {
       const deadline = Date.now() + 10000;
       while (!predicate() && Date.now() < deadline) await pause(1);
@@ -97,17 +130,25 @@ for (const verify of ['all', 'sample']) {
     h.autoHumans().start();
     await waitFor(() => m.phase === PHASE.COMBAT);
     const f = m.fields[0];
-    const result = compactResult(runHeadless(createBattleFromSpec(f.spec, m.ds, { recordEvents: false, quiet: true }), { players: f.players }).result);
+    const result = compactResult(
+      runHeadless(createBattleFromSpec(f.spec, m.ds, { recordEvents: false, quiet: true }), { players: f.players })
+        .result,
+    );
     let between = null;
     observeSimulation(m, (battle, seen) => {
-      if (seen.steps === 1) setTimeout(() => {
-        between = { steps: seen.steps, finished: battle.finished, checked: m.verifyStats.checked, done: f.done };
-      }, 0);
+      if (seen.steps === 1)
+        setTimeout(() => {
+          between = { steps: seen.steps, finished: battle.finished, checked: m.verifyStats.checked, done: f.done };
+        }, 0);
     });
     report(h, f, result);
     await waitFor(() => between !== null);
     assert.ok(between.steps > 0, 'the timer was scheduled by the first actual battle step');
-    assert.deepEqual([between.finished, between.checked, between.done], [false, 0, verify === 'sample'], 'Node executes the timer while verification is unfinished');
+    assert.deepEqual(
+      [between.finished, between.checked, between.done],
+      [false, 0, verify === 'sample'],
+      'Node executes the timer while verification is unfinished',
+    );
     await waitFor(() => m.verifyStats.checked === 1);
     assert.equal(resultDigest(f.result).hash, resultDigest(result).hash);
     assert.equal(m.verifyStats.mismatches, 0);
@@ -123,7 +164,10 @@ test('duplicate reports during all verification start one simulation and settle 
   const seen = observeSimulation(m);
   let settlements = 0;
   const settle = m.settle.bind(m);
-  m.settle = (...args) => { settlements++; return settle(...args); };
+  m.settle = (...args) => {
+    settlements++;
+    return settle(...args);
+  };
   report(h, f, forged);
   assert.equal(f.done, false, 'the duplicate arrives while verification is pending');
   report(h, f, forged);
@@ -165,7 +209,7 @@ for (const event of ['disconnect and reconnect', 'expired deadline']) {
     const { forged } = results(h, f);
     const seen = observeSimulation(m);
     // Leave an already-due deadline callback queued when the result arrives.
-    if (event === 'expired deadline') h.sched.t += f.spec.timeLimit / m.gameSpeed * 1000 + RESULT_GRACE_MS + 1;
+    if (event === 'expired deadline') h.sched.t += (f.spec.timeLimit / m.gameSpeed) * 1000 + RESULT_GRACE_MS + 1;
     report(h, f, forged);
     assert.equal(f.done, false);
     if (event === 'disconnect and reconnect') {
@@ -191,7 +235,7 @@ test('resuming a solo pause does not rearm a result deadline while verification 
   report(h, f, forged);
   assert.equal(f.done, false);
   assert.deepEqual(m.handle('p_0', { t: 'g.pause', on: false }), { ok: true });
-  h.sched.t += f.spec.timeLimit / m.gameSpeed * 1000 + RESULT_GRACE_MS + 1;
+  h.sched.t += (f.spec.timeLimit / m.gameSpeed) * 1000 + RESULT_GRACE_MS + 1;
   h.runToPhase(PHASE.SETTLE);
   assert.equal(seen.battles, 1);
   assert.equal(m.verifyStats.takeovers, 0);
@@ -211,7 +255,11 @@ test('a verification comparison error falls back to a server result and complete
       const result = battle.result.bind(battle);
       battle.result = () => {
         const out = result();
-        Object.defineProperty(out.perPlayer.p_0, 'unitStats', { get() { throw new Error('verification result cannot be normalized'); } });
+        Object.defineProperty(out.perPlayer.p_0, 'unitStats', {
+          get() {
+            throw new Error('verification result cannot be normalized');
+          },
+        });
         return out;
       };
     }

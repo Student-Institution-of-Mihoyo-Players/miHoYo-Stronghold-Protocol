@@ -19,15 +19,26 @@ import { spawnYanyou } from '../../server/sim/content/tokens.js';
 const ds = getDefaultSource();
 const dummy = (o = {}) => enemyRec({ key: 'enemy_dummy', hp: 1e8, atk: 0, speed: 0, ...o });
 const stealth = (h, e) => h.b.addBuff(e, { key: 'test:stealth', flags: { stealth: true }, persist: true });
-const dmgTo = (h, src, e) => h.hooksOf('damaged').filter((c) => c.source === src && c.target === e).reduce((s, c) => s + c.amount, 0);
+const dmgTo = (h, src, e) =>
+  h
+    .hooksOf('damaged')
+    .filter((c) => c.source === src && c.target === e)
+    .reduce((s, c) => s + c.amount, 0);
 
 test('profession splash skips an unblocked 隐匿 enemy and hits it once revealed (PRTS §AOE伤害判定: only enemies that can be selected)', () => {
   for (const reveal of [false, true]) {
-    const h = makeBattle({ defs: { enemies: { enemy_dummy: dummy() } }, units: [{ chessId: 'chess_char_1_14_a', row: 10, col: 3 }], timeLimit: 60, hooks: ['damaged'], captureNoisy: true, autoFinish: false });
+    const h = makeBattle({
+      defs: { enemies: { enemy_dummy: dummy() } },
+      units: [{ chessId: 'chess_char_1_14_a', row: 10, col: 3 }],
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      autoFinish: false,
+    });
     h.step();
     const u = h.unit('chess_char_1_14_a');
     const main = h.spawn('enemy_dummy', { pos: [10, 5] });
-    const hid = h.spawn('enemy_dummy', { pos: [10, 4.4] });   // 0.6 from the main target: inside 格雷伊's 1.0 splash
+    const hid = h.spawn('enemy_dummy', { pos: [10, 4.4] }); // 0.6 from the main target: inside 格雷伊's 1.0 splash
     stealth(h, hid);
     if (reveal) h.b.addBuff(hid, { key: 'test:reveal', flags: { reveal: true }, persist: true });
     h.run(6);
@@ -41,12 +52,23 @@ test('profession splash skips an unblocked 隐匿 enemy and hits it once reveale
 test('Battle.foesInRadius: no untargetable or unblocked 隐匿 enemy; a blocked or revealed one counts; enemiesInRadius keeps them all', () => {
   const h = makeBattle({ defs: { enemies: { enemy_dummy: dummy() } }, units: [], timeLimit: 30, autoFinish: false });
   h.step();
-  const [a, b, c, d] = [[10, 5], [10, 5.2], [10, 5.4], [10, 5.6]].map((pos) => h.spawn('enemy_dummy', { pos }));
+  const [a, b, c, d] = [
+    [10, 5],
+    [10, 5.2],
+    [10, 5.4],
+    [10, 5.6],
+  ].map((pos) => h.spawn('enemy_dummy', { pos }));
   stealth(h, b);
   h.b.addBuff(c, { key: 'test:untargetable', flags: { untargetable: true }, persist: true });
   stealth(h, d);
   h.b.addBuff(d, { key: 'test:reveal', flags: { reveal: true }, persist: true });
-  assert.deepEqual(h.b.foesInRadius(5, 10, 1).map((e) => e.id).sort(), [a.id, d.id].sort());
+  assert.deepEqual(
+    h.b
+      .foesInRadius(5, 10, 1)
+      .map((e) => e.id)
+      .sort(),
+    [a.id, d.id].sort(),
+  );
   assert.equal(h.b.enemiesInRadius(5, 10, 1).length, 4, 'enemy-side auras and heals still reach them all');
 });
 
@@ -55,7 +77,8 @@ test('PRTS 溅射半径一览: 投掷手 0.9, 扩散术师 1.1 but 格雷伊 1.0
   assert.equal(prof('chess_char_6_12_a').splashRadius, 0.9, '迷迭香 (投掷手)');
   assert.equal(prof('chess_char_1_14_a').splashRadius, 1.0, '格雷伊');
   assert.equal(prof('chess_char_1_14_b').splashRadius, 1.0, '格雷伊 (elite)');
-  for (const id of ['chess_char_4_02_a', 'chess_char_4_14_a', 'chess_char_5_12_a', 'chess_char_5_21_a']) assert.equal(prof(id).splashRadius, 1.1, id);
+  for (const id of ['chess_char_4_02_a', 'chess_char_4_14_a', 'chess_char_5_12_a', 'chess_char_5_21_a'])
+    assert.equal(prof(id).splashRadius, 1.1, id);
   assert.equal(CHAIN_RADIUS, 1.7);
   for (const id of ['chess_char_1_03_a', 'chess_char_6_05_a']) assert.equal(prof(id).chain.radius, 1.7, id);
 });
@@ -63,23 +86,36 @@ test('PRTS 溅射半径一览: 投掷手 0.9, 扩散术师 1.1 but 格雷伊 1.0
 test('阿罗玛\'s 非首次标记 is shared (PRTS 备注 "不同阿罗玛之间的非首次标记通用") and leaves with its setter ("自身离场时移除自身已施加的标记")', () => {
   const h = makeBattle({
     defs: { enemies: { enemy_dummy: dummy() } },
-    units: [{ uid: 'A', chessId: 'chess_char_4_10_a', row: 10, col: 1 }, { uid: 'B', chessId: 'chess_char_4_10_a', row: 10, col: 2 }],
-    timeLimit: 60, hooks: ['statusApplied', 'damaged'], captureNoisy: true, autoFinish: false,
+    units: [
+      { uid: 'A', chessId: 'chess_char_4_10_a', row: 10, col: 1 },
+      { uid: 'B', chessId: 'chess_char_4_10_a', row: 10, col: 2 },
+    ],
+    timeLimit: 60,
+    hooks: ['statusApplied', 'damaged'],
+    captureNoisy: true,
+    autoFinish: false,
   });
   h.step();
   const e = h.spawn('enemy_dummy', { pos: [10, 6] });
   const [A, B] = ['A', 'B'].map((uid) => h.b.allyUnits.find((u) => u.uid === uid));
-  assert.ok(h.runUntil(() => dmgTo(h, A, e) > 0 && dmgTo(h, B, e) > 0, 15), 'both 阿罗玛 strike it');
+  assert.ok(
+    h.runUntil(() => dmgTo(h, A, e) > 0 && dmgTo(h, B, e) > 0, 15),
+    'both 阿罗玛 strike it',
+  );
   h.run(1);
   const lev = () => h.hooksOf('statusApplied').filter((c) => c.target === e && c.status === 'levitate');
   assert.equal(lev().length, 1, 'one 浮空 for the pair (each used to trigger her own)');
   const mark = e.findBuff('aroma:bubbled');
   assert.ok(mark, 'the shared mark');
-  const setter = mark.source, other = setter === A ? B : A;
+  const setter = mark.source,
+    other = setter === A ? B : A;
   h.b.kill(setter, null);
   assert.ok(!e.findBuff('aroma:bubbled'), 'its setter left: the mark goes');
   const n = lev().length;
-  assert.ok(h.runUntil(() => lev().length > n, 10), 'the other 阿罗玛\'s next attack is a first attack again');
+  assert.ok(
+    h.runUntil(() => lev().length > n, 10),
+    "the other 阿罗玛's next attack is a first attack again",
+  );
   assert.equal(e.findBuff('aroma:bubbled').source, other);
   checkInvariants(h.b);
 });
@@ -88,11 +124,21 @@ test('奥术法阵 on the field: 炎佑\'s damage silences its target (PRTS 盟�
   const ARC = 'chess_item_3_08_e_a';
   for (const carried of [true, false]) {
     const units = [{ chessId: 'chess_char_1_02_a', row: 12, col: 2, ...(carried ? { items: [ARC] } : {}) }];
-    const h = makeBattle({ defs: { enemies: { enemy_dummy: dummy() } }, units, timeLimit: 60, hooks: ['statusApplied', 'damaged'], captureNoisy: true, autoFinish: false });
+    const h = makeBattle({
+      defs: { enemies: { enemy_dummy: dummy() } },
+      units,
+      timeLimit: 60,
+      hooks: ['statusApplied', 'damaged'],
+      captureNoisy: true,
+      autoFinish: false,
+    });
     h.step();
     const [y] = spawnYanyou(h.b, 'p1', { atk: 400, hp: 50000 });
     const e = h.spawn('enemy_dummy', { pos: [9, 7] });
-    assert.ok(h.runUntil(() => dmgTo(h, y, e) > 0, 20), '炎佑 deals damage');
+    assert.ok(
+      h.runUntil(() => dmgTo(h, y, e) > 0, 20),
+      '炎佑 deals damage',
+    );
     h.run(0.2);
     const sil = h.hooksOf('statusApplied').filter((c) => c.target === e && c.status === 'silence' && c.source === y);
     if (carried) {

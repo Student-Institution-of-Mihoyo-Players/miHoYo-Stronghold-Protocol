@@ -7,7 +7,9 @@ import { DATA, makeMatch, give, giveItem, checkInvariants, chessOfTier } from '.
 
 /** Fill every free hand slot with distinct plain equipment (nothing merges), so a piece put into temp stays there. */
 function fillHand(ps) {
-  const plain = Object.values(DATA.items).filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive').map((i) => i.itemId ?? i.id);
+  const plain = Object.values(DATA.items)
+    .filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive')
+    .map((i) => i.itemId ?? i.id);
   let k = 0;
   for (let i = 0; i < ps.hand.length; i++) if (ps.hand[i] == null) ps.hand[i] = ps.newPiece('item', plain[k++]);
   ps.recompute();
@@ -150,12 +152,16 @@ test('refresh: 1 fund, free refreshes first, rerolls every slot; freeze: one tog
   m.handle('p_0', { t: 'g.freeze' });
   // combat start clears unfrozen slots only; next round start keeps frozen ones and unfreezes
   h.drive(() => m.phase === PHASE.PREP && m.round === 2);
-  assert.deepEqual(ps.shop.slots.slice(1, keep.length + 1).map((s) => s && s.id), keep);
+  assert.deepEqual(
+    ps.shop.slots.slice(1, keep.length + 1).map((s) => s && s.id),
+    keep,
+  );
   assert.equal(ps.shop.frozen, false, 'the freeze is consumed at the round start');
   assert.ok(ps.shop.slots.every((s) => !s || !s.frozen));
   // a refresh that fails (no funds, no free refresh) leaves the freeze on (GitHub #584)
   m.handle('p_0', { t: 'g.freeze' });
-  ps.funds = 0; ps.shop.freeRefreshes = 0;
+  ps.funds = 0;
+  ps.shop.freeRefreshes = 0;
   assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), { error: ERR.NO_FUNDS });
   assert.equal(ps.shop.frozen, true, 'a failed refresh keeps the freeze');
   assert.ok(ps.shop.slots.every((s) => !s || s.sold || s.frozen));
@@ -164,10 +170,16 @@ test('refresh: 1 fund, free refreshes first, rerolls every slot; freeze: one tog
   const before = ps.shop.slots.map((s) => s && s.id).join();
   assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), { ok: true });
   assert.equal(ps.shop.frozen, false, 'the refresh cancels the freeze');
-  assert.ok(ps.shop.slots.every((s) => !s || !s.frozen), 'the new cards are not frozen');
+  assert.ok(
+    ps.shop.slots.every((s) => !s || !s.frozen),
+    'the new cards are not frozen',
+  );
   assert.equal(ps.funds, 50 - h.m.gd.refreshPrice);
   let changed = ps.shop.slots.map((s) => s && s.id).join() !== before;
-  for (let i = 0; i < 5 && !changed; i++) { m.handle('p_0', { t: 'g.refresh' }); changed = ps.shop.slots.map((s) => s && s.id).join() !== before; }
+  for (let i = 0; i < 5 && !changed; i++) {
+    m.handle('p_0', { t: 'g.refresh' });
+    changed = ps.shop.slots.map((s) => s && s.id).join() !== before;
+  }
   assert.ok(changed, 'refresh rerolls the frozen slots');
   // a free refresh cancels it too
   m.handle('p_0', { t: 'g.freeze' });
@@ -192,14 +204,23 @@ test('selling: +1 (normal and elite, board or hand), items return to the hand, i
   assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: it.uid }).error, ERR.BAD_TARGET);
   assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: a.uid }), { ok: true });
   assert.equal(ps.funds, 1);
-  assert.ok(ps.hand.some((p) => p && p.uid === it.uid), 'equipment returned to the hand');
+  assert.ok(
+    ps.hand.some((p) => p && p.uid === it.uid),
+    'equipment returned to the hand',
+  );
   assert.equal(m.pool.left(id), m.pool.cap(id));
   assert.deepEqual(m.handle('p_0', { t: 'g.destroy', uid: it.uid }), { ok: true });
   assert.ok(!ps.hand.some((p) => p && p.uid === it.uid));
   assert.equal(ps.funds, 1, 'destroying pays nothing');
   assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: 424242 }).error, ERR.BAD_TARGET);
   // Returned equipment queues even when the visible bench cannot fit both items.
-  const b = give(m, ps, chessOfTier(4).find((x) => m.pool.has(x)), 'board', [10, 3]);
+  const b = give(
+    m,
+    ps,
+    chessOfTier(4).find((x) => m.pool.has(x)),
+    'board',
+    [10, 3],
+  );
   b.items.push(ps.newPiece('item', 'chess_item_1_01_e_a'), ps.newPiece('item', 'chess_item_3_03_e_a'));
   const fill = chessOfTier(1).filter((x) => m.pool.has(x));
   for (let i = 0; ps.hand.some((p) => p == null); i++) give(m, ps, fill[i]);
@@ -219,7 +240,12 @@ test('ready gating: temp must be empty (a freed hand slot pulls the temp piece i
   const m = h.m;
   const a = h.ps('p_0');
   fillHand(a);
-  const t = give(m, a, chessOfTier(1).find((x) => m.pool.has(x)), 'temp');
+  const t = give(
+    m,
+    a,
+    chessOfTier(1).find((x) => m.pool.has(x)),
+    'temp',
+  );
   assert.ok(a.temp.includes(t), 'a full hand: it waits in temp');
   assert.equal(a.privateView().canReady, false);
   assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { error: ERR.TEMP_NOT_EMPTY });

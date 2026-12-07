@@ -136,7 +136,11 @@ export function readForgeBehaviour(raw) {
   raw.forEach((entry, i) => {
     const at = `pack.json:behaviour[${i}]`;
     if (!isObj(entry)) {
-      skipped.push({ path: at, zh: '这条行为声明不是对象，跳过。', en: 'This behaviour entry is not an object, so it was skipped.' }); // i18n-ignore: forge import report, already bilingual
+      skipped.push({
+        path: at,
+        zh: '这条行为声明不是对象，跳过。', // i18n-ignore: forge import report, already bilingual
+        en: 'This behaviour entry is not an object, so it was skipped.',
+      });
       return;
     }
     const name = entry.switch;
@@ -200,7 +204,9 @@ export function composeRules(entries) {
         continue;
       }
       if (rules[name] !== option) {
-        problems.push(problem('PLUGIN_RULE_CONFLICT', name, `${owners[name]} and ${e.id} set ${name} to different options`));
+        problems.push(
+          problem('PLUGIN_RULE_CONFLICT', name, `${owners[name]} and ${e.id} set ${name} to different options`),
+        );
       }
     }
   }

@@ -17,7 +17,11 @@ export class MatchSettle {
     this.runner = null;
     this._stopClientCombat();
     // the pending in-battle gains the views showed become persistent below (alive players) or lapse (DESIGN §20.15)
-    for (const ps of this.order) if (ps.pendingLayerGains) { ps.pendingLayerGains = null; ps.dirty(); }
+    for (const ps of this.order)
+      if (ps.pendingLayerGains) {
+        ps.pendingLayerGains = null;
+        ps.dirty();
+      }
     const cap = this.gd.lpCapPerRound;
     // a 联防 battle that could not run at all (synthetic result) must not wipe the leakers' losses: charge their own leaks
     const uniteRan = !!(plan && uniteResult && !uniteResult.synthetic);
@@ -28,17 +32,28 @@ export class MatchSettle {
     // player's own LP charge of this round, the same `loss` deducted below, so the box and the LP bar never disagree. A
     // leaker's own battle leaks are not its charge in a 联防 round, which is why the client cannot work the number out
     // itself. No ticker line: the official reports the outcome in the one dialog. null when no 联防 resolved.
-    this.uniteResultView = uniteRan && plan.leakers.length ? {
-      through: plan.leakers.reduce((n, lk) => n + Math.max(0, survivors.get(lk.playerId) || 0), 0),
-      helpers: plan.helpers.map((p) => p.playerId),
-      leakers: plan.leakers.map((p) => p.playerId),
-      losses: {},
-    } : null;
+    this.uniteResultView =
+      uniteRan && plan.leakers.length
+        ? {
+            through: plan.leakers.reduce((n, lk) => n + Math.max(0, survivors.get(lk.playerId) || 0), 0),
+            helpers: plan.helpers.map((p) => p.playerId),
+            leakers: plan.leakers.map((p) => p.playerId),
+            losses: {},
+          }
+        : null;
     const alive = this.alivePlayers();
     for (const ps of alive) {
-      const r = this.lastResults.get(ps.playerId) || { leaked: [], perfect: true, coins: 0, layerGains: {}, killed: 0, damageDealt: 0 };
+      const r = this.lastResults.get(ps.playerId) || {
+        leaked: [],
+        perfect: true,
+        coins: 0,
+        layerGains: {},
+        killed: 0,
+        damageDealt: 0,
+      };
       const counted = (r.leaked || []).filter((l) => l && l.counted !== false).length;
-      const loss = uniteRan && plan.leakers.includes(ps) ? Math.min(cap, survivors.get(ps.playerId) || 0) : Math.min(cap, counted);
+      const loss =
+        uniteRan && plan.leakers.includes(ps) ? Math.min(cap, survivors.get(ps.playerId) || 0) : Math.min(cap, counted);
       if (this.uniteResultView) this.uniteResultView.losses[ps.playerId] = loss;
       ps.lp -= loss;
       ps.stats.lpLost += loss;
@@ -61,8 +76,12 @@ export class MatchSettle {
       }
       ps.creditedKills += creditedKillsOf(r) + creditedKillsOf(up);
       // perfect-payout bounties (战术特训): own phase perfect
-      for (const b of ps.bounties) if (b.card.payout === 'perfect' && counted === 0 && r.perfect !== false) coins += b.card.coin;
-      if (coins > 0) { ps.pendingFunds += coins; ps.stats.fundsGained += coins; }
+      for (const b of ps.bounties)
+        if (b.card.payout === 'perfect' && counted === 0 && r.perfect !== false) coins += b.card.coin;
+      if (coins > 0) {
+        ps.pendingFunds += coins;
+        ps.stats.fundsGained += coins;
+      }
       for (const b of ps.bounties) b.roundsLeft--;
       ps.bounties = ps.bounties.filter((b) => b.roundsLeft > 0);
       // IN_BATTLE layer gains (normal battles only), at most the room left under BOND_LAYER_CAP (999, as the battle's
@@ -87,7 +106,12 @@ export class MatchSettle {
         if (Object.keys(bag).length) ps.tempLayers = bag;
       }
       try {
-        this.dispatch(ps, 'onBattleResult', { result: r, lpLoss: loss, perfect: counted === 0 && r.perfect !== false, unite: uniteResult || null });
+        this.dispatch(ps, 'onBattleResult', {
+          result: r,
+          lpLoss: loss,
+          perfect: counted === 0 && r.perfect !== false,
+          unite: uniteResult || null,
+        });
       } finally {
         delete ps.tempLayers;
       }
@@ -107,7 +131,11 @@ export class MatchSettle {
    * lineup has kinds of.
    */
   _charDamageTickers(ps, r) {
-    const steps = (Array.isArray(this.gd.config.broadcasts) ? this.gd.config.broadcasts : []).filter((b) => b.type === 'CHAR_DAMAGE' && Array.isArray(b.params)).map((b) => Number(b.params[0])).filter((n) => n > 0).sort((a, b) => b - a);
+    const steps = (Array.isArray(this.gd.config.broadcasts) ? this.gd.config.broadcasts : [])
+      .filter((b) => b.type === 'CHAR_DAMAGE' && Array.isArray(b.params))
+      .map((b) => Number(b.params[0]))
+      .filter((n) => n > 0)
+      .sort((a, b) => b - a);
     if (!steps.length) return;
     const board = new Set();
     for (const p of ps.board.values()) board.add(p.uid);
@@ -120,7 +148,11 @@ export class MatchSettle {
     }
     for (const u of best.values()) {
       const hit = steps.find((s) => (u.dmg || 0) >= s);
-      if (hit) this.tickerFor('CHAR_DAMAGE', [ps.name, u.name || u.defId, String(hit)], { playerId: ps.playerId, param: String(hit) });
+      if (hit)
+        this.tickerFor('CHAR_DAMAGE', [ps.name, u.name || u.defId, String(hit)], {
+          playerId: ps.playerId,
+          param: String(hit),
+        });
     }
   }
 
@@ -141,23 +173,42 @@ export class MatchSettle {
   }
 
   afterSettle() {
-    if (!this.alivePlayers().length) { this.finish({ victory: false, reason: 'eliminated' }); return; }
+    if (!this.alivePlayers().length) {
+      this.finish({ victory: false, reason: 'eliminated' });
+      return;
+    }
     resetRoundCounters(this); // AI bot merge-counter resets each round (server/match/botEmotes.js)
     this.startRound(this.round + 1);
   }
 
   finish({ victory, hiddenCleared = false, reason = 'defeat' }) {
     // A command that ends a test match must be audited/counted before publishing its result.
-    if (this.test && this._testApplying) { this._testOutcome = { victory, hiddenCleared, reason }; return; }
+    if (this.test && this._testApplying) {
+      this._testOutcome = { victory, hiddenCleared, reason };
+      return;
+    }
     if (this.ended || this.disposed) return;
     this.offersDispose();
     this.ended = true;
     this.externalAI?.close();
-    if (this.runner) { try { this.runner.stop(); } catch { /* ignore */ } this.runner = null; }
+    if (this.runner) {
+      try {
+        this.runner.stop();
+      } catch {
+        /* ignore */
+      }
+      this.runner = null;
+    }
     this._stopClientCombat();
     this.cancel(this._phaseTimer);
     this.cancel(this._turnTimer);
-    for (const h of this._timers) { try { this.sched.clearTimeout(h); } catch { /* ignore */ } }
+    for (const h of this._timers) {
+      try {
+        this.sched.clearTimeout(h);
+      } catch {
+        /* ignore */
+      }
+    }
     this._timers.clear();
     this.phase = PHASE.RESULT;
     this.deadline = 0;
@@ -168,7 +219,15 @@ export class MatchSettle {
       result = buildResult(this, this.outcome);
     } catch (e) {
       this.reportError('buildResult', e);
-      result = { t: 'm.result', victory: !!victory, roundsPassed: 0, reason, modeId: this.modeId, difficulty: this.difficulty, players: [] };
+      result = {
+        t: 'm.result',
+        victory: !!victory,
+        roundsPassed: 0,
+        reason,
+        modeId: this.modeId,
+        difficulty: this.difficulty,
+        players: [],
+      };
     }
     if (this.test) {
       result.test = true;
@@ -177,12 +236,20 @@ export class MatchSettle {
     }
     this.lastResultMsg = result;
     this.markPublic();
-    try { this.flush(true); } catch (e) { this.reportError('flush', e); }
+    try {
+      this.flush(true);
+    } catch (e) {
+      this.reportError('flush', e);
+    }
     // every human still here gets the settlement — the spectator seats the same public rows (none of them their own)
     for (const ps of this._viewers()) this.sendTo(ps.playerId, { ...result, playerId: ps.playerId });
     const { t, ...summary } = result;
     void t;
     summary.errors = this.errorCount;
-    try { this.onEndFn(summary); } catch (e) { this.reportError('onEnd', e); }
+    try {
+      this.onEndFn(summary);
+    } catch (e) {
+      this.reportError('onEnd', e);
+    }
   }
 }

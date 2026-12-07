@@ -11,10 +11,35 @@ import { fileURLToPath } from 'node:url';
 import { C2S } from '../../shared/protocol.js';
 import { UI_SLOT_IDS, readPluginManifest, classStatus } from '../../shared/plugins/manifest.js';
 import {
-  UI_ERRORS, UI_FRAME_CSP, UI_LIMITS, UI_SLOTS, battlePayload, checkStorageWrite, clampHeight, clampNotice,
-  createNoticeLimiter, createRateLimiter, createSlotTable, frameEntryAllowed, frameLoadDecision, framePageUrl,
-  hostNet, hostResult, hostState, hostWelcome, isIntentType, isMatchIntent, namespacedStorageKey, netSlot,
-  sanitizeEvent, subsetPrivate, subsetPublic, subsetResult, subsetRoom, validateHostMessage, validatePluginMessage,
+  UI_ERRORS,
+  UI_FRAME_CSP,
+  UI_LIMITS,
+  UI_SLOTS,
+  battlePayload,
+  checkStorageWrite,
+  clampHeight,
+  clampNotice,
+  createNoticeLimiter,
+  createRateLimiter,
+  createSlotTable,
+  frameEntryAllowed,
+  frameLoadDecision,
+  framePageUrl,
+  hostNet,
+  hostResult,
+  hostState,
+  hostWelcome,
+  isIntentType,
+  isMatchIntent,
+  namespacedStorageKey,
+  netSlot,
+  sanitizeEvent,
+  subsetPrivate,
+  subsetPublic,
+  subsetResult,
+  subsetRoom,
+  validateHostMessage,
+  validatePluginMessage,
 } from '../../shared/plugins/ui.js';
 import { createPluginRegistry, readPluginFolder, scanPlugins } from '../../server/plugins/registry.js';
 import { createVisualSets } from '../../server/plugins/visualSet.js';
@@ -23,15 +48,30 @@ import { computeVanillaContent, servedCodeFiles } from '../../server/plugins/ide
 import { splitUrl } from '../../server/http/common.js';
 import { ERR } from '../../shared/constants.js';
 import { writePlugin, cosmetic } from '../helpers/pluginFixtures.js';
-import { setUiPlugin, toggleRecommend, uiPlugins, uiRecommend, visibleRecommend } from '../../public/js/ui/uiPlugins.js';
+import {
+  setUiPlugin,
+  toggleRecommend,
+  uiPlugins,
+  uiRecommend,
+  visibleRecommend,
+} from '../../public/js/ui/uiPlugins.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 
 const uiManifest = (extra = {}) => ({
-  manifest: 2, name: { zh: '伤害统计', en: 'Damage tally' }, description: { zh: '只读的伤害合计' },
-  version: '1.0.0', app: '*', api: 1, class: 'ui', scope: ['personal'], permissions: ['ui.frame'],
-  entry: { client: 'ui/index.html' }, slots: ['hud.right'], ...extra,
+  manifest: 2,
+  name: { zh: '伤害统计', en: 'Damage tally' },
+  description: { zh: '只读的伤害合计' },
+  version: '1.0.0',
+  app: '*',
+  api: 1,
+  class: 'ui',
+  scope: ['personal'],
+  permissions: ['ui.frame'],
+  entry: { client: 'ui/index.html' },
+  slots: ['hud.right'],
+  ...extra,
 });
 
 /** A tiny checkout: data/assets.json so a ui plugin has a `vs`, one cosmetic file, one ui frame. */
@@ -61,7 +101,8 @@ function schemaMatches(schema, value, root) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const props = schema.properties || {};
     const keys = Object.keys(value);
-    if (schema.additionalProperties === false && keys.some((k) => !Object.prototype.hasOwnProperty.call(props, k))) return false;
+    if (schema.additionalProperties === false && keys.some((k) => !Object.prototype.hasOwnProperty.call(props, k)))
+      return false;
     if ((schema.required || []).some((k) => !Object.prototype.hasOwnProperty.call(value, k))) return false;
     return keys.every((k) => !props[k] || schemaMatches(props[k], value[k], root));
   }
@@ -74,7 +115,8 @@ function schemaMatches(schema, value, root) {
   if (schema.type === 'integer') return Number.isInteger(value);
   if (schema.type === 'number') return typeof value === 'number' && Number.isFinite(value);
   if (schema.type === 'boolean') return typeof value === 'boolean';
-  if (schema.type === 'array') return Array.isArray(value) && (!schema.items || value.every((x) => schemaMatches(schema.items, x, root)));
+  if (schema.type === 'array')
+    return Array.isArray(value) && (!schema.items || value.every((x) => schemaMatches(schema.items, x, root)));
   return false;
 }
 
@@ -169,12 +211,20 @@ describe('the postMessage contract', () => {
     assert.equal(checkStorageWrite(entries, '__proto__', 1).error, UI_ERRORS.PLUGIN_STORAGE);
     assert.equal(checkStorageWrite(entries, 'n', { t: 'g.buy' }).error, UI_ERRORS.PLUGIN_INTENT);
     assert.equal(isMatchIntent({ t: 'b.snap', units: [] }), false, 'the host snapshot label is not a client intent');
-    assert.equal(isMatchIntent({ t: 'b.snap', nested: { t: 'g.buy' } }), true, 'a real intent nested under b.snap is still refused');
+    assert.equal(
+      isMatchIntent({ t: 'b.snap', nested: { t: 'g.buy' } }),
+      true,
+      'a real intent nested under b.snap is still refused',
+    );
     assert.equal(checkStorageWrite(Object.create(null), 'snap', { t: 'b.snap', units: [] }).ok, true);
     assert.equal(checkStorageWrite(entries, 's', 'hello').ok, true, 'a plain string is not an intent');
     const cjk = checkStorageWrite(Object.create(null), 'cjk', '测'.repeat(1365));
     assert.equal(cjk.ok, false, 'UTF-8 bytes of the JSON, not UTF-16 code units');
-    assert.equal(checkStorageWrite(Object.create(null), 'edge', 'x'.repeat(4094)).ok, true, '4096 UTF-8 bytes with the quotes is allowed');
+    assert.equal(
+      checkStorageWrite(Object.create(null), 'edge', 'x'.repeat(4094)).ok,
+      true,
+      '4096 UTF-8 bytes with the quotes is allowed',
+    );
     const big = checkStorageWrite(entries, 'big', 'x'.repeat(UI_LIMITS.storageValueBytes));
     assert.equal(big.ok, false);
     for (let i = 0; i < UI_LIMITS.storageKeys - 1; i++) entries['k' + i] = '1';
@@ -211,8 +261,18 @@ describe('the postMessage contract', () => {
 
   test('the private view is an allowlist', () => {
     const priv = subsetPrivate({
-      playerId: 'p', seat: 0, alive: true, lp: 3, funds: 10, loadout: { secret: true }, ops: [1],
-      token: 'no', diy: { a: 1 }, effects: ['x'], nextEnemies: [1], personalChoice: 'hidden',
+      playerId: 'p',
+      seat: 0,
+      alive: true,
+      lp: 3,
+      funds: 10,
+      loadout: { secret: true },
+      ops: [1],
+      token: 'no',
+      diy: { a: 1 },
+      effects: ['x'],
+      nextEnemies: [1],
+      personalChoice: 'hidden',
       hand: [{ uid: 1, kind: 'chess', id: 'a', secret: 'no' }],
       stats: { dmgDealt: 4, kills: 1, leaks: 0, gold: 2, refreshes: 9 },
     });
@@ -226,14 +286,23 @@ describe('the postMessage contract', () => {
     assert.equal(priv.hand[0].secret, undefined);
     assert.equal(priv.stats.refreshes, undefined);
     assert.equal(priv.stats.dmgDealt, 4);
-    const pub = subsetPublic({ phase: 'PREP', players: [{ playerId: 'p', name: '凯尔希', hand: [1] }], hiddenBossId: 'x' });
+    const pub = subsetPublic({
+      phase: 'PREP',
+      players: [{ playerId: 'p', name: '凯尔希', hand: [1] }],
+      hiddenBossId: 'x',
+    });
     assert.equal(pub.hiddenBossId, undefined);
     assert.equal(pub.players[0].hand, undefined);
     assert.equal(pub.players[0].name, '凯尔希');
   });
 
   test('a battle push drops a snapshot that does not fit, and the frame URL stays inside /p/', () => {
-    const small = battlePayload({ fieldId: 'f', gt: 1, events: [{ t: 'damage', amount: 4, secret: { a: 1 } }], snap: { hp: 1 } });
+    const small = battlePayload({
+      fieldId: 'f',
+      gt: 1,
+      events: [{ t: 'damage', amount: 4, secret: { a: 1 } }],
+      snap: { hp: 1 },
+    });
     assert.equal(small.events[0].secret, undefined);
     assert.equal(small.events[0].amount, 4);
     assert.equal(small.truncated, false);
@@ -251,7 +320,12 @@ describe('the postMessage contract', () => {
     const spawn = sanitizeEvent(['spawn', { id: 1, defId: 'a', loadout: { secret: 1 }, diy: { a: 1 } }]);
     assert.deepEqual(spawn, { t: 'spawn' });
     assert.equal(JSON.stringify(spawn).includes('loadout'), false);
-    const units = battlePayload({ fieldId: 'f', gt: 1, events: [], snap: { units: Array.from({ length: 40 }, (_, i) => ['u', i, 1]) } });
+    const units = battlePayload({
+      fieldId: 'f',
+      gt: 1,
+      events: [],
+      snap: { units: Array.from({ length: 40 }, (_, i) => ['u', i, 1]) },
+    });
     assert.equal(units.snap.units.length, 32);
     assert.equal(units.truncated, true, 'a 32-item cut is truncated even when the JSON is far under 48 KB');
     const cut = battlePayload({ fieldId: 'f', gt: 1, events: [], snap: { name: 'x'.repeat(121) } });
@@ -267,7 +341,12 @@ describe('the postMessage contract', () => {
     const deepCut = battlePayload({ fieldId: 'f', gt: 1, events: [], snap: deep });
     assert.equal(deepCut.truncated, true);
     assert.ok(deepCut.snap);
-    const stamped = battlePayload({ fieldId: 'f', gt: 2, events: [], snap: { t: 'b.snap', units: [[1, 0, 0]], fieldId: 'f', gt: 2 } });
+    const stamped = battlePayload({
+      fieldId: 'f',
+      gt: 2,
+      events: [],
+      snap: { t: 'b.snap', units: [[1, 0, 0]], fieldId: 'f', gt: 2 },
+    });
     assert.equal(stamped.snap.t, undefined);
     assert.deepEqual(stamped.snap.units, [[1, 0, 0]]);
     assert.equal(stamped.truncated, false);
@@ -302,36 +381,54 @@ describe('the registry and /p/', () => {
   let server;
   let registry;
   const dirs = () => ({
-    publicDir: path.join(root, 'public'), dataDir: path.join(root, 'data'),
-    packsDir: path.join(root, 'packs'), pluginsDir: path.join(root, 'plugins'),
+    publicDir: path.join(root, 'public'),
+    dataDir: path.join(root, 'data'),
+    packsDir: path.join(root, 'packs'),
+    pluginsDir: path.join(root, 'plugins'),
   });
-  const get = (rawPath, headers = {}) => new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port: server.address().port, path: rawPath, headers, agent: false }, (res) => {
-      const chunks = [];
-      res.on('data', (c) => chunks.push(c));
-      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+  const get = (rawPath, headers = {}) =>
+    new Promise((resolve, reject) => {
+      const req = http.request(
+        { host: '127.0.0.1', port: server.address().port, path: rawPath, headers, agent: false },
+        (res) => {
+          const chunks = [];
+          res.on('data', (c) => chunks.push(c));
+          res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+        },
+      );
+      req.on('error', reject);
+      req.end();
     });
-    req.on('error', reject);
-    req.end();
-  });
 
   before(async () => {
     const html = fs.readFileSync(path.join(ROOT, 'plugins/_template/ui/ui/index.html'));
     root = rootWith({});
     writePlugin(path.join(root, 'plugins/damage-meter'), uiManifest(), {
-      'ui/index.html': html, 'ui/icon.png': 'png', 'README.md': '# tally\n',
+      'ui/index.html': html,
+      'ui/icon.png': 'png',
+      'README.md': '# tally\n',
     });
-    writePlugin(path.join(root, 'plugins/skin'), cosmetic({
-      permissions: ['assets.add'], assets: { chars: { char_102_texas: { avatar: 'art/a.png' } } },
-    }), { 'art/a.png': 'png' });
+    writePlugin(
+      path.join(root, 'plugins/skin'),
+      cosmetic({
+        permissions: ['assets.add'],
+        assets: { chars: { char_102_texas: { avatar: 'art/a.png' } } },
+      }),
+      { 'art/a.png': 'png' },
+    );
     const bad = [
       ['plugins/no-entry', uiManifest({ entry: undefined, slots: ['hud.right'] })],
       ['plugins/bad-slot', uiManifest({ slots: ['hud.left'] })],
       ['plugins/outside', uiManifest()],
-      ['plugins/cosmetic-slots', cosmetic({ slots: ['hud.right'], assets: { chars: { char_102_texas: { avatar: 'a.png' } } } })],
+      [
+        'plugins/cosmetic-slots',
+        cosmetic({ slots: ['hud.right'], assets: { chars: { char_102_texas: { avatar: 'a.png' } } } }),
+      ],
     ];
     for (const [rel, manifest] of bad) {
-      const files = rel.endsWith('outside') ? { 'ui/index.html': '<p></p>', 'art/x.png': 'png' } : { 'ui/index.html': '<p></p>', 'a.png': 'png' };
+      const files = rel.endsWith('outside')
+        ? { 'ui/index.html': '<p></p>', 'art/x.png': 'png' }
+        : { 'ui/index.html': '<p></p>', 'a.png': 'png' };
       writePlugin(path.join(root, rel), manifest, files);
     }
     writePlugin(path.join(root, 'plugins/linked'), uiManifest(), { 'ui/index.html': '<p></p>' });
@@ -339,12 +436,18 @@ describe('the registry and /p/', () => {
       const outside = path.join(root, 'secret.html');
       fs.writeFileSync(outside, 'no');
       fs.symlinkSync(outside, path.join(root, 'plugins/linked/ui/link.html'));
-    } catch { /* a file system without links still has the other checks */ }
+    } catch {
+      /* a file system without links still has the other checks */
+    }
     registry = createPluginRegistry({ ...dirs(), sharedDir: path.join(ROOT, 'shared') }, { recheckMs: 0 });
     const sets = createVisualSets({ registry });
     const handler = createStaticHandler({
-      ...dirs(), sharedDir: path.join(ROOT, 'shared'), simDir: path.join(ROOT, 'server/sim'),
-      packs: registry, visual: sets, content: { cs: 'ab'.repeat(32), index: { plugins: [] } },
+      ...dirs(),
+      sharedDir: path.join(ROOT, 'shared'),
+      simDir: path.join(ROOT, 'server/sim'),
+      packs: registry,
+      visual: sets,
+      content: { cs: 'ab'.repeat(32), index: { plugins: [] } },
     });
     server = http.createServer((req, res) => {
       const p = splitUrl(req.url);
@@ -353,9 +456,15 @@ describe('the registry and /p/', () => {
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   });
 
-  after(() => new Promise((resolve) => {
-    server.close(() => { fs.rmSync(root, { recursive: true, force: true }); resolve(); });
-  }));
+  after(
+    () =>
+      new Promise((resolve) => {
+        server.close(() => {
+          fs.rmSync(root, { recursive: true, force: true });
+          resolve();
+        });
+      }),
+  );
 
   test('a ui manifest is loaded, a bad one is not, and the catalogue names the frame without a disk path', () => {
     const scan = scanPlugins(dirs());
@@ -387,12 +496,17 @@ describe('the registry and /p/', () => {
   });
 
   test('the template folder itself is a valid ui plugin and is not scanned from plugins/_template', () => {
-    const tpl = readPluginFolder(path.join(ROOT, 'plugins/_template/ui'), { vanilla: { manifest: null, sha256: null } });
+    const tpl = readPluginFolder(path.join(ROOT, 'plugins/_template/ui'), {
+      vanilla: { manifest: null, sha256: null },
+    });
     assert.deepEqual(tpl.problems, []);
     assert.equal(tpl.plugin.status, 'loaded');
     assert.equal(tpl.plugin.id, 'ui');
     const scan = scanPlugins(dirs());
-    assert.equal(scan.plugins.some((p) => p.where.includes('_template')), false);
+    assert.equal(
+      scan.plugins.some((p) => p.where.includes('_template')),
+      false,
+    );
   });
 
   test('/p/ sends the frame CSP for a ui file, and not for cosmetic art', async () => {
@@ -440,7 +554,12 @@ describe('the registry and /p/', () => {
     fs.mkdirSync(path.join(sharedDir, 'plugins'), { recursive: true });
     fs.writeFileSync(path.join(sharedDir, 'plugins/m.js'), 'export const m = 1;\n');
     fs.writeFileSync(path.join(root, 'data/economy.json'), '{}\n');
-    const opts = { simDir, sharedDir, dataDir: path.join(root, 'data'), shim: 'export function getData(){ return {}; }\n' };
+    const opts = {
+      simDir,
+      sharedDir,
+      dataDir: path.join(root, 'data'),
+      shim: 'export function getData(){ return {}; }\n',
+    };
     const before = computeVanillaContent(opts);
     const vs1 = registry.plugin('damage-meter').ui.vs;
     const htmlPath = path.join(root, 'plugins/damage-meter/ui/index.html');
@@ -456,12 +575,18 @@ describe('the registry and /p/', () => {
     assert.equal(blocked.error, ERR.PLUGIN_BLOCKED);
     const listed = servedCodeFiles({ simDir: path.join(ROOT, 'server/sim'), sharedDir: path.join(ROOT, 'shared') });
     assert.ok(listed.some((f) => f.path === 'shared/plugins/ui.js'));
-    assert.equal(listed.some((f) => f.path.includes('plugins/damage-meter')), false);
+    assert.equal(
+      listed.some((f) => f.path.includes('plugins/damage-meter')),
+      false,
+    );
   });
 });
 
-describe('this browser\'s switches', () => {
-  after(() => { uiPlugins.reset(); uiRecommend.reset(); });
+describe("this browser's switches", () => {
+  after(() => {
+    uiPlugins.reset();
+    uiRecommend.reset();
+  });
 
   test('at most eight, and a recommendation stays on this browser unless the room already carries one', () => {
     uiPlugins.reset();
@@ -475,7 +600,10 @@ describe('this browser\'s switches', () => {
     assert.deepEqual(visibleRecommend({ hostId: 'h' }, false), []);
     assert.deepEqual(visibleRecommend({ hostId: 'h' }, true), ['damage-meter']);
     assert.deepEqual(visibleRecommend({ uiRecommend: ['other-one'] }, false), ['other-one']);
-    assert.deepEqual(visibleRecommend({ content: { uiRecommend: ['from-room'] } }, true), ['damage-meter', 'from-room']);
+    assert.deepEqual(visibleRecommend({ content: { uiRecommend: ['from-room'] } }, true), [
+      'damage-meter',
+      'from-room',
+    ]);
   });
 });
 
@@ -485,13 +613,23 @@ test('the frame host module loads where there is no browser', async () => {
 
 describe('forge panel feeds', () => {
   test('welcome without the extra info stays the old shape', () => {
-    assert.deepEqual(hostWelcome('damage-meter', ['hud.right']), { v: 1, t: 'welcome', id: 'damage-meter', slots: ['hud.right'] });
+    assert.deepEqual(hostWelcome('damage-meter', ['hud.right']), {
+      v: 1,
+      t: 'welcome',
+      id: 'damage-meter',
+      slots: ['hud.right'],
+    });
   });
 
   test('room seats keep null holes and drop the join code', () => {
     const room = subsetRoom({
       code: 'SECRET',
-      seats: [{ seat: 0, playerId: 'p', name: '凯尔希', isBot: false, ready: true, connected: true, content: 'ok' }, null, null, null],
+      seats: [
+        { seat: 0, playerId: 'p', name: '凯尔希', isBot: false, ready: true, connected: true, content: 'ok' },
+        null,
+        null,
+        null,
+      ],
       content: { plugins: [{ id: 'rose', version: '1.0.0' }] },
     });
     assert.equal(room.code, undefined);
@@ -504,11 +642,20 @@ describe('forge panel feeds', () => {
 
   test('a settle payload keeps exact damage and drops lineup, diy and seed', () => {
     const result = subsetResult({
-      t: 'm.result', seed: 9, hiddenBossId: 'boss', victory: true, roundsPassed: 15,
-      players: [{
-        playerId: 'p', name: 'A', seat: 0, lineup: [{ diy: { charId: 'x' } }],
-        stats: { dmgDealt: 123456, bossDamage: 7, kills: 3, gold: 40, secret: 1 },
-      }],
+      t: 'm.result',
+      seed: 9,
+      hiddenBossId: 'boss',
+      victory: true,
+      roundsPassed: 15,
+      players: [
+        {
+          playerId: 'p',
+          name: 'A',
+          seat: 0,
+          lineup: [{ diy: { charId: 'x' } }],
+          stats: { dmgDealt: 123456, bossDamage: 7, kills: 3, gold: 40, secret: 1 },
+        },
+      ],
     });
     assert.equal(result.seed, undefined);
     assert.equal(result.hiddenBossId, undefined);
@@ -520,7 +667,15 @@ describe('forge panel feeds', () => {
   });
 
   test('net uses rtt, stays at 1 Hz, and a nested intent is still refused', () => {
-    const msg = hostNet({ status: 'online', attempt: 2, retryAt: 50, ping: 37, everOnline: true, playerId: 'p', lastError: { code: 'closed', text: 'bye' } });
+    const msg = hostNet({
+      status: 'online',
+      attempt: 2,
+      retryAt: 50,
+      ping: 37,
+      everOnline: true,
+      playerId: 'p',
+      lastError: { code: 'closed', text: 'bye' },
+    });
     assert.equal(msg.ping, undefined);
     assert.equal(msg.rtt, 37);
     assert.equal(msg.playerId, undefined);

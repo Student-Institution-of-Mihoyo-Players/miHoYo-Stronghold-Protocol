@@ -2,7 +2,13 @@
 
 import { MODULE_NONE, loadoutOptions, resolveLoadout } from '../../../../shared/protocol.js';
 import { loadoutRecord, resolveRecordLoadout } from '../../../../shared/loadoutRecord.js';
-import { cultivationOf, cultivateMul, cultivatedStats, isPotential, isCultivate } from '../../../../shared/potential.js';
+import {
+  cultivationOf,
+  cultivateMul,
+  cultivatedStats,
+  isPotential,
+  isCultivate,
+} from '../../../../shared/potential.js';
 import { isObj } from './shared.js';
 import { t } from '../../../../shared/i18n.js';
 
@@ -40,12 +46,26 @@ export function chessLoadout(chess, loadout, getChess = () => null, opts = {}) {
   if (!isObj(chess)) return null;
   const lo = isObj(loadout) && !Array.isArray(loadout) ? loadout : null;
   let r = { skillIndex: null, moduleId: null };
-  try { r = resolveLoadout(lo, chess, getChess); } catch { /* defaults */ }
-  const skills = Array.isArray(chess.skills) && chess.skills.length ? chess.skills.filter(isObj) : (isObj(chess.skill) ? [chess.skill] : []);
-  const skill = skills.find((s) => s.index === r.skillIndex) || (isObj(chess.skill) ? chess.skill : null) || skills[0] || null;
-  const base = chess.isGolden ? (getChess(chess.baseId) || chess) : chess;
+  try {
+    r = resolveLoadout(lo, chess, getChess);
+  } catch {
+    /* defaults */
+  }
+  const skills =
+    Array.isArray(chess.skills) && chess.skills.length
+      ? chess.skills.filter(isObj)
+      : isObj(chess.skill)
+        ? [chess.skill]
+        : [];
+  const skill =
+    skills.find((s) => s.index === r.skillIndex) || (isObj(chess.skill) ? chess.skill : null) || skills[0] || null;
+  const base = chess.isGolden ? getChess(chess.baseId) || chess : chess;
   let opt = { defaultSkill: null, defaultModule: null, skills: [] };
-  try { opt = loadoutOptions(base, chess.isGolden ? chess : null); } catch { /* defaults */ }
+  try {
+    opt = loadoutOptions(base, chess.isGolden ? chess : null);
+  } catch {
+    /* defaults */
+  }
   const defIdx = opt.defaultSkill ?? chess.skill?.index ?? null;
   const defaultSkill = !skill || skill.index == null || defIdx == null || skill.index === defIdx;
   let module = null;
@@ -54,8 +74,11 @@ export function chessLoadout(chess, loadout, getChess = () => null, opts = {}) {
     const id = r.moduleId ?? (chess.module?.active ? chess.module.id : MODULE_NONE);
     if (id === MODULE_NONE) module = { id: MODULE_NONE, name: t('未装备模组'), typeName: '', none: true };
     else {
-      const rec = (Array.isArray(chess.modules) ? chess.modules : []).find((m) => isObj(m) && m.uniEquipId === id)
-        || (isObj(chess.module) && chess.module.id === id ? { uniEquipId: id, name: chess.module.name, typeName: chess.module.type } : null);
+      const rec =
+        (Array.isArray(chess.modules) ? chess.modules : []).find((m) => isObj(m) && m.uniEquipId === id) ||
+        (isObj(chess.module) && chess.module.id === id
+          ? { uniEquipId: id, name: chess.module.name, typeName: chess.module.type }
+          : null);
       module = { id, name: rec?.name || id, typeName: rec?.typeName || rec?.type || '', none: false };
     }
     defaultModule = opt.defaultModule == null || id === opt.defaultModule;
@@ -65,11 +88,32 @@ export function chessLoadout(chess, loadout, getChess = () => null, opts = {}) {
   // the record the unit fights with (stats / 特性 / talents of the chosen module or none, at its potential — the
   // battle's own composition, shared/loadoutRecord.js): the detail card must show what the sim runs
   let record = chess;
-  try { record = loadoutRecord(chess, resolveRecordLoadout(chess, { skillIndex: r.skillIndex, moduleId: r.moduleId, potential: cv ? cv.potential : null })) || chess; } catch { /* the record as is */ }
+  try {
+    record =
+      loadoutRecord(
+        chess,
+        resolveRecordLoadout(chess, {
+          skillIndex: r.skillIndex,
+          moduleId: r.moduleId,
+          potential: cv ? cv.potential : null,
+        }),
+      ) || chess;
+  } catch {
+    /* the record as is */
+  }
   const mul = cv && isCultivate(cv.cultivate) ? cultivateMul(opts?.effects, cv.cultivate) : null;
   if (mul && record && record.stats) record = { ...record, stats: cultivatedStats(record.stats, mul) };
-  return { skill, skillIndex: skill?.index ?? null, defaultSkill, module, defaultModule, changed: !defaultSkill || !defaultModule,
-    choices: Math.max(skills.length, opt.skills?.length || 0), record, cultivation: cv };
+  return {
+    skill,
+    skillIndex: skill?.index ?? null,
+    defaultSkill,
+    module,
+    defaultModule,
+    changed: !defaultSkill || !defaultModule,
+    choices: Math.max(skills.length, opt.skills?.length || 0),
+    record,
+    cultivation: cv,
+  };
 }
 
 /**
@@ -81,7 +125,10 @@ function cultivationFor(chess, opts) {
   if (opts && opts.cultivation !== undefined) {
     const c = opts.cultivation;
     if (!isObj(c) || !isObj(chess) || chess.standInFor || chess.diyProto) return null;
-    return { potential: isPotential(c.potential) ? c.potential : 6, cultivate: isCultivate(c.cultivate) ? c.cultivate : null };
+    return {
+      potential: isPotential(c.potential) ? c.potential : 6,
+      cultivate: isCultivate(c.cultivate) ? c.cultivate : null,
+    };
   }
   return cultivationOf(chess, opts ? opts.ops : null);
 }

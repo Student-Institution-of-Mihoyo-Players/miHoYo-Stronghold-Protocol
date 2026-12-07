@@ -38,67 +38,97 @@ function deploy(h, ps, id) {
   const p = ps.acquireChess(id, { source: 'buy' });
   const t = legalTileFor(h.m, ps, p.id);
   assert.ok(t, `a tile for ${id}`);
-  assert.deepEqual(h.m.handle(ps.playerId, { t: 'g.move', uid: p.uid, to: { area: 'board', row: t[0], col: t[1] } }), { ok: true });
+  assert.deepEqual(h.m.handle(ps.playerId, { t: 'g.move', uid: p.uid, to: { area: 'board', row: t[0], col: t[1] } }), {
+    ok: true,
+  });
   return p;
 }
 
-test('the derived bonds of the data: each owned pick its core bonds or 协防, 煌 alone two, every prototype 协防 (read from the data)', REAL, () => {
-  const owned = DATA.backups.diy.ownedPool; // never hard-coded: the pool changes (焰狐龙梓兰 left it as a collab operator)
-  const core = new Set(Object.entries(DATA.bonds).filter(([, b]) => b && b.isCore).map(([id]) => id));
-  for (const id of owned) {
-    const b = OPS[id].bonds;
-    assert.ok(b.length >= 1, id);
-    assert.ok((b.length === 1 && b[0] === 'emptyShip') || b.every((x) => core.has(x)), `${id}: ${b.join(', ')}`);
-  }
-  assert.deepEqual(OPS[HUANG].bonds, ['yanShip', 'victoriaShip']);
-  assert.deepEqual(owned.filter((id) => OPS[id].bonds.length > 1), [HUANG], '煌 alone has several');
-  assert.deepEqual(OPS.char_300_phenxi.bonds, ['lateranoShip']);
-  assert.deepEqual(OPS.char_4098_vvana.bonds, ['kazimierzShip']);
-  assert.deepEqual(OPS[CROSLY].bonds, ['siracusaShip']);
-  for (const id of [...DATA.backups.diy.prototypes[5], ...DATA.backups.diy.prototypes[6]]) assert.deepEqual(OPS[id].bonds, ['emptyShip'], id);
-});
+test(
+  'the derived bonds of the data: each owned pick its core bonds or 协防, 煌 alone two, every prototype 协防 (read from the data)',
+  REAL,
+  () => {
+    const owned = DATA.backups.diy.ownedPool; // never hard-coded: the pool changes (焰狐龙梓兰 left it as a collab operator)
+    const core = new Set(
+      Object.entries(DATA.bonds)
+        .filter(([, b]) => b && b.isCore)
+        .map(([id]) => id),
+    );
+    for (const id of owned) {
+      const b = OPS[id].bonds;
+      assert.ok(b.length >= 1, id);
+      assert.ok((b.length === 1 && b[0] === 'emptyShip') || b.every((x) => core.has(x)), `${id}: ${b.join(', ')}`);
+    }
+    assert.deepEqual(OPS[HUANG].bonds, ['yanShip', 'victoriaShip']);
+    assert.deepEqual(
+      owned.filter((id) => OPS[id].bonds.length > 1),
+      [HUANG],
+      '煌 alone has several',
+    );
+    assert.deepEqual(OPS.char_300_phenxi.bonds, ['lateranoShip']);
+    assert.deepEqual(OPS.char_4098_vvana.bonds, ['kazimierzShip']);
+    assert.deepEqual(OPS[CROSLY].bonds, ['siracusaShip']);
+    for (const id of [...DATA.backups.diy.prototypes[5], ...DATA.backups.diy.prototypes[6]])
+      assert.deepEqual(OPS[id].bonds, ['emptyShip'], id);
+  },
+);
 
-test('煌 counts for 炎 and 维多利亚; its normal and elite copies count once; views and the battle input agree', REAL, () => {
-  const h = soloMatch();
-  const p0 = slot(h, { [T5A]: { charId: HUANG, skillIndex: 0 } });
-  const before = { yan: p0.bonds.yanShip?.count ?? 0, vic: p0.bonds.victoriaShip?.count ?? 0 };
-  deploy(h, p0, T5A);
-  assert.equal(p0.bonds.yanShip.count, before.yan + 1, '炎');
-  assert.equal(p0.bonds.victoriaShip.count, before.vic + 1, '维多利亚');
-  // a second copy in the hand: still one distinct member (BOARD counts the slot once)
-  p0.acquireChess(T5A, { source: 'buy' });
-  assert.equal(p0.bonds.yanShip.count, before.yan + 1);
-  h.m.flush(true);
-  const priv = h.lastTo('p_0', 'm.private');
-  assert.equal(priv.bonds.find((b) => b.bondId === 'yanShip').count, before.yan + 1);
-  assert.equal(priv.bonds.find((b) => b.bondId === 'victoriaShip').count, before.vic + 1);
-  const pub = h.lastBc('m.public');
-  assert.equal(pub.players[0].bonds.find((b) => b.bondId === 'victoriaShip').count, before.vic + 1, 'm.public (a teammate\'s strip)');
-  const input = p0.battleInput();
-  assert.equal(input.bonds.yanShip.count, before.yan + 1, 'the battle input\'s bond snapshot');
-  h.invariants();
-  h.m.dispose();
-});
+test(
+  '煌 counts for 炎 and 维多利亚; its normal and elite copies count once; views and the battle input agree',
+  REAL,
+  () => {
+    const h = soloMatch();
+    const p0 = slot(h, { [T5A]: { charId: HUANG, skillIndex: 0 } });
+    const before = { yan: p0.bonds.yanShip?.count ?? 0, vic: p0.bonds.victoriaShip?.count ?? 0 };
+    deploy(h, p0, T5A);
+    assert.equal(p0.bonds.yanShip.count, before.yan + 1, '炎');
+    assert.equal(p0.bonds.victoriaShip.count, before.vic + 1, '维多利亚');
+    // a second copy in the hand: still one distinct member (BOARD counts the slot once)
+    p0.acquireChess(T5A, { source: 'buy' });
+    assert.equal(p0.bonds.yanShip.count, before.yan + 1);
+    h.m.flush(true);
+    const priv = h.lastTo('p_0', 'm.private');
+    assert.equal(priv.bonds.find((b) => b.bondId === 'yanShip').count, before.yan + 1);
+    assert.equal(priv.bonds.find((b) => b.bondId === 'victoriaShip').count, before.vic + 1);
+    const pub = h.lastBc('m.public');
+    assert.equal(
+      pub.players[0].bonds.find((b) => b.bondId === 'victoriaShip').count,
+      before.vic + 1,
+      "m.public (a teammate's strip)",
+    );
+    const input = p0.battleInput();
+    assert.equal(input.bonds.yanShip.count, before.yan + 1, "the battle input's bond snapshot");
+    h.invariants();
+    h.m.dispose();
+  },
+);
 
-test('协防: two 自选 prototypes (a tier-5 and a tier-6 slot) enable it; a preset 协防 chess with one too; 绝技 counts 自选 elites', REAL, () => {
-  const h = soloMatch();
-  const p0 = slot(h, { [T5B]: { charId: SHARP }, [T6A]: { charId: SHARP } });
-  assert.ok(!p0.bonds.emptyShip?.active);
-  deploy(h, p0, T5B);
-  assert.equal(p0.bonds.emptyShip.count, 1);
-  deploy(h, p0, T6A);
-  assert.equal(p0.bonds.emptyShip.count, 2, 'two slots = two chess (like any operator who is two chess) [ASSUMED]');
-  assert.equal(p0.bonds.emptyShip.active, true);
-  // 绝技 (BOARD_ALL_CHESS): every elite on the board — a 自选 elite included
-  const sunt0 = p0.bonds.suntShip?.count ?? 0;
-  deploy(h, p0, 'chess_char_5_diy2_b');
-  assert.equal(p0.bonds.suntShip.count, sunt0 + 1);
-  h.invariants();
-  h.m.dispose();
-});
+test(
+  '协防: two 自选 prototypes (a tier-5 and a tier-6 slot) enable it; a preset 协防 chess with one too; 绝技 counts 自选 elites',
+  REAL,
+  () => {
+    const h = soloMatch();
+    const p0 = slot(h, { [T5B]: { charId: SHARP }, [T6A]: { charId: SHARP } });
+    assert.ok(!p0.bonds.emptyShip?.active);
+    deploy(h, p0, T5B);
+    assert.equal(p0.bonds.emptyShip.count, 1);
+    deploy(h, p0, T6A);
+    assert.equal(p0.bonds.emptyShip.count, 2, 'two slots = two chess (like any operator who is two chess) [ASSUMED]');
+    assert.equal(p0.bonds.emptyShip.active, true);
+    // 绝技 (BOARD_ALL_CHESS): every elite on the board — a 自选 elite included
+    const sunt0 = p0.bonds.suntShip?.count ?? 0;
+    deploy(h, p0, 'chess_char_5_diy2_b');
+    assert.equal(p0.bonds.suntShip.count, sunt0 + 1);
+    h.invariants();
+    h.m.dispose();
+  },
+);
 
-test('sim: a 叙拉古 自选 piece gets 叙拉古\'s deployment buff; a 协防 one the ×1.2 damage (elite ×1.4)', REAL, () => {
-  const bonds = { siracusaShip: { count: 3, active: true, tier: 1, layers: 10 }, emptyShip: { count: 2, active: true, tier: 1, layers: 0 } };
+test("sim: a 叙拉古 自选 piece gets 叙拉古's deployment buff; a 协防 one the ×1.2 damage (elite ×1.4)", REAL, () => {
+  const bonds = {
+    siracusaShip: { count: 3, active: true, tier: 1, layers: 10 },
+    emptyShip: { count: 2, active: true, tier: 1, layers: 0 },
+  };
   const h = makeBattle({
     units: [
       { diy: { slot: 5, charId: CROSLY, skillIndex: 0 }, row: 10, col: 4 },
@@ -110,12 +140,19 @@ test('sim: a 叙拉古 自选 piece gets 叙拉古\'s deployment buff; a 协防 
   });
   h.run(1);
   const crosly = h.allies().find((u) => u.def?.charId === CROSLY);
-  const [normal, elite] = [h.allies().find((u) => u.def?.charId === SHARP && !u.def.golden), h.allies().find((u) => u.def?.charId === SHARP && u.def.golden)];
+  const [normal, elite] = [
+    h.allies().find((u) => u.def?.charId === SHARP && !u.def.golden),
+    h.allies().find((u) => u.def?.charId === SHARP && u.def.golden),
+  ];
   assert.ok(crosly && normal && elite, 'the three 自选 pieces are fielded');
   assert.deepEqual(crosly.def.bonds, ['siracusaShip']);
   assert.ok(crosly.hasBuff('bond:siracusa'), '叙拉古: ASPD on deployment');
   assert.ok(!normal.hasBuff('bond:siracusa'), 'not for a non-member');
-  const scale = (u) => u.buffs.filter((b) => /empty/i.test(b.key)).map((b) => b.mods?.dmgDealtMul).find((x) => x != null);
+  const scale = (u) =>
+    u.buffs
+      .filter((b) => /empty/i.test(b.key))
+      .map((b) => b.mods?.dmgDealtMul)
+      .find((x) => x != null);
   const bb = DATA.bonds.emptyShip;
   assert.ok(bb);
   assert.equal(scale(normal), 1.2, '协防 member ×1.2');

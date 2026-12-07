@@ -15,11 +15,19 @@ const D = (id) => ds.getChess(id);
 const BB = (id) => D(id).skill.bb;
 const TB = (id, i) => D(id).talents[i].bb;
 const TR = (id) => D(id).traitBb;
-const approx = (a, b, eps = 1e-6, msg = '') => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
+const approx = (a, b, eps = 1e-6, msg = '') =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e7, speed: 0, def: 0, res: 0, ...o });
 const fill = (u) => u.skill.gainSp(u.skill.spCost * u.skill.maxCharges + 1, 'test');
-const tagged = (h, tag, src = null) => h.hooksOf('damaged').filter((c) => c.dmg?.tags?.includes(tag) && (!src || c.source === src));
-const done = (h) => { assert.deepEqual(h.b.errors.map((e) => `${e.label} ${e.message}`), []); checkInvariants(h.b); };
+const tagged = (h, tag, src = null) =>
+  h.hooksOf('damaged').filter((c) => c.dmg?.tags?.includes(tag) && (!src || c.source === src));
+const done = (h) => {
+  assert.deepEqual(
+    h.b.errors.map((e) => `${e.label} ${e.message}`),
+    [],
+  );
+  checkInvariants(h.b);
+};
 /** defs.chess override: the chess without its 特质 (garrisons have their own tests) — isolates kit damage numbers/types. */
 const noGarrison = (...ids) => Object.fromEntries(ids.map((id) => [id, { ...ds.rawChess(id), garrisonIds: [] }]));
 
@@ -27,22 +35,34 @@ test('tier3 kit registry covers every tier-3 chess (19 visible + 2 hidden)', () 
   const ids = ds.chessIds().filter((id) => /^chess_char_3_\d+_a$/.test(id));
   assert.equal(ids.length, 21);
   for (const id of ids) assert.equal(typeof KITS[id], 'function', id);
-  for (const id of ids) for (const v of [id, id.replace(/_a$/, '_b')]) {
-    const d = D(v);
-    const kit = KITS[id](d.skill.bb, d.raw, d);
-    assert.ok(kit && kit.skill && kit.skill.kind, `${v} has a skill spec`);
-  }
+  for (const id of ids)
+    for (const v of [id, id.replace(/_a$/, '_b')]) {
+      const d = D(v);
+      const kit = KITS[id](d.skill.bb, d.raw, d);
+      assert.ok(kit && kit.skill && kit.skill.kind, `${v} has a skill spec`);
+    }
 });
 
 // ---------------------------------------------------------------------------------------------------------------
 
 test('3_01 能天使: 过载模式 5-hit bursts at a shorter interval; talents ASPD/ATK/HP + one blessed ally', () => {
-  const id = 'chess_char_3_01_a', bb = BB(id), t0 = TB(id, 0), t1 = TB(id, 1);
+  const id = 'chess_char_3_01_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    t1 = TB(id, 1);
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 120, hooks: ['damaged', 'attack'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 12, col: 7 }], enemies: [{ key: 'enemy_d', pos: [10, 6] }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 120,
+    hooks: ['damaged', 'attack'],
+    captureNoisy: true,
+    units: [
+      { chessId: id, row: 10, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 12, col: 7 },
+    ],
+    enemies: [{ key: 'enemy_d', pos: [10, 6] }],
   });
-  const u = h.unit(id), ally = h.unit('chess_char_3_16_a');
+  const u = h.unit(id),
+    ally = h.unit('chess_char_3_16_a');
   h.step(3);
   approx(u.s.aspd, 100 + t0.attack_speed);
   approx(u.s.atk, u.base.atk * (1 + t1.atk));
@@ -50,7 +70,7 @@ test('3_01 能天使: 过载模式 5-hit bursts at a shorter interval; talents A
   assert.ok(ally.findBuff('talent:angel_bless_ally'), 'the only other operator got the blessing');
   approx(ally.s.maxHp, ally.base.maxHp * (1 + t1.max_hp));
   assert.ok(h.runUntil(() => u.skill.active, 60));
-  approx(u.s.interval, u.base.bat * (1 + bb.base_attack_time) * 100 / u.s.aspd);
+  approx(u.s.interval, (u.base.bat * (1 + bb.base_attack_time) * 100) / u.s.aspd);
   assert.equal(effectiveProfile(u).hits, bb['attack@times']);
   h.runUntil(() => !u.skill.active, 30);
   h.run(1);
@@ -63,12 +83,22 @@ test('3_01 能天使: 过载模式 5-hit bursts at a shorter interval; talents A
 
 test('3_02 断崖: 浮游刃 arts hits + blade damage on enemies blocked by adjacent allies; 索敌援助 ASPD aura; 精锐 module arts', () => {
   for (const id of ['chess_char_3_02_a', 'chess_char_3_02_b']) {
-    const bb = BB(id), t0 = TB(id, 0), tb = TR(id);
+    const bb = BB(id),
+      t0 = TB(id, 0),
+      tb = TR(id);
     const h = makeBattle({
-      defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true,
-      units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 11, col: 4 }], enemies: [{ key: 'enemy_d', pos: [11, 4] }],
+      defs: { enemies: { enemy_d: dummy('enemy_d') } },
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      units: [
+        { chessId: id, row: 10, col: 4 },
+        { chessId: 'chess_char_3_16_a', row: 11, col: 4 },
+      ],
+      enemies: [{ key: 'enemy_d', pos: [11, 4] }],
     });
-    const u = h.unit(id), ally = h.unit('chess_char_3_16_a');
+    const u = h.unit(id),
+      ally = h.unit('chess_char_3_16_a');
     h.run(0.5);
     approx(ally.s.aspd, 100 + t0.attack_speed, 1e-6, 'aura on the adjacent operator');
     approx(u.s.aspd, u.base.aspd + t0.attack_speed, 1e-6, 'and on herself');
@@ -79,7 +109,10 @@ test('3_02 断崖: 浮游刃 arts hits + blade damage on enemies blocked by adja
     h.run(4);
     const blades = tagged(h, 'ayerBlade', u);
     assert.ok(blades.length >= 2, 'one blade hit per attack');
-    for (const c of blades) { assert.equal(c.type, 'arts'); approx(c.amount, u.s.atk * bb.atk_scale, 1e-6, 'blade'); }
+    for (const c of blades) {
+      assert.equal(c.type, 'arts');
+      approx(c.amount, u.s.atk * bb.atk_scale, 1e-6, 'blade');
+    }
     const main = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.isAttack && c.dmg.isSkill);
     assert.ok(main.length && main.every((c) => c.type === 'arts'), 'skill attacks are arts');
     if (tb.atk_scale_m) {
@@ -92,13 +125,22 @@ test('3_02 断崖: 浮游刃 arts hits + blade damage on enemies blocked by adja
 });
 
 test('3_03 诗怀雅: 近距离作战指导 melee ATK aura, ×talent_scale during 协同作战', () => {
-  const id = 'chess_char_3_03_a', bb = BB(id), t0 = TB(id, 0);
+  const id = 'chess_char_3_03_a',
+    bb = BB(id),
+    t0 = TB(id, 0);
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 60,
-    units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 11, col: 4 }, { chessId: 'chess_char_3_09_a', row: 11, col: 5 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 60,
+    units: [
+      { chessId: id, row: 10, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 11, col: 4 },
+      { chessId: 'chess_char_3_09_a', row: 11, col: 5 },
+    ],
     enemies: [{ key: 'enemy_d', pos: [10, 5] }],
   });
-  const u = h.unit(id), melee = h.unit('chess_char_3_16_a'), ranged = h.unit('chess_char_3_09_a');
+  const u = h.unit(id),
+    melee = h.unit('chess_char_3_16_a'),
+    ranged = h.unit('chess_char_3_09_a');
   h.run(0.5);
   approx(melee.s.atk, melee.base.atk * (1 + t0.atk));
   approx(ranged.s.atk, ranged.base.atk, 1e-6, 'ranged allies are not coached');
@@ -114,7 +156,17 @@ test('3_03 诗怀雅: 近距离作战指导 melee ATK aura, ×talent_scale durin
 });
 
 /** 琳琅诗怀雅 S2's placement range x-6 (range_table; PRTS 备注 "香槟炸弹放置范围：x-6") — symmetric, so facing does not matter. */
-const SWIRE_X6 = [[2, 0], [1, 0], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]];
+const SWIRE_X6 = [
+  [2, 0],
+  [1, 0],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-2, 0],
+];
 const TRAP = 'token_10031_swire2_gdtrap';
 const trapsOf = (h) => h.b.allyUnits.filter((t) => t.alive && t.defId === TRAP);
 const x6Keys = (r, c) => new Set(SWIRE_X6.map(([dr, dc]) => (r + dr) * COLS + c + dc));
@@ -122,12 +174,22 @@ const x6Keys = (r, c) => new Set(SWIRE_X6.map(([dr, dc]) => (r + dr) * COLS + c 
 const ONE_TILE = { rows: { 9: '##ERRrrRrrSrrrrrrrS##', 10: '##hrrRrrrrfrrrrrrrf##', 11: '##hrrRrrrrfrrrrrrrf##' } };
 
 test('3_04 琳琅诗怀雅: coins → champagne bombs on range x-6 with no enemy needed (ATK% + 停顿), 大买家 coin/ATK per DP payment, 破财消灾 DP revive', () => {
-  const id = 'chess_char_3_04_a', bb = BB(id), t0 = TB(id, 0), t1 = TB(id, 1);
+  const id = 'chess_char_3_04_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    t1 = TB(id, 1);
   const booms = [];
   const h = makeBattle({
-    defs: { enemies: { enemy_w: enemyRec({ key: 'enemy_w', hp: 1e6, speed: 1, def: 0, atk: 0 }) } }, timeLimit: 60, hooks: ['damaged', 'deploy'], captureNoisy: true,
-    units: [{ chessId: id, row: 9, col: 5 }], enemies: [{ key: 'enemy_w', route: 0, time: 8 }],
-    setup: (b) => b.on('damaged', (c) => { if (c.dmg?.tags?.includes('trap')) booms.push({ amount: c.amount, atk: c.source.s.atk, t: b.time }); }),
+    defs: { enemies: { enemy_w: enemyRec({ key: 'enemy_w', hp: 1e6, speed: 1, def: 0, atk: 0 }) } },
+    timeLimit: 60,
+    hooks: ['damaged', 'deploy'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 9, col: 5 }],
+    enemies: [{ key: 'enemy_w', route: 0, time: 8 }],
+    setup: (b) =>
+      b.on('damaged', (c) => {
+        if (c.dmg?.tags?.includes('trap')) booms.push({ amount: c.amount, atk: c.source.s.atk, t: b.time });
+      }),
   });
   const u = h.unit(id);
   const x6 = x6Keys(9, 5);
@@ -142,9 +204,15 @@ test('3_04 琳琅诗怀雅: coins → champagne bombs on range x-6 with no enemy
   assert.equal(trapsOf(h).length, t0.sp + t0.trait_sp, '… and its coin another bomb');
   for (const t of trapsOf(h)) {
     assert.ok(x6.has(t.tileR * COLS + t.tileC), `bomb (${t.tileR},${t.tileC}) on range x-6`);
-    assert.ok(h.b.grid.groundPassable(t.tileR, t.tileC) && h.b.grid.canStand(t.tileR, t.tileC), 'on walkable ground a melee unit may stand on');
+    assert.ok(
+      h.b.grid.groundPassable(t.tileR, t.tileC) && h.b.grid.canStand(t.tileR, t.tileC),
+      'on walkable ground a melee unit may stand on',
+    );
   }
-  assert.ok(h.runUntil(() => booms.length > 0, 30), 'bomb exploded');
+  assert.ok(
+    h.runUntil(() => booms.length > 0, 30),
+    'bomb exploded',
+  );
   approx(booms[0].amount, booms[0].atk * bb.atk_scale, 1e-6, 'bomb damage');
   const e = h.enemy('enemy_w');
   assert.ok(e.findBuff('sluggish'), '停顿');
@@ -166,13 +234,23 @@ test('3_04 琳琅诗怀雅: coins → champagne bombs on range x-6 with no enemy
 });
 
 test('3_05 斯卡蒂: 涌潮悲歌 ATK/DEF/HP; 深海掠食者 on Abyssal Hunters only; 迅捷出击 redeploy; 精锐 module revive', () => {
-  const id = 'chess_char_3_05_a', bb = BB(id), t0 = TB(id, 0), t1 = TB(id, 1);
+  const id = 'chess_char_3_05_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    t1 = TB(id, 1);
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 60,
-    units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_2_07_a', row: 11, col: 4 }, { chessId: 'chess_char_3_16_a', row: 12, col: 4 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 60,
+    units: [
+      { chessId: id, row: 10, col: 4 },
+      { chessId: 'chess_char_2_07_a', row: 11, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 12, col: 4 },
+    ],
     enemies: [{ key: 'enemy_d', pos: [10, 5] }],
   });
-  const u = h.unit(id), ghost = h.unit('chess_char_2_07_a'), cuora = h.unit('chess_char_3_16_a');
+  const u = h.unit(id),
+    ghost = h.unit('chess_char_2_07_a'),
+    cuora = h.unit('chess_char_3_16_a');
   h.step();
   assert.equal(ghost.findBuff('talent:skadi_predator')?.mods.atkPct, t0.atk, '幽灵鲨 is an Abyssal Hunter');
   assert.equal(cuora.findBuff('talent:skadi_predator'), null);
@@ -185,7 +263,8 @@ test('3_05 斯卡蒂: 涌潮悲歌 ATK/DEF/HP; 深海掠食者 on Abyssal Hunter
   approx(u.s.maxHp, u.base.maxHp * (1 + bb.max_hp));
   done(h);
 
-  const gid = 'chess_char_3_05_b', tb = TR(gid);
+  const gid = 'chess_char_3_05_b',
+    tb = TR(gid);
   const g = makeBattle({ units: [{ chessId: gid, row: 10, col: 4 }], timeLimit: 30 });
   const s = g.unit(gid);
   g.step();
@@ -201,17 +280,24 @@ test('3_05 斯卡蒂: 涌潮悲歌 ATK/DEF/HP; 深海掠食者 on Abyssal Hunter
 
 test('3_06 菲莱: 冥河诅咒 no attacks, HP +, counter arts + apoptosis (cd), ATK + after element damage; 神河谕使; 精锐 element ×', () => {
   for (const id of ['chess_char_3_06_a', 'chess_char_3_06_b']) {
-    const bb = BB(id), t0 = TB(id, 0), tb = TR(id);
+    const bb = BB(id),
+      t0 = TB(id, 0),
+      tb = TR(id);
     const h = makeBattle({
-      defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 150, bat: 0.5 }) } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true,
-      units: [{ chessId: id, row: 10, col: 5 }], enemies: [{ key: 'enemy_h', pos: [10, 5] }],
+      defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 150, bat: 0.5 }) } },
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      units: [{ chessId: id, row: 10, col: 5 }],
+      enemies: [{ key: 'enemy_h', pos: [10, 5] }],
     });
     const u = h.unit(id);
     h.run(0.2);
     const e = h.enemy('enemy_h');
     // 神河谕使: a 元素损伤 multiplier on the hit (the gauge fill), not elemTakenMul (元素伤害 / 元素脆弱)
     approx(u.s.elemTakenMul, 1);
-    const sp0 = u.skill.sp, a0 = u.elem.apoptosis;
+    const sp0 = u.skill.sp,
+      a0 = u.elem.apoptosis;
     h.b.dealDamage(e, u, { type: 'element', element: 'apoptosis', amount: 10 });
     approx(u.elem.apoptosis - a0, 10 * (1 - t0.damage_resistance), 1e-6, 'element taken −damage_resistance');
     approx(u.skill.sp, sp0 + t0.sp, 1e-6, '+SP on apoptosis');
@@ -222,11 +308,19 @@ test('3_06 菲莱: 冥河诅咒 no attacks, HP +, counter arts + apoptosis (cd),
     h.run(5);
     assert.equal(u.stats.attacks, atks, '停止攻击');
     const counters = tagged(h, 'counter', u);
-    assert.ok(counters.length >= 2 && counters.length <= Math.ceil(5 / bb.aoe_cd) + 1, `aoe_cd respected (${counters.length})`);
+    assert.ok(
+      counters.length >= 2 && counters.length <= Math.ceil(5 / bb.aoe_cd) + 1,
+      `aoe_cd respected (${counters.length})`,
+    );
     for (let i = 1; i < counters.length; i++) assert.ok(counters[i].t - counters[i - 1].t >= bb.aoe_cd - 1e-6);
     approx(counters[0].amount, u.s.atk * bb.atk_scale, 1e-6, 'counter');
     const el = h.hooksOf('damaged').filter((c) => c.source === u && c.type === 'element');
-    approx(el[0].amount, u.s.atk * bb.ep_damage_ratio * (tb.ep_damage_scale ?? 1), 1e-6, 'apoptosis (module × while blocking)');
+    approx(
+      el[0].amount,
+      u.s.atk * bb.ep_damage_ratio * (tb.ep_damage_scale ?? 1),
+      1e-6,
+      'apoptosis (module × while blocking)',
+    );
     assert.equal(u.findBuff('skill:philae_rage'), null);
     h.b.dealDamage(e, u, { type: 'element', element: 'burn', amount: 10 });
     approx(u.s.atk, u.base.atk * (1 + bb.atk), 1e-6, 'rage');
@@ -237,15 +331,29 @@ test('3_06 菲莱: 冥河诅咒 no attacks, HP +, counter arts + apoptosis (cd),
 });
 
 test('3_07 见行者: 惊爆射击 pushes enemies forward + stun (wall / collision); 技巧射击 DEF ignore vs heavy; 精锐 refund', () => {
-  const id = 'chess_char_3_07_a', bb = BB(id), t0 = TB(id, 0);
+  const id = 'chess_char_3_07_a',
+    bb = BB(id),
+    t0 = TB(id, 0);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a', { mass: 1 }), enemy_b: dummy('enemy_b', { mass: 1 }), enemy_c: dummy('enemy_c', { mass: 1 }) } },
-    timeLimit: 60, hooks: ['statusApplied'],
-    units: [{ chessId: id, row: 10, col: 4 }], enemies: [{ key: 'enemy_a', pos: [10, 5] }, { key: 'enemy_c', pos: [10, 6.55] }],
+    defs: {
+      enemies: {
+        enemy_a: dummy('enemy_a', { mass: 1 }),
+        enemy_b: dummy('enemy_b', { mass: 1 }),
+        enemy_c: dummy('enemy_c', { mass: 1 }),
+      },
+    },
+    timeLimit: 60,
+    hooks: ['statusApplied'],
+    units: [{ chessId: id, row: 10, col: 4 }],
+    enemies: [
+      { key: 'enemy_a', pos: [10, 5] },
+      { key: 'enemy_c', pos: [10, 6.55] },
+    ],
   });
   const u = h.unit(id);
   h.step();
-  const a = h.enemy('enemy_a'), c = h.enemy('enemy_c');
+  const a = h.enemy('enemy_a'),
+    c = h.enemy('enemy_c');
   fill(u);
   assert.ok(h.runUntil(() => u.skill.activations === 1, 5));
   assert.ok(a.x > 5.9, `pushed forward (${a.x})`);
@@ -255,8 +363,11 @@ test('3_07 见行者: 惊爆射击 pushes enemies forward + stun (wall / collisi
   done(h);
 
   const w = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a', { mass: 1 }) } }, timeLimit: 30, hooks: ['statusApplied'],
-    units: [{ chessId: id, row: 12, col: 9 }], enemies: [{ key: 'enemy_a', pos: [12, 10] }],
+    defs: { enemies: { enemy_a: dummy('enemy_a', { mass: 1 }) } },
+    timeLimit: 30,
+    hooks: ['statusApplied'],
+    units: [{ chessId: id, row: 12, col: 9 }],
+    enemies: [{ key: 'enemy_a', pos: [12, 10] }],
   });
   const v = w.unit(id);
   w.step();
@@ -266,13 +377,25 @@ test('3_07 见行者: 惊爆射击 pushes enemies forward + stun (wall / collisi
   done(w);
 
   const k = makeBattle({
-    defs: { enemies: { enemy_heavy: dummy('enemy_heavy', { mass: t0.value, def: 300 }), enemy_light: dummy('enemy_light', { mass: t0.value - 1, def: 300 }) } },
-    timeLimit: 30, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }], enemies: [{ key: 'enemy_heavy', pos: [10, 4] }, { key: 'enemy_light', pos: [10, 4] }],
+    defs: {
+      enemies: {
+        enemy_heavy: dummy('enemy_heavy', { mass: t0.value, def: 300 }),
+        enemy_light: dummy('enemy_light', { mass: t0.value - 1, def: 300 }),
+      },
+    },
+    timeLimit: 30,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 4 }],
+    enemies: [
+      { key: 'enemy_heavy', pos: [10, 4] },
+      { key: 'enemy_light', pos: [10, 4] },
+    ],
   });
   const f = k.unit(id);
   k.run(3);
-  const hitsOn = (key) => k.hooksOf('damaged').filter((x) => x.source === f && x.target.defId === key && x.dmg?.isAttack);
+  const hitsOn = (key) =>
+    k.hooksOf('damaged').filter((x) => x.source === f && x.target.defId === key && x.dmg?.isAttack);
   approx(hitsOn('enemy_heavy')[0].amount, f.s.atk - (300 - t0.def_penetrate_fixed));
   approx(hitsOn('enemy_light')[0].amount, f.s.atk - 300, 1e-6, 'light enemies keep their DEF');
   done(k);
@@ -291,12 +414,22 @@ test('3_07 见行者: 惊爆射击 pushes enemies forward + stun (wall / collisi
 
 test('3_08 薄绿: 聚能涡旋 pull + ATK% arts, end burst; 地质学者 DEF aura / taunt −1; 精锐 keeps part of the guard', () => {
   for (const id of ['chess_char_3_08_a', 'chess_char_3_08_b']) {
-    const bb = BB(id), t0 = TB(id, 0), tb = TR(id);
+    const bb = BB(id),
+      t0 = TB(id, 0),
+      tb = TR(id);
     const h = makeBattle({
-      defs: { enemies: { enemy_d: dummy('enemy_d', { mass: 0 }) } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true,
-      units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 11, col: 4 }], enemies: [{ key: 'enemy_d', pos: [10, 6] }],
+      defs: { enemies: { enemy_d: dummy('enemy_d', { mass: 0 }) } },
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      units: [
+        { chessId: id, row: 10, col: 4 },
+        { chessId: 'chess_char_3_16_a', row: 11, col: 4 },
+      ],
+      enemies: [{ key: 'enemy_d', pos: [10, 6] }],
     });
-    const u = h.unit(id), ally = h.unit('chess_char_3_16_a');
+    const u = h.unit(id),
+      ally = h.unit('chess_char_3_16_a');
     h.run(0.5);
     const e = h.enemy('enemy_d');
     approx(ally.s.def, ally.base.def * (1 + TB('chess_char_3_16_a', 0).def + t0.def), 1e-6, 'geo aura');
@@ -323,15 +456,30 @@ test('3_08 薄绿: 聚能涡旋 pull + ATK% arts, end burst; 地质学者 DEF au
 });
 
 test('3_09 海霓: 测绘器材 fragile on non-elite enemies; 阻滞性显色剂 ATK, 2 targets, slow, kills raise the talent', () => {
-  const id = 'chess_char_3_09_a', bb = BB(id), t0 = TB(id, 0);
+  const id = 'chess_char_3_09_a',
+    bb = BB(id),
+    t0 = TB(id, 0);
   const h = makeBattle({
-    defs: { enemies: { enemy_n: dummy('enemy_n'), enemy_e: dummy('enemy_e', { rank: 'ELITE' }), enemy_f: dummy('enemy_f', { hp: 1 }) } },
-    timeLimit: 60, hooks: ['attack'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_n', pos: [10, 4] }, { key: 'enemy_e', pos: [10, 5] }],
+    defs: {
+      enemies: {
+        enemy_n: dummy('enemy_n'),
+        enemy_e: dummy('enemy_e', { rank: 'ELITE' }),
+        enemy_f: dummy('enemy_f', { hp: 1 }),
+      },
+    },
+    timeLimit: 60,
+    hooks: ['attack'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 3 }],
+    enemies: [
+      { key: 'enemy_n', pos: [10, 4] },
+      { key: 'enemy_e', pos: [10, 5] },
+    ],
   });
   const u = h.unit(id);
   h.run(0.5);
-  const n = h.enemy('enemy_n'), el = h.enemy('enemy_e');
+  const n = h.enemy('enemy_n'),
+    el = h.enemy('enemy_e');
   approx(n.s.dmgTakenMul, t0.damage_scale);
   approx(el.s.dmgTakenMul, 1, 1e-9, 'elites are not marked');
   fill(u);
@@ -342,9 +490,15 @@ test('3_09 海霓: 测绘器材 fragile on non-elite enemies; 阻滞性显色剂
   approx(n.findBuff('skill:haini_slow').mods.moveMul, 1 + bb['attack@move_speed']);
   assert.equal(el.findBuff('skill:haini_slow'), null);
   h.run(2);
-  assert.ok(h.hooksOf('attack').some((c) => c.attacker === u && c.targets.length === 2), 'attacks two targets');
+  assert.ok(
+    h.hooksOf('attack').some((c) => c.attacker === u && c.targets.length === 2),
+    'attacks two targets',
+  );
   h.spawn('enemy_f', { pos: [9, 4] });
-  assert.ok(h.runUntil(() => !h.enemy('enemy_f').alive, 5), 'fodder killed in range');
+  assert.ok(
+    h.runUntil(() => !h.enemy('enemy_f').alive, 5),
+    'fodder killed in range',
+  );
   h.run(0.3);
   approx(u.mem.hainiMul, 1 + bb['attack@talent_up']);
   approx(n.s.dmgTakenMul, 1 + (t0.damage_scale - 1) * (1 + bb['attack@talent_up']));
@@ -356,11 +510,18 @@ test('3_09 海霓: 测绘器材 fragile on non-elite enemies; 阻滞性显色剂
 });
 
 test('3_10 松果: 电能过载 ATK grows with each use + shorter range; 便携电源 SP regen for 60 s', () => {
-  const id = 'chess_char_3_10_a', bb = BB(id), t0 = TB(id, 0);
-  const steps = Object.keys(bb).filter((k) => /\[[a-z]\]\.atk$/.test(k)).sort().map((k) => bb[k]);
+  const id = 'chess_char_3_10_a',
+    bb = BB(id),
+    t0 = TB(id, 0);
+  const steps = Object.keys(bb)
+    .filter((k) => /\[[a-z]\]\.atk$/.test(k))
+    .sort()
+    .map((k) => bb[k]);
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 200,
-    units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [10, 4] }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 200,
+    units: [{ chessId: id, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [10, 4] }],
   });
   const u = h.unit(id);
   h.step();
@@ -382,10 +543,16 @@ test('3_10 松果: 电能过载 ATK grows with each use + shorter range; 便携�
 });
 
 test('3_11 雪猎: 风雪连弩 instant double shot (non-moving ×), 裂云一击 ATK% + cold; empty-mag cast; 精锐 extra reload', () => {
-  const id = 'chess_char_3_11_a', bb = BB(id), t0 = TB(id, 0);
+  const id = 'chess_char_3_11_a',
+    bb = BB(id),
+    t0 = TB(id, 0);
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 60, hooks: ['damaged', 'statusApplied'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [10, 6] }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 60,
+    hooks: ['damaged', 'statusApplied'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [10, 6] }],
   });
   const u = h.unit(id);
   h.step();
@@ -398,14 +565,22 @@ test('3_11 雪猎: 风雪连弩 instant double shot (non-moving ×), 裂云一�
   const beast = tagged(h, 'cloudbeast', u);
   assert.equal(beast.length, 1);
   approx(beast[0].amount, u.s.atk * t0.atk_scale);
-  assert.ok(h.hooksOf('statusApplied').some((s) => s.status === 'cold' && s.source === u && Math.abs(s.duration - t0.cold) < 1e-9));
+  assert.ok(
+    h
+      .hooksOf('statusApplied')
+      .some((s) => s.status === 'cold' && s.source === u && Math.abs(s.duration - t0.cold) < 1e-9),
+  );
   // magazine empty: the special bullets still fire
   u.trait.ammo = 0;
   fill(u);
-  assert.ok(h.runUntil(() => u.skill.activations === 2, 2), 'cast with an empty magazine');
+  assert.ok(
+    h.runUntil(() => u.skill.activations === 2, 2),
+    'cast with an empty magazine',
+  );
   done(h);
 
-  const gid = 'chess_char_3_11_b', tb = TR(gid);
+  const gid = 'chess_char_3_11_b',
+    tb = TR(gid);
   const g = makeBattle({ units: [{ chessId: gid, row: 10, col: 3 }], timeLimit: 30 });
   const s = g.unit(gid);
   g.step();
@@ -416,14 +591,28 @@ test('3_11 雪猎: 风雪连弩 instant double shot (non-moving ×), 裂云一�
 });
 
 test('3_12 瑕光: 先贤化身 bonus arts + heals another ally; 剑盾骑士 SP on attack; 仁慈 sleeping targets ×; 精锐 guard', () => {
-  const id = 'chess_char_3_12_a', bb = BB(id), t0 = TB(id, 0), t1 = TB(id, 1);
+  const id = 'chess_char_3_12_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    t1 = TB(id, 1);
   const h = makeBattle({
-    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 50, bat: 2 }) } }, timeLimit: 60, hooks: ['damaged', 'heal', 'spGain'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 11, col: 4 }], enemies: [{ key: 'enemy_h', pos: [10, 4] }],
+    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 50, bat: 2 }) } },
+    timeLimit: 60,
+    hooks: ['damaged', 'heal', 'spGain'],
+    captureNoisy: true,
+    units: [
+      { chessId: id, row: 10, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 11, col: 4 },
+    ],
+    enemies: [{ key: 'enemy_h', pos: [10, 4] }],
   });
-  const u = h.unit(id), ally = h.unit('chess_char_3_16_a');
+  const u = h.unit(id),
+    ally = h.unit('chess_char_3_16_a');
   h.run(3);
-  assert.ok(h.hooksOf('spGain').some((c) => c.unit === u && c.reason === 'talent' && c.amount === t0.sp), '剑盾骑士: hurt-SP skill gains SP on attack');
+  assert.ok(
+    h.hooksOf('spGain').some((c) => c.unit === u && c.reason === 'talent' && c.amount === t0.sp),
+    '剑盾骑士: hurt-SP skill gains SP on attack',
+  );
   ally.hp = ally.s.maxHp * 0.3;
   fill(u);
   assert.ok(h.runUntil(() => u.skill.active, 5));
@@ -439,8 +628,12 @@ test('3_12 瑕光: 先贤化身 bonus arts + heals another ally; 剑盾骑士 SP
   done(h);
 
   const s = makeBattle({
-    defs: { enemies: { enemy_z: dummy('enemy_z') } }, timeLimit: 30, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }], enemies: [{ key: 'enemy_z', pos: [10, 5] }],
+    defs: { enemies: { enemy_z: dummy('enemy_z') } },
+    timeLimit: 30,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_z', pos: [10, 5] }],
   });
   const b = s.unit(id);
   s.step();
@@ -460,13 +653,24 @@ test('3_12 瑕光: 先贤化身 bonus arts + heals another ally; 剑盾骑士 SP
 });
 
 test('3_12 瑕光 仁慈 (hitSleep): she picks the sleeper over an awake blocked enemy; 沉睡 stays 无敌 for everyone else', () => {
-  const id = 'chess_char_3_12_a', t1 = TB(id, 1);
+  const id = 'chess_char_3_12_a',
+    t1 = TB(id, 1);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a'), enemy_z: dummy('enemy_z') } }, timeLimit: 30, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_1_01_a', row: 10, col: 2 }],
-    enemies: [{ key: 'enemy_a', pos: [10, 5] }, { key: 'enemy_z', pos: [10, 5] }],
+    defs: { enemies: { enemy_a: dummy('enemy_a'), enemy_z: dummy('enemy_z') } },
+    timeLimit: 30,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [
+      { chessId: id, row: 10, col: 4 },
+      { chessId: 'chess_char_1_01_a', row: 10, col: 2 },
+    ],
+    enemies: [
+      { key: 'enemy_a', pos: [10, 5] },
+      { key: 'enemy_z', pos: [10, 5] },
+    ],
   });
-  const u = h.unit(id), sniper = h.unit('chess_char_1_01_a');
+  const u = h.unit(id),
+    sniper = h.unit('chess_char_1_01_a');
   h.step();
   const z = h.enemy('enemy_z');
   assert.ok(h.b.applyStatus(z, 'sleep', { duration: 20 }));
@@ -475,42 +679,80 @@ test('3_12 瑕光 仁慈 (hitSleep): she picks the sleeper over an awake blocked
   const mine = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.isAttack && c.t >= t0);
   assert.ok(mine.length >= 2 && mine.every((c) => c.target === z), '优先攻击沉睡的目标');
   approx(mine[0].amount, u.s.atk * t1.atk_scale, 1e-6, '×atk_scale vs the sleeper');
-  assert.ok(!h.hooksOf('damaged').some((c) => c.source === sniper && c.target === z && c.t >= t0), 'others never damage a sleeper');
+  assert.ok(
+    !h.hooksOf('damaged').some((c) => c.source === sniper && c.target === z && c.t >= t0),
+    'others never damage a sleeper',
+  );
   done(h);
 });
 
 test('3_13 至简: 神工意匠 charges: ATK% arts ×2 per cast; 忽有所悟 crits ×atk_scale; funnel ramp kept', () => {
-  const id = 'chess_char_3_13_a', bb = BB(id), t0 = TB(id, 0), tb = TR(id);
+  const id = 'chess_char_3_13_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    tb = TR(id);
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 80, hooks: ['damaged', 'attack'], captureNoisy: true, seed: 3,
-    units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [10, 5] }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 80,
+    hooks: ['damaged', 'attack'],
+    captureNoisy: true,
+    seed: 3,
+    units: [{ chessId: id, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [10, 5] }],
   });
   const u = h.unit(id);
   assert.equal(u.skill.maxCharges, bb.ct);
   h.run(60);
-  const normal = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.tags.includes('funnel') && !c.dmg.isSkill).map((c) => c.amount / u.s.atk);
+  const normal = h
+    .hooksOf('damaged')
+    .filter((c) => c.source === u && c.dmg?.tags.includes('funnel') && !c.dmg.isSkill)
+    .map((c) => c.amount / u.s.atk);
   const ramp = (v) => [tb.max_atk_scale, tb.max_atk_scale * t0.atk_scale].some((x) => Math.abs(v - x) < 1e-6);
   assert.ok(normal.slice(10).every(ramp), 'ramped drone hits: max or max × crit');
-  assert.ok(normal.some((v) => Math.abs(v - tb.max_atk_scale * t0.atk_scale) < 1e-6), 'some crits');
-  assert.ok(normal.some((v) => Math.abs(v - tb.max_atk_scale) < 1e-6), 'some plain hits');
+  assert.ok(
+    normal.some((v) => Math.abs(v - tb.max_atk_scale * t0.atk_scale) < 1e-6),
+    'some crits',
+  );
+  assert.ok(
+    normal.some((v) => Math.abs(v - tb.max_atk_scale) < 1e-6),
+    'some plain hits',
+  );
   const skillAtks = h.hooksOf('attack').filter((c) => c.attacker === u && c.isSkill).length;
-  const sk = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.isSkill && c.dmg.isAttack).map((c) => c.amount / u.s.atk);
+  const sk = h
+    .hooksOf('damaged')
+    .filter((c) => c.source === u && c.dmg?.isSkill && c.dmg.isAttack)
+    .map((c) => c.amount / u.s.atk);
   assert.ok(skillAtks >= 2);
   assert.equal(sk.length, skillAtks * 2, 'two hits per cast');
-  for (const v of sk) assert.ok([bb.atk_scale, bb.atk_scale * t0.atk_scale].some((x) => Math.abs(v - x) < 1e-6), `skill hit ${v}`);
+  for (const v of sk)
+    assert.ok(
+      [bb.atk_scale, bb.atk_scale * t0.atk_scale].some((x) => Math.abs(v - x) < 1e-6),
+      `skill hit ${v}`,
+    );
   done(h);
 });
 
 test('3_14 初雪: 自然震慑 DEF/RES shred aura; 虚弱化 fragile under 40 % HP; 双响 two targets', () => {
-  const id = 'chess_char_3_14_a', bb = BB(id), t0 = TB(id, 0), t1 = TB(id, 1);
+  const id = 'chess_char_3_14_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    t1 = TB(id, 1);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a', { def: 500, res: 50 }), enemy_b: dummy('enemy_b', { def: 500 }) } }, timeLimit: 80, hooks: ['attack'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_a', pos: [10, 4] }, { key: 'enemy_b', pos: [10, 5] }],
+    defs: { enemies: { enemy_a: dummy('enemy_a', { def: 500, res: 50 }), enemy_b: dummy('enemy_b', { def: 500 }) } },
+    timeLimit: 80,
+    hooks: ['attack'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 3 }],
+    enemies: [
+      { key: 'enemy_a', pos: [10, 4] },
+      { key: 'enemy_b', pos: [10, 5] },
+    ],
   });
   const u = h.unit(id);
   h.run(2);
   assert.ok(h.hooksOf('attack').some((c) => c.attacker === u && c.targets.length === t1['attack@max_target']));
-  const a = h.enemy('enemy_a'), b = h.enemy('enemy_b');
+  const a = h.enemy('enemy_a'),
+    b = h.enemy('enemy_b');
   b.hp = b.s.maxHp * (t0.hp_ratio - 0.05);
   h.run(0.3);
   approx(b.s.dmgTakenMul, t0.damage_scale);
@@ -527,22 +769,41 @@ test('3_14 初雪: 自然震慑 DEF/RES shred aura; 虚弱化 fragile under 40 %
 });
 
 test('3_15 巫恋: S2 brings the placed 诅咒娃娃 onto its tile, −ATK/DEF around it, gone after its lifetime; 溃败暗示 fragile', () => {
-  const id = 'chess_char_3_15_a', bb = BB(id), t0 = TB(id, 0);
+  const id = 'chess_char_3_15_a',
+    bb = BB(id),
+    t0 = TB(id, 0);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a', { def: 200, atk: 100 }), enemy_b: dummy('enemy_b', { def: 200, atk: 100 }) } }, timeLimit: 80,
-    units: [{ chessId: id, row: 10, col: 3, uid: 1 }, { kind: 'token', tokenId: 'token_10006_vodfox_doll', ownerUid: 1, row: 10, col: 4, uid: 2 }],
-    enemies: [{ key: 'enemy_a', pos: [11, 5] }, { key: 'enemy_b', pos: [10, 5] }],
+    defs: {
+      enemies: { enemy_a: dummy('enemy_a', { def: 200, atk: 100 }), enemy_b: dummy('enemy_b', { def: 200, atk: 100 }) },
+    },
+    timeLimit: 80,
+    units: [
+      { chessId: id, row: 10, col: 3, uid: 1 },
+      { kind: 'token', tokenId: 'token_10006_vodfox_doll', ownerUid: 1, row: 10, col: 4, uid: 2 },
+    ],
+    enemies: [
+      { key: 'enemy_a', pos: [11, 5] },
+      { key: 'enemy_b', pos: [10, 5] },
+    ],
   });
   const u = h.unit(id);
   h.step();
-  const a = h.enemy('enemy_a'), b = h.enemy('enemy_b');
+  const a = h.enemy('enemy_a'),
+    b = h.enemy('enemy_b');
   a.hp = a.s.maxHp * (t0.hp_ratio / 2);
   h.run(0.3);
   approx(a.s.dmgTakenMul, t0.damage_scale);
   const doll = h.unit(2);
   const life = ds.getToken('token_10006_vodfox_doll', id).skill.duration;
-  assert.equal(doll.alive, true, 'the placed doll deploys once at the start (PRTS; shared/constants.js SKILL_SUMMON_START_DEPLOY)');
-  assert.ok(h.runUntil(() => !doll.alive, life + 1), 'its lifetime');
+  assert.equal(
+    doll.alive,
+    true,
+    'the placed doll deploys once at the start (PRTS; shared/constants.js SKILL_SUMMON_START_DEPLOY)',
+  );
+  assert.ok(
+    h.runUntil(() => !doll.alive, life + 1),
+    'its lifetime',
+  );
   h.run(doll.base.respawnTime + 0.1);
   assert.equal(doll.alive, u.skill.activations > 0, 'then only with S2');
   const n0 = u.skill.activations;
@@ -562,10 +823,14 @@ test('3_15 巫恋: S2 brings the placed 诅咒娃娃 onto its tile, −ATK/DEF a
 
 test('3_16 蛇屠箱: 壳状防御 stops attacks, block +1, DEF +, regen; 防御专精; 精锐 DEF + while blocking', () => {
   for (const id of ['chess_char_3_16_a', 'chess_char_3_16_b']) {
-    const bb = BB(id), t0 = TB(id, 0), tb = TR(id);
+    const bb = BB(id),
+      t0 = TB(id, 0),
+      tb = TR(id);
     const h = makeBattle({
-      defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 300, bat: 1 }) } }, timeLimit: 60,
-      units: [{ chessId: id, row: 10, col: 4 }], enemies: [{ key: 'enemy_h', pos: [10, 4] }],
+      defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 300, bat: 1 }) } },
+      timeLimit: 60,
+      units: [{ chessId: id, row: 10, col: 4 }],
+      enemies: [{ key: 'enemy_h', pos: [10, 4] }],
     });
     const u = h.unit(id);
     h.run(0.5);
@@ -584,13 +849,28 @@ test('3_16 蛇屠箱: 壳状防御 stops attacks, block +1, DEF +, regen; 防御
 
 test('3_17 流星: 碎甲击·扩散 hits ≤5 enemies for ATK% + DEF shred; 空射专精 × vs flying (× module fly bonus on 精锐)', () => {
   for (const id of ['chess_char_3_17_a', 'chess_char_3_17_b']) {
-    const bb = BB(id), t0 = TB(id, 0), tb = TR(id);
-    const tiles = [[10, 4], [10, 5], [11, 4], [11, 5], [9, 4], [9, 5]];
+    const bb = BB(id),
+      t0 = TB(id, 0),
+      tb = TR(id);
+    const tiles = [
+      [10, 4],
+      [10, 5],
+      [11, 4],
+      [11, 5],
+      [9, 4],
+      [9, 5],
+    ];
     const h = makeBattle({
       // kit numbers in isolation: 流星's 特质 (garrison_137 / garrison_01 弱点伤害) would re-type the hits by DEF/RES
-      defs: { enemies: { enemy_g: dummy('enemy_g', { def: 100 }), enemy_fly: dummy('enemy_fly', { motion: 'FLY' }) }, chess: noGarrison(id) }, timeLimit: 60,
-      hooks: ['damaged'], captureNoisy: true,
-      units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_fly', pos: [10, 6], route: 2 }, ...tiles.map((p) => ({ key: 'enemy_g', pos: p }))],
+      defs: {
+        enemies: { enemy_g: dummy('enemy_g', { def: 100 }), enemy_fly: dummy('enemy_fly', { motion: 'FLY' }) },
+        chess: noGarrison(id),
+      },
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      units: [{ chessId: id, row: 10, col: 3 }],
+      enemies: [{ key: 'enemy_fly', pos: [10, 6], route: 2 }, ...tiles.map((p) => ({ key: 'enemy_g', pos: p }))],
     });
     const u = h.unit(id);
     h.run(1.5);
@@ -605,16 +885,27 @@ test('3_17 流星: 碎甲击·扩散 hits ≤5 enemies for ATK% + DEF shred; 空
     approx(g.target.findBuff('skill:shotst_shred').mods.defPct, bb.def);
     approx(g.target.s.def, 100 * (1 + bb.def));
     h.run(bb.duration + 0.2);
-    assert.ok(h.b.enemies.every((e) => !e.findBuff('skill:shotst_shred')), `shred lasts ${bb.duration} s`);
+    assert.ok(
+      h.b.enemies.every((e) => !e.findBuff('skill:shotst_shred')),
+      `shred lasts ${bb.duration} s`,
+    );
     done(h);
   }
 });
 
 test('3_18 忍冬: 隐狐之艺 DP, decaying ASPD, all blocked + stun, camouflage after a kill; 追凶 bonus arts; 蓄势 DP/regen', () => {
-  const id = 'chess_char_3_18_a', bb = BB(id), t0 = TB(id, 0), t1 = TB(id, 1);
+  const id = 'chess_char_3_18_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    t1 = TB(id, 1);
   const h = makeBattle({
-    defs: { enemies: { enemy_h: dummy('enemy_h') } }, timeLimit: 80, hooks: ['damaged', 'attack', 'statusApplied'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }], enemies: [{ key: 'enemy_h', pos: [10, 4], count: 2 }], flags: { dpPerSec: 0 },
+    defs: { enemies: { enemy_h: dummy('enemy_h') } },
+    timeLimit: 80,
+    hooks: ['damaged', 'attack', 'statusApplied'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_h', pos: [10, 4], count: 2 }],
+    flags: { dpPerSec: 0 },
   });
   const u = h.unit(id);
   h.run(2);
@@ -629,14 +920,23 @@ test('3_18 忍冬: 隐狐之艺 DP, decaying ASPD, all blocked + stun, camouflag
   approx(u.s.aspd, u.base.aspd + bb.attack_speed, 0.02);
   h.run(D(id).skill.duration / 2);
   approx(u.s.aspd, u.base.aspd + bb.attack_speed / 2, 0.03, 'decays linearly');
-  assert.ok(h.hooksOf('attack').some((c) => c.attacker === u && c.isSkill && c.targets.length === 2), 'hits every blocked enemy');
-  assert.ok(h.hooksOf('statusApplied').some((c) => c.source === u && c.status === 'stun' && Math.abs(c.duration - bb['attack@stun']) < 1e-9));
+  assert.ok(
+    h.hooksOf('attack').some((c) => c.attacker === u && c.isSkill && c.targets.length === 2),
+    'hits every blocked enemy',
+  );
+  assert.ok(
+    h
+      .hooksOf('statusApplied')
+      .some((c) => c.source === u && c.status === 'stun' && Math.abs(c.duration - bb['attack@stun']) < 1e-9),
+  );
   h.runUntil(() => !u.skill.active, 20);
   assert.ok(!u.s.flags.camou, 'no kill ⇒ no camouflage');
   done(h);
 
   const c = makeBattle({
-    defs: { enemies: { enemy_f: dummy('enemy_f', { hp: 1 }) } }, timeLimit: 60, autoFinish: false,
+    defs: { enemies: { enemy_f: dummy('enemy_f', { hp: 1 }) } },
+    timeLimit: 60,
+    autoFinish: false,
     units: [{ chessId: id, row: 10, col: 4 }],
   });
   const z = c.unit(id);
@@ -665,12 +965,20 @@ test('3_18 忍冬: 隐狐之艺 DP, decaying ASPD, all blocked + stun, camouflag
 });
 
 test('3_19 伺夜: wolf pack (2 → 3 wolves, block/bites, lose a wolf instead of dying), DEF ignore, ×trait; 领袖的尊严 DP/3 hits/bonus', () => {
-  const id = 'chess_char_3_19_a', bb = BB(id), t1 = TB(id, 1), tb = TR(id);
+  const id = 'chess_char_3_19_a',
+    bb = BB(id),
+    t1 = TB(id, 1),
+    tb = TR(id);
   const h = makeBattle({
     // kit numbers in isolation: 伺夜's 特质 (garrison_152/153/01 弱点伤害) would turn these phys hits into arts (RES 0)
     // the pack takes the tactical point (Battle.findTacticalPoint): the flat stage’s enemy path tile (9,3) in range
-    defs: { enemies: { enemy_d: dummy('enemy_d', { def: 300 }) }, chess: noGarrison(id) }, timeLimit: 120, hooks: ['damaged', 'attack'], captureNoisy: true, flags: { dpPerSec: 0 },
-    units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [9, 3], time: 0.5 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d', { def: 300 }) }, chess: noGarrison(id) },
+    timeLimit: 120,
+    hooks: ['damaged', 'attack'],
+    captureNoisy: true,
+    flags: { dpPerSec: 0 },
+    units: [{ chessId: id, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [9, 3], time: 0.5 }],
   });
   const u = h.unit(id);
   h.step();
@@ -687,7 +995,12 @@ test('3_19 伺夜: wolf pack (2 → 3 wolves, block/bites, lose a wolf instead o
   const wd = h.hooksOf('damaged').filter((c) => c.source === w && c.dmg?.isAttack);
   assert.equal(wd.length, bites * 2, 'one bite per wolf');
   approx(wd[0].amount, w.s.atk - (300 - t1.def_penetrate_fixed));
-  approx(h.b.dealDamage(u, e, { amount: 1000, type: 'phys' }), 1000 - 300, 1e-6, '狼群天性: attacks only (a non-attack hit keeps the full DEF)');
+  approx(
+    h.b.dealDamage(u, e, { amount: 1000, type: 'phys' }),
+    1000 - 300,
+    1e-6,
+    '狼群天性: attacks only (a non-attack hit keeps the full DEF)',
+  );
   const p = h.b.getPlayer('p1');
   const dp0 = p.dp;
   fill(u);
@@ -714,14 +1027,20 @@ test('3_19 伺夜: wolf pack (2 → 3 wolves, block/bites, lose a wolf instead o
 
   const gid = 'chess_char_3_19_b';
   const g = makeBattle({
-    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 400, bat: 1 }) } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true, flags: { dpPerSec: 0 },
-    units: [{ chessId: gid, row: 10, col: 3 }], enemies: [{ key: 'enemy_h', pos: [9, 3], time: 0.5 }],
+    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 400, bat: 1 }) } },
+    timeLimit: 60,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    flags: { dpPerSec: 0 },
+    units: [{ chessId: gid, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_h', pos: [9, 3], time: 0.5 }],
   });
   const v = g.unit(gid);
   g.run(3);
   const gw = v.trait.reinforcement;
   const taken = g.hooksOf('damaged').filter((c) => c.target === gw && c.source?.defId === 'enemy_h');
-  const scale = ds.getToken('token_10028_vigil_wolf', gid).talents.find((t) => t.bb.damage_scale != null).bb.damage_scale;
+  const scale = ds.getToken('token_10028_vigil_wolf', gid).talents.find((t) => t.bb.damage_scale != null)
+    .bb.damage_scale;
   approx(taken[0].amount, (400 - gw.s.def) * scale, 1e-6, 'module: less damage from blocked enemies');
   const gp = g.b.getPlayer('p1');
   const gdp = gp.dp;
@@ -737,7 +1056,10 @@ test('3_19 伺夜: wolf pack (2 → 3 wolves, block/bites, lose a wolf instead o
   assert.equal(gw.alive, false);
   g.run(gw.base.respawnTime + 0.5);
   assert.equal(gw.alive, false, 'not back after the token’s redeploy time');
-  assert.ok(g.runUntil(() => gw.alive, iv), 'back after the 狼影 interval');
+  assert.ok(
+    g.runUntil(() => gw.alive, iv),
+    'back after the 狼影 interval',
+  );
   assert.equal(v.trait.reinforcement, gw, 'the same pack');
   assert.equal(gw.mem.wolves, 1, 'with one wolf');
   done(g);
@@ -745,11 +1067,16 @@ test('3_19 伺夜: wolf pack (2 → 3 wolves, block/bites, lose a wolf instead o
 
 test('3_17 流星 / 3_19 伺夜 with their 特质 弱点伤害: kit damage is re-typed by the garrison, which sees the kit’s DEF ignore', () => {
   // 流星: the 碎甲击 burst (phys) vs DEF 100 / RES 0 becomes arts at full ATK% (the DEF shred still lands)
-  const sid = 'chess_char_3_17_a', sbb = BB(sid);
+  const sid = 'chess_char_3_17_a',
+    sbb = BB(sid);
   assert.ok(ds.rawChess(sid).garrisonIds.includes('garrison_01_a'), 'real data: 流星 carries 弱点伤害');
   const h = makeBattle({
-    defs: { enemies: { enemy_g: dummy('enemy_g', { def: 100 }) } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: sid, row: 10, col: 3 }], enemies: [{ key: 'enemy_g', pos: [10, 5] }],
+    defs: { enemies: { enemy_g: dummy('enemy_g', { def: 100 }) } },
+    timeLimit: 60,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [{ chessId: sid, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_g', pos: [10, 5] }],
   });
   const u = h.unit(sid);
   h.step();
@@ -761,11 +1088,18 @@ test('3_17 流星 / 3_19 伺夜 with their 特质 弱点伤害: kit damage is re
   assert.ok(b0.target.findBuff('skill:shotst_shred'));
   done(h);
   // 伺夜: vs DEF 300 / RES 40, phys after 狼群天性 (A − 125) beats arts (0.6 A) — only if the garrison sees the ignore
-  const vid = 'chess_char_3_19_a', t1 = TB(vid, 1), tb = TR(vid);
+  const vid = 'chess_char_3_19_a',
+    t1 = TB(vid, 1),
+    tb = TR(vid);
   assert.ok(ds.rawChess(vid).garrisonIds.includes('garrison_01_a'), 'real data: 伺夜 carries 弱点伤害');
   const g = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d', { def: 300, res: 40 }) } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true, flags: { dpPerSec: 0 },
-    units: [{ chessId: vid, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [9, 3], time: 0.5 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d', { def: 300, res: 40 }) } },
+    timeLimit: 60,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    flags: { dpPerSec: 0 },
+    units: [{ chessId: vid, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [9, 3], time: 0.5 }],
   });
   const v = g.unit(vid);
   g.run(3);
@@ -781,16 +1115,29 @@ test('3_17 流星 / 3_19 伺夜 with their 特质 弱点伤害: kit damage is re
 });
 
 test('3_20 耶拉: 低眉 ATK (ground tiles in range); 心随意动 +1 drone, ATK +, cold procs; per-target drone ramp', () => {
-  const id = 'chess_char_3_20_a', bb = BB(id), t0 = TB(id, 0);
+  const id = 'chess_char_3_20_a',
+    bb = BB(id),
+    t0 = TB(id, 0);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a'), enemy_b: dummy('enemy_b') } }, timeLimit: 120, hooks: ['damaged', 'attack', 'statusApplied'], captureNoisy: true, seed: 2,
-    units: [{ chessId: id, row: 10, col: 2 }], enemies: [{ key: 'enemy_a', pos: [10, 4] }, { key: 'enemy_b', pos: [11, 4] }],
+    defs: { enemies: { enemy_a: dummy('enemy_a'), enemy_b: dummy('enemy_b') } },
+    timeLimit: 120,
+    hooks: ['damaged', 'attack', 'statusApplied'],
+    captureNoisy: true,
+    seed: 2,
+    units: [{ chessId: id, row: 10, col: 2 }],
+    enemies: [
+      { key: 'enemy_a', pos: [10, 4] },
+      { key: 'enemy_b', pos: [11, 4] },
+    ],
   });
   const u = h.unit(id);
   h.step();
   approx(u.s.atk, u.base.atk * (1 + t0['kjera_t_1[high].atk']));
   h.run(4);
-  const first = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.tags.includes('funnel')).map((c) => c.amount / u.s.atk);
+  const first = h
+    .hooksOf('damaged')
+    .filter((c) => c.source === u && c.dmg?.tags.includes('funnel'))
+    .map((c) => c.amount / u.s.atk);
   assert.ok(first[1] > first[0], 'drone ramps on the same target');
   fill(u);
   assert.ok(h.runUntil(() => u.skill.active, 5));
@@ -801,10 +1148,15 @@ test('3_20 耶拉: 低眉 ATK (ground tiles in range); 心随意动 +1 drone, AT
   const during = (c) => c.t + 1e-9 >= tOn - h.b.dt && c.t + 1e-9 < h.b.time;
   const atks = h.hooksOf('attack').filter((c) => c.attacker === u && during(c) && !c.isSkill);
   assert.ok(atks.length > 5 && atks.every((c) => c.targets.length === 1), 'the body keeps a single in-range target');
-  const drones = h.hooksOf('damaged').filter((c) => c.source === u && during(c) && c.dmg?.tags?.includes('kjera:drone'));
+  const drones = h
+    .hooksOf('damaged')
+    .filter((c) => c.source === u && during(c) && c.dmg?.tags?.includes('kjera:drone'));
   assert.ok(drones.length >= atks.length, 'released drones keep firing');
-  const bodies = h.hooksOf('damaged').filter((c) => c.source === u && during(c) && c.dmg?.isAttack && !c.dmg.isSkill
-    && Math.abs(c.amount - full) < 1e-4);
+  const bodies = h
+    .hooksOf('damaged')
+    .filter(
+      (c) => c.source === u && during(c) && c.dmg?.isAttack && !c.dmg.isSkill && Math.abs(c.amount - full) < 1e-4,
+    );
   assert.ok(bodies.length >= 2, 'her own hits stay at 100% ATK');
   const colds = h.hooksOf('statusApplied').filter((c) => c.source === u && c.status === 'cold');
   const chances = bodies.length + drones.length;
@@ -814,18 +1166,34 @@ test('3_20 耶拉: 低眉 ATK (ground tiles in range); 心随意动 +1 drone, AT
 });
 
 test('3_21 空弦: 箭矢·暴风 3 hits × 2 targets, range +1; 铁弦 shield → +SP; 兰登战术 sniper SP; 精锐 ASPD vs ground', () => {
-  const id = 'chess_char_3_21_a', bb = BB(id), t0 = TB(id, 0), t1 = TB(id, 1);
+  const id = 'chess_char_3_21_a',
+    bb = BB(id),
+    t0 = TB(id, 0),
+    t1 = TB(id, 1);
   const h = makeBattle({
-    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 100, bat: 1 }), enemy_d: dummy('enemy_d') } }, timeLimit: 60, hooks: ['spGain', 'attack', 'damaged'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 3 }, { chessId: 'chess_char_3_17_a', row: 12, col: 3 }],
-    enemies: [{ key: 'enemy_h', pos: [10, 3], time: 1 }, { key: 'enemy_d', pos: [10, 5] }],
+    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 100, bat: 1 }), enemy_d: dummy('enemy_d') } },
+    timeLimit: 60,
+    hooks: ['spGain', 'attack', 'damaged'],
+    captureNoisy: true,
+    units: [
+      { chessId: id, row: 10, col: 3 },
+      { chessId: 'chess_char_3_17_a', row: 12, col: 3 },
+    ],
+    enemies: [
+      { key: 'enemy_h', pos: [10, 3], time: 1 },
+      { key: 'enemy_d', pos: [10, 5] },
+    ],
   });
-  const u = h.unit(id), met = h.unit('chess_char_3_17_a');
+  const u = h.unit(id),
+    met = h.unit('chess_char_3_17_a');
   h.step();
   assert.ok(u.findBuff('talent:archet_shield'));
   h.run(3);
   assert.equal(u.findBuff('talent:archet_shield'), null, 'shield broken');
-  assert.ok(h.hooksOf('spGain').some((c) => c.unit === u && c.reason === 'talent' && c.amount === t1.sp), '+SP when it breaks');
+  assert.ok(
+    h.hooksOf('spGain').some((c) => c.unit === u && c.reason === 'talent' && c.amount === t1.sp),
+    '+SP when it breaks',
+  );
   const tact = h.hooksOf('spGain').filter((c) => c.unit === met && c.reason === 'talent');
   assert.ok(tact.length >= 1 && tact[0].amount === t0.sp, '兰登战术 on an attack-SP sniper');
   approx(tact[0].t % t0.interval, 0, 0.05);
@@ -844,8 +1212,10 @@ test('3_21 空弦: 箭矢·暴风 3 hits × 2 targets, range +1; 铁弦 shield �
   const gid = 'chess_char_3_21_b';
   const mod = D(gid).raw.talents.find((t) => t.hidden && t.fromModule).bb;
   const g = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 30,
-    units: [{ chessId: gid, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [10, 5], time: 2 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 30,
+    units: [{ chessId: gid, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [10, 5], time: 2 }],
   });
   const v = g.unit(gid);
   g.run(1);
@@ -859,11 +1229,21 @@ test('3_21 空弦: 箭矢·暴风 3 hits × 2 targets, range +1; 铁弦 shield �
 // verification pass: text fidelity fixes, board-piece summons, tile hygiene, 精锐 numbers, every variant casts
 
 test('3_02 断崖: 浮游刃 blades hit enemies blocked by herself and adjacent allies (PRTS text correction)', () => {
-  const id = 'chess_char_3_02_b', bb = BB(id);
+  const id = 'chess_char_3_02_b',
+    bb = BB(id);
   const h = makeBattle({
-    defs: { enemies: { enemy_own: dummy('enemy_own'), enemy_ally: dummy('enemy_ally') } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 11, col: 4 }],
-    enemies: [{ key: 'enemy_own', pos: [10, 4] }, { key: 'enemy_ally', pos: [11, 4] }],
+    defs: { enemies: { enemy_own: dummy('enemy_own'), enemy_ally: dummy('enemy_ally') } },
+    timeLimit: 60,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [
+      { chessId: id, row: 10, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 11, col: 4 },
+    ],
+    enemies: [
+      { key: 'enemy_own', pos: [10, 4] },
+      { key: 'enemy_ally', pos: [11, 4] },
+    ],
   });
   const u = h.unit(id);
   h.run(0.5);
@@ -874,13 +1254,16 @@ test('3_02 断崖: 浮游刃 blades hit enemies blocked by herself and adjacent 
   h.run(4);
   const blades = tagged(h, 'ayerBlade', u);
   assert.ok(blades.length >= 2);
-  assert.deepEqual(new Set(blades.map(c => c.target.defId)), new Set(['enemy_own', 'enemy_ally']));
+  assert.deepEqual(new Set(blades.map((c) => c.target.defId)), new Set(['enemy_own', 'enemy_ally']));
   approx(blades[0].amount, u.s.atk * bb.atk_scale);
   done(h);
 });
 
 test('3_04 琳琅诗怀雅 精锐: MER-X drain; no enemy ⇒ coins fill every free tile of x-6, then pile up to the cap; armed bomb hits twice; never on a dead operator’s tile', () => {
-  const gid = 'chess_char_3_04_b', bb = BB(gid), t0 = TB(gid, 0), tb = TR(gid);
+  const gid = 'chess_char_3_04_b',
+    bb = BB(gid),
+    t0 = TB(gid, 0),
+    tb = TR(gid);
   // drain; no enemy: every coin becomes a bomb on a free tile of x-6 until none is left, then the coins pile up to the cap
   const q = makeBattle({ units: [{ chessId: gid, row: 9, col: 5 }], timeLimit: 90, flags: { dpPerSec: 0 } });
   const s = q.unit(gid);
@@ -889,41 +1272,81 @@ test('3_04 琳琅诗怀雅 精锐: MER-X drain; no enemy ⇒ coins fill every fr
   q.run(3.1);
   approx(q.b.getPlayer('p1').dp, 90 - Math.abs(tb.cost), 1e-6, 'module: 2 DP per payment');
   // the flat field around (9,5): x-6 has 6 free placeable tiles (row 9 cols 3/4/6/7, (10,5), (11,5); rows 7/8 are no field)
-  const free = [...x6Keys(9, 5)].filter((k) => { const r = (k / COLS) | 0, c = k % COLS; return !(r === 9 && c === 5) && q.b.grid.groundPassable(r, c) && q.b.grid.canStand(r, c); });
+  const free = [...x6Keys(9, 5)].filter((k) => {
+    const r = (k / COLS) | 0,
+      c = k % COLS;
+    return !(r === 9 && c === 5) && q.b.grid.groundPassable(r, c) && q.b.grid.canStand(r, c);
+  });
   assert.equal(free.length, 6);
   q.run(tb.interval * (free.length + bb.sp + 1));
-  assert.deepEqual(trapsOf(q).map((t) => t.tileR * COLS + t.tileC).sort((a, b) => a - b), free.sort((a, b) => a - b), 'a bomb on every free tile of x-6');
+  assert.deepEqual(
+    trapsOf(q)
+      .map((t) => t.tileR * COLS + t.tileC)
+      .sort((a, b) => a - b),
+    free.sort((a, b) => a - b),
+    'a bomb on every free tile of x-6',
+  );
   const paid = Math.floor((q.b.time + 1e-9) / tb.interval);
   assert.equal(s.mem.coins, bb.sp, 'x-6 full: coin cap = bb.sp');
-  assert.equal(s.findBuff('talent:swire2_buyer').stacks, Math.min(t0.max_stack_cnt, paid), 'ATK stack per payment (coins capped, stacks not)');
+  assert.equal(
+    s.findBuff('talent:swire2_buyer').stacks,
+    Math.min(t0.max_stack_cnt, paid),
+    'ATK stack per payment (coins capped, stacks not)',
+  );
   done(q);
 
   // a bomb that stayed duration_switch s on the field hits twice (only (9,6) is free: the walker comes to it after 3 s)
   const booms = [];
   const h = makeBattle({
     flat: ONE_TILE,
-    defs: { enemies: { enemy_d: dummy('enemy_d'), enemy_w: enemyRec({ key: 'enemy_w', hp: 1e6, speed: 1, def: 0, atk: 0 }) } }, timeLimit: 60,
-    units: [{ chessId: gid, row: 9, col: 5 }], enemies: [{ key: 'enemy_d', pos: [9, 5] }, { key: 'enemy_w', route: 0, time: 1 }],
-    setup: (b) => b.on('damaged', (c) => { if (c.dmg?.tags?.includes('trap')) booms.push({ target: c.target.defId, amount: c.amount, atk: c.source.s.atk, t: b.time }); }),
+    defs: {
+      enemies: { enemy_d: dummy('enemy_d'), enemy_w: enemyRec({ key: 'enemy_w', hp: 1e6, speed: 1, def: 0, atk: 0 }) },
+    },
+    timeLimit: 60,
+    units: [{ chessId: gid, row: 9, col: 5 }],
+    enemies: [
+      { key: 'enemy_d', pos: [9, 5] },
+      { key: 'enemy_w', route: 0, time: 1 },
+    ],
+    setup: (b) =>
+      b.on('damaged', (c) => {
+        if (c.dmg?.tags?.includes('trap'))
+          booms.push({ target: c.target.defId, amount: c.amount, atk: c.source.s.atk, t: b.time });
+      }),
   });
   const switchT = ds.getToken(TRAP, gid).skill.bb.duration_switch;
-  assert.ok(h.runUntil(() => trapsOf(h).length > 0, 5), 'bomb placed');
+  assert.ok(
+    h.runUntil(() => trapsOf(h).length > 0, 5),
+    'bomb placed',
+  );
   const bomb = trapsOf(h)[0];
   assert.deepEqual([bomb.tileR, bomb.tileC], [9, 6], 'the one free tile of x-6');
-  assert.ok(h.runUntil(() => booms.length > 0, 30), 'the walker triggered it');
+  assert.ok(
+    h.runUntil(() => booms.length > 0, 30),
+    'the walker triggered it',
+  );
   assert.ok(booms[0].t - bomb.deployedAt >= switchT);
   assert.equal(booms.length, 2, 'armed bomb: one extra hit');
-  for (const b of booms) { assert.equal(b.target, 'enemy_w'); approx(b.amount, b.atk * bb.atk_scale); }
+  for (const b of booms) {
+    assert.equal(b.target, 'enemy_w');
+    approx(b.amount, b.atk * bb.atk_scale);
+  }
   assert.ok(h.enemy('enemy_w').findBuff('sluggish'));
   done(h);
 
   // that one tile belongs to a dead operator waiting to redeploy: no bomb anywhere, no coin spent, and she attacks on
   const k = makeBattle({
     flat: ONE_TILE,
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 30,
-    units: [{ chessId: gid, row: 9, col: 5 }, { chessId: 'chess_char_3_16_a', row: 9, col: 6 }], enemies: [{ key: 'enemy_d', pos: [9, 5], time: 0.5 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 30,
+    units: [
+      { chessId: gid, row: 9, col: 5 },
+      { chessId: 'chess_char_3_16_a', row: 9, col: 6 },
+    ],
+    enemies: [{ key: 'enemy_d', pos: [9, 5], time: 0.5 }],
   });
-  const v = k.unit(gid), cu = k.unit('chess_char_3_16_a');
+  const v = k.unit(gid),
+    cu = k.unit('chess_char_3_16_a');
   k.step();
   k.b.dealDamage(null, cu, { type: 'true', amount: 1e7 });
   assert.equal(cu.alive, false);
@@ -939,15 +1362,21 @@ test('3_04 琳琅诗怀雅 S2 见面礼: an enemy on a free tile of x-6 gets the
   const id = 'chess_char_3_04_a';
   const bombAt = (enemies) => {
     const h = makeBattle({
-      defs: { enemies: { enemy_d: dummy('enemy_d'), enemy_f: dummy('enemy_f', { motion: 'FLY' }) } }, timeLimit: 10, autoFinish: false,
-      units: [{ chessId: id, row: 9, col: 5 }], enemies,
+      defs: { enemies: { enemy_d: dummy('enemy_d'), enemy_f: dummy('enemy_f', { motion: 'FLY' }) } },
+      timeLimit: 10,
+      autoFinish: false,
+      units: [{ chessId: id, row: 9, col: 5 }],
+      enemies,
     });
     const u = h.unit(id);
     h.step();
     for (const t of trapsOf(h)) h.b.retreat(t, { reason: 'expired', permanent: true }); // the deployment coin's bomb
     h.step(2);
     u.mem.coins = 1;
-    assert.ok(h.runUntil(() => trapsOf(h).length > 0, 2), 'a bomb');
+    assert.ok(
+      h.runUntil(() => trapsOf(h).length > 0, 2),
+      'a bomb',
+    );
     const t = trapsOf(h)[0];
     done(h);
     return [t.tileR, t.tileC];
@@ -955,25 +1384,47 @@ test('3_04 琳琅诗怀雅 S2 见面礼: an enemy on a free tile of x-6 gets the
   // (9,7): two tiles ahead — x-6 but outside her attack range 1-1
   assert.deepEqual(bombAt([{ key: 'enemy_d', pos: [9, 7] }]), [9, 7]);
   // two ground enemies: the one nearer the goal (9,2) first (her attack target order: blocked → … → remaining distance)
-  assert.deepEqual(bombAt([{ key: 'enemy_d', pos: [9, 7] }, { key: 'enemy_d', pos: [9, 4] }]), [9, 4]);
+  assert.deepEqual(
+    bombAt([
+      { key: 'enemy_d', pos: [9, 7] },
+      { key: 'enemy_d', pos: [9, 4] },
+    ]),
+    [9, 4],
+  );
   // a flyer is no target of the selector (its `_targetMotion` WALK): the ground enemy farther from the goal gets it
-  assert.deepEqual(bombAt([{ key: 'enemy_d', pos: [9, 7] }, { key: 'enemy_f', pos: [9, 4], route: 2 }]), [9, 7]);
+  assert.deepEqual(
+    bombAt([
+      { key: 'enemy_d', pos: [9, 7] },
+      { key: 'enemy_f', pos: [9, 4], route: 2 },
+    ]),
+    [9, 7],
+  );
 });
 
 test('3_07 见行者: 惊爆射击 fires on an enemy inside the skill range only; 精锐 refund only on a ranged tile', () => {
-  const id = 'chess_char_3_07_a', bb = BB(id);
+  const id = 'chess_char_3_07_a',
+    bb = BB(id);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a', { mass: 1 }) } }, timeLimit: 30, hooks: ['statusApplied'],
-    units: [{ chessId: id, row: 10, col: 4 }], enemies: [{ key: 'enemy_a', pos: [10, 6] }],
+    defs: { enemies: { enemy_a: dummy('enemy_a', { mass: 1 }) } },
+    timeLimit: 30,
+    hooks: ['statusApplied'],
+    units: [{ chessId: id, row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_a', pos: [10, 6] }],
   });
   const u = h.unit(id);
   h.step();
   const e = h.enemy('enemy_a');
   assert.equal(h.b.enemiesInKeys(u.baseRangeKeys, u, u.profile).length, 0, 'outside her attack range');
   fill(u);
-  assert.ok(h.runUntil(() => u.skill.activations === 1, 2), 'skill range (3 tiles ahead) triggers it');
+  assert.ok(
+    h.runUntil(() => u.skill.activations === 1, 2),
+    'skill range (3 tiles ahead) triggers it',
+  );
   assert.ok(e.x > 6.9, `pushed (${e.x})`);
-  approx(h.hooksOf('statusApplied').find((s) => s.target === e && s.status === 'stun').duration, bb['forcer_s_2[hit_directly].stun']);
+  approx(
+    h.hooksOf('statusApplied').find((s) => s.target === e && s.status === 'stun').duration,
+    bb['forcer_s_2[hit_directly].stun'],
+  );
   done(h);
 
   const gid = 'chess_char_3_07_b';
@@ -992,8 +1443,11 @@ test('3_07 见行者: 惊爆射击 fires on an enemy inside the skill range only
 test('3_10 松果: 电能过载 opens only once an enemy stands inside the shortened skill range', () => {
   const id = 'chess_char_3_10_a';
   const h = makeBattle({
-    defs: { enemies: { enemy_far: dummy('enemy_far'), enemy_near: dummy('enemy_near') } }, timeLimit: 60, autoFinish: false,
-    units: [{ chessId: id, row: 10, col: 3 }], enemies: [{ key: 'enemy_far', pos: [10, 5] }],
+    defs: { enemies: { enemy_far: dummy('enemy_far'), enemy_near: dummy('enemy_near') } },
+    timeLimit: 60,
+    autoFinish: false,
+    units: [{ chessId: id, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_far', pos: [10, 5] }],
   });
   const u = h.unit(id);
   h.step();
@@ -1007,17 +1461,31 @@ test('3_10 松果: 电能过载 opens only once an enemy stands inside the short
 });
 
 test('3_15 巫恋: the doll placed in the prep phase deploys at the start, then waits for S2 and is the one doll (each cast brings it back); 精锐 −30 %', () => {
-  const gid = 'chess_char_3_15_b', bb = BB(gid);
+  const gid = 'chess_char_3_15_b',
+    bb = BB(gid);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a', { def: 200, atk: 100 }), enemy_b: dummy('enemy_b', { def: 200, atk: 100 }) } }, timeLimit: 120,
-    units: [{ chessId: gid, row: 10, col: 3, uid: 1 }, { kind: 'token', tokenId: 'token_10006_vodfox_doll', ownerUid: 1, row: 10, col: 5, uid: 2 },
-      { chessId: 'chess_char_3_16_a', row: 11, col: 4, uid: 3 }],
-    enemies: [{ key: 'enemy_a', pos: [12, 4] }, { key: 'enemy_b', pos: [11, 5] }],
+    defs: {
+      enemies: { enemy_a: dummy('enemy_a', { def: 200, atk: 100 }), enemy_b: dummy('enemy_b', { def: 200, atk: 100 }) },
+    },
+    timeLimit: 120,
+    units: [
+      { chessId: gid, row: 10, col: 3, uid: 1 },
+      { kind: 'token', tokenId: 'token_10006_vodfox_doll', ownerUid: 1, row: 10, col: 5, uid: 2 },
+      { chessId: 'chess_char_3_16_a', row: 11, col: 4, uid: 3 },
+    ],
+    enemies: [
+      { key: 'enemy_a', pos: [12, 4] },
+      { key: 'enemy_b', pos: [11, 5] },
+    ],
   });
-  const u = h.unit(1), piece = h.unit(2);
+  const u = h.unit(1),
+    piece = h.unit(2);
   h.step();
   assert.ok(piece.alive && piece.ownerUnit === u, 'the board doll deploys once at the start');
-  assert.ok(h.runUntil(() => !piece.alive, 20), 'its lifetime');
+  assert.ok(
+    h.runUntil(() => !piece.alive, 20),
+    'its lifetime',
+  );
   h.run(piece.base.respawnTime + 0.1);
   const n0 = u.skill.activations;
   assert.equal(piece.alive, n0 > 0, 'then only with the skill');
@@ -1045,21 +1513,38 @@ test('3_15 巫恋: the doll placed in the prep phase deploys at the start, then 
 });
 
 test('3_19 伺夜: the pack never takes a later board unit’s tile; a 狼群 piece placed in prep IS the pack (single effects)', () => {
-  const id = 'chess_char_3_19_a', bb = BB(id), t1 = TB(id, 1);
-  const a = makeBattle({ units: [{ chessId: id, row: 12, col: 3 }, { chessId: 'chess_char_3_16_a', row: 12, col: 4 }], timeLimit: 20 });
+  const id = 'chess_char_3_19_a',
+    bb = BB(id),
+    t1 = TB(id, 1);
+  const a = makeBattle({
+    units: [
+      { chessId: id, row: 12, col: 3 },
+      { chessId: 'chess_char_3_16_a', row: 12, col: 4 },
+    ],
+    timeLimit: 20,
+  });
   a.step();
-  const cu = a.unit('chess_char_3_16_a'), w0 = a.unit(id).trait.reinforcement;
+  const cu = a.unit('chess_char_3_16_a'),
+    w0 = a.unit(id).trait.reinforcement;
   assert.ok(cu.deployed && cu.tileR === 12 && cu.tileC === 4, '蛇屠箱 deployed on its own tile');
   assert.ok(w0 && w0.alive && !(w0.tileR === 12 && w0.tileC === 4));
   done(a);
 
   // the piece sits lower on the board than 伺夜 (deploys after him): it is deployed early, no second pack
   const h = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d', { def: 300 }) } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true, flags: { dpPerSec: 0 },
-    units: [{ chessId: id, row: 12, col: 3, uid: 1 }, { kind: 'token', tokenId: 'token_10028_vigil_wolf', ownerUid: 1, row: 11, col: 5, uid: 2 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d', { def: 300 }) } },
+    timeLimit: 60,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    flags: { dpPerSec: 0 },
+    units: [
+      { chessId: id, row: 12, col: 3, uid: 1 },
+      { kind: 'token', tokenId: 'token_10028_vigil_wolf', ownerUid: 1, row: 11, col: 5, uid: 2 },
+    ],
     enemies: [{ key: 'enemy_d', pos: [11, 5], time: 0.5 }],
   });
-  const u = h.unit(1), piece = h.unit(2);
+  const u = h.unit(1),
+    piece = h.unit(2);
   h.step();
   const packs = h.b.allyUnits.filter((t) => t.alive && t.defId === 'token_10028_vigil_wolf');
   assert.equal(packs.length, 1, 'one pack');
@@ -1077,7 +1562,10 @@ test('3_19 伺夜: the pack never takes a later board unit’s tile; a 狼群 pi
   h.run(3);
   const later = h.hooksOf('damaged').slice(n0);
   const hits = later.filter((c) => (c.source === piece || c.source === u) && c.dmg?.isAttack && c.target === e).length;
-  const bonus = later.filter((c) => c.target === e && c.type === 'arts' && (c.dmg?.tags?.includes('vigilBonus') || c.dmg?.tags?.includes('vigil')));
+  const bonus = later.filter(
+    (c) =>
+      c.target === e && c.type === 'arts' && (c.dmg?.tags?.includes('vigilBonus') || c.dmg?.tags?.includes('vigil')),
+  );
   assert.ok(hits > 0);
   assert.equal(bonus.length, hits, 'one S3 bonus per damage instance');
   approx(bonus[0].amount, u.s.atk * bb['attack@vigil_s_3.atk_scale']);
@@ -1085,14 +1573,22 @@ test('3_19 伺夜: the pack never takes a later board unit’s tile; a 狼群 pi
 });
 
 test('3_20 耶拉: 心随意动 with a single enemy — both drones lock it and ramp in parallel', () => {
-  const id = 'chess_char_3_20_b', tb = TR(id);
+  const id = 'chess_char_3_20_b',
+    tb = TR(id);
   const h = makeBattle({
-    defs: { enemies: { enemy_a: dummy('enemy_a') } }, timeLimit: 80, hooks: ['damaged', 'attack'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 2 }], enemies: [{ key: 'enemy_a', pos: [10, 4] }],
+    defs: { enemies: { enemy_a: dummy('enemy_a') } },
+    timeLimit: 80,
+    hooks: ['damaged', 'attack'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 2 }],
+    enemies: [{ key: 'enemy_a', pos: [10, 4] }],
   });
   const u = h.unit(id);
   h.run(12);
-  const plain = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.tags.includes('funnel')).map((c) => c.amount / u.s.atk);
+  const plain = h
+    .hooksOf('damaged')
+    .filter((c) => c.source === u && c.dmg?.tags.includes('funnel'))
+    .map((c) => c.amount / u.s.atk);
   approx(plain[plain.length - 1], tb.max_atk_scale, 1e-6, 'module ramp cap');
   fill(u);
   assert.ok(h.runUntil(() => u.skill.active, 5));
@@ -1100,8 +1596,14 @@ test('3_20 耶拉: 心随意动 with a single enemy — both drones lock it and 
   const n0 = h.hooksOf('damaged').length;
   h.run(8);
   const atks = h.hooksOf('attack').filter((c) => c.attacker === u && c.t + 1e-9 >= t0 - h.b.dt && !c.isSkill);
-  assert.ok(atks.length >= 3 && atks.every((c) => c.targets.length === 1 && c.targets.every((t) => t.defId === 'enemy_a')), 'one body target');
-  const drones = h.hooksOf('damaged').slice(n0).filter((c) => c.source === u && c.dmg?.tags?.includes('kjera:drone'));
+  assert.ok(
+    atks.length >= 3 && atks.every((c) => c.targets.length === 1 && c.targets.every((t) => t.defId === 'enemy_a')),
+    'one body target',
+  );
+  const drones = h
+    .hooksOf('damaged')
+    .slice(n0)
+    .filter((c) => c.source === u && c.dmg?.tags?.includes('kjera:drone'));
   assert.ok(drones.length >= 4, 'both drones stay on the lone enemy');
   const byT = new Map();
   for (const c of drones) (byT.get(c.t) ?? byT.set(c.t, []).get(c.t)).push(c);
@@ -1109,8 +1611,10 @@ test('3_20 耶拉: 心随意动 with a single enemy — both drones lock it and 
   assert.ok(pairs.length >= 2, 'the two drones share a volley');
   for (const v of pairs) approx(v[0].amount, v[1].amount, 1e-9, 'same volley, same scale');
   const full = u.s.atk * u.s.atkScaleMul;
-  const body = h.hooksOf('damaged').slice(n0).filter((c) => c.source === u && c.dmg?.isAttack && !c.dmg.isSkill
-    && Math.abs(c.amount - full) < 1e-4);
+  const body = h
+    .hooksOf('damaged')
+    .slice(n0)
+    .filter((c) => c.source === u && c.dmg?.isAttack && !c.dmg.isSkill && Math.abs(c.amount - full) < 1e-4);
   assert.ok(body.length >= 2, 'body stays at 100% ATK while the drones ramp');
   done(h);
 });
@@ -1119,8 +1623,12 @@ test('精锐 numbers from the golden blackboards (module traits handled by the p
   // 能天使 MAR-X: ×1.1 vs flying (no skill); 诗怀雅 INS-X ×1.3 vs unblocked + 协同作战 ×2.7 aura
   const e1 = 'chess_char_3_01_b';
   const f = makeBattle({
-    defs: { enemies: { enemy_fly: dummy('enemy_fly', { motion: 'FLY' }) } }, timeLimit: 20, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: e1, row: 10, col: 3 }], enemies: [{ key: 'enemy_fly', pos: [10, 5], route: 2 }],
+    defs: { enemies: { enemy_fly: dummy('enemy_fly', { motion: 'FLY' }) } },
+    timeLimit: 20,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [{ chessId: e1, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_fly', pos: [10, 5], route: 2 }],
   });
   const a = f.unit(e1);
   f.run(1.5);
@@ -1130,13 +1638,24 @@ test('精锐 numbers from the golden blackboards (module traits handled by the p
 
   const e3 = 'chess_char_3_03_b';
   const s = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 30, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: e3, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 11, col: 4 }, { chessId: 'chess_char_3_16_a', row: 10, col: 5 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 30,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [
+      { chessId: e3, row: 10, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 11, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 10, col: 5 },
+    ],
     enemies: [{ key: 'enemy_d', pos: [10, 5] }],
   });
-  const sw = s.unit(e3), mate = s.unit(2);
+  const sw = s.unit(e3),
+    mate = s.unit(2);
   s.run(1.5);
-  const hit = s.hooksOf('damaged').filter((c) => c.source === sw && c.dmg?.isAttack).pop();
+  const hit = s
+    .hooksOf('damaged')
+    .filter((c) => c.source === sw && c.dmg?.isAttack)
+    .pop();
   approx(hit.amount, sw.s.atk * TR(e3).atk_scale, 1e-6, 'enemy blocked by the ally in front, not by her');
   fill(sw);
   assert.ok(s.runUntil(() => sw.skill.active, 10));
@@ -1147,12 +1666,18 @@ test('精锐 numbers from the golden blackboards (module traits handled by the p
   // 海霓 / 初雪 UMD-X: 10 % weaken for 2 s on hit
   for (const gid of ['chess_char_3_09_b', 'chess_char_3_14_b']) {
     const w = makeBattle({
-      defs: { enemies: { enemy_d: dummy('enemy_d', { atk: 200 }) } }, timeLimit: 20, hooks: ['statusApplied'],
-      units: [{ chessId: gid, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [10, 4] }],
+      defs: { enemies: { enemy_d: dummy('enemy_d', { atk: 200 }) } },
+      timeLimit: 20,
+      hooks: ['statusApplied'],
+      units: [{ chessId: gid, row: 10, col: 3 }],
+      enemies: [{ key: 'enemy_d', pos: [10, 4] }],
     });
     const x = w.unit(gid);
     w.step();
-    assert.ok(w.runUntil(() => w.enemy('enemy_d').findBuff('weaken'), 5), `${gid} weakens`);
+    assert.ok(
+      w.runUntil(() => w.enemy('enemy_d').findBuff('weaken'), 5),
+      `${gid} weakens`,
+    );
     approx(w.enemy('enemy_d').s.atk, 200 * (1 + TR(gid).atk));
     approx(w.hooksOf('statusApplied').find((c) => c.status === 'weaken' && c.source === x).duration, TR(gid).duration);
     done(w);
@@ -1161,8 +1686,12 @@ test('精锐 numbers from the golden blackboards (module traits handled by the p
   // 松果 RPR-X ×1.6 on the front row; 至简 FUN-Y ramp cap 1.2 and 3 charges
   const e10 = 'chess_char_3_10_b';
   const p = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 20, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: e10, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [10, 4] }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 20,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [{ chessId: e10, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [10, 4] }],
   });
   const pc = p.unit(e10);
   p.run(3);
@@ -1171,25 +1700,45 @@ test('精锐 numbers from the golden blackboards (module traits handled by the p
   done(p);
   const e13 = 'chess_char_3_13_b';
   const m = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 30, hooks: ['damaged'], captureNoisy: true, seed: 5,
-    units: [{ chessId: e13, row: 10, col: 3 }], enemies: [{ key: 'enemy_d', pos: [10, 5] }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 30,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    seed: 5,
+    units: [{ chessId: e13, row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_d', pos: [10, 5] }],
   });
   const ml = m.unit(e13);
   assert.equal(ml.skill.maxCharges, BB(e13).ct);
   m.run(25);
-  const ramps = m.hooksOf('damaged').filter((c) => c.source === ml && c.dmg?.tags.includes('funnel') && !c.dmg.isSkill).map((c) => c.amount / ml.s.atk);
-  assert.ok(ramps.some((v) => Math.abs(v - TR(e13).max_atk_scale) < 1e-6), 'module cap 120 %');
+  const ramps = m
+    .hooksOf('damaged')
+    .filter((c) => c.source === ml && c.dmg?.tags.includes('funnel') && !c.dmg.isSkill)
+    .map((c) => c.amount / ml.s.atk);
+  assert.ok(
+    ramps.some((v) => Math.abs(v - TR(e13).max_atk_scale) < 1e-6),
+    'module cap 120 %',
+  );
   assert.ok(ramps.every((v) => v <= TR(e13).max_atk_scale * TB(e13, 0).atk_scale + 1e-6));
   done(m);
 
   // 瑕光 精锐 heal; 忍冬 SOL-X ATK/DEF while blocking
   const e12 = 'chess_char_3_12_b';
   const g = makeBattle({
-    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 50, bat: 2 }) } }, timeLimit: 30, hooks: ['heal'], captureNoisy: true,
-    units: [{ chessId: e12, row: 10, col: 4 }, { chessId: 'chess_char_3_16_a', row: 11, col: 4 }, { chessId: 'chess_char_3_16_b', row: 12, col: 7 }],
+    defs: { enemies: { enemy_h: dummy('enemy_h', { atk: 50, bat: 2 }) } },
+    timeLimit: 30,
+    hooks: ['heal'],
+    captureNoisy: true,
+    units: [
+      { chessId: e12, row: 10, col: 4 },
+      { chessId: 'chess_char_3_16_a', row: 11, col: 4 },
+      { chessId: 'chess_char_3_16_b', row: 12, col: 7 },
+    ],
     enemies: [{ key: 'enemy_h', pos: [10, 4] }],
   });
-  const bl = g.unit(e12), near = g.unit('chess_char_3_16_a'), far = g.unit('chess_char_3_16_b');
+  const bl = g.unit(e12),
+    near = g.unit('chess_char_3_16_a'),
+    far = g.unit('chess_char_3_16_b');
   g.step();
   near.hp = near.s.maxHp * 0.3;
   far.hp = far.s.maxHp * 0.1;
@@ -1202,7 +1751,10 @@ test('精锐 numbers from the golden blackboards (module traits handled by the p
   done(g);
   const e18 = 'chess_char_3_18_b';
   const v = makeBattle({
-    defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 20, units: [{ chessId: e18, row: 10, col: 4 }], enemies: [{ key: 'enemy_d', pos: [10, 4], time: 1 }],
+    defs: { enemies: { enemy_d: dummy('enemy_d') } },
+    timeLimit: 20,
+    units: [{ chessId: e18, row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_d', pos: [10, 4], time: 1 }],
   });
   const vu = v.unit(e18);
   v.run(0.5);
@@ -1216,8 +1768,17 @@ test('精锐 numbers from the golden blackboards (module traits handled by the p
 test('忍冬 迷彩: after a kill during 隐狐之艺 ranged enemies stop targeting her until the next cast', () => {
   const id = 'chess_char_3_18_a';
   const h = makeBattle({
-    defs: { enemies: { enemy_f: dummy('enemy_f', { hp: 1 }), enemy_r: dummy('enemy_r', { atk: 100, range: 3, applyWay: 'RANGED', bat: 1 }) } }, timeLimit: 60, autoFinish: false,
-    hooks: ['damaged'], captureNoisy: true, units: [{ chessId: id, row: 10, col: 4 }],
+    defs: {
+      enemies: {
+        enemy_f: dummy('enemy_f', { hp: 1 }),
+        enemy_r: dummy('enemy_r', { atk: 100, range: 3, applyWay: 'RANGED', bat: 1 }),
+      },
+    },
+    timeLimit: 60,
+    autoFinish: false,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 4 }],
   });
   const u = h.unit(id);
   h.step();
@@ -1228,23 +1789,43 @@ test('忍冬 迷彩: after a kill during 隐狐之艺 ranged enemies stop target
   assert.ok(u.s.flags.camou);
   h.spawn('enemy_r', { pos: [11, 6] });
   h.run(4);
-  assert.equal(h.hooksOf('damaged').filter((c) => c.target === u && c.source?.defId === 'enemy_r').length, 0, 'not targeted while camouflaged');
+  assert.equal(
+    h.hooksOf('damaged').filter((c) => c.target === u && c.source?.defId === 'enemy_r').length,
+    0,
+    'not targeted while camouflaged',
+  );
   done(h);
 });
 
 test('every tier-3 variant (normal + 精锐) fights and casts in a real battle without content errors', () => {
-  const ids = ds.chessIds().filter((id) => /^chess_char_3_\d+_[ab]$/.test(id)).sort();
+  const ids = ds
+    .chessIds()
+    .filter((id) => /^chess_char_3_\d+_[ab]$/.test(id))
+    .sort();
   assert.equal(ids.length, 42);
   for (const id of ids) {
     const melee = D(id).position === 'MELEE';
     const h = makeBattle({
-      defs: { enemies: { enemy_w: enemyRec({ key: 'enemy_w', hp: 2e4, speed: 1, def: 100, res: 10, atk: 200, bat: 1.5 }), enemy_fl: enemyRec({ key: 'enemy_fl', hp: 5000, speed: 1, motion: 'FLY', atk: 50 }) } },
-      timeLimit: 25, seed: 11, autoFinish: false,
+      defs: {
+        enemies: {
+          enemy_w: enemyRec({ key: 'enemy_w', hp: 2e4, speed: 1, def: 100, res: 10, atk: 200, bat: 1.5 }),
+          enemy_fl: enemyRec({ key: 'enemy_fl', hp: 5000, speed: 1, motion: 'FLY', atk: 50 }),
+        },
+      },
+      timeLimit: 25,
+      seed: 11,
+      autoFinish: false,
       units: [{ chessId: id, row: melee ? 9 : 10, col: 6 }],
-      enemies: [{ key: 'enemy_w', route: 0, count: 4, interval: 3 }, { key: 'enemy_fl', route: 2, time: 2 }],
+      enemies: [
+        { key: 'enemy_w', route: 0, count: 4, interval: 3 },
+        { key: 'enemy_fl', route: 2, time: 2 },
+      ],
     });
     const u = h.unit(id);
-    for (let t = 0; t < 20; t++) { h.run(1); if (t % 5 === 1 && u.alive && u.skill.kind !== 'passive') u.skill.gainSp(u.skill.spCost, 'test'); }
+    for (let t = 0; t < 20; t++) {
+      h.run(1);
+      if (t % 5 === 1 && u.alive && u.skill.kind !== 'passive') u.skill.gainSp(u.skill.spCost, 'test');
+    }
     if (u.skill.kind === 'passive') assert.ok(u.skill.active, `${id} passive on`);
     else assert.ok(u.skill.activations >= 1, `${id} cast (${u.skill.activations})`);
     assert.ok(u.stats.dmg > 0 || u.skill.spec.attack?.noAttack, `${id} dealt damage`);
@@ -1255,12 +1836,24 @@ test('every tier-3 variant (normal + 精锐) fights and casts in a real battle w
 test('忍冬 追凶 never feeds on itself: a hit turned into HP loss credited to her (频次-style enemy) adds one bonus, no recursion', () => {
   const id = 'chess_char_3_18_a';
   const h = makeBattle({
-    defs: { enemies: { enemy_times: dummy('enemy_times', { hp: 1000 }) } }, timeLimit: 30, hooks: ['damaged'], captureNoisy: true,
-    units: [{ chessId: id, row: 10, col: 4 }], enemies: [{ key: 'enemy_times', pos: [10, 5] }],
+    defs: { enemies: { enemy_times: dummy('enemy_times', { hp: 1000 }) } },
+    timeLimit: 30,
+    hooks: ['damaged'],
+    captureNoisy: true,
+    units: [{ chessId: id, row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_times', pos: [10, 5] }],
     // every phys/arts instance on this enemy is cancelled and replaced by 1 HP of HP loss credited to the attacker
-    setup: (b) => b.on('hit', (c) => {
-      if (c.target.defId === 'enemy_times' && (c.dmg.type === 'phys' || c.dmg.type === 'arts')) { c.dmg.cancel = true; b.loseHp(c.target, 1, { source: c.source }); }
-    }, { priority: 100 }),
+    setup: (b) =>
+      b.on(
+        'hit',
+        (c) => {
+          if (c.target.defId === 'enemy_times' && (c.dmg.type === 'phys' || c.dmg.type === 'arts')) {
+            c.dmg.cancel = true;
+            b.loseHp(c.target, 1, { source: c.source });
+          }
+        },
+        { priority: 100 },
+      ),
   });
   const u = h.unit(id);
   h.run(5);

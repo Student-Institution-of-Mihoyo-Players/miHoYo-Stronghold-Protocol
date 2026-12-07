@@ -32,8 +32,22 @@ export const DATA_DIR = path.join(ROOT, 'data');
 
 /** Files the game expects (a warning lists the missing ones). */
 export const DATA_FILES = Object.freeze([
-  'config', 'chess', 'bonds', 'garrisons', 'items', 'bands', 'effects', 'choices',
-  'enemies', 'factions', 'waves', 'stages', 'bosses', 'tokens', 'assets', 'backups',
+  'config',
+  'chess',
+  'bonds',
+  'garrisons',
+  'items',
+  'bands',
+  'effects',
+  'choices',
+  'enemies',
+  'factions',
+  'waves',
+  'stages',
+  'bosses',
+  'tokens',
+  'assets',
+  'backups',
 ]);
 
 /**
@@ -71,8 +85,11 @@ export function loadData(dir = DATA_DIR, { log = console, expected = DATA_FILES 
   const out = {};
   let names = [];
   try {
-    names = fs.readdirSync(dir, { withFileTypes: true })
-      .filter((d) => d.isFile() && d.name.toLowerCase().endsWith('.json') && !UNLOADED_DATA.includes(d.name.toLowerCase()))
+    names = fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter(
+        (d) => d.isFile() && d.name.toLowerCase().endsWith('.json') && !UNLOADED_DATA.includes(d.name.toLowerCase()),
+      )
       .map((d) => d.name)
       .sort();
   } catch (e) {
@@ -168,7 +185,8 @@ export function resetVersionData() {
  * @returns {Readonly<Record<string, any>>}
  */
 export function setData(data) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('setData: a data object { <file>: record map } is required');
+  if (!data || typeof data !== 'object' || Array.isArray(data))
+    throw new TypeError('setData: a data object { <file>: record map } is required');
   singleton = deepFreeze(data);
   return singleton;
 }
@@ -179,8 +197,17 @@ export function setData(data) {
 
 /** Data files that are `{ [id]: record }` maps, with the getter name exported for each. */
 export const INDEXED_FILES = Object.freeze({
-  chess: 'getChess', bonds: 'getBond', garrisons: 'getGarrison', items: 'getItem', bands: 'getBand',
-  effects: 'getEffect', enemies: 'getEnemy', waves: 'getWave', stages: 'getStage', bosses: 'getBoss', tokens: 'getToken',
+  chess: 'getChess',
+  bonds: 'getBond',
+  garrisons: 'getGarrison',
+  items: 'getItem',
+  bands: 'getBand',
+  effects: 'getEffect',
+  enemies: 'getEnemy',
+  waves: 'getWave',
+  stages: 'getStage',
+  bosses: 'getBoss',
+  tokens: 'getToken',
 });
 
 /** Own-property record lookup in a plain-object map; null for anything else. */

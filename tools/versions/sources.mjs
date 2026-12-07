@@ -35,7 +35,8 @@ export const SOURCES = Object.freeze({
 export function sourceOfProfile(profile) {
   const name = profile.source ?? 'kengxxiao';
   const src = SOURCES[name];
-  if (!src) throw new Error(`unknown gamedata source ${JSON.stringify(name)} (known: ${Object.keys(SOURCES).join(', ')})`);
+  if (!src)
+    throw new Error(`unknown gamedata source ${JSON.stringify(name)} (known: ${Object.keys(SOURCES).join(', ')})`);
   return src;
 }
 
@@ -51,7 +52,11 @@ const isEmptyObject = (v) => v !== null && typeof v === 'object' && !Array.isArr
 function keyKinds(root, withEmpty) {
   const byKey = new Map();
   const byDepth = new Map();
-  const add = (map, k, kind) => { const s = map.get(k) || { arr: 0, obj: 0, nul: 0 }; s[kind]++; map.set(k, s); };
+  const add = (map, k, kind) => {
+    const s = map.get(k) || { arr: 0, obj: 0, nul: 0 };
+    s[kind]++;
+    map.set(k, s);
+  };
   const walk = (node, depth) => {
     if (!node || typeof node !== 'object') return;
     const isArr = Array.isArray(node);
@@ -75,13 +80,15 @@ function keyKinds(root, withEmpty) {
 }
 
 /** 'arr' / 'obj' when a count names one of the two only, 'nul' when it saw nulls only, else null. */
-const decisive = (s) => (!s ? null : s.arr && !s.obj ? 'arr' : s.obj && !s.arr ? 'obj' : !s.arr && !s.obj && s.nul ? 'nul' : null);
+const decisive = (s) =>
+  !s ? null : s.arr && !s.obj ? 'arr' : s.obj && !s.arr ? 'obj' : !s.arr && !s.obj && s.nul ? 'nul' : null;
 
 /** 'arr' / 'obj' when two or more non-empty values of a parent are all lists or all objects, else null. */
 function siblingKind(parent) {
   const s = { arr: 0, obj: 0 };
   for (const v of Object.values(parent)) {
-    if (Array.isArray(v) ? v.length : v && typeof v === 'object' && !isEmptyObject(v)) s[Array.isArray(v) ? 'arr' : 'obj']++;
+    if (Array.isArray(v) ? v.length : v && typeof v === 'object' && !isEmptyObject(v))
+      s[Array.isArray(v) ? 'arr' : 'obj']++;
   }
   return s.arr + s.obj >= 2 ? decisive(s) : null;
 }
@@ -108,16 +115,29 @@ export function normalizeMirror(rel, obj, refs = []) {
   const ref = { byKey: new Map(), byDepth: new Map() };
   for (const r of refs) {
     const k = keyKinds(r, true);
-    for (const [name, map] of [['byKey', k.byKey], ['byDepth', k.byDepth]]) {
-      for (const [key, s] of map) { const t = ref[name].get(key) || { arr: 0, obj: 0, nul: 0 }; t.arr += s.arr; t.obj += s.obj; t.nul += s.nul; ref[name].set(key, t); }
+    for (const [name, map] of [
+      ['byKey', k.byKey],
+      ['byDepth', k.byDepth],
+    ]) {
+      for (const [key, s] of map) {
+        const t = ref[name].get(key) || { arr: 0, obj: 0, nul: 0 };
+        t.arr += s.arr;
+        t.obj += s.obj;
+        t.nul += s.nul;
+        ref[name].set(key, t);
+      }
     }
   }
   const unresolved = [];
   const isTable = (name) => /(Dict|Map)$/.test(name);
-  const kindOf = (k, depth, parent, parentKey) => (isTable(parentKey) ? siblingKind(parent) : null)
-    ?? decisive(own.byDepth.get(`${depth}:${k}`)) ?? decisive(own.byKey.get(k))
-    ?? decisive(ref.byDepth.get(`${depth}:${k}`)) ?? decisive(ref.byKey.get(k))
-    ?? siblingKind(parent) ?? (isTable(k) ? 'obj' : null);
+  const kindOf = (k, depth, parent, parentKey) =>
+    (isTable(parentKey) ? siblingKind(parent) : null) ??
+    decisive(own.byDepth.get(`${depth}:${k}`)) ??
+    decisive(own.byKey.get(k)) ??
+    decisive(ref.byDepth.get(`${depth}:${k}`)) ??
+    decisive(ref.byKey.get(k)) ??
+    siblingKind(parent) ??
+    (isTable(k) ? 'obj' : null);
   const walk = (node, depth, path, nodeKey) => {
     if (!node || typeof node !== 'object') return;
     const isArr = Array.isArray(node);

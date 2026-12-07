@@ -45,7 +45,12 @@ export function rehearsalSpecsAreOfficial(specs) {
  *   (default: the browser singleton; its `ensureSim()` warms and caches it), `createWorker` = the Worker factory (tests)
  * @returns {null | { pending: () => number, clear: () => void, dispose: () => void }} null without a socket, or in Node
  */
-export function installRehearsal({ net, runner = battleRunner, createWorker = () => new Worker(WORKER_URL, { type: 'module' }), log = console } = {}) {
+export function installRehearsal({
+  net,
+  runner = battleRunner,
+  createWorker = () => new Worker(WORKER_URL, { type: 'module' }),
+  log = console,
+} = {}) {
   if (!net || typeof net.on !== 'function' || !runner || typeof runner.ensureSim !== 'function') return null;
   /** The tasks waiting for the worker, oldest first. */
   const queue = [];
@@ -65,19 +70,27 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
   };
 
   /** Give one worker instance the page's simulation data (once): its frozen /data/*.json as the runner loaded them. */
-  const sendData = (inst) => runner.ensureSim().then((sim) => {
-    // official data only: a content-set load names its `cs` and may carry scripts this worker must not run
-    if (!sim || !sim.raw || (typeof sim.cs === 'string' && sim.cs !== '')) throw new Error('no official simulation data');
-    if (w !== inst) return; // the instance was dropped while the data loaded: nothing is posted into it
-    inst.port.postMessage({ t: 'data', raw: sim.raw });
-    inst.data = true;
-  });
+  const sendData = (inst) =>
+    runner.ensureSim().then((sim) => {
+      // official data only: a content-set load names its `cs` and may carry scripts this worker must not run
+      if (!sim || !sim.raw || (typeof sim.cs === 'string' && sim.cs !== ''))
+        throw new Error('no official simulation data');
+      if (w !== inst) return; // the instance was dropped while the data loaded: nothing is posted into it
+      inst.port.postMessage({ t: 'data', raw: sim.raw });
+      inst.data = true;
+    });
 
   /** Terminate the live worker (the only way to stop a simulation already running in it) and forget it. */
   const killWorker = () => {
     const dead = w;
     w = null;
-    if (dead) { try { dead.port.terminate(); } catch { /* ignore */ } }
+    if (dead) {
+      try {
+        dead.port.terminate();
+      } catch {
+        /* ignore */
+      }
+    }
     return dead;
   };
 
@@ -106,28 +119,41 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
     }
     inst.port.onmessage = (ev) => onWorkerMessage(inst, ev && ev.data);
     // a late error of a worker that was already dropped (its task was cancelled) says nothing about the live one
-    inst.port.onerror = (ev) => { if (w === inst) failWorker('worker failed', ev && ev.message); };
+    inst.port.onerror = (ev) => {
+      if (w === inst) failWorker('worker failed', ev && ev.message);
+    };
     w = inst;
     return inst;
   }
 
   /** Hand one task to a worker whose script has run: the data first (once per instance), then the task itself. */
   function sendTask(inst, task) {
-    Promise.resolve(inst.data ? null : sendData(inst)).then(() => {
-      if (w !== inst || inst.task !== task) return;
-      inst.port.postMessage({ t: 'rehearsal', taskId: task.id, playerId: task.playerId, cap: task.cap, specs: task.specs, ...(task.limits ? { limits: task.limits } : {}) });
-    }, (err) => {
-      log.warn?.('[rehearsal] simulation data unavailable', err);
-      if (w !== inst || inst.task !== task) return;
-      inst.task = null;
-      answer(task, { error: true });
-      pump();
-    });
+    Promise.resolve(inst.data ? null : sendData(inst)).then(
+      () => {
+        if (w !== inst || inst.task !== task) return;
+        inst.port.postMessage({
+          t: 'rehearsal',
+          taskId: task.id,
+          playerId: task.playerId,
+          cap: task.cap,
+          specs: task.specs,
+          ...(task.limits ? { limits: task.limits } : {}),
+        });
+      },
+      (err) => {
+        log.warn?.('[rehearsal] simulation data unavailable', err);
+        if (w !== inst || inst.task !== task) return;
+        inst.task = null;
+        answer(task, { error: true });
+        pump();
+      },
+    );
   }
 
   function onWorkerMessage(inst, msg) {
     if (!msg || w !== inst) return; // a late message of a worker that was dropped
-    if (msg.t === 'ready') { // only now can the worker receive anything: the waiting task finally goes out
+    if (msg.t === 'ready') {
+      // only now can the worker receive anything: the waiting task finally goes out
       inst.ready = true;
       if (inst.task) sendTask(inst, inst.task);
       return;
@@ -136,7 +162,10 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
     if (!task || msg.taskId !== task.id) return; // an answer to a task the server already took over
     inst.task = null;
     if (msg.t === 'done' && Number.isInteger(msg.choice)) answer(task, { choice: msg.choice });
-    else { log.warn?.('[rehearsal] the task failed', msg && msg.message); answer(task, { error: true }); }
+    else {
+      log.warn?.('[rehearsal] the task failed', msg && msg.message);
+      answer(task, { error: true });
+    }
     pump();
   }
 
@@ -146,18 +175,38 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
     const task = queue.shift();
     if (!task) return;
     const inst = startWorker();
-    if (!inst) { answer(task, { error: true }); return; } // no module Worker: failWorker answered the rest of the queue
+    if (!inst) {
+      answer(task, { error: true });
+      return;
+    } // no module Worker: failWorker answered the rest of the queue
     inst.task = task;
     if (inst.ready) sendTask(inst, task); // else it waits for the worker's ready
   }
 
   /** A task from the match (its own validation: the server's frames are trusted, but a shape check keeps the worker safe). */
   function onTask(msg) {
-    if (!msg || typeof msg !== 'object' || typeof msg.taskId !== 'string' || typeof msg.playerId !== 'string'
-      || !Number.isFinite(msg.cap) || !Array.isArray(msg.specs)) return;
-    const task = { id: msg.taskId, playerId: msg.playerId, cap: msg.cap, specs: msg.specs, limits: msg.limits, settled: false };
+    if (
+      !msg ||
+      typeof msg !== 'object' ||
+      typeof msg.taskId !== 'string' ||
+      typeof msg.playerId !== 'string' ||
+      !Number.isFinite(msg.cap) ||
+      !Array.isArray(msg.specs)
+    )
+      return;
+    const task = {
+      id: msg.taskId,
+      playerId: msg.playerId,
+      cap: msg.cap,
+      specs: msg.specs,
+      limits: msg.limits,
+      settled: false,
+    };
     // past the queue, or a spec that names a content set: answer now, so the server rehearses on its own data
-    if (broken || queue.length >= MAX_PENDING_TASKS || !rehearsalSpecsAreOfficial(msg.specs)) { answer(task, { error: true }); return; }
+    if (broken || queue.length >= MAX_PENDING_TASKS || !rehearsalSpecsAreOfficial(msg.specs)) {
+      answer(task, { error: true });
+      return;
+    }
     queue.push(task);
     pump();
   }

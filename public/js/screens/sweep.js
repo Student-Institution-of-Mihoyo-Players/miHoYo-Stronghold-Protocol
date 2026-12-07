@@ -21,7 +21,14 @@
 import { useMemo, useState } from '../../vendor/hooks.module.js';
 import { html, Button, Icon, Modal, TierChip, roman } from '../ui/components.js';
 import { Img, RichText, GIcon } from '../ui/gameComponents.js';
-import { bondIconUrl, bandIconUrl, enemyIconUrl, factionIconUrl, chessAvatarUrl, itemIconUrl } from '../ui/assetUrls.js';
+import {
+  bondIconUrl,
+  bandIconUrl,
+  enemyIconUrl,
+  factionIconUrl,
+  chessAvatarUrl,
+  itemIconUrl,
+} from '../ui/assetUrls.js';
 import { attackInterval, fmtNum } from '../ui/gameLogic.js';
 import { abilityRows } from '../ui/abilityLines.js';
 import { data, useData } from '../data.js';
@@ -79,8 +86,13 @@ export function enemyGrade(key, v, levels = data.get('factions')?.handbookLevels
 export function codexEnemies(list) {
   const seen = new Set();
   const out = [];
-  const num = (k) => { const m = /enemy_(\d+)/.exec(k || ''); return m ? Number(m[1]) : 1e9; };
-  for (const e of [...(Array.isArray(list) ? list : [])].sort((a, b) => num(a?.key) - num(b?.key) || String(a?.key).localeCompare(String(b?.key)))) {
+  const num = (k) => {
+    const m = /enemy_(\d+)/.exec(k || '');
+    return m ? Number(m[1]) : 1e9;
+  };
+  for (const e of [...(Array.isArray(list) ? list : [])].sort(
+    (a, b) => num(a?.key) - num(b?.key) || String(a?.key).localeCompare(String(b?.key)),
+  )) {
     if (!e || typeof e.key !== 'string' || e.tokenOnly) continue;
     const id = e.handbookIndex ? `${e.handbookIndex}|${e.name}` : e.key;
     if (seen.has(id)) continue;
@@ -93,7 +105,8 @@ export function codexEnemies(list) {
 /** Unique enemy keys of a boss: the leader, then its escorts (every template). @param {any} boss bosses.json record */
 export function bossEnemyKeys(boss) {
   const keys = [boss?.enemyKey];
-  for (const list of Object.values(boss?.escortsByTemplate || {})) for (const e of Array.isArray(list) ? list : []) keys.push(e?.key);
+  for (const list of Object.values(boss?.escortsByTemplate || {}))
+    for (const e of Array.isArray(list) ? list : []) keys.push(e?.key);
   return [...new Set(keys.filter((k) => typeof k === 'string' && k))];
 }
 
@@ -115,13 +128,20 @@ export function equipReportOn(config) {
  * @returns {{ tier: number, items: { item: any, golden: any | null }[] }[]}
  */
 export function equipReportGroups(items) {
-  const list = (Array.isArray(items) ? items : (items && typeof items === 'object' ? Object.values(items) : []))
-    .filter((it) => it && typeof it === 'object');
+  const list = (Array.isArray(items) ? items : items && typeof items === 'object' ? Object.values(items) : []).filter(
+    (it) => it && typeof it === 'object',
+  );
   const byId = new Map();
   for (const it of list) if (typeof it.id === 'string' && it.id) byId.set(it.id, it);
   const sortId = (it) => (Number.isFinite(it.shopSortId) ? it.shopSortId : 1e9);
-  const base = list.filter((it) => it.itemType === 'EQUIP' && it.isGolden !== true
-    && typeof it.id === 'string' && it.id && EQUIP_TIERS.includes(it.tier));
+  const base = list.filter(
+    (it) =>
+      it.itemType === 'EQUIP' &&
+      it.isGolden !== true &&
+      typeof it.id === 'string' &&
+      it.id &&
+      EQUIP_TIERS.includes(it.tier),
+  );
   base.sort((a, b) => a.tier - b.tier || sortId(a) - sortId(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const groups = [];
   for (const tier of EQUIP_TIERS) {
@@ -185,9 +205,12 @@ function EnemyThumb({ e, m, on = false, onClick = null, size = 'sm' }) {
 
 function BondPanel({ bond, m, notOwned }) {
   const off = new Set(Array.isArray(notOwned) ? notOwned : []);
-  const ids = Array.isArray(bond.visibleMembers) && bond.visibleMembers.length ? bond.visibleMembers : (bond.members || []);
-  const members = ids.map((id) => data.lookup('chess', id)).filter(Boolean)
-    .sort((a, b) => (b.tier - a.tier) || ((a.shopSortId ?? 0) - (b.shopSortId ?? 0)));
+  const ids =
+    Array.isArray(bond.visibleMembers) && bond.visibleMembers.length ? bond.visibleMembers : bond.members || [];
+  const members = ids
+    .map((id) => data.lookup('chess', id))
+    .filter(Boolean)
+    .sort((a, b) => b.tier - a.tier || (a.shopSortId ?? 0) - (b.shopSortId ?? 0));
   const anyOff = members.some((c) => off.has(c.chessId));
   const steps = Array.isArray(bond.thresholds) ? bond.thresholds.filter((n) => Number.isFinite(n)) : [];
   return html`<div class="sw-detail">
@@ -199,33 +222,49 @@ function BondPanel({ bond, m, notOwned }) {
       <span class="sw-kind">${bond.isCore ? t('核心盟约') : t('附加盟约')}</span>
     </div>
     <div class="sw-text"><${RichText} as="p" text=${bond.descRaw || bond.desc || ''} /></div>
-    ${members.length ? html`<div class="sw-box">
+    ${
+      members.length
+        ? html`<div class="sw-box">
       <div class="sw-box__head">
         <span class="sw-box__k"><${Icon} name="user" />${t('对应干员')}<small class="num">${members.length}</small></span>
         ${anyOff ? html`<span class="sw-box__note"><span class="sw-box__swap" aria-hidden="true">⇄</span>${t('未持有的干员由替补干员上场')}</span>` : null}
       </div>
-      <div class="sw-ops">${members.map((c) => html`<span key=${c.chessId} class=${cx('sw-op', `sw-op--t${c.tier}`, off.has(c.chessId) && 'is-standin')}
+      <div class="sw-ops">${members.map(
+        (c) => html`<span key=${c.chessId} class=${cx('sw-op', `sw-op--t${c.tier}`, off.has(c.chessId) && 'is-standin')}
           title=${c.name}>
         <${Img} src=${chessAvatarUrl(m, c)} fallback=${html`<span class="sw-op__txt">${[...(c.name || '?')][0]}</span>`} />
         <span class="sw-op__tier">${roman(c.tier)}</span>
         ${off.has(c.chessId) ? html`<span class="sw-op__sub">${t('替补')}</span>` : null}
-      </span>`)}</div>
-    </div>` : null}
+      </span>`,
+      )}</div>
+    </div>`
+        : null
+    }
   </div>`;
 }
 
 function BondsTab({ m, sel, onSel }) {
-  const all = (data.list('bonds') || []).filter((b) => b && b.bondId).sort((a, b) => (a.identifier ?? 99) - (b.identifier ?? 99));
+  const all = (data.list('bonds') || [])
+    .filter((b) => b && b.bondId)
+    .sort((a, b) => (a.identifier ?? 99) - (b.identifier ?? 99));
   const sections = [
     { id: 'core', name: t('核心盟约'), glyph: html`<${GIcon} name="flag" />`, items: all.filter((b) => b.isCore) },
     { id: 'extra', name: t('附加盟约'), glyph: html`<${Icon} name="link" />`, items: all.filter((b) => !b.isCore) },
   ];
-  return sections.map((s) => s.items.length ? html`<${Section} key=${s.id} name=${s.name} glyph=${s.glyph} count=${s.items.length}>
-    ${s.items.map((b) => html`<${Tile} key=${b.bondId} kind="bond" on=${sel === b.bondId} onClick=${() => onSel(b.bondId)} title=${b.name}>
+  return sections.map((s) =>
+    s.items.length
+      ? html`<${Section} key=${s.id} name=${s.name} glyph=${s.glyph} count=${s.items.length}>
+    ${s.items.map(
+      (
+        b,
+      ) => html`<${Tile} key=${b.bondId} kind="bond" on=${sel === b.bondId} onClick=${() => onSel(b.bondId)} title=${b.name}>
       <span class="sw-disc"><${Img} src=${bondIconUrl(m, b.bondId)} fallback=${html`<span class="sw-disc__txt">${[...(b.name || '?')][0]}</span>`} /></span>
       <span class="sw-tile__cap">${b.name}</span>
-    <//>`)}
-  <//>` : null);
+    <//>`,
+    )}
+  <//>`
+      : null,
+  );
 }
 
 // ---- 策略报告 ----------------------------------------------------------------------------------------------------------
@@ -243,36 +282,59 @@ function BandPanel({ band, m }) {
     <div class="sw-text">
       ${band.effectName ? html`<h4 class="sw-text__h">${band.effectName}</h4>` : null}
       <${RichText} as="p" text=${band.descRaw || band.desc || ''} />
-      ${bonds.length ? html`<p class="sw-text__bonds">${t('相关盟约')}${bonds.map((b) => html`<span key=${b.bondId} class="sw-chip">
-        <${Img} src=${bondIconUrl(m, b.bondId)} />${b.name}</span>`)}</p>` : null}
+      ${
+        bonds.length
+          ? html`<p class="sw-text__bonds">${t('相关盟约')}${bonds.map(
+              (b) => html`<span key=${b.bondId} class="sw-chip">
+        <${Img} src=${bondIconUrl(m, b.bondId)} />${b.name}</span>`,
+            )}</p>`
+          : null
+      }
     </div>
   </div>`;
 }
 
 function BandsTab({ m, sel, onSel }) {
-  const all = (data.list('bands') || []).filter((b) => b && b.bandId).sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99));
+  const all = (data.list('bands') || [])
+    .filter((b) => b && b.bandId)
+    .sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99));
   return html`<${Section} name=${t('策略')} glyph=${html`<${Icon} name="rook" />`} count=${all.length}>
-    ${all.map((b) => html`<${Tile} key=${b.bandId} kind="band" on=${sel === b.bandId} onClick=${() => onSel(b.bandId)} title=${b.name}>
+    ${all.map(
+      (
+        b,
+      ) => html`<${Tile} key=${b.bandId} kind="band" on=${sel === b.bandId} onClick=${() => onSel(b.bandId)} title=${b.name}>
       <span class="sw-face"><${Img} src=${bandIconUrl(m, b.bandId)} fallback=${html`<span class="sw-face__txt">${[...(b.name || '?')][0]}</span>`} /></span>
       <span class="sw-tile__cap">${b.name}</span>
       <span class="sw-tile__hp num" title=${t('初始生命值')}>${b.totalHp}</span>
-    <//>`)}
+    <//>`,
+    )}
   <//>`;
 }
 
 // ---- 敌方资料 ----------------------------------------------------------------------------------------------------------
 
 /** The enemies tab's entries: { kind: 'boss'|'type', id }. */
-const bossList = () => (data.list('bosses') || []).filter((b) => b && b.bossId && !b.hidden).sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99));
-const typeList = () => Object.values(data.get('factions')?.types || {}).filter((f) => f && f.type).sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99));
-const typeKeys = (f) => [...new Set([...(Array.isArray(f?.pool) ? f.pool : []), ...(Array.isArray(f?.entries) ? f.entries : [])])];
+const bossList = () =>
+  (data.list('bosses') || [])
+    .filter((b) => b && b.bossId && !b.hidden)
+    .sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99));
+const typeList = () =>
+  Object.values(data.get('factions')?.types || {})
+    .filter((f) => f && f.type)
+    .sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99));
+const typeKeys = (f) => [
+  ...new Set([...(Array.isArray(f?.pool) ? f.pool : []), ...(Array.isArray(f?.entries) ? f.entries : [])]),
+];
 
 function EnemyPanel({ sel, m, onCodex }) {
   if (sel.kind === 'boss') {
     const boss = data.lookup('bosses', sel.id);
     if (!boss) return null;
     const e = data.lookup('enemies', boss.enemyKey);
-    const escorts = bossEnemyKeys(boss).slice(1).map((k) => data.lookup('enemies', k)).filter(Boolean);
+    const escorts = bossEnemyKeys(boss)
+      .slice(1)
+      .map((k) => data.lookup('enemies', k))
+      .filter(Boolean);
     return html`<div class="sw-detail">
       <${Hero} src=${enemyIconUrl(m, boss.enemyKey)} art=${true} name=${boss.name} fallback=${html`<${GIcon} name="skull" />`} />
       <div class="sw-text"><${RichText} as="p" text=${e?.descRaw || e?.desc || ''} /></div>
@@ -291,7 +353,9 @@ function EnemyPanel({ sel, m, onCodex }) {
   }
   const f = data.get('factions')?.types?.[sel.id];
   if (!f) return null;
-  const list = typeKeys(f).map((k) => data.lookup('enemies', k)).filter(Boolean);
+  const list = typeKeys(f)
+    .map((k) => data.lookup('enemies', k))
+    .filter(Boolean);
   const keys = codexEnemies(list).map((e) => e.key);
   const shown = keys.map((k) => data.lookup('enemies', k));
   return html`<div class="sw-detail">
@@ -315,16 +379,24 @@ function EnemiesTab({ m, sel, onSel, onCodex }) {
   const total = codexEnemies(data.list('enemies') || []).length;
   return html`
     <${Section} name=${t('领袖')} glyph=${html`<${GIcon} name="skull" />`} count=${bosses.length}>
-      ${bosses.map((b) => html`<${Tile} key=${b.bossId} kind="boss" on=${sel.kind === 'boss' && sel.id === b.bossId} onClick=${() => onSel({ kind: 'boss', id: b.bossId })} title=${b.name}>
+      ${bosses.map(
+        (
+          b,
+        ) => html`<${Tile} key=${b.bossId} kind="boss" on=${sel.kind === 'boss' && sel.id === b.bossId} onClick=${() => onSel({ kind: 'boss', id: b.bossId })} title=${b.name}>
         <span class="sw-art"><${Img} src=${enemyIconUrl(m, b.enemyKey)} fallback=${html`<${GIcon} name="skull" />`} /></span>
         <span class="sw-tile__cap">${b.name}</span>
-      <//>`)}
+      <//>`,
+      )}
     <//>
     <${Section} name=${t('战术特训敌人')} glyph=${html`<${GIcon} name="target" />`} count=${types.length}>
-      ${types.map((f) => html`<${Tile} key=${f.type} kind="type" on=${sel.kind === 'type' && sel.id === f.type} onClick=${() => onSel({ kind: 'type', id: f.type })} title=${f.name}>
+      ${types.map(
+        (
+          f,
+        ) => html`<${Tile} key=${f.type} kind="type" on=${sel.kind === 'type' && sel.id === f.type} onClick=${() => onSel({ kind: 'type', id: f.type })} title=${f.name}>
         <span class="sw-glyph"><${Img} src=${factionIconUrl(m, f.icon)} fallback=${html`<${GIcon} name="target" />`} /></span>
         <span class="sw-tile__cap">${String(f.name || f.type).replace(t('特训敌人·'), '')}</span>
-      <//>`)}
+      <//>`,
+      )}
     <//>
     <button type="button" class="sw-allcodex" onClick=${() => onCodex({ title: null, keys: null, key: null })}>
       <${GIcon} name="skull" /><span><b>${t('敌方图鉴')}</b><small>${t('全部 {n} 种敌人 · 评级与实际数值', { n: total })}</small></span><${Icon} name="chevronRight" />
@@ -334,17 +406,21 @@ function EnemiesTab({ m, sel, onSel, onCodex }) {
 // ---- the enemy codex ---------------------------------------------------------------------------------------------------
 
 const STAT_ROWS = [
-  ['maxHp', N_('生命值'), 'plus'], ['moveSpeed', N_('移动速度'), 'chevrons'],
-  ['atk', N_('攻击力'), 'sword'], ['interval', N_('攻击间隔'), 'hourglass'],
-  ['def', N_('防御力'), 'shield'], ['elementRes', N_('元素抗性'), 'snow'],
-  ['res', N_('法术抗性'), 'bolt'], ['elementDmgRes', N_('损伤抵抗'), 'warn'],
+  ['maxHp', N_('生命值'), 'plus'],
+  ['moveSpeed', N_('移动速度'), 'chevrons'],
+  ['atk', N_('攻击力'), 'sword'],
+  ['interval', N_('攻击间隔'), 'hourglass'],
+  ['def', N_('防御力'), 'shield'],
+  ['elementRes', N_('元素抗性'), 'snow'],
+  ['res', N_('法术抗性'), 'bolt'],
+  ['elementDmgRes', N_('损伤抵抗'), 'warn'],
 ];
 
 function statValue(e, key) {
   const s = e?.stats || {};
   if (key === 'interval' || key === 'atk') {
     if (e?.applyWay === 'NONE' && !(Number(s.atk) > 0)) return null; // never attacks
-    return key === 'atk' ? s.atk ?? 0 : attackInterval(s.bat, s.aspd);
+    return key === 'atk' ? (s.atk ?? 0) : attackInterval(s.bat, s.aspd);
   }
   if (key === 'moveSpeed') return Number(s.moveSpeed) > 0 ? s.moveSpeed : null;
   return s[key] ?? 0;
@@ -360,9 +436,16 @@ function CodexDetail({ e, m }) {
   const s = e.stats || {};
   const factions = data.get('factions')?.types || {};
   const types = (Array.isArray(e.acTypes) ? e.acTypes : e.acType ? [e.acType] : []).filter((k) => factions[k]);
-  const imm = Object.entries(s.immunities || {}).filter(([, v]) => v).map(([k]) => ({ stun: t('晕眩'), silence: t('沉默'), sleep: t('沉睡'), frozen: t('冻结'), levitate: t('浮空') }[k] || k));
+  const imm = Object.entries(s.immunities || {})
+    .filter(([, v]) => v)
+    .map(
+      ([k]) =>
+        ({ stun: t('晕眩'), silence: t('沉默'), sleep: t('沉睡'), frozen: t('冻结'), levitate: t('浮空') })[k] || k,
+    );
   const abil = abilityRows(e.abilities, false);
-  const dmg = (Array.isArray(s.dmgTypes) && s.dmgTypes.length ? s.dmgTypes : [s.dmgType]).filter((k) => DMG[k]).map((k) => t(DMG[k]));
+  const dmg = (Array.isArray(s.dmgTypes) && s.dmgTypes.length ? s.dmgTypes : [s.dmgType])
+    .filter((k) => DMG[k])
+    .map((k) => t(DMG[k]));
   return html`<div class="sw-cd" key=${e.key}>
     <div class="sw-cd__head">
       <span class="sw-cd__cat">${t(RANK[e.rank] || RANK.NORMAL)}${s.motion === 'FLY' ? ` · ${t('空中')}` : ''}</span>
@@ -395,7 +478,12 @@ function CodexDetail({ e, m }) {
   </div>`;
 }
 
-const RANK_TABS = [['all', N_('全部')], ['NORMAL', N_('普通')], ['ELITE', N_('精英')], ['BOSS', N_('领袖')]];
+const RANK_TABS = [
+  ['all', N_('全部')],
+  ['NORMAL', N_('普通')],
+  ['ELITE', N_('精英')],
+  ['BOSS', N_('领袖')],
+];
 
 /** The enemy codex over the report: a list at the left, the detail at the right. */
 function EnemyCodex({ open, m, onClose }) {
@@ -406,10 +494,21 @@ function EnemyCodex({ open, m, onClose }) {
   const all = useMemo(() => codexEnemies(data.list('enemies') || []), [data.get('enemies')]);
   const pool = scope ? scope.map((k) => data.lookup('enemies', k)).filter(Boolean) : all;
   const needle = q.trim().toLowerCase();
-  const list = pool.filter((e) => (rank === 'all' || e.rank === rank)
-    && (!needle || String(e.name || '').toLowerCase().includes(needle) || String(e.handbookIndex || '').toLowerCase().includes(needle)));
+  const list = pool.filter(
+    (e) =>
+      (rank === 'all' || e.rank === rank) &&
+      (!needle ||
+        String(e.name || '')
+          .toLowerCase()
+          .includes(needle) ||
+        String(e.handbookIndex || '')
+          .toLowerCase()
+          .includes(needle)),
+  );
   const cur = list.find((e) => e.key === sel) || list[0] || null;
-  const counts = Object.fromEntries(RANK_TABS.map(([k]) => [k, pool.filter((e) => k === 'all' || e.rank === k).length]));
+  const counts = Object.fromEntries(
+    RANK_TABS.map(([k]) => [k, pool.filter((e) => k === 'all' || e.rank === k).length]),
+  );
   return html`<${Modal} open=${true} onClose=${onClose} class="sw-codex" veilClass="sw-veil" closeOnBackdrop=${false}>
     <div class="sw-codex__top">
       <button type="button" class="sw-back" onClick=${onClose} aria-label=${t('返回')} title=${t('返回 (Esc)')}><${Icon} name="chevronLeft" /></button>
@@ -419,14 +518,25 @@ function EnemyCodex({ open, m, onClose }) {
     </div>
     <div class="sw-codex__body">
       <div class="sw-codex__list">
-        ${list.length ? list.map((e) => html`<${EnemyThumb} key=${e.key} e=${e} m=${m} size="md" on=${cur?.key === e.key} onClick=${() => setSel(e.key)} />`)
-          : html`<p class="sw-codex__empty">${t('没有符合条件的敌人')}</p>`}
+        ${
+          list.length
+            ? list.map(
+                (e) =>
+                  html`<${EnemyThumb} key=${e.key} e=${e} m=${m} size="md" on=${cur?.key === e.key} onClick=${() => setSel(e.key)} />`,
+              )
+            : html`<p class="sw-codex__empty">${t('没有符合条件的敌人')}</p>`
+        }
       </div>
       <div class="sw-codex__side">
         <div class="sw-ranks" role="tablist">
           <span class="sw-ranks__n num" title=${t('当前列表')}>${list.length}</span>
-          ${RANK_TABS.map(([k, label]) => html`<button key=${k} type="button" role="tab" aria-selected=${rank === k ? 'true' : 'false'} class=${cx(rank === k && 'is-on')}
-            disabled=${k !== 'all' && !counts[k]} onClick=${() => setRank(k)}>${t(label)}</button>`)}
+          ${RANK_TABS.map(
+            ([
+              k,
+              label,
+            ]) => html`<button key=${k} type="button" role="tab" aria-selected=${rank === k ? 'true' : 'false'} class=${cx(rank === k && 'is-on')}
+            disabled=${k !== 'all' && !counts[k]} onClick=${() => setRank(k)}>${t(label)}</button>`,
+          )}
         </div>
         ${cur ? html`<${CodexDetail} e=${cur} m=${m} />` : null}
       </div>
@@ -447,21 +557,29 @@ function EquipPanel({ row, m }) {
     <div class="sw-text">
       <h4 class="sw-fx__k">${t('基础效果')}</h4>
       <${RichText} as="p" text=${item.descRaw || item.desc || ''} />
-      ${golden ? html`<h4 class="sw-fx__k sw-fx__k--gold">${t('进阶效果')}</h4>
-        <${RichText} as="p" text=${golden.descRaw || golden.desc || ''} />` : null}
+      ${
+        golden
+          ? html`<h4 class="sw-fx__k sw-fx__k--gold">${t('进阶效果')}</h4>
+        <${RichText} as="p" text=${golden.descRaw || golden.desc || ''} />`
+          : null
+      }
       ${flavor ? html`<${RichText} as="p" class="sw-flavor" text=${flavor} />` : null}
     </div>
   </div>`;
 }
 
 function EquipTab({ m, groups, sel, onSel }) {
-  return groups.map((g) => html`<${Section} key=${g.tier} tier=${g.tier} name=${t('{tier}阶', { tier: g.tier })}
+  return groups.map(
+    (g) => html`<${Section} key=${g.tier} tier=${g.tier} name=${t('{tier}阶', { tier: g.tier })}
       glyph=${html`<${TierChip} tier=${g.tier} size="sm" />`}>
-    ${g.items.map(({ item }) => html`<${Tile} key=${item.id} kind="item" on=${sel === item.id} onClick=${() => onSel(item.id)}
+    ${g.items.map(
+      ({ item }) => html`<${Tile} key=${item.id} kind="item" on=${sel === item.id} onClick=${() => onSel(item.id)}
         title=${item.name} label=${item.name}>
       <span class="sw-item"><${Img} src=${itemIconUrl(m, item)} fallback=${html`<span class="sw-item__txt">${[...(item.name || '?')][0]}</span>`} /></span>
-    <//>`)}
-  <//>`);
+    <//>`,
+    )}
+  <//>`,
+  );
 }
 
 // ---- the screen --------------------------------------------------------------------------------------------------------
@@ -483,8 +601,10 @@ export function SweepReport({ onClose }) {
   // useData can already be ready for the PREVIOUS version: content.js keeps that set until the new one checks.
   // Subscribe to the requested version's progress too, and never present the previous set as its report.
   const failed = content.kind === 'version' && content.version === version && content.status === 'failed';
-  const ready = filesReady && pageVersion() === version
-    && (version === DEFAULT_VERSION || (content.version === version && content.status === 'ready'));
+  const ready =
+    filesReady &&
+    pageVersion() === version &&
+    (version === DEFAULT_VERSION || (content.version === version && content.status === 'ready'));
   const m = data.get('assets');
   const notOwned = useStore((s) => s.notOwned, Object.is, loadoutStore);
   // 规程's fourth tab. While its data is still loading, the registry is enough to show the tab; once the set is on
@@ -493,8 +613,14 @@ export function SweepReport({ onClose }) {
   const askedRegulation = versionById(version)?.family === 'regulation';
   const equipOn = askedRegulation && (!ready || equipReportOn(data.get('config')));
   const tabs = equipOn ? [...REPORT_TABS, EQUIP_TAB] : REPORT_TABS;
-  const [tab, setTabState] = useState(() => { const v = loadPref(TAB_PREF, 'bonds'); return TAB_IDS.has(v) ? v : 'bonds'; });
-  const setTab = (v) => { setTabState(v); savePref(TAB_PREF, v); };
+  const [tab, setTabState] = useState(() => {
+    const v = loadPref(TAB_PREF, 'bonds');
+    return TAB_IDS.has(v) ? v : 'bonds';
+  });
+  const setTab = (v) => {
+    setTabState(v);
+    savePref(TAB_PREF, v);
+  };
   const tabOn = tabs.some((x) => x.id === tab) ? tab : 'bonds';
   const [bondSel, setBondSel] = useState(null);
   const [bandSel, setBandSel] = useState(null);
@@ -503,8 +629,14 @@ export function SweepReport({ onClose }) {
   const [codex, setCodex] = useState(null);
 
   // defaults once the data is there: the first tile of each tab
-  const bonds = ready ? (data.list('bonds') || []).filter((b) => b && b.bondId).sort((a, b) => (a.identifier ?? 99) - (b.identifier ?? 99)) : [];
-  const bands = ready ? (data.list('bands') || []).filter((b) => b && b.bandId).sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99)) : [];
+  const bonds = ready
+    ? (data.list('bonds') || [])
+        .filter((b) => b && b.bondId)
+        .sort((a, b) => (a.identifier ?? 99) - (b.identifier ?? 99))
+    : [];
+  const bands = ready
+    ? (data.list('bands') || []).filter((b) => b && b.bandId).sort((a, b) => (a.sortId ?? 99) - (b.sortId ?? 99))
+    : [];
   const bond = data.lookup('bonds', bondSel) || bonds[0] || null;
   const band = data.lookup('bands', bandSel) || bands[0] || null;
   const firstBoss = ready ? bossList()[0] : null;
@@ -532,7 +664,9 @@ export function SweepReport({ onClose }) {
     left = row ? html`<${EquipPanel} key=${row.item.id} row=${row} m=${m} />` : null;
     right = html`<${EquipTab} m=${m} groups=${groups} sel=${row?.item.id} onSel=${setItemSel} />`;
   } else {
-    left = eSel ? html`<${EnemyPanel} key=${`${eSel.kind}:${eSel.id}`} sel=${eSel} m=${m} onCodex=${setCodex} />` : null;
+    left = eSel
+      ? html`<${EnemyPanel} key=${`${eSel.kind}:${eSel.id}`} sel=${eSel} m=${m} onCodex=${setCodex} />`
+      : null;
     right = html`<${EnemiesTab} m=${m} sel=${eSel || {}} onSel=${setEnemySel} onCodex=${setCodex} />`;
   }
 
@@ -548,8 +682,12 @@ export function SweepReport({ onClose }) {
         <button type="button" class="sw-info" onClick=${() => openGuide(handbookPage())} aria-label=${t('进阶图鉴')} title=${t('进阶图鉴：敌人类型、盟约、策略与轮选')}><${Icon} name="info" /></button>
       </div>
       <nav class=${cx('sw-tabs', tabs.length > 3 && 'sw-tabs--4')} role="tablist" aria-label=${t('S.W.E.E.P.报告')}>
-        ${tabs.map((x) => html`<button key=${x.id} type="button" role="tab" aria-selected=${tabOn === x.id ? 'true' : 'false'} class=${cx('sw-tab', tabOn === x.id && 'is-on')}
-          onClick=${() => setTab(x.id)}><span class="sw-tab__icon">${x.icon()}</span><span>${t(x.name)}</span></button>`)}
+        ${tabs.map(
+          (
+            x,
+          ) => html`<button key=${x.id} type="button" role="tab" aria-selected=${tabOn === x.id ? 'true' : 'false'} class=${cx('sw-tab', tabOn === x.id && 'is-on')}
+          onClick=${() => setTab(x.id)}><span class="sw-tab__icon">${x.icon()}</span><span>${t(x.name)}</span></button>`,
+        )}
       </nav>
     </header>
     <main class="sw-body" data-tab=${tabOn}>

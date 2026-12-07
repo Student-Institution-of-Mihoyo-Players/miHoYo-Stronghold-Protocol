@@ -26,14 +26,31 @@ before(async () => {
   FX = await import('../../public/js/render/fx.js');
   T = await import('../../public/js/render/textures.js');
 });
-after(() => { FX?.setSimProjectileSpeeds(null); fake.restore(); });
+after(() => {
+  FX?.setSimProjectileSpeeds(null);
+  fake.restore();
+});
 
 const DT = 1 / 120;
 const cam = presetCamera('normal', { width: 1600, height: 900 });
 
 /** A unit view as the FX system reads it. */
 function unit(id, x, y, o = {}) {
-  return { id, x, y, z: 0, hover: 0, _headTiles: 1.2, alive: true, destroyed: false, isEnemy: false, maxHp: 3000, info: { defId: 'char_x' }, onHit() {}, ...o };
+  return {
+    id,
+    x,
+    y,
+    z: 0,
+    hover: 0,
+    _headTiles: 1.2,
+    alive: true,
+    destroyed: false,
+    isEnemy: false,
+    maxHp: 3000,
+    info: { defId: 'char_x' },
+    onHit() {},
+    ...o,
+  };
 }
 
 /** A FxSystem on fake layers; `views` resolves fx ids; ts = battle clock rate. */
@@ -42,14 +59,24 @@ function makeFx({ quality = 'high', ts = 2, load = 0, views = [] } = {}) {
   const ctx = fakeViewCtx(P);
   const map = new Map(views.map((v) => [v.id, v]));
   const fx = new FX.FxSystem({
-    P, layers: ctx.layers, cam: () => cam, heightAt: () => 0, settings: { quality, damageNumbers: true },
-    timeScale: () => ts, loadLevel: () => load, subProfOf: () => null, view: (id) => map.get(id) || null,
-    screenSize: () => ({ width: 1600, height: 900 }), fieldTop: () => 120,
+    P,
+    layers: ctx.layers,
+    cam: () => cam,
+    heightAt: () => 0,
+    settings: { quality, damageNumbers: true },
+    timeScale: () => ts,
+    loadLevel: () => load,
+    subProfOf: () => null,
+    view: (id) => map.get(id) || null,
+    screenSize: () => ({ width: 1600, height: 900 }),
+    fieldTop: () => 120,
   });
   return { fx, map };
 }
 
-const run = (fx, seconds, dt = DT) => { for (let t = 0; t < seconds - 1e-9; t += dt) fx.update(dt); };
+const run = (fx, seconds, dt = DT) => {
+  for (let t = 0; t < seconds - 1e-9; t += dt) fx.update(dt);
+};
 const texName = (fx, tex) => Object.keys(fx.tex).find((k) => fx.tex[k] === tex);
 const liveTex = (fx, name) => fx.parts.filter((p) => p.sp.texture === fx.tex[name]);
 
@@ -57,9 +84,18 @@ describe('projectile speeds follow the sim', () => {
   test('style.js PROJ mirrors PROJECTILE_SPEEDS for every sim kind (and the boomerang return speed)', () => {
     for (const [kind, v] of Object.entries(SIM.PROJECTILE_SPEEDS)) {
       assert.ok(PROJ[kind], `render/style.js PROJ has no visual for the sim's projectile kind '${kind}'`);
-      assert.equal(PROJ[kind].speed, v, `PROJ.${kind}.speed ${PROJ[kind].speed} ≠ sim PROJECTILE_SPEEDS.${kind} ${v}: update the mirror`);
+      assert.equal(
+        PROJ[kind].speed,
+        v,
+        `PROJ.${kind}.speed ${PROJ[kind].speed} ≠ sim PROJECTILE_SPEEDS.${kind} ${v}: update the mirror`,
+      );
     }
-    if (SIM.BOOMERANG_RETURN_SPEED !== undefined) assert.equal(PROJ.boomerang.back, SIM.BOOMERANG_RETURN_SPEED, 'PROJ.boomerang.back mirrors BOOMERANG_RETURN_SPEED');
+    if (SIM.BOOMERANG_RETURN_SPEED !== undefined)
+      assert.equal(
+        PROJ.boomerang.back,
+        SIM.BOOMERANG_RETURN_SPEED,
+        'PROJ.boomerang.back mirrors BOOMERANG_RETURN_SPEED',
+      );
   });
 
   test('projSpeed: the live sim table first, then the style.js copy; boomerangReturn = the return speed', () => {
@@ -71,7 +107,7 @@ describe('projectile speeds follow the sim', () => {
     assert.equal(FX.projSpeed('orb'), 99);
     assert.equal(FX.projSpeed('boomerang'), 20);
     assert.equal(FX.projSpeed('boomerangReturn'), 5);
-    FX.setSimProjectileSpeeds({ arrow: 1 });   // an older sim table: the rest from the copy
+    FX.setSimProjectileSpeeds({ arrow: 1 }); // an older sim table: the rest from the copy
     assert.equal(FX.projSpeed('arrow'), 1);
     assert.equal(FX.projSpeed('bolt'), PROJ.bolt.speed);
     assert.equal(FX.projSpeed('boomerangReturn'), PROJ.boomerang.back);
@@ -83,22 +119,41 @@ describe('projectile speeds follow the sim', () => {
 
 describe('FX atlas layout', () => {
   test('frames never overlap and stay inside the atlas; shared frame sizes are kept', () => {
-    const { size: [W, H], frames } = T.fxFrames();
+    const {
+      size: [W, H],
+      frames,
+    } = T.fxFrames();
     const list = Object.entries(frames);
-    for (const [name, [x, y, w, h]] of list) assert.ok(x >= 0 && y >= 0 && x + w <= W && y + h <= H, `${name} inside ${W}×${H}`);
+    for (const [name, [x, y, w, h]] of list)
+      assert.ok(x >= 0 && y >= 0 && x + w <= W && y + h <= H, `${name} inside ${W}×${H}`);
     const hits = [];
     for (let i = 0; i < list.length; i++) {
       for (let j = i + 1; j < list.length; j++) {
-        const [a, [ax, ay, aw, ah]] = list[i], [b, [bx, by, bw, bh]] = list[j];
+        const [a, [ax, ay, aw, ah]] = list[i],
+          [b, [bx, by, bw, bh]] = list[j];
         if (ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah) hits.push(`${a} × ${b}`);
       }
     }
     assert.deepEqual(hits, [], 'overlapping FX atlas frames');
     // sizes other modules scale sprites by (units.js glow / chevron, tiles.js soft / ring / dot / smoke, app.js coin)
     const size = (n) => frames[n].slice(2).join('×');
-    for (const [n, s] of [['glow', '128×128'], ['soft', '128×128'], ['ring', '128×128'], ['hex', '128×128'], ['smoke', '128×128'], ['dot', '32×32'], ['chevron', '64×64'], ['coin', '48×48'], ['pillar', '64×256'], ['streak', '128×32'], ['slash', '128×64']]) assert.equal(size(n), s, n);
+    for (const [n, s] of [
+      ['glow', '128×128'],
+      ['soft', '128×128'],
+      ['ring', '128×128'],
+      ['hex', '128×128'],
+      ['smoke', '128×128'],
+      ['dot', '32×32'],
+      ['chevron', '64×64'],
+      ['coin', '48×48'],
+      ['pillar', '64×256'],
+      ['streak', '128×32'],
+      ['slash', '128×64'],
+    ])
+      assert.equal(size(n), s, n);
     for (const k of T.STATUS_KEYS) assert.equal(size('st_' + k), '32×32', k);
-    for (const n of ['tracer', 'shock', 'reticle', 'flare', 'boomerang', 'muzzle']) assert.ok(frames[n], `new frame ${n}`);
+    for (const n of ['tracer', 'shock', 'reticle', 'flare', 'boomerang', 'muzzle'])
+      assert.ok(frames[n], `new frame ${n}`);
   });
 
   test('fxAtlas builds one texture per frame on one base texture', () => {
@@ -127,10 +182,13 @@ describe('particles', () => {
   });
 
   test('a steady stream of shots and hits only ever makes as many sprites as were alive at once', () => {
-    const a = unit(1, 3, 10), b = unit(2, 8, 11, { isEnemy: true });
+    const a = unit(1, 3, 10),
+      b = unit(2, 8, 11, { isEnemy: true });
     const { fx } = makeFx({ views: [a, b] });
     const kinds = ['arrow', 'bolt', 'orb', 'bomb', 'lob', 'drone', 'enemy', 'boomerang', 'none'];
-    let peakAdd = 0, peakNorm = 0, peakProj = 0;
+    let peakAdd = 0,
+      peakNorm = 0,
+      peakProj = 0;
     const sample = () => {
       let add = 0;
       for (const p of fx.parts) if (p.add) add++;
@@ -144,7 +202,7 @@ describe('particles', () => {
         fx.attack(a, b, kinds[i % kinds.length]);
         fx.damage(b, 120, i % 2 ? 'arts' : 'phys', i % 9 === 8 ? a : null);
       }
-      sample();                                      // (particles are freed only at the start of an update)
+      sample(); // (particles are freed only at the start of an update)
       fx.update(1 / 60);
       sample();
     }
@@ -160,7 +218,8 @@ describe('particles', () => {
 describe('shots', () => {
   test('flight time = distance / sim speed / clock rate; homing on the moving target; one arrival burst', () => {
     FX.setSimProjectileSpeeds(null);
-    const a = unit(1, 3, 10), b = unit(2, 9, 10, { isEnemy: true });
+    const a = unit(1, 3, 10),
+      b = unit(2, 9, 10, { isEnemy: true });
     const { fx } = makeFx({ ts: 2, views: [a, b] });
     fx.attack(a, b, 'arrow');
     assert.equal(fx.projs.length, 1);
@@ -169,9 +228,12 @@ describe('shots', () => {
     assert.ok(Math.abs(pr.dur - dist / PROJ.arrow.speed / 2) < 1e-9, `dur ${pr.dur}`);
     assert.equal(pr.trail.texture, fx.tex.tracer);
     assert.equal(liveTex(fx, 'muzzle').length, 1, 'muzzle flash at the shooter');
-    b.x = 9.5;                                     // the target moves: the shot follows it
+    b.x = 9.5; // the target moves: the shot follows it
     let t = 0;
-    while (!pr.hit && t < 1) { fx.update(DT); t += DT; }
+    while (!pr.hit && t < 1) {
+      fx.update(DT);
+      t += DT;
+    }
     assert.ok(Math.abs(t - pr.dur) <= DT + 1e-9, `arrived after ${t} (dur ${pr.dur})`);
     assert.equal(pr.tx, 9.5);
     const flares = liveTex(fx, 'flare').length;
@@ -182,7 +244,8 @@ describe('shots', () => {
   });
 
   test('every projectile kind flies and lands; shells cast a shadow and explode', () => {
-    const a = unit(1, 3, 10), b = unit(2, 7, 11, { isEnemy: true });
+    const a = unit(1, 3, 10),
+      b = unit(2, 7, 11, { isEnemy: true });
     const { fx } = makeFx({ views: [a, b] });
     for (const kind of Object.keys(PROJ)) {
       fx.clear();
@@ -193,7 +256,10 @@ describe('shots', () => {
       assert.equal(pr.shadow.visible, PROJ[kind].look === 'shell' || kind === 'boomerang', `${kind} shadow`);
       if (kind === 'bomb' || kind === 'droneBomb') {
         run(fx, pr.dur);
-        assert.ok(fx.rings.some((r) => r.sp.texture === fx.tex.shock), 'bomb explosion shockwave');
+        assert.ok(
+          fx.rings.some((r) => r.sp.texture === fx.tex.shock),
+          'bomb explosion shockwave',
+        );
       }
       run(fx, 3);
       assert.equal(fx.projs.length, 0, `${kind} done`);
@@ -228,7 +294,8 @@ describe('shots', () => {
   });
 
   test('chain / beam kinds are beams, melee shots are no projectile', () => {
-    const a = unit(1, 3, 10), b = unit(2, 5, 10, { isEnemy: true });
+    const a = unit(1, 3, 10),
+      b = unit(2, 5, 10, { isEnemy: true });
     const { fx } = makeFx({ views: [a, b] });
     fx.attack(a, b, 'chain');
     fx.attack(a, b, 'beam');
@@ -242,25 +309,33 @@ describe('shots', () => {
 describe('回环射手 boomerang', () => {
   test('out at the boomerang speed, back to where the thrower is now at the return speed, caught there', () => {
     FX.setSimProjectileSpeeds({ ...SIM.PROJECTILE_SPEEDS, boomerang: 15 }, 3.75);
-    const thrower = unit(1, 2, 10), target = unit(2, 8, 10, { isEnemy: true });
+    const thrower = unit(1, 2, 10),
+      target = unit(2, 8, 10, { isEnemy: true });
     const { fx } = makeFx({ ts: 2, views: [thrower, target] });
     fx.attack(thrower, target, 'boomerang');
     const pr = fx.projs[0];
     const out = Math.hypot(target.x - pr.bx, target.y - pr.by);
     let t = 0;
-    while (pr.phase === 0 && t < 3) { fx.update(DT); t += DT; }
+    while (pr.phase === 0 && t < 3) {
+      fx.update(DT);
+      t += DT;
+    }
     assert.ok(Math.abs(t - out / (15 * 2)) <= 2 * DT, `out leg ${t.toFixed(3)} s ≈ ${(out / 30).toFixed(3)} s`);
-    thrower.x = 3;                                  // the thrower moved meanwhile: it flies to where it is now
+    thrower.x = 3; // the thrower moved meanwhile: it flies to where it is now
     const back = Math.hypot(thrower.x - target.x, thrower.y - target.y);
     let t2 = 0;
-    while (fx.projs.includes(pr) && t2 < 5) { fx.update(DT); t2 += DT; }
+    while (fx.projs.includes(pr) && t2 < 5) {
+      fx.update(DT);
+      t2 += DT;
+    }
     assert.ok(Math.abs(t2 - back / (3.75 * 2)) <= 2 * DT, `back leg ${t2.toFixed(3)} s ≈ ${(back / 7.5).toFixed(3)} s`);
     assert.ok(Math.abs(pr.bx - 3) < 1e-9, 'caught at the thrower');
     FX.setSimProjectileSpeeds(null);
   });
 
   test('it spins, and is gone at once when the thrower leaves the field', () => {
-    const thrower = unit(1, 2, 10), target = unit(2, 8, 10, { isEnemy: true });
+    const thrower = unit(1, 2, 10),
+      target = unit(2, 8, 10, { isEnemy: true });
     const { fx } = makeFx({ views: [thrower, target] });
     fx.attack(thrower, target, 'boomerang');
     const pr = fx.projs[0];
@@ -285,7 +360,9 @@ describe('回环射手 boomerang', () => {
 
 describe('蕾缪安 S3: lock, bombardShell, bombard', () => {
   const setup = () => {
-    const lem = unit(1, 2, 10), e1 = unit(21, 8, 10, { isEnemy: true }), e2 = unit(23, 9, 11.5, { isEnemy: true });
+    const lem = unit(1, 2, 10),
+      e1 = unit(21, 8, 10, { isEnemy: true }),
+      e2 = unit(23, 9, 11.5, { isEnemy: true });
     return { lem, e1, e2, ...makeFx({ ts: 2, views: [lem, e1, e2] }) };
   };
 
@@ -317,7 +394,7 @@ describe('蕾缪安 S3: lock, bombardShell, bombard', () => {
     assert.deepEqual(fx.locks, [L2]);
   });
 
-  test("bombard happens at its (x, y), never on the shooter named in `id`; it is a heavy blast", () => {
+  test('bombard happens at its (x, y), never on the shooter named in `id`; it is a heavy blast', () => {
     const { fx, lem } = setup();
     fx.simFx('bombard', 8, 10, { id: 1, r: 1.5 });
     assert.ok(fx.rings.length >= 2);
@@ -331,11 +408,14 @@ describe('蕾缪安 S3: lock, bombardShell, bombard', () => {
     fx.simFx('lock', 8, 10, { id: 21, src: 1 });
     fx.simFx('lock', 9, 11.5, { id: 23, src: 1 });
     fx.simFx('bombard', 9, 11.5, { id: 1, r: 1.5 });
-    assert.deepEqual(fx.locks.map((L) => L.out >= 0), [false, true]);
-    run(fx, 5 / 2 + 0.3);                            // LOCK_T game s at 2×, plus the fade
+    assert.deepEqual(
+      fx.locks.map((L) => L.out >= 0),
+      [false, true],
+    );
+    run(fx, 5 / 2 + 0.3); // LOCK_T game s at 2×, plus the fade
     assert.equal(fx.locks.length, 0, 'timed out');
     fx.simFx('lock', 8, 10, { id: 21, src: 1 });
-    fx.simFx('crit', 8, 10, { id: 23, src: 1 });     // another enemy: stays
+    fx.simFx('crit', 8, 10, { id: 23, src: 1 }); // another enemy: stays
     assert.ok(fx.locks[0].out < 0);
     fx.simFx('crit', 8, 10, { id: 21, src: 1 });
     assert.ok(fx.locks[0].out >= 0, 'the snipe on the locked enemy ends the lock');
@@ -361,7 +441,7 @@ describe('蕾缪安 S3: lock, bombardShell, bombard', () => {
     const enemies = Array.from({ length: 4 }, (_, k) => unit(30 + k, 7 + k, 9 + (k % 2), { isEnemy: true }));
     const lem = unit(1, 2, 10);
     const { fx } = makeFx({ ts: 2, views: [lem, ...enemies] });
-    const g = (s) => s / 2;   // game s → real s at 2×
+    const g = (s) => s / 2; // game s → real s at 2×
     const locks = [];
     for (let k = 0; k < 20; k++) {
       const e = enemies[k % 4];
@@ -385,14 +465,14 @@ describe('蕾缪安 S3: lock, bombardShell, bombard', () => {
   test('a held S3 lock (fx `hold`) waits as long as her skill runs with nothing in range, then LOCK_T after it ends; an unheld lock still times out', () => {
     // 0.2.0 community report: S3 no longer ends by itself with nothing in her range — it waits with its bullets and locks
     const { fx, lem } = setup();
-    lem.flags = UF.SKILL;                               // her S3 runs (the snapshot's skill bit)
+    lem.flags = UF.SKILL; // her S3 runs (the snapshot's skill bit)
     fx.simFx('lock', 8, 10, { id: 21, src: 1, hold: 1 });
-    fx.simFx('lock', 9, 11.5, { id: 23, src: 1 });      // an S2 aim lock: no hold
+    fx.simFx('lock', 9, 11.5, { id: 23, src: 1 }); // an S2 aim lock: no hold
     const [held, plain] = fx.locks;
-    run(fx, 20 / 2);                                    // 20 game s at 2×, nothing new from her
+    run(fx, 20 / 2); // 20 game s at 2×, nothing new from her
     assert.ok(fx.locks.includes(held) && held.out < 0, 'the held reticle stays while her skill waits');
     assert.ok(!fx.locks.includes(plain), 'the unheld one timed out after LOCK_T');
-    lem.flags = 0;                                      // the skill ended
+    lem.flags = 0; // the skill ended
     run(fx, 4 / 2);
     assert.ok(held.out < 0, 'LOCK_T counts from the skill end');
     run(fx, 1 / 2 + 0.3);
@@ -401,7 +481,7 @@ describe('蕾缪安 S3: lock, bombardShell, bombard', () => {
 
   test('a lock sticks to the enemy named in `id` even when its view is a little off the event spot', () => {
     const { fx, e1 } = setup();
-    fx.simFx('lock', 9, 10, { id: 21, src: 1 });   // e1 drawn at (8, 10): a fast walker between snapshots
+    fx.simFx('lock', 9, 10, { id: 21, src: 1 }); // e1 drawn at (8, 10): a fast walker between snapshots
     assert.equal(fx.locks[0].view, e1);
     e1.x = 7.5;
     fx.update(DT);
@@ -444,8 +524,13 @@ describe('fx placement, quality, melee, skill', () => {
   });
 
   test("quality 'low' and a heavy load skip the cosmetic particles, not the shots", () => {
-    const a = unit(1, 3, 10), b = unit(2, 8, 10, { isEnemy: true });
-    for (const [opts, cosmetic] of [[{ quality: 'high' }, true], [{ quality: 'low' }, false], [{ quality: 'high', load: 2 }, false]]) {
+    const a = unit(1, 3, 10),
+      b = unit(2, 8, 10, { isEnemy: true });
+    for (const [opts, cosmetic] of [
+      [{ quality: 'high' }, true],
+      [{ quality: 'low' }, false],
+      [{ quality: 'high', load: 2 }, false],
+    ]) {
       const { fx } = makeFx({ ...opts, views: [a, b] });
       fx.attack(a, b, 'bolt');
       fx.attack(a, b, 'arrow');
@@ -457,19 +542,21 @@ describe('fx placement, quality, melee, skill', () => {
   });
 
   test('a melee blow draws a slash in the hit colour, swept along the blow', () => {
-    const a = unit(1, 4, 10), b = unit(2, 5, 10, { isEnemy: true });
+    const a = unit(1, 4, 10),
+      b = unit(2, 5, 10, { isEnemy: true });
     const { fx } = makeFx({ views: [a, b] });
     fx.attack(a, b, 'none');
     fx.damage(b, 300, 'arts', a);
     const slashes = liveTex(fx, 'slash');
     assert.equal(slashes.length, 2);
     assert.equal(slashes[0].sp.tint, HIT_TINT.arts);
-    const pa = cam.project(a.x, a.y, 0.54, {}), pb = cam.project(b.x, b.y, 0.54, {});
+    const pa = cam.project(a.x, a.y, 0.54, {}),
+      pb = cam.project(b.x, b.y, 0.54, {});
     const blow = Math.atan2(pb.y - pa.y, pb.x - pa.x) + Math.PI / 2;
     const d = Math.atan2(Math.sin(slashes[0].sp.rotation - blow), Math.cos(slashes[0].sp.rotation - blow));
     assert.ok(Math.abs(d) <= 0.46, `rotation ${slashes[0].sp.rotation} vs blow ${blow}`);
     assert.equal(fx._slashAt, null);
-    fx.damage(b, 300, 'phys', a);                    // a second hit without a new blow: no slash
+    fx.damage(b, 300, 'phys', a); // a second hit without a new blow: no slash
     assert.equal(liveTex(fx, 'slash').length, 2);
   });
 
@@ -490,7 +577,8 @@ describe('fx placement, quality, melee, skill', () => {
   });
 
   test('clear() drops shots, locks, auras and particles', () => {
-    const a = unit(1, 3, 10), b = unit(2, 8, 10, { isEnemy: true });
+    const a = unit(1, 3, 10),
+      b = unit(2, 8, 10, { isEnemy: true });
     const { fx } = makeFx({ views: [a, b] });
     fx.attack(a, b, 'boomerang');
     fx.simFx('lock', 8, 10, { id: 2, src: 1 });

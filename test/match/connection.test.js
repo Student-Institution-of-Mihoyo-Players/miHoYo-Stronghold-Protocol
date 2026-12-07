@@ -19,7 +19,10 @@ test('public throttling starts at broadcast time even when building the previous
     _lastPubAt: 0,
     sched: {
       now: () => now,
-      setTimeout: (fn, delay) => { timers.push({ fn, at: now + delay }); return timers.length; },
+      setTimeout: (fn, delay) => {
+        timers.push({ fn, at: now + delay });
+        return timers.length;
+      },
     },
     publicView: () => {
       if (revision === 0) now += 16;
@@ -39,26 +42,90 @@ test('public throttling starts at broadcast time even when building the previous
 
 test('constructor validation mirrors the stub; start() sends the first m.public and one m.private per human', () => {
   assert.throws(() => new Match({ seats: [] }), TypeError);
-  assert.throws(() => new Match({ seats: [{ seat: 0, playerId: 'a', name: 'a', isBot: false, connected: true }] }), TypeError);
+  assert.throws(
+    () => new Match({ seats: [{ seat: 0, playerId: 'a', name: 'a', isBot: false, connected: true }] }),
+    TypeError,
+  );
   assert.equal(typeof StubMatch, 'function', 'the platform stub is kept for platform tests');
   const h = makeMatch({ mode: 'coop', humans: 2, bots: 1, seed: 60 }).start();
   const pub = h.lastBc('m.public');
-  for (const k of ['phase', 'round', 'lastRound', 'deadline', 'serverNow', 'modeId', 'difficulty', 'stageId', 'factions', 'disabledBonds', 'bannedChess', 'bossId', 'players', 'fields']) assert.ok(k in pub, `m.public.${k}`);
+  for (const k of [
+    'phase',
+    'round',
+    'lastRound',
+    'deadline',
+    'serverNow',
+    'modeId',
+    'difficulty',
+    'stageId',
+    'factions',
+    'disabledBonds',
+    'bannedChess',
+    'bossId',
+    'players',
+    'fields',
+  ])
+    assert.ok(k in pub, `m.public.${k}`);
   assert.equal(pub.phase, PHASE.INFO_CHECK);
   assert.equal(pub.lastRound, 14);
   assert.ok(DATA.stages[pub.stageId]);
   assert.equal(pub.factions.length, 3);
   assert.ok(DATA.bosses[pub.bossId]);
   for (const p of pub.players) {
-    for (const k of ['playerId', 'seat', 'name', 'isBot', 'connected', 'alive', 'lp', 'bandId', 'shopLevel', 'boardCount', 'ready', 'bonds', 'fieldId', 'status']) assert.ok(k in p, `players[].${k}`);
+    for (const k of [
+      'playerId',
+      'seat',
+      'name',
+      'isBot',
+      'connected',
+      'alive',
+      'lp',
+      'bandId',
+      'shopLevel',
+      'boardCount',
+      'ready',
+      'bonds',
+      'fieldId',
+      'status',
+    ])
+      assert.ok(k in p, `players[].${k}`);
     assert.ok(STATUSES.includes(p.status));
   }
   const privs = h.sent.filter(([, m]) => m.t === 'm.private');
   assert.deepEqual(privs.map(([id]) => id).sort(), ['p_0', 'p_1'], 'one m.private per human, none for bots');
   for (const [id, priv] of privs) {
     assert.equal(priv.playerId, id);
-    for (const k of ['seat', 'alive', 'lp', 'funds', 'bandId', 'ready', 'canReady', 'shop', 'hand', 'temp', 'board', 'deployCap', 'deployCount', 'bonds', 'effects', 'nextEnemies', 'stats']) assert.ok(k in priv, `m.private.${k}`);
-    for (const k of ['level', 'maxLevel', 'upgradePrice', 'refreshPrice', 'freeRefreshes', 'frozen', 'slots', 'rewardOffer']) assert.ok(k in priv.shop, `shop.${k}`);
+    for (const k of [
+      'seat',
+      'alive',
+      'lp',
+      'funds',
+      'bandId',
+      'ready',
+      'canReady',
+      'shop',
+      'hand',
+      'temp',
+      'board',
+      'deployCap',
+      'deployCount',
+      'bonds',
+      'effects',
+      'nextEnemies',
+      'stats',
+    ])
+      assert.ok(k in priv, `m.private.${k}`);
+    for (const k of [
+      'level',
+      'maxLevel',
+      'upgradePrice',
+      'refreshPrice',
+      'freeRefreshes',
+      'frozen',
+      'slots',
+      'rewardOffer',
+    ])
+      assert.ok(k in priv.shop, `shop.${k}`);
     assert.equal(priv.hand.length, 10);
     assert.equal(priv.temp.length, 5);
     for (const k of ['dmgDealt', 'kills', 'leaks', 'gold', 'refreshes', 'merges']) assert.ok(k in priv.stats);
@@ -83,7 +150,11 @@ test('m.private shape in PREP matches DESIGN §8.3 (pieces, slots, bonds, effect
   assert.equal(priv.deployCap, 8);
   assert.ok(priv.effects.some((e) => e.iconKind === 'band' && e.name));
   assert.ok(priv.nextEnemies.length > 0);
-  for (const e of priv.nextEnemies) { assert.ok(DATA.enemies[e.enemyKey]); assert.ok(e.count >= 1); assert.ok('tag' in e); }
+  for (const e of priv.nextEnemies) {
+    assert.ok(DATA.enemies[e.enemyKey]);
+    assert.ok(e.count >= 1);
+    assert.ok('tag' in e);
+  }
   const ps = h.ps('p_0');
   h.m.handle('p_0', { t: 'g.buy', slot: 0 });
   h.flushAll();
@@ -100,7 +171,10 @@ test('m.public is throttled to ≤ 10/s; m.private is only resent when it change
   h.sched.advance(500);
   const n0 = h.bc.filter((m) => m.t === 'm.public').length;
   const t0 = h.sched.now();
-  for (let i = 0; i < 50; i++) { h.m.handle('p_0', { t: 'g.freeze' }); h.sched.advance(5); }
+  for (let i = 0; i < 50; i++) {
+    h.m.handle('p_0', { t: 'g.freeze' });
+    h.sched.advance(5);
+  }
   h.sched.advance(200);
   const n1 = h.bc.filter((m) => m.t === 'm.public').length;
   const elapsed = (h.sched.now() - t0) / 1000;
@@ -127,13 +201,22 @@ test('disconnect: the seat keeps playing; draft turns / prep auto-resolve at dea
   m.handle('p_0', { t: 'g.ready', ready: true });
   h.run(() => m.phase === PHASE.COMBAT);
   assert.ok(h.ps('p_1').ready);
-  assert.ok(m.fields.some((f) => f.fieldId === 'n:p_1'), 'the disconnected seat still fights');
+  assert.ok(
+    m.fields.some((f) => f.fieldId === 'n:p_1'),
+    'the disconnected seat still fights',
+  );
   assert.ok(!h.sent.slice(sentBefore).some(([id]) => id === 'p_1') || true);
   // reconnect mid-combat: m.public + m.private + m.field + b.snap
   const mark = h.sent.length;
   m.onReconnect('p_1');
-  const got = h.sent.slice(mark).filter(([id]) => id === 'p_1').map(([, x]) => x.t);
-  assert.ok(got.includes('m.public') && got.includes('m.private') && got.includes('m.field') && got.includes('b.snap'), got.join());
+  const got = h.sent
+    .slice(mark)
+    .filter(([id]) => id === 'p_1')
+    .map(([, x]) => x.t);
+  assert.ok(
+    got.includes('m.public') && got.includes('m.private') && got.includes('m.field') && got.includes('b.snap'),
+    got.join(),
+  );
   assert.equal(m.publicView().players.find((p) => p.playerId === 'p_1').connected, true);
   m.dispose();
 });
@@ -141,12 +224,15 @@ test('disconnect: the seat keeps playing; draft turns / prep auto-resolve at dea
 test('教鞭: simultaneous private choices survive reconnect; foreign, duplicate and old IDs cannot add bounties', () => {
   const h = makeMatch({ mode: 'coop', humans: 2, spectators: ['watcher'], seed: 63, fake: true }).start();
   h.toPrep(1);
-  const m = h.m, a = h.ps('p_0'), b = h.ps('p_1');
+  const m = h.m,
+    a = h.ps('p_0'),
+    b = h.ps('p_1');
   for (const ps of [a, b]) {
     const art = giveItem(m, ps, 'chess_item_6_03_m');
     assert.deepEqual(ps.useArt(art.uid, 10, 5), { ok: true });
   }
-  const aChoice = a.privateView().personalChoice, bChoice = b.privateView().personalChoice;
+  const aChoice = a.privateView().personalChoice,
+    bChoice = b.privateView().personalChoice;
   assert.notEqual(aChoice.id, bChoice.id);
   assert.equal(m.handle('p_0', { t: 'g.choice', idx: 0, choiceId: bChoice.id }).error, ERR.BAD_TARGET);
   assert.equal(a.bounties.length + b.bounties.length, 0);
@@ -215,7 +301,11 @@ test('onLeave: quitting counts as elimination (copies back to the pool at once, 
   checkInvariants(m);
   m.handle('p_0', { t: 'g.ready', ready: true });
   h.run(() => m.phase === PHASE.COMBAT);
-  assert.deepEqual(m.fields.map((f) => f.fieldId), ['n:p_0'], 'no battle for the departed seat');
+  assert.deepEqual(
+    m.fields.map((f) => f.fieldId),
+    ['n:p_0'],
+    'no battle for the departed seat',
+  );
   h.run(() => m.phase === PHASE.PREP && m.round === 2);
   assert.equal(m.round, 2);
   m.onLeave('p_0');
@@ -235,7 +325,14 @@ test('onLeave: quitting counts as elimination (copies back to the pool at once, 
 test('onLeave: a quitter has no place in the Final Assault pairing or the boss pool; its draft turns pass on', () => {
   // band draft: the player on turn leaves → at once the AI drafts for it like for a seat gone before the draft (Touch
   // while nobody else holds it, not the default band; §37.65), it keeps its 0 LP and the turn moves on
-  const h = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 3, seed: 5, fake: true, script: (b) => (b.kind === 'boss' ? { bossDps: 1e9 } : {}) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 3,
+    seed: 5,
+    fake: true,
+    script: (b) => (b.kind === 'boss' ? { bossDps: 1e9 } : {}),
+  }).start();
   const m = h.m;
   for (const id of ['p_0', 'p_1', 'p_2']) m.handle(id, { t: 'g.infoReady' });
   h.sched.advance(1);
@@ -252,9 +349,17 @@ test('onLeave: a quitter has no place in the Final Assault pairing or the boss p
   assert.equal(alive.length, 2);
   assert.ok(!alive.includes(first));
   h.drive(() => m.phase === PHASE.FINAL_ASSAULT);
-  assert.deepEqual(m.fields.map((f) => [...f.players].sort()), [[...alive].sort()], 'one boss field for the two players left');
+  assert.deepEqual(
+    m.fields.map((f) => [...f.players].sort()),
+    [[...alive].sort()],
+    'one boss field for the two players left',
+  );
   assert.equal(m.bossPool.maxHp, bossPoolHp(m.gd, m.bossId, 2), 'the co-op boss pool of two alive players');
-  assert.equal(m.bossPool.maxHp, m.gd.boss(m.bossId).bloodPoint[m.gd.difficulty] * 2, 'bloodPoint × the two players left; the quitter does not count (DESIGN §25.13.4)');
+  assert.equal(
+    m.bossPool.maxHp,
+    m.gd.boss(m.bossId).bloodPoint[m.gd.difficulty] * 2,
+    'bloodPoint × the two players left; the quitter does not count (DESIGN §25.13.4)',
+  );
   const end = h.runToEnd();
   assert.equal(end.victory, true);
   assert.equal(end.players.find((p) => p.playerId === first).roundsPassed, 0);
@@ -273,7 +378,15 @@ test('onLeave: a quitter has no place in the Final Assault pairing or the boss p
   m2.dispose();
 
   // mid-combat: the quitter's own battle is force-ended, the others play on
-  const h4 = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 3, seed: 20, fake: true, instant: false, script: (b) => (b.kind === 'normal' ? { duration: 5 } : {}) }).start();
+  const h4 = makeMatch({
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 3,
+    seed: 20,
+    fake: true,
+    instant: false,
+    script: (b) => (b.kind === 'normal' ? { duration: 5 } : {}),
+  }).start();
   const m4 = h4.m;
   h4.toPrep(2);
   h4.drive(() => m4.phase === PHASE.COMBAT);
@@ -281,10 +394,16 @@ test('onLeave: a quitter has no place in the Final Assault pairing or the boss p
   m4.onLeave('p_2');
   const f2 = m4.fields.find((f) => f.fieldId === 'n:p_2');
   assert.ok(f2.battle.finished, 'its battle was force-ended');
-  assert.ok(m4.fields.filter((f) => f.fieldId !== 'n:p_2').every((f) => !f.battle.finished), 'the others still fight');
+  assert.ok(
+    m4.fields.filter((f) => f.fieldId !== 'n:p_2').every((f) => !f.battle.finished),
+    'the others still fight',
+  );
   checkInvariants(m4);
   h4.drive(() => m4.phase === PHASE.PREP && m4.round === 3);
-  assert.deepEqual(m4.alivePlayers().map((p) => p.playerId), ['p_0', 'p_1']);
+  assert.deepEqual(
+    m4.alivePlayers().map((p) => p.playerId),
+    ['p_0', 'p_1'],
+  );
   assert.equal(h4.ps('p_2').eliminatedRound, 2);
   checkInvariants(m4);
   m4.dispose();
@@ -312,7 +431,8 @@ test('onLeave: a seat gone before the strategy draft keeps 0 LP once its strateg
     return h;
   };
   const startLps = (h) => {
-    for (const ps of h.m.order) if (ps.alive) assert.equal(ps.lp, h.m.gd.startLp(ps.bandId), `${ps.playerId} starts with its strategy's LP`);
+    for (const ps of h.m.order)
+      if (ps.alive) assert.equal(ps.lp, h.m.gd.startLp(ps.bandId), `${ps.playerId} starts with its strategy's LP`);
     // the battle check's audit takes the departed seat's 0 (audit.js enterBattleCheck)
     const lp = h.audit.violations.filter((x) => / LP /.test(x));
     assert.deepEqual(lp, [], lp.join('\n'));
@@ -323,7 +443,7 @@ test('onLeave: a seat gone before the strategy draft keeps 0 LP once its strateg
   h.run(() => m.phase !== PHASE.BAND_DRAFT);
   const gone = h.ps('p_1');
   assert.ok(gone.bandId && m.draft.picks.p_1 === gone.bandId, 'its strategy was drafted');
-  assert.equal(gone.lp, 0, 'the strategy\'s starting LP is a living seat\'s');
+  assert.equal(gone.lp, 0, "the strategy's starting LP is a living seat's");
   assert.equal(m.publicView().players.find((p) => p.playerId === 'p_1').lp, 0);
   startLps(h);
   m.finish({ victory: false, reason: 'defeat' });
@@ -391,10 +511,19 @@ test('unknown / wrong-phase intents are rejected without throwing', () => {
 test('degraded data: a match without a chess pool ends immediately with an error summary (no throw)', () => {
   const out = { ended: null, bc: [] };
   const m = new Match({
-    roomCode: 'X', mode: 'coop', difficulty: 'HARD', modeId: 'mode_multi_hard', seed: 1,
+    roomCode: 'X',
+    mode: 'coop',
+    difficulty: 'HARD',
+    modeId: 'mode_multi_hard',
+    seed: 1,
     seats: [{ seat: 0, playerId: 'p', name: 'P', isBot: false, connected: true }],
-    data: { config: {} }, log: { info() {}, warn() {}, error() {} },
-    send: () => true, broadcast: (x) => out.bc.push(x), onEnd: (s) => { out.ended = s; },
+    data: { config: {} },
+    log: { info() {}, warn() {}, error() {} },
+    send: () => true,
+    broadcast: (x) => out.bc.push(x),
+    onEnd: (s) => {
+      out.ended = s;
+    },
   });
   m.start();
   assert.ok(out.ended);

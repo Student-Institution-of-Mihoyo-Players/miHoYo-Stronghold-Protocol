@@ -16,23 +16,36 @@ function py(code) {
 }
 
 test('operator plan names only exact base/E2 sprites and default battle Front/Back groups', () => {
-  const [job] = py(`print(json.dumps(op.plan(['char_9001_test', '../char_9002_bad', 'char_x_custom', 'char_9001_test'])))`);
+  const [job] = py(
+    `print(json.dumps(op.plan(['char_9001_test', '../char_9002_bad', 'char_x_custom', 'char_9001_test'])))`,
+  );
   assert.equal(job.bundle, 'chararts/char_9001_test.ab');
   assert.equal(job.prefab, '/char_9001_test/defaultskin.prefab');
-  assert.deepEqual(job.pictures.avatar, { bundles: 'spritepack/ui_char_avatar_*.ab', names: { avatar: 'char_9001_test', avatarE2: 'char_9001_test_2' } });
-  assert.deepEqual(job.pictures.portrait, { bundles: 'spritepack/char_portrait_*.ab', names: { portrait: 'char_9001_test_1', portraitE2: 'char_9001_test_2' } });
+  assert.deepEqual(job.pictures.avatar, {
+    bundles: 'spritepack/ui_char_avatar_*.ab',
+    names: { avatar: 'char_9001_test', avatarE2: 'char_9001_test_2' },
+  });
+  assert.deepEqual(job.pictures.portrait, {
+    bundles: 'spritepack/char_portrait_*.ab',
+    names: { portrait: 'char_9001_test_1', portraitE2: 'char_9001_test_2' },
+  });
   assert.deepEqual(job.spines, { front: 'spine/char/char_9001_test/front', back: 'spine/char/char_9001_test/back' });
-  const selected = py(`print(json.dumps([ex.wants_sub([], op.SUB), ex.wants_sub(['fx'], op.SUB), ex.spine_ids(['plugin-art/char_9001_test'], op.SUB, ['char_9001_test','char_9002_test'])]))`);
+  const selected = py(
+    `print(json.dumps([ex.wants_sub([], op.SUB), ex.wants_sub(['fx'], op.SUB), ex.spine_ids(['plugin-art/char_9001_test'], op.SUB, ['char_9001_test','char_9002_test'])]))`,
+  );
   assert.deepEqual(selected, [true, false, ['char_9001_test']]);
 });
 
 test('operator planner independently caps distinct operators, rather than duplicate requests', () => {
   const got = py(`ids=[f'char_{10000+i}_test' for i in range(600)]
 print(json.dumps([j['id'] for j in op.plan(list(reversed(ids))+ids)]))`);
-  assert.deepEqual(got, Array.from({ length: 256 }, (_, i) => `char_${10000 + i}_test`));
+  assert.deepEqual(
+    got,
+    Array.from({ length: 256 }, (_, i) => `char_${10000 + i}_test`),
+  );
 });
 
-test('full extraction needs --plugin-art; explicit --only plugin-art also authorizes the local art job', t => {
+test('full extraction needs --plugin-art; explicit --only plugin-art also authorizes the local art job', (t) => {
   const f = fxFixture(t);
   const got = py(`from pathlib import Path
 import contextlib,io
@@ -59,7 +72,7 @@ print(json.dumps(results))`);
   assert.deepEqual(got, [[], [['char_9001_test']], [['char_9001_test']], []]);
 });
 
-test('sprite read, decode and save failures do not skip later requested operators in a bundle', t => {
+test('sprite read, decode and save failures do not skip later requested operators in a bundle', (t) => {
   const f = fxFixture(t);
   const got = py(`from pathlib import Path
 from types import SimpleNamespace as NS
@@ -95,11 +108,15 @@ for stage in ['read','decode','save']:
   chars,n=op.export(root,root/f'out-{stage}-{order[0]}',groups,logs.append,[bad,good])
   results.append({'files':n,'good':bool(chars.get(good,{}).get('avatar')),'bad':bad in chars,'warnings':sum('warn' in s for s in logs)})
 print(json.dumps(results))`);
-  assert.deepEqual(got, Array.from({ length: 6 }, () => ({ files: 1, good: true, bad: false, warnings: 1 })));
+  assert.deepEqual(
+    got,
+    Array.from({ length: 6 }, () => ({ files: 1, good: true, bad: false, warnings: 1 })),
+  );
 });
 
 test('partial manifest merge preserves other operators, old pictures, and unextracted battle directions', () => {
-  const got = py(`old={'char_9001_test': {'avatar':'old', 'portrait':'keep', 'spine': {'front': {'skel':'old'}, 'back': {'skel':'keep'}}}, 'char_9002_test': {'avatar':'keep'}}
+  const got =
+    py(`old={'char_9001_test': {'avatar':'old', 'portrait':'keep', 'spine': {'front': {'skel':'old'}, 'back': {'skel':'keep'}}}, 'char_9002_test': {'avatar':'keep'}}
 new={'char_9001_test': {'avatar':'new', 'spine': {'front': {'skel':'new'}}}}
 print(json.dumps({'merged':op.merge_chars(old,new),'old':old,'groups':ex.merge_manifest({'other':{'a':1},'char/avatar/char_9002_test':{'b':2}},{'char/avatar/char_9001_test':{'c':3}}, {'char/avatar/char_9001_test'})}))`);
   assert.equal(got.merged.char_9001_test.avatar, 'new');
@@ -110,7 +127,7 @@ print(json.dumps({'merged':op.merge_chars(old,new),'old':old,'groups':ex.merge_m
   assert.equal(Object.keys(got.groups).length, 3);
 });
 
-test('exporter writes only requested sprites and passes both complete model groups through the existing exporter', t => {
+test('exporter writes only requested sprites and passes both complete model groups through the existing exporter', (t) => {
   const f = fxFixture(t);
   const got = py(`from pathlib import Path
 from types import SimpleNamespace as NS
@@ -150,13 +167,17 @@ print(json.dumps({'chars':chars,'count':n,'calls':calls,'files':sorted(str(p.rel
     assert.equal(art.spine[face].textures.length, 2);
     assert.equal(art.spine[face].anims.idle, 'Idle');
   }
-  assert.ok(got.files.every(p => !p.includes('skin') && !p.includes('other')));
+  assert.ok(got.files.every((p) => !p.includes('skin') && !p.includes('other')));
 });
 
-test('Spine metadata bridge parses original synthetic skeletons with existing animation roles', t => {
+test('Spine metadata bridge parses original synthetic skeletons with existing animation roles', (t) => {
   const f = fxFixture(t);
   f.put('unit.skel', skel({ animations: { Idle: [], Attack: [['OnAttack', 0.5]] } }));
-  const r = spawnSync(process.execPath, ['tools/local-extract/plugin-art.mjs', '--spine', path.join(f.root, 'unit.skel')], { encoding: 'utf8' });
+  const r = spawnSync(
+    process.execPath,
+    ['tools/local-extract/plugin-art.mjs', '--spine', path.join(f.root, 'unit.skel')],
+    { encoding: 'utf8' },
+  );
   assert.equal(r.status, 0, r.stderr);
   const meta = JSON.parse(r.stdout);
   assert.equal(meta.pma, true);

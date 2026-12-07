@@ -58,7 +58,11 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 function ownedPick(data, slotId, charId) {
   for (const skillIndex of [0, 1, 2]) {
     const pick = { charId, skillIndex, uniEquipId: null };
-    try { if (diyRecord(slotId, pick, { data })) return pick; } catch { /* missing form */ }
+    try {
+      if (diyRecord(slotId, pick, { data })) return pick;
+    } catch {
+      /* missing form */
+    }
   }
   return null;
 }
@@ -73,9 +77,15 @@ export class DiyStock {
     this.entries = new Map();
   }
 
-  has(baseId) { return this.entries.has(baseId); }
-  cap(baseId) { return this.entries.get(baseId)?.cap ?? 0; }
-  left(baseId) { return Math.max(0, this.entries.get(baseId)?.left ?? 0); }
+  has(baseId) {
+    return this.entries.has(baseId);
+  }
+  cap(baseId) {
+    return this.entries.get(baseId)?.cap ?? 0;
+  }
+  left(baseId) {
+    return Math.max(0, this.entries.get(baseId)?.left ?? 0);
+  }
 
   /** Take up to n copies; returns the number taken (0 for a base id without stock). */
   take(baseId, n = 1, { overdraw = false } = {}) {
@@ -114,7 +124,8 @@ export function diyGameData(gd, records) {
   const view = Object.create(gd);
   const backups = isObj(gd.raw && gd.raw.backups) ? gd.raw.backups : null;
   const diyTokens = backups && isObj(backups.tokens) ? backups.tokens : {};
-  const tokenOf = (id) => (typeof id === 'string' && Object.hasOwn(diyTokens, id) && isObj(diyTokens[id]) ? diyTokens[id] : null);
+  const tokenOf = (id) =>
+    typeof id === 'string' && Object.hasOwn(diyTokens, id) && isObj(diyTokens[id]) ? diyTokens[id] : null;
   Object.defineProperties(view, {
     /** the match's own GameData (the view is per player) */
     matchData: { value: gd },
@@ -139,13 +150,20 @@ export function diyGameData(gd, records) {
           if (!t || t.kind !== 'summon' || t.placeable !== true) continue;
           const v = isObj(t.variants) ? atPotential(t.variants[owner] ?? null, loadout?.potential) : null;
           if (v) {
-            const alt = loadout && Number.isInteger(loadout.skillIndex) && v.bySkill ? v.bySkill[loadout.skillIndex] : null;
+            const alt =
+              loadout && Number.isInteger(loadout.skillIndex) && v.bySkill ? v.bySkill[loadout.skillIndex] : null;
             const src = Array.isArray(alt?.sources) ? alt.sources : Array.isArray(v.sources) ? v.sources : [];
             if (!src.includes('talent') && !src.includes('skill')) continue;
           }
           const mid = rec.module && rec.module.active ? rec.module.id : null;
-          const vm = v && mid && isObj(v.byModule) ? v.byModule[mid] ?? null : null;
-          out.push({ tokenId: tid, count: Math.min(posIntOr(vm?.stats?.deployLimit, posIntOr(v?.stats?.deployLimit, posIntOr(t.deployLimit, 1))), 9) });
+          const vm = v && mid && isObj(v.byModule) ? (v.byModule[mid] ?? null) : null;
+          out.push({
+            tokenId: tid,
+            count: Math.min(
+              posIntOr(vm?.stats?.deployLimit, posIntOr(v?.stats?.deployLimit, posIntOr(t.deployLimit, 1))),
+              9,
+            ),
+          });
         }
         return out;
       },
@@ -182,11 +200,18 @@ export class PlayerDiy {
       try {
         normal = diyRecord(slotId, pick, { elite: false, data });
         golden = diyRecord(slotId, pick, { elite: true, data });
-      } catch { normal = null; golden = null; }
+      } catch {
+        normal = null;
+        golden = null;
+      }
       if (!slot || !normal || !golden) continue;
       records.set(slot.baseId, Object.freeze(normal));
       records.set(slot.goldenId, Object.freeze(golden));
-      kept[slot.baseId] = Object.freeze({ charId: pick.charId, skillIndex: pick.skillIndex, uniEquipId: pick.uniEquipId ?? null });
+      kept[slot.baseId] = Object.freeze({
+        charId: pick.charId,
+        skillIndex: pick.skillIndex,
+        uniEquipId: pick.uniEquipId ?? null,
+      });
     }
     this.diy = Object.freeze(kept);
     this._diyRecords = records;
@@ -216,7 +241,10 @@ export class PlayerDiy {
       const rec = this._diyRecords.get(slotId);
       const slot = diySlot(slotId, gd.raw);
       if (!rec || !slot) continue;
-      if (gd.bondsExclude(rec, off)) { banned.push(slotId); continue; }
+      if (gd.bondsExclude(rec, off)) {
+        banned.push(slotId);
+        continue;
+      }
       // 选择自编 has not confirmed this slot (or confirmed a different set): it is not banned, just absent.
       if (limits && (!bring || !bring.has(slotId))) continue;
       const cap = gd.poolCopies(slotId);
@@ -243,7 +271,10 @@ export class PlayerDiy {
     const usedOwned = new Set();
     const picks = {};
     const slotIds = diySlotIds(data);
-    const tiers = Object.keys(limits).map(Number).filter((n) => Number.isInteger(n)).sort((a, b) => a - b);
+    const tiers = Object.keys(limits)
+      .map(Number)
+      .filter((n) => Number.isInteger(n))
+      .sort((a, b) => a - b);
     for (const tier of tiers) {
       const cap = diyBringCap(limits, tier);
       if (!(cap > 0)) continue;
@@ -256,12 +287,16 @@ export class PlayerDiy {
         const probe = proto ? { charId } : ownedPick(data, slots[0], charId);
         if (!probe) continue;
         let rec = null;
-        try { rec = diyRecord(slots[0], probe, { data }); } catch { rec = null; }
+        try {
+          rec = diyRecord(slots[0], probe, { data });
+        } catch {
+          rec = null;
+        }
         if (!rec || gd.bondsExclude(rec, off)) continue;
         const bonds = Array.isArray(rec.bonds) ? rec.bonds : [];
         candidates.push({ charId, proto, count: bonds.filter((b) => !off.has(b)).length });
       }
-      candidates.sort((a, b) => (b.count - a.count) || (a.charId < b.charId ? -1 : a.charId > b.charId ? 1 : 0));
+      candidates.sort((a, b) => b.count - a.count || (a.charId < b.charId ? -1 : a.charId > b.charId ? 1 : 0));
       let n = 0;
       for (const c of candidates) {
         if (n >= cap) break;
@@ -270,7 +305,11 @@ export class PlayerDiy {
         const pick = c.proto ? { charId: c.charId } : ownedPick(data, slotId, c.charId);
         if (!pick) continue;
         let rec = null;
-        try { rec = diyRecord(slotId, pick, { data }); } catch { rec = null; }
+        try {
+          rec = diyRecord(slotId, pick, { data });
+        } catch {
+          rec = null;
+        }
         if (!rec || gd.bondsExclude(rec, off)) continue;
         picks[slotId] = pick;
         if (!c.proto) usedOwned.add(c.charId);
@@ -317,6 +356,6 @@ export class PlayerDiy {
    */
   diyPickOf(id) {
     const rec = this._diyRecords && typeof id === 'string' ? this._diyRecords.get(id) : null;
-    return rec ? this.diy[rec.diyFor] ?? null : null;
+    return rec ? (this.diy[rec.diyFor] ?? null) : null;
   }
 }

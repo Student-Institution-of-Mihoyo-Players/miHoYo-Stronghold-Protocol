@@ -13,8 +13,8 @@ import { diffState, isStateKind, STATE_DELTA_VERSION } from '../shared/stateDelt
  */
 export const DELTA_KINDS = new Set(['m.public']);
 
-const connections = new WeakMap();   // ws -> { seq, kinds: Map<kind, { snapshot, seq }> }
-const snapshots = new WeakMap();     // msg -> { encoded, view, patches: WeakMap<previousSnapshot, opsJson | false> }
+const connections = new WeakMap(); // ws -> { seq, kinds: Map<kind, { snapshot, seq }> }
+const snapshots = new WeakMap(); // msg -> { encoded, view, patches: WeakMap<previousSnapshot, opsJson | false> }
 
 const fullFrame = (kind, seq, encoded) =>
   `{"t":"m.state","kind":${JSON.stringify(kind)},"seq":${seq},"full":${encoded}}`;
@@ -24,15 +24,22 @@ export function negotiateStateDelta(ws, version) {
   const old = connections.get(ws);
   // A repeated hello keeps the baseline it already has: dropping it would turn the next frame into a full one for no
   // reason, and the client would have to decode a full frame it did not need.
-  if (enabled) { if (!old) connections.set(ws, { seq: 0, kinds: new Map() }); return; }
+  if (enabled) {
+    if (!old) connections.set(ws, { seq: 0, kinds: new Map() });
+    return;
+  }
   connections.delete(ws);
 }
 
 /** The already negotiated capability, for an internal identity handover on the same socket. */
-export function stateDeltaVersion(ws) { return connections.has(ws) ? STATE_DELTA_VERSION : undefined; }
+export function stateDeltaVersion(ws) {
+  return connections.has(ws) ? STATE_DELTA_VERSION : undefined;
+}
 
 /** Forget the baselines (a new negotiation, or a client that asked for a full resync). The counter never rewinds. */
-export function resetStateDelta(ws) { connections.get(ws)?.kinds.clear(); }
+export function resetStateDelta(ws) {
+  connections.get(ws)?.kinds.clear();
+}
 
 /** Keep negotiation and sequence, but never carry a previous room's state into a new room. */
 export function setStateDeltaRoom(ws, roomCode) {
@@ -47,13 +54,18 @@ export function setStateDeltaRoom(ws, roomCode) {
  * full frame it encoded itself; this connection keeps the baseline it already had. */
 export function prepareStateFrame(ws, msg, encoded) {
   const connection = connections.get(ws);
-  if (!connection || !isStateKind(msg?.t) || !DELTA_KINDS.has(msg.t)) return { data: encoded, commit() {}, usable: true };
+  if (!connection || !isStateKind(msg?.t) || !DELTA_KINDS.has(msg.t))
+    return { data: encoded, commit() {}, usable: true };
   let snapshot = snapshots.get(msg);
   // The encoding, not mutable game objects, owns this immutable baseline.
   if (!snapshot || snapshot.encoded !== encoded) {
     let view;
     // Bytes a caller pre-encoded (a lane worker) can be anything: never throw out of the send path because of them.
-    try { view = JSON.parse(encoded); } catch { view = null; }
+    try {
+      view = JSON.parse(encoded);
+    } catch {
+      view = null;
+    }
     if (view === null || typeof view !== 'object' || Array.isArray(view)) {
       return { data: encoded, commit() {}, usable: false };
     }
@@ -77,5 +89,11 @@ export function prepareStateFrame(ws, msg, encoded) {
       if (Buffer.byteLength(delta) < Buffer.byteLength(data)) data = delta;
     }
   }
-  return { data, commit() { connection.kinds.set(msg.t, { snapshot, seq }); }, usable: true };
+  return {
+    data,
+    commit() {
+      connection.kinds.set(msg.t, { snapshot, seq });
+    },
+    usable: true,
+  };
 }

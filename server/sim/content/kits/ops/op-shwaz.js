@@ -88,7 +88,9 @@ function inFrontLine(unit, e) {
 
 export default {
   char_340_shwaz: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
     const t0 = pierceBb(chess);
     const cross = crossfireOf(chess);
@@ -100,64 +102,122 @@ export default {
         [S2]: { kind: 'duration', mods: { atkPct: num(b2.atk) }, attack: {} },
         [S3]: {
           kind: 'duration',
-          targeting: { rangeGrid: s3?.rangeGrid ?? [[0, 0], [0, 1], [0, 2], [0, 3]] },
+          targeting: {
+            rangeGrid: s3?.rangeGrid ?? [
+              [0, 0],
+              [0, 1],
+              [0, 2],
+              [0, 3],
+            ],
+          },
           mods: { atkPct: num(b3.atk), batPct: batMod(b3.base_attack_time, chess) },
         },
       },
       talents: [
-        { install(battle, unit) { // 破甲箭头: one roll per attack; ×atk_scale on a proc, then DEF cut on the target hit
-          const scale = num(t0.atk_scale, 1), cut = -num(t0.def), dur = num(t0.defdown_duration, 5), base = num(t0.prob);
-          const sid = unit.skill?.id;
-          const raised = num(bbOf(chess, sid)['talent@prob'], base);
-          battle.on('hit', (ctx) => {
-            const d = ctx.dmg, t = ctx.target;
-            if (ctx.source !== unit || !t || t.side !== 'enemy' || !d.isAttack || d.isSplash || d.type === 'element') return;
-            const m = unit.mem;
-            if (!d.attackId || m.shwazRollId !== d.attackId) {
-              m.shwazRollId = d.attackId;
-              const p = d.isSkill ? raised : base;
-              m.shwazProc = p > 0 && battle.rng.chance(p);
-              if (m.shwazProc) battle.fx('crit', { x: t.x, y: t.y, id: unit.id });
+        {
+          install(battle, unit) {
+            // 破甲箭头: one roll per attack; ×atk_scale on a proc, then DEF cut on the target hit
+            const scale = num(t0.atk_scale, 1),
+              cut = -num(t0.def),
+              dur = num(t0.defdown_duration, 5),
+              base = num(t0.prob);
+            const sid = unit.skill?.id;
+            const raised = num(bbOf(chess, sid)['talent@prob'], base);
+            battle.on(
+              'hit',
+              (ctx) => {
+                const d = ctx.dmg,
+                  t = ctx.target;
+                if (
+                  ctx.source !== unit ||
+                  !t ||
+                  t.side !== 'enemy' ||
+                  !d.isAttack ||
+                  d.isSplash ||
+                  d.type === 'element'
+                )
+                  return;
+                const m = unit.mem;
+                if (!d.attackId || m.shwazRollId !== d.attackId) {
+                  m.shwazRollId = d.attackId;
+                  const p = d.isSkill ? raised : base;
+                  m.shwazProc = p > 0 && battle.rng.chance(p);
+                  if (m.shwazProc) battle.fx('crit', { x: t.x, y: t.y, id: unit.id });
+                }
+                if (!m.shwazProc) return;
+                d.amount *= scale;
+                d.shwazPierce = true;
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damaged',
+              (ctx) => {
+                if (
+                  ctx.source !== unit ||
+                  !ctx.dmg?.shwazPierce ||
+                  !(cut > 0) ||
+                  !hasHp(ctx.target) ||
+                  ctx.target.side !== 'enemy'
+                )
+                  return;
+                battle.applyStatus(ctx.target, 'defDown', { duration: dur, value: cut, source: unit });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 交叉火力: field aura, or (ARC-X stage 2+) the squad's snipers for the whole battle
+            const v = cross.atk;
+            if (!(v > 0)) return;
+            const give = (a, extra) => {
+              const cur = a.findBuff(CROSSFIRE);
+              if (cur && cur.source !== unit && (cur.data?.v ?? 0) > v && cur.timeLeft > 0.05) return;
+              battle.addBuff(a, { key: CROSSFIRE, mods: { atkPct: v }, source: unit, data: { v }, ...extra });
+            };
+            if (cross.squad) {
+              const squad = battle.allyUnits.filter((a) => isSniperOp(a) && a.ownerId === unit.ownerId);
+              if (squad.some((a) => a !== unit))
+                for (const a of squad) give(a, { persist: true, allowDead: true, tags: ['talent'] });
+              return;
             }
-            if (!m.shwazProc) return;
-            d.amount *= scale;
-            d.shwazPierce = true;
-          }, { owner: unit });
-          battle.on('damaged', (ctx) => {
-            if (ctx.source !== unit || !ctx.dmg?.shwazPierce || !(cut > 0) || !hasHp(ctx.target) || ctx.target.side !== 'enemy') return;
-            battle.applyStatus(ctx.target, 'defDown', { duration: dur, value: cut, source: unit });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 交叉火力: field aura, or (ARC-X stage 2+) the squad's snipers for the whole battle
-          const v = cross.atk;
-          if (!(v > 0)) return;
-          const give = (a, extra) => {
-            const cur = a.findBuff(CROSSFIRE);
-            if (cur && cur.source !== unit && (cur.data?.v ?? 0) > v && cur.timeLeft > 0.05) return;
-            battle.addBuff(a, { key: CROSSFIRE, mods: { atkPct: v }, source: unit, data: { v }, ...extra });
-          };
-          if (cross.squad) {
-            const squad = battle.allyUnits.filter((a) => isSniperOp(a) && a.ownerId === unit.ownerId);
-            if (squad.some((a) => a !== unit)) for (const a of squad) give(a, { persist: true, allowDead: true, tags: ['talent'] });
-            return;
-          }
-          battle.every(AURA_EVERY, () => {
-            if (!up(unit)) return;
-            const snipers = battle.alliesFor(unit).filter(isSniperOp);
-            if (!snipers.some((a) => a !== unit)) return;
-            for (const a of snipers) give(a, { duration: AURA_EVERY + 0.1, tags: ['aura'] });
-          }, { owner: unit, immediate: true });
-        } },
+            battle.every(
+              AURA_EVERY,
+              () => {
+                if (!up(unit)) return;
+                const snipers = battle.alliesFor(unit).filter(isSniperOp);
+                if (!snipers.some((a) => a !== unit)) return;
+                for (const a of snipers) give(a, { duration: AURA_EVERY + 0.1, tags: ['aura'] });
+              },
+              { owner: unit, immediate: true },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // ARC-Y 老剃刀: 攻击正前方的敌人时攻击力提升至105%且无视其物理闪避
         if (!(frontScale > 0) || frontScale === 1) return;
-        battle.on('hit', (ctx) => {
-          const d = ctx.dmg, t = ctx.target;
-          if (ctx.source !== unit || !t || t.side !== 'enemy' || !d.isAttack || d.type === 'element' || !inFrontLine(unit, t)) return;
-          d.amount *= frontScale;
-          d.canDodge = false;
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (ctx) => {
+            const d = ctx.dmg,
+              t = ctx.target;
+            if (
+              ctx.source !== unit ||
+              !t ||
+              t.side !== 'enemy' ||
+              !d.isAttack ||
+              d.type === 'element' ||
+              !inFrontLine(unit, t)
+            )
+              return;
+            d.amount *= frontScale;
+            d.canDodge = false;
+          },
+          { owner: unit },
+        );
       },
     };
   },

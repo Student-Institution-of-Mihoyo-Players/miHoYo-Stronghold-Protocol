@@ -3,8 +3,18 @@
 // Installed on Battle.prototype by server/sim/Battle.js (a method container: never instantiated; `this` is the battle).
 
 import {
-  COLS, PUSH_TILES, PUSH_TILES_EFFECT, PULL_WEAK_SHARE, PULL_CRAWL, PULL_ORIGIN, PULL_STOP_RADIUS, PUSH_DIRECTIONAL_MIN_DIST,
-  PUSH_UNBALANCE, PULL_UNBALANCE, PULL_UNBALANCE_WEAK, UNBALANCE_MIN,
+  COLS,
+  PUSH_TILES,
+  PUSH_TILES_EFFECT,
+  PULL_WEAK_SHARE,
+  PULL_CRAWL,
+  PULL_ORIGIN,
+  PULL_STOP_RADIUS,
+  PUSH_DIRECTIONAL_MIN_DIST,
+  PUSH_UNBALANCE,
+  PULL_UNBALANCE,
+  PULL_UNBALANCE_WEAK,
+  UNBALANCE_MIN,
 } from '../constants.js';
 import { fin } from './util.js';
 import { hypot } from '../detmath.js';
@@ -59,25 +69,57 @@ export class BattleDisplacement {
    * client action can pass `keepFacing: false`. Pulls use the same display rule; raw displacements remain unmarked.
    * Returns the tiles moved.
    */
-  push(e, force, { from = null, dir = null, fixed = false, fixedAngle = false, inward = false, effect = false, keepFacing = true } = {}) {
-    if (!this._displaceable(e)) { this._staticForce(e, force, false); return 0; }
+  push(
+    e,
+    force,
+    {
+      from = null,
+      dir = null,
+      fixed = false,
+      fixedAngle = false,
+      inward = false,
+      effect = false,
+      keepFacing = true,
+    } = {},
+  ) {
+    if (!this._displaceable(e)) {
+      this._staticForce(e, force, false);
+      return 0;
+    }
     let level = this.forceLevel(e, force);
-    const fx0 = fin(from?.x, e.x), fy0 = fin(from?.y, e.y);
-    const vx = e.x - fx0, vy = e.y - fy0, d = hypot(vx, vy);
-    let ux = 0, uy = 0;
-    const dirX = dir ? fin(dir.x, 0) : 0, dirY = dir ? fin(dir.y, 0) : 0;
+    const fx0 = fin(from?.x, e.x),
+      fy0 = fin(from?.y, e.y);
+    const vx = e.x - fx0,
+      vy = e.y - fy0,
+      d = hypot(vx, vy);
+    let ux = 0,
+      uy = 0;
+    const dirX = dir ? fin(dir.x, 0) : 0,
+      dirY = dir ? fin(dir.y, 0) : 0;
     const dl = hypot(dirX, dirY);
     if (dl > 0) {
-      ux = dirX / dl; uy = dirY / dl;
+      ux = dirX / dl;
+      uy = dirY / dl;
       if (from && !fixed && (d < PUSH_DIRECTIONAL_MIN_DIST || (!fixedAngle && vx * ux + vy * uy < d * Math.SQRT1_2))) {
         level -= 2;
-        if (d > 1e-6) { ux = vx / d; uy = vy / d; }
+        if (d > 1e-6) {
+          ux = vx / d;
+          uy = vy / d;
+        }
       }
-    } else if (d > 1e-6) { ux = vx / d; uy = vy / d; }
-    else if (!inward && from && Array.isArray(from.fwd)) { ux = from.fwd[1]; uy = from.fwd[0]; }
-    else return 0;
+    } else if (d > 1e-6) {
+      ux = vx / d;
+      uy = vy / d;
+    } else if (!inward && from && Array.isArray(from.fwd)) {
+      ux = from.fwd[1];
+      uy = from.fwd[0];
+    } else return 0;
     let dist = pushTiles(level, effect);
-    if (inward && !(dl > 0)) { ux = -ux; uy = -uy; dist = Math.min(dist, Math.max(0, d - PULL_STOP_RADIUS)); }
+    if (inward && !(dl > 0)) {
+      ux = -ux;
+      uy = -uy;
+      dist = Math.min(dist, Math.max(0, d - PULL_STOP_RADIUS));
+    }
     // 失衡 for the row's 位移时间 — also when the 特效 column or a wall shortens the slide [ASSUMED for the wall]; a slide a
     // wall stops at the first step gets the 0.1 s floor, like a body that cannot move [ASSUMED: 碰撞、停止 is 待补充]
     const hold = pushUnbalance(level);
@@ -100,23 +142,41 @@ export class BattleDisplacement {
     if (!to) return 0;
     // an enemy the puller itself blocks already stands in front of it (at contact) [ASSUMED: no pull, no unblocking]
     if (e && center && center.side === 'ally' && e.blockedBy === center) return 0;
-    if (!this._displaceable(e)) { this._staticForce(e, force, true); return 0; }
+    if (!this._displaceable(e)) {
+      this._staticForce(e, force, true);
+      return 0;
+    }
     const level = this.forceLevel(e, force);
     // 失衡 for the force window, whatever the travel: the 急停 zeroes the movement, the state lasts to the window's end
     const hold = pullUnbalance(level);
     if (!(hold > 0)) return 0;
-    const tx = fin(to.x, e.x), ty = fin(to.y, e.y);
-    const dx = tx - e.x, dy = ty - e.y, d0 = hypot(dx, dy);
-    if (!(d0 > 1e-6)) { this._unbalance(e, hold); return 0; }
-    const ux = dx / d0, uy = dy / d0;
+    const tx = fin(to.x, e.x),
+      ty = fin(to.y, e.y);
+    const dx = tx - e.x,
+      dy = ty - e.y,
+      d0 = hypot(dx, dy);
+    if (!(d0 > 1e-6)) {
+      this._unbalance(e, hold);
+      return 0;
+    }
+    const ux = dx / d0,
+      uy = dy / d0;
     // travel until inside the stop circle around `center` (smaller root of |e + t·u − c| = stop), else up to `to`
     let full = d0;
-    const cx = fin(center?.x, tx), cy = fin(center?.y, ty), r = Math.max(0, fin(stop, 0));
-    const wx = e.x - cx, wy = e.y - cy, wu = wx * ux + wy * uy, w2 = wx * wx + wy * wy;
+    const cx = fin(center?.x, tx),
+      cy = fin(center?.y, ty),
+      r = Math.max(0, fin(stop, 0));
+    const wx = e.x - cx,
+      wy = e.y - cy,
+      wu = wx * ux + wy * uy,
+      w2 = wx * wx + wy * wy;
     if (w2 <= r * r) full = 0;
     else {
       const disc = wu * wu - w2 + r * r;
-      if (disc >= 0) { const t = -wu - Math.sqrt(disc); if (t >= 0) full = Math.min(full, t); }
+      if (disc >= 0) {
+        const t = -wu - Math.sqrt(disc);
+        if (t >= 0) full = Math.min(full, t);
+      }
     }
     const dist = level >= 0 ? full : level === -1 ? Math.min(full, PULL_WEAK_SHARE * d0) : Math.min(full, PULL_CRAWL);
     const moved = dist > 1e-6 ? this.displace(e, { x: ux, y: uy }, dist, { dur: hold, keepFacing }) : 0;
@@ -133,7 +193,11 @@ export class BattleDisplacement {
   pullToFront(e, unit, force) {
     if (!unit) return 0;
     const f = Array.isArray(unit.fwd) ? unit.fwd : [0, 1];
-    return this.pull(e, force, { to: { x: unit.x + f[1] * PULL_ORIGIN, y: unit.y + f[0] * PULL_ORIGIN }, center: unit, stop: PULL_STOP_RADIUS });
+    return this.pull(e, force, {
+      to: { x: unit.x + f[1] * PULL_ORIGIN, y: unit.y + f[0] * PULL_ORIGIN },
+      center: unit,
+      stop: PULL_STOP_RADIUS,
+    });
   }
 
   /**
@@ -156,7 +220,8 @@ export class BattleDisplacement {
    * Leaders (the boss pool) stay out.
    */
   _staticForce(e, force, pull = false) {
-    if (!(e && e.alive && e.side === 'enemy' && !e.isBoss && !e.s.flags.noDisplace && e.def && e.def.staticBody)) return;
+    if (!(e && e.alive && e.side === 'enemy' && !e.isBoss && !e.s.flags.noDisplace && e.def && e.def.staticBody))
+      return;
     const level = this.forceLevel(e, force);
     if (level >= -2) this._unbalance(e, pull ? Math.max(UNBALANCE_MIN, pullUnbalance(level)) : UNBALANCE_MIN);
   }
@@ -188,21 +253,28 @@ export class BattleDisplacement {
    */
   displace(e, dir, distance, { dur = 0, keepFacing = false } = {}) {
     if (!this._displaceable(e) || !dir) return 0;
-    const dxv = fin(dir.x, 0), dyv = fin(dir.y, 0);
+    const dxv = fin(dir.x, 0),
+      dyv = fin(dir.y, 0);
     const len = hypot(dxv, dyv);
     if (!(len > 0)) return 0;
     const eff = Math.min(fin(distance, 0), 2 * COLS);
     if (!(eff > 0)) return 0;
-    const ux = dxv / len, uy = dyv / len;
+    const ux = dxv / len,
+      uy = dyv / len;
     let moved = 0;
     const stepLen = 0.1;
-    while (moved + 1e-9 < eff) { // loop-cap: distance capped at 2*COLS, step 0.1
+    while (moved + 1e-9 < eff) {
+      // loop-cap: distance capped at 2*COLS, step 0.1
       const s = Math.min(stepLen, eff - moved); // (the last step is a partial one: 0.12 tiles moves 0.12, not 0.2)
-      const nx = e.x + ux * s, ny = e.y + uy * s;
-      const r = Math.round(ny), c = Math.round(nx);
+      const nx = e.x + ux * s,
+        ny = e.y + uy * s;
+      const r = Math.round(ny),
+        c = Math.round(nx);
       const ok = e.motion === 'FLY' ? this.grid.inRect(r, c) : this.grid.groundPassable(r, c);
       if (!ok) break;
-      e.x = nx; e.y = ny; moved += s;
+      e.x = nx;
+      e.y = ny;
+      moved += s;
     }
     if (moved > 0) {
       this._unblock(e);
@@ -211,7 +283,13 @@ export class BattleDisplacement {
       e.atkStandUntil = -Infinity;
       if (e.route) e.route.pts = null;
       // `dur` (game s): the 失衡 the push / pull gives — the client's slide takes that long (render/units.js slideTo)
-      this.fx('displace', { x: e.x, y: e.y, id: e.id, ...(dur > 0 ? { dur } : {}), ...(keepFacing ? { keepFacing: true } : {}) });
+      this.fx('displace', {
+        x: e.x,
+        y: e.y,
+        id: e.id,
+        ...(dur > 0 ? { dur } : {}),
+        ...(keepFacing ? { keepFacing: true } : {}),
+      });
     }
     return moved;
   }

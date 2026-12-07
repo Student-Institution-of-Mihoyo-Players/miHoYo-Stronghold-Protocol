@@ -7,7 +7,12 @@ import { NO_OPTS, clamp, easeOut } from './limits.js';
 export const ZONE_PERSIST = 3;
 /** 国度 (the 'domain' fx): its fill under the edge colour, the corners of a tile, the fade in / out (real s). */
 export const DOMAIN_FILL = 0x160b22;
-const DOMAIN_CORNERS = Object.freeze([[-0.47, 0.47], [0.47, 0.47], [0.47, -0.47], [-0.47, -0.47]]);
+const DOMAIN_CORNERS = Object.freeze([
+  [-0.47, 0.47],
+  [0.47, 0.47],
+  [0.47, -0.47],
+  [-0.47, -0.47],
+]);
 export const DOMAIN_FADE = 0.4;
 /** Disc / edge alpha: a short zone, a persistent one (before the overlap damping), a telegraph. */
 export const ZONE_ALPHA = Object.freeze({ short: [0.28, 0.75], persist: [0.16, 0.5], warn: [0.35, 0.75] });
@@ -39,55 +44,135 @@ export class FxZones {
   explosion(x, y, z, r, col, o = NO_OPTS) {
     const cam = this.ctx.cam();
     const g = cam.project(x, y, z + 0.3, this._g);
-    const gx = g.x, gy = g.y, s = g.s;
-    const R = Math.max(0.4, r), heavy = !!o.heavy, small = !!o.small, rich = this.rich;
-    this.particle('glow', gx, gy, { tint: col, life: heavy ? 0.5 : small ? 0.3 : 0.4, s0: (s / 128) * (0.7 + R * 0.7), s1: (s / 128) * (1.2 + R * 1.2), a0: 1, a1: 0 });
-    this.particle('flare', gx, gy, { tint: 0xfff4e0, life: heavy ? 0.28 : 0.18, s0: (s / 128) * (0.9 + R * 0.7), s1: (s / 128) * (0.3 + R * 0.2), a0: 1, a1: 0, rot: Math.random() * 3 });
+    const gx = g.x,
+      gy = g.y,
+      s = g.s;
+    const R = Math.max(0.4, r),
+      heavy = !!o.heavy,
+      small = !!o.small,
+      rich = this.rich;
+    this.particle('glow', gx, gy, {
+      tint: col,
+      life: heavy ? 0.5 : small ? 0.3 : 0.4,
+      s0: (s / 128) * (0.7 + R * 0.7),
+      s1: (s / 128) * (1.2 + R * 1.2),
+      a0: 1,
+      a1: 0,
+    });
+    this.particle('flare', gx, gy, {
+      tint: 0xfff4e0,
+      life: heavy ? 0.28 : 0.18,
+      s0: (s / 128) * (0.9 + R * 0.7),
+      s1: (s / 128) * (0.3 + R * 0.2),
+      a0: 1,
+      a1: 0,
+      rot: Math.random() * 3,
+    });
     this.ring(x, y, z, 0.1, R * 1.1, 0xfff0d8, heavy ? 0.42 : 0.3, 'shock');
     if (!small) this.ring(x, y, z, 0.15, R, col, heavy ? 0.6 : 0.45);
-    this.burst(gx, gy, s, Math.round((small ? 4 : 6) + R * (heavy ? 6 : 3)), col, { speed: 1.8 + R, life: heavy ? 0.6 : 0.45, up: 0.5 });
+    this.burst(gx, gy, s, Math.round((small ? 4 : 6) + R * (heavy ? 6 : 3)), col, {
+      speed: 1.8 + R,
+      life: heavy ? 0.6 : 0.45,
+      up: 0.5,
+    });
     this.smoke(gx, gy - s * 0.15, s * (0.35 + R * 0.35), o.smoke ?? 0x2a2522, heavy ? 0.5 : 0.35);
     if (rich && heavy) {
       // debris: dark chunks and hot embers thrown up, falling back
       for (let i = 0; i < 8; i++) {
-        const a = -Math.PI * (0.15 + Math.random() * 0.7), v = s * (1.6 + Math.random() * 1.8);
+        const a = -Math.PI * (0.15 + Math.random() * 0.7),
+          v = s * (1.6 + Math.random() * 1.8);
         const hot = i % 2 === 0;
         this.particle(hot ? 'dot' : 'shard', gx, gy, {
-          add: hot, tint: hot ? col : 0x2e2620, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: s * 5, life: 0.55 + Math.random() * 0.25,
-          s0: (s / 32) * (hot ? 0.16 : 0.2), s1: (s / 32) * (hot ? 0.04 : 0.14), a0: 1, a1: hot ? 0 : 0.4, spin: (Math.random() - 0.5) * 14,
+          add: hot,
+          tint: hot ? col : 0x2e2620,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          g: s * 5,
+          life: 0.55 + Math.random() * 0.25,
+          s0: (s / 32) * (hot ? 0.16 : 0.2),
+          s1: (s / 32) * (hot ? 0.04 : 0.14),
+          a0: 1,
+          a1: hot ? 0 : 0.4,
+          spin: (Math.random() - 0.5) * 14,
         });
       }
       // a scorch mark fading on the ground (flattened like the ground under the camera)
       const c = cam.project(x, y, z + 0.01, this._p);
-      const cx = c.x, cy = c.y;
+      const cx = c.x,
+        cy = c.y;
       const flat = clamp((cy - cam.project(x, y + 1, z + 0.01, this._q).y) / Math.max(1, c.s), 0.25, 1);
-      this.particle('soft', cx, cy, { add: false, tint: 0x000000, life: 1.6, s0: (c.s / 128) * R * 1.5 * flat, s1: (c.s / 128) * R * 1.6 * flat, sx: 1 / flat, a0: 0.4, a1: 0 });
+      this.particle('soft', cx, cy, {
+        add: false,
+        tint: 0x000000,
+        life: 1.6,
+        s0: (c.s / 128) * R * 1.5 * flat,
+        s1: (c.s / 128) * R * 1.6 * flat,
+        sx: 1 / flat,
+        a0: 0.4,
+        a1: 0,
+      });
     }
     if (o.tiles) this.tileFlash(o.tiles, col, 0.45);
   }
 
   /** Dark (normal-blend) smoke puff. */
   smoke(x, y, size, tint, alpha = 0.45) {
-    this.particle('smoke', x, y, { add: false, tint, life: 0.8, s0: size / 128 * 0.9, s1: size / 128 * 2, a0: alpha, a1: 0 });
+    this.particle('smoke', x, y, {
+      add: false,
+      tint,
+      life: 0.8,
+      s0: (size / 128) * 0.9,
+      s1: (size / 128) * 2,
+      a0: alpha,
+      a1: 0,
+    });
   }
 
   /** Motion streak between two world points at height z (dash / pull / blink trails). */
   streak(x0, y0, x1, y1, z, tint, life = 0.3) {
     const cam = this.ctx.cam();
-    const a = cam.project(x0, y0, z, this._p), ax = a.x, ay = a.y;
+    const a = cam.project(x0, y0, z, this._p),
+      ax = a.x,
+      ay = a.y;
     const b = cam.project(x1, y1, z, this._q);
     const len = Math.hypot(b.x - ax, b.y - ay);
     if (len < 2) return;
     const th = Math.max(0.05, (b.s * 0.3) / 32);
-    this.particle('streak', b.x, b.y, { tint, life, s0: th, s1: th * 0.5, sx: len / 128 / th, a0: 0.8, a1: 0, rot: Math.atan2(b.y - ay, b.x - ax), anchorX: 1 });
+    this.particle('streak', b.x, b.y, {
+      tint,
+      life,
+      s0: th,
+      s1: th * 0.5,
+      sx: len / 128 / th,
+      a0: 0.8,
+      a1: 0,
+      rot: Math.atan2(b.y - ay, b.x - ax),
+      anchorX: 1,
+    });
   }
 
   /** Light strike from the sky onto a point (lightning / skill strikes / columns). */
   strike(x, y, z, tint, wide = false) {
     const cam = this.ctx.cam();
     const g = cam.project(x, y, z);
-    this.particle('pillar', g.x, g.y, { tint, life: 0.4, s0: g.s / 64 * (wide ? 1.2 : 0.7), s1: g.s / 64 * (wide ? 0.9 : 0.2), a0: 1, a1: 0, sx: wide ? 1 : 0.5, ay: 1 });
-    this.particle('glow', g.x, g.y - g.s * 0.2, { tint, life: 0.3, s0: g.s / 128 * 0.8, s1: g.s / 128 * 1.6, a0: 0.9, a1: 0 });
+    this.particle('pillar', g.x, g.y, {
+      tint,
+      life: 0.4,
+      s0: (g.s / 64) * (wide ? 1.2 : 0.7),
+      s1: (g.s / 64) * (wide ? 0.9 : 0.2),
+      a0: 1,
+      a1: 0,
+      sx: wide ? 1 : 0.5,
+      ay: 1,
+    });
+    this.particle('glow', g.x, g.y - g.s * 0.2, {
+      tint,
+      life: 0.3,
+      s0: (g.s / 128) * 0.8,
+      s1: (g.s / 128) * 1.6,
+      a0: 0.9,
+      a1: 0,
+    });
     this.ring(x, y, z, 0.1, wide ? 1.2 : 0.7, tint, 0.35);
     this.burst(g.x, g.y - g.s * 0.2, g.s, 6, tint, { speed: 2.4, life: 0.35 });
   }
@@ -102,30 +187,48 @@ export class FxZones {
     if (key != null) {
       const zn = this.zones.find((q) => q.key === key && q.t < q.dur);
       if (zn) {
-        zn.x = x; zn.y = y; zn.z = z; zn.r = r; zn.tint = tint; zn.dur = zn.t + dur;
-        this._onGround(zn.disc, y, z); this._onGround(zn.edge, y, z);
+        zn.x = x;
+        zn.y = y;
+        zn.z = z;
+        zn.r = r;
+        zn.tint = tint;
+        zn.dur = zn.t + dur;
+        this._onGround(zn.disc, y, z);
+        this._onGround(zn.edge, y, z);
         return;
       }
     }
     const P = this.P;
     const disc = new P.Sprite(this.tex[tex === 'ring' ? 'soft' : tex] || this.tex.soft);
-    disc.anchor.set(0.5); disc.blendMode = P.BLEND_MODES.ADD; disc.tint = tint;
+    disc.anchor.set(0.5);
+    disc.blendMode = P.BLEND_MODES.ADD;
+    disc.tint = tint;
     const edge = new P.Sprite(this.tex.ring);
-    edge.anchor.set(0.5); edge.blendMode = P.BLEND_MODES.ADD; edge.tint = tint;
-    this._onGround(disc, y, z); this._onGround(edge, y, z);
+    edge.anchor.set(0.5);
+    edge.blendMode = P.BLEND_MODES.ADD;
+    edge.tint = tint;
+    this._onGround(disc, y, z);
+    this._onGround(edge, y, z);
     this.zones.push({ disc, edge, x, y, z, r, t: 0, dur, warn, key, tint });
     if (this.zones.length > 24) this._freeZone(this.zones.shift());
   }
 
-  _freeZone(zn) { zn.disc.destroy(); zn.edge.destroy(); }
+  _freeZone(zn) {
+    zn.disc.destroy();
+    zn.edge.destroy();
+  }
 
   _updateZones(dt) {
     const cam = this.ctx.cam();
-    const p = this._p, q = this._q;
+    const p = this._p,
+      q = this._q;
     let w = 0;
     for (const zn of this.zones) {
       zn.t += dt;
-      if (zn.t >= zn.dur) { this._freeZone(zn); continue; }
+      if (zn.t >= zn.dur) {
+        this._freeZone(zn);
+        continue;
+      }
       this.zones[w++] = zn;
     }
     this.zones.length = w;
@@ -135,13 +238,18 @@ export class FxZones {
       const rad = zn.r * (0.35 + 0.65 * easeOut(grow));
       cam.project(zn.x, zn.y, zn.z + 0.02, p);
       cam.project(zn.x, zn.y + rad, zn.z + 0.02, q);
-      const rx = p.s * rad, ry = Math.max(1, p.y - q.y);
+      const rx = p.s * rad,
+        ry = Math.max(1, p.y - q.y);
       const fade = k > 0.8 ? (1 - k) / 0.2 : 1;
       const pulse = zn.warn ? 0.55 + 0.45 * Math.abs(Math.sin(zn.t * 7)) : 0.8 + 0.2 * Math.sin(zn.t * 3);
       const [discA, edgeA] = zoneAlpha(zn, this.zones);
       zn.disc.tint = zn.edge.tint = zn.tint ?? zn.disc.tint;
-      zn.disc.position.set(p.x, p.y); zn.disc.scale.set((rx * 2) / 128, (ry * 2) / 128); zn.disc.alpha = discA * fade * pulse;
-      zn.edge.position.set(p.x, p.y); zn.edge.scale.set((rx * 2.1) / 128, (ry * 2.1) / 128); zn.edge.alpha = edgeA * fade * pulse;
+      zn.disc.position.set(p.x, p.y);
+      zn.disc.scale.set((rx * 2) / 128, (ry * 2) / 128);
+      zn.disc.alpha = discA * fade * pulse;
+      zn.edge.position.set(p.x, p.y);
+      zn.edge.scale.set((rx * 2.1) / 128, (ry * 2.1) / 128);
+      zn.edge.alpha = edgeA * fade * pulse;
     }
   }
 
@@ -171,10 +279,18 @@ export class FxZones {
         const pts = [];
         // YuS3EffectWithEdgeBehaviour._offset = 0.4. [ASSUMED] In the 2D/off fallback a narrow
         // ground strip represents the wall; width 0.16 keeps it inside the field's tile edges.
-        const horizontal = wall?.axis === 'row', off = wall ? (wall.dir === 'LEFT' || wall.dir === 'DOWN' ? -0.4 : 0.4) : 0;
-        const hx = wall ? (horizontal ? 0.5 : 0.08) : 0.46, hy = wall ? (horizontal ? 0.08 : 0.5) : 0.46;
-        for (const [dx, dy] of [[-hx, hy], [hx, hy], [hx, -hy], [-hx, -hy]]) {
-          cam.project(c + dx + (horizontal ? 0 : off), r + dy + (horizontal ? off : 0), z, p); pts.push(p.x, p.y);
+        const horizontal = wall?.axis === 'row',
+          off = wall ? (wall.dir === 'LEFT' || wall.dir === 'DOWN' ? -0.4 : 0.4) : 0;
+        const hx = wall ? (horizontal ? 0.5 : 0.08) : 0.46,
+          hy = wall ? (horizontal ? 0.08 : 0.5) : 0.46;
+        for (const [dx, dy] of [
+          [-hx, hy],
+          [hx, hy],
+          [hx, -hy],
+          [-hx, -hy],
+        ]) {
+          cam.project(c + dx + (horizontal ? 0 : off), r + dy + (horizontal ? off : 0), z, p);
+          pts.push(p.x, p.y);
         }
         g.lineStyle(Math.max(1, p.s * 0.03), f.tint, Math.min(1, a * 1.6));
         g.beginFill(f.tint, a * 0.6);
@@ -192,11 +308,18 @@ export class FxZones {
    * DOMAIN_FADE s. Normal blend: a dark field, not a glow.
    */
   domainField(key, tiles, tint, dur) {
-    const list = Array.isArray(tiles) ? tiles.filter((t) => Array.isArray(t) && Number.isFinite(t[0]) && Number.isFinite(t[1])).slice(0, 120) : [];
+    const list = Array.isArray(tiles)
+      ? tiles.filter((t) => Array.isArray(t) && Number.isFinite(t[0]) && Number.isFinite(t[1])).slice(0, 120)
+      : [];
     if (!list.length) return;
     const k = key ?? `@${this.domains.size}`;
     const d = this.domains.get(k);
-    if (d) { d.tiles = list; d.tint = tint; d.left = Math.max(d.left, dur); return; }
+    if (d) {
+      d.tiles = list;
+      d.tint = tint;
+      d.left = Math.max(d.left, dur);
+      return;
+    }
     this.domains.set(k, { tiles: list, tint, left: dur, t: 0, out: 0 });
   }
 
@@ -210,12 +333,18 @@ export class FxZones {
       d.t += dt;
       d.left -= dt;
       d.out = d.left > 0 ? 0 : d.out + dt;
-      if (d.out >= DOMAIN_FADE) { this.domains.delete(k); continue; }
+      if (d.out >= DOMAIN_FADE) {
+        this.domains.delete(k);
+        continue;
+      }
       const a = Math.min(1, d.t / DOMAIN_FADE) * (1 - d.out / DOMAIN_FADE) * (0.85 + 0.15 * Math.sin(d.t * 2.4));
       for (const [r, c] of d.tiles) {
         const z = (this.ctx.heightAt ? this.ctx.heightAt(r, c) : 0) + 0.012;
         const pts = [];
-        for (const [dx, dy] of DOMAIN_CORNERS) { cam.project(c + dx, r + dy, z, p); pts.push(p.x, p.y); }
+        for (const [dx, dy] of DOMAIN_CORNERS) {
+          cam.project(c + dx, r + dy, z, p);
+          pts.push(p.x, p.y);
+        }
         g.lineStyle(Math.max(1, p.s * 0.03), d.tint, 0.8 * a);
         g.beginFill(DOMAIN_FILL, 0.52 * a);
         g.drawPolygon(pts);
@@ -226,7 +355,9 @@ export class FxZones {
 
   /** Full-screen colour pulse (field-wide telegraphs, cold wind). */
   flashScreen(tint, alpha = 0.4, dur = 0.6) {
-    this.tintT = dur; this.tintDur = dur; this.tintA = alpha;
+    this.tintT = dur;
+    this.tintDur = dur;
+    this.tintA = alpha;
     this.tintSprite.tint = tint;
   }
 
@@ -240,22 +371,59 @@ export class FxZones {
    */
   snowfall(tint, gust = false) {
     const size = this.ctx.screenSize();
-    const W = size.width, H = size.height, low = this.quality === 'low';
+    const W = size.width,
+      H = size.height,
+      low = this.quality === 'low';
     if (!gust) {
       for (let i = 0; i < (low ? 10 : 26); i++) {
-        this.particle('dot', Math.random() * W, Math.random() * H * 0.7, { tint, vx: 30 + Math.random() * 40, vy: 60 + Math.random() * 60, life: 1 + Math.random() * 0.6, s0: 0.25 + Math.random() * 0.3, s1: 0.1, a0: 0.8, a1: 0, fadeIn: 0.2 });
+        this.particle('dot', Math.random() * W, Math.random() * H * 0.7, {
+          tint,
+          vx: 30 + Math.random() * 40,
+          vy: 60 + Math.random() * 60,
+          life: 1 + Math.random() * 0.6,
+          s0: 0.25 + Math.random() * 0.3,
+          s1: 0.1,
+          a0: 0.8,
+          a1: 0,
+          fadeIn: 0.2,
+        });
       }
       return;
     }
     // snowflakes: lifted off the bottom edge (a share starts below it), blown up-right and tumbled by the gust
     for (let i = 0; i < (low ? 22 : 48); i++) {
-      const vy = -H * (0.55 + Math.random() * 0.5), vx = W * (0.04 + Math.random() * 0.1);
-      this.particle('dot', Math.random() * W, H * (0.55 + Math.random() * 0.55), { tint, vx, vy, life: 1.4 + Math.random() * 0.9, s0: 0.22 + Math.random() * 0.34, s1: 0.08, a0: 0.9, a1: 0, fadeIn: 0.12, spin: (Math.random() - 0.5) * 6 });
+      const vy = -H * (0.55 + Math.random() * 0.5),
+        vx = W * (0.04 + Math.random() * 0.1);
+      this.particle('dot', Math.random() * W, H * (0.55 + Math.random() * 0.55), {
+        tint,
+        vx,
+        vy,
+        life: 1.4 + Math.random() * 0.9,
+        s0: 0.22 + Math.random() * 0.34,
+        s1: 0.08,
+        a0: 0.9,
+        a1: 0,
+        fadeIn: 0.12,
+        spin: (Math.random() - 0.5) * 6,
+      });
     }
     // gust streaks: thin wind lines racing up through the field along their velocity
     for (let i = 0; i < (low ? 4 : 10); i++) {
-      const vy = -H * (0.9 + Math.random() * 0.6), vx = W * (0.1 + Math.random() * 0.12);
-      this.particle('streak', Math.random() * W, H * (0.6 + Math.random() * 0.5), { tint, vx, vy, life: 0.7 + Math.random() * 0.4, s0: 0.04 + Math.random() * 0.03, s1: 0.02, sx: 6 + Math.random() * 6, a0: 0.55, a1: 0, fadeIn: 0.08, rot: Math.atan2(vy, vx) });
+      const vy = -H * (0.9 + Math.random() * 0.6),
+        vx = W * (0.1 + Math.random() * 0.12);
+      this.particle('streak', Math.random() * W, H * (0.6 + Math.random() * 0.5), {
+        tint,
+        vx,
+        vy,
+        life: 0.7 + Math.random() * 0.4,
+        s0: 0.04 + Math.random() * 0.03,
+        s1: 0.02,
+        sx: 6 + Math.random() * 6,
+        a0: 0.55,
+        a1: 0,
+        fadeIn: 0.08,
+        rot: Math.atan2(vy, vx),
+      });
     }
   }
 

@@ -53,6 +53,14 @@ export function IssueList({ issues, onFix = null, busy = false, compact = false 
 
 /** An error the API answered, in plain words (an alert's text). @param {any} err */
 export function errorText(err) {
-  const d = describeIssue({ level: 'problem', code: err?.code || 'PLUGIN_STUDIO_REQUEST', text: err?.detail || err?.message || '', params: err?.params || {} }, getLang());
+  const d = describeIssue(
+    {
+      level: 'problem',
+      code: err?.code || 'PLUGIN_STUDIO_REQUEST',
+      text: err?.detail || err?.message || '',
+      params: err?.params || {},
+    },
+    getLang(),
+  );
   return `${d.message}\n${t('怎么改：')}${d.fix}`;
 }

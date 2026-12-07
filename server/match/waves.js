@@ -43,8 +43,12 @@ import { gateOf } from '../../shared/constants.js';
 
 const ACLOON = 'enemy_9012_acloon';
 const DEFAULT_PLACEHOLDERS = Object.freeze({
-  N: { cls: 'normal', fly: false }, E: { cls: 'elite', fly: false }, S: { cls: 'special', fly: false },
-  NF: { cls: 'normal', fly: true }, EF: { cls: 'elite', fly: true }, SF: { cls: 'special', fly: true },
+  N: { cls: 'normal', fly: false },
+  E: { cls: 'elite', fly: false },
+  S: { cls: 'special', fly: false },
+  NF: { cls: 'normal', fly: true },
+  EF: { cls: 'elite', fly: true },
+  SF: { cls: 'special', fly: true },
 });
 const MIN_ACTION_INTERVAL_RATIO = 0.05;
 /** The most units one wave action fields (templateSpawns' count clamp; replacedCount and bountyPlan stay within it) — the
@@ -61,7 +65,10 @@ export function weightedPick(rng, pairs) {
   for (const [, w] of pairs) total += Math.max(0, Number(w) || 0);
   if (total <= 0) return pairs.length ? pairs[0][0] : null;
   let r = rng() * total;
-  for (const [id, w] of pairs) { r -= Math.max(0, Number(w) || 0); if (r < 0) return id; }
+  for (const [id, w] of pairs) {
+    r -= Math.max(0, Number(w) || 0);
+    if (r < 0) return id;
+  }
   return pairs[pairs.length - 1][0];
 }
 
@@ -73,21 +80,28 @@ export function roundHalfEven(x) {
   return Math.floor(x + 0.5);
 }
 
-const gen = (gd) => (gd.factions.generation && typeof gd.factions.generation === 'object' ? gd.factions.generation : {});
+const gen = (gd) =>
+  gd.factions.generation && typeof gd.factions.generation === 'object' ? gd.factions.generation : {};
 const intOr = (v, d) => (Number.isInteger(v) && v > 0 ? v : d);
 
 /** Slot count of one chosen type. Solo uses a positive `countSingle` when the row has one; otherwise `count`. */
 function typeCount(gd, type) {
   const types = gd.factions.types && typeof gd.factions.types === 'object' ? gd.factions.types : {};
   const row = types[type] || {};
-  if (gd.isSolo) { const solo = intOr(row.countSingle, 0); if (solo > 0) return solo; }
+  if (gd.isSolo) {
+    const solo = intOr(row.countSingle, 0);
+    if (solo > 0) return solo;
+  }
   return intOr(row.count, 3);
 }
 
 /** How many involveRandom types the match keeps. Solo uses a positive `specialEnemyNumSingle` when present. */
 function specialTypeCount(gd) {
   const g = gen(gd);
-  if (gd.isSolo) { const solo = intOr(g.specialEnemyNumSingle, 0); if (solo > 0) return solo; }
+  if (gd.isSolo) {
+    const solo = intOr(g.specialEnemyNumSingle, 0);
+    if (solo > 0) return solo;
+  }
   return Number.isInteger(g.specialEnemyNum) ? g.specialEnemyNum : 3;
 }
 
@@ -126,8 +140,14 @@ export function replacedCount(gd, tplKey, n, newKey) {
   const g = gen(gd);
   // (bounded like a template action's own count — templateSpawns' 1–50: a data plugin's 4e7 would be one action's units,
   // and an array of them in bountyPlan; the official 1 / 5 are unchanged)
-  const min = Math.max(1, Math.min(MAX_ACTION_UNITS, Number.isInteger(g.minReplacedEnemyCount) ? g.minReplacedEnemyCount : 1));
-  const max = Math.max(1, Math.min(MAX_ACTION_UNITS, Number.isInteger(g.maxReplacedEnemyCount) ? g.maxReplacedEnemyCount : 5));
+  const min = Math.max(
+    1,
+    Math.min(MAX_ACTION_UNITS, Number.isInteger(g.minReplacedEnemyCount) ? g.minReplacedEnemyCount : 1),
+  );
+  const max = Math.max(
+    1,
+    Math.min(MAX_ACTION_UNITS, Number.isInteger(g.maxReplacedEnemyCount) ? g.maxReplacedEnemyCount : 5),
+  );
   const f = Math.fround;
   const origin = f(f(n * attrPower(gd, tplKey)) / beFactor(gd, tplKey));
   const unit = f(attrPower(gd, newKey) / beFactor(gd, newKey));
@@ -141,8 +161,10 @@ function placeholderMap(gd) {
   const g = gen(gd);
   if (g.placeholders && typeof g.placeholders === 'object') return g.placeholders;
   const out = {};
-  const ts = gd.factions.templateSlots && typeof gd.factions.templateSlots === 'object' ? gd.factions.templateSlots : {};
-  for (const [slot, key] of Object.entries(ts)) if (DEFAULT_PLACEHOLDERS[slot]) out[key] = { slot, ...DEFAULT_PLACEHOLDERS[slot] };
+  const ts =
+    gd.factions.templateSlots && typeof gd.factions.templateSlots === 'object' ? gd.factions.templateSlots : {};
+  for (const [slot, key] of Object.entries(ts))
+    if (DEFAULT_PLACEHOLDERS[slot]) out[key] = { slot, ...DEFAULT_PLACEHOLDERS[slot] };
   return out;
 }
 
@@ -161,24 +183,47 @@ function entryList(gd) {
  */
 export function pickRoundEntry(gd, rng, type, round) {
   const half = round <= firstHalfMax(gd);
-  const ok = (e) => e.type === type && !!e.firstHalf === half && e.key !== ACLOON && !!gd.enemy(e.key) && !gd.inactiveEnemies.has(e.key);
+  const ok = (e) =>
+    e.type === type &&
+    !!e.firstHalf === half &&
+    e.key !== ACLOON &&
+    !!gd.enemy(e.key) &&
+    !gd.inactiveEnemies.has(e.key);
   let cands = entryList(gd).filter(ok);
   if (!cands.length && type !== 'SPECIAL') return pickRoundEntry(gd, rng, 'SPECIAL', round);
   if (!cands.length) return null;
-  const idx = weightedPick(rng, cands.map((e, i) => [i, e.weight ?? 1]));
+  const idx = weightedPick(
+    rng,
+    cands.map((e, i) => [i, e.weight ?? 1]),
+  );
   const e = cands[Number(idx) || 0];
   const pickKey = (list) => {
-    const keys = (Array.isArray(list) ? list : []).map((x) => (typeof x === 'string' ? x : x && x.key)).filter((k) => typeof k === 'string' && gd.enemy(k) && k !== ACLOON);
+    const keys = (Array.isArray(list) ? list : [])
+      .map((x) => (typeof x === 'string' ? x : x && x.key))
+      .filter((k) => typeof k === 'string' && gd.enemy(k) && k !== ACLOON);
     return keys.length ? keys[Math.floor(rng() * keys.length)] : null;
   };
-  return { round, type: e.type, key: e.key, normal: pickKey(e.N), elite: pickKey(e.E), fly: typeof e.fly === 'boolean' ? e.fly : isFlyKey(gd, e.key), firstHalf: half };
+  return {
+    round,
+    type: e.type,
+    key: e.key,
+    normal: pickKey(e.N),
+    elite: pickKey(e.E),
+    fly: typeof e.fly === 'boolean' ? e.fly : isFlyKey(gd, e.key),
+    firstHalf: half,
+  };
 }
 
 /** Round type schedule: each chosen type × its slot count, filled with SPECIAL to maxLevelCnt, shuffled. */
 export function makeTypeSchedule(gd, rng, factions) {
   const g = gen(gd);
   const max = Math.min(256, Math.max(0, intOr(g.maxLevelCnt, 15))); // loop-cap: schedule length [ASSUMED] DESIGN §32.5
-  const fill = typeof g.fillType === 'string' ? g.fillType : (typeof g.alwaysIncludedType === 'string' ? g.alwaysIncludedType : 'SPECIAL');
+  const fill =
+    typeof g.fillType === 'string'
+      ? g.fillType
+      : typeof g.alwaysIncludedType === 'string'
+        ? g.alwaysIncludedType
+        : 'SPECIAL';
   const slots = [];
   for (const t of factions) {
     const n = typeCount(gd, t);
@@ -190,7 +235,8 @@ export function makeTypeSchedule(gd, rng, factions) {
 }
 
 function scheduleRng(rng) {
-  const seed = typeof rng.state === 'function' ? deriveSeed(rng.state(), 'waves:schedule') : Math.floor(rng() * 4294967296);
+  const seed =
+    typeof rng.state === 'function' ? deriveSeed(rng.state(), 'waves:schedule') : Math.floor(rng() * 4294967296);
   return createRng(seed);
 }
 
@@ -204,7 +250,10 @@ function scheduleRng(rng) {
 export function setupMatchWaves(gd, rng) {
   // stage
   const stageIds = Array.isArray(gd.mode.stages) ? gd.mode.stages : [];
-  const stagePairs = stageIds.map((id) => [id, gd.stage(id)]).filter(([, s]) => s && s.active !== false && Number(s.weight) > 0).map(([id, s]) => [id, s.weight]);
+  const stagePairs = stageIds
+    .map((id) => [id, gd.stage(id)])
+    .filter(([, s]) => s && s.active !== false && Number(s.weight) > 0)
+    .map(([id, s]) => [id, s.weight]);
   let stageId = stagePairs.length ? weightedPick(rng, stagePairs) : null;
   if (!stageId) {
     const any = Object.keys(gd.raw.stages || {}).filter((id) => gd.stage(id) && gd.stage(id).active);
@@ -213,7 +262,10 @@ export function setupMatchWaves(gd, rng) {
   // factions
   const types = gd.factions.types && typeof gd.factions.types === 'object' ? gd.factions.types : {};
   const n = specialTypeCount(gd);
-  const random = Object.values(types).filter((t) => t && t.involveRandom).map((t) => t.type).sort();
+  const random = Object.values(types)
+    .filter((t) => t && t.involveRandom)
+    .map((t) => t.type)
+    .sort();
   const shuffled = random.slice();
   rng.shuffle(shuffled);
   const chosen = shuffled.slice(0, Math.min(n, shuffled.length));
@@ -229,7 +281,10 @@ export function setupMatchWaves(gd, rng) {
   const typeSlots = makeTypeSchedule(gd, srng, chosen);
   const picks = [null];
   for (let r = 1; r <= typeSlots.length; r++) picks.push(pickRoundEntry(gd, srng, typeSlots[r - 1], r));
-  Object.defineProperty(factions, 'schedule', { value: Object.freeze({ typeSlots: typeSlots.slice(), picks }), enumerable: false });
+  Object.defineProperty(factions, 'schedule', {
+    value: Object.freeze({ typeSlots: typeSlots.slice(), picks }),
+    enumerable: false,
+  });
   return { stageId, factions, bossId, hiddenBossId, typeSlots, picks };
 }
 
@@ -240,9 +295,14 @@ export function setupMatchWaves(gd, rng) {
  */
 export function roundPick(gd, rng, factionsOrSetup, round) {
   const src = factionsOrSetup;
-  const picks = src && !Array.isArray(src) && Array.isArray(src.picks) ? src.picks : (src && src.schedule && Array.isArray(src.schedule.picks) ? src.schedule.picks : null);
+  const picks =
+    src && !Array.isArray(src) && Array.isArray(src.picks)
+      ? src.picks
+      : src && src.schedule && Array.isArray(src.schedule.picks)
+        ? src.schedule.picks
+        : null;
   if (picks) return picks[round] ?? null;
-  const factions = Array.isArray(src) ? src : (src && Array.isArray(src.factions) ? src.factions : []);
+  const factions = Array.isArray(src) ? src : src && Array.isArray(src.factions) ? src.factions : [];
   const g = gen(gd);
   const max = intOr(g.maxLevelCnt, 15);
   const pairs = factions.map((t) => [t, typeCount(gd, t)]);
@@ -280,7 +340,13 @@ const isLeaderTemplate = (tpl) => !!tpl && (tpl.kind === 'boss' || tpl.kind === 
 function previewInfo(gd, key, route, boss = false, leader = undefined) {
   const e = gd.enemy(key);
   const start = route && Array.isArray(route.start) ? route.start.slice(0, 2) : null;
-  return { gate: gateOf(start, leader), start, fly: isFlyKey(gd, key), elite: !!(e && e.rank && e.rank !== 'NORMAL'), boss };
+  return {
+    gate: gateOf(start, leader),
+    start,
+    fly: isFlyKey(gd, key),
+    elite: !!(e && e.rank && e.rank !== 'NORMAL'),
+    boss,
+  };
 }
 
 /**
@@ -318,7 +384,19 @@ function templateSpawns(gd, tpl, round, pick) {
       if (typeof newKey === 'string' && gd.enemy(newKey)) {
         if (isFlyKey(gd, newKey) !== !!p.fly) {
           // the other movement class: not spawned, not sent, not previewed (isValid = false)
-          actions.push({ index: i, key: null, tplKey: key0, slot: p.slot ?? s.slot ?? null, time, count: 0, tplCount: n, window, routeIndex, valid: false, server: false });
+          actions.push({
+            index: i,
+            key: null,
+            tplKey: key0,
+            slot: p.slot ?? s.slot ?? null,
+            time,
+            count: 0,
+            tplCount: n,
+            window,
+            routeIndex,
+            valid: false,
+            server: false,
+          });
           continue;
         }
         count = replacedCount(gd, key0, n, newKey);
@@ -347,7 +425,19 @@ function templateSpawns(gd, tpl, round, pick) {
     spawns.push(spec);
     // client ShouldActionUpToServer: valid, not the leader, no randomSpawnGroupKey — only those units are in the list a
     // bounty is inserted into (the others spawn locally on their own timing)
-    actions.push({ index: i, key, tplKey: key0, slot: s.slot ?? null, time, count, tplCount: n, window, routeIndex, valid: true, server: !isBoss && !s.group });
+    actions.push({
+      index: i,
+      key,
+      tplKey: key0,
+      slot: s.slot ?? null,
+      time,
+      count,
+      tplCount: n,
+      window,
+      routeIndex,
+      valid: true,
+      server: !isBoss && !s.group,
+    });
   }
   return { spawns, actions };
 }
@@ -371,7 +461,18 @@ export function buildNormalWave(gd, rng, factions, round) {
   const templateId = rc && typeof rc.template === 'string' ? rc.template : null;
   const tpl = templateId ? gd.wave(templateId) : null;
   const timeLimit = gd.combatTimeLimit(round);
-  if (!tpl) return { templateId, spawns: [], routes: [], extraRoutes: [], timeLimit, overrides: {}, pick: null, entries: { ground: null, fly: null }, actions: [] };
+  if (!tpl)
+    return {
+      templateId,
+      spawns: [],
+      routes: [],
+      extraRoutes: [],
+      timeLimit,
+      overrides: {},
+      pick: null,
+      entries: { ground: null, fly: null },
+      actions: [],
+    };
   const pick = roundPick(gd, rng, factions, round);
   const { spawns, actions } = templateSpawns(gd, tpl, round, pick);
   return {
@@ -400,9 +501,21 @@ export function buildBossWave(gd, rng, factions, round, { bossId, solo }) {
     templateId = first || null;
   }
   if (templateId && solo && !/_s$/.test(templateId) && gd.wave(`${templateId}_s`)) templateId = `${templateId}_s`;
-  if (templateId && !solo && /_s$/.test(templateId) && gd.wave(templateId.replace(/_s$/, ''))) templateId = templateId.replace(/_s$/, '');
+  if (templateId && !solo && /_s$/.test(templateId) && gd.wave(templateId.replace(/_s$/, '')))
+    templateId = templateId.replace(/_s$/, '');
   const tpl = templateId ? gd.wave(templateId) : null;
-  if (!tpl) return { templateId, spawns: [], routes: [], extraRoutes: [], timeLimit: Infinity, overrides: {}, pick: null, entries: { ground: null, fly: null }, actions: [] };
+  if (!tpl)
+    return {
+      templateId,
+      spawns: [],
+      routes: [],
+      extraRoutes: [],
+      timeLimit: Infinity,
+      overrides: {},
+      pick: null,
+      entries: { ground: null, fly: null },
+      actions: [],
+    };
   const pick = roundPick(gd, rng, factions, round);
   const { spawns, actions } = templateSpawns(gd, tpl, round, pick);
   return {
@@ -428,7 +541,9 @@ const BOSS_MID_COL = 10;
 export function routeByMotion(routes, fly, side = null) {
   const ok = (r) => r && (fly ? r.motion === 'FLY' : r.motion !== 'FLY' && r.motion !== 'E_NUM');
   if (side === 'L' || side === 'R') {
-    const j = routes.findIndex((r) => ok(r) && Array.isArray(r.end) && (side === 'R' ? r.end[1] > BOSS_MID_COL : r.end[1] < BOSS_MID_COL));
+    const j = routes.findIndex(
+      (r) => ok(r) && Array.isArray(r.end) && (side === 'R' ? r.end[1] > BOSS_MID_COL : r.end[1] < BOSS_MID_COL),
+    );
     if (j >= 0) return j;
   }
   const i = routes.findIndex(ok);
@@ -470,7 +585,8 @@ function hostAction(gd, wave, { fly, token = false }) {
  * Hidden Core included (`side`: the player's half of the boss field, see routeByMotion).
  * @param {Array<{ id: string, card: object }>} bounties
  */
-export function bountySpawns(gd, round, wave, bounties, playerId, { solo = false, side = null } = {}) { // eslint-disable-line no-unused-vars
+export function bountySpawns(gd, round, wave, bounties, playerId, { solo = false, side = null } = {}) {
+  // eslint-disable-line no-unused-vars
   return bountyPlan(gd, round, wave, bounties, playerId, side).specs;
 }
 
@@ -498,7 +614,9 @@ function bountyPlan(gd, round, wave, bounties, playerId, side) {
     const host = hostAction(gd, wave, { fly });
     const key = host ? host.index : -1;
     if (!groups.has(key)) groups.set(key, { host, items: [] });
-    groups.get(key).items.push({ b, c, fly, count: Math.max(1, Math.min(20, Number.isInteger(c.count) ? c.count : 1)) });
+    groups
+      .get(key)
+      .items.push({ b, c, fly, count: Math.max(1, Math.min(20, Number.isInteger(c.count) ? c.count : 1)) });
   }
   const specs = [];
   const retime = new Map(); // host action index → { time, step, ownRuns: [{ start, len }] }
@@ -506,7 +624,9 @@ function bountyPlan(gd, round, wave, bounties, playerId, side) {
   for (const { host, items } of groups.values()) {
     const hs = host ? host.s : null;
     const time = hs ? Math.max(0, Number(hs.time) || 0) : 4;
-    const window = hs ? Math.max(1, Number.isInteger(hs.count) ? hs.count : 1) * Math.max(0, Number(hs.interval) || 0) : 0;
+    const window = hs
+      ? Math.max(1, Number.isInteger(hs.count) ? hs.count : 1) * Math.max(0, Number(hs.interval) || 0)
+      : 0;
     const act = host ? acts.find((a) => a.index === host.index) : null;
     // the host's own units: only a server-sent action has any (a leader / random-group / invalid host spawns the
     // bounty list alone over its window — client _InsertSpActionToNormal finds no normal list for it)
@@ -530,7 +650,9 @@ function bountyPlan(gd, round, wave, bounties, playerId, side) {
       let routeIndex = hs && Number.isInteger(hs.routeIndex) ? hs.routeIndex : routeByMotion(routes, fly, side);
       const r = routes[routeIndex];
       const motionOk = r && (fly ? r.motion === 'FLY' : r.motion !== 'FLY' && r.motion !== 'E_NUM');
-      const sideOk = !(side === 'L' || side === 'R') || (r && Array.isArray(r.end) && (side === 'R' ? r.end[1] > BOSS_MID_COL : r.end[1] < BOSS_MID_COL));
+      const sideOk =
+        !(side === 'L' || side === 'R') ||
+        (r && Array.isArray(r.end) && (side === 'R' ? r.end[1] > BOSS_MID_COL : r.end[1] < BOSS_MID_COL));
       if (!motionOk || !sideOk) routeIndex = routeByMotion(routes, fly, side);
       const spec = {
         time: time + run.start * step,
@@ -544,7 +666,8 @@ function bountyPlan(gd, round, wave, bounties, playerId, side) {
         preview: previewInfo(gd, c.enemyKey, routes[routeIndex], false, leader),
       };
       if (host) spec.actionIndex = host.index;
-      if (c.payout !== 'perfect' && Number(c.coin) > 0) spec.bounty = { coins: Math.trunc(c.coin), ownerPlayerId: playerId };
+      if (c.payout !== 'perfect' && Number(c.coin) > 0)
+        spec.bounty = { coins: Math.trunc(c.coin), ownerPlayerId: playerId };
       specs.push(spec);
     }
   }
@@ -562,9 +685,18 @@ export function withBounties(gd, round, wave, bounties, playerId, { side = null 
   const out = [];
   for (const s of wave.spawns || []) {
     const rt = s.tag !== 'bounty' && Number.isInteger(s.actionIndex) ? retime.get(s.actionIndex) : null;
-    if (!rt) { out.push({ ...s, mods: s.mods ? { ...s.mods } : undefined }); continue; }
+    if (!rt) {
+      out.push({ ...s, mods: s.mods ? { ...s.mods } : undefined });
+      continue;
+    }
     for (const run of rt.ownRuns) {
-      out.push({ ...s, mods: s.mods ? { ...s.mods } : undefined, time: rt.time + run.start * rt.step, count: run.len, interval: run.len > 1 ? rt.step : 0 });
+      out.push({
+        ...s,
+        mods: s.mods ? { ...s.mods } : undefined,
+        time: rt.time + run.start * rt.step,
+        count: run.len,
+        interval: run.len > 1 ? rt.step : 0,
+      });
     }
   }
   return out.concat(specs);
@@ -595,7 +727,9 @@ export function previewOf(spawns) {
       boss: tag === 'boss',
       source: tag === 'bounty' ? 'bounty' : 'wave',
       tag,
-      ...(tag === 'boss' && Array.isArray(pv.start) && pv.start.length >= 2 && pv.start.every(Number.isFinite) ? { start: [pv.start[0], pv.start[1]] } : {}),
+      ...(tag === 'boss' && Array.isArray(pv.start) && pv.start.length >= 2 && pv.start.every(Number.isFinite)
+        ? { start: [pv.start[0], pv.start[1]] }
+        : {}),
       _seq: seq++,
     });
   }
@@ -617,7 +751,8 @@ export function previewOf(spawns) {
  * @param {number} helperCount 1 | 2
  * @returns {{ templateId: string|null, spawns: object[], routes: object[] }}
  */
-export function buildUniteWave(gd, leaked, helperCount, timeLimit) { // eslint-disable-line no-unused-vars
+export function buildUniteWave(gd, leaked, helperCount, timeLimit) {
+  // eslint-disable-line no-unused-vars
   const templates = gd.unite.templates;
   const templateId = templates[String(helperCount)] || templates[helperCount] || null;
   const tpl = templateId ? gd.wave(templateId) : null;
@@ -638,7 +773,10 @@ export function buildUniteWave(gd, leaked, helperCount, timeLimit) { // eslint-d
     const fly = isFlyKey(gd, l.enemyKey);
     const token = l.isToken === true || gd.enemy(l.enemyKey).tokenOnly === true;
     const idx = hostIndex(fly, token);
-    if (!groups.has(idx)) { groups.set(idx, new Map()); flyOf.set(idx, fly); }
+    if (!groups.has(idx)) {
+      groups.set(idx, new Map());
+      flyOf.set(idx, fly);
+    }
     const owners = groups.get(idx);
     const owner = l.sourcePlayerId ?? '';
     if (!owners.has(owner)) owners.set(owner, []);
@@ -659,12 +797,18 @@ export function buildUniteWave(gd, leaked, helperCount, timeLimit) { // eslint-d
       const start = t0 + k * UNITE_OWNER_STEP;
       units.forEach((l, i) => {
         const spec = {
-          time: start + i * step, enemyKey: l.enemyKey, routeIndex, count: 1, interval: 0,
-          mods: l.mods ? { ...l.mods } : { slot: classOf(gd, l.enemyKey) }, sourcePlayerId: l.sourcePlayerId,
+          time: start + i * step,
+          enemyKey: l.enemyKey,
+          routeIndex,
+          count: 1,
+          interval: 0,
+          mods: l.mods ? { ...l.mods } : { slot: classOf(gd, l.enemyKey) },
+          sourcePlayerId: l.sourcePlayerId,
           preview: previewInfo(gd, l.enemyKey, routes[routeIndex]),
         };
         if (idx >= 0) spec.actionIndex = idx;
-        if (l.bounty && l.bounty.coins > 0) spec.bounty = { coins: l.bounty.coins, ownerPlayerId: l.bounty.ownerPlayerId ?? l.sourcePlayerId };
+        if (l.bounty && l.bounty.coins > 0)
+          spec.bounty = { coins: l.bounty.coins, ownerPlayerId: l.bounty.ownerPlayerId ?? l.sourcePlayerId };
         if (l.tag === 'bounty') spec.tag = 'bounty';
         spawns.push(spec);
       });

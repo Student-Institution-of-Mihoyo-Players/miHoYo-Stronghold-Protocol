@@ -19,7 +19,8 @@ function prepSolo({ seed = 900, registry = undefined, funds = 30 } = {}) {
   const h = makeMatch({ mode: 'solo', seed, fake: true, registry }).start();
   h.toPrep(1);
   const ps = h.ps('p_0');
-  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
+  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)])
+    if (p.kind === 'chess') ps.returnCopies(p);
   ps.board.clear();
   ps.hand.fill(null);
   ps.temp.fill(null);
@@ -33,8 +34,19 @@ function prepSolo({ seed = 900, registry = undefined, funds = 30 } = {}) {
 
 test('Final Assault: a harmless leak (lpr 0) costs no team LP; a leak without lpr costs 1; lpr N costs N', () => {
   const h = makeMatch({
-    mode: 'coop', difficulty: 'FUNNY', humans: 2, seed: 901, fake: true,
-    script: (b) => (b.kind === 'boss' ? { bossDps: 0, duration: Infinity, leakEvents: [{ at: 0.5, lpr: 0 }, { at: 1 }, { at: 1.5, lpr: 3 }, { at: 3, lpr: 0 }] } : {}),
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 2,
+    seed: 901,
+    fake: true,
+    script: (b) =>
+      b.kind === 'boss'
+        ? {
+            bossDps: 0,
+            duration: Infinity,
+            leakEvents: [{ at: 0.5, lpr: 0 }, { at: 1 }, { at: 1.5, lpr: 3 }, { at: 3, lpr: 0 }],
+          }
+        : {},
   }).start();
   const m = h.m;
   h.drive(() => m.phase === PHASE.PREP && m.round === 14);
@@ -67,7 +79,7 @@ test('PREP: a player who un-readies right after everybody was ready keeps the pr
   m.dispose();
 });
 
-test('merge with a full visible bench: the elite takes its deployed copy\'s tile and returned items queue', () => {
+test("merge with a full visible bench: the elite takes its deployed copy's tile and returned items queue", () => {
   const { m, ps } = prepSolo({ seed: 903 });
   const id = chessOfTier(1, (c) => c.position === 'MELEE').find((c) => m.pool.has(c) && m.gd.mergeCount(c) === 3);
   const t1 = legalTileFor(m, ps, id);
@@ -87,11 +99,19 @@ test('merge with a full visible bench: the elite takes its deployed copy\'s tile
   checkInvariants(m);
   // a full hand refuses the purchase, also one that would complete the merge (PRTS 卫戍协议/帮助 §手牌区, GitHub #82);
   // a gain (an effect's grant) still completes it
-  assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), { error: 'HAND_FULL' }, 'a full hand refuses the merge-completing purchase');
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.buy', slot: 0 }),
+    { error: 'HAND_FULL' },
+    'a full hand refuses the merge-completing purchase',
+  );
   assert.ok(ps.acquireChess(id, { source: 'grant' }), 'the gained copy completes the merge');
   const elite = [...ps.board.values()].find((p) => p.id === m.gd.goldenIdOf(id));
-  assert.ok(elite, 'the elite stands on a consumed copy\'s tile');
-  assert.equal(ps.find(elite.uid).key, `${t1[0]},${t1[1]}`, 'the copy that deploys first (legalTileFor walks the top row left to right: on one row, the deploy order)');
+  assert.ok(elite, "the elite stands on a consumed copy's tile");
+  assert.equal(
+    ps.find(elite.uid).key,
+    `${t1[0]},${t1[1]}`,
+    'the copy that deploys first (legalTileFor walks the top row left to right: on one row, the deploy order)',
+  );
   assert.equal(elite.poolCopies, 3, 'it holds all three copies');
   assert.deepEqual(elite.items, [], 'returned equipment must be equipped again');
   assert.equal(ps.temp.length, 7);
@@ -102,8 +122,14 @@ test('merge with a full visible bench: the elite takes its deployed copy\'s tile
 
 test('联防 that cannot run (synthetic result) charges the leakers their own leaks instead of nothing', () => {
   const h = makeMatch({
-    mode: 'coop', humans: 2, seed: 904, fake: true,
-    script: (b) => (b.kind === 'unite' ? { throwInCtor: true } : { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 4 : 0])) }),
+    mode: 'coop',
+    humans: 2,
+    seed: 904,
+    fake: true,
+    script: (b) =>
+      b.kind === 'unite'
+        ? { throwInCtor: true }
+        : { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 4 : 0])) },
   }).start();
   const m = h.m;
   h.toPrep(1);
@@ -121,15 +147,27 @@ test('stand-in results are marked synthetic (DeadBattle, unreadable results)', (
   const dead = new DeadBattle({ fieldId: 'u', kind: 'unite', players: [{ playerId: 'a' }] });
   assert.equal(dead.result().synthetic, true);
   const runner = new FieldRunner({ reportError() {}, markPublic() {}, sched: { instant: true } }, [], { onDone() {} });
-  const r = runner.resultOf({ fieldId: 'x', players: ['a'], battle: { result() { throw new Error('boom'); } } });
+  const r = runner.resultOf({
+    fieldId: 'x',
+    players: ['a'],
+    battle: {
+      result() {
+        throw new Error('boom');
+      },
+    },
+  });
   assert.equal(r.synthetic, true);
   assert.equal(r.perPlayer.a.perfect, true);
 });
 
 test('the 联防 battle reuses the round template stat overrides (leaked enemies keep their stats)', () => {
   const h = makeMatch({
-    mode: 'coop', humans: 2, seed: 905, fake: true,
-    script: (b) => (b.kind === 'normal' ? { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 2 : 0])) } : {}),
+    mode: 'coop',
+    humans: 2,
+    seed: 905,
+    fake: true,
+    script: (b) =>
+      b.kind === 'normal' ? { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 2 : 0])) } : {},
   }).start();
   const m = h.m;
   h.toPrep(1);
@@ -149,7 +187,14 @@ test('per-slot frozen flag in m.private follows the freeze toggle', () => {
 });
 
 test('b.ev and b.snap always carry the game time gt (also on m.field resync); combatSpeed paces faster', () => {
-  const h = makeMatch({ mode: 'coop', humans: 2, seed: 907, fake: true, instant: false, script: () => ({ duration: 3 }) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    humans: 2,
+    seed: 907,
+    fake: true,
+    instant: false,
+    script: () => ({ duration: 3 }),
+  }).start();
   const m = h.m;
   h.toPrep(1);
   m.handle('p_0', { t: 'g.ready', ready: true });
@@ -158,7 +203,9 @@ test('b.ev and b.snap always carry the game time gt (also on m.field resync); co
   h.sched.advance(600);
   m.onReconnect('p_0');
   h.sched.advance(600);
-  const frames = h.sent.filter(([pid, msg]) => pid === 'p_0' && (msg.t === 'b.snap' || msg.t === 'b.ev')).map(([, msg]) => msg);
+  const frames = h.sent
+    .filter(([pid, msg]) => pid === 'p_0' && (msg.t === 'b.snap' || msg.t === 'b.ev'))
+    .map(([, msg]) => msg);
   assert.ok(frames.some((f) => f.t === 'b.ev') && frames.some((f) => f.t === 'b.snap'));
   for (const f of frames) {
     assert.equal(typeof f.gt, 'number', `${f.t} carries gt`);
@@ -191,10 +238,18 @@ test('onIncome rewrites the round income (老鲤-style withholding); onSpend rep
   const spent = [];
   reg.global('lmlee', {
     onIncome(ctx, ev) {
-      if (ev.round <= 2) { ctx.incCounter('held', ev.income); ev.income = 0; }
-      if (ev.round === 3) { ev.income += ctx.counter('held'); ctx.setCounter('held', 0); }
+      if (ev.round <= 2) {
+        ctx.incCounter('held', ev.income);
+        ev.income = 0;
+      }
+      if (ev.round === 3) {
+        ev.income += ctx.counter('held');
+        ctx.setCounter('held', 0);
+      }
     },
-    onSpend(ctx, ev) { spent.push([ev.reason, ev.amount, ev.total]); },
+    onSpend(ctx, ev) {
+      spent.push([ev.reason, ev.amount, ev.total]);
+    },
   });
   const h = makeMatch({ mode: 'solo', seed: 910, fake: true, registry: reg }).start();
   const m = h.m;
@@ -208,7 +263,11 @@ test('onIncome rewrites the round income (老鲤-style withholding); onSpend rep
   assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), { ok: true });
   const up = ps.shop.upgradePrice;
   assert.deepEqual(m.handle('p_0', { t: 'g.levelUp' }), { ok: true });
-  assert.deepEqual(spent, [['buy', price, price], ['refresh', 1, price + 1], ['levelUp', up, price + 1 + up]]);
+  assert.deepEqual(spent, [
+    ['buy', price, price],
+    ['refresh', 1, price + 1],
+    ['levelUp', up, price + 1 + up],
+  ]);
   ps.shop.freeRefreshes = 1;
   m.handle('p_0', { t: 'g.refresh' });
   assert.equal(spent.length, 3, 'a free refresh pays nothing');
@@ -217,14 +276,22 @@ test('onIncome rewrites the round income (老鲤-style withholding); onSpend rep
   m.dispose();
 });
 
-test('ctx.triggerGarrisons re-runs another piece\'s 特质 (asUid copies, 投资人 repeat, depth cap); garrisonsOf lists them', () => {
+test("ctx.triggerGarrisons re-runs another piece's 特质 (asUid copies, 投资人 repeat, depth cap); garrisonsOf lists them", () => {
   const reg = builtins();
   const runs = [];
-  reg.garrison('SERVER_ONCE_GOLD', { run(ctx, ev) { runs.push([ctx.hook, ctx.source.piece.uid, ctx.source.trigger === true, ev.source]); } });
+  reg.garrison('SERVER_ONCE_GOLD', {
+    run(ctx, ev) {
+      runs.push([ctx.hook, ctx.source.piece.uid, ctx.source.trigger === true, ev.source]);
+    },
+  });
   const { m, ps } = prepSolo({ seed: 911, registry: reg });
   const id = 'chess_char_3_01_a'; // <获得时>使下个休整期额外获得1资金
   const gainer = give(m, ps, id);
-  const other = give(m, ps, chessOfTier(1).find((c) => m.pool.has(c)));
+  const other = give(
+    m,
+    ps,
+    chessOfTier(1).find((c) => m.pool.has(c)),
+  );
   const ctx = makeCtx(m, ps, { kind: 'global', key: 'global:test' }, 'onRoundStart');
   const gs = ctx.garrisonsOf(gainer.uid);
   assert.ok(gs.some((g) => g.effectKey === 'SERVER_ONCE_GOLD' && g.eventType === 'SERVER_GAIN'));
@@ -244,7 +311,12 @@ test('ctx.triggerGarrisons re-runs another piece\'s 特质 (asUid copies, 投资
   ps.recompute();
   // a garrison that triggers itself stops at the dispatcher depth cap
   let depth = 0;
-  reg.garrison('SERVER_ONCE_GOLD', { run(c) { depth++; c.triggerGarrisons(c.source.piece.uid, 'SERVER_GAIN'); } });
+  reg.garrison('SERVER_ONCE_GOLD', {
+    run(c) {
+      depth++;
+      c.triggerGarrisons(c.source.piece.uid, 'SERVER_GAIN');
+    },
+  });
   ctx.triggerGarrisons(gainer.uid, 'SERVER_GAIN');
   assert.ok(depth > 1 && depth <= 7, `bounded recursion (${depth})`);
   m.dispose();
@@ -255,10 +327,15 @@ test('garrisonHooks widens a garrison to extra hooks ("<进入休整期时><休�
   const hooks = [];
   const id = 'chess_char_2_02_a';
   const g = DATA.garrisons[DATA.chess[id].garrisonIds.find((x) => DATA.garrisons[x].eventType === 'SERVER_PREP_START')];
-  reg.garrison(g.effectKey, { garrisonHooks: (gar) => (gar.garrisonId === g.garrisonId ? ['onPrepStart', 'onPrepEnd'] : null), run(ctx) { hooks.push(ctx.hook); } });
+  reg.garrison(g.effectKey, {
+    garrisonHooks: (gar) => (gar.garrisonId === g.garrisonId ? ['onPrepStart', 'onPrepEnd'] : null),
+    run(ctx) {
+      hooks.push(ctx.hook);
+    },
+  });
   const { m, ps } = prepSolo({ seed: 912, registry: reg });
   give(m, ps, id, 'board', legalTileFor(m, ps, id));
-  m.dispatch(ps, 'onRoundStart', { round: 1 });   // 「进入休整期时」 is the prep start (DESIGN §35.53): nothing here
+  m.dispatch(ps, 'onRoundStart', { round: 1 }); // 「进入休整期时」 is the prep start (DESIGN §35.53): nothing here
   m.dispatch(ps, 'onPrepStart', { round: 1 });
   m.dispatch(ps, 'onPrepEnd', { round: 1 });
   m.dispatch(ps, 'onRefresh', {});
@@ -273,12 +350,22 @@ test('ctx.offerItems queues an item offer; g.reward takes the item (a full hand 
   assert.equal(ctx.offerItems(['chess_item_1_01_e_a', 'nope', 'chess_item_2_03_e_a']), true);
   assert.equal(ctx.offerItems(['nope']), false);
   const view = ps.privateView().shop.rewardOffer;
-  assert.deepEqual(view.slots.map((s) => [s.kind, s.id, s.price]), [['item', 'chess_item_1_01_e_a', 0], ['item', 'chess_item_2_03_e_a', 0]]);
+  assert.deepEqual(
+    view.slots.map((s) => [s.kind, s.id, s.price]),
+    [
+      ['item', 'chess_item_1_01_e_a', 0],
+      ['item', 'chess_item_2_03_e_a', 0],
+    ],
+  );
   const fillers = chessOfTier(1).filter((c) => m.pool.has(c));
   for (let i = 0; i < 9; i++) give(m, ps, fillers[i], 'hand', i);
   giveItem(m, ps, 'chess_item_1_01_e_a', 'hand', 9);
   assert.equal(ps.completesItemMerge('chess_item_1_01_e_a'), true);
-  assert.equal(m.handle('p_0', { t: 'g.reward', idx: 0 }).error, 'HAND_FULL', 'refused although it would merge (PRTS 卫戍协议/帮助 §手牌区)');
+  assert.equal(
+    m.handle('p_0', { t: 'g.reward', idx: 0 }).error,
+    'HAND_FULL',
+    'refused although it would merge (PRTS 卫戍协议/帮助 §手牌区)',
+  );
   ps.hand[0] && ps.returnCopies(ps.hand[0]);
   ps.hand[0] = null;
   ps.recompute();
@@ -292,10 +379,18 @@ test('ctx.offerItems queues an item offer; g.reward takes the item (a full hand 
 
 test('ctx.piece / pieceAt expose board row/col and hand idx; pieceBonds includes 变形同构体 bonds', () => {
   const { m, ps } = prepSolo({ seed: 914 });
-  const id = chessOfTier(2, (c) => c.position === 'RANGED').find((c) => m.pool.has(c) && !c.startsWith('chess_char_2_03'));
+  const id = chessOfTier(2, (c) => c.position === 'RANGED').find(
+    (c) => m.pool.has(c) && !c.startsWith('chess_char_2_03'),
+  );
   const [r, c] = legalTileFor(m, ps, id);
   const onBoard = give(m, ps, id, 'board', [r, c]);
-  const inHand = give(m, ps, chessOfTier(1).find((x) => m.pool.has(x)), 'hand', 3);
+  const inHand = give(
+    m,
+    ps,
+    chessOfTier(1).find((x) => m.pool.has(x)),
+    'hand',
+    3,
+  );
   const ctx = makeCtx(m, ps, { kind: 'global', key: 'global:t' }, 'onRoundStart');
   const v = ctx.piece(onBoard.uid);
   assert.equal(v.area, 'board');
@@ -345,7 +440,7 @@ test('ctx.rollPool: equip pools, weighted / listed chess pools, shopEligible fil
   m.dispose();
 });
 
-test('onBattleStart ev.spawns: content edits a field\'s spawns; a kill bounty set there keeps paying in 联防', () => {
+test("onBattleStart ev.spawns: content edits a field's spawns; a kill bounty set there keeps paying in 联防", () => {
   const reg = builtins();
   reg.global('ducklord', {
     onBattleStart(ctx, ev) {
@@ -356,8 +451,13 @@ test('onBattleStart ev.spawns: content edits a field\'s spawns; a kill bounty se
     },
   });
   const h = makeMatch({
-    mode: 'coop', humans: 2, seed: 916, fake: true, registry: reg,
-    script: (b) => (b.kind === 'normal' ? { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 1 : 0])) } : {}),
+    mode: 'coop',
+    humans: 2,
+    seed: 916,
+    fake: true,
+    registry: reg,
+    script: (b) =>
+      b.kind === 'normal' ? { leaks: Object.fromEntries(b.players.map((p) => [p, p === 'p_0' ? 1 : 0])) } : {},
   }).start();
   const m = h.m;
   h.toPrep(1);
@@ -371,13 +471,21 @@ test('onBattleStart ev.spawns: content edits a field\'s spawns; a kill bounty se
   const u = FakeBattle.instances.find((b) => b.kind === 'unite');
   assert.deepEqual(u.opts.spawns[0].bounty, { coins: 3, ownerPlayerId: 'p_0' });
   const other = FakeBattle.instances.find((b) => b.fieldId === 'n:p_1');
-  assert.notEqual(other.opts.spawns[0].bounty?.coins, 3, 'only p_0\'s field was edited');
+  assert.notEqual(other.opts.spawns[0].bounty?.coins, 3, "only p_0's field was edited");
   m.dispose();
 });
 
 test('registry warns about handler methods that are not hooks (typos never run silently)', () => {
   const reg = new MetaRegistry();
-  reg.band('band_x', { onBuyy() {}, onBuy() {}, run() {}, garrisonHooks() { return []; }, note: 'data is fine' });
+  reg.band('band_x', {
+    onBuyy() {},
+    onBuy() {},
+    run() {},
+    garrisonHooks() {
+      return [];
+    },
+    note: 'data is fine',
+  });
   assert.equal(reg.warnings.length, 1);
   assert.match(reg.warnings[0], /band:band_x: 'onBuyy'/);
 });
@@ -396,18 +504,23 @@ test('collectViolations reports corrupted state (funds, pool accounting, duplica
   ps.layers.yanShip = 50;
   ps.board.set('12,9', ps.newPiece('chess', id, { poolCopies: 0 }));
   const v = collectViolations(m, { limit: 50 }).join('\n');
-  for (const re of [/funds -1/, /pool .*left .* held/, /duplicate uid/, /stale bonds/, /illegal tile|outside/]) assert.match(v, re);
+  for (const re of [/funds -1/, /pool .*left .* held/, /duplicate uid/, /stale bonds/, /illegal tile|outside/])
+    assert.match(v, re);
   m.dispose();
 });
 
-test('collectViolations: a 教鞭 choice belongs to its owner\'s open prep only', () => {
+test("collectViolations: a 教鞭 choice belongs to its owner's open prep only", () => {
   const { m, ps } = prepSolo({ seed: 922 });
   const art = giveItem(m, ps, 'chess_item_6_03_m');
   assert.deepEqual(ps.useArt(art.uid, 10, 5), { ok: true });
   assert.deepEqual(collectViolations(m), [], 'an open choice in its own prep is fine');
   const pc = ps.personalChoice;
   pc.round = m.round - 1;
-  assert.match(collectViolations(m).join('\n'), /personal choice outside its own prep/, 'a choice left from an earlier round');
+  assert.match(
+    collectViolations(m).join('\n'),
+    /personal choice outside its own prep/,
+    'a choice left from an earlier round',
+  );
   pc.round = m.round;
   pc.cards = [pc.cards[0], pc.cards[0]];
   assert.match(collectViolations(m).join('\n'), /personal choice of 2 cards/, 'the same card twice');
@@ -417,25 +530,51 @@ test('collectViolations: a 教鞭 choice belongs to its owner\'s open prep only'
 });
 
 test('the rule auditor flags an LP loss that does not match the leaks (engine regression guard)', () => {
-  const h = makeMatch({ mode: 'coop', humans: 2, seed: 921, fake: true, script: (b) => (b.kind === 'normal' ? { leaks: Object.fromEntries(b.players.map((p) => [p, 2])) } : {}) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    humans: 2,
+    seed: 921,
+    fake: true,
+    script: (b) => (b.kind === 'normal' ? { leaks: Object.fromEntries(b.players.map((p) => [p, 2])) } : {}),
+  }).start();
   const m = h.m;
   // simulate an engine bug inside settle: one extra LP lost
   const orig = m.settle.bind(m);
-  m.settle = (plan, res) => { const r = orig(plan, res); h.ps('p_0').lp -= 1; return r; };
+  m.settle = (plan, res) => {
+    const r = orig(plan, res);
+    h.ps('p_0').lp -= 1;
+    return r;
+  };
   const audit = attachAudit(m);
   h.toPrep(1);
   h.drive(() => m.phase === PHASE.PREP && m.round === 2);
-  assert.ok(audit.violations.some((x) => /p_0: lost 3 LP, expected min\(10, 2\)/.test(x)), audit.violations.join('\n'));
+  assert.ok(
+    audit.violations.some((x) => /p_0: lost 3 LP, expected min\(10, 2\)/.test(x)),
+    audit.violations.join('\n'),
+  );
   assert.ok(!audit.violations.some((x) => x.includes('p_1')), 'p_1 is fine');
   assert.ok(audit.checks > 10);
   m.dispose();
 });
 
 test('audited FakeBattle matches (all phases incl. 联防, 机变, Final Assault) report no violations', () => {
-  for (const [n, seed] of [[1, 930], [2, 931], [3, 932], [4, 933]]) {
+  for (const [n, seed] of [
+    [1, 930],
+    [2, 931],
+    [3, 932],
+    [4, 933],
+  ]) {
     const h = makeMatch({
-      mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: n - 1, seed, fake: true,
-      script: (b) => (b.kind === 'boss' ? { bossDps: 5000 } : { leaks: Object.fromEntries(b.players.map((p, i) => [p, (b.round + i + seed) % 3])) }),
+      mode: 'coop',
+      difficulty: 'NORMAL',
+      humans: 1,
+      bots: n - 1,
+      seed,
+      fake: true,
+      script: (b) =>
+        b.kind === 'boss'
+          ? { bossDps: 5000 }
+          : { leaks: Object.fromEntries(b.players.map((p, i) => [p, (b.round + i + seed) % 3])) },
     });
     // AI-played before the start: a single human's briefing is untimed (Match.soloUntimed, user playtest #4 item 3) and
     // waits for 准备就绪, which only an autoplaying seat gives by itself
@@ -456,13 +595,28 @@ test('GEO sanity used by the fixes (boss rect, normal rect)', () => {
 test('the rule auditor follows the engine: PRTS 联防 helper order (not LP), silent solo presentation steps, a frozen item slot moved right by a level-up', () => {
   // co-op: the human (seat 0) plays nothing, the bots field full boards; only the last bot leaks → the helpers are the
   // two perfect bots with the most units (unite.js helperOrder), whatever the LP / seat order says
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 3, seed: 934, fake: true,
-    script: (b) => (b.kind === 'boss' ? { bossDps: 5000 } : b.kind === 'normal' ? { leaks: Object.fromEntries(b.players.filter((p) => p === 'ai_2').map((p) => [p, 2])) } : {}) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 1,
+    bots: 3,
+    seed: 934,
+    fake: true,
+    script: (b) =>
+      b.kind === 'boss'
+        ? { bossDps: 5000 }
+        : b.kind === 'normal'
+          ? { leaks: Object.fromEntries(b.players.filter((p) => p === 'ai_2').map((p) => [p, 2])) }
+          : {},
+  }).start();
   const m = h.m;
   const audit = attachAudit(m);
   for (const ps of m.players.values()) ps.lp = 200;
   h.drive(() => m.phase === PHASE.UNITE && m.round >= 4, { ready: true });
-  assert.ok(!m.unitePlan.helpers.some((p) => p.playerId === 'p_0'), `helpers ${m.unitePlan.helpers.map((p) => p.playerId)}: the empty board is never picked first`);
+  assert.ok(
+    !m.unitePlan.helpers.some((p) => p.playerId === 'p_0'),
+    `helpers ${m.unitePlan.helpers.map((p) => p.playerId)}: the empty board is never picked first`,
+  );
   h.autoHumans();
   h.runToEnd({ maxSteps: 3e6 });
   assert.deepEqual(audit.violations, [], audit.violations.join('\n'));

@@ -18,10 +18,14 @@ function bossPrep(humans, seed) {
   const h = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans, seed, fake: true }).start();
   const m = h.m;
   // Explicit layout fixture: these cases test mirrored metadata, not the random draw (covered separately).
-  const ids = m.order.map(p => p.playerId);
-  m.bossPairs = [ids.slice(0, 2), ids.slice(2)].filter(g => g.length);
+  const ids = m.order.map((p) => p.playerId);
+  m.bossPairs = [ids.slice(0, 2), ids.slice(2)].filter((g) => g.length);
   h.drive(() => m.phase === PHASE.PREP && m.round === m.gd.bossRound, { ready: true });
-  for (const ps of m.players.values()) { ps.ready = false; for (const k of [...ps.board.keys()]) ps.board.delete(k); ps.recompute(); }
+  for (const ps of m.players.values()) {
+    ps.ready = false;
+    for (const k of [...ps.board.keys()]) ps.board.delete(k);
+    ps.recompute();
+  }
   m.flush(true);
   return h;
 }
@@ -34,10 +38,16 @@ const place = (h, pid, id) => {
   return { piece, tile };
 };
 
-test('m.private bossMate: each player of a pair gets the other\'s board on its half — mirrored on the right, facing kept', () => {
+test("m.private bossMate: each player of a pair gets the other's board on its half — mirrored on the right, facing kept", () => {
   const h = bossPrep(4, 5101);
   const m = h.m;
-  assert.deepEqual(m.bossWaves.map((w) => w.players), [['p_0', 'p_1'], ['p_2', 'p_3']]);
+  assert.deepEqual(
+    m.bossWaves.map((w) => w.players),
+    [
+      ['p_0', 'p_1'],
+      ['p_2', 'p_3'],
+    ],
+  );
   const a = place(h, 'p_0', chessOfTier(1)[0]);
   const b = place(h, 'p_1', chessOfTier(1)[1]);
   m.flush(true);
@@ -47,15 +57,23 @@ test('m.private bossMate: each player of a pair gets the other\'s board on its h
   assert.deepEqual([v1.bossMate.playerId, v1.bossMate.side], ['p_0', 'L']);
   const onR = v0.bossMate.units.find((u) => u.uid === b.piece.uid);
   const wantR = bossFieldPlacement('R', b.tile[0], b.tile[1], 'RIGHT');
-  assert.deepEqual([onR.y, onR.x, onR.dir, onR.facing, onR.ownerId], [wantR.row, wantR.col, 'LEFT', -1, 'p_1'], 'the right half: mirrored, still facing the leader');
+  assert.deepEqual(
+    [onR.y, onR.x, onR.dir, onR.facing, onR.ownerId],
+    [wantR.row, wantR.col, 'LEFT', -1, 'p_1'],
+    'the right half: mirrored, still facing the leader',
+  );
   const onL = v1.bossMate.units.find((u) => u.uid === a.piece.uid);
   const wantL = bossFieldPlacement('L', a.tile[0], a.tile[1], 'RIGHT');
-  assert.deepEqual([onL.y, onL.x, onL.dir, onL.ownerId], [wantL.row, wantL.col, 'RIGHT', 'p_0'], 'the left half as it is');
-  assert.equal(v0.bossMate.units.length, 1, 'the partner\'s board only (its bench stays its own)');
+  assert.deepEqual(
+    [onL.y, onL.x, onL.dir, onL.ownerId],
+    [wantL.row, wantL.col, 'RIGHT', 'p_0'],
+    'the left half as it is',
+  );
+  assert.equal(v0.bossMate.units.length, 1, "the partner's board only (its bench stays its own)");
   m.dispose();
 });
 
-test('a move of the partner reaches the player\'s m.private and a scout of either player at once', () => {
+test("a move of the partner reaches the player's m.private and a scout of either player at once", () => {
   const h = bossPrep(4, 5102);
   const m = h.m;
   const b = place(h, 'p_1', chessOfTier(1)[1]);
@@ -66,7 +84,10 @@ test('a move of the partner reaches the player\'s m.private and a scout of eithe
   assert.deepEqual(m.handle('p_3', { t: 'g.watch', fieldId: 'n:p_0' }), { ok: true });
   let scout = h.lastTo('p_3', 'm.field');
   assert.deepEqual([scout.kind, scout.side, scout.mate], ['boss', 'L', { playerId: 'p_1', side: 'R' }]);
-  assert.ok(scout.units.some((u) => u.uid === b.piece.uid && u.x >= 10), 'the partner\'s piece on the right half');
+  assert.ok(
+    scout.units.some((u) => u.uid === b.piece.uid && u.x >= 10),
+    "the partner's piece on the right half",
+  );
   // the area tags survive the boss-half remap (the rows do not): the bond popup tells the bench from the board (GitHub #385)
   assert.equal(scout.units.find((u) => u.uid === b.piece.uid).area, 'board');
   assert.equal(scout.units.find((u) => u.uid === held.uid).area, 'hand', 'a held operator stays tagged as held');
@@ -74,7 +95,10 @@ test('a move of the partner reaches the player\'s m.private and a scout of eithe
   const ps1 = h.ps('p_1');
   const to = legalTileFor(m, ps1, b.piece.id, new Set([`${b.tile[0]},${b.tile[1]}`]));
   const before = h.allTo('p_3', 'm.field').length;
-  assert.deepEqual(m.handle('p_1', { t: 'g.move', uid: b.piece.uid, to: { area: 'board', row: to[0], col: to[1] }, dir: 'UP' }), { ok: true });
+  assert.deepEqual(
+    m.handle('p_1', { t: 'g.move', uid: b.piece.uid, to: { area: 'board', row: to[0], col: to[1] }, dir: 'UP' }),
+    { ok: true },
+  );
   m.flush(true);
   const want = bossFieldPlacement('R', to[0], to[1], 'UP');
   const u0 = h.lastTo('p_0', 'm.private').bossMate.units.find((u) => u.uid === b.piece.uid);
@@ -86,10 +110,13 @@ test('a move of the partner reaches the player\'s m.private and a scout of eithe
   m.dispose();
 });
 
-test('no bossMate for a lone player, outside a boss round\'s prep, or once the fight is on', () => {
+test("no bossMate for a lone player, outside a boss round's prep, or once the fight is on", () => {
   const h = bossPrep(3, 5103);
   const m = h.m;
-  assert.deepEqual(m.bossWaves.map((w) => w.players), [['p_0', 'p_1'], ['p_2']]);
+  assert.deepEqual(
+    m.bossWaves.map((w) => w.players),
+    [['p_0', 'p_1'], ['p_2']],
+  );
   assert.equal(h.ps('p_2').privateView().bossMate, undefined, 'the lone player of a 3-player Final Assault');
   assert.ok(h.ps('p_0').privateView().bossMate, 'the pair has one');
   h.drive(() => m.phase === PHASE.FINAL_ASSAULT);
@@ -101,14 +128,18 @@ test('no bossMate for a lone player, outside a boss round\'s prep, or once the f
   h2.m.dispose();
 });
 
-test('client: teamFrameIds frames the viewer\'s pair in a boss round (prep and fight), nobody otherwise', () => {
+test("client: teamFrameIds frames the viewer's pair in a boss round (prep and fight), nobody otherwise", () => {
   const players = [0, 1, 2, 3].map((i) => ({ playerId: `p_${i}`, seat: i, alive: true }));
   const pub = (o) => ({ round: 14, bossRound: 14, hiddenRound: 15, phase: PHASE.PREP, players, fields: [], ...o });
   const ids = (s) => [...s].sort();
   assert.deepEqual(ids(teamFrameIds(pub({}), 'p_0')), ['p_0', 'p_1']);
   assert.deepEqual(ids(teamFrameIds(pub({}), 'p_3')), ['p_2', 'p_3']);
   assert.deepEqual(ids(teamFrameIds(pub({ phase: PHASE.ROUND_START }), 'p_2')), ['p_2', 'p_3'], 'from the round start');
-  assert.deepEqual(ids(teamFrameIds(pub({ phase: PHASE.SP_DRAFT, round: 15 }), 'p_1')), ['p_0', 'p_1'], 'the Hidden Core prep');
+  assert.deepEqual(
+    ids(teamFrameIds(pub({ phase: PHASE.SP_DRAFT, round: 15 }), 'p_1')),
+    ['p_0', 'p_1'],
+    'the Hidden Core prep',
+  );
   // seat 1 out: the players still in pair by seat (p_0, p_2), p_3 alone
   const out = players.map((p) => (p.playerId === 'p_1' ? { ...p, alive: false } : p));
   assert.deepEqual(ids(teamFrameIds(pub({ players: out }), 'p_2')), ['p_0', 'p_2']);
@@ -116,8 +147,18 @@ test('client: teamFrameIds frames the viewer\'s pair in a boss round (prep and f
   assert.deepEqual(ids(teamFrameIds(pub({ players: out }), 'p_1')), [], 'an eliminated viewer: no pair');
   assert.deepEqual(ids(teamFrameIds(pub({ round: 13 }), 'p_0')), [], 'a normal round');
   assert.deepEqual(ids(teamFrameIds(pub({}), 's_spec')), [], 'a spectator seat');
-  const fight = pub({ phase: PHASE.FINAL_ASSAULT, fields: [{ fieldId: 'b1', kind: 'boss', players: ['p_0', 'p_1'] }, { fieldId: 'b2', kind: 'boss', players: ['p_2'] }] });
+  const fight = pub({
+    phase: PHASE.FINAL_ASSAULT,
+    fields: [
+      { fieldId: 'b1', kind: 'boss', players: ['p_0', 'p_1'] },
+      { fieldId: 'b2', kind: 'boss', players: ['p_2'] },
+    ],
+  });
   assert.deepEqual(ids(teamFrameIds(fight, 'p_1')), ['p_0', 'p_1'], 'the fight: the boss field listing the viewer');
   assert.deepEqual(ids(teamFrameIds(fight, 'p_2')), [], 'a lone boss field');
-  assert.deepEqual(ids(teamFrameIds(pub({ phase: PHASE.UNITE, round: 12 }), 'p_0')), [], '联防 is not framed (the owner asked for the boss rounds)');
+  assert.deepEqual(
+    ids(teamFrameIds(pub({ phase: PHASE.UNITE, round: 12 }), 'p_0')),
+    [],
+    '联防 is not framed (the owner asked for the boss rounds)',
+  );
 });

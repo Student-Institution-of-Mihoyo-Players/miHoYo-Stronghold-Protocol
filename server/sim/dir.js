@@ -14,7 +14,10 @@ export const DIRS = Object.freeze(['UP', 'RIGHT', 'DOWN', 'LEFT']);
 export const DEFAULT_DIR = 'RIGHT';
 /** Forward vector [dRow, dCol] per direction. */
 export const DIR_VEC = Object.freeze({
-  UP: Object.freeze([1, 0]), RIGHT: Object.freeze([0, 1]), DOWN: Object.freeze([-1, 0]), LEFT: Object.freeze([0, -1]),
+  UP: Object.freeze([1, 0]),
+  RIGHT: Object.freeze([0, 1]),
+  DOWN: Object.freeze([-1, 0]),
+  LEFT: Object.freeze([0, -1]),
 });
 const OPPOSITE = Object.freeze({ UP: 'DOWN', DOWN: 'UP', RIGHT: 'LEFT', LEFT: 'RIGHT' });
 const MIRROR = Object.freeze({ UP: 'UP', DOWN: 'DOWN', RIGHT: 'LEFT', LEFT: 'RIGHT' });
@@ -27,7 +30,10 @@ export const isDir = (d) => d === 'UP' || d === 'RIGHT' || d === 'DOWN' || d ===
  */
 export function normDir(d, fallback = DEFAULT_DIR) {
   if (isDir(d)) return d;
-  if (typeof d === 'string') { const u = d.trim().toUpperCase(); if (isDir(u)) return u; }
+  if (typeof d === 'string') {
+    const u = d.trim().toUpperCase();
+    if (isDir(u)) return u;
+  }
   if (typeof d === 'number' && Number.isFinite(d) && d !== 0) return d < 0 ? 'LEFT' : 'RIGHT';
   return isDir(fallback) ? fallback : DEFAULT_DIR;
 }
@@ -39,20 +45,28 @@ export const dirVec = (d) => DIR_VEC[normDir(d)];
 export function rotateOffset(dr, dc, d) {
   // `0 - x` (not `-x`): never a negative zero
   switch (normDir(d)) {
-    case 'UP': return [dc, 0 - dr];
-    case 'LEFT': return [0 - dr, 0 - dc];
-    case 'DOWN': return [0 - dc, dr];
-    default: return [dr, dc];
+    case 'UP':
+      return [dc, 0 - dr];
+    case 'LEFT':
+      return [0 - dr, 0 - dc];
+    case 'DOWN':
+      return [0 - dc, dr];
+    default:
+      return [dr, dc];
   }
 }
 
 /** Inverse of rotateOffset: an absolute delta [dRow, dCol] in the facing-RIGHT frame of direction `d`. */
 export function toLocal(ar, ac, d) {
   switch (normDir(d)) {
-    case 'UP': return [0 - ac, ar];
-    case 'LEFT': return [0 - ar, 0 - ac];
-    case 'DOWN': return [ac, 0 - ar];
-    default: return [ar, ac];
+    case 'UP':
+      return [0 - ac, ar];
+    case 'LEFT':
+      return [0 - ar, 0 - ac];
+    case 'DOWN':
+      return [ac, 0 - ar];
+    default:
+      return [ar, ac];
   }
 }
 
@@ -62,10 +76,15 @@ export const hSign = (d) => (normDir(d) === 'LEFT' ? -1 : 1);
 export const mirrorDir = (d) => MIRROR[normDir(d)];
 export const oppositeDir = (d) => OPPOSITE[normDir(d)];
 /** Are two directions perpendicular? */
-export const perpendicular = (a, b) => { const [ar, ac] = dirVec(a), [br, bc] = dirVec(b); return ar * br + ac * bc === 0; };
+export const perpendicular = (a, b) => {
+  const [ar, ac] = dirVec(a),
+    [br, bc] = dirVec(b);
+  return ar * br + ac * bc === 0;
+};
 /** Direction of a (row, col) delta: the dominant axis (ties → horizontal); a zero delta ⇒ `fallback`. */
 export function dirFromDelta(dRow, dCol, fallback = DEFAULT_DIR) {
-  const r = Number(dRow) || 0, c = Number(dCol) || 0;
+  const r = Number(dRow) || 0,
+    c = Number(dCol) || 0;
   if (r === 0 && c === 0) return normDir(fallback);
   if (Math.abs(c) >= Math.abs(r)) return c > 0 ? 'RIGHT' : 'LEFT';
   return r > 0 ? 'UP' : 'DOWN';

@@ -13,21 +13,38 @@ import { attachWebSocket, narrowDeflateOffer, WS_DEFLATE } from '../server/http/
 import { startServer } from '../server/index.js';
 import { rawClient } from './helpers/wsRawClient.js';
 
-const BIG = JSON.stringify({ t: 'm.public', players: Array.from({ length: 200 }, (_, i) => ({ playerId: `p_${i % 4}`, name: '阿米娅', lp: 30, phase: 'PREP' })) });
+const BIG = JSON.stringify({
+  t: 'm.public',
+  players: Array.from({ length: 200 }, (_, i) => ({ playerId: `p_${i % 4}`, name: '阿米娅', lp: 30, phase: 'PREP' })),
+});
 const SMALL = JSON.stringify({ t: 'pong', at: 12345 });
 
 /** A bare http server whose /ws hands the socket to the test (a stand-in for net.js Network). */
 async function fakeServer() {
-  const server = http.createServer((req, res) => { res.writeHead(404); res.end(); });
+  const server = http.createServer((req, res) => {
+    res.writeHead(404);
+    res.end();
+  });
   const peers = [];
-  const network = { admission: () => null, handleConnection: (ws) => { peers.push(ws); } };
+  const network = {
+    admission: () => null,
+    handleConnection: (ws) => {
+      peers.push(ws);
+    },
+  };
   const wss = attachWebSocket(server, { network, log: { error() {} } });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   return {
     port: server.address().port,
-    get peer() { return peers[peers.length - 1]; },
+    get peer() {
+      return peers[peers.length - 1];
+    },
     peers,
-    close: () => new Promise((r) => { wss.close(); server.close(() => r()); }),
+    close: () =>
+      new Promise((r) => {
+        wss.close();
+        server.close(() => r());
+      }),
   };
 }
 
@@ -44,7 +61,9 @@ async function exchange(srv, messages, opts = {}) {
     const frames = [];
     for (let i = 0; i < messages.length; i++) frames.push(await client.next());
     return { response: client.response, frames };
-  } finally { client.close(); }
+  } finally {
+    client.close();
+  }
 }
 
 /** How much the second copy of a frame costs relative to the first: below 1 when the window is reused. */
@@ -52,8 +71,12 @@ const repeatRatio = (frames) => frames[1].bytes / frames[0].bytes;
 
 describe('WebSocket permessage-deflate', () => {
   let srv;
-  before(async () => { srv = await fakeServer(); });
-  after(async () => { await srv.close(); });
+  before(async () => {
+    srv = await fakeServer();
+  });
+  after(async () => {
+    await srv.close();
+  });
 
   test('negotiated with server context takeover and an 8 KB server window; small frames stay plain', async () => {
     const { response, frames } = await exchange(srv, [SMALL, BIG]);
@@ -97,17 +120,24 @@ describe('WebSocket permessage-deflate', () => {
     // The stated comparison is against the same frame with the window reset (next test): there the repeat costs what
     // the first copy did, here it is a fraction. 0.75 is far from both sides of that gap.
     const r = repeatRatio(frames);
-    assert.ok(r < 0.75, `the repeated frame reuses the window: ${frames[0].bytes} B then ${frames[1].bytes} B (ratio ${r.toFixed(2)})`);
+    assert.ok(
+      r < 0.75,
+      `the repeated frame reuses the window: ${frames[0].bytes} B then ${frames[1].bytes} B (ratio ${r.toFixed(2)})`,
+    );
   });
 
   test('a client that requires server_no_context_takeover gets no saving (the assertion above is not a tautology)', async () => {
     const kept = await exchange(srv, [BIG, BIG]);
-    const reset = await exchange(srv, [BIG, BIG],
-      { extensions: 'permessage-deflate; client_max_window_bits; server_no_context_takeover' });
+    const reset = await exchange(srv, [BIG, BIG], {
+      extensions: 'permessage-deflate; client_max_window_bits; server_no_context_takeover',
+    });
     assert.match(reset.response, /server_no_context_takeover/);
     assert.equal(reset.frames[0].rsv1, true, 'large frames are still compressed, each on its own');
     const rReset = repeatRatio(reset.frames);
-    assert.ok(rReset > 0.9, `no window to reuse: ${reset.frames[0].bytes} B then ${reset.frames[1].bytes} B (ratio ${rReset.toFixed(2)})`);
+    assert.ok(
+      rReset > 0.9,
+      `no window to reuse: ${reset.frames[0].bytes} B then ${reset.frames[1].bytes} B (ratio ${rReset.toFixed(2)})`,
+    );
     assert.ok(repeatRatio(kept.frames) < rReset - 0.15, 'keeping the window is what the saving comes from');
   });
 
@@ -124,28 +154,45 @@ describe('WebSocket permessage-deflate', () => {
   test('each connection has its own window: a second client pays the first frame in full', async () => {
     const a = await exchange(srv, [BIG]);
     const b = await exchange(srv, [BIG]);
-    assert.ok(b.frames[0].bytes > a.frames[0].bytes * 0.8,
-      `no cross-connection savings: ${a.frames[0].bytes} B vs ${b.frames[0].bytes} B`);
+    assert.ok(
+      b.frames[0].bytes > a.frames[0].bytes * 0.8,
+      `no cross-connection savings: ${a.frames[0].bytes} B vs ${b.frames[0].bytes} B`,
+    );
   });
 
   test('a client without the extension gets the same messages uncompressed', async () => {
     const { response, frames } = await exchange(srv, [BIG, SMALL], { extensions: '' });
     assert.doesNotMatch(response, /sec-websocket-extensions/i);
-    assert.deepEqual(frames.map((f) => f.text), [BIG, SMALL]);
+    assert.deepEqual(
+      frames.map((f) => f.text),
+      [BIG, SMALL],
+    );
     assert.equal(frames[0].rsv1, false);
     assert.ok(frames[0].bytes > BIG.length, `plain frame: ${frames[0].bytes} B for ${BIG.length}`);
   });
 
   test('an offer that caps the server window below ours connects uncompressed instead of a refused handshake', async () => {
-    const { response, frames } = await exchange(srv, [BIG], { extensions: 'permessage-deflate; server_max_window_bits=9' });
+    const { response, frames } = await exchange(srv, [BIG], {
+      extensions: 'permessage-deflate; server_max_window_bits=9',
+    });
     assert.doesNotMatch(response, /sec-websocket-extensions: permessage/i);
     assert.equal(frames[0].text, BIG);
     assert.equal(frames[0].rsv1, false);
     assert.equal(narrowDeflateOffer('permessage-deflate; server_max_window_bits=9'), true);
     assert.equal(narrowDeflateOffer('permessage-deflate; server_max_window_bits=12; client_max_window_bits'), true);
-    assert.equal(narrowDeflateOffer(`permessage-deflate; server_max_window_bits=${WS_DEFLATE.serverMaxWindowBits}`), false);
-    assert.equal(narrowDeflateOffer(`permessage-deflate; server_max_window_bits=${WS_DEFLATE.serverMaxWindowBits + 1}`), false);
-    assert.equal(narrowDeflateOffer('permessage-deflate; server_max_window_bits=9, permessage-deflate'), false, 'another offer is acceptable');
+    assert.equal(
+      narrowDeflateOffer(`permessage-deflate; server_max_window_bits=${WS_DEFLATE.serverMaxWindowBits}`),
+      false,
+    );
+    assert.equal(
+      narrowDeflateOffer(`permessage-deflate; server_max_window_bits=${WS_DEFLATE.serverMaxWindowBits + 1}`),
+      false,
+    );
+    assert.equal(
+      narrowDeflateOffer('permessage-deflate; server_max_window_bits=9, permessage-deflate'),
+      false,
+      'another offer is acceptable',
+    );
     assert.equal(narrowDeflateOffer('permessage-deflate; client_max_window_bits'), false);
     assert.equal(narrowDeflateOffer(undefined), false);
   });
@@ -155,7 +202,10 @@ test('the real server negotiates compression at /ws and keeps the 64 KB inflated
   const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
   try {
     const ws = new WebSocket(`ws://127.0.0.1:${srv.port}/ws`);
-    await new Promise((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
+    await new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
     assert.match(ws.extensions, /permessage-deflate/);
     // a compressed client frame whose inflated size is over the limit closes the socket (1009), like a plain one
     const closed = new Promise((resolve) => ws.once('close', (code) => resolve(code)));

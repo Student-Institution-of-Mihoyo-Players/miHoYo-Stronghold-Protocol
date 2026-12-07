@@ -39,12 +39,17 @@ export const UPDATE_FORMAT = 1;
 const META = new Set([MANIFEST_FILE, UPDATE_FILE, APPLIED_FILE]);
 
 /** The art setup downloads or extracts (and the lite zip leaves out): never in MANIFEST.json, never fatal. */
-export const isSetupArt = (rel) => rel.startsWith('public/assets/') || rel.startsWith('public/fonts/')
-  || rel === 'data/assets.json' || rel === 'data/local-assets.json' || rel === 'data/local-fx.json';
+export const isSetupArt = (rel) =>
+  rel.startsWith('public/assets/') ||
+  rel.startsWith('public/fonts/') ||
+  rel === 'data/assets.json' ||
+  rel === 'data/local-assets.json' ||
+  rel === 'data/local-fx.json';
 /** Whether MANIFEST.json lists a shipped file. */
 export const inManifest = (rel) => !META.has(rel) && !isSetupArt(rel);
 
-const DOC = /(?:^|\/)(?:LICEN[CS]E|COPYING|NOTICE|AUTHORS|CHANGELOG|CHANGES|HISTORY|README)(?:[.-][^/]*)?$|\.(?:md|markdown|txt|map|d\.[cm]?ts)$/i;
+const DOC =
+  /(?:^|\/)(?:LICEN[CS]E|COPYING|NOTICE|AUTHORS|CHANGELOG|CHANGES|HISTORY|README)(?:[.-][^/]*)?$|\.(?:md|markdown|txt|map|d\.[cm]?ts)$/i;
 const CODE = /\.(?:[cm]?js|json|wasm|node|css|html?)$/i;
 /**
  * Whether the server or the browser runs (or serves) a file: a missing or different one stops an update. Docs and
@@ -62,7 +67,11 @@ export function affectsRuntime(rel) {
 /** Size and SHA-256 (hex) of a regular file, or null. */
 export function digestFile(abs) {
   let buf;
-  try { buf = fs.readFileSync(abs); } catch { return null; }
+  try {
+    buf = fs.readFileSync(abs);
+  } catch {
+    return null;
+  }
   return { size: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex') };
 }
 
@@ -74,7 +83,8 @@ export function listedArtFiles(manifest) {
   const out = new Set();
   const walk = (v) => {
     if (typeof v === 'string') {
-      if (/^\/(?:assets|fonts)\//.test(v)) out.add(`public/${v.split('/').filter(Boolean).map(decodeURIComponent).join('/')}`);
+      if (/^\/(?:assets|fonts)\//.test(v))
+        out.add(`public/${v.split('/').filter(Boolean).map(decodeURIComponent).join('/')}`);
     } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
   };
   walk(manifest);
@@ -94,7 +104,8 @@ export function pathProblem(rel) {
   if (rel.length > 1024) return 'too long';
   if (/[\x00-\x1f\\:*?"<>|]/.test(rel)) return 'not a plain relative path';
   if (rel.startsWith('/')) return 'an absolute path';
-  if (rel.split('/').some((s) => s === '' || s === '.' || s === '..' || /[. ]$/.test(s))) return 'outside the install (an empty, . or .. part)';
+  if (rel.split('/').some((s) => s === '' || s === '.' || s === '..' || /[. ]$/.test(s)))
+    return 'outside the install (an empty, . or .. part)';
   return null;
 }
 
@@ -108,7 +119,8 @@ export function removalProblem(rel) {
   if (META.has(rel)) return 'an update file';
   const parts = rel.split('/');
   const base = parts[parts.length - 1];
-  if (base === '.env' || base.startsWith('.env.') || parts.some((s) => s.startsWith('.venv'))) return 'a per-machine file';
+  if (base === '.env' || base.startsWith('.env.') || parts.some((s) => s.startsWith('.venv')))
+    return 'a per-machine file';
   if (KEEP.some((k) => rel === k || rel.startsWith(`${k}/`))) return 'in a per-machine folder';
   return null;
 }
@@ -125,7 +137,8 @@ function parseFiles(v, what) {
   for (const [rel, d] of Object.entries(v)) {
     const bad = pathProblem(rel);
     if (bad) throw new Error(`${what}: ${rel} is ${bad}`);
-    if (!isObj(d) || !isCount(d.size) || typeof d.sha256 !== 'string' || !HEX64.test(d.sha256)) throw new Error(`${what}: ${rel} has no size / sha256`);
+    if (!isObj(d) || !isCount(d.size) || typeof d.sha256 !== 'string' || !HEX64.test(d.sha256))
+      throw new Error(`${what}: ${rel} has no size / sha256`);
     out.set(rel, { size: d.size, sha256: d.sha256 });
   }
   return out;
@@ -134,7 +147,8 @@ function parseFiles(v, what) {
 function parseHead(text, what) {
   const j = JSON.parse(text);
   if (!isObj(j)) throw new Error(`${what} is not an object`);
-  if (j.format !== UPDATE_FORMAT) throw new Error(`${what} has format ${JSON.stringify(j.format)}, this server reads ${UPDATE_FORMAT}`);
+  if (j.format !== UPDATE_FORMAT)
+    throw new Error(`${what} has format ${JSON.stringify(j.format)}, this server reads ${UPDATE_FORMAT}`);
   if (typeof j.app !== 'string' || !VERSION.test(j.app)) throw new Error(`${what} names no version`);
   return j;
 }
@@ -148,7 +162,8 @@ export function parseManifest(text) {
 /** UPDATE.json's text → {app, from, count, bytes, files: Map, removed: [{path, sha256}]}, or throws with the reason. */
 export function parseUpdate(text) {
   const j = parseHead(text, UPDATE_FILE);
-  if (!Array.isArray(j.from) || !j.from.length || !j.from.every((v) => typeof v === 'string' && VERSION.test(v))) throw new Error('from names no base version');
+  if (!Array.isArray(j.from) || !j.from.length || !j.from.every((v) => typeof v === 'string' && VERSION.test(v)))
+    throw new Error('from names no base version');
   if (!isCount(j.count) || !isCount(j.bytes)) throw new Error('count / bytes missing');
   const files = parseFiles(j.files, 'files');
   if (!Array.isArray(j.removed)) throw new Error('removed is not a list');
@@ -159,7 +174,8 @@ export function parseUpdate(text) {
     const bad = removalProblem(rel);
     if (bad) throw new Error(`removed: ${typeof rel === 'string' ? rel : JSON.stringify(rel)} is ${bad}`);
     if (seen.has(rel) || files.has(rel)) throw new Error(`removed: ${rel} is listed twice or also shipped`);
-    if (!Array.isArray(r.sha256) || !r.sha256.length || !r.sha256.every((h) => typeof h === 'string' && HEX64.test(h))) throw new Error(`removed: ${rel} has no sha256`);
+    if (!Array.isArray(r.sha256) || !r.sha256.length || !r.sha256.every((h) => typeof h === 'string' && HEX64.test(h)))
+      throw new Error(`removed: ${rel} has no sha256`);
     seen.add(rel);
     removed.push({ path: rel, sha256: [...r.sha256] });
   }
@@ -175,16 +191,30 @@ export function verifyFiles(root, files) {
   for (const [rel, want] of files) {
     const p = abs(root, rel);
     let st;
-    try { st = fs.statSync(p); } catch { missing.push(rel); continue; }
-    if (!st.isFile()) { missing.push(rel); continue; }
-    if (st.size !== want.size) { mismatched.push(rel); continue; }
+    try {
+      st = fs.statSync(p);
+    } catch {
+      missing.push(rel);
+      continue;
+    }
+    if (!st.isFile()) {
+      missing.push(rel);
+      continue;
+    }
+    if (st.size !== want.size) {
+      mismatched.push(rel);
+      continue;
+    }
     const got = digestFile(p);
     if (!got || got.sha256 !== want.sha256) mismatched.push(rel);
   }
   return { checked: files.size, missing, mismatched };
 }
 
-const inside = (root, p) => { const r = path.relative(root, p); return r !== '' && !r.startsWith('..') && !path.isAbsolute(r); };
+const inside = (root, p) => {
+  const r = path.relative(root, p);
+  return r !== '' && !r.startsWith('..') && !path.isAbsolute(r);
+};
 
 /**
  * Delete the `removed` files that still hold bytes a base shipped, then the folders that leaves empty. `keep`: the
@@ -198,25 +228,62 @@ const inside = (root, p) => { const r = path.relative(root, p); return r !== '' 
 export function deleteRemoved(root, removed, keep = new Set()) {
   const base = path.resolve(root);
   let real;
-  try { real = fs.realpathSync(base); } catch { real = base; }
+  try {
+    real = fs.realpathSync(base);
+  } catch {
+    real = base;
+  }
   const out = { deleted: [], kept: [], skipped: [], absent: 0 };
   for (const { path: rel, sha256 } of removed) {
     const bad = removalProblem(rel);
-    if (bad) { out.skipped.push(`${rel} (${bad})`); continue; }
-    if (keep.has(rel.toLowerCase())) { out.skipped.push(`${rel} (a file of the new version)`); continue; }
+    if (bad) {
+      out.skipped.push(`${rel} (${bad})`);
+      continue;
+    }
+    if (keep.has(rel.toLowerCase())) {
+      out.skipped.push(`${rel} (a file of the new version)`);
+      continue;
+    }
     const p = abs(base, rel);
     let st;
-    try { st = fs.lstatSync(p); } catch { out.absent++; continue; }
-    if (!st.isFile()) { out.skipped.push(`${rel} (not a regular file)`); continue; }
+    try {
+      st = fs.lstatSync(p);
+    } catch {
+      out.absent++;
+      continue;
+    }
+    if (!st.isFile()) {
+      out.skipped.push(`${rel} (not a regular file)`);
+      continue;
+    }
     let dir;
-    try { dir = fs.realpathSync(path.dirname(p)); } catch { dir = null; }
-    if (!dir || (dir !== real && !inside(real, dir))) { out.skipped.push(`${rel} (outside the install)`); continue; }
+    try {
+      dir = fs.realpathSync(path.dirname(p));
+    } catch {
+      dir = null;
+    }
+    if (!dir || (dir !== real && !inside(real, dir))) {
+      out.skipped.push(`${rel} (outside the install)`);
+      continue;
+    }
     const got = digestFile(p);
-    if (!got || !sha256.includes(got.sha256)) { out.kept.push(rel); continue; }
-    try { fs.unlinkSync(p); } catch (e) { out.skipped.push(`${rel} (${e?.code || e?.message || e})`); continue; }
+    if (!got || !sha256.includes(got.sha256)) {
+      out.kept.push(rel);
+      continue;
+    }
+    try {
+      fs.unlinkSync(p);
+    } catch (e) {
+      out.skipped.push(`${rel} (${e?.code || e?.message || e})`);
+      continue;
+    }
     out.deleted.push(rel);
     for (let d = path.dirname(p); inside(base, d); d = path.dirname(d)) {
-      try { fs.rmdirSync(d); } catch { break; }
+      try {
+        fs.rmdirSync(d);
+      } catch {
+        break;
+      }
     }
   }
   return out;
@@ -225,8 +292,20 @@ export function deleteRemoved(root, removed, keep = new Set()) {
 /** The files data/local-assets.json lists that are not on disk (none when it is absent or unreadable). */
 export function localArtGaps(root) {
   let listed;
-  try { listed = listedArtFiles(JSON.parse(fs.readFileSync(path.join(root, 'data', 'local-assets.json'), 'utf8'))); } catch { return []; }
-  return [...listed].filter((rel) => { try { return !fs.statSync(abs(root, rel)).isFile(); } catch { return true; } }).sort();
+  try {
+    listed = listedArtFiles(JSON.parse(fs.readFileSync(path.join(root, 'data', 'local-assets.json'), 'utf8')));
+  } catch {
+    return [];
+  }
+  return [...listed]
+    .filter((rel) => {
+      try {
+        return !fs.statSync(abs(root, rel)).isFile();
+      } catch {
+        return true;
+      }
+    })
+    .sort();
 }
 
 const NAMED = 5;
@@ -242,14 +321,24 @@ export function checkInstall(root) {
   const base = path.resolve(root);
   const pending = fs.existsSync(path.join(base, UPDATE_FILE));
   let m;
-  try { m = parseManifest(fs.readFileSync(path.join(base, MANIFEST_FILE), 'utf8')); } catch (e) {
-    return e?.code === 'ENOENT' ? { state: 'none', pending } : { state: 'broken', pending, error: e?.message || String(e) };
+  try {
+    m = parseManifest(fs.readFileSync(path.join(base, MANIFEST_FILE), 'utf8'));
+  } catch (e) {
+    return e?.code === 'ENOENT'
+      ? { state: 'none', pending }
+      : { state: 'broken', pending, error: e?.message || String(e) };
   }
   const v = verifyFiles(base, m.files);
   const bad = [...v.missing, ...v.mismatched].sort();
   return {
-    state: bad.length ? 'mismatch' : 'ok', pending, app: m.app, checked: v.checked, missing: v.missing, mismatched: v.mismatched,
-    runtime: bad.filter(affectsRuntime), other: bad.filter((f) => !affectsRuntime(f)),
+    state: bad.length ? 'mismatch' : 'ok',
+    pending,
+    app: m.app,
+    checked: v.checked,
+    missing: v.missing,
+    mismatched: v.mismatched,
+    runtime: bad.filter(affectsRuntime),
+    other: bad.filter((f) => !affectsRuntime(f)),
   };
 }
 
@@ -272,30 +361,46 @@ export function applyPendingUpdate(root, { log = console } = {}) {
 function applyUpdate(base, log) {
   const file = path.join(base, UPDATE_FILE);
   let text;
-  try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (e) {
     if (e?.code === 'ENOENT') return { state: 'none' };
-    log.warn(`[update] ${UPDATE_FILE} 无法读取，已跳过，服务器按现有文件启动（${e?.code || e?.message}）· could not read ${UPDATE_FILE}: skipped, the server starts with the files as they are`);
+    log.warn(
+      `[update] ${UPDATE_FILE} 无法读取，已跳过，服务器按现有文件启动（${e?.code || e?.message}）· could not read ${UPDATE_FILE}: skipped, the server starts with the files as they are`,
+    );
     return { state: 'malformed', error: String(e?.code || e?.message) };
   }
   let u;
-  try { u = parseUpdate(text); } catch (e) {
-    log.warn(`[update] ${UPDATE_FILE} 格式不对，已跳过，服务器按现有文件启动（${e.message}）· ${UPDATE_FILE} is malformed: skipped, the server starts with the files as they are`);
+  try {
+    u = parseUpdate(text);
+  } catch (e) {
+    log.warn(
+      `[update] ${UPDATE_FILE} 格式不对，已跳过，服务器按现有文件启动（${e.message}）· ${UPDATE_FILE} is malformed: skipped, the server starts with the files as they are`,
+    );
     return { state: 'malformed', error: e.message };
   }
   const app = `v${u.app}`;
   const fromZh = u.from.map((v) => `v${v}`).join('、');
   const fromEn = u.from.map((v) => `v${v}`).join(' / ');
-  log.log(`[update] 正在应用更新包 ${app}（适用于 ${fromZh}），校验文件… · applying the ${app} update package (for ${fromEn}): verifying the install…`);
+  log.log(
+    `[update] 正在应用更新包 ${app}（适用于 ${fromZh}），校验文件… · applying the ${app} update package (for ${fromEn}): verifying the install…`,
+  );
 
   let manifest = null;
   let reason = null;
-  try { manifest = parseManifest(fs.readFileSync(path.join(base, MANIFEST_FILE), 'utf8')); } catch (e) {
+  try {
+    manifest = parseManifest(fs.readFileSync(path.join(base, MANIFEST_FILE), 'utf8'));
+  } catch (e) {
     reason = e?.code === 'ENOENT' ? `${MANIFEST_FILE} is missing` : e?.message || String(e);
   }
   if (manifest && manifest.app !== u.app) reason = `${MANIFEST_FILE} belongs to v${manifest.app}`;
   if (reason) {
-    log.error(`[update] 更新包 ${app} 没有完整解压（${reason}）。服务器没有启动：请把更新包重新完整解压到安装文件夹，或下载 ${app} 的完整包。`);
-    log.error(`[update] The ${app} update package is incomplete (${reason}). The server did not start: extract the whole update package over the install again, or download the full ${app} package.`);
+    log.error(
+      `[update] 更新包 ${app} 没有完整解压（${reason}）。服务器没有启动：请把更新包重新完整解压到安装文件夹，或下载 ${app} 的完整包。`,
+    );
+    log.error(
+      `[update] The ${app} update package is incomplete (${reason}). The server did not start: extract the whole update package over the install again, or download the full ${app} package.`,
+    );
     return { state: 'failed', reason };
   }
 
@@ -308,26 +413,50 @@ function applyUpdate(base, log) {
   const notes = bad.filter((f) => !isSetupArt(f) && !affectsRuntime(f));
   const art = bad.filter(isSetupArt);
   if (fatal.length) {
-    log.error(`[update] 这个更新包只能覆盖在 ${fromZh} 的整合包安装上（检测到 ${fatal.length} 个文件与 ${app} 不一致或缺失，例：${named(fatal, '、')}）。服务器没有启动：请下载 ${app} 的完整包重新安装，或确认更新包已完整解压。`);
-    log.error(`[update] This update package only applies over a ${fromEn} install (${fatal.length} files differ from ${app} or are missing, e.g. ${named(fatal, ', ')}). The server did not start: download the full ${app} package, or extract the update package again.`);
+    log.error(
+      `[update] 这个更新包只能覆盖在 ${fromZh} 的整合包安装上（检测到 ${fatal.length} 个文件与 ${app} 不一致或缺失，例：${named(fatal, '、')}）。服务器没有启动：请下载 ${app} 的完整包重新安装，或确认更新包已完整解压。`,
+    );
+    log.error(
+      `[update] This update package only applies over a ${fromEn} install (${fatal.length} files differ from ${app} or are missing, e.g. ${named(fatal, ', ')}). The server did not start: download the full ${app} package, or extract the update package again.`,
+    );
     return { state: 'failed', checked: v.checked, missing: v.missing, mismatched: v.mismatched, fatal, notes, art };
   }
 
   const keep = new Set([...want.keys()].map((f) => f.toLowerCase()));
   const removal = deleteRemoved(base, u.removed, keep);
   let renamed = true;
-  try { fs.renameSync(file, path.join(base, APPLIED_FILE)); } catch (e) {
+  try {
+    fs.renameSync(file, path.join(base, APPLIED_FILE));
+  } catch (e) {
     renamed = false;
-    log.warn(`[update] ${UPDATE_FILE} 无法改名为 ${APPLIED_FILE}（${e?.code || e?.message}），下次启动会再检查一遍 · could not rename ${UPDATE_FILE}: the next start checks again`);
+    log.warn(
+      `[update] ${UPDATE_FILE} 无法改名为 ${APPLIED_FILE}（${e?.code || e?.message}），下次启动会再检查一遍 · could not rename ${UPDATE_FILE}: the next start checks again`,
+    );
   }
-  log.log(`[update] 已更新到 ${app}：${v.checked} 个文件校验通过，删除 ${removal.deleted.length} 个旧文件 · updated to ${app}: ${v.checked} files verified, ${removal.deleted.length} old files deleted`);
-  if (notes.length) log.warn(`[update] ${notes.length} 个非必需文件与 ${app} 不一致（例：${named(notes, '、')}）· ${notes.length} optional files differ from ${app} (e.g. ${named(notes, ', ')})`);
-  if (art.length) log.warn(`[update] ${art.length} 个素材文件没有完整解压（例：${named(art, '、')}），画面会缺图：重新解压更新包即可 · ${art.length} art files of the update are missing or damaged: extract the update package again`);
-  if (removal.kept.length) log.warn(`[update] 保留了 ${removal.kept.length} 个在这台电脑上改过的旧文件（新版本已不再使用，可以手动删除）：${named(removal.kept, '、')} · kept ${removal.kept.length} old files changed on this machine (no longer used)`);
-  if (removal.skipped.length) log.warn(`[update] ${removal.skipped.length} 个旧文件没有删除：${named(removal.skipped, '、')} · ${removal.skipped.length} old files were not deleted`);
+  log.log(
+    `[update] 已更新到 ${app}：${v.checked} 个文件校验通过，删除 ${removal.deleted.length} 个旧文件 · updated to ${app}: ${v.checked} files verified, ${removal.deleted.length} old files deleted`,
+  );
+  if (notes.length)
+    log.warn(
+      `[update] ${notes.length} 个非必需文件与 ${app} 不一致（例：${named(notes, '、')}）· ${notes.length} optional files differ from ${app} (e.g. ${named(notes, ', ')})`,
+    );
+  if (art.length)
+    log.warn(
+      `[update] ${art.length} 个素材文件没有完整解压（例：${named(art, '、')}），画面会缺图：重新解压更新包即可 · ${art.length} art files of the update are missing or damaged: extract the update package again`,
+    );
+  if (removal.kept.length)
+    log.warn(
+      `[update] 保留了 ${removal.kept.length} 个在这台电脑上改过的旧文件（新版本已不再使用，可以手动删除）：${named(removal.kept, '、')} · kept ${removal.kept.length} old files changed on this machine (no longer used)`,
+    );
+  if (removal.skipped.length)
+    log.warn(
+      `[update] ${removal.skipped.length} 个旧文件没有删除：${named(removal.skipped, '、')} · ${removal.skipped.length} old files were not deleted`,
+    );
   const gaps = u.files.has('data/local-assets.json') ? localArtGaps(base) : [];
   if (gaps.length) {
-    log.warn(`[update] 本地客户端素材不完整：data/local-assets.json 列出的 ${gaps.length} 个文件不在这台电脑上（这个安装原来没有本地素材？例：${named(gaps, '、')}）。从 ${app} 的完整包复制 public/assets/local 和 data/local-assets.json，或运行 node tools/setup.mjs --local 重新提取；不需要时删除 data/local-assets.json 即可 · the local-client art is incomplete (${gaps.length} files data/local-assets.json lists are missing): copy public/assets/local and data/local-assets.json from the full ${app} package, re-extract with node tools/setup.mjs --local, or delete data/local-assets.json`);
+    log.warn(
+      `[update] 本地客户端素材不完整：data/local-assets.json 列出的 ${gaps.length} 个文件不在这台电脑上（这个安装原来没有本地素材？例：${named(gaps, '、')}）。从 ${app} 的完整包复制 public/assets/local 和 data/local-assets.json，或运行 node tools/setup.mjs --local 重新提取；不需要时删除 data/local-assets.json 即可 · the local-client art is incomplete (${gaps.length} files data/local-assets.json lists are missing): copy public/assets/local and data/local-assets.json from the full ${app} package, re-extract with node tools/setup.mjs --local, or delete data/local-assets.json`,
+    );
   }
   return { state: 'applied', renamed, checked: v.checked, notes, art, localGaps: gaps, ...removal };
 }

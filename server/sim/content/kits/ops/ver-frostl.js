@@ -50,7 +50,8 @@ function frostl(_bb, chess) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       if (grid && grid.length) {
         const apply = () => {
@@ -58,17 +59,27 @@ function frostl(_bb, chess) {
           battle.refreshRange(unit);
         };
         apply();
-        battle.on('deploy', (ctx) => { if (ctx.unit === unit) apply(); }, { owner: unit });
+        battle.on(
+          'deploy',
+          (ctx) => {
+            if (ctx.unit === unit) apply();
+          },
+          { owner: unit },
+        );
       }
       // Positive base_attack_time with an empty description is extra seconds, not a ratio.
       const bat = batMod(t0.base_attack_time, chess, '');
       if (bat) statBuff(battle, unit, 'frostl:bat', { batPct: bat });
       if (tb.atk_scale_m != null) {
         const m = num(tb.atk_scale_m);
-        battle.on('hit', (ctx) => {
-          if (ctx.source !== unit || !isMainHit(ctx.dmg) || !(m > 0) || !ctx.target?.alive || !up(unit)) return;
-          battle.dealDamage(unit, ctx.target, { amount: unit.s.atk * m, type: 'arts', tags: ['frostl:module'] });
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (ctx) => {
+            if (ctx.source !== unit || !isMainHit(ctx.dmg) || !(m > 0) || !ctx.target?.alive || !up(unit)) return;
+            battle.dealDamage(unit, ctx.target, { amount: unit.s.atk * m, type: 'arts', tags: ['frostl:module'] });
+          },
+          { owner: unit },
+        );
       }
     },
   };

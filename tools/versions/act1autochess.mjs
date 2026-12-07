@@ -40,7 +40,9 @@ export default Object.freeze({
     // 第二期 [ASSUMED]; 标准 0 + 1 (research 01 A2: 上半's intro greys only 坚守).
     bans: Object.freeze({
       FUNNY: { core: 0, addon: 1 },
-      NORMAL: { core: 2, addon: 4 }, HARD: { core: 2, addon: 4 }, ABYSS: { core: 2, addon: 4 },
+      NORMAL: { core: 2, addon: 4 },
+      HARD: { core: 2, addon: 4 },
+      ABYSS: { core: 2, addon: 4 },
       TRAINING: { core: 0, addon: 0 },
     }),
     rules: Object.freeze({ deployOrder: 'rowBottomUp', soloTimed: true, benchEquip: false, bossMirrorShare: false }),

@@ -33,7 +33,12 @@ export const POTENTIAL_DEFAULT = 6;
 export const FULL_RANK = POTENTIAL_MAX - 1;
 
 /** The 练度 tiers: effects.json CHAR_MAP effect ids in cultivateEffectList order (cultivateNum 1 / 1001 / 2001 / 2060). */
-export const CULTIVATE_EFFECTS = Object.freeze(['aceffect_char_1', 'aceffect_char_2', 'aceffect_char_3', 'aceffect_char_4']);
+export const CULTIVATE_EFFECTS = Object.freeze([
+  'aceffect_char_1',
+  'aceffect_char_2',
+  'aceffect_char_3',
+  'aceffect_char_4',
+]);
 export const CULTIVATE_MAX = CULTIVATE_EFFECTS.length - 1;
 /** The default 练度: 精英阶段2-60级 (the owner's 「默认满潜满加成」). */
 export const CULTIVATE_DEFAULT = CULTIVATE_MAX;
@@ -89,8 +94,14 @@ function applyPotDown(obj, rank) {
       for (let i = 0; i < keys.length - 1; i++) {
         const k = Array.isArray(cur) ? Number(keys[i]) : keys[i];
         const next = cur[k];
-        if (!next || typeof next !== 'object') { cur = null; break; }
-        if (!copied.has(next)) { cur[k] = Array.isArray(next) ? next.slice() : { ...next }; copied.add(cur[k]); }
+        if (!next || typeof next !== 'object') {
+          cur = null;
+          break;
+        }
+        if (!copied.has(next)) {
+          cur[k] = Array.isArray(next) ? next.slice() : { ...next };
+          copied.add(cur[k]);
+        }
         cur = cur[k];
       }
       if (cur) cur[Array.isArray(cur) ? Number(keys[keys.length - 1]) : keys[keys.length - 1]] = value;
@@ -113,11 +124,14 @@ export function atRank(obj, rank) {
   const out = applyPotDown(obj, rank);
   for (const k of ['talents', 'talentsBase']) if (Array.isArray(out[k])) out[k] = talentsAtRank(out[k], rank);
   if (Array.isArray(out.modules)) {
-    out.modules = out.modules.map((m) => (isObj(m) && Array.isArray(m.talentChanges) ? { ...m, talentChanges: talentsAtRank(m.talentChanges, rank) } : m));
+    out.modules = out.modules.map((m) =>
+      isObj(m) && Array.isArray(m.talentChanges) ? { ...m, talentChanges: talentsAtRank(m.talentChanges, rank) } : m,
+    );
   }
   if (isObj(out.byModule)) {
     const bm = {};
-    for (const [id, m] of Object.entries(out.byModule)) bm[id] = isObj(m) && Array.isArray(m.talents) ? { ...m, talents: talentsAtRank(m.talents, rank) } : m;
+    for (const [id, m] of Object.entries(out.byModule))
+      bm[id] = isObj(m) && Array.isArray(m.talents) ? { ...m, talents: talentsAtRank(m.talents, rank) } : m;
     out.byModule = bm;
   }
   return out;
@@ -153,7 +167,8 @@ export function stripPotential(v) {
   if (Array.isArray(v)) return v.map(stripPotential);
   if (!isObj(v)) return v;
   const out = {};
-  for (const [k, x] of Object.entries(v)) if (k !== 'potDown' && k !== 'potMin' && k !== 'potBelow') out[k] = stripPotential(x);
+  for (const [k, x] of Object.entries(v))
+    if (k !== 'potDown' && k !== 'potMin' && k !== 'potBelow') out[k] = stripPotential(x);
   return out;
 }
 
@@ -170,7 +185,8 @@ export function cultivateMul(effects, cultivate) {
   if (!isCultivate(cultivate)) return null;
   const id = CULTIVATE_EFFECTS[cultivate];
   const rec = typeof effects === 'function' ? effects(id) : own(effects, id) ? effects[id] : null;
-  const buff = isObj(rec) && Array.isArray(rec.buffs) ? rec.buffs.find((b) => isObj(b) && b.key === 'char_attribute_mul') : null;
+  const buff =
+    isObj(rec) && Array.isArray(rec.buffs) ? rec.buffs.find((b) => isObj(b) && b.key === 'char_attribute_mul') : null;
   if (!buff) return null;
   const bb = isObj(buff.bb) ? buff.bb : {};
   const m = (k) => (typeof bb[k] === 'number' && Number.isFinite(bb[k]) && bb[k] > 0 ? bb[k] : 1);

@@ -18,10 +18,11 @@ import { botPickDiy, checkDiyBring, defaultDiyBring } from '../../../shared/diyB
 export class MatchPhases {
   enterInfoCheck() {
     this.phase = PHASE.INFO_CHECK;
-    for (const ps of this.order) if (ps.botControlled) {
-      this.pickBotBondGroup(ps);
-      ps.infoReady = true;
-    }
+    for (const ps of this.order)
+      if (ps.botControlled) {
+        this.pickBotBondGroup(ps);
+        ps.infoReady = true;
+      }
     // solo: no time limit (the player confirms); co-op: the official 25 s guard
     this.setDeadline(this.soloUntimed ? 0 : this.gd.timer('infoCheck'), () => this.enterBandDraft());
     this.markPublic();
@@ -35,7 +36,8 @@ export class MatchPhases {
   }
 
   pickBondGroup(ps, idx, revision) {
-    if (this.phase !== PHASE.INFO_CHECK || this.setupVote || !this.bondChoice || this.bondChoice.picked !== null) return fail(ERR.WRONG_PHASE);
+    if (this.phase !== PHASE.INFO_CHECK || this.setupVote || !this.bondChoice || this.bondChoice.picked !== null)
+      return fail(ERR.WRONG_PHASE);
     if (ps.left || !this.players.has(ps.playerId)) return fail(ERR.NOT_IN_ROOM);
     if (revision !== this.setupRevision || !Number.isInteger(idx) || idx < 0 || idx > 1) return fail(ERR.BAD_TARGET);
     // INFO_CHECK has no shop roll or opening grants. Rebuild its provisional stock before the strategy draft.
@@ -43,7 +45,7 @@ export class MatchPhases {
     const banned = bannedChessForBonds(this.gd, drawn, this.staticInactiveBonds);
     const pool = new SharedPool(this.gd, { banned });
     const off = new Set([...drawn, ...this.staticInactiveBonds]);
-    const stocks = this.order.map(p => p.buildDiyStock(off));
+    const stocks = this.order.map((p) => p.buildDiyStock(off));
     this.disabledBonds = drawn;
     this.bannedChess = banned;
     this.pool = pool;
@@ -88,7 +90,12 @@ export class MatchPhases {
     const skips = this.isSolo ? 0 : this.gd.bandDraft.skipsPerPlayer;
     const untimed = this.soloUntimed;
     this.draft = {
-      order, idx: 0, picks: {}, skipsLeft: Object.fromEntries(order.map((pid) => [pid, skips])), untimed, turnDeadline: 0,
+      order,
+      idx: 0,
+      picks: {},
+      skipsLeft: Object.fromEntries(order.map((pid) => [pid, skips])),
+      untimed,
+      turnDeadline: 0,
       /** playerId → the strategy highlighted in the draft screen (g.bandFocus) */
       focus: new Map(),
     };
@@ -120,7 +127,9 @@ export class MatchPhases {
   }
 
   /** Real ms of one strategy-draft turn (BAND_TURN_SECONDS × timerScale). */
-  bandTurnMs() { return this.scaled(BAND_TURN_SECONDS * 1000); }
+  bandTurnMs() {
+    return this.scaled(BAND_TURN_SECONDS * 1000);
+  }
 
   startDraftTurn() {
     const d = this.draft;
@@ -145,8 +154,10 @@ export class MatchPhases {
         const pid = this.draftTurn();
         if (pid) this._applyBand(this.players.get(pid), this.timeoutBand(pid));
       };
-      if (this.test) { this.setDeadline(ms / 1000 / (this.timerScale || 1), expire); d.turnDeadline = this.deadline; }
-      else this._turnTimer = this.later(ms, expire);
+      if (this.test) {
+        this.setDeadline(ms / 1000 / (this.timerScale || 1), expire);
+        d.turnDeadline = this.deadline;
+      } else this._turnTimer = this.later(ms, expire);
     } else {
       d.turnDeadline = 0;
       this.deadline = 0;
@@ -173,9 +184,15 @@ export class MatchPhases {
         if (this.bandTaken(id, ps.playerId)) id = this.gd.bandIds().find((b) => !this.bandTaken(b, ps.playerId)) || id;
         this._applyBand(ps, id, { dedupe: true });
       };
-      if (bot.decide?.(this, ps, { kind: 'band',
-        valid: () => this.phase === PHASE.BAND_DRAFT && token === this._turnToken,
-        complete: () => token !== this._turnToken || !!this.draft?.picks[ps.playerId], fallback })) return;
+      if (
+        bot.decide?.(this, ps, {
+          kind: 'band',
+          valid: () => this.phase === PHASE.BAND_DRAFT && token === this._turnToken,
+          complete: () => token !== this._turnToken || !!this.draft?.picks[ps.playerId],
+          fallback,
+        })
+      )
+        return;
       fallback();
     });
   }
@@ -227,7 +244,10 @@ export class MatchPhases {
     const d = this.draft;
     if (d.picks[ps.playerId]) return fail(ERR.ALREADY);
     if (!(d.focus instanceof Map)) d.focus = new Map();
-    if (bandId == null) { d.focus.delete(ps.playerId); return OK; }
+    if (bandId == null) {
+      d.focus.delete(ps.playerId);
+      return OK;
+    }
     if (typeof bandId !== 'string' || !this.gd.bandAllowed(bandId)) return fail(ERR.BAD_TARGET);
     d.focus.set(ps.playerId, bandId);
     return OK;
@@ -247,7 +267,8 @@ export class MatchPhases {
     const d = this.draft;
     if (!d || !ps || d.picks[ps.playerId]) return;
     let id = this.gd.bandAllowed(bandId) ? bandId : this.defaultBand(ps.playerId);
-    if (dedupe && this.bandTaken(id, ps.playerId)) id = this.gd.bandIds().find((b) => !this.bandTaken(b, ps.playerId)) || id;
+    if (dedupe && this.bandTaken(id, ps.playerId))
+      id = this.gd.bandIds().find((b) => !this.bandTaken(b, ps.playerId)) || id;
     d.picks[ps.playerId] = id;
     ps.bandId = id;
     // the strategy's starting LP is a living seat's: one gone before its pick (its turn is the AI's) keeps the 0 it left
@@ -274,7 +295,10 @@ export class MatchPhases {
     let at = d.order.length;
     if (this.aiPicksLast) {
       for (let j = d.order.length - 1; j >= d.idx; j--) {
-        if (!this.players.get(d.order[j])?.isBot) { at = j + 1; break; }
+        if (!this.players.get(d.order[j])?.isBot) {
+          at = j + 1;
+          break;
+        }
       }
     }
     d.order.splice(at, 0, ps.playerId);
@@ -301,7 +325,9 @@ export class MatchPhases {
     else this.enterBattleCheck();
   }
 
-  _diyOff() { return new Set([...this.disabledBonds, ...this.staticInactiveBonds]); }
+  _diyOff() {
+    return new Set([...this.disabledBonds, ...this.staticInactiveBonds]);
+  }
 
   /** Bond-excluded slot ids of this player's current roster (the cards 选择自编 greys out). */
   _diyBannedSlots(ps) {
@@ -356,7 +382,10 @@ export class MatchPhases {
    * the enter-step seconds (30 on 规程).
    */
   enterCustomCheck() {
-    if (!this.gd.diyBringLimits) { this.enterBattleCheck(); return; }
+    if (!this.gd.diyBringLimits) {
+      this.enterBattleCheck();
+      return;
+    }
     this.phase = PHASE.CUSTOM_CHECK;
     for (const ps of this.order) {
       if (ps.botControlled) this._applyDiyBring(ps, this._diyChoice(ps));
@@ -432,8 +461,14 @@ export class MatchPhases {
     // Every round, including boss rounds. [ASSUMED] Expire nonblocking windows at the next round.
     for (const w of this.offerWin) this._closeOffer(w);
     this.offersDispose(); // A test-console round jump must discard the older continuation too.
-    const step = () => { this._startRoundAfterOffers(r); afterStart?.(); };
-    if (this.openOfferWindow('battleCheck', r) !== 'open') { step(); return; }
+    const step = () => {
+      this._startRoundAfterOffers(r);
+      afterStart?.();
+    };
+    if (this.openOfferWindow('battleCheck', r) !== 'open') {
+      step();
+      return;
+    }
     this._offerResume = step;
   }
 
@@ -464,7 +499,11 @@ export class MatchPhases {
     // an eliminated player's pending 信标 gift still goes to its teammate (effects flagged afterElimination; GitHub #86)
     for (const ps of this.order) {
       if (ps.alive) continue;
-      try { this.dispatcher.dispatchEliminated(ps, 'onRoundStart', { round: r }); } catch (e) { this.reportError('dispatch onRoundStart (eliminated)', e); }
+      try {
+        this.dispatcher.dispatchEliminated(ps, 'onRoundStart', { round: r });
+      } catch (e) {
+        this.reportError('dispatch onRoundStart (eliminated)', e);
+      }
     }
     for (const ps of alive) ps.recompute();
     this.setDeadline(DELAYS.ROUND_START / 1000, () => this.afterRoundStart(), { silent: this.soloUntimed });
@@ -486,8 +525,12 @@ export class MatchPhases {
     // maps are identical). Only the round's first plan draws anew: a re-plan after a departure in its round start, 机变
     // draft or prep (platform.js _quit) keeps the intact pairs and re-pairs the orphan, as the Final Assault does.
     const fresh = hidden && this.bossPairsRound !== r;
-    const groups = pairPlayers(this.alivePlayers(), createRng(deriveSeed(this.seed, bossPairSalt(this.gd, r))), fresh ? null : this.bossPairs);
-    this.bossPairs = groups.map(g => g.map(p => p.playerId));
+    const groups = pairPlayers(
+      this.alivePlayers(),
+      createRng(deriveSeed(this.seed, bossPairSalt(this.gd, r))),
+      fresh ? null : this.bossPairs,
+    );
+    this.bossPairs = groups.map((g) => g.map((p) => p.playerId));
     this.bossPairsRound = r;
     this.bossWaves = groups.map((g) => ({
       players: g.map((p) => p.playerId),
@@ -504,7 +547,10 @@ export class MatchPhases {
     // The official round start and its draw/draft finish first; only entering prep waits.
     this.sp = null;
     const step = () => this.enterPrep();
-    if (this.openOfferWindow('prep', this.round) !== 'open') { step(); return; }
+    if (this.openOfferWindow('prep', this.round) !== 'open') {
+      step();
+      return;
+    }
     this._offerResume = step;
   }
 }

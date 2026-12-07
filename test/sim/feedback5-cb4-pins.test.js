@@ -55,42 +55,110 @@ test('item 6: the three briefing types fill 7–9 of the 13 normal waves (险境
 
 test('item 57: a prisoner freed in its own combat leaks and re-enters 联防 confined (no freed form, the confinement buff, freed only by its own attacks there)', () => {
   const KEY = 'enemy_1116_liprr'; // 普通囚犯
-  const wall = chessRec({ id: 't_wall', profession: 'TANK', stats: { atk: 0, maxHp: 1e9, def: 0, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null });
+  const wall = chessRec({
+    id: 't_wall',
+    profession: 'TANK',
+    stats: { atk: 0, maxHp: 1e9, def: 0, blockCnt: 3 },
+    rangeGrid: [[0, 0]],
+    skill: null,
+  });
   const kits = { t_wall: () => ({ trait: { noAttack: true } }) };
-  const h = makeBattle({ autoFinish: false, timeLimit: 120, defs: { chess: { t_wall: wall } }, kits, units: [{ chessId: 't_wall', row: 9, col: 6 }], enemies: [{ key: KEY, route: 0 }] });
-  assert.ok(h.runUntil(() => h.enemy(KEY) && h.enemy(KEY).form === 'liberty', 60), 'freed by its own attacks');
+  const h = makeBattle({
+    autoFinish: false,
+    timeLimit: 120,
+    defs: { chess: { t_wall: wall } },
+    kits,
+    units: [{ chessId: 't_wall', row: 9, col: 6 }],
+    enemies: [{ key: KEY, route: 0 }],
+  });
+  assert.ok(
+    h.runUntil(() => h.enemy(KEY) && h.enemy(KEY).form === 'liberty', 60),
+    'freed by its own attacks',
+  );
   const p = h.enemy(KEY);
   assert.ok(p.findBuff('ab:liberty') && !p.findBuff('ab:confined'));
   h.b.retreat(h.unit('t_wall'));
-  assert.ok(h.runUntil(() => !p.alive, 60), 'it walks on and leaks');
+  assert.ok(
+    h.runUntil(() => !p.alive, 60),
+    'it walks on and leaks',
+  );
   const r = h.result().perPlayer.p1;
-  assert.deepEqual(r.leaked.filter((l) => l.counted !== false).map((l) => l.enemyKey), [KEY]);
+  assert.deepEqual(
+    r.leaked.filter((l) => l.counted !== false).map((l) => l.enemyKey),
+    [KEY],
+  );
   checkInvariants(h.b);
   // 联防: the leaker's counted leak re-enters on the escaped template of one helper
   const gd = new GameData(DATA, 'mode_multi_normal');
-  const seat = (id, s) => ({ playerId: id, seat: s, deployCount: 1, bonds: {}, layers: {}, board: new Map(), bounties: [] });
-  const m = { isSolo: false, alivePlayers: () => [seat('p1', 1), seat('H', 0)], gd: { unite: { maxHelpers: 2 }, enemy: (k) => gd.enemy(k) } };
-  const plan = planUnite(m, new Map([['p1', r], ['H', { perfect: true, leaked: [], unitsEnd: [] }]]));
-  assert.deepEqual(plan.leaked.map((l) => l.enemyKey), [KEY]);
-  assert.deepEqual(Object.keys(plan.leaked[0]).sort(), ['bounty', 'enemyKey', 'lpr', 'mods', 'sourcePlayerId', 'tag'], 'nothing of its state travels');
+  const seat = (id, s) => ({
+    playerId: id,
+    seat: s,
+    deployCount: 1,
+    bonds: {},
+    layers: {},
+    board: new Map(),
+    bounties: [],
+  });
+  const m = {
+    isSolo: false,
+    alivePlayers: () => [seat('p1', 1), seat('H', 0)],
+    gd: { unite: { maxHelpers: 2 }, enemy: (k) => gd.enemy(k) },
+  };
+  const plan = planUnite(
+    m,
+    new Map([
+      ['p1', r],
+      ['H', { perfect: true, leaked: [], unitsEnd: [] }],
+    ]),
+  );
+  assert.deepEqual(
+    plan.leaked.map((l) => l.enemyKey),
+    [KEY],
+  );
+  assert.deepEqual(
+    Object.keys(plan.leaked[0]).sort(),
+    ['bounty', 'enemyKey', 'lpr', 'mods', 'sourcePlayerId', 'tag'],
+    'nothing of its state travels',
+  );
   const wave = buildUniteWave(gd, plan.leaked, 1, 60);
   const u = makeBattle({
-    kind: 'unite', stageId: 'act1autochess_escaped_single', autoFinish: false, timeLimit: 60, routes: wave.routes,
-    defs: { chess: { t_wall: wall } }, kits, units: [{ chessId: 't_wall', row: 9, col: 8 }],
-    enemies: wave.spawns.map((s) => ({ key: s.enemyKey, time: s.time, route: s.routeIndex, mods: s.mods, sourcePlayerId: s.sourcePlayerId })),
+    kind: 'unite',
+    stageId: 'act1autochess_escaped_single',
+    autoFinish: false,
+    timeLimit: 60,
+    routes: wave.routes,
+    defs: { chess: { t_wall: wall } },
+    kits,
+    units: [{ chessId: 't_wall', row: 9, col: 8 }],
+    enemies: wave.spawns.map((s) => ({
+      key: s.enemyKey,
+      time: s.time,
+      route: s.routeIndex,
+      mods: s.mods,
+      sourcePlayerId: s.sourcePlayerId,
+    })),
   });
-  assert.ok(u.runUntil(() => u.enemy(KEY), 30), 're-entered');
+  assert.ok(
+    u.runUntil(() => u.enemy(KEY), 30),
+    're-entered',
+  );
   const q = u.enemy(KEY);
   assert.equal(q.form ?? null, null, 'drawn confined');
   assert.ok(q.findBuff('ab:confined') && !q.findBuff('ab:liberty'), 'confined again');
-  assert.ok(u.runUntil(() => q.stats.attacks >= 1, 40), 'blocked, it attacks');
+  assert.ok(
+    u.runUntil(() => q.stats.attacks >= 1, 40),
+    'blocked, it attacks',
+  );
   assert.equal(q.form ?? null, null, 'still confined after its first 联防 attack');
-  assert.ok(u.runUntil(() => q.form === 'liberty', 60), 'freed again only by its own attacks there');
+  assert.ok(
+    u.runUntil(() => q.form === 'liberty', 60),
+    'freed again only by its own attacks there',
+  );
   assert.equal(q.stats.attacks, 4, 'at its 4th attack in 联防 (confinement.times), as in a fresh spawn');
   checkInvariants(u.b);
 });
 
-test('item 35: the 鸭爵 strategy swaps 0–2 enemies of each player\'s wave, each one of its four at random (two ducks in one wave included), never more', () => {
+test("item 35: the 鸭爵 strategy swaps 0–2 enemies of each player's wave, each one of its four at random (two ducks in one wave included), never more", () => {
   const hist = [0, 0, 0];
   let twoSame = 0;
   for (const seed of [31, 32]) {
@@ -109,26 +177,61 @@ test('item 35: the 鸭爵 strategy swaps 0–2 enemies of each player\'s wave, e
     }
     h.m.dispose();
   }
-  assert.ok(hist.every((n) => n > 0), `0, 1 and 2 swaps all occur: ${hist}`);
+  assert.ok(
+    hist.every((n) => n > 0),
+    `0, 1 and 2 swaps all occur: ${hist}`,
+  );
   assert.ok(twoSame > 0, 'two of the same kind (e.g. two ducks) in one wave occurs');
 });
 
-const BIG_POOL = () => ({ hp: 1e12, maxHp: 1e12, damage(pid, a) { this.hp = Math.max(0, this.hp - a); } });
-const PAIR = [{ playerId: 'p1', seat: 0, side: 'L', units: [], bonds: {} }, { playerId: 'p2', seat: 1, side: 'R', units: [], bonds: {} }];
+const BIG_POOL = () => ({
+  hp: 1e12,
+  maxHp: 1e12,
+  damage(pid, a) {
+    this.hp = Math.max(0, this.hp - a);
+  },
+});
+const PAIR = [
+  { playerId: 'p1', seat: 0, side: 'L', units: [], bonds: {} },
+  { playerId: 'p2', seat: 1, side: 'R', units: [], bonds: {} },
+];
 /** A leader field of the real template (the match passes waveId: content/bosses.js templateOf). */
-function leaderField(bossId, { solo = true, stageId = 'act1autochess_m01', round = 14, mode = 'mode_multi_hard', units = undefined, players = undefined, timeLimit = 600 } = {}) {
+function leaderField(
+  bossId,
+  {
+    solo = true,
+    stageId = 'act1autochess_m01',
+    round = 14,
+    mode = 'mode_multi_hard',
+    units = undefined,
+    players = undefined,
+    timeLimit = 600,
+  } = {},
+) {
   const gd = new GameData(DATA, mode);
   const bw = buildBossWave(gd, createRng(5), setupMatchWaves(gd, createRng(1)).factions, round, { bossId, solo });
   const L = bw.spawns.find((x) => x.tag === 'boss');
   return makeBattle({
-    kind: round === 15 ? 'hidden' : 'boss', stageId, seed: 3, routes: bw.routes, sharedBoss: BIG_POOL(), autoFinish: false, timeLimit, units,
-    players: players ?? (solo ? undefined : PAIR), enemies: [{ key: L.enemyKey, time: L.time, route: L.routeIndex, mods: L.mods, tag: 'boss' }],
-    setup(b) { b.opts.waveId = bw.templateId; },
+    kind: round === 15 ? 'hidden' : 'boss',
+    stageId,
+    seed: 3,
+    routes: bw.routes,
+    sharedBoss: BIG_POOL(),
+    autoFinish: false,
+    timeLimit,
+    units,
+    players: players ?? (solo ? undefined : PAIR),
+    enemies: [{ key: L.enemyKey, time: L.time, route: L.routeIndex, mods: L.mods, tag: 'boss' }],
+    setup(b) {
+      b.opts.waveId = bw.templateId;
+    },
   });
 }
 
-test('item 29: 铳 patrols (3,9) → (2,3) → (5,9) on every boss field over walkable tiles (the pair\'s copy the mirrored points); 卢西恩 loops without reaching the goal', () => {
-  const stages = Object.keys(DATA.stages).filter((id) => DATA.stages[id].active !== false && DATA.stages[id].weight > 0);
+test("item 29: 铳 patrols (3,9) → (2,3) → (5,9) on every boss field over walkable tiles (the pair's copy the mirrored points); 卢西恩 loops without reaching the goal", () => {
+  const stages = Object.keys(DATA.stages).filter(
+    (id) => DATA.stages[id].active !== false && DATA.stages[id].weight > 0,
+  );
   assert.equal(stages.length, 8);
   for (const stageId of stages) {
     for (const solo of [true, false]) {
@@ -138,10 +241,12 @@ test('item 29: 铳 patrols (3,9) → (2,3) → (5,9) on every boss field over wa
         h.b.step();
         for (const e of h.b.enemies) {
           if (!e.alive || !e.isBoss) continue;
-          const r = Math.round(e.y), c = Math.round(e.x);
+          const r = Math.round(e.y),
+            c = Math.round(e.x);
           assert.ok(h.b.grid.walkable(r, c, true), `${stageId} ${solo ? 'solo' : 'pair'}: off the road at (${r},${c})`);
           // the patrol targets in the order it walks them (the leg it is on)
-          const l = seen.get(e.id) ?? []; seen.set(e.id, l);
+          const l = seen.get(e.id) ?? [];
+          seen.set(e.id, l);
           const leg = e.route.legs[e.route.legIdx];
           const k = leg && leg.r != null ? `${leg.r},${leg.c}` : '-';
           if (l[l.length - 1] !== k) l.push(k);
@@ -149,8 +254,15 @@ test('item 29: 铳 patrols (3,9) → (2,3) → (5,9) on every boss field over wa
       }
       const tracks = [...seen.values()].map((l) => l.join(' '));
       assert.equal(tracks.length, solo ? 1 : 2, stageId);
-      assert.ok(tracks.some((x) => x.startsWith('3,9 2,3 5,9 3,9')), `${stageId}: ${tracks}`);
-      if (!solo) assert.ok(tracks.some((x) => x.startsWith('3,11 2,17 5,11 3,11')), `${stageId}: the mirrored copy ${tracks}`);
+      assert.ok(
+        tracks.some((x) => x.startsWith('3,9 2,3 5,9 3,9')),
+        `${stageId}: ${tracks}`,
+      );
+      if (!solo)
+        assert.ok(
+          tracks.some((x) => x.startsWith('3,11 2,17 5,11 3,11')),
+          `${stageId}: the mirrored copy ${tracks}`,
+        );
       checkInvariants(h.b);
     }
   }
@@ -158,31 +270,63 @@ test('item 29: 铳 patrols (3,9) → (2,3) → (5,9) on every boss field over wa
   const leaks = [];
   h.b.on('enemyLeak', ({ enemy }) => leaks.push(enemy.defId));
   let wrapped = false;
-  for (let t = 0; t < 420 * 30; t++) { h.b.step(); const e = h.b.enemies.find((x) => x.alive && x.isBoss); if (e && e.route.legIdx === 0 && h.b.time > 300) wrapped = true; }
+  for (let t = 0; t < 420 * 30; t++) {
+    h.b.step();
+    const e = h.b.enemies.find((x) => x.alive && x.isBoss);
+    if (e && e.route.legIdx === 0 && h.b.time > 300) wrapped = true;
+  }
   assert.ok(wrapped, '卢西恩 starts its patrol again after its 19 checkpoints');
   assert.deepEqual(leaks, []);
 });
 
-test('item 38: 野鬃\'s pushes towards the red gate never leave a ground enemy off the map (real waves, S2 running)', () => {
+test("item 38: 野鬃's pushes towards the red gate never leave a ground enemy off the map (real waves, S2 running)", () => {
   const gd = new GameData(DATA, 'mode_single_hard');
   const setup = setupMatchWaves(gd, createRng(2));
   let pushes = 0;
   for (const r of [6, 12]) {
     const w = buildNormalWave(gd, createRng(200 + r), setup.factions, r);
-    for (const [row, col] of [[9, 8], [12, 8], [12, 9]]) {
-      const h = makeBattle({ stageId: 'act1autochess_m01', seed: 2, routes: w.routes, timeLimit: w.timeLimit, units: [{ chessId: 'chess_char_1_19_b', row, col, dir: 'RIGHT' }],
-        enemies: w.spawns.map((x) => ({ key: x.enemyKey, time: x.time, route: x.routeIndex, count: x.count, interval: x.interval, mods: x.mods })) });
+    for (const [row, col] of [
+      [9, 8],
+      [12, 8],
+      [12, 9],
+    ]) {
+      const h = makeBattle({
+        stageId: 'act1autochess_m01',
+        seed: 2,
+        routes: w.routes,
+        timeLimit: w.timeLimit,
+        units: [{ chessId: 'chess_char_1_19_b', row, col, dir: 'RIGHT' }],
+        enemies: w.spawns.map((x) => ({
+          key: x.enemyKey,
+          time: x.time,
+          route: x.routeIndex,
+          count: x.count,
+          interval: x.interval,
+          mods: x.mods,
+        })),
+      });
       const u = h.unit('chess_char_1_19_b');
       h.step();
-      h.b.on('tick', () => {
-        if (u.alive && u.skill && !u.skill.active) u.skill.gainSp(999, 'test');
-        for (const e of h.b.enemies) {
-          if (!e.alive || e.hidden || e.isFlying) continue;
-          assert.ok(h.b.grid.walkable(Math.round(e.y), Math.round(e.x), true), `R${r} (${row},${col}): ${e.defId} off the map at (${e.y.toFixed(2)},${e.x.toFixed(2)})`);
-        }
-      }, { priority: -1000 });
+      h.b.on(
+        'tick',
+        () => {
+          if (u.alive && u.skill && !u.skill.active) u.skill.gainSp(999, 'test');
+          for (const e of h.b.enemies) {
+            if (!e.alive || e.hidden || e.isFlying) continue;
+            assert.ok(
+              h.b.grid.walkable(Math.round(e.y), Math.round(e.x), true),
+              `R${r} (${row},${col}): ${e.defId} off the map at (${e.y.toFixed(2)},${e.x.toFixed(2)})`,
+            );
+          }
+        },
+        { priority: -1000 },
+      );
       const orig = h.b.push.bind(h.b);
-      h.b.push = (...a) => { const m = orig(...a); if (m > 0) pushes++; return m; };
+      h.b.push = (...a) => {
+        const m = orig(...a);
+        if (m > 0) pushes++;
+        return m;
+      };
       h.runToEnd(200);
       assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
       checkInvariants(h.b);
@@ -191,7 +335,7 @@ test('item 38: 野鬃\'s pushes towards the red gate never leave a ground enemy 
   assert.ok(pushes >= 60, `she pushed (${pushes} pushes)`);
 });
 
-test('item 39: 锏\'s S3 never moves a leader (every leader of the season), nor any weight-10 enemy', () => {
+test("item 39: 锏's S3 never moves a leader (every leader of the season), nor any weight-10 enemy", () => {
   for (const bossId of ['boss_1', 'boss_4', 'boss_6', 'boss_7']) {
     const h = leaderField(bossId, { units: [{ chessId: 'chess_char_6_19_b', row: 9, col: 7, skillIndex: 3 }] });
     h.step();
@@ -202,15 +346,27 @@ test('item 39: 锏\'s S3 never moves a leader (every leader of the season), nor 
     const at = [boss.x, boss.y];
     let moved = 0;
     const orig = h.b.displace.bind(h.b);
-    h.b.displace = (e, ...a) => { const m = orig(e, ...a); if (e === boss) moved += m; return m; };
-    for (let t = 0; t < 40 * 30; t++) { h.b.step(); if (u.alive && u.skill && !u.skill.active) u.skill.gainSp(999, 'test'); }
+    h.b.displace = (e, ...a) => {
+      const m = orig(e, ...a);
+      if (e === boss) moved += m;
+      return m;
+    };
+    for (let t = 0; t < 40 * 30; t++) {
+      h.b.step();
+      if (u.alive && u.skill && !u.skill.active) u.skill.gainSp(999, 'test');
+    }
     assert.ok(u.skill.activations >= 3, `${bossId}: S3 cast`);
     assert.equal(boss.s.massLevel, 10);
     assert.equal(moved, 0, `${bossId}: never displaced`);
     assert.deepEqual([boss.x, boss.y], at);
   }
   // a weight-10 enemy that is no leader (自在 as a bounty): 力度 2 − 10 ⇒ no pull
-  const h = makeBattle({ autoFinish: false, timeLimit: 30, units: [{ chessId: 'chess_char_6_19_b', row: 10, col: 6 }], enemies: [{ key: 'enemy_1517_xi', pos: [10, 8], mods: { speedMul: 0 } }] });
+  const h = makeBattle({
+    autoFinish: false,
+    timeLimit: 30,
+    units: [{ chessId: 'chess_char_6_19_b', row: 10, col: 6 }],
+    enemies: [{ key: 'enemy_1517_xi', pos: [10, 8], mods: { speedMul: 0 } }],
+  });
   h.step();
   const xi = h.enemy('enemy_1517_xi');
   assert.equal(xi.s.massLevel, 10);
@@ -219,8 +375,15 @@ test('item 39: 锏\'s S3 never moves a leader (every leader of the season), nor 
 });
 
 test('item 47: 昆图斯 occupies 5 × 3 tiles (PRTS 4.95 × 2.95, up 1.0); an operator reaching only its leftmost column hits it', () => {
-  const h = makeBattle({ kind: 'boss', stageId: 'flat', sharedBoss: BIG_POOL(), autoFinish: false, timeLimit: 30,
-    units: [{ chessId: 'chess_char_1_12_a', row: 10, col: 7 }], enemies: [{ key: 'enemy_1521_dslily', pos: [3, 10], mods: { speedMul: 0 }, tag: 'boss' }] });
+  const h = makeBattle({
+    kind: 'boss',
+    stageId: 'flat',
+    sharedBoss: BIG_POOL(),
+    autoFinish: false,
+    timeLimit: 30,
+    units: [{ chessId: 'chess_char_1_12_a', row: 10, col: 7 }],
+    enemies: [{ key: 'enemy_1521_dslily', pos: [3, 10], mods: { speedMul: 0 }, tag: 'boss' }],
+  });
   h.step();
   const boss = h.b.enemies.find((e) => e.isBoss);
   const tiles = bodyKeys(boss).map((k) => [Math.floor(k / 21), k % 21]);
@@ -233,23 +396,60 @@ test('item 47: 昆图斯 occupies 5 × 3 tiles (PRTS 4.95 × 2.95, up 1.0); an o
 });
 
 test('item 52: each leader attacks at its data interval while it has a target (150 s, walls in range)', () => {
-  const units = [[9, 3], [10, 4], [11, 5], [12, 6], [9, 8], [10, 9], [12, 9], [11, 8]].map(([row, col], i) => ({ chessId: `t_w${i}`, row, col }));
-  const chess = {}, kits = {};
-  units.forEach((x) => { chess[x.chessId] = chessRec({ id: x.chessId, profession: 'TANK', stats: { atk: 1, maxHp: 1e9, def: 300, res: 30, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null }); kits[x.chessId] = () => ({ trait: { noAttack: true } }); });
+  const units = [
+    [9, 3],
+    [10, 4],
+    [11, 5],
+    [12, 6],
+    [9, 8],
+    [10, 9],
+    [12, 9],
+    [11, 8],
+  ].map(([row, col], i) => ({ chessId: `t_w${i}`, row, col }));
+  const chess = {},
+    kits = {};
+  units.forEach((x) => {
+    chess[x.chessId] = chessRec({
+      id: x.chessId,
+      profession: 'TANK',
+      stats: { atk: 1, maxHp: 1e9, def: 300, res: 30, blockCnt: 3 },
+      rangeGrid: [[0, 0]],
+      skill: null,
+    });
+    kits[x.chessId] = () => ({ trait: { noAttack: true } });
+  });
   for (const bossId of ['boss_1', 'boss_4', 'boss_6', 'boss_7']) {
     const gd = new GameData(DATA, 'mode_multi_hard');
     const bw = buildBossWave(gd, createRng(5), setupMatchWaves(gd, createRng(1)).factions, 14, { bossId, solo: true });
     const L = bw.spawns.find((x) => x.tag === 'boss');
-    const h = makeBattle({ kind: 'boss', stageId: 'act1autochess_m01', seed: 3, routes: bw.routes, sharedBoss: BIG_POOL(), autoFinish: false, timeLimit: 160,
-      defs: { chess }, kits, units, enemies: [{ key: L.enemyKey, time: L.time, route: L.routeIndex, mods: L.mods, tag: 'boss' }], setup(b) { b.opts.waveId = bw.templateId; } });
+    const h = makeBattle({
+      kind: 'boss',
+      stageId: 'act1autochess_m01',
+      seed: 3,
+      routes: bw.routes,
+      sharedBoss: BIG_POOL(),
+      autoFinish: false,
+      timeLimit: 160,
+      defs: { chess },
+      kits,
+      units,
+      enemies: [{ key: L.enemyKey, time: L.time, route: L.routeIndex, mods: L.mods, tag: 'boss' }],
+      setup(b) {
+        b.opts.waveId = bw.templateId;
+      },
+    });
     h.run(150);
     const boss = h.b.enemies.find((e) => e.isBoss);
     const max = Math.floor(150 / boss.s.interval);
     // an attack-class skill takes an attack's turn (昆图斯's 崩坍 / 大潮, §35.19): it counts as one of the attacks here
-    const slots = (boss.mem.ab ? boss.mem.ab.list : []).filter((a) => a && a.atk).reduce((n, a) => n + (a.casts ?? 0), 0);
+    const slots = (boss.mem.ab ? boss.mem.ab.list : [])
+      .filter((a) => a && a.atk)
+      .reduce((n, a) => n + (a.casts ?? 0), 0);
     const turns = boss.stats.attacks + slots;
-    assert.ok(turns >= max - 1, `${bossId} ${L.enemyKey}: ${boss.stats.attacks} attacks + ${slots} attack-class casts, ${max} at its ${boss.s.interval} s interval`);
+    assert.ok(
+      turns >= max - 1,
+      `${bossId} ${L.enemyKey}: ${boss.stats.attacks} attacks + ${slots} attack-class casts, ${max} at its ${boss.s.interval} s interval`,
+    );
     if (bossId === 'boss_4') assert.ok(slots > 0, 'boss_4: 崩坍 / 大潮 took attack turns');
   }
 });
-

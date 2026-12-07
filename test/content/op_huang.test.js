@@ -18,28 +18,45 @@ const BACKUPS = load('backups');
 const HUANG = 'char_017_huang';
 const FORMS = BACKUPS.units[HUANG].forms;
 const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
-const CENX = 'uniequip_002_huang', CENY = 'uniequip_003_huang';
-const S1 = 'skchr_huang_1', S2 = 'skchr_huang_2', S3 = 'skchr_huang_3';
+const CENX = 'uniequip_002_huang',
+  CENY = 'uniequip_003_huang';
+const S1 = 'skchr_huang_1',
+  S2 = 'skchr_huang_2',
+  S3 = 'skchr_huang_3';
 const formOf = (tier, elite) => FORMS[elite ? (tier === 5 ? '2/60/7/1' : '2/60/7/3') : '2/1/4/0'];
 const skillOf = (tier, elite, id) => formOf(tier, elite).skills.find((s) => s.skillId === id);
 const modOf = (tier, mod) => (mod ? formOf(tier, true).modules.find((m) => m.uniEquipId === mod) : null);
-const approx = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
+const approx = (a, b, msg, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e9, speed: 0, mass: 0, ...o });
 const ENEMIES = {
-  enemy_dummy: dummy('enemy_dummy'), enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
+  enemy_dummy: dummy('enemy_dummy'),
+  enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
   enemy_hitter: dummy('enemy_hitter', { atk: 400, bat: 1 }),
   enemy_walk: enemyRec({ key: 'enemy_walk', hp: 1e9, speed: 0.6, mass: 0 }),
 };
 /** Every 自选 form: [tier, elite, module]. */
-const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, CENX, CENY].map((m) => [t, true, m]))];
+const FORMS_ALL = [
+  [5, false, null],
+  [6, false, null],
+  ...[5, 6].flatMap((t) => [null, CENX, CENY].map((m) => [t, true, m])),
+];
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
 /** A battle with 煌 as uid 1 at (row, col) facing RIGHT, plus `others`. */
 function field({ tier = 5, elite = false, mod = null, skill = 2, row = 10, col = 5, others = [], seed = 5 } = {}) {
   const h = makeBattle({
-    defs: { enemies: ENEMIES }, timeLimit: 900, autoFinish: false, seed,
-    flags: { dpPerSec: 0, dpMax: 999 }, hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied', 'fatal'], captureNoisy: true,
-    units: [{ uid: 1, diy: { slot: SLOT[tier], charId: HUANG, skillIndex: skill, uniEquipId: mod }, elite, row, col }, ...others],
+    defs: { enemies: ENEMIES },
+    timeLimit: 900,
+    autoFinish: false,
+    seed,
+    flags: { dpPerSec: 0, dpMax: 999 },
+    hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied', 'fatal'],
+    captureNoisy: true,
+    units: [
+      { uid: 1, diy: { slot: SLOT[tier], charId: HUANG, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      ...others,
+    ],
   });
   h.step();
   return { h, u: h.unit(1) };
@@ -50,74 +67,148 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test('煌 in every 自选 form: her operator kit (all three skills authored), the form\'s stats + module attributes, 1-1 range, blocks 3 and strikes every blocked enemy, melee ground-only, 炎 + 维多利亚, no 特质', () => {
+test("煌 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 3 and strikes every blocked enemy, melee ground-only, 炎 + 维多利亚, no 特质", () => {
   assert.equal(OPERATOR_KITS[HUANG], KITS[HUANG]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
     for (const skill of [0, 1, 2]) {
       const { h, u } = field({ tier, elite, mod, skill });
-      const form = formOf(tier, elite), m = elite ? modOf(tier, mod) : null;
-      assert.deepEqual([u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource], [HUANG, SLOT[tier], form.skills[skill].skillId, false, 'skills'], label(f));
-      assert.deepEqual([u.base.maxHp, u.base.atk, u.base.def], [form.stats.maxHp + (m?.attr.maxHp ?? 0), form.stats.atk + (m?.attr.atk ?? 0), form.stats.def + (m?.attr.def ?? 0)], `${label(f)}: stats`);
-      assert.deepEqual([u.s.blockCnt, u.profile.hitAllBlocked, u.profile.attack, u.profile.canHitFly, u.profile.dmgType, u.base.bat], [3, true, 'melee', false, 'phys', 1.2], `${label(f)}: 强攻手`);
+      const form = formOf(tier, elite),
+        m = elite ? modOf(tier, mod) : null;
+      assert.deepEqual(
+        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [HUANG, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        label(f),
+      );
+      assert.deepEqual(
+        [u.base.maxHp, u.base.atk, u.base.def],
+        [
+          form.stats.maxHp + (m?.attr.maxHp ?? 0),
+          form.stats.atk + (m?.attr.atk ?? 0),
+          form.stats.def + (m?.attr.def ?? 0),
+        ],
+        `${label(f)}: stats`,
+      );
+      assert.deepEqual(
+        [u.s.blockCnt, u.profile.hitAllBlocked, u.profile.attack, u.profile.canHitFly, u.profile.dmgType, u.base.bat],
+        [3, true, 'melee', false, 'phys', 1.2],
+        `${label(f)}: 强攻手`,
+      );
       assert.deepEqual(u.liveRangeGrid, form.rangeGrid, `${label(f)}: 1-1`);
-      assert.deepEqual([u.def.bonds, u.def.raw.garrisonIds], [['yanShip', 'victoriaShip'], []], `${label(f)}: bonds / 特质`);
-      assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth && !u.s.flags.untargetable, `${label(f)}: ground enemies target her`);
+      assert.deepEqual(
+        [u.def.bonds, u.def.raw.garrisonIds],
+        [['yanShip', 'victoriaShip'], []],
+        `${label(f)}: bonds / 特质`,
+      );
+      assert.ok(
+        !u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth && !u.s.flags.untargetable,
+        `${label(f)}: ground enemies target her`,
+      );
       done(h);
     }
   }
   // the numbers of the forms (zh_CN, full potential): E2 Lv1 2115 / 609 / 303, E2 Lv60 2583 / 731 / 347; CEN-X +240 / +50 → +285 / +86
   // HP / ATK, CEN-Y +300 / +40 → +345 / +66
-  assert.deepEqual([FORMS['2/1/4/0'].stats.maxHp, FORMS['2/1/4/0'].stats.atk, FORMS['2/60/7/1'].stats.maxHp, FORMS['2/60/7/1'].stats.atk], [2115, 609, 2583, 731]);
-  assert.deepEqual([modOf(5, CENX).attr, modOf(6, CENX).attr, modOf(5, CENY).attr, modOf(6, CENY).attr], [{ maxHp: 240, atk: 50 }, { maxHp: 285, atk: 86 }, { maxHp: 300, atk: 40 }, { maxHp: 345, atk: 66 }]);
+  assert.deepEqual(
+    [
+      FORMS['2/1/4/0'].stats.maxHp,
+      FORMS['2/1/4/0'].stats.atk,
+      FORMS['2/60/7/1'].stats.maxHp,
+      FORMS['2/60/7/1'].stats.atk,
+    ],
+    [2115, 609, 2583, 731],
+  );
+  assert.deepEqual(
+    [modOf(5, CENX).attr, modOf(6, CENX).attr, modOf(5, CENY).attr, modOf(6, CENY).attr],
+    [
+      { maxHp: 240, atk: 50 },
+      { maxHp: 285, atk: 86 },
+      { maxHp: 300, atk: 40 },
+      { maxHp: 345, atk: 66 },
+    ],
+  );
 });
 
 test('a 自选 pick: 煌 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
   const data = { chess: CHESS, backups: BACKUPS };
   assert.ok(KITTED_CHARS.includes(HUANG));
   for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(HUANG), `tier ${t}`);
-  assert.deepEqual(validateDiyPicks({ [SLOT[5]]: { charId: HUANG, skillIndex: 2, uniEquipId: CENY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: HUANG, skillIndex: 2, uniEquipId: CENY } } });
+  assert.deepEqual(
+    validateDiyPicks({ [SLOT[5]]: { charId: HUANG, skillIndex: 2, uniEquipId: CENY } }, { data, kitted: KITTED_CHARS }),
+    { ok: true, picks: { [SLOT[5]]: { charId: HUANG, skillIndex: 2, uniEquipId: CENY } } },
+  );
 });
 
 test('S1 强力击·γ型 (AUTO, attack SP 3, data DEFAULT): her 4th attack is the skill one — 205 % / 225 % ATK on every enemy she blocks', () => {
-  for (const [tier, elite] of [[5, false], [6, true]]) {
+  for (const [tier, elite] of [
+    [5, false],
+    [6, true],
+  ]) {
     const sk = skillOf(tier, elite, S1);
     const { h, u } = field({ tier, elite, skill: 0, row: 9 });
-    assert.deepEqual([u.skill.rule, u.skill.spType, u.skill.spCost, sk.initSp, sk.bb.atk_scale], ['DEFAULT', 'attack', 3, 0, elite ? 2.25 : 2.05], `T${tier}`);
+    assert.deepEqual(
+      [u.skill.rule, u.skill.spType, u.skill.spCost, sk.initSp, sk.bb.atk_scale],
+      ['DEFAULT', 'attack', 3, 0, elite ? 2.25 : 2.05],
+      `T${tier}`,
+    );
     const foes = [0, 1, 2].map(() => h.spawn('enemy_dummy', { pos: [9, 5] }));
     h.step();
     assert.equal(u.blocking.length, 3, `T${tier}: blocks all three`);
-    assert.ok(h.runUntil(() => u.skill.activations === 1, 10), `T${tier}: cast`);
+    assert.ok(
+      h.runUntil(() => u.skill.activations === 1, 10),
+      `T${tier}: cast`,
+    );
     h.step();
     const attacks = [...new Set(hitsBy(h, u).map((c) => c.dmg.attackId))];
     assert.equal(attacks.length, 4, `T${tier}: the 4th attack (3 SP, then the skill attack)`);
     const last = hitsBy(h, u).filter((c) => c.dmg.attackId === attacks[3]);
-    assert.deepEqual(last.map((c) => c.target).sort((a, b) => a.id - b.id), foes.sort((a, b) => a.id - b.id), `T${tier}: every blocked enemy`);
+    assert.deepEqual(
+      last.map((c) => c.target).sort((a, b) => a.id - b.id),
+      foes.sort((a, b) => a.id - b.id),
+      `T${tier}: every blocked enemy`,
+    );
     for (const c of last) {
       approx(c.amount, u.s.atk * sk.bb.atk_scale, `T${tier}: ${sk.bb.atk_scale * 100} %`);
       assert.deepEqual([c.type, c.dmg.isSkill], ['phys', true]);
     }
-    for (const c of hitsBy(h, u).filter((c) => c.dmg.attackId !== attacks[3])) approx(c.amount, u.s.atk, `T${tier}: plain attacks`);
+    for (const c of hitsBy(h, u).filter((c) => c.dmg.attackId !== attacks[3]))
+      approx(c.amount, u.s.atk, `T${tier}: plain attacks`);
     done(h);
   }
 });
 
 test('S2 链锯延伸模块 (AUTO, 持续时间无限): on as soon as its 85 / 80 SP are full — no enemy needed —, ATK +55 % / +70 %, DEF +15 % / +20 %, range 2-2, never ends', () => {
-  for (const [tier, elite] of [[5, false], [6, true]]) {
+  for (const [tier, elite] of [
+    [5, false],
+    [6, true],
+  ]) {
     const sk = skillOf(tier, elite, S2);
     const { h, u } = field({ tier, elite, skill: 1 });
-    assert.deepEqual([u.skill.kind, u.skill.rule, u.skill.spCost, sk.initSp, sk.bb.atk, sk.bb.def, sk.duration], ['toggle', 'SP_FULL', elite ? 80 : 85, 0, elite ? 0.7 : 0.55, elite ? 0.2 : 0.15, -1], `T${tier}`);
+    assert.deepEqual(
+      [u.skill.kind, u.skill.rule, u.skill.spCost, sk.initSp, sk.bb.atk, sk.bb.def, sk.duration],
+      ['toggle', 'SP_FULL', elite ? 80 : 85, 0, elite ? 0.7 : 0.55, elite ? 0.2 : 0.15, -1],
+      `T${tier}`,
+    );
     h.run(sk.spCost - 1);
     assert.equal(u.skill.activations, 0, `T${tier}: not before its SP is full`);
-    assert.ok(h.runUntil(() => u.skill.active, 2), `T${tier}: on at full SP, no enemy on the field`);
+    assert.ok(
+      h.runUntil(() => u.skill.active, 2),
+      `T${tier}: on at full SP, no enemy on the field`,
+    );
     approx(u.s.atk, u.base.atk * (1 + sk.bb.atk), `T${tier}: ATK`);
     approx(u.s.def, u.base.def * (1 + sk.bb.def), `T${tier}: DEF`);
     assert.deepEqual(u.liveRangeGrid, sk.rangeGrid, `T${tier}: 2-2`);
-    assert.deepEqual(sk.rangeGrid, [[0, 0], [0, 1], [0, 2]]);
+    assert.deepEqual(sk.rangeGrid, [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+    ]);
     const far = h.spawn('enemy_dummy', { pos: [10, 7] });
     h.run(3);
-    assert.ok(hitsBy(h, u).some((c) => c.target === far), `T${tier}: strikes two tiles ahead`);
+    assert.ok(
+      hitsBy(h, u).some((c) => c.target === far),
+      `T${tier}: strikes two tiles ahead`,
+    );
     h.run(300);
     assert.ok(u.skill.active, `T${tier}: still on (持续时间无限)`);
     done(h);
@@ -125,26 +216,50 @@ test('S2 链锯延伸模块 (AUTO, 持续时间无限): on as soon as its 85 / 8
 });
 
 test('S3 沸腾爆裂 (data DEFAULT, 维持技能状态, 10 s): no normal attack; a cut every second for 8 s on the ground enemies of her 1-1 (not air), ATK / DEF ramp to +45 % / +60 % (full at 8.95 s); at 9 s −25 % max HP (never below 1) and 320 % / 340 % on the 3 × 3 ahead, air too', () => {
-  for (const [tier, elite] of [[5, false], [6, true]]) {
+  for (const [tier, elite] of [
+    [5, false],
+    [6, true],
+  ]) {
     const sk = skillOf(tier, elite, S3);
     const { h, u } = field({ tier, elite, skill: 2 });
-    assert.deepEqual([u.skill.rule, u.skill.kind, sk.duration, sk.bb.atk, sk.bb.def, sk.bb.hp_ratio, sk.bb.damage_by_atk_scale, sk.rangeGrid],
-      ['DEFAULT', 'duration', 10, elite ? 0.6 : 0.45, elite ? 0.6 : 0.45, 0.25, elite ? 3.4 : 3.2, null], `T${tier}`);
+    assert.deepEqual(
+      [
+        u.skill.rule,
+        u.skill.kind,
+        sk.duration,
+        sk.bb.atk,
+        sk.bb.def,
+        sk.bb.hp_ratio,
+        sk.bb.damage_by_atk_scale,
+        sk.rangeGrid,
+      ],
+      ['DEFAULT', 'duration', 10, elite ? 0.6 : 0.45, elite ? 0.6 : 0.45, 0.25, elite ? 3.4 : 3.2, null],
+      `T${tier}`,
+    );
     const front = h.spawn('enemy_dummy', { pos: [10, 6] });
     const own = h.spawn('enemy_dummy', { pos: [10, 5] });
     const flyIn = h.spawn('enemy_fly', { pos: [10, 6] });
-    const side = h.spawn('enemy_dummy', { pos: [9, 6] });      // 3-6, not 1-1
-    const ahead2 = h.spawn('enemy_dummy', { pos: [10, 7] });   // 3-6, not 1-1
-    const flySide = h.spawn('enemy_fly', { pos: [11, 7] });    // 3-6 (air)
+    const side = h.spawn('enemy_dummy', { pos: [9, 6] }); // 3-6, not 1-1
+    const ahead2 = h.spawn('enemy_dummy', { pos: [10, 7] }); // 3-6, not 1-1
+    const flySide = h.spawn('enemy_fly', { pos: [11, 7] }); // 3-6 (air)
     const outside = h.spawn('enemy_dummy', { pos: [10, 8] });
     u.skill.gainSp(999);
-    assert.ok(h.runUntil(() => u.skill.active, 3), `T${tier}: cast with an enemy in her range`);
+    assert.ok(
+      h.runUntil(() => u.skill.active, 3),
+      `T${tier}: cast with an enemy in her range`,
+    );
     const t0 = h.b.time;
     approx(u.s.atk, u.base.atk, `T${tier}: no bonus before the first update`);
-    const at = [], hits = [];
-    let ended = false, lossAt = null;
-    h.b.on('damaged', (c) => { if (c.target === u && c.dmg?.tags?.includes('hpLoss')) lossAt = h.b.time - t0; });
-    h.b.on('skillEnd', (c) => { if (c.unit === u) ended = true; });
+    const at = [],
+      hits = [];
+    let ended = false,
+      lossAt = null;
+    h.b.on('damaged', (c) => {
+      if (c.target === u && c.dmg?.tags?.includes('hpLoss')) lossAt = h.b.time - t0;
+    });
+    h.b.on('skillEnd', (c) => {
+      if (c.unit === u) ended = true;
+    });
     h.b.on('damaged', (c) => {
       if (c.source !== u || c.target?.side !== 'enemy' || ended) return;
       hits.push(c);
@@ -155,10 +270,17 @@ test('S3 沸腾爆裂 (data DEFAULT, 维持技能状态, 10 s): no normal attack
     assert.ok(span > 9.9 && span < 10.1, `T${tier}: the state lasts its 10 s (${span})`);
     approx(lossAt, 9, `T${tier}: the finish at 9 s`, 0.05);
     approx(at[8].t, 9, `T${tier}: the burst at 9 s`, 0.05);
-    assert.ok(hits.every((c) => c.dmg.isSkill && !c.dmg.isAttack), `T${tier}: no normal attack while it runs`);
+    assert.ok(
+      hits.every((c) => c.dmg.isSkill && !c.dmg.isAttack),
+      `T${tier}: no normal attack while it runs`,
+    );
     const cutsOn = (e) => hits.filter((c) => c.target === e).length;
     assert.deepEqual([cutsOn(front), cutsOn(own)], [9, 9], `T${tier}: 8 cuts + the burst on her 1-1`);
-    assert.deepEqual([cutsOn(flyIn), cutsOn(side), cutsOn(ahead2), cutsOn(flySide), cutsOn(outside)], [1, 1, 1, 1, 0], `T${tier}: the burst alone on the 3 × 3 (air too); nothing outside`);
+    assert.deepEqual(
+      [cutsOn(flyIn), cutsOn(side), cutsOn(ahead2), cutsOn(flySide), cutsOn(outside)],
+      [1, 1, 1, 1, 0],
+      `T${tier}: the burst alone on the 3 × 3 (air too); nothing outside`,
+    );
     const D = sk.duration - 1.05;
     for (let k = 1; k <= 8; k++) {
       const c = at[k - 1];
@@ -193,12 +315,16 @@ test('S3 沸腾爆裂: the 流失 never takes her below 1 HP; a 晕眩 ends the 
   assert.ok(!u.skill.active, 'the stun ended it');
   const after = hitsBy(h, u).filter((c) => c.target === e);
   assert.equal(after.length, 4, 'the burst on its end');
-  approx(after[3].amount, u.base.atk * (1 + 0.6 * 3 / 8.95) * 3.4, 'the burst at the ATK of that moment (three updates)');
+  approx(
+    after[3].amount,
+    u.base.atk * (1 + (0.6 * 3) / 8.95) * 3.4,
+    'the burst at the ATK of that moment (three updates)',
+  );
   done(h);
   // the non-lethal 流失: at 10 % HP the skill end leaves her at 1 HP (her 紧急除颤 then fires: HP ≤ 25 %)
   const r = field({ tier: 5, elite: false, skill: 2 });
   r.h.spawn('enemy_dummy', { pos: [10, 6] });
-  r.u.mem.huangDefib.undeadA = false;     // talent already spent: only the 流失's own floor
+  r.u.mem.huangDefib.undeadA = false; // talent already spent: only the 流失's own floor
   r.u.hp = r.u.s.maxHp * 0.1;
   r.u.skill.gainSp(999);
   assert.ok(r.h.runUntil(() => r.u.skill.active, 3));
@@ -208,11 +334,19 @@ test('S3 沸腾爆裂: the 流失 never takes her below 1 HP; a 晕眩 ends the 
 });
 
 test('T1 紧急除颤: 不死 until her HP first reaches ≤ 25 % — then +50 % max HP and for 7 s no damage takes her below 50 % (a 流失 still does); once per deployment, again after a redeploy', () => {
-  for (const f of [[5, false, null], [6, true, CENX], [5, true, CENY]]) {
+  for (const f of [
+    [5, false, null],
+    [6, true, CENX],
+    [5, true, CENY],
+  ]) {
     const [tier, elite, mod] = f;
     const { h, u } = field({ tier, elite, mod, skill: 0 });
     const t0 = u.def.raw.talents.find((t) => t.index === 0).bb;
-    assert.deepEqual([t0.hp_ratio, t0['huang_t_1[heal].hp_ratio'], t0['huang_t_1[lock].min_hp_ratio'], t0['huang_t_1[lock].duration']], [0.25, 0.5, 0.5, 7], label(f));
+    assert.deepEqual(
+      [t0.hp_ratio, t0['huang_t_1[heal].hp_ratio'], t0['huang_t_1[lock].min_hp_ratio'], t0['huang_t_1[lock].duration']],
+      [0.25, 0.5, 0.5, 7],
+      label(f),
+    );
     const e = h.spawn('enemy_dummy', { pos: [10, 6] });
     const max = u.s.maxHp;
     // a lethal hit from full HP: 不死 keeps her at 1 HP, the talent heals 50 %
@@ -242,7 +376,12 @@ test('T1 紧急除颤: 不死 until her HP first reaches ≤ 25 % — then +50 %
 });
 
 test('T2 严酷训练: 12 s after each deployment 抵抗 (control statuses last half as long); CEN-X stage 3 adds ATK +6 % after 30 s and ASPD +12 after 45 s (stage 1: nothing more)', () => {
-  for (const f of [[5, false, null], [5, true, CENX], [6, true, CENX], [6, true, CENY]]) {
+  for (const f of [
+    [5, false, null],
+    [5, true, CENX],
+    [6, true, CENX],
+    [6, true, CENY],
+  ]) {
     const [tier, elite, mod] = f;
     const { h, u } = field({ tier, elite, mod, skill: 0 });
     const x3 = tier === 6 && mod === CENX;
@@ -264,7 +403,11 @@ test('T2 严酷训练: 12 s after each deployment 抵抗 (control statuses last 
     assert.ok(!u.alive);
     h.b.redeploy(u);
     h.step();
-    assert.deepEqual([h.b.resistOf(u), !!u.findBuff('talent:huang:atk')], [0, false], `${label(f)}: reset by the redeploy`);
+    assert.deepEqual(
+      [h.b.resistOf(u), !!u.findBuff('talent:huang:atk')],
+      [0, false],
+      `${label(f)}: reset by the redeploy`,
+    );
     h.run(12.2);
     assert.equal(h.b.resistOf(u), 0.5, `${label(f)}: 抵抗 again 12 s later`);
     done(h);
@@ -272,10 +415,18 @@ test('T2 严酷训练: 12 s after each deployment 抵抗 (control statuses last 
 });
 
 test('CEN-X (stages 1 and 3): ×1.1 ATK scale on every damage of hers to a blocked enemy (normal attacks and S3 cuts) — none to an unblocked one; none without the module', () => {
-  for (const f of [[5, true, null], [5, true, CENX], [6, true, CENX], [6, true, CENY]]) {
+  for (const f of [
+    [5, true, null],
+    [5, true, CENX],
+    [6, true, CENX],
+    [6, true, CENY],
+  ]) {
     const [tier, elite, mod] = f;
     const mul = mod === CENX ? 1.1 : 1;
-    if (mod === CENX) assert.deepEqual(formOf(tier, true).modules.find((m) => m.uniEquipId === CENX).traitOverride.bb, { atk_scale: 1.1 });
+    if (mod === CENX)
+      assert.deepEqual(formOf(tier, true).modules.find((m) => m.uniEquipId === CENX).traitOverride.bb, {
+        atk_scale: 1.1,
+      });
     const { h, u } = field({ tier, elite, mod, skill: 2, row: 9 });
     const blocked = h.spawn('enemy_dummy', { pos: [9, 5] });
     h.step();
@@ -312,7 +463,7 @@ test('CEN-Y stage 1: −20 % physical damage taken above 50 % HP (arts untouched
     hp = u.hp;
     h.b.dealDamage(e, u, { amount: 200, type: 'true' });
     approx(hp - u.hp, 200, `T${tier}: true untouched`);
-    u.mem.huangDefib.undeadA = u.mem.huangDefib.undeadB = false;   // (stage 3's talent would fire at 50 %)
+    u.mem.huangDefib.undeadA = u.mem.huangDefib.undeadB = false; // (stage 3's talent would fire at 50 %)
     u.hp = max * 0.5;
     hp = u.hp;
     h.b.dealDamage(e, u, { amount: 1000, type: 'phys' });
@@ -323,22 +474,31 @@ test('CEN-Y stage 1: −20 % physical damage taken above 50 % HP (arts untouched
   const { h, u } = field({ tier: 6, elite: true, mod: CENY, skill: 0 });
   const t0 = u.def.raw.talents.find((t) => t.index === 0).bb;
   const hid = Object.assign({}, ...u.def.raw.talents.filter((t) => t.index === -1).map((t) => t.bb));
-  assert.deepEqual([t0.hp_ratio, t0['huang_t_1[lock].duration'], hid.def_penetrate_fixed, hid['huang_e_003[lock].check_hp_ratio'], hid['huang_e_003[lock].duration']], [0.5, 9, 150, 0.25, 9]);
+  assert.deepEqual(
+    [
+      t0.hp_ratio,
+      t0['huang_t_1[lock].duration'],
+      hid.def_penetrate_fixed,
+      hid['huang_e_003[lock].check_hp_ratio'],
+      hid['huang_e_003[lock].duration'],
+    ],
+    [0.5, 9, 150, 0.25, 9],
+  );
   const e = h.spawn('enemy_dummy', { pos: [10, 6] });
   h.step();
   assert.equal(u.s.defIgnoreFlat, 150, 'above 50 %: 150 DEF ignored');
   const max = u.s.maxHp;
-  h.b.dealDamage(e, u, { amount: max * 0.6, type: 'true' });     // 100 % → 40 %: the 50 % trigger
+  h.b.dealDamage(e, u, { amount: max * 0.6, type: 'true' }); // 100 % → 40 %: the 50 % trigger
   approx(u.hp, max * 0.9, '50 % trigger: +50 %');
   h.run(9.2);
-  h.b.dealDamage(e, u, { amount: max * 0.3, type: 'true' });     // 90 % → 60 %
+  h.b.dealDamage(e, u, { amount: max * 0.3, type: 'true' }); // 90 % → 60 %
   h.step();
   assert.equal(u.s.defIgnoreFlat, 150);
-  h.b.dealDamage(e, u, { amount: max * 0.2, type: 'true' });     // 60 % → 40 %: nothing (the first is spent)
+  h.b.dealDamage(e, u, { amount: max * 0.2, type: 'true' }); // 60 % → 40 %: nothing (the first is spent)
   approx(u.hp, max * 0.4, 'no second 50 % trigger');
   h.step();
   assert.equal(u.s.defIgnoreFlat, 0, 'at 40 % the DEF penetration is off');
-  h.b.dealDamage(e, u, { amount: max * 5, type: 'true' });       // lethal: its own 不死, then the 25 % trigger
+  h.b.dealDamage(e, u, { amount: max * 5, type: 'true' }); // lethal: its own 不死, then the 25 % trigger
   assert.ok(u.alive, 'the second 不死');
   approx(u.hp, 1 + max * 0.5, '25 % trigger: +50 %');
   h.b.dealDamage(e, u, { amount: max * 0.4, type: 'true' });
@@ -353,6 +513,10 @@ test('CEN-Y stage 1: −20 % physical damage taken above 50 % HP (arts untouched
   const m2 = r.u.s.maxHp;
   r.h.b.dealDamage(e2, r.u, { amount: m2 * 0.9, type: 'true' });
   approx(r.u.hp, m2 * 0.6, 'the 50 % trigger first');
-  assert.deepEqual([r.u.mem.huangDefib.undeadA, r.u.mem.huangDefib.undeadB], [false, true], 'the 25 % trigger still armed');
+  assert.deepEqual(
+    [r.u.mem.huangDefib.undeadA, r.u.mem.huangDefib.undeadB],
+    [false, true],
+    'the 25 % trigger still armed',
+  );
   done(r.h);
 });

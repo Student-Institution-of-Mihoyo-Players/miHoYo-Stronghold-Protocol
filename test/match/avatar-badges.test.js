@@ -19,7 +19,11 @@ function settleRound(m, results = {}) {
   m.settle(null, null);
 }
 const pubOf = (m, pid) => m.publicView().players.find((p) => p.playerId === pid);
-const badges = (p) => ({ winStreak: p.winStreak, winStreakLevel: p.winStreakLevel, bossDamageLevel: p.bossDamageLevel });
+const badges = (p) => ({
+  winStreak: p.winStreak,
+  winStreakLevel: p.winStreakLevel,
+  bossDamageLevel: p.bossDamageLevel,
+});
 
 test('levelOf counts the thresholds reached', () => {
   assert.equal(levelOf(0, [3, 5]), 0);
@@ -50,9 +54,16 @@ test('the thresholds: 规程 constData values by default, a valid config list ov
   assert.deepEqual(damageOf.call(gd({ playerAvatarBossDamageThresholds: 'x' })), [0.2, 0.5, 0.8]);
 });
 
-for (const [label, data] of [['盟约 (default data)', undefined], ['规程', act3]]) {
+for (const [label, data] of [
+  ['盟约 (default data)', undefined],
+  ['规程', act3],
+]) {
   test(`${label}: the streak grows at every clean settlement, a loss resets it; shown from 3, level 2 from 5`, () => {
-    const h = makeMatch({ humans: 2, fake: true, ...(data ? { data, modeId: 'mode_multi_hard', difficulty: 'HARD' } : {}) }).start();
+    const h = makeMatch({
+      humans: 2,
+      fake: true,
+      ...(data ? { data, modeId: 'mode_multi_hard', difficulty: 'HARD' } : {}),
+    }).start();
     h.toPrep(1, data ? { band: 'band_amiya' } : {});
     const m = h.m;
     try {
@@ -61,7 +72,11 @@ for (const [label, data] of [['盟约 (default data)', undefined], ['规程', ac
       settleRound(m);
       settleRound(m);
       assert.equal(streak(a), 2);
-      assert.deepEqual(badges(pubOf(m, a)), { winStreak: undefined, winStreakLevel: undefined, bossDamageLevel: undefined }, 'below 3: no field');
+      assert.deepEqual(
+        badges(pubOf(m, a)),
+        { winStreak: undefined, winStreakLevel: undefined, bossDamageLevel: undefined },
+        'below 3: no field',
+      );
       assert.equal(Object.hasOwn(pubOf(m, a), 'winStreak'), false);
       settleRound(m);
       assert.deepEqual(badges(pubOf(m, a)), { winStreak: 3, winStreakLevel: 1, bossDamageLevel: undefined });
@@ -72,7 +87,11 @@ for (const [label, data] of [['盟约 (default data)', undefined], ['规程', ac
       settleRound(m);
       assert.deepEqual(badges(pubOf(m, a)), { winStreak: 5, winStreakLevel: 2, bossDamageLevel: undefined });
       settleRound(m);
-      assert.deepEqual(badges(pubOf(m, a)), { winStreak: 6, winStreakLevel: 2, bossDamageLevel: undefined }, 'the count goes on');
+      assert.deepEqual(
+        badges(pubOf(m, a)),
+        { winStreak: 6, winStreakLevel: 2, bossDamageLevel: undefined },
+        'the count goes on',
+      );
       // a leaked enemy that cost nothing (not counted: lifePointReduce 0) keeps the streak
       settleRound(m, { [a]: { ...CLEAN, leaked: [{ counted: false }], perfect: true } });
       assert.equal(streak(a), 7);
@@ -80,14 +99,19 @@ for (const [label, data] of [['盟约 (default data)', undefined], ['规程', ac
       assert.ok(streak(b) > 0);
       const lpB = m.players.get(b).lp;
       for (const ps of m.alivePlayers()) m.lastResults.set(ps.playerId, ps.playerId === b ? LEAKY : CLEAN);
-      m.settle({ leakers: [m.players.get(b)], helpers: [m.players.get(a)], notReentered: new Map() }, { perPlayer: {}, unspawned: [] });
+      m.settle(
+        { leakers: [m.players.get(b)], helpers: [m.players.get(a)], notReentered: new Map() },
+        { perPlayer: {}, unspawned: [] },
+      );
       assert.equal(m.players.get(b).lp, lpB, 'the 联防 stopped the leak: no LP lost');
-      assert.equal(streak(b), 0, 'the leaker\'s streak ends all the same');
+      assert.equal(streak(b), 0, "the leaker's streak ends all the same");
       assert.equal(streak(a), 8);
       // eliminated: no badges
       m.players.get(a).eliminate(m.round);
       assert.equal(Object.hasOwn(pubOf(m, a), 'winStreak'), false);
-    } finally { m.dispose(); }
+    } finally {
+      m.dispose();
+    }
   });
 }
 
@@ -103,10 +127,18 @@ function openBoss(h, hidden, data) {
   return m;
 }
 
-for (const [label, data] of [['盟约 (default data)', undefined], ['规程', act3]]) {
+for (const [label, data] of [
+  ['盟约 (default data)', undefined],
+  ['规程', act3],
+]) {
   test(`${label}: the leader-damage level follows the player's share of the pool live, and goes with the pool`, () => {
     const h = makeMatch({
-      humans: 4, difficulty: 'HARD', clientCombat: true, fake: true, instant: false, clients: false,
+      humans: 4,
+      difficulty: 'HARD',
+      clientCombat: true,
+      fake: true,
+      instant: false,
+      clients: false,
       ...(data ? { data, modeId: 'mode_multi_hard' } : {}),
     }).start();
     h.toPrep(1, data ? { band: 'band_amiya' } : {});
@@ -127,7 +159,13 @@ for (const [label, data] of [['盟约 (default data)', undefined], ['规程', ac
       pool.damage(a, pool.maxHp * 0.3);
       assert.equal(pubOf(m, a).bossDamageLevel, 3, '80 %');
       m.bossPool = null;
-      assert.equal(Object.hasOwn(pubOf(m, a), 'bossDamageLevel'), false, 'gone with the pool (the prep after the fight)');
-    } finally { m.dispose(); }
+      assert.equal(
+        Object.hasOwn(pubOf(m, a), 'bossDamageLevel'),
+        false,
+        'gone with the pool (the prep after the fight)',
+      );
+    } finally {
+      m.dispose();
+    }
   });
 }

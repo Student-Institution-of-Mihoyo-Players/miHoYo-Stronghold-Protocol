@@ -55,7 +55,10 @@ export function createStage(host, { pack, prefab }) {
     const rec = recs.get(n);
     if (!rec) return;
     seen.add(n);
-    if (!rec.shown) { rec.el.style.display = ''; rec.shown = true; }
+    if (!rec.shown) {
+      rec.el.style.display = '';
+      rec.shown = true;
+    }
     put(rec, 'left', rem(box.left));
     put(rec, 'top', rem(box.top));
     put(rec, 'width', rem(box.w));
@@ -65,7 +68,8 @@ export function createStage(host, { pack, prefab }) {
     const scl = pose.scale.get(n) || n.scale;
     const tf = [];
     if (num(rot)) tf.push(`rotate(${-num(rot)}deg)`);
-    if (Array.isArray(scl) && (num(scl[0], 1) !== 1 || num(scl[1], 1) !== 1)) tf.push(`scale(${Number(num(scl[0], 1).toFixed(4))}, ${Number(num(scl[1], 1).toFixed(4))})`);
+    if (Array.isArray(scl) && (num(scl[0], 1) !== 1 || num(scl[1], 1) !== 1))
+      tf.push(`scale(${Number(num(scl[0], 1).toFixed(4))}, ${Number(num(scl[1], 1).toFixed(4))})`);
     put(rec, 'transform', tf.join(' '));
     if (tf.length) put(rec, 'transform-origin', `${box.pivot[0] * 100}% ${(1 - box.pivot[1]) * 100}%`);
     if (rec.g && n.image) {
@@ -91,7 +95,10 @@ export function createStage(host, { pack, prefab }) {
       const seen = new Set();
       paint(box, pose, seen);
       for (const [node, rec] of recs) {
-        if (rec.shown && !seen.has(node)) { rec.el.style.display = 'none'; rec.shown = false; }
+        if (rec.shown && !seen.has(node)) {
+          rec.el.style.display = 'none';
+          rec.shown = false;
+        }
       }
     },
     destroy() {

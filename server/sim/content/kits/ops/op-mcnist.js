@@ -71,7 +71,17 @@ const BARRIER_TYPES = Object.freeze(['phys', 'arts']);
 const T2_KEY = 'mcnist:t2:barrier';
 const S2_KEY = 'mcnist:s2:barrier';
 /** S3 cross (range_table x-6: the plus of reach 2 around the landing tile) and its landing delay (PRTS 备注). */
-const X6 = Object.freeze([[2, 0], [1, 0], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]]);
+const X6 = Object.freeze([
+  [2, 0],
+  [1, 0],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-2, 0],
+]);
 const X6_DELAY = 0.8;
 /** S3 charge (projectile_chr_mcnist_s3_token_*: `_delayToStart` 0.2, speed 20 tiles / s). */
 const CHARGE_DELAY = 0.2;
@@ -103,10 +113,17 @@ function grantBarrier(battle, mcn, holder, key, ratio) {
   if (!(ratio > 0) || !holder.alive) return null;
   battle.removeBuff(holder, key);
   const buff = battle.addBuff(holder, {
-    key, shield: holder.s.maxHp * ratio, shieldType: BARRIER_TYPES, visible: true, source: mcn, tags: ['barrier'],
+    key,
+    shield: holder.s.maxHp * ratio,
+    shieldType: BARRIER_TYPES,
+    visible: true,
+    source: mcn,
+    tags: ['barrier'],
     data: { mcnist: mcn },
     // spent by a hit (attack/effects.js injuryEffects removes it at 0): S2's break effect waits for the hit to resolve (`damaged`)
-    onRemove: ({ buff: b }) => { if (key === S2_KEY && !(b.shield > 1e-9)) holder.mem.mcnistBroken = true; },
+    onRemove: ({ buff: b }) => {
+      if (key === S2_KEY && !(b.shield > 1e-9)) holder.mem.mcnistBroken = true;
+    },
   });
   battle.fx('shield', { x: holder.x, y: holder.y, id: holder.id });
   return buff;
@@ -121,7 +138,8 @@ function chargeEnd(battle, t) {
   const [fr, fc] = dirVec(t.dir);
   const path = [[t.tileR, t.tileC]];
   for (let k = 1; k < 32; k++) {
-    const r = t.tileR + fr * k, c = t.tileC + fc * k;
+    const r = t.tileR + fr * k,
+      c = t.tileC + fc * k;
     if (!battle.grid.inRect(r, c) || !battle.grid.groundPassable(r, c) || !battle.grid.isLow(r, c)) break;
     if (battle.enemies.some((e) => e.alive && !e.hidden && Math.round(e.y) === r && Math.round(e.x) === c)) break;
     path.push([r, c]);
@@ -141,12 +159,22 @@ function chargeEnd(battle, t) {
 function scheduleReturn(battle, owner, t) {
   t.mem.readyAt = battle.time + Math.max(0, num(t.base.respawnTime));
   if (t.mem.retry) return;
-  t.mem.retry = battle.every(RETRY, (b, sched) => {
-    const stop = () => { sched.cancel(); t.mem.retry = null; };
-    if (t.alive || t.removed || b.finished) { stop(); return; }
-    if (!up(owner) || b.time + 1e-9 < t.mem.readyAt) return;
-    if (b.redeploy(t, { free: false })) stop();
-  }, { owner: t });
+  t.mem.retry = battle.every(
+    RETRY,
+    (b, sched) => {
+      const stop = () => {
+        sched.cancel();
+        t.mem.retry = null;
+      };
+      if (t.alive || t.removed || b.finished) {
+        stop();
+        return;
+      }
+      if (!up(owner) || b.time + 1e-9 < t.mem.readyAt) return;
+      if (b.redeploy(t, { free: false })) stop();
+    },
+    { owner: t },
+  );
 }
 
 /**
@@ -158,39 +186,64 @@ function grafKit(owner, { life, t2, b2, b3, aura }) {
     skill: null,
     talents: [],
     install(battle, t) {
-      battle.addBuff(t, { key: 'mcnist:graf:abnormal', flags: { noHeal: true }, persist: true, allowDead: true });   // 持有禁疗
-      battle.on('deploy', (c) => {
-        if (c.unit !== t) return;
-        const respawned = !!t.mem.chargeLanding;
-        t.mem.chargeLanding = false;
-        const seq = t.deploySeq;
-        if (life > 0) {
-          battle.after(life, () => { if (t.alive && t.deploySeq === seq) battle.retreat(t, { reason: 'expired', permanent: true }); }, { owner: t });
-        }
-        grantBarrier(battle, owner, t, T2_KEY, t2);                                   // 生命方程
-        if (skillOn(owner, S2)) grantBarrier(battle, owner, t, S2_KEY, num(b2.hp_ratio));   // a deployment during S2
-        if (skillOn(owner, S3)) {
-          t.mem.weakenFrom = battle.time;                                             // the weaken aura of this deployment
-          // a deployment during S3 (not the charge's own landing) charges — the cast's charge kept until then — once
-          // the deployment has resolved (the next tick: ON_OWNER_LOCATE)
-          if (!respawned) battle.after(0, () => { if (t.alive && t.deploySeq === seq && skillOn(owner, S3)) chargeGraf(battle, owner, t, b3); }, { owner: t });
-        } else t.mem.weakenFrom = null;
-      }, { owner: t });
+      battle.addBuff(t, { key: 'mcnist:graf:abnormal', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== t) return;
+          const respawned = !!t.mem.chargeLanding;
+          t.mem.chargeLanding = false;
+          const seq = t.deploySeq;
+          if (life > 0) {
+            battle.after(
+              life,
+              () => {
+                if (t.alive && t.deploySeq === seq) battle.retreat(t, { reason: 'expired', permanent: true });
+              },
+              { owner: t },
+            );
+          }
+          grantBarrier(battle, owner, t, T2_KEY, t2); // 生命方程
+          if (skillOn(owner, S2)) grantBarrier(battle, owner, t, S2_KEY, num(b2.hp_ratio)); // a deployment during S2
+          if (skillOn(owner, S3)) {
+            t.mem.weakenFrom = battle.time; // the weaken aura of this deployment
+            // a deployment during S3 (not the charge's own landing) charges — the cast's charge kept until then — once
+            // the deployment has resolved (the next tick: ON_OWNER_LOCATE)
+            if (!respawned)
+              battle.after(
+                0,
+                () => {
+                  if (t.alive && t.deploySeq === seq && skillOn(owner, S3)) chargeGraf(battle, owner, t, b3);
+                },
+                { owner: t },
+              );
+          } else t.mem.weakenFrom = null;
+        },
+        { owner: t },
+      );
       // the weaken aura: 虚弱 on the enemies within its radius, 2.5 % weaker every second, gone at 0 or when S3 ends
-      battle.every(AURA, () => {
-        if (!up(t) || t.mem.weakenFrom == null || !skillOn(owner, S3)) return;
-        const steps = Math.floor((battle.time - t.mem.weakenFrom) / aura.interval + 1e-9);
-        const v = Math.max(0, aura.start - aura.step * steps);
-        if (!(v > 0)) return;
-        for (const e of battle.foesInRadius(t.x, t.y, aura.radius, true)) {
-          battle.applyStatus(e, 'weaken', { duration: AURA_DUR, value: v, source: t });
-        }
-      }, { owner: t });
-      battle.on('death', (c) => {
-        if (c.unit !== t || battle.finished) return;
-        t.removed = false;   // the piece stays: back on its tile once ready (or on the charge's landing tile)
-        if (!t.mem.charging) scheduleReturn(battle, owner, t);
-      }, { owner: t, priority: -10 });
+      battle.every(
+        AURA,
+        () => {
+          if (!up(t) || t.mem.weakenFrom == null || !skillOn(owner, S3)) return;
+          const steps = Math.floor((battle.time - t.mem.weakenFrom) / aura.interval + 1e-9);
+          const v = Math.max(0, aura.start - aura.step * steps);
+          if (!(v > 0)) return;
+          for (const e of battle.foesInRadius(t.x, t.y, aura.radius, true)) {
+            battle.applyStatus(e, 'weaken', { duration: AURA_DUR, value: v, source: t });
+          }
+        },
+        { owner: t },
+      );
+      battle.on(
+        'death',
+        (c) => {
+          if (c.unit !== t || battle.finished) return;
+          t.removed = false; // the piece stays: back on its tile once ready (or on the charge's landing tile)
+          if (!t.mem.charging) scheduleReturn(battle, owner, t);
+        },
+        { owner: t, priority: -10 },
+      );
     },
   };
 }
@@ -204,64 +257,118 @@ function chargeGraf(battle, mcn, t, b3) {
   battle.fx('charge', { x: t.x, y: t.y, id: t.id, tx: stop[1], ty: stop[0] });
   battle.retreat(t, { reason: 'expired', permanent: true });
   t.mem.charging = false;
-  const atk = mcn.s.atk, scale = num(b3.atk_scale, 3), radius = num(b3.projectile_range, 1.5);
-  battle.after(CHARGE_DELAY + dist / CHARGE_SPEED, () => {
-    battle.fx('aoe', { x: stop[1], y: stop[0], radius, id: mcn.id, skill: 'mcnist:charge' });
-    for (const e of battle.foesInColliderRadius(stop[1], stop[0], radius)) {
-      if (e.alive) battle.dealDamage(mcn, e, { amount: atk * scale, type: 'phys', isSkill: true, tags: ['skill', 'mcnist:charge'] });
-    }
-    if (t.alive || t.removed || battle.finished) return;
-    // she fell meanwhile (die_to_kill_token): no landing, it waits for her like any piece [ASSUMED]
-    if (!up(mcn)) { scheduleReturn(battle, mcn, t); return; }
-    t.mem.chargeLanding = true;
-    if (!battle.redeploy(t, { free: true, tile: land }) && !battle.redeploy(t, { free: true })) {
-      t.mem.chargeLanding = false;
-      scheduleReturn(battle, mcn, t);   // nowhere to land: an ordinary wait for its redeploy [ASSUMED]
-    }
-  }, { owner: mcn });
+  const atk = mcn.s.atk,
+    scale = num(b3.atk_scale, 3),
+    radius = num(b3.projectile_range, 1.5);
+  battle.after(
+    CHARGE_DELAY + dist / CHARGE_SPEED,
+    () => {
+      battle.fx('aoe', { x: stop[1], y: stop[0], radius, id: mcn.id, skill: 'mcnist:charge' });
+      for (const e of battle.foesInColliderRadius(stop[1], stop[0], radius)) {
+        if (e.alive)
+          battle.dealDamage(mcn, e, {
+            amount: atk * scale,
+            type: 'phys',
+            isSkill: true,
+            tags: ['skill', 'mcnist:charge'],
+          });
+      }
+      if (t.alive || t.removed || battle.finished) return;
+      // she fell meanwhile (die_to_kill_token): no landing, it waits for her like any piece [ASSUMED]
+      if (!up(mcn)) {
+        scheduleReturn(battle, mcn, t);
+        return;
+      }
+      t.mem.chargeLanding = true;
+      if (!battle.redeploy(t, { free: true, tile: land }) && !battle.redeploy(t, { free: true })) {
+        t.mem.chargeLanding = false;
+        scheduleReturn(battle, mcn, t); // nowhere to land: an ordinary wait for its redeploy [ASSUMED]
+      }
+    },
+    { owner: mcn },
+  );
 }
 
 /** S3's cross: every selectable enemy on the x-6 around (r, c) takes `atk` × scale arts, X6_DELAY s after the throw. */
 function throwCross(battle, unit, r, c, atk, scale) {
-  battle.fx('aoe', { x: c, y: r, radius: 2, id: unit.id, skill: 'mcnist:cross', tiles: X6.map(([dr, dc]) => [r + dr, c + dc]) });
-  battle.after(X6_DELAY, () => {
-    const keys = X6.map(([dr, dc]) => (r + dr) * COLS + (c + dc)).filter((k) => k >= 0);
-    for (const e of battle.enemiesInKeys(keys, unit, { canHitFly: true })) {
-      if (e.alive) battle.dealDamage(unit, e, { amount: atk * scale, type: 'arts', isAttack: true, isSkill: true, tags: ['skill', TAG_CROSS] });
-    }
-  }, { owner: unit });
+  battle.fx('aoe', {
+    x: c,
+    y: r,
+    radius: 2,
+    id: unit.id,
+    skill: 'mcnist:cross',
+    tiles: X6.map(([dr, dc]) => [r + dr, c + dc]),
+  });
+  battle.after(
+    X6_DELAY,
+    () => {
+      const keys = X6.map(([dr, dc]) => (r + dr) * COLS + (c + dc)).filter((k) => k >= 0);
+      for (const e of battle.enemiesInKeys(keys, unit, { canHitFly: true })) {
+        if (e.alive)
+          battle.dealDamage(unit, e, {
+            amount: atk * scale,
+            type: 'arts',
+            isAttack: true,
+            isSkill: true,
+            tags: ['skill', TAG_CROSS],
+          });
+      }
+    },
+    { owner: unit },
+  );
 }
 
 export default {
   char_4230_mcnist: (bb, chess) => {
-    const t1 = (chess?.talents ?? []).find((t) => t && t.index === 1)?.bb ?? {};   // 生命方程: hp_ratio
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s1Scale = num(b1['attack@atk_scale'], 1), s1Times = Math.max(1, Math.floor(num(b1['attack@times'], 5)));
-    const s1Iv = num(b1['attack@interval'], 0.2), s1Radius = num(b1['attack@projectile_range'], 1.1);
+    const t1 = (chess?.talents ?? []).find((t) => t && t.index === 1)?.bb ?? {}; // 生命方程: hp_ratio
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s1Scale = num(b1['attack@atk_scale'], 1),
+      s1Times = Math.max(1, Math.floor(num(b1['attack@times'], 5)));
+    const s1Iv = num(b1['attack@interval'], 0.2),
+      s1Radius = num(b1['attack@projectile_range'], 1.1);
     return {
       skills: {
         [S1]: {
-          kind: 'ammo', ammo: num(b1['attack@trigger_time'], 3),
+          kind: 'ammo',
+          ammo: num(b1['attack@trigger_time'], 3),
           mods: { batPct: batMod(b1.base_attack_time, chess) },
           attack: {
-            atkScale: s1Scale, splashRadius: s1Radius,
+            atkScale: s1Scale,
+            splashRadius: s1Radius,
             // the four strikes after the impact's, from the impact point (the target dead meanwhile: where it was)
             onHit({ battle, unit, x, y }) {
               const atk = unit.s.atk;
               for (let i = 1; i < s1Times; i++) {
-                battle.after(s1Iv * i, () => {
-                  for (const e of battle.foesInColliderRadius(x, y, s1Radius)) {
-                    if (e.alive) battle.dealDamage(unit, e, { amount: atk * s1Scale, type: 'phys', isAttack: true, isSplash: true, isSkill: true, tags: ['skill', 'mcnist:cluster'] });
-                  }
-                }, { owner: unit });
+                battle.after(
+                  s1Iv * i,
+                  () => {
+                    for (const e of battle.foesInColliderRadius(x, y, s1Radius)) {
+                      if (e.alive)
+                        battle.dealDamage(unit, e, {
+                          amount: atk * s1Scale,
+                          type: 'phys',
+                          isAttack: true,
+                          isSplash: true,
+                          isSkill: true,
+                          tags: ['skill', 'mcnist:cluster'],
+                        });
+                    }
+                  },
+                  { owner: unit },
+                );
               }
             },
           },
         },
         [S2]: {
-          kind: 'ammo', ammo: num(b2.trigger_time, 6),
+          kind: 'ammo',
+          ammo: num(b2.trigger_time, 6),
           mods: { atkPct: num(b2.atk) },
-          onAttack(ctx) { ctx.noAmmo = true; },   // her bullets go on 屏障 only (CharSkillManualTriggerCountEvent)
+          onAttack(ctx) {
+            ctx.noAmmo = true;
+          }, // her bullets go on 屏障 only (CharSkillManualTriggerCountEvent)
           onStart({ battle, unit }) {
             grantBarrier(battle, unit, unit, S2_KEY, num(b2.hp_ratio));
             for (const t of grafsOf(battle, unit)) if (up(t)) grantBarrier(battle, unit, t, S2_KEY, num(b2.hp_ratio));
@@ -276,96 +383,163 @@ export default {
           attack: { dmgType: 'arts', hitsFn: () => 0 },
           onAttack({ battle, unit, targets }) {
             const tg = (targets || []).find((e) => e && e.side === 'enemy');
-            if (tg) throwCross(battle, unit, Math.round(tg.y), Math.round(tg.x), unit.s.atk, num(b3['attack@atk_scale'], 1));
+            if (tg)
+              throwCross(battle, unit, Math.round(tg.y), Math.round(tg.x), unit.s.atk, num(b3['attack@atk_scale'], 1));
           },
           onStart({ battle, unit }) {
             const t = grafsOf(battle, unit).find(up);
-            if (t) chargeGraf(battle, unit, t, b3);   // without one: its next deployment during the skill charges
+            if (t) chargeGraf(battle, unit, t, b3); // without one: its next deployment during the skill charges
           },
-          onEnd({ battle, unit }) { battle.setExtraRange(unit, null); },
+          onEnd({ battle, unit }) {
+            battle.setExtraRange(unit, null);
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 结构性原理: her pieces run the token's kit (set up before the battle starts)
-          const raw = atPotential(battle.data.rawToken?.(MCGRAF)?.variants?.[unit.def?.tokenOwner] ?? null, unit.def?.loadout?.potential);
-          for (const t of battle.allyUnits) {
-            if (!isGrafOf(t, unit) || t.alive || t.deployed) continue;
-            // its life: the base variant's (the SO-A stage-3 skill@duration −1 is 集成战略-only)
-            const base = num(tokTalent(raw ? { talents: raw.talents } : null, 'skill@duration')?.['skill@duration'], NaN);
-            const merged = num(tokTalent(t.def, 'skill@duration')?.['skill@duration'], NaN);
-            const life = base > 0 ? base : merged > 0 ? merged : LIFE_FALLBACK;
-            const w = tokTalent(t.def, 'atk_interval') ?? {};
-            const aura = { start: Math.abs(num(w.atk, -0.5)), step: Math.abs(num(w.atk_interval, 0.025)), interval: num(w.interval, 1) || 1, radius: num(w.range_radius, 1.5) };
-            const t2 = num(tokTalent(t.def, 'hp_ratio')?.hp_ratio, num(t1.hp_ratio));
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, grafKit(unit, { life, t2, b2, b3, aura }));
-          }
-          // die_to_kill_token: it falls when she leaves; charge_token[born]: her (re)deployment readies a waiting one
-          battle.on('death', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of grafsOf(battle, unit)) if (t.alive) battle.kill(t, null);
-          }, { owner: unit });
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            for (const t of grafsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 生命方程: her own 屏障 at each deployment (the token's: its kit)
-          battle.on('deploy', (c) => { if (c.unit === unit) grantBarrier(battle, unit, unit, T2_KEY, num(t1.hp_ratio)); }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 结构性原理: her pieces run the token's kit (set up before the battle starts)
+            const raw = atPotential(
+              battle.data.rawToken?.(MCGRAF)?.variants?.[unit.def?.tokenOwner] ?? null,
+              unit.def?.loadout?.potential,
+            );
+            for (const t of battle.allyUnits) {
+              if (!isGrafOf(t, unit) || t.alive || t.deployed) continue;
+              // its life: the base variant's (the SO-A stage-3 skill@duration −1 is 集成战略-only)
+              const base = num(
+                tokTalent(raw ? { talents: raw.talents } : null, 'skill@duration')?.['skill@duration'],
+                NaN,
+              );
+              const merged = num(tokTalent(t.def, 'skill@duration')?.['skill@duration'], NaN);
+              const life = base > 0 ? base : merged > 0 ? merged : LIFE_FALLBACK;
+              const w = tokTalent(t.def, 'atk_interval') ?? {};
+              const aura = {
+                start: Math.abs(num(w.atk, -0.5)),
+                step: Math.abs(num(w.atk_interval, 0.025)),
+                interval: num(w.interval, 1) || 1,
+                radius: num(w.range_radius, 1.5),
+              };
+              const t2 = num(tokTalent(t.def, 'hp_ratio')?.hp_ratio, num(t1.hp_ratio));
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, grafKit(unit, { life, t2, b2, b3, aura }));
+            }
+            // die_to_kill_token: it falls when she leaves; charge_token[born]: her (re)deployment readies a waiting one
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of grafsOf(battle, unit)) if (t.alive) battle.kill(t, null);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const t of grafsOf(battle, unit)) if (!t.alive && !t.removed) t.mem.readyAt = battle.time;
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 生命方程: her own 屏障 at each deployment (the token's: its kit)
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) grantBarrier(battle, unit, unit, T2_KEY, num(t1.hp_ratio));
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         const holds = (h) => h === unit || isGrafOf(h, unit);
         // 超额防护: the hit that breaks the last 屏障 of hers on a unit is cancelled whole (PRTS 生命方程 备注)
         const before = new WeakMap();
-        battle.on('hit', (c) => {
-          const h = c.target;
-          if (!holds(h) || !c.dmg || c.dmg.cancel || (c.dmg.type !== 'phys' && c.dmg.type !== 'arts')) return;
-          before.set(c.dmg, barrierLeft(h, unit));
-        }, { owner: unit, priority: -1000 });
+        battle.on(
+          'hit',
+          (c) => {
+            const h = c.target;
+            if (!holds(h) || !c.dmg || c.dmg.cancel || (c.dmg.type !== 'phys' && c.dmg.type !== 'arts')) return;
+            before.set(c.dmg, barrierLeft(h, unit));
+          },
+          { owner: unit, priority: -1000 },
+        );
         // S2's break effect is running: the holder takes nothing meanwhile ("冷却期间强制格挡受到的所有伤害")
-        battle.on('hit', (c) => { if (holds(c.target) && c.target.mem.mcnistLock && c.dmg) c.dmg.cancel = true; }, { owner: unit, priority: 1000 });
-        battle.on('hpDamage', (c) => {
-          if (!holds(c.target) || !(before.get(c.dmg) > 0)) return;
-          if (barrierLeft(c.target, unit) <= 1e-9) c.amount = 0;
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (c) => {
+            if (holds(c.target) && c.target.mem.mcnistLock && c.dmg) c.dmg.cancel = true;
+          },
+          { owner: unit, priority: 1000 },
+        );
+        battle.on(
+          'hpDamage',
+          (c) => {
+            if (!holds(c.target) || !(before.get(c.dmg) > 0)) return;
+            if (barrierLeft(c.target, unit) <= 1e-9) c.amount = 0;
+          },
+          { owner: unit },
+        );
         // S2: a 屏障 broken while the skill runs — the burst around its holder, then a bullet buys a new one
-        battle.on('damaged', (c) => {
-          const h = c.target;
-          if (!holds(h) || !h.mem.mcnistBroken) return;
-          h.mem.mcnistBroken = false;
-          const sk = unit.skill;
-          if (!skillOn(unit, S2) || !h.alive) return;
-          h.mem.mcnistLock = true;
-          try {
-            const r = num(b2.range_radius, 1.5);
-            battle.fx('aoe', { x: h.x, y: h.y, radius: r, id: unit.id, skill: 'mcnist:shieldBurst' });
-            const dodged = new Set();
-            const dh = battle.on('dodge', (d) => { if (d.source === unit && d.dmg?.tags?.includes('mcnist:shieldBurst')) dodged.add(d.target); });
-            for (const e of battle.foesInRadius(h.x, h.y, r, true)) {
-              if (!e.alive) continue;
-              battle.dealDamage(unit, e, { amount: unit.s.atk * num(b2.atk_scale, 2), type: 'arts', isSkill: true, tags: ['skill', 'mcnist:shieldBurst'] });
-              if (e.alive && !dodged.has(e)) battle.applyStatus(e, 'tremble', { duration: num(b2.not_combat, 2), source: unit });
+        battle.on(
+          'damaged',
+          (c) => {
+            const h = c.target;
+            if (!holds(h) || !h.mem.mcnistBroken) return;
+            h.mem.mcnistBroken = false;
+            const sk = unit.skill;
+            if (!skillOn(unit, S2) || !h.alive) return;
+            h.mem.mcnistLock = true;
+            try {
+              const r = num(b2.range_radius, 1.5);
+              battle.fx('aoe', { x: h.x, y: h.y, radius: r, id: unit.id, skill: 'mcnist:shieldBurst' });
+              const dodged = new Set();
+              const dh = battle.on('dodge', (d) => {
+                if (d.source === unit && d.dmg?.tags?.includes('mcnist:shieldBurst')) dodged.add(d.target);
+              });
+              for (const e of battle.foesInRadius(h.x, h.y, r, true)) {
+                if (!e.alive) continue;
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * num(b2.atk_scale, 2),
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['skill', 'mcnist:shieldBurst'],
+                });
+                if (e.alive && !dodged.has(e))
+                  battle.applyStatus(e, 'tremble', { duration: num(b2.not_combat, 2), source: unit });
+              }
+              battle.off(dh);
+            } finally {
+              h.mem.mcnistLock = false;
             }
-            battle.off(dh);
-          } finally { h.mem.mcnistLock = false; }
-          if (!sk || !sk.active || sk.id !== S2 || !(sk.ammoLeft > 0) || !h.alive) return;
-          sk.ammoLeft--;
-          battle.emit('ammoUsed', { unit, left: sk.ammoLeft, skill: sk });
-          if (sk.ammoLeft <= 0) sk.end('ammo');
-          grantBarrier(battle, unit, h, S2_KEY, num(b2.hp_ratio));   // the last bullet's 屏障 outlives the skill
-        }, { owner: unit, priority: -50 });
+            if (!sk || !sk.active || sk.id !== S2 || !(sk.ammoLeft > 0) || !h.alive) return;
+            sk.ammoLeft--;
+            battle.emit('ammoUsed', { unit, left: sk.ammoLeft, skill: sk });
+            if (sk.ammoLeft <= 0) sk.end('ammo');
+            grantBarrier(battle, unit, h, S2_KEY, num(b2.hp_ratio)); // the last bullet's 屏障 outlives the skill
+          },
+          { owner: unit, priority: -50 },
+        );
         // S3: the enemies her 结构性原理 blocks are her targets too
-        battle.on('tick', () => {
-          if (!skillOn(unit, S3)) return;
-          const keys = [];
-          for (const t of grafsOf(battle, unit)) {
-            if (!up(t)) continue;
-            for (const e of t.blocking) if (e.alive) keys.push(Math.round(e.y) * COLS + Math.round(e.x));
-          }
-          const cur = unit.extraRangeKeys ?? [];
-          if (keys.length !== cur.length || keys.some((k, i) => k !== cur[i])) battle.setExtraRange(unit, keys.length ? keys : null);
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            if (!skillOn(unit, S3)) return;
+            const keys = [];
+            for (const t of grafsOf(battle, unit)) {
+              if (!up(t)) continue;
+              for (const e of t.blocking) if (e.alive) keys.push(Math.round(e.y) * COLS + Math.round(e.x));
+            }
+            const cur = unit.extraRangeKeys ?? [];
+            if (keys.length !== cur.length || keys.some((k, i) => k !== cur[i]))
+              battle.setExtraRange(unit, keys.length ? keys : null);
+          },
+          { owner: unit },
+        );
       },
     };
   },

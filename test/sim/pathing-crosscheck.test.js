@@ -23,10 +23,28 @@ import { GEO } from '../../shared/constants.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LEVELS = join(ROOT, '.cache', 'gamedata', 'levels', 'activities');
-const STAGES = ['act1autochess_m01', 'act1autochess_m02', 'act1autochess_m03', 'act1autochess_m04', 'act2autochess_m01', 'act2autochess_m02', 'act2autochess_m03', 'act2autochess_m04'];
+const STAGES = [
+  'act1autochess_m01',
+  'act1autochess_m02',
+  'act1autochess_m03',
+  'act1autochess_m04',
+  'act2autochess_m01',
+  'act2autochess_m02',
+  'act2autochess_m03',
+  'act2autochess_m04',
+];
 const file = (sid) => join(LEVELS, sid.slice(0, 13), `level_${sid}.json`);
-const SKIP = { skip: (!hasGeneratedData() && 'no generated data') || (!STAGES.every((s) => existsSync(file(s))) && 'no .cache/gamedata levels') };
-const FOUR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const SKIP = {
+  skip:
+    (!hasGeneratedData() && 'no generated data') ||
+    (!STAGES.every((s) => existsSync(file(s))) && 'no .cache/gamedata levels'),
+};
+const FOUR = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
 
 /**
  * The official algorithm on a raw level (non-hidden crates cost 1000; platforms / mounds blocked like the sim [ASSUMED]).
@@ -36,9 +54,11 @@ const FOUR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rect = null, prefer = true } = {}) {
   const lv = JSON.parse(readFileSync(file(sid), 'utf8'));
   const md = lv.mapData;
-  const H = md.map.length, W = md.map[0].length;
+  const H = md.map.length,
+    W = md.map[0].length;
   const tile = (r, c) => md.tiles[md.map[H - 1 - r][c]];
-  const crates = new Set(), blocked = new Set();
+  const crates = new Set(),
+    blocked = new Set();
   for (const t of lv.predefines?.tokenInsts || []) {
     if (t.hidden) continue;
     const k = `${t.position.row},${t.position.col}`;
@@ -47,8 +67,10 @@ function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rec
   }
   for (const [r, c] of extraCrates) crates.add(`${r},${c}`);
   for (const [r, c] of extraBlocks) blocked.add(`${r},${c}`);
-  const inside = (r, c) => (rect ? r >= rect.r0 && r <= rect.r1 && c >= rect.c0 && c <= rect.c1 : r >= 0 && r < H && c >= 0 && c < W);
-  const passable = (r, c) => inside(r, c) && ['ALL', 'WALK_ONLY'].includes(tile(r, c).passableMask) && !blocked.has(`${r},${c}`);
+  const inside = (r, c) =>
+    rect ? r >= rect.r0 && r <= rect.r1 && c >= rect.c0 && c <= rect.c1 : r >= 0 && r < H && c >= 0 && c < W;
+  const passable = (r, c) =>
+    inside(r, c) && ['ALL', 'WALK_ONLY'].includes(tile(r, c).passableMask) && !blocked.has(`${r},${c}`);
   // non-blockable walkable terrain: not LOWLAND buildable for melee (floor, gates, goal, teleports) — and the 深水区,
   // which refuses deployment whatever its buildableType (PRTS 深水区 地形信息 "拒绝部署（待补充）"; player report #3
   // after 0.1.0)
@@ -60,16 +82,29 @@ function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rec
   /** 深水区 — the preference may not cross more of it than the official route (#375) */
   const deep = (r, c) => ['tile_deepsea', 'tile_deepwater'].includes(tile(r, c).tileKey);
   const bres = ([r0, c0], [r1, c1], clear) => {
-    const dr = Math.abs(r1 - r0), dc = Math.abs(c1 - c0), sr = r1 > r0 ? 1 : -1, sc = c1 > c0 ? 1 : -1;
-    let err = dc - dr, r = r0, c = c0;
+    const dr = Math.abs(r1 - r0),
+      dc = Math.abs(c1 - c0),
+      sr = r1 > r0 ? 1 : -1,
+      sc = c1 > c0 ? 1 : -1;
+    let err = dc - dr,
+      r = r0,
+      c = c0;
     const out = [[r, c]];
     while (r !== r1 || c !== c1) {
       const e2 = 2 * err;
-      let nr = r, nc = c;
-      if (e2 > -dr) { err -= dr; nc += sc; }
-      if (e2 < dc) { err += dc; nr += sr; }
+      let nr = r,
+        nc = c;
+      if (e2 > -dr) {
+        err -= dr;
+        nc += sc;
+      }
+      if (e2 < dc) {
+        err += dc;
+        nr += sr;
+      }
       if (nr !== r && nc !== c) out.push([nr, c], [r, nc]);
-      r = nr; c = nc;
+      r = nr;
+      c = nc;
       out.push([r, c]);
     }
     return clear ? out.every(([a, b]) => clear(a, b)) : out;
@@ -79,10 +114,20 @@ function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rec
     const out = [];
     for (let r = Math.min(r0, r1); r <= Math.max(r0, r1); r++) {
       for (let c = Math.min(c0, c1); c <= Math.max(c0, c1); c++) {
-        let t0 = 0, t1 = 1;
-        for (const [pp, qq] of [[-(c1 - c0), c0 - (c - 0.5)], [c1 - c0, c + 0.5 - c0], [-(r1 - r0), r0 - (r - 0.5)], [r1 - r0, r + 0.5 - r0]]) {
-          if (pp === 0) { if (qq < 0) t1 = -1; continue; }
-          if (pp < 0) t0 = Math.max(t0, qq / pp); else t1 = Math.min(t1, qq / pp);
+        let t0 = 0,
+          t1 = 1;
+        for (const [pp, qq] of [
+          [-(c1 - c0), c0 - (c - 0.5)],
+          [c1 - c0, c + 0.5 - c0],
+          [-(r1 - r0), r0 - (r - 0.5)],
+          [r1 - r0, r + 0.5 - r0],
+        ]) {
+          if (pp === 0) {
+            if (qq < 0) t1 = -1;
+            continue;
+          }
+          if (pp < 0) t0 = Math.max(t0, qq / pp);
+          else t1 = Math.min(t1, qq / pp);
         }
         if (t1 - t0 > 1e-9) out.push([r, c]);
       }
@@ -114,7 +159,10 @@ function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rec
             dist.set(nk, nd);
             pen.set(nk, np);
             par.set(nk, cur);
-            if (!inq.has(nk)) { q.push(nb2); inq.add(nk); }
+            if (!inq.has(nk)) {
+              q.push(nb2);
+              inq.add(nk);
+            }
           }
         }
       }
@@ -131,8 +179,14 @@ function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rec
           if (!nxt.has(k)) continue;
           const chain = new Set();
           if (guard) for (let x = [r, c]; x; x = par.get(x.join())) chain.add(x.join());
-          const sees = (a) => bres([r, c], a, (y, x) => losClear(y, x)
-            && (!guard || !nb(y, x) || (chain.has(`${y},${x}`) && dist.get(`${y},${x}`) >= dist.get(a.join()))));
+          const sees = (a) =>
+            bres(
+              [r, c],
+              a,
+              (y, x) =>
+                losClear(y, x) &&
+                (!guard || !nb(y, x) || (chain.has(`${y},${x}`) && dist.get(`${y},${x}`) >= dist.get(a.join()))),
+            );
           let b = nxt.get(k);
           while (nxt.has(b.join()) && sees(nxt.get(b.join()))) b = nxt.get(b.join());
           nxt.set(k, b);
@@ -155,14 +209,25 @@ function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rec
       const chosen = new Map();
       const skips = (a, o, p) => {
         const t = through(a, p);
-        return key(o) !== key(a) && key(o) !== key(p) && (o[0] - a[0]) * (p[1] - a[1]) === (o[1] - a[1]) * (p[0] - a[0]) && t.some((x) => key(x) === key(o));
+        return (
+          key(o) !== key(a) &&
+          key(o) !== key(p) &&
+          (o[0] - a[0]) * (p[1] - a[1]) === (o[1] - a[1]) * (p[0] - a[0]) &&
+          t.some((x) => key(x) === key(o))
+        );
       };
       for (const k of [...dist.keys()].sort((a, b) => dist.get(a) - dist.get(b))) {
         if (k === D) continue;
-        const a = unkey(k), o = nxt.get(k), p = nxtP.get(k);
-        const co = segNb(a, o) + cost.get(key(o)), cp = segNb(a, p) + cost.get(key(p));
-        const wo = segWet(a, o) + wet.get(key(o)), wp = segWet(a, p) + wet.get(key(p));
-        const useP = wp <= wo && (cp < co || (cp === co && key(o) !== key(p) && key(chosen.get(key(o)) ?? []) === key(p) && skips(a, o, p)));
+        const a = unkey(k),
+          o = nxt.get(k),
+          p = nxtP.get(k);
+        const co = segNb(a, o) + cost.get(key(o)),
+          cp = segNb(a, p) + cost.get(key(p));
+        const wo = segWet(a, o) + wet.get(key(o)),
+          wp = segWet(a, p) + wet.get(key(p));
+        const useP =
+          wp <= wo &&
+          (cp < co || (cp === co && key(o) !== key(p) && key(chosen.get(key(o)) ?? []) === key(p) && skips(a, o, p)));
         chosen.set(k, useP ? p : o);
         cost.set(k, useP ? cp : co);
         wet.set(k, useP ? wp : wo);
@@ -173,10 +238,17 @@ function official(sid, { crates: extraCrates = [], blocks: extraBlocks = [], rec
       if (!dist.has(start.join())) return null;
       const out = [start];
       let k = start.join();
-      while (k !== D && out.length < 100) { const n = nxt.get(k); out.push(n); k = n.join(); }
+      while (k !== D && out.length < 100) {
+        const n = nxt.get(k);
+        out.push(n);
+        k = n.join();
+      }
       return out;
     };
-    const fn = (start) => { const ch = chainOf(start); return ch ? ch.map((p) => `(${p})`).join(' ') : null; };
+    const fn = (start) => {
+      const ch = chainOf(start);
+      return ch ? ch.map((p) => `(${p})`).join(' ') : null;
+    };
     fn.dist = (start) => dist.get(start.join()) ?? -1;
     fn.crossedNb = (start) => {
       const ch = chainOf(start);
@@ -212,7 +284,11 @@ function compare(sid, rect, dests, extra = {}, officialRect = null) {
       for (let c = rect.c0; c <= rect.c1; c++) {
         if (!g.walkable(r, c)) continue;
         const wp = g.waypoints(r, c, dest[0], dest[1]);
-        assert.equal(wp ? wp.map((p) => `(${p})`).join(' ') : null, chainOf([r, c]), `${sid} (${r},${c}) → (${dest}) ${JSON.stringify(extra)}`);
+        assert.equal(
+          wp ? wp.map((p) => `(${p})`).join(' ') : null,
+          chainOf([r, c]),
+          `${sid} (${r},${c}) → (${dest}) ${JSON.stringify(extra)}`,
+        );
         n++;
       }
     }
@@ -220,56 +296,95 @@ function compare(sid, rect, dests, extra = {}, officialRect = null) {
   return n;
 }
 
-test('every walkable tile of the normal / 联防 / boss fields of the 8 stages follows the full-map reference chain', SKIP, () => {
-  let n = 0;
-  for (const sid of STAGES) {
-    n += compare(sid, GEO.NORMAL_RECT, [[9, 2]]);
-    n += compare(sid, GEO.UNITE_RECT, [[9, 2]]);
-    n += compare(sid, GEO.BOSS_RECT, [[1, 3], [1, 17], [2, 2], [2, 18]]);
-  }
-  assert.ok(n > 1500, `${n} chains`);
-});
+test(
+  'every walkable tile of the normal / 联防 / boss fields of the 8 stages follows the full-map reference chain',
+  SKIP,
+  () => {
+    let n = 0;
+    for (const sid of STAGES) {
+      n += compare(sid, GEO.NORMAL_RECT, [[9, 2]]);
+      n += compare(sid, GEO.UNITE_RECT, [[9, 2]]);
+      n += compare(sid, GEO.BOSS_RECT, [
+        [1, 3],
+        [1, 17],
+        [2, 2],
+        [2, 18],
+      ]);
+    }
+    assert.ok(n > 1500, `${n} chains`);
+  },
+);
 
-test('random crate / block layouts: identical flow fields and smoothing to the reference algorithm (same rect)', SKIP, () => {
-  let seed = 7;
-  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
-  let n = 0;
-  for (let t = 0; t < 400; t++) {
-    const sid = STAGES[t % STAGES.length];
-    const crates = [], blocks = [];
-    for (let i = 0; i < 6; i++) crates.push([9 + Math.floor(rnd() * 4), Math.floor(rnd() * 11)]);
-    for (let i = 0; i < 2; i++) blocks.push([9 + Math.floor(rnd() * 4), 3 + Math.floor(rnd() * 7)]);
-    n += compare(sid, GEO.NORMAL_RECT, [[9, 2]], { crates, blocks }, GEO.NORMAL_RECT);
-  }
-  assert.ok(n > 5000, `${n} chains`);
-});
+test(
+  'random crate / block layouts: identical flow fields and smoothing to the reference algorithm (same rect)',
+  SKIP,
+  () => {
+    let seed = 7;
+    const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296;
+    let n = 0;
+    for (let t = 0; t < 400; t++) {
+      const sid = STAGES[t % STAGES.length];
+      const crates = [],
+        blocks = [];
+      for (let i = 0; i < 6; i++) crates.push([9 + Math.floor(rnd() * 4), Math.floor(rnd() * 11)]);
+      for (let i = 0; i < 2; i++) blocks.push([9 + Math.floor(rnd() * 4), 3 + Math.floor(rnd() * 7)]);
+      n += compare(sid, GEO.NORMAL_RECT, [[9, 2]], { crates, blocks }, GEO.NORMAL_RECT);
+    }
+    assert.ok(n > 5000, `${n} chains`);
+  },
+);
 
-test('vs the PURE official algorithm: same route length from every tile, never more non-blockable tiles crossed', SKIP, () => {
-  let n = 0, fewer = 0;
-  const fields = [[GEO.NORMAL_RECT, [[9, 2]]], [GEO.UNITE_RECT, [[9, 2]]], [GEO.BOSS_RECT, [[1, 3], [1, 17], [2, 2], [2, 18]]]];
-  for (const sid of STAGES) {
-    const pure = official(sid, { prefer: false });
-    const ours = official(sid, { prefer: true });
-    for (const [rect, dests] of fields) {
-      const g = simGrid(sid, rect);
-      for (const dest of dests) {
-        const p = pure(dest), o = ours(dest);
-        const f = g.flowField(dest[0], dest[1]);
-        for (let r = rect.r0; r <= rect.r1; r++) {
-          for (let c = rect.c0; c <= rect.c1; c++) {
-            if (!g.walkable(r, c) || p.dist([r, c]) < 0) continue;
-            assert.equal(f.dist[r * 21 + c], p.dist([r, c]), `${sid} (${r},${c}) → (${dest}): official length`);
-            const a = p.crossedNb([r, c]), b = o.crossedNb([r, c]);
-            assert.ok(b <= a, `${sid} (${r},${c}) → (${dest}): ${b} non-blockable tiles vs official ${a}`);
-            if (b < a) fewer++;
-            n++;
+test(
+  'vs the PURE official algorithm: same route length from every tile, never more non-blockable tiles crossed',
+  SKIP,
+  () => {
+    let n = 0,
+      fewer = 0;
+    const fields = [
+      [GEO.NORMAL_RECT, [[9, 2]]],
+      [GEO.UNITE_RECT, [[9, 2]]],
+      [
+        GEO.BOSS_RECT,
+        [
+          [1, 3],
+          [1, 17],
+          [2, 2],
+          [2, 18],
+        ],
+      ],
+    ];
+    for (const sid of STAGES) {
+      const pure = official(sid, { prefer: false });
+      const ours = official(sid, { prefer: true });
+      for (const [rect, dests] of fields) {
+        const g = simGrid(sid, rect);
+        for (const dest of dests) {
+          const p = pure(dest),
+            o = ours(dest);
+          const f = g.flowField(dest[0], dest[1]);
+          for (let r = rect.r0; r <= rect.r1; r++) {
+            for (let c = rect.c0; c <= rect.c1; c++) {
+              if (!g.walkable(r, c) || p.dist([r, c]) < 0) continue;
+              assert.equal(f.dist[r * 21 + c], p.dist([r, c]), `${sid} (${r},${c}) → (${dest}): official length`);
+              const a = p.crossedNb([r, c]),
+                b = o.crossedNb([r, c]);
+              assert.ok(b <= a, `${sid} (${r},${c}) → (${dest}): ${b} non-blockable tiles vs official ${a}`);
+              if (b < a) fewer++;
+              n++;
+            }
           }
         }
       }
     }
-  }
-  assert.ok(n > 1500 && fewer > 0, `${n} chains, ${fewer} with fewer non-blockable tiles`);
-  // the user's report: 战场#01 lower gate — official climbs the col-9 floor lane, ours keeps to the col-8 road
-  assert.equal(official('act1autochess_m01', { prefer: false })([9, 2])([9, 10]), '(9,10) (9,9) (12,8) (12,4) (9,4) (9,2)');
-  assert.equal(official('act1autochess_m01', { prefer: true })([9, 2])([9, 10]), '(9,10) (9,8) (12,8) (12,4) (9,4) (9,2)');
-});
+    assert.ok(n > 1500 && fewer > 0, `${n} chains, ${fewer} with fewer non-blockable tiles`);
+    // the user's report: 战场#01 lower gate — official climbs the col-9 floor lane, ours keeps to the col-8 road
+    assert.equal(
+      official('act1autochess_m01', { prefer: false })([9, 2])([9, 10]),
+      '(9,10) (9,9) (12,8) (12,4) (9,4) (9,2)',
+    );
+    assert.equal(
+      official('act1autochess_m01', { prefer: true })([9, 2])([9, 10]),
+      '(9,10) (9,8) (12,8) (12,4) (9,4) (9,2)',
+    );
+  },
+);

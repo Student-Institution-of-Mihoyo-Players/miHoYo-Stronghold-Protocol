@@ -50,16 +50,26 @@ const STATUS_SPRITE = { ready: 'icon_ready', deciding: 'icon_waiting', done: 'ic
  */
 export function rowLp(p, pub, self = null, { uniteLocal = null, cap = 10 } = {}) {
   const pubLp = Number.isFinite(p?.lp) ? p.lp : null;
-  if ((pub?.phase !== PHASE.COMBAT && pub?.phase !== PHASE.UNITE) || p?.alive === false) return { lp: pubLp, pending: 0, unite: false, left: null };
+  if ((pub?.phase !== PHASE.COMBAT && pub?.phase !== PHASE.UNITE) || p?.alive === false)
+    return { lp: pubLp, pending: 0, unite: false, left: null };
   const lp = self && Number.isFinite(self.lp) ? self.lp : pubLp;
-  const leaker = pub.phase === PHASE.UNITE && Array.isArray(pub.unite?.leakers) && pub.unite.leakers.includes(p.playerId);
-  const local = !self && leaker && uniteLocal && typeof uniteLocal === 'object' ? uniteRemaining(uniteLocal[p.playerId] ?? 0, null) : null;
+  const leaker =
+    pub.phase === PHASE.UNITE && Array.isArray(pub.unite?.leakers) && pub.unite.leakers.includes(p.playerId);
+  const local =
+    !self && leaker && uniteLocal && typeof uniteLocal === 'object'
+      ? uniteRemaining(uniteLocal[p.playerId] ?? 0, null)
+      : null;
   const rawLeft = pub.phase !== PHASE.UNITE ? null : self ? self.left : local != null ? local : p.uniteLeft;
   const left = Number.isFinite(rawLeft) && rawLeft >= 0 ? Math.trunc(rawLeft) : null;
   if (lp == null) return { lp, pending: 0, unite: false, left };
   const raw = self ? self.pending : local != null ? Math.min(cap, local) : p.pendingLp;
   const pending = Math.min(lp, Math.max(0, Math.trunc(Number(raw) || 0)));
-  return { lp, pending, unite: (pending > 0 || left != null) && (self ? !!self.unite : pub.phase === PHASE.UNITE), left };
+  return {
+    lp,
+    pending,
+    unite: (pending > 0 || left != null) && (self ? !!self.unite : pub.phase === PHASE.UNITE),
+    left,
+  };
 }
 
 /** True when `watching` is already this teammate's field (their live field, or the prep scout `n:<id>`). */
@@ -108,8 +118,15 @@ const AVATAR_CLICK_GAP_MS = 500;
  */
 export function rowLpTip(lp, cap = 10) {
   if (!lp || !(lp.pending > 0)) return null;
-  if (lp.unite && lp.left != null) return t('目标生命值 {lp}，联防中：漏过的敌人还剩 {left} 个，按现在结算扣除 {pending} 点（每回合至多 {cap} 点）', { lp: lp.lp, left: lp.left, pending: lp.pending, cap });
-  return lp.unite ? t('目标生命值 {lp}，联防中，结算时扣除至多 {pending} 点', { lp: lp.lp, pending: lp.pending })
+  if (lp.unite && lp.left != null)
+    return t('目标生命值 {lp}，联防中：漏过的敌人还剩 {left} 个，按现在结算扣除 {pending} 点（每回合至多 {cap} 点）', {
+      lp: lp.lp,
+      left: lp.left,
+      pending: lp.pending,
+      cap,
+    });
+  return lp.unite
+    ? t('目标生命值 {lp}，联防中，结算时扣除至多 {pending} 点', { lp: lp.lp, pending: lp.pending })
     : t('目标生命值 {lp}，结算时扣除 {pending} 点', { lp: lp.lp, pending: lp.pending });
 }
 
@@ -122,20 +139,38 @@ export function rowLpTip(lp, cap = 10) {
  *   uniteLocal: the local 联防 replica's per-leaker counts while it is on screen (battle runner state().uniteLeft), else null
  *   badges: how the 完美连胜 / 领袖伤害 badges are drawn (ui/avatarBadges.js); null draws the CSS stand-ins
  */
-export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = false, observe = null, self: selfLive = null, cap = 10, uniteLocal = null, spMarks = null, badges = null }) {
+export function TeamPanel({
+  pub,
+  myId,
+  watching,
+  bubbles,
+  onWatch,
+  compact = false,
+  observe = null,
+  self: selfLive = null,
+  cap = 10,
+  uniteLocal = null,
+  spMarks = null,
+  badges = null,
+}) {
   const [openPid, setOpenPid] = useState(null);
   // the playerId whose avatar just called onWatch, so the other click of a double-click does not open the view again
   const askedAt = useRef(/** @type {{ id: string|null, at: number }} */ ({ id: null, at: 0 }));
   const phaseKey = `${pub?.phase}:${pub?.round}`;
-  useEffect(() => { setOpenPid(null); }, [phaseKey, watching, observe?.observing]);
+  useEffect(() => {
+    setOpenPid(null);
+  }, [phaseKey, watching, observe?.observing]);
   const players = sortedPlayers(pub);
   if (!players.length) return null;
   // a boss round: the viewer's pair framed in green from the round's start (item 51 — the official bg_team_border,
   // tinted like the official green; a plain green ring without the local art)
   const team = teamFrameIds(pub, myId);
   const frameArt = team.size ? localAsset('ui/battle', 'bg_team_border') : null;
-  const askedRecently = (p) => askedAt.current.id === p?.playerId && Date.now() - askedAt.current.at < AVATAR_CLICK_GAP_MS;
-  const noteAsked = (p) => { askedAt.current = { id: p.playerId, at: Date.now() }; };
+  const askedRecently = (p) =>
+    askedAt.current.id === p?.playerId && Date.now() - askedAt.current.at < AVATAR_CLICK_GAP_MS;
+  const noteAsked = (p) => {
+    askedAt.current = { id: p.playerId, at: Date.now() };
+  };
   const click = (p, self) => {
     if (!observe) {
       // your own row still goes home; a teammate already on screen (or just opened by this double-click) does not
@@ -145,17 +180,27 @@ export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = fal
       }
       return;
     }
-    if (self) { if (observe.observing) observe.onBack(); setOpenPid(null); return; }
+    if (self) {
+      if (observe.observing) observe.onBack();
+      setOpenPid(null);
+      return;
+    }
     const view = observe.canObserve(p) || {};
     if (!view.fieldId) {
       setOpenPid(null);
-      if (!askedRecently(p)) { noteAsked(p); onWatch(p); } // the game screen toasts the reason; a double-click toasts once
+      if (!askedRecently(p)) {
+        noteAsked(p);
+        onWatch(p);
+      } // the game screen toasts the reason; a double-click toasts once
       return;
     }
     setOpenPid((cur) => (cur === p.playerId ? null : p.playerId));
   };
   const dblClick = (e, p, self) => {
-    if (!prepDblClickWatches({ phase: pub?.phase, self, observe, watching, player: p, askedRecently: askedRecently(p) })) return;
+    if (
+      !prepDblClickWatches({ phase: pub?.phase, self, observe, watching, player: p, askedRecently: askedRecently(p) })
+    )
+      return;
     e.preventDefault();
     setOpenPid(null);
     noteAsked(p);
@@ -171,7 +216,15 @@ export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = fal
       const offline = p.connected === false && !p.isBot;
       const open = !!observe && openPid === p.playerId && !self;
       const back = !!observe && self && observe.observing;
-      const title = observe ? (self ? (observe.observing ? t('返回战场') : t('你自己')) : t('查看 {name} 的战场', { name: p.name })) : (self ? t('查看自己的阵地') : t('查看 {name} 的阵地', { name: p.name }));
+      const title = observe
+        ? self
+          ? observe.observing
+            ? t('返回战场')
+            : t('你自己')
+          : t('查看 {name} 的战场', { name: p.name })
+        : self
+          ? t('查看自己的阵地')
+          : t('查看 {name} 的阵地', { name: p.name });
       const lp = rowLp(p, pub, self ? selfLive : null, { uniteLocal, cap });
       const inTeam = team.has(p.playerId);
       const streakLevel = p.alive === false ? 0 : Math.trunc(Number(p.winStreakLevel) || 0);
@@ -186,8 +239,13 @@ export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = fal
           ${p.isBot ? html`<span class="team__ai">AI</span>` : null}
           ${self ? html`<span class=${cx('team__you', streakLevel > 0 && 'is-low')}><${Icon} name="user" /></span>` : null}
           ${streakLevel > 0 ? html`<${WinStreakBadge} pack=${badges?.pack || null} level=${streakLevel} streak=${p.winStreak} still=${!!badges?.still} />` : null}
-          ${spMarks?.get(p.playerId) === 'done' ? html`<span class="team__spmark is-done" title=${t('已完成选择')}><${Icon} name="check" /></span>`
-            : spMarks?.get(p.playerId) === 'turn' ? html`<span class="team__spmark is-turn" title=${t('正在决策…')}><i></i><i></i><i></i></span>` : null}
+          ${
+            spMarks?.get(p.playerId) === 'done'
+              ? html`<span class="team__spmark is-done" title=${t('已完成选择')}><${Icon} name="check" /></span>`
+              : spMarks?.get(p.playerId) === 'turn'
+                ? html`<span class="team__spmark is-turn" title=${t('正在决策…')}><i></i><i></i><i></i></span>`
+                : null
+          }
         </button>
         <div class="team__info">
           <span class="team__name">${p.name || t('博士')}</span>
@@ -197,17 +255,32 @@ export function TeamPanel({ pub, myId, watching, bubbles, onWatch, compact = fal
             ${lp.left != null ? html`<${MissTag} n=${lp.left} name=${self ? null : p.name || t('博士')} />` : null}
             <${Tooltip} text=${offline ? t('连接已断开') : t(meta.text)} placement="right">
               <span class=${cx('team__status', `is-${meta.tone}`, offline && 'is-offline', (offline || STATUS_SPRITE[status]) && localAsset('ui/battle', offline ? 'icon_lost_connect' : STATUS_SPRITE[status]) && 'has-sprite')} aria-label=${t(meta.text)}>
-                ${offline ? html`<${LocalSprite} name="icon_lost_connect" fallback=${html`<${Icon} name="wifiOff" />`} />`
-                  : STATUS_SPRITE[status] ? html`<${LocalSprite} name=${STATUS_SPRITE[status]} fallback=${html`<${GIcon} name=${meta.glyph} />`} />`
-                  : html`<${GIcon} name=${meta.glyph} />`}
+                ${
+                  offline
+                    ? html`<${LocalSprite} name="icon_lost_connect" fallback=${html`<${Icon} name="wifiOff" />`} />`
+                    : STATUS_SPRITE[status]
+                      ? html`<${LocalSprite} name=${STATUS_SPRITE[status]} fallback=${html`<${GIcon} name=${meta.glyph} />`} />`
+                      : html`<${GIcon} name=${meta.glyph} />`
+                }
               </span>
             <//>
             ${watched && !self ? html`<span class="team__eye" title=${t('正在查看')}><${GIcon} name="eye" /></span>` : null}
           </div>
-          ${open ? html`<button type="button" class="btn btn--primary btn--sm team__ob"
-            onClick=${() => { setOpenPid(null); onWatch(p); }}><span class="btn__label">${t('前往查看')}</span></button>` : null}
-          ${back ? html`<button type="button" class="btn btn--secondary btn--sm team__back"
-            onClick=${() => observe.onBack()}><span class="btn__label">${t('返回战场')}</span></button>` : null}
+          ${
+            open
+              ? html`<button type="button" class="btn btn--primary btn--sm team__ob"
+            onClick=${() => {
+              setOpenPid(null);
+              onWatch(p);
+            }}><span class="btn__label">${t('前往查看')}</span></button>`
+              : null
+          }
+          ${
+            back
+              ? html`<button type="button" class="btn btn--secondary btn--sm team__back"
+            onClick=${() => observe.onBack()}><span class="btn__label">${t('返回战场')}</span></button>`
+              : null
+          }
         </div>
         ${bubble ? html`<${EmoteBubble} key=${bubble.seq} id=${bubble.id} class="team__bubble" />` : null}
       </div>`;

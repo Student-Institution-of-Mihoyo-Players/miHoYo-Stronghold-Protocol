@@ -88,8 +88,14 @@ test('信标 on a 自选 operator is refused: the piece and the item stay, nothi
   const diy = p0.acquireChess(T5A, { source: 'test' });
   const elite = p0.acquireChess(T5B, { source: 'test' });
   assert.ok(diy && elite && chessIsDiy(p0.gd.chess(diy.id)) && chessIsDiy(p0.gd.chess(elite.id)));
-  const before = owned(p0).map((p) => p.uid).sort();
-  for (const [label, target, itemId] of [['normal', diy, BEACON], ['elite', elite, BEACON], ['golden', diy, GOLDEN]]) {
+  const before = owned(p0)
+    .map((p) => p.uid)
+    .sort();
+  for (const [label, target, itemId] of [
+    ['normal', diy, BEACON],
+    ['elite', elite, BEACON],
+    ['golden', diy, GOLDEN],
+  ]) {
     const item = giveItem(m, p0, itemId);
     const res = equip(item, target);
     assert.deepEqual(res, { error: 'BAD_TARGET', detail: 'diy' }, label);
@@ -97,7 +103,12 @@ test('信标 on a 自选 operator is refused: the piece and the item stay, nothi
     assert.ok(p0.find(item.uid), `${label}: the item stays`);
     assert.equal(p0.find(item.uid).area === 'equipped', false, `${label}: not equipped`);
   }
-  assert.deepEqual(owned(p0).map((p) => p.uid).sort(), before);
+  assert.deepEqual(
+    owned(p0)
+      .map((p) => p.uid)
+      .sort(),
+    before,
+  );
   assert.equal(p0.offers.length, 0);
   assert.equal(gifts(p0).length, 0);
   const normal = give(m, p0, 'chess_char_3_01_a', 'hand');

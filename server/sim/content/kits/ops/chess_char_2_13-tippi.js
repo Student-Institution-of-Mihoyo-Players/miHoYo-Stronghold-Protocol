@@ -43,8 +43,10 @@ export default {
     return {
       trait: { blockFly: false },
       skill: {
-        kind: 'duration', trigger: { rule: 'CUSTOM_RANGE', grid: [] }, // only the target applying-modifier handler triggers it
-        mods: { atkPct: num(bb.atk) }, flags: LIFTOFF_FLAGS,
+        kind: 'duration',
+        trigger: { rule: 'CUSTOM_RANGE', grid: [] }, // only the target applying-modifier handler triggers it
+        mods: { atkPct: num(bb.atk) },
+        flags: LIFTOFF_FLAGS,
         targeting: { rangeGrid: def?.skill?.rangeGrid ?? null },
         attack: { hits: 3 },
         onStart: tippiTakeOff,
@@ -52,51 +54,98 @@ export default {
       },
       skills: {
         skchr_tippi_1: {
-          kind: 'duration', mods: { atkPct: num(bb.atk) }, flags: LIFTOFF_FLAGS,
+          kind: 'duration',
+          mods: { atkPct: num(bb.atk) },
+          flags: LIFTOFF_FLAGS,
           targeting: { rangeGrid: def?.skill?.rangeGrid ?? null },
           onStart: tippiTakeOff,
           onEnd: tippiLand,
         },
       },
-      talents: [{ install(battle, unit) {
-        battle.removeBuff(unit, 'trait:skywalker'); // the profession grants blockFly permanently; here only airborne
-        const st = num(t.stack_time), p = num(t.prob, 1);
-        const evadeKey = 'tippi:evade';
-        let timer = null;
-        const stop = () => { timer?.cancel(); timer = null; };
-        const restart = () => {
-          stop();
-          if (!up(unit) || !(st > 0) || !(p > 0) || unit.findBuff(evadeKey)) return;
-          // Native tippi_t[timer] gains one stack per second, first after 1 s, until stack_time.
-          timer = battle.after(Math.ceil(st), () => {
-            timer = null;
-            if (!up(unit)) return;
-            battle.addBuff(unit, { key: evadeKey, source: unit, injury(c) {
-              if (c.type !== 'phys' && c.type !== 'arts') return;
-              if (!c.dodge(p >= 1 ? undefined : p)) return;
-              battle.removeBuff(unit, c.buff);
-              restart();
-            } });
-          }, { owner: unit });
-        };
-        battle.addBuff(unit, { key: 'tippi:timerObserver', persist: true, allowDead: true, observeInjury: restart });
-        battle.on('deploy', c => { if (c.unit === unit) restart(); }, { owner: unit });
-        battle.on('death', c => { if (c.unit === unit) stop(); }, { owner: unit });
-        if (up(unit)) restart();
-        battle.on('damageApplying', (ctx) => {
-          const { dmg } = ctx;
-          if (ctx.target !== unit || !dmg || dmg.cancel || !up(unit)) return;
-          const dodgeable = (dmg.type === 'phys' || dmg.type === 'arts') && damageDodgeMode(dmg) !== 'ignore';
-          const sk = unit.skill;
-          const dodged = s2 && sk && sk.ready && !sk.active && unit.canAct && !unit.s.flags.silence
-            && sk.activate('TAKE_DAMAGE') && dodgeable;
-          if (dodged) {
-            const cancelled = cancelDamage(dmg, 'dodge');
-            battle.fx('dodge', { x: unit.x, y: unit.y, id: unit.id });
-            if (battle._hooks.dodge) battle.emit('dodge', { source: ctx.source, credit: ctx.credit, target: unit, dmg, cancelled });
-          }
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            battle.removeBuff(unit, 'trait:skywalker'); // the profession grants blockFly permanently; here only airborne
+            const st = num(t.stack_time),
+              p = num(t.prob, 1);
+            const evadeKey = 'tippi:evade';
+            let timer = null;
+            const stop = () => {
+              timer?.cancel();
+              timer = null;
+            };
+            const restart = () => {
+              stop();
+              if (!up(unit) || !(st > 0) || !(p > 0) || unit.findBuff(evadeKey)) return;
+              // Native tippi_t[timer] gains one stack per second, first after 1 s, until stack_time.
+              timer = battle.after(
+                Math.ceil(st),
+                () => {
+                  timer = null;
+                  if (!up(unit)) return;
+                  battle.addBuff(unit, {
+                    key: evadeKey,
+                    source: unit,
+                    injury(c) {
+                      if (c.type !== 'phys' && c.type !== 'arts') return;
+                      if (!c.dodge(p >= 1 ? undefined : p)) return;
+                      battle.removeBuff(unit, c.buff);
+                      restart();
+                    },
+                  });
+                },
+                { owner: unit },
+              );
+            };
+            battle.addBuff(unit, {
+              key: 'tippi:timerObserver',
+              persist: true,
+              allowDead: true,
+              observeInjury: restart,
+            });
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) restart();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit === unit) stop();
+              },
+              { owner: unit },
+            );
+            if (up(unit)) restart();
+            battle.on(
+              'damageApplying',
+              (ctx) => {
+                const { dmg } = ctx;
+                if (ctx.target !== unit || !dmg || dmg.cancel || !up(unit)) return;
+                const dodgeable = (dmg.type === 'phys' || dmg.type === 'arts') && damageDodgeMode(dmg) !== 'ignore';
+                const sk = unit.skill;
+                const dodged =
+                  s2 &&
+                  sk &&
+                  sk.ready &&
+                  !sk.active &&
+                  unit.canAct &&
+                  !unit.s.flags.silence &&
+                  sk.activate('TAKE_DAMAGE') &&
+                  dodgeable;
+                if (dodged) {
+                  const cancelled = cancelDamage(dmg, 'dodge');
+                  battle.fx('dodge', { x: unit.x, y: unit.y, id: unit.id });
+                  if (battle._hooks.dodge)
+                    battle.emit('dodge', { source: ctx.source, credit: ctx.credit, target: unit, dmg, cancelled });
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
   },
 };

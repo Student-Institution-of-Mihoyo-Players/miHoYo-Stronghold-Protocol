@@ -23,34 +23,51 @@ export default {
     const ts = num(bb.trait_scale, 1);
     return {
       skill: {
-        kind: 'duration', heal: true, mods: { aspd: num(bb.attack_speed) },
+        kind: 'duration',
+        heal: true,
+        mods: { aspd: num(bb.attack_speed) },
         onHit({ battle, unit, target }) {
           if (!target || !unit.mem.haroldHalf?.has(target.id) || !(ts > 1)) return;
           battle.reduceElement(target, unit.s.atk * (unit.profile.heal?.elementHealRatio ?? 0) * (ts - 1));
         },
       },
       skills: { 'skcom_heal_up[3]': { kind: 'duration', heal: true, mods: { atkPct: num(bb.atk) } } },
-      talents: [{ install(battle, unit) {
-        if (s2) battle.on('beforeAttack', (ctx) => {
-          if (ctx.attacker !== unit || !unit.skill?.active) return;
-          const cands = battle.injuredAlliesInKeys(unit.rangeKeys, unit, true);
-          cands.sort((a, b) => elemLoad(b) - elemLoad(a) || a.hpRatio - b.hpRatio || a.deploySeq - b.deploySeq);
-          if (cands.length) ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
-          unit.mem.haroldHalf = new Set(ctx.targets.filter((a) => elemLoad(a) > half).map((a) => a.id));
-        }, { owner: unit });
-        const r = Math.max(0, Math.min(1, num(t.ep_damage_resistance)));
-        if (r > 0) {
-          battle.on('elementHit', (ctx) => {
-            const a = ctx.target, d = ctx.dmg;
-            if (!up(unit) || !a || a.side !== 'ally' || !d || d.type !== 'element' || !(elemLoad(a) > half)) return;
-            if (!(unit.rangeKeySet || new Set(unit.rangeKeys || [])).has(a.tileR * COLS + a.tileC)) return;
-            const prev = d.haroldCut || 0;               // the strongest 我即军营 of the hit only
-            if (r <= prev) return;
-            d.mul *= (1 - r) / (1 - prev);
-            d.haroldCut = r;
-          }, { owner: unit, priority: 20 });
-        }
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            if (s2)
+              battle.on(
+                'beforeAttack',
+                (ctx) => {
+                  if (ctx.attacker !== unit || !unit.skill?.active) return;
+                  const cands = battle.injuredAlliesInKeys(unit.rangeKeys, unit, true);
+                  cands.sort((a, b) => elemLoad(b) - elemLoad(a) || a.hpRatio - b.hpRatio || a.deploySeq - b.deploySeq);
+                  if (cands.length) ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
+                  unit.mem.haroldHalf = new Set(ctx.targets.filter((a) => elemLoad(a) > half).map((a) => a.id));
+                },
+                { owner: unit },
+              );
+            const r = Math.max(0, Math.min(1, num(t.ep_damage_resistance)));
+            if (r > 0) {
+              battle.on(
+                'elementHit',
+                (ctx) => {
+                  const a = ctx.target,
+                    d = ctx.dmg;
+                  if (!up(unit) || !a || a.side !== 'ally' || !d || d.type !== 'element' || !(elemLoad(a) > half))
+                    return;
+                  if (!(unit.rangeKeySet || new Set(unit.rangeKeys || [])).has(a.tileR * COLS + a.tileC)) return;
+                  const prev = d.haroldCut || 0; // the strongest 我即军营 of the hit only
+                  if (r <= prev) return;
+                  d.mul *= (1 - r) / (1 - prev);
+                  d.haroldCut = r;
+                },
+                { owner: unit, priority: 20 },
+              );
+            }
+          },
+        },
+      ],
     };
   },
 };

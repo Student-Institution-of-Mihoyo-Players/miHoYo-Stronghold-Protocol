@@ -15,15 +15,30 @@ import { ATTACK_SKILL_CLIP } from '../../server/sim/content/bosses.js';
 
 const E = JSON.parse(fs.readFileSync(new URL('../../data/enemies.json', import.meta.url), 'utf8'));
 const A = JSON.parse(fs.readFileSync(new URL('../../data/assets.json', import.meta.url), 'utf8'));
-const FX = (() => { try { return JSON.parse(fs.readFileSync(new URL('../../public/assets/local/fx/index.json', import.meta.url), 'utf8')); } catch { return null; } })();
+const FX = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(new URL('../../public/assets/local/fx/index.json', import.meta.url), 'utf8'));
+  } catch {
+    return null;
+  }
+})();
 const CLASSES_FILE = new URL('../fixtures/enemy-skill-classes.json', import.meta.url);
-const WALL = (id) => chessRec({ id, profession: 'TANK', stats: { atk: 0, maxHp: 1e9, def: 0, res: 0, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null });
+const WALL = (id) =>
+  chessRec({
+    id,
+    profession: 'TANK',
+    stats: { atk: 0, maxHp: 1e9, def: 0, res: 0, blockCnt: 3 },
+    rangeGrid: [[0, 0]],
+    skill: null,
+  });
 const NOATK = () => ({ trait: { noAttack: true } });
 const ATTACK_CLASS = /^(Multi)?(Melee|Ranged)Attack/;
 /** fx index skill entry → { root, attack (an attack-class ability or a group with one), animKey (the first named clip) }. */
 const classOf = (f) => ({
   root: f.rootAbility,
-  attack: ATTACK_CLASS.test(f.rootAbility) || (/Group$/.test(f.rootAbility) && (f.abilities || []).some((x) => ATTACK_CLASS.test(x.class))),
+  attack:
+    ATTACK_CLASS.test(f.rootAbility) ||
+    (/Group$/.test(f.rootAbility) && (f.abilities || []).some((x) => ATTACK_CLASS.test(x.class))),
   animKey: (f.abilities || []).map((x) => x.animKey).find(Boolean) || null,
 });
 /** The official ability class of every skill of the enemies with a kit (enemies.js KITS, the clip tables): from the fx
@@ -32,7 +47,9 @@ const classOf = (f) => ({
 function skillClasses() {
   if (!FX) return JSON.parse(fs.readFileSync(CLASSES_FILE, 'utf8'));
   const out = {};
-  const keys = [...new Set([...Object.keys(enemiesMod.KITS), ...Object.keys(ENEMY_ATTACK_SKILL_CLIP)])].filter((k) => E[k] && FX.units[k]).sort();
+  const keys = [...new Set([...Object.keys(enemiesMod.KITS), ...Object.keys(ENEMY_ATTACK_SKILL_CLIP)])]
+    .filter((k) => E[k] && FX.units[k])
+    .sort();
   for (const k of keys) {
     const sk = {};
     for (const p of Object.keys(FX.units[k].skills || {}).sort()) sk[p] = classOf(FX.units[k].skills[p]);
@@ -45,22 +62,42 @@ const CLS = skillClasses();
 function field(units) {
   const chess = { t_wall: WALL('t_wall'), t_wall2: WALL('t_wall2'), t_wall3: WALL('t_wall3') };
   const h = makeBattle({
-    content: 'generic', extraContent: [enemiesMod, bossesMod], seed: 7, autoFinish: false, timeLimit: 900, kind: 'normal',
-    sharedBoss: { hp: 1e9, maxHp: 1e9, damage(pid, a) { this.hp = Math.max(0, this.hp - a); } },
-    defs: { chess }, kits: { t_wall: NOATK, t_wall2: NOATK, t_wall3: NOATK }, enemies: [], units,
+    content: 'generic',
+    extraContent: [enemiesMod, bossesMod],
+    seed: 7,
+    autoFinish: false,
+    timeLimit: 900,
+    kind: 'normal',
+    sharedBoss: {
+      hp: 1e9,
+      maxHp: 1e9,
+      damage(pid, a) {
+        this.hp = Math.max(0, this.hp - a);
+      },
+    },
+    defs: { chess },
+    kits: { t_wall: NOATK, t_wall2: NOATK, t_wall3: NOATK },
+    enemies: [],
+    units,
   });
   h.step();
   return h;
 }
 const put = (h, key, pos) => h.spawn(key, { pos, routeIndex: 0, mods: { speedMul: 0 } });
-const abilityOf = (e, prefabKey) => { const sk = e.mem.ab.sk[prefabKey]; return e.mem.ab.list.find((a) => a && a.sk === sk); };
+const abilityOf = (e, prefabKey) => {
+  const sk = e.mem.ab.sk[prefabKey];
+  return e.mem.ab.list.find((a) => a && a.sk === sk);
+};
 
-test('ENEMY_ATTACK_SKILL_CLIP: the clip of each attack-class skill\'s official ability (data/assets.json; fx index or its fixture)', () => {
+test("ENEMY_ATTACK_SKILL_CLIP: the clip of each attack-class skill's official ability (data/assets.json; fx index or its fixture)", () => {
   for (const [key, skills] of Object.entries(ENEMY_ATTACK_SKILL_CLIP)) {
     assert.ok(!ATTACK_SKILL_CLIP[key], `${key}: not one of the boss records' leaders and parts (bosses.js)`);
     const anims = A.enemies[key]?.spine?.animations || {};
     for (const [p, len] of Object.entries(skills)) {
-      assert.ok(E[key].skills.some((s) => s.prefabKey === p), `${key} ${p}: a data skill`);
+      assert.ok(
+        E[key].skills.some((s) => s.prefabKey === p),
+        `${key} ${p}: a data skill`,
+      );
       assert.ok(Number.isFinite(len) && len >= 0);
       const c = CLS[key]?.[p.toLowerCase()];
       assert.ok(c, `${key} ${p}: in the class list`);
@@ -71,16 +108,26 @@ test('ENEMY_ATTACK_SKILL_CLIP: the clip of each attack-class skill\'s official a
   }
 });
 
-test('the committed class fixture matches the fx index (when extracted; SP_UPDATE_FIXTURE=1 rewrites it)', { skip: !FX && 'no extracted fx index' }, () => {
-  const text = `{\n${Object.entries(CLS).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`;
-  if (process.env.SP_UPDATE_FIXTURE === '1') fs.writeFileSync(CLASSES_FILE, text);
-  assert.deepEqual(JSON.parse(fs.readFileSync(CLASSES_FILE, 'utf8')), CLS);
-});
+test(
+  'the committed class fixture matches the fx index (when extracted; SP_UPDATE_FIXTURE=1 rewrites it)',
+  { skip: !FX && 'no extracted fx index' },
+  () => {
+    const text = `{\n${Object.entries(CLS)
+      .map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+      .join(',\n')}\n}\n`;
+    if (process.env.SP_UPDATE_FIXTURE === '1') fs.writeFileSync(CLASSES_FILE, text);
+    assert.deepEqual(JSON.parse(fs.readFileSync(CLASSES_FILE, 'utf8')), CLS);
+  },
+);
 
 /** The skills whose trigger is the attack's target (no selector of their own): they wait for a swing (DESIGN §35.54). */
-const SWING_ONLY = new Set(['enemy_1513_dekght ChargeAttack', 'enemy_1517_xi ShieldBurst', 'enemy_1517_xi ShieldBurstReborn']);
+const SWING_ONLY = new Set([
+  'enemy_1513_dekght ChargeAttack',
+  'enemy_1517_xi ShieldBurst',
+  'enemy_1517_xi ShieldBurstReborn',
+]);
 
-test('each listed skill is built as an attack-class ability with its clip; 腐败骑士\'s charge and “自在”\'s 破桎而出 wait for a swing', () => {
+test("each listed skill is built as an attack-class ability with its clip; 腐败骑士's charge and “自在”'s 破桎而出 wait for a swing", () => {
   for (const [key, skills] of Object.entries(ENEMY_ATTACK_SKILL_CLIP)) {
     const h = field([]);
     const e = put(h, key, [9, 8]);
@@ -100,7 +147,8 @@ test('no other kit casts an attack-class official ability on its own timer (fx i
   // not attack turns: 暴鸰's one bomb is its attack (no normal attack), “帝国的甲胄” MultiCombat arms its next attack,
   // “巨大的丑东西”'s bomb is its 重生's (cooldown 9999)
   const KEEP = new Set(['enemy_1040_bombd boomb', 'enemy_10027_vtsk MultiCombat', 'enemy_1512_mcmstr bomb[reborning]']);
-  const left = [], unmapped = [];
+  const left = [],
+    unmapped = [];
   for (const key of Object.keys(enemiesMod.KITS)) {
     if (!E[key] || !CLS[key]) continue;
     const h = field([]);
@@ -111,9 +159,15 @@ test('no other kit casts an attack-class official ability on its own timer (fx i
       if (!a || !a.fire || a.cd == null || a.atk) continue;
       // the data skill it runs: its `sk`, else (an ability built without one) the one skill
       // with its cooldown and initial cooldown
-      const m = a.sk ? sks.filter(([, sk]) => sk === a.sk) : sks.filter(([, sk]) => sk.cd === a.cd && (sk.icd ?? 0) === (a.icd ?? 0));
-      if (m.length !== 1) { unmapped.push(`${key} cd ${a.cd} icd ${a.icd}`); continue; }
-      const p = m[0][0], c = CLS[key][p.toLowerCase()];
+      const m = a.sk
+        ? sks.filter(([, sk]) => sk === a.sk)
+        : sks.filter(([, sk]) => sk.cd === a.cd && (sk.icd ?? 0) === (a.icd ?? 0));
+      if (m.length !== 1) {
+        unmapped.push(`${key} cd ${a.cd} icd ${a.icd}`);
+        continue;
+      }
+      const p = m[0][0],
+        c = CLS[key][p.toLowerCase()];
       if (c && c.attack && !KEEP.has(`${key} ${p}`)) left.push(`${key} ${p}`);
     }
   }
@@ -124,21 +178,35 @@ test('no other kit casts an attack-class official ability on its own timer (fx i
 /** Every action of `e` over `secs` game s: { t, what } — a cast of skill `p` or 'ATTACK'. */
 function actions(h, e, a, secs) {
   const out = [];
-  let n = a.casts ?? 0, attacks = e.stats.attacks;
+  let n = a.casts ?? 0,
+    attacks = e.stats.attacks;
   const end = h.b.time + secs;
   while (h.b.time < end - 1e-9 && e.alive) {
     h.step();
-    if ((a.casts ?? 0) > n) { out.push({ t: h.b.time, what: 'skill' }); n = a.casts; }
-    if (e.stats.attacks > attacks) { out.push({ t: h.b.time, what: 'ATTACK' }); attacks = e.stats.attacks; }
+    if ((a.casts ?? 0) > n) {
+      out.push({ t: h.b.time, what: 'skill' });
+      n = a.casts;
+    }
+    if (e.stats.attacks > attacks) {
+      out.push({ t: h.b.time, what: 'ATTACK' });
+      attacks = e.stats.attacks;
+    }
   }
   return out;
 }
 const oneActionPerTurn = (log, iv, label) => {
-  for (let i = 1; i < log.length; i++) assert.ok(log[i].t - log[i - 1].t >= iv - 1e-6, `${label}: ${log[i - 1].what} then ${log[i].what} ${(log[i].t - log[i - 1].t).toFixed(3)} s apart`);
+  for (let i = 1; i < log.length; i++)
+    assert.ok(
+      log[i].t - log[i - 1].t >= iv - 1e-6,
+      `${label}: ${log[i - 1].what} then ${log[i].what} ${(log[i].t - log[i - 1].t).toFixed(3)} s apart`,
+    );
 };
 
-test('W 【C4】 and 凋零骑士 【爆炸箭】 take an attack\'s turn — one action per interval, ready again its cooldown + clip after', () => {
-  for (const [key, p] of [['enemy_1504_cqbw', 'C4'], ['enemy_1513_dekght_2', 'TripleAttack']]) {
+test("W 【C4】 and 凋零骑士 【爆炸箭】 take an attack's turn — one action per interval, ready again its cooldown + clip after", () => {
+  for (const [key, p] of [
+    ['enemy_1504_cqbw', 'C4'],
+    ['enemy_1513_dekght_2', 'TripleAttack'],
+  ]) {
     const h = field([{ chessId: 't_wall', row: 9, col: 6 }]);
     const e = put(h, key, [9, 7]);
     const a = abilityOf(e, p);
@@ -148,14 +216,16 @@ test('W 【C4】 and 凋零骑士 【爆炸箭】 take an attack\'s turn — one
     assert.ok(casts.length >= 2 && log.some((x) => x.what === 'ATTACK'), `${key}: ${casts.length} casts`);
     assert.ok(casts[0].t >= s.initCooldown - 1e-6, `${key}: not before its initial cooldown`);
     oneActionPerTurn(log, e.s.interval, key);
-    for (let i = 1; i < casts.length; i++) assert.ok(casts[i].t - casts[i - 1].t >= s.cooldown + a.clip - 1e-6, `${key}: cooldown from the clip's end`);
+    for (let i = 1; i < casts.length; i++)
+      assert.ok(casts[i].t - casts[i - 1].t >= s.cooldown + a.clip - 1e-6, `${key}: cooldown from the clip's end`);
   }
 });
 
-test('鼠王: 【唱沙】 / 【沙狱】 with no target in its attack range still take the ready attack\'s turn (their own selectors)', () => {
+test("鼠王: 【唱沙】 / 【沙狱】 with no target in its attack range still take the ready attack's turn (their own selectors)", () => {
   const h = field([{ chessId: 't_wall', row: 9, col: 2 }]);
-  const e = put(h, 'enemy_1509_mousek', [12, 9]);   // 7.6 tiles away, range 2.5
-  const ds = abilityOf(e, 'DriftSand'), ss = abilityOf(e, 'SandStorm');
+  const e = put(h, 'enemy_1509_mousek', [12, 9]); // 7.6 tiles away, range 2.5
+  const ds = abilityOf(e, 'DriftSand'),
+    ss = abilityOf(e, 'SandStorm');
   h.run(60);
   assert.equal(e.stats.attacks, 0, 'nothing in its attack range');
   assert.ok((ds.casts ?? 0) >= 1 && (ss.casts ?? 0) >= 1, `唱沙 ${ds.casts}, 沙狱 ${ss.casts}`);
@@ -165,8 +235,11 @@ test('鼠王: 【唱沙】 / 【沙狱】 with no target in its attack range sti
   assert.ok(Math.abs(e.atkCd - e.s.interval) < 1e-9);
 });
 
-test('a clip longer than the attack interval holds the next attack: no strike inside 自行炮\'s Cannon or W\'s C4 (DESIGN §35.54)', () => {
-  for (const [key, p, row] of [['enemy_1273_stmgun_2', 'Cannon', 9], ['enemy_1504_cqbw', 'C4', 9]]) {
+test("a clip longer than the attack interval holds the next attack: no strike inside 自行炮's Cannon or W's C4 (DESIGN §35.54)", () => {
+  for (const [key, p, row] of [
+    ['enemy_1273_stmgun_2', 'Cannon', 9],
+    ['enemy_1504_cqbw', 'C4', 9],
+  ]) {
     const h = field([{ chessId: 't_wall', row, col: 6 }]);
     const e = put(h, key, [9, 7]);
     const a = abilityOf(e, p);
@@ -177,17 +250,25 @@ test('a clip longer than the attack interval holds the next attack: no strike in
     assert.ok(casts.length >= 2, `${key}: ${casts.length} casts`);
     for (const c of casts) {
       const next = log.find((x) => x.t > c.t + 1e-9);
-      if (next) assert.ok(next.t - c.t >= a.clip - 1e-6, `${key}: ${next.what} ${(next.t - c.t).toFixed(3)} s after the cast (clip ${a.clip})`);
+      if (next)
+        assert.ok(
+          next.t - c.t >= a.clip - 1e-6,
+          `${key}: ${next.what} ${(next.t - c.t).toFixed(3)} s after the cast (clip ${a.clip})`,
+        );
     }
-    assert.ok(log.some((x) => x.what === 'ATTACK'), `${key}: still attacks between the casts`);
+    assert.ok(
+      log.some((x) => x.what === 'ATTACK'),
+      `${key}: still attacks between the casts`,
+    );
   }
 });
 
-test('鼠王\'s own turns keep a normal attack\'s refusals: no 唱沙 / 沙狱 while 缴械 or 恐惧 (DESIGN §35.29)', () => {
+test("鼠王's own turns keep a normal attack's refusals: no 唱沙 / 沙狱 while 缴械 or 恐惧 (DESIGN §35.29)", () => {
   for (const st of ['disarm', 'fear']) {
     const h = field([{ chessId: 't_wall', row: 9, col: 2 }]);
     const e = put(h, 'enemy_1509_mousek', [12, 9]);
-    const ds = abilityOf(e, 'DriftSand'), ss = abilityOf(e, 'SandStorm');
+    const ds = abilityOf(e, 'DriftSand'),
+      ss = abilityOf(e, 'SandStorm');
     const span = E.enemy_1509_mousek.skills.find((x) => x.prefabKey === 'SandStorm').initCooldown + 10;
     assert.equal(h.b.applyStatus(e, st, { duration: span, force: true, source: h.unit('t_wall') }), true, st);
     h.run(span - 1);
@@ -199,21 +280,26 @@ test('鼠王\'s own turns keep a normal attack\'s refusals: no 唱沙 / 沙狱 w
 
 test('an attack-class skill without a selector of its own (`own` false) is never cast from an attack ready with no swing', () => {
   const h = field([{ chessId: 't_wall', row: 9, col: 2 }]);
-  const e = put(h, 'enemy_1509_mousek', [12, 9]);   // nothing in its attack range: no swing
-  const ds = abilityOf(e, 'DriftSand'), ss = abilityOf(e, 'SandStorm');
-  ds.own = false;   // its turn now needs a swing; 沙狱 keeps the own turns
+  const e = put(h, 'enemy_1509_mousek', [12, 9]); // nothing in its attack range: no swing
+  const ds = abilityOf(e, 'DriftSand'),
+    ss = abilityOf(e, 'SandStorm');
+  ds.own = false; // its turn now needs a swing; 沙狱 keeps the own turns
   h.run(90);
   assert.equal(ds.casts ?? 0, 0, '唱沙 waits for a swing');
   assert.ok((ss.casts ?? 0) >= 1, '沙狱 still takes the own turns');
 });
 
 test('鼠王: 战栗 prevents own turns while blocked and allows them again when released', () => {
-  const h = field([{ chessId: 't_wall', row: 9, col: 6 }, { chessId: 't_wall2', row: 9, col: 1 }]);
+  const h = field([
+    { chessId: 't_wall', row: 9, col: 6 },
+    { chessId: 't_wall2', row: 9, col: 1 },
+  ]);
   const e = put(h, 'enemy_1509_mousek', [9, 6.5]);
   assert.equal(h.b.applyStatus(e, 'tremble', { duration: 100, force: true }), true);
   h.run(40);
   assert.ok(e.blockedBy, 'blocked throughout the refusal');
-  const ds = abilityOf(e, 'DriftSand'), ss = abilityOf(e, 'SandStorm');
+  const ds = abilityOf(e, 'DriftSand'),
+    ss = abilityOf(e, 'SandStorm');
   assert.equal((ds.casts ?? 0) + (ss.casts ?? 0), 0, 'no own turns while blocked');
   h.b.retreat(h.unit('t_wall'));
   h.run(1);

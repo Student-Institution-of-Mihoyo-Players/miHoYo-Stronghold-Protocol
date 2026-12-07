@@ -10,9 +10,7 @@
   "as": "chess",
   "chess": {
     "tier": 1,
-    "bonds": [
-      "bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_combo"
-    ]
+    "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_combo"]
   },
   "forms": {
     "normal": {
@@ -61,7 +59,14 @@
   "trait": {
     "desc": "<获得时>【奇兽花园】层数+2",
     "translations": { "en": "<On acquisition> Beast Garden layers +2" },
-    "dsl": { "dsl": 1, "meta": { "on": [{ "when": "gain", "do": [{ "layers": { "bond": "bond_x_currency_protocol_chimera_garden", "amount": 2 } }] }] } }
+    "dsl": {
+      "dsl": 1,
+      "meta": {
+        "on": [
+          { "when": "gain", "do": [{ "layers": { "bond": "bond_x_currency_protocol_chimera_garden", "amount": 2 } }] }
+        ]
+      }
+    }
   },
   "traitBase": { "desc": "连击输出定位；多段攻击效果待设计。" },
   "skills": [

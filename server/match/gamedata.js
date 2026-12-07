@@ -19,14 +19,25 @@ import { MAX_OFFER_SLOTS } from './player/common.js';
 import { diyBringLimitsOf } from '../../shared/diyBring.js';
 import { equipmentCapacity } from '../../shared/itemRules.js';
 
-const own = (map, id) => (map && typeof map === 'object' && typeof id === 'string' && Object.hasOwn(map, id) && map[id] && typeof map[id] === 'object' ? map[id] : null);
+const own = (map, id) =>
+  map &&
+  typeof map === 'object' &&
+  typeof id === 'string' &&
+  Object.hasOwn(map, id) &&
+  map[id] &&
+  typeof map[id] === 'object'
+    ? map[id]
+    : null;
 const numOr = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const posIntOr = (v, d) => (Number.isInteger(v) && v > 0 ? v : d);
 /** 规程's avatar thresholds (activity_table autoChessData.constData), for data without them. */
 export const AVATAR_WIN_STREAK = Object.freeze([3, 5]);
 export const AVATAR_BOSS_DAMAGE = Object.freeze([0.2, 0.5, 0.8]);
 /** An ascending list of positive numbers, else the fallback. @param {any} v @param {readonly number[]} d */
-const thresholdsOr = (v, d) => (Array.isArray(v) && v.length && v.every((x, i) => typeof x === 'number' && x > 0 && (i === 0 || x > v[i - 1])) ? v : d);
+const thresholdsOr = (v, d) =>
+  Array.isArray(v) && v.length && v.every((x, i) => typeof x === 'number' && x > 0 && (i === 0 || x > v[i - 1]))
+    ? v
+    : d;
 
 export const DEFAULTS = Object.freeze({
   income: [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 12, 12, 12, 12, 12],
@@ -46,7 +57,14 @@ export const DEFAULTS = Object.freeze({
   rewardOffer: { count: 3, tierOffset: 1, maxTier: 6, price: 0 },
   upgradePrices: [5, 8, 11, 12, 13],
   maxShopLevel: 6,
-  shopSlots: { 1: { chess: 3, item: 1 }, 2: { chess: 4, item: 1 }, 3: { chess: 4, item: 1 }, 4: { chess: 5, item: 1 }, 5: { chess: 5, item: 1 }, 6: { chess: 5, item: 1 } },
+  shopSlots: {
+    1: { chess: 3, item: 1 },
+    2: { chess: 4, item: 1 },
+    3: { chess: 4, item: 1 },
+    4: { chess: 5, item: 1 },
+    5: { chess: 5, item: 1 },
+    6: { chess: 5, item: 1 },
+  },
   defaultBandId: 'band_bldsk',
   defaultStartLp: 28,
   lpCapPerRound: 10,
@@ -56,7 +74,12 @@ export const DEFAULTS = Object.freeze({
   dp: { init: 10, perSec: 1, max: 99 },
   unite: { maxHelpers: 2, templates: { 1: 'act1autochess_escaped_single', 2: 'act1autochess_escaped_multi' } },
   timers: { infoCheck: 25, bandDraft: 50, bandTurn: 30, battleCheck: 3, spFirst: 30, spTurn: 16 },
-  bans: { FUNNY: { core: 0, addon: 1 }, NORMAL: { core: 3, addon: 4 }, HARD: { core: 3, addon: 4 }, ABYSS: { core: 3, addon: 4 } },
+  bans: {
+    FUNNY: { core: 0, addon: 1 },
+    NORMAL: { core: 3, addon: 4 },
+    HARD: { core: 3, addon: 4 },
+    ABYSS: { core: 3, addon: 4 },
+  },
   bandDraft: { skipsPerPlayer: 1, timeoutBandId: 'band_bldsk' },
   leftoverFundsKeptByBands: ['band_cannot'],
 });
@@ -82,7 +105,8 @@ export const COMBAT_TIME_SCALE = 2;
 export function bossPoolShareOf(modeScale, cfgScale, isSolo, aliveCount) {
   const ms = modeScale && typeof modeScale === 'object' ? modeScale : {};
   const cs = cfgScale && typeof cfgScale === 'object' ? cfgScale : {};
-  const pick = (k, d) => (Number.isFinite(ms[k]) && ms[k] > 0 ? ms[k] : Number.isFinite(cs[k]) && cs[k] > 0 ? cs[k] : d);
+  const pick = (k, d) =>
+    Number.isFinite(ms[k]) && ms[k] > 0 ? ms[k] : Number.isFinite(cs[k]) && cs[k] > 0 ? cs[k] : d;
   const flag = (k, d) => (typeof ms[k] === 'boolean' ? ms[k] : typeof cs[k] === 'boolean' ? cs[k] : d);
   if (isSolo) return pick('solo', 1);
   const full = Math.max(1, Math.floor(pick('aliveFull', 4)));
@@ -106,7 +130,11 @@ export class GameData {
     this.modeId = modeId;
     this.mode = getMode(modeId, this.raw) || {};
     // Mode-level globals inherit field by field; the vanilla mode never changes its config object.
-    const overrides = Object.fromEntries(Object.keys(this.config).filter(k => k !== 'modes' && Object.hasOwn(this.mode, k)).map(k => [k, this.mode[k]]));
+    const overrides = Object.fromEntries(
+      Object.keys(this.config)
+        .filter((k) => k !== 'modes' && Object.hasOwn(this.mode, k))
+        .map((k) => [k, this.mode[k]]),
+    );
     if (Object.keys(overrides).length) this.config = mergeData(this.config, overrides);
     this.economy = this.config.economy && typeof this.config.economy === 'object' ? this.config.economy : {};
     const chess = this.raw.chess && typeof this.raw.chess === 'object' ? this.raw.chess : {};
@@ -114,14 +142,20 @@ export class GameData {
     this._items = this.raw.items && typeof this.raw.items === 'object' ? this.raw.items : {};
     // Fixed operator gifts are unlimited outputs, but every produced normal/advanced item still occupies 1/2 copies
     // (card-pool experiment BV1eLXXBqEgF, maintainer-confirmed 2026-10-11). Random subset gifts are not exempt.
-    this._fixedGiftItems = new Set(Object.values(this.raw.garrisons || {})
-      .filter(g => g.effectKey === 'SERVER_GAIN_EQUIP').map(g => g.bbStr?.chess).filter(id => this._items[id]));
+    this._fixedGiftItems = new Set(
+      Object.values(this.raw.garrisons || {})
+        .filter((g) => g.effectKey === 'SERVER_GAIN_EQUIP')
+        .map((g) => g.bbStr?.chess)
+        .filter((id) => this._items[id]),
+    );
     this._bonds = this.raw.bonds && typeof this.raw.bonds === 'object' ? this.raw.bonds : {};
     /** visible, shop-eligible base (normal) chess ids */
-    this.visibleChess = Object.keys(chess).filter((id) => {
-      const c = chess[id];
-      return c && c.visible && !c.isGolden && !c.isDiy && !c.isHidden && Number.isInteger(c.tier);
-    }).sort();
+    this.visibleChess = Object.keys(chess)
+      .filter((id) => {
+        const c = chess[id];
+        return c && c.visible && !c.isGolden && !c.isDiy && !c.isHidden && Number.isInteger(c.tier);
+      })
+      .sort();
     /**
      * Shop item ids by tier (sim/simdata.js isShopItem: normal EQUIP, not hidden, not effect-only — the special
      * 维式重锤 and 突变细胞 are never sold). Every shop-item draw uses it: the shop item slot (pool.js), the 道具补给 /
@@ -134,7 +168,9 @@ export class GameData {
       (this.shopItemsByTier[it.tier] ||= []).push(id);
     }
     for (const k of Object.keys(this.shopItemsByTier)) this.shopItemsByTier[k].sort();
-    this.bondIds = Object.keys(this._bonds).sort((a, b) => (numOr(this._bonds[a].identifier, 99) - numOr(this._bonds[b].identifier, 99)) || (a < b ? -1 : 1));
+    this.bondIds = Object.keys(this._bonds).sort(
+      (a, b) => numOr(this._bonds[a].identifier, 99) - numOr(this._bonds[b].identifier, 99) || (a < b ? -1 : 1),
+    );
     this.modeInactiveBonds = new Set(Array.isArray(this.mode.inactiveBondIds) ? this.mode.inactiveBondIds : []);
     /** bandBondIds memo */
     this._bandBonds = new Map();
@@ -150,7 +186,8 @@ export class GameData {
    * (finalAssault.bossPoolHp); use `bossPoolHp` / `bossPoolShare` for the official pool.
    * @deprecated
    */
-  bossHpMul(bossId) { // eslint-disable-line no-unused-vars
+  bossHpMul(bossId) {
+    // eslint-disable-line no-unused-vars
     return 1;
   }
 
@@ -171,7 +208,8 @@ export class GameData {
     // 规程 lists the pool per mode (bloodByMode: 规程等级 1–20 share a difficulty, not a pool); 盟约 per difficulty
     let base = Number.isFinite(boss?.bloodByMode?.[this.modeId]) ? boss.bloodByMode[this.modeId] : null;
     if (base == null && boss && boss.bloodPoint && Number.isFinite(boss.bloodPoint[diff])) base = boss.bloodPoint[diff];
-    if (base == null && boss && boss.bloodPoint) base = Object.values(boss.bloodPoint).find((v) => Number.isFinite(v)) ?? null;
+    if (base == null && boss && boss.bloodPoint)
+      base = Object.values(boss.bloodPoint).find((v) => Number.isFinite(v)) ?? null;
     if (base == null) base = 500000;
     return Math.max(1, Math.round(base * this.bossPoolShare(aliveCount)));
   }
@@ -189,7 +227,8 @@ export class GameData {
     const list = Array.isArray(this.config.titles) ? this.config.titles : [];
     const ov = this.tuning.titles && typeof this.tuning.titles === 'object' ? this.tuning.titles : {};
     return list.map((t) => {
-      if (!t || typeof t.id !== 'string' || !Object.hasOwn(ov, t.id) || !ov[t.id] || typeof ov[t.id] !== 'object') return t;
+      if (!t || typeof t.id !== 'string' || !Object.hasOwn(ov, t.id) || !ov[t.id] || typeof ov[t.id] !== 'object')
+        return t;
       const o = ov[t.id];
       const out = { ...t };
       if (typeof o.stat === 'string') out.stat = o.stat;
@@ -200,19 +239,45 @@ export class GameData {
 
   // ---- ids ------------------------------------------------------------------------------------------
 
-  chess(id) { return own(this._chess, id); }
-  item(id) { return own(this._items, id); }
-  bond(id) { return own(this._bonds, id); }
-  band(id) { return own(this.raw.bands, id); }
-  garrison(id) { return own(this.raw.garrisons, id); }
-  effect(id) { return own(this.raw.effects, id); }
-  enemy(key) { return own(this.raw.enemies, key); }
-  wave(id) { return own(this.raw.waves, id); }
-  stage(id) { return own(this.raw.stages, id); }
-  boss(id) { return own(this.raw.bosses, id); }
-  token(id) { return own(this.raw.tokens, id); }
-  get choices() { return this.raw.choices && typeof this.raw.choices === 'object' ? this.raw.choices : {}; }
-  get factions() { return this.raw.factions && typeof this.raw.factions === 'object' ? this.raw.factions : {}; }
+  chess(id) {
+    return own(this._chess, id);
+  }
+  item(id) {
+    return own(this._items, id);
+  }
+  bond(id) {
+    return own(this._bonds, id);
+  }
+  band(id) {
+    return own(this.raw.bands, id);
+  }
+  garrison(id) {
+    return own(this.raw.garrisons, id);
+  }
+  effect(id) {
+    return own(this.raw.effects, id);
+  }
+  enemy(key) {
+    return own(this.raw.enemies, key);
+  }
+  wave(id) {
+    return own(this.raw.waves, id);
+  }
+  stage(id) {
+    return own(this.raw.stages, id);
+  }
+  boss(id) {
+    return own(this.raw.bosses, id);
+  }
+  token(id) {
+    return own(this.raw.tokens, id);
+  }
+  get choices() {
+    return this.raw.choices && typeof this.raw.choices === 'object' ? this.raw.choices : {};
+  }
+  get factions() {
+    return this.raw.factions && typeof this.raw.factions === 'object' ? this.raw.factions : {};
+  }
 
   /**
    * The 补位 record of chess `id` (normal or elite; DATA.md §18): shared/standIn.js standInRecord over data/backups.json
@@ -228,7 +293,11 @@ export class GameData {
     const c = this.chess(id);
     const backups = this.raw.backups && typeof this.raw.backups === 'object' ? this.raw.backups : null;
     let rec;
-    try { rec = c && backups ? standInRecord(c, backups) : null; } catch { rec = null; }
+    try {
+      rec = c && backups ? standInRecord(c, backups) : null;
+    } catch {
+      rec = null;
+    }
     if (rec) Object.freeze(rec);
     this._standIns.set(id, rec);
     return rec;
@@ -248,7 +317,10 @@ export class GameData {
     return alt && this.chess(alt) ? alt : null;
   }
 
-  isGolden(id) { const c = this.chess(id) || this.item(id); return !!(c && c.isGolden); }
+  isGolden(id) {
+    const c = this.chess(id) || this.item(id);
+    return !!(c && c.isGolden);
+  }
 
   tierOf(id) {
     const c = this.chess(id) || this.item(id);
@@ -293,24 +365,52 @@ export class GameData {
     return it && Number.isFinite(it.price) && it.price >= 0 ? it.price : 2;
   }
 
-  get refreshPrice() { return Math.max(0, numOr(this.economy.refreshPrice, DEFAULTS.refreshPrice)); }
-  get benchSize() { return posIntOr(this.economy.benchSize, DEFAULTS.benchSize); }
-  get tempSize() { return posIntOr(this.economy.tempSize, DEFAULTS.tempSize); }
-  get deployCap() { return posIntOr(this.economy.deployCap, DEFAULTS.deployCap); }
-  get equipPerChess() { return posIntOr(this.economy.equipPerChess, DEFAULTS.equipPerChess); }
-  equipSlots(id) { return equipmentCapacity(this.chess(id), this.equipPerChess); }
-  get maxArtsPerRound() { return posIntOr(this.economy.maxArtsPerRound, DEFAULTS.maxArtsPerRound); }
-  get goldenCopies() { return posIntOr(this.economy.goldenCopies, DEFAULTS.goldenCopies); }
-  get itemMergeCount() { return posIntOr(this.economy.itemMergeCount, DEFAULTS.itemMergeCount); }
+  get refreshPrice() {
+    return Math.max(0, numOr(this.economy.refreshPrice, DEFAULTS.refreshPrice));
+  }
+  get benchSize() {
+    return posIntOr(this.economy.benchSize, DEFAULTS.benchSize);
+  }
+  get tempSize() {
+    return posIntOr(this.economy.tempSize, DEFAULTS.tempSize);
+  }
+  get deployCap() {
+    return posIntOr(this.economy.deployCap, DEFAULTS.deployCap);
+  }
+  get equipPerChess() {
+    return posIntOr(this.economy.equipPerChess, DEFAULTS.equipPerChess);
+  }
+  equipSlots(id) {
+    return equipmentCapacity(this.chess(id), this.equipPerChess);
+  }
+  get maxArtsPerRound() {
+    return posIntOr(this.economy.maxArtsPerRound, DEFAULTS.maxArtsPerRound);
+  }
+  get goldenCopies() {
+    return posIntOr(this.economy.goldenCopies, DEFAULTS.goldenCopies);
+  }
+  get itemMergeCount() {
+    return posIntOr(this.economy.itemMergeCount, DEFAULTS.itemMergeCount);
+  }
   get leftoverKeptBands() {
-    if (this.raw.config?.version) return Object.values(this.raw.bands || {})
-      .filter(b => b.buffs?.some(buff => buff.key === 'coin_carry_over')).map(b => b.bandId);
-    const ids = Array.isArray(this.economy.leftoverFundsKeptByBands) ? this.economy.leftoverFundsKeptByBands : DEFAULTS.leftoverFundsKeptByBands;
-    const extra = Object.values(this.raw.bands || {}).filter(b => b.effectRef && ids.includes(b.effectRef)).map(b => b.bandId);
+    if (this.raw.config?.version)
+      return Object.values(this.raw.bands || {})
+        .filter((b) => b.buffs?.some((buff) => buff.key === 'coin_carry_over'))
+        .map((b) => b.bandId);
+    const ids = Array.isArray(this.economy.leftoverFundsKeptByBands)
+      ? this.economy.leftoverFundsKeptByBands
+      : DEFAULTS.leftoverFundsKeptByBands;
+    const extra = Object.values(this.raw.bands || {})
+      .filter((b) => b.effectRef && ids.includes(b.effectRef))
+      .map((b) => b.bandId);
     return extra.length ? [...ids, ...extra] : ids;
   }
-  get defaultBandId() { return typeof this.economy.defaultBandId === 'string' ? this.economy.defaultBandId : DEFAULTS.defaultBandId; }
-  get defaultStartLp() { return posIntOr(this.economy.defaultStartLp, DEFAULTS.defaultStartLp); }
+  get defaultBandId() {
+    return typeof this.economy.defaultBandId === 'string' ? this.economy.defaultBandId : DEFAULTS.defaultBandId;
+  }
+  get defaultStartLp() {
+    return posIntOr(this.economy.defaultStartLp, DEFAULTS.defaultStartLp);
+  }
 
   rewardOffer() {
     const r = this.economy.rewardOffer && typeof this.economy.rewardOffer === 'object' ? this.economy.rewardOffer : {};
@@ -342,14 +442,17 @@ export class GameData {
 
   /** Normal equipment copies in the shared pool; effect-only items have no shop stock limit. */
   itemPoolCopies(id) {
-    const base = this.baseIdOf(id), rec = this.item(base);
+    const base = this.baseIdOf(id),
+      rec = this.item(base);
     if (!rec || !isShopItem(rec)) return null;
     const count = this.economy.itemPoolCopiesOverrides?.[base] ?? this.economy.itemPoolCopies?.[rec.tier];
     return Number.isInteger(count) && count >= 0 ? count : null;
   }
 
   /** Whether a fixed trait gift may be produced beyond stock (including the advanced version of that item). */
-  isUnlimitedGiftItem(id) { return this._fixedGiftItems.has(this.baseIdOf(id)); }
+  isUnlimitedGiftItem(id) {
+    return this._fixedGiftItems.has(this.baseIdOf(id));
+  }
 
   /** Copies needed to merge (0 = never merges: golden chess). */
   mergeCount(id) {
@@ -363,22 +466,36 @@ export class GameData {
 
   // ---- mode -----------------------------------------------------------------------------------------
 
-  get isSolo() { return this.mode.type === 'SINGLE' || /^mode_single_/.test(this.modeId || ''); }
-  get difficulty() { return this.mode.difficulty || (this.modeId ? String(this.modeId).split('_').pop().toUpperCase() : 'NORMAL'); }
+  get isSolo() {
+    return this.mode.type === 'SINGLE' || /^mode_single_/.test(this.modeId || '');
+  }
+  get difficulty() {
+    return this.mode.difficulty || (this.modeId ? String(this.modeId).split('_').pop().toUpperCase() : 'NORMAL');
+  }
   get lastRound() {
     if (Number.isInteger(this.mode.lastRound) && this.mode.lastRound > 0) return this.mode.lastRound;
     return this.modeId === 'mode_single_funny' ? 9 : 14;
   }
-  get bossRound() { return Number.isInteger(this.mode.bossRound) && this.mode.bossRound > 0 ? this.mode.bossRound : this.lastRound; }
-  get hiddenRound() { return Number.isInteger(this.mode.hiddenRound) && this.mode.hiddenRound > 0 ? this.mode.hiddenRound : null; }
-  get maxShopLevel() { return posIntOr(this.mode.maxShopLevel, DEFAULTS.maxShopLevel); }
+  get bossRound() {
+    return Number.isInteger(this.mode.bossRound) && this.mode.bossRound > 0 ? this.mode.bossRound : this.lastRound;
+  }
+  get hiddenRound() {
+    return Number.isInteger(this.mode.hiddenRound) && this.mode.hiddenRound > 0 ? this.mode.hiddenRound : null;
+  }
+  get maxShopLevel() {
+    return posIntOr(this.mode.maxShopLevel, DEFAULTS.maxShopLevel);
+  }
 
   roundCfg(r) {
     const rounds = this.mode.rounds;
-    return rounds && typeof rounds === 'object' && rounds[String(r)] && typeof rounds[String(r)] === 'object' ? rounds[String(r)] : null;
+    return rounds && typeof rounds === 'object' && rounds[String(r)] && typeof rounds[String(r)] === 'object'
+      ? rounds[String(r)]
+      : null;
   }
 
-  spRounds() { return Array.isArray(this.mode.spRounds) ? this.mode.spRounds.filter((n) => Number.isInteger(n)) : []; }
+  spRounds() {
+    return Array.isArray(this.mode.spRounds) ? this.mode.spRounds.filter((n) => Number.isInteger(n)) : [];
+  }
 
   upgradePrices() {
     const arr = Array.isArray(this.mode.upgradePrices) ? this.mode.upgradePrices : DEFAULTS.upgradePrices;
@@ -471,21 +588,27 @@ export class GameData {
 
   timer(key) {
     const t = this.config.timers && this.config.timers[key];
-    return typeof t === 'number' && Number.isFinite(t) && t > 0 ? t : DEFAULTS.timers[key] ?? 10;
+    return typeof t === 'number' && Number.isFinite(t) && t > 0 ? t : (DEFAULTS.timers[key] ?? 10);
   }
 
-  get lpCapPerRound() { return posIntOr(this.config.lpCapPerRound, DEFAULTS.lpCapPerRound); }
+  get lpCapPerRound() {
+    return posIntOr(this.config.lpCapPerRound, DEFAULTS.lpCapPerRound);
+  }
   /**
    * The avatar's 完美连胜 levels (§37.148): the streak lengths — rounds in a row without an LP loss — where level 1 and 2
    * start. 规程's constData playerAvatarWinStreakThresholds ([3, 5]); a version without it takes 规程's values (the owner
    * asked for the badge in every version).
    */
-  get winStreakThresholds() { return thresholdsOr(this.config.constants?.playerAvatarWinStreakThresholds, AVATAR_WIN_STREAK); }
+  get winStreakThresholds() {
+    return thresholdsOr(this.config.constants?.playerAvatarWinStreakThresholds, AVATAR_WIN_STREAK);
+  }
   /**
    * The avatar's 领袖伤害 levels (§37.148): the player's share of the round's leader pool where levels 1–3 start. 规程's
    * constData playerAvatarBossDamageThresholds ([0.2, 0.5, 0.8], the BOSS_HIT tickers' steps); other versions likewise.
    */
-  get bossDamageThresholds() { return thresholdsOr(this.config.constants?.playerAvatarBossDamageThresholds, AVATAR_BOSS_DAMAGE); }
+  get bossDamageThresholds() {
+    return thresholdsOr(this.config.constants?.playerAvatarBossDamageThresholds, AVATAR_BOSS_DAMAGE);
+  }
   /**
    * Boss overtime (`bossTurnHpReduceTime` 150 / 1 LP per second): a server turn timer of turnInfoDataDict like
    * prepPhaseTime, so REAL seconds on the same clock as the boss level's 120 s maxPlayTime (combat limits are real
@@ -493,13 +616,21 @@ export class GameData {
    * drains 1 per real second from the 150 s mark (research 01 §10, 06 §11.7). Read as game seconds the drain would
    * start at 75 real s (45 s before the countdown ends) at 2 LP per real second.
    */
-  get bossOvertimeAfterReal() { return Math.max(0, numOr(this.config.bossOvertimeAfter, DEFAULTS.bossOvertimeAfter)); }
+  get bossOvertimeAfterReal() {
+    return Math.max(0, numOr(this.config.bossOvertimeAfter, DEFAULTS.bossOvertimeAfter));
+  }
   /** Team LP drained per REAL second of overtime. */
-  get bossOvertimeDrainReal() { return Math.max(0, numOr(this.config.bossOvertimeDrainPerSec, DEFAULTS.bossOvertimeDrainPerSec)); }
+  get bossOvertimeDrainReal() {
+    return Math.max(0, numOr(this.config.bossOvertimeDrainPerSec, DEFAULTS.bossOvertimeDrainPerSec));
+  }
   /** Overtime start in GAME seconds of a boss field clock (150 real s × the forced 2× = 300). */
-  get bossOvertimeAfter() { return this.bossOvertimeAfterReal * this.combatTimeScale; }
+  get bossOvertimeAfter() {
+    return this.bossOvertimeAfterReal * this.combatTimeScale;
+  }
   /** Team LP drained per GAME second of overtime (1 per real second = 0.5 per game second). */
-  get bossOvertimeDrain() { return this.bossOvertimeDrainReal / this.combatTimeScale; }
+  get bossOvertimeDrain() {
+    return this.bossOvertimeDrainReal / this.combatTimeScale;
+  }
   /**
    * Team LP the overtime drain has taken when a boss field clock reads `gt` game seconds: bossOvertimeDrainReal per
    * whole REAL second past bossOvertimeAfterReal (the first point at 151 real s).
@@ -528,10 +659,14 @@ export class GameData {
       difficulties: Array.isArray(h.difficulties) ? h.difficulties : DEFAULTS.hiddenCore.difficulties,
     };
   }
-  get regulationBondDraw() { return this.config.version?.rules?.bondDraw === 'regulation'; }
+  get regulationBondDraw() {
+    return this.config.version?.rules?.bondDraw === 'regulation';
+  }
 
   /** Per-tier 选择自编 caps, or null when this data has no CUSTOM_CHECK step and limit map. */
-  get diyBringLimits() { return diyBringLimitsOf(this.config); }
+  get diyBringLimits() {
+    return diyBringLimitsOf(this.config);
+  }
 
   /** Official seconds of 选择自编 (enterSteps CUSTOM_CHECK `time`; 30 on 规程). */
   customCheckSeconds() {
@@ -548,23 +683,30 @@ export class GameData {
    */
   bondsExclude(rec, off) {
     const bonds = Array.isArray(rec?.bonds) ? rec.bonds : [];
-    if (!this.regulationBondDraw) return bonds.length > 0 && bonds.every(b => off.has(b));
-    const core = bonds.filter(b => this.bond(b)?.isCore);
+    if (!this.regulationBondDraw) return bonds.length > 0 && bonds.every((b) => off.has(b));
+    const core = bonds.filter((b) => this.bond(b)?.isCore);
     const relevant = core.length ? core : bonds;
-    return relevant.length > 0 && relevant.every(b => off.has(b));
+    return relevant.length > 0 && relevant.every((b) => off.has(b));
   }
 
   bans(difficulty) {
     const b = this.config.bans && this.config.bans[difficulty];
     const d = DEFAULTS.bans[difficulty] || { core: 0, addon: 0 };
     if (!b || typeof b !== 'object') return { ...d };
-    return { core: Number.isInteger(b.core) && b.core >= 0 ? b.core : d.core, addon: Number.isInteger(b.addon) && b.addon >= 0 ? b.addon : d.addon };
+    return {
+      core: Number.isInteger(b.core) && b.core >= 0 ? b.core : d.core,
+      addon: Number.isInteger(b.addon) && b.addon >= 0 ? b.addon : d.addon,
+    };
   }
   get bandDraft() {
     const b = this.config.bandDraft && typeof this.config.bandDraft === 'object' ? this.config.bandDraft : {};
     return {
-      skipsPerPlayer: Number.isInteger(b.skipsPerPlayer) && b.skipsPerPlayer >= 0 ? b.skipsPerPlayer : DEFAULTS.bandDraft.skipsPerPlayer,
-      timeoutBandId: typeof b.timeoutBandId === 'string' && this.band(b.timeoutBandId) ? b.timeoutBandId : this.defaultBandId,
+      skipsPerPlayer:
+        Number.isInteger(b.skipsPerPlayer) && b.skipsPerPlayer >= 0
+          ? b.skipsPerPlayer
+          : DEFAULTS.bandDraft.skipsPerPlayer,
+      timeoutBandId:
+        typeof b.timeoutBandId === 'string' && this.band(b.timeoutBandId) ? b.timeoutBandId : this.defaultBandId,
     };
   }
 
@@ -587,7 +729,9 @@ export class GameData {
 
   bandIds() {
     const bands = this.raw.bands && typeof this.raw.bands === 'object' ? this.raw.bands : {};
-    return Object.keys(bands).filter((id) => this.bandAllowed(id)).sort((a, b) => numOr(bands[a].sortId, 99) - numOr(bands[b].sortId, 99) || (a < b ? -1 : 1));
+    return Object.keys(bands)
+      .filter((id) => this.bandAllowed(id))
+      .sort((a, b) => numOr(bands[a].sortId, 99) - numOr(bands[b].sortId, 99) || (a < b ? -1 : 1));
   }
 
   startLp(bandId) {

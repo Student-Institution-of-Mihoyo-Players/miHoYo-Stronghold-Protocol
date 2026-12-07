@@ -11,11 +11,21 @@ function fakeNet() {
   const handlers = new Map();
   const net = {
     sent: [],
-    on(t, fn) { handlers.set(t, fn); return () => handlers.delete(t); },
-    send(t, fields) { net.sent.push({ t, ...fields }); return true; },
-    push(msg) { handlers.get(msg && msg.t)?.(msg); },
+    on(t, fn) {
+      handlers.set(t, fn);
+      return () => handlers.delete(t);
+    },
+    send(t, fields) {
+      net.sent.push({ t, ...fields });
+      return true;
+    },
+    push(msg) {
+      handlers.get(msg && msg.t)?.(msg);
+    },
     /** a connection state event (`net.snapshot()`, not a `{ t }` frame): 'online' / 'reconnecting' / 'closed' … */
-    status(status) { handlers.get('status')?.({ status }); },
+    status(status) {
+      handlers.get('status')?.({ status });
+    },
     listeners: () => handlers.size,
   };
   return net;
@@ -27,11 +37,19 @@ function fakeNet() {
 function fakeWorker({ autoReady = true } = {}) {
   let handler = null;
   const w = {
-    messages: [], terminated: false, onerror: null,
-    postMessage(m) { w.messages.push(m); },
-    terminate() { w.terminated = true; },
+    messages: [],
+    terminated: false,
+    onerror: null,
+    postMessage(m) {
+      w.messages.push(m);
+    },
+    terminate() {
+      w.terminated = true;
+    },
     /** answer the running task */
-    reply(msg) { handler?.({ data: msg }); },
+    reply(msg) {
+      handler?.({ data: msg });
+    },
     /** the task the page posted last */
     task: () => w.messages.filter((m) => m.t === 'rehearsal').pop() || null,
   };
@@ -46,14 +64,20 @@ function fakeWorker({ autoReady = true } = {}) {
 }
 
 /** The runner double: the page's simulation data (`loadBrowserSim`'s frozen /data/*.json). */
-const fakeRunner = (raw = { chess: {}, enemies: {} }) => ({ calls: 0, ensureSim() { this.calls++; return Promise.resolve({ raw }); } });
+const fakeRunner = (raw = { chess: {}, enemies: {} }) => ({
+  calls: 0,
+  ensureSim() {
+    this.calls++;
+    return Promise.resolve({ raw });
+  },
+});
 
 const task = (id, specs = [{ v: 1 }]) => ({ t: 'b.rehearsal', taskId: id, playerId: 'ai_0', cap: 300, specs });
 const flush = () => new Promise((r) => setImmediate(r));
 /** The installer logs to console by default; the tests keep their output clean. */
 const QUIET = { warn() {} };
 
-test('a task goes to the worker with the page\'s data once, and its pick is answered', async () => {
+test("a task goes to the worker with the page's data once, and its pick is answered", async () => {
   const net = fakeNet();
   const worker = fakeWorker();
   const runner = fakeRunner();
@@ -95,9 +119,10 @@ test('tasks arriving while the worker is busy are queued in order, and the queue
     worker.reply({ t: 'done', taskId: id, choice: 0 });
     await flush();
   }
-  assert.deepEqual(net.sent.map((m) => [m.taskId, m.choice ?? null]), [
-    [refused, null], ['t1', 1], ...queued.slice(0, -1).map((id) => [id, 0]),
-  ]);
+  assert.deepEqual(
+    net.sent.map((m) => [m.taskId, m.choice ?? null]),
+    [[refused, null], ['t1', 1], ...queued.slice(0, -1).map((id) => [id, 0])],
+  );
   r.dispose();
 });
 
@@ -126,7 +151,14 @@ test('a task the worker failed is answered as an error; a crashed worker refuses
 
 test('a browser without a module Worker refuses every task at once', async () => {
   const net = fakeNet();
-  const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => { throw new Error('no workers here'); }, log: QUIET });
+  const r = installRehearsal({
+    net,
+    runner: fakeRunner(),
+    createWorker: () => {
+      throw new Error('no workers here');
+    },
+    log: QUIET,
+  });
   net.push(task('t1'));
   await flush();
   net.push(task('t2'));
@@ -142,7 +174,12 @@ test('simulation data that cannot be loaded fails this task only; the next one r
   const net = fakeNet();
   const worker = fakeWorker();
   let calls = 0;
-  const runner = { ensureSim: () => { calls++; return calls === 1 ? Promise.reject(new Error('offline')) : Promise.resolve({ raw: { chess: {} } }); } };
+  const runner = {
+    ensureSim: () => {
+      calls++;
+      return calls === 1 ? Promise.reject(new Error('offline')) : Promise.resolve({ raw: { chess: {} } });
+    },
+  };
   const r = installRehearsal({ net, runner, createWorker: () => worker, log: QUIET });
   net.push(task('t1'));
   await flush();
@@ -159,9 +196,15 @@ test('a malformed frame is ignored rather than sent to the worker, and dispose d
   const net = fakeNet();
   const worker = fakeWorker();
   const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => worker, log: QUIET });
-  for (const bad of [null, {}, { t: 'b.rehearsal' }, { t: 'b.rehearsal', taskId: 'x', specs: 'nope' },
+  for (const bad of [
+    null,
+    {},
+    { t: 'b.rehearsal' },
+    { t: 'b.rehearsal', taskId: 'x', specs: 'nope' },
     { t: 'b.rehearsal', taskId: 7, playerId: 'ai_0', cap: 300, specs: [{}] },
-    { t: 'b.rehearsal', taskId: 'x', playerId: 'ai_0', cap: 'soon', specs: [{}] }]) net.push(bad);
+    { t: 'b.rehearsal', taskId: 'x', playerId: 'ai_0', cap: 'soon', specs: [{}] },
+  ])
+    net.push(bad);
   await flush();
   assert.equal(net.sent.length, 0);
   assert.equal(worker.messages.length, 0, 'nothing to the worker either (it is not even created)');
@@ -178,7 +221,7 @@ test('a malformed frame is ignored rather than sent to the worker, and dispose d
   assert.equal(net.sent.length, 0);
 });
 
-test('a task waits for the worker\'s ready report: nothing is posted into a worker still loading', async () => {
+test("a task waits for the worker's ready report: nothing is posted into a worker still loading", async () => {
   const net = fakeNet();
   const worker = fakeWorker({ autoReady: false });
   const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => worker, log: QUIET });
@@ -187,7 +230,10 @@ test('a task waits for the worker\'s ready report: nothing is posted into a work
   assert.deepEqual(worker.messages, [], 'neither the data nor the task is posted before the worker is up');
   worker.reply({ t: 'ready' }); // what a real module Worker sends once its imports are evaluated
   await flush();
-  assert.deepEqual(worker.messages.map((m) => m.t), ['data', 'rehearsal']);
+  assert.deepEqual(
+    worker.messages.map((m) => m.t),
+    ['data', 'rehearsal'],
+  );
   worker.reply({ t: 'done', taskId: 't1', choice: 1 });
   assert.deepEqual(net.sent, [{ t: 'b.rehearsalResult', taskId: 't1', choice: 1 }]);
   r.dispose();
@@ -196,7 +242,16 @@ test('a task waits for the worker\'s ready report: nothing is posted into a work
 test('a cancelled task is stopped: its worker is terminated and the next task rebuilds one', async () => {
   const net = fakeNet();
   const workers = [];
-  const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => { const w = fakeWorker(); workers.push(w); return w; }, log: QUIET });
+  const r = installRehearsal({
+    net,
+    runner: fakeRunner(),
+    createWorker: () => {
+      const w = fakeWorker();
+      workers.push(w);
+      return w;
+    },
+    log: QUIET,
+  });
   net.push(task('t1'));
   net.push(task('t2')); // queued behind t1
   await flush();
@@ -208,7 +263,11 @@ test('a cancelled task is stopped: its worker is terminated and the next task re
   assert.equal(r.pending(), 0, 'the queued task moved to the worker that replaced it');
   assert.equal(workers.length, 2, 'the next task builds a fresh worker');
   await flush();
-  assert.deepEqual(workers[1].messages.map((m) => m.t), ['data', 'rehearsal'], 'a new worker is given the data again');
+  assert.deepEqual(
+    workers[1].messages.map((m) => m.t),
+    ['data', 'rehearsal'],
+    'a new worker is given the data again',
+  );
   assert.equal(workers[1].task().taskId, 't2');
   // the dead worker's late answer cannot answer anything
   workers[0].reply({ t: 'done', taskId: 't1', choice: 0 });
@@ -241,7 +300,16 @@ test('a cancel never touches the task that replaced it, nor one already answered
 test('clear drops the tasks of a match that is over and keeps the installer usable', async () => {
   const net = fakeNet();
   const workers = [];
-  const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => { const w = fakeWorker(); workers.push(w); return w; }, log: QUIET });
+  const r = installRehearsal({
+    net,
+    runner: fakeRunner(),
+    createWorker: () => {
+      const w = fakeWorker();
+      workers.push(w);
+      return w;
+    },
+    log: QUIET,
+  });
   net.push(task('t1'));
   net.push(task('t2'));
   await flush();
@@ -256,7 +324,10 @@ test('clear drops the tasks of a match that is over and keeps the installer usab
   net.push(task('t9'));
   await flush();
   assert.equal(workers.length, 2);
-  assert.deepEqual(workers[1].messages.map((m) => m.t), ['data', 'rehearsal']);
+  assert.deepEqual(
+    workers[1].messages.map((m) => m.t),
+    ['data', 'rehearsal'],
+  );
   workers[1].reply({ t: 'done', taskId: 't9', choice: 1 });
   assert.deepEqual(net.sent, [{ t: 'b.rehearsalResult', taskId: 't9', choice: 1 }]);
   r.dispose();
@@ -265,7 +336,16 @@ test('clear drops the tasks of a match that is over and keeps the installer usab
 test('an error of a worker that was already dropped cannot break the live one', async () => {
   const net = fakeNet();
   const workers = [];
-  const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => { const w = fakeWorker(); workers.push(w); return w; }, log: QUIET });
+  const r = installRehearsal({
+    net,
+    runner: fakeRunner(),
+    createWorker: () => {
+      const w = fakeWorker();
+      workers.push(w);
+      return w;
+    },
+    log: QUIET,
+  });
   net.push(task('t1'));
   net.push(task('t2'));
   await flush();
@@ -289,7 +369,16 @@ test('an error of a worker that was already dropped cannot break the live one', 
 test('a socket that is not online drops the task: its answer could never be delivered', async () => {
   const net = fakeNet();
   const workers = [];
-  const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => { const w = fakeWorker(); workers.push(w); return w; }, log: QUIET });
+  const r = installRehearsal({
+    net,
+    runner: fakeRunner(),
+    createWorker: () => {
+      const w = fakeWorker();
+      workers.push(w);
+      return w;
+    },
+    log: QUIET,
+  });
   net.push(task('t1'));
   net.push(task('t2')); // queued behind t1
   await flush();
@@ -303,7 +392,10 @@ test('a socket that is not online drops the task: its answer could never be deli
   net.push(task('t9'));
   await flush();
   assert.equal(workers.length, 2);
-  assert.deepEqual(workers[1].messages.map((m) => m.t), ['data', 'rehearsal']);
+  assert.deepEqual(
+    workers[1].messages.map((m) => m.t),
+    ['data', 'rehearsal'],
+  );
   workers[1].reply({ t: 'done', taskId: 't9', choice: 1 });
   assert.deepEqual(net.sent, [{ t: 'b.rehearsalResult', taskId: 't9', choice: 1 }]);
   r.dispose();
@@ -318,7 +410,15 @@ test('a spec that names a content set is refused without starting the worker', a
   const net = fakeNet();
   const worker = fakeWorker();
   let built = 0;
-  const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => { built++; return worker; }, log: QUIET });
+  const r = installRehearsal({
+    net,
+    runner: fakeRunner(),
+    createWorker: () => {
+      built++;
+      return worker;
+    },
+    log: QUIET,
+  });
   net.push(task('plugin', [{ v: 1, cs: 'ab'.repeat(32) }]));
   await flush();
   assert.equal(built, 0, 'plugin content never reaches the worker');

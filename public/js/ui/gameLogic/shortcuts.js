@@ -3,14 +3,21 @@
 
 import { isObj } from './shared.js';
 
-
 // ---- the key map ------------------------------------------------------------------------------------------------
 
 /** The rebindable shortcuts in the settings' order (the ready key also pauses / resumes a solo battle). Esc is fixed. */
 export const HOTKEY_ACTIONS = Object.freeze(['buy', 'refresh', 'freeze', 'levelUp', 'retreat', 'sell', 'ready']);
 
 /** Default key of each action (a KeyboardEvent.code), including W to buy the hovered shop card. */
-export const DEFAULT_HOTKEYS = Object.freeze({ buy: 'KeyW', refresh: 'KeyR', freeze: 'KeyF', levelUp: 'KeyD', retreat: 'KeyQ', sell: 'KeyX', ready: 'Space' });
+export const DEFAULT_HOTKEYS = Object.freeze({
+  buy: 'KeyW',
+  refresh: 'KeyR',
+  freeze: 'KeyF',
+  levelUp: 'KeyD',
+  retreat: 'KeyQ',
+  sell: 'KeyX',
+  ready: 'Space',
+});
 
 // The keys a shortcut may use → the `key` value each types on a US layout (lower case): letters, digits, Space, the
 // punctuation keys, and six named keys whose `key` equals their `code`. Everything else stays with the interface: Esc
@@ -19,8 +26,18 @@ export const DEFAULT_HOTKEYS = Object.freeze({ buy: 'KeyW', refresh: 'KeyR', fre
 const KEY_OF = new Map([
   ...[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => [`Key${c}`, c.toLowerCase()]),
   ...[...'0123456789'].map((c) => [`Digit${c}`, c]),
-  ['Space', ' '], ['Backquote', '`'], ['Minus', '-'], ['Equal', '='], ['BracketLeft', '['], ['BracketRight', ']'],
-  ['Backslash', '\\'], ['Semicolon', ';'], ['Quote', "'"], ['Comma', ','], ['Period', '.'], ['Slash', '/'],
+  ['Space', ' '],
+  ['Backquote', '`'],
+  ['Minus', '-'],
+  ['Equal', '='],
+  ['BracketLeft', '['],
+  ['BracketRight', ']'],
+  ['Backslash', '\\'],
+  ['Semicolon', ';'],
+  ['Quote', "'"],
+  ['Comma', ','],
+  ['Period', '.'],
+  ['Slash', '/'],
   ...['Delete', 'Insert', 'Home', 'End', 'PageUp', 'PageDown'].map((k) => [k, k]),
 ]);
 const CODE_OF = new Map([...KEY_OF].map(([code, key]) => [key, code]));
@@ -78,7 +95,8 @@ export function sanitizeHotkeys(raw) {
  */
 export function rebindHotkey(keys, action, code) {
   const cur = sanitizeHotkeys(keys);
-  if (!HOTKEY_ACTIONS.includes(action) || !isBindableCode(code) || cur[action] === code) return { keys: cur, changed: false, swapped: null };
+  if (!HOTKEY_ACTIONS.includes(action) || !isBindableCode(code) || cur[action] === code)
+    return { keys: cur, changed: false, swapped: null };
   const swapped = HOTKEY_ACTIONS.find((a) => cur[a] === code) ?? null;
   const next = { ...cur, [action]: code };
   if (swapped) next[swapped] = cur[action];
@@ -113,13 +131,28 @@ export function hotkeyOf(e) {
  */
 export function actionForKey(e, keys = DEFAULT_HOTKEYS) {
   const map = keys === DEFAULT_HOTKEYS ? keys : sanitizeHotkeys(keys);
-  const find = (code) => (code ? HOTKEY_ACTIONS.find((a) => map[a] === code) ?? null : null);
+  const find = (code) => (code ? (HOTKEY_ACTIONS.find((a) => map[a] === code) ?? null) : null);
   return find(CODE_OF.get(keyValue(e))) ?? find(typeof e?.code === 'string' ? e.code : null);
 }
 
 // keys that only modify another (pressed alone while the settings wait for a key: ignored)
-const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'OS', 'Super', 'Hyper', 'Fn', 'FnLock', 'CapsLock',
-  'NumLock', 'ScrollLock', 'Symbol', 'SymbolLock']);
+const MODIFIER_KEYS = new Set([
+  'Shift',
+  'Control',
+  'Alt',
+  'AltGraph',
+  'Meta',
+  'OS',
+  'Super',
+  'Hyper',
+  'Fn',
+  'FnLock',
+  'CapsLock',
+  'NumLock',
+  'ScrollLock',
+  'Symbol',
+  'SymbolLock',
+]);
 
 /**
  * What a key press does while the settings wait for a new key: Esc cancels (the dialog stays open), Tab leaves (the focus
@@ -138,7 +171,6 @@ export function captureHotkey(e) {
   const code = hotkeyOf(e);
   return code ? { kind: 'key', code } : { kind: 'refuse', reason: 'reserved', name };
 }
-
 
 // ---- keyboard ---------------------------------------------------------------------------------------------------
 
@@ -171,8 +203,9 @@ export function shortcutFor(e, keys = DEFAULT_HOTKEYS) {
 export const facingSwallows = (e, keys = DEFAULT_HOTKEYS) => e?.key === ' ' || actionForKey(e, keys) != null;
 
 // what a focused element is when Enter would activate it (a button, a link, a form field, an ARIA control)
-const CONTROL = 'button, a[href], input, select, textarea, summary, [contenteditable=""], [contenteditable="true"], '
-  + '[role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"]';
+const CONTROL =
+  'button, a[href], input, select, textarea, summary, [contenteditable=""], [contenteditable="true"], ' +
+  '[role="button"], [role="link"], [role="checkbox"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"]';
 
 /**
  * What Enter does while the facing wheel is open (GitHub #394, PR #395): on the wheel's own ✕ button it cancels; on
@@ -199,7 +232,8 @@ export function facingEnter(e, chosen) {
 // a card opened BY a field press (a piece, a unit, a special terrain tile: issue #184, a stage device: #228) closes on the
 // next press of the field; the ones opened from the shop / hand / HUD stay until their own close button (or the flow that
 // opened them)
-export const closesOnFieldPress = (detail) => detail?.kind === 'piece' || detail?.kind === 'unit' || detail?.kind === 'terrain' || detail?.kind === 'device';
+export const closesOnFieldPress = (detail) =>
+  detail?.kind === 'piece' || detail?.kind === 'unit' || detail?.kind === 'terrain' || detail?.kind === 'device';
 
 /**
  * Whether an open overlay swallows a game shortcut: a modal / the guide own the keyboard (Esc included — they close
@@ -223,5 +257,7 @@ export function shortcutBlocked(act, { modal = false, drawer = false } = {}) {
  */
 export function prepShortcutsSuspended(s) {
   if (!s || typeof s !== 'object') return false;
-  return s.spectator === true || s.alive === false || s.watchingOther === true || s.away === true || s.autoplay === true;
+  return (
+    s.spectator === true || s.alive === false || s.watchingOther === true || s.away === true || s.autoplay === true
+  );
 }

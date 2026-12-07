@@ -23,7 +23,10 @@ export function createWindUpLookahead({ views, woundUp, castStart }) {
   const upCast = new Map();
   const rates = new Map();
   function onUpcoming(e, t) {
-    if (e[0] === 'skill') { upSkill.set(e[1], !!e[2]); return; }
+    if (e[0] === 'skill') {
+      upSkill.set(e[1], !!e[2]);
+      return;
+    }
     if (e[0] === 'cast') {
       upCast.set(e[1], { slot: e[2] | 0, t, strike: e[3] === 'strike' });
       if (e.length > 4 && !woundUp.has(e)) {
@@ -43,7 +46,9 @@ export function createWindUpLookahead({ views, woundUp, castStart }) {
     }
     const target = views.get(e[2]);
     const sameTick = cast && cast.t === t;
-    if (v.windUp(t - upcomingT, e[3], sameTick ? cast.slot : null, interval, target, sameTick ? !!cast.strike : false)) {
+    if (
+      v.windUp(t - upcomingT, e[3], sameTick ? cast.slot : null, interval, target, sameTick ? !!cast.strike : false)
+    ) {
       woundUp.add(e);
       const a = v.actor;
       const skillOn = upSkill.has(e[1]) ? upSkill.get(e[1]) : undefined;

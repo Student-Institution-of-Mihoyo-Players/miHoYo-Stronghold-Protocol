@@ -6,32 +6,50 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, checkInvariants } from '../helpers/battleHarness.js';
 
-const KEY = 'bond:sargon', ATK = `${KEY}:atk`;
+const KEY = 'bond:sargon',
+  ATK = `${KEY}:atk`;
 const ids = Array.from({ length: 6 }, (_, i) => `remove_s${i}_a`);
 function setup() {
   const h = makeBattle({
-    defs: { chess: Object.fromEntries(ids.map(id => [id, chessRec({
-      id, bonds: ['sargonShip'], stats: { atk: 1000 },
-      skill: { duration: 1000, spCost: 1000, initSp: 0 },
-    })])) },
-    units: ids.map((chessId, i) => ({ chessId, row: 9 + Math.floor(i / 3), col: 2 + i % 3 })),
-    bonds: { sargonShip: { active: true, count: 6, tier: 2, layers: 0 } }, autoFinish: false,
+    defs: {
+      chess: Object.fromEntries(
+        ids.map((id) => [
+          id,
+          chessRec({
+            id,
+            bonds: ['sargonShip'],
+            stats: { atk: 1000 },
+            skill: { duration: 1000, spCost: 1000, initSp: 0 },
+          }),
+        ]),
+      ),
+    },
+    units: ids.map((chessId, i) => ({ chessId, row: 9 + Math.floor(i / 3), col: 2 + (i % 3) })),
+    bonds: { sargonShip: { active: true, count: 6, tier: 2, layers: 0 } },
+    autoFinish: false,
   });
   h.step();
-  return { h, u: h.unit(ids[5]), cast(i = 0) {
-    const u = h.unit(ids[i]); u.skill.end('test');
-    assert.equal(u.skill.activate('test', { free: true }), true);
-  } };
+  return {
+    h,
+    u: h.unit(ids[5]),
+    cast(i = 0) {
+      const u = h.unit(ids[i]);
+      u.skill.end('test');
+      assert.equal(u.skill.activate('test', { free: true }), true);
+    },
+  };
 }
 
 function trace(u) {
-  const calls = [], stats = [];
-  for (const [i, b] of u.buffs.filter(b => b.key === KEY).entries()) {
+  const calls = [],
+    stats = [];
+  for (const [i, b] of u.buffs.filter((b) => b.key === KEY).entries()) {
     for (const kind of ['onRemove', 'onExpire']) {
       const fn = b[kind];
-      b[kind] = ctx => {
-        calls.push([kind, i]); fn?.(ctx);
-        stats.push([u.buffs.filter(b => b.key === KEY).length, u.s.aspd, u.s.atk]);
+      b[kind] = (ctx) => {
+        calls.push([kind, i]);
+        fn?.(ctx);
+        stats.push([u.buffs.filter((b) => b.key === KEY).length, u.s.aspd, u.s.atk]);
       };
     }
   }
@@ -39,17 +57,33 @@ function trace(u) {
 }
 
 test('Sargon six members: removing the last staggered stack also removes its ATK aggregate without throwing', () => {
-  const p = setup(); p.cast(); p.h.run(1); p.cast(1);
-  assert.deepEqual(p.u.buffs.map(b => b.key), [KEY, ATK, KEY]);
-  const t = trace(p.u); p.h.run(4.1);
-  assert.deepEqual(p.u.buffs.map(b => b.key), [ATK, KEY]);
+  const p = setup();
+  p.cast();
+  p.h.run(1);
+  p.cast(1);
+  assert.deepEqual(
+    p.u.buffs.map((b) => b.key),
+    [KEY, ATK, KEY],
+  );
+  const t = trace(p.u);
+  p.h.run(4.1);
+  assert.deepEqual(
+    p.u.buffs.map((b) => b.key),
+    [ATK, KEY],
+  );
   assert.deepEqual(t.calls, [['onExpire', 0]]);
   assert.equal(p.u.s.atk, 1120);
 
   assert.equal(p.h.b.removeBuff(p.u, KEY), 1, 'the nested ATK removal is excluded from the count');
   assert.deepEqual(p.u.buffs, []);
-  assert.deepEqual(t.calls, [['onExpire', 0], ['onRemove', 1]]);
-  assert.deepEqual(t.stats, [[1, 112, 1120], [0, 100, 1000]]);
+  assert.deepEqual(t.calls, [
+    ['onExpire', 0],
+    ['onRemove', 1],
+  ]);
+  assert.deepEqual(t.stats, [
+    [1, 112, 1120],
+    [0, 100, 1000],
+  ]);
   p.h.step();
   assert.deepEqual(p.h.b.errors, []);
   checkInvariants(p.h.b);
@@ -58,20 +92,31 @@ test('Sargon six members: removing the last staggered stack also removes its ATK
 test('Sargon cap: an extension clears all six members and continues, with 25 reverse callbacks per removal', () => {
   const p = setup();
   for (let i = 0; i < 26; i++) p.cast();
-  assert.deepEqual(p.u.buffs.map(b => b.key), [ATK, ...Array(25).fill(KEY)]);
+  assert.deepEqual(
+    p.u.buffs.map((b) => b.key),
+    [ATK, ...Array(25).fill(KEY)],
+  );
   assert.equal(p.u.s.atk, 4000);
-  const t = trace(p.u), counts = [];
+  const t = trace(p.u),
+    counts = [];
   let continued = 0;
-  p.h.b.on('test:clearSargon', () => {
-    for (const id of ids) counts.push(p.h.b.removeBuff(p.h.unit(id), KEY));
-    continued++;
-  }, { once: true });
+  p.h.b.on(
+    'test:clearSargon',
+    () => {
+      for (const id of ids) counts.push(p.h.b.removeBuff(p.h.unit(id), KEY));
+      continued++;
+    },
+    { once: true },
+  );
   p.h.b.emit('test:clearSargon', {});
   p.h.b.emit('test:clearSargon', {});
 
   assert.equal(continued, 1, 'the batch reaches its continuation and the once hook stays once');
   assert.deepEqual(counts, Array(6).fill(25));
-  assert.deepEqual(t.calls, Array.from({ length: 25 }, (_, i) => ['onRemove', 24 - i]));
+  assert.deepEqual(
+    t.calls,
+    Array.from({ length: 25 }, (_, i) => ['onRemove', 24 - i]),
+  );
   for (const [n, aspd, atk] of t.stats) {
     assert.equal(aspd, 100 + 12 * n);
     assert.ok(Math.abs(atk - 1000 * (1 + 0.12 * n)) < 1e-6, 'ATK sync sees each intermediate stack count');

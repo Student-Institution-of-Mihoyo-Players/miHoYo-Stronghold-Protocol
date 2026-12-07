@@ -17,7 +17,9 @@ const INVESTORS = Object.values(DATA.chess)
 
 function cards(ps) {
   const n = {};
-  const see = (id) => { if (id) n[id] = (n[id] || 0) + 1; };
+  const see = (id) => {
+    if (id) n[id] = (n[id] || 0) + 1;
+  };
   for (const p of [...ps.hand, ...ps.temp, ...ps.board.values()]) {
     if (!p) continue;
     if (p.kind === 'item') see(p.id);
@@ -28,7 +30,11 @@ function cards(ps) {
 function held(gd, ps, base) {
   const n = cards(ps);
   const golden = gd.item(base)?.goldenId;
-  return { normal: n[base] || 0, golden: golden ? (n[golden] || 0) : 0, equiv: (n[base] || 0) + (golden ? 2 * (n[golden] || 0) : 0) };
+  return {
+    normal: n[base] || 0,
+    golden: golden ? n[golden] || 0 : 0,
+    equiv: (n[base] || 0) + (golden ? 2 * (n[golden] || 0) : 0),
+  };
 }
 
 function prep(difficulty) {
@@ -50,7 +56,7 @@ function prep(difficulty) {
 function light(h, { distinct = true, layers = 0 } = {}) {
   const ps = h.ps('p_0');
   const members = distinct ? INVESTORS.slice(0, 3) : [INVESTORS[0], INVESTORS[0]];
-  for (const id of (distinct ? members : [members[0], members[0]])) give(h.m, ps, id);
+  for (const id of distinct ? members : [members[0], members[0]]) give(h.m, ps, id);
   ps.layers.investShip = layers;
   ps.recompute();
   return ps;

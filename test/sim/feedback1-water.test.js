@@ -12,23 +12,39 @@ import { getDefaultSource } from '../../server/sim/simdata.js';
 import { inRange } from '../../server/sim/content/support/index.js';
 
 const STAGE = 'act2autochess_m04';
-const WATER = [[10, 6], [11, 6], [12, 6]];
+const WATER = [
+  [10, 6],
+  [11, 6],
+  [12, 6],
+];
 const isWater = (b, r, c) => b.grid.tile(r, c).key === 'tile_deepsea';
 const VIGIL = 'chess_char_3_19_a'; // 伺夜 (战术家): 狼群 on a tactical point
 const WOLF = 'token_10028_vigil_wolf';
 
-test('the stage data: 战场#08\'s 深水区 refuses deployment (effective buildable NONE; the level\'s buildableType kept)', () => {
+test("the stage data: 战场#08's 深水区 refuses deployment (effective buildable NONE; the level's buildableType kept)", () => {
   const st = getDefaultSource().getStage(STAGE);
   const raw = st.raw ?? st;
   const d = raw.tiles.d;
   assert.equal(d.tileKey, 'tile_deepsea');
   assert.equal(d.buildable, 'NONE', 'PRTS 深水区 地形信息: 拒绝部署');
-  assert.equal(d.buildableType, 'ALL', 'the level file\'s own value is kept');
-  const deploy = new Set([...raw.deployTiles.normal.melee, ...raw.deployTiles.normal.rangedOnly].map(([r, c]) => `${r},${c}`));
+  assert.equal(d.buildableType, 'ALL', "the level file's own value is kept");
+  const deploy = new Set(
+    [...raw.deployTiles.normal.melee, ...raw.deployTiles.normal.rangedOnly].map(([r, c]) => `${r},${c}`),
+  );
   for (const [r, c] of WATER) assert.ok(!deploy.has(`${r},${c}`), `deployTiles.normal excludes ${r},${c}`);
   for (const side of ['bossLeft', 'bossRight']) {
-    const t = new Set([...raw.deployTiles[side].melee, ...raw.deployTiles[side].rangedOnly].map(([r, c]) => `${r},${c}`));
-    for (const [r, c] of [[3, 6], [4, 6], [5, 6], [3, 14], [4, 14], [5, 14]]) assert.ok(!t.has(`${r},${c}`), `${side} excludes ${r},${c}`);
+    const t = new Set(
+      [...raw.deployTiles[side].melee, ...raw.deployTiles[side].rangedOnly].map(([r, c]) => `${r},${c}`),
+    );
+    for (const [r, c] of [
+      [3, 6],
+      [4, 6],
+      [5, 6],
+      [3, 14],
+      [4, 14],
+      [5, 14],
+    ])
+      assert.ok(!t.has(`${r},${c}`), `${side} excludes ${r},${c}`);
   }
 });
 
@@ -56,11 +72,17 @@ test('#3 突袭: an idle member jumping to an enemy that wades in the pool lands
   };
   for (const [er, ec] of WATER) {
     const h = makeBattle({
-      stageId: STAGE, defs, bonds: { raidShip: { count: 2, active: true, tier: 1, layers: 0 } },
-      enemies: [{ key: 'enemy_wader', pos: [er, ec] }], units: [{ chessId: 'r_m', row: 9, col: 3 }],
+      stageId: STAGE,
+      defs,
+      bonds: { raidShip: { count: 2, active: true, tier: 1, layers: 0 } },
+      enemies: [{ key: 'enemy_wader', pos: [er, ec] }],
+      units: [{ chessId: 'r_m', row: 9, col: 3 }],
     });
     const u = h.unit('r_m');
-    assert.ok(h.runUntil(() => u.alive && (u.tileR !== 9 || u.tileC !== 3), 14), `jumped (enemy at ${er},${ec})`);
+    assert.ok(
+      h.runUntil(() => u.alive && (u.tileR !== 9 || u.tileC !== 3), 14),
+      `jumped (enemy at ${er},${ec})`,
+    );
     assert.ok(!isWater(h.b, u.tileR, u.tileC), `landed on ${u.tileR},${u.tileC}, not in the water (enemy ${er},${ec})`);
     assert.ok(h.b.grid.canStand(u.tileR, u.tileC), 'a tile a melee operator may be deployed on');
     assert.ok(inRange(u, h.enemy('enemy_wader')), 'the enemy is in range after the jump');

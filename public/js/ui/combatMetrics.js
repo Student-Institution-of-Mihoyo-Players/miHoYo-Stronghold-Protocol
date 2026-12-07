@@ -6,8 +6,10 @@ import { t, N_ } from '../../../shared/i18n.js';
 import { combatMetricsLayout } from './combatMetricsLayout.js';
 
 const TYPES = Object.freeze([
-  { id: 'phys', label: N_('物理') }, { id: 'arts', label: N_('法术') },
-  { id: 'true', label: N_('真实') }, { id: 'elemental', label: N_('元素') },
+  { id: 'phys', label: N_('物理') },
+  { id: 'arts', label: N_('法术') },
+  { id: 'true', label: N_('真实') },
+  { id: 'elemental', label: N_('元素') },
 ]);
 const number = (n) => Math.round(n || 0).toLocaleString('zh-CN');
 const rate = (n) => (n || 0).toLocaleString('zh-CN', { maximumFractionDigits: 1 });
@@ -27,7 +29,10 @@ export function CombatMetricsPanel({ myId, onClose, runner = battleRunner }) {
       onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); previous?.focus?.(); };
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
   }, []);
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -38,7 +43,8 @@ export function CombatMetricsPanel({ myId, onClose, runner = battleRunner }) {
       const rect = corner.getBoundingClientRect();
       const rootStyle = getComputedStyle(document.documentElement);
       const layout = combatMetricsLayout({
-        cornerTop: rect.top, cornerBottom: rect.bottom,
+        cornerTop: rect.top,
+        cornerBottom: rect.bottom,
         viewportHeight: viewport?.height || window.innerHeight,
         viewportTop: viewport?.offsetTop || 0,
         rem: parseFloat(rootStyle.fontSize) || 40,
@@ -67,14 +73,23 @@ export function CombatMetricsPanel({ myId, onClose, runner = battleRunner }) {
   const result = (myId ? runner?.combatMetrics({ scope, ownerId: myId }) : null) || { rows: [], damage: 0, healing: 0 };
   const maximum = Math.max(1, ...result.rows.map((r) => r.damage));
   return html`<section ref=${panelRef} id="combat-metrics-panel" class="combat-metrics brackets" role="dialog" aria-label=${t('作战统计')}
-      onKeyDown=${(e) => { if (e.key === 'Escape') onClose(); e.stopPropagation(); }}>
+      onKeyDown=${(e) => {
+        if (e.key === 'Escape') onClose();
+        e.stopPropagation();
+      }}>
     <header class="combat-metrics__head">
       <div><span class="combat-metrics__micro">COMBAT ANALYSIS</span><h2>${t('作战统计')}</h2></div>
       <button ref=${closeRef} type="button" class="combat-metrics__close" aria-label=${t('关闭作战统计')} onClick=${onClose}><${Icon} name="close" /></button>
       <div class="combat-metrics__tools">
         <div class="combat-metrics__scopes" role="group" aria-label=${t('统计范围')}>
-          ${[['battle', t('当前战斗')], ['match', t('本局累计')], ['last', t('上一场战斗')]].map(([id, label]) => html`<button type="button" key=${id}
-            aria-pressed=${scope === id} onClick=${() => setScope(id)}>${label}</button>`)}
+          ${[
+            ['battle', t('当前战斗')],
+            ['match', t('本局累计')],
+            ['last', t('上一场战斗')],
+          ].map(
+            ([id, label]) => html`<button type="button" key=${id}
+            aria-pressed=${scope === id} onClick=${() => setScope(id)}>${label}</button>`,
+          )}
         </div>
       </div>
     </header>
@@ -87,17 +102,21 @@ export function CombatMetricsPanel({ myId, onClose, runner = battleRunner }) {
       <span class="combat-metrics__sort">${t('伤害降序')}</span>
     </div>
     <ol class="combat-metrics__list" tabindex="0" aria-label=${t('干员伤害排行')}>
-      ${result.rows.length ? result.rows.map((r, i) => {
-        const description = TYPES.map((type) => `${t(type.label)} ${number(r.types[type.id])}`).join('，');
-        return html`<li key=${r.key} class="combat-metrics__row">
+      ${
+        result.rows.length
+          ? result.rows.map((r, i) => {
+              const description = TYPES.map((type) => `${t(type.label)} ${number(r.types[type.id])}`).join('，');
+              return html`<li key=${r.key} class="combat-metrics__row">
           <span class="combat-metrics__rank">${String(i + 1).padStart(2, '0')}</span>
           <${UnitThumb} kind=${r.kind === 'token' ? 'token' : 'chess'} id=${r.defId} ownerId=${r.ownerId}
             rec=${r.picture?.charId ? { ...r.picture, name: r.name } : null} showTier=${false} size="sm" />
           <div class="combat-metrics__unit">
             <div class="combat-metrics__name"><b title=${r.name}>${r.name || r.defId}</b></div>
             <div class="combat-metrics__bar" role="img" aria-label=${description} title=${description}>
-              ${TYPES.map((t) => html`<span key=${t.id} class=${`combat-metrics__segment combat-metrics__segment--${t.id}`}
-                style=${{ width: `${r.types[t.id] / maximum * 100}%` }}></span>`)}
+              ${TYPES.map(
+                (t) => html`<span key=${t.id} class=${`combat-metrics__segment combat-metrics__segment--${t.id}`}
+                style=${{ width: `${(r.types[t.id] / maximum) * 100}%` }}></span>`,
+              )}
             </div>
             <div class="combat-metrics__values">
               <span><small>${t('伤害')}</small><b>${number(r.damage)}</b></span>
@@ -107,7 +126,9 @@ export function CombatMetricsPanel({ myId, onClose, runner = battleRunner }) {
             </div>
           </div>
         </li>`;
-      }) : html`<li class="combat-metrics__empty">${scope === 'last' ? t('暂无上一场战斗记录') : t('暂无本地战斗记录')}<br /><small>${scope === 'last' ? t('打完一场战斗后显示') : t('开始战斗后实时显示干员数据')}</small></li>`}
+            })
+          : html`<li class="combat-metrics__empty">${scope === 'last' ? t('暂无上一场战斗记录') : t('暂无本地战斗记录')}<br /><small>${scope === 'last' ? t('打完一场战斗后显示') : t('开始战斗后实时显示干员数据')}</small></li>`
+      }
     </ol>
     <p class="combat-metrics__note">${t('仅统计自己 · 同名干员合并 · 召唤物计入所属干员')}<br />${t('实际扣血 / 有效治疗，DPS / HPS 按自己的战斗秒数计算。刷新后重新累计。')}</p>
     </div>

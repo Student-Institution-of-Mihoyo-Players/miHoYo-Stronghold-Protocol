@@ -10,7 +10,8 @@ import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.
 import { getDefaultSource } from '../../server/sim/simdata.js';
 
 const ds = getDefaultSource();
-const ID = 'chess_char_3_04_a', S1 = 'skchr_swire2_1';
+const ID = 'chess_char_3_04_a',
+  S1 = 'skchr_swire2_1';
 const S1_INDEX = ds.rawChess(ID).skills.find((s) => s.skillId === S1).index;
 const NEIGHBOUR = 'chess_char_3_16_a';
 
@@ -18,11 +19,19 @@ const NEIGHBOUR = 'chess_char_3_16_a';
 function field(herRatio, allyRatio) {
   const h = makeBattle({
     defs: { enemies: { enemy_d: enemyRec({ key: 'enemy_d', hp: 1e7, speed: 0 }) } },
-    units: [{ chessId: ID, row: 9, col: 5, skillIndex: S1_INDEX }, { chessId: NEIGHBOUR, row: 10, col: 5 }],
-    timeLimit: 60, autoFinish: false, hooks: ['heal'], captureNoisy: true, flags: { dpInit: 60, dpMax: 99 },
+    units: [
+      { chessId: ID, row: 9, col: 5, skillIndex: S1_INDEX },
+      { chessId: NEIGHBOUR, row: 10, col: 5 },
+    ],
+    timeLimit: 60,
+    autoFinish: false,
+    hooks: ['heal'],
+    captureNoisy: true,
+    flags: { dpInit: 60, dpMax: 99 },
   });
   h.step();
-  const u = h.unit(ID), ally = h.unit(NEIGHBOUR);
+  const u = h.unit(ID),
+    ally = h.unit(NEIGHBOUR);
   u.mem.coins = 2;
   u.hp = u.s.maxHp * herRatio;
   ally.hp = ally.s.maxHp * allyRatio;

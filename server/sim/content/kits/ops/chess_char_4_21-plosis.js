@@ -10,10 +10,25 @@ export default withDefaults({
     const g = grid(def.skill?.rangeGrid);
     return {
       skills: alt(def, { 'skcom_heal_up[3]': () => ({ kind: 'duration', heal: true, mods: { atkPct: num(bb.atk) } }) }), // S1 治疗强化·γ型
-      skill: { kind: 'duration', heal: true, mods: { batPct: batFlat(def, bb.base_attack_time) }, targeting: g ? { rangeGrid: g } : undefined,
-        onStart({ battle, unit }) { battle.fx('healField', { x: unit.x, y: unit.y, id: unit.id }); } },
-      talents: [{ install(battle, unit) { spAura(battle, unit, num(t0.sp_recovery_per_sec, 0.3), (a) => a.kind !== 'device'); } }],
-      install(battle, unit) { applyModuleRange(battle, unit, def); }, // module RIN-X (elite default): 攻击范围扩大
+      skill: {
+        kind: 'duration',
+        heal: true,
+        mods: { batPct: batFlat(def, bb.base_attack_time) },
+        targeting: g ? { rangeGrid: g } : undefined,
+        onStart({ battle, unit }) {
+          battle.fx('healField', { x: unit.x, y: unit.y, id: unit.id });
+        },
+      },
+      talents: [
+        {
+          install(battle, unit) {
+            spAura(battle, unit, num(t0.sp_recovery_per_sec, 0.3), (a) => a.kind !== 'device');
+          },
+        },
+      ],
+      install(battle, unit) {
+        applyModuleRange(battle, unit, def);
+      }, // module RIN-X (elite default): 攻击范围扩大
     };
   },
 });

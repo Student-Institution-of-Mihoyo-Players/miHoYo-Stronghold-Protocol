@@ -18,7 +18,11 @@ const V3 = getVersionData('act3autochess@V3_1', { log: QUIET });
 setData(V3);
 setGameData(V3);
 const REG = createRegistry({ log: QUIET, builtins: true, content: false });
-after(() => { setGameData(null); resetData(); resetDefaultRegistry(); });
+after(() => {
+  setGameData(null);
+  resetData();
+  resetDefaultRegistry();
+});
 
 const A = (k) => `chess_item_${k}_e_a`;
 const XIA = 'chess_char_1_11_a';
@@ -39,11 +43,23 @@ function bb(id, key) {
   }
   throw new Error(`${id} has no buff ${key}`);
 }
-function forceRng(h, v) { const orig = h.b.rng; h.b.rng = Object.assign(() => v, orig); }
+function forceRng(h, v) {
+  const orig = h.b.rng;
+  h.b.rng = Object.assign(() => v, orig);
+}
 function op(id, o = {}) {
   return chessRec({
-    id, profession: o.profession ?? 'WARRIOR', bonds: o.bonds ?? [], tier: 1,
-    rangeGrid: o.range ?? [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]],
+    id,
+    profession: o.profession ?? 'WARRIOR',
+    bonds: o.bonds ?? [],
+    tier: 1,
+    rangeGrid: o.range ?? [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+    ],
     stats: { maxHp: 2000, atk: 500, def: 200, res: 10, aspd: 100, blockCnt: 2, ...(o.stats || {}) },
     skill: o.skill === null ? null : { spCost: 60, duration: 5, initSp: 0, ...(o.skill || {}) },
   });
@@ -52,13 +68,19 @@ function fight(opts = {}) {
   const chess = opts.ops || { t_op: op('t_op', opts.op || {}) };
   const foes = opts.foes === undefined ? [[10, 6]] : opts.foes;
   return makeBattle({
-    content: 'lite', extraContent: [installItems],
+    content: 'lite',
+    extraContent: [installItems],
     defs: {
       chess,
-      enemies: { e_d: enemyRec({ key: 'e_d', hp: opts.ehp ?? 1e7, def: opts.edef ?? 0, res: opts.eres ?? 0, speed: 0 }) },
+      enemies: {
+        e_d: enemyRec({ key: 'e_d', hp: opts.ehp ?? 1e7, def: opts.edef ?? 0, res: opts.eres ?? 0, speed: 0 }),
+      },
     },
     units: opts.units || [{ chessId: 't_op', row: 10, col: 4, items: opts.items || [] }],
-    bonds: opts.bondState, timeLimit: 999, autoFinish: false, seed: opts.seed ?? 1,
+    bonds: opts.bondState,
+    timeLimit: 999,
+    autoFinish: false,
+    seed: opts.seed ?? 1,
     enemies: foes.map(([r, c]) => ({ key: 'e_d', pos: [r, c] })),
     captureNoisy: opts.captureNoisy,
   });
@@ -66,20 +88,40 @@ function fight(opts = {}) {
 const unit = (h, id = 't_op') => h.unit(id);
 function setup(seed = 41) {
   // 规程 has no mode_single_normal; its solo ladder starts at mode_single_1.
-  const h = makeMatch({ mode: 'solo', modeId: 'mode_single_1', humans: 1, seed, registry: REG, fake: true, data: V3 }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    modeId: 'mode_single_1',
+    humans: 1,
+    seed,
+    registry: REG,
+    fake: true,
+    data: V3,
+  }).start();
   h.toPrep(1, { band: 'band_amiya' });
   const ps = h.ps('p_0');
-  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
-  ps.board.clear(); ps.hand.fill(null); ps.temp.fill(null); ps.offers.length = 0;
-  ps.funds = 50; ps.layers = {}; ps.pendingFunds = 0; ps.shop.freeRefreshes = 0;
-  ps.shop.level = 6; ps.bandId = null; ps.recompute();
+  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)])
+    if (p.kind === 'chess') ps.returnCopies(p);
+  ps.board.clear();
+  ps.hand.fill(null);
+  ps.temp.fill(null);
+  ps.offers.length = 0;
+  ps.funds = 50;
+  ps.layers = {};
+  ps.pendingFunds = 0;
+  ps.shop.freeRefreshes = 0;
+  ps.shop.level = 6;
+  ps.bandId = null;
+  ps.recompute();
   const equip = (item, target) => h.m.handle('p_0', { t: 'g.equip', itemUid: item.uid, targetUid: target.uid });
   return { h, m: h.m, ps, equip };
 }
 function withPrep(seed, fn) {
   const s = setup(seed);
-  try { fn(s); }
-  finally { s.m.dispose(); }
+  try {
+    fn(s);
+  } finally {
+    s.m.dispose();
+  }
 }
 const held = (ps) => [...ps.hand, ...ps.temp].filter(Boolean);
 const chessHeld = (ps) => [...ps.board.values(), ...held(ps)].filter((p) => p && p.kind === 'chess');
@@ -99,7 +141,9 @@ test('catalog: five fusion pairs, and duration 0 equipment is consume-on-equip',
   const fusers = Object.values(V3.items).filter((r) => r && r.canFuse === true);
   assert.equal(fusers.length, 10);
   for (const [a, b, result] of PAIRS) {
-    const ra = V3.items[a], rb = V3.items[b], rr = V3.items[result];
+    const ra = V3.items[a],
+      rb = V3.items[b],
+      rr = V3.items[result];
     assert.equal(ra.fuseWith, b);
     assert.equal(rb.fuseWith, a);
     assert.equal(ra.fuseResult, result);
@@ -118,12 +162,17 @@ test('catalog: five fusion pairs, and duration 0 equipment is consume-on-equip',
 test('虹彩活血饮料: no heal from others, regen keeps going', () => {
   const p = bb(A('1_06'), 'act3autochess_equip_acarm126_global_buff');
   const h = fight({
-    items: [A('1_06')], foes: [],
+    items: [A('1_06')],
+    foes: [],
     ops: { t_op: op('t_op'), t_a: op('t_a') },
-    units: [{ chessId: 't_op', row: 10, col: 4, items: [A('1_06')] }, { chessId: 't_a', row: 10, col: 5 }],
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [A('1_06')] },
+      { chessId: 't_a', row: 10, col: 5 },
+    ],
   });
   h.step(1);
-  const u = unit(h), a = unit(h, 't_a');
+  const u = unit(h),
+    a = unit(h, 't_a');
   assert.equal(u.s.flags.noHeal, true);
   close(u.s.hpRegen, p.value, 'regen');
   u.hp = 1000;
@@ -150,7 +199,10 @@ test('聚合急救箱: first drop below the line heals that ally once; 虹彩 bl
   const h = fight({
     foes: [],
     ops: { t_op: op('t_op'), t_a: op('t_a') },
-    units: [{ chessId: 't_op', row: 10, col: 4, items: [A('2_09')] }, { chessId: 't_a', row: 10, col: 5 }],
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [A('2_09')] },
+      { chessId: 't_a', row: 10, col: 5 },
+    ],
   });
   h.step(1);
   const a = unit(h, 't_a');
@@ -202,10 +254,11 @@ test('乌萨斯呼吸器: the deployment in progress is layer 1', () => {
   close(s.atk, 500 * (1 + p.atk_cell), 'atk');
 });
 
-test('多功能补剂: a hit adds layers to the carrier\'s active bond, capped', () => {
+test("多功能补剂: a hit adds layers to the carrier's active bond, capped", () => {
   const p = bb(A('3_13'), 'act3autochess_equip_acarm131_global_buff');
   const h = fight({
-    items: [A('3_13')], foes: [[10, 9]],
+    items: [A('3_13')],
+    foes: [[10, 9]],
     op: { bonds: ['yanShip'] },
     bondState: { yanShip: { count: 1, active: true, tier: 1, layers: 0 } },
   });
@@ -257,7 +310,11 @@ test('可靠怀表: skill cost scale and floor, ASPD fraction while the skill is
     close(u.s.aspd, 100 + 100 * p.attack_speed, `${id} aspd`);
   }
   const g = bb(A('4_11').replace('_a', '_b'), 'act3autochess_equip_acarm137_global_buff');
-  const low = fight({ items: [A('4_11').replace('_a', '_b')], foes: [], op: { skill: { spCost: 4, duration: 5, initSp: 0 } } });
+  const low = fight({
+    items: [A('4_11').replace('_a', '_b')],
+    foes: [],
+    op: { skill: { spCost: 4, duration: 5, initSp: 0 } },
+  });
   low.step(1);
   assert.equal(unit(low).skill.spCost, g.sp_cost_min);
   const mid = fight({ items: [A('4_11')], foes: [], op: { skill: { spCost: 4, duration: 5, initSp: 0 } } });
@@ -269,7 +326,8 @@ test('可靠怀表: skill cost scale and floor, ASPD fraction while the skill is
 test('佣兵名牌: ATK and HP per active bond of the player', () => {
   const p = bb(A('5_08'), 'act3autochess_equip_acarm141_global_buff');
   const h = fight({
-    items: [A('5_08')], foes: [],
+    items: [A('5_08')],
+    foes: [],
     bondState: {
       deputShip: { count: 2, active: true, tier: 1, layers: 0 },
       yanShip: { count: 2, active: true, tier: 1, layers: 0 },
@@ -423,7 +481,11 @@ test('天马之枪 is only the ATK bonus; 天马之耀 adds true damage and rege
 test('防暴装备 spreads control while the skill is on; 卫护系统 attracts on skill start', () => {
   const riot = bb(A('6_05'), 'act3autochess_equip_acarm145_ability');
   const h = fight({
-    items: [A('6_05')], foes: [[10, 5], [10, 6]],
+    items: [A('6_05')],
+    foes: [
+      [10, 5],
+      [10, 6],
+    ],
   });
   forceRng(h, 0);
   h.step(1);
@@ -435,7 +497,13 @@ test('防暴装备 spreads control while the skill is on; 卫护系统 attracts 
   assert.ok(spread, 'spread');
   assert.ok(spread.timeLeft >= riot.ab_buff_duration - 0.05);
   const pull = bb(A('6_06'), 'act3autochess_equip_acarm148_global_buff');
-  const h2 = fight({ items: [A('6_06')], foes: [[10, 5], [10, 8]] });
+  const h2 = fight({
+    items: [A('6_06')],
+    foes: [
+      [10, 5],
+      [10, 8],
+    ],
+  });
   h2.step(1);
   const u2 = unit(h2);
   assert.equal(u2.skill.activate('test', { free: true }), true);
@@ -467,7 +535,10 @@ test('changed battle items read the regulation blackboard', () => {
     const h = fight({ items: [id], foes: [[10, 5]] });
     h.step(1);
     assert.equal(unit(h).s.res, 10 + res);
-    assert.ok(h.runUntil(() => h.enemies()[0].findBuff('silence'), 4), id);
+    assert.ok(
+      h.runUntil(() => h.enemies()[0].findBuff('silence'), 4),
+      id,
+    );
     close(h.enemies()[0].findBuff('silence').timeLeft, silence, `${id} silence`, 0.2);
   }
   for (const id of quals(A('3_05'))) {
@@ -478,7 +549,10 @@ test('changed battle items read the regulation blackboard', () => {
     const blocked = fight({
       foes: [[10, 8]],
       ops: { t_op: op('t_op'), t_a: op('t_a') },
-      units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }, { chessId: 't_a', row: 10, col: 5 }],
+      units: [
+        { chessId: 't_op', row: 10, col: 4, items: [id] },
+        { chessId: 't_a', row: 10, col: 5 },
+      ],
     });
     blocked.step(1);
     close(unit(blocked).s.maxHp, 2000 * (1 + p.init_max_hp), `${id} blocked`);
@@ -491,7 +565,10 @@ test('changed battle items read the regulation blackboard', () => {
     const pair = fight({
       foes: [],
       ops: { t_op: op('t_op', { bonds: ['yanShip'] }), t_a: op('t_a', { bonds: ['yanShip'] }) },
-      units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }, { chessId: 't_a', row: 10, col: 6 }],
+      units: [
+        { chessId: 't_op', row: 10, col: 4, items: [id] },
+        { chessId: 't_a', row: 10, col: 6 },
+      ],
     });
     pair.step(1);
     const want = each * 2;
@@ -517,9 +594,13 @@ test('changed battle items read the regulation blackboard', () => {
   }
   for (const id of quals(A('4_07'))) {
     const h = fight({
-      items: [id], foes: [],
+      items: [id],
+      foes: [],
       ops: { t_op: op('t_op'), t_a: op('t_a') },
-      units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }, { chessId: 't_a', row: 10, col: 5 }],
+      units: [
+        { chessId: 't_op', row: 10, col: 4, items: [id] },
+        { chessId: 't_a', row: 10, col: 5 },
+      ],
     });
     forceRng(h, 0);
     h.step(1);
@@ -537,7 +618,10 @@ test('changed battle items read the regulation blackboard', () => {
     const stun = bb(id, 'act1autochess_equip_acarm064_global_buff').stun;
     const h = fight({ items: [id], foes: [[10, 5]] });
     h.step(1);
-    assert.ok(h.runUntil(() => h.enemies()[0].findBuff('stun'), 4), id);
+    assert.ok(
+      h.runUntil(() => h.enemies()[0].findBuff('stun'), 4),
+      id,
+    );
     close(h.enemies()[0].findBuff('stun').timeLeft, stun, id, 0.2);
   }
   const arm = bb(A('5_01'), 'attr_common_global_buff');
@@ -670,7 +754,10 @@ test('prep: bench equip, fusion, sell, morph, coins, passbook, dice, documents',
     assert.equal(t2.items[0].id, A('6_12'));
     assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: t2.uid }), OK);
     assert.ok(held(ps).some((p) => p.kind === 'item' && p.id === A('6_12')));
-    assert.equal(m.handle('p_0', { t: 'g.sell', uid: held(ps).find((p) => p.kind === 'item').uid }).error, 'BAD_TARGET');
+    assert.equal(
+      m.handle('p_0', { t: 'g.sell', uid: held(ps).find((p) => p.kind === 'item').uid }).error,
+      'BAD_TARGET',
+    );
   });
   withPrep(6, ({ m, ps, equip }) => {
     const t = give(m, ps, XIA, 'board', [10, 5]);
@@ -710,60 +797,88 @@ test('prep: bench equip, fusion, sell, morph, coins, passbook, dice, documents',
 });
 
 test('人事部记录: special refresh keeps equipment in its row, including empty, sold and frozen slots', () => {
-  for (const level of [1, 5, 6]) for (const state of ['open', 'empty', 'sold', 'frozen']) {
-    const h = makeMatch({ mode: 'coop', modeId: 'mode_multi_abyss', difficulty: 'ABYSS', humans: 4,
-      seed: level * 13, registry: REG, fake: true, data: V3 }).start();
-    try {
-      h.toPrep(1, { band: 'band_mess' });
-      const { m } = h, ps = h.ps('p_0');
-      ps.funds = 100;
-      while (ps.shop.level < level) assert.deepEqual(m.handle('p_0', { t: 'g.levelUp' }), OK);
-      ps.rollShop();
-      const layout = { ...ps.shop.layout }, itemIndex = layout.chess;
-      ps.shop.slots[itemIndex] = state === 'empty' ? null
-        : slot('item', A('1_02'), { sold: state === 'sold', frozen: state === 'frozen' });
-      const previous = ps.shop.slots.slice();
-      const carrier = give(m, ps, XIA, 'hand'), item = giveItem(m, ps, A('5_09'));
-      const funds = ps.funds, refreshes = ps.stats.refreshes, free = ps.shop.freeRefreshes;
-      assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: item.uid, targetUid: carrier.uid }), OK);
-      const shop = ps.privateView().shop;
-      assert.deepEqual(shop.layout, layout);
-      assert.equal(shop.slots.length, layout.chess + layout.item);
-      shop.slots.forEach((s, i) => {
-        assert.ok(s, `${level}/${state}: slot ${i} filled`);
-        assert.notEqual(ps.shop.slots[i], previous[i], 'every slot is rolled anew');
-        assert.equal(s.kind, i < itemIndex ? 'chess' : 'item');
-        const rec = s.kind === 'chess' ? ps.gd.chess(s.id) : ps.gd.item(s.id);
-        assert.ok(rec && rec.tier <= level, `${s.kind} ${s.id} respects the shop level`);
-        assert.equal(s.basePrice, s.kind === 'chess' ? ps.gd.chessPrice(s.id) : ps.gd.itemPrice(s.id));
-        assert.equal(s.sold, false);
-        assert.equal(s.frozen, false);
-      });
-      assert.ok(ps.gd.shopItemsByTier[ps.gd.item(shop.slots[itemIndex].id).tier].includes(shop.slots[itemIndex].id));
-      assert.equal(ps.funds, funds, 'no manual refresh payment');
-      assert.equal(ps.stats.refreshes, refreshes, 'no manual refresh event');
-      assert.equal(ps.shop.freeRefreshes, free);
-      assert.equal(ps.find(item.uid), null, 'record consumed');
-      assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: itemIndex }), OK, 'equipment can be bought at its original index');
-      assert.equal(ps.shop.slots[itemIndex].sold, true);
-      assert.ok([...ps.hand, ...ps.temp].some(p => p?.kind === 'item' && ps.gd.baseIdOf(p.id) === ps.gd.baseIdOf(shop.slots[itemIndex].id)));
-      assert.equal(m.errorCount, 0);
-    } finally { h.m.dispose(); }
-  }
+  for (const level of [1, 5, 6])
+    for (const state of ['open', 'empty', 'sold', 'frozen']) {
+      const h = makeMatch({
+        mode: 'coop',
+        modeId: 'mode_multi_abyss',
+        difficulty: 'ABYSS',
+        humans: 4,
+        seed: level * 13,
+        registry: REG,
+        fake: true,
+        data: V3,
+      }).start();
+      try {
+        h.toPrep(1, { band: 'band_mess' });
+        const { m } = h,
+          ps = h.ps('p_0');
+        ps.funds = 100;
+        while (ps.shop.level < level) assert.deepEqual(m.handle('p_0', { t: 'g.levelUp' }), OK);
+        ps.rollShop();
+        const layout = { ...ps.shop.layout },
+          itemIndex = layout.chess;
+        ps.shop.slots[itemIndex] =
+          state === 'empty' ? null : slot('item', A('1_02'), { sold: state === 'sold', frozen: state === 'frozen' });
+        const previous = ps.shop.slots.slice();
+        const carrier = give(m, ps, XIA, 'hand'),
+          item = giveItem(m, ps, A('5_09'));
+        const funds = ps.funds,
+          refreshes = ps.stats.refreshes,
+          free = ps.shop.freeRefreshes;
+        assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: item.uid, targetUid: carrier.uid }), OK);
+        const shop = ps.privateView().shop;
+        assert.deepEqual(shop.layout, layout);
+        assert.equal(shop.slots.length, layout.chess + layout.item);
+        shop.slots.forEach((s, i) => {
+          assert.ok(s, `${level}/${state}: slot ${i} filled`);
+          assert.notEqual(ps.shop.slots[i], previous[i], 'every slot is rolled anew');
+          assert.equal(s.kind, i < itemIndex ? 'chess' : 'item');
+          const rec = s.kind === 'chess' ? ps.gd.chess(s.id) : ps.gd.item(s.id);
+          assert.ok(rec && rec.tier <= level, `${s.kind} ${s.id} respects the shop level`);
+          assert.equal(s.basePrice, s.kind === 'chess' ? ps.gd.chessPrice(s.id) : ps.gd.itemPrice(s.id));
+          assert.equal(s.sold, false);
+          assert.equal(s.frozen, false);
+        });
+        assert.ok(ps.gd.shopItemsByTier[ps.gd.item(shop.slots[itemIndex].id).tier].includes(shop.slots[itemIndex].id));
+        assert.equal(ps.funds, funds, 'no manual refresh payment');
+        assert.equal(ps.stats.refreshes, refreshes, 'no manual refresh event');
+        assert.equal(ps.shop.freeRefreshes, free);
+        assert.equal(ps.find(item.uid), null, 'record consumed');
+        assert.deepEqual(
+          m.handle('p_0', { t: 'g.buy', slot: itemIndex }),
+          OK,
+          'equipment can be bought at its original index',
+        );
+        assert.equal(ps.shop.slots[itemIndex].sold, true);
+        assert.ok(
+          [...ps.hand, ...ps.temp].some(
+            (p) => p?.kind === 'item' && ps.gd.baseIdOf(p.id) === ps.gd.baseIdOf(shop.slots[itemIndex].id),
+          ),
+        );
+        assert.equal(m.errorCount, 0);
+      } finally {
+        h.m.dispose();
+      }
+    }
 });
 
 test('人事部记录: an exhausted equipment pool leaves an empty equipment slot, not an extra operator', () => {
   withPrep(24, ({ m, ps, equip }) => {
     ps.shop.level = 5;
     ps.rollShop();
-    const carrier = give(m, ps, XIA, 'hand'), item = giveItem(m, ps, A('5_09'));
+    const carrier = give(m, ps, XIA, 'hand'),
+      item = giveItem(m, ps, A('5_09'));
     const canGain = m.itemPool.canGain;
     m.itemPool.canGain = () => false;
-    try { assert.deepEqual(equip(item, carrier), OK); }
-    finally { m.itemPool.canGain = canGain; }
+    try {
+      assert.deepEqual(equip(item, carrier), OK);
+    } finally {
+      m.itemPool.canGain = canGain;
+    }
     assert.deepEqual(ps.shop.layout, { chess: 5, item: 1 });
     assert.equal(ps.shop.slots[5], null);
-    assert.ok(ps.shop.slots.slice(0, 5).every(s => s?.kind === 'chess'));
+    assert.ok(ps.shop.slots.slice(0, 5).every((s) => s?.kind === 'chess'));
   });
 });
 
@@ -787,7 +902,10 @@ test('prep: passbook, dice, documents, dolls, letter, identity, pager, beacon, m
   withPrep(9, ({ m, ps, equip }) => {
     const t = give(m, ps, XIA, 'hand');
     // a strategy with a 指令 (band_upgrade): the dice opens its 3-card replacement draft (bandCommands.js)
-    ps.bandId = 'band_upgrade'; ps.commandDrafts = []; ps.recompute(); beginCommandPrep(ps);
+    ps.bandId = 'band_upgrade';
+    ps.commandDrafts = [];
+    ps.recompute();
+    beginCommandPrep(ps);
     const die = giveItem(m, ps, A('5_06'));
     assert.deepEqual(equip(die, t), OK);
     assert.equal(ps.commandDrafts.length, 1);
@@ -917,7 +1035,9 @@ test('prep: passbook, dice, documents, dolls, letter, identity, pager, beacon, m
     const t = give(m, ps, XIA, 'hand');
     const before = chessHeld(ps).map((p) => p.id);
     assert.deepEqual(equip(giveItem(m, ps, A('5_03')), t), OK);
-    const added = chessHeld(ps).map((p) => p.id).filter((id) => !before.includes(id) || id !== XIA);
+    const added = chessHeld(ps)
+      .map((p) => p.id)
+      .filter((id) => !before.includes(id) || id !== XIA);
     assert.ok(chessHeld(ps).length >= before.length);
     for (const p of chessHeld(ps)) {
       if (before.includes(p.id) && p.id === XIA) continue;

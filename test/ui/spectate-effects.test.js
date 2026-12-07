@@ -26,17 +26,22 @@ const { data } = await import('../../public/js/data.js');
 await data.loadAll('effects', 'bands', 'assets');
 const { spectateEffects } = await import('../../public/js/battle/observe.js');
 
-describe('spectateEffects — the watched battle\'s effects column from the spec', () => {
-  const spec = { players: [
-    { playerId: 'p1', playerEffects: [
-      { id: 'aceffect_band_21', source: 'band' },            // 华法琳【重点监护】
-      { id: 'aceffect_char_1', source: 'choice', counter: 2 },
-      { id: 'effect_not_in_data', source: 'team' },
-    ] },
-    { playerId: 'p2', playerEffects: [] },
-  ] };
+describe("spectateEffects — the watched battle's effects column from the spec", () => {
+  const spec = {
+    players: [
+      {
+        playerId: 'p1',
+        playerEffects: [
+          { id: 'aceffect_band_21', source: 'band' }, // 华法琳【重点监护】
+          { id: 'aceffect_char_1', source: 'choice', counter: 2 },
+          { id: 'effect_not_in_data', source: 'team' },
+        ],
+      },
+      { playerId: 'p2', playerEffects: [] },
+    ],
+  };
 
-  test('the single member\'s playerEffects resolved: band via bands.json, the rest via effects.json', () => {
+  test("the single member's playerEffects resolved: band via bands.json, the rest via effects.json", () => {
     const out = spectateEffects(spec, ['p1']);
     assert.ok(Array.isArray(out) && out.length === 3);
     assert.deepEqual([out[0].name, out[0].iconKind, out[0].iconId], ['重点监护', 'band', 'icon_bldsk']);
@@ -53,18 +58,24 @@ describe('spectateEffects — the watched battle\'s effects column from the spec
     assert.deepEqual(spectateEffects(spec, ['p2']), [], 'an empty list stays a list (empty column)');
   });
 
-  test('wiring: the runner derives it for replica fields, the game screen prefers the field\'s list (source)', () => {
+  test("wiring: the runner derives it for replica fields, the game screen prefers the field's list (source)", () => {
     assert.match(read('public/js/battle/runner.js'), /effects: spectateEffects\(e\.spec, e\.members\)/);
     assert.match(read('public/js/battle/runner.js'), /import \{ spectateEffects \} from '\.\/observe\.js'/);
-    assert.match(read('public/js/screens/game.js'), /watchingOther && field \? \(field\.effects \?\? null\) : priv\?\.effects/);
+    assert.match(
+      read('public/js/screens/game.js'),
+      /watchingOther && field \? \(field\.effects \?\? null\) : priv\?\.effects/,
+    );
   });
 });
 
-
 test('Chiave counters come from the watched player and stay absent on ambiguous pair fields', () => {
   const record = data.lookup('bands', 'band_chiave');
-  const make = (playerId, current) => ({ playerId, bandId: record.bandId, playerEffects: [],
-    bandProgress: { progress: { current, total: 6 }, roundProgress: { current: 0, total: 2 } } });
+  const make = (playerId, current) => ({
+    playerId,
+    bandId: record.bandId,
+    playerEffects: [],
+    bandProgress: { progress: { current, total: 6 }, roundProgress: { current: 0, total: 2 } },
+  });
   const spec = { players: [make('own', 5), make('other', 2)] };
   const out = spectateEffects(spec, ['other']);
   assert.equal(out.length, 1);

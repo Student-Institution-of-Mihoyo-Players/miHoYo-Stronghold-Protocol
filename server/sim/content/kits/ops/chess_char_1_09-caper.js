@@ -15,18 +15,28 @@ export default {
     const t = talentBb(chess, 0);
     const near = num(traitBb(chess).atk_scale, 1);
     return {
-      skill: { kind: 'duration', mods: { atkPct: num(bb.atk) }, attack: { hits: Math.max(1, Math.floor(num(bb.cnt, 1))) } },
-      skills: { skchr_caper_1: { kind: 'instant', attack: { atkScale: num(skillBbOf(chess, 'skchr_caper_1').atk_scale, 1) } } },
-      talents: [{ install(battle, unit) {
-        onHitBy(battle, unit, ({ target, dmg }) => {
-          if (!dmg.isAttack) return;
-          if (near !== 1 && cheb(unit, target) <= 1) dmg.amount *= near;
-          if (!dmg.isSplash && num(t.prob) > 0 && battle.rng.chance(num(t.prob))) {
-            dmg.amount *= num(t.atk_scale, 1);
-            battle.fx('crit', { x: target.x, y: target.y, id: unit.id });
-          }
-        });
-      } }],
+      skill: {
+        kind: 'duration',
+        mods: { atkPct: num(bb.atk) },
+        attack: { hits: Math.max(1, Math.floor(num(bb.cnt, 1))) },
+      },
+      skills: {
+        skchr_caper_1: { kind: 'instant', attack: { atkScale: num(skillBbOf(chess, 'skchr_caper_1').atk_scale, 1) } },
+      },
+      talents: [
+        {
+          install(battle, unit) {
+            onHitBy(battle, unit, ({ target, dmg }) => {
+              if (!dmg.isAttack) return;
+              if (near !== 1 && cheb(unit, target) <= 1) dmg.amount *= near;
+              if (!dmg.isSplash && num(t.prob) > 0 && battle.rng.chance(num(t.prob))) {
+                dmg.amount *= num(t.atk_scale, 1);
+                battle.fx('crit', { x: target.x, y: target.y, id: unit.id });
+              }
+            });
+          },
+        },
+      ],
     };
   },
 };

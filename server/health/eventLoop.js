@@ -45,7 +45,13 @@ const ms = (ns) => Math.round((ns / 1e6) * 10) / 10;
  *   min: number, max: number, mean: number }} [opts.histogram] the delay histogram (injectable for tests)
  * @param {() => object} [opts.counts] the hall counts reported with each window
  */
-export function createEventLoopSampler({ log = console, windowMs, keep = LOOP_LOG_MAX, histogram, counts = null } = {}) {
+export function createEventLoopSampler({
+  log = console,
+  windowMs,
+  keep = LOOP_LOG_MAX,
+  histogram,
+  counts = null,
+} = {}) {
   const settings = eventLoopSettings();
   const window = windowMs ?? settings.windowMs;
   const maxLines = Math.max(1, Math.min(LOOP_LOG_MAX, keep));
@@ -85,31 +91,52 @@ export function createEventLoopSampler({ log = console, windowMs, keep = LOOP_LO
   function report(extra = null) {
     const countsNow = counts ? counts() : null;
     const { cpu, mem } = usage();
-    const record = { ...snapshot(), ...(countsNow && typeof countsNow === 'object' ? countsNow : {}), ...(extra ?? {}), cpu, mem };
+    const record = {
+      ...snapshot(),
+      ...(countsNow && typeof countsNow === 'object' ? countsNow : {}),
+      ...(extra ?? {}),
+      cpu,
+      mem,
+    };
     recent.push(record);
     if (recent.length > maxLines) recent.splice(0, recent.length - maxLines);
-    log.info?.(`[loop] p50=${record.p50}ms p95=${record.p95}ms p99=${record.p99}ms max=${record.max}ms ` +
-      `samples=${record.samples} cpu=${record.cpu}% mem=${record.mem}MB ` +
-      `rooms=${record.rooms ?? 0} matches=${record.matches ?? 0} humans=${record.humans ?? 0} ` +
-      `spectators=${record.spectators ?? 0} phase=${record.phase ?? 'idle'} rehearsals=${record.rehearsals ?? 0}`);
+    log.info?.(
+      `[loop] p50=${record.p50}ms p95=${record.p95}ms p99=${record.p99}ms max=${record.max}ms ` +
+        `samples=${record.samples} cpu=${record.cpu}% mem=${record.mem}MB ` +
+        `rooms=${record.rooms ?? 0} matches=${record.matches ?? 0} humans=${record.humans ?? 0} ` +
+        `spectators=${record.spectators ?? 0} phase=${record.phase ?? 'idle'} rehearsals=${record.rehearsals ?? 0}`,
+    );
     return record;
   }
 
   return {
-    get running() { return timer != null; },
+    get running() {
+      return timer != null;
+    },
     /** The thread count this sampler needs: it observes the main thread, so it never starts a pool. */
-    stats() { return { pools: 0, windowMs: window, samples: hist.count }; },
-    recent() { return recent.slice(); },
+    stats() {
+      return { pools: 0, windowMs: window, samples: hist.count };
+    },
+    recent() {
+      return recent.slice();
+    },
     snapshot,
     report,
     /** Report one window now (the timer does this on its own; tests and shutdown use it directly). */
-    sampleOnce(extra = null) { return report(extra); },
+    sampleOnce(extra = null) {
+      return report(extra);
+    },
     start() {
       if (timer != null) return;
       hist.enable();
       // Seed the CPU baseline so the first window reports the window's own usage, not the process's lifetime.
-      baseline = (() => { const c = process.cpuUsage(); return { at: Date.now(), user: c.user, system: c.system }; })();
-      timer = setInterval(() => { report(); }, window);
+      baseline = (() => {
+        const c = process.cpuUsage();
+        return { at: Date.now(), user: c.user, system: c.system };
+      })();
+      timer = setInterval(() => {
+        report();
+      }, window);
       timer.unref?.();
     },
     stop() {
@@ -118,7 +145,9 @@ export function createEventLoopSampler({ log = console, windowMs, keep = LOOP_LO
       timer = null;
       hist.disable();
     },
-    close() { this.stop(); },
+    close() {
+      this.stop();
+    },
   };
 }
 

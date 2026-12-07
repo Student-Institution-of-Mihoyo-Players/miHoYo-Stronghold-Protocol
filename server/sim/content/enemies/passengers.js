@@ -23,7 +23,12 @@ const CAMEL_SPEED_FLOOR = 0.1;
 function resetRoute(e, legs) {
   e.route = {
     legs: legs.map((leg) => ({ ...leg })),
-    legIdx: 0, pts: null, ptIdx: 0, suffix: null, version: -1, waitLeft: null,
+    legIdx: 0,
+    pts: null,
+    ptIdx: 0,
+    suffix: null,
+    version: -1,
+    waitLeft: null,
   };
 }
 
@@ -129,11 +134,14 @@ export function passengerBus(ab, camel = false) {
         // One replaced buff, so the cuts add: mul = max(0, 1 + n·bus.move_speed), not 0.8^n.
         // At 0 passengers the factor is 1 (no slow). The 0.1 floor is mem.moveSpeedFloor, after every other mul.
         b.addBuff(e, {
-          key: 'ab:busSpeed', persist: true,
+          key: 'ab:busSpeed',
+          persist: true,
           mods: { moveMul: Math.max(0, 1 + speed * a.seats) },
         });
       }
     },
-    death(c, b, e, a) { unload(b, e, a); },
+    death(c, b, e, a) {
+      unload(b, e, a);
+    },
   };
 }

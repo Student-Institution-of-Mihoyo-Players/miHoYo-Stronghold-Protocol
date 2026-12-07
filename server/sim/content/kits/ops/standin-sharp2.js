@@ -25,7 +25,8 @@ export default {
   // 的法术附加伤害": arts damage). [ASSUMED] the client shows the loss in the 流失 (true-damage) colour, it follows a
   // fully shielded hit too (damage was output), and it stops when she leaves the field (a shot landing after that).
   char_617_sharp2: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const magic = num(moduleBb(chess).magic_atk_scale, 0);
     const b1 = skillRec(chess, S1)?.bb ?? {};
     return {
@@ -38,19 +39,44 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { statBuff(battle, unit, 'sharp2:t1', { atkPct: num(t0.atk), dodgeArts: num(t0.prob) }); } },
-        { install(battle, unit) {
-          const cnt = Math.max(1, Math.floor(num(t1.cnt, 2)));
-          toggleBuff(battle, unit, 'sharp2:t2', () => battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile).length >= cnt, { aspd: num(t1.attack_speed) });
-        } },
+        {
+          install(battle, unit) {
+            statBuff(battle, unit, 'sharp2:t1', { atkPct: num(t0.atk), dodgeArts: num(t0.prob) });
+          },
+        },
+        {
+          install(battle, unit) {
+            const cnt = Math.max(1, Math.floor(num(t1.cnt, 2)));
+            toggleBuff(
+              battle,
+              unit,
+              'sharp2:t2',
+              () => battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile).length >= cnt,
+              { aspd: num(t1.attack_speed) },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         if (!(magic > 0)) return;
-        battle.on('damaged', (c) => {
-          const e = c.target;
-          if (c.source !== unit || !unit.alive || !unit.deployed || !e || e.side !== 'enemy' || isHpLoss(c.dmg) || !hasHp(e)) return;
-          battle.loseHp(e, unit.s.atk * magic, { source: unit, tags: ['module', 'sharp2:lorx'] });
-        }, { owner: unit });
+        battle.on(
+          'damaged',
+          (c) => {
+            const e = c.target;
+            if (
+              c.source !== unit ||
+              !unit.alive ||
+              !unit.deployed ||
+              !e ||
+              e.side !== 'enemy' ||
+              isHpLoss(c.dmg) ||
+              !hasHp(e)
+            )
+              return;
+            battle.loseHp(e, unit.s.atk * magic, { source: unit, tags: ['module', 'sharp2:lorx'] });
+          },
+          { owner: unit },
+        );
       },
     };
   },

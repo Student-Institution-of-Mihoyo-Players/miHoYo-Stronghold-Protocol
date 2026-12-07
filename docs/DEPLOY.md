@@ -5,13 +5,13 @@ Run all commands from the project root. When troubleshooting, run `node tools/do
 
 ## 0. Resource Requirements
 
-| Resource | Notes |
-|---|---|
-| Server CPU | Combat simulates inside each player's browser (`DESIGN §14`), while the server manages rounds, economy, and verification; baseline measurement without P2P: **~1 ms CPU per room per combat round**. P2P relay adds snapshot signing overhead while preserving WebSocket watchdog re-sends. AI teammate / disconnected player fields simulate on the server: 3 AI fields take ~0.2–0.5s CPU at combat start on a dev machine, or a few seconds on a low-power host (sliced into 8 ms chunks so other rooms never stall). `SP_VERIFY=all` re-simulates every human battle and increases CPU substantially; keep `off` or `sample` on low-power hosts. AI placement rehearsal also uses CPU; vanilla rooms can set `SP_BOT_REHEARSAL=host` to offload rehearsal to the host's browser (see below). |
-| Server RAM | ~100 MB idle, plus a few MB per active match. |
-| Network | ~0.25 MB downstream per round in a 4-player match (`DESIGN §14`; since `0.2.6`, WebSocket frames >= 1 KB use permessage-deflate, cutting single-match server traffic from 173 KB to 60 KB). First launch fetches required images / Spine models / audio on demand (cached by the browser afterward); slow tunnels make the very first load slower. Since `0.2.6`, the server background-hashes assets at startup (1–20s initial pass, then size/mtime checks) and appends content hashes to manifest URLs so browsers cache art/audio for 1 year and only re-fetch modified files after server updates (`/.cache/asset-hashes.json`, or in-memory on read-only containers). |
-| Disk | ~720 MB assets (`public/assets`, including ~65 MB CN, ~85 MB JP, ~71 MB EN, ~80 MB KR, and ~18 MB regional operator voices) + ~125 MB deps (`node_modules`; ~65 MB runtime-only in bundles); optional local extraction adds ~40 MB (`.venv-extract`) + ~330 MB (board textures, official scenes, official VFX; Section 6). Full bundle extracted: ~1.16 GB. |
-| Player Devices | Modern WebGL browser (Chrome / Edge / Firefox / Safari), desktop or mobile/tablet (landscape). Older devices can lower quality in Settings or open `/?board=2d`. |
+| Resource       | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server CPU     | Combat simulates inside each player's browser (`DESIGN §14`), while the server manages rounds, economy, and verification; baseline measurement without P2P: **~1 ms CPU per room per combat round**. P2P relay adds snapshot signing overhead while preserving WebSocket watchdog re-sends. AI teammate / disconnected player fields simulate on the server: 3 AI fields take ~0.2–0.5s CPU at combat start on a dev machine, or a few seconds on a low-power host (sliced into 8 ms chunks so other rooms never stall). `SP_VERIFY=all` re-simulates every human battle and increases CPU substantially; keep `off` or `sample` on low-power hosts. AI placement rehearsal also uses CPU; vanilla rooms can set `SP_BOT_REHEARSAL=host` to offload rehearsal to the host's browser (see below). |
+| Server RAM     | ~100 MB idle, plus a few MB per active match.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Network        | ~0.25 MB downstream per round in a 4-player match (`DESIGN §14`; since `0.2.6`, WebSocket frames >= 1 KB use permessage-deflate, cutting single-match server traffic from 173 KB to 60 KB). First launch fetches required images / Spine models / audio on demand (cached by the browser afterward); slow tunnels make the very first load slower. Since `0.2.6`, the server background-hashes assets at startup (1–20s initial pass, then size/mtime checks) and appends content hashes to manifest URLs so browsers cache art/audio for 1 year and only re-fetch modified files after server updates (`/.cache/asset-hashes.json`, or in-memory on read-only containers).                                                                                                                      |
+| Disk           | ~720 MB assets (`public/assets`, including ~65 MB CN, ~85 MB JP, ~71 MB EN, ~80 MB KR, and ~18 MB regional operator voices) + ~125 MB deps (`node_modules`; ~65 MB runtime-only in bundles); optional local extraction adds ~40 MB (`.venv-extract`) + ~330 MB (board textures, official scenes, official VFX; Section 6). Full bundle extracted: ~1.16 GB.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Player Devices | Modern WebGL browser (Chrome / Edge / Firefox / Safari), desktop or mobile/tablet (landscape). Older devices can lower quality in Settings or open `/?board=2d`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Rooms and matches reside strictly in memory (no database or disk match saves). Restarting the server terminates all running matches (including Solo runs normally resumable for 24 hours). Installed/created plugins, `plugins/config.json`, and Studio keys persist on disk — back up `plugins/` as needed.
 
@@ -36,7 +36,7 @@ Rooms and matches reside strictly in memory (no database or disk match saves). R
      ```powershell
      git clone https://github.com/Student-Institution-of-Mihoyo-Players/MiHoYo-Stronghold-Protocol.git C:\Stronghold-Protocol
      ```
-3. Double-click `C:\Stronghold-Protocol\scripts\start-windows.bat`. On first launch it runs `npm ci`, copies vendor libs, downloads missing assets (~720 MB for lite/source), asks whether to extract local *Arknights* client textures if detected, and launches the server + browser.
+3. Double-click `C:\Stronghold-Protocol\scripts\start-windows.bat`. On first launch it runs `npm ci`, copies vendor libs, downloads missing assets (~720 MB for lite/source), asks whether to extract local _Arknights_ client textures if detected, and launches the server + browser.
 4. Note the LAN URL printed in the window (e.g. `http://192.168.1.23:3000`) and verify from another device. Close the window to stop.
 
 Equivalent manual steps: `npm ci`, `node tools/setup.mjs`, `npm start`.
@@ -98,14 +98,14 @@ powershell -ExecutionPolicy Bypass -File scripts\install-service-windows.ps1
 
 This runs `tools/setup.mjs`, writes settings to `scripts\service.env.cmd`, registers Scheduled Task **StrongholdProtocol** (starts as SYSTEM 20s after boot without login, auto-restarts 5s after exit), adds the firewall rule, starts immediately, and prints status. Logs rotate at 10 MB in `logs\server.log`.
 
-| Action | Flags after `install-service-windows.ps1` |
-|---|---|
-| Custom port / flags | `-Port 8080`, `-Verify sample`, `-Combat server`, `-BindHost 127.0.0.1` (reverse proxy only) |
-| Allow Public network profile | `-AllowPublicNetwork` (sometimes needed if Tailscale virtual adapter registers as Public) |
-| Status & recent logs | `-Status` |
-| Restart (after update) | `-Restart` |
-| Stop | `-Stop` |
-| Uninstall | `-Uninstall` (removes scheduled task, firewall rule, and `service.env.cmd`) |
+| Action                       | Flags after `install-service-windows.ps1`                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Custom port / flags          | `-Port 8080`, `-Verify sample`, `-Combat server`, `-BindHost 127.0.0.1` (reverse proxy only) |
+| Allow Public network profile | `-AllowPublicNetwork` (sometimes needed if Tailscale virtual adapter registers as Public)    |
+| Status & recent logs         | `-Status`                                                                                    |
+| Restart (after update)       | `-Restart`                                                                                   |
+| Stop                         | `-Stop`                                                                                      |
+| Uninstall                    | `-Uninstall` (removes scheduled task, firewall rule, and `service.env.cmd`)                  |
 
 Also disable sleep on AC power so the host stays reachable: `powercfg /change standby-timeout-ac 0`.
 
@@ -156,23 +156,23 @@ On macOS/Linux, extract with `unzip -o Stronghold-Protocol-v<version>-update.zip
 
 Listens on **TCP 3000** by default. Pass `--port 3001` or set `PORT` to change it. To pin an Alliance Key on a private server, pass `--room-code ARK1` (`npm start -- --room-code ARK1`); this lasts for the current process only.
 
-| Env Variable | Default | Description |
-|---|---|---|
-| `PORT` | `3000` | Listening port |
-| `HOST` | `::` | Bind address (`::` dual-stack IPv6+IPv4; `0.0.0.0` IPv4 only; `127.0.0.1` loopback behind reverse proxy) |
-| `SP_COMBAT` | `client` | `client`: players simulate combat locally in-browser (minimal server CPU); `server`: server simulates & streams |
-| `SP_VERIFY` | `off` | Server re-verification of client combat results: `off` / `sample` (~1/8) / `all` (higher CPU) |
-| `SP_BOT_REHEARSAL` | unset (server) | `host`: lets room host's browser rehearse AI teammate placements in a Worker; unset/`server` stays on server. Gameplay-plugin rooms stay on server |
-| `SP_P2P` | unset (off) | Set `1`/`true` to relay signed public state (`m.public`) over WebRTC in Team rooms with WebSocket watchdog fallback ([docs/DEPLOY.md §2.6](#26-p2p-public-state-relay-optional-off-by-default)) |
-| `SP_P2P_ICE_SERVERS` | `[]` | Optional STUN/TURN JSON array when `SP_P2P` is enabled ([docs/DEPLOY.md §2.6](#26-p2p-public-state-relay-optional-off-by-default)) |
-| `TRUST_PROXY` | `auto` | Trust `X-Forwarded-For`: `auto` (loopback/LAN proxies only), `1` (always), `0` (never) |
-| `DEBUG` | empty | Set non-empty for verbose logs |
-| `SP_NO_BROWSER` | empty | Set `1` to prevent launcher scripts from opening a browser automatically |
-| `SP_BOT_EMOTES` | empty | AI teammate reactive emotes during matches; set `0` to disable globally |
-| `SP_ASSET_INDEX` | empty | Content-hashed asset URLs for long-term browser caching (enabled by default since `0.2.6`, cached in `.cache/asset-hashes.json`); set `0` to disable |
-| `SP_VERSIONS` | unset (all 5 official versions enabled) | Restrict enabled official versions (`act2autochess` hides the version picker; or comma-separated IDs like `act1autochess,act2autochess@V2_1`). `SP_VERSION_DEFAULT` sets default; `SP_MAX_VERSION_HOSTS` caps child processes. See [DEPLOY.md](DEPLOY.md) §11 |
-| `SP_BOT_STRATEGY_SEATS` | unset | Per-seat AI strategy overrides: comma-separated `seat:id` (`0–3`), e.g. `1:ioleta,3:adaptive`; validated on startup. See [BOT_STRATEGIES.md](BOT_STRATEGIES.md) |
-| `SP_BOT_STRATEGY` / `SP_EXTERNAL_AI_*` / `SP_LLM_*` | unset (built-in AI) | External AI & advisor modes are dev-branch only; release bundles and Docker images ignore them and log one notice. See [DEPLOY.md](DEPLOY.md) |
+| Env Variable                                        | Default                                 | Description                                                                                                                                                                                                                                                   |
+| --------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                              | `3000`                                  | Listening port                                                                                                                                                                                                                                                |
+| `HOST`                                              | `::`                                    | Bind address (`::` dual-stack IPv6+IPv4; `0.0.0.0` IPv4 only; `127.0.0.1` loopback behind reverse proxy)                                                                                                                                                      |
+| `SP_COMBAT`                                         | `client`                                | `client`: players simulate combat locally in-browser (minimal server CPU); `server`: server simulates & streams                                                                                                                                               |
+| `SP_VERIFY`                                         | `off`                                   | Server re-verification of client combat results: `off` / `sample` (~1/8) / `all` (higher CPU)                                                                                                                                                                 |
+| `SP_BOT_REHEARSAL`                                  | unset (server)                          | `host`: lets room host's browser rehearse AI teammate placements in a Worker; unset/`server` stays on server. Gameplay-plugin rooms stay on server                                                                                                            |
+| `SP_P2P`                                            | unset (off)                             | Set `1`/`true` to relay signed public state (`m.public`) over WebRTC in Team rooms with WebSocket watchdog fallback ([docs/DEPLOY.md §2.6](#26-p2p-public-state-relay-optional-off-by-default))                                                               |
+| `SP_P2P_ICE_SERVERS`                                | `[]`                                    | Optional STUN/TURN JSON array when `SP_P2P` is enabled ([docs/DEPLOY.md §2.6](#26-p2p-public-state-relay-optional-off-by-default))                                                                                                                            |
+| `TRUST_PROXY`                                       | `auto`                                  | Trust `X-Forwarded-For`: `auto` (loopback/LAN proxies only), `1` (always), `0` (never)                                                                                                                                                                        |
+| `DEBUG`                                             | empty                                   | Set non-empty for verbose logs                                                                                                                                                                                                                                |
+| `SP_NO_BROWSER`                                     | empty                                   | Set `1` to prevent launcher scripts from opening a browser automatically                                                                                                                                                                                      |
+| `SP_BOT_EMOTES`                                     | empty                                   | AI teammate reactive emotes during matches; set `0` to disable globally                                                                                                                                                                                       |
+| `SP_ASSET_INDEX`                                    | empty                                   | Content-hashed asset URLs for long-term browser caching (enabled by default since `0.2.6`, cached in `.cache/asset-hashes.json`); set `0` to disable                                                                                                          |
+| `SP_VERSIONS`                                       | unset (all 5 official versions enabled) | Restrict enabled official versions (`act2autochess` hides the version picker; or comma-separated IDs like `act1autochess,act2autochess@V2_1`). `SP_VERSION_DEFAULT` sets default; `SP_MAX_VERSION_HOSTS` caps child processes. See [DEPLOY.md](DEPLOY.md) §11 |
+| `SP_BOT_STRATEGY_SEATS`                             | unset                                   | Per-seat AI strategy overrides: comma-separated `seat:id` (`0–3`), e.g. `1:ioleta,3:adaptive`; validated on startup. See [BOT_STRATEGIES.md](BOT_STRATEGIES.md)                                                                                               |
+| `SP_BOT_STRATEGY` / `SP_EXTERNAL_AI_*` / `SP_LLM_*` | unset (built-in AI)                     | External AI & advisor modes are dev-branch only; release bundles and Docker images ignore them and log one notice. See [DEPLOY.md](DEPLOY.md)                                                                                                                 |
 
 `--room-code` takes a 4-character alphanumeric code (not persisted across restarts; one active room per key). Fixed keys are easier to guess — use only on private/LAN servers.
 
@@ -335,31 +335,31 @@ volumes:
 
 ## 5. Troubleshooting
 
-| Symptom | Resolution |
-|---|---|
-| Anything unexpected | Run `node tools/doctor.mjs`: checks Node, deps, assets, port conflicts, LAN IPs, firewall, and network category |
-| `EADDRINUSE` / port in use | Another instance or app uses 3000; pass `--port 3001` or stop the conflicting service |
-| Friends cannot connect | Firewall/Private profile (§1.2); share LAN IP rather than `localhost`; check guest Wi-Fi AP isolation; use §2 for remote peers |
-| Placeholder art / no sound | Incomplete asset setup; re-run `node tools/setup.mjs` (inspect `.cache/assets-report.json`; pass `--asset-source=mirror` if GitHub is throttled) |
-| Slow/failing asset downloads | Interrupt and resume anytime; lower concurrency via `node tools/fetch-assets.mjs --concurrency=4` |
-| Missing emotes / text-only guide | Same asset download (`node tools/setup.mjs`); both come from public mirrors (no game client needed) |
-| Local extraction fails | Game runs cleanly with fallbacks (§6); verify client files are downloaded and try Python 3.12 + recreate `.venv-extract` before `node tools/setup.mjs --local` |
-| No 3D board | Needs locally extracted board textures (`node tools/doctor.mjs` checks availability) and WebGL2; copy `public/assets/local/` + `data/local-assets.json` from a matching Full Bundle |
-| `/assets/~<hash>/…` URLs | Normal since `0.2.6` for immutable browser caching; pass `SP_ASSET_INDEX=0` to disable temporarily if suspecting a proxy issue |
-| Inspecting server egress | Open `http://localhost:3000/healthz?traffic=1` from localhost/LAN (`traffic.http` and `traffic.ws`); client Settings -> Report Bug shows per-session `traffic:` summary |
-| Disconnections | Auto-rejoins same seat within 10 min (Team) or 24h (`config.constants.singleReconnectTime` [ASSUMED], Solo) on the same browser; server restarts end active in-memory rooms |
+| Symptom                          | Resolution                                                                                                                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anything unexpected              | Run `node tools/doctor.mjs`: checks Node, deps, assets, port conflicts, LAN IPs, firewall, and network category                                                                     |
+| `EADDRINUSE` / port in use       | Another instance or app uses 3000; pass `--port 3001` or stop the conflicting service                                                                                               |
+| Friends cannot connect           | Firewall/Private profile (§1.2); share LAN IP rather than `localhost`; check guest Wi-Fi AP isolation; use §2 for remote peers                                                      |
+| Placeholder art / no sound       | Incomplete asset setup; re-run `node tools/setup.mjs` (inspect `.cache/assets-report.json`; pass `--asset-source=mirror` if GitHub is throttled)                                    |
+| Slow/failing asset downloads     | Interrupt and resume anytime; lower concurrency via `node tools/fetch-assets.mjs --concurrency=4`                                                                                   |
+| Missing emotes / text-only guide | Same asset download (`node tools/setup.mjs`); both come from public mirrors (no game client needed)                                                                                 |
+| Local extraction fails           | Game runs cleanly with fallbacks (§6); verify client files are downloaded and try Python 3.12 + recreate `.venv-extract` before `node tools/setup.mjs --local`                      |
+| No 3D board                      | Needs locally extracted board textures (`node tools/doctor.mjs` checks availability) and WebGL2; copy `public/assets/local/` + `data/local-assets.json` from a matching Full Bundle |
+| `/assets/~<hash>/…` URLs         | Normal since `0.2.6` for immutable browser caching; pass `SP_ASSET_INDEX=0` to disable temporarily if suspecting a proxy issue                                                      |
+| Inspecting server egress         | Open `http://localhost:3000/healthz?traffic=1` from localhost/LAN (`traffic.http` and `traffic.ws`); client Settings -> Report Bug shows per-session `traffic:` summary             |
+| Disconnections                   | Auto-rejoins same seat within 10 min (Team) or 24h (`config.constants.singleReconnectTime` [ASSUMED], Solo) on the same browser; server restarts end active in-memory rooms         |
 
 ## 6. Local Client Assets (Optional)
 
-`public/assets/local/` and `data/local-assets.json` hold assets extracted from a local *Arknights* PC client (`tools/local-extract`, `DESIGN §13`): run `node tools/setup.mjs --local` (or `--game "<dir-or-StreamingAssets/AB/Windows>"`). Full release bundles include them pre-extracted; Lite/source installs without a client use clean built-in fallbacks:
+`public/assets/local/` and `data/local-assets.json` hold assets extracted from a local _Arknights_ PC client (`tools/local-extract`, `DESIGN §13`): run `node tools/setup.mjs --local` (or `--game "<dir-or-StreamingAssets/AB/Windows>"`). Full release bundles include them pre-extracted; Lite/source installs without a client use clean built-in fallbacks:
 
-| Asset Group | Fallback Without Local Assets |
-|---|---|
-| Official 3D board (textures, models, stage VFX) | 2D procedural board |
-| Official battlefield scenes (11 battlefields, 9 sand-themed; `--scenes` on source/lite) | Procedural metallic tiles on 3D board |
-| Selected official HUD icons & frames (comms/emote frames, pause/replace/loadout/leak UI, module icons) | Clean styled substitutes |
-| Heated / Blaze Originium Slug models | Tinted standard slugs |
-| 39 summon models (Custom Squad summons + Catherine's Crawling Shield / SilverAsh Tempest Eye) | Diamond summon portraits |
+| Asset Group                                                                                                       | Fallback Without Local Assets                                  |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Official 3D board (textures, models, stage VFX)                                                                   | 2D procedural board                                            |
+| Official battlefield scenes (11 battlefields, 9 sand-themed; `--scenes` on source/lite)                           | Procedural metallic tiles on 3D board                          |
+| Selected official HUD icons & frames (comms/emote frames, pause/replace/loadout/leak UI, module icons)            | Clean styled substitutes                                       |
+| Heated / Blaze Originium Slug models                                                                              | Tinted standard slugs                                          |
+| 39 summon models (Custom Squad summons + Catherine's Crawling Shield / SilverAsh Tempest Eye)                     | Diamond summon portraits                                       |
 | Official Battle VFX (`0.3.0`, `extract.py --only fx --fx-set used`, ~8,800 files / ~190 MB, `data/local-fx.json`) | Built-in WebGL effects; Official VFX toggle hidden in Settings |
 
 **Headless Servers**: copy `public/assets/local/`, `data/local-assets.json`, and `data/local-fx.json` from the **exact matching version** of the Full Bundle (`npm run doctor` validates groups and counts automatically). Note that Emotes (`6 × 6`) and the 19-page Guide tutorial images download from public mirrors via `node tools/setup.mjs` (no local client required); to add only the `0.2.0` summon models (`spine/token/<id>`) to an earlier extract, run `tools/local-extract/extract.py --only spine/token` in `.venv-extract`.
@@ -409,15 +409,15 @@ Server owners place plugins in `plugins/<id>/` ([PLUGINS.md](PLUGINS.md) §2) an
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `rooms` | `"host"` (room host picks, default), `"fixed"` (locked to `default`), or `"off"` (vanilla only for rooms; personal client cosmetic plugins unaffected) |
-| `default` | Plugin IDs enabled automatically in new rooms |
-| `allow` | `["*"]` or explicit allowed IDs |
-| `classes` | Enable/disable plugin classes (`cosmetic`, `content`, plus `script` / `trusted` when enabled by mode) |
-| `limits.maxSets` | Max concurrent gameplay content sets (`0–64`, default `4`) |
-| `allowIncompatible` | Allow incompatible version flags in lobby warnings (builder still blocks loading; `DESIGN §32.6` TODO) |
-| `allowDownloadHosts` | Extra host / `host:port` / `[ipv6]:port` allowlist (or `SP_PLUGIN_DOWNLOAD_ALLOW`) for URL installs beyond public HTTPS `:443` |
+| Field                | Meaning                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rooms`              | `"host"` (room host picks, default), `"fixed"` (locked to `default`), or `"off"` (vanilla only for rooms; personal client cosmetic plugins unaffected) |
+| `default`            | Plugin IDs enabled automatically in new rooms                                                                                                          |
+| `allow`              | `["*"]` or explicit allowed IDs                                                                                                                        |
+| `classes`            | Enable/disable plugin classes (`cosmetic`, `content`, plus `script` / `trusted` when enabled by mode)                                                  |
+| `limits.maxSets`     | Max concurrent gameplay content sets (`0–64`, default `4`)                                                                                             |
+| `allowIncompatible`  | Allow incompatible version flags in lobby warnings (builder still blocks loading; `DESIGN §32.6` TODO)                                                 |
+| `allowDownloadHosts` | Extra host / `host:port` / `[ipv6]:port` allowlist (or `SP_PLUGIN_DOWNLOAD_ALLOW`) for URL installs beyond public HTTPS `:443`                         |
 
 - `SP_PLUGINS=off|host|fixed` overrides `config.json`'s `rooms`. Config reloads within ~1s without restart.
 - Gameplay-plugin content sets run in isolated child processes (shared per `cs`; ~0.2s startup, ~117 MB RSS, 768 MB heap cap, 4 max sets, 10m idle timeout, 10s heartbeat watchdog). Avoid `SP_MATCH_HOST=worker` on public servers (a V8 OOM in a worker thread terminates the whole server process). `/healthz` reports active `content.sets`.
@@ -470,13 +470,13 @@ Node 22 `--permission` **does not restrict network access**, and symlinks inside
 
 ## 11. Official Versions (0.3.2+)
 
-The server ships five official game versions: Season 2 Part 2 (`act2autochess`, `data/*.json`), Season 2 Part 1 (`act2autochess@V2_1`), Season 1 Part 2 (`act1autochess`), Season 1 Part 1 (`act1autochess@V1_1`), and *Regulation: Sequence I* (`act3autochess@V3_1`, `0.4.0+`) under `data/versions/`. **All five are enabled by default**, with *Regulation: Sequence I* selected as the lobby default (`shared/versions.js LOBBY_DEFAULT_VERSION`). Setting `SP_VERSIONS=act2autochess` limits the server to Season 2 Part 2 and hides the Lobby version selector (`DESIGN §35.23.11`).
+The server ships five official game versions: Season 2 Part 2 (`act2autochess`, `data/*.json`), Season 2 Part 1 (`act2autochess@V2_1`), Season 1 Part 2 (`act1autochess`), Season 1 Part 1 (`act1autochess@V1_1`), and _Regulation: Sequence I_ (`act3autochess@V3_1`, `0.4.0+`) under `data/versions/`. **All five are enabled by default**, with _Regulation: Sequence I_ selected as the lobby default (`shared/versions.js LOBBY_DEFAULT_VERSION`). Setting `SP_VERSIONS=act2autochess` limits the server to Season 2 Part 2 and hides the Lobby version selector (`DESIGN §35.23.11`).
 
-| Env Variable | Purpose |
-|---|---|
-| `SP_VERSIONS` | `all` (default) or comma-separated version IDs (invalid IDs logged and ignored) |
-| `SP_VERSION_DEFAULT` | Default version for new rooms (defaults to Regulation: Sequence I, else Season 2 Part 2, else first enabled) |
-| `SP_MAX_VERSION_HOSTS` | Max concurrent non-default version child processes (defaults to enabled non-default count, min 1) |
+| Env Variable           | Purpose                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `SP_VERSIONS`          | `all` (default) or comma-separated version IDs (invalid IDs logged and ignored)                              |
+| `SP_VERSION_DEFAULT`   | Default version for new rooms (defaults to Regulation: Sequence I, else Season 2 Part 2, else first enabled) |
+| `SP_MAX_VERSION_HOSTS` | Max concurrent non-default version child processes (defaults to enabled non-default count, min 1)            |
 
 - Non-default versions spawn lazy child processes on their first match (~100+ MB RSS [ASSUMED], 10m idle timeout) and always rehearse AI layouts on the server. Browsers fetch ~5 MB of version data on first selection; `/healthz` adds a `versions` block when non-default versions are active. Programmatic config `startServer({ versions: { enabled, default, maxHosts } })` takes priority over env vars.
 
@@ -490,16 +490,17 @@ Hardcoded defaults can be overridden via env vars (explicit `startServer()` opti
 
 Note that `0` differs by quota scope: **global quotas** (`SP_MAX_ROOMS`, `SP_MAX_CONNECTIONS`) set to `0` reject everything, whereas **per-network** (`_PER_ADDR`) and `SP_MAX_ONLINE` quotas set to `0` mean unlimited.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `SP_MAX_ROOMS` | `1000` | Global max concurrent rooms (`0` = reject all) |
-| `SP_MAX_ROOMS_PER_ADDR` | `16` | Max rooms per client network (`0` = unlimited) |
-| `SP_MAX_MATCHES_PER_ADDR` | `8` | Max active matches per client network (`0` = unlimited) |
-| `SP_MAX_CONNECTIONS` | `2000` | Global concurrent WebSockets (`0` = reject all -> HTTP **503**) |
-| `SP_MAX_CONNECTIONS_PER_ADDR` | `64` | Concurrent sockets per client network (`0` = unlimited -> HTTP **429**) |
-| `SP_MAX_ONLINE` | `0` | Max concurrent authenticated players (`0` = unlimited; rejects new handshakes with "Server full", while reconnect tokens still pass if socket limits allow) |
+| Variable                      | Default | Meaning                                                                                                                                                     |
+| ----------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SP_MAX_ROOMS`                | `1000`  | Global max concurrent rooms (`0` = reject all)                                                                                                              |
+| `SP_MAX_ROOMS_PER_ADDR`       | `16`    | Max rooms per client network (`0` = unlimited)                                                                                                              |
+| `SP_MAX_MATCHES_PER_ADDR`     | `8`     | Max active matches per client network (`0` = unlimited)                                                                                                     |
+| `SP_MAX_CONNECTIONS`          | `2000`  | Global concurrent WebSockets (`0` = reject all -> HTTP **503**)                                                                                             |
+| `SP_MAX_CONNECTIONS_PER_ADDR` | `64`    | Concurrent sockets per client network (`0` = unlimited -> HTTP **429**)                                                                                     |
+| `SP_MAX_ONLINE`               | `0`     | Max concurrent authenticated players (`0` = unlimited; rejects new handshakes with "Server full", while reconnect tokens still pass if socket limits allow) |
 
 Operational notes:
+
 - **503 / 429** occur at WebSocket upgrade for connection caps; `SP_MAX_ONLINE` and `SP_MAX_ROOMS` return protocol errors after `hello`.
 - Per-network accounting relies on `clientAddress()`, which trusts `CF-Connecting-IP` / `X-Real-IP` / `X-Forwarded-For` only when `TRUST_PROXY` allows (do not set `TRUST_PROXY=1` on direct home connections without a proxy).
 - Invalid non-integer or negative values warn and preserve defaults.

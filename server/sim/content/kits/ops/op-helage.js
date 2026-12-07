@@ -44,9 +44,13 @@ const talentAt = (chess, i) => (chess?.talents ?? []).find((t) => t && t.index =
 
 export default {
   char_188_helage: (bb, chess) => {
-    const t0 = talentAt(chess, 0), t1 = talentAt(chess, 1), t2 = talentAt(chess, 2);
+    const t0 = talentAt(chess, 0),
+      t1 = talentAt(chess, 1),
+      t2 = talentAt(chess, 2);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     return {
       skills: {
         [S1]: {
@@ -61,51 +65,86 @@ export default {
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk) },
-          targeting: { rangeExtend: num(b3.ability_range_forward_extend), maxTargets: Math.max(1, Math.floor(num(b3['attack@max_target'], 1))) },
+          targeting: {
+            rangeExtend: num(b3.ability_range_forward_extend),
+            maxTargets: Math.max(1, Math.floor(num(b3['attack@max_target'], 1))),
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 月盈星亏: 坚忍 ASPD up to min_attack_speed, reached at min_hp_ratio HP (linear in the HP lost)
-          const maxAs = num(t0.min_attack_speed), minHp = num(t0.min_hp_ratio);
-          if (!(maxAs > 0) || !(minHp < 1)) return;
-          const key = 'talent:helage:berserk';
-          battle.on('tick', () => {
-            const cur = unit.findBuff(key);
-            if (!up(unit)) { if (cur) battle.removeBuff(unit, key); return; }
-            const v = maxAs * Math.max(0, Math.min(1, (1 - unit.hpRatio) / (1 - minHp)));
-            if (cur && Math.abs((cur.data?.v ?? 0) - v) < 0.05) return;
-            if (v < 0.05) { if (cur) battle.removeBuff(unit, key); return; }
-            battle.addBuff(unit, { key, mods: { aspd: v }, data: { v }, tags: ['talent'] });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 运筹帷幄: 生命回复速度 while blocking nobody; SBL-Y stage 3: or below hp_ratio HP
-          const regen = num(t1.hp_recovery_per_sec);
-          if (regen > 0) toggleBuff(battle, unit, 'talent:helage:regen', () => unit.blocking.length === 0, { hpRegen: regen });
-          const lowHp = num(t2.hp_ratio), lowRegen = num(t2.hp_recovery_per_sec);
-          if (lowRegen > 0 && lowHp > 0) {
-            toggleBuff(battle, unit, 'talent:helage:regenLow', () => unit.blocking.length > 0 && unit.hpRatio < lowHp, { hpRegen: lowRegen });
-          }
-        } },
+        {
+          install(battle, unit) {
+            // 月盈星亏: 坚忍 ASPD up to min_attack_speed, reached at min_hp_ratio HP (linear in the HP lost)
+            const maxAs = num(t0.min_attack_speed),
+              minHp = num(t0.min_hp_ratio);
+            if (!(maxAs > 0) || !(minHp < 1)) return;
+            const key = 'talent:helage:berserk';
+            battle.on(
+              'tick',
+              () => {
+                const cur = unit.findBuff(key);
+                if (!up(unit)) {
+                  if (cur) battle.removeBuff(unit, key);
+                  return;
+                }
+                const v = maxAs * Math.max(0, Math.min(1, (1 - unit.hpRatio) / (1 - minHp)));
+                if (cur && Math.abs((cur.data?.v ?? 0) - v) < 0.05) return;
+                if (v < 0.05) {
+                  if (cur) battle.removeBuff(unit, key);
+                  return;
+                }
+                battle.addBuff(unit, { key, mods: { aspd: v }, data: { v }, tags: ['talent'] });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 运筹帷幄: 生命回复速度 while blocking nobody; SBL-Y stage 3: or below hp_ratio HP
+            const regen = num(t1.hp_recovery_per_sec);
+            if (regen > 0)
+              toggleBuff(battle, unit, 'talent:helage:regen', () => unit.blocking.length === 0, { hpRegen: regen });
+            const lowHp = num(t2.hp_ratio),
+              lowRegen = num(t2.hp_recovery_per_sec);
+            if (lowRegen > 0 && lowHp > 0) {
+              toggleBuff(
+                battle,
+                unit,
+                'talent:helage:regenLow',
+                () => unit.blocking.length > 0 && unit.hpRatio < lowHp,
+                { hpRegen: lowRegen },
+              );
+            }
+          },
+        },
       ],
       install(battle, unit) {
         // SBL-X “藏锋”: 生命值低于50%时，获得25%的庇护 — the shared 庇护 (holdProtect: the strongest of every source holds),
         // refreshed every tick and at each hit on him while he is below
-        const dr = num(t0.damage_resistance), drBelow = num(t0.hp_ratio);
+        const dr = num(t0.damage_resistance),
+          drBelow = num(t0.hp_ratio);
         if (dr > 0 && drBelow > 0) {
-          const keep = () => { if (up(unit) && unit.hpRatio < drBelow) holdProtect(battle, unit, dr, PROTECT_TICK_HOLD, unit); };
+          const keep = () => {
+            if (up(unit) && unit.hpRatio < drBelow) holdProtect(battle, unit, dr, PROTECT_TICK_HOLD, unit);
+          };
           battle.on('tick', keep, { owner: unit });
           onHitOn(battle, unit, keep);
         }
         // SBL-Y “热的雪”: 被击倒时不撤退且回复30%生命（单次部署只触发1次）
         const rise = num(tb.hp_ratio);
         if (rise > 0) {
-          battle.on('fatal', (ctx) => {
-            if (ctx.unit !== unit || ctx.prevented || unit.mem.helageRoseSeq === unit.deploySeq) return;
-            unit.mem.helageRoseSeq = unit.deploySeq;
-            ctx.prevented = true;
-            unit.hp = Math.max(1, unit.s.maxHp * rise);
-            battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit, priority: -50 });
+          battle.on(
+            'fatal',
+            (ctx) => {
+              if (ctx.unit !== unit || ctx.prevented || unit.mem.helageRoseSeq === unit.deploySeq) return;
+              unit.mem.helageRoseSeq = unit.deploySeq;
+              ctx.prevented = true;
+              unit.hp = Math.max(1, unit.s.maxHp * rise);
+              battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id });
+            },
+            { owner: unit, priority: -50 },
+          );
         }
       },
     };

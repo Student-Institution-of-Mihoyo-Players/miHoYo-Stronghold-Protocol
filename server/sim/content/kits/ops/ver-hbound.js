@@ -17,30 +17,34 @@ function zonesOf(battle) {
   list = [];
   ZONES.set(battle, list);
   const rolls = new WeakMap();
-  battle.on('hit', (ctx) => {
-    const src = ctx.source;
-    const d = ctx.dmg;
-    if (!src || src.side !== 'enemy' || !d?.isAttack) return;
-    if (d.type !== 'phys' && d.type !== 'arts') return;
-    if (src.isFlying) return;
-    let cut = 0;
-    for (const z of list) {
-      if (battle.time > z.until + 1e-9) continue;
-      const dx = src.x - z.x;
-      const dy = src.y - z.y;
-      if (dx * dx + dy * dy > z.radius * z.radius + 1e-9) continue;
-      const c = (src.weight ?? 0) >= z.heavyAt ? z.heavyCut : z.cut;
-      if (c > cut) cut = c;
-    }
-    if (!(cut > 0)) return;
-    const id = d.attackId ?? 0;
-    let rec = rolls.get(src);
-    if (!rec || rec.id !== id) {
-      rec = { id, miss: battle.rng() < cut };
-      rolls.set(src, rec);
-    }
-    if (rec.miss) cancelDamage(d, 'miss');
-  }, { priority: 300 });
+  battle.on(
+    'hit',
+    (ctx) => {
+      const src = ctx.source;
+      const d = ctx.dmg;
+      if (!src || src.side !== 'enemy' || !d?.isAttack) return;
+      if (d.type !== 'phys' && d.type !== 'arts') return;
+      if (src.isFlying) return;
+      let cut = 0;
+      for (const z of list) {
+        if (battle.time > z.until + 1e-9) continue;
+        const dx = src.x - z.x;
+        const dy = src.y - z.y;
+        if (dx * dx + dy * dy > z.radius * z.radius + 1e-9) continue;
+        const c = (src.weight ?? 0) >= z.heavyAt ? z.heavyCut : z.cut;
+        if (c > cut) cut = c;
+      }
+      if (!(cut > 0)) return;
+      const id = d.attackId ?? 0;
+      let rec = rolls.get(src);
+      if (!rec || rec.id !== id) {
+        rec = { id, miss: battle.rng() < cut };
+        rolls.set(src, rec);
+      }
+      if (rec.miss) cancelDamage(d, 'miss');
+    },
+    { priority: 300 },
+  );
   return list;
 }
 
@@ -56,8 +60,13 @@ function throwZone(battle, unit, sbb, talent, id) {
   const atk = unit.s.atk;
   const list = zonesOf(battle);
   const zone = {
-    x, y, radius, until: battle.time + delay,
-    cut: Math.abs(num(talent.hitrate)), heavyCut: Math.abs(num(talent.heavy_hitrate)), heavyAt: num(talent.value, 3),
+    x,
+    y,
+    radius,
+    until: battle.time + delay,
+    cut: Math.abs(num(talent.hitrate)),
+    heavyCut: Math.abs(num(talent.heavy_hitrate)),
+    heavyAt: num(talent.value, 3),
   };
   list.push(zone);
   unit.mem.hZones = (unit.mem.hZones || 0) + 1;
@@ -68,14 +77,26 @@ function throwZone(battle, unit, sbb, talent, id) {
   // `skill` is payload for the client binding (FX_BINDINGS skchr_hbound_1 / _2). The sim still lands the unit
   // at once; the drawn flight is the client's (history §37.202).
   makeZone(battle, unit, {
-    x, y, radius, duration: delay, interval, skill: id,
+    x,
+    y,
+    radius,
+    duration: delay,
+    interval,
+    skill: id,
     onPulse(b) {
       for (const e of b.foesInRadius(x, y, radius, true)) {
         if (!e.alive || e.isFlying || e.s.flags.untargetable) continue;
         const heavy = heavySkill && (e.weight ?? 0) >= heavyAt;
         b.dealDamage({
-          source: null, credit: unit, target: e, amount: atk * scale + (heavy ? atk * heavyScale : 0),
-          type: 'arts', attackType: 'BUFF', calculation: 'precomputed', isSkill: true, tags: ['dot', 'zone'],
+          source: null,
+          credit: unit,
+          target: e,
+          amount: atk * scale + (heavy ? atk * heavyScale : 0),
+          type: 'arts',
+          attackType: 'BUFF',
+          calculation: 'precomputed',
+          isSkill: true,
+          tags: ['dot', 'zone'],
         });
         if ((heavySkill ? heavy : slow > 0) && e.alive && slow > 0) {
           b.applyStatus(e, 'slow', { value: slow, duration: interval + 0.25, source: unit });
@@ -94,14 +115,19 @@ function hbound(_bb, chess, def) {
   const t0 = talentBb(chess, 0);
   const per = num(moduleBb(chess).sp_recovery_per_sec);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1 || id === S2) return {
-      id, kind: chargeKind(rec),
-      onStart({ battle, unit }) { throwZone(battle, unit, sbb, t0, id); },
-    };
+    if (id === S1 || id === S2)
+      return {
+        id,
+        kind: chargeKind(rec),
+        onStart({ battle, unit }) {
+          throwZone(battle, unit, sbb, t0, id);
+        },
+      };
     return { id, kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       unit.mem.hZones = 0;
       zonesOf(battle);

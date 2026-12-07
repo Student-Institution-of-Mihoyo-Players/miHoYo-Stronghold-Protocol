@@ -1,6 +1,6 @@
 # MiHoYo Stronghold Protocol · 卫戍协议：盟约
 
-An unofficial, non-commercial browser game for solo play and 1–4 player co-op. This fork of the upstream fan remake of the Arknights mode *Stronghold Protocol: Alliance* reuses its deterministic combat engine and match backend to add *Honkai: Star Rail* characters, skills, and effects through plugins. The Arknights modes remain playable. [Upstream Stronghold Protocol](https://github.com/sganggs/Stronghold-Protocol)
+An unofficial, non-commercial browser game for solo play and 1–4 player co-op. This fork of the upstream fan remake of the Arknights mode _Stronghold Protocol: Alliance_ reuses its deterministic combat engine and match backend to add _Honkai: Star Rail_ characters, skills, and effects through plugins. The Arknights modes remain playable. [Upstream Stronghold Protocol](https://github.com/sganggs/Stronghold-Protocol)
 
 ## Quick Start
 

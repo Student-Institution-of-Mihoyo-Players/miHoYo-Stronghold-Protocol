@@ -23,26 +23,46 @@ const GNOSIS = 'chess_char_4_13_a';
 
 function layout(gnCol, from = 'right') {
   const h = makeBattle({
-    autoFinish: false, timeLimit: 40,
+    autoFinish: false,
+    timeLimit: 40,
     units: [
       { uid: 1, chessId: KING, row: 9, col: 4, dir: 'RIGHT' },
       { uid: 2, chessId: GNOSIS, row: 10, col: gnCol, dir: 'RIGHT' },
     ],
     defs: { enemies: { heavy: enemyRec({ key: 'heavy', hp: 1e7, atk: 0, speed: 1.2, def: 0, mass: 3 }) } },
-    enemies: [{ key: 'heavy', route: from === 'right' ? { motion: 'WALK', start: [9, 8], end: [9, 1], checkpoints: [] } : { motion: 'WALK', start: [9, 0], end: [9, 8], checkpoints: [] } }],
+    enemies: [
+      {
+        key: 'heavy',
+        route:
+          from === 'right'
+            ? { motion: 'WALK', start: [9, 8], end: [9, 1], checkpoints: [] }
+            : { motion: 'WALK', start: [9, 0], end: [9, 8], checkpoints: [] },
+      },
+    ],
   });
   h.step();
-  const king = h.unit(1), gn = h.unit(2), e = h.b.enemies[0];
-  assert.ok(h.runUntil(() => e.blockedBy === king, 20), '魔王 blocks the enemy');
-  const tileC = roundHalfEven(e.x), tileR = roundHalfEven(e.y);
-  const attacks = gn.stats.attacks, dmg = gn.stats.dmg;
+  const king = h.unit(1),
+    gn = h.unit(2),
+    e = h.b.enemies[0];
+  assert.ok(
+    h.runUntil(() => e.blockedBy === king, 20),
+    '魔王 blocks the enemy',
+  );
+  const tileC = roundHalfEven(e.x),
+    tileR = roundHalfEven(e.y);
+  const attacks = gn.stats.attacks,
+    dmg = gn.stats.dmg;
   h.run(6);
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0);
   return {
-    dx: e.x - king.x, tileR, tileC,
-    offR: tileR - gn.tileR, offC: tileC - gn.tileC,
-    attacks: gn.stats.attacks - attacks, dmg: gn.stats.dmg - dmg,
+    dx: e.x - king.x,
+    tileR,
+    tileC,
+    offR: tileR - gn.tileR,
+    offC: tileC - gn.tileC,
+    attacks: gn.stats.attacks - attacks,
+    dmg: gn.stats.dmg - dmg,
     grid: gn.rangeGrid,
   };
 }
@@ -61,12 +81,15 @@ test('灵知 does not hit the tile behind 魔王 (offset [-1, -2] is outside y-6
   const g = layout(7);
   assert.equal(g.tileC, 5);
   assert.deepEqual([g.offR, g.offC], [-1, -2]);
-  assert.equal(g.grid.some(([r, c]) => r === -1 && c === -2), false);
+  assert.equal(
+    g.grid.some(([r, c]) => r === -1 && c === -2),
+    false,
+  );
   assert.equal(g.attacks, 0);
   assert.equal(g.dmg, 0);
 });
 
-test('the video: the enemy held on 魔王\'s gate side; 灵知 one column right of her misses it, 灵知 above her hits it', () => {
+test("the video: the enemy held on 魔王's gate side; 灵知 one column right of her misses it, 灵知 above her hits it", () => {
   // round 40 (DESIGN §32.14.9): the red heavy sat on 魔王's gate side at contact (x ≈ 3.3, tile (9,3))
   const video = layout(5, 'left');
   assert.ok(Math.abs(video.dx + 0.7) < 0.05, `dx ${video.dx}`);

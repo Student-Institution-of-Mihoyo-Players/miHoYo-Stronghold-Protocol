@@ -28,9 +28,19 @@ function captureTasks() {
     { seat: 1, playerId: 'ai_0', name: 'AI0', isBot: true, connected: true },
     { seat: 2, playerId: 'ai_1', name: 'AI1', isBot: true, connected: true },
   ];
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', seats, seed: 3, botRehearsal: 3, hostId: 'p_0', botRehearsalDelegate: true }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    seats,
+    seed: 3,
+    botRehearsal: 3,
+    hostId: 'p_0',
+    botRehearsalDelegate: true,
+  }).start();
   const frames = [];
-  h.onSend.push((pid, msg) => { if (msg.t === 'b.rehearsal') frames.push(msg); });
+  h.onSend.push((pid, msg) => {
+    if (msg.t === 'b.rehearsal') frames.push(msg);
+  });
   // one human alone is untimed (soloUntimed): drive its decisions so the AI seats reach their rehearsals
   h.drive(() => frames.length >= 3 || h.ended != null, { ready: true });
   h.m.dispose();
@@ -62,8 +72,12 @@ describe('a delegated bot rehearsal in the browser', { skip }, () => {
     const problems = [];
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
     // the browser's own duplicate of a failed request, without its URL (the `response` hook below reports those)
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`console: ${m.text()}`); });
-    page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`console: ${m.text()}`);
+    });
+    page.on('response', (r) => {
+      if (r.status() >= 400 && !/favicon/.test(r.url())) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.goto(`http://127.0.0.1:${srv.port}/sim/spec.js`);
     const answers = await page.evaluate(async (frames) => {
       // the page's own loader (the worker is handed exactly the data the page simulates with) and its installer
@@ -73,11 +87,19 @@ describe('a delegated bot rehearsal in the browser', { skip }, () => {
       const sent = [];
       const handlers = new Map();
       const net = {
-        on(t, fn) { handlers.set(t, fn); return () => handlers.delete(t); },
-        send(t, fields) { sent.push({ t, ...fields }); return true; },
+        on(t, fn) {
+          handlers.set(t, fn);
+          return () => handlers.delete(t);
+        },
+        send(t, fields) {
+          sent.push({ t, ...fields });
+          return true;
+        },
       };
       const host = installRehearsal({ net, runner: { ensureSim: () => Promise.resolve(sim) } });
-      const wait = async (n) => { for (let i = 0; i < 240 && sent.length < n; i++) await new Promise((r) => setTimeout(r, 25)); };
+      const wait = async (n) => {
+        for (let i = 0; i < 240 && sent.length < n; i++) await new Promise((r) => setTimeout(r, 25));
+      };
       // the first task: the Worker simulates and answers
       handlers.get('b.rehearsal')(frames[0]);
       await wait(1);
@@ -94,8 +116,16 @@ describe('a delegated bot rehearsal in the browser', { skip }, () => {
     }, tasks);
     assert.deepEqual(problems, []);
     const kept = tasks.map((t, i) => [t, want[i]]).filter(([t]) => t !== tasks[1]);
-    assert.deepEqual(answers.map((a) => a.taskId), kept.map(([t]) => t.taskId), 'every task but the cancelled one was answered');
-    assert.deepEqual(answers.map((a) => a.choice), kept.map(([, choice]) => choice), 'the browser picked the candidate Node picks');
+    assert.deepEqual(
+      answers.map((a) => a.taskId),
+      kept.map(([t]) => t.taskId),
+      'every task but the cancelled one was answered',
+    );
+    assert.deepEqual(
+      answers.map((a) => a.choice),
+      kept.map(([, choice]) => choice),
+      'the browser picked the candidate Node picks',
+    );
     for (const [i, a] of answers.entries()) assert.equal(a.error, undefined, `task ${i} ran: ${JSON.stringify(a)}`);
   });
 });

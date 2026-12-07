@@ -16,7 +16,9 @@ function takeOff(battle, unit) {
   battle.releaseBlocked(unit);
   battle.fx('takeoff', { x: unit.x, y: unit.y, id: unit.id });
 }
-function land(battle, unit) { battle.releaseBlocked(unit); }
+function land(battle, unit) {
+  battle.releaseBlocked(unit);
+}
 
 function ctrail(_bb, chess) {
   const t0 = talentBb(chess, 0);
@@ -29,13 +31,21 @@ function ctrail(_bb, chess) {
     if (id === S1) {
       const g = gridOf(rec);
       return {
-        kind: 'duration', activateOnDeploy: true, spCost: 0, spType: 'none', trigger: 'NEVER',
+        kind: 'duration',
+        activateOnDeploy: true,
+        spCost: 0,
+        spType: 'none',
+        trigger: 'NEVER',
         duration: posDur(rec),
         mods: { atkPct: num(sbb.atk), dodgePhys: num(sbb.prob) },
         flags: LIFTOFF,
         targeting: g ? { rangeGrid: g } : undefined,
-        onStart({ battle, unit }) { takeOff(battle, unit); },
-        onEnd({ battle, unit }) { land(battle, unit); },
+        onStart({ battle, unit }) {
+          takeOff(battle, unit);
+        },
+        onEnd({ battle, unit }) {
+          land(battle, unit);
+        },
       };
     }
     if (id === S2) {
@@ -53,43 +63,65 @@ function ctrail(_bb, chess) {
             if (dur > 0) battle.applyStatus(target, 'sluggish', { duration: dur, source: unit });
           },
         },
-        onStart({ battle, unit }) { takeOff(battle, unit); },
-        onEnd({ battle, unit }) { land(battle, unit); },
+        onStart({ battle, unit }) {
+          takeOff(battle, unit);
+        },
+        onEnd({ battle, unit }) {
+          land(battle, unit);
+        },
       };
     }
     return { kind: 'instant' };
   });
   return {
     trait: { blockFly: false },
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       const drop = () => battle.removeBuff(unit, 'trait:skywalker');
       drop();
-      battle.on('deploy', (ctx) => { if (ctx.unit === unit) drop(); }, { owner: unit });
+      battle.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit === unit) drop();
+        },
+        { owner: unit },
+      );
       if (groundDef) toggleBuff(battle, unit, 'ctrail:ground', () => !unit.s.flags.liftoff, { defPct: groundDef });
       if (airScale !== 1) {
-        battle.on('hit', (ctx) => {
-          if (ctx.source !== unit || !up(unit) || !unit.s.flags.liftoff || !ctx.dmg?.isAttack) return;
-          ctx.dmg.mul *= airScale;
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (ctx) => {
+            if (ctx.source !== unit || !up(unit) || !unit.s.flags.liftoff || !ctx.dmg?.isAttack) return;
+            ctx.dmg.mul *= airScale;
+          },
+          { owner: unit },
+        );
       }
-      battle.on('beforeAttack', (ctx) => {
-        if (ctx.attacker !== unit || !unit.skill?.active || unit.skill.id !== S2) return;
-        const prof = ctx.profile || unit.profile;
-        const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
-        for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
-        if (!cands.length) return;
-        // One priority order, then a cap on ground targets; flyers fill the rest (予愿安洁莉娜 S3).
-        sortEnemyTargets(battle, unit, cands, prof.priority);
-        let ground = 0;
-        const out = [];
-        for (const e of cands) {
-          if (out.length >= maxT) break;
-          if (!e.isFlying) { if (ground >= maxWalk) continue; ground++; }
-          out.push(e);
-        }
-        if (out.length) ctx.targets = out;
-      }, { owner: unit });
+      battle.on(
+        'beforeAttack',
+        (ctx) => {
+          if (ctx.attacker !== unit || !unit.skill?.active || unit.skill.id !== S2) return;
+          const prof = ctx.profile || unit.profile;
+          const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
+          for (const e of battle.blockedTargets(unit, prof)) if (!cands.includes(e)) cands.push(e);
+          if (!cands.length) return;
+          // One priority order, then a cap on ground targets; flyers fill the rest (予愿安洁莉娜 S3).
+          sortEnemyTargets(battle, unit, cands, prof.priority);
+          let ground = 0;
+          const out = [];
+          for (const e of cands) {
+            if (out.length >= maxT) break;
+            if (!e.isFlying) {
+              if (ground >= maxWalk) continue;
+              ground++;
+            }
+            out.push(e);
+          }
+          if (out.length) ctx.targets = out;
+        },
+        { owner: unit },
+      );
     },
   };
 }

@@ -17,23 +17,45 @@ export default {
       skill: {
         kind: 'instant',
         onStart({ battle, unit }) {
-          const foes = enemiesInGrid(battle, unit, def?.skill?.rangeGrid ?? null, { n: Math.max(1, Math.floor(num(bb.max_target, 1))) });
+          const foes = enemiesInGrid(battle, unit, def?.skill?.rangeGrid ?? null, {
+            n: Math.max(1, Math.floor(num(bb.max_target, 1))),
+          });
           for (const e of foes) {
-            const sx = e.x, sy = e.y;
+            const sx = e.x,
+              sy = e.y;
             const moved = battle.pullToFront(e, unit, force);
             battle.fx('pull', { x: e.x, y: e.y, id: e.id, fromX: sx, fromY: sy });
             if (moved > 0 && num(tb.value) > 0) {
-              battle.dealDamage(unit, e, { amount: num(tb.value) * moved / Math.max(0.01, num(tb.dist, 1)), type: 'arts', isSkill: true, canDodge: false, tags: ['drag'] });
+              battle.dealDamage(unit, e, {
+                amount: (num(tb.value) * moved) / Math.max(0.01, num(tb.dist, 1)),
+                type: 'arts',
+                isSkill: true,
+                canDodge: false,
+                tags: ['drag'],
+              });
             }
             if (!e.alive) continue;
-            battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale), type: 'true', isSkill: true, tags: ['skill'] });
+            battle.dealDamage(unit, e, {
+              amount: unit.s.atk * num(bb.atk_scale),
+              type: 'true',
+              isSkill: true,
+              tags: ['skill'],
+            });
             if (e.alive) battle.applyStatus(e, 'stun', { duration: num(bb.stun), source: unit });
           }
         },
       },
-      talents: [{ install(battle, unit) {
-        if (num(t.atk) || num(t.def)) toggleBuff(battle, unit, 'slchan:hunter', () => unit.blocking.length === 0, { atkPct: num(t.atk), defPct: num(t.def) });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            if (num(t.atk) || num(t.def))
+              toggleBuff(battle, unit, 'slchan:hunter', () => unit.blocking.length === 0, {
+                atkPct: num(t.atk),
+                defPct: num(t.def),
+              });
+          },
+        },
+      ],
     };
   },
 };

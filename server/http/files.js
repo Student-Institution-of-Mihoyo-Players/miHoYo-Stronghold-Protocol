@@ -58,16 +58,50 @@ export const MIME = Object.freeze({
 
 /** Extensions worth compressing (text-like, .skel, uncompressed fonts). */
 export const COMPRESSIBLE = new Set([
-  '.html', '.htm', '.js', '.mjs', '.css', '.json', '.map', '.webmanifest', '.txt', '.md', '.csv', '.xml',
-  '.atlas', '.skel', '.bin', '.wasm', '.svg', '.ico', '.otf', '.ttf', '.wav',
+  '.html',
+  '.htm',
+  '.js',
+  '.mjs',
+  '.css',
+  '.json',
+  '.map',
+  '.webmanifest',
+  '.txt',
+  '.md',
+  '.csv',
+  '.xml',
+  '.atlas',
+  '.skel',
+  '.bin',
+  '.wasm',
+  '.svg',
+  '.ico',
+  '.otf',
+  '.ttf',
+  '.wav',
 ]);
 
 /** Types brotli compresses in its text mode (the rest of COMPRESSIBLE: generic mode). */
-const TEXT_LIKE = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.json', '.map', '.webmanifest', '.txt', '.md', '.csv', '.xml', '.atlas', '.svg']);
+const TEXT_LIKE = new Set([
+  '.html',
+  '.htm',
+  '.js',
+  '.mjs',
+  '.css',
+  '.json',
+  '.map',
+  '.webmanifest',
+  '.txt',
+  '.md',
+  '.csv',
+  '.xml',
+  '.atlas',
+  '.svg',
+]);
 
 const GZIP_MIN_BYTES = 512;
-const GZIP_CACHE_MAX_FILE = 8 << 20;      // larger files are compressed as a stream on the fly
-const GZIP_CACHE_MAX_TOTAL = 96 << 20;    // both encodings together
+const GZIP_CACHE_MAX_FILE = 8 << 20; // larger files are compressed as a stream on the fly
+const GZIP_CACHE_MAX_TOTAL = 96 << 20; // both encodings together
 /**
  * Brotli quality of the on-the-fly compression: faster than gzip-6 and smaller — measured on this repository against
  * gzip-6: .skel −27 %, data/*.json −26 %, vendor −14 %, public/js and server/sim −5 %, .atlas −7 %. Quality 11 would gain
@@ -77,7 +111,7 @@ export const BROTLI_QUALITY = 5;
 // A plain asset URL (no content-hash segment) names a file tools/fetch-assets.mjs / tools/vendor.mjs can rewrite in
 // place (atlas + png + skel must stay consistent), so "long" is one day; revalidation after that is a cheap 304. A
 // content-hashed URL whose hash names the file is immutable (static.js, media.js).
-export const LONG_CACHE = 'public, max-age=86400';          // 1 day
+export const LONG_CACHE = 'public, max-age=86400'; // 1 day
 export const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable';
 const LONG_CACHE_DIRS = ['assets', 'fonts', 'vendor']; // first path segment under public/
 
@@ -89,7 +123,9 @@ function brotliParams(ext, size) {
   return {
     params: {
       [zlib.constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY,
-      [zlib.constants.BROTLI_PARAM_MODE]: TEXT_LIKE.has(ext) ? zlib.constants.BROTLI_MODE_TEXT : zlib.constants.BROTLI_MODE_GENERIC,
+      [zlib.constants.BROTLI_PARAM_MODE]: TEXT_LIKE.has(ext)
+        ? zlib.constants.BROTLI_MODE_TEXT
+        : zlib.constants.BROTLI_MODE_GENERIC,
       ...(size > 0 ? { [zlib.constants.BROTLI_PARAM_SIZE_HINT]: size } : {}),
     },
   };
@@ -123,7 +159,12 @@ export class CompressCache {
    *   is another file (a cosmetic plugin's served at its new hash must not come out of the cache with the old bytes)
    */
   get(absPath, stat, encoding = 'gzip') {
-    return this.compressed(`${absPath}\0${stat.size}\0${stat.mtimeMs}\0${stat.ino}\0${stat.ctimeMs}`, () => fsp.readFile(absPath), encoding, path.extname(absPath).toLowerCase());
+    return this.compressed(
+      `${absPath}\0${stat.size}\0${stat.mtimeMs}\0${stat.ino}\0${stat.ctimeMs}`,
+      () => fsp.readFile(absPath),
+      encoding,
+      path.extname(absPath).toLowerCase(),
+    );
   }
 
   /**
@@ -133,7 +174,11 @@ export class CompressCache {
   compressed(key, read, encoding = 'gzip', ext = '') {
     const k = `${encoding}\0${key}`;
     const hit = this.map.get(k);
-    if (hit) { this.map.delete(k); this.map.set(k, hit); return Promise.resolve(hit); }
+    if (hit) {
+      this.map.delete(k);
+      this.map.set(k, hit);
+      return Promise.resolve(hit);
+    }
     const pending = this.inflight.get(k);
     if (pending) return pending;
     const p = (async () => {
@@ -285,7 +330,8 @@ export async function serveFile(req, res, absPath, stat, mountName, segments, qu
   const compressible = COMPRESSIBLE.has(ext);
   // RFC 9110 §14.2: Range is defined only for GET; other methods ignore it, including for encoding selection.
   const rangeHeader = req.method === 'GET' ? req.headers.range : undefined;
-  const encoding = compressible && stat.size >= GZIP_MIN_BYTES && !rangeHeader ? pickEncoding(req.headers['accept-encoding']) : null;
+  const encoding =
+    compressible && stat.size >= GZIP_MIN_BYTES && !rangeHeader ? pickEncoding(req.headers['accept-encoding']) : null;
   const baseTag = opts.contentHash || `${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}`;
   const etag = `"${baseTag}${encoding === 'br' ? '-br' : encoding === 'gzip' ? '-gz' : ''}"`;
   const lastModified = stat.mtime.toUTCString();
@@ -316,7 +362,10 @@ export async function serveFile(req, res, absPath, stat, mountName, segments, qu
       return;
     }
     res.writeHead(200, headers);
-    if (isHead) { res.end(); return; }
+    if (isHead) {
+      res.end();
+      return;
+    }
     await streamTo(fs.createReadStream(absPath), res, log, compressStream(encoding, ext, stat.size));
     return;
   }
@@ -328,7 +377,11 @@ export async function serveFile(req, res, absPath, stat, mountName, segments, qu
   if (rangeHeader && ifRangeMatches(req, etag, lastModified)) {
     const r = parseRange(rangeHeader, stat.size);
     if (r === 'unsatisfiable') {
-      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}`, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': 0 });
+      res.writeHead(416, {
+        'Content-Range': `bytes */${stat.size}`,
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Length': 0,
+      });
       res.end();
       return;
     }
@@ -340,7 +393,10 @@ export async function serveFile(req, res, absPath, stat, mountName, segments, qu
   }
   headers['Content-Length'] = stat.size === 0 ? 0 : end - start + 1;
   res.writeHead(status, headers);
-  if (isHead || stat.size === 0) { res.end(); return; }
+  if (isHead || stat.size === 0) {
+    res.end();
+    return;
+  }
   await streamTo(fs.createReadStream(absPath, { start, end }), res, log);
 }
 

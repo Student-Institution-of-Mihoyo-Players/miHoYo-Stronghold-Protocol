@@ -10,12 +10,12 @@ export default Object.freeze({
   id: 'act2autochess',
   season: 'act2autochess',
   pins: Object.freeze({
-    default: '17759cc8cdf37388414145d16262a3a06f3ab25e',   // CN 2.7.81, 2026-10-08
+    default: '17759cc8cdf37388414145d16262a3a06f3ab25e', // CN 2.7.81, 2026-10-08
     character: '08ba2aea0e8dba88eff0ec0d2c87e24b4db626f8', // CN 2.7.91, 2026-11-01: 冻河 / 国度 / 塔露拉, 4 modules
   }),
   adapters: Object.freeze([]),
-  research: null,                // sources/arknights/
-  tables: 'default',             // stock / shopDraft / tacticDraft / bountyDrafts as measured on 下半
+  research: null, // sources/arknights/
+  tables: 'default', // stock / shopDraft / tacticDraft / bountyDrafts as measured on 下半
   config: Object.freeze({ hiddenCore: Object.freeze({ single: 350, multi: 1200 }) }), // no rules: no config.version
   expect: Object.freeze({ bonds: 23, bands: 40, visibleNonDiy: 112, triggerDeviations: 'default' }),
 });

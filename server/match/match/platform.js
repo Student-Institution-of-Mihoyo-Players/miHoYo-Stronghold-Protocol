@@ -11,7 +11,9 @@ import { FLOW_TICKER_PRIORITY, OK, fail } from './common.js';
 import { msg } from '../../../shared/i18n.js';
 import { ruleOption } from '../../../shared/plugins/rules.js';
 
-const GAME_TYPES = new Set(Object.keys(C2S).filter((t) => Object.hasOwn(C2S, t) && (t.startsWith('g.') || t.startsWith('b.'))));
+const GAME_TYPES = new Set(
+  Object.keys(C2S).filter((t) => Object.hasOwn(C2S, t) && (t.startsWith('g.') || t.startsWith('b.'))),
+);
 
 export class MatchPlatform {
   start() {
@@ -88,7 +90,16 @@ export class MatchPlatform {
    */
   acceptAiHandover(botId, name) {
     const ps = this.players.get(botId);
-    if (typeof name !== 'string' || !ps?.isBot || ps.left || !ps.alive || this.phase !== PHASE.PREP || this.ended || this.disposed || this.emergencyFrozen) {
+    if (
+      typeof name !== 'string' ||
+      !ps?.isBot ||
+      ps.left ||
+      !ps.alive ||
+      this.phase !== PHASE.PREP ||
+      this.ended ||
+      this.disposed ||
+      this.emergencyFrozen
+    ) {
       return fail(ERR.BAD_TARGET, 'AI handover unavailable');
     }
     ps._botPrepToken = (ps._botPrepToken || 0) + 1;
@@ -108,9 +119,17 @@ export class MatchPlatform {
       // g.test shares the host's rate bucket (applyTestCommand audits SPECTATOR after the stamp).
       if (this.test && msg?.t === 'g.test') {
         let res;
-        try { res = this.applyTestCommand(ps, msg); }
-        catch (e) { this.reportError('handle g.test', e); res = fail(ERR.INTERNAL); }
-        try { this.flush(); } catch (e) { this.reportError('flush', e); }
+        try {
+          res = this.applyTestCommand(ps, msg);
+        } catch (e) {
+          this.reportError('handle g.test', e);
+          res = fail(ERR.INTERNAL);
+        }
+        try {
+          this.flush();
+        } catch (e) {
+          this.reportError('flush', e);
+        }
         return res && res.error ? res : OK;
       }
       return fail(ERR.SPECTATOR);
@@ -121,7 +140,8 @@ export class MatchPlatform {
       if (msg && msg.t === 'b.rehearsalResult') return OK;
       return this.clientCombat && msg && (msg.t === 'b.progress' || msg.t === 'b.result') ? OK : fail(ERR.WRONG_PHASE);
     }
-    if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string' || !GAME_TYPES.has(msg.t)) return fail(ERR.BAD_MSG);
+    if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string' || !GAME_TYPES.has(msg.t))
+      return fail(ERR.BAD_MSG);
     let res;
     try {
       res = this._handle(ps, msg);
@@ -129,7 +149,11 @@ export class MatchPlatform {
       this.reportError(`handle ${msg.t}`, e);
       res = fail(ERR.INTERNAL);
     }
-    try { this.flush(); } catch (e) { this.reportError('flush', e); }
+    try {
+      this.flush();
+    } catch (e) {
+      this.reportError('flush', e);
+    }
     if (res && typeof res === 'object' && res.error) return res;
     return OK;
   }
@@ -153,16 +177,23 @@ export class MatchPlatform {
     const ps = this.players.get(playerId);
     if (!ps || ps.isBot || ps.left) return fail(ERR.NOT_IN_ROOM);
     const prep = this.phase === PHASE.PREP && ruleOption(this.rules, 'prepLoadout') === 'prep';
-    if (this.disposed || this.ended || (this.phase !== PHASE.INFO_CHECK && !prep)) return fail(ERR.WRONG_PHASE, 'loadout locked for this match');
+    if (this.disposed || this.ended || (this.phase !== PHASE.INFO_CHECK && !prep))
+      return fail(ERR.WRONG_PHASE, 'loadout locked for this match');
     if (prep && ps.ready) return fail(ERR.WRONG_PHASE, 'loadout locked for this match');
     let res = OK;
     this.guard(() => {
-      const before = prep ? ps.allChess().map((owner) => ({ owner, loadout: ps.loadoutFor(ps.gd.chess(owner.id)) })) : [];
-      if (!ps.setLoadout(loadout, ops, prep ? { merge: true } : undefined)) { res = fail(ERR.BAD_TARGET, 'loadout does not match the game data'); return; }
+      const before = prep
+        ? ps.allChess().map((owner) => ({ owner, loadout: ps.loadoutFor(ps.gd.chess(owner.id)) }))
+        : [];
+      if (!ps.setLoadout(loadout, ops, prep ? { merge: true } : undefined)) {
+        res = fail(ERR.BAD_TARGET, 'loadout does not match the game data');
+        return;
+      }
       if (prep) {
         for (const { owner, loadout: previous } of before) {
           const next = ps.loadoutFor(ps.gd.chess(owner.id));
-          if (['skillIndex', 'moduleId', 'potential', 'cultivate'].some((key) => previous[key] !== next[key])) ps._reconcileTokensFor(owner);
+          if (['skillIndex', 'moduleId', 'potential', 'cultivate'].some((key) => previous[key] !== next[key]))
+            ps._reconcileTokensFor(owner);
         }
         ps.recompute();
       } else this.markPrivate(ps);
@@ -186,7 +217,10 @@ export class MatchPlatform {
     let res = OK;
     this.guard(() => {
       // an empty selection is a valid one: it clears every skin. A bad map leaves the stored choice alone.
-      if (!ps.setSkins(skins)) { res = fail(ERR.BAD_MSG, 'bad skin selection'); return; }
+      if (!ps.setSkins(skins)) {
+        res = fail(ERR.BAD_MSG, 'bad skin selection');
+        return;
+      }
       // [ASSUMED] Live cosmetic changes refresh every existing prep view, using the same dirty path as a move.
       // The public choice also reaches current battle renderers; no running sim or BattleSpec is changed.
       this.markPrivate(ps);
@@ -239,7 +273,10 @@ export class MatchPlatform {
       else if (!this.fields.length && this._follows(ps)) this._followScout(ps, { keep: true });
       else {
         let fid = this.watchers.get(playerId);
-        if (!fid && ps.spectator && this.fields.length) { fid = (this._watchTargetField(ps, this.fields) || this.fields[0]).fieldId; this.watchers.set(playerId, fid); }
+        if (!fid && ps.spectator && this.fields.length) {
+          fid = (this._watchTargetField(ps, this.fields) || this.fields[0]).fieldId;
+          this.watchers.set(playerId, fid);
+        }
         if (fid) this._sendField(playerId, fid);
       }
     } else if (this.lastResultMsg) {
@@ -291,7 +328,11 @@ export class MatchPlatform {
           this._fieldDone(f);
           continue;
         }
-        try { f.battle.forceEnd('left'); } catch (e) { this.reportError('quit forceEnd', e); }
+        try {
+          f.battle.forceEnd('left');
+        } catch (e) {
+          this.reportError('quit forceEnd', e);
+        }
       }
     }
     ps.lp = 0;
@@ -327,14 +368,39 @@ export class MatchPlatform {
     if (this.disposed) return;
     this.disposed = true;
     this.externalAI?.close();
-    if (this.runner) { try { this.runner.stop(); } catch { /* ignore */ } }
+    if (this.runner) {
+      try {
+        this.runner.stop();
+      } catch {
+        /* ignore */
+      }
+    }
     this._stopClientCombat();
     this._cancelRehearsal();
     // a plugin interaction window's own deadline timer (MatchOffers); the tracked timers below cover the rest
-    if (typeof this.offersDispose === 'function') { try { this.offersDispose(); } catch { /* ignore */ } }
-    for (const h of this._timers) { try { this.sched.clearTimeout(h); } catch { /* ignore */ } }
+    if (typeof this.offersDispose === 'function') {
+      try {
+        this.offersDispose();
+      } catch {
+        /* ignore */
+      }
+    }
+    for (const h of this._timers) {
+      try {
+        this.sched.clearTimeout(h);
+      } catch {
+        /* ignore */
+      }
+    }
     this._timers.clear();
-    if (this._pubTimer) { try { this.sched.clearTimeout(this._pubTimer); } catch { /* ignore */ } this._pubTimer = null; }
+    if (this._pubTimer) {
+      try {
+        this.sched.clearTimeout(this._pubTimer);
+      } catch {
+        /* ignore */
+      }
+      this._pubTimer = null;
+    }
     if (this.ownsScheduler) this.sched.dispose();
   }
 }

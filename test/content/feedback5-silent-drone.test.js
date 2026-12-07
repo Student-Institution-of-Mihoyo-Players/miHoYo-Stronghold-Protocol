@@ -9,16 +9,28 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, checkInvariants } from '../helpers/battleHarness.js';
 
-const SILENT = 'chess_char_2_02_a', DRONE = 'token_10000_silent_healrb';
+const SILENT = 'chess_char_2_02_a',
+  DRONE = 'token_10000_silent_healrb';
 
 function field() {
   const h = makeBattle({
-    units: [{ chessId: SILENT, row: 10, col: 3 }, { kind: 'token', tokenId: DRONE, row: 11, col: 3, ownerUid: 1 }, { chessId: 'chess_char_1_02_a', row: 10, col: 4 }],
-    autoFinish: false, timeLimit: 120, seed: 3,
+    units: [
+      { chessId: SILENT, row: 10, col: 3 },
+      { kind: 'token', tokenId: DRONE, row: 11, col: 3, ownerUid: 1 },
+      { chessId: 'chess_char_1_02_a', row: 10, col: 4 },
+    ],
+    autoFinish: false,
+    timeLimit: 120,
+    seed: 3,
   });
-  const drones = [], casts = [];
-  h.b.on('deploy', (c) => { if (c.unit.defId === DRONE) drones.push(h.b.time); });
-  h.b.on('skillStart', (c) => { if (c.unit.defId === SILENT) casts.push(h.b.time); });
+  const drones = [],
+    casts = [];
+  h.b.on('deploy', (c) => {
+    if (c.unit.defId === DRONE) drones.push(h.b.time);
+  });
+  h.b.on('skillStart', (c) => {
+    if (c.unit.defId === SILENT) casts.push(h.b.time);
+  });
   return { h, s: h.unit(SILENT), drones, casts };
 }
 
@@ -29,10 +41,16 @@ test('S2 casts the tick its SP is full with nobody injured, and the drone takes 
   // (the cast comes in the very tick the SP fills: from 0 at the deployment, spCost / spRecovery seconds later)
   const fullAt = s.skill.spCost / s.s.spRecovery;
   h.run(40);
-  assert.ok(h.b.allyUnits.every((a) => !a.alive || a.hp >= a.s.maxHp), 'nobody was injured');
+  assert.ok(
+    h.b.allyUnits.every((a) => !a.alive || a.hp >= a.s.maxHp),
+    'nobody was injured',
+  );
   assert.ok(casts.length >= 1, 'it casts with no injured ally anywhere');
   assert.ok(Math.abs(casts[0] - fullAt) < 0.1, `at full SP (${fullAt.toFixed(2)} s; cast ${casts[0].toFixed(2)} s)`);
-  assert.ok(drones.some((t) => Math.abs(t - casts[0]) < 0.1), 'the drone deploys at the cast');
+  assert.ok(
+    drones.some((t) => Math.abs(t - casts[0]) < 0.1),
+    'the drone deploys at the cast',
+  );
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0);
 });
@@ -46,7 +64,10 @@ test('while the stock is full (the previous drone still up) her SP stops; it run
   assert.equal(s.mem.summonStock[DRONE], 1, 'the drone is still up (10 s): one in stock');
   h.run(6);
   assert.equal(s.skill.sp, 0, '阻回: no SP while the stock is full');
-  assert.ok(h.runUntil(() => drones.length >= 2, 10), 'the stocked drone deploys once the first is gone and ready again');
+  assert.ok(
+    h.runUntil(() => drones.length >= 2, 10),
+    'the stocked drone deploys once the first is gone and ready again',
+  );
   h.run(3);
   assert.ok(s.skill.sp > 2, `SP runs again (${s.skill.sp.toFixed(2)})`);
 });

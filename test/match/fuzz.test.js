@@ -11,8 +11,10 @@ import { DATA, makeMatch, checkInvariants } from './harness.js';
 const GAME = Object.keys(C2S).filter((t) => t.startsWith('g.') && t !== 'g.leave');
 const BANDS = Object.keys(DATA.bands);
 const ONLY_SEED = process.env.MATCH_FUZZ_SEED === undefined ? null : Number(process.env.MATCH_FUZZ_SEED);
-assert.ok(ONLY_SEED === null || (Number.isInteger(ONLY_SEED) && ONLY_SEED >= 1 && ONLY_SEED <= 0xffffffff),
-  'MATCH_FUZZ_SEED must be an integer between 1 and 4294967295');
+assert.ok(
+  ONLY_SEED === null || (Number.isInteger(ONLY_SEED) && ONLY_SEED >= 1 && ONLY_SEED <= 0xffffffff),
+  'MATCH_FUZZ_SEED must be an integer between 1 and 4294967295',
+);
 
 function randomIntent(rng, m, ps) {
   const t = rng.pick(GAME);
@@ -25,41 +27,86 @@ function randomIntent(rng, m, ps) {
     }
   }
   const uid = () => (pieces.length && rng() < 0.8 ? rng.pick(pieces) : 1 + rng.int(5000));
-  const to = () => (rng() < 0.6 ? { area: 'board', row: rng() < 0.8 ? 9 + rng.int(4) : rng.int(19), col: rng() < 0.8 ? 2 + rng.int(9) : rng.int(21) } : { area: 'hand', idx: rng.int(10) });
+  const to = () =>
+    rng() < 0.6
+      ? {
+          area: 'board',
+          row: rng() < 0.8 ? 9 + rng.int(4) : rng.int(19),
+          col: rng() < 0.8 ? 2 + rng.int(9) : rng.int(21),
+        }
+      : { area: 'hand', idx: rng.int(10) };
   switch (t) {
-    case 'g.test': return { t, cmd: 'funds', args: { amount: rng.int(100000) } };
-    case 'g.bondGroup': return { t, idx: rng.int(2), setupRevision: m.setupRevision ?? 0 };
-    case 'g.infoReady': return { t, setupRevision: m.setupRevision ?? 0 };
-    case 'g.rerollVote': return { t, voteId: m.setupVote?.id ?? 1 + rng.int(10), agree: rng() < 0.5 };
-    case 'g.band': return { t, bandId: rng() < 0.8 ? rng.pick(BANDS) : rng.pick(['constructor', '__proto__', 'band_x', 'a'.repeat(64)]) };
+    case 'g.test':
+      return { t, cmd: 'funds', args: { amount: rng.int(100000) } };
+    case 'g.bondGroup':
+      return { t, idx: rng.int(2), setupRevision: m.setupRevision ?? 0 };
+    case 'g.infoReady':
+      return { t, setupRevision: m.setupRevision ?? 0 };
+    case 'g.rerollVote':
+      return { t, voteId: m.setupVote?.id ?? 1 + rng.int(10), agree: rng() < 0.5 };
+    case 'g.band':
+      return {
+        t,
+        bandId: rng() < 0.8 ? rng.pick(BANDS) : rng.pick(['constructor', '__proto__', 'band_x', 'a'.repeat(64)]),
+      };
     // 规程 选择自编: the seat's own slots (none on the default data, so the match refuses anything but []) or junk ids
     case 'g.diyBring': {
       const own = Object.keys(ps?.diy || {});
-      const pickOne = () => (own.length && rng() < 0.7 ? rng.pick(own) : rng.pick(['diy_x', 'constructor', 'chess_char_5_01_a']));
+      const pickOne = () =>
+        own.length && rng() < 0.7 ? rng.pick(own) : rng.pick(['diy_x', 'constructor', 'chess_char_5_01_a']);
       return { t, slots: rng() < 0.3 ? [] : Array.from({ length: 1 + rng.int(4) }, pickOne) };
     }
-    case 'g.buy': return { t, slot: rng.int(16) };
-    case 'g.chimera': return { t, bondId: rng.pick(Object.keys(DATA.bonds)), slot: rng.int(16) };
-    case 'g.sell': case 'g.destroy': return { t, uid: uid() };
-    case 'g.move': return { t, uid: uid(), to: to() };
-    case 'g.equip': return { t, itemUid: uid(), targetUid: uid() };
-    case 'g.unequip': return { t, itemUid: uid() };
-    case 'g.art': return { t, itemUid: uid(), row: rng.int(19), col: rng.int(21) };
-    case 'g.reward': case 'g.choice': return { t, idx: rng.int(6) };
-    case 'g.ready': return { t, ready: rng() < 0.4 };
-    case 'g.emote': return { t, id: rng.pick(EMOTES) };
-    case 'g.watch': return { t, fieldId: rng.pick(['n:p_0', 'n:p_1', 'n:ai_0', 'u', 'b1', 'b2', 'zz', '']) };
-    case 'g.autoplay': return { t, on: rng() < 0.05 };
-    case 'g.pause': return { t, on: rng() < 0.5 };
+    case 'g.buy':
+      return { t, slot: rng.int(16) };
+    case 'g.chimera':
+      return { t, bondId: rng.pick(Object.keys(DATA.bonds)), slot: rng.int(16) };
+    case 'g.sell':
+    case 'g.destroy':
+      return { t, uid: uid() };
+    case 'g.move':
+      return { t, uid: uid(), to: to() };
+    case 'g.equip':
+      return { t, itemUid: uid(), targetUid: uid() };
+    case 'g.unequip':
+      return { t, itemUid: uid() };
+    case 'g.art':
+      return { t, itemUid: uid(), row: rng.int(19), col: rng.int(21) };
+    case 'g.reward':
+    case 'g.choice':
+      return { t, idx: rng.int(6) };
+    case 'g.ready':
+      return { t, ready: rng() < 0.4 };
+    case 'g.emote':
+      return { t, id: rng.pick(EMOTES) };
+    case 'g.watch':
+      return { t, fieldId: rng.pick(['n:p_0', 'n:p_1', 'n:ai_0', 'u', 'b1', 'b2', 'zz', '']) };
+    case 'g.autoplay':
+      return { t, on: rng() < 0.05 };
+    case 'g.pause':
+      return { t, on: rng() < 0.5 };
     // the plugin interaction windows (PLUGIN API v2, docs/PLUGINS.md §10b): random ids and slots — no window of a
     // vanilla match is ever open, so every one of them is a refusal, which is exactly what the fuzz run checks
-    case 'g.offer': case 'g.offerRefresh': return { t, pluginId: 'demo', seq: rng.int(1000), offerId: rng.pick(['early-pick', 'x', 'a'.repeat(64)]), idx: rng.int(6) };
+    case 'g.offer':
+    case 'g.offerRefresh':
+      return {
+        t,
+        pluginId: 'demo',
+        seq: rng.int(1000),
+        offerId: rng.pick(['early-pick', 'x', 'a'.repeat(64)]),
+        idx: rng.int(6),
+      };
     // 规程's 指令 (server/match/bandCommands.js): every target shape the protocol allows; the default data has no
     // command, so these are refusals too
-    case 'g.command': return { t, effectId: rng.pick(['aceffect_band_80', 'aceffect_band_1', 'x']),
-      target: rng.pick([{}, { uid: uid() }, { slot: rng.int(16) }, { row: 9 + rng.int(4), col: 2 + rng.int(9) }]) };
-    case 'g.commandChoice': return { t, choiceId: ps?.commandDrafts?.[0]?.id ?? rng.pick(['command.1', 'x']), idx: rng.int(3) };
-    default: return { t };
+    case 'g.command':
+      return {
+        t,
+        effectId: rng.pick(['aceffect_band_80', 'aceffect_band_1', 'x']),
+        target: rng.pick([{}, { uid: uid() }, { slot: rng.int(16) }, { row: 9 + rng.int(4), col: 2 + rng.int(9) }]),
+      };
+    case 'g.commandChoice':
+      return { t, choiceId: ps?.commandDrafts?.[0]?.id ?? rng.pick(['command.1', 'x']), idx: rng.int(3) };
+    default:
+      return { t };
   }
 }
 
@@ -70,7 +117,18 @@ function fuzzOne(seed, { fake, rules }, context = {}) {
   const humans = mode === 'solo' ? 1 : 1 + rng.int(3);
   const bots = mode === 'solo' ? 0 : rng.int(3);
   Object.assign(context, { mode, difficulty, humans, bots });
-  const h = makeMatch({ mode, difficulty, humans, bots, seed, fake, rules, captureFrames: false, checkFrames: true, script: () => ({ duration: 2 + rng.int(6), leaks: {} }) });
+  const h = makeMatch({
+    mode,
+    difficulty,
+    humans,
+    bots,
+    seed,
+    fake,
+    rules,
+    captureFrames: false,
+    checkFrames: true,
+    script: () => ({ duration: 2 + rng.int(6), leaks: {} }),
+  });
   const m = h.m;
   m.start();
   const humanIds = [...m.players.values()].filter((p) => !p.isBot).map((p) => p.playerId);
@@ -84,7 +142,10 @@ function fuzzOne(seed, { fake, rules }, context = {}) {
       assert.equal(validateC2S(msg), null, `fuzz produced an invalid message ${JSON.stringify(msg)}`);
       const res = m.handle(pid, msg);
       intents++;
-      assert.ok(res && (res.ok === true || (typeof res.error === 'string' && Object.hasOwn(ERR, res.error))), `bad reply ${JSON.stringify(res)} to ${JSON.stringify(msg)}`);
+      assert.ok(
+        res && (res.ok === true || (typeof res.error === 'string' && Object.hasOwn(ERR, res.error))),
+        `bad reply ${JSON.stringify(res)} to ${JSON.stringify(msg)}`,
+      );
       assert.notEqual(res.error, ERR.INTERNAL, `internal error on ${JSON.stringify(msg)}`);
     } else if (r < 0.85) {
       m.onDisconnect(pid);
@@ -122,7 +183,9 @@ function runFuzz(t, seed, fake, rules) {
     const pattern = rules
       ? `^fuzz with all four rules enabled: ${fake ? 'FakeBattle' : 'real simulation'}$`
       : `^fuzz with ${fake ? 'FakeBattle' : 'the real simulation'}:`;
-    t.diagnostic(`Reproduce: MATCH_FUZZ_SEED=${seed} node --test --test-name-pattern="${pattern}" test/match/fuzz.test.js`);
+    t.diagnostic(
+      `Reproduce: MATCH_FUZZ_SEED=${seed} node --test --test-name-pattern="${pattern}" test/match/fuzz.test.js`,
+    );
     throw error;
   }
 }
@@ -141,7 +204,7 @@ test('every generated game intent has a valid protocol shape, including unequip'
   const rng = createRng(48);
   for (const type of GAME) {
     const forced = Object.assign(() => rng(), {
-      pick: (list) => list === GAME ? type : rng.pick(list),
+      pick: (list) => (list === GAME ? type : rng.pick(list)),
       int: (n) => rng.int(n),
     });
     const msg = randomIntent(forced, {}, null);
@@ -150,7 +213,10 @@ test('every generated game intent has a valid protocol shape, including unequip'
   }
 });
 
-for (const [fake, first, last] of [[true, 201, 212], [false, 301, 304]]) {
+for (const [fake, first, last] of [
+  [true, 201, 212],
+  [false, 301, 304],
+]) {
   test(`fuzz with all four rules enabled: ${fake ? 'FakeBattle' : 'real simulation'}`, (t) => {
     const rules = { shopBias: 'bondBias', prepLoadout: 'prep', morphPairing: 'plus', unequip: 'allow' };
     for (let seed = ONLY_SEED ?? first; seed <= (ONLY_SEED ?? last); seed++) runFuzz(t, seed, fake, rules);

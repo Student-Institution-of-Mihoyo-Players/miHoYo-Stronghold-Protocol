@@ -21,7 +21,9 @@ export function resourceRequirements(assets, local = null, fx = null) {
   }
   const nonVoice = collectAssetUrls({ ...assets, audio }, local, fx);
   if (!nonVoice.length || !operators.size) throw new Error('Incomplete resource manifest');
-  const urls = [...new Set([...nonVoice, ...[...operators.values()].flatMap((dubs) => dubs.flatMap((dub) => dub.urls))])];
+  const urls = [
+    ...new Set([...nonVoice, ...[...operators.values()].flatMap((dubs) => dubs.flatMap((dub) => dub.urls))]),
+  ];
   // Audio loaded through the original asset fallback may exist under its extension-bearing URL instead.
   const aliases = new Map(urls.map((url) => [url, [url]]));
   const walk = (value) => {
@@ -41,26 +43,41 @@ export function summarizeResources(requirements, available) {
     charId,
     languages: dubs.filter((dub) => dub.urls.every((url) => available.get(url) === true)).map((dub) => dub.lang),
   }));
-  const missingOperators = operators.filter((operator) => !operator.languages.length).map((operator) => operator.charId);
-  const unresolved = new Set([...missing, ...missingOperators.flatMap((charId) =>
-    requirements.operators.get(charId).flatMap((dub) => dub.urls))]);
+  const missingOperators = operators
+    .filter((operator) => !operator.languages.length)
+    .map((operator) => operator.charId);
+  const unresolved = new Set([
+    ...missing,
+    ...missingOperators.flatMap((charId) => requirements.operators.get(charId).flatMap((dub) => dub.urls)),
+  ]);
   return {
     complete: missing.length === 0 && missingOperators.length === 0,
     nonVoice: { total: requirements.nonVoice.length, ready: requirements.nonVoice.length - missing.length, missing },
-    voices: { total: operators.length, ready: operators.length - missingOperators.length, missing: missingOperators, operators },
+    voices: {
+      total: operators.length,
+      ready: operators.length - missingOperators.length,
+      missing: missingOperators,
+      operators,
+    },
     unverified: requirements.urls.filter((url) => unresolved.has(url) && available.get(url) == null),
   };
 }
 
 async function validBody(response) {
-  try { return readValidBody(response); } catch { return false; }
+  try {
+    return readValidBody(response);
+  } catch {
+    return false;
+  }
 }
 
 function cancelBody(response) {
   try {
     const pending = response?.body?.cancel?.();
     if (pending && typeof pending.catch === 'function') pending.catch(() => {});
-  } catch { /* already released */ }
+  } catch {
+    /* already released */
+  }
 }
 
 // Status 200 is enough. HTML and an explicit empty Content-Length still do not count; anything the headers
@@ -87,29 +104,47 @@ function readValidBody(response) {
  * Returns counts, missing file URLs/charIds and the complete locally available languages for each operator.
  * Throws on manifest failure/cancellation instead of reporting a false success.
  */
-export async function checkResources({ fetch: doFetch = (...args) => globalThis.fetch(...args), caches: cachesApi = globalThis.caches,
-  signal, onProgress = (_progress) => {}, hasResource } = {}) {
-  const abort = () => { if (signal?.aborted) throw new DOMException('Aborted', 'AbortError'); };
+export async function checkResources({
+  fetch: doFetch = (...args) => globalThis.fetch(...args),
+  caches: cachesApi = globalThis.caches,
+  signal,
+  onProgress = (_progress) => {},
+  hasResource,
+} = {}) {
+  const abort = () => {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  };
   const manifests = await readServedManifests((url, options) => doFetch(url, { ...options, signal }));
   abort();
   const requirements = resourceRequirements(manifests.assets, manifests.local, manifests.fx);
-  let cache = null, cacheFailed = false;
-  try { cache = await cachesApi?.open(IMPORTED_ASSET_CACHE); } catch { cacheFailed = true; }
-  const lookup = hasResource || (async (_url, aliases) => {
-    let uncertain = cacheFailed;
-    for (const alias of aliases) {
-      abort();
-      try {
-        const hit = await cache?.match(alias);
-        if (hit && await validBody(hit)) return true;
-      } catch { uncertain = true; }
-      try {
-        const hit = await doFetch(alias, { cache: 'only-if-cached', mode: 'same-origin', redirect: 'error', signal });
-        if (await validBody(hit)) return true;
-      } catch { abort(); /* A cache-only fetch rejection means a cache miss. */ }
-    }
-    return uncertain ? null : false;
-  });
+  let cache = null,
+    cacheFailed = false;
+  try {
+    cache = await cachesApi?.open(IMPORTED_ASSET_CACHE);
+  } catch {
+    cacheFailed = true;
+  }
+  const lookup =
+    hasResource ||
+    (async (_url, aliases) => {
+      let uncertain = cacheFailed;
+      for (const alias of aliases) {
+        abort();
+        try {
+          const hit = await cache?.match(alias);
+          if (hit && (await validBody(hit))) return true;
+        } catch {
+          uncertain = true;
+        }
+        try {
+          const hit = await doFetch(alias, { cache: 'only-if-cached', mode: 'same-origin', redirect: 'error', signal });
+          if (await validBody(hit)) return true;
+        } catch {
+          abort(); /* A cache-only fetch rejection means a cache miss. */
+        }
+      }
+      return uncertain ? null : false;
+    });
   const available = new Map();
   let next = 0;
   onProgress({ done: 0, total: requirements.urls.length });

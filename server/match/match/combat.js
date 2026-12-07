@@ -16,8 +16,15 @@ import { reconcileCommandChests } from '../bandCommands.js';
 export class MatchCombat {
   /** Construct a battle; a constructor failure yields a finished stand-in (clean result) and is logged. */
   newBattle(opts, { preview = false } = {}) {
-    const full = { resourceNumbers: !preview, data: this.ds, content: this.battleContent, logger: this.log, ...opts, ...morphBattleOpt(this.rules),
-      ...(preview ? { logger: {}, quiet: true } : {}) };
+    const full = {
+      resourceNumbers: !preview,
+      data: this.ds,
+      content: this.battleContent,
+      logger: this.log,
+      ...opts,
+      ...morphBattleOpt(this.rules),
+      ...(preview ? { logger: {}, quiet: true } : {}),
+    };
     try {
       return new this.BattleClass(full);
     } catch (e) {
@@ -43,7 +50,9 @@ export class MatchCombat {
     return out;
   }
 
-  _normalBattle(ps) { return this.newBattle(this._normalOpts(ps)); }
+  _normalBattle(ps) {
+    return this.newBattle(this._normalOpts(ps));
+  }
 
   /** Battle options of a player's normal field (after the onBattleStart handlers). */
   _normalOpts(ps, { preview = false, board = ps.board } = {}) {
@@ -51,11 +60,22 @@ export class MatchCombat {
     if (preview) ps = previewPlayer(ps, board);
     const input = ps.battleInput({ side: 'L', colOffset: 0 });
     // the client's list: bounty units inserted among their host action's own units, which are re-timed around them
-    const spawns = withBounties(this.gd, this.round, wave, ps.bounties, ps.playerId).map((s) => ({ ...s, ownerPlayerId: ps.playerId }));
+    const spawns = withBounties(this.gd, this.round, wave, ps.bounties, ps.playerId).map((s) => ({
+      ...s,
+      ownerPlayerId: ps.playerId,
+    }));
     // `waveSpawns`: the round's own wave before this player's bounties (a copy), so a draw every player shares picks the
     // same units; `routes`: their lanes (鸭爵, GitHub #839)
     const waveSpawns = (wave.spawns || []).map((s) => ({ ...s, mods: s.mods ? { ...s.mods } : undefined }));
-    const ev = { input, kind: 'normal', round: this.round, spawns, waveSpawns, routes: wave.routes, ...(preview ? { preview: true } : {}) };
+    const ev = {
+      input,
+      kind: 'normal',
+      round: this.round,
+      spawns,
+      waveSpawns,
+      routes: wave.routes,
+      ...(preview ? { preview: true } : {}),
+    };
     // Preview construction failures go to the rehearsal's discard path, never Match.dispatch's live error sink.
     if (preview) this.dispatcher.dispatch(ps, 'onBattleStart', ev);
     else this.dispatch(ps, 'onBattleStart', ev);
@@ -79,11 +99,20 @@ export class MatchCombat {
   }
 
   startCombat() {
-    if (this.clientCombat) { this._startCombatClient(); return; }
+    if (this.clientCombat) {
+      this._startCombatClient();
+      return;
+    }
     this.phase = PHASE.COMBAT;
     const alive = this.alivePlayers();
     this.lastResults = new Map();
-    this.fields = alive.map((ps) => ({ fieldId: `n:${ps.playerId}`, kind: 'normal', players: [ps.playerId], battle: this._normalBattle(ps), live: true }));
+    this.fields = alive.map((ps) => ({
+      fieldId: `n:${ps.playerId}`,
+      kind: 'normal',
+      players: [ps.playerId],
+      battle: this._normalBattle(ps),
+      live: true,
+    }));
     const limit = this.wave ? this.wave.timeLimit : 60;
     this.deadline = this.sched.instant ? 0 : this.sched.now() + Math.round((limit / this.gameSpeed) * 1000);
     this._defaultWatch();
@@ -97,19 +126,27 @@ export class MatchCombat {
     const alive = this.alivePlayers();
     this.lastResults = new Map();
     this.watchers.clear();
-    const fields = alive.map((ps) => this._ccField({ fieldId: `n:${ps.playerId}`, kind: 'normal', players: [ps.playerId], opts: this._normalOpts(ps) }));
+    const fields = alive.map((ps) =>
+      this._ccField({
+        fieldId: `n:${ps.playerId}`,
+        kind: 'normal',
+        players: [ps.playerId],
+        opts: this._normalOpts(ps),
+      }),
+    );
     const limit = this.wave ? this.wave.timeLimit : 60;
     this.deadline = this.sched.instant ? 0 : this.sched.now() + Math.round((limit / this.gameSpeed) * 1000);
     this._launch(fields);
     // every fighting human runs its own field; eliminated humans (and spectator seats) keep watching (research 09 §3.1
     // "Keep-watching auto-observes the first available field", switching freely with 前往查看): a replica of the field
     // of the player they follow — the one they last watched, else the first player still in (item 56) — else the first
-    for (const f of fields) for (const pid of f.players) {
-      const ps = this.players.get(pid);
-      if (!ps || ps.isBot || ps.left) continue;
-      this.watchers.set(pid, f.fieldId);
-      this._sendStart(pid, f);
-    }
+    for (const f of fields)
+      for (const pid of f.players) {
+        const ps = this.players.get(pid);
+        if (!ps || ps.isBot || ps.left) continue;
+        this.watchers.set(pid, f.fieldId);
+        this._sendStart(pid, f);
+      }
     const first = fields.find((f) => f.mode === 'client') || fields[0] || null;
     if (first) {
       for (const ps of this._viewers()) {
@@ -132,7 +169,14 @@ export class MatchCombat {
       let rec = this.simErrorLog.get(key);
       if (!rec) {
         if (this.simErrorLog.size >= 500) continue;
-        rec = { label: String(e.label), who: String(e.who || ''), message: String(e.message), stack: e.stack ? String(e.stack) : null, battles: 0, count: 0 };
+        rec = {
+          label: String(e.label),
+          who: String(e.who || ''),
+          message: String(e.message),
+          stack: e.stack ? String(e.stack) : null,
+          battles: 0,
+          count: 0,
+        };
         this.simErrorLog.set(key, rec);
       }
       rec.battles++;
@@ -140,7 +184,9 @@ export class MatchCombat {
     }
   }
 
-  combatDone(runner) { this._finishCombat((f) => runner.resultOf(f)); }
+  combatDone(runner) {
+    this._finishCombat((f) => runner.resultOf(f));
+  }
 
   /** Every normal field has its result: record them, then 联防 or SETTLE. */
   _finishCombat(resultOf) {
@@ -151,12 +197,28 @@ export class MatchCombat {
       this._collectSimErrors(f, res);
       for (const pid of f.players) {
         const pp = res.perPlayer && res.perPlayer[pid];
-        this.lastResults.set(pid, pp || { killed: 0, total: 0, leaked: [], perfect: true, layerGains: {}, coins: 0, damageDealt: 0, unitsEnd: [], unitStats: [] });
+        this.lastResults.set(
+          pid,
+          pp || {
+            killed: 0,
+            total: 0,
+            leaked: [],
+            perfect: true,
+            layerGains: {},
+            coins: 0,
+            damageDealt: 0,
+            unitsEnd: [],
+            unitStats: [],
+          },
+        );
         // the views show the layers the battle reached until settle() makes them persistent (DESIGN §20.15)
         const ps = this.players.get(pid);
         if (ps) reconcileCommandChests(ps, pp);
         const gains = pp && pp.layerGains && typeof pp.layerGains === 'object' ? pp.layerGains : null;
-        if (ps && gains && Object.keys(gains).length) { ps.pendingLayerGains = { ...gains }; ps.dirty(); }
+        if (ps && gains && Object.keys(gains).length) {
+          ps.pendingLayerGains = { ...gains };
+          ps.dirty();
+        }
       }
     }
     for (const f of this.fields) f.live = false;

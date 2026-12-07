@@ -44,18 +44,28 @@ const DIRS = ['UP', 'RIGHT', 'DOWN', 'LEFT'];
 const LAYER_EVENTS = new Set(['ON_BUFF_START', 'ON_BUFF_TRIGGER']);
 
 const idOf = (v) => v?.info?.id ?? v?.id;
-const uniq = (list) => { const seen = new Set(); return list.filter((e) => { const k = `${e.key}|${e.at}|${e.hold}`; if (seen.has(k)) return false; seen.add(k); return true; }); };
+const uniq = (list) => {
+  const seen = new Set();
+  return list.filter((e) => {
+    const k = `${e.key}|${e.at}|${e.hold}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+};
 /** A use carried by a reborn talent's own buffs (`RebornTalent._buffs`): it plays after the stand-up. */
 const isPost = (e) => /^\w*RebornTalent\._buffs\b/.test(e.from || '');
 
 export class TalentFx {
   constructor(w) {
     this.w = w;
-    this.units = new Map();   // battle id → U | null
+    this.units = new Map(); // battle id → U | null
     this.wasActive = false;
   }
 
-  active() { return !!this.w.ofx.active && !!this.w.idx; }
+  active() {
+    return !!this.w.ofx.active && !!this.w.idx;
+  }
 
   clear() {
     for (const U of this.units.values()) if (U) this._stopAll(U);
@@ -76,19 +86,29 @@ export class TalentFx {
       if (info && info.kind !== 'device' && info.kind !== 'item') {
         const key = this.w.unitKeyOf(v);
         let rec = null;
-        try { rec = typeof this.w.opts.record === 'function' ? this.w.opts.record(info) || null : null; } catch { rec = null; }
+        try {
+          rec = typeof this.w.opts.record === 'function' ? this.w.opts.record(info) || null : null;
+        } catch {
+          rec = null;
+        }
         const all = key ? talentBindings(this.w.idx, key, { info, rec }) : [];
         // (a 驭械术士's floating unit — the passive general ability beside her funnel shot — is FunnelFx's to draw)
         const binds = all.filter((b) => (bindable(b).ok || b.when === 'attack') && !this.w.funnels?.owns(key, b));
         if (binds.length) {
           U = {
-            id, key, v, binds, rec, standing: false, born: false,
-            loops: new Map(),   // `${key}|${at}` → { h, e }
-            act: new Map(),     // binding id → on last frame
-            mem: new Map(),     // binding id → toggle memory
-            held: [],           // a 重生's handler loops (until the stand-up)
-            post: [],           // entries the 重生 left on (INFINITY buffs) — while the unit stands
-            inv: null,          // { until, entries } the 无敌 window after a 重生
+            id,
+            key,
+            v,
+            binds,
+            rec,
+            standing: false,
+            born: false,
+            loops: new Map(), // `${key}|${at}` → { h, e }
+            act: new Map(), // binding id → on last frame
+            mem: new Map(), // binding id → toggle memory
+            held: [], // a 重生's handler loops (until the stand-up)
+            post: [], // entries the 重生 left on (INFINITY buffs) — while the unit stands
+            inv: null, // { until, entries } the 无敌 window after a 重生
           };
         }
       }
@@ -111,7 +131,13 @@ export class TalentFx {
     const k = this._key(e, v);
     if (!k) return null;
     const loop = !!o.loop;
-    const h = this.w.playOn(k, v, { follow: loop || e.hold === 'cast', loop, important: loop || e.hold === 'cast', toward: o.toward, flipFrom: o.flipFrom });
+    const h = this.w.playOn(k, v, {
+      follow: loop || e.hold === 'cast',
+      loop,
+      important: loop || e.hold === 'cast',
+      toward: o.toward,
+      flipFrom: o.flipFrom,
+    });
     if (h && !loop && (e.hold === 'cast' || e.loop)) this._later(o.holdS ?? TALENT_CAST_S, () => h.stop());
     return h;
   }
@@ -143,13 +169,20 @@ export class TalentFx {
    */
   _layerOrder(b, loops) {
     if (b.layerOrder !== undefined) return b.layerOrder;
-    const keys = [...new Set(loops.filter((e) => /^CreateBuffs?$/.test(e.action || '') && LAYER_EVENTS.has(e.event)).map((e) => e.key))];
+    const keys = [
+      ...new Set(
+        loops.filter((e) => /^CreateBuffs?$/.test(e.action || '') && LAYER_EVENTS.has(e.event)).map((e) => e.key),
+      ),
+    ];
     if (keys.length < 2) return (b.layerOrder = null);
     const defs = keys.map((k) => this.w.ofx.lib.def(k));
     if (defs.some((d) => d === undefined)) return undefined;
     const pauses = defs.map((d) => new Set((d?.pauses || []).map((q) => q.key).filter((k) => keys.includes(k))));
     if (!pauses.some((p) => p.size)) return (b.layerOrder = null);
-    return (b.layerOrder = keys.map((k, i) => ({ k, n: pauses[i].size })).sort((x, y) => x.n - y.n).map((x) => x.k));
+    return (b.layerOrder = keys
+      .map((k, i) => ({ k, n: pauses[i].size }))
+      .sort((x, y) => x.n - y.n)
+      .map((x) => x.k));
   }
 
   /**
@@ -194,8 +227,10 @@ export class TalentFx {
     if (!first || !this.active()) return false;
     let drew = false;
     for (const b of U.binds) {
-      if (b.when === 'deploy' && this._modeOk(U, b)) { if (this._shots(b, v)) drew = true; U.act.set(b.id, true); }
-      else if (triggerKinds(b).includes('born') && this._fire(U, b, v)) drew = true;
+      if (b.when === 'deploy' && this._modeOk(U, b)) {
+        if (this._shots(b, v)) drew = true;
+        U.act.set(b.id, true);
+      } else if (triggerKinds(b).includes('born') && this._fire(U, b, v)) drew = true;
     }
     return drew;
   }
@@ -215,7 +250,10 @@ export class TalentFx {
     let drew = this._shots(b, v);
     for (const e of uniq(this._loopsOf(b))) {
       const h = this._play(e, v, { loop: true });
-      if (h) { drew = true; this._later(TRIGGER_HOLD_S, () => h.stop()); }
+      if (h) {
+        drew = true;
+        this._later(TRIGGER_HOLD_S, () => h.stop());
+      }
     }
     return drew;
   }
@@ -232,15 +270,22 @@ export class TalentFx {
     if (!U || !U.v) return false;
     // an arts barrier (the sim's artsBarrier: 'phase' kind 'artsBarrier' as it is raised, 'shieldBreak' as it breaks):
     // the loops of a barrier talent (its key names a shield) last while it holds [ASSUMED: the client's buff ends there]
-    if (kind === 'shieldBreak') { U.broken = true; return false; }
-    if (kind === 'phase' && extra.kind === 'artsBarrier') { U.broken = false; return false; }
+    if (kind === 'shieldBreak') {
+      U.broken = true;
+      return false;
+    }
+    if (kind === 'phase' && extra.kind === 'artsBarrier') {
+      U.broken = false;
+      return false;
+    }
     let drew = false;
     if (kind === 'extraAttack') {
       const tgt = this.w.lastTarget(U.id);
       for (const b of U.binds) {
         if (b.when !== 'attack' || !this._modeOk(U, b)) continue;
         for (const a of b.plan.attacks) {
-          for (const e of uniq([...a.cast, ...a.range])) if (this._play(e, U.v, { toward: tgt || undefined })) drew = true;
+          for (const e of uniq([...a.cast, ...a.range]))
+            if (this._play(e, U.v, { toward: tgt || undefined })) drew = true;
           if (tgt) for (const e of uniq(a.hit[0] || [])) if (this._play(e, tgt, { flipFrom: U.v })) drew = true;
         }
       }
@@ -249,7 +294,7 @@ export class TalentFx {
     for (const b of U.binds) {
       if (!triggerKinds(b).includes(kind) || !this._modeOk(U, b, true)) continue;
       const point = pointKinds(b).includes(kind);
-      if (point && !extra.talent) continue;   // the same kind of a skill's (新约能天使's S3 delivery)
+      if (point && !extra.talent) continue; // the same kind of a skill's (新约能天使's S3 delivery)
       if (point ? this._strike(b, U.v, x, y) : this._fire(U, b, U.v)) drew = true;
     }
     return drew;
@@ -260,7 +305,8 @@ export class TalentFx {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
     const at = this.w.skills._ground(x, y);
     let drew = false;
-    for (const a of b.plan.attacks) for (const e of uniq(a.hit[0] || [])) if (this._play(e, at, { flipFrom: src })) drew = true;
+    for (const a of b.plan.attacks)
+      for (const e of uniq(a.hit[0] || [])) if (this._play(e, at, { flipFrom: src })) drew = true;
     return drew;
   }
 
@@ -303,7 +349,10 @@ export class TalentFx {
       // a 重生 without a stand-up fx (the battle ended): its loops end with the knock-out's duration, or after 10 s
       const dur = Number(extra?.dur);
       const held = U.held.slice();
-      if (held.length) this._later(dur > 0 ? dur + 1 : 10, () => { for (const h of held) h.stop(); });
+      if (held.length)
+        this._later(dur > 0 ? dur + 1 : 10, () => {
+          for (const h of held) h.stop();
+        });
       return drew;
     }
     if (UP_FORMS.has(form) || form === 'revived') {
@@ -313,13 +362,24 @@ export class TalentFx {
       for (const b of reborn) {
         const manual = b.class === 'ManualTriggerRebornTalent';
         if ((form === 'revived') !== manual || b.class === 'RallyPointRebornTalent') continue;
-        if (manual) { if (this._shots(b, v, { attacks: false })) drew = true; continue; }
+        if (manual) {
+          if (this._shots(b, v, { attacks: false })) drew = true;
+          continue;
+        }
         for (const e of uniq(b.plan.end)) if (this._play(e, v)) drew = true;
         for (const e of uniq([...b.plan.loop, ...b.plan.start, ...b.plan.range].filter(isPost))) {
           const life = lifeOf(e.life, U.rec?.talents?.bb, b.bb);
-          if (life?.once) { if (this._play({ ...e, hold: null }, v)) drew = true; }
-          else if (life?.s > 0) { U.inv = U.inv || { until: 0, entries: [] }; U.inv.until = Math.max(U.inv.until, now + life.s); U.inv.entries.push(e); drew = true; }
-          else if (life?.skill || !e.life) { U.post.push(e); drew = true; }
+          if (life?.once) {
+            if (this._play({ ...e, hold: null }, v)) drew = true;
+          } else if (life?.s > 0) {
+            U.inv = U.inv || { until: 0, entries: [] };
+            U.inv.until = Math.max(U.inv.until, now + life.s);
+            U.inv.entries.push(e);
+            drew = true;
+          } else if (life?.skill || !e.life) {
+            U.post.push(e);
+            drew = true;
+          }
         }
       }
       return drew;
@@ -355,7 +415,10 @@ export class TalentFx {
     if (b.when === 'toggle') {
       if (!this._modeOk(U, b)) return false;
       let mem = U.mem.get(b.id);
-      if (!mem) { mem = {}; U.mem.set(b.id, mem); }
+      if (!mem) {
+        mem = {};
+        U.mem.set(b.id, mem);
+      }
       return toggleOn(b, v, mem, now, { bb: U.rec?.talents?.bb, prefix: b.bb }, UF) === true;
     }
     return false;
@@ -364,7 +427,12 @@ export class TalentFx {
   sync(views) {
     const active = this.active();
     if (!active) {
-      if (this.wasActive) for (const U of this.units.values()) if (U) { for (const t of U.loops.values()) t.h.stop(); U.loops.clear(); }
+      if (this.wasActive)
+        for (const U of this.units.values())
+          if (U) {
+            for (const t of U.loops.values()) t.h.stop();
+            U.loops.clear();
+          }
       this.wasActive = false;
       return;
     }
@@ -374,8 +442,14 @@ export class TalentFx {
       const U = this.of(v);
       if (!U) continue;
       const up = v.alive !== false && !v.destroyed && !v.down;
-      if (!up) { if (U.standing || U.loops.size) this.release(v); continue; }
-      if (!U.standing) { U.standing = true; U.born = true; }   // a view built mid-battle: its loops, not its deploy rows
+      if (!up) {
+        if (U.standing || U.loops.size) this.release(v);
+        continue;
+      }
+      if (!U.standing) {
+        U.standing = true;
+        U.born = true;
+      } // a view built mid-battle: its loops, not its deploy rows
       const want = new Map();
       for (const b of U.binds) {
         const on = this._inForce(U, b, v, now);
@@ -390,7 +464,11 @@ export class TalentFx {
       if (U.inv && now < U.inv.until) for (const e of U.inv.entries) want.set(`${e.key}|${e.at}`, e);
       else if (U.inv) U.inv = null;
       // (a prefab that does not loop plays once while it is wanted — its record stays, so it is not started again)
-      for (const [k, t] of U.loops) if (!want.has(k) || (!t.h.alive && t.e.loop)) { if (!want.has(k)) t.h.stop(); U.loops.delete(k); }
+      for (const [k, t] of U.loops)
+        if (!want.has(k) || (!t.h.alive && t.e.loop)) {
+          if (!want.has(k)) t.h.stop();
+          U.loops.delete(k);
+        }
       for (const [k, e] of want) {
         if (U.loops.has(k)) continue;
         const h = this._play(e, v, { loop: true });

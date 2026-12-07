@@ -14,7 +14,8 @@ const BALL_R = 1;
 function launchBall(battle, unit, sbb) {
   const aim = enemiesInGrid(battle, unit, null, { canHitFly: false, groundOnly: true })[0];
   if (!aim) return;
-  const x = aim.x, y = aim.y;
+  const x = aim.x,
+    y = aim.y;
   const iv = Math.max(0.05, num(sbb.interval, 1.5));
   const dur = num(sbb.projectile_delay_time);
   const scale = num(sbb.atk_scale);
@@ -28,9 +29,13 @@ function launchBall(battle, unit, sbb) {
     // [ASSUMED] 所有敌人 names no 地面 limit, so the pulses reach flying enemies. Her trait attack stays ground-only.
     for (const e of battle.foesInRadius(x, y, BALL_R, true)) {
       battle.dealDamage(unit, e, {
-        amount: atk * scale, type: 'arts', isSkill: true, tags: ['skill', 'greyy2:ball'],
+        amount: atk * scale,
+        type: 'arts',
+        isSkill: true,
+        tags: ['skill', 'greyy2:ball'],
       });
-      if (e.alive && slow > 0 && battle.rng.chance(prob)) battle.applyStatus(e, 'sluggish', { duration: slow, source: unit });
+      if (e.alive && slow > 0 && battle.rng.chance(prob))
+        battle.applyStatus(e, 'sluggish', { duration: slow, source: unit });
     }
   };
   pulse();
@@ -38,7 +43,10 @@ function launchBall(battle, unit, sbb) {
   // [ASSUMED] the ball is not owned by her: a knock-out does not cancel the remaining pulses.
   battle.every(iv, (_b, sc) => {
     elapsed += iv;
-    if (elapsed > dur + 1e-9) { sc.cancel(); return; }
+    if (elapsed > dur + 1e-9) {
+      sc.cancel();
+      return;
+    }
     pulse();
   });
 }
@@ -50,18 +58,24 @@ function greyy2(_bb, chess, def) {
   const slowD = num(t0['attack@sluggish']);
   const third = tb['attack@enable_third_attack'] ? 3 : 0;
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      kind: 'duration', duration: posDur(rec),
-      mods: { atkPct: num(sbb.atk), aspd: num(sbb.attack_speed) },
-    };
-    if (id === S2) return {
-      kind: chargeKind(rec),
-      onStart({ battle, unit }) { launchBall(battle, unit, sbb); },
-    };
+    if (id === S1)
+      return {
+        kind: 'duration',
+        duration: posDur(rec),
+        mods: { atkPct: num(sbb.atk), aspd: num(sbb.attack_speed) },
+      };
+    if (id === S2)
+      return {
+        kind: chargeKind(rec),
+        onStart({ battle, unit }) {
+          launchBall(battle, unit, sbb);
+        },
+      };
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     trait: third ? { shockTimes: third } : undefined,
     install(battle, unit) {
       if (!(slowP > 0) || !(slowD > 0)) return;

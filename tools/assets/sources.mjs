@@ -19,9 +19,15 @@ export function normalizeProxyPrefix(prefix = DEFAULT_GITHUB_PROXY) {
 function isGithubDownloadUrl(url) {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:' && !parsed.username && !parsed.password &&
-      ['github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com'].includes(parsed.host);
-  } catch { return false; }
+    return (
+      parsed.protocol === 'https:' &&
+      !parsed.username &&
+      !parsed.password &&
+      ['github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com'].includes(parsed.host)
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -88,7 +94,10 @@ export function mirrorUrl(url) {
  * @returns {string}
  */
 export function encodePath(relPath) {
-  return String(relPath).split('/').map((s) => encodeURIComponent(s)).join('/');
+  return String(relPath)
+    .split('/')
+    .map((s) => encodeURIComponent(s))
+    .join('/');
 }
 
 /**
@@ -139,5 +148,9 @@ export function urlDir(url) {
 export function urlBase(url) {
   const s = String(url).split('?')[0];
   const last = s.slice(s.lastIndexOf('/') + 1);
-  try { return decodeURIComponent(last); } catch { return last; }
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
 }

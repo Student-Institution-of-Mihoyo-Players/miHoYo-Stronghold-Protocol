@@ -28,8 +28,28 @@ export function statusKey(status) {
  * tools/build-data.mjs fails the build when a chess field is neither one of these nor set by composeUnitRecord.
  */
 export const IDENTITY_FIELDS = Object.freeze([
-  'chessId', 'baseId', 'goldenId', 'isGolden', 'tier', 'identifier', 'isHidden', 'isDiy', 'visible', 'chessType', 'backup',
-  'shopSortId', 'bonds', 'garrisonIds', 'price', 'sellPrice', 'upgradeNum', 'upgradeChessId', 'equipSlotNum', 'recruitTierExempt', 'status', 'diyRequirement',
+  'chessId',
+  'baseId',
+  'goldenId',
+  'isGolden',
+  'tier',
+  'identifier',
+  'isHidden',
+  'isDiy',
+  'visible',
+  'chessType',
+  'backup',
+  'shopSortId',
+  'bonds',
+  'garrisonIds',
+  'price',
+  'sellPrice',
+  'upgradeNum',
+  'upgradeChessId',
+  'equipSlotNum',
+  'recruitTierExempt',
+  'status',
+  'diyRequirement',
 ]);
 
 /** The form of `charId` at a chess `status`, or null. */
@@ -56,7 +76,12 @@ const byNatural = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: 
  *   operator's charId (the official 补位 mark on the avatar)
  * @returns {object|null} null when a part is missing
  */
-export function composeUnitRecord(identity, unit, form, { skillIndex, moduleId = null, standInFor = null, bonds = null } = {}) {
+export function composeUnitRecord(
+  identity,
+  unit,
+  form,
+  { skillIndex, moduleId = null, standInFor = null, bonds = null } = {},
+) {
   if (!identity || typeof identity !== 'object' || !unit || !form) return null;
   const out = {};
   for (const k of IDENTITY_FIELDS) if (Object.prototype.hasOwnProperty.call(identity, k)) out[k] = identity[k];
@@ -65,22 +90,36 @@ export function composeUnitRecord(identity, unit, form, { skillIndex, moduleId =
   const skills = Array.isArray(form.skills) ? form.skills : [];
   const skill = skills.find((s) => s && s.index === skillIndex) ?? null;
   const mods = Array.isArray(form.modules) ? form.modules : null;
-  const mod = moduleId && mods ? mods.find((m) => m && m.uniEquipId === moduleId) ?? null : null;
+  const mod = moduleId && mods ? (mods.find((m) => m && m.uniEquipId === moduleId) ?? null) : null;
   const talents = composeTalents(form.talents, mod ? mod.talentChanges : null);
   // summons: listed by the character, produced by the selected skill or a talent (buildChess `tokens`)
   const known = new Set(form.tokens || []);
-  const tokenIds = new Set([...(form.displayTokens || []), skill?.overrideTokenKey, ...(talents || []).map((t) => t?.tokenKey)]
-    .filter((id) => id && known.has(id)));
-  const info = moduleId ? unit.moduleNames?.[moduleId] ?? null : null;
+  const tokenIds = new Set(
+    [...(form.displayTokens || []), skill?.overrideTokenKey, ...(talents || []).map((t) => t?.tokenKey)].filter(
+      (id) => id && known.has(id),
+    ),
+  );
+  const info = moduleId ? (unit.moduleNames?.[moduleId] ?? null) : null;
   const golden = !!identity.isGolden;
   const a = unit.assets || {};
   Object.assign(out, {
-    charId: unit.charId, name: unit.name, appellation: unit.appellation, rarity: unit.rarity, profession: unit.profession,
-    subProfessionId: unit.subProfessionId, subProfessionName: unit.subProfessionName, position: unit.position,
+    charId: unit.charId,
+    name: unit.name,
+    appellation: unit.appellation,
+    rarity: unit.rarity,
+    profession: unit.profession,
+    subProfessionId: unit.subProfessionId,
+    subProfessionName: unit.subProfessionName,
+    position: unit.position,
     nationId: unit.nationId,
     stats: mod ? composeStats(form.stats, mod.attr) : form.stats,
-    immunities: form.immunities, rangeId: form.rangeId, rangeGrid: form.rangeGrid,
-    dmgType: form.dmgType, attackKind: form.attackKind, projectile: form.projectile, canHitFly: form.canHitFly,
+    immunities: form.immunities,
+    rangeId: form.rangeId,
+    rangeGrid: form.rangeGrid,
+    dmgType: form.dmgType,
+    attackKind: form.attackKind,
+    projectile: form.projectile,
+    canHitFly: form.canHitFly,
     targetPriority: form.targetPriority,
     // The Chinese branch trait as a boolean (build-data). A localized form keeps it after the trait text is
     // translated, so a 自选 推击手 still stands on a 高台 (GitHub #676). Absent when the form has no flag.
@@ -90,13 +129,23 @@ export function composeUnitRecord(identity, unit, form, { skillIndex, moduleId =
     talents,
     tokens: [...tokenIds].sort(byNatural),
     module: moduleId
-      ? { id: moduleId, name: info?.name ?? null, type: info?.typeName ?? null, level: equipLevel, active: equipLevel > 0 && !!mod }
-      : (equipLevel > 0 ? { id: null, name: null, type: null, level: equipLevel, active: false } : null),
+      ? {
+          id: moduleId,
+          name: info?.name ?? null,
+          type: info?.typeName ?? null,
+          level: equipLevel,
+          active: equipLevel > 0 && !!mod,
+        }
+      : equipLevel > 0
+        ? { id: null, name: null, type: null, level: equipLevel, active: false }
+        : null,
     assets: {
-      avatar: golden ? a.avatarGolden : a.avatar, portrait: golden ? a.portraitGolden : a.portrait, spine: golden ? a.spineGolden ?? a.spine : a.spine,
+      avatar: golden ? a.avatarGolden : a.avatar,
+      portrait: golden ? a.portraitGolden : a.portrait,
+      spine: golden ? (a.spineGolden ?? a.spine) : a.spine,
       skillIcon: (golden ? a.skillIconGolden : null) ?? a.skillIcon ?? skill?.iconId ?? null,
-      subProfIcon: golden ? a.subProfIconGolden ?? a.subProfIcon : a.subProfIcon,
-      ...(a.voice || a.voiceGolden ? { voice: golden ? a.voiceGolden ?? a.voice : a.voice } : {}),
+      subProfIcon: golden ? (a.subProfIconGolden ?? a.subProfIcon) : a.subProfIcon,
+      ...(a.voice || a.voiceGolden ? { voice: golden ? (a.voiceGolden ?? a.voice) : a.voice } : {}),
     },
     skills: skills.map((s) => ({ ...s, isDefault: s.index === skillIndex })),
   });
@@ -106,7 +155,8 @@ export function composeUnitRecord(identity, unit, form, { skillIndex, moduleId =
     out.talentsBase = stripPotential(form.talents);
     out.modules = (mods || []).map((m) => ({ ...stripPotential(m), isDefault: m.uniEquipId === moduleId }));
   }
-  for (const k of ['kitRef', 'skillSpec', 'talentMods', 'dsl', 'pluginId', 'origin']) if (Object.hasOwn(form, k) || Object.hasOwn(unit, k)) out[k] = form[k] ?? unit[k];
+  for (const k of ['kitRef', 'skillSpec', 'talentMods', 'dsl', 'pluginId', 'origin'])
+    if (Object.hasOwn(form, k) || Object.hasOwn(unit, k)) out[k] = form[k] ?? unit[k];
   if (standInFor) out.standInFor = standInFor;
   return out;
 }
@@ -120,9 +170,16 @@ export function composeUnitRecord(identity, unit, form, { skillIndex, moduleId =
  */
 export function isDroppableChess(chess) {
   const b = chess && typeof chess === 'object' ? chess.backup : null;
-  return !!(b && !chess.isGolden && !chess.isDiy && chess.chessType === 'NORMAL'
-    && (!chess.baseId || chess.baseId === chess.chessId)
-    && typeof b.charId === 'string' && b.charId && b.charId !== chess.charId);
+  return !!(
+    b &&
+    !chess.isGolden &&
+    !chess.isDiy &&
+    chess.chessType === 'NORMAL' &&
+    (!chess.baseId || chess.baseId === chess.chessId) &&
+    typeof b.charId === 'string' &&
+    b.charId &&
+    b.charId !== chess.charId
+  );
 }
 
 /**
@@ -137,6 +194,9 @@ export function standInRecord(chess, backups) {
   const b = chess?.backup;
   if (!b || chess.chessType !== 'NORMAL' || !b.charId || b.charId === chess.charId) return null;
   const unit = backups?.units?.[b.charId] ?? null;
-  return composeUnitRecord(chess, unit, unitForm(backups, b.charId, chess.status),
-    { skillIndex: b.skillIndex, moduleId: b.uniEquipId ?? null, standInFor: chess.charId });
+  return composeUnitRecord(chess, unit, unitForm(backups, b.charId, chess.status), {
+    skillIndex: b.skillIndex,
+    moduleId: b.uniEquipId ?? null,
+    standInFor: chess.charId,
+  });
 }

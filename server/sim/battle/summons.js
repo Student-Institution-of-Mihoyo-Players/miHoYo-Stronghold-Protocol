@@ -52,31 +52,65 @@ export class BattleSummons {
     const pid = ownerUnit ? ownerUnit.ownerId : owner;
     const ps = this.getPlayer(pid) ?? (ownerUnit ? ownerUnit.player : null);
     const def = opts.def ? normalizeToken(tokenId, opts.def) : this._tokenDef(tokenId, ownerUnit, null);
-    if (!def) { this.log(`unknown token ${tokenId}`); return null; }
-    if (!opts.def && !opts.anySource && ownerUnit && ownerUnit.def?.loadout?.skillIsDefault === false && !this.producesToken(ownerUnit, tokenId, def)) {
+    if (!def) {
+      this.log(`unknown token ${tokenId}`);
+      return null;
+    }
+    if (
+      !opts.def &&
+      !opts.anySource &&
+      ownerUnit &&
+      ownerUnit.def?.loadout?.skillIsDefault === false &&
+      !this.producesToken(ownerUnit, tokenId, def)
+    ) {
       this.log(`${ownerUnit.defId} (skill ${ownerUnit.def?.loadout?.skillIndex ?? '?'}) does not produce ${tokenId}`);
       return null;
     }
     if (!Number.isInteger(row) || !Number.isInteger(col) || !this.grid.inRect(row, col)) return null;
     const occ = this._occ[row * COLS + col];
     if (!offGrid && occ && occ.alive && !opts.force) return null;
-    const dir = opts.dir != null ? normDir(opts.dir) : opts.facing != null ? normDir(opts.facing) : ownerUnit ? ownerUnit.dir : ps ? ps.dir : 'RIGHT';
+    const dir =
+      opts.dir != null
+        ? normDir(opts.dir)
+        : opts.facing != null
+          ? normDir(opts.facing)
+          : ownerUnit
+            ? ownerUnit.dir
+            : ps
+              ? ps.dir
+              : 'RIGHT';
     // 召唤物皮肤 (docs/SKINS.md): the summon wears the appearance its owner's outfit brings (display only)
     const u = this._makeAlly(ps, def, 'token', row, col, { ownerUnit, dir, skin: ownerUnit?.skin ?? null });
     if (companion) u.mem.companion = true;
-    if (lethaniaPursuit) { u.mem.lethaniaPursuit = true; this._lethaniaPursuers = true; }
+    if (lethaniaPursuit) {
+      u.mem.lethaniaPursuit = true;
+      this._lethaniaPursuers = true;
+    }
     if (opts.stats) for (const [k, v] of Object.entries(opts.stats)) if (Number.isFinite(v)) u.base[k] = v;
     this._setupUnit(u, opts.kit ?? null);
-    if (opts.untargetable) this.addBuff(u, { key: 'trait:untargetable', flags: { untargetable: true }, persist: true, allowDead: true });
-    if (!this._deploy(u, { initial: false, preBattleAggroSeq: opts.preBattleAggroSeq,
-      ...(offGrid ? { mobilePosition: position } : {}) })) {
+    if (opts.untargetable)
+      this.addBuff(u, { key: 'trait:untargetable', flags: { untargetable: true }, persist: true, allowDead: true });
+    if (
+      !this._deploy(u, {
+        initial: false,
+        preBattleAggroSeq: opts.preBattleAggroSeq,
+        ...(offGrid ? { mobilePosition: position } : {}),
+      })
+    ) {
       // tile still busy (a unit stands there even with `force`): drop the half-built token and its hooks
       u.removed = true;
       this.offOwner(u);
       return null;
     }
     if (opts.hp != null && Number.isFinite(Number(opts.hp))) u.hp = Math.max(1, Math.min(u.s.maxHp, Number(opts.hp)));
-    if (opts.duration > 0 && Number.isFinite(Number(opts.duration))) this.after(Number(opts.duration), () => { if (u.alive) this.retreat(u, { reason: 'expired', permanent: true }); }, { owner: u });
+    if (opts.duration > 0 && Number.isFinite(Number(opts.duration)))
+      this.after(
+        Number(opts.duration),
+        () => {
+          if (u.alive) this.retreat(u, { reason: 'expired', permanent: true });
+        },
+        { owner: u },
+      );
     return u;
   }
 
@@ -94,11 +128,37 @@ export class BattleSummons {
     if (occ && occ.alive) return null;
     if (this.downOn(row, col)) return null;
     const hp = fin(opts.hp, 100);
-    const bat = fin(opts.bat, 1), aspd = fin(opts.aspd, 100);
+    const bat = fin(opts.bat, 1),
+      aspd = fin(opts.aspd, 100);
     const def = {
-      type: 'device', id: key, baseId: key, name: opts.name ?? key, tier: 0, golden: false, profession: 'DEVICE', subProf: null,
-      stats: { maxHp: hp > 0 ? hp : 100, atk: Math.max(0, fin(opts.atk, 0)), def: Math.max(0, fin(opts.def, 0)), res: Math.min(100, Math.max(0, fin(opts.res, 0))), aspd: aspd > 0 ? aspd : 100, bat: bat > 0 ? bat : 1, blockCnt: Math.max(0, fin(opts.blockCnt, 99)), cost: 0, respawnTime: 0, spRecovery: 0, tauntLevel: -1, massLevel: 0, hpRecoveryPerSec: 0 },
-      rangeGrid: [[0, 0]], skill: null, talents: [], spine: key, avatar: key,
+      type: 'device',
+      id: key,
+      baseId: key,
+      name: opts.name ?? key,
+      tier: 0,
+      golden: false,
+      profession: 'DEVICE',
+      subProf: null,
+      stats: {
+        maxHp: hp > 0 ? hp : 100,
+        atk: Math.max(0, fin(opts.atk, 0)),
+        def: Math.max(0, fin(opts.def, 0)),
+        res: Math.min(100, Math.max(0, fin(opts.res, 0))),
+        aspd: aspd > 0 ? aspd : 100,
+        bat: bat > 0 ? bat : 1,
+        blockCnt: Math.max(0, fin(opts.blockCnt, 99)),
+        cost: 0,
+        respawnTime: 0,
+        spRecovery: 0,
+        tauntLevel: -1,
+        massLevel: 0,
+        hpRecoveryPerSec: 0,
+      },
+      rangeGrid: [[0, 0]],
+      skill: null,
+      talents: [],
+      spine: key,
+      avatar: key,
     };
     const u = this._makeAlly(null, def, 'device', row, col, opts.dir != null ? { dir: opts.dir } : {});
     u.ownerId = null;

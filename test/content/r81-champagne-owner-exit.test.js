@@ -21,7 +21,10 @@ function field(extra = {}) {
   return makeBattle({
     flat: { rows: { 9: row9, 10: '##hrrRrrrrfrrrrrrrf##', 11: '##hrrRrrrrfrrrrrrrf##' } },
     defs: { enemies: { e_w: enemyRec({ key: 'e_w', hp: 1e6, speed: 1, def: 0, atk: 0 }) } },
-    timeLimit: 60, autoFinish: false, hooks: ['death', 'heal'], captureNoisy: true,
+    timeLimit: 60,
+    autoFinish: false,
+    hooks: ['death', 'heal'],
+    captureNoisy: true,
     units: [{ uid: 1, chessId: SW, row: 9, col: 5 }],
     ...extra,
   });
@@ -33,7 +36,10 @@ function herBomb(extra = {}) {
   h.step();
   const sw = h.unit(1);
   sw.mem.coins = 1;
-  assert.ok(h.runUntil(() => h.b.allyUnits.some((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw), 6), 'she threw a bomb');
+  assert.ok(
+    h.runUntil(() => h.b.allyUnits.some((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw), 6),
+    'she threw a bomb',
+  );
   const bomb = h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw);
   assert.deepEqual([bomb.tileR, bomb.tileC], [9, 6]);
   return { h, bomb, sw };
@@ -87,14 +93,29 @@ test('香槟炸弹 (her kit): a retreat, and a permanent retreat, take her bombs
   checkInvariants(forced.h.b);
 });
 
-test('香槟炸弹 (her kit): another player\'s bomb stays when she is knocked out', () => {
+test("香槟炸弹 (her kit): another player's bomb stays when she is knocked out", () => {
   const h = makeBattle({
     kind: 'unite',
     flat: { rows: { 9: '##ERRrrRrrSrrrrrrrS##', 10: '##hrrRrrrrfrrrrrrrf##', 11: '##hrrRrrrrfrrrrrrrf##' } },
-    timeLimit: 30, autoFinish: false,
+    timeLimit: 30,
+    autoFinish: false,
     players: [
-      { playerId: 'p1', seat: 0, side: 'L', colOffset: 0, bonds: {}, units: [{ uid: 1, kind: 'chess', chessId: SW, row: 9, col: 5 }] },
-      { playerId: 'p2', seat: 1, side: 'R', colOffset: 8, bonds: {}, units: [{ uid: 1, kind: 'chess', chessId: SW, row: 9, col: 5 }] },
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        bonds: {},
+        units: [{ uid: 1, kind: 'chess', chessId: SW, row: 9, col: 5 }],
+      },
+      {
+        playerId: 'p2',
+        seat: 1,
+        side: 'R',
+        colOffset: 8,
+        bonds: {},
+        units: [{ uid: 1, kind: 'chess', chessId: SW, row: 9, col: 5 }],
+      },
     ],
   });
   h.step();
@@ -102,13 +123,16 @@ test('香槟炸弹 (her kit): another player\'s bomb stays when she is knocked o
   const theirs = h.b.allyUnits.find((u) => u.ownerId === 'p2' && u.kind === 'op');
   mine.mem.coins = 1;
   theirs.mem.coins = 1;
-  assert.ok(h.runUntil(() => h.b.allyUnits.filter((t) => t.alive && t.defId === TRAP).length >= 2, 6), 'each threw a bomb');
+  assert.ok(
+    h.runUntil(() => h.b.allyUnits.filter((t) => t.alive && t.defId === TRAP).length >= 2, 6),
+    'each threw a bomb',
+  );
   const mineBomb = h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.ownerUnit === mine);
   const theirBomb = h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.ownerUnit === theirs);
   assert.ok(mineBomb && theirBomb);
   h.b.kill(mine);
   left(mineBomb);
-  assert.ok(theirBomb.alive && theirBomb.deployed, 'the other player\'s bomb stays');
+  assert.ok(theirBomb.alive && theirBomb.deployed, "the other player's bomb stays");
   checkInvariants(h.b);
 });
 
@@ -117,12 +141,19 @@ test('香槟炸弹 (her kit): a bomb she places in the same tick as her death le
   h.step();
   const sw = h.unit(1);
   sw.mem.coins = 1;
-  h.b.on('tick', () => {
-    if (!sw.alive) return;
-    const bomb = h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw);
-    if (bomb) h.b.kill(sw);
-  }, { priority: -5 });
-  assert.ok(h.runUntil(() => !sw.alive, 6), 'she died in the tick she threw');
+  h.b.on(
+    'tick',
+    () => {
+      if (!sw.alive) return;
+      const bomb = h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw);
+      if (bomb) h.b.kill(sw);
+    },
+    { priority: -5 },
+  );
+  assert.ok(
+    h.runUntil(() => !sw.alive, 6),
+    'she died in the tick she threw',
+  );
   const bomb = h.b.allyUnits.find((t) => t.defId === TRAP && t.ownerUnit === sw);
   assert.ok(bomb, 'the throw landed');
   left(bomb);
@@ -132,9 +163,17 @@ test('香槟炸弹 (her kit): a bomb she places in the same tick as her death le
 
 test('香槟炸弹 (token kit): one spawned in her death handler, the same tick, leaves; a drone spawned with it stays', () => {
   // her deploy coin would fill (9,6) before the handler runs; hold it so that tile stays free
-  const h = field({ setup(b) {
-    b.on('deploy', (ctx) => { if (ctx.unit?.defId === SW) ctx.unit.mem.coins = 0; }, { priority: -10 });
-  } });
+  const h = field({
+    setup(b) {
+      b.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit?.defId === SW) ctx.unit.mem.coins = 0;
+        },
+        { priority: -10 },
+      );
+    },
+  });
   h.step();
   const sw = h.unit(1);
   let born = null;
@@ -153,7 +192,14 @@ test('香槟炸弹 (token kit): one spawned in her death handler, the same tick,
 });
 
 test('香槟炸弹 (token kit): an already placed bomb leaves when she retreats, and still goes off while she stands', () => {
-  const hold = (b) => b.on('deploy', (ctx) => { if (ctx.unit?.defId === SW) ctx.unit.mem.coins = 0; }, { priority: -10 });
+  const hold = (b) =>
+    b.on(
+      'deploy',
+      (ctx) => {
+        if (ctx.unit?.defId === SW) ctx.unit.mem.coins = 0;
+      },
+      { priority: -10 },
+    );
   const h = field({ setup: hold });
   h.step();
   const sw = h.unit(1);
@@ -167,7 +213,10 @@ test('香槟炸弹 (token kit): an already placed bomb leaves when she retreats,
   const standing = field({ enemies: [{ key: 'e_w', route: 0, time: 1 }], setup: hold });
   standing.step();
   const live = standing.b.spawnToken(standing.unit(1), TRAP, 9, 6);
-  assert.ok(standing.runUntil(() => !live.alive, 30), '见面礼 still spends the bomb');
+  assert.ok(
+    standing.runUntil(() => !live.alive, 30),
+    '见面礼 still spends the bomb',
+  );
   const e = standing.b.enemies.find((x) => x.alive);
   assert.ok(e && e.hp < 1e6 && e.findBuff('sluggish'));
   assert.equal(live.removeReason, 'expired');
@@ -180,7 +229,8 @@ test('香槟炸弹 (规程 自选): her borrowed kit takes the bomb with her', (
   const h = makeBattle({
     data,
     flat: { rows: { 9: '##ERRrrRrrSrrrrrrrS##', 10: '##hrrRrrrrfrrrrrrrf##', 11: '##hrrRrrrrfrrrrrrrf##' } },
-    timeLimit: 30, autoFinish: false,
+    timeLimit: 30,
+    autoFinish: false,
     units: [{ uid: 1, diy: { slot: 5, charId: 'char_1033_swire2', skillIndex: 1 }, row: 9, col: 5 }],
   });
   h.step();
@@ -188,7 +238,10 @@ test('香槟炸弹 (规程 自选): her borrowed kit takes the bomb with her', (
   assert.equal(sw.def.charId, 'char_1033_swire2');
   assert.equal(sw.skill.id, 'skchr_swire2_2');
   sw.mem.coins = 1;
-  assert.ok(h.runUntil(() => h.b.allyUnits.some((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw), 6), 'the 规程 form threw a bomb');
+  assert.ok(
+    h.runUntil(() => h.b.allyUnits.some((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw), 6),
+    'the 规程 form threw a bomb',
+  );
   const bomb = h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw);
   h.b.kill(sw);
   left(bomb);

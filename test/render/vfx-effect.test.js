@@ -17,29 +17,113 @@ import { OfficialFx, LOOP_TTL } from '../../public/js/render/vfx/system.js';
 import { quatRotate } from '../../public/js/render/vfx/math.js';
 
 const MAT = {
-  name: 'm', shader: 'Torappu/Particles/Additive', passes: [{ blend: ['SrcAlpha', 'One', 'Zero', 'OneMinusSrcAlpha'], blendOp: 'Add', zTest: 'Disabled', zWrite: false, cull: 'Off', colorMask: 15 }],
-  queue: 'Transparent', keywords: [], floats: { _MainTexChannel: 0 }, colors: { _TintColor: [1, 1, 1, 1] }, textures: { _MainTex: { tex: 't', st: [1, 1, 0, 0] } },
+  name: 'm',
+  shader: 'Torappu/Particles/Additive',
+  passes: [
+    {
+      blend: ['SrcAlpha', 'One', 'Zero', 'OneMinusSrcAlpha'],
+      blendOp: 'Add',
+      zTest: 'Disabled',
+      zWrite: false,
+      cull: 'Off',
+      colorMask: 15,
+    },
+  ],
+  queue: 'Transparent',
+  keywords: [],
+  floats: { _MainTexChannel: 0 },
+  colors: { _TintColor: [1, 1, 1, 1] },
+  textures: { _MainTex: { tex: 't', st: [1, 1, 0, 0] } },
 };
 
 /** A burst system node. */
 const psNode = (id, parent, o = {}) => ({
-  id, name: `ps${id}`, parent, children: [], active: o.active ?? true, pos: [0, 0, 0], rot: o.rot || [0, 0, 0, 1], scale: [1, 1, 1],
-  particleSystem: { lengthInSec: o.len ?? 0.5, looping: !!o.loop, prewarm: false, startDelay: 0, playOnAwake: true, simulationSpeed: 1, moveWithTransform: 0, scalingMode: 1,
-    InitialModule: { startLifetime: o.life ?? 0.3, startSpeed: 0, startSize: 1, startColor: [1, 1, 1, 1], maxNumParticles: 100 },
-    EmissionModule: { rateOverTime: o.rate ?? 0, m_Bursts: o.rate ? [] : [{ time: 0, countCurve: 2, cycleCount: 1, repeatInterval: 0.01, probability: 1 }] } },
-  particleSystemRenderer: { m_Enabled: true, renderMode: 'billboard', renderAlignment: 'view', materials: [0, null], m_SortingOrder: o.order ?? 0 },
+  id,
+  name: `ps${id}`,
+  parent,
+  children: [],
+  active: o.active ?? true,
+  pos: [0, 0, 0],
+  rot: o.rot || [0, 0, 0, 1],
+  scale: [1, 1, 1],
+  particleSystem: {
+    lengthInSec: o.len ?? 0.5,
+    looping: !!o.loop,
+    prewarm: false,
+    startDelay: 0,
+    playOnAwake: true,
+    simulationSpeed: 1,
+    moveWithTransform: 0,
+    scalingMode: 1,
+    InitialModule: {
+      startLifetime: o.life ?? 0.3,
+      startSpeed: 0,
+      startSize: 1,
+      startColor: [1, 1, 1, 1],
+      maxNumParticles: 100,
+    },
+    EmissionModule: {
+      rateOverTime: o.rate ?? 0,
+      m_Bursts: o.rate ? [] : [{ time: 0, countCurve: 2, cycleCount: 1, repeatInterval: 0.01, probability: 1 }],
+    },
+  },
+  particleSystemRenderer: {
+    m_Enabled: true,
+    renderMode: 'billboard',
+    renderAlignment: 'view',
+    materials: [0, null],
+    m_SortingOrder: o.order ?? 0,
+  },
   behaviours: o.behaviours || [],
 });
 
 function desc(nodes, extra = {}) {
   for (const n of nodes) if (n.parent != null) nodes[n.parent].children.push(n.id);
-  return { format: 'fx-prefab', version: 1, key: 'test', nodes, materials: [MAT], clips: [], textures: ['t'], meshes: [], refs: [], stats: {}, ...extra };
+  return {
+    format: 'fx-prefab',
+    version: 1,
+    key: 'test',
+    nodes,
+    materials: [MAT],
+    clips: [],
+    textures: ['t'],
+    meshes: [],
+    refs: [],
+    stats: {},
+    ...extra,
+  };
 }
 
-const root = (behaviours = []) => ({ id: 0, name: 'root', parent: null, children: [], active: true, pos: [0, 0, 0], rot: [0, 0, 0, 1], scale: [1, 1, 1], behaviours });
-const pe = (fields) => ({ class: 'ParticleEffect', enabled: true, fields: { _delayToPlay: 0, _delayToFinish: 0, _maxLifetime: -1, _isLoop: 0, _rotateType: 0, _spawnLocation: 2, _inactiveOnFinish: [], ...fields } });
+const root = (behaviours = []) => ({
+  id: 0,
+  name: 'root',
+  parent: null,
+  children: [],
+  active: true,
+  pos: [0, 0, 0],
+  rot: [0, 0, 0, 1],
+  scale: [1, 1, 1],
+  behaviours,
+});
+const pe = (fields) => ({
+  class: 'ParticleEffect',
+  enabled: true,
+  fields: {
+    _delayToPlay: 0,
+    _delayToFinish: 0,
+    _maxLifetime: -1,
+    _isLoop: 0,
+    _rotateType: 0,
+    _spawnLocation: 2,
+    _inactiveOnFinish: [],
+    ...fields,
+  },
+});
 
-function runUntil(fx, seconds, dt = 1 / 30) { for (let t = 0; t < seconds && !fx.done; t += dt) fx.update(dt); return fx; }
+function runUntil(fx, seconds, dt = 1 / 30) {
+  for (let t = 0; t < seconds && !fx.done; t += dt) fx.update(dt);
+  return fx;
+}
 
 describe('effect lifecycle', () => {
   test('a one-shot finishes when its particles are gone, then lingers `_delayToFinish`', () => {
@@ -61,7 +145,15 @@ describe('effect lifecycle', () => {
   });
 
   test('FxDelay activates its node (and plays its system) after its delay', () => {
-    const fx = new Effect(compileEffect(desc([root([pe({})]), psNode(1, 0, { behaviours: [{ class: 'FxDelay', enabled: true, fields: { _delayTime: 0.2 } }] })])), { seed: 1 });
+    const fx = new Effect(
+      compileEffect(
+        desc([
+          root([pe({})]),
+          psNode(1, 0, { behaviours: [{ class: 'FxDelay', enabled: true, fields: { _delayTime: 0.2 } }] }),
+        ]),
+      ),
+      { seed: 1 },
+    );
     runUntil(fx, 0.15);
     assert.equal(fx.hier[1], 0);
     assert.equal(fx.done, false, 'a pending FxDelay keeps the effect alive');
@@ -72,7 +164,24 @@ describe('effect lifecycle', () => {
 
   test('a clip on m_IsActive switches a node (and its system plays when it turns on)', () => {
     const d = desc([root([pe({})]), psNode(1, 0, { active: false })], {
-      clips: [{ name: 'c', length: 1, loop: false, curves: [{ node: 1, type: 'GameObject', property: 'm_IsActive', keys: [[0, 0, null, null], [0.5, 1, null, null]] }] }],
+      clips: [
+        {
+          name: 'c',
+          length: 1,
+          loop: false,
+          curves: [
+            {
+              node: 1,
+              type: 'GameObject',
+              property: 'm_IsActive',
+              keys: [
+                [0, 0, null, null],
+                [0.5, 1, null, null],
+              ],
+            },
+          ],
+        },
+      ],
     });
     d.nodes[0].animator = { controller: 'c', clips: [0], default: 0, enabled: true };
     const fx = new Effect(compileEffect(d), { seed: 1 });
@@ -83,7 +192,10 @@ describe('effect lifecycle', () => {
   });
 
   test('a looping effect runs until stop(), then fades out within STOP_FADE', () => {
-    const fx = new Effect(compileEffect(desc([root([pe({ _isLoop: 1 })]), psNode(1, 0, { loop: true, rate: 20, life: 10 })])), { seed: 1 });
+    const fx = new Effect(
+      compileEffect(desc([root([pe({ _isLoop: 1 })]), psNode(1, 0, { loop: true, rate: 20, life: 10 })])),
+      { seed: 1 },
+    );
     runUntil(fx, 3);
     assert.equal(fx.done, false);
     fx.stop();
@@ -95,10 +207,17 @@ describe('effect lifecycle', () => {
   });
 
   test('`_maxLifetime` ends a looping effect; `stop({ hit })` hides `_inactiveOnHit` nodes', () => {
-    const fx = new Effect(compileEffect(desc([root([pe({ _isLoop: 1, _maxLifetime: 0.5 })]), psNode(1, 0, { loop: true, rate: 10 })])), { seed: 1 });
+    const fx = new Effect(
+      compileEffect(desc([root([pe({ _isLoop: 1, _maxLifetime: 0.5 })]), psNode(1, 0, { loop: true, rate: 10 })])),
+      { seed: 1 },
+    );
     runUntil(fx, 1);
     assert.ok(fx.done);
-    const d = desc([root([{ class: 'ProjectileEffect', enabled: true, fields: { _inactiveOnHit: [{ node: 1 }], _mainDir: 1 } }]), psNode(1, 0, { loop: true, rate: 10 }), psNode(2, 0, { loop: true, rate: 10 })]);
+    const d = desc([
+      root([{ class: 'ProjectileEffect', enabled: true, fields: { _inactiveOnHit: [{ node: 1 }], _mainDir: 1 } }]),
+      psNode(1, 0, { loop: true, rate: 10 }),
+      psNode(2, 0, { loop: true, rate: 10 }),
+    ]);
     const p = new Effect(compileEffect(d), { seed: 1 });
     runUntil(p, 0.5);
     p.stop({ hit: true });
@@ -108,9 +227,21 @@ describe('effect lifecycle', () => {
   });
 
   test('a reset (pooled) instance plays like a new one', () => {
-    const def = compileEffect(desc([root([pe({ _delayToFinish: 0.2 })]), psNode(1, 0, { behaviours: [{ class: 'FxDelay', enabled: true, fields: { _delayTime: 0.1 } }] })]));
+    const def = compileEffect(
+      desc([
+        root([pe({ _delayToFinish: 0.2 })]),
+        psNode(1, 0, { behaviours: [{ class: 'FxDelay', enabled: true, fields: { _delayTime: 0.1 } }] }),
+      ]),
+    );
     const a = new Effect(def, { seed: 5 });
-    const trace = (fx) => { const out = []; for (let i = 0; i < 30; i++) { fx.update(1 / 30); out.push(`${fx.state}:${fx.sys[1].count}`); } return out.join(','); };
+    const trace = (fx) => {
+      const out = [];
+      for (let i = 0; i < 30; i++) {
+        fx.update(1 / 30);
+        out.push(`${fx.state}:${fx.sys[1].count}`);
+      }
+      return out.join(',');
+    };
     const first = trace(a);
     assert.ok(a.done);
     a.reset(5);
@@ -129,10 +260,29 @@ describe('effect lifecycle', () => {
 });
 
 test('an unowned looping effect ends after LOOP_TTL; an OnPlayEmitter loop is owned and stopped with its parent', () => {
-  const loopy = compileEffect(desc([root([pe({ _isLoop: 1 })]), psNode(1, 0, { loop: true, rate: 10 })], { key: 'loopy' }));
-  const parent = compileEffect(desc([root([pe({}), { class: 'OnPlayEmitter', enabled: true, fields: { _effects: ['loopy'], _preDelay: 0 } }]), psNode(1, 0)], { key: 'parent' }));
-  const defs = new Map([['loopy', loopy], ['parent', parent]]);
-  const lib = { available: true, defs, has: (k) => defs.has(k), def: (k) => defs.get(k) || null, load: async (k) => defs.get(k) || null };
+  const loopy = compileEffect(
+    desc([root([pe({ _isLoop: 1 })]), psNode(1, 0, { loop: true, rate: 10 })], { key: 'loopy' }),
+  );
+  const parent = compileEffect(
+    desc(
+      [
+        root([pe({}), { class: 'OnPlayEmitter', enabled: true, fields: { _effects: ['loopy'], _preDelay: 0 } }]),
+        psNode(1, 0),
+      ],
+      { key: 'parent' },
+    ),
+  );
+  const defs = new Map([
+    ['loopy', loopy],
+    ['parent', parent],
+  ]);
+  const lib = {
+    available: true,
+    defs,
+    has: (k) => defs.has(k),
+    def: (k) => defs.get(k) || null,
+    load: async (k) => defs.get(k) || null,
+  };
   const ofx = new OfficialFx({ P: { Container: class {} }, renderer: null, cam: () => null, lib, tier: 'full' });
   const h = ofx.spawn('loopy', { pos: [0, 0, 0] }, {});
   assert.equal(h.effect.ttl, LOOP_TTL, 'a cast loop the wiring forgot still ends');
@@ -157,21 +307,38 @@ describe('placement and direction', () => {
 
   test("a `_rotationZ` helper's authored rotation is replaced by the direction, relative to `_mainDir`", () => {
     const helper = { ...psNode(1, 0), rot: [0, 0, Math.SQRT1_2, Math.SQRT1_2] }; // a leftover 90° in the prefab
-    const d = desc([root([pe({ _rotateType: 2, _mainDir: 1, _rotationZ: { node: 1 } })]), helper, { ...psNode(2, 1), pos: [1, 0, 0] }]);
+    const d = desc([
+      root([pe({ _rotateType: 2, _mainDir: 1, _rotationZ: { node: 1 } })]),
+      helper,
+      { ...psNode(2, 1), pos: [1, 0, 0] },
+    ]);
     const fx = new Effect(compileEffect(d), { seed: 1 }).place({ pos: [0, 0, 0], yaw: 0 });
     fx.update(1 / 30);
     assert.ok(Math.abs(fx.world[2][12] - 1) < 1e-6 && Math.abs(fx.world[2][13]) < 1e-6, 'yaw 0 faces +x (RIGHT)');
     fx.place({ yaw: Math.PI / 2 });
     fx.update(1 / 30);
     assert.ok(Math.abs(fx.world[2][13] - 1) < 1e-6, 'yaw 90° faces +y (UP)');
-    const up = new Effect(compileEffect(desc([root([pe({ _rotateType: 4, _mainDir: 0, _rotationZ: { node: 1 } })]), { ...psNode(1, 0) }, { ...psNode(2, 1), pos: [0, 1, 0] }])), { seed: 1 }).place({ yaw: 0 });
+    const up = new Effect(
+      compileEffect(
+        desc([
+          root([pe({ _rotateType: 4, _mainDir: 0, _rotationZ: { node: 1 } })]),
+          { ...psNode(1, 0) },
+          { ...psNode(2, 1), pos: [0, 1, 0] },
+        ]),
+      ),
+      { seed: 1 },
+    ).place({ yaw: 0 });
     up.update(1 / 30);
     assert.ok(Math.abs(up.world[2][12] - 1) < 1e-6, 'art made facing UP turned to the right');
     assert.equal(DIR_YAW[1], 0);
   });
 
   test('FLIP_TWO_SIDE with a `_rotationY` helper turns it 180° about Y', () => {
-    const d = desc([root([pe({ _rotateType: 1, _rotationY: { node: 1 } })]), psNode(1, 0), { ...psNode(2, 1), pos: [1, 0, 0.5] }]);
+    const d = desc([
+      root([pe({ _rotateType: 1, _rotationY: { node: 1 } })]),
+      psNode(1, 0),
+      { ...psNode(2, 1), pos: [1, 0, 0.5] },
+    ]);
     const fx = new Effect(compileEffect(d), { seed: 1 }).place({ flipY: true });
     fx.update(1 / 30);
     assert.ok(Math.abs(fx.world[2][12] + 1) < 1e-6 && Math.abs(fx.world[2][14] + 0.5) < 1e-6);
@@ -191,7 +358,8 @@ describe('placement and direction', () => {
     assert.equal(fd.nq, 2);
     // a view billboard's axes lie in the camera plane: x = right, y = camera up
     const b = fd.quad;
-    const ax = [b[3], b[4], b[5]], ay = [b[6], b[7], b[8]];
+    const ax = [b[3], b[4], b[5]],
+      ay = [b[6], b[7], b[8]];
     assert.ok(Math.abs(ax[1] * Math.sin(Math.PI / 6) + ax[2] * Math.cos(Math.PI / 6)) < 1e-6);
     assert.ok(Math.abs(ay[0]) < 1e-6);
   });
@@ -208,26 +376,52 @@ describe('materials', () => {
   });
 
   test('the pass state, keywords and ST vectors are compiled; the light tier drops Rim and distortion', () => {
-    const m = compileMaterial({ ...MAT, shader: 'Torappu/Particles/Disturb/Disturb(CustomData)', keywords: ['_HGCUSTOMVERTEXSTREAM_ON'],
-      passes: [{ blend: ['SrcAlpha', 'OneMinusSrcAlpha', 'Zero', 'OneMinusSrcAlpha'], blendOp: 'Add', zTest: 'LessEqual', zWrite: false, cull: 'Back', colorMask: 15 }],
-      textures: { _MainTex: { tex: 'a', st: [2, 1, 0.5, 0] }, _DisturbTex: { tex: null, st: [1, 1, 0, 0], default: 'black' } } });
+    const m = compileMaterial({
+      ...MAT,
+      shader: 'Torappu/Particles/Disturb/Disturb(CustomData)',
+      keywords: ['_HGCUSTOMVERTEXSTREAM_ON'],
+      passes: [
+        {
+          blend: ['SrcAlpha', 'OneMinusSrcAlpha', 'Zero', 'OneMinusSrcAlpha'],
+          blendOp: 'Add',
+          zTest: 'LessEqual',
+          zWrite: false,
+          cull: 'Back',
+          colorMask: 15,
+        },
+      ],
+      textures: {
+        _MainTex: { tex: 'a', st: [2, 1, 0.5, 0] },
+        _DisturbTex: { tex: null, st: [1, 1, 0, 0], default: 'black' },
+      },
+    });
     assert.equal(m.family, 'disturbCd');
     assert.ok(m.defs.cvs);
     assert.deepEqual(m.vecs._MainTex_ST, [2, 1, 0.5, 0]);
-    assert.equal(m.state.src, BLEND.SrcAlpha); assert.equal(m.state.dst, BLEND.OneMinusSrcAlpha);
-    assert.equal(m.state.zTest, 'lequal'); assert.equal(m.state.cull, 'Back');
-    assert.deepEqual(m.textures.find((t) => t.name === '_DisturbTex'), { name: '_DisturbTex', key: null, def: 'black' });
+    assert.equal(m.state.src, BLEND.SrcAlpha);
+    assert.equal(m.state.dst, BLEND.OneMinusSrcAlpha);
+    assert.equal(m.state.zTest, 'lequal');
+    assert.equal(m.state.cull, 'Back');
+    assert.deepEqual(
+      m.textures.find((t) => t.name === '_DisturbTex'),
+      { name: '_DisturbTex', key: null, def: 'black' },
+    );
     assert.equal(compileMaterial(MAT).state.zTest, null, 'ZTest Disabled = no depth test');
     const lite = compileMaterial({ ...MAT, shader: 'Torappu/Particles/Rim/Rim Tint (Add)' }, { lite: true });
     assert.equal(lite.family, 'basic');
-    assert.ok(compileMaterial({ ...MAT, shader: 'Torappu/Particles/Disturb/Disturb Origin' }, { lite: true }).defs.lite);
+    assert.ok(
+      compileMaterial({ ...MAT, shader: 'Torappu/Particles/Disturb/Disturb Origin' }, { lite: true }).defs.lite,
+    );
   });
 });
 
 describe('library', () => {
   test('mesh colours written as bytes are read as 0…1', () => {
     const m = normalizeMesh({ positions: [0, 0, 0], colors: [255, 128, 0, 255] });
-    assert.deepEqual(m.colors.map((x) => Math.round(x * 100) / 100), [1, 0.5, 0, 1]);
+    assert.deepEqual(
+      m.colors.map((x) => Math.round(x * 100) / 100),
+      [1, 0.5, 0, 1],
+    );
     assert.deepEqual(normalizeMesh({ positions: [0, 0, 0], colors: [1, 0.5, 0, 1] }).colors, [1, 0.5, 0, 1]);
   });
 
@@ -240,12 +434,23 @@ describe('library', () => {
   });
 
   test('the file list names the URLs; without it the Phase 1a fx groups of the local-art manifest serve', async () => {
-    const list = { groups: { fx: { index: { path: '/i.json' } }, 'fx/prefabs': { a_key: { path: '/p/a.json' } }, 'fx/tex': {}, 'fx/mesh': {} } };
+    const list = {
+      groups: {
+        fx: { index: { path: '/i.json' } },
+        'fx/prefabs': { a_key: { path: '/p/a.json' } },
+        'fx/tex': {},
+        'fx/mesh': {},
+      },
+    };
     const lib = new FxLibrary({ list, fetch: async () => ({ ok: false }) });
     assert.equal(await lib.init(), true);
     assert.ok(lib.has('A_KEY'), 'keys are case-insensitive');
     assert.equal(lib.url('fx/prefabs', 'a_key'), '/p/a.json');
-    const none = new FxLibrary({ fetch: async () => ({ ok: true, json: async () => ({ groups: {} }) }), listUrl: '/x.json', assets: { local: async () => ({ groups: list.groups }) } });
+    const none = new FxLibrary({
+      fetch: async () => ({ ok: true, json: async () => ({ groups: {} }) }),
+      listUrl: '/x.json',
+      assets: { local: async () => ({ groups: list.groups }) },
+    });
     assert.equal(await none.init(), true);
     const empty = new FxLibrary({ fetch: async () => ({ ok: false, status: 404 }), listUrl: '/x.json' });
     assert.equal(await empty.init(), false);
@@ -264,42 +469,115 @@ test('官方特效: auto is 完整 on a desktop and 精简 on touch; nothing wit
 describe('wiring', () => {
   const index = {
     units: {
-      char_x: { kind: 'char', skin: 'char_x', modes: [
-        { name: 'Default', attack: { class: 'MeleeAttack', cast: [{ effects: ['x_start'], oneshot: 1, directionType: 0 }], hit: [{ effects: ['x_hit'], directionType: 0 }] } },
-        { name: 'S2', attack: { class: 'RangedAttack', projectileKey: 'proj_x', cast: [] } },
-      ], deadEffect: null, startEffect: null },
+      char_x: {
+        kind: 'char',
+        skin: 'char_x',
+        modes: [
+          {
+            name: 'Default',
+            attack: {
+              class: 'MeleeAttack',
+              cast: [{ effects: ['x_start'], oneshot: 1, directionType: 0 }],
+              hit: [{ effects: ['x_hit'], directionType: 0 }],
+            },
+          },
+          { name: 'S2', attack: { class: 'RangedAttack', projectileKey: 'proj_x', cast: [] } },
+        ],
+        deadEffect: null,
+        startEffect: null,
+      },
       enemy_y: { kind: 'enemy', modes: [{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }] },
-      char_c: { kind: 'char', modes: [{ name: 'Default', attack: { class: 'RangedAttack', cast: [
-        { effects: ['c_start'], oneshot: 0, startEvent: 2, endEvent: 3, directionType: 0 },
-        { effects: ['c_spell'], oneshot: 1, startEvent: 4, endEvent: 3, directionType: 0 },
-        { effects: [], oneshot: 1, startEvent: 4, endEvent: 3, directionType: 0, hookEffectAfterFirstAttack: 'c_hook' },
-      ], inputTarget: [{ effects: ['c_target'], oneshot: 1, startEvent: 4, endEvent: 3, directionType: 0, useInputPos: 1 }], hit: [] } }] },
+      char_c: {
+        kind: 'char',
+        modes: [
+          {
+            name: 'Default',
+            attack: {
+              class: 'RangedAttack',
+              cast: [
+                { effects: ['c_start'], oneshot: 0, startEvent: 2, endEvent: 3, directionType: 0 },
+                { effects: ['c_spell'], oneshot: 1, startEvent: 4, endEvent: 3, directionType: 0 },
+                {
+                  effects: [],
+                  oneshot: 1,
+                  startEvent: 4,
+                  endEvent: 3,
+                  directionType: 0,
+                  hookEffectAfterFirstAttack: 'c_hook',
+                },
+              ],
+              inputTarget: [
+                { effects: ['c_target'], oneshot: 1, startEvent: 4, endEvent: 3, directionType: 0, useInputPos: 1 },
+              ],
+              hit: [],
+            },
+          },
+        ],
+      },
     },
-    projectiles: { proj_x: { main: 'x_trail', onHit: ['x_phit'], effects: ['x_trail', 'x_phit'], movement: { class: 'AdvancedMovement' } } },
-    skins: { char_x: { points: { HitPoint: { all: { pos: [0, 0.2, -0.25] } }, Muzzle: { all: { pos: [0.3, 0.3, -0.3] } } } } },
-    generic: { hit: { phys: 'g_hit', arts: 'g_arts', enemy: 'g_enemy', heal: 'g_heal' }, die: { char: 'g_die_c', enemy: 'g_die_e' }, birth: { char: 'g_birth' }, status: { stun: 'g_stun' } },
+    projectiles: {
+      proj_x: {
+        main: 'x_trail',
+        onHit: ['x_phit'],
+        effects: ['x_trail', 'x_phit'],
+        movement: { class: 'AdvancedMovement' },
+      },
+    },
+    skins: {
+      char_x: { points: { HitPoint: { all: { pos: [0, 0.2, -0.25] } }, Muzzle: { all: { pos: [0.3, 0.3, -0.3] } } } },
+    },
+    generic: {
+      hit: { phys: 'g_hit', arts: 'g_arts', enemy: 'g_enemy', heal: 'g_heal' },
+      die: { char: 'g_die_c', enemy: 'g_die_e' },
+      birth: { char: 'g_birth' },
+      status: { stun: 'g_stun' },
+    },
   };
   function fakeOfx() {
     const spawned = [];
     const handles = [];
     const ofx = {
-      active: true, time: 0, lite: false,
+      active: true,
+      time: 0,
+      lite: false,
       lib: { has: () => true, def: () => null, index: async () => index, preload: async (keys) => keys.length },
       spawn(key, place, opts) {
-        const h = { key, place, opts, stopped: false, alive: true, stop() { this.stopped = true; this.alive = false; } };
-        spawned.push(key); handles.push(h);
+        const h = {
+          key,
+          place,
+          opts,
+          stopped: false,
+          alive: true,
+          stop() {
+            this.stopped = true;
+            this.alive = false;
+          },
+        };
+        spawned.push(key);
+        handles.push(h);
         return h;
       },
     };
     return { ofx, spawned, handles };
   }
-  const view = (id, key, x, enemy = false) => ({ id, x, y: 10, z: 0, visFacing: enemy ? -1 : 1, isEnemy: enemy, alive: true, flags: 0, info: { id, spine: key, defId: key, side: enemy ? 'enemy' : 'ally', kind: enemy ? 'enemy' : 'op', skillIndex: 1 } });
+  const view = (id, key, x, enemy = false) => ({
+    id,
+    x,
+    y: 10,
+    z: 0,
+    visFacing: enemy ? -1 : 1,
+    isEnemy: enemy,
+    alive: true,
+    flags: 0,
+    info: { id, spine: key, defId: key, side: enemy ? 'enemy' : 'ally', kind: enemy ? 'enemy' : 'op', skillIndex: 1 },
+  });
 
   test('a melee attack casts at the attacker and plays its hits when the damage lands', async () => {
     const { ofx, spawned } = fakeOfx();
     const w = new FxWiring(ofx, { speed: () => 10 });
     await w.ready();
-    const a = view(1, 'char_x', 5), t = view(2, 'enemy_y', 6, true);
+    const a = view(1, 'char_x', 5),
+      t = view(2, 'enemy_y', 6, true);
     assert.equal(w.attack(a, t, 'none', 0), true);
     assert.deepEqual(spawned, ['x_start']);
     assert.equal(w.damage(t, 'phys', a, 0.1), true);
@@ -311,7 +589,8 @@ describe('wiring', () => {
     const { ofx, spawned } = fakeOfx();
     const w = new FxWiring(ofx, { speed: () => 10 });
     await w.ready();
-    const a = view(1, 'char_x', 5), t = view(2, 'enemy_y', 7, true);
+    const a = view(1, 'char_x', 5),
+      t = view(2, 'enemy_y', 7, true);
     a.flags = 16; // skill on (UF.SKILL), skillIndex 1 → mode S2
     assert.equal(w.attack(a, t, 'arrow', 0), true);
     assert.deepEqual(spawned, ['x_trail']);
@@ -345,7 +624,9 @@ describe('wiring', () => {
     const { ofx } = fakeOfx();
     const w = new FxWiring(ofx, {});
     await w.ready();
-    const right = { ...view(1, 'char_x', 5), dir: 'RIGHT' }, left = { ...view(2, 'char_x', 5), dir: 'LEFT', visFacing: -1 }, up = { ...view(3, 'char_x', 5), dir: 'UP' };
+    const right = { ...view(1, 'char_x', 5), dir: 'RIGHT' },
+      left = { ...view(2, 'char_x', 5), dir: 'LEFT', visFacing: -1 },
+      up = { ...view(3, 'char_x', 5), dir: 'UP' };
     assert.deepEqual(w._rowKeys({ directionType: 0, effects: ['a', 'leftover'] }, right, 0), ['a']);
     const lr = { directionType: 1, effects: ['r', 'l'], slots: [null, 'r', null, 'l'] };
     assert.deepEqual(w._rowKeys(lr, right, 0), ['r']);
@@ -356,7 +637,11 @@ describe('wiring', () => {
     const ud = { directionType: 2, effects: ['b'], slots: ['b'] };
     assert.deepEqual(w._rowKeys(ud, up, 0), ['b'], 'U_OR_D: the up (back) view');
     assert.deepEqual(w._rowKeys(ud, right, 0), [], 'U_OR_D: the front view has no slot here');
-    assert.deepEqual(w._rowKeys({ directionType: 3, effects: ['first'] }, right, 0), ['first'], 'no slots: the first key');
+    assert.deepEqual(
+      w._rowKeys({ directionType: 3, effects: ['first'] }, right, 0),
+      ['first'],
+      'no slots: the first key',
+    );
     const hook = { directionType: 0, effects: [], hookEffectAfterFirstAttack: 'h' };
     assert.deepEqual(w._rowKeys(hook, right, 0), []);
     assert.deepEqual(w._rowKeys(hook, right, 1), ['h']);
@@ -368,14 +653,16 @@ describe('wiring', () => {
     const { ofx, spawned, handles } = fakeOfx();
     const w = new FxWiring(ofx, {});
     await w.ready();
-    const a = view(1, 'char_c', 5), t = view(2, 'enemy_y', 8, true);
+    const a = view(1, 'char_c', 5),
+      t = view(2, 'enemy_y', 8, true);
     assert.equal(w.castStart(a, t, 'arrow', { skip: 0.1, left: 0.5 }), true);
     assert.deepEqual(spawned, ['c_start']);
     assert.equal(handles[0].opts.skip, 0.1, 'started as far in as the clip');
     w.attack(a, t, 'arrow', 0.2, true);
     assert.deepEqual(spawned, ['c_start', 'c_spell', 'c_target'], 'the wound-up start row is not played twice');
     assert.equal(handles[2].place.pos[0], t.x - 10, 'an inputTarget row plays on the target');
-    ofx.time = 0.6; w.tick();
+    ofx.time = 0.6;
+    w.tick();
     assert.ok(handles[0].stopped, 'the looping cast stops when the attack clip ends');
     // the second attack, nobody wound up: every row at the strike, and the hook row joins in
     w.attack(a, t, 'arrow', 1, false);
@@ -390,23 +677,38 @@ describe('wiring', () => {
     await w.ready();
     w.attack(view(1, 'char_x', 5), view(2, 'enemy_y', 6, true), 'none', 0);
     assert.equal(handles[0].key, 'x_start');
-    ofx.time = 0.7; w.tick();
+    ofx.time = 0.7;
+    w.tick();
     assert.ok(handles[0].stopped);
   });
 
   test('PauseEffectIf: each check is a CheckType (1 pause while it holds, 2 while not); conditions no view shows never pause', async () => {
     const { ofx } = fakeOfx();
     const w = new FxWiring(ofx, {});
-    const pauseOf = (fields) => compileEffect(desc([root([pe({}), { class: 'PauseEffectIf', enabled: true, fields }])])).pause;
+    const pauseOf = (fields) =>
+      compileEffect(desc([root([pe({}), { class: 'PauseEffectIf', enabled: true, fields }])])).pause;
     const u = { ...view(1, 'char_x', 5) };
     const pose = (v) => w.pose(v);
     // buff_stun: immune to STUNNED (check 1, not visible) or not stunned (not-in check 1, value 0)
-    const stun = pauseOf({ _checkAbnormalImmune: 1, _pauseWhenAbnormalImmune: 0, _checkNotInAbnormalFlag: 1, _pauseWhenNotInAbnormalFlag: 0, _checkAbnormalFlag: 0, _pauseWhenAbnormalFlag: 16, _requireAllConditions: 0 });
+    const stun = pauseOf({
+      _checkAbnormalImmune: 1,
+      _pauseWhenAbnormalImmune: 0,
+      _checkNotInAbnormalFlag: 1,
+      _pauseWhenNotInAbnormalFlag: 0,
+      _checkAbnormalFlag: 0,
+      _pauseWhenAbnormalFlag: 16,
+      _requireAllConditions: 0,
+    });
     assert.equal(w._paused(stun, u, pose(u)), true, 'not stunned: paused');
     u.flags = 2; // UF.STUNNED
     assert.equal(w._paused(stun, u, pose(u)), false, 'stunned: shown');
     // buff_cold: paused while FROZEN (flag check 1, value 16)
-    const cold = pauseOf({ _checkAbnormalFlag: 1, _pauseWhenAbnormalFlag: 16, _checkNotInAbnormalFlag: 0, _pauseWhenNotInAbnormalFlag: 41 });
+    const cold = pauseOf({
+      _checkAbnormalFlag: 1,
+      _pauseWhenAbnormalFlag: 16,
+      _checkNotInAbnormalFlag: 0,
+      _pauseWhenNotInAbnormalFlag: 41,
+    });
     u.flags = 128; // COLD
     assert.equal(w._paused(cold, u, pose(u)), false);
     u.flags = 128 | 4; // + FROZEN
@@ -431,7 +733,8 @@ describe('wiring', () => {
     const w = new FxWiring(ofx, {});
     await w.ready();
     const keys = w.keysFor([view(1, 'char_x', 5)]);
-    for (const k of ['x_start', 'x_hit', 'x_trail', 'x_phit', 'g_hit', 'g_stun', 'g_birth']) assert.ok(keys.includes(k), k);
+    for (const k of ['x_start', 'x_hit', 'x_trail', 'x_phit', 'g_hit', 'g_stun', 'g_birth'])
+      assert.ok(keys.includes(k), k);
   });
 });
 

@@ -66,7 +66,17 @@ const FLOAT_FIRST = 0.5;
 /** 幽隙栖萤: the splash radius when the blackboard carries none (PRTS 备注 1.7). */
 const S2_RADIUS = 1.7;
 /** The 8 tiles around a unit and its own (夜啼彩羽's shield_s1 area; the holder itself is left out). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 const tileKey = (r, c) => r * COLS + c;
@@ -74,8 +84,17 @@ const skillOn = (u, id) => !!(u && u.skill && u.skill.id === id && u.skill.activ
 
 /** Allies that may get a bubble from `by` on tile keys `keys`: no bubble yet, not 孤立; the lowest HP share first. */
 function bubbleCands(battle, by, keys, except = null) {
-  const out = battle.allyUnits.filter((a) => a.alive && a.deployed && !a.hidden && a.kind !== 'device' && a !== except
-    && keys.has(tileKey(a.tileR, a.tileC)) && !a.findBuff(BUBBLE) && battle.allySelectable(a, by));
+  const out = battle.allyUnits.filter(
+    (a) =>
+      a.alive &&
+      a.deployed &&
+      !a.hidden &&
+      a.kind !== 'device' &&
+      a !== except &&
+      keys.has(tileKey(a.tileR, a.tileC)) &&
+      !a.findBuff(BUBBLE) &&
+      battle.allySelectable(a, by),
+  );
   out.sort((a, b) => a.hpRatio - b.hpRatio || a.deploySeq - b.deploySeq || a.id - b.id);
   return out;
 }
@@ -83,18 +102,29 @@ function bubbleCands(battle, by, keys, except = null) {
 export default {
   char_4202_haruka: (bb, chess) => {
     const tb = traitBb(chess);
-    const t1 = talentBb(chess, 0), t2 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
+    const t1 = talentBb(chess, 0),
+      t2 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
     const atkTargets = Math.max(1, Math.floor(num(tb['attack@max_target'], 1)));
     const healTargets = Math.max(1, Math.floor(num(tb['attack@max_target_heal'], 1)));
-    const healAttack = (n) => Object.freeze({
-      dmgType: 'heal', heal: n > 1 ? { mode: 'multi', count: n } : { mode: 'single' }, healScale: num(tb.heal_scale, 0.75),
-      maxTargets: n, projectile: 'none',
-    });
-    const shelter = num(t1.damage_resistance, 0.3), breakDelay = num(t1.interval, BREAK_DELAY);
+    const healAttack = (n) =>
+      Object.freeze({
+        dmgType: 'heal',
+        heal: n > 1 ? { mode: 'multi', count: n } : { mode: 'single' },
+        healScale: num(tb.heal_scale, 0.75),
+        maxTargets: n,
+        projectile: 'none',
+      });
+    const shelter = num(t1.damage_resistance, 0.3),
+      breakDelay = num(t1.interval, BREAK_DELAY);
     const bubbles = Math.max(1, Math.floor(num(t1.max_target_shield, 1)));
-    const t2Heal = num(t2.heal_scale), t2Prob = num(t2.prob), t2Sp = num(t2.sp);
+    const t2Heal = num(t2.heal_scale),
+      t2Prob = num(t2.prob),
+      t2Sp = num(t2.sp);
     const s3Scale = num(b3.damage_resistance_scale, 1);
     /** Bubbles per grant: the talent's, + S2's add while it runs. */
     const grantCount = (u) => bubbles + (skillOn(u, S2) ? Math.max(0, Math.floor(num(b2.max_target_shield_add))) : 0);
@@ -105,7 +135,11 @@ export default {
     function bubble(battle, u, a) {
       const v = shelterNow(u);
       battle.addBuff(a, {
-        key: BUBBLE, source: u, visible: true, mods: protectMods(v), tags: ['talent'],
+        key: BUBBLE,
+        source: u,
+        visible: true,
+        mods: protectMods(v),
+        tags: ['talent'],
         data: { v, atk: u.s.atk, heal: t2Heal, prob: t2Prob, sp: t2Sp, boom: false },
       });
       battle.fx('shield', { x: a.x, y: a.y, id: a.id, kind: 'bubble' });
@@ -133,18 +167,32 @@ export default {
       if (!e || !e.alive || e.side !== 'enemy' || e.s.flags.invulnerable || e.s.flags.untargetable) return;
       const dur = num(b3.levitate_duration);
       if (!(dur > 0) || !battle.applyStatus(e, 'levitate', { duration: dur, source: u })) return;
-      const iv = Math.max(0.1, num(b3.interval, 1)), scale = num(b3.atk_scale);
+      const iv = Math.max(0.1, num(b3.interval, 1)),
+        scale = num(b3.atk_scale);
       let lastAtk = u.s.atk;
       battle.addBuff(e, {
-        key: `${FLOAT_DOT}#${u.id}`, duration: dur + 0.05, source: u, tags: ['skill'],
+        key: `${FLOAT_DOT}#${u.id}`,
+        duration: dur + 0.05,
+        source: u,
+        tags: ['skill'],
         data: { next: battle.time + FLOAT_FIRST },
         onTick: ({ battle: b, unit: tgt, buff }) => {
-          if (!tgt.s.flags.levitate) { b.removeBuff(tgt, buff); return; }
+          if (!tgt.s.flags.levitate) {
+            b.removeBuff(tgt, buff);
+            return;
+          }
           if (b.time + 1e-9 < buff.data.next) return;
           buff.data = { next: buff.data.next + iv };
           const here = up(u);
           if (here) lastAtk = u.s.atk;
-          b.dealDamage(u, tgt, { amount: lastAtk * scale, type: 'arts', canDodge: false, isSkill: true, sourceless: !here, tags: ['skill', 'dot', 'haruka:float'] });
+          b.dealDamage(u, tgt, {
+            amount: lastAtk * scale,
+            type: 'arts',
+            canDodge: false,
+            isSkill: true,
+            sourceless: !here,
+            tags: ['skill', 'dot', 'haruka:float'],
+          });
         },
       });
       battle.fx('levitate', { x: e.x, y: e.y, id: e.id });
@@ -169,9 +217,16 @@ export default {
       trait: atkTargets > 1 ? { maxTargets: atkTargets } : null,
       skills: {
         // [ASSUMED] her skills' attacks heal: 白铁's 铁钳号 (禁疗, no patient) alone does not open them (skills.js allyTargetsOk)
-        [S1]: { kind: 'duration', mods: { aspd: num(b1.attack_speed) }, attack: healAttack(healTargets), allyTargets: false },
+        [S1]: {
+          kind: 'duration',
+          mods: { aspd: num(b1.attack_speed) },
+          attack: healAttack(healTargets),
+          allyTargets: false,
+        },
         [S2]: {
-          kind: 'duration', attack: healAttack(healTargets + Math.max(0, Math.floor(num(b2['attack@max_target_heal_add'])))), allyTargets: false,
+          kind: 'duration',
+          attack: healAttack(healTargets + Math.max(0, Math.floor(num(b2['attack@max_target_heal_add'])))),
+          allyTargets: false,
           onStart({ battle, unit }) {
             unit.mem.harukaS2Uses = (unit.mem.harukaS2Uses ?? 0) + 1;
             unit.mem.harukaS2Endless = unit.mem.harukaS2Uses >= 2;
@@ -179,8 +234,13 @@ export default {
             if (atk) battle.addBuff(unit, { key: 'haruka:s2:atk', mods: { atkPct: atk }, tags: ['skill'] });
           },
           // 持续时间无限 (2nd use on): the bar stays full and the skill never ends
-          onTick({ unit, skill }) { if (unit.mem.harukaS2Endless) skill.timeLeft = Math.max(skill.timeLeft, s2?.duration ?? skill.duration); },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, 'haruka:s2:atk'); unit.mem.harukaS2Endless = false; },
+          onTick({ unit, skill }) {
+            if (unit.mem.harukaS2Endless) skill.timeLeft = Math.max(skill.timeLeft, s2?.duration ?? skill.duration);
+          },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, 'haruka:s2:atk');
+            unit.mem.harukaS2Endless = false;
+          },
         },
         [S3]: {
           kind: 'duration',
@@ -188,44 +248,101 @@ export default {
           targeting: { rangeGrid: s3?.rangeGrid ?? null },
           allyTargets: false,
           attack: healAttack(healTargets),
-          onStart({ battle, unit }) { rescale(battle, unit); },
-          onEnd({ battle, unit }) { rescale(battle, unit); },   // (`active` is already false: ×1 again)
+          onStart({ battle, unit }) {
+            rescale(battle, unit);
+          },
+          onEnd({ battle, unit }) {
+            rescale(battle, unit);
+          }, // (`active` is already false: ×1 again)
         },
       },
       talents: [
-        { install(battle, unit) { // 浮光泡影: a bubble with each attack / heal, or instead of one; the break
-          battle.on('attack', (c) => { if (c.attacker === unit && up(unit)) grant(battle, unit); }, { owner: unit });
-          // no target to attack or heal but an ally to bubble: the attack becomes the bubble (ShieldOnly)
-          battle.on('tick', () => {
-            if (!up(unit) || !unit.canAct || unit.s.flags.disarm || unit.atkCd > 0 || unit.trait.hadTarget !== false) return;
-            if (grant(battle, unit) > 0) unit.atkCd = Math.max(unit.atkCd, unit.s.interval);
-          }, { owner: unit });
-          battle.on('damaged', (c) => {
-            const a = c.target, src = c.source;
-            if (!a || a.side !== 'ally' || !src || src.side !== 'enemy' || !(c.amount > 0) || c.type === 'element') return;
-            const b = a.findBuff(BUBBLE);
-            if (!b || b.source !== unit) return;
-            if (skillOn(unit, S3) && up(unit)) levitate(battle, unit, src);
-            if (b.data.boom) return;
-            b.data = { ...b.data, boom: true };
-            battle.after(breakDelay, () => { if (a.alive && a.findBuff(BUBBLE) === b) burst(battle, unit, a, b); }, { owner: a });
-          }, { owner: unit });
-          battle.on('deploy', (c) => { if (c.unit === unit) { unit.mem.harukaS2Uses = 0; unit.mem.harukaS2Endless = false; } }, { owner: unit });
-        } },
-        { install(battle, unit) { // 幽隙栖萤: each heal of hers while S2 runs ⇒ arts damage around the healed unit
-          if (unit.skill?.id !== S2) return;
-          const scale = num(b2.atk_scale_extra), n = Math.max(0, Math.floor(num(b2.max_target_extra)));
-          const r = num(b2.ability_range_radius, S2_RADIUS);
-          battle.on('heal', (c) => {
-            if (c.source !== unit || c.opts?.regen || !skillOn(unit, S2) || !(c.amount > 0) || !(scale > 0) || !n) return;
-            const t = c.target;
-            const foes = battle.foesInRadius(t.x, t.y, r);
-            foes.sort((x, y) => hypot(x.x - t.x, x.y - t.y) - hypot(y.x - t.x, y.y - t.y) || x.spawnSeq - y.spawnSeq);
-            const amount = c.amount * scale;
-            for (const e of foes.slice(0, n)) battle.dealDamage(unit, e, { amount, type: 'arts', isSkill: true, tags: ['skill', 'haruka:s2'] });
-            if (foes.length) battle.fx('aoe', { x: t.x, y: t.y, radius: r, id: unit.id, skill: 'haruka:s2' });
-          }, { owner: unit, priority: -1000 });
-        } },
+        {
+          install(battle, unit) {
+            // 浮光泡影: a bubble with each attack / heal, or instead of one; the break
+            battle.on(
+              'attack',
+              (c) => {
+                if (c.attacker === unit && up(unit)) grant(battle, unit);
+              },
+              { owner: unit },
+            );
+            // no target to attack or heal but an ally to bubble: the attack becomes the bubble (ShieldOnly)
+            battle.on(
+              'tick',
+              () => {
+                if (
+                  !up(unit) ||
+                  !unit.canAct ||
+                  unit.s.flags.disarm ||
+                  unit.atkCd > 0 ||
+                  unit.trait.hadTarget !== false
+                )
+                  return;
+                if (grant(battle, unit) > 0) unit.atkCd = Math.max(unit.atkCd, unit.s.interval);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damaged',
+              (c) => {
+                const a = c.target,
+                  src = c.source;
+                if (!a || a.side !== 'ally' || !src || src.side !== 'enemy' || !(c.amount > 0) || c.type === 'element')
+                  return;
+                const b = a.findBuff(BUBBLE);
+                if (!b || b.source !== unit) return;
+                if (skillOn(unit, S3) && up(unit)) levitate(battle, unit, src);
+                if (b.data.boom) return;
+                b.data = { ...b.data, boom: true };
+                battle.after(
+                  breakDelay,
+                  () => {
+                    if (a.alive && a.findBuff(BUBBLE) === b) burst(battle, unit, a, b);
+                  },
+                  { owner: a },
+                );
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) {
+                  unit.mem.harukaS2Uses = 0;
+                  unit.mem.harukaS2Endless = false;
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 幽隙栖萤: each heal of hers while S2 runs ⇒ arts damage around the healed unit
+            if (unit.skill?.id !== S2) return;
+            const scale = num(b2.atk_scale_extra),
+              n = Math.max(0, Math.floor(num(b2.max_target_extra)));
+            const r = num(b2.ability_range_radius, S2_RADIUS);
+            battle.on(
+              'heal',
+              (c) => {
+                if (c.source !== unit || c.opts?.regen || !skillOn(unit, S2) || !(c.amount > 0) || !(scale > 0) || !n)
+                  return;
+                const t = c.target;
+                const foes = battle.foesInRadius(t.x, t.y, r);
+                foes.sort(
+                  (x, y) => hypot(x.x - t.x, x.y - t.y) - hypot(y.x - t.x, y.y - t.y) || x.spawnSeq - y.spawnSeq,
+                );
+                const amount = c.amount * scale;
+                for (const e of foes.slice(0, n))
+                  battle.dealDamage(unit, e, { amount, type: 'arts', isSkill: true, tags: ['skill', 'haruka:s2'] });
+                if (foes.length) battle.fx('aoe', { x: t.x, y: t.y, radius: r, id: unit.id, skill: 'haruka:s2' });
+              },
+              { owner: unit, priority: -1000 },
+            );
+          },
+        },
       ],
     };
   },

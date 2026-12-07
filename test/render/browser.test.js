@@ -36,9 +36,13 @@ describe('render engine in headless Chrome', { skip }, () => {
   async function open(query, w = 1920, h = 1080) {
     const page = await browser.newPage();
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.setViewport({ width: w, height: h });
     await page.goto(`http://127.0.0.1:${srv.port}/dev/render-demo.html?${query}`);
     await page.waitForFunction('window.__demo && (window.__demo.ready || window.__demo.error)', { timeout: 30000 });
@@ -75,14 +79,18 @@ describe('render engine in headless Chrome', { skip }, () => {
     });
   }
 
-  test('Spine models load through the served manifest\'s content-hashed URLs, cached immutably (host bandwidth layer 1)', async (t) => {
-    if (!srv.assetIndex) { t.skip('SP_ASSET_INDEX=0: no content hashes'); return; }
+  test("Spine models load through the served manifest's content-hashed URLs, cached immutably (host bandwidth layer 1)", async (t) => {
+    if (!srv.assetIndex) {
+      t.skip('SP_ASSET_INDEX=0: no content hashes');
+      return;
+    }
     const page = await browser.newPage();
     const spine = [];
     const problems = [];
     page.on('response', (r) => {
       const u = new URL(r.url());
-      if (/\.(skel|atlas)$/.test(u.pathname) || (/\/spine\//.test(u.pathname) && /\.png$/.test(u.pathname))) spine.push({ path: u.pathname, status: r.status(), cache: r.headers()['cache-control'] });
+      if (/\.(skel|atlas)$/.test(u.pathname) || (/\/spine\//.test(u.pathname) && /\.png$/.test(u.pathname)))
+        spine.push({ path: u.pathname, status: r.status(), cache: r.headers()['cache-control'] });
       if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`);
     });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
@@ -98,14 +106,23 @@ describe('render engine in headless Chrome', { skip }, () => {
       for (const s of spine) {
         assert.match(s.path, /^\/assets\/~[0-9a-f]{16}\//, `${s.path}: a content-hashed URL`);
         assert.equal(s.status, 200, s.path);
-        assert.equal(s.cache, 'public, max-age=31536000, immutable', `${s.path}: skeleton, atlas and pages share the model hash`);
+        assert.equal(
+          s.cache,
+          'public, max-age=31536000, immutable',
+          `${s.path}: skeleton, atlas and pages share the model hash`,
+        );
       }
       // the atlas pixi-spine derived from each skeleton came under the skeleton's segment
       for (const sk of spine.filter((s) => s.path.endsWith('.skel'))) {
-        assert.ok(spine.some((s) => s.path === sk.path.replace(/\.skel$/, '.atlas')), `${sk.path}: its atlas`);
+        assert.ok(
+          spine.some((s) => s.path === sk.path.replace(/\.skel$/, '.atlas')),
+          `${sk.path}: its atlas`,
+        );
       }
       assert.deepEqual(problems, []);
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 
   test('parasite attachment blinks from block contact to the blocker tile centre', async () => {
@@ -113,7 +130,8 @@ describe('render engine in headless Chrome', { skip }, () => {
     const h = makeBattle({ autoFinish: false, units: [{ chessId: 'chess_char_1_01_a', row: 9, col: 5 }] });
     h.step();
     const e = h.spawn('enemy_9007_acelem', {
-      pos: [9, 7], route: { motion: 'WALK', start: [9, 7], end: [9, 2], checkpoints: [] },
+      pos: [9, 7],
+      route: { motion: 'WALK', start: [9, 7], end: [9, 2], checkpoints: [] },
     });
     const host = h.unit('chess_char_1_01_a');
     let before;
@@ -130,26 +148,32 @@ describe('render engine in headless Chrome', { skip }, () => {
 
     const { page, problems } = await open('scene=prep&panel=0', 1600, 900);
     try {
-      await page.evaluate(({ meta, before }) => {
-        window.__demo.pause();
-        const v = window.__demo.view;
-        v.enterBattle(meta);
-        v.pushSnapshot(before);
-      }, { meta: h.b.fieldMeta(), before });
+      await page.evaluate(
+        ({ meta, before }) => {
+          window.__demo.pause();
+          const v = window.__demo.view;
+          v.enterBattle(meta);
+          v.pushSnapshot(before);
+        },
+        { meta: h.b.fieldMeta(), before },
+      );
       await page.waitForFunction((id) => window.__demo.view.debug.views.has(id), {}, e.id);
       await wait(350);
       await page.screenshot({ path: path.join(OUT, 'parasite-before-blink.png') });
 
-      const sampled = await page.evaluate(({ after, blink, id }) => {
-        const v = window.__demo.view;
-        const accepted = v.pushSnapshot(after);
-        const events = v.pushEvents({ ev: [blink], gt: after.t });
-        const i = v.debug.interp;
-        const midpoint = i.sample((i.snaps[0].t + after.t) / 2).get(id)?.x;
-        const destination = i.sample(after.t).get(id)?.x;
-        i.renderT = after.t;
-        return { midpoint, destination, accepted, events };
-      }, { after, blink, id: e.id });
+      const sampled = await page.evaluate(
+        ({ after, blink, id }) => {
+          const v = window.__demo.view;
+          const accepted = v.pushSnapshot(after);
+          const events = v.pushEvents({ ev: [blink], gt: after.t });
+          const i = v.debug.interp;
+          const midpoint = i.sample((i.snaps[0].t + after.t) / 2).get(id)?.x;
+          const destination = i.sample(after.t).get(id)?.x;
+          i.renderT = after.t;
+          return { midpoint, destination, accepted, events };
+        },
+        { after, blink, id: e.id },
+      );
       assert.equal(sampled.accepted, true);
       assert.equal(sampled.events, 1);
       assert.equal(sampled.midpoint, contactX, `the short blink is never drawn as a slide: ${JSON.stringify(sampled)}`);
@@ -157,30 +181,46 @@ describe('render engine in headless Chrome', { skip }, () => {
       await wait(350);
       await page.screenshot({ path: path.join(OUT, 'parasite-after-blink.png') });
       assert.deepEqual(problems, []);
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 
   test('Swire coins from a real snapshot remain separate from the elemental gauge', async () => {
     const { makeBattle } = await import('../helpers/battleHarness.js');
-    const h = makeBattle({ autoFinish: false, units: [{ uid: 1, chessId: 'chess_char_3_04_a', row: 10, col: 4, skillIndex: 1 }] });
-    h.step(); const u = h.unit(1); u.mem.coins = 1;
+    const h = makeBattle({
+      autoFinish: false,
+      units: [{ uid: 1, chessId: 'chess_char_3_04_a', row: 10, col: 4, skillIndex: 1 }],
+    });
+    h.step();
+    const u = h.unit(1);
+    u.mem.coins = 1;
     h.b.dealDamage(null, u, { type: 'element', element: 'burn', amount: 300 });
     const { page, problems } = await open('scene=prep&panel=0', 1600, 900);
     try {
-      await page.evaluate(({ meta, snap }) => {
-        window.__demo.pause(); const v = window.__demo.view;
-        v.enterBattle(meta); v.pushSnapshot(snap);
-      }, { meta: h.b.fieldMeta(), snap: h.b.snapshot() });
-      await page.waitForFunction(id => window.__demo.view.debug.views.get(id)?.coinHud?.root.visible, {}, u.id);
-      const bounds = await page.evaluate(id => {
-        const v = window.__demo.view.debug.views.get(id), coins = v.coinHud.root.getBounds(), elem = v._elBar.root.getBounds();
+      await page.evaluate(
+        ({ meta, snap }) => {
+          window.__demo.pause();
+          const v = window.__demo.view;
+          v.enterBattle(meta);
+          v.pushSnapshot(snap);
+        },
+        { meta: h.b.fieldMeta(), snap: h.b.snapshot() },
+      );
+      await page.waitForFunction((id) => window.__demo.view.debug.views.get(id)?.coinHud?.root.visible, {}, u.id);
+      const bounds = await page.evaluate((id) => {
+        const v = window.__demo.view.debug.views.get(id),
+          coins = v.coinHud.root.getBounds(),
+          elem = v._elBar.root.getBounds();
         return { label: v.coinHud.text.text, coinBottom: coins.bottom, elementTop: elem.top };
       }, u.id);
       assert.equal(bounds.label, `1/${u.skill.bb.sp}`);
       assert.ok(bounds.coinBottom <= bounds.elementTop, JSON.stringify(bounds));
       await page.screenshot({ path: path.join(OUT, 'swire-coins-element.png') });
       assert.deepEqual(problems, []);
-    } finally { await page.close(); }
+    } finally {
+      await page.close();
+    }
   });
 
   test('外勤医疗 reserve medic opens its detail from normal and right boss preparation without being draggable', async () => {
@@ -188,21 +228,54 @@ describe('render engine in headless Chrome', { skip }, () => {
     const first = await page.evaluate(() => {
       const v = window.__demo.view;
       const st = JSON.parse(JSON.stringify(window.__demo.scene.state));
-      st.prepMapChars = [{ id: -1, uid: -1, kind: 'token', side: 'ally', ownerId: 'p_0',
-        defId: 'char_605_cmedic', name: '预备干员-医疗', spine: 'char_605_cmedic', avatar: 'char_605_cmedic',
-        area: 'board', x: 2, y: 10, dir: 'RIGHT', facing: 1, maxHp: 1202 }];
+      st.prepMapChars = [
+        {
+          id: -1,
+          uid: -1,
+          kind: 'token',
+          side: 'ally',
+          ownerId: 'p_0',
+          defId: 'char_605_cmedic',
+          name: '预备干员-医疗',
+          spine: 'char_605_cmedic',
+          avatar: 'char_605_cmedic',
+          area: 'board',
+          x: 2,
+          y: 10,
+          dir: 'RIGHT',
+          facing: 1,
+          maxHp: 1202,
+        },
+      ];
       window.__touchPrepChar = st.prepMapChars[0];
       v.setPrep(st, { editable: true });
       const medic = v.debug.views.get('m:-1');
-      const p = v.tileScreen(10, 2), rect = v.debug.app.view.getBoundingClientRect();
+      const p = v.tileScreen(10, 2),
+        rect = v.debug.app.view.getBoundingClientRect();
       let clicked = null;
-      const off = v.on('pieceClick', (e) => { clicked = e; });
-      v.debug.app.view.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 61, clientX: p.x, clientY: p.y }));
+      const off = v.on('pieceClick', (e) => {
+        clicked = e;
+      });
+      v.debug.app.view.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 61, clientX: p.x, clientY: p.y }),
+      );
       off();
-      const out = { exists: !!medic, id: medic?.info.defId, x: medic?.x, y: medic?.y,
+      const out = {
+        exists: !!medic,
+        id: medic?.info.defId,
+        x: medic?.x,
+        y: medic?.y,
         draggable: !!v.debug.pick.pieceAt(p.x - rect.left, p.y - rect.top),
-        clicked: clicked ? { uid: clicked.uid, id: clicked.unit?.defId, row: clicked.unit?.y, col: clicked.unit?.x,
-          prepMapChar: clicked.prepMapChar } : null };
+        clicked: clicked
+          ? {
+              uid: clicked.uid,
+              id: clicked.unit?.defId,
+              row: clicked.unit?.y,
+              col: clicked.unit?.x,
+              prepMapChar: clicked.prepMapChar,
+            }
+          : null,
+      };
       return out;
     });
     await wait(500);
@@ -213,11 +286,17 @@ describe('render engine in headless Chrome', { skip }, () => {
       const mirrored = v.debug.views.get('m:-1');
       const p = v.tileScreen(10, 2);
       let clicked = null;
-      const off = v.on('pieceClick', (e) => { clicked = e; });
-      v.debug.app.view.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 62, clientX: p.x, clientY: p.y }));
+      const off = v.on('pieceClick', (e) => {
+        clicked = e;
+      });
+      v.debug.app.view.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 62, clientX: p.x, clientY: p.y }),
+      );
       off();
-      return { view: [mirrored?.x, mirrored?.y, mirrored?.dir],
-        clicked: clicked ? [clicked.unit?.y, clicked.unit?.x, clicked.unit?.dir, clicked.prepMapChar] : null };
+      return {
+        view: [mirrored?.x, mirrored?.y, mirrored?.dir],
+        clicked: clicked ? [clicked.unit?.y, clicked.unit?.x, clicked.unit?.dir, clicked.prepMapChar] : null,
+      };
     });
     await wait(500);
     await page.screenshot({ path: path.join(OUT, 'touch-prep-boss-right.png') });
@@ -226,7 +305,8 @@ describe('render engine in headless Chrome', { skip }, () => {
       const st = JSON.parse(JSON.stringify(window.__demo.scene.state));
       st.prepMapChars = [];
       v.setPrep(st, { editable: true });
-      const p = v.tileScreen(10, 2), rect = v.debug.app.view.getBoundingClientRect();
+      const p = v.tileScreen(10, 2),
+        rect = v.debug.app.view.getBoundingClientRect();
       return !v.debug.views.has('m:-1') && !v.debug.pick.mapCharAt(p.x - rect.left, p.y - rect.top);
     });
     const fallback = await page.evaluate(async () => {
@@ -239,22 +319,41 @@ describe('render engine in headless Chrome', { skip }, () => {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const el = host.querySelector('.ff-piece--map-char');
       let clicked = null;
-      const off = ff.on('pieceClick', (e) => { clicked = e; });
+      const off = ff.on('pieceClick', (e) => {
+        clicked = e;
+      });
       el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 63 }));
       off();
-      const out = { exists: !!el, name: el?.title, pointerEvents: el ? getComputedStyle(el).pointerEvents : null,
-        movableId: el?.dataset.uid ?? null, clicked: clicked ? [clicked.unit?.defId, clicked.prepMapChar] : null };
-      ff.destroy(); host.remove();
+      const out = {
+        exists: !!el,
+        name: el?.title,
+        pointerEvents: el ? getComputedStyle(el).pointerEvents : null,
+        movableId: el?.dataset.uid ?? null,
+        clicked: clicked ? [clicked.unit?.defId, clicked.prepMapChar] : null,
+      };
+      ff.destroy();
+      host.remove();
       return out;
     });
     await page.close();
     assert.deepEqual(problems, []);
-    assert.deepEqual(first, { exists: true, id: 'char_605_cmedic', x: 2, y: 10,
-      draggable: false, clicked: { uid: -1, id: 'char_605_cmedic', row: 10, col: 2, prepMapChar: true } });
+    assert.deepEqual(first, {
+      exists: true,
+      id: 'char_605_cmedic',
+      x: 2,
+      y: 10,
+      draggable: false,
+      clicked: { uid: -1, id: 'char_605_cmedic', row: 10, col: 2, prepMapChar: true },
+    });
     assert.deepEqual(boss, { view: [18, 3, 'LEFT'], clicked: [10, 2, 'RIGHT', true] });
     assert.equal(removed, true);
-    assert.deepEqual(fallback, { exists: true, name: '预备干员-医疗', pointerEvents: 'auto', movableId: null,
-      clicked: ['char_605_cmedic', true] });
+    assert.deepEqual(fallback, {
+      exists: true,
+      name: '预备干员-医疗',
+      pointerEvents: 'auto',
+      movableId: null,
+      clicked: ['char_605_cmedic', true],
+    });
   });
 
   test('fx gallery: every sim fx kind, projectile and status renders without errors; board art in use', async () => {
@@ -263,26 +362,35 @@ describe('render engine in headless Chrome', { skip }, () => {
     const { page, problems } = await open('scene=fx&panel=0&fx=off', 1280, 720);
     // cycle through the whole FX_KINDS table (one kind every 0.5 game s = 0.25 real s), watching the FX system: shots
     // in flight (every projectile kind incl. the boomerang) and 蕾缪安's S3 locks (the gallery plays it at 'lock')
-    const kinds = await page.evaluate(async () => (await import('/js/render/fx.js')).FX_KINDS).then((k) => Object.keys(k).length);
-    const seen = await page.evaluate(async (ms) => {
-      const seen = { projectiles: 0, particles: 0, locks: 0, auras: 0 };
-      const t0 = performance.now();
-      while (performance.now() - t0 < ms) {
-        const st = window.__demo.stats();
-        for (const k of Object.keys(seen)) seen[k] = Math.max(seen[k], st[k] || 0);
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      return seen;
-    }, Math.min(45000, kinds * 260 + 1500));
+    const kinds = await page
+      .evaluate(async () => (await import('/js/render/fx.js')).FX_KINDS)
+      .then((k) => Object.keys(k).length);
+    const seen = await page.evaluate(
+      async (ms) => {
+        const seen = { projectiles: 0, particles: 0, locks: 0, auras: 0 };
+        const t0 = performance.now();
+        while (performance.now() - t0 < ms) {
+          const st = window.__demo.stats();
+          for (const k of Object.keys(seen)) seen[k] = Math.max(seen[k], st[k] || 0);
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        return seen;
+      },
+      Math.min(45000, kinds * 260 + 1500),
+    );
     const st = await page.evaluate(() => window.__demo.stats());
     await page.screenshot({ path: path.join(OUT, 'render-fx.png') });
     await page.close();
     assert.deepEqual(problems, []);
     assert.equal(st.mode, 'battle');
     assert.ok(st.units >= 10, `units ${st.units}`);
-    assert.ok(seen.projectiles > 0 && seen.particles > 20 && seen.auras > 0, `projectiles, particles and a skill aura drawn (${JSON.stringify(seen)})`);
+    assert.ok(
+      seen.projectiles > 0 && seen.particles > 20 && seen.auras > 0,
+      `projectiles, particles and a skill aura drawn (${JSON.stringify(seen)})`,
+    );
     assert.ok(seen.locks >= 2, `蕾缪安's lock reticles shown (${JSON.stringify(seen)})`);
-    if (existsSync(path.join(ROOT, 'public/assets/local/map/autochess/tiles.json'))) assert.equal(st.boardArt, true, 'real board art composed');
+    if (existsSync(path.join(ROOT, 'public/assets/local/map/autochess/tiles.json')))
+      assert.equal(st.boardArt, true, 'real board art composed');
   });
 
   /** fps / JS-per-frame (frame() + Pixi render EMAs, app.js stats) / particles over `ms`, sampled every 200 ms. */
@@ -296,10 +404,18 @@ describe('render engine in headless Chrome', { skip }, () => {
         await new Promise((r) => setTimeout(r, 200));
       }
       const avg = (i) => rows.reduce((a, r) => a + r[i], 0) / rows.length;
-      return { fps: avg(0), cpuMs: avg(1), renderMs: avg(2), particles: avg(3), maxParticles: Math.max(...rows.map((r) => r[3])), projectiles: avg(4) };
+      return {
+        fps: avg(0),
+        cpuMs: avg(1),
+        renderMs: avg(2),
+        particles: avg(3),
+        maxParticles: Math.max(...rows.map((r) => r[3])),
+        projectiles: avg(4),
+      };
     }, ms);
   }
-  const costLine = (c) => `fps ${c.fps.toFixed(1)} · JS ${c.cpuMs.toFixed(2)} + render ${c.renderMs.toFixed(2)} ms/frame · particles ${c.particles.toFixed(0)} (max ${c.maxParticles}) · shots ${c.projectiles.toFixed(1)}`;
+  const costLine = (c) =>
+    `fps ${c.fps.toFixed(1)} · JS ${c.cpuMs.toFixed(2)} + render ${c.renderMs.toFixed(2)} ms/frame · particles ${c.particles.toFixed(0)} (max ${c.maxParticles}) · shots ${c.projectiles.toFixed(1)}`;
 
   test('stress: 120 units + FX keep the per-frame JS cost bounded', async (t) => {
     const { page, problems } = await open('scene=stress&panel=0');
@@ -331,25 +447,34 @@ describe('render engine in headless Chrome', { skip }, () => {
     const { page, problems } = await open('scene=prep&panel=0', 1600, 900);
     await wait(2000);
     const info = await page.evaluate(() => {
-      const v = window.__demo.view, st = window.__demo.scene.state;
+      const v = window.__demo.view,
+        st = window.__demo.scene.state;
       const uid = st.hand[0].uid;
       const r = v.pieceScreenRect(uid);
       const t = v.debug.cam.project(5, 10, 0);
       return { uid, r, target: { x: t.x, y: t.y } };
     });
     assert.ok(info.r && info.r.width > 10, 'pieceScreenRect');
-    const cx = info.r.left + info.r.width / 2, cy = info.r.top + info.r.height * 0.6;
+    const cx = info.r.left + info.r.width / 2,
+      cy = info.r.top + info.r.height * 0.6;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
-    for (let i = 1; i <= 10; i++) await page.mouse.move(cx + (info.target.x - cx) * i / 10, cy + (info.target.y - cy) * i / 10);
+    for (let i = 1; i <= 10; i++)
+      await page.mouse.move(cx + ((info.target.x - cx) * i) / 10, cy + ((info.target.y - cy) * i) / 10);
     await page.screenshot({ path: path.join(OUT, 'render-drag.png') });
     await page.mouse.up();
     await wait(700);
-    const placed = await page.evaluate((uid) => window.__demo.scene.state.board.find((p) => p.uid === uid) || null, info.uid);
+    const placed = await page.evaluate(
+      (uid) => window.__demo.scene.state.board.find((p) => p.uid === uid) || null,
+      info.uid,
+    );
     assert.ok(placed, 'piece moved to the board');
     assert.deepEqual([placed.row, placed.col], [10, 5]);
     // picking is by tile (user playtest #4 item 1): right-click the unit's own tile
-    const r2 = await page.evaluate(() => { const p = window.__demo.scene.state.board[1]; return window.__demo.view.tileScreen(p.row, p.col); });
+    const r2 = await page.evaluate(() => {
+      const p = window.__demo.scene.state.board[1];
+      return window.__demo.view.tileScreen(p.row, p.col);
+    });
     await page.mouse.click(r2.x, r2.y, { button: 'right' });
     await wait(150);
     const log = await page.evaluate(() => window.__demo.log.join('\n'));
@@ -368,28 +493,81 @@ describe('render engine in headless Chrome', { skip }, () => {
       document.body.appendChild(host);
       const v = await createFieldView(host, { data: null, assets: null });
       const out = [];
-      const tryit = (name, fn) => { try { out.push([name, fn()]); } catch (e) { out.push([name, 'THROW ' + e.message]); } };
+      const tryit = (name, fn) => {
+        try {
+          out.push([name, fn()]);
+        } catch (e) {
+          out.push([name, 'THROW ' + e.message]);
+        }
+      };
       tryit('pushSnapshot before battle', () => v.pushSnapshot({ t: 1, units: [[1, 2, 3, 4, 5, 6, 7, 8, 9]] }));
       tryit('setStage junk', () => v.setStage({ rows: 5 }));
       tryit('setStage null', () => v.setStage(null));
       tryit('setCamera junk', () => v.setCamera(null, null));
       tryit('setCamera weird', () => v.setCamera('zzz', { rect: { r0: 'a' } }));
       tryit('setPrep null', () => v.setPrep(null));
-      tryit('setPrep junk', () => v.setPrep({ hand: 'x', temp: [null, 5, { uid: 'q' }], board: [{ uid: 1, row: 99, col: 1, kind: 'chess', id: 'nope' }, { uid: 2, row: 10, col: 4, kind: 'chess', id: 'nope' }] }, { editable: true, canPlace: () => { throw new Error('x'); } }));
+      tryit('setPrep junk', () =>
+        v.setPrep(
+          {
+            hand: 'x',
+            temp: [null, 5, { uid: 'q' }],
+            board: [
+              { uid: 1, row: 99, col: 1, kind: 'chess', id: 'nope' },
+              { uid: 2, row: 10, col: 4, kind: 'chess', id: 'nope' },
+            ],
+          },
+          {
+            editable: true,
+            canPlace: () => {
+              throw new Error('x');
+            },
+          },
+        ),
+      );
       tryit('highlight junk', () => v.highlightTiles('x', 'y'));
-      tryit('highlight mixed', () => v.highlightTiles([[1, 2], { row: 3, col: 4 }, null, [99, 99], ['a']], { color: 0xff0000 }));
+      tryit('highlight mixed', () =>
+        v.highlightTiles([[1, 2], { row: 3, col: 4 }, null, [99, 99], ['a']], { color: 0xff0000 }),
+      );
       tryit('highlight clear', () => v.highlightTiles(null));
       tryit('enterBattle junk', () => v.enterBattle({ units: [null, { id: {} }, { id: 5, x: 'q' }] }));
-      tryit('pushSnapshot junk', () => [v.pushSnapshot(null), v.pushSnapshot({ t: NaN }), v.pushSnapshot({ t: 1, units: [[5, 1, 1, 10, 10, 0, 0, 0, 0], 'x', [7]] })]);
-      tryit('pushEvents junk', () => [v.pushEvents(null), v.pushEvents({ ev: 'x' }), v.pushEvents([['atk', 5, 999, 'arrow'], ['dmg', 5, 'x', 'phys'], ['heal'], ['status', 5], ['fx', 'burst', 'a', null, null], ['layer', 1, 'yanShip', 3], ['bounty', 1, 2], ['leak', 5], ['nope'], 7])]);
+      tryit('pushSnapshot junk', () => [
+        v.pushSnapshot(null),
+        v.pushSnapshot({ t: NaN }),
+        v.pushSnapshot({ t: 1, units: [[5, 1, 1, 10, 10, 0, 0, 0, 0], 'x', [7]] }),
+      ]);
+      tryit('pushEvents junk', () => [
+        v.pushEvents(null),
+        v.pushEvents({ ev: 'x' }),
+        v.pushEvents([
+          ['atk', 5, 999, 'arrow'],
+          ['dmg', 5, 'x', 'phys'],
+          ['heal'],
+          ['status', 5],
+          ['fx', 'burst', 'a', null, null],
+          ['layer', 1, 'yanShip', 3],
+          ['bounty', 1, 2],
+          ['leak', 5],
+          ['nope'],
+          7,
+        ]),
+      ]);
       await new Promise((r) => setTimeout(r, 400));
       tryit('snapshot after', () => v.pushSnapshot({ t: 1.2, units: [[5, 1.5, 1, 10, 10, 0, 0, 16, 2]] }));
       await new Promise((r) => setTimeout(r, 300));
       tryit('pieceScreenRect', () => [v.pieceScreenRect(-1), v.pieceScreenRect(undefined)]);
-      tryit('settings', () => { v.setSettings(null); v.setSettings({ quality: 'low', damageNumbers: false }); v.setSettings({ quality: 'nope' }); return true; });
+      tryit('settings', () => {
+        v.setSettings(null);
+        v.setSettings({ quality: 'low', damageNumbers: false });
+        v.setSettings({ quality: 'nope' });
+        return true;
+      });
       tryit('on junk', () => typeof v.on('x', null));
       tryit('stats', () => v.stats().mode);
-      tryit('destroy', () => { v.destroy(); v.destroy(); return true; });
+      tryit('destroy', () => {
+        v.destroy();
+        v.destroy();
+        return true;
+      });
       tryit('after destroy', () => [v.setPrep({}), v.pushSnapshot({ t: 9, units: [] }), v.enterBattle({})]);
       host.remove();
       return out;
@@ -398,7 +576,10 @@ describe('render engine in headless Chrome', { skip }, () => {
     await page.close();
     const thrown = res.filter(([, r]) => typeof r === 'string' && r.startsWith('THROW'));
     assert.deepEqual(thrown, []);
-    assert.deepEqual(problems.filter((p) => !/\[render\]/.test(p)), []);
+    assert.deepEqual(
+      problems.filter((p) => !/\[render\]/.test(p)),
+      [],
+    );
   });
 
   test('raised blocks share the unit layer and sort around units; operators on walls stand on top', async () => {
@@ -428,7 +609,7 @@ describe('render engine in headless Chrome', { skip }, () => {
     assert.deepEqual(problems, []);
     assert.ok(r.rows.length > 0, 'raised rows have block meshes');
     assert.ok(r.shared, 'block rows live in the unit layer');
-    const wrong = r.order.filter((o) => o.before !== (o.y > o.br + 0.5));
+    const wrong = r.order.filter((o) => o.before !== o.y > o.br + 0.5);
     assert.deepEqual(wrong, [], 'units behind a block row are drawn before it, others after');
     assert.ok(r.walls.length >= 2, `operators on the col-4 walls (${r.walls.length})`);
     for (const w of r.walls) {
@@ -447,12 +628,23 @@ describe('render engine in headless Chrome', { skip }, () => {
         for (const [id, v] of views) {
           if (v._hooked || !v.windUp) continue;
           v._hooked = true;
-          const w = v.windUp.bind(v), a = v.onAttack.bind(v);
-          v.windUp = (lead) => { const ok = w(lead); if (ok) log.push(['wind', id, interp.renderT, lead]); return ok; };
-          v.onAttack = (tg, now) => { log.push(['atk', id, interp.renderT]); return a(tg, now); };
+          const w = v.windUp.bind(v),
+            a = v.onAttack.bind(v);
+          v.windUp = (lead) => {
+            const ok = w(lead);
+            if (ok) log.push(['wind', id, interp.renderT, lead]);
+            return ok;
+          };
+          v.onAttack = (tg, now) => {
+            log.push(['atk', id, interp.renderT]);
+            return a(tg, now);
+          };
         }
       };
-      for (let i = 0; i < 80; i++) { hook(); await new Promise((r) => setTimeout(r, 50)); }
+      for (let i = 0; i < 80; i++) {
+        hook();
+        await new Promise((r) => setTimeout(r, 50));
+      }
       return log;
     });
     await page.close();
@@ -498,7 +690,10 @@ describe('render engine in headless Chrome', { skip }, () => {
       const snap = rec.frames[0].snap;
       v.enterBattle({ fieldId: 'scout', kind: 'normal', rect: rec.field.rect, units: rec.field.units, prep: true });
       v.pushSnapshot({ t: 'b.snap', fieldId: 'scout', gt: 0, units: snap.units });
-      const pos = () => [...v.debug.views].filter(([, u]) => u.root && !u.destroyed).map(([id, u]) => [id, +u.x.toFixed(3), +u.y.toFixed(3), u.root.visible && u.root.alpha > 0.5]);
+      const pos = () =>
+        [...v.debug.views]
+          .filter(([, u]) => u.root && !u.destroyed)
+          .map(([id, u]) => [id, +u.x.toFixed(3), +u.y.toFixed(3), u.root.visible && u.root.alpha > 0.5]);
       await new Promise((res) => setTimeout(res, 1500));
       const a = pos();
       await new Promise((res) => setTimeout(res, 1500));
@@ -508,7 +703,10 @@ describe('render engine in headless Chrome', { skip }, () => {
     await page.close();
     assert.deepEqual(problems, []);
     assert.equal(r.a.length, r.n, 'every unit has a view');
-    assert.ok(r.a.every((u) => u[3]), 'all visible');
+    assert.ok(
+      r.a.every((u) => u[3]),
+      'all visible',
+    );
     assert.deepEqual(r.b, r.a, 'nothing moved or vanished');
   });
 
@@ -516,13 +714,19 @@ describe('render engine in headless Chrome', { skip }, () => {
     const { page, problems } = await open('scene=prep&panel=0', 1600, 900);
     await wait(1500);
     const r = await page.evaluate(async () => {
-      const v = window.__demo.view, st = window.__demo.scene.state;
+      const v = window.__demo.view,
+        st = window.__demo.scene.state;
       const out = {};
       // tileScreen = the camera projection of the tile-top centre, in client px (the wheel's geometry)
       const ts = v.tileScreen(10, 5);
       const cr = v.debug.app.view.getBoundingClientRect();
       const c = v.debug.cam.project(5, 10, v.debug.tiles.heightAt(10, 5));
-      out.ts = ts && [Math.abs(ts.x - (cr.left + c.x)) < 0.01, Math.abs(ts.y - (cr.top + c.y)) < 0.01, ts.poly.length, ts.s > 0];
+      out.ts = ts && [
+        Math.abs(ts.x - (cr.left + c.x)) < 0.01,
+        Math.abs(ts.y - (cr.top + c.y)) < 0.01,
+        ts.poly.length,
+        ts.s > 0,
+      ];
       out.tsJunk = [v.tileScreen('a', 1), v.tileScreen(1.5, 2)];
       // holdPiece pins a bench piece on a board tile across setPrep calls until released
       const uid = st.hand[0].uid;
@@ -550,12 +754,26 @@ describe('render engine in headless Chrome', { skip }, () => {
       const bv = (p) => v.debug.views.get('p:' + p.uid);
       out.built = [bv(b0).dir, bv(b0).facing, next.board[1] ? bv(next.board[1]).dir : 'UP'];
       // battle / scouting allies keep UnitInfo.dir (model + ground wedge); a unit without it derives RIGHT, no wedge
-      v.enterBattle({ fieldId: 'dirs', kind: 'normal', rect: { r0: 9, r1: 12, c0: 0, c1: 10 }, prep: true, units: [
-        { id: 1, kind: 'op', side: 'ally', defId: b0.id, x: 3, y: 10, facing: 1, dir: 'UP', maxHp: 100 },
-        { id: 2, kind: 'op', side: 'ally', defId: b0.id, x: 4, y: 10, facing: -1, dir: 'LEFT', maxHp: 100 },
-        { id: 3, kind: 'op', side: 'ally', defId: b0.id, x: 5, y: 10, facing: 1, maxHp: 100 },
-      ] });
-      v.pushSnapshot({ fieldId: 'dirs', gt: 0, units: [[1, 3, 10, 100, 100, 0, 0, 0, 0], [2, 4, 10, 100, 100, 0, 0, 0, 0], [3, 5, 10, 100, 100, 0, 0, 0, 0]] });
+      v.enterBattle({
+        fieldId: 'dirs',
+        kind: 'normal',
+        rect: { r0: 9, r1: 12, c0: 0, c1: 10 },
+        prep: true,
+        units: [
+          { id: 1, kind: 'op', side: 'ally', defId: b0.id, x: 3, y: 10, facing: 1, dir: 'UP', maxHp: 100 },
+          { id: 2, kind: 'op', side: 'ally', defId: b0.id, x: 4, y: 10, facing: -1, dir: 'LEFT', maxHp: 100 },
+          { id: 3, kind: 'op', side: 'ally', defId: b0.id, x: 5, y: 10, facing: 1, maxHp: 100 },
+        ],
+      });
+      v.pushSnapshot({
+        fieldId: 'dirs',
+        gt: 0,
+        units: [
+          [1, 3, 10, 100, 100, 0, 0, 0, 0],
+          [2, 4, 10, 100, 100, 0, 0, 0, 0],
+          [3, 5, 10, 100, 100, 0, 0, 0, 0],
+        ],
+      });
       await new Promise((res) => setTimeout(res, 500));
       const u = (id) => v.debug.views.get(id);
       out.battle = [1, 2, 3].map((id) => u(id) && [u(id).dir, u(id).hasDir, u(id).facing]);
@@ -570,18 +788,25 @@ describe('render engine in headless Chrome', { skip }, () => {
     assert.notDeepEqual(r.released, [5, 10], 'released: back on its bench slot');
     assert.deepEqual(r.setDir, [true, 'UP', false, false]);
     assert.deepEqual(r.built, ['LEFT', -1, 'UP'], 'stored dir applied at build time');
-    assert.deepEqual(r.battle, [['UP', true, 1], ['LEFT', true, -1], ['RIGHT', false, 1]]);
+    assert.deepEqual(r.battle, [
+      ['UP', true, 1],
+      ['LEFT', true, -1],
+      ['RIGHT', false, 1],
+    ]);
   });
 
   test('a merge completed between two preps (band grant at ROUND_START, after a battle) still plays the promotion cue (QA 6b)', async () => {
     const { page, problems } = await open('scene=prep&panel=0', 1600, 900);
     await wait(1500);
     const r = await page.evaluate(async () => {
-      const v = window.__demo.view, st = window.__demo.scene.state;
+      const v = window.__demo.view,
+        st = window.__demo.scene.state;
       const rows = await (await fetch('/data/chess.json')).json();
       const chess = rows.chess || rows;
       const prev = JSON.parse(JSON.stringify(st));
-      const b0 = prev.board.find((p) => p.kind === 'chess' && chess[p.id] && !chess[p.id].isGolden && chess[p.id].goldenId);
+      const b0 = prev.board.find(
+        (p) => p.kind === 'chess' && chess[p.id] && !chess[p.id].isGolden && chess[p.id].goldenId,
+      );
       if (!b0) return { skip: 'no normal chess on the demo board' };
       // the other copy waits in the hand
       const uids = [...prev.hand, ...prev.board, ...(prev.temp || [])].filter(Boolean).map((p) => p.uid);
@@ -594,7 +819,11 @@ describe('render engine in headless Chrome', { skip }, () => {
       const next = JSON.parse(JSON.stringify(prev));
       next.hand = next.hand.filter((p) => p.uid !== hu);
       const eu = hu + 1;
-      next.board = next.board.map((p) => (p.uid === b0.uid ? { uid: eu, kind: 'chess', id: chess[b0.id].goldenId, golden: true, row: b0.row, col: b0.col, dir: b0.dir } : p));
+      next.board = next.board.map((p) =>
+        p.uid === b0.uid
+          ? { uid: eu, kind: 'chess', id: chess[b0.id].goldenId, golden: true, row: b0.row, col: b0.col, dir: b0.dir }
+          : p,
+      );
       v.setPrep(next, { editable: true });
       const p = v.debug.promotions.slice(n0);
       // a plain round rebuild (no merge) cues nothing
@@ -606,7 +835,11 @@ describe('render engine in headless Chrome', { skip }, () => {
     assert.deepEqual(problems, []);
     assert.equal(r.skip, undefined, 'the demo board has a normal operator');
     assert.equal(r.p.length, 1, JSON.stringify(r.p));
-    assert.deepEqual([r.p[0].uid, r.p[0].area, r.p[0].row, r.p[0].col, r.p[0].copies], [r.eu, 'board', r.row, r.col, 2], 'the elite on the copy\'s tile, both copies');
+    assert.deepEqual(
+      [r.p[0].uid, r.p[0].area, r.p[0].row, r.p[0].col, r.p[0].copies],
+      [r.eu, 'board', r.row, r.col, 2],
+      "the elite on the copy's tile, both copies",
+    );
     assert.equal(r.after, 1, 'no cue for a rebuild without a merge');
   });
 
@@ -615,17 +848,19 @@ describe('render engine in headless Chrome', { skip }, () => {
     await wait(2000);
     const info = await page.evaluate(() => {
       window.__demo.refuseDrops = true;
-      const v = window.__demo.view, st = window.__demo.scene.state;
+      const v = window.__demo.view,
+        st = window.__demo.scene.state;
       const uid = st.hand[0].uid;
       const pv = v.debug.views.get('p:' + uid);
       const t = v.debug.cam.project(5, 10, 0);
       return { uid, r: v.pieceScreenRect(uid), home: [pv.x, pv.y], target: { x: t.x, y: t.y } };
     });
     const drag = async (tx, ty) => {
-      const cx = info.r.left + info.r.width / 2, cy = info.r.top + info.r.height * 0.6;
+      const cx = info.r.left + info.r.width / 2,
+        cy = info.r.top + info.r.height * 0.6;
       await page.mouse.move(cx, cy);
       await page.mouse.down();
-      for (let i = 1; i <= 10; i++) await page.mouse.move(cx + (tx - cx) * i / 10, cy + (ty - cy) * i / 10);
+      for (let i = 1; i <= 10; i++) await page.mouse.move(cx + ((tx - cx) * i) / 10, cy + ((ty - cy) * i) / 10);
       await page.mouse.up();
     };
     await drag(8, 8);
@@ -634,9 +869,15 @@ describe('render engine in headless Chrome', { skip }, () => {
     assert.match(log1, /pieceDrop .*"area":"outside","clientX":8,"clientY":8/);
     await drag(info.target.x, info.target.y);
     await wait(250);
-    const mid = await page.evaluate((uid) => { const pv = window.__demo.view.debug.views.get('p:' + uid); return [pv.x, pv.y]; }, info.uid);
+    const mid = await page.evaluate((uid) => {
+      const pv = window.__demo.view.debug.views.get('p:' + uid);
+      return [pv.x, pv.y];
+    }, info.uid);
     await wait(1800);
-    const end = await page.evaluate((uid) => { const pv = window.__demo.view.debug.views.get('p:' + uid); return [pv.x, pv.y]; }, info.uid);
+    const end = await page.evaluate((uid) => {
+      const pv = window.__demo.view.debug.views.get('p:' + uid);
+      return [pv.x, pv.y];
+    }, info.uid);
     const onBoard = await page.evaluate((uid) => window.__demo.scene.state.board.some((p) => p.uid === uid), info.uid);
     await page.close();
     assert.deepEqual(problems, []);
@@ -648,7 +889,11 @@ describe('render engine in headless Chrome', { skip }, () => {
   test('DPR change and resize re-fit the canvas', async () => {
     const { page, problems } = await open('scene=normal-m02&t=10&panel=0', 1280, 720);
     await wait(1000);
-    const size = () => page.evaluate(() => { const c = window.__demo.view.debug.app.view; return [c.width, c.height]; });
+    const size = () =>
+      page.evaluate(() => {
+        const c = window.__demo.view.debug.app.view;
+        return [c.width, c.height];
+      });
     const a = await size();
     await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 2 });
     await wait(700);

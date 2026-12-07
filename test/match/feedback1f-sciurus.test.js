@@ -10,8 +10,17 @@ import { makeMatch, give, giveItem, DATA } from './harness.js';
 
 const OK = { ok: true };
 const KJ = (id) => !!(DATA.chess[id] && DATA.chess[id].bonds.includes('kjeragShip'));
-const slot = (id) => ({ kind: 'chess', id, basePrice: DATA.chess[id].tier === 1 ? 2 : DATA.chess[id].tier <= 4 ? 3 : 4, frozen: false, sold: false });
-const NOT_KJ_T1 = Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && c.tier === 1 && !c.bonds.includes('kjeragShip') && !c.bonds.includes('kazimierzShip')).chessId;
+const slot = (id) => ({
+  kind: 'chess',
+  id,
+  basePrice: DATA.chess[id].tier === 1 ? 2 : DATA.chess[id].tier <= 4 ? 3 : 4,
+  frozen: false,
+  sold: false,
+});
+const NOT_KJ_T1 = Object.values(DATA.chess).find(
+  (c) =>
+    c.visible && !c.isGolden && c.tier === 1 && !c.bonds.includes('kjeragShip') && !c.bonds.includes('kazimierzShip'),
+).chessId;
 
 /** Solo match at R1 prep with an empty board, 50 funds, shop level 3 and `band`; the shop = `shop` chess ids. */
 function setup(band, shop) {
@@ -20,11 +29,20 @@ function setup(band, shop) {
   const m = h.m;
   const ps = h.ps('p_0');
   for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
-  ps.board.clear(); ps.hand.fill(null); ps.offers.length = 0;
-  ps.funds = 50; ps.counters = {}; ps.pendingFunds = 0; ps.shop.level = 3; ps.bandId = band;
+  ps.board.clear();
+  ps.hand.fill(null);
+  ps.offers.length = 0;
+  ps.funds = 50;
+  ps.counters = {};
+  ps.pendingFunds = 0;
+  ps.shop.level = 3;
+  ps.bandId = band;
   ps.shop.slots = shop.map(slot);
   ps.recompute();
-  const viewPrice = (i) => { m.flush(true); return h.lastTo('p_0', 'm.private').shop.slots[i].price; };
+  const viewPrice = (i) => {
+    m.flush(true);
+    return h.lastTo('p_0', 'm.private').shop.slots[i].price;
+  };
   return { h, m, ps, viewPrice };
 }
 
@@ -35,23 +53,31 @@ function discountIntact({ m, ps, viewPrice }, i, j, what) {
   const f0 = ps.funds;
   assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: i }), OK);
   assert.equal(f0 - ps.funds, 1, `${what}: the first <谢拉格> bought pays 1`);
-  assert.equal(ps.priceOf(ps.shop.slots[j]), ps.shop.slots[j].basePrice, `${what}: the second <谢拉格> of the round costs full`);
+  assert.equal(
+    ps.priceOf(ps.shop.slots[j]),
+    ps.shop.slots[j].basePrice,
+    `${what}: the second <谢拉格> of the round costs full`,
+  );
 }
 
-test('F2 休露丝: a <谢拉格> taken from the promotion reward after a merge keeps the round\'s discount', () => {
+test("F2 休露丝: a <谢拉格> taken from the promotion reward after a merge keeps the round's discount", () => {
   const s = setup('band_sciurus', ['chess_char_3_11_a', 'chess_char_3_14_a', NOT_KJ_T1]);
-  give(s.m, s.ps, NOT_KJ_T1); give(s.m, s.ps, NOT_KJ_T1);
+  give(s.m, s.ps, NOT_KJ_T1);
+  give(s.m, s.ps, NOT_KJ_T1);
   assert.deepEqual(s.m.handle('p_0', { t: 'g.buy', slot: 2 }), OK, 'the third copy merges');
   const offer = s.ps.offers[0];
   assert.ok(offer && offer.source === 'merge', 'promotion reward');
   if (!offer.slots.some((x) => KJ(x.id))) offer.slots[0].id = 'chess_char_3_20_a';
   const idx = offer.slots.findIndex((x) => KJ(x.id));
   assert.deepEqual(s.m.handle('p_0', { t: 'g.reward', idx }), OK);
-  assert.ok(s.ps.hand.some((p) => p && p.kind === 'chess' && KJ(p.id)), 'the <谢拉格> joined the hand');
+  assert.ok(
+    s.ps.hand.some((p) => p && p.kind === 'chess' && KJ(p.id)),
+    'the <谢拉格> joined the hand',
+  );
   discountIntact(s, 0, 1, 'promotion reward');
 });
 
-test('F2 休露丝: 寻呼模块\'s pick-one and the free grants of items (拟态物质, 紧急调度券, 简易通讯机) keep the discount', () => {
+test("F2 休露丝: 寻呼模块's pick-one and the free grants of items (拟态物质, 紧急调度券, 简易通讯机) keep the discount", () => {
   // 寻呼模块 on 银灰 (only <谢拉格>): three <谢拉格> ≤ shop level offered, one taken for free
   {
     const s = setup('band_sciurus', ['chess_char_3_11_a', 'chess_char_3_14_a']);
@@ -59,7 +85,10 @@ test('F2 休露丝: 寻呼模块\'s pick-one and the free grants of items (拟�
     const it = giveItem(s.m, s.ps, 'chess_item_4_01_e_a');
     assert.deepEqual(s.m.handle('p_0', { t: 'g.equip', itemUid: it.uid, targetUid: t.uid }), OK);
     const offer = s.ps.offers[0];
-    assert.ok(offer && offer.slots.length && offer.slots.every((x) => KJ(x.id)), `寻呼模块 offers <谢拉格> (${offer && offer.slots.map((x) => x.id)})`);
+    assert.ok(
+      offer && offer.slots.length && offer.slots.every((x) => KJ(x.id)),
+      `寻呼模块 offers <谢拉格> (${offer && offer.slots.map((x) => x.id)})`,
+    );
     assert.deepEqual(s.m.handle('p_0', { t: 'g.reward', idx: 0 }), OK);
     discountIntact(s, 0, 1, '寻呼模块');
   }
@@ -70,7 +99,10 @@ test('F2 休露丝: 寻呼模块\'s pick-one and the free grants of items (拟�
     const t = give(s.m, s.ps, 'chess_char_1_02_a');
     const it = giveItem(s.m, s.ps, 'chess_item_5_05_e_a');
     assert.deepEqual(s.m.handle('p_0', { t: 'g.equip', itemUid: it.uid, targetUid: t.uid }), OK);
-    assert.ok([...s.ps.hand, ...s.ps.board.values()].some((p) => p && p.id === 'chess_char_1_02_b'), 'elite 角峰');
+    assert.ok(
+      [...s.ps.hand, ...s.ps.board.values()].some((p) => p && p.id === 'chess_char_1_02_b'),
+      'elite 角峰',
+    );
     const offer = s.ps.offers[0];
     if (!offer.slots.some((x) => KJ(x.id))) offer.slots[0].id = 'chess_char_3_20_a';
     assert.deepEqual(s.m.handle('p_0', { t: 'g.reward', idx: offer.slots.findIndex((x) => KJ(x.id)) }), OK);
@@ -97,8 +129,10 @@ test('F2 休露丝: 寻呼模块\'s pick-one and the free grants of items (拟�
   }
 });
 
-test('F2 玛恩纳 业务指标: only a shop purchase of a <卡西米尔> pays the next round\'s +1 (a free reward pick does not)', () => {
-  const kz = Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.tier <= 3 && c.bonds.includes('kazimierzShip')).map((c) => c.chessId);
+test("F2 玛恩纳 业务指标: only a shop purchase of a <卡西米尔> pays the next round's +1 (a free reward pick does not)", () => {
+  const kz = Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && c.tier <= 3 && c.bonds.includes('kazimierzShip'))
+    .map((c) => c.chessId);
   const s = setup('band_mlynar', [kz[0], kz[1], NOT_KJ_T1]);
   s.ps.pushRewardOffer('merge', { ids: [kz[2] ?? kz[0]] });
   assert.deepEqual(s.m.handle('p_0', { t: 'g.reward', idx: 0 }), OK);

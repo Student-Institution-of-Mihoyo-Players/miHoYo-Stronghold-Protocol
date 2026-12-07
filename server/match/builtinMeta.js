@@ -47,13 +47,24 @@ const paramsOf = (ctx, item) => {
  */
 function toastNothing(ctx, ev, chessName = null) {
   const who = ctx.gd.item(ev.item?.id)?.name || '';
-  ctx.toast(chessName ? msg('{who}：卡池中已没有{name}', { who: dn(who), name: dn(chessName) }) : msg('{who}：没有可获得的同盟约干员', { who: dn(who) }), 'warn');
+  ctx.toast(
+    chessName
+      ? msg('{who}：卡池中已没有{name}', { who: dn(who), name: dn(chessName) })
+      : msg('{who}：没有可获得的同盟约干员', { who: dn(who) }),
+    'warn',
+  );
 }
 
 /** random chess sharing at least one bond with `bonds`, tier ≤ maxTier */
 function rollSameBond(ctx, bonds, maxTier, exclude = null) {
   const set = new Set(bonds);
-  return ctx.rollChess({ maxTier, filter: (id) => { const c = ctx.gd.chess(id); return !!(c && Array.isArray(c.bonds) && c.bonds.some((b) => set.has(b))) && !(exclude && exclude.includes(id)); } });
+  return ctx.rollChess({
+    maxTier,
+    filter: (id) => {
+      const c = ctx.gd.chess(id);
+      return !!(c && Array.isArray(c.bonds) && c.bonds.some((b) => set.has(b))) && !(exclude && exclude.includes(id));
+    },
+  });
 }
 
 /** 信标: the living teammate (not the caller) with the most members of `bonds` ("相应盟约人数最多"), ties at random; null without one. */
@@ -64,7 +75,10 @@ function mostBondMate(ctx, bonds, minCount = 0) {
   let pick = [];
   for (const t of mates) {
     const score = bonds.reduce((s, b) => s + t.bondCount(b), 0);
-    if (score > best) { best = score; pick = [t]; } else if (score === best) pick.push(t);
+    if (score > best) {
+      best = score;
+      pick = [t];
+    } else if (score === best) pick.push(t);
   }
   return best >= minCount ? ctx.rng.pick(pick) || null : null;
 }
@@ -103,8 +117,14 @@ const ITEM_HANDLERS = {
       const n = int(paramsOf(ctx, ev.item).count, 1);
       const rec = ctx.gd.item(ev.item.id);
       ctx.addEffect({
-        id: `doll:${ev.item.uid}`, key: 'effect:builtin_round_coin', name: rec ? rec.name : '精打细算玩偶', desc: rec ? rec.desc : '', // i18n-ignore: the item's data name
-        iconKind: 'item', iconId: rec ? rec.iconId || rec.id : ev.item.id, battle: false, params: { count: n },
+        id: `doll:${ev.item.uid}`,
+        key: 'effect:builtin_round_coin',
+        name: rec ? rec.name : '精打细算玩偶', // i18n-ignore: the item's data name
+        desc: rec ? rec.desc : '',
+        iconKind: 'item',
+        iconId: rec ? rec.iconId || rec.id : ev.item.id,
+        battle: false,
+        params: { count: n },
       });
     },
   },
@@ -121,20 +141,32 @@ const ITEM_HANDLERS = {
     },
   },
   use_equip_gain_coin_when_next_round_start: {
-    onEquip(ctx, ev) { ctx.addPendingFunds(int(paramsOf(ctx, ev.item).count, 2)); },
+    onEquip(ctx, ev) {
+      ctx.addPendingFunds(int(paramsOf(ctx, ev.item).count, 2));
+    },
   },
   equip_destory_deployment_cnt_change: {
-    onEquip(ctx, ev) { ctx.setDeployCapAtLeast(int(paramsOf(ctx, ev.item).count, 9)); },
+    onEquip(ctx, ev) {
+      ctx.setDeployCapAtLeast(int(paramsOf(ctx, ev.item).count, 9));
+    },
   },
   use_equip_upgrade_char: {
     onEquip(ctx, ev) {
-      if (ctx.gd.isGolden(ev.target.id)) { ev.error = 'BAD_TARGET'; ev.detail = 'already elite'; return; }
+      if (ctx.gd.isGolden(ev.target.id)) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'already elite';
+        return;
+      }
       ctx.promote(ev.target.uid);
     },
   },
   equip_round_start_upgrade_char: {
     onEquip(ctx, ev) {
-      if (ctx.gd.isGolden(ev.target.id)) { ev.error = 'BAD_TARGET'; ev.detail = 'already elite'; return; }
+      if (ctx.gd.isGolden(ev.target.id)) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'already elite';
+        return;
+      }
       ev.keep = true; // stays equipped until the next round start
     },
     onRoundStart(ctx) {
@@ -150,14 +182,19 @@ const ITEM_HANDLERS = {
   use_equip_reward_char_chess: {
     onEquip(ctx, ev) {
       const base = ctx.gd.baseIdOf(ev.target.id);
-      const owned = [...ctx.board(), ...ctx.hand(), ...ctx.temp()].filter((p) => p && p.kind === 'chess' && !p.golden && ctx.gd.baseIdOf(p.id) === base).length;
+      const owned = [...ctx.board(), ...ctx.hand(), ...ctx.temp()].filter(
+        (p) => p && p.kind === 'chess' && !p.golden && ctx.gd.baseIdOf(p.id) === base,
+      ).length;
       if (owned >= 2) {
         if (!ctx.grantChess(base, { requirePool: false })) toastNothing(ctx, ev);
         return;
       }
       const bonds = new Set(ctx.pieceBonds(ev.target.uid));
-      const id = ctx.rollChess({ maxTier: 6, ignoreCounts: true,
-        filter: cid => ctx.gd.chess(cid)?.bonds?.some(b => bonds.has(b)) });
+      const id = ctx.rollChess({
+        maxTier: 6,
+        ignoreCounts: true,
+        filter: (cid) => ctx.gd.chess(cid)?.bonds?.some((b) => bonds.has(b)),
+      });
       if (!id || !ctx.grantChess(id, { requirePool: false })) toastNothing(ctx, ev);
     },
   },
@@ -167,7 +204,10 @@ const ITEM_HANDLERS = {
       const bonds = ctx.pieceBonds(ev.target.uid);
       const ids = [];
       // a pick-one offer never shows one operator twice (user playtest #6 item 19); fewer cards when the pool runs out
-      for (let k = 0; k < n; k++) { const id = rollSameBond(ctx, bonds, ctx.shopLevel(), ids); if (id) ids.push(id); }
+      for (let k = 0; k < n; k++) {
+        const id = rollSameBond(ctx, bonds, ctx.shopLevel(), ids);
+        if (id) ids.push(id);
+      }
       if (ids.length) ctx.offerChess(ids, { source: 'item' });
       else toastNothing(ctx, ev);
     },
@@ -184,7 +224,11 @@ const ITEM_HANDLERS = {
       if (!target) return;
       // Official text ends 「无法装备给自编干员」. Refuse before the carrier is destroyed (the equip gate does this
       // first; this is the same backstop as the act1 and 规程 beacon keys).
-      if (chessIsDiy(ctx.chessRecord(target.id))) { ev.error = 'BAD_TARGET'; ev.detail = 'diy'; return; }
+      if (chessIsDiy(ctx.chessRecord(target.id))) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'diy';
+        return;
+      }
       const tier = ctx.gd.tierOf(target.id);
       const n = Math.max(1, int(paramsOf(ctx, ev.item).refresh_cnt, 2));
       const bonds = ctx.pieceBonds(target.uid);
@@ -200,7 +244,14 @@ const ITEM_HANDLERS = {
       if (ids.length) ctx.offerChess(ids, { source: 'item', tier });
       // co-op: next prep, send the original chess to the teammate with the most members of its bonds
       const to = mostBondMate(ctx, bonds);
-      if (to) ctx.addEffect({ id: `gift:${ev.item.uid}`, key: 'effect:builtin_gift', hidden: true, battle: false, params: { toPlayerId: to.playerId, chessId: original, bonds } });
+      if (to)
+        ctx.addEffect({
+          id: `gift:${ev.item.uid}`,
+          key: 'effect:builtin_gift',
+          hidden: true,
+          battle: false,
+          params: { toPlayerId: to.playerId, chessId: original, bonds },
+        });
     },
   },
   sell_char_count_gain_equip_owner_bond: {
@@ -232,11 +283,22 @@ const ITEM_HANDLERS = {
     onEquip(ctx, ev) {
       const target = ctx.piece(ev.target.uid);
       if (!target) return;
-      if (chessIsDiy(ctx.chessRecord(target.id))) { ev.error = 'BAD_TARGET'; ev.detail = 'diy'; return; }
+      if (chessIsDiy(ctx.chessRecord(target.id))) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'diy';
+        return;
+      }
       const bonds = ctx.pieceBonds(target.uid);
       const to = mostBondMate(ctx, bonds, 1);
       ctx.destroyPiece(target.uid);
-      if (to) ctx.addEffect({ id: `gift:${ev.item.uid}`, key: 'effect:builtin_gift', hidden: true, battle: false, params: { toPlayerId: to.playerId, chessId: target.id, bonds } });
+      if (to)
+        ctx.addEffect({
+          id: `gift:${ev.item.uid}`,
+          key: 'effect:builtin_gift',
+          hidden: true,
+          battle: false,
+          params: { toPlayerId: to.playerId, chessId: target.id, bonds },
+        });
       else ctx.grantChess(target.id);
     },
   },
@@ -272,9 +334,16 @@ const ITEM_HANDLERS = {
   trap_copy_front_char: {
     onArt(ctx, ev) {
       const target = ev.targets.find((p) => p.kind === 'chess');
-      if (!target) { ev.error = 'BAD_TARGET'; ev.detail = 'no operator in range'; return; }
+      if (!target) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'no operator in range';
+        return;
+      }
       const copy = ctx.grantChess(target.id, { requirePool: false });
-      if (!copy) { ev.error = 'HAND_FULL'; return; }
+      if (!copy) {
+        ev.error = 'HAND_FULL';
+        return;
+      }
       for (const it of target.items || []) {
         const itemPiece = ctx.grantItem(it.id);
         if (itemPiece) ctx.equipDirect(itemPiece.uid, copy.uid);
@@ -285,10 +354,20 @@ const ITEM_HANDLERS = {
     onArt(ctx, ev) {
       const rec = ctx.gd.item(ev.item.id);
       const perfectOnly = !!(rec && typeof rec.desc === 'string' && rec.desc.includes('完美'));
-      const cards = ((ctx.data.choices && ctx.data.choices.cards && ctx.data.choices.cards.bounty) || [])
-        .filter((c) => c && c.tier <= 2 && (perfectOnly ? c.payout === 'perfect' : c.payout === 'kill') && ctx.gd.enemy(c.enemyKey) && !ctx.gd.inactiveEnemies.has(c.enemyKey));
+      const cards = ((ctx.data.choices && ctx.data.choices.cards && ctx.data.choices.cards.bounty) || []).filter(
+        (c) =>
+          c &&
+          c.tier <= 2 &&
+          (perfectOnly ? c.payout === 'perfect' : c.payout === 'kill') &&
+          ctx.gd.enemy(c.enemyKey) &&
+          !ctx.gd.inactiveEnemies.has(c.enemyKey),
+      );
       const card = ctx.rng.pick(cards);
-      if (!card) { ev.error = 'BAD_TARGET'; ev.detail = 'no bounty available'; return; }
+      if (!card) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'no bounty available';
+        return;
+      }
       ctx.addBounty(card);
     },
   },
@@ -298,7 +377,9 @@ const ITEM_HANDLERS = {
   use_equip_reward_same_tier: {
     onEquip(ctx, ev) {
       const base = ctx.gd.baseIdOf(ev.target.id);
-      const owned = [...ctx.board(), ...ctx.hand(), ...ctx.temp()].filter((p) => p && p.kind === 'chess' && !p.golden && ctx.gd.baseIdOf(p.id) === base).length;
+      const owned = [...ctx.board(), ...ctx.hand(), ...ctx.temp()].filter(
+        (p) => p && p.kind === 'chess' && !p.golden && ctx.gd.baseIdOf(p.id) === base,
+      ).length;
       if (owned >= 2) {
         if (!ctx.grantChess(base, { requirePool: false })) toastNothing(ctx, ev, ctx.gd.chess(base)?.name || null);
         return;
@@ -310,7 +391,9 @@ const ITEM_HANDLERS = {
   },
   // 人事部文档: deploy cap becomes `count` (same sentence as equip_destory_deployment_cnt_change).
   equip_use_deploy: {
-    onEquip(ctx, ev) { ctx.setDeployCapAtLeast(int(paramsOf(ctx, ev.item).count, 9)); },
+    onEquip(ctx, ev) {
+      ctx.setDeployCapAtLeast(int(paramsOf(ctx, ev.item).count, 9));
+    },
   },
   // 寻呼模块: offer option_count operators of the carrier's FIRST bond, tier ≤ shop level; pick select_count.
   use_equip_spe_goods_first_bond: {
@@ -319,9 +402,15 @@ const ITEM_HANDLERS = {
       const n = Math.max(1, int(p.option_count, 3));
       const picks = Math.max(1, int(p.select_count, 1));
       const first = ctx.pieceBonds(ev.target.uid)[0];
-      if (!first) { toastNothing(ctx, ev); return; }
+      if (!first) {
+        toastNothing(ctx, ev);
+        return;
+      }
       const ids = [];
-      for (let k = 0; k < n; k++) { const id = rollSameBond(ctx, [first], ctx.shopLevel(), ids); if (id) ids.push(id); }
+      for (let k = 0; k < n; k++) {
+        const id = rollSameBond(ctx, [first], ctx.shopLevel(), ids);
+        if (id) ids.push(id);
+      }
       if (ids.length) ctx.offerChess(ids, { source: 'item', picks: Math.min(picks, ids.length) });
       else toastNothing(ctx, ev);
     },
@@ -332,7 +421,11 @@ const ITEM_HANDLERS = {
     onEquip(ctx, ev) {
       const target = ctx.piece(ev.target.uid);
       if (!target) return;
-      if (chessIsDiy(ctx.chessRecord(target.id))) { ev.error = 'BAD_TARGET'; ev.detail = 'diy'; return; }
+      if (chessIsDiy(ctx.chessRecord(target.id))) {
+        ev.error = 'BAD_TARGET';
+        ev.detail = 'diy';
+        return;
+      }
       const tier = ctx.gd.tierOf(target.id);
       const p = paramsOf(ctx, ev.item);
       const n = Math.max(1, int(p.refresh_cnt, 2));
@@ -348,12 +441,21 @@ const ITEM_HANDLERS = {
       }
       if (ids.length) ctx.offerChess(ids, { source: 'item', tier, picks: Math.min(picks, ids.length) });
       const to = mostBondMate(ctx, bonds);
-      if (to) ctx.addEffect({ id: `gift:${ev.item.uid}`, key: 'effect:builtin_gift', hidden: true, battle: false, params: { toPlayerId: to.playerId, chessId: original, bonds } });
+      if (to)
+        ctx.addEffect({
+          id: `gift:${ev.item.uid}`,
+          key: 'effect:builtin_gift',
+          hidden: true,
+          battle: false,
+          params: { toPlayerId: to.playerId, chessId: original, bonds },
+        });
     },
   },
   // 见钱眼开玩偶 (规程 key): +count funds next round.
   use_equip_next_gold: {
-    onEquip(ctx, ev) { ctx.addPendingFunds(int(paramsOf(ctx, ev.item).count, 2)); },
+    onEquip(ctx, ev) {
+      ctx.addPendingFunds(int(paramsOf(ctx, ev.item).count, 2));
+    },
   },
   // 简易通讯机 (规程): FIRST bond, tier ≤ shop level; an explicitly marked special carrier may recruit its own base form.
   equip_destory_first_bond_char: {
@@ -363,7 +465,11 @@ const ITEM_HANDLERS = {
       let got = 0;
       if (first) {
         for (let k = 0; k < n; k++) {
-          const id = ctx.rollChess({ bond: first, maxTier: ctx.shopLevel(), tierExemptChess: [ctx.gd.baseIdOf(ev.target.id)] });
+          const id = ctx.rollChess({
+            bond: first,
+            maxTier: ctx.shopLevel(),
+            tierExemptChess: [ctx.gd.baseIdOf(ev.target.id)],
+          });
           if (id && ctx.grantChess(id)) got++;
         }
       }
@@ -482,7 +588,8 @@ const PASSBOOK_HOLD = {
       for (const p of list) {
         if (!p || p.kind !== 'item') continue;
         const rec = ctx.gd.item(p.id);
-        if (!rec || !Array.isArray(rec.buffs) || !rec.buffs.some((b) => b && b.key === 'equip_destory_gain_coin')) continue;
+        if (!rec || !Array.isArray(rec.buffs) || !rec.buffs.some((b) => b && b.key === 'equip_destory_gain_coin'))
+          continue;
         const delta = int(rec.params && rec.params.delta, 1);
         const n = Math.max(1, int(rec.params && rec.params.n, 1));
         const step = delta * n;
@@ -515,9 +622,15 @@ const EFFECT_HANDLERS = {
       const ref = ctx.source.ref;
       const p = ref.params || {};
       const rec = p.chessId ? ctx.gd.chess(p.chessId) : null;
-      if (!rec) { ctx.removeEffect(ref.id); return; }
+      if (!rec) {
+        ctx.removeEffect(ref.id);
+        return;
+      }
       const to = ctx.player(p.toPlayerId) || mostBondMate(ctx, Array.isArray(p.bonds) ? p.bonds : rec.bonds || []);
-      if (!to) { ctx.removeEffect(ref.id); return; }
+      if (!to) {
+        ctx.removeEffect(ref.id);
+        return;
+      }
       if (!to.grantChess(p.chessId)) return;
       ctx.removeEffect(ref.id);
       to.giftTicker(ctx.name, p.chessId, ctx.playerId);
@@ -555,7 +668,13 @@ const EFFECT_HANDLERS = {
  */
 export function registerBuiltins(reg, data = null) {
   let d = data;
-  if (!d) { try { d = getData({ log: { warn() {}, error() {}, info() {} } }); } catch { d = {}; } }
+  if (!d) {
+    try {
+      d = getData({ log: { warn() {}, error() {}, info() {} } });
+    } catch {
+      d = {};
+    }
+  }
   const items = d && d.items && typeof d.items === 'object' ? d.items : {};
   const done = new Set();
   for (const [id, rec] of Object.entries(items)) {
@@ -565,7 +684,8 @@ export function registerBuiltins(reg, data = null) {
     // golden and normal share the key; prefer the normal record's buff (博士投影 differs: handled by a merged handler)
     const buffKeys = new Set();
     for (const sib of [items[`${key}_a`], items[`${key}_b`], items[key]]) {
-      if (sib && Array.isArray(sib.buffs)) for (const b of sib.buffs) if (b && typeof b.key === 'string') buffKeys.add(b.key);
+      if (sib && Array.isArray(sib.buffs))
+        for (const b of sib.buffs) if (b && typeof b.key === 'string') buffKeys.add(b.key);
     }
     const handlers = [...buffKeys].map((k) => ITEM_HANDLERS[k]).filter(Boolean);
     if (!handlers.length) continue;

@@ -59,7 +59,11 @@ export function StandInTags({ view, priv, getChess, backups, diyData = null }) {
   const key = items.map((it) => it.uid).join(',');
   useEffect(() => {
     const raw = rawOf(view);
-    if (!raw || typeof raw.pieceScreenRect !== 'function' || !key) { last.current = ''; setPos({}); return undefined; }
+    if (!raw || typeof raw.pieceScreenRect !== 'function' || !key) {
+      last.current = '';
+      setPos({});
+      return undefined;
+    }
     const uids = key.split(',').map(Number);
     let raf = 0;
     let alive = true;
@@ -69,25 +73,37 @@ export function StandInTags({ view, priv, getChess, backups, diyData = null }) {
       let sig = '';
       for (const uid of uids) {
         let r;
-        try { r = raw.pieceScreenRect(uid); } catch { r = null; }
+        try {
+          r = raw.pieceScreenRect(uid);
+        } catch {
+          r = null;
+        }
         if (!r || !(r.width > 0)) continue;
         // under the feet: the bottom centre of the drawn body
         next[uid] = { x: (r.left + r.right) / 2, y: r.bottom };
         sig += `${uid}:${next[uid].x.toFixed(1)},${next[uid].y.toFixed(1)};`;
       }
-      if (sig !== last.current) { last.current = sig; setPos(next); }
+      if (sig !== last.current) {
+        last.current = sig;
+        setPos(next);
+      }
       raf = requestAnimationFrame(tick);
     };
     tick();
-    return () => { alive = false; cancelAnimationFrame(raf); };
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
   }, [view, key]);
   if (!items.length) return null;
   return html`<div class="sitags" aria-hidden="true" data-testid="standin-tags">
     ${items.map((it) => {
       const p = pos[it.uid];
-      return p ? html`<span key=${it.uid} class=${`sitag sitag--${it.area}${it.diy ? ' sitag--diy' : ''}`} data-uid=${it.uid} data-diy=${it.diy ? '1' : undefined} data-standin=${it.diy ? undefined : '1'}
+      return p
+        ? html`<span key=${it.uid} class=${`sitag sitag--${it.area}${it.diy ? ' sitag--diy' : ''}`} data-uid=${it.uid} data-diy=${it.diy ? '1' : undefined} data-standin=${it.diy ? undefined : '1'}
         title=${it.diy ? t('自选编队：{name}', { name: it.name }) : it.tip}
-        style=${`left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px`}>${it.label}</span>` : null;
+        style=${`left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px`}>${it.label}</span>`
+        : null;
     })}
   </div>`;
 }

@@ -12,9 +12,7 @@
 import { num } from '../kits/shared/tier1.js';
 import { validateDsl, formatProblems } from './validate.js';
 import { clampDsl } from './bounds.js';
-import {
-  resolveValue, resolveMods, skillCallback, installTrigger, DEFAULT_BUDGET, PLUGIN_ID_RE,
-} from './vocab.js';
+import { resolveValue, resolveMods, skillCallback, installTrigger, DEFAULT_BUDGET, PLUGIN_ID_RE } from './vocab.js';
 
 export { DEFAULT_BUDGET };
 
@@ -50,8 +48,8 @@ function throwHost(host) {
 }
 
 function rangeGridOf(v, env) {
-  if (v === 'skill') return env.def && env.def.skill ? env.def.skill.rangeGrid ?? null : null;
-  if (v === 'own') return env.def ? env.def.rangeGrid ?? null : null;
+  if (v === 'skill') return env.def && env.def.skill ? (env.def.skill.rangeGrid ?? null) : null;
+  if (v === 'own') return env.def ? (env.def.rangeGrid ?? null) : null;
   if (Array.isArray(v)) return v;
   return null;
 }
@@ -180,7 +178,9 @@ export function compileDsl(spec, opts = {}) {
   }
   if (Array.isArray(spec.talents) && spec.talents.length) {
     kit.talents = spec.talents.map((talent) => ({
-      install(battle, unit) { installTrigger(talent, battle, unit, env); },
+      install(battle, unit) {
+        installTrigger(talent, battle, unit, env);
+      },
     }));
   }
   if (spec.trait) {

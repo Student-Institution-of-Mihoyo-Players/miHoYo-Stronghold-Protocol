@@ -11,7 +11,7 @@ const MATCHES = read('./golden/matches.json');
 const BACKUPS = read('../data/backups.json');
 const ECONOMY = read('../data/config.json').economy;
 
-test('matches: the 自选 match\'s human seat draws its 自选 pieces in its shop and fields 推进之王 in battle', () => {
+test("matches: the 自选 match's human seat draws its 自选 pieces in its shop and fields 推进之王 in battle", () => {
   const [id, dg] = Object.entries(MATCHES.scenarios).find(([k]) => /-coverage-diy$/.test(k)) || [];
   assert.ok(dg, 'scenario present');
   assert.deepEqual(dg.errors, { engine: 0, logged: 0, sim: 0, dispatcher: 0 }, id);
@@ -21,12 +21,19 @@ test('matches: the 自选 match\'s human seat draws its 自选 pieces in its sho
   assert.ok(draws.length >= 2, `shop draws: ${draws.join(', ')}`);
   for (const d of draws) assert.ok(Object.hasOwn(BACKUPS.diy.slots, `chess_char_${d}`), d);
   const fielded = dg.diy.rounds.filter(([, , f]) => f).flatMap(([r, , f]) => f.split(' ').map((x) => `${r}:${x}`));
-  assert.ok(fielded.some((x) => x.endsWith('5_diy1_a→char_112_siege')), `fielded: ${fielded.join(', ')}`);
+  assert.ok(
+    fielded.some((x) => x.endsWith('5_diy1_a→char_112_siege')),
+    `fielded: ${fielded.join(', ')}`,
+  );
   for (const [r, , f] of dg.diy.rounds) {
     for (const x of f ? f.split(' ') : []) {
       const [slot, charId] = x.split('→');
       // an elite (`_b`, merged from three copies; §35.63 bots merge 推进之王) fights as its slot's pick
-      assert.equal(dg.diy.picks[`chess_char_${slot.replace(/_b$/, '_a')}`].charId, charId, `round ${r}: ${x} fights as its pick`);
+      assert.equal(
+        dg.diy.picks[`chess_char_${slot.replace(/_b$/, '_a')}`].charId,
+        charId,
+        `round ${r}: ${x} fights as its pick`,
+      );
     }
   }
   // the stock: never above its cap (8 at tier 5, 5 at tier 6 — doubled in co-op like the shared pool, GitHub #650)
@@ -36,5 +43,8 @@ test('matches: the 自选 match\'s human seat draws its 自选 pieces in its sho
     assert.ok(left >= 0 && left <= cap, `${slot}: ${left} left, cap ${cap}`);
   }
   assert.equal(factor, 2, 'the coverage match is co-op');
-  assert.ok(Object.values(dg.diy.stock).some((left) => left > 8), 'a co-op stock above the single-player 8 (#650)');
+  assert.ok(
+    Object.values(dg.diy.stock).some((left) => left > 8),
+    'a co-op stock above the single-player 8 (#650)',
+  );
 });

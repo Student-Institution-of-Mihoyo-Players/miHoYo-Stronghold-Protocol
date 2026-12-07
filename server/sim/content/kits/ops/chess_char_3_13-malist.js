@@ -1,7 +1,16 @@
 // server/sim/content/kits/ops/chess_char_3_13-malist.js — 至简 (char_4054_malist) kit, tier 3.
 // Conventions of the tier-3 kits: ../shared/tier3.js; kit contract and rules: ../README.md.
 
-import { num, defOf, talentBb, altSkills, statSkill, textCount, funnelMap, installFunnelPrune } from '../shared/tier3.js';
+import {
+  num,
+  defOf,
+  talentBb,
+  altSkills,
+  statSkill,
+  textCount,
+  funnelMap,
+  installFunnelPrune,
+} from '../shared/tier3.js';
 
 export default {
   // ---- 3_13 至简 · 驭械术师 — S2 神工意匠: next attack ATK% arts twice (charges); 忽有所悟: prob of ATK ×atk_scale per attack

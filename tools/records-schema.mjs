@@ -10,4 +10,8 @@ const out = path.resolve(process.argv[2] ?? path.join(root, 'schemas/records.sch
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, `${JSON.stringify(RECORDS_SCHEMA, null, 2)}\n`);
 
-if (!process.argv[2]) fs.writeFileSync(path.join(root, 'schemas/operator-trait.schema.json'), `${JSON.stringify(OPERATOR_TRAIT_SCHEMA, null, 2)}\n`);
+if (!process.argv[2])
+  fs.writeFileSync(
+    path.join(root, 'schemas/operator-trait.schema.json'),
+    `${JSON.stringify(OPERATOR_TRAIT_SCHEMA, null, 2)}\n`,
+  );

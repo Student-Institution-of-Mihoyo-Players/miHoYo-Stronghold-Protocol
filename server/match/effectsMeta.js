@@ -54,9 +54,26 @@ import { deriveSeed } from '../sim/rng.js';
 import { commandMetaHandler, openSkillChangeDraft } from './bandCommands.js';
 
 export const HOOKS = Object.freeze([
-  'onRoundStart', 'onIncome', 'onPrepStart', 'onPrepEnd', 'onGain', 'onSold', 'onRefresh', 'onPrice', 'onBuy',
-  'onSpend', 'onMerge', 'onLevelUp', 'onBattleStart', 'onBattleResult', 'onChoicePick', 'onEquip', 'onArt',
-  'onDestroy', 'onLayers', 'onActiveBonds',
+  'onRoundStart',
+  'onIncome',
+  'onPrepStart',
+  'onPrepEnd',
+  'onGain',
+  'onSold',
+  'onRefresh',
+  'onPrice',
+  'onBuy',
+  'onSpend',
+  'onMerge',
+  'onLevelUp',
+  'onBattleStart',
+  'onBattleResult',
+  'onChoicePick',
+  'onEquip',
+  'onArt',
+  'onDestroy',
+  'onLayers',
+  'onActiveBonds',
 ]);
 /** Non-hook members a handler object may carry. */
 const HANDLER_EXTRAS = new Set(['run', 'garrisonHooks']);
@@ -64,7 +81,7 @@ const HANDLER_EXTRAS = new Set(['run', 'garrisonHooks']);
 /** Garrison eventType → dispatcher hook. */
 export const GARRISON_HOOK = Object.freeze({
   SERVER_GAIN: 'onGain',
-  SERVER_PREP_START: 'onPrepStart',   // 「进入休整期时」: PREP opens, after the 机变 draft (DESIGN §35.53; was onRoundStart)
+  SERVER_PREP_START: 'onPrepStart', // 「进入休整期时」: PREP opens, after the 机变 draft (DESIGN §35.53; was onRoundStart)
   SERVER_PREP_FIN: 'onPrepEnd',
   SERVER_CHESS_SOLD: 'onSold',
   SERVER_PRICE: 'onPrice',
@@ -89,11 +106,18 @@ export class MetaRegistry {
    * @param {object|Function} handler
    */
   register(key, handler) {
-    if (typeof key !== 'string' || !KEY_RE.test(key)) throw new TypeError(`MetaRegistry.register: bad key ${String(key)}`);
+    if (typeof key !== 'string' || !KEY_RE.test(key))
+      throw new TypeError(`MetaRegistry.register: bad key ${String(key)}`);
     const h = typeof handler === 'function' ? { run: handler } : handler;
-    if (!h || typeof h !== 'object') throw new TypeError(`MetaRegistry.register(${key}): handler must be an object or function`);
+    if (!h || typeof h !== 'object')
+      throw new TypeError(`MetaRegistry.register(${key}): handler must be an object or function`);
     for (const name of Object.keys(h)) {
-      if (typeof h[name] === 'function' && !HOOKS.includes(name) && !HANDLER_EXTRAS.has(name) && this.warnings.length < 200) {
+      if (
+        typeof h[name] === 'function' &&
+        !HOOKS.includes(name) &&
+        !HANDLER_EXTRAS.has(name) &&
+        this.warnings.length < 200
+      ) {
         this.warnings.push(`${key}: '${name}' is not a hook (${HOOKS.join(' ')})`);
       }
     }
@@ -101,19 +125,41 @@ export class MetaRegistry {
     return this;
   }
 
-  unregister(key) { return this._h.delete(key); }
-  get(key) { return this._h.get(key) ?? null; }
-  has(key) { return this._h.has(key); }
-  keys() { return [...this._h.keys()]; }
+  unregister(key) {
+    return this._h.delete(key);
+  }
+  get(key) {
+    return this._h.get(key) ?? null;
+  }
+  has(key) {
+    return this._h.has(key);
+  }
+  keys() {
+    return [...this._h.keys()];
+  }
 
   // sugar
-  garrison(effectKey, h) { return this.register(`garrison:${effectKey}`, h); }
-  band(bandId, h) { return this.register(`band:${bandId}`, h); }
-  bond(bondId, h) { return this.register(`bond:${bondId}`, h); }
-  item(key, h) { return this.register(`item:${itemKey(key)}`, h); }
-  choice(effectId, h) { return this.register(`choice:${effectId}`, h); }
-  effect(id, h) { return this.register(`effect:${id}`, h); }
-  global(name, h) { return this.register(`global:${name}`, h); }
+  garrison(effectKey, h) {
+    return this.register(`garrison:${effectKey}`, h);
+  }
+  band(bandId, h) {
+    return this.register(`band:${bandId}`, h);
+  }
+  bond(bondId, h) {
+    return this.register(`bond:${bondId}`, h);
+  }
+  item(key, h) {
+    return this.register(`item:${itemKey(key)}`, h);
+  }
+  choice(effectId, h) {
+    return this.register(`choice:${effectId}`, h);
+  }
+  effect(id, h) {
+    return this.register(`effect:${id}`, h);
+  }
+  global(name, h) {
+    return this.register(`global:${name}`, h);
+  }
 
   globals() {
     const out = [];
@@ -128,13 +174,24 @@ let defaultRegistry = null;
 export function createRegistry({ builtins = true, content = true, log = console } = {}) {
   const reg = new MetaRegistry();
   if (builtins) {
-    try { registerBuiltins(reg); } catch (e) { log.error?.('[meta] registerBuiltins failed', e); }
+    try {
+      registerBuiltins(reg);
+    } catch (e) {
+      log.error?.('[meta] registerBuiltins failed', e);
+    }
   }
   if (content) {
-    try { registerAllMeta(reg); } catch (e) { log.error?.('[meta] registerAllMeta failed', e); }
+    try {
+      registerAllMeta(reg);
+    } catch (e) {
+      log.error?.('[meta] registerAllMeta failed', e);
+    }
   }
   if (content) registerExtensionMeta(reg);
-  if (reg.warnings.length) log.warn?.(`[meta] ${reg.warnings.length} handler method(s) are not hooks and will never run, e.g. ${reg.warnings.slice(0, 3).join('; ')}`);
+  if (reg.warnings.length)
+    log.warn?.(
+      `[meta] ${reg.warnings.length} handler method(s) are not hooks and will never run, e.g. ${reg.warnings.slice(0, 3).join('; ')}`,
+    );
   return reg;
 }
 
@@ -145,7 +202,9 @@ export function getDefaultRegistry() {
 }
 
 /** Tests: drop the singleton. */
-export function resetDefaultRegistry() { defaultRegistry = null; }
+export function resetDefaultRegistry() {
+  defaultRegistry = null;
+}
 
 // =====================================================================================================
 // dispatcher
@@ -171,11 +230,15 @@ export class EffectDispatcher {
     const msg = `${key}.${hook}: ${e && e.message ? e.message : e}`;
     const rec = this.errorsByKey.get(msg);
     if (rec) rec.count++;
-    else if (this.errorsByKey.size < 500) this.errorsByKey.set(msg, { count: 1, stack: e && e.stack ? String(e.stack) : null });
+    else if (this.errorsByKey.size < 500)
+      this.errorsByKey.set(msg, { count: 1, stack: e && e.stack ? String(e.stack) : null });
     if (this._errKeys.has(msg)) return;
     this._errKeys.add(msg);
     if (this._errKeys.size > 500) this._errKeys.clear();
-    this.m.log.error?.(`[match ${this.m.roomCode}] meta handler error ${msg}`, e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : '');
+    this.m.log.error?.(
+      `[match ${this.m.roomCode}] meta handler error ${msg}`,
+      e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : '',
+    );
   }
 
   _allowScript(handler, hook) {
@@ -183,22 +246,35 @@ export class EffectDispatcher {
     if (pluginId && this.scriptRound !== this.m.round) {
       this.scriptRound = this.m.round;
       // [ASSUMED] Prep shares one deterministic per-plugin counter per round across all seats.
-      this.scriptBudget = {units:[], _handlerError:(label,unit,e) => this._report(label,hook,e)};
+      this.scriptBudget = { units: [], _handlerError: (label, unit, e) => this._report(label, hook, e) };
     }
-    return !pluginId || charge(this.scriptBudget,null,pluginId);
+    return !pluginId || charge(this.scriptBudget, null, pluginId);
   }
 
   _call(ps, key, handler, hook, source, ev, repeat = 1) {
-    const fn = typeof handler[hook] === 'function' ? handler[hook] : source.kind === 'garrison' && typeof handler.run === 'function' ? handler.run : null;
+    const fn =
+      typeof handler[hook] === 'function'
+        ? handler[hook]
+        : source.kind === 'garrison' && typeof handler.run === 'function'
+          ? handler.run
+          : null;
     if (!fn) return;
     let ctx;
     if (this.preview) {
-      try { ctx = makeCtx(this.m, ps, source, hook, ev, this.preview); }
-      catch (e) { this._report(key, hook, e); return; }
+      try {
+        ctx = makeCtx(this.m, ps, source, hook, ev, this.preview);
+      } catch (e) {
+        this._report(key, hook, e);
+        return;
+      }
     } else ctx = makeCtx(this.m, ps, source, hook, ev);
     for (let i = 0; i < repeat; i++) {
-      if (!this._allowScript(handler,hook)) break;
-      try { fn.call(handler, ctx, ev); } catch (e) { this._report(key, hook, e); }
+      if (!this._allowScript(handler, hook)) break;
+      try {
+        fn.call(handler, ctx, ev);
+      } catch (e) {
+        this._report(key, hook, e);
+      }
     }
   }
 
@@ -210,7 +286,8 @@ export class EffectDispatcher {
     const bb = bond && bond.bb ? bond.bb : {};
     // data: bb.count 2 ("每次触发2次"), layerMilestones [{ layer: 100 }] ("<达到100层>…每次触发3次")
     const base = Number.isInteger(bb.count) && bb.count > 1 ? bb.count : 2;
-    const ms = bond && Array.isArray(bond.layerMilestones) ? bond.layerMilestones.find((x) => x && Number(x.layer) > 0) : null;
+    const ms =
+      bond && Array.isArray(bond.layerMilestones) ? bond.layerMilestones.find((x) => x && Number(x.layer) > 0) : null;
     const hi = ms ? Number(ms.layer) : Number.isFinite(bb.layer) && bb.layer > 0 ? bb.layer : 100;
     return b.layers >= hi ? base + 1 : base;
   }
@@ -254,7 +331,8 @@ export class EffectDispatcher {
       if (ps.bandId) {
         const key = `band:${ps.bandId}`;
         const h = commandMetaHandler(ps) ?? reg.get(key) ?? reg.get(`band:${this.m.gd.band(ps.bandId)?.effectRef}`);
-        if (h) this._call(ps, key, h, hook, { kind: 'band', key, bandId: ps.bandId, band: this.m.gd.band(ps.bandId) }, ev);
+        if (h)
+          this._call(ps, key, h, hook, { kind: 'band', key, bandId: ps.bandId, band: this.m.gd.band(ps.bandId) }, ev);
       }
       // 3. bonds
       for (const bondId of this.m.gd.bondIds) {
@@ -275,7 +353,8 @@ export class EffectDispatcher {
         for (const [holder, it] of pairs) {
           const key = `item:${itemKey(this.m.gd.item(it.id)?.effectRef ?? it.id)}`;
           const h = reg.get(key);
-          if (h && stillEquipped(ps, holder, it)) this._call(ps, key, h, hook, { kind: 'item', key, piece: it, holder, item: this.m.gd.item(it.id) }, ev);
+          if (h && stillEquipped(ps, holder, it))
+            this._call(ps, key, h, hook, { kind: 'item', key, piece: it, holder, item: this.m.gd.item(it.id) }, ev);
         }
       }
       // 6. persistent effects
@@ -303,7 +382,8 @@ export class EffectDispatcher {
       for (const ref of ps.effects.slice()) {
         if (!ref || typeof ref.key !== 'string') continue;
         const h = this.registry.get(ref.key);
-        if (h && h.afterElimination === true) this._call(ps, ref.key, h, hook, { kind: 'effect', key: ref.key, ref }, ev);
+        if (h && h.afterElimination === true)
+          this._call(ps, ref.key, h, hook, { kind: 'effect', key: ref.key, ref }, ev);
       }
     } finally {
       this.depth--;
@@ -317,7 +397,9 @@ export class EffectDispatcher {
       try {
         const list = h.garrisonHooks(g);
         if (Array.isArray(list) && list.length) return list;
-      } catch (e) { this._report(`garrison:${g.effectKey}`, 'garrisonHooks', e); }
+      } catch (e) {
+        this._report(`garrison:${g.effectKey}`, 'garrisonHooks', e);
+      }
     }
     return [GARRISON_HOOK[g.eventType]];
   }
@@ -342,7 +424,15 @@ export class EffectDispatcher {
         if (!h || !this._garrisonHooks(h, g).includes(hook)) continue;
         if (where === 'hand' && g.bbStr && g.bbStr.conditionkey === 'character_target_inboard') continue;
         const repeat = hook === 'onGain' ? this.investRepeat(ps) : 1;
-        this._call(ps, key, h, hook, { kind: 'garrison', key, piece, garrisonId: gid, garrison: g, bb: g.bb || {}, bbStr: g.bbStr || {}, where }, ev, repeat);
+        this._call(
+          ps,
+          key,
+          h,
+          hook,
+          { kind: 'garrison', key, piece, garrisonId: gid, garrison: g, bb: g.bb || {}, bbStr: g.bbStr || {}, where },
+          ev,
+          repeat,
+        );
       }
     };
     if (hook === 'onGain' || hook === 'onSold') {
@@ -353,7 +443,14 @@ export class EffectDispatcher {
       if (ev && ev.slot && ev.slot.kind === 'chess') run({ uid: 0, kind: 'chess', id: ev.slot.id, items: [] }, 'shop');
       return;
     }
-    if (hook !== 'onPrepStart' && hook !== 'onRoundStart' && hook !== 'onPrepEnd' && hook !== 'onRefresh' && hook !== 'onBattleResult') return;
+    if (
+      hook !== 'onPrepStart' &&
+      hook !== 'onRoundStart' &&
+      hook !== 'onPrepEnd' &&
+      hook !== 'onRefresh' &&
+      hook !== 'onBattleResult'
+    )
+      return;
     if (refreshed) {
       for (const { piece, area } of refreshed) {
         const loc = ps.find(piece.uid);
@@ -384,18 +481,43 @@ export class EffectDispatcher {
         const g = gd.garrison(gid);
         if (!g || g.eventType !== eventType) continue;
         const key = `garrison:${g.effectKey}`;
-        const h = g.operatorTrait && eventType === 'SERVER_GAIN'
-          ? operatorTraitHandler(g.operatorTrait, hook) : this.registry.get(key);
+        const h =
+          g.operatorTrait && eventType === 'SERVER_GAIN'
+            ? operatorTraitHandler(g.operatorTrait, hook)
+            : this.registry.get(key);
         if (!h) continue;
-        const ev = hook === 'onGain' ? { piece: self, kind: 'chess', source: 'trigger' }
-          : hook === 'onSold' ? { piece: self, gain: 0 }
-          : hook === 'onRefresh' ? { slots: ps.shop.slots, free: true, price: 0, trigger: true }
-          : { round: this.m.round, trigger: true };
+        const ev =
+          hook === 'onGain'
+            ? { piece: self, kind: 'chess', source: 'trigger' }
+            : hook === 'onSold'
+              ? { piece: self, gain: 0 }
+              : hook === 'onRefresh'
+                ? { slots: ps.shop.slots, free: true, price: 0, trigger: true }
+                : { round: this.m.round, trigger: true };
         const repeat = hook === 'onGain' ? this.investRepeat(ps) : 1;
         const loc = ps.find(self.uid);
         const where = loc ? (loc.area === 'board' ? 'board' : loc.area) : 'trigger';
-        this._call(ps, key, h, hook, { kind: 'garrison', key, piece: self, copiedFrom: asPiece ? piece : null,
-          garrisonId: gid, garrison: g, bb: g.bb || {}, bbStr: g.bbStr || {}, where, trigger: true, triggeredBy }, ev, repeat);
+        this._call(
+          ps,
+          key,
+          h,
+          hook,
+          {
+            kind: 'garrison',
+            key,
+            piece: self,
+            copiedFrom: asPiece ? piece : null,
+            garrisonId: gid,
+            garrison: g,
+            bb: g.bb || {},
+            bbStr: g.bbStr || {},
+            where,
+            trigger: true,
+            triggeredBy,
+          },
+          ev,
+          repeat,
+        );
         n++;
       }
     } finally {
@@ -429,7 +551,11 @@ export class EffectDispatcher {
     this.depth++;
     try {
       const ctx = makeCtx(this.m, ps, { ...source, key }, hook, ev);
-      try { if (this._allowScript(h,hook)) fn.call(h, ctx, ev); } catch (e) { this._report(key, hook, e); }
+      try {
+        if (this._allowScript(h, hook)) fn.call(h, ctx, ev);
+      } catch (e) {
+        this._report(key, hook, e);
+      }
     } finally {
       this.depth--;
     }
@@ -475,9 +601,18 @@ const finiteInt = (n) => (Number.isFinite(n) ? Math.trunc(n) : 0);
  */
 export function offerLabel(gd, source) {
   if (!source || typeof source !== 'object') return null;
-  if (source.kind === 'band') { const b = source.band || gd.band(source.bandId); return (b && (b.effectName || b.name)) || null; }
-  if (source.kind === 'item') { const it = source.item || (source.piece ? gd.item(source.piece.id) : null); return (it && it.name) || null; }
-  if (source.kind === 'garrison' && source.piece) { const c = gd.chess(source.piece.id); return (c && c.name) || null; }
+  if (source.kind === 'band') {
+    const b = source.band || gd.band(source.bandId);
+    return (b && (b.effectName || b.name)) || null;
+  }
+  if (source.kind === 'item') {
+    const it = source.item || (source.piece ? gd.item(source.piece.id) : null);
+    return (it && it.name) || null;
+  }
+  if (source.kind === 'garrison' && source.piece) {
+    const c = gd.chess(source.piece.id);
+    return (c && c.name) || null;
+  }
   return null;
 }
 
@@ -515,8 +650,12 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
     playerId: ps.playerId,
     seat: ps.seat,
     name: ps.name,
-    get round() { return m.round; },
-    get phase() { return m.phase; },
+    get round() {
+      return m.round;
+    },
+    get phase() {
+      return m.phase;
+    },
     modeId: m.modeId,
     difficulty: m.difficulty,
     isSolo: m.isSolo,
@@ -551,7 +690,11 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
     piece: (uid) => {
       const l = ps.find(uid);
       if (!l) return null;
-      const v = { ...(l.area === 'board' ? ps.pieceView(l.piece, parseKey(l.key)) : view(l.piece)), area: l.area, holderUid: l.holder ? l.holder.uid : null };
+      const v = {
+        ...(l.area === 'board' ? ps.pieceView(l.piece, parseKey(l.key)) : view(l.piece)),
+        area: l.area,
+        holderUid: l.holder ? l.holder.uid : null,
+      };
       if (l.area === 'hand' || l.area === 'temp') v.idx = l.idx;
       return v;
     },
@@ -559,12 +702,17 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
      * Board piece standing on (row, col) (row/col included, and its `dir`), or null. "身前一格" of a piece is one step
      * along its facing: sim/dir.js frontOf(row, col, piece.dir) (content/support/meta.js frontPiece / behindPiece).
      */
-    pieceAt: (row, col) => { const p = Number.isInteger(row) && Number.isInteger(col) ? ps.board.get(tileKey(row, col)) : null; return p ? ps.pieceView(p, [row, col]) : null; },
+    pieceAt: (row, col) => {
+      const p = Number.isInteger(row) && Number.isInteger(col) ? ps.board.get(tileKey(row, col)) : null;
+      return p ? ps.pieceView(p, [row, col]) : null;
+    },
     chessRecord: (id) => gd.chess(id),
     /** Bonds a chess piece counts for: its own + those granted by 变形同构体 pairings. */
     pieceBonds: (uid, fallbackPiece = null) => {
-      const piece = ps.find(uid)?.piece || (source?.piece?.uid === uid ? source.piece : null)
-        || (fallbackPiece?.uid === uid ? fallbackPiece : null);
+      const piece =
+        ps.find(uid)?.piece ||
+        (source?.piece?.uid === uid ? source.piece : null) ||
+        (fallbackPiece?.uid === uid ? fallbackPiece : null);
       return piece?.kind === 'chess' ? bondsOfPiece(gd, piece, ps.m?.rules) : [];
     },
     /** 特质 of a chess piece: [{ garrisonId, effectKey, eventType, bb, bbStr, desc }]. */
@@ -572,27 +720,71 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       const l = ps.find(uid);
       const rec = l && l.piece.kind === 'chess' ? gd.chess(l.piece.id) : null;
       if (!rec || !Array.isArray(rec.garrisonIds)) return [];
-      return rec.garrisonIds.map((gid) => gd.garrison(gid)).filter(Boolean)
-        .map((g) => ({ garrisonId: g.garrisonId, effectKey: g.effectKey, eventType: g.eventType, bb: g.bb || {}, bbStr: g.bbStr || {}, desc: g.desc || '' }));
+      return rec.garrisonIds
+        .map((gid) => gd.garrison(gid))
+        .filter(Boolean)
+        .map((g) => ({
+          garrisonId: g.garrisonId,
+          effectKey: g.effectKey,
+          eventType: g.eventType,
+          bb: g.bb || {},
+          bbStr: g.bbStr || {},
+          desc: g.desc || '',
+        }));
     },
     stats: () => ({ ...ps.stats }),
     roundStats: () => ({ ...ps.round }),
-    shopSlots: () => ps.shop.slots.map((s) => (s ? { kind: s.kind, id: s.id, basePrice: s.basePrice, sold: !!s.sold, frozen: !!s.frozen } : null)),
+    shopSlots: () =>
+      ps.shop.slots.map((s) =>
+        s ? { kind: s.kind, id: s.id, basePrice: s.basePrice, sold: !!s.sold, frozen: !!s.frozen } : null,
+      ),
 
     // ---- counters (player scope, persistent)
     counter: (k) => (Number.isFinite(ps.counters[k]) ? ps.counters[k] : 0),
-    setCounter: (k, v) => { if (typeof k === 'string' && Number.isFinite(v)) ps.counters[k] = v; return ps.counters[k] ?? 0; },
-    incCounter: (k, n = 1) => { if (typeof k !== 'string' || !Number.isFinite(n)) return 0; ps.counters[k] = (Number.isFinite(ps.counters[k]) ? ps.counters[k] : 0) + n; return ps.counters[k]; },
+    setCounter: (k, v) => {
+      if (typeof k === 'string' && Number.isFinite(v)) ps.counters[k] = v;
+      return ps.counters[k] ?? 0;
+    },
+    incCounter: (k, n = 1) => {
+      if (typeof k !== 'string' || !Number.isFinite(n)) return 0;
+      ps.counters[k] = (Number.isFinite(ps.counters[k]) ? ps.counters[k] : 0) + n;
+      return ps.counters[k];
+    },
     /** Per-piece counter of the current round (0 in a new round / for a new piece, an elite merged this round included —
      *  PlayerState.pieceRoundCount). */
-    pieceCounter: (uid, k) => { const p = counted(uid); return p ? ps.pieceRoundCount(p, k) : 0; },
-    incPieceCounter: (uid, k, n = 1) => { const p = counted(uid); return p ? ps.bumpPieceRoundCount(p, k, n) : 0; },
+    pieceCounter: (uid, k) => {
+      const p = counted(uid);
+      return p ? ps.pieceRoundCount(p, k) : 0;
+    },
+    incPieceCounter: (uid, k, n = 1) => {
+      const p = counted(uid);
+      return p ? ps.bumpPieceRoundCount(p, k, n) : 0;
+    },
 
     // ---- economy
     addFunds: (n, reason = '') => ps.addFunds(finiteInt(n), { reason }),
-    addPendingFunds: (n) => { const v = finiteInt(n); if (v > 0) { ps.pendingFunds += v; ps.dirty(); } return v > 0 ? v : 0; },
-    spendFunds: (n) => { const v = finiteInt(n); if (!ps.spend(v)) return false; ps._afterSpend(v, 'effect'); return true; },
-    grantFreeRefresh: (n = 1) => { const v = finiteInt(n); if (v > 0) { ps.shop.freeRefreshes += v; ps.dirty(); } return ps.shop.freeRefreshes; },
+    addPendingFunds: (n) => {
+      const v = finiteInt(n);
+      if (v > 0) {
+        ps.pendingFunds += v;
+        ps.dirty();
+      }
+      return v > 0 ? v : 0;
+    },
+    spendFunds: (n) => {
+      const v = finiteInt(n);
+      if (!ps.spend(v)) return false;
+      ps._afterSpend(v, 'effect');
+      return true;
+    },
+    grantFreeRefresh: (n = 1) => {
+      const v = finiteInt(n);
+      if (v > 0) {
+        ps.shop.freeRefreshes += v;
+        ps.dirty();
+      }
+      return ps.shop.freeRefreshes;
+    },
     /** One special-refresh charge: the next rollShop shows `count` chess of `bond`. Absent until a garrison grants it. */
     grantBondRefresh: (bond, count) => {
       const n = finiteInt(count);
@@ -627,11 +819,18 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
     },
 
     // ---- prices (onPrice only; the same as writing ev.price)
-    modifyPrice: (delta) => { if (hook === 'onPrice' && ev && Number.isFinite(delta)) ev.price = Math.max(0, (Number(ev.price) || 0) + delta); return ev ? ev.price : null; },
-    setPrice: (v) => { if (hook === 'onPrice' && ev && Number.isFinite(v)) ev.price = Math.max(0, v); return ev ? ev.price : null; },
+    modifyPrice: (delta) => {
+      if (hook === 'onPrice' && ev && Number.isFinite(delta)) ev.price = Math.max(0, (Number(ev.price) || 0) + delta);
+      return ev ? ev.price : null;
+    },
+    setPrice: (v) => {
+      if (hook === 'onPrice' && ev && Number.isFinite(v)) ev.price = Math.max(0, v);
+      return ev ? ev.price : null;
+    },
 
     // ---- layers
-    addLayers: (bondId, n, opts = {}) => ps.addLayers(bondId, n, { requireActive: !!opts.requireActive, reason: opts.reason || source.key || '' }),
+    addLayers: (bondId, n, opts = {}) =>
+      ps.addLayers(bondId, n, { requireActive: !!opts.requireActive, reason: opts.reason || source.key || '' }),
 
     // ---- pieces
     grantChess: (chessId, opts = {}) => {
@@ -644,7 +843,11 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       // 自选 piece: one of the player's own stock — player/diy.js poolOf)
       const pool = typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool;
       if (opts.requirePool !== false && pool.has(base) && pool.left(base) < 1) return null;
-      const p = ps.acquireChess(id, { source: opts.source || source.key || 'effect', toTemp: !!opts.toTemp, fromPool: opts.fromPool !== false });
+      const p = ps.acquireChess(id, {
+        source: opts.source || source.key || 'effect',
+        toTemp: !!opts.toTemp,
+        fromPool: opts.fromPool !== false,
+      });
       // 「歌蕾蒂娅：获得斯卡蒂」 — every silent grantChess (a 特质, 余 SERVER_MOST_BOND, a band, an item, a choice).
       // opts.toast === false skips it. A caller that already says the same thing should pass that.
       if (p && opts.toast !== false) {
@@ -652,7 +855,11 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
         const name = got && got.name;
         if (name) {
           const who = grantSpeaker(gd, source);
-          m.toast(ps, 'info', who ? msg('{who}：获得{name}', { who: dn(who), name: dn(name) }) : msg('获得{name}', { name: dn(name) }));
+          m.toast(
+            ps,
+            'info',
+            who ? msg('{who}：获得{name}', { who: dn(who), name: dn(name) }) : msg('获得{name}', { name: dn(name) }),
+          );
         }
       }
       return p ? view(p) : null;
@@ -674,7 +881,10 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
      */
     rollChess: (opts = {}) => {
       const f = (id) => {
-        if (opts.bond) { const c = gd.chess(id); if (!c || !Array.isArray(c.bonds) || !c.bonds.includes(opts.bond)) return false; }
+        if (opts.bond) {
+          const c = gd.chess(id);
+          if (!c || !Array.isArray(c.bonds) || !c.bonds.includes(opts.bond)) return false;
+        }
         return typeof opts.filter === 'function' ? !!opts.filter(id) : true;
       };
       let extra = typeof ps.diyStockEntries === 'function' ? ps.diyStockEntries() : null;
@@ -684,24 +894,40 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
         // [ASSUMED] For mixed candidates, use the existing per-tier copy weight; no official weights are published.
         for (const id of new Set(opts.tierExemptChess)) {
           const rec = gd.chess(id);
-          if (rec?.recruitTierExempt !== true || !rec.isHidden || rec.isGolden || rec.isDiy || m.pool.has(id) || m.chessExcluded(rec)) continue;
+          if (
+            rec?.recruitTierExempt !== true ||
+            !rec.isHidden ||
+            rec.isGolden ||
+            rec.isDiy ||
+            m.pool.has(id) ||
+            m.chessExcluded(rec)
+          )
+            continue;
           exempt.push([id, { tier: gd.tierOf(id), left: gd.poolCopies(id), tierExempt: true }]);
         }
         if (exempt.length) extra = [...(extra || []), ...exempt];
       }
-      return m.pool.roll(rng, { maxTier: Number.isInteger(opts.maxTier) ? opts.maxTier : 6, tier: Number.isInteger(opts.tier) ? opts.tier : null, filter: f, extra, ignoreCounts: opts.ignoreCounts === true });
+      return m.pool.roll(rng, {
+        maxTier: Number.isInteger(opts.maxTier) ? opts.maxTier : 6,
+        tier: Number.isInteger(opts.tier) ? opts.tier : null,
+        filter: f,
+        extra,
+        ignoreCounts: opts.ignoreCounts === true,
+      });
     },
     rollItem: (opts = {}) => rolls.rollItemId(opts),
     /**
      * Roll a choices.json pool: equip pools → { kind: 'item', id }; chess pools (items / weighted / shopEligible with
      * tier, minTier, bond, golden) → { kind: 'chess', id, golden } (a pool chess needs a free copy). null when empty.
      */
-    rollPool: (poolId, opts = {}) => rolls.rollPool(poolId, {
-      shopLevel: ps.shop.level,
-      // a shared-pool draw also takes the player's 自选 stock, its bonds read through the player's view (rollChess)
-      extra: typeof ps.diyStockEntries === 'function' ? ps.diyStockEntries() : null, chessOf: (id) => gd.chess(id),
-      ...opts,
-    }),
+    rollPool: (poolId, opts = {}) =>
+      rolls.rollPool(poolId, {
+        shopLevel: ps.shop.level,
+        // a shared-pool draw also takes the player's 自选 stock, its bonds read through the player's view (rollChess)
+        extra: typeof ps.diyStockEntries === 'function' ? ps.diyStockEntries() : null,
+        chessOf: (id) => gd.chess(id),
+        ...opts,
+      }),
     /**
      * Run another owned chess's 特质 of `eventType` now (SERVER_GAIN / SERVER_PREP_START / SERVER_PREP_FIN /
      * SERVER_CHESS_SOLD / SERVER_REFRESH_SHOP). opts.asUid: run them as if they belonged to that piece. Returns the
@@ -712,15 +938,29 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       if (!l || l.piece.kind !== 'chess' || typeof eventType !== 'string') return 0;
       const as = opts.asUid != null ? ps.find(opts.asUid) : null;
       if (opts.asUid != null && (!as || as.piece.kind !== 'chess')) return 0;
-      return m.dispatcher.triggerGarrisons(ps, l.piece, eventType, { asPiece: as ? as.piece : null, triggeredBy: source.key || null });
+      return m.dispatcher.triggerGarrisons(ps, l.piece, eventType, {
+        asPiece: as ? as.piece : null,
+        triggeredBy: source.key || null,
+      });
     },
-    promote: (uid) => { const l = ps.find(uid); return l ? ps.promote(l.piece) : false; },
+    promote: (uid) => {
+      const l = ps.find(uid);
+      return l ? ps.promote(l.piece) : false;
+    },
     /** 突变细胞's transformation: destroy a chess piece wherever it stands (its equipment returns to the hand first), then
      *  gain `chessId` like any gained operator — hand, overflow temp, a completed merge as usual
      *  (PlayerState.transformChess). Returns the gained piece's view (the elite after a merge) or null. */
-    transform: (uid, chessId) => { const l = ps.find(uid); if (!l || l.piece.kind !== 'chess') return null; const p = ps.transformChess(l.piece, chessId); return p ? view(p) : null; },
+    transform: (uid, chessId) => {
+      const l = ps.find(uid);
+      if (!l || l.piece.kind !== 'chess') return null;
+      const p = ps.transformChess(l.piece, chessId);
+      return p ? view(p) : null;
+    },
     /** Normal item piece → its golden version in place. */
-    upgradeItem: (uid) => { const l = ps.find(uid); return l && l.piece.kind === 'item' ? ps.upgradeItem(l.piece) : false; },
+    upgradeItem: (uid) => {
+      const l = ps.find(uid);
+      return l && l.piece.kind === 'item' ? ps.upgradeItem(l.piece) : false;
+    },
     /** Forced equipment return by a trait/effect: keep the instance and allow overflow, independent of manual unequip. */
     unequipDirect: (uid) => {
       const loc = ps.find(uid);
@@ -737,7 +977,15 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
     equipDirect: (itemUid, chessUid) => {
       const il = ps.find(itemUid);
       const cl = ps.find(chessUid);
-      if (!il || il.piece.kind !== 'item' || il.area === 'equipped' || !cl || cl.piece.kind !== 'chess' || cl.area === 'equipped') return false;
+      if (
+        !il ||
+        il.piece.kind !== 'item' ||
+        il.area === 'equipped' ||
+        !cl ||
+        cl.piece.kind !== 'chess' ||
+        cl.area === 'equipped'
+      )
+        return false;
       ps._detach(il);
       ps._attach(cl.piece, il.piece);
       ps.checkItemMerges();
@@ -763,15 +1011,35 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       return true;
     },
     /** Queue a free pick-one offer of chess (shop.rewardOffer; `label` defaults to offerLabel(source), the bar's header). */
-    offerChess: (ids, opts = {}) => !!ps.pushRewardOffer(opts.source || source.key || 'effect', { ids, tier: opts.tier ?? null, label: opts.label ?? offerLabel(gd, source), picks: opts.picks }),
+    offerChess: (ids, opts = {}) =>
+      !!ps.pushRewardOffer(opts.source || source.key || 'effect', {
+        ids,
+        tier: opts.tier ?? null,
+        label: opts.label ?? offerLabel(gd, source),
+        picks: opts.picks,
+      }),
     /** Queue a free offer of items (shop.rewardOffer with slots of kind 'item'). `picks` > 1 keeps the offer open. */
-    offerItems: (ids, opts = {}) => !!ps.pushItemOffer(ids, { source: opts.source || source.key || 'effect', tier: opts.tier ?? null, label: opts.label ?? offerLabel(gd, source), picks: opts.picks }),
+    offerItems: (ids, opts = {}) =>
+      !!ps.pushItemOffer(ids, {
+        source: opts.source || source.key || 'effect',
+        tier: opts.tier ?? null,
+        label: opts.label ?? offerLabel(gd, source),
+        picks: opts.picks,
+      }),
     setShopSlot: (i, slot) => {
       if (!Number.isInteger(i) || i < 0 || i >= ps.shop.slots.length) return false;
-      if (slot == null) { ps.shop.slots[i] = null; ps.dirty(); return true; }
+      if (slot == null) {
+        ps.shop.slots[i] = null;
+        ps.dirty();
+        return true;
+      }
       const kind = slot.kind === 'item' ? 'item' : 'chess';
       if (kind === 'chess' ? !gd.chess(slot.id) || m.chessExcluded(gd.chess(slot.id)) : !gd.item(slot.id)) return false;
-      const basePrice = Number.isFinite(slot.price) ? Math.max(0, Math.trunc(slot.price)) : kind === 'chess' ? gd.chessPrice(slot.id) : gd.itemPrice(slot.id);
+      const basePrice = Number.isFinite(slot.price)
+        ? Math.max(0, Math.trunc(slot.price))
+        : kind === 'chess'
+          ? gd.chessPrice(slot.id)
+          : gd.itemPrice(slot.id);
       // a card put in while the whole shop is frozen is frozen too, as a reroll marks it (economy.js): the lock shows the
       // shop locked, and 巫恋's 售出 swap left an unfrozen card under it that the combat start then cleared (community
       // report via the owner, 2026-11-14, §37.205). An explicit `frozen` still wins.
@@ -780,30 +1048,75 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       ps.dirty();
       return true;
     },
-    addDeployCap: (n) => { const v = finiteInt(n); ps.deployCapBonus += v; ps.dirty(); return ps.deployCap; },
-    setDeployCapAtLeast: (n) => { const v = finiteInt(n); if (v > ps.deployCapMin) { ps.deployCapMin = Math.min(v, 12); ps.dirty(); } return ps.deployCap; },
-    setBondCountBonus: (bondId, n) => { if (gd.bond(bondId) && Number.isInteger(n)) { ps.bondCountBonus[bondId] = n; ps.recompute(); } },
-    setDeviceActive: (alias, on) => { if (typeof alias === 'string') { ps.deviceOverrides[alias] = !!on; ps.invalidateDeployMap(); ps.dirty(); } },
-    setTileOverride: (r, c, cls) => { if (Number.isInteger(r) && Number.isInteger(c) && ['melee', 'ranged', 'none'].includes(cls)) { ps.tileOverrides[`${r},${c}`] = cls; ps.invalidateDeployMap(); ps.dirty(); } },
+    addDeployCap: (n) => {
+      const v = finiteInt(n);
+      ps.deployCapBonus += v;
+      ps.dirty();
+      return ps.deployCap;
+    },
+    setDeployCapAtLeast: (n) => {
+      const v = finiteInt(n);
+      if (v > ps.deployCapMin) {
+        ps.deployCapMin = Math.min(v, 12);
+        ps.dirty();
+      }
+      return ps.deployCap;
+    },
+    setBondCountBonus: (bondId, n) => {
+      if (gd.bond(bondId) && Number.isInteger(n)) {
+        ps.bondCountBonus[bondId] = n;
+        ps.recompute();
+      }
+    },
+    setDeviceActive: (alias, on) => {
+      if (typeof alias === 'string') {
+        ps.deviceOverrides[alias] = !!on;
+        ps.invalidateDeployMap();
+        ps.dirty();
+      }
+    },
+    setTileOverride: (r, c, cls) => {
+      if (Number.isInteger(r) && Number.isInteger(c) && ['melee', 'ranged', 'none'].includes(cls)) {
+        ps.tileOverrides[`${r},${c}`] = cls;
+        ps.invalidateDeployMap();
+        ps.dirty();
+      }
+    },
 
     // ---- effects (EffectRef: { id, key?, name, desc, iconKind, iconId, counter?, battle?, params?, data?, hidden? })
     addEffect: (ref) => {
       if (!ref || typeof ref.id !== 'string') return null;
       const existing = ps.effects.find((e) => e.id === ref.id);
-      if (existing) { Object.assign(existing, ref); ps.dirty(); return existing; }
+      if (existing) {
+        Object.assign(existing, ref);
+        ps.dirty();
+        return existing;
+      }
       const e = { iconKind: 'choice', battle: true, ...ref };
       ps.effects.push(e);
       ps.dirty();
       return e;
     },
-    removeEffect: (id) => { const i = ps.effects.findIndex((e) => e.id === id); if (i < 0) return false; ps.effects.splice(i, 1); ps.dirty(); return true; },
+    removeEffect: (id) => {
+      const i = ps.effects.findIndex((e) => e.id === id);
+      if (i < 0) return false;
+      ps.effects.splice(i, 1);
+      ps.dirty();
+      return true;
+    },
     effect: (id) => ps.effects.find((e) => e.id === id) ?? null,
-    setEffectCounter: (id, v) => { const e = ps.effects.find((x) => x.id === id); if (!e) return false; e.counter = v; ps.dirty(); return true; },
+    setEffectCounter: (id, v) => {
+      const e = ps.effects.find((x) => x.id === id);
+      if (!e) return false;
+      e.counter = v;
+      ps.dirty();
+      return true;
+    },
 
     // ---- bounties / choices
     addBounty: (card) => m.addBounty(ps, card),
     offerBountyChoice: (cards, sourceItemId) => m.offerBountyChoice(ps, cards, sourceItemId),
-    openSkillChangeDraft: choiceId => openSkillChangeDraft(ps, choiceId, ctx),
+    openSkillChangeDraft: (choiceId) => openSkillChangeDraft(ps, choiceId, ctx),
 
     // ---- messaging
     // a string or a shared/i18n.js msg(msgid, params)
@@ -822,13 +1135,27 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
     },
 
     // ---- team
-    teammates: () => m.alivePlayers().filter((p) => p !== ps).map((p) => makeCtx(m, p, source, hook, null)),
-    player: (playerId) => { const p = m.players.get(playerId); return p && p.alive ? makeCtx(m, p, source, hook, null) : null; },
+    teammates: () =>
+      m
+        .alivePlayers()
+        .filter((p) => p !== ps)
+        .map((p) => makeCtx(m, p, source, hook, null)),
+    player: (playerId) => {
+      const p = m.players.get(playerId);
+      return p && p.alive ? makeCtx(m, p, source, hook, null) : null;
+    },
   };
   if (!preview) return ctx;
   const forPlayer = (p) => makeCtx(m, preview.players.get(p.playerId) || p, source, hook, null, preview);
   return previewContext(ctx, preview, {
-    teammates: () => m.alivePlayers().filter((p) => p.playerId !== ps.playerId).map(forPlayer),
-    player: (id) => { const p = m.players.get(id); return p?.alive ? forPlayer(p) : null; },
+    teammates: () =>
+      m
+        .alivePlayers()
+        .filter((p) => p.playerId !== ps.playerId)
+        .map(forPlayer),
+    player: (id) => {
+      const p = m.players.get(id);
+      return p?.alive ? forPlayer(p) : null;
+    },
   });
 }

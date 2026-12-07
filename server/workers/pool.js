@@ -35,11 +35,18 @@ const failure = (code, message) => Object.assign(new Error(message), { code });
 export class SimulationPool {
   // A pool always has at least one thread when it exists at all: createSimulationPool / workerSettings decide whether to
   // start one (unset or 0 SP_WORKERS = no pool), so the constructor's fallback is the CPU-derived count, never 0.
-  constructor({ data, size = defaultWorkerCount(), maxQueue = 256, timeoutMs = 120000,
-    workerUrl = new URL('./simulation.js', import.meta.url) } = {}) {
+  constructor({
+    data,
+    size = defaultWorkerCount(),
+    maxQueue = 256,
+    timeoutMs = 120000,
+    workerUrl = new URL('./simulation.js', import.meta.url),
+  } = {}) {
     if (!Number.isInteger(size) || size < 1 || size > 32) throw new RangeError('worker size must be 1..32');
-    if (!Number.isInteger(maxQueue) || maxQueue < 0 || maxQueue > 10000) throw new RangeError('maxQueue must be 0..10000');
-    if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3600000) throw new RangeError('timeoutMs must be 1..3600000');
+    if (!Number.isInteger(maxQueue) || maxQueue < 0 || maxQueue > 10000)
+      throw new RangeError('maxQueue must be 0..10000');
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3600000)
+      throw new RangeError('timeoutMs must be 1..3600000');
     this.data = data;
     this.size = size;
     this.maxQueue = maxQueue;
@@ -50,28 +57,52 @@ export class SimulationPool {
     this.nextId = 0;
     this.closed = false;
     this.terminations = new Set();
-    this.counters = { submitted: 0, completed: 0, failed: 0, cancelled: 0, rejected: 0,
-      queueMs: 0, computeMs: 0 };
+    this.counters = { submitted: 0, completed: 0, failed: 0, cancelled: 0, rejected: 0, queueMs: 0, computeMs: 0 };
   }
 
   stats() {
-    return { size: this.size, threads: this.slots.size, busy: [...this.slots].filter((s) => s.task).length,
-      queued: this.queue.length, maxQueue: this.maxQueue, timeoutMs: this.timeoutMs,
+    return {
+      size: this.size,
+      threads: this.slots.size,
+      busy: [...this.slots].filter((s) => s.task).length,
+      queued: this.queue.length,
+      maxQueue: this.maxQueue,
+      timeoutMs: this.timeoutMs,
       avgComputeMs: this.counters.completed > 0 ? this.counters.computeMs / this.counters.completed : 0,
       ...this.counters,
-      memory: [...this.slots].map((s) => ({ threadId: s.worker.threadId, busy: !!s.task, sample: s.memory || null })) };
+      memory: [...this.slots].map((s) => ({ threadId: s.worker.threadId, busy: !!s.task, sample: s.memory || null })),
+    };
   }
 
   submit(type, payload, { priority = 0, onProgress = null } = {}) {
     let resolve, reject;
-    const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
-    const task = { id: ++this.nextId, type, payload, priority, onProgress, resolve, reject, settled: false,
-      enqueuedAt: performance.now(), flag: new Int32Array(new SharedArrayBuffer(4)), slot: null, timer: null };
+    const promise = new Promise((yes, no) => {
+      resolve = yes;
+      reject = no;
+    });
+    const task = {
+      id: ++this.nextId,
+      type,
+      payload,
+      priority,
+      onProgress,
+      resolve,
+      reject,
+      settled: false,
+      enqueuedAt: performance.now(),
+      flag: new Int32Array(new SharedArrayBuffer(4)),
+      slot: null,
+      timer: null,
+    };
     const handle = { promise, cancel: () => this._cancel(task) };
     // Free means neither retired nor busy. A thread that is stopping keeps its place in the size budget until
     // terminate() resolves, so it must not make the queue look drainable and let submit() overrun maxQueue.
-    if (this.closed || (this.queue.length >= this.maxQueue &&
-        this.slots.size >= this.size && ![...this.slots].some((s) => !s.retired && !s.task))) {
+    if (
+      this.closed ||
+      (this.queue.length >= this.maxQueue &&
+        this.slots.size >= this.size &&
+        ![...this.slots].some((s) => !s.retired && !s.task))
+    ) {
       this.counters.rejected++;
       this._settle(task, failure(this.closed ? 'POOL_CLOSED' : 'POOL_FULL', 'simulation pool unavailable'));
       return handle;
@@ -131,7 +162,11 @@ export class SimulationPool {
       if (slot.retired || !task || msg.id !== task.id) return;
       if (msg.progress) {
         if (!task.settled && task.onProgress) {
-          try { task.onProgress(msg.progress); } catch (err) { this._retire(slot, err); }
+          try {
+            task.onProgress(msg.progress);
+          } catch (err) {
+            this._retire(slot, err);
+          }
         }
         return;
       }
@@ -151,9 +186,15 @@ export class SimulationPool {
       worker.unref();
       this._drain();
     });
-    worker.on('error', (err) => { this._retire(slot, err); this._drain(); });
+    worker.on('error', (err) => {
+      this._retire(slot, err);
+      this._drain();
+    });
     worker.on('exit', (code) => {
-      if (!slot.retired) { this._retire(slot, new Error(`simulation worker exited (${code})`)); this._drain(); }
+      if (!slot.retired) {
+        this._retire(slot, new Error(`simulation worker exited (${code})`));
+        this._drain();
+      }
     });
     worker.unref();
     return slot;
@@ -170,11 +211,14 @@ export class SimulationPool {
     if (slot.task) slot.task.slot = null;
     slot.task = null;
     // Keep the retiring thread in the size budget until it has actually stopped.
-    const stopping = slot.worker.terminate().catch(() => {}).then(() => {
-      this.slots.delete(slot);
-      this.terminations.delete(stopping);
-      this._drain();
-    });
+    const stopping = slot.worker
+      .terminate()
+      .catch(() => {})
+      .then(() => {
+        this.slots.delete(slot);
+        this.terminations.delete(stopping);
+        this._drain();
+      });
     this.terminations.add(stopping);
   }
 
@@ -207,15 +251,20 @@ export class SimulationPool {
     this.queue = [];
     const slots = [...this.slots];
     this.slots.clear();
-    this.closing = Promise.all([...this.terminations, ...slots.filter((slot) => !slot.retired).map((slot) => {
-      slot.retired = true;
-      if (slot.task) {
-        clearTimeout(slot.task.timer);
-        Atomics.store(slot.task.flag, 0, 1);
-        this._settle(slot.task, failure('POOL_CLOSED', 'simulation pool closed'));
-      }
-      return slot.worker.terminate();
-    })]);
+    this.closing = Promise.all([
+      ...this.terminations,
+      ...slots
+        .filter((slot) => !slot.retired)
+        .map((slot) => {
+          slot.retired = true;
+          if (slot.task) {
+            clearTimeout(slot.task.timer);
+            Atomics.store(slot.task.flag, 0, 1);
+            this._settle(slot.task, failure('POOL_CLOSED', 'simulation pool closed'));
+          }
+          return slot.worker.terminate();
+        }),
+    ]);
     await this.closing;
   }
 }

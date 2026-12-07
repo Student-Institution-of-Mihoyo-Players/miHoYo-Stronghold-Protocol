@@ -43,13 +43,32 @@ export function makeMatch(o = {}) {
     seats = [];
     const humans = o.humans ?? 1;
     const bots = mode === 'solo' ? 0 : (o.bots ?? 0);
-    for (let i = 0; i < humans; i++) seats.push({ seat: seats.length, playerId: `p_${i}`, name: `P${i}`, isBot: false, connected: true });
-    for (let i = 0; i < bots; i++) seats.push({ seat: seats.length, playerId: `ai_${i}`, name: `AI${i}`, isBot: true, connected: true });
+    for (let i = 0; i < humans; i++)
+      seats.push({ seat: seats.length, playerId: `p_${i}`, name: `P${i}`, isBot: false, connected: true });
+    for (let i = 0; i < bots; i++)
+      seats.push({ seat: seats.length, playerId: `ai_${i}`, name: `AI${i}`, isBot: true, connected: true });
   }
   const sched = new VirtualScheduler({ instantCombat: o.instant !== false });
   const logs = { error: [], warn: [] };
-  const log = { info: (...a) => o.log?.info?.(...a), debug() {}, warn: (...a) => logs.warn.push(a.map(String).join(' ')), error: (...a) => logs.error.push(a.map(String).join(' ')) };
-  const h = { sent: [], bc: [], ended: null, endedCount: 0, logs, sched, frames: 0, badFrames: [], onSend: [], onBroadcast: [], clients: null };
+  const log = {
+    info: (...a) => o.log?.info?.(...a),
+    debug() {},
+    warn: (...a) => logs.warn.push(a.map(String).join(' ')),
+    error: (...a) => logs.error.push(a.map(String).join(' ')),
+  };
+  const h = {
+    sent: [],
+    bc: [],
+    ended: null,
+    endedCount: 0,
+    logs,
+    sched,
+    frames: 0,
+    badFrames: [],
+    onSend: [],
+    onBroadcast: [],
+    clients: null,
+  };
   const captureFrames = o.captureFrames !== false;
   const checkFrame = (msg) => {
     // every frame must be JSON-safe: no NaN/Infinity, no undefined-only structures, serializable
@@ -62,16 +81,35 @@ export function makeMatch(o = {}) {
     if (o.script) FakeBattle.script = o.script;
   }
   h.m = new Match({
-    roomCode: 'TEST', mode, difficulty, modeId: o.modeId, seats, spectators: o.spectators, seed: o.seed ?? 1, matchNo: o.matchNo, data: o.data ?? DATA, log,
+    roomCode: 'TEST',
+    mode,
+    difficulty,
+    modeId: o.modeId,
+    seats,
+    spectators: o.spectators,
+    seed: o.seed ?? 1,
+    matchNo: o.matchNo,
+    data: o.data ?? DATA,
+    log,
     send: (id, msg) => {
       for (const fn of h.onSend) fn(id, msg);
-      if (msg.t === 'b.snap' || msg.t === 'b.ev') { h.frames++; if (!captureFrames) return true; }
+      if (msg.t === 'b.snap' || msg.t === 'b.ev') {
+        h.frames++;
+        if (!captureFrames) return true;
+      }
       checkFrame(msg);
       h.sent.push([id, msg]);
       return true;
     },
-    broadcast: (msg) => { for (const fn of h.onBroadcast) fn(msg); checkFrame(msg); h.bc.push(msg); },
-    onEnd: (s) => { h.ended = s; h.endedCount++; },
+    broadcast: (msg) => {
+      for (const fn of h.onBroadcast) fn(msg);
+      checkFrame(msg);
+      h.bc.push(msg);
+    },
+    onEnd: (s) => {
+      h.ended = s;
+      h.endedCount++;
+    },
     scheduler: sched,
     registry: o.registry,
     offers: o.offers,
@@ -92,7 +130,12 @@ export function makeMatch(o = {}) {
     aiPicksLast: o.aiPicksLast,
     // a bot prep's layout rehearsal delegated to the room's host (DESIGN §14; test/match/rehearsal-delegate.test.js):
     // `hostId` is the executor a task is sent to, `botRehearsalDelegateMs` its answer window
-    hostId: o.hostId !== undefined ? o.hostId : (o.test === true ? (seats.find((s) => s && !s.isBot)?.playerId ?? null) : undefined),
+    hostId:
+      o.hostId !== undefined
+        ? o.hostId
+        : o.test === true
+          ? (seats.find((s) => s && !s.isBot)?.playerId ?? null)
+          : undefined,
     test: o.test === true,
     botRehearsalDelegate: o.botRehearsalDelegate,
     botRehearsalDelegateMs: o.botRehearsalDelegateMs,
@@ -110,25 +153,52 @@ export function makeMatch(o = {}) {
   });
   const m = h.m;
   if (m.clientCombat && o.clients !== false) {
-    h.clients = attachSimClients(h, { BattleClass: o.fake ? FakeBattle : undefined, pace: o.pace, perPlayer: o.perPlayer });
+    h.clients = attachSimClients(h, {
+      BattleClass: o.fake ? FakeBattle : undefined,
+      pace: o.pace,
+      perPlayer: o.perPlayer,
+    });
   }
-  h.start = () => { m.start(); return h; };
+  h.start = () => {
+    m.start();
+    return h;
+  };
   h.ps = (id) => m.players.get(id);
   h.run = (pred, opts = {}) => sched.runUntil(pred, { maxSteps: 3e6, ...opts });
   /** run until the phase (and round) is reached */
   h.runToPhase = (phase, round = null, opts = {}) => {
     const ok = h.run(() => h.ended != null || (m.phase === phase && (round == null || m.round === round)), opts);
-    assert.ok(ok && m.phase === phase && (round == null || m.round === round), `expected ${phase}${round != null ? ' R' + round : ''}, got ${m.phase} R${m.round}${h.ended ? ' (ended)' : ''}`);
+    assert.ok(
+      ok && m.phase === phase && (round == null || m.round === round),
+      `expected ${phase}${round != null ? ' R' + round : ''}, got ${m.phase} R${m.round}${h.ended ? ' (ended)' : ''}`,
+    );
     return h;
   };
-  h.runToEnd = (opts = {}) => { h.run(() => h.ended != null, opts); assert.ok(h.ended, `match did not end (phase ${m.phase} R${m.round})`); return h.ended; };
+  h.runToEnd = (opts = {}) => {
+    h.run(() => h.ended != null, opts);
+    assert.ok(h.ended, `match did not end (phase ${m.phase} R${m.round})`);
+    return h.ended;
+  };
   /** last message of a type sent to a player (unicast) */
-  h.lastTo = (id, type) => { for (let i = h.sent.length - 1; i >= 0; i--) if (h.sent[i][0] === id && h.sent[i][1].t === type) return h.sent[i][1]; return null; };
-  h.lastBc = (type) => { for (let i = h.bc.length - 1; i >= 0; i--) if (h.bc[i].t === type) return h.bc[i]; return null; };
+  h.lastTo = (id, type) => {
+    for (let i = h.sent.length - 1; i >= 0; i--)
+      if (h.sent[i][0] === id && h.sent[i][1].t === type) return h.sent[i][1];
+    return null;
+  };
+  h.lastBc = (type) => {
+    for (let i = h.bc.length - 1; i >= 0; i--) if (h.bc[i].t === type) return h.bc[i];
+    return null;
+  };
   h.allTo = (id, type) => h.sent.filter(([pid, msg]) => pid === id && msg.t === type).map(([, msg]) => msg);
-  h.flushAll = () => { sched.advance(200); m.flush(true); };
+  h.flushAll = () => {
+    sched.advance(200);
+    m.flush(true);
+  };
   /** give the human every draft decision automatically (humans otherwise wait for timers) */
-  h.autoHumans = () => { for (const ps of m.players.values()) if (!ps.isBot) ps.autoplay = true; return h; };
+  h.autoHumans = () => {
+    for (const ps of m.players.values()) if (!ps.isBot) ps.autoplay = true;
+    return h;
+  };
   h.invariants = () => checkInvariants(m);
   /** force the stage (tests need known geometry) */
   h.setStage = (stageId) => {
@@ -146,7 +216,8 @@ export function makeMatch(o = {}) {
       for (const ps of m.players.values()) {
         if (ps.isBot || ps.left) continue;
         if (m.phase === 'INFO_CHECK' && !ps.infoReady) m.handle(ps.playerId, { t: 'g.infoReady' });
-        if (m.phase === 'BAND_DRAFT' && m.draftTurn() === ps.playerId) m.handle(ps.playerId, { t: 'g.band', bandId: band });
+        if (m.phase === 'BAND_DRAFT' && m.draftTurn() === ps.playerId)
+          m.handle(ps.playerId, { t: 'g.band', bandId: band });
         if (m.phase === 'CUSTOM_CHECK' && ps.diyBring == null) {
           const bundle = m.gd.raw;
           const off = new Set([...m.disabledBonds, ...m.staticInactiveBonds]);
@@ -156,7 +227,9 @@ export function makeMatch(o = {}) {
             if (rec && m.gd.bondsExclude(rec, off)) banned.push(slotId);
           }
           const slots = defaultDiyBring(diySlotIds(bundle), {
-            roster: ps.diy || {}, banned, limits: m.gd.diyBringLimits,
+            roster: ps.diy || {},
+            banned,
+            limits: m.gd.diyBringLimits,
             tierOf: (id) => diySlot(id, bundle)?.tier ?? null,
           });
           m.handle(ps.playerId, { t: 'g.diyBring', slots });
@@ -239,8 +312,15 @@ function legacyInvariants(m) {
         const rec = m.gd.chess(p.id);
         assert.ok(rec, `unknown chess ${p.id}`);
         const slots = morphSlotPolicy(ruleOption(m.rules, 'morphPairing'), (it) => !!ps.gd.item(it?.id)?.canGiveBond);
-        assert.ok(Array.isArray(p.items) && slots.slotsUsed(p.items) <= slots.slotCap(ps.gd.equipSlots(p.id)), `${p.id} carries ${p.items && p.items.length} items`);
-        for (const it of p.items) { note(it); assert.equal(it.kind, 'item'); assert.ok(m.gd.item(it.id), `unknown item ${it.id}`); }
+        assert.ok(
+          Array.isArray(p.items) && slots.slotsUsed(p.items) <= slots.slotCap(ps.gd.equipSlots(p.id)),
+          `${p.id} carries ${p.items && p.items.length} items`,
+        );
+        for (const it of p.items) {
+          note(it);
+          assert.equal(it.kind, 'item');
+          assert.ok(m.gd.item(it.id), `unknown item ${it.id}`);
+        }
         assert.ok(Number.isInteger(p.poolCopies) && p.poolCopies >= 0);
         const base = m.gd.baseIdOf(p.id);
         // a 自选 piece's copies are its player's own stock (0.2.0, server/match/player/diy.js)
@@ -255,19 +335,32 @@ function legacyInvariants(m) {
     }
     // merges are immediate: never 3 normal copies (风丸 2) of one chess owned at once
     const counts = new Map();
-    for (const p of all) if (p.kind === 'chess' && !m.gd.isGolden(p.id)) { const b = m.gd.baseIdOf(p.id); counts.set(b, (counts.get(b) || 0) + 1); }
+    for (const p of all)
+      if (p.kind === 'chess' && !m.gd.isGolden(p.id)) {
+        const b = m.gd.baseIdOf(p.id);
+        counts.set(b, (counts.get(b) || 0) + 1);
+      }
     for (const [b, n] of counts) {
       const need = m.gd.mergeCount(b);
-      if (need > 1 && m.gd.goldenIdOf(b)) assert.ok(n < need, `${ps.playerId} owns ${n} copies of ${b} (merge ${need})`);
+      if (need > 1 && m.gd.goldenIdOf(b))
+        assert.ok(n < need, `${ps.playerId} owns ${n} copies of ${b} (merge ${need})`);
     }
     for (const [base, e] of ps.diyStock ? ps.diyStock.entries : []) {
-      assert.equal(e.left + (diyHeld.get(base) || 0), e.cap, `${ps.playerId} 自选 stock ${base}: left ${e.left} + held ${diyHeld.get(base) || 0} != cap ${e.cap}`);
+      assert.equal(
+        e.left + (diyHeld.get(base) || 0),
+        e.cap,
+        `${ps.playerId} 自选 stock ${base}: left ${e.left} + held ${diyHeld.get(base) || 0} != cap ${e.cap}`,
+      );
     }
   }
   for (const [base, e] of pool.entries) {
     assert.ok(Number.isInteger(e.left) && e.left <= e.cap, `pool ${base} balance ${e.left} cap ${e.cap}`);
     assert.equal(pool.left(base), Math.max(0, e.left), 'overdrawn ownership never becomes a negative shop supply');
-    assert.equal(e.left + (held.get(base) || 0), e.cap, `pool accounting ${base}: left ${e.left} + held ${held.get(base) || 0} != cap ${e.cap}`);
+    assert.equal(
+      e.left + (held.get(base) || 0),
+      e.cap,
+      `pool accounting ${base}: left ${e.left} + held ${held.get(base) || 0} != cap ${e.cap}`,
+    );
   }
   for (const [base, n] of held) if (!pool.has(base)) assert.equal(n, 0, `non-pool chess ${base} holds copies`);
   return true;
@@ -305,16 +398,20 @@ export function giveItem(m, ps, itemId, where = 'hand', at = null) {
 
 /** Visible chess ids of a tier (sorted), optionally filtered. */
 export function chessOfTier(tier, filter = () => true) {
-  return Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.tier === tier && filter(c)).map((c) => c.chessId).sort();
+  return Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && c.tier === tier && filter(c))
+    .map((c) => c.chessId)
+    .sort();
 }
 
 /** First legal board tile for a chess (reading order). */
 export function legalTileFor(m, ps, chessId, skip = new Set()) {
   const pos = placeClass(ps, m.gd.chess(chessId));
   const map = ps.deployMap();
-  for (let r = FIELD.r1; r >= FIELD.r0; r--) for (let c = FIELD.c0; c <= FIELD.c1; c++) {
-    if (skip.has(tileKey(r, c)) || ps.board.has(tileKey(r, c))) continue;
-    if (canPlace(map, pos, r, c)) return [r, c];
-  }
+  for (let r = FIELD.r1; r >= FIELD.r0; r--)
+    for (let c = FIELD.c0; c <= FIELD.c1; c++) {
+      if (skip.has(tileKey(r, c)) || ps.board.has(tileKey(r, c))) continue;
+      if (canPlace(map, pos, r, c)) return [r, c];
+    }
   return null;
 }

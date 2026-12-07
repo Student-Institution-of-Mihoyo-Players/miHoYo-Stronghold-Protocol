@@ -10,12 +10,21 @@ import { usePrefabPack, PrefabView } from '/js/ui/prefab/view.js';
 const q = new URLSearchParams(location.search);
 const scale = Number(q.get('scale')) || 1.44;
 // sample=1: every text shows a sample (its text id's last word, else 88), so the layout groups have something to fit
-const SAMPLE = { ROUND_TEXT: '回合', REST_STAGE_TIP: '休整期', BATTLE_STAGE_TIP: '作战开始', HELP_STAGE_TIP: '联防开始', PREP_READY: '准备', PREP_CANCEL_READY: '取消' };
-const textFor = q.get('sample') ? (node) => {
-  const id = node.text?.textId || '';
-  const hit = Object.keys(SAMPLE).find((k) => id.endsWith(k));
-  return hit ? SAMPLE[hit] : node.text?.text || '88';
-} : null;
+const SAMPLE = {
+  ROUND_TEXT: '回合',
+  REST_STAGE_TIP: '休整期',
+  BATTLE_STAGE_TIP: '作战开始',
+  HELP_STAGE_TIP: '联防开始',
+  PREP_READY: '准备',
+  PREP_CANCEL_READY: '取消',
+};
+const textFor = q.get('sample')
+  ? (node) => {
+      const id = node.text?.textId || '';
+      const hit = Object.keys(SAMPLE).find((k) => id.endsWith(k));
+      return hit ? SAMPLE[hit] : node.text?.text || '88';
+    }
+  : null;
 
 /** Status names of every status driver under a prefab. */
 function statusNames(node, out = []) {
@@ -29,13 +38,23 @@ function Row({ pack, name, prefab }) {
   const [status, setStatus] = useState(q.get(`s.${name}`) || '');
   return html`<div class="lab__row" data-prefab=${name}>
     <div class="lab__head"><b>${name}</b>
-      ${names.length ? html`<label>status <select value=${status} onChange=${(e) => setStatus(e.currentTarget.value)}>
+      ${
+        names.length
+          ? html`<label>status <select value=${status} onChange=${(e) => setStatus(e.currentTarget.value)}>
         <option value="">(prefab defaults)</option>
         ${names.map((s) => html`<option value=${s}>${s}</option>`)}
-      </select></label>` : null}
+      </select></label>`
+          : null
+      }
     </div>
     <div class="lab__stage"><${PrefabView} pack=${pack} prefab=${prefab} status=${status ? status.split(',') : null} scale=${scale} textFor=${textFor}
-      poses=${(q.get(`c.${name}`) || '').split(',').filter(Boolean).map((c) => { const [clip, at] = c.split(':'); return { clip, at: at || 'end', on: Number(q.get(`on.${name}`)) || null }; })} /></div>
+      poses=${(q.get(`c.${name}`) || '')
+        .split(',')
+        .filter(Boolean)
+        .map((c) => {
+          const [clip, at] = c.split(':');
+          return { clip, at: at || 'end', on: Number(q.get(`on.${name}`)) || null };
+        })} /></div>
   </div>`;
 }
 
@@ -56,4 +75,6 @@ function Lab({ groups }) {
   </div>`;
 }
 
-data.load('local').then(() => render(html`<${Lab} groups=${data.get('local')?.groups} />`, document.getElementById('app')));
+data
+  .load('local')
+  .then(() => render(html`<${Lab} groups=${data.get('local')?.groups} />`, document.getElementById('app')));

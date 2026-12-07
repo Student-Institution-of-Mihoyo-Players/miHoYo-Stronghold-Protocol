@@ -29,12 +29,18 @@ export default {
     return {
       skills: {
         skchr_wildmn_1: {
-          kind: 'duration', activateOnDeploy: true, duration: num(r1?.duration), spCost: 0, spType: 'none', trigger: 'NEVER',
+          kind: 'duration',
+          activateOnDeploy: true,
+          duration: num(r1?.duration),
+          spCost: 0,
+          spType: 'none',
+          trigger: 'NEVER',
           mods: { aspd: num(r1?.bb?.attack_speed) },
         },
       },
       skill: {
-        kind: 'duration', mods: { atkPct: num(bb.atk) },
+        kind: 'duration',
+        mods: { atkPct: num(bb.atk) },
         targeting: { rangeGrid: def?.skill?.rangeGrid ?? null },
         attack: {
           onHit({ battle, unit, target }) {
@@ -45,26 +51,47 @@ export default {
           },
         },
       },
-      talents: [{ install(battle, unit) {
-        const cut = Math.abs(num(t.value, -1)), cap = num(t.max_stack_cnt, 1), every = num(t.flag) === 1;
-        let deploys = 0;
-        battle.on('deploy', ({ unit: u }) => {
-          if (u === unit) {
-            deploys++;
-            if (!every && deploys > 1) return;
-            for (const a of battle.allyUnits) {
-              if (a === unit || a.kind !== 'op' || a.ownerId !== unit.ownerId || a.alive || a.removed || a.def.profession !== 'WARRIOR') continue;
-              const done = a.mem.wildmnCut ?? 0;
-              const d = Math.min(cut, cap - done, a.base.cost);
-              if (d > 0) { a.base.cost -= d; a.mem.wildmnCut = done + d; }
-            }
-          } else if (u.mem.wildmnCut > 0) {
-            // the discount is consumed by this deployment
-            u.base.cost += u.mem.wildmnCut;
-            u.mem.wildmnCut = 0;
-          }
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const cut = Math.abs(num(t.value, -1)),
+              cap = num(t.max_stack_cnt, 1),
+              every = num(t.flag) === 1;
+            let deploys = 0;
+            battle.on(
+              'deploy',
+              ({ unit: u }) => {
+                if (u === unit) {
+                  deploys++;
+                  if (!every && deploys > 1) return;
+                  for (const a of battle.allyUnits) {
+                    if (
+                      a === unit ||
+                      a.kind !== 'op' ||
+                      a.ownerId !== unit.ownerId ||
+                      a.alive ||
+                      a.removed ||
+                      a.def.profession !== 'WARRIOR'
+                    )
+                      continue;
+                    const done = a.mem.wildmnCut ?? 0;
+                    const d = Math.min(cut, cap - done, a.base.cost);
+                    if (d > 0) {
+                      a.base.cost -= d;
+                      a.mem.wildmnCut = done + d;
+                    }
+                  }
+                } else if (u.mem.wildmnCut > 0) {
+                  // the discount is consumed by this deployment
+                  u.base.cost += u.mem.wildmnCut;
+                  u.mem.wildmnCut = 0;
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
   },
 };

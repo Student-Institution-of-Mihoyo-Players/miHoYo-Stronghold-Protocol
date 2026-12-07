@@ -8,7 +8,9 @@ import { localOrder, localBefore } from '../dir.js';
 
 export class BattleTiles {
   /** Toggle a ground obstacle (enemies re-read their flow field). `kind` 'block' (default, impassable) | 'crate'. */
-  setObstacle(r, c, on, kind = 'block') { this.grid.setObstacle(r, c, on, kind); }
+  setObstacle(r, c, on, kind = 'block') {
+    this.grid.setObstacle(r, c, on, kind);
+  }
 
   /** Move an ally to another tile (keeps state); never onto a living unit or a knocked-out operator (downOn). */
   relocate(unit, r, c) {
@@ -26,7 +28,10 @@ export class BattleTiles {
     if (this._occ[ok] === unit) this._occ[ok] = null;
     this.releaseBlocked(unit);
     if (unit.obstacle) this.grid.setObstacle(unit.tileR, unit.tileC, false, unit.obstacleKind);
-    unit.tileR = r; unit.tileC = c; unit.x = c; unit.y = r;
+    unit.tileR = r;
+    unit.tileC = c;
+    unit.x = c;
+    unit.y = r;
     unit.ground = this.grid.isLow(r, c) && !this._elevated?.has(k);
     this._occ[k] = unit;
     if (unit.obstacle) this.grid.setObstacle(r, c, true, unit.obstacleKind);
@@ -120,10 +125,19 @@ export class BattleTiles {
    * it); x / y / tileR / tileC keep where it fell, so the `kill` / `death` handlers (被击倒时 effects) still act there.
    */
   _layBody(u) {
-    const r = u.tileR, c = u.tileC, hr = u.homeR, hc = u.homeC;
+    const r = u.tileR,
+      c = u.tileC,
+      hr = u.homeR,
+      hc = u.homeC;
     u.body = [r, c];
     if (r === hr && c === hc) return;
-    if (!u.downAtHome && !this.allyUnits.some((a) => a !== u && a.uid != null && (a.kind === 'op' || a.kind === 'token') && a.homeR === r && a.homeC === c)) return;
+    if (
+      !u.downAtHome &&
+      !this.allyUnits.some(
+        (a) => a !== u && a.uid != null && (a.kind === 'op' || a.kind === 'token') && a.homeR === r && a.homeC === c,
+      )
+    )
+      return;
     if (!this.grid.inRect(hr, hc) || this.isReservedTile(hr, hc)) return;
     u.body = [hr, hc];
   }
@@ -138,16 +152,25 @@ export class BattleTiles {
   findTacticalPoint(unit) {
     if (!unit) return null;
     const onPath = this.groundPathTiles();
-    let best = null, bp = 2, bd = Infinity, bo = null;
+    let best = null,
+      bp = 2,
+      bd = Infinity,
+      bo = null;
     for (const k of unit.baseRangeKeys || unit.rangeKeys || []) {
-      const r = (k / COLS) | 0, c = k % COLS;
+      const r = (k / COLS) | 0,
+        c = k % COLS;
       if (!this.grid.groundPassable(r, c) || !this.grid.canStand(r, c)) continue;
       if (this.isReservedTile(r, c)) continue;
       const o = localOrder(r - unit.tileR, c - unit.tileC, unit.dir);
       const d = Math.max(Math.abs(r - unit.tileR), Math.abs(c - unit.tileC)) + 0.01 * Math.abs(o[0]);
       if (!(d > 0)) continue;
       const p = onPath.has(k) ? 0 : 1;
-      if (p < bp || (p === bp && (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && localBefore(o, bo))))) { bp = p; bd = d; bo = o; best = [r, c]; }
+      if (p < bp || (p === bp && (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && localBefore(o, bo))))) {
+        bp = p;
+        bd = d;
+        bo = o;
+        best = [r, c];
+      }
     }
     return best;
   }
@@ -167,7 +190,10 @@ export class BattleTiles {
     if (this._pathTiles && this._pathTilesVer === ver && used.size === before) return this._pathTiles;
     const set = new Set();
     const R = this.rect;
-    const clampPt = (p) => [Math.max(R.r0, Math.min(R.r1, Math.round(p[0]))), Math.max(R.c0, Math.min(R.c1, Math.round(p[1])))];
+    const clampPt = (p) => [
+      Math.max(R.r0, Math.min(R.r1, Math.round(p[0]))),
+      Math.max(R.c0, Math.min(R.c1, Math.round(p[1]))),
+    ];
     const ok = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
     const walk = (route) => route && route.motion !== 'FLY' && ok(route.start);
     const routes = this.routes || [];
@@ -175,11 +201,14 @@ export class BattleTiles {
     routes.forEach((route, i) => {
       if (!walk(route) || (any && !used.has(i))) return;
       const pts = [clampPt(route.start)];
-      for (const cp of route.checkpoints || []) if ((cp.type === 'MOVE' || cp.type === 'APPEAR') && ok(cp.pos)) pts.push(clampPt(cp.pos));
+      for (const cp of route.checkpoints || [])
+        if ((cp.type === 'MOVE' || cp.type === 'APPEAR') && ok(cp.pos)) pts.push(clampPt(cp.pos));
       if (ok(route.end)) pts.push(clampPt(route.end));
       for (let j = 1; j < pts.length; j++) {
         const [a, b] = [pts[j - 1], pts[j]];
-        const p = this.grid.findPath(a[0], a[1], b[0], b[1]) || this.grid.findPath(a[0], a[1], b[0], b[1], { ignoreObstacles: true });
+        const p =
+          this.grid.findPath(a[0], a[1], b[0], b[1]) ||
+          this.grid.findPath(a[0], a[1], b[0], b[1], { ignoreObstacles: true });
         for (const [r, c] of p || []) set.add(r * COLS + c);
       }
     });
@@ -201,8 +230,16 @@ export class BattleTiles {
    * devices and enemies simply leave.
    */
   isDown(u) {
-    return !!u && u.side === 'ally' && u.kind === 'op' && !u.alive && !u.removed && u.removeReason !== 'raid'
-      && u.deploySeq > 0 && Number.isFinite(u.respawnAt);
+    return (
+      !!u &&
+      u.side === 'ally' &&
+      u.kind === 'op' &&
+      !u.alive &&
+      !u.removed &&
+      u.removeReason !== 'raid' &&
+      u.deploySeq > 0 &&
+      Number.isFinite(u.respawnAt)
+    );
   }
 
   /**

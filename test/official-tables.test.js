@@ -13,19 +13,30 @@ import { main as pluginMain } from '../tools/plugin.mjs';
 import { createStudio } from '../server/studio/index.js';
 import { createPluginRegistry } from '../server/plugins/registry.js';
 
-const importer = (f, opts = {}) => importForge({ files: f.files }, {
-  root: f.root, dryRun: true, officialTables: { fetchImpl: f.fetchImpl, backoffMs: 0, ...opts },
-});
+const importer = (f, opts = {}) =>
+  importForge(
+    { files: f.files },
+    {
+      root: f.root,
+      dryRun: true,
+      officialTables: { fetchImpl: f.fetchImpl, backoffMs: 0, ...opts },
+    },
+  );
 let unexpectedFetches = 0;
-const noFetch = async () => { unexpectedFetches++; throw new Error('unexpected network'); };
-afterEach(() => { assert.equal(unexpectedFetches, 0, 'even caught fetch failures must not hide an unwanted request'); });
+const noFetch = async () => {
+  unexpectedFetches++;
+  throw new Error('unexpected network');
+};
+afterEach(() => {
+  assert.equal(unexpectedFetches, 0, 'even caught fetch failures must not hide an unwanted request');
+});
 
-test('a packaged import fetches six tables once, derives both forms, then reuses cached bytes', async t => {
+test('a packaged import fetches six tables once, derives both forms, then reuses cached bytes', async (t) => {
   const f = tableFixture(t);
   const first = await importer(f);
   assert.equal(first.ok, true, JSON.stringify(first.issues));
   assert.equal(first.report.dropped?.operators ?? 0, 0);
-  assert.ok(first.report.products.some(p => p.class === 'content'));
+  assert.ok(first.report.products.some((p) => p.class === 'content'));
   assert.match(first.markdown, /character_table.json.*~50.1 MB/);
   assert.match(first.markdown, /operators outside the roster/);
   assert.equal(f.calls.length, 6);
@@ -36,98 +47,127 @@ test('a packaged import fetches six tables once, derives both forms, then reuses
   const wrote = await importForge({ files: f.files }, { root: f.root, officialTables: { fetchImpl: noFetch } });
   assert.equal(wrote.wrote, true, JSON.stringify(wrote.issues));
   const manifest = JSON.parse(fs.readFileSync(path.join(f.root, 'plugins/table-test/plugin.json')));
-  const records = [].concat(JSON.parse(fs.readFileSync(path.join(f.root, 'plugins/table-test', manifest.operators[0]))));
+  const records = [].concat(
+    JSON.parse(fs.readFileSync(path.join(f.root, 'plugins/table-test', manifest.operators[0]))),
+  );
   assert.equal(records.length, 1);
   assert.equal(records[0].forms.normal.stats.atk, 100);
   assert.equal(records[0].forms.elite.stats.atk, 100);
 });
 
-test('present tables are reused, refresh replaces only after validation, offline overrides refresh', async t => {
-  const f = tableFixture(t); f.seed();
+test('present tables are reused, refresh replaces only after validation, offline overrides refresh', async (t) => {
+  const f = tableFixture(t);
+  f.seed();
   await importer(f, { fetchImpl: noFetch });
   await importer(f, { offline: true, refresh: true, fetchImpl: noFetch });
   await importer(f, { refresh: true });
   assert.equal(f.calls.length, 6);
-  assert.ok(fs.readdirSync(path.dirname(f.cache('character_table.json'))).every(n => n.endsWith('.json')));
+  assert.ok(fs.readdirSync(path.dirname(f.cache('character_table.json'))).every((n) => n.endsWith('.json')));
 });
 
-test('offline imports keep the missing-table skip reason without any fetch', async t => {
+test('offline imports keep the missing-table skip reason without any fetch', async (t) => {
   const f = tableFixture(t);
   const got = await importer(f, { offline: true, fetchImpl: noFetch });
   assert.equal(got.ok, true);
   assert.equal(got.report.dropped.operators, 1);
-  assert.ok(got.report.skipped.some(s => /tables unavailable/.test(s.en) && /offline/.test(s.en)));
+  assert.ok(got.report.skipped.some((s) => /tables unavailable/.test(s.en) && /offline/.test(s.en)));
   assert.match(got.markdown, /Download refused.*offline/);
   assert.equal(fs.existsSync(f.cache('character_table.json')), false);
 });
 
-test('imports that need no derivation do not fetch tables', async t => {
+test('imports that need no derivation do not fetch tables', async (t) => {
   const f = tableFixture(t);
   const chess = JSON.parse(fs.readFileSync(path.join(f.root, 'data/chess.json')));
-  const normal = Object.values(chess).find(row => row.charId && !row.isGolden && !row.isDiy);
-  f.files.set('chess.json', Buffer.from(JSON.stringify({ test_a: { charId: normal.charId, tier: normal.tier, bonds: normal.bonds } })));
+  const normal = Object.values(chess).find((row) => row.charId && !row.isGolden && !row.isDiy);
+  f.files.set(
+    'chess.json',
+    Buffer.from(JSON.stringify({ test_a: { charId: normal.charId, tier: normal.tier, bonds: normal.bonds } })),
+  );
   const got = await importer(f, { fetchImpl: noFetch });
   assert.equal(got.ok, true);
   assert.equal(fs.existsSync(f.cache('character_table.json')), false);
   assert.equal(got.report.officialTables, undefined);
 });
 
-test('failed optional table downloads retain the required-table derivation and name the fallback', async t => {
+test('failed optional table downloads retain the required-table derivation and name the fallback', async (t) => {
   const f = tableFixture(t);
-  const got = await importer(f, { fetchImpl: async url => /\/(uniequip|battle_equip|activity)_table.json$/.test(url)
-    ? new Response('', { status: 404 }) : f.fetchImpl(url) });
+  const got = await importer(f, {
+    fetchImpl: async (url) =>
+      /\/(uniequip|battle_equip|activity)_table.json$/.test(url) ? new Response('', { status: 404 }) : f.fetchImpl(url),
+  });
   assert.equal(got.ok, true);
   assert.equal(got.report.dropped?.operators ?? 0, 0);
   assert.match(got.markdown, /Unavailable; keeping local fallback.*uniequip_table/);
   assert.equal(fs.existsSync(f.cache('uniequip_table.json')), false);
 });
 
-test('raw GitHub failure falls back to jsDelivr and shares the chosen MirrorPolicy', async t => {
-  const f = tableFixture(t), urls = [];
+test('raw GitHub failure falls back to jsDelivr and shares the chosen MirrorPolicy', async (t) => {
+  const f = tableFixture(t),
+    urls = [];
   const policy = new MirrorPolicy({ source: 'mirror', proxyPrefix: 'https://mirror.example/', log() {} });
-  const got = await importer(f, { mirrorPolicy: policy, fetchImpl: async url => {
-    urls.push(url);
-    if (!url.startsWith('https://cdn.jsdelivr.net/')) return new Response('', { status: 404 });
-    return f.fetchImpl(url);
-  } });
+  const got = await importer(f, {
+    mirrorPolicy: policy,
+    fetchImpl: async (url) => {
+      urls.push(url);
+      if (!url.startsWith('https://cdn.jsdelivr.net/')) return new Response('', { status: 404 });
+      return f.fetchImpl(url);
+    },
+  });
   assert.equal(got.report.dropped?.operators ?? 0, 0);
   assert.match(urls[0], /^https:\/\/mirror.example\//);
   assert.match(urls[1], /^https:\/\/raw.githubusercontent.com\//);
-  assert.match(urls[2], /^https:\/\/cdn.jsdelivr.net\/gh\/Kengxxiao\/ArknightsGameData@master\/zh_CN\/gamedata\/excel\//);
+  assert.match(
+    urls[2],
+    /^https:\/\/cdn.jsdelivr.net\/gh\/Kengxxiao\/ArknightsGameData@master\/zh_CN\/gamedata\/excel\//,
+  );
   assert.equal(f.calls.length, 6);
 });
 
-test('invalid JSON, invalid shape, and oversized bodies never cache and name the skip reason', async t => {
-  for (const kind of ['json', 'shape', 'length', 'stream']) await t.test(kind, async t => {
-    const f = tableFixture(t);
-    const got = await importer(f, { fetchImpl: async url => {
-      if (!url.endsWith('/character_table.json')) return f.fetchImpl(url);
-      if (kind === 'json') return new Response('{broken');
-      if (kind === 'shape') return Response.json({ error: 'upstream failure' });
-      if (kind === 'length') return new Response('{}', { headers: { 'content-length': String(33 * 1024 * 1024) } });
-      let count = 0;
-      return new Response(new ReadableStream({ pull(controller) {
-        if (count++ < 33) controller.enqueue(new Uint8Array(1024 * 1024));
-        else controller.close();
-      } }));
-    } });
-    assert.equal(got.ok, true);
-    assert.equal(got.report.dropped.operators, 1);
-    assert.ok(got.report.skipped.some(s => /tables unavailable/.test(s.en)));
-    assert.match(got.markdown, kind === 'shape' ? /invalid table shape/ : kind === 'json' ? /JSON|property name/ : /exceeds/);
-    assert.equal(fs.existsSync(f.cache('character_table.json')), false);
-    assert.ok(fs.readdirSync(path.dirname(f.cache('range_table.json'))).every(n => n.endsWith('.json')));
-  });
+test('invalid JSON, invalid shape, and oversized bodies never cache and name the skip reason', async (t) => {
+  for (const kind of ['json', 'shape', 'length', 'stream'])
+    await t.test(kind, async (t) => {
+      const f = tableFixture(t);
+      const got = await importer(f, {
+        fetchImpl: async (url) => {
+          if (!url.endsWith('/character_table.json')) return f.fetchImpl(url);
+          if (kind === 'json') return new Response('{broken');
+          if (kind === 'shape') return Response.json({ error: 'upstream failure' });
+          if (kind === 'length') return new Response('{}', { headers: { 'content-length': String(33 * 1024 * 1024) } });
+          let count = 0;
+          return new Response(
+            new ReadableStream({
+              pull(controller) {
+                if (count++ < 33) controller.enqueue(new Uint8Array(1024 * 1024));
+                else controller.close();
+              },
+            }),
+          );
+        },
+      });
+      assert.equal(got.ok, true);
+      assert.equal(got.report.dropped.operators, 1);
+      assert.ok(got.report.skipped.some((s) => /tables unavailable/.test(s.en)));
+      assert.match(
+        got.markdown,
+        kind === 'shape' ? /invalid table shape/ : kind === 'json' ? /JSON|property name/ : /exceeds/,
+      );
+      assert.equal(fs.existsSync(f.cache('character_table.json')), false);
+      assert.ok(fs.readdirSync(path.dirname(f.cache('range_table.json'))).every((n) => n.endsWith('.json')));
+    });
 });
 
-test('every table has its own shape check; corrupt existing files and failed refreshes stay untouched', async t => {
+test('every table has its own shape check; corrupt existing files and failed refreshes stay untouched', async (t) => {
   const f = tableFixture(t);
   const bad = await ensureOfficialTables(f.root, 'test', { fetchImpl: async () => Response.json({}), backoffMs: 0 });
   assert.equal(bad.failures.length, 6);
   assert.equal(fs.existsSync(path.dirname(f.cache('character_table.json'))), false);
   f.seed();
   const before = fs.readFileSync(f.cache('character_table.json'));
-  const refresh = await ensureOfficialTables(f.root, 'test', { refresh: true, fetchImpl: async () => Response.json([]), backoffMs: 0 });
+  const refresh = await ensureOfficialTables(f.root, 'test', {
+    refresh: true,
+    fetchImpl: async () => Response.json([]),
+    backoffMs: 0,
+  });
   assert.equal(refresh.failures.length, 6);
   assert.deepEqual(fs.readFileSync(f.cache('character_table.json')), before);
   f.put('.cache/gamedata/excel/character_table.json', '{broken');
@@ -136,12 +176,15 @@ test('every table has its own shape check; corrupt existing files and failed ref
   assert.equal(fs.readFileSync(f.cache('character_table.json'), 'utf8'), '{broken');
 });
 
-test('setup/startup gap preparation downloads only for discovered out-of-roster plugin references', async t => {
-  const f = tableFixture(t), opts = { fetchImpl: f.fetchImpl, backoffMs: 0 };
+test('setup/startup gap preparation downloads only for discovered out-of-roster plugin references', async (t) => {
+  const f = tableFixture(t),
+    opts = { fetchImpl: f.fetchImpl, backoffMs: 0 };
   await preparePluginOfficialTables(f.root, opts);
   f.put('plugins/test/plugin.json', { operators: ['ops.json'], entry: { sim: 'never.js' } });
   f.put('plugins/test/never.js', 'throw new Error("must not execute")');
-  const roster = Object.values(JSON.parse(fs.readFileSync(path.join(f.root, 'data/chess.json')))).find(r => r.charId).charId;
+  const roster = Object.values(JSON.parse(fs.readFileSync(path.join(f.root, 'data/chess.json')))).find(
+    (r) => r.charId,
+  ).charId;
   f.put('plugins/test/ops.json', [{ charId: roster }, { charId: 'char_x_custom_operator' }]);
   await preparePluginOfficialTables(f.root, opts);
   assert.equal(f.calls.length, 0);
@@ -158,7 +201,7 @@ test('setup/startup gap preparation downloads only for discovered out-of-roster 
   await preparePluginOfficialTables(f.root, { fetchImpl: noFetch });
 });
 
-test('art phase references trigger preparation; invented IDs still authorize no art extraction', async t => {
+test('art phase references trigger preparation; invented IDs still authorize no art extraction', async (t) => {
   const f = tableFixture(t);
   f.put('plugins/test/plugin.json', { assets: { chars: { char_x_test: { portrait: { ref: `${ID}_2` } } } } });
   await preparePluginOfficialTables(f.root, { fetchImpl: f.fetchImpl, backoffMs: 0 });
@@ -174,17 +217,18 @@ test('art phase references trigger preparation; invented IDs still authorize no 
   assert.deepEqual(installedArtReferences(f.root), []);
 });
 
-test('concurrent imports fetch each missing table once', async t => {
+test('concurrent imports fetch each missing table once', async (t) => {
   const f = tableFixture(t);
   const results = await Promise.all([importer(f), importer(f)]);
-  assert.ok(results.every(r => r.ok && !r.report.dropped?.operators));
+  assert.ok(results.every((r) => r.ok && !r.report.dropped?.operators));
   assert.equal(f.calls.length, 6);
 });
 
-test('CLI honors offline, source and refresh options and keeps --json stdout parseable', async t => {
-  const f = tableFixture(t), output = [];
+test('CLI honors offline, source and refresh options and keeps --json stdout parseable', async (t) => {
+  const f = tableFixture(t),
+    output = [];
   for (const [name, bytes] of f.files) f.put(`forge/${name}`, bytes.toString());
-  t.mock.method(console, 'log', line => output.push(line));
+  t.mock.method(console, 'log', (line) => output.push(line));
   t.mock.method(console, 'error', () => {});
   const args = ['import-forge', path.join(f.root, 'forge'), '--root', f.root, '--dry-run', '--json'];
   assert.equal(await pluginMain([...args, '--offline'], { fetchImpl: noFetch }), 0);
@@ -197,9 +241,13 @@ test('CLI honors offline, source and refresh options and keeps --json stdout par
   assert.equal(f.calls.length, 12);
 });
 
-test('studio preview/import use the CLI download path and offline flag without opening a port', async t => {
+test('studio preview/import use the CLI download path and offline flag without opening a port', async (t) => {
   const f = tableFixture(t);
-  const dirs = { publicDir: path.join(f.root, 'public'), pluginsDir: path.join(f.root, 'plugins'), dataDir: path.join(f.root, 'data') };
+  const dirs = {
+    publicDir: path.join(f.root, 'public'),
+    pluginsDir: path.join(f.root, 'plugins'),
+    dataDir: path.join(f.root, 'data'),
+  };
   fs.mkdirSync(dirs.pluginsDir);
   const registry = createPluginRegistry(dirs);
   const studio = createStudio({ ...dirs, registry, fetch: f.fetchImpl, watch: () => ({ close() {} }) });
@@ -207,9 +255,21 @@ test('studio preview/import use the CLI download path and offline flag without o
   const body = { files: [...f.files].map(([name, bytes]) => ({ name, data: bytes.toString('base64') })) };
   const call = async (route, offline = false) => {
     const req = Readable.from([Buffer.from(JSON.stringify({ ...body, offline }))]);
-    Object.assign(req, { method: 'POST', headers: { host: 'localhost', 'x-sp-studio': studio.key }, socket: { remoteAddress: '127.0.0.1' } });
+    Object.assign(req, {
+      method: 'POST',
+      headers: { host: 'localhost', 'x-sp-studio': studio.key },
+      socket: { remoteAddress: '127.0.0.1' },
+    });
     let result, status;
-    const res = { setHeader() {}, writeHead(code) { status = code; }, end(bytes) { result = JSON.parse(bytes); } };
+    const res = {
+      setHeader() {},
+      writeHead(code) {
+        status = code;
+      },
+      end(bytes) {
+        result = JSON.parse(bytes);
+      },
+    };
     await studio.handle(req, res, `/studio/api/forge/${route}`, '');
     assert.equal(status, 200, JSON.stringify(result));
     return result.report;

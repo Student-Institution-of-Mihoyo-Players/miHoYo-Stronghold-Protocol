@@ -23,14 +23,25 @@ test('worker settings are opt-in: no SP_WORKERS means no pool', () => {
   assert.equal(workerSettings({}, 32).size, 0);
   assert.equal(workerSettings({ SP_WORKERS: '' }, 8).size, 0);
   assert.equal(workerSettings({ SP_WORKERS: '0' }, 8).size, 0);
-  assert.equal(workerSettings({ SP_WORKERS: '-1' }, 8).size, 0, 'out of range falls back to off, not to the CPU budget');
+  assert.equal(
+    workerSettings({ SP_WORKERS: '-1' }, 8).size,
+    0,
+    'out of range falls back to off, not to the CPU budget',
+  );
   assert.equal(workerSettings({ SP_WORKERS: 'junk' }, 8).size, 0);
   assert.equal(workerSettings({ SP_WORKERS: '33' }, 32).size, 0);
   assert.equal(workerSettings({ SP_WORKERS: '1' }, 8).size, 1);
   assert.equal(workerSettings({ SP_WORKERS: '8' }, 32).size, 8);
-  assert.deepEqual(workerSettings({ SP_WORKERS: '3', SP_WORKER_QUEUE: '9', SP_WORKER_TIMEOUT_MS: '456' }),
-    { size: 3, maxQueue: 9, timeoutMs: 456 });
-  assert.deepEqual(workerSettings({}, 8), { size: 0, maxQueue: 256, timeoutMs: 120000 }, 'the queue bounds keep their defaults');
+  assert.deepEqual(workerSettings({ SP_WORKERS: '3', SP_WORKER_QUEUE: '9', SP_WORKER_TIMEOUT_MS: '456' }), {
+    size: 3,
+    maxQueue: 9,
+    timeoutMs: 456,
+  });
+  assert.deepEqual(
+    workerSettings({}, 8),
+    { size: 0, maxQueue: 256, timeoutMs: 120000 },
+    'the queue bounds keep their defaults',
+  );
 });
 
 test('bounded queue, priority, queued cancellation, and thread reuse', async (t) => {
@@ -61,7 +72,9 @@ test('worker CPU does not block the parent event loop', async (t) => {
   t.after(() => pool.close());
   await pool.submit('burn', {}).promise; // exclude startup
   let done = false;
-  const work = pool.submit('burn', { ms: 150 }).promise.then(() => { done = true; });
+  const work = pool.submit('burn', { ms: 150 }).promise.then(() => {
+    done = true;
+  });
   await delay(20);
   assert.equal(done, false, 'the main thread handles timers while a worker computes');
   await work;
@@ -106,9 +119,15 @@ test('a retiring thread keeps its place until terminate() resolves', async (t) =
   const pool = fixturePool();
   t.after(() => pool.close());
   let release;
-  const stopping = new Promise((resolve) => { release = resolve; });
-  const stub = { worker: { terminate: () => stopping, threadId: 999, ref() {}, unref() {} }, task: null, retired: false };
-  pool.slots.add(stub);                             // the one thread of this pool, sent into retirement
+  const stopping = new Promise((resolve) => {
+    release = resolve;
+  });
+  const stub = {
+    worker: { terminate: () => stopping, threadId: 999, ref() {}, unref() {} },
+    task: null,
+    retired: false,
+  };
+  pool.slots.add(stub); // the one thread of this pool, sent into retirement
   pool._retire(stub);
   assert.equal(pool.stats().threads, 1, 'the terminating thread still counts against the size');
   assert.equal(pool.slots.size, 1);
@@ -117,7 +136,7 @@ test('a retiring thread keeps its place until terminate() resolves', async (t) =
   assert.equal(pool.stats().threads, 1, 'and no thread beyond the size is started while it stops');
   assert.equal(pool.stats().busy, 0, 'the queued task waits for the slot instead of over-subscribing');
 
-  release();                                        // terminate() resolves: the slot is released and the queue drains
+  release(); // terminate() resolves: the slot is released and the queue drains
   assert.equal(await run.promise, 9);
   await until(() => pool.terminations.size === 0);
   assert.equal(pool.stats().threads, 1);
@@ -129,8 +148,14 @@ test('a stuck terminate() cannot make repeated submits overrun the queue', async
   const pool = fixturePool({ maxQueue: 2 });
   t.after(() => pool.close());
   let release;
-  const stopping = new Promise((resolve) => { release = resolve; });
-  const stub = { worker: { terminate: () => stopping, threadId: 998, ref() {}, unref() {} }, task: null, retired: false };
+  const stopping = new Promise((resolve) => {
+    release = resolve;
+  });
+  const stub = {
+    worker: { terminate: () => stopping, threadId: 998, ref() {}, unref() {} },
+    task: null,
+    retired: false,
+  };
   pool.slots.add(stub);
   pool._retire(stub);
   assert.equal(pool.slots.size, 1, 'the slot still occupies the size budget');

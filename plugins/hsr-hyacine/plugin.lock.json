@@ -49,20 +49,20 @@
       "bytes": 186
     },
     "data/operator.json": {
-      "sha256": "e7ded01e79bf915ea98526a1d66a4afde3f54d27d146374adf26daa81cb0d11e",
-      "bytes": 3615
+      "sha256": "5ee3ab1414dea47bbb7b4a3de0ea1092f7f028a97a8b9b012dcc3ec464ce30cb",
+      "bytes": 2895
     },
     "data/token.json": {
-      "sha256": "58a7c1e78458560164992851e58176b3359e3c56fdd7403105e6912c1f51e98e",
-      "bytes": 749
+      "sha256": "47160828ce5e59d8ddcb52c7f8213294092ee4e482ad5981dadc64c4af9e0ae6",
+      "bytes": 663
     },
     "i18n/en.json": {
       "sha256": "8c8ea232583ac474f609f847f05780f3f176087547d9170260a780a995eb0c7b",
       "bytes": 3982
     },
     "plugin.json": {
-      "sha256": "f34cc639ee07bb6314e712a54e6adbce4d4e2ea548f3528609d4cfdd9e387b6c",
-      "bytes": 6621
+      "sha256": "45f9480c8dad0098f3b593e07055b06eb57e1161aec71b1160c66091049d59ab",
+      "bytes": 5741
     },
     "voice/cn/05c27h39slak3pxsn7j4x9h0spwjewu.mp3": {
       "sha256": "db58394914b00847287c82ca7b482154b1dcb917fbd16248081244ffbbe8588f",

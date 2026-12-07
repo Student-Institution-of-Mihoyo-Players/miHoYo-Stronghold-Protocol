@@ -20,7 +20,14 @@ import { ROOT } from './config.js';
  * this fingerprint for the process lifetime: files changing on disk do not advertise a new build before restart.
  * The rest of `server/` and downloaded media are not included.
  */
-export const BUILD_INPUTS = Object.freeze(['public/index.html', 'public/js', 'public/css', 'server/sim', 'shared', 'data']);
+export const BUILD_INPUTS = Object.freeze([
+  'public/index.html',
+  'public/js',
+  'public/css',
+  'server/sim',
+  'shared',
+  'data',
+]);
 
 /** Names the static server never serves: dot files (`.DS_Store`, `.main.js.swp`) and editor backups (`main.js~`). */
 const isIgnoredBuildName = (name) => name.startsWith('.') || name.endsWith('~');
@@ -41,11 +48,22 @@ let buildCache = null;
  */
 function buildEntries(abs, rel, out, served) {
   let stat;
-  try { stat = fs.statSync(abs); } catch { return; }
-  if (stat.isFile()) { out.push([rel, stat.size, stat.mtimeMs]); return; }
+  try {
+    stat = fs.statSync(abs);
+  } catch {
+    return;
+  }
+  if (stat.isFile()) {
+    out.push([rel, stat.size, stat.mtimeMs]);
+    return;
+  }
   if (!stat.isDirectory()) return;
   let names;
-  try { names = fs.readdirSync(abs, { withFileTypes: true }); } catch { return; }
+  try {
+    names = fs.readdirSync(abs, { withFileTypes: true });
+  } catch {
+    return;
+  }
   for (const d of names.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
     if (isIgnoredBuildName(d.name)) continue;
     const child = path.join(abs, d.name);
@@ -53,8 +71,14 @@ function buildEntries(abs, rel, out, served) {
     if (d.isDirectory()) {
       if (rel === VERSIONS_BUILD_DIR && !served.has(childRel)) continue;
       buildEntries(child, childRel, out, served);
+    } else if (d.isFile()) {
+      try {
+        const s = fs.statSync(child);
+        out.push([childRel, s.size, s.mtimeMs]);
+      } catch {
+        /* ignore */
+      }
     }
-    else if (d.isFile()) { try { const s = fs.statSync(child); out.push([childRel, s.size, s.mtimeMs]); } catch { /* ignore */ } }
   }
 }
 
@@ -66,8 +90,12 @@ function buildEntries(abs, rel, out, served) {
 export function computeBuildTag(root = ROOT, { servedVersionDirs = [] } = {}) {
   const out = [];
   const versionsAbs = path.join(root, ...VERSIONS_BUILD_DIR.split('/'));
-  const served = new Set(servedVersionDirs.map((d) => path.relative(versionsAbs, path.resolve(d)))
-    .filter((r) => r && !r.startsWith('..') && !path.isAbsolute(r) && !r.includes(path.sep)).map((r) => `${VERSIONS_BUILD_DIR}/${r}`));
+  const served = new Set(
+    servedVersionDirs
+      .map((d) => path.relative(versionsAbs, path.resolve(d)))
+      .filter((r) => r && !r.startsWith('..') && !path.isAbsolute(r) && !r.includes(path.sep))
+      .map((r) => `${VERSIONS_BUILD_DIR}/${r}`),
+  );
   for (const rel of BUILD_INPUTS) buildEntries(path.join(root, rel), rel, out, served);
   if (!out.length) return null;
   out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
@@ -89,4 +117,6 @@ export function buildTag(root = ROOT, opts = {}) {
 }
 
 /** Drop the cache: the next `buildTag()` re-reads the tree (tests, and `startServer`). */
-export function resetBuildTag() { buildCache = null; }
+export function resetBuildTag() {
+  buildCache = null;
+}

@@ -36,15 +36,50 @@ describe('operator loadouts in the browser sim', { skip }, () => {
     const ds = getDefaultSource();
     const tpl = ds.getWave('act1autochess_03');
     const spec = buildBattleSpec({
-      battleId: 'lo1', fieldId: 'n:p1', kind: 'normal', seed: 90210, modeId: 'mode_multi_normal', round: 3, stageId: 'act2autochess_m01',
-      timeLimit: 110, players: [{ playerId: 'p1', seat: 0, side: 'L', colOffset: 0, bonds: {}, playerEffects: [], units: [
-        { uid: 1, chessId: 'chess_char_1_01_a', row: 10, col: 5, dir: 'RIGHT', skillIndex: 0 },
-        { uid: 2, chessId: 'chess_char_1_02_a', row: 10, col: 8, dir: 'RIGHT', skillIndex: 0 },
-        { uid: 3, chessId: 'chess_char_6_11_b', row: 11, col: 4, dir: 'RIGHT', skillIndex: 1, moduleId: 'uniequip_003_mlyss' },
-        { uid: 4, kind: 'token', tokenId: 'token_10030_mlyss_wtrman', ownerUid: 3, row: 12, col: 6 },
-      ] }],
-      spawns: tpl.spawns.filter((s) => !s.action && !s.slot).map((s) => ({ time: s.time, enemyKey: s.key, routeIndex: s.routeIndex, count: s.count, interval: s.interval })),
-      routes: tpl.routes, flags: {}, waveId: 'act1autochess_03',
+      battleId: 'lo1',
+      fieldId: 'n:p1',
+      kind: 'normal',
+      seed: 90210,
+      modeId: 'mode_multi_normal',
+      round: 3,
+      stageId: 'act2autochess_m01',
+      timeLimit: 110,
+      players: [
+        {
+          playerId: 'p1',
+          seat: 0,
+          side: 'L',
+          colOffset: 0,
+          bonds: {},
+          playerEffects: [],
+          units: [
+            { uid: 1, chessId: 'chess_char_1_01_a', row: 10, col: 5, dir: 'RIGHT', skillIndex: 0 },
+            { uid: 2, chessId: 'chess_char_1_02_a', row: 10, col: 8, dir: 'RIGHT', skillIndex: 0 },
+            {
+              uid: 3,
+              chessId: 'chess_char_6_11_b',
+              row: 11,
+              col: 4,
+              dir: 'RIGHT',
+              skillIndex: 1,
+              moduleId: 'uniequip_003_mlyss',
+            },
+            { uid: 4, kind: 'token', tokenId: 'token_10030_mlyss_wtrman', ownerUid: 3, row: 12, col: 6 },
+          ],
+        },
+      ],
+      spawns: tpl.spawns
+        .filter((s) => !s.action && !s.slot)
+        .map((s) => ({
+          time: s.time,
+          enemyKey: s.key,
+          routeIndex: s.routeIndex,
+          count: s.count,
+          interval: s.interval,
+        })),
+      routes: tpl.routes,
+      flags: {},
+      waveId: 'act1autochess_03',
     });
     const nb = createBattleFromSpec(spec, new DataSource(ds.raw, null), { quiet: true, recordEvents: false });
     const nodeUnits = nb.allyUnits.map((u) => [u.uid, u.def.skill?.id ?? null, u.base.maxHp, u.base.atk]);
@@ -53,7 +88,9 @@ describe('operator loadouts in the browser sim', { skip }, () => {
     const page = await browser.newPage();
     const problems = [];
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400 && !/favicon/.test(r.url())) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.goto(`http://127.0.0.1:${srv.port}/sim/spec.js`);
     const out = await page.evaluate(async (s) => {
       const { loadBrowserSim } = await import('/js/battle/runner.js');

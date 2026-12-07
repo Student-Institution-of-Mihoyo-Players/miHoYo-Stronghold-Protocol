@@ -7,7 +7,20 @@ import { getDefaultSource } from '../../server/sim/simdata.js';
 import { UF } from '../../shared/constants.js';
 
 const approx = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
-const RANGE3 = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [-1, 0], [-1, 1], [-1, 2], [-1, 3]];
+const RANGE3 = [
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [1, 3],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-1, 3],
+];
 const dummy = (o = {}) => enemyRec({ key: 'enemy_dummy', hp: 1e7, speed: 0, ...o });
 
 test('deployment duration: synchronous start, one charge, countdown, carry and fresh redeployment', () => {
@@ -15,17 +28,33 @@ test('deployment duration: synchronous start, one charge, countdown, carry and f
     const order = [];
     const h = makeBattle({
       defs: { chess: { t_deploy: sniperWith({ spCost: 0 }, { id: 't_deploy' }) } },
-      units: [{ chessId: 't_deploy', row: 10, col: 4, carryState }], timeLimit: 120,
-      kits: { t_deploy: () => ({ skill: {
-        kind: 'duration', activateOnDeploy: true, duration: 4, spCost: 0, spType: 'none', trigger: 'NEVER', mods: { atkPct: 1 },
-      } }) },
+      units: [{ chessId: 't_deploy', row: 10, col: 4, carryState }],
+      timeLimit: 120,
+      kits: {
+        t_deploy: () => ({
+          skill: {
+            kind: 'duration',
+            activateOnDeploy: true,
+            duration: 4,
+            spCost: 0,
+            spType: 'none',
+            trigger: 'NEVER',
+            mods: { atkPct: 1 },
+          },
+        }),
+      },
       setup(b) {
-        for (const name of ['skillStart', 'deploy']) b.on(name, (c) => order.push([name, c.reason, c.unit.skill.timeLeft]));
+        for (const name of ['skillStart', 'deploy'])
+          b.on(name, (c) => order.push([name, c.reason, c.unit.skill.timeLeft]));
       },
     });
     h.b.start();
-    const u = h.unit('t_deploy'), sk = u.skill;
-    assert.deepEqual(order, [['skillStart', 'deploy', 4], ['deploy', undefined, 4]]);
+    const u = h.unit('t_deploy'),
+      sk = u.skill;
+    assert.deepEqual(order, [
+      ['skillStart', 'deploy', 4],
+      ['deploy', undefined, 4],
+    ]);
     assert.equal(sk.active, true);
     assert.equal(sk.activations, 1);
     assert.equal(sk.charges, 0);
@@ -45,7 +74,10 @@ test('deployment duration: synchronous start, one charge, countdown, carry and f
     approx(u.s.atk, 100);
     assert.ok(!(tuple()[7] & UF.SKILL));
     assert.deepEqual(tuple().slice(5, 7), [0, 0]);
-    assert.deepEqual(h.hooksOf('skillEnd').map((c) => c.reason), ['duration']);
+    assert.deepEqual(
+      h.hooksOf('skillEnd').map((c) => c.reason),
+      ['duration'],
+    );
     assert.equal(sk.gainSp(100, 'talent'), 0);
     h.run(5);
     assert.equal(sk.activations, 1);
@@ -64,44 +96,83 @@ test('deployment duration: early retreat/death cleans effects and leaves no stal
     const h = makeBattle({
       defs: { chess: { t_deploy: sniperWith({ spCost: 0 }, { id: 't_deploy' }) } },
       units: [{ chessId: 't_deploy', row: 10, col: 4 }],
-      kits: { t_deploy: () => ({ skill: {
-        kind: 'duration', activateOnDeploy: true, duration: 4, spCost: 0, spType: 'none', trigger: 'NEVER', mods: { aspd: 50 },
-      } }) },
+      kits: {
+        t_deploy: () => ({
+          skill: {
+            kind: 'duration',
+            activateOnDeploy: true,
+            duration: 4,
+            spCost: 0,
+            spType: 'none',
+            trigger: 'NEVER',
+            mods: { aspd: 50 },
+          },
+        }),
+      },
     });
     const u = h.unit('t_deploy');
     h.run(1);
     h.b[remove](u);
     assert.equal(u.skill.active, false);
     approx(u.s.aspd, u.base.aspd);
-    assert.deepEqual(h.hooksOf('skillEnd').map((c) => c.reason), ['death']);
+    assert.deepEqual(
+      h.hooksOf('skillEnd').map((c) => c.reason),
+      ['death'],
+    );
     assert.ok(h.b.redeploy(u, { free: true }));
     h.run(3.1);
     assert.equal(u.skill.active, true, 'old deployment deadline does not end the new window');
     assert.equal(h.hooksOf('skillEnd').length, 1);
     h.run(1);
-    assert.deepEqual(h.hooksOf('skillEnd').map((c) => c.reason), ['death', 'duration']);
+    assert.deepEqual(
+      h.hooksOf('skillEnd').map((c) => c.reason),
+      ['death', 'duration'],
+    );
     assert.equal(u.skill.ready, false);
     h.invariants();
   }
 });
 
 function sniperWith(skill, o = {}) {
-  return chessRec({ id: 't_sn', profession: 'SNIPER', subProfessionId: 'closerange', stats: { atk: 100, bat: 1, ...(o.stats || {}) }, rangeGrid: RANGE3, skill, ...o });
+  return chessRec({
+    id: 't_sn',
+    profession: 'SNIPER',
+    subProfessionId: 'closerange',
+    stats: { atk: 100, bat: 1, ...(o.stats || {}) },
+    rangeGrid: RANGE3,
+    skill,
+    ...o,
+  });
 }
 
 test('generic timed passive: deployment window owns stats and arts hits without reinterpreting passive proc parameters; permanent passive stays on', () => {
   const h = makeBattle({
-    defs: { chess: {
-      t_sn: sniperWith({ skillType: 'PASSIVE', duration: 0, spCost: 0,
-        description: '部署后在4秒内攻击力+100%，攻击造成法术伤害',
-        bb: { atk: 1, duration: 4, max_target: 2, 'attack@cold': 1, ability_range_forward_extend: 1 } }),
-      t_p: sniperWith({ skillType: 'PASSIVE', duration: 0, spCost: 0, description: '攻击力+100%', bb: { atk: 1, duration: 4 } }, { id: 't_p' }),
-    }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }, { chessId: 't_p', row: 12, col: 4 }],
-    content: 'generic', captureNoisy: true,
+    defs: {
+      chess: {
+        t_sn: sniperWith({
+          skillType: 'PASSIVE',
+          duration: 0,
+          spCost: 0,
+          description: '部署后在4秒内攻击力+100%，攻击造成法术伤害',
+          bb: { atk: 1, duration: 4, max_target: 2, 'attack@cold': 1, ability_range_forward_extend: 1 },
+        }),
+        t_p: sniperWith(
+          { skillType: 'PASSIVE', duration: 0, spCost: 0, description: '攻击力+100%', bb: { atk: 1, duration: 4 } },
+          { id: 't_p' },
+        ),
+      },
+      enemies: { enemy_dummy: dummy() },
+    },
+    units: [
+      { chessId: 't_sn', row: 10, col: 4 },
+      { chessId: 't_p', row: 12, col: 4 },
+    ],
+    content: 'generic',
+    captureNoisy: true,
   });
   h.b.start();
-  const u = h.unit('t_sn'), p = h.unit('t_p');
+  const u = h.unit('t_sn'),
+    p = h.unit('t_p');
   assert.equal(u.skill.kind, 'duration');
   assert.equal(u.skill.activations, 1);
   assert.equal(u.skill.ready, false);
@@ -112,8 +183,18 @@ test('generic timed passive: deployment window owns stats and arts hits without 
   approx(u.s.atk, 200);
   const hits = h.hooksOf('damaged').filter((c) => c.source === u);
   assert.ok(hits.length && hits.every((c) => c.type === 'arts'));
-  assert.equal(new Set(hits.map((c) => c.target)).size, 1, 'passive max_target does not turn normal attacks into multi-target attacks');
-  assert.deepEqual(h.snapshot().units.find((t) => t[0] === u.id).slice(5, 7), [2, 4]);
+  assert.equal(
+    new Set(hits.map((c) => c.target)).size,
+    1,
+    'passive max_target does not turn normal attacks into multi-target attacks',
+  );
+  assert.deepEqual(
+    h
+      .snapshot()
+      .units.find((t) => t[0] === u.id)
+      .slice(5, 7),
+    [2, 4],
+  );
   h.run(2.1);
   assert.equal(u.skill.active, false);
   assert.equal(u.skill.charges, 0);
@@ -122,8 +203,11 @@ test('generic timed passive: deployment window owns stats and arts hits without 
   h.run(2);
   const late = h.hooksOf('damaged').filter((c) => c.source === u && c.t > 4.5);
   assert.ok(late.length && late.every((c) => c.type === 'phys'));
-  assert.equal(h.hooksOf('statusApplied').filter((c) => c.source === u && c.status === 'cold').length, 0,
-    'passive proc parameters do not become attack statuses');
+  assert.equal(
+    h.hooksOf('statusApplied').filter((c) => c.source === u && c.status === 'cold').length,
+    0,
+    'passive proc parameters do not become attack statuses',
+  );
   assert.equal(p.skill.kind, 'passive');
   assert.equal(p.skill.active, true);
   approx(p.s.atk, 200);
@@ -135,7 +219,9 @@ test('generic 宴 S2: real normal/elite descriptions convert damage to arts only
   for (const id of ['chess_char_1_18_a', 'chess_char_1_18_b']) {
     const index = ds.rawChess(id).skills.find((s) => s.skillId === 'skchr_utage_2').index;
     const h = makeBattle({
-      content: 'generic', timeLimit: 40, captureNoisy: true,
+      content: 'generic',
+      timeLimit: 40,
+      captureNoisy: true,
       units: [{ chessId: id, skillIndex: index, row: 10, col: 4 }],
       defs: { enemies: { enemy_dummy: dummy({ atk: 0 }) } },
     });
@@ -160,8 +246,12 @@ test('generic 宴 S2: real normal/elite descriptions convert damage to arts only
 
 test('SP: time regen, starts at initSp, capped at cost; DEFAULT waits for an enemy in the initial range', () => {
   const h = makeBattle({
-    defs: { chess: { t_sn: sniperWith({ spCost: 5, initSp: 2, duration: 3, bb: { atk: 1 } }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic',
+    defs: {
+      chess: { t_sn: sniperWith({ spCost: 5, initSp: 2, duration: 3, bb: { atk: 1 } }) },
+      enemies: { enemy_dummy: dummy() },
+    },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
   });
   h.step();
   const u = h.unit('t_sn');
@@ -183,7 +273,10 @@ test('SP: time regen, starts at initSp, capped at cost; DEFAULT waits for an ene
   approx(u.s.atk, 100);
   assert.equal(h.hooksOf('skillStart').length, 1);
   assert.equal(h.hooksOf('skillEnd').length, 1);
-  assert.deepEqual(h.eventsOf('skill').map((e) => e[2]), [1, 0]);
+  assert.deepEqual(
+    h.eventsOf('skill').map((e) => e[2]),
+    [1, 0],
+  );
 });
 
 test('SP types: attack (+1 per attack) and hurt (+1 per hit taken)', () => {
@@ -191,18 +284,28 @@ test('SP types: attack (+1 per attack) and hurt (+1 per hit taken)', () => {
     defs: {
       chess: {
         t_sn: sniperWith({ spType: 'INCREASE_WHEN_ATTACK', spCost: 100, initSp: 0, duration: 3 }),
-        t_tank: chessRec({ id: 't_tank', profession: 'TANK', stats: { atk: 0, maxHp: 1e6, blockCnt: 3 }, skill: { spType: 'INCREASE_WHEN_TAKEN_DAMAGE', spCost: 100, initSp: 0, duration: 3 } }),
+        t_tank: chessRec({
+          id: 't_tank',
+          profession: 'TANK',
+          stats: { atk: 0, maxHp: 1e6, blockCnt: 3 },
+          skill: { spType: 'INCREASE_WHEN_TAKEN_DAMAGE', spCost: 100, initSp: 0, duration: 3 },
+        }),
       },
       enemies: { enemy_dummy: dummy({ atk: 10, bat: 1 }) },
     },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }, { chessId: 't_tank', row: 9, col: 6 }],
-    enemies: [{ key: 'enemy_dummy', pos: [9, 6] }], content: 'generic',
+    units: [
+      { chessId: 't_sn', row: 10, col: 4 },
+      { chessId: 't_tank', row: 9, col: 6 },
+    ],
+    enemies: [{ key: 'enemy_dummy', pos: [9, 6] }],
+    content: 'generic',
   });
   h.run(0.2);
   const e = h.enemy('enemy_dummy');
   assert.equal(e.blockedBy, h.unit('t_tank'));
   h.run(4.9);
-  const sn = h.unit('t_sn'), tank = h.unit('t_tank');
+  const sn = h.unit('t_sn'),
+    tank = h.unit('t_tank');
   assert.equal(sn.skill.sp, sn.stats.attacks);
   assert.ok(tank.skill.sp >= 4 && tank.skill.sp === Math.round(tank.skill.sp), `hurt sp ${tank.skill.sp}`);
 });
@@ -211,14 +314,40 @@ test('trigger TAKE_DAMAGE fires on the first hit once ready; SP_FULL fires immed
   const h = makeBattle({
     defs: {
       chess: {
-        t_tank: chessRec({ id: 't_tank', profession: 'TANK', stats: { atk: 0, maxHp: 1e6, blockCnt: 3 }, skill: { spCost: 1, initSp: 1, duration: 2, trigger: { rule: 'TAKE_DAMAGE' } } }),
-        t_bard: chessRec({ id: 't_bard', profession: 'SUPPORT', subProfessionId: 'bard', skill: { spCost: 1, initSp: 1, duration: 2, trigger: { rule: 'ALWAYS' } } }),
-        t_ph: chessRec({ id: 't_ph', profession: 'CASTER', subProfessionId: 'phalanx', attackKind: 'none', rangeGrid: [[0, 0], [0, 1], [0, 2]], skill: { spCost: 2, initSp: 0, duration: 2, trigger: { rule: 'SEARCH' } } }),
+        t_tank: chessRec({
+          id: 't_tank',
+          profession: 'TANK',
+          stats: { atk: 0, maxHp: 1e6, blockCnt: 3 },
+          skill: { spCost: 1, initSp: 1, duration: 2, trigger: { rule: 'TAKE_DAMAGE' } },
+        }),
+        t_bard: chessRec({
+          id: 't_bard',
+          profession: 'SUPPORT',
+          subProfessionId: 'bard',
+          skill: { spCost: 1, initSp: 1, duration: 2, trigger: { rule: 'ALWAYS' } },
+        }),
+        t_ph: chessRec({
+          id: 't_ph',
+          profession: 'CASTER',
+          subProfessionId: 'phalanx',
+          attackKind: 'none',
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+          ],
+          skill: { spCost: 2, initSp: 0, duration: 2, trigger: { rule: 'SEARCH' } },
+        }),
       },
       enemies: { enemy_dummy: dummy({ atk: 10, bat: 1 }) },
     },
-    units: [{ chessId: 't_tank', row: 9, col: 6 }, { chessId: 't_bard', row: 12, col: 3 }, { chessId: 't_ph', row: 11, col: 3 }],
-    content: 'generic', autoFinish: false,
+    units: [
+      { chessId: 't_tank', row: 9, col: 6 },
+      { chessId: 't_bard', row: 12, col: 3 },
+      { chessId: 't_ph', row: 11, col: 3 },
+    ],
+    content: 'generic',
+    autoFinish: false,
   });
   h.run(0.1);
   assert.equal(h.unit('t_bard').skill.activations, 1, 'SP_FULL');
@@ -240,13 +369,31 @@ test('trigger CUSTOM_RANGE uses the custom grid; unknown rules fall back to DEFA
   const h = makeBattle({
     defs: {
       chess: {
-        t_cr: sniperWith({ spCost: 1, initSp: 1, duration: 2, trigger: { rule: 'CUSTOM_RANGE', customRangeGrid: [[0, 0], [0, 1]] } }, { id: 't_cr' }),
+        t_cr: sniperWith(
+          {
+            spCost: 1,
+            initSp: 1,
+            duration: 2,
+            trigger: {
+              rule: 'CUSTOM_RANGE',
+              customRangeGrid: [
+                [0, 0],
+                [0, 1],
+              ],
+            },
+          },
+          { id: 't_cr' },
+        ),
         t_unk: sniperWith({ spCost: 1, initSp: 1, duration: 2, trigger: { rule: 'MLYSS_WTRMAN' } }, { id: 't_unk' }),
       },
       enemies: { enemy_dummy: dummy() },
     },
-    units: [{ chessId: 't_cr', row: 10, col: 4 }, { chessId: 't_unk', row: 12, col: 4 }],
-    enemies: [{ key: 'enemy_dummy', pos: [10, 7] }], content: 'generic',
+    units: [
+      { chessId: 't_cr', row: 10, col: 4 },
+      { chessId: 't_unk', row: 12, col: 4 },
+    ],
+    enemies: [{ key: 'enemy_dummy', pos: [10, 7] }],
+    content: 'generic',
   });
   h.run(1);
   assert.equal(h.unit('t_cr').skill.activations, 0, 'enemy in attack range but outside the custom grid');
@@ -261,8 +408,21 @@ test('trigger CUSTOM_RANGE uses the custom grid; unknown rules fall back to DEFA
 
 test('ammo skills end when ammo runs out; ammoUsed fires per shot; no SP gain while active', () => {
   const h = makeBattle({
-    defs: { chess: { t_sn: sniperWith({ durationType: 'AMMO', duration: 0, spCost: 5, initSp: 5, bb: { atk: 0.5, 'attack@trigger_time': 4 } }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], enemies: [{ key: 'enemy_dummy', pos: [10, 6] }], content: 'generic',
+    defs: {
+      chess: {
+        t_sn: sniperWith({
+          durationType: 'AMMO',
+          duration: 0,
+          spCost: 5,
+          initSp: 5,
+          bb: { atk: 0.5, 'attack@trigger_time': 4 },
+        }),
+      },
+      enemies: { enemy_dummy: dummy() },
+    },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_dummy', pos: [10, 6] }],
+    content: 'generic',
     hooks: ['ammoUsed', 'skillStart', 'skillEnd'],
   });
   h.run(0.1);
@@ -271,15 +431,23 @@ test('ammo skills end when ammo runs out; ammoUsed fires per shot; no SP gain wh
   assert.equal(u.skill.active, true);
   h.run(3.1);
   assert.equal(u.skill.active, false);
-  assert.deepEqual(h.hooksOf('ammoUsed').map((c) => c.left), [3, 2, 1, 0]);
+  assert.deepEqual(
+    h.hooksOf('ammoUsed').map((c) => c.left),
+    [3, 2, 1, 0],
+  );
   assert.equal(h.hooksOf('skillEnd').length, 1);
   assert.equal(h.hooksOf('skillEnd')[0].reason, 'ammo');
 });
 
 test('charges accumulate up to maxCharges and are spent one per cast, 3 s apart (the automatic operation cooldown)', () => {
   const h = makeBattle({
-    defs: { chess: { t_sn: sniperWith({ duration: 0, spCost: 2, initSp: 0, maxChargeTime: 3, bb: { atk_scale: 3 } }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic', autoFinish: false,
+    defs: {
+      chess: { t_sn: sniperWith({ duration: 0, spCost: 2, initSp: 0, maxChargeTime: 3, bb: { atk_scale: 3 } }) },
+      enemies: { enemy_dummy: dummy() },
+    },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
   });
   h.run(7);
   const u = h.unit('t_sn');
@@ -300,9 +468,17 @@ test('charges accumulate up to maxCharges and are spent one per cast, 3 s apart 
 
 test('instant skills with an attack override apply to exactly one attack', () => {
   const h = makeBattle({
-    defs: { chess: { t_sn: sniperWith({ duration: 0, spCost: 100, initSp: 100, bb: { atk_scale: 5 } }, { stats: { atk: 100 } }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], enemies: [{ key: 'enemy_dummy', pos: [10, 5] }], content: 'generic',
-    captureNoisy: true, hooks: ['damaged', 'skillStart', 'skillEnd'],
+    defs: {
+      chess: {
+        t_sn: sniperWith({ duration: 0, spCost: 100, initSp: 100, bb: { atk_scale: 5 } }, { stats: { atk: 100 } }),
+      },
+      enemies: { enemy_dummy: dummy() },
+    },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+    content: 'generic',
+    captureNoisy: true,
+    hooks: ['damaged', 'skillStart', 'skillEnd'],
   });
   h.run(2.2);
   const dmgs = h.hooksOf('damaged').map((c) => Math.round(c.amount));
@@ -315,11 +491,16 @@ test('SkillSpec from a kit: mods, targeting override, attack override, onStart/o
   const h = makeBattle({
     defs: { chess: { t_sn: sniperWith({ spCost: 1, initSp: 1, duration: 2 }) }, enemies: { enemy_dummy: dummy() } },
     units: [{ chessId: 't_sn', row: 10, col: 4 }],
-    enemies: [{ key: 'enemy_dummy', pos: [10, 6] }, { key: 'enemy_dummy', pos: [11, 6] }, { key: 'enemy_dummy', pos: [9, 6] }],
+    enemies: [
+      { key: 'enemy_dummy', pos: [10, 6] },
+      { key: 'enemy_dummy', pos: [11, 6] },
+      { key: 'enemy_dummy', pos: [9, 6] },
+    ],
     kits: {
       t_sn: (bb) => ({
         skill: {
-          kind: 'duration', duration: 2,
+          kind: 'duration',
+          duration: 2,
           mods: { aspd: 100 },
           targeting: { maxTargets: 3 },
           attack: { atkScale: 2, dmgType: 'arts', onHit: (c) => log.push(['hit', c.target.id]) },
@@ -335,8 +516,14 @@ test('SkillSpec from a kit: mods, targeting override, attack override, onStart/o
   const hits = log.filter((x) => x[0] === 'hit');
   assert.equal(new Set(hits.map((x) => x[1])).size, 3, 'hits 3 targets while active');
   h.run(2);
-  assert.deepEqual(log.find((x) => x[0] === 'start'), ['start', 2]);
-  assert.deepEqual(log.find((x) => x[0] === 'end'), ['end', 'duration']);
+  assert.deepEqual(
+    log.find((x) => x[0] === 'start'),
+    ['start', 2],
+  );
+  assert.deepEqual(
+    log.find((x) => x[0] === 'end'),
+    ['end', 'duration'],
+  );
   assert.equal(u.s.aspd, 100);
 });
 
@@ -344,14 +531,25 @@ test('passive and toggle kinds; carryState restores hp/sp, never a running skill
   const h = makeBattle({
     defs: {
       chess: {
-        t_p: sniperWith({ skillType: 'PASSIVE', durationType: 'NONE', duration: -1, spCost: 0, bb: { atk: 1 } }, { id: 't_p' }),
-        t_t: sniperWith({ duration: -1, spCost: 3, initSp: 3, bb: { attack_speed: 50 }, desc: '攻击速度+50；持续时间无限' }, { id: 't_t' }),
+        t_p: sniperWith(
+          { skillType: 'PASSIVE', durationType: 'NONE', duration: -1, spCost: 0, bb: { atk: 1 } },
+          { id: 't_p' },
+        ),
+        t_t: sniperWith(
+          { duration: -1, spCost: 3, initSp: 3, bb: { attack_speed: 50 }, desc: '攻击速度+50；持续时间无限' },
+          { id: 't_t' },
+        ),
         t_c: sniperWith({ duration: 10, spCost: 10, initSp: 0, bb: { atk: 1 } }, { id: 't_c' }),
       },
       enemies: { enemy_dummy: dummy() },
     },
-    units: [{ chessId: 't_p', row: 10, col: 4 }, { chessId: 't_t', row: 11, col: 4 }, { chessId: 't_c', row: 12, col: 4, carryState: { hpPct: 0.5, sp: 10, skillActive: true } }],
-    enemies: [{ key: 'enemy_dummy', pos: [11, 6] }], content: 'generic',
+    units: [
+      { chessId: 't_p', row: 10, col: 4 },
+      { chessId: 't_t', row: 11, col: 4 },
+      { chessId: 't_c', row: 12, col: 4, carryState: { hpPct: 0.5, sp: 10, skillActive: true } },
+    ],
+    enemies: [{ key: 'enemy_dummy', pos: [11, 6] }],
+    content: 'generic',
   });
   h.run(0.1);
   assert.equal(h.unit('t_p').skill.kind, 'passive');
@@ -364,7 +562,8 @@ test('passive and toggle kinds; carryState restores hp/sp, never a running skill
   assert.ok(c.skill.activations >= 1);
   const h2 = makeBattle({
     defs: { chess: { t_c: sniperWith({ duration: 10, spCost: 10, initSp: 0, bb: { atk: 1 } }, { id: 't_c' }) } },
-    units: [{ chessId: 't_c', row: 12, col: 4, carryState: { hpPct: 0.5, sp: 10, skillActive: true } }], content: 'generic',
+    units: [{ chessId: 't_c', row: 12, col: 4, carryState: { hpPct: 0.5, sp: 10, skillActive: true } }],
+    content: 'generic',
   });
   h2.step();
   const c2 = h2.unit('t_c');
@@ -383,7 +582,10 @@ test('generic kit maps blackboards of every real chess to a sane SkillSpec', () 
     if (!c || !c.skill) continue;
     const spec = genericSkillSpec(c.skill, c.skill.bb);
     assert.ok(spec, id);
-    assert.ok(['duration', 'ammo', 'instant', 'charges', 'passive', 'toggle'].includes(spec.kind), `${id} kind ${spec.kind}`);
+    assert.ok(
+      ['duration', 'ammo', 'instant', 'charges', 'passive', 'toggle'].includes(spec.kind),
+      `${id} kind ${spec.kind}`,
+    );
     if (spec.kind === 'ammo') assert.ok(spec.ammo >= 1, `${id} ammo`);
     if (spec.kind === 'duration') assert.ok(spec.duration > 0, `${id} duration`);
     for (const [k, v] of Object.entries(spec.mods || {})) assert.ok(Number.isFinite(v), `${id} mod ${k}=${v}`);
@@ -391,12 +593,22 @@ test('generic kit maps blackboards of every real chess to a sane SkillSpec', () 
   }
   assert.ok(kinds.duration > 50 && kinds.ammo > 5, JSON.stringify(kinds));
   // explicit mapping check
-  const spec = genericSkillSpec({ id: 's', skillType: 'MANUAL', durationType: 'AMMO', duration: 0, spCost: 20, maxCharges: 1, bb: {} }, { atk: 0.8, base_attack_time: -0.3, 'attack@trigger_time': 14 });
+  const spec = genericSkillSpec(
+    { id: 's', skillType: 'MANUAL', durationType: 'AMMO', duration: 0, spCost: 20, maxCharges: 1, bb: {} },
+    { atk: 0.8, base_attack_time: -0.3, 'attack@trigger_time': 14 },
+  );
   assert.equal(spec.kind, 'ammo');
   assert.equal(spec.ammo, 14);
   assert.deepEqual(spec.mods, { atkPct: 0.8, batPct: -0.3 });
-  assert.equal(genericKind({ skillType: 'MANUAL', durationType: 'NONE', duration: 0, spCost: 5, maxCharges: 2 }), 'charges');
-  assert.equal(genericKind({ skillType: 'AUTO', durationType: 'NONE', duration: 0, spCost: 0, maxCharges: 1 }), 'passive', 'free skill = always on');
+  assert.equal(
+    genericKind({ skillType: 'MANUAL', durationType: 'NONE', duration: 0, spCost: 5, maxCharges: 2 }),
+    'charges',
+  );
+  assert.equal(
+    genericKind({ skillType: 'AUTO', durationType: 'NONE', duration: 0, spCost: 0, maxCharges: 1 }),
+    'passive',
+    'free skill = always on',
+  );
 });
 
 test('generic kit heuristics: self-stun after skill, on-hit statuses, displacement direction', () => {
@@ -411,7 +623,9 @@ test('generic kit heuristics: self-stun after skill, on-hit statuses, displaceme
   assert.equal(typeof t.attack.onHit, 'function');
   const h = makeBattle({
     defs: { enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 'chess_char_2_07_a', row: 9, col: 5 }], enemies: [{ key: 'enemy_dummy', pos: [9, 6] }], content: 'generic',
+    units: [{ chessId: 'chess_char_2_07_a', row: 9, col: 5 }],
+    enemies: [{ key: 'enemy_dummy', pos: [9, 6] }],
+    content: 'generic',
   });
   const u = h.unit('chess_char_2_07_a');
   h.runUntil(() => u.skill.activations > 0, 60);
@@ -424,8 +638,12 @@ test('generic kit heuristics: self-stun after skill, on-hit statuses, displaceme
 test('spCostMul changes (绝技-style) keep SP within bounds and convert overflow into a charge', () => {
   const h = makeBattle({
     defs: { chess: { t_sn: sniperWith({ spCost: 10, initSp: 8, duration: 3 }) } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic',
-    setup: (b) => b.on('battleStart', () => { for (const u of b.allyUnits) if (u.skill) u.skill.spCostMul = 0.7; }),
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    setup: (b) =>
+      b.on('battleStart', () => {
+        for (const u of b.allyUnits) if (u.skill) u.skill.spCostMul = 0.7;
+      }),
   });
   h.step(2);
   const u = h.unit('t_sn');
@@ -439,27 +657,51 @@ test('a deploy-time passive fires the skill animation window; a deploy-timed ski
   // client got no 'skill' event and never played the clip the manifest carries (player report follow-up). The window is
   // the same one an instant cast uses: on at the deployment, off 0.5 s later (SKILL_ANIM_WINDOW), the passive itself
   // staying active (it never ends before the unit does).
-  const h = makeBattle({ units: [{ chessId: 'chess_char_3_04_a', row: 10, col: 6 }], autoFinish: false, timeLimit: 30 });
+  const h = makeBattle({
+    units: [{ chessId: 'chess_char_3_04_a', row: 10, col: 6 }],
+    autoFinish: false,
+    timeLimit: 30,
+  });
   h.run(0.2);
   const u = h.unit('chess_char_3_04_a');
   assert.equal(u.skill.kind, 'passive');
   assert.equal(u.skill.active, true, 'the passive is active from the deployment');
-  assert.deepEqual(h.eventsOf('skill').map((e) => e[2]), [1], 'the window opens at the deployment');
+  assert.deepEqual(
+    h.eventsOf('skill').map((e) => e[2]),
+    [1],
+    'the window opens at the deployment',
+  );
   assert.ok(u.skillAnimUntil > h.b.time, 'skillAnimUntil drives ANIM.SKILL on the client');
   h.run(0.6);
-  assert.deepEqual(h.eventsOf('skill').map((e) => e[2]), [1, 0], 'and closes 0.5 s later');
+  assert.deepEqual(
+    h.eventsOf('skill').map((e) => e[2]),
+    [1, 0],
+    'and closes 0.5 s later',
+  );
   assert.equal(u.skill.active, true, 'the passive itself never ends');
 
   // a deploy-timed skill (缄默德克萨斯 S2 阵雨连绵, 8 s) is a real duration skill since PR #109: on at the deployment
   // (its own skill event, no 0.5 s window), off when the duration runs out, not ready again in that deployment
-  const t = makeBattle({ units: [{ chessId: 'chess_char_4_16_a', row: 10, col: 6, skillIndex: 1 }], autoFinish: false, timeLimit: 30 });
+  const t = makeBattle({
+    units: [{ chessId: 'chess_char_4_16_a', row: 10, col: 6, skillIndex: 1 }],
+    autoFinish: false,
+    timeLimit: 30,
+  });
   t.run(0.6);
   const tx = t.unit('chess_char_4_16_a');
   assert.equal(tx.skill.kind, 'duration');
   assert.equal(tx.skill.active, true);
-  assert.deepEqual(t.eventsOf('skill').map((e) => e[2]), [1], 'on at the deployment');
+  assert.deepEqual(
+    t.eventsOf('skill').map((e) => e[2]),
+    [1],
+    'on at the deployment',
+  );
   t.run(12);
   assert.equal(tx.skill.active, false, 'the duration ran out');
-  assert.deepEqual(t.eventsOf('skill').map((e) => e[2]), [1, 0], 'and the skill ended');
+  assert.deepEqual(
+    t.eventsOf('skill').map((e) => e[2]),
+    [1, 0],
+    'and the skill ended',
+  );
   assert.equal(tx.skill.ready, false, 'one charge per deployment');
 });

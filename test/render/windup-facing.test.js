@@ -25,23 +25,38 @@ const cam = () => presetCamera('prep', { width: 1280, height: 720 });
 
 function store() {
   const entry = {
-    skel: '/s/front.skel', atlas: '/s/front.atlas',
+    skel: '/s/front.skel',
+    atlas: '/s/front.atlas',
     anims: { idle: 'Idle', attack: { loop: 'Attack' }, move: { loop: 'Move' }, die: 'Die' },
-    animations: { Idle: 2, Attack: 1, Move: 1, Die: 0.9 }, hits: { Attack: [0.467] },
+    animations: { Idle: 2, Attack: 1, Move: 1, Die: 0.9 },
+    hits: { Attack: [0.467] },
   };
   return {
-    picture: () => null, image: async () => null, hasBack: () => false,
+    picture: () => null,
+    image: async () => null,
+    hasBack: () => false,
     spineEntry: () => entry,
-    spine: { acquire: async () => ({ animations: [{ name: 'Idle' }, { name: 'Attack' }, { name: 'Move' }, { name: 'Die' }] }), release() {} },
+    spine: {
+      acquire: async () => ({ animations: [{ name: 'Idle' }, { name: 'Attack' }, { name: 'Move' }, { name: 'Die' }] }),
+      release() {},
+    },
   };
 }
 
 async function unit(info) {
   const ctx = fakeViewCtx(fake.P, { assets: store(), cam });
   const v = new UnitView(ctx, {
-    id: 1, side: 'enemy', kind: 'enemy', defId: 'enemy_1006_shield', x: 5, y: 12, maxHp: 100, ...info,
+    id: 1,
+    side: 'enemy',
+    kind: 'enemy',
+    defId: 'enemy_1006_shield',
+    x: 5,
+    y: 12,
+    maxHp: 100,
+    ...info,
   });
-  await tick(); await tick();
+  await tick();
+  await tick();
   assert.ok(v.spineReady && v.actor, 'spine actor built');
   return v;
 }
@@ -106,10 +121,10 @@ test('a mirrored enemy model still flips from the same visFacing the attack uses
   v.sync(stand(5, -1));
   assert.equal(v.windUp(0.2, 'none', null, 1, { x: 8, y: 12 }), true);
   assert.equal(v.visFacing, 1);
-  assert.equal(v.modelFlip(), -1, 'mirrorX still mirrors the draw; the facing sign is the attack\'s');
+  assert.equal(v.modelFlip(), -1, "mirrorX still mirrors the draw; the facing sign is the attack's");
 });
 
-test('the look-ahead passes the queued attack\'s target view into windUp and castStart', async () => {
+test("the look-ahead passes the queued attack's target view into windUp and castStart", async () => {
   const { createWindUpLookahead } = await import('../../public/js/render/app/windup.js');
   const calls = [];
   const casts = [];
@@ -120,9 +135,14 @@ test('the look-ahead passes the queued attack\'s target view into windUp and cas
     },
   };
   const blocker = { id: 2, x: 8, y: 12 };
-  const views = new Map([[1, enemy], [2, blocker]]);
+  const views = new Map([
+    [1, enemy],
+    [2, blocker],
+  ]);
   const la = createWindUpLookahead({
-    views, woundUp: new WeakSet(), castStart: (v, tv) => casts.push(tv),
+    views,
+    woundUp: new WeakSet(),
+    castStart: (v, tv) => casts.push(tv),
   });
   const atk = ['atk', 1, 2, 'none'];
   const queue = {

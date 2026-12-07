@@ -39,10 +39,12 @@ export function rawClient({ port, host = '127.0.0.1', extensions = 'permessage-d
       let off = 2;
       if (len === 126) {
         if (buf.length < 4) return undefined;
-        len = buf.readUInt16BE(2); off = 4;
+        len = buf.readUInt16BE(2);
+        off = 4;
       } else if (len === 127) {
         if (buf.length < 10) return undefined;
-        len = Number(buf.readBigUInt64BE(2)); off = 10;
+        len = Number(buf.readBigUInt64BE(2));
+        off = 10;
       }
       const masked = (b1 & 0x80) !== 0;
       const maskLen = masked ? 4 : 0;
@@ -59,8 +61,14 @@ export function rawClient({ port, host = '127.0.0.1', extensions = 'permessage-d
       if (!fin) throw new Error('fragmented frame: the server is expected to send whole messages');
       // control frames are answered / dropped here, never handed to `next()`: a heartbeat ping must not look like a
       // message to a test that counts frames
-      if (opcode === 0x8) { socket.end(); return null; }
-      if (opcode === 0x9) { socket.write(framed(0x0a, payload)); return null; } // pong
+      if (opcode === 0x8) {
+        socket.end();
+        return null;
+      }
+      if (opcode === 0x9) {
+        socket.write(framed(0x0a, payload));
+        return null;
+      } // pong
       if (opcode === 0xa) return null;
       if (opcode === 0x0 || opcode === 0x1) {
         let text;
@@ -88,8 +96,10 @@ export function rawClient({ port, host = '127.0.0.1', extensions = 'permessage-d
       const head = [];
       head.push(0x80 | opcode);
       if (payload.length < 126) head.push(0x80 | payload.length);
-      else if (payload.length < 65536) { head.push(0x80 | 126); head.push(payload.length >> 8, payload.length & 0xff); }
-      else {
+      else if (payload.length < 65536) {
+        head.push(0x80 | 126);
+        head.push(payload.length >> 8, payload.length & 0xff);
+      } else {
         head.push(0x80 | 127);
         const len = Buffer.alloc(8);
         len.writeBigUInt64BE(BigInt(payload.length));
@@ -102,16 +112,19 @@ export function rawClient({ port, host = '127.0.0.1', extensions = 'permessage-d
     };
 
     socket.on('connect', () => {
-      socket.write([
-        'GET /ws HTTP/1.1',
-        `Host: ${host}:${port}`,
-        'Upgrade: websocket',
-        'Connection: Upgrade',
-        `Sec-WebSocket-Key: ${key}`,
-        'Sec-WebSocket-Version: 13',
-        ...(extensions ? [`Sec-WebSocket-Extensions: ${extensions}`] : []),
-        '', '',
-      ].join('\r\n'));
+      socket.write(
+        [
+          'GET /ws HTTP/1.1',
+          `Host: ${host}:${port}`,
+          'Upgrade: websocket',
+          'Connection: Upgrade',
+          `Sec-WebSocket-Key: ${key}`,
+          'Sec-WebSocket-Version: 13',
+          ...(extensions ? [`Sec-WebSocket-Extensions: ${extensions}`] : []),
+          '',
+          '',
+        ].join('\r\n'),
+      );
     });
 
     let parsing = false;
@@ -122,11 +135,13 @@ export function rawClient({ port, host = '127.0.0.1', extensions = 'permessage-d
         for (;;) {
           const frame = await readFrame();
           if (frame === undefined) break; // the rest of the frame has not arrived yet
-          if (frame === null) continue;   // a control frame, answered above
+          if (frame === null) continue; // a control frame, answered above
           frames.push(frame);
           pump();
         }
-      } finally { parsing = false; }
+      } finally {
+        parsing = false;
+      }
     };
 
     socket.on('data', (chunk) => {
@@ -136,11 +151,19 @@ export function rawClient({ port, host = '127.0.0.1', extensions = 'permessage-d
         if (end < 0) return;
         response = buf.subarray(0, end).toString('latin1');
         buf = buf.subarray(end + 4);
-        if (!/^HTTP\/1\.1 101/.test(response)) { reject(new Error(`upgrade refused: ${response.split('\r\n')[0]}`)); return; }
+        if (!/^HTTP\/1\.1 101/.test(response)) {
+          reject(new Error(`upgrade refused: ${response.split('\r\n')[0]}`));
+          return;
+        }
         handshaken = true;
         resolve({
           response,
-          next() { return new Promise((res) => { if (frames.length) res(frames.shift()); else waiters.push(res); }); },
+          next() {
+            return new Promise((res) => {
+              if (frames.length) res(frames.shift());
+              else waiters.push(res);
+            });
+          },
           send: (text) => socket.write(framed(0x1, Buffer.from(text))),
           close: () => socket.destroy(),
         });

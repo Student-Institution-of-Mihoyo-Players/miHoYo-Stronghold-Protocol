@@ -7,7 +7,10 @@ const [input, output] = process.argv.slice(2);
 if (!input || !output) throw new Error('Usage: node export-skeleton.mjs <rig.json> <rig.skel>');
 const rig = JSON.parse(readFileSync(input, 'utf8'));
 assert.match(rig.skeleton.spine, /^3\.8/);
-assert.deepEqual(rig.skins.map(({ name }) => name), ['default']);
+assert.deepEqual(
+  rig.skins.map(({ name }) => name),
+  ['default'],
+);
 assert.equal(rig.path?.length ?? 0, 0);
 
 const chunks = [];
@@ -53,18 +56,41 @@ function index(values, value) {
   assert.ok(i >= 0, `Unknown Spine name: ${value}`);
   uint(i);
 }
-const bone = (name) => index(rig.bones.map((b) => b.name), name);
-const slot = (name) => index(rig.slots.map((s) => s.name), name);
-const attachment = (value) => value == null ? uint(0) : ref(value);
-const ik = (name) => index((rig.ik ?? []).map((constraint) => constraint.name), name);
+const bone = (name) =>
+  index(
+    rig.bones.map((b) => b.name),
+    name,
+  );
+const slot = (name) =>
+  index(
+    rig.slots.map((s) => s.name),
+    name,
+  );
+const attachment = (value) => (value == null ? uint(0) : ref(value));
+const ik = (name) =>
+  index(
+    (rig.ik ?? []).map((constraint) => constraint.name),
+    name,
+  );
 const boneTimelines = ['rotate', 'translate', 'scale', 'shear'];
 
 list(rig.bones, (b, i) => {
   string(b.name);
   if (i) bone(b.parent);
-  floats(b.rotation ?? 0, b.x ?? 0, b.y ?? 0, b.scaleX ?? 1, b.scaleY ?? 1,
-    b.shearX ?? 0, b.shearY ?? 0, b.length ?? 0);
-  index(['normal', 'onlyTranslation', 'noRotationOrReflection', 'noScale', 'noScaleOrReflection'], b.transform ?? 'normal');
+  floats(
+    b.rotation ?? 0,
+    b.x ?? 0,
+    b.y ?? 0,
+    b.scaleX ?? 1,
+    b.scaleY ?? 1,
+    b.shearX ?? 0,
+    b.shearY ?? 0,
+    b.length ?? 0,
+  );
+  index(
+    ['normal', 'onlyTranslation', 'noRotationOrReflection', 'noScale', 'noScaleOrReflection'],
+    b.transform ?? 'normal',
+  );
   byte(!!b.skin);
 });
 list(rig.slots, (s) => {
@@ -95,8 +121,18 @@ list(rig.transform ?? [], (c) => {
   bone(c.target);
   byte(!!c.local);
   byte(!!c.relative);
-  floats(c.rotation ?? 0, c.x ?? 0, c.y ?? 0, c.scaleX ?? 0, c.scaleY ?? 0, c.shearY ?? 0,
-    c.rotateMix ?? 1, c.translateMix ?? 1, c.scaleMix ?? 1, c.shearMix ?? 1);
+  floats(
+    c.rotation ?? 0,
+    c.x ?? 0,
+    c.y ?? 0,
+    c.scaleX ?? 0,
+    c.scaleY ?? 0,
+    c.shearY ?? 0,
+    c.rotateMix ?? 1,
+    c.translateMix ?? 1,
+    c.scaleMix ?? 1,
+    c.shearMix ?? 1,
+  );
 });
 uint(0); // Path constraints.
 function vertices(values, count) {
@@ -124,8 +160,7 @@ entries(rig.skins[0].attachments, (slotName, parts) => {
     if (!part.type || part.type === 'region') {
       byte(0);
       ref(part.path);
-      floats(part.rotation ?? 0, part.x ?? 0, part.y ?? 0, part.scaleX ?? 1, part.scaleY ?? 1,
-        part.width, part.height);
+      floats(part.rotation ?? 0, part.x ?? 0, part.y ?? 0, part.scaleX ?? 1, part.scaleY ?? 1, part.width, part.height);
       color(part.color);
       return;
     }

@@ -13,7 +13,22 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KIT_FILES, TIER_KITS, KITS, STANDIN_KIT_FILES, STANDIN_KITS, OPERATOR_KIT_FILES, OPERATOR_KITS, GENERIC_KIT_CHARS, KITTED_CHARS, VERSION_KIT_FILES, VERSION_KITS, DIY_BORROW_KIT_FILES, DIY_BORROW_KITS, DIY_BORROW_CHARS } from '../../server/sim/content/kits/index.js';
+import {
+  KIT_FILES,
+  TIER_KITS,
+  KITS,
+  STANDIN_KIT_FILES,
+  STANDIN_KITS,
+  OPERATOR_KIT_FILES,
+  OPERATOR_KITS,
+  GENERIC_KIT_CHARS,
+  KITTED_CHARS,
+  VERSION_KIT_FILES,
+  VERSION_KITS,
+  DIY_BORROW_KIT_FILES,
+  DIY_BORROW_KITS,
+  DIY_BORROW_CHARS,
+} from '../../server/sim/content/kits/index.js';
 import { KITS as CONTENT_KITS } from '../../server/sim/content/index.js';
 import { diyRecord } from '../../shared/diy.js';
 import { normalizeChess } from '../../server/sim/simdata.js';
@@ -22,10 +37,19 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const KIT_DIR = join(ROOT, 'server/sim/content/kits');
 const CHESS = JSON.parse(readFileSync(join(ROOT, 'data/chess.json'), 'utf8'));
 const BACKUPS = JSON.parse(readFileSync(join(ROOT, 'data/backups.json'), 'utf8'));
-const jsIn = (dir) => readdirSync(join(KIT_DIR, dir)).filter((f) => f.endsWith('.js')).sort();
+const jsIn = (dir) =>
+  readdirSync(join(KIT_DIR, dir))
+    .filter((f) => f.endsWith('.js'))
+    .sort();
 
 test('kits/index.js lists every kit file of kits/ops/ exactly once, and only those', () => {
-  const listed = [...KIT_FILES.flat(), ...STANDIN_KIT_FILES, ...OPERATOR_KIT_FILES, ...VERSION_KIT_FILES, ...DIY_BORROW_KIT_FILES];
+  const listed = [
+    ...KIT_FILES.flat(),
+    ...STANDIN_KIT_FILES,
+    ...OPERATOR_KIT_FILES,
+    ...VERSION_KIT_FILES,
+    ...DIY_BORROW_KIT_FILES,
+  ];
   assert.equal(new Set(listed).size, listed.length, 'a file listed twice');
   assert.deepEqual([...listed].sort(), jsIn('ops'));
 });
@@ -64,11 +88,25 @@ test('a 自选 kit file op-<codename>.js registers the kit of that owned-6★ pi
         const rec = diyRecord(slot, { charId, skillIndex: 0 }, { elite, data: { chess: CHESS, backups: BACKUPS } });
         assert.ok(rec, `${file}: a legal pick of ${slot}`);
         const kit = mod.default[charId](rec.skill.bb, rec, normalizeChess(rec));
-        assert.deepEqual(Object.keys(kit.skills || {}).sort(), rec.skills.map((s) => s.skillId).sort(), `${file}@${slot}${elite ? ' elite' : ''}: skills`);
+        assert.deepEqual(
+          Object.keys(kit.skills || {}).sort(),
+          rec.skills.map((s) => s.skillId).sort(),
+          `${file}@${slot}${elite ? ' elite' : ''}: skills`,
+        );
       }
     }
   }
-  assert.deepEqual([...KITTED_CHARS].sort(), [...new Set([...GENERIC_KIT_CHARS, ...Object.keys(STANDIN_KITS), ...Object.keys(OPERATOR_KITS), ...DIY_BORROW_CHARS])].sort());
+  assert.deepEqual(
+    [...KITTED_CHARS].sort(),
+    [
+      ...new Set([
+        ...GENERIC_KIT_CHARS,
+        ...Object.keys(STANDIN_KITS),
+        ...Object.keys(OPERATOR_KITS),
+        ...DIY_BORROW_CHARS,
+      ]),
+    ].sort(),
+  );
 });
 
 test('a kit file <chessId>-<codename>.js registers the kit of <chessId>_a (codename: its charId without char_<n>_)', async () => {
@@ -112,11 +150,21 @@ test('a version kit file ver-<codename>.js registers that charId; ver-diy.js reg
 
 test('the registry is the tier groups, then the stand-ins, then the 自选 operators, then the version kits, then the borrowed 自选 charIds; content/index.js serves the same object', () => {
   assert.deepEqual(Object.keys(KITS), [
-    ...TIER_KITS.flatMap((t) => Object.keys(t)), ...Object.keys(STANDIN_KITS), ...Object.keys(OPERATOR_KITS),
-    ...Object.keys(VERSION_KITS), ...Object.keys(DIY_BORROW_KITS),
+    ...TIER_KITS.flatMap((t) => Object.keys(t)),
+    ...Object.keys(STANDIN_KITS),
+    ...Object.keys(OPERATOR_KITS),
+    ...Object.keys(VERSION_KITS),
+    ...Object.keys(DIY_BORROW_KITS),
   ]);
   // ver-diy.js is one file and one key per DIY_BORROW_CHARS entry; every other kit file is one key
-  assert.equal(Object.keys(KITS).length, KIT_FILES.flat().length + STANDIN_KIT_FILES.length + OPERATOR_KIT_FILES.length + VERSION_KIT_FILES.length + DIY_BORROW_CHARS.length);
+  assert.equal(
+    Object.keys(KITS).length,
+    KIT_FILES.flat().length +
+      STANDIN_KIT_FILES.length +
+      OPERATOR_KIT_FILES.length +
+      VERSION_KIT_FILES.length +
+      DIY_BORROW_CHARS.length,
+  );
   assert.equal(CONTENT_KITS, KITS);
 });
 
@@ -124,12 +172,18 @@ test('kit files stay browser-safe and deterministic: no Node-only or server-only
   for (const f of ['index.js', ...['shared', 'ops'].flatMap((d) => jsIn(d).map((x) => `${d}/${x}`))]) {
     const src = readFileSync(join(KIT_DIR, f), 'utf8');
     assert.ok(!/from\s+['"]node:|import\(\s*['"]node:|\brequire\(|nodeData\.js/.test(src), `${f}: Node-only import`);
-    const specifiers = [...src.matchAll(/^(?:import|export)\s[^;]*?\sfrom\s+['"]([^'"]+)['"]/gm), ...src.matchAll(/\bimport\(\s*['"`]([^'"`]+)['"`]/g)];
+    const specifiers = [
+      ...src.matchAll(/^(?:import|export)\s[^;]*?\sfrom\s+['"]([^'"]+)['"]/gm),
+      ...src.matchAll(/\bimport\(\s*['"`]([^'"`]+)['"`]/g),
+    ];
     for (const [, p] of specifiers) {
       assert.ok(p.startsWith('.'), `${f}: bare import ${p}`);
       // never server / client code, never an index module (content/index.js, kits/index.js: an import cycle)
       assert.ok(!/(^|\/)(match|net|public)\/|(^|\/)index\.js$/.test(p), `${f}: imports ${p}`);
     }
-    assert.ok(!/Math\.random|Date\.now|performance\.now|setTimeout|setInterval/.test(src), `${f}: clock / Math.random (use battle.rng, battle.after / every)`);
+    assert.ok(
+      !/Math\.random|Date\.now|performance\.now|setTimeout|setInterval/.test(src),
+      `${f}: clock / Math.random (use battle.rng, battle.after / every)`,
+    );
   }
 });

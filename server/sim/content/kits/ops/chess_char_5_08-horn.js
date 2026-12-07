@@ -3,7 +3,18 @@
 
 import { bodyInRadius } from '../../../body.js';
 import {
-  AURA_IV, AURA_DUR, num, talent, traitBb, batPct, mods, isOp, selectedId, lazySkills, instantKind, whileOn,
+  AURA_IV,
+  AURA_DUR,
+  num,
+  talent,
+  traitBb,
+  batPct,
+  mods,
+  isOp,
+  selectedId,
+  lazySkills,
+  instantKind,
+  whileOn,
 } from '../shared/tier5.js';
 
 /** 号角 S2 过载: the second half of the ammo (PRTS 备注 of S3 "技能进行到一半时"; S2 counts shots). [ASSUMED] */
@@ -30,7 +41,10 @@ export default {
   // S2 and S3 cast with an enemy in range (data DEFAULT, rawRule TAKE_DAMAGE): the owner's deliberate deviation from the
   // official 重装 TAKE_DAMAGE row (DESIGN §21.29, tools/build-data.mjs TRIGGER_DEVIATIONS).
   chess_char_5_08_a: (bb, chess, def) => {
-    const t0 = talent(chess, 0), t1 = talent(chess, 1), tb = traitBb(chess), tm = talent(chess, -1);
+    const t0 = talent(chess, 0),
+      t1 = talent(chess, 1),
+      tb = traitBb(chess),
+      tm = talent(chess, -1);
     const sid = selectedId(chess, def);
     const s2Ammo = Math.max(1, num(bb['attack@s2.trigger_time'], 10));
     const total = Math.max(0.1, num(def?.skill?.duration, num(chess?.skill?.duration, 24)));
@@ -50,21 +64,37 @@ export default {
               if (!unit.mem.hornFlare) return;
               unit.mem.hornFlare = false;
               (unit.mem.flares ??= []).push({ x, y, until: battle.time + num(bb.projectile_delay_time, 6) });
-              battle.fx('zone', { x, y, id: unit.id, r: num(bb.projectile_range, 1.7), duration: num(bb.projectile_delay_time, 6) });
+              battle.fx('zone', {
+                x,
+                y,
+                id: unit.id,
+                r: num(bb.projectile_range, 1.7),
+                duration: num(bb.projectile_delay_time, 6),
+              });
             },
           },
         }),
         skchr_horn_2: () => ({
-          kind: 'ammo', ammo: s2Ammo,
+          kind: 'ammo',
+          ammo: s2Ammo,
           attack: { atkScale: num(bb['attack@s2.atk_scale'], 1), fortressMeleeSplash: true },
-          onStart({ unit }) { unit.mem.hornS2Over = false; },
-          onEnd({ unit }) { unit.mem.hornS2Over = false; },
+          onStart({ unit }) {
+            unit.mem.hornS2Over = false;
+          },
+          onEnd({ unit }) {
+            unit.mem.hornS2Over = false;
+          },
         }),
       }),
       skill: {
-        kind: 'duration', duration: total,
+        kind: 'duration',
+        duration: total,
         mods: mods({ atkPct: num(bb.atk), batPct: batPct(bb.base_attack_time, chess) }),
-        onStart({ unit }) { unit.mem.hornT = 0; unit.mem.hornAcc = 0; unit.mem.overload = false; },
+        onStart({ unit }) {
+          unit.mem.hornT = 0;
+          unit.mem.hornAcc = 0;
+          unit.mem.overload = false;
+        },
         onTick({ battle, unit, dt }) {
           unit.mem.hornT += dt;
           if (!unit.mem.overload && unit.mem.hornT >= main - 1e-9) {
@@ -75,73 +105,125 @@ export default {
           }
           if (!unit.mem.overload || !(ovPeak > 0)) return;
           unit.mem.hornAcc += dt;
-          while (unit.mem.hornAcc >= ovIv && unit.alive) { // loop-cap: interval floored before the loop
+          while (unit.mem.hornAcc >= ovIv && unit.alive) {
+            // loop-cap: interval floored before the loop
             unit.mem.hornAcc -= ovIv;
             const rate = ovPeak * Math.min(1, (unit.mem.hornT - main) / ovRamp);
             if (rate > 0) battle.loseHp(unit, unit.s.maxHp * rate * ovIv, { source: unit, silent: true });
           }
         },
-        onEnd({ battle, unit }) { unit.mem.overload = false; battle.removeBuff(unit, 'horn:overload'); },
+        onEnd({ battle, unit }) {
+          unit.mem.overload = false;
+          battle.removeBuff(unit, 'horn:overload');
+        },
       },
       trait: blockedMul > 1 ? { dmgMul: (b, u, t) => (t && t.blockedBy ? blockedMul : 1) } : undefined,
       talents: [
-        { install(battle, unit) { // 军事要塞
-          const atk = num(t0.atk);
-          if (!atk) return;
-          whileOn(battle, unit, AURA_IV, () => {
-            for (const a of battle.allies()) if (isOp(a) && a.def?.profession === 'TANK') battle.addBuff(a, { key: 'horn:fortress', duration: AURA_DUR, mods: { atkPct: atk } });
-          });
-        } },
-        { install(battle, unit) { // 血战
-          battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.bloodBattle = false; }, { owner: unit });
-          battle.on('fatal', (c) => {
-            if (c.unit !== unit || c.prevented || unit.mem.bloodBattle) return;
-            c.prevented = true;
-            unit.mem.bloodBattle = true;
-            battle.addBuff(unit, { key: 'horn:bloodBattle', visible: true, mods: mods({ hpMul: 1 - num(t1.max_hp), aspd: num(t1.attack_speed), defPct: num(t1.def) }) });
-            unit.hp = Math.max(1, unit.hp);
-            battle.heal(unit, unit, unit.s.maxHp * num(t1.hp_ratio, 1), { self: true });
-            battle.fx('bloodBattle', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit, priority: -40 });
-        } },
+        {
+          install(battle, unit) {
+            // 军事要塞
+            const atk = num(t0.atk);
+            if (!atk) return;
+            whileOn(battle, unit, AURA_IV, () => {
+              for (const a of battle.allies())
+                if (isOp(a) && a.def?.profession === 'TANK')
+                  battle.addBuff(a, { key: 'horn:fortress', duration: AURA_DUR, mods: { atkPct: atk } });
+            });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 血战
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) unit.mem.bloodBattle = false;
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'fatal',
+              (c) => {
+                if (c.unit !== unit || c.prevented || unit.mem.bloodBattle) return;
+                c.prevented = true;
+                unit.mem.bloodBattle = true;
+                battle.addBuff(unit, {
+                  key: 'horn:bloodBattle',
+                  visible: true,
+                  mods: mods({ hpMul: 1 - num(t1.max_hp), aspd: num(t1.attack_speed), defPct: num(t1.def) }),
+                });
+                unit.hp = Math.max(1, unit.hp);
+                battle.heal(unit, unit, unit.s.maxHp * num(t1.hp_ratio, 1), { self: true });
+                battle.fx('bloodBattle', { x: unit.x, y: unit.y, id: unit.id });
+              },
+              { owner: unit, priority: -40 },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         const aspd = num(tm.attack_speed); // FOR-Y: 不阻挡敌人时…攻击速度+10 (ISW-A's 集成战略-only part has no such key)
-        if (aspd) whileOn(battle, unit, 0.2, () => { if (!unit.blocking.length) battle.addBuff(unit, { key: 'horn:moduleY', duration: 0.3, mods: { aspd } }); });
+        if (aspd)
+          whileOn(battle, unit, 0.2, () => {
+            if (!unit.blocking.length) battle.addBuff(unit, { key: 'horn:moduleY', duration: 0.3, mods: { aspd } });
+          });
         if (sid === 'skchr_horn_1') {
           // the pending shot: a ranged (unblocked) attack widens its splash and lights the impact
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit || !unit.skill?.pending || !c.profile) return;
-            unit.mem.hornFlare = !c.profile._fortressMelee;
-            if (unit.mem.hornFlare) c.profile.splashRadius = Math.max(num(c.profile.splashRadius), num(bb.projectile_range, 1.7));
-          }, { owner: unit, priority: -100 });
-          battle.every(AURA_IV, () => {
-            const fl = unit.mem.flares;
-            if (!fl || !fl.length) return;
-            unit.mem.flares = fl.filter((f) => f.until > battle.time + 1e-9);
-            const r = num(bb.projectile_range, 1.7);
-            for (const f of unit.mem.flares) for (const e of battle.enemies) {
-              if (e.alive && !e.hidden && bodyInRadius(e, f.x, f.y, r)) battle.applyStatus(e, 'reveal', { duration: AURA_DUR, source: unit });
-            }
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              if (c.attacker !== unit || !unit.skill?.pending || !c.profile) return;
+              unit.mem.hornFlare = !c.profile._fortressMelee;
+              if (unit.mem.hornFlare)
+                c.profile.splashRadius = Math.max(num(c.profile.splashRadius), num(bb.projectile_range, 1.7));
+            },
+            { owner: unit, priority: -100 },
+          );
+          battle.every(
+            AURA_IV,
+            () => {
+              const fl = unit.mem.flares;
+              if (!fl || !fl.length) return;
+              unit.mem.flares = fl.filter((f) => f.until > battle.time + 1e-9);
+              const r = num(bb.projectile_range, 1.7);
+              for (const f of unit.mem.flares)
+                for (const e of battle.enemies) {
+                  if (e.alive && !e.hidden && bodyInRadius(e, f.x, f.y, r))
+                    battle.applyStatus(e, 'reveal', { duration: AURA_DUR, source: unit });
+                }
+            },
+            { owner: unit },
+          );
         }
         if (sid === 'skchr_horn_2') {
           const magic = num(bb['attack@s2.magic_atk_scale']);
-          battle.on('beforeAttack', (c) => { // 过载: the second half of the ammo
-            if (c.attacker !== unit || !unit.skill?.active || !c.profile) return;
-            const shot = s2Ammo - num(unit.skill.ammoLeft) + 1;
-            const over = shot > s2Ammo * HORN_S2_OVERLOAD_AT + 1e-9;
-            if (over && !unit.mem.hornS2Over) battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
-            unit.mem.hornS2Over = over;
-            if (!over || !(magic > 0)) return;
-            // decided at the shot (a shell still in flight when the skill ends keeps it): the effective profile of this
-            // attack (a per-attack copy while the skill runs) carries the extra arts splash on every enemy it hits
-            const prev = c.profile.onEachHit;
-            c.profile.onEachHit = (b, u, victim, hc) => {
-              if (prev) prev(b, u, victim, hc);
-              if (victim && victim.alive && victim.side === 'enemy') b.dealDamage(unit, victim, { amount: unit.s.atk * magic, type: 'arts', isSkill: true, isSplash: true, tags: ['skill', 'hornOverload'] });
-            };
-          }, { owner: unit, priority: -100 });
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              // 过载: the second half of the ammo
+              if (c.attacker !== unit || !unit.skill?.active || !c.profile) return;
+              const shot = s2Ammo - num(unit.skill.ammoLeft) + 1;
+              const over = shot > s2Ammo * HORN_S2_OVERLOAD_AT + 1e-9;
+              if (over && !unit.mem.hornS2Over) battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
+              unit.mem.hornS2Over = over;
+              if (!over || !(magic > 0)) return;
+              // decided at the shot (a shell still in flight when the skill ends keeps it): the effective profile of this
+              // attack (a per-attack copy while the skill runs) carries the extra arts splash on every enemy it hits
+              const prev = c.profile.onEachHit;
+              c.profile.onEachHit = (b, u, victim, hc) => {
+                if (prev) prev(b, u, victim, hc);
+                if (victim && victim.alive && victim.side === 'enemy')
+                  b.dealDamage(unit, victim, {
+                    amount: unit.s.atk * magic,
+                    type: 'arts',
+                    isSkill: true,
+                    isSplash: true,
+                    tags: ['skill', 'hornOverload'],
+                  });
+              };
+            },
+            { owner: unit, priority: -100 },
+          );
         }
       },
     };

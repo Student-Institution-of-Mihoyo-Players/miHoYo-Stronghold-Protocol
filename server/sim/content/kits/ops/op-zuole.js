@@ -47,7 +47,18 @@
 //   at max_scale × max HP at each gain, lasting shield_duration s from the latest gain (PRTS "每次获取屏障时重置剩余持续
 //   时间为15s").
 
-import { num, talentBb, traitBb, up, onHitOn, giveSp, skillRec, holdProtect, PROTECT, PROTECT_TICK_HOLD } from '../shared/tier1.js';
+import {
+  num,
+  talentBb,
+  traitBb,
+  up,
+  onHitOn,
+  giveSp,
+  skillRec,
+  holdProtect,
+  PROTECT,
+  PROTECT_TICK_HOLD,
+} from '../shared/tier1.js';
 import { bbCap } from '../../../../../shared/plugins/officialBounds.js';
 import { absoluteRangeKeys, sortEnemyTargets } from '../../../targeting.js';
 import { isHpLoss } from '../../../attack.js';
@@ -72,12 +83,17 @@ const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 export default {
   char_4121_zuole: (bb, chess) => {
     const tb = traitBb(chess);
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s1 = skillRec(chess, S1), s3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s1 = skillRec(chess, S1),
+      s3 = skillRec(chess, S3);
     const healValue = num(tb.value, 70);
     // SBL-X 庇护 (merged into the first talent's bb) — its state is shared with S2's reset
-    const protectRatio = num(t0.hp_ratio), protectCut = t0.hp_ratio != null ? num(t0.damage_resistance) : 0;
+    const protectRatio = num(t0.hp_ratio),
+      protectCut = t0.hp_ratio != null ? num(t0.damage_resistance) : 0;
     const P = { since: null, blockedUntil: -Infinity };
     const s2Decay = ({ battle, unit, buff }) => {
       const sk = unit.skill;
@@ -97,8 +113,15 @@ export default {
         cur.shield = val;
         cur.timeLeft = cur.duration = duration;
         unit.markDirty();
-      } else battle.addBuff(unit, { key: S3_BARRIER, shield: val, duration, visible: true,
-        tags: ['skill'], data: { createdAt: battle.time } });
+      } else
+        battle.addBuff(unit, {
+          key: S3_BARRIER,
+          shield: val,
+          duration,
+          visible: true,
+          tags: ['skill'],
+          data: { createdAt: battle.time },
+        });
     };
     return {
       skills: {
@@ -106,7 +129,9 @@ export default {
           kind: num(s1?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
           // the HP that decides the extra strikes: when the skill fires, before its strike lands (the trait heals at each
           // damage instance — professions.js musha — so after the first strike he would read healed) [ASSUMED]
-          onStart({ unit }) { unit.mem.zuoleS1Hp = unit.hpRatio; },
+          onStart({ unit }) {
+            unit.mem.zuoleS1Hp = unit.hpRatio;
+          },
           attack: {
             atkScale: num(b1.atk_scale, 1),
             onHit({ battle, unit, target }) {
@@ -114,7 +139,12 @@ export default {
               unit.mem.zuoleS1Hp = null;
               const extra = (r < num(b1.hp_ratio_double, 0.8) ? 1 : 0) + (r < num(b1.hp_ratio_tripple, 0.5) ? 1 : 0);
               for (let i = 0; i < extra && target && target.alive; i++) {
-                battle.dealDamage(unit, target, { amount: unit.s.atk * num(b1.atk_scale, 1), type: 'phys', isSkill: true, tags: ['skill'] });
+                battle.dealDamage(unit, target, {
+                  amount: unit.s.atk * num(b1.atk_scale, 1),
+                  type: 'phys',
+                  isSkill: true,
+                  tags: ['skill'],
+                });
               }
             },
           },
@@ -129,10 +159,19 @@ export default {
             const cap = unit.s.maxHp * num(b2.max_scale, 2);
             const add = Math.min(cap, unit.s.maxHp * num(b2.scale));
             const cur = unit.findBuff(S2_BARRIER);
-            if (cur) { cur.shield = Math.min(cap, cur.shield + add); unit.markDirty(); }
-            else if (add > 0) {
-              battle.addBuff(unit, { key: S2_BARRIER, shield: add, interval: S2_DECAY_EVERY, onTick: s2Decay, visible: true, tags: ['skill'],
-                data: { createdAt: battle.time } });
+            if (cur) {
+              cur.shield = Math.min(cap, cur.shield + add);
+              unit.markDirty();
+            } else if (add > 0) {
+              battle.addBuff(unit, {
+                key: S2_BARRIER,
+                shield: add,
+                interval: S2_DECAY_EVERY,
+                onTick: s2Decay,
+                visible: true,
+                tags: ['skill'],
+                data: { createdAt: battle.time },
+              });
             }
             battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
             // SBL-X: 行险 resets the 庇护, which is judged again PROTECT_RESET s later (after the barrier) — his own held 庇护
@@ -146,11 +185,24 @@ export default {
         [S3]: {
           kind: 'instant',
           onStart({ battle, unit }) {
-            const grid = s3?.rangeGrid?.length ? s3.rangeGrid : [[0, 0], [0, 1], [0, 2], [0, 3]];
+            const grid = s3?.rangeGrid?.length
+              ? s3.rangeGrid
+              : [
+                  [0, 0],
+                  [0, 1],
+                  [0, 2],
+                  [0, 3],
+                ];
             const keys = absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0);
             // [ASSUMED] DESIGN §32.5: a bypass that never ran validateData still cannot loop 1e9 times. Official is 7.
             const times = Math.min(bbCap('times'), Math.max(1, Math.floor(num(b3.times, 7))));
-            battle.fx('aoe', { x: unit.x + 1.5 * unit.fwd.x, y: unit.y + 1.5 * unit.fwd.y, radius: 1, id: unit.id, skill: 'zuole:slash' });
+            battle.fx('aoe', {
+              x: unit.x + 1.5 * unit.fwd.x,
+              y: unit.y + 1.5 * unit.fwd.y,
+              radius: 1,
+              id: unit.id,
+              skill: 'zuole:slash',
+            });
             unit.mem.zuoleS3 = true;
             try {
               for (let i = 1; i <= times && up(unit); i++) {
@@ -171,75 +223,160 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 秉烛照影 (坚忍)
-          const maxAs = num(t0.min_attack_speed), maxSp = num(t0.min_sp_recovery_per_sec), full = num(t0.min_hp_ratio, 0.3);
-          if (!(maxAs > 0 || maxSp > 0) || !(full < 1)) return;
-          let last = -1;
-          const update = () => {
-            if (!up(unit)) { last = -1; return; }
-            const f = Math.max(0, Math.min(1, (1 - unit.hpRatio) / (1 - full)));
-            if (Math.abs(f - last) < 1e-9) return;
-            last = f;
-            const cur = unit.findBuff(BERSERK);
-            if (!(f > 0)) { if (cur) battle.removeBuff(unit, cur); return; }
-            const mods = { aspd: maxAs * f, spRecoveryFlat: maxSp * f };
-            if (cur) { cur.mods = mods; unit.markDirty(); } else battle.addBuff(unit, { key: BERSERK, mods, tags: ['talent'] });
-          };
-          battle.on('deploy', ({ unit: u }) => { if (u === unit) { last = -1; update(); } }, { owner: unit });
-          battle.on('damaged', (c) => { if (c.target === unit) update(); }, { owner: unit });
-          battle.on('tick', update, { owner: unit });
-        } },
-        { install(battle, unit) { // 守正自明 (+ SBL-Y stage 3: ×atk_scale on a success)
-          const p1 = num(t1.prob_1), p2 = num(t1.prob_2), thr = num(t1.hp_ratio, 0.5), sp = num(t1.sp), scale = num(t1.atk_scale, 1);
-          if (!(sp > 0)) return;
-          const roll = () => battle.rng.chance(unit.hpRatio < thr ? p2 : p1);
-          if (scale !== 1) {
-            battle.on('damageCalculate', ({ source, target, dmg }) => {
-              if (source !== unit || !target || target.side !== 'enemy' || dmg.type === 'element') return;
-              if (roll()) { giveSp(unit, sp); dmg.amount *= scale; }
-            }, { owner: unit });
-          } else {
-            battle.on('damageOutput', (c) => {
-              if (c.source !== unit || !c.target || c.target.side !== 'enemy' || !(c.amount > 0) || isHpLoss(c.dmg) || c.dmg.type === 'element') return;
-              if (roll()) giveSp(unit, sp);
-            }, { owner: unit });
-          }
-        } },
+        {
+          install(battle, unit) {
+            // 秉烛照影 (坚忍)
+            const maxAs = num(t0.min_attack_speed),
+              maxSp = num(t0.min_sp_recovery_per_sec),
+              full = num(t0.min_hp_ratio, 0.3);
+            if (!(maxAs > 0 || maxSp > 0) || !(full < 1)) return;
+            let last = -1;
+            const update = () => {
+              if (!up(unit)) {
+                last = -1;
+                return;
+              }
+              const f = Math.max(0, Math.min(1, (1 - unit.hpRatio) / (1 - full)));
+              if (Math.abs(f - last) < 1e-9) return;
+              last = f;
+              const cur = unit.findBuff(BERSERK);
+              if (!(f > 0)) {
+                if (cur) battle.removeBuff(unit, cur);
+                return;
+              }
+              const mods = { aspd: maxAs * f, spRecoveryFlat: maxSp * f };
+              if (cur) {
+                cur.mods = mods;
+                unit.markDirty();
+              } else battle.addBuff(unit, { key: BERSERK, mods, tags: ['talent'] });
+            };
+            battle.on(
+              'deploy',
+              ({ unit: u }) => {
+                if (u === unit) {
+                  last = -1;
+                  update();
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.target === unit) update();
+              },
+              { owner: unit },
+            );
+            battle.on('tick', update, { owner: unit });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 守正自明 (+ SBL-Y stage 3: ×atk_scale on a success)
+            const p1 = num(t1.prob_1),
+              p2 = num(t1.prob_2),
+              thr = num(t1.hp_ratio, 0.5),
+              sp = num(t1.sp),
+              scale = num(t1.atk_scale, 1);
+            if (!(sp > 0)) return;
+            const roll = () => battle.rng.chance(unit.hpRatio < thr ? p2 : p1);
+            if (scale !== 1) {
+              battle.on(
+                'damageCalculate',
+                ({ source, target, dmg }) => {
+                  if (source !== unit || !target || target.side !== 'enemy' || dmg.type === 'element') return;
+                  if (roll()) {
+                    giveSp(unit, sp);
+                    dmg.amount *= scale;
+                  }
+                },
+                { owner: unit },
+              );
+            } else {
+              battle.on(
+                'damageOutput',
+                (c) => {
+                  if (
+                    c.source !== unit ||
+                    !c.target ||
+                    c.target.side !== 'enemy' ||
+                    !(c.amount > 0) ||
+                    isHpLoss(c.dmg) ||
+                    c.dmg.type === 'element'
+                  )
+                    return;
+                  if (roll()) giveSp(unit, sp);
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
       ],
       install(battle, unit) {
         unit.mem.zuoleProtect = P;
         // S3: the trait's heal turns into barrier while the slashes run (every damage instance he outputs)
-        battle.on('heal', (c) => {
-          if (unit.mem.zuoleS3 && c.source === unit && c.target === unit && c.opts && c.opts.self && !c.opts.tags) c.amount = 0;
-        }, { owner: unit });
-        battle.on('damageOutput', (c) => {
-          if (!unit.mem.zuoleS3 || c.source !== unit || !c.target || c.target.side !== 'enemy' || !(c.amount > 0) || isHpLoss(c.dmg) || c.dmg.type === 'element') return;
-          gainS3Barrier(battle, unit);
-        }, { owner: unit });
-    // Reacquired 庇护 follows the older barrier naturally in the ordered injury pass.
+        battle.on(
+          'heal',
+          (c) => {
+            if (unit.mem.zuoleS3 && c.source === unit && c.target === unit && c.opts && c.opts.self && !c.opts.tags)
+              c.amount = 0;
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'damageOutput',
+          (c) => {
+            if (
+              !unit.mem.zuoleS3 ||
+              c.source !== unit ||
+              !c.target ||
+              c.target.side !== 'enemy' ||
+              !(c.amount > 0) ||
+              isHpLoss(c.dmg) ||
+              c.dmg.type === 'element'
+            )
+              return;
+            gainS3Barrier(battle, unit);
+          },
+          { owner: unit },
+        );
+        // Reacquired 庇护 follows the older barrier naturally in the ordered injury pass.
         if (protectCut > 0 && protectCut < 1) {
           const active = () => {
             const now = battle.time;
-            if (!up(unit) || now < P.blockedUntil - 1e-9) { P.since = null; return false; }
-            if (unit.hpRatio < protectRatio) { if (P.since == null) P.since = now; return true; }
+            if (!up(unit) || now < P.blockedUntil - 1e-9) {
+              P.since = null;
+              return false;
+            }
+            if (unit.hpRatio < protectRatio) {
+              if (P.since == null) P.since = now;
+              return true;
+            }
             P.since = null;
             return false;
           };
-          const keep = () => { if (active()) holdProtect(battle, unit, protectCut, PROTECT_TICK_HOLD, unit); };
-      battle.on('tick', keep, { owner: unit });
-      onHitOn(battle, unit, keep);
+          const keep = () => {
+            if (active()) holdProtect(battle, unit, protectCut, PROTECT_TICK_HOLD, unit);
+          };
+          battle.on('tick', keep, { owner: unit });
+          onHitOn(battle, unit, keep);
         }
         // SBL-Y: 被击倒时不撤退且回复30%生命（单次部署只触发1次）
         const revive = num(tb.hp_ratio);
         if (revive > 0) {
           let usedSeq = -1;
-          battle.on('fatal', (c) => {
-            if (c.unit !== unit || c.prevented || usedSeq === unit.deploySeq || holdsUndying(battle, unit)) return;
-            c.prevented = true;
-            usedSeq = unit.deploySeq;
-            battle.heal(unit, unit, unit.s.maxHp * revive, { self: true, ignoreHealFree: true, tags: ['trait'] });
-            battle.fx('revive', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit, priority: -60 });
+          battle.on(
+            'fatal',
+            (c) => {
+              if (c.unit !== unit || c.prevented || usedSeq === unit.deploySeq || holdsUndying(battle, unit)) return;
+              c.prevented = true;
+              usedSeq = unit.deploySeq;
+              battle.heal(unit, unit, unit.s.maxHp * revive, { self: true, ignoreHealFree: true, tags: ['trait'] });
+              battle.fx('revive', { x: unit.x, y: unit.y, id: unit.id });
+            },
+            { owner: unit, priority: -60 },
+          );
         }
       },
     };

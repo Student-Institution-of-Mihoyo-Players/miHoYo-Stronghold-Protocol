@@ -60,13 +60,22 @@ export function resolveDamage(battle, ctx) {
   }
   const type = dmg.type;
   const dodgeMode = damageDodgeMode(dmg);
-  const effects = amount => injuryEffects(battle, target, amount, type, { dodgeMode, context: ctx, onDodge(cancelled, amount) {
-    const red = cancelled && officialDamageMark(amount, expected) === 'r';
-    battle.fx('dodge', red ? { x: target.x, y: target.y, id: target.id, num: 'm' } : { x: target.x, y: target.y, id: target.id });
-    if (battle._hooks.dodge) battle.emit('dodge', { source, target, dmg, credit, cancelled });
-  }, onBlock(cancelled) {
-    if (battle._hooks.block) battle.emit('block', { source, target, dmg, credit, cancelled });
-  } });
+  const effects = (amount) =>
+    injuryEffects(battle, target, amount, type, {
+      dodgeMode,
+      context: ctx,
+      onDodge(cancelled, amount) {
+        const red = cancelled && officialDamageMark(amount, expected) === 'r';
+        battle.fx(
+          'dodge',
+          red ? { x: target.x, y: target.y, id: target.id, num: 'm' } : { x: target.x, y: target.y, id: target.id },
+        );
+        if (battle._hooks.dodge) battle.emit('dodge', { source, target, dmg, credit, cancelled });
+      },
+      onBlock(cancelled) {
+        if (battle._hooks.block) battle.emit('block', { source, target, dmg, credit, cancelled });
+      },
+    });
   // 无来源 damage (element bursts) takes nothing from its source's stats; the source still gets the credit below
   const ss = source ? source.s : null;
   let final = calculateBaseDamage(dmg, type, ts, ss, target);
@@ -99,7 +108,7 @@ export function resolveDamage(battle, ctx) {
   // 限伤 cancels the whole hit. [ASSUMED] Its position relative to native injury effects is unverified; use one
   // pre-injury check for every shield kind (research 12 S43), preserving earlier attack/hit/gauge effects.
   if (estimate > 0 && leaderHitCancelled(battle, target, estimate)) return 0;
-  return settleEffects(battle, effects(final), amount => applyDamage(battle, ctx, amount, expected));
+  return settleEffects(battle, effects(final), (amount) => applyDamage(battle, ctx, amount, expected));
 }
 
 /** After ordered injury effects: HP guards and transfers, then shared HP bookkeeping. */

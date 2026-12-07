@@ -66,7 +66,10 @@ export const HOST_DEFAULTS = Object.freeze({
 /** An error the lobby turns into a refusal (start). */
 export class HostError extends Error {
   /** @param {string} code an ERR code @param {string} message */
-  constructor(code, message) { super(message); this.code = code; }
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
 }
 
 /**
@@ -98,13 +101,18 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
       const set = contents.get(cs);
       this.tag = versionKind && set?.name ? `[${set.name}]` : `[cs:${csUrlPart(cs).slice(0, 8)}]`;
       const files = set ? contents.dataBytes(cs) : null;
-      if (!set || !files) throw new HostError(ERR.INTERNAL, `the content set ${csUrlPart(cs)} is not kept by this server`);
+      if (!set || !files)
+        throw new HostError(ERR.INTERNAL, `the content set ${csUrlPart(cs)} is not kept by this server`);
       const scripts = set.scripts || [];
       if (scripts.length) verifyScripts(scripts, set.hashInput);
       const sandbox = scriptExecution(scripts) === 'sandbox';
-      if (sandbox && scriptMode() !== 'sandbox') throw new HostError('PLUGIN_SANDBOX_DISABLED', 'SP_PLUGIN_SCRIPTS=sandbox required');
-      if (sandbox && scripts.some(p => p.class !== 'script')) throw new HostError('PLUGIN_SANDBOX_CLASS', 'trusted plugins must never enter SES');
-      this.plugins = versionKind ? String(set.name || csUrlPart(cs)) : (set.plugins || []).map((p) => `${p.id}@${p.version}`).join(', ');
+      if (sandbox && scriptMode() !== 'sandbox')
+        throw new HostError('PLUGIN_SANDBOX_DISABLED', 'SP_PLUGIN_SCRIPTS=sandbox required');
+      if (sandbox && scripts.some((p) => p.class !== 'script'))
+        throw new HostError('PLUGIN_SANDBOX_CLASS', 'trusted plugins must never enter SES');
+      this.plugins = versionKind
+        ? String(set.name || csUrlPart(cs))
+        : (set.plugins || []).map((p) => `${p.id}@${p.version}`).join(', ');
       /** @type {Map<string, MatchProxy>} */
       this.matches = new Map();
       this.lastBeat = Date.now();
@@ -112,11 +120,21 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
       this.dead = null;
       this.idleTimer = null;
       const init = {
-        cs, hashInput: set.hashInput, files, bounds: set.bounds ?? null, scripts, sandbox,
+        cs,
+        hashInput: set.hashInput,
+        files,
+        bounds: set.bounds ?? null,
+        scripts,
+        sandbox,
         // PLUGIN API v2: the set's interaction windows (docs/PLUGINS.md §10b) — data only; the host injects them into
         // every match it runs (server/match/host/entry.js), so the engine owns the window and no plugin code runs here
         offers: Array.isArray(set.offers) ? set.offers : [],
-        options: { heartbeatMs: o.heartbeatMs, matchOptions: o.matchOptions || {}, matchModule: o.matchModule || null, virtualTime: !!o.virtualTime },
+        options: {
+          heartbeatMs: o.heartbeatMs,
+          matchOptions: o.matchOptions || {},
+          matchModule: o.matchModule || null,
+          virtualTime: !!o.virtualTime,
+        },
       };
       const failed = (e) => {
         log.error?.(`${P} match host ${this.tag} (${this.plugins}) failed: ${e?.code || ''} ${e?.message || e}`);
@@ -124,8 +142,13 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
       };
       const exited = (code, signal) => {
         if (!this.dead) {
-          log.warn?.(`${P} match host ${this.tag} (${this.plugins}) exited (${signal ? `signal ${signal}` : `code ${code}`})`);
-          this.stop(this.ready ? R.crash : R.start, `the match host exited (${signal ? `signal ${signal}` : `code ${code}`})`);
+          log.warn?.(
+            `${P} match host ${this.tag} (${this.plugins}) exited (${signal ? `signal ${signal}` : `code ${code}`})`,
+          );
+          this.stop(
+            this.ready ? R.crash : R.start,
+            `the match host exited (${signal ? `signal ${signal}` : `code ${code}`})`,
+          );
         }
         if (hosts.get(this.cs) === this) hosts.delete(this.cs);
       };
@@ -133,30 +156,63 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
       this.transport = !scripts.length && o.transport === 'worker' ? 'worker' : 'process';
       if (this.transport === 'process') {
         // a child process: its memory limit is its own (an out-of-memory abort ends it alone — see the header)
-        const mb = Math.max(64, Number(o.resourceLimits?.maxOldGenerationSizeMb) || HOST_DEFAULTS.resourceLimits.maxOldGenerationSizeMb);
-        this.child = sandbox ? forkSandbox(ENTRY, { memoryMb: mb }) : fork(ENTRY, [], { execArgv: [`--max-old-space-size=${mb}`], serialization: 'advanced', stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+        const mb = Math.max(
+          64,
+          Number(o.resourceLimits?.maxOldGenerationSizeMb) || HOST_DEFAULTS.resourceLimits.maxOldGenerationSizeMb,
+        );
+        this.child = sandbox
+          ? forkSandbox(ENTRY, { memoryMb: mb })
+          : fork(ENTRY, [], {
+              execArgv: [`--max-old-space-size=${mb}`],
+              serialization: 'advanced',
+              stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+            });
         // the last lines it printed (an abort's "FATAL ERROR …") go into the log when it dies
         this.stderr = '';
-        this.child.stderr?.on('data', (d) => { this.stderr = (this.stderr + String(d)).slice(-2000); });
+        this.child.stderr?.on('data', (d) => {
+          this.stderr = (this.stderr + String(d)).slice(-2000);
+        });
         this.child.on('message', (m) => this.onMessage(m));
         this.child.on('error', failed);
         this.child.on('exit', (code, signal) => {
-          if (!this.dead && this.stderr.trim()) log.warn?.(`${P} match host ${this.tag} printed: ${this.stderr.trim().split('\n').slice(0, 3).join(' | ')}`);
+          if (!this.dead && this.stderr.trim())
+            log.warn?.(
+              `${P} match host ${this.tag} printed: ${this.stderr.trim().split('\n').slice(0, 3).join(' | ')}`,
+            );
           exited(code, signal);
         });
         this.child.unref?.();
         this.child.channel?.unref?.();
-        this.send = (m) => { if (this.child.connected) this.child.send(m); };
-        this.kill = () => { try { this.child.kill('SIGKILL'); } catch { /* gone */ } };
+        this.send = (m) => {
+          if (this.child.connected) this.child.send(m);
+        };
+        this.kill = () => {
+          try {
+            this.child.kill('SIGKILL');
+          } catch {
+            /* gone */
+          }
+        };
         this.send({ type: 'init', ...(sandbox ? sandboxInit(init) : init) });
       } else {
-        this.worker = new Worker(ENTRY, { workerData: init, resourceLimits: { ...o.resourceLimits }, stdout: false, stderr: false });
+        this.worker = new Worker(ENTRY, {
+          workerData: init,
+          resourceLimits: { ...o.resourceLimits },
+          stdout: false,
+          stderr: false,
+        });
         this.worker.unref?.();
         this.worker.on('message', (m) => this.onMessage(m));
         this.worker.on('error', failed);
         this.worker.on('exit', (code) => exited(code, null));
         this.send = (m) => this.worker.postMessage(m);
-        this.kill = () => { try { this.worker.terminate(); } catch { /* gone */ } };
+        this.kill = () => {
+          try {
+            this.worker.terminate();
+          } catch {
+            /* gone */
+          }
+        };
       }
       log.info?.(`${P} match host ${this.tag} started for ${this.plugins} (${this.transport})`);
     }
@@ -168,7 +224,11 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
         if (p) queueMicrotask(() => p.crash(this.dead.reason, this.dead.detail));
         return;
       }
-      try { this.send(m); } catch (e) { log.warn?.(`${P} match host ${this.tag} cannot take a message: ${e?.message || e}`); }
+      try {
+        this.send(m);
+      } catch (e) {
+        log.warn?.(`${P} match host ${this.tag} cannot take a message: ${e?.message || e}`);
+      }
     }
 
     forget(matchId) {
@@ -178,19 +238,30 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
 
     armIdle() {
       if (this.dead || this.matches.size || this.idleTimer) return;
-      this.idleTimer = setTimeout(() => { this.idleTimer = null; if (!this.matches.size) this.stop(null, 'idle'); }, o.idleMs);
+      this.idleTimer = setTimeout(() => {
+        this.idleTimer = null;
+        if (!this.matches.size) this.stop(null, 'idle');
+      }, o.idleMs);
       this.idleTimer.unref?.();
     }
 
     onMessage(m) {
       if (!validHostMessage(m)) return;
-      if (m.type === 'hb') { this.lastBeat = Date.now(); return; }
+      if (m.type === 'hb') {
+        this.lastBeat = Date.now();
+        return;
+      }
       if (m.type === 'log') {
         const fn = log[m.level];
         fn?.call(log, `${this.tag} ${m.text}`);
         return;
       }
-      if (m.type === 'ready') { this.ready = true; this.lastBeat = Date.now(); log.info?.(`${P} match host ${this.tag} ready`); return; }
+      if (m.type === 'ready') {
+        this.ready = true;
+        this.lastBeat = Date.now();
+        log.info?.(`${P} match host ${this.tag} ready`);
+        return;
+      }
       if (m.type === 'boot-error') {
         log.error?.(`${P} match host ${this.tag} (${this.plugins}) did not boot: ${m.error}`);
         this.stop(R.start, String(m.error || ''));
@@ -207,21 +278,39 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
     stop(reason, detail = '') {
       if (this.dead) return;
       this.dead = { reason: reason || R.crash, detail };
-      if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null; }
+      if (this.idleTimer) {
+        clearTimeout(this.idleTimer);
+        this.idleTimer = null;
+      }
       if (hosts.get(this.cs) === this) hosts.delete(this.cs);
       this.kill();
       const list = [...this.matches.values()];
       this.matches.clear();
-      if (reason && list.length) log.warn?.(`${P} match host ${this.tag} (${this.plugins}) stopped (${reason}${detail ? `: ${detail}` : ''}) — ${list.length} match(es) ended`);
-      for (const p of list) { try { if (reason) p.crash(reason, detail); else p.halt(); } catch (e) { log.error?.(`${P} crash handler failed`, e); } }
+      if (reason && list.length)
+        log.warn?.(
+          `${P} match host ${this.tag} (${this.plugins}) stopped (${reason}${detail ? `: ${detail}` : ''}) — ${list.length} match(es) ended`,
+        );
+      for (const p of list) {
+        try {
+          if (reason) p.crash(reason, detail);
+          else p.halt();
+        } catch (e) {
+          log.error?.(`${P} crash handler failed`, e);
+        }
+      }
     }
   }
 
   // the watchdog: a worker whose heartbeats stopped is terminated (its matches end)
-  const watchdog = setInterval(() => {
-    const now = Date.now();
-    for (const h of [...hosts.values()]) if (!h.dead && now - h.lastBeat > o.watchdogMs) h.stop(R.hang, `no heartbeat for ${Math.round((now - h.lastBeat) / 1000)} s`);
-  }, Math.max(100, Math.min(1000, Math.floor(o.watchdogMs / 4))));
+  const watchdog = setInterval(
+    () => {
+      const now = Date.now();
+      for (const h of [...hosts.values()])
+        if (!h.dead && now - h.lastBeat > o.watchdogMs)
+          h.stop(R.hang, `no heartbeat for ${Math.round((now - h.lastBeat) / 1000)} s`);
+    },
+    Math.max(100, Math.min(1000, Math.floor(o.watchdogMs / 4))),
+  );
   watchdog.unref?.();
 
   /** A worker for `cs`: the running one, or a new one (an idle one of another set stopped when the limit is reached). */
@@ -248,7 +337,10 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
     create(cs, opts) {
       if (closed) throw new HostError(ERR.INTERNAL, 'the server is stopping');
       const h = hostFor(cs);
-      if (h.idleTimer) { clearTimeout(h.idleTimer); h.idleTimer = null; }
+      if (h.idleTimer) {
+        clearTimeout(h.idleTimer);
+        h.idleTimer = null;
+      }
       const matchId = `${opts.roomCode ?? 'room'}-${opts.matchNo ?? 0}-${++seq}`;
       const proxy = new MatchProxy({ host: h, matchId, opts, log });
       h.matches.set(matchId, proxy);

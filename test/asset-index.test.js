@@ -41,15 +41,26 @@ function get(port, p, headers = {}, method = 'GET') {
   });
 }
 
-const until = async (fn, ms = 3000) => { for (const t0 = Date.now(); Date.now() - t0 < ms;) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+const until = async (fn, ms = 3000) => {
+  for (const t0 = Date.now(); Date.now() - t0 < ms;) {
+    if (await fn()) return true;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  return false;
+};
 
 describe('the asset index', () => {
   test('hashes every file under assets/ and fonts/ (dot names skipped, a linked folder followed), persists them, rehashes only what changed', async () => {
     const a = randomBytes(2000);
     const b = Buffer.from('atlas text\n'.repeat(50));
     const dir = tree({
-      'public/assets/char/a.png': a, 'public/assets/spine/x/x.atlas': b, 'public/assets/.hidden': 'h', 'public/assets/.git/obj': 'o',
-      'public/fonts/f.woff2': 'font', 'public/js/app.js': 'not indexed', 'elsewhere/linked/l.png': 'linked',
+      'public/assets/char/a.png': a,
+      'public/assets/spine/x/x.atlas': b,
+      'public/assets/.hidden': 'h',
+      'public/assets/.git/obj': 'o',
+      'public/fonts/f.woff2': 'font',
+      'public/js/app.js': 'not indexed',
+      'elsewhere/linked/l.png': 'linked',
     });
     fs.symlinkSync(path.join(dir, 'elsewhere/linked'), path.join(dir, 'public/assets/link'), 'dir');
     const cacheFile = path.join(dir, '.cache/asset-hashes.json');
@@ -96,7 +107,12 @@ describe('the asset index', () => {
   });
 
   test('models: one hash for a skeleton, its atlas and pages; urlHashOk accepts the own or the model hash, nothing else', async () => {
-    const dir = tree({ 'public/assets/s/x.skel': 'skel', 'public/assets/s/x.atlas': 'atlas', 'public/assets/s/x.png': 'png', 'public/assets/o.png': 'other' });
+    const dir = tree({
+      'public/assets/s/x.skel': 'skel',
+      'public/assets/s/x.atlas': 'atlas',
+      'public/assets/s/x.png': 'png',
+      'public/assets/o.png': 'other',
+    });
     try {
       const idx = createAssetIndex({ publicDir: path.join(dir, 'public'), delayMs: 0 });
       idx.start();
@@ -104,15 +120,31 @@ describe('the asset index', () => {
       const trio = ['assets/s/x.skel', 'assets/s/x.atlas', 'assets/s/x.png'];
       const m = idx.modelHash(trio);
       assert.equal(m, hash16(['skel', 'atlas', 'png'].map((s) => sha16(Buffer.from(s))).join('\n')));
-      assert.equal(idx.modelHash([...trio, 'assets/missing.png']), null, 'a member the index does not know: no model hash');
+      assert.equal(
+        idx.modelHash([...trio, 'assets/missing.png']),
+        null,
+        'a member the index does not know: no model hash',
+      );
       const st = (rel) => fs.statSync(path.join(dir, 'public', rel));
-      assert.equal(idx.urlHashOk('assets/s/x.atlas', st('assets/s/x.atlas'), m), false, 'not before the lists are known');
+      assert.equal(
+        idx.urlHashOk('assets/s/x.atlas', st('assets/s/x.atlas'), m),
+        false,
+        'not before the lists are known',
+      );
       idx.setModels([trio]);
       for (const rel of trio) assert.equal(idx.urlHashOk(rel, st(rel), m), true, rel);
-      assert.equal(idx.urlHashOk('assets/s/x.png', st('assets/s/x.png'), sha16(Buffer.from('png'))), true, 'the own hash too');
+      assert.equal(
+        idx.urlHashOk('assets/s/x.png', st('assets/s/x.png'), sha16(Buffer.from('png'))),
+        true,
+        'the own hash too',
+      );
       assert.equal(idx.urlHashOk('assets/o.png', st('assets/o.png'), m), false, 'not a member');
       assert.equal(idx.urlHashOk('assets/s/x.png', st('assets/s/x.png'), '0000000000000000'), false);
-      assert.equal(idx.urlHashOk('assets/s/x.png', { size: 99, mtimeMs: 1 }, m), false, 'changed since: never immutable');
+      assert.equal(
+        idx.urlHashOk('assets/s/x.png', { size: 99, mtimeMs: 1 }, m),
+        false,
+        'changed since: never immutable',
+      );
       idx.close();
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -144,10 +176,18 @@ describe('the asset index', () => {
 });
 
 describe('the served manifests (rewriteManifest)', () => {
-  const H = { '/assets/char/a.png': 'aaaaaaaaaaaaaaaa', '/assets/audio/bgm/x.mp3': 'bbbbbbbbbbbbbbbb', '/fonts/f.woff2': 'cccccccccccccccc',
-    '/assets/spine/x/x.skel': '1111111111111111', '/assets/spine/x/x.atlas': '2222222222222222', '/assets/spine/x/x.png': '3333333333333333',
-    '/assets/local/spine/token/t/t.skel': '4444444444444444', '/assets/local/spine/token/t/t.atlas': '5555555555555555',
-    '/assets/local/spine/token/t/t.png': '6666666666666666', '/assets/local/ui/battle/b.png': '7777777777777777' };
+  const H = {
+    '/assets/char/a.png': 'aaaaaaaaaaaaaaaa',
+    '/assets/audio/bgm/x.mp3': 'bbbbbbbbbbbbbbbb',
+    '/fonts/f.woff2': 'cccccccccccccccc',
+    '/assets/spine/x/x.skel': '1111111111111111',
+    '/assets/spine/x/x.atlas': '2222222222222222',
+    '/assets/spine/x/x.png': '3333333333333333',
+    '/assets/local/spine/token/t/t.skel': '4444444444444444',
+    '/assets/local/spine/token/t/t.atlas': '5555555555555555',
+    '/assets/local/spine/token/t/t.png': '6666666666666666',
+    '/assets/local/ui/battle/b.png': '7777777777777777',
+  };
   const index = {
     hashOf: (rel) => H[`/${rel}`] || null,
     modelHash: (rels) => (rels.every((r) => H[`/${r}`]) ? hash16(rels.map((r) => H[`/${r}`]).join('\n')) : null),
@@ -155,10 +195,30 @@ describe('the served manifests (rewriteManifest)', () => {
 
   test('data/assets.json: own hashes, one model hash per Spine object, unknown files and names left alone, the input untouched', () => {
     const doc = {
-      version: 1, hash: 'a1b2c3d4e5f6', generator: 'tools/fetch-assets.mjs',
-      chars: { c: { avatar: '/assets/char/a.png', portrait: '/assets/char/missing.png',
-        spine: { front: { skel: '/assets/spine/x/x.skel', atlas: '/assets/spine/x/x.atlas', textures: ['/assets/spine/x/x.png'], pma: false, anims: { idle: 'Idle' } } } } },
-      enemies: { e: { icon: '/assets/char/a.png', spineLocal: { group: 'spine/enemy/e', skel: 'e.skel', atlas: 'e.atlas', textures: ['e.png'] } } },
+      version: 1,
+      hash: 'a1b2c3d4e5f6',
+      generator: 'tools/fetch-assets.mjs',
+      chars: {
+        c: {
+          avatar: '/assets/char/a.png',
+          portrait: '/assets/char/missing.png',
+          spine: {
+            front: {
+              skel: '/assets/spine/x/x.skel',
+              atlas: '/assets/spine/x/x.atlas',
+              textures: ['/assets/spine/x/x.png'],
+              pma: false,
+              anims: { idle: 'Idle' },
+            },
+          },
+        },
+      },
+      enemies: {
+        e: {
+          icon: '/assets/char/a.png',
+          spineLocal: { group: 'spine/enemy/e', skel: 'e.skel', atlas: 'e.atlas', textures: ['e.png'] },
+        },
+      },
       audio: { bgm: { lobby: { loop: '/assets/audio/bgm/x.mp3' } } },
       fonts: { css: '/fonts/fonts.css', faces: { f: { woff2: '/fonts/f.woff2', family: 'F' } } },
     };
@@ -168,9 +228,19 @@ describe('the served manifests (rewriteManifest)', () => {
     const m = index.modelHash(['assets/spine/x/x.skel', 'assets/spine/x/x.atlas', 'assets/spine/x/x.png']);
     assert.equal(r.doc.chars.c.avatar, '/assets/~aaaaaaaaaaaaaaaa/char/a.png');
     assert.equal(r.doc.chars.c.portrait, '/assets/char/missing.png', 'no hash: the plain URL');
-    assert.deepEqual(r.doc.chars.c.spine.front, { skel: `/assets/~${m}/spine/x/x.skel`, atlas: `/assets/~${m}/spine/x/x.atlas`, textures: [`/assets/~${m}/spine/x/x.png`], pma: false, anims: { idle: 'Idle' } });
+    assert.deepEqual(r.doc.chars.c.spine.front, {
+      skel: `/assets/~${m}/spine/x/x.skel`,
+      atlas: `/assets/~${m}/spine/x/x.atlas`,
+      textures: [`/assets/~${m}/spine/x/x.png`],
+      pma: false,
+      anims: { idle: 'Idle' },
+    });
     assert.deepEqual(r.doc.enemies.e.spineLocal, copy.enemies.e.spineLocal, 'spineLocal holds names, not URLs');
-    assert.equal(r.doc.audio.bgm.lobby.loop, '/assets/~bbbbbbbbbbbbbbbb/audio/bgm/x.mp3', 'audio keeps /assets/…/audio/….mp3 (media.js makes it /media/~hash/…)');
+    assert.equal(
+      r.doc.audio.bgm.lobby.loop,
+      '/assets/~bbbbbbbbbbbbbbbb/audio/bgm/x.mp3',
+      'audio keeps /assets/…/audio/….mp3 (media.js makes it /media/~hash/…)',
+    );
     assert.equal(r.doc.fonts.faces.f.woff2, '/fonts/~cccccccccccccccc/f.woff2');
     assert.equal(r.doc.fonts.css, '/fonts/fonts.css');
     assert.equal(r.doc.hash, 'a1b2c3d4e5f6');
@@ -180,35 +250,85 @@ describe('the served manifests (rewriteManifest)', () => {
   });
 
   test('data/local-assets.json: a spine/ group is one model, other groups own hashes', () => {
-    const doc = { version: 1, source: 'local-client', count: 4, groups: {
-      'spine/token/t': { 't.atlas': { path: '/assets/local/spine/token/t/t.atlas', kind: 'TextAsset' }, 't.png': { path: '/assets/local/spine/token/t/t.png', w: 4, h: 4 }, 't.skel': { path: '/assets/local/spine/token/t/t.skel' } },
-      'ui/battle': { b: { path: '/assets/local/ui/battle/b.png', w: 2, h: 2, kind: 'Sprite' } },
-    } };
+    const doc = {
+      version: 1,
+      source: 'local-client',
+      count: 4,
+      groups: {
+        'spine/token/t': {
+          't.atlas': { path: '/assets/local/spine/token/t/t.atlas', kind: 'TextAsset' },
+          't.png': { path: '/assets/local/spine/token/t/t.png', w: 4, h: 4 },
+          't.skel': { path: '/assets/local/spine/token/t/t.skel' },
+        },
+        'ui/battle': { b: { path: '/assets/local/ui/battle/b.png', w: 2, h: 2, kind: 'Sprite' } },
+      },
+    };
     const r = rewriteManifest(doc, 'local-assets.json', index);
-    const m = index.modelHash(['assets/local/spine/token/t/t.atlas', 'assets/local/spine/token/t/t.png', 'assets/local/spine/token/t/t.skel']);
+    const m = index.modelHash([
+      'assets/local/spine/token/t/t.atlas',
+      'assets/local/spine/token/t/t.png',
+      'assets/local/spine/token/t/t.skel',
+    ]);
     assert.ok(m);
-    for (const [n, e] of Object.entries(r.doc.groups['spine/token/t'])) assert.equal(e.path, doc.groups['spine/token/t'][n].path.replace('/assets/', `/assets/~${m}/`), n);
+    for (const [n, e] of Object.entries(r.doc.groups['spine/token/t']))
+      assert.equal(e.path, doc.groups['spine/token/t'][n].path.replace('/assets/', `/assets/~${m}/`), n);
     assert.equal(r.doc.groups['spine/token/t']['t.png'].w, 4);
-    assert.deepEqual(r.doc.groups['ui/battle'].b, { path: '/assets/~7777777777777777/local/ui/battle/b.png', w: 2, h: 2, kind: 'Sprite' });
+    assert.deepEqual(r.doc.groups['ui/battle'].b, {
+      path: '/assets/~7777777777777777/local/ui/battle/b.png',
+      w: 2,
+      h: 2,
+      kind: 'Sprite',
+    });
     assert.deepEqual([r.doc.version, r.doc.source, r.doc.count], [1, 'local-client', 4]);
     assert.equal(r.models.length, 1);
   });
 
   test('data/local-fx.json: every file of every group (descriptors, textures and their half-size copies, meshes) owns its hash', () => {
-    const FX = { '/assets/local/fx/index.json': '8888888888888888', '/assets/local/fx/prefabs/p.json': '9999999999999999',
-      '/assets/local/fx/tex/t.webp': 'aaaaaaaaaaaaaaab', '/assets/local/fx/tex/half/t.webp': 'aaaaaaaaaaaaaaac' };
+    const FX = {
+      '/assets/local/fx/index.json': '8888888888888888',
+      '/assets/local/fx/prefabs/p.json': '9999999999999999',
+      '/assets/local/fx/tex/t.webp': 'aaaaaaaaaaaaaaab',
+      '/assets/local/fx/tex/half/t.webp': 'aaaaaaaaaaaaaaac',
+    };
     const fxIndex = { hashOf: (rel) => FX[`/${rel}`] || null, modelHash: () => null };
-    const doc = { version: 1, format: 'fx-manifest', source: 'local-client', set: 'used', count: 5, groups: {
-      fx: { index: { path: '/assets/local/fx/index.json', kind: 'FxIndex', version: 1 }, textures: { path: '/assets/local/fx/textures.json', kind: 'FxTextures' } },
-      'fx/prefabs': { p: { path: '/assets/local/fx/prefabs/p.json', kind: 'FxPrefab' } },
-      'fx/tex': { t: { path: '/assets/local/fx/tex/t.webp', half: '/assets/local/fx/tex/half/t.webp', w: 8, h: 4, kind: 'Texture2D' } },
-      'fx/mesh': {},
-    } };
+    const doc = {
+      version: 1,
+      format: 'fx-manifest',
+      source: 'local-client',
+      set: 'used',
+      count: 5,
+      groups: {
+        fx: {
+          index: { path: '/assets/local/fx/index.json', kind: 'FxIndex', version: 1 },
+          textures: { path: '/assets/local/fx/textures.json', kind: 'FxTextures' },
+        },
+        'fx/prefabs': { p: { path: '/assets/local/fx/prefabs/p.json', kind: 'FxPrefab' } },
+        'fx/tex': {
+          t: {
+            path: '/assets/local/fx/tex/t.webp',
+            half: '/assets/local/fx/tex/half/t.webp',
+            w: 8,
+            h: 4,
+            kind: 'Texture2D',
+          },
+        },
+        'fx/mesh': {},
+      },
+    };
     const r = rewriteManifest(doc, 'local-fx.json', fxIndex);
     assert.equal(r.doc.groups.fx.index.path, '/assets/~8888888888888888/local/fx/index.json');
     assert.equal(r.doc.groups.fx.textures.path, '/assets/local/fx/textures.json', 'not hashed yet: the plain URL');
-    assert.deepEqual(r.doc.groups['fx/prefabs'].p, { path: '/assets/~9999999999999999/local/fx/prefabs/p.json', kind: 'FxPrefab' });
-    assert.deepEqual(r.doc.groups['fx/tex'].t, { path: '/assets/~aaaaaaaaaaaaaaab/local/fx/tex/t.webp', half: '/assets/~aaaaaaaaaaaaaaac/local/fx/tex/half/t.webp', w: 8, h: 4, kind: 'Texture2D' });
+    assert.deepEqual(r.doc.groups['fx/prefabs'].p, {
+      path: '/assets/~9999999999999999/local/fx/prefabs/p.json',
+      kind: 'FxPrefab',
+    });
+    assert.deepEqual(r.doc.groups['fx/tex'].t, {
+      path: '/assets/~aaaaaaaaaaaaaaab/local/fx/tex/t.webp',
+      half: '/assets/~aaaaaaaaaaaaaaac/local/fx/tex/half/t.webp',
+      w: 8,
+      h: 4,
+      kind: 'Texture2D',
+    });
     assert.deepEqual([r.doc.format, r.doc.set, r.doc.count], ['fx-manifest', 'used', 5]);
     assert.deepEqual([r.hashed, r.plain, r.models.length], [4, 1, 0]);
   });
@@ -216,7 +336,16 @@ describe('the served manifests (rewriteManifest)', () => {
   test('relOf: URL path → index path, refusing what the static server refuses', () => {
     assert.equal(relOf('/assets/a%20b.png'), 'assets/a b.png');
     assert.equal(relOf('/fonts/f.woff2'), 'fonts/f.woff2');
-    for (const u of ['/data/x.json', '/assets/../x', '/assets//x', '/assets/x?v=1', '/assets/%E0%A4%A', 'assets/x', null]) assert.equal(relOf(u), null, String(u));
+    for (const u of [
+      '/data/x.json',
+      '/assets/../x',
+      '/assets//x',
+      '/assets/x?v=1',
+      '/assets/%E0%A4%A',
+      'assets/x',
+      null,
+    ])
+      assert.equal(relOf(u), null, String(u));
   });
 });
 
@@ -229,8 +358,21 @@ describe('content-hashed URLs through a real server', () => {
   const atlas = Buffer.from('x.png\nsize: 64,64\n'.repeat(30));
   const page = randomBytes(1500);
   const manifest = {
-    version: 1, hash: 'abcdefabcdef',
-    chars: { c: { avatar: '/assets/char/a.png', spine: { front: { skel: '/assets/spine/x/x.skel', atlas: '/assets/spine/x/x.atlas', textures: ['/assets/spine/x/x.png'], anims: { idle: 'Idle' } } } } },
+    version: 1,
+    hash: 'abcdefabcdef',
+    chars: {
+      c: {
+        avatar: '/assets/char/a.png',
+        spine: {
+          front: {
+            skel: '/assets/spine/x/x.skel',
+            atlas: '/assets/spine/x/x.atlas',
+            textures: ['/assets/spine/x/x.png'],
+            anims: { idle: 'Idle' },
+          },
+        },
+      },
+    },
     audio: { bgm: { lobby: { loop: '/assets/audio/bgm/lobby.mp3' } } },
     fonts: { css: '/fonts/fonts.css', faces: { f: { woff2: '/fonts/f.woff2' } } },
     stats: { note: 'a manifest large enough to be compressed '.repeat(40) },
@@ -240,13 +382,28 @@ describe('content-hashed URLs through a real server', () => {
   before(async () => {
     dir = tree({
       'secret.txt': 'TOP-SECRET-CONTENT',
-      'public/index.html': '<p>hi</p>', 'public/assets/char/a.png': png, 'public/assets/audio/bgm/lobby.mp3': mp3,
-      'public/assets/spine/x/x.skel': skel, 'public/assets/spine/x/x.atlas': atlas, 'public/assets/spine/x/x.png': page,
-      'public/assets/spine/x/tiles.json': '{"t":1}', 'public/fonts/f.woff2': randomBytes(500), 'public/fonts/fonts.css': '@font-face{}',
-      'data/assets.json': manifestText, 'data/config.json': '{}', 'shared/x.js': 'export const y = 2;',
+      'public/index.html': '<p>hi</p>',
+      'public/assets/char/a.png': png,
+      'public/assets/audio/bgm/lobby.mp3': mp3,
+      'public/assets/spine/x/x.skel': skel,
+      'public/assets/spine/x/x.atlas': atlas,
+      'public/assets/spine/x/x.png': page,
+      'public/assets/spine/x/tiles.json': '{"t":1}',
+      'public/fonts/f.woff2': randomBytes(500),
+      'public/fonts/fonts.css': '@font-face{}',
+      'data/assets.json': manifestText,
+      'data/config.json': '{}',
+      'shared/x.js': 'export const y = 2;',
     });
-    srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, publicDir: path.join(dir, 'public'), dataDir: path.join(dir, 'data'),
-      sharedDir: path.join(dir, 'shared'), assetIndex: { delayMs: 0 } });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      quiet: true,
+      publicDir: path.join(dir, 'public'),
+      dataDir: path.join(dir, 'data'),
+      sharedDir: path.join(dir, 'shared'),
+      assetIndex: { delayMs: 0 },
+    });
     await srv.assetIndex.whenReady();
   });
   after(async () => {
@@ -267,8 +424,10 @@ describe('content-hashed URLs through a real server', () => {
     assert.equal(v.audio.bgm.lobby.loop, `/assets/~${sha16(mp3)}/audio/bgm/lobby.mp3`);
     assert.match(v.fonts.faces.f.woff2, /^\/fonts\/~[0-9a-f]{16}\/f\.woff2$/);
     const m = hash16([skel, atlas, page].map(sha16).join('\n'));
-    assert.deepEqual([v.chars.c.spine.front.skel, v.chars.c.spine.front.atlas, v.chars.c.spine.front.textures[0]],
-      [`/assets/~${m}/spine/x/x.skel`, `/assets/~${m}/spine/x/x.atlas`, `/assets/~${m}/spine/x/x.png`]);
+    assert.deepEqual(
+      [v.chars.c.spine.front.skel, v.chars.c.spine.front.atlas, v.chars.c.spine.front.textures[0]],
+      [`/assets/~${m}/spine/x/x.skel`, `/assets/~${m}/spine/x/x.atlas`, `/assets/~${m}/spine/x/x.png`],
+    );
     assert.equal((await get(srv.port, '/data/assets.json', { 'if-none-match': r.headers.etag })).status, 304);
     const gz = await get(srv.port, '/data/assets.json', { 'accept-encoding': 'gzip' });
     assert.equal(gz.headers['content-encoding'], 'gzip');
@@ -277,7 +436,11 @@ describe('content-hashed URLs through a real server', () => {
     assert.equal(head.status, 200);
     assert.equal(head.body.length, 0);
     assert.equal(fs.readFileSync(path.join(dir, 'data/assets.json'), 'utf8'), manifestText, 'never written');
-    assert.equal((await get(srv.port, '/data/local-assets.json')).status, 200, 'an absent local manifest is still the empty stand-in');
+    assert.equal(
+      (await get(srv.port, '/data/local-assets.json')).status,
+      200,
+      'an absent local manifest is still the empty stand-in',
+    );
     assert.deepEqual(JSON.parse((await get(srv.port, '/data/local-assets.json')).body).groups, {});
   });
 
@@ -293,7 +456,11 @@ describe('content-hashed URLs through a real server', () => {
     assert.equal(old.headers['cache-control'], 'no-cache');
     const plain = await get(srv.port, '/assets/char/a.png');
     assert.equal(plain.headers['cache-control'], 'public, max-age=86400');
-    assert.equal(plain.headers.etag, `"${sha16(png)}"`, 'a content ETag on the plain URL too (an mtime change alone is a 304)');
+    assert.equal(
+      plain.headers.etag,
+      `"${sha16(png)}"`,
+      'a content ETag on the plain URL too (an mtime change alone is a 304)',
+    );
     assert.equal((await get(srv.port, '/assets/char/a.png', { 'if-none-match': `"${sha16(png)}"` })).status, 304);
     const font = await get(srv.port, v.fonts.faces.f.woff2);
     assert.equal(font.headers['cache-control'], IMMUTABLE);
@@ -310,7 +477,7 @@ describe('content-hashed URLs through a real server', () => {
     }
     const sk = await get(srv.port, sp.skel);
     assert.deepEqual(sk.body, skel);
-    assert.equal(sk.headers.etag, `"${sha16(skel)}"`, 'the ETag is the file\'s own content hash');
+    assert.equal(sk.headers.etag, `"${sha16(skel)}"`, "the ETag is the file's own content hash");
     const tiles = await get(srv.port, sp.skel.replace(/[^/]+$/, 'tiles.json'));
     assert.equal(tiles.status, 200);
     assert.equal(tiles.headers['cache-control'], 'no-cache', 'not a member of the model');
@@ -336,8 +503,16 @@ describe('content-hashed URLs through a real server', () => {
 
   test('the segment never opens a way out of the served folders', async () => {
     const h = sha16(png);
-    for (const p of [`/assets/~${h}/../../secret.txt`, `/assets/~${h}/%2e%2e/%2e%2e/secret.txt`, `/assets/~${h}/..%2f..%2fsecret.txt`,
-      `/media/~${h}/..%2f..%2f..%2fsecret.txt`, `/fonts/~${h}/../../secret.txt`, `/assets/~${h}/.hidden`, `/assets/~${h}`, '/assets/~/char/a.png']) {
+    for (const p of [
+      `/assets/~${h}/../../secret.txt`,
+      `/assets/~${h}/%2e%2e/%2e%2e/secret.txt`,
+      `/assets/~${h}/..%2f..%2fsecret.txt`,
+      `/media/~${h}/..%2f..%2f..%2fsecret.txt`,
+      `/fonts/~${h}/../../secret.txt`,
+      `/assets/~${h}/.hidden`,
+      `/assets/~${h}`,
+      '/assets/~/char/a.png',
+    ]) {
       const r = await get(srv.port, p);
       assert.ok([301, 400, 403, 404].includes(r.status), `${p} → ${r.status}`);
       assert.ok(!r.body.toString().includes('TOP-SECRET'), `${p} leaked`);
@@ -353,22 +528,53 @@ describe('content-hashed URLs through a real server', () => {
     assert.equal(stale.headers['cache-control'], 'no-cache', 'the index no longer vouches for these bytes');
     // the miss asked for a rescan (RESCAN_GAP_MS after the last build) — trigger it now instead of waiting
     await srv.assetIndex.refresh();
-    assert.ok(await until(async () => (await view()).chars.c.avatar === `/assets/~${sha16(next)}/char/a.png`), 'the view follows');
+    assert.ok(
+      await until(async () => (await view()).chars.c.avatar === `/assets/~${sha16(next)}/char/a.png`),
+      'the view follows',
+    );
     assert.equal((await get(srv.port, `/assets/~${sha16(next)}/char/a.png`)).headers['cache-control'], IMMUTABLE);
   });
 });
 
-test('/data/local-fx.json (the official effects\' file list): served with hashed URLs like the other manifests, an empty stand-in when absent', async () => {
+test("/data/local-fx.json (the official effects' file list): served with hashed URLs like the other manifests, an empty stand-in when absent", async () => {
   const desc = Buffer.from(JSON.stringify({ format: 'fx-prefab', key: 'p', nodes: [] }));
   const tex = randomBytes(700);
   const half = randomBytes(200);
-  const list = { version: 1, format: 'fx-manifest', source: 'local-client', set: 'used', count: 2, groups: {
-    'fx/prefabs': { p: { path: '/assets/local/fx/prefabs/p.json', kind: 'FxPrefab' } },
-    'fx/tex': { t: { path: '/assets/local/fx/tex/t.webp', half: '/assets/local/fx/tex/half/t.webp', w: 8, h: 4, kind: 'Texture2D' } },
-  } };
-  const dir = tree({ 'public/index.html': '<p>hi</p>', 'public/assets/local/fx/prefabs/p.json': desc, 'public/assets/local/fx/tex/t.webp': tex,
-    'public/assets/local/fx/tex/half/t.webp': half, 'data/local-fx.json': JSON.stringify(list), 'data/config.json': '{}' });
-  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, publicDir: path.join(dir, 'public'), dataDir: path.join(dir, 'data'), assetIndex: { delayMs: 0 } });
+  const list = {
+    version: 1,
+    format: 'fx-manifest',
+    source: 'local-client',
+    set: 'used',
+    count: 2,
+    groups: {
+      'fx/prefabs': { p: { path: '/assets/local/fx/prefabs/p.json', kind: 'FxPrefab' } },
+      'fx/tex': {
+        t: {
+          path: '/assets/local/fx/tex/t.webp',
+          half: '/assets/local/fx/tex/half/t.webp',
+          w: 8,
+          h: 4,
+          kind: 'Texture2D',
+        },
+      },
+    },
+  };
+  const dir = tree({
+    'public/index.html': '<p>hi</p>',
+    'public/assets/local/fx/prefabs/p.json': desc,
+    'public/assets/local/fx/tex/t.webp': tex,
+    'public/assets/local/fx/tex/half/t.webp': half,
+    'data/local-fx.json': JSON.stringify(list),
+    'data/config.json': '{}',
+  });
+  const srv = await startServer({
+    port: 0,
+    host: '127.0.0.1',
+    quiet: true,
+    publicDir: path.join(dir, 'public'),
+    dataDir: path.join(dir, 'data'),
+    assetIndex: { delayMs: 0 },
+  });
   try {
     await srv.assetIndex.whenReady();
     const r = await get(srv.port, '/data/local-fx.json');
@@ -382,7 +588,11 @@ test('/data/local-fx.json (the official effects\' file list): served with hashed
     const d = await get(srv.port, v.groups['fx/prefabs'].p.path);
     assert.deepEqual(d.body, desc);
     assert.equal(d.headers['cache-control'], IMMUTABLE);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'data/local-fx.json'), 'utf8')).groups['fx/tex'].t.path, '/assets/local/fx/tex/t.webp', 'never written');
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(dir, 'data/local-fx.json'), 'utf8')).groups['fx/tex'].t.path,
+      '/assets/local/fx/tex/t.webp',
+      'never written',
+    );
     fs.rmSync(path.join(dir, 'data/local-fx.json'));
     const gone = await get(srv.port, '/data/local-fx.json');
     assert.equal(gone.status, 200, 'an install without the effects gets the empty stand-in, not a 404');
@@ -394,8 +604,18 @@ test('/data/local-fx.json (the official effects\' file list): served with hashed
 });
 
 test('without the index (assetIndex: false) the manifest goes out as committed and a hashed URL is served no-cache', async () => {
-  const dir = tree({ 'public/assets/a.png': 'png', 'data/assets.json': JSON.stringify({ chars: { c: { avatar: '/assets/a.png' } } }) });
-  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, publicDir: path.join(dir, 'public'), dataDir: path.join(dir, 'data'), assetIndex: false });
+  const dir = tree({
+    'public/assets/a.png': 'png',
+    'data/assets.json': JSON.stringify({ chars: { c: { avatar: '/assets/a.png' } } }),
+  });
+  const srv = await startServer({
+    port: 0,
+    host: '127.0.0.1',
+    quiet: true,
+    publicDir: path.join(dir, 'public'),
+    dataDir: path.join(dir, 'data'),
+    assetIndex: false,
+  });
   try {
     assert.equal(srv.assetIndex, null);
     assert.equal(JSON.parse((await get(srv.port, '/data/assets.json')).body).chars.c.avatar, '/assets/a.png');

@@ -7,7 +7,9 @@ export function sideLayout() {
   try {
     const hud = document.querySelector('.gm__hud');
     return !!hud && getComputedStyle(hud).getPropertyValue('--hud-layout').trim() === 'side';
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -21,8 +23,14 @@ export function watchHudLayout(onChange) {
   let last = sideLayout();
   const mo = new MutationObserver(() => {
     const now = sideLayout();
-    if (now !== last) { last = now; onChange(now); }
+    if (now !== last) {
+      last = now;
+      onChange(now);
+    }
   });
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sp-official', 'data-sp-theme', 'data-sp-slot'] });
+  mo.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-sp-official', 'data-sp-theme', 'data-sp-slot'],
+  });
   return () => mo.disconnect();
 }

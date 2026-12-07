@@ -2,8 +2,12 @@
 // [ASSUMED] A plugin's health extension is at most 16 KiB of serialized UTF-8 JSON.
 export const TRUSTED_HEALTH_BYTES = 16 * 1024;
 export function trustedRouteAllowed(id, route) {
-  return typeof id === 'string' && typeof route === 'string' && route.startsWith(`/x/${id}/`)
-    && !/\.\.|%2e|%5c|[\\?#\x00-\x20\x7f]/i.test(route);
+  return (
+    typeof id === 'string' &&
+    typeof route === 'string' &&
+    route.startsWith(`/x/${id}/`) &&
+    !/\.\.|%2e|%5c|[\\?#\x00-\x20\x7f]/i.test(route)
+  );
 }
 export function healthJson(value) {
   const json = JSON.stringify(value);

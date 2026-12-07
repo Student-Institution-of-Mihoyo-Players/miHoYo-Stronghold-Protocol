@@ -26,7 +26,8 @@ import { rotateOffset } from '../../server/sim/dir.js';
 
 const STAGES = JSON.parse(fs.readFileSync(new URL('../../data/stages.json', import.meta.url), 'utf8'));
 const ACTIVE = Object.keys(STAGES).filter((id) => STAGES[id].active && STAGES[id].weight > 0);
-const UDFLOW = 'chess_char_1_04_a', UDFLOW_E = 'chess_char_1_04_b';
+const UDFLOW = 'chess_char_1_04_a',
+  UDFLOW_E = 'chess_char_1_04_b';
 const DIRS = ['RIGHT', 'UP', 'LEFT', 'DOWN'];
 const glyph = (st, r, c) => st.rows[r]?.[c];
 const walkable = (st, r, c) => r >= 9 && r <= 12 && c >= 0 && c <= 10 && !!st.tiles[glyph(st, r, c)]?.groundPassable;
@@ -35,7 +36,16 @@ const walkable = (st, r, c) => r >= 9 && r <= 12 && c >= 0 && c <= 10 && !!st.ti
 const fencedTiles = (st) => st.deployTiles.normal.melee.filter(([r, c]) => glyph(st, r, c) === 'b');
 
 /** Directions whose 2-2 line (her tile + two ahead) reaches walkable ground from (r, c). */
-const laneDirs = (st, r, c) => DIRS.filter((d) => [[0, 1], [0, 2]].some(([dr, dc]) => { const [a, b] = rotateOffset(dr, dc, d); return walkable(st, r + a, c + b); }));
+const laneDirs = (st, r, c) =>
+  DIRS.filter((d) =>
+    [
+      [0, 1],
+      [0, 2],
+    ].some(([dr, dc]) => {
+      const [a, b] = rotateOffset(dr, dc, d);
+      return walkable(st, r + a, c + b);
+    }),
+  );
 
 /**
  * One battle: the operator alone on (r, c) facing `dir` against a real round template. Returns its attacks, the ticks a
@@ -49,25 +59,45 @@ function watch(stageId, chessId, r, c, dir, { template = 'act1autochess_02', sec
   h.step(1);
   const u = h.unit(chessId);
   assert.ok(u && u.deployed && u.tileR === r && u.tileC === c, `${stageId} (${r},${c}) deployed`);
-  let attacks = 0, inRange = 0, blocked = 0, waitFrom = null, waitIv = 0, worst = 0;
-  h.b.on('attack', (ctx) => { if (ctx.attacker === u) { attacks++; waitFrom = null; } });
+  let attacks = 0,
+    inRange = 0,
+    blocked = 0,
+    waitFrom = null,
+    waitIv = 0,
+    worst = 0;
+  h.b.on('attack', (ctx) => {
+    if (ctx.attacker === u) {
+      attacks++;
+      waitFrom = null;
+    }
+  });
   for (let i = 0; i < seconds * 30 && !h.b.finished; i++) {
     h.step(1);
     if (u.blocking.length) blocked++;
-    if (!u.alive || !u.deployed || !u.canAct || u.s.flags.disarm) { waitFrom = null; continue; }
+    if (!u.alive || !u.deployed || !u.canAct || u.s.flags.disarm) {
+      waitFrom = null;
+      continue;
+    }
     const prof = effectiveProfile(u);
     const set = u.rangeKeySet || new Set(u.rangeKeys);
     const target = h.b.enemies.some((e) => e.alive && e.deployed && canTargetEnemy(u, e, prof) && bodyInKeys(e, set));
-    if (!target) { waitFrom = null; continue; }
+    if (!target) {
+      waitFrom = null;
+      continue;
+    }
     inRange++;
-    if (waitFrom == null) { waitFrom = h.b.time; waitIv = u.s.interval; }
+    if (waitFrom == null) {
+      waitFrom = h.b.time;
+      waitIv = u.s.interval;
+    }
     worst = Math.max(worst, h.b.time - waitFrom - Math.max(waitIv, u.s.interval));
   }
   return { attacks, inRange, blocked, worst };
 }
 
 test('F4 (not reproduced): 深巡 on every deployable fenced tile of every active stage attacks the enemies on her range tiles', () => {
-  let cases = 0, withTargets = 0;
+  let cases = 0,
+    withTargets = 0;
   for (const id of ACTIVE) {
     const st = STAGES[id];
     for (const [r, c] of fencedTiles(st)) {
@@ -78,7 +108,10 @@ test('F4 (not reproduced): 深巡 on every deployable fenced tile of every activ
           cases++;
           // never idle with a target: an attack at the latest one interval (+ 0.2 s) after an enemy is on her tiles
           assert.ok(w.worst <= 0.2, `idle with a target in range — ${where}`);
-          if (w.inRange > 0) { withTargets++; assert.ok(w.attacks > 0, `no attack — ${where}`); }
+          if (w.inRange > 0) {
+            withTargets++;
+            assert.ok(w.attacks > 0, `no attack — ${where}`);
+          }
           // nothing walks onto a fenced tile or within her reach there
           assert.equal(w.blocked, 0, `blocked from a fenced tile — ${where}`);
         }
@@ -92,24 +125,52 @@ test('F4 (not reproduced): 深巡 on every deployable fenced tile of every activ
 test('F4: the Final Assault fenced tiles (act2 m01 boss (3–5, 8), act1 m01 boss (4,7)) — 深巡 attacks the leaders and their escorts', () => {
   const W = JSON.parse(fs.readFileSync(new URL('../../data/waves.json', import.meta.url), 'utf8'));
   const run = (stageId, tpl, r, c, dir) => {
-    const h = makeBattle({ kind: W[tpl].kind, stageId, waveTemplate: tpl, timeLimit: 20, autoFinish: false,
+    const h = makeBattle({
+      kind: W[tpl].kind,
+      stageId,
+      waveTemplate: tpl,
+      timeLimit: 20,
+      autoFinish: false,
       sharedBoss: { hp: 1e9, maxHp: 1e9, damage() {} },
-      players: [{ playerId: 'p1', seat: 0, side: 'L', coords: 'field', colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId: UDFLOW, row: r, col: c, dir }], bonds: {} }] });
+      players: [
+        {
+          playerId: 'p1',
+          seat: 0,
+          side: 'L',
+          coords: 'field',
+          colOffset: 0,
+          units: [{ uid: 1, kind: 'chess', chessId: UDFLOW, row: r, col: c, dir }],
+          bonds: {},
+        },
+      ],
+    });
     h.step(1);
     const u = h.unit(UDFLOW);
     let n = 0;
-    h.b.on('attack', (ctx) => { if (ctx.attacker === u) n++; });
+    h.b.on('attack', (ctx) => {
+      if (ctx.attacker === u) n++;
+    });
     h.run(20);
     return n;
   };
-  for (const r of [3, 4, 5]) assert.ok(run('act2autochess_m01', 'act1autochess_h07_01', r, 8, 'RIGHT') > 0, `act2 m01 (${r},8): the huge leader on her line`);
+  for (const r of [3, 4, 5])
+    assert.ok(
+      run('act2autochess_m01', 'act1autochess_h07_01', r, 8, 'RIGHT') > 0,
+      `act2 m01 (${r},8): the huge leader on her line`,
+    );
   assert.equal(glyph(STAGES.act1autochess_m01, 4, 7), 'b');
   assert.ok(run('act1autochess_m01', 'act1autochess_h07_03', 4, 7, 'RIGHT') > 0, 'act1 m01 boss (4,7)');
 });
 
 test('fix: a unit on a fenced tile (围墙) blocks no ground enemy pushed against the fence; on a road tile it does', () => {
   const push = (stage) => {
-    const h = makeBattle({ stage, units: [{ chessId: UDFLOW, row: 11, col: 7, dir: 'RIGHT' }], autoFinish: false, timeLimit: 60, seed: 3 });
+    const h = makeBattle({
+      stage,
+      units: [{ chessId: UDFLOW, row: 11, col: 7, dir: 'RIGHT' }],
+      autoFinish: false,
+      timeLimit: 60,
+      seed: 3,
+    });
     h.step(1);
     const u = h.unit(UDFLOW);
     const e = h.spawn('enemy_1007_slime', { pos: [11, 8], routeIndex: 0 });
@@ -131,7 +192,10 @@ test('fix: a unit on a fenced tile (围墙) blocks no ground enemy pushed agains
   a.h.step(30);
   assert.ok(a.e.alive && a.e.blockedBy === null && Math.hypot(a.e.x - 7.5, a.e.y - 11.05) > 0.2, 'it walks on');
   // control: the same tile made a road — the pushed enemy is blocked as before
-  const road = { ...fenced, rows: fenced.rows.map((row, r) => (r === 11 ? `${row.slice(0, 7)}r${row.slice(8)}` : row)) };
+  const road = {
+    ...fenced,
+    rows: fenced.rows.map((row, r) => (r === 11 ? `${row.slice(0, 7)}r${row.slice(8)}` : row)),
+  };
   const b = push(road);
   assert.equal(b.e.blockedBy, b.u, 'on a road tile the same contact blocks');
 });
@@ -140,23 +204,41 @@ test('fix, real kit: 薄绿 on a 围墙 tile drags enemies against the fence and
   // 薄绿 S2 聚能涡旋 drags enemies towards her (Battle.push inward); from act1 m01's fenced (11,7) facing the col-8 road the
   // dragged enemies end at the fence edge, in contact with her — 0.1.0 blocked them there for most of the round
   const BOLV = 'chess_char_3_08_a';
-  const h = makeBattle({ stageId: 'act1autochess_m01', waveTemplate: 'act1autochess_02', units: [{ chessId: BOLV, row: 11, col: 7, dir: 'RIGHT' }], seed: 9 });
+  const h = makeBattle({
+    stageId: 'act1autochess_m01',
+    waveTemplate: 'act1autochess_02',
+    units: [{ chessId: BOLV, row: 11, col: 7, dir: 'RIGHT' }],
+    seed: 9,
+  });
   h.step(1);
   const u = h.unit(BOLV);
-  let casts = 0, contact = 0, blocked = 0;
-  h.b.on('skillStart', (ctx) => { if (ctx.unit === u) casts++; });
+  let casts = 0,
+    contact = 0,
+    blocked = 0;
+  h.b.on('skillStart', (ctx) => {
+    if (ctx.unit === u) casts++;
+  });
   for (let i = 0; i < 45 * 30 && !h.b.finished; i++) {
     h.step(1);
     if (h.b.enemies.some((e) => e.alive && !e.isFlying && Math.hypot(e.x - 7, e.y - 11) < 0.7071)) contact++;
     if (u.blocking.length) blocked++;
   }
-  assert.ok(casts > 0 && contact > 30, `the drag brought ground enemies into contact (${casts} casts, ${contact} ticks)`);
+  assert.ok(
+    casts > 0 && contact > 30,
+    `the drag brought ground enemies into contact (${casts} casts, ${contact} ticks)`,
+  );
   assert.equal(blocked, 0, 'she blocks nothing from the fenced tile');
 });
 
 test('fix: air blocking stays — a blockFly unit on a fenced tile blocks a flyer over the fence', () => {
   // [ASSUMED] PRTS's rule names only 地面阻挡 ("若当前阻挡类型为'地面阻挡'则无法阻挡敌人"), so air blocking is kept
-  const h = makeBattle({ stageId: 'act1autochess_m01', units: [{ chessId: UDFLOW, row: 11, col: 7, dir: 'RIGHT' }], autoFinish: false, timeLimit: 60, seed: 3 });
+  const h = makeBattle({
+    stageId: 'act1autochess_m01',
+    units: [{ chessId: UDFLOW, row: 11, col: 7, dir: 'RIGHT' }],
+    autoFinish: false,
+    timeLimit: 60,
+    seed: 3,
+  });
   h.step(1);
   const u = h.unit(UDFLOW);
   h.b.addBuff(u, { key: 'test:blockFly', duration: Infinity, flags: { blockFly: true } });

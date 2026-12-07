@@ -43,7 +43,7 @@ const LEIZI2_BANKS = new Map([
 test('pickModeAttacks: 司霆惊蛰 gets one attack sound per skill mode (d / h / s), the START bank first', () => {
   assert.deepEqual(pickModeAttacks(LEIZI2_BANKS), {
     d: [P('p_atk_lzxqlkl_d1')],
-    h: [P('p_atk_lzxqlkl_h2')],   // ON_ABILITY_START.attack.4, not the ON_ABILITY_ON.attack.4 (_h) variant
+    h: [P('p_atk_lzxqlkl_h2')], // ON_ABILITY_START.attack.4, not the ON_ABILITY_ON.attack.4 (_h) variant
     s: [P('p_atk_lzxqlkl_s')],
   });
   // nothing else is taken from her banks: the _n impacts and the born / dead sounds are pickUnitSfx's business
@@ -61,7 +61,9 @@ test('pickModeAttacks: only ability banks, only skill-mode files, nothing for a 
   assert.deepEqual(pickModeAttacks(new Map()), {});
   assert.deepEqual(pickModeAttacks(undefined), {});
   // ON_ABILITY_ON only (no START bank): still read
-  assert.deepEqual(pickModeAttacks(new Map([['ON_ABILITY_ON.attack.2', [P('p_atk_firesword_h')]]])), { h: [P('p_atk_firesword_h')] });
+  assert.deepEqual(pickModeAttacks(new Map([['ON_ABILITY_ON.attack.2', [P('p_atk_firesword_h')]]])), {
+    h: [P('p_atk_firesword_h')],
+  });
 });
 
 test('skillModeLetter / SLOT_MODE_LETTER: 技能1 / 2 / 3 = _d / _h / _s (+ digits), _n is the normal mode', () => {
@@ -91,7 +93,7 @@ test('the committed manifest carries her three mode attacks under the skill inde
   assert.equal(u.hit, '/assets/audio/sfx/player/p_imp/p_imp_lzxqlkl_n.mp3', 'her normal impact is untouched');
 });
 
-test('every manifest attacks entry is a skill-mode file, or the mode\'s own plain file; the slot is not the filename letter (#679)', () => {
+test("every manifest attacks entry is a skill-mode file, or the mode's own plain file; the slot is not the filename letter (#679)", () => {
   // The letter used to be the slot (d/h/s = 技能1/2/3). 玛恩纳's S2 file is `_d` and his S3 file is `_h`, so that
   // guess dropped S3. Slots now follow the operator's mode list (assignSkillModeSfx); the file is `_d/_h/_s`, or (PR #848,
   // DESIGN §35.38) a plain mode bank's file that differs from the unit's normal swing (寒芒克洛丝's S1 `p_atk_krossbow_n`).

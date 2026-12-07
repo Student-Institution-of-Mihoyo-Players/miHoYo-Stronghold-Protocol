@@ -16,37 +16,44 @@ function meteo(_bb, chess, def) {
   const prob = num(t0.prob);
   const bonus = num(t0.atk);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      id, kind: chargeKind(rec),
-      attack: { atkScale: num(sbb.atk_scale, 1), splashRadius: S1_SPLASH },
-    };
-    if (id === S2) return {
-      id, kind: chargeKind(rec),
-      onStart({ battle, unit }) {
-        const primary = enemiesInGrid(battle, unit, null, { n: 1 })[0];
-        if (!primary) return;
-        const radius = unit.profile.splashRadius || 1.1;
-        const victims = battle.foesInRadius(primary.x, primary.y, radius, true).slice();
-        const proc = prob > 0 && battle.rng() < prob;
-        const amount = unit.s.atk * num(sbb.atk_scale, 1) * (proc ? 1 + bonus : 1);
-        for (const e of victims) {
-          battle.dealDamage({ source: unit, target: e, amount, type: 'phys', isSkill: true, tags: ['skill'] });
-        }
-        const defCut = num(sbb.def);
-        const dur = num(sbb.duration);
-        if (defCut && dur > 0) {
+    if (id === S1)
+      return {
+        id,
+        kind: chargeKind(rec),
+        attack: { atkScale: num(sbb.atk_scale, 1), splashRadius: S1_SPLASH },
+      };
+    if (id === S2)
+      return {
+        id,
+        kind: chargeKind(rec),
+        onStart({ battle, unit }) {
+          const primary = enemiesInGrid(battle, unit, null, { n: 1 })[0];
+          if (!primary) return;
+          const radius = unit.profile.splashRadius || 1.1;
+          const victims = battle.foesInRadius(primary.x, primary.y, radius, true).slice();
+          const proc = prob > 0 && battle.rng() < prob;
+          const amount = unit.s.atk * num(sbb.atk_scale, 1) * (proc ? 1 + bonus : 1);
           for (const e of victims) {
-            if (e.alive) battle.addBuff(e, { key: 'meteo:def', duration: dur, mods: { defFlat: defCut }, source: unit });
+            battle.dealDamage({ source: unit, target: e, amount, type: 'phys', isSkill: true, tags: ['skill'] });
           }
-        }
-      },
-    };
+          const defCut = num(sbb.def);
+          const dur = num(sbb.duration);
+          if (defCut && dur > 0) {
+            for (const e of victims) {
+              if (e.alive)
+                battle.addBuff(e, { key: 'meteo:def', duration: dur, mods: { defFlat: defCut }, source: unit });
+            }
+          }
+        },
+      };
     return { id, kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
-      if (tb.def_penetrate_fixed != null) statBuff(battle, unit, 'meteo:pierce', { defIgnoreFlat: num(tb.def_penetrate_fixed) });
+      if (tb.def_penetrate_fixed != null)
+        statBuff(battle, unit, 'meteo:pierce', { defIgnoreFlat: num(tb.def_penetrate_fixed) });
       if (!(prob > 0) || !(bonus > 0)) return;
       onHitBy(battle, unit, ({ dmg }) => {
         if (!dmg?.isAttack) return;

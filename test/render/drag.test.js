@@ -4,7 +4,16 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { GEO } from '../../shared/constants.js';
-import { tileSlot, pieceSlot, pieceTile, resolveDrop, isLegal, sameSlot, createDragController, dragStandTile } from '../../public/js/render/drag.js';
+import {
+  tileSlot,
+  pieceSlot,
+  pieceTile,
+  resolveDrop,
+  isLegal,
+  sameSlot,
+  createDragController,
+  dragStandTile,
+} from '../../public/js/render/drag.js';
 
 describe('slots & targets', () => {
   test('tileSlot classifies hand, temp, board and everything else', () => {
@@ -41,24 +50,49 @@ describe('slots & targets', () => {
     const piece = { uid: 5, area: 'hand', idx: 2 };
     const from = pieceSlot(piece);
     const base = { piece, from, overCanvas: true, clientX: 10, clientY: 20 };
-    assert.deepEqual(resolveDrop({ ...base, tile: { row: 10, col: 5 } }), { kind: 'drop', target: { area: 'board', row: 10, col: 5 } });
-    assert.deepEqual(resolveDrop({ ...base, tile: { row: 7, col: 6 } }), { kind: 'drop', target: { area: 'hand', idx: 6 } });
+    assert.deepEqual(resolveDrop({ ...base, tile: { row: 10, col: 5 } }), {
+      kind: 'drop',
+      target: { area: 'board', row: 10, col: 5 },
+    });
+    assert.deepEqual(resolveDrop({ ...base, tile: { row: 7, col: 6 } }), {
+      kind: 'drop',
+      target: { area: 'hand', idx: 6 },
+    });
     assert.equal(resolveDrop({ ...base, tile: { row: 7, col: 2 } }).reason, 'same');
     assert.equal(resolveDrop({ ...base, tile: { row: 8, col: 5 } }).reason, 'temp');
     assert.equal(resolveDrop({ ...base, tile: { row: 15, col: 9 } }).reason, 'notTarget');
-    assert.deepEqual(resolveDrop({ ...base, tile: null }), { kind: 'drop', target: { area: 'outside', clientX: 10, clientY: 20 } });
+    assert.deepEqual(resolveDrop({ ...base, tile: null }), {
+      kind: 'drop',
+      target: { area: 'outside', clientX: 10, clientY: 20 },
+    });
     assert.deepEqual(resolveDrop({ ...base, tile: { row: 10, col: 5 }, overCanvas: false }).target.area, 'outside');
     const canPlace = (p, r, c) => !(r === 10 && c === 5);
     assert.equal(resolveDrop({ ...base, tile: { row: 10, col: 5 }, canPlace }).reason, 'illegal');
     assert.equal(resolveDrop({ ...base, tile: { row: 10, col: 6 }, canPlace }).kind, 'drop');
     // hand targets ask canPlace with (HAND_ROW, idx)
     const seen = [];
-    resolveDrop({ ...base, tile: { row: 7, col: 8 }, canPlace: (p, r, c, t) => { seen.push([r, c, t.area]); return true; } });
+    resolveDrop({
+      ...base,
+      tile: { row: 7, col: 8 },
+      canPlace: (p, r, c, t) => {
+        seen.push([r, c, t.area]);
+        return true;
+      },
+    });
     assert.deepEqual(seen, [[GEO.HAND_ROW, 8, 'hand']]);
   });
 
   test('isLegal: throwing callback ⇒ illegal; no callback ⇒ legal; temp/outside never', () => {
-    assert.equal(isLegal(() => { throw new Error('x'); }, {}, { area: 'board', row: 9, col: 3 }), false);
+    assert.equal(
+      isLegal(
+        () => {
+          throw new Error('x');
+        },
+        {},
+        { area: 'board', row: 9, col: 3 },
+      ),
+      false,
+    );
     assert.equal(isLegal(null, {}, { area: 'board', row: 9, col: 3 }), true);
     assert.equal(isLegal(null, {}, { area: 'temp', idx: 0 }), false);
     assert.equal(isLegal(null, {}, null), false);
@@ -71,21 +105,32 @@ function harness(opts = {}) {
   const timers = new Map();
   let nextTimer = 1;
   const pieces = opts.pieces || [
-    { uid: 1, area: 'hand', idx: 0, x: 50, y: 550 },     // tile (7,0)
+    { uid: 1, area: 'hand', idx: 0, x: 50, y: 550 }, // tile (7,0)
     { uid: 2, area: 'board', row: 10, col: 4, x: 450, y: 250 },
     { uid: 3, area: 'hand', idx: 1, x: 150, y: 550, draggable: false },
   ];
   const c = createDragController({
     hitPiece: (x, y) => pieces.find((p) => Math.abs(p.x - x) < 40 && Math.abs(p.y - y) < 40) || null,
-    pickTile: (x, y) => (x < 0 || y < 0 || x >= 2100 ? null : { row: 12 - Math.floor(y / 100), col: Math.floor(x / 100) }),
+    pickTile: (x, y) =>
+      x < 0 || y < 0 || x >= 2100 ? null : { row: 12 - Math.floor(y / 100), col: Math.floor(x / 100) },
     isOverCanvas: (cx, cy) => !(opts.domCover && cy > 900),
     canPlace: opts.canPlace,
     emit: (name, p) => events.push([name, p]),
-    setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, { fn, ms }); return id; },
+    setTimeout: (fn, ms) => {
+      const id = nextTimer++;
+      timers.set(id, { fn, ms });
+      return id;
+    },
     clearTimeout: (id) => timers.delete(id),
   });
-  const ev = (type, x, y, extra = {}) => c[type]({ pointerId: 1, pointerType: 'mouse', button: 0, x, y, clientX: x, clientY: y, ...extra });
-  const fire = () => { for (const [id, t] of [...timers]) { timers.delete(id); t.fn(); } };
+  const ev = (type, x, y, extra = {}) =>
+    c[type]({ pointerId: 1, pointerType: 'mouse', button: 0, x, y, clientX: x, clientY: y, ...extra });
+  const fire = () => {
+    for (const [id, t] of [...timers]) {
+      timers.delete(id);
+      t.fn();
+    }
+  };
   const names = () => events.map((e) => e[0]).filter((n) => n !== 'pieceDragMove' && n !== 'tileHover');
   return { c, events, ev, fire, names, timers };
 }
@@ -227,30 +272,56 @@ describe('drag controller', () => {
       h.ev('pointerDown', 50, 550, { pointerType });
       h.ev('pointerMove', 450, 350, { pointerType });
       let mv = h.events.filter((e) => e[0] === 'pieceDragMove').pop()[1];
-      assert.deepEqual([mv.x, mv.y, mv.target, mv.legal], [450, 350, { area: 'board', row: 9, col: 4 }, true], pointerType);
-      assert.ok(h.events.some((e) => e[0] === 'tileHover' && e[1] && e[1].row === 9 && e[1].col === 4), `${pointerType}: tileHover = the target`);
+      assert.deepEqual(
+        [mv.x, mv.y, mv.target, mv.legal],
+        [450, 350, { area: 'board', row: 9, col: 4 }, true],
+        pointerType,
+      );
+      assert.ok(
+        h.events.some((e) => e[0] === 'tileHover' && e[1] && e[1].row === 9 && e[1].col === 4),
+        `${pointerType}: tileHover = the target`,
+      );
       h.ev('pointerMove', 450, 150, { pointerType });
       mv = h.events.filter((e) => e[0] === 'pieceDragMove').pop()[1];
-      assert.deepEqual([mv.target, mv.legal], [{ area: 'board', row: 11, col: 4 }, false], `${pointerType}: row 11 under the pointer is illegal`);
+      assert.deepEqual(
+        [mv.target, mv.legal],
+        [{ area: 'board', row: 11, col: 4 }, false],
+        `${pointerType}: row 11 under the pointer is illegal`,
+      );
       h.ev('pointerMove', 450, 350, { pointerType });
       h.ev('pointerUp', 450, 350, { pointerType });
-      assert.deepEqual(h.events.find((e) => e[0] === 'pieceDrop')[1].target, { area: 'board', row: 9, col: 4 }, pointerType);
+      assert.deepEqual(
+        h.events.find((e) => e[0] === 'pieceDrop')[1].target,
+        { area: 'board', row: 9, col: 4 },
+        pointerType,
+      );
     }
   });
 
-  test('presses and hover pick the piece at the pointer (the view\'s hitPiece: the piece on the tile there)', () => {
+  test("presses and hover pick the piece at the pointer (the view's hitPiece: the piece on the tile there)", () => {
     const asked = [];
     const pieces = [{ uid: 1, area: 'hand', idx: 0, x: 50, y: 550 }];
     const c = createDragController({
-      hitPiece: (x, y) => { asked.push([x, y]); return pieces.find((p) => Math.abs(p.x - x) < 40 && Math.abs(p.y - y) < 40) || null; },
+      hitPiece: (x, y) => {
+        asked.push([x, y]);
+        return pieces.find((p) => Math.abs(p.x - x) < 40 && Math.abs(p.y - y) < 40) || null;
+      },
       pickTile: (x, y) => ({ row: 12 - Math.floor(y / 100), col: Math.floor(x / 100) }),
       emit: () => {},
     });
-    const ev = (type, x, y, pointerType = 'mouse') => c[type]({ pointerId: 1, pointerType, button: 0, x, y, clientX: x, clientY: y });
+    const ev = (type, x, y, pointerType = 'mouse') =>
+      c[type]({ pointerId: 1, pointerType, button: 0, x, y, clientX: x, clientY: y });
     c.setEditable(true);
     ev('pointerMove', 60, 560);
     ev('pointerDown', 55, 545, 'touch');
-    assert.deepEqual(asked, [[60, 560], [55, 545]], 'hover and press ask at the pointer itself');
+    assert.deepEqual(
+      asked,
+      [
+        [60, 560],
+        [55, 545],
+      ],
+      'hover and press ask at the pointer itself',
+    );
     ev('pointerMove', 355, 255, 'touch');
     ev('pointerUp', 355, 255, 'touch');
     assert.equal(asked.length, 2, 'a drag asks no hit-test');
@@ -272,9 +343,16 @@ describe('drag controller', () => {
     h.ev('pointerMove', 250, 950, { pointerType: 'touch' });
     mv = h.events.filter((e) => e[0] === 'pieceDragMove').pop()[1];
     assert.equal(mv.target, null, 'the finger on the DOM: no target');
-    assert.ok(h.events.some((e) => e[0] === 'tileHover' && e[1] === null), 'no tile lit');
+    assert.ok(
+      h.events.some((e) => e[0] === 'tileHover' && e[1] === null),
+      'no tile lit',
+    );
     h.ev('pointerUp', 250, 950, { pointerType: 'touch' });
-    assert.deepEqual(h.events.find((e) => e[0] === 'pieceDrop')[1].target, { area: 'outside', clientX: 250, clientY: 950 });
+    assert.deepEqual(h.events.find((e) => e[0] === 'pieceDrop')[1].target, {
+      area: 'outside',
+      clientX: 250,
+      clientY: 950,
+    });
   });
 
   // GitHub #602 (PR #646): picking a piece up zooms the board to the shop-collapsed camera while the pointer may stand
@@ -301,8 +379,17 @@ describe('drag controller', () => {
     shift = 1; // the zoom moved the board under the finger
     c.refresh();
     mv = events.filter((e) => e[0] === 'pieceDragMove').pop()[1];
-    assert.deepEqual([mv.x, mv.y, mv.target], [450, 350, { area: 'board', row: 9, col: 5 }], 'the same pointer, the tile under it now');
-    assert.deepEqual(events.filter((e) => e[0] === 'tileHover').pop()[1], { row: 9, col: 5, area: 'board', idx: undefined });
+    assert.deepEqual(
+      [mv.x, mv.y, mv.target],
+      [450, 350, { area: 'board', row: 9, col: 5 }],
+      'the same pointer, the tile under it now',
+    );
+    assert.deepEqual(events.filter((e) => e[0] === 'tileHover').pop()[1], {
+      row: 9,
+      col: 5,
+      area: 'board',
+      idx: undefined,
+    });
     ev('pointerUp', 450, 350);
     assert.deepEqual(events.find((e) => e[0] === 'pieceDrop')[1].target, { area: 'board', row: 9, col: 5 });
     const n = events.length;
@@ -312,19 +399,28 @@ describe('drag controller', () => {
 
   test('a throwing listener or hit-test never breaks the controller', () => {
     const c = createDragController({
-      hitPiece: () => { throw new Error('boom'); },
-      pickTile: () => { throw new Error('boom'); },
-      emit: () => { throw new Error('listener'); },
+      hitPiece: () => {
+        throw new Error('boom');
+      },
+      pickTile: () => {
+        throw new Error('boom');
+      },
+      emit: () => {
+        throw new Error('listener');
+      },
     });
     c.setEditable(true);
-    const orig = console.error; console.error = () => {};
+    const orig = console.error;
+    console.error = () => {};
     try {
       assert.equal(c.pointerDown({ pointerId: 1, x: 1, y: 1, button: 0 }), false);
       c.pointerMove({ pointerId: 1, x: 5, y: 5 });
       c.pointerUp({ pointerId: 1, x: 5, y: 5 });
       c.pointerLeave({});
       c.reset();
-    } finally { console.error = orig; }
+    } finally {
+      console.error = orig;
+    }
   });
 });
 
@@ -333,11 +429,27 @@ describe('drag controller', () => {
 // is the drag target itself, so the pick, tileHover, the highlight and the drop stay the pointer's tile.
 describe('the tile a dragged unit stands on (dragStandTile)', () => {
   test('a legal board tile or bench slot is stood on; an illegal tile, a temp slot, no target hold it under the pointer', () => {
-    assert.deepEqual(dragStandTile({ target: { area: 'board', row: 10, col: 3 }, legal: true }), { row: 10, col: 3, bench: false });
-    assert.deepEqual(dragStandTile({ target: { area: 'hand', idx: 6 }, legal: true }), { row: GEO.HAND_ROW, col: 6, bench: true });
+    assert.deepEqual(dragStandTile({ target: { area: 'board', row: 10, col: 3 }, legal: true }), {
+      row: 10,
+      col: 3,
+      bench: false,
+    });
+    assert.deepEqual(dragStandTile({ target: { area: 'hand', idx: 6 }, legal: true }), {
+      row: GEO.HAND_ROW,
+      col: 6,
+      bench: true,
+    });
     assert.equal(dragStandTile({ target: { area: 'board', row: 10, col: 3 }, legal: false }), null, 'an illegal tile');
-    assert.equal(dragStandTile({ target: { area: 'hand', idx: 6 }, legal: false }), null, 'the own bench slot / an illegal slot');
-    assert.equal(dragStandTile({ target: { area: 'temp', idx: 1 }, legal: true }), null, 'a temp slot is never a target');
+    assert.equal(
+      dragStandTile({ target: { area: 'hand', idx: 6 }, legal: false }),
+      null,
+      'the own bench slot / an illegal slot',
+    );
+    assert.equal(
+      dragStandTile({ target: { area: 'temp', idx: 1 }, legal: true }),
+      null,
+      'a temp slot is never a target',
+    );
     assert.equal(dragStandTile({ target: { area: 'outside', clientX: 1, clientY: 2 }, legal: true }), null);
     assert.equal(dragStandTile({ target: null, legal: false }), null, 'off the grid, over the shop bar');
     assert.equal(dragStandTile({ target: { area: 'board', row: 10, col: 3 }, legal: 1 }), null, 'legal must be true');
@@ -345,7 +457,11 @@ describe('the tile a dragged unit stands on (dragStandTile)', () => {
     assert.equal(dragStandTile({ target: { area: 'hand' }, legal: true }), null);
     assert.equal(dragStandTile(null), null);
     assert.equal(dragStandTile(undefined), null);
-    assert.deepEqual(dragStandTile({ target: { area: 'hand', idx: 2 }, legal: true }, { HAND_ROW: 3 }), { row: 3, col: 2, bench: true }, 'geo is a parameter');
+    assert.deepEqual(
+      dragStandTile({ target: { area: 'hand', idx: 2 }, legal: true }, { HAND_ROW: 3 }),
+      { row: 3, col: 2, bench: true },
+      'geo is a parameter',
+    );
   });
 
   test('over the drag path: one tile while the pointer moves inside it, the next legal tile at once, none where no drop lands (mouse and touch)', () => {
@@ -353,14 +469,30 @@ describe('the tile a dragged unit stands on (dragStandTile)', () => {
       const h = harness({ domCover: true, canPlace: (p, r, c) => !(r === 11 && c === 4) });
       h.c.setEditable(true);
       const stand = () => dragStandTile(h.events.filter((e) => e[0] === 'pieceDragMove').pop()[1]);
-      const at = (x, y) => { h.ev('pointerMove', x, y, { pointerType }); return stand(); };
+      const at = (x, y) => {
+        h.ev('pointerMove', x, y, { pointerType });
+        return stand();
+      };
       h.ev('pointerDown', 50, 550, { pointerType });
       assert.equal(at(50, 530), null, `${pointerType}: on its own bench slot (no target) it is held under the pointer`);
       assert.ok(h.c.dragging);
       // the pointer anywhere on (9,4) (x 400–499, y 300–399 in the harness grid): the unit stands on (9,4) the whole time
-      const inside = [[410, 390], [450, 350], [495, 305], [402, 301]].map(([x, y]) => at(x, y));
-      assert.deepEqual(inside, Array(4).fill({ row: 9, col: 4, bench: false }), `${pointerType}: moving inside the tile leaves it there`);
-      assert.deepEqual(at(450, 299), { row: 10, col: 4, bench: false }, `${pointerType}: the next tile takes it at once`);
+      const inside = [
+        [410, 390],
+        [450, 350],
+        [495, 305],
+        [402, 301],
+      ].map(([x, y]) => at(x, y));
+      assert.deepEqual(
+        inside,
+        Array(4).fill({ row: 9, col: 4, bench: false }),
+        `${pointerType}: moving inside the tile leaves it there`,
+      );
+      assert.deepEqual(
+        at(450, 299),
+        { row: 10, col: 4, bench: false },
+        `${pointerType}: the next tile takes it at once`,
+      );
       assert.equal(at(450, 150), null, `${pointerType}: an illegal tile (11,4)`);
       assert.equal(at(550, 450), null, `${pointerType}: a temp slot`);
       assert.deepEqual(at(250, 550), { row: GEO.HAND_ROW, col: 2, bench: true }, `${pointerType}: another bench slot`);
@@ -368,11 +500,19 @@ describe('the tile a dragged unit stands on (dragStandTile)', () => {
       assert.equal(at(-20, 300), null, `${pointerType}: off the grid`);
       assert.deepEqual(at(350, 250), { row: 10, col: 3, bench: false });
       h.ev('pointerUp', 350, 250, { pointerType });
-      assert.deepEqual(h.events.find((e) => e[0] === 'pieceDrop')[1].target, { area: 'board', row: 10, col: 3 }, `${pointerType}: dropped on the tile it stood on`);
+      assert.deepEqual(
+        h.events.find((e) => e[0] === 'pieceDrop')[1].target,
+        { area: 'board', row: 10, col: 3 },
+        `${pointerType}: dropped on the tile it stood on`,
+      );
       // a board piece lifts on its own tile (a legal drop: the direction wheel re-orients it in place)
       h.events.length = 0;
       h.ev('pointerDown', 450, 250, { pointerType });
-      assert.deepEqual(at(470, 230), { row: 10, col: 4, bench: false }, `${pointerType}: a board piece stands on its own tile`);
+      assert.deepEqual(
+        at(470, 230),
+        { row: 10, col: 4, bench: false },
+        `${pointerType}: a board piece stands on its own tile`,
+      );
       h.ev('pointerUp', 470, 230, { pointerType });
       assert.deepEqual(h.events.find((e) => e[0] === 'pieceDrop')[1].target, { area: 'board', row: 10, col: 4 });
     }

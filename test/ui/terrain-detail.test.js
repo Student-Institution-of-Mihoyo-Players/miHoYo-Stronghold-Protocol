@@ -35,7 +35,10 @@ test('a terrain target resolves into the panel card; a tip-less target resolves 
   assert.equal(resolveDetail({ kind: 'terrain' }, new Map()), null);
   assert.equal(resolveDetail({ kind: 'terrain', terrain: null }, new Map()), null);
   assert.equal(resolveDetail({ kind: 'terrain', terrain: '活性源石' }, new Map()), null);
-  assert.deepEqual(resolveDetail({ kind: 'terrain', terrain: {} }, new Map()), { type: 'terrain', terrain: {} },
-    'a well-formed but empty tip still resolves (the screen filtered it before)');
+  assert.deepEqual(
+    resolveDetail({ kind: 'terrain', terrain: {} }, new Map()),
+    { type: 'terrain', terrain: {} },
+    'a well-formed but empty tip still resolves (the screen filtered it before)',
+  );
   assert.equal(resolveDetail(null, new Map()), null);
 });

@@ -11,7 +11,19 @@ import { SOLO_RECONNECT_FALLBACK_SEC } from '../server/lobby.js';
 import { moduleTypeIconUrl } from '../public/js/ui/assetUrls.js';
 import { validateC2S } from '../shared/protocol.js';
 import { ERR, PHASE } from '../shared/constants.js';
-import { PROJECTILE_SPEEDS, BOOMERANG_RETURN_SPEED, ELEMENT, ELEMENT_ORDER, DOWN_STATE, BLOCK_RADIUS, FORCED_EXIT, ASPD_MIN, BOSS_POOL_MIN_HP, AUTO_OP_COOLDOWN, ALLY_COLLIDER_RADIUS } from '../server/sim/constants.js';
+import {
+  PROJECTILE_SPEEDS,
+  BOOMERANG_RETURN_SPEED,
+  ELEMENT,
+  ELEMENT_ORDER,
+  DOWN_STATE,
+  BLOCK_RADIUS,
+  FORCED_EXIT,
+  ASPD_MIN,
+  BOSS_POOL_MIN_HP,
+  AUTO_OP_COOLDOWN,
+  ALLY_COLLIDER_RADIUS,
+} from '../server/sim/constants.js';
 import { SKILL_SUMMON_START_DEPLOY, BOND_LAYER_CAP, BOSS_HIT_LIMIT, layerGainRoom } from '../shared/constants.js';
 import * as SIM_CONST from '../server/sim/constants.js';
 import { MULTI_ROUND_BOUNTY_BATTLES } from '../server/match/choices.js';
@@ -29,13 +41,34 @@ import { KIT_FILES } from '../server/sim/content/kits/index.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const doc = (p) => readFileSync(join(ROOT, p), 'utf8');
 /** server/sim/Battle.js with its method modules (server/sim/battle/*.js) as one text. */
-const battleText = () => [doc('server/sim/Battle.js'), ...readdirSync(join(ROOT, 'server/sim/battle')).sort().map((f) => doc(`server/sim/battle/${f}`))].join('\n');
+const battleText = () =>
+  [
+    doc('server/sim/Battle.js'),
+    ...readdirSync(join(ROOT, 'server/sim/battle'))
+      .sort()
+      .map((f) => doc(`server/sim/battle/${f}`)),
+  ].join('\n');
 // the Match class: the façade (constructor) and its method modules (server/match/match/)
-const matchText = () => [doc('server/match/Match.js'), ...readdirSync(join(ROOT, 'server/match/match')).sort().map((f) => doc(`server/match/match/${f}`))].join('\n');
+const matchText = () =>
+  [
+    doc('server/match/Match.js'),
+    ...readdirSync(join(ROOT, 'server/match/match'))
+      .sort()
+      .map((f) => doc(`server/match/match/${f}`)),
+  ].join('\n');
 // the PlayerState class: the façade (header, constructor) and its method modules (server/match/player/)
-const playerText = () => [doc('server/match/PlayerState.js'), ...readdirSync(join(ROOT, 'server/match/player')).sort().map((f) => doc(`server/match/player/${f}`))].join('\n');
+const playerText = () =>
+  [
+    doc('server/match/PlayerState.js'),
+    ...readdirSync(join(ROOT, 'server/match/player'))
+      .sort()
+      .map((f) => doc(`server/match/player/${f}`)),
+  ].join('\n');
 // the sources of a former kits/tierN.js: its helpers (kits/shared/tierN.js) and its kit files (kits/ops/, kits/index.js)
-const tierSources = (t) => [`server/sim/content/kits/shared/tier${t}.js`, ...KIT_FILES[t - 1].map((f) => `server/sim/content/kits/ops/${f}`)];
+const tierSources = (t) => [
+  `server/sim/content/kits/shared/tier${t}.js`,
+  ...KIT_FILES[t - 1].map((f) => `server/sim/content/kits/ops/${f}`),
+];
 const META = doc('docs/META.md');
 const PROTOCOL = doc('docs/PROTOCOL.md');
 const DATA_MD = doc('docs/DATA.md');
@@ -44,8 +77,9 @@ const PLAYING = doc('docs/PLAYING.md');
 const DEPLOY = doc('docs/DEPLOY.md');
 /** The table row of DATA.md whose first cell is `key` (backticked), or ''. */
 const dataRow = (key, from = 0) => {
-  const i = DATA_MD.indexOf(`| \`${key}\` |`, from);
-  return i < 0 ? '' : DATA_MD.slice(i, DATA_MD.indexOf('\n', i));
+  const esc = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`^\\|\\s*\`${esc}\`\\s*\\|[^\\n]*`, 'm').exec(DATA_MD.slice(from));
+  return m ? m[0] : '';
 };
 
 test('combat limits and the boss overtime are REAL seconds (code) and the docs say so', () => {
@@ -58,7 +92,11 @@ test('combat limits and the boss overtime are REAL seconds (code) and the docs s
   assert.equal(gd.bossOvertimeDue(320), 10, '1 LP per real second');
   assert.equal(gd.bossLevelTime(14), 120, 'the Final Assault countdown (not a hard stop)');
   // DATA
-  assert.match(dataRow('combatTimeLimit', DATA_MD.indexOf('`rounds[r]`:')), /\*\*real\*\* seconds/, 'rounds[r].combatTimeLimit row');
+  assert.match(
+    dataRow('combatTimeLimit', DATA_MD.indexOf('`rounds[r]`:')),
+    /\*\*real\*\* seconds/,
+    'rounds[r].combatTimeLimit row',
+  );
   assert.match(dataRow('maxPlayTime'), /\*\*real\*\* seconds/, 'waves.json maxPlayTime row');
   assert.match(dataRow('bossOvertimeAfter'), /\*\*real\*\* second/, 'rounds[r].bossOvertimeAfter row');
   assert.match(dataRow('levelMaxPlayTime'), /countdown/);
@@ -69,28 +107,43 @@ test('combat limits and the boss overtime are REAL seconds (code) and the docs s
 
 test('联防 helpers follow unite.helperOrder (units > active bond > standing > seat; LP plays no part) and the docs name it', () => {
   const player = (playerId, seat, lp, units, bond = false) => ({
-    playerId, seat, lp, deployCount: units, board: new Map(), layers: {},
+    playerId,
+    seat,
+    lp,
+    deployCount: units,
+    board: new Map(),
+    layers: {},
     bonds: bond ? { bond_x: { active: true, layers: 5 } } : {},
   });
   const m = { gd: { unite: { maxHelpers: 2 } } };
-  const a = player('a', 0, 40, 3);          // most LP, fewest units
-  const b = player('b', 1, 1, 5);           // most units
-  const c = player('c', 2, 2, 5, true);     // most units + an active bond
+  const a = player('a', 0, 40, 3); // most LP, fewest units
+  const b = player('b', 1, 1, 5); // most units
+  const c = player('c', 2, 2, 5, true); // most units + an active bond
   const order = helperOrder(m, [a, b, c], new Map()).map((p) => p.playerId);
   assert.deepEqual(order, ['c', 'b'], 'LP never decides; the first helper (right-hand field) is c');
   // the tie-break is the layers the 联防 will fight with: stored plus this round's pending gains, capped at 999
   const reached = (playerId, seat, stored, pending) => ({
-    playerId, seat, lp: 10, deployCount: 4, board: new Map(),
+    playerId,
+    seat,
+    lp: 10,
+    deployCount: 4,
+    board: new Map(),
     layers: { bond_x: stored },
     pendingLayerGains: pending,
     bonds: { bond_x: { active: true, layers: stored } },
   });
   const hi = reached('A', 0, 200, { bond_x: 50 }); // fights at 250
-  const lo = reached('B', 1, 230, null);          // fights at 230
-  assert.deepEqual(helperOrder(m, [lo, hi], new Map()).map((p) => p.playerId), ['A', 'B']);
+  const lo = reached('B', 1, 230, null); // fights at 230
+  assert.deepEqual(
+    helperOrder(m, [lo, hi], new Map()).map((p) => p.playerId),
+    ['A', 'B'],
+  );
   const capped = reached('C', 2, 990, { bond_x: 50 }); // 999, not 1040
   const under = reached('D', 3, 995, null);
-  assert.deepEqual(helperOrder(m, [under, capped], new Map()).map((p) => p.playerId), ['C', 'D']);
+  assert.deepEqual(
+    helperOrder(m, [under, capped], new Map()).map((p) => p.playerId),
+    ['C', 'D'],
+  );
   assert.match(META, /unite\.js helperOrder/);
   assert.match(DATA_MD, /server\/match\/unite\.js helperOrder/);
   assert.ok(!/spawn window ≤ 40 % of the limit/.test(META), 'META §7: the 联防 timing is the official one');
@@ -106,11 +159,17 @@ test('reconnect windows: co-op 10 min, solo singleReconnectTime 24 h (code, data
   assert.equal(DATA.config.constants.singleReconnectTime, 86_400);
   assert.match(META, /singleReconnectTime/);
   assert.match(dataRow('constants'), /singleReconnectTime/);
-  for (const [name, text] of [['PLAYING', PLAYING], ['DEPLOY', DEPLOY]]) {
+  for (const [name, text] of [
+    ['PLAYING', PLAYING],
+    ['DEPLOY', DEPLOY],
+  ]) {
     assert.match(text, /24\s*(?:hours?|h)\b/i, `${name}: solo resume window`);
     assert.match(text, /10\s*(?:minutes?|min)\b/i, `${name}: co-op window`);
   }
-  assert.ok(!/auto-played by AI while offline without choosing AFK AI/.test(PLAYING), 'PLAYING: a dropped seat is not AI-played unless AFK AI');
+  assert.ok(
+    !/auto-played by AI while offline without choosing AFK AI/.test(PLAYING),
+    'PLAYING: a dropped seat is not AI-played unless AFK AI',
+  );
 });
 
 test('equipment: g.equip replaceUid and locked equipped items are in the contract docs', () => {
@@ -119,7 +178,16 @@ test('equipment: g.equip replaceUid and locked equipped items are in the contrac
 });
 
 test('battleId is unique per match although field ids repeat (code)', () => {
-  const h = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 2, bots: 1, seed: 4242, fake: true, clientCombat: true, captureFrames: false });
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 2,
+    bots: 1,
+    seed: 4242,
+    fake: true,
+    clientCombat: true,
+    captureFrames: false,
+  });
   h.autoHumans();
   const byId = new Map(); // battleId → 'round|fieldId'
   h.onSend.push((pid, msg) => {
@@ -144,7 +212,8 @@ test('battleId is unique per match although field ids repeat (code)', () => {
 });
 
 test('stages: 标准 = 战场#01 only (data) and the docs say so; road-over-floor lanes documented', () => {
-  for (const id of ['mode_multi_funny', 'mode_single_funny']) assert.deepEqual(DATA.config.modes[id].stages, ['act1autochess_m01'], id);
+  for (const id of ['mode_multi_funny', 'mode_single_funny'])
+    assert.deepEqual(DATA.config.modes[id].stages, ['act1autochess_m01'], id);
   assert.ok(!DATA.config.modes.mode_multi_hard.stages.includes('act1autochess_m01'), '绝境 has no 战场#01');
   assert.match(dataRow('stages'), /战场#01 only/);
   // 战场#01 lower gate: the col-8 road, not the col-9 floor lane (grid.js blockable-ground preference)
@@ -182,19 +251,29 @@ test('temp overflow (user playtest #3 item 3): kept through the round start, res
   const m = h.m;
   const ps = h.ps('p_0');
   // distinct plain equipment (two identical ones would merge)
-  const plain = Object.values(DATA.items).filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive').map((i) => i.itemId ?? i.id);
+  const plain = Object.values(DATA.items)
+    .filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive')
+    .map((i) => i.itemId ?? i.id);
   assert.ok(plain.length > ps.hand.length);
   h.toPrep(1);
-  assert.ok(h.drive(() => m.phase === PHASE.SETTLE && m.round === 1), 'SETTLE of R1');
+  assert.ok(
+    h.drive(() => m.phase === PHASE.SETTLE && m.round === 1),
+    'SETTLE of R1',
+  );
   ps.hand.fill(null);
-  plain.slice(0, ps.hand.length).forEach((id, i) => { ps.hand[i] = ps.newPiece('item', id); });
+  plain.slice(0, ps.hand.length).forEach((id, i) => {
+    ps.hand[i] = ps.newPiece('item', id);
+  });
   const late = ps.newPiece('item', plain[ps.hand.length]);
   assert.equal(ps.stow(late), 'temp', 'a gain after the battle with a full hand overflows into temp');
   h.toPrep(2);
   assert.ok(ps.temp.includes(late), 'not wiped at the round start');
   assert.equal(ps.tempDue(late), ps.prepsEnded, 'due at the end of this prep — the first one its player can act in');
   assert.equal(ps.privateView().canReady, false, 'it blocks Ready');
-  assert.ok(h.drive(() => m.phase === PHASE.COMBAT && m.round === 2, { ready: false }), 'the prep deadline passes');
+  assert.ok(
+    h.drive(() => m.phase === PHASE.COMBAT && m.round === 2, { ready: false }),
+    'the prep deadline passes',
+  );
   assert.ok(!ps.temp.includes(late), 'resolved at that deadline');
   m.dispose();
   assert.ok(!/temp wiped \(reward offers/.test(META) && !/wiped at the round start/.test(META), 'META §1 / rules');
@@ -207,7 +286,10 @@ test('回环射手 boomerang and 蕾缪安 S3 shells (user playtest #3 items 4�
   assert.equal(SUB.loopshooter.projectile, 'boomerang');
   assert.equal(typeof SUB.loopshooter.canAttack, 'function', 'attacks only while holding the boomerang');
   assert.match(SIM, /boomerang 15 out,\s*3\.75 back/);
-  assert.ok(!/next attack waits for the boomerang \(2 × distance \/ 10 s\)/.test(SIM), 'SIM §8: the old lob rule is gone');
+  assert.ok(
+    !/next attack waits for the boomerang \(2 × distance \/ 10 s\)/.test(SIM),
+    'SIM §8: the old lob rule is gone',
+  );
   assert.match(SIM, /`none\|arrow\|bolt\|bomb\|lob\|orb\|drone\|enemy\|boomerang\|droneBomb\|chain\|chainHeal`/);
   // 蕾缪安: one shell every 0.3 s after the skill (PRTS), fx 'bombardShell' then 'bombard' — the kit's constants
   const kit = readFileSync(join(ROOT, 'server/sim/content/kits/ops/chess_char_6_01-lemuen.js'), 'utf8');
@@ -221,7 +303,10 @@ test('lost models, live LP, detail card order, static game data (user playtest #
   assert.equal(SPINE_QUIET_DELAY_MS, 3000);
   assert.deepEqual([...RETRY_DELAYS_MS], [600, 2000]);
   const panel = readFileSync(join(ROOT, 'public/js/ui/detailPanel.js'), 'utf8');
-  assert.match(panel, /CHESS_SECTIONS = Object\.freeze\(\['head', 'garrison', 'trait', 'stats', 'skill', 'module', 'equip', 'talents'/);
+  assert.match(
+    panel,
+    /CHESS_SECTIONS = Object\.freeze\(\[\s*'head',\s*'garrison',\s*'trait',\s*'stats',\s*'skill',\s*'module',\s*'equip',\s*'talents'/,
+  );
   assert.match(panel, /export function garrisonTypeIconKey\(garrison\)/);
   assert.match(PLAYING, /marks pending LP loss in red with `−N`/);
 });
@@ -234,7 +319,10 @@ test('user playtest #4: picking by tile, timers, 机变 two taps, down / element
   const tune = readFileSync(join(ROOT, 'public/js/render/app/tune.js'), 'utf8');
   assert.match(tune, /export const DRAG_HOLD_TILES = 0\.45;/);
   assert.match(app, /dragStandTile\(p\)/);
-  assert.ok(!/TOUCH_LIFT_TILES|drawnAt|pickShape|pieceDragOver/.test(app), 'no touch lift, pixel probe or body shapes (user playtest #4 item 1)');
+  assert.ok(
+    !/TOUCH_LIFT_TILES|drawnAt|pickShape|pieceDragOver/.test(app),
+    'no touch lift, pixel probe or body shapes (user playtest #4 item 1)',
+  );
   assert.match(PLAYING, /ground-tile snapping/);
   for (const [name, text] of [['PLAYING', PLAYING]]) {
     assert.ok(!/rendered operator body silhouette/.test(text), `${name}: no body picking`);
@@ -250,23 +338,31 @@ test('user playtest #4: picking by tile, timers, 机变 two taps, down / element
   assert.equal(BAND_TURN_SECONDS, 50);
   assert.equal(DATA.config.timers.bandTurn, BAND_TURN_SECONDS);
   assert.match(META, /`Match\.BAND_TURN_SECONDS` 50/);
-  assert.match(META, /`ev\.preview` true/, 'META: onBattleStart handlers must not change the match for the stats preview');
+  assert.match(
+    META,
+    /`ev\.preview` true/,
+    'META: onBattleStart handlers must not change the match for the stats preview',
+  );
   // #2 机变 two taps
   assert.match(PLAYING, /Picking any Improv card requires \*\*clicking twice\*\*/);
   // #8 / #9 element gauges (爆发冷却) and knocked-out operators
-  assert.equal(ELEMENT.erosion.ally.duration, 10, 'operators\' 侵蚀 burst has its 10 s cooldown');
+  assert.equal(ELEMENT.erosion.ally.duration, 10, "operators' 侵蚀 burst has its 10 s cooldown");
   assert.deepEqual(ELEMENT_ORDER.slice(0, 4), ['neural', 'erosion', 'burn', 'apoptosis']);
   assert.deepEqual({ ...DOWN_STATE }, { COUNTING: 0, WAIT_DP: 1, WAIT_TILE: 2 });
   assert.match(SIM, /`burstLocked\(unit\)` in attack\.js/);
   assert.match(SIM, /损伤抵抗 = the target's data `epResistance`/);
-  assert.ok(!/800 phys; no lock/.test(SIM), 'SIM §3: operators\' 侵蚀 locks too');
+  assert.ok(!/800 phys; no lock/.test(SIM), "SIM §3: operators' 侵蚀 locks too");
   assert.match(SIM, /`down: \[\[id, respawnAt, respawnTime, state, row, col\]\]`/);
   // #5 / #11 / #12 data rules
   const special = DATA.items.chess_item_4_09_e_a;
   assert.ok(special.shopExcluded && special.shopExcludedBy, '灼燃维式重锤 is never sold');
   assert.match(dataRow('shopExcluded`, `shopExcludedBy'), /isShopItem/);
   // (#11 revisited by user playtest #6: the drone is a hand piece again, still only on the field when her skill fires)
-  assert.equal(DATA.tokens.token_10000_silent_healrb.placeable, true, '赫默\'s drone is a hand piece (user playtest #6)');
+  assert.equal(
+    DATA.tokens.token_10000_silent_healrb.placeable,
+    true,
+    "赫默's drone is a hand piece (user playtest #6)",
+  );
   assert.match(dataRow('displayType`, `placeable'), /manually deployable summon/);
   assert.ok(!/ATK\/HP are \*\*replaced\*\*/.test(DATA_MD), 'DATA: 炎佑 stats are added (最终加算)');
 });
@@ -288,9 +384,16 @@ test('user playtest #5: blocking, 联防 forced exit, huge bosses, element pipel
   // audit rows as corrected by the reviews
   // #7 boss-field deploy: the board row shift has one name, the opposite of prepfield's
   assert.equal(BOARD.BOARD_ROWS_ABOVE_BOSS, 7);
-  assert.equal(BOARD.BOSS_ROW_SHIFT, undefined, 'board.js: no BOSS_ROW_SHIFT (render/prepfield.js has the opposite sign)');
+  assert.equal(
+    BOARD.BOSS_ROW_SHIFT,
+    undefined,
+    'board.js: no BOSS_ROW_SHIFT (render/prepfield.js has the opposite sign)',
+  );
   // #9 phone prep camera: §18.1's v2.3 figures superseded
-  assert.ok(!/71 % now/.test(readFileSync(join(ROOT, 'public/css/devices.css'), 'utf8')), 'devices.css: no stale figure');
+  assert.ok(
+    !/71 % now/.test(readFileSync(join(ROOT, 'public/css/devices.css'), 'utf8')),
+    'devices.css: no stale figure',
+  );
   // #1 / #5 / #4 player guide
   // integration QA residuals (the melee-only blocked-first rule is superseded by §20.3 — the user's "阻挡了就一定要能打到",
   // checked in the §20 test); the forced-out timer is re-read after battleStart; the gauge intake's 5 % floor; the boss
@@ -306,27 +409,43 @@ test('user playtest #5: blocking, 联防 forced exit, huge bosses, element pipel
 test('user playtest #6: summons, skill triggers, blocking, push force, enemies, boss pool, bounties, element gauge — code and every doc agree', () => {
   assert.equal(SKILL_SUMMON_START_DEPLOY, true, '#1/#2: a placed skill summon deploys once at the battle start (PRTS)');
   assert.match(SIM, /deploys once at the battle start/);
-  for (const [name, text] of [['build-data', readFileSync(join(ROOT, 'tools/build-data.mjs'), 'utf8')], ['DATA.md', DATA_MD]]) {
-    assert.ok(!/question to the user|awaits the user's confirmation/.test(text), `${name}: the 凯瑟琳 question is settled`);
+  for (const [name, text] of [
+    ['build-data', readFileSync(join(ROOT, 'tools/build-data.mjs'), 'utf8')],
+    ['DATA.md', DATA_MD],
+  ]) {
+    assert.ok(
+      !/question to the user|awaits the user's confirmation/.test(text),
+      `${name}: the 凯瑟琳 question is settled`,
+    );
   }
-  assert.equal(MULTI_ROUND_BOUNTY_BATTLES, 2, '#4: multi-round bounties last two battles (the user\'s call)');
+  assert.equal(MULTI_ROUND_BOUNTY_BATTLES, 2, "#4: multi-round bounties last two battles (the user's call)");
   assert.match(META, /MULTI_ROUND_BOUNTY_BATTLES = null` restores the official red "每场"/);
   assert.equal(ALLY_COLLIDER_RADIUS, 0.25, '#12: ranged enemies reach an operator by its 0.25 collider');
   assert.match(SIM, /centre distance ≤ `rangeRadius` \+ `ALLY_COLLIDER_RADIUS` 0\.25/);
   assert.match(SIM, /\*\*every blocker\*\* — melee units/);
   assert.ok(!/targets by its range alone: no/.test(SIM), 'SIM: the melee-only rule is gone');
   const battleSrc = battleText();
-  assert.ok(!/meleeUnit/.test(battleSrc) && !/export function meleeUnit/.test(readFileSync(join(ROOT, 'server/sim/targeting.js'), 'utf8')), 'no melee gate in the engine');
+  assert.ok(
+    !/meleeUnit/.test(battleSrc) &&
+      !/export function meleeUnit/.test(readFileSync(join(ROOT, 'server/sim/targeting.js'), 'utf8')),
+    'no melee gate in the engine',
+  );
   // #15 / #16: skill triggers and the 3 s operation cooldown (code = §5.6 = §19.2 superseded)
   assert.equal(AUTO_OP_COOLDOWN, 3);
-  assert.ok(!/the battle-start part is left out/.test(readFileSync(join(ROOT, 'server/sim/constants.js'), 'utf8')), 'AUTO_OP_COOLDOWN comment');
+  assert.ok(
+    !/the battle-start part is left out/.test(readFileSync(join(ROOT, 'server/sim/constants.js'), 'utf8')),
+    'AUTO_OP_COOLDOWN comment',
+  );
   assert.match(DATA_MD, /13 MANUAL skills \(26 normal \+ elite records\)/);
   // #14 / #17: push force vs weight, ASPD floor, 孤立 (code = §5.2 / §5.3 / §5.4 = §20.3)
   assert.equal(ASPD_MIN, 20);
   // #5: the boss pool floor and the verdict (code = §5.5 = §14 = §6.1)
   assert.equal(BOSS_POOL_MIN_HP, 1);
   // #7 / #19: the 联防 counter (§17.5 revised, §8.2, §14) and the promotion reward (§6.2)
-  assert.match(doc('shared/protocol.js'), /leaksBy: \(v\) => isMap\(v, RESULT_LIMITS\.players, isId, \(x\) => isNum\(x, 0, 1e6\)\)/);
+  assert.match(
+    doc('shared/protocol.js'),
+    /leaksBy: \(v\) => isMap\(v, RESULT_LIMITS\.players, isId, \(x\) => isNum\(x, 0, 1e6\)\)/,
+  );
   // #11 / #9 / #13: the gauge look (§18.3 / §19.5 superseded, §8.2 fill), model scale and fear (§9, §5.3, §2)
   // the 机变 card and the card tap (§10 = §18.2 = §20.7)
 });
@@ -343,7 +462,15 @@ test('user playtest #6 follow-up: a merge consuming a deployed copy puts the eli
   ps.board.clear();
   ps.hand.fill(null);
   ps.recompute();
-  const id = Object.values(DATA.chess).find((c) => !c.isGolden && c.tier === 1 && c.position === 'MELEE' && m.pool.has(c.chessId) && m.gd.mergeCount(c.chessId) === 3 && !m.gd.placeableTokens(c.chessId).length).chessId;
+  const id = Object.values(DATA.chess).find(
+    (c) =>
+      !c.isGolden &&
+      c.tier === 1 &&
+      c.position === 'MELEE' &&
+      m.pool.has(c.chessId) &&
+      m.gd.mergeCount(c.chessId) === 3 &&
+      !m.gd.placeableTokens(c.chessId).length,
+  ).chessId;
   const [r, c] = BOARD.legalTiles(ps.deployMap(), 'melee')[0];
   const a = ps.newPiece('chess', id, { poolCopies: m.pool.take(id, 1) });
   a.dir = 'UP';
@@ -351,7 +478,7 @@ test('user playtest #6 follow-up: a merge consuming a deployed copy puts the eli
   ps.hand[0] = ps.newPiece('chess', id, { poolCopies: m.pool.take(id, 1) });
   ps.recompute();
   const elite = ps.acquireChess(id, { source: 'test' });
-  assert.equal(ps.find(elite.uid).key, BOARD.tileKey(r, c), 'the elite on the deployed copy\'s tile');
+  assert.equal(ps.find(elite.uid).key, BOARD.tileKey(r, c), "the elite on the deployed copy's tile");
   assert.equal(elite.dir, 'UP');
   m.dispose();
   const official = /若消耗已部署至作战区的干员，则发送至作战区对应位置/;
@@ -360,10 +487,21 @@ test('user playtest #6 follow-up: a merge consuming a deployed copy puts the eli
   assert.match(promo.eliteGoesTo, official, '01-core-data.json promotion.eliteGoesTo quotes PRTS');
   assert.notEqual(promo.eliteGoesTo, 'hand');
   assert.equal(promo.eliteTileAmongSeveralDeployed?.assumed, true);
-  for (const [name, text] of [['META', META], ['SIM', SIM], ['PlayerState', PS]]) assert.match(text.replace(/\s+|\/\/\s/g, ''), official, `${name} quotes PRTS`);
+  for (const [name, text] of [
+    ['META', META],
+    ['SIM', SIM],
+    ['PlayerState', PS],
+  ])
+    assert.match(text.replace(/\s+|\/\/\s/g, ''), official, `${name} quotes PRTS`);
   assert.match(META, /of several, the one that deploys first \(col asc, then row desc; `board\.js mergeTile`/);
-  assert.ok(!/it takes a freed\s+board tile of a consumed copy only when the hand and temp are both full/.test(META), 'META: the old fallback-only wording is gone');
-  assert.ok(!/only with the hand and temp both full does it take a/.test(PS), 'PlayerState header: the old fallback-only wording is gone');
+  assert.ok(
+    !/it takes a freed\s+board tile of a consumed copy only when the hand and temp are both full/.test(META),
+    'META: the old fallback-only wording is gone',
+  );
+  assert.ok(
+    !/only with the hand and temp both full does it take a/.test(PS),
+    'PlayerState header: the old fallback-only wording is gone',
+  );
 });
 
 test('playtest6b follow-up: leader HP, 直接乘算, elite to the board, one official 999 cap, 限伤 300000, the 胄 kit — code and every doc agree', () => {
@@ -371,30 +509,52 @@ test('playtest6b follow-up: leader HP, 直接乘算, elite to the board, one off
   // one layer cap: shared/constants.js only — the boss-HP branch's sim/constants.js copy is gone
   assert.equal(BOND_LAYER_CAP, 999);
   assert.equal(layerGainRoom(995, 10), 4);
-  assert.ok(!('BOND_LAYER_CAP' in SIM_CONST) && !('layerRoom' in SIM_CONST), 'no second cap in server/sim/constants.js');
+  assert.ok(
+    !('BOND_LAYER_CAP' in SIM_CONST) && !('layerRoom' in SIM_CONST),
+    'no second cap in server/sim/constants.js',
+  );
   for (const f of ['server/match/player/economy.js', 'server/match/match/settle.js', 'server/sim/battle/economy.js']) {
     const src = doc(f);
     assert.match(src, /layerGainRoom/, `${f} clamps with layerGainRoom`);
     assert.ok(!/layerRoom\b/.test(src), `${f}: no layerRoom`);
   }
-  for (const [name, src] of [['Match', matchText()], ['PlayerState', playerText()]]) assert.ok(!/layerRoom\b/.test(src), `${name}: no layerRoom`);
+  for (const [name, src] of [
+    ['Match', matchText()],
+    ['PlayerState', playerText()],
+  ])
+    assert.ok(!/layerRoom\b/.test(src), `${name}: no layerRoom`);
   // 限伤: official constant, not an overflow — no doc keeps the boss-HP branch's "fixed-point overflow, not modelled"
   assert.equal(BOSS_HIT_LIMIT, 300000);
-  for (const [name, text] of [['DATA', DATA_MD], ['SIM', SIM], ['META', META]]) {
-    assert.ok(!/reads as the engine's fixed-point overflow|is \[inference\] and is not modelled|Not modelled: the largest damage/.test(text), `${name}: 限伤 is not called an unmodelled overflow`);
-    assert.ok(!/BOND_LAYER_CAP`?\)? ?\[ASSUMED\]|999 \[ASSUMED\]|awaiting the user's confirmation/.test(text), `${name}: the 999 cap is official, not [ASSUMED]`);
+  for (const [name, text] of [
+    ['DATA', DATA_MD],
+    ['SIM', SIM],
+    ['META', META],
+  ]) {
+    assert.ok(
+      !/reads as the engine's fixed-point overflow|is \[inference\] and is not modelled|Not modelled: the largest damage/.test(
+        text,
+      ),
+      `${name}: 限伤 is not called an unmodelled overflow`,
+    );
+    assert.ok(
+      !/BOND_LAYER_CAP`?\)? ?\[ASSUMED\]|999 \[ASSUMED\]|awaiting the user's confirmation/.test(text),
+      `${name}: the 999 cap is official, not [ASSUMED]`,
+    );
   }
   // §20.9: elite settled, 999 / 限伤 official with their flips, the fixed leader pool settled then — replaced on 2026-10-06
   // by the owner's decision adopting PR #209 (a pool per player alive at the fight's start, §25.13.4), which the
   // record points to; the data carries the new rule
   assert.equal(DATA.config.bossHpScale.perPlayer, true, 'the owner adopted the per-player pool (2026-10-06)');
-  assert.equal(DATA.config.bossHpScale.aliveScaling, false, 'the fixed pool\'s optional × alive / 4 stays off');
+  assert.equal(DATA.config.bossHpScale.aliveScaling, false, "the fixed pool's optional × alive / 4 stays off");
   assert.equal(SIM_CONST.DIRECT_BONUS_STACKING, 'add');
   // leader parts and drones: one share, 1:1 (PRTS 等量); drones read the pool
   assert.equal(PART_TRANSFER, 1);
   assert.equal(BLADE_TRANSFER, PART_TRANSFER);
   assert.equal(DRONE_LINK_BASE, 'pool');
-  assert.match(SIM, /`PART_TRANSFER` 1 for 斩胄之剑 \/ 破胄之锤 \(`BLADE_TRANSFER`, the same\s+constant\) and 碎铳之簧/);
+  assert.match(
+    SIM,
+    /`PART_TRANSFER` 1 for 斩胄之剑 \/ 破胄之锤 \(`BLADE_TRANSFER`, the same\s+constant\) and 碎铳之簧/,
+  );
   assert.ok(!/`PART_TRANSFER` 0\.5 \[ASSUMED\]/.test(SIM), 'SIM: no ½ spring transfer');
   // §20.13: the 胄 audit, short
 });
@@ -402,8 +562,14 @@ test('playtest6b follow-up: leader HP, 直接乘算, elite to the board, one off
 test('playtest6b QA residuals: the held boss result, the cue between two preps, the 可晋升 line — code and every doc agree', () => {
   // the held 'cleared' result: Match (match/reports.js, match/bossRounds.js) = §14 = §20.14 = META
   const match = matchText();
-  assert.match(match, /if \(result\.reason === 'cleared' && pool && reported - f\.bossAcked >= pool\.hp - 1\) \{\s*f\.heldResult = result;/);
-  assert.match(match, /_bossHandover\(f, why, \{ demote = false \} = \{\}\) \{\s*if \(f\.done \|\| f\.mode !== 'client' \|\| f\.heldResult\) return;/);
+  assert.match(
+    match,
+    /if \(result\.reason === 'cleared' && pool && reported - f\.bossAcked >= pool\.hp - 1\) \{\s*f\.heldResult = result;/,
+  );
+  assert.match(
+    match,
+    /_bossHandover\(f, why, \{ demote = false \} = \{\}\) \{\s*if \(f\.done \|\| f\.mode !== 'client' \|\| f\.heldResult\) return;/,
+  );
   assert.match(match, /const BOSS_MIN_CLEAR_GS = 5;/, 'the budget itself is unchanged');
   assert.match(META, /waits for the budget instead \(`f\.heldResult`/);
   // the promotion cue between two preps (render/app.js promoBase) and the touch line (shopBar mergeHint)
@@ -414,7 +580,8 @@ test('playtest6b QA residuals: the held boss result, the cue between two preps, 
 test('Bounty pools, combat events, splash radii and ticker priority agree with the reference', async () => {
   // §21.2 = §7 = §20.6 superseded = the data
   const pools = {};
-  for (const c of Object.values(DATA.choices.cards.bounty)) if (c && c.draftPool) pools[c.draftPool] = (pools[c.draftPool] || 0) + 1;
+  for (const c of Object.values(DATA.choices.cards.bounty))
+    if (c && c.draftPool) pools[c.draftPool] = (pools[c.draftPool] || 0) + 1;
   assert.deepEqual(pools, { initial: 42, boss: 20, hunter: 24 }, 'choices.json draftPool counts');
   // §5.4 foesInRadius / §5.3 stealth vs area damage = the engine; splash radii = §5.6 = SIM
   const { Battle } = await import('../server/sim/Battle.js');
@@ -448,7 +615,7 @@ test('batch 6 after 0.1.0: the hammer per deployment, 起飞, fenced tiles, bodi
   assert.ok(PRIO_REVIVE < 0 && PRIO_RESPAWN > PRIO_BAND_REVIVE && PRIO_BAND_REVIVE > 11);
   assert.match(SIM, /坚固维式重锤 — once per deployment/);
   // F2: onBuy = a shop purchase (§6.4 = META)
-  assert.match(META, /\| `onBuy` \| after a shop purchase \(`g\.buy` only\)/);
+  assert.match(META, /\| `onBuy`\s+\| after a shop purchase \(`g\.buy` only\)/);
   // F3: the liftoff flag (§5.3 = SIM = buffs.js), blocking and enemy selection (§5.5)
   const { FLAG_KEYS } = await import('../server/sim/buffs.js');
   assert.ok(FLAG_KEYS.includes('liftoff'));
@@ -457,7 +624,8 @@ test('batch 6 after 0.1.0: the hammer per deployment, 起飞, fenced tiles, bodi
   assert.match(SIM, /blocks no\nground enemy \(PRTS 围墙 \/ 围栏 地形机制/);
   // F5: bodies keep their tile (§5.5 = §18.3 = SIM = Battle)
   const { Battle } = await import('../server/sim/Battle.js');
-  for (const f of ['downOn', 'restTile', '_layBody', 'isReservedTile']) assert.equal(typeof Battle.prototype[f], 'function', f);
+  for (const f of ['downOn', 'restTile', '_layBody', 'isReservedTile'])
+    assert.equal(typeof Battle.prototype[f], 'function', f);
   // PR #2: the dispatcher's item snapshot (§6.4 = META = effectsMeta header)
   assert.match(META, /The equipped-items step walks a snapshot/);
   assert.match(doc('server/match/effectsMeta.js'), /That step walks a snapshot/);
@@ -465,7 +633,7 @@ test('batch 6 after 0.1.0: the hammer per deployment, 起飞, fenced tiles, bodi
   const { parseArgs, shrinkGuard } = await import('../tools/fetch-assets.mjs');
   assert.equal(parseArgs(['--allow-shrink']).allowShrink, true);
   assert.equal(shrinkGuard({ a: { b: 1 } }, { a: {} }, {}).write, false);
-  assert.match(doc('docs/ASSETS.md'), /\| `--allow-shrink` \|/);
+  assert.match(doc('docs/ASSETS.md'), /\| `--allow-shrink`\s+\|/);
   assert.match(DATA_MD, /unless `--allow-shrink` \(or `--prune`\) is passed/);
   // CHANGELOG 0.1.1 credits both pull requests
   const log = doc('CHANGELOG.md');
@@ -480,20 +648,38 @@ test('batch 6 QA residuals: the lock per deployment for borrowers and revives, �
   for (const f of ['holdsUndying', 'reviveNow']) assert.equal(typeof IB[f], 'function', f);
   const items = doc('server/sim/content/items/battle.js');
   assert.match(items, /function deploymentOf\(u\)/);
-  assert.ok(!/S\.on\('deploy', \(c\) => \{\s*if \(c\.unit !== u \|\| c\.initial\) return;\s*hs\.undyingUsed/.test(items), 'no per-grant re-arm hook');
+  assert.ok(
+    !/S\.on\('deploy', \(c\) => \{\s*if \(c\.unit !== u \|\| c\.initial\) return;\s*hs\.undyingUsed/.test(items),
+    'no per-grant re-arm hook',
+  );
   assert.match(doc('server/sim/content/bands/battle.js'), /reviveNow\(battle, c, 'band'\)/); // since 0.2.0 a redeploy, no longer in place
-  assert.match(doc('server/sim/content/kits/ops/chess_char_4_01-rmixer.js'), /if \(holdsUndying\(battle, unit\)\) return;/);
+  assert.match(
+    doc('server/sim/content/kits/ops/chess_char_4_01-rmixer.js'),
+    /if \(holdsUndying\(battle, unit\)\) return;/,
+  );
   assert.match(SIM, /坚固维式重锤 — once per deployment: `items\/battle\.js deploymentOf`/);
   assert.ok(!/the carrier's own non-initial `deploy` re-arms it/.test(SIM), 'SIM: the per-grant deploy hook is gone');
   // F3: 卢西恩 / 锏 count only the allies they can hurt — since 0.1.2 (§22.12) the targets of their trigger selection
   // (targetsNear → canTargetAlly, which skips an airborne 起飞 ally for a ground enemy); the player text keeps auras and counters
-  assert.match(doc('server/sim/content/bosses.js'), /cond: \(b\) => targetsNear\(b, e, LUCIEN_AOE_RADIUS\)\.length > 0/);
-  assert.match(doc('server/sim/content/enemies/leaders.js'), /const inR = \(b, e, s\) => targetsNear\(b, e, [^\n]*\)\.length > 0/);
+  assert.match(
+    doc('server/sim/content/bosses.js'),
+    /cond: \(b\) => targetsNear\(b, e, LUCIEN_AOE_RADIUS\)\.length > 0/,
+  );
+  assert.match(
+    doc('server/sim/content/enemies/leaders.js'),
+    /const inR = \(b, e, s\) => targetsNear\(b, e, [^\n]*\)\.length > 0/,
+  );
   assert.match(doc('server/sim/targeting.js'), /if \(f\.liftoff && evadesGround\(e, a\)\) return false;/);
   // F5: rule 3 counts every board piece's home, removed or not
   const battleSrc = battleText();
-  assert.match(battleSrc, /a\.uid != null && \(a\.kind === 'op' \|\| a\.kind === 'token'\) && a\.homeR === r && a\.homeC === c/);
-  assert.match(SIM, /the piece on the field or not — a summon leaves its home free only once it has expired or been\nkilled/);
+  assert.match(
+    battleSrc,
+    /a\.uid != null && \(a\.kind === 'op' \|\| a\.kind === 'token'\) && a\.homeR === r && a\.homeC === c/,
+  );
+  assert.match(
+    SIM,
+    /the piece on the field or not — a summon leaves its home free only once it has expired or been\nkilled/,
+  );
   // PR #2: the pairs are taken before the first item runs (code = header = META = §6.4 = §21.25)
   assert.match(doc('server/match/effectsMeta.js'), /const pairs = \[\];/);
   assert.match(doc('server/match/effectsMeta.js'), /every \[holder, item\] pair, taken before the first item runs/);
@@ -520,18 +706,31 @@ test('突变细胞 after the WA merge: the carrier is destroyed, its new operato
   assert.equal(PlayerState.prototype._mergeChess.length, 2, '_mergeChess(baseId, incoming)');
   assert.ok(!/fromKey|returnItems/.test(PS), 'no fromKey / returnItems left in PlayerState');
   assert.match(PS, /const np = this\.acquireChess\(newId, \{ source: 'transform' \}\);/);
-  assert.ok(!/fromKey/.test(doc('server/match/audit.js')), 'audit.js: no exception for a transformed carrier\'s tile');
+  assert.ok(!/fromKey/.test(doc('server/match/audit.js')), "audit.js: no exception for a transformed carrier's tile");
 });
 
 test('the deliberate trigger deviation: six 重装 skills DEFAULT in the builder', () => {
   // the builder's table is per operator charId and skill (灰毫 S1 is the generic skcom_atk_up[3]; the seasons reuse chess
   // ids for other operators) and the data follows it
-  assert.match(doc('tools/build-data.mjs'), /import \{ createOfficialUnitBuilders \} from '\.\.\/server\/plugins\/officialUnitBuilder\.js'/);
+  assert.match(
+    doc('tools/build-data.mjs'),
+    /import \{ createOfficialUnitBuilders \} from '\.\.\/server\/plugins\/officialUnitBuilder\.js'/,
+  );
   const bd = doc('server/plugins/officialUnitBuilder.js');
   assert.match(bd, /const TRIGGER_DEVIATIONS = Object\.freeze\(\{/);
-  for (const k of ["char_4137_udflow: { skchr_udflow_2: 'DEFAULT' },", "char_107_liskam: { skchr_liskam_2: 'DEFAULT' },", "char_431_ashlok: { 'skcom_atk_up[3]': 'DEFAULT', skchr_ashlok_2: 'DEFAULT' },", "char_4039_horn: { skchr_horn_2: 'DEFAULT', skchr_horn_3: 'DEFAULT' },", "char_2026_yu: { skchr_yu_2: 'SKILL_RANGE' },"]) assert.ok(bd.includes(k), k);
+  for (const k of [
+    "char_4137_udflow: { skchr_udflow_2: 'DEFAULT' },",
+    "char_107_liskam: { skchr_liskam_2: 'DEFAULT' },",
+    "char_431_ashlok: { 'skcom_atk_up[3]': 'DEFAULT', skchr_ashlok_2: 'DEFAULT' },",
+    "char_4039_horn: { skchr_horn_2: 'DEFAULT', skchr_horn_3: 'DEFAULT' },",
+    "char_2026_yu: { skchr_yu_2: 'SKILL_RANGE' },",
+  ])
+    assert.ok(bd.includes(k), k);
   for (const id of ['chess_char_1_04_b', 'chess_char_2_18_b', 'chess_char_5_08_b']) {
-    for (const s of DATA.chess[id].skills.filter((x) => x.trigger.rawRule === 'TAKE_DAMAGE' && x.trigger.rule === 'DEFAULT')) assert.ok(bd.includes(s.skillId), `${id} ${s.skillId}`);
+    for (const s of DATA.chess[id].skills.filter(
+      (x) => x.trigger.rawRule === 'TAKE_DAMAGE' && x.trigger.rule === 'DEFAULT',
+    ))
+      assert.ok(bd.includes(s.skillId), `${id} ${s.skillId}`);
   }
   // PR #12's kit line stays (雷蛇 S2; 深巡 S2 dropped its own in 0.2.0 and reads its data's ACTIVE_RANGE, the owner's
   // decision of 2026-10-05); the comments give this reason, not the community summary
@@ -541,10 +740,13 @@ test('the deliberate trigger deviation: six 重装 skills DEFAULT in the builder
   assert.ok(!/documented for skillIndex 0/.test(t1));
   assert.match(DATA_MD, /a deliberate deviation, `tools\/build-data\.mjs TRIGGER_DEVIATIONS`, DESIGN §21\.29/);
   assert.match(SIM, /the six of DESIGN §21\.29/);
-  assert.match(doc('CHANGELOG.md'), /深巡、雷蛇的二技能，号角的二、三技能，灰毫的一、二技能改为攻击范围内有敌人时就释放/);
+  assert.match(
+    doc('CHANGELOG.md'),
+    /深巡、雷蛇的二技能，号角的二、三技能，灰毫的一、二技能改为攻击范围内有敌人时就释放/,
+  );
 });
 
-test('干员战斗语音: the manifest data, the official priorities, and only a tap\'s 选中干员 speaks outside battle', async () => {
+test("干员战斗语音: the manifest data, the official priorities, and only a tap's 选中干员 speaks outside battle", async () => {
   const { VOICE_PRIORITY, VOICE_COOLDOWN_MS, resultVoiceSlot } = await import('../public/js/audio.js');
   const manifest = JSON.parse(readFileSync(join(ROOT, 'data/assets.json'), 'utf8'));
   const voice = manifest.audio?.voice ?? {};
@@ -554,7 +756,20 @@ test('干员战斗语音: the manifest data, the official priorities, and only a
   // one operator carries every slot a battle can play — and none of the prep-only ones (plan.mjs VOICE_BATTLE_SLOTS):
   // 干员报到 / 编入队伍 / 任命队长 are never requested by the client, so planning them only made every `npm run assets`
   // download 360 files (19.3 MB, one per operator and slot) nobody hears. `--voice-all` brings the complete set back.
-  const slots = ['start', 'faceEnemy', 'select', 'place', 'skill1', 'skill2', 'skill3', 'skill4', 'resultFour', 'resultThree', 'resultTwo', 'resultLose'];
+  const slots = [
+    'start',
+    'faceEnemy',
+    'select',
+    'place',
+    'skill1',
+    'skill2',
+    'skill3',
+    'skill4',
+    'resultFour',
+    'resultThree',
+    'resultTwo',
+    'resultLose',
+  ];
   const prepOnly = ['gacha', 'squad', 'squadFirst'];
   const lines = [];
   const walk = (x) => {
@@ -583,10 +798,14 @@ test('干员战斗语音: the manifest data, the official priorities, and only a
   assert.equal(VOICE_COOLDOWN_MS.select, 0, 'official FOCUS_CHAR cooldown 0 (1.5 s until 0.2.2)');
   assert.equal(resultVoiceSlot({ perfect: true }), 'resultThree');
   // the docs
-  assert.match(doc('docs/ASSETS.md'), /\| 干员战斗语音 \|/);
+  assert.match(doc('docs/ASSETS.md'), /\| 干员战斗语音\s+\|/);
   assert.match(doc('docs/ASSETS.md'), /voiceChars/);
   // 0.2.2: the Japanese dub beside the Chinese one (audio.voiceJp, settings 语音语言, the full zip's switch)
-  assert.equal(Object.keys(manifest.audio?.voiceJp ?? {}).length, charIds.length, 'every voiced operator has its JP tree');
+  assert.equal(
+    Object.keys(manifest.audio?.voiceJp ?? {}).length,
+    charIds.length,
+    'every voiced operator has its JP tree',
+  );
   assert.equal(manifest.stats.voiceJpChars, charIds.length);
   assert.match(doc('docs/ASSETS.md'), /voiceJp: \{ \[charId\]: \{ …the slots of `voice` \} \}/);
   assert.match(doc('docs/DEPLOY.md'), /`FULL_ZIP_JP_VOICE`[^\n]*when set to `false`/);
@@ -600,10 +819,14 @@ test('干员战斗语音: the manifest data, the official priorities, and only a
   // operator, in every phase (0.2.2: the owner's request of 2026-10-08)
   const panel = doc('public/js/ui/detailPanel.js');
   const game = doc('public/js/screens/game.js');
-  for (const [name, src] of [['audio.js', doc('public/js/audio.js')], ['game.js', game], ['detailPanel.js', panel]]) {
+  for (const [name, src] of [
+    ['audio.js', doc('public/js/audio.js')],
+    ['game.js', game],
+    ['detailPanel.js', panel],
+  ]) {
     assert.ok(!/voice\([^)]*'(gacha|squad|squadFirst)'/.test(src), `${name}: no prep slot is played`);
   }
   assert.match(panel, /const selectKey = voice && detail\?\.type === 'chess'/);
   assert.match(game, /voice=\$\{true\}/);
-  assert.match(game, /audio\.voice\(charId, resultVoiceSlot\(/);
+  assert.match(game, /audio\.voice\(\s*charId,\s*resultVoiceSlot\(/);
 });

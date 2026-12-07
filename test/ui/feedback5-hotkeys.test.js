@@ -10,8 +10,23 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  HOTKEY_ACTIONS, DEFAULT_HOTKEYS, isBindableCode, hotkeyLabel, sanitizeHotkeys, rebindHotkey, isDefaultHotkeys, hotkeyOf,
-  actionForKey, captureHotkey, facingSwallows, facingEnter, shortcutFor, shortcutBlocked, prepShortcutsSuspended, sanitizeSettings, DEFAULT_SETTINGS,
+  HOTKEY_ACTIONS,
+  DEFAULT_HOTKEYS,
+  isBindableCode,
+  hotkeyLabel,
+  sanitizeHotkeys,
+  rebindHotkey,
+  isDefaultHotkeys,
+  hotkeyOf,
+  actionForKey,
+  captureHotkey,
+  facingSwallows,
+  facingEnter,
+  shortcutFor,
+  shortcutBlocked,
+  prepShortcutsSuspended,
+  sanitizeSettings,
+  DEFAULT_SETTINGS,
 } from '../../public/js/ui/gameLogic.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -20,23 +35,68 @@ const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 // the bindable codes, as the settings offer them
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => `Key${c}`);
 const DIGITS = [...'0123456789'].map((c) => `Digit${c}`);
-const PUNCT = ['Backquote', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Backslash', 'Semicolon', 'Quote', 'Comma', 'Period', 'Slash'];
+const PUNCT = [
+  'Backquote',
+  'Minus',
+  'Equal',
+  'BracketLeft',
+  'BracketRight',
+  'Backslash',
+  'Semicolon',
+  'Quote',
+  'Comma',
+  'Period',
+  'Slash',
+];
 const NAMED = ['Space', 'Delete', 'Insert', 'Home', 'End', 'PageUp', 'PageDown'];
 const BINDABLE = [...LETTERS, ...DIGITS, ...PUNCT, ...NAMED];
-const RESERVED = ['Escape', 'Tab', 'Enter', 'NumpadEnter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1', 'F5', 'F12',
-  'ShiftLeft', 'ControlLeft', 'AltLeft', 'MetaLeft', 'CapsLock', 'Backspace', 'ContextMenu', 'IntlBackslash', '', 'keyq', 'constructor', '__proto__'];
+const RESERVED = [
+  'Escape',
+  'Tab',
+  'Enter',
+  'NumpadEnter',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'F1',
+  'F5',
+  'F12',
+  'ShiftLeft',
+  'ControlLeft',
+  'AltLeft',
+  'MetaLeft',
+  'CapsLock',
+  'Backspace',
+  'ContextMenu',
+  'IntlBackslash',
+  '',
+  'keyq',
+  'constructor',
+  '__proto__',
+];
 
 const rebound = { ...DEFAULT_HOTKEYS, retreat: 'KeyW', buy: 'KeyQ' };
 
 describe('the key map: defaults and labels', () => {
   test('the defaults include W to buy (W / R / F / D / Q / X / Space), in the settings order', () => {
     assert.deepEqual([...HOTKEY_ACTIONS], ['buy', 'refresh', 'freeze', 'levelUp', 'retreat', 'sell', 'ready']);
-    assert.deepEqual({ ...DEFAULT_HOTKEYS }, { buy: 'KeyW', refresh: 'KeyR', freeze: 'KeyF', levelUp: 'KeyD', retreat: 'KeyQ', sell: 'KeyX', ready: 'Space' });
-    assert.deepEqual(HOTKEY_ACTIONS.map((a) => hotkeyLabel(DEFAULT_HOTKEYS[a])), ['W', 'R', 'F', 'D', 'Q', 'X', 'Space']);
+    assert.deepEqual(
+      { ...DEFAULT_HOTKEYS },
+      { buy: 'KeyW', refresh: 'KeyR', freeze: 'KeyF', levelUp: 'KeyD', retreat: 'KeyQ', sell: 'KeyX', ready: 'Space' },
+    );
+    assert.deepEqual(
+      HOTKEY_ACTIONS.map((a) => hotkeyLabel(DEFAULT_HOTKEYS[a])),
+      ['W', 'R', 'F', 'D', 'Q', 'X', 'Space'],
+    );
     assert.ok(Object.isFrozen(DEFAULT_HOTKEYS) && Object.isFrozen(HOTKEY_ACTIONS));
     assert.equal(DEFAULT_SETTINGS.keys, DEFAULT_HOTKEYS, 'the settings default is the same map');
     assert.deepEqual(sanitizeSettings(null).keys, { ...DEFAULT_HOTKEYS });
-    assert.deepEqual(sanitizeSettings({ bgm: 0.4 }).keys, { ...DEFAULT_HOTKEYS }, 'a profile saved before 0.2.0 (no keys) keeps the old keys');
+    assert.deepEqual(
+      sanitizeSettings({ bgm: 0.4 }).keys,
+      { ...DEFAULT_HOTKEYS },
+      'a profile saved before 0.2.0 (no keys) keeps the old keys',
+    );
     assert.equal(isDefaultHotkeys(DEFAULT_HOTKEYS), true);
     assert.equal(isDefaultHotkeys(rebound), false);
   });
@@ -71,7 +131,15 @@ describe('the key map: sanitising (the settings store, localStorage sp.pref.sett
     assert.deepEqual(sanitizeHotkeys(legacy), { ...legacy, buy: 'KeyW' }, 'free W is the default');
   });
   test('a valid map is kept as saved; it survives the JSON round trip of the store', () => {
-    const mine = { buy: 'KeyB', refresh: 'KeyG', freeze: 'Digit2', levelUp: 'Comma', retreat: 'KeyW', sell: 'Delete', ready: 'KeyE' };
+    const mine = {
+      buy: 'KeyB',
+      refresh: 'KeyG',
+      freeze: 'Digit2',
+      levelUp: 'Comma',
+      retreat: 'KeyW',
+      sell: 'Delete',
+      ready: 'KeyE',
+    };
     assert.deepEqual(sanitizeHotkeys(mine), mine);
     const saved = JSON.parse(JSON.stringify(sanitizeSettings({ bgm: 0.3, keys: mine })));
     assert.deepEqual(sanitizeSettings(saved).keys, mine);
@@ -79,28 +147,46 @@ describe('the key map: sanitising (the settings store, localStorage sp.pref.sett
   });
 
   test('bad entries fall back to their default; unknown actions are dropped', () => {
-    assert.deepEqual(sanitizeHotkeys({ retreat: 'KeyW', sell: 'Escape', ready: 42 }), { ...DEFAULT_HOTKEYS, retreat: 'KeyW', buy: 'KeyQ' });
+    assert.deepEqual(sanitizeHotkeys({ retreat: 'KeyW', sell: 'Escape', ready: 42 }), {
+      ...DEFAULT_HOTKEYS,
+      retreat: 'KeyW',
+      buy: 'KeyQ',
+    });
     assert.deepEqual(sanitizeHotkeys({ ...DEFAULT_HOTKEYS, pen: 'KeyP', toString: 'KeyT' }), { ...DEFAULT_HOTKEYS });
     for (const c of RESERVED) assert.deepEqual(sanitizeHotkeys({ refresh: c }), { ...DEFAULT_HOTKEYS }, c);
     // keys of the prototype are not saved keys
     assert.deepEqual(sanitizeHotkeys(Object.create({ refresh: 'KeyG' })), { ...DEFAULT_HOTKEYS });
-    assert.deepEqual(sanitizeHotkeys(JSON.parse('{"__proto__": {"refresh": "KeyG"}, "sell": "KeyV"}')), { ...DEFAULT_HOTKEYS, sell: 'KeyV' });
+    assert.deepEqual(sanitizeHotkeys(JSON.parse('{"__proto__": {"refresh": "KeyG"}, "sell": "KeyV"}')), {
+      ...DEFAULT_HOTKEYS,
+      sell: 'KeyV',
+    });
   });
 
   test('bad data — not a map, or two actions on one key — gives the defaults', () => {
-    for (const raw of [null, undefined, 'KeyQ', 7, true, [], ['KeyW'], () => 'KeyQ']) assert.deepEqual(sanitizeHotkeys(raw), { ...DEFAULT_HOTKEYS }, String(raw));
-    assert.deepEqual(sanitizeHotkeys({ ...DEFAULT_HOTKEYS, sell: 'KeyQ' }), { ...DEFAULT_HOTKEYS }, 'retreat and sell on Q');
+    for (const raw of [null, undefined, 'KeyQ', 7, true, [], ['KeyW'], () => 'KeyQ'])
+      assert.deepEqual(sanitizeHotkeys(raw), { ...DEFAULT_HOTKEYS }, String(raw));
+    assert.deepEqual(
+      sanitizeHotkeys({ ...DEFAULT_HOTKEYS, sell: 'KeyQ' }),
+      { ...DEFAULT_HOTKEYS },
+      'retreat and sell on Q',
+    );
     // an invalid entry whose default another action now holds is a conflict too
     assert.deepEqual(sanitizeHotkeys({ refresh: 'KeyF', freeze: 'nonsense' }), { ...DEFAULT_HOTKEYS });
     assert.deepEqual(sanitizeSettings({ quality: 'low', keys: { ready: 'KeyR' } }).keys, { ...DEFAULT_HOTKEYS });
-    assert.equal(sanitizeSettings({ quality: 'low', keys: { ready: 'KeyR' } }).quality, 'low', 'the other settings are kept');
+    assert.equal(
+      sanitizeSettings({ quality: 'low', keys: { ready: 'KeyR' } }).quality,
+      'low',
+      'the other settings are kept',
+    );
   });
 });
 
 describe('the key map: rebinding and conflicts', () => {
   test('buy can be rebound to a free key without changing another action', () => {
     assert.deepEqual(rebindHotkey(DEFAULT_HOTKEYS, 'buy', 'KeyB'), {
-      keys: { ...DEFAULT_HOTKEYS, buy: 'KeyB' }, changed: true, swapped: null,
+      keys: { ...DEFAULT_HOTKEYS, buy: 'KeyB' },
+      changed: true,
+      swapped: null,
     });
     assert.equal(shortcutFor({ key: 'b', code: 'KeyB' }, { ...DEFAULT_HOTKEYS, buy: 'KeyB' }), 'buy');
     assert.equal(shortcutFor({ key: 'w', code: 'KeyW' }, { ...DEFAULT_HOTKEYS, buy: 'KeyB' }), null);
@@ -108,7 +194,11 @@ describe('the key map: rebinding and conflicts', () => {
   test('rebinding retreat to W swaps the new buy key onto Q', () => {
     const r = rebindHotkey(DEFAULT_HOTKEYS, 'retreat', 'KeyW');
     assert.deepEqual(r, { keys: rebound, changed: true, swapped: 'buy' });
-    assert.deepEqual({ ...DEFAULT_HOTKEYS }, { buy: 'KeyW', refresh: 'KeyR', freeze: 'KeyF', levelUp: 'KeyD', retreat: 'KeyQ', sell: 'KeyX', ready: 'Space' }, 'the defaults are untouched');
+    assert.deepEqual(
+      { ...DEFAULT_HOTKEYS },
+      { buy: 'KeyW', refresh: 'KeyR', freeze: 'KeyF', levelUp: 'KeyD', retreat: 'KeyQ', sell: 'KeyX', ready: 'Space' },
+      'the defaults are untouched',
+    );
   });
 
   test('a key another action holds is swapped: that action takes the old key', () => {
@@ -122,16 +212,34 @@ describe('the key map: rebinding and conflicts', () => {
   });
 
   test('the same key, an unknown action or a reserved key change nothing', () => {
-    assert.deepEqual(rebindHotkey(DEFAULT_HOTKEYS, 'retreat', 'KeyQ'), { keys: { ...DEFAULT_HOTKEYS }, changed: false, swapped: null });
-    for (const [action, code] of [['pen', 'KeyP'], ['escape', 'KeyE'], ['retreat', 'Escape'], ['retreat', 'Enter'], ['retreat', 'ArrowUp'], ['retreat', 'F5']]) {
-      assert.deepEqual(rebindHotkey(DEFAULT_HOTKEYS, action, code), { keys: { ...DEFAULT_HOTKEYS }, changed: false, swapped: null }, `${action} ${code}`);
+    assert.deepEqual(rebindHotkey(DEFAULT_HOTKEYS, 'retreat', 'KeyQ'), {
+      keys: { ...DEFAULT_HOTKEYS },
+      changed: false,
+      swapped: null,
+    });
+    for (const [action, code] of [
+      ['pen', 'KeyP'],
+      ['escape', 'KeyE'],
+      ['retreat', 'Escape'],
+      ['retreat', 'Enter'],
+      ['retreat', 'ArrowUp'],
+      ['retreat', 'F5'],
+    ]) {
+      assert.deepEqual(
+        rebindHotkey(DEFAULT_HOTKEYS, action, code),
+        { keys: { ...DEFAULT_HOTKEYS }, changed: false, swapped: null },
+        `${action} ${code}`,
+      );
     }
   });
 
   test('whatever is rebound, every action keeps exactly one key and no key does two things', () => {
     let keys = { ...DEFAULT_HOTKEYS };
     let seed = 7;
-    const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    const rnd = (n) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
     for (let i = 0; i < 2000; i++) {
       keys = rebindHotkey(keys, HOTKEY_ACTIONS[rnd(HOTKEY_ACTIONS.length)], BINDABLE[rnd(BINDABLE.length)]).keys;
       assert.equal(new Set(Object.values(keys)).size, HOTKEY_ACTIONS.length);
@@ -156,15 +264,62 @@ function oldShortcut(e) {
 
 describe('the one lookup (actionForKey) and shortcutFor', () => {
   test('the defaults extend the legacy matcher with W to buy on QWERTY, AZERTY, Dvorak and Russian presses', () => {
-    const qwerty = [...LETTERS.map((c) => ({ code: c, key: c.slice(3).toLowerCase() })), ...DIGITS.map((c) => ({ code: c, key: c.slice(5) })), { code: 'Space', key: ' ' }];
+    const qwerty = [
+      ...LETTERS.map((c) => ({ code: c, key: c.slice(3).toLowerCase() })),
+      ...DIGITS.map((c) => ({ code: c, key: c.slice(5) })),
+      { code: 'Space', key: ' ' },
+    ];
     // AZERTY: A↔Q, Z↔W, M on the ; key; Dvorak: the US positions typing Dvorak letters; Russian: Cyrillic letters by position
     const azerty = { KeyQ: 'a', KeyA: 'q', KeyW: 'z', KeyZ: 'w', Semicolon: 'm', KeyM: ',' };
-    const dvorak = { KeyQ: "'", KeyW: ',', KeyE: '.', KeyR: 'p', KeyT: 'y', KeyY: 'f', KeyU: 'g', KeyI: 'c', KeyO: 'r', KeyP: 'l', KeyS: 'o', KeyD: 'e', KeyF: 'u', KeyG: 'i', KeyH: 'd', KeyJ: 'h', KeyK: 't', KeyL: 'n', KeyZ: ';', KeyX: 'q', KeyC: 'j', KeyV: 'k', KeyB: 'x', KeyN: 'b', KeyM: 'm' };
+    const dvorak = {
+      KeyQ: "'",
+      KeyW: ',',
+      KeyE: '.',
+      KeyR: 'p',
+      KeyT: 'y',
+      KeyY: 'f',
+      KeyU: 'g',
+      KeyI: 'c',
+      KeyO: 'r',
+      KeyP: 'l',
+      KeyS: 'o',
+      KeyD: 'e',
+      KeyF: 'u',
+      KeyG: 'i',
+      KeyH: 'd',
+      KeyJ: 'h',
+      KeyK: 't',
+      KeyL: 'n',
+      KeyZ: ';',
+      KeyX: 'q',
+      KeyC: 'j',
+      KeyV: 'k',
+      KeyB: 'x',
+      KeyN: 'b',
+      KeyM: 'm',
+    };
     const russian = { KeyQ: 'й', KeyW: 'ц', KeyE: 'у', KeyR: 'к', KeyF: 'а', KeyD: 'в', KeyX: 'ч', KeyA: 'ф' };
     const layout = (m) => Object.entries(m).map(([code, key]) => ({ code, key }));
-    const presses = [...qwerty, ...layout(azerty), ...layout(dvorak), ...layout(russian), { code: 'KeyR', key: 'Process' }, { code: 'KeyQ', key: 'Unidentified' },
-      { key: 'r' }, { key: 'X' }, { code: 'KeyD' }, { key: ' ' }, { code: 'Digit1', key: '!' }, { code: 'ArrowUp', key: 'ArrowUp' }, { code: 'Enter', key: 'Enter' }, {}];
-    for (const e of [...presses, ...presses.map((p) => ({ ...p, key: typeof p.key === 'string' ? p.key.toUpperCase() : p.key, shiftKey: true }))]) {
+    const presses = [
+      ...qwerty,
+      ...layout(azerty),
+      ...layout(dvorak),
+      ...layout(russian),
+      { code: 'KeyR', key: 'Process' },
+      { code: 'KeyQ', key: 'Unidentified' },
+      { key: 'r' },
+      { key: 'X' },
+      { code: 'KeyD' },
+      { key: ' ' },
+      { code: 'Digit1', key: '!' },
+      { code: 'ArrowUp', key: 'ArrowUp' },
+      { code: 'Enter', key: 'Enter' },
+      {},
+    ];
+    for (const e of [
+      ...presses,
+      ...presses.map((p) => ({ ...p, key: typeof p.key === 'string' ? p.key.toUpperCase() : p.key, shiftKey: true })),
+    ]) {
       assert.equal(actionForKey(e), oldShortcut(e), JSON.stringify(e));
       assert.equal(actionForKey(e, DEFAULT_HOTKEYS), oldShortcut(e));
       assert.equal(actionForKey(e, { ...DEFAULT_HOTKEYS }), oldShortcut(e), 'a saved copy of the defaults');
@@ -187,9 +342,17 @@ describe('the one lookup (actionForKey) and shortcutFor', () => {
     assert.equal(actionForKey({ key: 'Delete', code: 'Delete' }, named), 'sell');
     assert.equal(actionForKey({ key: 'e', code: 'KeyE' }, named), 'ready');
     assert.equal(actionForKey({ key: ' ', code: 'Space' }, named), null, 'Space is free once ready moved');
-    assert.equal(actionForKey({ key: '#', code: 'Digit3', shiftKey: true }, named), 'levelUp', 'Shift + 3: by position');
+    assert.equal(
+      actionForKey({ key: '#', code: 'Digit3', shiftKey: true }, named),
+      'levelUp',
+      'Shift + 3: by position',
+    );
     assert.equal(actionForKey({ key: ',', code: 'KeyM' }, named), 'freeze', 'AZERTY comma: by the character');
-    assert.equal(actionForKey({ key: 'w', code: 'KeyW' }, { retreat: 'KeyW', sell: 'KeyW' }), 'buy', 'a corrupt map acts as the defaults');
+    assert.equal(
+      actionForKey({ key: 'w', code: 'KeyW' }, { retreat: 'KeyW', sell: 'KeyW' }),
+      'buy',
+      'a corrupt map acts as the defaults',
+    );
   });
 
   test('shortcutFor with a rebound map keeps every guard: modifiers, text fields, repeats; Esc stays fixed', () => {
@@ -197,14 +360,24 @@ describe('the one lookup (actionForKey) and shortcutFor', () => {
     assert.equal(shortcutFor(w, rebound), 'retreat');
     assert.equal(shortcutFor({ key: 'q', code: 'KeyQ' }, rebound), 'buy');
     assert.equal(shortcutFor(w), 'buy', 'W buys with the defaults');
-    for (const mod of ['ctrlKey', 'metaKey', 'altKey']) assert.equal(shortcutFor({ ...w, [mod]: true }, rebound), null, mod);
-    for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT', 'input']) assert.equal(shortcutFor({ ...w, target: { tagName } }, rebound), null, tagName);
+    for (const mod of ['ctrlKey', 'metaKey', 'altKey'])
+      assert.equal(shortcutFor({ ...w, [mod]: true }, rebound), null, mod);
+    for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT', 'input'])
+      assert.equal(shortcutFor({ ...w, target: { tagName } }, rebound), null, tagName);
     assert.equal(shortcutFor({ ...w, target: { tagName: 'DIV', isContentEditable: true } }, rebound), null);
     assert.equal(shortcutFor({ ...w, repeat: true }, rebound), null);
-    assert.equal(shortcutFor({ ...w, target: { tagName: 'BUTTON' } }, rebound), 'retreat', 'a focused HUD button does not stop it');
+    assert.equal(
+      shortcutFor({ ...w, target: { tagName: 'BUTTON' } }, rebound),
+      'retreat',
+      'a focused HUD button does not stop it',
+    );
     assert.equal(shortcutFor({ key: 'Escape' }, rebound), 'escape');
     assert.equal(shortcutFor({ key: 'Escape', repeat: true }, { ...DEFAULT_HOTKEYS, ready: 'KeyE' }), 'escape');
-    assert.equal(shortcutFor({ key: 'e', code: 'KeyE' }, { ...DEFAULT_HOTKEYS, ready: 'KeyE' }), 'ready', 'the ready key also pauses a solo battle (game.js)');
+    assert.equal(
+      shortcutFor({ key: 'e', code: 'KeyE' }, { ...DEFAULT_HOTKEYS, ready: 'KeyE' }),
+      'ready',
+      'the ready key also pauses a solo battle (game.js)',
+    );
     // behind overlays the rebound actions are blocked like the defaults
     assert.equal(shortcutBlocked(shortcutFor(w, rebound), { drawer: true }), true);
     assert.equal(shortcutBlocked(shortcutFor(w, rebound), { modal: true }), true);
@@ -212,13 +385,25 @@ describe('the one lookup (actionForKey) and shortcutFor', () => {
   });
 
   test('the facing wheel swallows Space and every key of the map — the rebound one, not the old one', () => {
-    for (const [key, code] of [[' ', 'Space'], ['w', 'KeyW'], ['r', 'KeyR'], ['f', 'KeyF'], ['d', 'KeyD'], ['q', 'KeyQ'], ['x', 'KeyX']]) {
+    for (const [key, code] of [
+      [' ', 'Space'],
+      ['w', 'KeyW'],
+      ['r', 'KeyR'],
+      ['f', 'KeyF'],
+      ['d', 'KeyD'],
+      ['q', 'KeyQ'],
+      ['x', 'KeyX'],
+    ]) {
       assert.equal(facingSwallows({ key, code }), true, code);
     }
     const g = { ...DEFAULT_HOTKEYS, refresh: 'KeyG' };
     assert.equal(facingSwallows({ key: 'g', code: 'KeyG' }, g), true);
     assert.equal(facingSwallows({ key: 'r', code: 'KeyR' }, g), false, 'R is free once refresh moved');
-    assert.equal(facingSwallows({ key: ' ', code: 'Space' }, { ...DEFAULT_HOTKEYS, ready: 'KeyE' }), true, 'Space always: a focused button must not activate');
+    assert.equal(
+      facingSwallows({ key: ' ', code: 'Space' }, { ...DEFAULT_HOTKEYS, ready: 'KeyE' }),
+      true,
+      'Space always: a focused button must not activate',
+    );
     assert.equal(facingSwallows({ key: 'z', code: 'KeyZ' }), false);
   });
 
@@ -226,25 +411,40 @@ describe('the one lookup (actionForKey) and shortcutFor', () => {
   // Enter deployed. A tiny element tree whose closest() understands the selector forms facingEnter uses.
   const el = (tag, attrs = {}, parent = null) => {
     const self = {
-      tagName: tag.toUpperCase(), attrs, parent,
+      tagName: tag.toUpperCase(),
+      attrs,
+      parent,
       matches(sel) {
-        return sel.split(',').map((s) => s.trim()).some((s) => {
-          const m = /^([a-z]*)((?:\.[\w-]+)*)((?:\[[\w-]+(?:="[^"]*")?\])*)$/.exec(s);
-          if (!m) return false;
-          if (m[1] && m[1].toUpperCase() !== self.tagName) return false;
-          const classes = String(attrs.class || '').split(/\s+/);
-          if (m[2] && !m[2].slice(1).split('.').every((c) => classes.includes(c))) return false;
-          for (const [, k, v] of m[3].matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) {
-            if (!(k in attrs) || (v !== undefined && String(attrs[k]) !== v)) return false;
-          }
-          return !!(m[1] || m[2] || m[3]);
-        });
+        return sel
+          .split(',')
+          .map((s) => s.trim())
+          .some((s) => {
+            const m = /^([a-z]*)((?:\.[\w-]+)*)((?:\[[\w-]+(?:="[^"]*")?\])*)$/.exec(s);
+            if (!m) return false;
+            if (m[1] && m[1].toUpperCase() !== self.tagName) return false;
+            const classes = String(attrs.class || '').split(/\s+/);
+            if (
+              m[2] &&
+              !m[2]
+                .slice(1)
+                .split('.')
+                .every((c) => classes.includes(c))
+            )
+              return false;
+            for (const [, k, v] of m[3].matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) {
+              if (!(k in attrs) || (v !== undefined && String(attrs[k]) !== v)) return false;
+            }
+            return !!(m[1] || m[2] || m[3]);
+          });
       },
-      closest(sel) { for (let n = self; n; n = n.parent) if (n.matches(sel)) return n; return null; },
+      closest(sel) {
+        for (let n = self; n; n = n.parent) if (n.matches(sel)) return n;
+        return null;
+      },
     };
     return self;
   };
-  test('the facing wheel\'s Enter follows the focus: ✕ cancels, another control does nothing, elsewhere it commits', () => {
+  test("the facing wheel's Enter follows the focus: ✕ cancels, another control does nothing, elsewhere it commits", () => {
     const body = el('body');
     const wheel = el('div', { class: 'fwheel', role: 'dialog', tabindex: '-1' }, body);
     const cancel = el('button', { class: 'fwheel__cancel' }, el('div', { class: 'fwheel__dia' }, wheel));
@@ -255,11 +455,20 @@ describe('the one lookup (actionForKey) and shortcutFor', () => {
     const link = el('a', { href: '#' }, body);
     const field = el('input', { type: 'text' }, body);
     for (const chosen of [true, false]) {
-      assert.equal(facingEnter({ key: 'Enter', target: cancel }, chosen), 'cancel', 'Enter on ✕ cancels (a direction previewed or not)');
+      assert.equal(
+        facingEnter({ key: 'Enter', target: cancel }, chosen),
+        'cancel',
+        'Enter on ✕ cancels (a direction previewed or not)',
+      );
       assert.equal(facingEnter({ key: 'Enter', target: cancelText }, chosen), 'cancel');
-      for (const t of [ready, gear, card, link, field]) assert.equal(facingEnter({ key: 'Enter', target: t }, chosen), 'swallow', 'another control does nothing');
+      for (const t of [ready, gear, card, link, field])
+        assert.equal(facingEnter({ key: 'Enter', target: t }, chosen), 'swallow', 'another control does nothing');
     }
-    assert.equal(facingEnter({ key: 'Enter', target: wheel }, true), 'commit', 'the wheel has the focus when it opens: Enter confirms');
+    assert.equal(
+      facingEnter({ key: 'Enter', target: wheel }, true),
+      'commit',
+      'the wheel has the focus when it opens: Enter confirms',
+    );
     assert.equal(facingEnter({ key: 'Enter', target: body }, true), 'commit');
     assert.equal(facingEnter({ key: 'Enter', target: null }, true), 'commit');
     assert.equal(facingEnter({ key: 'Enter', target: wheel }, false), 'swallow', 'nothing to confirm yet');
@@ -271,7 +480,7 @@ describe('the one lookup (actionForKey) and shortcutFor', () => {
     const src = read('public/js/ui/facingWheel.js');
     assert.match(src, /const enter = facingEnter\(e, !!L\.dir\);/);
     assert.doesNotMatch(src, /e\.key === 'Enter' && L\.dir/, 'no Enter that ignores the focus');
-    assert.match(src, /<div ref=\$\{rootRef\} tabIndex="-1" class=\$\{cx\('fwheel'/);
+    assert.match(src, /<div\s+ref=\$\{rootRef\}\s+tab[iI]ndex="-1"\s+class=\$\{cx\('fwheel'/);
     assert.match(src, /rootRef\.current\?\.focus\(\{ preventScroll: true \}\)/);
   });
 });
@@ -304,16 +513,35 @@ describe('capturing a new key (the settings wait for a key)', () => {
   test('Esc cancels, Tab leaves, a lone modifier or a repeat is ignored', () => {
     assert.deepEqual(captureHotkey({ key: 'Escape', code: 'Escape' }), { kind: 'cancel' });
     assert.deepEqual(captureHotkey({ key: 'Tab', code: 'Tab', shiftKey: true }), { kind: 'leave' });
-    for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph']) assert.deepEqual(captureHotkey({ key, code: `${key}Left` }), { kind: 'ignore' }, key);
+    for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph'])
+      assert.deepEqual(captureHotkey({ key, code: `${key}Left` }), { kind: 'ignore' }, key);
     assert.deepEqual(captureHotkey({ key: 'w', code: 'KeyW', repeat: true }), { kind: 'ignore' });
     assert.deepEqual(captureHotkey(null), { kind: 'ignore' });
   });
 
   test('a key held with Ctrl / Alt / ⌘ and the keys the interface keeps are refused, with the key named', () => {
-    assert.deepEqual(captureHotkey({ key: 'k', code: 'KeyK', ctrlKey: true }), { kind: 'refuse', reason: 'modifier', name: 'K' });
-    assert.deepEqual(captureHotkey({ key: '@', code: 'KeyQ', ctrlKey: true, altKey: true }), { kind: 'refuse', reason: 'modifier', name: '@' });
-    assert.deepEqual(captureHotkey({ key: 'w', code: 'KeyW', metaKey: true }), { kind: 'refuse', reason: 'modifier', name: 'W' });
-    for (const [key, code] of [['Enter', 'Enter'], ['ArrowUp', 'ArrowUp'], ['F5', 'F5'], ['Backspace', 'Backspace'], ['ContextMenu', 'ContextMenu']]) {
+    assert.deepEqual(captureHotkey({ key: 'k', code: 'KeyK', ctrlKey: true }), {
+      kind: 'refuse',
+      reason: 'modifier',
+      name: 'K',
+    });
+    assert.deepEqual(captureHotkey({ key: '@', code: 'KeyQ', ctrlKey: true, altKey: true }), {
+      kind: 'refuse',
+      reason: 'modifier',
+      name: '@',
+    });
+    assert.deepEqual(captureHotkey({ key: 'w', code: 'KeyW', metaKey: true }), {
+      kind: 'refuse',
+      reason: 'modifier',
+      name: 'W',
+    });
+    for (const [key, code] of [
+      ['Enter', 'Enter'],
+      ['ArrowUp', 'ArrowUp'],
+      ['F5', 'F5'],
+      ['Backspace', 'Backspace'],
+      ['ContextMenu', 'ContextMenu'],
+    ]) {
       assert.deepEqual(captureHotkey({ key, code }), { kind: 'refuse', reason: 'reserved', name: key }, key);
     }
   });
@@ -323,7 +551,11 @@ describe('capturing a new key (the settings wait for a key)', () => {
     assert.deepEqual(captureHotkey({ key: 'W', code: 'KeyW', shiftKey: true }), { kind: 'key', code: 'KeyW' });
     assert.deepEqual(captureHotkey({ key: ' ', code: 'Space' }), { kind: 'key', code: 'Space' });
     assert.deepEqual(captureHotkey({ key: 'Delete', code: 'Delete' }), { kind: 'key', code: 'Delete' });
-    assert.deepEqual(captureHotkey({ key: '1', code: 'Numpad1' }), { kind: 'key', code: 'Digit1' }, 'the numpad 1 types 1');
+    assert.deepEqual(
+      captureHotkey({ key: '1', code: 'Numpad1' }),
+      { kind: 'key', code: 'Digit1' },
+      'the numpad 1 types 1',
+    );
     assert.equal(hotkeyOf({ key: 'a', code: 'KeyQ' }), 'KeyA', 'AZERTY: the A keycap');
     assert.equal(hotkeyOf({ key: ',', code: 'KeyM' }), 'Comma', 'AZERTY: the comma keycap');
     assert.equal(hotkeyOf({ key: 'й', code: 'KeyQ' }), 'KeyQ', 'Russian: by position');
@@ -345,7 +577,7 @@ describe('every handler and key hint reads the map', () => {
   };
   visit('public/js');
 
-  test('game.js and the facing wheel pass the player\'s map to the one lookup; no other file names a rebindable key', () => {
+  test("game.js and the facing wheel pass the player's map to the one lookup; no other file names a rebindable key", () => {
     assert.match(read('public/js/screens/game.js'), /shortcutFor\(e, settingsStore\.get\(\)\.keys\)/);
     assert.match(read('public/js/ui/facingWheel.js'), /facingSwallows\(e, settingsStore\.get\(\)\.keys\)/);
     for (const f of files) {
@@ -365,7 +597,10 @@ describe('every handler and key hint reads the map', () => {
       const stack = [v];
       while (stack.length) {
         const n = stack.pop();
-        if (Array.isArray(n)) { stack.push(...n); continue; }
+        if (Array.isArray(n)) {
+          stack.push(...n);
+          continue;
+        }
         if (!n || typeof n !== 'object') continue;
         if (n.type === 'kbd') return [n.props.children].flat().join('');
         stack.push(n.props?.children);

@@ -31,7 +31,7 @@ export function leaderOpsRows(ops) {
     rows.push({ uid, pid: row.pid, chess: row.chess, tier, dmg });
   }
   if (!rows.length) return null;
-  rows.sort((a, b) => (b.dmg - a.dmg) || (a.uid - b.uid));
+  rows.sort((a, b) => b.dmg - a.dmg || a.uid - b.uid);
   return rows.length > LEADER_OPS_MAX ? rows.slice(0, LEADER_OPS_MAX) : rows;
 }
 
@@ -43,6 +43,6 @@ export function leaderOpsRows(ops) {
 export function leaderOpsFromBattle(battle) {
   if (!battle) return null;
   const raw = battle.leaderHits;
-  const hits = typeof raw === 'function' ? raw.call(battle) : (Array.isArray(raw) ? raw : null);
+  const hits = typeof raw === 'function' ? raw.call(battle) : Array.isArray(raw) ? raw : null;
   return leaderOpsRows(hits);
 }

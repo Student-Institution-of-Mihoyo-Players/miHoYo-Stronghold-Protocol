@@ -34,15 +34,25 @@ const NORMAL_ATTACK_SKILLS = {
 export function skillAttackMode(index, { info = null, rec = null, skillIndex } = {}) {
   const charId = info?.diy?.charId || info?.spine || rec?.charId;
   if (!charId || info?.form) return null;
-  const slot = Number.isInteger(skillIndex) ? skillIndex
-    : Number.isInteger(info?.diy?.skillIndex) ? info.diy.skillIndex
-      : Number.isInteger(info?.skillIndex) ? info.skillIndex : skillRecordOf(rec)?.index;
+  const slot = Number.isInteger(skillIndex)
+    ? skillIndex
+    : Number.isInteger(info?.diy?.skillIndex)
+      ? info.diy.skillIndex
+      : Number.isInteger(info?.skillIndex)
+        ? info.skillIndex
+        : skillRecordOf(rec)?.index;
   const verified = NORMAL_ATTACK_SKILLS[charId]?.[slot];
   if (verified) {
     const srec = skillRecordOf(rec, slot);
     const id = srec?.prefabId || srec?.skillId;
     // [ASSUMED] An explicitly replaced plugin skill must not inherit an official slot's cast/attack mapping.
-    if (id && String(id).toLowerCase().replace(/\[\d+\]$/, '') !== verified) return null;
+    if (
+      id &&
+      String(id)
+        .toLowerCase()
+        .replace(/\[\d+\]$/, '') !== verified
+    )
+      return null;
     // These modes use the normal role with AND without the legacy index. Its raw key can be empty
     // (Texas/Vigil use an attack animator), or its first switch can be non-attacking (Specter's Empty).
     return { animKey: 'Attack' };
@@ -56,8 +66,9 @@ export function skillAttackMode(index, { info = null, rec = null, skillIndex } =
   if (slot !== 1 && slot !== 2) return null;
   if (resolved?.skill) {
     const modes = unit.modes || [];
-    const mode = Number.isInteger(resolved.skill.mode) ? modes[resolved.skill.mode]
-      : modes.find(m => m.name === 'Default');
+    const mode = Number.isInteger(resolved.skill.mode)
+      ? modes[resolved.skill.mode]
+      : modes.find((m) => m.name === 'Default');
     if (typeof mode?.attack?.animKey === 'string' && mode.attack.animKey) return { animKey: mode.attack.animKey };
   }
   return slot === 1 ? { animKey: 'Attack' } : null;

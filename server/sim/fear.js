@@ -48,8 +48,12 @@ export function stampFear(b, target, buff, source) {
   buff.data = {
     ...buff.data,
     fear: {
-      seq: b._fearSeq, hx: target.x, hy: target.y, self,
-      sx: self ? target.x : Number(source.x), sy: self ? target.y : Number(source.y),
+      seq: b._fearSeq,
+      hx: target.x,
+      hy: target.y,
+      self,
+      sx: self ? target.x : Number(source.x),
+      sy: self ? target.y : Number(source.y),
     },
   };
 }
@@ -81,22 +85,33 @@ const passable = (g, fly, r, c) => (fly ? g.flyPassable(r, c) : g.walkable(r, c,
  */
 export function reachableTiles(b, e, st) {
   if (!st || st.self) return [];
-  const dx = st.hx - st.sx, dy = st.hy - st.sy, d = hypot(dx, dy);
+  const dx = st.hx - st.sx,
+    dy = st.hy - st.sy,
+    d = hypot(dx, dy);
   if (!(d > 1e-9)) return [];
-  const ux = dx / d, uy = dy / d;
-  const g = b.grid, R = g.rect, fly = e.motion === 'FLY';
+  const ux = dx / d,
+    uy = dy / d;
+  const g = b.grid,
+    R = g.rect,
+    fly = e.motion === 'FLY';
   const goal = goalOf(e);
-  let field = null, field2 = null;
-  if (!fly && goal) { field = g.flowField(goal.r, goal.c); field2 = g.flowField(goal.r, goal.c, { ignoreObstacles: true }); }
+  let field = null,
+    field2 = null;
+  if (!fly && goal) {
+    field = g.flowField(goal.r, goal.c);
+    field2 = g.flowField(goal.r, goal.c, { ignoreObstacles: true });
+  }
   const out = [];
   for (let r = R.r0; r <= R.r1; r++) {
     for (let c = R.c0; c <= R.c1; c++) {
-      const vx = c - st.hx, vy = r - st.hy, L = hypot(vx, vy);
+      const vx = c - st.hx,
+        vy = r - st.hy,
+        L = hypot(vx, vy);
       if (L > FEAR_RADIUS + 1e-9) continue;
       if (L > 1e-9 && vx * ux + vy * uy < FEAR_HALF_COS * L - 1e-9) continue;
       if (!passable(g, fly, r, c) || g.tile(r, c).special === 'end') continue;
       const k = r * COLS + c;
-      if (field && field.dist[k] < 0 && field2.dist[k] < 0) continue;   // 该格可抵达其终点
+      if (field && field.dist[k] < 0 && field2.dist[k] < 0) continue; // 该格可抵达其终点
       out.push(k);
     }
   }
@@ -105,7 +120,8 @@ export function reachableTiles(b, e, st) {
 
 /** Whether the unit can stand on / step through tile key `k` (its passable terrain; ground: no block, no crate). */
 function openTile(g, fly, k) {
-  const r = (k / COLS) | 0, c = k - r * COLS;
+  const r = (k / COLS) | 0,
+    c = k - r * COLS;
   return passable(g, fly, r, c) && (fly || !g.isObstacle(r, c));
 }
 
@@ -115,7 +131,8 @@ function openTile(g, fly, k) {
  */
 function stepsBetween(b, e, from, to, limit) {
   if (from === to) return 0;
-  const g = b.grid, fly = e.motion === 'FLY';
+  const g = b.grid,
+    fly = e.motion === 'FLY';
   const open = (k) => openTile(g, fly, k);
   if (!open(to)) return Infinity;
   let frontier = [from];
@@ -123,9 +140,16 @@ function stepsBetween(b, e, from, to, limit) {
   for (let d = 1; d <= limit && frontier.length; d++) {
     const next = [];
     for (const k of frontier) {
-      const r = (k / COLS) | 0, c = k - r * COLS;
-      for (const [dr, dc] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
-        const rr = r + dr, cc = c + dc;
+      const r = (k / COLS) | 0,
+        c = k - r * COLS;
+      for (const [dr, dc] of [
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1],
+      ]) {
+        const rr = r + dr,
+          cc = c + dc;
         if (!g.inRect(rr, cc)) continue;
         const kk = rr * COLS + cc;
         if (seen.has(kk)) continue;
@@ -153,11 +177,13 @@ function hereOf(g, e) {
  * @returns {boolean} false when a ground unit can no longer reach the checkpoint tile
  */
 function planPath(b, e, m) {
-  const g = b.grid, h = hereOf(g, e);
+  const g = b.grid,
+    h = hereOf(g, e);
   const pts = [];
   if (e.motion !== 'FLY' && m.k !== h.k) {
     if (!openTile(g, false, m.k)) return false;
-    const r = (m.k / COLS) | 0, c = m.k - r * COLS;
+    const r = (m.k / COLS) | 0,
+      c = m.k - r * COLS;
     const wp = g.waypoints(h.r, h.c, r, c);
     if (!wp) return false;
     for (let j = 1; j < wp.length - 1; j++) pts.push({ x: wp[j][1], y: wp[j][0] });
@@ -180,11 +206,13 @@ function pickCheckpoint(b, e, m) {
     const i = Math.floor(b.rng() * m.tiles.length);
     const cand = m.tiles[i];
     if (stepsBetween(b, e, here, cand, FEAR_REACH) <= FEAR_REACH) k = cand;
-    else m.tiles.splice(i, 1);   // "…格子会永久从当次恐惧的恐惧可达地块中剔除"
+    else m.tiles.splice(i, 1); // "…格子会永久从当次恐惧的恐惧可达地块中剔除"
   }
-  const ox = (b.rng() - 0.5) * FEAR_JITTER, oy = (b.rng() - 0.5) * FEAR_JITTER;
+  const ox = (b.rng() - 0.5) * FEAR_JITTER,
+    oy = (b.rng() - 0.5) * FEAR_JITTER;
   const aim = (key) => {
-    const r = (key / COLS) | 0, c = key - r * COLS;
+    const r = (key / COLS) | 0,
+      c = key - r * COLS;
     m.k = key;
     m.goal = { x: c + ox, y: r + oy };
     return planPath(b, e, m);
@@ -206,13 +234,17 @@ export function moveFeared(b, e, dt) {
   // same checkpoint while it stays reachable, else a new pick (a stale path would walk through walls)
   if (m.pts && (m.ver !== b.grid.version || e.x !== m.px || e.y !== m.py) && !planPath(b, e, m)) m.pts = null;
   // a waiting checkpoint of the route keeps counting down ("停驻时间会相应扣除恐惧生效时间")
-  const R = e.route, leg = R && R.legs ? R.legs[R.legIdx] : null;
+  const R = e.route,
+    leg = R && R.legs ? R.legs[R.legIdx] : null;
   if (leg && leg.t === 'wait') {
     if (R.waitLeft == null) R.waitLeft = leg.time;
     R.waitLeft -= dt;
-    if (R.waitLeft <= 1e-9) { R.waitLeft = null; R.legIdx++; }
+    if (R.waitLeft <= 1e-9) {
+      R.waitLeft = null;
+      R.legIdx++;
+    }
   }
-  if (R) R.pts = null;   // the route re-plans from wherever the fear leaves the unit
+  if (R) R.pts = null; // the route re-plans from wherever the fear leaves the unit
   const speed = e.s.moveSpeed * MOVE_SCALE;
   let moved = false;
   if (speed > 0) {
@@ -220,12 +252,24 @@ export function moveFeared(b, e, dt) {
     for (let guard = 8; dist > 1e-9 && guard > 0; guard--) {
       if (!m.pts || m.i >= m.pts.length) pickCheckpoint(b, e, m);
       const p = m.pts[m.i];
-      const dx = p.x - e.x, dy = p.y - e.y, d = hypot(dx, dy);
-      if (d <= dist) { e.x = p.x; e.y = p.y; dist -= d; m.i++; } else { e.x += (dx / d) * dist; e.y += (dy / d) * dist; dist = 0; }
+      const dx = p.x - e.x,
+        dy = p.y - e.y,
+        d = hypot(dx, dy);
+      if (d <= dist) {
+        e.x = p.x;
+        e.y = p.y;
+        dist -= d;
+        m.i++;
+      } else {
+        e.x += (dx / d) * dist;
+        e.y += (dy / d) * dist;
+        dist = 0;
+      }
       moved = moved || d > 1e-9;
     }
   }
-  m.px = e.x; m.py = e.y;
+  m.px = e.x;
+  m.py = e.y;
   e.moving = moved;
 }
 

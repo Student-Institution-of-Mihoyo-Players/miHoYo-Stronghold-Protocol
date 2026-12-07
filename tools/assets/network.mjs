@@ -7,13 +7,21 @@ export function validateSource(mode) {
   return mode;
 }
 
-export async function selectDownloadSource({ mode = 'direct', offline = false, proxyPrefix, log = console.log, verified = false } = {}) {
+export async function selectDownloadSource({
+  mode = 'direct',
+  offline = false,
+  proxyPrefix,
+  log = console.log,
+  verified = false,
+} = {}) {
   validateSource(mode);
   if (offline) return 'direct';
   const normalizedProxy = mode === 'mirror' ? normalizeProxyPrefix(proxyPrefix) : '';
-  log(mode === 'mirror'
-    ? `[network] 手动开启 GitHub 镜像：${normalizedProxy || '代理已禁用'}；${verified ? '原始文件校验 Git blob。' : '文件仅校验格式和大小。'}`
-    : '[network] 原始源（未开启 GitHub 镜像）');
+  log(
+    mode === 'mirror'
+      ? `[network] 手动开启 GitHub 镜像：${normalizedProxy || '代理已禁用'}；${verified ? '原始文件校验 Git blob。' : '文件仅校验格式和大小。'}`
+      : '[network] 原始源（未开启 GitHub 镜像）',
+  );
   return mode;
 }
 
@@ -39,7 +47,9 @@ export class MirrorPolicy {
     return this.source === 'mirror' && !!this.proxyPrefix && url.startsWith(this.proxyPrefix);
   }
 
-  skip(url) { return this.isProxy(url) && this.disabled; }
+  skip(url) {
+    return this.isProxy(url) && this.disabled;
+  }
 
   async request(url, fetchImpl, options = {}, timeoutMs = 120000) {
     if (!this.isProxy(url)) {
@@ -47,7 +57,10 @@ export class MirrorPolicy {
     }
     const headerDeadline = new AbortController();
     const signal = AbortSignal.any([headerDeadline.signal, this.abortMirror.signal]);
-    const timer = setTimeout(() => headerDeadline.abort(new Error('GitHub mirror response headers timed out')), Math.min(timeoutMs, this.timeoutMs));
+    const timer = setTimeout(
+      () => headerDeadline.abort(new Error('GitHub mirror response headers timed out')),
+      Math.min(timeoutMs, this.timeoutMs),
+    );
     try {
       return await fetchImpl(url, { ...options, signal });
     } finally {
@@ -66,7 +79,8 @@ export class MirrorPolicy {
     const chunks = [];
     let size = 0;
     try {
-      while (true) { // loop-cap: response EOF, maxBytes for bounded JSON, and body idle deadline
+      while (true) {
+        // loop-cap: response EOF, maxBytes for bounded JSON, and body idle deadline
         const { value, done } = this.isProxy(url)
           ? await readChunk(reader, this.timeoutMs, this.abortMirror.signal)
           : await readChunk(reader, this.timeoutMs);
@@ -77,7 +91,11 @@ export class MirrorPolicy {
         chunks.push(chunk);
       }
     } catch (error) {
-      try { await reader.cancel(error); } catch { /* ignore */ }
+      try {
+        await reader.cancel(error);
+      } catch {
+        /* ignore */
+      }
       throw error;
     } finally {
       reader.releaseLock();
@@ -102,7 +120,9 @@ export class MirrorPolicy {
   directFailureHint() {
     if (this.source !== 'direct' || this.hintShown) return;
     this.hintShown = true;
-    this.log('[network] GitHub 下载失败；如需使用第三方镜像，可重新运行并加 --asset-source=mirror（或 SP_ASSET_SOURCE=mirror）。');
+    this.log(
+      '[network] GitHub 下载失败；如需使用第三方镜像，可重新运行并加 --asset-source=mirror（或 SP_ASSET_SOURCE=mirror）。',
+    );
   }
 }
 
@@ -113,10 +133,25 @@ function readChunk(reader, timeoutMs, signal) {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
     };
-    const onAbort = () => { cleanup(); reject(signal.reason ?? new Error('GitHub mirror request aborted')); };
+    const onAbort = () => {
+      cleanup();
+      reject(signal.reason ?? new Error('GitHub mirror request aborted'));
+    };
     if (signal?.aborted) return onAbort();
-    timer = setTimeout(() => { cleanup(); reject(new Error(`GitHub mirror response body idle for ${timeoutMs} ms`)); }, timeoutMs);
+    timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(`GitHub mirror response body idle for ${timeoutMs} ms`));
+    }, timeoutMs);
     signal?.addEventListener('abort', onAbort, { once: true });
-    reader.read().then((value) => { cleanup(); resolve(value); }, (error) => { cleanup(); reject(error); });
+    reader.read().then(
+      (value) => {
+        cleanup();
+        resolve(value);
+      },
+      (error) => {
+        cleanup();
+        reject(error);
+      },
+    );
   });
 }

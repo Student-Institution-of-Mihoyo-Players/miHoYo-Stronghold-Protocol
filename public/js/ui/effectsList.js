@@ -20,7 +20,8 @@ const KIND = { band: N_('策略'), choice: N_('机变'), team: N_('团队增益'
  * sends the same Chinese text as `counterText` beside the count; a multi-round card has no count).
  * @param {{ counter?: number|null }} e
  */
-export const bountyCounterText = (e) => (e.counter == null ? t('之后的每场作战') : t('还剩 {left} 场作战', { left: e.counter }));
+export const bountyCounterText = (e) =>
+  e.counter == null ? t('之后的每场作战') : t('还剩 {left} 场作战', { left: e.counter });
 
 /** Data files whose records an effect entry copies its name / description from (by its id or icon id). */
 const SOURCES = ['effects', 'bands', 'items', 'garrisons'];
@@ -74,7 +75,8 @@ export function EffectsList({ effects, command = null }) {
       const commandId = command?.props?.command?.effectId;
       // One control, on the live command row. Other band rows (a replacement, a retained passive) stay plain icons.
       // A row without `command: false` still takes the control when no effect id is known (older strategy rows).
-      const commandControl = e.iconKind === 'band' && e.command !== false && (!commandId || commandId === e.id) ? command : null;
+      const commandControl =
+        e.iconKind === 'band' && e.command !== false && (!commandId || commandId === e.id) ? command : null;
       return html`<div class="effects__row" key=${key}>${commandControl}<${Tooltip} key=${key} placement="bottom" text=${html`<div class="efftip">
         <b>${tName(e.name) || t('效果')}</b><span class="efftip__kind">${t(KIND[e.iconKind] || '')}${e.counterText ? ` · ${bountyCounterText(e)}` : e.counter != null ? ` · ${e.counter}` : ''}</span>
         <${RichText} as="p" text=${effectDesc(e)} />

@@ -6,14 +6,14 @@ import { int, isObj } from './shared.js';
 
 /** Server-owned random pairs. Seat inference is only for an older server without the field. */
 function prepPair(pub, myId) {
-  const alive = (Array.isArray(pub?.players) ? pub.players : []).filter(p => isObj(p) && p.alive !== false);
-  if (!alive.some(p => p.playerId === myId)) return [];
+  const alive = (Array.isArray(pub?.players) ? pub.players : []).filter((p) => isObj(p) && p.alive !== false);
+  if (!alive.some((p) => p.playerId === myId)) return [];
   if (pub.bossPairs !== undefined) {
-    return (Array.isArray(pub.bossPairs) ? pub.bossPairs : []).find(g => Array.isArray(g) && g.includes(myId)) || [];
+    return (Array.isArray(pub.bossPairs) ? pub.bossPairs : []).find((g) => Array.isArray(g) && g.includes(myId)) || [];
   }
-  const ids = alive.sort((a, b) => int(a.seat, 99) - int(b.seat, 99)).map(p => p.playerId);
+  const ids = alive.sort((a, b) => int(a.seat, 99) - int(b.seat, 99)).map((p) => p.playerId);
   const i = ids.indexOf(myId);
-  return ids.slice(i - i % 2, i - i % 2 + 2);
+  return ids.slice(i - (i % 2), i - (i % 2) + 2);
 }
 
 /**
@@ -56,7 +56,10 @@ export function teamFrameIds(pub, myId) {
   const r = pub.round;
   const bossRound = Number.isInteger(r) && r > 0 && (r === pub.bossRound || r === pub.hiddenRound);
   if (pub.phase === PHASE.FINAL_ASSAULT || pub.phase === PHASE.HIDDEN_CORE) {
-    const f = (Array.isArray(pub.fields) ? pub.fields : []).find((x) => isObj(x) && (x.kind === 'boss' || x.kind === 'hidden') && Array.isArray(x.players) && x.players.includes(myId));
+    const f = (Array.isArray(pub.fields) ? pub.fields : []).find(
+      (x) =>
+        isObj(x) && (x.kind === 'boss' || x.kind === 'hidden') && Array.isArray(x.players) && x.players.includes(myId),
+    );
     return f && f.players.length > 1 ? new Set(f.players) : none;
   }
   if (!bossRound || !BOSS_PREP_PHASES.has(pub.phase)) return none;
@@ -165,8 +168,13 @@ export function prepDeployCamera(s) {
     return want;
   }
   return foldCamera({
-    pub: s.pub, myId: s.myId, folded: s.folded, ownPrep: s.ownPrep, pen: s.pen,
-    busy: !!s.busy && !s.releaseDeploy, current: s.current,
+    pub: s.pub,
+    myId: s.myId,
+    folded: s.folded,
+    ownPrep: s.ownPrep,
+    pen: s.pen,
+    busy: !!s.busy && !s.releaseDeploy,
+    current: s.current,
   });
 }
 

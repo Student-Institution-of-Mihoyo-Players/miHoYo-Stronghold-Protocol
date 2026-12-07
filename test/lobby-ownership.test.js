@@ -21,7 +21,11 @@ const CATHY = 'chess_char_4_11_a'; // 凯瑟琳 (PRESET)
 
 class RecordingStub extends StubMatch {
   static instances = [];
-  constructor(opts) { super(opts); this.opts = opts; RecordingStub.instances.push(this); }
+  constructor(opts) {
+    super(opts);
+    this.opts = opts;
+    RecordingStub.instances.push(this);
+  }
 }
 
 function clientPool(getUrl) {
@@ -45,8 +49,17 @@ const quietLog = () => {
   const errors = [];
   return { errors, log: { info() {}, warn() {}, debug() {}, error: (...a) => errors.push(a.map(String).join(' ')) } };
 };
-const ok = async (c, msg) => { const r = await c.request(msg); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
-const err = async (c, msg, code) => { const r = await c.request(msg); assert.equal(r.t, 'error', JSON.stringify(r)); assert.equal(r.code, code, JSON.stringify(r)); return r; };
+const ok = async (c, msg) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+  return r;
+};
+const err = async (c, msg, code) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'error', JSON.stringify(r));
+  assert.equal(r.code, code, JSON.stringify(r));
+  return r;
+};
 async function createRoom(c, mode = 'coop', difficulty = 'NORMAL') {
   await ok(c, { t: 'room.create', mode, difficulty });
   return c.waitFor('room.state', (s) => s.hostId === c.id && s.mode === mode);
@@ -57,18 +70,34 @@ describe('room.ownership (lobby, stub match)', () => {
   let pool;
   const cap = quietLog();
   before(async () => {
-    srv = await startServer({ port: 0, host: '127.0.0.1', versions: CLASSIC, log: cap.log, MatchClass: RecordingStub, heavyBurst: 12, heavyPerSec: 4 });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      versions: CLASSIC,
+      log: cap.log,
+      MatchClass: RecordingStub,
+      heavyBurst: 12,
+      heavyPerSec: 4,
+    });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { RecordingStub.instances = []; await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    RecordingStub.instances = [];
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('lenient: a malformed list is BAD_MSG (nothing stored); other ids are dropped; stored per session and seat; bots none', async () => {
     const host = await pool.player('Host');
     await err(host, { t: 'room.ownership', notOwned: { [SILVER]: true } }, ERR.BAD_MSG);
     await err(host, { t: 'room.ownership', notOwned: ['bad id'] }, ERR.BAD_MSG);
     // outside a room: accepted (PRESET / elite / unknown ids dropped), kept on the session
-    await ok(host, { t: 'room.ownership', notOwned: [SARIA, CATHY, 'chess_char_9_99_a', `${SILVER.slice(0, -1)}b`, SILVER, SILVER] });
+    await ok(host, {
+      t: 'room.ownership',
+      notOwned: [SARIA, CATHY, 'chess_char_9_99_a', `${SILVER.slice(0, -1)}b`, SILVER, SILVER],
+    });
     const st = await createRoom(host);
     const guest = await pool.player('Guest');
     await ok(guest, { t: 'room.join', code: st.code });
@@ -96,7 +125,7 @@ describe('room.ownership (lobby, stub match)', () => {
     assert.deepEqual(cap.errors, []);
   });
 
-  test('a spectator\'s list stays on its session (never on a seat, never handed to the match)', async () => {
+  test("a spectator's list stays on its session (never on a seat, never handed to the match)", async () => {
     const host = await pool.player('Host2');
     const st = await createRoom(host);
     const spec = await pool.player('Watcher');
@@ -119,10 +148,14 @@ describe('room.ownership (lobby + real match)', () => {
     srv = await startServer({ port: 0, host: '127.0.0.1', versions: CLASSIC, log: cap.log, seedFn: () => 4242 });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
-  test('the list the seat had at the start is the match\'s m.private.standIns; a change during the briefing waits for the next match', async () => {
+  test("the list the seat had at the start is the match's m.private.standIns; a change during the briefing waits for the next match", async () => {
     const a = await pool.player('Solo');
     await ok(a, { t: 'room.ownership', notOwned: [SILVER] });
     await createRoom(a, 'solo');

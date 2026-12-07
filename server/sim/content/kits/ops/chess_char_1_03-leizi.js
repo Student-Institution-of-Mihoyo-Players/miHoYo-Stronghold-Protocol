@@ -13,13 +13,26 @@ export default {
     const scale = num(talentBb(chess, 0).atk_scale, 1);
     return {
       skill: { kind: 'duration', mods: { atkPct: num(bb.atk) }, attack: {} },
-      skills: { 'skcom_atk_up[3]': { kind: 'duration', mods: { atkPct: num(skillBbOf(chess, 'skcom_atk_up[3]').atk) } } },
-      talents: [{ install(battle, unit) {
-        if (scale !== 1) onHitBy(battle, unit, ({ target, dmg }) => { if (dmg.isAttack && !target.blockedBy) dmg.amount *= scale; });
-      } }],
+      skills: {
+        'skcom_atk_up[3]': { kind: 'duration', mods: { atkPct: num(skillBbOf(chess, 'skcom_atk_up[3]').atk) } },
+      },
+      talents: [
+        {
+          install(battle, unit) {
+            if (scale !== 1)
+              onHitBy(battle, unit, ({ target, dmg }) => {
+                if (dmg.isAttack && !target.blockedBy) dmg.amount *= scale;
+              });
+          },
+        },
+      ],
       install(battle, unit) {
         // the chain shape (count / sluggish, elite module included) comes from the resolved chain profile
-        const ch = unit.profile.chain || { count: num(traitBb(chess)['attack@max_target'], 3), radius: CHAIN_RADIUS, sluggish: num(traitBb(chess)['attack@sluggish'], 0.5) };
+        const ch = unit.profile.chain || {
+          count: num(traitBb(chess)['attack@max_target'], 3),
+          radius: CHAIN_RADIUS,
+          sluggish: num(traitBb(chess)['attack@sluggish'], 0.5),
+        };
         if (unit.skill && unit.skill.spec.attack) unit.skill.spec.attack.chain = { ...ch, falloff: 0 };
       },
     };

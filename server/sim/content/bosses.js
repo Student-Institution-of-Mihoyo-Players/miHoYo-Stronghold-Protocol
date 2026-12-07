@@ -75,9 +75,30 @@ import { aggroCmp, areaSelectable } from '../targeting.js';
 import { compileRoute } from '../ai.js';
 import { normalizeRoute } from '../simdata.js';
 import {
-  ensureInstalled, abOf, attach, T, elem, hurt, targetsNear, allTargets, byPriority, areaAllies, areaAlliesInTiles, fieldAllies,
-  remainingRoute, stayRoute, stepToward, setHits, hitCount, lpLoss, blinkForward, canCast, unbalancedNow, nthOf,
-  castSlot, attackTurnSkill,
+  ensureInstalled,
+  abOf,
+  attach,
+  T,
+  elem,
+  hurt,
+  targetsNear,
+  allTargets,
+  byPriority,
+  areaAllies,
+  areaAlliesInTiles,
+  fieldAllies,
+  remainingRoute,
+  stayRoute,
+  stepToward,
+  setHits,
+  hitCount,
+  lpLoss,
+  blinkForward,
+  canCast,
+  unbalancedNow,
+  nthOf,
+  castSlot,
+  attackTurnSkill,
 } from './enemies.js';
 import { REGULATION_BOSS_KITS } from './regulation-bosses.js';
 import { hypot, powi } from '../detmath.js';
@@ -137,15 +158,22 @@ const ECHO_BLOCK_WEIGHT = 2;
 /** 裂管之奏 strike spacing (s). */
 const PIPE_STRIKE_GAP = 0.4;
 /** 断裂生殖 tentacle: stun duration and reach around its device tile [ASSUMED]. */
-const TENTACLE_STUN = 5, TENTACLE_RADIUS = 1;
+const TENTACLE_STUN = 5,
+  TENTACLE_RADIUS = 1;
 /** 崩坍 delay (PRTS 1 s), targets per growth stage (PRTS 2/4/8) and 物种爆发 delay (PRTS 4 s). */
-const ROCKFALL_DELAY = 1, ROCKFALL_TARGETS = [2, 4, 8], DOOM_DELAY = 4;
+const ROCKFALL_DELAY = 1,
+  ROCKFALL_TARGETS = [2, 4, 8],
+  DOOM_DELAY = 4;
 /** 铳: minimum attack speed (PRTS "最低20") and charge hit radius (PRTS 0.35 — also “碎铳之簧”'s 追逐模式 trample). */
-const ASPD_FLOOR = 20, CHARGE_RADIUS = 0.35;
+const ASPD_FLOOR = 20,
+  CHARGE_RADIUS = 0.35;
 /** 盲信之誓 link half-width (PRTS 0.5). */
 const LINK_WIDTH = 0.5;
 /** 碎铳之簧 bullet bounce falloff / reach [ASSUMED], combo = 十连击; tag of the damage share passed between springs. */
-const SPRING_BOUNCE_FALLOFF = 0.85, SPRING_BOUNCE_RANGE = 2, SPRING_COMBO_HITS = 10, SPRING_SHARE_TAG = 'springShare';
+const SPRING_BOUNCE_FALLOFF = 0.85,
+  SPRING_BOUNCE_RANGE = 2,
+  SPRING_COMBO_HITS = 10,
+  SPRING_SHARE_TAG = 'springShare';
 /**
  * Leaders that are 自缚 and cannot be blocked — the 天赋 line of every 巨型单位 page (PRTS 假想敌：胄 (both copies) "自缚、
  * 不可阻挡", 假想敌：管 (+ 隐秘核心) / 盐风主教昆图斯 / 阿利斯泰尔，帝国余晖 / “萨米的意志” "自缚 … 无法被阻挡"). 自缚 (PRTS
@@ -154,8 +182,13 @@ const SPRING_BOUNCE_FALLOFF = 0.85, SPRING_BOUNCE_RANGE = 2, SPRING_COMBO_HITS =
  * hit area (body.js) stays on the pipe block. This list is independent of `hitArea`: 后兽 has a rectangle but still moves.
  */
 export const SELF_BOUND = Object.freeze([
-  'enemy_9013_acstmk', 'enemy_9013_acstmk_2', 'enemy_9021_acduml', 'enemy_9021_acduml_2', 'enemy_1521_dslily',
-  'enemy_9032_aclionk', 'enemy_9033_acdeer',
+  'enemy_9013_acstmk',
+  'enemy_9013_acstmk_2',
+  'enemy_9021_acduml',
+  'enemy_9021_acduml_2',
+  'enemy_1521_dslily',
+  'enemy_9032_aclionk',
+  'enemy_9033_acdeer',
 ]);
 /**
  * Self-bound leaders whose area strike hits a random operator within the leader's rangeRadius and the four tiles beside
@@ -163,9 +196,12 @@ export const SELF_BOUND = Object.freeze([
  */
 export const PLUS_STRIKE = Object.freeze(['enemy_9032_aclionk']);
 /** 阿利斯泰尔: enemy SP per second [ASSUMED] and 莫非王土 delay after each 王权号令 [ASSUMED]. */
-const ENEMY_SP_PER_SEC = 1, ANIMATE_DELAY = 2;
+const ENEMY_SP_PER_SEC = 1,
+  ANIMATE_DELAY = 2;
 const EQUIP_KEYS = Object.freeze(['enemy_10028_vtswd', 'enemy_10029_vtshld', 'enemy_10030_vtwand']);
-const SHELL_KEY = 'enemy_9016_acstmr', ECHO_KEY = 'enemy_9023_acdums', PHANTOM_KEY = 'enemy_2017_csphts';
+const SHELL_KEY = 'enemy_9016_acstmr',
+  ECHO_KEY = 'enemy_9023_acdums',
+  PHANTOM_KEY = 'enemy_2017_csphts';
 /**
  * The attack-class skills of the leaders and parts other than 昆图斯 (QUINTUS_CLIP): enemy key → skill prefabKey → the
  * length in s of the clip its official ability plays (prefab ability `_animKey`: fx/index.json units.<key>.skills.
@@ -198,11 +234,15 @@ const atkSkill = (e, prefabKey) => ({ atk: true, clip: ATTACK_SKILL_CLIP[e.defId
 const STATE = new WeakMap();
 function stOf(b) {
   let st = STATE.get(b);
-  if (!st) { st = { tpl: undefined, mirrored: new Set() }; STATE.set(b, st); }
+  if (!st) {
+    st = { tpl: undefined, mirrored: new Set() };
+    STATE.set(b, st);
+  }
   return st;
 }
 
-const pairEq = (a, b) => Array.isArray(a) && Array.isArray(b) && Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+const pairEq = (a, b) =>
+  Array.isArray(a) && Array.isArray(b) && Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
 /** The wave template this battle was built from (or null). */
 export function templateOf(b) {
@@ -212,9 +252,13 @@ export function templateOf(b) {
   for (const cand of [o.waveTemplate, o.template, o.templateId, o.waveId]) {
     if (!cand) continue;
     const t = typeof cand === 'string' ? b.data.getWave(cand) : cand;
-    if (t && typeof t === 'object') { st.tpl = t; return t; }
+    if (t && typeof t === 'object') {
+      st.tpl = t;
+      return t;
+    }
   }
-  let best = null, bestScore = 0;
+  let best = null,
+    bestScore = 0;
   const ids = typeof b.data.waveIds === 'function' ? b.data.waveIds() : [];
   for (const id of ids) {
     const w = b.data.getWave(id);
@@ -222,9 +266,19 @@ export function templateOf(b) {
     if (!w.spawns.some((s) => s && s.tag === 'boss' && BOSS_KITS[s.key ?? s.enemyKey])) continue;
     if (w.routes.length !== b.routes.length) continue;
     let score = 1;
-    if (w.routes.every((r, i) => { const n = normalizeRoute(r); const m = b.routes[i]; return m && pairEq(n.start, m.start) && pairEq(n.end, m.end); })) score += 8;
-    if (/_s$/.test(id) === (b.players.length <= 1)) score += 1;
-    if (score > bestScore) { best = w; bestScore = score; }
+    if (
+      w.routes.every((r, i) => {
+        const n = normalizeRoute(r);
+        const m = b.routes[i];
+        return m && pairEq(n.start, m.start) && pairEq(n.end, m.end);
+      })
+    )
+      score += 8;
+    if (/_s$/.test(id) === b.players.length <= 1) score += 1;
+    if (score > bestScore) {
+      best = w;
+      bestScore = score;
+    }
   }
   st.tpl = bestScore >= 9 ? best : null;
   return st.tpl;
@@ -238,7 +292,11 @@ function rawRouteOf(b, e, tpl) {
   const sig = legSig(e.route.legs);
   for (const r of [...(tpl.routes || []), ...(tpl.extraRoutes || [])]) {
     if (!r) continue;
-    try { if (legSig(compileRoute(normalizeRoute(r), b.rect)) === sig) return r; } catch { /* skip */ }
+    try {
+      if (legSig(compileRoute(normalizeRoute(r), b.rect)) === sig) return r;
+    } catch {
+      /* skip */
+    }
   }
   return null;
 }
@@ -246,8 +304,15 @@ function rawRouteOf(b, e, tpl) {
 /** Fallback route from a position to the nearest goal. */
 function toGoal(b, x, y, motion = 'WALK') {
   const ends = b.grid.specialTiles('end');
-  let best = ends[0] ?? [Math.round(y), Math.round(x)], bd = Infinity;
-  for (const p of ends) { const d = hypot(p[0] - y, p[1] - x); if (d < bd) { bd = d; best = p; } }
+  let best = ends[0] ?? [Math.round(y), Math.round(x)],
+    bd = Infinity;
+  for (const p of ends) {
+    const d = hypot(p[0] - y, p[1] - x);
+    if (d < bd) {
+      bd = d;
+      best = p;
+    }
+  }
   return { motion, start: [y, x], end: best, checkpoints: [] };
 }
 
@@ -275,7 +340,13 @@ export function branchSpawn(b, tpl, name, phaseIdx, { fallback = null, mods = nu
     const cap = Math.min(MAX_ALIVE_ENEMIES, want);
     for (let i = 0; i < cap; i++) {
       if (b.enemies.length >= MAX_ALIVE_ENEMIES && b.aliveEnemies().length >= MAX_ALIVE_ENEMIES) break;
-      const u = b.spawnEnemy(key, { route: route || (at ? toGoal(b, at.x, at.y) : undefined), pos: route ? undefined : at ? [at.y, at.x] : undefined, tag: s.tag ?? null, countInTotal: s.unharmful ? false : undefined, mods });
+      const u = b.spawnEnemy(key, {
+        route: route || (at ? toGoal(b, at.x, at.y) : undefined),
+        pos: route ? undefined : at ? [at.y, at.x] : undefined,
+        tag: s.tag ?? null,
+        countInTotal: s.unharmful ? false : undefined,
+        mods,
+      });
       if (!u) break;
       out.push(u);
     }
@@ -295,7 +366,11 @@ export function branchSpawn(b, tpl, name, phaseIdx, { fallback = null, mods = nu
 function summonMods(b, hpRatio = null) {
   const s = b.flags && b.flags.enemyScale;
   if (!s || typeof s !== 'object') return hpRatio ? { hpMul: hpRatio } : null;
-  const m = { hpMul: (Number.isFinite(s.hpMul) && s.hpMul > 0 ? s.hpMul : 1) * (hpRatio || 1), atkMul: s.atkMul, speedMul: s.speedMul };
+  const m = {
+    hpMul: (Number.isFinite(s.hpMul) && s.hpMul > 0 ? s.hpMul : 1) * (hpRatio || 1),
+    atkMul: s.atkMul,
+    speedMul: s.speedMul,
+  };
   if (s.supplyHpMul != null) m.supplyHpMul = s.supplyHpMul;
   return m;
 }
@@ -307,7 +382,13 @@ export function install(battle) {
   ensureInstalled(battle);
   battle.on('enemySpawn', ({ enemy }) => onSpawn(battle, enemy), { priority: 90 });
   // "最终攻势中，敌方领袖不会受到侵蚀损伤" (PRTS 卫戍协议：盟约/PRTS盟约记录 规则; research 06 §10.1): leaders ignore erosion gauge damage
-  battle.on('elementHit', (c) => { if (c.target && c.target.isBoss && c.dmg.element === 'erosion') c.dmg.cancel = true; }, { priority: 100 });
+  battle.on(
+    'elementHit',
+    (c) => {
+      if (c.target && c.target.isBoss && c.dmg.element === 'erosion') c.dmg.cancel = true;
+    },
+    { priority: 100 },
+  );
 }
 export function registerMeta() {}
 
@@ -315,11 +396,16 @@ function onSpawn(b, e) {
   // Same split as enemies.js: regulation leaders are not spread into BOSS_KITS (they are absent from the default table).
   const kit = BOSS_KITS[e.defId] || REGULATION_BOSS_KITS[e.defId];
   if (typeof kit !== 'function') return;
-  if (SELF_BOUND.includes(e.defId)) b.addBuff(e, { key: 'boss:selfBound', persist: true, flags: { noMove: true, selfBound: true, unblockable: true } });
+  if (SELF_BOUND.includes(e.defId))
+    b.addBuff(e, { key: 'boss:selfBound', persist: true, flags: { noMove: true, selfBound: true, unblockable: true } });
   const tpl = templateOf(b);
   const ab = abOf(b, e);
   let list = [];
-  try { list = kit(ab, e, b, tpl) || []; } catch (err) { b._handlerError('content:bosses', e, err); }
+  try {
+    list = kit(ab, e, b, tpl) || [];
+  } catch (err) {
+    b._handlerError('content:bosses', e, err);
+  }
   attach(b, e, list);
   // patrol loop for leaders / parts
   const raw = rawRouteOf(b, e, tpl);
@@ -333,7 +419,11 @@ function patrolLoop() {
     tick(b, e) {
       const R = e.route;
       if (!R || !Array.isArray(R.legs) || R.legs.length < 2) return;
-      if (R.legIdx >= R.legs.length - 1) { R.legIdx = 0; R.pts = null; R.waitLeft = null; }
+      if (R.legIdx >= R.legs.length - 1) {
+        R.legIdx = 0;
+        R.pts = null;
+        R.waitLeft = null;
+      }
     },
   };
 }
@@ -362,15 +452,27 @@ function mirror(b, e, tpl) {
 
 const opsOnly = (list) => list.filter((u) => u.kind === 'op');
 const nearestOf = (b, e, pred) => {
-  let best = null, bd = Infinity;
-  for (const o of b.enemies) { if (!o.alive || o === e || !pred(o)) continue; const d = hypot(o.x - e.x, o.y - e.y); if (d < bd) { bd = d; best = o; } }
+  let best = null,
+    bd = Infinity;
+  for (const o of b.enemies) {
+    if (!o.alive || o === e || !pred(o)) continue;
+    const d = hypot(o.x - e.x, o.y - e.y);
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
+  }
   return best;
 };
 /** Apply a floor to an enemy whose data attack speed is 0 (skill-driven leaders: 铳/管/弦). */
 function aspdFloor(b, e, extra = 0) {
   const rawAspd = e.def.raw && e.def.raw.stats ? Number(e.def.raw.stats.aspd) : NaN;
   if (!(rawAspd === 0)) return;
-  b.addBuff(e, { key: 'boss:aspd', persist: true, mods: { aspd: Math.max(ASPD_FLOOR, rawAspd + extra) - e.base.aspd } });
+  b.addBuff(e, {
+    key: 'boss:aspd',
+    persist: true,
+    mods: { aspd: Math.max(ASPD_FLOOR, rawAspd + extra) - e.base.aspd },
+  });
 }
 /**
  * Engine target priority (blocker → taunt → latest deployed), made fair for two players on one boss field: within the top
@@ -383,7 +485,8 @@ export function fairOrder(b, e, list, P) {
   if (b.players.length < 2 || l.length < 2) return l;
   const key = (u) => `${e.blockedBy === u ? 0 : 1}|${u.s.taunt || 0}`;
   const top = key(l[0]);
-  const tier = l.filter((u) => key(u) === top), rest = l.filter((u) => key(u) !== top);
+  const tier = l.filter((u) => key(u) === top),
+    rest = l.filter((u) => key(u) !== top);
   const ids = b.players.map((p) => p.playerId);
   P.turn = ((P.turn ?? -1) + 1) % ids.length;
   const queues = ids.map((pid) => tier.filter((u) => u.ownerId === pid));
@@ -407,13 +510,29 @@ function stunBlast(b, src, by, r, c, stun, dot, dur, kind) {
   b.fx('explode', { x: c, y: r, r: 1.5, kind, tiles: 'box' });
   for (const u of areaAlliesInTiles(b, by, r, c, 'box', 1)) {
     if (stun > 0) b.applyStatus(u, 'stun', { duration: stun, source: src, ignoreSelect: true });
-    if (dot > 0 && dur > 0) b.addBuff(u, { key: `boss:${kind}Dot`, duration: dur, refresh: 'replace', interval: 1, visible: true,
-      onTick: ({ battle, unit }) => battle.dealDamage(src, unit, { amount: dot, type: 'phys', canDodge: false, ignoreSelect: true, tags: ['enemyAbility', kind] }) });
+    if (dot > 0 && dur > 0)
+      b.addBuff(u, {
+        key: `boss:${kind}Dot`,
+        duration: dur,
+        refresh: 'replace',
+        interval: 1,
+        visible: true,
+        onTick: ({ battle, unit }) =>
+          battle.dealDamage(src, unit, {
+            amount: dot,
+            type: 'phys',
+            canDodge: false,
+            ignoreSelect: true,
+            tags: ['enemyAbility', kind],
+          }),
+      });
   }
 }
 /** Distance from point p to segment a–b. */
 function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const dx = bx - ax,
+    dy = by - ay,
+    L = dx * dx + dy * dy;
   const t = L > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
   return hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
@@ -422,27 +541,46 @@ function segDist(px, py, ax, ay, bx, by) {
 // 假想敌：胄 (boss_1 / boss_8) + 刺胄之弹 + 斩胄之剑 / 破胄之锤
 
 function kitHelm(ab, e, b, tpl) {
-  const s1 = ab.sk['1'], s2 = ab.sk['2'];
-  const lowRatio = T(ab, '1.hp_ratio') ?? 0, lowScale = T(ab, '1.damage_scale') ?? 1;
+  const s1 = ab.sk['1'],
+    s2 = ab.sk['2'];
+  const lowRatio = T(ab, '1.hp_ratio') ?? 0,
+    lowScale = T(ab, '1.damage_scale') ?? 1;
   const P = { low: false };
   const range = () => e.base.rangeRadius || 8;
   // 灭顶之灾 "触发索敌和普通攻击相同：选择攻击范围内攻击力最高的1名我方干员" (PRTS 技能, both copies)
   const shellTargets = (b2) => opsOnly(targetsNear(b2, e, range()));
   return [
     {
-      spawn(b2, e2, a, ab2) { ab2.atkType = 'arts'; },
-      before(c, b2, e2) { const l = targetsNear(b2, e2, range()); if (l.length) c.targets = [b2.rng.pick(l)]; }, // 随机选择目标
-      attack(c, b2, e2) { const t = c.targets[0]; if (t) b2.fx('beam', { x: e2.x, y: e2.y, from: e2.id, to: t.id, kind: 'helmRay' }); },
+      spawn(b2, e2, a, ab2) {
+        ab2.atkType = 'arts';
+      },
+      before(c, b2, e2) {
+        const l = targetsNear(b2, e2, range());
+        if (l.length) c.targets = [b2.rng.pick(l)];
+      }, // 随机选择目标
+      attack(c, b2, e2) {
+        const t = c.targets[0];
+        if (t) b2.fx('beam', { x: e2.x, y: e2.y, from: e2.id, to: t.id, kind: 'helmRay' });
+      },
       iv: 0.25,
       tick(b2, e2) {
         if (P.low || !(e2.hpRatio < lowRatio)) return;
-        P.low = true;                                     // <20 %: damage taken ×0.5 (no extra shell: see 灭顶之灾)
-        b2.addBuff(e2, { key: 'boss:helmGuard', persist: true, visible: true, mods: { physTakenMul: lowScale, artsTakenMul: lowScale } }); // 物理与法术伤害降低
+        P.low = true; // <20 %: damage taken ×0.5 (no extra shell: see 灭顶之灾)
+        b2.addBuff(e2, {
+          key: 'boss:helmGuard',
+          persist: true,
+          visible: true,
+          mods: { physTakenMul: lowScale, artsTakenMul: lowScale },
+        }); // 物理与法术伤害降低
         b2.fx('phase', { x: e2.x, y: e2.y, id: e2.id, kind: 'helmLow' });
       },
     },
     s1 && {
-      cd: s1.cd, icd: s1.icd, sk: s1, ...atkSkill(e, '1'), cond: (b2) => shellTargets(b2).length > 0, // in the attack's turn
+      cd: s1.cd,
+      icd: s1.icd,
+      sk: s1,
+      ...atkSkill(e, '1'),
+      cond: (b2) => shellTargets(b2).length > 0, // in the attack's turn
       // 【灭顶之灾】 one shell, also below 20 %: the handbook's "额外发射<刺胄之弹>" is wrong in game (PRTS 能力修正 原因 6
       // "描述与游戏实际表现不符合": "【灭顶之灾】不会额外发射") and no blackboard holds a second shell (skill 1 has none)
       fire(b2, e2) {
@@ -451,7 +589,9 @@ function kitHelm(ab, e, b, tpl) {
       },
     },
     s2 && {
-      cd: s2.cd, icd: s2.icd, sk: s2,
+      cd: s2.cd,
+      icd: s2.icd,
+      sk: s2,
       // 【死亡集群】: a drone on the branch route; when it dies (PRTS 能力修正 "该无人机单位死亡时", whoever kills it) the leader
       // loses hp_ratio × max HP. Drone HP: `summon.hp_ratio` (隐秘核心 only) scales it [ASSUMED: the summon's max HP]; the
       // `max_hp` 0.5 both copies carry is not read [ASSUMED] — no source says what it does (PRTS 技能 lists the 2 % only,
@@ -460,19 +600,33 @@ function kitHelm(ab, e, b, tpl) {
         const hpMul = s2.bb['summon.hp_ratio'] > 0 ? s2.bb['summon.hp_ratio'] : null;
         const key = s2.bs.enemy_key ?? 'enemy_1005_yokai';
         const drones = branchSpawn(b2, tpl, s2.bs.branch_id ?? 'boss_summon_enemy', 0, {
-          mods: summonMods(b2, hpMul), at: { x: e2.x, y: e2.y },
-          fallback: () => [b2.spawnEnemy(key, { pos: [e2.y, e2.x], route: toGoal(b2, e2.x, e2.y, 'FLY'), mods: summonMods(b2, hpMul) })].filter(Boolean),
+          mods: summonMods(b2, hpMul),
+          at: { x: e2.x, y: e2.y },
+          fallback: () =>
+            [
+              b2.spawnEnemy(key, {
+                pos: [e2.y, e2.x],
+                route: toGoal(b2, e2.x, e2.y, 'FLY'),
+                mods: summonMods(b2, hpMul),
+              }),
+            ].filter(Boolean),
         });
         b2.fx('summon', { x: e2.x, y: e2.y, id: e2.id, key, n: drones.length });
         const ratio = s2.bb.hp_ratio ?? 0;
-        for (const d of drones) attach(b2, d, [{
-          death(c, b3) {
-            if (c.reason !== 'killed' || !(ratio > 0)) return;                 // a leak is no death
-            const boss = e2.alive ? e2 : b3.aliveEnemies().find((o) => o.isBoss && o.defId === e2.defId);
-            const by = c.killer && c.killer.side === 'ally' ? c.killer : null;  // credited to the killing operator
-            if (boss) { b3.loseHp(boss, droneLinkBase(boss) * ratio, { source: by, noHitLimit: true }); b3.fx('beam', { x: d.x, y: d.y, from: d.id, to: boss.id, kind: 'droneLink' }); }
-          },
-        }]);
+        for (const d of drones)
+          attach(b2, d, [
+            {
+              death(c, b3) {
+                if (c.reason !== 'killed' || !(ratio > 0)) return; // a leak is no death
+                const boss = e2.alive ? e2 : b3.aliveEnemies().find((o) => o.isBoss && o.defId === e2.defId);
+                const by = c.killer && c.killer.side === 'ally' ? c.killer : null; // credited to the killing operator
+                if (boss) {
+                  b3.loseHp(boss, droneLinkBase(boss) * ratio, { source: by, noHitLimit: true });
+                  b3.fx('beam', { x: d.x, y: d.y, from: d.id, to: boss.id, kind: 'droneLink' });
+                }
+              },
+            },
+          ]);
       },
     },
   ];
@@ -490,8 +644,16 @@ export function droneLinkBase(boss, base = DRONE_LINK_BASE) {
 
 /** Launch a 刺胄之弹 from `boss` at `target`'s tile. */
 function fireShell(b, boss, target) {
-  const tr = target.tileR, tc = target.tileC;
-  const sh = b.spawnEnemy(SHELL_KEY, { pos: [boss.y, boss.x], route: { motion: 'FLY', start: [boss.y, boss.x], end: [tr, tc], steps: [{ t: 'wait', s: 99999 }] }, tag: 'part', countInTotal: false, ownerPlayerId: boss.ownerId, mods: summonMods(b) });
+  const tr = target.tileR,
+    tc = target.tileC;
+  const sh = b.spawnEnemy(SHELL_KEY, {
+    pos: [boss.y, boss.x],
+    route: { motion: 'FLY', start: [boss.y, boss.x], end: [tr, tc], steps: [{ t: 'wait', s: 99999 }] },
+    tag: 'part',
+    countInTotal: false,
+    ownerPlayerId: boss.ownerId,
+    mods: summonMods(b),
+  });
   if (!sh) return null;
   sh.mem.ab.shell = { tr, tc, boss };
   b.fx('shell', { x: boss.x, y: boss.y, id: sh.id, tx: tc, ty: tr, r: 1.5, kind: 'helmShell' });
@@ -505,31 +667,40 @@ function fireShell(b, boss, target) {
  * 炎佑 and the 器物 hit-count keys (archetypes.js `times`), so 下半's tokens keep the whole multiplier.
  */
 const SUPPLY_EFFECTS = ['aceffect_enemy_2', 'aceffect_enemy_2_2'];
-const supplyExempt = (b, key) => SUPPLY_EFFECTS.some((id) => {
-  const rec = b.data?.rawEffect?.(id);
-  return (Array.isArray(rec?.buffs) ? rec.buffs : []).some((x) => String(x?.bbStr?.enemy_exclude || '').split('|').includes(key));
-});
+const supplyExempt = (b, key) =>
+  SUPPLY_EFFECTS.some((id) => {
+    const rec = b.data?.rawEffect?.(id);
+    return (Array.isArray(rec?.buffs) ? rec.buffs : []).some((x) =>
+      String(x?.bbStr?.enemy_exclude || '')
+        .split('|')
+        .includes(key),
+    );
+  });
 const tokenHits = (b, e2) => {
   const s = Number(e2.mods && e2.mods.supplyHpMul);
   return Number.isFinite(s) && s > 0 && s !== 1 && supplyExempt(b, e2.defId) ? e2.base.maxHp / s : e2.base.maxHp;
 };
 
 function kitShell(ab, e) {
-  const stun = T(ab, 'killed.duration') ?? 0, dot = T(ab, 'killed.value') ?? 0;
-  return [{
-    spawn(b, e2) {
-      setHits(e2, tokenHits(b, e2)); hitCount(b, e2, true);                   // 需要数次攻击击倒 (× the round's HP: summonMods, tokenHits)
-      b.addBuff(e2, { key: 'boss:shellGuard', persist: true, flags: { noDisplace: true } }); // 失衡免疫 (PRTS 天赋; also 静态刚体)
+  const stun = T(ab, 'killed.duration') ?? 0,
+    dot = T(ab, 'killed.value') ?? 0;
+  return [
+    {
+      spawn(b, e2) {
+        setHits(e2, tokenHits(b, e2));
+        hitCount(b, e2, true); // 需要数次攻击击倒 (× the round's HP: summonMods, tokenHits)
+        b.addBuff(e2, { key: 'boss:shellGuard', persist: true, flags: { noDisplace: true } }); // 失衡免疫 (PRTS 天赋; also 静态刚体)
+      },
+      tick(b, e2, a, dt) {
+        const s = e2.mem.ab.shell;
+        if (!s || a.done) return;
+        if (!stepToward(e2, s.tc, s.tr, e2.s.moveSpeed * MOVE_SCALE * dt)) return;
+        a.done = true; // arrival: 3×3 long stun + phys DoT
+        stunBlast(b, s.boss && s.boss.alive ? s.boss : e2, e2, s.tr, s.tc, stun, dot, stun, 'helmShell');
+        b.kill(e2, null);
+      },
     },
-    tick(b, e2, a, dt) {
-      const s = e2.mem.ab.shell;
-      if (!s || a.done) return;
-      if (!stepToward(e2, s.tc, s.tr, e2.s.moveSpeed * MOVE_SCALE * dt)) return;
-      a.done = true;                                            // arrival: 3×3 long stun + phys DoT
-      stunBlast(b, s.boss && s.boss.alive ? s.boss : e2, e2, s.tr, s.tc, stun, dot, stun, 'helmShell');
-      b.kill(e2, null);
-    },
-  }];
+  ];
 }
 
 /**
@@ -553,28 +724,50 @@ function kitBlade(ab, e, b, tpl) {
   const P = { state: 'hover', home: { x: e.x, y: e.y }, hits: 0, target: null };
   const leader = (b2) => nearestOf(b2, e, (o) => o.isBoss && /enemy_9013_acstmk/.test(o.defId));
   const hover = (b2, on) => {
-    if (on) b2.addBuff(e, { key: 'boss:hover', persist: true, visible: true, flags: { invulnerable: true, untargetable: true } });
+    if (on)
+      b2.addBuff(e, {
+        key: 'boss:hover',
+        persist: true,
+        visible: true,
+        flags: { invulnerable: true, untargetable: true },
+      });
     else b2.removeBuff(e, 'boss:hover');
   };
-  const replace = (b2, e2) => { // 以关卡预设路径召唤一个继承自身生命值的初始模式的 copy，随后强制击杀自身
+  const replace = (b2, e2) => {
+    // 以关卡预设路径召唤一个继承自身生命值的初始模式的 copy，随后强制击杀自身
     P.state = 'gone';
     e2.motion = 'FLY';
     const origin = hand ? branchRoute(tpl, `${hand}_origin`) : null;
     const home = [P.home.y, P.home.x];
     const n = b2.spawnEnemy(e2.defId, {
-      route: origin || { motion: 'FLY', start: home, end: home, steps: [{ t: 'wait', s: 99999 }] }, pos: origin ? undefined : home,
-      tag: e2.tag, countInTotal: false, mods: e2.mods, ownerPlayerId: e2.ownerId,
+      route: origin || { motion: 'FLY', start: home, end: home, steps: [{ t: 'wait', s: 99999 }] },
+      pos: origin ? undefined : home,
+      tag: e2.tag,
+      countInTotal: false,
+      mods: e2.mods,
+      ownerPlayerId: e2.ownerId,
     });
-    if (n) { n.hp = Math.min(n.s.maxHp, e2.hp); b2.fx('blink', { x: n.x, y: n.y, id: n.id, fx: e2.x, fy: e2.y }); }
+    if (n) {
+      n.hp = Math.min(n.s.maxHp, e2.hp);
+      b2.fx('blink', { x: n.x, y: n.y, id: n.id, fx: e2.x, fy: e2.y });
+    }
     b2.kill(e2, null);
   };
-  const shotDown = (b2, e2) => { // 【瘫痪】
+  const shotDown = (b2, e2) => {
+    // 【瘫痪】
     P.state = 'down';
-    e2.motion = 'WALK';                                              // 变为地面单位（不改变寻路方式）
+    e2.motion = 'WALK'; // 变为地面单位（不改变寻路方式）
     const stun = bb.stun ?? 0;
     b2.applyStatus(e2, 'stun', { duration: stun, source: null, force: true });
-    b2.addBuff(e2, { key: 'boss:downed', duration: Math.min(bb.special_stun_duration ?? stun, stun), visible: true,
-      mods: { dmgTakenMul: bb.damage_scale ?? 1 }, onExpire: () => { if (e2.alive && P.state === 'down') replace(b2, e2); } });
+    b2.addBuff(e2, {
+      key: 'boss:downed',
+      duration: Math.min(bb.special_stun_duration ?? stun, stun),
+      visible: true,
+      mods: { dmgTakenMul: bb.damage_scale ?? 1 },
+      onExpire: () => {
+        if (e2.alive && P.state === 'down') replace(b2, e2);
+      },
+    });
     b2.fx('phase', { x: e2.x, y: e2.y, id: e2.id, kind: 'shotDown' });
   };
   return [
@@ -582,43 +775,73 @@ function kitBlade(ab, e, b, tpl) {
       spawn(b2, e2) {
         hover(b2, true);
         // 自缚 (moved by hand) · 不可阻挡 · 失衡免疫 (PRTS 天赋 "{{特殊机制|静态刚体}}，不可阻挡、失衡免疫…" — data `staticBody` too)
-        b2.addBuff(e2, { key: 'boss:anchor', persist: true, flags: { noMove: true, selfBound: true, unblockable: true, noDisplace: true } });
+        b2.addBuff(e2, {
+          key: 'boss:anchor',
+          persist: true,
+          flags: { noMove: true, selfBound: true, unblockable: true, noDisplace: true },
+        });
         if (BLADE_ATK_SCALE[e2.defId]) e2.profile.atkScale = BLADE_ATK_SCALE[e2.defId];
-        e2.profile.canTarget = (u) => !u.isFlying;   // "…不可对空" (below)
+        e2.profile.canTarget = (u) => !u.isFlying; // "…不可对空" (below)
       },
       // 范围物理伤害 — "普通攻击对攻击范围内的所有我方单位造成…物理普通伤害，不可对空": a normal attack on every operator it can target
       // (canTargetAlly: no 隐匿 or 迷彩 one — it is never blocked —, PRTS 选择器: a normal attack does not ignore 迷彩; until
       // 0.1.2 it took them all, `ranged: false`), never a flying ally (the 炎佑 dragon — until 0.2.1 it was hit)
-      before(c, b2, e2) { const l = targetsNear(b2, e2, e2.base.rangeRadius || 1.6).filter((u) => !u.isFlying); if (l.length) c.targets = l; },
+      before(c, b2, e2) {
+        const l = targetsNear(b2, e2, e2.base.rangeRadius || 1.6).filter((u) => !u.isFlying);
+        if (l.length) c.targets = l;
+      },
       taken(c, b2, e2) {
-        if (c.amount > 0) { // 受到伤害时令假想敌：胄受到等量的无来源生命流失 (【瘫痪】; 出击模式 [ASSUMED], see PART_TRANSFER)
+        if (c.amount > 0) {
+          // 受到伤害时令假想敌：胄受到等量的无来源生命流失 (【瘫痪】; 出击模式 [ASSUMED], see PART_TRANSFER)
           const L = leader(b2);
-          const src = c.source || c.credit;                                    // a 无来源 burst still passes on (credited)
-          if (L) b2.loseHp(L, c.amount * BLADE_TRANSFER, { source: src && src.side === 'ally' ? src : null, from: c.dmg, sourceless: true });
+          const src = c.source || c.credit; // a 无来源 burst still passes on (credited)
+          if (L)
+            b2.loseHp(L, c.amount * BLADE_TRANSFER, {
+              source: src && src.side === 'ally' ? src : null,
+              from: c.dmg,
+              sourceless: true,
+            });
         }
         if (P.state === 'dive' && e2.alive && ++P.hits >= (bb.max_hit_cnt ?? Infinity)) shotDown(b2, e2); // 仅1次
       },
       tick(b2, e2, a, dt) {
-        if (P.state !== 'dive' || !canCast(e2, false, b2)) return;                         // a stunned blade does not fly on
+        if (P.state !== 'dive' || !canCast(e2, false, b2)) return; // a stunned blade does not fly on
         const t = P.target;
         if (!stepToward(e2, t.c, t.r, e2.s.moveSpeed * MOVE_SCALE * dt)) return;
         // arrival: 3×3 stun + DoT (无来源: credited to 胄, as the shell's), then the 初始模式 copy takes over
-        stunBlast(b2, leader(b2) || e2, e2, t.r, t.c, bb.stun ?? 0, bb.dot_damage ?? 0, bb.dot_duration ?? 0, 'bladeDive');
+        stunBlast(
+          b2,
+          leader(b2) || e2,
+          e2,
+          t.r,
+          t.c,
+          bb.stun ?? 0,
+          bb.dot_damage ?? 0,
+          bb.dot_duration ?? 0,
+          'bladeDive',
+        );
         replace(b2, e2);
       },
     },
     s && {
-      cd: s.cd, icd: s.icd, sk: s, cond: (b2) => P.state === 'hover' && opsOnly(allTargets(b2, e)).length > 0, // 存在至少1名可选我方干员
-      fire(b2, e2) { // 【掷剑】/【掷锤】 → 出击模式
+      cd: s.cd,
+      icd: s.icd,
+      sk: s,
+      cond: (b2) => P.state === 'hover' && opsOnly(allTargets(b2, e)).length > 0, // 存在至少1名可选我方干员
+      fire(b2, e2) {
+        // 【掷剑】/【掷锤】 → 出击模式
         const t = opsOnly(b2.allies()).sort((p, q) => p.s.atk - q.s.atk || aggroCmp(p, q))[0];
         if (!t) return;
-        P.state = 'dive'; P.hits = 0; P.target = { r: t.tileR, c: t.tileC };
+        P.state = 'dive';
+        P.hits = 0;
+        P.target = { r: t.tileR, c: t.tileC };
         hover(b2, false);
         b2.addBuff(e2, { key: 'boss:sortie', persist: true, flags: { disarm: true } }); // 出击模式：不进行普通攻击
         const blink = hand ? branchRoute(tpl, `${hand}_blink`) : null;
         if (blink && Array.isArray(blink.start)) {
           const from = { x: e2.x, y: e2.y };
-          e2.x = blink.start[1]; e2.y = blink.start[0];
+          e2.x = blink.start[1];
+          e2.y = blink.start[0];
           b2.fx('blink', { x: e2.x, y: e2.y, id: e2.id, fx: from.x, fy: from.y });
         }
         b2.fx('charge', { x: e2.x, y: e2.y, id: e2.id, tx: t.tileC, ty: t.tileR, kind: 'bladeDive' });
@@ -635,32 +858,55 @@ const isSpring = (o) => /enemy_90(18|19|20)_actrp/.test(o.defId);
 
 function kitGun(ab, e, b) {
   const hidden = /_2$/.test(e.defId);
-  const step = T(ab, '2.attack_speed') ?? 0, maxN = T(ab, '2.max_stack_cnt') ?? 0;
+  const step = T(ab, '2.attack_speed') ?? 0,
+    maxN = T(ab, '2.max_stack_cnt') ?? 0;
   const P = { last: null, n: 0, charge: null };
   const range = () => e.base.rangeRadius || 2;
   const setAspd = (b2) => aspdFloor(b2, e, step * P.n);
-  const s1 = ab.sk['1'], s2 = ab.sk['2'], s3 = ab.sk['3'];
+  const s1 = ab.sk['1'],
+    s2 = ab.sk['2'],
+    s3 = ab.sk['3'];
   const groundTargets = (b2) => allTargets(b2, e).filter((u) => u.ground);
   const list = [
     {
-      spawn(b2, e2) { b2.addBuff(e2, { key: 'boss:unblockable', persist: true, flags: { unblockable: true } }); setAspd(b2); },
-      before(c, b2, e2) { const l = targetsNear(b2, e2, range()); if (l.length) c.targets = [l.sort((p, q) => q.s.def - p.s.def || aggroCmp(p, q))[0]]; }, // 优先攻击防御力最高的单位
-      attack(c, b2) {
-        const t = c.targets[0];
-        if (t === P.last) P.n = Math.min(maxN, P.n + 1); else { P.last = t; P.n = 0; }
+      spawn(b2, e2) {
+        b2.addBuff(e2, { key: 'boss:unblockable', persist: true, flags: { unblockable: true } });
         setAspd(b2);
       },
-      dealt(c, b2, e2) { elem(b2, e2, c.target, 'erosion', e2.s.atk * (T(ab, '1.ep_damage_ratio') ?? 0)); }, // 攻击时附带侵蚀损伤
+      before(c, b2, e2) {
+        const l = targetsNear(b2, e2, range());
+        if (l.length) c.targets = [l.sort((p, q) => q.s.def - p.s.def || aggroCmp(p, q))[0]];
+      }, // 优先攻击防御力最高的单位
+      attack(c, b2) {
+        const t = c.targets[0];
+        if (t === P.last) P.n = Math.min(maxN, P.n + 1);
+        else {
+          P.last = t;
+          P.n = 0;
+        }
+        setAspd(b2);
+      },
+      dealt(c, b2, e2) {
+        elem(b2, e2, c.target, 'erosion', e2.s.atk * (T(ab, '1.ep_damage_ratio') ?? 0));
+      }, // 攻击时附带侵蚀损伤
       tick(b2, e2, a, dt) {
         const ch = P.charge;
-        if (!ch || unbalancedNow(b2, e2)) return;                              // (失衡: no scripted move meanwhile)
+        if (!ch || unbalancedNow(b2, e2)) return; // (失衡: no scripted move meanwhile)
         const t = ch.target;
         const sp = (e2.s.moveSpeed + (T(ab, '3.move_speed') ?? 0)) * MOVE_SCALE * dt;
-        const nx = e2.x, ny = e2.y;
+        const nx = e2.x,
+          ny = e2.y;
         const arrived = stepToward(e2, t.x, t.y, sp);
-        if (!b2.grid.groundPassable(Math.round(e2.y), Math.round(e2.x))) { e2.x = nx; e2.y = ny; }
+        if (!b2.grid.groundPassable(Math.round(e2.y), Math.round(e2.x))) {
+          e2.x = nx;
+          e2.y = ny;
+        }
         // "对进入自身0.35半径范围内的我方单位（包括飞行单位）造成一次…": an area selection (areaAllies)
-        for (const u of areaAllies(b2, e2, e2.x, e2.y, CHARGE_RADIUS)) if (!ch.hit.has(u)) { ch.hit.add(u); hurt(b2, e2, u, e2.s.atk * (T(ab, '3.atk_scale') ?? 1), 'phys'); }
+        for (const u of areaAllies(b2, e2, e2.x, e2.y, CHARGE_RADIUS))
+          if (!ch.hit.has(u)) {
+            ch.hit.add(u);
+            hurt(b2, e2, u, e2.s.atk * (T(ab, '3.atk_scale') ?? 1), 'phys');
+          }
         if (arrived || b2.time >= ch.until || (e2.x === nx && e2.y === ny)) {
           P.charge = null;
           b2.removeBuff(e2, 'boss:charge');
@@ -669,8 +915,12 @@ function kitGun(ab, e, b) {
       },
     },
     s1 && {
-      cd: s1.cd, icd: s1.icd, sk: s1, cond: (b2) => groundTargets(b2).length > 0 && !P.charge,
-      fire(b2, e2) { // 【最终之罚】 charge at the highest-DEF ground unit
+      cd: s1.cd,
+      icd: s1.icd,
+      sk: s1,
+      cond: (b2) => groundTargets(b2).length > 0 && !P.charge,
+      fire(b2, e2) {
+        // 【最终之罚】 charge at the highest-DEF ground unit
         const t = groundTargets(b2).sort((p, q) => q.s.def - p.s.def || aggroCmp(p, q))[0];
         if (!t) return;
         const dur = T(ab, '3.duration') ?? 0;
@@ -687,88 +937,157 @@ function kitGun(ab, e, b) {
       const other = b2.enemies.some((o) => o !== e2 && o.alive && (isGun(o) || isSpring(o)));
       if (other) {
         const m = T(ab, '4.damage_scale') ?? 1;
-        b2.addBuff(e2, { key: 'boss:confession', duration: 0.35, refresh: 'replace', mods: { physTakenMul: m, artsTakenMul: m } });
+        b2.addBuff(e2, {
+          key: 'boss:confession',
+          duration: 0.35,
+          refresh: 'replace',
+          mods: { physTakenMul: m, artsTakenMul: m },
+        });
       } else b2.removeBuff(e2, 'boss:confession');
     };
-    list.push({ iv: 0.25, tick: confession, hitIn(c, b2, e2) { confession(b2, e2); } });
-    if (s3) list.push({
-      iv: s3.bb.interval ?? 1,
-      tick(b2, e2) { // 【盲信之誓】 links: phys per second on operators standing on a line ("无视无法选择、迷彩": 起飞 too)
-        for (const sp of b2.enemies) {
-          if (!sp.alive || !isSpring(sp)) continue;
-          b2.fx('link', { x: e2.x, y: e2.y, from: e2.id, to: sp.id, kind: 'faithLink', dur: s3.bb.interval ?? 1 });
-          for (const u of b2.allies()) if (segDist(u.x, u.y, e2.x, e2.y, sp.x, sp.y) <= LINK_WIDTH) hurt(b2, e2, u, s3.bb.value ?? 0, 'phys', { ignoreSelect: true, tags: ['faithLink'] });
-        }
+    list.push({
+      iv: 0.25,
+      tick: confession,
+      hitIn(c, b2, e2) {
+        confession(b2, e2);
       },
     });
-    if (s2) list.push({
-      cd: s2.cd, icd: s2.icd, sk: s2, cond: (b2) => b2.enemies.some((o) => o.alive && isSpring(o)),
-      fire(b2, e2) { // 【末日布道】 springs chase 铳 for the whole 5 s gain, invulnerable, trampling operators (kitSpring)
-        // PRTS “碎铳之簧” 追逐模式 "不进行普通攻击": `disarm` for the dash (until 0.1.3 it kept shooting while it ran).
-        // Each gun casts on its own data timer, and a cast takes every spring — on a pair field the later of the two
-        // calls retargets them all to its gun (handbook 「持续召唤场上所有“碎铳之簧”向自身移动」; no stagger, no lock while
-        // a chase runs: PR #347's pair coordination is not taken, the data has neither)
-        for (const sp of b2.enemies) {
-          if (!sp.alive || !isSpring(sp) || !sp.mem.ab) continue;
-          sp.mem.ab.dash = { until: b2.time + (s2.bb.dog_duration ?? 0), mul: 1 + (s2.bb.move_speed ?? 0), gun: e2, hit: new Set() };
-          b2.addBuff(sp, { key: 'boss:dash', duration: s2.bb.dog_duration ?? 0, visible: true, flags: { invulnerable: true, noMove: true, unblockable: true, disarm: true } });
-          b2.fx('dash', { x: sp.x, y: sp.y, id: sp.id, tx: e2.x, ty: e2.y });
-        }
-      },
-    });
+    if (s3)
+      list.push({
+        iv: s3.bb.interval ?? 1,
+        tick(b2, e2) {
+          // 【盲信之誓】 links: phys per second on operators standing on a line ("无视无法选择、迷彩": 起飞 too)
+          for (const sp of b2.enemies) {
+            if (!sp.alive || !isSpring(sp)) continue;
+            b2.fx('link', { x: e2.x, y: e2.y, from: e2.id, to: sp.id, kind: 'faithLink', dur: s3.bb.interval ?? 1 });
+            for (const u of b2.allies())
+              if (segDist(u.x, u.y, e2.x, e2.y, sp.x, sp.y) <= LINK_WIDTH)
+                hurt(b2, e2, u, s3.bb.value ?? 0, 'phys', { ignoreSelect: true, tags: ['faithLink'] });
+          }
+        },
+      });
+    if (s2)
+      list.push({
+        cd: s2.cd,
+        icd: s2.icd,
+        sk: s2,
+        cond: (b2) => b2.enemies.some((o) => o.alive && isSpring(o)),
+        fire(b2, e2) {
+          // 【末日布道】 springs chase 铳 for the whole 5 s gain, invulnerable, trampling operators (kitSpring)
+          // PRTS “碎铳之簧” 追逐模式 "不进行普通攻击": `disarm` for the dash (until 0.1.3 it kept shooting while it ran).
+          // Each gun casts on its own data timer, and a cast takes every spring — on a pair field the later of the two
+          // calls retargets them all to its gun (handbook 「持续召唤场上所有“碎铳之簧”向自身移动」; no stagger, no lock while
+          // a chase runs: PR #347's pair coordination is not taken, the data has neither)
+          for (const sp of b2.enemies) {
+            if (!sp.alive || !isSpring(sp) || !sp.mem.ab) continue;
+            sp.mem.ab.dash = {
+              until: b2.time + (s2.bb.dog_duration ?? 0),
+              mul: 1 + (s2.bb.move_speed ?? 0),
+              gun: e2,
+              hit: new Set(),
+            };
+            b2.addBuff(sp, {
+              key: 'boss:dash',
+              duration: s2.bb.dog_duration ?? 0,
+              visible: true,
+              flags: { invulnerable: true, noMove: true, unblockable: true, disarm: true },
+            });
+            b2.fx('dash', { x: sp.x, y: sp.y, id: sp.id, tx: e2.x, ty: e2.y });
+          }
+        },
+      });
   }
   return list;
 }
 
 function kitSpring(ab, e) {
   const kind = /9018/.test(e.defId) ? 'arts' : /9019/.test(e.defId) ? 'element' : 'hits';
-  const scale = T(ab, '1.damage_scale') ?? 1, regen = T(ab, '1.regenerate_duration') ?? 0;
+  const scale = T(ab, '1.damage_scale') ?? 1,
+    regen = T(ab, '1.regenerate_duration') ?? 0;
   const P = { up: false, downAt: null };
   const gun = (b) => nearestOf(b, e, (o) => isGun(o));
   const raise = (b) => {
     P.up = true;
     // [ASSUMED] actrpc_t_1's native filterDamageType=false accepts every HP type; PRTS's detailed row says phys/arts.
     // Prefer the pinned native flag until client evidence settles the discrepancy (research 12, S86).
-    const pool = kind === 'arts' ? { shield: e.s.maxHp * (T(ab, '1.shield_ratio') ?? 0), shieldType: 'arts' }
-      : kind === 'hits' ? { shieldHits: T(ab, '1.block_damage_max_times') ?? 0 } : {};
-    b.addBuff(e, { key: 'boss:springShield', persist: true, visible: true, keepEmptyShield: true, ...pool,
+    const pool =
+      kind === 'arts'
+        ? { shield: e.s.maxHp * (T(ab, '1.shield_ratio') ?? 0), shieldType: 'arts' }
+        : kind === 'hits'
+          ? { shieldHits: T(ab, '1.block_damage_max_times') ?? 0 }
+          : {};
+    b.addBuff(e, {
+      key: 'boss:springShield',
+      persist: true,
+      visible: true,
+      keepEmptyShield: true,
+      ...pool,
       injury(c) {
         if (!P.up) return;
-        if (kind === 'arts' && c.type === 'phys' && damageAttackType(c.dmg) === 'NORMAL'
-          || kind === 'element' && (c.type === 'phys' || c.type === 'arts')) c.amount *= scale;
+        if (
+          (kind === 'arts' && c.type === 'phys' && damageAttackType(c.dmg) === 'NORMAL') ||
+          (kind === 'element' && (c.type === 'phys' || c.type === 'arts'))
+        )
+          c.amount *= scale;
       },
       observeInjury(c) {
         if (!P.up) return;
-        if (kind === 'arts' && !(c.buff.shield > 1e-6) || kind === 'hits' && !(c.buff.shieldHits > 0)) {
+        if ((kind === 'arts' && !(c.buff.shield > 1e-6)) || (kind === 'hits' && !(c.buff.shieldHits > 0))) {
           drop(b);
           return;
         }
         // actrpa_t_1: NORMAL physical filter, even after prior cancellation; child is source-less ADDITION.
         const source = c.source;
         if (kind !== 'arts' || c.type !== 'phys' || damageAttackType(c.dmg) !== 'NORMAL' || !source?.alive) return;
-        b.dealDamage({ source: null, credit: e, target: source, amount: e.s.atk * (T(ab, '1.atk_scale') ?? 0),
-          type: 'phys', attackType: 'ADDITION', applyWay: 'NONE', calculation: 'precomputed',
-          ignoreSelect: true, origin: c.dmg, tags: ['springCounter'], onApplied() {
-            elem(b, e, source, 'erosion', e.s.atk * (T(ab, '1.ep_damage_ratio') ?? 0), { ignoreSelect: true, tags: ['springCounter'] });
-          } });
+        b.dealDamage({
+          source: null,
+          credit: e,
+          target: source,
+          amount: e.s.atk * (T(ab, '1.atk_scale') ?? 0),
+          type: 'phys',
+          attackType: 'ADDITION',
+          applyWay: 'NONE',
+          calculation: 'precomputed',
+          ignoreSelect: true,
+          origin: c.dmg,
+          tags: ['springCounter'],
+          onApplied() {
+            elem(b, e, source, 'erosion', e.s.atk * (T(ab, '1.ep_damage_ratio') ?? 0), {
+              ignoreSelect: true,
+              tags: ['springCounter'],
+            });
+          },
+        });
       },
     });
     b.fx('phase', { x: e.x, y: e.y, id: e.id, kind: `spring_${kind}` });
   };
-  const drop = (b) => { P.up = false; P.downAt = b.time; b.removeBuff(e, 'boss:springShield'); b.fx('shieldBreak', { x: e.x, y: e.y, id: e.id }); };
+  const drop = (b) => {
+    P.up = false;
+    P.downAt = b.time;
+    b.removeBuff(e, 'boss:springShield');
+    b.fx('shieldBreak', { x: e.x, y: e.y, id: e.id });
+  };
   const transfer = (b, c) => {
     if (!(c.amount > 0) || c.cancelled || isHpLoss(c.dmg) || c.dmg?.tags?.includes(SPRING_SHARE_TAG)) return;
     const credited = c.source || c.credit;
     const credit = credited?.side === 'ally' ? credited : null;
     // 仇恨值最高 (PRTS): the official BossSelector's logic is not in our data, so the hatred order is the engine's targeting
     // one (targeting.js aggroCmp: taunt, then the latest arrival) applied to the guns — [ASSUMED] for enemy guns and ties.
-    const g = b.enemies.filter(o => o.alive && isGun(o)).sort(aggroCmp)[0];
+    const g = b.enemies.filter((o) => o.alive && isGun(o)).sort(aggroCmp)[0];
     const amount = c.amount * PART_TRANSFER;
     if (g) b.dealHPLose({ source: null, credit, target: g, amount, origin: c.dmg });
     // [ASSUMED] Preserve the project's equal split to other springs; PRTS explicitly specifies only the gun.
-    const others = b.enemies.filter(o => o.alive && o !== e && isSpring(o));
-    for (const target of others) b.dealHPLose({ source: null, credit, target, amount: amount / others.length,
-      origin: c.dmg, tags: [SPRING_SHARE_TAG] });
+    const others = b.enemies.filter((o) => o.alive && o !== e && isSpring(o));
+    for (const target of others)
+      b.dealHPLose({
+        source: null,
+        credit,
+        target,
+        amount: amount / others.length,
+        origin: c.dmg,
+        tags: [SPRING_SHARE_TAG],
+      });
   };
   const sk = ab.sk['1'];
   return [
@@ -779,19 +1098,33 @@ function kitSpring(ab, e) {
         raise(b);
         if (kind === 'arts') {
           // actrpa_passive: ON_APPLIED_MODIFIER, not HP-loss bookkeeping.
-          b.on('modifierApplied', c => { if (c.target === e) transfer(b, c); }, { owner: e });
+          b.on(
+            'modifierApplied',
+            (c) => {
+              if (c.target === e) transfer(b, c);
+            },
+            { owner: e },
+          );
         } else {
           // [ASSUMED] Native templates have DEFAULT priority, but prefab initial buff order is unavailable.
           // Install after the first defence to preserve initial sharing order; regeneration reacquires only defence.
-          b.addBuff(e, { key: 'boss:springShare', persist: true, observeInjury(c) { transfer(b, c); } });
+          b.addBuff(e, {
+            key: 'boss:springShare',
+            persist: true,
+            observeInjury(c) {
+              transfer(b, c);
+            },
+          });
         }
       },
       // elementBurst dispatch already precedes cooldown/status/HP resolution (ON_BEFORE_EP_BREAK_START).
-      burst(c, b) { if (kind === 'element' && P.up) drop(b); },
+      burst(c, b) {
+        if (kind === 'element' && P.up) drop(b);
+      },
       tick(b, e2, a, dt) {
         if (!P.up && P.downAt != null && b.time - P.downAt >= regen) raise(b);
         const d = e2.mem.ab.dash;
-        if (!d || unbalancedNow(b, e2)) return;                               // (失衡: no scripted move meanwhile)
+        if (!d || unbalancedNow(b, e2)) return; // (失衡: no scripted move meanwhile)
         // 追逐模式 lasts the whole gain (PRTS 末日布道 "令全场的“碎铳之簧”获得5秒增益…增益期间切换为追逐模式"; “碎铳之簧”
         // 追逐模式 "持续追踪令其进入该形态的场上的假想敌：铳移动" — no arrival clause, unlike the 铳's own 冲锋模式): reaching
         // the gun does not end it, the spring keeps following the gun until the 5 s are over (PR #347 by @CXUtk; until
@@ -800,45 +1133,65 @@ function kitSpring(ab, e) {
         const g = d.gun && d.gun.alive ? d.gun : gun(b);
         if (g) stepToward(e2, g.x, g.y, e2.s.moveSpeed * d.mul * MOVE_SCALE * dt);
         // 追逐模式 "对进入自身0.35半径范围内的我方单位（包括飞行单位）造成一次攻击力100%的物理普通伤害" (until 0.1.3: radius 0.5)
-        for (const u of areaAllies(b, e2, e2.x, e2.y, CHARGE_RADIUS)) if (!d.hit.has(u)) { d.hit.add(u); hurt(b, e2, u, e2.s.atk, 'phys'); }
-        if (b.time >= d.until) { e2.mem.ab.dash = null; b.removeBuff(e2, 'boss:dash'); if (e2.route) e2.route.pts = null; }
+        for (const u of areaAllies(b, e2, e2.x, e2.y, CHARGE_RADIUS))
+          if (!d.hit.has(u)) {
+            d.hit.add(u);
+            hurt(b, e2, u, e2.s.atk, 'phys');
+          }
+        if (b.time >= d.until) {
+          e2.mem.ab.dash = null;
+          b.removeBuff(e2, 'boss:dash');
+          if (e2.route) e2.route.pts = null;
+        }
       },
     },
     // while shielded, every (spCost+1)-th attack (enemy SP +1 per attack, as 粉碎攻坚手's official text) adds the shield's
     // special attack on that attack's target
-    (kind === 'element' || kind === 'hits') && sk && {
-      // the shielded (spCost+1)-th attack is the skill's: its slot for the client (castSlot, display only)
-      before(c, b, e2, a) { if (P.up && ((a.n ?? 0) + 1) % nthOf(sk) === 0) castSlot(b, e2, sk); },
-      attack(c, b, e2, a) {
-        if (!P.up) return;
-        a.n = (a.n ?? 0) + 1;
-        if (a.n % nthOf(sk)) return;
-        const t0 = c.targets.find((u) => u && u.alive);
-        if (!t0) return;
-        if (kind === 'element') { // bouncing element bullet: `times` targets, weaker after each bounce
-          const times = sk.bb.times || 1, ratio = sk.bb.ep_damage_ratio || 0;
-          let t = t0;
-          const hit = new Set();
-          for (let k = 0; k < times && t; k++) {
-            hit.add(t);
-            b.fx('beam', { x: e2.x, y: e2.y, from: e2.id, to: t.id, kind: 'springBullet' });
-            elem(b, e2, t, 'erosion', e2.s.atk * ratio * powi(SPRING_BOUNCE_FALLOFF, k));
-            const prev = t;
-            t = areaAllies(b, e2, prev.x, prev.y, SPRING_BOUNCE_RANGE).filter((u) => !hit.has(u)).sort((p, q) => hypot(p.x - prev.x, p.y - prev.y) - hypot(q.x - prev.x, q.y - prev.y) || aggroCmp(p, q))[0];
+    (kind === 'element' || kind === 'hits') &&
+      sk && {
+        // the shielded (spCost+1)-th attack is the skill's: its slot for the client (castSlot, display only)
+        before(c, b, e2, a) {
+          if (P.up && ((a.n ?? 0) + 1) % nthOf(sk) === 0) castSlot(b, e2, sk);
+        },
+        attack(c, b, e2, a) {
+          if (!P.up) return;
+          a.n = (a.n ?? 0) + 1;
+          if (a.n % nthOf(sk)) return;
+          const t0 = c.targets.find((u) => u && u.alive);
+          if (!t0) return;
+          if (kind === 'element') {
+            // bouncing element bullet: `times` targets, weaker after each bounce
+            const times = sk.bb.times || 1,
+              ratio = sk.bb.ep_damage_ratio || 0;
+            let t = t0;
+            const hit = new Set();
+            for (let k = 0; k < times && t; k++) {
+              hit.add(t);
+              b.fx('beam', { x: e2.x, y: e2.y, from: e2.id, to: t.id, kind: 'springBullet' });
+              elem(b, e2, t, 'erosion', e2.s.atk * ratio * powi(SPRING_BOUNCE_FALLOFF, k));
+              const prev = t;
+              t = areaAllies(b, e2, prev.x, prev.y, SPRING_BOUNCE_RANGE)
+                .filter((u) => !hit.has(u))
+                .sort(
+                  (p, q) => hypot(p.x - prev.x, p.y - prev.y) - hypot(q.x - prev.x, q.y - prev.y) || aggroCmp(p, q),
+                )[0];
+            }
+          } else {
+            // 十连击
+            b.fx('beam', { x: e2.x, y: e2.y, from: e2.id, to: t0.id, kind: 'springCombo' });
+            for (let i = 0; i < SPRING_COMBO_HITS && t0.alive; i++)
+              hurt(b, e2, t0, e2.s.atk * (sk.bb.atk_scale || 0), 'phys');
           }
-        } else { // 十连击
-          b.fx('beam', { x: e2.x, y: e2.y, from: e2.id, to: t0.id, kind: 'springCombo' });
-          for (let i = 0; i < SPRING_COMBO_HITS && t0.alive; i++) hurt(b, e2, t0, e2.s.atk * (sk.bb.atk_scale || 0), 'phys');
-        }
+        },
       },
-    },
   ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // 假想敌：管 (boss_3 / boss_10) + 假想敌：弦 + “余音”
 
-const echoesOf = (b, form) => b.enemies.filter((o) => o.alive && o.defId === ECHO_KEY && o.mem.ab && o.mem.ab.form === form);
+const echoesOf = (b, form) =>
+  b.enemies.filter((o) => o.alive && o.defId === ECHO_KEY && o.mem.ab && o.mem.ab.form === form);
 
 /** Switch an echo's form. */
 export function setEchoForm(b, echo, form) {
@@ -846,7 +1199,10 @@ export function setEchoForm(b, echo, form) {
   if (!ab) return;
   ab.form = form;
   ab.strikes = 0;
-  const mods = form === 'gold' ? { aspd: T(ab, '1.attack_speed') ?? 0 } : { atkPct: T(ab, '2.atk') ?? 0, moveMul: 1 - (T(ab, '2.move_speed') ?? 0) };
+  const mods =
+    form === 'gold'
+      ? { aspd: T(ab, '1.attack_speed') ?? 0 }
+      : { atkPct: T(ab, '2.atk') ?? 0, moveMul: 1 - (T(ab, '2.move_speed') ?? 0) };
   b.addBuff(echo, { key: 'boss:echoForm', persist: true, visible: true, mods });
   b.fx('phase', { x: echo.x, y: echo.y, id: echo.id, kind: `echo_${form}` });
 }
@@ -874,24 +1230,41 @@ export function echoHit(b, echo) {
       ab.strikes = (ab.strikes ?? 0) + 1;
       if (echo.alive && need > 0 && ab.strikes >= need) setEchoForm(b, echo, ab.form === 'gold' ? 'dark' : 'gold');
     }
-  } finally { ab.pulses.length = 0; ab.pulsing = false; }
+  } finally {
+    ab.pulses.length = 0;
+    ab.pulsing = false;
+  }
 }
 
 function kitEcho(ab, e) {
   const s = ab.sk.Skill;
   return [
     {
-      spawn(b, e2) { setHits(e2, tokenHits(b, e2)); hitCount(b, e2, true); e2.blockWeight = ECHO_BLOCK_WEIGHT; setEchoForm(b, e2, 'dark'); }, // hits × the round's HP (summonMods, tokenHits)
-      taken(c, b, e2) { const s = c.source || c.credit; if (s && s.side === 'ally') echoHit(b, e2); }, // 受到伤害时以自身为中心造成一次范围伤害 (a 无来源 burst too)
+      spawn(b, e2) {
+        setHits(e2, tokenHits(b, e2));
+        hitCount(b, e2, true);
+        e2.blockWeight = ECHO_BLOCK_WEIGHT;
+        setEchoForm(b, e2, 'dark');
+      }, // hits × the round's HP (summonMods, tokenHits)
+      taken(c, b, e2) {
+        const s = c.source || c.credit;
+        if (s && s.side === 'ally') echoHit(b, e2);
+      }, // 受到伤害时以自身为中心造成一次范围伤害 (a 无来源 burst too)
     },
     s && {
-      cd: s.cd, icd: s.icd, sk: s,
-      fire(b, e2) { // 合奏
+      cd: s.cd,
+      icd: s.icd,
+      sk: s,
+      fire(b, e2) {
+        // 合奏
         const gold = e2.mem.ab.form === 'gold';
         const r = gold ? ECHO_ENSEMBLE_RADIUS.gold : ECHO_ENSEMBLE_RADIUS.dark;
-        const ratio = gold ? T(ab, '4.ep_damage_ratio_passion') ?? 0 : T(ab, '4.ep_damage_ratio_depassion') ?? 0;
+        const ratio = gold ? (T(ab, '4.ep_damage_ratio_passion') ?? 0) : (T(ab, '4.ep_damage_ratio_depassion') ?? 0);
         b.fx('explode', { x: e2.x, y: e2.y, r, kind: gold ? 'ensembleGold' : 'ensembleDark' });
-        for (const u of areaAllies(b, e2, e2.x, e2.y, r)) { hurt(b, e2, u, e2.s.atk, 'arts'); elem(b, e2, u, 'apoptosis', e2.s.atk * ratio); }
+        for (const u of areaAllies(b, e2, e2.x, e2.y, r)) {
+          hurt(b, e2, u, e2.s.atk, 'arts');
+          elem(b, e2, u, 'apoptosis', e2.s.atk * ratio);
+        }
       },
     },
   ];
@@ -899,26 +1272,41 @@ function kitEcho(ab, e) {
 
 /** 管 / 弦 core: summon loop, strikes on its own form of 余音, skill. */
 function pipeCore(ab, e, b, tpl, { form, prefix }) {
-  const hi = T(ab, `1.${prefix}_t_1[high_hp].interval`) ?? 40, lo = T(ab, `1.${prefix}_t_1[low_hp].interval`) ?? hi, thr = T(ab, '1.hp_ratio') ?? 0;
+  const hi = T(ab, `1.${prefix}_t_1[high_hp].interval`) ?? 40,
+    lo = T(ab, `1.${prefix}_t_1[low_hp].interval`) ?? hi,
+    thr = T(ab, '1.hp_ratio') ?? 0;
   const key = ab.tS['1.enemy_key'] ?? ECHO_KEY;
-  const P = { acc: 0, atk: Infinity, heldUntil: 0 };   // first strike as soon as an echo of its form exists (engine attack rule)
+  const P = { acc: 0, atk: Infinity, heldUntil: 0 }; // first strike as soon as an echo of its form exists (engine attack rule)
   const summon = (b2, e2) => {
-    const got = branchSpawn(b2, tpl, 'summon_enemy', 0, { mods: summonMods(b2), at: { x: e2.x, y: e2.y }, fallback: () => [b2.spawnEnemy(key, { pos: [e2.y, e2.x], route: toGoal(b2, e2.x, e2.y), mods: summonMods(b2) })].filter(Boolean) });
+    const got = branchSpawn(b2, tpl, 'summon_enemy', 0, {
+      mods: summonMods(b2),
+      at: { x: e2.x, y: e2.y },
+      fallback: () =>
+        [b2.spawnEnemy(key, { pos: [e2.y, e2.x], route: toGoal(b2, e2.x, e2.y), mods: summonMods(b2) })].filter(
+          Boolean,
+        ),
+    });
     for (const u of got) if (u.defId === ECHO_KEY && form === 'gold') setEchoForm(b2, u, 'gold');
     b2.fx('summon', { x: e2.x, y: e2.y, id: e2.id, key, n: got.length });
   };
   return {
-    spawn(b2, e2) { e2.profile.noAttack = true; aspdFloor(b2, e2); },
+    spawn(b2, e2) {
+      e2.profile.noAttack = true;
+      aspdFloor(b2, e2);
+    },
     tick(b2, e2, a, dt) {
       P.acc += dt;
-      if (P.acc >= (e2.hpRatio < thr ? lo : hi)) { P.acc = 0; summon(b2, e2); }
+      if (P.acc >= (e2.hpRatio < thr ? lo : hi)) {
+        P.acc = 0;
+        summon(b2, e2);
+      }
       if (!canCast(e2, false, b2)) return;
       P.atk += dt;
       if (P.atk < e2.s.interval || b2.time < P.heldUntil) return;
-      const t = b2.rng.pick(echoesOf(b2, form));                 // 优先攻击…形态余音
+      const t = b2.rng.pick(echoesOf(b2, form)); // 优先攻击…形态余音
       if (!t) return;
       P.atk = 0;
-      const cast = attackTurnSkill(b2, e2);                       // 裂管之奏 / 断弦之奏 take this attack's turn (DESIGN §35.29)
+      const cast = attackTurnSkill(b2, e2); // 裂管之奏 / 断弦之奏 take this attack's turn (DESIGN §35.29)
       if (cast) {
         // [ASSUMED] a longer clip holds this custom attack loop too (管: 4.167 s clip, 3 s interval; DESIGN §35.54).
         P.heldUntil = b2.time + (cast.clip || 0);
@@ -937,18 +1325,35 @@ function kitPipe(ab, e, b, tpl) {
   return [
     pipeCore(ab, e, b, tpl, { form: 'dark', prefix: 'acduml' }),
     {
-      death(c, b2) { for (const o of b2.aliveEnemies()) if (o.defId === 'enemy_9022_acdumm') b2.kill(o, null); }, // 弦 leaves with 管
+      death(c, b2) {
+        for (const o of b2.aliveEnemies()) if (o.defId === 'enemy_9022_acdumm') b2.kill(o, null);
+      }, // 弦 leaves with 管
     },
     s && {
-      cd: s.cd, icd: s.icd, sk: s, ...atkSkill(e, '1'), cond: (b2) => echoesOf(b2, 'dark').length > 0,
-      fire(b2, e2) { // 【裂管之奏】 three strikes on every dark echo
-        const r = s.bb.range_radius ?? 0, ep = s.bb.ep_damage_ratio ?? 0;
-        for (const echo of echoesOf(b2, 'dark')) for (let k = 0; k < 3; k++) b2.after(k * PIPE_STRIKE_GAP, () => {
-          if (!e2.alive || !echo.alive) return;
-          b2.fx('explode', { x: echo.x, y: echo.y, r, kind: 'pipeStrike' });
-          for (const u of areaAllies(b2, e2, echo.x, echo.y, r)) { hurt(b2, e2, u, e2.s.atk, 'arts'); elem(b2, e2, u, 'apoptosis', e2.s.atk * ep); }
-          echoHit(b2, echo);
-        }, { owner: e2 });
+      cd: s.cd,
+      icd: s.icd,
+      sk: s,
+      ...atkSkill(e, '1'),
+      cond: (b2) => echoesOf(b2, 'dark').length > 0,
+      fire(b2, e2) {
+        // 【裂管之奏】 three strikes on every dark echo
+        const r = s.bb.range_radius ?? 0,
+          ep = s.bb.ep_damage_ratio ?? 0;
+        for (const echo of echoesOf(b2, 'dark'))
+          for (let k = 0; k < 3; k++)
+            b2.after(
+              k * PIPE_STRIKE_GAP,
+              () => {
+                if (!e2.alive || !echo.alive) return;
+                b2.fx('explode', { x: echo.x, y: echo.y, r, kind: 'pipeStrike' });
+                for (const u of areaAllies(b2, e2, echo.x, echo.y, r)) {
+                  hurt(b2, e2, u, e2.s.atk, 'arts');
+                  elem(b2, e2, u, 'apoptosis', e2.s.atk * ep);
+                }
+                echoHit(b2, echo);
+              },
+              { owner: e2 },
+            );
       },
     },
   ];
@@ -958,14 +1363,27 @@ function kitString(ab, e, b, tpl) {
   const s = ab.sk['1'];
   return [
     pipeCore(ab, e, b, tpl, { form: 'gold', prefix: 'acdumm' }),
-    { spawn(b2, e2) { b2.addBuff(e2, { key: 'boss:eternal', persist: true, flags: { invulnerable: true, untargetable: true } }); } }, // 永久无敌
+    {
+      spawn(b2, e2) {
+        b2.addBuff(e2, { key: 'boss:eternal', persist: true, flags: { invulnerable: true, untargetable: true } });
+      },
+    }, // 永久无敌
     s && {
-      cd: s.cd, icd: s.icd, sk: s, ...atkSkill(e, '1'), cond: (b2) => echoesOf(b2, 'gold').length > 0,
-      fire(b2, e2) { // 【断弦之奏】 AoE on every gold echo, which then turns dark
-        const r = s.bb.range_radius ?? 0, ep = s.bb.ep_damage_ratio ?? 0;
+      cd: s.cd,
+      icd: s.icd,
+      sk: s,
+      ...atkSkill(e, '1'),
+      cond: (b2) => echoesOf(b2, 'gold').length > 0,
+      fire(b2, e2) {
+        // 【断弦之奏】 AoE on every gold echo, which then turns dark
+        const r = s.bb.range_radius ?? 0,
+          ep = s.bb.ep_damage_ratio ?? 0;
         for (const echo of echoesOf(b2, 'gold')) {
           b2.fx('explode', { x: echo.x, y: echo.y, r, kind: 'stringStrike' });
-          for (const u of areaAllies(b2, e2, echo.x, echo.y, r)) { hurt(b2, e2, u, e2.s.atk, 'arts'); elem(b2, e2, u, 'apoptosis', e2.s.atk * ep); }
+          for (const u of areaAllies(b2, e2, echo.x, echo.y, r)) {
+            hurt(b2, e2, u, e2.s.atk, 'arts');
+            elem(b2, e2, u, 'apoptosis', e2.s.atk * ep);
+          }
           setEchoForm(b2, echo, 'dark');
         }
       },
@@ -978,7 +1396,11 @@ function kitString(ab, e, b, tpl) {
 
 function kitQuintus(ab, e, b, tpl) {
   const P = { stage: 0, t0: null, stageAt: null, tent: 0 };
-  const stageSkills = [['Tidewater', 'Rockfall', 'SummonTentac'], ['TidewaterG1', 'RockfallG1', 'SummonTentacG1'], ['TidewaterG2', 'RockfallG2', 'SummonTentacG2', 'Doom']];
+  const stageSkills = [
+    ['Tidewater', 'Rockfall', 'SummonTentac'],
+    ['TidewaterG1', 'RockfallG1', 'SummonTentacG1'],
+    ['TidewaterG2', 'RockfallG2', 'SummonTentacG2', 'Doom'],
+  ];
   const skills = [];
   const atkRatio = T(ab, 'epdamage.attack@ep_damage_ratio') ?? 0;
   // 【大潮】 / 【崩坍】 are attack-class (prefab ability MeleeAttack like the Attack; PRTS 「触发索敌和普通攻击相同」): they take the
@@ -1002,33 +1424,59 @@ function kitQuintus(ab, e, b, tpl) {
     const kind = name.replace(/G\d$/, '');
     const phases = kind === 'SummonTentac' ? tentLeft(s) : Infinity;
     const a = {
-      cd: s.cd, icd: s.icd, sk: s, stage, atk: true, own: !QUINTUS_ATTACK_SKILLS.has(kind), clip: QUINTUS_CLIP[kind] ?? 0,
-      cond: () => P.stage === stage && P.tent < phases, fire: (b2, e2) => QUINTUS[kind](b2, e2, s, P, tpl),
+      cd: s.cd,
+      icd: s.icd,
+      sk: s,
+      stage,
+      atk: true,
+      own: !QUINTUS_ATTACK_SKILLS.has(kind),
+      clip: QUINTUS_CLIP[kind] ?? 0,
+      cond: () => P.stage === stage && P.tent < phases,
+      fire: (b2, e2) => QUINTUS[kind](b2, e2, s, P, tpl),
     };
     skills.push(a);
     return a;
   };
-  const list = [{
-    spawn(b2, e2) { P.t0 = b2.time; P.stageAt = b2.time; e2.profile.maxTargets = 2; },
-    before(c, b2, e2) { // 同时攻击防御最高的两个单位
-      const l = targetsNear(b2, e2, e2.base.rangeRadius || 99).sort((p, q) => q.s.def - p.s.def || aggroCmp(p, q));
-      if (l.length) c.targets = l.slice(0, 2);
+  const list = [
+    {
+      spawn(b2, e2) {
+        P.t0 = b2.time;
+        P.stageAt = b2.time;
+        e2.profile.maxTargets = 2;
+      },
+      before(c, b2, e2) {
+        // 同时攻击防御最高的两个单位
+        const l = targetsNear(b2, e2, e2.base.rangeRadius || 99).sort((p, q) => q.s.def - p.s.def || aggroCmp(p, q));
+        if (l.length) c.targets = l.slice(0, 2);
+      },
+      dealt(c, b2, e2) {
+        elem(b2, e2, c.target, 'neural', e2.s.atk * atkRatio);
+      },
+      iv: 0.25,
+      tick(b2, e2) {
+        const lost = 1 - e2.hpRatio;
+        if (
+          P.stage === 0 &&
+          (lost >= (T(ab, 'growup1.hp_ratio') ?? 1) || b2.time - P.t0 >= (T(ab, 'growup1.interval') ?? Infinity))
+        )
+          grow(b2, e2, 1);
+        else if (
+          P.stage === 1 &&
+          (lost >= 2 * (T(ab, 'growup2.hp_ratio') ?? 1) ||
+            b2.time - P.stageAt >= (T(ab, 'growup2.interval') ?? Infinity))
+        )
+          grow(b2, e2, 2);
+      },
     },
-    dealt(c, b2, e2) { elem(b2, e2, c.target, 'neural', e2.s.atk * atkRatio); },
-    iv: 0.25,
-    tick(b2, e2) {
-      const lost = 1 - e2.hpRatio;
-      if (P.stage === 0 && (lost >= (T(ab, 'growup1.hp_ratio') ?? 1) || b2.time - P.t0 >= (T(ab, 'growup1.interval') ?? Infinity))) grow(b2, e2, 1);
-      else if (P.stage === 1 && (lost >= 2 * (T(ab, 'growup2.hp_ratio') ?? 1) || b2.time - P.stageAt >= (T(ab, 'growup2.interval') ?? Infinity))) grow(b2, e2, 2);
-    },
-  }];
+  ];
   const grow = (b2, e2, n) => {
-    P.stage = n; P.stageAt = b2.time;
+    P.stage = n;
+    P.stageAt = b2.time;
     // one form's bonus at a time (the key is shared): the official AtkUp1 / AtkUp2 are mode-scoped talents (G1 / G2),
     // so the third form is +70 %, not 40 + 70 (arknights.wiki.gg's +110 %, unsourced) [ASSUMED: inferred from where the
     // talents sit; footage of the third-form panel ATK at base × 2.1 would make it one key per form; DESIGN §35.19]
     b2.addBuff(e2, { key: 'boss:grow', persist: true, visible: true, mods: { atkPct: T(ab, `atkup${n}.atk`) ?? 0 } });
-    for (const a of skills) if (a.stage === n) a.left = a.icd;   // the new form's skills start from their initial cooldown
+    for (const a of skills) if (a.stage === n) a.left = a.icd; // the new form's skills start from their initial cooldown
     b2.fx('grow', { x: e2.x, y: e2.y, id: e2.id, stage: n });
   };
   stageSkills.forEach((names, i) => names.forEach((n) => list.push(mk(n, i))));
@@ -1051,36 +1499,64 @@ const QUINTUS_ATTACK_SKILLS = new Set(['Tidewater', 'Rockfall']);
 export const QUINTUS_CLIP = Object.freeze({ Tidewater: 1.667, Rockfall: 3, SummonTentac: 2, Doom: 4.467 });
 
 const QUINTUS = {
-  Tidewater(b, e, s) { // 【大潮】 "对场上所有我方单位…": every operator it can select (fieldAllies): arts + neural
+  Tidewater(b, e, s) {
+    // 【大潮】 "对场上所有我方单位…": every operator it can select (fieldAllies): arts + neural
     b.fx('tide', { x: e.x, y: e.y, id: e.id });
-    for (const u of fieldAllies(b, e)) { hurt(b, e, u, e.s.atk * (s.bb.atk_scale ?? 0), 'arts'); elem(b, e, u, 'neural', e.s.atk * (s.bb.ep_damage_ratio ?? 0)); }
-  },
-  Rockfall(b, e, s, P) { // 【崩坍】 delayed strikes on the N highest-DEF units
-    const n = ROCKFALL_TARGETS[Math.min(P.stage, ROCKFALL_TARGETS.length - 1)];
-    const ts = allTargets(b, e).sort((p, q) => q.s.def - p.s.def || aggroCmp(p, q)).slice(0, n);
-    for (const t of ts) {
-      b.fx('rockfall', { x: t.x, y: t.y, id: t.id, dur: ROCKFALL_DELAY });
-      b.after(ROCKFALL_DELAY, () => { if (e.alive && t.alive) hurt(b, e, t, e.s.atk * (s.bb.atk_scale ?? 0), 'phys'); }, { owner: e });
+    for (const u of fieldAllies(b, e)) {
+      hurt(b, e, u, e.s.atk * (s.bb.atk_scale ?? 0), 'arts');
+      elem(b, e, u, 'neural', e.s.atk * (s.bb.ep_damage_ratio ?? 0));
     }
   },
-  SummonTentac(b, e, s, P, tpl) { // 【断裂生殖】 tentacles at the template devices (phase i on the i-th cast)
+  Rockfall(b, e, s, P) {
+    // 【崩坍】 delayed strikes on the N highest-DEF units
+    const n = ROCKFALL_TARGETS[Math.min(P.stage, ROCKFALL_TARGETS.length - 1)];
+    const ts = allTargets(b, e)
+      .sort((p, q) => q.s.def - p.s.def || aggroCmp(p, q))
+      .slice(0, n);
+    for (const t of ts) {
+      b.fx('rockfall', { x: t.x, y: t.y, id: t.id, dur: ROCKFALL_DELAY });
+      b.after(
+        ROCKFALL_DELAY,
+        () => {
+          if (e.alive && t.alive) hurt(b, e, t, e.s.atk * (s.bb.atk_scale ?? 0), 'phys');
+        },
+        { owner: e },
+      );
+    }
+  },
+  SummonTentac(b, e, s, P, tpl) {
+    // 【断裂生殖】 tentacles at the template devices (phase i on the i-th cast)
     const br = tpl && tpl.branches && tpl.branches[s.bs.branch_id ?? 'dslily_dstnta'];
     let spots = [];
     if (Array.isArray(br) && br.length) {
       const phase = br[Math.min(P.tent, br.length - 1)] || [];
-      const devs = (tpl.devices || []);
-      for (const a of phase) { const d = devs.find((x) => x.alias === a.key); if (d && d.pos) spots.push(d.pos); }
+      const devs = tpl.devices || [];
+      for (const a of phase) {
+        const d = devs.find((x) => x.alias === a.key);
+        if (d && d.pos) spots.push(d.pos);
+      }
     }
-    if (!spots.length) { const t = b.rng.pick(allTargets(b, e)); if (t) spots = [[t.tileR, t.tileC]]; }
+    if (!spots.length) {
+      const t = b.rng.pick(allTargets(b, e));
+      if (t) spots = [[t.tileR, t.tileC]];
+    }
     P.tent++;
     for (const [r, c] of spots) {
       b.fx('tentacle', { x: c, y: r, r: TENTACLE_RADIUS, dur: TENTACLE_STUN });
-      for (const u of areaAllies(b, e, c, r, TENTACLE_RADIUS)) b.applyStatus(u, 'stun', { duration: TENTACLE_STUN, source: e });
+      for (const u of areaAllies(b, e, c, r, TENTACLE_RADIUS))
+        b.applyStatus(u, 'stun', { duration: TENTACLE_STUN, source: e });
     }
   },
-  Doom(b, e, s) { // 【物种爆发】
+  Doom(b, e, s) {
+    // 【物种爆发】
     b.fx('telegraph', { x: e.x, y: e.y, r: 99, dur: DOOM_DELAY, kind: 'speciesBurst', id: e.id });
-    b.after(DOOM_DELAY, () => { if (e.alive) lpLoss(b, Math.abs(s.bb.value ?? 0), 'speciesBurst', e); }, { owner: e });
+    b.after(
+      DOOM_DELAY,
+      () => {
+        if (e.alive) lpLoss(b, Math.abs(s.bb.value ?? 0), 'speciesBurst', e);
+      },
+      { owner: e },
+    );
   },
 };
 
@@ -1088,19 +1564,26 @@ const QUINTUS = {
 // 卢西恩，“猩红血钻” (boss_5) + 不祥幻影
 
 function lucienCore(ab, e) {
-  const pen = T(ab, 'penetrate.def_penetrate') ?? 0, prob = T(ab, 'evade.prob') ?? 0, epr = T(ab, 'combat.attack@ep_damage_ratio') ?? 0;
+  const pen = T(ab, 'penetrate.def_penetrate') ?? 0,
+    prob = T(ab, 'evade.prob') ?? 0,
+    epr = T(ab, 'combat.attack@ep_damage_ratio') ?? 0;
   const s = ab.sk.aoe;
   return [
     {
-      spawn(b, e2) { if (pen > 0) b.addBuff(e2, { key: 'boss:pierce', persist: true, mods: { defIgnorePct: pen } }); },
-      tick(b, e2, a) { // 未被阻挡时有几率闪避物理与法术攻击
+      spawn(b, e2) {
+        if (pen > 0) b.addBuff(e2, { key: 'boss:pierce', persist: true, mods: { defIgnorePct: pen } });
+      },
+      tick(b, e2, a) {
+        // 未被阻挡时有几率闪避物理与法术攻击
         const on = !e2.blockedBy && prob > 0;
         if (on === a.on) return;
         a.on = on;
         if (on) b.addBuff(e2, { key: 'boss:evade', persist: true, mods: { dodgePhys: prob, dodgeArts: prob } });
         else b.removeBuff(e2, 'boss:evade');
       },
-      dealt(c, b, e2) { elem(b, e2, c.target, 'neural', e2.s.atk * epr); },
+      dealt(c, b, e2) {
+        elem(b, e2, c.target, 'neural', e2.s.atk * epr);
+      },
     },
     s && {
       // cast with a target in the radius (PRTS 技能 "需要目标"; 不祥幻影 "仅在半径2范围内存在我方单位时触发"): the trigger
@@ -1108,11 +1591,19 @@ function lucienCore(ab, e) {
       // leader (对地规避 — counting her spent the skill on nobody, §21.22), nor does an unblocking 隐匿 or 迷彩 one count.
       // In the attack's turn: a swing's (blocked) or, with that selector of its own (`own`), the ready attack of an
       // unblocked one (enemies.js onTick; DESIGN §35.29)
-      cd: s.cd, icd: s.icd, sk: s, ...atkSkill(e, 'aoe'), own: true, cond: (b) => targetsNear(b, e, LUCIEN_AOE_RADIUS).length > 0,
+      cd: s.cd,
+      icd: s.icd,
+      sk: s,
+      ...atkSkill(e, 'aoe'),
+      own: true,
+      cond: (b) => targetsNear(b, e, LUCIEN_AOE_RADIUS).length > 0,
       fire(b, e2) {
         // "该技能伤害无视迷彩": an area selection (areaAllies) — a 迷彩 operator is hit, an unblocking 隐匿 one not
         b.fx('explode', { x: e2.x, y: e2.y, r: LUCIEN_AOE_RADIUS, kind: 'crimsonAoe' });
-        for (const u of areaAllies(b, e2, e2.x, e2.y, LUCIEN_AOE_RADIUS)) { hurt(b, e2, u, e2.s.atk * (s.bb.atk_scale ?? 0), 'phys'); elem(b, e2, u, 'neural', e2.s.atk * (s.bb.ep_damage_ratio ?? 0)); }
+        for (const u of areaAllies(b, e2, e2.x, e2.y, LUCIEN_AOE_RADIUS)) {
+          hurt(b, e2, u, e2.s.atk * (s.bb.atk_scale ?? 0), 'phys');
+          elem(b, e2, u, 'neural', e2.s.atk * (s.bb.ep_damage_ratio ?? 0));
+        }
       },
     },
   ];
@@ -1120,64 +1611,113 @@ function lucienCore(ab, e) {
 
 function kitLucien(ab, e) {
   const s = ab.sk.blink;
-  return [...lucienCore(ab, e), s && {
-    cd: s.cd, icd: s.icd, sk: s, cond: () => !!e.blockedBy,
-    fire(b, e2) { // blink past the blocker, leaving a 不祥幻影 on its path
-      const route = remainingRoute(e2);
-      const from = blinkForward(b, e2, s.bb.dist ?? 1.5);
-      if (!from) return;
-      const ph = b.spawnEnemy(PHANTOM_KEY, { pos: [from.y, from.x], route, ownerPlayerId: e2.ownerId, sourcePlayerId: e2.sourcePlayerId, mods: summonMods(b) });
-      if (ph) b.fx('summon', { x: from.x, y: from.y, id: e2.id, key: PHANTOM_KEY, n: 1 });
+  return [
+    ...lucienCore(ab, e),
+    s && {
+      cd: s.cd,
+      icd: s.icd,
+      sk: s,
+      cond: () => !!e.blockedBy,
+      fire(b, e2) {
+        // blink past the blocker, leaving a 不祥幻影 on its path
+        const route = remainingRoute(e2);
+        const from = blinkForward(b, e2, s.bb.dist ?? 1.5);
+        if (!from) return;
+        const ph = b.spawnEnemy(PHANTOM_KEY, {
+          pos: [from.y, from.x],
+          route,
+          ownerPlayerId: e2.ownerId,
+          sourcePlayerId: e2.sourcePlayerId,
+          mods: summonMods(b),
+        });
+        if (ph) b.fx('summon', { x: from.x, y: from.y, id: e2.id, key: PHANTOM_KEY, n: 1 });
+      },
     },
-  }];
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // 阿利斯泰尔，帝国余晖 (boss_6)
 
 function kitLion(ab, e, b) {
-  const eq = ab.sk.equip, eqA = ab.sk.equipA, st = ab.sk.store, stA = ab.sk.storeA, su = ab.sk.Suicide;
+  const eq = ab.sk.equip,
+    eqA = ab.sk.equipA,
+    st = ab.sk.store,
+    stA = ab.sk.storeA,
+    su = ab.sk.Suicide;
   const P = { sp: 0, adv: false, nextAnim: null, wand: false };
   const wandDef = b.data.getEnemy('enemy_10030_vtwand');
-  const disarm = wandDef && wandDef.talent ? wandDef.talent['1.disarmed_duration'] ?? 0 : 0;
+  const disarm = wandDef && wandDef.talent ? (wandDef.talent['1.disarmed_duration'] ?? 0) : 0;
   const range = () => e.base.rangeRadius || 3.4;
   const cost = eq ? (eq.sp > 0 ? eq.sp : 25) : Infinity;
   /** Equipment lying on this field, oldest first. */
-  const equipment = (b2) => b2.enemies.filter((q) => q.alive && EQUIP_KEYS.includes(q.defId)).sort((p, q) => p.spawnSeq - q.spawnSeq);
-  const decree = (b2, e2) => { // 【王权号令】 plus-shaped strike + random equipment
+  const equipment = (b2) =>
+    b2.enemies.filter((q) => q.alive && EQUIP_KEYS.includes(q.defId)).sort((p, q) => p.spawnSeq - q.spawnSeq);
+  const decree = (b2, e2) => {
+    // 【王权号令】 plus-shaped strike + random equipment
     const sk = P.adv && eqA ? eqA : eq;
     const t = b2.rng.pick(targetsNear(b2, e2, range()));
     if (!t) return false;
-    castSlot(b2, e2, sk, ATTACK_SKILL_CLIP[e2.defId]?.equip ?? 0);   // 【王权号令】: equip / equipA, an attack-turn clip (§35.57)
-    const r0 = t.tileR, c0 = t.tileC;
-    const tiles = [[r0, c0], [r0 + 1, c0], [r0 - 1, c0], [r0, c0 + 1], [r0, c0 - 1]];
+    castSlot(b2, e2, sk, ATTACK_SKILL_CLIP[e2.defId]?.equip ?? 0); // 【王权号令】: equip / equipA, an attack-turn clip (§35.57)
+    const r0 = t.tileR,
+      c0 = t.tileC;
+    const tiles = [
+      [r0, c0],
+      [r0 + 1, c0],
+      [r0 - 1, c0],
+      [r0, c0 + 1],
+      [r0, c0 - 1],
+    ];
     b2.fx('telegraph', { x: c0, y: r0, r: 1, kind: 'royalDecree', tiles: 'plus', id: e2.id });
-    for (const u of areaAlliesInTiles(b2, e2, r0, c0, 'plus', 1)) hurt(b2, e2, u, e2.s.atk * ((sk && sk.bb.atk_scale) || 0), 'phys');
+    for (const u of areaAlliesInTiles(b2, e2, r0, c0, 'plus', 1))
+      hurt(b2, e2, u, e2.s.atk * ((sk && sk.bb.atk_scale) || 0), 'phys');
     const taken = equipment(b2);
-    const free = tiles.filter(([r, c]) => b2.grid.inRect(r, c) && b2.grid.isLow(r, c) && b2.grid.groundPassable(r, c) && !b2.unitAt(r, c)
-      && !taken.some((q) => Math.round(q.y) === r && Math.round(q.x) === c));
+    const free = tiles.filter(
+      ([r, c]) =>
+        b2.grid.inRect(r, c) &&
+        b2.grid.isLow(r, c) &&
+        b2.grid.groundPassable(r, c) &&
+        !b2.unitAt(r, c) &&
+        !taken.some((q) => Math.round(q.y) === r && Math.round(q.x) === c),
+    );
     const spot = b2.rng.pick(free);
     if (spot) {
       const key = b2.rng.pick(EQUIP_KEYS);
-      const q = b2.spawnEnemy(key, { pos: spot, route: { motion: 'FLY', start: spot, end: spot, steps: [{ t: 'wait', s: 99999 }] }, tag: 'part', countInTotal: false, ownerPlayerId: e2.ownerId });
+      const q = b2.spawnEnemy(key, {
+        pos: spot,
+        route: { motion: 'FLY', start: spot, end: spot, steps: [{ t: 'wait', s: 99999 }] },
+        tag: 'part',
+        countInTotal: false,
+        ownerPlayerId: e2.ownerId,
+      });
       if (q) b2.fx('equip', { x: spot[1], y: spot[0], id: q.id, key });
     }
     return true;
   };
-  const animate = (b2, e2) => { // 【莫非王土】 the latest equipment (2 at ≤50 %)
-    const n = P.adv && stA ? stA.bb.max_target ?? 2 : 1;
+  const animate = (b2, e2) => {
+    // 【莫非王土】 the latest equipment (2 at ≤50 %)
+    const n = P.adv && stA ? (stA.bb.max_target ?? 2) : 1;
     const sk = P.adv && stA ? stA : st;
-    castSlot(b2, e2, sk);   // store / storeA (display only)
+    castSlot(b2, e2, sk); // store / storeA (display only)
     for (const q of equipment(b2).slice(-n)) {
       if (q.defId === 'enemy_10028_vtswd') {
         const t = b2.rng.pick(targetsNear(b2, e2, range()));
-        if (t) { b2.fx('sword', { x: q.x, y: q.y, from: q.id, to: t.id }); hurt(b2, e2, t, e2.s.atk * ((sk && sk.bb.atk_scale) || 0), 'phys'); }
+        if (t) {
+          b2.fx('sword', { x: q.x, y: q.y, from: q.id, to: t.id });
+          hurt(b2, e2, t, e2.s.atk * ((sk && sk.bb.atk_scale) || 0), 'phys');
+        }
       } else if (q.defId === 'enemy_10029_vtshld') {
         const side = Math.sign(q.x - e2.x) || -1;
-        b2.addBuff(e2, { key: 'boss:vest', shield: (sk && sk.bb.dynamic) || 0, persist: true, visible: true, data: { side, cut: (sk && sk.bb.damage_resistance) || 0 } });
+        b2.addBuff(e2, {
+          key: 'boss:vest',
+          shield: (sk && sk.bb.dynamic) || 0,
+          persist: true,
+          visible: true,
+          data: { side, cut: (sk && sk.bb.damage_resistance) || 0 },
+        });
         b2.fx('vest', { x: e2.x, y: e2.y, id: e2.id, side });
       } else if (q.defId === 'enemy_10030_vtwand') {
-        P.wand = true;   // [substitute for 黄金回响]: next attack becomes arts and disarms its target
+        P.wand = true; // [substitute for 黄金回响]: next attack becomes arts and disarms its target
         b2.fx('equip', { x: q.x, y: q.y, id: q.id, key: q.defId, kind: 'wand' });
       }
       b2.kill(q, null);
@@ -1186,36 +1726,65 @@ function kitLion(ab, e, b) {
   return [
     {
       tick(b2, e2, a, dt) {
-        if (!P.adv && e2.hpRatio <= (T(ab, 'advance.hp_ratio') ?? 0)) { // ≤50 %: DEF +100 %, RES +45, animate two
+        if (!P.adv && e2.hpRatio <= (T(ab, 'advance.hp_ratio') ?? 0)) {
+          // ≤50 %: DEF +100 %, RES +45, animate two
           P.adv = true;
-          b2.addBuff(e2, { key: 'boss:advance', persist: true, visible: true, mods: { defPct: T(ab, 'advance.def') ?? 0, resFlat: T(ab, 'advance.magic_resistance') ?? 0 } });
+          b2.addBuff(e2, {
+            key: 'boss:advance',
+            persist: true,
+            visible: true,
+            mods: { defPct: T(ab, 'advance.def') ?? 0, resFlat: T(ab, 'advance.magic_resistance') ?? 0 },
+          });
           b2.fx('phase', { x: e2.x, y: e2.y, id: e2.id, kind: 'lionAdvance' });
         }
         if (!canCast(e2, false, b2)) return;
         P.sp += dt * ENEMY_SP_PER_SEC;
         // 【莫非王土】: ANIMATE_DELAY s after equipment first lies on the field, then once per 王权号令 cycle
         const has = equipment(b2).length > 0;
-        if (!has) { P.nextAnim = null; return; }
+        if (!has) {
+          P.nextAnim = null;
+          return;
+        }
         if (P.nextAnim == null) P.nextAnim = b2.time + ANIMATE_DELAY;
-        if (b2.time >= P.nextAnim) { animate(b2, e2); P.nextAnim = b2.time + (Number.isFinite(cost) ? cost : ANIMATE_DELAY); }
+        if (b2.time >= P.nextAnim) {
+          animate(b2, e2);
+          P.nextAnim = b2.time + (Number.isFinite(cost) ? cost : ANIMATE_DELAY);
+        }
       },
-      hitIn(c, b2, e2) { // vest: damage from its side ×(1 − damage_resistance) while the barrier holds
+      hitIn(c, b2, e2) {
+        // vest: damage from its side ×(1 − damage_resistance) while the barrier holds
         const v = e2.findBuff('boss:vest');
         if (v && v.shield > 0 && c.source && Math.sign(c.source.x - e2.x) === v.data.side) c.dmg.mul *= 1 - v.data.cut;
       },
-      hitOut(c, b2, e2) { if (P.wand && c.dmg.isAttack) c.dmg.type = 'arts'; },
-      dealt(c, b2, e2) { if (!P.wand) return; P.wand = false; if (disarm > 0) b2.applyStatus(c.target, 'disarm', { duration: disarm, source: e2 }); },
+      hitOut(c, b2, e2) {
+        if (P.wand && c.dmg.isAttack) c.dmg.type = 'arts';
+      },
+      dealt(c, b2, e2) {
+        if (!P.wand) return;
+        P.wand = false;
+        if (disarm > 0) b2.applyStatus(c.target, 'disarm', { duration: disarm, source: e2 });
+      },
     },
     // 【王权号令】 (equip / equipA, RangedAttack, priority 1): with its SP full, cast in the attack's turn (DESIGN §35.29;
     // until 0.3.2 at once, on top of the attacks); the SP restarts at the cast
     eq && {
-      cd: 0, icd: 0, pr: eq.pr ?? 0, atk: true, clip: ATTACK_SKILL_CLIP[e.defId]?.equip ?? 0,
+      cd: 0,
+      icd: 0,
+      pr: eq.pr ?? 0,
+      atk: true,
+      clip: ATTACK_SKILL_CLIP[e.defId]?.equip ?? 0,
       cond: (b2, e2) => P.sp >= cost && targetsNear(b2, e2, range()).length > 0,
-      fire(b2, e2) { if (decree(b2, e2)) P.sp = 0; },
+      fire(b2, e2) {
+        if (decree(b2, e2)) P.sp = 0;
+      },
     },
     su && {
-      cd: su.cd, icd: su.icd, sk: su, ...atkSkill(e, 'Suicide'),
-      fire(b2, e2) { // 【斥退】 "对场上所有我方单位…": every operator it can select (fieldAllies)
+      cd: su.cd,
+      icd: su.icd,
+      sk: su,
+      ...atkSkill(e, 'Suicide'),
+      fire(b2, e2) {
+        // 【斥退】 "对场上所有我方单位…": every operator it can select (fieldAllies)
         b2.fx('telegraph', { x: e2.x, y: e2.y, r: 99, kind: 'repel', id: e2.id });
         for (const u of fieldAllies(b2, e2)) hurt(b2, e2, u, e2.s.atk * (su.bb.atk_scale ?? 0), 'arts');
         lpLoss(b2, Math.abs(su.bb.value ?? 0), 'repel', e2);
@@ -1225,7 +1794,17 @@ function kitLion(ab, e, b) {
 }
 
 function kitEquip() {
-  return [{ spawn(b, e) { b.addBuff(e, { key: 'boss:equip', persist: true, flags: { invulnerable: true, untargetable: true, noMove: true } }); } }];
+  return [
+    {
+      spawn(b, e) {
+        b.addBuff(e, {
+          key: 'boss:equip',
+          persist: true,
+          flags: { invulnerable: true, untargetable: true, noMove: true },
+        });
+      },
+    },
+  ];
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1233,16 +1812,26 @@ function kitEquip() {
 
 function kitDeer(ab, e) {
   const dr = T(ab, 'Madness.damage_resistance') ?? 0;
-  const atkN = T(ab, 'Madness.enemy_smdeer_mad[attack].max_cnt') ?? 1, skN = T(ab, 'Madness.enemy_smdeer_mad[skill].max_target') ?? 1;
-  const lasso = ab.sk.Lasso, doom = ab.sk.Doom;
-  const P = { low: false, acc: Infinity, heldUntil: 0 };   // like engine attacks, the first 冰凌 comes as soon as it has a target
+  const atkN = T(ab, 'Madness.enemy_smdeer_mad[attack].max_cnt') ?? 1,
+    skN = T(ab, 'Madness.enemy_smdeer_mad[skill].max_target') ?? 1;
+  const lasso = ab.sk.Lasso,
+    doom = ab.sk.Doom;
+  const P = { low: false, acc: Infinity, heldUntil: 0 }; // like engine attacks, the first 冰凌 comes as soon as it has a target
   return [
     {
-      spawn(b, e2) { e2.profile.noAttack = true; },
+      spawn(b, e2) {
+        e2.profile.noAttack = true;
+      },
       tick(b, e2, a, dt) {
-        if (!P.low && e2.hpRatio < 0.5) { // <50 %: damage taken reduced, extra targets
+        if (!P.low && e2.hpRatio < 0.5) {
+          // <50 %: damage taken reduced, extra targets
           P.low = true;
-          b.addBuff(e2, { key: 'boss:madness', persist: true, visible: true, mods: { physTakenMul: 1 - dr, artsTakenMul: 1 - dr } }); // 物理和法术伤害降低
+          b.addBuff(e2, {
+            key: 'boss:madness',
+            persist: true,
+            visible: true,
+            mods: { physTakenMul: 1 - dr, artsTakenMul: 1 - dr },
+          }); // 物理和法术伤害降低
           b.fx('phase', { x: e2.x, y: e2.y, id: e2.id, kind: 'deerMadness' });
         }
         if (!canCast(e2, false, b)) return;
@@ -1251,15 +1840,19 @@ function kitDeer(ab, e) {
         const cands = fairOrder(b, e2, allTargets(b, e2), P);
         if (!cands.length) return;
         P.acc = 0;
-        const cast = attackTurnSkill(b, e2);                        // 自然涌动 / Doom take this attack's turn (DESIGN §35.29)
+        const cast = attackTurnSkill(b, e2); // 自然涌动 / Doom take this attack's turn (DESIGN §35.29)
         if (cast) {
           // [ASSUMED] no 冰凌 inside its skill clip even with a shortened interval (DESIGN §35.54).
           P.heldUntil = b.time + (cast.clip || 0);
           return;
         }
         const cols = [];
-        for (const t of cands) { if (!cols.includes(t.tileC)) cols.push(t.tileC); if (cols.length >= (P.low ? atkN : 1)) break; }
-        for (const c of cols) { // 【冰凌】 its normal attack: the whole column (an area selection: no unblocking 隐匿 operator)
+        for (const t of cands) {
+          if (!cols.includes(t.tileC)) cols.push(t.tileC);
+          if (cols.length >= (P.low ? atkN : 1)) break;
+        }
+        for (const c of cols) {
+          // 【冰凌】 its normal attack: the whole column (an area selection: no unblocking 隐匿 operator)
           const hit = b.allies().filter((u) => u.tileC === c && areaSelectable(e2, u));
           b.fx('column', { x: c, y: e2.y, c, id: e2.id });
           for (const u of hit) b.dealDamage(e2, u, { amount: e2.s.atk, type: 'phys', isAttack: true });
@@ -1269,20 +1862,40 @@ function kitDeer(ab, e) {
       },
     },
     lasso && {
-      cd: lasso.cd, icd: lasso.icd, sk: lasso, ...atkSkill(e, 'Lasso'), cond: (b) => allTargets(b, e).length > 0,
-      fire(b, e2) { // 【自然涌动】 stun + arts per second
+      cd: lasso.cd,
+      icd: lasso.icd,
+      sk: lasso,
+      ...atkSkill(e, 'Lasso'),
+      cond: (b) => allTargets(b, e).length > 0,
+      fire(b, e2) {
+        // 【自然涌动】 stun + arts per second
         const n = P.low ? skN : (lasso.bb.max_target ?? 1);
         const dur = lasso.bb.projectile_life_time ?? 0;
         for (const t of fairOrder(b, e2, allTargets(b, e2), P).slice(0, n)) {
           b.fx('beam', { x: e2.x, y: e2.y, from: e2.id, to: t.id, kind: 'naturalSurge', dur });
           b.applyStatus(t, 'stun', { duration: dur, source: e2 });
-          b.addBuff(t, { key: 'boss:surge', duration: dur, interval: 1, visible: true,
-            onTick: ({ battle, unit }) => battle.dealDamage(e2, unit, { amount: e2.s.atk * (lasso.bb.atk_scale ?? 0), type: 'arts', canDodge: false, ignoreSelect: true, tags: ['enemyAbility'] }) });
+          b.addBuff(t, {
+            key: 'boss:surge',
+            duration: dur,
+            interval: 1,
+            visible: true,
+            onTick: ({ battle, unit }) =>
+              battle.dealDamage(e2, unit, {
+                amount: e2.s.atk * (lasso.bb.atk_scale ?? 0),
+                type: 'arts',
+                canDodge: false,
+                ignoreSelect: true,
+                tags: ['enemyAbility'],
+              }),
+          });
         }
       },
     },
     doom && {
-      cd: doom.cd, icd: doom.icd, sk: doom, ...atkSkill(e, 'Doom'),
+      cd: doom.cd,
+      icd: doom.icd,
+      sk: doom,
+      ...atkSkill(e, 'Doom'),
       fire(b, e2) {
         b.fx('telegraph', { x: e2.x, y: e2.y, r: 99, kind: 'samiDoom', id: e2.id });
         for (const u of fieldAllies(b, e2)) hurt(b, e2, u, e2.s.atk * (doom.bb.atk_scale ?? 0), 'arts');
@@ -1295,27 +1908,27 @@ function kitDeer(ab, e) {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const BOSS_KITS = Object.freeze({
-  enemy_9013_acstmk: kitHelm,          // boss_1 假想敌：胄
-  enemy_9013_acstmk_2: kitHelm,        // boss_8 假想敌：胄 (隐秘核心)
-  enemy_9014_acstma: kitBlade,         // “斩胄之剑”
-  enemy_9015_acstmb: kitBlade,         // “破胄之锤”
-  enemy_9016_acstmr: kitShell,         // 刺胄之弹
-  enemy_9017_achunt: kitGun,           // boss_2 假想敌：铳
-  enemy_9017_achunt_2: kitGun,         // boss_9 假想敌：铳 (隐秘核心)
-  enemy_9018_actrpa: kitSpring,        // “碎铳之簧” 法术护盾
-  enemy_9019_actrpb: kitSpring,        // “碎铳之簧” 元素护盾
-  enemy_9020_actrpc: kitSpring,        // “碎铳之簧” 频次护盾
-  enemy_9021_acduml: kitPipe,          // boss_3 假想敌：管
-  enemy_9021_acduml_2: kitPipe,        // boss_10 假想敌：管 (隐秘核心)
-  enemy_9022_acdumm: kitString,        // 假想敌：弦
-  enemy_9023_acdums: kitEcho,          // “余音”
-  enemy_1521_dslily: kitQuintus,       // boss_4 盐风主教昆图斯
-  enemy_2016_csphtm: kitLucien,        // boss_5 卢西恩，“猩红血钻”
-  enemy_2017_csphts: lucienCore,       // 不祥幻影
-  enemy_9032_aclionk: kitLion,         // boss_6 阿利斯泰尔，帝国余晖
-  enemy_10028_vtswd: kitEquip,         // 未装配刀片 (inert until animated)
-  enemy_10029_vtshld: kitEquip,        // 防护背心
-  enemy_10030_vtwand: kitEquip,        // 冲击式施术单元
-  enemy_9033_acdeer: kitDeer,          // boss_7 “萨米的意志”
+  enemy_9013_acstmk: kitHelm, // boss_1 假想敌：胄
+  enemy_9013_acstmk_2: kitHelm, // boss_8 假想敌：胄 (隐秘核心)
+  enemy_9014_acstma: kitBlade, // “斩胄之剑”
+  enemy_9015_acstmb: kitBlade, // “破胄之锤”
+  enemy_9016_acstmr: kitShell, // 刺胄之弹
+  enemy_9017_achunt: kitGun, // boss_2 假想敌：铳
+  enemy_9017_achunt_2: kitGun, // boss_9 假想敌：铳 (隐秘核心)
+  enemy_9018_actrpa: kitSpring, // “碎铳之簧” 法术护盾
+  enemy_9019_actrpb: kitSpring, // “碎铳之簧” 元素护盾
+  enemy_9020_actrpc: kitSpring, // “碎铳之簧” 频次护盾
+  enemy_9021_acduml: kitPipe, // boss_3 假想敌：管
+  enemy_9021_acduml_2: kitPipe, // boss_10 假想敌：管 (隐秘核心)
+  enemy_9022_acdumm: kitString, // 假想敌：弦
+  enemy_9023_acdums: kitEcho, // “余音”
+  enemy_1521_dslily: kitQuintus, // boss_4 盐风主教昆图斯
+  enemy_2016_csphtm: kitLucien, // boss_5 卢西恩，“猩红血钻”
+  enemy_2017_csphts: lucienCore, // 不祥幻影
+  enemy_9032_aclionk: kitLion, // boss_6 阿利斯泰尔，帝国余晖
+  enemy_10028_vtswd: kitEquip, // 未装配刀片 (inert until animated)
+  enemy_10029_vtshld: kitEquip, // 防护背心
+  enemy_10030_vtwand: kitEquip, // 冲击式施术单元
+  enemy_9033_acdeer: kitDeer, // boss_7 “萨米的意志”
 });
 export const BOSS_KEYS = Object.freeze(Object.keys(BOSS_KITS));

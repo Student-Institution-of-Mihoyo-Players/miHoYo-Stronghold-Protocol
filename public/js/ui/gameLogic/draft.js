@@ -4,7 +4,6 @@ import { isObj } from './shared.js';
 import { PHASE } from '../../../../shared/constants.js';
 import { t } from '../../../../shared/i18n.js';
 
-
 // ---- 机变 / band draft normalisation ----------------------------------------------------------------------
 
 /**
@@ -16,7 +15,8 @@ import { t } from '../../../../shared/i18n.js';
  */
 export function normalizeDraft(draft, players = []) {
   const ids = (Array.isArray(players) ? players : []).filter(isObj).map((p) => p.playerId);
-  const order = Array.isArray(draft?.order) && draft.order.length ? draft.order.filter((x) => typeof x === 'string') : ids;
+  const order =
+    Array.isArray(draft?.order) && draft.order.length ? draft.order.filter((x) => typeof x === 'string') : ids;
   let turnPid = null;
   if (typeof draft?.turn === 'string') turnPid = draft.turn;
   else if (Number.isInteger(draft?.turn) && draft.turn >= 0 && draft.turn < order.length) turnPid = order[draft.turn];
@@ -25,7 +25,8 @@ export function normalizeDraft(draft, players = []) {
   if (Array.isArray(src)) {
     src.forEach((v, i) => {
       if (typeof v === 'string' && order[i]) picks.set(order[i], v);
-      else if (isObj(v) && typeof v.playerId === 'string' && typeof v.bandId === 'string') picks.set(v.playerId, v.bandId);
+      else if (isObj(v) && typeof v.playerId === 'string' && typeof v.bandId === 'string')
+        picks.set(v.playerId, v.bandId);
     });
   } else if (isObj(src)) {
     for (const [k, v] of Object.entries(src)) if (typeof v === 'string' && v) picks.set(k, v);
@@ -47,7 +48,8 @@ export function normalizeDraft(draft, players = []) {
 export function heldDraftPub(last, pub) {
   const players = Array.isArray(pub?.players) ? pub.players : last.players;
   const picks = { ...(last.draft?.picks || {}) };
-  for (const p of Array.isArray(players) ? players : []) if (p && p.bandId && !picks[p.playerId]) picks[p.playerId] = p.bandId;
+  for (const p of Array.isArray(players) ? players : [])
+    if (p && p.bandId && !picks[p.playerId]) picks[p.playerId] = p.bandId;
   return { ...last, players, deadline: 0, draft: { ...last.draft, picks, turn: null, turnDeadline: 0 } };
 }
 
@@ -73,7 +75,11 @@ export function normalizeSp(sp, players = []) {
     takenBy.set(idx, pid);
     pickOf.set(pid, idx);
   };
-  if (Array.isArray(src)) src.forEach((v, i) => { if (isObj(v)) add(v.playerId, v.idx); else if (Number.isInteger(v) && order[i]) add(order[i], v); });
+  if (Array.isArray(src))
+    src.forEach((v, i) => {
+      if (isObj(v)) add(v.playerId, v.idx);
+      else if (Number.isInteger(v) && order[i]) add(order[i], v);
+    });
   else if (isObj(src)) for (const [k, v] of Object.entries(src)) add(k, v);
   if (isObj(sp.taken)) for (const [k, v] of Object.entries(sp.taken)) add(v, Number(k));
   for (const c of cards) if (c.takenBy) add(c.takenBy, c.idx);
@@ -86,18 +92,37 @@ export function normalizeSp(sp, players = []) {
     name: typeof sp.name === 'string' && sp.name ? sp.name : null,
     desc: typeof sp.desc === 'string' && sp.desc ? sp.desc : null,
     untimed: !!sp.untimed,
-    cards, order, turnPid, pickOf, takenBy, pickedCount: pickOf.size,
+    cards,
+    order,
+    turnPid,
+    pickOf,
+    takenBy,
+    pickedCount: pickOf.size,
   };
 }
 
 /** Adapt only the recipient's current PREP choice; never write it into the public draft. */
 export function normalizePersonalChoice(pub, priv, myId) {
   const choice = priv?.personalChoice;
-  if (pub?.phase !== PHASE.PREP || !priv || priv.playerId !== myId || priv.alive === false
-    || !choice || choice.round !== pub.round) return null;
+  if (
+    pub?.phase !== PHASE.PREP ||
+    !priv ||
+    priv.playerId !== myId ||
+    priv.alive === false ||
+    !choice ||
+    choice.round !== pub.round
+  )
+    return null;
   return {
-    ...normalizeSp({ family: 'bounty', name: t('教鞭 · 战术特训'), desc: t('请选择一项战术特训'),
-      cards: choice.cards, turn: myId, order: [myId], picks: {} }),
+    ...normalizeSp({
+      family: 'bounty',
+      name: t('教鞭 · 战术特训'),
+      desc: t('请选择一项战术特训'),
+      cards: choice.cards,
+      turn: myId,
+      order: [myId],
+      picks: {},
+    }),
     id: choice.id,
   };
 }

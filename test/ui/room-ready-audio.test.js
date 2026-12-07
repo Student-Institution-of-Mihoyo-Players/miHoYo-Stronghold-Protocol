@@ -9,28 +9,49 @@ const seat = (playerId, ready = false, extra = {}) => ({ playerId, ready, isBot:
 const room = (seats, extra = {}) => ({ code: 'ABCD', mode: 'coop', inMatch: false, seats, ...extra });
 
 function listen(initialRoom, check, extra = {}) {
-  const store = createStore({ connection: { status: 'online' }, ui: { restoring: false }, room: initialRoom, ...extra });
+  const store = createStore({
+    connection: { status: 'online' },
+    ui: { restoring: false },
+    room: initialRoom,
+    ...extra,
+  });
   const calls = [];
-  const oldSfx = audio.sfx, oldBgm = audio.playBgm;
+  const oldSfx = audio.sfx,
+    oldBgm = audio.playBgm;
   audio.sfx = (key) => calls.push(key);
   audio.playBgm = () => {};
-  const stop = installAudio({ getManifest: () => null, getState: store.get, subscribe: store.subscribe, selectRoute: () => 'room' });
-  try { check(store, calls); } finally { stop(); audio.sfx = oldSfx; audio.playBgm = oldBgm; }
+  const stop = installAudio({
+    getManifest: () => null,
+    getState: store.get,
+    subscribe: store.subscribe,
+    selectRoute: () => 'room',
+  });
+  try {
+    check(store, calls);
+  } finally {
+    stop();
+    audio.sfx = oldSfx;
+    audio.playBgm = oldBgm;
+  }
 }
 
 test('each room member hears the ready cue once, including the player who readied', () => {
   for (const me of ['host', 'guest', 'spectator']) {
-    listen(room([seat('host'), seat('guest')]), (s, calls) => {
-      s.set({ room: room([seat('host'), seat('guest', true)]) });
-      assert.deepEqual(calls, ['ready'], me);
-      s.set({ room: room([seat('host'), seat('guest', true)]) });
-      s.set({ connection: { status: 'online', ping: 12 } });
-      assert.deepEqual(calls, ['ready'], 'duplicate room snapshots and ping updates do not replay');
-      s.set({ room: room([seat('host'), seat('guest')]) });
-      assert.deepEqual(calls, ['ready'], 'cancelling is silent');
-      s.set({ room: room([seat('host'), seat('guest', true)]) });
-      assert.deepEqual(calls, ['ready', 'ready'], 'a later accepted ready is heard again');
-    }, { me: { playerId: me } });
+    listen(
+      room([seat('host'), seat('guest')]),
+      (s, calls) => {
+        s.set({ room: room([seat('host'), seat('guest', true)]) });
+        assert.deepEqual(calls, ['ready'], me);
+        s.set({ room: room([seat('host'), seat('guest', true)]) });
+        s.set({ connection: { status: 'online', ping: 12 } });
+        assert.deepEqual(calls, ['ready'], 'duplicate room snapshots and ping updates do not replay');
+        s.set({ room: room([seat('host'), seat('guest')]) });
+        assert.deepEqual(calls, ['ready'], 'cancelling is silent');
+        s.set({ room: room([seat('host'), seat('guest', true)]) });
+        assert.deepEqual(calls, ['ready', 'ready'], 'a later accepted ready is heard again');
+      },
+      { me: { playerId: me } },
+    );
   }
 });
 

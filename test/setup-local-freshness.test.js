@@ -10,12 +10,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EXPECTED_FX, EXPECTED_LOCAL_GROUPS, EXPECTED_SCENE } from '../tools/local-extract/expected.mjs';
 import {
-  assessLocal, artRowAfterScenes, doctorLocalDetail, fxCatalogReport, fxReextractCommand,
-  localArtDetail, localArtState, localGaps, sceneAskDefault, sceneClientExtractAllowed, sceneFilesPartial,
-  sceneInstallPlan, sceneVersionOnlyGap,
-  IS_WIN, ROOT, venvPython,
+  assessLocal,
+  artRowAfterScenes,
+  doctorLocalDetail,
+  fxCatalogReport,
+  fxReextractCommand,
+  localArtDetail,
+  localArtState,
+  localGaps,
+  sceneAskDefault,
+  sceneClientExtractAllowed,
+  sceneFilesPartial,
+  sceneInstallPlan,
+  sceneVersionOnlyGap,
+  IS_WIN,
+  ROOT,
+  venvPython,
 } from '../tools/setup.mjs';
-
 
 const PY = ['python3', 'python'].find((bin) => spawnSync(bin, ['--version']).status === 0);
 const ENV = { ...process.env, PYTHONDONTWRITEBYTECODE: '1' };
@@ -55,7 +66,10 @@ function sceneOpts(assessed, extra = {}) {
 
 describe('expected.mjs matches the extractor (no game client)', { skip: !PY && 'no python3' }, () => {
   test('--print-jobs expectedGroups and fx fields', () => {
-    const r = spawnSync(PY, ['-I', '-B', path.join(ROOT, 'tools/local-extract/extract.py'), '--print-jobs'], { encoding: 'utf8', env: ENV });
+    const r = spawnSync(PY, ['-I', '-B', path.join(ROOT, 'tools/local-extract/extract.py'), '--print-jobs'], {
+      encoding: 'utf8',
+      env: ENV,
+    });
     assert.equal(r.status, 0, r.stderr);
     const j = JSON.parse(r.stdout);
     assert.deepEqual(j.expectedGroups, [...EXPECTED_LOCAL_GROUPS]);
@@ -93,7 +107,10 @@ test('an 83-group / 1658-entry manifest that only lacks scene/tex is stale', () 
   assert.equal(localArtState(assessed), 'warn');
   const sceneGap = '，已有 83 个分组、1658 项，这一版期望 84 个分组（缺少 scene/tex）';
   assert.equal(localGaps(assessed, { client: true }), `${sceneGap}，请重新运行 node tools/setup.mjs --scenes`);
-  assert.equal(localArtDetail(assessed, '', '已提取', { client: true }), `已提取 1658 项${sceneGap}，请重新运行 node tools/setup.mjs --scenes`);
+  assert.equal(
+    localArtDetail(assessed, '', '已提取', { client: true }),
+    `已提取 1658 项${sceneGap}，请重新运行 node tools/setup.mjs --scenes`,
+  );
   assert.equal(assessed.fx.state, 'skip');
   assert.equal(assessed.fx.stale, false);
 
@@ -209,7 +226,9 @@ test('fx catalog: absent is skip; a wrong catalog warns; a matching one is ok', 
   assert.equal(ok.detail, '已提取 5 项，4 个分组，索引版本 3');
 
   const extra = fxCatalogReport({
-    version: 1, format: 'fx-manifest', count: 6,
+    version: 1,
+    format: 'fx-manifest',
+    count: 6,
     groups: { ...okGroups, 'fx/old': { a: { path: '/x' } } },
   });
   assert.equal(extra.state, 'warn');
@@ -234,12 +253,15 @@ test('a scene-only gap names --scenes with a client and the full-package copy wi
   assert.equal((withClient.match(/--scenes/g) || []).length, 1);
 
   const before = {
-    state: 'warn', label: '本地客户端美术（可选）',
+    state: 'warn',
+    label: '本地客户端美术（可选）',
     detail: localArtDetail(assessed, '，3D 棋盘可用', '已提取', { client: true }),
   };
   assert.match(before.detail, /--scenes/);
   const after = artRowAfterScenes(before, assessLocal(manifestOf(EXPECTED_LOCAL_GROUPS), null), {
-    client: true, tail: '，3D 棋盘可用', verb: '已提取',
+    client: true,
+    tail: '，3D 棋盘可用',
+    verb: '已提取',
   });
   assert.equal(after.state, 'ok');
   assert.equal(after.detail, '已提取 84 项，3D 棋盘可用（重新提取：--local）');
@@ -249,7 +271,9 @@ test('a scene-only gap names --scenes with a client and the full-package copy wi
 
   const mixedKeys = EXPECTED_LOCAL_GROUPS.filter((g) => g !== 'scene/tex' && !g.startsWith('spine/token/'));
   const mixed = assessLocal(manifestOf(mixedKeys), null);
-  assert.ok(mixed.missingGroups.some((g) => g.startsWith('scene/')) && mixed.missingGroups.some((g) => !g.startsWith('scene/')));
+  assert.ok(
+    mixed.missingGroups.some((g) => g.startsWith('scene/')) && mixed.missingGroups.some((g) => !g.startsWith('scene/')),
+  );
   assert.match(localGaps(mixed, { client: true }), /node tools\/setup\.mjs --local/);
 });
 
@@ -278,8 +302,14 @@ test('a partial battlefield set does not start a client extract unless --scenes 
 });
 
 test('the fx repair command is the venv interpreter, not python on PATH', () => {
-  assert.equal(fxReextractCommand(false), '.venv-extract/bin/python tools/local-extract/extract.py --only fx --fx-set used');
-  assert.equal(fxReextractCommand(true), '.venv-extract\\Scripts\\python.exe tools/local-extract/extract.py --only fx --fx-set used');
+  assert.equal(
+    fxReextractCommand(false),
+    '.venv-extract/bin/python tools/local-extract/extract.py --only fx --fx-set used',
+  );
+  assert.equal(
+    fxReextractCommand(true),
+    '.venv-extract\\Scripts\\python.exe tools/local-extract/extract.py --only fx --fx-set used',
+  );
   assert.equal(fxReextractCommand().split(' tools/')[0], path.relative(ROOT, venvPython()));
   assert.equal(IS_WIN, process.platform === 'win32');
   const groups = {
@@ -292,7 +322,10 @@ test('the fx repair command is the venv interpreter, not python on PATH', () => 
   const extra = fxCatalogReport({ version: 1, format: 'fx-manifest', count: 6, groups });
   assert.equal(extra.state, 'warn');
   assert.match(extra.detail, /多出 fx\/plugin/);
-  assert.match(extra.detail, /请重新运行 \.venv-extract(?:\/bin\/python|\\Scripts\\python\.exe) tools\/local-extract\/extract\.py --only fx --fx-set used/);
+  assert.match(
+    extra.detail,
+    /请重新运行 \.venv-extract(?:\/bin\/python|\\Scripts\\python\.exe) tools\/local-extract\/extract\.py --only fx --fx-set used/,
+  );
   assert.doesNotMatch(extra.detail, /请重新运行 python /);
 });
 
@@ -404,7 +437,7 @@ test('a typed yes on a version-only gap extracts; a missing-scene set still does
 
   const src = fs.readFileSync(path.join(ROOT, 'tools/setup.mjs'), 'utf8');
   assert.equal((src.match(/ask\('现在下载并提取吗？'/g) || []).length, 1);
-  assert.match(src, /sceneClientExtractAllowed\(\{ partial: filesPartial,/);
+  assert.match(src, /sceneClientExtractAllowed\(\{\s*partial: filesPartial,/);
   assert.match(src, /saveState\(\{ sceneDeclined: true \}\)/);
   assert.equal((src.match(/'--only', 'scene'/g) || []).length, 1);
 });

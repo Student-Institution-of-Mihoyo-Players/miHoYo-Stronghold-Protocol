@@ -11,9 +11,22 @@ import { createThemeLibrary } from '../../public/js/uiTheme.js';
 import { openZip } from '../../public/js/assetPack.js';
 import { themeTemplateDocument, zipStored } from '../../tools/theme-template.mjs';
 import {
-  BUILTIN_ID, THEME_LIMITS, VOICE_TRIGGERS, applyThemeTo, assessTheme, buyVoiceTrigger, createVoiceGate,
-  cssUrl, emptyCueState, stepThemeCues, takeVoiceCues, themeDeclarations, themeRelPath, themeRootOf,
-  themeStyleText, themeViewSnap,
+  BUILTIN_ID,
+  THEME_LIMITS,
+  VOICE_TRIGGERS,
+  applyThemeTo,
+  assessTheme,
+  buyVoiceTrigger,
+  createVoiceGate,
+  cssUrl,
+  emptyCueState,
+  stepThemeCues,
+  takeVoiceCues,
+  themeDeclarations,
+  themeRelPath,
+  themeRootOf,
+  themeStyleText,
+  themeViewSnap,
 } from '../../shared/uiTheme.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -46,9 +59,17 @@ function memoryOpen() {
       const tx = {
         objectStore() {
           return {
-            getAll() { return { result: [...rows.values()] }; },
-            put(value, key) { rows.set(key, structuredClone(value)); return { result: key }; },
-            delete(key) { rows.delete(key); return { result: undefined }; },
+            getAll() {
+              return { result: [...rows.values()] };
+            },
+            put(value, key) {
+              rows.set(key, structuredClone(value));
+              return { result: key };
+            },
+            delete(key) {
+              rows.delete(key);
+              return { result: undefined };
+            },
           };
         },
       };
@@ -74,32 +95,35 @@ function entry(path, text) {
 }
 
 test('a good pack keeps colours, tokens, images, banners and voice', () => {
-  const report = assess({
-    thumbnail: 'thumb.png',
-    colors: { skinLightColor: '#00FFC4', garrisonIconColor2: '#FFFFFF33', noSuch: '#fff' },
-    tokens: { '--mint-400': '#112233', '--not-a-token': 'red' },
-    images: {
-      shop_main: 'ui/shop.png',
-      prep_ready: { src: 'ui/ready.png', slice: [12, 24, 12, 24] },
-      '': 'ui/shop.png',
-      win_streak: 'ui/streak.png',
+  const report = assess(
+    {
+      thumbnail: 'thumb.png',
+      colors: { skinLightColor: '#00FFC4', garrisonIconColor2: '#FFFFFF33', noSuch: '#fff' },
+      tokens: { '--mint-400': '#112233', '--not-a-token': 'red' },
+      images: {
+        shop_main: 'ui/shop.png',
+        prep_ready: { src: 'ui/ready.png', slice: [12, 24, 12, 24] },
+        '': 'ui/shop.png',
+        win_streak: 'ui/streak.png',
+      },
+      banners: { gameStart: 'fx/start.webp', perfectStreak: 'fx/streak.webp', rest: '' },
+      voice: { AUTOCHESS_FREEZE: 'v/freeze.ogg', AUTOCHESS_GAME_START: ['v/a.ogg', 'v/b.ogg'], NOPE: 'v/nope.ogg' },
+      extra: 1,
     },
-    banners: { gameStart: 'fx/start.webp', perfectStreak: 'fx/streak.webp', rest: '' },
-    voice: { AUTOCHESS_FREEZE: 'v/freeze.ogg', AUTOCHESS_GAME_START: ['v/a.ogg', 'v/b.ogg'], NOPE: 'v/nope.ogg' },
-    extra: 1,
-  }, [
-    { path: 'thumb.png', size: 10, width: 32, height: 32, measured: true },
-    { path: 'ui/shop.png', size: 10, width: 8, height: 8, measured: true },
-    { path: 'ui/ready.png', size: 10, width: 8, height: 8, measured: true },
-    { path: 'ui/streak.png', size: 10, width: 8, height: 8, measured: true },
-    { path: 'fx/start.webp', size: 10, width: 8, height: 8, measured: true },
-    { path: 'fx/streak.webp', size: 10, width: 8, height: 8, measured: true },
-    { path: 'v/freeze.ogg', size: 20 },
-    { path: 'v/a.ogg', size: 20 },
-    { path: 'v/b.ogg', size: 20 },
-    { path: 'v/nope.ogg', size: 20 },
-    { path: 'notes.txt', size: 4 },
-  ]);
+    [
+      { path: 'thumb.png', size: 10, width: 32, height: 32, measured: true },
+      { path: 'ui/shop.png', size: 10, width: 8, height: 8, measured: true },
+      { path: 'ui/ready.png', size: 10, width: 8, height: 8, measured: true },
+      { path: 'ui/streak.png', size: 10, width: 8, height: 8, measured: true },
+      { path: 'fx/start.webp', size: 10, width: 8, height: 8, measured: true },
+      { path: 'fx/streak.webp', size: 10, width: 8, height: 8, measured: true },
+      { path: 'v/freeze.ogg', size: 20 },
+      { path: 'v/a.ogg', size: 20 },
+      { path: 'v/b.ogg', size: 20 },
+      { path: 'v/nope.ogg', size: 20 },
+      { path: 'notes.txt', size: 4 },
+    ],
+  );
   assert.equal(report.ok, true);
   assert.equal(report.colors.skinLightColor, '#00FFC4');
   assert.equal(report.colors.garrisonIconColor2, undefined);
@@ -146,27 +170,30 @@ test('the whole pack is refused for a bad manifest, a reserved id, a path, or a 
 });
 
 test('a bad file drops that key; an empty string is absent; prototype keys are ignored', () => {
-  const report = assess({
-    colors: { skinLightColor: 'nope', skinDarkColor: '#112233' },
-    images: {
-      shop_main: 'ui/missing.png',
-      hud_player_info: { src: 'ui/hud.png', slice: [1, 2, 3] },
-      game_start: 'http://evil/a.png',
-      help_battle: '../a.png',
-      countdown: 'ui/big.png',
-      countdown_outer: 'ui/wide.png',
-      prep_ready: 'ui/not.png',
-      boss_damage: 'ui/note.txt',
+  const report = assess(
+    {
+      colors: { skinLightColor: 'nope', skinDarkColor: '#112233' },
+      images: {
+        shop_main: 'ui/missing.png',
+        hud_player_info: { src: 'ui/hud.png', slice: [1, 2, 3] },
+        game_start: 'http://evil/a.png',
+        help_battle: '../a.png',
+        countdown: 'ui/big.png',
+        countdown_outer: 'ui/wide.png',
+        prep_ready: 'ui/not.png',
+        boss_damage: 'ui/note.txt',
+      },
+      voice: { AUTOCHESS_FREEZE: ['v/ok.ogg', 'v/late.ogg', 1] },
     },
-    voice: { AUTOCHESS_FREEZE: ['v/ok.ogg', 'v/late.ogg', 1] },
-  }, [
-    { path: 'ui/big.png', size: THEME_LIMITS.image + 1 },
-    { path: 'ui/wide.png', size: 10, width: THEME_LIMITS.imageEdge + 1, height: 1, measured: true },
-    { path: 'ui/not.png', size: 10, measured: false },
-    { path: 'ui/note.txt', size: 4 },
-    { path: 'v/ok.ogg', size: 4 },
-    { path: 'v/late.ogg', size: THEME_LIMITS.audio + 1 },
-  ]);
+    [
+      { path: 'ui/big.png', size: THEME_LIMITS.image + 1 },
+      { path: 'ui/wide.png', size: 10, width: THEME_LIMITS.imageEdge + 1, height: 1, measured: true },
+      { path: 'ui/not.png', size: 10, measured: false },
+      { path: 'ui/note.txt', size: 4 },
+      { path: 'v/ok.ogg', size: 4 },
+      { path: 'v/late.ogg', size: THEME_LIMITS.audio + 1 },
+    ],
+  );
   assert.equal(report.ok, true);
   assert.equal(report.colors.skinLightColor, undefined);
   assert.equal(report.colors.skinDarkColor, '#112233');
@@ -190,16 +217,21 @@ test('a bad file drops that key; an empty string is absent; prototype keys are i
   assert.deepEqual(empty.images, {});
 
   const lines = Array.from({ length: 9 }, (_, i) => `v/${i}.ogg`);
-  const capped = assess({ voice: { AUTOCHESS_FREEZE: lines } }, lines.map((path) => ({ path, size: 4 })));
+  const capped = assess(
+    { voice: { AUTOCHESS_FREEZE: lines } },
+    lines.map((path) => ({ path, size: 4 })),
+  );
   assert.equal(capped.voice.AUTOCHESS_FREEZE.length, 8);
   assert.ok(capped.refused.some((item) => item.path === 'voice.AUTOCHESS_FREEZE[8]' && item.code === 'bad-voice'));
 
-  const poisoned = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"x":1},"spTheme":1,"id":"iron-fan","name":"主题名"}');
-  assert.equal(({}).polluted, undefined);
+  const poisoned = JSON.parse(
+    '{"__proto__":{"polluted":true},"constructor":{"x":1},"spTheme":1,"id":"iron-fan","name":"主题名"}',
+  );
+  assert.equal({}.polluted, undefined);
   const clean = assessTheme({ jsonText: JSON.stringify(poisoned) });
   assert.equal(clean.ok, true);
   assert.deepEqual(clean.unused.keys, []);
-  assert.equal(({}).polluted, undefined);
+  assert.equal({}.polluted, undefined);
 
   const unknown = assess({ voice: { NO_SUCH: 'nope.txt' } }, [{ path: 'nope.txt', size: 4 }]);
   assert.ok(unknown.unused.voice.includes('NO_SUCH'));
@@ -269,12 +301,20 @@ test('the built-in look adds no CSS; a pack writes blob URLs and a default frame
   const props = {};
   const root = {
     style: {
-      setProperty(name, value) { props[name] = value; },
-      removeProperty(name) { delete props[name]; },
+      setProperty(name, value) {
+        props[name] = value;
+      },
+      removeProperty(name) {
+        delete props[name];
+      },
     },
     dataset: {},
   };
-  applyThemeTo(root, { id: 'iron-fan', colors: { skinLightColor: '#00FFC4' }, images: { shop_main: { url: 'blob:shop' } } });
+  applyThemeTo(root, {
+    id: 'iron-fan',
+    colors: { skinLightColor: '#00FFC4' },
+    images: { shop_main: { url: 'blob:shop' } },
+  });
   assert.equal(root.dataset.spTheme, 'iron-fan');
   assert.match(root.dataset.spSlot, /shop_main/);
   assert.match(root.dataset.spColor, /skinLight/);
@@ -306,7 +346,10 @@ test('theme paint rules are gated, and the sheets load after the device sheet', 
   const hasChar = /\.shopbar:not\(\.shopbar--reg\) \.funds\.has-char\s*\{([^{}]*)\}/.exec(clean);
   assert.ok(hasChar && /contain:\s*size/.test(hasChar[1]), 'the 盟约 funds column with a portrait is size-contained');
   const charBox = /\.shopbar:not\(\.shopbar--reg\) \.funds\.has-char \.funds__char\s*\{([^{}]*)\}/.exec(clean);
-  assert.ok(charBox && /flex:\s*1 1 0/.test(charBox[1]) && /min-height:\s*0/.test(charBox[1]), 'the portrait shrinks into the room left');
+  assert.ok(
+    charBox && /flex:\s*1 1 0/.test(charBox[1]) && /min-height:\s*0/.test(charBox[1]),
+    'the portrait shrinks into the room left',
+  );
   for (const page of ['public/index.html', 'public/dev/game-mock.html']) {
     const html = read(page);
     const at = html.indexOf('/css/devices.css');
@@ -360,7 +403,10 @@ test('voice: probability, cooldown, priority, and one line of several', () => {
   const rolls = [0.9, 0];
   let r = 0;
   const next = createVoiceGate({ random: () => rolls[r++], now: () => 0 });
-  assert.deepEqual(takeVoiceCues(next, ['AUTOCHESS_FREEZE', 'AUTOCHESS_GAME_START'], () => ['x']), ['x']);
+  assert.deepEqual(
+    takeVoiceCues(next, ['AUTOCHESS_FREEZE', 'AUTOCHESS_GAME_START'], () => ['x']),
+    ['x'],
+  );
   assert.equal(VOICE_TRIGGERS.AUTOCHESS_FREEZE.priority, 13);
   assert.equal(VOICE_TRIGGERS.AUTOCHESS_GAME_START.cd, 0);
 });
@@ -382,26 +428,59 @@ test('cues follow the phase, the buy, and the fight that already happened', () =
 
   const fight = stepThemeCues(emptyCueState(), snap({ phase: 'COMBAT', round: 2, lp: 20 }));
   assert.deepEqual(fight.cues, []);
-  assert.deepEqual(stepThemeCues(fight.state, snap({ phase: 'PREP', round: 3, lp: 20 })).cues, ['AUTOCHESS_REST_NO_HP_LOSS']);
-  assert.deepEqual(stepThemeCues(fight.state, snap({ phase: 'PREP', round: 3, lp: 15 })).cues, ['AUTOCHESS_REST_HP_LOSS']);
-  assert.deepEqual(stepThemeCues(fight.state, snap({ phase: 'PREP', round: 14, lp: 15, bossRound: 14, hiddenRound: 15 })).cues, ['AUTOCHESS_REST_BOSS']);
-  assert.deepEqual(stepThemeCues(fight.state, snap({ phase: 'PREP', round: 15, lp: 20, bossRound: 14, hiddenRound: 15 })).cues, ['AUTOCHESS_REST_HIDDEN_BOSS']);
-
-  const quiet = stepThemeCues(emptyCueState(), snap({ phase: 'PREP', round: 2, shopLevel: 1, bonds: [{ bondId: 'b', layers: 1 }] }));
-  const busy = stepThemeCues(quiet.state, snap({
-    phase: 'PREP', round: 2, shopLevel: 2, frozen: true, countdownWarn: true,
-    bonds: [{ bondId: 'b', layers: 2 }],
-    rewardOffer: { source: 'merge', tier: 2, slots: [{ id: 's1' }] },
-  }));
-  assert.deepEqual(busy.cues, [
-    'AUTOCHESS_ALLIANCE_LEVEL', 'AUTOCHESS_SHOP_UPGRADE', 'AUTOCHESS_COUNTDOWN',
-    'AUTOCHESS_MERGE_TRIPLE', 'AUTOCHESS_FREEZE',
+  assert.deepEqual(stepThemeCues(fight.state, snap({ phase: 'PREP', round: 3, lp: 20 })).cues, [
+    'AUTOCHESS_REST_NO_HP_LOSS',
   ]);
-  assert.deepEqual(stepThemeCues(busy.state, snap({
-    phase: 'PREP', round: 2, shopLevel: 2, frozen: true, countdownWarn: true,
-    bonds: [{ bondId: 'b', layers: 2 }],
-    rewardOffer: { source: 'merge', tier: 2, slots: [{ id: 's1' }] },
-  })).cues, []);
+  assert.deepEqual(stepThemeCues(fight.state, snap({ phase: 'PREP', round: 3, lp: 15 })).cues, [
+    'AUTOCHESS_REST_HP_LOSS',
+  ]);
+  assert.deepEqual(
+    stepThemeCues(fight.state, snap({ phase: 'PREP', round: 14, lp: 15, bossRound: 14, hiddenRound: 15 })).cues,
+    ['AUTOCHESS_REST_BOSS'],
+  );
+  assert.deepEqual(
+    stepThemeCues(fight.state, snap({ phase: 'PREP', round: 15, lp: 20, bossRound: 14, hiddenRound: 15 })).cues,
+    ['AUTOCHESS_REST_HIDDEN_BOSS'],
+  );
+
+  const quiet = stepThemeCues(
+    emptyCueState(),
+    snap({ phase: 'PREP', round: 2, shopLevel: 1, bonds: [{ bondId: 'b', layers: 1 }] }),
+  );
+  const busy = stepThemeCues(
+    quiet.state,
+    snap({
+      phase: 'PREP',
+      round: 2,
+      shopLevel: 2,
+      frozen: true,
+      countdownWarn: true,
+      bonds: [{ bondId: 'b', layers: 2 }],
+      rewardOffer: { source: 'merge', tier: 2, slots: [{ id: 's1' }] },
+    }),
+  );
+  assert.deepEqual(busy.cues, [
+    'AUTOCHESS_ALLIANCE_LEVEL',
+    'AUTOCHESS_SHOP_UPGRADE',
+    'AUTOCHESS_COUNTDOWN',
+    'AUTOCHESS_MERGE_TRIPLE',
+    'AUTOCHESS_FREEZE',
+  ]);
+  assert.deepEqual(
+    stepThemeCues(
+      busy.state,
+      snap({
+        phase: 'PREP',
+        round: 2,
+        shopLevel: 2,
+        frozen: true,
+        countdownWarn: true,
+        bonds: [{ bondId: 'b', layers: 2 }],
+        rewardOffer: { source: 'merge', tier: 2, slots: [{ id: 's1' }] },
+      }),
+    ).cues,
+    [],
+  );
 
   const round1 = stepThemeCues(emptyCueState(), snap({ phase: 'ROUND_START', round: 1, lp: 30 }));
   assert.deepEqual(stepThemeCues(round1.state, snap({ phase: 'PREP', round: 1, lp: 30 })).cues, []);
@@ -409,13 +488,21 @@ test('cues follow the phase, the buy, and the fight that already happened', () =
 });
 
 test('storage: a blocked database keeps the pack for this library only, and the ninth pack is refused', async () => {
-  const blocked = library({ openDb: async () => { throw new Error('blocked'); } });
+  const blocked = library({
+    openDb: async () => {
+      throw new Error('blocked');
+    },
+  });
   const json = JSON.stringify(manifest());
   const first = await blocked.importEntries([entry('theme.json', json)], json.length);
   assert.equal(first.ok, true);
   assert.equal(first.notice, 'session');
   assert.equal(blocked.get('iron-fan').name, '主题名');
-  const other = library({ openDb: async () => { throw new Error('blocked'); } });
+  const other = library({
+    openDb: async () => {
+      throw new Error('blocked');
+    },
+  });
   await other.boot();
   assert.equal(other.get('iron-fan'), null);
 
@@ -443,10 +530,20 @@ test('storage: a blocked database keeps the pack for this library only, and the 
   const big = library();
   const pic = 'ui/big.png';
   const themed = JSON.stringify(manifest({ images: { shop_main: pic } }));
-  const huge = await big.importEntries([
-    entry('theme.json', themed),
-    { path: pic, size: THEME_LIMITS.image + 1, read: async () => { reads += 1; return new Uint8Array([1]); } },
-  ], themed.length + THEME_LIMITS.image + 1);
+  const huge = await big.importEntries(
+    [
+      entry('theme.json', themed),
+      {
+        path: pic,
+        size: THEME_LIMITS.image + 1,
+        read: async () => {
+          reads += 1;
+          return new Uint8Array([1]);
+        },
+      },
+    ],
+    themed.length + THEME_LIMITS.image + 1,
+  );
   assert.equal(huge.ok, true);
   assert.equal(reads, 0);
   assert.ok(huge.report.refused.some((item) => item.code === 'image-too-big'));

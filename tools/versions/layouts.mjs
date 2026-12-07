@@ -24,18 +24,18 @@ export const COLS = 21;
 
 /** Template size → where its bottom-left cell goes in the 19×21 grid (rows from the bottom). */
 export const TEMPLATE_OFFSETS = Object.freeze({
-  '5x9': Object.freeze({ dr: 9, dc: 2 }),  // a normal round: the left road half, rows 9–12 (+ the separator row 13)
+  '5x9': Object.freeze({ dr: 9, dc: 2 }), // a normal round: the left road half, rows 9–12 (+ the separator row 13)
   '5x17': Object.freeze({ dr: 9, dc: 2 }), // 联防 (escaped_single / _multi): both halves, objective (9,2), gates (9,10) (9,18)
   '6x17': Object.freeze({ dr: 1, dc: 2 }), // a boss round: the boss field, rows 1–6 (its E row is row 2, the teleports row 1)
 });
 
 /** Rows (bottom = 0) of the 19×21 grid and the piece row they come from. */
 const STAGE_ROWS = Object.freeze([
-  ...[0, 1, 2, 3, 4, 5, 6].map((r) => ({ r, piece: 3, from: r })),     // boss field + benches + separator: sub_03 rows 0–6
-  { r: 7, piece: 1, from: 0 },                                          // hand row: sub_01 row 0
-  { r: 8, piece: 1, from: 1, cols: 12 },                                // equipment row: sub_01 row 1, cols 0–11 (the pen beside it is not 盟约's)
-  ...[9, 10, 11, 12, 13].map((r) => ({ r, piece: 2, from: r - 8 })),   // the two road halves + separator: sub_02 rows 1–5
-  ...[14, 15, 16, 17, 18].map((r) => ({ r, piece: 3, from: r - 7 })),  // preview pen: sub_03 rows 7–11
+  ...[0, 1, 2, 3, 4, 5, 6].map((r) => ({ r, piece: 3, from: r })), // boss field + benches + separator: sub_03 rows 0–6
+  { r: 7, piece: 1, from: 0 }, // hand row: sub_01 row 0
+  { r: 8, piece: 1, from: 1, cols: 12 }, // equipment row: sub_01 row 1, cols 0–11 (the pen beside it is not 盟约's)
+  ...[9, 10, 11, 12, 13].map((r) => ({ r, piece: 2, from: r - 8 })), // the two road halves + separator: sub_02 rows 1–5
+  ...[14, 15, 16, 17, 18].map((r) => ({ r, piece: 3, from: r - 7 })), // preview pen: sub_03 rows 7–11
 ]);
 
 const sizeOf = (lv) => `${lv.mapData.map.length}x${lv.mapData.map[0]?.length ?? 0}`;
@@ -50,7 +50,15 @@ function positions(lv) {
   const out = [];
   const walk = (node, key) => {
     if (!node || typeof node !== 'object' || key === 'mapData') return;
-    if (!Array.isArray(node) && Number.isInteger(node.row) && Number.isInteger(node.col) && Object.keys(node).length === 2) { out.push(node); return; }
+    if (
+      !Array.isArray(node) &&
+      Number.isInteger(node.row) &&
+      Number.isInteger(node.col) &&
+      Object.keys(node).length === 2
+    ) {
+      out.push(node);
+      return;
+    }
     for (const [k, v] of Object.entries(node)) walk(v, k);
   };
   walk(lv, '');
@@ -70,7 +78,10 @@ function gridOf(cellOf) {
     for (let c = 0; c < COLS; c++) {
       const t = cellOf(r, c);
       const key = JSON.stringify(t);
-      if (!index.has(key)) { index.set(key, tiles.length); tiles.push(t); }
+      if (!index.has(key)) {
+        index.set(key, tiles.length);
+        tiles.push(t);
+      }
       row.push(index.get(key));
     }
     map.push(row);
@@ -90,8 +101,16 @@ function fillerOf(lv) {
 }
 
 /** 盟约's hand slot: tile_achand marked isValidHand (its temp row's tiles carry no mark). */
-const asHandSlot = (t) => (t?.tileKey !== 'tile_achand' || (Array.isArray(t.blackboard) && t.blackboard.some((b) => b.key === 'isValidHand')) ? t
-  : { ...t, blackboard: [...(Array.isArray(t.blackboard) ? t.blackboard : []), { key: 'isValidHand', value: 1, valueStr: null }] });
+const asHandSlot = (t) =>
+  t?.tileKey !== 'tile_achand' || (Array.isArray(t.blackboard) && t.blackboard.some((b) => b.key === 'isValidHand'))
+    ? t
+    : {
+        ...t,
+        blackboard: [
+          ...(Array.isArray(t.blackboard) ? t.blackboard : []),
+          { key: 'isValidHand', value: 1, valueStr: null },
+        ],
+      };
 const HAND_ROWS = new Set([0, 7]);
 
 /**
@@ -104,7 +123,9 @@ const HAND_ROWS = new Set([0, 7]);
 export function composeRegulationStage(main, [sub1, sub2, sub3]) {
   const want = { 1: '7x20', 2: '6x21', 3: '13x21' };
   const piece = { 1: sub1, 2: sub2, 3: sub3 };
-  for (const k of [1, 2, 3]) if (sizeOf(piece[k]) !== want[k]) throw new Error(`layout: ${main.levelId} sub_0${k} is ${sizeOf(piece[k])}, expected ${want[k]}`);
+  for (const k of [1, 2, 3])
+    if (sizeOf(piece[k]) !== want[k])
+      throw new Error(`layout: ${main.levelId} sub_0${k} is ${sizeOf(piece[k])}, expected ${want[k]}`);
   const filler = fillerOf(sub1);
   const byRow = new Map(STAGE_ROWS.map((x) => [x.r, x]));
   const { map, tiles } = gridOf((r, c) => {
@@ -117,14 +138,20 @@ export function composeRegulationStage(main, [sub1, sub2, sub3]) {
   // sub_02's left half, its own copies are left out
   const moved = (lv, shift) => {
     const out = structuredClone(lv.predefines ?? {});
-    for (const p of positions(out)) { const to = shift(p.row); if (to === null) throw new Error(`layout: ${lv.levelId} has a predefine at row ${p.row} outside the rows it lends`); p.row = to; }
+    for (const p of positions(out)) {
+      const to = shift(p.row);
+      if (to === null)
+        throw new Error(`layout: ${lv.levelId} has a predefine at row ${p.row} outside the rows it lends`);
+      p.row = to;
+    }
     return out;
   };
   const p2 = moved(sub2, (r) => (r >= 1 && r <= 5 ? r + 8 : null));
   const p3 = moved(sub3, (r) => (r <= 6 ? r : r <= 11 ? r + 7 : null));
   const predefines = {};
   for (const k of new Set([...Object.keys(p2), ...Object.keys(p3)])) {
-    const a = p2[k], b = p3[k];
+    const a = p2[k],
+      b = p3[k];
     predefines[k] = Array.isArray(a) || Array.isArray(b) ? [...(a || []), ...(b || [])] : (a ?? b);
   }
   return { ...main, mapData: { ...main.mapData, map, tiles }, predefines };
@@ -141,11 +168,17 @@ export function placeRegulationTemplate(lv) {
   const size = sizeOf(lv);
   if (size === `${ROWS}x${COLS}`) return lv;
   const off = TEMPLATE_OFFSETS[size];
-  if (!off) throw new Error(`layout: template ${lv.levelId} is ${size}, no known place (${Object.keys(TEMPLATE_OFFSETS).join(', ')})`);
+  if (!off)
+    throw new Error(
+      `layout: template ${lv.levelId} is ${size}, no known place (${Object.keys(TEMPLATE_OFFSETS).join(', ')})`,
+    );
   const out = structuredClone(lv);
   const filler = fillerOf(lv);
   const { map, tiles } = gridOf((r, c) => tileAt(lv, r - off.dr, c - off.dc) ?? filler);
   out.mapData = { ...out.mapData, map, tiles };
-  for (const p of positions(out)) { p.row += off.dr; p.col += off.dc; }
+  for (const p of positions(out)) {
+    p.row += off.dr;
+    p.col += off.dc;
+  }
   return out;
 }

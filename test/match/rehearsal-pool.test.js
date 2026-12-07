@@ -35,10 +35,16 @@ const SEATS = [
 const TINY_SLICE = 1e-9;
 
 /** The state a rehearsal choice shows up in: every seat's board, funds and level. */
-const stateOf = (m) => JSON.stringify([...m.players.values()].map((ps) => ({
-  board: [...ps.board.entries()].map(([k, p]) => [k, p.id, p.dir ?? null]).sort(),
-  hand: ps.hand.map((p) => p && p.id), funds: ps.funds, level: ps.shop.level, lp: ps.lp,
-})));
+const stateOf = (m) =>
+  JSON.stringify(
+    [...m.players.values()].map((ps) => ({
+      board: [...ps.board.entries()].map(([k, p]) => [k, p.id, p.dir ?? null]).sort(),
+      hand: ps.hand.map((p) => p && p.id),
+      funds: ps.funds,
+      level: ps.shop.level,
+      lp: ps.lp,
+    })),
+  );
 
 /**
  * A stand-in for the simulation pool, answering on the match's virtual scheduler.
@@ -52,11 +58,18 @@ function stubPool(h, answer, { delayMs = 0 } = {}) {
   const pool = { submits: [], cancels: [], rejections: 0, received: 0 };
   pool.submit = (type, payload) => {
     pool.submits.push({ type, payload });
-    const ok = [], bad = [];
+    const ok = [],
+      bad = [];
     const settle = () => {
       pool.received++;
       let value;
-      try { value = answer(payload); } catch (err) { pool.rejections++; for (const fn of bad) fn(err); return; }
+      try {
+        value = answer(payload);
+      } catch (err) {
+        pool.rejections++;
+        for (const fn of bad) fn(err);
+        return;
+      }
       for (const fn of ok) fn(value);
     };
     if (delayMs == null) {
@@ -64,7 +77,12 @@ function stubPool(h, answer, { delayMs = 0 } = {}) {
     } else h.sched.setTimeout(settle, delayMs);
     return {
       // a thenable, not a Promise: the match's `.then` is called as soon as the virtual clock delivers the answer
-      promise: { then: (fn, onError) => { ok.push(fn); if (onError) bad.push(onError); } },
+      promise: {
+        then: (fn, onError) => {
+          ok.push(fn);
+          if (onError) bad.push(onError);
+        },
+      },
       cancel: () => pool.cancels.push(payload.playerId),
     };
   };
@@ -74,7 +92,12 @@ function stubPool(h, answer, { delayMs = 0 } = {}) {
 /** A match of the reported shape; the pool is attached before start, as the lobby does with Match options. */
 function play({ simPool = null, log = null } = {}) {
   const h = makeMatch({
-    mode: 'coop', difficulty: 'NORMAL', seats: SEATS, seed: 5, botRehearsal: 3, botSliceMs: TINY_SLICE,
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    seats: SEATS,
+    seed: 5,
+    botRehearsal: 3,
+    botSliceMs: TINY_SLICE,
     ...(log ? { log } : {}),
   });
   if (simPool) h.m.simPool = simPool;
@@ -96,7 +119,9 @@ test('a prep rehearsal is submitted to the pool and its pick reaches the board',
   const h = play();
   const pool = stubPool(h, (payload) => {
     const run = new RehearsalRun(
-      payload.specs.map((spec) => () => createBattleFromSpec(spec, h.m.ds)), payload.playerId, payload.cap,
+      payload.specs.map((spec) => () => createBattleFromSpec(spec, h.m.ds)),
+      payload.playerId,
+      payload.cap,
     );
     run.run();
     reference = run.score.index;
@@ -127,10 +152,16 @@ test('a prep that ends while the pool is still working cancels the task and appl
   const pool = stubPool(h, () => ({ bestIndex: 0 }), { delayMs: null }); // never answers
   h.m.simPool = pool;
   // the bot's planning steps come first and the rehearsal is offered at the end of them: run until the pool holds one
-  assert.ok(h.run(() => pool.submits.length > 0, { maxSteps: 4e6 }), 'a rehearsal reached the pool');
+  assert.ok(
+    h.run(() => pool.submits.length > 0, { maxSteps: 4e6 }),
+    'a rehearsal reached the pool',
+  );
   assert.ok(h.m._rehearsalTasks.size > 0, 'the match is waiting on that task');
   // let the prep run out: the bots place their default layouts and the phase moves on
-  assert.ok(h.run(() => h.m.phase !== PHASE.PREP || h.m.round !== 1 || h.ended != null, { maxSteps: 4e6 }), 'the prep ended');
+  assert.ok(
+    h.run(() => h.m.phase !== PHASE.PREP || h.m.round !== 1 || h.ended != null, { maxSteps: 4e6 }),
+    'the prep ended',
+  );
   assert.ok(pool.submits.length >= 1);
   assert.equal(pool.cancels.length, pool.submits.length, 'every task still in flight was cancelled at the pool');
   assert.equal(h.m.rehearsalPoolStats.accepted, 0, 'no unanswered pick was applied');
@@ -147,7 +178,9 @@ test('an overloaded pool (POOL_FULL) makes the server rehearse the candidates it
   plain.m.dispose();
 
   const h = play();
-  const pool = stubPool(h, () => { throw Object.assign(new Error('simulation pool unavailable'), { code: 'POOL_FULL' }); });
+  const pool = stubPool(h, () => {
+    throw Object.assign(new Error('simulation pool unavailable'), { code: 'POOL_FULL' });
+  });
   h.m.simPool = pool;
   assert.ok(h.run(reached(h, 4), { maxSteps: 8e6 }), `round 4 reached (${h.m.phase} R${h.m.round})`);
   assert.ok(pool.submits.length > 0, 'the pool was asked first');
@@ -168,12 +201,17 @@ test('a task that fails after acceptance falls back to this thread, with the poo
 
   const lines = [];
   const h = play({ log: { info: (line) => lines.push(String(line)) } });
-  const pool = stubPool(h, () => { throw new Error('worker exited with code 1'); });
+  const pool = stubPool(h, () => {
+    throw new Error('worker exited with code 1');
+  });
   h.m.simPool = pool;
   assert.ok(h.run(reached(h, 4), { maxSteps: 8e6 }), `round 4 reached (${h.m.phase} R${h.m.round})`);
   assert.ok(h.m.rehearsalPoolStats.fallbacks > 0, 'a failed task falls back');
   assert.equal(h.m.errorCount, 0, h.logs.error.join('\n'));
-  assert.ok(lines.some((l) => l.includes('rehearsal ← server (pool unavailable)')), `the log names the fallback:\n${lines.join('\n')}`);
+  assert.ok(
+    lines.some((l) => l.includes('rehearsal ← server (pool unavailable)')),
+    `the log names the fallback:\n${lines.join('\n')}`,
+  );
   assert.equal(stateOf(h.m), want, 'the fallback applies the layout the thread-only run applies');
   h.m.dispose();
 });
@@ -188,12 +226,22 @@ test('without a pool nothing is submitted anywhere and every rehearsal stays on 
   h.m.dispose();
 });
 
-
 test('plugin and historical matches reject the default-data pool before building specs', () => {
   const h = play();
   let submitted = 0;
-  h.m.simPool = { submit() { submitted++; } };
-  const inputs = [{ get players() { throw new Error('must not serialize'); } }, {}];
+  h.m.simPool = {
+    submit() {
+      submitted++;
+    },
+  };
+  const inputs = [
+    {
+      get players() {
+        throw new Error('must not serialize');
+      },
+    },
+    {},
+  ];
   const args = { ps: h.m.order[0], chosen: [], plans: [new Map(), new Map()], inputs };
   h.m.requireCs = true;
   assert.equal(h.m.poolRehearsal(args), null);

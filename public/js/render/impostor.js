@@ -49,19 +49,37 @@ export class ImpostorAtlas {
   }
 
   /** CSS px per side of a page of `kind`. */
-  sizeOf(kind) { return Math.floor(PAGE_PX[kind] / this.res); }
+  sizeOf(kind) {
+    return Math.floor(PAGE_PX[kind] / this.res);
+  }
 
   _page(kind) {
     if (this.pages.filter((p) => p.kind === kind).length >= MAX_PAGES[kind]) return null;
     const P = this.P;
     const size = this.sizeOf(kind);
     const rt = P.RenderTexture.create({ width: size, height: size, resolution: this.res });
-    try { rt.framebuffer.enableStencil(); } catch { /* masks fall back to scissor */ }
+    try {
+      rt.framebuffer.enableStencil();
+    } catch {
+      /* masks fall back to scissor */
+    }
     const batch = new P.Container();
     const erasers = new P.Container();
     const boxes = new P.Container();
     batch.addChild(erasers, boxes);
-    const page = { kind, size, rt, batch, erasers, boxes, shelves: [], nextY: 0, queued: 0, cleared: false, index: this.pages.length };
+    const page = {
+      kind,
+      size,
+      rt,
+      batch,
+      erasers,
+      boxes,
+      shelves: [],
+      nextY: 0,
+      queued: 0,
+      cleared: false,
+      index: this.pages.length,
+    };
     this.pages.push(page);
     this.stats.pages = this.pages.length;
     return page;
@@ -70,14 +88,18 @@ export class ImpostorAtlas {
   /** Allocate a slot of at least w×h CSS px (rounded up to the grid); null when every page is full. */
   alloc(w, h, { clip = false } = {}) {
     const kind = clip ? 'clip' : 'main';
-    const W = Math.max(GRID, Math.ceil(w / GRID) * GRID), H = Math.max(GRID, Math.ceil(h / GRID) * GRID);
+    const W = Math.max(GRID, Math.ceil(w / GRID) * GRID),
+      H = Math.max(GRID, Math.ceil(h / GRID) * GRID);
     if (W > this.sizeOf(kind) || H > this.sizeOf(kind)) return null;
     const pages = this.pages.filter((p) => p.kind === kind);
     for (let i = 0; i <= pages.length; i++) {
       const page = pages[i] || this._page(kind);
       if (!page) break;
       const s = this._allocIn(page, W, H);
-      if (s) { this.stats.slots++; return s; }
+      if (s) {
+        this.stats.slots++;
+        return s;
+      }
     }
     this.stats.full++;
     return null;
@@ -88,8 +110,15 @@ export class ImpostorAtlas {
     for (const sh of page.shelves) {
       if (sh.h < H || sh.h > H * 1.5) continue;
       const k = sh.free.findIndex((f) => f.w >= W && f.w <= W * 1.5);
-      if (k >= 0) { const f = sh.free.splice(k, 1)[0]; return this._slot(page, sh, f.x, f.w); }
-      if (sh.x + W <= page.size) { const x = sh.x; sh.x += W; return this._slot(page, sh, x, W); }
+      if (k >= 0) {
+        const f = sh.free.splice(k, 1)[0];
+        return this._slot(page, sh, f.x, f.w);
+      }
+      if (sh.x + W <= page.size) {
+        const x = sh.x;
+        sh.x += W;
+        return this._slot(page, sh, x, W);
+      }
     }
     if (page.nextY + H > page.size) return null;
     const sh = { y: page.nextY, h: H, x: W, free: [], live: 0 };
@@ -100,11 +129,13 @@ export class ImpostorAtlas {
 
   _slot(page, sh, x, w) {
     const P = this.P;
-    const y = sh.y, h = sh.h;
+    const y = sh.y,
+      h = sh.h;
     const eraser = new P.Sprite(P.Texture.WHITE);
     eraser.blendMode = P.BLEND_MODES.ERASE;
     eraser.position.set(x, y);
-    eraser.width = w; eraser.height = h;
+    eraser.width = w;
+    eraser.height = h;
     eraser.visible = false;
     page.erasers.addChild(eraser);
     // the slot's own pass: its skeleton is drawn in `box`, clipped to the slot rectangle (a scissor rect)
@@ -132,18 +163,31 @@ export class ImpostorAtlas {
     if (!slot || slot.freed) return;
     slot.freed = true;
     this.stats.slots = Math.max(0, this.stats.slots - 1);
-    try { slot.eraser.destroy(); } catch { /* ignore */ }
     try {
-      this._unqueue(slot);   // a skeleton queued this frame (its unit left impostor mode) is not destroyed with the box
+      slot.eraser.destroy();
+    } catch {
+      /* ignore */
+    }
+    try {
+      this._unqueue(slot); // a skeleton queued this frame (its unit left impostor mode) is not destroyed with the box
       slot.box.mask = null;
       slot.box.destroy({ children: true });
-    } catch { /* ignore */ }
-    try { slot.tex.destroy(false); } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
+    try {
+      slot.tex.destroy(false);
+    } catch {
+      /* ignore */
+    }
     const page = slot.page;
     const sh = slot.shelf && page.shelves.includes(slot.shelf) ? slot.shelf : page.shelves.find((s) => s.y === slot.y);
     if (!sh) return;
     sh.live = Math.max(0, (sh.live || 0) - 1);
-    if (sh.live > 0) { sh.free.push({ x: slot.x, w: slot.w }); return; }
+    if (sh.live > 0) {
+      sh.free.push({ x: slot.x, w: slot.w });
+      return;
+    }
     // the shelf's last slot: empty it; empty shelves at the top of the page are given back
     sh.x = 0;
     sh.free.length = 0;
@@ -155,8 +199,14 @@ export class ImpostorAtlas {
   }
 
   /** Keep a skeleton here while its unit is an impostor (hidden unless drawn this frame). */
-  park(obj) { if (obj && obj.parent !== this.parked) this.parked.addChild(obj); obj.visible = false; }
-  unpark(obj) { if (obj && obj.parent === this.parked) this.parked.removeChild(obj); if (obj) obj.visible = true; }
+  park(obj) {
+    if (obj && obj.parent !== this.parked) this.parked.addChild(obj);
+    obj.visible = false;
+  }
+  unpark(obj) {
+    if (obj && obj.parent === this.parked) this.parked.removeChild(obj);
+    if (obj) obj.visible = true;
+  }
 
   /** Queue `obj` to be drawn into `slot` this frame with the local transform (scale a/d, offset tx/ty in the slot). */
   draw(slot, obj, m) {
@@ -179,7 +229,9 @@ export class ImpostorAtlas {
       try {
         this.R.render(page.batch, { renderTexture: page.rt, clear: !page.cleared, skipUpdateTransform: false });
         page.cleared = true;
-      } catch { /* lost context etc. */ }
+      } catch {
+        /* lost context etc. */
+      }
       drawn += page.queued;
       page.queued = 0;
       for (const e of page.erasers.children) e.visible = false;
@@ -196,10 +248,22 @@ export class ImpostorAtlas {
   destroy() {
     for (const page of this.pages) {
       for (const box of page.boxes.children) for (const b of [...box.children]) if (b !== box.mask) box.removeChild(b);
-      try { page.batch.destroy({ children: true }); } catch { /* ignore */ }
-      try { page.rt.destroy(true); } catch { /* ignore */ }
+      try {
+        page.batch.destroy({ children: true });
+      } catch {
+        /* ignore */
+      }
+      try {
+        page.rt.destroy(true);
+      } catch {
+        /* ignore */
+      }
     }
     this.pages = [];
-    try { this.parked.destroy({ children: false }); } catch { /* ignore */ }
+    try {
+      this.parked.destroy({ children: false });
+    } catch {
+      /* ignore */
+    }
   }
 }

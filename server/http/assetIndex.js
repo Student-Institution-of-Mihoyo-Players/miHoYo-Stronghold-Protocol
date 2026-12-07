@@ -68,8 +68,15 @@ async function eachLimit(items, n, fn, stop) {
  *           rescanGapMs?: number, now?: () => number }} opts
  *   cacheFile: where the hashes persist (null: in memory only — a test's temporary public/)
  */
-export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFile = null, log = noopLog, delayMs = ASSET_INDEX_DELAY_MS,
-  rescanGapMs = RESCAN_GAP_MS, now = Date.now }) {
+export function createAssetIndex({
+  publicDir,
+  roots = ASSET_INDEX_ROOTS,
+  cacheFile = null,
+  log = noopLog,
+  delayMs = ASSET_INDEX_DELAY_MS,
+  rescanGapMs = RESCAN_GAP_MS,
+  now = Date.now,
+}) {
   const base = path.resolve(publicDir);
   /** @type {Map<string, { size: number, mtimeMs: number, hash: string }>} */
   let records = new Map();
@@ -82,13 +89,15 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
   let generation = 0;
   let ready = false;
   let closed = false;
-  let building = null;          // the build in flight (a promise)
-  let again = false;            // another build was asked for while one ran
+  let building = null; // the build in flight (a promise)
+  let again = false; // another build was asked for while one ran
   let startTimer = null;
   let rescanTimer = null;
   let lastBuildAt = -Infinity;
   let readyResolve;
-  const readyPromise = new Promise((r) => { readyResolve = r; });
+  const readyPromise = new Promise((r) => {
+    readyResolve = r;
+  });
   const listeners = new Set();
   const last = { files: 0, bytes: 0, hashed: 0, reused: 0, ms: 0, at: null, error: null };
 
@@ -100,7 +109,13 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
       if (!doc || doc.version !== HASH_CACHE_VERSION || typeof doc.files !== 'object' || !doc.files) return new Map();
       const out = new Map();
       for (const [rel, v] of Object.entries(doc.files)) {
-        if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1]) && typeof v[2] === 'string' && v[2].length === ASSET_HASH_HEX) {
+        if (
+          Array.isArray(v) &&
+          Number.isFinite(v[0]) &&
+          Number.isFinite(v[1]) &&
+          typeof v[2] === 'string' &&
+          v[2].length === ASSET_HASH_HEX
+        ) {
           out.set(rel, { size: v[0], mtimeMs: v[1], hash: v[2] });
         }
       }
@@ -114,7 +129,8 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
   async function saveCache(map) {
     if (!cacheFile) return;
     const files = {};
-    for (const [rel, r] of [...map].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) files[rel] = [r.size, r.mtimeMs, r.hash];
+    for (const [rel, r] of [...map].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)))
+      files[rel] = [r.size, r.mtimeMs, r.hash];
     const tmp = `${cacheFile}.${process.pid}.tmp`;
     try {
       await fsp.mkdir(path.dirname(cacheFile), { recursive: true });
@@ -132,11 +148,19 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
     const seen = new Set();
     const walk = async (abs, rel) => {
       let real;
-      try { real = await fsp.realpath(abs); } catch { return; }
+      try {
+        real = await fsp.realpath(abs);
+      } catch {
+        return;
+      }
       if (seen.has(real)) return;
       seen.add(real);
       let ents;
-      try { ents = await fsp.readdir(abs, { withFileTypes: true }); } catch { return; }
+      try {
+        ents = await fsp.readdir(abs, { withFileTypes: true });
+      } catch {
+        return;
+      }
       for (const d of ents) {
         if (closed) return;
         if (d.name.startsWith('.')) continue;
@@ -204,36 +228,75 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
     let bytes = 0;
     const files = await listFiles();
     const toHash = [];
-    await eachLimit(files, STAT_CONCURRENCY, async ([rel, abs]) => {
-      const st = await fsp.stat(abs).catch(() => null);
-      if (!st || !st.isFile()) return;
-      bytes += st.size;
-      const k = known.get(rel);
-      if (k && k.size === st.size && k.mtimeMs === st.mtimeMs) { next.set(rel, k); reused++; } else toHash.push([rel, abs, st]);
-    }, () => closed);
-    await eachLimit(toHash, HASH_CONCURRENCY, async ([rel, abs, st]) => {
-      try {
-        const buf = await fsp.readFile(abs);
-        const after = await fsp.stat(abs);
-        // changed while it was read: hashed again by the next build
-        if (after.size !== st.size || after.mtimeMs !== st.mtimeMs || buf.length !== st.size) return;
-        next.set(rel, { size: st.size, mtimeMs: st.mtimeMs, hash: await digest16(buf) });
-        hashed++;
-      } catch { /* vanished or unreadable: not in the index */ }
-    }, () => closed);
+    await eachLimit(
+      files,
+      STAT_CONCURRENCY,
+      async ([rel, abs]) => {
+        const st = await fsp.stat(abs).catch(() => null);
+        if (!st || !st.isFile()) return;
+        bytes += st.size;
+        const k = known.get(rel);
+        if (k && k.size === st.size && k.mtimeMs === st.mtimeMs) {
+          next.set(rel, k);
+          reused++;
+        } else toHash.push([rel, abs, st]);
+      },
+      () => closed,
+    );
+    await eachLimit(
+      toHash,
+      HASH_CONCURRENCY,
+      async ([rel, abs, st]) => {
+        try {
+          const buf = await fsp.readFile(abs);
+          const after = await fsp.stat(abs);
+          // changed while it was read: hashed again by the next build
+          if (after.size !== st.size || after.mtimeMs !== st.mtimeMs || buf.length !== st.size) return;
+          next.set(rel, { size: st.size, mtimeMs: st.mtimeMs, hash: await digest16(buf) });
+          hashed++;
+        } catch {
+          /* vanished or unreadable: not in the index */
+        }
+      },
+      () => closed,
+    );
     if (closed) return false;
     // commit: records, model hashes and the generation change together (one synchronous step)
     let changed = next.size !== records.size;
-    if (!changed) for (const [rel, r] of next) { const o = records.get(rel); if (!o || o.hash !== r.hash || o.size !== r.size || o.mtimeMs !== r.mtimeMs) { changed = true; break; } }
+    if (!changed)
+      for (const [rel, r] of next) {
+        const o = records.get(rel);
+        if (!o || o.hash !== r.hash || o.size !== r.size || o.mtimeMs !== r.mtimeMs) {
+          changed = true;
+          break;
+        }
+      }
     const cacheChanged = hashed > 0 || next.size !== known.size;
     records = next;
     lower = new Map();
-    for (const rel of next.keys()) { const k = rel.toLowerCase(); lower.set(k, lower.has(k) ? null : rel); }
-    if (changed) { generation++; computeModels(); }
-    Object.assign(last, { files: next.size, bytes, hashed, reused, ms: now() - t0, at: new Date().toISOString(), error: null });
+    for (const rel of next.keys()) {
+      const k = rel.toLowerCase();
+      lower.set(k, lower.has(k) ? null : rel);
+    }
+    if (changed) {
+      generation++;
+      computeModels();
+    }
+    Object.assign(last, {
+      files: next.size,
+      bytes,
+      hashed,
+      reused,
+      ms: now() - t0,
+      at: new Date().toISOString(),
+      error: null,
+    });
     lastBuildAt = now();
     if (cacheChanged) await saveCache(next);
-    if (hashed) log.info?.(`[assets] content hashes: ${next.size} files, ${hashed} hashed, ${reused} unchanged (${Math.round(last.ms)} ms)`);
+    if (hashed)
+      log.info?.(
+        `[assets] content hashes: ${next.size} files, ${hashed} hashed, ${reused} unchanged (${Math.round(last.ms)} ms)`,
+      );
     return changed;
   }
 
@@ -244,13 +307,22 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
   }
 
   function notify() {
-    for (const fn of [...listeners]) { try { fn(generation); } catch (e) { log.error?.('[assets] index listener failed', e); } }
+    for (const fn of [...listeners]) {
+      try {
+        fn(generation);
+      } catch (e) {
+        log.error?.('[assets] index listener failed', e);
+      }
+    }
   }
 
   /** Build now (or once more after the build in flight). */
   function refresh() {
     if (closed) return Promise.resolve();
-    if (building) { again = true; return building; }
+    if (building) {
+      again = true;
+      return building;
+    }
     building = (async () => {
       try {
         do {
@@ -275,17 +347,31 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
     /** Start the background build (after `delayMs`); returns at once. Idempotent. */
     start() {
       if (closed || startTimer || building || ready) return;
-      if (!(delayMs > 0)) { refresh(); return; }
-      startTimer = setTimeout(() => { startTimer = null; refresh(); }, delayMs);
+      if (!(delayMs > 0)) {
+        refresh();
+        return;
+      }
+      startTimer = setTimeout(() => {
+        startTimer = null;
+        refresh();
+      }, delayMs);
       startTimer.unref?.();
     },
     refresh,
     /** Resolves once the first build is done (never rejects). */
-    whenReady() { return readyPromise; },
-    get ready() { return ready; },
-    get generation() { return generation; },
+    whenReady() {
+      return readyPromise;
+    },
+    get ready() {
+      return ready;
+    },
+    get generation() {
+      return generation;
+    },
     /** Files with a hash. */
-    get size() { return records.size; },
+    get size() {
+      return records.size;
+    },
     /**
      * The file's content hash while it still has the size and mtime it was hashed with (`stat` given), else null.
      * Without `stat`: the hash of the last build.
@@ -315,19 +401,38 @@ export function createAssetIndex({ publicDir, roots = ASSET_INDEX_ROOTS, cacheFi
     noteMiss() {
       if (closed || !ready || rescanTimer || building) return;
       const wait = Math.max(0, lastBuildAt + rescanGapMs - now());
-      rescanTimer = setTimeout(() => { rescanTimer = null; refresh(); }, wait);
+      rescanTimer = setTimeout(() => {
+        rescanTimer = null;
+        refresh();
+      }, wait);
       rescanTimer.unref?.();
     },
     /** `fn(generation)` after a build changed the records; returns the unsubscribe. */
-    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    onChange(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
     stats() {
-      return { ready, building: !!building, generation, files: records.size, models: modelLists.length, last: { ...last } };
+      return {
+        ready,
+        building: !!building,
+        generation,
+        files: records.size,
+        models: modelLists.length,
+        last: { ...last },
+      };
     },
     /** Stop: timers cleared, a build in flight abandoned. */
     close() {
       closed = true;
-      if (startTimer) { clearTimeout(startTimer); startTimer = null; }
-      if (rescanTimer) { clearTimeout(rescanTimer); rescanTimer = null; }
+      if (startTimer) {
+        clearTimeout(startTimer);
+        startTimer = null;
+      }
+      if (rescanTimer) {
+        clearTimeout(rescanTimer);
+        rescanTimer = null;
+      }
       readyResolve(); // a waiter is let go; `ready` stays as it was
     },
   };
@@ -348,5 +453,8 @@ export function hashedFileOpts(assetIndex, rel, stat, urlHash) {
   const contentHash = assetIndex.hashOf(rel, stat);
   if (!contentHash) assetIndex.noteMiss(rel);
   if (!urlHash) return { contentHash };
-  return { contentHash, cacheControl: contentHash && assetIndex.urlHashOk(rel, stat, urlHash) ? IMMUTABLE_CACHE : 'no-cache' };
+  return {
+    contentHash,
+    cacheControl: contentHash && assetIndex.urlHashOk(rel, stat, urlHash) ? IMMUTABLE_CACHE : 'no-cache',
+  };
 }

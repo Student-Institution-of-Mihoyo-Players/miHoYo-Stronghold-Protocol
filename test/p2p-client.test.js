@@ -18,9 +18,12 @@ function fakeTimers() {
     return id;
   };
   return {
-    jobs, now: () => now,
-    setTimeout: (fn, ms) => add(fn, ms), clearTimeout: (id) => jobs.delete(id),
-    setInterval: (fn, ms) => add(fn, ms, ms), clearInterval: (id) => jobs.delete(id),
+    jobs,
+    now: () => now,
+    setTimeout: (fn, ms) => add(fn, ms),
+    clearTimeout: (id) => jobs.delete(id),
+    setInterval: (fn, ms) => add(fn, ms, ms),
+    clearInterval: (id) => jobs.delete(id),
     advance(ms) {
       const end = now + ms;
       for (;;) {
@@ -44,42 +47,95 @@ class FakeChannel {
     this.bufferedAmount = 0;
     this.sent = [];
   }
-  open() { this.readyState = 'open'; this.onopen?.(); }
-  send(value) { this.sent.push(value); }
-  close() { this.readyState = 'closed'; this.onclose?.(); }
-  receive(frame) { this.onmessage?.({ data: typeof frame === 'string' ? frame : JSON.stringify(frame) }); }
+  open() {
+    this.readyState = 'open';
+    this.onopen?.();
+  }
+  send(value) {
+    this.sent.push(value);
+  }
+  close() {
+    this.readyState = 'closed';
+    this.onclose?.();
+  }
+  receive(frame) {
+    this.onmessage?.({ data: typeof frame === 'string' ? frame : JSON.stringify(frame) });
+  }
 }
 
 class FakeRTC {
-  constructor(config) { this.config = config; this.connectionState = 'new'; this.closed = false; this.added = []; }
-  createDataChannel() { this.channel = new FakeChannel(); return this.channel; }
-  async createOffer() { return { type: 'offer', sdp: 'offer' }; }
-  async createAnswer() { return { type: 'answer', sdp: 'answer' }; }
-  async setLocalDescription(value) { this.localDescription = value; }
-  async setRemoteDescription(value) { this.remoteDescription = value; }
-  async addIceCandidate(value) { this.added.push(value); }
-  close() { this.closed = true; }
+  constructor(config) {
+    this.config = config;
+    this.connectionState = 'new';
+    this.closed = false;
+    this.added = [];
+  }
+  createDataChannel() {
+    this.channel = new FakeChannel();
+    return this.channel;
+  }
+  async createOffer() {
+    return { type: 'offer', sdp: 'offer' };
+  }
+  async createAnswer() {
+    return { type: 'answer', sdp: 'answer' };
+  }
+  async setLocalDescription(value) {
+    this.localDescription = value;
+  }
+  async setRemoteDescription(value) {
+    this.remoteDescription = value;
+  }
+  async addIceCandidate(value) {
+    this.added.push(value);
+  }
+  close() {
+    this.closed = true;
+  }
 }
 
 function config(overrides = {}) {
-  return { t: 'p2p.config', enabled: true, epoch: 'epoch-1', relayId: 'relay', peers: ['relay', 'receiver'], publicKey, iceServers: [], ...overrides };
+  return {
+    t: 'p2p.config',
+    enabled: true,
+    epoch: 'epoch-1',
+    relayId: 'relay',
+    peers: ['relay', 'receiver'],
+    publicKey,
+    iceServers: [],
+    ...overrides,
+  };
 }
 
 async function signed(seq, msg = { t: 'm.public', serverNow: seq * 100 }, epoch = 'epoch-1') {
   const payload = JSON.stringify(msg);
-  const signature = await webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keys.privateKey,
-    encoder.encode(JSON.stringify([epoch, seq, payload])));
+  const signature = await webcrypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    keys.privateKey,
+    encoder.encode(JSON.stringify([epoch, seq, payload])),
+  );
   return { t: 'p2p.frame', epoch, seq, payload, signature: Buffer.from(signature).toString('base64') };
 }
 
 function fixture(opts = {}) {
   const listeners = new Map();
   const net = {
-    playerId: opts.playerId || 'receiver', timers: fakeTimers(), sent: [], snapshots: [],
-    on(type, fn) { listeners.set(type, fn); },
-    emit(type, value) { listeners.get(type)?.(value); },
-    send(t, fields) { this.sent.push({ t, ...fields }); },
-    acceptPeerSnapshot(msg) { this.snapshots.push(msg); },
+    playerId: opts.playerId || 'receiver',
+    timers: fakeTimers(),
+    sent: [],
+    snapshots: [],
+    on(type, fn) {
+      listeners.set(type, fn);
+    },
+    emit(type, value) {
+      listeners.get(type)?.(value);
+    },
+    send(t, fields) {
+      this.sent.push({ t, ...fields });
+    },
+    acceptPeerSnapshot(msg) {
+      this.snapshots.push(msg);
+    },
   };
   const peer = new PeerTransport(net, { RTCPeerConnection: FakeRTC, crypto: webcrypto, ...opts });
   peer.configure(config(opts.config));
@@ -119,8 +175,10 @@ test('peer snapshots require a genuine ECDSA signature over the epoch, sequence 
 test('even signed peer payloads cannot inject private state, replies or commands', async () => {
   const { net, peer } = fixture();
   for (const msg of [
-    { t: 'm.private', serverNow: 100 }, { t: 'ok', rid: 1, serverNow: 100 },
-    { t: 'g.ready', serverNow: 100 }, { t: 'm.public', rid: 1, serverNow: 100 },
+    { t: 'm.private', serverNow: 100 },
+    { t: 'ok', rid: 1, serverNow: 100 },
+    { t: 'g.ready', serverNow: 100 },
+    { t: 'm.public', rid: 1, serverNow: 100 },
     { t: 'm.public' },
   ]) {
     peer.receive(await signed(1, msg), false);
@@ -140,12 +198,18 @@ test('replays, old epochs and out-of-order snapshots never roll state back', asy
   peer.receive(await signed(2), false);
   peer.receive(third, false);
   await peer.incoming;
-  assert.deepEqual(net.snapshots.map((msg) => msg.serverNow), [300]);
+  assert.deepEqual(
+    net.snapshots.map((msg) => msg.serverNow),
+    [300],
+  );
   peer.configure(config({ epoch: 'epoch-2' }));
   peer.receive(await signed(4), false);
   peer.receive(await signed(1, { t: 'm.public', serverNow: 400 }, 'epoch-2'), false);
   await peer.incoming;
-  assert.deepEqual(net.snapshots.map((msg) => msg.serverNow), [300, 400]);
+  assert.deepEqual(
+    net.snapshots.map((msg) => msg.serverNow),
+    [300, 400],
+  );
   peer.reset();
 });
 
@@ -171,12 +235,22 @@ test('the acknowledgement reports applied state, not merely received bytes', asy
 test('a newer direct WebSocket resync supersedes a peer frame still being verified', async () => {
   let release;
   let started;
-  const verifying = new Promise((resolve) => { started = resolve; });
-  const blocked = new Promise((resolve) => { release = resolve; });
-  const crypto = { subtle: {
-    importKey: (...args) => webcrypto.subtle.importKey(...args),
-    async verify(...args) { started(); await blocked; return webcrypto.subtle.verify(...args); },
-  } };
+  const verifying = new Promise((resolve) => {
+    started = resolve;
+  });
+  const blocked = new Promise((resolve) => {
+    release = resolve;
+  });
+  const crypto = {
+    subtle: {
+      importKey: (...args) => webcrypto.subtle.importKey(...args),
+      async verify(...args) {
+        started();
+        await blocked;
+        return webcrypto.subtle.verify(...args);
+      },
+    },
+  };
   const { net, peer } = fixture({ crypto });
   peer.receive(await signed(1), false);
   await verifying;
@@ -193,12 +267,24 @@ test('a newer direct WebSocket resync supersedes a peer frame still being verifi
 test('reset closes links, clears timers and invalidates in-flight crypto results', async () => {
   let release;
   let started;
-  const verifying = new Promise((resolve) => { started = resolve; });
-  const blocked = new Promise((resolve) => { release = resolve; });
-  const { net, peer, timers } = fixture({ crypto: { subtle: {
-    importKey: (...args) => webcrypto.subtle.importKey(...args),
-    async verify(...args) { started(); await blocked; return webcrypto.subtle.verify(...args); },
-  } } });
+  const verifying = new Promise((resolve) => {
+    started = resolve;
+  });
+  const blocked = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { net, peer, timers } = fixture({
+    crypto: {
+      subtle: {
+        importKey: (...args) => webcrypto.subtle.importKey(...args),
+        async verify(...args) {
+          started();
+          await blocked;
+          return webcrypto.subtle.verify(...args);
+        },
+      },
+    },
+  });
   const { link, channel } = receiveChannel(peer);
   peer.receive(await signed(1), false);
   await verifying;
@@ -228,12 +314,22 @@ test('offline, welcome and room.closed events discard the previous peer generati
 
 test('verification queues and pending ICE candidates have fixed bounds', async () => {
   let release;
-  const blocked = new Promise((resolve) => { release = resolve; });
+  const blocked = new Promise((resolve) => {
+    release = resolve;
+  });
   let verifications = 0;
-  const { net, peer } = fixture({ crypto: { subtle: {
-    importKey: (...args) => webcrypto.subtle.importKey(...args),
-    async verify(...args) { verifications++; await blocked; return webcrypto.subtle.verify(...args); },
-  } } });
+  const { net, peer } = fixture({
+    crypto: {
+      subtle: {
+        importKey: (...args) => webcrypto.subtle.importKey(...args),
+        async verify(...args) {
+          verifications++;
+          await blocked;
+          return webcrypto.subtle.verify(...args);
+        },
+      },
+    },
+  });
   const frames = await Promise.all(Array.from({ length: 30 }, (_, i) => signed(i + 1)));
   for (const frame of frames) peer.receive(frame, false);
   assert.equal(peer.queued, 16);
@@ -293,7 +389,11 @@ test('connection timeout and failed RTC negotiation report unready', async () =>
   assert.equal(link.pc.closed, true);
   assert.equal(net.sent.at(-1).ready, false);
   peer.reset();
-  class BrokenRTC extends FakeRTC { async createOffer() { throw new Error('RTC unavailable'); } }
+  class BrokenRTC extends FakeRTC {
+    async createOffer() {
+      throw new Error('RTC unavailable');
+    }
+  }
   const failed = fixture({ playerId: 'relay', RTCPeerConnection: BrokenRTC });
   await [...failed.peer.links.values()][0].signals;
   assert.equal(failed.peer.links.size, 0);
@@ -304,7 +404,7 @@ test('connection timeout and failed RTC negotiation report unready', async () =>
 test('a WebSocket timeout fallback closes the peer link and accepts the authoritative snapshot', async () => {
   const { net, peer } = fixture();
   const { channel } = receiveChannel(peer);
-  peer.receive({ ...await signed(1), fallback: true }, true);
+  peer.receive({ ...(await signed(1)), fallback: true }, true);
   await peer.incoming;
   assert.equal(peer.links.size, 0);
   assert.equal(channel.readyState, 'closed');
@@ -328,17 +428,29 @@ test('a duplicate authenticated fallback still closes the failed peer route', as
 
 test('trusted WebSocket fallback bypasses a full queue of unverified peer work', async () => {
   let release;
-  const blocked = new Promise((resolve) => { release = resolve; });
-  const { net, peer } = fixture({ crypto: { subtle: {
-    importKey: (...args) => webcrypto.subtle.importKey(...args),
-    async verify(...args) { await blocked; return webcrypto.subtle.verify(...args); },
-  } } });
+  const blocked = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { net, peer } = fixture({
+    crypto: {
+      subtle: {
+        importKey: (...args) => webcrypto.subtle.importKey(...args),
+        async verify(...args) {
+          await blocked;
+          return webcrypto.subtle.verify(...args);
+        },
+      },
+    },
+  });
   const { channel } = receiveChannel(peer);
   const frames = await Promise.all(Array.from({ length: 20 }, (_, i) => signed(i + 1)));
   for (const frame of frames) peer.receive(frame, false);
   assert.equal(peer.queued, 16);
-  peer.receive({ ...await signed(99), fallback: true }, true);
-  assert.deepEqual(net.snapshots.map((msg) => msg.serverNow), [9900]);
+  peer.receive({ ...(await signed(99)), fallback: true }, true);
+  assert.deepEqual(
+    net.snapshots.map((msg) => msg.serverNow),
+    [9900],
+  );
   assert.equal(channel.readyState, 'closed');
   release();
   await peer.incoming;
@@ -348,7 +460,12 @@ test('trusted WebSocket fallback bypasses a full queue of unverified peer work',
 });
 
 test('unavailable WebCrypto degrades safely to the authenticated WebSocket', async () => {
-  for (const importKey of [() => { throw new Error('disabled'); }, () => Promise.reject(new Error('disabled'))]) {
+  for (const importKey of [
+    () => {
+      throw new Error('disabled');
+    },
+    () => Promise.reject(new Error('disabled')),
+  ]) {
     const { net, peer, timers } = fixture({ crypto: { subtle: { importKey } } });
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(peer.enabled, false);
@@ -362,13 +479,29 @@ test('unavailable WebCrypto degrades safely to the authenticated WebSocket', asy
 function onlineNet(p2p = {}, extra = {}) {
   const timers = fakeTimers();
   class FakeWS {
-    constructor() { this.readyState = 0; this.sent = []; }
-    send(value) { this.sent.push(JSON.parse(value)); }
-    close(code) { this.readyState = 3; this.closeCode = code; }
-    receive(value) { this.onmessage?.({ data: JSON.stringify(value) }); }
+    constructor() {
+      this.readyState = 0;
+      this.sent = [];
+    }
+    send(value) {
+      this.sent.push(JSON.parse(value));
+    }
+    close(code) {
+      this.readyState = 3;
+      this.closeCode = code;
+    }
+    receive(value) {
+      this.onmessage?.({ data: JSON.stringify(value) });
+    }
   }
-  const net = new Net({ url: 'ws://test/ws', WebSocket: FakeWS, timers, now: timers.now, ...extra,
-    p2p: { RTCPeerConnection: FakeRTC, crypto: webcrypto, ...p2p } });
+  const net = new Net({
+    url: 'ws://test/ws',
+    WebSocket: FakeWS,
+    timers,
+    now: timers.now,
+    ...extra,
+    p2p: { RTCPeerConnection: FakeRTC, crypto: webcrypto, ...p2p },
+  });
   net.setName('P2P test');
   const ws = net.ws;
   ws.readyState = 1;
@@ -382,7 +515,10 @@ test('unsupported RTC and explicit opt-out keep normal WebSocket snapshots', () 
     const { net, ws } = onlineNet(opts);
     const snapshots = [];
     net.on('m.public', (msg) => snapshots.push(msg));
-    assert.equal(ws.sent.some((msg) => msg.t === 'p2p.enable'), false);
+    assert.equal(
+      ws.sent.some((msg) => msg.t === 'p2p.enable'),
+      false,
+    );
     ws.receive(config());
     assert.equal(net.peers.config, null);
     ws.receive({ t: 'm.public', serverNow: 1_000_100 });
@@ -488,7 +624,10 @@ test('a revoked token discards stale welcome and peer state before reconnecting 
   assert.equal(channel.readyState, 'closed');
   assert.equal(net.peers.config, null);
   assert.equal(net.peers.deliveryEpoch, null);
-  assert.equal(ws.sent.some((msg) => msg.t === 'room.create'), false);
+  assert.equal(
+    ws.sent.some((msg) => msg.t === 'room.create'),
+    false,
+  );
   const next = net.ws;
   assert.notEqual(next, ws);
   next.readyState = 1;
@@ -496,7 +635,14 @@ test('a revoked token discards stale welcome and peer state before reconnecting 
   const hello = next.sent.find((msg) => msg.t === 'hello');
   assert.equal(hello.token, 'new-token');
   assert.equal(hello.noReplace, true);
-  next.receive({ t: 'welcome', rid: hello.rid, playerId: 'new-player', name: 'Recover', token: 'new-token', serverNow: 1_000_200 });
+  next.receive({
+    t: 'welcome',
+    rid: hello.rid,
+    playerId: 'new-player',
+    name: 'Recover',
+    token: 'new-token',
+    serverNow: 1_000_200,
+  });
   assert.equal(welcomes.length, 1);
   assert.equal(net.peers.sessionWs, next);
   assert.equal(net.peers.sessionPlayerId, 'new-player');
@@ -509,9 +655,13 @@ test('a revoked token discards stale welcome and peer state before reconnecting 
 });
 
 test('a claimed same-player reconnect negotiates a fresh peer generation on the new socket', () => {
-  const { net, ws } = onlineNet({}, {
-    getToken: () => 'owned-token', getTokenClaim: () => ({ noReplace: false, claimAt: 100 }),
-  });
+  const { net, ws } = onlineNet(
+    {},
+    {
+      getToken: () => 'owned-token',
+      getTokenClaim: () => ({ noReplace: false, claimAt: 100 }),
+    },
+  );
   ws.receive(config());
   const { link } = receiveChannel(net.peers);
   net.peers.directSnapshot({ t: 'm.public', deliveryEpoch: 'room-1', deliverySeq: 5, serverNow: 1_000_000 });

@@ -69,20 +69,26 @@ const STARTED_WITH_ENV_PROXY = startedWithEnvProxy(process.env, process.execArgv
  * @param {boolean} [startedWithFlag] defaults to this process's startup snapshot, not to `env`
  * @returns {{ action: 'off' | 'already' | 'reexec' | 'unsupported', reason: string }}
  */
-export function envProxyPlan(env = process.env, version = process.versions.node, startedWithFlag = STARTED_WITH_ENV_PROXY) {
+export function envProxyPlan(
+  env = process.env,
+  version = process.versions.node,
+  startedWithFlag = STARTED_WITH_ENV_PROXY,
+) {
   if (!proxyConfigured(env)) return { action: 'off', reason: '' };
   if (!nodeHonoursEnvProxy(version)) {
     return {
       action: 'unsupported',
-      reason: `HTTP(S)_PROXY is set, but Node ${version} does not route fetch() through it `
-        + '(that needs Node >=22.21.0 or >=24.0.0, started with NODE_USE_ENV_PROXY=1); downloading directly instead.',
+      reason:
+        `HTTP(S)_PROXY is set, but Node ${version} does not route fetch() through it ` +
+        '(that needs Node >=22.21.0 or >=24.0.0, started with NODE_USE_ENV_PROXY=1); downloading directly instead.',
     };
   }
   if (startedWithFlag) return { action: 'already', reason: '' };
   return {
     action: 'reexec',
-    reason: 'HTTP(S)_PROXY is set, but this process was not started with NODE_USE_ENV_PROXY=1. '
-      + 'Node reads that proxy only at startup (Node >=22.21.0 or >=24.0.0). Refusing to fetch directly.',
+    reason:
+      'HTTP(S)_PROXY is set, but this process was not started with NODE_USE_ENV_PROXY=1. ' +
+      'Node reads that proxy only at startup (Node >=22.21.0 or >=24.0.0). Refusing to fetch directly.',
   };
 }
 
@@ -100,7 +106,10 @@ export function guardDefaultFetch(fetchImpl = globalThis.fetch) {
   return (input, init) => {
     const plan = envProxyPlan();
     if (plan.action === 'reexec') return Promise.reject(new Error(plan.reason));
-    if (plan.action === 'unsupported' && !warned) { warned = true; console.warn(`[assets] ${plan.reason}`); }
+    if (plan.action === 'unsupported' && !warned) {
+      warned = true;
+      console.warn(`[assets] ${plan.reason}`);
+    }
     return fetchImpl(input, init);
   };
 }
@@ -146,6 +155,8 @@ export function restartForEnvProxy({
     error(`[assets] could not restart with NODE_USE_ENV_PROXY: ${e.message}`);
     process.exitCode = 1;
   });
-  child.on('close', (code) => { process.exitCode = code ?? 1; });
+  child.on('close', (code) => {
+    process.exitCode = code ?? 1;
+  });
   return true;
 }

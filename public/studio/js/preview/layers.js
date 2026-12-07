@@ -25,7 +25,12 @@ export function mirroredPaths(target) {
   if (!target) return [];
   const own = [...target.container, target.key];
   if (['operator', 'token', 'enemy'].includes(target.kind)) {
-    return [own, ['audio', 'voice', target.key], ['audio', 'voiceJp', target.key], ['audio', 'sfx', 'units', target.key]];
+    return [
+      own,
+      ['audio', 'voice', target.key],
+      ['audio', 'voiceJp', target.key],
+      ['audio', 'sfx', 'units', target.key],
+    ];
   }
   return [own];
 }
@@ -50,14 +55,27 @@ export function createPreviewLayers() {
       failed.clear();
       gen++;
       memo = new WeakMap();
-      for (const fn of [...listeners]) { try { fn(); } catch (e) { console.warn('[studio] preview listener failed', e); } }
+      for (const fn of [...listeners]) {
+        try {
+          fn();
+        } catch (e) {
+          console.warn('[studio] preview listener failed', e);
+        }
+      }
     },
     apply(base) {
       const key = isObj(base) ? base : {};
       const hit = memo.get(key);
       if (hit && hit.gen === gen) return hit.value;
       // the plugin's writes over the installation's art
-      const resolved = ops.map((op) => (Array.isArray(op.from) ? { at: op.at, value: getPath(key, op.from) } : op.clear ? { at: op.at, value: undefined } : { at: op.at, value: op.value }))
+      const resolved = ops
+        .map((op) =>
+          Array.isArray(op.from)
+            ? { at: op.at, value: getPath(key, op.from) }
+            : op.clear
+              ? { at: op.at, value: undefined }
+              : { at: op.at, value: op.value },
+        )
         .filter((op) => Array.isArray(op.at));
       const withPlugin = applyOps(key, resolved);
       // each mirrored entry under its own key, beside the original
@@ -82,11 +100,21 @@ export function createPreviewLayers() {
       const u = String(url || '');
       if (!u.includes('/studio/api/plugins/') || failed.has(u)) return false;
       failed.add(u);
-      for (const fn of [...listeners]) { try { fn(); } catch { /* the listener's own trouble */ } }
+      for (const fn of [...listeners]) {
+        try {
+          fn();
+        } catch {
+          /* the listener's own trouble */
+        }
+      }
       return true;
     },
-    get failed() { return [...failed]; },
-    get active() { return true; },
+    get failed() {
+      return [...failed];
+    },
+    get active() {
+      return true;
+    },
   };
 }
 

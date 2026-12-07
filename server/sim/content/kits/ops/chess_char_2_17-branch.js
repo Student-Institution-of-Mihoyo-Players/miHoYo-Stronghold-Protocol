@@ -15,32 +15,49 @@ export default {
     const tb = traitBb(chess);
     return {
       skill: {
-        kind: 'duration', mods: { atkPct: num(bb.atk), defPct: num(bb.def) }, attack: { hitAllBlocked: true },
+        kind: 'duration',
+        mods: { atkPct: num(bb.atk), defPct: num(bb.def) },
+        attack: { hitAllBlocked: true },
         onStart({ battle, unit }) {
           const grid = def?.skill?.rangeGrid;
-          const foes = grid ? enemiesInGrid(battle, unit, grid, { canHitFly: false, groundOnly: true }) : battle.foesInRadius(unit.x, unit.y, 1.5).filter((e) => !e.isFlying);
+          const foes = grid
+            ? enemiesInGrid(battle, unit, grid, { canHitFly: false, groundOnly: true })
+            : battle.foesInRadius(unit.x, unit.y, 1.5).filter((e) => !e.isFlying);
           battle.fx('aoe', { x: unit.x, y: unit.y, radius: 1.5, id: unit.id, skill: 'resolve' });
           for (const e of foes) battle.applyStatus(e, 'tremble', { duration: num(bb.not_combat), source: unit });
         },
       },
       skills: {
         skchr_branch_1: {
-          kind: 'duration', mods: { defPct: num(bb.def) },
+          kind: 'duration',
+          mods: { defPct: num(bb.def) },
           onStart({ battle, unit, skill }) {
             const v = Math.min(0.95, Math.max(0, -num(bb.one_minus_status_resistance)));
             if (v > 0) battle.applyStatus(unit, 'resist', { duration: skill.timeLeft, value: v, source: unit });
           },
         },
       },
-      talents: [{ install(battle, unit) {
-        const hr = num(t.hp_ratio);
-        if (hr > 0) {
-          battle.on('skillEnd', ({ unit: u, reason }) => {
-            if (u === unit && reason !== 'death' && unit.alive) battle.heal(unit, unit, unit.s.maxHp * hr, { self: true, tags: ['talent'] });
-          }, { owner: unit });
-        }
-        if (tb.damage_scale != null) onHitOn(battle, unit, ({ source, dmg }) => { if (source && source.blockedBy === unit) dmg.mul *= num(tb.damage_scale, 1); });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const hr = num(t.hp_ratio);
+            if (hr > 0) {
+              battle.on(
+                'skillEnd',
+                ({ unit: u, reason }) => {
+                  if (u === unit && reason !== 'death' && unit.alive)
+                    battle.heal(unit, unit, unit.s.maxHp * hr, { self: true, tags: ['talent'] });
+                },
+                { owner: unit },
+              );
+            }
+            if (tb.damage_scale != null)
+              onHitOn(battle, unit, ({ source, dmg }) => {
+                if (source && source.blockedBy === unit) dmg.mul *= num(tb.damage_scale, 1);
+              });
+          },
+        },
+      ],
     };
   },
 };

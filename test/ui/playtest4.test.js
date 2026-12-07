@@ -42,17 +42,24 @@ const { data } = await import('../../public/js/data.js');
 
 /** Every vnode of a preact tree (htm output), depth first; `expand` names components rendered in place (hook-free). */
 function* walk(v, expand = new Set()) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x, expand); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x, expand);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
-  if (typeof v.type === 'function' && expand.has(v.type.name)) { yield* walk(v.type(v.props), expand); return; }
+  if (typeof v.type === 'function' && expand.has(v.type.name)) {
+    yield* walk(v.type(v.props), expand);
+    return;
+  }
   yield* walk(v.props?.children, expand);
 }
 const textOf = (v) => {
   if (v == null || typeof v === 'boolean') return '';
   if (typeof v === 'string' || typeof v === 'number') return String(v);
   if (Array.isArray(v)) return v.map(textOf).join('');
-  if (typeof v === 'object' && typeof v.type === 'function' && ['Stat', 'LiveTag'].includes(v.type.name)) return textOf(v.type(v.props));
+  if (typeof v === 'object' && typeof v.type === 'function' && ['Stat', 'LiveTag'].includes(v.type.name))
+    return textOf(v.type(v.props));
   return typeof v === 'object' ? textOf(v.props?.children) : '';
 };
 const hasClass = (v, c) => typeof v?.props?.class === 'string' && v.props.class.split(/\s+/).includes(c);
@@ -61,8 +68,18 @@ const hasClass = (v, c) => typeof v?.props?.class === 'string' && v.props.class.
 
 describe('2: 机变 cards take two taps (select → confirm), like buying in the shop', () => {
   const sp = (o = {}) => ({
-    family: 'bounty', name: '悬赏决策', desc: '', untimed: false, order: ['me', 'p2'], turnPid: 'me', pickOf: new Map(),
-    cards: [{ idx: 0, name: 'A', desc: 'a', takenBy: null }, { idx: 1, name: 'B', desc: 'b', takenBy: null }, { idx: 2, name: 'C', desc: 'c', takenBy: 'p2' }],
+    family: 'bounty',
+    name: '悬赏决策',
+    desc: '',
+    untimed: false,
+    order: ['me', 'p2'],
+    turnPid: 'me',
+    pickOf: new Map(),
+    cards: [
+      { idx: 0, name: 'A', desc: 'a', takenBy: null },
+      { idx: 1, name: 'B', desc: 'b', takenBy: null },
+      { idx: 2, name: 'C', desc: 'c', takenBy: 'p2' },
+    ],
     ...o,
   });
   const me = { myId: 'me', solo: false };
@@ -80,7 +97,11 @@ describe('2: 机变 cards take two taps (select → confirm), like buying in the
     assert.equal(cardPickable(s, s.cards[0], me), true);
     assert.equal(cardPickable(s, s.cards[2], me), false, 'taken');
     assert.equal(cardPickable(sp({ turnPid: 'p2' }), s.cards[0], me), false, 'not my turn');
-    assert.equal(cardPickable(sp({ turnPid: 'p2' }), s.cards[0], { myId: 'me', solo: true }), true, 'solo: always my turn');
+    assert.equal(
+      cardPickable(sp({ turnPid: 'p2' }), s.cards[0], { myId: 'me', solo: true }),
+      true,
+      'solo: always my turn',
+    );
     assert.equal(cardPickable(sp({ pickOf: new Map([['me', 1]]) }), s.cards[0], me), false, 'after my pick');
     assert.equal(cardPickable(s, s.cards[0], { ...me, busyIdx: 1 }), false, 'a pick in flight');
     assert.equal(armedCard(0, s, me), 0);
@@ -95,13 +116,30 @@ describe('2: 机变 cards take two taps (select → confirm), like buying in the
     const s = sp();
     const taps = [];
     let confirmed = 0;
-    const v = ChoiceView({ pub: { players: [{ playerId: 'me', seat: 0, name: 'Me' }, { playerId: 'p2', seat: 1, name: 'P2' }], deadline: 0 }, sp: s, ...me,
-      armed: 1, onTap: (i) => taps.push(i), onConfirm: () => { confirmed++; } });
+    const v = ChoiceView({
+      pub: {
+        players: [
+          { playerId: 'me', seat: 0, name: 'Me' },
+          { playerId: 'p2', seat: 1, name: 'P2' },
+        ],
+        deadline: 0,
+      },
+      sp: s,
+      ...me,
+      armed: 1,
+      onTap: (i) => taps.push(i),
+      onConfirm: () => {
+        confirmed++;
+      },
+    });
     assert.ok(hasClass(v, 'has-armed'));
     const nodes = [...walk(v)];
     const cards = nodes.filter((n) => hasClass(n, 'spcard'));
     assert.equal(cards.length, 3);
-    assert.deepEqual(cards.map((c) => hasClass(c, 'is-armed')), [false, true, false]);
+    assert.deepEqual(
+      cards.map((c) => hasClass(c, 'is-armed')),
+      [false, true, false],
+    );
     assert.equal(cards[1].props['aria-pressed'], 'true');
     assert.match(cards[1].props['aria-label'], /已选中，再次点击确认/);
     assert.equal(textOf(nodes.find((n) => hasClass(n, 'spcard__confirm'))), '确认选择再次点击');
@@ -125,20 +163,43 @@ describe('2: 机变 cards take two taps (select → confirm), like buying in the
     const plain = [...walk(ChoiceView({ pub: { players: [] }, sp: sp(), ...me }))];
     assert.ok(!plain.some((n) => hasClass(n, 'spov__collapse')), 'no handler, no button');
     let collapsed = 0;
-    const nodes = [...walk(ChoiceView({ pub: { players: [] }, sp: sp(), ...me, onCollapse: () => { collapsed++; } }))];
+    const nodes = [
+      ...walk(
+        ChoiceView({
+          pub: { players: [] },
+          sp: sp(),
+          ...me,
+          onCollapse: () => {
+            collapsed++;
+          },
+        }),
+      ),
+    ];
     const btn = nodes.find((n) => hasClass(n, 'spov__collapse'));
     assert.ok(btn, '收起 shown');
     assert.equal(textOf(btn.props.children), '收起');
     btn.props.onClick();
     assert.equal(collapsed, 1);
     let opened = 0;
-    const pill = ChoicePill({ sp: sp(), ...me, onExpand: () => { opened++; } });
+    const pill = ChoicePill({
+      sp: sp(),
+      ...me,
+      onExpand: () => {
+        opened++;
+      },
+    });
     assert.ok(hasClass(pill, 'spov-pill') && hasClass(pill, 'is-turn'), 'my turn: highlighted');
     assert.match(textOf(pill.props.children), /展开/);
     pill.props.onClick();
     assert.equal(opened, 1);
-    assert.ok(!hasClass(ChoicePill({ sp: sp({ turnPid: 'p2' }), ...me, onExpand() {} }), 'is-turn'), 'not my turn: plain');
-    assert.ok(!hasClass(ChoicePill({ sp: sp({ pickOf: new Map([['me', 0]]) }), ...me, onExpand() {} }), 'is-turn'), 'picked: plain');
+    assert.ok(
+      !hasClass(ChoicePill({ sp: sp({ turnPid: 'p2' }), ...me, onExpand() {} }), 'is-turn'),
+      'not my turn: plain',
+    );
+    assert.ok(
+      !hasClass(ChoicePill({ sp: sp({ pickOf: new Map([['me', 0]]) }), ...me, onExpand() {} }), 'is-turn'),
+      'picked: plain',
+    );
   });
 
   test('3: an untimed 机变 (solo, a single human) shows no clock and says so; a timed one keeps its countdown', () => {
@@ -146,24 +207,49 @@ describe('2: 机变 cards take two taps (select → confirm), like buying in the
     assert.ok(timed.some((n) => n.type?.name === 'Countdown'));
     assert.match(textOf(timed.find((n) => hasClass(n, 'spov__sub'))), /倒计时结束后仍未选定将自动分配/);
     const lone = [...walk(ChoiceView({ pub: { players: [], deadline: 0 }, sp: sp({ untimed: true }), ...me }))];
-    assert.ok(!lone.some((n) => n.type?.name === 'Countdown'), 'a single human\'s co-op draft: untimed');
+    assert.ok(!lone.some((n) => n.type?.name === 'Countdown'), "a single human's co-op draft: untimed");
     assert.match(textOf(lone.find((n) => hasClass(n, 'spov__sub'))), /无时间限制/);
   });
 
   test('教鞭 ChoiceView: personal heading, no global order or turn; timing follows PREP deadline', () => {
     const s = sp({ name: '教鞭 · 战术特训', desc: '请选择一项战术特训', cards: sp().cards.slice(0, 2) });
-    for (const [solo, deadline] of [[false, 0], [true, 123456]]) {
+    for (const [solo, deadline] of [
+      [false, 0],
+      [true, 123456],
+    ]) {
       let confirmed = false;
-      const v = ChoiceView({ pub: { players: [{ playerId: 'me', name: 'Me' }, { playerId: 'p2', name: 'P2' }], deadline }, sp: s,
-        ...me, solo, personal: true, armed: 0, total: 74, onConfirm: () => { confirmed = true; } });
+      const v = ChoiceView({
+        pub: {
+          players: [
+            { playerId: 'me', name: 'Me' },
+            { playerId: 'p2', name: 'P2' },
+          ],
+          deadline,
+        },
+        sp: s,
+        ...me,
+        solo,
+        personal: true,
+        armed: 0,
+        total: 74,
+        onConfirm: () => {
+          confirmed = true;
+        },
+      });
       const nodes = [...walk(v)];
       assert.equal(v.props['aria-label'], '教鞭选择');
       assert.ok(!nodes.some((n) => hasClass(n, 'spov__order')));
       assert.doesNotMatch(textOf(v), /机变阶段|当前轮到|正在决策/);
       const clock = nodes.find((n) => n.type?.name === 'Countdown');
       assert.equal(!!clock, deadline > 0);
-      if (clock) { assert.equal(clock.props.deadline, deadline); assert.equal(clock.props.total, 74); }
-      assert.match(textOf(nodes.find((n) => hasClass(n, 'spov__sub'))), deadline ? /休整期结束时未选择将自动选定/ : /无时间限制/);
+      if (clock) {
+        assert.equal(clock.props.deadline, deadline);
+        assert.equal(clock.props.total, 74);
+      }
+      assert.match(
+        textOf(nodes.find((n) => hasClass(n, 'spov__sub'))),
+        deadline ? /休整期结束时未选择将自动选定/ : /无时间限制/,
+      );
       const btn = nodes.find((n) => n.type === Button);
       btn.props.onClick();
       assert.ok(confirmed);
@@ -219,7 +305,12 @@ describe('7: the detail card shows live stats against the base', () => {
     assert.equal(liveStat(live, 'res', 10, String).sub, '+2.5');
     assert.deepEqual(liveStat(null, 'atk', 501), { v: '501', tone: null, sub: null, title: undefined });
     assert.equal(liveStat(null, 'atk', null).v, '—');
-    assert.deepEqual(liveStat({ atk: 501, base: { atk: 501 } }, 'atk', 501), { v: '501', tone: null, sub: null, title: '基础 501' });
+    assert.deepEqual(liveStat({ atk: 501, base: { atk: 501 } }, 'atk', 501), {
+      v: '501',
+      tone: null,
+      sub: null,
+      title: '基础 501',
+    });
   });
 
   test('a rendered card: live values coloured, the 实时 / 开战时 tag, the battle HP bar from the live HP', async () => {
@@ -228,8 +319,14 @@ describe('7: the detail card shows live stats against the base', () => {
     assert.ok(c);
     const s = c.stats;
     const live = {
-      src: 'battle', hp: 300, maxHp: Math.round(s.maxHp * 1.2), atk: Math.round(s.atk * 0.8), def: s.def, res: s.res ?? 0,
-      interval: 0.5, blockCnt: s.blockCnt,
+      src: 'battle',
+      hp: 300,
+      maxHp: Math.round(s.maxHp * 1.2),
+      atk: Math.round(s.atk * 0.8),
+      def: s.def,
+      res: s.res ?? 0,
+      interval: 0.5,
+      blockCnt: s.blockCnt,
       base: { maxHp: s.maxHp, atk: s.atk, def: s.def, res: s.res ?? 0, interval: 1, blockCnt: s.blockCnt },
     };
     const blocks = ChessDetail({ chess: c, piece: null, editable: false, bonds: [], loadout: null, live });
@@ -247,7 +344,14 @@ describe('7: the detail card shows live stats against the base', () => {
     const hp = [...walk(head)].find((n) => hasClass(n, 'dhp'));
     assert.ok(textOf(hp).includes(`300 / ${live.maxHp.toLocaleString('en-US')}`), 'the live HP');
     // the prep preview: 开战时, no HP bar
-    const prep = ChessDetail({ chess: c, piece: null, editable: false, bonds: [], loadout: null, live: { ...live, src: 'prep' } });
+    const prep = ChessDetail({
+      chess: c,
+      piece: null,
+      editable: false,
+      bonds: [],
+      loadout: null,
+      live: { ...live, src: 'prep' },
+    });
     assert.ok(textOf(prep.find((b) => b.key === 'stats')).includes('开战时'));
     assert.ok(![...walk(prep.find((b) => b.key === 'head'))].some((n) => hasClass(n, 'dhp')));
     // no live stats: the record's numbers, no tag
@@ -269,12 +373,16 @@ describe('7: the detail card shows live stats against the base', () => {
         },
       },
     };
-    const card = (traitStacks) => ChessDetail({ chess, piece: null, editable: false, bonds: [], loadout: null, traitStacks });
+    const card = (traitStacks) =>
+      ChessDetail({ chess, piece: null, editable: false, bonds: [], loadout: null, traitStacks });
     const readout = (blocks, id) => [...walk(blocks)].find((node) => node.props?.['data-trait-stacks'] === id);
     assert.equal(readout(card(null), 'garmentmaker-speed'), undefined);
     assert.equal(readout(card([[1, 'undeclared-stack', 2, 4]]), 'undeclared-stack'), undefined);
     for (const count of [0, 3]) {
-      const blocks = card([[1, 'garmentmaker-speed', count, 4], [1, 'custom-stack', count, 6]]);
+      const blocks = card([
+        [1, 'garmentmaker-speed', count, 4],
+        [1, 'custom-stack', count, 6],
+      ]);
       const traitBlocks = blocks.filter((block) => block.key === 'trait');
       assert.equal(textOf(readout(traitBlocks, 'garmentmaker-speed')), `衣匠攻速：${count}/4 层`);
       assert.equal(textOf(readout(traitBlocks, 'custom-stack')), `自定义：${count}/6`);
@@ -286,13 +394,16 @@ describe('7: the detail card shows live stats against the base', () => {
   test('the game screen feeds it: g.unitStats for an own board unit in prep (newest answer only), the local sim in battle', () => {
     const src = read('public/js/screens/game.js');
     assert.match(src, /net\.on\('m\.unitStats'/);
-    assert.match(src, /msg\.seq !== statsSeqRef\.current/, 'only the newest request\'s answer');
+    assert.match(src, /msg\.seq !== statsSeqRef\.current/, "only the newest request's answer");
     assert.match(src, /net\.request\('g\.unitStats', \{ seq: statsSeqRef\.current \}\)/);
     assert.match(src, /battleRunner\.unitStats\(uid, fid\)/);
     assert.match(src, /live=\$\{liveStats\}/);
     const panel = read('public/js/ui/detailPanel.js');
-    assert.match(panel, /useTicker\(detail && \(getter \|\| bondTimers \|\| traitStacks\) \? 250 : 0\)/,
-      'all live detail getters are re-read 4× a second');
+    assert.match(
+      panel,
+      /useTicker\(detail && \(getter \|\| bondTimers \|\| traitStacks\) \? 250 : 0\)/,
+      'all live detail getters are re-read 4× a second',
+    );
     // an own board piece's card opened in prep and left open into the battle turns live (its unit found by uid)
     assert.match(src, /battleRunner\.unitIdOf\(pieceUid, myId, fid\)/);
   });
@@ -301,20 +412,24 @@ describe('7: the detail card shows live stats against the base', () => {
 // ---- 1 (layout) / 5 ------------------------------------------------------------------------------------------------
 
 describe('1 / 5: the bench stays reachable on a notched phone; effect-only items say where they come from', () => {
-  test('devices.css: the shop bar steps back over the HUD\'s bottom inset (it covered ~3/4 of bench pads 2–9)', () => {
+  test("devices.css: the shop bar steps back over the HUD's bottom inset (it covered ~3/4 of bench pads 2–9)", () => {
     const css = read('public/css/devices.css');
-    assert.match(css, /\.gm__hud > \.shopbar \{ bottom: calc\(\.2rem - var\(--sa-b\)\); \}/);
+    assert.match(css, /\.gm__hud > \.shopbar \{\s*bottom: calc\(0?\.2rem - var\(--sa-b\)\);\s*\}/);
     // the shop's own rule stays the desktop place (.2rem from the bottom): the inset rule only cancels the HUD inset
-    assert.match(read('public/css/screens/game-shop.css'), /\.shopbar \{\n {2}position: absolute; right: \.26rem; bottom: \.2rem;/);
+    assert.match(
+      read('public/css/screens/game-shop.css'),
+      /\.shopbar \{\s*position: absolute;\s*right: 0?\.26rem;\s*bottom: 0?\.2rem;/,
+    );
   });
 
   test('ItemDetail: 调度中心不出售 + the source for the special 维式重锤 / 突变细胞, nothing for a shop item', async () => {
     await data.loadAll('items', 'assets');
-    const special = data.lookup('items', 'chess_item_4_09_e_a');     // 灼燃维式重锤
-    const cell = data.lookup('items', 'chess_item_5_08_e_a');        // 突变细胞
+    const special = data.lookup('items', 'chess_item_4_09_e_a'); // 灼燃维式重锤
+    const cell = data.lookup('items', 'chess_item_5_08_e_a'); // 突变细胞
     assert.ok(special?.shopExcluded && cell?.shopExcluded, 'items.json marks them');
     const plain = data.list('items').find((i) => i.itemType === 'EQUIP' && !i.shopExcluded && !i.isGolden);
-    const note = (item) => [...walk(ItemDetail({ item, piece: null, editable: false }))].find((n) => hasClass(n, 'dhint--source'));
+    const note = (item) =>
+      [...walk(ItemDetail({ item, piece: null, editable: false }))].find((n) => hasClass(n, 'dhint--source'));
     assert.match(textOf(note(special)), /调度中心不出售 · 获取途径：维多利亚盟约每25层 \/ 洛洛的定制品/);
     assert.match(textOf(note(cell)), /昆图斯/);
     assert.equal(note(plain), undefined, 'a shop item has no such line');

@@ -57,7 +57,8 @@ const VALOR = 'talent:zumama:valor';
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** The record's active module, or null. */
-const activeModule = (chess) => (chess?.module?.active ? (chess.modules ?? []).find((m) => m && m.uniEquipId === chess.module.id) ?? null : null);
+const activeModule = (chess) =>
+  chess?.module?.active ? ((chess.modules ?? []).find((m) => m && m.uniEquipId === chess.module.id) ?? null) : null;
 /** A module whose extra parts work 在生息演算中 only (RA-A): its talent changes do not apply here. */
 const sandboxOnly = (mod) => /生息演算/.test(String(mod?.traitOverride?.moduleDesc ?? ''));
 /** Blackboard of the talent with data index `i` in `list` ({} when absent). */
@@ -67,9 +68,12 @@ export default {
   char_416_zumama: (bb, chess) => {
     const mod = activeModule(chess);
     const talents = mod && sandboxOnly(mod) ? chess.talentsBase : chess?.talents;
-    const t0 = talentAt(talents, 0), t1 = talentAt(talents, 1);
+    const t0 = talentAt(talents, 0),
+      t1 = talentAt(talents, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     return {
       skills: {
         [S1]: { kind: 'passive', mods: { atkPct: num(b1.atk), defPct: num(b1.def) } },
@@ -78,44 +82,73 @@ export default {
           mods: { atkPct: num(b2.atk), batPct: batMod(b2.base_attack_time, chess) },
           onTick({ battle, unit }) {
             for (const e of unit.blocking) {
-              if (e.alive && e.blockedBy === unit) battle.applyStatus(e, 'stun', { duration: STUN_PULSE, source: unit, resistApplied: true });
+              if (e.alive && e.blockedBy === unit)
+                battle.applyStatus(e, 'stun', { duration: STUN_PULSE, source: unit, resistApplied: true });
             }
           },
         },
         [S3]: {
           kind: 'duration',
-          mods: { atkPct: num(b3.atk), defPct: num(b3.def), blockCnt: num(b3.block_cnt), hpRegenRatio: num(b3.hp_recovery_per_sec_by_max_hp_ratio) },
+          mods: {
+            atkPct: num(b3.atk),
+            defPct: num(b3.def),
+            blockCnt: num(b3.block_cnt),
+            hpRegenRatio: num(b3.hp_recovery_per_sec_by_max_hp_ratio),
+          },
           onEnd({ battle, unit }) {
-            if (up(unit) && num(b3.stun) > 0) battle.applyStatus(unit, 'stun', { duration: num(b3.stun), source: unit });
+            if (up(unit) && num(b3.stun) > 0)
+              battle.applyStatus(unit, 'stun', { duration: num(b3.stun), source: unit });
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 勇冠三军: above hp_ratio ×atk_scale (攻击力倍率), at or below it 庇护 — checked every T1_PERIOD s
-          const ratio = num(t0.hp_ratio, 0.5), scale = num(t0.atk_scale, 1), dr = num(t0.damage_resistance);
-          const check = () => {
-            const high = up(unit) && unit.hpRatio > ratio + 1e-9;
-            const has = unit.findBuff(VALOR);
-            if (high && !has && scale !== 1) battle.addBuff(unit, { key: VALOR, mods: { atkScaleMul: scale }, tags: ['talent'] });
-            else if (!high && has) battle.removeBuff(unit, VALOR);
-            if (up(unit) && !high) holdProtect(battle, unit, dr, PROTECT_HOLD, unit);   // 庇护: the shared effect
-          };
-          battle.every(T1_PERIOD, check, { owner: unit, immediate: true });
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) check(); }, { owner: unit });
-        } },
-        { install(battle, unit) { // 愈战愈勇: SP recovery +sp_recovery_per_sec while she blocks
-          const sp = num(t1.sp_recovery_per_sec);
-          if (sp > 0) toggleBuff(battle, unit, 'talent:zumama:fight', () => unit.blocking.length > 0, { spRecoveryFlat: sp });
-        } },
+        {
+          install(battle, unit) {
+            // 勇冠三军: above hp_ratio ×atk_scale (攻击力倍率), at or below it 庇护 — checked every T1_PERIOD s
+            const ratio = num(t0.hp_ratio, 0.5),
+              scale = num(t0.atk_scale, 1),
+              dr = num(t0.damage_resistance);
+            const check = () => {
+              const high = up(unit) && unit.hpRatio > ratio + 1e-9;
+              const has = unit.findBuff(VALOR);
+              if (high && !has && scale !== 1)
+                battle.addBuff(unit, { key: VALOR, mods: { atkScaleMul: scale }, tags: ['talent'] });
+              else if (!high && has) battle.removeBuff(unit, VALOR);
+              if (up(unit) && !high) holdProtect(battle, unit, dr, PROTECT_HOLD, unit); // 庇护: the shared effect
+            };
+            battle.every(T1_PERIOD, check, { owner: unit, immediate: true });
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) check();
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 愈战愈勇: SP recovery +sp_recovery_per_sec while she blocks
+            const sp = num(t1.sp_recovery_per_sec);
+            if (sp > 0)
+              toggleBuff(battle, unit, 'talent:zumama:fight', () => unit.blocking.length > 0, { spRecoveryFlat: sp });
+          },
+        },
       ],
       install(battle, unit) {
         // 决战者: 阻回 while she blocks nobody; a module turns it into ×(1 + sp_recover_ratio) SP recovery instead
         const notBlocking = () => unit.blocking.length === 0;
-        if (tb.sp_recover_ratio == null) toggleBuff(battle, unit, 'trait:zumama:duel', notBlocking, null, { flags: { noSp: true } });
-        else toggleBuff(battle, unit, 'trait:zumama:duel', notBlocking, { spRecoveryMul: Math.max(0, 1 + num(tb.sp_recover_ratio)) });
+        if (tb.sp_recover_ratio == null)
+          toggleBuff(battle, unit, 'trait:zumama:duel', notBlocking, null, { flags: { noSp: true } });
+        else
+          toggleBuff(battle, unit, 'trait:zumama:duel', notBlocking, {
+            spRecoveryMul: Math.max(0, 1 + num(tb.sp_recover_ratio)),
+          });
         // HES-Y: 阻挡敌人时攻击力+15%，防御力+15%
-        const ma = num(tb.atk), md = num(tb.def);
-        if (ma || md) toggleBuff(battle, unit, 'trait:zumama:block', () => unit.blocking.length > 0, { atkPct: ma, defPct: md });
+        const ma = num(tb.atk),
+          md = num(tb.def);
+        if (ma || md)
+          toggleBuff(battle, unit, 'trait:zumama:block', () => unit.blocking.length > 0, { atkPct: ma, defPct: md });
       },
     };
   },

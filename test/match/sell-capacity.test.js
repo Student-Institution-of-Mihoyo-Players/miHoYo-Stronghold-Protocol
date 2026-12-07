@@ -16,7 +16,10 @@ function setup(t) {
 function deploy(m, ps, piece, chessId = piece.id) {
   const tile = legalTileFor(m, ps, chessId);
   assert.ok(tile);
-  assert.deepEqual(m.handle(ps.playerId, { t: 'g.move', uid: piece.uid, to: { area: 'board', row: tile[0], col: tile[1] } }), { ok: true });
+  assert.deepEqual(
+    m.handle(ps.playerId, { t: 'g.move', uid: piece.uid, to: { area: 'board', row: tile[0], col: tile[1] } }),
+    { ok: true },
+  );
 }
 
 function equip(m, ps, owner, count) {
@@ -30,7 +33,8 @@ function equip(m, ps, owner, count) {
 
 function fillStorage(ps) {
   // Fill storage independently of the equipment-stock limit; the sold operator's real equipment remains unchanged.
-  while ([...ps.hand, ...ps.temp].some((p) => p === null)) assert.ok(ps.acquireItem('chess_item_2_03_e_b', { silent: true }));
+  while ([...ps.hand, ...ps.temp].some((p) => p === null))
+    assert.ok(ps.acquireItem('chess_item_2_03_e_b', { silent: true }));
 }
 
 function swapIntoTemp(m, ps, piece) {
@@ -86,10 +90,28 @@ for (const area of ['hand', 'temp']) {
 }
 
 for (const { name, ownerId, area, itemCount, stackCount } of [
-  { name: 'one hand stack cannot hold two equipment items', ownerId: SILENCE, area: 'hand', itemCount: 2, stackCount: 1 },
-  { name: 'one temp stack cannot hold two equipment items', ownerId: SILENCE, area: 'temp', itemCount: 2, stackCount: 1 },
+  {
+    name: 'one hand stack cannot hold two equipment items',
+    ownerId: SILENCE,
+    area: 'hand',
+    itemCount: 2,
+    stackCount: 1,
+  },
+  {
+    name: 'one temp stack cannot hold two equipment items',
+    ownerId: SILENCE,
+    area: 'temp',
+    itemCount: 2,
+    stackCount: 1,
+  },
   { name: 'a two-summon stack frees only one slot', ownerId: CATHY, area: 'hand', itemCount: 2, stackCount: 2 },
-  { name: 'board summons and foreign stacks free no usable slot', ownerId: SILENCE, area: 'board', itemCount: 1, stackCount: 1 },
+  {
+    name: 'board summons and foreign stacks free no usable slot',
+    ownerId: SILENCE,
+    area: 'board',
+    itemCount: 1,
+    stackCount: 1,
+  },
 ]) {
   test(`sale retains returned equipment when ${name}`, (t) => {
     const { m, ps } = setup(t);

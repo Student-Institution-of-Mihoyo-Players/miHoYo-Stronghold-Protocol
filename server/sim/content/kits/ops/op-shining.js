@@ -54,14 +54,26 @@ const pickedSkill = (chess) => chess?.skill?.skillId ?? null;
  * @param {{ key: string, value: number, mods: object|((ally: object) => object), on?: () => boolean }} o
  */
 export function rangeAura(battle, unit, { key, value, mods, on = () => true }) {
-  battle.every(AURA, () => {
-    if (!up(unit) || !on()) return;
-    for (const a of battle.alliesInGrid(unit)) {
-      const cur = a.findBuff(key);
-      if (cur && cur.source !== unit && cur.source?.alive && (cur.data?.v ?? 0) > value && cur.timeLeft > 0.05) continue;
-      battle.addBuff(a, { key, duration: AURA_DUR, mods: typeof mods === 'function' ? mods(a) : mods, source: unit, data: { v: value }, tags: ['aura'] });
-    }
-  }, { owner: unit, immediate: true });
+  battle.every(
+    AURA,
+    () => {
+      if (!up(unit) || !on()) return;
+      for (const a of battle.alliesInGrid(unit)) {
+        const cur = a.findBuff(key);
+        if (cur && cur.source !== unit && cur.source?.alive && (cur.data?.v ?? 0) > value && cur.timeLeft > 0.05)
+          continue;
+        battle.addBuff(a, {
+          key,
+          duration: AURA_DUR,
+          mods: typeof mods === 'function' ? mods(a) : mods,
+          source: unit,
+          data: { v: value },
+          tags: ['aura'],
+        });
+      }
+    },
+    { owner: unit, immediate: true },
+  );
 }
 
 /**
@@ -77,9 +89,20 @@ export function rangeAura(battle, unit, { key, value, mods, on = () => true }) {
  */
 export function grantBarrier(battle, source, target, { key, statKey, shield, duration, mods, shieldType = null }) {
   if (!target || !target.alive || !(shield > 0) || !(duration > 0)) return;
-  const sync = () => { if (!target.buffs.some((b) => b.key === key)) battle.removeBuff(target, statKey); };
+  const sync = () => {
+    if (!target.buffs.some((b) => b.key === key)) battle.removeBuff(target, statKey);
+  };
   battle.addBuff(target, {
-    key, refresh: 'independent', maxStacks: 99, duration, shield, shieldType, source, visible: true, onRemove: sync, onExpire: sync,
+    key,
+    refresh: 'independent',
+    maxStacks: 99,
+    duration,
+    shield,
+    shieldType,
+    source,
+    visible: true,
+    onRemove: sync,
+    onExpire: sync,
   });
   battle.addBuff(target, { key: statKey, refresh: 'extend', duration, mods, source });
   battle.fx('shield', { x: target.x, y: target.y, id: target.id, from: source.id });
@@ -87,12 +110,14 @@ export function grantBarrier(battle, source, target, { key, statKey, shield, dur
 
 export default {
   char_147_shining: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
-    const t0 = talentBb(chess, 0);   // 黑恶魔的庇护: def (PHY-Y stage 2+: def 105, def_lowland)
-    const t1 = talentBb(chess, 1);   // 法典: attack_speed (PHY-X stage 2+: 18)
-    const hidden = moduleBb(chess);  // PHY-X stage 2+: atk (with S2 picked), sp_recovery_per_sec (with S3 picked)
-    const tb = traitBb(chess);       // PHY-Y: heal_scale; PHY-X: heal_scale, hp_ratio
+    const t0 = talentBb(chess, 0); // 黑恶魔的庇护: def (PHY-Y stage 2+: def 105, def_lowland)
+    const t1 = talentBb(chess, 1); // 法典: attack_speed (PHY-X stage 2+: 18)
+    const hidden = moduleBb(chess); // PHY-X stage 2+: atk (with S2 picked), sp_recovery_per_sec (with S3 picked)
+    const tb = traitBb(chess); // PHY-Y: heal_scale; PHY-X: heal_scale, hp_ratio
     const mod = moduleOn(chess) ? chess.module.id : null;
     const picked = pickedSkill(chess);
     return {
@@ -101,43 +126,68 @@ export default {
         [S2]: {
           kind: num(s2?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
           heal: true,
-          attack: { healScale: 1 },  // the next heal (ai.js doHeal calls onHit per heal target)
+          attack: { healScale: 1 }, // the next heal (ai.js doHeal calls onHit per heal target)
           onHit({ battle, unit, target }) {
             if (!target || target.side !== 'ally') return;
             grantBarrier(battle, unit, target, {
-              key: 'shining:barrier', statKey: 'shining:barrierDef', shield: unit.s.atk * num(b2.atk_scale),
-              duration: num(b2.duration), mods: { defPct: num(b2.def) },
+              key: 'shining:barrier',
+              statKey: 'shining:barrierDef',
+              shield: unit.s.atk * num(b2.atk_scale),
+              duration: num(b2.duration),
+              mods: { defPct: num(b2.def) },
             });
           },
         },
         [S3]: { kind: 'duration', heal: true, mods: { atkPct: num(b3.atk) } },
       },
       talents: [
-        { install(battle, unit) { // 黑恶魔的庇护: allies in her attack range DEF +def; PHY-Y stage 2+: 地面 units +def_lowland
-          const d = num(t0.def), low = num(t0.def_lowland);
-          if (!(d > 0) && !(low > 0)) return;
-          rangeAura(battle, unit, { key: 'talent:shining:def', value: d + low, mods: (a) => ({ defFlat: d + (a.ground ? low : 0) }) });
-        } },
-        { install(battle, unit) { // 法典: ASPD +attack_speed; PHY-X stage 2+: ATK +atk with S2, SP +0.6/s with S3
-          statBuff(battle, unit, 'talent:shining:aspd', { aspd: num(t1.attack_speed) });
-          if (picked === S2) statBuff(battle, unit, 'talent:shining:s2', { atkPct: num(hidden.atk) });
-          if (picked === S3) statBuff(battle, unit, 'talent:shining:s3', { spRecoveryFlat: num(hidden.sp_recovery_per_sec) });
-        } },
+        {
+          install(battle, unit) {
+            // 黑恶魔的庇护: allies in her attack range DEF +def; PHY-Y stage 2+: 地面 units +def_lowland
+            const d = num(t0.def),
+              low = num(t0.def_lowland);
+            if (!(d > 0) && !(low > 0)) return;
+            rangeAura(battle, unit, {
+              key: 'talent:shining:def',
+              value: d + low,
+              mods: (a) => ({ defFlat: d + (a.ground ? low : 0) }),
+            });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 法典: ASPD +attack_speed; PHY-X stage 2+: ATK +atk with S2, SP +0.6/s with S3
+            statBuff(battle, unit, 'talent:shining:aspd', { aspd: num(t1.attack_speed) });
+            if (picked === S2) statBuff(battle, unit, 'talent:shining:s2', { atkPct: num(hidden.atk) });
+            if (picked === S3)
+              statBuff(battle, unit, 'talent:shining:s3', { spRecoveryFlat: num(hidden.sp_recovery_per_sec) });
+          },
+        },
       ],
       install(battle, unit) {
         // 教条力场: allies in her attack range DEF +def % while the skill runs
         if (picked === S3 && num(b3.def) > 0) {
-          rangeAura(battle, unit, { key: 'skill:shining:def', value: num(b3.def), mods: { defPct: num(b3.def) }, on: () => !!unit.skill?.active });
+          rangeAura(battle, unit, {
+            key: 'skill:shining:def',
+            value: num(b3.def),
+            mods: { defPct: num(b3.def) },
+            on: () => !!unit.skill?.active,
+          });
         }
         // module traits: PHY-Y heals on 地面 units, PHY-X heals on allies below hp_ratio, ×heal_scale
         const hs = num(tb.heal_scale, 1);
         if (!mod || hs === 1) return;
-        const boosted = mod === PHY_X ? (t) => t.hpRatio <= num(tb.hp_ratio) + 1e-9 : mod === PHY_Y ? (t) => !!t.ground : null;
+        const boosted =
+          mod === PHY_X ? (t) => t.hpRatio <= num(tb.hp_ratio) + 1e-9 : mod === PHY_Y ? (t) => !!t.ground : null;
         if (!boosted) return;
-        battle.on('heal', (ctx) => {
-          if (ctx.source !== unit || ctx.opts?.regen || !ctx.target || !boosted(ctx.target)) return;
-          ctx.amount *= hs;
-        }, { owner: unit });
+        battle.on(
+          'heal',
+          (ctx) => {
+            if (ctx.source !== unit || ctx.opts?.regen || !ctx.target || !boosted(ctx.target)) return;
+            ctx.amount *= hs;
+          },
+          { owner: unit },
+        );
       },
     };
   },

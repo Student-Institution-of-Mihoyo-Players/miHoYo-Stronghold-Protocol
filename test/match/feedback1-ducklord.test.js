@@ -18,7 +18,10 @@ const DUCKS = PARAMS.bbStr.enemylist.split(',');
 const YUANZAI = 'enemy_2085_skzjxd_2';
 const DUCK = 'enemy_2001_duckmi_2';
 const QUIET = { info() {}, debug() {}, warn() {}, error() {} };
-const TANKS = Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.profession === 'TANK' && c.tier <= 2).map((c) => c.chessId).sort();
+const TANKS = Object.values(DATA.chess)
+  .filter((c) => c.visible && !c.isGolden && c.profession === 'TANK' && c.tier <= 2)
+  .map((c) => c.chessId)
+  .sort();
 
 /** A real Battle of a match's battle options (the match itself runs FakeBattles in these tests). */
 const realBattle = (m, opts) => new Battle({ data: m.ds, content: m.battleContent, logger: QUIET, ...opts });
@@ -45,7 +48,9 @@ function optsWith(m, ps, key, tries = 400) {
       const spec = opts.spawns.find((s) => s.enemyKey === key);
       if (spec) return { opts, spec };
     }
-  } finally { m.seed = seed; }
+  } finally {
+    m.seed = seed;
+  }
   assert.fail(`no ${key} in ${tries} battles`);
 }
 
@@ -88,7 +93,12 @@ test('#7 圆仔 brought by 鸭爵 is never blocked: it walks past a board full o
 
 test('#7 the four 鸭爵 enemies are the act2 versions: PRTS stats, 1 LP when they reach the protection point', () => {
   const s = (k) => DATA.enemies[k].stats;
-  assert.deepEqual(DUCKS.slice().sort(), ['enemy_2001_duckmi_2', 'enemy_2002_bearmi_2', 'enemy_2034_sythef_2', 'enemy_2085_skzjxd_2']);
+  assert.deepEqual(DUCKS.slice().sort(), [
+    'enemy_2001_duckmi_2',
+    'enemy_2002_bearmi_2',
+    'enemy_2034_sythef_2',
+    'enemy_2085_skzjxd_2',
+  ]);
   assert.equal(s('enemy_2001_duckmi_2').maxHp, 6000);
   assert.equal(s('enemy_2002_bearmi_2').maxHp, 11000);
   assert.equal(s('enemy_2002_bearmi_2').atk, 1600);
@@ -98,7 +108,8 @@ test('#7 the four 鸭爵 enemies are the act2 versions: PRTS stats, 1 LP when th
   // "但进入保护目标点将减少1点目标生命值" (the database's lifePointReduce 0 is the roguelike 宝藏 rule)
   for (const k of DUCKS) assert.equal(s(k).lpr, 1, k);
   // the original (roguelike) versions keep the database value
-  for (const k of ['enemy_2001_duckmi', 'enemy_2002_bearmi', 'enemy_2034_sythef', 'enemy_2085_skzjxd']) assert.equal(s(k).lpr, 0, k);
+  for (const k of ['enemy_2001_duckmi', 'enemy_2002_bearmi', 'enemy_2034_sythef', 'enemy_2085_skzjxd'])
+    assert.equal(s(k).lpr, 0, k);
 });
 
 test('#7 鸭爵 runs at +300 % move speed once hurt (PRTS: 受伤后移动速度+300%), never attacks, is never blocked', () => {
@@ -106,7 +117,10 @@ test('#7 鸭爵 runs at +300 % move speed once hurt (PRTS: 受伤后移动速度
   const { opts, spec } = optsWith(m, ps, DUCK);
   const b = realBattle(m, { ...opts, spawns: [{ ...spec, time: 0 }], timeLimit: 600 });
   let d = null;
-  for (let t = 0; t < 30 && !d; t++) { b.step(); d = b.enemies.find((e) => e.defId === DUCK) || null; }
+  for (let t = 0; t < 30 && !d; t++) {
+    b.step();
+    d = b.enemies.find((e) => e.defId === DUCK) || null;
+  }
   assert.ok(d && d.s.flags.unblockable);
   const v = d.s.moveSpeed;
   b.dealDamage(null, d, { amount: 1, type: 'true' });
@@ -121,7 +135,13 @@ test('#7 the swap still happens in the Final Assault (escorts, never the leader 
   let swapped = 0;
   let lpChecked = false;
   for (let seed = 1; seed <= 8 && (!swapped || !lpChecked); seed++) {
-    const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', seed: 7100 + seed, fake: true, script: (b) => (b.kind === 'boss' ? { bossDps: 1e9 } : {}) }).start();
+    const h = makeMatch({
+      mode: 'solo',
+      difficulty: 'FUNNY',
+      seed: 7100 + seed,
+      fake: true,
+      script: (b) => (b.kind === 'boss' ? { bossDps: 1e9 } : {}),
+    }).start();
     const m = h.m;
     h.drive(() => m.phase === PHASE.PREP && m.round === m.gd.bossRound, { band: BAND });
     h.drive(() => m.phase === PHASE.FINAL_ASSAULT, { band: BAND });
@@ -129,7 +149,10 @@ test('#7 the swap still happens in the Final Assault (escorts, never the leader 
     assert.ok(f, 'boss field');
     const ducks = f.opts.spawns.filter((s) => DUCKS.includes(s.enemyKey));
     assert.ok(ducks.length <= PARAMS.bb.max, `${ducks.length} swaps`);
-    assert.ok(f.opts.spawns.some((s) => s.tag === 'boss'), 'the leader stays');
+    assert.ok(
+      f.opts.spawns.some((s) => s.tag === 'boss'),
+      'the leader stays',
+    );
     for (const d of ducks) {
       assert.equal(d.tag, 'duck');
       assert.deepEqual(d.bounty, { coins: 1, ownerPlayerId: 'p_0' });
@@ -137,7 +160,13 @@ test('#7 the swap still happens in the Final Assault (escorts, never the leader 
     swapped += ducks.length;
     if (ducks.length && !lpChecked) {
       // the real boss battle (no operators): the swapped enemy walks into the goal and the team pool loses its lpr 1
-      const pool = { hp: 1e12, maxHp: 1e12, damage() { return 0; } };
+      const pool = {
+        hp: 1e12,
+        maxHp: 1e12,
+        damage() {
+          return 0;
+        },
+      };
       const b = realBattle(m, { ...f.opts, sharedBoss: pool, spawns: [{ ...ducks[0], time: 0 }] });
       const leaks = [];
       b.on('enemyLeak', (ctx) => leaks.push(ctx.enemy));
@@ -155,18 +184,36 @@ test('#7 the swap still happens in the Final Assault (escorts, never the leader 
   assert.ok(lpChecked);
 });
 
-test('#7 pair fields of the Final Assault and the Hidden Core (real match path): each player\'s 0–2 swaps land on their own half', () => {
+test("#7 pair fields of the Final Assault and the Hidden Core (real match path): each player's 0–2 swaps land on their own half", () => {
   const seen = { boss: { L: 0, R: 0 }, hidden: { L: 0, R: 0 } };
   const done = () => Object.values(seen).every((k) => k.L > 0 && k.R > 0);
   for (let seed = 1; seed <= 24 && !done(); seed++) {
     // 2 humans + 2 bots → two pair fields; the bosses fall at once; Σ layers > 1200 opens the Hidden Core
-    const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 2, bots: 2, seed: 7200 + seed, fake: true, script: (b) => (b.kind === 'boss' || b.kind === 'hidden' ? { bossDps: 1e9 } : {}) }).start();
+    const h = makeMatch({
+      mode: 'coop',
+      difficulty: 'NORMAL',
+      humans: 2,
+      bots: 2,
+      seed: 7200 + seed,
+      fake: true,
+      script: (b) => (b.kind === 'boss' || b.kind === 'hidden' ? { bossDps: 1e9 } : {}),
+    }).start();
     const m = h.m;
     h.drive(() => m.phase === PHASE.PREP && m.round === m.gd.bossRound, { band: BAND });
     assert.equal(m.round, m.gd.bossRound);
-    assert.ok([...m.players.values()].some((p) => p.bandId === BAND), 'someone holds 鸭爵');
-    for (const p of m.players.values()) { p.bondCountBonus.yanShip = 3; p.layers.yanShip = 601; p.recompute(); }
-    for (const [kind, phase] of [['boss', PHASE.FINAL_ASSAULT], ['hidden', PHASE.HIDDEN_CORE]]) {
+    assert.ok(
+      [...m.players.values()].some((p) => p.bandId === BAND),
+      'someone holds 鸭爵',
+    );
+    for (const p of m.players.values()) {
+      p.bondCountBonus.yanShip = 3;
+      p.layers.yanShip = 601;
+      p.recompute();
+    }
+    for (const [kind, phase] of [
+      ['boss', PHASE.FINAL_ASSAULT],
+      ['hidden', PHASE.HIDDEN_CORE],
+    ]) {
       h.drive(() => m.phase === phase, { band: BAND });
       assert.equal(m.phase, phase, `${kind} reached`);
       const fields = FakeBattle.instances.filter((b) => b.kind === kind);
@@ -175,8 +222,15 @@ test('#7 pair fields of the Final Assault and the Hidden Core (real match path):
         assert.equal(f.players.length, 2);
         const wave = m.bossWaves.find((w) => w.players.join() === f.players.join()).wave;
         const sum = (list) => list.reduce((n, sp) => n + (sp.count || 1), 0);
-        assert.equal(sum(f.opts.spawns.filter((sp) => sp.tag !== 'bounty')), sum(wave.spawns), `${kind}: same enemy count`);
-        assert.ok(f.opts.spawns.some((sp) => sp.tag === 'boss'), 'the leader stays');
+        assert.equal(
+          sum(f.opts.spawns.filter((sp) => sp.tag !== 'bounty')),
+          sum(wave.spawns),
+          `${kind}: same enemy count`,
+        );
+        assert.ok(
+          f.opts.spawns.some((sp) => sp.tag === 'boss'),
+          'the leader stays',
+        );
         const ducks = f.opts.spawns.filter((sp) => DUCKS.includes(sp.enemyKey));
         for (const d of ducks) {
           assert.equal(d.tag, 'duck');
@@ -185,10 +239,17 @@ test('#7 pair fields of the Final Assault and the Hidden Core (real match path):
           assert.equal(d.bounty.coins, 1);
           // its route heads for the owner's protection point (goals at cols 2–3 left / 17 right)
           const end = f.opts.routes[d.routeIndex].end[1];
-          assert.ok(j === 0 ? end < 10 : end > 10, `${kind}: ${d.bounty.ownerPlayerId}'s swap on route ${d.routeIndex} ends at col ${end}`);
+          assert.ok(
+            j === 0 ? end < 10 : end > 10,
+            `${kind}: ${d.bounty.ownerPlayerId}'s swap on route ${d.routeIndex} ends at col ${end}`,
+          );
           seen[kind][j === 0 ? 'L' : 'R']++;
         }
-        for (const pid of f.players) assert.ok(ducks.filter((d) => d.bounty.ownerPlayerId === pid).length <= PARAMS.bb.max, `${kind}: ≤ 2 for ${pid}`);
+        for (const pid of f.players)
+          assert.ok(
+            ducks.filter((d) => d.bounty.ownerPlayerId === pid).length <= PARAMS.bb.max,
+            `${kind}: ≤ 2 for ${pid}`,
+          );
       }
     }
     m.dispose();

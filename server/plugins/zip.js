@@ -54,8 +54,8 @@ export function zipFiles(entries) {
     const crc = crc32(data);
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4);              // version needed: 2.0
-    local.writeUInt16LE(0x0800, 6);          // UTF-8 names
+    local.writeUInt16LE(20, 4); // version needed: 2.0
+    local.writeUInt16LE(0x0800, 6); // UTF-8 names
     local.writeUInt16LE(method, 8);
     local.writeUInt16LE(DOS_TIME, 10);
     local.writeUInt16LE(DOS_DATE, 12);
@@ -67,7 +67,7 @@ export function zipFiles(entries) {
     locals.push(local, name, stored);
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(0x0314, 4);        // made by: Unix, 2.0
+    central.writeUInt16LE(0x0314, 4); // made by: Unix, 2.0
     central.writeUInt16LE(20, 6);
     central.writeUInt16LE(0x0800, 8);
     central.writeUInt16LE(method, 10);
@@ -77,10 +77,10 @@ export function zipFiles(entries) {
     central.writeUInt32LE(stored.length, 20);
     central.writeUInt32LE(data.length, 24);
     central.writeUInt16LE(name.length, 28);
-    central.writeUInt16LE(0, 30);            // extra
-    central.writeUInt16LE(0, 32);            // comment
-    central.writeUInt16LE(0, 34);            // disk
-    central.writeUInt16LE(0, 36);            // internal attributes
+    central.writeUInt16LE(0, 30); // extra
+    central.writeUInt16LE(0, 32); // comment
+    central.writeUInt16LE(0, 34); // disk
+    central.writeUInt16LE(0, 36); // internal attributes
     central.writeUInt32LE((0o100644 << 16) >>> 0, 38); // external: a plain file, rw-r--r--
     central.writeUInt32LE(offset, 42);
     centrals.push(central, name);
@@ -185,16 +185,25 @@ function zipEntryName(name) {
 export function readPluginZip(input, { maxFiles = PLUGIN_LIMITS.files, maxBytes = PLUGIN_MAX_BYTES } = {}) {
   const zip = Buffer.isBuffer(input) ? input : Buffer.from(input);
   const endAt = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  if (endAt < 0 || endAt + 22 > zip.length || zip.readUInt32LE(endAt) !== EOCD_SIG) throw zipReject('not a zip archive');
+  if (endAt < 0 || endAt + 22 > zip.length || zip.readUInt32LE(endAt) !== EOCD_SIG)
+    throw zipReject('not a zip archive');
   if (endAt >= 20 && zip.readUInt32LE(endAt - 20) === ZIP64_LOCATOR) throw zipReject('ZIP64 is not accepted');
   const disks = zip.readUInt16LE(endAt + 4);
   const diskEntries = zip.readUInt16LE(endAt + 8);
   const count = zip.readUInt16LE(endAt + 10);
   const centralSize = zip.readUInt32LE(endAt + 12);
   const centralOff = zip.readUInt32LE(endAt + 16);
-  if (disks !== 0 || diskEntries === 0xffff || count === 0xffff || centralSize === 0xffffffff || centralOff === 0xffffffff) throw zipReject('ZIP64 is not accepted');
+  if (
+    disks !== 0 ||
+    diskEntries === 0xffff ||
+    count === 0xffff ||
+    centralSize === 0xffffffff ||
+    centralOff === 0xffffffff
+  )
+    throw zipReject('ZIP64 is not accepted');
   if (count > maxFiles) throw zipReject(`${count} entries, more than ${maxFiles}`);
-  if (centralOff > zip.length || centralSize > zip.length || centralOff + centralSize > zip.length) throw zipReject('broken central directory');
+  if (centralOff > zip.length || centralSize > zip.length || centralOff + centralSize > zip.length)
+    throw zipReject('broken central directory');
   let p = centralOff;
   /** @type {{ name: string, method: number, crc: number, compSize: number, uncomp: number, local: number }[]} */
   const planned = [];
@@ -218,7 +227,8 @@ export function readPluginZip(input, { maxFiles = PLUGIN_LIMITS.files, maxBytes 
     }
   };
   for (let i = 0; i < count; i++) {
-    if (p + 46 > centralOff + centralSize || zip.readUInt32LE(p) !== CENTRAL_SIG) throw zipReject('broken central directory');
+    if (p + 46 > centralOff + centralSize || zip.readUInt32LE(p) !== CENTRAL_SIG)
+      throw zipReject('broken central directory');
     const flags = zip.readUInt16LE(p + 8);
     const method = zip.readUInt16LE(p + 10);
     const crc = zip.readUInt32LE(p + 16);
@@ -237,7 +247,8 @@ export function readPluginZip(input, { maxFiles = PLUGIN_LIMITS.files, maxBytes 
     if (!zipEntryName(name)) throw zipReject(`${name.slice(0, 80)}: not a plain path inside the archive`);
     if (flags & 0x1) throw zipReject(`${name}: encrypted entries are not accepted`);
     if (flags & 0x8) throw zipReject(`${name}: data descriptors are not accepted`);
-    if (verNeed >= 45 || compSize === 0xffffffff || uncomp === 0xffffffff || hasZip64Extra(extra)) throw zipReject(`${name}: ZIP64 is not accepted`);
+    if (verNeed >= 45 || compSize === 0xffffffff || uncomp === 0xffffffff || hasZip64Extra(extra))
+      throw zipReject(`${name}: ZIP64 is not accepted`);
     const mode = attr >>> 16;
     const type = mode & 0o170000;
     if (type === 0o120000) throw zipReject(`${name}: a symbolic link is not accepted`);
@@ -247,7 +258,8 @@ export function readPluginZip(input, { maxFiles = PLUGIN_LIMITS.files, maxBytes 
     names.add(name);
     const directory = name.endsWith('/') || type === 0o040000;
     if (directory) {
-      if (!name.endsWith('/') || uncomp !== 0 || compSize !== 0) throw zipReject(`${name}: not a plain directory entry`);
+      if (!name.endsWith('/') || uncomp !== 0 || compSize !== 0)
+        throw zipReject(`${name}: not a plain directory entry`);
     } else {
       if (method !== 0 && method !== 8) throw zipReject(`${name}: compression method ${method} is not supported`);
       if (compSize > maxBytes || uncomp > maxBytes) throw zipReject(`${name}: uncompressed size is over the limit`);
@@ -260,7 +272,8 @@ export function readPluginZip(input, { maxFiles = PLUGIN_LIMITS.files, maxBytes 
   if (planned.length > maxFiles) throw zipReject(`${planned.length} files, more than ${maxFiles}`);
   const out = [];
   for (const e of planned) {
-    if (e.local + 30 > zip.length || zip.readUInt32LE(e.local) !== LOCAL_SIG) throw zipReject(`${e.name}: broken local header`);
+    if (e.local + 30 > zip.length || zip.readUInt32LE(e.local) !== LOCAL_SIG)
+      throw zipReject(`${e.name}: broken local header`);
     const lVer = zip.readUInt16LE(e.local + 4);
     const lFlags = zip.readUInt16LE(e.local + 6);
     const lMethod = zip.readUInt16LE(e.local + 8);
@@ -268,8 +281,9 @@ export function readPluginZip(input, { maxFiles = PLUGIN_LIMITS.files, maxBytes 
     const lUncomp = zip.readUInt32LE(e.local + 22);
     const lName = zip.readUInt16LE(e.local + 26);
     const lExtra = zip.readUInt16LE(e.local + 28);
-    if ((lFlags & 0x1) || (lFlags & 0x8)) throw zipReject(`${e.name}: encrypted or data-descriptor entry`);
-    if (lMethod !== e.method || lComp !== e.compSize || lUncomp !== e.uncomp) throw zipReject(`${e.name}: local header does not match the central directory`);
+    if (lFlags & 0x1 || lFlags & 0x8) throw zipReject(`${e.name}: encrypted or data-descriptor entry`);
+    if (lMethod !== e.method || lComp !== e.compSize || lUncomp !== e.uncomp)
+      throw zipReject(`${e.name}: local header does not match the central directory`);
     const start = e.local + 30 + lName + lExtra;
     if (start < 0 || start + e.compSize > zip.length) throw zipReject(`${e.name}: truncated`);
     const localExtra = zip.subarray(e.local + 30 + lName, start);

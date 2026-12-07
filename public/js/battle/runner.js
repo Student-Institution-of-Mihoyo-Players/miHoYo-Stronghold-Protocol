@@ -132,7 +132,9 @@ export function compactHeld(list) {
     if (x[0] === 'status') last.set(`s:${x[1]}:${x[2]}`, i);
     else if (x[0] === 'skill') last.set(`k:${x[1]}`, i);
   });
-  return list.filter((x, i) => (x[0] === 'status' ? last.get(`s:${x[1]}:${x[2]}`) === i : x[0] === 'skill' ? last.get(`k:${x[1]}`) === i : true));
+  return list.filter((x, i) =>
+    x[0] === 'status' ? last.get(`s:${x[1]}:${x[2]}`) === i : x[0] === 'skill' ? last.get(`k:${x[1]}`) === i : true,
+  );
 }
 /** Request failures after which a b.result counts as never delivered (re-sent on resume / b.start). */
 export const LOST_RESULT_CODES = Object.freeze(['DISCONNECTED', 'OFFLINE', 'TIMEOUT']);
@@ -146,14 +148,18 @@ export const ticksPerFrameCap = (speed) => Math.max(8, Math.ceil((Number(speed) 
  * is outside the capsule's denominator (DESIGN §14 顶栏胶囊) — so the length of the enemy list does.
  * @param {any} b the battle
  */
-export const uniteLeftMark = (b) => `${Number(b.killed) || 0}:${Number(b.leakedCount) || 0}:${Number(b.total) || 0}:${Array.isArray(b.enemies) ? b.enemies.length : 0}:${b.finished ? 1 : 0}`;
+export const uniteLeftMark = (b) =>
+  `${Number(b.killed) || 0}:${Number(b.leakedCount) || 0}:${Number(b.total) || 0}:${Array.isArray(b.enemies) ? b.enemies.length : 0}:${b.finished ? 1 : 0}`;
 
 /**
  * Battle logger: content errors are isolated by the sim; report them as warnings (the server logs its own) and keep
  * them for the diagnostics a player copies (diag.js).
  */
 const SIM_LOGGER = Object.freeze({
-  error: (...a) => { console.warn('[sim]', ...a); recordError('sim', a.length === 1 ? a[0] : a.map(String).join(' ')); },
+  error: (...a) => {
+    console.warn('[sim]', ...a);
+    recordError('sim', a.length === 1 ? a[0] : a.map(String).join(' '));
+  },
   warn: (...a) => console.warn('[sim]', ...a),
   info() {},
   debug() {},
@@ -175,23 +181,55 @@ export function createBattleRunner(deps) {
   const caf = deps.caf || ((h) => globalThis.cancelAnimationFrame(h));
   const setIv = deps.setInterval || ((fn, ms) => globalThis.setInterval(fn, ms));
   const clearIv = deps.clearInterval || ((h) => globalThis.clearInterval(h));
-  const doc = deps.doc !== undefined ? deps.doc : (typeof document !== 'undefined' ? document : null);
+  const doc = deps.doc !== undefined ? deps.doc : typeof document !== 'undefined' ? document : null;
   // `content` (DESIGN §32.6): `{ cs, data }` of a room's content set → the sim on it; null → the original content
-  const loadSim = deps.loadSim || ((content) => (content ? loadBrowserSim({ data: content.data, cs: content.cs, bounds: content.bounds ?? null, scripts:content.scripts || [], hashInput:content.hashInput, nativeVerified:content.nativeVerified }) : loadBrowserSim({ reuse: deps.reuseSimData || ((n) => gameData.getRaw(n)), reuseOwner: deps.reuseSimOwner || (() => gameData.contentId()) })));
+  const loadSim =
+    deps.loadSim ||
+    ((content) =>
+      content
+        ? loadBrowserSim({
+            data: content.data,
+            cs: content.cs,
+            bounds: content.bounds ?? null,
+            scripts: content.scripts || [],
+            hashInput: content.hashInput,
+            nativeVerified: content.nativeVerified,
+          })
+        : loadBrowserSim({
+            reuse: deps.reuseSimData || ((n) => gameData.getRaw(n)),
+            reuseOwner: deps.reuseSimOwner || (() => gameData.contentId()),
+          }));
   const logger = deps.logger || SIM_LOGGER;
   // the content sets (DESIGN §32.6): the room's set the page holds (content.js) and the server's original one
   const contentFor = deps.contentFor || appContentFor;
   const heldContent = deps.simContent || appSimContent;
   /** the content set the page is downloading now (content.js contentSet: its cs while loading), else null */
-  const loadingContent = deps.loadingContent || (() => { const c = appContentSet.get(); return c.status === 'loading' ? c.cs : null; });
-  const vanillaCs = deps.vanillaCs || (() => { try { return store?.get?.()?.content?.vanilla ?? null; } catch { return null; } });
+  const loadingContent =
+    deps.loadingContent ||
+    (() => {
+      const c = appContentSet.get();
+      return c.status === 'loading' ? c.cs : null;
+    });
+  const vanillaCs =
+    deps.vanillaCs ||
+    (() => {
+      try {
+        return store?.get?.()?.content?.vanilla ?? null;
+      } catch {
+        return null;
+      }
+    });
 
   const listeners = new Map();
   const emit = (type, payload) => {
     const set = listeners.get(type);
     if (!set) return;
     for (const fn of [...set]) {
-      try { fn(payload); } catch (err) { console.warn(`[runner] ${type} listener failed`, err); }
+      try {
+        fn(payload);
+      } catch (err) {
+        console.warn(`[runner] ${type} listener failed`, err);
+      }
     }
   };
 
@@ -212,7 +250,11 @@ export function createBattleRunner(deps) {
       combatHistory.set(e.battleId, record);
     }
   };
-  const forgetCombat = () => { combatHistory.clear(); combatOrder.clear(); combatSeq = 0; };
+  const forgetCombat = () => {
+    combatHistory.clear();
+    combatOrder.clear();
+    combatSeq = 0;
+  };
   // Opt-in (设置「作战统计」, default off). A boolean deps.combatMetrics pins a test and ignores setCombatMetrics.
   // Otherwise screens/game.js pushes the settings store. A Worker host never attaches: its page battle is wire state.
   let metricsWanted = false;
@@ -220,7 +262,11 @@ export function createBattleRunner(deps) {
   const detachCombat = (e) => {
     if (!e?.combatMetrics) return;
     rememberCombat(e);
-    try { e.combatMetrics.stop?.(); } catch { /* the reader is already gone */ }
+    try {
+      e.combatMetrics.stop?.();
+    } catch {
+      /* the reader is already gone */
+    }
     e.combatMetrics = null;
   };
   function setCombatMetrics(on) {
@@ -244,27 +290,41 @@ export function createBattleRunner(deps) {
     if (!parked) return;
     const host = parked.host;
     parked = null;
-    try { host.stop(); } catch { /* already stopped */ }
+    try {
+      host.stop();
+    } catch {
+      /* already stopped */
+    }
   }
   function takeParked(cs) {
     if (!parked) return null;
-    if (parked.cs !== cs || parked.host.stopped) { releaseParked(); return null; }
+    if (parked.cs !== cs || parked.host.stopped) {
+      releaseParked();
+      return null;
+    }
     const host = parked.host;
     parked = null;
     return host;
   }
   /** Park one healthy remote host. A second idle host for the same set is stopped (two live fields already have their own). */
   function parkHost(host, cs) {
-    if (!host?.remote || host.stopped || !cs) { try { host?.stop(); } catch { /* ignore */ } return; }
+    if (!host?.remote || host.stopped || !cs) {
+      try {
+        host?.stop();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
     if (parked && parked.host !== host) releaseParked();
     parked = { host, cs };
   }
-  let cur = null;              // entry on screen
+  let cur = null; // entry on screen
   let simP = null;
   /** the content set simP was loaded for (null: the original content) */
   let simCs = null;
-  let startSeq = 0;            // counts the b.starts: the latest one is the view asked for
-  let loading = null;          // the pending entry of the latest b.start (shown when prepared)
+  let startSeq = 0; // counts the b.starts: the latest one is the view asked for
+  let loading = null; // the pending entry of the latest b.start (shown when prepared)
   let rafH = null;
   let ivH = null;
   let lastPool = null;
@@ -308,14 +368,28 @@ export function createBattleRunner(deps) {
     if (parked && parked.cs !== want) releaseParked();
     if (simP && simCs === want) return simP;
     simCs = want;
-    const p = (want ? contentFor(want).then((content) => {
-      if (!content || content.cs !== want) throw new Error(`the content set ${want.slice(0, 8)} is not loaded on this page`);
-      // a gameplay plugin set runs in the plugin Worker; an official version's set (DESIGN §35.23: data only, no script)
-      // runs on this page like the original content — 作战统计 included
-      const isOfficialVersion = !!content.version && (content.vanilla === true || content.hashInput?.vanilla === true)
-        && !(content.scripts?.length) && !(content.hashInput?.plugins?.length);
-      return deps.loadSim || isOfficialVersion ? loadSim(content) : { content, cs: want, remote: true };
-    }) : loadSim(null)).catch((err) => { if (simP === p) { simP = null; simCs = null; } throw err; });
+    const p = (
+      want
+        ? contentFor(want).then((content) => {
+            if (!content || content.cs !== want)
+              throw new Error(`the content set ${want.slice(0, 8)} is not loaded on this page`);
+            // a gameplay plugin set runs in the plugin Worker; an official version's set (DESIGN §35.23: data only, no script)
+            // runs on this page like the original content — 作战统计 included
+            const isOfficialVersion =
+              !!content.version &&
+              (content.vanilla === true || content.hashInput?.vanilla === true) &&
+              !content.scripts?.length &&
+              !content.hashInput?.plugins?.length;
+            return deps.loadSim || isOfficialVersion ? loadSim(content) : { content, cs: want, remote: true };
+          })
+        : loadSim(null)
+    ).catch((err) => {
+      if (simP === p) {
+        simP = null;
+        simCs = null;
+      }
+      throw err;
+    });
     simP = p;
     return p;
   }
@@ -351,18 +425,44 @@ export function createBattleRunner(deps) {
 
   function state() {
     const e = cur;
-    if (!e) return loading ? { loading: true, battleId: loading.battleId, fieldId: loading.fieldId, kind: loading.kind, leaks: leakMap(), uniteLeft: uniteLeftMap(), bondLayers: layerMap() } : null;
+    if (!e)
+      return loading
+        ? {
+            loading: true,
+            battleId: loading.battleId,
+            fieldId: loading.fieldId,
+            kind: loading.kind,
+            leaks: leakMap(),
+            uniteLeft: uniteLeftMap(),
+            bondLayers: layerMap(),
+          }
+        : null;
     return {
-      battleId: e.battleId, fieldId: e.fieldId, kind: e.kind, authoritative: e.authoritative, watch: e.watch,
-      done: e.done, own: e.own, members: e.members.slice(), loading: !!loading, speed: e.speed, paused: pausedAt != null,
-      leaks: leakMap(), uniteLeft: uniteLeftMap(), bondLayers: layerMap(),
+      battleId: e.battleId,
+      fieldId: e.fieldId,
+      kind: e.kind,
+      authoritative: e.authoritative,
+      watch: e.watch,
+      done: e.done,
+      own: e.own,
+      members: e.members.slice(),
+      loading: !!loading,
+      speed: e.speed,
+      paused: pausedAt != null,
+      leaks: leakMap(),
+      uniteLeft: uniteLeftMap(),
+      bondLayers: layerMap(),
     };
   }
 
   function publishState() {
     leaksDirty = false;
     const s = state();
-    try { store.patch('match', { battle: s }); } catch { /* store without a match slice */ }
+    try {
+      store.patch('match', { battle: s });
+    } catch {
+      /* store without a match slice */
+    }
     emit('state', s);
   }
 
@@ -374,15 +474,25 @@ export function createBattleRunner(deps) {
    */
   function noteLeaks(e) {
     noteLayers(e);
-    if (e.kind === 'unite') { noteUniteLeft(e); return; }
+    if (e.kind === 'unite') {
+      noteUniteLeft(e);
+      return;
+    }
     if (e.kind !== 'normal') return;
     const b = e.battle;
     const mark = `${Number(b.leakedCount) || 0}:${b.finished ? 1 : 0}`;
     if (mark === e.leakMark) return;
     e.leakMark = mark;
     let n = e.leaks;
-    try { n = Math.max(0, Math.trunc(Number(e.host.progress().leaks) || 0)); } catch { /* keep the last count */ }
-    if (n !== e.leaks) { e.leaks = n; leaksDirty = true; }
+    try {
+      n = Math.max(0, Math.trunc(Number(e.host.progress().leaks) || 0));
+    } catch {
+      /* keep the last count */
+    }
+    if (n !== e.leaks) {
+      e.leaks = n;
+      leaksDirty = true;
+    }
   }
 
   function noteUniteLeft(e) {
@@ -391,8 +501,15 @@ export function createBattleRunner(deps) {
     if (mark === e.leakMark) return;
     e.leakMark = mark;
     let left = e.left;
-    try { left = e.host.uniteLeft() || left; } catch { /* keep the last count */ }
-    if (JSON.stringify(left) !== JSON.stringify(e.left)) { e.left = left; leaksDirty = true; }
+    try {
+      left = e.host.uniteLeft() || left;
+    } catch {
+      /* keep the last count */
+    }
+    if (JSON.stringify(left) !== JSON.stringify(e.left)) {
+      e.left = left;
+      leaksDirty = true;
+    }
   }
 
   /**
@@ -426,7 +543,9 @@ export function createBattleRunner(deps) {
   }
 
   /** Publish the state when a leak count (or a battle's bond layers) changed since the last publish. */
-  function flushLeaks() { if (leaksDirty) publishState(); }
+  function flushLeaks() {
+    if (leaksDirty) publishState();
+  }
 
   /** Target tick of an entry on its clock. */
   const targetTick = (e, t) => Math.max(0, Math.floor((((t - e.t0) / 1000) * e.speed) / TICK + 1e-9));
@@ -439,22 +558,31 @@ export function createBattleRunner(deps) {
     const b = e.battle;
     const t = now();
     let k = 0;
-    const accept = (out) => { k = out.ticks; e.slices.push(...out.slices); };
+    const accept = (out) => {
+      k = out.ticks;
+      e.slices.push(...out.slices);
+    };
     try {
       const out = e.host.step(n, { slice: sliced ? EV_SLICE : 0 });
-      if (e.host.remote) return out.then((value) => {
-        if (e.failed) return 0;
-        accept(value);
-        const dt = now() - t;
-        stats.ticks += k; stats.stepMs += dt;
-        return dt;
-      });
+      if (e.host.remote)
+        return out.then((value) => {
+          if (e.failed) return 0;
+          accept(value);
+          const dt = now() - t;
+          stats.ticks += k;
+          stats.stepMs += dt;
+          return dt;
+        });
       accept(out);
     } catch (err) {
       stats.errors++;
       console.warn('[runner] battle step failed', err);
       recordError('runner', err, 'battle step failed');
-      try { b.forceEnd('timeout'); } catch { /* ignore */ }
+      try {
+        b.forceEnd('timeout');
+      } catch {
+        /* ignore */
+      }
     }
     const dt = now() - t;
     stats.ticks += k;
@@ -471,7 +599,11 @@ export function createBattleRunner(deps) {
   /** The steps' events, each batch with its own game time: the sliced ones (stepEntry), then the rest at `gt`. */
   function drainSlices(e, gt) {
     let ev;
-    try { ev = e.battle.drainEvents() || []; } catch { ev = []; }
+    try {
+      ev = e.battle.drainEvents() || [];
+    } catch {
+      ev = [];
+    }
     const out = e.slices;
     e.slices = [];
     if (ev.length) out.push({ gt, ev });
@@ -480,7 +612,10 @@ export function createBattleRunner(deps) {
 
   function emitFrame(e, catchingUp) {
     // the hidden-tab backlog overflowed: the view starts again from the field meta (UnitInfo carries every unit's form)
-    if (e.stale) { show(e); return; }
+    if (e.stale) {
+      show(e);
+      return;
+    }
     const gt = Number(e.battle.time) || 0;
     // the hidden-tab backlog first, batched by the game time each tuple was drained at (a tuple put there by hand: now)
     const held = e.held;
@@ -488,7 +623,10 @@ export function createBattleRunner(deps) {
     let run = null;
     for (const x of held) {
       const at = heldAt.get(x) ?? gt;
-      if (!run || run.gt !== at) { if (run) emit('ev', run); run = { t: 'b.ev', fieldId: e.fieldId, gt: at, ev: [] }; }
+      if (!run || run.gt !== at) {
+        if (run) emit('ev', run);
+        run = { t: 'b.ev', fieldId: e.fieldId, gt: at, ev: [] };
+      }
       run.ev.push(x);
     }
     if (run) emit('ev', run);
@@ -496,7 +634,12 @@ export function createBattleRunner(deps) {
       const list = catchingUp ? s.ev.filter(keepsState) : s.ev;
       if (list.length) emit('ev', { t: 'b.ev', fieldId: e.fieldId, gt: s.gt, ev: list });
     }
-    try { emit('snap', frameOf(e)); } catch (err) { console.warn('[runner] snapshot failed', err); recordError('runner', err, 'snapshot failed'); }
+    try {
+      emit('snap', frameOf(e));
+    } catch (err) {
+      console.warn('[runner] snapshot failed', err);
+      recordError('runner', err, 'snapshot failed');
+    }
   }
 
   /**
@@ -507,10 +650,18 @@ export function createBattleRunner(deps) {
   function hold(e) {
     const batches = drainSlices(e, Number(e.battle.time) || 0);
     if (e !== cur || e.stale) return;
-    for (const s of batches) for (const x of s.ev) if (keepsState(x)) { e.held.push(x); heldAt.set(x, s.gt); }
+    for (const s of batches)
+      for (const x of s.ev)
+        if (keepsState(x)) {
+          e.held.push(x);
+          heldAt.set(x, s.gt);
+        }
     if (e.held.length > HELD_MAX) {
       e.held = compactHeld(e.held);
-      if (e.held.length > HELD_MAX) { e.held = []; e.stale = true; }
+      if (e.held.length > HELD_MAX) {
+        e.held = [];
+        e.stale = true;
+      }
     }
   }
 
@@ -531,7 +682,13 @@ export function createBattleRunner(deps) {
     e.lastProgressAt = t;
     e.meter = e.host.meter;
     const p = e.host.progress();
-    const msg = { battleId: e.battleId, gt: Math.min(1e5, p.gt), killed: Math.min(p.killed, p.total), total: Math.min(1e5, p.total), done: !!p.done };
+    const msg = {
+      battleId: e.battleId,
+      gt: Math.min(1e5, p.gt),
+      killed: Math.min(p.killed, p.total),
+      total: Math.min(1e5, p.total),
+      done: !!p.done,
+    };
     // the HUD capsule's numerator of this field (shared/protocol.js b.progress `resolved`): the field's own scheduled
     // enemies knocked out or leaked. Sent only when the battle reports one (Battle.resolved) — an absent field leaves
     // the teammate UI on its `resolved ?? killed` fallback
@@ -556,7 +713,11 @@ export function createBattleRunner(deps) {
       // 联防: the leakers' enemies still standing (shared/protocol.js b.progress `left`, ≤ 4 players)
       if (p.left) msg.left = Object.fromEntries(Object.entries(p.left).slice(0, 4));
     }
-    try { net.send('b.progress', msg); } catch { /* offline */ }
+    try {
+      net.send('b.progress', msg);
+    } catch {
+      /* offline */
+    }
   }
 
   function finished(e) {
@@ -569,7 +730,10 @@ export function createBattleRunner(deps) {
       let result = null;
       try {
         result = e.host.compactResult({ bossLike: bossLike(e), battleId: e.battleId });
-      } catch (err) { console.warn('[runner] result failed', err); recordError('runner', err, 'result failed'); }
+      } catch (err) {
+        console.warn('[runner] result failed', err);
+        recordError('runner', err, 'result failed');
+      }
       if (result) {
         e.result = result;
         // the view answers with the settlement voice of this battle (screens/game.js → audio.voice result*): the
@@ -597,21 +761,31 @@ export function createBattleRunner(deps) {
     const msg = cs ? { battleId: e.battleId, result: e.result, cs } : { battleId: e.battleId, result: e.result };
     const send = (tries) => {
       let req;
-      try { req = net.request('b.result', msg, { timeout: 15000 }); } catch (err) { req = Promise.reject(err); }
-      return Promise.resolve(req).then(() => { e.delivery = 'delivered'; dropRetained(e); }, (err) => {
-        const code = err && err.code;
-        if (code === 'TIMEOUT' && tries > 0) return send(tries - 1);
-        if (LOST_RESULT_CODES.includes(code)) {
-          e.delivery = 'undelivered';
-          console.warn(`[runner] b.result not delivered (${code}) — sent again when the session resumes`);
-        } else {
+      try {
+        req = net.request('b.result', msg, { timeout: 15000 });
+      } catch (err) {
+        req = Promise.reject(err);
+      }
+      return Promise.resolve(req).then(
+        () => {
           e.delivery = 'delivered';
           dropRetained(e);
-          console.warn('[runner] b.result refused', code);
-          recordError('runner', code, 'b.result refused');
-        }
-        return null;
-      });
+        },
+        (err) => {
+          const code = err && err.code;
+          if (code === 'TIMEOUT' && tries > 0) return send(tries - 1);
+          if (LOST_RESULT_CODES.includes(code)) {
+            e.delivery = 'undelivered';
+            console.warn(`[runner] b.result not delivered (${code}) — sent again when the session resumes`);
+          } else {
+            e.delivery = 'delivered';
+            dropRetained(e);
+            console.warn('[runner] b.result refused', code);
+            recordError('runner', code, 'b.result refused');
+          }
+          return null;
+        },
+      );
     };
     send(1);
   }
@@ -636,7 +810,11 @@ export function createBattleRunner(deps) {
       const d = Math.max(0, now() - pausedAt);
       pausedAt = null;
       // a pending battle not built yet takes its clock when it is built
-      for (const e of [...entries.values(), ...pending.values()]) if (e.t0 != null) { e.t0 += d; e.lastProgressAt += d; }
+      for (const e of [...entries.values(), ...pending.values()])
+        if (e.t0 != null) {
+          e.t0 += d;
+          e.lastProgressAt += d;
+        }
     }
     publishState();
     schedule();
@@ -644,7 +822,10 @@ export function createBattleRunner(deps) {
 
   /** Advance one entry to its clock (bounded); render it when it is on screen. */
   function advance(e, t, render) {
-    if (e.battle.finished) { if (!e.done) finished(e); return; }
+    if (e.battle.finished) {
+      if (!e.done) finished(e);
+      return;
+    }
     const behind = targetTick(e, t) - (e.battle.tickCount || 0);
     if (behind <= 0) return;
     const cap = ticksPerFrameCap(e.speed);
@@ -665,7 +846,12 @@ export function createBattleRunner(deps) {
     const step = stepEntry(e, n, catchingUp || !render);
     if (e.host.remote) {
       e.stepping = true;
-      step.then(finishStep, err => failWorker(e, err)).finally(() => { e.stepping = false; schedule(); });
+      step
+        .then(finishStep, (err) => failWorker(e, err))
+        .finally(() => {
+          e.stepping = false;
+          schedule();
+        });
     } else finishStep(step);
   }
 
@@ -673,27 +859,41 @@ export function createBattleRunner(deps) {
   function failWorker(e, err) {
     if (e.failed || (pending.get(e.battleId) !== e && entries.get(e.battleId) !== e)) return;
     const authority = e.authoritative;
-    e.failed = true; e.authoritative = false; e.done = true;
+    e.failed = true;
+    e.authoritative = false;
+    e.done = true;
     e.host?.stop();
     if (parked && parked.host === e.host) parked = null;
     stats.errors++;
     recordError('runner', err, 'plugin worker stopped');
     const text = t('插件卡死，本场由服务器接管');
     if (deps.toast) deps.toast(text, 'error');
-    else if (typeof document !== 'undefined') import('../ui/toasts.js').then(m => m.toast(text, 'error')).catch(() => {});
+    else if (typeof document !== 'undefined')
+      import('../ui/toasts.js').then((m) => m.toast(text, 'error')).catch(() => {});
     emit('takeover', { battleId: e.battleId, fieldId: e.fieldId, text });
     // A structurally valid result with no cs is always refused for gameplay sets (requireCs), invoking _runOnServer.
     // It is a failure signal only, never a claimed battle outcome. Vanilla never reaches this path.
     if (authority) {
-      const perPlayer = Object.fromEntries(e.members.map(id => [id, { killed: 0, total: 0, leaked: [], perfect: false, layerGains: {}, unitsEnd: [] }]));
-      try { Promise.resolve(net.request('b.result', { battleId: e.battleId, result: { reason: 'forced', time: 0, perPlayer } })).catch(() => {}); } catch { /* deadline takes over offline */ }
+      const perPlayer = Object.fromEntries(
+        e.members.map((id) => [id, { killed: 0, total: 0, leaked: [], perfect: false, layerGains: {}, unitsEnd: [] }]),
+      );
+      try {
+        Promise.resolve(
+          net.request('b.result', { battleId: e.battleId, result: { reason: 'forced', time: 0, perPlayer } }),
+        ).catch(() => {});
+      } catch {
+        /* deadline takes over offline */
+      }
     }
     if (cur === e) cur = null;
     if (loading === e) loading = null;
-    publishState(); schedule();
+    publishState();
+    schedule();
   }
 
-  function running(e) { return !e.failed && !e.battle.finished && (e === cur || (e.authoritative && !e.resultSent)); }
+  function running(e) {
+    return !e.failed && !e.battle.finished && (e === cur || (e.authoritative && !e.resultSent));
+  }
 
   function frame() {
     rafH = null;
@@ -717,7 +917,10 @@ export function createBattleRunner(deps) {
     if (any && rafH == null && !hidden()) rafH = raf(frame);
     const needPump = pausedAt == null && [...entries.values()].some((e) => e.authoritative && running(e));
     if (needPump && ivH == null) ivH = setIv(pump, 250);
-    else if (!needPump && ivH != null) { clearIv(ivH); ivH = null; }
+    else if (!needPump && ivH != null) {
+      clearIv(ivH);
+      ivH = null;
+    }
   }
 
   /** Put an entry on screen: field meta into the store (the game screen enters it), then its current frame. */
@@ -727,19 +930,44 @@ export function createBattleRunner(deps) {
     e.slices = [];
     e.stale = false;
     let meta;
-    try { meta = e.battle.fieldMeta(); } catch { meta = { units: [] }; }
+    try {
+      meta = e.battle.fieldMeta();
+    } catch {
+      meta = { units: [] };
+    }
     const field = {
-      t: 'm.field', ...meta, fieldId: e.fieldId, kind: e.kind, rect: meta.rect ?? e.spec.rect, stageId: meta.stageId ?? e.spec.stageId,
-      live: !e.done, battleId: e.battleId, players: e.members.slice(), local: true, speed: e.speed,
+      t: 'm.field',
+      ...meta,
+      fieldId: e.fieldId,
+      kind: e.kind,
+      rect: meta.rect ?? e.spec.rect,
+      stageId: meta.stageId ?? e.spec.stageId,
+      live: !e.done,
+      battleId: e.battleId,
+      players: e.members.slice(),
+      local: true,
+      speed: e.speed,
       // the watched player's effects column (user playtest #2; undefined for 联防 / boss pairs and server-run fields)
       effects: spectateEffects(e.spec, e.members),
       // which half each player holds (联防: the first helper takes the right half; boss pairs: L / R)
-      sides: Object.fromEntries((e.spec.players || []).filter((p) => p && p.playerId).map((p) => [p.playerId, p.side === 'R' || Number(p.colOffset) >= 8 ? 'R' : 'L'])),
+      sides: Object.fromEntries(
+        (e.spec.players || [])
+          .filter((p) => p && p.playerId)
+          .map((p) => [p.playerId, p.side === 'R' || Number(p.colOffset) >= 8 ? 'R' : 'L']),
+      ),
     };
     emit('field', field);
-    try { store.patch('match', { field }); } catch { /* ignore */ }
+    try {
+      store.patch('match', { field });
+    } catch {
+      /* ignore */
+    }
     publishState();
-    try { e.battle.drainEvents(); } catch { /* the view starts from the meta + this frame */ }
+    try {
+      e.battle.drainEvents();
+    } catch {
+      /* the view starts from the meta + this frame */
+    }
     emit('snap', frameOf(e));
     schedule();
   }
@@ -748,14 +976,26 @@ export function createBattleRunner(deps) {
     if (entries.size <= MAX_ENTRIES) return;
     for (const [id, e] of entries) {
       if (entries.size <= MAX_ENTRIES) break;
-      if (e === cur || (e.authoritative && !e.resultSent) || e.own || e.delivery === 'pending' || e.delivery === 'undelivered') continue;
+      if (
+        e === cur ||
+        (e.authoritative && !e.resultSent) ||
+        e.own ||
+        e.delivery === 'pending' ||
+        e.delivery === 'undelivered'
+      )
+        continue;
       rememberCombat(e);
       e.host?.stop();
       entries.delete(id);
     }
   }
 
-  function yieldFrame() { return new Promise((resolve) => { if (hidden()) setTimeout(resolve, 0); else raf(() => resolve()); }); }
+  function yieldFrame() {
+    return new Promise((resolve) => {
+      if (hidden()) setTimeout(resolve, 0);
+      else raf(() => resolve());
+    });
+  }
 
   async function onStart(msg) {
     if (!msg || typeof msg !== 'object' || !msg.spec || typeof msg.battleId !== 'string') return;
@@ -766,7 +1006,11 @@ export function createBattleRunner(deps) {
     if (existing) {
       existing.seq = seq;
       const was = existing.authoritative;
-      existing.authoritative = !!msg.authoritative && !existing.failed && !existing.resultSent && csAccepted(existing.spec.cs, { loading: !existing.battle });
+      existing.authoritative =
+        !!msg.authoritative &&
+        !existing.failed &&
+        !existing.resultSent &&
+        csAccepted(existing.spec.cs, { loading: !existing.battle });
       existing.watch = !!msg.watch;
       // the server still waits for this finished battle's result (lost with the socket, or its answer was): again
       if (msg.authoritative && existing.resultSent) deliver(existing);
@@ -777,7 +1021,10 @@ export function createBattleRunner(deps) {
         // handover (the partner left): continue from the field's clock and report from now on
         existing.t0 = clock() - ((Number(msg.elapsed) || 0) / speed) * 1000;
         existing.lastProgressAt = -Infinity;
-        if (existing.battle.finished) { existing.done = false; finished(existing); }
+        if (existing.battle.finished) {
+          existing.done = false;
+          finished(existing);
+        }
       }
       if (prep) {
         // being prepared: the view asked for again, shown when ready (one Battle per battleId)
@@ -789,31 +1036,55 @@ export function createBattleRunner(deps) {
       // a resend of what is already on screen (reconnect / resync) only updates the state; switching back shows it
       if (existing.failed) return;
       if (cur !== existing) show(existing);
-      else { publishState(); schedule(); }
+      else {
+        publishState();
+        schedule();
+      }
       return;
     }
     const e = {
-      battleId: msg.battleId, fieldId: msg.fieldId || msg.spec.fieldId, kind: msg.kind || msg.spec.kind, spec: msg.spec,
+      battleId: msg.battleId,
+      fieldId: msg.fieldId || msg.spec.fieldId,
+      kind: msg.kind || msg.spec.kind,
+      spec: msg.spec,
       // built by prepare(); `seq` = its latest b.start, `elapsed` = the field clock to start from, `endReason` = the first
       // forced / timeout b.end (applied once the Battle exists), `ready` = the preparation (a promise)
-      sim: null, battle: null, meter: null, seq, elapsed: Number(msg.elapsed) || 0, endReason: null, ready: null,
+      sim: null,
+      battle: null,
+      meter: null,
+      seq,
+      elapsed: Number(msg.elapsed) || 0,
+      endReason: null,
+      ready: null,
       // (a spec of another content than the page's: a display replica only — see the header)
-      authoritative: !!msg.authoritative && csAccepted(msg.spec.cs, { loading: true }), watch: !!msg.watch, own: !msg.watch, speed,
+      authoritative: !!msg.authoritative && csAccepted(msg.spec.cs, { loading: true }),
+      watch: !!msg.watch,
+      own: !msg.watch,
+      speed,
       members: (msg.spec.players || []).map((p) => p && p.playerId).filter(Boolean),
-      t0: null, lastProgressAt: -Infinity, done: false, resultSent: false,
-      result: null, delivery: null,
+      t0: null,
+      lastProgressAt: -Infinity,
+      done: false,
+      resultSent: false,
+      result: null,
+      delivery: null,
       // local-only combat accounting (battle/metrics.js), attached once the Battle exists; the 作战统计 panel reads
       // it on demand — never sent to the server
       combatMetrics: null,
       // counted leaks so far (normal fields; noteLeaks) and the Battle state they were counted at; 联防 fields: each
       // leaker's enemies still standing (noteUniteLeft)
-      leaks: 0, leakMark: '', left: null,
+      leaks: 0,
+      leakMark: '',
+      left: null,
       // live bond layers grown in this battle { [playerId]: { [bondId]: n } } and their total gain (noteLayers)
-      live: null, layerSum: 0,
+      live: null,
+      layerSum: 0,
       // state-bearing events of the steps run while the tab was hidden (hold(); delivered by the next rendered frame;
       // heldAt = the game time each was drained at), and whether that backlog overflowed (the next frame re-enters the
       // view from the field meta); the event batches of the current sliced step (stepEntry)
-      held: [], stale: false, slices: [],
+      held: [],
+      stale: false,
+      slices: [],
     };
     pending.set(e.battleId, e);
     loading = e;
@@ -832,7 +1103,9 @@ export function createBattleRunner(deps) {
     const wanted = () => pending.get(e.battleId) === e && (e.seq === startSeq || e.authoritative || !!e.endReason);
     try {
       let sim;
-      try { sim = await ensureSim(e.spec.cs); } catch (err) {
+      try {
+        sim = await ensureSim(e.spec.cs);
+      } catch (err) {
         console.warn('[runner] simulation unavailable', err);
         recordError('runner', err, 'simulation unavailable');
         return;
@@ -847,9 +1120,11 @@ export function createBattleRunner(deps) {
           reused.onFailure = (err) => failWorker(e, err);
           e.host = reused;
         } else {
-          e.host = deps.createHost ? deps.createHost(sim, err => failWorker(e, err)) : sim.remote
-            ? new WorkerSimHost({ onFailure: err => failWorker(e, err), timeoutMs: deps.workerTimeoutMs })
-            : new InPageSimHost();
+          e.host = deps.createHost
+            ? deps.createHost(sim, (err) => failWorker(e, err))
+            : sim.remote
+              ? new WorkerSimHost({ onFailure: (err) => failWorker(e, err), timeoutMs: deps.workerTimeoutMs })
+              : new InPageSimHost();
         }
         if (e.host.remote) {
           if (!reused) {
@@ -857,11 +1132,17 @@ export function createBattleRunner(deps) {
             if (!wanted()) return;
           }
           await e.host.start(e.spec);
-        } else { e.host.sim = sim; e.host.start(e.spec, { logger }); }
+        } else {
+          e.host.sim = sim;
+          e.host.start(e.spec, { logger });
+        }
         battle = e.host.battle;
       } catch (err) {
         if (e.host?.remote) failWorker(e, err);
-        else { console.warn('[runner] battle construction failed', err); recordError('runner', err, 'battle construction failed'); }
+        else {
+          console.warn('[runner] battle construction failed', err);
+          recordError('runner', err, 'battle construction failed');
+        }
         return;
       }
       if (!wanted() || e.failed) return;
@@ -877,10 +1158,18 @@ export function createBattleRunner(deps) {
       if (e.endReason) await endBattle(e);
       // silent catch-up to the field's clock before it is shown (a reconnect / observing a running field) — for the view
       // asked for; a superseded authority catches up in the background (advance)
-      while (!battle.finished && e.seq === startSeq && targetTick(e, clock()) - battle.tickCount > ticksPerFrameCap(e.speed)) {
+      while (
+        !battle.finished &&
+        e.seq === startSeq &&
+        targetTick(e, clock()) - battle.tickCount > ticksPerFrameCap(e.speed)
+      ) {
         const n = Math.min(PREPARE_SLICE, targetTick(e, clock()) - battle.tickCount);
         await stepEntry(e, n);
-        try { battle.drainEvents(); } catch { /* ignore */ }
+        try {
+          battle.drainEvents();
+        } catch {
+          /* ignore */
+        }
         noteLeaks(e);
         progress(e);
         await yieldFrame();
@@ -891,17 +1180,24 @@ export function createBattleRunner(deps) {
       evict();
       noteLeaks(e);
       leaksDirty = true; // its leak count / bond layers join the published state
-      if (e.seq === startSeq) { loading = null; show(e); }
+      if (e.seq === startSeq) {
+        loading = null;
+        show(e);
+      }
       if (battle.finished) finished(e);
       flushLeaks();
       schedule();
     } catch (err) {
-      if (e.host?.remote) failWorker(e, err); else throw err;
+      if (e.host?.remote) failWorker(e, err);
+      else throw err;
     } finally {
       // A host parked by clear() is still the next round's worker. Anything else this prepare no longer owns stops.
       if (entries.get(e.battleId) !== e && parked?.host !== e.host) e.host?.stop();
       if (pending.get(e.battleId) === e) pending.delete(e.battleId);
-      if (loading === e) { loading = null; publishState(); }
+      if (loading === e) {
+        loading = null;
+        publishState();
+      }
     }
   }
 
@@ -931,14 +1227,24 @@ export function createBattleRunner(deps) {
 
   /** End an entry's battle with its b.end reason; an authority reports it at once. */
   function endBattle(e) {
-    if (e.host.remote) return e.host.forceEnd(e.endReason).then(() => {
-      if (e.failed || (!entries.has(e.battleId) && !pending.has(e.battleId))) return;
-      e.meter = e.host.meter;
-      if (e === cur) emitFrame(e, false);
-      finished(e); flushLeaks(); schedule();
-    }, err => failWorker(e, err));
+    if (e.host.remote)
+      return e.host.forceEnd(e.endReason).then(
+        () => {
+          if (e.failed || (!entries.has(e.battleId) && !pending.has(e.battleId))) return;
+          e.meter = e.host.meter;
+          if (e === cur) emitFrame(e, false);
+          finished(e);
+          flushLeaks();
+          schedule();
+        },
+        (err) => failWorker(e, err),
+      );
     if (!e.battle.finished) {
-      try { e.host.forceEnd(e.endReason); } catch { /* ignore */ }
+      try {
+        e.host.forceEnd(e.endReason);
+      } catch {
+        /* ignore */
+      }
     }
     if (e === cur) emitFrame(e, false);
     finished(e);
@@ -959,7 +1265,13 @@ export function createBattleRunner(deps) {
       // never drop an unreported authoritative result (the round already moved on: the server has its own).
       // An in-page battle forceEnds here. A Worker battle is not forceEnded: the server takes an unfinished one,
       // and a finished one's result is retained below.
-      if (!e.host?.remote && e.authoritative && !e.resultSent && e.battle && !e.battle.finished) { try { e.battle.forceEnd('forced'); } catch { /* ignore */ } }
+      if (!e.host?.remote && e.authoritative && !e.resultSent && e.battle && !e.battle.finished) {
+        try {
+          e.battle.forceEnd('forced');
+        } catch {
+          /* ignore */
+        }
+      }
       rememberCombat(e);
     }
     // a battle still being prepared too: its preparation finds itself gone and stops (prepare). Snapshot first:
@@ -978,7 +1290,11 @@ export function createBattleRunner(deps) {
         keep = e;
         continue;
       }
-      try { host.stop(); } catch { /* already stopped */ }
+      try {
+        host.stop();
+      } catch {
+        /* already stopped */
+      }
     }
     if (keep) parkHost(keep.host, keep.sim?.cs || keep.host.cs);
     pending.clear();
@@ -986,49 +1302,88 @@ export function createBattleRunner(deps) {
     if (!keepMetrics) forgetCombat();
     cur = null;
     lastPool = null;
-    if (rafH != null) { caf(rafH); rafH = null; }
-    if (ivH != null) { clearIv(ivH); ivH = null; }
+    if (rafH != null) {
+      caf(rafH);
+      rafH = null;
+    }
+    if (ivH != null) {
+      clearIv(ivH);
+      ivH = null;
+    }
     publishState();
   }
 
   const offs = [];
   if (net && typeof net.on === 'function') {
-    offs.push(net.on('b.start', (m) => { onStart(m).catch((err) => console.warn('[runner] b.start failed', err)); }));
+    offs.push(
+      net.on('b.start', (m) => {
+        onStart(m).catch((err) => console.warn('[runner] b.start failed', err));
+      }),
+    );
     offs.push(net.on('b.pool', onPool));
     offs.push(net.on('b.end', onEnd));
     // the session is back (reconnect / resume): results lost with the old socket go out again
-    offs.push(net.on('status', (st) => { if (st && st.status === 'online') redeliver(); }));
+    offs.push(
+      net.on('status', (st) => {
+        if (st && st.status === 'online') redeliver();
+      }),
+    );
   }
   // phase changes: combat fields live until the next prep; leaving the match drops everything
   let lastPhase = null;
   let lastRound = 0;
   if (store && typeof store.subscribe === 'function') {
-    offs.push(store.subscribe((s) => {
-      const pub = s && s.match && s.match.public ? s.match.public : null;
-      const round = Number(pub?.round) || 0;
-      // a fresh match (m.public gone), a rewound round or a return to a lobby-like phase resets the combat totals
-      const resetMetrics = (!pub && lastPhase != null) || round < lastRound
-        || (pub?.phase !== lastPhase && ['LOBBY', 'INFO_CHECK', 'BAND_DRAFT', 'CUSTOM_CHECK', 'BATTLE_CHECK'].includes(pub?.phase));
-      if (resetMetrics) forgetCombat();
-      lastRound = round;
-      // solo pause (DESIGN §14): the local battle clocks follow m.public.paused
-      setPaused(!!(pub && pub.paused));
-      const phase = pub ? pub.phase : null;
-      if (phase === lastPhase && !resetMetrics) return;
-      lastPhase = phase;
-      if (!phase || ['PREP', 'ROUND_START', 'SP_DRAFT', 'RESULT', 'LOBBY', 'INFO_CHECK', 'BAND_DRAFT', 'CUSTOM_CHECK', 'BATTLE_CHECK'].includes(phase)) {
-        if (entries.size || pending.size) clear({ keepMetrics: !resetMetrics });
-      }
-      // Leaving the room drops the parked Worker even when RESULT already cleared the entries.
-      if (!pub || phase === 'LOBBY') releaseParked();
-      // warm the simulation up as soon as a match runs (the first b.start then starts at once) — on the room's content set
-      // when it plays one (DESIGN §32.6), or its official version's (§35.23)
-      const roomCs = s && s.room && s.room.content && (s.room.content.vanilla === false || typeof s.room.version === 'string') ? s.room.content.cs : null;
-      if (phase && phase !== 'LOBBY' && (!simP || simCs !== (roomCs || null))) ensureSim(roomCs).catch(() => {});
-    }));
+    offs.push(
+      store.subscribe((s) => {
+        const pub = s && s.match && s.match.public ? s.match.public : null;
+        const round = Number(pub?.round) || 0;
+        // a fresh match (m.public gone), a rewound round or a return to a lobby-like phase resets the combat totals
+        const resetMetrics =
+          (!pub && lastPhase != null) ||
+          round < lastRound ||
+          (pub?.phase !== lastPhase &&
+            ['LOBBY', 'INFO_CHECK', 'BAND_DRAFT', 'CUSTOM_CHECK', 'BATTLE_CHECK'].includes(pub?.phase));
+        if (resetMetrics) forgetCombat();
+        lastRound = round;
+        // solo pause (DESIGN §14): the local battle clocks follow m.public.paused
+        setPaused(!!(pub && pub.paused));
+        const phase = pub ? pub.phase : null;
+        if (phase === lastPhase && !resetMetrics) return;
+        lastPhase = phase;
+        if (
+          !phase ||
+          [
+            'PREP',
+            'ROUND_START',
+            'SP_DRAFT',
+            'RESULT',
+            'LOBBY',
+            'INFO_CHECK',
+            'BAND_DRAFT',
+            'CUSTOM_CHECK',
+            'BATTLE_CHECK',
+          ].includes(phase)
+        ) {
+          if (entries.size || pending.size) clear({ keepMetrics: !resetMetrics });
+        }
+        // Leaving the room drops the parked Worker even when RESULT already cleared the entries.
+        if (!pub || phase === 'LOBBY') releaseParked();
+        // warm the simulation up as soon as a match runs (the first b.start then starts at once) — on the room's content set
+        // when it plays one (DESIGN §32.6), or its official version's (§35.23)
+        const roomCs =
+          s && s.room && s.room.content && (s.room.content.vanilla === false || typeof s.room.version === 'string')
+            ? s.room.content.cs
+            : null;
+        if (phase && phase !== 'LOBBY' && (!simP || simCs !== (roomCs || null))) ensureSim(roomCs).catch(() => {});
+      }),
+    );
   }
   if (doc && typeof doc.addEventListener === 'function') {
-    doc.addEventListener('visibilitychange', () => { if (hidden()) return; flushHidden(); schedule(); });
+    doc.addEventListener('visibilitychange', () => {
+      if (hidden()) return;
+      flushHidden();
+      schedule();
+    });
   }
 
   return {
@@ -1055,15 +1410,18 @@ export function createBattleRunner(deps) {
       const localEntries = [...entries.values(), ...pending.values()];
       if (scope === 'battle') {
         // scouting another field must not replace the player's own current battle statistics
-        const e = ownerId == null ? cur : localEntries.filter((entry) => entry.members.includes(ownerId))
-          .sort((a, b) => b.seq - a.seq)[0];
+        const e =
+          ownerId == null
+            ? cur
+            : localEntries.filter((entry) => entry.members.includes(ownerId)).sort((a, b) => b.seq - a.seq)[0];
         return combineCombat(e?.combatMetrics ? [e.combatMetrics()] : [], ownerId);
       }
       if (scope === 'last') {
         // 上一场战斗: the most recent battle that ended — a battle still on screen at RESULT keeps precedence over the
         // snapshots an earlier round's prep remembered; a running battle is 当前战斗, never 上一场.
         const own = (entry) => ownerId == null || entry.members.includes(ownerId);
-        const ended = localEntries.filter((entry) => entry.combatMetrics && own(entry) && entry.battle?.finished)
+        const ended = localEntries
+          .filter((entry) => entry.combatMetrics && own(entry) && entry.battle?.finished)
           .sort((a, b) => b.seq - a.seq)[0];
         if (ended?.combatMetrics) return combineCombat([ended.combatMetrics()], ownerId);
         let best = null;
@@ -1074,15 +1432,19 @@ export function createBattleRunner(deps) {
           // of winning the order race and leaving the row list empty.
           if (ownerId != null && !(record.owners || []).includes(ownerId)) continue;
           const order = combatOrder.get(id) ?? 0;
-          if (order > bestOrder) { bestOrder = order; best = record; }
+          if (order > bestOrder) {
+            bestOrder = order;
+            best = record;
+          }
         }
         return combineCombat(best ? [best] : [], ownerId);
       }
       const records = new Map(combatHistory);
-      for (const e of localEntries) if (e.combatMetrics) {
-        const record = e.combatMetrics();
-        if (!(records.get(e.battleId)?.seconds > record.seconds)) records.set(e.battleId, record);
-      }
+      for (const e of localEntries)
+        if (e.combatMetrics) {
+          const record = e.combatMetrics();
+          if (!(records.get(e.battleId)?.seconds > record.seconds)) records.set(e.battleId, record);
+        }
       return combineCombat(records.values(), ownerId);
     },
     /**
@@ -1096,7 +1458,12 @@ export function createBattleRunner(deps) {
       return { battleId: e.battleId, fieldId: e.fieldId, kind: e.kind, spec: e.spec, time };
     },
     stats() {
-      return { ...stats, avgTickMs: stats.ticks ? stats.stepMs / stats.ticks : 0, entries: entries.size, loadingSim: !!simP };
+      return {
+        ...stats,
+        avgTickMs: stats.ticks ? stats.stepMs / stats.ticks : 0,
+        entries: entries.size,
+        loadingSim: !!simP,
+      };
     },
     /**
      * Live stats of unit `unitId` of the battle on screen (null: no such battle / unit, or `fieldId` names another
@@ -1107,7 +1474,11 @@ export function createBattleRunner(deps) {
     unitStats(unitId, fieldId = null) {
       const e = cur;
       if (!e || !Number.isInteger(unitId) || (fieldId != null && e.fieldId !== fieldId)) return null;
-      try { return e.host.unitStats(unitId); } catch { return null; }
+      try {
+        return e.host.unitStats(unitId);
+      } catch {
+        return null;
+      }
     },
     /**
      * The unit id of the board piece `uid` owned by `ownerId` in the battle on screen (an own operator's card opened in
@@ -1134,23 +1505,38 @@ export function createBattleRunner(deps) {
       return e.host.ownerOps(ownerId);
     },
     /** Re-show the current battle (the game screen remounted). */
-    reshow() { if (cur) show(cur); },
+    reshow() {
+      if (cur) show(cur);
+    },
     /** Test / debug hooks. */
     _entries: entries,
     _frame: frame,
     _pump: pump,
-    onStart, onPool, onEnd, clear, ensureSim, redeliver, setPaused,
+    onStart,
+    onPool,
+    onEnd,
+    clear,
+    ensureSim,
+    redeliver,
+    setPaused,
     dispose() {
       clear();
       releaseParked();
-      for (const off of offs) { try { off?.(); } catch { /* ignore */ } }
+      for (const off of offs) {
+        try {
+          off?.();
+        } catch {
+          /* ignore */
+        }
+      }
     },
   };
 }
 
 /** The browser runner, wired to the app's socket and store (null outside a browser). */
-export const battleRunner = typeof window !== 'undefined' && typeof document !== 'undefined'
-  ? createBattleRunner({ net: appNet, store: appStore })
-  : null;
+export const battleRunner =
+  typeof window !== 'undefined' && typeof document !== 'undefined'
+    ? createBattleRunner({ net: appNet, store: appStore })
+    : null;
 if (battleRunner) globalThis.__SP_RUNNER__ = battleRunner; // dev / E2E introspection
 if (battleRunner) setBattleSource(() => battleRunner.currentBattle());

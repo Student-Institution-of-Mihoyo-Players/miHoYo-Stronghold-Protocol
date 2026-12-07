@@ -91,7 +91,13 @@ const DEATH_PRIORITY = 20;
 /** S2's cancellation mask goes on before any content's own dodge roll in a `hit` hook. */
 const NO_DODGE_PRIORITY = 400;
 /** S3's spread: "目标所在格及其周围四格(x-5 range)" (PRTS; offsets — the direction does not matter). */
-const X5 = Object.freeze([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]);
+const X5 = Object.freeze([
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 const GROUND = Object.freeze({ canHitFly: false });
 const ANY = Object.freeze({ canHitFly: true });
 
@@ -127,10 +133,14 @@ function register(battle, unit, aspd) {
  * one 国度's own `rangeKeys` when he is the only one.
  */
 export function fieldKeys(battle) {
-  let one = null, many = null;
+  let one = null,
+    many = null;
   for (const { unit } of domsOf(battle)) {
     if (!up(unit) || !unit.rangeKeys) continue;
-    if (!one) { one = unit.rangeKeys; continue; }
+    if (!one) {
+      one = unit.rangeKeys;
+      continue;
+    }
     if (!many) many = new Set(one);
     for (const k of unit.rangeKeys) many.add(k);
   }
@@ -139,7 +149,8 @@ export function fieldKeys(battle) {
 
 /** Does `x` (an enemy or an ally) stand on the 国度 now — the tile of its position (a huge enemy: its rectangle)? */
 export function onField(battle, x) {
-  for (const { unit } of domsOf(battle)) if (up(unit) && unit.rangeKeySet && bodyInKeys(x, unit.rangeKeySet)) return true;
+  for (const { unit } of domsOf(battle))
+    if (up(unit) && unit.rangeKeySet && bodyInKeys(x, unit.rangeKeySet)) return true;
   return false;
 }
 
@@ -150,7 +161,9 @@ export function onField(battle, x) {
  */
 function foesNow(battle, unit, tiles, profile) {
   const set = new Set(tiles);
-  return battle.enemies.filter((e) => e.alive && e.deployed && !e.hidden && bodyInKeys(e, set) && canTargetEnemy(unit, e, profile));
+  return battle.enemies.filter(
+    (e) => e.alive && e.deployed && !e.hidden && bodyInKeys(e, set) && canTargetEnemy(unit, e, profile),
+  );
 }
 
 // ---- 此身为界's cache ----------------------------------------------------------------------------------------------------
@@ -164,10 +177,12 @@ function cacheLeave(unit) {
 
 /** 此身为界 lands: `atk` × atk_scale arts and the stun on every ground enemy standing on `tiles`. */
 function boundary(battle, unit, atk, tiles, tb) {
-  const scale = num(tb.atk_scale), stun = num(tb.stun);
+  const scale = num(tb.atk_scale),
+    stun = num(tb.stun);
   battle.fx('aoe', { x: unit.x, y: unit.y, id: unit.id, skill: BOUNDARY_TAG });
   for (const e of foesNow(battle, unit, tiles, GROUND)) {
-    if (scale > 0) battle.dealDamage({ source: unit, target: e, amount: atk * scale, type: 'arts', tags: ['talent', BOUNDARY_TAG] });
+    if (scale > 0)
+      battle.dealDamage({ source: unit, target: e, amount: atk * scale, type: 'arts', tags: ['talent', BOUNDARY_TAG] });
     if (stun > 0 && e.alive) battle.applyStatus(e, 'stun', { duration: stun, source: unit });
   }
 }
@@ -197,34 +212,61 @@ function spread(battle, unit, src, cd, scale) {
   battle.fx('aoe', { x: src.x, y: src.y, radius: 1, id: unit.id, skill: SPREAD_TAG });
   if (!(scale > 0)) return;
   for (const e of foesNow(battle, unit, tiles, ANY)) {
-    battle.dealDamage({ source: unit, target: e, amount: unit.s.atk * scale, type: 'phys', isSkill: true, tags: ['skill', SPREAD_TAG] });
+    battle.dealDamage({
+      source: unit,
+      target: e,
+      amount: unit.s.atk * scale,
+      type: 'phys',
+      isSkill: true,
+      tags: ['skill', SPREAD_TAG],
+    });
   }
 }
 
 export default {
   char_4246_dminon: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const hidden = moduleBb(chess);
     const dodge = num(traitBb(chess).prob, 0.5);
     const picked = chess?.skill?.skillId ?? null;
     const grid = (rec) => (rec?.rangeGrid ? { rangeGrid: rec.rangeGrid.map((p) => [p[0], p[1]]) } : undefined);
-    const cd = num(b3['attack@cd'], 0.5), aoe = num(b3['attack@aoe_atk_scale']);
+    const cd = num(b3['attack@cd'], 0.5),
+      aoe = num(b3['attack@aoe_atk_scale']);
 
     // S3: his buff on the allies on the 国度 — its injury observer (one per 国度, kept by the buff's 'extend' refresh) spreads
     // his field towards a ground enemy that damages its holder
     const guard = (battle, unit) => {
       if (!up(unit) || !skillOn(unit, S3)) return;
-      const observeInjury = unit.mem.dminonObserve ??= (ctx) => {
+      const observeInjury = (unit.mem.dminonObserve ??= (ctx) => {
         const src = ctx.source;
         if (!byEnemyDamage(ctx) || !src.alive || src.hidden || src.isFlying) return;
         spread(ctx.battle, unit, src, cd, aoe);
-      };
+      });
       const key = guardKey(unit);
       for (const a of battle.allyUnits) {
-        if (!a.alive || !a.deployed || a.hidden || a.kind === 'device' || !battle.allySelectable(a, unit) || !onField(battle, a)) continue;
-        battle.addBuff(a, { key, duration: S3_AURA_DUR, refresh: 'extend', source: unit, tags: ['skill'], observeInjury });
+        if (
+          !a.alive ||
+          !a.deployed ||
+          a.hidden ||
+          a.kind === 'device' ||
+          !battle.allySelectable(a, unit) ||
+          !onField(battle, a)
+        )
+          continue;
+        battle.addBuff(a, {
+          key,
+          duration: S3_AURA_DUR,
+          refresh: 'extend',
+          source: unit,
+          tags: ['skill'],
+          observeInjury,
+        });
       }
     };
 
@@ -233,15 +275,25 @@ export default {
         // 伏击客: the dodge; the taunt level −1 is in his stats (no second −1)
         install(battle, unit) {
           const p = num(unit.profile?.dodge, dodge);
-          if (p > 0) battle.addBuff(unit, { key: 'trait:stalker', mods: { dodgePhys: p, dodgeArts: p }, persist: true, allowDead: true });
+          if (p > 0)
+            battle.addBuff(unit, {
+              key: 'trait:stalker',
+              mods: { dodgePhys: p, dodgeArts: p },
+              persist: true,
+              allowDead: true,
+            });
         },
       },
       skills: {
         [S1]: {
           kind: 'duration',
           mods: { aspd: num(b1.attack_speed) },
-          onStart({ battle, unit }) { halt(battle, unit, num(b1.sluggish)); },
-          onTick({ battle, unit }) { halt(battle, unit, num(b1.sluggish)); },
+          onStart({ battle, unit }) {
+            halt(battle, unit, num(b1.sluggish));
+          },
+          onTick({ battle, unit }) {
+            halt(battle, unit, num(b1.sluggish));
+          },
           onEnd({ battle, unit, reason }) {
             if (reason === 'death') cacheLeave(unit);
             const key = haltKey(unit);
@@ -256,7 +308,8 @@ export default {
             unit.mem.dminonS2Uses = (unit.mem.dminonS2Uses ?? 0) + 1;
             const later = unit.mem.dminonS2Uses > 1;
             skill.timeLeft = later ? Infinity : Math.max(0.01, skill.duration);
-            if (later && num(b2.attack_speed)) battle.addBuff(unit, { key: S2_ASPD, mods: { aspd: num(b2.attack_speed) }, tags: ['skill'] });
+            if (later && num(b2.attack_speed))
+              battle.addBuff(unit, { key: S2_ASPD, mods: { aspd: num(b2.attack_speed) }, tags: ['skill'] });
           },
           onTick({ skill, dt }) {
             if (!Number.isFinite(skill.timeLeft)) return;
@@ -276,10 +329,13 @@ export default {
             unit.mem.dminonSpread = [];
             unit.mem.dminonSpreadAt = -Infinity;
             unit.mem.dminonGuard?.cancel();
-            unit.mem.dminonGuard = battle.every(S3_AURA_IV, () => guard(battle, unit), { owner: unit, immediate: true });
+            unit.mem.dminonGuard = battle.every(S3_AURA_IV, () => guard(battle, unit), {
+              owner: unit,
+              immediate: true,
+            });
           },
           onEnd({ battle, unit, reason }) {
-            if (reason === 'death') cacheLeave(unit);   // 此身为界 keeps the expanded field
+            if (reason === 'death') cacheLeave(unit); // 此身为界 keeps the expanded field
             unit.mem.dminonGuard?.cancel();
             unit.mem.dminonGuard = null;
             const key = guardKey(unit);
@@ -290,87 +346,174 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 实质坍缩: the field's ASPD cut and its damage
-          const scale = num(t0.atk_scale);
-          register(battle, unit, Math.abs(num(t0.attack_speed)));
-          // the field on screen (no gameplay part): his tiles every DOMAIN_FX_IV s, fading once he has left
-          battle.every(DOMAIN_FX_IV, () => {
-            if (!up(unit) || !unit.rangeKeys?.length) return;
-            const tiles = unit.rangeKeys.map((k) => [Math.floor(k / COLS), k % COLS]);
-            battle.fx('domain', { x: unit.x, y: unit.y, id: unit.id, key: `domain:${unit.id}`, tiles, dur: 1.5 * DOMAIN_FX_IV });
-          }, { owner: unit, immediate: true });
-          battle.on('tick', () => {
-            if (!up(unit)) return;
-            cacheLeave(unit);
-            // the cut: the first 国度 on the field holds it, with the strongest value of those on the field
-            let first = null, v = 0;
-            for (const d of domsOf(battle)) if (up(d.unit)) { first ??= d.unit; if (d.aspd > v) v = d.aspd; }
-            if (first !== unit || !(v > 0)) return;
-            for (const e of battle.enemiesOnTiles(fieldKeys(battle), unit, GROUND)) {
-              battle.applyStrongest(e, COLLAPSE, { duration: HOLD, value: v, mods: aspdMods, source: unit });
-            }
-          }, { owner: unit });
-          // the damage: his own 1 s clock from each deployment, on every ground enemy of the 国度
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            unit.mem.dminonClock?.cancel();
-            unit.mem.dminonClock = !(scale > 0) ? null : battle.every(COLLAPSE_IV, () => {
-              if (!up(unit)) return;
-              const amount = unit.s.atk * scale;
-              for (const e of battle.enemiesOnTiles(fieldKeys(battle), unit, GROUND)) {
-                battle.dealDamage({ source: unit, target: e, amount, type: 'arts', tags: ['talent', COLLAPSE] });
-              }
-            }, { owner: unit });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 此身为界: on every removal, the cached ATK on the 国度 as it was
-          battle.on('kill', (ctx) => { if (ctx.victim === unit && unit.alive) cacheLeave(unit); }, { owner: unit });
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== unit) return;
-            const c = unit.mem.dminonLeave;
-            const fresh = !!c && c.seq === unit.deploySeq;
-            const atk = fresh ? c.atk : unit.s.atk;
-            const tiles = new Set(fresh && c.keys ? c.keys : (unit.rangeKeys ?? []));
-            for (const { unit: o } of domsOf(battle)) if (o !== unit && up(o) && o.rangeKeys) for (const k of o.rangeKeys) tiles.add(k);
-            const keys = [...tiles];
-            if (ctx.reason === 'killed') battle.after(KO_DELAY, () => boundary(battle, unit, atk, keys, t1), { owner: unit });
-            else boundary(battle, unit, atk, keys, t1);
-          }, { owner: unit, priority: DEATH_PRIORITY });
-        } },
+        {
+          install(battle, unit) {
+            // 实质坍缩: the field's ASPD cut and its damage
+            const scale = num(t0.atk_scale);
+            register(battle, unit, Math.abs(num(t0.attack_speed)));
+            // the field on screen (no gameplay part): his tiles every DOMAIN_FX_IV s, fading once he has left
+            battle.every(
+              DOMAIN_FX_IV,
+              () => {
+                if (!up(unit) || !unit.rangeKeys?.length) return;
+                const tiles = unit.rangeKeys.map((k) => [Math.floor(k / COLS), k % COLS]);
+                battle.fx('domain', {
+                  x: unit.x,
+                  y: unit.y,
+                  id: unit.id,
+                  key: `domain:${unit.id}`,
+                  tiles,
+                  dur: 1.5 * DOMAIN_FX_IV,
+                });
+              },
+              { owner: unit, immediate: true },
+            );
+            battle.on(
+              'tick',
+              () => {
+                if (!up(unit)) return;
+                cacheLeave(unit);
+                // the cut: the first 国度 on the field holds it, with the strongest value of those on the field
+                let first = null,
+                  v = 0;
+                for (const d of domsOf(battle))
+                  if (up(d.unit)) {
+                    first ??= d.unit;
+                    if (d.aspd > v) v = d.aspd;
+                  }
+                if (first !== unit || !(v > 0)) return;
+                for (const e of battle.enemiesOnTiles(fieldKeys(battle), unit, GROUND)) {
+                  battle.applyStrongest(e, COLLAPSE, { duration: HOLD, value: v, mods: aspdMods, source: unit });
+                }
+              },
+              { owner: unit },
+            );
+            // the damage: his own 1 s clock from each deployment, on every ground enemy of the 国度
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                unit.mem.dminonClock?.cancel();
+                unit.mem.dminonClock = !(scale > 0)
+                  ? null
+                  : battle.every(
+                      COLLAPSE_IV,
+                      () => {
+                        if (!up(unit)) return;
+                        const amount = unit.s.atk * scale;
+                        for (const e of battle.enemiesOnTiles(fieldKeys(battle), unit, GROUND)) {
+                          battle.dealDamage({
+                            source: unit,
+                            target: e,
+                            amount,
+                            type: 'arts',
+                            tags: ['talent', COLLAPSE],
+                          });
+                        }
+                      },
+                      { owner: unit },
+                    );
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 此身为界: on every removal, the cached ATK on the 国度 as it was
+            battle.on(
+              'kill',
+              (ctx) => {
+                if (ctx.victim === unit && unit.alive) cacheLeave(unit);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                const c = unit.mem.dminonLeave;
+                const fresh = !!c && c.seq === unit.deploySeq;
+                const atk = fresh ? c.atk : unit.s.atk;
+                const tiles = new Set(fresh && c.keys ? c.keys : (unit.rangeKeys ?? []));
+                for (const { unit: o } of domsOf(battle))
+                  if (o !== unit && up(o) && o.rangeKeys) for (const k of o.rangeKeys) tiles.add(k);
+                const keys = [...tiles];
+                if (ctx.reason === 'killed')
+                  battle.after(KO_DELAY, () => boundary(battle, unit, atk, keys, t1), { owner: unit });
+                else boundary(battle, unit, atk, keys, t1);
+              },
+              { owner: unit, priority: DEATH_PRIORITY },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // the uses of S2 are counted per deployment
-        battle.on('deploy', (ctx) => { if (ctx.unit === unit) unit.mem.dminonS2Uses = 0; }, { owner: unit });
+        battle.on(
+          'deploy',
+          (ctx) => {
+            if (ctx.unit === unit) unit.mem.dminonS2Uses = 0;
+          },
+          { owner: unit },
+        );
         // AMB-X: every enemy of his range moves ×(1 + move_speed) (one slow per 国度: they stack)
         const mx = num(hidden.move_speed);
         if (mx < 0) {
           const key = ambxKey(unit);
-          battle.every(AURA_IV, () => {
-            if (!up(unit)) return;
-            for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, ANY)) {
-              battle.addBuff(e, { key, duration: AURA_DUR, mods: { moveMul: Math.max(0, 1 + mx) }, source: unit, tags: ['module'] });
-            }
-          }, { owner: unit, immediate: true });
+          battle.every(
+            AURA_IV,
+            () => {
+              if (!up(unit)) return;
+              for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, ANY)) {
+                battle.addBuff(e, {
+                  key,
+                  duration: AURA_DUR,
+                  mods: { moveMul: Math.max(0, 1 + mx) },
+                  source: unit,
+                  tags: ['module'],
+                });
+              }
+            },
+            { owner: unit, immediate: true },
+          );
         }
         if (picked === S2) {
           // 受戮: no phys / arts damage instance an enemy on the 国度 takes is cancelled by a dodge while it runs
-          battle.on('hit', (ctx) => {
-            const d = ctx.dmg, e = ctx.target;
-            if (!d || !e || e.side !== 'enemy' || (d.type !== 'phys' && d.type !== 'arts') || !up(unit) || !skillOn(unit, S2)) return;
-            if (d.ignoreCancelReasons?.includes('dodge') || !onField(battle, e)) return;
-            d.ignoreCancelReasons = [...(d.ignoreCancelReasons ?? []), 'dodge'];
-          }, { owner: unit, priority: NO_DODGE_PRIORITY });
+          battle.on(
+            'hit',
+            (ctx) => {
+              const d = ctx.dmg,
+                e = ctx.target;
+              if (
+                !d ||
+                !e ||
+                e.side !== 'enemy' ||
+                (d.type !== 'phys' && d.type !== 'arts') ||
+                !up(unit) ||
+                !skillOn(unit, S2)
+              )
+                return;
+              if (d.ignoreCancelReasons?.includes('dodge') || !onField(battle, e)) return;
+              d.ignoreCancelReasons = [...(d.ignoreCancelReasons ?? []), 'dodge'];
+            },
+            { owner: unit, priority: NO_DODGE_PRIORITY },
+          );
         }
         if (picked === S3) {
           // 同时攻击“国度”上的所有敌人: the ground enemies on another 国度's field join his attack
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !up(unit) || !skillOn(unit, S3)) return;
-            const keys = fieldKeys(battle);
-            if (keys === unit.rangeKeys) return;
-            const have = new Set(ctx.targets);
-            const add = battle.enemiesOnTiles(keys, unit, ctx.profile ?? unit.profile).filter((e) => !have.has(e));
-            if (add.length) ctx.targets = ctx.targets.concat(add);
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || !up(unit) || !skillOn(unit, S3)) return;
+              const keys = fieldKeys(battle);
+              if (keys === unit.rangeKeys) return;
+              const have = new Set(ctx.targets);
+              const add = battle.enemiesOnTiles(keys, unit, ctx.profile ?? unit.profile).filter((e) => !have.has(e));
+              if (add.length) ctx.targets = ctx.targets.concat(add);
+            },
+            { owner: unit },
+          );
         }
       },
     };

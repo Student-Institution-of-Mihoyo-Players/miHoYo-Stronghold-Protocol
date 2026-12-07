@@ -32,7 +32,9 @@ export default withDefaults({
       kind: 'duration',
       mods: { hpPct: num(bb.max_hp), defPct: num(bb.def) },
       attack: { noAttack: true },
-      onStart({ battle, unit }) { battle.fx('overclock', { x: unit.x, y: unit.y, id: unit.id }); },
+      onStart({ battle, unit }) {
+        battle.fx('overclock', { x: unit.x, y: unit.y, id: unit.id });
+      },
     },
   }),
 });

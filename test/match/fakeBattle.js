@@ -24,7 +24,10 @@ export class FakeBattle {
   static script = null;
   static instances = [];
 
-  static reset() { FakeBattle.script = null; FakeBattle.instances = []; }
+  static reset() {
+    FakeBattle.script = null;
+    FakeBattle.instances = [];
+  }
 
   constructor(opts = {}) {
     this.opts = opts;
@@ -44,7 +47,19 @@ export class FakeBattle {
     this._events = [];
     const plan = typeof FakeBattle.script === 'function' ? FakeBattle.script(this) : null;
     const bossLike = this.kind === 'boss' || this.kind === 'hidden';
-    this.plan = { duration: bossLike ? Infinity : Math.min(this.timeLimit, 8), leaks: {}, survivors: {}, coins: {}, layerGains: {}, damage: {}, bossDps: 0, leakEvents: [], lpLossEvents: [], deadUids: [], ...(plan || {}) };
+    this.plan = {
+      duration: bossLike ? Infinity : Math.min(this.timeLimit, 8),
+      leaks: {},
+      survivors: {},
+      coins: {},
+      layerGains: {},
+      damage: {},
+      bossDps: 0,
+      leakEvents: [],
+      lpLossEvents: [],
+      deadUids: [],
+      ...(plan || {}),
+    };
     if (this.plan.throwInCtor) throw new Error('FakeBattle: constructor failure (scripted)');
     this._leakIdx = 0;
     this._lpLossIdx = 0;
@@ -58,11 +73,14 @@ export class FakeBattle {
 
   off() {}
 
-  _emit(name, ctx) { for (const fn of this._hooks[name] || []) fn(ctx, this); }
+  _emit(name, ctx) {
+    for (const fn of this._hooks[name] || []) fn(ctx, this);
+  }
 
   step() {
     if (this.finished) return;
-    if (this.plan.throwAt != null && this.tickCount + 1 >= this.plan.throwAt) throw new Error('FakeBattle: step failure (scripted)');
+    if (this.plan.throwAt != null && this.tickCount + 1 >= this.plan.throwAt)
+      throw new Error('FakeBattle: step failure (scripted)');
     this.tickCount++;
     this.time = this.tickCount * TICK;
     if (this.tickCount % 3 === 0) this._events.push(['fx', 'tick', 0, 0, { t: this.time }]);
@@ -78,7 +96,10 @@ export class FakeBattle {
       const le = this.plan.lpLossEvents[this._lpLossIdx++];
       this._emit('lpLoss', { amount: le.amount, reason: 'fake', source: null });
     }
-    if (this.sharedBoss && this.sharedBoss.hp <= 0) { this._finish('cleared'); return; }
+    if (this.sharedBoss && this.sharedBoss.hp <= 0) {
+      this._finish('cleared');
+      return;
+    }
     if (this.time >= this.plan.duration - 1e-9) this._finish(this._leakTotal() > 0 ? 'timeout' : 'cleared');
     else if (this.time >= this.timeLimit - 1e-9) this._finish('timeout');
   }
@@ -111,14 +132,30 @@ export class FakeBattle {
       const n = this.plan.leaks[pid] || 0;
       for (let i = 0; i < n; i++) {
         const s = spawnsOf[i % Math.max(1, spawnsOf.length)] || { enemyKey: 'enemy_1007_slime', mods: { slot: 'N' } };
-        leaked.push({ enemyKey: s.enemyKey, mods: s.mods ?? null, lpr: 1, sourcePlayerId: pid, tag: s.tag ?? null, counted: true, spawned: true });
+        leaked.push({
+          enemyKey: s.enemyKey,
+          mods: s.mods ?? null,
+          lpr: 1,
+          sourcePlayerId: pid,
+          tag: s.tag ?? null,
+          counted: true,
+          spawned: true,
+        });
       }
       if (this.kind === 'unite' && this.players.indexOf(pid) === 0) {
         for (const [src, k] of Object.entries(this.plan.survivors || {})) {
           const pool = this.spawns.filter((s) => s.sourcePlayerId === src);
           for (let i = 0; i < k; i++) {
             const s = pool[i % Math.max(1, pool.length)] || { enemyKey: 'enemy_1007_slime', mods: null };
-            leaked.push({ enemyKey: s.enemyKey, mods: s.mods ?? null, lpr: 1, sourcePlayerId: src, tag: null, counted: true, spawned: true });
+            leaked.push({
+              enemyKey: s.enemyKey,
+              mods: s.mods ?? null,
+              lpr: 1,
+              sourcePlayerId: src,
+              tag: null,
+              counted: true,
+              spawned: true,
+            });
           }
         }
       }
@@ -137,25 +174,68 @@ export class FakeBattle {
         deaths: 0,
         unitsEnd: units.map((u) => {
           const dead = this.plan.deadUids.includes(u.uid);
-          return { uid: u.uid, id: u.uid, defId: u.chessId, hpPct: dead ? 0 : 0.5, sp: dead ? 0 : 3, skillActive: false, alive: !dead };
+          return {
+            uid: u.uid,
+            id: u.uid,
+            defId: u.chessId,
+            hpPct: dead ? 0 : 0.5,
+            sp: dead ? 0 : 3,
+            skillActive: false,
+            alive: !dead,
+          };
         }),
-        unitStats: units.map((u) => ({ id: u.uid, uid: u.uid, defId: u.chessId, name: u.chessId, kind: 'op', dmg: 100, kills: 1, heal: 0, taken: 10, attacks: 5 })),
+        unitStats: units.map((u) => ({
+          id: u.uid,
+          uid: u.uid,
+          defId: u.chessId,
+          name: u.chessId,
+          kind: 'op',
+          dmg: 100,
+          kills: 1,
+          heal: 0,
+          taken: 10,
+          attacks: 5,
+        })),
       };
     }
-    const res = { time: this.time, reason: this.reason ?? 'forced', perPlayer, killed: 0, total: 0, errors: this.errorCount };
+    const res = {
+      time: this.time,
+      reason: this.reason ?? 'forced',
+      perPlayer,
+      killed: 0,
+      total: 0,
+      errors: this.errorCount,
+    };
     if (this.sharedBoss) res.bossHpLeft = Math.max(0, this.sharedBoss.hp);
     return res;
   }
 
   snapshot() {
-    const snap = { fieldId: this.fieldId, t: this.time, units: [[1, 5, 10, 100, 100, 0, 10, 0, 0]], dp: 10, killed: 0, total: this.spawns.length };
+    const snap = {
+      fieldId: this.fieldId,
+      t: this.time,
+      units: [[1, 5, 10, 100, 100, 0, 10, 0, 0]],
+      dp: 10,
+      killed: 0,
+      total: this.spawns.length,
+    };
     if (this.sharedBoss) snap.boss = { hp: Math.round(this.sharedBoss.hp), max: Math.round(this.sharedBoss.maxHp) };
     return snap;
   }
 
-  drainEvents() { const e = this._events; this._events = []; return e; }
+  drainEvents() {
+    const e = this._events;
+    this._events = [];
+    return e;
+  }
 
   fieldMeta() {
-    return { fieldId: this.fieldId, kind: this.kind, rect: this.opts.rect ?? null, stageId: this.opts.stageId ?? null, units: [] };
+    return {
+      fieldId: this.fieldId,
+      kind: this.kind,
+      rect: this.opts.rect ?? null,
+      stageId: this.opts.stageId ?? null,
+      units: [],
+    };
   }
 }

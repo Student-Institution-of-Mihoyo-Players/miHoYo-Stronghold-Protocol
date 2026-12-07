@@ -46,23 +46,39 @@ function casterAtk(battle, unit, v) {
     if (!isCaster(a)) continue;
     const cur = a.findBuff(S2_KEY);
     if (cur && cur.source !== unit && (cur.data?.v ?? 0) > v && cur.timeLeft > 0.05) continue;
-    battle.addBuff(a, { key: S2_KEY, duration: AURA_DUR, mods: { atkPct: v }, source: unit, data: { v }, tags: ['aura'] });
+    battle.addBuff(a, {
+      key: S2_KEY,
+      duration: AURA_DUR,
+      mods: { atkPct: v },
+      source: unit,
+      data: { v },
+      tags: ['aura'],
+    });
   }
 }
 
 export default {
   char_612_accast: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = chess?.trait?.bb ?? {};
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     return {
       trait: { splashRadius: num(tb['attack@projectile_range'], 1.1) },
       skills: {
-        [S1]: { kind: 'duration', mods: { aspd: num(b1.attack_speed) }, attack: { splashRadius: num(b1['attack@projectile_range'], 1.5) } },
+        [S1]: {
+          kind: 'duration',
+          mods: { aspd: num(b1.attack_speed) },
+          attack: { splashRadius: num(b1['attack@projectile_range'], 1.5) },
+        },
         [S2]: {
           kind: 'duration',
           mods: { aspd: num(b2.attack_speed) },
-          onStart({ battle, unit }) { casterAtk(battle, unit, num(b2.atk)); },
+          onStart({ battle, unit }) {
+            casterAtk(battle, unit, num(b2.atk));
+          },
         },
         [S3]: {
           kind: 'duration',
@@ -72,25 +88,48 @@ export default {
           onStart({ battle, unit }) {
             const scale = num(b3.atk_scale_aoe, 1);
             for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile)) {
-              battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['skill', 'accast:aoe'] });
+              battle.dealDamage(unit, e, {
+                amount: unit.s.atk * scale,
+                type: 'arts',
+                isSkill: true,
+                tags: ['skill', 'accast:aoe'],
+              });
               battle.fx('aoe', { x: e.x, y: e.y, r: 0.5, id: unit.id, skill: 'accast' });
             }
           },
         },
       },
       talents: [
-        { install(battle, unit) { statBuff(battle, unit, 'talent:accast:res', { resIgnoreFlat: num(t0.magic_resist_penetrate_fixed) }); } },
-        { install(battle, unit) {
-          const v = num(t1.atk);
-          if (v) installAura(battle, unit, { key: 'talent:accast', value: v, select: (a) => isCaster(a) && (a === unit || adjacent4(a, unit)), mods: { atkPct: v } });
-        } },
+        {
+          install(battle, unit) {
+            statBuff(battle, unit, 'talent:accast:res', { resIgnoreFlat: num(t0.magic_resist_penetrate_fixed) });
+          },
+        },
+        {
+          install(battle, unit) {
+            const v = num(t1.atk);
+            if (v)
+              installAura(battle, unit, {
+                key: 'talent:accast',
+                value: v,
+                select: (a) => isCaster(a) && (a === unit || adjacent4(a, unit)),
+                mods: { atkPct: v },
+              });
+          },
+        },
       ],
       install(battle, unit) {
         moduleRangeUp(battle, unit, chess);
         if (unit.skill?.id !== S2) return;
         // S2's aura while it runs (its onStart gives the first application at the cast)
         const v2 = num(b2.atk);
-        battle.every(AURA_IV, () => { if (up(unit) && unit.skill.active) casterAtk(battle, unit, v2); }, { owner: unit });
+        battle.every(
+          AURA_IV,
+          () => {
+            if (up(unit) && unit.skill.active) casterAtk(battle, unit, v2);
+          },
+          { owner: unit },
+        );
       },
     };
   },

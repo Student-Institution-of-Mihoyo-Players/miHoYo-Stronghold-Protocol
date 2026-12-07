@@ -188,18 +188,51 @@ const skillGridOf = (def) => (def?.skill?.rangeGrid?.length ? def.skill.rangeGri
  * 异常状态 (ba.debuff "包括晕眩、寒冷、冻结等") — the control statuses cleansed by 流明 (抵抗 itself is the engine `resist`
  * status: RESIST_STATUSES). Stat debuffs (虚弱/脆弱/…) are not 异常状态.
  */
-const ABNORMAL = new Set(['stun', 'freeze', 'cold', 'sleep', 'silence', 'fear', 'attract', 'tremble', 'bind', 'levitate',
-  'disarm', 'palsy', 'sluggish', 'slow']);
+const ABNORMAL = new Set([
+  'stun',
+  'freeze',
+  'cold',
+  'sleep',
+  'silence',
+  'fear',
+  'attract',
+  'tremble',
+  'bind',
+  'levitate',
+  'disarm',
+  'palsy',
+  'sluggish',
+  'slow',
+]);
 const hasAbnormal = (u) => u.buffs.some((b) => b.status && ABNORMAL.has(b.status));
 /** Remove every 异常状态 of `u`; returns how many were removed. */
 function cleanseAbnormal(battle, u) {
   let n = 0;
-  for (const b of u.buffs.slice()) if (b.status && ABNORMAL.has(b.status)) { battle.removeStatus(u, b.status); n++; }
+  for (const b of u.buffs.slice())
+    if (b.status && ABNORMAL.has(b.status)) {
+      battle.removeStatus(u, b.status);
+      n++;
+    }
   if (n) battle.fx('cleanse', { x: u.x, y: u.y, id: u.id });
   return n;
 }
-const AROUND8 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
-const N4 = Object.freeze([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]);
+const AROUND8 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
+const N4 = Object.freeze([
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 /** Every offset of the 19×21 field: "攻击范围扩大至整个战场". */
 const WHOLE_FIELD = (() => {
   const g = [];
@@ -211,7 +244,10 @@ const STATE = new WeakMap();
 /** Per-battle shared state for kits (trackers registered once per battle). */
 function bstate(battle) {
   let s = STATE.get(battle);
-  if (!s) { s = {}; STATE.set(battle, s); }
+  if (!s) {
+    s = {};
+    STATE.set(battle, s);
+  }
   return s;
 }
 
@@ -225,7 +261,8 @@ function freeTiles(battle, unit, grid, { ranged = false, ground = true } = {}) {
   const own = unit.tileR * COLS + unit.tileC;
   for (const k of absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0)) {
     if (k === own) continue;
-    const r = (k / COLS) | 0, c = k % COLS;
+    const r = (k / COLS) | 0,
+      c = k % COLS;
     if (!battle.grid.inRect(r, c) || battle.isReservedTile(r, c)) continue;
     if (!battle.grid.canStand(r, c, { ranged })) continue;
     if (ground && !battle.grid.groundPassable(r, c, true)) continue;
@@ -239,11 +276,15 @@ function bestTile(battle, tiles) {
   if (!tiles.length) return null;
   const en = battle.enemies.filter((e) => e.alive && !e.hidden);
   if (!en.length) return tiles[0];
-  let best = tiles[0], bd = Infinity;
+  let best = tiles[0],
+    bd = Infinity;
   for (const t of tiles) {
     let d = Infinity;
     for (const e of en) d = Math.min(d, hypot(e.x - t[1], e.y - t[0]));
-    if (d < bd - 1e-9) { bd = d; best = t; }
+    if (d < bd - 1e-9) {
+      bd = d;
+      best = t;
+    }
   }
   return best;
 }
@@ -253,16 +294,20 @@ function bestTile(battle, tiles) {
  * before the fill — multiply `dmg.mul` there (one instance, exact burst threshold). `fn(ctx)` returns the factor.
  */
 function onElementHit(battle, unit, fn) {
-  battle.on('elementHit', (ctx) => {
-    if (!ctx.dmg || ctx.dmg.type !== 'element' || !ctx.target) return;
-    const f = fn(ctx);
-    if (Number.isFinite(f) && f > 0 && f !== 1) ctx.dmg.mul *= f;
-  }, { owner: unit });
+  battle.on(
+    'elementHit',
+    (ctx) => {
+      if (!ctx.dmg || ctx.dmg.type !== 'element' || !ctx.target) return;
+      const f = fn(ctx);
+      if (Number.isFinite(f) && f > 0 && f !== 1) ctx.dmg.mul *= f;
+    },
+    { owner: unit },
+  );
 }
 
 /** Deal `amount` of element `el` (元素损伤) — nothing on a target at 0 HP (a lethal hit's `damaged` hook, see hasHp). */
 const elementDmg = (battle, src, tgt, el, amount, tags = ['skill']) =>
-  (amount > 0 && hasHp(tgt) ? battle.dealDamage(src, tgt, { type: 'element', element: el, amount, tags }) : 0);
+  amount > 0 && hasHp(tgt) ? battle.dealDamage(src, tgt, { type: 'element', element: el, amount, tags }) : 0;
 
 /**
  * Pull `e` with 力度 `force` towards the point / unit `unit` ("向自己中心…拖拽", "拉向目标所在位置"), stopping `stop` tiles
@@ -277,11 +322,47 @@ function pullToward(battle, unit, e, force, stop = PULL_STOP_RADIUS) {
 
 /** Stat-aura pulse: short buffs refreshed every `period` s on `targets()`. */
 function aura(battle, unit, period, fn) {
-  battle.every(period, () => { if (live(unit)) fn(); }, { owner: unit });
+  battle.every(
+    period,
+    () => {
+      if (live(unit)) fn();
+    },
+    { owner: unit },
+  );
 }
 
 export {
-  num, bv, tbb, tdesc, moduleBb, parseN, textCount, live, isElite, hasBond, keyOf, opsOf, ANY, enemiesIn, isTok, onDefaultSkill,
-  selectedSkill, batOf, instantKind, skillGridOf, ABNORMAL, hasAbnormal, cleanseAbnormal, AROUND8, N4, WHOLE_FIELD,
-  bstate, freeTiles, bestTile, onElementHit, elementDmg, pullToward, aura,
+  num,
+  bv,
+  tbb,
+  tdesc,
+  moduleBb,
+  parseN,
+  textCount,
+  live,
+  isElite,
+  hasBond,
+  keyOf,
+  opsOf,
+  ANY,
+  enemiesIn,
+  isTok,
+  onDefaultSkill,
+  selectedSkill,
+  batOf,
+  instantKind,
+  skillGridOf,
+  ABNORMAL,
+  hasAbnormal,
+  cleanseAbnormal,
+  AROUND8,
+  N4,
+  WHOLE_FIELD,
+  bstate,
+  freeTiles,
+  bestTile,
+  onElementHit,
+  elementDmg,
+  pullToward,
+  aura,
 };

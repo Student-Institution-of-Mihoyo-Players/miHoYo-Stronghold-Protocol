@@ -15,41 +15,77 @@ const HTML = `<!doctype html><html><head><link rel="stylesheet" href="/css/theme
 
 // These wrappers keep the real browser/Pixi behavior and record resources owned by each view.
 function trackBrowserResources() {
-  const state = window.__initialization = { apps: [], observers: [], listeners: [], calls: 0, settled: 0 };
+  const state = (window.__initialization = { apps: [], observers: [], listeners: [], calls: 0, settled: 0 });
   const timers = new Map();
-  const set = window.setTimeout.bind(window), clear = window.clearTimeout.bind(window);
+  const set = window.setTimeout.bind(window),
+    clear = window.clearTimeout.bind(window);
   window.setTimeout = (fn, ms, ...args) => {
-    const id = set(() => { timers.delete(id); fn(...args); }, ms);
+    const id = set(() => {
+      timers.delete(id);
+      fn(...args);
+    }, ms);
     if (ms === 12000) timers.set(id, () => fn(...args));
     return id;
   };
-  window.clearTimeout = (id) => { timers.delete(id); clear(id); };
+  window.clearTimeout = (id) => {
+    timers.delete(id);
+    clear(id);
+  };
   state.expire = () => {
-    for (const [id, fn] of [...timers]) { clear(id); timers.delete(id); fn(); }
+    for (const [id, fn] of [...timers]) {
+      clear(id);
+      timers.delete(id);
+      fn();
+    }
   };
   const NativeObserver = window.ResizeObserver;
   window.ResizeObserver = class extends NativeObserver {
-    constructor(fn) { super(fn); this.targets = new Set(); state.observers.push(this); }
-    observe(target, ...args) { this.targets.add(target); return super.observe(target, ...args); }
-    unobserve(target) { this.targets.delete(target); return super.unobserve(target); }
-    disconnect() { this.targets.clear(); return super.disconnect(); }
+    constructor(fn) {
+      super(fn);
+      this.targets = new Set();
+      state.observers.push(this);
+    }
+    observe(target, ...args) {
+      this.targets.add(target);
+      return super.observe(target, ...args);
+    }
+    unobserve(target) {
+      this.targets.delete(target);
+      return super.unobserve(target);
+    }
+    disconnect() {
+      this.targets.clear();
+      return super.disconnect();
+    }
   };
-  const add = EventTarget.prototype.addEventListener, remove = EventTarget.prototype.removeEventListener;
-  const tracked = (target, type) => target instanceof HTMLCanvasElement ||
-    (target === document && type === 'visibilitychange') || (target === window && type === 'resize');
-  const capture = (opts) => typeof opts === 'boolean' ? opts : !!opts?.capture;
+  const add = EventTarget.prototype.addEventListener,
+    remove = EventTarget.prototype.removeEventListener;
+  const tracked = (target, type) =>
+    target instanceof HTMLCanvasElement ||
+    (target === document && type === 'visibilitychange') ||
+    (target === window && type === 'resize');
+  const capture = (opts) => (typeof opts === 'boolean' ? opts : !!opts?.capture);
   EventTarget.prototype.addEventListener = function (type, fn, opts) {
-    if (tracked(this, type) && !state.listeners.some((r) => r.target === this && r.type === type && r.fn === fn && r.capture === capture(opts))) {
+    if (
+      tracked(this, type) &&
+      !state.listeners.some((r) => r.target === this && r.type === type && r.fn === fn && r.capture === capture(opts))
+    ) {
       state.listeners.push({ target: this, type, fn, capture: capture(opts) });
     }
     return add.call(this, type, fn, opts);
   };
   EventTarget.prototype.removeEventListener = function (type, fn, opts) {
-    state.listeners = state.listeners.filter((r) => !(r.target === this && r.type === type && r.fn === fn && r.capture === capture(opts)));
+    state.listeners = state.listeners.filter(
+      (r) => !(r.target === this && r.type === type && r.fn === fn && r.capture === capture(opts)),
+    );
     return remove.call(this, type, fn, opts);
   };
   state.snapshot = () => ({
-    apps: state.apps.map(({ app, ticker, canvas }) => ({ destroyed: app.renderer === null, ticking: ticker.started, attached: canvas.isConnected })),
+    apps: state.apps.map(({ app, ticker, canvas }) => ({
+      destroyed: app.renderer === null,
+      ticking: ticker.started,
+      attached: canvas.isConnected,
+    })),
     observers: state.observers.filter((r) => r.targets.size).length,
     listeners: state.listeners.map((r) => r.type),
     canvases: document.querySelectorAll('#host canvas').length,
@@ -83,9 +119,14 @@ describe('field initialization in headless Chrome', { skip }, () => {
     const { startServer } = await import('../../server/index.js');
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
     browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run'] });
-    pixi = readFileSync(path.join(ROOT, 'public/vendor/pixi.min.js'), 'utf8') + `\n;(${trackPixiApplications.toString()})();`;
+    pixi =
+      readFileSync(path.join(ROOT, 'public/vendor/pixi.min.js'), 'utf8') +
+      `\n;(${trackPixiApplications.toString()})();`;
   });
-  after(async () => { await browser?.close(); await srv?.close(); });
+  after(async () => {
+    await browser?.close();
+    await srv?.close();
+  });
 
   async function open(t, { holdPixi = false } = {}) {
     const page = await browser.newPage();
@@ -99,8 +140,10 @@ describe('field initialization in headless Chrome', { skip }, () => {
     const requested = new Promise((resolve) => {
       page.on('request', (request) => {
         const url = new URL(request.url());
-        if (url.pathname === '/initialization-test') return request.respond({ status: 200, contentType: 'text/html', body: HTML });
-        if (url.pathname === '/js/render/app.js' && !url.search) return request.respond({ status: 200, contentType: 'text/javascript', body: FACTORY_WRAPPER });
+        if (url.pathname === '/initialization-test')
+          return request.respond({ status: 200, contentType: 'text/html', body: HTML });
+        if (url.pathname === '/js/render/app.js' && !url.search)
+          return request.respond({ status: 200, contentType: 'text/javascript', body: FACTORY_WRAPPER });
         if (url.pathname === '/vendor/pixi.min.js') {
           releasePixi = () => request.respond({ status: 200, contentType: 'text/javascript', body: pixi });
           resolve();
@@ -145,10 +188,14 @@ describe('field initialization in headless Chrome', { skip }, () => {
       const { useRef, useEffect } = await import('/vendor/hooks.module.js');
       const { useFieldView } = await import('/js/ui/fieldHost.js');
       function Harness() {
-        const host = useRef(null), { view, kind } = useFieldView(host);
+        const host = useRef(null),
+          { view, kind } = useFieldView(host);
         useEffect(() => {
           window.__automaticKind = kind;
-          if (view) { view.setStage(window.__initialization.stage); view.setPrep({ board: [], hand: [] }); }
+          if (view) {
+            view.setStage(window.__initialization.stage);
+            view.setPrep({ board: [], hand: [] });
+          }
         }, [view, kind]);
         return h('div', { ref: host, id: 'automatic-host', style: 'position:relative;width:1000px;height:650px' });
       }
@@ -160,8 +207,8 @@ describe('field initialization in headless Chrome', { skip }, () => {
     await page.waitForFunction(() => window.__automaticKind === 'fallback');
     await release();
     await page.waitForFunction(() => window.__automaticKind === 'engine', { timeout: 20000 });
-    assert.equal(await page.$$eval('#automatic-host canvas', nodes => nodes.length), 1);
-    assert.equal(await page.$$eval('#automatic-host .ff', nodes => nodes.length), 0);
+    assert.equal(await page.$$eval('#automatic-host canvas', (nodes) => nodes.length), 1);
+    assert.equal(await page.$$eval('#automatic-host .ff', (nodes) => nodes.length), 0);
     await page.evaluate(() => window.__automaticUnmount());
     assert.equal(await page.evaluate(() => window.__SP_VIEW__), null);
     assert.deepEqual(errors, []);
@@ -187,7 +234,8 @@ describe('field initialization in headless Chrome', { skip }, () => {
       const { useFieldView } = await import('/js/ui/fieldHost.js');
       window.__noWebglKinds = [];
       function Harness() {
-        const host = useRef(null), { view, kind } = useFieldView(host);
+        const host = useRef(null),
+          { view, kind } = useFieldView(host);
         useEffect(() => {
           window.__noWebglKinds.push(kind);
           window.__noWebglReason = view?.fallbackReason;
@@ -199,7 +247,7 @@ describe('field initialization in headless Chrome', { skip }, () => {
     });
     await page.waitForFunction(() => window.__noWebglReason === 'error');
     // Cover both configured backoff delays without dispatching online/visibility events.
-    await new Promise(resolve => setTimeout(resolve, 10500));
+    await new Promise((resolve) => setTimeout(resolve, 10500));
     assert.deepEqual(await page.evaluate(() => window.__noWebglKinds), ['loading', 'fallback']);
     assert.equal(await page.evaluate(() => window.__initialization.calls), 1);
     await page.evaluate(() => window.__noWebglUnmount());
@@ -228,54 +276,77 @@ describe('field initialization in headless Chrome', { skip }, () => {
     assert.ok(mounted.listeners.includes('visibilitychange'));
     const destroyed = await page.evaluate(() => {
       const s = window.__initialization;
-      s.view.destroy(); s.view.destroy();
+      s.view.destroy();
+      s.view.destroy();
       return s.snapshot();
     });
-    assert.deepEqual(destroyed, { apps: [{ destroyed: true, ticking: false, attached: false }], observers: 0, listeners: [], canvases: 0, fallbacks: 0 });
+    assert.deepEqual(destroyed, {
+      apps: [{ destroyed: true, ticking: false, attached: false }],
+      observers: 0,
+      listeners: [],
+      canvases: 0,
+      fallbacks: 0,
+    });
     assert.deepEqual(errors, []);
   });
 
-  for (const ignoreSignal of [false, true]) test(`a timed-out Pixi load cannot cover the clickable fallback (${ignoreSignal ? 'legacy factory ignores cancellation' : 'cancellable factory'})`, async (t) => {
-    const { page, errors, requested, release } = await open(t, { holdPixi: true });
-    await page.evaluate((value) => { window.__initialization.ignoreSignal = value; }, ignoreSignal);
-    await start(page);
-    await requested;
-    await page.evaluate(() => window.__initialization.expire());
-    await page.waitForFunction(() => window.__initialization.view?.kind === 'fallback');
-    const target = await clickFallback(page);
-    assert.deepEqual(await page.evaluate(() => window.__initialization.clicks), [target]);
-    await release();
-    await pixiFinished(page);
-    await page.waitForFunction(() => window.__initialization.settled === 1);
-    await clickFallback(page);
-    const late = await page.evaluate(() => ({ ...window.__initialization.snapshot(), clicks: window.__initialization.clicks }));
-    assert.deepEqual(late.clicks, [target, target], 'real pointer input still reaches the fallback after Pixi finishes');
-    assert.equal(late.canvases, 0, 'the abandoned engine must not append an orphan canvas');
-    assert.equal(late.fallbacks, 1);
-    assert.ok(late.apps.every((app) => app.destroyed && !app.ticking && !app.attached));
-    assert.deepEqual(late.listeners, []);
-    assert.equal(late.observers, 1, 'only the fallback observes the host');
-    if (!ignoreSignal) {
-      mkdirSync(OUT, { recursive: true });
-      await page.screenshot({ path: path.join(OUT, 'render-initialization-fallback.png') });
-    }
-    const destroyed = await page.evaluate(() => { window.__initialization.view.destroy(); return window.__initialization.snapshot(); });
-    assert.equal(destroyed.observers, 0);
-    assert.equal(destroyed.canvases, 0);
-    assert.equal(destroyed.fallbacks, 0);
-    assert.deepEqual(errors, []);
-  });
+  for (const ignoreSignal of [false, true])
+    test(`a timed-out Pixi load cannot cover the clickable fallback (${ignoreSignal ? 'legacy factory ignores cancellation' : 'cancellable factory'})`, async (t) => {
+      const { page, errors, requested, release } = await open(t, { holdPixi: true });
+      await page.evaluate((value) => {
+        window.__initialization.ignoreSignal = value;
+      }, ignoreSignal);
+      await start(page);
+      await requested;
+      await page.evaluate(() => window.__initialization.expire());
+      await page.waitForFunction(() => window.__initialization.view?.kind === 'fallback');
+      const target = await clickFallback(page);
+      assert.deepEqual(await page.evaluate(() => window.__initialization.clicks), [target]);
+      await release();
+      await pixiFinished(page);
+      await page.waitForFunction(() => window.__initialization.settled === 1);
+      await clickFallback(page);
+      const late = await page.evaluate(() => ({
+        ...window.__initialization.snapshot(),
+        clicks: window.__initialization.clicks,
+      }));
+      assert.deepEqual(
+        late.clicks,
+        [target, target],
+        'real pointer input still reaches the fallback after Pixi finishes',
+      );
+      assert.equal(late.canvases, 0, 'the abandoned engine must not append an orphan canvas');
+      assert.equal(late.fallbacks, 1);
+      assert.ok(late.apps.every((app) => app.destroyed && !app.ticking && !app.attached));
+      assert.deepEqual(late.listeners, []);
+      assert.equal(late.observers, 1, 'only the fallback observes the host');
+      if (!ignoreSignal) {
+        mkdirSync(OUT, { recursive: true });
+        await page.screenshot({ path: path.join(OUT, 'render-initialization-fallback.png') });
+      }
+      const destroyed = await page.evaluate(() => {
+        window.__initialization.view.destroy();
+        return window.__initialization.snapshot();
+      });
+      assert.equal(destroyed.observers, 0);
+      assert.equal(destroyed.canvases, 0);
+      assert.equal(destroyed.fallbacks, 0);
+      assert.deepEqual(errors, []);
+    });
 
   test('timeout during board-art startup immediately releases the allocated app and permits a fresh engine', async (t) => {
     const { page, errors } = await open(t);
     await page.evaluate(async () => {
       const { assets } = await import('/js/assets.js');
-      const s = window.__initialization, local = assets.local.bind(assets);
+      const s = window.__initialization,
+        local = assets.local.bind(assets);
       assets.local = () => {
         if (!s.apps.length) return local();
         assets.local = local;
         s.artBlocked = true;
-        return new Promise((resolve) => { s.releaseArt = async () => resolve(await local()); });
+        return new Promise((resolve) => {
+          s.releaseArt = async () => resolve(await local());
+        });
       };
     });
     await start(page);
@@ -285,7 +356,11 @@ describe('field initialization in headless Chrome', { skip }, () => {
     await page.evaluate(() => window.__initialization.expire());
     await page.waitForFunction(() => window.__initialization.view?.kind === 'fallback');
     const cancelled = await page.evaluate(() => window.__initialization.snapshot());
-    assert.deepEqual(cancelled.apps, [{ destroyed: true, ticking: false, attached: false }], 'cancellation frees the real renderer before the delayed art resolves');
+    assert.deepEqual(
+      cancelled.apps,
+      [{ destroyed: true, ticking: false, attached: false }],
+      'cancellation frees the real renderer before the delayed art resolves',
+    );
     assert.equal(cancelled.canvases, 0);
     assert.equal(cancelled.observers, 1);
     assert.deepEqual(cancelled.listeners, []);
@@ -302,16 +377,24 @@ describe('field initialization in headless Chrome', { skip }, () => {
     await page.waitForFunction(() => window.__initialization.view?.kind === 'engine');
     const replacement = await page.evaluate(async () => {
       await new Promise(requestAnimationFrame);
-      const s = window.__initialization, app = s.view.raw.debug.app;
+      const s = window.__initialization,
+        app = s.view.raw.debug.app;
       app.renderer.render(app.stage);
       return s.snapshot();
     });
-    assert.deepEqual(replacement.apps, [
-      { destroyed: true, ticking: false, attached: false },
-      { destroyed: false, ticking: true, attached: true },
-    ], 'a replacement engine can render with the surviving shared caches');
+    assert.deepEqual(
+      replacement.apps,
+      [
+        { destroyed: true, ticking: false, attached: false },
+        { destroyed: false, ticking: true, attached: true },
+      ],
+      'a replacement engine can render with the surviving shared caches',
+    );
     assert.equal(replacement.canvases, 1);
-    const destroyed = await page.evaluate(() => { window.__initialization.view.destroy(); return window.__initialization.snapshot(); });
+    const destroyed = await page.evaluate(() => {
+      window.__initialization.view.destroy();
+      return window.__initialization.snapshot();
+    });
     assert.ok(destroyed.apps.every((app) => app.destroyed && !app.ticking && !app.attached));
     assert.equal(destroyed.observers, 0);
     assert.deepEqual(destroyed.listeners, []);
@@ -323,7 +406,8 @@ describe('field initialization in headless Chrome', { skip }, () => {
     const { page, errors } = await open(t);
     await page.evaluate(async () => {
       const { assets } = await import('/js/assets.js');
-      const s = window.__initialization, subscribe = assets.onChange.bind(assets);
+      const s = window.__initialization,
+        subscribe = assets.onChange.bind(assets);
       s.sibling = document.createElement('span');
       s.sibling.textContent = 'Existing host content';
       s.host.appendChild(s.sibling);
@@ -338,7 +422,10 @@ describe('field initialization in headless Chrome', { skip }, () => {
     });
     await start(page);
     await page.waitForFunction(() => window.__initialization.view?.kind === 'fallback');
-    const failed = await page.evaluate(() => ({ ...window.__initialization.snapshot(), sibling: window.__initialization.sibling.isConnected }));
+    const failed = await page.evaluate(() => ({
+      ...window.__initialization.snapshot(),
+      sibling: window.__initialization.sibling.isConnected,
+    }));
     assert.deepEqual(failed.apps, [{ destroyed: true, ticking: false, attached: false }]);
     assert.equal(failed.sibling, true, 'failed initialization only cleans up its own resources');
     assert.equal(failed.canvases, 0);
@@ -346,7 +433,10 @@ describe('field initialization in headless Chrome', { skip }, () => {
     assert.deepEqual(failed.listeners, []);
     const target = await clickFallback(page);
     assert.deepEqual(await page.evaluate(() => window.__initialization.clicks), [target]);
-    const destroyed = await page.evaluate(() => { window.__initialization.view.destroy(); return window.__initialization.snapshot(); });
+    const destroyed = await page.evaluate(() => {
+      window.__initialization.view.destroy();
+      return window.__initialization.snapshot();
+    });
     assert.equal(destroyed.observers, 0);
     assert.equal(destroyed.fallbacks, 0);
     assert.deepEqual(errors, []);
@@ -358,7 +448,10 @@ describe('field initialization in headless Chrome', { skip }, () => {
       const { h, render } = await import('/vendor/preact.module.js');
       const { useFieldView } = await import('/js/ui/fieldHost.js');
       const s = window.__initialization;
-      function Field() { s.hook = useFieldView({ current: s.host }); return null; }
+      function Field() {
+        s.hook = useFieldView({ current: s.host });
+        return null;
+      }
       s.renderHook = (key) => render(key ? h(Field, { key }) : null, document.getElementById('hooks'));
       s.renderHook('first');
     });
@@ -382,7 +475,10 @@ describe('field initialization in headless Chrome', { skip }, () => {
     await release();
     await pixiFinished(page);
     await page.waitForFunction(() => window.__initialization.settled === 1);
-    const late = await page.evaluate(() => ({ ...window.__initialization.snapshot(), current: window.__SP_VIEW__ === window.__initialization.current }));
+    const late = await page.evaluate(() => ({
+      ...window.__initialization.snapshot(),
+      current: window.__SP_VIEW__ === window.__initialization.current,
+    }));
     assert.equal(late.fallbacks, 1, 'the old mount must not clear the newer view from the shared host');
     assert.equal(late.canvases, 0);
     assert.equal(late.current, true);

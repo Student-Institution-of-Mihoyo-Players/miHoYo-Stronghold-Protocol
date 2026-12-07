@@ -9,7 +9,9 @@ export default {
   // T1 战地巨斧: ATK/DEF +10 %, +4 % per extra blocked enemy. T2 医学背景: healing received +20 % (+40 % below 50 %).
   // Module (elite): ×1.1 vs blocked enemies.
   chess_char_5_18_a: (bb, chess, def) => {
-    const t0 = talent(chess, 0), t1 = talent(chess, 1), tb = traitBb(chess);
+    const t0 = talent(chess, 0),
+      t1 = talent(chess, 1),
+      tb = traitBb(chess);
     const force = num(bb['attack@force'], 1);
     const blockedMul = num(tb.atk_scale);
     return {
@@ -26,22 +28,47 @@ export default {
       },
       trait: blockedMul > 1 ? { dmgMul: (b, u, t) => (t && t.blockedBy ? blockedMul : 1) } : undefined,
       talents: [
-        { install(battle, unit) { // 战地巨斧
-          const apply = () => {
-            const extra = Math.max(0, unit.blocking.length - 1);
-            if (unit.mem.axeN === extra && unit.findBuff('gvial2:axe')) return;
-            unit.mem.axeN = extra;
-            battle.addBuff(unit, { key: 'gvial2:axe', mods: mods({ atkPct: num(t0.atk) + num(t0.atk_add) * extra, defPct: num(t0.def) + num(t0.def_add) * extra }) });
-          };
-          battle.on('deploy', (c) => { if (c.unit === unit) { unit.mem.axeN = -1; apply(); } }, { owner: unit });
-          whileOn(battle, unit, 0.2, apply);
-        } },
-        { install(battle, unit) { // 医学背景
-          battle.on('heal', (c) => {
-            if (c.target !== unit) return;
-            c.amount *= unit.hpRatio < num(t1.hp_ratio, 0.5) ? num(t1.heal_scale_2, 1) : num(t1.heal_scale_1, 1);
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 战地巨斧
+            const apply = () => {
+              const extra = Math.max(0, unit.blocking.length - 1);
+              if (unit.mem.axeN === extra && unit.findBuff('gvial2:axe')) return;
+              unit.mem.axeN = extra;
+              battle.addBuff(unit, {
+                key: 'gvial2:axe',
+                mods: mods({
+                  atkPct: num(t0.atk) + num(t0.atk_add) * extra,
+                  defPct: num(t0.def) + num(t0.def_add) * extra,
+                }),
+              });
+            };
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) {
+                  unit.mem.axeN = -1;
+                  apply();
+                }
+              },
+              { owner: unit },
+            );
+            whileOn(battle, unit, 0.2, apply);
+          },
+        },
+        {
+          install(battle, unit) {
+            // 医学背景
+            battle.on(
+              'heal',
+              (c) => {
+                if (c.target !== unit) return;
+                c.amount *= unit.hpRatio < num(t1.hp_ratio, 0.5) ? num(t1.heal_scale_2, 1) : num(t1.heal_scale_1, 1);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
     };
   },

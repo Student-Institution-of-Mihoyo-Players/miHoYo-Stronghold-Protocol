@@ -43,14 +43,18 @@ function bison(_bb, chess) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       if (flat) toggleBuff(battle, unit, 'bison:self', () => true, { defFlat: flat });
       if (behindGrid && flat) {
         installAura(battle, unit, {
-          key: 'bison:behind', value: Math.abs(flat) + 1,
-          select: (a) => onGrid(unit, behindGrid, a) && a.kind === 'op'
-            && (a.def?.profession === 'PIONEER' || a.def?.profession === 'WARRIOR'),
+          key: 'bison:behind',
+          value: Math.abs(flat) + 1,
+          select: (a) =>
+            onGrid(unit, behindGrid, a) &&
+            a.kind === 'op' &&
+            (a.def?.profession === 'PIONEER' || a.def?.profession === 'WARRIOR'),
           mods: { defFlat: flat },
         });
       }
@@ -60,9 +64,10 @@ function bison(_bb, chess) {
       }
       if (s2grid && allyPct) {
         installAura(battle, unit, {
-          key: 'bison:s2', value: Math.abs(allyPct) + 1,
-          select: (a) => a !== unit && a.kind !== 'device' && unit.skill?.active && unit.skill.id === S2
-            && onGrid(unit, s2grid, a),
+          key: 'bison:s2',
+          value: Math.abs(allyPct) + 1,
+          select: (a) =>
+            a !== unit && a.kind !== 'device' && unit.skill?.active && unit.skill.id === S2 && onGrid(unit, s2grid, a),
           mods: { defPct: allyPct },
         });
       }

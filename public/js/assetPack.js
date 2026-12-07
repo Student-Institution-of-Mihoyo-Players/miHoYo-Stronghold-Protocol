@@ -27,7 +27,7 @@ const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
     let c = i;
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
     table[i] = c >>> 0;
   }
   return table;
@@ -113,8 +113,13 @@ function zip64Extra(extra, need) {
  * @param {Blob | ArrayBuffer | Uint8Array} data
  */
 async function zipSource(data) {
-  if (data && typeof data.slice === 'function' && typeof data.arrayBuffer === 'function' && typeof data.stream === 'function'
-    && Number.isFinite(data.size)) {
+  if (
+    data &&
+    typeof data.slice === 'function' &&
+    typeof data.arrayBuffer === 'function' &&
+    typeof data.stream === 'function' &&
+    Number.isFinite(data.size)
+  ) {
     return {
       size: data.size,
       read: async (offset, length) => new Uint8Array(await data.slice(offset, offset + length).arrayBuffer()),
@@ -124,7 +129,12 @@ async function zipSource(data) {
   }
   const bytes = await toBytes(data);
   if (!bytes) return null;
-  return { size: bytes.length, read: async (offset, length) => bytes.subarray(offset, offset + length), part: null, copies: false };
+  return {
+    size: bytes.length,
+    read: async (offset, length) => bytes.subarray(offset, offset + length),
+    part: null,
+    copies: false,
+  };
 }
 
 /**
@@ -135,7 +145,11 @@ async function zipSource(data) {
  */
 export async function openZip(data) {
   let src;
-  try { src = await zipSource(data); } catch { return { ok: false, code: 'bad-zip' }; }
+  try {
+    src = await zipSource(data);
+  } catch {
+    return { ok: false, code: 'bad-zip' };
+  }
   if (!src || src.size < 22) return { ok: false, code: 'bad-zip' };
   try {
     return await readDirectory(src);
@@ -156,8 +170,8 @@ async function readDirectory(src) {
   let entries = u16(tail, at + 10);
   let cdSize = u32(tail, at + 12);
   let cdOffset = u32(tail, at + 16);
-  const needZip64 = disk === 0xffff || cdDisk === 0xffff || entries === 0xffff
-    || cdSize === 0xffffffff || cdOffset === 0xffffffff;
+  const needZip64 =
+    disk === 0xffff || cdDisk === 0xffff || entries === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff;
   if (needZip64) {
     const loc = eocd - 20;
     if (loc < 0) return { ok: false, code: 'bad-zip' };
@@ -174,7 +188,8 @@ async function readDirectory(src) {
     cdOffset = u64(record, 48);
   }
   if (disk !== 0 || cdDisk !== 0) return { ok: false, code: 'bad-zip' };
-  if (!Number.isFinite(entries) || !Number.isFinite(cdSize) || !Number.isFinite(cdOffset)) return { ok: false, code: 'bad-zip' };
+  if (!Number.isFinite(entries) || !Number.isFinite(cdSize) || !Number.isFinite(cdOffset))
+    return { ok: false, code: 'bad-zip' };
   if (entries > MAX_ZIP_ENTRIES || cdSize > MAX_CD_BYTES) return { ok: false, code: 'bad-zip' };
   if (cdOffset < 0 || cdOffset + cdSize > src.size) return { ok: false, code: 'bad-zip' };
 
@@ -250,9 +265,14 @@ async function readEntry(src, entry) {
   if (!entry || entry.encrypted || (entry.method !== 0 && entry.method !== 8)) {
     return { ok: false, code: 'unsupported' };
   }
-  if (!Number.isFinite(entry.compSize) || !Number.isFinite(entry.uncompSize)
-    || entry.compSize < 0 || entry.uncompSize <= 0
-    || entry.compSize > MAX_ENTRY_BYTES || entry.uncompSize > MAX_ENTRY_BYTES) {
+  if (
+    !Number.isFinite(entry.compSize) ||
+    !Number.isFinite(entry.uncompSize) ||
+    entry.compSize < 0 ||
+    entry.uncompSize <= 0 ||
+    entry.compSize > MAX_ENTRY_BYTES ||
+    entry.uncompSize > MAX_ENTRY_BYTES
+  ) {
     return { ok: false, code: 'bad-entry' };
   }
   const offset = entry.localOffset;
@@ -364,7 +384,11 @@ export function plainRel(url) {
   const split = splitHashedPath(url);
   if (!split.hash) return null;
   let path;
-  try { path = decodeURIComponent(split.path); } catch { return null; }
+  try {
+    path = decodeURIComponent(split.path);
+  } catch {
+    return null;
+  }
   if (path.includes('\0') || path.includes('\\')) return null;
   if (!path.startsWith('/assets/') && !path.startsWith('/fonts/')) return null;
   const segs = path.slice(1).split('/');
@@ -442,15 +466,27 @@ function planFrom(assets, local) {
   };
 
   const walkPlain = (value) => {
-    if (typeof value === 'string') { addStandalone(value); return; }
-    if (Array.isArray(value)) { value.forEach(walkPlain); return; }
+    if (typeof value === 'string') {
+      addStandalone(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(walkPlain);
+      return;
+    }
     if (!isObj(value)) return;
     for (const child of Object.values(value)) walkPlain(child);
   };
 
   const walkAssets = (value) => {
-    if (typeof value === 'string') { addStandalone(value); return; }
-    if (Array.isArray(value)) { value.forEach(walkAssets); return; }
+    if (typeof value === 'string') {
+      addStandalone(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(walkAssets);
+      return;
+    }
     if (!isObj(value)) return;
     if (isSpine(value)) {
       considerSpine(spineMemberUrls(value));
@@ -534,8 +570,13 @@ export async function readServedManifests(doFetch) {
 export function importedKeepSet(assets, local, fx) {
   const plan = planFromManifests(assets, mergeLocalManifests(local, fx));
   const keep = new Set();
-  const add = (url) => { for (const u of cacheUrlsFor(url)) keep.add(new URL(u, 'http://localhost').pathname); };
-  for (const f of plan.files.values()) { add(f.url); for (const alt of f.alts) add(alt.url); }
+  const add = (url) => {
+    for (const u of cacheUrlsFor(url)) keep.add(new URL(u, 'http://localhost').pathname);
+  };
+  for (const f of plan.files.values()) {
+    add(f.url);
+    for (const alt of f.alts) add(alt.url);
+  }
   for (const g of plan.groups) for (const m of g.members) add(m.url);
   return keep;
 }
@@ -545,7 +586,10 @@ export function importedKeepSet(assets, local, fx) {
  * manifest that cannot be read deletes nothing (throws `{ code: 'manifest' }`).
  * @returns {Promise<{ removed: number, removedFiles: number, kept: number }>}
  */
-export async function pruneImportedAssets({ fetch: doFetch = (...args) => globalThis.fetch(...args), caches: cachesApi = globalThis.caches } = {}) {
+export async function pruneImportedAssets({
+  fetch: doFetch = (...args) => globalThis.fetch(...args),
+  caches: cachesApi = globalThis.caches,
+} = {}) {
   const { assets, local, fx } = await readServedManifests(doFetch);
   return pruneImportedPaths(importedKeepSet(assets, local, fx), cachesApi);
 }
@@ -596,7 +640,15 @@ export function createAssetImport({
   const listeners = new Set();
 
   const snapshot = () => ({
-    phase, total, done, accepted, rejected, skipped, failed, unsupported, error,
+    phase,
+    total,
+    done,
+    accepted,
+    rejected,
+    skipped,
+    failed,
+    unsupported,
+    error,
   });
 
   const publish = (force = false) => {
@@ -631,7 +683,11 @@ export function createAssetImport({
       list.push({
         path,
         read: async () => {
-          try { return await zip.read(entry); } catch { return { ok: false, code: 'bad-entry' }; }
+          try {
+            return await zip.read(entry);
+          } catch {
+            return { ok: false, code: 'bad-entry' };
+          }
         },
       });
     }
@@ -650,7 +706,8 @@ export function createAssetImport({
             const data = await file.read();
             if (data && data.ok === false) return { ok: false, code: data.code || 'bad-entry' };
             const bytes = await toBytes(data);
-            if (!bytes || bytes.byteLength === 0 || bytes.byteLength > MAX_ENTRY_BYTES) return { ok: false, code: 'bad-entry' };
+            if (!bytes || bytes.byteLength === 0 || bytes.byteLength > MAX_ENTRY_BYTES)
+              return { ok: false, code: 'bad-entry' };
             return { ok: true, bytes };
           } catch {
             return { ok: false, code: 'bad-entry' };
@@ -679,7 +736,10 @@ export function createAssetImport({
       const assets = await readManifest('/data/assets.json', false);
       const local = await readManifest('/data/local-assets.json', true);
       const fx = await readManifest('/data/local-fx.json', true);
-      if (cancelFlag) { phase = 'cancelled'; return; }
+      if (cancelFlag) {
+        phase = 'cancelled';
+        return;
+      }
       const badLocal = (m) => m !== null && (!m || typeof m !== 'object' || Array.isArray(m) || !m.groups);
       if (!assets || typeof assets !== 'object' || Array.isArray(assets) || badLocal(local) || badLocal(fx)) {
         throw Object.assign(new Error('manifest'), { code: 'manifest' });
@@ -690,9 +750,15 @@ export function createAssetImport({
       else if (source?.type === 'files') list = await loadFiles(source.files);
       else throw Object.assign(new Error('source'), { code: 'unknown' });
       if (list.length > MAX_ZIP_ENTRIES) throw Object.assign(new Error('source'), { code: 'unknown' });
-      if (cancelFlag) { phase = 'cancelled'; return; }
+      if (cancelFlag) {
+        phase = 'cancelled';
+        return;
+      }
 
-      const prefix = detectAssetPrefix(list.map((entry) => entry.path), plan.rels);
+      const prefix = detectAssetPrefix(
+        list.map((entry) => entry.path),
+        plan.rels,
+      );
       const packByRel = new Map();
       if (!prefix) {
         skipped += list.length;
@@ -701,7 +767,10 @@ export function createAssetImport({
       }
       for (const entry of list) {
         const rel = prefix.map(entry.path);
-        if (!rel || !plan.rels.has(rel) || packByRel.has(rel)) { skipped++; continue; }
+        if (!rel || !plan.rels.has(rel) || packByRel.has(rel)) {
+          skipped++;
+          continue;
+        }
         packByRel.set(rel, entry);
       }
 
@@ -734,7 +803,11 @@ export function createAssetImport({
         }
         await putImportedAsset(cache, urls, bytes);
         for (const url of urls) {
-          try { storedPaths.add(new URL(url, 'http://localhost').pathname); } catch { /* not a URL: never stored */ }
+          try {
+            storedPaths.add(new URL(url, 'http://localhost').pathname);
+          } catch {
+            /* not a URL: never stored */
+          }
         }
       };
 
@@ -835,7 +908,11 @@ export function createAssetImport({
     } finally {
       // before the end is published: the dialog's count and the download queue read the index as the import ends
       if (cache && storedPaths.size) {
-        try { await addImportedPaths(cache, storedPaths); } catch { /* the entries stay; Cache.keys() may still list them */ }
+        try {
+          await addImportedPaths(cache, storedPaths);
+        } catch {
+          /* the entries stay; Cache.keys() may still list them */
+        }
       }
       publish(true);
     }
@@ -850,10 +927,14 @@ export function createAssetImport({
     start(source) {
       if (running) return running;
       cancelFlag = false;
-      running = run(source).finally(() => { running = null; });
+      running = run(source).finally(() => {
+        running = null;
+      });
       return running;
     },
-    cancel() { cancelFlag = true; },
+    cancel() {
+      cancelFlag = true;
+    },
   };
 }
 

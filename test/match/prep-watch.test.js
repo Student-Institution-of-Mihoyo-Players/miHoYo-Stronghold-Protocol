@@ -6,7 +6,7 @@ import { makeMatch, give, legalTileFor, chessOfTier } from './harness.js';
 
 const MELEE = (c) => c.position === 'MELEE' && c.profession === 'TANK';
 
-test('#87 prep watch: seat B moves during prep and seat A\'s view of B changes before combat; a spectator does too', () => {
+test("#87 prep watch: seat B moves during prep and seat A's view of B changes before combat; a spectator does too", () => {
   const S = 's_spec';
   const h = makeMatch({ mode: 'coop', humans: 2, seed: 8701, fake: true, spectators: [S] }).start();
   h.toPrep(1);
@@ -39,9 +39,15 @@ test('#87 prep watch: seat B moves during prep and seat A\'s view of B changes b
   const beforeA = h.allTo('p_0', 'm.field').length;
   const beforeS = h.allTo(S, 'm.field').length;
   const [r, c] = legalTileFor(m, b, id);
-  assert.deepEqual(m.handle('p_1', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: r, col: c }, dir: 'LEFT' }), { ok: true });
+  assert.deepEqual(
+    m.handle('p_1', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: r, col: c }, dir: 'LEFT' }),
+    { ok: true },
+  );
   assert.equal(m.phase, PHASE.PREP, 'still prep — the update did not wait for combat');
-  for (const [pid, before] of [['p_0', beforeA], [S, beforeS]]) {
+  for (const [pid, before] of [
+    ['p_0', beforeA],
+    [S, beforeS],
+  ]) {
     const fields = h.allTo(pid, 'm.field');
     assert.equal(fields.length, before + 1, `${pid}: one new board`);
     const last = fields.at(-1);
@@ -60,7 +66,15 @@ for (const clientCombat of [false, true]) {
   test(`#346 prep watch: a bounty choice refreshes existing teammate and spectator views (clientCombat=${clientCombat})`, (t) => {
     const S = 's_spec';
     // Only the earlier battles are fake; the draft, choice, views and notifications are real.
-    const h = makeMatch({ mode: 'coop', difficulty: 'HARD', humans: 2, seed: 1, fake: true, clientCombat, spectators: [S] }).start();
+    const h = makeMatch({
+      mode: 'coop',
+      difficulty: 'HARD',
+      humans: 2,
+      seed: 1,
+      fake: true,
+      clientCombat,
+      spectators: [S],
+    }).start();
     const m = h.m;
     t.after(() => m.dispose());
     assert.ok(h.drive(() => m.phase === PHASE.SP_DRAFT));
@@ -80,9 +94,18 @@ for (const clientCombat of [false, true]) {
       assert.equal(fields.length, count + 1, `${pid}: the choice pushes one updated scout view`);
       const after = fields.at(-1);
       assert.deepEqual(after.units, before.units, 'no board, hand or temp piece changed');
-      assert.deepEqual(after.effects.map((e) => e.name), [...before.effects.map((e) => e.name), '悬赏·持续III']);
-      assert.deepEqual(after.nextEnemies.filter((e) => e.tag === 'bounty').map((e) => [e.enemyKey, e.count]), [['enemy_1272_nhtank', 1]]);
-      assert.deepEqual(after.nextEnemies.filter((e) => e.tag !== 'bounty'), before.nextEnemies);
+      assert.deepEqual(
+        after.effects.map((e) => e.name),
+        [...before.effects.map((e) => e.name), '悬赏·持续III'],
+      );
+      assert.deepEqual(
+        after.nextEnemies.filter((e) => e.tag === 'bounty').map((e) => [e.enemyKey, e.count]),
+        [['enemy_1272_nhtank', 1]],
+      );
+      assert.deepEqual(
+        after.nextEnemies.filter((e) => e.tag !== 'bounty'),
+        before.nextEnemies,
+      );
       assert.deepEqual(after, m.prepFieldMeta(h.ps('p_0')), 'the watcher receives the current public view');
       assert.equal(Object.hasOwn(after, 'funds'), false);
       assert.equal(Object.hasOwn(after, 'shop'), false);
@@ -92,12 +115,17 @@ for (const clientCombat of [false, true]) {
     m.markPrivate(h.ps('p_0'));
     h.flushAll();
     h.flushAll();
-    for (const [pid, count] of counts) assert.equal(h.allTo(pid, 'm.field').length, count + 1, `${pid}: unchanged public content is not pushed again`);
+    for (const [pid, count] of counts)
+      assert.equal(h.allTo(pid, 'm.field').length, count + 1, `${pid}: unchanged public content is not pushed again`);
     assert.equal(h.allTo(S, 'm.private').length, 0, 'the spectator never receives private player state');
 
     assert.deepEqual(m.handle(S, { t: 'g.watch', fieldId: 'n:p_0' }), { ok: true });
     assert.equal(h.allTo(S, 'm.field').length, counts[1][1] + 2, 'an explicit watch still resends the current view');
-    assert.equal(h.allTo('p_1', 'm.field').length, counts[0][1] + 1, 'the resend does not duplicate the other watcher\'s view');
+    assert.equal(
+      h.allTo('p_1', 'm.field').length,
+      counts[0][1] + 1,
+      "the resend does not duplicate the other watcher's view",
+    );
 
     // Shop actions are only legal after the draft ends, in PREP.
     h.toPrep(3);
@@ -105,7 +133,8 @@ for (const clientCombat of [false, true]) {
     const prepCounts = ['p_1', S].map((pid) => [pid, h.allTo(pid, 'm.field').length]);
     assert.deepEqual(m.handle('p_0', { t: 'g.freeze' }), { ok: true });
     h.flushAll();
-    for (const [pid, count] of prepCounts) assert.equal(h.allTo(pid, 'm.field').length, count, `${pid}: a shop toggle does not change the scout view`);
+    for (const [pid, count] of prepCounts)
+      assert.equal(h.allTo(pid, 'm.field').length, count, `${pid}: a shop toggle does not change the scout view`);
     assert.equal(h.allTo(S, 'm.private').length, 0);
     assert.equal(m.errorCount, 0);
   });
@@ -113,7 +142,14 @@ for (const clientCombat of [false, true]) {
 
 for (const field of ['effects', 'nextEnemies']) {
   test(`#346 prep watch: ${field} changes alone refresh the existing view`, (t) => {
-    const h = makeMatch({ mode: 'coop', difficulty: 'HARD', humans: 2, seed: 1, fake: true, spectators: ['s_spec'] }).start();
+    const h = makeMatch({
+      mode: 'coop',
+      difficulty: 'HARD',
+      humans: 2,
+      seed: 1,
+      fake: true,
+      spectators: ['s_spec'],
+    }).start();
     const m = h.m;
     t.after(() => m.dispose());
     assert.ok(h.drive(() => m.phase === PHASE.SP_DRAFT));
@@ -138,7 +174,11 @@ for (const field of ['effects', 'nextEnemies']) {
     } else {
       const enemies = after.nextEnemies.filter((e) => e.tag === 'bounty');
       assert.ok(enemies.every((e) => e.enemyKey === 'enemy_1272_nhtank'));
-      assert.equal(enemies.reduce((n, e) => n + e.count, 0), 2, 'both bounty enemies reach the preview');
+      assert.equal(
+        enemies.reduce((n, e) => n + e.count, 0),
+        2,
+        'both bounty enemies reach the preview',
+      );
       assert.deepEqual(after.effects, before.effects);
     }
     assert.equal(h.allTo('s_spec', 'm.private').length, 0);

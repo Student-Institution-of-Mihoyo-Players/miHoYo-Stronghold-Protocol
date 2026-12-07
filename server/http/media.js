@@ -21,21 +21,47 @@ import { hashedFileOpts } from './assetIndex.js';
  * (assetIndex.js), else `no-cache`, and the ETag is the file's content hash when the index has it.
  * @param {{ urlHash?: string | null, assetIndex?: ReturnType<typeof import('./assetIndex.js').createAssetIndex> | null }} [hashing]
  */
-export async function serveMedia(req, res, rest, query, publicDir, gzipCache, log, { urlHash = null, assetIndex = null } = {}) {
+export async function serveMedia(
+  req,
+  res,
+  rest,
+  query,
+  publicDir,
+  gzipCache,
+  log,
+  { urlHash = null, assetIndex = null } = {},
+) {
   const root = path.join(path.resolve(publicDir), 'assets', 'audio');
-  const segments = String(rest || '').split('/').filter((s) => s.length > 0);
-  if (!segments.length || rest.endsWith('/')) { sendError(req, res, 404, '页面不存在 · Not found'); return; }
-  if (segments.some((s) => s === '..' || s === '.')) { sendError(req, res, 403, '禁止访问 · Forbidden'); return; }
+  const segments = String(rest || '')
+    .split('/')
+    .filter((s) => s.length > 0);
+  if (!segments.length || rest.endsWith('/')) {
+    sendError(req, res, 404, '页面不存在 · Not found');
+    return;
+  }
+  if (segments.some((s) => s === '..' || s === '.')) {
+    sendError(req, res, 403, '禁止访问 · Forbidden');
+    return;
+  }
   // A leading or trailing dot would address something else (dotfiles, "x..mp3") — and the client never asks for it.
-  if (segments.some((s) => s.startsWith('.') || s.endsWith('.'))) { sendError(req, res, 404, '页面不存在 · Not found'); return; }
+  if (segments.some((s) => s.startsWith('.') || s.endsWith('.'))) {
+    sendError(req, res, 404, '页面不存在 · Not found');
+    return;
+  }
 
   const last = segments[segments.length - 1];
   const given = path.extname(last).toLowerCase();
   const wanted = AUDIO_EXTS.includes(given) ? given : '';
   const stem = wanted ? last.slice(0, -wanted.length) : last;
-  if (!stem || stem.startsWith('.')) { sendError(req, res, 404, '页面不存在 · Not found'); return; }
+  if (!stem || stem.startsWith('.')) {
+    sendError(req, res, 404, '页面不存在 · Not found');
+    return;
+  }
   const dir = path.join(root, ...segments.slice(0, -1));
-  if (dir !== root && !dir.startsWith(root + path.sep)) { sendError(req, res, 403, '禁止访问 · Forbidden'); return; }
+  if (dir !== root && !dir.startsWith(root + path.sep)) {
+    sendError(req, res, 403, '禁止访问 · Forbidden');
+    return;
+  }
 
   // An explicit extension wins (`/media/bgm.ogg` → bgm.ogg), otherwise the usual order decides.
   const order = wanted ? [wanted, ...AUDIO_EXTS.filter((e) => e !== wanted)] : AUDIO_EXTS;
@@ -46,14 +72,27 @@ export async function serveMedia(req, res, rest, query, publicDir, gzipCache, lo
     try {
       // eslint-disable-next-line no-await-in-loop
       stat = await fsp.stat(absPath);
-    } catch { continue; }
+    } catch {
+      continue;
+    }
     if (!stat.isFile()) continue;
     // serveFile decides Content-Type from the resolved name (`.mp3` → audio/mpeg) — Range/ETag handling is shared.
     // Cache policy is that of the public path the client would otherwise have asked for (`/assets/audio/…`, 1 day),
     // or that of its content-hashed form.
     const rel = ['assets', 'audio', ...segments.slice(0, -1), stem + ext].join('/');
     // eslint-disable-next-line no-await-in-loop
-    await serveFile(req, res, absPath, stat, 'public', ['assets', 'audio', ...segments], query, gzipCache, log, hashedFileOpts(assetIndex, rel, stat, urlHash));
+    await serveFile(
+      req,
+      res,
+      absPath,
+      stat,
+      'public',
+      ['assets', 'audio', ...segments],
+      query,
+      gzipCache,
+      log,
+      hashedFileOpts(assetIndex, rel, stat, urlHash),
+    );
     return;
   }
   sendError(req, res, 404, '页面不存在 · Not found');

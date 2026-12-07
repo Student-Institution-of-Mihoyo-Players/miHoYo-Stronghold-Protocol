@@ -12,14 +12,23 @@ import { makeBattle, checkInvariants } from '../helpers/battleHarness.js';
 /** The owner (uid 1, a tier-5 自选 piece) and its placed summon (uid 2). */
 function field(charId, tokenId) {
   const h = makeBattle({
-    timeLimit: 900, autoFinish: false, seed: 5, flags: { dpInit: 99, dpPerSec: 0, dpMax: 999 },
-    units: [{ uid: 1, diy: { slot: 'chess_char_5_diy1_a', charId, skillIndex: 0 }, row: 10, col: 2 }, { uid: 2, kind: 'token', tokenId, ownerUid: 1, row: 10, col: 4 }],
+    timeLimit: 900,
+    autoFinish: false,
+    seed: 5,
+    flags: { dpInit: 99, dpPerSec: 0, dpMax: 999 },
+    units: [
+      { uid: 1, diy: { slot: 'chess_char_5_diy1_a', charId, skillIndex: 0 }, row: 10, col: 2 },
+      { uid: 2, kind: 'token', tokenId, ownerUid: 1, row: 10, col: 4 },
+    ],
   });
   h.step();
   return { h, u: h.unit(1), t: h.unit(2) };
 }
 
-for (const [name, charId, tokenId] of [['傀影 / 镜中虚影', 'char_250_phatom', 'token_10007_phatom_twin'], ['凯尔希 / Mon3tr', 'char_003_kalts', 'token_10002_kalts_mon3tr']]) {
+for (const [name, charId, tokenId] of [
+  ['傀影 / 镜中虚影', 'char_250_phatom', 'token_10007_phatom_twin'],
+  ['凯尔希 / Mon3tr', 'char_003_kalts', 'token_10002_kalts_mon3tr'],
+]) {
   test(`${name}: the owner's redeployment readies a waiting summon at once (charge_token[born], timing NORMAL); its own timer still holds it while the owner stands`, () => {
     const { h, u, t } = field(charId, tokenId);
     assert.ok(u.alive && t.alive, 'both deployed');
@@ -32,7 +41,10 @@ for (const [name, charId, tokenId] of [['傀影 / 镜中虚影', 'char_250_phato
     h.b.retreat(u);
     assert.ok(h.b.redeploy(u, { free: true }), 'the owner back');
     const dp = h.b.players[0].dp;
-    assert.ok(h.runUntil(() => t.alive, 1), 'the summon comes back at once with the owner');
+    assert.ok(
+      h.runUntil(() => t.alive, 1),
+      'the summon comes back at once with the owner',
+    );
     assert.ok(h.b.time < 10, `at ${h.b.time.toFixed(2)} s — its own timer (≥ 25 s) has not run`);
     assert.equal(h.b.players[0].dp, dp - t.base.cost, 'paying its cost');
     checkInvariants(h.b);

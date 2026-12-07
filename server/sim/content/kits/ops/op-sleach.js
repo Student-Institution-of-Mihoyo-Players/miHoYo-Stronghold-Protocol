@@ -65,7 +65,17 @@ const S1 = 'skcom_assist_cost[3]';
 const S2 = 'skchr_sleach_2';
 const S3 = 'skchr_sleach_3';
 /** The flag's area: its tile and the 8 around it (the client's x-4 auras of 不退之旗 and of S3's flag / strike). */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** S3's strike lands this long after the throw (PRTS 备注 "约1s延迟"; projectile_chr_sleach_s3_2 `_lifeTime` 1). */
 export const FLAG_FLIGHT = 1;
 /** Refresh period / lifetime of the flag's tile effects while a unit stands in their area. */
@@ -104,13 +114,16 @@ function dpOverTime({ total, step = 1, iv, first = iv }) {
   const stepN = stepOf('cost', step, step);
   const firstAt = first === iv ? stepIv : stepOf('interval', first, first);
   return {
-    start(unit) { unit.mem.sleachDp = { t: 0, next: firstAt, given: 0 }; },
+    start(unit) {
+      unit.mem.sleachDp = { t: 0, next: firstAt, given: 0 };
+    },
     tick(battle, unit, dt) {
       const d = unit.mem.sleachDp;
       if (!d || !(stepIv > 0) || !(stepN > 0)) return;
       d.t += dt;
       let guard = 0;
-      while (d.t + 1e-9 >= d.next && d.given + stepN <= total + 1e-9 && guard++ < STEP_PER_TICK) { // loop-cap: stepOf interval/cost
+      while (d.t + 1e-9 >= d.next && d.given + stepN <= total + 1e-9 && guard++ < STEP_PER_TICK) {
+        // loop-cap: stepOf interval/cost
         d.given += stepN;
         d.next += stepIv;
         battle.addDp(unit.ownerId, stepN);
@@ -121,7 +134,10 @@ function dpOverTime({ total, step = 1, iv, first = iv }) {
       unit.mem.sleachDp = null;
       if (!d) return;
       const rest = total - d.given;
-      if (reason === 'duration' && rest > 1e-9) { battle.addDp(unit.ownerId, rest); d.given += rest; }
+      if (reason === 'duration' && rest > 1e-9) {
+        battle.addDp(unit.ownerId, rest);
+        d.given += rest;
+      }
       if (d.given > 0) battle.fx('dp', { x: unit.x, y: unit.y, n: d.given, id: unit.id });
     },
   };
@@ -133,7 +149,9 @@ function dpOverTime({ total, step = 1, iv, first = iv }) {
  */
 function s2Tile(battle, unit, grid) {
   const keys = new Set(absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0));
-  const cands = battle.allyUnits.filter((a) => isOp(a) && a !== unit && battle.allySelectable(a, unit) && keys.has(tileKey(a.tileR, a.tileC)));
+  const cands = battle.allyUnits.filter(
+    (a) => isOp(a) && a !== unit && battle.allySelectable(a, unit) && keys.has(tileKey(a.tileR, a.tileC)),
+  );
   cands.sort((a, b) => a.hpRatio - b.hpRatio || a.deploySeq - b.deploySeq || a.id - b.id);
   const t = cands[0];
   return t ? [t.tileR, t.tileC] : [unit.tileR, unit.tileC];
@@ -150,36 +168,76 @@ function s3Tile(battle, unit, grid) {
   if (!foes.length) return [unit.tileR, unit.tileC];
   sortEnemyTargets(battle, unit, foes, null);
   const top = foes[0];
-  const er = Math.round(top.y), ec = Math.round(top.x);
+  const er = Math.round(top.y),
+    ec = Math.round(top.x);
   if (keys.includes(tileKey(er, ec)) && ground(er, ec)) return [er, ec];
-  let best = null, bd = Infinity;
+  let best = null,
+    bd = Infinity;
   for (const k of keys) {
-    const r = (k / COLS) | 0, c = k % COLS;
+    const r = (k / COLS) | 0,
+      c = k % COLS;
     if (!ground(r, c) || battle.unitAt(r, c)) continue;
     const d = hypot(c - top.x, r - top.y);
-    if (d < bd - 1e-9) { bd = d; best = [r, c]; }
+    if (d < bd - 1e-9) {
+      bd = d;
+      best = [r, c];
+    }
   }
   return best ?? [unit.tileR, unit.tileC];
 }
 
 export default {
   char_479_sleach: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const allyAspd = num(t0['sleach_t_1[ally].attack_speed']), enemyAspd = num(t0['sleach_t_1[enemy].attack_speed']);
-    const hidden = moduleBb(chess);           // BEA-Y stage 2+: cost (the next ground operator's DP)
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const allyAspd = num(t0['sleach_t_1[ally].attack_speed']),
+      enemyAspd = num(t0['sleach_t_1[enemy].attack_speed']);
+    const hidden = moduleBb(chess); // BEA-Y stage 2+: cost (the next ground operator's DP)
     const frontBlock = num(traitBb(chess).block_cnt);
     const camou = moduleOn(chess) && /迷彩/.test(String(chess?.trait?.desc ?? ''));
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
-    const X1 = s2?.rangeGrid ?? [[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]];
-    const R21 = s3?.rangeGrid ?? [[2, 0], [1, 0], [1, 1], [0, 0], [0, 1], [0, 2], [-1, 0], [-1, 1], [-2, 0]];
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
+    const X1 = s2?.rangeGrid ?? [
+      [2, 0],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-2, 0],
+    ];
+    const R21 = s3?.rangeGrid ?? [
+      [2, 0],
+      [1, 0],
+      [1, 1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [-1, 0],
+      [-1, 1],
+      [-2, 0],
+    ];
 
     const dp1 = dpOverTime({ total: num(b1.value), step: num(b1.cost, 1), iv: num(b1.interval, 0.44) });
-    const dp2 = dpOverTime({ total: num(b2.value), step: num(b2['sleach_s_2[cost].cost'], 1), iv: num(b2['sleach_s_2[cost].interval'], 0.75) });
+    const dp2 = dpOverTime({
+      total: num(b2.value),
+      step: num(b2['sleach_s_2[cost].cost'], 1),
+      iv: num(b2['sleach_s_2[cost].interval'], 0.75),
+    });
 
     /** S2's flag effect on the operator of its tile: DEF +def, 生命回复速度 from her ATK (re-read every second). */
     const s2Effect = (battle, unit) => {
-      const m = unit.mem, f = m.sleachFlag;
+      const m = unit.mem,
+        f = m.sleachFlag;
       if (!f || !up(unit)) return;
       if (m.sleachS2Regen == null || m.sleachS2T + 1e-9 >= m.sleachS2Next) {
         m.sleachS2Regen = unit.s.atk * num(b2.atk_to_hp_recovery_ratio);
@@ -192,7 +250,13 @@ export default {
       m.sleachS2On = null;
       if (!isOp(a)) return;
       const b = a.findBuff(key);
-      if (!b || b.mods?.hpRegen !== m.sleachS2Regen) battle.addBuff(a, { key, mods: { defPct: num(b2.def), hpRegen: m.sleachS2Regen }, source: unit, tags: ['skill'] });
+      if (!b || b.mods?.hpRegen !== m.sleachS2Regen)
+        battle.addBuff(a, {
+          key,
+          mods: { defPct: num(b2.def), hpRegen: m.sleachS2Regen },
+          source: unit,
+          tags: ['skill'],
+        });
       m.sleachS2On = a;
     };
     const s2Clear = (battle, unit) => {
@@ -206,9 +270,15 @@ export default {
         [S1]: {
           kind: 'duration',
           attack: { noAttack: true },
-          onStart({ unit }) { dp1.start(unit); },
-          onTick({ battle, unit, dt }) { dp1.tick(battle, unit, dt); },
-          onEnd({ battle, unit, reason }) { dp1.end(battle, unit, reason); },
+          onStart({ unit }) {
+            dp1.start(unit);
+          },
+          onTick({ battle, unit, dt }) {
+            dp1.tick(battle, unit, dt);
+          },
+          onEnd({ battle, unit, reason }) {
+            dp1.end(battle, unit, reason);
+          },
         },
         [S2]: {
           kind: 'duration',
@@ -218,7 +288,14 @@ export default {
             const [r, c] = s2Tile(battle, unit, X1);
             unit.mem.sleachFlag = { r, c };
             Object.assign(unit.mem, { sleachS2T: 0, sleachS2Next: 0, sleachS2Regen: null, sleachS2On: null });
-            battle.fx('zone', { x: c, y: r, radius: 0.5, dur: num(s2?.duration, 15), id: unit.id, skill: 'sleach:flag' });
+            battle.fx('zone', {
+              x: c,
+              y: r,
+              radius: 0.5,
+              dur: num(s2?.duration, 15),
+              id: unit.id,
+              skill: 'sleach:flag',
+            });
             s2Effect(battle, unit);
           },
           onTick({ battle, unit, dt }) {
@@ -237,25 +314,46 @@ export default {
           attack: { noAttack: true },
           onStart({ battle, unit }) {
             const cost = num(b3.cost);
-            if (cost > 0) { battle.addDp(unit.ownerId, cost); battle.fx('dp', { x: unit.x, y: unit.y, n: cost, id: unit.id }); }
+            if (cost > 0) {
+              battle.addDp(unit.ownerId, cost);
+              battle.fx('dp', { x: unit.x, y: unit.y, n: cost, id: unit.id });
+            }
             const [r, c] = s3Tile(battle, unit, R21);
             const seq = (unit.mem.sleachThrow ?? 0) + 1;
             unit.mem.sleachThrow = seq;
             unit.mem.sleachFlag = { r, c, s3: true };
-            battle.fx('zone', { x: c, y: r, radius: 1.5, dur: num(s3?.duration, 10), id: unit.id, skill: 'sleach:flag' });
+            battle.fx('zone', {
+              x: c,
+              y: r,
+              radius: 1.5,
+              dur: num(s3?.duration, 10),
+              id: unit.id,
+              skill: 'sleach:flag',
+            });
             unit.mem.sleachS3Acc = AURA_IV; // the 停顿 / 脆弱 start at once (before the flag lands)
             // the strike: FLAG_FLIGHT s later on the flag's 3×3 (ground and air), with her ATK of the throw
-            const atk = unit.s.atk, scale = num(b3.atk_scale, 1), stun = num(b3.stun);
-            battle.after(FLAG_FLIGHT, () => {
-              if (battle.finished) return;
-              const keys = [...areaKeys(unit, r, c)];
-              battle.fx('aoe', { x: c, y: r, radius: 1.5, id: unit.id, skill: 'sleach:strike' });
-              for (const e of battle.enemiesInKeys(keys, unit, ANY)) {
-                if (!e.alive) continue;
-                battle.dealDamage(unit, e, { amount: atk * scale, type: 'phys', isSkill: true, tags: ['skill', 'sleach:strike'] });
-                if (e.alive && stun > 0) battle.applyStatus(e, 'stun', { duration: stun, source: unit });
-              }
-            }, { owner: unit });
+            const atk = unit.s.atk,
+              scale = num(b3.atk_scale, 1),
+              stun = num(b3.stun);
+            battle.after(
+              FLAG_FLIGHT,
+              () => {
+                if (battle.finished) return;
+                const keys = [...areaKeys(unit, r, c)];
+                battle.fx('aoe', { x: c, y: r, radius: 1.5, id: unit.id, skill: 'sleach:strike' });
+                for (const e of battle.enemiesInKeys(keys, unit, ANY)) {
+                  if (!e.alive) continue;
+                  battle.dealDamage(unit, e, {
+                    amount: atk * scale,
+                    type: 'phys',
+                    isSkill: true,
+                    tags: ['skill', 'sleach:strike'],
+                  });
+                  if (e.alive && stun > 0) battle.applyStatus(e, 'stun', { duration: stun, source: unit });
+                }
+              },
+              { owner: unit },
+            );
           },
           onTick({ battle, unit, dt }) {
             const f = unit.mem.sleachFlag;
@@ -266,83 +364,135 @@ export default {
             const frag = num(b3['debuff.damage_scale'], num(b3.damage_scale, 1) - 1);
             for (const e of battle.enemiesInKeys([...areaKeys(unit, f.r, f.c)], unit, ANY)) {
               battle.applyStatus(e, 'sluggish', { duration: AURA_DUR, source: unit, resistApplied: true });
-              if (frag > 0) battle.applyStatus(e, 'fragile', { duration: AURA_DUR, value: frag, source: unit, resistApplied: true });
+              if (frag > 0)
+                battle.applyStatus(e, 'fragile', {
+                  duration: AURA_DUR,
+                  value: frag,
+                  source: unit,
+                  resistApplied: true,
+                });
             }
           },
-          onEnd({ unit }) { unit.mem.sleachFlag = null; },
+          onEnd({ unit }) {
+            unit.mem.sleachFlag = null;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 不退之旗: the flag's 3×3 — operators ASPD +ally, enemies ASPD +enemy (follows the flag)
-          if (!allyAspd && !enemyAspd) return;
-          const aKey = `${FLAG_ALLY}:${unit.id}`, eKey = `${FLAG_ENEMY}:${unit.id}`;
-          let cur = new Set();
-          battle.every(AURA_IV, () => {
-            const next = new Set();
-            if (up(unit)) {
-              const [r, c] = flagTile(unit);
-              const keys = areaKeys(unit, r, c);
-              if (allyAspd) {
-                for (const a of battle.allyUnits) {
-                  if (!isOp(a) || !keys.has(tileKey(a.tileR, a.tileC))) continue;
-                  battle.addBuff(a, { key: aKey, duration: AURA_DUR, refresh: 'extend', mods: { aspd: allyAspd }, source: unit, tags: ['aura'] });
-                  next.add(a);
+        {
+          install(battle, unit) {
+            // 不退之旗: the flag's 3×3 — operators ASPD +ally, enemies ASPD +enemy (follows the flag)
+            if (!allyAspd && !enemyAspd) return;
+            const aKey = `${FLAG_ALLY}:${unit.id}`,
+              eKey = `${FLAG_ENEMY}:${unit.id}`;
+            let cur = new Set();
+            battle.every(
+              AURA_IV,
+              () => {
+                const next = new Set();
+                if (up(unit)) {
+                  const [r, c] = flagTile(unit);
+                  const keys = areaKeys(unit, r, c);
+                  if (allyAspd) {
+                    for (const a of battle.allyUnits) {
+                      if (!isOp(a) || !keys.has(tileKey(a.tileR, a.tileC))) continue;
+                      battle.addBuff(a, {
+                        key: aKey,
+                        duration: AURA_DUR,
+                        refresh: 'extend',
+                        mods: { aspd: allyAspd },
+                        source: unit,
+                        tags: ['aura'],
+                      });
+                      next.add(a);
+                    }
+                  }
+                  if (enemyAspd) {
+                    for (const e of battle.enemiesInKeys([...keys], unit, ANY)) {
+                      battle.addBuff(e, {
+                        key: eKey,
+                        duration: AURA_DUR,
+                        refresh: 'extend',
+                        mods: { aspd: enemyAspd },
+                        source: unit,
+                        tags: ['aura'],
+                      });
+                      next.add(e);
+                    }
+                  }
                 }
-              }
-              if (enemyAspd) {
-                for (const e of battle.enemiesInKeys([...keys], unit, ANY)) {
-                  battle.addBuff(e, { key: eKey, duration: AURA_DUR, refresh: 'extend', mods: { aspd: enemyAspd }, source: unit, tags: ['aura'] });
-                  next.add(e);
-                }
-              }
-            }
-            for (const x of cur) if (!next.has(x)) { battle.removeBuff(x, aKey); battle.removeBuff(x, eKey); }
-            cur = next;
-          }, { owner: unit, immediate: true });
-        } },
-        { install(battle, unit) { // 精神感召 (+ BEA-Y Lv2+: the next ground operator +cost DP, once per deployment of hers)
-          const cut = Math.abs(num(t1.value)), bonus = num(hidden.cost);
-          if (!(cut > 0) && !(bonus > 0)) return;
-          const cuts = new Map();
-          let pending = false, bonusReady = false;
-          const mine = (a) => !!a && a.kind === 'op' && a !== unit && a.ownerId === unit.ownerId;
-          const waiting = (a) => mine(a) && !a.alive && !a.removed;
-          const applyCut = (a) => {
-            if (!(cut > 0) || cuts.has(a)) return;
-            const d = Math.min(cut, Math.max(0, num(a.base.cost)));
-            if (d > 0) a.base.cost -= d;
-            cuts.set(a, d);
-          };
-          const restore = () => {
-            for (const [a, d] of cuts) if (d > 0) a.base.cost += d;
-            cuts.clear();
-          };
-          battle.on('deploy', (ctx) => {
-            const a = ctx.unit;
-            if (a === unit) {
-              restore();
-              pending = true;
-              bonusReady = bonus > 0;
-              for (const x of battle.allyUnits) if (waiting(x)) applyCut(x);
-              return;
-            }
-            if (!pending || !mine(a) || ctx.move) return;
-            // the next deployment of one of her player's operators uses both up
-            restore();
-            pending = false;
-            if (bonusReady) {
+                for (const x of cur)
+                  if (!next.has(x)) {
+                    battle.removeBuff(x, aKey);
+                    battle.removeBuff(x, eKey);
+                  }
+                cur = next;
+              },
+              { owner: unit, immediate: true },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 精神感召 (+ BEA-Y Lv2+: the next ground operator +cost DP, once per deployment of hers)
+            const cut = Math.abs(num(t1.value)),
+              bonus = num(hidden.cost);
+            if (!(cut > 0) && !(bonus > 0)) return;
+            const cuts = new Map();
+            let pending = false,
               bonusReady = false;
-              if (String(a.def?.position ?? '').toUpperCase() === 'MELEE') {
-                battle.addDp(unit.ownerId, bonus);
-                battle.fx('dp', { x: a.x, y: a.y, n: bonus, id: unit.id });
-              }
-            }
-          }, { owner: unit });
-          battle.on('death', (ctx) => {
-            if (ctx.unit === unit) { restore(); pending = false; bonusReady = false; return; }
-            if (pending && waiting(ctx.unit)) applyCut(ctx.unit);
-          }, { owner: unit });
-        } },
+            const mine = (a) => !!a && a.kind === 'op' && a !== unit && a.ownerId === unit.ownerId;
+            const waiting = (a) => mine(a) && !a.alive && !a.removed;
+            const applyCut = (a) => {
+              if (!(cut > 0) || cuts.has(a)) return;
+              const d = Math.min(cut, Math.max(0, num(a.base.cost)));
+              if (d > 0) a.base.cost -= d;
+              cuts.set(a, d);
+            };
+            const restore = () => {
+              for (const [a, d] of cuts) if (d > 0) a.base.cost += d;
+              cuts.clear();
+            };
+            battle.on(
+              'deploy',
+              (ctx) => {
+                const a = ctx.unit;
+                if (a === unit) {
+                  restore();
+                  pending = true;
+                  bonusReady = bonus > 0;
+                  for (const x of battle.allyUnits) if (waiting(x)) applyCut(x);
+                  return;
+                }
+                if (!pending || !mine(a) || ctx.move) return;
+                // the next deployment of one of her player's operators uses both up
+                restore();
+                pending = false;
+                if (bonusReady) {
+                  bonusReady = false;
+                  if (String(a.def?.position ?? '').toUpperCase() === 'MELEE') {
+                    battle.addDp(unit.ownerId, bonus);
+                    battle.fx('dp', { x: a.x, y: a.y, n: bonus, id: unit.id });
+                  }
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit === unit) {
+                  restore();
+                  pending = false;
+                  bonusReady = false;
+                  return;
+                }
+                if (pending && waiting(ctx.unit)) applyCut(ctx.unit);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // BEA-X 牧人的歌: while a skill of hers runs, the operator in front of her (not stunned / asleep) block +block_cnt
@@ -355,26 +505,50 @@ export default {
             const [r, c] = offsetTile(unit.tileR, unit.tileC, 0, 1, unit.dir);
             const a = battle.grid.inRect(r, c) ? battle.unitAt(r, c) : null;
             if (!isOp(a) || a === unit || a.s.flags.stun || a.s.flags.freeze || a.s.flags.sleep) return;
-            if (!a.findBuff(key)) battle.addBuff(a, { key, mods: { blockCnt: frontBlock }, source: unit, tags: ['trait'] });
+            if (!a.findBuff(key))
+              battle.addBuff(a, { key, mods: { blockCnt: frontBlock }, source: unit, tags: ['trait'] });
             given.add(a);
           };
-          battle.on('skillStart', (ctx) => {
-            if (ctx.unit !== unit) return;
-            give();
-            if (timer) timer.cancel();
-            timer = battle.every(FRONT_IV, () => give(), { owner: unit });
-          }, { owner: unit });
-          battle.on('skillEnd', (ctx) => {
-            if (ctx.unit !== unit) return;
-            if (timer) { timer.cancel(); timer = null; }
-            for (const a of given) battle.removeBuff(a, key);
-            given = new Set();
-          }, { owner: unit });
+          battle.on(
+            'skillStart',
+            (ctx) => {
+              if (ctx.unit !== unit) return;
+              give();
+              if (timer) timer.cancel();
+              timer = battle.every(FRONT_IV, () => give(), { owner: unit });
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'skillEnd',
+            (ctx) => {
+              if (ctx.unit !== unit) return;
+              if (timer) {
+                timer.cancel();
+                timer = null;
+              }
+              for (const a of given) battle.removeBuff(a, key);
+              given = new Set();
+            },
+            { owner: unit },
+          );
         }
         // BEA-Y “友谊万岁”: 迷彩 while a skill of hers runs
         if (camou) {
-          battle.on('skillStart', (ctx) => { if (ctx.unit === unit) battle.addBuff(unit, { key: CAMOU_KEY, flags: { camou: true }, tags: ['trait'] }); }, { owner: unit });
-          battle.on('skillEnd', (ctx) => { if (ctx.unit === unit) battle.removeBuff(unit, CAMOU_KEY); }, { owner: unit });
+          battle.on(
+            'skillStart',
+            (ctx) => {
+              if (ctx.unit === unit) battle.addBuff(unit, { key: CAMOU_KEY, flags: { camou: true }, tags: ['trait'] });
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'skillEnd',
+            (ctx) => {
+              if (ctx.unit === unit) battle.removeBuff(unit, CAMOU_KEY);
+            },
+            { owner: unit },
+          );
         }
       },
     };

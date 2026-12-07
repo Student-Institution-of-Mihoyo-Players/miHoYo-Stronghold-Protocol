@@ -7,7 +7,19 @@
 
 import { hypot, sin, cos } from '../../detmath.js';
 import {
-  hurt, elem, allTargets, areaAllies, auraAllies, remainingRoute, stayRoute, spawnChildren, nthOf, canCast, BOOM_RADIUS, auraBuff, watchDeaths,
+  hurt,
+  elem,
+  allTargets,
+  areaAllies,
+  auraAllies,
+  remainingRoute,
+  stayRoute,
+  spawnChildren,
+  nthOf,
+  canCast,
+  BOOM_RADIUS,
+  auraBuff,
+  watchDeaths,
   unbalancedNow,
 } from './helpers.js';
 import { skill, stealth, ep, refraction, reborn } from './archetypes.js';
@@ -27,7 +39,8 @@ const bb = (sk, key, d) => num(sk && sk.bb ? sk.bb[key] : undefined, d);
 function spEvery(sk, fire, sil = false) {
   if (!sk || !(sk.sp > 0)) return null;
   return {
-    sk, sil,
+    sk,
+    sil,
     tick(b, e, a, dt) {
       if (!canCast(e, sil, b)) return;
       a.acc = (a.acc ?? 0) + dt;
@@ -50,7 +63,10 @@ function replaceLater(b, e, key, delay, n = 1) {
   const pos = [e.y, e.x];
   const route = remainingRoute(e);
   const spawn = () => spawnChildren(b, e, key, n, { countInTotal: false, pos, route });
-  if (!(delay > 0)) { spawn(); return; }
+  if (!(delay > 0)) {
+    spawn();
+    return;
+  }
   // Keep an otherwise empty field alive until its replacement arrives; ordinary visual timers must not do so.
   b.after(delay, spawn, { holdsBattle: true });
 }
@@ -62,7 +78,10 @@ function nearestAlly(b, src, from, range, seen) {
     if (!u || seen.has(u.id)) continue;
     const d = hypot(u.x - from.x, u.y - from.y);
     if (d > range + 1e-9) continue;
-    if (!best || d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && u.id < best.id)) { best = u; bd = d; }
+    if (!best || d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && u.id < best.id)) {
+      best = u;
+      bd = d;
+    }
   }
   return best;
 }
@@ -73,15 +92,19 @@ function nearestAlly(b, src, from, range, seen) {
 function kitChghmr(ab) {
   const sheltr = tv(ab, 'DmgUp.sheltr_atk_scale', 2.5);
   const atk = bb(ab.sk.PowerHit, 'atk', 0.8);
-  return [{
-    sil: true,
-    blocked(c, b, e, a) { a.armed = true; },
-    hitOut(c, b, e, a) {
-      if (!a.armed || !c.dmg || !c.dmg.isAttack) return;
-      a.armed = false;
-      c.dmg.mul *= sheltr * (1 + atk);
+  return [
+    {
+      sil: true,
+      blocked(c, b, e, a) {
+        a.armed = true;
+      },
+      hitOut(c, b, e, a) {
+        if (!a.armed || !c.dmg || !c.dmg.isAttack) return;
+        a.armed = false;
+        c.dmg.mul *= sheltr * (1 + atk);
+      },
     },
-  }];
+  ];
 }
 
 /** 管乐家: +atk per second while unblocked; the next attack spends the stacks and stuns.
@@ -90,35 +113,39 @@ function kitLtnclr(ab) {
   const flat = tv(ab, 'atkboostCore.atk', 30);
   const cap = tv(ab, 'atkboostCore.max_stack_count', 30);
   const stun = tv(ab, 'atkboostCore.attack@stun_duration', 10);
-  return [{
-    tick(b, e, a, dt) {
-      if (e.blockedBy) return;
-      a.acc = (a.acc ?? 0) + dt;
-      if (a.acc + 1e-9 < 1) return;
-      a.acc -= 1;
-      a.stacks = Math.min(cap, (a.stacks ?? 0) + 1);
-      b.addBuff(e, { key: 'reg:boost', persist: true, refresh: 'replace', mods: { atkFlat: flat * a.stacks } });
+  return [
+    {
+      tick(b, e, a, dt) {
+        if (e.blockedBy) return;
+        a.acc = (a.acc ?? 0) + dt;
+        if (a.acc + 1e-9 < 1) return;
+        a.acc -= 1;
+        a.stacks = Math.min(cap, (a.stacks ?? 0) + 1);
+        b.addBuff(e, { key: 'reg:boost', persist: true, refresh: 'replace', mods: { atkFlat: flat * a.stacks } });
+      },
+      dealt(c, b, e, a) {
+        if (!(a.stacks > 0)) return;
+        if (stun > 0 && c.target && c.target.alive) b.applyStatus(c.target, 'stun', { duration: stun, source: e });
+        a.stacks = 0;
+        b.removeBuff(e, 'reg:boost');
+      },
     },
-    dealt(c, b, e, a) {
-      if (!(a.stacks > 0)) return;
-      if (stun > 0 && c.target && c.target.alive) b.applyStatus(c.target, 'stun', { duration: stun, source: e });
-      a.stacks = 0;
-      b.removeBuff(e, 'reg:boost');
-    },
-  }];
+  ];
 }
 
 /** “投石机”: the first attack is ×scale, then it only melee-attacks. The handbook cross has no radius. */
 function kitWingnt(ab) {
   const scale = tv(ab, 'FirstAttack.attack@first_atk_scale', 1.5);
-  return [{
-    hitOut(c, b, e, a) {
-      if (a.used || !c.dmg || !c.dmg.isAttack) return;
-      a.used = true;
-      c.dmg.mul *= scale;
-      e.profile.melee = true;
+  return [
+    {
+      hitOut(c, b, e, a) {
+        if (a.used || !c.dmg || !c.dmg.isAttack) return;
+        a.used = true;
+        c.dmg.mul *= scale;
+        e.profile.melee = true;
+      },
     },
-  }];
+  ];
 }
 
 /** 冰原卫法者: silenced death boom (cold and freeze); unbalanced self HP loss is not silenced. */
@@ -160,22 +187,24 @@ function kitMtrbty(ab) {
   const disarm = tv(ab, 'shotbuff.attack@headshot_disarmed_duration', 15);
   const sp = tv(ab, 'shotbuff.attack@headshot_sp', -1);
   const trap = tv(ab, 'shotbuff.attack@headshot_trapdamage', 5000);
-  return [{
-    hitOut(c, b, e, a) {
-      if (a.spent || !c.dmg || !c.dmg.isAttack) return;
-      a.spent = true;
-      c.dmg.mul *= scale;
-      e.profile.melee = true;
+  return [
+    {
+      hitOut(c, b, e, a) {
+        if (a.spent || !c.dmg || !c.dmg.isAttack) return;
+        a.spent = true;
+        c.dmg.mul *= scale;
+        e.profile.melee = true;
+      },
+      dealt(c, b, e, a) {
+        if (a.paid || !c.target) return;
+        a.paid = true;
+        const u = c.target;
+        if (disarm > 0 && u.alive) b.applyStatus(u, 'disarm', { duration: disarm, source: e });
+        if (u.skill && sp !== 0) u.skill.sp = Math.max(0, (u.skill.sp ?? 0) + sp);
+        if (trap > 0 && u.kind === 'device' && u.alive) hurt(b, e, u, trap, 'arts');
+      },
     },
-    dealt(c, b, e, a) {
-      if (a.paid || !c.target) return;
-      a.paid = true;
-      const u = c.target;
-      if (disarm > 0 && u.alive) b.applyStatus(u, 'disarm', { duration: disarm, source: e });
-      if (u.skill && sp !== 0) u.skill.sp = Math.max(0, (u.skill.sp ?? 0) + sp);
-      if (trap > 0 && u.kind === 'device' && u.alive) hurt(b, e, u, trap, 'arts');
-    },
-  }];
+  ];
 }
 
 /** 马特奥的近卫: two phys shots down a shared row or column. Unblocked damage resistance. */
@@ -183,34 +212,44 @@ function kitBdguad(ab) {
   const sk = ab.sk.CrossBomb;
   const dr = tv(ab, 'DmgResist.damage_resistance', 0.4);
   return [
-    sk && skill(sk, (b, e) => {
-      const range = bb(sk, 'projectile_range', 1.1);
-      const times = Math.max(1, Math.min(4, bb(sk, 'times', 2)));
-      const scale = bb(sk, 'atk_scale', 0.5);
-      let best = null;
-      let bd = Infinity;
-      for (const u of allTargets(b, e)) {
-        const line = Math.abs(u.y - e.y) < 0.5 || Math.abs(u.x - e.x) < 0.5;
-        if (!line) continue;
-        const d = hypot(u.x - e.x, u.y - e.y);
-        if (d > range + 1e-9) continue;
-        if (!best || d < bd || (d === bd && u.id < best.id)) { best = u; bd = d; }
-      }
-      if (!best) return;
-      const shot = () => { if (best.alive) hurt(b, e, best, e.s.atk * scale, 'phys'); };
-      shot();
-      for (let i = 1; i < times; i++) b.after(0.3 * i, shot);
-    }, {
-      sil: true,
-      cond: (b, e) => {
-        const range = bb(sk, 'projectile_range', 1.1);
-        for (const u of allTargets(b, e)) {
-          const line = Math.abs(u.y - e.y) < 0.5 || Math.abs(u.x - e.x) < 0.5;
-          if (line && hypot(u.x - e.x, u.y - e.y) <= range + 1e-9) return true;
-        }
-        return false;
-      },
-    }),
+    sk &&
+      skill(
+        sk,
+        (b, e) => {
+          const range = bb(sk, 'projectile_range', 1.1);
+          const times = Math.max(1, Math.min(4, bb(sk, 'times', 2)));
+          const scale = bb(sk, 'atk_scale', 0.5);
+          let best = null;
+          let bd = Infinity;
+          for (const u of allTargets(b, e)) {
+            const line = Math.abs(u.y - e.y) < 0.5 || Math.abs(u.x - e.x) < 0.5;
+            if (!line) continue;
+            const d = hypot(u.x - e.x, u.y - e.y);
+            if (d > range + 1e-9) continue;
+            if (!best || d < bd || (d === bd && u.id < best.id)) {
+              best = u;
+              bd = d;
+            }
+          }
+          if (!best) return;
+          const shot = () => {
+            if (best.alive) hurt(b, e, best, e.s.atk * scale, 'phys');
+          };
+          shot();
+          for (let i = 1; i < times; i++) b.after(0.3 * i, shot);
+        },
+        {
+          sil: true,
+          cond: (b, e) => {
+            const range = bb(sk, 'projectile_range', 1.1);
+            for (const u of allTargets(b, e)) {
+              const line = Math.abs(u.y - e.y) < 0.5 || Math.abs(u.x - e.x) < 0.5;
+              if (line && hypot(u.x - e.x, u.y - e.y) <= range + 1e-9) return true;
+            }
+            return false;
+          },
+        },
+      ),
     {
       hitIn(c, b, e) {
         if (e.blockedBy) return;
@@ -261,16 +300,20 @@ function kitLrmzrd(ab) {
 function kitAccrit(ab) {
   const scale = tv(ab, 'CriticalHit.damage_scale', 2);
   const dur = tv(ab, 'CriticalHit.duration', 5);
-  return [{
-    spawn(b, e, a) { a.seen = {}; },
-    hitOut(c, b, e, a) {
-      const t = c.target;
-      if (!t || !c.dmg || a.seen[t.id]) return;
-      a.seen[t.id] = true;
-      c.dmg.mul *= scale;
-      if (dur > 0) b.addBuff(t, { key: 'reg:crit', duration: dur, flags: { healFree: true, noHeal: true } });
+  return [
+    {
+      spawn(b, e, a) {
+        a.seen = {};
+      },
+      hitOut(c, b, e, a) {
+        const t = c.target;
+        if (!t || !c.dmg || a.seen[t.id]) return;
+        a.seen[t.id] = true;
+        c.dmg.mul *= scale;
+        if (dur > 0) b.addBuff(t, { key: 'reg:crit', duration: dur, flags: { healFree: true, noHeal: true } });
+      },
     },
-  }];
+  ];
 }
 
 // --- REBORN (death replacement — not the reborn() archetype, except 1104_3) ----------------------------
@@ -279,26 +322,40 @@ function kitAccrit(ab) {
 function kitDeathrattle(ab) {
   const key = sv(ab.tS, 'deathrattle.enemy_key');
   const delay = tv(ab, 'deathrattle.delay', 1);
-  return [{ death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay); } }];
+  return [
+    {
+      death(c, b, e) {
+        if (c.reason === 'killed') replaceLater(b, e, key, delay);
+      },
+    },
+  ];
 }
 
 /** Bombardiers use Attack's child key and delay for their death replacement (PRTS talent). */
 function kitDthrowDeath(ab) {
   const key = sv(ab.tS, 'Attack.enemy_key');
   const delay = tv(ab, 'Attack.delay', 1);
-  return [{ death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay); } }];
+  return [
+    {
+      death(c, b, e) {
+        if (c.reason === 'killed') replaceLater(b, e, key, delay);
+      },
+    },
+  ];
 }
 
 /** Bone defender: reuse the stationary Blood Amber path already used by the bone torturer. */
 function kitSpnshdDeath(ab) {
   const key = sv(ab.tS, 'Summon.enemy_key');
   const count = tv(ab, 'Summon.cnt', 0);
-  return [{
-    death(c, b, e) {
-      if (c.reason !== 'killed' || !key || !(count > 0)) return;
-      spawnChildren(b, e, key, count, { route: stayRoute(e), countInTotal: false, mods: null });
+  return [
+    {
+      death(c, b, e) {
+        if (c.reason !== 'killed' || !key || !(count > 0)) return;
+        spawnChildren(b, e, key, count, { route: stayRoute(e), countInTotal: false, mods: null });
+      },
     },
-  }];
+  ];
 }
 
 function auraOf(b, e, ab) {
@@ -316,10 +373,16 @@ function auraOf(b, e, ab) {
 function kitDklord(ab) {
   const key = sv(ab.tS, 'deathrattle.enemy_key');
   const delay = tv(ab, 'deathrattle.delay', 1);
-  return [{
-    tick(b, e) { auraOf(b, e, ab); },
-    death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay, 1); },
-  }];
+  return [
+    {
+      tick(b, e) {
+        auraOf(b, e, ab);
+      },
+      death(c, b, e) {
+        if (c.reason === 'killed') replaceLater(b, e, key, delay, 1);
+      },
+    },
+  ];
 }
 
 /** 责罚者: spCost 3 reads as the 4th attack (nthOf). Splash stun. Attack.enemy_key replaces it on death (PRTS: no delay). */
@@ -338,7 +401,11 @@ function kitDfat(ab) {
         for (const u of areaAllies(b, e, e.x, e.y, BOOM_RADIUS)) b.applyStatus(u, 'stun', { duration: dur, source: e });
       },
     },
-    { death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, 0, 1); } },
+    {
+      death(c, b, e) {
+        if (c.reason === 'killed') replaceLater(b, e, key, 0, 1);
+      },
+    },
   ];
 }
 
@@ -368,7 +435,11 @@ function kitDkmage(ab) {
         }
       },
     },
-    { death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay, 1); } },
+    {
+      death(c, b, e) {
+        if (c.reason === 'killed') replaceLater(b, e, key, delay, 1);
+      },
+    },
   ];
 }
 
@@ -378,22 +449,24 @@ function kitDsfull(ab) {
   const p2 = tv(ab, '0.prob2', 0.5);
   const mul = tv(ab, '0.move_speed', 2);
   const cnt = tv(ab, '0.cnt', 1);
-  return [{
-    death(c, b, e) {
-      if (c.reason !== 'killed') return;
-      const r = b.rng();
-      let key = sv(ab.tS, '0.enemy_3');
-      if (r < p1) key = sv(ab.tS, '0.enemy_1');
-      else if (r < p1 + p2) key = sv(ab.tS, '0.enemy_2');
-      if (!key) return;
-      const pos = [e.y, e.x];
-      const route = remainingRoute(e);
-      const kids = spawnChildren(b, e, key, cnt, { countInTotal: false, pos, route });
-      for (let i = 0; i < kids.length; i++) {
-        b.addBuff(kids[i], { key: 'reg:fast', persist: true, mods: { moveMul: mul } });
-      }
+  return [
+    {
+      death(c, b, e) {
+        if (c.reason !== 'killed') return;
+        const r = b.rng();
+        let key = sv(ab.tS, '0.enemy_3');
+        if (r < p1) key = sv(ab.tS, '0.enemy_1');
+        else if (r < p1 + p2) key = sv(ab.tS, '0.enemy_2');
+        if (!key) return;
+        const pos = [e.y, e.x];
+        const route = remainingRoute(e);
+        const kids = spawnChildren(b, e, key, cnt, { countInTotal: false, pos, route });
+        for (let i = 0; i < kids.length; i++) {
+          b.addBuff(kids[i], { key: 'reg:fast', persist: true, mods: { moveMul: mul } });
+        }
+      },
     },
-  }];
+  ];
 }
 
 /** “左手”泰特斯: reborn() plus a silenced ATK cut on the highest-ATK ally. */
@@ -401,14 +474,18 @@ function kitLfkght(ab) {
   const sk = ab.sk.AtkDesWeaken;
   return [
     reborn({ dur: tv(ab, 'reborn.duration', 5) }),
-    timed(sk, (b, e) => {
-      let best = null;
-      for (const u of allTargets(b, e)) {
-        if (!best || u.s.atk > best.s.atk || (u.s.atk === best.s.atk && u.id < best.id)) best = u;
-      }
-      if (!best) return;
-      b.addBuff(best, { key: 'reg:weaken', duration: bb(sk, 'duration', 25), mods: { atkPct: bb(sk, 'atk', -0.5) } });
-    }, { sil: true }),
+    timed(
+      sk,
+      (b, e) => {
+        let best = null;
+        for (const u of allTargets(b, e)) {
+          if (!best || u.s.atk > best.s.atk || (u.s.atk === best.s.atk && u.id < best.id)) best = u;
+        }
+        if (!best) return;
+        b.addBuff(best, { key: 'reg:weaken', duration: bb(sk, 'duration', 25), mods: { atkPct: bb(sk, 'atk', -0.5) } });
+      },
+      { sil: true },
+    ),
   ];
 }
 
@@ -420,15 +497,21 @@ function kitHarchn(ab) {
   return [
     {
       sil: true,
-      death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay, cnt); },
+      death(c, b, e) {
+        if (c.reason === 'killed') replaceLater(b, e, key, delay, cnt);
+      },
     },
-    timed(sk, (b, e) => {
-      const k = sv(sk.bs, 'enemy_key') || key;
-      const n = bb(sk, 'cnt', 1);
-      const pos = [e.y, e.x];
-      const route = remainingRoute(e);
-      spawnChildren(b, e, k, n, { countInTotal: false, pos, route });
-    }, { sil: true }),
+    timed(
+      sk,
+      (b, e) => {
+        const k = sv(sk.bs, 'enemy_key') || key;
+        const n = bb(sk, 'cnt', 1);
+        const pos = [e.y, e.x];
+        const route = remainingRoute(e);
+        spawnChildren(b, e, k, n, { countInTotal: false, pos, route });
+      },
+      { sil: true },
+    ),
   ];
 }
 
@@ -439,17 +522,21 @@ function kitHarchn(ab) {
 function kitAcpara(ab) {
   const key = sv(ab.tS, 'Aura.enemy_key');
   const radius = tv(ab, 'Aura.range_radius', 1.5);
-  return [{
-    sil: true,
-    spawn(b, e) { watchDeaths(b, e); },
-    otherDeath(c, b, e) {
-      const v = c.unit;
-      if (c.reason !== 'killed' || !v || v === e || v.side !== 'enemy' || !key) return;
-      if (v.defId === key) return;
-      if (hypot(v.x - e.x, v.y - e.y) > radius + 1e-9) return;
-      spawnChildren(b, e, key, 1, { countInTotal: false, pos: [v.y, v.x], route: remainingRoute(e) });
+  return [
+    {
+      sil: true,
+      spawn(b, e) {
+        watchDeaths(b, e);
+      },
+      otherDeath(c, b, e) {
+        const v = c.unit;
+        if (c.reason !== 'killed' || !v || v === e || v.side !== 'enemy' || !key) return;
+        if (v.defId === key) return;
+        if (hypot(v.x - e.x, v.y - e.y) > radius + 1e-9) return;
+        spawnChildren(b, e, key, 1, { countInTotal: false, pos: [v.y, v.x], route: remainingRoute(e) });
+      },
     },
-  }];
+  ];
 }
 
 // --- the other new draws --------------------------------------------------------------------------------
@@ -515,12 +602,14 @@ function kitAcrefd(ab) {
  *  and does not move. The command deploys an ally device instead (content/bands/commands.js): enemy
  *  contact and the survival coin live there, so this kit is not the payoff. */
 function kitAchest() {
-  return [{
-    spawn(b, e) {
-      e.profile.noAttack = true;
-      b.addBuff(e, { key: 'reg:hostage', persist: true, flags: { noMove: true } });
+  return [
+    {
+      spawn(b, e) {
+        e.profile.noAttack = true;
+        b.addBuff(e, { key: 'reg:hostage', persist: true, flags: { noMove: true } });
+      },
     },
-  }];
+  ];
 }
 
 const same = (kit) => kit;

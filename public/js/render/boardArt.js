@@ -44,15 +44,19 @@ export function loadBoardArt(assets) {
     try {
       const res = await fetch(`${dir}/tiles.json`, { cache: 'no-cache' });
       tiles = res.ok ? await res.json() : null;
-    } catch { tiles = null; }
+    } catch {
+      tiles = null;
+    }
     if (!isObj(tiles) || !isObj(tiles.materials) || !isObj(tiles.source)) return null;
     const images = {};
-    await Promise.all(Object.entries(tiles.source).map(async ([k, s]) => {
-      const url = isObj(s) && typeof s.path === 'string' && s.path ? sourceUrl(assets, s.path) : null;
-      if (!url) return;
-      const img = await assets.image(url).catch(() => null);
-      if (img && img.width > 0) images[k] = img;
-    }));
+    await Promise.all(
+      Object.entries(tiles.source).map(async ([k, s]) => {
+        const url = isObj(s) && typeof s.path === 'string' && s.path ? sourceUrl(assets, s.path) : null;
+        if (!url) return;
+        const img = await assets.image(url).catch(() => null);
+        if (img && img.width > 0) images[k] = img;
+      }),
+    );
     if (!images.D) return null;
     return { key: `${atlasUrl}#${tiles.version || 0}`, tiles, images };
   })().catch(() => null);
@@ -60,4 +64,6 @@ export function loadBoardArt(assets) {
 }
 
 /** Forget the cached art (tests / hot reload). */
-export function resetBoardArt() { cached = null; }
+export function resetBoardArt() {
+  cached = null;
+}

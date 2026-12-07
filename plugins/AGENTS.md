@@ -15,7 +15,7 @@ people read [docs/PLUGIN-GUIDE.md](../docs/PLUGIN-GUIDE.md).
    clean, except for what needs the folder (files that exist, their types), the running game's version and a few
    cross-field rules — the checker sees those.
 3. **Check, read the codes, fix, repeat:** `node tools/plugin.mjs check <id> --json` → `{ folders: [{ issues: [{ level,
-   code, at, file, params, message, fix, doc, autofix }] }], problems, warnings }`. `code` is stable (the catalogue:
+code, at, file, params, message, fix, doc, autofix }] }], problems, warnings }`. `code` is stable (the catalogue:
    `shared/plugins/errors.js`); `at` is the path in plugin.json; `fix` says what to do; `autofix` names the studio's
    one-click fix. Stop when `problems` and `warnings` are 0 (`--strict` makes warnings fail too).
 4. **Pack:** `node tools/plugin.mjs pack <id> --zip` writes `plugin.lock.json` (file hashes, each Spine model's clips
@@ -69,7 +69,6 @@ plugin's state with `check.issues` (the same coded issues as `check --json`).
 - Keep locally installed plugins out of Git. The repository tracks the templates and the first-party plugin
   definitions it ships.
 
-
 ## Script plugins
 
 Start from `plugins/_template/script/`, copied to `plugins/script-demo/`. Rename every script_demo record namespace
@@ -80,7 +79,6 @@ use seeded battle.rng, deterministic sp.math and battle timers. Do not claim por
 
 Run `check <id> --strict`, `pack <id>` and `test <id>` (the last command executes the author's tests locally with its
 composed data). Never hand-edit the lock. Native production execution additionally needs the owner mode, exact lock pin and all players' consent; public listeners refuse it by default. Sandbox mode uses verified locks and SES without native fallback (PLUGINS §13). Callback budgets cannot interrupt an infinite loop; the browser Worker and server child watchdogs terminate stalled gameplay simulations. Native trusted page code can still block its page. No official game art belongs in the template.
-
 
 ## Gameplay authoring self-check
 

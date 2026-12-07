@@ -38,19 +38,31 @@ export class RealScheduler {
   }
 
   now() {
-    try { return Number(this._now()) || Date.now(); } catch { return Date.now(); }
+    try {
+      return Number(this._now()) || Date.now();
+    } catch {
+      return Date.now();
+    }
   }
 
   _wrap(fn) {
     return () => {
-      try { fn(); } catch (e) { if (this._onError) this._onError(e); else console.error('[scheduler] callback threw', e); }
+      try {
+        fn();
+      } catch (e) {
+        if (this._onError) this._onError(e);
+        else console.error('[scheduler] callback threw', e);
+      }
     };
   }
 
   setTimeout(fn, ms) {
     if (this.disposed || typeof fn !== 'function') return null;
     const run = this._wrap(fn);
-    const h = setTimeout(() => { this._timeouts.delete(h); run(); }, clampDelay(ms));
+    const h = setTimeout(() => {
+      this._timeouts.delete(h);
+      run();
+    }, clampDelay(ms));
     h.unref?.();
     this._timeouts.add(h);
     return h;
@@ -104,7 +116,9 @@ export class VirtualScheduler {
     this.errors = [];
   }
 
-  now() { return this.t; }
+  now() {
+    return this.t;
+  }
 
   _push(fn, ms, every) {
     if (this.disposed || typeof fn !== 'function') return null;
@@ -112,19 +126,29 @@ export class VirtualScheduler {
     // binary insertion keeps the queue sorted by (at, seq)
     let lo = 0;
     let hi = this._q.length;
-    while (lo < hi) { // loop-cap: binary search
+    while (lo < hi) {
+      // loop-cap: binary search
       const mid = (lo + hi) >> 1;
       const o = this._q[mid];
-      if (o.at < e.at || (o.at === e.at && o.seq < e.seq)) lo = mid + 1; else hi = mid;
+      if (o.at < e.at || (o.at === e.at && o.seq < e.seq)) lo = mid + 1;
+      else hi = mid;
     }
     this._q.splice(lo, 0, e);
     return e;
   }
 
-  setTimeout(fn, ms) { return this._push(fn, ms, 0); }
-  clearTimeout(h) { if (h && typeof h === 'object') h.cancelled = true; }
-  setInterval(fn, ms) { return this._push(fn, Math.max(1, clampDelay(ms)), Math.max(1, clampDelay(ms))); }
-  clearInterval(h) { if (h && typeof h === 'object') h.cancelled = true; }
+  setTimeout(fn, ms) {
+    return this._push(fn, ms, 0);
+  }
+  clearTimeout(h) {
+    if (h && typeof h === 'object') h.cancelled = true;
+  }
+  setInterval(fn, ms) {
+    return this._push(fn, Math.max(1, clampDelay(ms)), Math.max(1, clampDelay(ms)));
+  }
+  clearInterval(h) {
+    if (h && typeof h === 'object') h.cancelled = true;
+  }
 
   /** Number of live (not cancelled) queued callbacks. */
   pending() {
@@ -152,9 +176,12 @@ export class VirtualScheduler {
       this._reinsert(e);
     }
     this.executed++;
-    try { e.fn(); } catch (err) {
+    try {
+      e.fn();
+    } catch (err) {
       this.errors.push(err);
-      if (this._onError) this._onError(err); else console.error('[virtual scheduler] callback threw', err);
+      if (this._onError) this._onError(err);
+      else console.error('[virtual scheduler] callback threw', err);
     }
     return true;
   }
@@ -162,10 +189,12 @@ export class VirtualScheduler {
   _reinsert(e) {
     let lo = 0;
     let hi = this._q.length;
-    while (lo < hi) { // loop-cap: binary search
+    while (lo < hi) {
+      // loop-cap: binary search
       const mid = (lo + hi) >> 1;
       const o = this._q[mid];
-      if (o.at < e.at || (o.at === e.at && o.seq < e.seq)) lo = mid + 1; else hi = mid;
+      if (o.at < e.at || (o.at === e.at && o.seq < e.seq)) lo = mid + 1;
+      else hi = mid;
     }
     this._q.splice(lo, 0, e);
   }

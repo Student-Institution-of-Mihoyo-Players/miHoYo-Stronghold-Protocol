@@ -14,15 +14,37 @@ const S2 = 'skchr_acspec_2';
 const S3 = 'skchr_acspec_3';
 const PULL_TAG = 'acspec:pull';
 /** A 被动 ON_DEPLOY skill with a duration: a duration skill every deployment starts (no SP, never cast otherwise). */
-const ON_DEPLOY = Object.freeze({ kind: 'duration', activateOnDeploy: true, spCost: 0, spType: 'none', trigger: 'NEVER' });
+const ON_DEPLOY = Object.freeze({
+  kind: 'duration',
+  activateOnDeploy: true,
+  spCost: 0,
+  spType: 'none',
+  trigger: 'NEVER',
+});
 const s1On = (unit) => !!(unit.skill && unit.skill.active && unit.skill.id === S1);
 /**
  * 四维分离's "周围四格": her tile and the four tiles beside it [ASSUMED: her own tile counts — an enemy she blocks stands
  * on it, and the talent is about her being alone with one enemy].
  */
-const AROUND4 = Object.freeze([[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]);
+const AROUND4 = Object.freeze([
+  [0, 0],
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+]);
 /** 空间的归依's area when the record has none: range x-4, her tile and the eight around it. */
-const RING_X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const RING_X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 
 /** Living enemies whose body is on her tile or the four beside it, targetable or not (flyers too). */
 function enemiesAround4(battle, unit) {
@@ -45,11 +67,25 @@ function spaceBurst(battle, unit, rec) {
   const grid = Array.isArray(rec?.rangeGrid) && rec.rangeGrid.length ? rec.rangeGrid : RING_X4;
   const keys = absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0);
   const around = battle.enemiesInKeys(keys, unit, { canHitFly: false, groundOnly: true });
-  for (const e of around) battle.dealDamage(unit, e, { amount: unit.s.atk * num(sb.atk_scale, 0), type: 'phys', isSkill: true, tags: ['skill', 'acspec:burst'] });
+  for (const e of around)
+    battle.dealDamage(unit, e, {
+      amount: unit.s.atk * num(sb.atk_scale, 0),
+      type: 'phys',
+      isSkill: true,
+      tags: ['skill', 'acspec:burst'],
+    });
   const landed = new Set();
-  const h = battle.on('damaged', (c) => { if (c.source === unit && c.dmg?.tags?.includes(PULL_TAG)) landed.add(c.target); }, { owner: unit, priority: 1000 });
+  const h = battle.on(
+    'damaged',
+    (c) => {
+      if (c.source === unit && c.dmg?.tags?.includes(PULL_TAG)) landed.add(c.target);
+    },
+    { owner: unit, priority: 1000 },
+  );
   try {
-    for (const e of around) if (e.alive && !e.blockedBy) battle.dealDamage(unit, e, { amount: 0, type: 'phys', isSkill: true, tags: ['skill', PULL_TAG] });
+    for (const e of around)
+      if (e.alive && !e.blockedBy)
+        battle.dealDamage(unit, e, { amount: 0, type: 'phys', isSkill: true, tags: ['skill', PULL_TAG] });
   } finally {
     battle.off(h);
   }
@@ -78,22 +114,39 @@ export default {
   // modelled: her attack interval is the data's (0.93 s base).
   // Ground only, ground-targetable (data canHitFly false, no flag).
   char_615_acspec: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const moduleAtk = num(traitBb(chess).atk, 0);
-    const r1 = skillRec(chess, S1), r2 = skillRec(chess, S2), r3 = skillRec(chess, S3);
-    const b1 = r1?.bb ?? {}, b2 = r2?.bb ?? {};
-    const talentProb = num(t0['attack@prob'], 0), s1Prob = num(b1['attack@prob'], talentProb);
+    const r1 = skillRec(chess, S1),
+      r2 = skillRec(chess, S2),
+      r3 = skillRec(chess, S3);
+    const b1 = r1?.bb ?? {},
+      b2 = r2?.bb ?? {};
+    const talentProb = num(t0['attack@prob'], 0),
+      s1Prob = num(b1['attack@prob'], talentProb);
     const cnt = Math.max(1, Math.floor(num(t1.cnt, 1)));
     return {
       skills: {
         [S1]: { ...ON_DEPLOY, duration: num(r1?.duration, 10), mods: { dodgePhys: num(b1.prob) } },
-        [S2]: { ...ON_DEPLOY, duration: num(r2?.duration, 10), mods: { atkPct: num(b2.atk), aspd: num(b2.attack_speed) } },
+        [S2]: {
+          ...ON_DEPLOY,
+          duration: num(r2?.duration, 10),
+          mods: { atkPct: num(b2.atk), aspd: num(b2.attack_speed) },
+        },
         [S3]: { kind: 'passive' },
       },
       trait: { hitsFn: (battle, unit) => (battle.rng.chance(s1On(unit) ? s1Prob : talentProb) ? 2 : 1) },
       talents: [
-        { install(battle, unit) { statBuff(battle, unit, 'acspec:t1', { atkPct: num(t0.atk) }); } },
-        { install(battle, unit) { toggleBuff(battle, unit, 'acspec:t2', () => enemiesAround4(battle, unit) === cnt, { atkPct: num(t1.atk) }); } },
+        {
+          install(battle, unit) {
+            statBuff(battle, unit, 'acspec:t1', { atkPct: num(t0.atk) });
+          },
+        },
+        {
+          install(battle, unit) {
+            toggleBuff(battle, unit, 'acspec:t2', () => enemiesAround4(battle, unit) === cnt, { atkPct: num(t1.atk) });
+          },
+        },
       ],
       install(battle, unit) {
         if (moduleAtk > 0) toggleBuff(battle, unit, 'acspec:module', () => lonely(battle, unit), { atkPct: moduleAtk });
@@ -101,7 +154,13 @@ export default {
         // toggles, priority 0) are on — a passive's onStart runs earlier, inside skill.reset; a 【移动】 (move: true)
         // restarts no passive, as everywhere in the engine
         if (unit.skill?.id === S3) {
-          battle.on('deploy', (c) => { if (c.unit === unit && !c.move && unit.alive && unit.deployed) spaceBurst(battle, unit, r3); }, { owner: unit, priority: -10 });
+          battle.on(
+            'deploy',
+            (c) => {
+              if (c.unit === unit && !c.move && unit.alive && unit.deployed) spaceBurst(battle, unit, r3);
+            },
+            { owner: unit, priority: -10 },
+          );
         }
       },
     };

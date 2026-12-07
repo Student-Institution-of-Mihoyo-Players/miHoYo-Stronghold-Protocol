@@ -9,9 +9,7 @@
   "as": "chess",
   "chess": {
     "tier": 1,
-    "bonds": [
-      "deputShip"
-    ]
+    "bonds": ["deputShip"]
   },
   "forms": {
     "normal": {
@@ -23,14 +21,8 @@
         "blockCnt": 3
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ]
     },
     "elite": {
@@ -42,14 +34,8 @@
         "blockCnt": 3
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ]
     }
   },

@@ -1,0 +1,42 @@
+# Dependencies & lockfiles
+node_modules/
+package-lock.json
+.npm-cache/
+
+# Vendored & generated assets / caches
+public/vendor/
+public/assets/
+public/fonts/
+public/dev/simcheck/data/
+public/dev/recordings/
+public/dev/perf/
+.cache/
+coverage/
+out/
+reference/
+logs/
+test/e2e/out/
+plugin-zips/
+.work/
+
+# Generated data, schemas, lockfiles, i18n catalogs, research tables & golden snapshots
+/data/
+tools/assets/local-enemy-spines.json
+tools/assets/local-token-spines.json
+sources/arknights/
+test/golden/
+packs/index.json
+schemas/records.schema.json
+schemas/operator-trait.schema.json
+plugins/**/plugin.lock.json
+public/i18n/*.json
+
+# Currency Protocol 0.1.7 inputs pinned by its release lock. Remove these exceptions when repacking with its complete media.
+/plugins/currency-protocol/modules/bonds/area-attack/bond.json
+/plugins/currency-protocol/modules/bonds/beast-garden/bond.json
+/plugins/currency-protocol/modules/bonds/counter/bond.json
+/plugins/currency-protocol/modules/bonds/follow-up/bond.json
+/plugins/currency-protocol/modules/bonds/grand-restaurant/bond.json
+/plugins/currency-protocol/modules/bonds/guard/bond.json
+/plugins/currency-protocol/modules/bonds/roster-bonds.json
+/plugins/currency-protocol/plugin.json

@@ -10,28 +10,47 @@ import { replacedCount, buildNormalWave, bountySpawns, isFlyKey } from '../../se
 import { createRng } from '../../server/sim/rng.js';
 import { DATA } from './harness.js';
 
-const withGeneration = (patch) => ({ ...DATA, factions: { ...DATA.factions, generation: { ...DATA.factions.generation, ...patch } } });
+const withGeneration = (patch) => ({
+  ...DATA,
+  factions: { ...DATA.factions, generation: { ...DATA.factions.generation, ...patch } },
+});
 
 /** Round 5 of a co-op hard match whose placeholders become the DOT faction's units (as test/match/waves.test.js). */
 function round5(gd) {
   const picks = [];
   const entry = DATA.factions.entries.enemy_1270_nhstlk;
-  picks[5] = { round: 5, type: 'DOT', key: 'enemy_1270_nhstlk', normal: entry.N[0].key, elite: entry.E[0].key, fly: false, firstHalf: true };
+  picks[5] = {
+    round: 5,
+    type: 'DOT',
+    key: 'enemy_1270_nhstlk',
+    normal: entry.N[0].key,
+    elite: entry.E[0].key,
+    fly: false,
+    firstHalf: true,
+  };
   return buildNormalWave(gd, createRng(1), { picks }, 5);
 }
 
-test('replaced-enemy counts of 4e7 are one action\'s 50 units at most; the bounty plan builds at once; official numbers unchanged', () => {
+test("replaced-enemy counts of 4e7 are one action's 50 units at most; the bounty plan builds at once; official numbers unchanged", () => {
   const official = new GameData(DATA, 'mode_multi_hard');
-  const tpl = Object.keys(DATA.enemies).find((k) => !isFlyKey(official, k) && DATA.enemies[k].attrPower > 0) || 'enemy_1270_nhstlk';
+  const tpl =
+    Object.keys(DATA.enemies).find((k) => !isFlyKey(official, k) && DATA.enemies[k].attrPower > 0) ||
+    'enemy_1270_nhstlk';
   const unit = DATA.factions.entries.enemy_1270_nhstlk.N[0].key;
-  for (const patch of [{ minReplacedEnemyCount: 40_000_000 }, { minReplacedEnemyCount: 40_000_000, maxReplacedEnemyCount: 40_000_000 }, { maxReplacedEnemyCount: 1e9 }]) {
+  for (const patch of [
+    { minReplacedEnemyCount: 40_000_000 },
+    { minReplacedEnemyCount: 40_000_000, maxReplacedEnemyCount: 40_000_000 },
+    { maxReplacedEnemyCount: 1e9 },
+  ]) {
     const gd = new GameData(withGeneration(patch), 'mode_multi_hard');
     const n = replacedCount(gd, tpl, 50, unit);
     assert.ok(n >= 1 && n <= 50, `${JSON.stringify(patch)} → ${n}`);
     const w = round5(gd);
     for (const a of w.actions) assert.ok(a.count <= 50, `action ${a.index}: ${a.count} units`);
     for (const s of w.spawns) assert.ok(s.count <= 50, `spawn ${s.enemyKey}: ${s.count} units`);
-    const kill = DATA.choices.cards.bounty.find((c) => c.payout === 'kill' && DATA.enemies[c.enemyKey] && !isFlyKey(gd, c.enemyKey));
+    const kill = DATA.choices.cards.bounty.find(
+      (c) => c.payout === 'kill' && DATA.enemies[c.enemyKey] && !isFlyKey(gd, c.enemyKey),
+    );
     const t0 = performance.now();
     const specs = bountySpawns(gd, 5, w, [{ id: 'b1', card: kill }], 'p1');
     assert.ok(specs.length > 0, 'the bounty is fielded');

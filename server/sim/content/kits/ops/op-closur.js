@@ -102,7 +102,12 @@ export function slowdownStack(battle, unit, e, { step, maxStacks, cap, duration 
   const cur = e.mem[key];
   const n = Math.min(Math.max(1, Math.floor(maxStacks) || 1), (cur && cur.until > battle.time + 1e-9 ? cur.n : 0) + 1);
   e.mem[key] = { n, until: battle.time + duration };
-  battle.applyStrongest(e, SLOWDOWN, { duration, value: Math.min(cap > 0 ? cap : Infinity, step * n), source: unit, mods: slowMods });
+  battle.applyStrongest(e, SLOWDOWN, {
+    duration,
+    value: Math.min(cap > 0 ? cap : Infinity, step * n),
+    source: unit,
+    mods: slowMods,
+  });
 }
 
 /**
@@ -120,7 +125,8 @@ function dpTick(battle, unit, dt) {
   if (!(iv > 0) || !(step > 0)) return;
   d.t += dt;
   let guard = 0;
-  while (d.t + 1e-9 >= d.next && d.given + step <= d.total + 1e-9 && guard++ < STEP_PER_TICK) { // loop-cap: stepOf interval/cost
+  while (d.t + 1e-9 >= d.next && d.given + step <= d.total + 1e-9 && guard++ < STEP_PER_TICK) {
+    // loop-cap: stepOf interval/cost
     d.given += step;
     d.next += iv;
     battle.addDp(unit.ownerId, step);
@@ -131,22 +137,28 @@ function dpEnd(battle, unit, reason) {
   unit.mem.closurDp = null;
   if (!d) return;
   const rest = d.total - d.given;
-  if (reason === 'duration' && rest > 1e-9) { battle.addDp(unit.ownerId, rest); d.given += rest; }
+  if (reason === 'duration' && rest > 1e-9) {
+    battle.addDp(unit.ownerId, rest);
+    d.given += rest;
+  }
   if (d.given > 0) battle.fx('dp', { x: unit.x, y: unit.y, n: d.given, id: unit.id });
 }
 
 export default {
   char_4228_closur: (bb, chess) => {
     const t1 = talentBb(chess, 1);
-    const hidden = moduleBb(chess);            // TAC-X: damage_scale (the 援军's guard)
+    const hidden = moduleBb(chess); // TAC-X: damage_scale (the 援军's guard)
     const scale = num(traitBb(chess).atk_scale, 1.5);
     const guard = num(hidden.damage_scale, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s1 = skillRec(chess, S1);
     const tokenId = (chess?.talents ?? []).find((t) => t && t.tokenKey)?.tokenKey ?? BASE;
 
     /** Her 指挥中心 units (board pieces and summons). */
-    const basesOf = (battle, unit) => battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === tokenId && t.ownerUnit === unit);
+    const basesOf = (battle, unit) =>
+      battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === tokenId && t.ownerUnit === unit);
     /** Her 援军 now (cached per tick): her standing 指挥中心 and every operator / summon of its range (no 孤立 one). */
     const reinfOf = (battle, unit) => {
       const m = unit.mem;
@@ -169,7 +181,9 @@ export default {
     /** Tiles of the enemies her 援军 block (S2 / S3: "能攻击到自身援军阻挡的敌人"). */
     const blockedTiles = (battle, unit, reinf) => {
       const keys = [];
-      for (const r of reinf) for (const e of r.blocking) if (e.alive && e.blockedBy === r) keys.push(tileKey(Math.round(e.y), Math.round(e.x)));
+      for (const r of reinf)
+        for (const e of r.blocking)
+          if (e.alive && e.blockedBy === r) keys.push(tileKey(Math.round(e.y), Math.round(e.x)));
       return keys;
     };
     const setExtra = (battle, unit, keys) => {
@@ -190,22 +204,33 @@ export default {
         install(battle, t) {
           battle.addBuff(t, { key: 'closur:base', flags: { noHeal: true }, persist: true, allowDead: true });
           // 撤退 / 被击倒 ⇒ 战术点形态: off the fight for `refresh` s, its tile kept, then back at full HP (while she stands)
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== t || battle.finished || !TAC_EXITS.has(ctx.reason) || !up(owner)) return;
-            t.removed = false;
-            const seq = (t.mem.closurTacSeq ?? 0) + 1;
-            t.mem.closurTacSeq = seq;
-            t.mem.closurTac = { seq, until: battle.time + refresh };
-            battle.fx('disappear', { x: t.x, y: t.y, id: t.id });
-            const back = () => {
-              const tp = t.mem.closurTac;
-              if (!tp || tp.seq !== seq || battle.finished || t.alive || t.removed) return;
-              if (!up(owner)) { t.mem.closurTac = null; return; }
-              if (battle.redeploy(t, { free: true })) { t.mem.closurTac = null; battle.fx('summon', { x: t.x, y: t.y, id: t.id, src: owner.id }); return; }
-              battle.after(RETRY, back, { owner: t });
-            };
-            battle.after(refresh, back, { owner: t });
-          }, { owner: t, priority: -10 });
+          battle.on(
+            'death',
+            (ctx) => {
+              if (ctx.unit !== t || battle.finished || !TAC_EXITS.has(ctx.reason) || !up(owner)) return;
+              t.removed = false;
+              const seq = (t.mem.closurTacSeq ?? 0) + 1;
+              t.mem.closurTacSeq = seq;
+              t.mem.closurTac = { seq, until: battle.time + refresh };
+              battle.fx('disappear', { x: t.x, y: t.y, id: t.id });
+              const back = () => {
+                const tp = t.mem.closurTac;
+                if (!tp || tp.seq !== seq || battle.finished || t.alive || t.removed) return;
+                if (!up(owner)) {
+                  t.mem.closurTac = null;
+                  return;
+                }
+                if (battle.redeploy(t, { free: true })) {
+                  t.mem.closurTac = null;
+                  battle.fx('summon', { x: t.x, y: t.y, id: t.id, src: owner.id });
+                  return;
+                }
+                battle.after(RETRY, back, { owner: t });
+              };
+              battle.after(refresh, back, { owner: t });
+            },
+            { owner: t, priority: -10 },
+          );
         },
       };
     };
@@ -235,8 +260,12 @@ export default {
               battle.fx('shield', { x: a.x, y: a.y, id: a.id, src: unit.id });
             }
           },
-          onTick({ battle, unit, dt }) { dpTick(battle, unit, dt); },
-          onEnd({ battle, unit, reason }) { dpEnd(battle, unit, reason); },
+          onTick({ battle, unit, dt }) {
+            dpTick(battle, unit, dt);
+          },
+          onEnd({ battle, unit, reason }) {
+            dpEnd(battle, unit, reason);
+          },
         },
         [S2]: {
           kind: 'duration',
@@ -244,8 +273,15 @@ export default {
           targeting: { maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target'], 2))) },
           onStart({ battle, unit }) {
             const cost = num(b2.cost);
-            if (cost > 0) { battle.addDp(unit.ownerId, cost); battle.fx('dp', { x: unit.x, y: unit.y, n: cost, id: unit.id }); }
-            dpTicker(unit, { total: num(b2.cost_period), step: num(b2['closur_s_2[add_cost_period].cost'], 1), iv: num(b2['closur_s_2[add_cost_period].interval'], 2) });
+            if (cost > 0) {
+              battle.addDp(unit.ownerId, cost);
+              battle.fx('dp', { x: unit.x, y: unit.y, n: cost, id: unit.id });
+            }
+            dpTicker(unit, {
+              total: num(b2.cost_period),
+              step: num(b2['closur_s_2[add_cost_period].cost'], 1),
+              iv: num(b2['closur_s_2[add_cost_period].interval'], 2),
+            });
             unit.mem.closurS2Set = new Set();
           },
           onTick({ battle, unit, dt }) {
@@ -255,7 +291,8 @@ export default {
             const key = `${S2_KEY}:${unit.id}`;
             const had = unit.mem.closurS2Set ?? new Set();
             const mods = { defPct: num(b2.def), blockCnt: num(b2.block_cnt) };
-            for (const a of reinf) if (!a.findBuff(key)) battle.addBuff(a, { key, mods, source: unit, tags: ['skill'] });
+            for (const a of reinf)
+              if (!a.findBuff(key)) battle.addBuff(a, { key, mods, source: unit, tags: ['skill'] });
             for (const a of had) if (!reinf.has(a)) battle.removeBuff(a, key);
             unit.mem.closurS2Set = new Set(reinf);
             setExtra(battle, unit, blockedTiles(battle, unit, reinf));
@@ -274,13 +311,19 @@ export default {
             atkScale: num(b3['attack@atk_scale'], 1),
             onEachHit({ battle, unit, target }) {
               slowdownStack(battle, unit, target, {
-                step: num(b3['attack@slow_down']), maxStacks: num(b3['attack@max_stack_cnt'], 10),
-                cap: num(b3['attack@slow_down_max']), duration: num(b3['attack@slow_down_time'], 3),
+                step: num(b3['attack@slow_down']),
+                maxStacks: num(b3['attack@max_stack_cnt'], 10),
+                cap: num(b3['attack@slow_down_max']),
+                duration: num(b3['attack@slow_down_time'], 3),
               });
             },
           },
           onStart({ battle, unit }) {
-            dpTicker(unit, { total: num(b3.cost_period), step: num(b3['closur_s_3[add_cost_period].cost'], 1), iv: num(b3['closur_s_3[add_cost_period].interval'], 1.66) });
+            dpTicker(unit, {
+              total: num(b3.cost_period),
+              step: num(b3['closur_s_3[add_cost_period].cost'], 1),
+              iv: num(b3['closur_s_3[add_cost_period].interval'], 1.66),
+            });
             unit.mem.closurS3 = { attacks: 0, extra: 0 };
             battle.removeBuff(unit, S3_KEY);
           },
@@ -315,83 +358,149 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 精准投放: the 指挥中心
-          // her placed pieces run its kit (set up here, before the battle starts — as 鸿雪's 打字机)
-          for (const t of basesOf(battle, unit)) {
-            if (t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, baseKit(unit, t.def));
-          }
-          const summon = () => {
-            if (!up(unit)) return;
-            const ps = basesOf(battle, unit);
-            const live = ps.find((t) => up(t));
-            if (live) { unit.trait.reinforcement = live; return; }
-            if (ps.some((t) => !t.alive && !t.removed && t.mem.closurTac)) return; // in its 战术点形态: back by itself
-            const waiting = ps.find((t) => !t.alive && !t.removed);
-            if (waiting && battle.redeploy(waiting, { free: true })) {
-              unit.trait.reinforcement = waiting;
-              battle.fx('summon', { x: waiting.x, y: waiting.y, id: waiting.id, src: unit.id, token: tokenId });
-              return;
-            }
-            const board = ps.find((t) => t.uid != null);
-            const tile = tacticalPoint(battle, unit, board ? [board.homeR, board.homeC] : null);
-            if (!tile) return;
-            const def = battle.tokenDef(tokenId, unit);
-            const t = battle.spawnToken(unit, tokenId, tile[0], tile[1], { kit: baseKit(unit, def) });
-            if (!t) return;
-            unit.trait.reinforcement = t;
-            battle.fx('summon', { x: t.x, y: t.y, id: t.id, src: unit.id, token: tokenId });
-          };
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit === unit) { unit.mem.closurS1Uses = 0; summon(); return; }
-            if (ctx.unit.kind === 'token' && ctx.unit.defId === tokenId && ctx.unit.ownerUnit === unit) unit.trait.reinforcement = ctx.unit;
-          }, { owner: unit });
-          // "持有者离场后强制撤退场上所有的指挥中心" (no 战术点形态); one in its 战术点形态 ends it there and waits for her
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== unit) return;
+        {
+          install(battle, unit) {
+            // 精准投放: the 指挥中心
+            // her placed pieces run its kit (set up here, before the battle starts — as 鸿雪's 打字机)
             for (const t of basesOf(battle, unit)) {
-              if (t.alive) battle.retreat(t, { reason: 'expired', permanent: true });
-              else if (t.mem.closurTac) t.mem.closurTac = null;
+              if (t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, baseKit(unit, t.def));
             }
-            unit.trait.reinforcement = null;
-          }, { owner: unit });
-          // TAC-X: damage on one of her 援军 from an enemy that 援军 blocks ×damage_scale
-          if (guard !== 1) {
-            battle.on('hit', (ctx) => {
-              const tg = ctx.target, src = ctx.source;
-              if (!tg || !src || src.side !== 'enemy' || src.blockedBy !== tg || !up(unit) || !reinfOf(battle, unit).has(tg)) return;
-              ctx.dmg.mul *= guard;
-            }, { owner: unit });
-          }
-          // S2: 在战术点效果范围内部署干员时，立即返还部署费用的40%（向上取整） — not after a 【移动】
-          if (unit.skill?.id === S2) {
-            const ret = num(b2.cost_return);
-            battle.on('deploy', (ctx) => {
-              const a = ctx.unit;
-              if (!(ret > 0) || ctx.initial || ctx.move || !a || a.kind !== 'op' || a.ownerId !== unit.ownerId || a === unit) return;
-              if (!unit.skill?.active || unit.skill.id !== S2 || !up(unit)) return;
-              const inRange = basesOf(battle, unit).some((t) => up(t) && (t.rangeKeySet ?? new Set(t.rangeKeys)).has(tileKey(a.tileR, a.tileC)));
-              if (!inRange) return;
-              const back = Math.ceil(num(a.base.cost) * ret - 1e-9);
-              if (back > 0) { battle.addDp(unit.ownerId, back); battle.fx('dp', { x: a.x, y: a.y, n: back, id: unit.id }); }
-            }, { owner: unit });
-          }
-        } },
-        { install(battle, unit) { // 极限调度: the 【罗德岛】 operators of her player ATK +atk for the battle (携带可露希尔时)
-          const atk = num(t1.atk);
-          if (!(atk > 0)) return;
-          const give = () => {
-            for (const a of battle.allyUnits) {
-              if (a.kind !== 'op' || a.ownerId !== unit.ownerId || (a.def?.raw?.nationId ?? a.def?.nationId) !== 'rhodes') continue;
-              const cur = a.findBuff(RHODES_KEY);
-              if (cur && num(cur.data?.v) >= atk) continue;
-              battle.addBuff(a, { key: RHODES_KEY, mods: { atkPct: atk }, persist: true, allowDead: true, data: { v: atk }, source: unit, tags: ['talent'] });
+            const summon = () => {
+              if (!up(unit)) return;
+              const ps = basesOf(battle, unit);
+              const live = ps.find((t) => up(t));
+              if (live) {
+                unit.trait.reinforcement = live;
+                return;
+              }
+              if (ps.some((t) => !t.alive && !t.removed && t.mem.closurTac)) return; // in its 战术点形态: back by itself
+              const waiting = ps.find((t) => !t.alive && !t.removed);
+              if (waiting && battle.redeploy(waiting, { free: true })) {
+                unit.trait.reinforcement = waiting;
+                battle.fx('summon', { x: waiting.x, y: waiting.y, id: waiting.id, src: unit.id, token: tokenId });
+                return;
+              }
+              const board = ps.find((t) => t.uid != null);
+              const tile = tacticalPoint(battle, unit, board ? [board.homeR, board.homeC] : null);
+              if (!tile) return;
+              const def = battle.tokenDef(tokenId, unit);
+              const t = battle.spawnToken(unit, tokenId, tile[0], tile[1], { kit: baseKit(unit, def) });
+              if (!t) return;
+              unit.trait.reinforcement = t;
+              battle.fx('summon', { x: t.x, y: t.y, id: t.id, src: unit.id, token: tokenId });
+            };
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) {
+                  unit.mem.closurS1Uses = 0;
+                  summon();
+                  return;
+                }
+                if (ctx.unit.kind === 'token' && ctx.unit.defId === tokenId && ctx.unit.ownerUnit === unit)
+                  unit.trait.reinforcement = ctx.unit;
+              },
+              { owner: unit },
+            );
+            // "持有者离场后强制撤退场上所有的指挥中心" (no 战术点形态); one in its 战术点形态 ends it there and waits for her
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                for (const t of basesOf(battle, unit)) {
+                  if (t.alive) battle.retreat(t, { reason: 'expired', permanent: true });
+                  else if (t.mem.closurTac) t.mem.closurTac = null;
+                }
+                unit.trait.reinforcement = null;
+              },
+              { owner: unit },
+            );
+            // TAC-X: damage on one of her 援军 from an enemy that 援军 blocks ×damage_scale
+            if (guard !== 1) {
+              battle.on(
+                'hit',
+                (ctx) => {
+                  const tg = ctx.target,
+                    src = ctx.source;
+                  if (
+                    !tg ||
+                    !src ||
+                    src.side !== 'enemy' ||
+                    src.blockedBy !== tg ||
+                    !up(unit) ||
+                    !reinfOf(battle, unit).has(tg)
+                  )
+                    return;
+                  ctx.dmg.mul *= guard;
+                },
+                { owner: unit },
+              );
             }
-          };
-          if (battle.started) give();
-          else battle.on('battleStart', give, { owner: unit });
-        } },
+            // S2: 在战术点效果范围内部署干员时，立即返还部署费用的40%（向上取整） — not after a 【移动】
+            if (unit.skill?.id === S2) {
+              const ret = num(b2.cost_return);
+              battle.on(
+                'deploy',
+                (ctx) => {
+                  const a = ctx.unit;
+                  if (
+                    !(ret > 0) ||
+                    ctx.initial ||
+                    ctx.move ||
+                    !a ||
+                    a.kind !== 'op' ||
+                    a.ownerId !== unit.ownerId ||
+                    a === unit
+                  )
+                    return;
+                  if (!unit.skill?.active || unit.skill.id !== S2 || !up(unit)) return;
+                  const inRange = basesOf(battle, unit).some(
+                    (t) => up(t) && (t.rangeKeySet ?? new Set(t.rangeKeys)).has(tileKey(a.tileR, a.tileC)),
+                  );
+                  if (!inRange) return;
+                  const back = Math.ceil(num(a.base.cost) * ret - 1e-9);
+                  if (back > 0) {
+                    battle.addDp(unit.ownerId, back);
+                    battle.fx('dp', { x: a.x, y: a.y, n: back, id: unit.id });
+                  }
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
+        {
+          install(battle, unit) {
+            // 极限调度: the 【罗德岛】 operators of her player ATK +atk for the battle (携带可露希尔时)
+            const atk = num(t1.atk);
+            if (!(atk > 0)) return;
+            const give = () => {
+              for (const a of battle.allyUnits) {
+                if (
+                  a.kind !== 'op' ||
+                  a.ownerId !== unit.ownerId ||
+                  (a.def?.raw?.nationId ?? a.def?.nationId) !== 'rhodes'
+                )
+                  continue;
+                const cur = a.findBuff(RHODES_KEY);
+                if (cur && num(cur.data?.v) >= atk) continue;
+                battle.addBuff(a, {
+                  key: RHODES_KEY,
+                  mods: { atkPct: atk },
+                  persist: true,
+                  allowDead: true,
+                  data: { v: atk },
+                  source: unit,
+                  tags: ['talent'],
+                });
+              }
+            };
+            if (battle.started) give();
+            else battle.on('battleStart', give, { owner: unit });
+          },
+        },
       ],
     };
   },

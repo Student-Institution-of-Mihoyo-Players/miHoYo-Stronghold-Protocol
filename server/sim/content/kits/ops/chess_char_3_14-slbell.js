@@ -8,7 +8,8 @@ export default {
   //      双响: 2 targets
   chess_char_3_14_a: (bb, chess, def) => {
     const d = defOf(chess, def);
-    const t0 = talentBb(d, 0), t1 = talentBb(d, 1);
+    const t0 = talentBb(d, 0),
+      t1 = talentBb(d, 1);
     const mr = num(bb.magic_resistance, 0);
     const shred = { defPct: num(bb.def) };
     if (mr) {
@@ -20,11 +21,22 @@ export default {
       skill: {
         kind: 'duration',
         onStart({ battle, unit }) {
-          if (!unit.mem.slbellAura) unit.mem.slbellAura = aura(battle, unit, { key: 'skill:slbell_shred', side: 'enemy', interval: 0, tiles: () => unit.rangeKeySet, mods: shred });
+          if (!unit.mem.slbellAura)
+            unit.mem.slbellAura = aura(battle, unit, {
+              key: 'skill:slbell_shred',
+              side: 'enemy',
+              interval: 0,
+              tiles: () => unit.rangeKeySet,
+              mods: shred,
+            });
           unit.mem.slbellAura();
         },
-        onTick({ unit }) { unit.mem.slbellAura?.(); },
-        onEnd({ unit }) { unit.mem.slbellAura?.clear(); },
+        onTick({ unit }) {
+          unit.mem.slbellAura?.();
+        },
+        onEnd({ unit }) {
+          unit.mem.slbellAura?.clear();
+        },
       },
       // S1 传音回响: 2 targets, every enemy in range ASPD + attack_speed (negative) while it runs
       skills: altSkills(chess, d, bb, {
@@ -34,20 +46,39 @@ export default {
             kind: 'duration',
             targeting: { maxTargets: Math.max(1, Math.floor(num(s.bb['attack@max_target'], num(s.bb.max_target, 1)))) },
             onStart({ battle, unit }) {
-              if (!unit.mem.slbellSlow) unit.mem.slbellSlow = aura(battle, unit, { key: 'skill:slbell_aspd', side: 'enemy', interval: 0, tiles: () => unit.rangeKeySet, mods: slow });
+              if (!unit.mem.slbellSlow)
+                unit.mem.slbellSlow = aura(battle, unit, {
+                  key: 'skill:slbell_aspd',
+                  side: 'enemy',
+                  interval: 0,
+                  tiles: () => unit.rangeKeySet,
+                  mods: slow,
+                });
               unit.mem.slbellSlow();
             },
-            onTick({ unit }) { unit.mem.slbellSlow?.(); },
-            onEnd({ unit }) { unit.mem.slbellSlow?.clear(); },
+            onTick({ unit }) {
+              unit.mem.slbellSlow?.();
+            },
+            onEnd({ unit }) {
+              unit.mem.slbellSlow?.clear();
+            },
           };
         },
       }),
-      talents: [{ install(battle, unit) {
-        aura(battle, unit, {
-          key: 'talent:weak_fragile', side: 'enemy', tiles: () => unit.rangeKeySet, filter: (e) => e.hpRatio < num(t0.hp_ratio, 0.4),
-          mods: { dmgTakenMul: num(t0.damage_scale, 1) }, interval: 0.1,
-        });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            aura(battle, unit, {
+              key: 'talent:weak_fragile',
+              side: 'enemy',
+              tiles: () => unit.rangeKeySet,
+              filter: (e) => e.hpRatio < num(t0.hp_ratio, 0.4),
+              mods: { dmgTakenMul: num(t0.damage_scale, 1) },
+              interval: 0.1,
+            });
+          },
+        },
+      ],
     };
     if (mt > 1) kit.trait = { maxTargets: mt };
     return kit;

@@ -75,7 +75,14 @@ export function trafficCategory(path) {
   if (p.startsWith('/assets/') || p.startsWith('/fonts/') || p.startsWith('/icons/')) return 'assets';
   if (p.startsWith('/packs/')) return /\.json$/i.test(p) ? 'data' : 'assets';
   if (p.startsWith('/data/') || p.startsWith('/i18n/') || /\.json$/i.test(p)) return 'data';
-  if (p === '/' || p.endsWith('/') || /\.(?:m?js|css|html?|map|webmanifest)$/i.test(p)
-    || p.startsWith('/vendor/') || p.startsWith('/sim/') || p.startsWith('/shared/')) return 'code';
+  if (
+    p === '/' ||
+    p.endsWith('/') ||
+    /\.(?:m?js|css|html?|map|webmanifest)$/i.test(p) ||
+    p.startsWith('/vendor/') ||
+    p.startsWith('/sim/') ||
+    p.startsWith('/shared/')
+  )
+    return 'code';
   return 'other';
 }

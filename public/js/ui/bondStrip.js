@@ -34,7 +34,20 @@ import { cloneElement } from '../../vendor/preact.module.js';
 import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, BondDisc, Icon, MicroLabel, Tooltip } from './components.js';
 import { RichText, UnitThumb, BondGlyph, GIcon } from './gameComponents.js';
-import { sortBonds, bondMembers, nextThreshold, bondTier, harmonyMembers, HARMONY_BOND, memberHeadCount, briefingBondTip, diyGetter, diyRecordFor, memberStandIn, standInForText } from './gameLogic.js';
+import {
+  sortBonds,
+  bondMembers,
+  nextThreshold,
+  bondTier,
+  harmonyMembers,
+  HARMONY_BOND,
+  memberHeadCount,
+  briefingBondTip,
+  diyGetter,
+  diyRecordFor,
+  memberStandIn,
+  standInForText,
+} from './gameLogic.js';
 import { formatBondEffect } from './richText.js';
 import { bondEffectRecord } from './bondEffect.js';
 import { bondIconUrl } from './assetUrls.js';
@@ -62,10 +75,17 @@ export const BOND_DRAG_SLOP = 5;
  * keyboard's arrows still scroll the focused strip; a fading edge says more bonds wait on that side.
  */
 /** The scroller's axis: the strip's flex direction (a column scrolls vertically). */
-const columnOf = (el) => { try { return getComputedStyle(el).flexDirection.startsWith('column'); } catch { return false; } };
-const axisOf = (el) => (columnOf(el)
-  ? { pos: 'scrollTop', size: 'clientHeight', full: 'scrollHeight', at: (e) => e.clientY }
-  : { pos: 'scrollLeft', size: 'clientWidth', full: 'scrollWidth', at: (e) => e.clientX });
+const columnOf = (el) => {
+  try {
+    return getComputedStyle(el).flexDirection.startsWith('column');
+  } catch {
+    return false;
+  }
+};
+const axisOf = (el) =>
+  columnOf(el)
+    ? { pos: 'scrollTop', size: 'clientHeight', full: 'scrollHeight', at: (e) => e.clientY }
+    : { pos: 'scrollLeft', size: 'clientWidth', full: 'scrollWidth', at: (e) => e.clientX };
 
 function BondScroller({ count, children }) {
   const viewport = useRef(null);
@@ -77,15 +97,19 @@ function BondScroller({ count, children }) {
     const update = () => {
       // is-l / is-r: more bonds before / after (left / right in a row, above / below in a column)
       const a = axisOf(el);
-      const left = el[a.pos] > 1, right = el[a.pos] + el[a.size] < el[a.full] - 1;
-      setEdges((old) => old.left === left && old.right === right ? old : { left, right });
+      const left = el[a.pos] > 1,
+        right = el[a.pos] + el[a.size] < el[a.full] - 1;
+      setEdges((old) => (old.left === left && old.right === right ? old : { left, right }));
     };
     // A render can resize the observed slots too. Update after observer delivery, so those changes are measured in the
     // next frame rather than producing "ResizeObserver loop completed with undelivered notifications" during prep.
     let frame = null;
     const observer = new ResizeObserver(() => {
       if (frame !== null) return;
-      frame = requestAnimationFrame(() => { frame = null; update(); });
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        update();
+      });
     });
     observer.observe(el);
     for (const child of el.children) observer.observe(child);
@@ -114,7 +138,11 @@ function BondScroller({ count, children }) {
       if (!press.moved) {
         if (Math.abs(dx) < BOND_DRAG_SLOP) return;
         press.moved = true;
-        try { el.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch {
+          /* the pointer is gone */
+        }
         setDragging(true);
       }
       el[press.a.pos] = press.left - dx;
@@ -171,8 +199,9 @@ function BondScroller({ count, children }) {
  */
 export function BondStrip({ bonds, layersDisabled = false, onOpen, openId = null, owner = null }) {
   // A zero-count mapped row exists so the popup can resolve it. It is not a strip icon.
-  const sorted = sortBonds(bonds, (id) => data.lookup('bonds', id))
-    .filter((b) => b.off ? b.count > 0 : b.active || b.count > 0 || b.layers > 0);
+  const sorted = sortBonds(bonds, (id) => data.lookup('bonds', id)).filter((b) =>
+    b.off ? b.count > 0 : b.active || b.count > 0 || b.layers > 0,
+  );
   if (!sorted.length) {
     return html`<div class=${cx('bstrip', 'bstrip--empty', owner && 'is-other')} data-owner=${owner || null}>
       ${owner ? html`<${OwnerTag} owner=${owner} />` : html`<${MicroLabel}>BONDS</${MicroLabel}>`}<span>${owner ? t('{owner} 尚未激活盟约', { owner }) : t('部署干员以激活盟约')}</span></div>`;
@@ -185,7 +214,11 @@ export function BondStrip({ bonds, layersDisabled = false, onOpen, openId = null
     ${shown.map((b) => {
       const base = data.lookup('bonds', b.bondId);
       const rec = bondEffectRecord(base, data.lookup('effects', b.effectId || base?.effectId), b.layers ?? 0);
-      const th = b.effectId ? rec?.thresholds || [] : Array.isArray(b.thresholds) && b.thresholds.length ? b.thresholds : rec?.thresholds || [];
+      const th = b.effectId
+        ? rec?.thresholds || []
+        : Array.isArray(b.thresholds) && b.thresholds.length
+          ? b.thresholds
+          : rec?.thresholds || [];
       if (b.off) {
         // a bond the mode never activates, with members: the briefing's grey ✕ disc, no stack count, 本局禁用 under it
         const name = rec?.name || b.bondId;
@@ -198,11 +231,11 @@ export function BondStrip({ bonds, layersDisabled = false, onOpen, openId = null
         </div>`;
       }
       const next = nextThreshold(b.count ?? 0, th);
-      const tier = b.effectId ? bondTier(b.count ?? 0, th, rec?.maxCount) : b.tier ?? 0;
+      const tier = b.effectId ? bondTier(b.count ?? 0, th, rec?.maxCount) : (b.tier ?? 0);
       return html`<div key=${b.bondId} role="listitem" data-bond=${b.bondId} data-harmony=${b.harmony > 0 ? b.harmony : null}
           data-metal=${!b.active || !tier ? null : tier >= Math.max(1, th.length) ? 'gold' : tier >= 2 ? 'silver' : 'bronze'}
           class=${cx('bslot', b.active && 'is-active', openId === b.bondId && 'is-open')}>
-        <${BondDisc} name=${rec?.name || b.bondId} icon=${bondIconUrl(m, b.bondId)} layers=${rec?.noStack ? undefined : b.layers ?? 0}
+        <${BondDisc} name=${rec?.name || b.bondId} icon=${bondIconUrl(m, b.bondId)} layers=${rec?.noStack ? undefined : (b.layers ?? 0)}
           tier=${tier} maxTier=${Math.max(1, th.length)} active=${!!b.active} size="sm" showName=${true}
           layersDisabled=${layersDisabled} onClick=${() => onOpen(b.bondId)}
           title=${`${rec?.name || b.bondId} ${b.count ?? 0}/${next ?? th[th.length - 1] ?? '-'}${b.harmony > 0 ? t('（含调和 +{harmony}）', { harmony: b.harmony }) : ''}`} />
@@ -232,7 +265,23 @@ export function BondStrip({ bonds, layersDisabled = false, onOpen, openId = null
  *   An add-on stays on `off`.
  *   `entry.harmony` (the server's bond views: the +1 调和 added to `count`): 在场 n（含调和 +1） and the 调和 row
  */
-export function BondPopup({ bondId, entry, priv, banned = [], onClose, onMember, place = null, over = false, beside = null, owner = null, ownerId, off = false, coreAbsent = false, morphMode = 'official', modal = false }) {
+export function BondPopup({
+  bondId,
+  entry,
+  priv,
+  banned = [],
+  onClose,
+  onMember,
+  place = null,
+  over = false,
+  beside = null,
+  owner = null,
+  ownerId,
+  off = false,
+  coreAbsent = false,
+  morphMode = 'official',
+  modal = false,
+}) {
   const base = data.lookup('bonds', bondId);
   const b = bondEffectRecord(base, data.lookup('effects', entry?.effectId || base?.effectId), entry?.layers ?? 0);
   if (!b) return null;
@@ -241,13 +290,23 @@ export function BondPopup({ bondId, entry, priv, banned = [], onClose, onMember,
   const modeOff = !!off && !coreAbsent;
   const count = entry?.count ?? 0;
   const layers = entry?.layers ?? 0;
-  const th = entry?.effectId ? b.thresholds || [] : Array.isArray(entry?.thresholds) && entry.thresholds.length ? entry.thresholds : b.thresholds || [];
-  const tier = modeOff ? 0 : entry?.effectId ? bondTier(count, th, b.maxCount) : entry?.tier ?? bondTier(count, th, b.maxCount);
+  const th = entry?.effectId
+    ? b.thresholds || []
+    : Array.isArray(entry?.thresholds) && entry.thresholds.length
+      ? entry.thresholds
+      : b.thresholds || [];
+  const tier = modeOff
+    ? 0
+    : entry?.effectId
+      ? bondTier(count, th, b.maxCount)
+      : (entry?.tier ?? bondTier(count, th, b.maxCount));
   const active = !modeOff && (entry ? !!entry.active : tier > 0);
   // (自选 pieces are their operators: the own ones by m.private.diy, a watched teammate's by the pick its unit carries)
   const dd = { chess: data.get('chess'), backups: data.get('backups') };
   const getChess = diyGetter((id) => data.lookup('chess', id), priv, dd);
-  const pieceRecord = (p) => (p && p.diy && typeof p.diy === 'object' ? diyRecordFor(data.lookup('chess', p.id), p.diy, dd) : null) || getChess(p.id);
+  const pieceRecord = (p) =>
+    (p && p.diy && typeof p.diy === 'object' ? diyRecordFor(data.lookup('chess', p.id), p.diy, dd) : null) ||
+    getChess(p.id);
   const members = bondMembers(b, priv, banned, getChess, (id) => data.lookup('items', id), pieceRecord, morphMode);
   // 补位: the stand-in a row shows (a 自选 row — a member, or one through 变形同构体 with its record `rec` — is its operator already)
   const rawChess = (id) => data.lookup('chess', id);
@@ -258,12 +317,15 @@ export function BondPopup({ bondId, entry, priv, banned = [], onClose, onMember,
   const at = place || (beside === 'left' ? 'beside' : 'left');
   // 调和's +1 in this count (the server's word), and the 调和 operators on that board who give it
   const harmony = !modeOff && Number.isInteger(entry?.harmony) && entry.harmony > 0 ? entry.harmony : 0;
-  const harmonyBy = harmony ? harmonyMembers(priv, getChess).map((x) => {
-    const si = memberStandIn(priv, rawChess(x.id), data.get('backups'), rawChess);
-    return si ? { ...x, name: si.name } : x;
-  }) : [];
+  const harmonyBy = harmony
+    ? harmonyMembers(priv, getChess).map((x) => {
+        const si = memberStandIn(priv, rawChess(x.id), data.get('backups'), rawChess);
+        return si ? { ...x, name: si.name } : x;
+      })
+    : [];
   const harmonyName = data.lookup('bonds', HARMONY_BOND)?.name || tName('调和');
-  const harmonyText = harmonyBy.length ? t('{names} 在场：核心盟约激活人数 +{harmony}', { names: harmonyBy.map((x) => x.name), harmony })
+  const harmonyText = harmonyBy.length
+    ? t('{names} 在场：核心盟约激活人数 +{harmony}', { names: harmonyBy.map((x) => x.name), harmony })
     : t('{harmonyName}已激活：核心盟约激活人数 +{harmony}', { harmonyName, harmony });
   return html`<div class=${cx('bpop', 'brackets', `bpop--${at}`, over && 'is-over', owner && 'is-other')} data-place=${at} data-owner=${owner || null}
       role="dialog" aria-modal=${modal || undefined} aria-label=${owner ? t('{owner} 的盟约：{name}', { owner, name: b.name }) : t('盟约：{name}', { name: b.name })}>
@@ -285,21 +347,29 @@ export function BondPopup({ bondId, entry, priv, banned = [], onClose, onMember,
     <div class="bpop__tiers">
       ${th.map((n, i) => html`<span key=${i} class=${cx('bpop__tier', i < tier && 'is-on')}><b class="num">${n}</b><small>${b.maxCount != null ? t('名及以下') : tc('bond-threshold', '名')}</small></span>`)}
     </div>
-    ${hasNow ? html`<section class="bpop__sec bpop__sec--now">
+    ${
+      hasNow
+        ? html`<section class="bpop__sec bpop__sec--now">
       <h4><span class="sw-sec__name"><i>[</i> ${t('当前效果')} <i>]</i></span> ${b.noStack ? null : html`<small class="num">${t('（{layers} 层）', { layers })}</small>`}</h4>
       <${RichText} as="p" text=${formatBondEffect(b, layers)} class="bpop__desc" />
-    </section>` : null}
+    </section>`
+        : null
+    }
     <section class="bpop__sec">
       <h4><span class="sw-sec__name"><i>[</i> ${t('盟约效果')} <i>]</i></span></h4>
       <${RichText} as="p" text=${b.descRaw || b.desc} class="bpop__desc" />
     </section>
     <section class="bpop__sec">
       <h4><span class="sw-sec__name"><i>[</i> ${t('成员')} <i>]</i></span> <small>${memberHeadCount(members, countsHand)}/${members.length}</small></h4>
-      ${harmony ? (harmonyBy.length
-        ? html`<button type="button" class="bpop__harmony" data-harmony=${harmony} title=${harmonyText} onClick=${() => onMember?.(harmonyBy[0].id, null)}>
+      ${
+        harmony
+          ? harmonyBy.length
+            ? html`<button type="button" class="bpop__harmony" data-harmony=${harmony} title=${harmonyText} onClick=${() => onMember?.(harmonyBy[0].id, null)}>
           <${BondGlyph} bondId=${HARMONY_BOND} /><b>${harmonyName} +${harmony}</b><span>${harmonyText}</span></button>`
-        : html`<div class="bpop__harmony" role="note" data-harmony=${harmony} title=${harmonyText}>
-          <${BondGlyph} bondId=${HARMONY_BOND} /><b>${harmonyName} +${harmony}</b><span>${harmonyText}</span></div>`) : null}
+            : html`<div class="bpop__harmony" role="note" data-harmony=${harmony} title=${harmonyText}>
+          <${BondGlyph} bondId=${HARMONY_BOND} /><b>${harmonyName} +${harmony}</b><span>${harmonyText}</span></div>`
+          : null
+      }
       <div class="bpop__members">
         ${members.map((mb) => {
           const si = siOf(mb);

@@ -44,7 +44,8 @@ export class PlayerRound {
   endPrep() {
     this.resolveTemp();
     this.prepsEnded++;
-    for (const uid of [...this._tempDue.keys()]) if (!this.temp.some((p) => p && p.uid === uid)) this._tempDue.delete(uid);
+    for (const uid of [...this._tempDue.keys()])
+      if (!this.temp.some((p) => p && p.uid === uid)) this._tempDue.delete(uid);
     // (queued reward offers stay: they last until picked, startRound)
     this.clearUnfrozenShop();
     if (!keepsFunds(this)) this.funds = 0;
@@ -118,14 +119,18 @@ export class PlayerRound {
     if (activated.length || deactivated.length) this.m.dispatch(this, 'onActiveBonds', { activated, deactivated });
   }
 
-  activatedLayers() { return activatedLayers(this.bonds); }
+  activatedLayers() {
+    return activatedLayers(this.bonds);
+  }
 
   /**
    * The bond states the views show (m.private bonds, m.public players[].bonds): the computed states plus the pending
    * in-battle gains of this round's finished normal battle (bondsMeta.bondsWithGains). The 联防 field fights with them too
    * (battleInput `reached`); no other rule reads them.
    */
-  bondsView() { return bondsWithGains(this.bonds, this.pendingLayerGains); }
+  bondsView() {
+    return bondsWithGains(this.bonds, this.pendingLayerGains);
+  }
 
   /**
    * `reached`: the bonds carry the layers this round's own combat reached (bondsView: the pending in-battle gains, capped
@@ -139,7 +144,15 @@ export class PlayerRound {
     const units = [];
     for (const { r, c, piece } of boardOrder(this.board)) {
       if (piece.kind === 'chess') {
-        const u = { uid: piece.uid, kind: 'chess', chessId: piece.id, row: r, col: c, dir: pieceDir(piece), items: (piece.items || []).map((i) => i.id) };
+        const u = {
+          uid: piece.uid,
+          kind: 'chess',
+          chessId: piece.id,
+          row: r,
+          col: c,
+          dir: pieceDir(piece),
+          items: (piece.items || []).map((i) => i.id),
+        };
         const progress = equippedItemProgress(this, piece);
         if (progress) u.itemProgress = progress;
         const pick = this.diyPickOf(piece.id);
@@ -160,7 +173,10 @@ export class PlayerRound {
         // 0.2.2: the potential / 练度 of an operator the player owns (the chess as itself, an owned 自选 pick — the player's
         // 干员调配 settings, 潜能 6 / 精英2 Lv.60 by default and for bots; never a stand-in's nor a prototype pick's)
         const cv = u.standIn ? null : this.cultivationFor(this.gd.chess(piece.id));
-        if (cv) { u.potential = cv.potential; u.cultivate = cv.cultivate; }
+        if (cv) {
+          u.potential = cv.potential;
+          u.cultivate = cv.cultivate;
+        }
         // 皮肤 (docs/SKINS.md): the appearance this player wears for the operator the piece fields, carried into the sim
         // so it reaches Unit.skin and the snapshot every client draws from. A 自选 slot's own record has no charId (its
         // appearance is the PICK's operator), so the pick's operator decides the key first.
@@ -169,7 +185,15 @@ export class PlayerRound {
         if (carry && carry.has(piece.uid)) u.carryState = carry.get(piece.uid);
         units.push(u);
       } else if (piece.kind === 'token') {
-        const u = { uid: piece.uid, kind: 'token', tokenId: piece.id, row: r, col: c, dir: pieceDir(piece), ownerUid: piece.ownerUid };
+        const u = {
+          uid: piece.uid,
+          kind: 'token',
+          tokenId: piece.id,
+          row: r,
+          col: c,
+          dir: pieceDir(piece),
+          ownerUid: piece.ownerUid,
+        };
         if (carry && carry.has(piece.uid)) u.carryState = carry.get(piece.uid); // 联防: { sp } (unite.js)
         units.push(u);
       }
@@ -187,9 +211,16 @@ export class PlayerRound {
       ...(chimeras.length ? { chimeras } : {}),
       bandId: this.bandId,
       ...(bandProgress ? { bandProgress } : {}),
-      playerEffects: this.effects.filter((e) => e.battle !== false).map((e) => ({
-        id: e.id, key: e.key ?? null, source: e.iconKind ?? null, params: e.params ?? null, counter: e.counter ?? null, data: e.data ?? null,
-      })),
+      playerEffects: this.effects
+        .filter((e) => e.battle !== false)
+        .map((e) => ({
+          id: e.id,
+          key: e.key ?? null,
+          source: e.iconKind ?? null,
+          params: e.params ?? null,
+          counter: e.counter ?? null,
+          data: e.data ?? null,
+        })),
       deviceOverrides: { ...this.deviceOverrides },
     };
     // 规程 bench summons. Default tables have neither effect key, so the field is absent and the input stays as before.
@@ -227,7 +258,11 @@ function regulationBench(ps) {
     if (!piece || piece.kind !== 'chess') continue;
     const rec = ps.gd.chess(piece.id);
     const u = {
-      uid: piece.uid, kind: 'chess', chessId: piece.id, idx: i, dir: pieceDir(piece),
+      uid: piece.uid,
+      kind: 'chess',
+      chessId: piece.id,
+      idx: i,
+      dir: pieceDir(piece),
       items: (piece.items || []).map((it) => it.id),
       bonds: Array.isArray(rec && rec.bonds) ? rec.bonds.slice() : [],
     };
@@ -244,7 +279,10 @@ function regulationBench(ps) {
       u.moduleId = lo.moduleId;
     }
     const cv = u.standIn ? null : ps.cultivationFor(rec);
-    if (cv) { u.potential = cv.potential; u.cultivate = cv.cultivate; }
+    if (cv) {
+      u.potential = cv.potential;
+      u.cultivate = cv.cultivate;
+    }
     const skinId = ps.skinFor(rec, pick ? pick.charId : null);
     if (skinId) u.skin = skinId;
     bench.push(u);

@@ -19,7 +19,8 @@ test('the lobby cycle: night, the switch to dusk at video 5.05 s, back to night 
   const mid = lobbyAt(5.2);
   assert.equal(mid.dusk, 1);
   assert.ok(mid.front > 0 && mid.front < 1280 + 970, 'the wipe front is on screen');
-  for (const v of [5.5, 10, 17.3]) assert.deepEqual([lobbyAt(v).night, lobbyAt(v).dusk, lobbyAt(v).front], [0, 1, 1e4], `dusk at ${v}`);
+  for (const v of [5.5, 10, 17.3])
+    assert.deepEqual([lobbyAt(v).night, lobbyAt(v).dusk, lobbyAt(v).front], [0, 1, 1e4], `dusk at ${v}`);
   // the cross-fade back to night
   const xf = lobbyAt(17.8);
   assert.ok(xf.night === 1 && xf.dusk > 0 && xf.dusk < 1);
@@ -29,10 +30,17 @@ test('the lobby cycle: night, the switch to dusk at video 5.05 s, back to night 
 });
 
 test('measured tracks: monotone cubic, no overshoot between keys', () => {
-  const keys = [[1.40, 2.06], [1.80, 1.57], [2.0, 1.24], [2.6, 1.03], [2.867, 1.0], [3.3, 1.0]];
+  const keys = [
+    [1.4, 2.06],
+    [1.8, 1.57],
+    [2.0, 1.24],
+    [2.6, 1.03],
+    [2.867, 1.0],
+    [3.3, 1.0],
+  ];
   const f = curve(keys);
   for (const [x, y] of keys) assert.ok(Math.abs(f(x) - y) < 1e-9);
-  for (let x = 1.40; x <= 3.3; x += 0.01) {
+  for (let x = 1.4; x <= 3.3; x += 0.01) {
     const v = f(x);
     assert.ok(v <= 2.06 + 1e-9 && v >= 1.0 - 1e-9, `inside the keys' range at ${x.toFixed(2)}`);
   }
@@ -40,7 +48,7 @@ test('measured tracks: monotone cubic, no overshoot between keys', () => {
   assert.equal(f(9), 1.0);
 });
 
-test('the soundtrack and the span are the recording\'s', () => {
+test("the soundtrack and the span are the recording's", () => {
   // entry cue act1autochess_g_ui_load (r 0.988) and the lobby music from its start (r 0.998)
   assert.deepEqual(INTRO_AUDIO, { sfxAt: 1.6856, bgmAt: 2.1444 });
   assert.ok(INTRO_SPAN.from < 1.267 && INTRO_SPAN.fadeAt < INTRO_SPAN.to);
@@ -52,10 +60,11 @@ test('every sprite the scenes ask for is in data/assets.json', () => {
   const keys = [...src.matchAll(/'((?:entry|prepareBkg)\/[a-z0-9_]+)'/g)].map((m) => m[1]);
   assert.ok(keys.length >= 8);
   for (const k of keys) assert.ok(ui[k], `${k} in assets.json ui`);
-  for (const f of ['act1autochess_g_ui_load']) assert.match(readFileSync(path.join(ROOT, 'public/js/ui/entryFilm.js'), 'utf8'), new RegExp(f));
+  for (const f of ['act1autochess_g_ui_load'])
+    assert.match(readFileSync(path.join(ROOT, 'public/js/ui/entryFilm.js'), 'utf8'), new RegExp(f));
 });
 
-test('the film\'s texts are in every shipped language pack', () => {
+test("the film's texts are in every shipped language pack", () => {
   const dir = path.join(ROOT, 'public/i18n');
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     const pack = JSON.parse(readFileSync(path.join(dir, file), 'utf8'));

@@ -20,12 +20,38 @@ const LOAD_TIMEOUT_MS = 12000;
 // [ASSUMED] Two automatic retries; keep the existing two event retries available for a later network/tab recovery.
 const RECOVERY_DELAYS_MS = [2000, 8000];
 const EVENT_RETRY_LIMIT = 2;
-const METHODS = ['setStage', 'setCamera', 'setPrep', 'enterBattle', 'pushSnapshot', 'pushEvents', 'highlightTiles', 'on', 'resize', 'destroy'];
+const METHODS = [
+  'setStage',
+  'setCamera',
+  'setPrep',
+  'enterBattle',
+  'pushSnapshot',
+  'pushEvents',
+  'highlightTiles',
+  'on',
+  'resize',
+  'destroy',
+];
 // direction-step hooks (ui/facingWheel.js): optional — the wheel falls back to the engine's dev hooks when absent;
 // setPen (enemy preview pen list), prepField ({ kind, side, mirror } of the Final Assault prep), stripesUnder (the view
 // stripes range previews under the units itself), replayDeploys (the round start's Start-clip replay, PR #416) —
 // render/app.js; the DOM fallback lacks them (→ null)
-const OPTIONAL = ['finishBattle', 'pieceScreenRect', 'pieceAtClientPoint', 'setSettings', 'setMe', 'setSkins', 'off', 'tileScreen', 'holdPiece', 'setPieceDir', 'setPen', 'prepField', 'stripesUnder', 'replayDeploys'];
+const OPTIONAL = [
+  'finishBattle',
+  'pieceScreenRect',
+  'pieceAtClientPoint',
+  'setSettings',
+  'setMe',
+  'setSkins',
+  'off',
+  'tileScreen',
+  'holdPiece',
+  'setPieceDir',
+  'setPen',
+  'prepField',
+  'stripesUnder',
+  'replayDeploys',
+];
 
 /**
  * Camera padding (px) that keeps the field clear of the DOM HUD (top bar + bond strip, team panel, shop bar /
@@ -41,20 +67,29 @@ export function hudPadding(kind, size) {
   try {
     rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100;
     side = sideLayout();
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   const h = size?.height || 1080;
   const clampH = (v) => Math.min(v, h * 0.4);
   if (side) {
     // the built-in layout (css/screens/game-astral.css "the HUD layout"): the timeline strip alone along the top, the
     // alliances column on the left (compact on a short phone screen), the squad column on the right
-    const left = h <= HUD_SIDE.compactMaxH ? Math.max(rem * HUD_SIDE.compactWidth, HUD_SIDE.compactWidthPx) + rem * HUD_SIDE.edge : rem * HUD_SIDE.leftPad;
+    const left =
+      h <= HUD_SIDE.compactMaxH
+        ? Math.max(rem * HUD_SIDE.compactWidth, HUD_SIDE.compactWidthPx) + rem * HUD_SIDE.edge
+        : rem * HUD_SIDE.leftPad;
     const top = clampH(rem * HUD_SIDE.top + rem * 0.1);
-    if (kind === 'prep' || kind === 'bossPrep') return { top, bottom: clampH(rem * 3.2), left, right: rem * HUD_SIDE.rightPad };
-    if (kind === 'boss' || kind === 'hidden' || kind === 'unite') return { top, bottom: clampH(rem * 0.95), left, right: rem * HUD_SIDE.rightPad };
+    if (kind === 'prep' || kind === 'bossPrep')
+      return { top, bottom: clampH(rem * 3.2), left, right: rem * HUD_SIDE.rightPad };
+    if (kind === 'boss' || kind === 'hidden' || kind === 'unite')
+      return { top, bottom: clampH(rem * 0.95), left, right: rem * HUD_SIDE.rightPad };
     return { top, bottom: clampH(rem * 1.0), left, right: rem * HUD_SIDE.rightPad };
   }
-  if (kind === 'prep' || kind === 'bossPrep') return { top: clampH(rem * 1.95), bottom: clampH(rem * 3.2), left: rem * 2.25, right: rem * 0.9 };
-  if (kind === 'boss' || kind === 'hidden' || kind === 'unite') return { top: clampH(rem * 1.9), bottom: clampH(rem * 0.95), left: rem * 2.1, right: rem * 0.95 };
+  if (kind === 'prep' || kind === 'bossPrep')
+    return { top: clampH(rem * 1.95), bottom: clampH(rem * 3.2), left: rem * 2.25, right: rem * 0.9 };
+  if (kind === 'boss' || kind === 'hidden' || kind === 'unite')
+    return { top: clampH(rem * 1.9), bottom: clampH(rem * 0.95), left: rem * 2.1, right: rem * 0.95 };
   return { top: clampH(rem * 1.95), bottom: clampH(rem * 1.0), left: rem * 2.25, right: rem * 1.05 };
 }
 
@@ -72,8 +107,14 @@ export function hudPadding(kind, size) {
  * css/devices.css).
  */
 export const HUD_REM = Object.freeze({
-  bondStripTop: 1.36, bondStripBottom: 2.16, bondArrowPx: 44,
-  shopBarTop: 2.64, shopBarBorderPx: 3, shopTabTop: 0.8, shopTabBorderPx: 3, cornerTop: 0.8,
+  bondStripTop: 1.36,
+  bondStripBottom: 2.16,
+  bondArrowPx: 44,
+  shopBarTop: 2.64,
+  shopBarBorderPx: 3,
+  shopTabTop: 0.8,
+  shopTabBorderPx: 3,
+  cornerTop: 0.8,
 });
 
 /**
@@ -82,8 +123,15 @@ export const HUD_REM = Object.freeze({
  * the alliances column (left .2rem, 2.1rem wide; on a screen at most 520 px high max(1.1rem, 56px)) and the squad column
  * (right .2rem) are the side paddings. (The compact floor is 56 px × --sp-ui in the CSS; the padding takes it at 1.)
  */
-export const HUD_SIDE = Object.freeze({ top: 0.9, edge: 0.2, leftPad: 2.3, rightPad: 2.3, compactMaxH: 520, compactWidth: 1.1, compactWidthPx: 56 });
-
+export const HUD_SIDE = Object.freeze({
+  top: 0.9,
+  edge: 0.2,
+  leftPad: 2.3,
+  rightPad: 2.3,
+  compactMaxH: 520,
+  compactWidth: 1.1,
+  compactWidthPx: 56,
+});
 
 /**
  * CSS px of HUD along the top edge (top bar + bond strip) and the bottom edge of the viewport during prep — the own
@@ -142,19 +190,31 @@ export function hudBands(kind, size, opts) {
       if (hud && hud.bottom - oy > 0) safeBottom = Math.max(0, h - (hud.bottom - oy));
       corner = cornerBand(h, oy);
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   const bottom = folded
-    ? Math.max(safeBottom + rem * HUD_REM.shopTabTop + HUD_REM.shopTabBorderPx, corner || safeBottom + rem * HUD_REM.cornerTop)
+    ? Math.max(
+        safeBottom + rem * HUD_REM.shopTabTop + HUD_REM.shopTabBorderPx,
+        corner || safeBottom + rem * HUD_REM.cornerTop,
+      )
     : partial
-      // [ASSUMED] #692: CSS scales the whole bar to 70% around its bottom-right anchor (.2rem above the bottom).
-      ? Math.max(safeBottom + rem * 0.2 + (rem * (HUD_REM.shopBarTop - 0.2) + HUD_REM.shopBarBorderPx) * 0.7,
-        corner || safeBottom + rem * HUD_REM.cornerTop)
+      ? // [ASSUMED] #692: CSS scales the whole bar to 70% around its bottom-right anchor (.2rem above the bottom).
+        Math.max(
+          safeBottom + rem * 0.2 + (rem * (HUD_REM.shopBarTop - 0.2) + HUD_REM.shopBarBorderPx) * 0.7,
+          corner || safeBottom + rem * HUD_REM.cornerTop,
+        )
       : rem * HUD_REM.shopBarTop + HUD_REM.shopBarBorderPx;
   return {
     top: side
       ? Math.min(h * 0.4, Math.max(stripBottom, safeTop + rem * HUD_SIDE.top))
-      : Math.min(h * 0.4, Math.max(bondsBottom, safeTop + Math.max(rem * HUD_REM.bondStripBottom,
-        rem * HUD_REM.bondStripTop + HUD_REM.bondArrowPx))),
+      : Math.min(
+          h * 0.4,
+          Math.max(
+            bondsBottom,
+            safeTop + Math.max(rem * HUD_REM.bondStripBottom, rem * HUD_REM.bondStripTop + HUD_REM.bondArrowPx),
+          ),
+        ),
     bottom: Math.min(h * 0.4, bottom),
   };
 }
@@ -171,7 +231,9 @@ function cornerBand(h, oy = 0) {
   const btns = document.querySelectorAll('.gm__corner .gm__gear, .gm__corner .ewheel__btn');
   if (!btns || !btns.length) return 0;
   const root = document.documentElement;
-  const tap = root?.classList?.contains('sp-coarse') ? parseFloat(getComputedStyle(root).getPropertyValue('--tap-min')) || 0 : 0;
+  const tap = root?.classList?.contains('sp-coarse')
+    ? parseFloat(getComputedStyle(root).getPropertyValue('--tap-min')) || 0
+    : 0;
   let top = Infinity;
   for (const b of btns) {
     const r = b.getBoundingClientRect();
@@ -184,7 +246,9 @@ function renderPref() {
   try {
     const q = new URLSearchParams(globalThis.location?.search || '').get('render');
     if (q === 'fallback' || q === 'engine') return q;
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return globalThis.__SP_RENDER__ === 'fallback' ? 'fallback' : 'auto';
 }
 
@@ -211,7 +275,10 @@ function withTimeout(p, ms, what, signal) {
     signal?.addEventListener('abort', onAbort, { once: true });
     timer = setTimeout(() => finish(reject, new DOMException(`${what} timed out`, 'TimeoutError')), ms);
     // Keep a rejection handler attached even when cancellation wins before this promise settles.
-    Promise.resolve(p).then((value) => finish(resolve, value), (err) => finish(reject, err));
+    Promise.resolve(p).then(
+      (value) => finish(resolve, value),
+      (err) => finish(reject, err),
+    );
     if (signal?.aborted) onAbort();
   });
 }
@@ -230,11 +297,29 @@ export function guardView(view, kind) {
       if (typeof fn !== 'function') return name === 'on' ? () => {} : null;
       try {
         const out = fn.apply(view, args);
-        if (out && typeof out.then === 'function') out.catch((err) => { if (!warned.has(name)) { warned.add(name); console.warn(`[field] ${name} failed`, err); } });
-        if (name === 'on') return typeof out === 'function' ? out : () => { try { view.off?.(args[0], args[1]); } catch { /* ignore */ } };
+        if (out && typeof out.then === 'function')
+          out.catch((err) => {
+            if (!warned.has(name)) {
+              warned.add(name);
+              console.warn(`[field] ${name} failed`, err);
+            }
+          });
+        if (name === 'on')
+          return typeof out === 'function'
+            ? out
+            : () => {
+                try {
+                  view.off?.(args[0], args[1]);
+                } catch {
+                  /* ignore */
+                }
+              };
         return out;
       } catch (err) {
-        if (!warned.has(name)) { warned.add(name); console.warn(`[field] ${kind} view ${name} failed`, err); }
+        if (!warned.has(name)) {
+          warned.add(name);
+          console.warn(`[field] ${kind} view ${name} failed`, err);
+        }
         return name === 'on' ? () => {} : null;
       }
     };
@@ -257,9 +342,17 @@ export function seedAssets(store) {
   const give = (name, fn) => {
     if (typeof fn !== 'function') return;
     const now = data.getRaw(name);
-    if (now) { fn(now); return; }
+    if (now) {
+      fn(now);
+      return;
+    }
     // still loading (or failed): adopt it if it lands; a later success of the store's own fetch makes this a no-op
-    Promise.resolve(data.load(name)).then((m) => { if (m) fn(m); }, () => {});
+    Promise.resolve(data.load(name)).then(
+      (m) => {
+        if (m) fn(m);
+      },
+      () => {},
+    );
   };
   give('assets', store.seed?.bind(store));
   give('local', store.seedLocal?.bind(store));
@@ -275,18 +368,36 @@ export async function mountFieldView(host, { signal } = {}) {
   checkActive(signal);
   const pref = renderPref();
   let fallbackReason = 'explicit';
-  const opts = { data, assets: data.get('assets'), audio, settings: settingsStore.get(), padding: hudPadding, hud: hudBands };
+  const opts = {
+    data,
+    assets: data.get('assets'),
+    audio,
+    settings: settingsStore.get(),
+    padding: hudPadding,
+    hud: hudBands,
+  };
   if (pref !== 'fallback') {
     const controller = new AbortController();
     const onAbort = () => controller.abort(abortError(signal));
     signal?.addEventListener('abort', onAbort, { once: true });
     if (signal?.aborted) onAbort();
     let engineView = null;
-    const dispose = (view) => { try { view?.destroy?.(); } catch { /* ignore */ } };
+    const dispose = (view) => {
+      try {
+        view?.destroy?.();
+      } catch {
+        /* ignore */
+      }
+    };
     try {
       checkActive(controller.signal);
       // the shared asset store (public/js/assets.js) keeps its Spine cache across remounts (next match, reconnect)
-      const am = await withTimeout(import('../assets.js'), LOAD_TIMEOUT_MS, 'asset store import', controller.signal).catch(() => {
+      const am = await withTimeout(
+        import('../assets.js'),
+        LOAD_TIMEOUT_MS,
+        'asset store import',
+        controller.signal,
+      ).catch(() => {
         checkActive(controller.signal);
         return null;
       });
@@ -295,14 +406,22 @@ export async function mountFieldView(host, { signal } = {}) {
         opts.assets = am.assets;
         seedAssets(am.assets);
       }
-      const mod = await withTimeout(import('../render/app.js'), LOAD_TIMEOUT_MS, 'render engine import', controller.signal);
+      const mod = await withTimeout(
+        import('../render/app.js'),
+        LOAD_TIMEOUT_MS,
+        'render engine import',
+        controller.signal,
+      );
       checkActive(controller.signal);
       if (typeof mod?.createFieldView !== 'function') throw new Error('createFieldView missing');
       // A factory that ignores cancellation still belongs to this attempt when it eventually returns.
-      const pending = Promise.resolve(mod.createFieldView(host, { ...opts, signal: controller.signal })).then((view) => {
-        if (controller.signal.aborted) dispose(view); else engineView = view;
-        return view;
-      });
+      const pending = Promise.resolve(mod.createFieldView(host, { ...opts, signal: controller.signal })).then(
+        (view) => {
+          if (controller.signal.aborted) dispose(view);
+          else engineView = view;
+          return view;
+        },
+      );
       const view = await withTimeout(pending, LOAD_TIMEOUT_MS, 'createFieldView', controller.signal);
       checkActive(controller.signal);
       const missing = METHODS.filter((k) => typeof view?.[k] !== 'function');
@@ -319,7 +438,9 @@ export async function mountFieldView(host, { signal } = {}) {
     }
   }
   checkActive(signal);
-  return Object.assign(guardView(createFallbackView(host, { ...opts, assets: data.get('assets') }), 'fallback'), { fallbackReason });
+  return Object.assign(guardView(createFallbackView(host, { ...opts, assets: data.get('assets') }), 'fallback'), {
+    fallbackReason,
+  });
 }
 
 /**
@@ -333,7 +454,8 @@ export function useFieldView(hostRef) {
   const automaticRetries = useRef(0);
   const viewRef = useRef(null);
   useEffect(() => {
-    let dead = false, retrying = false;
+    let dead = false,
+      retrying = false;
     let retryTimer = null;
     const host = hostRef.current;
     if (!host) return undefined;
@@ -342,32 +464,58 @@ export function useFieldView(hostRef) {
     const retry = (automatic) => {
       const budget = automatic ? automaticRetries : retries;
       const limit = automatic ? RECOVERY_DELAYS_MS.length : EVENT_RETRY_LIMIT;
-      if (dead || retrying || viewRef.current?.kind !== 'fallback' || renderPref() === 'fallback'
-        || document.visibilityState !== 'visible' || globalThis.navigator?.onLine === false || budget.current >= limit) return;
-      retrying = true; budget.current++; setAttempt((n) => n + 1);
+      if (
+        dead ||
+        retrying ||
+        viewRef.current?.kind !== 'fallback' ||
+        renderPref() === 'fallback' ||
+        document.visibilityState !== 'visible' ||
+        globalThis.navigator?.onLine === false ||
+        budget.current >= limit
+      )
+        return;
+      retrying = true;
+      budget.current++;
+      setAttempt((n) => n + 1);
     };
     const onRetry = () => retry(false);
-    mountFieldView(host, { signal: controller.signal }).then((view) => {
-      if (dead) { view.destroy(); return; }
-      viewRef.current = view;
-      if (view.kind === 'engine') { retries.current = 0; automaticRetries.current = 0; }
-      // Preserve the upstream skin/identity initialization before the first board arrives.
-      view.setMe?.(store.get().me?.playerId || null);
-      view.setSkins?.(store.get().match?.public?.players);
-      globalThis.__SP_VIEW__ = view; // dev / E2E introspection (view.raw.stats?.())
-      setState({ view, kind: view.kind });
-      // A page reopened directly into a match has no pre-game time to warm its renderer. The shared imports/Pixi
-      // download can finish after the first 12 s timeout: recover without requiring a tab switch or window restore.
-      if (view.kind === 'fallback' && view.fallbackReason === 'timeout' && renderPref() !== 'fallback'
-        && automaticRetries.current < RECOVERY_DELAYS_MS.length) {
-        retryTimer = setTimeout(() => retry(true), RECOVERY_DELAYS_MS[automaticRetries.current]);
-      }
-    }, (err) => { if (!dead && !controller.signal.aborted) console.error('[field] mount failed', err); });
+    mountFieldView(host, { signal: controller.signal }).then(
+      (view) => {
+        if (dead) {
+          view.destroy();
+          return;
+        }
+        viewRef.current = view;
+        if (view.kind === 'engine') {
+          retries.current = 0;
+          automaticRetries.current = 0;
+        }
+        // Preserve the upstream skin/identity initialization before the first board arrives.
+        view.setMe?.(store.get().me?.playerId || null);
+        view.setSkins?.(store.get().match?.public?.players);
+        globalThis.__SP_VIEW__ = view; // dev / E2E introspection (view.raw.stats?.())
+        setState({ view, kind: view.kind });
+        // A page reopened directly into a match has no pre-game time to warm its renderer. The shared imports/Pixi
+        // download can finish after the first 12 s timeout: recover without requiring a tab switch or window restore.
+        if (
+          view.kind === 'fallback' &&
+          view.fallbackReason === 'timeout' &&
+          renderPref() !== 'fallback' &&
+          automaticRetries.current < RECOVERY_DELAYS_MS.length
+        ) {
+          retryTimer = setTimeout(() => retry(true), RECOVERY_DELAYS_MS[automaticRetries.current]);
+        }
+      },
+      (err) => {
+        if (!dead && !controller.signal.aborted) console.error('[field] mount failed', err);
+      },
+    );
     const unsub = settingsStore.subscribe((s) => viewRef.current?.setSettings?.(s));
     // room.skins is accepted in every phase: update the current field without restarting its battle runner.
     const unsubSkins = store.subscribe((s, prev) => {
       if (s.me?.playerId !== prev.me?.playerId) viewRef.current?.setMe?.(s.me?.playerId || null);
-      if (s.match?.public?.players !== prev.match?.public?.players) viewRef.current?.setSkins?.(s.match?.public?.players);
+      if (s.match?.public?.players !== prev.match?.public?.players)
+        viewRef.current?.setSkins?.(s.match?.public?.players);
     });
     const onResize = () => viewRef.current?.resize();
     // a theme change that flips the HUD layout moves no element's size: re-frame the camera for the new HUD bands

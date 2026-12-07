@@ -66,7 +66,10 @@ export function planUnite(m, results) {
     const r = results.get(ps.playerId);
     for (const l of r.leaked || []) {
       if (!l || l.counted === false) continue;
-      if (!m.gd.enemy(l.enemyKey)) { notReentered.set(ps.playerId, (notReentered.get(ps.playerId) || 0) + 1); continue; }
+      if (!m.gd.enemy(l.enemyKey)) {
+        notReentered.set(ps.playerId, (notReentered.get(ps.playerId) || 0) + 1);
+        continue;
+      }
       // kill bounties keep paying in 联防, and only on the card's own enemy. A split or summoned child
       // never carries bountyId / bountyCoins (spawnChildren). A leak that still has the card's id but is
       // some other enemy — a copy that did not go through spawnChildren — does not collect the card either
@@ -75,11 +78,20 @@ export function planUnite(m, results) {
       const bountyId = l.mods && l.mods.bountyId;
       const b = bountyId ? ps.bounties.find((x) => x.id === bountyId) : null;
       const card = b && b.card;
-      let bounty = card && card.payout !== 'perfect' && Number(card.coin) > 0 && l.enemyKey === card.enemyKey
-        ? { coins: Math.trunc(card.coin), ownerPlayerId: ps.playerId } : null;
+      let bounty =
+        card && card.payout !== 'perfect' && Number(card.coin) > 0 && l.enemyKey === card.enemyKey
+          ? { coins: Math.trunc(card.coin), ownerPlayerId: ps.playerId }
+          : null;
       const extra = !bountyId && l.mods ? Math.trunc(Number(l.mods.bountyCoins) || 0) : 0;
       if (!bounty && extra > 0) bounty = { coins: extra, ownerPlayerId: ps.playerId };
-      leaked.push({ enemyKey: l.enemyKey, mods: l.mods ? { ...l.mods } : null, lpr: l.lpr ?? 1, sourcePlayerId: ps.playerId, tag: l.tag ?? null, bounty });
+      leaked.push({
+        enemyKey: l.enemyKey,
+        mods: l.mods ? { ...l.mods } : null,
+        lpr: l.lpr ?? 1,
+        sourcePlayerId: ps.playerId,
+        tag: l.tag ?? null,
+        bounty,
+      });
     }
   }
   return { helpers, leakers, leaked, notReentered };
@@ -122,9 +134,21 @@ export function helperStats(m, ps, results) {
 export function helperOrder(m, perfects, results) {
   const st = new Map(perfects.map((ps) => [ps.playerId, helperStats(m, ps, results)]));
   const S = (ps) => st.get(ps.playerId);
-  const select = perfects.slice().sort((a, b) => S(b).units - S(a).units || (S(b).active - S(a).active) || S(b).standing - S(a).standing || a.seat - b.seat)
+  const select = perfects
+    .slice()
+    .sort(
+      (a, b) =>
+        S(b).units - S(a).units || S(b).active - S(a).active || S(b).standing - S(a).standing || a.seat - b.seat,
+    )
     .slice(0, m.gd.unite.maxHelpers);
-  return select.sort((a, b) => S(b).units - S(a).units || (S(b).active - S(a).active) || S(b).layers - S(a).layers || S(b).standing - S(a).standing || a.seat - b.seat);
+  return select.sort(
+    (a, b) =>
+      S(b).units - S(a).units ||
+      S(b).active - S(a).active ||
+      S(b).layers - S(a).layers ||
+      S(b).standing - S(a).standing ||
+      a.seat - b.seat,
+  );
 }
 
 /** Battle options for the unite field (without data/logger, added by the match). */
@@ -139,9 +163,15 @@ export function uniteBattleOpts(m, plan, timeLimit) {
       if (!u || u.uid == null) continue;
       const sp = Number.isFinite(u.sp) ? Math.max(0, u.sp) : 0;
       // a summon: its SP only ("召唤物仅修改技力"); one off the field at the end enters fresh [ASSUMED]
-      if (summonUids.has(u.uid)) { if (u.alive) carry.set(u.uid, { sp }); continue; }
+      if (summonUids.has(u.uid)) {
+        if (u.alive) carry.set(u.uid, { sp });
+        continue;
+      }
       // knocked out at the end of its own combat: 强制退场 right after the deployment (see header)
-      if (!u.alive) { carry.set(u.uid, { down: true }); continue; }
+      if (!u.alive) {
+        carry.set(u.uid, { down: true });
+        continue;
+      }
       // HP ratio and SP only: a skill still running at the end is not carried (unitsEnd `skillActive` stays unused —
       // community report #34, GitHub #82)
       carry.set(u.uid, { hpPct: Number.isFinite(u.hpPct) ? Math.max(0, Math.min(1, u.hpPct)) : 1, sp });

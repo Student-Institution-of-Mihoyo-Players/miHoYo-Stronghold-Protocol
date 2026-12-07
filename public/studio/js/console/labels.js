@@ -44,7 +44,9 @@ export function lockedModuleLabel(backups, charId, uniEquipId) {
   if (named && typeof named.name === 'string' && named.name) return named.name;
   const forms = unit.forms && typeof unit.forms === 'object' ? unit.forms : {};
   for (const form of Object.values(forms)) {
-    const hit = (form?.modules || []).find((m) => m && m.uniEquipId === uniEquipId && typeof m.name === 'string' && m.name);
+    const hit = (form?.modules || []).find(
+      (m) => m && m.uniEquipId === uniEquipId && typeof m.name === 'string' && m.name,
+    );
     if (hit) return hit.name;
   }
   return '';
@@ -52,7 +54,7 @@ export function lockedModuleLabel(backups, charId, uniEquipId) {
 
 /** A mode record's name as the data overlay left it (lobby difficulty names are the same strings). */
 export function modeOptionLabel(mode, id) {
-  const name = typeof mode?.name === 'string' && mode.name ? mode.name : (id || '');
+  const name = typeof mode?.name === 'string' && mode.name ? mode.name : id || '';
   return `${name} · ${id || ''}`;
 }
 
@@ -72,7 +74,7 @@ export function moduleOptionName(mod) {
 
 /** Device checkbox text. `device.name` is the stage record's name after the data overlay. */
 export function deviceOptionName(device) {
-  const name = typeof device?.name === 'string' && device.name ? device.name : (device?.key || '');
+  const name = typeof device?.name === 'string' && device.name ? device.name : device?.key || '';
   return `${name} · ${devicePos(device?.pos)} · ${device?.alias || ''}`;
 }
 
@@ -81,7 +83,9 @@ export function tokenRemaining(slot, units) {
   const count = Number(slot?.count);
   const owner = slot?.ownerUid;
   const id = slot?.tokenId;
-  const placed = (Array.isArray(units) ? units : []).filter((u) => u && u.kind === 'token' && u.ownerUid === owner && u.tokenId === id).length;
+  const placed = (Array.isArray(units) ? units : []).filter(
+    (u) => u && u.kind === 'token' && u.ownerUid === owner && u.tokenId === id,
+  ).length;
   const left = (Number.isFinite(count) ? count : 0) - placed;
   return left > 0 ? left : 0;
 }

@@ -44,9 +44,10 @@ export const ROW_KEY = Object.freeze({ blocks: 0, devices: 0.01, surface: 0.02 }
 /** Gate / objective boxes (low tiles) of row `row`: after the row's blocks, before units standing in the box. */
 export const boxDepthKey = (cam, row) => -cam.depthOf(0, row + 0.45, 0) * 100;
 
-const ROWS = 19, COLS = 21;
-const PLAYABLE_DIST = 2;         // margin tiles farther than this from a playable tile are not drawn
-const CLIFF_DEPTH = 0.62;        // how far the island's edge faces go down to the ground plane (tiles)
+const ROWS = 19,
+  COLS = 21;
+const PLAYABLE_DIST = 2; // margin tiles farther than this from a playable tile are not drawn
+const CLIFF_DEPTH = 0.62; // how far the island's edge faces go down to the ground plane (tiles)
 /** Brightness of the board meshes (vertex colour above 1 lifts the mid-grey board art a little). */
 const EXPOSURE = 1.12;
 /** Ground plane extent (world tiles) and cell size; contact shadows are baked per vertex. */
@@ -89,8 +90,14 @@ const HL_STYLES = {
 };
 
 const SIDE_MAT = {
-  wall: 'wallSide', forbid: 'forbidSide', forbid2: 'forbidSide', sep: 'sepSide', hand: 'benchSide', temp: 'benchSideTemp',
-  fence: 'fenceSide', margin: 'forbidSide',
+  wall: 'wallSide',
+  forbid: 'forbidSide',
+  forbid2: 'forbidSide',
+  sep: 'sepSide',
+  hand: 'benchSide',
+  temp: 'benchSideTemp',
+  fence: 'fenceSide',
+  margin: 'forbidSide',
 };
 
 /**
@@ -111,47 +118,71 @@ export function parseStage(stage, band = [0, ROWS - 1], field = [0, 13]) {
       const def = GLYPH[g];
       const inBand = r >= band[0] && r <= band[1];
       const scenery = r < field[0] || r > field[1];
-      row.push({ r, c, glyph: g, mat: def.mat, hClass: def.h, h: def.h ? TILE_H[def.h] : 0, playable: inBand && !scenery && g !== '#' && g !== 'X', inBand, scenery, dist: 0, alpha: 1, drawn: true, focus: true });
+      row.push({
+        r,
+        c,
+        glyph: g,
+        mat: def.mat,
+        hClass: def.h,
+        h: def.h ? TILE_H[def.h] : 0,
+        playable: inBand && !scenery && g !== '#' && g !== 'X',
+        inBand,
+        scenery,
+        dist: 0,
+        alpha: 1,
+        drawn: true,
+        focus: true,
+      });
     }
     grid.push(row);
   }
   // the enemy preview pen's floor (enemy_place_rect) is the glass hatch of the official pen, row 16 included
   const pen = parsePenRect(stage?.config?.enemy_place_rect) || PEN_RECT;
-  for (let r = pen.r0; r <= pen.r1; r++) for (let c = pen.c0; c <= pen.c1; c++) {
-    const t = grid[r]?.[c];
-    if (t && (t.glyph === 'f' || t.glyph === 'p')) t.mat = 'penGlass';
-  }
+  for (let r = pen.r0; r <= pen.r1; r++)
+    for (let c = pen.c0; c <= pen.c1; c++) {
+      const t = grid[r]?.[c];
+      if (t && (t.glyph === 'f' || t.glyph === 'p')) t.mat = 'penGlass';
+    }
   // distance (Chebyshev) to the nearest playable tile → fade / skip the margin
   const INF = 99;
   for (const row of grid) for (const t of row) t.dist = t.playable ? 0 : INF;
   for (let pass = 0; pass < PLAYABLE_DIST + 1; pass++) {
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const t = grid[r][c];
-      if (t.dist === 0) continue;
-      let best = t.dist;
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        const n = grid[r + dr]?.[c + dc];
-        if (n && n.dist + 1 < best) best = n.dist + 1;
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        const t = grid[r][c];
+        if (t.dist === 0) continue;
+        let best = t.dist;
+        for (let dr = -1; dr <= 1; dr++)
+          for (let dc = -1; dc <= 1; dc++) {
+            const n = grid[r + dr]?.[c + dc];
+            if (n && n.dist + 1 < best) best = n.dist + 1;
+          }
+        t.dist = best;
       }
-      t.dist = best;
+  }
+  for (const row of grid)
+    for (const t of row) {
+      t.drawn = t.inBand && (t.dist <= PLAYABLE_DIST || (t.scenery && t.glyph !== '#'));
+      t.alpha = t.dist === 0 ? 1 : t.dist === 1 ? 0.92 : 0.5;
+      if (t.glyph === '#' && t.dist >= 2) t.mat = 'margin';
     }
-  }
-  for (const row of grid) for (const t of row) {
-    t.drawn = t.inBand && (t.dist <= PLAYABLE_DIST || (t.scenery && t.glyph !== '#'));
-    t.alpha = t.dist === 0 ? 1 : t.dist === 1 ? 0.92 : 0.5;
-    if (t.glyph === '#' && t.dist >= 2) t.mat = 'margin';
-  }
   // high-ground plates: frame piece by connectivity (texture top = the tile's far edge)
-  const wall = (r, c) => { const n = grid[r]?.[c]; return !!n && n.drawn && n.glyph === 'h'; };
-  for (const row of grid) for (const t of row) {
-    if (t.glyph !== 'h' || !t.drawn) continue;
-    const L = wall(t.r, t.c - 1), Rt = wall(t.r, t.c + 1);
-    if (L || Rt) t.top = L && Rt ? 'wallM' : Rt ? 'wallL' : 'wallR';
-    else {
-      const near = wall(t.r - 1, t.c), far = wall(t.r + 1, t.c);
-      t.top = near && far ? 'wallVM' : far ? 'wallB' : near ? 'wallT' : 'wall';
+  const wall = (r, c) => {
+    const n = grid[r]?.[c];
+    return !!n && n.drawn && n.glyph === 'h';
+  };
+  for (const row of grid)
+    for (const t of row) {
+      if (t.glyph !== 'h' || !t.drawn) continue;
+      const L = wall(t.r, t.c - 1),
+        Rt = wall(t.r, t.c + 1);
+      if (L || Rt) t.top = L && Rt ? 'wallM' : Rt ? 'wallL' : 'wallR';
+      else {
+        const near = wall(t.r - 1, t.c),
+          far = wall(t.r + 1, t.c);
+        t.top = near && far ? 'wallVM' : far ? 'wallB' : near ? 'wallT' : 'wall';
+      }
     }
-  }
   return grid;
 }
 
@@ -165,11 +196,15 @@ const STRIPE_STEP = 0.2;
  */
 export function stripeSegments(r, c, inset = 0.05, step = STRIPE_STEP) {
   const a = 0.5 - inset;
-  const x0 = c - a, x1 = c + a, y0 = r - a, y1 = r + a;
+  const x0 = c - a,
+    x1 = c + a,
+    y0 = r - a,
+    y1 = r + a;
   const out = [];
-  for (let d = (x0 - y1) + step / 2; d < x1 - y0; d += step) {
+  for (let d = x0 - y1 + step / 2; d < x1 - y0; d += step) {
     // points of x − y = d inside the square: x from max(x0, y0 + d) to min(x1, y1 + d)
-    const xa = Math.max(x0, y0 + d), xb = Math.min(x1, y1 + d);
+    const xa = Math.max(x0, y0 + d),
+      xb = Math.min(x1, y1 + d);
     if (xb - xa > 1e-4) out.push([xa, xa - d, xb, xb - d]);
   }
   return out;
@@ -189,19 +224,34 @@ function variantMat(t) {
   if (t.top) return t.top;
   const h = hash2(t.r, t.c) % 7;
   switch (t.mat) {
-    case 'road': return h < 3 ? 'road' : h < 5 ? 'road2' : 'road3';
-    case 'roadN': return h < 4 ? 'roadN' : 'roadN2';
-    case 'floor': return h < 4 ? 'floor' : 'floor2';
-    case 'forbid': return h < 4 ? 'forbid' : 'forbid2';
+    case 'road':
+      return h < 3 ? 'road' : h < 5 ? 'road2' : 'road3';
+    case 'roadN':
+      return h < 4 ? 'roadN' : 'roadN2';
+    case 'floor':
+      return h < 4 ? 'floor' : 'floor2';
+    case 'forbid':
+      return h < 4 ? 'forbid' : 'forbid2';
     // 活性源石: the same material twice (the second mirrored), so a field of it does not repeat one pattern
     // (textures.js originiumOverlay — the palette and recipe match the 3D board's shader, GitHub #184)
-    case 'infection': return h < 4 ? 'infection' : 'infection2';
-    default: return t.mat;
+    case 'infection':
+      return h < 4 ? 'infection' : 'infection2';
+    default:
+      return t.mat;
   }
 }
 
 /** Device roles we draw, and whether they stand on the tile as a 3D prop. */
-const DEVICE_ROLES = new Set(['crate', 'platform', 'mound', 'blower', 'turret', 'waterPlatform', 'bush', 'sealedFloor']);
+const DEVICE_ROLES = new Set([
+  'crate',
+  'platform',
+  'mound',
+  'blower',
+  'turret',
+  'waterPlatform',
+  'bush',
+  'sealedFloor',
+]);
 /** Textured box props: role → { size (tiles), height, top / side materials }. */
 export const DEVICE_BOX = Object.freeze({
   crate: { size: 0.84, height: 0.74, top: 'crateTop', side: 'crateSide' },
@@ -237,37 +287,37 @@ export class TileField {
     this.stage = null;
     this.grid = parseStage(null);
     this.quads = [];
-    this.mesh = null;              // ground mesh (low tops + cliffs)
-    this.meshes = [];              // every mesh record { quads, row, buffers…, mesh }
-    this.rowMeshes = new Map();    // block row → mesh record (in the unit layer)
-    this.rowSurfaces = new Map();  // block row → Container for things on its raised tops
+    this.mesh = null; // ground mesh (low tops + cliffs)
+    this.meshes = []; // every mesh record { quads, row, buffers…, mesh }
+    this.rowMeshes = new Map(); // block row → mesh record (in the unit layer)
+    this.rowSurfaces = new Map(); // block row → Container for things on its raised tops
     this.shader = null;
-    this.plane = null;             // backdrop ground plane mesh record
+    this.plane = null; // backdrop ground plane mesh record
     this.planeShader = null;
     this.hlGfx = new P.Graphics();
-    this.boxes = [];               // gate / objective wire boxes { r, c, gate, g } (in the unit layer)
+    this.boxes = []; // gate / objective wire boxes { r, c, gate, g } (in the unit layer)
     this.flowGfx = new P.Graphics();
     this.flowGfx.blendMode = P.BLEND_MODES.ADD;
     layers.overlay.addChild(this.hlGfx, this.flowGfx);
     this.animLayer = new P.Container();
     layers.anim.addChild(this.animLayer);
-    this.highlights = new Map();   // group → { tiles: [[r,c]], style }
-    this.devices = [];             // Graphics props { dev, gfx, row, col, role } (mounds, bushes)
-    this.devBoxes = [];            // textured box props (in the row meshes) { dev, row, col, role }
-    this.blowers = [];             // { dev, row, col, dir } airflow sources
-    this.animSprites = [];         // { sprite, r, c, kind, phase }
+    this.highlights = new Map(); // group → { tiles: [[r,c]], style }
+    this.devices = []; // Graphics props { dev, gfx, row, col, role } (mounds, bushes)
+    this.devBoxes = []; // textured box props (in the row meshes) { dev, row, col, role }
+    this.blowers = []; // { dev, row, col, dir } airflow sources
+    this.animSprites = []; // { sprite, r, c, kind, phase }
     this.battleRect = null;
     this.cam = null;
     this.camVersion = -1;
     this.time = 0;
-    this.flashes = [];             // objective leak flashes { r, c, t }
+    this.flashes = []; // objective leak flashes { r, c, t }
     this._p = { x: 0, y: 0, s: 0, depth: 0 };
     this.levels = [0];
     this.band = [0, ROWS - 1];
     this.field = [0, 13];
     this.focus = null;
-    this.boxMeshes = new Set();    // live BoxMesh instances (re-textured on art swaps)
-    this.external = false;         // true: the 3D board layer draws the board (see header)
+    this.boxMeshes = new Set(); // live BoxMesh instances (re-textured on art swaps)
+    this.external = false; // true: the 3D board layer draws the board (see header)
   }
 
   /** Let an external (3D) board layer draw the board: only highlights / airflow / grid queries stay here. */
@@ -283,7 +333,11 @@ export class TileField {
   _freeBoard() {
     for (const m of this.meshes) m.mesh.destroy({ children: true });
     for (const s of this.rowSurfaces.values()) this._freeSurface(s);
-    this.meshes = []; this.rowMeshes = new Map(); this.rowSurfaces = new Map(); this.mesh = null; this.plane = null;
+    this.meshes = [];
+    this.rowMeshes = new Map();
+    this.rowSurfaces = new Map();
+    this.mesh = null;
+    this.plane = null;
     for (const d of this.devices) d.gfx.destroy();
     this.devices = [];
     for (const a of this.animSprites) a.sprite.destroy();
@@ -301,7 +355,11 @@ export class TileField {
     const b = Array.isArray(band) ? [Math.max(0, band[0] | 0), Math.min(ROWS - 1, band[1] | 0)] : [0, ROWS - 1];
     const fb = Array.isArray(field) ? [field[0] | 0, field[1] | 0] : [b[0], Math.min(b[1], 13)];
     const f = focus ? { r0: focus.r0, r1: focus.r1, c0: focus.c0, c1: focus.c1 } : null;
-    const same = b[0] === this.band[0] && b[1] === this.band[1] && fb[0] === this.field[0] && fb[1] === this.field[1] &&
+    const same =
+      b[0] === this.band[0] &&
+      b[1] === this.band[1] &&
+      fb[0] === this.field[0] &&
+      fb[1] === this.field[1] &&
       JSON.stringify(f) === JSON.stringify(this.focus);
     this.band = b;
     this.field = fb;
@@ -319,14 +377,20 @@ export class TileField {
     this.art = next;
     this.atlas = tileAtlas(next);
     if (this.shader) this.shader.uniforms.uSampler = this.atlas.texture;
-    if (this.planeShader) this.planeShader.uniforms.uSampler = groundTexture(next?.images?.BG || null, next?.tiles?.backdrop?.crop);
+    if (this.planeShader)
+      this.planeShader.uniforms.uSampler = groundTexture(next?.images?.BG || null, next?.tiles?.backdrop?.crop);
     for (const b of this.boxMeshes) b.retexture();
     if (this.stage) this._rebuild();
   }
 
   /** Tile info (always an object; off-grid → forbidden). */
-  tile(r, c) { return this.grid[r]?.[c] || { r, c, glyph: '#', mat: 'forbid', h: 0, playable: false, drawn: false }; }
-  heightAt(r, c) { const t = this.grid[r]?.[c]; return t && t.drawn ? t.h + (t.devH || 0) : 0; }
+  tile(r, c) {
+    return this.grid[r]?.[c] || { r, c, glyph: '#', mat: 'forbid', h: 0, playable: false, drawn: false };
+  }
+  heightAt(r, c) {
+    const t = this.grid[r]?.[c];
+    return t && t.drawn ? t.h + (t.devH || 0) : 0;
+  }
 
   setStage(stage) {
     this.stage = stage || null;
@@ -337,9 +401,10 @@ export class TileField {
     const stage = this.stage;
     this.grid = parseStage(stage, this.band, this.field);
     const F = this.focus;
-    for (const row of this.grid) for (const t of row) {
-      t.focus = !F || (t.r >= F.r0 && t.r <= F.r1 && t.c >= F.c0 && t.c <= F.c1);
-    }
+    for (const row of this.grid)
+      for (const t of row) {
+        t.focus = !F || (t.r >= F.r0 && t.r <= F.r1 && t.c >= F.c0 && t.c <= F.c1);
+      }
     // raised device tops (active platforms / mounds) change the standing height of their tile
     for (const d of this._stageDevices()) {
       const t = this.grid[d.pos[0]]?.[d.pos[1]];
@@ -394,7 +459,11 @@ export class TileField {
       if (!d.visible) continue;
       const spec = DEVICE_BOX[d.role];
       const z0 = this.tile(d.row, d.col).h;
-      boxQuads(quads, uv, d.col, d.row, z0, spec.size, spec.height, spec.top, spec.side, { row: d.row, col: d.col, rot: d.role === 'blower' ? DIR_ROT[d.dir] ?? 0 : 0 });
+      boxQuads(quads, uv, d.col, d.row, z0, spec.size, spec.height, spec.top, spec.side, {
+        row: d.row,
+        col: d.col,
+        rot: d.role === 'blower' ? (DIR_ROT[d.dir] ?? 0) : 0,
+      });
     }
     this.quads = quads;
   }
@@ -402,7 +471,16 @@ export class TileField {
   _makeMesh(quads, row, shader, noSort = false) {
     const P = this.P;
     const n = quads.length;
-    const m = { quads, row, noSort, pos: new Float32Array(n * 8), uvq: new Float32Array(n * 12), col: new Float32Array(n * 16), idx: new Uint16Array(n * 6), order: new Array(n) };
+    const m = {
+      quads,
+      row,
+      noSort,
+      pos: new Float32Array(n * 8),
+      uvq: new Float32Array(n * 12),
+      col: new Float32Array(n * 16),
+      idx: new Uint16Array(n * 6),
+      order: new Array(n),
+    };
     m.posBuf = new P.Buffer(m.pos, false, false);
     m.uvqBuf = new P.Buffer(m.uvq, false, false);
     m.colBuf = new P.Buffer(m.col, false, false);
@@ -426,7 +504,11 @@ export class TileField {
     this.mesh = null;
     const { ground, rows } = splitQuadGroups(this.quads);
     if (!this.shader) this.shader = P.Shader.from(VERT, FRAG, { uSampler: this.atlas.texture, uAlpha: 1 });
-    if (!this.planeShader) this.planeShader = P.Shader.from(VERT, FRAG, { uSampler: groundTexture(this.art?.images?.BG || null, this.art?.tiles?.backdrop?.crop), uAlpha: 1 });
+    if (!this.planeShader)
+      this.planeShader = P.Shader.from(VERT, FRAG, {
+        uSampler: groundTexture(this.art?.images?.BG || null, this.art?.tiles?.backdrop?.crop),
+        uAlpha: 1,
+      });
     // backdrop ground plane (under everything)
     const plane = buildPlaneQuads(this.grid, this.art?.tiles?.backdrop?.tilesPerRepeat || 8);
     this.plane = this._makeMesh(plane, null, this.planeShader, true);
@@ -466,7 +548,9 @@ export class TileField {
 
   _freeSurface(s) {
     // children belong to their owners (unit shadows, fx rings…): hand them back to the ground layers
-    for (const ch of [...s.children]) { if (ch !== s._hl) this.layers.overlay.addChild(ch); }
+    for (const ch of [...s.children]) {
+      if (ch !== s._hl) this.layers.overlay.addChild(ch);
+    }
     s.destroy({ children: true });
   }
 
@@ -474,9 +558,12 @@ export class TileField {
   _light(cam) {
     const F = this.focus || { r0: 9, r1: 12, c0: 0, c1: 10 };
     return {
-      fogNear: cam.dist * 0.75, fogFar: cam.dist * 1.7,
-      lcx: (F.c0 + F.c1) / 2, lcy: (F.r0 + F.r1) / 2,
-      lrx: Math.max(3, (F.c1 - F.c0) / 2 + 2.5), lry: Math.max(2.5, (F.r1 - F.r0) / 2 + 2.5),
+      fogNear: cam.dist * 0.75,
+      fogFar: cam.dist * 1.7,
+      lcx: (F.c0 + F.c1) / 2,
+      lcy: (F.r0 + F.r1) / 2,
+      lrx: Math.max(3, (F.c1 - F.c0) / 2 + 2.5),
+      lry: Math.max(2.5, (F.r1 - F.r0) / 2 + 2.5),
     };
   }
 
@@ -515,13 +602,15 @@ export class TileField {
    * diagonal stripes over the fill (the official striped range tiles; drawn under the units like every highlight).
    */
   setHighlights(tiles, style = 'range', group, opts) {
-    let st = typeof style === 'object' && style ? { ...HL_STYLES.range, ...style } : (HL_STYLES[style] || HL_STYLES.range);
+    let st =
+      typeof style === 'object' && style ? { ...HL_STYLES.range, ...style } : HL_STYLES[style] || HL_STYLES.range;
     if (opts && opts.stripes) st = { ...st, stripes: true };
     const key = group || (typeof style === 'object' && style?.group) || (typeof style === 'string' ? style : 'custom');
     const list = [];
     if (Array.isArray(tiles)) {
       for (const t of tiles) {
-        const r = Array.isArray(t) ? t[0] : t?.row, c = Array.isArray(t) ? t[1] : t?.col;
+        const r = Array.isArray(t) ? t[0] : t?.row,
+          c = Array.isArray(t) ? t[1] : t?.col;
         if (Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < ROWS && c >= 0 && c < COLS) list.push([r, c]);
       }
     }
@@ -531,7 +620,8 @@ export class TileField {
   }
 
   clearHighlights(group) {
-    if (group) this.highlights.delete(group); else this.highlights.clear();
+    if (group) this.highlights.delete(group);
+    else this.highlights.clear();
     this._drawHighlights();
   }
 
@@ -550,16 +640,29 @@ export class TileField {
           // on a raised top: drawn with that block row (after the blocks, under the units standing there)
           const s = this.surfaceLayer(r);
           if (s) {
-            if (!s._hl) { s._hl = new this.P.Graphics(); s.addChildAt(s._hl, 0); }
+            if (!s._hl) {
+              s._hl = new this.P.Graphics();
+              s.addChildAt(s._hl, 0);
+            }
             g = s._hl;
           }
         }
         const z = h + 0.012;
-        const cs = [c - 0.5 + inset, r + 0.5 - inset, c + 0.5 - inset, r + 0.5 - inset, c + 0.5 - inset, r - 0.5 + inset, c - 0.5 + inset, r - 0.5 + inset];
+        const cs = [
+          c - 0.5 + inset,
+          r + 0.5 - inset,
+          c + 0.5 - inset,
+          r + 0.5 - inset,
+          c + 0.5 - inset,
+          r - 0.5 + inset,
+          c - 0.5 + inset,
+          r - 0.5 + inset,
+        ];
         const pts = new Array(8); // Graphics keeps a reference to the polygon's points: never reuse this array
         for (let k = 0; k < 4; k++) {
           cam.project(cs[k * 2], cs[k * 2 + 1], z, p);
-          pts[k * 2] = p.x; pts[k * 2 + 1] = p.y;
+          pts[k * 2] = p.x;
+          pts[k * 2 + 1] = p.y;
         }
         const sc = cam.scaleAt(c, r, z);
         const lw = Math.max(1.5, sc * 0.035);
@@ -581,14 +684,27 @@ export class TileField {
     this.blowers = [];
     const P = this.P;
     for (const dev of this._stageDevices()) {
-      const row = dev.pos[0], col = dev.pos[1];
+      const row = dev.pos[0],
+        col = dev.pos[1];
       if (dev.role === 'blower') this.blowers.push({ dev, row, col, dir: dev.dir || 'UP', visible: true });
-      if (DEVICE_BOX[dev.role]) { this.devBoxes.push({ dev, row, col, role: dev.role, dir: dev.dir || 'UP', visible: true }); continue; }
+      if (DEVICE_BOX[dev.role]) {
+        this.devBoxes.push({ dev, row, col, role: dev.role, dir: dev.dir || 'UP', visible: true });
+        continue;
+      }
       if (this.external) continue; // mounds / bushes are 3D props then
       const gfx = new P.Graphics();
       gfx.sortableChildren = false;
       this.layers.props.addChild(gfx);
-      this.devices.push({ dev, gfx, row, col, role: dev.role, dir: dev.dir || 'UP', seed: hash2(row, col), visible: true });
+      this.devices.push({
+        dev,
+        gfx,
+        row,
+        col,
+        role: dev.role,
+        dir: dev.dir || 'UP',
+        seed: hash2(row, col),
+        visible: true,
+      });
     }
     this._applyBattleRect();
   }
@@ -611,7 +727,10 @@ export class TileField {
     const R = this.battleRect;
     const inside = (d) => !!R && d.row >= R.r0 && d.row <= R.r1 && d.col >= R.c0 && d.col <= R.c1;
     for (const d of this.devBoxes) d.visible = !(inside(d) && (d.role === 'crate' || d.role === 'turret'));
-    for (const d of this.devices) { d.visible = true; d.gfx.visible = true; }
+    for (const d of this.devices) {
+      d.visible = true;
+      d.gfx.visible = true;
+    }
   }
 
   _placeDevices() {
@@ -623,9 +742,14 @@ export class TileField {
       const z0 = this.tile(d.row, d.col).h;
       g.zIndex = rowDepthKey(cam, d.row) + ROW_KEY.devices;
       switch (d.role) {
-        case 'mound': drawMound(g, cam, d.col, d.row, z0, d.seed); break;
-        case 'bush': drawBush(g, cam, d.col, d.row, z0, d.seed); break;
-        default: break;
+        case 'mound':
+          drawMound(g, cam, d.col, d.row, z0, d.seed);
+          break;
+        case 'bush':
+          drawBush(g, cam, d.col, d.row, z0, d.seed);
+          break;
+        default:
+          break;
       }
     }
   }
@@ -638,31 +762,59 @@ export class TileField {
     const P = this.P;
     const fx = fxAtlas();
     const R = rng(4242);
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const t = this.grid[r][c];
-      if (!t.drawn || t.scenery || r >= 13) continue;
-      const add = (kind, tex, blend, tint, n = 1) => {
-        for (let i = 0; i < n; i++) {
-          const s = new P.Sprite(fx.tex[tex]);
-          s.anchor.set(0.5);
-          s.blendMode = blend;
-          s.tint = tint;
-          this.animLayer.addChild(s);
-          this.animSprites.push({ sprite: s, r, c, kind, phase: R() * Math.PI * 2, ox: (R() - 0.5) * 0.5, oy: (R() - 0.5) * 0.5, sp: 0.6 + R() * 0.8 });
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        const t = this.grid[r][c];
+        if (!t.drawn || t.scenery || r >= 13) continue;
+        const add = (kind, tex, blend, tint, n = 1) => {
+          for (let i = 0; i < n; i++) {
+            const s = new P.Sprite(fx.tex[tex]);
+            s.anchor.set(0.5);
+            s.blendMode = blend;
+            s.tint = tint;
+            this.animLayer.addChild(s);
+            this.animSprites.push({
+              sprite: s,
+              r,
+              c,
+              kind,
+              phase: R() * Math.PI * 2,
+              ox: (R() - 0.5) * 0.5,
+              oy: (R() - 0.5) * 0.5,
+              sp: 0.6 + R() * 0.8,
+            });
+          }
+        };
+        switch (t.glyph) {
+          case 'w':
+            add('infect', 'glow', P.BLEND_MODES.ADD, 0xff454e, 1);
+            break;
+          case 'g':
+            add('smog', 'smoke', P.BLEND_MODES.NORMAL, 0xb8c4c0, 2);
+            break;
+          case 'd':
+            add('sea', 'soft', P.BLEND_MODES.ADD, 0x5fe0ff, 1);
+            break;
+          case 'i':
+            add('infect', 'glow', P.BLEND_MODES.ADD, ORIGINIUM.glow, 1);
+            break;
+          case 'm':
+            add('mire', 'dot', P.BLEND_MODES.ADD, 0xc8d890, 2);
+            break;
+          case 'I':
+          case 'O':
+            add('tel', 'ring', P.BLEND_MODES.ADD, 0xb36bff, 1);
+            break;
+          case 'S':
+            if (r <= 12) add('gateGlow', 'glow', P.BLEND_MODES.ADD, COLORS.gateRed, 1);
+            break;
+          case 'E':
+            if (r <= 12) add('objGlow', 'glow', P.BLEND_MODES.ADD, COLORS.objBlue, 1);
+            break;
+          default:
+            break;
         }
-      };
-      switch (t.glyph) {
-        case 'w': add('infect', 'glow', P.BLEND_MODES.ADD, 0xff454e, 1); break;
-        case 'g': add('smog', 'smoke', P.BLEND_MODES.NORMAL, 0xb8c4c0, 2); break;
-        case 'd': add('sea', 'soft', P.BLEND_MODES.ADD, 0x5fe0ff, 1); break;
-        case 'i': add('infect', 'glow', P.BLEND_MODES.ADD, ORIGINIUM.glow, 1); break;
-        case 'm': add('mire', 'dot', P.BLEND_MODES.ADD, 0xc8d890, 2); break;
-        case 'I': case 'O': add('tel', 'ring', P.BLEND_MODES.ADD, 0xb36bff, 1); break;
-        case 'S': if (r <= 12) add('gateGlow', 'glow', P.BLEND_MODES.ADD, COLORS.gateRed, 1); break;
-        case 'E': if (r <= 12) add('objGlow', 'glow', P.BLEND_MODES.ADD, COLORS.objBlue, 1); break;
-        default: break;
       }
-    }
   }
 
   _placeAnim() {
@@ -671,8 +823,15 @@ export class TileField {
     const p = this._p;
     for (const a of this.animSprites) {
       const z = this.tile(a.r, a.c).h + 0.02;
-      cam.project(a.c + (a.kind === 'smog' || a.kind === 'mire' ? a.ox : 0), a.r + (a.kind === 'smog' || a.kind === 'mire' ? a.oy : 0), z, p);
-      a.x = p.x; a.y = p.y; a.s = p.s;
+      cam.project(
+        a.c + (a.kind === 'smog' || a.kind === 'mire' ? a.ox : 0),
+        a.r + (a.kind === 'smog' || a.kind === 'mire' ? a.oy : 0),
+        z,
+        p,
+      );
+      a.x = p.x;
+      a.y = p.y;
+      a.s = p.s;
       a.sprite.position.set(p.x, p.y);
     }
   }
@@ -688,7 +847,8 @@ export class TileField {
     this.time += dt;
     const t = this.time;
     for (const a of this.animSprites) {
-      const s = a.sprite, px = a.s || 40;
+      const s = a.sprite,
+        px = a.s || 40;
       switch (a.kind) {
         case 'smog': {
           const k = (t * 0.25 * a.sp + a.phase) % 1;
@@ -697,21 +857,41 @@ export class TileField {
           s.alpha = 0.55 * Math.sin(k * Math.PI);
           break;
         }
-        case 'sea': s.scale.set(px / 128 * 1.05, px / 128 * 0.62); s.alpha = 0.1 + 0.08 * Math.sin(t * 1.6 + a.phase); break;
-        case 'infect': s.scale.set(px / 128 * 1.2, px / 128 * 0.75); s.alpha = 0.22 + 0.16 * Math.sin(t * 2.2 + a.phase); break;
+        case 'sea':
+          s.scale.set((px / 128) * 1.05, (px / 128) * 0.62);
+          s.alpha = 0.1 + 0.08 * Math.sin(t * 1.6 + a.phase);
+          break;
+        case 'infect':
+          s.scale.set((px / 128) * 1.2, (px / 128) * 0.75);
+          s.alpha = 0.22 + 0.16 * Math.sin(t * 2.2 + a.phase);
+          break;
         case 'mire': {
           const k = (t * 0.6 * a.sp + a.phase) % 1;
-          s.scale.set(px / 32 * 0.12 * (0.4 + k));
+          s.scale.set((px / 32) * 0.12 * (0.4 + k));
           s.alpha = 0.6 * (1 - k);
           break;
         }
-        case 'tel': s.scale.set(px / 128 * 0.9, px / 128 * 0.55); s.alpha = 0.35 + 0.25 * Math.sin(t * 2 + a.phase); s.rotation = 0; break;
-        case 'gateGlow': s.scale.set(px / 128 * 2.1, px / 128 * 1.2); s.alpha = 0.3 + 0.15 * Math.sin(t * 3.2 + a.phase); break;
-        case 'objGlow': s.scale.set(px / 128 * 2.0, px / 128 * 1.15); s.alpha = 0.28 + 0.1 * Math.sin(t * 2 + a.phase); break;
-        default: break;
+        case 'tel':
+          s.scale.set((px / 128) * 0.9, (px / 128) * 0.55);
+          s.alpha = 0.35 + 0.25 * Math.sin(t * 2 + a.phase);
+          s.rotation = 0;
+          break;
+        case 'gateGlow':
+          s.scale.set((px / 128) * 2.1, (px / 128) * 1.2);
+          s.alpha = 0.3 + 0.15 * Math.sin(t * 3.2 + a.phase);
+          break;
+        case 'objGlow':
+          s.scale.set((px / 128) * 2.0, (px / 128) * 1.15);
+          s.alpha = 0.28 + 0.1 * Math.sin(t * 2 + a.phase);
+          break;
+        default:
+          break;
       }
     }
-    for (let i = this.flashes.length - 1; i >= 0; i--) { this.flashes[i].t += dt; if (this.flashes[i].t > 1.2) this.flashes.splice(i, 1); }
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      this.flashes[i].t += dt;
+      if (this.flashes[i].t > 1.2) this.flashes.splice(i, 1);
+    }
     this._drawBoxes();
     this._drawFlow();
   }
@@ -724,16 +904,17 @@ export class TileField {
     // round's enemies wait) whenever the pen's rows are drawn — the prep and pen cameras (render/app/view.js bandFor),
     // also as dim scenery
     const pen = parsePenRect(this.stage?.config?.enemy_place_rect) || PEN_RECT;
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const tile = this.grid[r][c];
-      if (!tile.drawn || (tile.glyph !== 'S' && tile.glyph !== 'E')) continue;
-      const penGate = tile.glyph === 'S' && r >= pen.r0 && r <= pen.r1 && c >= pen.c0 && c <= pen.c1;
-      if ((tile.scenery || r > 12) && !penGate) continue;
-      const g = new this.P.Graphics();
-      g.blendMode = this.P.BLEND_MODES.ADD;
-      this.layers.props.addChild(g);
-      this.boxes.push({ r, c, gate: tile.glyph === 'S', g });
-    }
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        const tile = this.grid[r][c];
+        if (!tile.drawn || (tile.glyph !== 'S' && tile.glyph !== 'E')) continue;
+        const penGate = tile.glyph === 'S' && r >= pen.r0 && r <= pen.r1 && c >= pen.c0 && c <= pen.c1;
+        if ((tile.scenery || r > 12) && !penGate) continue;
+        const g = new this.P.Graphics();
+        g.blendMode = this.P.BLEND_MODES.ADD;
+        this.layers.props.addChild(g);
+        this.boxes.push({ r, c, gate: tile.glyph === 'S', g });
+      }
   }
 
   _drawBoxes() {
@@ -746,8 +927,14 @@ export class TileField {
       g.zIndex = boxDepthKey(cam, r);
       let flash = 0;
       if (!gate) for (const f of this.flashes) if (f.r === r && f.c === c) flash = Math.max(flash, 1 - f.t / 1.2);
-      const pulse = gate ? 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * 3.4 + c)) : 0.75 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.1));
-      const color = gate ? COLORS.gateRed : flash > 0 ? mixColor(COLORS.objBlue, COLORS.gateRed, flash) : COLORS.objBlue;
+      const pulse = gate
+        ? 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * 3.4 + c))
+        : 0.75 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.1));
+      const color = gate
+        ? COLORS.gateRed
+        : flash > 0
+          ? mixColor(COLORS.objBlue, COLORS.gateRed, flash)
+          : COLORS.objBlue;
       drawWireBox(g, cam, c, r, 0.02, 0.96, 0.92, color, Math.min(1.25, pulse + flash * 0.6), gate);
     }
   }
@@ -758,22 +945,27 @@ export class TileField {
     g.clear();
     const cam = this.cam;
     if (!cam || !this.blowers.length) return;
-    const p = this._p, q = { x: 0, y: 0, s: 0, depth: 0 };
+    const p = this._p,
+      q = { x: 0, y: 0, s: 0, depth: 0 };
     for (const d of this.blowers) {
       const tiles = Array.isArray(d.dev.rangeTiles) ? d.dev.rangeTiles : [];
-      const dx = d.dir === 'LEFT' ? -1 : d.dir === 'RIGHT' ? 1 : 0, dy = d.dir === 'UP' ? 1 : d.dir === 'DOWN' ? -1 : 0;
+      const dx = d.dir === 'LEFT' ? -1 : d.dir === 'RIGHT' ? 1 : 0,
+        dy = d.dir === 'UP' ? 1 : d.dir === 'DOWN' ? -1 : 0;
       for (const [r, c] of tiles) {
         if (r === d.row && c === d.col) continue;
         if (!this.tile(r, c).drawn) continue;
         const z = this.heightAt(r, c) + 0.05;
         for (let k = 0; k < 3; k++) {
           const ph = (this.time * 0.9 + k / 3 + ((r * 7 + c * 3) % 10) / 10) % 1;
-          const ox = (k - 1) * 0.28 * (dy !== 0 ? 1 : 0), oy = (k - 1) * 0.28 * (dx !== 0 ? 1 : 0);
-          const x0 = c + ox + dx * (ph - 0.5), y0 = r + oy + dy * (ph - 0.5);
+          const ox = (k - 1) * 0.28 * (dy !== 0 ? 1 : 0),
+            oy = (k - 1) * 0.28 * (dx !== 0 ? 1 : 0);
+          const x0 = c + ox + dx * (ph - 0.5),
+            y0 = r + oy + dy * (ph - 0.5);
           cam.project(x0, y0, z, p);
           cam.project(x0 + dx * 0.28, y0 + dy * 0.28, z, q);
           g.lineStyle(Math.max(1, p.s * 0.022), 0xd8f6ff, 0.32 * Math.sin(ph * Math.PI));
-          g.moveTo(p.x, p.y); g.lineTo(q.x, q.y);
+          g.moveTo(p.x, p.y);
+          g.lineTo(q.x, q.y);
         }
       }
     }
@@ -787,10 +979,16 @@ export class TileField {
     this.animSprites = [];
     for (const m of this.meshes) m.mesh.destroy();
     for (const s of this.rowSurfaces.values()) this._freeSurface(s);
-    this.meshes = []; this.rowMeshes.clear(); this.rowSurfaces.clear(); this.mesh = null; this.plane = null;
+    this.meshes = [];
+    this.rowMeshes.clear();
+    this.rowSurfaces.clear();
+    this.mesh = null;
+    this.plane = null;
     for (const b of this.boxes) b.g.destroy();
     this.boxes = [];
-    this.hlGfx.destroy(); this.flowGfx.destroy(); this.animLayer.destroy();
+    this.hlGfx.destroy();
+    this.flowGfx.destroy();
+    this.animLayer.destroy();
   }
 }
 
@@ -805,9 +1003,16 @@ export function projectMesh(cam, m, light, p = { x: 0, y: 0, s: 0, depth: 0 }) {
   const n = qs.length;
   if (!n) return;
   const camX = cam.tx;
-  const pos = m.pos, uvq = m.uvq, col = m.col;
+  const pos = m.pos,
+    uvq = m.uvq,
+    col = m.col;
   const { fogNear, fogFar, lcx, lcy, lrx, lry } = light;
-  const UVK = [[0, 1], [2, 1], [2, 3], [0, 3]]; // corner k → (u index, v index) of q.u, before rotation
+  const UVK = [
+    [0, 1],
+    [2, 1],
+    [2, 3],
+    [0, 3],
+  ]; // corner k → (u index, v index) of q.u, before rotation
   for (let i = 0; i < n; i++) {
     const q = qs[i];
     // back-facing E/W faces collapse to nothing
@@ -820,8 +1025,13 @@ export function projectMesh(cam, m, light, p = { x: 0, y: 0, s: 0, depth: 0 }) {
       const pt = q.pts[k];
       cam.project(pt[0], pt[1], pt[2], p);
       const vi = i * 4 + k;
-      if (visible || k === 0) { pos[vi * 2] = p.x; pos[vi * 2 + 1] = p.y; }
-      else { pos[vi * 2] = pos[i * 8]; pos[vi * 2 + 1] = pos[i * 8 + 1]; }
+      if (visible || k === 0) {
+        pos[vi * 2] = p.x;
+        pos[vi * 2 + 1] = p.y;
+      } else {
+        pos[vi * 2] = pos[i * 8];
+        pos[vi * 2 + 1] = pos[i * 8 + 1];
+      }
       const w = 1 / p.depth;
       const uk = UVK[(k - rot + 4) & 3];
       uvq[vi * 3] = u[uk[0]] * w;
@@ -829,7 +1039,8 @@ export function projectMesh(cam, m, light, p = { x: 0, y: 0, s: 0, depth: 0 }) {
       uvq[vi * 3 + 2] = w;
       const fog = Math.min(1, Math.max(0, (p.depth - fogNear) / (fogFar - fogNear)));
       // soft spotlight on the focused field (cheap "lighting": edges of the island fall off)
-      const ddx = (pt[0] - lcx) / lrx, ddy = (pt[1] - lcy) / lry;
+      const ddx = (pt[0] - lcx) / lrx,
+        ddy = (pt[1] - lcy) / lry;
       const spot = 1 - 0.22 * Math.min(1, ddx * ddx + ddy * ddy);
       const ao = q.ao ? q.ao[k] : EXPOSURE;
       const lum = q.shade * ao * (1 - 0.42 * fog) * spot;
@@ -844,8 +1055,15 @@ export function projectMesh(cam, m, light, p = { x: 0, y: 0, s: 0, depth: 0 }) {
   if (!m.noSort) sortQuadOrder(order, qs, camX);
   const idx = m.idx;
   for (let j = 0; j < n; j++) {
-    const i = order[j], b = i * 4, o = j * 6;
-    idx[o] = b; idx[o + 1] = b + 1; idx[o + 2] = b + 2; idx[o + 3] = b; idx[o + 4] = b + 2; idx[o + 5] = b + 3;
+    const i = order[j],
+      b = i * 4,
+      o = j * 6;
+    idx[o] = b;
+    idx[o + 1] = b + 1;
+    idx[o + 2] = b + 2;
+    idx[o + 3] = b;
+    idx[o + 4] = b + 2;
+    idx[o + 5] = b + 3;
   }
   m.posBuf.update();
   m.uvqBuf.update();
@@ -859,14 +1077,61 @@ export function projectMesh(cam, m, light, p = { x: 0, y: 0, s: 0, depth: 0 }) {
  */
 export function boxQuads(quads, uv, cx, cy, z0, size, height, topMat, sideMat, o = {}) {
   const a = size / 2;
-  const x0 = cx - a, x1 = cx + a, y0 = cy - a, y1 = cy + a, zt = z0 + height;
+  const x0 = cx - a,
+    x1 = cx + a,
+    y0 = cy - a,
+    y1 = cy + a,
+    zt = z0 + height;
   const blank = (uv && uv.blank) || [0, 0, 0, 0];
-  const top = (uv && uv[topMat]) || blank, side = (uv && uv[sideMat]) || blank;
-  const base = { kind: o.kind || 'block', row: o.row ?? Math.round(cy), col: o.col ?? Math.round(cx), alpha: o.alpha ?? 1 };
-  quads.push({ ...base, pts: sidePts('S', x0, x1, y0, y1, zt, z0), u: side, shade: 0.86, order: 1, faceDir: 'S', fx: cx });
-  quads.push({ ...base, pts: sidePts('E', x0, x1, y0, y1, zt, z0), u: side, shade: 0.64, order: 1, faceDir: 'E', fx: x1 });
-  quads.push({ ...base, pts: sidePts('W', x0, x1, y0, y1, zt, z0), u: side, shade: 0.64, order: 1, faceDir: 'W', fx: x0 });
-  quads.push({ ...base, pts: [[x0, y1, zt], [x1, y1, zt], [x1, y0, zt], [x0, y0, zt]], u: top, shade: 1, order: 0, faceDir: 0, rot: o.rot | 0 });
+  const top = (uv && uv[topMat]) || blank,
+    side = (uv && uv[sideMat]) || blank;
+  const base = {
+    kind: o.kind || 'block',
+    row: o.row ?? Math.round(cy),
+    col: o.col ?? Math.round(cx),
+    alpha: o.alpha ?? 1,
+  };
+  quads.push({
+    ...base,
+    pts: sidePts('S', x0, x1, y0, y1, zt, z0),
+    u: side,
+    shade: 0.86,
+    order: 1,
+    faceDir: 'S',
+    fx: cx,
+  });
+  quads.push({
+    ...base,
+    pts: sidePts('E', x0, x1, y0, y1, zt, z0),
+    u: side,
+    shade: 0.64,
+    order: 1,
+    faceDir: 'E',
+    fx: x1,
+  });
+  quads.push({
+    ...base,
+    pts: sidePts('W', x0, x1, y0, y1, zt, z0),
+    u: side,
+    shade: 0.64,
+    order: 1,
+    faceDir: 'W',
+    fx: x0,
+  });
+  quads.push({
+    ...base,
+    pts: [
+      [x0, y1, zt],
+      [x1, y1, zt],
+      [x1, y0, zt],
+      [x0, y0, zt],
+    ],
+    u: top,
+    shade: 1,
+    order: 0,
+    faceDir: 0,
+    rot: o.rot | 0,
+  });
   return quads;
 }
 
@@ -885,7 +1150,8 @@ export function buildPlaneQuads(G, tilesPerRepeat = 5) {
     if (!drawn.length) return 1;
     let best = Infinity;
     for (const [c, r] of drawn) {
-      const dx = Math.max(0, Math.abs(x - c) - 0.5), dy = Math.max(0, Math.abs(y - r) - 0.5);
+      const dx = Math.max(0, Math.abs(x - c) - 0.5),
+        dy = Math.max(0, Math.abs(y - r) - 0.5);
       const d = dx * dx + dy * dy;
       if (d < best) best = d;
     }
@@ -894,17 +1160,40 @@ export function buildPlaneQuads(G, tilesPerRepeat = 5) {
     return (1 - 0.6 * Math.exp(-d / 0.9)) * (0.42 + 0.58 * Math.exp(-d / 7));
   };
   const cache = new Map();
-  const ao = (x, y) => { const k = x * 1000 + y; let v = cache.get(k); if (v === undefined) { v = occl(x, y); cache.set(k, v); } return v; };
+  const ao = (x, y) => {
+    const k = x * 1000 + y;
+    let v = cache.get(k);
+    if (v === undefined) {
+      v = occl(x, y);
+      cache.set(k, v);
+    }
+    return v;
+  };
   const S = PLANE.cell;
-  for (let y = PLANE.y0; y < PLANE.y1; y += S) for (let x = PLANE.x0; x < PLANE.x1; x += S) {
-    const xa = x - 0.5, xb = x - 0.5 + S, ya = y - 0.5, yb = y - 0.5 + S;
-    quads.push({
-      kind: 'plane', row: y, col: x, order: 0, faceDir: 0, alpha: 1, shade: 0.62,
-      pts: [[xa, yb, z], [xb, yb, z], [xb, ya, z], [xa, ya, z]],
-      u: [xa / T, -yb / T, xb / T, -ya / T],
-      ao: [ao(xa, yb), ao(xb, yb), ao(xb, ya), ao(xa, ya)],
-    });
-  }
+  for (let y = PLANE.y0; y < PLANE.y1; y += S)
+    for (let x = PLANE.x0; x < PLANE.x1; x += S) {
+      const xa = x - 0.5,
+        xb = x - 0.5 + S,
+        ya = y - 0.5,
+        yb = y - 0.5 + S;
+      quads.push({
+        kind: 'plane',
+        row: y,
+        col: x,
+        order: 0,
+        faceDir: 0,
+        alpha: 1,
+        shade: 0.62,
+        pts: [
+          [xa, yb, z],
+          [xb, yb, z],
+          [xb, ya, z],
+          [xa, ya, z],
+        ],
+        u: [xa / T, -yb / T, xb / T, -ya / T],
+        ao: [ao(xa, yb), ao(xb, yb), ao(xb, ya), ao(xa, ya)],
+      });
+    }
   return quads;
 }
 
@@ -921,7 +1210,10 @@ export class BoxMesh {
   }
 
   /** Material UVs changed (art swap): rebuild the quads next update. */
-  retexture() { this.key = ''; this.dirty = true; }
+  retexture() {
+    this.key = '';
+    this.dirty = true;
+  }
 
   /** @param {any} cam @param {{ x, y, z, size, height, top, side, alpha?, rot? }} b */
   update(cam, b) {
@@ -931,7 +1223,11 @@ export class BoxMesh {
     const alpha = b.alpha ?? 1;
     if (key !== this.key) {
       this.key = key;
-      const quads = boxQuads([], f.atlas.uv, b.x, b.y, b.z, b.size, b.height, b.top, b.side, { rot: b.rot, row: Math.round(b.y), col: Math.round(b.x) });
+      const quads = boxQuads([], f.atlas.uv, b.x, b.y, b.z, b.size, b.height, b.top, b.side, {
+        rot: b.rot,
+        row: Math.round(b.y),
+        col: Math.round(b.x),
+      });
       if (!this.m || this.m.quads.length !== quads.length) {
         const parent = this.mesh?.parent || null;
         const z = this.mesh?.zIndex ?? 0;
@@ -944,7 +1240,10 @@ export class BoxMesh {
       } else this.m.quads = quads;
       this.dirty = true;
     }
-    if (this.m && this.m.quads.some((q) => q.alpha !== alpha)) { for (const q of this.m.quads) q.alpha = alpha; this.dirty = true; }
+    if (this.m && this.m.quads.some((q) => q.alpha !== alpha)) {
+      for (const q of this.m.quads) q.alpha = alpha;
+      this.dirty = true;
+    }
     if (this.dirty || this.camVersion !== cam.version) {
       this.dirty = false;
       this.camVersion = cam.version;
@@ -974,31 +1273,71 @@ export function buildTileQuads(G, uv) {
     const fx = faceDir === 'E' ? tile.c + 0.5 : faceDir === 'W' ? tile.c - 0.5 : tile.c;
     quads.push({ kind, pts, u, shade, alpha, order, faceDir, row: tile.r, col: tile.c, fx });
   };
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const t = G[r][c];
-    if (!t.drawn) continue;
-    const H = t.h;
-    const x0 = c - 0.5, x1 = c + 0.5, y0 = r - 0.5, y1 = r + 0.5;
-    const topMat = variantMat(t);
-    const dim = t.scenery ? 0.36 : t.focus ? 1 : 0.58;
-    // top (texture top = far edge)
-    add(H > 0 ? 'block' : 'low', topMat, [[x0, y1, H], [x1, y1, H], [x1, y0, H], [x0, y0, H]], dim, t.alpha, 0, 0, t);
-    // sides: S (near), E, W. N faces are never visible (the camera is always south of the field).
-    const sideMat = SIDE_MAT[t.mat] || SIDE_MAT[t.hClass] || 'lowSide';
-    for (const [dir, dr, dc] of [['S', -1, 0], ['E', 0, 1], ['W', 0, -1]]) {
-      const n = G[r + dr]?.[c + dc];
-      const nDrawn = !!(n && n.drawn);
-      const nh = nDrawn ? n.h : -CLIFF_DEPTH;
-      if (H > (nDrawn ? nh : 0) + 1e-6) {
-        const zb = nDrawn ? nh : 0;
-        add(H > 0 ? 'block' : 'low', sideMat, sidePts(dir, x0, x1, y0, y1, H, zb), (dir === 'S' ? 0.86 : 0.66) * dim, t.alpha, 1, dir, t);
-      }
-      if (!nDrawn) {
-        // island edge: cliff going down from the ground
-        add('cliff', 'cliff', sidePts(dir, x0, x1, y0, y1, 0, -CLIFF_DEPTH), (dir === 'S' ? 0.9 : 0.62) * dim, t.alpha, 1, dir, t);
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const t = G[r][c];
+      if (!t.drawn) continue;
+      const H = t.h;
+      const x0 = c - 0.5,
+        x1 = c + 0.5,
+        y0 = r - 0.5,
+        y1 = r + 0.5;
+      const topMat = variantMat(t);
+      const dim = t.scenery ? 0.36 : t.focus ? 1 : 0.58;
+      // top (texture top = far edge)
+      add(
+        H > 0 ? 'block' : 'low',
+        topMat,
+        [
+          [x0, y1, H],
+          [x1, y1, H],
+          [x1, y0, H],
+          [x0, y0, H],
+        ],
+        dim,
+        t.alpha,
+        0,
+        0,
+        t,
+      );
+      // sides: S (near), E, W. N faces are never visible (the camera is always south of the field).
+      const sideMat = SIDE_MAT[t.mat] || SIDE_MAT[t.hClass] || 'lowSide';
+      for (const [dir, dr, dc] of [
+        ['S', -1, 0],
+        ['E', 0, 1],
+        ['W', 0, -1],
+      ]) {
+        const n = G[r + dr]?.[c + dc];
+        const nDrawn = !!(n && n.drawn);
+        const nh = nDrawn ? n.h : -CLIFF_DEPTH;
+        if (H > (nDrawn ? nh : 0) + 1e-6) {
+          const zb = nDrawn ? nh : 0;
+          add(
+            H > 0 ? 'block' : 'low',
+            sideMat,
+            sidePts(dir, x0, x1, y0, y1, H, zb),
+            (dir === 'S' ? 0.86 : 0.66) * dim,
+            t.alpha,
+            1,
+            dir,
+            t,
+          );
+        }
+        if (!nDrawn) {
+          // island edge: cliff going down from the ground
+          add(
+            'cliff',
+            'cliff',
+            sidePts(dir, x0, x1, y0, y1, 0, -CLIFF_DEPTH),
+            (dir === 'S' ? 0.9 : 0.62) * dim,
+            t.alpha,
+            1,
+            dir,
+            t,
+          );
+        }
       }
     }
-  }
   return quads;
 }
 
@@ -1007,9 +1346,15 @@ export function splitQuadGroups(quads) {
   const ground = [];
   const rows = new Map();
   for (const q of quads) {
-    if (q.kind !== 'block') { ground.push(q); continue; }
+    if (q.kind !== 'block') {
+      ground.push(q);
+      continue;
+    }
     let list = rows.get(q.row);
-    if (!list) { list = []; rows.set(q.row, list); }
+    if (!list) {
+      list = [];
+      rows.set(q.row, list);
+    }
     list.push(q);
   }
   return { ground, rows };
@@ -1021,13 +1366,15 @@ export function splitQuadGroups(quads) {
  */
 export function sortQuadOrder(order, qs, camX) {
   return order.sort((a, b) => {
-    const A = qs[a], B = qs[b];
+    const A = qs[a],
+      B = qs[b];
     const ka = A.kind === 'cliff' ? 0 : A.kind === 'low' ? 1 : 2;
     const kb = B.kind === 'cliff' ? 0 : B.kind === 'low' ? 1 : 2;
     if (ka !== kb) return ka - kb;
     if (ka === 2 || ka === 0) {
       if (A.row !== B.row) return B.row - A.row;
-      const da = Math.abs(A.col - camX), db = Math.abs(B.col - camX);
+      const da = Math.abs(A.col - camX),
+        db = Math.abs(B.col - camX);
       if (da !== db) return db - da;
       if (A.col !== B.col) return A.col - B.col;
       return B.order - A.order; // sides (1) before top (0)
@@ -1038,35 +1385,75 @@ export function sortQuadOrder(order, qs, camX) {
 
 function sidePts(dir, x0, x1, y0, y1, zt, zb) {
   switch (dir) {
-    case 'S': return [[x0, y0, zt], [x1, y0, zt], [x1, y0, zb], [x0, y0, zb]];
-    case 'E': return [[x1, y0, zt], [x1, y1, zt], [x1, y1, zb], [x1, y0, zb]];
-    case 'W': return [[x0, y1, zt], [x0, y0, zt], [x0, y0, zb], [x0, y1, zb]];
-    default: return [[x0, y1, zt], [x1, y1, zt], [x1, y1, zb], [x0, y1, zb]];
+    case 'S':
+      return [
+        [x0, y0, zt],
+        [x1, y0, zt],
+        [x1, y0, zb],
+        [x0, y0, zb],
+      ];
+    case 'E':
+      return [
+        [x1, y0, zt],
+        [x1, y1, zt],
+        [x1, y1, zb],
+        [x1, y0, zb],
+      ];
+    case 'W':
+      return [
+        [x0, y1, zt],
+        [x0, y0, zt],
+        [x0, y0, zb],
+        [x0, y1, zb],
+      ];
+    default:
+      return [
+        [x0, y1, zt],
+        [x1, y1, zt],
+        [x1, y1, zb],
+        [x0, y1, zb],
+      ];
   }
 }
 
 export function mixColor(a, b, t) {
   const k = Math.max(0, Math.min(1, t));
-  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-  return (Math.round(ar + (br - ar) * k) << 16) | (Math.round(ag + (bg - ag) * k) << 8) | Math.round(ab + (bb - ab) * k);
+  const ar = (a >> 16) & 255,
+    ag = (a >> 8) & 255,
+    ab = a & 255;
+  const br = (b >> 16) & 255,
+    bg = (b >> 8) & 255,
+    bb = b & 255;
+  return (
+    (Math.round(ar + (br - ar) * k) << 16) | (Math.round(ag + (bg - ag) * k) << 8) | Math.round(ab + (bb - ab) * k)
+  );
 }
 
 // ---- device drawing helpers (Graphics, projected corners) -----------------------------------------------------
 
 function boxCorners(cam, cx, cy, z0, size, height) {
   const a = size / 2;
-  const P = (x, y, z) => { const p = cam.project(x, y, z); return [p.x, p.y]; };
+  const P = (x, y, z) => {
+    const p = cam.project(x, y, z);
+    return [p.x, p.y];
+  };
   return {
     // bottom
-    b0: P(cx - a, cy - a, z0), b1: P(cx + a, cy - a, z0), b2: P(cx + a, cy + a, z0), b3: P(cx - a, cy + a, z0),
+    b0: P(cx - a, cy - a, z0),
+    b1: P(cx + a, cy - a, z0),
+    b2: P(cx + a, cy + a, z0),
+    b3: P(cx - a, cy + a, z0),
     // top
-    t0: P(cx - a, cy - a, z0 + height), t1: P(cx + a, cy - a, z0 + height), t2: P(cx + a, cy + a, z0 + height), t3: P(cx - a, cy + a, z0 + height),
+    t0: P(cx - a, cy - a, z0 + height),
+    t1: P(cx + a, cy - a, z0 + height),
+    t2: P(cx + a, cy + a, z0 + height),
+    t3: P(cx - a, cy + a, z0 + height),
   };
 }
 
 function poly(g, pts, color, alpha = 1, line = null) {
-  if (line) g.lineStyle(line[0], line[1], line[2] ?? 1, 0.5); else g.lineStyle(0);
+  if (line) g.lineStyle(line[0], line[1], line[2] ?? 1, 0.5);
+  else g.lineStyle(0);
   g.beginFill(color, alpha);
   g.drawPolygon(pts.flat());
   g.endFill();
@@ -1092,19 +1479,24 @@ function drawCrate(g, cam, cx, cy, z0, size, height, seed) {
   // plank lines on the front
   g.lineStyle(lw * 0.8, 0x5a3a18, 0.55);
   for (const f of [0.33, 0.66]) {
-    const y0 = lerp2(k.b0, k.t0, f), y1 = lerp2(k.b1, k.t1, f);
-    g.moveTo(y0[0], y0[1]); g.lineTo(y1[0], y1[1]);
+    const y0 = lerp2(k.b0, k.t0, f),
+      y1 = lerp2(k.b1, k.t1, f);
+    g.moveTo(y0[0], y0[1]);
+    g.lineTo(y1[0], y1[1]);
   }
   // X brace + frame
   g.lineStyle(lw * 1.6, 0xe0b877, 0.95);
-  g.moveTo(k.b0[0], k.b0[1]); g.lineTo(k.t1[0], k.t1[1]);
-  g.moveTo(k.b1[0], k.b1[1]); g.lineTo(k.t0[0], k.t0[1]);
+  g.moveTo(k.b0[0], k.b0[1]);
+  g.lineTo(k.t1[0], k.t1[1]);
+  g.moveTo(k.b1[0], k.b1[1]);
+  g.lineTo(k.t0[0], k.t0[1]);
   g.lineStyle(lw * 1.8, 0x3c2810, 0.9);
   g.drawPolygon([...k.b0, ...k.b1, ...k.t1, ...k.t0]);
   g.drawPolygon([...k.t0, ...k.t1, ...k.t2, ...k.t3]);
   // lid highlight + center diamond marker (like the original's blue diamonds)
   g.lineStyle(lw, 0xffe2a8, 0.7);
-  g.moveTo(k.t3[0], k.t3[1]); g.lineTo(k.t2[0], k.t2[1]);
+  g.moveTo(k.t3[0], k.t3[1]);
+  g.lineTo(k.t2[0], k.t2[1]);
   const c = cam.project(cx, cy - size / 2, z0 + height * 0.5);
   const d = s * 0.1;
   g.lineStyle(lw * 1.2, 0x7fd3ff, 0.95);
@@ -1145,15 +1537,24 @@ function drawWireBox(g, cam, cx, cy, z0, size, height, color, pulse, gate) {
   const lw = Math.max(1.2, s * 0.028);
   // faces
   g.lineStyle(0);
-  g.beginFill(color, 0.08 * pulse); g.drawPolygon([...k.b0, ...k.b1, ...k.t1, ...k.t0]); g.endFill();
-  g.beginFill(color, 0.05 * pulse); g.drawPolygon([...k.t0, ...k.t1, ...k.t2, ...k.t3]); g.endFill();
+  g.beginFill(color, 0.08 * pulse);
+  g.drawPolygon([...k.b0, ...k.b1, ...k.t1, ...k.t0]);
+  g.endFill();
+  g.beginFill(color, 0.05 * pulse);
+  g.drawPolygon([...k.t0, ...k.t1, ...k.t2, ...k.t3]);
+  g.endFill();
   // back edges (dim)
   g.lineStyle(lw * 0.7, color, 0.3 * pulse);
-  g.moveTo(k.b2[0], k.b2[1]); g.lineTo(k.b3[0], k.b3[1]);
-  g.moveTo(k.b2[0], k.b2[1]); g.lineTo(k.t2[0], k.t2[1]);
-  g.moveTo(k.b3[0], k.b3[1]); g.lineTo(k.t3[0], k.t3[1]);
-  g.moveTo(k.b1[0], k.b1[1]); g.lineTo(k.b2[0], k.b2[1]);
-  g.moveTo(k.b0[0], k.b0[1]); g.lineTo(k.b3[0], k.b3[1]);
+  g.moveTo(k.b2[0], k.b2[1]);
+  g.lineTo(k.b3[0], k.b3[1]);
+  g.moveTo(k.b2[0], k.b2[1]);
+  g.lineTo(k.t2[0], k.t2[1]);
+  g.moveTo(k.b3[0], k.b3[1]);
+  g.lineTo(k.t3[0], k.t3[1]);
+  g.moveTo(k.b1[0], k.b1[1]);
+  g.lineTo(k.b2[0], k.b2[1]);
+  g.moveTo(k.b0[0], k.b0[1]);
+  g.lineTo(k.b3[0], k.b3[1]);
   // front + top edges (bright)
   g.lineStyle(lw * 1.6, color, 0.95 * pulse);
   g.drawPolygon([...k.b0, ...k.b1, ...k.t1, ...k.t0]);
@@ -1163,9 +1564,17 @@ function drawWireBox(g, cam, cx, cy, z0, size, height, color, pulse, gate) {
   // corner ticks on the front face
   g.lineStyle(lw * 1.3, 0xffffff, 0.55 * pulse);
   const tick = 0.18;
-  for (const [a, b, c2] of [[k.b0, k.b1, k.t0], [k.b1, k.b0, k.t1], [k.t0, k.t1, k.b0], [k.t1, k.t0, k.b1]]) {
-    const p1 = lerp2(a, b, tick), p2 = lerp2(a, c2, tick);
-    g.moveTo(p1[0], p1[1]); g.lineTo(a[0], a[1]); g.lineTo(p2[0], p2[1]);
+  for (const [a, b, c2] of [
+    [k.b0, k.b1, k.t0],
+    [k.b1, k.b0, k.t1],
+    [k.t0, k.t1, k.b0],
+    [k.t1, k.t0, k.b1],
+  ]) {
+    const p1 = lerp2(a, b, tick),
+      p2 = lerp2(a, c2, tick);
+    g.moveTo(p1[0], p1[1]);
+    g.lineTo(a[0], a[1]);
+    g.lineTo(p2[0], p2[1]);
   }
   // warning triangle glyph on the front face
   const f = cam.project(cx, cy - size / 2, z0 + height * 0.5);

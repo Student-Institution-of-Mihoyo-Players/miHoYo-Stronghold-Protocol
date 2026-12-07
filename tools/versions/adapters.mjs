@@ -34,11 +34,17 @@ const ACTIVE_CONDITION = Object.freeze({ 'ALL+deck': 'BOARD_AND_DECK', BATTLE: '
 export function bondActiveType(act) {
   for (const [id, b] of Object.entries(act.bondInfoDict || {})) {
     if (b.activeCondition !== undefined) continue;
-    const key = b.activeType === 'ALL' && b.isActiveInDeck === true ? 'ALL+deck'
-      : b.isActiveInDeck === false && b.activeType !== 'ALL' ? b.activeType : null;
+    const key =
+      b.activeType === 'ALL' && b.isActiveInDeck === true
+        ? 'ALL+deck'
+        : b.isActiveInDeck === false && b.activeType !== 'ALL'
+          ? b.activeType
+          : null;
     const cond = key && ACTIVE_CONDITION[key];
     if (!cond || !Number.isInteger(b.activeCount) || b.activeCount < 1) {
-      throw new Error(`adapter bondActiveType: bond ${id} has an unknown shape (activeType ${b.activeType}, isActiveInDeck ${b.isActiveInDeck}, activeCount ${b.activeCount})`);
+      throw new Error(
+        `adapter bondActiveType: bond ${id} has an unknown shape (activeType ${b.activeType}, isActiveInDeck ${b.isActiveInDeck}, activeCount ${b.activeCount})`,
+      );
     }
     b.activeCondition = cond;
     b.activeConditionTemplate = 'count_threshold_upward';
@@ -52,7 +58,8 @@ export function bondActiveType(act) {
  */
 export function selfBackupPreset(act) {
   for (const [id, s] of Object.entries(act.charShopChessDatas || {})) {
-    if (!s || typeof s.chessType !== 'string') throw new Error(`adapter selfBackupPreset: shop row ${id} has no chessType`);
+    if (!s || typeof s.chessType !== 'string')
+      throw new Error(`adapter selfBackupPreset: shop row ${id} has no chessType`);
     if (s.chessType !== 'NORMAL' || !s.charId || s.backupCharId !== s.charId) continue;
     s.chessType = 'PRESET';
     s.backupCharSkillIndex = s.defaultSkillIndex ?? 0;
@@ -65,7 +72,8 @@ export function selfBackupPreset(act) {
  */
 export function launchModes(act) {
   const modes = Object.entries(act.modeDataDict || {});
-  for (const [id, m] of modes) if (!Number.isFinite(m?.startTime)) throw new Error(`adapter launchModes: mode ${id} has no startTime`);
+  for (const [id, m] of modes)
+    if (!Number.isFinite(m?.startTime)) throw new Error(`adapter launchModes: mode ${id} has no startTime`);
   if (!modes.length) throw new Error('adapter launchModes: no modes');
   const launch = Math.min(...modes.map(([, m]) => m.startTime));
   const later = new Set(modes.filter(([, m]) => m.startTime > launch).map(([id]) => id));
@@ -73,7 +81,8 @@ export function launchModes(act) {
     delete act.modeDataDict[id];
     delete act.battleDataDict?.[id];
   }
-  for (const sd of Object.values(act.stageDatasDict || {})) if (Array.isArray(sd?.mode)) sd.mode = sd.mode.filter((id) => !later.has(id));
+  for (const sd of Object.values(act.stageDatasDict || {}))
+    if (Array.isArray(sd?.mode)) sd.mode = sd.mode.filter((id) => !later.has(id));
 }
 
 /**
@@ -81,11 +90,14 @@ export function launchModes(act) {
  */
 export function launchMilestones(act) {
   const list = Array.isArray(act.milestoneList) ? act.milestoneList : Object.values(act.milestoneList || {});
-  for (const m of list) if (!Number.isFinite(m?.availableTime)) throw new Error(`adapter launchMilestones: level ${m?.milestoneLvl} has no availableTime`);
+  for (const m of list)
+    if (!Number.isFinite(m?.availableTime))
+      throw new Error(`adapter launchMilestones: level ${m?.milestoneLvl} has no availableTime`);
   if (!list.length) throw new Error('adapter launchMilestones: no levels');
   const launch = Math.min(...list.map((m) => m.availableTime));
   if (Array.isArray(act.milestoneList)) act.milestoneList = list.filter((m) => m.availableTime <= launch);
-  else for (const [k, m] of Object.entries(act.milestoneList)) if (m.availableTime > launch) delete act.milestoneList[k];
+  else
+    for (const [k, m] of Object.entries(act.milestoneList)) if (m.availableTime > launch) delete act.milestoneList[k];
 }
 
 /** Every adapter by the name a profile lists. */

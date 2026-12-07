@@ -62,12 +62,63 @@ const S1 = 'skchr_shu_1';
 const S2 = 'skchr_shu_2';
 const S3 = 'skchr_shu_3';
 /** The skill ranges when the data carries none: x-4 (S1, 周围), x-1 (S2), x-2 (S3) — range_table. */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
-const X1 = Object.freeze([[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]]);
-const X2 = Object.freeze([[2, -1], [2, 0], [2, 1], [1, -2], [1, -1], [1, 0], [1, 1], [1, 2], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2],
-  [-1, -2], [-1, -1], [-1, 0], [-1, 1], [-1, 2], [-2, -1], [-2, 0], [-2, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
+const X1 = Object.freeze([
+  [2, 0],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-2, 0],
+]);
+const X2 = Object.freeze([
+  [2, -1],
+  [2, 0],
+  [2, 1],
+  [1, -2],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-2, -1],
+  [-2, 0],
+  [-2, 1],
+]);
 /** shu_t_1 sows the healed unit's tile and the four next to it (range x-5, symmetric). */
-const SOW = Object.freeze([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]);
+const SOW = Object.freeze([
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 /** Range ids a talent's bbStr may name (GUA-X stage 3 born_range_id '0-1': her own tile). */
 const RANGE_IDS = Object.freeze({ '0-1': Object.freeze([[0, 0]]) });
 /** S1 "血量不足一半" — PRTS 修正 小于等于, the prefab's _maxHpRatio 0.5. */
@@ -79,12 +130,23 @@ const FARM_HOLD = 0.35;
 const PROF_NEEDED = 3;
 const SUI_NEEDED = 4;
 /** 【岁】: character_table groupId 'sui' (data/backups.json diy.operators powers carry it for the 自选 picks). */
-const SUI = new Set(['char_2014_nian', 'char_2015_dusk', 'char_2023_ling', 'char_2024_chyue', 'char_2025_shu', 'char_2026_yu', 'char_2027_wang']);
+const SUI = new Set([
+  'char_2014_nian',
+  'char_2015_dusk',
+  'char_2023_ling',
+  'char_2024_chyue',
+  'char_2025_shu',
+  'char_2026_yu',
+  'char_2027_wang',
+]);
 const FARM = 'talent:shu:farm';
 const HARVEST = 'skill:shu:harvest';
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
-const gridOf = (chess, id, fallback) => { const g = skillRec(chess, id)?.rangeGrid; return g?.length ? g : fallback; };
+const gridOf = (chess, id, fallback) => {
+  const g = skillRec(chess, id)?.rangeGrid;
+  return g?.length ? g : fallback;
+};
 /** The talent record with data index `i` (null when absent). */
 const talentRec = (chess, i) => (chess?.talents ?? []).find((t) => t && t.index === i) ?? null;
 /** The tile key of a unit's position (an enemy: its 判定中心). */
@@ -95,19 +157,28 @@ const onField = (a) => !!a && a.alive && a.deployed && !a.hidden && a.kind !== '
 export default {
   char_2025_shu: (bb, chess) => {
     const tb = traitBb(chess);
-    const r0 = talentRec(chess, 0), t0 = r0?.bb ?? {}, t1 = talentRec(chess, 1)?.bb ?? {};
+    const r0 = talentRec(chess, 0),
+      t0 = r0?.bb ?? {},
+      t1 = talentRec(chess, 1)?.bb ?? {};
     const born = RANGE_IDS[r0?.bbStr?.born_range_id] ?? null;
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s1 = skillRec(chess, S1);
     // GUA-Y stages 2/3: the extra ATK sits on the module's hidden talent (index -1), not 天有四时.
     const seasonAtk = num(talentRec(chess, -1)?.bb?.atk);
     const squadOf = (battle, unit) => battle.allyUnits.filter((a) => a.kind === 'op' && a.ownerId === unit.ownerId);
     const suiReady = (battle, unit) => squadOf(battle, unit).filter((a) => SUI.has(a.def?.charId)).length >= SUI_NEEDED;
-    const g1 = gridOf(chess, S1, X4), g2 = gridOf(chess, S2, X1), g3 = gridOf(chess, S3, X2);
+    const g1 = gridOf(chess, S1, X4),
+      g2 = gridOf(chess, S2, X1),
+      g3 = gridOf(chess, S3, X2);
 
     /** The sown tiles of her current deployment (a Set of tile keys). */
     const sown = (unit) => {
-      if (unit.mem.shuSownSeq !== unit.deploySeq || !unit.mem.shuSown) { unit.mem.shuSown = new Set(); unit.mem.shuSownSeq = unit.deploySeq; }
+      if (unit.mem.shuSownSeq !== unit.deploySeq || !unit.mem.shuSown) {
+        unit.mem.shuSown = new Set();
+        unit.mem.shuSownSeq = unit.deploySeq;
+      }
       return unit.mem.shuSown;
     };
     /** T1's tile effect on every allied unit standing on a sown tile (× S2's extra_extend_scale while it runs). */
@@ -116,14 +187,22 @@ export default {
       const tiles = sown(unit);
       if (!tiles.size) return;
       const scale = unit.skill?.active && unit.skill.id === S2 ? num(b2.extra_extend_scale, 1) : 1;
-      const hp = num(t0.hp_recovery_per_sec) * scale, dr = num(t0.damage_resistance) * scale;
+      const hp = num(t0.hp_recovery_per_sec) * scale,
+        dr = num(t0.damage_resistance) * scale;
       for (const a of battle.allyUnits) {
         if (!onField(a) || !tiles.has(a.tileR * COLS + a.tileC) || !battle.allySelectable(a, unit)) continue;
         const cur = a.findBuff(FARM);
         if (hp > 0 && !(cur && cur.source !== unit && (cur.data?.v ?? 0) > hp && cur.timeLeft > 0.05)) {
-          battle.addBuff(a, { key: FARM, duration: FARM_HOLD, mods: { hpRegen: hp }, source: unit, data: { v: hp }, tags: ['talent'] });
+          battle.addBuff(a, {
+            key: FARM,
+            duration: FARM_HOLD,
+            mods: { hpRegen: hp },
+            source: unit,
+            data: { v: hp },
+            tags: ['talent'],
+          });
         }
-        holdProtect(battle, a, dr, FARM_HOLD, unit);   // 庇护: the shared effect (同名效果取最高)
+        holdProtect(battle, a, dr, FARM_HOLD, unit); // 庇护: the shared effect (同名效果取最高)
       }
     };
     /** Sow the tiles of `grid` around (r, c) — only tiles that can be deployed on or walked. Returns the new ones. */
@@ -131,20 +210,27 @@ export default {
       const tiles = sown(unit);
       let n = 0;
       for (const [dr, dc] of grid) {
-        const rr = r + dr, cc = c + dc;
+        const rr = r + dr,
+          cc = c + dc;
         if (!battle.grid.inRect(rr, cc)) continue;
         const t = battle.grid.tile(rr, cc);
         if (!t || (t.build === 'NONE' && t.pass !== 'ALL')) continue;
         const k = rr * COLS + cc;
-        if (!tiles.has(k)) { tiles.add(k); n++; }
+        if (!tiles.has(k)) {
+          tiles.add(k);
+          n++;
+        }
       }
-      if (n > 0) { battle.fx('healField', { x: c, y: r, id: unit.id }); farm(battle, unit); }
+      if (n > 0) {
+        battle.fx('healField', { x: c, y: r, id: unit.id });
+        farm(battle, unit);
+      }
       return n;
     };
     /** S3: the most injured healable allied unit of her current range (`others`: not herself). */
     const healTarget = (battle, unit, others) => {
       const list = battle.injuredAlliesInKeys(unit.rangeKeySet || new Set(unit.rangeKeys || []), unit);
-      return others ? list.find((a) => a !== unit) ?? null : list[0] ?? null;
+      return others ? (list.find((a) => a !== unit) ?? null) : (list[0] ?? null);
     };
 
     return {
@@ -153,21 +239,32 @@ export default {
           kind: num(s1?.maxChargeTime, 1) > 1 ? 'charges' : 'instant',
           trigger: { rule: 'DEFAULT', grid: g1, allies: true, hpAtMost: HALF_HP },
           targeting: { rangeGrid: g1 },
-          attack: { dmgType: 'heal', heal: { mode: 'single', hpAtMost: HALF_HP }, healScale: num(b1.heal_scale, 1), projectile: 'none' },
+          attack: {
+            dmgType: 'heal',
+            heal: { mode: 'single', hpAtMost: HALF_HP },
+            healScale: num(b1.heal_scale, 1),
+            projectile: 'none',
+          },
         },
         [S2]: {
           kind: 'duration',
           mods: { atkPct: num(b2.atk), blockCnt: num(b2.block_cnt), batPct: batMod(b2.base_attack_time, chess) },
           targeting: { rangeGrid: g2, maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target'], 2))) },
           attack: { dmgType: 'heal', heal: { mode: 'single' }, healScale: 1, projectile: 'none' },
-          onStart({ battle, unit }) { farm(battle, unit); },
-          onEnd({ battle, unit }) { farm(battle, unit); },
+          onStart({ battle, unit }) {
+            farm(battle, unit);
+          },
+          onEnd({ battle, unit }) {
+            farm(battle, unit);
+          },
         },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk) },
           targeting: { rangeGrid: g3 },
-          onStart({ unit }) { unit.mem.shuMarks = new Map(); },
+          onStart({ unit }) {
+            unit.mem.shuMarks = new Map();
+          },
           onAttack({ battle, unit, targets }) {
             // shu_s_3[heal_in_attack]: an attack on an enemy also heals the most injured allied unit of her range but her
             if (!targets?.length || targets[0].side !== 'enemy') return;
@@ -185,7 +282,13 @@ export default {
               const keys = unit.rangeKeySet || new Set(unit.rangeKeys || []);
               for (const a of battle.allyUnits) {
                 if (a.kind !== 'op' || !onField(a) || !keys.has(a.tileR * COLS + a.tileC)) continue;
-                battle.addBuff(a, { key: HARVEST, duration: 0.1, mods: { atkPct: num(b3.e_atk) * stacks, aspd: num(b3.e_attack_speed) * stacks }, source: unit, tags: ['skill'] });
+                battle.addBuff(a, {
+                  key: HARVEST,
+                  duration: 0.1,
+                  mods: { atkPct: num(b3.e_atk) * stacks, aspd: num(b3.e_attack_speed) * stacks },
+                  source: unit,
+                  tags: ['skill'],
+                });
               }
             }
             // 【播种标记】: a ground enemy entering a sown tile records it; ≥ max_distance (Manhattan) away it is put back there
@@ -193,7 +296,10 @@ export default {
             const far = Math.max(1, num(b3.max_distance, 4));
             for (const e of battle.enemies) {
               const m = marks.get(e.id);
-              if (!e.alive || e.hidden) { if (m) marks.delete(e.id); continue; }
+              if (!e.alive || e.hidden) {
+                if (m) marks.delete(e.id);
+                continue;
+              }
               const k = tileKey(e);
               if (!m) {
                 if (!e.isFlying && tiles.has(k)) marks.set(e.id, { r: Math.round(e.y), c: Math.round(e.x), last: k });
@@ -216,79 +322,184 @@ export default {
             if (acquireTargets(battle, unit, prof).length) return;
             const a = healTarget(battle, unit, false);
             if (!a) return;
-            performAttack(battle, unit, { ...prof, dmgType: 'heal', heal: { mode: 'single' }, atkScale: 1, healScale: 1, projectile: 'none', splashRadius: 0, chain: null, hits: 1 }, [a]);
+            performAttack(
+              battle,
+              unit,
+              {
+                ...prof,
+                dmgType: 'heal',
+                heal: { mode: 'single' },
+                atkScale: 1,
+                healScale: 1,
+                projectile: 'none',
+                splashRadius: 0,
+                chain: null,
+                hits: 1,
+              },
+              [a],
+            );
             unit.atkCd = Math.max(unit.atkCd, unit.s.interval);
           },
-          onEnd({ unit }) { unit.mem.shuMarks = null; },
+          onEnd({ unit }) {
+            unit.mem.shuMarks = null;
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 百谷长青: every heal she outputs sows the healed unit's x-5; the sown tiles regenerate / 庇护
-          battle.on('heal', (c) => {
-            if (c.source !== unit || !up(unit) || c.opts?.regen || !(c.amount > 0) || !onField(c.target)) return;
-            sow(battle, unit, c.target.tileR, c.target.tileC, SOW);
-          }, { owner: unit, priority: -20 });
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            sown(unit).clear();
-            if (born) sow(battle, unit, unit.tileR, unit.tileC, born);   // GUA-X stage 3: 部署时立即给所处地块播种该效果
-          }, { owner: unit });
-          battle.on('death', (ctx) => { // 自身退场时清空所有地块的播种效果
-            if (ctx.unit !== unit) return;
-            sown(unit).clear();
-            for (const a of battle.allyUnits) if (a.findBuff(FARM)?.source === unit) battle.removeBuff(a, FARM);
-          }, { owner: unit });
-          battle.every(FARM_EVERY, () => farm(battle, unit), { owner: unit, immediate: true });
-        } },
-        { install(battle, unit) { // 天有四时
-          const hpUp = num(t1.max_hp), asUp = num(t1.attack_speed);
-          battle.every(FARM_EVERY, () => {
-            if (!up(unit)) return;
-            const ops = battle.allyUnits.filter((a) => a.kind === 'op' && onField(a));
-            const per = new Map();
-            for (const a of ops) { const p = a.def?.profession ?? '?'; per.set(p, (per.get(p) ?? 0) + 1); }
-            const many = per.size >= PROF_NEEDED, same = Math.max(0, ...per.values()) >= PROF_NEEDED;
-            const bonus = seasonAtk > 0 && Number(many) + Number(same) + Number(suiReady(battle, unit)) >= 2;
-            for (const a of ops) {
-              if (many && hpUp) battle.addBuff(a, { key: 'talent:shu:seasons:hp', duration: FARM_HOLD, mods: { hpPct: hpUp }, source: unit, tags: ['talent'] });
-              if (same && asUp) battle.addBuff(a, { key: 'talent:shu:seasons:aspd', duration: FARM_HOLD, mods: { aspd: asUp }, source: unit, tags: ['talent'] });
-              if (bonus) battle.addBuff(a, { key: 'talent:shu:seasons:atk', duration: FARM_HOLD, mods: { atkPct: seasonAtk }, source: unit, tags: ['talent'] });
-            }
-          }, { owner: unit, immediate: true });
-          // 编入队伍且编队中有四名【岁】干员: her squad's operators ATK + for the battle, +sp SP every `interval` s deployed
-          const ownSquad = () => squadOf(battle, unit);
-          const atk = num(t1.atk), sp = num(t1.sp), iv = num(t1.interval);
-          const spBuff = (a) => {
-            if (sp > 0 && iv > 0) battle.addBuff(a, { key: 'talent:shu:suiSp', interval: iv, onTick: ({ unit: x }) => giveSp(x, sp), source: unit, tags: ['talent'] });
-          };
-          const apply = () => {
-            if (unit.mem.shuSuiDone) return;
-            unit.mem.shuSuiDone = true;
-            const squad = ownSquad();
-            if (squad.filter((a) => SUI.has(a.def?.charId)).length < SUI_NEEDED) return;
-            const members = new Set(squad);
-            for (const a of squad) {
-              if (atk) battle.addBuff(a, { key: 'talent:shu:sui', mods: { atkPct: atk }, persist: true, allowDead: true, source: unit, tags: ['talent'] });
-              if (onField(a)) spBuff(a);
-            }
-            battle.on('deploy', (ctx) => { if (members.has(ctx.unit)) spBuff(ctx.unit); }, { owner: unit });
-          };
-          if (battle.started) apply();
-          else battle.on('battleStart', apply, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 百谷长青: every heal she outputs sows the healed unit's x-5; the sown tiles regenerate / 庇护
+            battle.on(
+              'heal',
+              (c) => {
+                if (c.source !== unit || !up(unit) || c.opts?.regen || !(c.amount > 0) || !onField(c.target)) return;
+                sow(battle, unit, c.target.tileR, c.target.tileC, SOW);
+              },
+              { owner: unit, priority: -20 },
+            );
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                sown(unit).clear();
+                if (born) sow(battle, unit, unit.tileR, unit.tileC, born); // GUA-X stage 3: 部署时立即给所处地块播种该效果
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (ctx) => {
+                // 自身退场时清空所有地块的播种效果
+                if (ctx.unit !== unit) return;
+                sown(unit).clear();
+                for (const a of battle.allyUnits) if (a.findBuff(FARM)?.source === unit) battle.removeBuff(a, FARM);
+              },
+              { owner: unit },
+            );
+            battle.every(FARM_EVERY, () => farm(battle, unit), { owner: unit, immediate: true });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 天有四时
+            const hpUp = num(t1.max_hp),
+              asUp = num(t1.attack_speed);
+            battle.every(
+              FARM_EVERY,
+              () => {
+                if (!up(unit)) return;
+                const ops = battle.allyUnits.filter((a) => a.kind === 'op' && onField(a));
+                const per = new Map();
+                for (const a of ops) {
+                  const p = a.def?.profession ?? '?';
+                  per.set(p, (per.get(p) ?? 0) + 1);
+                }
+                const many = per.size >= PROF_NEEDED,
+                  same = Math.max(0, ...per.values()) >= PROF_NEEDED;
+                const bonus = seasonAtk > 0 && Number(many) + Number(same) + Number(suiReady(battle, unit)) >= 2;
+                for (const a of ops) {
+                  if (many && hpUp)
+                    battle.addBuff(a, {
+                      key: 'talent:shu:seasons:hp',
+                      duration: FARM_HOLD,
+                      mods: { hpPct: hpUp },
+                      source: unit,
+                      tags: ['talent'],
+                    });
+                  if (same && asUp)
+                    battle.addBuff(a, {
+                      key: 'talent:shu:seasons:aspd',
+                      duration: FARM_HOLD,
+                      mods: { aspd: asUp },
+                      source: unit,
+                      tags: ['talent'],
+                    });
+                  if (bonus)
+                    battle.addBuff(a, {
+                      key: 'talent:shu:seasons:atk',
+                      duration: FARM_HOLD,
+                      mods: { atkPct: seasonAtk },
+                      source: unit,
+                      tags: ['talent'],
+                    });
+                }
+              },
+              { owner: unit, immediate: true },
+            );
+            // 编入队伍且编队中有四名【岁】干员: her squad's operators ATK + for the battle, +sp SP every `interval` s deployed
+            const ownSquad = () => squadOf(battle, unit);
+            const atk = num(t1.atk),
+              sp = num(t1.sp),
+              iv = num(t1.interval);
+            const spBuff = (a) => {
+              if (sp > 0 && iv > 0)
+                battle.addBuff(a, {
+                  key: 'talent:shu:suiSp',
+                  interval: iv,
+                  onTick: ({ unit: x }) => giveSp(x, sp),
+                  source: unit,
+                  tags: ['talent'],
+                });
+            };
+            const apply = () => {
+              if (unit.mem.shuSuiDone) return;
+              unit.mem.shuSuiDone = true;
+              const squad = ownSquad();
+              if (squad.filter((a) => SUI.has(a.def?.charId)).length < SUI_NEEDED) return;
+              const members = new Set(squad);
+              for (const a of squad) {
+                if (atk)
+                  battle.addBuff(a, {
+                    key: 'talent:shu:sui',
+                    mods: { atkPct: atk },
+                    persist: true,
+                    allowDead: true,
+                    source: unit,
+                    tags: ['talent'],
+                  });
+                if (onField(a)) spBuff(a);
+              }
+              battle.on(
+                'deploy',
+                (ctx) => {
+                  if (members.has(ctx.unit)) spBuff(ctx.unit);
+                },
+                { owner: unit },
+              );
+            };
+            if (battle.started) apply();
+            else battle.on('battleStart', apply, { owner: unit });
+          },
+        },
       ],
       install(battle, unit) {
         // GUA-Y: damage reduction, independent of the sown tile's 庇护 (official trait damage_resistance).
         const dr = num(tb.damage_resistance);
-        if (dr > 0) battle.on('deploy', ({ unit: u }) => {
-          if (u === unit) battle.addBuff(unit, { key: 'shu:gua-y', mods: { dmgTakenMul: 1 - dr }, source: unit, tags: ['module'] });
-        }, { owner: unit });
+        if (dr > 0)
+          battle.on(
+            'deploy',
+            ({ unit: u }) => {
+              if (u === unit)
+                battle.addBuff(unit, {
+                  key: 'shu:gua-y',
+                  mods: { dmgTakenMul: 1 - dr },
+                  source: unit,
+                  tags: ['module'],
+                });
+            },
+            { owner: unit },
+          );
         // GUA-X: 治疗生命值低于50%的友方单位时治疗量提升15% (heal_scale_up[hpratio][LE]: at or below hp_ratio)
-        const hs = num(tb.heal_scale, 1), hr = num(tb.hp_ratio);
+        const hs = num(tb.heal_scale, 1),
+          hr = num(tb.hp_ratio);
         if (hs !== 1 && hr > 0) {
-          battle.on('heal', (c) => {
-            if (c.source === unit && !c.opts?.regen && c.target && c.target.hpRatio <= hr + 1e-9) c.amount *= hs;
-          }, { owner: unit });
+          battle.on(
+            'heal',
+            (c) => {
+              if (c.source === unit && !c.opts?.regen && c.target && c.target.hpRatio <= hr + 1e-9) c.amount *= hs;
+            },
+            { owner: unit },
+          );
         }
       },
     };

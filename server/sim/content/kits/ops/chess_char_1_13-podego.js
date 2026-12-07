@@ -2,7 +2,16 @@
 // Conventions of the tier-1 kits: ../shared/tier1.js; kit contract and rules: ../README.md.
 
 import {
-  num, talentBb, moduleBb, up, enemiesInGrid, enemyInRange, installAura, spTimeBonus, makeZone, skillBbOf,
+  num,
+  talentBb,
+  moduleBb,
+  up,
+  enemiesInGrid,
+  enemyInRange,
+  installAura,
+  spTimeBonus,
+  makeZone,
+  skillBbOf,
 } from '../shared/tier1.js';
 
 // =================================================================================================================
@@ -26,39 +35,70 @@ export default {
     const S1 = 'skchr_podego_1';
     return {
       skills: {
-        [S1]: { kind: 'duration', heal: true, mods: { atkPct: num(skillBbOf(chess, S1).atk) }, attack: { dmgType: 'heal', heal: { mode: 'single' } } },
+        [S1]: {
+          kind: 'duration',
+          heal: true,
+          mods: { atkPct: num(skillBbOf(chess, S1).atk) },
+          attack: { dmgType: 'heal', heal: { mode: 'single' } },
+        },
       },
       install(battle, unit) {
         if (unit.skill?.id !== S1) return;
-        battle.on('tick', () => {
-          const sk = unit.skill;
-          if (!up(unit) || !unit.canAct || !sk.ready || sk.active || sk.opCooling || unit.s.flags.silence) return;
-          if (battle.injuredAlliesInKeys(unit.baseRangeKeys || unit.rangeKeys, unit).length) sk.activate('DEFAULT');
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            const sk = unit.skill;
+            if (!up(unit) || !unit.canAct || !sk.ready || sk.active || sk.opCooling || unit.s.flags.silence) return;
+            if (battle.injuredAlliesInKeys(unit.baseRangeKeys || unit.rangeKeys, unit).length) sk.activate('DEFAULT');
+          },
+          { owner: unit },
+        );
       },
       skill: {
         kind: 'instant',
         onStart({ battle, unit }) {
           const tgt = enemiesInGrid(battle, unit, null, { n: 1 })[0];
-          const x = tgt ? tgt.x : unit.x + unit.fwd[1], y = tgt ? tgt.y : unit.y + unit.fwd[0];
+          const x = tgt ? tgt.x : unit.x + unit.fwd[1],
+            y = tgt ? tgt.y : unit.y + unit.fwd[0];
           const atk = unit.s.atk;
           makeZone(battle, unit, {
-            x, y, radius: SPORE_RADIUS, duration: dur, skill: 'spores', onPulse(b) {
+            x,
+            y,
+            radius: SPORE_RADIUS,
+            duration: dur,
+            skill: 'spores',
+            onPulse(b) {
               for (const e of b.foesInRadius(x, y, SPORE_RADIUS)) {
                 if (e.s.flags.untargetable) continue;
                 b.applyStatus(e, 'sluggish', { duration: 1.05, source: unit });
                 b.applyStatus(e, 'silence', { duration: 1.05, source: unit });
-                b.dealDamage(unit, e, { amount: atk * num(bb.atk_scale), type: 'arts', isSkill: true, canDodge: false, tags: ['dot', 'zone'] });
+                b.dealDamage(unit, e, {
+                  amount: atk * num(bb.atk_scale),
+                  type: 'arts',
+                  isSkill: true,
+                  canDodge: false,
+                  tags: ['dot', 'zone'],
+                });
               }
             },
           });
         },
       },
-      talents: [{ install(battle, unit) {
-        const v = num(t.atk);
-        if (v) installAura(battle, unit, { key: 'talent:podego', value: v, select: (a) => a.kind === 'op' && a.def.profession === 'SUPPORT', mods: { atkPct: v } });
-        spTimeBonus(battle, unit, spBonus, () => enemyInRange(battle, unit));
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const v = num(t.atk);
+            if (v)
+              installAura(battle, unit, {
+                key: 'talent:podego',
+                value: v,
+                select: (a) => a.kind === 'op' && a.def.profession === 'SUPPORT',
+                mods: { atkPct: v },
+              });
+            spTimeBonus(battle, unit, spBonus, () => enemyInRange(battle, unit));
+          },
+        },
+      ],
     };
   },
 };

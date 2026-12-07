@@ -7,8 +7,12 @@ import { ADAPTIVE_BOT, IOLETA_ADAPTIVE_BOT } from './botAdaptive.js';
 import { IOLETA_BOT } from './botIoleta.js';
 
 // Registration does not enable external IO or select an opt-in strategy.
-export const BOT_STRATEGIES = createBotRegistry([...(llmIntegrationEnabledNow && EXTERNAL_BOT ? [EXTERNAL_BOT] : []),
-  IOLETA_BOT, ADAPTIVE_BOT, IOLETA_ADAPTIVE_BOT]);
+export const BOT_STRATEGIES = createBotRegistry([
+  ...(llmIntegrationEnabledNow && EXTERNAL_BOT ? [EXTERNAL_BOT] : []),
+  IOLETA_BOT,
+  ADAPTIVE_BOT,
+  IOLETA_ADAPTIVE_BOT,
+]);
 
 /** @param {string | import('./botStrategyContract.js').BotStrategyDefinition} [selection] */
 export function getBotStrategy(selection = 'legacy', registry = BOT_STRATEGIES) {
@@ -49,8 +53,11 @@ export function getBotStrategySeats(selection, registry = BOT_STRATEGIES) {
     if (Object.hasOwn(out, seat)) throw new Error(`Bot strategy seats: seat ${seat} is listed twice`);
     // getBotStrategy reads '' / undefined as legacy; an entry must name its strategy.
     if (choice == null || choice === '') throw new Error(`Bot strategy seats: seat ${seat} needs a strategy id`);
-    try { out[seat] = getBotStrategy(choice, registry); }
-    catch (cause) { throw new Error(`Bot strategy seats: seat ${seat}: ${cause.message}`, { cause }); }
+    try {
+      out[seat] = getBotStrategy(choice, registry);
+    } catch (cause) {
+      throw new Error(`Bot strategy seats: seat ${seat}: ${cause.message}`, { cause });
+    }
   }
   return Object.freeze(out);
 }

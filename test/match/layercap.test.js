@@ -14,7 +14,11 @@ test('prep-side layer gains stop at 999; a gain at the cap adds nothing and fire
   assert.equal(BOND_LAYER_CAP, 999);
   const reg = registerBuiltins(new MetaRegistry(), DATA);
   const seen = [];
-  reg.global('watch', { onLayers: (ctx, ev) => { seen.push([ev.bondId, ev.from, ev.to]); } });
+  reg.global('watch', {
+    onLayers: (ctx, ev) => {
+      seen.push([ev.bondId, ev.from, ev.to]);
+    },
+  });
   const h = makeMatch({ mode: 'solo', seed: 81, registry: reg, fake: true }).start();
   h.toPrep(1);
   const ps = h.ps('p_0');
@@ -31,7 +35,10 @@ test('prep-side layer gains stop at 999; a gain at the cap adds nothing and fire
 
 test('IN_BATTLE gains merged at settlement stop at 999 too; below the cap they apply in full', () => {
   const h = makeMatch({
-    mode: 'coop', humans: 2, seed: 82, fake: true,
+    mode: 'coop',
+    humans: 2,
+    seed: 82,
+    fake: true,
     script: (b) => (b.round === 1 ? { layerGains: { p_0: { yanShip: 50 }, p_1: { yanShip: 50 } } } : {}),
   }).start();
   const m = h.m;

@@ -37,8 +37,24 @@
 // moveFeared; a self-inflicted fear flutters inside its own tile); an `attract` (诱导) status walks it to the status
 // point instead (moveAttracted); both re-plan the route when released (恐惧 outranks 诱导).
 
-import { ATTACK_PAUSE, ALLY_COLLIDER_RADIUS, MOVE_SCALE, PROJECTILE_SPEEDS, PROJECTILE_SPEED, BOOMERANG_RETURN_SPEED, COLS, CHAIN_RADIUS } from './constants.js';
-import { sortEnemyTargets, sortAllyTargets, canTargetEnemy, canTargetAlly, tileKeyOf, birthLocalTargets } from './targeting.js';
+import {
+  ATTACK_PAUSE,
+  ALLY_COLLIDER_RADIUS,
+  MOVE_SCALE,
+  PROJECTILE_SPEEDS,
+  PROJECTILE_SPEED,
+  BOOMERANG_RETURN_SPEED,
+  COLS,
+  CHAIN_RADIUS,
+} from './constants.js';
+import {
+  sortEnemyTargets,
+  sortAllyTargets,
+  canTargetEnemy,
+  canTargetAlly,
+  tileKeyOf,
+  birthLocalTargets,
+} from './targeting.js';
 import { straightClear } from './grid.js';
 import { moveFeared, endFear } from './fear.js';
 import { hypot, powi } from './detmath.js';
@@ -102,7 +118,13 @@ export function updateAlly(b, u, dt) {
   if (u.s.flags.disarm) return;
   if (u.atkCd > 0) return;
   // (a 秘术师's `canAttack` is its own target rule: false = no valid target — 深靛's bound enemies, 维伊's marked ones)
-  if (prof.canAttack && !prof.canAttack(b, u)) { if (prof.storeEnergy) { u.trait.hadTarget = false; storeEnergy(b, u, prof); } return; }
+  if (prof.canAttack && !prof.canAttack(b, u)) {
+    if (prof.storeEnergy) {
+      u.trait.hadTarget = false;
+      storeEnergy(b, u, prof);
+    }
+    return;
+  }
   let targets = acquireTargets(b, u, prof);
   // A DEFAULT charged heal can replace this attack with an eligible ally even when no enemy exists.
   // Run after cooldown/control checks so silence, disarm and the exact attack cadence still apply (#406).
@@ -116,13 +138,20 @@ export function updateAlly(b, u, dt) {
     const committed = committedAttackTargets(b, u, prof);
     if (committed.length) targets = committed;
   }
-  if (!targets.length) { u.trait.hadTarget = false; storeEnergy(b, u, prof); return; }
+  if (!targets.length) {
+    u.trait.hadTarget = false;
+    storeEnergy(b, u, prof);
+    return;
+  }
   u.trait.hadTarget = true;
   if (sk && sk.onAboutToAttack()) {
     prof = effectiveProfile(u);
     if (prof.noAttack || !u.alive) return;
     targets = acquireTargets(b, u, prof);
-    if (!targets.length) { storeEnergy(b, u, prof); return; }   // the cast left none (a range change): still this check
+    if (!targets.length) {
+      storeEnergy(b, u, prof);
+      return;
+    } // the cast left none (a range change): still this check
   }
   performAttack(b, u, prof, targets);
   u.atkCd = Math.max(u.atkCd, u.s.interval);
@@ -142,9 +171,13 @@ export function enforceBlockCapacity(b, u) {
   const cap = u.alive && u.deployed ? u.s.blockCnt : 0;
   let used = 0;
   for (const e of u.blocking) used += e.blockWeight ?? 1;
-  while (used > cap && u.blocking.length) { // loop-cap: block cap and the blocking list
+  while (used > cap && u.blocking.length) {
+    // loop-cap: block cap and the blocking list
     const e = u.blocking.pop();
-    if (e.blockedBy === u) { e.blockedBy = null; b._stealthSwitch(e); }   // a released 隐匿 enemy hides again later
+    if (e.blockedBy === u) {
+      e.blockedBy = null;
+      b._stealthSwitch(e);
+    } // a released 隐匿 enemy hides again later
     used -= e.blockWeight ?? 1;
   }
 }
@@ -179,7 +212,10 @@ export function noteAttackCommit(b, dt) {
     // never see it). Reused across calls — one object per battle, no copy per ally per tick.
     const targets = acquireTargets(b, u, prof, meleeState);
     if (!targets.length) continue;
-    (map ??= new Map()).set(u.id, targets.filter((t) => t && t.alive));
+    (map ??= new Map()).set(
+      u.id,
+      targets.filter((t) => t && t.alive),
+    );
   }
   b._attackCommit = map;
 }
@@ -196,7 +232,8 @@ function committedAttackTargets(b, u, prof) {
 
 /** Write the fortress switch where the caller expects it: a scratch object when one was given, else the profile. */
 function setFortressMelee(prof, state, v) {
-  if (state) state.fortressMelee = v; else prof._fortressMelee = v;
+  if (state) state.fortressMelee = v;
+  else prof._fortressMelee = v;
 }
 
 /**
@@ -213,7 +250,7 @@ export function acquireTargets(b, u, prof, state = null) {
     if (prof.heal.hpAtMost > 0) cands = cands.filter((a) => a.hpRatio <= prof.heal.hpAtMost + 1e-9);
     if (!cands.length) return cands;
     let n = prof.heal.mode === 'multi' ? Math.max(1, prof.heal.count || 3) : 1;
-    if (prof.maxTargets > n) n = Math.floor(prof.maxTargets);   // skill targeting override (e.g. heal 2 targets)
+    if (prof.maxTargets > n) n = Math.floor(prof.maxTargets); // skill targeting override (e.g. heal 2 targets)
     return cands.slice(0, n + Math.max(0, Math.floor(u.s.maxTargets)));
   }
   // A NOTE born into attackable enemies on its death tile stays focused on that fixed tile until its local set empties.
@@ -278,7 +315,7 @@ export function acquireTargets(b, u, prof, state = null) {
  * flyer she cannot block). Until 0.2.0 it struck the blocked enemies only (one in range when it blocked none).
  */
 function targetCount(u, prof) {
-  const base = prof.hitAllBlocked ? Math.max(1, Math.floor(u.s.blockCnt)) : (prof.maxTargets || 1);
+  const base = prof.hitAllBlocked ? Math.max(1, Math.floor(u.s.blockCnt)) : prof.maxTargets || 1;
   return Math.max(1, Math.floor(base + u.s.maxTargets));
 }
 
@@ -304,15 +341,23 @@ export function performAttack(b, u, prof, targets, opts = null) {
     u.mem.engaged = true;
     b._ev(['engage', u.id]);
   }
-  const ranged = !prof._fortressMelee && prof.attack === 'ranged' && prof.projectile && prof.projectile !== 'none' && prof.projectile !== 'beam';
-  const vis = prof._fortressMelee ? 'none' : (prof.projectile || 'none');
+  const ranged =
+    !prof._fortressMelee &&
+    prof.attack === 'ranged' &&
+    prof.projectile &&
+    prof.projectile !== 'none' &&
+    prof.projectile !== 'beam';
+  const vis = prof._fortressMelee ? 'none' : prof.projectile || 'none';
   // 秘术师: the stored energies leave with this attack, at its main target (professions.js installMystic)
   const energy = !isHeal && prof.releaseEnergy ? prof.releaseEnergy(b, u) : 0;
   if (strikeSlot != null) b._ev(['cast', u.id, strikeSlot, 'strike']);
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i];
     b._ev(['atk', u.id, t.id, vis]);
-    if (isHeal) { doHeal(b, u, prof, t); continue; }
+    if (isHeal) {
+      doHeal(b, u, prof, t);
+      continue;
+    }
     // Target acquisition mutates the fortress profile. Keep this shot's mode while its shell is in flight.
     const info = { isSkill, index: i, attackId, fortressMelee: !!prof._fortressMelee, energy: i === 0 ? energy : 0 };
     const foe = t.side === 'enemy' || b.isAllyTarget(t);
@@ -321,8 +366,15 @@ export function performAttack(b, u, prof, targets, opts = null) {
     } else if (ranged && foe) {
       const speed = PROJECTILE_SPEEDS[prof.projectile] ?? PROJECTILE_SPEED;
       // projectiles land even if the shooter died meanwhile (damage is credited to it)
-      b.addProjectile({ from: u, target: t, speed, visual: prof.projectile, source: u, hitDead: prof.splashRadius > 0,
-        onHit: (c) => resolveHit(b, u, prof, c.target, info, c.x, c.y) });
+      b.addProjectile({
+        from: u,
+        target: t,
+        speed,
+        visual: prof.projectile,
+        source: u,
+        hitDead: prof.splashRadius > 0,
+        onHit: (c) => resolveHit(b, u, prof, c.target, info, c.x, c.y),
+      });
     } else {
       resolveHit(b, u, prof, t, info, t.x, t.y);
     }
@@ -354,25 +406,62 @@ function throwBoomerang(b, u, prof, t, info) {
     if (sent || !home()) return null;
     sent = true;
     // hitDead: flies on to the thrower's last position even while it is hidden, caught there when it is still home
-    return b.addProjectile({ from: { x, y }, target: u, speed: BOOMERANG_RETURN_SPEED, visual: 'boomerangReturn', source: u, hitDead: true,
+    return b.addProjectile({
+      from: { x, y },
+      target: u,
+      speed: BOOMERANG_RETURN_SPEED,
+      visual: 'boomerangReturn',
+      source: u,
+      hitDead: true,
       onHit: (r) => {
         if (!home() || !(u.trait.boomerangsOut > 0)) return;
         u.trait.boomerangsOut--;
-        if (b._hooks.boomerangCaught) b.emit('boomerangCaught', { unit: u, attackId: info.attackId ?? 0, isSkill: !!info.isSkill, x: r.x, y: r.y });
-      } });
+        if (b._hooks.boomerangCaught)
+          b.emit('boomerangCaught', { unit: u, attackId: info.attackId ?? 0, isSkill: !!info.isSkill, x: r.x, y: r.y });
+      },
+    });
   };
-  b.addProjectile({ from: u, target: t, speed: PROJECTILE_SPEEDS.boomerang, visual: 'boomerang', source: u, hitDead: true,
+  b.addProjectile({
+    from: u,
+    target: t,
+    speed: PROJECTILE_SPEEDS.boomerang,
+    visual: 'boomerang',
+    source: u,
+    hitDead: true,
     onHit: (c) => {
       // (guarded on its own: a content error in the hit must not cost the thrower its boomerang for the battle)
-      if (c.target || prof.splashRadius > 0) b._safe(() => resolveHit(b, u, prof, c.target, info, c.x, c.y), 'boomerang.hit', u);
+      if (c.target || prof.splashRadius > 0)
+        b._safe(() => resolveHit(b, u, prof, c.target, info, c.x, c.y), 'boomerang.hit', u);
       if (!home()) return;
       if (typeof prof.boomerangOnward === 'function') {
-        const ctx = { battle: b, unit: u, profile: prof, target: c.target, x: c.x, y: c.y, attackId: info.attackId ?? 0, isSkill: !!info.isSkill,
-          home, comeBack, hit: (tgt, x, y) => b._safe(() => resolveHit(b, u, prof, tgt, info, x, y), 'boomerang.hit', u) };
-        if (b._safe(() => { prof.boomerangOnward(ctx); return true; }, 'boomerang.onward', u) === true) return;
+        const ctx = {
+          battle: b,
+          unit: u,
+          profile: prof,
+          target: c.target,
+          x: c.x,
+          y: c.y,
+          attackId: info.attackId ?? 0,
+          isSkill: !!info.isSkill,
+          home,
+          comeBack,
+          hit: (tgt, x, y) => b._safe(() => resolveHit(b, u, prof, tgt, info, x, y), 'boomerang.hit', u),
+        };
+        if (
+          b._safe(
+            () => {
+              prof.boomerangOnward(ctx);
+              return true;
+            },
+            'boomerang.onward',
+            u,
+          ) === true
+        )
+          return;
       }
       comeBack(c.x, c.y);
-    } });
+    },
+  });
 }
 
 /** Apply one attack hit (called on impact for projectiles). `target` may be null (splash on a dead target's spot). */
@@ -385,17 +474,35 @@ export function resolveHit(b, u, prof, target, info, x, y) {
   const attackId = info.attackId ?? 0;
   // per-victim callbacks (main target, every splash / chain victim): profile `onEachHit(b, u, victim, hctx)` and
   // SkillSpec `attack.onEachHit(ctx)` — `attack.onHit` stays once per attack with the main target
-  const each = prof.onEachHit || prof.skillOnEachHit ? (victim, dealt, kind) => {
-    const hc = { dealt, kind, isSplash: kind === 'splash', isChain: kind === 'chain', main: target, attackId, isSkill: info.isSkill };
-    if (prof.onEachHit) b._safe(() => prof.onEachHit(b, u, victim, hc), 'profile.onEachHit', u);
-    if (prof.skillOnEachHit && u.skill) {
-      const fn = prof.skillOnEachHit;
-      b._safe(() => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target: victim, ...hc }), 'skill.attack.onEachHit', u);
-    }
-  } : null;
+  const each =
+    prof.onEachHit || prof.skillOnEachHit
+      ? (victim, dealt, kind) => {
+          const hc = {
+            dealt,
+            kind,
+            isSplash: kind === 'splash',
+            isChain: kind === 'chain',
+            main: target,
+            attackId,
+            isSkill: info.isSkill,
+          };
+          if (prof.onEachHit) b._safe(() => prof.onEachHit(b, u, victim, hc), 'profile.onEachHit', u);
+          if (prof.skillOnEachHit && u.skill) {
+            const fn = prof.skillOnEachHit;
+            b._safe(
+              () => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target: victim, ...hc }),
+              'skill.attack.onEachHit',
+              u,
+            );
+          }
+        }
+      : null;
   if (target && target.alive) {
     let mulT = skillMul;
-    if (prof.dmgMul) { const m = typeof prof.dmgMul === 'function' ? prof.dmgMul(b, u, target) : prof.dmgMul; if (Number.isFinite(m)) mulT *= m; }
+    if (prof.dmgMul) {
+      const m = typeof prof.dmgMul === 'function' ? prof.dmgMul(b, u, target) : prof.dmgMul;
+      if (Number.isFinite(m)) mulT *= m;
+    }
     const funnelMul = prof.funnelMul ? prof.funnelMul(b, u, target) : 1;
     // Unreleased drones are additional damage on the caster's attack (PRTS 驭械术师), including a skill that only
     // buffs or retargets that attack. `info.isSkill` is set for every attack or targeting override, so it must not
@@ -413,21 +520,44 @@ export function resolveHit(b, u, prof, target, info, x, y) {
     let dealtMain = 0;
     if (attachedFunnel && info.index === 0) {
       const bodyHits = Math.min(PLUGIN_TIMES_MAX, Math.max(1, prof.funnelBodyHits > 0 ? prof.funnelBodyHits : 1));
-      for (let h = 0; h < bodyHits && target.alive; h++) { // loop-cap: funnelBodyHits ≤ PLUGIN_TIMES_MAX
-        dealtMain += b.dealDamage(u, target, { amount: atk * scale * mulT, type: baseType,
-          isAttack: true, isSkill: info.isSkill, tags: prof.tags || [], attackId });
+      for (let h = 0; h < bodyHits && target.alive; h++) {
+        // loop-cap: funnelBodyHits ≤ PLUGIN_TIMES_MAX
+        dealtMain += b.dealDamage(u, target, {
+          amount: atk * scale * mulT,
+          type: baseType,
+          isAttack: true,
+          isSkill: info.isSkill,
+          tags: prof.tags || [],
+          attackId,
+        });
       }
     }
-    for (let h = 0; h < hits && target.alive; h++) { // loop-cap: hits ≤ PLUGIN_TIMES_MAX
-      const d = { amount: atk * scale * mulT * (attachedFunnel ? funnelMul : 1), type: baseType,
-        isAttack: !attachedFunnel, isSkill: info.isSkill, tags: attachedFunnel ? [...(prof.tags || []), 'addition', 'funnel'] : (prof.tags || []), attackId };
-      if (split != null) { d.mul = split; if (h > 0) d.noSp = true; }
+    for (let h = 0; h < hits && target.alive; h++) {
+      // loop-cap: hits ≤ PLUGIN_TIMES_MAX
+      const d = {
+        amount: atk * scale * mulT * (attachedFunnel ? funnelMul : 1),
+        type: baseType,
+        isAttack: !attachedFunnel,
+        isSkill: info.isSkill,
+        tags: attachedFunnel ? [...(prof.tags || []), 'addition', 'funnel'] : prof.tags || [],
+        attackId,
+      };
+      if (split != null) {
+        d.mul = split;
+        if (h > 0) d.noSp = true;
+      }
       dealtMain += b.dealDamage(u, target, d);
     }
     dealtTotal += dealtMain;
-    if (prof.onHitStatus && target.alive) b.applyStatus(target, prof.onHitStatus.key, { duration: prof.onHitStatus.duration, source: u, value: prof.onHitStatus.value });
+    if (prof.onHitStatus && target.alive)
+      b.applyStatus(target, prof.onHitStatus.key, {
+        duration: prof.onHitStatus.duration,
+        source: u,
+        value: prof.onHitStatus.value,
+      });
     if (each) each(target, dealtMain, 'main');
-    x = target.x; y = target.y;
+    x = target.x;
+    y = target.y;
   }
   // splash: a 中点判定 radius around the target's position — a huge enemy counts by its 判定中心 (Battle.enemiesInRadius)
   if (prof.splashRadius > 0 && (!info.fortressMelee || prof.fortressMeleeSplash)) {
@@ -438,7 +568,14 @@ export function resolveHit(b, u, prof, target, info, x, y) {
       if (prof.groundOnly && e.isFlying) continue;
       if (!prof.canHitFly && e.isFlying && !prof.splashHitsFly) continue;
       if (e.s.flags.untargetable) continue;
-      const d = b.dealDamage(u, e, { amount: atk * scale * sc * skillMul, type: baseType, isAttack: true, isSplash: true, isSkill: info.isSkill, attackId });
+      const d = b.dealDamage(u, e, {
+        amount: atk * scale * sc * skillMul,
+        type: baseType,
+        isAttack: true,
+        isSplash: true,
+        isSkill: info.isSkill,
+        attackId,
+      });
       dealtTotal += d;
       if (each) each(e, d, 'splash');
     }
@@ -449,32 +586,53 @@ export function resolveHit(b, u, prof, target, info, x, y) {
     let prev = target;
     const n = Math.max(1, prof.chain.count || 3);
     for (let k = 1; k < n; k++) {
-      let best = null, bd = Infinity;
+      let best = null,
+        bd = Infinity;
       for (const e of b.enemiesInRadius(prev.x, prev.y, prof.chain.radius || CHAIN_RADIUS)) {
         if (hit.has(e.id) || !canTargetEnemy(u, e, prof)) continue;
         const d = hypot(e.x - prev.x, e.y - prev.y);
-        if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) { bd = d; best = e; }
+        if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && best && e.spawnSeq < best.spawnSeq)) {
+          bd = d;
+          best = e;
+        }
       }
       if (!best) break;
       hit.add(best.id);
       b._ev(['atk', prev.id, best.id, 'chain']);
-      const d = b.dealDamage(u, best, { amount: atk * scale * skillMul * powi(1 - (prof.chain.falloff ?? 0.15), k), type: baseType, isAttack: true, isSkill: info.isSkill, tags: ['chain'], attackId });
+      const d = b.dealDamage(u, best, {
+        amount: atk * scale * skillMul * powi(1 - (prof.chain.falloff ?? 0.15), k),
+        type: baseType,
+        isAttack: true,
+        isSkill: info.isSkill,
+        tags: ['chain'],
+        attackId,
+      });
       dealtTotal += d;
-      if (prof.chain.sluggish && best.alive) b.applyStatus(best, 'sluggish', { duration: prof.chain.sluggish, source: u });
+      if (prof.chain.sluggish && best.alive)
+        b.applyStatus(best, 'sluggish', { duration: prof.chain.sluggish, source: u });
       if (each) each(best, d, 'chain');
       prev = best;
     }
-    if (prof.chain.sluggish && target.alive) b.applyStatus(target, 'sluggish', { duration: prof.chain.sluggish, source: u });
+    if (prof.chain.sluggish && target.alive)
+      b.applyStatus(target, 'sluggish', { duration: prof.chain.sluggish, source: u });
   }
   const hctx = { dealt: dealtTotal, x, y, isSkill: info.isSkill };
   if (prof.afterHit) b._safe(() => prof.afterHit(b, u, target, hctx), 'profile.afterHit', u);
   if (prof.skillOnHit && u.skill) {
     const fn = prof.skillOnHit;
-    b._safe(() => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target, dealt: dealtTotal, x, y }), 'skill.attack.onHit', u);
+    b._safe(
+      () => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target, dealt: dealtTotal, x, y }),
+      'skill.attack.onHit',
+      u,
+    );
   }
   if (u.skill && u.skill.active && u.skill.spec.onHit) {
     const fn = u.skill.spec.onHit;
-    b._safe(() => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target, dealt: dealtTotal, x, y }), 'skill.onHit', u);
+    b._safe(
+      () => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target, dealt: dealtTotal, x, y }),
+      'skill.onHit',
+      u,
+    );
   }
 }
 
@@ -487,14 +645,25 @@ export function resolveHit(b, u, prof, target, info, x, y) {
  * then the latest deployed (aggroSeq). Null when none. Shared by the profession (doHeal) and Mon3tr's kit.
  */
 export function chainHealNext(b, healer, prev, seen) {
-  const through = healer && healer.profile && typeof healer.profile.healThrough === 'function' ? healer.profile.healThrough : null;
-  const r0 = prev.tileR, c0 = prev.tileC;
+  const through =
+    healer && healer.profile && typeof healer.profile.healThrough === 'function' ? healer.profile.healThrough : null;
+  const r0 = prev.tileR,
+    c0 = prev.tileC;
   let best = null;
   for (const a of b.allyUnits) {
     if (!a.alive || !a.deployed || a.hidden || a.kind === 'device' || seen.has(a.id)) continue;
     if (Math.abs(a.tileR - r0) > 1 || Math.abs(a.tileC - c0) > 1) continue;
-    if (a !== healer && (a.s.flags.isolated || (a.s.flags.noHeal && !(through && through(healer, a))) || (a.profile && a.profile.noHeal))) continue;
-    if (!best || a.hpRatio < best.hpRatio - 1e-12 || (Math.abs(a.hpRatio - best.hpRatio) <= 1e-12 && a.aggroSeq > best.aggroSeq)) best = a;
+    if (
+      a !== healer &&
+      (a.s.flags.isolated || (a.s.flags.noHeal && !(through && through(healer, a))) || (a.profile && a.profile.noHeal))
+    )
+      continue;
+    if (
+      !best ||
+      a.hpRatio < best.hpRatio - 1e-12 ||
+      (Math.abs(a.hpRatio - best.hpRatio) <= 1e-12 && a.aggroSeq > best.aggroSeq)
+    )
+      best = a;
   }
   return best;
 }
@@ -504,7 +673,8 @@ function doHeal(b, u, prof, t) {
   const scale = (prof.atkScale ?? 1) * (prof.healScale ?? 1) * u.s.atkScaleMul;
   const h = prof.heal || { mode: 'single' };
   let amount = atk * scale;
-  if (h.farMul && Math.max(Math.abs(t.tileR - u.tileR), Math.abs(t.tileC - u.tileC)) > (h.nearDist ?? 2)) amount *= h.farMul;
+  if (h.farMul && Math.max(Math.abs(t.tileR - u.tileR), Math.abs(t.tileC - u.tileC)) > (h.nearDist ?? 2))
+    amount *= h.farMul;
   if (h.elementHealRatio) b.healElement({ target: t, amount: atk * h.elementHealRatio });
   b.heal(u, t, amount);
   if (h.mode === 'chain') {
@@ -522,7 +692,11 @@ function doHeal(b, u, prof, t) {
   }
   if (u.skill && u.skill.active && u.skill.spec.onHit) {
     const fn = u.skill.spec.onHit;
-    b._safe(() => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target: t, heal: amount, x: t.x, y: t.y }), 'skill.onHit', u);
+    b._safe(
+      () => fn({ battle: b, unit: u, skill: u.skill, bb: u.skill.bb, target: t, heal: amount, x: t.x, y: t.y }),
+      'skill.onHit',
+      u,
+    );
   }
 }
 
@@ -562,7 +736,8 @@ function legField(b, r, c, k) {
 }
 
 const tileKey = (b, e) => {
-  const r = Math.round(e.y), c = Math.round(e.x);
+  const r = Math.round(e.y),
+    c = Math.round(e.x);
   return b.grid.inBounds(r, c) ? r * COLS + c : -1;
 };
 
@@ -582,7 +757,8 @@ function planLeg(b, e, leg) {
     if (f) {
       let x = k;
       let guard = COLS * 32;
-      while (x !== f.dest && guard-- > 0) { // loop-cap: flow-field guard
+      while (x !== f.dest && guard-- > 0) {
+        // loop-cap: flow-field guard
         x = f.next[x];
         if (x < 0) break;
         pts.push({ x: x % COLS, y: (x / COLS) | 0 });
@@ -602,7 +778,8 @@ function planLeg(b, e, leg) {
   R.version = b.grid.version;
   // suffix lengths for remaining-distance queries
   const suf = new Float64Array(pts.length);
-  for (let i = pts.length - 2; i >= 0; i--) suf[i] = suf[i + 1] + hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+  for (let i = pts.length - 2; i >= 0; i--)
+    suf[i] = suf[i + 1] + hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
   R.suffix = suf;
 }
 
@@ -613,11 +790,15 @@ function tailLength(b, e, idx) {
     R.tail = new Float64Array(R.legs.length + 1);
     // walk legs backwards: need the start point of each move leg = target of the previous positional leg
     const starts = [];
-    let pr = Math.round(e.spawnY ?? e.y), pc = Math.round(e.spawnX ?? e.x);
+    let pr = Math.round(e.spawnY ?? e.y),
+      pc = Math.round(e.spawnX ?? e.x);
     for (let i = 0; i < R.legs.length; i++) {
       starts.push([pr, pc]);
       const L = R.legs[i];
-      if (L.t === 'move' || L.t === 'appear') { pr = L.r; pc = L.c; }
+      if (L.t === 'move' || L.t === 'appear') {
+        pr = L.r;
+        pc = L.c;
+      }
     }
     for (let i = R.legs.length - 1; i >= 0; i--) {
       const L = R.legs[i];
@@ -661,19 +842,25 @@ export function updateEnemy(b, e, dt) {
   if (!e.alive) return;
   // Carried (§32.14.4): pinned by the carrier, route and attacks frozen. A hidden teleport still advances its
   // wait legs below; a passenger must not, including a wait or a disappear/appear leg.
-  if (e.mem.carrier) { e.moving = false; return; }
+  if (e.mem.carrier) {
+    e.moving = false;
+    return;
+  }
   // hidden (teleporting) enemies only advance wait legs
   const stunned = e.s.flags.stun;
   if (stunned || e.hidden || e.s.flags.fear) b._cutAttackStand(e);
   // 失衡 (UNBALANCE, battle/displacement.js _unbalance): a state machine, not a status — 浮空 ends it (PRTS 术语释义 浮空
   // 「触发浮空时清除受到的推/拉力…无法陷入失衡」); while it lasts the enemy neither walks nor starts a normal attack
   if (e.s.flags.levitate && e.unbalanceUntil > b.time) e.unbalanceUntil = -Infinity;
-  const unbalanced = b.time < e.unbalanceUntil - 1e-9;   // (the 1e-9: a float-summed end such as 35/30 s keeps its frame)
+  const unbalanced = b.time < e.unbalanceUntil - 1e-9; // (the 1e-9: a float-summed end such as 35/30 s keeps its frame)
   const prevCd = e.atkCd;
   if (e.atkCd > 0 && !stunned && !e.hidden) e.atkCd = attackCountdown(e.atkCd, dt);
   // a stun / freeze / sleep / 浮空 / 失衡 — or leaving the field — takes the enemy out of its attack: a swing short of its
   // damage frame does not land, and the attack starts again from its wind-up afterwards (enemyAttack)
-  if (e.swing && (stunned || e.hidden || unbalanced)) { e.swing = false; e.swingTargets = null; }
+  if (e.swing && (stunned || e.hidden || unbalanced)) {
+    e.swing = false;
+    e.swingTargets = null;
+  }
   // true: an unblocked ranged enemy in the wind-up of its next attack with a target in range (it stands)
   const winding = !e.hidden && !stunned && !unbalanced && enemyAttack(b, e, prevCd);
   if (!e.alive) return;
@@ -697,7 +884,17 @@ export function updateEnemy(b, e, dt) {
     // (unblockable/levitate/fear may also arrive through a plain addBuff, which does not unblock by itself; a
     // stunned/sleeping blocker — noBlock — lets go)
     const ef = e.s.flags;
-    if (!bl.alive || !bl.deployed || bl.hidden || bl.s.flags.noBlock || bl.s.flags.sleep || ef.unblockable || ef.levitate || ef.fear) b._unblock(e);
+    if (
+      !bl.alive ||
+      !bl.deployed ||
+      bl.hidden ||
+      bl.s.flags.noBlock ||
+      bl.s.flags.sleep ||
+      ef.unblockable ||
+      ef.levitate ||
+      ef.fear
+    )
+      b._unblock(e);
     else return;
   }
   if (!e.hidden && b._checkBlock(e)) return;
@@ -708,14 +905,26 @@ export function updateEnemy(b, e, dt) {
   // (失衡免疫 says 「失衡期间无法自主移动」; no source exempts a fear). A channel is read from its buff, not a `noMove` flag:
   // `noMove` would also freeze a route WAIT / a portal, the leak and a 恐惧 — a channel only holds the walking.
   const channeling = !!e.findBuff('ab:channel');
-  const standing = winding || unbalanced || (channeling && !e.s.flags.fear) || (b.time < e.atkStandUntil && !e.s.flags.fear);
-  if (e.s.flags.noMove) { e.moving = false; return; }   // standing (a 重生, a form change): drawn idle, not walking
+  const standing =
+    winding || unbalanced || (channeling && !e.s.flags.fear) || (b.time < e.atkStandUntil && !e.s.flags.fear);
+  if (e.s.flags.noMove) {
+    e.moving = false;
+    return;
+  } // standing (a 重生, a form change): drawn idle, not walking
   // 恐惧 (ba.fear "无法被阻挡并四散逃跑"; PRTS 诱发移动: 恐惧 outranks 诱导): runs to random tiles of the fan away from
   // its source — a self-inflicted fear flutters inside its own tile (fear.js); the route re-plans once it ends
-  if (e.s.flags.fear && !e.hidden) { if (unbalanced) e.moving = false; else moveFeared(b, e, dt); return; }
+  if (e.s.flags.fear && !e.hidden) {
+    if (unbalanced) e.moving = false;
+    else moveFeared(b, e, dt);
+    return;
+  }
   if (e.mem.fearMove) endFear(e);
   // 诱导 (ba.attract "无法被阻挡并向目标位置移动"): walks to the attract point instead of following its route
-  if (e.s.flags.attract) { if (standing) e.moving = false; else moveAttracted(b, e, dt); return; }
+  if (e.s.flags.attract) {
+    if (standing) e.moving = false;
+    else moveAttracted(b, e, dt);
+    return;
+  }
   advanceRoute(b, e, dt, R, standing);
 }
 
@@ -728,12 +937,21 @@ export function updateEnemy(b, e, dt) {
  */
 function moveAttracted(b, e, dt) {
   let A = null;
-  for (const x of e.buffs) if (x.status === 'attract' && x.data && x.data.attract) { A = x.data.attract; break; }
-  if (!A) { e.moving = false; return; }
+  for (const x of e.buffs)
+    if (x.status === 'attract' && x.data && x.data.attract) {
+      A = x.data.attract;
+      break;
+    }
+  if (!A) {
+    e.moving = false;
+    return;
+  }
   if (!A.pts || A.ver !== b.grid.version || e.x !== A.px || e.y !== A.py) {
-    const sr = Math.round(e.y), sc = Math.round(e.x);
+    const sr = Math.round(e.y),
+      sc = Math.round(e.x);
     let pts = null;
-    if (e.motion !== 'FLY') { // (a hovering 近地悬浮 enemy is an air unit but walks the ground: motion decides the path)
+    if (e.motion !== 'FLY') {
+      // (a hovering 近地悬浮 enemy is an air unit but walks the ground: motion decides the path)
       const path = b.grid.waypoints(sr, sc, A.r, A.c) || b.grid.waypoints(sr, sc, A.r, A.c, { ignoreObstacles: true });
       if (path) {
         pts = [];
@@ -750,13 +968,26 @@ function moveAttracted(b, e, dt) {
   }
   let dist = e.s.moveSpeed * MOVE_SCALE * dt;
   let moved = false;
-  while (dist > 1e-9 && A.i < A.pts.length) { // loop-cap: path points
+  while (dist > 1e-9 && A.i < A.pts.length) {
+    // loop-cap: path points
     const p = A.pts[A.i];
-    const dx = p.x - e.x, dy = p.y - e.y, d = hypot(dx, dy);
-    if (d <= dist) { e.x = p.x; e.y = p.y; dist -= d; A.i++; } else { e.x += (dx / d) * dist; e.y += (dy / d) * dist; dist = 0; }
+    const dx = p.x - e.x,
+      dy = p.y - e.y,
+      d = hypot(dx, dy);
+    if (d <= dist) {
+      e.x = p.x;
+      e.y = p.y;
+      dist -= d;
+      A.i++;
+    } else {
+      e.x += (dx / d) * dist;
+      e.y += (dy / d) * dist;
+      dist = 0;
+    }
     moved = true;
   }
-  A.px = e.x; A.py = e.y;
+  A.px = e.x;
+  A.py = e.y;
   e.moving = moved;
   if (moved && e.route) e.route.pts = null;
 }
@@ -768,10 +999,14 @@ function moveAttracted(b, e, dt) {
 function advanceRoute(b, e, dt, R, standing = false) {
   let budget = dt;
   let guard = 16;
-  while (budget > 1e-9 && guard-- > 0 && e.alive) { // loop-cap: route guard
+  while (budget > 1e-9 && guard-- > 0 && e.alive) {
+    // loop-cap: route guard
     const leg = R.legs[R.legIdx];
     if (!leg) {
-      if (!portalPickup(b, e)) { b.leak(e); return; }
+      if (!portalPickup(b, e)) {
+        b.leak(e);
+        return;
+      }
       continue;
     }
     if (leg.t === 'wait') {
@@ -780,40 +1015,57 @@ function advanceRoute(b, e, dt, R, standing = false) {
       R.waitLeft -= use;
       budget -= use;
       e.moving = false;
-      if (R.waitLeft <= 1e-9) { R.waitLeft = null; R.legIdx++; R.pts = null; }
+      if (R.waitLeft <= 1e-9) {
+        R.waitLeft = null;
+        R.legIdx++;
+        R.pts = null;
+      }
       continue;
     }
     if (leg.t === 'disappear') {
       b._cutAttackStand(e);
       b._setHidden(e, true);
-      e.atkStandUntil = -Infinity; standing = false;   // off the field: its attack clip is over
-      R.legIdx++; R.pts = null;
+      e.atkStandUntil = -Infinity;
+      standing = false; // off the field: its attack clip is over
+      R.legIdx++;
+      R.pts = null;
       continue;
     }
     if (leg.t === 'appear') {
-      e.x = leg.c; e.y = leg.r;
+      e.x = leg.c;
+      e.y = leg.r;
       b._setHidden(e, false);
       // a relocation is a forced state switch: it ends a 失衡 (PRTS 失衡位移机制 「被强制切换至其他状态机」)
       e.unbalanceUntil = -Infinity;
-      R.legIdx++; R.pts = null;
+      R.legIdx++;
+      R.pts = null;
       continue;
     }
     // move
-    if (standing) { e.moving = false; return; }   // the walking waits for the attack clip
+    if (standing) {
+      e.moving = false;
+      return;
+    } // the walking waits for the attack clip
     if (!R.pts || R.version !== b.grid.version) planLeg(b, e, leg);
     const speed = e.s.moveSpeed * MOVE_SCALE;
-    if (speed <= 0) { e.moving = false; return; }
+    if (speed <= 0) {
+      e.moving = false;
+      return;
+    }
     let dist = speed * budget;
     e.moving = true;
     let steps = 64;
-    while (dist > 1e-9 && steps-- > 0) { // loop-cap: step budget
+    while (dist > 1e-9 && steps-- > 0) {
+      // loop-cap: step budget
       if (!R.pts || R.version !== b.grid.version) planLeg(b, e, leg);
       if (R.ptIdx >= R.pts.length) break;
       const p = R.pts[R.ptIdx];
-      const dx = p.x - e.x, dy = p.y - e.y;
+      const dx = p.x - e.x,
+        dy = p.y - e.y;
       const d = hypot(dx, dy);
       if (d <= dist) {
-        e.x = p.x; e.y = p.y;
+        e.x = p.x;
+        e.y = p.y;
         dist -= d;
         R.ptIdx++;
       } else {
@@ -826,7 +1078,10 @@ function advanceRoute(b, e, dt, R, standing = false) {
     budget = dist / speed;
     if (R.pts && R.ptIdx >= R.pts.length) {
       if (leg.final) {
-        if (!portalPickup(b, e)) { b.leak(e); return; }
+        if (!portalPickup(b, e)) {
+          b.leak(e);
+          return;
+        }
       }
       R.legIdx++;
       R.pts = null;
@@ -849,21 +1104,28 @@ function advanceRoute(b, e, dt, R, standing = false) {
  */
 const PORTAL_WAIT = 3;
 function portalPickup(b, e) {
-  const r = Math.round(e.y), c = Math.round(e.x);
+  const r = Math.round(e.y),
+    c = Math.round(e.x);
   if (!b.grid.inBounds(r, c) || b.grid.tile(r, c).special !== 'telin') return false;
   const outs = b.grid.specialTiles('telout');
   if (!outs.length) return false;
   const dist = (p) => hypot(p[0] - r, p[1] - c);
   const out = outs.reduce((a, x) => (dist(x) > dist(a) ? x : a));
   const R = e.route;
-  R.legs.splice(R.legIdx + 1, 0, { t: 'disappear' }, { t: 'wait', time: PORTAL_WAIT }, { t: 'appear', r: out[0], c: out[1] });
+  R.legs.splice(
+    R.legIdx + 1,
+    0,
+    { t: 'disappear' },
+    { t: 'wait', time: PORTAL_WAIT },
+    { t: 'appear', r: out[0], c: out[1] },
+  );
   const ends = b.grid.specialTiles('end');
   if (ends.length) {
     const door = ends.reduce((a, x) => (dist(x) < dist(a) ? x : a));
     R.legs.push({ t: 'move', r: door[0], c: door[1], final: true });
   }
   R.pts = null;
-  R.tailVersion = -1;   // the appended tail invalidates the cached remaining-distance suffixes
+  R.tailVersion = -1; // the appended tail invalidates the cached remaining-distance suffixes
   return true;
 }
 
@@ -885,10 +1147,14 @@ function portalPickup(b, e) {
  * (the old rule), a 「不停止移动」 one (`attackMoves`: data or content) never stops.
  */
 export function attackStand(e, out = { wind: 0, rest: 0 }) {
-  out.wind = 0; out.rest = 0;
+  out.wind = 0;
+  out.rest = 0;
   if (e.profile?.attackMoves ?? e.def?.attackMoves) return out;
   const a = e.def?.attackAnim;
-  if (!a || !(a.dur > 0)) { out.rest = ATTACK_PAUSE; return out; }
+  if (!a || !(a.dur > 0)) {
+    out.rest = ATTACK_PAUSE;
+    return out;
+  }
   const speed = clipSpeed(e, a);
   const hit = clipHit(a);
   out.wind = hit / speed;
@@ -899,7 +1165,10 @@ const STAND = { wind: 0, rest: 0 };
 /** The attack clip's strike frame (s into the clip); half the clip when the manifest names none. */
 const clipHit = (a) => (Number.isFinite(a.hit) ? Math.min(a.dur, Math.max(0, a.hit)) : a.dur / 2);
 /** The clip plays faster when the attacks come quicker than it. */
-const clipSpeed = (e, a) => { const iv = e.s.interval; return iv > 0 && iv < a.dur ? a.dur / iv : 1; };
+const clipSpeed = (e, a) => {
+  const iv = e.s.interval;
+  return iv > 0 && iv < a.dur ? a.dur / iv : 1;
+};
 
 /**
  * The damage frame of an enemy's normal attack: seconds from the start of its swing to the strike — its attack clip's
@@ -950,12 +1219,25 @@ function attackTargets(b, e, radius, reach, own) {
  */
 function enemyAttack(b, e, prevCd) {
   const def = e.def;
-  if (e.profile && e.profile.noAttack) { e.swing = false; return false; }
+  if (e.profile && e.profile.noAttack) {
+    e.swing = false;
+    return false;
+  }
   const dmgType = (e.profile && e.profile.dmgType) || def.dmgType;
-  if (dmgType === 'none' || e.s.atk <= 0) { e.swing = false; return false; }
+  if (dmgType === 'none' || e.s.atk <= 0) {
+    e.swing = false;
+    return false;
+  }
   // 恐惧 / 缴械 / 战栗 (被阻挡后无法进行普通攻击): no normal attack, and the one swung is interrupted
-  if (e.s.flags.fear || e.s.flags.disarm || (e.s.flags.tremble && e.blockedBy)) { e.swing = false; e.swingTargets = null; return false; }
-  if (dmgType === 'heal') { if (e.atkCd <= 0) enemyHeal(b, e, e.base.rangeRadius); return false; }
+  if (e.s.flags.fear || e.s.flags.disarm || (e.s.flags.tremble && e.blockedBy)) {
+    e.swing = false;
+    e.swingTargets = null;
+    return false;
+  }
+  if (dmgType === 'heal') {
+    if (e.atkCd <= 0) enemyHeal(b, e, e.base.rangeRadius);
+    return false;
+  }
   // applyWay MELEE enemies only ever hit their blocker, even when their data carries a rangeRadius (粉碎攻坚手 2.5,
   // 宿主士兵 2.5, 深池伙友卫队 1.4 … — that radius belongs to their abilities/splash, handled by content).
   // Content may flip it with `e.profile.melee = false`.
@@ -967,14 +1249,22 @@ function enemyAttack(b, e, prevCd) {
   // applied to the candidates before the priority sort and the target count
   const own = e.profile && typeof e.profile.canTarget === 'function' ? e.profile.canTarget : null;
   const wind = attackWindup(e);
-  if (e.atkCd > wind + 1e-9) { e.swing = false; e.swingTargets = null; return false; }   // the cooldown runs
+  if (e.atkCd > wind + 1e-9) {
+    e.swing = false;
+    e.swingTargets = null;
+    return false;
+  } // the cooldown runs
   // A swing locks the allies it had when it started. Losing every current target does not cut it.
   let targets;
   if (e.swing) {
     targets = e.swingTargets || [];
   } else {
     targets = attackTargets(b, e, radius, reach, own);
-    if (!targets.length) { e.swing = false; e.swingTargets = null; return false; }
+    if (!targets.length) {
+      e.swing = false;
+      e.swingTargets = null;
+      return false;
+    }
     e.swing = true;
     e.swingTargets = targets.slice();
     // ready before this tick (it walked with its cooldown over, or its swing was cut): the whole wind-up from now
@@ -1011,10 +1301,14 @@ function enemyAttack(b, e, prevCd) {
       keep = !!b.emit('palsyTrigger', { enemy: e, buff: palsy, keep: false }).keep;
       if (!e.alive) return false;
     }
-    if (!keep) { if (--palsy.stacks <= 0) b.removeBuff(e, palsy); else e.markDirty(); }
+    if (!keep) {
+      if (--palsy.stacks <= 0) b.removeBuff(e, palsy);
+      else e.markDirty();
+    }
     e.atkCd = e.s.interval;
     // the interrupted attack ends its clip: the old short stand after it (PRTS 异常效果 麻痹: 0.5 s 麻痹震颤 — not modelled)
-    if (!e.blockedBy && radius > 0 && !(e.profile?.attackMoves ?? def.attackMoves)) e.atkStandUntil = b.time + ATTACK_PAUSE;
+    if (!e.blockedBy && radius > 0 && !(e.profile?.attackMoves ?? def.attackMoves))
+      e.atkStandUntil = b.time + ATTACK_PAUSE;
     b.fx('palsy', { x: e.x, y: e.y, id: e.id });
     return false;
   }
@@ -1040,16 +1334,29 @@ function enemyAttack(b, e, prevCd) {
   // A lethal strike may immediately redeploy its target. Post-attack effects still belong to the struck deployment.
   const targetDeployments = new Map(targets.map((t) => [t, t.deploySeq]));
   for (const t of targets) {
-    b._ev(['atk', e.id, t.id, deferred ? (e.profile.shot || 'none') : rangedShot ? 'enemy' : 'none']);
+    b._ev(['atk', e.id, t.id, deferred ? e.profile.shot || 'none' : rangedShot ? 'enemy' : 'none']);
     if (deferred) continue;
     // a shot that flies as a projectile is 远程途径 (DamageInfo `isProjectile`; PRTS 作战机制 "有弹道的攻击固定为10，无弹道的攻击
     // 固定为01"): what only 近战途径 damage triggers skips it (薇薇安娜's 散华 护盾, kits/ops/op-vvana.js)
     const hit = (tt, isProjectile = false) => {
-      if (!tt || !tt.alive || !e.alive && !rangedShot) return;
-      b.dealDamage(e, tt, { amount: e.s.atk * (e.profile?.atkScale ?? 1), type, isAttack: true, attackId, isProjectile });
+      if (!tt || !tt.alive || (!e.alive && !rangedShot)) return;
+      b.dealDamage(e, tt, {
+        amount: e.s.atk * (e.profile?.atkScale ?? 1),
+        type,
+        isAttack: true,
+        attackId,
+        isProjectile,
+      });
     };
     if (rangedShot && hypot(t.x - e.x, t.y - e.y) > 0.75) {
-      b.addProjectile({ from: e, target: t, speed: PROJECTILE_SPEEDS.enemy, visual: 'enemy', source: e, onHit: (c) => hit(c.target, true) });
+      b.addProjectile({
+        from: e,
+        target: t,
+        speed: PROJECTILE_SPEEDS.enemy,
+        visual: 'enemy',
+        source: e,
+        onHit: (c) => hit(c.target, true),
+      });
     } else hit(t);
   }
   if (b._hooks.attack) b.emit('attack', { attacker: e, targets, targetDeployments, isSkill: false });

@@ -31,8 +31,14 @@ function contour(d) {
   const pts = [];
   const radii = [];
   for (const m of outer.matchAll(/([MLA])([^MLAZ]+)/g)) {
-    const n = m[2].trim().split(/[\s,]+/).map(Number);
-    if (m[1] === 'A') { radii.push(n[0], n[1]); pts.push([n[5], n[6]]); } else pts.push([n[0], n[1]]);
+    const n = m[2]
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    if (m[1] === 'A') {
+      radii.push(n[0], n[1]);
+      pts.push([n[5], n[6]]);
+    } else pts.push([n[0], n[1]]);
   }
   return { pts, radii };
 }
@@ -48,7 +54,8 @@ function regularGear(d, teeth = 8, eps = 0.03) {
   const has = ([x, y]) => pts.some(([u, v]) => Math.abs(u - x) < eps && Math.abs(v - y) < eps);
   const a = (2 * Math.PI) / teeth;
   for (const [x, y] of pts) {
-    const dx = x - 12, dy = y - 12;
+    const dx = x - 12,
+      dy = y - 12;
     if (!has([12 + dx * Math.cos(a) - dy * Math.sin(a), 12 + dx * Math.sin(a) + dy * Math.cos(a)])) return false;
     if (!has([24 - x, y])) return false;
   }
@@ -56,7 +63,8 @@ function regularGear(d, teeth = 8, eps = 0.03) {
 }
 
 describe('8: the settings gear is a clean, regular icon', () => {
-  const OLD = 'M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.8c.1.6.1 1.2 0 1.8l2 1.8-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9L2 14.9l2-1.8a6 6 0 0 1 0-1.8L2 9.5l1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z';
+  const OLD =
+    'M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.8c.1.6.1 1.2 0 1.8l2 1.8-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9L2 14.9l2-1.8a6 6 0 0 1 0-1.8L2 9.5l1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z';
 
   test('reproduction: the v2.3 path was not a regular gear', () => {
     assert.equal(regularGear(OLD), false);
@@ -71,9 +79,13 @@ describe('8: the settings gear is a clean, regular icon', () => {
     assert.ok(Math.min(...rs) > 7.38 && Math.max(...rs) < 10.02, `${Math.min(...rs)}..${Math.max(...rs)}`);
     assert.deepEqual([...new Set(radii)].sort(), ['10', '7.4'].map(Number).sort());
     // inside the 24 × 24 box, centred: the same extent as the 📖 glyph next to it (x 2–22)
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1]);
     assert.ok(Math.min(...xs) >= 2 && Math.max(...xs) <= 22 && Math.min(...ys) >= 2 && Math.max(...ys) <= 22);
-    assert.ok(Math.abs(Math.min(...xs) + Math.max(...xs) - 24) < 0.02 && Math.abs(Math.min(...ys) + Math.max(...ys) - 24) < 0.02);
+    assert.ok(
+      Math.abs(Math.min(...xs) + Math.max(...xs) - 24) < 0.02 &&
+        Math.abs(Math.min(...ys) + Math.max(...ys) - 24) < 0.02,
+    );
     // the hole: a circle of r 3.3 about the centre (even-odd)
     assert.match(GLYPHS.gear, /ZM12 8\.7A3\.3 3\.3 0 1 0 12 15\.3A3\.3 3\.3 0 1 0 12 8\.7Z$/);
     // other gear shapes stay regular too (the generator, not one lucky constant)
@@ -93,10 +105,16 @@ describe('8: the settings gear is a clean, regular icon', () => {
     const css = read('public/css/devices.css');
     const phone = css.slice(css.indexOf('@media (max-height: 600px) and (pointer: coarse)'));
     const block = phone.slice(0, phone.indexOf('\n}\n'));
-    assert.match(block, /\.gm__gear \{ width: max\(\.56rem, 34px\); height: max\(\.56rem, 34px\); \}/);
-    assert.match(block, /\.gm__corner \.gm__gear \.icon \{ width: max\(\.28rem, 17px\); height: max\(\.28rem, 17px\); \}/);
+    assert.match(block, /\.gm__gear \{\s*width: max\(0?\.56rem, 34px\);\s*height: max\(0?\.56rem, 34px\);\s*\}/);
+    assert.match(
+      block,
+      /\.gm__corner \.gm__gear \.icon \{\s*width: max\(0?\.28rem, 17px\);\s*height: max\(0?\.28rem, 17px\);\s*\}/,
+    );
     // desktop: .28rem in a .56rem button — the same half
-    assert.match(read('public/css/screens/game.css'), /\.gm__gear \.icon \{ width: \.28rem; height: \.28rem; \}/);
+    assert.match(
+      read('public/css/screens/game.css'),
+      /\.gm__gear \.icon \{\s*width: 0?\.28rem;\s*height: 0?\.28rem;\s*\}/,
+    );
   });
 });
 
@@ -110,10 +128,21 @@ function withDom(rem, hudTop, fn, bondsBottom = 0) {
   const g = globalThis;
   const saved = { document: g.document, getComputedStyle: g.getComputedStyle };
   g.getComputedStyle = () => ({ fontSize: `${rem}px` });
-  g.document = { documentElement: {}, querySelector: (s) => s === '.gm__hud'
-    ? { getBoundingClientRect: () => ({ top: hudTop }) }
-    : s === '.gm__bonds' && bondsBottom ? { getBoundingClientRect: () => ({ bottom: bondsBottom, height: 44 }) } : null };
-  try { return fn(); } finally { g.document = saved.document; g.getComputedStyle = saved.getComputedStyle; }
+  g.document = {
+    documentElement: {},
+    querySelector: (s) =>
+      s === '.gm__hud'
+        ? { getBoundingClientRect: () => ({ top: hudTop }) }
+        : s === '.gm__bonds' && bondsBottom
+          ? { getBoundingClientRect: () => ({ bottom: bondsBottom, height: 44 }) }
+          : null,
+  };
+  try {
+    return fn();
+  } finally {
+    g.document = saved.document;
+    g.getComputedStyle = saved.getComputedStyle;
+  }
 }
 
 describe('9: the prep camera keeps the bench clear of the shop bar on phones in landscape', () => {
@@ -122,35 +151,53 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     const shop = read('public/css/screens/game-shop.css');
     // #678: clip padding is offset by margins. The strip's arrows are gone (§37.201: drag / swipe); the camera keeps the
     // 44 px floor they used to need as its minimum band.
-    assert.match(game, /\.gm__bonds \{ position: absolute; left: 1\.56rem; top: 1\.36rem;/);
-    assert.match(game, /\.bslot \.bond \{ --disc: \.52rem; \}/);
-    assert.match(game, /\.gm__bonds \.bstrip-scroll \.bstrip \{[^}]*padding: \.08rem 0; margin: -\.08rem 0;/);
+    assert.match(game, /\.gm__bonds \{\s*position: absolute;\s*left: 1\.56rem;\s*top: 1\.36rem;/);
+    assert.match(game, /\.bslot \.bond \{\s*--disc: 0?\.52rem;\s*\}/);
+    assert.match(game, /\.gm__bonds \.bstrip-scroll \.bstrip \{[^}]*padding: 0?\.08rem 0;\s*margin: -0?\.08rem 0;/);
     assert.doesNotMatch(game, /bstrip-scroll__arrow/);
     assert.equal(HUD_REM.bondStripTop, 1.36);
     assert.equal(HUD_REM.bondStripBottom, 2.16);
     assert.equal(HUD_REM.bondArrowPx, 44);
     // shop bar: bottom .2rem + row padding .1rem × 2 + 2.24rem cards (level / operator / item) + 2 px + 1 px borders
-    assert.match(shop, /\.shopbar \{\n {2}position: absolute; right: \.26rem; bottom: \.2rem;/);
-    assert.match(shop, /\.shopbar__row \{\n {2}position: relative; display: flex; align-items: stretch; gap: \.08rem; padding: \.1rem;\n[^}]*border: 1px solid var\(--line-2\); border-top: 2px solid var\(--accent-700\);/);
-    assert.match(shop, /\.lvcard \{\n {2}position: relative; width: 1\.24rem; height: 2\.24rem;/);
-    assert.match(shop, /\.scard \{\n {2}--tc: var\(--tier-1\);\n {2}position: relative; width: 1\.56rem; height: 2\.24rem;/);
+    assert.match(shop, /\.shopbar \{\s*position: absolute;\s*right: 0?\.26rem;\s*bottom: 0?\.2rem;/);
+    assert.match(
+      shop,
+      /\.shopbar__row \{\s*position: relative;\s*display: flex;\s*align-items: stretch;\s*gap: 0?\.08rem;\s*padding: 0?\.1rem;[^}]*border: 1px solid var\(--line-2\);\s*border-top: 2px solid var\(--accent-700\);/,
+    );
+    assert.match(shop, /\.lvcard \{\s*position: relative;\s*width: 1\.24rem;\s*height: 2\.24rem;/);
+    assert.match(
+      shop,
+      /\.scard \{\s*--tc: var\(--tier-1\);\s*position: relative;\s*width: 1\.56rem;\s*height: 2\.24rem;/,
+    );
     assert.equal(HUD_REM.shopBarTop, 0.2 + 0.1 * 2 + 2.24);
     assert.equal(HUD_REM.shopBarBorderPx, 3);
     // the bar stays on the viewport's bottom edge on a notched phone (DESIGN §18.1): no bottom inset to add
-    assert.match(read('public/css/devices.css'), /\.gm__hud > \.shopbar \{ bottom: calc\(\.2rem - var\(--sa-b\)\); \}/);
+    assert.match(
+      read('public/css/devices.css'),
+      /\.gm__hud > \.shopbar \{\s*bottom: calc\(0?\.2rem - var\(--sa-b\)\);\s*\}/,
+    );
   });
 
   test('hudBands: prep / Final Assault prep only; rem-scaled; below the top safe-area inset; clamped', () => {
     withDom(40, 0, () => {
-      for (const k of ['normal', 'unite', 'boss', 'hidden', 'pen']) assert.equal(hudBands(k, { width: 844, height: 390 }), null, k);
+      for (const k of ['normal', 'unite', 'boss', 'hidden', 'pen'])
+        assert.equal(hudBands(k, { width: 844, height: 390 }), null, k);
       for (const k of ['prep', 'bossPrep']) {
         const b = hudBands(k, { width: 844, height: 390 });
         assert.ok(Math.abs(b.top - 98.4) < 1e-9 && Math.abs(b.bottom - 108.6) < 1e-9, `${k} ${JSON.stringify(b)}`);
       }
     });
     withDom(100, 0, () => assert.deepEqual(hudBands('prep', { width: 1920, height: 1080 }), { top: 216, bottom: 267 }));
-    withDom(40, 12, () => assert.ok(Math.abs(hudBands('prep', { width: 844, height: 390 }).top - 110.4) < 1e-9, 'top inset'));
-    withDom(40, 0, () => assert.deepEqual(hudBands('prep', { width: 640, height: 200 }), { top: 80, bottom: 80 }, 'clamped at 40 % of the height'));
+    withDom(40, 12, () =>
+      assert.ok(Math.abs(hudBands('prep', { width: 844, height: 390 }).top - 110.4) < 1e-9, 'top inset'),
+    );
+    withDom(40, 0, () =>
+      assert.deepEqual(
+        hudBands('prep', { width: 640, height: 200 }),
+        { top: 80, bottom: 80 },
+        'clamped at 40 % of the height',
+      ),
+    );
   });
 
   test('a taller measured scroller is kept clear; a collapsed strip keeps the minimum band', () => {
@@ -160,24 +207,45 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
   });
 
   test('wiring: the game hands hudBands to the view, the view to the prep cameras', () => {
-    assert.match(read('public/js/ui/fieldHost.js'), /padding: hudPadding, hud: hudBands \}/);
+    assert.match(read('public/js/ui/fieldHost.js'), /padding: hudPadding,\s*hud: hudBands,?\s*\}/);
     const app = read('public/js/render/app.js');
     // (the folded shop's band since public issue #5: test/ui/issue5-fold-camera.test.js)
     assert.match(app, /hud: hudBands\(vk, sz, \{ shop: o\.shop \?\? true \}\),/);
-    assert.match(app, /presetCamera\('prep', \{ width: s0\.width, height: s0\.height, padding: defaultPadding\('prep', s0\) \}, \{ hud: hudBands\('prep', s0\) \}\)/);
+    assert.match(
+      app,
+      /presetCamera\(\s*'prep',\s*\{ width: s0\.width, height: s0\.height, padding: defaultPadding\('prep', s0\) \},\s*\{ hud: hudBands\('prep', s0\) \},?\s*\)/,
+    );
   });
 
   // phones in landscape (CSS px) incl. the user's Android: its 2772×1272 px screenshot shows the page right of a 141 px
   // black cutout band, 2631×1272 px at DPR ≈ 3.48 = 756×366 (798×366 had the page covered the cutout too)
-  const PHONES = [[844, 390], [932, 430], [915, 412], [914, 411], [800, 360], [960, 411], [756, 366], [798, 366], [924, 424]];
+  const PHONES = [
+    [844, 390],
+    [932, 430],
+    [915, 412],
+    [914, 411],
+    [800, 360],
+    [960, 411],
+    [756, 366],
+    [798, 366],
+    [924, 424],
+  ];
   const stage = JSON.parse(read('data/stages.json')).act2autochess_m01;
   const H = { h: 0.42, '#': 0.3, X: 0.55, a: 0.16, A: 0.16 }; // render/style.js TILE_H by glyph
   const heightAt = (r, c) => H[stage.rows[r]?.[c]] ?? 0; // rows[0] = the bottom row (DATA.md)
 
   /** Screen y extent of the bench (row 7 / boss row 0), temp (8 / 1) and back row (12 / 5) tile tops. */
   function extents(cam, rows) {
-    const ys = (r, c0, c1) => { const out = []; for (let c = c0; c <= c1; c++) for (const p of tileQuad(cam, r, c, heightAt(r, c))) out.push(p.y); return out; };
-    return { benchBottom: Math.max(...ys(rows.bench, 0, 9)), tempBottom: Math.max(...ys(rows.temp, 4, 8)), backTop: Math.min(...ys(rows.back, 4, 10)) };
+    const ys = (r, c0, c1) => {
+      const out = [];
+      for (let c = c0; c <= c1; c++) for (const p of tileQuad(cam, r, c, heightAt(r, c))) out.push(p.y);
+      return out;
+    };
+    return {
+      benchBottom: Math.max(...ys(rows.bench, 0, 9)),
+      tempBottom: Math.max(...ys(rows.temp, 4, 8)),
+      backTop: Math.min(...ys(rows.back, 4, 10)),
+    };
   }
 
   test('reproduction + fix: at every phone viewport every bench / temp tile ends above the shop bar, the back row below the bond strip', () => {
@@ -185,12 +253,19 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     for (const [w, h] of PHONES) {
       const rem = remAt(w, h);
       const shopTop = h - (HUD_REM.shopBarTop * rem + 3);
-      for (const [kind, rows] of [['prep', { bench: 7, temp: 8, back: 12 }], ['bossPrep', { bench: 0, temp: 1, back: 5 }]]) {
+      for (const [kind, rows] of [
+        ['prep', { bench: 7, temp: 8, back: 12 }],
+        ['bossPrep', { bench: 0, temp: 1, back: 5 }],
+      ]) {
         const hud = withDom(rem, 0, () => hudBands(kind, { width: w, height: h }));
         const before = extents(presetCamera(kind, { width: w, height: h }), rows);
         const after = extents(presetCamera(kind, { width: w, height: h }, { hud }), rows);
         const tag = `${kind} ${w}×${h}`;
-        if (w <= 844) assert.ok(before.benchBottom > shopTop + 5, `${tag}: v2.3 bench under the shop bar (${before.benchBottom} vs ${shopTop})`);
+        if (w <= 844)
+          assert.ok(
+            before.benchBottom > shopTop + 5,
+            `${tag}: v2.3 bench under the shop bar (${before.benchBottom} vs ${shopTop})`,
+          );
         assert.ok(after.benchBottom <= shopTop + 1e-6, `${tag}: bench ${after.benchBottom} ≤ shop bar ${shopTop}`);
         assert.ok(after.tempBottom < after.benchBottom, `${tag}: temp row above the bench`);
         assert.ok(after.backTop >= hud.top - 1e-6, `${tag}: back row ${after.backTop} ≥ bond strip ${hud.top}`);

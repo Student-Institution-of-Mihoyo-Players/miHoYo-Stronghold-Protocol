@@ -66,7 +66,10 @@ test('a wait longer than one slice keeps polling the same predicate until it hol
 test('the overall timeout still ends the wait with a TimeoutError naming it; the last slice is the remainder', async () => {
   const page = fakePage(10_000);
   const t0 = Date.now();
-  await assert.rejects(waitForFunctionLong(page, () => false, { timeout: 70, slice: 30 }), (e) => e.name === 'TimeoutError' && /70ms exceeded/.test(e.message));
+  await assert.rejects(
+    waitForFunctionLong(page, () => false, { timeout: 70, slice: 30 }),
+    (e) => e.name === 'TimeoutError' && /70ms exceeded/.test(e.message),
+  );
   assert.ok(Date.now() - t0 >= 65, 'not before the deadline');
   assert.ok(page.calls.at(-1).opts.timeout <= 30);
   assert.ok(page.calls.reduce((n, c) => n + c.opts.timeout, 0) <= 75, 'the slices add up to the timeout');
@@ -75,8 +78,16 @@ test('the overall timeout still ends the wait with a TimeoutError naming it; the
 test('any other failure is not retried (a page error, a detached frame, the protocol timeout itself)', async () => {
   for (const err of [new Error('Waiting failed'), Object.assign(new Error('boom'), { name: 'ProtocolError' })]) {
     let n = 0;
-    const page = { waitForFunction: () => { n++; return Promise.reject(err); } };
-    await assert.rejects(waitForFunctionLong(page, () => true, { timeout: 1000, slice: 30 }), (e) => e === err);
+    const page = {
+      waitForFunction: () => {
+        n++;
+        return Promise.reject(err);
+      },
+    };
+    await assert.rejects(
+      waitForFunctionLong(page, () => true, { timeout: 1000, slice: 30 }),
+      (e) => e === err,
+    );
     assert.equal(n, 1);
   }
 });
@@ -86,7 +97,11 @@ test('the default slice stays well under the protocol timeout every Client launc
   await waitForFunctionLong(page, () => true, { timeout: 240000 });
   assert.ok(page.calls[0].opts.timeout < PROTOCOL_TIMEOUT_MS / 2, `slice ${page.calls[0].opts.timeout}`);
   const client = readFileSync(path.join(ROOT, 'test/e2e/client.mjs'), 'utf8');
-  assert.match(client, /protocolTimeout: PROTOCOL_TIMEOUT_MS \}/, 'Client.open launches with the exported constant');
+  assert.match(
+    client,
+    /protocolTimeout: PROTOCOL_TIMEOUT_MS,?\s*\}/,
+    'Client.open launches with the exported constant',
+  );
 });
 
 test('no Client suite has a plain page.waitForFunction as long as the protocol timeout (use waitForFunctionLong)', () => {
@@ -102,9 +117,11 @@ test('no Client suite has a plain page.waitForFunction as long as the protocol t
       // the call's own arguments (balanced parentheses), not the text up to the next call: a test's own
       // `{ timeout }` option between two waits is not a wait's timeout
       let end = i + '.waitForFunction('.length;
-      for (let depth = 1; end < src.length && depth > 0; end++) depth += src[end] === '(' ? 1 : src[end] === ')' ? -1 : 0;
+      for (let depth = 1; end < src.length && depth > 0; end++)
+        depth += src[end] === '(' ? 1 : src[end] === ')' ? -1 : 0;
       const m = src.slice(i, end).match(/\{ timeout: ([0-9_]+)/);
-      if (m && Number(m[1].replace(/_/g, '')) >= PROTOCOL_TIMEOUT_MS) long.push(`${f}:${src.slice(0, i).split('\n').length} (${m[1]} ms)`);
+      if (m && Number(m[1].replace(/_/g, '')) >= PROTOCOL_TIMEOUT_MS)
+        long.push(`${f}:${src.slice(0, i).split('\n').length} (${m[1]} ms)`);
     }
   }
   assert.deepEqual(long, []);

@@ -2,7 +2,18 @@
 // Conventions of the tier-5 kits: ../shared/tier5.js; kit contract and rules: ../README.md.
 
 import {
-  HALF_HP, num, talent, traitBb, skillGrid, batPct, mods, selectedId, lazySkills, instantKind, skillRange, whileOn,
+  HALF_HP,
+  num,
+  talent,
+  traitBb,
+  skillGrid,
+  batPct,
+  mods,
+  selectedId,
+  lazySkills,
+  instantKind,
+  skillRange,
+  whileOn,
   permBuff,
 } from '../shared/tier5.js';
 
@@ -15,13 +26,19 @@ export default {
   // range, BAT +0.7 s, ATK +, double hits on up to attack@max_target enemies, each pushed (中等力度); T1 chance →
   // talent@prob. Module FGT-X (elite): 15 % physical dodge.
   chess_char_5_17_a: (bb, chess, def) => {
-    const t0 = talent(chess, 0), t1 = talent(chess, 1), tb = traitBb(chess);
+    const t0 = talent(chess, 0),
+      t1 = talent(chess, 1),
+      tb = traitBb(chess);
     const sid = selectedId(chess, def);
     const critScale = num(t0.atk_scale, 1);
-    const critProb = (unit) => (sid === 'skchr_f12yin_3' && unit.skill?.active ? num(bb['talent@prob'], num(t0.prob)) : num(t0.prob));
+    const critProb = (unit) =>
+      sid === 'skchr_f12yin_3' && unit.skill?.active ? num(bb['talent@prob'], num(t0.prob)) : num(t0.prob);
     return {
       skills: lazySkills({
-        skchr_f12yin_1: () => ({ kind: instantKind(chess, def), attack: { atkScale: num(bb.atk_scale, 1), maxTargets: Math.max(1, num(bb.max_target, 2)) } }),
+        skchr_f12yin_1: () => ({
+          kind: instantKind(chess, def),
+          attack: { atkScale: num(bb.atk_scale, 1), maxTargets: Math.max(1, num(bb.max_target, 2)) },
+        }),
         skchr_f12yin_3: () => ({
           kind: 'duration',
           mods: mods({ atkPct: num(bb.atk), batPct: batPct(bb.base_attack_time, chess) }),
@@ -42,7 +59,12 @@ export default {
         // [ASSUMED] its attacks reach the enemies he blocks; the unblockable 铁钳号 of 白铁 never: it does not open it (skills.js
         // allyTargetsOk)
         allyTargets: false,
-        mods: mods({ atkPct: num(bb.atk), defPct: num(bb.def), blockCnt: num(bb.block_cnt), hpRegenRatio: num(bb.hp_recovery_per_sec_by_max_hp_ratio) }),
+        mods: mods({
+          atkPct: num(bb.atk),
+          defPct: num(bb.def),
+          blockCnt: num(bb.block_cnt),
+          hpRegenRatio: num(bb.hp_recovery_per_sec_by_max_hp_ratio),
+        }),
         targeting: skillGrid(chess, def) ? { rangeGrid: skillGrid(chess, def) } : undefined,
         attack: { hitAllBlocked: true },
       },
@@ -50,26 +72,45 @@ export default {
         dmgMul: (b, u) => (u.mem.crit ? critScale : 1),
         afterHit: (b, u, t) => {
           if (!u.mem.crit || !t || !t.alive || !num(t0.atk)) return;
-          b.addBuff(t, { key: 'f12yin:punch', duration: num(t0.duration, 3), mods: { atkPct: num(t0.atk) }, visible: true, status: 'weaken' });
+          b.addBuff(t, {
+            key: 'f12yin:punch',
+            duration: num(t0.duration, 3),
+            mods: { atkPct: num(t0.atk) },
+            visible: true,
+            status: 'weaken',
+          });
         },
       },
       talents: [
-        { install(battle, unit) { // 巨力重拳: one roll per attack
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit) return;
-            const p = critProb(unit);
-            unit.mem.crit = p > 0 && battle.rng.chance(p);
-            if (unit.mem.crit) battle.fx('crit', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { permBuff(battle, unit, 'f12yin:body', { defPct: num(t1.def), dodgePhys: num(t1.prob) }); } },
+        {
+          install(battle, unit) {
+            // 巨力重拳: one roll per attack
+            battle.on(
+              'beforeAttack',
+              (c) => {
+                if (c.attacker !== unit) return;
+                const p = critProb(unit);
+                unit.mem.crit = p > 0 && battle.rng.chance(p);
+                if (unit.mem.crit) battle.fx('crit', { x: unit.x, y: unit.y, id: unit.id });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            permBuff(battle, unit, 'f12yin:body', { defPct: num(t1.def), dodgePhys: num(t1.prob) });
+          },
+        },
       ],
       install(battle, unit) {
         // FGT-X: 拥有15%的物理闪避 (an own dodge source: rolls independently of 强壮肉体)
         if (num(tb.prob) > 0) permBuff(battle, unit, 'f12yin:moduleX', { dodgePhys: num(tb.prob) });
         const aspd = num(tb.attack_speed);
         if (!aspd) return;
-        whileOn(battle, unit, 0.2, () => { if (unit.hpRatio > HALF_HP) battle.addBuff(unit, { key: 'f12yin:module', duration: 0.3, mods: { aspd } }); });
+        whileOn(battle, unit, 0.2, () => {
+          if (unit.hpRatio > HALF_HP) battle.addBuff(unit, { key: 'f12yin:module', duration: 0.3, mods: { aspd } });
+        });
       },
     };
   },

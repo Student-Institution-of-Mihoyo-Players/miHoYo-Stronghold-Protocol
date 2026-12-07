@@ -21,26 +21,34 @@ function done(h) {
 /** `charId` as uid 1 at (row, col) facing RIGHT with skill `skill`. */
 function field(charId, { skill, row, col, tier = 5, seed = 5 }) {
   const h = makeBattle({
-    defs: { enemies: ENEMIES }, timeLimit: 900, autoFinish: false, seed,
-    flags: { dpInit: 99, dpPerSec: 0, dpMax: 999, startOpCooldown: 0 }, hooks: ['skillStart', 'skillEnd'], captureNoisy: true,
+    defs: { enemies: ENEMIES },
+    timeLimit: 900,
+    autoFinish: false,
+    seed,
+    flags: { dpInit: 99, dpPerSec: 0, dpMax: 999, startOpCooldown: 0 },
+    hooks: ['skillStart', 'skillEnd'],
+    captureNoisy: true,
     units: [{ uid: 1, diy: { slot: SLOT[tier], charId, skillIndex: skill, uniEquipId: null }, elite: false, row, col }],
   });
   h.step();
   return { h, u: h.unit(1) };
 }
 
-test('#16 谬因 S2: an enemy on the beam\'s line beyond her own 6 tiles casts it (data DEFAULT alone would wait); one off the line does not', () => {
+test("#16 谬因 S2: an enemy on the beam's line beyond her own 6 tiles casts it (data DEFAULT alone would wait); one off the line does not", () => {
   // her own range (9, 2) … (9, 7); the beam reaches the end of the row
   {
     const { h, u } = field('char_4229_aphris', { skill: 1, row: 9, col: 2 });
     assert.equal(u.skill.rule, 'DEFAULT');
     assert.equal(u.skill.triggerRanges.length, 1, 'the beam path is a content trigger range');
-    h.spawn('enemy_dummy', { pos: [10, 12] });   // off the line
+    h.spawn('enemy_dummy', { pos: [10, 12] }); // off the line
     u.skill.gainSp(999);
     h.run(2);
     assert.equal(u.skill.activations, 0, 'off the line: no cast');
-    h.spawn('enemy_dummy', { pos: [9, 13] });    // on the line, far beyond (9, 7)
-    assert.ok(h.runUntil(() => u.skill.activations === 1, 1), 'on the beam\'s line: cast');
+    h.spawn('enemy_dummy', { pos: [9, 13] }); // on the line, far beyond (9, 7)
+    assert.ok(
+      h.runUntil(() => u.skill.activations === 1, 1),
+      "on the beam's line: cast",
+    );
     done(h);
   }
   // a flyer on the line too (the beam hits air units)
@@ -59,7 +67,7 @@ test('#16 谬因 S2: an enemy on the beam\'s line beyond her own 6 tiles casts i
   }
 });
 
-test('#16 薇薇安娜 S3: the first cast of a deployment by the data\'s DEFAULT; once it ended, an enemy on the 3-2 beyond her own reach casts the next one (ACTIVE_RANGE); a redeploy goes back to DEFAULT', () => {
+test("#16 薇薇安娜 S3: the first cast of a deployment by the data's DEFAULT; once it ended, an enemy on the 3-2 beyond her own reach casts the next one (ACTIVE_RANGE); a redeploy goes back to DEFAULT", () => {
   const { h, u } = field('char_4098_vvana', { skill: 2, row: 10, col: 3 });
   assert.equal(u.skill.rule, 'DEFAULT');
   // (10, 6): on her 3-2 (cols 3–6), outside her own 1-1 (cols 3–4)
@@ -69,12 +77,33 @@ test('#16 薇薇安娜 S3: the first cast of a deployment by the data\'s DEFAULT
   assert.equal(u.skill.activations, 0, 'first cast: DEFAULT on her own range — the far enemy does not cast it');
   // an enemy in her own range: the first cast; then let it run out
   const near = h.spawn('enemy_dummy', { pos: [10, 4] });
-  assert.ok(h.runUntil(() => u.skill.activations === 1, 3), 'first cast');
-  assert.ok(h.runUntil(() => !u.skill.active, 30), 'it ends');
-  assert.deepEqual([u.skill.rule, u.skill.triggerGrid], ['ACTIVE_RANGE', [[0, 0], [0, 1], [0, 2], [0, 3]]], 'from now on the 3-2');
+  assert.ok(
+    h.runUntil(() => u.skill.activations === 1, 3),
+    'first cast',
+  );
+  assert.ok(
+    h.runUntil(() => !u.skill.active, 30),
+    'it ends',
+  );
+  assert.deepEqual(
+    [u.skill.rule, u.skill.triggerGrid],
+    [
+      'ACTIVE_RANGE',
+      [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+      ],
+    ],
+    'from now on the 3-2',
+  );
   h.b.kill(near, null);
   u.skill.gainSp(999);
-  assert.ok(h.runUntil(() => u.skill.activations === 2, 4), 'the far enemy alone casts the second one');
+  assert.ok(
+    h.runUntil(() => u.skill.activations === 2, 4),
+    'the far enemy alone casts the second one',
+  );
   void far;
   // a redeploy: the count and the rule start again
   assert.ok(h.runUntil(() => !u.skill.active, 40));
@@ -82,6 +111,6 @@ test('#16 薇薇安娜 S3: the first cast of a deployment by the data\'s DEFAULT
   h.step();
   assert.ok(h.b.redeploy(u, { free: true }));
   h.step();
-  assert.deepEqual([u.skill.rule, u.skill.triggerGrid], ['DEFAULT', null], 'the next deployment: the data\'s rule');
+  assert.deepEqual([u.skill.rule, u.skill.triggerGrid], ['DEFAULT', null], "the next deployment: the data's rule");
   done(h);
 });

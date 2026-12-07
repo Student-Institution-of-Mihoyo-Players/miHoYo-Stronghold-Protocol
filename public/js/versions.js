@@ -52,8 +52,17 @@ export function sanitizeVersions(list) {
     if (!isObj(e) || typeof e.id !== 'string' || seen.has(e.id) || !versionById(e.id) || !isHex64(e.cs)) continue;
     seen.add(e.id);
     const reg = versionById(e.id);
-    const roomModes = Array.isArray(e.roomModes) ? e.roomModes.filter((m) => m === 'solo' || m === 'coop') : [...reg.roomModes];
-    out.push({ id: e.id, cs: e.cs, family: reg.family, label: reg.label, roomModes, ...(e.default === true ? { default: true } : {}) });
+    const roomModes = Array.isArray(e.roomModes)
+      ? e.roomModes.filter((m) => m === 'solo' || m === 'coop')
+      : [...reg.roomModes];
+    out.push({
+      id: e.id,
+      cs: e.cs,
+      family: reg.family,
+      label: reg.label,
+      roomModes,
+      ...(e.default === true ? { default: true } : {}),
+    });
   }
   return out.length ? out : null;
 }
@@ -77,7 +86,8 @@ export function lobbyVersion(s) {
 }
 
 /** A room's version (room.state.version; absent = 第二期下半). @param {any} room */
-export const roomVersion = (room) => (typeof room?.version === 'string' && room.version ? room.version : DEFAULT_VERSION);
+export const roomVersion = (room) =>
+  typeof room?.version === 'string' && room.version ? room.version : DEFAULT_VERSION;
 
 /** The solo time rule, as the lobby card and the solo briefing say it (DESIGN §35.23.10). N_ so extract sees them. */
 export const SOLO_TIME_UNLIMITED = N_('休整期与机变阶段不限时');
@@ -158,7 +168,8 @@ export function versionLabel(id) {
 }
 
 /** The welcome entry of a version (its cs), or null. @param {any} s @param {string} id */
-export const welcomeVersion = (s, id) => (Array.isArray(s?.versions) ? s.versions.find((e) => e.id === id) || null : null);
+export const welcomeVersion = (s, id) =>
+  Array.isArray(s?.versions) ? s.versions.find((e) => e.id === id) || null : null;
 
 /**
  * The official period of each version (docs/DATA.md "Official versions (M0)"): the official half it is, its
@@ -173,8 +184,11 @@ export const VERSION_PERIODS = Object.freeze({
   'act3autochess@V3_1': { half: 'regulation', sub: 'V3_1', from: '2026-11-08', to: '2026-11-30' },
 });
 
-const PERIOD_TEXT = { first: N_('官方「盟约·上半」{sub}（{from} – {to}）'), second: N_('官方「盟约·下半」{sub}（{from} – {to}）'),
-  regulation: N_('官方「卫戍协议·规程」{sub}（{from} – {to}）') };
+const PERIOD_TEXT = {
+  first: N_('官方「盟约·上半」{sub}（{from} – {to}）'),
+  second: N_('官方「盟约·下半」{sub}（{from} – {to}）'),
+  regulation: N_('官方「卫戍协议·规程」{sub}（{from} – {to}）'),
+};
 
 /** The official period line of a version (VERSION_PERIODS), or '' for one the table lacks. @param {string} id */
 export function periodLine(id) {
@@ -194,7 +208,9 @@ export function offeredDifficulties(config, roomMode) {
   if (!modes) return [...DIFFICULTIES];
   // a laddered room mode (规程's solo): the difficulties its modes have — its mode_single_funny is 极速模拟, not 标准
   const ladder = ladderModes(config, roomMode);
-  const list = ladder ? DIFFICULTIES.filter((d) => ladder.some((m) => m.difficulty === d)) : DIFFICULTIES.filter((d) => isObj(modes[modeIdFor(roomMode, d)]));
+  const list = ladder
+    ? DIFFICULTIES.filter((d) => ladder.some((m) => m.difficulty === d))
+    : DIFFICULTIES.filter((d) => isObj(modes[modeIdFor(roomMode, d)]));
   return list.length ? list : [...DIFFICULTIES];
 }
 
@@ -209,7 +225,9 @@ export function ladderModes(config, roomMode) {
   const modes = isObj(config?.modes) ? config.modes : null;
   if (!modes) return null;
   const type = roomMode === 'solo' ? 'SINGLE' : 'MULTI';
-  const list = Object.entries(modes).filter(([, m]) => isObj(m) && m.type === type).map(([id, m]) => ({ ...m, id }))
+  const list = Object.entries(modes)
+    .filter(([, m]) => isObj(m) && m.type === type)
+    .map(([id, m]) => ({ ...m, id }))
     .sort((a, b) => (a.sortId ?? 0) - (b.sortId ?? 0) || (a.id < b.id ? -1 : 1));
   return list.some((m) => m.id !== modeIdFor(roomMode, String(m.difficulty))) ? list : null;
 }
@@ -219,7 +237,9 @@ export function ladderModes(config, roomMode) {
  * @param {any[]} ladder @param {string | null} pick @param {string} difficulty
  */
 export function ladderPick(ladder, pick, difficulty) {
-  return (ladder.find((m) => m.id === pick) ?? ladder.find((m) => m.difficulty === difficulty) ?? ladder[0])?.id ?? null;
+  return (
+    (ladder.find((m) => m.id === pick) ?? ladder.find((m) => m.difficulty === difficulty) ?? ladder[0])?.id ?? null
+  );
 }
 
 /**
@@ -239,7 +259,8 @@ export function fallbackDifficulty(offered, d) {
  * Whether the page has to load a room's content before it may ready (protocol §5 `room.needsContent`): gameplay plugins,
  * or another official version (ui/pluginTag.js isModdedRoom, inlined: this module loads before the interface). @param {any} room
  */
-export const needsContent = (room) => !!room && ((!!room.content && room.content.vanilla === false) || typeof room.version === 'string');
+export const needsContent = (room) =>
+  !!room && ((!!room.content && room.content.vanilla === false) || typeof room.version === 'string');
 
 /** The activity a version belongs to (its season: 第一期 / 第二期 / 规程), the default's for an unknown id. @param {unknown} id */
 export const seasonOf = (id) => versionById(id)?.season ?? DEFAULT_VERSION;
@@ -311,4 +332,5 @@ export function versionContentStatus(c, version, roomCs = null) {
 }
 
 /** The room's content set with gameplay plugins (its cs), else null (versionContentStatus). @param {any} s */
-export const roomPluginCs = (s) => (s?.room?.content?.vanilla === false && typeof s.room.content.cs === 'string' ? s.room.content.cs : null);
+export const roomPluginCs = (s) =>
+  s?.room?.content?.vanilla === false && typeof s.room.content.cs === 'string' ? s.room.content.cs : null;

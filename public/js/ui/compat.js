@@ -22,7 +22,9 @@ export function installCompat(g = globalThis) {
     try {
       Object.defineProperty(obj, name, { value: fn, writable: true, configurable: true, enumerable: false });
       added.push(name);
-    } catch { /* frozen: leave it */ }
+    } catch {
+      /* frozen: leave it */
+    }
   };
   const O = g.Object || Object;
   def(O, 'hasOwn', function hasOwn(obj, key) {
@@ -48,15 +50,26 @@ export function installCompat(g = globalThis) {
     for (let i = (this.length >>> 0) - 1; i >= 0; i--) if (fn.call(thisArg, this[i], i, this)) return i;
     return -1;
   });
-  def(g, 'structuredClone', function structuredClone(value) { return cloneValue(value, new Map()); });
-  def(g, 'queueMicrotask', function queueMicrotask(fn) { Promise.resolve().then(fn).catch((err) => setTimeout(() => { throw err; })); });
+  def(g, 'structuredClone', function structuredClone(value) {
+    return cloneValue(value, new Map());
+  });
+  def(g, 'queueMicrotask', function queueMicrotask(fn) {
+    Promise.resolve()
+      .then(fn)
+      .catch((err) =>
+        setTimeout(() => {
+          throw err;
+        }),
+      );
+  });
   return added;
 }
 
 /** Deep clone of plain data (objects, arrays, Map, Set, Date, RegExp, typed arrays), cycles preserved. */
 function cloneValue(v, seen) {
   if (v === null || typeof v !== 'object') {
-    if (typeof v === 'function' || typeof v === 'symbol') throw new TypeError('structuredClone: value could not be cloned');
+    if (typeof v === 'function' || typeof v === 'symbol')
+      throw new TypeError('structuredClone: value could not be cloned');
     return v;
   }
   if (seen.has(v)) return seen.get(v);

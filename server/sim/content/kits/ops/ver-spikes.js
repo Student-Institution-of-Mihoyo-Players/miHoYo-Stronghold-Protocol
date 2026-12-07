@@ -12,15 +12,18 @@ const drone = (t) => (t?.def?.tags || []).includes('drone');
 function spikes(_bb, chess, def) {
   const scale = num(talentBb(chess, 0).atk_scale, 1);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      kind: 'duration', duration: rec?.duration,
-      mods: { blockCnt: -9 },
-      attack: { hits: 2, atkScale: num(sbb['attack@atk_scale'], 1) },
-    };
+    if (id === S1)
+      return {
+        kind: 'duration',
+        duration: rec?.duration,
+        mods: { blockCnt: -9 },
+        attack: { hits: 2, atkScale: num(sbb['attack@atk_scale'], 1) },
+      };
     if (id === S2) {
       const g = gridOf(rec);
       return {
-        kind: 'duration', duration: rec?.duration,
+        kind: 'duration',
+        duration: rec?.duration,
         attack: { atkScale: num(sbb['attack@atk_scale'], 1), dmgType: 'arts' },
         targeting: { maxTargets: num(sbb['attack@max_target'], 2), ...(g ? { rangeGrid: g } : {}) },
         onStart({ unit }) {
@@ -36,17 +39,24 @@ function spikes(_bb, chess, def) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
-      battle.on('beforeAttack', (ctx) => {
-        if (ctx.attacker !== unit) return;
-        const drones = [], rest = [];
-        for (const t of ctx.targets || []) (drone(t) ? drones : rest).push(t);
-        if (drones.length) ctx.targets = drones.concat(rest);
-      }, { owner: unit });
-      if (scale !== 1) onHitBy(battle, unit, ({ target, dmg }) => {
-        if (dmg.isAttack && isMainHit(dmg) && drone(target)) dmg.mul *= scale;
-      });
+      battle.on(
+        'beforeAttack',
+        (ctx) => {
+          if (ctx.attacker !== unit) return;
+          const drones = [],
+            rest = [];
+          for (const t of ctx.targets || []) (drone(t) ? drones : rest).push(t);
+          if (drones.length) ctx.targets = drones.concat(rest);
+        },
+        { owner: unit },
+      );
+      if (scale !== 1)
+        onHitBy(battle, unit, ({ target, dmg }) => {
+          if (dmg.isAttack && isMainHit(dmg) && drone(target)) dmg.mul *= scale;
+        });
     },
   };
 }

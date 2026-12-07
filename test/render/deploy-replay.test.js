@@ -31,20 +31,68 @@ const ANIMS = ['Idle', 'Start', 'Die', 'Attack'];
  */
 function rig({ prep = true, side = 'ally', kind = 'op', start = 1, instant = true, info = {} } = {}) {
   let resolve = null;
-  const anims = { idle: 'Idle', deploy: start == null ? 'Idle' : 'Start', die: 'Die', attack: { begin: null, loop: 'Attack', end: null } };
+  const anims = {
+    idle: 'Idle',
+    deploy: start == null ? 'Idle' : 'Start',
+    die: 'Die',
+    attack: { begin: null, loop: 'Attack', end: null },
+  };
   const animations = { Idle: 1, Die: 1, Attack: 1, ...(start == null ? {} : { Start: start }) };
   const entry = { skel: '/op.skel', atlas: '/op.atlas', textures: ['/op.png'], anims, animations };
   const data = { animations: ANIMS.filter((n) => start != null || n !== 'Start').map((name) => ({ name })) };
   const assets = {
-    spineEntry: () => entry, hasBack: () => false,
-    spine: { acquire: () => (instant ? Promise.resolve(data) : new Promise((r) => { resolve = () => r(data); })), release() {} },
+    spineEntry: () => entry,
+    hasBack: () => false,
+    spine: {
+      acquire: () =>
+        instant
+          ? Promise.resolve(data)
+          : new Promise((r) => {
+              resolve = () => r(data);
+            }),
+      release() {},
+    },
   };
   const cues = [];
-  const audio = { deployCue: (u, key) => { cues.push({ ...u, key }); return true; } };
+  const audio = {
+    deployCue: (u, key) => {
+      cues.push({ ...u, key });
+      return true;
+    },
+  };
   const ctx = fakeViewCtx(fake.P, { assets, cam: () => cam, audio });
-  const v = new UnitView(ctx, { id: 'p:7', uid: 7, side, kind, defId: 'chess_char_x', spine: 'char_x', tier: 3, x: 5, y: 10, maxHp: 1, dir: 'RIGHT', ...info }, { prep });
-  const tick = async () => { await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r)); };
-  return { v, cues, advance: (dt) => v.update(dt, cam, dt), ready: async () => { resolve?.(); await tick(); }, tick };
+  const v = new UnitView(
+    ctx,
+    {
+      id: 'p:7',
+      uid: 7,
+      side,
+      kind,
+      defId: 'chess_char_x',
+      spine: 'char_x',
+      tier: 3,
+      x: 5,
+      y: 10,
+      maxHp: 1,
+      dir: 'RIGHT',
+      ...info,
+    },
+    { prep },
+  );
+  const tick = async () => {
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+  };
+  return {
+    v,
+    cues,
+    advance: (dt) => v.update(dt, cam, dt),
+    ready: async () => {
+      resolve?.();
+      await tick();
+    },
+    tick,
+  };
 }
 
 /** Run `fn` with performance.now() reading `t` ms (the landing window is real time). */
@@ -52,7 +100,11 @@ function at(t, fn) {
   const perf = globalThis.performance;
   const now = perf.now;
   perf.now = () => t;
-  try { return fn(); } finally { perf.now = now; }
+  try {
+    return fn();
+  } finally {
+    perf.now = now;
+  }
 }
 
 describe('UnitView.land — the Start clip again and the landing sound, once (PR #416)', () => {
@@ -65,14 +117,18 @@ describe('UnitView.land — the Start clip again and the landing sound, once (PR
     assert.equal(h.v.land(), true);
     assert.equal(h.v.actor.mode, 'deploy', 'the Start clip plays');
     assert.equal(h.v.fadeIn, 0, 'and the piece fades in with it, like a deploy');
-    assert.deepEqual(h.cues, [{ def: 'char_x', defId: 'chess_char_x', kind: 'op', key: 'p:7' }], 'the model id picks the sound, the kind its class');
+    assert.deepEqual(
+      h.cues,
+      [{ def: 'char_x', defId: 'chess_char_x', kind: 'op', key: 'p:7' }],
+      'the model id picks the sound, the kind its class',
+    );
     h.v.destroy();
   });
 
   test('a second trigger of the same landing changes nothing and sounds nothing; after the clip a new landing plays again', async () => {
     const h = rig();
     await h.tick();
-    assert.equal(h.v.land(), true);                 // e.g. bought …
+    assert.equal(h.v.land(), true); // e.g. bought …
     h.advance(0.4);
     assert.equal(h.v.land(), false, '… then moved onto the board while its Start still plays');
     assert.equal(h.v.actor.mode, 'deploy');
@@ -80,7 +136,7 @@ describe('UnitView.land — the Start clip again and the landing sound, once (PR
     assert.equal(h.cues.length, 1, 'one landing, one sound');
     // the round start's replay reaching a piece put down a moment before: the same
     assert.equal(h.v.deploying(), true);
-    h.advance(0.7);                                   // the 1 s clip is over
+    h.advance(0.7); // the 1 s clip is over
     assert.equal(h.v.actor.mode, 'base');
     at(globalThis.performance.now() + 5000, () => {
       assert.equal(h.v.deploying(), false);
@@ -116,7 +172,11 @@ describe('UnitView.land — the Start clip again and the landing sound, once (PR
     h.v.destroy();
     // no manifest entry at all: the fallback length
     const ctx = fakeViewCtx(fake.P, { assets: null, cam: () => cam, audio: { deployCue: () => true } });
-    const bare = new UnitView(ctx, { id: 'p:8', uid: 8, side: 'ally', kind: 'op', defId: 'chess_char_y', x: 5, y: 10, maxHp: 1 }, { prep: true });
+    const bare = new UnitView(
+      ctx,
+      { id: 'p:8', uid: 8, side: 'ally', kind: 'op', defId: 'chess_char_y', x: 5, y: 10, maxHp: 1 },
+      { prep: true },
+    );
     assert.equal(bare._startDur(), START_CLIP_FALLBACK);
     at(t0, () => assert.equal(bare.land(), true));
     at(t0 + 200, () => assert.equal(bare.land(), false));
@@ -161,7 +221,11 @@ describe('UnitView.land — the Start clip again and the landing sound, once (PR
     const hid = rig();
     await hid.tick();
     globalThis.document.hidden = true;
-    try { assert.equal(hid.v.land(), false, 'hidden'); } finally { delete globalThis.document.hidden; }
+    try {
+      assert.equal(hid.v.land(), false, 'hidden');
+    } finally {
+      delete globalThis.document.hidden;
+    }
     assert.equal(hid.v.actor.mode, 'base');
     assert.equal(hid.cues.length, 0);
     assert.equal(hid.v.land(), true, 'shown again');
@@ -172,11 +236,20 @@ describe('UnitView.land — the Start clip again and the landing sound, once (PR
     const t = rig({ kind: 'token', info: { defId: 'token_10000_silent_healrb', spine: 'token_10000_silent_healrb' } });
     await t.tick();
     assert.equal(t.v.land(), true);
-    assert.deepEqual(t.cues[0], { def: 'token_10000_silent_healrb', defId: 'token_10000_silent_healrb', kind: 'token', key: 'p:7' });
+    assert.deepEqual(t.cues[0], {
+      def: 'token_10000_silent_healrb',
+      defId: 'token_10000_silent_healrb',
+      kind: 'token',
+      key: 'p:7',
+    });
     t.v.destroy();
     const h = rig();
     await h.tick();
-    h.v.ctx.audio = { deployCue: () => { throw new Error('no audio'); } };
+    h.v.ctx.audio = {
+      deployCue: () => {
+        throw new Error('no audio');
+      },
+    };
     assert.equal(h.v.land(), true);
     assert.equal(h.v.actor.mode, 'deploy');
     h.v.ctx.audio = null;
@@ -189,15 +262,25 @@ test('render/app.js wiring: landings in setPrep, the replay schedule, its timers
   // a purchase (an operator new on the bench), a merge's elite, a piece put on a board tile it was not on
   assert.match(src, /if \(e\.piece\.kind === 'chess'\) landPiece\(v, 'buy'\);/);
   assert.match(src, /landPiece\(v, 'merge'\);/);
-  assert.match(src, /if \(was && e\.area === 'board' && \(was\.area !== 'board' \|\| was\.row !== e\.row \|\| was\.col !== e\.col\)[^\n]*landPiece\(v, 'board'\);/);
-  assert.match(src, /const prevAt = new Map\(prepPieces\.map\(\(p\) => \[p\.uid, p\]\)\);/, 'compared with the last state of this prep, not a rebuild');
+  assert.match(
+    src,
+    /if\s*\(\s*was\s*&&\s*e\.area === 'board'\s*&&\s*\(was\.area !== 'board' \|\| was\.row !== e\.row \|\| was\.col !== e\.col\)[\s\S]{0,120}landPiece\(v, 'board'\);/,
+  );
+  assert.match(
+    src,
+    /const prevAt = new Map\(prepPieces\.map\(\(p\) => \[p\.uid, p\]\)\);/,
+    'compared with the last state of this prep, not a rebuild',
+  );
   // the replay: prep mode only, the same view, the tab shown, one turn after the other; cancelled by enterBattle,
   // enterPrepMode and destroy
   assert.match(src, /function replayDeploys\(uids, gap = DEPLOY_REPLAY_MS\) \{\s*if \(destroyed \|\| mode !== 'prep'/);
-  assert.match(src, /if \(destroyed \|\| mode !== 'prep'\) return;\s*const \{ uid, v \} = queue\[i\+\+\];\s*if \(!globalThis\.document\?\.hidden && views\.get\('p:' \+ uid\) === v\) landPiece\(v, 'round'\);\s*if \(i < queue\.length\) replayTimer = setTimeout\(turn, step\);/);
+  assert.match(
+    src,
+    /if \(destroyed \|\| mode !== 'prep'\) return;\s*const \{ uid, v \} = queue\[i\+\+\];\s*if \(!globalThis\.document\?\.hidden && views\.get\('p:' \+ uid\) === v\) landPiece\(v, 'round'\);\s*if \(i < queue\.length\) replayTimer = setTimeout\(turn, step\);/,
+  );
   const body = (name) => src.slice(src.indexOf(name), src.indexOf(name) + 900);
   assert.match(body('function enterBattle(meta)'), /cancelReplay\(\);/);
   assert.match(body('function enterPrepMode()'), /cancelReplay\(\);/);
-  assert.match(body('    destroy() {\n      if (destroyed) return;'), /cancelReplay\(\);/);
+  assert.match(body('      destroy() {\n        if (destroyed) return;'), /cancelReplay\(\);/);
   assert.match(src, /audio: opts\.audio \|\| null,/, 'the views reach the audio manager');
 });

@@ -60,7 +60,17 @@ export const S2_CHECK = 0.7;
 /** S2 除恶 "对十字范围内最多6名地面敌人" — the text's number when it cannot be read (no blackboard key). */
 const S2_MAX = 6;
 /** The x-6 cross (skill range) when the data carries no grid. */
-const X6 = Object.freeze([[2, 0], [1, 0], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]]);
+const X6 = Object.freeze([
+  [2, 0],
+  [1, 0],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-2, 0],
+]);
 /** 除恶's selection: ground enemies only ("地面敌人"), 重伤 ones included (no skipEnemy). */
 const GROUND = Object.freeze({ canHitFly: false, groundOnly: true });
 
@@ -75,13 +85,18 @@ export const isDying = (e) => !!(e && typeof e.findBuff === 'function' && e.find
 function applyDying(battle, saga, e, { sp, life, ms }) {
   if (!e || !e.alive || isDying(e)) return;
   battle.addBuff(e, {
-    key: DYING, source: saga, visible: true,
+    key: DYING,
+    source: saga,
+    visible: true,
     mods: { moveMul: Math.max(0, 1 + ms), hpRegen: -1e9 },
     flags: { unblockable: true, healFree: true, noHeal: true },
     data: { sp, until: battle.time + life, hidden: !!e.hidden },
     onTick: ({ battle: b, unit: x, buff }) => {
       const d = buff.data;
-      if ((d.hidden && !x.hidden) || (!x.hidden && b.time + 1e-9 >= d.until)) { b.kill(x, null); return; }
+      if ((d.hidden && !x.hidden) || (!x.hidden && b.time + 1e-9 >= d.until)) {
+        b.kill(x, null);
+        return;
+      }
       d.hidden = !!x.hidden;
     },
   });
@@ -90,12 +105,14 @@ function applyDying(battle, saga, e, { sp, life, ms }) {
 
 export default {
   char_362_saga: (bb, chess) => {
-    const b1 = skillRec(chess, S1)?.bb ?? {}, b2 = skillRec(chess, S2)?.bb ?? {}, b3 = skillRec(chess, S3)?.bb ?? {};
+    const b1 = skillRec(chess, S1)?.bb ?? {},
+      b2 = skillRec(chess, S2)?.bb ?? {},
+      b3 = skillRec(chess, S3)?.bb ?? {};
     const s2 = skillRec(chess, S2);
-    const t0 = talentBb(chess, 0);   // 劝善: move_speed, sp, interval
-    const t1 = talentBb(chess, 1);   // 清明: hp_ratio, hp_recovery_per_sec_by_max_hp_ratio, prob, duration
-    const hidden = moduleBb(chess);  // SOL-X stage 2+: hp_ratio, damage_scale; SOL-Y: runtime_cost (no effect)
-    const tb = traitBb(chess);       // SOL-X: atk, def while blocking
+    const t0 = talentBb(chess, 0); // 劝善: move_speed, sp, interval
+    const t1 = talentBb(chess, 1); // 清明: hp_ratio, hp_recovery_per_sec_by_max_hp_ratio, prob, duration
+    const hidden = moduleBb(chess); // SOL-X stage 2+: hp_ratio, damage_scale; SOL-Y: runtime_cost (no effect)
+    const tb = traitBb(chess); // SOL-X: atk, def while blocking
     const picked = chess?.skill?.skillId ?? null;
     const maxHit = Math.max(1, Math.floor(num(/最多(\d+)名/.exec(String(s2?.desc ?? ''))?.[1], S2_MAX)));
     return {
@@ -103,7 +120,8 @@ export default {
       trait: { skipEnemy: isDying },
       skills: {
         [S1]: {
-          kind: 'instant', trigger: 'SP_FULL',
+          kind: 'instant',
+          trigger: 'SP_FULL',
           onStart({ battle, unit }) {
             const n = num(b1.cost);
             battle.addDp(unit.ownerId, n, unit);
@@ -122,10 +140,19 @@ export default {
             const hit = list.slice(0, maxHit);
             battle.fx('aoe', { x: unit.x, y: unit.y, radius: 2, id: unit.id, skill: 'saga:cleanse', n: hit.length });
             for (const e of hit) {
-              battle.dealDamage(unit, e, { amount: unit.s.atk * num(b2.atk_scale, 1), type: 'phys', isSkill: true, tags: ['saga:s2'] });
+              battle.dealDamage(unit, e, {
+                amount: unit.s.atk * num(b2.atk_scale, 1),
+                type: 'phys',
+                isSkill: true,
+                tags: ['saga:s2'],
+              });
               if (!e.alive) continue;
               battle.addBuff(e, {
-                key: 'saga:s2check', refresh: 'independent', maxStacks: 99, duration: S2_CHECK, source: unit,
+                key: 'saga:s2check',
+                refresh: 'independent',
+                maxStacks: 99,
+                duration: S2_CHECK,
+                source: unit,
                 onExpire: ({ battle: b, unit: x }) => {
                   if (!x.alive || !isDying(x)) return;
                   b.kill(x, unit);
@@ -140,14 +167,19 @@ export default {
           mods: { atkPct: num(b3.atk), batPct: batMod(b3.base_attack_time, chess) },
           targeting: { rangeExtend: num(b3.ability_range_forward_extend) },
           attack: { hitAllBlocked: true },
-          onStart({ unit }) { unit.mem.sagaDp = { acc: 0, got: 0 }; },
+          onStart({ unit }) {
+            unit.mem.sagaDp = { acc: 0, got: 0 };
+          },
           onTick({ battle, unit, dt }) {
             const st = unit.mem.sagaDp;
-            const iv = stepOf('interval', num(b3.interval, 1), 1), n = stepOf('cost', num(b3.cost), 1), total = num(b3.value);
+            const iv = stepOf('interval', num(b3.interval, 1), 1),
+              n = stepOf('cost', num(b3.cost), 1),
+              total = num(b3.value);
             if (!st || !(iv > 0) || !(n > 0)) return;
             st.acc += dt;
             let guard = 0;
-            while (st.acc + 1e-9 >= iv && st.got + n <= total + 1e-9 && guard++ < STEP_PER_TICK) { // loop-cap: stepOf interval/cost
+            while (st.acc + 1e-9 >= iv && st.got + n <= total + 1e-9 && guard++ < STEP_PER_TICK) {
+              // loop-cap: stepOf interval/cost
               st.acc -= iv;
               st.got += n;
               battle.addDp(unit.ownerId, n, unit);
@@ -157,76 +189,143 @@ export default {
             const st = unit.mem.sagaDp;
             unit.mem.sagaDp = null;
             // the last grant falls on the very end of its 20 s
-            if (st && reason === 'duration' && num(b3.value) - st.got > 1e-9) battle.addDp(unit.ownerId, num(b3.value) - st.got, unit);
+            if (st && reason === 'duration' && num(b3.value) - st.got > 1e-9)
+              battle.addDp(unit.ownerId, num(b3.value) - st.got, unit);
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 劝善
-          const sp = num(t0.sp), life = num(t0.interval, 10), ms = num(t0.move_speed, -0.8);
-          // "自身造成的伤害不会致命（至多使目标生命值降至1点）" — before any other saver: it never was lethal
-          battle.on('fatal', (c) => {
-            if (c.source === unit && c.unit && c.unit.side === 'enemy' && !c.prevented) c.prevented = true;
-          }, { owner: unit, priority: 100 });
-          // "成功造成伤害后若目标生命值小于等于1则为目标附加重伤"
-          battle.on('damaged', (c) => {
-            const e = c.target;
-            if (c.source !== unit || !e || e.side !== 'enemy' || !e.alive || e.bossPool || c.type === 'element' || e.hp > 1) return;
-            applyDying(battle, unit, e, { sp, life, ms });
-          }, { owner: unit });
-          // "被击杀后使击杀者回复数点技力" — the killer of a 重伤 enemy she marked (none for the 无来源 natural death)
-          battle.on('kill', (c) => {
-            const d = c.victim && typeof c.victim.findBuff === 'function' ? c.victim.findBuff(DYING) : null;
-            if (!d || d.source !== unit || !c.killer || c.killer.side !== 'ally') return;
-            giveSp(c.killer, num(d.data?.sp));
-          }, { owner: unit });
-          // SOL-X stage 2+: "对生命值低于一半的单位造成的伤害提升15%"
-          const hr = num(hidden.hp_ratio), ds = num(hidden.damage_scale, 1);
-          if (hr > 0 && ds !== 1) {
-            battle.on('hit', (c) => {
-              if (c.source === unit && c.target && c.target.side === 'enemy' && c.target.hpRatio < hr) c.dmg.mul *= ds;
-            }, { owner: unit });
-          }
-        } },
-        { install(battle, unit) { // 清明: once per deployment below hp_ratio — dodgePhys prob, hpRegenRatio, `duration` s
-          const hr = num(t1.hp_ratio), p = num(t1.prob), regen = num(t1.hp_recovery_per_sec_by_max_hp_ratio), dur = num(t1.duration);
-          if (!(hr > 0) || !(dur > 0)) return;
-          battle.on('damaged', (c) => {
-            if (c.target !== unit || !up(unit) || unit.mem.qingmingAt === unit.deploySeq) return;
-            if (!(unit.hp < unit.s.maxHp * hr)) return;
-            unit.mem.qingmingAt = unit.deploySeq;
-            battle.addBuff(unit, { key: 'talent:saga:qingming', duration: dur, mods: { dodgePhys: p, hpRegenRatio: regen }, visible: true, tags: ['talent'] });
-            battle.fx('buff', { x: unit.x, y: unit.y, id: unit.id, kind: 'saga:qingming' });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 劝善
+            const sp = num(t0.sp),
+              life = num(t0.interval, 10),
+              ms = num(t0.move_speed, -0.8);
+            // "自身造成的伤害不会致命（至多使目标生命值降至1点）" — before any other saver: it never was lethal
+            battle.on(
+              'fatal',
+              (c) => {
+                if (c.source === unit && c.unit && c.unit.side === 'enemy' && !c.prevented) c.prevented = true;
+              },
+              { owner: unit, priority: 100 },
+            );
+            // "成功造成伤害后若目标生命值小于等于1则为目标附加重伤"
+            battle.on(
+              'damaged',
+              (c) => {
+                const e = c.target;
+                if (
+                  c.source !== unit ||
+                  !e ||
+                  e.side !== 'enemy' ||
+                  !e.alive ||
+                  e.bossPool ||
+                  c.type === 'element' ||
+                  e.hp > 1
+                )
+                  return;
+                applyDying(battle, unit, e, { sp, life, ms });
+              },
+              { owner: unit },
+            );
+            // "被击杀后使击杀者回复数点技力" — the killer of a 重伤 enemy she marked (none for the 无来源 natural death)
+            battle.on(
+              'kill',
+              (c) => {
+                const d = c.victim && typeof c.victim.findBuff === 'function' ? c.victim.findBuff(DYING) : null;
+                if (!d || d.source !== unit || !c.killer || c.killer.side !== 'ally') return;
+                giveSp(c.killer, num(d.data?.sp));
+              },
+              { owner: unit },
+            );
+            // SOL-X stage 2+: "对生命值低于一半的单位造成的伤害提升15%"
+            const hr = num(hidden.hp_ratio),
+              ds = num(hidden.damage_scale, 1);
+            if (hr > 0 && ds !== 1) {
+              battle.on(
+                'hit',
+                (c) => {
+                  if (c.source === unit && c.target && c.target.side === 'enemy' && c.target.hpRatio < hr)
+                    c.dmg.mul *= ds;
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
+        {
+          install(battle, unit) {
+            // 清明: once per deployment below hp_ratio — dodgePhys prob, hpRegenRatio, `duration` s
+            const hr = num(t1.hp_ratio),
+              p = num(t1.prob),
+              regen = num(t1.hp_recovery_per_sec_by_max_hp_ratio),
+              dur = num(t1.duration);
+            if (!(hr > 0) || !(dur > 0)) return;
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.target !== unit || !up(unit) || unit.mem.qingmingAt === unit.deploySeq) return;
+                if (!(unit.hp < unit.s.maxHp * hr)) return;
+                unit.mem.qingmingAt = unit.deploySeq;
+                battle.addBuff(unit, {
+                  key: 'talent:saga:qingming',
+                  duration: dur,
+                  mods: { dodgePhys: p, hpRegenRatio: regen },
+                  visible: true,
+                  tags: ['talent'],
+                });
+                battle.fx('buff', { x: unit.x, y: unit.y, id: unit.id, kind: 'saga:qingming' });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // SOL-X 何处寻驮？: 阻挡敌人时攻击力和防御力各+8％
-        const ma = num(tb.atk), md = num(tb.def);
-        if (ma || md) toggleBuff(battle, unit, 'trait:saga:block', () => unit.blocking.length > 0, { atkPct: ma, defPct: md });
+        const ma = num(tb.atk),
+          md = num(tb.def);
+        if (ma || md)
+          toggleBuff(battle, unit, 'trait:saga:block', () => unit.blocking.length > 0, { atkPct: ma, defPct: md });
         // 怒目: one more attack on each target below attack@hp_ratio (checked before the hit) — a forced attack a tick later
         if (picked !== S3) return;
         const hp3 = num(b3['attack@hp_ratio']);
         if (!(hp3 > 0)) return;
         let half = null;
-        battle.on('beforeAttack', (c) => {
-          if (c.attacker !== unit || unit.mem.sagaExtra || !unit.skill?.active) return;
-          half = (c.targets || []).filter((e) => e && e.side === 'enemy' && e.hpRatio < hp3);
-        }, { owner: unit, priority: -100 });
-        battle.on('attack', (c) => {
-          if (c.attacker !== unit || unit.mem.sagaExtra) return;
-          const list = half;
-          half = null;
-          if (!list || !list.length) return;
-          const dep = unit.deploySeq;
-          battle.after(0, () => {
-            if (!up(unit) || unit.deploySeq !== dep || !unit.canAct || unit.s.flags.disarm) return;
-            const t = list.filter((e) => e.alive && canTargetEnemy(unit, e, unit.profile));
-            if (!t.length) return;
-            unit.mem.sagaExtra = true;
-            try { battle.forceAttack(unit, t, { noAmmo: true }); } finally { unit.mem.sagaExtra = false; }
-          }, { owner: unit });
-        }, { owner: unit });
+        battle.on(
+          'beforeAttack',
+          (c) => {
+            if (c.attacker !== unit || unit.mem.sagaExtra || !unit.skill?.active) return;
+            half = (c.targets || []).filter((e) => e && e.side === 'enemy' && e.hpRatio < hp3);
+          },
+          { owner: unit, priority: -100 },
+        );
+        battle.on(
+          'attack',
+          (c) => {
+            if (c.attacker !== unit || unit.mem.sagaExtra) return;
+            const list = half;
+            half = null;
+            if (!list || !list.length) return;
+            const dep = unit.deploySeq;
+            battle.after(
+              0,
+              () => {
+                if (!up(unit) || unit.deploySeq !== dep || !unit.canAct || unit.s.flags.disarm) return;
+                const t = list.filter((e) => e.alive && canTargetEnemy(unit, e, unit.profile));
+                if (!t.length) return;
+                unit.mem.sagaExtra = true;
+                try {
+                  battle.forceAttack(unit, t, { noAmmo: true });
+                } finally {
+                  unit.mem.sagaExtra = false;
+                }
+              },
+              { owner: unit },
+            );
+          },
+          { owner: unit },
+        );
       },
     };
   },

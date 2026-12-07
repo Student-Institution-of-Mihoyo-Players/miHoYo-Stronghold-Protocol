@@ -45,21 +45,37 @@ export const PRYDWEN = {
   22: 'Point Rewards modal',
 };
 const WIKI = [
-  'combat win rules (the round result: gold won, red lost)', 'bond tiers (bronze / silver / gold diamonds)', 'the boss callout strip',
-  'Standard / Overclock Gambit mode cards', 'the rank list', 'Strategy Compendium', 'Apply Strategy', 'store cards in cost colours',
-  'the HUD at level 9', 'the node icons',
+  'combat win rules (the round result: gold won, red lost)',
+  'bond tiers (bronze / silver / gold diamonds)',
+  'the boss callout strip',
+  'Standard / Overclock Gambit mode cards',
+  'the rank list',
+  'Strategy Compendium',
+  'Apply Strategy',
+  'store cards in cost colours',
+  'the HUD at level 9',
+  'the node icons',
 ];
 
-const exists = (p) => access(p).then(() => true, () => false);
+const exists = (p) =>
+  access(p).then(
+    () => true,
+    () => false,
+  );
 await mkdir(OUT, { recursive: true });
 const report = { downloaded: [], cached: [], failed: [] };
 for (const id of Object.keys(PRYDWEN).map(Number)) {
   const name = `curr_${id}.webp`;
   const file = join(OUT, name);
-  if (!FORCE && await exists(file)) { report.cached.push(name); continue; }
+  if (!FORCE && (await exists(file))) {
+    report.cached.push(name);
+    continue;
+  }
   const part = `${file}.part`;
   try {
-    const res = await fetch(`https://cdn.prydwen.gg/images/honkai-star-rail/generic/${name}`, { signal: AbortSignal.timeout(TIMEOUT) });
+    const res = await fetch(`https://cdn.prydwen.gg/images/honkai-star-rail/generic/${name}`, {
+      signal: AbortSignal.timeout(TIMEOUT),
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // written whole, then moved into place: an interrupted download never leaves a broken file that looks cached
     await writeFile(part, Buffer.from(await res.arrayBuffer()));
@@ -79,7 +95,9 @@ refill this folder from a clean checkout.
 
 ## prydwen/ — Prydwen's Currency Wars guide (fetched)
 
-${Object.entries(PRYDWEN).map(([id, what]) => `- curr_${id}.webp — ${what}`).join('\n')}
+${Object.entries(PRYDWEN)
+  .map(([id, what]) => `- curr_${id}.webp — ${what}`)
+  .join('\n')}
 
 ## wiki/ — the HSR fandom wiki's Tutorial/Currency_Wars (captured from a browser; not fetched)
 
@@ -89,7 +107,9 @@ page's images. Useful ones: ${WIKI.join('; ')}.
 await writeFile(join(DIR, 'README.md'), readme);
 
 const rel = relative(ROOT, OUT);
-console.log(`${rel}: ${report.downloaded.length} downloaded, ${report.cached.length} cached, ${report.failed.length} failed`);
+console.log(
+  `${rel}: ${report.downloaded.length} downloaded, ${report.cached.length} cached, ${report.failed.length} failed`,
+);
 for (const f of report.failed) console.warn(`  failed: ${f}`);
 console.log(`${relative(ROOT, join(DIR, 'README.md'))}: index written`);
 if (report.failed.length) process.exitCode = 1;

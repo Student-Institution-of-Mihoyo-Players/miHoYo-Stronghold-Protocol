@@ -93,45 +93,73 @@ function activeModule(chess) {
 const stateOf = (unit) => unit.mem.necras ?? (unit.mem.necras = { queue: [], skels: [], dragon: null, timer: null });
 const skelsUp = (unit) => stateOf(unit).skels.filter((s) => up(s));
 /** Her own attack range (no extra keys): the live grid behind her rangeKeys. */
-const ownRange = (unit) => new Set(absoluteRangeKeys(unit.liveRangeGrid ?? unit.rangeGrid ?? [[0, 0]], unit.tileR, unit.tileC, unit.dir, 0));
+const ownRange = (unit) =>
+  new Set(absoluteRangeKeys(unit.liveRangeGrid ?? unit.rangeGrid ?? [[0, 0]], unit.tileR, unit.tileC, unit.dir, 0));
 
 export default {
   char_450_necras: (bb, chess) => {
-    const base0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0);   // 复燃 without the module part
+    const base0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0); // 复燃 without the module part
     const mod = activeModule(chess);
-    const modT0 = (mod?.talentChanges ?? []).filter((t) => t && t.talentIndex === 0).reduce((o, t) => Object.assign(o, t.bb ?? {}), {});
+    const modT0 = (mod?.talentChanges ?? [])
+      .filter((t) => t && t.talentIndex === 0)
+      .reduce((o, t) => Object.assign(o, t.bb ?? {}), {});
     const t1 = talentBb(chess, 1);
     const dragonBb = (chess?.talents ?? []).find((t) => t && t.bb && t.bb.base_attack_time != null)?.bb ?? {};
     const maxCnt = num(base0.max_token_cnt, 3);
-    const up0 = { hpPct: num(base0.max_hp), atkPct: num(base0.atk), defPct: num(base0.def), blockCnt: num(base0.block_cnt) };
-    const killAtk = num(modT0.atk), killDur = num(modT0.atk_duration);
-    const lowHp = num(t1.hp_ratio), lowMul = num(t1.damage_scale, 1);
+    const up0 = {
+      hpPct: num(base0.max_hp),
+      atkPct: num(base0.atk),
+      defPct: num(base0.def),
+      blockCnt: num(base0.block_cnt),
+    };
+    const killAtk = num(modT0.atk),
+      killDur = num(modT0.atk_duration);
+    const lowHp = num(t1.hp_ratio),
+      lowMul = num(t1.damage_scale, 1);
     const traitScale = num(traitBb(chess).atk_scale, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
 
     /** Free low melee tiles of her range, those with an enemy first (NecrasTokenSelector). */
     const spawnTiles = (battle, unit) => {
       const keys = ownRange(unit);
-      const free = [], withEnemy = [];
+      const free = [],
+        withEnemy = [];
       for (const k of keys) {
-        const r = Math.floor(k / COLS), c = k % COLS;
-        if (!battle.grid.inRect(r, c) || battle.isReservedTile(r, c) || !battle.grid.canStand(r, c, { ranged: false })) continue;
+        const r = Math.floor(k / COLS),
+          c = k % COLS;
+        if (!battle.grid.inRect(r, c) || battle.isReservedTile(r, c) || !battle.grid.canStand(r, c, { ranged: false }))
+          continue;
         free.push([r, c]);
-        if (battle.enemies.some((e) => e.alive && !e.hidden && Math.round(e.y) === r && Math.round(e.x) === c)) withEnemy.push([r, c]);
+        if (battle.enemies.some((e) => e.alive && !e.hidden && Math.round(e.y) === r && Math.round(e.x) === c))
+          withEnemy.push([r, c]);
       }
       return withEnemy.length ? withEnemy : free;
     };
-    const tileOk = (battle, unit, r, c) => Number.isInteger(r) && Number.isInteger(c) && battle.grid.inRect(r, c)
-      && ownRange(unit).has(tileKey(r, c)) && !battle.isReservedTile(r, c) && battle.grid.canStand(r, c, { ranged: false });
+    const tileOk = (battle, unit, r, c) =>
+      Number.isInteger(r) &&
+      Number.isInteger(c) &&
+      battle.grid.inRect(r, c) &&
+      ownRange(unit).has(tileKey(r, c)) &&
+      !battle.isReservedTile(r, c) &&
+      battle.grid.canStand(r, c, { ranged: false });
 
     /** S1's passive strike around a summon made or upgraded. */
     const s1Strike = (battle, unit, s) => {
       if (unit.skill?.id !== S1 || !up(unit)) return;
-      const scale = num(b1.atk_scale), rad = num(b1.range_radius, 1.5);
+      const scale = num(b1.atk_scale),
+        rad = num(b1.range_radius, 1.5);
       if (!(scale > 0)) return;
       for (const e of battle.foesInRadius(s.x, s.y, rad, true)) {
-        if (e.alive) battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['skill', 'necras:s1'] });
+        if (e.alive)
+          battle.dealDamage(unit, e, {
+            amount: unit.s.atk * scale,
+            type: 'arts',
+            isSkill: true,
+            tags: ['skill', 'necras:s1'],
+          });
       }
       battle.fx('aoe', { x: s.x, y: s.y, radius: rad, id: unit.id, skill: 'necras:s1' });
     };
@@ -155,16 +183,31 @@ export default {
 
     /** A new 悲叹的仆役 on [r, c]; the special form when S3 is carried and she has none. */
     const makeSkeleton = (battle, unit, r, c) => {
-      const s = battle.spawnToken(unit, SKELETON, r, c, { kit: skeletonKit(unit, battle.tokenDef(SKELETON, unit)), dir: unit.dir, anySource: true });
+      const s = battle.spawnToken(unit, SKELETON, r, c, {
+        kit: skeletonKit(unit, battle.tokenDef(SKELETON, unit)),
+        dir: unit.dir,
+        anySource: true,
+      });
       if (!s) return null;
       const st = stateOf(unit);
       st.skels.push(s);
       if (unit.skill?.id === S3 && !(st.dragon && up(st.dragon))) {
         st.dragon = s;
         s.mem.necrasDragon = true;
-        battle.addBuff(s, { key: DRAGON_KEY, persist: true, allowDead: true, tags: ['talent'], mods: {
-          hpPct: num(dragonBb.max_hp), atkPct: num(dragonBb.atk), defPct: num(dragonBb.def), resFlat: num(dragonBb.magic_resistance),
-          batPct: batMod(dragonBb.base_attack_time, { stats: s.def.stats }), blockCnt: num(dragonBb.block_cnt) } });
+        battle.addBuff(s, {
+          key: DRAGON_KEY,
+          persist: true,
+          allowDead: true,
+          tags: ['talent'],
+          mods: {
+            hpPct: num(dragonBb.max_hp),
+            atkPct: num(dragonBb.atk),
+            defPct: num(dragonBb.def),
+            resFlat: num(dragonBb.magic_resistance),
+            batPct: batMod(dragonBb.base_attack_time, { stats: s.def.stats }),
+            blockCnt: num(dragonBb.block_cnt),
+          },
+        });
         battle.removeBuff(s, 'necras:normal');
         s.hp = s.s.maxHp;
       }
@@ -176,12 +219,18 @@ export default {
     /** Process the queue head (one summon / upgrade per QUEUE_EVERY). */
     const step = (battle, unit) => {
       const st = stateOf(unit);
-      if (!up(unit)) { st.queue.length = 0; return; }
+      if (!up(unit)) {
+        st.queue.length = 0;
+        return;
+      }
       if (!st.queue.length) return;
       const hint = st.queue.shift();
       if (skelsUp(unit).length < maxCnt) {
         let tile = hint && tileOk(battle, unit, hint[0], hint[1]) ? hint : null;
-        if (!tile) { const opts = spawnTiles(battle, unit); tile = opts.length ? battle.rng.pick(opts) : null; }
+        if (!tile) {
+          const opts = spawnTiles(battle, unit);
+          tile = opts.length ? battle.rng.pick(opts) : null;
+        }
         if (tile && makeSkeleton(battle, unit, tile[0], tile[1])) return;
       }
       upgradeOne(battle, unit);
@@ -191,10 +240,18 @@ export default {
       const st = stateOf(unit);
       for (let i = 0; i < n; i++) st.queue.push(hint);
       if (st.timer) return;
-      st.timer = battle.every(QUEUE_EVERY, (b, sc) => {
-        if (!st.queue.length) { sc.cancel(); st.timer = null; return; }
-        step(b, unit);
-      }, { owner: unit });
+      st.timer = battle.every(
+        QUEUE_EVERY,
+        (b, sc) => {
+          if (!st.queue.length) {
+            sc.cancel();
+            st.timer = null;
+            return;
+          }
+          step(b, unit);
+        },
+        { owner: unit },
+      );
     };
 
     /** UpgradeDragon: one more upgrade of her special form (≤ max), healed attack@hp_ratio. */
@@ -205,10 +262,24 @@ export default {
       const n = Math.min(max, (d.mem.necrasUps ?? 0) + 1);
       d.mem.necrasUps = n;
       const third = Math.floor(n / 3);
-      battle.addBuff(d, { key: DRAGON_UP_KEY, persist: true, allowDead: true, tags: ['skill'], mods: {
-        hpPct: num(b3['attack@max_hp']) * n, atkPct: num(b3['attack@atk']) * n, defPct: num(b3['attack@def']) * n,
-        ...(num(b3['attack@magic_resistance']) ? { resFlat: num(b3['attack@magic_resistance']) * n } : {}),
-        ...(third ? { blockCnt: num(b3['attack@block_cnt'], 1) * third, rangeExtend: num(b3['attack@ability_range_forward_extend'], 1) * third } : {}) } });
+      battle.addBuff(d, {
+        key: DRAGON_UP_KEY,
+        persist: true,
+        allowDead: true,
+        tags: ['skill'],
+        mods: {
+          hpPct: num(b3['attack@max_hp']) * n,
+          atkPct: num(b3['attack@atk']) * n,
+          defPct: num(b3['attack@def']) * n,
+          ...(num(b3['attack@magic_resistance']) ? { resFlat: num(b3['attack@magic_resistance']) * n } : {}),
+          ...(third
+            ? {
+                blockCnt: num(b3['attack@block_cnt'], 1) * third,
+                rangeExtend: num(b3['attack@ability_range_forward_extend'], 1) * third,
+              }
+            : {}),
+        },
+      });
       battle.heal(d, d, d.s.maxHp * num(b3['attack@hp_ratio']), { self: true, ignoreHealFree: true });
       battle.fx('grow', { x: d.x, y: d.y, id: d.id, n });
     };
@@ -217,39 +288,66 @@ export default {
     const skeletonKit = (owner, def) => {
       const sk = def?.skill ?? null;
       const sb = sk?.bb ?? {};
-      const grid = sk?.rangeGrid ?? [[0, 0], [0, 1]];
+      const grid = sk?.rangeGrid ?? [
+        [0, 0],
+        [0, 1],
+      ];
       const scale = num(sb['attack@atk_scale']);
-      const dragonSkill = sk && sk.id === 'sktok_necras_skeltn_3' ? {
-        // 怨火缠身 (the special form only: the normal form holds 阻回 / 沉默): every second its ATK × attack@atk_scale arts on every
-        // enemy of its 1-1 (攻击距离 included), 8 s
-        kind: 'duration',
-        duration: num(sb['attack@duration'], num(sk.duration, 8)),
-        attack: { noAttack: true },
-        onStart({ battle: b, unit: me }) {
-          const seq = me.skill.activations;
-          const hit = () => {
-            if (!me.skill.active || me.skill.activations !== seq || !up(me)) return false;
-            const keys = absoluteRangeKeys(grid, me.tileR, me.tileC, me.dir, me.s.rangeExtend || 0);
-            for (const e of b.enemiesInKeys(keys, me, { canHitFly: false })) b.dealDamage(me, e, { amount: me.s.atk * scale, type: 'arts', isSkill: true, tags: ['summon', 'skill'] });
-            b.fx('aoe', { x: me.x, y: me.y, radius: 1, id: me.id, skill: 'necras:dragon' });
-            return true;
-          };
-          hit();
-          b.every(1, (b2, sc) => { if (!hit()) sc.cancel(); }, { owner: me });
-        },
-      } : null;
+      const dragonSkill =
+        sk && sk.id === 'sktok_necras_skeltn_3'
+          ? {
+              // 怨火缠身 (the special form only: the normal form holds 阻回 / 沉默): every second its ATK × attack@atk_scale arts on every
+              // enemy of its 1-1 (攻击距离 included), 8 s
+              kind: 'duration',
+              duration: num(sb['attack@duration'], num(sk.duration, 8)),
+              attack: { noAttack: true },
+              onStart({ battle: b, unit: me }) {
+                const seq = me.skill.activations;
+                const hit = () => {
+                  if (!me.skill.active || me.skill.activations !== seq || !up(me)) return false;
+                  const keys = absoluteRangeKeys(grid, me.tileR, me.tileC, me.dir, me.s.rangeExtend || 0);
+                  for (const e of b.enemiesInKeys(keys, me, { canHitFly: false }))
+                    b.dealDamage(me, e, {
+                      amount: me.s.atk * scale,
+                      type: 'arts',
+                      isSkill: true,
+                      tags: ['summon', 'skill'],
+                    });
+                  b.fx('aoe', { x: me.x, y: me.y, radius: 1, id: me.id, skill: 'necras:dragon' });
+                  return true;
+                };
+                hit();
+                b.every(
+                  1,
+                  (b2, sc) => {
+                    if (!hit()) sc.cancel();
+                  },
+                  { owner: me },
+                );
+              },
+            }
+          : null;
       return {
         skill: dragonSkill,
         trait: {},
         talents: [],
         install(battle, me) {
-          battle.addBuff(me, { key: 'necras:healFree', flags: { noHeal: true }, persist: true, allowDead: true });   // 禁疗
-          battle.addBuff(me, { key: 'necras:normal', flags: { noSp: true, silence: true }, persist: true, allowDead: true });
+          battle.addBuff(me, { key: 'necras:healFree', flags: { noHeal: true }, persist: true, allowDead: true }); // 禁疗
+          battle.addBuff(me, {
+            key: 'necras:normal',
+            flags: { noSp: true, silence: true },
+            persist: true,
+            allowDead: true,
+          });
           // T2 回光黯淡: her summons' damage too
-          battle.on('hit', (ctx) => {
-            if (ctx.source !== me || !ctx.target || ctx.target.side !== 'enemy') return;
-            if (lowHp > 0 && lowMul !== 1 && ctx.target.hpRatio < lowHp) ctx.dmg.mul = (ctx.dmg.mul ?? 1) * lowMul;
-          }, { owner: me });
+          battle.on(
+            'hit',
+            (ctx) => {
+              if (ctx.source !== me || !ctx.target || ctx.target.side !== 'enemy') return;
+              if (lowHp > 0 && lowMul !== 1 && ctx.target.hpRatio < lowHp) ctx.dmg.mul = (ctx.dmg.mul ?? 1) * lowMul;
+            },
+            { owner: me },
+          );
         },
       };
     };
@@ -281,26 +379,50 @@ export default {
             const dur = unit.skill.timeLeft;
             unit.mem.necrasLinks = links;
             for (const l of links) {
-              if (battle.applyStatus(l.e, 'sleep', { duration: dur, source: unit })) battle.fx('sleep', { x: l.e.x, y: l.e.y, id: l.e.id });
+              if (battle.applyStatus(l.e, 'sleep', { duration: dur, source: unit }))
+                battle.fx('sleep', { x: l.e.x, y: l.e.y, id: l.e.id });
             }
-            const broken = (l) => !l.e.alive || l.e.hidden || l.e.removed || l.e.deploySeq !== l.seq || (!l.flying && l.e.isFlying);
+            const broken = (l) =>
+              !l.e.alive || l.e.hidden || l.e.removed || l.e.deploySeq !== l.seq || (!l.flying && l.e.isFlying);
             const scale = num(b2.atk_scale);
             const every = num(b2.interval, 0.5);
-            battle.every(every, (b, sc) => {
-              if (!unit.skill.active || unit.skill.activations !== seq || unit.skill.id !== S2) { sc.cancel(); return; }
-              for (const l of links) if (!l.done && !broken(l)) b.dealDamage(unit, l.e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, ignoreSleep: true, tags: ['skill', 'necras:s2'] });
-            }, { owner: unit });
+            battle.every(
+              every,
+              (b, sc) => {
+                if (!unit.skill.active || unit.skill.activations !== seq || unit.skill.id !== S2) {
+                  sc.cancel();
+                  return;
+                }
+                for (const l of links)
+                  if (!l.done && !broken(l))
+                    b.dealDamage(unit, l.e, {
+                      amount: unit.s.atk * scale,
+                      type: 'arts',
+                      isSkill: true,
+                      ignoreSleep: true,
+                      tags: ['skill', 'necras:s2'],
+                    });
+              },
+              { owner: unit },
+            );
             // the links: a broken one releases its target; none left (or her 晕眩 / 冰冻 / 沉默) ends the skill
-            battle.every(0.05, (b, sc) => {
-              if (!unit.skill.active || unit.skill.activations !== seq || unit.skill.id !== S2) { sc.cancel(); return; }
-              for (const l of links) {
-                if (l.done || !broken(l)) continue;
-                l.done = true;
-                if (l.e.alive && l.e.findBuff('sleep')) b.removeStatus(l.e, 'sleep');
-              }
-              const f = unit.s.flags;
-              if (links.every((l) => l.done) || f.stun || f.freeze || f.silence) unit.skill.end('links');
-            }, { owner: unit });
+            battle.every(
+              0.05,
+              (b, sc) => {
+                if (!unit.skill.active || unit.skill.activations !== seq || unit.skill.id !== S2) {
+                  sc.cancel();
+                  return;
+                }
+                for (const l of links) {
+                  if (l.done || !broken(l)) continue;
+                  l.done = true;
+                  if (l.e.alive && l.e.findBuff('sleep')) b.removeStatus(l.e, 'sleep');
+                }
+                const f = unit.s.flags;
+                if (links.every((l) => l.done) || f.stun || f.freeze || f.silence) unit.skill.end('links');
+              },
+              { owner: unit },
+            );
           },
           onEnd({ battle, unit }) {
             for (const l of unit.mem.necrasLinks ?? []) {
@@ -320,14 +442,25 @@ export default {
             const strike = (k) => {
               if (!unit.skill.active || unit.skill.activations !== seq || !up(unit)) return;
               // a normal attack of the S3 mode: none while she cannot act (晕眩 / 冻结 …) — it waits
-              if (!unit.canAct) { battle.after(0.1, () => strike(k), { owner: unit }); return; }
+              if (!unit.canAct) {
+                battle.after(0.1, () => strike(k), { owner: unit });
+                return;
+              }
               const scale = num(b3['attack@atk_scale']);
               for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile)) {
-                battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['skill', 'necras:s3'] });
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * scale,
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['skill', 'necras:s3'],
+                });
               }
               battle.fx('aoe', { x: unit.x, y: unit.y, radius: 3, id: unit.id, skill: 'necras:s3' });
               // 消耗一个悲叹的仆役使特殊仆役升级 (twice for an upgraded one)
-              const prey = skelsUp(unit).filter((s) => !s.mem.necrasDragon).sort((a, b) => a.deploySeq - b.deploySeq)[0] ?? null;
+              const prey =
+                skelsUp(unit)
+                  .filter((s) => !s.mem.necrasDragon)
+                  .sort((a, b) => a.deploySeq - b.deploySeq)[0] ?? null;
               if (prey) {
                 const twice = !!prey.findBuff(UPGRADE_KEY);
                 battle.retreat(prey, { reason: 'expired', permanent: true });
@@ -335,7 +468,10 @@ export default {
                 if (twice) battle.after(DELAY_UPGRADE, () => upgradeDragon(battle, unit), { owner: unit });
               }
               const reps = Math.max(1, Math.floor(num(b3['attack@necras_s_3[attack_cnt].max_stack_cnt'], 2)));
-              if (k + 1 >= reps) { unit.skill.end('done'); return; }
+              if (k + 1 >= reps) {
+                unit.skill.end('done');
+                return;
+              }
               battle.after(unit.s.interval, () => strike(k + 1), { owner: unit });
             };
             strike(0);
@@ -343,41 +479,69 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) {
-          // 复燃 (+ SOC-X stage 2+): a knock-out on her range / on her summons' ranges
-          battle.on('death', (ctx) => {
-            const e = ctx.unit;
-            if (!e || e.side !== 'enemy' || ctx.reason !== 'killed' || !up(unit)) return;
-            const mine = bodyInRange(e, ownRange(unit));
-            const theirs = !mine && killAtk > 0 && skelsUp(unit).some((s) => bodyInRange(e, new Set(s.rangeKeys ?? [])));
-            if (!mine && !theirs) return;
-            if (killAtk > 0 && killDur > 0) battle.addBuff(unit, { key: 'necras:killAtk', duration: killDur, mods: { atkPct: killAtk }, tags: ['talent'] });
-            queue(battle, unit, 1, mine ? [Math.round(e.y), Math.round(e.x)] : null);
-          }, { owner: unit });
-          // her summons leave with her (WithdrawTokens)
-          battle.on('death', (ctx) => {
-            if (ctx.unit !== unit) return;
-            const st = stateOf(unit);
-            st.queue.length = 0;
-            for (const s of skelsUp(unit)) battle.retreat(s, { reason: 'expired', permanent: true });
-          }, { owner: unit });
-          // S2: a linked target knocked out ⇒ additional_token_cnt summons
-          battle.on('death', (ctx) => {
-            if (ctx.reason !== 'killed' || !up(unit) || unit.skill?.id !== S2 || !unit.skill.active) return;
-            const l = (unit.mem.necrasLinks ?? []).find((x) => x.e === ctx.unit && !x.done);
-            if (!l) return;
-            l.done = true;
-            queue(battle, unit, Math.max(0, Math.floor(num(b2.additional_token_cnt, 2))), null);
-          }, { owner: unit, priority: -5 });
-        } },
-        { install(battle, unit) {
-          // 回光黯淡: her damage on an enemy below hp_ratio × damage_scale (final); SOC-X: × atk_scale on one her summon blocks
-          battle.on('hit', (ctx) => {
-            if (ctx.source !== unit || !ctx.target || ctx.target.side !== 'enemy') return;
-            if (traitScale !== 1 && ctx.target.blockedBy && stateOf(unit).skels.includes(ctx.target.blockedBy)) ctx.dmg.amount *= traitScale;
-            if (lowHp > 0 && lowMul !== 1 && ctx.target.hpRatio < lowHp) ctx.dmg.mul = (ctx.dmg.mul ?? 1) * lowMul;
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 复燃 (+ SOC-X stage 2+): a knock-out on her range / on her summons' ranges
+            battle.on(
+              'death',
+              (ctx) => {
+                const e = ctx.unit;
+                if (!e || e.side !== 'enemy' || ctx.reason !== 'killed' || !up(unit)) return;
+                const mine = bodyInRange(e, ownRange(unit));
+                const theirs =
+                  !mine && killAtk > 0 && skelsUp(unit).some((s) => bodyInRange(e, new Set(s.rangeKeys ?? [])));
+                if (!mine && !theirs) return;
+                if (killAtk > 0 && killDur > 0)
+                  battle.addBuff(unit, {
+                    key: 'necras:killAtk',
+                    duration: killDur,
+                    mods: { atkPct: killAtk },
+                    tags: ['talent'],
+                  });
+                queue(battle, unit, 1, mine ? [Math.round(e.y), Math.round(e.x)] : null);
+              },
+              { owner: unit },
+            );
+            // her summons leave with her (WithdrawTokens)
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                const st = stateOf(unit);
+                st.queue.length = 0;
+                for (const s of skelsUp(unit)) battle.retreat(s, { reason: 'expired', permanent: true });
+              },
+              { owner: unit },
+            );
+            // S2: a linked target knocked out ⇒ additional_token_cnt summons
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.reason !== 'killed' || !up(unit) || unit.skill?.id !== S2 || !unit.skill.active) return;
+                const l = (unit.mem.necrasLinks ?? []).find((x) => x.e === ctx.unit && !x.done);
+                if (!l) return;
+                l.done = true;
+                queue(battle, unit, Math.max(0, Math.floor(num(b2.additional_token_cnt, 2))), null);
+              },
+              { owner: unit, priority: -5 },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 回光黯淡: her damage on an enemy below hp_ratio × damage_scale (final); SOC-X: × atk_scale on one her summon blocks
+            battle.on(
+              'hit',
+              (ctx) => {
+                if (ctx.source !== unit || !ctx.target || ctx.target.side !== 'enemy') return;
+                if (traitScale !== 1 && ctx.target.blockedBy && stateOf(unit).skels.includes(ctx.target.blockedBy))
+                  ctx.dmg.amount *= traitScale;
+                if (lowHp > 0 && lowMul !== 1 && ctx.target.hpRatio < lowHp) ctx.dmg.mul = (ctx.dmg.mul ?? 1) * lowMul;
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // PRTS 卫戍协议/帮助: special targeting also supplies the DEFAULT attack opportunity (#440).
@@ -385,20 +549,26 @@ export default {
         const blockedKeys = () => {
           if (!up(unit)) return [];
           const keys = [];
-          for (const s of skelsUp(unit)) for (const e of s.blocking) if (e.alive && e.blockedBy === s) keys.push(tileKey(Math.round(e.y), Math.round(e.x)));
+          for (const s of skelsUp(unit))
+            for (const e of s.blocking)
+              if (e.alive && e.blockedBy === s) keys.push(tileKey(Math.round(e.y), Math.round(e.x)));
           return [...new Set(keys)].sort((a, b) => a - b);
         };
         if (unit.skill?.id === S1 || unit.skill?.id === S2) {
           unit.skill.addTriggerRange(() => [{ keys: blockedKeys(), profile: unit.profile }], { attackOnly: true });
         }
         // trait: the enemies her summons block are her targets too
-        battle.on('tick', () => {
-          if (!up(unit)) return;
-          const uniq = blockedKeys();
-          const cur = unit.extraRangeKeys ?? [];
-          if (uniq.length === cur.length && uniq.every((k, i) => k === cur[i])) return;
-          battle.setExtraRange(unit, uniq.length ? uniq : null);
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            if (!up(unit)) return;
+            const uniq = blockedKeys();
+            const cur = unit.extraRangeKeys ?? [];
+            if (uniq.length === cur.length && uniq.every((k, i) => k === cur[i])) return;
+            battle.setExtraRange(unit, uniq.length ? uniq : null);
+          },
+          { owner: unit },
+        );
       },
     };
   },

@@ -16,13 +16,15 @@ const iface = (name, address) => [name, [{ family: 'IPv4', address, internal: fa
 
 describe('启动器「发给朋友」的地址清单（tools/doctor.mjs）', () => {
   test('只列真正能连的地址：真正局域网在前，虚拟网卡/代理 TUN 不要冒充公网 IP', () => {
-    const list = classifyAddresses(Object.fromEntries([
-      iface('Mihomo', '198.18.0.1'),                    // Clash/Mihomo TUN 的 fake-ip 池（RFC 2544）
-      iface('vEthernet (Default Switch)', '172.25.112.1'),
-      iface('以太网 5', '192.168.1.7'),
-      iface('Radmin VPN', '26.200.79.213'),
-      iface('Tailscale', '100.64.0.9'),
-    ]));
+    const list = classifyAddresses(
+      Object.fromEntries([
+        iface('Mihomo', '198.18.0.1'), // Clash/Mihomo TUN 的 fake-ip 池（RFC 2544）
+        iface('vEthernet (Default Switch)', '172.25.112.1'),
+        iface('以太网 5', '192.168.1.7'),
+        iface('Radmin VPN', '26.200.79.213'),
+        iface('Tailscale', '100.64.0.9'),
+      ]),
+    );
     const kind = (ip) => list.find((a) => a.address === ip)?.kind;
     assert.equal(kind('198.18.0.1'), 'virtual', '代理 TUN 不能当成公网 IP 发给朋友');
     assert.equal(kind('172.25.112.1'), 'virtual', 'Hyper-V 网卡');
@@ -45,12 +47,14 @@ describe('启动器「发给朋友」的地址清单（tools/doctor.mjs）', () 
   });
 
   test('tun/tap/wg 这类点对点网卡一律归 vpn —— 虚拟网卡规则不许抢在 VPN 规则前面', () => {
-    const list = classifyAddresses(Object.fromEntries([
-      iface('tun0', '10.7.0.3'),
-      iface('tap0', '10.7.0.5'),
-      iface('wg0', '10.7.0.6'),
-      iface('vEthernet (Default Switch)', '10.7.0.8'),
-    ]));
+    const list = classifyAddresses(
+      Object.fromEntries([
+        iface('tun0', '10.7.0.3'),
+        iface('tap0', '10.7.0.5'),
+        iface('wg0', '10.7.0.6'),
+        iface('vEthernet (Default Switch)', '10.7.0.8'),
+      ]),
+    );
     const kind = (ip) => list.find((a) => a.address === ip)?.kind;
     assert.equal(kind('10.7.0.3'), 'vpn', 'tun0 是点对点 VPN；若这里变成 virtual，说明有人又把 ^tun 抄回了 VIRTUAL_IF');
     assert.equal(kind('10.7.0.5'), 'vpn');

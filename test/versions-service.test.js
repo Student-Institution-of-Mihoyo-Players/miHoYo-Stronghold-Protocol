@@ -18,7 +18,12 @@ import { DEFAULT_VERSION } from '../shared/versions.js';
 import { DIFFICULTIES, modeIdFor } from '../shared/constants.js';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
-const vanilla = computeVanillaContent({ simDir: path.join(ROOT, 'server', 'sim'), sharedDir: path.join(ROOT, 'shared'), dataDir: DATA_DIR, shim: DATA_SHIM_JS });
+const vanilla = computeVanillaContent({
+  simDir: path.join(ROOT, 'server', 'sim'),
+  sharedDir: path.join(ROOT, 'shared'),
+  dataDir: DATA_DIR,
+  shim: DATA_SHIM_JS,
+});
 const ALL = ['act2autochess', 'act2autochess@V2_1', 'act1autochess', 'act1autochess@V1_1'];
 const quiet = { info() {}, warn() {}, error() {} };
 
@@ -73,7 +78,14 @@ test('the manifest names the version, its data under /data/versions/<slug>/ and 
     assert.equal(d.bytes, body.length);
     assert.equal(d.url.slice(-8), d.sha256.slice(0, 8));
   }
-  assert.equal(contentHashOf({ app: index.app, sim: index.sim, data: Object.fromEntries(Object.entries(index.data).map(([k, d]) => [k, d.sha256])) }), cs);
+  assert.equal(
+    contentHashOf({
+      app: index.app,
+      sim: index.sim,
+      data: Object.fromEntries(Object.entries(index.data).map(([k, d]) => [k, d.sha256])),
+    }),
+    cs,
+  );
   assert.equal(index.bounds.official.url, `/cs/${cs16}/bounds/official.json`);
   const b = v.file(cs16, 'bounds/official.json');
   assert.equal(sha(b.body), index.bounds.official.sha256);
@@ -83,7 +95,7 @@ test('the manifest names the version, its data under /data/versions/<slug>/ and 
   assert.equal(b.body.toString('utf8'), canonicalJson(snap));
   assert.deepEqual(v.get(cs).bounds, snap);
   assert.equal(v.file(cs16, 'data/chess.json'), null, 'a version serves its data under /data/versions/, never /cs/');
-  assert.equal(v.file(csUrlPart(vanilla.cs), 'index.json'), null, 'the vanilla manifest stays the static server\'s');
+  assert.equal(v.file(csUrlPart(vanilla.cs), 'index.json'), null, "the vanilla manifest stays the static server's");
 });
 
 test('a disabled version gives nothing; offered and welcome follow the data and the switch', () => {
@@ -106,8 +118,14 @@ test('a disabled version gives nothing; offered and welcome follow the data and 
   assert.deepEqual(on.offered('act1autochess', 'coop'), ['FUNNY', 'NORMAL', 'HARD']);
   assert.deepEqual(on.offered('act2autochess@V2_1', 'solo'), ['FUNNY', 'NORMAL', 'HARD']);
   const w = on.welcome();
-  assert.deepEqual(w.map((e) => e.id), ALL);
-  assert.deepEqual(w.filter((e) => e.default).map((e) => e.id), ['act1autochess']);
+  assert.deepEqual(
+    w.map((e) => e.id),
+    ALL,
+  );
+  assert.deepEqual(
+    w.filter((e) => e.default).map((e) => e.id),
+    ['act1autochess'],
+  );
   for (const e of w) {
     assert.match(e.cs, /^[0-9a-f]{64}$/);
     assert.equal(e.family, 'covenant');
@@ -116,12 +134,21 @@ test('a disabled version gives nothing; offered and welcome follow the data and 
   }
   assert.equal(on.servedDirs().length, 3);
   const only = createVersionSets({ enabled: ['act1autochess'], defaultId: 'act1autochess', vanilla, log: quiet });
-  assert.deepEqual(only.welcome().map((e) => e.id), ['act1autochess'], 'a server of one non-default version announces it');
+  assert.deepEqual(
+    only.welcome().map((e) => e.id),
+    ['act1autochess'],
+    'a server of one non-default version announces it',
+  );
   assert.equal(only.data(DEFAULT_VERSION), null);
 });
 
-test('data loads once, frozen, the version\'s own; the default is the server\'s data', () => {
-  const v = createVersionSets({ enabled: ['act2autochess', 'act1autochess@V1_1'], vanilla, defaultData: getData(), log: quiet });
+test("data loads once, frozen, the version's own; the default is the server's data", () => {
+  const v = createVersionSets({
+    enabled: ['act2autochess', 'act1autochess@V1_1'],
+    vanilla,
+    defaultData: getData(),
+    log: quiet,
+  });
   assert.equal(v.stats().loaded, 0, 'nothing parsed at boot');
   const d = v.data('act1autochess@V1_1');
   assert.equal(d.config.version.id, 'act1autochess@V1_1');
@@ -130,21 +157,40 @@ test('data loads once, frozen, the version\'s own; the default is the server\'s 
   assert.equal(v.dataOfCs(v.csOf('act1autochess@V1_1')), d);
   assert.equal(v.data(DEFAULT_VERSION), getData());
   assert.equal(v.dataOfCs(vanilla.cs), getData());
-  assert.deepEqual(v.stats(), { enabled: ['act2autochess', 'act1autochess@V1_1'], default: 'act2autochess', loaded: 1 });
+  assert.deepEqual(v.stats(), {
+    enabled: ['act2autochess', 'act1autochess@V1_1'],
+    default: 'act2autochess',
+    loaded: 1,
+  });
 });
 
 test('a version whose directory is missing or incomplete stays disabled, with a warning', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-versions-'));
   try {
     fs.mkdirSync(path.join(tmp, 'versions', 'act1autochess'), { recursive: true });
-    fs.copyFileSync(path.join(versionDataDir('act1autochess'), 'config.json'), path.join(tmp, 'versions', 'act1autochess', 'config.json'));
+    fs.copyFileSync(
+      path.join(versionDataDir('act1autochess'), 'config.json'),
+      path.join(tmp, 'versions', 'act1autochess', 'config.json'),
+    );
     const warnings = [];
-    const v = createVersionSets({ enabled: ALL, dataDir: tmp, vanilla, defaultData: getData(), log: { ...quiet, warn: (m) => warnings.push(m) } });
+    const v = createVersionSets({
+      enabled: ALL,
+      dataDir: tmp,
+      vanilla,
+      defaultData: getData(),
+      log: { ...quiet, warn: (m) => warnings.push(m) },
+    });
     assert.deepEqual([...v.ids], ['act2autochess']);
     assert.equal(v.welcome(), null);
     assert.equal(warnings.length, 3);
-    assert.ok(warnings.some((w) => /act1autochess disabled: .*chess\.json/.test(w)), warnings.join('\n'));
-    assert.ok(warnings.some((w) => /act2autochess@V2_1 disabled: cannot read/.test(w)), warnings.join('\n'));
+    assert.ok(
+      warnings.some((w) => /act1autochess disabled: .*chess\.json/.test(w)),
+      warnings.join('\n'),
+    );
+    assert.ok(
+      warnings.some((w) => /act2autochess@V2_1 disabled: cannot read/.test(w)),
+      warnings.join('\n'),
+    );
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -156,7 +202,13 @@ test('a version whose data passed the boot checks but fails to load is remembere
     const dir = path.join(tmp, 'versions', 'act1autochess');
     fs.cpSync(versionDataDir('act1autochess'), dir, { recursive: true });
     const errors = [];
-    const v = createVersionSets({ enabled: ['act2autochess', 'act1autochess'], dataDir: tmp, vanilla, defaultData: getData(), log: { ...quiet, error: (m) => errors.push(m) } });
+    const v = createVersionSets({
+      enabled: ['act2autochess', 'act1autochess'],
+      dataDir: tmp,
+      vanilla,
+      defaultData: getData(),
+      log: { ...quiet, error: (m) => errors.push(m) },
+    });
     assert.deepEqual([...v.ids], ['act2autochess', 'act1autochess'], 'the boot checks hash the files: enabled');
     fs.writeFileSync(path.join(dir, 'chess.json'), '{ not json'); // a file that does not parse (the boot checks only hash it)
     assert.equal(v.data('act1autochess'), null);
@@ -181,13 +233,26 @@ test('a version whose data passed the boot checks but fails to load is remembere
 test('a configured default (not 第二期下半) whose data fails to load: the welcome marks 第二期下半 the default', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-versions-'));
   try {
-    for (const id of ['act1autochess', 'act2autochess@V2_1']) fs.cpSync(versionDataDir(id), versionDataDir(id, tmp), { recursive: true });
-    const v = createVersionSets({ enabled: ['act2autochess', 'act1autochess', 'act2autochess@V2_1'], defaultId: 'act1autochess', dataDir: tmp, vanilla,
-      defaultData: getData(), log: quiet });
+    for (const id of ['act1autochess', 'act2autochess@V2_1'])
+      fs.cpSync(versionDataDir(id), versionDataDir(id, tmp), { recursive: true });
+    const v = createVersionSets({
+      enabled: ['act2autochess', 'act1autochess', 'act2autochess@V2_1'],
+      defaultId: 'act1autochess',
+      dataDir: tmp,
+      vanilla,
+      defaultData: getData(),
+      log: quiet,
+    });
     assert.equal(v.welcome().find((e) => e.default)?.id, 'act1autochess');
     fs.writeFileSync(path.join(versionDataDir('act1autochess', tmp), 'chess.json'), '{ not json');
     assert.equal(v.available('act1autochess'), false);
-    assert.deepEqual(v.welcome().map((e) => [e.id, !!e.default]), [['act2autochess', true], ['act2autochess@V2_1', false]]);
+    assert.deepEqual(
+      v.welcome().map((e) => [e.id, !!e.default]),
+      [
+        ['act2autochess', true],
+        ['act2autochess@V2_1', false],
+      ],
+    );
     assert.equal(v.defaultId, 'act1autochess', 'the configuration is unchanged (the lobby falls back: lobby-versions)');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -197,14 +262,24 @@ test('a configured default (not 第二期下半) whose data fails to load: the w
 test('a configured default whose data fails to load, 第二期下半 not enabled: the welcome marks the first version that loads the default', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-versions-'));
   try {
-    for (const id of ['act1autochess', 'act2autochess@V2_1']) fs.cpSync(versionDataDir(id), versionDataDir(id, tmp), { recursive: true });
-    const v = createVersionSets({ enabled: ['act1autochess', 'act2autochess@V2_1'], defaultId: 'act1autochess', dataDir: tmp, vanilla,
-      defaultData: getData(), log: quiet });
+    for (const id of ['act1autochess', 'act2autochess@V2_1'])
+      fs.cpSync(versionDataDir(id), versionDataDir(id, tmp), { recursive: true });
+    const v = createVersionSets({
+      enabled: ['act1autochess', 'act2autochess@V2_1'],
+      defaultId: 'act1autochess',
+      dataDir: tmp,
+      vanilla,
+      defaultData: getData(),
+      log: quiet,
+    });
     assert.equal(v.welcome().find((e) => e.default)?.id, 'act1autochess');
     fs.writeFileSync(path.join(versionDataDir('act1autochess', tmp), 'chess.json'), '{ not json');
     assert.equal(v.available('act1autochess'), false);
     // (the lobby's defaultVersion() agrees: lobby-versions)
-    assert.deepEqual(v.welcome().map((e) => [e.id, !!e.default]), [['act2autochess@V2_1', true]]);
+    assert.deepEqual(
+      v.welcome().map((e) => [e.id, !!e.default]),
+      [['act2autochess@V2_1', true]],
+    );
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -216,9 +291,21 @@ test('规程·序列Ⅰ: its solo is laddered (极速模拟 and 规程等级 1�
   assert.equal(v.laddered('act3autochess@V3_1', 'coop'), false);
   assert.equal(v.laddered(DEFAULT_VERSION, 'solo'), false);
   const solo = v.modesOf('act3autochess@V3_1', 'solo');
-  assert.deepEqual(solo.map((m) => m.id), ['mode_single_funny', ...Array.from({ length: 20 }, (_, i) => `mode_single_${i + 1}`)]);
-  assert.deepEqual([solo[0].difficulty, solo[1].difficulty, solo[5].difficulty, solo[9].difficulty, solo[15].difficulty], ['FAST', 'FUNNY', 'NORMAL', 'HARD', 'ABYSS']);
+  assert.deepEqual(
+    solo.map((m) => m.id),
+    ['mode_single_funny', ...Array.from({ length: 20 }, (_, i) => `mode_single_${i + 1}`)],
+  );
+  assert.deepEqual(
+    [solo[0].difficulty, solo[1].difficulty, solo[5].difficulty, solo[9].difficulty, solo[15].difficulty],
+    ['FAST', 'FUNNY', 'NORMAL', 'HARD', 'ABYSS'],
+  );
   assert.deepEqual(v.offered('act3autochess@V3_1', 'solo'), ['FUNNY', 'NORMAL', 'HARD', 'ABYSS']);
-  assert.deepEqual(v.modesOf('act3autochess@V3_1', 'coop').map((m) => m.id), DIFFICULTIES.map((d) => modeIdFor('coop', d)));
-  assert.deepEqual(v.modesOf(DEFAULT_VERSION, 'solo').map((m) => m.id), DIFFICULTIES.map((d) => modeIdFor('solo', d)));
+  assert.deepEqual(
+    v.modesOf('act3autochess@V3_1', 'coop').map((m) => m.id),
+    DIFFICULTIES.map((d) => modeIdFor('coop', d)),
+  );
+  assert.deepEqual(
+    v.modesOf(DEFAULT_VERSION, 'solo').map((m) => m.id),
+    DIFFICULTIES.map((d) => modeIdFor('solo', d)),
+  );
 });

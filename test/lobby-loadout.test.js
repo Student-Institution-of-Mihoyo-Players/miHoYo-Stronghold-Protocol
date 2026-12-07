@@ -24,7 +24,11 @@ const SWIRE_ALT = C(C(SWIRE).goldenId).modules.find((m) => !m.isDefault).uniEqui
 /** Stub match that records its constructor options (the seats) — it has no setLoadout. */
 class RecordingStub extends StubMatch {
   static instances = [];
-  constructor(opts) { super(opts); this.opts = opts; RecordingStub.instances.push(this); }
+  constructor(opts) {
+    super(opts);
+    this.opts = opts;
+    RecordingStub.instances.push(this);
+  }
 }
 
 function clientPool(getUrl) {
@@ -48,8 +52,17 @@ const quietLog = () => {
   const errors = [];
   return { errors, log: { info() {}, warn() {}, debug() {}, error: (...a) => errors.push(a.map(String).join(' ')) } };
 };
-const ok = async (c, msg) => { const r = await c.request(msg); assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`); return r; };
-const err = async (c, msg, code) => { const r = await c.request(msg); assert.equal(r.t, 'error', JSON.stringify(r)); assert.equal(r.code, code, JSON.stringify(r)); return r; };
+const ok = async (c, msg) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'ok', `${msg.t}: ${JSON.stringify(r)}`);
+  return r;
+};
+const err = async (c, msg, code) => {
+  const r = await c.request(msg);
+  assert.equal(r.t, 'error', JSON.stringify(r));
+  assert.equal(r.code, code, JSON.stringify(r));
+  return r;
+};
 async function createRoom(c, mode = 'coop', difficulty = 'NORMAL') {
   await ok(c, { t: 'room.create', mode, difficulty });
   return c.waitFor('room.state', (s) => s.hostId === c.id && s.mode === mode);
@@ -60,11 +73,24 @@ describe('room.loadout (lobby, stub match)', () => {
   let pool;
   const cap = quietLog();
   before(async () => {
-    srv = await startServer({ port: 0, host: '127.0.0.1', versions: CLASSIC, log: cap.log, MatchClass: RecordingStub, heavyBurst: 6, heavyPerSec: 2 });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      versions: CLASSIC,
+      log: cap.log,
+      MatchClass: RecordingStub,
+      heavyBurst: 6,
+      heavyPerSec: 2,
+    });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { RecordingStub.instances = []; await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    RecordingStub.instances = [];
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('strict validation: structure (BAD_MSG) and data (BAD_TARGET); a refusal keeps the stored loadout', async () => {
     const a = await pool.player('A');
@@ -82,7 +108,11 @@ describe('room.loadout (lobby, stub match)', () => {
     await a.waitFor('m.public', (p) => p.phase === 'INFO_CHECK');
     const m = RecordingStub.instances.at(-1);
     assert.equal(m.opts.roomCode, st.code);
-    assert.deepEqual(m.opts.seats[0].loadout, { [INSIDE]: { skill: 0, module: 'uniequip_002_inside' } }, 'the last valid loadout');
+    assert.deepEqual(
+      m.opts.seats[0].loadout,
+      { [INSIDE]: { skill: 0, module: 'uniequip_002_inside' } },
+      'the last valid loadout',
+    );
     assert.deepEqual(cap.errors, []);
   });
 
@@ -116,8 +146,8 @@ describe('room.loadout (lobby, stub match)', () => {
   });
 
   test('潜能 / 练度 (ops, 0.2.2): strict validation, defaults dropped, stored per session and seat beside the loadout; a message without ops sets none', async () => {
-    const VENDLA = C('chess_char_1_06_a').charId;   // a 特许 operator of the roster
-    const KALTS = 'char_003_kalts';                   // an owned-6★ 自选 pick
+    const VENDLA = C('chess_char_1_06_a').charId; // a 特许 operator of the roster
+    const KALTS = 'char_003_kalts'; // an owned-6★ 自选 pick
     const a = await pool.player('Ops');
     await err(a, { t: 'room.loadout', entries: {}, ops: [] }, ERR.BAD_MSG);
     await err(a, { t: 'room.loadout', entries: {}, ops: { [VENDLA]: {} } }, ERR.BAD_MSG);
@@ -128,14 +158,30 @@ describe('room.loadout (lobby, stub match)', () => {
     await err(a, { t: 'room.loadout', entries: {}, ops: { char_609_acguad: { potential: 1 } } }, ERR.BAD_TARGET); // a prototype
     await err(a, { t: 'room.loadout', entries: {}, ops: { char_999_nobody: { potential: 1 } } }, ERR.BAD_TARGET);
     // a refusal of the ops refuses the entries too (nothing stored)
-    await err(a, { t: 'room.loadout', entries: { [INSIDE]: { skill: 0 } }, ops: { char_999_nobody: { potential: 1 } } }, ERR.BAD_TARGET);
-    await ok(a, { t: 'room.loadout', entries: { [INSIDE]: { skill: 0 } }, ops: { [VENDLA]: { potential: 1, cultivate: 0 }, [KALTS]: { cultivate: 2 }, [C(INSIDE).charId]: { potential: 6, cultivate: 3 } } });
+    await err(
+      a,
+      { t: 'room.loadout', entries: { [INSIDE]: { skill: 0 } }, ops: { char_999_nobody: { potential: 1 } } },
+      ERR.BAD_TARGET,
+    );
+    await ok(a, {
+      t: 'room.loadout',
+      entries: { [INSIDE]: { skill: 0 } },
+      ops: {
+        [VENDLA]: { potential: 1, cultivate: 0 },
+        [KALTS]: { cultivate: 2 },
+        [C(INSIDE).charId]: { potential: 6, cultivate: 3 },
+      },
+    });
     await createRoom(a, 'solo');
     await ok(a, { t: 'room.start' });
     await a.waitFor('m.public', (p) => p.phase === 'INFO_CHECK');
     const seat = RecordingStub.instances.at(-1).opts.seats[0];
     assert.deepEqual(seat.loadout, { [INSIDE]: { skill: 0, module: 'uniequip_002_inside' } });
-    assert.deepEqual(seat.ops, { [VENDLA]: { potential: 1, cultivate: 0 }, [KALTS]: { potential: 6, cultivate: 2 } }, 'complete entries, defaults dropped');
+    assert.deepEqual(
+      seat.ops,
+      { [VENDLA]: { potential: 1, cultivate: 0 }, [KALTS]: { potential: 6, cultivate: 2 } },
+      'complete entries, defaults dropped',
+    );
     assert.ok(Object.isFrozen(seat.ops) && Object.isFrozen(seat.ops[VENDLA]));
     // an older client's message (no ops): none set — the next match fields every operator at 潜能 6 / 精英2 Lv.60
     await err(a, { t: 'room.loadout', entries: {} }, ERR.ROOM_STARTED);
@@ -165,8 +211,12 @@ describe('room.loadout (lobby + real match)', () => {
     srv = await startServer({ port: 0, host: '127.0.0.1', versions: CLASSIC, log: cap.log, seedFn: () => 4242 });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { await pool.closeAll(); });
-  after(async () => { await srv?.close(); });
+  afterEach(async () => {
+    await pool.closeAll();
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('accepted during INFO_CHECK (the briefing entry), locked afterwards; the solo briefing has no deadline', async () => {
     const a = await pool.player('Solo');

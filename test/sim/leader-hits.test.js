@@ -8,7 +8,10 @@ import { CreditPool, SharedBossPool } from '../../server/match/finalAssault.js';
 
 function bossBattle(pool) {
   const h = makeBattle({
-    kind: 'boss', content: 'none', sharedBoss: pool, autoFinish: false,
+    kind: 'boss',
+    content: 'none',
+    sharedBoss: pool,
+    autoFinish: false,
     units: [{ chessId: 'chess_char_1_01_a', uid: 11, row: 3, col: 4 }],
     enemies: [],
   });
@@ -54,7 +57,13 @@ test('a token rolls up to its operator; a device and a token with no operator ar
   const { h, ally } = bossBattle(new SharedBossPool(1000));
   const token = { kind: 'token', ownerUnit: ally, uid: 99, ownerId: 'p1', defId: 'token_x' };
   h.battle.noteLeaderDamage(token, 30);
-  const nested = { kind: 'token', ownerUnit: { kind: 'token', ownerUnit: ally }, uid: 98, ownerId: 'p1', defId: 'token_y' };
+  const nested = {
+    kind: 'token',
+    ownerUnit: { kind: 'token', ownerUnit: ally },
+    uid: 98,
+    ownerId: 'p1',
+    defId: 'token_y',
+  };
   h.battle.noteLeaderDamage(nested, 5);
   h.battle.noteLeaderDamage({ kind: 'device', uid: 3, ownerId: 'p1', defId: 'dev_a', def: { tier: 1 } }, 50);
   h.battle.noteLeaderDamage({ kind: 'token', ownerUnit: null, uid: 4, ownerId: 'p1', defId: 'token_z' }, 10);
@@ -73,7 +82,9 @@ test('a token rolls up to its operator; a device and a token with no operator ar
 
 test('a normal battle records nothing', () => {
   const h = makeBattle({
-    kind: 'normal', content: 'none', autoFinish: false,
+    kind: 'normal',
+    content: 'none',
+    autoFinish: false,
     units: [{ chessId: 'chess_char_1_01_a', uid: 11, row: 10, col: 5 }],
   });
   const ally = h.unit(11);

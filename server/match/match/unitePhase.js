@@ -14,7 +14,10 @@ import { onStartUnite } from '../botEmotes.js';
 
 export class MatchUnite {
   startUnite(plan) {
-    if (this.clientCombat) { this._startUniteClient(plan); return; }
+    if (this.clientCombat) {
+      this._startUniteClient(plan);
+      return;
+    }
     this.phase = PHASE.UNITE;
     this.unitePlan = plan;
     const limit = this.wave ? this.wave.timeLimit : 60;
@@ -23,7 +26,10 @@ export class MatchUnite {
     this.deadline = this.sched.instant ? 0 : this.sched.now() + Math.round((limit / this.gameSpeed) * 1000);
     this._defaultWatch();
     this.markPublic();
-    this.tickerText(msg('联防阶段：{names} 迎战突破防线的敌人', { names: plan.helpers.map((p) => p.name) }), FLOW_TICKER_PRIORITY);
+    this.tickerText(
+      msg('联防阶段：{names} 迎战突破防线的敌人', { names: plan.helpers.map((p) => p.name) }),
+      FLOW_TICKER_PRIORITY,
+    );
     onStartUnite(this, plan); // an AI helper says "合作愉快" once on the open of a 联防 (enabled by default; SP_BOT_EMOTES=0 silences it)
     this._uniteLeftKey = null;
     this.runner = new FieldRunner(this, this.fields, {
@@ -73,7 +79,12 @@ export class MatchUnite {
     this.phase = PHASE.UNITE;
     this.unitePlan = plan;
     const limit = this.wave ? this.wave.timeLimit : 60;
-    const f = this._ccField({ fieldId: 'u', kind: 'unite', players: plan.helpers.map((p) => p.playerId), opts: this._uniteOpts(plan, limit) });
+    const f = this._ccField({
+      fieldId: 'u',
+      kind: 'unite',
+      players: plan.helpers.map((p) => p.playerId),
+      opts: this._uniteOpts(plan, limit),
+    });
     this.deadline = this.sched.instant ? 0 : this.sched.now() + Math.round((limit / this.gameSpeed) * 1000);
     this.watchers.clear();
     this._launch([f]);
@@ -83,7 +94,10 @@ export class MatchUnite {
       this._sendStart(ps.playerId, f, { watch: !f.players.includes(ps.playerId) });
     }
     this.markPublic();
-    this.tickerText(msg('联防阶段：{names} 迎战突破防线的敌人', { names: plan.helpers.map((p) => p.name) }), FLOW_TICKER_PRIORITY);
+    this.tickerText(
+      msg('联防阶段：{names} 迎战突破防线的敌人', { names: plan.helpers.map((p) => p.name) }),
+      FLOW_TICKER_PRIORITY,
+    );
   }
 
   _finishUniteClient() {
@@ -119,7 +133,13 @@ export class MatchUnite {
     const f = this.fields.find((x) => x && x.kind === 'unite') || null;
     let res = null;
     if (f && f.cc) res = f.done ? f.result : null;
-    else if (f && f.battle && f.battle.finished) { try { res = f.battle.result(); } catch { res = null; } }
+    else if (f && f.battle && f.battle.finished) {
+      try {
+        res = f.battle.result();
+      } catch {
+        res = null;
+      }
+    }
     if (res && res.synthetic) {
       const own = this.lastResults.get(pid);
       return own && Array.isArray(own.leaked) ? own.leaked.filter((l) => l && l.counted !== false).length : 0;
@@ -134,9 +154,14 @@ export class MatchUnite {
         live = sample && sample[4] && typeof sample[4] === 'object' ? sample[4] : null;
       } else live = f.progress && f.progress.left && typeof f.progress.left === 'object' ? f.progress.left : null;
     } else if (f && f.battle) {
-      try { live = uniteLeft(f.battle); } catch { live = null; }
+      try {
+        live = uniteLeft(f.battle);
+      } catch {
+        live = null;
+      }
     }
-    if (!this._uniteBounds || this._uniteBounds.plan !== plan) this._uniteBounds = { plan, bounds: uniteBillBounds(plan.leaked, this.gd) };
+    if (!this._uniteBounds || this._uniteBounds.plan !== plan)
+      this._uniteBounds = { plan, bounds: uniteBillBounds(plan.leaked, this.gd) };
     const bound = this._uniteBounds.bounds.get(pid) ?? sent;
     const standing = live ? Math.min(bound, Math.max(0, Math.trunc(Number(live[pid]) || 0))) : sent;
     return standing + (plan.notReentered.get(pid) || 0);
@@ -147,7 +172,11 @@ export class MatchUnite {
     const f = runner && runner.fields ? runner.fields[0] : null;
     if (!f || !f.battle || runner.ticks % 30 !== 0) return;
     let key = '';
-    try { key = JSON.stringify(uniteLeft(f.battle)); } catch { key = ''; }
+    try {
+      key = JSON.stringify(uniteLeft(f.battle));
+    } catch {
+      key = '';
+    }
     if (key === this._uniteLeftKey) return;
     this._uniteLeftKey = key;
     this.markPublic();

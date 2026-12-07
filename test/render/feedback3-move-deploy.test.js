@@ -46,23 +46,25 @@ test('interp: a unit redeployed between two snapshots (its deploy animation star
   assert.equal(d.sample(0.25).get(1).x, 5, 'stays on its new tile');
 });
 
-test('SpineActor: 乌尔比安\'s 【返回】 — deploy then skill off keeps the Start clip, then the plain idle; skill off alone plays the End', () => {
+test("SpineActor: 乌尔比安's 【返回】 — deploy then skill off keeps the Start clip, then the plain idle; skill off alone plays the End", () => {
   const entry = assets.chars.char_4145_ulpia.spine.front;
   const make = () => {
     const a = new SpineActor({ animations: Object.keys(entry.animations).map((name) => ({ name })) }, entry);
     a.setSkillIndex(2);
     return a;
   };
-  const run = (a, s, dt = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += dt) a.update(dt); };
+  const run = (a, s, dt = 1 / 60) => {
+    for (let t = 0; t < s - 1e-9; t += dt) a.update(dt);
+  };
   assert.deepEqual([make().roles.deploy, make().roles.skill.end], ['Start', 'Skill_3_End'], 'the manifest roles');
   const a = make();
-  a.setSkill(true);   // S3 on ('skill' 1) …
-  a.deploy();         // … and his 【移动】 ('deploy') in the same batch: the Start clip on the anchor tile
+  a.setSkill(true); // S3 on ('skill' 1) …
+  a.deploy(); // … and his 【移动】 ('deploy') in the same batch: the Start clip on the anchor tile
   assert.equal(a.current, 'Start');
   run(a, 3);
   assert.equal(a.mode, 'base');
-  a.deploy();         // the 【返回】 ('deploy') …
-  a.setSkill(false);  // … right before the S3's 'skill' 0
+  a.deploy(); // the 【返回】 ('deploy') …
+  a.setSkill(false); // … right before the S3's 'skill' 0
   assert.equal(a.mode, 'deploy');
   assert.equal(a.current, 'Start', 'the deploy clip is not cut by Skill_3_End');
   run(a, entry.animations.Start + 0.1);

@@ -24,7 +24,11 @@ test('arrows open onto the current option, then move without wrapping', () => {
   assert.equal(up.active, 1);
   const stuck = comboMove({ open: true, active: 0, query: '', queryAt: 0 }, { key: 'ArrowUp' }, { options });
   assert.equal(stuck.active, 0);
-  const end = comboMove({ open: true, active: options.length - 1, query: '', queryAt: 0 }, { key: 'ArrowDown' }, { options });
+  const end = comboMove(
+    { open: true, active: options.length - 1, query: '', queryAt: 0 },
+    { key: 'ArrowDown' },
+    { options },
+  );
   assert.equal(end.active, options.length - 1);
   const openedUp = comboMove({ open: false, active: -1, query: '', queryAt: 0 }, { key: 'ArrowUp' }, { options });
   assert.equal(openedUp.active, options.length - 1);
@@ -65,7 +69,11 @@ test('type-ahead grows a buffer, then starts again after the gap, and wraps', ()
   const again = comboMove(eng, { key: 'e', time: 1300 + 501 }, { options });
   assert.equal(again.query, 'e');
   assert.equal(again.active, 4, 'a fresh buffer starts at the next option and wraps onto Endless');
-  const contains = comboMove({ open: true, active: 0, query: '', queryAt: 0 }, { key: 's', time: 10 }, { options, typeaheadMs: 500 });
+  const contains = comboMove(
+    { open: true, active: 0, query: '', queryAt: 0 },
+    { key: 's', time: 10 },
+    { options, typeaheadMs: 500 },
+  );
   assert.equal(contains.active, 1, 'a letter no label starts with still matches inside English');
 });
 
@@ -73,7 +81,11 @@ test('Alt+Arrow opens or commits, Tab closes, an empty value can be committed', 
   const alt = comboMove(closed, { key: 'ArrowDown', altKey: true }, { options });
   assert.equal(alt.open, true);
   assert.equal(alt.commit, undefined);
-  const up = comboMove({ open: true, active: 0, query: '', queryAt: 0 }, { key: 'ArrowUp', altKey: true }, { options: [{ value: '', label: '跟随全局' }, ...options] });
+  const up = comboMove(
+    { open: true, active: 0, query: '', queryAt: 0 },
+    { key: 'ArrowUp', altKey: true },
+    { options: [{ value: '', label: '跟随全局' }, ...options] },
+  );
   assert.equal(up.commit, '');
   assert.equal(up.focusReturn, true);
   const tab = comboMove({ open: true, active: 1, query: '', queryAt: 0 }, { key: 'Tab' }, { options });

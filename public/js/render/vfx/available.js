@@ -17,7 +17,9 @@ export function loadFxList(fetchFn = globalThis.fetch) {
         if (!res || !res.ok) return null;
         const j = await res.json();
         return j && typeof j === 'object' ? j : null;
-      } catch { return null; }
+      } catch {
+        return null;
+      }
     })();
   }
   return listPromise;
@@ -35,8 +37,12 @@ export async function fxAvailable(assets) {
   try {
     const local = assets?.local ? await assets.local() : null;
     return listHasEffects(local);
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 /** Forget the cached list (tests, a re-extraction while the page is open). */
-export function resetFxList() { listPromise = null; }
+export function resetFxList() {
+  listPromise = null;
+}

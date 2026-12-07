@@ -12,10 +12,20 @@ const B = (layers = 0) => ({ count: 3, active: true, tier: 1, layers });
 
 /** 塑心's trait on 'op' with one row mate (2 in the row: +2 per skill, elite +4). */
 function field(gid, bonds) {
-  const chess = { op: { ...chessRec({ id: 'op' }), garrisonIds: [gid] }, m1: { ...chessRec({ id: 'm1' }), garrisonIds: [] } };
+  const chess = {
+    op: { ...chessRec({ id: 'op' }), garrisonIds: [gid] },
+    m1: { ...chessRec({ id: 'm1' }), garrisonIds: [] },
+  };
   const h = makeBattle({
-    seed: 3, bonds, defs: { chess, enemies: {} }, autoFinish: false, timeLimit: 400,
-    units: [{ chessId: 'op', row: 10, col: 4 }, { chessId: 'm1', row: 10, col: 6 }],
+    seed: 3,
+    bonds,
+    defs: { chess, enemies: {} },
+    autoFinish: false,
+    timeLimit: 400,
+    units: [
+      { chessId: 'op', row: 10, col: 4 },
+      { chessId: 'm1', row: 10, col: 6 },
+    ],
   });
   h.step(1);
   return h;
@@ -24,9 +34,12 @@ const skill = (h) => h.b.emit('skillStart', { unit: h.unit('op'), skill: h.unit(
 const gains = (h) => ({ ...h.result().perPlayer.p1.layerGains });
 
 test('#30 塑心 garrison_90: at most 10 (elite 20) layers per battle in all, even when the highest bond changes', () => {
-  for (const [gid, per, cap] of [['garrison_90_a', 2, 10], ['garrison_90_b', 4, 20]]) {
+  for (const [gid, per, cap] of [
+    ['garrison_90_a', 2, 10],
+    ['garrison_90_b', 4, 20],
+  ]) {
     const h = field(gid, { yanShip: B(20), steadShip: B(15) });
-    const n1 = Math.floor(cap / per / 2);          // half the cap on 炎 (the highest)
+    const n1 = Math.floor(cap / per / 2); // half the cap on 炎 (the highest)
     for (let i = 0; i < n1; i++) skill(h);
     assert.deepEqual(gains(h), { yanShip: n1 * per }, `${gid}: 炎 is the highest`);
     // 坚守 becomes the highest (an outside gain of 30), then many more casts

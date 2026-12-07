@@ -26,12 +26,16 @@ export default {
   chess_char_2_10_a: (bb, chess) => {
     const t = talentBb(chess, 0);
     const endOverload = (battle, unit) => {
-      if (unit.mem.rockFunnel) { unit.profile.funnel = unit.mem.rockFunnel; unit.mem.rockFunnel = null; }
+      if (unit.mem.rockFunnel) {
+        unit.profile.funnel = unit.mem.rockFunnel;
+        unit.mem.rockFunnel = null;
+      }
       battle.removeBuff(unit, 'rockr:overload');
     };
     return {
       skill: {
-        kind: 'duration', mods: { aspd: num(bb.attack_speed) },
+        kind: 'duration',
+        mods: { aspd: num(bb.attack_speed) },
         onStart({ battle, unit, skill }) {
           unit.mem.rockOverAt = battle.time + skill.duration / 2;
           unit.mem.rockOver = false;
@@ -41,16 +45,30 @@ export default {
           const mul = unit.profile[key];
           unit.profile = { ...unit.profile, [key]: null };
           const lock = firstTarget(battle, unit);
-          unit.mem.rockDrone = { lock, cd: 0, key, mul,
-            target: unit.trait.funnelTarget, scale: unit.trait.funnelScale };
+          unit.mem.rockDrone = {
+            lock,
+            cd: 0,
+            key,
+            mul,
+            target: unit.trait.funnelTarget,
+            scale: unit.trait.funnelScale,
+          };
           unit.mem.rockLock = lock;
         },
         onTick({ battle, unit, dt }) {
           if (!unit.mem.rockOver && battle.time + 1e-9 >= unit.mem.rockOverAt) {
             unit.mem.rockOver = true;
             const f = unit.profile.funnel;
-            if (f) { unit.mem.rockFunnel = f; unit.profile.funnel = { ...f, max: f.max * num(bb.scale, 1) }; }
-            battle.addBuff(unit, { key: 'rockr:overload', mods: { atkPct: num(bb.atk) }, visible: true, tags: ['skill'] });
+            if (f) {
+              unit.mem.rockFunnel = f;
+              unit.profile.funnel = { ...f, max: f.max * num(bb.scale, 1) };
+            }
+            battle.addBuff(unit, {
+              key: 'rockr:overload',
+              mods: { atkPct: num(bb.atk) },
+              visible: true,
+              tags: ['skill'],
+            });
             battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
           }
           const d = unit.mem.rockDrone;
@@ -69,8 +87,13 @@ export default {
           d.scale = d.target === d.lock.id ? Math.min(f.max, (d.scale ?? f.init) + f.delta) : f.init;
           d.target = d.lock.id;
           battle.fx('drone', { x: d.lock.x, y: d.lock.y, id: unit.id });
-          battle.dealDamage(unit, d.lock, { amount: unit.s.atk * unit.s.atkScaleMul * d.scale,
-            type: 'arts', isSkill: true, isAttack: false, tags: ['skill', 'drone', DRONE_TAG] });
+          battle.dealDamage(unit, d.lock, {
+            amount: unit.s.atk * unit.s.atkScaleMul * d.scale,
+            type: 'arts',
+            isSkill: true,
+            isAttack: false,
+            tags: ['skill', 'drone', DRONE_TAG],
+          });
         },
         onEnd({ battle, unit, reason }) {
           const over = unit.mem.rockOver ? battle.time - unit.mem.rockOverAt : 0;
@@ -84,22 +107,40 @@ export default {
           }
           unit.mem.rockOver = false;
           unit.mem.rockLock = null;
-          if (over > 0 && reason !== 'death' && unit.alive) battle.applyStatus(unit, 'stun', { duration: over, source: unit });
+          if (over > 0 && reason !== 'death' && unit.alive)
+            battle.applyStatus(unit, 'stun', { duration: over, source: unit });
         },
       },
       skills: { 'skcom_magic_rage[3]': { kind: 'duration', mods: { aspd: num(bb.attack_speed) } } },
-      talents: [{ install(battle, unit) {
-        const iv = num(t.interval), max = Math.floor(num(t.max_stack_cnt)), v = num(t.atk);
-        if (!(iv > 0) || !(max > 0) || !v) return;
-        battle.on('tick', () => {
-          if (!up(unit)) return;
-          const n = Math.min(max, Math.floor((battle.time - unit.deployedAt + 1e-9) / iv));
-          const cur = unit.findBuff('rockr:rock');
-          if ((cur ? cur.stacks : 0) === n) return;
-          if (n > 0) battle.addBuff(unit, { key: 'rockr:rock', mods: { atkPct: v }, stacks: n, maxStacks: max, tags: ['talent'] });
-          else battle.removeBuff(unit, 'rockr:rock');
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const iv = num(t.interval),
+              max = Math.floor(num(t.max_stack_cnt)),
+              v = num(t.atk);
+            if (!(iv > 0) || !(max > 0) || !v) return;
+            battle.on(
+              'tick',
+              () => {
+                if (!up(unit)) return;
+                const n = Math.min(max, Math.floor((battle.time - unit.deployedAt + 1e-9) / iv));
+                const cur = unit.findBuff('rockr:rock');
+                if ((cur ? cur.stacks : 0) === n) return;
+                if (n > 0)
+                  battle.addBuff(unit, {
+                    key: 'rockr:rock',
+                    mods: { atkPct: v },
+                    stacks: n,
+                    maxStacks: max,
+                    tags: ['talent'],
+                  });
+                else battle.removeBuff(unit, 'rockr:rock');
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
   },
 };

@@ -10,7 +10,9 @@ import { hypot } from '../../../detmath.js';
 // 圣聆初雪 chess_char_6_02 (阵法术师) — S3 群山俯首; 无垠的雪景; 圣山的祝福; module 千分之一的心
 
 function sbell2(bb, chess, def) {
-  const t0 = tbb(def, 0), t1 = tbb(def, 1), mod = moduleBb(chess);
+  const t0 = tbb(def, 0),
+    t1 = tbb(def, 1),
+    mod = moduleBb(chess);
   const skillGrid = def?.skill?.rangeGrid?.length ? def.skill.rangeGrid : null;
   const maxL = Math.max(1, Math.floor(num(t0.max_cast_cnt, 5)));
   const iceId = (chess?.tokens || []).find((t) => /icetgt/.test(String(t))) || 'token_10058_sbell2_icetgt';
@@ -23,7 +25,8 @@ function sbell2(bb, chess, def) {
   const addSnow = (battle, unit, k) => {
     const snow = unit.mem.snow;
     if (!snow) return false;
-    const r = (k / COLS) | 0, c = k % COLS;
+    const r = (k / COLS) | 0,
+      c = k % COLS;
     if (!battle.grid.inRect(r, c) || !battle.grid.groundPassable(r, c, true)) return false;
     // PRTS 备注 "存在自身的该召唤物的地块不会积雪"
     if (battle.allyUnits.some((t) => isTok(t, iceId, unit) && t.alive && t.tileR === r && t.tileC === c)) return false;
@@ -34,12 +37,22 @@ function sbell2(bb, chess, def) {
     if (cur >= maxL) {
       if (!S2 || S2.spreadLeft <= 0) return false;
       // "积雪超过5层时会向周围扩散一层": the thinnest neighbouring ground tile gets the layer
-      let best = null, bl = Infinity;
-      for (const [dr, dc] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
-        const nr = r + dr, nc = c + dc;
+      let best = null,
+        bl = Infinity;
+      for (const [dr, dc] of [
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0],
+      ]) {
+        const nr = r + dr,
+          nc = c + dc;
         if (!battle.grid.inRect(nr, nc) || !battle.grid.groundPassable(nr, nc, true)) continue;
         const L = snow.get(nr * COLS + nc) ?? 0;
-        if (L < maxL && L < bl) { bl = L; best = nr * COLS + nc; }
+        if (L < maxL && L < bl) {
+          bl = L;
+          best = nr * COLS + nc;
+        }
       }
       if (best == null) return false;
       S2.spreadLeft--;
@@ -58,7 +71,8 @@ function sbell2(bb, chess, def) {
    * operator could stand on froze at max snow, and the gate never did. Returns true when the token appeared.
    */
   const freezeTile = (battle, unit, k) => {
-    const r = (k / COLS) | 0, c = k % COLS;
+    const r = (k / COLS) | 0,
+      c = k % COLS;
     if (battle.grid.tile(r, c).special !== 'end') return false;
     if (battle.allyUnits.some((t) => isTok(t, iceId, unit) && t.alive)) return false;
     if (battle.isReservedTile(r, c)) return false;
@@ -69,80 +83,147 @@ function sbell2(bb, chess, def) {
     return true;
   };
   const talents = [
-    { install(battle, unit) { // 无垠的雪景 (+ S2 snow rules)
-      const ivN = num(t0.interval, 5.5), ivS = num(bb.interval, ivN);
-      const slow = num(t0.move_speed), scale = num(t0.talent_magic_scale);
-      const snow = new Map();
-      unit.mem.snow = snow;
-      const last = new WeakMap();
-      let acc = 0, dotAcc = 0;
-      const lay = () => {
-        let n = 0;
-        for (const k of unit.rangeKeys || []) if (addSnow(battle, unit, k)) n++;
-        if (n) battle.fx('snow', { x: unit.x, y: unit.y, id: unit.id, tiles: n });
-      };
-      battle.on('deploy', ({ unit: u }) => {
-        if (u !== unit) return;
-        snow.clear();
-        acc = 0;
-        if (num(t0.first_snow) > 0) lay();
-      }, { owner: unit });
-      battle.on('tick', ({ dt }) => {
-        if (!live(unit)) return;
-        acc += dt;
-        if (acc + 1e-9 >= (unit.skill && unit.skill.active ? ivS : ivN)) { acc = 0; lay(); }
-        if (!snow.size) return;
-        const S2 = unit.mem.sbellS2;
-        for (const e of battle.enemies) {
-          if (!e.alive || e.hidden) continue;
-          const k = keyOf(e);
-          const prev = last.get(e);
-          if (prev !== k) {
-            last.set(e, k);
-            const hadSnow = prev !== undefined && !e.isFlying && snow.has(prev);
-            if (hadSnow) snow.delete(prev); // first enemy leaving clears it
-            if (!e.isFlying && snow.has(k) && scale > 0) battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', tags: ['talent', 'snow'] });
-            if (S2 && hadSnow && !snow.has(k) && e.alive && S2.cold > 0) battle.applyStatus(e, 'cold', { duration: S2.cold, source: unit });
-          }
-          const L = snow.get(k);
-          if (L && e.alive && slow) battle.addBuff(e, { key: 'sbell2:snow', duration: 0.2, refresh: 'replace', mods: { moveMul: Math.max(0, 1 + slow * L) }, source: unit });
-        }
-        if (!S2 || !(S2.dot > 0)) { dotAcc = 0; return; }
-        dotAcc += dt;
-        if (dotAcc + 1e-9 < 1) return;
-        dotAcc -= 1;
-        for (const e of battle.enemies) {
-          if (e.alive && !e.hidden && !e.isFlying && bodyInKeys(e, snow)) battle.dealDamage(unit, e, { amount: unit.s.atk * S2.dot, type: 'arts', isSkill: true, tags: ['skill', 'snow'] });
-        }
-      }, { owner: unit });
-    } },
-    { install(battle, unit) { // 圣山的祝福
-      const cold = num(t1.cold), selfFreeze = num(t1.freeze), eFreeze = num(t1.c2e_freeze), hr = num(t1.hp_ratio, 1);
-      battle.on('deploy', ({ unit: u }) => { if (u === unit) unit.mem.blessUsed = false; }, { owner: unit });
-      battle.on('damaged', (ctx) => {
-        if (ctx.target !== unit || !(cold > 0) || ctx.type === 'element') return;
-        const s = ctx.source;
-        if (s && s.side === 'enemy' && s.alive) battle.applyStatus(s, 'cold', { duration: cold, source: unit });
-      }, { owner: unit });
-      battle.on('fatal', (ctx) => {
-        if (ctx.unit !== unit || ctx.prevented || unit.mem.blessUsed) return;
-        ctx.prevented = true;
-        unit.mem.blessUsed = true;
-        unit.hp = Math.max(1, unit.s.maxHp * hr);
-        if (selfFreeze > 0) battle.applyStatus(unit, 'freeze', { duration: selfFreeze, source: unit, force: true });
-        if (eFreeze > 0) for (const e of enemiesIn(battle, unit)) battle.applyStatus(e, 'freeze', { duration: eFreeze, source: unit });
-        battle.fx('blessing', { x: unit.x, y: unit.y, id: unit.id });
-      }, { owner: unit, priority: -50 });
-    } },
+    {
+      install(battle, unit) {
+        // 无垠的雪景 (+ S2 snow rules)
+        const ivN = num(t0.interval, 5.5),
+          ivS = num(bb.interval, ivN);
+        const slow = num(t0.move_speed),
+          scale = num(t0.talent_magic_scale);
+        const snow = new Map();
+        unit.mem.snow = snow;
+        const last = new WeakMap();
+        let acc = 0,
+          dotAcc = 0;
+        const lay = () => {
+          let n = 0;
+          for (const k of unit.rangeKeys || []) if (addSnow(battle, unit, k)) n++;
+          if (n) battle.fx('snow', { x: unit.x, y: unit.y, id: unit.id, tiles: n });
+        };
+        battle.on(
+          'deploy',
+          ({ unit: u }) => {
+            if (u !== unit) return;
+            snow.clear();
+            acc = 0;
+            if (num(t0.first_snow) > 0) lay();
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'tick',
+          ({ dt }) => {
+            if (!live(unit)) return;
+            acc += dt;
+            if (acc + 1e-9 >= (unit.skill && unit.skill.active ? ivS : ivN)) {
+              acc = 0;
+              lay();
+            }
+            if (!snow.size) return;
+            const S2 = unit.mem.sbellS2;
+            for (const e of battle.enemies) {
+              if (!e.alive || e.hidden) continue;
+              const k = keyOf(e);
+              const prev = last.get(e);
+              if (prev !== k) {
+                last.set(e, k);
+                const hadSnow = prev !== undefined && !e.isFlying && snow.has(prev);
+                if (hadSnow) snow.delete(prev); // first enemy leaving clears it
+                if (!e.isFlying && snow.has(k) && scale > 0)
+                  battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', tags: ['talent', 'snow'] });
+                if (S2 && hadSnow && !snow.has(k) && e.alive && S2.cold > 0)
+                  battle.applyStatus(e, 'cold', { duration: S2.cold, source: unit });
+              }
+              const L = snow.get(k);
+              if (L && e.alive && slow)
+                battle.addBuff(e, {
+                  key: 'sbell2:snow',
+                  duration: 0.2,
+                  refresh: 'replace',
+                  mods: { moveMul: Math.max(0, 1 + slow * L) },
+                  source: unit,
+                });
+            }
+            if (!S2 || !(S2.dot > 0)) {
+              dotAcc = 0;
+              return;
+            }
+            dotAcc += dt;
+            if (dotAcc + 1e-9 < 1) return;
+            dotAcc -= 1;
+            for (const e of battle.enemies) {
+              if (e.alive && !e.hidden && !e.isFlying && bodyInKeys(e, snow))
+                battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * S2.dot,
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['skill', 'snow'],
+                });
+            }
+          },
+          { owner: unit },
+        );
+      },
+    },
+    {
+      install(battle, unit) {
+        // 圣山的祝福
+        const cold = num(t1.cold),
+          selfFreeze = num(t1.freeze),
+          eFreeze = num(t1.c2e_freeze),
+          hr = num(t1.hp_ratio, 1);
+        battle.on(
+          'deploy',
+          ({ unit: u }) => {
+            if (u === unit) unit.mem.blessUsed = false;
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'damaged',
+          (ctx) => {
+            if (ctx.target !== unit || !(cold > 0) || ctx.type === 'element') return;
+            const s = ctx.source;
+            if (s && s.side === 'enemy' && s.alive) battle.applyStatus(s, 'cold', { duration: cold, source: unit });
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'fatal',
+          (ctx) => {
+            if (ctx.unit !== unit || ctx.prevented || unit.mem.blessUsed) return;
+            ctx.prevented = true;
+            unit.mem.blessUsed = true;
+            unit.hp = Math.max(1, unit.s.maxHp * hr);
+            if (selfFreeze > 0) battle.applyStatus(unit, 'freeze', { duration: selfFreeze, source: unit, force: true });
+            if (eFreeze > 0)
+              for (const e of enemiesIn(battle, unit))
+                battle.applyStatus(e, 'freeze', { duration: eFreeze, source: unit });
+            battle.fx('blessing', { x: unit.x, y: unit.y, id: unit.id });
+          },
+          { owner: unit, priority: -50 },
+        );
+      },
+    },
   ];
   if (num(mod.damage_scale) > 0) {
-    talents.push({ install(battle, unit) { // module: +3 % damage per enemy in range (max 5)
-      const per = num(mod.damage_scale), cap = Math.max(1, Math.floor(num(mod.max_valid_stack_cnt, 5)));
-      aura(battle, unit, 0.25, () => {
-        const n = Math.min(cap, enemiesIn(battle, unit).length);
-        if (n > 0) battle.addBuff(unit, { key: 'sbell2:heart', mods: { dmgDealtMul: 1 + per * n }, duration: 0.4, refresh: 'replace' });
-      });
-    } });
+    talents.push({
+      install(battle, unit) {
+        // module: +3 % damage per enemy in range (max 5)
+        const per = num(mod.damage_scale),
+          cap = Math.max(1, Math.floor(num(mod.max_valid_stack_cnt, 5)));
+        aura(battle, unit, 0.25, () => {
+          const n = Math.min(cap, enemiesIn(battle, unit).length);
+          if (n > 0)
+            battle.addBuff(unit, {
+              key: 'sbell2:heart',
+              mods: { dmgDealtMul: 1 + per * n },
+              duration: 0.4,
+              refresh: 'replace',
+            });
+        });
+      },
+    });
   }
   const skills = {
     // S1 铃音吹雪 (SEARCH trigger, 2 charges): atk_scale × ATK arts + `cold` s of 寒冷 on every enemy in range, pushed
@@ -159,7 +240,12 @@ function sbell2(bb, chess, def) {
         const [fr, fc] = unit.fwd;
         const force = num(bb.force);
         for (const e of enemiesIn(battle, unit)) {
-          battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale, 1), type: 'arts', isSkill: true, tags: ['skill'] });
+          battle.dealDamage(unit, e, {
+            amount: unit.s.atk * num(bb.atk_scale, 1),
+            type: 'arts',
+            isSkill: true,
+            tags: ['skill'],
+          });
           if (!e.alive) continue;
           if (num(bb.cold) > 0) battle.applyStatus(e, 'cold', { duration: num(bb.cold), source: unit });
           if (!e.isFlying) battle.push(e, force, { from: unit, dir: { x: fc, y: fr }, fixed: true });
@@ -167,7 +253,8 @@ function sbell2(bb, chess, def) {
         const n = Math.max(0, Math.floor(num(bb.trig_cnt, 5)));
         let laid = 0;
         for (let d = 1; d <= n; d++) {
-          const r = unit.tileR + fr * d, c = unit.tileC + fc * d;
+          const r = unit.tileR + fr * d,
+            c = unit.tileC + fc * d;
           if (!battle.grid.inRect(r, c)) break;
           if (addSnow(battle, unit, r * COLS + c)) laid++;
         }
@@ -179,11 +266,16 @@ function sbell2(bb, chess, def) {
       kind: 'toggle',
       attack: { atkScale: num(bb['attack@atk_scale_s2'], 1) },
       onStart({ unit }) {
-        unit.mem.sbellS2 = { spreadLeft: Math.floor(num(bb['talent@max_cast_tile_count'], 20)), dot: num(bb['talent@s2_magic_scale']), cold: num(bb['talent@cold']) };
+        unit.mem.sbellS2 = {
+          spreadLeft: Math.floor(num(bb['talent@max_cast_tile_count'], 20)),
+          dot: num(bb['talent@s2_magic_scale']),
+          cold: num(bb['talent@cold']),
+        };
       },
       onEnd({ battle, unit }) {
         unit.mem.sbellS2 = null;
-        for (const t of battle.allyUnits) if (isTok(t, iceId, unit) && t.alive) battle.retreat(t, { reason: 'expired', permanent: true });
+        for (const t of battle.allyUnits)
+          if (isTok(t, iceId, unit) && t.alive) battle.retreat(t, { reason: 'expired', permanent: true });
       },
     },
   };
@@ -194,7 +286,8 @@ function sbell2(bb, chess, def) {
       mods: { atkPct: num(bb.atk), aspd: num(bb.attack_speed), resIgnoreFlat: num(bb.magic_resist_penetrate_fixed) },
       ...(skillGrid ? { targeting: { rangeGrid: skillGrid } } : {}),
       attack: { atkScale: num(bb['attack@atk_scale_s3'], 1) },
-      onStart({ battle, unit }) { // 立即诱导攻击范围内的所有敌人至自身周围的可达地面，持续 attract_time 秒
+      onStart({ battle, unit }) {
+        // 立即诱导攻击范围内的所有敌人至自身周围的可达地面，持续 attract_time 秒
         const dur = num(bb.attract_time);
         if (!(dur > 0)) return;
         let n = 0;
@@ -214,12 +307,17 @@ function sbell2(bb, chess, def) {
 
 /** The nearest ground tile around `unit` to `e` ("自身周围的可达地面"), or null. */
 function lureGoal(battle, unit, e) {
-  let goal = null, bd = Infinity;
+  let goal = null,
+    bd = Infinity;
   for (const [dr, dc] of AROUND8) {
-    const r = unit.tileR + dr, c = unit.tileC + dc;
+    const r = unit.tileR + dr,
+      c = unit.tileC + dc;
     if (!battle.grid.groundPassable(r, c)) continue;
     const d = hypot(e.x - c, e.y - r);
-    if (d < bd - 1e-9) { bd = d; goal = [r, c]; }
+    if (d < bd - 1e-9) {
+      bd = d;
+      goal = [r, c];
+    }
   }
   return goal;
 }

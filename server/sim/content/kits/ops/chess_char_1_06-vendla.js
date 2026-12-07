@@ -20,28 +20,56 @@ export default {
   chess_char_1_06_a: (bb, chess) => {
     const hs = num(talentBb(chess, 0).heal_scale, 1);
     const tauntKey = 'vendla:taunt';
-    const counterKey = unit => `vendla:counter:${unit.id}`;
+    const counterKey = (unit) => `vendla:counter:${unit.id}`;
     // the protégé only exists while 荆藤庇荫 runs (mem.protege is set by its onStart only)
     const protege = (u) => (u.skill?.active && up(u.mem.protege) ? u.mem.protege : null);
     return {
-      skills: { 'skcom_magic_rage[3]': { kind: 'duration', mods: { aspd: num(skillBbOf(chess, 'skcom_magic_rage[3]').attack_speed) } } },
-    // The shared incantation trait honors traitAlly on S2 counter damage.
+      skills: {
+        'skcom_magic_rage[3]': {
+          kind: 'duration',
+          mods: { aspd: num(skillBbOf(chess, 'skcom_magic_rage[3]').attack_speed) },
+        },
+      },
+      // The shared incantation trait honors traitAlly on S2 counter damage.
       skill: {
-        kind: 'duration', mods: { atkPct: num(bb.atk) },
+        kind: 'duration',
+        mods: { atkPct: num(bb.atk) },
         onStart({ battle, unit, skill }) {
           const cands = alliesInGridOf(battle, unit).sort((a, b) => b.s.maxHp - a.s.maxHp || a.deploySeq - b.deploySeq);
           const p = cands[0] ?? null;
           unit.mem.protege = p;
           if (!p) return;
-          battle.addBuff(p, { key: tauntKey, duration: skill.duration + 0.1, mods: { taunt: num(bb.taunt_level, 1) }, visible: true, source: unit });
-          battle.addBuff(p, { key: counterKey(unit), source: unit, duration: skill.duration + 0.1, tags: ['skill'], observeInjury(ctx) {
-            // Native vendla_s_2 filters only the enemy source; neither damage tags nor the provider's action state.
-            if (protege(unit) !== p || ctx.source?.side !== 'enemy' || !ctx.source.alive) return;
-            battle.dealDamage({ source: unit, target: ctx.source, amount: unit.s.atk * num(bb.atk_scale), type: 'arts',
-              isSkill: true, attackType: 'NORMAL', applyWay: 'RANGED', calculation: 'precomputed',
-              ignoreSelect: true, tags: ['counter'], traitAlly: p });
-            battle.fx('counter', { x: ctx.source.x, y: ctx.source.y, id: unit.id });
-          } });
+          battle.addBuff(p, {
+            key: tauntKey,
+            duration: skill.duration + 0.1,
+            mods: { taunt: num(bb.taunt_level, 1) },
+            visible: true,
+            source: unit,
+          });
+          battle.addBuff(p, {
+            key: counterKey(unit),
+            source: unit,
+            duration: skill.duration + 0.1,
+            tags: ['skill'],
+            observeInjury(ctx) {
+              // Native vendla_s_2 filters only the enemy source; neither damage tags nor the provider's action state.
+              if (protege(unit) !== p || ctx.source?.side !== 'enemy' || !ctx.source.alive) return;
+              battle.dealDamage({
+                source: unit,
+                target: ctx.source,
+                amount: unit.s.atk * num(bb.atk_scale),
+                type: 'arts',
+                isSkill: true,
+                attackType: 'NORMAL',
+                applyWay: 'RANGED',
+                calculation: 'precomputed',
+                ignoreSelect: true,
+                tags: ['counter'],
+                traitAlly: p,
+              });
+              battle.fx('counter', { x: ctx.source.x, y: ctx.source.y, id: unit.id });
+            },
+          });
           battle.fx('taunt', { x: p.x, y: p.y, id: p.id });
         },
         onEnd({ battle, unit }) {
@@ -53,19 +81,31 @@ export default {
           unit.mem.protege = null;
         },
       },
-      talents: [{ install(battle, unit) {
-        if (hs !== 1) {
-          let cacheT = -1, top = null;
-          battle.on('heal', (ctx) => {
-            if (!up(unit) || ctx.opts?.regen) return;
-            if (cacheT !== battle.time) {
-              cacheT = battle.time;
-              top = alliesInGridOf(battle, unit).sort((a, b) => b.s.maxHp - a.s.maxHp || a.deploySeq - b.deploySeq)[0] ?? null;
+      talents: [
+        {
+          install(battle, unit) {
+            if (hs !== 1) {
+              let cacheT = -1,
+                top = null;
+              battle.on(
+                'heal',
+                (ctx) => {
+                  if (!up(unit) || ctx.opts?.regen) return;
+                  if (cacheT !== battle.time) {
+                    cacheT = battle.time;
+                    top =
+                      alliesInGridOf(battle, unit).sort(
+                        (a, b) => b.s.maxHp - a.s.maxHp || a.deploySeq - b.deploySeq,
+                      )[0] ?? null;
+                  }
+                  if (ctx.target === top) ctx.amount *= hs;
+                },
+                { owner: unit },
+              );
             }
-            if (ctx.target === top) ctx.amount *= hs;
-          }, { owner: unit });
-        }
-      } }],
+          },
+        },
+      ],
     };
   },
 };

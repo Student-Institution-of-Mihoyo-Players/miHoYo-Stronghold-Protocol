@@ -15,7 +15,9 @@ const OK = { ok: true };
 
 function tally(ps, id) {
   let n = 0;
-  const see = (p) => { if (p && p.id === id) n++; };
+  const see = (p) => {
+    if (p && p.id === id) n++;
+  };
   for (const p of [...ps.hand, ...ps.temp, ...ps.board.values()]) {
     if (!p) continue;
     see(p);
@@ -27,13 +29,22 @@ function tally(ps, id) {
 function open() {
   const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', seed: 8 }).start();
   h.toPrep(1, { band: 'band_dusk' });
-  const m = h.m, ps = h.ps('p_0');
+  const m = h.m,
+    ps = h.ps('p_0');
   const art = ps.hand.find((p) => p?.id === SCROLL);
   assert.ok(art, 'Dusk grants the scroll in round 1');
   for (const p of [...ps.board.values()]) if (p?.kind === 'chess') ps.returnCopies(p);
   ps.board.clear();
-  for (let i = 0; i < ps.hand.length; i++) if (ps.hand[i]?.kind === 'chess') { ps.returnCopies(ps.hand[i]); ps.hand[i] = null; }
-  for (let i = 0; i < ps.temp.length; i++) if (ps.temp[i]?.kind === 'chess') { ps.returnCopies(ps.temp[i]); ps.temp[i] = null; }
+  for (let i = 0; i < ps.hand.length; i++)
+    if (ps.hand[i]?.kind === 'chess') {
+      ps.returnCopies(ps.hand[i]);
+      ps.hand[i] = null;
+    }
+  for (let i = 0; i < ps.temp.length; i++)
+    if (ps.temp[i]?.kind === 'chess') {
+      ps.returnCopies(ps.temp[i]);
+      ps.temp[i] = null;
+    }
   ps.funds = 99;
   ps.recompute();
   return { h, m, ps, art };
@@ -43,7 +54,10 @@ function place(m, ps, id) {
   const piece = ps.acquireChess(id);
   assert.ok(piece, id);
   const at = legalTileFor(m, ps, piece.id);
-  assert.deepEqual(m.handle('p_0', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: at[0], col: at[1] }, dir: 'RIGHT' }), OK);
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.move', uid: piece.uid, to: { area: 'board', row: at[0], col: at[1] }, dir: 'RIGHT' }),
+    OK,
+  );
   return { piece, at };
 }
 
@@ -62,7 +76,11 @@ test('画卷 copies a worn 变形同构体 into the hand; the extra bond waits u
   assert.equal(copies.length, 2);
   const copy = copies.find((p) => p.uid !== piece.uid);
   assert.deepEqual(copy.items, [], 'the copy wears nothing');
-  assert.deepEqual(piece.items.map((it) => it.id), [ISO], 'the morph does not merge off the original');
+  assert.deepEqual(
+    piece.items.map((it) => it.id),
+    [ISO],
+    'the morph does not merge off the original',
+  );
   assert.equal(tally(ps, ISO), 2, 'the second morph is in the hand');
   assert.equal(tally(ps, m.gd.item(HAMMER).goldenId), 1, 'the copied hammer merged into the hand');
   assert.equal(ps.bonds.victoriaShip.count, 0, 'the pair was split, so the bond is gone until someone wears both');
@@ -71,7 +89,10 @@ test('画卷 copies a worn 变形同构体 into the hand; the extra bond waits u
   assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: loose.uid, targetUid: copy.uid }), OK);
   assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: gold.uid, targetUid: copy.uid }), OK);
   const spot = legalTileFor(m, ps, copy.id);
-  assert.deepEqual(m.handle('p_0', { t: 'g.move', uid: copy.uid, to: { area: 'board', row: spot[0], col: spot[1] }, dir: 'RIGHT' }), OK);
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.move', uid: copy.uid, to: { area: 'board', row: spot[0], col: spot[1] }, dir: 'RIGHT' }),
+    OK,
+  );
   assert.equal(ps.bonds.victoriaShip.count, 1, 'the copy counts once it wears the pair');
   h.invariants();
 });
@@ -95,7 +116,10 @@ test('画卷 does not overdraw 变形同构体 once the tier-VI stock is full', 
 });
 
 test('画卷 of 缪尔赛思 runs her 获得时 and grants another 变形同构体', (t) => {
-  for (const [id, extra] of [['chess_char_6_11_a', 1], ['chess_char_6_11_b', 2]]) {
+  for (const [id, extra] of [
+    ['chess_char_6_11_a', 1],
+    ['chess_char_6_11_b', 2],
+  ]) {
     const { h, m, ps, art } = open();
     t.after(() => h.m.dispose());
     const before = tally(ps, ISO);
@@ -104,7 +128,10 @@ test('画卷 of 缪尔赛思 runs her 获得时 and grants another 变形同构�
     assert.deepEqual(m.handle('p_0', { t: 'g.art', itemUid: art.uid, row: at[0], col: at[1], dir: 'RIGHT' }), OK);
     const copies = ps.allChess().filter((p) => p.id === id);
     assert.equal(copies.length, 2, id);
-    assert.ok(copies.every((p) => (p.items || []).length === 0), `${id}: gifts and copies arrive unequipped`);
+    assert.ok(
+      copies.every((p) => (p.items || []).length === 0),
+      `${id}: gifts and copies arrive unequipped`,
+    );
     assert.equal(tally(ps, ISO) - before, extra * 2, `${id}: the copy's 获得时 grants another`);
     h.invariants();
   }

@@ -15,7 +15,9 @@ const FPS = 30;
 function quatZ(q) {
   const [x, y, z, w] = q.map(Number);
   const n = Math.hypot(x, y, z, w) || 1;
-  return (Math.atan2(2 * ((w / n) * (z / n) + (x / n) * (y / n)), 1 - 2 * ((y / n) ** 2 + (z / n) ** 2)) * 180) / Math.PI;
+  return (
+    (Math.atan2(2 * ((w / n) * (z / n) + (x / n) * (y / n)), 1 - 2 * ((y / n) ** 2 + (z / n) ** 2)) * 180) / Math.PI
+  );
 }
 
 const rem = (u) => `${Number((u / 100).toFixed(4))}rem`;
@@ -125,7 +127,9 @@ export function runClips(jobs, elOf, refOf) {
         if (kf.box && typeof el.animate === 'function') out.push(el.animate(kf.box, timing));
         const g = kf.gfx ? el.querySelector(':scope > .pf__g') : null;
         if (g && typeof g.animate === 'function') out.push(g.animate(kf.gfx, timing));
-      } catch { /* an element gone mid-run */ }
+      } catch {
+        /* an element gone mid-run */
+      }
     }
   }
   return out;

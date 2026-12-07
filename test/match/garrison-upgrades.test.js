@@ -8,17 +8,29 @@ import { garrisonUpgradeKey, nextGarrisonUpgrade } from '../../shared/garrisonUp
 import { makeMatch, give } from './harness.js';
 
 const RAW = getVersionData('act3autochess@V3_1');
-const AURORA = 'chess_char_3_07_a', CANTO = 'chess_char_3_13_a';
+const AURORA = 'chess_char_3_07_a',
+  CANTO = 'chess_char_3_13_a';
 function setup(t) {
   const registry = createRegistry({ builtins: false });
   registerBuiltins(registry, RAW);
-  const h = makeMatch({ data: RAW, registry, mode: 'coop', modeId: 'mode_multi_normal', humans: 2,
-    seed: 41, fake: true }).start();
+  const h = makeMatch({
+    data: RAW,
+    registry,
+    mode: 'coop',
+    modeId: 'mode_multi_normal',
+    humans: 2,
+    seed: 41,
+    fake: true,
+  }).start();
   h.toPrep(1, { band: 'band_sarkazb' });
-  h.m.disabledBonds = []; h.m.bannedChess = [];
+  h.m.disabledBonds = [];
+  h.m.bannedChess = [];
   h.m.pool = new SharedPool(h.m.gd);
   for (const ps of h.m.players.values()) ps.bandId = null;
-  t.after(() => { assert.equal(h.m.errorCount, 0); h.m.dispose(); });
+  t.after(() => {
+    assert.equal(h.m.errorCount, 0);
+    h.m.dispose();
+  });
   return { h, m: h.m, ps: h.ps('p_0'), other: h.ps('p_1') };
 }
 const gidOf = (ps, p) => ps.gd.chess(p.id).garrisonIds[0];
@@ -47,9 +59,11 @@ test('upgrade formula caps each payout, not the lifetime sum; Canto upgrades eve
   }
 });
 
-for (const [id, expected] of [[AURORA, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12]],
-  [CANTO, [1, 1, 2, 2, 3, 3, 3]]]) {
-  test(`${id}: buying again after sale shares progress and keeps paying at the cap`, t => {
+for (const [id, expected] of [
+  [AURORA, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12]],
+  [CANTO, [1, 1, 2, 2, 3, 3, 3]],
+]) {
+  test(`${id}: buying again after sale shares progress and keeps paying at the cap`, (t) => {
     const { ps } = setup(t);
     const values = [];
     for (const n of expected) {
@@ -62,10 +76,15 @@ for (const [id, expected] of [[AURORA, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1
   });
 }
 
-test('normal copies, merge-produced elites and directly gained elites share progress; players do not', t => {
-  for (const [id, payouts, next] of [[AURORA, [1, 2, 3, 4], 5], [CANTO, [1, 1, 2, 2], 3]]) {
+test('normal copies, merge-produced elites and directly gained elites share progress; players do not', (t) => {
+  for (const [id, payouts, next] of [
+    [AURORA, [1, 2, 3, 4], 5],
+    [CANTO, [1, 1, 2, 2], 3],
+  ]) {
     const { ps, other } = setup(t);
-    const first = reward(ps, id), second = reward(ps, id), elite = reward(ps, id);
+    const first = reward(ps, id),
+      second = reward(ps, id),
+      elite = reward(ps, id);
     assert.deepEqual([first.n, second.n, elite.n], payouts.slice(0, 3));
     assert.equal(ps.gd.isGolden(elite.p.id), true);
     const directId = ps.gd.goldenIdOf(id);
@@ -78,7 +97,7 @@ test('normal copies, merge-produced elites and directly gained elites share prog
   }
 });
 
-test('g.buy uses shared progress through automatic promotion and silent grants do not count', t => {
+test('g.buy uses shared progress through automatic promotion and silent grants do not count', (t) => {
   const { m, ps } = setup(t);
   ps.funds = 50;
   const silent = ps.acquireChess(AURORA, { silent: true });
@@ -88,11 +107,11 @@ test('g.buy uses shared progress through automatic promotion and silent grants d
     const before = ps.layers.kjeragShip || 0;
     assert.equal(m.handle(ps.playerId, { t: 'g.buy', slot: 0 }).ok, true);
     assert.equal(ps.layers.kjeragShip - before, n);
-    if (i === 1) assert.ok(ps.allChess().some(p => p.id === ps.gd.goldenIdOf(AURORA)));
+    if (i === 1) assert.ok(ps.allChess().some((p) => p.id === ps.gd.goldenIdOf(AURORA)));
   }
 });
 
-test('repeated and copied traits, investor repeats and read-only previews share the same authoritative progress', t => {
+test('repeated and copied traits, investor repeats and read-only previews share the same authoritative progress', (t) => {
   const { m, ps, other } = setup(t);
   const { p } = reward(ps, AURORA);
   const held = give(m, ps, AURORA, 'hand');
@@ -104,7 +123,8 @@ test('repeated and copied traits, investor repeats and read-only previews share 
   m.dispatcher.triggerGarrisons(ps, p, 'SERVER_GAIN', { asPiece: copy });
   assert.equal(ps.layers.kjeragShip, 3);
   assert.equal(preview(ps, p), 3);
-  ps.bondCountBonus.investShip = 20; ps.recompute();
+  ps.bondCountBonus.investShip = 20;
+  ps.recompute();
   assert.equal(m.dispatcher.investRepeat(ps), 2);
   m.dispatcher.triggerGarrisons(ps, held, 'SERVER_GAIN');
   assert.equal(ps.layers.kjeragShip, 10, 'investor repeats advance from 3 to 4 within the same dispatch');
@@ -112,7 +132,7 @@ test('repeated and copied traits, investor repeats and read-only previews share 
   assert.equal(reward(other, AURORA).n, 1);
 });
 
-test('next payout survives round changes even with no remaining copy', t => {
+test('next payout survives round changes even with no remaining copy', (t) => {
   const { h, ps } = setup(t);
   for (const id of [AURORA, CANTO]) {
     for (let i = 0; i < 4; i++) {

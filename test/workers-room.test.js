@@ -31,7 +31,9 @@ test('every room submits into the one pool and the pool never exceeds its size',
   assert.equal(stats.size, 2, 'the size is the whole pool, not a size per room');
   assert.equal(stats.rooms, 2);
 
-  const runs = ['room:A', 'room:B', 'room:C', 'room:D'].map((key, i) => pool.assign(key).submit('burn', { ms: 60, value: i }));
+  const runs = ['room:A', 'room:B', 'room:C', 'room:D'].map((key, i) =>
+    pool.assign(key).submit('burn', { ms: 60, value: i }),
+  );
   await delay(20);
   assert.ok(pool.stats().threads <= 2, `four rooms must not create four threads (got ${pool.stats().threads})`);
   assert.deepEqual((await Promise.all(runs.map((r) => r.promise))).sort(), [0, 1, 2, 3]);
@@ -77,9 +79,19 @@ function capturedPrep() {
     { seat: 1, playerId: 'ai_0', name: 'AI0', isBot: true, connected: true },
     { seat: 2, playerId: 'ai_1', name: 'AI1', isBot: true, connected: true },
   ];
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', seats, seed: 3, botRehearsal: 3, hostId: 'p_0', botRehearsalDelegate: true }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    seats,
+    seed: 3,
+    botRehearsal: 3,
+    hostId: 'p_0',
+    botRehearsalDelegate: true,
+  }).start();
   const frames = [];
-  h.onSend.push((pid, msg) => { if (msg.t === 'b.rehearsal') frames.push(msg); });
+  h.onSend.push((pid, msg) => {
+    if (msg.t === 'b.rehearsal') frames.push(msg);
+  });
   try {
     // one human alone is untimed: drive its decisions so the AI seats reach their rehearsals
     h.drive(() => frames.length >= 1 || h.ended != null, { ready: true });
@@ -88,7 +100,11 @@ function capturedPrep() {
     // the specs the browser is handed are built from the job's own inputs; rebuild the inputs from them, so the pool and
     // the main thread below start from exactly the bytes the match produced
     const inputs = frame.specs.map((spec) => specToOpts(spec));
-    const inline = new RehearsalRun(inputs.map((o) => () => h.m.newBattle(o, { preview: true })), frame.playerId, frame.cap);
+    const inline = new RehearsalRun(
+      inputs.map((o) => () => h.m.newBattle(o, { preview: true })),
+      frame.playerId,
+      frame.cap,
+    );
     inline.run();
     return { playerId: frame.playerId, cap: frame.cap, inputs, pick: inline.score.index };
   } finally {
@@ -125,7 +141,9 @@ test('the pool picks exactly the candidate the main thread picks, from the same 
   const pool = new RoomWorkerPool({ data: DATA, totalWorkers: 2, maxQueue: 8 });
   t.after(() => pool.close());
   const value = await pool.submit('rehearsal', {
-    specs: prep.inputs.map((o) => buildBattleSpec(o)), playerId: prep.playerId, cap: prep.cap,
+    specs: prep.inputs.map((o) => buildBattleSpec(o)),
+    playerId: prep.playerId,
+    cap: prep.cap,
   }).promise;
   assert.equal(typeof value.bestIndex, 'number');
   assert.equal(value.bestIndex, prep.pick, `the pool must pick ${prep.pick}, picked ${value.bestIndex}`);
@@ -133,13 +151,26 @@ test('the pool picks exactly the candidate the main thread picks, from the same 
 
 test('a whole battle run in the pool matches the main thread byte for byte', async (t) => {
   const opts = {
-    battleId: 'pool-compare', fieldId: 'n:p_0', kind: 'normal', seed: 424242, modeId: 'mode_single_normal',
-    round: 1, stageId: 1, rect: { x: 0, y: 0, w: 1920, h: 1080 }, timeLimit: 60,
-    players: [{ playerId: 'p_0', side: 'L', colOffset: 0 }], spawns: [], routes: [], flags: {}, content: 'full',
+    battleId: 'pool-compare',
+    fieldId: 'n:p_0',
+    kind: 'normal',
+    seed: 424242,
+    modeId: 'mode_single_normal',
+    round: 1,
+    stageId: 1,
+    rect: { x: 0, y: 0, w: 1920, h: 1080 },
+    timeLimit: 60,
+    players: [{ playerId: 'p_0', side: 'L', colOffset: 0 }],
+    spawns: [],
+    routes: [],
+    flags: {},
+    content: 'full',
   };
   const spec = buildBattleSpec(opts);
-  const local = new HeadlessJob(createBattleFromSpec(spec, new DataSource(DATA, null), { quiet: true, recordEvents: false }),
-    { players: ['p_0'] });
+  const local = new HeadlessJob(
+    createBattleFromSpec(spec, new DataSource(DATA, null), { quiet: true, recordEvents: false }),
+    { players: ['p_0'] },
+  );
   while (!local.run(4));
   const want = local.output();
 
@@ -154,13 +185,26 @@ test('a whole battle run in the pool matches the main thread byte for byte', asy
 });
 
 test('the simulation worker loads with the real module graph (a wrong export name fails here)', async () => {
-  const worker = new Worker(new URL('../server/workers/simulation.js', import.meta.url), { workerData: { data: DATA } });
+  const worker = new Worker(new URL('../server/workers/simulation.js', import.meta.url), {
+    workerData: { data: DATA },
+  });
   try {
     const reply = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('the worker never answered')), 20000);
-      worker.once('message', (msg) => { clearTimeout(timer); resolve(msg); });
-      worker.once('error', (err) => { clearTimeout(timer); reject(err); });
-      worker.postMessage({ id: 1, type: 'not-a-task', payload: {}, cancel: new Int32Array(new SharedArrayBuffer(4)).buffer });
+      worker.once('message', (msg) => {
+        clearTimeout(timer);
+        resolve(msg);
+      });
+      worker.once('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+      worker.postMessage({
+        id: 1,
+        type: 'not-a-task',
+        payload: {},
+        cancel: new Int32Array(new SharedArrayBuffer(4)).buffer,
+      });
     });
     assert.deepEqual(reply, { id: 1, error: 'unknown simulation task: not-a-task', memory: reply.memory });
     assert.ok(reply.memory && reply.memory.heapUsed > 0);
@@ -169,20 +213,35 @@ test('the simulation worker loads with the real module graph (a wrong export nam
   }
 });
 
-
 test('boss specs cross the real pool, preserve the cap and obey adaptive tick limits', async (t) => {
   const pool = new RoomWorkerPool({ data: DATA, totalWorkers: 1 });
   t.after(() => pool.close());
   const { SharedBossPool } = await import('../server/match/finalAssault.js');
   const sharedBoss = new SharedBossPool(1000000);
-  const spec = buildBattleSpec({ kind: 'boss', seed: 42, modeId: 'mode_single_normal', round: 14,
-    timeLimit: Infinity, players: [{ playerId: 'p_0', side: 'L', colOffset: 0 }], spawns: [], routes: [],
-    sharedBoss, boss: { poolHp: sharedBoss.hp, poolMax: sharedBoss.maxHp }, flags: {} });
+  const spec = buildBattleSpec({
+    kind: 'boss',
+    seed: 42,
+    modeId: 'mode_single_normal',
+    round: 14,
+    timeLimit: Infinity,
+    players: [{ playerId: 'p_0', side: 'L', colOffset: 0 }],
+    spawns: [],
+    routes: [],
+    sharedBoss,
+    boss: { poolHp: sharedBoss.hp, poolMax: sharedBoss.maxHp },
+    flags: {},
+  });
   assert.equal(spec.sharedBoss, undefined);
   assert.ok(spec.boss.poolHp > 0);
   for (const limits of [null, { stage: 3, tickBudget: 2 }]) {
-    const cap = 7, specs = [spec, spec];
-    const local = new RehearsalRun(specs.map((s) => () => createBattleFromSpec(s, new DataSource(DATA, null))), 'p_0', cap, limits || {});
+    const cap = 7,
+      specs = [spec, spec];
+    const local = new RehearsalRun(
+      specs.map((s) => () => createBattleFromSpec(s, new DataSource(DATA, null))),
+      'p_0',
+      cap,
+      limits || {},
+    );
     local.run();
     const got = await pool.submit('rehearsal', { specs, playerId: 'p_0', cap, limits }).promise;
     assert.equal(got.bestIndex, local.score.index);

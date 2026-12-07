@@ -2,7 +2,16 @@
 // Conventions of the tier-4 kits: ../shared/tier4.js; kit contract and rules: ../README.md.
 
 import {
-  num, tbb, grid, targetsInRange, whileDeployed, toggleBuff, resCut, alt, applyModuleRange, withDefaults,
+  num,
+  tbb,
+  grid,
+  targetsInRange,
+  whileDeployed,
+  toggleBuff,
+  resCut,
+  alt,
+  applyModuleRange,
+  withDefaults,
 } from '../shared/tier4.js';
 
 export default withDefaults({
@@ -18,20 +27,38 @@ export default withDefaults({
         targeting: g ? { rangeGrid: g } : undefined,
         onStart({ battle, unit }) {
           for (const e of targetsInRange(battle, unit)) {
-            battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale, 1.7), type: 'arts', isSkill: true, tags: ['skill', 'burst'] });
+            battle.dealDamage(unit, e, {
+              amount: unit.s.atk * num(bb.atk_scale, 1.7),
+              type: 'arts',
+              isSkill: true,
+              tags: ['skill', 'burst'],
+            });
             // 同名效果取最高: one RES cut per enemy (the strongest), never one per 莱恩哈特
-            if (e.alive && mr) battle.applyStrongest(e, 'lionhd:res', { duration: num(bb.duration, 6), value: mr, mods: resCut, source: unit });
+            if (e.alive && mr)
+              battle.applyStrongest(e, 'lionhd:res', {
+                duration: num(bb.duration, 6),
+                value: mr,
+                mods: resCut,
+                source: unit,
+              });
           }
           battle.fx('explosion', { x: unit.x, y: unit.y, id: unit.id });
         },
       },
-      talents: [{ install(battle, unit) { // 破片杀伤: ATK +4 % per enemy in range (≤ 5)
-        whileDeployed(battle, unit, 0.1, () => {
-          const n = Math.min(num(t0.max_valid_stack_cnt, 5), targetsInRange(battle, unit).length);
-          toggleBuff(battle, unit, 'lionhd:t1', n > 0, { atkPct: num(t0.atk, 0.04) * n });
-        });
-      } }],
-      install(battle, unit) { applyModuleRange(battle, unit, def); }, // module SPC-X (elite default): 攻击范围扩大
+      talents: [
+        {
+          install(battle, unit) {
+            // 破片杀伤: ATK +4 % per enemy in range (≤ 5)
+            whileDeployed(battle, unit, 0.1, () => {
+              const n = Math.min(num(t0.max_valid_stack_cnt, 5), targetsInRange(battle, unit).length);
+              toggleBuff(battle, unit, 'lionhd:t1', n > 0, { atkPct: num(t0.atk, 0.04) * n });
+            });
+          },
+        },
+      ],
+      install(battle, unit) {
+        applyModuleRange(battle, unit, def);
+      }, // module SPC-X (elite default): 攻击范围扩大
     };
   },
 });

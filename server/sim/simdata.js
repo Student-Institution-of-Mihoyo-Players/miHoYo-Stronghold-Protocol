@@ -61,7 +61,12 @@ export function flattenBlackboard(bb) {
   return out;
 }
 
-const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : d));
+const num = (v, d = 0) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)
+      ? +v
+      : d;
 
 /**
  * Is an items.json record a shop item — what the 调度中心 item slot, the 道具补给 / 机密商店 cards and the "random
@@ -70,7 +75,15 @@ const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : (ty
  * 维式重锤 of 维多利亚 / 洛洛, 突变细胞 — tools/build-data.mjs SHOP_EXCLUDED_ITEMS).
  */
 export function isShopItem(it) {
-  return !!it && typeof it === 'object' && !it.isGolden && !it.hideInShop && !it.shopExcluded && it.itemType === 'EQUIP' && Number.isInteger(it.tier);
+  return (
+    !!it &&
+    typeof it === 'object' &&
+    !it.isGolden &&
+    !it.hideInShop &&
+    !it.shopExcluded &&
+    it.itemType === 'EQUIP' &&
+    Number.isInteger(it.tier)
+  );
 }
 
 function toArrayOfPairs(grid) {
@@ -126,7 +139,10 @@ export function normalizeSkill(rec) {
   // Class rows (profession / subprofession, research-shaped records carry `matchedBy`) apply to every MANUAL skill of the
   // class and never to an AUTO one (PRTS 卫戍协议/帮助 技能策略; tools/build-data.mjs resolveTrigger does the same for data).
   if (/^(profession|subProfession)/.test(matchedBy) && skillType !== 'MANUAL') rule = 'DEFAULT';
-  const trigGrid = toArrayOfPairs((typeof trig === 'object' && (trig.customRangeGrid ?? trig.rangeGrid ?? trig.grid)) || rec.skillTriggerCustomRangeGrid);
+  const trigGrid = toArrayOfPairs(
+    (typeof trig === 'object' && (trig.customRangeGrid ?? trig.rangeGrid ?? trig.grid)) ||
+      rec.skillTriggerCustomRangeGrid,
+  );
   if (/^skcom_withdraw/.test(String(s.skillId ?? s.id ?? ''))) return null;
   const durRaw = s.duration ?? bb.duration ?? 0;
   return {
@@ -142,7 +158,10 @@ export function normalizeSkill(rec) {
     maxCharges: Math.max(1, num(s.maxChargeTime ?? s.maxCharges ?? s.charges, 1)),
     rangeGrid: toArrayOfPairs(s.rangeGrid),
     // `allies` (data: an ally row, tools/build-data.mjs TRIGGER_ALLY_RULES — 黍 S3) — skills.js `trigger.allies`
-    trigger: typeof trig === 'object' && trig.allies === true ? { rule, grid: trigGrid, allies: true } : { rule, grid: trigGrid },
+    trigger:
+      typeof trig === 'object' && trig.allies === true
+        ? { rule, grid: trigGrid, allies: true }
+        : { rule, grid: trigGrid },
     kind: s.kind ?? null,
     bb,
     description: s.description ?? s.desc ?? '',
@@ -197,7 +216,10 @@ export function normalizeChess(rec) {
     position: String(rec.position ?? 'MELEE').toUpperCase(),
     bonds: [...(rec.bondIds ?? rec.bonds ?? [])],
     stats: normStats(rec.stats),
-    rangeGrid: toArrayOfPairs(rec.rangeGrid ?? rec.range?.grid) ?? [[0, 0], [0, 1]],
+    rangeGrid: toArrayOfPairs(rec.rangeGrid ?? rec.range?.grid) ?? [
+      [0, 0],
+      [0, 1],
+    ],
     dmgType: rec.dmgType ? normDmgType(rec.dmgType) : null,
     attackKind: rec.attackKind ?? null,
     projectile: rec.projectile ?? null,
@@ -205,7 +227,11 @@ export function normalizeChess(rec) {
     targetPriority: rec.targetPriority ?? null,
     splashRadius: rec.splashRadius ?? null,
     trait: typeof rec.trait === 'string' ? rec.trait : (rec.trait?.desc ?? rec.traitText ?? ''),
-    traitBb: rec.traitBb ?? (rec.trait && typeof rec.trait === 'object' ? { ...(rec.trait.bb || {}) } : flattenBlackboard(rec.traitBlackboard)),
+    traitBb:
+      rec.traitBb ??
+      (rec.trait && typeof rec.trait === 'object'
+        ? { ...(rec.trait.bb || {}) }
+        : flattenBlackboard(rec.traitBlackboard)),
     immune: immuneSet(rec.immunities ?? rec.immune),
     skill,
     talents,
@@ -236,13 +262,20 @@ export { composeStats, composeTalents, loadoutRecord };
 
 /** Cache key suffix of a resolved non-default loadout ('' for the default). */
 export function loadoutKey(lo) {
-  return lo && !lo.isDefault ? `|s${lo.skillIndex}|m${lo.moduleId ?? ''}${lo.potentialIsDefault === false ? `|p${lo.potential}` : ''}` : '';
+  return lo && !lo.isDefault
+    ? `|s${lo.skillIndex}|m${lo.moduleId ?? ''}${lo.potentialIsDefault === false ? `|p${lo.potential}` : ''}`
+    : '';
 }
 
 /** Build an immunity Set from an object `{stun:true,…}` or an array `['stun', 'feared']`. */
 export function immuneSet(v, extra = null) {
   const out = new Set();
-  const add = (k) => out.add(String(k).replace(/Immune$/, '').toLowerCase());
+  const add = (k) =>
+    out.add(
+      String(k)
+        .replace(/Immune$/, '')
+        .toLowerCase(),
+    );
   if (Array.isArray(v)) v.forEach(add);
   else if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) add(k);
   if (Array.isArray(extra)) extra.forEach(add);
@@ -291,11 +324,11 @@ export function normalizeEnemy(key, e) {
     epResistance: num(st.elementRes ?? extra.epResistance ?? e.epResistance, 0),
     epDamageResistance: num(st.elementDmgRes ?? extra.epDamageResistance ?? e.epDamageResistance, 0),
     hpRecoveryPerSec: num(st.hpRecoveryPerSec ?? extra.hpRecoveryPerSec ?? e.hpRecoveryPerSec, 0),
-    notCountInTotal: !!(e.notCountInTotal),
-    hitArea: normHitArea(e.hitArea),   // huge units only (body.js); null = a point
-    staticBody: !!e.staticBody,        // 静态刚体: pushes / pulls never move it (Battle._displaceable)
-    attackAnim: normAttackAnim(e.attackAnim),   // its attack clip { dur, hit } (ai.js attackStand); null = none known
-    attackMoves: !!e.attackMoves,      // 「不停止移动」: never stops to attack (ai.js attackStand)
+    notCountInTotal: !!e.notCountInTotal,
+    hitArea: normHitArea(e.hitArea), // huge units only (body.js); null = a point
+    staticBody: !!e.staticBody, // 静态刚体: pushes / pulls never move it (Battle._displaceable)
+    attackAnim: normAttackAnim(e.attackAnim), // its attack clip { dur, hit } (ai.js attackStand); null = none known
+    attackMoves: !!e.attackMoves, // 「不停止移动」: never stops to attack (ai.js attackStand)
     tags: e.tags ?? [],
     abilities: e.abilities ?? [],
     skills: e.skills ?? [],
@@ -329,8 +362,19 @@ export function normalizeToken(id, t0, ownerChessId = null, variantOverride = nu
     position: String(t.position ?? 'MELEE').toUpperCase(),
     bonds: [],
     stats,
-    rangeGrid: toArrayOfPairs(t.rangeGrid) ?? [[0, 0], [0, 1]],
-    dmgType: t.dmgType ? normDmgType(t.dmgType) : (/法术/.test(desc) ? 'arts' : /真实/.test(desc) ? 'true' : /恢复|治疗/.test(desc) ? 'heal' : 'phys'),
+    rangeGrid: toArrayOfPairs(t.rangeGrid) ?? [
+      [0, 0],
+      [0, 1],
+    ],
+    dmgType: t.dmgType
+      ? normDmgType(t.dmgType)
+      : /法术/.test(desc)
+        ? 'arts'
+        : /真实/.test(desc)
+          ? 'true'
+          : /恢复|治疗/.test(desc)
+            ? 'heal'
+            : 'phys',
     attackKind: ak,
     projectile: t.projectile ?? null,
     canHitFly: t.canHitFly ?? null,
@@ -345,7 +389,14 @@ export function normalizeToken(id, t0, ownerChessId = null, variantOverride = nu
     // chess/token records carry a talent array; enemy-shaped records (炎佑 enemy_9012_acloon) one `{ bb, bbStr }` object
     talents: (Array.isArray(t.talents) ? t.talents : t.talents && typeof t.talents === 'object' ? [t.talents] : [])
       .filter((x) => x && typeof x === 'object')
-      .map((x) => ({ name: x.name ?? '', description: x.desc ?? x.description ?? '', bb: x.bb ? { ...x.bb } : flattenBlackboard(x.blackboard), bbStr: x.bbStr ? { ...x.bbStr } : {}, rangeGrid: toArrayOfPairs(x.rangeGrid), tokenKey: x.tokenKey ?? null })),
+      .map((x) => ({
+        name: x.name ?? '',
+        description: x.desc ?? x.description ?? '',
+        bb: x.bb ? { ...x.bb } : flattenBlackboard(x.blackboard),
+        bbStr: x.bbStr ? { ...x.bbStr } : {},
+        rangeGrid: toArrayOfPairs(x.rangeGrid),
+        tokenKey: x.tokenKey ?? null,
+      })),
     tokens: [],
     count: num(t.count, 1),
     // how the owner (with its loadout) produces this token: ⊆ ['talent','skill','display'] (data variant / bySkill);
@@ -365,7 +416,8 @@ export function normalizeStage(id, s) {
   if (!s) return null;
   if (s._norm) return s;
   let rows = s.rows ?? s.grid ?? null;
-  if (!rows && Array.isArray(s.rowsTopDown)) rows = [...s.rowsTopDown].reverse().map((l) => String(l).replace(/^\s*\d+\s/, ''));
+  if (!rows && Array.isArray(s.rowsTopDown))
+    rows = [...s.rowsTopDown].reverse().map((l) => String(l).replace(/^\s*\d+\s/, ''));
   const devices = (s.devices ?? []).map((d) => ({
     key: d.key ?? d.id,
     name: d.name ?? d.key,
@@ -378,7 +430,16 @@ export function normalizeStage(id, s) {
     stats: d.stats ?? null,
     raw: d,
   }));
-  return { _norm: true, id: s.id ?? s.stageId ?? id, name: s.name ?? id, rows, legend: s.legend ?? s.tiles ?? null, devices, special: s.special ?? null, raw: s };
+  return {
+    _norm: true,
+    id: s.id ?? s.stageId ?? id,
+    name: s.name ?? id,
+    rows,
+    legend: s.legend ?? s.tiles ?? null,
+    devices,
+    special: s.special ?? null,
+    raw: s,
+  };
 }
 
 function pairOf(v) {
@@ -410,7 +471,11 @@ export function normalizeRoute(r) {
       const [type, a, b, t] = cp;
       cps.push({ type: normCpType(type), pos: [num(a), num(b)], time: num(t, 0) });
     } else if (cp && typeof cp === 'object') {
-      cps.push({ type: normCpType(cp.type), pos: pairOf(cp.pos ?? cp.position ?? [cp.row, cp.col]) ?? [0, 0], time: num(cp.time ?? cp.t, 0) });
+      cps.push({
+        type: normCpType(cp.type),
+        pos: pairOf(cp.pos ?? cp.position ?? [cp.row, cp.col]) ?? [0, 0],
+        time: num(cp.time ?? cp.t, 0),
+      });
     }
   }
   portalAppear(cps);
@@ -459,9 +524,15 @@ export function spawnsFromTemplate(tpl, { mods = null, tag = undefined } = {}) {
       const key = s.enemyKey ?? s.key;
       if (!key) continue;
       const sp = {
-        time: num(s.time ?? s.t, 0), enemyKey: key, routeIndex: num(s.routeIndex ?? s.route, 0),
-        count: Math.max(1, num(s.count ?? s.n, 1)), interval: num(s.interval ?? s.int, 0),
-        mods: s.mods ?? mods ?? undefined, tag: s.tag ?? tag, bounty: s.bounty, sourcePlayerId: s.sourcePlayerId,
+        time: num(s.time ?? s.t, 0),
+        enemyKey: key,
+        routeIndex: num(s.routeIndex ?? s.route, 0),
+        count: Math.max(1, num(s.count ?? s.n, 1)),
+        interval: num(s.interval ?? s.int, 0),
+        mods: s.mods ?? mods ?? undefined,
+        tag: s.tag ?? tag,
+        bounty: s.bounty,
+        sourcePlayerId: s.sourcePlayerId,
       };
       if (s.unharmful || sp.tag === 'part') sp.countInTotal = false;
       if (s.hidden) sp.hidden = true;
@@ -482,14 +553,28 @@ export function spawnsFromTemplate(tpl, { mods = null, tag = undefined } = {}) {
           const n = Math.max(1, num(a.n ?? a.count, 1));
           const t0 = fragT + num(a.pre ?? a.preDelay, 0);
           const iv = num(a.int ?? a.interval, 0);
-          spawns.push({ time: t0, enemyKey: key, routeIndex: num(a.route ?? a.routeIndex, 0), count: n, interval: iv, mods: mods ?? undefined, tag });
+          spawns.push({
+            time: t0,
+            enemyKey: key,
+            routeIndex: num(a.route ?? a.routeIndex, 0),
+            count: n,
+            interval: iv,
+            mods: mods ?? undefined,
+            tag,
+          });
           fragEnd = Math.max(fragEnd, t0 + iv * (n - 1));
         }
       }
       waveT = Math.max(waveT, fragEnd) + num(w.postDelay, 0);
     }
   }
-  return { routes, spawns, maxPlayTime: tpl.maxPlayTime ?? tpl.timeLimit ?? null, overrides: tpl.overrides ?? null, extraRoutes: (tpl.extraRoutes ?? []).map(normalizeRoute) };
+  return {
+    routes,
+    spawns,
+    maxPlayTime: tpl.maxPlayTime ?? tpl.timeLimit ?? null,
+    overrides: tpl.overrides ?? null,
+    extraRoutes: (tpl.extraRoutes ?? []).map(normalizeRoute),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -516,7 +601,9 @@ if (IS_NODE) {
 
 function loadResearch() {
   if (researchCache) return researchCache;
-  researchCache = nodeLoader ? nodeLoader.loadResearch() : { chess: {}, enemies: {}, tokens: {}, stages: {}, waves: {} };
+  researchCache = nodeLoader
+    ? nodeLoader.loadResearch()
+    : { chess: {}, enemies: {}, tokens: {}, stages: {}, waves: {} };
   return researchCache;
 }
 
@@ -532,7 +619,15 @@ function asMap(v, idKey) {
 }
 
 function unwrap(v, key) {
-  if (v && typeof v === 'object' && !Array.isArray(v) && v[key] && typeof v[key] === 'object' && Object.keys(v).length <= 4) return v[key];
+  if (
+    v &&
+    typeof v === 'object' &&
+    !Array.isArray(v) &&
+    v[key] &&
+    typeof v[key] === 'object' &&
+    Object.keys(v).length <= 4
+  )
+    return v[key];
   return v;
 }
 
@@ -576,19 +671,36 @@ export class DataSource {
     this._stage = new Map();
   }
 
-  rawChess(id) { return this.raw.chess[id] ?? this.fallback?.rawChess(id) ?? null; }
+  rawChess(id) {
+    return this.raw.chess[id] ?? this.fallback?.rawChess(id) ?? null;
+  }
   rawEnemy(key) {
-    return this.raw.enemies[key] ?? this.raw.enemies['enemy_' + key] ?? this.raw.enemies[String(key).replace(/^enemy_/, '')] ?? this.fallback?.rawEnemy(key) ?? null;
+    return (
+      this.raw.enemies[key] ??
+      this.raw.enemies['enemy_' + key] ??
+      this.raw.enemies[String(key).replace(/^enemy_/, '')] ??
+      this.fallback?.rawEnemy(key) ??
+      null
+    );
   }
   /** A token record: data/tokens.json, else the 自选 picks' summons (data/backups.json `tokens`). */
-  rawToken(id) { return this.raw.tokens[id] ?? this.fallback?.rawToken(id) ?? this.rawBackups()?.tokens?.[id] ?? null; }
-  rawStage(id) { return this.raw.stages[id] ?? this.fallback?.rawStage(id) ?? null; }
-  rawWave(id) { return this.raw.waves[id] ?? this.fallback?.rawWave(id) ?? null; }
+  rawToken(id) {
+    return this.raw.tokens[id] ?? this.fallback?.rawToken(id) ?? this.rawBackups()?.tokens?.[id] ?? null;
+  }
+  rawStage(id) {
+    return this.raw.stages[id] ?? this.fallback?.rawStage(id) ?? null;
+  }
+  rawWave(id) {
+    return this.raw.waves[id] ?? this.fallback?.rawWave(id) ?? null;
+  }
   /** data/backups.json (`{ units, diy }`) of this source or its fallback, or null. */
-  rawBackups() { return this.raw.backups ?? (typeof this.fallback?.rawBackups === 'function' ? this.fallback.rawBackups() : null); }
+  rawBackups() {
+    return this.raw.backups ?? (typeof this.fallback?.rawBackups === 'function' ? this.fallback.rawBackups() : null);
+  }
   /** A data/effects.json record of this source, its fallback, or the default game data (Node / the injected data). */
   rawEffect(id) {
-    const own = this.raw.effects && Object.prototype.hasOwnProperty.call(this.raw.effects, id) ? this.raw.effects[id] : null;
+    const own =
+      this.raw.effects && Object.prototype.hasOwnProperty.call(this.raw.effects, id) ? this.raw.effects[id] : null;
     if (own) return own;
     if (typeof this.fallback?.rawEffect === 'function') return this.fallback.rawEffect(id);
     const fx = generatedCache && generatedCache.effects;
@@ -599,7 +711,9 @@ export class DataSource {
    * char_attribute_mul (shared/potential.js cultivateMul), or null.
    * @param {number} cultivate
    */
-  cultivateMul(cultivate) { return cultivateMul((id) => this.rawEffect(id), cultivate); }
+  cultivateMul(cultivate) {
+    return cultivateMul((id) => this.rawEffect(id), cultivate);
+  }
 
   /**
    * Chess def for the default loadout, or for `loadout` `{ skillIndex, moduleId }` (DESIGN §16; resolved with
@@ -612,7 +726,8 @@ export class DataSource {
    * (loadoutRecord; not for a stand-in).
    */
   getChess(id, loadout = null) {
-    if (loadout && loadout.diy && typeof loadout.diy === 'object') return this.getDiy(id, loadout.diy, loadout.potential);
+    if (loadout && loadout.diy && typeof loadout.diy === 'object')
+      return this.getDiy(id, loadout.diy, loadout.potential);
     if (loadout && loadout.standIn === true) {
       const sd = this.getStandIn(id);
       if (sd) return sd;
@@ -676,7 +791,9 @@ export class DataSource {
       d = normalizeChess({ ...rec, chessId: id });
       const own = rec.diyProto ? POTENTIAL_DEFAULT : pot;
       d.loadout = {
-        ...resolveLoadout(rec, null), potential: own, potentialIsDefault: own === POTENTIAL_DEFAULT,
+        ...resolveLoadout(rec, null),
+        potential: own,
+        potentialIsDefault: own === POTENTIAL_DEFAULT,
         diy: { charId: rec.charId, skillIndex: rec.skill.index, uniEquipId: rec.module?.id ?? null },
       };
       d.tokenOwner = diyTokenOwner(rec.charId, rec.status);
@@ -701,7 +818,8 @@ export class DataSource {
    * than 'display'; PlayerState / the kits' skill summons read them from here).
    */
   getToken(id, ownerChessId = null, ownerLoadout = null) {
-    if (ownerChessId && ownerLoadout && ownerLoadout.diy && typeof ownerLoadout.diy === 'object') return this.getDiyToken(id, ownerChessId, ownerLoadout.diy, ownerLoadout.potential);
+    if (ownerChessId && ownerLoadout && ownerLoadout.diy && typeof ownerLoadout.diy === 'object')
+      return this.getDiyToken(id, ownerChessId, ownerLoadout.diy, ownerLoadout.potential);
     const olo = ownerChessId && ownerLoadout ? resolveLoadout(this.rawChess(ownerChessId), ownerLoadout) : null;
     const ck = id + '|' + (ownerChessId ?? '') + loadoutKey(olo);
     if (this._token.has(ck)) return this._token.get(ck);
@@ -724,12 +842,14 @@ export class DataSource {
       owner = r.variants[alt] ? alt : null;
     }
     if (r && r.variants && !owner) owner = Object.keys(r.variants)[0] ?? null;
-    let variant = r && r.variants && owner ? r.variants[owner] ?? null : null;
+    let variant = r && r.variants && owner ? (r.variants[owner] ?? null) : null;
     // the owner's potential (0.2.2): the variant's talents (and counts) at it — before the skill / module parts merge
     if (variant && olo && olo.potentialIsDefault === false) variant = atPotential(variant, olo.potential);
     if (variant && olo && !olo.isDefault) {
-      if (!olo.skillIsDefault && variant.bySkill && variant.bySkill[olo.skillIndex]) variant = { ...variant, ...variant.bySkill[olo.skillIndex] };
-      if (!olo.moduleIsDefault && variant.byModule && variant.byModule[olo.moduleId]) variant = { ...variant, ...variant.byModule[olo.moduleId] };
+      if (!olo.skillIsDefault && variant.bySkill && variant.bySkill[olo.skillIndex])
+        variant = { ...variant, ...variant.bySkill[olo.skillIndex] };
+      if (!olo.moduleIsDefault && variant.byModule && variant.byModule[olo.moduleId])
+        variant = { ...variant, ...variant.byModule[olo.moduleId] };
     }
     const d = r ? freezeDef(normalizeToken(id, r, owner, variant)) : null;
     this._token.set(ck, d);
@@ -753,13 +873,15 @@ export class DataSource {
     const ck = `${id}|diy|${owner ?? ''}|${pick?.skillIndex ?? ''}|${pick?.uniEquipId ?? ''}|p${pot}`;
     if (this._token.has(ck)) return this._token.get(ck);
     const r = this.rawToken(id);
-    let variant = r && r.variants && owner ? r.variants[owner] ?? null : null;
+    let variant = r && r.variants && owner ? (r.variants[owner] ?? null) : null;
     if (variant) variant = atPotential(variant, pot);
     if (variant) {
       const si = pick.skillIndex;
-      if (Number.isInteger(si) && variant.bySkill && variant.bySkill[si]) variant = { ...variant, ...variant.bySkill[si] };
+      if (Number.isInteger(si) && variant.bySkill && variant.bySkill[si])
+        variant = { ...variant, ...variant.bySkill[si] };
       const mid = pick.uniEquipId;
-      if (typeof mid === 'string' && variant.byModule && variant.byModule[mid]) variant = { ...variant, ...variant.byModule[mid] };
+      if (typeof mid === 'string' && variant.byModule && variant.byModule[mid])
+        variant = { ...variant, ...variant.byModule[mid] };
     }
     const d = r ? freezeDef(normalizeToken(id, r, owner, variant)) : null;
     this._token.set(ck, d);
@@ -771,7 +893,9 @@ export class DataSource {
     this._stage.set(id, d);
     return d;
   }
-  getWave(id) { return this.rawWave(id); }
+  getWave(id) {
+    return this.rawWave(id);
+  }
   chessIds() {
     const s = new Set(Object.keys(this.raw.chess));
     if (this.fallback) for (const k of this.fallback.chessIds()) s.add(k);
@@ -809,7 +933,11 @@ export function hasGeneratedData() {
  * (no fallback: server and client battles must resolve every id identically), empty before that.
  */
 export function getDefaultSource() {
-  if (!defaultSource) defaultSource = injected || !nodeLoader ? new DataSource(generatedCache ?? {}, null) : new DataSource(generatedCache ?? {}, getResearchSource());
+  if (!defaultSource)
+    defaultSource =
+      injected || !nodeLoader
+        ? new DataSource(generatedCache ?? {}, null)
+        : new DataSource(generatedCache ?? {}, getResearchSource());
   return defaultSource;
 }
 
@@ -866,7 +994,7 @@ export function withUnitLoadouts(ds, players) {
   const conflicts = new Set();
   let any = false;
   for (const p of Array.isArray(players) ? players : []) {
-    for (const u of (p && Array.isArray(p.units) ? p.units : [])) {
+    for (const u of p && Array.isArray(p.units) ? p.units : []) {
       if (!u || u.kind === 'token' || typeof u.chessId !== 'string') continue;
       const diy = u.diy && typeof u.diy === 'object' ? u.diy : null;
       const pot = u.standIn !== true && isPotential(u.potential) ? u.potential : null;
@@ -877,16 +1005,22 @@ export function withUnitLoadouts(ds, players) {
       if (pot != null) lo.potential = pot;
       const prev = map.get(u.chessId);
       if (!prev) map.set(u.chessId, lo);
-      else if (prev.skillIndex !== lo.skillIndex || prev.moduleId !== lo.moduleId || !!prev.standIn !== !!lo.standIn
-        || (prev.potential ?? null) !== (lo.potential ?? null)
-        || JSON.stringify(prev.diy ?? null) !== JSON.stringify(lo.diy ?? null)) conflicts.add(u.chessId);
+      else if (
+        prev.skillIndex !== lo.skillIndex ||
+        prev.moduleId !== lo.moduleId ||
+        !!prev.standIn !== !!lo.standIn ||
+        (prev.potential ?? null) !== (lo.potential ?? null) ||
+        JSON.stringify(prev.diy ?? null) !== JSON.stringify(lo.diy ?? null)
+      )
+        conflicts.add(u.chessId);
     }
   }
   if (!any) return ds;
   const view = Object.create(ds);
   view.getChess = (id, loadout = null) => ds.getChess(id, loadout ?? map.get(id) ?? null);
   if (typeof ds.getToken === 'function') {
-    view.getToken = (id, owner = null, ownerLoadout = null) => ds.getToken(id, owner, ownerLoadout ?? (owner != null ? map.get(owner) ?? null : null));
+    view.getToken = (id, owner = null, ownerLoadout = null) =>
+      ds.getToken(id, owner, ownerLoadout ?? (owner != null ? (map.get(owner) ?? null) : null));
   }
   view.loadoutConflicts = [...conflicts];
   return view;

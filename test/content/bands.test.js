@@ -14,7 +14,12 @@ import * as bands from '../../server/sim/content/bands.js';
 const QUIET = { warn() {}, error() {}, info() {} };
 const REG = createRegistry({ log: QUIET });
 const COVER = new Set();
-const cover = (...ids) => { for (const id of ids) { assert.ok(DATA.bands[id], id); COVER.add(id); } };
+const cover = (...ids) => {
+  for (const id of ids) {
+    assert.ok(DATA.bands[id], id);
+    COVER.add(id);
+  }
+};
 const close = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} ≠ ${b}`);
 const OK = { ok: true };
 const A = (k) => `chess_item_${k}_e_a`;
@@ -27,34 +32,65 @@ function setup({ band, mode = 'solo', humans = 1, seed = 41, bands: perPlayer = 
   h.toPrep(1);
   const m = h.m;
   for (const ps of m.players.values()) {
-    for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
-    ps.board.clear(); ps.hand.fill(null); ps.temp.fill(null); ps.offers.length = 0;
-    ps.funds = 50; ps.layers = {}; ps.pendingFunds = 0; ps.shop.freeRefreshes = 0; ps.counters = {};
-    ps.bandId = perPlayer ? perPlayer[ps.playerId] ?? null : null;
+    for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)])
+      if (p.kind === 'chess') ps.returnCopies(p);
+    ps.board.clear();
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.offers.length = 0;
+    ps.funds = 50;
+    ps.layers = {};
+    ps.pendingFunds = 0;
+    ps.shop.freeRefreshes = 0;
+    ps.counters = {};
+    ps.bandId = perPlayer ? (perPlayer[ps.playerId] ?? null) : null;
     ps.recompute();
   }
   const ps = h.ps('p_0');
   if (band) ps.bandId = band;
-  const at = (r) => { m.round = r; };
-  const roundStart = (r, who = ps) => { at(r); m.dispatch(who, 'onRoundStart', { round: r }); };
+  const at = (r) => {
+    m.round = r;
+  };
+  const roundStart = (r, who = ps) => {
+    at(r);
+    m.dispatch(who, 'onRoundStart', { round: r });
+  };
   /** The round start, then the prep start (after the round's 机变 phase: the 「进入休整期时」 effects, GitHub #851). */
-  const prepStart = (r, who = ps) => { roundStart(r, who); m.dispatch(who, 'onPrepStart', { round: r }); };
+  const prepStart = (r, who = ps) => {
+    roundStart(r, who);
+    m.dispatch(who, 'onPrepStart', { round: r });
+  };
   const prepEnd = (who = ps) => m.dispatch(who, 'onPrepEnd', { round: m.round });
   return { h, m, ps, at, roundStart, prepStart, prepEnd };
 }
 const handIds = (ps, kind) => [...ps.hand, ...ps.temp].filter((p) => p && (!kind || p.kind === kind)).map((p) => p.id);
-const plain = (pred = () => true) => Object.values(DATA.chess)
-  .filter((c) => c.visible && !c.isGolden && (c.garrisonIds || []).every((g) => DATA.garrisons[g].eventType === 'IN_BATTLE') && pred(c))
-  .map((c) => c.chessId).sort();
+const plain = (pred = () => true) =>
+  Object.values(DATA.chess)
+    .filter(
+      (c) =>
+        c.visible &&
+        !c.isGolden &&
+        (c.garrisonIds || []).every((g) => DATA.garrisons[g].eventType === 'IN_BATTLE') &&
+        pred(c),
+    )
+    .map((c) => c.chessId)
+    .sort();
 /** Chess acquired with a source (band grants use 'band' / the band key). */
 function spyGrants(ps, pred = (o) => /band/.test(String(o.source || ''))) {
   const got = [];
   const orig = ps.acquireChess.bind(ps);
-  ps.acquireChess = (id, o = {}) => { const p = orig(id, o); if (p && pred(o)) got.push(id); return p; };
+  ps.acquireChess = (id, o = {}) => {
+    const p = orig(id, o);
+    if (p && pred(o)) got.push(id);
+    return p;
+  };
   return got;
 }
 const inPool = (m, id) => m.pool.has(id) && m.pool.left(id) > 0;
-const bondPool = (m, bond, maxTier) => Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.tier <= maxTier && c.bonds.includes(bond) && inPool(m, c.chessId)).map((c) => c.chessId);
+const bondPool = (m, bond, maxTier) =>
+  Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && c.tier <= maxTier && c.bonds.includes(bond) && inPool(m, c.chessId))
+    .map((c) => c.chessId);
 /** First seed ≥ `from` whose match pool offers ≥ n chess of `bond` up to `maxTier`. */
 function seedWithBond(bond, maxTier, n, from = 40) {
   for (let s = from; s < from + 60; s++) {
@@ -63,7 +99,13 @@ function seedWithBond(bond, maxTier, n, from = 40) {
   }
   throw new Error(`no seed with ${n} ${bond}`);
 }
-const slotOf = (id) => ({ kind: 'chess', id, basePrice: DATA.chess[id].tier === 1 ? 2 : DATA.chess[id].tier <= 4 ? 3 : 4, frozen: false, sold: false });
+const slotOf = (id) => ({
+  kind: 'chess',
+  id,
+  basePrice: DATA.chess[id].tier === 1 ? 2 : DATA.chess[id].tier <= 4 ? 3 : 4,
+  frozen: false,
+  sold: false,
+});
 
 // ---------------------------------------------------------------------------------------------------------------
 // data / wiring
@@ -76,7 +118,22 @@ test('bands.js wires both parts: 28 bands with a prep handler, 10 with a battle 
   const meta = ids.filter((id) => REG.has(`band:${id}`));
   const battle = ids.filter(hasBattlePart);
   assert.equal(meta.length, 28);
-  assert.deepEqual(battle.sort(), ['band_amedic', 'band_amiya', 'band_chen', 'band_clementia', 'band_dusk', 'band_emperor', 'band_ermengard', 'band_humus', 'band_ioleta', 'band_mberry', 'band_qalaisa'].sort());
+  assert.deepEqual(
+    battle.sort(),
+    [
+      'band_amedic',
+      'band_amiya',
+      'band_chen',
+      'band_clementia',
+      'band_dusk',
+      'band_emperor',
+      'band_ermengard',
+      'band_humus',
+      'band_ioleta',
+      'band_mberry',
+      'band_qalaisa',
+    ].sort(),
+  );
   assert.ok(REG.has('global:bands_ducklord'));
   const none = ids.filter((id) => !meta.includes(id) && !battle.includes(id));
   assert.deepEqual(none.sort(), ['band_ducklord', 'band_sarkazb']);
@@ -94,29 +151,37 @@ test('starting LP = totalHp for every band (歌利亚 坚不可摧 45, 铃兰 20
 // ---------------------------------------------------------------------------------------------------------------
 // prep side
 
-test('华法琳 重点监护: prep end — for every distinct tier on the board, 1 random operator\'s bonds +2 layers (无需激活)', () => {
+test("华法琳 重点监护: prep end — for every distinct tier on the board, 1 random operator's bonds +2 layers (无需激活)", () => {
   for (let s = 0; s < 6; s++) {
     const { m, ps, prepEnd } = setup({ band: 'band_bldsk', seed: 50 + s });
     give(m, ps, 'chess_char_1_04_a', 'board', [10, 3]); // T1 阿戈尔
     give(m, ps, 'chess_char_1_09_a', 'board', [10, 4]); // T1 精准
     give(m, ps, 'chess_char_2_06_a', 'board', [10, 5]); // T2 萨尔贡
-    give(m, ps, 'chess_char_3_06_a', 'hand');            // hand: ignored
+    give(m, ps, 'chess_char_3_06_a', 'hand'); // hand: ignored
     prepEnd();
     assert.equal(ps.layers.sargonShip, 2, 'the only T2');
     assert.equal((ps.layers.egirShip || 0) + (ps.layers.preciShip || 0), 2, 'exactly one of the T1 operators');
-    assert.equal(Object.values(ps.layers).reduce((a, b) => a + b, 0), 4);
+    assert.equal(
+      Object.values(ps.layers).reduce((a, b) => a + b, 0),
+      4,
+    );
   }
   cover('band_bldsk');
 });
 
 test('杜遥夜 广交豪杰: the first 2 manual refreshes of a round show ≥ 1 <炎> operator; the 3rd is a normal refresh', () => {
   const seed = seedWithBond('yanShip', 3, 2);
-  let forced = 0, third = 0;
+  let forced = 0,
+    third = 0;
   for (let k = 0; k < 8; k++) {
     const { m, ps } = setup({ band: 'band_duyaoy', seed });
     ps.shop.level = 3;
-    const yanIn = () => ps.shop.slots.some((sl) => sl && sl.kind === 'chess' && DATA.chess[sl.id].bonds.includes('yanShip'));
-    for (let i = 0; i < k; i++) { ps.shop.freeRefreshes = 1; m.handle('p_0', { t: 'g.refresh' }); } // randomise the stream
+    const yanIn = () =>
+      ps.shop.slots.some((sl) => sl && sl.kind === 'chess' && DATA.chess[sl.id].bonds.includes('yanShip'));
+    for (let i = 0; i < k; i++) {
+      ps.shop.freeRefreshes = 1;
+      m.handle('p_0', { t: 'g.refresh' });
+    } // randomise the stream
     ps.round.refreshes = 0;
     assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), OK);
     assert.ok(yanIn(), 'refresh 1');
@@ -142,7 +207,10 @@ test('梓兰 猎头顾问: every manual refresh copies the highest-tier shop ope
     const ids = pairs.map((sl) => sl.id);
     const dup = ids.find((id, j) => ids.indexOf(id) !== j);
     assert.ok(dup, 'two identical top-tier operators');
-    assert.ok(chess.some((sl) => sl.id === dup && sl.frozen), 'one of them frozen');
+    assert.ok(
+      chess.some((sl) => sl.id === dup && sl.frozen),
+      'one of them frozen',
+    );
     assert.equal(ps.shop.frozen, false);
   }
   prepStart(9);
@@ -171,7 +239,8 @@ test('fixed-round grants: 小贾斯汀 / 昆图斯 / 马克维茨 / 变形者集
       prepStart(r);
       const got = handIds(ps).filter((x) => x === id).length - before;
       assert.equal(got, rounds.includes(r) ? 1 : 0, `${band} R${r}`);
-      ps.hand.fill(null); ps.temp.fill(null);
+      ps.hand.fill(null);
+      ps.temp.fill(null);
     }
     cover(band);
   }
@@ -213,7 +282,10 @@ test('绮良 通关奖励: every 20 funds spent ⇒ 1 random operator of tier �
   const { ps } = setup({ band: 'band_kirara', seed: 21 });
   ps.shop.level = 2;
   const grants = spyGrants(ps);
-  const spend = (n) => { ps.spend(n); ps._afterSpend(n, 'test'); };
+  const spend = (n) => {
+    ps.spend(n);
+    ps._afterSpend(n, 'test');
+  };
   spend(19);
   assert.equal(grants.length, 0);
   spend(1);
@@ -252,7 +324,11 @@ test('哈洛德 人才盲盒: from R4 every 2 rounds a <维多利亚> operator',
   ps.shop.level = 3;
   const grants = spyGrants(ps);
   const by = {};
-  for (let r = 1; r <= 9; r++) { const n = grants.length; roundStart(r); by[r] = grants.length - n; }
+  for (let r = 1; r <= 9; r++) {
+    const n = grants.length;
+    roundStart(r);
+    by[r] = grants.length - n;
+  }
   assert.deepEqual(by, { 1: 0, 2: 0, 3: 0, 4: 1, 5: 0, 6: 1, 7: 0, 8: 1, 9: 0 });
   for (const id of grants) assert.ok(DATA.chess[id].bonds.includes('victoriaShip'));
   cover('band_harold');
@@ -278,8 +354,12 @@ test('潘格尼尼 定制铳械: after 55 funds spent in total, 1 random elite <
   const { ps } = setup({ band: 'band_paganini', seed });
   ps.funds = 200;
   const grants = spyGrants(ps);
-  const spend = (n) => { ps.spend(n); ps._afterSpend(n, 'test'); };
-  spend(30); spend(24);
+  const spend = (n) => {
+    ps.spend(n);
+    ps._afterSpend(n, 'test');
+  };
+  spend(30);
+  spend(24);
   assert.equal(grants.length, 0);
   spend(1);
   assert.equal(grants.length, 1);
@@ -292,13 +372,16 @@ test('潘格尼尼 定制铳械: after 55 funds spent in total, 1 random elite <
 
 test('余 文火慢炖: R8 round start — exactly 1 active bond +36 layers, otherwise every active bond +12', () => {
   let s = setup({ band: 'band_yu' });
-  s.ps.bondCountBonus.yanShip = 20; s.ps.recompute();
+  s.ps.bondCountBonus.yanShip = 20;
+  s.ps.recompute();
   s.roundStart(7);
   assert.equal(s.ps.layers.yanShip || 0, 0);
   s.roundStart(8);
   assert.equal(s.ps.layers.yanShip, 36);
   s = setup({ band: 'band_yu' });
-  s.ps.bondCountBonus.yanShip = 20; s.ps.bondCountBonus.sargonShip = 20; s.ps.recompute();
+  s.ps.bondCountBonus.yanShip = 20;
+  s.ps.bondCountBonus.sargonShip = 20;
+  s.ps.recompute();
   s.roundStart(8);
   assert.equal(s.ps.layers.yanShip, 12);
   assert.equal(s.ps.layers.sargonShip, 12);
@@ -306,15 +389,22 @@ test('余 文火慢炖: R8 round start — exactly 1 active bond +36 layers, oth
   cover('band_yu');
 });
 
-test('余 文火慢炖 adds no layers to a bond without layers (noStack: 独行, 绝技 …) — the owner\'s decision of 2026-10-08', () => {
-  assert.deepEqual(Object.values(DATA.bonds).filter((b) => b.noStack).map((b) => b.name).sort(), ['协防干员', '独行', '绝技', '调和'].sort());
+test("余 文火慢炖 adds no layers to a bond without layers (noStack: 独行, 绝技 …) — the owner's decision of 2026-10-08", () => {
+  assert.deepEqual(
+    Object.values(DATA.bonds)
+      .filter((b) => b.noStack)
+      .map((b) => b.name)
+      .sort(),
+    ['协防干员', '独行', '绝技', '调和'].sort(),
+  );
   for (const [bonus, want] of [
-    [{ soloShip: 1 }, {}],                          // the one active bond is 独行: nothing at all
-    [{ suntShip: 5 }, {}],                          // … or 绝技
+    [{ soloShip: 1 }, {}], // the one active bond is 独行: nothing at all
+    [{ suntShip: 5 }, {}], // … or 绝技
     [{ soloShip: 1, yanShip: 20 }, { yanShip: 12 }], // two active (the sentence's count): the layered one +12, 独行 none
   ]) {
     const s = setup({ band: 'band_yu' });
-    Object.assign(s.ps.bondCountBonus, bonus); s.ps.recompute();
+    Object.assign(s.ps.bondCountBonus, bonus);
+    s.ps.recompute();
     for (const id of Object.keys(bonus)) assert.ok(s.ps.bonds[id]?.active, `${id} active`);
     s.roundStart(8);
     const got = Object.fromEntries(Object.entries(s.ps.layers).filter(([, v]) => v > 0));
@@ -333,7 +423,13 @@ test('凯瑟琳 定向投放: every shop upgrade offers 3 different shop items (
     const ids = offer.slots.map((sl) => sl.id);
     assert.equal(ids.length, 3);
     assert.equal(new Set(ids).size, 3);
-    for (const id of ids) assert.ok(offer.slots[0].kind === 'item' && !DATA.items[id].isGolden && (id === 'chess_item_5_08_e_a' || !DATA.items[id].shopExcluded), id);
+    for (const id of ids)
+      assert.ok(
+        offer.slots[0].kind === 'item' &&
+          !DATA.items[id].isGolden &&
+          (id === 'chess_item_5_08_e_a' || !DATA.items[id].shopExcluded),
+        id,
+      );
   }
   const f0 = ps.funds;
   const pick = ps.offers[0].slots[2].id;
@@ -357,12 +453,18 @@ test('坎诺特 利滚利: leftover funds are kept; ≥ 5 left ⇒ +1 at round s
   cover('band_cannot');
 });
 
-test('鸭爵 “神秘顾客”: from R5, 0–2 ground enemies in the last 40 % of every teammate\'s wave become 鸭爵 & co. worth 1 fund to the killer', () => {
+test("鸭爵 “神秘顾客”: from R5, 0–2 ground enemies in the last 40 % of every teammate's wave become 鸭爵 & co. worth 1 fund to the killer", () => {
   const p = DATA.bands.band_ducklord.buffs[0];
   const ducks = p.bbStr.enemylist.split(',');
   const normalKey = Object.values(DATA.enemies).find((e) => e.rank === 'NORMAL' && e.stats.motion === 'WALK').key;
   const flyKey = Object.values(DATA.enemies).find((e) => e.rank === 'NORMAL' && e.stats.motion === 'FLY').key;
-  const wave = () => Array.from({ length: 10 }, (_, i) => ({ time: i * 2, enemyKey: i === 8 ? flyKey : normalKey, routeIndex: 0, count: 1 }));
+  const wave = () =>
+    Array.from({ length: 10 }, (_, i) => ({
+      time: i * 2,
+      enemyKey: i === 8 ? flyKey : normalKey,
+      routeIndex: 0,
+      count: 1,
+    }));
   const { h, m } = setup({ mode: 'coop', humans: 2, seed: 4, bands: { p_1: 'band_ducklord' } });
   const p0 = h.ps('p_0');
   const counts = {};
@@ -378,12 +480,19 @@ test('鸭爵 “神秘顾客”: from R5, 0–2 ground enemies in the last 40 % 
       assert.deepEqual(d.bounty, { coins: 1, ownerPlayerId: 'p_0' });
       assert.ok(d.time >= 0.6 * 18 - 1e-9, `late part of the wave (${d.time})`);
     }
-    assert.ok(ev.spawns.some((sp) => sp.enemyKey === flyKey), 'flyers are never replaced');
+    assert.ok(
+      ev.spawns.some((sp) => sp.enemyKey === flyKey),
+      'flyers are never replaced',
+    );
   }
   assert.deepEqual(Object.keys(counts).map(Number).sort(), [0, 1, 2]);
   // before R5, in the 联防 phase (its enemies are leaks), or when nobody holds the band: nothing (the Final Assault and
   // the Hidden Core swap too: test/match/feedback1-ducklord.test.js)
-  for (const [r, kind, band] of [[4, 'normal', 'band_ducklord'], [5, 'unite', 'band_ducklord'], [5, 'normal', null]]) {
+  for (const [r, kind, band] of [
+    [4, 'normal', 'band_ducklord'],
+    [5, 'unite', 'band_ducklord'],
+    [5, 'normal', null],
+  ]) {
     h.ps('p_1').bandId = band;
     m.round = r;
     const ev = { input: p0.battleInput({ side: 'L', colOffset: 0 }), kind, round: r, spawns: wave() };
@@ -392,18 +501,39 @@ test('鸭爵 “神秘顾客”: from R5, 0–2 ground enemies in the last 40 % 
   }
   // duckReplace keeps unreplaced copies of a multi-count spec
   const ctx = { gd: m.gd, rng: Object.assign(() => 0, m.rngMeta) };
-  ctx.rng.int = () => 2; ctx.rng.shuffle = (a) => a; ctx.rng.pick = (a) => a[0];
+  ctx.rng.int = () => 2;
+  ctx.rng.shuffle = (a) => a;
+  ctx.rng.pick = (a) => a[0];
   const spawns = [{ time: 0, enemyKey: normalKey, routeIndex: 0, count: 10, interval: 1 }];
   const out = duckReplace(ctx, spawns, { ...p.bb, ...p.bbStr }, 'p_0');
   assert.equal(out.length, 2);
-  assert.equal(spawns.reduce((n, sp) => n + (sp.count || 1), 0), 10);
+  assert.equal(
+    spawns.reduce((n, sp) => n + (sp.count || 1), 0),
+    10,
+  );
   // a pair boss field (`side` + `routes`): only the enemies heading for the player's half (route end left / right of
   // the middle column), the 60–99 % share taken over that half — here the left half's enemies all come first
-  const routes = [{ motion: 'WALK', end: [1, 3] }, { motion: 'WALK', end: [1, 17] }];
-  for (const [side, route, times] of [['L', 0, [6, 7]], ['R', 1, [16, 17]], [null, 1, [12, 13]]]) {
-    const field = Array.from({ length: 20 }, (_, i) => ({ time: i, enemyKey: normalKey, routeIndex: i < 10 ? 0 : 1, count: 1 }));
+  const routes = [
+    { motion: 'WALK', end: [1, 3] },
+    { motion: 'WALK', end: [1, 17] },
+  ];
+  for (const [side, route, times] of [
+    ['L', 0, [6, 7]],
+    ['R', 1, [16, 17]],
+    [null, 1, [12, 13]],
+  ]) {
+    const field = Array.from({ length: 20 }, (_, i) => ({
+      time: i,
+      enemyKey: normalKey,
+      routeIndex: i < 10 ? 0 : 1,
+      count: 1,
+    }));
     const got = duckReplace(ctx, field, { ...p.bb, ...p.bbStr }, 'p_0', { routes, side });
-    assert.deepEqual(got.map((d) => d.time), times, `side ${side}`);
+    assert.deepEqual(
+      got.map((d) => d.time),
+      times,
+      `side ${side}`,
+    );
     for (const d of got) assert.equal(d.routeIndex, route);
     assert.equal(field.length, 20);
   }
@@ -414,7 +544,7 @@ test('铃兰 御守之力: each round start re-triggers the 获得时 effect of 
   const run = (swire, yela) => {
     const { m, ps, roundStart } = setup({ band: 'band_lisa', seed: 2 });
     give(m, ps, 'chess_char_3_03_a', 'board', swire); // 诗怀雅: <获得时> 1 盟约之币
-    give(m, ps, 'chess_char_3_20_a', 'board', yela);  // 耶拉: <获得时> 1 谢拉格不融冰
+    give(m, ps, 'chess_char_3_20_a', 'board', yela); // 耶拉: <获得时> 1 谢拉格不融冰
     roundStart(2);
     return handIds(ps, 'item');
   };
@@ -435,7 +565,10 @@ test('巫恋 替身娃娃: the first sale of a normal operator each round swaps 
   const got = handIds(ps, 'chess');
   assert.equal(got.length, 1);
   assert.ok([x, y].includes(got[0]));
-  assert.ok(ps.shop.slots.some((sl) => sl && sl.id === a && !sl.sold), 'the sold operator is now in the shop');
+  assert.ok(
+    ps.shop.slots.some((sl) => sl && sl.id === a && !sl.sold),
+    'the sold operator is now in the shop',
+  );
   const pb = give(m, ps, b, 'hand');
   assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: pb.uid }), OK);
   assert.equal(ps.funds, f0 + 1, 'second sale this round: normal');
@@ -446,7 +579,7 @@ test('巫恋 替身娃娃: the first sale of a normal operator each round swaps 
   cover('band_vodfox');
 });
 
-test('松桐 九流之缘: at even rounds\' prep start 1 random shop operator is taken for free (its slot empties)', () => {
+test("松桐 九流之缘: at even rounds' prep start 1 random shop operator is taken for free (its slot empties)", () => {
   const { ps, prepStart } = setup({ band: 'band_makiri', seed: 8 });
   const ids = plain((c) => c.tier === 1).slice(0, 3);
   for (const r of [1, 2, 3, 4]) {
@@ -467,7 +600,10 @@ test('玛恩纳 业务指标: each <卡西米尔> operator bought ⇒ +1 fund ne
   const { m, ps, at } = setup({ band: 'band_mlynar', seed });
   const kaz = bondPool(m, 'kazimierzShip', 2);
   for (let i = 0; i < 4; i++) {
-    ps.shop.slots = [slotOf(kaz[i % kaz.length]), slotOf(plain((c) => c.tier === 1 && !c.bonds.includes('kazimierzShip'))[0])];
+    ps.shop.slots = [
+      slotOf(kaz[i % kaz.length]),
+      slotOf(plain((c) => c.tier === 1 && !c.bonds.includes('kazimierzShip'))[0]),
+    ];
     assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), OK);
   }
   assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 1 }), OK);
@@ -485,7 +621,9 @@ test('贾维 团伙行动: every 6 manual refreshes ⇒ a <叙拉古> operator (
   ps.shop.level = 4;
   ps.funds = 100;
   const grants = spyGrants(ps);
-  const refresh = (n) => { for (let i = 0; i < n; i++) assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), OK); };
+  const refresh = (n) => {
+    for (let i = 0; i < n; i++) assert.deepEqual(m.handle('p_0', { t: 'g.refresh' }), OK);
+  };
   refresh(5);
   assert.equal(grants.length, 0);
   refresh(1);
@@ -499,13 +637,16 @@ test('贾维 团伙行动: every 6 manual refreshes ⇒ a <叙拉古> operator (
   cover('band_chiave');
 });
 
-test('娜仁图亚 见者有份: even rounds\' prep start — pick 1 of 2 different shop equips for free (any tier [ASSUMED])', () => {
+test("娜仁图亚 见者有份: even rounds' prep start — pick 1 of 2 different shop equips for free (any tier [ASSUMED])", () => {
   const { ps, prepStart } = setup({ band: 'band_narant', seed: 13 });
   ps.shop.level = 3;
   for (const r of [1, 2, 3, 4]) {
     ps.offers.length = 0;
     prepStart(r);
-    if (r % 2) { assert.equal(ps.offers.length, 0, `R${r}`); continue; }
+    if (r % 2) {
+      assert.equal(ps.offers.length, 0, `R${r}`);
+      continue;
+    }
     assert.equal(ps.offers.length, 1, `R${r}`);
     const ids = ps.offers[0].slots.map((sl) => sl.id);
     assert.equal(ids.length, 2);
@@ -521,83 +662,190 @@ test('娜仁图亚 见者有份: even rounds\' prep start — pick 1 of 2 differ
 
 function op(id, o = {}) {
   return chessRec({
-    id, profession: o.profession ?? 'WARRIOR', bonds: o.bonds ?? [], tier: o.tier ?? 1, golden: !!o.golden,
-    rangeGrid: o.range ?? [[0, 0], [0, 1]],
-    stats: { maxHp: 2000, atk: 500, def: 200, res: 0, aspd: 100, bat: 1, respawnTime: 20, spRecovery: 1, blockCnt: 2, ...(o.stats || {}) },
+    id,
+    profession: o.profession ?? 'WARRIOR',
+    bonds: o.bonds ?? [],
+    tier: o.tier ?? 1,
+    golden: !!o.golden,
+    rangeGrid: o.range ?? [
+      [0, 0],
+      [0, 1],
+    ],
+    stats: {
+      maxHp: 2000,
+      atk: 500,
+      def: 200,
+      res: 0,
+      aspd: 100,
+      bat: 1,
+      respawnTime: 20,
+      spRecovery: 1,
+      blockCnt: 2,
+      ...(o.stats || {}),
+    },
     skill: { spCost: 60, duration: 5, initSp: 0, ...(o.skill || {}) },
   });
 }
 const DUMMY = (key = 'e_d', o = {}) => enemyRec({ key, hp: 1e7, speed: 0, ...o });
-function fight({ band, ops = { t_op: op('t_op') }, units, foes = [], enemies = {}, bonds, players, kind, stageId, flags } = {}) {
+function fight({
+  band,
+  ops = { t_op: op('t_op') },
+  units,
+  foes = [],
+  enemies = {},
+  bonds,
+  players,
+  kind,
+  stageId,
+  flags,
+} = {}) {
   return makeBattle({
-    defs: { chess: ops, enemies: { e_d: DUMMY(), ...enemies } }, units, players, kind, stageId, flags, bandId: band, bonds,
-    enemies: foes.map(([r, c, key]) => ({ key: key ?? 'e_d', pos: [r, c] })), timeLimit: 999, autoFinish: false,
+    defs: { chess: ops, enemies: { e_d: DUMMY(), ...enemies } },
+    units,
+    players,
+    kind,
+    stageId,
+    flags,
+    bandId: band,
+    bonds,
+    enemies: foes.map(([r, c, key]) => ({ key: key ?? 'e_d', pos: [r, c] })),
+    timeLimit: 999,
+    autoFinish: false,
   });
 }
 const active = (...ids) => Object.fromEntries(ids.map((id) => [id, { count: 3, active: true, tier: 1, layers: 0 }]));
 const foe = (h, i = 0) => h.b.enemies.filter((e) => e.alive)[i];
-function forceRng(h, v) { const orig = h.b.rng; h.b.rng = Object.assign(() => v, orig); }
+function forceRng(h, v) {
+  const orig = h.b.rng;
+  h.b.rng = Object.assign(() => v, orig);
+}
 
 test('阿米娅 众志合一: 3 / 4 / ≥ 5 active bonds ⇒ every operator ATK and HP ×1.2 / ×1.3 / ×1.4', () => {
   const ALL = ['yanShip', 'sargonShip', 'victoriaShip', 'kjeragShip', 'lateranoShip', 'egirShip'];
-  for (const [n, mul] of [[2, 1], [3, 1.2], [4, 1.3], [5, 1.4], [6, 1.4]]) {
-    const h = fight({ band: 'band_amiya', bonds: active(...ALL.slice(0, n)), units: [{ chessId: 't_op', row: 10, col: 4 }] });
+  for (const [n, mul] of [
+    [2, 1],
+    [3, 1.2],
+    [4, 1.3],
+    [5, 1.4],
+    [6, 1.4],
+  ]) {
+    const h = fight({
+      band: 'band_amiya',
+      bonds: active(...ALL.slice(0, n)),
+      units: [{ chessId: 't_op', row: 10, col: 4 }],
+    });
     h.step(1);
     const u = h.unit('t_op');
     close(u.s.atk, 500 * mul, `${n} bonds ATK`);
     close(u.s.maxHp, 2000 * mul, `${n} bonds HP`);
     close(u.hp, u.s.maxHp, 'deployed at full HP');
   }
-  const inactive = fight({ band: 'band_amiya', bonds: { ...active('yanShip', 'sargonShip'), victoriaShip: { count: 1, active: false, tier: 0, layers: 50 } }, units: [{ chessId: 't_op', row: 10, col: 4 }] });
+  const inactive = fight({
+    band: 'band_amiya',
+    bonds: { ...active('yanShip', 'sargonShip'), victoriaShip: { count: 1, active: false, tier: 0, layers: 50 } },
+    units: [{ chessId: 't_op', row: 10, col: 4 }],
+  });
   inactive.step(1);
   close(inactive.unit('t_op').s.atk, 500, 'inactive bonds do not count');
   cover('band_amiya');
 });
 
-test('埃芒加德 命结之秘: the first 3 knock-downs of the battle revive at full HP (after the operators\' own revive items) — a knock-out and a free redeploy', () => {
+test("埃芒加德 命结之秘: the first 3 knock-downs of the battle revive at full HP (after the operators' own revive items) — a knock-out and a free redeploy", () => {
   const ops = { t_op: op('t_op'), t_b: op('t_b') };
-  const h = fight({ band: 'band_ermengard', ops, units: [{ chessId: 't_op', row: 10, col: 4, items: [A('4_12')] }, { chessId: 't_b', row: 11, col: 4 }], foes: [[10, 9]] });
+  const h = fight({
+    band: 'band_ermengard',
+    ops,
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [A('4_12')] },
+      { chessId: 't_b', row: 11, col: 4 },
+    ],
+    foes: [[10, 9]],
+  });
   const log = [];
   h.b.on('death', (c) => log.push(['death', c.unit.defId, c.revivedBy ?? null]), { priority: -1000 });
-  h.b.on('deploy', (c) => { if (!c.initial && c.unit.side === 'ally') log.push(['deploy', c.unit.defId]); }, { priority: -1000 });
+  h.b.on(
+    'deploy',
+    (c) => {
+      if (!c.initial && c.unit.side === 'ally') log.push(['deploy', c.unit.defId]);
+    },
+    { priority: -1000 },
+  );
   h.step(1);
   const [a, b] = [h.unit('t_op'), h.unit('t_b')];
   const kill = (u) => h.b.dealDamage(foe(h), u, { amount: 1e6, type: 'true' });
   kill(a); // M3茧甲 first
   assert.ok(a.alive);
-  kill(a); kill(b); kill(b); // band revives 1, 2, 3
+  kill(a);
+  kill(b);
+  kill(b); // band revives 1, 2, 3
   assert.ok(a.alive && b.alive);
   close(b.hp, 2000, 'full HP');
   // PRTS 备注 "“复活”的实现方式为：受益者因移动之外的原因退场时下次部署的再部署时间和费用归零": each revive is a knock-out
   // (death hooks — 被击倒时 effects) and an immediate free redeploy where it lies (deploy hooks — 部署时 effects)
-  assert.deepEqual(log.filter((x) => x[0] === 'death').map((x) => x.slice(1)), [['t_op', 'item'], ['t_op', 'band'], ['t_b', 'band'], ['t_b', 'band']]);
-  assert.deepEqual(log.filter((x) => x[0] === 'deploy').map((x) => x[1]), ['t_op', 't_op', 't_b', 't_b'], 'each knock-out redeployed at once');
+  assert.deepEqual(
+    log.filter((x) => x[0] === 'death').map((x) => x.slice(1)),
+    [
+      ['t_op', 'item'],
+      ['t_op', 'band'],
+      ['t_b', 'band'],
+      ['t_b', 'band'],
+    ],
+  );
+  assert.deepEqual(
+    log.filter((x) => x[0] === 'deploy').map((x) => x[1]),
+    ['t_op', 't_op', 't_b', 't_b'],
+    'each knock-out redeployed at once',
+  );
   kill(a);
   assert.equal(a.alive, false, '4th knock-down of the band: dies');
-  assert.ok(PRIO_BAND_REVIVE < PRIO_RESPAWN, 'the band after the item revive (both death hooks, after every fatal saver)');
+  assert.ok(
+    PRIO_BAND_REVIVE < PRIO_RESPAWN,
+    'the band after the item revive (both death hooks, after every fatal saver)',
+  );
   cover('band_ermengard');
 });
 
 test('克莱门莎 崇高牺牲: a <阿戈尔> operator knocked down ⇒ +its tier <阿戈尔> layers (requires activation; none in 联防/boss)', () => {
   const ops = { t_eg: op('t_eg', { bonds: ['egirShip'], tier: 3 }), t_x: op('t_x', { bonds: ['yanShip'], tier: 5 }) };
-  const h = fight({ band: 'band_clementia', bonds: active('egirShip'), ops, units: [{ chessId: 't_eg', row: 10, col: 4 }, { chessId: 't_x', row: 11, col: 4 }], foes: [[10, 9]] });
+  const h = fight({
+    band: 'band_clementia',
+    bonds: active('egirShip'),
+    ops,
+    units: [
+      { chessId: 't_eg', row: 10, col: 4 },
+      { chessId: 't_x', row: 11, col: 4 },
+    ],
+    foes: [[10, 9]],
+  });
   h.step(1);
   h.b.dealDamage(foe(h), h.unit('t_eg'), { amount: 1e6, type: 'true' });
   h.b.dealDamage(foe(h), h.unit('t_x'), { amount: 1e6, type: 'true' });
   h.b.retreat(h.unit('t_eg')); // not knocked down: nothing (already dead anyway)
   assert.deepEqual(h.b.result().perPlayer.p1.layerGains, { egirShip: 3 });
-  const u = fight({ band: 'band_clementia', bonds: active('egirShip'), kind: 'unite', ops, units: [{ chessId: 't_eg', row: 10, col: 4 }], foes: [[10, 9]] });
+  const u = fight({
+    band: 'band_clementia',
+    bonds: active('egirShip'),
+    kind: 'unite',
+    ops,
+    units: [{ chessId: 't_eg', row: 10, col: 4 }],
+    foes: [[10, 9]],
+  });
   u.step(1);
   u.b.dealDamage(foe(u), u.unit('t_eg'), { amount: 1e6, type: 'true' });
   assert.deepEqual(u.b.result().perPlayer.p1.layerGains, {});
-  const inactive = fight({ band: 'band_clementia', ops, units: [{ chessId: 't_eg', row: 10, col: 4 }], foes: [[10, 9]] });
+  const inactive = fight({
+    band: 'band_clementia',
+    ops,
+    units: [{ chessId: 't_eg', row: 10, col: 4 }],
+    foes: [[10, 9]],
+  });
   inactive.step();
   inactive.b.dealDamage(foe(inactive), inactive.unit('t_eg'), { amount: 1e6, type: 'true' });
   assert.deepEqual(inactive.b.result().perPlayer.p1.layerGains, {}, 'an inactive 阿戈尔 bond gains no layers');
   cover('band_clementia');
 });
 
-test('大帝 加急调派: every deployment halves the operator\'s next redeploy time (cumulative)', () => {
+test("大帝 加急调派: every deployment halves the operator's next redeploy time (cumulative)", () => {
   const h = fight({ band: 'band_emperor', units: [{ chessId: 't_op', row: 10, col: 4 }] });
   h.step(1);
   const u = h.unit('t_op');
@@ -627,23 +875,49 @@ test('大帝 加急调派 stacks without a cap: the 21st and 22nd deployments st
 
 test('桑葚 药枚实验: the units on the right-most column get a 25 % chance per attack of 1 shield layer (max 1)', () => {
   const ops = { t_op: op('t_op'), t_b: op('t_b') };
-  for (const [v, want] of [[0.24, 1], [0.26, 0]]) {
-    const h = fight({ band: 'band_mberry', ops, units: [{ chessId: 't_op', row: 10, col: 7 }, { chessId: 't_b', row: 11, col: 5 }], foes: [[10, 8], [11, 6]] });
+  for (const [v, want] of [
+    [0.24, 1],
+    [0.26, 0],
+  ]) {
+    const h = fight({
+      band: 'band_mberry',
+      ops,
+      units: [
+        { chessId: 't_op', row: 10, col: 7 },
+        { chessId: 't_b', row: 11, col: 5 },
+      ],
+      foes: [
+        [10, 8],
+        [11, 6],
+      ],
+    });
     forceRng(h, v);
     h.run(3.1);
-    const sh = (u) => { const b = u.findBuff('band:band_mberry:shield'); return b ? b.shieldHits : 0; };
+    const sh = (u) => {
+      const b = u.findBuff('band:band_mberry:shield');
+      return b ? b.shieldHits : 0;
+    };
     assert.equal(sh(h.unit('t_op')), want, `right-most, rng ${v}`);
     assert.equal(sh(h.unit('t_b')), 0, 'not right-most');
   }
   cover('band_mberry');
 });
 
-test('休谟斯 回收利用: a ground operator\'s skill end gives a random operator on its 4 neighbouring tiles 3 SP', () => {
+test("休谟斯 回收利用: a ground operator's skill end gives a random operator on its 4 neighbouring tiles 3 SP", () => {
   const ops = { t_op: op('t_op'), t_n: op('t_n'), t_far: op('t_far') };
-  const h = fight({ band: 'band_humus', ops, units: [{ chessId: 't_op', row: 10, col: 4 }, { chessId: 't_n', row: 11, col: 4 }, { chessId: 't_far', row: 12, col: 7 }] });
+  const h = fight({
+    band: 'band_humus',
+    ops,
+    units: [
+      { chessId: 't_op', row: 10, col: 4 },
+      { chessId: 't_n', row: 11, col: 4 },
+      { chessId: 't_far', row: 12, col: 7 },
+    ],
+  });
   h.step(1);
   const [u, n, far] = [h.unit('t_op'), h.unit('t_n'), h.unit('t_far')];
-  const n0 = n.skill.sp, f0 = far.skill.sp;
+  const n0 = n.skill.sp,
+    f0 = far.skill.sp;
   u.skill.activate('test', { free: true });
   u.skill.end('test');
   close(n.skill.sp - n0, 3, 'neighbour +3');
@@ -653,7 +927,16 @@ test('休谟斯 回收利用: a ground operator\'s skill end gives a random oper
 
 test('卡莱莎 食腐之蝶: an operator knocked down ⇒ the others on the field ATK +20 % per knock-down (additive, max +200 %), lost when they fall', () => {
   const ops = { t_a: op('t_a'), t_b: op('t_b'), t_c: op('t_c') };
-  const h = fight({ band: 'band_qalaisa', ops, units: [{ chessId: 't_a', row: 10, col: 4 }, { chessId: 't_b', row: 11, col: 4 }, { chessId: 't_c', row: 12, col: 4 }], foes: [[10, 9]] });
+  const h = fight({
+    band: 'band_qalaisa',
+    ops,
+    units: [
+      { chessId: 't_a', row: 10, col: 4 },
+      { chessId: 't_b', row: 11, col: 4 },
+      { chessId: 't_c', row: 12, col: 4 },
+    ],
+    foes: [[10, 9]],
+  });
   h.step(1);
   const [a, b, c] = [h.unit('t_a'), h.unit('t_b'), h.unit('t_c')];
   const kill = (u) => h.b.dealDamage(foe(h), u, { amount: 1e6, type: 'true' });
@@ -663,35 +946,71 @@ test('卡莱莎 食腐之蝶: an operator knocked down ⇒ the others on the fie
   close(c.s.atk, 700, '+40 %');
   h.runUntil(() => a.alive, 30); // a redeploys: its bonus was lost when it fell
   close(a.s.atk, 500);
-  for (let i = 0; i < 12; i++) { kill(a); h.runUntil(() => a.alive, 30); }
+  for (let i = 0; i < 12; i++) {
+    kill(a);
+    h.runUntil(() => a.alive, 30);
+  }
   close(c.s.atk, 500 * 3, 'max +200 %');
   cover('band_qalaisa');
 });
 
-test('陈 以己之长: the player\'s operators deal physical / arts damage as 弱点伤害', () => {
-  const h = fight({ band: 'band_chen', units: [{ chessId: 't_op', row: 10, col: 3 }], foes: [[10, 9, 'e_def']], enemies: { e_def: DUMMY('e_def', { def: 900 }) } });
+test("陈 以己之长: the player's operators deal physical / arts damage as 弱点伤害", () => {
+  const h = fight({
+    band: 'band_chen',
+    units: [{ chessId: 't_op', row: 10, col: 3 }],
+    foes: [[10, 9, 'e_def']],
+    enemies: { e_def: DUMMY('e_def', { def: 900 }) },
+  });
   h.step(1);
   close(h.b.dealDamage(h.unit('t_op'), foe(h), { amount: 1000, type: 'phys', canDodge: false }), 1000, 'phys → arts');
-  const p = fight({ units: [{ chessId: 't_op', row: 10, col: 3 }], foes: [[10, 9, 'e_def']], enemies: { e_def: DUMMY('e_def', { def: 900 }) } });
+  const p = fight({
+    units: [{ chessId: 't_op', row: 10, col: 3 }],
+    foes: [[10, 9, 'e_def']],
+    enemies: { e_def: DUMMY('e_def', { def: 900 }) },
+  });
   p.step(1);
-  close(p.b.dealDamage(p.unit('t_op'), foe(p), { amount: 1000, type: 'phys', canDodge: false }), 100, 'without the band');
+  close(
+    p.b.dealDamage(p.unit('t_op'), foe(p), { amount: 1000, type: 'phys', canDodge: false }),
+    100,
+    'without the band',
+  );
   cover('band_chen');
 });
 
 test('夕 墨色真颜: operators with a same-name partner on the field ATK +30 %', () => {
   const ops = { t_op: op('t_op'), t_b: op('t_b') };
-  const h = fight({ band: 'band_dusk', ops, units: [{ chessId: 't_op', row: 10, col: 4 }, { chessId: 't_op', row: 11, col: 4 }, { chessId: 't_b', row: 12, col: 4 }] });
+  const h = fight({
+    band: 'band_dusk',
+    ops,
+    units: [
+      { chessId: 't_op', row: 10, col: 4 },
+      { chessId: 't_op', row: 11, col: 4 },
+      { chessId: 't_b', row: 12, col: 4 },
+    ],
+  });
   h.step(1);
   const [x, y, z] = [h.unit(1), h.unit(2), h.unit(3)];
-  close(x.s.atk, 650); close(y.s.atk, 650);
+  close(x.s.atk, 650);
+  close(y.s.atk, 650);
   close(z.s.atk, 500, 'single');
 });
 
 test('伊奥莱塔 统御号令: n elite operators on the field ⇒ each elite ATK and HP ×(1 + 0.1 n)', () => {
   const ops = { t_e1_b: op('t_e1_b', { golden: true }), t_e2_b: op('t_e2_b', { golden: true }), t_n: op('t_n') };
-  const h = fight({ band: 'band_ioleta', ops, units: [{ chessId: 't_e1_b', row: 10, col: 4 }, { chessId: 't_e2_b', row: 11, col: 4 }, { chessId: 't_n', row: 12, col: 4 }] });
+  const h = fight({
+    band: 'band_ioleta',
+    ops,
+    units: [
+      { chessId: 't_e1_b', row: 10, col: 4 },
+      { chessId: 't_e2_b', row: 11, col: 4 },
+      { chessId: 't_n', row: 12, col: 4 },
+    ],
+  });
   h.step(1);
-  for (const id of ['t_e1_b', 't_e2_b']) { close(h.unit(id).s.atk, 600, id); close(h.unit(id).s.maxHp, 2400, id); }
+  for (const id of ['t_e1_b', 't_e2_b']) {
+    close(h.unit(id).s.atk, 600, id);
+    close(h.unit(id).s.maxHp, 2400, id);
+  }
   close(h.unit('t_n').s.atk, 500, 'normal operators unchanged');
   checkInvariants(h.b);
   cover('band_ioleta');
@@ -703,16 +1022,30 @@ test('Touch 外勤医疗: every player of a match with the band gets 预备干�
   assert.deepEqual(amedicCharsFor(2), ['char_613_acmedc']);
   const ops = { t_e1_b: op('t_e1_b', { golden: true }), t_e2_b: op('t_e2_b', { golden: true }), t_n: op('t_n') };
   const run = (unitsIds, { band = 'band_amedic', matchBands = null } = {}) => {
-    const players = [{ playerId: 'p1', seat: 0, side: 'L', colOffset: 0, bonds: {}, bandId: band, playerEffects: [],
-      units: unitsIds.map((id, i) => ({ uid: i + 1, kind: 'chess', chessId: id, row: 10 + i, col: 5 })),
-      contentInfo: matchBands ? { matchBands } : undefined }];
+    const players = [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        bonds: {},
+        bandId: band,
+        playerEffects: [],
+        units: unitsIds.map((id, i) => ({ uid: i + 1, kind: 'chess', chessId: id, row: 10 + i, col: 5 })),
+        contentInfo: matchBands ? { matchBands } : undefined,
+      },
+    ];
     const h = fight({ ops, players, stageId: 'act2autochess_m01' });
     h.step(1);
     return h.b.allyUnits.filter((u) => u.kind === 'token' && u.alive).map((u) => [u.defId, u.tileR, u.tileC]);
   };
   assert.deepEqual(run(['t_n', 't_e1_b']), [['char_605_cmedic', 10, 2]]);
   assert.deepEqual(run(['t_e1_b', 't_e2_b']), [['char_613_acmedc', 10, 2]]);
-  assert.deepEqual(run(['t_n'], { band: null, matchBands: ['band_bldsk', 'band_amedic'] }), [['char_605_cmedic', 10, 2]], 'a teammate holds it');
+  assert.deepEqual(
+    run(['t_n'], { band: null, matchBands: ['band_bldsk', 'band_amedic'] }),
+    [['char_605_cmedic', 10, 2]],
+    'a teammate holds it',
+  );
   assert.deepEqual(run(['t_n'], { band: null }), [], 'nobody holds it');
   cover('band_amedic');
 });
@@ -720,24 +1053,50 @@ test('Touch 外勤医疗: every player of a match with the band gets 预备干�
 test('外勤医疗: 预备干员-医疗 and Touch keep preplaced targeting order against a flying 守墓石像', () => {
   const defs = {
     harold: chessRec({ id: 'harold', profession: 'TANK', skill: null, stats: { atk: 0, maxHp: 1e7, blockCnt: 0 } }),
-    elite1: chessRec({ id: 'elite1', golden: true, profession: 'TANK', skill: null, stats: { atk: 0, maxHp: 1e7, blockCnt: 0 } }),
-    elite2: chessRec({ id: 'elite2', golden: true, profession: 'TANK', skill: null, stats: { atk: 0, maxHp: 1e7, blockCnt: 0 } }),
+    elite1: chessRec({
+      id: 'elite1',
+      golden: true,
+      profession: 'TANK',
+      skill: null,
+      stats: { atk: 0, maxHp: 1e7, blockCnt: 0 },
+    }),
+    elite2: chessRec({
+      id: 'elite2',
+      golden: true,
+      profession: 'TANK',
+      skill: null,
+      stats: { atk: 0, maxHp: 1e7, blockCnt: 0 },
+    }),
   };
-  for (const [eliteCount, mapCharId] of [[1, 'char_605_cmedic'], [2, 'char_613_acmedc']]) {
+  for (const [eliteCount, mapCharId] of [
+    [1, 'char_605_cmedic'],
+    [2, 'char_613_acmedc'],
+  ]) {
     const h = makeBattle({
-      stageId: 'act2autochess_m01', bandId: 'band_amedic', autoFinish: false, timeLimit: 100,
-      defs: { chess: defs }, units: [
+      stageId: 'act2autochess_m01',
+      bandId: 'band_amedic',
+      autoFinish: false,
+      timeLimit: 100,
+      defs: { chess: defs },
+      units: [
         { chessId: 'harold', row: 11, col: 3 },
         { chessId: 'elite1', row: 12, col: 8 },
         ...(eliteCount === 2 ? [{ chessId: 'elite2', row: 9, col: 8 }] : []),
       ],
     });
     h.step();
-    const medic = h.unit(mapCharId), harold = h.unit('harold');
+    const medic = h.unit(mapCharId),
+      harold = h.unit('harold');
     const ops = h.allies().filter((u) => u.kind === 'op');
     assert.ok(medic?.alive && harold?.alive, mapCharId);
-    assert.ok(ops.every((u) => medic.deploySeq > u.deploySeq), 'battleStart creates the map character after initial deployment');
-    assert.ok(ops.every((u) => medic.aggroSeq < u.aggroSeq), 'its targeting order precedes every initial operator');
+    assert.ok(
+      ops.every((u) => medic.deploySeq > u.deploySeq),
+      'battleStart creates the map character after initial deployment',
+    );
+    assert.ok(
+      ops.every((u) => medic.aggroSeq < u.aggroSeq),
+      'its targeting order precedes every initial operator',
+    );
     assert.equal(medic.s.taunt, harold.s.taunt, 'the two targets have equal taunt');
 
     const gargoyle = h.spawn('enemy_1172_dugago', { pos: [10, 3], routeIndex: 0, mods: { speedMul: 0 } });
@@ -748,14 +1107,21 @@ test('外勤医疗: 预备干员-医疗 and Touch keep preplaced targeting order
     h.b.on('enemyAttackStart', ({ enemy, targets }) => {
       if (enemy === gargoyle && gargoyle.motion === 'FLY') attacks.push({ target: targets[0], x: enemy.x, y: enemy.y });
     });
-    assert.ok(h.runUntil(() => attacks.length > 0, 20), 'flying gargoyle starts an attack');
+    assert.ok(
+      h.runUntil(() => attacks.length > 0, 20),
+      'flying gargoyle starts an attack',
+    );
     const { target, x, y } = attacks[0];
     const reach = gargoyle.base.rangeRadius + 0.25;
-    for (const u of [harold, medic]) assert.ok((u.x - x) ** 2 + (u.y - y) ** 2 <= reach ** 2, `${u.defId} is in range at target lock`);
+    for (const u of [harold, medic])
+      assert.ok((u.x - x) ** 2 + (u.y - y) ** 2 <= reach ** 2, `${u.defId} is in range at target lock`);
     assert.equal(gargoyle.blockedBy, null);
     assert.equal(target, harold, `${mapCharId}: the later ordinary operator is selected`);
     h.b.addBuff(medic, { key: 'test:taunt', mods: { taunt: 1 }, persist: true });
-    assert.ok(h.runUntil(() => attacks.length > 1, 20), 'gargoyle starts another attack');
+    assert.ok(
+      h.runUntil(() => attacks.length > 1, 20),
+      'gargoyle starts another attack',
+    );
     assert.equal(attacks[1].target, medic, 'higher taunt still takes precedence over deployment order');
     checkInvariants(h.b);
   }
@@ -764,18 +1130,45 @@ test('外勤医疗: 预备干员-医疗 and Touch keep preplaced targeting order
 test('外勤医疗: 联防右侧 Touch retains its prepared targeting order', () => {
   const defs = {
     harold: chessRec({ id: 'harold', profession: 'TANK', skill: null, stats: { atk: 0, maxHp: 1e7, blockCnt: 0 } }),
-    elite1: chessRec({ id: 'elite1', golden: true, profession: 'TANK', skill: null, stats: { atk: 0, maxHp: 1e7, blockCnt: 0 } }),
-    elite2: chessRec({ id: 'elite2', golden: true, profession: 'TANK', skill: null, stats: { atk: 0, maxHp: 1e7, blockCnt: 0 } }),
+    elite1: chessRec({
+      id: 'elite1',
+      golden: true,
+      profession: 'TANK',
+      skill: null,
+      stats: { atk: 0, maxHp: 1e7, blockCnt: 0 },
+    }),
+    elite2: chessRec({
+      id: 'elite2',
+      golden: true,
+      profession: 'TANK',
+      skill: null,
+      stats: { atk: 0, maxHp: 1e7, blockCnt: 0 },
+    }),
   };
   const players = [
     { playerId: 'L', seat: 0, side: 'L', colOffset: 0, bandId: 'band_amedic', bonds: {}, playerEffects: [], units: [] },
-    { playerId: 'R', seat: 1, side: 'R', colOffset: 8, bandId: 'band_amedic', bonds: {}, playerEffects: [], units: [
-      { uid: 1, kind: 'chess', chessId: 'harold', row: 11, col: 3 },
-      { uid: 2, kind: 'chess', chessId: 'elite1', row: 12, col: 8 },
-      { uid: 3, kind: 'chess', chessId: 'elite2', row: 9, col: 8 },
-    ] },
+    {
+      playerId: 'R',
+      seat: 1,
+      side: 'R',
+      colOffset: 8,
+      bandId: 'band_amedic',
+      bonds: {},
+      playerEffects: [],
+      units: [
+        { uid: 1, kind: 'chess', chessId: 'harold', row: 11, col: 3 },
+        { uid: 2, kind: 'chess', chessId: 'elite1', row: 12, col: 8 },
+        { uid: 3, kind: 'chess', chessId: 'elite2', row: 9, col: 8 },
+      ],
+    },
   ];
-  const h = makeBattle({ kind: 'unite', stageId: 'act2autochess_m01', players, defs: { chess: defs }, autoFinish: false });
+  const h = makeBattle({
+    kind: 'unite',
+    stageId: 'act2autochess_m01',
+    players,
+    defs: { chess: defs },
+    autoFinish: false,
+  });
   h.step();
   const leftMedic = h.allies().find((u) => u.ownerId === 'L' && u.defId === 'char_605_cmedic');
   const rightTouch = h.allies().find((u) => u.ownerId === 'R' && u.defId === 'char_613_acmedc');
@@ -804,7 +1197,9 @@ test('外勤医疗: 联防右侧 Touch retains its prepared targeting order', ()
 
 test('coverage: every band is exercised by a test above', () => {
   cover('band_dusk'); // 夕: 画卷 grant (fixed-round test) + 墨色真颜 (battle test)
-  const missing = Object.keys(DATA.bands).filter((id) => !COVER.has(id)).sort();
+  const missing = Object.keys(DATA.bands)
+    .filter((id) => !COVER.has(id))
+    .sort();
   assert.deepEqual(missing, []);
 });
 

@@ -27,24 +27,24 @@ maxBytes, failureLimit, backoffMs, reserveMs, reserveScale }, ... })` overrides 
 numeric fields use the defaults below. The bearer token is read only from `SP_EXTERNAL_AI_TOKEN`.
 Configuration is validated before server startup; an invalid configuration fails without printing credentials.
 
-| Variable | Meaning / default / bounds |
-|---|---|
-| `SP_BOT_STRATEGY` | `external` to enable; unset / empty selects `legacy` |
-| `SP_BOT_STRATEGY_SEATS` | Optional per-seat strategies, `seat:id,…` (e.g. `1:external`); enables external for the listed seats only ([strategy guide](BOT_STRATEGIES.md#per-seat-selection)) |
-| `SP_EXTERNAL_AI_TRANSPORT` | Required: `http` or `stdio` |
-| `SP_EXTERNAL_AI_URL` | HTTP(S) endpoint; no URL credentials or fragment |
-| `SP_EXTERNAL_AI_TOKEN` | Optional HTTP bearer token; environment only |
-| `SP_EXTERNAL_AI_COMMAND` | Required for stdio: JSON argv array, no shell; 1–64 nonempty strings, each ≤4096 characters |
-| `SP_EXTERNAL_AI_SEATS` | Optional comma-separated seat indices, 0–3; omitted means all bot-controlled seats |
-| `SP_EXTERNAL_AI_TIMEOUT_MS` | 1000; integer 1–300000, both request timeout and total decision budget |
-| `SP_EXTERNAL_AI_MANUAL_WAIT` | `1` (dev manual seats, direct mode): unlimited waits in untimed solo windows; timed windows (co-op, timed solo versions) get the whole remaining window and the built-in bot never plays the seat (§37.30); default off |
-| `SP_EXTERNAL_AI_MAX_INTENTS` | 64; integer 1–256, cumulative across replies in one decision |
-| `SP_EXTERNAL_AI_MAX_BYTES` | 65536; integer 1–1048576, raw response bytes / stdio line, excluding newline |
-| `SP_EXTERNAL_AI_FAILURES` | 3; integer 1–20 consecutive failed decisions before match-long fallback (plan mode: protocol/transport errors only) |
-| `SP_EXTERNAL_AI_BACKOFF_MS` | 1000; integer 1–60000 before the next demand can restart a failed stdio child |
-| `SP_EXTERNAL_AI_RESERVE_MS` | Plan mode, timed windows (§37.72): unset uses the per-round reserve described under budgets below; an integer 0–120000 replaces it with one value for every prep and turn. Never more than half of what is left |
-| `SP_EXTERNAL_AI_RESERVE_SCALE` | Plan mode: 1; a number 0–10 that multiplies that reserve (a slower machine, or a bench whose timers are scaled) |
-| `SP_EXTERNAL_AI_TEAM` | Plan mode, co-op (§37.84): on; `0` switches the shared plans off (`digest.team`), for a paired comparison |
+| Variable                       | Meaning / default / bounds                                                                                                                                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SP_BOT_STRATEGY`              | `external` to enable; unset / empty selects `legacy`                                                                                                                                                                    |
+| `SP_BOT_STRATEGY_SEATS`        | Optional per-seat strategies, `seat:id,…` (e.g. `1:external`); enables external for the listed seats only ([strategy guide](BOT_STRATEGIES.md#per-seat-selection))                                                      |
+| `SP_EXTERNAL_AI_TRANSPORT`     | Required: `http` or `stdio`                                                                                                                                                                                             |
+| `SP_EXTERNAL_AI_URL`           | HTTP(S) endpoint; no URL credentials or fragment                                                                                                                                                                        |
+| `SP_EXTERNAL_AI_TOKEN`         | Optional HTTP bearer token; environment only                                                                                                                                                                            |
+| `SP_EXTERNAL_AI_COMMAND`       | Required for stdio: JSON argv array, no shell; 1–64 nonempty strings, each ≤4096 characters                                                                                                                             |
+| `SP_EXTERNAL_AI_SEATS`         | Optional comma-separated seat indices, 0–3; omitted means all bot-controlled seats                                                                                                                                      |
+| `SP_EXTERNAL_AI_TIMEOUT_MS`    | 1000; integer 1–300000, both request timeout and total decision budget                                                                                                                                                  |
+| `SP_EXTERNAL_AI_MANUAL_WAIT`   | `1` (dev manual seats, direct mode): unlimited waits in untimed solo windows; timed windows (co-op, timed solo versions) get the whole remaining window and the built-in bot never plays the seat (§37.30); default off |
+| `SP_EXTERNAL_AI_MAX_INTENTS`   | 64; integer 1–256, cumulative across replies in one decision                                                                                                                                                            |
+| `SP_EXTERNAL_AI_MAX_BYTES`     | 65536; integer 1–1048576, raw response bytes / stdio line, excluding newline                                                                                                                                            |
+| `SP_EXTERNAL_AI_FAILURES`      | 3; integer 1–20 consecutive failed decisions before match-long fallback (plan mode: protocol/transport errors only)                                                                                                     |
+| `SP_EXTERNAL_AI_BACKOFF_MS`    | 1000; integer 1–60000 before the next demand can restart a failed stdio child                                                                                                                                           |
+| `SP_EXTERNAL_AI_RESERVE_MS`    | Plan mode, timed windows (§37.72): unset uses the per-round reserve described under budgets below; an integer 0–120000 replaces it with one value for every prep and turn. Never more than half of what is left         |
+| `SP_EXTERNAL_AI_RESERVE_SCALE` | Plan mode: 1; a number 0–10 that multiplies that reserve (a slower machine, or a bench whose timers are scaled)                                                                                                         |
+| `SP_EXTERNAL_AI_TEAM`          | Plan mode, co-op (§37.84): on; `0` switches the shared plans off (`digest.team`), for a paired comparison                                                                                                               |
 
 Seat selection applies to AI teammates, opponent seats in modes that use them, and humans under AI takeover.
 Unselected seats use `legacy`. With `SP_BOT_STRATEGY_SEATS=1:external` (default strategy left unset or local),
@@ -211,12 +211,12 @@ Intent objects use [shared/protocol.js](../shared/protocol.js), including option
 `validateC2S`, then the same `_handleSeatIntent` / `_handle` path as `Match.handle`. Bot-seat authorization is
 internal to the adapter: network clients still cannot call `handle` for a bot.
 
-| Decision | Allowed action kinds | Completion |
-|---|---|---|
-| `band` | `g.band`, `g.bandSkip`, `g.bandFocus` | Accepted band or skip ending this turn |
-| `card` | `g.choice` | Accepted common draft pick |
-| `offer` | `g.offer`, `g.offerRefresh` | Accepted pick in this window |
-| `prep` | `g.buy`, `g.sell`, `g.move`, `g.refresh`, `g.freeze`, `g.levelUp`, `g.equip`, `g.unequip`, `g.art`, `g.destroy`, `g.reward`, `g.choice`, `g.ready`, `g.offer`, `g.offerRefresh` | Accepted `g.ready { ready:true }` |
+| Decision | Allowed action kinds                                                                                                                                                            | Completion                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `band`   | `g.band`, `g.bandSkip`, `g.bandFocus`                                                                                                                                           | Accepted band or skip ending this turn |
+| `card`   | `g.choice`                                                                                                                                                                      | Accepted common draft pick             |
+| `offer`  | `g.offer`, `g.offerRefresh`                                                                                                                                                     | Accepted pick in this window           |
+| `prep`   | `g.buy`, `g.sell`, `g.move`, `g.refresh`, `g.freeze`, `g.levelUp`, `g.equip`, `g.unequip`, `g.art`, `g.destroy`, `g.reward`, `g.choice`, `g.ready`, `g.offer`, `g.offerRefresh` | Accepted `g.ready { ready:true }`      |
 
 `g.move` covers placement and movement, with the human `uid`, `to` and optional `dir` fields. Personal choices
 use `g.choice { idx, choiceId }`; offers require `offerId`, `pluginId`, `seq`, `idx` and optional `cardId`.
@@ -588,14 +588,14 @@ cache-write breakdown again. Missing usage remains unknown; reasoning, when repo
 
 Anthropic controls (model support is provider-specific; omitted controls remain omitted):
 
-| Setting | Anthropic request |
-|---|---|
-| `SP_LLM_THINKING=disabled` | `thinking:{type:"disabled"}`; cannot combine with either effort variable |
-| `SP_LLM_THINKING=enabled` | `thinking:{type:"adaptive"}` |
-| `SP_LLM_REASONING_EFFORT=low|medium|high` | `output_config:{effort:...}` |
-| `SP_LLM_REASONING_EFFORT=minimal` | `output_config:{effort:"low"}` ([ASSUMED] compatibility mapping) |
-| `SP_LLM_REASONING_EFFORT=adaptive` | Existing per-observation budget policy selects `low` or omits effort; this is distinct from `thinking.type` |
-| `SP_LLM_RETRY_EFFORT` | Same fixed-effort mapping, only for the token-limit follow-up |
+| Setting                                                   | Anthropic request                                                                                                                                    |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SP_LLM_THINKING=disabled`                                | `thinking:{type:"disabled"}`; cannot combine with either effort variable                                                                             |
+| `SP_LLM_THINKING=enabled`                                 | `thinking:{type:"adaptive"}`                                                                                                                         |
+| `SP_LLM_REASONING_EFFORT=low                              | medium                                                                                                                                               | high` | `output_config:{effort:...}` |
+| `SP_LLM_REASONING_EFFORT=minimal`                         | `output_config:{effort:"low"}` ([ASSUMED] compatibility mapping)                                                                                     |
+| `SP_LLM_REASONING_EFFORT=adaptive`                        | Existing per-observation budget policy selects `low` or omits effort; this is distinct from `thinking.type`                                          |
+| `SP_LLM_RETRY_EFFORT`                                     | Same fixed-effort mapping, only for the token-limit follow-up                                                                                        |
 | `SP_LLM_THINKING_BUDGET=N` with `SP_LLM_THINKING=enabled` | Legacy `thinking:{type:"enabled",budget_tokens:N}`; integer `1024 ≤ N < SP_LLM_MAX_TOKENS`, Anthropic only, incompatible with either effort variable |
 
 [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) supports adaptive thinking.
@@ -622,15 +622,15 @@ Set the common stdio/plan settings above, then choose one row. Load credentials 
 The base URLs exclude the final method path. Clear provider-specific thinking/effort/extra-header settings when
 switching providers; supported models, JSON mode and context limits vary.
 
-| Provider | `SP_LLM_API_FORMAT` | `SP_LLM_BASE_URL` | Model / additional settings |
-|---|---|---|---|
-| [DeepSeek](https://api-docs.deepseek.com/quick_start/agent_integrations/) | `openai` | `https://api.deepseek.com` | `SP_LLM_MODEL=deepseek-flash`; Bearer |
-| [OpenCode Go](https://opencode.ai/docs/go/), Chat Completions | `openai` | `https://opencode.ai/inference/go/openai/v1` | `SP_LLM_MODEL=deepseek-v4.1-flash`; Bearer; `SP_LLM_SESSION_HEADER=x-opencode-session` |
-| OpenCode Go, Messages | `anthropic` | `https://opencode.ai/inference/go/anthropic/v1` | `SP_LLM_MODEL=claude-haiku-5-5`; Bearer; same session header |
-| Direct Anthropic | `anthropic` | `https://api.anthropic.com/v1` | Available Claude model; `SP_LLM_AUTH_TYPE=x-api-key` |
-| [OpenRouter](https://openrouter.ai/docs/quickstart) | `openai` | `https://openrouter.ai/api/v1` | Available `provider/model` slug; Bearer; optional attribution via `SP_LLM_HEADERS` |
-| [Local Ollama](https://github.com/ollama/ollama/blob/main/docs/api/introduction.mdx) | `openai` | `http://127.0.0.1:11434/v1` | Installed local model; `SP_LLM_API_KEY=local-unused` if authentication is disabled |
-| [Local vLLM](https://github.com/vllm-project/vllm/blob/main/docs/serving/online_serving/openai_compatible_server.md) | `openai` | `http://127.0.0.1:8000/v1` | Served model name with chat template; configured server key, or `local-unused` if authentication is disabled |
+| Provider                                                                                                             | `SP_LLM_API_FORMAT` | `SP_LLM_BASE_URL`                               | Model / additional settings                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [DeepSeek](https://api-docs.deepseek.com/quick_start/agent_integrations/)                                            | `openai`            | `https://api.deepseek.com`                      | `SP_LLM_MODEL=deepseek-flash`; Bearer                                                                        |
+| [OpenCode Go](https://opencode.ai/docs/go/), Chat Completions                                                        | `openai`            | `https://opencode.ai/inference/go/openai/v1`    | `SP_LLM_MODEL=deepseek-v4.1-flash`; Bearer; `SP_LLM_SESSION_HEADER=x-opencode-session`                       |
+| OpenCode Go, Messages                                                                                                | `anthropic`         | `https://opencode.ai/inference/go/anthropic/v1` | `SP_LLM_MODEL=claude-haiku-5-5`; Bearer; same session header                                                 |
+| Direct Anthropic                                                                                                     | `anthropic`         | `https://api.anthropic.com/v1`                  | Available Claude model; `SP_LLM_AUTH_TYPE=x-api-key`                                                         |
+| [OpenRouter](https://openrouter.ai/docs/quickstart)                                                                  | `openai`            | `https://openrouter.ai/api/v1`                  | Available `provider/model` slug; Bearer; optional attribution via `SP_LLM_HEADERS`                           |
+| [Local Ollama](https://github.com/ollama/ollama/blob/main/docs/api/introduction.mdx)                                 | `openai`            | `http://127.0.0.1:11434/v1`                     | Installed local model; `SP_LLM_API_KEY=local-unused` if authentication is disabled                           |
+| [Local vLLM](https://github.com/vllm-project/vllm/blob/main/docs/serving/online_serving/openai_compatible_server.md) | `openai`            | `http://127.0.0.1:8000/v1`                      | Served model name with chat template; configured server key, or `local-unused` if authentication is disabled |
 
 `SP_LLM_AUTH_TYPE=bearer` is implicit except in the direct Anthropic row. Local servers still need a nonempty
 adapter key setting; the placeholder is only for a server that does not require authentication. OpenRouter's
@@ -705,12 +705,12 @@ does not establish that all 35 head/tail-only cycle-3 failures had the same defe
 Same code, OpenCode Go deepseek-v4.1-flash, default content version, ABYSS; eight solo and four co-op matches
 per side.
 
-| Setting | Wins | Reached FA | Mean FA share | Leaks/match | Applied | Valid-plan p50/p90 (s) |
-|---|---:|---:|---:|---:|---:|---:|
-| solo default | 0/8 | 4/8 | 23.69% | 45.50 | 132/134 (98.51%) | 28.610/67.540 |
-| solo low | 0/8 | 3/8 | 6.22% | 53.50 | 131/138 (94.93%) | 21.315/36.585 |
-| coop4 default | 0/4 | 1/4 | 2.05% | 202.00 | 142/221 (64.25%) | 30.270/75.282 |
-| coop4 low | 0/4 | 2/4 | 8.81% | 222.00 | 212/233 (90.99%) | 21.664/46.331 |
+| Setting       | Wins | Reached FA | Mean FA share | Leaks/match |          Applied | Valid-plan p50/p90 (s) |
+| ------------- | ---: | ---------: | ------------: | ----------: | ---------------: | ---------------------: |
+| solo default  |  0/8 |        4/8 |        23.69% |       45.50 | 132/134 (98.51%) |          28.610/67.540 |
+| solo low      |  0/8 |        3/8 |         6.22% |       53.50 | 131/138 (94.93%) |          21.315/36.585 |
+| coop4 default |  0/4 |        1/4 |         2.05% |      202.00 | 142/221 (64.25%) |          30.270/75.282 |
+| coop4 low     |  0/4 |        2/4 |         8.81% |      222.00 | 212/233 (90.99%) |          21.664/46.331 |
 
 Keep provider-default thinking for solo: low was faster but had lower FA share and more leaks. Solo prep has
 no phase countdown; the existing external-request cap still applies. Low did not meet all predeclared

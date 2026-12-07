@@ -31,16 +31,29 @@ export function loadStudioKey(pluginsDir, { log } = {}) {
       const key = fs.readFileSync(file, 'utf8').trim();
       if (KEY_PATTERN.test(key)) return { key, file, saved: true };
     }
-  } catch { /* none yet */ }
+  } catch {
+    /* none yet */
+  }
   const key = randomBytes(16).toString('base64url');
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}-${randomBytes(4).toString('hex')}.tmp`;
     fs.writeFileSync(tmp, `${key}\n`, { flag: 'wx', mode: 0o600 });
-    try { fs.renameSync(tmp, file); } catch (e) { try { fs.unlinkSync(tmp); } catch { /* gone */ } throw e; }
+    try {
+      fs.renameSync(tmp, file);
+    } catch (e) {
+      try {
+        fs.unlinkSync(tmp);
+      } catch {
+        /* gone */
+      }
+      throw e;
+    }
     return { key, file, saved: true };
   } catch (e) {
-    log?.warn?.(`[studio] cannot keep the studio's key in ${file} (${e?.code || e?.message || e}): a new one each start`);
+    log?.warn?.(
+      `[studio] cannot keep the studio's key in ${file} (${e?.code || e?.message || e}): a new one each start`,
+    );
     return { key, file, saved: false };
   }
 }

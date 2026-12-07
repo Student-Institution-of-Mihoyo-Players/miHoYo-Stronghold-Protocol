@@ -29,7 +29,8 @@ export function schemaValidator(dir) {
     const [f, frag = ''] = ref.split('#');
     const target = f ? f : file;
     let node = load(target);
-    for (const seg of frag.split('/').filter(Boolean)) node = node[decodeURIComponent(seg.replace(/~1/g, '/').replace(/~0/g, '~'))];
+    for (const seg of frag.split('/').filter(Boolean))
+      node = node[decodeURIComponent(seg.replace(/~1/g, '/').replace(/~0/g, '~'))];
     if (node === undefined) throw new Error(`unresolved $ref ${ref} in ${file}`);
     return { schema: node, file: target };
   };
@@ -52,25 +53,32 @@ export function schemaValidator(dir) {
     if (schema.type !== undefined) {
       const types = Array.isArray(schema.type) ? schema.type : [schema.type];
       const t = typeOf(value);
-      if (!types.includes(t) && !(t === 'integer' && types.includes('number'))) return [...errs, `${at}: is ${t}, not ${types.join('|')}`];
+      if (!types.includes(t) && !(t === 'integer' && types.includes('number')))
+        return [...errs, `${at}: is ${t}, not ${types.join('|')}`];
     }
-    if (schema.enum && !schema.enum.some((e) => equal(e, value))) errs.push(`${at}: not one of ${JSON.stringify(schema.enum).slice(0, 80)}`);
+    if (schema.enum && !schema.enum.some((e) => equal(e, value)))
+      errs.push(`${at}: not one of ${JSON.stringify(schema.enum).slice(0, 80)}`);
     if ('const' in schema && !equal(schema.const, value)) errs.push(`${at}: not ${JSON.stringify(schema.const)}`);
     if (typeof value === 'string') {
       const n = [...value].length;
       if (schema.minLength !== undefined && n < schema.minLength) errs.push(`${at}: shorter than ${schema.minLength}`);
       if (schema.maxLength !== undefined && n > schema.maxLength) errs.push(`${at}: longer than ${schema.maxLength}`);
-      if (schema.pattern !== undefined && !new RegExp(schema.pattern, 'u').test(value)) errs.push(`${at}: does not match ${schema.pattern}`);
+      if (schema.pattern !== undefined && !new RegExp(schema.pattern, 'u').test(value))
+        errs.push(`${at}: does not match ${schema.pattern}`);
     }
     if (typeof value === 'number') {
       if (schema.minimum !== undefined && value < schema.minimum) errs.push(`${at}: below ${schema.minimum}`);
       if (schema.maximum !== undefined && value > schema.maximum) errs.push(`${at}: above ${schema.maximum}`);
-      if (schema.exclusiveMinimum !== undefined && value <= schema.exclusiveMinimum) errs.push(`${at}: not above ${schema.exclusiveMinimum}`);
+      if (schema.exclusiveMinimum !== undefined && value <= schema.exclusiveMinimum)
+        errs.push(`${at}: not above ${schema.exclusiveMinimum}`);
     }
     if (Array.isArray(value)) {
-      if (schema.minItems !== undefined && value.length < schema.minItems) errs.push(`${at}: fewer than ${schema.minItems} items`);
-      if (schema.maxItems !== undefined && value.length > schema.maxItems) errs.push(`${at}: more than ${schema.maxItems} items`);
-      if (schema.uniqueItems && new Set(value.map((v) => JSON.stringify(v))).size !== value.length) errs.push(`${at}: items not unique`);
+      if (schema.minItems !== undefined && value.length < schema.minItems)
+        errs.push(`${at}: fewer than ${schema.minItems} items`);
+      if (schema.maxItems !== undefined && value.length > schema.maxItems)
+        errs.push(`${at}: more than ${schema.maxItems} items`);
+      if (schema.uniqueItems && new Set(value.map((v) => JSON.stringify(v))).size !== value.length)
+        errs.push(`${at}: items not unique`);
       if (Array.isArray(schema.uniqueItemProperties)) {
         for (const prop of schema.uniqueItemProperties) {
           const seen = new Set();
@@ -83,19 +91,31 @@ export function schemaValidator(dir) {
         }
       }
       if (schema.items !== undefined) value.forEach((v, i) => errs.push(...sub(schema.items, v, `${at}[${i}]`)));
-      if (schema.contains !== undefined && !value.some((v, i) => !sub(schema.contains, v, `${at}[${i}]`).length)) errs.push(`${at}: contains no matching item`);
+      if (schema.contains !== undefined && !value.some((v, i) => !sub(schema.contains, v, `${at}[${i}]`).length))
+        errs.push(`${at}: contains no matching item`);
     }
     if (isObj(value)) {
       const keys = Object.keys(value);
-      if (schema.minProperties !== undefined && keys.length < schema.minProperties) errs.push(`${at}: fewer than ${schema.minProperties} properties`);
-      if (schema.maxProperties !== undefined && keys.length > schema.maxProperties) errs.push(`${at}: more than ${schema.maxProperties} properties`);
+      if (schema.minProperties !== undefined && keys.length < schema.minProperties)
+        errs.push(`${at}: fewer than ${schema.minProperties} properties`);
+      if (schema.maxProperties !== undefined && keys.length > schema.maxProperties)
+        errs.push(`${at}: more than ${schema.maxProperties} properties`);
       for (const r of schema.required || []) if (!Object.hasOwn(value, r)) errs.push(`${at}: lacks ${r}`);
-      if (schema.propertyNames !== undefined) for (const k of keys) errs.push(...sub(schema.propertyNames, k, `${at}{${k}}`));
+      if (schema.propertyNames !== undefined)
+        for (const k of keys) errs.push(...sub(schema.propertyNames, k, `${at}{${k}}`));
       for (const k of keys) {
         let matched = false;
-        if (isObj(schema.properties) && Object.hasOwn(schema.properties, k)) { matched = true; errs.push(...sub(schema.properties[k], value[k], `${at}.${k}`)); }
-        for (const [p, s] of Object.entries(schema.patternProperties || {})) if (new RegExp(p, 'u').test(k)) { matched = true; errs.push(...sub(s, value[k], `${at}.${k}`)); }
-        if (!matched && schema.additionalProperties !== undefined) errs.push(...sub(schema.additionalProperties, value[k], `${at}.${k}`));
+        if (isObj(schema.properties) && Object.hasOwn(schema.properties, k)) {
+          matched = true;
+          errs.push(...sub(schema.properties[k], value[k], `${at}.${k}`));
+        }
+        for (const [p, s] of Object.entries(schema.patternProperties || {}))
+          if (new RegExp(p, 'u').test(k)) {
+            matched = true;
+            errs.push(...sub(s, value[k], `${at}.${k}`));
+          }
+        if (!matched && schema.additionalProperties !== undefined)
+          errs.push(...sub(schema.additionalProperties, value[k], `${at}.${k}`));
       }
     }
     for (const s of schema.allOf || []) errs.push(...sub(s, value, at));

@@ -29,13 +29,33 @@
 
 import { useEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { PHASE, DIFFICULTY_NAMES } from '../../../shared/constants.js';
-import { html, Button, Icon, PingPill, Countdown, Tooltip, MicroLabel, DifficultyTag, Modal, useTicker, secondsLeft } from './components.js';
+import {
+  html,
+  Button,
+  Icon,
+  PingPill,
+  Countdown,
+  Tooltip,
+  MicroLabel,
+  DifficultyTag,
+  Modal,
+  useTicker,
+  secondsLeft,
+} from './components.js';
 import { Sprite, LpTower, GIcon, LocalSprite } from './gameComponents.js';
 import { data, getMode, localAsset } from '../data.js';
 import { uiUrl } from './assetUrls.js';
 import { reducedMotion } from './device.js';
 import { serverNow } from '../store.js';
-import { isCombatPhase, isBossPhase, prepCapsuleLabel, bossFrac, bossPctText, fmtNum, shopBlockReason } from './gameLogic.js';
+import {
+  isCombatPhase,
+  isBossPhase,
+  prepCapsuleLabel,
+  bossFrac,
+  bossPctText,
+  fmtNum,
+  shopBlockReason,
+} from './gameLogic.js';
 import { overtimeState, overtimeDrainPerSec, remainAt } from './matchStatus.js';
 import { hotkeyLabelOf, useSettings, settingsStore } from './settings.js';
 import { usePrefabPack } from './prefab/view.js';
@@ -52,7 +72,11 @@ import { roundNodes, RoundNodes, sideSlots } from './roundTimeline.js';
  */
 export function ladderName(pub) {
   const name = pub?.modeId ? getMode(pub.modeId)?.name : null;
-  return typeof name === 'string' && name && name !== (DIFFICULTY_NAMES[pub.difficulty] ? t(DIFFICULTY_NAMES[pub.difficulty]) : null) ? name : null;
+  return typeof name === 'string' &&
+    name &&
+    name !== (DIFFICULTY_NAMES[pub.difficulty] ? t(DIFFICULTY_NAMES[pub.difficulty]) : null)
+    ? name
+    : null;
 }
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -70,30 +94,48 @@ export function SpectatorPill({ spectators, myId, isHost, onRemove }) {
   const [busy, setBusy] = useState(null);
   const list = Array.isArray(spectators) ? spectators.filter((s) => s && typeof s === 'object') : [];
   // the roster closes with its last seat (the pill is gone: it must not pop up again for the next spectator)
-  useEffect(() => { if (!list.length) setOpen(false); }, [list.length]);
+  useEffect(() => {
+    if (!list.length) setOpen(false);
+  }, [list.length]);
   if (!list.length) return null;
   const remove = async (playerId) => {
     if (!onRemove) return;
     setBusy(playerId);
-    try { await onRemove(playerId); } finally { setBusy(null); }
+    try {
+      await onRemove(playerId);
+    } finally {
+      setBusy(null);
+    }
   };
   return html`<${Button} variant="ghost" size="sm" icon="eye" class=${cx('specpill', list.some((s) => s.playerId === myId) && 'is-me')}
       onClick=${() => setOpen(true)} data-testid="spectators" title=${t('观战席')} aria-label=${t('观战席')}>
       <span class="specpill__num num">${list.length}</span>
     <//>
-    ${open ? html`<${Modal} open=${true} title=${t('观战席')} micro="SPECTATORS" width="6.4rem" onClose=${() => setOpen(false)}
+    ${
+      open
+        ? html`<${Modal} open=${true} title=${t('观战席')} micro="SPECTATORS" width="6.4rem" onClose=${() => setOpen(false)}
         actions=${html`<${Button} variant="secondary" onClick=${() => setOpen(false)}>${t('关闭')}<//>`}>
       <ul class="spec__roster" data-testid="spectator-roster">
-        ${list.map((s) => html`<li key=${s.playerId} class=${cx('spec__row', s.playerId === myId && 'is-me', s.connected === false && 'is-offline')}>
+        ${list.map(
+          (
+            s,
+          ) => html`<li key=${s.playerId} class=${cx('spec__row', s.playerId === myId && 'is-me', s.connected === false && 'is-offline')}>
           <${Icon} name=${s.connected === false ? 'wifiOff' : 'eye'} class="spec__ico" />
           <span class="spec__name">${s.name || t('博士')}</span>
           ${s.playerId === myId ? html`<span class="seat__you">${t('你')}</span>` : null}
-          ${isHost && onRemove ? html`<${Button} variant="ghost" size="sm" square=${true} icon="close" loading=${busy === s.playerId} data-testid="spectator-remove"
-            onClick=${() => remove(s.playerId)} aria-label=${t('移出观战者 {name}', { name: s.name || '' })} title=${t('移出该观战者')} />` : null}
-        </li>`)}
+          ${
+            isHost && onRemove
+              ? html`<${Button} variant="ghost" size="sm" square=${true} icon="close" loading=${busy === s.playerId} data-testid="spectator-remove"
+            onClick=${() => remove(s.playerId)} aria-label=${t('移出观战者 {name}', { name: s.name || '' })} title=${t('移出该观战者')} />`
+              : null
+          }
+        </li>`,
+        )}
       </ul>
       <p class="spec__hint t-lo">${t('观战者不占博士席位，只能观看；创建者可以把观战者移出，被移出的人不再收到战场画面。')}</p>
-    <//>` : null}`;
+    <//>`
+        : null
+    }`;
 }
 
 /**
@@ -154,7 +196,9 @@ export function capsuleFxKind(phase, prev) {
   return 'enter';
 }
 
-const CAP_ART = ['cup', 'batte1', 'batte2', 'coop1', 'coop2', 'coop3', 'coop4', 'worm1', 'worm2'].map((n) => `hudPanel/trans_${n}`);
+const CAP_ART = ['cup', 'batte1', 'batte2', 'coop1', 'coop2', 'coop3', 'coop4', 'worm1', 'worm2'].map(
+  (n) => `hudPanel/trans_${n}`,
+);
 
 /** Whether every scene sprite has loaded (preloadCapsuleArt): null = not fetched yet, false = missing or still loading. */
 let capsuleArt = null;
@@ -173,8 +217,13 @@ function preloadCapsuleArt() {
   let left = urls.length;
   for (const src of urls) {
     const img = new Image();
-    img.onload = () => { left -= 1; if (left === 0) capsuleArt = true; };
-    img.onerror = () => { left = -1; };
+    img.onload = () => {
+      left -= 1;
+      if (left === 0) capsuleArt = true;
+    };
+    img.onerror = () => {
+      left = -1;
+    };
     img.src = src;
   }
 }
@@ -232,7 +281,10 @@ function CapsuleScene({ kind }) {
  * @param {number} n enemies still standing @param {string|null} [name] the leaker's name (null = the viewer)
  */
 export function missTip(n, name = null) {
-  if (n > 0) return name ? t('{name} 漏过的敌人还剩 {n} 个（联防中）', { name, n }) : t('你漏过的敌人还剩 {n} 个（队友正在迎战）', { n });
+  if (n > 0)
+    return name
+      ? t('{name} 漏过的敌人还剩 {n} 个（联防中）', { name, n })
+      : t('你漏过的敌人还剩 {n} 个（队友正在迎战）', { n });
   return name ? t('{name} 漏过的敌人已全部被击倒', { name }) : t('你漏过的敌人已全部被击倒');
 }
 
@@ -314,13 +366,18 @@ export function uniteRemaining(local, server) {
  * @param {{ phase: string, round: any, lp: any, statsLeaks?: any, leaks?: any, cap?: number, alive?: boolean, uniteLeft?: number|null }} s
  * @returns {{ base: { round: any, lp: number, statsLeaks: number|null } | null, pending: number, shown: number|null, unite: boolean, left: number|null }}
  */
-export function liveLp(base, { phase, round, lp, statsLeaks = null, leaks = 0, cap = 10, alive = true, uniteLeft = null }) {
+export function liveLp(
+  base,
+  { phase, round, lp, statsLeaks = null, leaks = 0, cap = 10, alive = true, uniteLeft = null },
+) {
   if (!Number.isFinite(lp)) return { base: null, pending: 0, shown: null, unite: false, left: null };
-  if (!LEAK_PHASES.has(phase) || alive === false) return { base: null, pending: 0, shown: lp, unite: false, left: null };
+  if (!LEAK_PHASES.has(phase) || alive === false)
+    return { base: null, pending: 0, shown: lp, unite: false, left: null };
   const sl = Number.isFinite(statsLeaks) ? statsLeaks : null;
   const b = base && base.round === round ? base : { round, lp, statsLeaks: sl };
   const landed = lp !== b.lp || (sl != null && b.statsLeaks != null && sl !== b.statsLeaks);
-  const left = phase === PHASE.UNITE && Number.isFinite(uniteLeft) && uniteLeft >= 0 && !landed ? Math.trunc(uniteLeft) : null;
+  const left =
+    phase === PHASE.UNITE && Number.isFinite(uniteLeft) && uniteLeft >= 0 && !landed ? Math.trunc(uniteLeft) : null;
   const pending = landed ? 0 : Math.min(lp, pendingLoss(left != null ? left : leaks, cap));
   return { base: b, pending, shown: lp - pending, unite: phase === PHASE.UNITE && (pending > 0 || left != null), left };
 }
@@ -332,13 +389,29 @@ export function liveLp(base, { phase, round, lp, statsLeaks = null, leaks = 0, c
 export function pendingTip(lp, pending, { unite = false, cap = 10, left = null } = {}) {
   if (!(pending > 0)) return null;
   if (unite && Number.isFinite(left)) {
-    const each = left > cap ? t('剩余不足 {cap} 个后，队友每击倒一个少扣 1 点', { cap }) : t('队友每击倒一个就少扣 1 点');
-    return t('目标生命值 {lp}：联防中，你漏过的敌人还剩 {left} 个，{each}；按现在结算扣除 {pending} 点（每回合至多 {cap} 点）', { lp, left, each, pending, cap });
+    const each =
+      left > cap ? t('剩余不足 {cap} 个后，队友每击倒一个少扣 1 点', { cap }) : t('队友每击倒一个就少扣 1 点');
+    return t(
+      '目标生命值 {lp}：联防中，你漏过的敌人还剩 {left} 个，{each}；按现在结算扣除 {pending} 点（每回合至多 {cap} 点）',
+      { lp, left, each, pending, cap },
+    );
   }
   return unite
-    ? t('目标生命值 {lp}：联防中，队友正在迎战你漏过的敌人，结算时按联防后剩余的敌人扣除（至多 {pending} 点）', { lp, pending })
-    : pending >= cap ? t('目标生命值 {lp}：本回合已有 {cap} 个以上敌人进入蓝门，结算时扣除 {pending} 点（每回合至多 {cap} 点）', { lp, pending, cap })
-      : t('目标生命值 {lp}：本回合已有 {pending} 个敌人进入蓝门，结算时扣除 {pending} 点（每回合至多 {cap} 点）', { lp, pending, cap });
+    ? t('目标生命值 {lp}：联防中，队友正在迎战你漏过的敌人，结算时按联防后剩余的敌人扣除（至多 {pending} 点）', {
+        lp,
+        pending,
+      })
+    : pending >= cap
+      ? t('目标生命值 {lp}：本回合已有 {cap} 个以上敌人进入蓝门，结算时扣除 {pending} 点（每回合至多 {cap} 点）', {
+          lp,
+          pending,
+          cap,
+        })
+      : t('目标生命值 {lp}：本回合已有 {pending} 个敌人进入蓝门，结算时扣除 {pending} 点（每回合至多 {cap} 点）', {
+          lp,
+          pending,
+          cap,
+        });
 }
 
 // ---- temp overflow row (临时整备区, user playtest #3 item 3) ---------------------------------------------------
@@ -360,7 +433,13 @@ export const TEMP_RULE = N_('放入整备区或战场、配发或使用后才能
 /** Why 准备就绪 is refused while the temp row holds pieces (null when it is empty). */
 export function tempReadyReason(priv, config = data.get('config')) {
   const info = tempInfo(priv, config);
-  if (config?.version?.rules?.equipHand === true) return info.count ? t('暂存 {count} 个单位：{rule}', { count: info.count, rule: t('有空位时自动移入；休整期结束时仍在暂存的单位将被销毁') }) : null;
+  if (config?.version?.rules?.equipHand === true)
+    return info.count
+      ? t('暂存 {count} 个单位：{rule}', {
+          count: info.count,
+          rule: t('有空位时自动移入；休整期结束时仍在暂存的单位将被销毁'),
+        })
+      : null;
   return info.count ? t('临时整备区还有 {count} 个单位：{rule}', { count: info.count, rule: t(TEMP_RULE) }) : null;
 }
 
@@ -373,7 +452,11 @@ export function ReadyToggle({ priv, onToggle, busy, readyCount, total, pack = nu
   const ready = !!priv?.ready;
   const temp = tempInfo(priv);
   const choice = !!(priv?.personalChoice || priv?.commandDraft);
-  const reason = !ready ? (choice ? shopBlockReason('ready', { config: data.get('config'), priv, editable: true }) : tempReadyReason(priv) || shopBlockReason('ready', { config: data.get('config'), priv, editable: true })) : null;
+  const reason = !ready
+    ? choice
+      ? shopBlockReason('ready', { config: data.get('config'), priv, editable: true })
+      : tempReadyReason(priv) || shopBlockReason('ready', { config: data.get('config'), priv, editable: true })
+    : null;
   const why = !ready && (choice || temp.count > 0);
   // 规程 with an official pack: its panel_prep_ready face (ui/prefab/hud.js); the words stay for screen readers
   const face = pack && packHud(pack).ready;
@@ -385,10 +468,18 @@ export function ReadyToggle({ priv, onToggle, busy, readyCount, total, pack = nu
   </button>`;
   return html`<div class=${cx('readywrap', corner && 'readywrap--pf')}>
     ${reason ? html`<${Tooltip} text=${reason} placement="bottom">${btn}<//>` : btn}
-    ${why ? html`<span class="readywrap__why" id="readywrap-why" role="status" data-testid="ready-why">
-      <${Icon} name="warn" />${choice ? html`<span>${reason}</span>`
-        : data.get('config')?.version?.rules?.equipHand === true ? html`<span>${reason}</span>`
-        : html`<span>${tParts('临时整备区 {n} 个单位待处理', { n: html`<b class="num">${temp.count}</b>`, count: temp.count })}</span>`}</span>` : null}
+    ${
+      why
+        ? html`<span class="readywrap__why" id="readywrap-why" role="status" data-testid="ready-why">
+      <${Icon} name="warn" />${
+        choice
+          ? html`<span>${reason}</span>`
+          : data.get('config')?.version?.rules?.equipHand === true
+            ? html`<span>${reason}</span>`
+            : html`<span>${tParts('临时整备区 {n} 个单位待处理', { n: html`<b class="num">${temp.count}</b>`, count: temp.count })}</span>`
+      }</span>`
+        : null
+    }
     ${Number.isFinite(total) && total > 1 ? html`<span class="readywrap__count">${t('已就绪')} <b class="num">${readyCount}</b>/<span class="num">${total}</span></span>` : null}
   </div>`;
 }
@@ -406,12 +497,22 @@ function settingsStill() {
 export function checkButtons({ pen, penAvail, infoOpen }) {
   const left = pen
     ? { sprite: 'btn_check_player_back', back: true, label: t('返回'), tip: t('返回战场') }
-    : { sprite: infoOpen ? 'btn_check_player_unfold' : 'btn_check_player_normal', back: false, label: t('本局信息'), tip: t('本局信息（策略 / 禁用盟约 / 干员）') };
+    : {
+        sprite: infoOpen ? 'btn_check_player_unfold' : 'btn_check_player_normal',
+        back: false,
+        label: t('本局信息'),
+        tip: t('本局信息（策略 / 禁用盟约 / 干员）'),
+      };
   const right = pen
     ? { sprite: 'btn_check_enemy_unfold', grey: true, label: t('返回'), tip: t('返回') }
     : penAvail
       ? { sprite: 'btn_check_enemy', grey: false, label: t('敌方情报'), tip: t('查看即将迎击的敌方单位') }
-      : { sprite: 'btn_check_enemy_unfold', grey: true, label: t('敌方情报'), tip: t('休整期可以查看即将迎击的敌方单位') };
+      : {
+          sprite: 'btn_check_enemy_unfold',
+          grey: true,
+          label: t('敌方情报'),
+          tip: t('休整期可以查看即将迎击的敌方单位'),
+        };
   return { left, right };
 }
 
@@ -502,9 +603,34 @@ export function PauseButton({ paused, busy = false, onToggle }) {
  *     `left` (a leaker in 联防): its enemies still standing — the capsule's ×N tag
  *   held: the HUD waits hidden under 协议启动！ — a phase change's capsule scene waits for it (useCapsuleFx)
  */
-export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, onReady, readyBusy, readyCount, playerCount, pen = false, penAvail = false, onPen = () => {},
-  config = null, frozenAt = null, pause = null, live = null, spectator = false,
-  spectators = null, myId = null, isHost = false, onRemoveSpectator = null, room = null, held = false }) {
+export function TopBar({
+  pub,
+  priv,
+  conn,
+  hud,
+  total,
+  drawer,
+  onExit,
+  onDrawer,
+  onReady,
+  readyBusy,
+  readyCount,
+  playerCount,
+  pen = false,
+  penAvail = false,
+  onPen = () => {},
+  config = null,
+  frozenAt = null,
+  pause = null,
+  live = null,
+  spectator = false,
+  spectators = null,
+  myId = null,
+  isHost = false,
+  onRemoveSpectator = null,
+  room = null,
+  held = false,
+}) {
   const phase = pub?.phase;
   const boss = isBossPhase(phase);
   const lp = boss && Number.isFinite(pub?.teamLp) ? pub.teamLp : Number.isFinite(priv?.lp) ? priv.lp : null;
@@ -513,7 +639,10 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
   const hidden = phase === PHASE.HIDDEN_CORE || (Number.isFinite(pub?.lastRound) && pub.round > pub.lastRound);
   const roundText = hidden ? '??' : pub?.round > 0 ? String(pub.round) : '--';
   // the round timeline (the Astral layout draws it; css/screens/game-astral.css hides it under an official-art theme)
-  const timeline = useMemo(() => roundNodes(getMode(pub?.modeId), pub, { hiddenShown: hidden }), [pub?.modeId, pub?.round, pub?.bossRound, pub?.hiddenRound, pub?.lastRound, hidden]);
+  const timeline = useMemo(
+    () => roundNodes(getMode(pub?.modeId), pub, { hiddenShown: hidden }),
+    [pub?.modeId, pub?.round, pub?.bossRound, pub?.hiddenRound, pub?.lastRound, hidden],
+  );
   // a spectator seat (no m.private, community report #26) never readies
   const showReady = phase === PHASE.PREP && !spectator && priv?.alive !== false;
   // boss rounds: the overtime warning follows the clock (4 Hz while live; frozen while paused)
@@ -527,7 +656,9 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
   const frozenSecs = Number.isFinite(frozenAt) ? remainAt(pub?.deadline, frozenAt) : null;
   const btn = checkButtons({ pen, penAvail, infoOpen: !!drawer });
   const fx = useCapsuleFx(phase, pub?.round, held);
-  useEffect(() => { preloadCapsuleArt(); }, []);
+  useEffect(() => {
+    preloadCapsuleArt();
+  }, []);
   // 乌萨斯齐心团 / 可露希尔 installed: the pack's own top bar, countdown and ready button (ui/prefab/hud.js) — in 规程, and in
   // 盟约 too since §37.206 (the owner: the 规程 themes in full on 盟约); prefabPackUrl gives no pack for any other theme
   const settings = useSettings();
@@ -565,10 +696,13 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
         <//>
       </span>
       <i class="gtop__plus gtop__plus--l" aria-hidden="true"></i>
-      ${pf.band ? html`<div class="gtop__band gtop__band--pf" role="status" aria-label=${t('第 {round} 回合，生命值 {lp}', { round: roundText, lp: Number.isFinite(lp) ? lp : '--' })}>
+      ${
+        pf.band
+          ? html`<div class="gtop__band gtop__band--pf" role="status" aria-label=${t('第 {round} 回合，生命值 {lp}', { round: roundText, lp: Number.isFinite(lp) ? lp : '--' })}>
         <${RegHudBand} pack=${pack} phase=${phase} round=${roundText} lp=${Number.isFinite(lp) ? lp : null} pending=${pending} hud=${hud}
           miss=${phase === PHASE.UNITE && !boss && Number.isFinite(live?.left) ? live.left : null} boss=${hud?.boss || pub?.bossHp || null} still=${!settings?.themeMotion} />
-      </div>` : html`<div class="gtop__band">
+      </div>`
+          : html`<div class="gtop__band">
         <${DecoType} k="txt1" text="RHODES ISLAND TERMINAL SERVICE" side="l" />
         <${DecoType} k="txt2" text="STRONGHOLD PROTOCOL" side="c" />
         <${DecoType} k="txt3" text="RHODES ISLAND TERMINAL SERVICE" side="r" />
@@ -587,7 +721,8 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
           <${LpTower} value=${lp} size="lg" tone=${lowLp ? 'danger' : boss ? 'team' : null} pending=${pending}
             note=${pending > 0 && live?.unite ? t('联防中') : null} tip=${pendingTip(lp, pending, { unite: !!live?.unite, cap, left: live?.left ?? null })} />
         </div>
-      </div>`}
+      </div>`
+      }
       <i class="gtop__plus gtop__plus--r" aria-hidden="true"></i>
       <span class="gtop__frame gtop__frame--r">
         <${Tooltip} text=${btn.right.tip} placement="bottom">
@@ -599,13 +734,17 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
 
     <div class="gtop__right">
       <div class=${cx('gtop__clock', pf.countdown && 'gtop__clock--pf')} style=${corner ? { '--pf-rx': corner.x, '--pf-ry': corner.y } : null}>
-        ${pf.countdown
-          ? (pfClock ? html`<div class="pfclock" role="timer" aria-label=${pfRemain == null ? t('无倒计时') : t('剩余{remain}秒', { remain: pfRemain })}>
+        ${
+          pf.countdown
+            ? pfClock
+              ? html`<div class="pfclock" role="timer" aria-label=${pfRemain == null ? t('无倒计时') : t('剩余{remain}秒', { remain: pfRemain })}>
               <${RegCountdown} pack=${pack} remain=${pfRemain} total=${total ?? null} ready=${showReady && !!priv?.ready} still=${!settings?.themeMotion} />
-            </div>` : null)
-          : frozenSecs != null
-            ? html`<${Countdown} seconds=${frozenSecs} total=${total ?? undefined} size="md" label="PAUSED" />`
-            : html`<${Countdown} deadline=${pub?.deadline} total=${total ?? undefined} size="md" />`}
+            </div>`
+              : null
+            : frozenSecs != null
+              ? html`<${Countdown} seconds=${frozenSecs} total=${total ?? undefined} size="md" label="PAUSED" />`
+              : html`<${Countdown} deadline=${pub?.deadline} total=${total ?? undefined} size="md" />`
+        }
         ${pause && (pause.show || pause.paused) ? html`<${PauseButton} paused=${!!pause.paused} busy=${pause.busy} onToggle=${pause.onToggle} />` : null}
         ${corner && pfClock && showReady ? html`<${ReadyToggle} priv=${priv} onToggle=${onReady} busy=${readyBusy} readyCount=${readyCount} total=${playerCount} pack=${pack} corner=${true} />` : null}
       </div>
@@ -627,27 +766,53 @@ function useSideSlots() {
     const px = (v) => (v == null ? '' : `${Math.round(v)}px`);
     const measure = () => {
       frame = 0;
-      const rect = (s) => { const e = hud.querySelector(s); const r = e?.getBoundingClientRect(); return r && r.width && r.height ? r : null; };
+      const rect = (s) => {
+        const e = hud.querySelector(s);
+        const r = e?.getBoundingClientRect();
+        return r && r.width && r.height ? r : null;
+      };
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100;
-      const v = sideSlots({ hud: hud.getBoundingClientRect(), tools: rect('.shopbar__tools') || rect('.shopbar-tab'), team: rect('.team'),
-        corner: rect('.gm__corner'), ready: rect('.gtop__right > .readywrap'), effects: rect('.gm__effects .effects'), card: rect('.shopbar .funds'), shop: rect('.shopbar__row'), rem });
+      const v = sideSlots({
+        hud: hud.getBoundingClientRect(),
+        tools: rect('.shopbar__tools') || rect('.shopbar-tab'),
+        team: rect('.team'),
+        corner: rect('.gm__corner'),
+        ready: rect('.gtop__right > .readywrap'),
+        effects: rect('.gm__effects .effects'),
+        card: rect('.shopbar .funds'),
+        shop: rect('.shopbar__row'),
+        rem,
+      });
       hud.style.setProperty('--ready-bottom', px(v.readyBottom));
       hud.style.setProperty('--ready-right', px(v.readyRight));
       hud.style.setProperty('--ready-width', px(v.readyWidth));
       hud.style.setProperty('--effects-bottom', px(v.effectsBottom));
       hud.style.setProperty('--bonds-bottom', px(v.bondsBottom));
     };
-    const soon = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const soon = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
     const ro = new ResizeObserver(soon);
     // the observer is re-wired only when the watched elements themselves change
     // (the shop bar too: the tools move when its cards settle without changing their own size; Ready's own box, for its height)
-    const SEL = ['.shopbar', '.shopbar__tools', '.shopbar-tab', '.team', '.gm__corner', '.gm__effects .effects', '.gtop__right > .readywrap', '.shopbar__row'];
+    const SEL = [
+      '.shopbar',
+      '.shopbar__tools',
+      '.shopbar-tab',
+      '.team',
+      '.gm__corner',
+      '.gm__effects .effects',
+      '.gtop__right > .readywrap',
+      '.shopbar__row',
+    ];
     let seen = [];
     const watch = () => {
       const now = SEL.map((q) => hud.querySelector(q));
       if (!(now.length === seen.length && now.every((e, i) => e === seen[i]))) {
         seen = now;
-        ro.disconnect(); ro.observe(hud); for (const e of now) if (e) ro.observe(e);
+        ro.disconnect();
+        ro.observe(hud);
+        for (const e of now) if (e) ro.observe(e);
       }
       // a re-render can move the tools without resizing them: one measurement per frame (coalesced)
       soon();
@@ -661,8 +826,11 @@ function useSideSlots() {
     hud.addEventListener('transitionend', soon);
     watch();
     return () => {
-      ro.disconnect(); mo.disconnect(); removeEventListener('resize', soon);
-      hud.removeEventListener('animationend', soon); hud.removeEventListener('transitionend', soon);
+      ro.disconnect();
+      mo.disconnect();
+      removeEventListener('resize', soon);
+      hud.removeEventListener('animationend', soon);
+      hud.removeEventListener('transitionend', soon);
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);

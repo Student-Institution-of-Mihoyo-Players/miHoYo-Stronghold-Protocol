@@ -40,26 +40,38 @@ function turdus(_bb, chess) {
           if (!unit.alive) return;
           const burst = { dur, hit: new Set() };
           unit.mem.turdusBurst = burst;
-          try { battle.forceAttack(unit); } finally { unit.mem.turdusBurst = null; }
+          try {
+            battle.forceAttack(unit);
+          } finally {
+            unit.mem.turdusBurst = null;
+          }
           const ids = [...burst.hit];
           const ticks = Math.max(0, Math.round(dur));
           if (!(ticks > 0) || !(healScale > 0) || !ids.length) return;
           let n = 0;
-          battle.every(1, (b, sc) => {
-            if (!up(unit) || ++n > ticks) { sc.cancel(); return; }
-            const amount = unit.s.atk * healScale;
-            for (const id of ids) {
-              const a = b.allyUnits.find((x) => x.id === id);
-              if (a?.alive && a.deployed) b.heal(unit, a, amount, { turdusHoT: true });
-            }
-          }, { owner: unit });
+          battle.every(
+            1,
+            (b, sc) => {
+              if (!up(unit) || ++n > ticks) {
+                sc.cancel();
+                return;
+              }
+              const amount = unit.s.atk * healScale;
+              for (const id of ids) {
+                const a = b.allyUnits.find((x) => x.id === id);
+                if (a?.alive && a.deployed) b.heal(unit, a, amount, { turdusHoT: true });
+              }
+            },
+            { owner: unit },
+          );
         },
       };
     }
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       const h = unit.profile.heal || { count: 3, falloff: 0.25 };
       const saved = { count: num(h.count, 3), falloff: num(h.falloff, 0.25) };
@@ -114,20 +126,36 @@ function turdus(_bb, chess) {
           battle.applyStatus(a, 'camou', { duration: burst.dur, source: unit });
         }
       };
-      battle.on('beforeAttack', (ctx) => {
-        if (ctx.attacker !== unit) return;
-        unit.mem.turdusChain = !!(ctx.targets && ctx.targets.length);
-      }, { owner: unit, priority: -50 });
-      battle.on('attack', (ctx) => {
-        if (ctx.attacker !== unit || !unit.mem.turdusChain) return;
-        try { continueChain(ctx.targets && ctx.targets[0]); } finally { unit.mem.turdusChain = false; }
-      }, { owner: unit });
-      battle.on('heal', (ctx) => {
-        if (!unit.mem.turdusChain || ctx.source !== unit || ctx.target !== unit) return;
-        const o = ctx.opts || {};
-        if (o.turdusScaled || o.regen || o.turdusHoT || o.turdusExtra) return;
-        ctx.amount *= tScale;
-      }, { owner: unit });
+      battle.on(
+        'beforeAttack',
+        (ctx) => {
+          if (ctx.attacker !== unit) return;
+          unit.mem.turdusChain = !!(ctx.targets && ctx.targets.length);
+        },
+        { owner: unit, priority: -50 },
+      );
+      battle.on(
+        'attack',
+        (ctx) => {
+          if (ctx.attacker !== unit || !unit.mem.turdusChain) return;
+          try {
+            continueChain(ctx.targets && ctx.targets[0]);
+          } finally {
+            unit.mem.turdusChain = false;
+          }
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'heal',
+        (ctx) => {
+          if (!unit.mem.turdusChain || ctx.source !== unit || ctx.target !== unit) return;
+          const o = ctx.opts || {};
+          if (o.turdusScaled || o.regen || o.turdusHoT || o.turdusExtra) return;
+          ctx.amount *= tScale;
+        },
+        { owner: unit },
+      );
     },
   };
 }

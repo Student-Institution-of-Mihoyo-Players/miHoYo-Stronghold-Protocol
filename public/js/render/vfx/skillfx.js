@@ -89,9 +89,32 @@
 // the start-flash and loop-cover archetypes; COVER_AFTER_S.
 
 import {
-  planFor, skillPlan, attackFx as planAttack, slotKey, planKeys, chargeKeys, chargeStep, skillProjectile, targetsOf, buffDuration,
-  eventNum, FX_BINDINGS, bindingEffects, bindingKeys, lifeOf, COND_BUFFS, condState, BOUND_BY_SKILL, coverOf, enemyCoverOf,
-  ENEMY_FX_BINDINGS, ENEMY_FX_KINDS, OWNER_NEAR, auraTargets, enemyBindingKeys, modeLoopKeys,
+  planFor,
+  skillPlan,
+  attackFx as planAttack,
+  slotKey,
+  planKeys,
+  chargeKeys,
+  chargeStep,
+  skillProjectile,
+  targetsOf,
+  buffDuration,
+  eventNum,
+  FX_BINDINGS,
+  bindingEffects,
+  bindingKeys,
+  lifeOf,
+  COND_BUFFS,
+  condState,
+  BOUND_BY_SKILL,
+  coverOf,
+  enemyCoverOf,
+  ENEMY_FX_BINDINGS,
+  ENEMY_FX_KINDS,
+  OWNER_NEAR,
+  auraTargets,
+  enemyBindingKeys,
+  modeLoopKeys,
 } from './skills.js';
 import { fxSpec } from '../fx/kinds.js';
 import { UF, ANIM } from '../../../../shared/constants.js';
@@ -114,9 +137,32 @@ const RELEASE_GUARD_S = 0.35;
 /** A fx on the unit: its (x, y) within this many tiles (render/fx/simfx.js ANCHOR_SNAP). */
 const ON_UNIT = 0.75;
 /** Procedural archetypes (render/fx/kinds.js) that are a cast flash: an official skill start / loop stands for them. */
-export const FLASH = Object.freeze(new Set(['blast', 'buff', 'wave', 'pillar', 'strike', 'element', 'shield', 'heal', 'healAoe', 'sp', 'generic']));
+export const FLASH = Object.freeze(
+  new Set(['blast', 'buff', 'wave', 'pillar', 'strike', 'element', 'shield', 'heal', 'healAoe', 'sp', 'generic']),
+);
 /** Archetypes that show a unit's state or a game fact (never replaced by a skill's pulse). */
-const NOT_PULSE = new Set(['none', 'dp', 'coin', 'lp', 'crate', 'down', 'reticle', 'mark', 'summon', 'vanish', 'blink', 'move', 'sleep', 'lift', 'dodge', 'crit', 'telegraph', 'zone', 'wall', 'shell']);
+const NOT_PULSE = new Set([
+  'none',
+  'dp',
+  'coin',
+  'lp',
+  'crate',
+  'down',
+  'reticle',
+  'mark',
+  'summon',
+  'vanish',
+  'blink',
+  'move',
+  'sleep',
+  'lift',
+  'dodge',
+  'crit',
+  'telegraph',
+  'zone',
+  'wall',
+  'shell',
+]);
 const DIRS = ['UP', 'RIGHT', 'DOWN', 'LEFT'];
 /** Ability events a row starts with the cast (ON_ATTACHED, ON_CAST_START); the others at the strike. */
 const CAST_START = new Set([0, 2]);
@@ -127,7 +173,9 @@ const ENEMY_GRACE = 0.3;
  * outlives its shooter's skill and her last lock / shell / bombard, how near a shell's spot is to its lock (fx
  * 'bombardShell'), and the most kept at once.
  */
-const LOCK_T = 5, LOCK_SHELL_NEAR = 3, MAX_LOCKS = 48;
+const LOCK_T = 5,
+  LOCK_SHELL_NEAR = 3,
+  MAX_LOCKS = 48;
 /**
  * Battle seconds an aura's looping buff effect stays on a unit after the last tick that hurt it (鼎沸's
  * enemy_cjhot_debuff: the client keeps it while the unit is in the aura — its ticks come every second) [ASSUMED].
@@ -146,7 +194,9 @@ export function formMode(unit, form, map = null) {
   const modes = Array.isArray(unit?.modes) ? unit.modes : [];
   if (map && typeof map[form] === 'string' && modes.some((m) => m?.name === map[form])) return map[form];
   const f = form.toLowerCase();
-  const hit = modes.find((m) => typeof m?.name === 'string' && m.name.toLowerCase() === f) || (f === 'form2' ? modes.find((m) => m?.name === 'Reborn') : null);
+  const hit =
+    modes.find((m) => typeof m?.name === 'string' && m.name.toLowerCase() === f) ||
+    (f === 'form2' ? modes.find((m) => m?.name === 'Reborn') : null);
   return hit ? hit.name : null;
 }
 
@@ -154,7 +204,8 @@ const idOf = (v) => v?.info?.id ?? v?.id;
 /** A held entry that loops for its hold: hold 'skill' and a looping prefab (a one-shot prefab plays once at the start). */
 const isLoop = (e) => e.hold === 'skill' && e.loop !== false;
 /** The plan's attacks a normal attack can use: not the skill's own casts at its start / end (`when`, skills.js tagCasts). */
-const perAttack = (plan) => (plan.attacks.some((a) => a.when) ? { ...plan, attacks: plan.attacks.filter((a) => !a.when) } : plan);
+const perAttack = (plan) =>
+  plan.attacks.some((a) => a.when) ? { ...plan, attacks: plan.attacks.filter((a) => !a.when) } : plan;
 /**
  * The entries of a list with a key of their own (the first of each): the extractor may reach one effect by two paths
  * (a buff's `_buffs` and `_extraBuffs`, two nodes of one skill) — played once, as the one buff it is [ASSUMED].
@@ -181,7 +232,10 @@ export function fitsAttack(ability, { heal = false, ranged = false } = {}) {
 }
 
 /** A 32-bit mix of a seed and a hit index (a random group per hit, the same at every replay). */
-const mix = (seed, k) => { const h = Math.imul((seed >>> 0) ^ Math.imul(k + 1, 2654435761), 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+const mix = (seed, k) => {
+  const h = Math.imul((seed >>> 0) ^ Math.imul(k + 1, 2654435761), 2246822519);
+  return (h ^ (h >>> 13)) >>> 0;
+};
 
 /**
  * The group hit k (0-based, of one cast on one target) plays (DESIGN §33.12, MultiHit — assumed engine code): group
@@ -209,28 +263,30 @@ export class SkillFx {
   /** @param {import('./wiring.js').FxWiring} w */
   constructor(w) {
     this.w = w;
-    this.units = new Map();    // battle id → unit record | null (nothing official to play)
-    this.tloops = new Map();   // `${target id}|${key}` → { h, until, U, tgt, bySkill } (skills.js targetsOf `hit`)
-    this.marks = [];           // FX_BINDINGS reached effects: { owner, r, c, until, h, cover }
-    this.locks = [];           // FX_BINDINGS hold 'lock' crosshairs: { src, tv, x, y, shell, idle, hs } (_lockOn)
-    this.drifts = new Map();   // FX_BINDINGS `drift` areas: zone key → { owner, at, hs, until } (_drift)
-    this.born = new Map();     // unit id → { frame, own } of its official birth effect (deployed: FxWiring.deploy's key)
-    this.frame = 0;            // FxWiring.tick counts frames: events of one frame share a value
+    this.units = new Map(); // battle id → unit record | null (nothing official to play)
+    this.tloops = new Map(); // `${target id}|${key}` → { h, until, U, tgt, bySkill } (skills.js targetsOf `hit`)
+    this.marks = []; // FX_BINDINGS reached effects: { owner, r, c, until, h, cover }
+    this.locks = []; // FX_BINDINGS hold 'lock' crosshairs: { src, tv, x, y, shell, idle, hs } (_lockOn)
+    this.drifts = new Map(); // FX_BINDINGS `drift` areas: zone key → { owner, at, hs, until } (_drift)
+    this.born = new Map(); // unit id → { frame, own } of its official birth effect (deployed: FxWiring.deploy's key)
+    this.frame = 0; // FxWiring.tick counts frames: events of one frame share a value
     this.sweep = 0;
     this.tier = null;
     this.wasActive = false;
-    this.seq = 0;              // the order of the frame's events the kit hits read (hits seen, activations, kit fx)
-    this.hitLog = [];          // the frame's HP 'dmg' / 'heal' events: { v, heal, claimed, seq } (seen)
+    this.seq = 0; // the order of the frame's events the kit hits read (hits seen, activations, kit fx)
+    this.hitLog = []; // the frame's HP 'dmg' / 'heal' events: { v, heal, claimed, seq } (seen)
     this.hitFrame = -1;
-    this.windows = [];         // the frame's kit-hit windows: { U, a (null: an instant activation's, by the hit), inst, frame, n, sawHeal, sawDmg }
-    this.gone = new Map();     // unit id → { frame, key, x, y }: the frame's deaths / leaks / retreats (an enemy's death zone)
-    this.auraWins = [];        // the frame's aura ticks the official layer stands for: { frame, x, y, r, src, tg } (auraHit)
-    this.aloops = new Map();   // `${target id}|${key}` → { h, until, v }: an aura's looping buff effect on a unit in it
-    this.viewList = [];        // the battle's views as the last sync gave them (an enemy binding's 'near' owner)
+    this.windows = []; // the frame's kit-hit windows: { U, a (null: an instant activation's, by the hit), inst, frame, n, sawHeal, sawDmg }
+    this.gone = new Map(); // unit id → { frame, key, x, y }: the frame's deaths / leaks / retreats (an enemy's death zone)
+    this.auraWins = []; // the frame's aura ticks the official layer stands for: { frame, x, y, r, src, tg } (auraHit)
+    this.aloops = new Map(); // `${target id}|${key}` → { h, until, v }: an aura's looping buff effect on a unit in it
+    this.viewList = []; // the battle's views as the last sync gave them (an enemy binding's 'near' owner)
     this.modeWins = new Map(); // unit id → { hs, seq }: the loops of a mode an enemy binding's fx started (_modeWin)
   }
 
-  active() { return !!this.w.ofx.active && !!this.w.idx; }
+  active() {
+    return !!this.w.ofx.active && !!this.w.idx;
+  }
 
   // ---- resolution -------------------------------------------------------------------------------------------------
 
@@ -258,28 +314,64 @@ export class SkillFx {
   /** The unit's data record (FxWiring opts.record: render/app.js ctx.lookupDef), or null. */
   _recordOf(info) {
     if (typeof this.w.opts.record !== 'function') return null;
-    try { return this.w.opts.record(info) || null; } catch { return null; }
+    try {
+      return this.w.opts.record(info) || null;
+    } catch {
+      return null;
+    }
   }
 
   _record(id, r, rec = null) {
-    const idx = this.w.idx, plan = r.plan;
+    const idx = this.w.idx,
+      plan = r.plan;
     const has = (k) => !!k && this.w.ofx.lib.has(k);
     let draws = false;
     if (plan) {
-      draws = [...plan.start, ...plan.loop, ...plan.range].some((e) => has(e.key) || (e.slots || []).some(has))
-        || plan.attacks.some((a) => [...a.cast, ...a.range].some((e) => has(e.key)));
+      draws =
+        [...plan.start, ...plan.loop, ...plan.range].some((e) => has(e.key) || (e.slots || []).some(has)) ||
+        plan.attacks.some((a) => [...a.cast, ...a.range].some((e) => has(e.key)));
       const mode = plan.modeName ? (idx.units[r.unitKey]?.modes || []).find((m) => m.name === plan.modeName) : null;
       const a = mode?.attack;
       if (a && ((a.cast || []).length || (a.hit || []).length || a.projectileKey)) draws = true;
     }
     return {
-      id, v: null, key: r.unitKey, skillId: r.skillId, plan, charge: r.charge, srec: r.srec,
-      buffS: buffDuration(r.srec), tHit: plan ? targetsOf(idx, plan).hit : [], drawsStart: draws,
-      on: null, startFrame: -1, offAt: -Infinity, atkN: 0, attacked: false, byFlag: false, loopsOn: false,
-      loops: [], ready: [], readyOn: false, passiveOn: false, passiveShots: false, passiveDraws: false, passiveDone: false, timed: false,
-      energy: 0, slotLoops: [], guardUntil: -Infinity, quiet: false, trigFrame: -1, seen: 0,
+      id,
+      v: null,
+      key: r.unitKey,
+      skillId: r.skillId,
+      plan,
+      charge: r.charge,
+      srec: r.srec,
+      buffS: buffDuration(r.srec),
+      tHit: plan ? targetsOf(idx, plan).hit : [],
+      drawsStart: draws,
+      on: null,
+      startFrame: -1,
+      offAt: -Infinity,
+      atkN: 0,
+      attacked: false,
+      byFlag: false,
+      loopsOn: false,
+      loops: [],
+      ready: [],
+      readyOn: false,
+      passiveOn: false,
+      passiveShots: false,
+      passiveDraws: false,
+      passiveDone: false,
+      timed: false,
+      energy: 0,
+      slotLoops: [],
+      guardUntil: -Infinity,
+      quiet: false,
+      trigFrame: -1,
+      seen: 0,
       // an enemy's skills by slot (index v2), how many its data record has, its skill window, plans of other modes
-      enemy: r.enemy || [], enemySlots: Array.isArray(rec?.skills) ? rec.skills.length : 0, ewin: null, prevAnim: 0, modePlans: new Map(),
+      enemy: r.enemy || [],
+      enemySlots: Array.isArray(rec?.skills) ? rec.skills.length : 0,
+      ewin: null,
+      prevAnim: 0,
+      modePlans: new Map(),
     };
   }
 
@@ -297,9 +389,22 @@ export class SkillFx {
   }
 
   /** A passive the sim keeps on while deployed (it never set UF.SKILL; a kit may run a PASSIVE skill as a timed one). */
-  _passive0(U) { return U.plan?.kind === 'passive' && !U.timed; }
+  _passive0(U) {
+    return U.plan?.kind === 'passive' && !U.timed;
+  }
 
-  _on(U) { return !!U && (U.ewin ? true : this._passive0(U) ? U.v?.alive !== false : U.on !== null ? U.on : !!((U.v?.flags | 0) & UF.SKILL)); }
+  _on(U) {
+    return (
+      !!U &&
+      (U.ewin
+        ? true
+        : this._passive0(U)
+          ? U.v?.alive !== false
+          : U.on !== null
+            ? U.on
+            : !!((U.v?.flags | 0) & UF.SKILL))
+    );
+  }
 
   // ---- playing ----------------------------------------------------------------------------------------------------
 
@@ -320,7 +425,15 @@ export class SkillFx {
     if (!k) return null;
     const held = e.hold === 'skill' || e.hold === 'ready' || e.hold === 'cast';
     const loop = (e.hold === 'skill' || e.hold === 'ready') && e.loop !== false;
-    return this.w.playOn(k, v, { follow: held, loop, important: held || !!o.important, toward: o.toward, flipFrom: o.flipFrom, skip: o.skip, strike: !!o.strike });
+    return this.w.playOn(k, v, {
+      follow: held,
+      loop,
+      important: held || !!o.important,
+      toward: o.toward,
+      flipFrom: o.flipFrom,
+      skip: o.skip,
+      strike: !!o.strike,
+    });
   }
 
   /** Keep a started entry by its hold: the skill's loops, the ready loops, or stopped at the cast's end. */
@@ -356,7 +469,8 @@ export class SkillFx {
   _loopsOnly(U, v, byFlag) {
     U.loopsOn = true;
     U.byFlag = byFlag;
-    for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop])) if (isLoop(e) && !e.birth) this._keep(U, e, this._play(e, v));
+    for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop]))
+      if (isLoop(e) && !e.birth) this._keep(U, e, this._play(e, v));
   }
 
   /** A passive's loops (while deployed) and, once per deployment, its start one-shots (a held one-shot prefab too). */
@@ -368,7 +482,10 @@ export class SkillFx {
       for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop])) {
         if (!isLoop(e)) continue;
         const h = this._play(e, v);
-        if (h) { drew = true; this._keep(U, e, h); }
+        if (h) {
+          drew = true;
+          this._keep(U, e, h);
+        }
       }
     }
     if (shots && !U.passiveShots) {
@@ -376,7 +493,10 @@ export class SkillFx {
       for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop])) {
         if (isLoop(e)) continue;
         const h = this._play(e, v);
-        if (h) { drew = true; this._keep(U, e, h); }
+        if (h) {
+          drew = true;
+          this._keep(U, e, h);
+        }
       }
       // the skill's own cast at the start (缄默德克萨斯 S2 / S3's appear strike, tagCasts 'start')
       if (this._castOnce(U, v, 'start')) drew = true;
@@ -399,11 +519,17 @@ export class SkillFx {
       // a passive with nothing official to draw at that 1 (普罗旺斯 S1, 琳琅诗怀雅 S1: no cast rows) shows no procedural
       // burst either, as an active skill's cast does (R10, _noBurst) — the sim's 0.5 s window of a passive without a
       // duration is no cast in the client
-      if (on) { U.passiveDone = false; return live ? (this._passive(U, v, true) || this._noBurst(U)) : false; }
+      if (on) {
+        U.passiveDone = false;
+        return live ? this._passive(U, v, true) || this._noBurst(U) : false;
+      }
       if (U.timed) {
         U.passiveDone = true;
         U.passiveOn = false;
-        if (live) { this._stopLoops(U); for (const e of uniq(U.plan.end)) this._keep(U, e, this._play(e, v)); }
+        if (live) {
+          this._stopLoops(U);
+          for (const e of uniq(U.plan.end)) this._keep(U, e, this._play(e, v));
+        }
       }
       return live && U.passiveDraws;
     }
@@ -414,12 +540,15 @@ export class SkillFx {
       U.attacked = false;
       if (!live) return false;
       this._stopReady(U);
-      this._stopLoops(U);          // a cast while on (onEnd re-cast) starts afresh
+      this._stopLoops(U); // a cast while on (onEnd re-cast) starts afresh
       let drew = false;
       for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop])) {
-        if (e.birth) continue;     // the deploy's (birthOf: FxWiring.deploy plays it)
+        if (e.birth) continue; // the deploy's (birthOf: FxWiring.deploy plays it)
         const h = this._play(e, v);
-        if (h) { drew = true; this._keep(U, e, h); }
+        if (h) {
+          drew = true;
+          this._keep(U, e, h);
+        }
       }
       // the skill's own cast at its start (tagCasts 'start'): its rows now, its hits on the damage that follows
       if (this._castOnce(U, v, 'start')) drew = true;
@@ -437,7 +566,10 @@ export class SkillFx {
     // 0 in this frame — the fallback waits for the frame's end (instPending)
     if (was && !U.attacked && U.startFrame === this.frame && perAttack(U.plan).attacks.length) {
       if (/^ReplacementSkill/.test(U.plan.rootClass || '')) U.instPending = this.frame;
-      else { this._instCast(U, v); this.windows = this.windows.filter((w) => !(w.inst && w.U === U)); }
+      else {
+        this._instCast(U, v);
+        this.windows = this.windows.filter((w) => !(w.inst && w.U === U));
+      }
     }
     // the skill's final attack (tagCasts 'end'): its rows, its hits on this frame's damage (the kit deals it before the 0)
     if (was) this._endCast(U, v);
@@ -450,7 +582,11 @@ export class SkillFx {
 
   /** The next mark of the frame's event order (a new frame empties the hit log and closes the kit-hit windows). */
   _mark() {
-    if (this.hitFrame !== this.frame) { this.hitLog = []; this.hitFrame = this.frame; this.windows = this.windows.filter((w) => w.frame === this.frame); }
+    if (this.hitFrame !== this.frame) {
+      this.hitLog = [];
+      this.hitFrame = this.frame;
+      this.windows = this.windows.filter((w) => w.frame === this.frame);
+    }
     return ++this.seq;
   }
 
@@ -474,12 +610,13 @@ export class SkillFx {
     if (claimed || !this.windows.length || !this.active()) return false;
     let drew = false;
     for (const win of this.windows) {
-      if (win.inst && win.U.attacked) continue;   // the activation made its attack: its rows are that attack's
+      if (win.inst && win.U.attacked) continue; // the activation made its attack: its rows are that attack's
       const a = win.a || this._instAttack(win.U, heal);
       if (!a || /Heal/.test(String(a.ability || '')) !== !!heal) continue;
       const r = this._kitHit(win, a, v);
       if (r === null) continue;
-      if (heal) win.sawHeal = true; else win.sawDmg = true;
+      if (heal) win.sawHeal = true;
+      else win.sawDmg = true;
       if (r) drew = true;
     }
     return drew;
@@ -497,7 +634,8 @@ export class SkillFx {
    * its node).
    */
   _kitHit(win, a, t) {
-    const U = win.U, own = U.v;
+    const U = win.U,
+      own = U.v;
     const heal = /Heal/.test(String(a.ability || ''));
     if (!own || !t || t === own || t.destroyed || (!!t.isEnemy === !!own.isEnemy) !== heal) return null;
     const id = idOf(t);
@@ -507,9 +645,13 @@ export class SkillFx {
     if (k === 0) {
       for (const e of uniq(a.aim || [])) {
         const h = this._play(e, t, { toward: beyond(own, t), flipFrom: own });
-        if (h) { drew = true; if (e.hold === 'cast' || e.loop) later(this.w.ofx, SKILL_CAST_S, () => h.stop()); }
+        if (h) {
+          drew = true;
+          if (e.hold === 'cast' || e.loop) later(this.w.ofx, SKILL_CAST_S, () => h.stop());
+        }
       }
-      for (const e of uniq(U.tHit.filter((x) => x.node == null || x.node === a.node))) if (this._targetLoop(U, e, t)) drew = true;
+      for (const e of uniq(U.tHit.filter((x) => x.node == null || x.node === a.node)))
+        if (this._targetLoop(U, e, t)) drew = true;
     }
     for (const e of uniq(pickGroup(a.hit, k, a.hitOpts, U.atkN))) if (this._play(e, t, { flipFrom: own })) drew = true;
     return drew;
@@ -520,7 +662,13 @@ export class SkillFx {
     let drew = false;
     for (const a of U.plan.attacks) {
       if (a.when !== when) continue;
-      for (const e of uniq([...a.cast, ...a.range])) { const h = this._play(e, v); if (h) { drew = true; this._keep(U, e, h); } }
+      for (const e of uniq([...a.cast, ...a.range])) {
+        const h = this._play(e, v);
+        if (h) {
+          drew = true;
+          this._keep(U, e, h);
+        }
+      }
       if (when === 'start' && (a.hit.some((g) => g.length) || (a.aim || []).length || U.tHit.length)) this._open(U, a);
     }
     return drew;
@@ -559,13 +707,16 @@ export class SkillFx {
    */
   _noBurst(U) {
     const p = U.plan;
-    if (p.start.length || p.loop.length || p.range.length || p.attacks.some((a) => a.cast.length || a.range.length)) return false;
+    if (p.start.length || p.loop.length || p.range.length || p.attacks.some((a) => a.cast.length || a.range.length))
+      return false;
     if (U.unitOk === undefined) {
       const u = this.w.idx.units[U.key];
       const ks = new Set(planKeys(p));
       for (const k of u?.skills?.[U.skillId]?.effects || []) ks.add(lc(k));
-      for (const m of u?.modes || []) for (const r of [...(m?.attack?.cast || []), ...(m?.attack?.hit || [])]) for (const k of r?.effects || []) ks.add(lc(k));
-      for (const k of Array.isArray(u?.refs) ? u.refs : []) ks.add(lc(k));   // every prefab the unit references (its shots')
+      for (const m of u?.modes || [])
+        for (const r of [...(m?.attack?.cast || []), ...(m?.attack?.hit || [])])
+          for (const k of r?.effects || []) ks.add(lc(k));
+      for (const k of Array.isArray(u?.refs) ? u.refs : []) ks.add(lc(k)); // every prefab the unit references (its shots')
       ks.add(lc(u?.startEffect));
       U.unitOk = [...ks].some((k) => !!k && this.w.ofx.lib.has(k));
     }
@@ -582,8 +733,13 @@ export class SkillFx {
   _lasts(U) {
     if (!U || !U.plan) return false;
     const now = this.w.ofx.time;
-    return this._on(U) || U.startFrame === this.frame || now - U.offAt <= COVER_AFTER_S || this.marks.some((m) => m.owner === U.id && m.until > now)
-      || [...this.drifts.values()].some((d) => d.owner === U.id && d.until > now);
+    return (
+      this._on(U) ||
+      U.startFrame === this.frame ||
+      now - U.offAt <= COVER_AFTER_S ||
+      this.marks.some((m) => m.owner === U.id && m.until > now) ||
+      [...this.drifts.values()].some((d) => d.owner === U.id && d.until > now)
+    );
   }
 
   /**
@@ -640,7 +796,10 @@ export class SkillFx {
     const U = this.of(v);
     const entry = U?.enemy?.find((x) => x.slot === slot);
     // the skill cast in this frame (an enemy binding's 'cast' owner: the kit's zone comes in the same tick)
-    if (entry) { U.castFrame = this.frame; U.castKey = lc(entry.prefabKey); }
+    if (entry) {
+      U.castFrame = this.frame;
+      U.castKey = lc(entry.prefabKey);
+    }
     if (!entry || !this.active()) return false;
     const now = this.w.ofx.time;
     const hold = Math.max(ENEMY_GRACE, Number(dur) > 0 ? Number(dur) : 0);
@@ -658,7 +817,10 @@ export class SkillFx {
     if (mode === 'Default') return entry.plan;
     const key = `${entry.slot}|${mode}`;
     let p = U.modePlans.get(key);
-    if (!p) { p = skillPlan(this.w.idx, U.key, entry.prefabKey, { mode }); U.modePlans.set(key, p); }
+    if (!p) {
+      p = skillPlan(this.w.idx, U.key, entry.prefabKey, { mode });
+      U.modePlans.set(key, p);
+    }
     return p;
   }
 
@@ -672,7 +834,18 @@ export class SkillFx {
     const at = this.w.ofx.time;
     // a skill whose root ability is an attack (RangedAttack, MeleeAttack …) is that one attack
     const attackRoot = /Attack$/.test(this.w.idx.units[U.key]?.skills?.[entry.prefabKey]?.rootAbility || '');
-    const win = { plan, slot: entry.slot, at, until: at + hold, loops: [], draws: false, startFrame: this.frame, shown: false, attackRoot, fired: false };
+    const win = {
+      plan,
+      slot: entry.slot,
+      at,
+      until: at + hold,
+      loops: [],
+      draws: false,
+      startFrame: this.frame,
+      shown: false,
+      attackRoot,
+      fired: false,
+    };
     U.ewin = win;
     U.startFrame = this.frame;
     U.atkN = 0;
@@ -680,7 +853,8 @@ export class SkillFx {
       const h = this._play(e, v);
       if (!h) continue;
       win.draws = true;
-      if (e.hold === 'skill') win.loops.push(h); else this._keep(U, e, h);
+      if (e.hold === 'skill') win.loops.push(h);
+      else this._keep(U, e, h);
     }
     return win.draws;
   }
@@ -702,14 +876,26 @@ export class SkillFx {
     const id = idOf(v);
     const U = id != null ? this.units.get(id) : null;
     if (U) this._releaseU(U);
-    for (const [slot, t] of this.tloops) if (idOf(t.tgt) === id) { t.h.stop(); this.tloops.delete(slot); }
-    for (const [slot, t] of this.aloops) if (idOf(t.v) === id) { t.h.stop(); this.aloops.delete(slot); }
+    for (const [slot, t] of this.tloops)
+      if (idOf(t.tgt) === id) {
+        t.h.stop();
+        this.tloops.delete(slot);
+      }
+    for (const [slot, t] of this.aloops)
+      if (idOf(t.v) === id) {
+        t.h.stop();
+        this.aloops.delete(slot);
+      }
     this._modeEnd(v);
-    if (id != null && v && Number.isFinite(v.x) && Number.isFinite(v.y)) this.gone.set(id, { frame: this.frame, key: this.w.unitKeyOf(v), x: v.x, y: v.y });
+    if (id != null && v && Number.isFinite(v.x) && Number.isFinite(v.y))
+      this.gone.set(id, { frame: this.frame, key: this.w.unitKeyOf(v), x: v.x, y: v.y });
   }
 
   _releaseU(U) {
-    if (U.ewin) { for (const h of U.ewin.loops) h.stop(); U.ewin = null; }
+    if (U.ewin) {
+      for (const h of U.ewin.loops) h.stop();
+      U.ewin = null;
+    }
     this._stopCond(U);
     this._stopLoops(U);
     this._stopReady(U);
@@ -725,7 +911,10 @@ export class SkillFx {
   /** The status wiring draws `key` on v from now on: a skill's target loop of the same key hands over (never twice). */
   status(v, key) {
     const t = this.tloops.get(`${idOf(v)}|${key}`);
-    if (t) { t.h.stop(); this.tloops.delete(`${idOf(v)}|${key}`); }
+    if (t) {
+      t.h.stop();
+      this.tloops.delete(`${idOf(v)}|${key}`);
+    }
   }
 
   // ---- attacks ----------------------------------------------------------------------------------------------------
@@ -754,7 +943,12 @@ export class SkillFx {
     const fits = !!fx.ability && fitsAttack(fx.ability, { heal, ranged });
     const forced = !fits && inst && !!fx.ability && /Heal/.test(fx.ability) === heal;
     const replace = fits || forced;
-    if (fx.ability && !replace) { fx.cast = fx.cast.filter((e) => e.ability !== fx.ability); fx.range = []; fx.aim = []; fx.hit = st.plan.each.hit[0].length ? [st.plan.each.hit[0]] : []; }
+    if (fx.ability && !replace) {
+      fx.cast = fx.cast.filter((e) => e.ability !== fx.ability);
+      fx.range = [];
+      fx.aim = [];
+      fx.hit = st.plan.each.hit[0].length ? [st.plan.each.hit[0]] : [];
+    }
     // the projectile its ability fires (index v3: abilities[].projectileKey, a use's projectileKey), else the naming guess
     const projectile = fits && ranged ? fx.projectile || skillProjectile(this.w.idx, st.plan) : null;
     if (!replace && !fx.cast.length && !fx.hit.length && !st.U.tHit.length) return null;
@@ -769,21 +963,31 @@ export class SkillFx {
     const nth = sk.U.atkN;
     // a skill attack known only at the strike (attackFx `late`): the wind-up played the mode's rows, the strike all of its
     if (sk.late && phase === 'strike') phase = 'all';
-    for (const [rows, onTarget] of [[sk.fx.cast, false], [sk.fx.range, false], [sk.fx.aim, true]]) {
+    for (const [rows, onTarget] of [
+      [sk.fx.cast, false],
+      [sk.fx.range, false],
+      [sk.fx.aim, true],
+    ]) {
       if (!onTarget && info.owner === false) continue;
       for (const e of uniq(rows)) {
         const first = castPhase(e) === 'start';
         if ((phase === 'start' && !first) || (phase === 'strike' && first) || (onTarget && !tgt)) continue;
         if ((e.firstOnly && nth > 0) || (e.afterFirst && nth === 0)) continue;
         const skip = phase === 'start' ? info.skip : 0;
-        const h = onTarget ? this._play(e, tgt, { toward: beyond(src, tgt), flipFrom: src, skip }) : this._play(e, src, { toward: tgt, skip, strike: phase !== 'start' });
-        if (h && (e.hold === 'cast' || e.loop)) later(this.w.ofx, phase === 'start' && info.left > 0 ? Math.min(3, info.left) : SKILL_CAST_S, () => h.stop());
+        const h = onTarget
+          ? this._play(e, tgt, { toward: beyond(src, tgt), flipFrom: src, skip })
+          : this._play(e, src, { toward: tgt, skip, strike: phase !== 'start' });
+        if (h && (e.hold === 'cast' || e.loop))
+          later(this.w.ofx, phase === 'start' && info.left > 0 ? Math.min(3, info.left) : SKILL_CAST_S, () => h.stop());
       }
     }
   }
 
   /** The attack was made (FxWiring.attack, after its rows): the activation's attack count. */
-  attacked(sk) { sk.U.atkN++; sk.U.attacked = true; }
+  attacked(sk) {
+    sk.U.atkN++;
+    sk.U.attacked = true;
+  }
 
   /**
    * Hit k (0-based: the k-th HP 'dmg' — or 'heal' — on v in the frame of the blow; FxWiring keeps the record `m` = {
@@ -793,7 +997,8 @@ export class SkillFx {
    */
   landed(m, v, k) {
     let drew = false;
-    for (const e of uniq(pickGroup(m.groups, k, m.hitOpts, m.seed))) if (this._play(e, v, { flipFrom: m.src })) drew = true;
+    for (const e of uniq(pickGroup(m.groups, k, m.hitOpts, m.seed)))
+      if (this._play(e, v, { flipFrom: m.src })) drew = true;
     if (k === 0) for (const e of uniq(m.buffs)) if (this._targetLoop(m.U, e, v)) drew = true;
     return drew;
   }
@@ -816,7 +1021,11 @@ export class SkillFx {
     const slot = `${idOf(v)}|${key}`;
     const until = dur > 0 ? this.w.ofx.time + dur : Infinity;
     const t = this.tloops.get(slot);
-    if (t && t.h.alive) { t.until = Math.max(t.until, until); t.U = U; return t.h; }
+    if (t && t.h.alive) {
+      t.until = Math.max(t.until, until);
+      t.U = U;
+      return t.h;
+    }
     const h = this.w.playOn(key, v, { follow: true, loop: true, important: true, flipFrom: U.v || undefined });
     if (h) this.tloops.set(slot, { h, until, U, tgt: v, bySkill: !(dur > 0) });
     return h;
@@ -826,10 +1035,17 @@ export class SkillFx {
   trigger(v) {
     const id = idOf(v);
     const U = id != null ? this.units.get(id) : null;
-    if (!U || !U.plan || !U.plan.trigger.length || !this.active() || !this._on(U) || U.trigFrame === this.frame) return false;
+    if (!U || !U.plan || !U.plan.trigger.length || !this.active() || !this._on(U) || U.trigFrame === this.frame)
+      return false;
     U.trigFrame = this.frame;
     let drew = false;
-    for (const e of uniq(U.plan.trigger)) { const h = this._play(e, v); if (h) { drew = true; this._keep(U, e, h); } }
+    for (const e of uniq(U.plan.trigger)) {
+      const h = this._play(e, v);
+      if (h) {
+        drew = true;
+        this._keep(U, e, h);
+      }
+    }
     return drew;
   }
 
@@ -846,11 +1062,17 @@ export class SkillFx {
     const n = U.energy;
     const rel = U.charge.onRelease;
     const mode = this.w.mode(this.w.unitOf(src), src);
-    const pk = rel.projectiles[mode?.name] || rel.projectiles[(mode?.name || '').replace(/_T\d+$/, '')] || rel.projectiles.Default;
+    const pk =
+      rel.projectiles[mode?.name] ||
+      rel.projectiles[(mode?.name || '').replace(/_T\d+$/, '')] ||
+      rel.projectiles.Default;
     const proj = pk ? this.w.idx.projectiles[pk] : null;
     let flown = 0;
     for (let i = 0; i < n; i++) {
-      if (proj && kind && kind !== 'none') { this.w._fly(proj, src, tgt, kind, time, { mount: rel.mountTypes?.[i] ?? null }); flown++; }
+      if (proj && kind && kind !== 'none') {
+        this.w._fly(proj, src, tgt, kind, time, { mount: rel.mountTypes?.[i] ?? null });
+        flown++;
+      }
       for (const h of U.slotLoops[i] || []) h.stop();
       U.slotLoops[i] = null;
     }
@@ -862,15 +1084,20 @@ export class SkillFx {
   /** The stored count in the snapshot changed: the stores' one-shots, the slots' loops (skills.js chargeStep). */
   _charge(U, v, n) {
     if (n === U.energy) return;
-    if (n > U.energy && this.w.ofx.time < U.guardUntil) return;   // the released energies' last reading
+    if (n > U.energy && this.w.ofx.time < U.guardUntil) return; // the released energies' last reading
     const st = chargeStep(U.charge, U.energy, n);
     U.energy = n;
     if (!U.quiet) for (const k of st.gain) this.w.playOn(k, v, { follow: true });
     for (const i of st.light) {
       for (const h of U.slotLoops[i] || []) h.stop();
-      U.slotLoops[i] = U.charge.slots[i].hold.map((k) => this.w.playOn(k, v, { follow: true, loop: true, important: true })).filter(Boolean);
+      U.slotLoops[i] = U.charge.slots[i].hold
+        .map((k) => this.w.playOn(k, v, { follow: true, loop: true, important: true }))
+        .filter(Boolean);
     }
-    for (const i of st.dim) { for (const h of U.slotLoops[i] || []) h.stop(); U.slotLoops[i] = null; }
+    for (const i of st.dim) {
+      for (const h of U.slotLoops[i] || []) h.stop();
+      U.slotLoops[i] = null;
+    }
   }
 
   // ---- the frame --------------------------------------------------------------------------------------------------
@@ -879,14 +1106,30 @@ export class SkillFx {
   sync(views) {
     const active = this.active();
     const tier = this.w.ofx.tier;
-    if (this.tier === null) { this.tier = tier; this.wasActive = active; }   // the first frame: nothing was cleared
+    if (this.tier === null) {
+      this.tier = tier;
+      this.wasActive = active;
+    } // the first frame: nothing was cleared
     if (tier !== this.tier || active !== this.wasActive) {
       // the effects were cleared (a tier switch) or not drawn: what should run starts again below, quietly
       for (const U of this.units.values()) {
         if (!U) continue;
-        for (const h of [...U.loops, ...U.ready, ...U.slotLoops.flat().filter(Boolean), ...(U.ewin ? U.ewin.loops : [])]) h.stop();
+        for (const h of [
+          ...U.loops,
+          ...U.ready,
+          ...U.slotLoops.flat().filter(Boolean),
+          ...(U.ewin ? U.ewin.loops : []),
+        ])
+          h.stop();
         this._stopCond(U);
-        U.loops = []; U.ready = []; U.slotLoops = []; U.loopsOn = false; U.readyOn = false; U.passiveOn = false; U.energy = 0; U.quiet = true;
+        U.loops = [];
+        U.ready = [];
+        U.slotLoops = [];
+        U.loopsOn = false;
+        U.readyOn = false;
+        U.passiveOn = false;
+        U.energy = 0;
+        U.quiet = true;
         U.ewin = null;
       }
       for (const t of this.tloops.values()) t.h.stop();
@@ -920,37 +1163,46 @@ export class SkillFx {
       if (!U) continue;
       U.seen = sweep;
       const up = v.alive !== false && !v.destroyed && !v.down;
-      if (!up) { if (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin) this._releaseU(U); continue; }
+      if (!up) {
+        if (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin) this._releaseU(U);
+        continue;
+      }
       if (U.enemy.length) {
         // an enemy's skill window: the snapshot's anim SKILL (the sim's 0.5 s after an ability fires); with no 'cast'
         // slot event, an enemy whose data record has a single skill opens that skill's window on it [ASSUMED]
         const anim = v.anim | 0;
         if (anim === ANIM.SKILL && U.prevAnim !== ANIM.SKILL && !U.ewin && U.enemySlots === 1 && U.enemy.length === 1) {
           this._enemyCast(U, v, U.enemy[0]);
-          if (U.ewin) U.ewin.byAnim = true;   // a 'cast' event for it may follow (cast: kept, not restarted)
-        }
-        else if (U.ewin && anim !== ANIM.SKILL && now > U.ewin.until) this._enemyEnd(U, v);
+          if (U.ewin) U.ewin.byAnim = true; // a 'cast' event for it may follow (cast: kept, not restarted)
+        } else if (U.ewin && anim !== ANIM.SKILL && now > U.ewin.until) this._enemyEnd(U, v);
         // a skill whose effects are its attack's rows with no 'atk' of the enemy in its first frame (the kit flies its
         // own projectile or blast): that attack's cast and range rows play now [ASSUMED: the skill is that attack]
         const win = U.ewin;
         if (win && !win.shown && this.frame > win.startFrame) {
           win.shown = true;
           const a = win.plan.attacks[0];
-          if (a && U.atkN === 0 && !win.draws) for (const e of uniq([...a.cast, ...a.range])) { const h = this._play(e, v); if (h) this._keep(U, e, h); }
+          if (a && U.atkN === 0 && !win.draws)
+            for (const e of uniq([...a.cast, ...a.range])) {
+              const h = this._play(e, v);
+              if (h) this._keep(U, e, h);
+            }
         }
         U.prevAnim = anim;
       }
       if (U.plan) {
         const flag = !!((v.flags | 0) & UF.SKILL);
         if (U.plan.kind === 'passive') {
-          if (flag) U.timed = true;   // the kit runs it as a timed skill: its events start and end it
+          if (flag) U.timed = true; // the kit runs it as a timed skill: its events start and end it
           if (!U.passiveOn && !U.passiveDone && (!U.timed || (U.on ?? flag))) this._passive(U, v, false);
         } else {
           const on = U.on !== null ? U.on : flag;
           if (on && !U.loopsOn) this._loopsOnly(U, v, U.on === null);
           else if (!on && U.loopsOn && U.byFlag) this._stopLoops(U);
           const ready = U.plan.ready.length > 0 && !on && !flag && v.spMax > 0 && v.sp >= v.spMax - 1e-3;
-          if (ready !== U.readyOn) { if (ready) this._startReady(U, v); else this._stopReady(U); }
+          if (ready !== U.readyOn) {
+            if (ready) this._startReady(U, v);
+            else this._stopReady(U);
+          }
         }
       }
       if (U.charge) this._charge(U, v, Array.isArray(v.energy) ? Math.max(0, Math.floor(Number(v.energy[0]) || 0)) : 0);
@@ -970,7 +1222,10 @@ export class SkillFx {
     // an aura's buff effect leaves a unit AURA_HOLD_S after the last tick that hurt it (it left the aura, or the aura ended)
     for (const [slot, t] of this.aloops) {
       const tv = t.v;
-      if (!tv || tv.destroyed || tv.alive === false || now >= t.until || !t.h.alive) { t.h.stop(); this.aloops.delete(slot); }
+      if (!tv || tv.destroyed || tv.alive === false || now >= t.until || !t.h.alive) {
+        t.h.stop();
+        this.aloops.delete(slot);
+      }
     }
     if (this.marks.length) this.marks = this.marks.filter((m) => m.until > now);
     if (this.locks.length) this._syncLocks(now);
@@ -988,7 +1243,11 @@ export class SkillFx {
     const want = new Map();
     if (st) for (const e of U.plan.cond) if (COND_BUFFS[e.buff]?.[st]?.includes(e.key)) want.set(e.key, e);
     const map = U.cond || (U.cond = new Map());
-    for (const [k, t] of map) if (!want.has(k) || (!t.h.alive && t.e.loop)) { if (!want.has(k)) t.h.stop(); map.delete(k); }
+    for (const [k, t] of map)
+      if (!want.has(k) || (!t.h.alive && t.e.loop)) {
+        if (!want.has(k)) t.h.stop();
+        map.delete(k);
+      }
     for (const [k, e] of want) {
       if (map.has(k)) continue;
       const h = this.w.playOn(k, v, { follow: true, loop: e.loop !== false, important: true });
@@ -1009,23 +1268,36 @@ export class SkillFx {
     if (!this.active() || !extra || typeof extra !== 'object' || typeof kind !== 'string') return false;
     const now = this.w.ofx.time;
     // a skill start cast with every charge stored (the kit's `charged`: 卡涅利安) — the `[eff_cond]` state (_cond)
-    if (extra.charged === true && extra.id != null) { const C = this.units.get(extra.id); if (C) C.charged = true; }
+    if (extra.charged === true && extra.id != null) {
+      const C = this.units.get(extra.id);
+      if (C) C.charged = true;
+    }
     // (0) an enemy's area: its zone's official prefabs at the fx's point, an aura tick its talent loops stand for
     if (this._enemyFx(kind, x, y, extra)) return true;
     // a shell of a lock binding's shooter takes its lock; its landing ends it (the kit's fx, drawn as before)
     if ((kind === 'bombardShell' || kind === 'bombard') && this.locks.length) this._lockShell(kind, x, y, extra);
     // (1) explicit bindings and what they cover
     for (const m of this.marks) {
-      if (m.until > now && m.cover.includes(kind) && extra.id === m.owner && Math.round(y) === m.r && Math.round(x) === m.c) return true;
+      if (
+        m.until > now &&
+        m.cover.includes(kind) &&
+        extra.id === m.owner &&
+        Math.round(y) === m.r &&
+        Math.round(x) === m.c
+      )
+        return true;
     }
     for (const field of ['src', 'id']) {
       const U = extra[field] != null ? this.units.get(extra[field]) : null;
       const bind = U ? FX_BINDINGS[U.skillId]?.[kind] : null;
-      if (bind && bind.owner === field && (!bind.during || this._lasts(U))) return bind.attack ? this._boundAttack(U, bind) : this._bound(U, bind, x, y, extra);
+      if (bind && bind.owner === field && (!bind.during || this._lasts(U)))
+        return bind.attack ? this._boundAttack(U, bind) : this._bound(U, bind, x, y, extra);
     }
     // a binding whose fx names no owner: the unit whose skill of that id lasts
     for (const sid of BOUND_BY_SKILL[kind] || []) {
-      for (const Uo of this.units.values()) if (Uo && Uo.skillId === sid && Uo.v && this._lasts(Uo)) return this._bound(Uo, FX_BINDINGS[sid][kind], x, y, extra);
+      for (const Uo of this.units.values())
+        if (Uo && Uo.skillId === sid && Uo.v && this._lasts(Uo))
+          return this._bound(Uo, FX_BINDINGS[sid][kind], x, y, extra);
     }
     // (6) a summon's arrival on a unit whose official birth effect drew in this frame
     if (extra.id != null && !FUNNEL_KINDS.has(kind) && (ARRIVAL.has(kind) || fxSpec(kind, extra).a === 'summon')) {
@@ -1043,9 +1315,15 @@ export class SkillFx {
     if (extra.skill != null && on && plan.pulse.length && !NOT_PULSE.has(a)) {
       const list = plan.pulse.filter((e) => (e.at === 'owner') === near);
       if (list.length) {
-        const at = near ? v : (this.w.view(extra.target ?? extra.to) || { id: 'fx:point', x, y, z: 0 });
+        const at = near ? v : this.w.view(extra.target ?? extra.to) || { id: 'fx:point', x, y, z: 0 };
         let drew = false;
-        for (const e of uniq(list)) { const h = this._play(e, at, { flipFrom: near ? undefined : v }); if (h) { drew = true; this._keep(U, e, h); } }
+        for (const e of uniq(list)) {
+          const h = this._play(e, at, { flipFrom: near ? undefined : v });
+          if (h) {
+            drew = true;
+            this._keep(U, e, h);
+          }
+        }
         if (drew) return true;
       }
     }
@@ -1062,7 +1340,13 @@ export class SkillFx {
     const v = U.v;
     if (!a || !v) return false;
     let drew = false;
-    for (const e of uniq([...a.cast, ...a.range])) { const h = this._play(e, v); if (h) { drew = true; this._keep(U, e, h); } }
+    for (const e of uniq([...a.cast, ...a.range])) {
+      const h = this._play(e, v);
+      if (h) {
+        drew = true;
+        this._keep(U, e, h);
+      }
+    }
     if (a.hit.some((g) => g.length) || (a.aim || []).length || U.tHit.length) this._open(U, a);
     return drew;
   }
@@ -1116,15 +1400,28 @@ export class SkillFx {
     if (bind.hold === 'lock') return this._lockOn(U, keys, at, tv, x, y);
     const bb = U.srec?.bb || {};
     const fxS = Number(extra.duration ?? extra.dur ?? extra.hold);
-    const holdS = bind.hold === 'fx' ? (fxS > 0 ? fxS : bind.holdS || SKILL_CAST_S)
-      : Number(bb[bind.hold]) > 0 ? Number(bb[bind.hold]) : bind.holdS || SKILL_CAST_S;
+    const holdS =
+      bind.hold === 'fx'
+        ? fxS > 0
+          ? fxS
+          : bind.holdS || SKILL_CAST_S
+        : Number(bb[bind.hold]) > 0
+          ? Number(bb[bind.hold])
+          : bind.holdS || SKILL_CAST_S;
     let drew = false;
     for (const k of keys) {
       const h = this.w.playOn(k, at, { loop: true, important: true });
       if (!h) continue;
       drew = true;
       later(this.w.ofx, holdS, () => h.stop());
-      this.marks.push({ owner: U.id, r: Math.round(y), c: Math.round(x), until: this.w.ofx.time + holdS, h, cover: bind.cover || [] });
+      this.marks.push({
+        owner: U.id,
+        r: Math.round(y),
+        c: Math.round(x),
+        until: this.w.ofx.time + holdS,
+        h,
+        cover: bind.cover || [],
+      });
     }
     if (!drew) return false;
     // after the marks: a flight that ends in this call still leaves onReached to the area (bindsReached)
@@ -1145,7 +1442,9 @@ export class SkillFx {
     const pt = this._ground(x, y, this.w.view(extra.id));
     const live = this.drifts.get(key);
     if (live) {
-      live.at.x = pt.x; live.at.y = pt.y; live.at.z = pt.z;
+      live.at.x = pt.x;
+      live.at.y = pt.y;
+      live.at.z = pt.z;
       return false;
     }
     const fxS = Number(extra.duration ?? extra.dur);
@@ -1195,7 +1494,9 @@ export class SkillFx {
     const iv = Number(U.srec?.bb?.interval);
     const every = iv > 0 ? iv : 1;
     const total = Math.max(1, Math.round(holdS / every));
-    const play = () => { for (const k of keys) this.w.playOn(k, at, { important: true }); };
+    const play = () => {
+      for (const k of keys) this.w.playOn(k, at, { important: true });
+    };
     play();
     let n = 1;
     const step = () => {
@@ -1235,17 +1536,26 @@ export class SkillFx {
     const src = extra.id ?? extra.src;
     if (src == null || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const now = this.w.ofx.time;
-    let best = -1, bd = Infinity;
+    let best = -1,
+      bd = Infinity;
     for (let i = 0; i < this.locks.length; i++) {
       const L = this.locks[i];
       if (L.src !== src) continue;
       L.idle = now;
       if (kind === 'bombardShell' && L.shell) continue;
-      const d = L.shell ? Math.hypot(L.shell.x - x, L.shell.y - y) : Math.hypot(L.x - x, L.y - y) + (kind === 'bombard' ? 0.5 : 0);
-      if (d < bd) { bd = d; best = i; }
+      const d = L.shell
+        ? Math.hypot(L.shell.x - x, L.shell.y - y)
+        : Math.hypot(L.x - x, L.y - y) + (kind === 'bombard' ? 0.5 : 0);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
     }
     if (best < 0) return;
-    if (kind === 'bombardShell') { if (bd <= LOCK_SHELL_NEAR) this.locks[best].shell = { x, y }; return; }
+    if (kind === 'bombardShell') {
+      if (bd <= LOCK_SHELL_NEAR) this.locks[best].shell = { x, y };
+      return;
+    }
     const r = Number(extra.r ?? extra.radius);
     if (bd <= (r > 0 ? r : 1) + 1.5) this._endLock(this.locks.splice(best, 1)[0]);
   }
@@ -1255,18 +1565,26 @@ export class SkillFx {
     let w = 0;
     for (const L of this.locks) {
       const tv = L.tv;
-      if (tv && !tv.destroyed && tv.alive !== false) { L.x = tv.x; L.y = tv.y; }
+      if (tv && !tv.destroyed && tv.alive !== false) {
+        L.x = tv.x;
+        L.y = tv.y;
+      }
       const U = this.units.get(L.src);
       const sv = U?.v;
       if (U && this._on(U)) L.idle = now;
       const gone = !L.shell && (!sv || sv.destroyed || sv.alive === false);
-      if (gone || now - L.idle >= LOCK_T || !L.hs.some((h) => h.alive)) { this._endLock(L); continue; }
+      if (gone || now - L.idle >= LOCK_T || !L.hs.some((h) => h.alive)) {
+        this._endLock(L);
+        continue;
+      }
       this.locks[w++] = L;
     }
     this.locks.length = w;
   }
 
-  _endLock(L) { for (const h of L.hs) h.stop(); }
+  _endLock(L) {
+    for (const h of L.hs) h.stop();
+  }
 
   /**
    * Whether a skill binding of the shooter's places projectile `proj`'s reached effects (FX_BINDINGS `projectile` at
@@ -1279,7 +1597,13 @@ export class SkillFx {
     const binds = U ? FX_BINDINGS[U.skillId] : null;
     if (!binds) return false;
     for (const b of Object.values(binds)) {
-      if (b.at === 'point' && b.projectile && this.w.idx?.projectiles?.[lc(b.projectile)] === proj && (!b.during || this._lasts(U))) return true;
+      if (
+        b.at === 'point' &&
+        b.projectile &&
+        this.w.idx?.projectiles?.[lc(b.projectile)] === proj &&
+        (!b.during || this._lasts(U))
+      )
+        return true;
     }
     return false;
   }
@@ -1291,7 +1615,10 @@ export class SkillFx {
    */
   _ground(x, y, tv = null) {
     const hAt = this.w.ofx.ctx?.heightAt;
-    const h = typeof hAt === 'function' && Number.isFinite(x) && Number.isFinite(y) ? Number(hAt(Math.round(y), Math.round(x))) : NaN;
+    const h =
+      typeof hAt === 'function' && Number.isFinite(x) && Number.isFinite(y)
+        ? Number(hAt(Math.round(y), Math.round(x)))
+        : NaN;
     return { id: 'fx:point', x, y, z: Number.isFinite(h) ? Math.max(0, h) : tv ? tv.z || 0 : 0 };
   }
 
@@ -1315,10 +1642,15 @@ export class SkillFx {
     }
     rows.sort((a, b) => a.rank - b.rank);
     for (const { key, bind, owner } of rows) {
-      if (bind.endMode) { this._modeEnd(owner); return false; }   // (its procedural cue stays)
-      const drew = bind.modeLoops ? this._modeWin(owner, key, bind)
-        : bind.talent ? this._aura(owner, key, bind, x, y, extra)
-        : this._zone(bind, x, y, extra);
+      if (bind.endMode) {
+        this._modeEnd(owner);
+        return false;
+      } // (its procedural cue stays)
+      const drew = bind.modeLoops
+        ? this._modeWin(owner, key, bind)
+        : bind.talent
+          ? this._aura(owner, key, bind, x, y, extra)
+          : this._zone(bind, x, y, extra);
       if (!drew) continue;
       // the kit's own moment stood for an attack-rooted skill of a window: that was its one attack — the enemy's next
       // attacks in the window are its own (0.3.1: the 'cast' of 鼠王's 【沙狱】 holds the window for the debuff's 15 s, and
@@ -1360,22 +1692,30 @@ export class SkillFx {
         return v && this.w.unitKeyOf(v) === key ? v : null;
       }
       case 'died':
-        for (const [id, g] of this.gone) if (g.frame === this.frame && g.key === key && near(g)) return this.w.view(id) || { id, x: g.x, y: g.y };
+        for (const [id, g] of this.gone)
+          if (g.frame === this.frame && g.key === key && near(g)) return this.w.view(id) || { id, x: g.x, y: g.y };
         return null;
       case 'cast':
-        for (const U of this.units.values()) if (U && U.key === key && U.castFrame === this.frame && U.castKey === bind.skill) return U.v || U;
+        for (const U of this.units.values())
+          if (U && U.key === key && U.castFrame === this.frame && U.castKey === bind.skill) return U.v || U;
         return null;
       case 'near': {
-        let best = null, bd = Infinity;
+        let best = null,
+          bd = Infinity;
         for (const v of this.viewList) {
           if (!v || v.destroyed || v.alive === false || this.w.unitKeyOf(v) !== key) continue;
           const d = Math.hypot(v.x - x, v.y - y);
-          if (d <= OWNER_NEAR && d < bd) { bd = d; best = v; }
+          if (d <= OWNER_NEAR && d < bd) {
+            bd = d;
+            best = v;
+          }
         }
         return best;
       }
-      case 'any': return true;
-      default: return null;
+      case 'any':
+        return true;
+      default:
+        return null;
     }
   }
 
@@ -1406,7 +1746,14 @@ export class SkillFx {
     const T = this.w.talents?.units?.get(idOf(v));
     if (!T || ![...T.loops.values()].some((t) => t.h && t.h.alive)) return false;
     const r = Number(extra.r ?? extra.radius);
-    this.auraWins.push({ frame: this.frame, x, y, r: r > 0 ? r : 1, src: v, tg: auraTargets(this.w.idx, key, bind.talent) });
+    this.auraWins.push({
+      frame: this.frame,
+      x,
+      y,
+      r: r > 0 ? r : 1,
+      src: v,
+      tg: auraTargets(this.w.idx, key, bind.talent),
+    });
     return true;
   }
 
@@ -1419,14 +1766,16 @@ export class SkillFx {
   _modeWin(v, key, bind) {
     const keys = modeLoopKeys(this.w.idx, key, bind.modeLoops).filter((k) => this.w.ofx.lib.has(k));
     if (!keys.length) return false;
-    this._modeEnd(v);   // (a new spin over an old one)
+    this._modeEnd(v); // (a new spin over an old one)
     const hs = keys.map((k) => this.w.playOn(k, v, { follow: true, loop: true, important: true })).filter(Boolean);
     if (!hs.length) return false;
     const id = idOf(v);
     const s = Number(this._recordOf(v.info)?.talents?.bb?.[bind.bbKey]);
     const seq = (this.modeSeq = (this.modeSeq || 0) + 1);
     this.modeWins.set(id, { hs, seq });
-    later(this.w.ofx, s > 0 ? s : bind.holdS || 0, () => { if (this.modeWins.get(id)?.seq === seq) this._modeEnd(v); });
+    later(this.w.ofx, s > 0 ? s : bind.holdS || 0, () => {
+      if (this.modeWins.get(id)?.seq === seq) this._modeEnd(v);
+    });
     return true;
   }
 
@@ -1461,9 +1810,16 @@ export class SkillFx {
       for (const k of a.tg.loops) {
         const slot = `${id}|${k}`;
         const t = this.aloops.get(slot);
-        if (t && t.h.alive) { t.until = now + AURA_HOLD_S; drew = true; continue; }
+        if (t && t.h.alive) {
+          t.until = now + AURA_HOLD_S;
+          drew = true;
+          continue;
+        }
         const h = this.w.playOn(k, v, { follow: true, loop: true, important: true });
-        if (h) { this.aloops.set(slot, { h, until: now + AURA_HOLD_S, v }); drew = true; }
+        if (h) {
+          this.aloops.set(slot, { h, until: now + AURA_HOLD_S, v });
+          drew = true;
+        }
       }
       if (!drew) continue;
       if (id != null) took.add(id);
@@ -1478,7 +1834,10 @@ export class SkillFx {
   keys(views) {
     const idx = this.w.idx;
     const out = new Set();
-    const proj = (pk) => { const p = pk && idx.projectiles?.[pk]; if (p) for (const k of p.effects || []) out.add(String(k).toLowerCase()); };
+    const proj = (pk) => {
+      const p = pk && idx.projectiles?.[pk];
+      if (p) for (const k of p.effects || []) out.add(String(k).toLowerCase());
+    };
     for (const v of views) {
       // an enemy's areas (ENEMY_FX_BINDINGS: its zones' prefabs, its aura's buff effects on the units in it)
       for (const k of enemyBindingKeys(idx, this.w.unitKeyOf(v))) out.add(k);
@@ -1493,7 +1852,11 @@ export class SkillFx {
         for (const k of planKeys(en.plan)) out.add(k);
         for (const pk of en.plan.projectiles) proj(pk);
         // the copies of a boss's skill in its other modes (the forms it may take)
-        for (const mode of new Set((en.plan && this.w.idx.units[U.key]?.skills?.[en.prefabKey]?.uses || []).map((x) => x.mode).filter((m) => typeof m === 'string' && m !== 'Default'))) {
+        for (const mode of new Set(
+          ((en.plan && this.w.idx.units[U.key]?.skills?.[en.prefabKey]?.uses) || [])
+            .map((x) => x.mode)
+            .filter((m) => typeof m === 'string' && m !== 'Default'),
+        )) {
           for (const k of planKeys(skillPlan(idx, U.key, en.prefabKey, { mode }))) out.add(k);
         }
       }

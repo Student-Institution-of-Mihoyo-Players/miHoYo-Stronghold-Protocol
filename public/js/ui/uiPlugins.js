@@ -36,8 +36,15 @@ uiRecommend.subscribe((s) => savePref(UI_RECOMMEND_PREF, s.ids));
  * @param {any[]} plugins
  */
 export function uiPluginEntries(plugins) {
-  return (Array.isArray(plugins) ? plugins : []).filter((p) => p && p.class === 'ui' && p.status === 'loaded'
-    && Array.isArray(p.scope) && p.scope.includes('personal') && isPluginId(p.id));
+  return (Array.isArray(plugins) ? plugins : []).filter(
+    (p) =>
+      p &&
+      p.class === 'ui' &&
+      p.status === 'loaded' &&
+      Array.isArray(p.scope) &&
+      p.scope.includes('personal') &&
+      isPluginId(p.id),
+  );
 }
 
 /**

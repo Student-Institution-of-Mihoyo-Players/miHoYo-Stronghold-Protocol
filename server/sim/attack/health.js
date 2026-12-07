@@ -16,7 +16,8 @@ import { mitigate } from './calculation.js';
  * 'element') removes no HP and is never checked. Deterministic (Math.ceil of the same double on every engine).
  */
 export function leaderHitCancelled(battle, target, amount) {
-  if (!(BOSS_HIT_LIMIT > 0) || !target || !target.isBoss || (battle.kind !== 'boss' && battle.kind !== 'hidden')) return false;
+  if (!(BOSS_HIT_LIMIT > 0) || !target || !target.isBoss || (battle.kind !== 'boss' && battle.kind !== 'hidden'))
+    return false;
   if (!(Math.ceil(amount) >= BOSS_HIT_LIMIT)) return false;
   battle.fx('hitCap', { x: target.x, y: target.y, id: target.id, n: Math.ceil(amount) });
   return true;
@@ -56,7 +57,8 @@ export function applyHpDecrease(battle, ctx, amount, mark) {
   // [ASSUMED] HP loss retains the prior final-amount policy; native special-HP/loss interaction is unsettled (S46).
   if (kind === 'damage' && amount > 0) {
     const flags = target.s.flags;
-    if (flags.hitCount || flags.hitCountArts) hpAmount = flags.hitCount || dmg.type === 'arts' || dmg.type === 'true' ? 1 : 0;
+    if (flags.hitCount || flags.hitCountArts)
+      hpAmount = flags.hitCount || dmg.type === 'arts' || dmg.type === 'true' ? 1 : 0;
   }
   let dealt;
   let hpRemoved;
@@ -79,13 +81,21 @@ export function applyHpDecrease(battle, ctx, amount, mark) {
       hpRemoved = Number.isFinite(applied?.removed) && applied.removed > 0 ? applied.removed : dealt;
     } else {
       if (hpAmount > 0) {
-        try { pool.damage(pid, hpAmount); } catch (e) { battle._internalError('bossPool.damage', e); pool.hp = Math.max(0, pool.hp - hpAmount); }
+        try {
+          pool.damage(pid, hpAmount);
+        } catch (e) {
+          battle._internalError('bossPool.damage', e);
+          pool.hp = Math.max(0, pool.hp - hpAmount);
+        }
       }
       dealt = Math.max(0, before - pool.hp);
       if (!Number.isFinite(dealt)) dealt = 0; // a misbehaving pool (NaN hp) must not poison damage stats
       hpRemoved = dealt;
     }
-    if (pid != null) { const pp = battle._pp(pid); if (pp) pp.bossDamage += dealt; }
+    if (pid != null) {
+      const pp = battle._pp(pid);
+      if (pp) pp.bossDamage += dealt;
+    }
     battle._syncBossHp(target);
     // `dealt` is the pool's real drop (a CreditPool re-sim: only the excess past `acked`). The ranking is not a result field.
     if (dealt > 0) battle.noteLeaderDamage(credit, dealt);
@@ -97,7 +107,9 @@ export function applyHpDecrease(battle, ctx, amount, mark) {
       if (battle._hooks.fatal) {
         const fctx = { unit: target, source: hs, credit, dmg, amount, prevented: false };
         battle.emit('fatal', fctx);
-        if (fctx.prevented && target.alive) { if (target.hp < 1) target.hp = Math.min(1, target.s.maxHp); }
+        if (fctx.prevented && target.alive) {
+          if (target.hp < 1) target.hp = Math.min(1, target.s.maxHp);
+        }
       }
     }
     dealt = Math.max(0, before - Math.max(0, target.hp));
@@ -107,12 +119,15 @@ export function applyHpDecrease(battle, ctx, amount, mark) {
   // 史尔特尔 S3 …), friendly damage; `taken` and the kill credit do
   if (credit && credit.side !== target.side) {
     credit.stats.dmg += hpRemoved;
-    if (credit.side === 'ally' && credit.ownerId != null) { const pp = battle._pp(credit.ownerId); if (pp) pp.damageDealt += hpRemoved; }
+    if (credit.side === 'ally' && credit.ownerId != null) {
+      const pp = battle._pp(credit.ownerId);
+      if (pp) pp.damageDealt += hpRemoved;
+    }
   }
   target.stats.taken += hpRemoved;
   target.lastHitAt = battle.time;
   if (dmg && !dmg.silent && amount >= 0.5) {
-    const shown = dmg.type === 'element' ? dmg.element : dmg.type === 'elemental' ? (dmg.element || 'true') : dmg.type;
+    const shown = dmg.type === 'element' ? dmg.element : dmg.type === 'elemental' ? dmg.element || 'true' : dmg.type;
     // 'r' is display-only (official red number). Absent on every other hit, so the tuple stays four elements.
     const ev = ['dmg', target.id, Math.round(amount), shown];
     if (mark === 'r') ev.push('r');
@@ -123,12 +138,15 @@ export function applyHpDecrease(battle, ctx, amount, mark) {
   if (kind === 'damage' && amount > 0 && battle._hooks.modifierApplied) battle.emit('modifierApplied', { ...result });
   if (kind === 'damage' && amount > 0 && battle._hooks.damageApplied) battle.emit('damageApplied', result);
   // Legacy `damaged` also reports zeroed instances. It is not a successful-damage event.
-  if (battle._hooks.damaged) battle.emit('damaged', { source: hs, target, amount, type: dmg ? dmg.type : 'true', dmg, credit });
-  if (target.side === 'ally' && target.skill && dmg && !dmg.noSp && dmg.type !== 'element') battle._skills.onDamaged(target);
+  if (battle._hooks.damaged)
+    battle.emit('damaged', { source: hs, target, amount, type: dmg ? dmg.type : 'true', dmg, credit });
+  if (target.side === 'ally' && target.skill && dmg && !dmg.noSp && dmg.type !== 'element')
+    battle._skills.onDamaged(target);
   const dead = target.bossPool ? target.bossPool.hp <= 0 : target.hp <= 0;
   if (dead && target.alive) battle.kill(target, credit);
   // A native conditional rider follows successful settlement, even if special HP removed zero points.
-  if (kind === 'damage' && amount > 0 && ctx.onApplied) battle._safe(() => ctx.onApplied({ ...result }), 'damage.onApplied', source ?? credit ?? target);
+  if (kind === 'damage' && amount > 0 && ctx.onApplied)
+    battle._safe(() => ctx.onApplied({ ...result }), 'damage.onApplied', source ?? credit ?? target);
   // Gameplay-facing HP decreases (`dealDamage` and `dealHPLose`) both return gameplay HP removed (`hpRemoved`),
   // while shared-pool deductions (`SharedBossPool`, `bossDamage`, `leaderHits`) separately use `dealt`.
   return hpRemoved;

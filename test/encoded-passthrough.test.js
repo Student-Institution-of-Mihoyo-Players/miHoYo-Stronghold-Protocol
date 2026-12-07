@@ -10,8 +10,20 @@ import assert from 'node:assert/strict';
 import { send, sendSession } from '../server/net.js';
 import { negotiateStateDelta, resetStateDelta } from '../server/stateTransport.js';
 
-const socket = () => ({ readyState: 1, bufferedAmount: 0, frames: [], send(data) { this.frames.push(data); } });
-const poison = (obj) => ({ ...obj, toJSON() { throw new Error('main thread re-encoded an already encoded frame'); } });
+const socket = () => ({
+  readyState: 1,
+  bufferedAmount: 0,
+  frames: [],
+  send(data) {
+    this.frames.push(data);
+  },
+});
+const poison = (obj) => ({
+  ...obj,
+  toJSON() {
+    throw new Error('main thread re-encoded an already encoded frame');
+  },
+});
 
 test('an encoded frame is sent verbatim and never re-serialized', () => {
   const ws = socket();
@@ -32,7 +44,11 @@ test('sendSession forwards the encoded bytes to the current socket', () => {
   const bytes = '{"t":"m.private","playerId":"p_0"}';
   assert.equal(sendSession({ connected: true, ws }, poison({ t: 'm.private' }), bytes), true);
   assert.equal(ws.frames[0], bytes);
-  assert.equal(sendSession({ connected: false, ws }, { t: 'm.private' }, bytes), false, 'disconnected sessions stay a no-op');
+  assert.equal(
+    sendSession({ connected: false, ws }, { t: 'm.private' }, bytes),
+    false,
+    'disconnected sessions stay a no-op',
+  );
 });
 
 test('a negotiated connection gets a delta and only advances its baseline after a successful send', () => {
@@ -52,7 +68,14 @@ test('a negotiated connection gets a delta and only advances its baseline after 
   assert.ok(!('full' in patch));
 
   // a socket that refuses the frame must not move the baseline: the next frame is still relative to the last good one
-  const dead = { readyState: 3, bufferedAmount: 0, frames: [], send() { throw new Error('closed'); } };
+  const dead = {
+    readyState: 3,
+    bufferedAmount: 0,
+    frames: [],
+    send() {
+      throw new Error('closed');
+    },
+  };
   negotiateStateDelta(dead, 1);
   assert.equal(send(dead, first), false);
   assert.equal(send(dead, second), false);
@@ -91,9 +114,9 @@ test('a connection that never negotiated still gets the bytes it was handed, val
   assert.equal(ws.frames[0], 'not json', 'nothing is re-encoded for a connection that did not negotiate');
 });
 
-
 test('the same socket changing rooms starts a full baseline without rewinding its sequence', () => {
-  const ws = socket(), session = { connected: true, ws, roomCode: 'AAAA' };
+  const ws = socket(),
+    session = { connected: true, ws, roomCode: 'AAAA' };
   negotiateStateDelta(ws, 1);
   const pub = (funds) => ({ t: 'm.public', funds, padding: 'x'.repeat(500) });
   sendSession(session, pub(10));

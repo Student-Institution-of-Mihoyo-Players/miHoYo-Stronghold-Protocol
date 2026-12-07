@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
 import { STATUS, RESIST_STATUSES, FLAG_KEYS } from '../../server/sim/buffs.js';
 
-const approx = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
+const approx = (a, b, msg, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 const ENEMIES = {
   enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e9, speed: 0, mass: 0, motion: 'FLY' }),
   enemy_flywalk: enemyRec({ key: 'enemy_flywalk', hp: 1e9, speed: 0.6, mass: 0, motion: 'FLY' }),
@@ -19,12 +20,19 @@ const ENEMIES = {
 };
 
 function arena(units = []) {
-  const h = makeBattle({ defs: { enemies: ENEMIES }, timeLimit: 600, autoFinish: false, seed: 3, flags: { dpPerSec: 0 }, units });
+  const h = makeBattle({
+    defs: { enemies: ENEMIES },
+    timeLimit: 600,
+    autoFinish: false,
+    seed: 3,
+    flags: { dpPerSec: 0 },
+    units,
+  });
   h.step();
   return h;
 }
 
-test('缚地 is a catalogue status: flag groundbind + noMove, move ×0, one of 抵抗\'s statuses', () => {
+test("缚地 is a catalogue status: flag groundbind + noMove, move ×0, one of 抵抗's statuses", () => {
   assert.deepEqual(STATUS.groundbind, { flags: { groundbind: true, noMove: true }, mods: { moveMul: 0 } });
   assert.ok(FLAG_KEYS.includes('groundbind'));
   assert.ok(RESIST_STATUSES.has('groundbind'));
@@ -49,7 +57,10 @@ test('缚地: an air unit is a ground unit (melee operators hit it) and cannot m
   h.run(1);
   assert.equal(yak.stats.dmg, 0, '角峰 cannot hit the flyer');
   h.b.applyStatus(near, 'groundbind', { duration: 10 });
-  assert.ok(h.runUntil(() => yak.stats.dmg > 0, 5), '缚地: a ground unit he can hit');
+  assert.ok(
+    h.runUntil(() => yak.stats.dmg > 0, 5),
+    '缚地: a ground unit he can hit',
+  );
   assert.equal(near.blockedBy, yak, 'and block');
   // halving and 抵抗
   const heavy = h.spawn('enemy_flyheavy', { pos: [10, 9] });

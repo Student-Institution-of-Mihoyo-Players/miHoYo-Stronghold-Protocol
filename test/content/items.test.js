@@ -14,7 +14,12 @@ const REG = createRegistry({ log: QUIET });
 const A = (k) => `chess_item_${k}_e_a`;
 const B = (k) => `chess_item_${k}_e_b`;
 const COVER = new Set();
-const cover = (...ids) => { for (const id of ids) { assert.ok(DATA.items[id], id); COVER.add(id); } };
+const cover = (...ids) => {
+  for (const id of ids) {
+    assert.ok(DATA.items[id], id);
+    COVER.add(id);
+  }
+};
 const close = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${msg}: ${a} ≠ ${b}`);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -23,9 +28,30 @@ const close = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${ms
 /** Synthetic operator: 2000 HP, 500 ATK, 200 DEF, 10 RES, ASPD 100, 1 s attacks, 20 s redeploy, time SP 1/s. */
 function op(id, o = {}) {
   return chessRec({
-    id, profession: o.profession ?? 'WARRIOR', bonds: o.bonds ?? [], tier: o.tier ?? 1, golden: !!o.golden,
-    rangeGrid: o.range ?? [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]],
-    stats: { maxHp: 2000, atk: 500, def: 200, res: 10, aspd: 100, bat: 1, respawnTime: 20, spRecovery: 1, blockCnt: 2, ...(o.stats || {}) },
+    id,
+    profession: o.profession ?? 'WARRIOR',
+    bonds: o.bonds ?? [],
+    tier: o.tier ?? 1,
+    golden: !!o.golden,
+    rangeGrid: o.range ?? [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+    ],
+    stats: {
+      maxHp: 2000,
+      atk: 500,
+      def: 200,
+      res: 10,
+      aspd: 100,
+      bat: 1,
+      respawnTime: 20,
+      spRecovery: 1,
+      blockCnt: 2,
+      ...(o.stats || {}),
+    },
     skill: { spCost: 60, duration: 5, initSp: 0, ...(o.skill || {}) },
   });
 }
@@ -34,15 +60,38 @@ const DUMMY = (key = 'e_d', o = {}) => enemyRec({ key, hp: 1e7, speed: 0, ...o }
 /**
  * Battle with synthetic ops (`ops`: { id: record }), units (board coords), static dummies at `foes` [[r, c, key?]…].
  */
-function fight({ ops = { t_op: op('t_op') }, units, foes = [], enemies = {}, kits, bonds, players, stageId, round, setup } = {}) {
+function fight({
+  ops = { t_op: op('t_op') },
+  units,
+  foes = [],
+  enemies = {},
+  kits,
+  bonds,
+  players,
+  stageId,
+  round,
+  setup,
+} = {}) {
   const defsEnemies = { e_d: DUMMY(), ...enemies };
   return makeBattle({
-    defs: { chess: ops, enemies: defsEnemies }, units, players, stageId, round, kits, bonds, setup,
-    enemies: foes.map(([r, c, key]) => ({ key: key ?? 'e_d', pos: [r, c] })), timeLimit: 999, autoFinish: false,
+    defs: { chess: ops, enemies: defsEnemies },
+    units,
+    players,
+    stageId,
+    round,
+    kits,
+    bonds,
+    setup,
+    enemies: foes.map(([r, c, key]) => ({ key: key ?? 'e_d', pos: [r, c] })),
+    timeLimit: 999,
+    autoFinish: false,
   });
 }
 /** Replace `battle.rng()` by a constant (helpers such as rng.pick keep the seeded stream). */
-function forceRng(h, v) { const orig = h.b.rng; h.b.rng = Object.assign(() => v, orig); }
+function forceRng(h, v) {
+  const orig = h.b.rng;
+  h.b.rng = Object.assign(() => v, orig);
+}
 const foe = (h, i = 0) => h.b.enemies.filter((e) => e.alive)[i];
 /** True damage `amount` from `src` to `tgt`; returns the HP removed. */
 const hitTrue = (h, src, tgt, amount) => h.b.dealDamage(src, tgt, { amount, type: 'true', canDodge: false });
@@ -52,29 +101,52 @@ const hitTrue = (h, src, tgt, amount) => h.b.dealDamage(src, tgt, { amount, type
 
 const STAT_CASES = [
   // [item id, expected stats (partial), note]
-  [A('1_01'), { atk: 575 }], [B('1_01'), { atk: 625 }],                                   // 维式重锤 +15 / +25 %
-  [A('1_02'), { def: 240 }], [B('1_02'), { def: 270 }],                                   // 坚守盾牌 +20 / +35 %
-  [A('1_05'), { atk: 700 }], [B('1_05'), { atk: 800 }],                                   // 源石溶剂 +40 / +60 %
-  [A('2_01'), { maxHp: 1400, redeployMul: 0.7 }], [B('2_01'), { maxHp: 1400, redeployMul: 0.5 }], // 不屈弹射器
-  [A('2_03'), { atk: 600 }], [B('2_03'), { atk: 675 }],                                   // 战栗维式重锤
-  [A('2_04'), { spRecovery: 1.15 }], [B('2_04'), { spRecovery: 1.25 }],                  // 萨尔贡浓茶
-  [A('3_01'), { aspd: 115 }], [B('3_01'), { aspd: 125 }],                                 // 叙拉古正装 (self)
-  [A('3_03'), { resIgnorePct: 0.25 }], [B('3_03'), { resIgnorePct: 0.45 }],              // 激光发射器
-  [A('3_07'), { atk: 700, aspd: 90 }], [B('3_07'), { atk: 800, aspd: 90 }],               // 阿戈尔重刃
-  [A('3_08'), { res: 30 }], [B('3_08'), { res: 40 }],                                     // 奥术法阵 +20 / +30
-  [A('3_09'), { atk: 625 }], [B('3_09'), { atk: 725 }],                                   // 坚固维式重锤
-  [A('3_10'), { atk: 625, aspd: 130 }], [B('3_10'), { atk: 725, aspd: 130 }],             // 加速维式重锤 (+30 special)
-  [A('4_02'), { maxHp: 2800, taunt: 1 }], [B('4_02'), { maxHp: 3200, taunt: 1 }],         // 蜂鸣器
-  [A('4_09'), { atk: 650 }], [B('4_09'), { atk: 750 }],                                   // 灼燃维式重锤
-  [A('5_03'), { atk: 650 }], [B('5_03'), { atk: 750 }],                                   // 双模机械臂
-  [A('5_09'), { maxHp: 3000 }], [B('5_09'), { maxHp: 3500 }],                             // 天马之盔
-  [A('6_01'), { atk: 700 }], [B('6_01'), { atk: 800 }],                                   // 天马之枪
-  [A('6_02'), { atk: 700 }], [B('6_02'), { atk: 800 }],                                   // 铳骑之威
-  [A('6_03'), { maxHp: 2900 }], [B('6_03'), { maxHp: 3400 }],                             // 天师古鼎
-  [A('6_05'), { aspd: 135 }], [B('6_05'), { aspd: 155 }],                                 // 蒸汽之心
-  [A('6_06'), { res: 40 }], [B('6_06'), { res: 60 }],                                     // 耶拉冈德之泪
-  [A('6_10'), { redeployMul: 0.6, maxHp: 2000 }], [B('6_10'), { redeployMul: 0.4 }],      // 骑士戒律
-  [A('6_11'), { spRecovery: 1.2 }], [B('6_11'), { spRecovery: 1.35 }],                   // 家族徽章
+  [A('1_01'), { atk: 575 }],
+  [B('1_01'), { atk: 625 }], // 维式重锤 +15 / +25 %
+  [A('1_02'), { def: 240 }],
+  [B('1_02'), { def: 270 }], // 坚守盾牌 +20 / +35 %
+  [A('1_05'), { atk: 700 }],
+  [B('1_05'), { atk: 800 }], // 源石溶剂 +40 / +60 %
+  [A('2_01'), { maxHp: 1400, redeployMul: 0.7 }],
+  [B('2_01'), { maxHp: 1400, redeployMul: 0.5 }], // 不屈弹射器
+  [A('2_03'), { atk: 600 }],
+  [B('2_03'), { atk: 675 }], // 战栗维式重锤
+  [A('2_04'), { spRecovery: 1.15 }],
+  [B('2_04'), { spRecovery: 1.25 }], // 萨尔贡浓茶
+  [A('3_01'), { aspd: 115 }],
+  [B('3_01'), { aspd: 125 }], // 叙拉古正装 (self)
+  [A('3_03'), { resIgnorePct: 0.25 }],
+  [B('3_03'), { resIgnorePct: 0.45 }], // 激光发射器
+  [A('3_07'), { atk: 700, aspd: 90 }],
+  [B('3_07'), { atk: 800, aspd: 90 }], // 阿戈尔重刃
+  [A('3_08'), { res: 30 }],
+  [B('3_08'), { res: 40 }], // 奥术法阵 +20 / +30
+  [A('3_09'), { atk: 625 }],
+  [B('3_09'), { atk: 725 }], // 坚固维式重锤
+  [A('3_10'), { atk: 625, aspd: 130 }],
+  [B('3_10'), { atk: 725, aspd: 130 }], // 加速维式重锤 (+30 special)
+  [A('4_02'), { maxHp: 2800, taunt: 1 }],
+  [B('4_02'), { maxHp: 3200, taunt: 1 }], // 蜂鸣器
+  [A('4_09'), { atk: 650 }],
+  [B('4_09'), { atk: 750 }], // 灼燃维式重锤
+  [A('5_03'), { atk: 650 }],
+  [B('5_03'), { atk: 750 }], // 双模机械臂
+  [A('5_09'), { maxHp: 3000 }],
+  [B('5_09'), { maxHp: 3500 }], // 天马之盔
+  [A('6_01'), { atk: 700 }],
+  [B('6_01'), { atk: 800 }], // 天马之枪
+  [A('6_02'), { atk: 700 }],
+  [B('6_02'), { atk: 800 }], // 铳骑之威
+  [A('6_03'), { maxHp: 2900 }],
+  [B('6_03'), { maxHp: 3400 }], // 天师古鼎
+  [A('6_05'), { aspd: 135 }],
+  [B('6_05'), { aspd: 155 }], // 蒸汽之心
+  [A('6_06'), { res: 40 }],
+  [B('6_06'), { res: 60 }], // 耶拉冈德之泪
+  [A('6_10'), { redeployMul: 0.6, maxHp: 2000 }],
+  [B('6_10'), { redeployMul: 0.4 }], // 骑士戒律
+  [A('6_11'), { spRecovery: 1.2 }],
+  [B('6_11'), { spRecovery: 1.35 }], // 家族徽章
 ];
 
 test('stat equipment: percentages are 直接乘算 — additive with each other (normal / golden numbers from data)', () => {
@@ -108,7 +180,11 @@ test('源石溶剂: −60 HP per second on the field (无来源真实伤害, not
 
 // #902: two copies of the same item on one operator both count (the second used to replace the first's buffs)
 test('two advanced 源石溶剂 on one operator: ATK +60 % + 60 %, −120 HP per second; normal + advanced unchanged (#902)', () => {
-  for (const [items, atk, drain] of [[[B('1_05'), B('1_05')], 0.6 + 0.6, 120], [[A('1_05'), B('1_05')], 0.4 + 0.6, 120], [[B('1_05')], 0.6, 60]]) {
+  for (const [items, atk, drain] of [
+    [[B('1_05'), B('1_05')], 0.6 + 0.6, 120],
+    [[A('1_05'), B('1_05')], 0.4 + 0.6, 120],
+    [[B('1_05')], 0.6, 60],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items }] });
     h.step(1);
     const u = h.unit('t_op');
@@ -124,7 +200,12 @@ test('two advanced 源石溶剂 on one operator: ATK +60 % + 60 %, −120 HP per
 });
 
 test('不屈弹射器 / 骑士戒律: redeploy time ×(1 + respawn_time)', () => {
-  for (const [id, mul] of [[A('2_01'), 0.7], [B('2_01'), 0.5], [A('6_10'), 0.6], [B('6_10'), 0.4]]) {
+  for (const [id, mul] of [
+    [A('2_01'), 0.7],
+    [B('2_01'), 0.5],
+    [A('6_10'), 0.6],
+    [B('6_10'), 0.4],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }] });
     h.step(1);
     const u = h.unit('t_op');
@@ -134,11 +215,20 @@ test('不屈弹射器 / 骑士戒律: redeploy time ×(1 + respawn_time)', () =>
 });
 
 test('叙拉古正装: allies on the two tiles beside the carrier (perpendicular to its facing) ASPD +10 / +15', () => {
-  for (const [id, self, side] of [[A('3_01'), 115, 110], [B('3_01'), 125, 115]]) {
+  for (const [id, self, side] of [
+    [A('3_01'), 115, 110],
+    [B('3_01'), 125, 115],
+  ]) {
     const ops = { t_op: op('t_op'), t_a: op('t_a'), t_b: op('t_b'), t_c: op('t_c') };
-    const h = fight({ ops, units: [
-      { chessId: 't_op', row: 10, col: 5, items: [id] }, { chessId: 't_a', row: 11, col: 5 }, { chessId: 't_b', row: 9, col: 5 }, { chessId: 't_c', row: 10, col: 6 },
-    ] });
+    const h = fight({
+      ops,
+      units: [
+        { chessId: 't_op', row: 10, col: 5, items: [id] },
+        { chessId: 't_a', row: 11, col: 5 },
+        { chessId: 't_b', row: 9, col: 5 },
+        { chessId: 't_c', row: 10, col: 6 },
+      ],
+    });
     h.run(1);
     assert.equal(h.unit('t_op').s.aspd, self);
     assert.equal(h.unit('t_a').s.aspd, side, 'above');
@@ -149,8 +239,17 @@ test('叙拉古正装: allies on the two tiles beside the carrier (perpendicular
 });
 
 test('精准狙击镜: damage ×1.3 / ×1.5 against targets ≥ 3 tiles away', () => {
-  for (const [id, sc] of [[A('3_02'), 1.3], [B('3_02'), 1.5]]) {
-    const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }], foes: [[10, 6], [10, 5]] });
+  for (const [id, sc] of [
+    [A('3_02'), 1.3],
+    [B('3_02'), 1.5],
+  ]) {
+    const h = fight({
+      units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }],
+      foes: [
+        [10, 6],
+        [10, 5],
+      ],
+    });
     h.step(1);
     const u = h.unit('t_op');
     const [far, near] = [h.b.enemies.find((e) => e.x === 6), h.b.enemies.find((e) => e.x === 5)];
@@ -161,19 +260,38 @@ test('精准狙击镜: damage ×1.3 / ×1.5 against targets ≥ 3 tiles away', (
 });
 
 test('激光发射器: attacks ignore 25 % / 45 % of the target RES', () => {
-  for (const [id, p] of [[A('3_03'), 0.25], [B('3_03'), 0.45]]) {
-    const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }], foes: [[10, 9, 'e_r']], enemies: { e_r: DUMMY('e_r', { res: 50 }) } });
+  for (const [id, p] of [
+    [A('3_03'), 0.25],
+    [B('3_03'), 0.45],
+  ]) {
+    const h = fight({
+      units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }],
+      foes: [[10, 9, 'e_r']],
+      enemies: { e_r: DUMMY('e_r', { res: 50 }) },
+    });
     h.step(1);
-    close(h.b.dealDamage(h.unit('t_op'), foe(h), { amount: 1000, type: 'arts', canDodge: false }), 1000 * (1 - 50 * (1 - p) / 100), id);
+    close(
+      h.b.dealDamage(h.unit('t_op'), foe(h), { amount: 1000, type: 'arts', canDodge: false }),
+      1000 * (1 - (50 * (1 - p)) / 100),
+      id,
+    );
   }
 });
 
 test('炎国短刀: each skill activation ATK +5 % / +8 % (one multiplier), at most 10 stacks per battle', () => {
-  for (const [id, per] of [[A('3_04'), 0.05], [B('3_04'), 0.08]]) {
+  for (const [id, per] of [
+    [A('3_04'), 0.05],
+    [B('3_04'), 0.08],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }] });
     h.step(1);
     const u = h.unit('t_op');
-    const cast = (n) => { for (let i = 0; i < n; i++) { u.skill.activate('test', { free: true }); u.skill.end('test'); } };
+    const cast = (n) => {
+      for (let i = 0; i < n; i++) {
+        u.skill.activate('test', { free: true });
+        u.skill.end('test');
+      }
+    };
     cast(3);
     close(u.s.atk, 500 * (1 + per * 3), `${id} ×3`);
     cast(9);
@@ -184,8 +302,13 @@ test('炎国短刀: each skill activation ATK +5 % / +8 % (one multiplier), at m
 
 test('炎国短刀: timed deployment skill adds one stack per deployment, including carry.skillActive', () => {
   const id = 'chess_char_1_19_a';
-  for (const [item, per] of [[A('3_04'), 0.05], [B('3_04'), 0.08]]) {
-    const h = makeBattle({ units: [{ chessId: id, row: 10, col: 4, skillIndex: 0, items: [item], carryState: { skillActive: true } }] });
+  for (const [item, per] of [
+    [A('3_04'), 0.05],
+    [B('3_04'), 0.08],
+  ]) {
+    const h = makeBattle({
+      units: [{ chessId: id, row: 10, col: 4, skillIndex: 0, items: [item], carryState: { skillActive: true } }],
+    });
     h.b.start();
     const u = h.unit(id);
     assert.equal(u.skill.activations, 1);
@@ -201,9 +324,23 @@ test('炎国短刀: timed deployment skill adds one stack per deployment, includ
 });
 
 test('迅捷作战粮: on deploy SP +3 / +6, plus as much per other operator sharing a bond', () => {
-  for (const [id, each] of [[A('3_05'), 3], [B('3_05'), 6]]) {
-    const ops = { t_op: op('t_op', { bonds: ['swiftShip'] }), t_a: op('t_a', { bonds: ['swiftShip'] }), t_b: op('t_b', { bonds: ['yanShip'] }) };
-    const h = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }, { chessId: 't_a', row: 11, col: 3 }, { chessId: 't_b', row: 12, col: 3 }] });
+  for (const [id, each] of [
+    [A('3_05'), 3],
+    [B('3_05'), 6],
+  ]) {
+    const ops = {
+      t_op: op('t_op', { bonds: ['swiftShip'] }),
+      t_a: op('t_a', { bonds: ['swiftShip'] }),
+      t_b: op('t_b', { bonds: ['yanShip'] }),
+    };
+    const h = fight({
+      ops,
+      units: [
+        { chessId: 't_op', row: 10, col: 3, items: [id] },
+        { chessId: 't_a', row: 11, col: 3 },
+        { chessId: 't_b', row: 12, col: 3 },
+      ],
+    });
     h.step(1);
     close(h.unit('t_op').skill.sp, each * 2, id, 0.1); // own + 1 bond-mate (t_b shares nothing); ≤ 1 tick of SP regen
     cover(id);
@@ -211,13 +348,22 @@ test('迅捷作战粮: on deploy SP +3 / +6, plus as much per other operator sha
 });
 
 test('歌利亚头盔: HP +25 % / +45 %, and +15 % / +25 % more when nobody stands on the tile in front at deploy', () => {
-  for (const [id, base, ex] of [[A('3_06'), 1.25, 1.15], [B('3_06'), 1.45, 1.25]]) {
+  for (const [id, base, ex] of [
+    [A('3_06'), 1.25, 1.15],
+    [B('3_06'), 1.45, 1.25],
+  ]) {
     const ops = { t_op: op('t_op'), t_f: op('t_f') };
     const free = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }] });
     free.step(1);
     close(free.unit('t_op').s.maxHp, 2000 * (base + ex - 1), `${id} free (+25 % and +15 % add up: 直接乘算)`);
     close(free.unit('t_op').hp, 2000 * (base + ex - 1), `${id} deployed at full HP`);
-    const blocked = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }, { chessId: 't_f', row: 10, col: 5 }] });
+    const blocked = fight({
+      ops,
+      units: [
+        { chessId: 't_op', row: 10, col: 4, items: [id] },
+        { chessId: 't_f', row: 10, col: 5 },
+      ],
+    });
     blocked.step(1);
     close(blocked.unit('t_op').s.maxHp, 2000 * base, `${id} front occupied`);
     cover(id);
@@ -252,7 +398,10 @@ test('坚固维式重锤: the first lethal hit leaves the carrier at ≥ 1 HP fo
 });
 
 test('突袭手雷: within 10 s / 15 s after each deploy, attacks stun the target for 2 s', () => {
-  for (const [id, win] of [[A('3_11'), 10], [B('3_11'), 15]]) {
+  for (const [id, win] of [
+    [A('3_11'), 10],
+    [B('3_11'), 15],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }], foes: [[10, 5]] });
     h.runUntil(() => h.hooksOf('attack').length >= 1, 5);
     const st = foe(h).findBuff('stun');
@@ -265,7 +414,10 @@ test('突袭手雷: within 10 s / 15 s after each deploy, attacks stun the targe
 });
 
 test('有限加速器: every attack ASPD +1 / +2 for the battle, at most 60 stacks', () => {
-  for (const [id, per] of [[A('4_03'), 1], [B('4_03'), 2]]) {
+  for (const [id, per] of [
+    [A('4_03'), 1],
+    [B('4_03'), 2],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }], foes: [[10, 5]] });
     h.run(5);
     const n = h.hooksOf('attack').length;
@@ -278,7 +430,10 @@ test('有限加速器: every attack ASPD +1 / +2 for the battle, at most 60 stac
 });
 
 test('伪装服: the first damage taken gives 隐匿 for 15 s / 25 s, once per battle', () => {
-  for (const [id, d] of [[A('4_04'), 15], [B('4_04'), 25]]) {
+  for (const [id, d] of [
+    [A('4_04'), 15],
+    [B('4_04'), 25],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }], foes: [[10, 9]] });
     h.step(1);
     const u = h.unit('t_op');
@@ -295,14 +450,28 @@ test('伪装服: the first damage taken gives 隐匿 for 15 s / 25 s, once per b
 });
 
 test('防暴盾: while blocking, damage from units it does not block ×0.6 / ×0.3 (blocked sources and sourceless damage unchanged)', () => {
-  for (const [id, sc] of [[A('4_05'), 0.6], [B('4_05'), 0.3]]) {
+  for (const [id, sc] of [
+    [A('4_05'), 0.6],
+    [B('4_05'), 0.3],
+  ]) {
     const h = makeBattle({
-      defs: { chess: { t_op: op('t_op') }, enemies: { e_w: enemyRec({ key: 'e_w', hp: 1e7, speed: 4 }), e_d: DUMMY() } },
-      units: [{ chessId: 't_op', row: 9, col: 6, items: [id] }], enemies: [{ key: 'e_w', route: 0 }, { key: 'e_d', pos: [11, 9] }],
-      timeLimit: 999, autoFinish: false,
+      defs: {
+        chess: { t_op: op('t_op') },
+        enemies: { e_w: enemyRec({ key: 'e_w', hp: 1e7, speed: 4 }), e_d: DUMMY() },
+      },
+      units: [{ chessId: 't_op', row: 9, col: 6, items: [id] }],
+      enemies: [
+        { key: 'e_w', route: 0 },
+        { key: 'e_d', pos: [11, 9] },
+      ],
+      timeLimit: 999,
+      autoFinish: false,
     });
     const u = h.unit('t_op');
-    assert.ok(h.runUntil(() => u.blocking.length > 0, 20), 'blocks the walker');
+    assert.ok(
+      h.runUntil(() => u.blocking.length > 0, 20),
+      'blocks the walker',
+    );
     const walker = u.blocking[0];
     const other = h.b.enemies.find((e) => e !== walker);
     close(hitTrue(h, other, u, 100), 100 * sc, `${id} unblocked source`);
@@ -313,7 +482,10 @@ test('防暴盾: while blocking, damage from units it does not block ×0.6 / ×0
 });
 
 test('休眠子裔: each attacked target heals the carrier 2 % / 4 % of its max HP', () => {
-  for (const [id, r] of [[A('4_06'), 0.02], [B('4_06'), 0.04]]) {
+  for (const [id, r] of [
+    [A('4_06'), 0.02],
+    [B('4_06'), 0.04],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }], foes: [[10, 5]] });
     h.step(1);
     const u = h.unit('t_op');
@@ -328,7 +500,10 @@ test('休眠子裔: each attacked target heals the carrier 2 % / 4 % of its max 
 });
 
 test('卡西米尔竞技旗: damage ×1.35 / ×1.6 for 15 s after deploying, then −0.04 / −0.07 every 0.5 s down to ×1', () => {
-  for (const [id, sc, minus] of [[A('4_07'), 1.35, 0.04], [B('4_07'), 1.6, 0.07]]) {
+  for (const [id, sc, minus] of [
+    [A('4_07'), 1.35, 0.04],
+    [B('4_07'), 1.6, 0.07],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }], foes: [[10, 9]] });
     h.step(1);
     const u = h.unit('t_op');
@@ -345,7 +520,11 @@ test('卡西米尔竞技旗: damage ×1.35 / ×1.6 for 15 s after deploying, the
 
 test('拉特兰桥夹: an ammo skill down to 1 bullet regains ceil(40 % / 60 %) of its ammo (prob), ≤ 3 times per deploy', () => {
   const kits = { t_op: () => ({ skill: { kind: 'ammo', ammo: 10, duration: 0, initSp: 60 } }) };
-  for (const [id, add, rngV, shots] of [[A('4_08'), 4, 0, 10 + 3 * 4], [B('4_08'), 6, 0, 10 + 3 * 6], [A('4_08'), 4, 0.99, 10]]) {
+  for (const [id, add, rngV, shots] of [
+    [A('4_08'), 4, 0, 10 + 3 * 4],
+    [B('4_08'), 6, 0, 10 + 3 * 6],
+    [A('4_08'), 4, 0.99, 10],
+  ]) {
     const h = fight({ kits, units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }], foes: [[10, 5]] });
     forceRng(h, rngV);
     const u = h.unit('t_op');
@@ -359,7 +538,8 @@ test('灼燃维式重锤: arts damage also deals 10 % of it as 灼燃损伤 (phy
   for (const id of [A('4_09'), B('4_09')]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }], foes: [[10, 9]] });
     h.step(1);
-    const u = h.unit('t_op'), e = foe(h);
+    const u = h.unit('t_op'),
+      e = foe(h);
     h.b.dealDamage(u, e, { amount: 1000, type: 'arts', canDodge: false });
     close(e.elem.burn, 100, `${id} burn`);
     h.b.dealDamage(u, e, { amount: 1000, type: 'phys', canDodge: false });
@@ -368,11 +548,15 @@ test('灼燃维式重锤: arts damage also deals 10 % of it as 灼燃损伤 (phy
 });
 
 test('浓缩嗅盐: above 70 % / 40 % HP immune to stun, freeze, sleep, levitate (寒冷 still applies)', () => {
-  for (const [id, thr] of [[A('4_10'), 0.7], [B('4_10'), 0.4]]) {
+  for (const [id, thr] of [
+    [A('4_10'), 0.7],
+    [B('4_10'), 0.4],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }] });
     h.step(1);
     const u = h.unit('t_op');
-    for (const k of ['stun', 'freeze', 'sleep', 'levitate']) assert.equal(h.b.applyStatus(u, k, { duration: 1 }), false, `${id} ${k}`);
+    for (const k of ['stun', 'freeze', 'sleep', 'levitate'])
+      assert.equal(h.b.applyStatus(u, k, { duration: 1 }), false, `${id} ${k}`);
     assert.equal(h.b.applyStatus(u, 'cold', { duration: 1 }), true, `${id}: 寒冷 is not a control state (regression)`);
     assert.equal(h.b.applyStatus(u, 'cold', { duration: 1 }), true);
     assert.equal(u.findBuff('freeze'), null, 'the freeze of a second 寒冷 is cancelled');
@@ -383,9 +567,19 @@ test('浓缩嗅盐: above 70 % / 40 % HP immune to stun, freeze, sleep, levitate
 });
 
 test('护盾无人机: a heal by the carrier gives the target 1 shield layer (prob), at most 1', () => {
-  for (const [id, rngV, want] of [[A('4_11'), 0, 1], [B('4_11'), 0.14, 1], [A('4_11'), 0.11, 0]]) {
+  for (const [id, rngV, want] of [
+    [A('4_11'), 0, 1],
+    [B('4_11'), 0.14, 1],
+    [A('4_11'), 0.11, 0],
+  ]) {
     const ops = { t_op: op('t_op'), t_a: op('t_a') };
-    const h = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }, { chessId: 't_a', row: 11, col: 4 }] });
+    const h = fight({
+      ops,
+      units: [
+        { chessId: 't_op', row: 10, col: 4, items: [id] },
+        { chessId: 't_a', row: 11, col: 4 },
+      ],
+    });
     h.step(1);
     forceRng(h, rngV);
     const a = h.unit('t_a');
@@ -399,13 +593,22 @@ test('护盾无人机: a heal by the carrier gives the target 1 shield layer (pr
 });
 
 test('M3茧甲: knocked down ⇒ revives at once at full HP, 1 / 2 times per battle; a free skill undying never spends it', () => {
-  for (const [id, n] of [[A('4_12'), 1], [B('4_12'), 2]]) {
+  for (const [id, n] of [
+    [A('4_12'), 1],
+    [B('4_12'), 2],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }], foes: [[10, 9]] });
     h.step(1);
     const u = h.unit('t_op');
     // a skill-style undying (kits use priority ≥ −60) prevents the knock-down first: the revive is kept
     let skillUndying = true;
-    h.b.on('fatal', (c) => { if (c.unit === u && skillUndying) c.prevented = true; }, { priority: 10 });
+    h.b.on(
+      'fatal',
+      (c) => {
+        if (c.unit === u && skillUndying) c.prevented = true;
+      },
+      { priority: 10 },
+    );
     hitTrue(h, foe(h), u, 1e6);
     assert.ok(u.alive && u.hp < 2, 'kept alive by the skill, no revive');
     skillUndying = false;
@@ -423,10 +626,15 @@ test('M3茧甲: knocked down ⇒ revives at once at full HP, 1 / 2 times per bat
 
 test('催泪瓦斯 / 谢拉格不融冰: attacks proc 麻痹 (3 % / 5 %) and 寒冷 1.5 s (12 % / 20 %)', () => {
   for (const [id, rngHit, rngMiss, status] of [
-    [A('5_01'), 0.029, 0.031, 'palsy'], [B('5_01'), 0.049, 0.051, 'palsy'],
-    [A('5_02'), 0.119, 0.121, 'cold'], [B('5_02'), 0.199, 0.201, 'cold'],
+    [A('5_01'), 0.029, 0.031, 'palsy'],
+    [B('5_01'), 0.049, 0.051, 'palsy'],
+    [A('5_02'), 0.119, 0.121, 'cold'],
+    [B('5_02'), 0.199, 0.201, 'cold'],
   ]) {
-    for (const [v, want] of [[rngHit, true], [rngMiss, false]]) {
+    for (const [v, want] of [
+      [rngHit, true],
+      [rngMiss, false],
+    ]) {
       const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }], foes: [[10, 5]] });
       forceRng(h, v);
       h.runUntil(() => h.hooksOf('attack').length >= 1, 5);
@@ -440,21 +648,40 @@ test('催泪瓦斯 / 谢拉格不融冰: attacks proc 麻痹 (3 % / 5 %) and 寒
 
 test('双模机械臂: physical / arts damage is dealt as whichever the target resists less (弱点伤害)', () => {
   for (const id of [A('5_03'), B('5_03')]) {
-    const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }], foes: [[10, 8, 'e_def'], [10, 9, 'e_res']],
-      enemies: { e_def: DUMMY('e_def', { def: 900 }), e_res: DUMMY('e_res', { res: 90 }) } });
+    const h = fight({
+      units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }],
+      foes: [
+        [10, 8, 'e_def'],
+        [10, 9, 'e_res'],
+      ],
+      enemies: { e_def: DUMMY('e_def', { def: 900 }), e_res: DUMMY('e_res', { res: 90 }) },
+    });
     h.step(1);
     const u = h.unit('t_op');
-    const eDef = h.b.enemies.find((e) => e.x === 8), eRes = h.b.enemies.find((e) => e.x === 9);
+    const eDef = h.b.enemies.find((e) => e.x === 8),
+      eRes = h.b.enemies.find((e) => e.x === 9);
     close(h.b.dealDamage(u, eDef, { amount: 1000, type: 'phys', canDodge: false }), 1000, `${id} phys → arts vs DEF`);
     close(h.b.dealDamage(u, eRes, { amount: 1000, type: 'arts', canDodge: false }), 1000, `${id} arts → phys vs RES`);
   }
-  const plain = fight({ units: [{ chessId: 't_op', row: 10, col: 3 }], foes: [[10, 8, 'e_def']], enemies: { e_def: DUMMY('e_def', { def: 900 }) } });
+  const plain = fight({
+    units: [{ chessId: 't_op', row: 10, col: 3 }],
+    foes: [[10, 8, 'e_def']],
+    enemies: { e_def: DUMMY('e_def', { def: 900 }) },
+  });
   plain.step(1);
-  close(plain.b.dealDamage(plain.unit('t_op'), foe(plain), { amount: 1000, type: 'phys', canDodge: false }), 100, 'without the arm');
+  close(
+    plain.b.dealDamage(plain.unit('t_op'), foe(plain), { amount: 1000, type: 'phys', canDodge: false }),
+    100,
+    'without the arm',
+  );
 });
 
 test('天马之盔 + 天马之枪 (either quality): regen 8 % max HP / s and 30 % scaled-input source-less true damage before the parent', () => {
-  for (const [helm, lance] of [[A('5_09'), A('6_01')], [B('5_09'), A('6_01')], [A('5_09'), B('6_01')]]) {
+  for (const [helm, lance] of [
+    [A('5_09'), A('6_01')],
+    [B('5_09'), A('6_01')],
+    [A('5_09'), B('6_01')],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [helm, lance] }], foes: [[10, 9]] });
     h.step(1);
     const u = h.unit('t_op');
@@ -472,7 +699,8 @@ test('天马之盔 + 天马之枪 (either quality): regen 8 % max HP / s and 30 
   for (const id of [A('5_09'), A('6_01')]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }], foes: [[10, 9]] });
     h.step(1);
-    const u = h.unit('t_op'), e = foe(h);
+    const u = h.unit('t_op'),
+      e = foe(h);
     const before = e.hp;
     hitTrue(h, u, e, 1000);
     close(before - e.hp, 1000, `${id} alone: no proc`);
@@ -487,8 +715,15 @@ test('铳骑之威 (拉特兰): 35 % per attack an extra bullet of 150 % ATK (30
   const run = (bonds, items, rngV) => {
     const ops = { t_op: op('t_op', { bonds }) };
     let bullets = [];
-    const h = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items }], foes: [[10, 5]],
-      setup: (b) => b.on('damaged', (c) => { if (c.dmg.tags && c.dmg.tags.includes('item:gunknight')) bullets.push(c.amount); }) });
+    const h = fight({
+      ops,
+      units: [{ chessId: 't_op', row: 10, col: 4, items }],
+      foes: [[10, 5]],
+      setup: (b) =>
+        b.on('damaged', (c) => {
+          if (c.dmg.tags && c.dmg.tags.includes('item:gunknight')) bullets.push(c.amount);
+        }),
+    });
     forceRng(h, rngV);
     h.runUntil(() => h.hooksOf('attack').length >= 1, 5);
     return { bullets, atk: h.unit('t_op').s.atk };
@@ -505,10 +740,24 @@ test('铳骑之威 (拉特兰): 35 % per attack an extra bullet of 150 % ATK (30
 });
 
 test('天师古鼎 (炎): battle start ASPD +25 per operator gained this round (max 3)', () => {
-  for (const [bonds, gained, aspd] of [[['yanShip'], 2, 150], [['yanShip'], 5, 175], [['yanShip'], 0, 100], [['sargonShip'], 3, 100]]) {
-    const players = [{ playerId: 'p1', seat: 0, side: 'L', colOffset: 0, bonds: {}, playerEffects: [],
-      units: [{ uid: 1, kind: 'chess', chessId: 't_op', row: 10, col: 4, items: [A('6_03')] }],
-      contentInfo: { roundStats: { gainedChess: gained } } }];
+  for (const [bonds, gained, aspd] of [
+    [['yanShip'], 2, 150],
+    [['yanShip'], 5, 175],
+    [['yanShip'], 0, 100],
+    [['sargonShip'], 3, 100],
+  ]) {
+    const players = [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        bonds: {},
+        playerEffects: [],
+        units: [{ uid: 1, kind: 'chess', chessId: 't_op', row: 10, col: 4, items: [A('6_03')] }],
+        contentInfo: { roundStats: { gainedChess: gained } },
+      },
+    ];
     const h = fight({ ops: { t_op: op('t_op', { bonds }) }, players });
     h.step(1);
     assert.equal(h.unit('t_op').s.aspd, aspd, `${bonds} gained ${gained}`);
@@ -517,7 +766,10 @@ test('天师古鼎 (炎): battle start ASPD +25 per operator gained this round (
 });
 
 test('海沟实验体: −180 / −300 per damage instance; (阿戈尔) hit taken ⇒ 50 % ATK arts to the source (0.5 s CD), ×2 with 阿戈尔重刃', () => {
-  for (const [id, dr] of [[A('6_04'), 180], [B('6_04'), 300]]) {
+  for (const [id, dr] of [
+    [A('6_04'), 180],
+    [B('6_04'), 300],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [id] }], foes: [[10, 9]] });
     h.step(1);
     close(hitTrue(h, foe(h), h.unit('t_op'), 1000), 1000 - dr, `${id} flat DR`);
@@ -528,9 +780,14 @@ test('海沟实验体: −180 / −300 per damage instance; (阿戈尔) hit take
     cover(id);
   }
   const counter = (items) => {
-    const h = fight({ ops: { t_op: op('t_op', { bonds: ['egirShip'] }) }, units: [{ chessId: 't_op', row: 10, col: 3, items }], foes: [[10, 9]] });
+    const h = fight({
+      ops: { t_op: op('t_op', { bonds: ['egirShip'] }) },
+      units: [{ chessId: 't_op', row: 10, col: 3, items }],
+      foes: [[10, 9]],
+    });
     h.step(1);
-    const u = h.unit('t_op'), e = foe(h);
+    const u = h.unit('t_op'),
+      e = foe(h);
     const hp0 = e.hp;
     hitTrue(h, e, u, 500);
     const first = hp0 - e.hp;
@@ -548,31 +805,52 @@ test('海沟实验体: −180 / −300 per damage instance; (阿戈尔) hit take
   close(c.first, 2 * 0.5 * c.atk, 'two hits with 阿戈尔重刃');
   const other = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [A('6_04')] }], foes: [[10, 9]] });
   other.step(1);
-  const e = foe(other), hp0 = e.hp;
+  const e = foe(other),
+    hp0 = e.hp;
   hitTrue(other, e, other.unit('t_op'), 500);
   close(hp0 - e.hp, 0, 'not 阿戈尔: no counter');
 });
 
-test('蒸汽之心 (维多利亚): hammers equipped on the field are granted; the carrier\'s own hammer counts twice', () => {
+test("蒸汽之心 (维多利亚): hammers equipped on the field are granted; the carrier's own hammer counts twice", () => {
   const vict = { t_op: op('t_op', { bonds: ['victoriaShip'] }), t_a: op('t_a'), t_n: op('t_n') };
   // another operator's 加速维式重锤 ⇒ +30 on the carrier; own 加速 + 蒸汽 ⇒ +60
-  let h = fight({ ops: vict, units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_05')] }, { chessId: 't_a', row: 11, col: 4, items: [A('3_10')] }] });
+  let h = fight({
+    ops: vict,
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [A('6_05')] },
+      { chessId: 't_a', row: 11, col: 4, items: [A('3_10')] },
+    ],
+  });
   h.run(1);
   assert.equal(h.unit('t_op').s.aspd, 100 + 35 + 30, 'field hammer');
   assert.equal(h.unit('t_a').s.aspd, 130, 'the hammer holder keeps its own');
   h = fight({ ops: vict, units: [{ chessId: 't_op', row: 10, col: 4, items: [B('6_05'), A('3_10')] }] });
   h.run(1);
   assert.equal(h.unit('t_op').s.aspd, 100 + 55 + 60, 'own hammer ×2');
-  h = fight({ ops: { t_op: op('t_op', { bonds: ['yanShip'] }), t_a: op('t_a') }, units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_05')] }, { chessId: 't_a', row: 11, col: 4, items: [A('3_10')] }] });
+  h = fight({
+    ops: { t_op: op('t_op', { bonds: ['yanShip'] }), t_a: op('t_a') },
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [A('6_05')] },
+      { chessId: 't_a', row: 11, col: 4, items: [A('3_10')] },
+    ],
+  });
   h.run(1);
   assert.equal(h.unit('t_op').s.aspd, 135, 'not 维多利亚: stat only');
   // 灼燃 ×2 (20 % of arts damage), 坚固 ×2 (16 s) — checked in the first 0.5 s of the battle (regression: the field
   // cache filled before the initial deployment hid the field's hammers until its first 0.5 s refresh)
-  h = fight({ ops: vict, units: [{ chessId: 't_op', row: 10, col: 3, items: [A('6_05'), A('4_09')] }], foes: [[10, 9]] });
+  h = fight({
+    ops: vict,
+    units: [{ chessId: 't_op', row: 10, col: 3, items: [A('6_05'), A('4_09')] }],
+    foes: [[10, 9]],
+  });
   h.step(1);
   h.b.dealDamage(h.unit('t_op'), foe(h), { amount: 1000, type: 'arts', canDodge: false });
   close(foe(h).elem.burn, 200, 'burn ×2');
-  h = fight({ ops: vict, units: [{ chessId: 't_op', row: 10, col: 3, items: [A('6_05'), A('3_09')] }], foes: [[10, 9]] });
+  h = fight({
+    ops: vict,
+    units: [{ chessId: 't_op', row: 10, col: 3, items: [A('6_05'), A('3_09')] }],
+    foes: [[10, 9]],
+  });
   h.step(1);
   const u = h.unit('t_op');
   hitTrue(h, foe(h), u, 1e6);
@@ -583,7 +861,11 @@ test('蒸汽之心 (维多利亚): hammers equipped on the field are granted; th
   hitTrue(h, foe(h), u, 1e6);
   assert.equal(u.alive, false);
   // 战栗 ×2: 10 % → 20 % (ground carrier)
-  for (const [items, rngV, want] of [[[A('2_03')], 0.15, false], [[A('2_03'), A('6_05')], 0.15, true], [[A('2_03')], 0.05, true]]) {
+  for (const [items, rngV, want] of [
+    [[A('2_03')], 0.15, false],
+    [[A('2_03'), A('6_05')], 0.15, true],
+    [[A('2_03')], 0.05, true],
+  ]) {
     h = fight({ ops: vict, units: [{ chessId: 't_op', row: 10, col: 4, items }], foes: [[10, 5]] });
     forceRng(h, rngV);
     h.runUntil(() => h.hooksOf('attack').length >= 1, 5);
@@ -597,13 +879,22 @@ test('蒸汽之心 (维多利亚): hammers equipped on the field are granted; th
 test('耶拉冈德之泪 (谢拉格): cold / frozen enemies in range take 30 % ATK arts per second (100 % with 谢拉格不融冰)', () => {
   const count = (bonds, items) => {
     const ops = { t_op: op('t_op', { bonds }) };
-    const h = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items }], foes: [[10, 5], [10, 6]] });
+    const h = fight({
+      ops,
+      units: [{ chessId: 't_op', row: 10, col: 4, items }],
+      foes: [
+        [10, 5],
+        [10, 6],
+      ],
+    });
     h.step(1);
     const u = h.unit('t_op');
     const [cold, warm] = h.b.enemies;
     h.b.applyStatus(cold, 'cold', { duration: 100 });
     const procs = [];
-    h.b.on('damaged', (c) => { if (c.dmg.tags && c.dmg.tags.includes('item:tears')) procs.push([c.target === cold, c.amount]); });
+    h.b.on('damaged', (c) => {
+      if (c.dmg.tags && c.dmg.tags.includes('item:tears')) procs.push([c.target === cold, c.amount]);
+    });
     h.run(3.05);
     return { procs, atk: u.s.atk };
   };
@@ -618,16 +909,33 @@ test('耶拉冈德之泪 (谢拉格): cold / frozen enemies in range take 30 % A
 });
 
 test('黄沙罗盘: initial SP +30 / +50; (萨尔贡) first skill end +30 SP; + 萨尔贡浓茶 each cast ⇒ every 萨尔贡 operator +3 SP', () => {
-  for (const [id, init] of [[A('6_07'), 30], [B('6_07'), 50]]) {
+  for (const [id, init] of [
+    [A('6_07'), 30],
+    [B('6_07'), 50],
+  ]) {
     const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [id] }] });
     h.step(1);
     close(h.unit('t_op').skill.sp, init, id, 0.1);
   }
-  const ops = { t_op: op('t_op', { bonds: ['sargonShip'] }), t_a: op('t_a', { bonds: ['sargonShip'] }), t_b: op('t_b') };
-  const h = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_07'), A('2_04')] }, { chessId: 't_a', row: 11, col: 4 }, { chessId: 't_b', row: 12, col: 4 }] });
+  const ops = {
+    t_op: op('t_op', { bonds: ['sargonShip'] }),
+    t_a: op('t_a', { bonds: ['sargonShip'] }),
+    t_b: op('t_b'),
+  };
+  const h = fight({
+    ops,
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [A('6_07'), A('2_04')] },
+      { chessId: 't_a', row: 11, col: 4 },
+      { chessId: 't_b', row: 12, col: 4 },
+    ],
+  });
   h.step(1);
-  const u = h.unit('t_op'), a = h.unit('t_a'), b = h.unit('t_b');
-  const a0 = a.skill.sp, b0 = b.skill.sp;
+  const u = h.unit('t_op'),
+    a = h.unit('t_a'),
+    b = h.unit('t_b');
+  const a0 = a.skill.sp,
+    b0 = b.skill.sp;
   u.skill.activate('test', { free: true });
   close(a.skill.sp - a0, 3, '萨尔贡 ally +3');
   close(b.skill.sp - b0, 0, 'non-萨尔贡 ally +0');
@@ -643,7 +951,12 @@ test('黄沙罗盘: initial SP +30 / +50; (萨尔贡) first skill end +30 SP; + 
 
 test('骑士戒律 (卡西米尔): 20 s after a skill starts enemies in range ASPD −35 %, move ×0.65; + 竞技旗: ATK ×2 in the skill, no death until it ends', () => {
   const ops = { t_op: op('t_op', { bonds: ['kazimierzShip'] }) };
-  let h = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_10')] }], foes: [[10, 6]], enemies: { e_d: DUMMY('e_d', { speed: 1 }) } });
+  let h = fight({
+    ops,
+    units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_10')] }],
+    foes: [[10, 6]],
+    enemies: { e_d: DUMMY('e_d', { speed: 1 }) },
+  });
   h.step(1);
   const u = h.unit('t_op');
   u.skill.activate('test', { free: true });
@@ -653,7 +966,11 @@ test('骑士戒律 (卡西米尔): 20 s after a skill starts enemies in range AS
   close(e.s.moveSpeed, 0.65, 'move ×0.65');
   h.run(20);
   assert.equal(e.s.aspd, 100, 'aura over after 20 s');
-  const h2 = fight({ ops: { t_op: op('t_op', { bonds: ['yanShip'] }) }, units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_10')] }], foes: [[10, 6]] });
+  const h2 = fight({
+    ops: { t_op: op('t_op', { bonds: ['yanShip'] }) },
+    units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_10')] }],
+    foes: [[10, 6]],
+  });
   h2.step(1);
   h2.unit('t_op').skill.activate('test', { free: true });
   h2.run(1);
@@ -674,7 +991,11 @@ test('骑士戒律 (卡西米尔): 20 s after a skill starts enemies in range AS
 
 test('家族徽章 (叙拉古): ATK +2 %/s while 隐匿 (max +100 %) until the first damage after; + 叙拉古正装 ⇒ that hit +800 % ATK true', () => {
   const run = (items) => {
-    const h = fight({ ops: { t_op: op('t_op', { bonds: ['siracusaShip'], range: [[0, 0]] }) }, units: [{ chessId: 't_op', row: 10, col: 4, items }], foes: [[10, 9]] });
+    const h = fight({
+      ops: { t_op: op('t_op', { bonds: ['siracusaShip'], range: [[0, 0]] }) },
+      units: [{ chessId: 't_op', row: 10, col: 4, items }],
+      foes: [[10, 9]],
+    });
     h.step(1);
     const u = h.unit('t_op');
     const atk0 = u.s.atk;
@@ -697,7 +1018,7 @@ test('家族徽章 (叙拉古): ATK +2 %/s while 隐匿 (max +100 %) until the f
   cover(A('6_11'), B('6_11'), A('3_01'), B('3_01'));
 });
 
-test('变形同构体: carrier counts as a member of the other item\'s giveBondId bond (battle + prep), never merges', () => {
+test("变形同构体: carrier counts as a member of the other item's giveBondId bond (battle + prep), never merges", () => {
   const h = fight({ units: [{ chessId: 't_op', row: 10, col: 4, items: [A('6_09'), A('4_08')] }] });
   h.step(1);
   assert.deepEqual([...unitBonds(h.unit('t_op'))], ['lateranoShip']);
@@ -713,7 +1034,9 @@ test('变形同构体: carrier counts as a member of the other item\'s giveBondI
   }
   // prep side: the bond count includes the grant
   const { m, ps } = setup();
-  const chess = Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && c.tier === 1 && !c.bonds.includes('victoriaShip')).chessId;
+  const chess = Object.values(DATA.chess).find(
+    (c) => c.visible && !c.isGolden && c.tier === 1 && !c.bonds.includes('victoriaShip'),
+  ).chessId;
   const piece = give(m, ps, chess, 'board', [10, 5]);
   const before = ps.bonds.victoriaShip ? ps.bonds.victoriaShip.count : 0;
   const iso = giveItem(m, ps, A('6_09'));
@@ -727,12 +1050,21 @@ test('变形同构体: carrier counts as a member of the other item\'s giveBondI
 
 test('lendItemEffects (萨尔贡 × 娜仁图亚): tier ≤ V battle effects lent for 60 s, then removed', () => {
   const ops = { t_op: op('t_op'), t_a: op('t_a') };
-  const h = fight({ ops, units: [{ chessId: 't_op', row: 10, col: 4, items: [A('1_01'), A('6_01')] }, { chessId: 't_a', row: 11, col: 4 }] });
+  const h = fight({
+    ops,
+    units: [
+      { chessId: 't_op', row: 10, col: 4, items: [A('1_01'), A('6_01')] },
+      { chessId: 't_a', row: 11, col: 4 },
+    ],
+  });
   h.step(1);
   const [from, to] = [h.unit('t_op'), h.unit('t_a')];
   assert.equal(lendItemEffects(h.b, from, to, { maxTier: 5, duration: 60 }), 1, 'the VI-tier lance is not lent');
   close(to.s.atk, 575, 'lent hammer');
-  assert.deepEqual(itemGrants(h.b, to).map((g) => [g.id, g.lent]), [[A('1_01'), true]]);
+  assert.deepEqual(
+    itemGrants(h.b, to).map((g) => [g.id, g.lent]),
+    [[A('1_01'), true]],
+  );
   h.run(60.1);
   close(to.s.atk, 500, 'expired');
 });
@@ -745,28 +1077,49 @@ function setup({ mode = 'solo', humans = 1, seed = 41 } = {}) {
   h.toPrep(1);
   const m = h.m;
   for (const ps of m.players.values()) {
-    for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
-    ps.board.clear(); ps.hand.fill(null); ps.temp.fill(null); ps.offers.length = 0;
-    ps.funds = 50; ps.layers = {}; ps.pendingFunds = 0; ps.shop.freeRefreshes = 0;
+    for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)])
+      if (p.kind === 'chess') ps.returnCopies(p);
+    ps.board.clear();
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.offers.length = 0;
+    ps.funds = 50;
+    ps.layers = {};
+    ps.pendingFunds = 0;
+    ps.shop.freeRefreshes = 0;
     ps.bandId = null; // no band prep effects
     ps.recompute();
   }
   const ps = h.ps('p_0');
-  const equip = (item, target, pid = 'p_0') => m.handle(pid, { t: 'g.equip', itemUid: item.uid, targetUid: target.uid });
+  const equip = (item, target, pid = 'p_0') =>
+    m.handle(pid, { t: 'g.equip', itemUid: item.uid, targetUid: target.uid });
   return { h, m, ps, equip };
 }
 const handIds = (ps, kind) => [...ps.hand, ...ps.temp].filter((p) => p && (!kind || p.kind === kind)).map((p) => p.id);
 /** Visible normal chess whose 特质 are all IN_BATTLE (no prep-side side effects), sorted. */
-const plain = (pred = () => true) => Object.values(DATA.chess)
-  .filter((c) => c.visible && !c.isGolden && (c.garrisonIds || []).every((g) => DATA.garrisons[g].eventType === 'IN_BATTLE') && pred(c))
-  .map((c) => c.chessId).sort();
+const plain = (pred = () => true) =>
+  Object.values(DATA.chess)
+    .filter(
+      (c) =>
+        c.visible &&
+        !c.isGolden &&
+        (c.garrisonIds || []).every((g) => DATA.garrisons[g].eventType === 'IN_BATTLE') &&
+        pred(c),
+    )
+    .map((c) => c.chessId)
+    .sort();
 /** Record the chess granted by item effects (acquireChess with an `item:` source). */
 /** The warn toasts sent to the match's players from now on: [{ msgid, who, name }] (server msg() objects). */
 function spyWarns(m) {
   const got = [];
   const orig = m.toast.bind(m);
   m.toast = (ps, kind, text) => {
-    if (kind === 'warn') got.push({ msgid: text?.msgid ?? text, who: text?.params?.who?.dn ?? null, name: text?.params?.name?.dn ?? null });
+    if (kind === 'warn')
+      got.push({
+        msgid: text?.msgid ?? text,
+        who: text?.params?.who?.dn ?? null,
+        name: text?.params?.name?.dn ?? null,
+      });
     return orig(ps, kind, text);
   };
   return got;
@@ -774,25 +1127,43 @@ function spyWarns(m) {
 function spyGrants(ps) {
   const got = [];
   const orig = ps.acquireChess.bind(ps);
-  ps.acquireChess = (id, o = {}) => { const p = orig(id, o); if (p && String(o.source || '').startsWith('item:')) got.push(id); return p; };
+  ps.acquireChess = (id, o = {}) => {
+    const p = orig(id, o);
+    if (p && String(o.source || '').startsWith('item:')) got.push(id);
+    return p;
+  };
   return got;
 }
 const OK = { ok: true };
 /** Pool chess (with a free copy, not banned this match) of tier ≤ maxTier sharing a bond with `cid`. */
-const sameBondPool = (m, cid, maxTier) => Object.values(DATA.chess)
-  .filter((c) => c.visible && !c.isGolden && c.tier <= maxTier && c.bonds.some((b) => DATA.chess[cid].bonds.includes(b)) && m.pool.has(c.chessId) && m.pool.left(c.chessId) > 0)
-  .map((c) => c.chessId);
+const sameBondPool = (m, cid, maxTier) =>
+  Object.values(DATA.chess)
+    .filter(
+      (c) =>
+        c.visible &&
+        !c.isGolden &&
+        c.tier <= maxTier &&
+        c.bonds.some((b) => DATA.chess[cid].bonds.includes(b)) &&
+        m.pool.has(c.chessId) &&
+        m.pool.left(c.chessId) > 0,
+    )
+    .map((c) => c.chessId);
 /** A plain chess of `tier` whose bonds have ≥ `need` pool candidates of tier ≤ maxTier in this match. */
-const targetWithCandidates = (m, tier, maxTier, need, skip = 0) => plain((c) => c.tier === tier && c.bonds.length)
-  .filter((cid) => sameBondPool(m, cid, maxTier).length >= need)[skip];
+const targetWithCandidates = (m, tier, maxTier, need, skip = 0) =>
+  plain((c) => c.tier === tier && c.bonds.length).filter((cid) => sameBondPool(m, cid, maxTier).length >= need)[skip];
 
 test('consume-on-equip items resolve once, are destroyed and never take a slot', () => {
-  const consume = Object.values(DATA.items).filter((r) => typeof r.kind === 'string' && r.kind.startsWith('consume_on_equip') && r.id !== A('5_06'));
+  const consume = Object.values(DATA.items).filter(
+    (r) => typeof r.kind === 'string' && r.kind.startsWith('consume_on_equip') && r.id !== A('5_06'),
+  );
   assert.equal(consume.length, 23, '11 consume items ×2 + golden 博士投影');
   const { m, ps, equip } = setup({ seed: 11 });
   const pool = plain((c) => c.tier === 1 && c.bonds.length);
   for (const [k, rec] of consume.entries()) {
-    ps.hand.fill(null); ps.temp.fill(null); ps.offers.length = 0; ps.funds = 50;
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.offers.length = 0;
+    ps.funds = 50;
     const t = give(m, ps, pool[k % pool.length], 'hand', 0);
     const it = giveItem(m, ps, rec.id);
     assert.deepEqual(equip(it, t), OK, rec.id);
@@ -803,7 +1174,12 @@ test('consume-on-equip items resolve once, are destroyed and never take a slot',
 });
 
 test('盟约之币 +1 / +2, 骑士储蓄罐 1–6 / 2–12 funds (random, both ends reachable)', () => {
-  for (const [id, lo, hi] of [[A('1_03'), 1, 1], [B('1_03'), 2, 2], [A('3_12'), 1, 6], [B('3_12'), 2, 12]]) {
+  for (const [id, lo, hi] of [
+    [A('1_03'), 1, 1],
+    [B('1_03'), 2, 2],
+    [A('3_12'), 1, 6],
+    [B('3_12'), 2, 12],
+  ]) {
     const { m, ps, equip } = setup({ seed: 100 + lo + hi });
     const t = give(m, ps, plain((c) => c.tier === 1)[0], 'hand');
     const seen = new Set();
@@ -820,7 +1196,10 @@ test('盟约之币 +1 / +2, 骑士储蓄罐 1–6 / 2–12 funds (random, both e
 });
 
 test('随身身份牌: every bond of the target +3 / +6 layers, active or not', () => {
-  for (const [id, n] of [[A('1_04'), 3], [B('1_04'), 6]]) {
+  for (const [id, n] of [
+    [A('1_04'), 3],
+    [B('1_04'), 6],
+  ]) {
     const { m, ps, equip } = setup();
     const cid = plain((c) => c.bonds.length >= 2)[0];
     const t = give(m, ps, cid, 'hand');
@@ -831,7 +1210,10 @@ test('随身身份牌: every bond of the target +3 / +6 layers, active or not', 
 });
 
 test('紧急调度券: takes 1 / 2 random shop operators for free (their slots empty); a slot whose chess cannot be granted stays', () => {
-  for (const [id, n] of [[A('2_02'), 1], [B('2_02'), 2]]) {
+  for (const [id, n] of [
+    [A('2_02'), 1],
+    [B('2_02'), 2],
+  ]) {
     const { m, ps, equip } = setup();
     const ids = plain((c) => c.tier === 1).slice(0, 4);
     ps.shop.slots = ids.map((cid) => ({ kind: 'chess', id: cid, basePrice: 2, frozen: false, sold: false }));
@@ -858,7 +1240,10 @@ test('紧急调度券: takes 1 / 2 random shop operators for free (their slots e
 });
 
 test('精打细算玩偶 +1 / +2 funds at every later round start; 见钱眼开玩偶 +2 / +4 next round only', () => {
-  for (const [doll, per, cash, once] of [[A('2_05'), 1, A('2_07'), 2], [B('2_05'), 2, B('2_07'), 4]]) {
+  for (const [doll, per, cash, once] of [
+    [A('2_05'), 1, A('2_07'), 2],
+    [B('2_05'), 2, B('2_07'), 4],
+  ]) {
     const { h, m, ps, equip } = setup();
     const t = give(m, ps, plain((c) => c.tier === 1)[0], 'hand');
     assert.deepEqual(equip(giveItem(m, ps, doll), t), OK);
@@ -873,7 +1258,10 @@ test('精打细算玩偶 +1 / +2 funds at every later round start; 见钱眼开�
 });
 
 test('简易通讯机: 1 / 2 random operators sharing a bond with the target, tier ≤ shop level', () => {
-  for (const [id, n] of [[A('2_06'), 1], [B('2_06'), 2]]) {
+  for (const [id, n] of [
+    [A('2_06'), 1],
+    [B('2_06'), 2],
+  ]) {
     for (let k = 0; k < 4; k++) {
       const { m, ps, equip } = setup({ seed: 17 + k });
       ps.shop.level = 2;
@@ -885,7 +1273,10 @@ test('简易通讯机: 1 / 2 random operators sharing a bond with the target, ti
       assert.equal(got.length, n, `${id}`);
       for (const g of got) {
         const c = DATA.chess[g];
-        assert.ok(c.tier <= 2 && !c.isGolden && c.bonds.some((b) => DATA.chess[cid].bonds.includes(b)), `${g} shares a bond, tier ≤ 2`);
+        assert.ok(
+          c.tier <= 2 && !c.isGolden && c.bonds.some((b) => DATA.chess[cid].bonds.includes(b)),
+          `${g} shares a bond, tier ≤ 2`,
+        );
       }
     }
     cover(id);
@@ -903,7 +1294,8 @@ test('寻呼模块: a pick-one offer of 3 different same-bond operators (tier �
   const ids = offer.slots.map((s) => s.id);
   assert.equal(ids.length, 3);
   assert.equal(new Set(ids).size, 3, 'distinct');
-  for (const id of ids) assert.ok(DATA.chess[id].tier <= 3 && DATA.chess[id].bonds.some((b) => DATA.chess[cid].bonds.includes(b)), id);
+  for (const id of ids)
+    assert.ok(DATA.chess[id].tier <= 3 && DATA.chess[id].bonds.some((b) => DATA.chess[cid].bonds.includes(b)), id);
   const f0 = ps.funds;
   assert.deepEqual(m.handle('p_0', { t: 'g.reward', idx: 1 }), OK);
   assert.equal(ps.funds, f0);
@@ -914,7 +1306,8 @@ test('寻呼模块: a pick-one offer of 3 different same-bond operators (tier �
 
 test('信标: target and item destroyed, offer of 2 same-tier operators; co-op: the original goes to the teammate with most of its bonds next round', () => {
   const { h, m, equip } = setup({ mode: 'coop', humans: 2, seed: 31 });
-  const p0 = h.ps('p_0'), p1 = h.ps('p_1');
+  const p0 = h.ps('p_0'),
+    p1 = h.ps('p_1');
   const cid = plain((c) => c.tier === 3 && c.bonds.length)[0];
   const bond = DATA.chess[cid].bonds[0];
   const mate = plain((c) => c.bonds.includes(bond) && c.chessId !== cid)[0];
@@ -926,7 +1319,10 @@ test('信标: target and item destroyed, offer of 2 same-tier operators; co-op: 
   assert.equal(offer.slots.length, 2);
   for (const s of offer.slots) assert.equal(DATA.chess[s.id].tier, 3);
   h.toPrep(2);
-  assert.ok([...p1.hand, ...p1.temp, ...p1.board.values()].some((p) => p && m.gd.baseIdOf(p.id) === cid), 'gift arrived');
+  assert.ok(
+    [...p1.hand, ...p1.temp, ...p1.board.values()].some((p) => p && m.gd.baseIdOf(p.id) === cid),
+    'gift arrived',
+  );
   cover(A('5_04'), B('5_04'));
 });
 
@@ -941,13 +1337,21 @@ test('pick-one chess offers never repeat an operator — 信标, 寻呼模块, a
       const cid = pool1[seed % pool1.length];
       const t = give(m, ps, cid, 'hand');
       assert.deepEqual(equip(giveItem(m, ps, A('4_01')), t), OK);
-      for (const o of ps.offers) { const ids = o.slots.map((x) => x.id); assert.equal(new Set(ids).size, ids.length, `寻呼模块 seed ${seed} lv ${lvl}: ${ids}`); n++; }
+      for (const o of ps.offers) {
+        const ids = o.slots.map((x) => x.id);
+        assert.equal(new Set(ids).size, ids.length, `寻呼模块 seed ${seed} lv ${lvl}: ${ids}`);
+        n++;
+      }
       // 信标: operators of the target's tier (topped up from the tier below), never a repeat
       ({ m, ps, equip } = setup({ seed }));
       const pool2 = plain((c) => c.tier === lvl && c.bonds.length);
       const t2 = give(m, ps, pool2[seed % pool2.length], 'hand');
       assert.deepEqual(equip(giveItem(m, ps, A('5_04')), t2), OK);
-      for (const o of ps.offers) { const ids = o.slots.map((x) => x.id); assert.equal(new Set(ids).size, ids.length, `信标 seed ${seed} tier ${lvl}: ${ids}`); n++; }
+      for (const o of ps.offers) {
+        const ids = o.slots.map((x) => x.id);
+        assert.equal(new Set(ids).size, ids.length, `信标 seed ${seed} tier ${lvl}: ${ids}`);
+        n++;
+      }
     }
   }
   assert.ok(n >= 100, `offers checked (${n})`);
@@ -955,7 +1359,10 @@ test('pick-one chess offers never repeat an operator — 信标, 寻呼模块, a
   const { ps } = setup({ seed: 5 });
   const [a, b] = plain((c) => c.tier === 2);
   const offer = ps.pushRewardOffer('effect', { ids: [a, a, b, a] });
-  assert.deepEqual(offer.slots.map((x) => x.id), [a, b]);
+  assert.deepEqual(
+    offer.slots.map((x) => x.id),
+    [a, b],
+  );
 });
 
 test('拟态物质: owning 2 copies gives the 3rd (→ elite); otherwise a random same-bond normal operator', () => {
@@ -979,7 +1386,11 @@ test('拟态物质 grants the third copy even when stock is empty; the gain stil
   // (a random same-bond operator) is only for fewer than 2 owned
   const cid = 'chess_char_6_16_a';
   const elite = DATA.chess[cid].goldenId;
-  const chessIn = (ps) => [...ps.board.values(), ...ps.hand, ...ps.temp].filter((p) => p && p.kind === 'chess').map((p) => p.id).sort();
+  const chessIn = (ps) =>
+    [...ps.board.values(), ...ps.hand, ...ps.temp]
+      .filter((p) => p && p.kind === 'chess')
+      .map((p) => p.id)
+      .sort();
   for (const item of [A('5_05'), B('5_05')]) {
     const { m, ps, equip } = setup({ seed: 9 });
     give(m, ps, elite, 'hand');
@@ -1047,7 +1458,11 @@ test('博士投影: golden promotes at once; normal stays equipped and promotes 
   const b = give(m, ps, cid2, 'hand');
   const holo = giveItem(m, ps, A('5_06'));
   assert.deepEqual(equip(holo, b), OK);
-  assert.deepEqual(ps.find(b.uid).piece.items.map((x) => x.id), [A('5_06')], 'occupies a slot');
+  assert.deepEqual(
+    ps.find(b.uid).piece.items.map((x) => x.id),
+    [A('5_06')],
+    'occupies a slot',
+  );
   assert.ok(!m.gd.isGolden(ps.find(b.uid).piece.id));
   h.toPrep(2);
   const now = ps.find(b.uid).piece;
@@ -1057,14 +1472,18 @@ test('博士投影: golden promotes at once; normal stays equipped and promotes 
 });
 
 test('商业包装方案: every 8 / 7 operators sold ⇒ 1 normal operator sharing a bond with the carrier (≤ shop level)', () => {
-  for (const [id, n] of [[A('5_07'), 8], [B('5_07'), 7]]) {
+  for (const [id, n] of [
+    [A('5_07'), 8],
+    [B('5_07'), 7],
+  ]) {
     const { m, ps, equip } = setup({ seed: 12 });
     const cid = plain((c) => c.tier === 1 && c.bonds.length)[0];
     const holder = give(m, ps, cid, 'board', [10, 5]);
     assert.deepEqual(equip(giveItem(m, ps, id), holder), OK);
     const got = spyGrants(ps);
     const fodder = plain((c) => c.tier === 1 && c.chessId !== cid);
-    for (let i = 0; i < n - 1; i++) assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: give(m, ps, fodder[i % fodder.length], 'hand').uid }), OK);
+    for (let i = 0; i < n - 1; i++)
+      assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: give(m, ps, fodder[i % fodder.length], 'hand').uid }), OK);
     assert.equal(got.length, 0, 'nothing yet');
     assert.deepEqual(m.handle('p_0', { t: 'g.sell', uid: give(m, ps, fodder[0], 'hand').uid }), OK);
     assert.equal(got.length, 1, `${id}: 1 after ${n} sells`);
@@ -1147,7 +1566,10 @@ test('天师古鼎 + 炎国短刀 (炎 carrier): +2 funds per operator gained, a
   ps.acquireChess(fodder[5], { source: 'test' });
   assert.equal(ps.funds - f1, 2, 'new round');
   // without 炎国短刀 (another item), or a non-炎 carrier: nothing
-  for (const [carrier, other] of [[yan, A('1_01')], [fodder[6], A('3_04')]]) {
+  for (const [carrier, other] of [
+    [yan, A('1_01')],
+    [fodder[6], A('3_04')],
+  ]) {
     const s2 = setup({ seed: 44 });
     const piece = give(s2.m, s2.ps, carrier, 'board', [10, 5]);
     assert.deepEqual(s2.equip(giveItem(s2.m, s2.ps, A('6_03')), piece), OK);
@@ -1166,23 +1588,44 @@ test('画卷 (Art): copies the operator on the tile / in front with its elite st
   target.items.push(ps.newPiece('item', A('3_03')), ps.newPiece('item', A('6_09')));
   ps.recompute();
   const art = giveItem(m, ps, 'chess_item_6_02_m');
-  assert.deepEqual(m.handle('p_0', { t: 'g.art', itemUid: art.uid, row: 10, col: 5 }), OK, 'range 1-1: the tile in front');
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.art', itemUid: art.uid, row: 10, col: 5 }),
+    OK,
+    'range 1-1: the tile in front',
+  );
   const copy = ps.hand.find((p) => p && p.kind === 'chess');
   assert.equal(copy && copy.id, DATA.chess[cid].goldenId, 'elite copy in the hand');
   // the copied 激光发射器 pairs with the original's (items merge "无论是否被装备") ⇒ the golden goes to the hand;
   // 变形同构体 never merges ⇒ its copy waits in the hand too, unequipped (PRTS 画卷 备注 "获得的装备为未装备状态";
   // until 0.2.2 the copy wore it)
-  assert.deepEqual(copy.items.map((x) => x.id), [], 'the copy wears nothing');
-  assert.deepEqual(ps.find(target.uid).piece.items.map((x) => x.id), [A('6_09')]);
-  assert.deepEqual(handIds(ps, 'item').slice().sort(), [B('3_03'), A('6_09')].sort(), 'the merged golden and the copied 变形同构体 in the hand');
+  assert.deepEqual(
+    copy.items.map((x) => x.id),
+    [],
+    'the copy wears nothing',
+  );
+  assert.deepEqual(
+    ps.find(target.uid).piece.items.map((x) => x.id),
+    [A('6_09')],
+  );
+  assert.deepEqual(
+    handIds(ps, 'item').slice().sort(),
+    [B('3_03'), A('6_09')].sort(),
+    'the merged golden and the copied 变形同构体 in the hand',
+  );
   const art2 = giveItem(m, ps, 'chess_item_6_02_m');
-  assert.equal(m.handle('p_0', { t: 'g.art', itemUid: art2.uid, row: 11, col: 7 }).error, 'BAD_TARGET', 'no operator in range');
+  assert.equal(
+    m.handle('p_0', { t: 'g.art', itemUid: art2.uid, row: 11, col: 7 }).error,
+    'BAD_TARGET',
+    'no operator in range',
+  );
   cover('chess_item_6_02_m');
 });
 
 test('教鞭 (Art): a 战术特训 bounty (PRTS "于3个战术特训的悬赏任务中选择一项": extra enemies, coins for a perfect own phase); “神秘顾客”: a band bounty; destroyed ⇒ +1 fund, passes on', () => {
   // the 20 战术特训 cards — the ones the 悬赏决策 draft leaves out ("※以下悬赏任务仅由法术教鞭生成")
-  const training = new Set(DATA.choices.cards.bounty.filter((c) => c.draftExcluded === 'perfect').map((c) => c.effectId));
+  const training = new Set(
+    DATA.choices.cards.bounty.filter((c) => c.draftExcluded === 'perfect').map((c) => c.effectId),
+  );
   assert.equal(training.size, 20);
   const seen = new Set();
   for (let s = 0; s < 6; s++) {
@@ -1209,21 +1652,31 @@ test('教鞭 (Art): a 战术特训 bounty (PRTS "于3个战术特训的悬赏任
     }
     assert.equal(ps.bounties.length, 2);
     for (const b of ps.bounties) {
-      assert.ok(training.has(b.card.effectId), `${b.card.effectId} ${b.card.name}: a 战术特训 card (user playtest #6 item 4 review)`);
+      assert.ok(
+        training.has(b.card.effectId),
+        `${b.card.effectId} ${b.card.name}: a 战术特训 card (user playtest #6 item 4 review)`,
+      );
       assert.match(b.card.name, /战术特训/);
       assert.equal(b.card.payout, 'perfect', 'pays for a perfect own phase, not per kill');
-      assert.ok(m.gd.enemy(b.card.enemyKey) && !m.gd.inactiveEnemies.has(b.card.enemyKey), 'its enemy can appear in the mode');
+      assert.ok(
+        m.gd.enemy(b.card.enemyKey) && !m.gd.inactiveEnemies.has(b.card.enemyKey),
+        'its enemy can appear in the mode',
+      );
       seen.add(b.card.effectId);
     }
   }
   assert.ok(seen.size >= 5, 'different offered cards across seeds');
   const { h, m } = setup({ mode: 'coop', humans: 2, seed: 7 });
-  const p0 = h.ps('p_0'), p1 = h.ps('p_1');
+  const p0 = h.ps('p_0'),
+    p1 = h.ps('p_1');
   const art = giveItem(m, p0, 'chess_item_6_01_m');
   const f0 = p0.funds;
   assert.deepEqual(m.handle('p_0', { t: 'g.destroy', uid: art.uid }), OK);
   assert.equal(p0.funds, f0 + 1);
-  assert.ok(p1.hand.some((p) => p && p.id === 'chess_item_6_01_m'), 'passed to the next player');
+  assert.ok(
+    p1.hand.some((p) => p && p.id === 'chess_item_6_01_m'),
+    'passed to the next player',
+  );
   const passed = p1.hand.find((p) => p && p.id === 'chess_item_6_01_m');
   assert.deepEqual(m.handle('p_1', { t: 'g.art', itemUid: passed.uid, row: 10, col: 5 }), OK);
   assert.match(p1.bounties[0].card.effectId, /^enemyeffect_b_/);
@@ -1237,7 +1690,8 @@ test('教鞭: pending and empty-pool failures keep the Art, Arts count and RNG; 
   const second = giveItem(m, ps, 'chess_item_6_03_m', 'temp');
   assert.deepEqual(ps.useArt(first.uid, 10, 5), OK);
   const pending = ps.personalChoice;
-  const rng = m.rngMeta.state(), uid = m.uidSeq;
+  const rng = m.rngMeta.state(),
+    uid = m.uidSeq;
   assert.deepEqual(ps.useArt(second.uid, 10, 5), { error: 'BAD_TARGET', detail: '请先完成当前教鞭选择' });
   assert.equal(ps.personalChoice, pending);
   assert.ok(ps.find(second.uid));
@@ -1264,7 +1718,10 @@ test('教鞭: pending and empty-pool failures keep the Art, Arts count and RNG; 
   assert.equal(ps.find(second.uid), null, 'Arts in temp are consumed too');
   const view = ps.privateView().personalChoice;
   assert.ok(view.cards.every((c) => c.kind === 'bounty' && c.rounds === 2));
-  assert.ok(view.cards.every((c) => !/每场/.test(c.descRaw || c.desc)), 'multi-round candidates use the same two-battle text as applied bounties');
+  assert.ok(
+    view.cards.every((c) => !/每场/.test(c.descRaw || c.desc)),
+    'multi-round candidates use the same two-battle text as applied bounties',
+  );
   m.dispose();
 });
 
@@ -1282,7 +1739,10 @@ test('教鞭: an open choice goes with a player who is eliminated, and nothing o
 });
 
 test('merging: two identical normal items become the golden one (upgradeNum 2); upgradeNum-100 items never merge', () => {
-  const never = Object.values(DATA.items).filter((r) => r.itemType === 'EQUIP' && !r.isGolden && r.upgradeNum === 100).map((r) => r.name).sort();
+  const never = Object.values(DATA.items)
+    .filter((r) => r.itemType === 'EQUIP' && !r.isGolden && r.upgradeNum === 100)
+    .map((r) => r.name)
+    .sort();
   assert.deepEqual(never, ['人事部文档', '信标', '变形同构体', '寻呼模块', '拟态物质', '突变细胞'].sort());
   const { m, ps } = setup();
   ps.acquireItem(A('3_07'));
@@ -1296,7 +1756,9 @@ test('merging: two identical normal items become the golden one (upgradeNum 2); 
 
 test('coverage: every equipment (normal + golden) and every Art is exercised by a test above', () => {
   // items whose numbers are asserted in the stat table, the proc tests or the meta tests
-  const missing = Object.keys(DATA.items).filter((id) => !COVER.has(id)).sort();
+  const missing = Object.keys(DATA.items)
+    .filter((id) => !COVER.has(id))
+    .sort();
   assert.deepEqual(missing, []);
   assert.equal(Object.keys(DATA.items).length, 115);
 });

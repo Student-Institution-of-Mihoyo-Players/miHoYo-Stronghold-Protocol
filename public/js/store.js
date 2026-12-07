@@ -42,7 +42,11 @@ export function createStore(initial) {
 
   const notify = (prev) => {
     for (const fn of [...listeners]) {
-      try { fn(state, prev); } catch (err) { console.error('[store] listener failed', err); }
+      try {
+        fn(state, prev);
+      } catch (err) {
+        console.error('[store] listener failed', err);
+      }
     }
   };
 
@@ -101,7 +105,10 @@ export const initialState = Object.freeze({
   // 统计数据 replays (null when none: the lobby preference is never changed to show one). A match's version is its frames'
   // (versions.js matchFrameVersion; absent = 第二期下半), never remembered from the last room.
   versions: null,
-  lobbyVersion: (() => { const v = loadPref('lobby.version', null); return typeof v === 'string' && v.length <= 40 ? v : null; })(),
+  lobbyVersion: (() => {
+    const v = loadPref('lobby.version', null);
+    return typeof v === 'string' && v.length <= 40 ? v : null;
+  })(),
   replayVersion: null,
 });
 
@@ -131,7 +138,9 @@ export function selectRoute(s) {
  * @returns {boolean}
  */
 export function isSpectating(room, playerId) {
-  return playerId != null && Array.isArray(room?.spectators) && room.spectators.some((s) => s && s.playerId === playerId);
+  return (
+    playerId != null && Array.isArray(room?.spectators) && room.spectators.some((s) => s && s.playerId === playerId)
+  );
 }
 
 /**
@@ -200,7 +209,11 @@ export function loadPref(key, fallback) {
  * @param {any} value
  */
 export function savePref(key, value) {
-  try { globalThis.localStorage?.setItem(`sp.pref.${key}`, JSON.stringify(value)); } catch { /* ignore */ }
+  try {
+    globalThis.localStorage?.setItem(`sp.pref.${key}`, JSON.stringify(value));
+  } catch {
+    /* ignore */
+  }
 }
 
 const identity = (s) => s;
@@ -222,14 +235,23 @@ export function useStore(selector = identity, isEqual = Object.is, target = stor
   eqRef.current = isEqual;
 
   let value;
-  try { value = selector(target.get()); } catch (err) { console.error('[store] selector failed', err); value = undefined; }
+  try {
+    value = selector(target.get());
+  } catch (err) {
+    console.error('[store] selector failed', err);
+    value = undefined;
+  }
   const valRef = useRef(value);
   valRef.current = value;
 
   useLayoutEffect(() => {
     const check = (s) => {
       let next;
-      try { next = selRef.current(s); } catch { return; }
+      try {
+        next = selRef.current(s);
+      } catch {
+        return;
+      }
       if (!eqRef.current(next, valRef.current)) force();
     };
     const unsub = target.subscribe(check);

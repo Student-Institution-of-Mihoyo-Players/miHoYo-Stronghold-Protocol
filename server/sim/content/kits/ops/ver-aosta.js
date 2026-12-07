@@ -10,24 +10,29 @@ const S2 = 'skchr_aosta_2';
 function aosta(_bb, chess, def) {
   const t0 = talentBb(chess, 0);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      kind: 'duration', duration: posDur(rec),
-      mods: { atkPct: num(sbb.atk), aspd: num(sbb.attack_speed) },
-    };
-    if (id === S2) return {
-      kind: 'duration', duration: posDur(rec),
-      mods: { atkPct: num(sbb.atk), batPct: batMod(sbb.base_attack_time, chess, descOf(rec)) },
-      attack: {
-        onHit({ battle, unit, target }) {
-          const dur = num(sbb['attack@frozen_duration']);
-          if (target?.alive && dur > 0) battle.applyStatus(target, 'bind', { duration: dur, source: unit });
+    if (id === S1)
+      return {
+        kind: 'duration',
+        duration: posDur(rec),
+        mods: { atkPct: num(sbb.atk), aspd: num(sbb.attack_speed) },
+      };
+    if (id === S2)
+      return {
+        kind: 'duration',
+        duration: posDur(rec),
+        mods: { atkPct: num(sbb.atk), batPct: batMod(sbb.base_attack_time, chess, descOf(rec)) },
+        attack: {
+          onHit({ battle, unit, target }) {
+            const dur = num(sbb['attack@frozen_duration']);
+            if (target?.alive && dur > 0) battle.applyStatus(target, 'bind', { duration: dur, source: unit });
+          },
         },
-      },
-    };
+      };
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       const scale = num(t0.atk_scale);
       const dur = num(t0.duration);
@@ -40,14 +45,23 @@ function aosta(_bb, chess, def) {
         if (!isMainHit(dmg) || !target?.alive || target.blockedBy) return;
         if (dmg.tags && dmg.tags.includes('aosta:bleed')) return;
         battle.addBuff(target, {
-          key: `aosta:bleed:${unit.id}`, duration: dur, interval: 1, refresh: 'replace', source: unit,
+          key: `aosta:bleed:${unit.id}`,
+          duration: dur,
+          interval: 1,
+          refresh: 'replace',
+          source: unit,
           tags: ['aosta:bleed', 'dot'],
           onTick({ battle: b, unit: tgt }) {
             if (!up(unit) || tgt.blockedBy) return;
             const mul = unit.skill?.active && unit.skill.id === S2 ? num(skillBbOf(chess, S2).talent_scale, 1) : 1;
             b.dealDamage({
-              source: unit, target: tgt, amount: unit.s.atk * scale * mul, type: 'arts',
-              attackType: 'BUFF', isSkill: true, tags: ['aosta:bleed', 'dot'],
+              source: unit,
+              target: tgt,
+              amount: unit.s.atk * scale * mul,
+              type: 'arts',
+              attackType: 'BUFF',
+              isSkill: true,
+              tags: ['aosta:bleed', 'dot'],
             });
           },
         });

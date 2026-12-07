@@ -19,7 +19,8 @@ test('invalid SP_BOT_STRATEGY rejects startup before data loading or listening',
       return true;
     });
   } finally {
-    if (previous == null) delete process.env.SP_BOT_STRATEGY; else process.env.SP_BOT_STRATEGY = previous;
+    if (previous == null) delete process.env.SP_BOT_STRATEGY;
+    else process.env.SP_BOT_STRATEGY = previous;
   }
 });
 
@@ -28,13 +29,24 @@ test('unset, empty and explicit legacy selections start a real room with a worki
   try {
     for (const selection of [undefined, '', 'legacy']) {
       await t.test(`SP_BOT_STRATEGY=${String(selection)}`, async () => {
-        if (selection == null) delete process.env.SP_BOT_STRATEGY; else process.env.SP_BOT_STRATEGY = selection;
+        if (selection == null) delete process.env.SP_BOT_STRATEGY;
+        else process.env.SP_BOT_STRATEGY = selection;
         let match, client;
         class OpeningMatch extends Match {
-          constructor(opts) { super({ ...opts, timerScale: 0.01, botRehearsal: 0, botSliceMs: 0.001 }); match = this; }
+          constructor(opts) {
+            super({ ...opts, timerScale: 0.01, botRehearsal: 0, botSliceMs: 0.001 });
+            match = this;
+          }
         }
-        const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, assetIndex: false, studio: false,
-          MatchClass: OpeningMatch, seedFn: () => 69 });
+        const srv = await startServer({
+          port: 0,
+          host: '127.0.0.1',
+          quiet: true,
+          assetIndex: false,
+          studio: false,
+          MatchClass: OpeningMatch,
+          seedFn: () => 69,
+        });
         try {
           const res = await fetch(`${srv.url}/healthz`);
           assert.equal(res.status, 200);
@@ -47,18 +59,30 @@ test('unset, empty and explicit legacy selections start a real room with a worki
           await client.waitFor('m.public', (p) => p.phase === 'INFO_CHECK');
           assert.equal(match.bot, LEGACY_BOT);
           await request({ t: 'g.infoReady' });
-          const draft = await client.waitFor('m.public', (p) => p.phase === 'BAND_DRAFT' && p.draft.turn === welcome.playerId, 10000);
+          const draft = await client.waitFor(
+            'm.public',
+            (p) => p.phase === 'BAND_DRAFT' && p.draft.turn === welcome.playerId,
+            10000,
+          );
           const taken = new Set(Object.values(draft.draft.picks));
           await request({ t: 'g.band', bandId: match.gd.bandIds().find((id) => !taken.has(id)) });
-          await client.waitFor('m.public', (p) => p.phase === 'PREP' && p.round === 1 && p.players.some((ps) => ps.isBot && ps.ready), 10000);
+          await client.waitFor(
+            'm.public',
+            (p) => p.phase === 'PREP' && p.round === 1 && p.players.some((ps) => ps.isBot && ps.ready),
+            10000,
+          );
           const ai = match.order.find((ps) => ps.isBot);
           assert.ok(ai.bandId && ai.ready && ai.board.size > 0, 'the real bot drafted, bought and deployed');
           assert.equal(match.errorCount, 0);
-        } finally { await client?.terminate(); await srv.close(); }
+        } finally {
+          await client?.terminate();
+          await srv.close();
+        }
       });
     }
   } finally {
-    if (previous == null) delete process.env.SP_BOT_STRATEGY; else process.env.SP_BOT_STRATEGY = previous;
+    if (previous == null) delete process.env.SP_BOT_STRATEGY;
+    else process.env.SP_BOT_STRATEGY = previous;
   }
 });
 
@@ -66,7 +90,9 @@ test('the process entry exits with a clear configuration error for an invalid st
   const result = spawnSync(process.execPath, ['server/index.js'], {
     cwd: fileURLToPath(new URL('..', import.meta.url)),
     env: { ...process.env, SP_BOT_STRATEGY: 'legcay', PORT: '0' },
-    encoding: 'utf8', timeout: 15000, windowsHide: true,
+    encoding: 'utf8',
+    timeout: 15000,
+    windowsHide: true,
   });
   assert.ifError(result.error);
   assert.equal(result.status, 1);
@@ -81,18 +107,29 @@ test('external selection requires operator transport configuration before listen
   try {
     process.env.SP_BOT_STRATEGY = 'external';
     delete process.env.SP_EXTERNAL_AI_TRANSPORT;
-    await assert.rejects(startServer({ port: 0, host: '127.0.0.1', quiet: true, dataDir: 'missing-external-test-data' }), /SP_EXTERNAL_AI_TRANSPORT/);
+    await assert.rejects(
+      startServer({ port: 0, host: '127.0.0.1', quiet: true, dataDir: 'missing-external-test-data' }),
+      /SP_EXTERNAL_AI_TRANSPORT/,
+    );
   } finally {
-    if (previous.strategy == null) delete process.env.SP_BOT_STRATEGY; else process.env.SP_BOT_STRATEGY = previous.strategy;
-    if (previous.transport == null) delete process.env.SP_EXTERNAL_AI_TRANSPORT; else process.env.SP_EXTERNAL_AI_TRANSPORT = previous.transport;
+    if (previous.strategy == null) delete process.env.SP_BOT_STRATEGY;
+    else process.env.SP_BOT_STRATEGY = previous.strategy;
+    if (previous.transport == null) delete process.env.SP_EXTERNAL_AI_TRANSPORT;
+    else process.env.SP_EXTERNAL_AI_TRANSPORT = previous.transport;
   }
 });
 
 test('invalid SP_BOT_STRATEGY_SEATS rejects startup before data loading or listening', async (t) => {
   const previous = process.env.SP_BOT_STRATEGY_SEATS;
-  t.after(() => { if (previous == null) delete process.env.SP_BOT_STRATEGY_SEATS; else process.env.SP_BOT_STRATEGY_SEATS = previous; });
-  for (const [value, reason] of [['1:legcay', /seat 1: Unknown bot strategy: legcay; available: legacy/],
-    ['4:legacy', /seat must be 0\.\.3, got "4"/], ['1:legacy,1:ioleta', /seat 1 is listed twice/]]) {
+  t.after(() => {
+    if (previous == null) delete process.env.SP_BOT_STRATEGY_SEATS;
+    else process.env.SP_BOT_STRATEGY_SEATS = previous;
+  });
+  for (const [value, reason] of [
+    ['1:legcay', /seat 1: Unknown bot strategy: legcay; available: legacy/],
+    ['4:legacy', /seat must be 0\.\.3, got "4"/],
+    ['1:legacy,1:ioleta', /seat 1 is listed twice/],
+  ]) {
     process.env.SP_BOT_STRATEGY_SEATS = value;
     await assert.rejects(startServer({ port: 0, quiet: true, dataDir: 'missing-bot-strategy-test-data' }), (error) => {
       assert.match(error.message, /Invalid SP_BOT_STRATEGY_SEATS/);
@@ -106,11 +143,15 @@ test('invalid SP_BOT_STRATEGY_SEATS rejects startup before data loading or liste
 test('an external seat requires operator transport configuration before listening', async (t) => {
   const previous = { seats: process.env.SP_BOT_STRATEGY_SEATS, transport: process.env.SP_EXTERNAL_AI_TRANSPORT };
   t.after(() => {
-    if (previous.seats == null) delete process.env.SP_BOT_STRATEGY_SEATS; else process.env.SP_BOT_STRATEGY_SEATS = previous.seats;
-    if (previous.transport == null) delete process.env.SP_EXTERNAL_AI_TRANSPORT; else process.env.SP_EXTERNAL_AI_TRANSPORT = previous.transport;
+    if (previous.seats == null) delete process.env.SP_BOT_STRATEGY_SEATS;
+    else process.env.SP_BOT_STRATEGY_SEATS = previous.seats;
+    if (previous.transport == null) delete process.env.SP_EXTERNAL_AI_TRANSPORT;
+    else process.env.SP_EXTERNAL_AI_TRANSPORT = previous.transport;
   });
   process.env.SP_BOT_STRATEGY_SEATS = '2:external';
   delete process.env.SP_EXTERNAL_AI_TRANSPORT;
-  await assert.rejects(startServer({ port: 0, host: '127.0.0.1', quiet: true, dataDir: 'missing-external-test-data' }),
-    /Invalid SP_BOT_STRATEGY_SEATS: External AI: configure SP_EXTERNAL_AI_TRANSPORT/);
+  await assert.rejects(
+    startServer({ port: 0, host: '127.0.0.1', quiet: true, dataDir: 'missing-external-test-data' }),
+    /Invalid SP_BOT_STRATEGY_SEATS: External AI: configure SP_EXTERNAL_AI_TRANSPORT/,
+  );
 });

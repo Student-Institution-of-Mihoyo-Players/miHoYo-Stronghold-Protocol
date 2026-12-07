@@ -11,9 +11,20 @@ export default {
   chess_char_1_02_a: (bb, chess) => {
     const s1 = skillBbOf(chess, 'skchr_yak_1');
     return {
-      skill: { kind: 'duration', mods: { hpPct: num(bb.max_hp), defPct: num(bb.def), resMul: 1 + num(bb.magic_resistance) } },
-      skills: { skchr_yak_1: { kind: 'duration', mods: { hpPct: num(s1.max_hp), hpRegen: num(s1.hp_recovery_per_sec) } } },
-      talents: [{ install(battle, unit) { statBuff(battle, unit, 'talent:yak', { resFlat: num(talentBb(chess, 0).magic_resistance) }); } }],
+      skill: {
+        kind: 'duration',
+        mods: { hpPct: num(bb.max_hp), defPct: num(bb.def), resMul: 1 + num(bb.magic_resistance) },
+      },
+      skills: {
+        skchr_yak_1: { kind: 'duration', mods: { hpPct: num(s1.max_hp), hpRegen: num(s1.hp_recovery_per_sec) } },
+      },
+      talents: [
+        {
+          install(battle, unit) {
+            statBuff(battle, unit, 'talent:yak', { resFlat: num(talentBb(chess, 0).magic_resistance) });
+          },
+        },
+      ],
     };
   },
 };

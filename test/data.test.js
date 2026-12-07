@@ -22,9 +22,31 @@ import { hasDefaultGamedata, readDefaultGamedata } from './helpers/defaultGameda
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // DATA_DIR lets the suite validate an alternative build output (e.g. `--out /tmp/x`).
 const DATA = process.env.DATA_DIR || join(ROOT, 'data');
-const HAS_CACHE = hasDefaultGamedata('excel/activity_table.json', 'excel/character_table.json', 'excel/skill_table.json', 'excel/battle_equip_table.json',
-  'levels/enemydata/enemy_database.json', 'levels/activities/act1autochess/level_autochess_enemy_data.json');
-const FILES = ['config', 'chess', 'bonds', 'garrisons', 'items', 'bands', 'effects', 'choices', 'enemies', 'factions', 'waves', 'stages', 'bosses', 'tokens', 'backups'];
+const HAS_CACHE = hasDefaultGamedata(
+  'excel/activity_table.json',
+  'excel/character_table.json',
+  'excel/skill_table.json',
+  'excel/battle_equip_table.json',
+  'levels/enemydata/enemy_database.json',
+  'levels/activities/act1autochess/level_autochess_enemy_data.json',
+);
+const FILES = [
+  'config',
+  'chess',
+  'bonds',
+  'garrisons',
+  'items',
+  'bands',
+  'effects',
+  'choices',
+  'enemies',
+  'factions',
+  'waves',
+  'stages',
+  'bosses',
+  'tokens',
+  'backups',
+];
 
 /** Load one data file (fails with a helpful message when the build has not run). */
 function load(name) {
@@ -33,7 +55,22 @@ function load(name) {
   return JSON.parse(readFileSync(p, 'utf8'));
 }
 const D = Object.fromEntries(FILES.map((f) => [f, load(f)]));
-const { config, chess, bonds, garrisons, items, bands, effects, choices, enemies, factions, waves, stages, bosses, tokens } = D;
+const {
+  config,
+  chess,
+  bonds,
+  garrisons,
+  items,
+  bands,
+  effects,
+  choices,
+  enemies,
+  factions,
+  waves,
+  stages,
+  bosses,
+  tokens,
+} = D;
 
 const isFiniteNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isInt = (v) => Number.isInteger(v);
@@ -60,7 +97,10 @@ test('numbers: every stats/bb/enemyScale object holds only finite numbers (no nu
   const bad = [];
   const walk = (x, path) => {
     if (!x || typeof x !== 'object') return;
-    if (Array.isArray(x)) { x.forEach((v, i) => walk(v, `${path}[${i}]`)); return; }
+    if (Array.isArray(x)) {
+      x.forEach((v, i) => walk(v, `${path}[${i}]`));
+      return;
+    }
     for (const [k, v] of Object.entries(x)) {
       if ((k === 'stats' || k === 'bb' || k === 'enemyScale') && v && typeof v === 'object' && !Array.isArray(v)) {
         for (const [sk, sv] of Object.entries(v)) {
@@ -101,9 +141,26 @@ test('chess: ids, golden pairs and references resolve', () => {
 });
 
 test('chess: every non-DIY chess has stats, range, classification and a resolvable skill', () => {
-  const statKeys = ['maxHp', 'atk', 'def', 'res', 'cost', 'blockCnt', 'bat', 'aspd', 'respawnTime', 'spRecovery', 'moveSpeed', 'tauntLevel', 'massLevel'];
+  const statKeys = [
+    'maxHp',
+    'atk',
+    'def',
+    'res',
+    'cost',
+    'blockCnt',
+    'bat',
+    'aspd',
+    'respawnTime',
+    'spRecovery',
+    'moveSpeed',
+    'tauntLevel',
+    'massLevel',
+  ];
   for (const c of Object.values(chess)) {
-    if (c.isDiy) { assert.equal(c.visible, false); continue; }
+    if (c.isDiy) {
+      assert.equal(c.visible, false);
+      continue;
+    }
     assertStatsFinite(c.stats, c.chessId, statKeys);
     assert.ok(c.stats.maxHp > 0 && c.stats.bat > 0 && c.stats.aspd > 0, `${c.chessId}: positive stats`);
     assert.ok(Array.isArray(c.rangeGrid) && c.rangeGrid.every(isPair), `${c.chessId}: rangeGrid`);
@@ -114,7 +171,10 @@ test('chess: every non-DIY chess has stats, range, classification and a resolvab
     assert.ok(c.skill && typeof c.skill.skillId === 'string', `${c.chessId}: skill`);
     assert.ok(c.skill.level === (c.isGolden ? 7 : 4), `${c.chessId}: skill level ${c.skill.level}`);
     assert.ok(typeof c.skill.trigger?.rule === 'string', `${c.chessId}: trigger`);
-    assert.ok(typeof c.skill.desc === 'string' && !/\{[a-z_@.\[\]]+(:[0-9.%]+)?\}/i.test(c.skill.desc), `${c.chessId}: unresolved skill placeholder`);
+    assert.ok(
+      typeof c.skill.desc === 'string' && !/\{[a-z_@.\[\]]+(:[0-9.%]+)?\}/i.test(c.skill.desc),
+      `${c.chessId}: unresolved skill placeholder`,
+    );
     for (const [k, v] of Object.entries(c.skill.bb)) assert.ok(isFiniteNum(v), `${c.chessId}: skill bb ${k}`);
     assert.ok(c.trait && typeof c.trait.desc === 'string', `${c.chessId}: trait`);
     assert.ok(Array.isArray(c.talents));
@@ -150,7 +210,8 @@ test('bonds: 23 bonds with valid members, thresholds and effects', () => {
   assert.deepEqual(bonds.suntShip.thresholds, [2, 5]);
   assert.equal(bonds.soloShip.maxCount, 1);
   // Every chess bond membership is mirrored in the bond member list.
-  for (const c of normalChess) for (const b of c.bonds) assert.ok(bonds[b].members.includes(c.chessId), `${c.chessId} not in ${b}.members`);
+  for (const c of normalChess)
+    for (const b of c.bonds) assert.ok(bonds[b].members.includes(c.chessId), `${c.chessId} not in ${b}.members`);
 });
 
 test('garrisons: all referenced exist; 43 distinct effect keys', () => {
@@ -198,9 +259,26 @@ test('effects: every buff has a key and finite numeric blackboard', () => {
 
 test('enemies: stats are finite and motion/dmgType valid', () => {
   for (const e of Object.values(enemies)) {
-    assertStatsFinite(e.stats, e.key, ['maxHp', 'atk', 'def', 'res', 'moveSpeed', 'bat', 'aspd', 'rangeRadius', 'blockCnt', 'massLevel', 'lpr', 'hpRecoveryPerSec', 'tauntLevel']);
+    assertStatsFinite(e.stats, e.key, [
+      'maxHp',
+      'atk',
+      'def',
+      'res',
+      'moveSpeed',
+      'bat',
+      'aspd',
+      'rangeRadius',
+      'blockCnt',
+      'massLevel',
+      'lpr',
+      'hpRecoveryPerSec',
+      'tauntLevel',
+    ]);
     assert.ok(['WALK', 'FLY'].includes(e.stats.motion), `${e.key}: motion ${e.stats.motion}`);
-    assert.ok(['phys', 'arts', 'true', 'heal', 'none', 'element'].includes(e.stats.dmgType), `${e.key}: dmgType ${e.stats.dmgType}`);
+    assert.ok(
+      ['phys', 'arts', 'true', 'heal', 'none', 'element'].includes(e.stats.dmgType),
+      `${e.key}: dmgType ${e.stats.dmgType}`,
+    );
     for (const s of e.summons) assert.ok(enemies[s], `${e.key}: summon ${s}`);
   }
 });
@@ -246,7 +324,10 @@ test('config: modes, rounds and templates', () => {
       if (m.type === 'SINGLE') assert.equal(rd.prepTime, null, `${m.modeId}: solo prep untimed`);
       if (m.type === 'MULTI') assert.ok(isFiniteNum(rd.prepTime), `${m.modeId} r${r}: prepTime`);
       const es = m.enemyScale[r];
-      assert.ok(es && isFiniteNum(es.atk) && isFiniteNum(es.hp) && isFiniteNum(es.speed), `${m.modeId} r${r}: enemyScale`);
+      assert.ok(
+        es && isFiniteNum(es.atk) && isFiniteNum(es.hp) && isFiniteNum(es.speed),
+        `${m.modeId} r${r}: enemyScale`,
+      );
     }
     for (const b of [...m.activeBondIds, ...m.inactiveBondIds]) assert.ok(bonds[b], `${m.modeId}: bond ${b}`);
     for (const s of m.stages) assert.ok(stages[s]?.active, `${m.modeId}: stage ${s}`);
@@ -260,7 +341,14 @@ test('config: modes, rounds and templates', () => {
   assert.equal(M.mode_single_funny.hiddenRound, null);
   assert.equal(M.mode_multi_funny.lastRound, 14);
   assert.equal(M.mode_multi_funny.hiddenRound, null);
-  for (const id of ['mode_single_normal', 'mode_single_hard', 'mode_single_abyss', 'mode_multi_normal', 'mode_multi_hard', 'mode_multi_abyss']) {
+  for (const id of [
+    'mode_single_normal',
+    'mode_single_hard',
+    'mode_single_abyss',
+    'mode_multi_normal',
+    'mode_multi_hard',
+    'mode_multi_abyss',
+  ]) {
     assert.equal(M[id].lastRound, 14, id);
     assert.equal(M[id].hiddenRound, 15, id);
   }
@@ -292,7 +380,8 @@ test('stages: 19 rows × 21 cols with known glyphs; paths are contiguous', () =>
     for (const paths of [s.groundPaths, s.groundPathsWithDevices]) {
       for (const [k, p] of Object.entries(paths)) {
         for (let i = 1; i < p.length; i++) {
-          const dr = Math.abs(p[i][0] - p[i - 1][0]), dc = Math.abs(p[i][1] - p[i - 1][1]);
+          const dr = Math.abs(p[i][0] - p[i - 1][0]),
+            dc = Math.abs(p[i][1] - p[i - 1][1]);
           assert.ok(dr <= 1 && dc <= 1 && dr + dc > 0, `${s.id} ${k}: step ${i}`);
           const g = s.rows[p[i][0]][p[i][1]];
           assert.ok(s.tiles[g]?.groundPassable, `${s.id} ${k}: impassable ${g}`);
@@ -329,9 +418,18 @@ test('bosses, factions, tokens and choices resolve', () => {
   assert.equal(g.maxLevelCnt, 15);
   assert.equal(g.specialEnemyNum, 3);
   assert.equal(g.fillType, 'SPECIAL');
-  assert.deepEqual([g.minReplacedEnemyCount, g.maxReplacedEnemyCount, g.firstHalfMaxRound, g.minActionIntervalRatio], [1, 5, 7, 0.05]);
+  assert.deepEqual(
+    [g.minReplacedEnemyCount, g.maxReplacedEnemyCount, g.firstHalfMaxRound, g.minActionIntervalRatio],
+    [1, 5, 7, 0.05],
+  );
   assert.deepEqual(Object.values(g.typeSlots), [3, 3, 3, 3, 3, 3]);
-  assert.deepEqual(Object.values(g.placeholders).map((p) => p.slot).sort(), ['E', 'EF', 'N', 'NF', 'S', 'SF'], 'T / TF are tokens, not placeholders');
+  assert.deepEqual(
+    Object.values(g.placeholders)
+      .map((p) => p.slot)
+      .sort(),
+    ['E', 'EF', 'N', 'NF', 'S', 'SF'],
+    'T / TF are tokens, not placeholders',
+  );
   assert.ok(!('kFormula' in g));
 
   for (const t of Object.values(tokens)) {
@@ -354,7 +452,8 @@ test('bosses, factions, tokens and choices resolve', () => {
   }
   for (const c of choices.cards.tactic) assert.ok(effects[c.effectId]);
   for (const [id, p] of Object.entries(choices.pools)) {
-    for (const x of [...(p.items || []), ...(p.weighted || []).map((w) => w[0])]) assert.ok(items[x] || chess[x], `pool ${id}: ${x}`);
+    for (const x of [...(p.items || []), ...(p.weighted || []).map((w) => w[0])])
+      assert.ok(items[x] || chess[x], `pool ${id}: ${x}`);
   }
 });
 
@@ -367,7 +466,10 @@ test('chess: module parts flagged isToken upgrade the summon, never the operator
   assert.equal(mlyss.talents[0].tokenKey, 'token_10030_mlyss_wtrman');
   assert.equal(mlyss.talents[0].bb.cnt, 1);
   assert.ok(!('scale' in mlyss.talents[0].bb), 'token-only blackboard leaked into the operator talent');
-  assert.ok(!mlyss.talents.some((t) => t.bb.damage_scale !== undefined || t.bb.sp === 5), 'token talents attached to operator');
+  assert.ok(
+    !mlyss.talents.some((t) => t.bb.damage_scale !== undefined || t.bb.sp === 5),
+    'token talents attached to operator',
+  );
   const wtr = tokens.token_10030_mlyss_wtrman.variants;
   assert.equal(wtr.chess_char_6_11_a.talents[0].bb.scale, 0.9);
   assert.equal(wtr.chess_char_6_11_b.talents[0].bb.scale, 1);
@@ -382,12 +484,18 @@ test('chess: module parts flagged isToken upgrade the summon, never the operator
   const dedant = tokens.token_10017_skadi2_dedant.variants;
   assert.equal(dedant.chess_char_6_04_a.talents[0].bb.duration, 25);
   assert.equal(dedant.chess_char_6_04_b.talents[0].bb.duration, 30);
-  assert.equal(dedant.chess_char_6_04_b.stats.respawnTime, dedant.chess_char_6_04_a.stats.respawnTime - 5, 'module token attribute');
+  assert.equal(
+    dedant.chess_char_6_04_b.stats.respawnTime,
+    dedant.chess_char_6_04_a.stats.respawnTime - 5,
+    'module token attribute',
+  );
 
   // 伺夜 golden: the wolves' damage reduction is on the wolf, not on 伺夜.
   assert.ok(!chess.chess_char_3_19_b.talents.some((t) => t.bb.damage_scale !== undefined));
   assert.ok(tokens.token_10028_vigil_wolf.variants.chess_char_3_19_b.talents.some((t) => t.bb.damage_scale === 0.85));
-  assert.ok(!tokens.token_10028_vigil_wolf.variants.chess_char_3_19_a.talents.some((t) => t.bb.damage_scale !== undefined));
+  assert.ok(
+    !tokens.token_10028_vigil_wolf.variants.chess_char_3_19_a.talents.some((t) => t.bb.damage_scale !== undefined),
+  );
 
   // 耀骑士临光 golden: “耀阳” gets the module trait upgrade.
   assert.equal(tokens.token_10019_nearl2_sword.variants.chess_char_6_17_b.trait.bb.atk_scale, 1.15);
@@ -400,9 +508,10 @@ test('chess: module parts flagged isToken upgrade the summon, never the operator
 
 test('chess/tokens: talent tokens resolve and every token variant says where it comes from', () => {
   for (const c of Object.values(chess)) {
-    for (const t of c.talents) if (t.tokenKey) {
-      assert.ok(c.tokens.includes(t.tokenKey) && tokens[t.tokenKey], `${c.chessId}: talent token ${t.tokenKey}`);
-    }
+    for (const t of c.talents)
+      if (t.tokenKey) {
+        assert.ok(c.tokens.includes(t.tokenKey) && tokens[t.tokenKey], `${c.chessId}: talent token ${t.tokenKey}`);
+      }
   }
   // 凛御银灰: the talent's container id maps onto the default skill's token (S2 → eagle2).
   const svash = chess.chess_char_5_14_a;
@@ -412,7 +521,10 @@ test('chess/tokens: talent tokens resolve and every token variant says where it 
   const allowed = new Set(['talent', 'skill', 'display']);
   for (const t of Object.values(tokens)) {
     for (const [owner, v] of Object.entries(t.variants)) {
-      assert.ok(Array.isArray(v.sources) && v.sources.length && v.sources.every((s) => allowed.has(s)), `${t.tokenId}@${owner}: sources`);
+      assert.ok(
+        Array.isArray(v.sources) && v.sources.length && v.sources.every((s) => allowed.has(s)),
+        `${t.tokenId}@${owner}: sources`,
+      );
       assert.ok(chess[owner]?.tokens.includes(t.tokenId), `${t.tokenId}: owner ${owner}`);
     }
   }
@@ -425,11 +537,18 @@ test('chess/tokens: talent tokens resolve and every token variant says where it 
   const makes = (list) => list.includes('talent') || list.includes('skill');
   for (const t of Object.values(tokens)) {
     if (t.kind !== 'summon') continue;
-    const made = Object.values(t.variants).some((v) => makes(v.sources) || Object.values(v.bySkill || {}).some((b) => makes(b.sources)));
+    const made = Object.values(t.variants).some(
+      (v) => makes(v.sources) || Object.values(v.bySkill || {}).some((b) => makes(b.sources)),
+    );
     assert.equal(t.placeable, t.displayType !== 'HIDDEN' && made, `${t.tokenId} (${t.name}): placeable`);
   }
-  assert.deepEqual(Object.values(tokens).filter((t) => t.placeable).map((t) => t.name).sort(),
-    ['医疗探机', '诅咒娃娃', '斯卡蒂的海嗣', '流形', '狼群', '爬行号·防护单元'].sort());
+  assert.deepEqual(
+    Object.values(tokens)
+      .filter((t) => t.placeable)
+      .map((t) => t.name)
+      .sort(),
+    ['医疗探机', '诅咒娃娃', '斯卡蒂的海嗣', '流形', '狼群', '爬行号·防护单元'].sort(),
+  );
   assert.equal(tokens.enemy_9012_acloon.stats.deployLimit, tokens.enemy_9012_acloon.deployLimit);
 });
 
@@ -437,13 +556,23 @@ test('chess/tokens: talent tokens resolve and every token variant says where it 
 
 test('chess: skills[] = every skill unlocked at the status, at the chess skill level; exactly one default = skill', () => {
   for (const c of Object.values(chess)) {
-    if (c.isDiy) { assert.equal(c.skills, undefined, `${c.chessId}: DIY has no skills`); continue; }
+    if (c.isDiy) {
+      assert.equal(c.skills, undefined, `${c.chessId}: DIY has no skills`);
+      continue;
+    }
     assert.ok(Array.isArray(c.skills) && c.skills.length >= 1 && c.skills.length <= 3, `${c.chessId}: skills`);
     const idx = c.skills.map((s) => s.index);
-    assert.deepEqual(idx, [...idx].sort((a, b) => a - b), `${c.chessId}: skills ordered by index`);
+    assert.deepEqual(
+      idx,
+      [...idx].sort((a, b) => a - b),
+      `${c.chessId}: skills ordered by index`,
+    );
     assert.equal(new Set(idx).size, idx.length, `${c.chessId}: unique skill indices`);
     // E1 unlocks S1–S2, E2 S1–S3 (tier 1–2 normal chess are E1)
-    assert.ok(idx.every((i) => i <= c.status.phase), `${c.chessId}: skill ${idx} locked at E${c.status.phase}`);
+    assert.ok(
+      idx.every((i) => i <= c.status.phase),
+      `${c.chessId}: skill ${idx} locked at E${c.status.phase}`,
+    );
     const defs = c.skills.filter((s) => s.isDefault);
     assert.equal(defs.length, 1, `${c.chessId}: one default skill`);
     const { isDefault, ...d } = defs[0];
@@ -451,12 +580,18 @@ test('chess: skills[] = every skill unlocked at the status, at the chess skill l
     for (const s of c.skills) {
       assert.equal(s.level, c.status.skillLevel, `${c.chessId} ${s.skillId}: level`);
       assert.equal(typeof s.isDefault, 'boolean');
-      assert.ok(typeof s.skillId === 'string' && typeof s.iconId === 'string' && typeof s.name === 'string', `${c.chessId}: skill ids`);
+      assert.ok(
+        typeof s.skillId === 'string' && typeof s.iconId === 'string' && typeof s.name === 'string',
+        `${c.chessId}: skill ids`,
+      );
       assert.ok(typeof s.trigger?.rule === 'string', `${c.chessId} ${s.skillId}: trigger`);
       assert.ok(s.rangeGrid === null || s.rangeGrid.every(isPair), `${c.chessId} ${s.skillId}: rangeGrid`);
       assert.ok(!/\{[a-z_@.\[\]]+(:[0-9.%]+)?\}/i.test(s.desc), `${c.chessId} ${s.skillId}: unresolved placeholder`);
       for (const [k, v] of Object.entries(s.bb)) assert.ok(isFiniteNum(v), `${c.chessId} ${s.skillId}: bb ${k}`);
-      assert.ok(s.overrideTokenKey === null || c.tokens.includes(s.overrideTokenKey), `${c.chessId} ${s.skillId}: token ${s.overrideTokenKey} listed`);
+      assert.ok(
+        s.overrideTokenKey === null || c.tokens.includes(s.overrideTokenKey),
+        `${c.chessId} ${s.skillId}: token ${s.overrideTokenKey} listed`,
+      );
     }
     if (c.tier <= 2 && !c.isGolden) assert.ok(idx.length <= 2, `${c.chessId}: E1 chess has no S3`);
   }
@@ -464,31 +599,38 @@ test('chess: skills[] = every skill unlocked at the status, at the chess skill l
   // skill of the class and no AUTO one; a MANUAL skill with a 技能范围 of its own (not an attack-range change) is SKILL_RANGE.
   const rules = (id) => chess[id].skills.map((s) => s.trigger.rule);
   const raws = (id) => chess[id].skills.map((s) => s.trigger.rawRule);
-  assert.deepEqual(rules('chess_char_1_02_a'), ['TAKE_DAMAGE', 'TAKE_DAMAGE']);         // 角峰 (重装, both MANUAL)
-  assert.deepEqual(rules('chess_char_1_10_b'), ['DEFAULT', 'TAKE_DAMAGE']);             // 古米 (S1 自动触发)
-  assert.deepEqual(rules('chess_char_3_08_a'), ['ACTIVE_RANGE', 'SEARCH']);             // 薄绿 (阵法术师: the default S2 too; S1's x-2: the owner's rule)
+  assert.deepEqual(rules('chess_char_1_02_a'), ['TAKE_DAMAGE', 'TAKE_DAMAGE']); // 角峰 (重装, both MANUAL)
+  assert.deepEqual(rules('chess_char_1_10_b'), ['DEFAULT', 'TAKE_DAMAGE']); // 古米 (S1 自动触发)
+  assert.deepEqual(rules('chess_char_3_08_a'), ['ACTIVE_RANGE', 'SEARCH']); // 薄绿 (阵法术师: the default S2 too; S1's x-2: the owner's rule)
   assert.deepEqual(raws('chess_char_3_08_a'), ['SEARCH', 'SEARCH']);
-  assert.deepEqual(rules('chess_char_3_19_a'), ['DEFAULT', 'DEFAULT', 'SP_FULL']);      // 伺夜 (战术家: S1/S2 are AUTO)
+  assert.deepEqual(rules('chess_char_3_19_a'), ['DEFAULT', 'DEFAULT', 'SP_FULL']); // 伺夜 (战术家: S1/S2 are AUTO)
   assert.deepEqual(rules('chess_char_6_11_b'), ['MLYSS_WTRMAN', 'MLYSS_WTRMAN', 'MLYSS_WTRMAN']); // 缪尔赛思 (charId row −1)
-  assert.deepEqual(rules('chess_char_1_08_a'), ['DEFAULT', 'SKILL_RANGE']);             // 德克萨斯 S2 剑雨: 对周围所有敌人
-  assert.deepEqual(chess.chess_char_1_08_a.skills[1].trigger.customRangeGrid, chess.chess_char_1_08_a.skills[1].rangeGrid);
+  assert.deepEqual(rules('chess_char_1_08_a'), ['DEFAULT', 'SKILL_RANGE']); // 德克萨斯 S2 剑雨: 对周围所有敌人
+  assert.deepEqual(
+    chess.chess_char_1_08_a.skills[1].trigger.customRangeGrid,
+    chess.chess_char_1_08_a.skills[1].rangeGrid,
+  );
   assert.deepEqual(rules('chess_char_4_22_a'), ['DEFAULT', 'DEFAULT', 'ACTIVE_RANGE']); // 银灰: "攻击范围缩小 / 扩大" = attack range
   assert.deepEqual(rules('chess_char_3_18_a'), ['DEFAULT', 'SKILL_RANGE', 'ACTIVE_RANGE']); // 忍冬: S2 对周围…, S3 攻击距离+1
   // the deliberate deviation from the 重装 row (DESIGN §21.29, the owner's decision; tools/build-data.mjs
   // TRIGGER_DEVIATIONS, per chess): six skills cast with an enemy in range, rawRule keeps the official TAKE_DAMAGE
-  for (const id of ['chess_char_1_04_a', 'chess_char_1_04_b']) {                       // 深巡: S1 keeps the row, S2 deviates
-    assert.deepEqual(rules(id), ['TAKE_DAMAGE', 'ACTIVE_RANGE']);                      // (S2: and the owner's ACTIVE_RANGE on top)
+  for (const id of ['chess_char_1_04_a', 'chess_char_1_04_b']) {
+    // 深巡: S1 keeps the row, S2 deviates
+    assert.deepEqual(rules(id), ['TAKE_DAMAGE', 'ACTIVE_RANGE']); // (S2: and the owner's ACTIVE_RANGE on top)
     assert.deepEqual(raws(id), ['TAKE_DAMAGE', 'TAKE_DAMAGE']);
   }
-  for (const id of ['chess_char_1_20_a', 'chess_char_1_20_b']) {                       // 雷蛇: S1 AUTO, S2 deviates
+  for (const id of ['chess_char_1_20_a', 'chess_char_1_20_b']) {
+    // 雷蛇: S1 AUTO, S2 deviates
     assert.deepEqual(rules(id), ['DEFAULT', 'DEFAULT']);
     assert.deepEqual(raws(id), ['DEFAULT', 'TAKE_DAMAGE']);
   }
-  for (const id of ['chess_char_5_08_a', 'chess_char_5_08_b']) {                       // 号角: S1 AUTO, S2 / S3 deviate
+  for (const id of ['chess_char_5_08_a', 'chess_char_5_08_b']) {
+    // 号角: S1 AUTO, S2 / S3 deviate
     assert.deepEqual(rules(id), ['DEFAULT', 'DEFAULT', 'DEFAULT']);
     assert.deepEqual(raws(id), ['DEFAULT', 'TAKE_DAMAGE', 'TAKE_DAMAGE']);
   }
-  for (const id of ['chess_char_2_18_a', 'chess_char_2_18_b']) {                       // 灰毫: S1 (generic skcom_atk_up[3]) and S2
+  for (const id of ['chess_char_2_18_a', 'chess_char_2_18_b']) {
+    // 灰毫: S1 (generic skcom_atk_up[3]) and S2
     assert.deepEqual(rules(id), ['DEFAULT', 'DEFAULT']);
     assert.deepEqual(raws(id), ['TAKE_DAMAGE', 'TAKE_DAMAGE']);
   }
@@ -503,53 +645,153 @@ test('chess: skills[] = every skill unlocked at the status, at the chess skill l
   // a deviation: 深巡 S2) or on the SEARCH row whose running attack range strictly contains the operator's own range is
   // ACTIVE_RANGE on that range (rawRule keeps the official row)
   const tiles = (g) => new Set((g || []).map(([r, c]) => `${r},${c}`));
-  const wider = (a, b) => { const A = tiles(a), B = tiles(b); return A.size > B.size && [...B].every((k) => A.has(k)); };
-  const active = Object.values(chess).flatMap((c) => (c.skills || []).filter((s) => s.trigger.rule === 'ACTIVE_RANGE').map((s) => [c, s]));
+  const wider = (a, b) => {
+    const A = tiles(a),
+      B = tiles(b);
+    return A.size > B.size && [...B].every((k) => A.has(k));
+  };
+  const active = Object.values(chess).flatMap((c) =>
+    (c.skills || []).filter((s) => s.trigger.rule === 'ACTIVE_RANGE').map((s) => [c, s]),
+  );
   for (const [c, s] of active) {
     assert.equal(s.skillType, 'MANUAL', `${c.chessId} ${s.skillId}`);
     const dev = c.baseId === 'chess_char_1_04_a' && s.skillId === 'skchr_udflow_2';
-    assert.equal(s.trigger.rawRule, dev ? 'TAKE_DAMAGE' : s.trigger.rawRule === 'SEARCH' ? 'SEARCH' : 'DEFAULT', `${c.chessId} ${s.skillId}: only the basic strategy / SEARCH`);
-    assert.ok(wider(s.trigger.customRangeGrid, c.rangeGrid), `${c.chessId} ${s.skillId}: its running range strictly contains ${c.rangeId}`);
-    if (s.rangeGrid) assert.deepEqual(s.trigger.customRangeGrid, s.rangeGrid, `${c.chessId} ${s.skillId}: the skill's own grid`);
+    assert.equal(
+      s.trigger.rawRule,
+      dev ? 'TAKE_DAMAGE' : s.trigger.rawRule === 'SEARCH' ? 'SEARCH' : 'DEFAULT',
+      `${c.chessId} ${s.skillId}: only the basic strategy / SEARCH`,
+    );
+    assert.ok(
+      wider(s.trigger.customRangeGrid, c.rangeGrid),
+      `${c.chessId} ${s.skillId}: its running range strictly contains ${c.rangeId}`,
+    );
+    if (s.rangeGrid)
+      assert.deepEqual(s.trigger.customRangeGrid, s.rangeGrid, `${c.chessId} ${s.skillId}: the skill's own grid`);
   }
   assert.equal(active.length, 78, '39 skills, normal + elite');
   assert.equal(new Set(active.map(([c, s]) => `${c.baseId} ${s.skillId}`)).size, 39);
   // from the SEARCH row (解放者 / 阵法术师 / 安洁莉娜) and 深巡 S2's deviation: the owner's decisions of 2026-10-05
-  const fromSearch = active.filter(([, s]) => s.trigger.rawRule === 'SEARCH').map(([c, s]) => `${c.baseId} ${s.skillId}`);
-  assert.deepEqual([...new Set(fromSearch)].sort(), ['chess_char_3_08_a skchr_mint_1', 'chess_char_4_05_a skchr_beewax_1', 'chess_char_4_24_a skchr_billro_3', 'chess_char_5_19_a skchr_mlynar_2', 'chess_char_5_20_a skchr_aglina_3']);
+  const fromSearch = active
+    .filter(([, s]) => s.trigger.rawRule === 'SEARCH')
+    .map(([c, s]) => `${c.baseId} ${s.skillId}`);
+  assert.deepEqual([...new Set(fromSearch)].sort(), [
+    'chess_char_3_08_a skchr_mint_1',
+    'chess_char_4_05_a skchr_beewax_1',
+    'chess_char_4_24_a skchr_billro_3',
+    'chess_char_5_19_a skchr_mlynar_2',
+    'chess_char_5_20_a skchr_aglina_3',
+  ]);
   assert.equal(fromSearch.length, 10);
   // the SEARCH skills whose range does not grow keep the row (薄绿 / 蜜蜡 S2, 卡涅利安 S1 / S2, 玛恩纳 S1, 安洁莉娜 S2, 圣聆初雪 S1)
-  const search = Object.values(chess).flatMap((c) => (c.skills || []).filter((s) => s.trigger.rule === 'SEARCH').map((s) => `${c.baseId} ${s.skillId}`));
-  assert.deepEqual([...new Set(search)].sort(), ['chess_char_3_08_a skchr_mint_2', 'chess_char_4_05_a skchr_beewax_2', 'chess_char_4_24_a skchr_billro_1', 'chess_char_4_24_a skchr_billro_2', 'chess_char_5_19_a skchr_mlynar_1', 'chess_char_5_20_a skchr_aglina_2', 'chess_char_6_02_a skchr_sbell2_1']);
+  const search = Object.values(chess).flatMap((c) =>
+    (c.skills || []).filter((s) => s.trigger.rule === 'SEARCH').map((s) => `${c.baseId} ${s.skillId}`),
+  );
+  assert.deepEqual([...new Set(search)].sort(), [
+    'chess_char_3_08_a skchr_mint_2',
+    'chess_char_4_05_a skchr_beewax_2',
+    'chess_char_4_24_a skchr_billro_1',
+    'chess_char_4_24_a skchr_billro_2',
+    'chess_char_5_19_a skchr_mlynar_1',
+    'chess_char_5_20_a skchr_aglina_2',
+    'chess_char_6_02_a skchr_sbell2_1',
+  ]);
   const grown = (id, sid) => chess[id].skills.find((s) => s.skillId === sid).trigger;
-  assert.deepEqual(grown('chess_char_5_07_a', 'skchr_surtr_3').customRangeGrid.length, chess.chess_char_5_07_a.rangeGrid.length + 2, '史尔特尔 S3 攻击距离+2: 1-1 grown by 2');
+  assert.deepEqual(
+    grown('chess_char_5_07_a', 'skchr_surtr_3').customRangeGrid.length,
+    chess.chess_char_5_07_a.rangeGrid.length + 2,
+    '史尔特尔 S3 攻击距离+2: 1-1 grown by 2',
+  );
   assert.equal(grown('chess_char_5_03_a', 'skchr_blaze2_3').rule, 'DEFAULT', '烛煌 S3: 4-11 does not contain her 3-1');
-  assert.deepEqual(grown('chess_char_1_04_a', 'skchr_udflow_2'), { rule: 'ACTIVE_RANGE', rawRule: 'TAKE_DAMAGE', customRangeGrid: [[0, 0], [0, 1], [0, 2], [0, 3]] }, '深巡 S2: its 3-2 over her 2-2, on top of the §21.29 deviation');
-  assert.equal(grown('chess_char_3_08_a', 'skchr_mint_1').rawRule, 'SEARCH', '薄绿 S1: its official 阵法术师 row stays the rawRule');
-  assert.equal(grown('chess_char_5_15_a', 'skchr_thorn2_3').rule, 'DEFAULT', '引星棘刺 S3: 被动效果：攻击范围扩大 is her own range');
-  const deviated = Object.values(chess).flatMap((c) => (c.skills || []).filter((s) => s.trigger.rawRule === 'TAKE_DAMAGE' && s.trigger.rule !== 'TAKE_DAMAGE').map((s) => `${c.baseId} ${s.skillId}`));
+  assert.deepEqual(
+    grown('chess_char_1_04_a', 'skchr_udflow_2'),
+    {
+      rule: 'ACTIVE_RANGE',
+      rawRule: 'TAKE_DAMAGE',
+      customRangeGrid: [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+      ],
+    },
+    '深巡 S2: its 3-2 over her 2-2, on top of the §21.29 deviation',
+  );
+  assert.equal(
+    grown('chess_char_3_08_a', 'skchr_mint_1').rawRule,
+    'SEARCH',
+    '薄绿 S1: its official 阵法术师 row stays the rawRule',
+  );
+  assert.equal(
+    grown('chess_char_5_15_a', 'skchr_thorn2_3').rule,
+    'DEFAULT',
+    '引星棘刺 S3: 被动效果：攻击范围扩大 is her own range',
+  );
+  const deviated = Object.values(chess).flatMap((c) =>
+    (c.skills || [])
+      .filter((s) => s.trigger.rawRule === 'TAKE_DAMAGE' && s.trigger.rule !== 'TAKE_DAMAGE')
+      .map((s) => `${c.baseId} ${s.skillId}`),
+  );
   assert.equal(deviated.length, 14, 'exactly the six skills of §21.29 and 余 S2, normal + elite');
-  assert.deepEqual([...new Set(deviated)].sort(), ['chess_char_1_04_a skchr_udflow_2', 'chess_char_1_20_a skchr_liskam_2', 'chess_char_2_18_a skchr_ashlok_2', 'chess_char_2_18_a skcom_atk_up[3]', 'chess_char_5_08_a skchr_horn_2', 'chess_char_5_08_a skchr_horn_3', 'chess_char_6_03_a skchr_yu_2']);
+  assert.deepEqual([...new Set(deviated)].sort(), [
+    'chess_char_1_04_a skchr_udflow_2',
+    'chess_char_1_20_a skchr_liskam_2',
+    'chess_char_2_18_a skchr_ashlok_2',
+    'chess_char_2_18_a skcom_atk_up[3]',
+    'chess_char_5_08_a skchr_horn_2',
+    'chess_char_5_08_a skchr_horn_3',
+    'chess_char_6_03_a skchr_yu_2',
+  ]);
   for (const c of Object.values(chess)) {
     for (const s of c.skills || []) {
-      if (s.skillType !== 'MANUAL') assert.ok(!['TAKE_DAMAGE', 'SEARCH', 'SKILL_RANGE'].includes(s.trigger.rule), `${c.chessId} ${s.skillId}: an AUTO / PASSIVE skill takes no strategy row`);
-      if (s.trigger.rule === 'SKILL_RANGE') assert.ok(s.rangeGrid && s.skillType === 'MANUAL' && !/攻击(范围|距离)(与溅射范围)?(扩大|改变|缩小|缩短|加长|增加|\+)/.test(s.desc), `${c.chessId} ${s.skillId}: SKILL_RANGE only for a 技能范围`);
+      if (s.skillType !== 'MANUAL')
+        assert.ok(
+          !['TAKE_DAMAGE', 'SEARCH', 'SKILL_RANGE'].includes(s.trigger.rule),
+          `${c.chessId} ${s.skillId}: an AUTO / PASSIVE skill takes no strategy row`,
+        );
+      if (s.trigger.rule === 'SKILL_RANGE')
+        assert.ok(
+          s.rangeGrid &&
+            s.skillType === 'MANUAL' &&
+            !/攻击(范围|距离)(与溅射范围)?(扩大|改变|缩小|缩短|加长|增加|\+)/.test(s.desc),
+          `${c.chessId} ${s.skillId}: SKILL_RANGE only for a 技能范围`,
+        );
     }
   }
-  assert.deepEqual(chess.chess_char_1_01_a.skills.map((s) => [s.skillId, s.level, s.spCost, s.isDefault]),
-    [['skchr_inside_1', 4, 14, false], ['skchr_inside_2', 4, 24, true]]);             // 隐现 Lv4 (default S2)
-  const sw = chess.chess_char_3_04_b;                                                    // 琳琅诗怀雅: S2 makes the 香槟
-  assert.deepEqual(sw.skills.map((s) => s.overrideTokenKey), [null, 'token_10031_swire2_gdtrap', null]);
+  assert.deepEqual(
+    chess.chess_char_1_01_a.skills.map((s) => [s.skillId, s.level, s.spCost, s.isDefault]),
+    [
+      ['skchr_inside_1', 4, 14, false],
+      ['skchr_inside_2', 4, 24, true],
+    ],
+  ); // 隐现 Lv4 (default S2)
+  const sw = chess.chess_char_3_04_b; // 琳琅诗怀雅: S2 makes the 香槟
+  assert.deepEqual(
+    sw.skills.map((s) => s.overrideTokenKey),
+    [null, 'token_10031_swire2_gdtrap', null],
+  );
 });
 
 test('chess: golden modules[] (+ statsBase/traitBase/talentsBase) compose back to the default record', async () => {
   const { composeStats, composeTalents } = await import('../server/sim/simdata.js');
-  const statKeys = ['maxHp', 'atk', 'def', 'res', 'aspd', 'cost', 'blockCnt', 'respawnTime', 'bat', 'deployLimit', 'deckStack'];
+  const statKeys = [
+    'maxHp',
+    'atk',
+    'def',
+    'res',
+    'aspd',
+    'cost',
+    'blockCnt',
+    'respawnTime',
+    'bat',
+    'deployLimit',
+    'deckStack',
+  ];
   let nMods = 0;
   for (const c of Object.values(chess)) {
     if (c.isDiy) continue;
     if (!c.isGolden || !(c.status.equipLevel > 0)) {
-      for (const k of ['modules', 'statsBase', 'traitBase', 'talentsBase']) assert.equal(c[k], undefined, `${c.chessId}: normal chess has no ${k}`);
+      for (const k of ['modules', 'statsBase', 'traitBase', 'talentsBase'])
+        assert.equal(c[k], undefined, `${c.chessId}: normal chess has no ${k}`);
       continue;
     }
     assert.ok(Array.isArray(c.modules), `${c.chessId}: modules`);
@@ -561,33 +803,58 @@ test('chess: golden modules[] (+ statsBase/traitBase/talentsBase) compose back t
     assert.deepEqual(composeStats(c.statsBase, dm?.attr), c.stats, `${c.chessId}: statsBase + default attr = stats`);
     assert.deepEqual(dm?.traitOverride ?? c.traitBase, c.trait, `${c.chessId}: trait`);
     // (the record's own lists chain their lower-potential entries — shared/potential.js; a composed list carries none)
-    assert.deepEqual(composeTalents(c.talentsBase, dm?.talentChanges), stripPotential(c.talents), `${c.chessId}: talents`);
+    assert.deepEqual(
+      composeTalents(c.talentsBase, dm?.talentChanges),
+      stripPotential(c.talents),
+      `${c.chessId}: talents`,
+    );
     assert.equal(new Set(c.modules.map((m) => m.uniEquipId)).size, c.modules.length);
     for (const m of c.modules) {
       nMods++;
       assert.match(m.uniEquipId, /^uniequip_\d{3}_/, `${c.chessId}: module id`);
       assert.ok(!/^uniequip_001_/.test(m.uniEquipId), `${c.chessId}: INITIAL (no module) is not a module choice`);
-      assert.ok(typeof m.name === 'string' && typeof m.typeName === 'string' && m.typeName.length > 0, `${m.uniEquipId}: name/type`);
+      assert.ok(
+        typeof m.name === 'string' && typeof m.typeName === 'string' && m.typeName.length > 0,
+        `${m.uniEquipId}: name/type`,
+      );
       assert.equal(m.level, c.status.equipLevel, `${m.uniEquipId}: level`);
-      for (const [k, v] of Object.entries(m.attr)) assert.ok(statKeys.includes(k) && isFiniteNum(v), `${m.uniEquipId}: attr ${k}`);
-      assert.ok(m.traitOverride === null || (typeof m.traitOverride.desc === 'string' && m.traitOverride.bb), `${m.uniEquipId}: traitOverride`);
-      for (const t of m.talentChanges) assert.ok(Number.isInteger(t.talentIndex) && t.bb && typeof t.hidden === 'boolean', `${m.uniEquipId}: talentChanges`);
+      for (const [k, v] of Object.entries(m.attr))
+        assert.ok(statKeys.includes(k) && isFiniteNum(v), `${m.uniEquipId}: attr ${k}`);
+      assert.ok(
+        m.traitOverride === null || (typeof m.traitOverride.desc === 'string' && m.traitOverride.bb),
+        `${m.uniEquipId}: traitOverride`,
+      );
+      for (const t of m.talentChanges)
+        assert.ok(
+          Number.isInteger(t.talentIndex) && t.bb && typeof t.hidden === 'boolean',
+          `${m.uniEquipId}: talentChanges`,
+        );
       // every choice composes into complete stats
       assertStatsFinite(composeStats(c.statsBase, m.attr), `${c.chessId}+${m.uniEquipId}`, statKeys);
     }
   }
-  assert.ok(nMods >= 170, `module choices: ${nMods}`);  // 189 ADVANCED modules over 129 goldens (CN 2.7.91)
+  assert.ok(nMods >= 170, `module choices: ${nMods}`); // 189 ADVANCED modules over 129 goldens (CN 2.7.91)
   // 缪尔赛思 精锐 (E2 60, module Lv3): 梳妆流形 (default) / 落叶四季 / “缪尔赛思和朋友们” (CN 2.7.91, DESIGN §37.91)
   const m = chess.chess_char_6_11_b;
-  assert.deepEqual(m.modules.map((x) => [x.uniEquipId, x.typeName, x.isDefault]), [['uniequip_002_mlyss', 'TAC-X', true], ['uniequip_003_mlyss', 'TAC-Y', false], ['uniequip_004_mlyss', 'TAC-D', false]]);
+  assert.deepEqual(
+    m.modules.map((x) => [x.uniEquipId, x.typeName, x.isDefault]),
+    [
+      ['uniequip_002_mlyss', 'TAC-X', true],
+      ['uniequip_003_mlyss', 'TAC-Y', false],
+      ['uniequip_004_mlyss', 'TAC-D', false],
+    ],
+  );
   assert.deepEqual(m.modules[1].attr, { maxHp: 170, atk: 28, def: 28 });
-  assert.deepEqual([m.statsBase.maxHp, m.statsBase.atk, m.statsBase.def], [1703, 492, 111]);   // ATK 467 + 攻击力+25 (full potential)
+  assert.deepEqual([m.statsBase.maxHp, m.statsBase.atk, m.statsBase.def], [1703, 492, 111]); // ATK 467 + 攻击力+25 (full potential)
   // module-less goldens: no choices, base = stats
   assert.deepEqual(chess.chess_char_2_13_b.modules, []);
   assert.deepEqual(chess.chess_char_2_13_b.statsBase, chess.chess_char_2_13_b.stats);
   // a module newer than the season (凛御银灰 邀约, CN 2.7.91): a choice, but the default stays the season's — none
   const s = chess.chess_char_5_14_b;
-  assert.deepEqual([s.module.id, s.module.active, s.modules.map((x) => [x.uniEquipId, x.isDefault])], [null, false, [['uniequip_002_svash2', false]]]);
+  assert.deepEqual(
+    [s.module.id, s.module.active, s.modules.map((x) => [x.uniEquipId, x.isDefault])],
+    [null, false, [['uniequip_002_svash2', false]]],
+  );
   assert.deepEqual(s.statsBase, s.stats);
 });
 
@@ -599,22 +866,36 @@ test('tokens: owner loadout variants (bySkill per non-default owner skill, byMod
       const alt = o.skills.filter((s) => !s.isDefault).map((s) => String(s.index));
       assert.deepEqual(Object.keys(v.bySkill || {}), alt, `${t.tokenId}@${owner}: bySkill keys`);
       for (const b of Object.values(v.bySkill || {})) {
-        assert.ok(Array.isArray(b.sources) && b.sources.every((x) => allowed.has(x)), `${t.tokenId}@${owner}: bySkill sources`);
+        assert.ok(
+          Array.isArray(b.sources) && b.sources.every((x) => allowed.has(x)),
+          `${t.tokenId}@${owner}: bySkill sources`,
+        );
         assert.ok(b.count === null || isInt(b.count), `${t.tokenId}@${owner}: bySkill count`);
       }
       // (a golden whose default is no module — 凛御银灰 — has no 'none' alternative)
-      const mods = o.isGolden ? [...o.modules.filter((m) => !m.isDefault).map((m) => m.uniEquipId), ...(o.module?.active ? ['none'] : [])] : [];
+      const mods = o.isGolden
+        ? [...o.modules.filter((m) => !m.isDefault).map((m) => m.uniEquipId), ...(o.module?.active ? ['none'] : [])]
+        : [];
       assert.deepEqual(Object.keys(v.byModule || {}), mods, `${t.tokenId}@${owner}: byModule keys`);
-      for (const b of Object.values(v.byModule || {})) assert.ok(b.stats && b.trait && Array.isArray(b.talents), `${t.tokenId}@${owner}: byModule shape`);
+      for (const b of Object.values(v.byModule || {}))
+        assert.ok(b.stats && b.trait && Array.isArray(b.talents), `${t.tokenId}@${owner}: byModule shape`);
     }
   }
   const w = tokens.token_10030_mlyss_wtrman.variants.chess_char_6_11_b;
-  assert.equal(w.skill.skillId, 'sktok_mlyss_wtrman_3');                         // default S3
-  assert.equal(w.bySkill[0].skill.skillId, 'sktok_mlyss_wtrman_1');              // 流形 follows the owner's skill slot
-  assert.equal(w.byModule.none.talents[0].bb.scale, 0.9);                        // no module: 90% copy
+  assert.equal(w.skill.skillId, 'sktok_mlyss_wtrman_3'); // default S3
+  assert.equal(w.bySkill[0].skill.skillId, 'sktok_mlyss_wtrman_1'); // 流形 follows the owner's skill slot
+  assert.equal(w.byModule.none.talents[0].bb.scale, 0.9); // no module: 90% copy
   assert.ok(!w.byModule.none.talents.some((x) => x.bb.damage_scale !== undefined));
-  assert.deepEqual(tokens.token_10022_kazema_shadow.variants.chess_char_2_11_a.bySkill[0].sources, [], '风丸 S1 makes no 纸偶');
-  assert.deepEqual(tokens.token_10057_svash2_eagle1.variants.chess_char_5_14_a.bySkill[0].sources, ['talent', 'skill', 'display'], '凛御银灰 S1: talent eagle = eagle1');
+  assert.deepEqual(
+    tokens.token_10022_kazema_shadow.variants.chess_char_2_11_a.bySkill[0].sources,
+    [],
+    '风丸 S1 makes no 纸偶',
+  );
+  assert.deepEqual(
+    tokens.token_10057_svash2_eagle1.variants.chess_char_5_14_a.bySkill[0].sources,
+    ['talent', 'skill', 'display'],
+    '凛御银灰 S1: talent eagle = eagle1',
+  );
 });
 
 test('enemies: rangeRadius contract (MELEE ⇒ 0) and undefined-field defaults', () => {
@@ -627,46 +908,80 @@ test('enemies: rangeRadius contract (MELEE ⇒ 0) and undefined-field defaults',
     assert.ok(s.maxHp > 0 && s.bat > 0 && s.moveSpeed >= 0 && s.lpr >= 0, `${e.key}: core stats`);
   }
   // Only three skill-driven leaders have an official (defined) attack speed of 0.
-  const zeroAspd = Object.values(enemies).filter((e) => e.stats.aspd === 0).map((e) => e.key).sort();
-  assert.deepEqual(zeroAspd, ['enemy_9017_achunt', 'enemy_9017_achunt_2', 'enemy_9021_acduml', 'enemy_9021_acduml_2', 'enemy_9022_acdumm']);
-  assert.equal(enemies.enemy_1045_hammer.stats.rangeRadius, 0);         // 粉碎攻坚手: MELEE, official 2.5
+  const zeroAspd = Object.values(enemies)
+    .filter((e) => e.stats.aspd === 0)
+    .map((e) => e.key)
+    .sort();
+  assert.deepEqual(zeroAspd, [
+    'enemy_9017_achunt',
+    'enemy_9017_achunt_2',
+    'enemy_9021_acduml',
+    'enemy_9021_acduml_2',
+    'enemy_9022_acdumm',
+  ]);
+  assert.equal(enemies.enemy_1045_hammer.stats.rangeRadius, 0); // 粉碎攻坚手: MELEE, official 2.5
   assert.equal(enemies.enemy_1045_hammer.stats.rawRangeRadius, 2.5);
-  assert.equal(enemies.enemy_1305_mhslim.stats.rangeRadius, 1.8);       // 灼热源石虫: RANGED keeps its radius
-  assert.equal(enemies.enemy_2016_csphtm.stats.aspd, 100);              // 卢西恩: undefined attackSpeed → 100
-  assert.equal(enemies.enemy_1269_nhfly.stats.bat, 1);                  // 枯朽之种: undefined bat → 1
-  assert.equal(enemies.enemy_1229_darmy.stats.lpr, 1);                  // 萨卡兹王庭军战士: undefined lpr → 1
-  assert.equal(enemies.enemy_10067_ftsjc.stats.atk, 400);               // 灼藤: season override ATK 400
+  assert.equal(enemies.enemy_1305_mhslim.stats.rangeRadius, 1.8); // 灼热源石虫: RANGED keeps its radius
+  assert.equal(enemies.enemy_2016_csphtm.stats.aspd, 100); // 卢西恩: undefined attackSpeed → 100
+  assert.equal(enemies.enemy_1269_nhfly.stats.bat, 1); // 枯朽之种: undefined bat → 1
+  assert.equal(enemies.enemy_1229_darmy.stats.lpr, 1); // 萨卡兹王庭军战士: undefined lpr → 1
+  assert.equal(enemies.enemy_10067_ftsjc.stats.atk, 400); // 灼藤: season override ATK 400
   for (const w of Object.values(waves)) {
     for (const [k, o] of Object.entries(w.overrides)) {
-      if (o.stats && 'rangeRadius' in o.stats && (o.applyWay || enemies[k].applyWay) === 'MELEE') assert.equal(o.stats.rangeRadius, 0, `${w.id}: ${k}`);
+      if (o.stats && 'rangeRadius' in o.stats && (o.applyWay || enemies[k].applyWay) === 'MELEE')
+        assert.equal(o.stats.rangeRadius, 0, `${w.id}: ${k}`);
     }
   }
 });
 
 test('stages: 下半 devices at match start = the non-hidden ones (act1 m02 has no crates); official helper lanes', () => {
-  for (const s of Object.values(stages)) for (const d of s.devices) assert.equal(d.active, !d.hidden, `${s.id} ${d.alias}`);
+  for (const s of Object.values(stages))
+    for (const d of s.devices) assert.equal(d.active, !d.hidden, `${s.id} ${d.alias}`);
   const m02 = stages.act1autochess_m02;
-  for (const a of ['#001', '#002', '#003', '#004']) assert.equal(m02.devices.find((d) => d.alias === `trap_1105_accrate${a}`).active, false, `m02 crate ${a}`);
+  for (const a of ['#001', '#002', '#003', '#004'])
+    assert.equal(m02.devices.find((d) => d.alias === `trap_1105_accrate${a}`).active, false, `m02 crate ${a}`);
   // research 08 §3.2: upper gate of act1 m02 keeps the top road to col 3; act1 m04 stays on row 11 down to col 4
   const lane = (id, k = '12,10->9,2') => stages[id].groundPathsWithDevices[k].map((p) => p.join(',')).join(' ');
   assert.equal(lane('act1autochess_m02'), '12,10 12,9 12,8 12,7 12,6 12,5 12,4 12,3 11,3 10,3 9,3 9,2');
   assert.equal(lane('act1autochess_m04'), '12,10 12,9 11,9 11,8 11,7 11,6 11,5 11,4 10,4 9,4 9,3 9,2');
-  assert.equal(lane('act2autochess_m02'), '12,10 12,9 12,8 12,7 11,7 10,7 9,7 9,6 9,5 9,4 9,3 9,2', 'crates on col 9: col 7 (mire)');
+  assert.equal(
+    lane('act2autochess_m02'),
+    '12,10 12,9 12,8 12,7 11,7 10,7 9,7 9,6 9,5 9,4 9,3 9,2',
+    'crates on col 9: col 7 (mire)',
+  );
   assert.equal(lane('act2autochess_m02', '9,10->9,2'), '9,10 9,9 9,8 9,7 9,6 9,5 9,4 9,3 9,2');
 });
 
 test('stages: device rangeTiles are the direction-rotated range, inside the grid', () => {
   for (const s of Object.values(stages)) {
     for (const d of s.devices) {
-      if (!d.rangeGrid) { assert.equal(d.rangeTiles ?? null, null, `${s.id} ${d.alias}`); continue; }
-      assert.ok(Array.isArray(d.rangeTiles) && d.rangeTiles.length <= d.rangeGrid.length, `${s.id} ${d.alias}: rangeTiles`);
-      for (const [r, c] of d.rangeTiles) assert.ok(r >= 0 && r < 19 && c >= 0 && c < 21, `${s.id} ${d.alias}: (${r},${c})`);
-      assert.ok(d.rangeTiles.some(([r, c]) => r === d.pos[0] && c === d.pos[1]) || !d.rangeGrid.some(([a, b]) => a === 0 && b === 0), `${s.id} ${d.alias}: own tile`);
+      if (!d.rangeGrid) {
+        assert.equal(d.rangeTiles ?? null, null, `${s.id} ${d.alias}`);
+        continue;
+      }
+      assert.ok(
+        Array.isArray(d.rangeTiles) && d.rangeTiles.length <= d.rangeGrid.length,
+        `${s.id} ${d.alias}: rangeTiles`,
+      );
+      for (const [r, c] of d.rangeTiles)
+        assert.ok(r >= 0 && r < 19 && c >= 0 && c < 21, `${s.id} ${d.alias}: (${r},${c})`);
+      assert.ok(
+        d.rangeTiles.some(([r, c]) => r === d.pos[0] && c === d.pos[1]) ||
+          !d.rangeGrid.some(([a, b]) => a === 0 && b === 0),
+        `${s.id} ${d.alias}: own tile`,
+      );
     }
   }
   // A blower on the row-13 separator facing DOWN blows into rows 12..10 of its column.
-  const blower = stages.act2autochess_m01.devices.find((d) => d.key === 'trap_013_blower' && d.pos[0] === 13 && d.pos[1] === 5);
-  assert.deepEqual(blower.rangeTiles, [[13, 5], [12, 5], [11, 5], [10, 5]]);
+  const blower = stages.act2autochess_m01.devices.find(
+    (d) => d.key === 'trap_013_blower' && d.pos[0] === 13 && d.pos[1] === 5,
+  );
+  assert.deepEqual(blower.rangeTiles, [
+    [13, 5],
+    [12, 5],
+    [11, 5],
+    [10, 5],
+  ]);
 });
 
 test('stages: player-facing names are clean Chinese "战场#NN…" labels (no research annotations)', () => {
@@ -682,7 +997,7 @@ test('stages: player-facing names are clean Chinese "战场#NN…" labels (no re
   assert.equal(stages.act2autochess_m01.name, '战场#05(下半) 源石流发生装置');
 });
 
-test('stages: the escaped levels\' maps — one per helper count, never a match stage (and since 0.2.1 never the 联防 field)', () => {
+test("stages: the escaped levels' maps — one per helper count, never a match stage (and since 0.2.1 never the 联防 field)", () => {
   // act2autochess constData escapedBattleTemplateMapSinglePlayer / MultiPlayer → config.unite.templates { 1, 2 }. 0.2.0
   // fought the 联防 battle on these maps (GitHub #41); 联防 plays on the round's battlefield again (the owner's decision of
   // 2026-10-07, test/match/feedback5-unite-map.test.js) and the records stay as the official level data
@@ -700,39 +1015,82 @@ test('stages: the escaped levels\' maps — one per helper count, never a match 
     assert.deepEqual(s.devices, [], 'no crates, platforms or other devices');
     assert.deepEqual(s.special, {}, 'no water, mire, smog or infection');
     // the official level map (level_act1autochess_escaped_*.json): two road halves joined at col 10
-    assert.deepEqual(s.rows.slice(9, 13), ['##ErrrrrrrSrrrrrrrS##', '###rrrrrrr#rrrrrrr###', '###rrrrrrr#rrrrrrr###', '###rrrrrrrSrrrrrrrS##']);
-    for (let r = 9; r <= 12; r++) for (const c of [19, 20]) assert.equal(s.tiles[s.rows[r][c]].groundPassable, false, `${id} (${r},${c}) is no ground`);
+    assert.deepEqual(s.rows.slice(9, 13), [
+      '##ErrrrrrrSrrrrrrrS##',
+      '###rrrrrrr#rrrrrrr###',
+      '###rrrrrrr#rrrrrrr###',
+      '###rrrrrrrSrrrrrrrS##',
+    ]);
+    for (let r = 9; r <= 12; r++)
+      for (const c of [19, 20])
+        assert.equal(s.tiles[s.rows[r][c]].groundPassable, false, `${id} (${r},${c}) is no ground`);
     assert.ok(s.groundPaths['9,10->9,2'] && s.groundPaths['9,18->9,2'], 'walkable from both gates');
   }
   // the two maps are tile for tile the same: they differ in their routes (data/waves.json — 1 helper enters at col 10,
   // 2 helpers at col 18 through the checkpoint (9,10)), which the 联防 field follows on the round's stage (its gates
   // (9,10) / (12,10) and (9,18) / (12,18))
   assert.deepEqual(stages.act1autochess_escaped_single.rows, stages.act1autochess_escaped_multi.rows);
-  assert.deepEqual(waves.act1autochess_escaped_single.routes.map((r) => r.start), [[9, 10], [9, 10], [12, 10], [9, 10], [9, 10], [9, 10], [9, 10], [9, 10]]);
-  assert.deepEqual(waves.act1autochess_escaped_multi.routes.map((r) => r.start), [[9, 18], [9, 18], [12, 18], [9, 18], [9, 18], [9, 18], [9, 18], [9, 18]]);
+  assert.deepEqual(
+    waves.act1autochess_escaped_single.routes.map((r) => r.start),
+    [
+      [9, 10],
+      [9, 10],
+      [12, 10],
+      [9, 10],
+      [9, 10],
+      [9, 10],
+      [9, 10],
+      [9, 10],
+    ],
+  );
+  assert.deepEqual(
+    waves.act1autochess_escaped_multi.routes.map((r) => r.start),
+    [
+      [9, 18],
+      [9, 18],
+      [12, 18],
+      [9, 18],
+      [9, 18],
+      [9, 18],
+      [9, 18],
+      [9, 18],
+    ],
+  );
   assert.deepEqual(waves.act1autochess_escaped_multi.routes[3].checkpoints, [[9, 10]]);
 });
 
 test('official spot checks (hard-coded values from the zh_CN client data)', () => {
   // at full potential (the owner's decision of 2026-10-07): the client's numbers plus each operator's potential steps
-  const st = (id) => { const s = chess[id].stats; return [s.maxHp, s.atk, s.def, s.res, s.blockCnt, s.cost]; };
-  assert.deepEqual(st('chess_char_6_11_b'), [1893, 517, 141, 0, 1, 13]);      // 缪尔赛思 精锐 (E2 60 + module Lv3): 492 + 25 ATK, 15 − 2 cost
-  assert.deepEqual(st('chess_char_6_17_b'), [3593, 1143, 279, 0, 1, 17]);     // 耀骑士临光 精锐: 1108 + 35, 19 − 2
-  assert.deepEqual(st('chess_char_3_08_a'), [1594, 629, 170, 15, 1, 22]);     // 薄绿 (E2 1): 25 − 3
-  assert.deepEqual(st('chess_char_2_11_a'), [1816, 574, 254, 0, 2, 13]);      // 风丸 (E1 60): 547 + 27, 15 − 2
-  assert.deepEqual(st('chess_char_4_07_b'), [2383, 629, 359, 0, 1, 11]);      // 风笛 精锐: 604 + 25, 13 − 2
+  const st = (id) => {
+    const s = chess[id].stats;
+    return [s.maxHp, s.atk, s.def, s.res, s.blockCnt, s.cost];
+  };
+  assert.deepEqual(st('chess_char_6_11_b'), [1893, 517, 141, 0, 1, 13]); // 缪尔赛思 精锐 (E2 60 + module Lv3): 492 + 25 ATK, 15 − 2 cost
+  assert.deepEqual(st('chess_char_6_17_b'), [3593, 1143, 279, 0, 1, 17]); // 耀骑士临光 精锐: 1108 + 35, 19 − 2
+  assert.deepEqual(st('chess_char_3_08_a'), [1594, 629, 170, 15, 1, 22]); // 薄绿 (E2 1): 25 − 3
+  assert.deepEqual(st('chess_char_2_11_a'), [1816, 574, 254, 0, 2, 13]); // 风丸 (E1 60): 547 + 27, 15 − 2
+  assert.deepEqual(st('chess_char_4_07_b'), [2383, 629, 359, 0, 1, 11]); // 风笛 精锐: 604 + 25, 13 − 2
   assert.equal(chess.chess_char_6_11_b.module.level, 3);
-  assert.deepEqual([chess.chess_char_4_07_b.skill.skillId, chess.chess_char_4_07_b.skill.level, chess.chess_char_4_07_b.skill.spCost], ['skchr_bpipe_2', 7, 5]);
-  const es = (k) => { const s = enemies[k].stats; return [s.maxHp, s.atk, s.def, s.res]; };
-  assert.deepEqual(es('enemy_1422_lrsldr'), [4700, 300, 100, 40]);           // 萨卡兹枯朽前锋 (template N)
-  assert.deepEqual(es('enemy_1427_lrnazg'), [15000, 900, 500, 50]);          // “灵幛” (template E)
-  assert.deepEqual(es('enemy_1045_hammer'), [10000, 1000, 1000, 0]);         // 粉碎攻坚手
+  assert.deepEqual(
+    [chess.chess_char_4_07_b.skill.skillId, chess.chess_char_4_07_b.skill.level, chess.chess_char_4_07_b.skill.spCost],
+    ['skchr_bpipe_2', 7, 5],
+  );
+  const es = (k) => {
+    const s = enemies[k].stats;
+    return [s.maxHp, s.atk, s.def, s.res];
+  };
+  assert.deepEqual(es('enemy_1422_lrsldr'), [4700, 300, 100, 40]); // 萨卡兹枯朽前锋 (template N)
+  assert.deepEqual(es('enemy_1427_lrnazg'), [15000, 900, 500, 50]); // “灵幛” (template E)
+  assert.deepEqual(es('enemy_1045_hammer'), [10000, 1000, 1000, 0]); // 粉碎攻坚手
   assert.deepEqual(bosses.boss_1.bloodPoint, { FUNNY: 247500, NORMAL: 675000, HARD: 1800000, ABYSS: 3600000 });
   assert.deepEqual(bosses.boss_10.bloodPoint, { FUNNY: 825000, NORMAL: 1012500, HARD: 3800000, ABYSS: 7600000 });
-  assert.deepEqual([items.chess_item_1_01_e_a.name, items.chess_item_1_01_e_a.price, items.chess_item_1_01_e_a.params.atk], ['维式重锤', 1, 0.15]);
+  assert.deepEqual(
+    [items.chess_item_1_01_e_a.name, items.chess_item_1_01_e_a.price, items.chess_item_1_01_e_a.params.atk],
+    ['维式重锤', 1, 0.15],
+  );
   assert.deepEqual([bands.band_sarkazb.totalHp, bands.band_lisa.totalHp], [45, 20]);
   assert.deepEqual(config.modes.mode_multi_abyss.rounds['15'].prepTime, 215);
-  assert.equal(config.modes.mode_multi_abyss.enemyScale['6'].hp, 2.239488);   // 1.2^4 × 1.08
+  assert.equal(config.modes.mode_multi_abyss.enemyScale['6'].hp, 2.239488); // 1.2^4 × 1.08
 });
 
 test('a module trait part that only adds a display line writes that line only (GitHub #400): 圣约送葬人 REA-Y heals 50 per enemy hit, its line ASPD +12', () => {
@@ -744,10 +1102,17 @@ test('a module trait part that only adds a display line writes that line only (G
   assert.match(y.desc, /每攻击到一个敌人回复自身50生命/);
   assert.match(y.descRaw, /回复自身<@ba\.kw>50<\/>生命/);
   assert.equal(y.moduleDesc, '攻击范围内存在2名及以上敌人时攻击速度+12');
-  assert.match(g.modules.find((m) => m.uniEquipId === 'uniequip_002_excu2').traitOverride.desc, /回复自身60生命/, 'REA-X');
+  assert.match(
+    g.modules.find((m) => m.uniEquipId === 'uniequip_002_excu2').traitOverride.desc,
+    /回复自身60生命/,
+    'REA-X',
+  );
   // no other module record carries a trait line that differs from its owner's class trait only in a number its own
   // display line uses (the class of this bug)
-  const forms = [...Object.values(chess), ...Object.values(D.backups.units || {}).flatMap((u) => Object.values(u.forms || {}))];
+  const forms = [
+    ...Object.values(chess),
+    ...Object.values(D.backups.units || {}).flatMap((u) => Object.values(u.forms || {})),
+  ];
   for (const f of forms) {
     for (const m of f.modules || []) {
       const o = m.traitOverride;
@@ -756,7 +1121,10 @@ test('a module trait part that only adds a display line writes that line only (G
       const sameWords = o.desc.replace(/\d+(?:\.\d+)?/g, '#') === f.traitBase.desc.replace(/\d+(?:\.\d+)?/g, '#');
       if (!sameWords) continue;
       const moved = nums(o.desc).filter((n, i) => n !== nums(f.traitBase.desc)[i]);
-      assert.ok(!moved.every((n) => nums(o.moduleDesc).includes(n)), `${f.chessId || f.charId} ${m.uniEquipId}: ${o.desc} / ${o.moduleDesc}`);
+      assert.ok(
+        !moved.every((n) => nums(o.moduleDesc).includes(n)),
+        `${f.chessId || f.charId} ${m.uniEquipId}: ${o.desc} / ${o.moduleDesc}`,
+      );
     }
   }
 });
@@ -764,114 +1132,220 @@ test('a module trait part that only adds a display line writes that line only (G
 /** Read an official cache file (only called when HAS_CACHE). */
 const raw = readDefaultGamedata;
 
-test('independent re-derivation of every chess and enemy stat from the raw official tables', { skip: !HAS_CACHE && 'no .cache/gamedata' }, () => {
-  const act = raw('excel/activity_table.json').activity.AUTOCHESS_SEASON.act2autochess;
-  const CT = raw('excel/character_table.json'), BE = raw('excel/battle_equip_table.json'), ST = raw('excel/skill_table.json');
-  const PH = { PHASE_0: 0, PHASE_1: 1, PHASE_2: 2 };
-  let n = 0;
-  for (const [id, cd] of Object.entries(act.charChessDataDict)) {
-    const c = chess[id];
-    if (!c || c.isDiy) continue;
-    const shop = act.charShopChessDatas[act.chessNormalIdLookupDict[id] || id];
-    const P = CT[shop.charId].phases[PH[cd.status.evolvePhase]];
-    const k0 = P.attributesKeyFrames[0], k1 = P.attributesKeyFrames[P.attributesKeyFrames.length - 1];
-    const t = (cd.status.charLevel - k0.level) / (k1.level - k0.level || 1);
-    const f = (key) => k0.data[key] + (k1.data[key] - k0.data[key]) * t;
-    const exp = { maxHp: f('maxHp'), atk: f('atk'), def: f('def'), res: f('magicResistance'), aspd: f('attackSpeed'), blockCnt: f('blockCnt'), cost: f('cost'), respawnTime: f('respawnTime') };
-    const map = { max_hp: 'maxHp', atk: 'atk', def: 'def', magic_resistance: 'res', attack_speed: 'aspd', block_cnt: 'blockCnt', cost: 'cost', respawn_time: 'respawnTime' };
-    // full potential (the owner's decision of 2026-10-07): every potentialRanks attribute step (all ADDITION)
-    const POT = { MAX_HP: 'maxHp', ATK: 'atk', DEF: 'def', MAGIC_RESISTANCE: 'res', ATTACK_SPEED: 'aspd', COST: 'cost', RESPAWN_TIME: 'respawnTime' };
-    for (const r of CT[shop.charId].potentialRanks || []) for (const m of r.buff?.attributes?.attributeModifiers || []) exp[POT[m.attributeType]] += m.value;
-    if (cd.status.equipLevel > 0 && shop.defaultUniEquipId) {
-      const mp = BE[shop.defaultUniEquipId]?.phases.find((p) => p.equipLevel === cd.status.equipLevel);
-      for (const b of mp?.attributeBlackboard || []) if (map[b.key]) exp[map[b.key]] += b.value;
-    }
-    for (const [key, v] of Object.entries(exp)) assert.ok(Math.abs(v - c.stats[key]) <= 0.5 + 1e-9, `${id} ${c.name}: ${key} ${c.stats[key]} vs official ${v}`);
-    const lv = ST[CT[shop.charId].skills[shop.defaultSkillIndex].skillId].levels[cd.status.skillLevel - 1];
-    for (const e of lv.blackboard) if (!(e.valueStr && e.value === 0)) assert.ok(Math.abs(c.skill.bb[e.key] - e.value) < 1e-6, `${id}: skill bb ${e.key}`);
-    assert.deepEqual([c.skill.spCost, c.skill.initSp, c.skill.duration], [lv.spData.spCost, lv.spData.initSp, lv.duration], `${id}: skill sp`);
-    // every selectable skill (DESIGN §16) at the chess skill level
-    const ph = PH[cd.status.evolvePhase];
-    const unlockedIdx = CT[shop.charId].skills.map((s, i) => [s, i]).filter(([s, i]) => s.skillId && (i === shop.defaultSkillIndex || PH[s.unlockCond?.phase ?? 'PHASE_0'] <= ph)).map(([, i]) => i);
-    assert.deepEqual(c.skills.map((s) => s.index), unlockedIdx, `${id}: unlocked skills`);
-    for (const s of c.skills) {
-      const sl = ST[CT[shop.charId].skills[s.index].skillId].levels[cd.status.skillLevel - 1];
-      for (const e of sl.blackboard) if (!(e.valueStr && e.value === 0)) assert.ok(Math.abs(s.bb[e.key] - e.value) < 1e-6, `${id} S${s.index + 1}: bb ${e.key}`);
-      assert.deepEqual([s.spCost, s.initSp, s.duration, s.name], [sl.spData.spCost, sl.spData.initSp, sl.duration, sl.name], `${id} S${s.index + 1}: sp`);
-    }
-    for (const m of c.modules || []) {
-      const mp = BE[m.uniEquipId].phases.find((p) => p.equipLevel === cd.status.equipLevel);
-      const exp = {};
-      for (const b of mp.attributeBlackboard) exp[map[b.key] ?? b.key] = (exp[map[b.key] ?? b.key] || 0) + b.value;
-      for (const [k, v] of Object.entries(exp)) {
-        const f = { respawn_time: 'respawnTime', base_attack_time: 'bat', max_deploy_count: 'deployLimit', max_deck_stack_cnt: 'deckStack' }[k] ?? k;
-        assert.ok(Math.abs(m.attr[f] - v) < 1e-6, `${id} ${m.uniEquipId}: attr ${k} ${m.attr[f]} vs official ${v}`);
+test(
+  'independent re-derivation of every chess and enemy stat from the raw official tables',
+  { skip: !HAS_CACHE && 'no .cache/gamedata' },
+  () => {
+    const act = raw('excel/activity_table.json').activity.AUTOCHESS_SEASON.act2autochess;
+    const CT = raw('excel/character_table.json'),
+      BE = raw('excel/battle_equip_table.json'),
+      ST = raw('excel/skill_table.json');
+    const PH = { PHASE_0: 0, PHASE_1: 1, PHASE_2: 2 };
+    let n = 0;
+    for (const [id, cd] of Object.entries(act.charChessDataDict)) {
+      const c = chess[id];
+      if (!c || c.isDiy) continue;
+      const shop = act.charShopChessDatas[act.chessNormalIdLookupDict[id] || id];
+      const P = CT[shop.charId].phases[PH[cd.status.evolvePhase]];
+      const k0 = P.attributesKeyFrames[0],
+        k1 = P.attributesKeyFrames[P.attributesKeyFrames.length - 1];
+      const t = (cd.status.charLevel - k0.level) / (k1.level - k0.level || 1);
+      const f = (key) => k0.data[key] + (k1.data[key] - k0.data[key]) * t;
+      const exp = {
+        maxHp: f('maxHp'),
+        atk: f('atk'),
+        def: f('def'),
+        res: f('magicResistance'),
+        aspd: f('attackSpeed'),
+        blockCnt: f('blockCnt'),
+        cost: f('cost'),
+        respawnTime: f('respawnTime'),
+      };
+      const map = {
+        max_hp: 'maxHp',
+        atk: 'atk',
+        def: 'def',
+        magic_resistance: 'res',
+        attack_speed: 'aspd',
+        block_cnt: 'blockCnt',
+        cost: 'cost',
+        respawn_time: 'respawnTime',
+      };
+      // full potential (the owner's decision of 2026-10-07): every potentialRanks attribute step (all ADDITION)
+      const POT = {
+        MAX_HP: 'maxHp',
+        ATK: 'atk',
+        DEF: 'def',
+        MAGIC_RESISTANCE: 'res',
+        ATTACK_SPEED: 'aspd',
+        COST: 'cost',
+        RESPAWN_TIME: 'respawnTime',
+      };
+      for (const r of CT[shop.charId].potentialRanks || [])
+        for (const m of r.buff?.attributes?.attributeModifiers || []) exp[POT[m.attributeType]] += m.value;
+      if (cd.status.equipLevel > 0 && shop.defaultUniEquipId) {
+        const mp = BE[shop.defaultUniEquipId]?.phases.find((p) => p.equipLevel === cd.status.equipLevel);
+        for (const b of mp?.attributeBlackboard || []) if (map[b.key]) exp[map[b.key]] += b.value;
       }
+      for (const [key, v] of Object.entries(exp))
+        assert.ok(Math.abs(v - c.stats[key]) <= 0.5 + 1e-9, `${id} ${c.name}: ${key} ${c.stats[key]} vs official ${v}`);
+      const lv = ST[CT[shop.charId].skills[shop.defaultSkillIndex].skillId].levels[cd.status.skillLevel - 1];
+      for (const e of lv.blackboard)
+        if (!(e.valueStr && e.value === 0))
+          assert.ok(Math.abs(c.skill.bb[e.key] - e.value) < 1e-6, `${id}: skill bb ${e.key}`);
+      assert.deepEqual(
+        [c.skill.spCost, c.skill.initSp, c.skill.duration],
+        [lv.spData.spCost, lv.spData.initSp, lv.duration],
+        `${id}: skill sp`,
+      );
+      // every selectable skill (DESIGN §16) at the chess skill level
+      const ph = PH[cd.status.evolvePhase];
+      const unlockedIdx = CT[shop.charId].skills
+        .map((s, i) => [s, i])
+        .filter(([s, i]) => s.skillId && (i === shop.defaultSkillIndex || PH[s.unlockCond?.phase ?? 'PHASE_0'] <= ph))
+        .map(([, i]) => i);
+      assert.deepEqual(
+        c.skills.map((s) => s.index),
+        unlockedIdx,
+        `${id}: unlocked skills`,
+      );
+      for (const s of c.skills) {
+        const sl = ST[CT[shop.charId].skills[s.index].skillId].levels[cd.status.skillLevel - 1];
+        for (const e of sl.blackboard)
+          if (!(e.valueStr && e.value === 0))
+            assert.ok(Math.abs(s.bb[e.key] - e.value) < 1e-6, `${id} S${s.index + 1}: bb ${e.key}`);
+        assert.deepEqual(
+          [s.spCost, s.initSp, s.duration, s.name],
+          [sl.spData.spCost, sl.spData.initSp, sl.duration, sl.name],
+          `${id} S${s.index + 1}: sp`,
+        );
+      }
+      for (const m of c.modules || []) {
+        const mp = BE[m.uniEquipId].phases.find((p) => p.equipLevel === cd.status.equipLevel);
+        const exp = {};
+        for (const b of mp.attributeBlackboard) exp[map[b.key] ?? b.key] = (exp[map[b.key] ?? b.key] || 0) + b.value;
+        for (const [k, v] of Object.entries(exp)) {
+          const f =
+            {
+              respawn_time: 'respawnTime',
+              base_attack_time: 'bat',
+              max_deploy_count: 'deployLimit',
+              max_deck_stack_cnt: 'deckStack',
+            }[k] ?? k;
+          assert.ok(Math.abs(m.attr[f] - v) < 1e-6, `${id} ${m.uniEquipId}: attr ${k} ${m.attr[f]} vs official ${v}`);
+        }
+      }
+      n++;
     }
-    n++;
-  }
-  assert.equal(n, 258);
+    assert.equal(n, 258);
 
-  const db = new Map(raw('levels/enemydata/enemy_database.json').enemies.map((e) => [e.Key, e.Value]));
-  const ov = new Map((raw('levels/activities/act1autochess/level_autochess_enemy_data.json').enemyDbRefs || [])
-    .filter((r) => r.overwrittenData).map((r) => [r.id, r.overwrittenData]));
-  // the 鸭爵 strategy's swapped-in enemies cost 1 LP at the protection point (PRTS 卫戍协议：盟约 下半/PRTS盟约记录 鸭爵 备注
-  // "但进入保护目标点将减少1点目标生命值"; the database's lifePointReduce 0 is the roguelike rule)
-  const swapped = new Set(Object.values(act.effectBuffInfoDataDict).flat().filter((b) => b.key === 'round_start_all_player_change_enemy_2')
-    .flatMap((b) => b.blackboard.filter((kv) => kv.key === 'enemylist').flatMap((kv) => kv.valueStr.split(','))));
-  assert.equal(swapped.size, 4);
-  for (const e of Object.values(enemies)) {
-    const base = db.get(e.key).find((l) => l.level === 0).enemyData;
-    const o = ov.get(e.key);
-    // Season override if defined, else the base value if defined, else the documented default.
-    const pick = (get, dflt) => {
-      const x = o && get(o);
-      if (x && x.m_defined) return x.m_value;
-      const b = get(base);
-      return b && b.m_defined ? b.m_value : dflt;
-    };
-    const exp = {
-      maxHp: pick((x) => x.attributes?.maxHp, 0), atk: pick((x) => x.attributes?.atk, 0), def: pick((x) => x.attributes?.def, 0),
-      res: pick((x) => x.attributes?.magicResistance, 0), moveSpeed: pick((x) => x.attributes?.moveSpeed, 1),
-      bat: pick((x) => x.attributes?.baseAttackTime, 1), aspd: pick((x) => x.attributes?.attackSpeed, 100),
-      lpr: swapped.has(e.key) ? 1 : pick((x) => x.lifePointReduce, 1), massLevel: pick((x) => x.attributes?.massLevel, 0),
-      motion: pick((x) => x.motion, 'WALK'),
-    };
-    for (const [key, v] of Object.entries(exp)) {
-      const got = e.stats[key];
-      assert.ok(typeof v === 'number' ? Math.abs(v - got) < 1e-6 : v === got, `${e.key} ${e.name}: ${key} ${got} vs official ${v}`);
+    const db = new Map(raw('levels/enemydata/enemy_database.json').enemies.map((e) => [e.Key, e.Value]));
+    const ov = new Map(
+      (raw('levels/activities/act1autochess/level_autochess_enemy_data.json').enemyDbRefs || [])
+        .filter((r) => r.overwrittenData)
+        .map((r) => [r.id, r.overwrittenData]),
+    );
+    // the 鸭爵 strategy's swapped-in enemies cost 1 LP at the protection point (PRTS 卫戍协议：盟约 下半/PRTS盟约记录 鸭爵 备注
+    // "但进入保护目标点将减少1点目标生命值"; the database's lifePointReduce 0 is the roguelike rule)
+    const swapped = new Set(
+      Object.values(act.effectBuffInfoDataDict)
+        .flat()
+        .filter((b) => b.key === 'round_start_all_player_change_enemy_2')
+        .flatMap((b) => b.blackboard.filter((kv) => kv.key === 'enemylist').flatMap((kv) => kv.valueStr.split(','))),
+    );
+    assert.equal(swapped.size, 4);
+    for (const e of Object.values(enemies)) {
+      const base = db.get(e.key).find((l) => l.level === 0).enemyData;
+      const o = ov.get(e.key);
+      // Season override if defined, else the base value if defined, else the documented default.
+      const pick = (get, dflt) => {
+        const x = o && get(o);
+        if (x && x.m_defined) return x.m_value;
+        const b = get(base);
+        return b && b.m_defined ? b.m_value : dflt;
+      };
+      const exp = {
+        maxHp: pick((x) => x.attributes?.maxHp, 0),
+        atk: pick((x) => x.attributes?.atk, 0),
+        def: pick((x) => x.attributes?.def, 0),
+        res: pick((x) => x.attributes?.magicResistance, 0),
+        moveSpeed: pick((x) => x.attributes?.moveSpeed, 1),
+        bat: pick((x) => x.attributes?.baseAttackTime, 1),
+        aspd: pick((x) => x.attributes?.attackSpeed, 100),
+        lpr: swapped.has(e.key) ? 1 : pick((x) => x.lifePointReduce, 1),
+        massLevel: pick((x) => x.attributes?.massLevel, 0),
+        motion: pick((x) => x.motion, 'WALK'),
+      };
+      for (const [key, v] of Object.entries(exp)) {
+        const got = e.stats[key];
+        assert.ok(
+          typeof v === 'number' ? Math.abs(v - got) < 1e-6 : v === got,
+          `${e.key} ${e.name}: ${key} ${got} vs official ${v}`,
+        );
+      }
+      // official attribute power (RandomEnemyGenerater._GetEnemyAttrPower): DATABASE stats (no season override), float32
+      const at = base.attributes;
+      const f = Math.fround;
+      const P = f(
+        f(f(f(at.atk.m_value * 5) + f(at.maxHp.m_value)) + f(at.def.m_value * 3)) + f(3 * at.magicResistance.m_value),
+      );
+      assert.equal(e.attrPower, P, `${e.key} ${e.name}: attrPower`);
     }
-    // official attribute power (RandomEnemyGenerater._GetEnemyAttrPower): DATABASE stats (no season override), float32
-    const at = base.attributes;
-    const f = Math.fround;
-    const P = f(f(f(f(at.atk.m_value * 5) + f(at.maxHp.m_value)) + f(at.def.m_value * 3)) + f(3 * at.magicResistance.m_value));
-    assert.equal(e.attrPower, P, `${e.key} ${e.name}: attrPower`);
-  }
-  // 灼藤 / 元核孽生者 count with their database ATK, not the season override 400 (research 08 §2.3)
-  for (const k of ['enemy_10067_ftsjc', 'enemy_1439_dslntf']) {
-    const e = enemies[k];
-    assert.equal(e.stats.atk, 400, `${k}: spawned with the season ATK`);
-    assert.notEqual(e.attrPower, e.stats.maxHp + 5 * e.stats.atk + 3 * e.stats.def + 3 * e.stats.res, `${k}: power from the database ATK`);
-  }
-});
+    // 灼藤 / 元核孽生者 count with their database ATK, not the season override 400 (research 08 §2.3)
+    for (const k of ['enemy_10067_ftsjc', 'enemy_1439_dslntf']) {
+      const e = enemies[k];
+      assert.equal(e.stats.atk, 400, `${k}: spawned with the season ATK`);
+      assert.notEqual(
+        e.attrPower,
+        e.stats.maxHp + 5 * e.stats.atk + 3 * e.stats.def + 3 * e.stats.res,
+        `${k}: power from the database ATK`,
+      );
+    }
+  },
+);
 
-test('offline rebuild reproduces data/ byte-for-byte (data/ is not stale)', { skip: (!HAS_CACHE && 'no .cache/gamedata') || (process.env.DATA_DIR && 'DATA_DIR set') }, (t) => {
-  const out = mkdtempSync(join(tmpdir(), 'sp-data-'));
-  try {
-    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'build-data.mjs'), '--offline', '--quiet', '--out', out, '--report', join(out, 'report.json')], { encoding: 'utf8', timeout: 120_000 });
-    if (r.status !== 0 && /missing cached file/.test(r.stderr)) { t.skip('partial .cache/gamedata (run node tools/build-data.mjs once online)'); return; }
-    assert.equal(r.status, 0, `build failed: ${r.stderr}`);
-    for (const f of FILES) {
-      assert.ok(readFileSync(join(out, `${f}.json`)).equals(readFileSync(join(DATA, `${f}.json`))), `data/${f}.json is stale — run: node tools/build-data.mjs`);
+test(
+  'offline rebuild reproduces data/ byte-for-byte (data/ is not stale)',
+  { skip: (!HAS_CACHE && 'no .cache/gamedata') || (process.env.DATA_DIR && 'DATA_DIR set') },
+  (t) => {
+    const out = mkdtempSync(join(tmpdir(), 'sp-data-'));
+    try {
+      const r = spawnSync(
+        process.execPath,
+        [
+          join(ROOT, 'tools', 'build-data.mjs'),
+          '--offline',
+          '--quiet',
+          '--out',
+          out,
+          '--report',
+          join(out, 'report.json'),
+        ],
+        { encoding: 'utf8', timeout: 120_000 },
+      );
+      if (r.status !== 0 && /missing cached file/.test(r.stderr)) {
+        t.skip('partial .cache/gamedata (run node tools/build-data.mjs once online)');
+        return;
+      }
+      assert.equal(r.status, 0, `build failed: ${r.stderr}`);
+      for (const f of FILES) {
+        assert.ok(
+          readFileSync(join(out, `${f}.json`)).equals(readFileSync(join(DATA, `${f}.json`))),
+          `data/${f}.json is stale — run: node tools/build-data.mjs`,
+        );
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true });
     }
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
+  },
+);
 
 test('build CLI rejects unknown options and missing values without writing anything', () => {
   for (const args of [['--bogus'], ['--out'], ['--out', '--offline'], ['--refresh', '--offline']]) {
-    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'build-data.mjs'), ...args], { encoding: 'utf8', timeout: 30_000 });
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'build-data.mjs'), ...args], {
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
     assert.equal(r.status, 2, `${args.join(' ')}: exit ${r.status}`);
     assert.match(r.stderr, /usage:/);
   }

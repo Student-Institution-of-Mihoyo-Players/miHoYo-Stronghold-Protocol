@@ -46,13 +46,25 @@ import { DIR_VEC, normDir, oppositeDir } from '../dir.js';
 import { hypot } from '../detmath.js';
 import { matchBands, bandRecord, buffsOf } from './support/index.js';
 
-const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v) ? +v : d));
+const num = (v, d = 0) =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? v
+    : typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)
+      ? +v
+      : d;
 /** ASPD blackboard values: a fraction (|v| < 1, e.g. −0.6 / −0.05) is ×100 ASPD, otherwise flat (+20). */
 const aspdOf = (v) => (Math.abs(v) < 1 ? v * 100 : v);
 
 export const TERRAIN = Object.freeze({ mire: 1, smog: 2, deepsea: 3, infection: 4, speedup: 5, duelGrass: 6 });
 const TERRAIN_NAME = ['', 'mire', 'smog', 'deepsea', 'infection', 'speedup', 'duelGrass'];
-const BUFF = { 1: 'terrain:mire', 2: 'terrain:smog', 3: 'terrain:deepsea', 4: 'terrain:infection', 5: 'terrain:speedup', 6: 'terrain:duelGrass' };
+const BUFF = {
+  1: 'terrain:mire',
+  2: 'terrain:smog',
+  3: 'terrain:deepsea',
+  4: 'terrain:infection',
+  5: 'terrain:speedup',
+  6: 'terrain:duelGrass',
+};
 const AIRFLOW = 'terrain:airflow';
 const CRATE_KEY = 'trap_1105_accrate';
 const TURRET_KEY = 'trap_1104_aclasert';
@@ -69,7 +81,8 @@ const stateOf = (battle) => STATE.get(battle) ?? null;
 // ---------------------------------------------------------------------------------------------------------------
 // device overrides
 
-const truthy = (v) => (typeof v === 'number' ? v !== 0 : typeof v === 'string' ? v !== '0' && v !== '' && v !== 'false' : !!v);
+const truthy = (v) =>
+  typeof v === 'number' ? v !== 0 : typeof v === 'string' ? v !== '0' && v !== '' && v !== 'false' : !!v;
 
 function addOverrides(m, obj) {
   if (!obj || typeof obj !== 'object') return m;
@@ -132,7 +145,15 @@ export function startColdWind(battle, { playerId = null, interval, duration, fir
   const iv = num(interval, 0);
   if (!(iv > 0)) return null;
   const durOf = () => num(typeof duration === 'function' ? duration() : duration, 0);
-  const handle = { cancelled: false, gusts: 0, timer: null, cancel() { this.cancelled = true; this.timer?.cancel(); } };
+  const handle = {
+    cancelled: false,
+    gusts: 0,
+    timer: null,
+    cancel() {
+      this.cancelled = true;
+      this.timer?.cancel();
+    },
+  };
   const gust = () => {
     if (handle.cancelled || battle.finished) return;
     const dur = durOf();
@@ -193,7 +214,8 @@ function playerForCol(battle, c) {
  */
 function deviceTile(battle, r0, c0) {
   const R = battle.rect;
-  let best = null, bs = null;
+  let best = null,
+    bs = null;
   for (let r = R.r0; r <= R.r1; r++) {
     for (let c = R.c0; c <= R.c1; c++) {
       if (battle.isReservedTile(r, c)) continue;
@@ -202,8 +224,18 @@ function deviceTile(battle, r0, c0) {
       const walk = !exact && battle.grid.groundPassable(r, c, true) ? 1 : 0;
       const s = [exact ? 0 : 1, walk, hypot(r - r0, c - c0), r * COLS + c];
       let less = !bs;
-      if (!less) for (let i = 0; i < s.length; i++) { if (s[i] < bs[i] - 1e-9) { less = true; break; } if (s[i] > bs[i] + 1e-9) break; }
-      if (less) { best = [r, c]; bs = s; }
+      if (!less)
+        for (let i = 0; i < s.length; i++) {
+          if (s[i] < bs[i] - 1e-9) {
+            less = true;
+            break;
+          }
+          if (s[i] > bs[i] + 1e-9) break;
+        }
+      if (less) {
+        best = [r, c];
+        bs = s;
+      }
     }
   }
   return best;
@@ -218,8 +250,14 @@ function spawnTurret(battle, st, d) {
   if (!tile) return null;
   const stats = d.raw?.stats ?? d.stats ?? {};
   const u = battle.spawnDevice(d.key, tile[0], tile[1], {
-    hp: num(stats.maxHp, 100), blockCnt: 0, name: d.name ?? d.raw?.name ?? d.key,
-    atk: num(stats.atk, 0), def: num(stats.def, 0), res: num(stats.res, 0), bat: num(stats.bat, 1), aspd: num(stats.aspd, 100),
+    hp: num(stats.maxHp, 100),
+    blockCnt: 0,
+    name: d.name ?? d.raw?.name ?? d.key,
+    atk: num(stats.atk, 0),
+    def: num(stats.def, 0),
+    res: num(stats.res, 0),
+    bat: num(stats.bat, 1),
+    aspd: num(stats.aspd, 100),
   });
   if (!u) return null;
   const skill = d.raw?.skill ?? {};
@@ -243,24 +281,38 @@ function spawnTurret(battle, st, d) {
   return u;
 }
 
-const TURRET_PROFILE = Object.freeze({ attack: 'ranged', dmgType: 'arts', projectile: 'bolt', canHitFly: true, maxTargets: 1, atkScale: 1 });
+const TURRET_PROFILE = Object.freeze({
+  attack: 'ranged',
+  dmgType: 'arts',
+  projectile: 'bolt',
+  canHitFly: true,
+  maxTargets: 1,
+  atkScale: 1,
+});
 
 function tickTurret(battle, u, dt) {
   const T = u.mem.turret;
   if (!u.alive || !T) return;
-  T.cd = attackCountdown(T.cd, dt);   // (the engine's attack countdown: a whole number of ticks takes exactly that many)
+  T.cd = attackCountdown(T.cd, dt); // (the engine's attack countdown: a whole number of ticks takes exactly that many)
   if (T.cd > 0 || u.s.flags.stun) return;
   const L = u.ownerId != null ? topLayers(battle, u.ownerId) : 0;
   const bonus = Math.min(L * T.aspdPer, T.aspdMax);
-  if (Math.abs(u.base.aspd - (T.baseAspd + bonus)) > 1e-9) { u.base.aspd = T.baseAspd + bonus; u.markDirty(); }
+  if (Math.abs(u.base.aspd - (T.baseAspd + bonus)) > 1e-9) {
+    u.base.aspd = T.baseAspd + bonus;
+    u.markDirty();
+  }
   const cands = battle.enemiesInKeys(T.keys, u, TURRET_PROFILE);
-  if (!cands.length) { T.cd = 0; return; }
+  if (!cands.length) {
+    T.cd = 0;
+    return;
+  }
   sortEnemyTargets(battle, u, cands, null);
   const frag = Math.min(1 + L * T.fragPer, T.fragMax) - 1;
   const prof = {
     ...TURRET_PROFILE,
     afterHit: (b, src, target) => {
-      if (frag > 0 && T.fragDur > 0 && target && target.alive) b.applyStatus(target, 'fragile', { duration: T.fragDur, value: frag, source: src });
+      if (frag > 0 && T.fragDur > 0 && target && target.alive)
+        b.applyStatus(target, 'fragile', { duration: T.fragDur, value: frag, source: src });
     },
   };
   performAttack(battle, u, prof, [cands[0]]);
@@ -291,7 +343,10 @@ function buildTerrain(battle, st) {
   for (let r = R.r0; r <= R.r1; r++) {
     for (let c = R.c0; c <= R.c1; c++) {
       const code = TERRAIN[battle.grid.tile(r, c).terrain] ?? 0;
-      if (code) { st.terrain[r * COLS + c] = code; any = true; }
+      if (code) {
+        st.terrain[r * COLS + c] = code;
+        any = true;
+      }
     }
   }
   st.hasTerrain = any;
@@ -351,7 +406,8 @@ function buildTerrain(battle, st) {
 
 /** 活性源石's tick: true damage no unit deals (无来源), tagged 'terrain' = 环境伤害 ("受到来自自然环境的伤害" content reads it). */
 const infectionDamage = (battle, amount) => (ctx) => {
-  if (amount > 0 && ctx.unit.alive) battle.dealDamage(null, ctx.unit, { amount, type: 'true', canDodge: false, tags: ['terrain'] });
+  if (amount > 0 && ctx.unit.alive)
+    battle.dealDamage(null, ctx.unit, { amount, type: 'true', canDodge: false, tags: ['terrain'] });
 };
 
 /**
@@ -360,7 +416,15 @@ const infectionDamage = (battle, amount) => (ctx) => {
  * 'deepsea' (the 免疫水蚀 swimmers cancel it), no 'terrain' (not 环境伤害), no 受击回复 (noSp).
  */
 const deepWaterDamage = (battle, amount) => (ctx) => {
-  if (amount > 0 && ctx.unit.alive) battle.dealDamage(null, ctx.unit, { amount, type: 'true', canDodge: false, sourceless: true, noSp: true, tags: ['dot', 'periodic', 'deepsea'] });
+  if (amount > 0 && ctx.unit.alive)
+    battle.dealDamage(null, ctx.unit, {
+      amount,
+      type: 'true',
+      canDodge: false,
+      sourceless: true,
+      noSp: true,
+      tags: ['dot', 'periodic', 'deepsea'],
+    });
 };
 
 function enterTerrain(battle, st, u, code) {
@@ -379,7 +443,12 @@ function enterTerrain(battle, st, u, code) {
     battle.addBuff(u, { key: BUFF[code], flags: { stealth: true }, data: { stealthRestore: restore } });
   } else if (code === TERRAIN.deepsea) {
     const D = st.deepsea;
-    battle.addBuff(u, { key: BUFF[code], mods: { aspd: D.aspd, moveMul: D.moveMul }, interval: 1, onTick: deepWaterDamage(battle, D.damage) });
+    battle.addBuff(u, {
+      key: BUFF[code],
+      mods: { aspd: D.aspd, moveMul: D.moveMul },
+      interval: 1,
+      onTick: deepWaterDamage(battle, D.damage),
+    });
   } else if (code === TERRAIN.speedup) {
     const S = st.speedup;
     battle.addBuff(u, { key: BUFF[code], mods: { aspd: S.aspd, moveMul: S.moveMul } });
@@ -405,8 +474,17 @@ function touchInfection(battle, st, u) {
   const I = st.infection;
   const key = BUFF[TERRAIN.infection];
   const b = u.findBuff(key);
-  if (b) { if (b.timeLeft < I.duration) b.timeLeft = I.duration; return; }
-  battle.addBuff(u, { key, duration: I.duration, mods: { atkPct: I.atk, aspd: I.aspd }, interval: 1, onTick: infectionDamage(battle, I.damage) });
+  if (b) {
+    if (b.timeLeft < I.duration) b.timeLeft = I.duration;
+    return;
+  }
+  battle.addBuff(u, {
+    key,
+    duration: I.duration,
+    mods: { atkPct: I.atk, aspd: I.aspd },
+    interval: 1,
+    onTick: infectionDamage(battle, I.damage),
+  });
 }
 
 /** Layers an enemy gains per 【陷入沼泽】 trigger at 重量 ≥ heavyWeight (PRTS 沼泽控制: "若其重量大于等于3，改为获得2层"). */
@@ -419,7 +497,8 @@ const MIRE_HEAVY_LAYERS = 2;
  * [ASSUMED] the first trigger comes on entering, then one every second.
  */
 function tickMire(battle, st, u) {
-  const M = st.mire, m = u.mem;
+  const M = st.mire,
+    m = u.mem;
   const due = 1 + Math.floor((battle.time - m.terrainSince + 1e-9) / M.interval);
   if (due <= m.mireTriggers) return;
   const enemy = u.side === 'enemy';
@@ -428,7 +507,11 @@ function tickMire(battle, st, u) {
   m.mireTriggers = due;
   if (n === m.mireStacks) return;
   m.mireStacks = n;
-  battle.addBuff(u, { key: BUFF[TERRAIN.mire], refresh: 'replace', mods: enemy ? { aspd: M.aspdPer * n, moveMul: Math.max(0, 1 + M.movePer * n) } : { aspd: M.aspdPer * n } });
+  battle.addBuff(u, {
+    key: BUFF[TERRAIN.mire],
+    refresh: 'replace',
+    mods: enemy ? { aspd: M.aspdPer * n, moveMul: Math.max(0, 1 + M.movePer * n) } : { aspd: M.aspdPer * n },
+  });
 }
 
 /**
@@ -440,7 +523,8 @@ function terrainFor(battle, st, u) {
   let k;
   if (u.side === 'ally') k = u.tileR * COLS + u.tileC;
   else {
-    const r = Math.round(u.y), c = Math.round(u.x);
+    const r = Math.round(u.y),
+      c = Math.round(u.x);
     if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return 0;
     k = r * COLS + c;
   }
@@ -450,10 +534,13 @@ function terrainFor(battle, st, u) {
   return code;
 }
 
-function airflowRelation(dot) { return dot > 0.7 ? 'equal' : dot < -0.7 ? 'opposite' : 'vertical'; }
+function airflowRelation(dot) {
+  return dot > 0.7 ? 'equal' : dot < -0.7 ? 'opposite' : 'vertical';
+}
 /** Operator ↔ blower: the same direction ⇒ 'equal', the reverse ⇒ 'opposite', perpendicular ⇒ 'vertical'. */
 export function airflowRelationOf(unitDir, flowDir) {
-  const u = normDir(unitDir), f = normDir(flowDir);
+  const u = normDir(unitDir),
+    f = normDir(flowDir);
   return u === f ? 'equal' : u === oppositeDir(f) ? 'opposite' : 'vertical';
 }
 
@@ -468,13 +555,17 @@ function tickAirflowAlly(battle, st, u) {
 }
 
 function tickAirflowEnemy(battle, st, e) {
-  const px = e.mem.airPx, py = e.mem.airPy;
-  e.mem.airPx = e.x; e.mem.airPy = e.y;
+  const px = e.mem.airPx,
+    py = e.mem.airPy;
+  e.mem.airPx = e.x;
+  e.mem.airPy = e.y;
   let mul = 1;
   if (!e.hidden && px != null) {
-    const r = Math.round(e.y), c = Math.round(e.x);
+    const r = Math.round(e.y),
+      c = Math.round(e.x);
     const f = r >= 0 && r < ROWS && c >= 0 && c < COLS ? st.flow.get(r * COLS + c) : null;
-    const vx = e.x - px, vy = e.y - py;
+    const vx = e.x - px,
+      vy = e.y - py;
     const v = hypot(vx, vy);
     if (f && v > 1e-6) {
       const rel = airflowRelation((vx * f.fx + vy * f.fy) / v);
@@ -497,7 +588,10 @@ function refreshUnit(battle, st, u) {
     if (u.mem.terrain === TERRAIN.mire) tickMire(battle, st, u);
     else if (u.mem.terrain === TERRAIN.infection) touchInfection(battle, st, u);
   }
-  if (st.flow.size) { if (u.side === 'ally') tickAirflowAlly(battle, st, u); else tickAirflowEnemy(battle, st, u); }
+  if (st.flow.size) {
+    if (u.side === 'ally') tickAirflowAlly(battle, st, u);
+    else tickAirflowEnemy(battle, st, u);
+  }
 }
 
 function ensureTick(battle, st) {
@@ -515,12 +609,21 @@ function ensureTick(battle, st) {
   // must already hide an operator from the first enemy shot of the battle. A 【移动】 (ctx.move: 乌尔比安 S3,
   // Battle.moveRedeploy) keeps its buffs, so it changes tiles like a walk instead: starting from nothing would strand
   // the old tile's smog / airflow buff on it
-  battle.on('deploy', (ctx) => {
-    const u = ctx.unit;
-    if (!u || !u.mem || u.kind === 'device') return;
-    if (!ctx.move) { u.mem.terrain = 0; u.mem.airAtk = 0; u.mem.airMul = 1; u.mem.airPx = null; }
-    refreshUnit(battle, st, u);
-  }, { priority: 90 });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      const u = ctx.unit;
+      if (!u || !u.mem || u.kind === 'device') return;
+      if (!ctx.move) {
+        u.mem.terrain = 0;
+        u.mem.airAtk = 0;
+        u.mem.airMul = 1;
+        u.mem.airPx = null;
+      }
+      refreshUnit(battle, st, u);
+    },
+    { priority: 90 },
+  );
 }
 
 /** Terrain name under (r, c) for other content ('mire' | 'smog' | 'deepsea' | 'infection' | 'speedup' | 'duelGrass' | null). */
@@ -547,12 +650,14 @@ export function install(battle) {
     ticking: false,
   };
   // Historical 森蚺 grants a turret on every field, including a standalone BattleSpec with no prep dispatcher.
-  for (const ps of battle.players || []) for (const id of matchBands(battle, ps.playerId)) {
-    for (const b of buffsOf(bandRecord(id))) {
-      if (b.key !== 'auto_chess_change_map') continue;
-      for (const [alias, on] of Object.entries(b.p)) if (alias.startsWith('trap_') && alias.includes('#')) st.global.set(alias, truthy(on));
+  for (const ps of battle.players || [])
+    for (const id of matchBands(battle, ps.playerId)) {
+      for (const b of buffsOf(bandRecord(id))) {
+        if (b.key !== 'auto_chess_change_map') continue;
+        for (const [alias, on] of Object.entries(b.p))
+          if (alias.startsWith('trap_') && alias.includes('#')) st.global.set(alias, truthy(on));
+      }
     }
-  }
   STATE.set(battle, st);
   const devices = battle.stage?.devices || [];
   buildTerrain(battle, st); // grid, stage `special` and overrides are known at construction
@@ -568,18 +673,25 @@ export function install(battle) {
     if (d.role === 'platform' || d.role === 'mound') (on ? st.platformOn : st.platformOff).add(k);
   }
 
-  battle.on('deploy', (ctx) => {
-    const u = ctx.unit;
-    if (!u || u.side !== 'ally') return;
-    const k = u.tileR * COLS + u.tileC;
-    if (u.kind === 'device') {
-      // stage crates switched off by a map card vanish before anybody deploys on their tile
-      if (u.defId === CRATE_KEY && st.crateOff.has(k) && !st.started) { u.mem.removedByOverride = true; battle.retreat(u, { reason: 'removed', permanent: true }); }
-      return;
-    }
-    if (st.platformOn.has(k)) u.ground = false;
-    else if (st.platformOff.has(k)) u.ground = battle.grid.isLow(u.tileR, u.tileC);
-  }, { priority: 100 });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      const u = ctx.unit;
+      if (!u || u.side !== 'ally') return;
+      const k = u.tileR * COLS + u.tileC;
+      if (u.kind === 'device') {
+        // stage crates switched off by a map card vanish before anybody deploys on their tile
+        if (u.defId === CRATE_KEY && st.crateOff.has(k) && !st.started) {
+          u.mem.removedByOverride = true;
+          battle.retreat(u, { reason: 'removed', permanent: true });
+        }
+        return;
+      }
+      if (st.platformOn.has(k)) u.ground = false;
+      else if (st.platformOff.has(k)) u.ground = battle.grid.isLow(u.tileR, u.tileC);
+    },
+    { priority: 100 },
+  );
 
   // an enemy stopped by a crate breaks it (the engine lets attackers chop it; this also covers harmless walkers)
   battle.on('blocked', ({ blocker, enemy }) => {
@@ -593,20 +705,36 @@ export function install(battle) {
     });
   });
 
-  battle.on('battleStart', () => {
-    st.started = true;
-    // platforms switched by map cards (the engine applied the data state)
-    for (const k of st.platformOn) battle.setObstacle((k / COLS) | 0, k % COLS, true);
-    for (const k of st.platformOff) battle.setObstacle((k / COLS) | 0, k % COLS, false);
-    // hidden crates switched on by an override
-    for (const d of devices) {
-      if (d.role !== 'crate' || dataActive(d) || !isActive(battle, st, d) || !battle.grid.inRect(d.row, d.col) || battle.unitAt(d.row, d.col)) continue;
-      battle.spawnDevice(d.key, d.row, d.col, { hp: num(d.stats?.maxHp ?? d.raw?.stats?.maxHp, 100), obstacle: true, name: d.name });
-    }
-    // “双眼皮” turrets switched on (band 机械援助 / overrides)
-    for (const d of devices) if ((d.key === TURRET_KEY || d.role === 'turret') && isActive(battle, st, d)) spawnTurret(battle, st, d);
-    ensureTick(battle, st);
-  }, { priority: 50 });
+  battle.on(
+    'battleStart',
+    () => {
+      st.started = true;
+      // platforms switched by map cards (the engine applied the data state)
+      for (const k of st.platformOn) battle.setObstacle((k / COLS) | 0, k % COLS, true);
+      for (const k of st.platformOff) battle.setObstacle((k / COLS) | 0, k % COLS, false);
+      // hidden crates switched on by an override
+      for (const d of devices) {
+        if (
+          d.role !== 'crate' ||
+          dataActive(d) ||
+          !isActive(battle, st, d) ||
+          !battle.grid.inRect(d.row, d.col) ||
+          battle.unitAt(d.row, d.col)
+        )
+          continue;
+        battle.spawnDevice(d.key, d.row, d.col, {
+          hp: num(d.stats?.maxHp ?? d.raw?.stats?.maxHp, 100),
+          obstacle: true,
+          name: d.name,
+        });
+      }
+      // “双眼皮” turrets switched on (band 机械援助 / overrides)
+      for (const d of devices)
+        if ((d.key === TURRET_KEY || d.role === 'turret') && isActive(battle, st, d)) spawnTurret(battle, st, d);
+      ensureTick(battle, st);
+    },
+    { priority: 50 },
+  );
 }
 
 export function registerMeta(registry) {} // map cards / band 机械援助 reach the battle through deviceOverrides

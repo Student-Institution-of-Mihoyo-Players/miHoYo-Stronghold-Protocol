@@ -19,15 +19,24 @@ const OP = 'chess_char_1_10_a'; // 古米 (T1 defender, real kit)
 function arena(keys, mods = {}) {
   const h = makeBattle({ units: [{ chessId: OP, row: 10, col: 5 }], seed: 3, autoFinish: false, timeLimit: 600 });
   h.step();
-  const pos = [[10, 5.6], [10, 4.4], [10.6, 5]];
+  const pos = [
+    [10, 5.6],
+    [10, 4.4],
+    [10.6, 5],
+  ];
   keys.forEach((k, i) => h.spawn(k, { pos: pos[i], routeIndex: 0, mods: { speedMul: 0, hpMul: 1000, ...mods } }));
   return { h, u: h.allies()[0] };
 }
 
 /** The sim's own view of the gauge: the element with the least 元素值 left (ties: official id) and that remainder. */
 function simGauge(u) {
-  let best = null, bv = 0;
-  for (const k of ELEMENT_ORDER) if (u.elem[k] > bv) { bv = u.elem[k]; best = k; }
+  let best = null,
+    bv = 0;
+  for (const k of ELEMENT_ORDER)
+    if (u.elem[k] > bv) {
+      bv = u.elem[k];
+      best = k;
+    }
   return best ? { el: best, left: 1 - bv / u.gaugeMax } : null;
 }
 
@@ -35,7 +44,9 @@ function simGauge(u) {
 function followGauge(h, u, bursts, maxSeconds = 200) {
   const seen = [];
   let prevShown = null;
-  h.b.on('elementBurst', (c) => { if (c.target === u) seen.push({ el: c.element, shownBefore: prevShown }); });
+  h.b.on('elementBurst', (c) => {
+    if (c.target === u) seen.push({ el: c.element, shownBefore: prevShown });
+  });
   for (let i = 0; i < maxSeconds * 30 && seen.length < bursts; i++) {
     const snap = h.b.snapshot();
     const entry = (snap.elem || []).find((x) => x[0] === u.id) || null;
@@ -47,8 +58,14 @@ function followGauge(h, u, bursts, maxSeconds = 200) {
         assert.ok(entry, `t=${h.b.time}: a gauge (${g.el} ${g.left}) is shown`);
         assert.equal(entry[1], g.el, `t=${h.b.time}: the shown element is the one with the least 元素值 left`);
         const shownLeft = 1 - entry[2];
-        assert.ok(shownLeft >= g.left - 1e-9, `t=${h.b.time}: shown remainder ${shownLeft} is never below the real ${g.left}`);
-        assert.ok(shownLeft - g.left < 0.01 + 1e-9, `t=${h.b.time}: shown remainder ${shownLeft} within 1 % of the real ${g.left}`);
+        assert.ok(
+          shownLeft >= g.left - 1e-9,
+          `t=${h.b.time}: shown remainder ${shownLeft} is never below the real ${g.left}`,
+        );
+        assert.ok(
+          shownLeft - g.left < 0.01 + 1e-9,
+          `t=${h.b.time}: shown remainder ${shownLeft} within 1 % of the real ${g.left}`,
+        );
         assert.ok(shownLeft > 0, `t=${h.b.time}: the bar is not empty before the burst`);
         assert.equal(entry[3], 0, 'no cooldown numbers outside a burst');
       }
@@ -64,18 +81,21 @@ function followGauge(h, u, bursts, maxSeconds = 200) {
   return seen;
 }
 
-test('底海滑动者 on 古米: the shown gauge is the sim\'s gauge every tick; the burst comes as the bar runs out', () => {
+test("底海滑动者 on 古米: the shown gauge is the sim's gauge every tick; the burst comes as the bar runs out", () => {
   const { h, u } = arena(['enemy_1148_dssbr']);
   const seen = followGauge(h, u, 2);
   assert.equal(seen.length, 2, 'two 神经 bursts');
   for (const s of seen) {
     assert.equal(s.el, 'neural');
     assert.equal(s.shownBefore.el, 'neural', 'the burst is the element shown the tick before');
-    assert.ok(s.shownBefore.left <= 0.05, `a steady 42-per-hit source bursts off a sliver (${s.shownBefore.left} left)`);
+    assert.ok(
+      s.shownBefore.left <= 0.05,
+      `a steady 42-per-hit source bursts off a sliver (${s.shownBefore.left} left)`,
+    );
   }
 });
 
-test('掠海漂移体 (a chunk per hit, × the round\'s ATK) with 骨海漂流体 on 古米: shown = sim every tick, bursts off the shown element', () => {
+test("掠海漂移体 (a chunk per hit, × the round's ATK) with 骨海漂流体 on 古米: shown = sim every tick, bursts off the shown element", () => {
   const { h, u } = arena(['enemy_2025_syufo', 'enemy_2021_syfish'], { atkMul: 1.771561 }); // 绝境 multi R11
   const seen = followGauge(h, u, 2);
   assert.equal(seen.length, 2);

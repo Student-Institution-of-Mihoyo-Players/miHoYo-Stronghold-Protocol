@@ -25,7 +25,8 @@ const MLYNAR = 'chess_char_5_19_a';
 const LION = 'token_10040_siege2_vlion';
 const STAGE = 'act2autochess_m01';
 const chess = (id) => (Object.hasOwn(DATA.chess, id) ? DATA.chess[id] : null);
-const approx = (a, b, eps = 1e-6, msg = '') => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≉ ${b}`);
+const approx = (a, b, eps = 1e-6, msg = '') =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≉ ${b}`);
 
 /**
  * The normal field of a solo player at PREP of `round` (seed `seed`) with exactly `pieces` ([chessId, row, col, dir?])
@@ -33,19 +34,37 @@ const approx = (a, b, eps = 1e-6, msg = '') => assert.ok(Math.abs(a - b) <= eps 
  */
 function realField({ pieces, round, seed, loadout = {}, stageId = STAGE, spawns = null }) {
   const lo = checkLoadout(loadout, chess).loadout;
-  const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seats: [{ seat: 0, playerId: 'p_0', name: 'P0', isBot: false, connected: true, loadout: lo }], seed }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'NORMAL',
+    seats: [{ seat: 0, playerId: 'p_0', name: 'P0', isBot: false, connected: true, loadout: lo }],
+    seed,
+  }).start();
   const ps = h.ps('p_0');
-  const ok = h.drive(() => { if (ps.lp > 0 && ps.lp < 300) ps.lp = 300; return h.m.phase === 'PREP' && h.m.round === round; });
+  const ok = h.drive(() => {
+    if (ps.lp > 0 && ps.lp < 300) ps.lp = 300;
+    return h.m.phase === 'PREP' && h.m.round === round;
+  });
   assert.ok(ok, `PREP R${round}`);
   h.setStage(stageId);
   for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
   ps.board.clear();
   ps.hand.fill(null);
-  for (const [id, r, c, dir] of pieces) { const p = ps.newPiece('chess', id); if (dir) p.dir = dir; ps.board.set(`${r},${c}`, p); }
+  for (const [id, r, c, dir] of pieces) {
+    const p = ps.newPiece('chess', id);
+    if (dir) p.dir = dir;
+    ps.board.set(`${r},${c}`, p);
+  }
   ps.recompute();
   const opts = h.m._normalOpts(ps);
   if (spawns) opts.spawns = spawns(opts);
-  const spec = buildBattleSpec({ ...opts, battleId: 'feedback1b', fieldId: 'n:p_0', kind: 'normal', content: h.m.battleContent });
+  const spec = buildBattleSpec({
+    ...opts,
+    battleId: 'feedback1b',
+    fieldId: 'n:p_0',
+    kind: 'normal',
+    content: h.m.battleContent,
+  });
   const b = createBattleFromSpec(spec, h.m.ds, { quiet: true, recordEvents: false });
   return { h, m: h.m, ps, spec, b };
 }
@@ -53,12 +72,14 @@ function realField({ pieces, round, seed, loadout = {}, stageId = STAGE, spawns 
 /** Free tiles of the 3×3 talent-1 area around `u` a melee piece could be deployed on (the official "可部署地面"). */
 function deployableAround(b, u) {
   const out = [];
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-    const r = u.tileR + dr, c = u.tileC + dc;
-    if ((!dr && !dc) || !b.grid.inRect(r, c) || !b.grid.canStand(r, c, { ranged: false })) continue;
-    if (b.unitAt(r, c) || b.isReservedTile(r, c)) continue;
-    out.push(r * COLS + c);
-  }
+  for (let dr = -1; dr <= 1; dr++)
+    for (let dc = -1; dc <= 1; dc++) {
+      const r = u.tileR + dr,
+        c = u.tileC + dc;
+      if ((!dr && !dc) || !b.grid.inRect(r, c) || !b.grid.canStand(r, c, { ranged: false })) continue;
+      if (b.unitAt(r, c) || b.isReservedTile(r, c)) continue;
+      out.push(r * COLS + c);
+    }
   return out.sort((x, y) => x - y);
 }
 
@@ -66,47 +87,94 @@ function deployableAround(b, u) {
 // B3 维娜·维多利亚 S3 俱以我之名
 
 test('B3 维娜·维多利亚 S3 (default skill, real match): a 黄金盟誓 on every free deployable tile around her — not one', () => {
-  const ally = Object.values(DATA.chess).find((c) => c.tier === 1 && !c.isGolden && c.visible && c.position === 'MELEE');
+  const ally = Object.values(DATA.chess).find(
+    (c) => c.tier === 1 && !c.isGolden && c.visible && c.position === 'MELEE',
+  );
   // (10,5) on 战场#05 (下半): melee tiles (11,5), (9,4), (9,5) around her; high ground and forbidden tiles take none.
   // The second layout puts an operator on (9,5): the lions take the two tiles left.
-  for (const id of [VINA, chess(VINA).goldenId]) for (const extra of [[], [[ally.chessId, 9, 5]]]) {
-    const { b, m } = realField({ pieces: [[id, 10, 5], ...extra], round: 8, seed: 11 });
-    const u = b.allyUnits.find((x) => x.defId === id);
-    assert.equal(u.def.skill.id, 'skchr_siege2_3', 'S3 is her default skill');
-    let expected = null, lions = null, most = 0;
-    b.on('skillStart', (c) => { if (c.unit === u && !lions) lions = b.allyUnits.filter((t) => t.defId === LION && t.alive); });
-    while (!u.skill.active && b.time < 120 && !b.finished) { expected = deployableAround(b, u); b.step(); }
-    assert.ok(u.skill.active, `${id}: S3 cast in the R8 wave (t=${b.time.toFixed(1)})`);
-    assert.equal(expected.length, 3 - extra.length, 'the scenario: free melee tiles of her area');
-    assert.deepEqual(lions.map((t) => t.tileR * COLS + t.tileC).sort((x, y) => x - y), expected, `${id} ${extra.length ? 'with an ally' : 'alone'}: one per free deployable tile`);
-    if (extra.length) assert.ok(b.allyUnits.some((x) => x.defId === extra[0][0] && x.alive && x.tileR === 9 && x.tileC === 5), 'the operator keeps its tile');
-    // they all stay for the skill (the token's maxDeployCount 1 caps hand deployments, not the skill) and count for
-    // 诸王的叹息 ("此范围内每个友方单位使维娜攻击力+5%")
-    const t0 = u.def.talents[0].bb;
-    for (let i = 0; i < 14; i++) b.step();
-    const around = b.allyUnits.filter((a) => a !== u && a.alive && Math.max(Math.abs(a.tileR - u.tileR), Math.abs(a.tileC - u.tileC)) <= 1);
-    assert.equal(around.filter((a) => a.defId === LION).length, expected.length, 'every lion still around her');
-    approx(u.findBuff('siege2:kings').mods.atkPct, t0.atk * around.length, 1e-9, '+5 % per ally around, lions included');
-    while (u.skill.active && !b.finished) { b.step(); most = Math.max(most, b.allyUnits.filter((t) => t.defId === LION && t.alive).length); }
-    assert.ok(most <= expected.length);
-    b.step();
-    assert.equal(b.allyUnits.filter((t) => t.defId === LION && t.alive).length, 0, 'every 黄金盟誓 leaves when the skill ends');
-    m.dispose();
-  }
+  for (const id of [VINA, chess(VINA).goldenId])
+    for (const extra of [[], [[ally.chessId, 9, 5]]]) {
+      const { b, m } = realField({ pieces: [[id, 10, 5], ...extra], round: 8, seed: 11 });
+      const u = b.allyUnits.find((x) => x.defId === id);
+      assert.equal(u.def.skill.id, 'skchr_siege2_3', 'S3 is her default skill');
+      let expected = null,
+        lions = null,
+        most = 0;
+      b.on('skillStart', (c) => {
+        if (c.unit === u && !lions) lions = b.allyUnits.filter((t) => t.defId === LION && t.alive);
+      });
+      while (!u.skill.active && b.time < 120 && !b.finished) {
+        expected = deployableAround(b, u);
+        b.step();
+      }
+      assert.ok(u.skill.active, `${id}: S3 cast in the R8 wave (t=${b.time.toFixed(1)})`);
+      assert.equal(expected.length, 3 - extra.length, 'the scenario: free melee tiles of her area');
+      assert.deepEqual(
+        lions.map((t) => t.tileR * COLS + t.tileC).sort((x, y) => x - y),
+        expected,
+        `${id} ${extra.length ? 'with an ally' : 'alone'}: one per free deployable tile`,
+      );
+      if (extra.length)
+        assert.ok(
+          b.allyUnits.some((x) => x.defId === extra[0][0] && x.alive && x.tileR === 9 && x.tileC === 5),
+          'the operator keeps its tile',
+        );
+      // they all stay for the skill (the token's maxDeployCount 1 caps hand deployments, not the skill) and count for
+      // 诸王的叹息 ("此范围内每个友方单位使维娜攻击力+5%")
+      const t0 = u.def.talents[0].bb;
+      for (let i = 0; i < 14; i++) b.step();
+      const around = b.allyUnits.filter(
+        (a) => a !== u && a.alive && Math.max(Math.abs(a.tileR - u.tileR), Math.abs(a.tileC - u.tileC)) <= 1,
+      );
+      assert.equal(around.filter((a) => a.defId === LION).length, expected.length, 'every lion still around her');
+      approx(
+        u.findBuff('siege2:kings').mods.atkPct,
+        t0.atk * around.length,
+        1e-9,
+        '+5 % per ally around, lions included',
+      );
+      while (u.skill.active && !b.finished) {
+        b.step();
+        most = Math.max(most, b.allyUnits.filter((t) => t.defId === LION && t.alive).length);
+      }
+      assert.ok(most <= expected.length);
+      b.step();
+      assert.equal(
+        b.allyUnits.filter((t) => t.defId === LION && t.alive).length,
+        0,
+        'every 黄金盟誓 leaves when the skill ends',
+      );
+      m.dispose();
+    }
 });
 
 test('B3 维娜·维多利亚 S3: fence tiles (low, deployable, not walkable) are deployable ground too; a re-cast summons a fresh set', () => {
   // 战场#01 act1autochess_m01 (11,4): road (12,4), (12,5), (10,4) and fence (12,3), (11,3), (10,3) — (10,5) / (11,5)
   // take no melee piece
   const dummy = enemyRec({ key: 'enemy_dummy', hp: 1e9, speed: 0, atk: 0 });
-  const h = makeBattle({ stageId: 'act1autochess_m01', defs: { enemies: { enemy_dummy: dummy } }, units: [{ chessId: VINA, row: 11, col: 4, carryState: { sp: 64 } }], enemies: [{ key: 'enemy_dummy', pos: [12, 5] }], autoFinish: false, timeLimit: 120 });
+  const h = makeBattle({
+    stageId: 'act1autochess_m01',
+    defs: { enemies: { enemy_dummy: dummy } },
+    units: [{ chessId: VINA, row: 11, col: 4, carryState: { sp: 64 } }],
+    enemies: [{ key: 'enemy_dummy', pos: [12, 5] }],
+    autoFinish: false,
+    timeLimit: 120,
+  });
   h.step();
   const u = h.unit(VINA);
   const expected = deployableAround(h.b, u);
   assert.equal(expected.length, 6, 'the scenario: 6 deployable tiles around her');
-  assert.equal(expected.filter((k) => !h.b.grid.groundPassable((k / COLS) | 0, k % COLS, true)).length, 3, '3 of them fences');
+  assert.equal(
+    expected.filter((k) => !h.b.grid.groundPassable((k / COLS) | 0, k % COLS, true)).length,
+    3,
+    '3 of them fences',
+  );
   assert.ok(h.runUntil(() => u.skill.active, 10));
-  const tiles = () => h.b.allyUnits.filter((t) => t.defId === LION && t.alive).map((t) => t.tileR * COLS + t.tileC).sort((x, y) => x - y);
+  const tiles = () =>
+    h.b.allyUnits
+      .filter((t) => t.defId === LION && t.alive)
+      .map((t) => t.tileR * COLS + t.tileC)
+      .sort((x, y) => x - y);
   assert.deepEqual(tiles(), expected);
   assert.ok(h.runUntil(() => !u.skill.active, 30));
   h.step();
@@ -125,7 +193,10 @@ const flyers = (opts) => {
   const fly = (s) => DATA.enemies[s.enemyKey]?.motion === 'FLY';
   if (opts.spawns.length && opts.spawns.every(fly)) return opts.spawns;
   const route = opts.routes.findIndex((r) => r.motion === 'FLY');
-  return [{ time: 3, enemyKey: 'enemy_1005_yokai', count: 4, interval: 7, routeIndex: route }, { time: 15, enemyKey: 'enemy_1005_yokai', count: 5, interval: 7, routeIndex: route }];
+  return [
+    { time: 3, enemyKey: 'enemy_1005_yokai', count: 4, interval: 7, routeIndex: route },
+    { time: 15, enemyKey: 'enemy_1005_yokai', count: 5, interval: 7, routeIndex: route },
+  ];
 };
 
 test('B4 玛恩纳 S3 (default skill, real match, a flying wave): the cast hits the air units in its range (PRTS 备注 "※可对空")', () => {
@@ -133,24 +204,38 @@ test('B4 玛恩纳 S3 (default skill, real match, a flying wave): the cast hits 
     const { b, m } = realField({ pieces: [[id, 10, 5, 'RIGHT']], round: 2, seed: 21, spawns: flyers });
     const u = b.allyUnits.find((x) => x.defId === id);
     assert.equal(u.def.skill.id, 'skchr_mlynar_3', 'S3 is his default skill');
-    const bb = u.def.skill.bb, t0 = u.def.talents[0].bb;
+    const bb = u.def.skill.bb,
+      t0 = u.def.talents[0].bb;
     const hits = [];
-    let casts = 0, castFlyers = 0;
+    let casts = 0,
+      castFlyers = 0;
     b.on('skillStart', (c) => {
       if (c.unit !== u) return;
       casts++;
       castFlyers = b.enemiesInKeys(u.rangeKeys, u, { canHitFly: true }).filter((e) => e.isFlying).length;
     });
-    b.on('hit', (c) => { if (c.source === u && c.dmg.isAttack) hits.push({ fly: c.target.isFlying, amount: c.dmg.amount, atk: u.s.atk, active: u.skill.active }); }, { priority: -999 });
+    b.on(
+      'hit',
+      (c) => {
+        if (c.source === u && c.dmg.isAttack)
+          hits.push({ fly: c.target.isFlying, amount: c.dmg.amount, atk: u.s.atk, active: u.skill.active });
+      },
+      { priority: -999 },
+    );
     let killed = 0;
-    b.on('kill', (c) => { if (c.killer === u && c.victim.isFlying) killed++; });
+    b.on('kill', (c) => {
+      if (c.killer === u && c.victim.isFlying) killed++;
+    });
     while (!b.finished && b.time < 400) b.step();
     assert.ok(casts >= 1 && castFlyers >= 1, `${id}: S3 cast on the flyers entering its range`);
     const air = hits.filter((x) => x.fly && x.active);
     assert.ok(air.length >= 5, `${id}: skill attacks on air units (${air.length})`);
     for (const x of air) {
       const scale = x.amount / (x.atk * bb['attack@atk_scale']);
-      assert.ok(Math.abs(scale - t0.atk_scale_base) < 1e-6 || Math.abs(scale - t0.atk_scale_up) < 1e-6, `125 / 150 % ATK × 游侠 (${scale})`);
+      assert.ok(
+        Math.abs(scale - t0.atk_scale_base) < 1e-6 || Math.abs(scale - t0.atk_scale_up) < 1e-6,
+        `125 / 150 % ATK × 游侠 (${scale})`,
+      );
     }
     assert.ok(killed >= 1, `${id}: flyers knocked out by his skill (${killed})`);
     m.dispose();
@@ -159,11 +244,22 @@ test('B4 玛恩纳 S3 (default skill, real match, a flying wave): the cast hits 
 
 test('B4 玛恩纳 S1 / S2 have no 对空 note: their attacks stay ground-only (and they never fire on flyers alone)', () => {
   for (const skill of [0, 1]) {
-    const { b, m } = realField({ pieces: [[MLYNAR, 10, 5, 'RIGHT']], round: 2, seed: 21, spawns: flyers, loadout: { [MLYNAR]: { skill } } });
+    const { b, m } = realField({
+      pieces: [[MLYNAR, 10, 5, 'RIGHT']],
+      round: 2,
+      seed: 21,
+      spawns: flyers,
+      loadout: { [MLYNAR]: { skill } },
+    });
     const u = b.allyUnits.find((x) => x.defId === MLYNAR);
-    let air = 0, casts = 0;
-    b.on('skillStart', (c) => { if (c.unit === u) casts++; });
-    b.on('hit', (c) => { if (c.source === u && c.dmg.isAttack && c.target.isFlying) air++; });
+    let air = 0,
+      casts = 0;
+    b.on('skillStart', (c) => {
+      if (c.unit === u) casts++;
+    });
+    b.on('hit', (c) => {
+      if (c.source === u && c.dmg.isAttack && c.target.isFlying) air++;
+    });
     while (!b.finished && b.time < 400) b.step();
     assert.equal(air, 0, `S${skill + 1}`);
     assert.equal(casts, 0, `S${skill + 1}: SEARCH needs a target of his own range`);
@@ -175,18 +271,33 @@ test('B4 玛恩纳 S3 per-kill rule (PRTS 备注): trait ATK bonus −10 % per k
   const weak = (key) => enemyRec({ key, hp: 1, def: 0, speed: 0, atk: 0 });
   const h = makeBattle({
     defs: { enemies: { enemy_weak: weak('enemy_weak'), enemy_foe: weak('enemy_foe') } },
-    units: [{ chessId: MLYNAR, row: 10, col: 4, dir: 'RIGHT' }], hooks: ['damaged', 'damageOutput'], captureNoisy: true, autoFinish: false, timeLimit: 120,
+    units: [{ chessId: MLYNAR, row: 10, col: 4, dir: 'RIGHT' }],
+    hooks: ['damaged', 'damageOutput'],
+    captureNoisy: true,
+    autoFinish: false,
+    timeLimit: 120,
   });
   const u = h.unit(MLYNAR);
   const bb = u.def.skill.bb;
   h.run(10.5);
   const ramp = u.trait.ramp;
   approx(ramp, 0.5, 1e-9, 'ramp after 10 s (+200 % over 40 s)');
-  const wave = () => { for (const p of [[10, 5], [10, 6], [10, 7], [11, 5], [9, 5]]) h.spawn('enemy_weak', { pos: p }); };
+  const wave = () => {
+    for (const p of [
+      [10, 5],
+      [10, 6],
+      [10, 7],
+      [11, 5],
+      [9, 5],
+    ])
+      h.spawn('enemy_weak', { pos: p });
+  };
   wave();
   const bonus = () => u.s.atk / u.base.atk - 1;
   let atCast = null;
-  h.b.on('skillStart', (c) => { if (c.unit === u) atCast = bonus(); });
+  h.b.on('skillStart', (c) => {
+    if (c.unit === u) atCast = bonus();
+  });
   u.skill.gainSp(1000);
   assert.ok(h.runUntil(() => u.skill.active, 2));
   approx(atCast, ramp * bb.trait_up, 1e-9, 'trait ×2 at the cast');
@@ -195,7 +306,8 @@ test('B4 玛恩纳 S3 per-kill rule (PRTS 备注): trait ATK bonus −10 % per k
   assert.ok(h.runUntil(() => own().length >= 5, 3));
   const vol = own().filter((c) => c.t === own()[0].t);
   assert.equal(vol.length, 5, '5 targets');
-  for (const c of vol) approx(c.amount, vol[0].amount, 1e-9, 'one attack, one ATK: the reduction is settled after the attack');
+  for (const c of vol)
+    approx(c.amount, vol[0].amount, 1e-9, 'one attack, one ATK: the reduction is settled after the attack');
   approx(bonus(), ramp * bb.trait_up + 5 * bb.per_kill_reduce, 1e-9, '5 kills: +100 % → +50 %');
   // a kill by 无动于衷's reflection is not a kill of his attacks
   const foe = h.spawn('enemy_foe', { pos: [12, 9] });
@@ -211,7 +323,10 @@ test('B4 玛恩纳 S3 per-kill rule (PRTS 备注): trait ATK bonus −10 % per k
   h.step();
   approx(bonus(), 0, 1e-9, 'never below +0 %');
   assert.ok(u.skill.active);
-  assert.deepEqual(h.b.errors.map((e) => `${e.label}: ${e.message}`), []);
+  assert.deepEqual(
+    h.b.errors.map((e) => `${e.label}: ${e.message}`),
+    [],
+  );
   checkInvariants(h.b);
 });
 
@@ -219,17 +334,28 @@ test('B4 玛恩纳: a kill by the damage his attack carries (卡西米尔 bond t
   const weak = (key) => enemyRec({ key, hp: 1, def: 0, speed: 0, atk: 0 });
   const KAZ6 = { kazimierzShip: { count: 6, active: true, tier: 2, layers: 0 } };
   const PEGASUS = ['chess_item_5_09_e_a', 'chess_item_6_01_e_a']; // 天马之盔 + 天马之枪: 30% scaled origin as source-less true addition
-  for (const [label, items, bonds, carried] of [['卡西米尔 6', [], KAZ6, 'bond:kazimierz'], ['天马之盔 + 天马之枪', PEGASUS, {}, 'item:pegasus']]) {
+  for (const [label, items, bonds, carried] of [
+    ['卡西米尔 6', [], KAZ6, 'bond:kazimierz'],
+    ['天马之盔 + 天马之枪', PEGASUS, {}, 'item:pegasus'],
+  ]) {
     const setup = (skillIndex) => {
       const h = makeBattle({
         defs: { enemies: { enemy_weak: weak('enemy_weak') } },
-        units: [{ chessId: MLYNAR, row: 10, col: 4, dir: 'RIGHT', items, skillIndex }], bonds, autoFinish: false, timeLimit: 200,
+        units: [{ chessId: MLYNAR, row: 10, col: 4, dir: 'RIGHT', items, skillIndex }],
+        bonds,
+        autoFinish: false,
+        timeLimit: 200,
       });
       const u = h.unit(MLYNAR);
       // which damage instance of his knocked each victim out (the last one he dealt it before the kill)
-      const lastTags = new Map(), killedBy = [];
-      h.b.on('damaged', (c) => { if (c.credit === u) lastTags.set(c.target, c.dmg?.tags || []); });
-      h.b.on('kill', (c) => { if (c.killer === u) killedBy.push(lastTags.get(c.victim) || []); });
+      const lastTags = new Map(),
+        killedBy = [];
+      h.b.on('damaged', (c) => {
+        if (c.credit === u) lastTags.set(c.target, c.dmg?.tags || []);
+      });
+      h.b.on('kill', (c) => {
+        if (c.killer === u) killedBy.push(lastTags.get(c.victim) || []);
+      });
       return { h, u, killedBy };
     };
     // S2 未宽解的悲哀: "技能期间若击倒敌人，技能结束时特性效果不重置"
@@ -255,20 +381,45 @@ test('B4 玛恩纳: a kill by the damage his attack carries (卡西米尔 bond t
       const bb = u.def.skill.bb;
       h.run(10.5);
       const ramp = u.trait.ramp;
-      for (const p of [[10, 5], [10, 6], [10, 7], [11, 5], [9, 5]]) h.spawn('enemy_weak', { pos: p });
+      for (const p of [
+        [10, 5],
+        [10, 6],
+        [10, 7],
+        [11, 5],
+        [9, 5],
+      ])
+        h.spawn('enemy_weak', { pos: p });
       const bonus = () => u.s.atk / u.base.atk - 1;
       let atCast = null;
-      h.b.on('skillStart', (c) => { if (c.unit === u) atCast = bonus(); }, { priority: -1000 });
+      h.b.on(
+        'skillStart',
+        (c) => {
+          if (c.unit === u) atCast = bonus();
+        },
+        { priority: -1000 },
+      );
       u.skill.gainSp(1000);
       assert.ok(h.runUntil(() => u.skill.active, 2));
-      assert.ok(h.runUntil(() => killedBy.length >= 5, 3), `${label}: S3 knocks the 5 enemies out`);
+      assert.ok(
+        h.runUntil(() => killedBy.length >= 5, 3),
+        `${label}: S3 knocks the 5 enemies out`,
+      );
       h.step();
       // the carried damage (or the S3 mark his attack set off, whichever hook runs first) landed the kills
-      assert.ok(killedBy.every((t) => t.includes(carried) || t.includes('mlynarOwn')), `${label}: carried damage landed the kills`);
-      assert.ok(killedBy.some((t) => t.includes(carried)) || carried === 'bond:kazimierz', `${label}: some kill by ${carried}`);
+      assert.ok(
+        killedBy.every((t) => t.includes(carried) || t.includes('mlynarOwn')),
+        `${label}: carried damage landed the kills`,
+      );
+      assert.ok(
+        killedBy.some((t) => t.includes(carried)) || carried === 'bond:kazimierz',
+        `${label}: some kill by ${carried}`,
+      );
       assert.equal(u.mem.mlyKills, 5, `${label}: 5 own kills`);
       approx(bonus() - atCast, 5 * bb.per_kill_reduce, 1e-9, `${label}: 5 kills: −50 points (ramp ${ramp})`);
-      assert.deepEqual(h.b.errors.map((e) => `${e.label}: ${e.message}`), []);
+      assert.deepEqual(
+        h.b.errors.map((e) => `${e.label}: ${e.message}`),
+        [],
+      );
     }
   }
 });
@@ -276,32 +427,61 @@ test('B4 玛恩纳: a kill by the damage his attack carries (卡西米尔 bond t
 test('B4 玛恩纳: a kill outside his attack does not count, even of an enemy his attack hit — 无动于衷 reflection, a mark another operator set off (PRTS 备注 exclusions)', () => {
   const tough = enemyRec({ key: 'enemy_tough', hp: 1e9, def: 0, speed: 0, atk: 0 });
   // a Kazimierz teammate without attacks of its own here: the reflection's target and the mark's trigger
-  const kaz = chessRec({ id: 'test_kaz_a', bonds: ['kazimierzShip'], skill: null, stats: { atk: 1 }, rangeGrid: [[0, 0]] });
+  const kaz = chessRec({
+    id: 'test_kaz_a',
+    bonds: ['kazimierzShip'],
+    skill: null,
+    stats: { atk: 1 },
+    rangeGrid: [[0, 0]],
+  });
   const setup = (skillIndex) => {
     const h = makeBattle({
       defs: { enemies: { enemy_tough: tough }, chess: { test_kaz_a: kaz } },
-      units: [{ chessId: MLYNAR, row: 10, col: 4, dir: 'RIGHT', skillIndex }, { chessId: 'test_kaz_a', row: 9, col: 4, dir: 'RIGHT' }],
-      autoFinish: false, timeLimit: 200,
+      units: [
+        { chessId: MLYNAR, row: 10, col: 4, dir: 'RIGHT', skillIndex },
+        { chessId: 'test_kaz_a', row: 9, col: 4, dir: 'RIGHT' },
+      ],
+      autoFinish: false,
+      timeLimit: 200,
     });
-    const u = h.unit(MLYNAR), mate = h.unit('test_kaz_a');
+    const u = h.unit(MLYNAR),
+      mate = h.unit('test_kaz_a');
     let attacked = 0;
-    h.b.on('attack', (c) => { if (c.attacker === u) attacked++; }, { priority: -1000 });
+    h.b.on(
+      'attack',
+      (c) => {
+        if (c.attacker === u) attacked++;
+      },
+      { priority: -1000 },
+    );
     const kills = [];
     h.b.on('kill', (c) => kills.push(c));
     // his attack has hit `foe` and is over (the hit set is closed): the moment between two of his attacks
     const afterHisAttackOn = (foe) => {
       let hitFoe = false;
-      const off = h.b.on('damaged', (c) => { if (c.source === u && c.target === foe && c.dmg?.isAttack) hitFoe = true; });
-      for (let i = 0; i < 300 && !(hitFoe && attacked); i++) { if (!hitFoe) attacked = 0; h.step(); }
+      const off = h.b.on('damaged', (c) => {
+        if (c.source === u && c.target === foe && c.dmg?.isAttack) hitFoe = true;
+      });
+      for (let i = 0; i < 300 && !(hitFoe && attacked); i++) {
+        if (!hitFoe) attacked = 0;
+        h.step();
+      }
       h.b.off(off);
       assert.ok(hitFoe && attacked, 'his attack hit the enemy');
     };
-    const nextAttack = () => { attacked = 0; assert.ok(h.runUntil(() => attacked > 0, 5), 'his next attack'); };
+    const nextAttack = () => {
+      attacked = 0;
+      assert.ok(
+        h.runUntil(() => attacked > 0, 5),
+        'his next attack',
+      );
+    };
     return { h, u, mate, kills, afterHisAttackOn, nextAttack };
   };
   const killOutside = (h, u, mate, foe, how) => {
     foe.hp = 1;
-    if (how === 'reflect') h.b.dealDamage(foe, mate, { amount: 1, type: 'phys', isAttack: true }); // 无动于衷 reflects onto it
+    if (how === 'reflect')
+      h.b.dealDamage(foe, mate, { amount: 1, type: 'phys', isAttack: true }); // 无动于衷 reflects onto it
     else h.b.dealDamage(mate, foe, { amount: 0.01, type: 'true', isAttack: true }); // the mate's attack sets off his mark
   };
   // S3: the bonus stays where it is
@@ -323,7 +503,10 @@ test('B4 玛恩纳: a kill outside his attack does not count, even of an enemy h
     assert.ok(u.skill.active);
     assert.equal(u.mem.mlyKills, 0, `S3 ${how}: not a kill of his own attack`);
     approx(u.s.atk / u.base.atk - 1, before, 1e-9, `S3 ${how}: trait bonus unchanged`);
-    assert.deepEqual(h.b.errors.map((e) => `${e.label}: ${e.message}`), []);
+    assert.deepEqual(
+      h.b.errors.map((e) => `${e.label}: ${e.message}`),
+      [],
+    );
   }
   // S2: a reflection kill of an enemy he hit does not keep the ramp
   {
@@ -340,29 +523,44 @@ test('B4 玛恩纳: a kill outside his attack does not count, even of an enemy h
     assert.equal(kills.find((c) => c.victim === A)?.killer, u);
     assert.ok(h.runUntil(() => !u.skill.active, 40));
     assert.ok(u.trait.ramp < 0.05, `S2: the ramp resets at the skill end (${u.trait.ramp})`);
-    assert.deepEqual(h.b.errors.map((e) => `${e.label}: ${e.message}`), []);
+    assert.deepEqual(
+      h.b.errors.map((e) => `${e.label}: ${e.message}`),
+      [],
+    );
   }
 });
 
-
 test('Mlynar excludes a nested reflection kill after his attack already produced a Pegasus child', () => {
-  const h = makeBattle({ autoFinish: false, defs: { enemies: {
-    enemy_reflector: enemyRec({ key: 'enemy_reflector', hp: 1000000, def: 0, atk: 0, speed: 0 }),
-  } }, units: [{ chessId: MLYNAR, row: 10, col: 4, skillIndex: 2,
-    items: ['chess_item_5_09_e_a', 'chess_item_6_01_e_a'] }] });
+  const h = makeBattle({
+    autoFinish: false,
+    defs: {
+      enemies: {
+        enemy_reflector: enemyRec({ key: 'enemy_reflector', hp: 1000000, def: 0, atk: 0, speed: 0 }),
+      },
+    },
+    units: [{ chessId: MLYNAR, row: 10, col: 4, skillIndex: 2, items: ['chess_item_5_09_e_a', 'chess_item_6_01_e_a'] }],
+  });
   h.step();
-  const b = h.b, u = h.unit(MLYNAR), e = h.spawn('enemy_reflector', { pos: [10, 5] });
+  const b = h.b,
+    u = h.unit(MLYNAR),
+    e = h.spawn('enemy_reflector', { pos: [10, 5] });
   u.skill.gainSp(1000);
   assert.ok(u.skill.activate('test'));
   u.atkCd = 999;
-  let reflected = false, children = 0;
-  b.on('damageApplied', c => { if (c.dmg.tags?.includes('item:pegasus')) children++; });
-  b.addBuff(e, { key: 'nested-enemy-attack', observeInjury(c) {
-    if (reflected || c.source !== u || !c.dmg.isAttack) return;
-    reflected = true;
-    e.hp = 1;
-    b.dealDamage({ source: e, target: u, amount: 1, type: 'true', isAttack: true });
-  } });
+  let reflected = false,
+    children = 0;
+  b.on('damageApplied', (c) => {
+    if (c.dmg.tags?.includes('item:pegasus')) children++;
+  });
+  b.addBuff(e, {
+    key: 'nested-enemy-attack',
+    observeInjury(c) {
+      if (reflected || c.source !== u || !c.dmg.isAttack) return;
+      reflected = true;
+      e.hp = 1;
+      b.dealDamage({ source: e, target: u, amount: 1, type: 'true', isAttack: true });
+    },
+  });
   b.dealDamage({ source: u, target: e, amount: 1000, type: 'phys', isAttack: true });
   assert.ok(children > 0, 'carried child was applied before the nested reflection');
   assert.ok(reflected);

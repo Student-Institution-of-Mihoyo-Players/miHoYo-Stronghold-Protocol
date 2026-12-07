@@ -11,23 +11,55 @@
   "canHitFly": true,
   "rarity": 5,
   "as": "chess",
-  "chess": { "tier": 1, "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_summon", "bond_x_currency_protocol_dreamweave"] },
+  "chess": {
+    "tier": 1,
+    "bonds": [
+      "bond_x_currency_protocol_chimera_garden",
+      "bond_x_currency_protocol_summon",
+      "bond_x_currency_protocol_dreamweave"
+    ]
+  },
   "forms": {
     "normal": {
       "stats": { "maxHp": 1700, "atk": 230, "def": 130, "res": 0, "cost": 12, "blockCnt": 1, "bat": 1.2 },
-      "rangeGrid": [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 1], [-1, 1]],
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [0, 5],
+        [1, 1],
+        [-1, 1]
+      ],
       "tokens": ["token_x_hsr_evernight_test_jellyfish_cluster"]
     },
     "elite": {
       "stats": { "maxHp": 2150, "atk": 290, "def": 165, "res": 0, "cost": 12, "blockCnt": 1, "bat": 1.2 },
-      "rangeGrid": [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 1], [-1, 1]],
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [0, 5],
+        [1, 1],
+        [-1, 1]
+      ],
       "tokens": ["token_x_hsr_evernight_test_jellyfish_cluster"]
     }
   },
   "trait": {
     "desc": "<获得时>【奇兽花园】层数+2",
     "translations": { "en": "<On acquisition> Beast Garden layers +2" },
-    "dsl": { "dsl": 1, "meta": { "on": [{ "when": "gain", "do": [{ "layers": { "bond": "bond_x_currency_protocol_chimera_garden", "amount": 2 } }] }] } }
+    "dsl": {
+      "dsl": 1,
+      "meta": {
+        "on": [
+          { "when": "gain", "do": [{ "layers": { "bond": "bond_x_currency_protocol_chimera_garden", "amount": 2 } }] }
+        ]
+      }
+    }
   },
   "traitBase": { "desc": "休整时部署长夜月，水母丛优先放在身前；它可单独挪动并阻挡两名敌人。" },
   "skills": [
@@ -52,10 +84,24 @@
         "spCost": 20,
         "initSp": 0,
         "trigger": "SP_FULL",
-        "on": { "start": [
-          { "heal": { "target": { "ownedToken": "token_x_hsr_evernight_test_jellyfish_cluster" }, "amount": { "mul": [ { "stat": "maxHp", "of": "target" }, 0.25 ] } } },
-          { "buff": { "target": { "ownedToken": "token_x_hsr_evernight_test_jellyfish_cluster" }, "key": "skill:evernight:jellyfish_haste", "mods": { "aspd": 30 }, "duration": 8 } }
-        ] }
+        "on": {
+          "start": [
+            {
+              "heal": {
+                "target": { "ownedToken": "token_x_hsr_evernight_test_jellyfish_cluster" },
+                "amount": { "mul": [{ "stat": "maxHp", "of": "target" }, 0.25] }
+              }
+            },
+            {
+              "buff": {
+                "target": { "ownedToken": "token_x_hsr_evernight_test_jellyfish_cluster" },
+                "key": "skill:evernight:jellyfish_haste",
+                "mods": { "aspd": 30 },
+                "duration": 8
+              }
+            }
+          ]
+        }
       }
     }
   }

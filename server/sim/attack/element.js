@@ -84,8 +84,15 @@ export function elementView(u, now) {
     const left = Number.isFinite(lock.timeLeft) ? Math.max(0, lock.timeLeft) : 0;
     return [el in e ? el : 'burn', 1, Math.round((now + left) * 100) / 100, Math.round(dur * 100) / 100];
   }
-  let best = null, bv = 0;
-  for (const k of ELEMENT_ORDER) { const v = e[k]; if (v > bv) { bv = v; best = k; } }
+  let best = null,
+    bv = 0;
+  for (const k of ELEMENT_ORDER) {
+    const v = e[k];
+    if (v > bv) {
+      bv = v;
+      best = k;
+    }
+  }
   if (!best) return null;
   // rounded down (1e-9: 290 / 1000 × 100 is 28.999…), kept inside 1–99 %: a sliver shows, an empty bar = a burst
   const fill = Math.min(0.99, Math.max(0.01, Math.floor((bv / u.gaugeMax) * 100 + 1e-9) / 100));
@@ -124,8 +131,16 @@ export function applyElement(battle, ctx) {
   target.elem[el] = Math.min(max, before + amt);
   battle._ev(['dmg', target.id, Math.round(amt), el]);
   if (credit) credit.stats.elem = (credit.stats.elem ?? 0) + amt;
-  if (battle._hooks.modifierApplied) battle.emit('modifierApplied', { source, credit, target, dmg,
-    kind: 'elementDamage', amount: amt, gaugeAdded: target.elem[el] - before });
+  if (battle._hooks.modifierApplied)
+    battle.emit('modifierApplied', {
+      source,
+      credit,
+      target,
+      dmg,
+      kind: 'elementDamage',
+      amount: amt,
+      gaugeAdded: target.elem[el] - before,
+    });
   if (battle._hooks.damaged) battle.emit('damaged', { source, credit, target, amount: amt, type: 'element', dmg });
   if (battle._hooks.elementApplied) battle.emit('elementApplied', { source, credit, target, dmg, amount: amt });
   if (target.elem[el] >= max && target.alive) elementBurst(battle, source, target, el, credit);
@@ -141,32 +156,63 @@ export function elementBurst(battle, source, target, el, credit = source) {
   if (!ELEMENT[el] || !target.alive || burstLocked(target)) return;
   const pending = target.burstPending || (target.burstPending = {});
   pending[el] = true;
-  try { resolveBurst(battle, source, target, el, credit); } finally { pending[el] = false; }
+  try {
+    resolveBurst(battle, source, target, el, credit);
+  } finally {
+    pending[el] = false;
+  }
 }
 
 function resolveBurst(battle, source, target, el, credit) {
   const cfg = ELEMENT[el];
   target.elem[el] = target.gaugeMax;
   // the cooldown's end restores every element of the unit ("随后单位所有种类的元素值恢复至最大值")
-  const reset = () => { for (const k of ELEMENT_ORDER) if (k in target.elem) target.elem[k] = 0; };
+  const reset = () => {
+    for (const k of ELEMENT_ORDER) if (k in target.elem) target.elem[k] = 0;
+  };
   battle.fx('burst', { x: target.x, y: target.y, id: target.id, element: el });
   if (battle._hooks.elementBurst) battle.emit('elementBurst', { source, credit, target, element: el });
-  if (!target.alive) { reset(); return; }
+  if (!target.alive) {
+    reset();
+    return;
+  }
   const tags = ['burst', el];
   // Burst damage is source-less; its statistics/kill credit is inherited independently.
   // Native ep_break_* uses ordinary NoSourceDamage without a cancellation override (resource snapshot 9bf2396:
   // ep_break_fire_char MAGICAL, ep_break_water_char PHYSICAL, ep_break_anger_char PURE, the dark char's
   // periodic_magic_damage MAGICAL BUFF — all `_ignoreCancelReasonMask` NONE), so a dodge may cancel the HP damage while
   // the burst status and cooldown stay. v0.3.1 made it undodgeable (DESIGN §35.32).
-  const hit = (amount, type, extra = {}) => battle.dealDamage({ source: null, credit, target, amount, type, element: el, tags, ...extra });
+  const hit = (amount, type, extra = {}) =>
+    battle.dealDamage({ source: null, credit, target, amount, type, element: el, tags, ...extra });
   const lock = (duration, extra = {}) => {
-    if (!(duration > 0)) { reset(); return null; }
-    return battle.addBuff(target, { key: `${el}Burst`, duration, visible: true, onExpire: reset, onRemove: reset, ...extra, flags: { burstLock: true, ...(extra.flags || {}) } });
+    if (!(duration > 0)) {
+      reset();
+      return null;
+    }
+    return battle.addBuff(target, {
+      key: `${el}Burst`,
+      duration,
+      visible: true,
+      onExpire: reset,
+      onRemove: reset,
+      ...extra,
+      flags: { burstLock: true, ...(extra.flags || {}) },
+    });
   };
   if (el === 'necrosis') {
     lock(cfg.duration, {
-      mods: { atkMul: 1 - cfg.atkDownPct }, interval: 1,
-      onTick: () => battle.dealDamage({ source: null, credit, target, amount: cfg.dps, type: 'true', attackType: 'BUFF', tags: ['burst', 'necrosis'] }),
+      mods: { atkMul: 1 - cfg.atkDownPct },
+      interval: 1,
+      onTick: () =>
+        battle.dealDamage({
+          source: null,
+          credit,
+          target,
+          amount: cfg.dps,
+          type: 'true',
+          attackType: 'BUFF',
+          tags: ['burst', 'necrosis'],
+        }),
     });
     return;
   }
@@ -174,7 +220,8 @@ function resolveBurst(battle, source, target, el, credit) {
   const c = enemy ? cfg.enemy : cfg.ally;
   if (el === 'burn') {
     lock(c.duration, { mods: { resFlat: -c.resDown } });
-    if (enemy) hit(c.elemDamage, 'elemental'); else hit(c.damage, c.type);
+    if (enemy) hit(c.elemDamage, 'elemental');
+    else hit(c.damage, c.type);
   } else if (el === 'neural') {
     // PRTS 元素: the status first ("立刻获得等时长的眩晕" / "获得3层麻痹"), then the hit
     lock(c.duration);
@@ -189,9 +236,10 @@ function resolveBurst(battle, source, target, el, credit) {
     if (enemy) {
       // 50 % 虚弱, 800 元素伤害 per second; each second the 虚弱 drops to 50 % × 剩余时间 ÷ 总持续时间 (PRTS 元素)
       lock(c.duration, {
-        mods: { atkMul: 1 - c.weaken }, interval: 1,
+        mods: { atkMul: 1 - c.weaken },
+        interval: 1,
         onTick: ({ buff }) => {
-          buff.mods = { atkMul: 1 - c.weaken * Math.max(0, buff.timeLeft) / c.duration };
+          buff.mods = { atkMul: 1 - (c.weaken * Math.max(0, buff.timeLeft)) / c.duration };
           target.markDirty();
           hit(c.elemDps, 'elemental', { noSp: true, attackType: 'BUFF', tags: [...tags, 'dot'] });
         },
@@ -203,10 +251,12 @@ function resolveBurst(battle, source, target, el, credit) {
       // charge it had (a one-charge skill stayed ready through the burst; PR #262). setSpTotal rebuilds the charges
       // silently (no spGain) and leaves a running timed skill alone, whose SP was spent at its cast.
       lock(c.duration, {
-        flags: { silence: true, noSp: true }, interval: 1,
+        flags: { silence: true, noSp: true },
+        interval: 1,
         onTick: () => {
           const sk = target.skill;
-          if (sk && !sk.noSkill && sk.kind !== 'passive' && !(sk.active && sk.isTimed) && sk.spTotal > 0) sk.setSpTotal(Math.max(0, sk.spTotal - c.spLossPerSec));
+          if (sk && !sk.noSkill && sk.kind !== 'passive' && !(sk.active && sk.isTimed) && sk.spTotal > 0)
+            sk.setSpTotal(Math.max(0, sk.spTotal - c.spLossPerSec));
           hit(c.dps, c.dpsType, { noSp: true, attackType: 'BUFF', tags: [...tags, 'dot'] });
         },
       });
@@ -214,8 +264,16 @@ function resolveBurst(battle, source, target, el, credit) {
   } else if (el === 'erosion') {
     // the permanent DEF cut lands first, then the hit; both sides then have their cooldown (operators 10 s, enemies 8 s)
     lock(c.duration);
-    battle.addBuff(target, { key: 'erosionDown', refresh: 'stack', stacks: 1, maxStacks: 1e6, mods: { defFlat: -c.defDown }, visible: true });
-    if (enemy) hit(c.elemDamage, 'elemental'); else hit(c.damage, c.type);
+    battle.addBuff(target, {
+      key: 'erosionDown',
+      refresh: 'stack',
+      stacks: 1,
+      maxStacks: 1e6,
+      mods: { defFlat: -c.defDown },
+      visible: true,
+    });
+    if (enemy) hit(c.elemDamage, 'elemental');
+    else hit(c.damage, c.type);
   }
 }
 
@@ -237,7 +295,10 @@ export function healElement(target, amount, el = null) {
   const els = el ? [el] : Object.keys(target.elem);
   for (const k of els) {
     const take = Math.min(target.elem[k] || 0, amount);
-    if (take > 0) { target.elem[k] -= take; removed += take; }
+    if (take > 0) {
+      target.elem[k] -= take;
+      removed += take;
+    }
   }
   return removed;
 }

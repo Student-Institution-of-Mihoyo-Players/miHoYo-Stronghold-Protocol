@@ -43,8 +43,10 @@ export function canonicalLang(v) {
   for (let i = 1; i < parts.length; i++) {
     const p = parts[i];
     if (!/^[A-Za-z0-9]{2,8}$/.test(p)) return null;
-    if (i === 1 && /^[A-Za-z]{4}$/.test(p)) out.push(p[0].toUpperCase() + p.slice(1).toLowerCase()); // script
-    else if (/^[A-Za-z]{2}$/.test(p) || /^\d{3}$/.test(p)) out.push(p.toUpperCase()); // region
+    if (i === 1 && /^[A-Za-z]{4}$/.test(p))
+      out.push(p[0].toUpperCase() + p.slice(1).toLowerCase()); // script
+    else if (/^[A-Za-z]{2}$/.test(p) || /^\d{3}$/.test(p))
+      out.push(p.toUpperCase()); // region
     else out.push(p.toLowerCase()); // variant
   }
   return out.join('-');
@@ -68,7 +70,9 @@ export function languageName(code, inLang = code) {
       const n = new DN([inLang], { type: 'language', fallback: 'none' }).of(code);
       if (typeof n === 'string' && n && n !== code) return n;
     }
-  } catch { /* an unknown code or no ICU data */ }
+  } catch {
+    /* an unknown code or no ICU data */
+  }
   return code;
 }
 
@@ -103,10 +107,17 @@ export function langFields(code, m) {
   if (o.base === null) base = null;
   else if (typeof o.base === 'string') base = canonicalLang(o.base);
   if (base === SOURCE_LANG || base === code) base = null;
-  const units = Array.isArray(o.numberUnits) && o.numberUnits.length === 2 && o.numberUnits.every((u) => str(u, 8)) ? o.numberUnits.map((u) => str(u, 8)) : null;
+  const units =
+    Array.isArray(o.numberUnits) && o.numberUnits.length === 2 && o.numberUnits.every((u) => str(u, 8))
+      ? o.numberUnits.map((u) => str(u, 8))
+      : null;
   return {
-    lang: code, base, fallback: langList(o.fallback).filter((c) => c !== code), complete: o.complete === true,
-    machineTranslated: o.machineTranslated === true, numberUnits: units,
+    lang: code,
+    base,
+    fallback: langList(o.fallback).filter((c) => c !== code),
+    complete: o.complete === true,
+    machineTranslated: o.machineTranslated === true,
+    numberUnits: units,
   };
 }
 
@@ -125,7 +136,10 @@ export function langFields(code, m) {
  */
 export function packMeta(code, json) {
   const m = json && typeof json === 'object' && json._meta && typeof json._meta === 'object' ? json._meta : {};
-  const authors = (Array.isArray(m.authors) ? m.authors : typeof m.authors === 'string' ? [m.authors] : []).map((a) => str(a)).filter(Boolean).slice(0, 32);
+  const authors = (Array.isArray(m.authors) ? m.authors : typeof m.authors === 'string' ? [m.authors] : [])
+    .map((a) => str(a))
+    .filter(Boolean)
+    .slice(0, 32);
   return {
     ...langFields(code, m),
     code,
@@ -138,7 +152,8 @@ export function packMeta(code, json) {
 /** How many translations a UI file holds (non-empty string values, metadata keys left out). @param {any} json */
 export function countStrings(json) {
   let n = 0;
-  if (json && typeof json === 'object') for (const [k, v] of Object.entries(json)) if (!k.startsWith('_') && typeof v === 'string' && v) n++;
+  if (json && typeof json === 'object')
+    for (const [k, v] of Object.entries(json)) if (!k.startsWith('_') && typeof v === 'string' && v) n++;
   return n;
 }
 
@@ -157,7 +172,7 @@ export function computeChain(code, metaOf, known) {
     if (!c || c === SOURCE_LANG || out.includes(c) || depth > 8 || !known(c)) return;
     out.push(c);
     const m = metaOf(c) || {};
-    const base = m.base !== undefined ? m.base : (c.includes('-') ? primaryLang(c) : null);
+    const base = m.base !== undefined ? m.base : c.includes('-') ? primaryLang(c) : null;
     if (base) visit(base, depth + 1);
     for (const f of m.fallback || []) visit(f, depth + 1);
   };

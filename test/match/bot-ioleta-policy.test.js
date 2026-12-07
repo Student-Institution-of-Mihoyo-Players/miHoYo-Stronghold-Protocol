@@ -2,9 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SharedPool } from '../../server/match/pool.js';
 import {
-  IOLETA_OPS as O, IOLETA_PARAMS,
-  refreshIoletaPlan, ioletaTarget,
-  ioletaCore, ioletaBuyBonus, ioletaCanLevel,
+  IOLETA_OPS as O,
+  IOLETA_PARAMS,
+  refreshIoletaPlan,
+  ioletaTarget,
+  ioletaCore,
+  ioletaBuyBonus,
+  ioletaCanLevel,
   ioletaSearchTargets,
 } from '../../server/match/botIoletaPolicy.js';
 import { makeMatch, give, legalTileFor, checkInvariants } from './harness.js';
@@ -12,22 +16,23 @@ import { makeMatch, give, legalTileFor, checkInvariants } from './harness.js';
 const L1 = [O.hibiscus, O.podenco, O.jump, O.matterhorn, O.gummy];
 
 for (const disabled of ['deputShip', 'steadShip', 'preciShip']) {
-  test(`ioleta: disabled ${disabled} removes its targets and selects an obtainable fallback`, t => {
+  test(`ioleta: disabled ${disabled} removes its targets and selects an obtainable fallback`, (t) => {
     const { m, ps } = setup(t);
     m.disabledBonds = [disabled];
     const plan = refreshIoletaPlan(m, ps);
     assert.equal(plan.framework, 'fallback');
     assert.equal(plan.goals[disabled], undefined);
-    assert.ok(!plan.targets.some(target => target.bond === disabled));
+    assert.ok(!plan.targets.some((target) => target.bond === disabled));
     assert.ok(['arcaneShip', 'swiftShip'].includes(plan.fallback));
-    assert.ok(!ioletaSearchTargets(m, ps).some(target => target.bond === disabled));
+    assert.ok(!ioletaSearchTargets(m, ps).some((target) => target.bond === disabled));
   });
 }
 
 function setup(t, { seed = 11, naturalBans = false } = {}) {
   const h = makeMatch({ mode: 'solo', difficulty: 'HARD', seed, fake: true }).start().toPrep();
   t.after(() => h.m.dispose());
-  const m = h.m, ps = m.order[0];
+  const m = h.m,
+    ps = m.order[0];
   // Most scenarios isolate decisions with all operators available; naturalBans
   // preserves the real seed's disabled bonds and public stock for regressions.
   if (!naturalBans) {
@@ -47,7 +52,6 @@ function add(m, ps, base, { elite = false, board = false } = {}) {
   if (board) assert.ok(tile, `no tile for ${id}`);
   return give(m, ps, id, board ? 'board' : 'hand', tile);
 }
-
 
 test('ioleta Ioleta: primary targets five L1 elites, two L2 elites, and single Indigo/Bough', (t) => {
   const { m, ps } = setup(t);
@@ -99,7 +103,10 @@ test('ioleta Ioleta: public bans and exhausted pool remove dead searches; shown 
   add(m, ps, O.jump);
   ps.shop.slots = [{ kind: 'chess', id: O.jump, sold: false, basePrice: 2 }, null, null, null];
   refreshIoletaPlan(m, ps);
-  assert.ok(ioletaSearchTargets(m, ps).some((target) => target.base === O.jump), 'visible third copy can overdraw stock');
+  assert.ok(
+    ioletaSearchTargets(m, ps).some((target) => target.base === O.jump),
+    'visible third copy can overdraw stock',
+  );
   m.pool.entries.get(O.hibiscus).left = old;
   checkInvariants(m);
 });

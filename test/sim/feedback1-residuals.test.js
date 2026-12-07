@@ -13,13 +13,20 @@ import { holdsUndying } from '../../server/sim/content/items/battle.js';
 
 const DATA = getData({ log: { warn() {}, error() {}, info() {} } });
 
-test('余 S2: a 守墓石像 in its statue form (自缚) stays put; in its ground form it is teleported onto 余\'s tile', () => {
+test("余 S2: a 守墓石像 in its statue form (自缚) stays put; in its ground form it is teleported onto 余's tile", () => {
   for (const statue of [true, false]) {
     const h = makeBattle({
-      stageId: 'flat', autoFinish: false, timeLimit: 120,
+      stageId: 'flat',
+      autoFinish: false,
+      timeLimit: 120,
       units: [{ chessId: 'chess_char_6_03_a', row: 10, col: 5, dir: 'RIGHT', skillIndex: 1 }],
       enemies: [
-        { key: 'enemy_1172_dugago', time: 0, pos: [11, 6], route: { motion: 'WALK', start: [11, 6], end: [11, 6], steps: [{ t: 'wait', s: 99999 }] } },
+        {
+          key: 'enemy_1172_dugago',
+          time: 0,
+          pos: [11, 6],
+          route: { motion: 'WALK', start: [11, 6], end: [11, 6], steps: [{ t: 'wait', s: 99999 }] },
+        },
         // a walker 余 blocks: S2 (her default trigger) fires once she is blocking
         { key: 'enemy_1000_gopro', time: 2, route: { motion: 'WALK', start: [10, 9], end: [10, 2], checkpoints: [] } },
       ],
@@ -34,14 +41,27 @@ test('余 S2: a 守墓石像 in its statue form (自缚) stays put; in its groun
     } else assert.ok(!st.s.flags.selfBound, 'the ground form is not 自缚');
     h.step(1);
     let cast = null;
-    h.b.on('skillStart', (c) => { if (c.unit === yu && cast == null) cast = h.b.time; });
-    h.b.on('tick', () => { if (cast == null && yu.skill && !yu.skill.active) yu.skill.sp = yu.skill.spCost; st.hp = st.s.maxHp; });
-    const x0 = st.x, y0 = st.y;
-    assert.ok(h.runUntil(() => cast != null, 12), 'S2 fires');
+    h.b.on('skillStart', (c) => {
+      if (c.unit === yu && cast == null) cast = h.b.time;
+    });
+    h.b.on('tick', () => {
+      if (cast == null && yu.skill && !yu.skill.active) yu.skill.sp = yu.skill.spCost;
+      st.hp = st.s.maxHp;
+    });
+    const x0 = st.x,
+      y0 = st.y;
+    assert.ok(
+      h.runUntil(() => cast != null, 12),
+      'S2 fires',
+    );
     h.step(3);
     const moved = Math.hypot(st.x - x0, st.y - y0);
     if (statue) assert.ok(moved < 1e-9, `the statue stays (moved ${moved.toFixed(2)})`);
-    else assert.ok(Math.abs(st.x - yu.tileC) < 1e-9 && Math.abs(st.y - yu.tileR) < 1e-9, `teleported onto 余 (at ${st.x}, ${st.y})`);
+    else
+      assert.ok(
+        Math.abs(st.x - yu.tileC) < 1e-9 && Math.abs(st.y - yu.tileR) < 1e-9,
+        `teleported onto 余 (at ${st.x}, ${st.y})`,
+      );
     assert.equal(h.b.errorCount, 0);
     checkInvariants(h.b);
   }
@@ -51,11 +71,17 @@ test('信仰搅拌机 S2: a lethal hit with fewer than 30 bullets left is still 
   const id = 'chess_char_4_01_a';
   const cost = DATA.chess[id].skills[1].bb.ammo_cost;
   assert.equal(cost, 30, 'the data cost');
-  for (const [left, after] of [[12, 0], [40, 40 - cost], [cost, 0]]) {
+  for (const [left, after] of [
+    [12, 0],
+    [40, 40 - cost],
+    [cost, 0],
+  ]) {
     const h = makeBattle({
       defs: { enemies: { e_hit: enemyRec({ key: 'e_hit', hp: 1e8, atk: 0, speed: 0 }) } },
-      units: [{ chessId: id, row: 9, col: 5, skillIndex: 1 }], enemies: [{ key: 'e_hit', pos: [9, 8] }],
-      timeLimit: 60, autoFinish: false,
+      units: [{ chessId: id, row: 9, col: 5, skillIndex: 1 }],
+      enemies: [{ key: 'e_hit', pos: [9, 8] }],
+      timeLimit: 60,
+      autoFinish: false,
     });
     h.step(2);
     const u = h.unit(id);
@@ -73,25 +99,27 @@ test('信仰搅拌机 S2: a lethal hit with fewer than 30 bullets left is still 
   }
 });
 
-test('信仰搅拌机 S2 steps aside while she holds 不死 (坚固维式重锤\'s window): the hammer takes the lethal hit, no bullet spent', () => {
+test("信仰搅拌机 S2 steps aside while she holds 不死 (坚固维式重锤's window): the hammer takes the lethal hit, no bullet spent", () => {
   const id = 'chess_char_4_01_a';
   const h = makeBattle({
     defs: { enemies: { e_hit: enemyRec({ key: 'e_hit', hp: 1e8, atk: 0, speed: 0 }) } },
-    units: [{ chessId: id, row: 9, col: 5, skillIndex: 1, items: ['chess_item_3_09_e_a'] }], enemies: [{ key: 'e_hit', pos: [9, 8] }],
-    timeLimit: 60, autoFinish: false,
+    units: [{ chessId: id, row: 9, col: 5, skillIndex: 1, items: ['chess_item_3_09_e_a'] }],
+    enemies: [{ key: 'e_hit', pos: [9, 8] }],
+    timeLimit: 60,
+    autoFinish: false,
   });
   h.step(2);
   const u = h.unit(id);
   const foe = h.b.enemies[0];
   const lethal = () => h.b.dealDamage(foe, u, { amount: u.s.maxHp * 10, type: 'true', tags: ['test'] });
-  lethal();                                            // before the skill: the hammer's lock starts (8 s of 不死)
+  lethal(); // before the skill: the hammer's lock starts (8 s of 不死)
   assert.ok(u.alive && holdsUndying(h.b, u), 'the hammer holds her');
   assert.ok(u.skill.activate('test', { free: true }), 'S2 on');
   const ammo = u.skill.ammoLeft;
   lethal();
   assert.ok(u.alive, 'still standing (不死)');
   assert.equal(u.skill.ammoLeft, ammo, 'no bullet spent while she holds 不死');
-  h.run(8.2);                                          // the window is over: S2 guards again
+  h.run(8.2); // the window is over: S2 guards again
   assert.ok(u.skill.active);
   lethal();
   assert.ok(u.alive, 'S2 blocks it');
@@ -103,17 +131,19 @@ test('信仰搅拌机 S2 guards again in a new deployment although the old 不�
   const id = 'chess_char_4_01_a';
   const h = makeBattle({
     defs: { enemies: { e_hit: enemyRec({ key: 'e_hit', hp: 1e8, atk: 0, speed: 0 }) } },
-    units: [{ chessId: id, row: 9, col: 5, skillIndex: 1, items: ['chess_item_3_09_e_a'] }], enemies: [{ key: 'e_hit', pos: [9, 8] }],
-    timeLimit: 60, autoFinish: false,
+    units: [{ chessId: id, row: 9, col: 5, skillIndex: 1, items: ['chess_item_3_09_e_a'] }],
+    enemies: [{ key: 'e_hit', pos: [9, 8] }],
+    timeLimit: 60,
+    autoFinish: false,
   });
   h.step(2);
   const u = h.unit(id);
   const foe = h.b.enemies[0];
   const lethal = () => h.b.dealDamage(foe, u, { amount: u.s.maxHp * 10, type: 'true', tags: ['test'] });
   lethal();
-  assert.ok(holdsUndying(h.b, u), 'the hammer\'s window runs');
+  assert.ok(holdsUndying(h.b, u), "the hammer's window runs");
   h.run(1);
-  h.b.retreat(u, { reason: 'raid' });                 // a 突袭-style retreat + redeploy 3 s into the window
+  h.b.retreat(u, { reason: 'raid' }); // a 突袭-style retreat + redeploy 3 s into the window
   assert.ok(h.b.redeploy(u, { free: true, tile: [9, 6] }), 'redeployed');
   assert.ok(!holdsUndying(h.b, u), 'the window ended with its deployment');
   assert.ok(u.skill.activate('test', { free: true }), 'S2 on');

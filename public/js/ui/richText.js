@@ -65,7 +65,13 @@ export function parseRichText(src) {
     const term = stack.some((t) => t.term);
     const prev = out[out.length - 1];
     // merge with the previous segment when styles are identical
-    if (prev && !prev.br && prev.term === term && prev.cls.length === cls.length && prev.cls.every((c, i) => c === cls[i])) {
+    if (
+      prev &&
+      !prev.br &&
+      prev.term === term &&
+      prev.cls.length === cls.length &&
+      prev.cls.every((c, i) => c === cls[i])
+    ) {
       prev.text += buf;
     } else {
       out.push({ text: buf, cls, term });
@@ -113,7 +119,9 @@ export function parseRichText(src) {
  * @returns {string}
  */
 export function richTextPlain(src) {
-  return parseRichText(src).map((seg) => (seg.br ? '\n' : seg.text)).join('');
+  return parseRichText(src)
+    .map((seg) => (seg.br ? '\n' : seg.text))
+    .join('');
 }
 
 /**

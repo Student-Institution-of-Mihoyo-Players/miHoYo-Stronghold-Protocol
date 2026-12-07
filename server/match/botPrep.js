@@ -1,15 +1,31 @@
 // Shared prep orchestration. Actions own policy and validated PlayerState mutations;
 // this module owns their order and yield boundaries. No match state lives in the factory.
 
-const REQUIRED = Object.freeze(['takeOffers', 'sellJunk', 'buyLoopSteps', 'levelUp', 'planSpendSteps', 'spendDown',
-  'maybeFreeze', 'arrangeSteps', 'equipItems', 'applyPlanSteps', 'resolveTemp', 'hasHandRoom', 'freeHandSlot',
-  'rememberOwned', 'ready']);
+const REQUIRED = Object.freeze([
+  'takeOffers',
+  'sellJunk',
+  'buyLoopSteps',
+  'levelUp',
+  'planSpendSteps',
+  'spendDown',
+  'maybeFreeze',
+  'arrangeSteps',
+  'equipItems',
+  'applyPlanSteps',
+  'resolveTemp',
+  'hasHandRoom',
+  'freeHandSlot',
+  'rememberOwned',
+  'ready',
+]);
 
 /** Construct synchronous prep hooks from explicit actions, preserving the legacy scheduler contract. */
 export function createPrepSteps(actions, { maxRefreshes, arrangeBeforeLevel = false }) {
   if (!Number.isInteger(maxRefreshes) || maxRefreshes < 0) throw new TypeError('Invalid refresh limit');
-  for (const key of REQUIRED) if (typeof actions?.[key] !== 'function') throw new TypeError(`Missing prep action: ${key}`);
-  for (const key of Object.keys(actions)) if (!REQUIRED.includes(key)) throw new TypeError(`Unknown prep action: ${key}`);
+  for (const key of REQUIRED)
+    if (typeof actions?.[key] !== 'function') throw new TypeError(`Missing prep action: ${key}`);
+  for (const key of Object.keys(actions))
+    if (!REQUIRED.includes(key)) throw new TypeError(`Unknown prep action: ${key}`);
   const ops = Object.freeze({ ...actions });
   return Object.freeze({
     *prepBegin(m, ps, { delegate = false, pooled = false } = {}) {

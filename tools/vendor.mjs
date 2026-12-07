@@ -26,7 +26,10 @@ export function rewriteBare(src, map) {
   let res = src;
   for (const [bare, rel] of Object.entries(map)) {
     const esc = bare.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-    res = res.replace(new RegExp(`(\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s*)(["'])${esc}\\2`, 'g'), (_, pre, q) => `${pre}${q}${rel}${q}`);
+    res = res.replace(
+      new RegExp(`(\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s*)(["'])${esc}\\2`, 'g'),
+      (_, pre, q) => `${pre}${q}${rel}${q}`,
+    );
   }
   return res;
 }
@@ -49,8 +52,12 @@ export function vendor({ log = console.log, warn = console.warn } = {}) {
   const done = [];
   for (const [src, dst, optional] of VENDOR_FILES) {
     const from = join(root, src);
-    if (optional && !existsSync(from)) { warn(`vendor: ${dst} skipped (${src} not installed; the 3D board falls back to 2D)`); continue; }
-    if (VENDOR_REWRITES[dst]) writeFileSync(join(out, dst), rewriteBare(readFileSync(from, 'utf8'), VENDOR_REWRITES[dst]));
+    if (optional && !existsSync(from)) {
+      warn(`vendor: ${dst} skipped (${src} not installed; the 3D board falls back to 2D)`);
+      continue;
+    }
+    if (VENDOR_REWRITES[dst])
+      writeFileSync(join(out, dst), rewriteBare(readFileSync(from, 'utf8'), VENDOR_REWRITES[dst]));
     else copyFileSync(from, join(out, dst));
     done.push(dst);
     log('vendor:', dst);

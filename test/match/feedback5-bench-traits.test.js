@@ -27,8 +27,15 @@ const SILENCE_B = 'chess_char_2_02_b';
 const SWIRE = 'chess_char_3_03_a'; // 诗怀雅 (Ⅲ, 远见)
 const FILLER = 'chess_char_1_01_a';
 /** distinct fillers for a full 整备区: no 叙拉古 / 远见, no prep-side 特质 (one copy each, so nothing merges) */
-const FILLERS = [1, 2].flatMap((t) => chessOfTier(t, (c) => !c.bonds.includes('siracusaShip') && !c.bonds.includes('visiShip')
-  && (c.garrisonIds || []).every((g) => DATA.garrisons[g].eventType === 'IN_BATTLE')));
+const FILLERS = [1, 2].flatMap((t) =>
+  chessOfTier(
+    t,
+    (c) =>
+      !c.bonds.includes('siracusaShip') &&
+      !c.bonds.includes('visiShip') &&
+      (c.garrisonIds || []).every((g) => DATA.garrisons[g].eventType === 'IN_BATTLE'),
+  ),
+);
 const LAP_KEY = 'garrison:SERVER_GAIN_BOND_LAYER_BY_REFRESH_CNT';
 const SIL_KEY = 'garrison:SERVER_ADD_BOND_CHESS_ALL';
 
@@ -37,7 +44,8 @@ function setup({ mode = 'solo', bots = 0, round = 1, pid = 'p_0', seed = 70 } = 
   h.toPrep(round);
   const m = h.m;
   const ps = h.ps(pid);
-  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
+  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)])
+    if (p.kind === 'chess') ps.returnCopies(p);
   ps.board.clear();
   ps.hand.fill(null);
   ps.temp.fill(null);
@@ -70,8 +78,15 @@ function setup({ mode = 'solo', bots = 0, round = 1, pid = 'p_0', seed = 70 } = 
     assert.deepEqual(m.handle(pid, { t: 'g.buy', slot: 0 }), OK, `buy ${id}`);
     return ps.allChess().find((p) => !before.has(p.uid));
   };
-  const fillHand = () => { let i = 0; while (ps.hand.some((x) => x == null)) give(m, ps, FILLERS[i++], 'hand'); };
-  const nextRound = () => { ps.ready = false; h.toPrep(m.round + 1); ps.funds = 50; };
+  const fillHand = () => {
+    let i = 0;
+    while (ps.hand.some((x) => x == null)) give(m, ps, FILLERS[i++], 'hand');
+  };
+  const nextRound = () => {
+    ps.ready = false;
+    h.toPrep(m.round + 1);
+    ps.funds = 50;
+  };
   const siracusa = () => ({ active: !!ps.bonds.siracusaShip?.active, count: ps.bonds.siracusaShip?.count ?? 0 });
   return { h, m, ps, got, refresh, deploy, place, buy, fillHand, nextRound, siracusa };
 }
@@ -88,11 +103,23 @@ test('official data: a 进入休整期时 / 休整期结束时 / 刷新时 特�
     } else if (!/^身前一格干员若为/.test(g.desc)) {
       // the rest: deployed only (character_target_inboard), or a row condition that only a deployed operator can meet;
       // the two copy traits (白面鸮 / 塞雷娅 "身前一格…") read the tile in front and are positional by nature
-      assert.ok(key === 'character_target_inboard' || key === 'character_same_row', `${g.garrisonId}: ${key} — ${g.desc}`);
+      assert.ok(
+        key === 'character_target_inboard' || key === 'character_same_row',
+        `${g.garrisonId}: ${key} — ${g.desc}`,
+      );
     }
   }
   // 拉普兰德 123, 调香师 81, 波登可 102, 琳琅诗怀雅 98 (若已激活【炎】/【投资人】) — normal and elite records
-  assert.deepEqual(bench.sort(), ['garrison_102_a', 'garrison_102_b', 'garrison_123_a', 'garrison_123_b', 'garrison_81_a', 'garrison_81_b', 'garrison_98_a', 'garrison_98_b']);
+  assert.deepEqual(bench.sort(), [
+    'garrison_102_a',
+    'garrison_102_b',
+    'garrison_123_a',
+    'garrison_123_b',
+    'garrison_81_a',
+    'garrison_81_b',
+    'garrison_98_a',
+    'garrison_98_b',
+  ]);
   for (const id of ['garrison_80_a', 'garrison_80_b']) {
     const g = DATA.garrisons[id];
     assert.equal(g.bbStr.conditionkey, 'character_target_inboard', `${id} (赫默): deployed only`);
@@ -107,12 +134,22 @@ test('拉普兰德 in the 整备区 with 3 different 叙拉古 deployed: +4 on h
     plain: () => {},
     'hand full (10/10)': (s) => s.fillHand(),
     'shop frozen': (s) => assert.deepEqual(s.m.handle('p_0', { t: 'g.freeze' }), OK),
-    'a free refresh': (s) => { s.ps.shop.freeRefreshes = 1; },
-    'a reward offer pending': (s) => { s.ps.offers.push({ source: 'merge', kind: 'chess', ids: [FILLER], tier: 2 }); },
-    'a reconnect': (s) => { s.m.onDisconnect('p_0'); s.m.onReconnect('p_0'); },
+    'a free refresh': (s) => {
+      s.ps.shop.freeRefreshes = 1;
+    },
+    'a reward offer pending': (s) => {
+      s.ps.offers.push({ source: 'merge', kind: 'chess', ids: [FILLER], tier: 2 });
+    },
+    'a reconnect': (s) => {
+      s.m.onDisconnect('p_0');
+      s.m.onReconnect('p_0');
+    },
   };
   for (const [name, before] of Object.entries(cases)) {
-    for (const [id, n] of [[LAP, 4], [LAP_B, 8]]) {
+    for (const [id, n] of [
+      [LAP, 4],
+      [LAP_B, 8],
+    ]) {
       const s = setup();
       for (const x of [PROVENCE, TEXAS, SIYE]) s.deploy(x);
       give(s.m, s.ps, id, 'hand');
@@ -177,7 +214,7 @@ test('拉普兰德 in the 临时整备区: no layers there; once she is in the �
   s.m.dispose();
 });
 
-test('拉普兰德 bought after the round\'s first refresh, and a free refresh from 普罗旺斯: both stack (each copy counts its own refreshes)', () => {
+test("拉普兰德 bought after the round's first refresh, and a free refresh from 普罗旺斯: both stack (each copy counts its own refreshes)", () => {
   const s = setup();
   s.deploy(TEXAS);
   s.deploy(SIYE);
@@ -196,12 +233,18 @@ test('拉普兰德 bought after the round\'s first refresh, and a free refresh f
 
 test('赫默: +2 / +4 at the round start only when deployed; in the 整备区 nothing even with 远见 active (character_target_inboard)', () => {
   for (const [id, where, partner, n] of [
-    [SILENCE, 'board', 'hand', 2], [SILENCE, 'board', 'board', 2], [SILENCE_B, 'board', 'hand', 4],
-    [SILENCE, 'hand', 'board', 0], [SILENCE, 'hand', 'hand', 0], [SILENCE_B, 'hand', 'board', 0],
+    [SILENCE, 'board', 'hand', 2],
+    [SILENCE, 'board', 'board', 2],
+    [SILENCE_B, 'board', 'hand', 4],
+    [SILENCE, 'hand', 'board', 0],
+    [SILENCE, 'hand', 'hand', 0],
+    [SILENCE_B, 'hand', 'board', 0],
   ]) {
     const s = setup();
-    if (where === 'board') s.deploy(id); else give(s.m, s.ps, id, 'hand');
-    if (partner === 'board') s.deploy(SWIRE); else give(s.m, s.ps, SWIRE, 'hand');
+    if (where === 'board') s.deploy(id);
+    else give(s.m, s.ps, id, 'hand');
+    if (partner === 'board') s.deploy(SWIRE);
+    else give(s.m, s.ps, SWIRE, 'hand');
     assert.ok(s.ps.bonds.visiShip.active, '远见 counts the 整备区: active');
     s.nextRound();
     assert.equal(s.got.sil, n, `${id} ${where}, partner ${partner}`);

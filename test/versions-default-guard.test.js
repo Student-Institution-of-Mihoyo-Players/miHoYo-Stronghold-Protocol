@@ -26,12 +26,29 @@ import { TestClient } from './helpers/wsClient.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'versions-default-guard.json');
 const UPDATE = process.env.SP_UPDATE_GUARD === '1';
-const HOW = 'an intended change of the default version must regenerate test/fixtures/versions-default-guard.json with '
-  + 'SP_UPDATE_GUARD=1 node --test test/versions-default-guard.test.js and give the reason in the commit';
+const HOW =
+  'an intended change of the default version must regenerate test/fixtures/versions-default-guard.json with ' +
+  'SP_UPDATE_GUARD=1 node --test test/versions-default-guard.test.js and give the reason in the commit';
 
 /** The gameplay data files of the default version (gameplayDataFiles: data/*.json without the presentation files). */
-const GAMEPLAY = ['backups', 'bands', 'bonds', 'bosses', 'chess', 'choices', 'config', 'effects', 'enemies', 'factions',
-  'garrisons', 'items', 'stages', 'tokens', 'tuning', 'waves'];
+const GAMEPLAY = [
+  'backups',
+  'bands',
+  'bonds',
+  'bosses',
+  'chess',
+  'choices',
+  'config',
+  'effects',
+  'enemies',
+  'factions',
+  'garrisons',
+  'items',
+  'stages',
+  'tokens',
+  'tuning',
+  'waves',
+];
 
 const VERSION_ENV = ['SP_VERSIONS', 'SP_VERSION_DEFAULT', 'SP_MAX_VERSION_HOSTS'];
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -95,14 +112,19 @@ function normaliseVersions(welcome) {
     assert.match(v.cs, HEX64, v.id);
     assert.equal(seen.has(v.cs), false, `duplicate cs ${v.id}`);
     seen.add(v.cs);
-    if (v.id === 'act2autochess') assert.equal(v.cs, welcome.content?.vanilla, 'the default entry cs is the vanilla cs');
+    if (v.id === 'act2autochess')
+      assert.equal(v.cs, welcome.content?.vanilla, 'the default entry cs is the vanilla cs');
     else assert.notEqual(v.cs, welcome.content?.vanilla, v.id);
     return { ...v, cs: v.id === 'act2autochess' ? '<vanilla cs>' : `<cs:${v.id}>` };
   });
 }
 
 const KAT = {
-  cs: contentHashOf({ app: '0.0.0-kat', sim: 'aa'.repeat(32), data: { chess: 'bb'.repeat(32), config: 'cc'.repeat(32) } }),
+  cs: contentHashOf({
+    app: '0.0.0-kat',
+    sim: 'aa'.repeat(32),
+    data: { chess: 'bb'.repeat(32), config: 'cc'.repeat(32) },
+  }),
   sim: simHashOf({ 'shared/a.js': '1'.repeat(64), 'sim/b.js': '2'.repeat(64) }),
 };
 
@@ -122,12 +144,26 @@ if (UPDATE) {
 
   test('G2: the default config has no version and cs reads exactly the gameplay files', () => {
     const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'config.json'), 'utf8'));
-    assert.equal(Object.hasOwn(config, 'version'), false, 'data/config.json never carries `version` (non-default builds only)');
+    assert.equal(
+      Object.hasOwn(config, 'version'),
+      false,
+      'data/config.json never carries `version` (non-default builds only)',
+    );
     const listed = gameplayDataFiles(path.join(ROOT, 'data'));
-    assert.deepEqual(listed.map((f) => f.name), GAMEPLAY);
-    assert.ok(listed.every((f) => !f.abs.includes(`${path.sep}versions${path.sep}`)), 'nothing under data/versions/');
-    const content = computeVanillaContent({ simDir: path.join(ROOT, 'server', 'sim'), sharedDir: path.join(ROOT, 'shared'),
-      dataDir: path.join(ROOT, 'data'), shim: DATA_SHIM_JS });
+    assert.deepEqual(
+      listed.map((f) => f.name),
+      GAMEPLAY,
+    );
+    assert.ok(
+      listed.every((f) => !f.abs.includes(`${path.sep}versions${path.sep}`)),
+      'nothing under data/versions/',
+    );
+    const content = computeVanillaContent({
+      simDir: path.join(ROOT, 'server', 'sim'),
+      sharedDir: path.join(ROOT, 'shared'),
+      dataDir: path.join(ROOT, 'data'),
+      shim: DATA_SHIM_JS,
+    });
     assert.deepEqual(Object.keys(content.data), GAMEPLAY);
   });
 

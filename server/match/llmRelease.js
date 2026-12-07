@@ -43,7 +43,9 @@ export const LLM_RELEASE_EXCLUDE = Object.freeze([
 /** @param {string} rel repository-relative path */
 export function isLlmReleasePath(rel) {
   const p = String(rel).split('\\').join('/');
-  return LLM_RELEASE_EXCLUDE.some((item) => (item.endsWith('/') ? p.startsWith(item) || p === item.slice(0, -1) : p === item));
+  return LLM_RELEASE_EXCLUDE.some((item) =>
+    item.endsWith('/') ? p.startsWith(item) || p === item.slice(0, -1) : p === item,
+  );
 }
 
 /**

@@ -37,8 +37,28 @@
 import { TestMark } from '../ui/testConsole.js';
 import { ResumeMatchButton } from '../ui/resumeMatch.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
-import { DIFFICULTIES, DIFFICULTY_NAMES, DIFFICULTY_COLORS, ROOM_CODE_LEN, MAX_SEATS, MAX_SPECTATORS, modeIdFor, ERR } from '../../../shared/constants.js';
-import { html, confirmDialog, Button, Icon, MicroLabel, Modal, PingPill, Spinner, DifficultyIcon, TextField } from '../ui/components.js';
+import {
+  DIFFICULTIES,
+  DIFFICULTY_NAMES,
+  DIFFICULTY_COLORS,
+  ROOM_CODE_LEN,
+  MAX_SEATS,
+  MAX_SPECTATORS,
+  modeIdFor,
+  ERR,
+} from '../../../shared/constants.js';
+import {
+  html,
+  confirmDialog,
+  Button,
+  Icon,
+  MicroLabel,
+  Modal,
+  PingPill,
+  Spinner,
+  DifficultyIcon,
+  TextField,
+} from '../ui/components.js';
 import { Sprite, Img } from '../ui/gameComponents.js';
 import { uiUrl, medalIconUrl } from '../ui/assetUrls.js';
 import { peekStatsRecords, trophyMedalOf, aggregateStats, recordsOfSeason } from '../ui/stats.js';
@@ -66,21 +86,56 @@ import { scriptOf } from '../../../shared/i18nPacks.js';
 import { NoticesButton } from '../ui/notices.js';
 import { VersionSwitch } from '../ui/versionPicker.js';
 import { contentSet, retryContentSet } from '../content.js';
-import { DEFAULT_VERSION, lobbyVersion, offeredDifficulties, fallbackDifficulty, ladderModes, ladderPick, seasonOf, soloTimedOf, soloTimeMsgid, versionLabel } from '../versions.js';
+import {
+  DEFAULT_VERSION,
+  lobbyVersion,
+  offeredDifficulties,
+  fallbackDifficulty,
+  ladderModes,
+  ladderPick,
+  seasonOf,
+  soloTimedOf,
+  soloTimeMsgid,
+  versionLabel,
+} from '../versions.js';
 
 /** Official mode texts (activity_table act2autochess.modeDataDict), fallback when config.json is absent. */
 export const MODE_TEXT = {
   single: {
     FUNNY: { code: 'AC-1', desc: N_('时长较短的模拟训练'), effects: [N_('可以快速完成作战'), N_('常规奖励')] },
-    NORMAL: { code: 'AC-2', desc: N_('敌方攻击强度较高的模拟训练'), effects: [N_('可使用盟约数增加'), N_('大幅增加奖励')] },
-    HARD: { code: 'AC-3', desc: N_('敌方攻击强度极高的模拟训练'), effects: [N_('作战环境困难'), N_('出现更加危险的敌人')] },
-    ABYSS: { code: 'AC-4', desc: N_('敌方攻击强度到达极限的模拟训练'), effects: [N_('作战环境无比困难'), N_('出现极度危险的敌人')] },
+    NORMAL: {
+      code: 'AC-2',
+      desc: N_('敌方攻击强度较高的模拟训练'),
+      effects: [N_('可使用盟约数增加'), N_('大幅增加奖励')],
+    },
+    HARD: {
+      code: 'AC-3',
+      desc: N_('敌方攻击强度极高的模拟训练'),
+      effects: [N_('作战环境困难'), N_('出现更加危险的敌人')],
+    },
+    ABYSS: {
+      code: 'AC-4',
+      desc: N_('敌方攻击强度到达极限的模拟训练'),
+      effects: [N_('作战环境无比困难'), N_('出现极度危险的敌人')],
+    },
   },
   multi: {
     FUNNY: { code: 'AC-1', desc: N_('敌方攻击强度较低的模拟训练'), effects: [N_('作战环境较为温和'), N_('常规奖励')] },
-    NORMAL: { code: 'AC-2', desc: N_('敌方攻击强度较高的模拟训练'), effects: [N_('可使用盟约数增加'), N_('大幅增加奖励')] },
-    HARD: { code: 'AC-3', desc: N_('敌方攻击强度极高的模拟训练'), effects: [N_('作战环境困难'), N_('出现更加危险的敌人')] },
-    ABYSS: { code: 'AC-4', desc: N_('敌方攻击强度到达极限的模拟训练'), effects: [N_('作战环境无比困难'), N_('出现极度危险的敌人')] },
+    NORMAL: {
+      code: 'AC-2',
+      desc: N_('敌方攻击强度较高的模拟训练'),
+      effects: [N_('可使用盟约数增加'), N_('大幅增加奖励')],
+    },
+    HARD: {
+      code: 'AC-3',
+      desc: N_('敌方攻击强度极高的模拟训练'),
+      effects: [N_('作战环境困难'), N_('出现更加危险的敌人')],
+    },
+    ABYSS: {
+      code: 'AC-4',
+      desc: N_('敌方攻击强度到达极限的模拟训练'),
+      effects: [N_('作战环境无比困难'), N_('出现极度危险的敌人')],
+    },
   },
 };
 
@@ -111,7 +166,10 @@ export function stageLabel(id) {
 export function stageNote(stages) {
   if (Array.isArray(stages)) {
     const ids = stages.filter((s) => typeof s === 'string' && s);
-    if (ids.length === 1) { const name = stageLabel(ids[0]); return name ? t('战场固定为 {name}', { name }) : t('战场固定'); }
+    if (ids.length === 1) {
+      const name = stageLabel(ids[0]);
+      return name ? t('战场固定为 {name}', { name }) : t('战场固定');
+    }
     return ids.length > 1 ? t('战场随机（共{n}张）', { n: ids.length }) : '';
   }
   return Number.isInteger(stages) && stages > 1 ? t('战场随机（共{stages}张）', { stages }) : '';
@@ -119,14 +177,22 @@ export function stageNote(stages) {
 
 const MODE_CARDS = [
   {
-    id: 'solo', name: N_('独立模拟'), en: 'SOLO SIMULATION', icon: 'user',
+    id: 'solo',
+    name: N_('独立模拟'),
+    en: 'SOLO SIMULATION',
+    icon: 'user',
     desc: N_('独自调配资金与干员，以自己的节奏完成整场模拟。'),
     points: [N_('1 名博士'), N_('休整期与机变阶段不限时')],
   },
   {
-    id: 'coop', name: N_('同盟模拟'), en: 'ALLIANCE SIMULATION', icon: 'users',
-    desc: N_('与至多 {n} 名博士组成同盟，共享干员池，联防协作抵御敌潮。'), params: { n: MAX_SEATS - 1 },
-    points: [N_('1–{n} 名博士 · 可由 AI 队友补位'), N_('联防阶段 · 最终攻势合并生命值')], pointParams: { n: MAX_SEATS },
+    id: 'coop',
+    name: N_('同盟模拟'),
+    en: 'ALLIANCE SIMULATION',
+    icon: 'users',
+    desc: N_('与至多 {n} 名博士组成同盟，共享干员池，联防协作抵御敌潮。'),
+    params: { n: MAX_SEATS - 1 },
+    points: [N_('1–{n} 名博士 · 可由 AI 队友补位'), N_('联防阶段 · 最终攻势合并生命值')],
+    pointParams: { n: MAX_SEATS },
     // the hub's line above the entry on a short screen, where the whole line is wider than the entry (§35.51)
     pointShort: N_('1–{n} 名博士'),
   },
@@ -139,7 +205,11 @@ const MODE_CARDS = [
  * @returns {{ code: string, desc: string, effects: string[], rounds: number, hidden: boolean, stageNote: string }}
  */
 export function difficultyInfo(roomMode, difficulty) {
-  const fallback = MODE_TEXT[roomMode === 'solo' ? 'single' : 'multi'][difficulty] || { code: '', desc: '', effects: [] };
+  const fallback = MODE_TEXT[roomMode === 'solo' ? 'single' : 'multi'][difficulty] || {
+    code: '',
+    desc: '',
+    effects: [],
+  };
   // modeIdFor() lower-cases the difficulty: never call it with a value the server did not validate.
   const m = DIFFICULTIES.includes(difficulty) ? getMode(modeIdFor(roomMode, difficulty)) : null;
   const effects = Array.isArray(m?.effectDescList)
@@ -172,13 +242,20 @@ export function modeInfo(modeId) {
   return {
     ...base,
     name: typeof m.name === 'string' ? m.name : modeId,
-    color: typeof m.color === 'string' && /^#?[0-9a-f]{6}$/i.test(m.color) ? (m.color.startsWith('#') ? m.color : `#${m.color}`) : DIFFICULTY_COLORS[difficulty],
+    color:
+      typeof m.color === 'string' && /^#?[0-9a-f]{6}$/i.test(m.color)
+        ? m.color.startsWith('#')
+          ? m.color
+          : `#${m.color}`
+        : DIFFICULTY_COLORS[difficulty],
     difficulty,
     code: typeof m.code === 'string' ? m.code : '',
     // its own text (规程等级5 追加更多盟约, 9 追加更多敌人 …), else the difficulty's general one — never another mode's own,
     // which names that mode's unlocks (险境模拟: 「解锁时可开放至【规程等级3】」)
     desc: typeof m.desc === 'string' && m.desc ? m.desc : t(MODE_TEXT.multi[difficulty]?.desc || ''),
-    effects: Array.isArray(m.effectDescList) ? m.effectDescList.map((e) => String(e).replace(/^[·•・･\s]+/, '')).filter(Boolean) : [],
+    effects: Array.isArray(m.effectDescList)
+      ? m.effectDescList.map((e) => String(e).replace(/^[·•・･\s]+/, '')).filter(Boolean)
+      : [],
     rounds: Number.isFinite(m.lastRound) ? m.lastRound : base.rounds,
     hidden: Number.isFinite(m.hiddenRound),
     stageNote: stageNote(Array.isArray(m.stages) ? m.stages : []),
@@ -197,7 +274,10 @@ export function normalizeCode(v) {
   let s = String(v ?? '');
   const m = s.match(/[?&]room=([A-Za-z0-9]+)/);
   if (m) s = m[1];
-  return s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, ROOM_CODE_LEN);
+  return s
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, ROOM_CODE_LEN);
 }
 
 /**
@@ -243,16 +323,22 @@ export function rememberRoom(code, test = false) {
   if (!CODE_RE.test(code)) return;
   const recent = [code, ...recentRooms().filter((c) => c !== code)].slice(0, 4);
   const marks = loadPref('recentTestRooms', []);
-  savePref('recentTestRooms', recent.filter(c => c === code ? test : Array.isArray(marks) && marks.includes(c)));
+  savePref(
+    'recentTestRooms',
+    recent.filter((c) => (c === code ? test : Array.isArray(marks) && marks.includes(c))),
+  );
   savePref('recentRooms', recent);
 }
 
 export async function joinKnown(type, key) {
-  try { return await net.request(type, { code: key }); } catch (err) {
+  try {
+    return await net.request(type, { code: key });
+  } catch (err) {
     if (err?.code !== ERR.TEST_CONFIRM) throw err;
-    const text = type === 'room.spectate'
-      ? t('这是测试房间，不计入任何记录。确认观战？')
-      : t('这是测试房间，不计入任何记录。确认加入？');
+    const text =
+      type === 'room.spectate'
+        ? t('这是测试房间，不计入任何记录。确认观战？')
+        : t('这是测试房间，不计入任何记录。确认加入？');
     if (await confirmDialog({ title: t('测试'), text })) {
       return net.request(type, { code: key, testAck: true });
     }
@@ -342,23 +428,32 @@ function DifficultyCard({ roomMode, difficulty, selected, onSelect, disabled = f
  */
 function LadderList({ ladder, modeId, onMode, disabled = false }) {
   const side = ladder.filter((m) => !DIFFICULTIES.includes(m.difficulty));
-  const rows = DIFFICULTIES.map((d) => ({ d, modes: ladder.filter((m) => m.difficulty === d) })).filter((r) => r.modes.length);
+  const rows = DIFFICULTIES.map((d) => ({ d, modes: ladder.filter((m) => m.difficulty === d) })).filter(
+    (r) => r.modes.length,
+  );
   const num = (m) => /(\d+)$/.exec(m.name)?.[1] ?? m.code;
   return html`<div class="ladder" data-testid="proto-ladder">
-    ${side.map((m) => { const info = modeInfo(m.id); return html`<button key=${m.id} type="button" class=${`pcard diff-card ladder__side${m.id === modeId ? ' is-on is-selected' : ''}`}
+    ${side.map((m) => {
+      const info = modeInfo(m.id);
+      return html`<button key=${m.id} type="button" class=${`pcard diff-card ladder__side${m.id === modeId ? ' is-on is-selected' : ''}`}
         style=${`--d-color:${info.color}`} disabled=${disabled} onClick=${() => onMode(m.id)} aria-pressed=${m.id === modeId ? 'true' : 'false'} data-mode=${m.id}>
       <span class="pcard__glow" aria-hidden="true"></span>
       <span class="pcard__head"><span class="pcard__name">${info.name}</span></span>
       <span class="pcard__desc">${info.desc}</span>
       <span class="pcard__meta">${info.code ? html`<span class="num">${info.code}</span>` : null}<${DifficultyRounds} info=${info} /></span>
       <span class="pcard__stamp" aria-hidden="true"><${StampRing} /><span class="pcard__tick"><${Icon} name="check" /></span><span class="pcard__ok">${t('已选定')}</span></span>
-    </button>`; })}
+    </button>`;
+    })}
     <div class="ladder__grid" role="group" aria-label=${t('规程等级')}>
-      ${rows.map(({ d, modes }) => html`<div key=${d} class="ladder__row" style=${`--d-color:${DIFFICULTY_COLORS[d]}`}>
+      ${rows.map(
+        ({ d, modes }) => html`<div key=${d} class="ladder__row" style=${`--d-color:${DIFFICULTY_COLORS[d]}`}>
         <span class="ladder__tier"><${DifficultyIcon} difficulty=${d} />${t(DIFFICULTY_NAMES[d])}</span>
-        <span class="ladder__cells">${modes.map((m) => html`<button key=${m.id} type="button" class=${`ladder__cell num${m.id === modeId ? ' is-on' : ''}`}
-            disabled=${disabled} onClick=${() => onMode(m.id)} aria-pressed=${m.id === modeId ? 'true' : 'false'} title=${`${m.name} · ${m.code}`} data-mode=${m.id}>${num(m)}</button>`)}</span>
-      </div>`)}
+        <span class="ladder__cells">${modes.map(
+          (m) => html`<button key=${m.id} type="button" class=${`ladder__cell num${m.id === modeId ? ' is-on' : ''}`}
+            disabled=${disabled} onClick=${() => onMode(m.id)} aria-pressed=${m.id === modeId ? 'true' : 'false'} title=${`${m.name} · ${m.code}`} data-mode=${m.id}>${num(m)}</button>`,
+        )}</span>
+      </div>`,
+      )}
     </div>
   </div>`;
 }
@@ -388,20 +483,29 @@ function ProtoFit() {
     const body = ref.current?.closest('.proto__body');
     const list = body?.querySelector('.proto-list');
     if (!list) return;
-    body.dataset.fit = pickCardFit((level) => { body.dataset.fit = level; return list.scrollHeight > list.clientHeight + 1; });
+    body.dataset.fit = pickCardFit((level) => {
+      body.dataset.fit = level;
+      return list.scrollHeight > list.clientHeight + 1;
+    });
   };
   useLayoutEffect(fit);
   useLayoutEffect(() => {
     const list = ref.current?.closest('.proto__body')?.querySelector('.proto-list');
     if (!list) return undefined;
     let live = true;
-    const refit = () => { if (live) fit(); };
+    const refit = () => {
+      if (live) fit();
+    };
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(refit) : null;
     ro?.observe(list);
     const fonts = document.fonts;
     fonts?.ready?.then(refit);
     fonts?.addEventListener?.('loadingdone', refit);
-    return () => { live = false; ro?.disconnect(); fonts?.removeEventListener?.('loadingdone', refit); };
+    return () => {
+      live = false;
+      ro?.disconnect();
+      fonts?.removeEventListener?.('loadingdone', refit);
+    };
   }, []);
   return html`<i ref=${ref} class="proto__fit" hidden></i>`;
 }
@@ -439,14 +543,18 @@ export function HubEntry({ card, onOpen, timePoint = null, timeShort = null }) {
  * window (screens/stats.js AchievementDialog; its 查看完整统计 opens 统计数据).
  */
 function AchievementCard({ onOpen }) {
-  useData('config'); useData('assets');
+  useData('config');
+  useData('assets');
   const cfg = data.get('config');
   const statsOpen = useStatsOpen();
   // the LV of the season shown (DESIGN §35.23: 第一期's records count toward 第一期's levels)
   const season = useStore((s) => seasonOf(lobbyVersion(s)));
   const { prog, trophies } = useMemo(() => {
     const records = recordsOfSeason(peekStatsRecords(), season);
-    return { prog: levelProgress(records, { counted: false, rewards: cfg?.rewards }), trophies: aggregateStats(records).trophies };
+    return {
+      prog: levelProgress(records, { counted: false, rewards: cfg?.rewards }),
+      trophies: aggregateStats(records).trophies,
+    };
   }, [cfg, statsOpen, season]);
   const lv = levelOf(prog.before, cfg?.rewards?.milestones);
   const medal = trophyMedalOf(trophies, cfg?.trophies?.medals);
@@ -525,10 +633,16 @@ function SweepPlate({ onClick }) {
 function HubBackdrop({ season = null }) {
   const alliance = useLobbyArt();
   return html`<div class="hub-bg" aria-hidden="true">
-    ${season === REGULATION ? html`<${RegulationBackdrop} />` : alliance ? html`<${AllianceBackdrop} />` : html`
+    ${
+      season === REGULATION
+        ? html`<${RegulationBackdrop} />`
+        : alliance
+          ? html`<${AllianceBackdrop} />`
+          : html`
     <${Sprite} k="entry/entry_bkg_01" class="hub-bg__glow" />
     <${Sprite} k="entry/entry_bkg_02" class="hub-bg__ship" />
-    <span class="hub-bg__grid"></span>`}
+    <span class="hub-bg__grid"></span>`
+    }
     <${LobbyScene} />
     <${OwnBackdrop} />
   </div>`;
@@ -554,13 +668,20 @@ function RegulationTitle() {
   const version = useStore(lobbyVersion);
   const art = (name) => localAsset(REGULATION_ART, name);
   const chinese = scriptOf(t('卫戍协议')) !== 'alphabetic' && /^zh/i.test(document.documentElement.lang || 'zh');
-  const [logo, word, lockup] = [art('entry_anim_season_logo') || art('entry_anim_season_logo_2'), art('entry_anim_season_logo_text_2'), art('common_title')];
+  const [logo, word, lockup] = [
+    art('entry_anim_season_logo') || art('entry_anim_season_logo_2'),
+    art('entry_anim_season_logo_text_2'),
+    art('common_title'),
+  ];
   const official = useOfficialLook();
   return html`<div class="hub-center hub-center--reg">
     <div class="hub-center__mark"><${HubRadar} />${official && logo ? html`<img class="hub-center__logo hub-center__fist" src=${logo} alt="" />` : html`<${Emblem} />`}</div>
     ${word ? html`<img class="hub-reg__word" src=${word} alt="РЕГЛАМЕНТ · STRONGHOLD PROTOCOL REGULATION" />` : html`<div class="hub-reg__wordtext" lang="ru">РЕГЛАМЕНТ</div>`}
-    ${official && chinese && lockup ? html`<h1 class="hub-reg__lockup"><img src=${lockup} alt=${t('卫戍协议·规程')} /></h1>`
-      : html`<h1 class="hub-center__title hub-reg__title"><span class="hub-reg__brk">[</span>${t('卫戍协议·规程')}<span class="hub-reg__brk">]</span></h1>`}
+    ${
+      official && chinese && lockup
+        ? html`<h1 class="hub-reg__lockup"><img src=${lockup} alt=${t('卫戍协议·规程')} /></h1>`
+        : html`<h1 class="hub-center__title hub-reg__title"><span class="hub-reg__brk">[</span>${t('卫戍协议·规程')}<span class="hub-reg__brk">]</span></h1>`
+    }
     <div class="hub-center__ver" data-testid="hub-version">· ${versionLabel(version)}</div>
   </div>`;
 }
@@ -614,8 +735,29 @@ function BackPlate({ onClick, class: cls = '' }) {
  * replacing the button's label and the hint (the host's 确认), or `readOnly` — the cards shown, not chosen, and no
  * button (the other doctors: the host chooses).
  */
-export function ProtocolSelect({ roomMode, difficulty, onDifficulty, onClose, onCreate, busy, online, testMode, asTest, onTest, action = null, hint = null, readOnly = false,
-  difficulties = DIFFICULTIES, loading = false, failed = false, soloTime = null, ladder = null, modeId = null, onMode = null, season = null }) {
+export function ProtocolSelect({
+  roomMode,
+  difficulty,
+  onDifficulty,
+  onClose,
+  onCreate,
+  busy,
+  online,
+  testMode,
+  asTest,
+  onTest,
+  action = null,
+  hint = null,
+  readOnly = false,
+  difficulties = DIFFICULTIES,
+  loading = false,
+  failed = false,
+  soloTime = null,
+  ladder = null,
+  modeId = null,
+  onMode = null,
+  season = null,
+}) {
   const card = MODE_CARDS.find((c) => c.id === roomMode) || MODE_CARDS[0];
   // a laddered room mode (规程's solo): the chosen official mode names, colours and describes the brief
   const mode = ladder && modeId ? modeInfo(modeId) : null;
@@ -649,36 +791,61 @@ export function ProtocolSelect({ roomMode, difficulty, onDifficulty, onClose, on
         </section>
         <section class="proto-side">
           <div class="proto-list" role="group" aria-label=${t('模拟难度')} aria-busy=${loading ? 'true' : 'false'}>
-            ${failed ? html`<p class="proto-list__wait is-failed" data-testid="proto-failed"><${Icon} name="warn" />${t('版本数据校验失败')}
+            ${
+              failed
+                ? html`<p class="proto-list__wait is-failed" data-testid="proto-failed"><${Icon} name="warn" />${t('版本数据校验失败')}
                 <${Button} size="sm" variant="secondary" data-testid="proto-retry" onClick=${retryContentSet}>${t('重试')}<//></p>`
-              : loading ? html`<p class="proto-list__wait" data-testid="proto-loading"><${Spinner} size="sm" />${t('正在载入版本数据…')}</p>` : null}
-            ${ladder ? html`<${LadderList} ladder=${ladder} modeId=${modeId} onMode=${onMode || (() => {})} disabled=${readOnly || loading} />`
-              : difficulties.map((d) => html`<${DifficultyCard} key=${d} roomMode=${roomMode} difficulty=${d} selected=${difficulty === d} onSelect=${onDifficulty} disabled=${readOnly || loading} />`)}
+                : loading
+                  ? html`<p class="proto-list__wait" data-testid="proto-loading"><${Spinner} size="sm" />${t('正在载入版本数据…')}</p>`
+                  : null
+            }
+            ${
+              ladder
+                ? html`<${LadderList} ladder=${ladder} modeId=${modeId} onMode=${onMode || (() => {})} disabled=${readOnly || loading} />`
+                : difficulties.map(
+                    (d) =>
+                      html`<${DifficultyCard} key=${d} roomMode=${roomMode} difficulty=${d} selected=${difficulty === d} onSelect=${onDifficulty} disabled=${readOnly || loading} />`,
+                  )
+            }
           </div>
-          ${readOnly ? html`<div class="proto-foot proto-foot--ro">
+          ${
+            readOnly
+              ? html`<div class="proto-foot proto-foot--ro">
             <p class="proto-hint proto-hint--ro"><${Icon} name="info" />${hint || t('由创建者选择')}</p>
-          </div>` : html`<div class="proto-foot create-box">
-            ${soloTime && !readOnly ? html`<label class="create-box__test" data-testid="solo-unlimited">
+          </div>`
+              : html`<div class="proto-foot create-box">
+            ${
+              soloTime && !readOnly
+                ? html`<label class="create-box__test" data-testid="solo-unlimited">
               <input type="checkbox" role="switch" checked=${soloTime.on} onChange=${(e) => soloTime.onToggle(e.target.checked)} />
               <span>${t('不限时')}</span>
               <em class="t-dim">${t('关闭本局休整与机变的计时。官方为休整期每轮 300 秒、机变 150 秒。')}</em>
-            </label>` : null}
-            ${testMode ? html`<label class="create-box__test" data-testid="create-test">
+            </label>`
+                : null
+            }
+            ${
+              testMode
+                ? html`<label class="create-box__test" data-testid="create-test">
               <input type="checkbox" checked=${asTest} onChange=${(e) => onTest(e.target.checked)} />
               <span>${t('测试房间')}</span>
               <em class="t-dim">${t('不计入战绩。房间会标明「测试」，只有房主能使用测试指令。')}</em>
-            </label>` : null}
+            </label>`
+                : null
+            }
             <p class="proto-hint">
-              ${online
-                ? hint ?? (roomMode === 'solo' ? t('创建后即可开始模拟') : t('创建后可邀请好友或添加 AI 队友'))
-                : html`<${Spinner} size="sm" label="CONNECTING" /> ${t('正在连接服务器…')}`}
+              ${
+                online
+                  ? (hint ?? (roomMode === 'solo' ? t('创建后即可开始模拟') : t('创建后可邀请好友或添加 AI 队友')))
+                  : html`<${Spinner} size="sm" label="CONNECTING" /> ${t('正在连接服务器…')}`
+              }
             </p>
             <button type="button" class="proto-start" disabled=${!online || busy === 'create' || loading} aria-busy=${busy === 'create' ? 'true' : 'false'} onClick=${onCreate}>
               <span class="proto-start__mark" aria-hidden="true"><span class="proto-start__rook"><i>[</i><${Icon} name="rook" /><i>]</i></span><small>STRONGHOLD<br />PROTOCOL</small></span>
               <span class="proto-start__label">${busy === 'create' ? html`<${Spinner} size="sm" />` : null}${label}</span>
               <span class="proto-start__deco" aria-hidden="true"></span>
             </button>
-          </div>`}
+          </div>`
+          }
         </section>
       </div>
     </div>
@@ -688,7 +855,9 @@ export function ProtocolSelect({ roomMode, difficulty, onDifficulty, onClose, on
 /** 选择同盟方式's picture: the radar is the official-art look's; the built-in look draws its emblem (ui/rankEmblem.js). */
 function AllyPicture() {
   const official = useOfficialLook();
-  return official ? html`<${RadarScene} />` : html`<div class="proto-emblem ally-emblem"><${RankEmblem} variant="link" /></div>`;
+  return official
+    ? html`<${RadarScene} />`
+    : html`<div class="proto-emblem ally-emblem"><${RankEmblem} variant="link" /></div>`;
 }
 
 /**
@@ -705,8 +874,25 @@ function AllyPicture() {
  * `placeholderShort`, by the field's width: English and Japanese at 特大 on every desktop, the default Chinese at 特大
  * in a 1024 px window — it ended in an ellipsis there).
  */
-export function AllianceSelect({ onClose, onCreate, difficulty = 'FUNNY', code, onCode, codeOk, online, busy, onJoin, onSpectate, recent, marks, focusKey,
-  testMode = false, asTest = false, onTest = () => {}, short = false }) {
+export function AllianceSelect({
+  onClose,
+  onCreate,
+  difficulty = 'FUNNY',
+  code,
+  onCode,
+  codeOk,
+  online,
+  busy,
+  onJoin,
+  onSpectate,
+  recent,
+  marks,
+  focusKey,
+  testMode = false,
+  asTest = false,
+  onTest = () => {},
+  short = false,
+}) {
   const diffName = DIFFICULTY_NAMES[difficulty] ? t(DIFFICULTY_NAMES[difficulty]) : '';
   return html`<${Modal} open=${true} onClose=${onClose} class="ally" veilClass="proto-veil">
     <div class="ally__body">
@@ -730,11 +916,15 @@ export function AllianceSelect({ onClose, onCreate, difficulty = 'FUNNY', code, 
             <span class="ally-card__bar"><span class="ally-card__icon">${busy === 'create' ? html`<${Spinner} size="sm" />` : html`<${Icon} name="plus" />`}</span><span class="ally-card__name">${t('创建同盟')}</span>
               <small>${online ? t('难度：{name}（可在同盟内更改）', { name: diffName }) : t('正在连接服务器…')}</small></span>
           </button>
-          ${testMode ? html`<label class="create-box__test ally-test" data-testid="create-test">
+          ${
+            testMode
+              ? html`<label class="create-box__test ally-test" data-testid="create-test">
             <input type="checkbox" checked=${asTest} onChange=${(e) => onTest(e.target.checked)} />
             <span>${t('测试房间')}</span>
             <em class="t-dim">${t('不计入战绩。房间会标明「测试」，只有房主能使用测试指令。')}</em>
-          </label>` : null}
+          </label>`
+              : null
+          }
           <div class="ally-card ally-card--join ally-join join-row">
             <span class="ally-card__art"><${JoinArt} /></span>
             <div class="ally-key">
@@ -746,10 +936,17 @@ export function AllianceSelect({ onClose, onCreate, difficulty = 'FUNNY', code, 
                 ${busy === 'spectate' ? html`<${Spinner} size="sm" />` : html`<${Icon} name="eye" />`}${t('观战')}</button>
             </div>
             <span class="ally-recent join-foot">
-              ${recent.length ? html`<span class="t-lo">${t('最近的同盟')}</span>
-                ${recent.map((c) => html`<button key=${c} type="button" class="code-chip num" title=${t('填入密钥（不会直接加入）')}
-                  onClick=${() => onCode(c)}>${c}${Array.isArray(marks) && marks.includes(c) ? html` <${TestMark} />` : null}</button>`)}`
-                : html`<span class="t-dim">${t('向同伴索取 {ROOM_CODE_LEN} 位同盟密钥，或直接打开邀请链接', { ROOM_CODE_LEN })}</span>`}
+              ${
+                recent.length
+                  ? html`<span class="t-lo">${t('最近的同盟')}</span>
+                ${recent.map(
+                  (
+                    c,
+                  ) => html`<button key=${c} type="button" class="code-chip num" title=${t('填入密钥（不会直接加入）')}
+                  onClick=${() => onCode(c)}>${c}${Array.isArray(marks) && marks.includes(c) ? html` <${TestMark} />` : null}</button>`,
+                )}`
+                  : html`<span class="t-dim">${t('向同伴索取 {ROOM_CODE_LEN} 位同盟密钥，或直接打开邀请链接', { ROOM_CODE_LEN })}</span>`
+              }
             </span>
             <button type="button" class="ally-card__bar ally-card__bar--join" disabled=${!codeOk || !online || busy === 'join'} onClick=${() => onJoin()}>
               <span class="ally-card__icon"><${Icon} name="users" /></span>${t('加入同盟')}${busy === 'join' ? html`<${Spinner} size="sm" />` : null}
@@ -773,7 +970,10 @@ export function LobbyScreen() {
   // room exists; this pref is what the lobby card and the create message say before that.
   const [soloFree, setSoloFree] = useState(() => loadPref('lobby.soloUnlimited', false) === true);
   // a laddered version's solo mode (规程: 极速模拟 / 规程等级 n), remembered; the version's data decides what is shown
-  const [ladderMode, setLadderMode] = useState(() => { const v = loadPref('lobby.ladderMode', null); return typeof v === 'string' ? v : null; });
+  const [ladderMode, setLadderMode] = useState(() => {
+    const v = loadPref('lobby.ladderMode', null);
+    return typeof v === 'string' ? v : null;
+  });
   // the open dialogs: 选择同盟方式 (同盟模拟 / 密钥加入) and 选择模拟协议 (独立模拟)
   const [allyOpen, setAllyOpen] = useState(false);
   const [soloOpen, setSoloOpen] = useState(false);
@@ -789,7 +989,12 @@ export function LobbyScreen() {
   const shortScreen = useMediaQuery(SHORT_SCREEN_QUERY);
   const alive = useRef(true);
   const inFlight = useRef(false); // synchronous guard against double clicks (state updates are async)
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
 
   const online = conn.status === 'online';
   const codeOk = CODE_RE.test(code);
@@ -797,9 +1002,17 @@ export function LobbyScreen() {
   // one, or the server's fallback when the version lacks it (the pref is only overwritten when the player picks)
   const versions = useStore((s) => s.versions);
   const version = useStore(lobbyVersion);
-  const versionLoading = useStore((c) => version !== DEFAULT_VERSION && (c.kind !== 'version' || c.version !== version || c.status !== 'ready'), Object.is, contentSet);
+  const versionLoading = useStore(
+    (c) => version !== DEFAULT_VERSION && (c.kind !== 'version' || c.version !== version || c.status !== 'ready'),
+    Object.is,
+    contentSet,
+  );
   // its set failed to load or its check (the chip's 重试 sits under the modal): 选择模拟协议 says so and offers 重试 too
-  const versionFailed = useStore((c) => version !== DEFAULT_VERSION && c.kind === 'version' && c.version === version && c.status === 'failed', Object.is, contentSet);
+  const versionFailed = useStore(
+    (c) => version !== DEFAULT_VERSION && c.kind === 'version' && c.version === version && c.status === 'failed',
+    Object.is,
+    contentSet,
+  );
   const cfg = getConfig();
   // null while that version's data is not on screen: the card states no time rule and the dialog hides the switch
   const soloTimed = soloTimedOf(versionLoading ? null : cfg, version);
@@ -810,53 +1023,87 @@ export function LobbyScreen() {
   const ladder = ladderModes(versionLoading ? null : cfg, 'solo');
   const shownMode = ladder ? ladderPick(ladder, ladderMode, shownSolo) : null;
 
-  const openMode = (m) => { if (m === 'solo') setSoloOpen(true); else setAllyOpen(true); };
-  const pickDifficulty = (d) => { setDifficulty(d); savePref('lobby.difficulty', d); };
-  const pickMode = (id) => { setLadderMode(id); savePref('lobby.ladderMode', id); };
-  const setSoloFreePref = (on) => { const next = on === true; setSoloFree(next); savePref('lobby.soloUnlimited', next); };
+  const openMode = (m) => {
+    if (m === 'solo') setSoloOpen(true);
+    else setAllyOpen(true);
+  };
+  const pickDifficulty = (d) => {
+    setDifficulty(d);
+    savePref('lobby.difficulty', d);
+  };
+  const pickMode = (id) => {
+    setLadderMode(id);
+    savePref('lobby.ladderMode', id);
+  };
+  const setSoloFreePref = (on) => {
+    const next = on === true;
+    setSoloFree(next);
+    savePref('lobby.soloUnlimited', next);
+  };
 
   const run = async (kind, fn) => {
     if (inFlight.current) return;
-    if (!online) { toast(t('尚未连接到服务器，请稍候'), 'warn'); return; }
+    if (!online) {
+      toast(t('尚未连接到服务器，请稍候'), 'warn');
+      return;
+    }
     inFlight.current = true;
     setBusy(kind);
-    try { await fn(); } catch (err) { toastError(err); } finally {
+    try {
+      await fn();
+    } catch (err) {
+      toastError(err);
+    } finally {
       inFlight.current = false;
       if (alive.current) setBusy(null);
     }
   };
   // 独立模拟: at the difficulty picked on 选择模拟协议; 创建同盟: at the remembered one, changed in the room by the host
   // (`version`: the lobby's, only when welcome.versions is present — protocol §4; omitted when the server offers 第二期下半 alone)
-  const create = (mode) => run('create', () => net.request('room.create', {
-    mode, difficulty: mode === 'solo' ? shownSolo : shownCoop, ...(testMode && asTest ? { test: true } : {}), ...(versions ? { version } : {}),
-    ...(mode === 'solo' && soloFree && soloTimed === true ? { soloUnlimited: true } : {}),
-    ...(mode === 'solo' && shownMode ? { modeId: shownMode } : {}),
-  }));
+  const create = (mode) =>
+    run('create', () =>
+      net.request('room.create', {
+        mode,
+        difficulty: mode === 'solo' ? shownSolo : shownCoop,
+        ...(testMode && asTest ? { test: true } : {}),
+        ...(versions ? { version } : {}),
+        ...(mode === 'solo' && soloFree && soloTimed === true ? { soloUnlimited: true } : {}),
+        ...(mode === 'solo' && shownMode ? { modeId: shownMode } : {}),
+      }),
+    );
   const join = (c = code) => {
     // `onClick=${join}` hands the click EVENT as the first argument, and a default parameter only applies to
     // `undefined` — codeArg keeps an event target out of the key and falls back to the input field
     const k = codeArg(c, code);
-    if (!k) { toast(t('同盟密钥为 {ROOM_CODE_LEN} 位字母或数字', { ROOM_CODE_LEN }), 'warn'); return; }
+    if (!k) {
+      toast(t('同盟密钥为 {ROOM_CODE_LEN} 位字母或数字', { ROOM_CODE_LEN }), 'warn');
+      return;
+    }
     run('join', () => joinKnown('room.join', k));
   };
   // a spectator seat: no player seat taken, nothing to do but watch (also a match already running)
   const spectate = (c = code) => {
     // same guard as join: `onClick=${spectate}` passes the click event, not a code
     const k = codeArg(c, code);
-    if (!k) { toast(t('同盟密钥为 {ROOM_CODE_LEN} 位字母或数字', { ROOM_CODE_LEN }), 'warn'); return; }
-    run('spectate', () => joinKnown('room.spectate', k).catch((err) => {
-      // Clearer than the bare ERR_TEXT: the usual cause is a code that is not the host's (a remembered one from an
-      // earlier room, or another machine's) — the server can only answer "no such room".
-      if (err?.code === ERR.ROOM_NOT_FOUND) {
-        toast(t('没有找到密钥 {k} 对应的同盟：请和房主核对密钥（同盟结束后密钥即失效）', { k }), 'warn');
-        return;
-      }
-      if (err?.code === ERR.ALREADY) {
-        toast(t('你已经是该同盟的博士：先离开同盟，才能以观战身份进入'), 'warn');
-        return;
-      }
-      throw err;
-    }));
+    if (!k) {
+      toast(t('同盟密钥为 {ROOM_CODE_LEN} 位字母或数字', { ROOM_CODE_LEN }), 'warn');
+      return;
+    }
+    run('spectate', () =>
+      joinKnown('room.spectate', k).catch((err) => {
+        // Clearer than the bare ERR_TEXT: the usual cause is a code that is not the host's (a remembered one from an
+        // earlier room, or another machine's) — the server can only answer "no such room".
+        if (err?.code === ERR.ROOM_NOT_FOUND) {
+          toast(t('没有找到密钥 {k} 对应的同盟：请和房主核对密钥（同盟结束后密钥即失效）', { k }), 'warn');
+          return;
+        }
+        if (err?.code === ERR.ALREADY) {
+          toast(t('你已经是该同盟的博士：先离开同盟，才能以观战身份进入'), 'warn');
+          return;
+        }
+        throw err;
+      }),
+    );
   };
   const backToTitle = () => {
     identity.setEntered(false);
@@ -908,14 +1155,22 @@ export function LobbyScreen() {
       </section>
     </main>
 
-    ${allyOpen ? html`<${AllianceSelect} onClose=${() => setAllyOpen(false)} onCreate=${() => create('coop')} difficulty=${shownCoop}
+    ${
+      allyOpen
+        ? html`<${AllianceSelect} onClose=${() => setAllyOpen(false)} onCreate=${() => create('coop')} difficulty=${shownCoop}
       code=${code} onCode=${(v) => setCode(normalizeCode(v))} codeOk=${codeOk} online=${online} busy=${busy}
       onJoin=${join} onSpectate=${spectate} recent=${recent} marks=${marks} focusKey=${!coarse}
-      testMode=${testMode} asTest=${asTest} onTest=${setAsTest} short=${shortScreen} />` : null}
-    ${soloOpen ? html`<${ProtocolSelect} roomMode="solo" difficulty=${shownSolo} onDifficulty=${pickDifficulty}
+      testMode=${testMode} asTest=${asTest} onTest=${setAsTest} short=${shortScreen} />`
+        : null
+    }
+    ${
+      soloOpen
+        ? html`<${ProtocolSelect} roomMode="solo" difficulty=${shownSolo} onDifficulty=${pickDifficulty}
       onClose=${() => setSoloOpen(false)} onCreate=${() => create('solo')} busy=${busy} online=${online}
       testMode=${testMode} asTest=${asTest} onTest=${setAsTest} difficulties=${solo} loading=${versionLoading} failed=${versionFailed}
-      soloTime=${soloTimed === true ? { on: soloFree, onToggle: setSoloFreePref } : null} ladder=${ladder} modeId=${shownMode} onMode=${pickMode} season=${season} />` : null}
+      soloTime=${soloTimed === true ? { on: soloFree, onToggle: setSoloFreePref } : null} ladder=${ladder} modeId=${shownMode} onMode=${pickMode} season=${season} />`
+        : null
+    }
     ${sweepOpen ? html`<${SweepReport} onClose=${() => setSweepOpen(false)} />` : null}
     ${achOpen ? html`<${AchievementDialog} onClose=${() => setAchOpen(false)} />` : null}
   </div>`;

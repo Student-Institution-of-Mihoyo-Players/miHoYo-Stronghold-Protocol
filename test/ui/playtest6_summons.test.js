@@ -35,15 +35,21 @@ const textOf = (v) => {
   if (v == null || typeof v === 'boolean') return '';
   if (typeof v === 'string' || typeof v === 'number') return String(v);
   if (Array.isArray(v)) return v.map(textOf).join('');
-  if (typeof v === 'object' && typeof v.type === 'function' && ['Section', 'Stat', 'LiveTag'].includes(v.type.name)) return textOf(v.type(v.props));
+  if (typeof v === 'object' && typeof v.type === 'function' && ['Section', 'Stat', 'LiveTag'].includes(v.type.name))
+    return textOf(v.type(v.props));
   return typeof v === 'object' ? textOf(v.props?.children) : '';
 };
 
 test('summonDeployHint: skill summons at the start and with the skill, talent summons with the board, other tokens say nothing', () => {
-  assert.equal(SKILL_SUMMON_START_DEPLOY, true, 'the user\'s answer after playtest #6: the PRTS start deploy');
+  assert.equal(SKILL_SUMMON_START_DEPLOY, true, "the user's answer after playtest #6: the PRTS start deploy");
   assert.match(summonDeployHint(TOKENS.token_10000_silent_healrb), /^作战开始时在摆放的位置部署一次.*发动技能时/);
   assert.match(summonDeployHint(TOKENS.token_10006_vodfox_doll), /^作战开始时在摆放的位置部署一次.*发动技能时/);
-  for (const id of ['token_10041_cathy_catsld', 'token_10028_vigil_wolf', 'token_10017_skadi2_dedant', 'token_10030_mlyss_wtrman']) {
+  for (const id of [
+    'token_10041_cathy_catsld',
+    'token_10028_vigil_wolf',
+    'token_10017_skadi2_dedant',
+    'token_10030_mlyss_wtrman',
+  ]) {
     assert.match(summonDeployHint(TOKENS[id]), /作战开始时/, id);
   }
   assert.equal(summonDeployHint(TOKENS.token_10056_angel2_target), null, '投递坐标 is no hand piece');
@@ -59,7 +65,10 @@ test('one switch for the start-of-battle deploy: the sim and the hint read share
   assert.match(summonDeployHint(drone, true), /^作战开始时在摆放的位置部署一次，之后所属干员每次发动技能时再次出现/);
   assert.match(summonDeployHint(TOKENS.token_10006_vodfox_doll, true), /作战开始时.*部署一次/);
   // talent summons deploy with the board either way
-  assert.equal(summonDeployHint(TOKENS.token_10041_cathy_catsld, true), summonDeployHint(TOKENS.token_10041_cathy_catsld, false));
+  assert.equal(
+    summonDeployHint(TOKENS.token_10041_cathy_catsld, true),
+    summonDeployHint(TOKENS.token_10041_cathy_catsld, false),
+  );
 });
 
 test('SIM.md states the start-of-battle rule the switch selects', () => {
@@ -67,34 +76,63 @@ test('SIM.md states the start-of-battle rule the switch selects', () => {
   if (SKILL_SUMMON_START_DEPLOY) {
     assert.match(sim, /deploys once at the battle start/, 'SIM.md token pieces: the PRTS start deploy');
   } else {
-    assert.match(sim, /a skill's summon[^.]*waits on its tile and takes the field there\s+each time the skill gives one/, 'SIM.md token pieces');
+    assert.match(
+      sim,
+      /a skill's summon[^.]*waits on its tile and takes the field there\s+each time the skill gives one/,
+      'SIM.md token pieces',
+    );
   }
 });
 
-test('the summon card: 凯瑟琳\'s device shows the hint and its shield talent; 巫恋\'s doll its token skill', async () => {
+test("the summon card: 凯瑟琳's device shows the hint and its shield talent; 巫恋's doll its token skill", async () => {
   await data.loadAll('tokens', 'assets');
-  const dev = textOf(TokenDetail({ token: TOKENS.token_10041_cathy_catsld, piece: { kind: 'token', id: 'token_10041_cathy_catsld', count: 2 } }));
+  const dev = textOf(
+    TokenDetail({
+      token: TOKENS.token_10041_cathy_catsld,
+      piece: { kind: 'token', id: 'token_10041_cathy_catsld', count: 2 },
+    }),
+  );
   assert.match(dev, /作战开始时在摆放的位置部署/);
   assert.match(dev, /定向支援信号/);
   assert.match(dev, /屏障/);
-  const drone = textOf(TokenDetail({ token: TOKENS.token_10000_silent_healrb, piece: { kind: 'token', id: 'token_10000_silent_healrb', count: 1 } }));
+  const drone = textOf(
+    TokenDetail({
+      token: TOKENS.token_10000_silent_healrb,
+      piece: { kind: 'token', id: 'token_10000_silent_healrb', count: 1 },
+    }),
+  );
   assert.match(drone, /作战开始时在摆放的位置部署一次，之后所属干员每次发动技能时再次出现/);
   assert.ok(!/自我销毁/.test(drone), 'the withdraw skill is not listed');
-  const doll = textOf(TokenDetail({ token: TOKENS.token_10006_vodfox_doll, piece: { kind: 'token', id: 'token_10006_vodfox_doll', count: 1 } }));
+  const doll = textOf(
+    TokenDetail({
+      token: TOKENS.token_10006_vodfox_doll,
+      piece: { kind: 'token', id: 'token_10006_vodfox_doll', count: 1 },
+    }),
+  );
   assert.match(doll, /攻击力和防御力-25%/);
   // a summon on the battlefield (no prep piece) shows no prep hint
   assert.ok(!/摆放的位置/.test(textOf(TokenDetail({ token: TOKENS.token_10041_cathy_catsld, piece: null }))));
 });
 
-test('a golden owner\'s summon card shows the golden variant: 精锐 巫恋\'s doll −30%, 精锐 赫默\'s drone ATK 114', async () => {
+test("a golden owner's summon card shows the golden variant: 精锐 巫恋's doll −30%, 精锐 赫默's drone ATK 114", async () => {
   await data.loadAll('tokens', 'assets');
   assert.equal(tokenVariantFor(TOKENS.token_10000_silent_healrb, 'chess_char_2_02_b').stats.atk, 114);
   assert.equal(tokenVariantFor(TOKENS.token_10000_silent_healrb, 'chess_char_2_02_a').stats.atk, 85);
-  assert.equal(tokenVariantFor(TOKENS.token_10000_silent_healrb, null).stats.atk, 85, 'unknown owner: the first variant');
+  assert.equal(
+    tokenVariantFor(TOKENS.token_10000_silent_healrb, null).stats.atk,
+    85,
+    'unknown owner: the first variant',
+  );
   // the private view: golden 巫恋 on the board, her doll card in the hand (resolveDetail reads the owner by ownerUid)
   const priv = {
-    board: [{ uid: 7, kind: 'chess', id: 'chess_char_3_15_b', row: 10, col: 4 }, { uid: 9, kind: 'chess', id: 'chess_char_2_02_b', row: 10, col: 5 }],
-    hand: [{ uid: 8, kind: 'token', id: 'token_10006_vodfox_doll', ownerUid: 7, count: 1 }, { uid: 10, kind: 'token', id: 'token_10000_silent_healrb', ownerUid: 9, count: 1 }],
+    board: [
+      { uid: 7, kind: 'chess', id: 'chess_char_3_15_b', row: 10, col: 4 },
+      { uid: 9, kind: 'chess', id: 'chess_char_2_02_b', row: 10, col: 5 },
+    ],
+    hand: [
+      { uid: 8, kind: 'token', id: 'token_10006_vodfox_doll', ownerUid: 7, count: 1 },
+      { uid: 10, kind: 'token', id: 'token_10000_silent_healrb', ownerUid: 9, count: 1 },
+    ],
     temp: [],
   };
   const pieces = indexPieces(priv);
@@ -106,7 +144,10 @@ test('a golden owner\'s summon card shows the golden variant: 精锐 巫恋\'s d
   const drone = resolveDetail({ kind: 'piece', uid: 10 }, pieces);
   assert.match(textOf(TokenDetail(drone)), /114/);
   // in battle the own summon unit carries its piece uid: the same owner variant
-  const unit = resolveDetail({ kind: 'unit', unit: { id: 3, side: 'ally', defId: 'token_10006_vodfox_doll', uid: 8 } }, pieces);
+  const unit = resolveDetail(
+    { kind: 'unit', unit: { id: 3, side: 'ally', defId: 'token_10006_vodfox_doll', uid: 8 } },
+    pieces,
+  );
   assert.equal(unit.type, 'token');
   assert.equal(unit.ownerId, 'chess_char_3_15_b');
 });
@@ -117,7 +158,8 @@ const allText = (v) => {
   if (v == null || typeof v === 'boolean') return '';
   if (typeof v === 'string' || typeof v === 'number') return String(v);
   if (Array.isArray(v)) return v.map(allText).join('');
-  if (typeof v === 'object' && typeof v.type === 'function' && ['Section', 'Stat', 'LiveTag'].includes(v.type.name)) return allText(v.type(v.props));
+  if (typeof v === 'object' && typeof v.type === 'function' && ['Section', 'Stat', 'LiveTag'].includes(v.type.name))
+    return allText(v.type(v.props));
   if (typeof v === 'object' && typeof v.props?.text === 'string') return v.props.text;
   return typeof v === 'object' ? allText(v.props?.children) : '';
 };
@@ -125,7 +167,20 @@ const allText = (v) => {
 test('GitHub #260: Touch / 预备干员-医疗 cards say 干员 · 医疗 and show the skill, talents and 特性 of their record; 恳切福音 says what the sim does (低于一半)', async () => {
   await data.loadAll('tokens', 'assets');
   for (const [id, want] of [
-    ['char_613_acmedc', ['恳切福音', '攻击距离<@ba.vup>+2</>', '攫升', '治疗目标时使其获得3点技力', '超脱', '获得5点技力', '恢复友方单位生命', '初始', '持续']],
+    [
+      'char_613_acmedc',
+      [
+        '恳切福音',
+        '攻击距离<@ba.vup>+2</>',
+        '攫升',
+        '治疗目标时使其获得3点技力',
+        '超脱',
+        '获得5点技力',
+        '恢复友方单位生命',
+        '初始',
+        '持续',
+      ],
+    ],
     ['char_605_cmedic', ['治疗强化·β型', '攻击力<@ba.vup>+50%</>', '攻击提升', '攻击力+4%', '恢复友方单位生命']],
   ]) {
     for (const unit of [

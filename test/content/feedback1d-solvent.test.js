@@ -16,12 +16,17 @@ import { getDefaultSource } from '../../server/sim/simdata.js';
 import { spawnYanyou } from '../../server/sim/content/tokens.js';
 
 const ds = getDefaultSource();
-const SOLVENT = 'chess_item_1_05_e_a', SOLVENT_B = 'chess_item_1_05_e_b';
-const MIXER = 'chess_char_4_01_a', MOSTIMA = 'chess_char_4_02_a', INSIDE = 'chess_char_1_01_a', YAK = 'chess_char_1_02_a';
+const SOLVENT = 'chess_item_1_05_e_a',
+  SOLVENT_B = 'chess_item_1_05_e_b';
+const MIXER = 'chess_char_4_01_a',
+  MOSTIMA = 'chess_char_4_02_a',
+  INSIDE = 'chess_char_1_01_a',
+  YAK = 'chess_char_1_02_a';
 const gold = (id) => id.replace(/_a$/, '_b');
 const DRAIN = DATA.items[SOLVENT].params.damage; // 60
 const isMixer = (u) => !!u && u.defId.startsWith('chess_char_4_01_');
-const approx = (a, b, eps = 1e-6, msg = '') => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
+const approx = (a, b, eps = 1e-6, msg = '') =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg} ${a} ≈ ${b}`);
 const dummy = (o = {}) => enemyRec({ key: 'enemy_dummy', hp: 1e8, atk: 0, speed: 0, ...o });
 const hpLoss = (c) => !!(c.dmg && (c.dmg.tags || []).includes('hpLoss'));
 
@@ -38,7 +43,8 @@ function realBattle({ elite = false, noEnemies = false, item = SOLVENT } = {}) {
   const ps = h.ps('p_0');
   for (const p of [...ps.board.values()]) ps.returnCopies(p);
   ps.board.clear();
-  const mixId = elite ? gold(MIXER) : MIXER, mosId = elite ? gold(MOSTIMA) : MOSTIMA;
+  const mixId = elite ? gold(MIXER) : MIXER,
+    mosId = elite ? gold(MOSTIMA) : MOSTIMA;
   const mix = give(m, ps, mixId, 'board', [9, 4]);
   give(m, ps, mosId, 'board', [10, 4]);
   give(m, ps, INSIDE, 'board', [11, 4]);
@@ -46,15 +52,29 @@ function realBattle({ elite = false, noEnemies = false, item = SOLVENT } = {}) {
   assert.deepEqual(ps.equip(it.uid, mix.uid), { ok: true });
   ps.recompute();
   const spec = buildBattleSpec(m._normalOpts(ps));
-  assert.ok(spec.players[0].units.find((u) => u.chessId === mixId).items.includes(item), 'the BattleSpec carries the item');
-  if (noEnemies) { spec.spawns = []; spec.timeLimit = 150; }
+  assert.ok(
+    spec.players[0].units.find((u) => u.chessId === mixId).items.includes(item),
+    'the BattleSpec carries the item',
+  );
+  if (noEnemies) {
+    spec.spawns = [];
+    spec.timeLimit = 150;
+  }
   const b = createBattleFromSpec(spec, m.ds);
   if (noEnemies) b.autoFinish = false;
   const rec = { casts: [], ammo: [], enemyHits: [], layers: [], counters: 0 };
-  b.on('skillStart', ({ unit, reason }) => { if (isMixer(unit)) rec.casts.push({ t: b.time, reason, enemies: b.enemies.filter((e) => e.alive).length }); });
-  b.on('ammoUsed', ({ unit }) => { if (isMixer(unit)) rec.ammo.push({ t: b.time, enemies: b.enemies.filter((e) => e.alive).length }); });
-  b.on('damaged', (c) => { if (isMixer(c.target) && c.source && c.source.side === 'enemy') rec.enemyHits.push(b.time); });
-  b.on('layerGain', (c) => { if (c.bondId === 'lateranoShip') rec.layers.push({ t: b.time, n: c.n }); });
+  b.on('skillStart', ({ unit, reason }) => {
+    if (isMixer(unit)) rec.casts.push({ t: b.time, reason, enemies: b.enemies.filter((e) => e.alive).length });
+  });
+  b.on('ammoUsed', ({ unit }) => {
+    if (isMixer(unit)) rec.ammo.push({ t: b.time, enemies: b.enemies.filter((e) => e.alive).length });
+  });
+  b.on('damaged', (c) => {
+    if (isMixer(c.target) && c.source && c.source.side === 'enemy') rec.enemyHits.push(b.time);
+  });
+  b.on('layerGain', (c) => {
+    if (c.bondId === 'lateranoShip') rec.layers.push({ t: b.time, n: c.n });
+  });
   return { h, m, ps, b, rec, mixId, mosId };
 }
 
@@ -73,17 +93,27 @@ test('D1 real path, drain alone: 信仰搅拌机 S3 fires on a 源石溶剂 tick
     const first = rec.casts[0];
     assert.equal(first.reason, 'TAKE_DAMAGE');
     const ready = sk.spCost - sk.initSp;
-    assert.ok(first.t >= ready - 1e-6 && first.t <= ready + 1 + 1e-6, `${mixId}: cast at the first tick after ${ready} s (${first.t})`);
+    assert.ok(
+      first.t >= ready - 1e-6 && first.t <= ready + 1 + 1e-6,
+      `${mixId}: cast at the first tick after ${ready} s (${first.t})`,
+    );
     // counters with nobody in range: one bullet per drain tick, every one with no enemy on the field
     assert.ok(rec.ammo.length >= 6, `${mixId}: bullets spent (${rec.ammo.length})`);
     assert.ok(rec.ammo.every((a) => a.enemies === 0));
     const gaps = rec.ammo.slice(1).map((a, i) => a.t - rec.ammo[i].t);
-    assert.ok(gaps.every((g) => g > 1 - 1e-6), `${mixId}: at most one counter per drain tick`);
+    assert.ok(
+      gaps.every((g) => g > 1 - 1e-6),
+      `${mixId}: at most one counter per drain tick`,
+    );
     // 莫斯提马's 特质 (garrison_22): +bond_add_count 拉特兰 per 6 bullets of the operators on her 4 tiles
     const gar = DATA.garrisons[DATA.chess[mosId].garrisonIds[0]].bb;
     const expected = Math.floor(rec.ammo.length / gar.consume_count) * gar.bond_add_count;
     assert.ok(expected >= gar.bond_add_count);
-    assert.equal(res.perPlayer.p_0.layerGains.lateranoShip, expected, `${mixId}: ${rec.ammo.length} bullets → ${expected} layers`);
+    assert.equal(
+      res.perPlayer.p_0.layerGains.lateranoShip,
+      expected,
+      `${mixId}: ${rec.ammo.length} bullets → ${expected} layers`,
+    );
     assert.ok(u.stats.attacks >= rec.ammo.length, 'each counter counts as an attack (视为普通攻击)');
     checkInvariants(b);
     m.dispose?.();
@@ -96,7 +126,10 @@ test('D1 real path, the round-3 wave: the drain casts S3 before any enemy touche
   assert.equal(b.errorCount, 0, JSON.stringify(b.errors));
   assert.ok(rec.casts.length >= 1, 'S3 cast');
   const firstHit = rec.enemyHits.length ? rec.enemyHits[0] : Infinity;
-  assert.ok(rec.casts[0].t < firstHit, `the first cast (${rec.casts[0].t}) came before any enemy hit her (${firstHit})`);
+  assert.ok(
+    rec.casts[0].t < firstHit,
+    `the first cast (${rec.casts[0].t}) came before any enemy hit her (${firstHit})`,
+  );
   assert.equal(rec.casts[0].reason, 'TAKE_DAMAGE');
   assert.ok(rec.ammo.length >= 6, `bullets spent (${rec.ammo.length})`);
   assert.ok((res.perPlayer.p_0.layerGains.lateranoShip ?? 0) >= 1, JSON.stringify(res.perPlayer.p_0.layerGains));
@@ -105,7 +138,12 @@ test('D1 real path, the round-3 wave: the drain casts S3 before any enemy touche
 
 test('源石溶剂 drain = 无来源 true damage each second (not 流失): hooks see no source, the carrier keeps the credit; shields absorb it, 脆弱 scales it', () => {
   for (const item of [SOLVENT, SOLVENT_B]) {
-    const h = makeBattle({ units: [{ chessId: YAK, row: 10, col: 4, items: [item], skillIndex: 1 }], timeLimit: 60, hooks: ['hit', 'damaged', 'kill'], captureNoisy: true });
+    const h = makeBattle({
+      units: [{ chessId: YAK, row: 10, col: 4, items: [item], skillIndex: 1 }],
+      timeLimit: 60,
+      hooks: ['hit', 'damaged', 'kill'],
+      captureNoisy: true,
+    });
     h.step();
     const u = h.unit(YAK);
     u.skill.sp = 0; // keep 角峰's own skill out of the way
@@ -118,7 +156,10 @@ test('源石溶剂 drain = 无来源 true damage each second (not 流失): hooks
     assert.equal(c.credit, u, 'the carrier keeps the credit');
     assert.equal(c.type, 'true');
     assert.ok(!hpLoss(c), 'a damage instance, not a 流失');
-    assert.ok(h.hooksOf('hit').some((x) => x.target === u && x.source === null), "the 'hit' hook runs (伤判 effects apply)");
+    assert.ok(
+      h.hooksOf('hit').some((x) => x.target === u && x.source === null),
+      "the 'hit' hook runs (伤判 effects apply)",
+    );
     approx(hp0 - u.hp, DRAIN, 1e-9, `${item}: −${DRAIN}`);
     // a shield takes the tick
     h.b.addBuff(u, { key: 'test:shield', shield: 1000 });
@@ -144,7 +185,12 @@ test('源石溶剂 drain = 无来源 true damage each second (not 流失): hooks
 
 test('the drain feeds 受击回复 SP and the 重装 TAKE_DAMAGE trigger with no enemy around; a 流失 (Battle.loseHp) feeds neither', () => {
   // 信仰搅拌机 S1 铳骑主考官: 受击回复 (+1 per hit taken)
-  const h = makeBattle({ units: [{ chessId: MIXER, row: 10, col: 4, items: [SOLVENT], skillIndex: 0 }], timeLimit: 60, hooks: ['spGain'], captureNoisy: true });
+  const h = makeBattle({
+    units: [{ chessId: MIXER, row: 10, col: 4, items: [SOLVENT], skillIndex: 0 }],
+    timeLimit: 60,
+    hooks: ['spGain'],
+    captureNoisy: true,
+  });
   h.step();
   const u = h.unit(MIXER);
   assert.equal(u.skill.spType, 'hurt');
@@ -155,12 +201,19 @@ test('the drain feeds 受击回复 SP and the 重装 TAKE_DAMAGE trigger with no
   approx(u.skill.sp - sp0, 3, 1e-9, 'a 流失 gives no 受击回复 SP');
   // 角峰 S1 (MANUAL, 重装 ⇒ TAKE_DAMAGE): ready, no enemy — the drain casts it; a 流失 does not
   for (const drain of [true, false]) {
-    const g = makeBattle({ units: [{ chessId: YAK, row: 10, col: 4, items: drain ? [SOLVENT] : [], skillIndex: 0 }], timeLimit: 60, hooks: ['skillStart'] });
+    const g = makeBattle({
+      units: [{ chessId: YAK, row: 10, col: 4, items: drain ? [SOLVENT] : [], skillIndex: 0 }],
+      timeLimit: 60,
+      hooks: ['skillStart'],
+    });
     g.step();
     const y = g.unit(YAK);
     assert.equal(y.skill.rule, 'TAKE_DAMAGE');
     y.skill.gainSp(1000);
-    if (!drain) g.b.every(1, () => { if (y.alive) g.b.loseHp(y, DRAIN); });
+    if (!drain)
+      g.b.every(1, () => {
+        if (y.alive) g.b.loseHp(y, DRAIN);
+      });
     g.run(1.5);
     const cast = g.hooksOf('skillStart').filter((c) => c.unit === y);
     if (drain) assert.equal(cast.length && cast[0].reason, 'TAKE_DAMAGE', 'the drain is a 受到伤害');
@@ -171,7 +224,13 @@ test('the drain feeds 受击回复 SP and the 重装 TAKE_DAMAGE trigger with no
 test('信仰搅拌机 S3 counter: any damage (an attack, a sourceless zone tick) counters, with no target it still spends a bullet; 流失, element 损伤, stun and the min interval do not', () => {
   for (const id of [MIXER, gold(MIXER)]) {
     const bb = ds.getChess(id).skill.bb;
-    const h = makeBattle({ defs: { enemies: { enemy_dummy: dummy() } }, units: [{ chessId: id, row: 10, col: 4 }], timeLimit: 120, hooks: ['ammoUsed', 'attack', 'damaged'], captureNoisy: true });
+    const h = makeBattle({
+      defs: { enemies: { enemy_dummy: dummy() } },
+      units: [{ chessId: id, row: 10, col: 4 }],
+      timeLimit: 120,
+      hooks: ['ammoUsed', 'attack', 'damaged'],
+      captureNoisy: true,
+    });
     h.step();
     const u = h.unit(id);
     assert.ok(u.skill.activate('test', { free: true }));
@@ -205,7 +264,10 @@ test('信仰搅拌机 S3 counter: any damage (an attack, a sourceless zone tick)
     const atk = h.hooksOf('attack').filter((c) => c.attacker === u);
     assert.equal(atk.length, 1, 'one counter attack');
     assert.deepEqual(atk[0].targets, [e]);
-    assert.ok(h.hooksOf('damaged').some((c) => c.source === u && c.target === e && c.dmg.isAttack), 'the counter hit the enemy');
+    assert.ok(
+      h.hooksOf('damaged').some((c) => c.source === u && c.target === e && c.dmg.isAttack),
+      'the counter hit the enemy',
+    );
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
     checkInvariants(h.b);
   }
@@ -220,13 +282,20 @@ test('狂暴宿主组长 (periodic_damage, PRTS "自身每秒受到500无来源�
   h.run(2.05);
   const ticks = h.hooksOf('damaged').filter((c) => c.target === e);
   assert.ok(ticks.length >= 2, `ticks ${ticks.length}`);
-  for (const c of ticks) { assert.equal(c.source, null); assert.equal(c.type, 'true'); assert.ok(!hpLoss(c), 'damage, not 流失'); }
+  for (const c of ticks) {
+    assert.equal(c.source, null);
+    assert.equal(c.type, 'true');
+    assert.ok(!hpLoss(c), 'damage, not 流失');
+  }
   const per = ticks[0].amount;
   assert.ok(per > 0);
   h.b.applyStatus(e, 'fragile', { duration: 30, value: 0.3 });
   const n = ticks.length;
   h.run(1);
-  const t2 = h.hooksOf('damaged').filter((c) => c.target === e).slice(n);
+  const t2 = h
+    .hooksOf('damaged')
+    .filter((c) => c.target === e)
+    .slice(n);
   assert.ok(t2.length >= 1);
   approx(t2[0].amount, per * 1.3, 1e-9, '脆弱 scales it');
 });
@@ -234,11 +303,19 @@ test('狂暴宿主组长 (periodic_damage, PRTS "自身每秒受到500无来源�
 test('孽罪奇美拉 pollution aura on operators is 真实持续伤害 (not 流失): 受击回复 SP and the 重装 trigger respond to it', () => {
   // act1 m04: the chimera switches to 污染模式 on its infection tiles (10,6) / (11,6); stunned, it never attacks
   const h = makeBattle({
-    stageId: 'act1autochess_m04', units: [{ chessId: YAK, row: 10, col: 5, skillIndex: 0 }, { chessId: MIXER, row: 10, col: 7, skillIndex: 0 }],
-    timeLimit: 60, hooks: ['damaged', 'skillStart'], captureNoisy: true, autoFinish: false,
+    stageId: 'act1autochess_m04',
+    units: [
+      { chessId: YAK, row: 10, col: 5, skillIndex: 0 },
+      { chessId: MIXER, row: 10, col: 7, skillIndex: 0 },
+    ],
+    timeLimit: 60,
+    hooks: ['damaged', 'skillStart'],
+    captureNoisy: true,
+    autoFinish: false,
   });
   h.step();
-  const y = h.unit(YAK), mx = h.unit(MIXER);
+  const y = h.unit(YAK),
+    mx = h.unit(MIXER);
   const e = h.spawn('enemy_1425_lrcmra', { pos: [10, 6] });
   h.b.applyStatus(e, 'stun', { duration: 60 });
   y.skill.gainSp(1000);
@@ -246,18 +323,37 @@ test('孽罪奇美拉 pollution aura on operators is 真实持续伤害 (not 流
   h.run(3);
   const aura = h.hooksOf('damaged').filter((c) => c.target === y && c.credit === e);
   assert.ok(aura.length >= 1, 'aura ticks on 角峰');
-  for (const c of aura) { assert.equal(c.type, 'true'); assert.ok(!hpLoss(c), 'damage, not 流失'); }
-  assert.ok(h.hooksOf('skillStart').some((c) => c.unit === y && c.reason === 'TAKE_DAMAGE'), '角峰 S1 cast from the aura');
+  for (const c of aura) {
+    assert.equal(c.type, 'true');
+    assert.ok(!hpLoss(c), 'damage, not 流失');
+  }
+  assert.ok(
+    h.hooksOf('skillStart').some((c) => c.unit === y && c.reason === 'TAKE_DAMAGE'),
+    '角峰 S1 cast from the aura',
+  );
   assert.ok(mx.skill.sp > sp0, '受击回复 SP from the aura');
   assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
 });
 
 test('audit — 雷蛇 战术防御 (PRTS "仅伤害量不为0且能够触发受击回复的伤害"): the drain gives him and a neighbour SP; a 流失 or a shielded tick does not', () => {
   const LISKAM = 'chess_char_1_20_a';
-  const h = makeBattle({ units: [{ chessId: LISKAM, row: 10, col: 4, items: [SOLVENT] }, { chessId: YAK, row: 10, col: 5, skillIndex: 1 }], timeLimit: 60, hooks: ['spGain'], captureNoisy: true });
+  const h = makeBattle({
+    units: [
+      { chessId: LISKAM, row: 10, col: 4, items: [SOLVENT] },
+      { chessId: YAK, row: 10, col: 5, skillIndex: 1 },
+    ],
+    timeLimit: 60,
+    hooks: ['spGain'],
+    captureNoisy: true,
+  });
   h.step();
-  const u = h.unit(LISKAM), y = h.unit(YAK);
-  const gains = (who, reason) => h.hooksOf('spGain').filter((c) => c.unit === who && c.reason === reason).reduce((s, c) => s + c.amount, 0);
+  const u = h.unit(LISKAM),
+    y = h.unit(YAK);
+  const gains = (who, reason) =>
+    h
+      .hooksOf('spGain')
+      .filter((c) => c.unit === who && c.reason === reason)
+      .reduce((s, c) => s + c.amount, 0);
   const tsp = ds.getChess(LISKAM).talents[0].bb.sp;
   h.run(2.02);
   approx(gains(u, 'hurt'), 2, 1e-9, 'two ticks: 受击回复');
@@ -273,7 +369,11 @@ test('audit — 雷蛇 战术防御 (PRTS "仅伤害量不为0且能够触发受
 
 test('audit — 蒂比 紧急赶场通知 (PRTS 修正 "受到伤害前触发"): a drain tick sets the skill off; a true-damage tick is not dodged', () => {
   const TIPPI = 'chess_char_2_13_a';
-  const h = makeBattle({ units: [{ chessId: TIPPI, row: 10, col: 4, items: [SOLVENT] }], timeLimit: 60, hooks: ['skillStart'] });
+  const h = makeBattle({
+    units: [{ chessId: TIPPI, row: 10, col: 4, items: [SOLVENT] }],
+    timeLimit: 60,
+    hooks: ['skillStart'],
+  });
   h.step();
   const u = h.unit(TIPPI);
   u.skill.gainSp(1000);
@@ -285,10 +385,17 @@ test('audit — 蒂比 紧急赶场通知 (PRTS 修正 "受到伤害前触发"):
 });
 
 test('audit — "受到伤害时" content counts the drain and never a 流失: 乌尔比安 本性的坚守, 伪装服, 远牙 未受伤害, 坚守 thorn chances', () => {
-  const ULPIAN = 'chess_char_5_05_a', FARTOOTH = 'chess_char_4_20_a', DISGUISE = 'chess_item_4_04_e_a';
+  const ULPIAN = 'chess_char_5_05_a',
+    FARTOOTH = 'chess_char_4_20_a',
+    DISGUISE = 'chess_item_4_04_e_a';
   // 乌尔比安: heals on each drain tick, not on a 流失
   {
-    const h = makeBattle({ units: [{ chessId: ULPIAN, row: 10, col: 4 }], timeLimit: 60, hooks: ['heal'], captureNoisy: true });
+    const h = makeBattle({
+      units: [{ chessId: ULPIAN, row: 10, col: 4 }],
+      timeLimit: 60,
+      hooks: ['heal'],
+      captureNoisy: true,
+    });
     h.step();
     const u = h.unit(ULPIAN);
     u.hp = u.s.maxHp * 0.9;
@@ -299,7 +406,11 @@ test('audit — "受到伤害时" content counts the drain and never a 流失: �
   }
   // 伪装服: a 流失 does not use it up; the first drain tick does
   {
-    const h = makeBattle({ units: [{ chessId: YAK, row: 10, col: 4, skillIndex: 1, items: [DISGUISE] }], timeLimit: 60, hooks: [] });
+    const h = makeBattle({
+      units: [{ chessId: YAK, row: 10, col: 4, skillIndex: 1, items: [DISGUISE] }],
+      timeLimit: 60,
+      hooks: [],
+    });
     h.step();
     const u = h.unit(YAK);
     h.b.loseHp(u, 100);
@@ -330,7 +441,8 @@ test('audit — "受到伤害时" content counts the drain and never a 流失: �
       defs: { enemies: { enemy_dummy: dummy({ atk: 10, bat: 1 }) } },
       units: members.map((id, i) => ({ chessId: id, row: 10, col: 3 + i, skillIndex: 0 })),
       bonds: { steadShip: { count: 3, active: true, tier: 2, layers: 0 } },
-      timeLimit: 60, hooks: [],
+      timeLimit: 60,
+      hooks: [],
     });
     h.step();
     const u = h.unit(members[0]);
@@ -373,7 +485,12 @@ test('源石溶剂 also drains every 敌人类我方单位 on the field (炎佑)
     assert.equal(h.b.errorCount, 0, JSON.stringify(h.b.errors));
   }
   // the 9-炎 炎佑 (受到的伤害 ×0.1) takes a tenth of it: a damage instance, damage-taken modifiers apply
-  const h = makeBattle({ units: [{ chessId: YAK, row: 10, col: 4, items: [SOLVENT], skillIndex: 1 }], timeLimit: 60, hooks: [], autoFinish: false });
+  const h = makeBattle({
+    units: [{ chessId: YAK, row: 10, col: 4, items: [SOLVENT], skillIndex: 1 }],
+    timeLimit: 60,
+    hooks: [],
+    autoFinish: false,
+  });
   h.step();
   const [y] = spawnYanyou(h.b, 'p1', { atk: 400, hp: 5000, dmgTakenMul: 0.1 });
   const hp0 = y.hp;
@@ -383,9 +500,20 @@ test('源石溶剂 also drains every 敌人类我方单位 on the field (炎佑)
 
 test('a co-op field: a carrier drains the partner\'s 炎佑 too ("全场范围内…我方单位")', () => {
   const h = makeBattle({
-    kind: 'boss', autoFinish: false, timeLimit: 60, hooks: ['damaged'], captureNoisy: true,
+    kind: 'boss',
+    autoFinish: false,
+    timeLimit: 60,
+    hooks: ['damaged'],
+    captureNoisy: true,
     players: [
-      { playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId: YAK, row: 12, col: 3, items: [SOLVENT], skillIndex: 1 }], bonds: {} },
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: [{ uid: 1, kind: 'chess', chessId: YAK, row: 12, col: 3, items: [SOLVENT], skillIndex: 1 }],
+        bonds: {},
+      },
       { playerId: 'p2', seat: 1, side: 'R', colOffset: 0, units: [], bonds: {} },
     ],
   });
@@ -396,8 +524,13 @@ test('a co-op field: a carrier drains the partner\'s 炎佑 too ("全场范围�
   assert.equal(h.hooksOf('damaged').filter((c) => c.target === y).length, 2);
 });
 
-test('self / friendly damage is not damage dealt: the 源石溶剂 carrier\'s own drain counts as taken, never as its dmg or the player\'s damageDealt; the kill stays its own', () => {
-  const h = makeBattle({ units: [{ chessId: YAK, row: 10, col: 4, items: [SOLVENT], skillIndex: 1 }], timeLimit: 60, hooks: ['kill'], autoFinish: false });
+test("self / friendly damage is not damage dealt: the 源石溶剂 carrier's own drain counts as taken, never as its dmg or the player's damageDealt; the kill stays its own", () => {
+  const h = makeBattle({
+    units: [{ chessId: YAK, row: 10, col: 4, items: [SOLVENT], skillIndex: 1 }],
+    timeLimit: 60,
+    hooks: ['kill'],
+    autoFinish: false,
+  });
   h.step();
   const u = h.unit(YAK);
   u.skill.sp = 0;
@@ -415,7 +548,12 @@ test('self / friendly damage is not damage dealt: the 源石溶剂 carrier\'s ow
   const st = r.perPlayer.p1.unitStats.find((s) => s.defId === YAK);
   assert.equal(st.dmg, 0);
   // the carrier finished off by its own drain is still its own kill (kill credit untouched)
-  const g = makeBattle({ units: [{ chessId: YAK, row: 10, col: 4, items: [SOLVENT], skillIndex: 1 }], timeLimit: 60, hooks: ['kill'], autoFinish: false });
+  const g = makeBattle({
+    units: [{ chessId: YAK, row: 10, col: 4, items: [SOLVENT], skillIndex: 1 }],
+    timeLimit: 60,
+    hooks: ['kill'],
+    autoFinish: false,
+  });
   g.step();
   const v = g.unit(YAK);
   v.skill.sp = 0;
@@ -428,14 +566,25 @@ test('self / friendly damage is not damage dealt: the 源石溶剂 carrier\'s ow
 test('enemy-side BUFF damage (PRTS 伤害分类 "深水区/涨潮水蚀", "弧光锋卫失衡状态下的自残伤害") is damage, not 流失: 码头水手 drowning, 弧光锋卫 失衡 bleed', () => {
   // 码头水手 天赋 (PRTS): "水蚀状态下或处于清澈水域时，每秒受到1000点无来源真实伤害"
   for (const key of ['enemy_1160_hvyslr', 'enemy_1160_hvyslr_2']) {
-    const h = makeBattle({ units: [], flat: { rows: { 11: '##hddddrrrfrrrrrrrf##' } }, timeLimit: 60, hooks: ['damaged'], captureNoisy: true, autoFinish: false });
+    const h = makeBattle({
+      units: [],
+      flat: { rows: { 11: '##hddddrrrfrrrrrrrf##' } },
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      autoFinish: false,
+    });
     h.step();
     const e = h.spawn(key, { pos: [11, 4], routeIndex: 0, mods: { speedMul: 0 } });
     // (the deep-water tiles' own terrain tick — devices.js, already damage — is left out: tag 'drown' only)
     const drown = () => h.hooksOf('damaged').filter((c) => c.target === e && (c.dmg.tags || []).includes('drown'));
     h.run(1);
     assert.ok(drown().length >= 1);
-    for (const c of drown()) { assert.equal(c.source, null); assert.equal(c.type, 'true'); assert.ok(!hpLoss(c), `${key}: drowning is damage`); }
+    for (const c of drown()) {
+      assert.equal(c.source, null);
+      assert.equal(c.type, 'true');
+      assert.ok(!hpLoss(c), `${key}: drowning is damage`);
+    }
     const per = DATA.enemies[key].talents.bb['Drown.damage'];
     const sum = (l) => l.reduce((s, c) => s + c.amount, 0);
     approx(sum(drown()), per, 0.02, 'Drown.damage per second');
@@ -450,24 +599,40 @@ test('enemy-side BUFF damage (PRTS 伤害分类 "深水区/涨潮水蚀", "弧�
   const j = h.spawn('enemy_1328_cbjedi', { pos: [10, 7], routeIndex: 0, mods: { speedMul: 0 } });
   h.step(2);
   const hp0 = j.hp;
-  h.b.push(j, 3, { from: { x: j.x - 1, y: j.y } });                  // its 失衡 state (the bleed runs while it lasts)
+  h.b.push(j, 3, { from: { x: j.x - 1, y: j.y } }); // its 失衡 state (the bleed runs while it lasts)
   h.run(0.2);
   const bleed = h.hooksOf('damaged').filter((c) => c.target === j);
   assert.ok(bleed.length >= 1 && hp0 > j.hp, 'bled');
-  for (const c of bleed) { assert.equal(c.source, null); assert.equal(c.type, 'true'); assert.ok(!hpLoss(c), '失衡 bleed is damage'); }
+  for (const c of bleed) {
+    assert.equal(c.source, null);
+    assert.equal(c.type, 'true');
+    assert.ok(!hpLoss(c), '失衡 bleed is damage');
+  }
 });
 
 test('孽罪奇美拉 污染模式 (PRTS "自身半径1.2范围内的所有单位…每0.5秒受到50真实持续伤害（同类效果取最高）"): radius 1.2, a tick every 0.5 s, never stacked by two chimeras', () => {
   const run = (chimeras, dx = 0) => {
     const h = makeBattle({
-      stageId: 'act1autochess_m04', units: [{ chessId: INSIDE, row: 10, col: 5 }],
-      timeLimit: 60, hooks: ['damaged'], captureNoisy: true, autoFinish: false,
+      stageId: 'act1autochess_m04',
+      units: [{ chessId: INSIDE, row: 10, col: 5 }],
+      timeLimit: 60,
+      hooks: ['damaged'],
+      captureNoisy: true,
+      autoFinish: false,
     });
     h.step();
     const u = h.unit(INSIDE);
-    const es = chimeras.map((pos) => { const e = h.spawn('enemy_1425_lrcmra', { pos }); h.b.applyStatus(e, 'stun', { duration: 60 }); e.x += dx; return e; });
+    const es = chimeras.map((pos) => {
+      const e = h.spawn('enemy_1425_lrcmra', { pos });
+      h.b.applyStatus(e, 'stun', { duration: 60 });
+      e.x += dx;
+      return e;
+    });
     h.run(0.3); // both activated on their infection tile
-    assert.ok(es.every((e) => e.mem.ab.atkType === 'arts'), 'activated (污染模式)');
+    assert.ok(
+      es.every((e) => e.mem.ab.atkType === 'arts'),
+      'activated (污染模式)',
+    );
     const t0 = h.b.time;
     h.run(2);
     return h.hooksOf('damaged').filter((c) => c.target === u && es.includes(c.credit) && c.t > t0 + 1e-9);
@@ -479,7 +644,14 @@ test('孽罪奇美拉 污染模式 (PRTS "自身半径1.2范围内的所有单�
   for (let i = 1; i < one.length; i++) approx(one[i].t - one[i - 1].t, 0.5, 1e-6);
   for (const c of one) approx(c.amount, aura, 1e-9);
   // two chimeras in reach (both on the infection tile beside her): still one tick per 0.5 s (同类效果取最高)
-  assert.equal(run([[10, 6], [10, 6]]).length, 4, 'not stacked');
+  assert.equal(
+    run([
+      [10, 6],
+      [10, 6],
+    ]).length,
+    4,
+    'not stacked',
+  );
   // 1.15 tiles away (inside 1.2, outside the old radius 1)
   assert.equal(run([[10, 6]], 0.15).length, 4, 'radius 1.2');
 });

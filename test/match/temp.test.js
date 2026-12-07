@@ -14,7 +14,8 @@ import { DATA, makeMatch, give, giveItem, checkInvariants, chessOfTier, legalTil
 /** Plain equipment (no equip / merge side effects): fillers for the hand and the pieces granted by the tests. */
 const PLAIN = Object.values(DATA.items)
   .filter((i) => i.itemType === 'EQUIP' && !i.isGolden && i.kind === 'passive')
-  .map((i) => i.itemId ?? i.id).filter(Boolean);
+  .map((i) => i.itemId ?? i.id)
+  .filter(Boolean);
 const GRANTS = PLAIN.slice(-3);
 const FILL = PLAIN.slice(0, 10);
 
@@ -22,10 +23,23 @@ const FILL = PLAIN.slice(0, 10);
  * Co-op match (2 humans: timed prep, FakeBattle) in PREP R1 with p_0's hand full of plain items and one carrier on the
  * board; `grants(ctx)` runs for p_0 on the hook `hook` (registry global). Audited from the start.
  */
-function setup({ seed = 1500, hook = 'onBattleResult', grants = (ctx) => { for (const id of GRANTS.slice(0, 2)) ctx.grantItem(id); } } = {}) {
+function setup({
+  seed = 1500,
+  hook = 'onBattleResult',
+  grants = (ctx) => {
+    for (const id of GRANTS.slice(0, 2)) ctx.grantItem(id);
+  },
+} = {}) {
   const reg = registerBuiltins(new MetaRegistry(), DATA);
   let armed = false;
-  reg.global('temp_test', { [hook](ctx) { if (armed && ctx.playerId === 'p_0') { armed = false; grants(ctx); } } });
+  reg.global('temp_test', {
+    [hook](ctx) {
+      if (armed && ctx.playerId === 'p_0') {
+        armed = false;
+        grants(ctx);
+      }
+    },
+  });
   const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 2, seed, fake: true, registry: reg }).start();
   const audit = attachAudit(h.m);
   h.toPrep(1);
@@ -38,7 +52,16 @@ function setup({ seed = 1500, hook = 'onBattleResult', grants = (ctx) => { for (
   const carrierId = chessOfTier(2, (c) => !m.gd.placeableTokens(c.chessId).length).find((id) => m.pool.has(id));
   const carrier = give(m, ps, carrierId, 'board', legalTileFor(m, ps, carrierId));
   for (let i = 0; ps.hand.some((x) => x == null); i++) giveItem(m, ps, FILL[i]);
-  return { h, m, ps, audit, carrier, arm: () => { armed = true; } };
+  return {
+    h,
+    m,
+    ps,
+    audit,
+    carrier,
+    arm: () => {
+      armed = true;
+    },
+  };
 }
 
 test('equipment granted after the battle overflows into temp, survives the round start and is usable in the next prep', () => {
@@ -51,12 +74,26 @@ test('equipment granted after the battle overflows into temp, survives the round
   const kept = ps.temp.filter(Boolean);
   assert.deepEqual(kept.map((p) => p.id).sort(), GRANTS.slice(0, 2).sort(), 'not wiped at the round start');
   const view = ps.privateView();
-  assert.deepEqual(view.temp.filter(Boolean).map((v) => v.uid).sort(), kept.map((p) => p.uid).sort(), 'shown in the temp row');
+  assert.deepEqual(
+    view.temp
+      .filter(Boolean)
+      .map((v) => v.uid)
+      .sort(),
+    kept.map((p) => p.uid).sort(),
+    'shown in the temp row',
+  );
   assert.equal(view.canReady, false);
-  assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { error: ERR.TEMP_NOT_EMPTY }, 'Ready is blocked until the overflow is cleared');
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.ready', ready: true }),
+    { error: ERR.TEMP_NOT_EMPTY },
+    'Ready is blocked until the overflow is cleared',
+  );
   // usable: equip one straight from temp, destroy the other
   assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: kept[0].uid, targetUid: carrier.uid }), { ok: true });
-  assert.ok(carrier.items.some((it) => it.uid === kept[0].uid), 'equipped from temp');
+  assert.ok(
+    carrier.items.some((it) => it.uid === kept[0].uid),
+    'equipped from temp',
+  );
   assert.deepEqual(m.handle('p_0', { t: 'g.destroy', uid: kept[1].uid }), { ok: true });
   assert.ok(ps.tempEmpty && ps.privateView().canReady);
   assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { ok: true });
@@ -67,11 +104,18 @@ test('equipment granted after the battle overflows into temp, survives the round
 });
 
 /** A tier-1 chess of this match's pool without summons (a plain card for the grants). */
-const plainChess = (m) => chessOfTier(1, (c) => !m.gd.placeableTokens(c.chessId).length).find((id) => m.pool.has(id) && m.pool.left(id) > 0);
+const plainChess = (m) =>
+  chessOfTier(1, (c) => !m.gd.placeableTokens(c.chessId).length).find((id) => m.pool.has(id) && m.pool.left(id) > 0);
 
 test('a chess granted after the battle can be moved into a freed hand slot; what is left at the next deadline is resolved', () => {
   let T = null;
-  const { h, m, ps, audit, arm } = setup({ seed: 1501, grants: (ctx) => { ctx.grantChess(T); ctx.grantItem(GRANTS[2]); } });
+  const { h, m, ps, audit, arm } = setup({
+    seed: 1501,
+    grants: (ctx) => {
+      ctx.grantChess(T);
+      ctx.grantItem(GRANTS[2]);
+    },
+  });
   T = plainChess(m);
   const cap = m.pool.cap(T);
   arm();
@@ -103,7 +147,12 @@ test('a chess granted after the battle can be moved into a freed hand slot; what
 
 test('a chess still in temp at the next deadline is sold back: its pool copy returns', () => {
   let T = null;
-  const { h, m, ps, audit, arm } = setup({ seed: 1502, grants: (ctx) => { ctx.grantChess(T); } });
+  const { h, m, ps, audit, arm } = setup({
+    seed: 1502,
+    grants: (ctx) => {
+      ctx.grantChess(T);
+    },
+  });
   T = plainChess(m);
   const cap = m.pool.cap(T);
   arm();
@@ -127,10 +176,23 @@ test('<休整期结束时> grants after Ready overflow into temp and are kept fo
   assert.deepEqual(m.handle('p_1', { t: 'g.ready', ready: true }), { ok: true });
   h.run(() => m.phase !== PHASE.PREP);
   assert.equal(ps.temp.filter(Boolean).length, 2, 'the prep-end grants are in temp');
-  const uids = ps.temp.filter(Boolean).map((p) => p.uid).sort();
-  assert.ok(ps.temp.filter(Boolean).every((p) => ps.tempDue(p) === ps.prepsEnded), 'due at the next prep');
+  const uids = ps.temp
+    .filter(Boolean)
+    .map((p) => p.uid)
+    .sort();
+  assert.ok(
+    ps.temp.filter(Boolean).every((p) => ps.tempDue(p) === ps.prepsEnded),
+    'due at the next prep',
+  );
   h.toPrep(2);
-  assert.deepEqual(ps.temp.filter(Boolean).map((p) => p.uid).sort(), uids, 'kept through COMBAT, SETTLE and the round start');
+  assert.deepEqual(
+    ps.temp
+      .filter(Boolean)
+      .map((p) => p.uid)
+      .sort(),
+    uids,
+    'kept through COMBAT, SETTLE and the round start',
+  );
   assert.equal(ps.privateView().canReady, false);
   // left alone they expire at this prep's deadline
   m.handle('p_1', { t: 'g.ready', ready: true });
@@ -166,7 +228,7 @@ test('an overflow while ready waits for the next prep; un-readying makes it due 
   }
 });
 
-test('an overflow during the prep before Ready expires at that prep\'s deadline (and is due now)', () => {
+test("an overflow during the prep before Ready expires at that prep's deadline (and is due now)", () => {
   const { h, m, ps, audit } = setup({ seed: 1505 });
   const got = ps.acquireItem(GRANTS[1], { source: 'test' });
   assert.equal(ps.find(got.uid).area, 'temp');
@@ -186,7 +248,10 @@ test('the rule auditor flags a temp piece kept past its prep deadline (engine re
   m.handle('p_1', { t: 'g.ready', ready: true });
   h.sched.advance(m.deadline - h.sched.now() + 1);
   assert.notEqual(m.phase, PHASE.PREP);
-  assert.ok(audit.violations.some((v) => /p_0: temp piece .* survived its prep end/.test(v)), audit.violations.join('\n'));
+  assert.ok(
+    audit.violations.some((v) => /p_0: temp piece .* survived its prep end/.test(v)),
+    audit.violations.join('\n'),
+  );
   assert.ok(!audit.violations.some((v) => v.includes('p_1')));
   m.dispose();
 });
@@ -202,7 +267,15 @@ test('a bot clears the temp contents it finds at the start of its prep and readi
     },
   });
   // two humans: the prep stays timed (a single human is untimed, Match.soloUntimed — user playtest #4 item 3)
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 2, bots: 1, seed: 1507, fake: true, registry: reg }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 2,
+    bots: 1,
+    seed: 1507,
+    fake: true,
+    registry: reg,
+  }).start();
   const audit = attachAudit(h.m);
   const m = h.m;
   h.toPrep(2);

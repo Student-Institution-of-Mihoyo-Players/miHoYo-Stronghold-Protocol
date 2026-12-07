@@ -15,18 +15,25 @@ import { countFree } from './board.js';
  * hold for every seat. No plan, or a plan without these fields: nothing is protected (legacy).
  */
 export function planProtected(m, ps, piece) {
-  const plan = advisorPlan(m, ps), gd = ps.gd || m.gd;
+  const plan = advisorPlan(m, ps),
+    gd = ps.gd || m.gd;
   if (!plan || piece?.kind !== 'chess') return false;
   if (ps._advisorBought?.round === m.round && ps._advisorBought.uids.has(piece.uid)) return true;
   if (planContains(m, plan.keep, piece.id)) {
-    const crowded = m.round >= 9 && countFree(ps.hand) <= 1 && ![...ps.board.values()].some(p => p.uid === piece.uid);
-    if (!(crowded && !gd.isGolden(piece.id) && gd.tierOf(piece.id) <= 4 && !ps.completesChessMerge(piece.id))) return true;
+    const crowded = m.round >= 9 && countFree(ps.hand) <= 1 && ![...ps.board.values()].some((p) => p.uid === piece.uid);
+    if (!(crowded && !gd.isGolden(piece.id) && gd.tierOf(piece.id) <= 4 && !ps.completesChessMerge(piece.id)))
+      return true;
   }
   // only a member of the bond (a bond it counts for, morphs included): 缪尔赛思's harmony +1 holds a tier without being one (§37.42)
   const own = plan.bonds?.length ? pieceBonds(gd, piece, ps.m?.rules) : [];
-  if (!plan.bonds?.some(b => own.includes(b.id))) return false;
+  if (!plan.bonds?.some((b) => own.includes(b.id))) return false;
   const before = computeBonds(gd, ps);
-  const after = computeBonds(gd, { m: ps.m, board: new Map([...ps.board].filter(([, p]) => p.uid !== piece.uid)),
-    hand: ps.hand.filter(p => p?.uid !== piece.uid), layers: ps.layers, bondCountBonus: ps.bondCountBonus });
-  return plan.bonds.some(b => own.includes(b.id) && before[b.id]?.active && after[b.id]?.tier < before[b.id].tier);
+  const after = computeBonds(gd, {
+    m: ps.m,
+    board: new Map([...ps.board].filter(([, p]) => p.uid !== piece.uid)),
+    hand: ps.hand.filter((p) => p?.uid !== piece.uid),
+    layers: ps.layers,
+    bondCountBonus: ps.bondCountBonus,
+  });
+  return plan.bonds.some((b) => own.includes(b.id) && before[b.id]?.active && after[b.id]?.tier < before[b.id].tier);
 }

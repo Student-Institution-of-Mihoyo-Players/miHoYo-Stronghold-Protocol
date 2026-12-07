@@ -16,16 +16,27 @@ test('parseEnvLimit: a value from the environment wins, 0 is kept as a real valu
   assert.equal(parseEnvLimit(undefined, 16, 'X'), 16);
   assert.equal(parseEnvLimit('', 16, 'X'), 16);
   assert.equal(parseEnvLimit(' 25 ', 16, 'X'), 25);
-  assert.equal(parseEnvLimit('0', 16, 'X'), 0, '0 is a real value: global caps reject everything, _PER_ADDR caps are unlimited');
+  assert.equal(
+    parseEnvLimit('0', 16, 'X'),
+    0,
+    '0 is a real value: global caps reject everything, _PER_ADDR caps are unlimited',
+  );
   const warns = [];
-  for (const bad of ['many', '-1', '1.5', '1e9', 'NaN']) assert.equal(parseEnvLimit(bad, 16, 'SP_MAX_ROOMS', { warn: (m) => warns.push(m) }), 16, bad);
+  for (const bad of ['many', '-1', '1.5', '1e9', 'NaN'])
+    assert.equal(parseEnvLimit(bad, 16, 'SP_MAX_ROOMS', { warn: (m) => warns.push(m) }), 16, bad);
   assert.equal(warns.length, 5);
   assert.match(warns[0], /SP_MAX_ROOMS=many ignored: a non-negative integer is required/);
   assert.equal(parseEnvLimit('50', 16, 'X'), 50);
 });
 
 test('the SP_MAX_* variables reach the lobby and net options, and an explicit option wins', () => {
-  const names = ['SP_MAX_ROOMS', 'SP_MAX_ROOMS_PER_ADDR', 'SP_MAX_MATCHES_PER_ADDR', 'SP_MAX_CONNECTIONS', 'SP_MAX_CONNECTIONS_PER_ADDR'];
+  const names = [
+    'SP_MAX_ROOMS',
+    'SP_MAX_ROOMS_PER_ADDR',
+    'SP_MAX_MATCHES_PER_ADDR',
+    'SP_MAX_CONNECTIONS',
+    'SP_MAX_CONNECTIONS_PER_ADDR',
+  ];
   const before = Object.fromEntries(names.map((k) => [k, process.env[k]]));
   try {
     process.env.SP_MAX_ROOMS = '12';
@@ -60,8 +71,14 @@ test('a junk cap is reported on the real startup path, and the server still star
     process.env.SP_MAX_CONNECTIONS = '-5';
     const stack = createSessionStack({}, { data: {}, log });
     assert.equal(warns.length, 2, 'both junk values are reported when the server builds its stack');
-    assert.ok(warns.some((m) => /SP_MAX_ROOMS=abc/.test(m)), 'the room cap is named');
-    assert.ok(warns.some((m) => /SP_MAX_CONNECTIONS=-5/.test(m)), 'the socket cap is named');
+    assert.ok(
+      warns.some((m) => /SP_MAX_ROOMS=abc/.test(m)),
+      'the room cap is named',
+    );
+    assert.ok(
+      warns.some((m) => /SP_MAX_CONNECTIONS=-5/.test(m)),
+      'the socket cap is named',
+    );
     assert.equal(stack.lobby.opts.maxRooms, LOBBY_DEFAULTS.maxRooms, 'the default room cap stays');
     assert.equal(stack.network.opts.maxConnections, NET_DEFAULTS.maxConnections, 'the default socket cap stays');
   } finally {

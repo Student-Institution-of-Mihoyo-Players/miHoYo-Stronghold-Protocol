@@ -26,9 +26,17 @@ export function ResourceManagerButton() {
         onClick=${() => setSection('check')}>${t('检查资源')}<//>
     </nav>
     <div data-testid="resource-manager-panel">
-      ${open ? section === 'download' ? html`<${AssetDownloadPanel} />`
-        : section === 'import' ? html`<${AssetImportPanel} />`
-        : section === 'check' ? html`<${ResourceCheckPanel} />` : html`<${VoiceLibrary} />` : null}
+      ${
+        open
+          ? section === 'download'
+            ? html`<${AssetDownloadPanel} />`
+            : section === 'import'
+              ? html`<${AssetImportPanel} />`
+              : section === 'check'
+                ? html`<${ResourceCheckPanel} />`
+                : html`<${VoiceLibrary} />`
+          : null
+      }
     </div>
   <//>`;
 }

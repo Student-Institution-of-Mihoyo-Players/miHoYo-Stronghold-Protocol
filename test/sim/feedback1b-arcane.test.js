@@ -20,11 +20,16 @@ function setup(ids, seed = 7, round = 5) {
   h.toPrep(1);
   h.ps('p_0').lp = 9999;
   h.toPrep(round);
-  const m = h.m, ps = h.ps('p_0');
+  const m = h.m,
+    ps = h.ps('p_0');
   for (const p of [...ps.board.values()]) if (p.kind === 'chess') ps.returnCopies(p);
   ps.board.clear();
   const used = new Set();
-  for (const id of ids) { const t = legalTileFor(m, ps, id, used); used.add(tileKey(t[0], t[1])); give(m, ps, id, 'board', t); }
+  for (const id of ids) {
+    const t = legalTileFor(m, ps, id, used);
+    used.add(tileKey(t[0], t[1]));
+    give(m, ps, id, 'board', t);
+  }
   ps.recompute();
   return { m, ps };
 }
@@ -38,7 +43,10 @@ function run(b, pid) {
     c.dmg.arcane = x ? x.data.value : 0;
     c.dmg.taken = c.target.s.artsTakenMul;
   });
-  b.on('damaged', (c) => { if (c.type === 'arts' && c.source && c.source.kind === 'op') hits.push({ mul: c.dmg.arcane, taken: c.dmg.taken, amount: c.amount }); });
+  b.on('damaged', (c) => {
+    if (c.type === 'arts' && c.source && c.source.kind === 'op')
+      hits.push({ mul: c.dmg.arcane, taken: c.dmg.taken, amount: c.amount });
+  });
   for (let n = 0; !b.finished && n < 30 * 400; n++) b.step();
   const pp = b.result().perPlayer[pid];
   return { hits, killed: pp.killed, dealt: Math.round(pp.damageDealt) };
@@ -53,7 +61,10 @@ test('奥术 on a real 险境 battle: two members debuff their targets and later
     const srv = run(m.newBattle(opts), ps.playerId);
     const want = BB.base_damage_scale + BB.damage_scale_per_stack * L;
     const boosted = srv.hits.filter((x) => x.mul > 0);
-    assert.ok(srv.hits.length >= 30 && boosted.length >= srv.hits.length * 0.6, `L${L}: ${boosted.length}/${srv.hits.length} arts hits on a debuffed target`);
+    assert.ok(
+      srv.hits.length >= 30 && boosted.length >= srv.hits.length * 0.6,
+      `L${L}: ${boosted.length}/${srv.hits.length} arts hits on a debuffed target`,
+    );
     for (const x of boosted) {
       assert.ok(Math.abs(x.mul - want) < 1e-9, `L${L}: debuff ×${x.mul}, want ×${want}`);
       assert.ok(x.taken >= want - 1e-9, `L${L}: the target took arts ×${x.taken}`);
@@ -61,7 +72,11 @@ test('奥术 on a real 险境 battle: two members debuff their targets and later
     // the browser path: the same spec, the same battle
     const spec = buildBattleSpec({ ...opts, stageId: m.stageId, battleId: 't', boss: null });
     const cli = run(createBattleFromSpec(spec, m.ds), ps.playerId);
-    assert.deepEqual([cli.killed, cli.dealt, cli.hits.length], [srv.killed, srv.dealt, srv.hits.length], `L${L}: browser = server`);
+    assert.deepEqual(
+      [cli.killed, cli.dealt, cli.hits.length],
+      [srv.killed, srv.dealt, srv.hits.length],
+      `L${L}: browser = server`,
+    );
     // without the bond the same battle has no debuffed hit
     const offOpts = m._normalOpts(ps);
     offOpts.players[0].bonds.arcaneShip = { ...offOpts.players[0].bonds.arcaneShip, active: false, tier: 0 };
@@ -77,7 +92,13 @@ test('奥术 with 3 different members: targets below 50 % HP take ×1.4·(1.2 + 
   const base = (L) => BB.base_damage_scale + BB.damage_scale_per_stack * L;
   const seen = res.hits.filter((x) => x.mul > 0).map((x) => x.mul);
   // L = 0 at the start; 海霓 "<战斗中>首次击倒敌人…【奥术】层数+3" raises it during the fight (bonds/addon live layers)
-  const match = (v) => [0, 3].flatMap((L) => [['base', L, base(L)], ['low', L, BB.power_weak_scale * base(L)]]).find(([, , w]) => Math.abs(v - w) < 1e-9);
+  const match = (v) =>
+    [0, 3]
+      .flatMap((L) => [
+        ['base', L, base(L)],
+        ['low', L, BB.power_weak_scale * base(L)],
+      ])
+      .find(([, , w]) => Math.abs(v - w) < 1e-9);
   for (const v of seen) assert.ok(match(v), `unexpected multiplier ×${v}`);
   const kinds = new Set(seen.map((v) => match(v).slice(0, 2).join(':')));
   for (const k of ['base:0', 'low:0', 'base:3', 'low:3']) assert.ok(kinds.has(k), `${k} seen (${[...kinds]})`);

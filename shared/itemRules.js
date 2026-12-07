@@ -11,7 +11,9 @@ export const NO_DIY_RE = /无法装备给自[编选]干员/;
  * @returns {boolean}
  */
 export function itemTextForbidsDiy(desc, descRaw) {
-  return NO_DIY_RE.test(typeof desc === 'string' ? desc : '') || NO_DIY_RE.test(typeof descRaw === 'string' ? descRaw : '');
+  return (
+    NO_DIY_RE.test(typeof desc === 'string' ? desc : '') || NO_DIY_RE.test(typeof descRaw === 'string' ? descRaw : '')
+  );
 }
 
 /**

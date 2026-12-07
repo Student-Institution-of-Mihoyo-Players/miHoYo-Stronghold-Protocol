@@ -4,8 +4,24 @@
 import { COLS } from '../../../constants.js';
 import { bodyInKeys } from '../../../body.js';
 import {
-  AURA_IV, AURA_DUR, num, on, talent, traitBb, skillGrid, batPct, mods, isOp, selectedId, lazySkills, instantKind,
-  skillRange, burstSpUp, elementHit, whileOn, burstDamageUp,
+  AURA_IV,
+  AURA_DUR,
+  num,
+  on,
+  talent,
+  traitBb,
+  skillGrid,
+  batPct,
+  mods,
+  isOp,
+  selectedId,
+  lazySkills,
+  instantKind,
+  skillRange,
+  burstSpUp,
+  elementHit,
+  whileOn,
+  burstDamageUp,
 } from '../shared/tier5.js';
 
 /** 烛煌 绝处重燃 "使附近的敌人晕眩" radius (tiles). PRTS 备注: 1.7. */
@@ -32,7 +48,10 @@ export default {
   // atk_scale × ATK arts + element_damage_scale × that as 灼燃损伤 per second (the tiles burn until the skill ends
   // [ASSUMED: no duration in the data]). Module PRI-Y (elite): SP +0.2/s while an enemy in range is in an element burst.
   chess_char_5_03_a: (bb, chess, def) => {
-    const t0 = talent(chess, 0), t1 = talent(chess, 1), tb = traitBb(chess), tm = talent(chess, -1);
+    const t0 = talent(chess, 0),
+      t1 = talent(chess, 1),
+      tb = traitBb(chess),
+      tm = talent(chess, -1);
     const sid = selectedId(chess, def);
     const lose = num(bb.lose_hp_scale);
     const burnTiles = (battle, unit) => {
@@ -43,10 +62,25 @@ export default {
       if (dmgTick) unit.mem.blazeAcc2 -= 1;
       for (const e of battle.enemies) {
         if (!e.alive || e.hidden || e.isFlying || !bodyInKeys(e, tiles)) continue;
-        battle.addBuff(e, { key: `blaze2:ground:${unit.id}`, duration: AURA_DUR, mods: { moveMul: Math.max(0, 1 + num(bb.move_speed)) } });
+        battle.addBuff(e, {
+          key: `blaze2:ground:${unit.id}`,
+          duration: AURA_DUR,
+          mods: { moveMul: Math.max(0, 1 + num(bb.move_speed)) },
+        });
         if (!dmgTick) continue;
-        const d = battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale), type: 'arts', isSkill: true, tags: ['skill', 'blazeGround'] });
-        if (d > 0 && e.alive) battle.dealDamage(unit, e, { type: 'element', element: 'burn', amount: d * num(bb.element_damage_scale), tags: ['skill', 'blazeGround'] });
+        const d = battle.dealDamage(unit, e, {
+          amount: unit.s.atk * num(bb.atk_scale),
+          type: 'arts',
+          isSkill: true,
+          tags: ['skill', 'blazeGround'],
+        });
+        if (d > 0 && e.alive)
+          battle.dealDamage(unit, e, {
+            type: 'element',
+            element: 'burn',
+            amount: d * num(bb.element_damage_scale),
+            tags: ['skill', 'blazeGround'],
+          });
       }
     };
     return {
@@ -54,15 +88,33 @@ export default {
         skchr_blaze2_1: () => ({
           kind: instantKind(chess, def),
           onStart({ battle, unit }) {
-            const t = battle.alliesInGrid(unit).filter((a) => isOp(a)).sort((a, b) => b.s.maxHp - a.s.maxHp || a.id - b.id)[0];
+            const t = battle
+              .alliesInGrid(unit)
+              .filter((a) => isOp(a))
+              .sort((a, b) => b.s.maxHp - a.s.maxHp || a.id - b.id)[0];
             if (!t) return;
             const r = num(bb.range_radius, 1.5);
             battle.addBuff(t, {
-              key: `blaze2:aid:${unit.id}`, duration: num(bb.max_duration, 20), interval: Math.max(0.1, num(bb.interval, 1)), visible: true, data: { src: unit },
+              key: `blaze2:aid:${unit.id}`,
+              duration: num(bb.max_duration, 20),
+              interval: Math.max(0.1, num(bb.interval, 1)),
+              visible: true,
+              data: { src: unit },
               onTick: ({ unit: x }) => {
                 for (const e of battle.foesInRadius(x.x, x.y, r)) {
-                  const d = battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale), type: 'arts', isSkill: true, tags: ['skill', 'blazeAid'] });
-                  if (d > 0 && e.alive) battle.dealDamage(unit, e, { type: 'element', element: 'burn', amount: d * num(bb.element_multiplier), tags: ['skill', 'blazeAid'] });
+                  const d = battle.dealDamage(unit, e, {
+                    amount: unit.s.atk * num(bb.atk_scale),
+                    type: 'arts',
+                    isSkill: true,
+                    tags: ['skill', 'blazeAid'],
+                  });
+                  if (d > 0 && e.alive)
+                    battle.dealDamage(unit, e, {
+                      type: 'element',
+                      element: 'burn',
+                      amount: d * num(bb.element_multiplier),
+                      tags: ['skill', 'blazeAid'],
+                    });
                 }
               },
             });
@@ -75,16 +127,25 @@ export default {
           targeting: skillRange(chess, def, { maxTargets: Math.max(1, num(bb['attack@max_target'], 3)) }),
           attack: {
             onEachHit({ unit, target }) {
-              if (target && target.side === 'enemy') unit.mem.blazeTiles?.add(Math.round(target.y) * COLS + Math.round(target.x));
+              if (target && target.side === 'enemy')
+                unit.mem.blazeTiles?.add(Math.round(target.y) * COLS + Math.round(target.x));
             },
           },
-          onStart({ unit }) { unit.mem.blazeTiles = new Set(); unit.mem.blazeAcc2 = 0; },
-          onAttack({ battle, unit }) { battle.loseHp(unit, unit.s.maxHp * num(bb['attack@hp_ratio']), { source: unit }); },
-          onEnd({ unit }) { unit.mem.blazeTiles = null; },
+          onStart({ unit }) {
+            unit.mem.blazeTiles = new Set();
+            unit.mem.blazeAcc2 = 0;
+          },
+          onAttack({ battle, unit }) {
+            battle.loseHp(unit, unit.s.maxHp * num(bb['attack@hp_ratio']), { source: unit });
+          },
+          onEnd({ unit }) {
+            unit.mem.blazeTiles = null;
+          },
         }),
       }),
       skill: {
-        kind: 'ammo', ammo: num(bb['attack@trigger_time'], 18),
+        kind: 'ammo',
+        ammo: num(bb['attack@trigger_time'], 18),
         mods: mods({ atkPct: num(bb.atk), batPct: batPct(bb.base_attack_time, chess) }),
         targeting: skillGrid(chess, def) ? { rangeGrid: skillGrid(chess, def) } : undefined,
         attack: {
@@ -92,53 +153,87 @@ export default {
           // the fire of each landed bolt (the screen rings splash attacks by sub-profession; 本源术师 is not one): once
           // per attack at the main target / its spot — from the profile it was fired with, so the last bolt too
           onHit({ battle, unit, target, x, y }) {
-            battle.fx('splash', { x, y, ...(target && target.alive ? { id: target.id } : {}), src: unit.id, r: BLAZE_S3_SPLASH, element: 'burn' });
+            battle.fx('splash', {
+              x,
+              y,
+              ...(target && target.alive ? { id: target.id } : {}),
+              src: unit.id,
+              r: BLAZE_S3_SPLASH,
+              element: 'burn',
+            });
           },
         },
-        onStart({ unit }) { unit.mem.blazeAcc = 0; },
+        onStart({ unit }) {
+          unit.mem.blazeAcc = 0;
+        },
         onTick({ battle, unit, dt }) {
           if (!(lose > 0)) return;
           unit.mem.blazeAcc = (unit.mem.blazeAcc ?? 0) + dt;
-          while (unit.mem.blazeAcc >= 1 && unit.alive) { // loop-cap: one-second step
+          while (unit.mem.blazeAcc >= 1 && unit.alive) {
+            // loop-cap: one-second step
             unit.mem.blazeAcc -= 1;
             battle.loseHp(unit, unit.s.maxHp * lose, { source: unit });
           }
         },
       },
       talents: [
-        { install(battle, unit) { // 熔点引爆
-          battle.on('elementBurst', (c) => {
-            if (c.element !== 'burn' || !on(unit) || c.target.side !== 'enemy') return;
-            elementHit(battle, unit, c.target, unit.s.atk * num(t0.ep_damage_scale), 'blazeMelt', 'burn');
-            // 绝处重燃: "倒地期间…无法被治疗" — the meltdown heal does not reach her while downed
-            if (!unit.mem.downed) battle.heal(unit, unit, unit.s.maxHp * num(t0.hp_ratio), { self: true });
-            battle.fx('meltdown', { x: c.target.x, y: c.target.y, id: c.target.id });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 绝处重燃
-          battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.downed = false; }, { owner: unit });
-          battle.on('fatal', (c) => {
-            if (c.unit !== unit || c.prevented || unit.mem.downed) return;
-            c.prevented = true;
-            unit.mem.downed = true;
-            if (unit.skill?.active) unit.skill.end('downed');
-            battle.releaseBlocked(unit);
-            const dep = unit.deploySeq;
-            battle.addBuff(unit, {
-              key: 'blaze2:downed', visible: true, shield: num(t1.dynamic), interval: 0.2,
-              flags: { disarm: true, noHeal: true },
-              mods: mods({ hpRegenRatio: num(t1.hp_recovery_per_sec_by_max_hp_ratio), blockCnt: -99 }),
-              onTick: ({ unit: u, buff }) => {
-                if (u.deploySeq !== dep || u.hp < u.s.maxHp - 1e-6) return;
-                battle.removeBuff(u, buff);
-                u.mem.downed = false;
-                for (const e of battle.foesInRadius(u.x, u.y, NEARBY_RADIUS)) if (e.alive) battle.applyStatus(e, 'stun', { duration: num(t1.stun), source: u });
-                battle.fx('revive', { x: u.x, y: u.y, id: u.id, r: NEARBY_RADIUS });
+        {
+          install(battle, unit) {
+            // 熔点引爆
+            battle.on(
+              'elementBurst',
+              (c) => {
+                if (c.element !== 'burn' || !on(unit) || c.target.side !== 'enemy') return;
+                elementHit(battle, unit, c.target, unit.s.atk * num(t0.ep_damage_scale), 'blazeMelt', 'burn');
+                // 绝处重燃: "倒地期间…无法被治疗" — the meltdown heal does not reach her while downed
+                if (!unit.mem.downed) battle.heal(unit, unit, unit.s.maxHp * num(t0.hp_ratio), { self: true });
+                battle.fx('meltdown', { x: c.target.x, y: c.target.y, id: c.target.id });
               },
-            });
-            battle.fx('downed', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit, priority: -50 });
-        } },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 绝处重燃
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) unit.mem.downed = false;
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'fatal',
+              (c) => {
+                if (c.unit !== unit || c.prevented || unit.mem.downed) return;
+                c.prevented = true;
+                unit.mem.downed = true;
+                if (unit.skill?.active) unit.skill.end('downed');
+                battle.releaseBlocked(unit);
+                const dep = unit.deploySeq;
+                battle.addBuff(unit, {
+                  key: 'blaze2:downed',
+                  visible: true,
+                  shield: num(t1.dynamic),
+                  interval: 0.2,
+                  flags: { disarm: true, noHeal: true },
+                  mods: mods({ hpRegenRatio: num(t1.hp_recovery_per_sec_by_max_hp_ratio), blockCnt: -99 }),
+                  onTick: ({ unit: u, buff }) => {
+                    if (u.deploySeq !== dep || u.hp < u.s.maxHp - 1e-6) return;
+                    battle.removeBuff(u, buff);
+                    u.mem.downed = false;
+                    for (const e of battle.foesInRadius(u.x, u.y, NEARBY_RADIUS))
+                      if (e.alive) battle.applyStatus(e, 'stun', { duration: num(t1.stun), source: u });
+                    battle.fx('revive', { x: u.x, y: u.y, id: u.id, r: NEARBY_RADIUS });
+                  },
+                });
+                battle.fx('downed', { x: unit.x, y: unit.y, id: unit.id });
+              },
+              { owner: unit, priority: -50 },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         burstDamageUp(battle, unit, num(tb.damage_scale));
@@ -148,18 +243,29 @@ export default {
         // S3: each hit of her skill attack (main and splash) on an enemy in a burn burst deals the bonus first (PRTS 备注).
         // Gated on the attack's own isSkill (captured when the bolt was fired), not on the live skill: her bolts land after
         // the last bullet's end('ammo') / an early end (downed), and those still carry it. Only S3 runs here (sid gate).
-        battle.on('hit', (c) => {
-          const d = c.dmg, t = c.target;
-          if (c.source !== unit || !d.isAttack || !d.isSkill || d.cancel) return;
-          if (t.side === 'enemy' && t.alive && t.findBuff('burnBurst')) elementHit(battle, unit, t, unit.s.atk * num(bb['attack@atk_scale']), 'blazeBurn', 'burn');
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (c) => {
+            const d = c.dmg,
+              t = c.target;
+            if (c.source !== unit || !d.isAttack || !d.isSkill || d.cancel) return;
+            if (t.side === 'enemy' && t.alive && t.findBuff('burnBurst'))
+              elementHit(battle, unit, t, unit.s.atk * num(bb['attack@atk_scale']), 'blazeBurn', 'burn');
+          },
+          { owner: unit },
+        );
         const maxAmmo = num(bb['attack@trigger_time'], 18);
-        battle.on('elementBurst', (c) => { // S3: burn bursts refill ammo, up to the skill's ammo
-          const sk = unit.skill;
-          if (c.element !== 'burn' || !sk?.active || sk.kind !== 'ammo' || !on(unit)) return;
-          const n = Math.min(num(bb.ammo_recover), maxAmmo - sk.ammoLeft);
-          if (n > 0) sk.addAmmo(n);
-        }, { owner: unit });
+        battle.on(
+          'elementBurst',
+          (c) => {
+            // S3: burn bursts refill ammo, up to the skill's ammo
+            const sk = unit.skill;
+            if (c.element !== 'burn' || !sk?.active || sk.kind !== 'ammo' || !on(unit)) return;
+            const n = Math.min(num(bb.ammo_recover), maxAmmo - sk.ammoLeft);
+            if (n > 0) sk.addAmmo(n);
+          },
+          { owner: unit },
+        );
       },
     };
   },

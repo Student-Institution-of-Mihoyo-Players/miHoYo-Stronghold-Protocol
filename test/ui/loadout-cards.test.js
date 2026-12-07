@@ -15,10 +15,19 @@ import { VERSIONS } from '../../shared/versions.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 globalThis.fetch = async (url) => {
   const name = String(url).split('/').pop();
-  try { const body = readFileSync(path.join(ROOT, 'data', name), 'utf8'); return { ok: true, status: 200, json: async () => JSON.parse(body) }; } catch { return { ok: false, status: 404, json: async () => ({}) }; }
+  try {
+    const body = readFileSync(path.join(ROOT, 'data', name), 'utf8');
+    return { ok: true, status: 200, json: async () => JSON.parse(body) };
+  } catch {
+    return { ok: false, status: 404, json: async () => ({}) };
+  }
 };
 const mem = new Map();
-globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+globalThis.localStorage = {
+  getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+  setItem: (k, v) => mem.set(k, String(v)),
+  removeItem: (k) => mem.delete(k),
+};
 const { DeckCard, TierMark, DeckBar, DeckHelp, loadoutViewPref } = await import('../../public/js/screens/loadout.js');
 const { data } = await import('../../public/js/data.js');
 const { OperatorImage, Img, PromotionIcon } = await import('../../public/js/ui/gameComponents.js');
@@ -26,22 +35,49 @@ const { OpCard } = await import('../../public/js/screens/settle.js');
 await data.loadAll('chess', 'garrisons', 'assets', 'bonds', 'effects', 'backups');
 
 const get = (id) => data.lookup('chess', id);
-const INSIDE = 'chess_char_1_01_a';   // 隐现: S1 / S2 (default S2), MAR-X
+const INSIDE = 'chess_char_1_01_a'; // 隐现: S1 / S2 (default S2), MAR-X
 const CHAR = (id) => get(id).charId;
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
-  if (typeof v.type === 'function' && ['QuickSkill', 'QuickModule', 'CultivationSelects', 'PotPips'].includes(v.type.name)) { yield* walk(v.type(v.props)); return; }
+  if (
+    typeof v.type === 'function' &&
+    ['QuickSkill', 'QuickModule', 'CultivationSelects', 'PotPips'].includes(v.type.name)
+  ) {
+    yield* walk(v.type(v.props));
+    return;
+  }
   yield* walk(v.props?.children);
 }
 const hasClass = (v, c) => typeof v?.props?.class === 'string' && v.props.class.split(/\s+/).includes(c);
 const find = (tree, pred) => [...walk(tree)].filter(pred);
 const byClass = (tree, c) => find(tree, (v) => hasClass(v, c));
-const textOf = (v) => (v == null || typeof v === 'boolean' ? '' : typeof v !== 'object' ? String(v) : Array.isArray(v) ? v.map(textOf).join('') : textOf(v.props?.children));
+const textOf = (v) =>
+  v == null || typeof v === 'boolean'
+    ? ''
+    : typeof v !== 'object'
+      ? String(v)
+      : Array.isArray(v)
+        ? v.map(textOf).join('')
+        : textOf(v.props?.children);
 
-const card = (props) => DeckCard({ m: null, chess: get(INSIDE), golden: get(get(INSIDE).goldenId), entries: {}, ops: {}, onPick: () => {}, onChange: () => {}, onOps: () => {}, ...props });
+const card = (props) =>
+  DeckCard({
+    m: null,
+    chess: get(INSIDE),
+    golden: get(get(INSIDE).goldenId),
+    entries: {},
+    ops: {},
+    onPick: () => {},
+    onChange: () => {},
+    onOps: () => {},
+    ...props,
+  });
 
 test('the view: the list unless this browser chose the cards', () => {
   mem.clear();
@@ -82,24 +118,40 @@ test('a card: tier, both levels, the equipped skill and module, 潜能 pips, nam
   assert.equal(find(kit, (v) => v.type?.name === 'ModuleGlyph')[0].props.id, 'uniequip_002_inside');
 });
 
-test('a card\'s picture is an OperatorImage portrait (the owner\'s picture-only outfit, B6), its avatar the fallback', () => {
+test("a card's picture is an OperatorImage portrait (the owner's picture-only outfit, B6), its avatar the fallback", () => {
   const imgs = find(card(), (v) => v.type === OperatorImage);
   assert.equal(imgs.length, 1);
   assert.equal(imgs[0].props.chess.chessId, INSIDE);
   assert.equal(imgs[0].props.portrait, true);
   assert.equal(imgs[0].props.avatarFallback, true);
-  assert.equal(imgs[0].props.ownerId, undefined, 'the local picker: this browser\'s own outfit');
+  assert.equal(imgs[0].props.ownerId, undefined, "the local picker: this browser's own outfit");
 });
 
 test('#811: every version, tier and normal / elite form uses its actual promotion phase and level', () => {
   const m = data.get('assets');
   // activity_table AUTOCHESS_SEASON charChessDataDict.status (PHASE_1 / PHASE_2), both seasons.
-  const levels = { 1: [[1, 55], [2, 50]], 2: [[1, 60], [2, 55]] };
+  const levels = {
+    1: [
+      [1, 55],
+      [2, 50],
+    ],
+    2: [
+      [1, 60],
+      [2, 55],
+    ],
+  };
   for (const version of VERSIONS) {
     const chess = JSON.parse(readFileSync(path.join(ROOT, 'data', version.dir, 'chess.json'), 'utf8'));
     const backups = JSON.parse(readFileSync(path.join(ROOT, 'data', version.dir, 'backups.json'), 'utf8'));
     for (const c of Object.values(chess)) {
-      assert.deepEqual([c.status.phase, c.status.level], (levels[c.tier] || [[2, 1], [2, 60]])[Number(c.isGolden)], `${version.id} ${c.chessId}`);
+      assert.deepEqual(
+        [c.status.phase, c.status.level],
+        (levels[c.tier] || [
+          [2, 1],
+          [2, 60],
+        ])[Number(c.isGolden)],
+        `${version.id} ${c.chessId}`,
+      );
       if (c.isGolden) continue;
       const forms = [c, chess[c.goldenId]].filter(Boolean);
       const rows = byClass(card({ m, chess: c, golden: forms[1] }), 'lo-op__lvrow');
@@ -114,13 +166,14 @@ test('#811: every version, tier and normal / elite form uses its actual promotio
       });
     }
     // Backups supply the actual forms for both stand-ins and DIY operators; their phase is not their rarity.
-    for (const unit of Object.values(backups.units)) for (const form of Object.values(unit.forms)) {
-      const rec = { ...unit, ...form, tier: 1, isGolden: true };
-      const tree = OpCard({ u: { id: unit.charId }, gd: { m, backups, chess: () => rec }, i: 0 });
-      const icon = find(tree, (v) => v.type === PromotionIcon)[0];
-      assert.equal(PromotionIcon(icon.props).props.src, m.ui[`elite/elite_${form.status.phase}`]);
-      assert.equal(textOf(byClass(tree, 'sop__lv')[0]), String(form.status.level));
-    }
+    for (const unit of Object.values(backups.units))
+      for (const form of Object.values(unit.forms)) {
+        const rec = { ...unit, ...form, tier: 1, isGolden: true };
+        const tree = OpCard({ u: { id: unit.charId }, gd: { m, backups, chess: () => rec }, i: 0 });
+        const icon = find(tree, (v) => v.type === PromotionIcon)[0];
+        assert.equal(PromotionIcon(icon.props).props.src, m.ui[`elite/elite_${form.status.phase}`]);
+        assert.equal(textOf(byClass(tree, 'sop__lv')[0]), String(form.status.level));
+      }
   }
 });
 
@@ -134,7 +187,12 @@ test('promotion icons: E0, E1 and E2 use the official images or a phase-specific
 });
 
 test('a card follows the loadout: the chosen skill and module, a lower 潜能, the 已调整 mark, the 替补 ribbon', () => {
-  const c = card({ entries: { [INSIDE]: { skill: 0, module: 'none' } }, ops: { [CHAR(INSIDE)]: { potential: 2, cultivate: 3 } }, selected: true, notOwned: true });
+  const c = card({
+    entries: { [INSIDE]: { skill: 0, module: 'none' } },
+    ops: { [CHAR(INSIDE)]: { potential: 2, cultivate: 3 } },
+    selected: true,
+    notOwned: true,
+  });
   assert.ok(hasClass(c, 'is-sel') && hasClass(c, 'is-changed') && hasClass(c, 'is-standin'));
   const kit = byClass(c, 'lo-op__kit')[0];
   assert.equal(find(kit, (v) => v.type?.name === 'SkillIcon')[0].props.index, 0);
@@ -147,25 +205,51 @@ test('a card follows the loadout: the chosen skill and module, a lower 潜能, t
   assert.ok(hasClass(card({ ops: { [CHAR(INSIDE)]: { potential: 5, cultivate: 3 } } }), 'is-changed'));
 });
 
-test('快速配置: the skills, the elite\'s modules (不装备 first) or the 潜能 / 练度 selects beside the card, with the list\'s handlers', () => {
-  const changes = [], sets = [];
+test("快速配置: the skills, the elite's modules (不装备 first) or the 潜能 / 练度 selects beside the card, with the list's handlers", () => {
+  const changes = [],
+    sets = [];
   const on = { onChange: (id, p) => changes.push([id, p]), onOps: (id, p) => sets.push([id, p]) };
   const sk = card({ quick: 'skill', ...on });
   assert.ok(hasClass(sk, 'is-quick'));
   const skills = byClass(sk, 'lo-q--skill');
-  assert.deepEqual(skills.map((b) => [b.props['data-skill'], b.props['aria-pressed']]), [[0, 'false'], [1, 'true']]);
+  assert.deepEqual(
+    skills.map((b) => [b.props['data-skill'], b.props['aria-pressed']]),
+    [
+      [0, 'false'],
+      [1, 'true'],
+    ],
+  );
   assert.equal(byClass(sk, 'lo-q--empty').length, 1, 'a two-skill chess keeps the third slot empty');
   skills[0].props.onClick();
   const mods = byClass(card({ quick: 'module', ...on }), 'lo-q--mod');
-  assert.deepEqual(mods.map((b) => b.props['data-module']), ['none', 'uniequip_002_inside']);
+  assert.deepEqual(
+    mods.map((b) => b.props['data-module']),
+    ['none', 'uniequip_002_inside'],
+  );
   mods[0].props.onClick();
-  assert.deepEqual(changes, [[INSIDE, { skill: 0 }], [INSIDE, { module: 'none' }]]);
+  assert.deepEqual(changes, [
+    [INSIDE, { skill: 0 }],
+    [INSIDE, { module: 'none' }],
+  ]);
   const sel = find(card({ quick: 'cult', ...on }), (v) => v.type?.name === 'ComboBox');
-  assert.deepEqual(sel.map((s) => s.props['data-cult']), ['potential', 'cultivate']);
+  assert.deepEqual(
+    sel.map((s) => s.props['data-cult']),
+    ['potential', 'cultivate'],
+  );
   sel[0].props.onChange({ currentTarget: { value: '3' } });
   assert.deepEqual(sets, [[CHAR(INSIDE), { potential: 3 }]]);
   // a chess without an elite form has no modules to choose
-  const noElite = DeckCard({ m: null, chess: get(INSIDE), golden: null, entries: {}, ops: {}, quick: 'module', onPick() {}, onChange() {}, onOps() {} });
+  const noElite = DeckCard({
+    m: null,
+    chess: get(INSIDE),
+    golden: null,
+    entries: {},
+    ops: {},
+    quick: 'module',
+    onPick() {},
+    onChange() {},
+    onOps() {},
+  });
   assert.equal(byClass(noElite, 'lo-q--mod').length, 0);
   assert.equal(textOf(byClass(noElite, 'lo-op__none')[0]), '无精锐');
 });
@@ -173,10 +257,23 @@ test('快速配置: the skills, the elite\'s modules (不装备 first) or the �
 test('the bottom bar: a tier with nothing is disabled, a jump names its tier, open 自选 slots badge 5 / 6, 确认配置 only in 快速配置', () => {
   const jumps = [];
   const counts = { 1: 20, 2: 20, 3: 20, 4: 0, 5: 20, 6: 16 };
-  const bar = DeckBar({ counts, active: 2, onJump: (t) => jumps.push(t), diyOpen: { 5: 2, 6: 0 }, quick: null, onConfirm() {} });
+  const bar = DeckBar({
+    counts,
+    active: 2,
+    onJump: (t) => jumps.push(t),
+    diyOpen: { 5: 2, 6: 0 },
+    quick: null,
+    onConfirm() {},
+  });
   const tiers = byClass(bar, 'lo-bbar__tier');
-  assert.deepEqual(tiers.map((b) => b.props['data-tier']), [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(tiers.map((b) => !!b.props.disabled), [false, false, false, true, false, false]);
+  assert.deepEqual(
+    tiers.map((b) => b.props['data-tier']),
+    [1, 2, 3, 4, 5, 6],
+  );
+  assert.deepEqual(
+    tiers.map((b) => !!b.props.disabled),
+    [false, false, false, true, false, false],
+  );
   assert.ok(hasClass(tiers[1], 'is-on'));
   tiers[4].props.onClick();
   assert.deepEqual(jumps, [5]);
@@ -185,7 +282,14 @@ test('the bottom bar: a tier with nothing is disabled, a jump names its tier, op
   assert.equal(textOf(diy[0]).trim(), '2');
   assert.equal(byClass(bar, 'lo-confirm').length, 0);
   const done = [];
-  const quickBar = DeckBar({ counts, active: 1, onJump() {}, diyOpen: {}, quick: 'skill', onConfirm: () => done.push(1) });
+  const quickBar = DeckBar({
+    counts,
+    active: 1,
+    onJump() {},
+    diyOpen: {},
+    quick: 'skill',
+    onConfirm: () => done.push(1),
+  });
   byClass(quickBar, 'lo-confirm')[0].props.onClick();
   assert.deepEqual(done, [1]);
 });
@@ -205,10 +309,15 @@ test('the tier marker: the official shopLevelSprite tag of that tier, the CSS ma
   assert.ok(hasClass(css, 'lo-tmark__css'));
   assert.equal(textOf(byClass(css, 'lo-tmark__no')[0]), 'NO.');
   assert.equal(textOf(byClass(css, 'lo-tmark__n')[0]), 'V');
-  assert.equal(find(TierMark({ m: null, tier: 2, count: 1 }), (v) => v.type === Img || v.type?.name === 'OfficialImg')[0].props.src, null, 'no manifest: the CSS marker');
+  assert.equal(
+    find(TierMark({ m: null, tier: 2, count: 1 }), (v) => v.type === Img || v.type?.name === 'OfficialImg')[0].props
+      .src,
+    null,
+    'no manifest: the CSS marker',
+  );
 });
 
-test('the ⓘ sheet has its own name, not the official tutorial chapter\'s 调度手册', () => {
+test("the ⓘ sheet has its own name, not the official tutorial chapter's 调度手册", () => {
   const sheet = DeckHelp({ onClose() {} });
   assert.equal(sheet.props.title, '卡片视图说明');
   assert.equal(sheet.props.micro, 'CARD VIEW');
@@ -228,16 +337,38 @@ test('the bottom bar says a locked loadout (its full text the title), with or wi
   }
 });
 
-test('the card view says a locked loadout once — the bottom bar\'s chip —, not in the top note, the sync chip or the drawer (§35.18)', () => {
+test("the card view says a locked loadout once — the bottom bar's chip —, not in the top note, the sync chip or the drawer (§35.18)", () => {
   const src = readFileSync(path.join(ROOT, 'public/js/screens/loadout.js'), 'utf8');
-  assert.match(src, /: quick \? t\('快速编辑：展示干员精锐形态的技能与模组，改动即时保存'\) : locked \? null : fromText;/, 'no lock text in the top note');
+  assert.match(
+    src,
+    /:\s*quick\s*\?\s*t\('快速编辑：展示干员精锐形态的技能与模组，改动即时保存'\)\s*:\s*locked\s*\?\s*null\s*:\s*fromText;/,
+    'no lock text in the top note',
+  );
   assert.match(src, /\$\{deckNote \? html`<p class="lo-top__note" title=\$\{deckNote\}>\$\{deckNote\}<\/p>` : null\}/);
-  assert.match(src, /onReset=\$\{resetOne\} locked=\$\{locked && !deck\}/, 'the drawer\'s detail adds no notice in the card view');
-  assert.match(src, /: html`\$\{syncText && st\.sync !== 'locked' \? html`<span class=\$\{cx\('lo-sync', syncCls\)\} role="status">/, 'nor the card view\'s sync chip');
-  assert.match(src, /locked=\$\{locked \? lockedText : null\} \/>`/, 'the bottom bar keeps it, its full text the title');
+  assert.match(
+    src,
+    /onReset=\$\{resetOne\} locked=\$\{locked && !deck\}/,
+    "the drawer's detail adds no notice in the card view",
+  );
+  assert.match(
+    src,
+    /: html`\$\{syncText && st\.sync !== 'locked' \? html`<span class=\$\{cx\('lo-sync', syncCls\)\} role="status">/,
+    "nor the card view's sync chip",
+  );
+  assert.match(
+    src,
+    /locked=\$\{locked \? lockedText : null\} \/>`/,
+    'the bottom bar keeps it, its full text the title',
+  );
   // the list view keeps its own note and the detail's
-  assert.match(src, /: html`<p class=\$\{cx\('lo-note', locked && 'is-locked'\)\}><\$\{Icon\} name="info" \/>\$\{locked \? lockedText : fromText\}<\/p>`\}/);
-  assert.doesNotMatch(readFileSync(path.join(ROOT, 'public/css/screens/loadout.css'), 'utf8'), /lo-top__note\.is-locked/);
+  assert.match(
+    src,
+    /: html`<p class=\$\{cx\('lo-note', locked && 'is-locked'\)\}><\$\{Icon\} name="info" \/>\$\{locked \? lockedText : fromText\}<\/p>`\s*\}/,
+  );
+  assert.doesNotMatch(
+    readFileSync(path.join(ROOT, 'public/css/screens/loadout.css'), 'utf8'),
+    /lo-top__note\.is-locked/,
+  );
 });
 
 test('the 转场 belong to the card view: the list keeps lo-in and its narrow-screen toggle replays nothing', () => {
@@ -245,22 +376,33 @@ test('the 转场 belong to the card view: the list keeps lo-in and its narrow-sc
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
   const lo = rules.find((r) => r.sel === '.lo');
   assert.match(lo.body, /animation:\s*lo-in 200ms/, 'the overlay opens as before');
-  assert.ok(!rules.some((r) => r.sel !== '.lo' && /(^|,)\s*\.lo\s*(,|$)/.test(r.sel) && /animation:(?!\s*none)/.test(r.body)), 'nothing else animates .lo');
+  assert.ok(
+    !rules.some((r) => r.sel !== '.lo' && /(^|,)\s*\.lo\s*(,|$)/.test(r.sel) && /animation:(?!\s*none)/.test(r.body)),
+    'nothing else animates .lo',
+  );
   for (const r of rules.filter((x) => /animation:\s*lo-tr-/.test(x.body))) {
-    for (const sel of r.sel.split(',')) assert.match(sel.trim(), /^\.lo--deck /, `${sel.trim()}: a 转场 rule scoped to the card view`);
+    for (const sel of r.sel.split(','))
+      assert.match(sel.trim(), /^\.lo--deck /, `${sel.trim()}: a 转场 rule scoped to the card view`);
   }
-  assert.ok(!rules.some((r) => /\.lo-(roster|detail-wrap)\b/.test(r.sel) && /animation:(?!\s*none)/.test(r.body)), 'the list\'s roster / detail never animate');
+  assert.ok(
+    !rules.some((r) => /\.lo-(roster|detail-wrap)\b/.test(r.sel) && /animation:(?!\s*none)/.test(r.body)),
+    "the list's roster / detail never animate",
+  );
   assert.ok(!/lo-drawer-in|lo-tr-veil/.test(css), 'no dead or background-colour animation');
   assert.ok(!/RHODES ISLAND|OPERATOR DISPATCH/.test(css), 'no invented slogan (the official tag carries its own line)');
 });
 
-test('the view\'s css: every text size follows 文字大小 (var(--t)), no !important', () => {
+test("the view's css: every text size follows 文字大小 (var(--t)), no !important", () => {
   const css = readFileSync(path.join(ROOT, 'public/css/screens/loadout.css'), 'utf8');
   const at = css.indexOf('卡片视图 (optional');
   assert.ok(at > 0, 'the card view section');
   const section = css.slice(at);
   const sizes = [...section.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim()).filter((v) => v !== 'inherit');
   assert.ok(sizes.length >= 20);
-  assert.deepEqual(sizes.filter((v) => !v.includes('var(--t)')), [], 'font sizes through var(--t)');
+  assert.deepEqual(
+    sizes.filter((v) => !v.includes('var(--t)')),
+    [],
+    'font sizes through var(--t)',
+  );
   assert.ok(!/!important/.test(section));
 });

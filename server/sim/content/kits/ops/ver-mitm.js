@@ -14,7 +14,12 @@ const S1 = 'skchr_mitm_1';
 const S2 = 'skchr_mitm_2';
 const TOKEN = 'token_10037_mitm_trshrb';
 const GENERIC = 'token_tactician_reinforce';
-const ORTHO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const ORTHO = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
 
 function mergedBb(def) {
   const o = {};
@@ -29,7 +34,11 @@ function isMine(a, owner) {
 function livingCar(battle, owner) {
   const c = owner.mem.mitmCar;
   if (c && c.alive && c.deployed && !c.mem?.mitmWreck) return c;
-  return battle.allyUnits.find((a) => a.alive && a.deployed && a.ownerUnit === owner && a.defId === TOKEN && !a.mem?.mitmWreck) || null;
+  return (
+    battle.allyUnits.find(
+      (a) => a.alive && a.deployed && a.ownerUnit === owner && a.defId === TOKEN && !a.mem?.mitmWreck,
+    ) || null
+  );
 }
 
 function sweep(battle, owner) {
@@ -41,7 +50,9 @@ function wreckKit() {
   return {
     skill: null,
     trait: { noAttack: true },
-    install(_battle, w) { w.mem.mitmWreck = true; },
+    install(_battle, w) {
+      w.mem.mitmWreck = true;
+    },
   };
 }
 
@@ -87,11 +98,15 @@ function onCarDown(battle, owner, car) {
   owner.mem.mitmWait = true;
   const gen = owner.mem.mitmGen || 0;
   const interval = Math.max(0.05, num(mergedBb(car.def).interval, 15));
-  battle.after(interval, () => {
-    if ((owner.mem.mitmGen || 0) !== gen || !up(owner) || owner.mem.mitmLeave) return;
-    owner.mem.mitmWait = false;
-    trySpawn(battle, owner);
-  }, { owner });
+  battle.after(
+    interval,
+    () => {
+      if ((owner.mem.mitmGen || 0) !== gen || !up(owner) || owner.mem.mitmLeave) return;
+      owner.mem.mitmWait = false;
+      trySpawn(battle, owner);
+    },
+    { owner },
+  );
 }
 
 function carKit(owner) {
@@ -102,19 +117,34 @@ function carKit(owner) {
       const block = num(bb.block_cnt);
       if (block) {
         battle.addBuff(car, {
-          key: 'mitm:block', mods: { blockCnt: block }, persist: true, allowDead: true, tags: ['talent'],
+          key: 'mitm:block',
+          mods: { blockCnt: block },
+          persist: true,
+          allowDead: true,
+          tags: ['talent'],
         });
       }
       const taunt = num(bb.taunt_level);
       if (taunt) {
-        battle.every(0.25, () => {
-          if (!car.alive || !car.deployed) return;
-          for (const e of car.blocking) {
-            if (e.blockedBy === car && e.alive) battle.applyStatus(e, 'taunt', { value: taunt, duration: 0.4, source: car });
-          }
-        }, { owner: car });
+        battle.every(
+          0.25,
+          () => {
+            if (!car.alive || !car.deployed) return;
+            for (const e of car.blocking) {
+              if (e.blockedBy === car && e.alive)
+                battle.applyStatus(e, 'taunt', { value: taunt, duration: 0.4, source: car });
+            }
+          },
+          { owner: car },
+        );
       }
-      battle.on('death', (ctx) => { if (ctx.unit === car) onCarDown(battle, owner, car); }, { owner: car });
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit === car) onCarDown(battle, owner, car);
+        },
+        { owner: car },
+      );
     },
   };
 }
@@ -184,7 +214,8 @@ function mitm(_bb, chess) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       unit.mem.mitmGen = 0;
       unit.mem.mitmWait = false;
@@ -200,21 +231,33 @@ function mitm(_bb, chess) {
         if (unit.trait) unit.trait.reinforcement = null;
       };
       // After the tactician branch's own deploy hook, which drops the generic reinforcement first.
-      battle.on('deploy', (ctx) => {
-        if (ctx.unit !== unit) return;
-        unit.mem.mitmLeave = false;
-        clearOwned();
-        trySpawn(battle, unit);
-      }, { owner: unit, priority: -1 });
-      battle.on('death', (ctx) => {
-        if (ctx.unit !== unit) return;
-        unit.mem.mitmLeave = true;
-        clearOwned();
-      }, { owner: unit });
-      battle.every(0.5, () => {
-        if (!up(unit) || unit.mem.mitmLeave || unit.mem.mitmWait || livingCar(battle, unit)) return;
-        trySpawn(battle, unit);
-      }, { owner: unit });
+      battle.on(
+        'deploy',
+        (ctx) => {
+          if (ctx.unit !== unit) return;
+          unit.mem.mitmLeave = false;
+          clearOwned();
+          trySpawn(battle, unit);
+        },
+        { owner: unit, priority: -1 },
+      );
+      battle.on(
+        'death',
+        (ctx) => {
+          if (ctx.unit !== unit) return;
+          unit.mem.mitmLeave = true;
+          clearOwned();
+        },
+        { owner: unit },
+      );
+      battle.every(
+        0.5,
+        () => {
+          if (!up(unit) || unit.mem.mitmLeave || unit.mem.mitmWait || livingCar(battle, unit)) return;
+          trySpawn(battle, unit);
+        },
+        { owner: unit },
+      );
     },
   };
 }

@@ -22,7 +22,8 @@ export default {
   // Elite module ARC-X only changes stats (ATK/DEF, faster redeploy).
   chess_char_1_07_a: (bb, chess) => {
     const t = talentBb(chess, 0);
-    const drop = num(bb.hp_ratio_drop), upPer = num(bb.atk_scale_up);
+    const drop = num(bb.hp_ratio_drop),
+      upPer = num(bb.atk_scale_up);
     const S2 = 'skchr_prove_2';
     const huntable = (e) => e.hpRatio <= PROVE_S2_MAX_HP + 1e-9;
     const s2On = (u) => !!(u.skill && u.skill.active && u.skill.id === S2);
@@ -36,31 +37,39 @@ export default {
       },
       install(battle, unit) {
         if (unit.skill?.id !== S2) return;
-        battle.on('beforeAttack', (ctx) => {
-          if (ctx.attacker !== unit || !s2On(unit) || ctx.targets.every(huntable)) return;
-          const prof = ctx.profile || unit.profile;
-          const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof).filter(huntable);
-          sortEnemyTargets(battle, unit, cands, prof.priority);
-          ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
-        }, { owner: unit });
+        battle.on(
+          'beforeAttack',
+          (ctx) => {
+            if (ctx.attacker !== unit || !s2On(unit) || ctx.targets.every(huntable)) return;
+            const prof = ctx.profile || unit.profile;
+            const cands = battle.enemiesInKeys(unit.rangeKeys, unit, prof).filter(huntable);
+            sortEnemyTargets(battle, unit, cands, prof.priority);
+            ctx.targets = cands.slice(0, Math.max(1, ctx.targets.length));
+          },
+          { owner: unit },
+        );
       },
-      talents: [{ install(battle, unit) {
-        onHitBy(battle, unit, ({ target, dmg }) => {
-          if (!dmg.isAttack) return;
-          if (drop > 0 && upPer > 0) {
-            const lost = Math.max(0, Math.min(1, 1 - target.hpRatio));
-            if (lost > 0) dmg.amount *= 1 + (lost / drop) * upPer;
-          }
-          if (!isMainHit(dmg)) return;
-          const [fr, fc] = frontOf(unit.tileR, unit.tileC, unit.dir);
-          const front = bodyInRangeTile(target, fr, fc);
-          const p = front ? num(t.prob2) : num(t.prob);
-          if (p > 0 && battle.rng.chance(p)) {
-            dmg.amount *= num(t.atk_scale, 1);
-            battle.fx('crit', { x: target.x, y: target.y, id: unit.id });
-          }
-        });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            onHitBy(battle, unit, ({ target, dmg }) => {
+              if (!dmg.isAttack) return;
+              if (drop > 0 && upPer > 0) {
+                const lost = Math.max(0, Math.min(1, 1 - target.hpRatio));
+                if (lost > 0) dmg.amount *= 1 + (lost / drop) * upPer;
+              }
+              if (!isMainHit(dmg)) return;
+              const [fr, fc] = frontOf(unit.tileR, unit.tileC, unit.dir);
+              const front = bodyInRangeTile(target, fr, fc);
+              const p = front ? num(t.prob2) : num(t.prob);
+              if (p > 0 && battle.rng.chance(p)) {
+                dmg.amount *= num(t.atk_scale, 1);
+                battle.fx('crit', { x: target.x, y: target.y, id: unit.id });
+              }
+            });
+          },
+        },
+      ],
     };
   },
 };

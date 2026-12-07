@@ -7,24 +7,42 @@ import { createStore } from '../../public/js/store.js';
 
 test('mounted fields adopt public skins, follow updates and identity, and unsubscribe on unmount', async () => {
   const source = readFileSync(new URL('../../public/js/ui/fieldHost.js', import.meta.url), 'utf8')
-    .replace(/^import .*;$/gm, '').replace(/^export /gm, '');
+    .replace(/^import .*;$/gm, '')
+    .replace(/^export /gm, '');
   const players = [{ playerId: 'p_1', skins: { char_498_inside: 'char_498_inside@kitchen#2' } }];
   const store = createStore({ me: { playerId: 'p_0' }, match: { public: { players } } });
   const settingsStore = createStore({ otherSkins: true });
-  const calls = [], cleanups = [];
+  const calls = [],
+    cleanups = [];
   const raw = { setMe: (id) => calls.push(['me', id]), setSkins: (p) => calls.push(['skins', p]), destroy() {} };
   const events = { addEventListener() {}, removeEventListener() {} };
-  vm.runInNewContext(source + `
+  vm.runInNewContext(
+    source +
+      `
     mountFieldView = async () => guardView(raw, 'engine');
     useFieldView({ current: {} });
-  `, { store, settingsStore, raw, AbortController, console, window: events, document: events,
-    // ui/hudLayout.js (the HUD layout flip re-frames the camera): no layout changes in this fixture
-    watchHudLayout: () => () => {}, sideLayout: () => false,
-    useState: (s) => [s, () => {}], useRef: (s) => ({ current: s }),
-    useEffect: (fn) => cleanups.push(fn()),
-  });
+  `,
+    {
+      store,
+      settingsStore,
+      raw,
+      AbortController,
+      console,
+      window: events,
+      document: events,
+      // ui/hudLayout.js (the HUD layout flip re-frames the camera): no layout changes in this fixture
+      watchHudLayout: () => () => {},
+      sideLayout: () => false,
+      useState: (s) => [s, () => {}],
+      useRef: (s) => ({ current: s }),
+      useEffect: (fn) => cleanups.push(fn()),
+    },
+  );
   await Promise.resolve();
-  assert.deepEqual(calls, [['me', 'p_0'], ['skins', players]]);
+  assert.deepEqual(calls, [
+    ['me', 'p_0'],
+    ['skins', players],
+  ]);
   store.set({ unrelated: true });
   assert.equal(calls.length, 2, 'snapshot and UI updates do not reapply choices');
   const cleared = [{ playerId: 'p_1' }];

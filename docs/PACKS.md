@@ -10,16 +10,16 @@ fonts) and server-side data packs reuse the same manifest, registry and index in
 0.2.0 one type loads, **`lang`** (a language: docs/I18N.md "Adding a language"); `assets` and `data` were planned and
 are now plugin classes (PLUGINS.md).
 
-| File | Role |
-|---|---|
-| `shared/packs.js` | the language-pack index (browser, server and tools); forwards the manifest helpers |
+| File                         | Role                                                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `shared/packs.js`            | the language-pack index (browser, server and tools); forwards the manifest helpers                               |
 | `shared/plugins/manifest.js` | the format: manifest 1 (this file's) and 2, the pack types (`PACK_TYPES`) and plugin classes, app version ranges |
-| `shared/i18nPacks.js` | the `lang` type: language codes, the language fields, the fallback chain, the script family |
+| `shared/i18nPacks.js`        | the `lang` type: language codes, the language fields, the fallback chain, the script family                      |
 | `server/plugins/registry.js` | the registry: discovery, validation, the index, which pack files may be served (`server/packs.js` re-exports it) |
-| `server/http/static.js` | `GET /packs/index.json` (the live index) and `GET /packs/<id>/<file>` |
-| `public/js/ui/lang.js` | the client of the `lang` entries: the language menu and the loader |
-| `tools/packs.mjs` | `list`, `index` (the index file for a static host), `check` |
-| `tools/package.mjs` | ships the committed packs and writes `packs/index.json` into the release zips |
+| `server/http/static.js`      | `GET /packs/index.json` (the live index) and `GET /packs/<id>/<file>`                                            |
+| `public/js/ui/lang.js`       | the client of the `lang` entries: the language menu and the loader                                               |
+| `tools/packs.mjs`            | `list`, `index` (the index file for a static host), `check`                                                      |
+| `tools/package.mjs`          | ships the committed packs and writes `packs/index.json` into the release zips                                    |
 
 ## 1. Layouts
 
@@ -60,17 +60,17 @@ would see one folder).
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `id` | optional: the folder or file name decides; a manifest that names another id gets a warning |
-| `type` | `lang` (a single-file language pack may leave it out); planned: `assets`, `data` |
-| `version` | the pack's own version |
-| `app` | the app versions it is made for, a range: `>=0.2.0`, `>=0.2.0 <0.3.0`, `0.2.x`, `^0.2.0`, `~0.2.1`, `*`, alternatives with `||`. A pre-release (0.2.0-dev) counts as its release. Outside the range a language pack still loads — what it lacks falls back — and is flagged `compatible: false` (the server log, `tools/packs.mjs list`); a later type decides what an incompatible pack means for it |
-| `name`, `englishName` | the name in its own language (a language pack: the language's own name, shown in the menu) and in English (the menu's tooltip) |
-| `authors`, `credits`, `license` | who made it; free text (`license`: an SPDX id or text) |
-| `files` | a folder pack: role → path inside the folder. Each type lists its roles and their extensions (`lang`: `ui` required, `data` optional, both `.json`) |
-| the type's fields | `lang`: `lang`, `base`, `fallback`, `complete`, `machineTranslated`, `numberUnits` (docs/I18N.md) |
-| `machineTranslated` | `lang`, optional: `true` when the pack's UI strings come from a machine (a translation, or a conversion such as the Traditional Chinese pack's). The index entry carries it (only when true, like `complete`) and the client shows a note under the language switch in 设置 while that language is in use (`public/js/ui/lang.js` `machineTranslationNote`). A value other than `true` / `false` is a warning and reads as false |
+| Field                           | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                            | optional: the folder or file name decides; a manifest that names another id gets a warning                                                                                                                                                                                                                                                                                                                                       |
+| `type`                          | `lang` (a single-file language pack may leave it out); planned: `assets`, `data`                                                                                                                                                                                                                                                                                                                                                 |
+| `version`                       | the pack's own version                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `app`                           | the app versions it is made for, a range: `>=0.2.0`, `>=0.2.0 <0.3.0`, `0.2.x`, `^0.2.0`, `~0.2.1`, `*`, alternatives with `                                                                                                                                                                                                                                                                                                     |     | `. A pre-release (0.2.0-dev) counts as its release. Outside the range a language pack still loads — what it lacks falls back — and is flagged `compatible: false`(the server log,`tools/packs.mjs list`); a later type decides what an incompatible pack means for it |
+| `name`, `englishName`           | the name in its own language (a language pack: the language's own name, shown in the menu) and in English (the menu's tooltip)                                                                                                                                                                                                                                                                                                   |
+| `authors`, `credits`, `license` | who made it; free text (`license`: an SPDX id or text)                                                                                                                                                                                                                                                                                                                                                                           |
+| `files`                         | a folder pack: role → path inside the folder. Each type lists its roles and their extensions (`lang`: `ui` required, `data` optional, both `.json`)                                                                                                                                                                                                                                                                              |
+| the type's fields               | `lang`: `lang`, `base`, `fallback`, `complete`, `machineTranslated`, `numberUnits` (docs/I18N.md)                                                                                                                                                                                                                                                                                                                                |
+| `machineTranslated`             | `lang`, optional: `true` when the pack's UI strings come from a machine (a translation, or a conversion such as the Traditional Chinese pack's). The index entry carries it (only when true, like `complete`) and the client shows a note under the language switch in 设置 while that language is in use (`public/js/ui/lang.js` `machineTranslationNote`). A value other than `true` / `false` is a warning and reads as false |
 
 A **problem** keeps a pack from loading (unknown type, no `lang`, a file missing or outside the folder, broken JSON, an
 id or a language already taken (except one manifest-2 plugin overlay per built-in language; [PLUGINS §16](PLUGINS.md#16-forge-import)) — the language folders' files come first, then the folders by id); a **warning** does
@@ -111,11 +111,11 @@ pack's files are the language folders' own (`/i18n/<code>.json`, `/data/i18n/<co
 
 ## 4. The types
 
-| Type | Status | Where it applies | Loader |
-|---|---|---|---|
-| `lang` | supported (0.2.0) | the client: UI strings, game texts | `public/js/ui/lang.js` (the menu, the strings: `shared/i18n.js`; the game texts: `public/js/data.js`) |
-| `assets` | planned → the plugin class `cosmetic` (PLUGINS.md §9, loaded since 0.3.0) | the client: art, audio, font replacements | — |
-| `data` | planned → the plugin class `content` (PLUGINS.md) | the server: data patches | — |
+| Type     | Status                                                                    | Where it applies                          | Loader                                                                                                |
+| -------- | ------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `lang`   | supported (0.2.0)                                                         | the client: UI strings, game texts        | `public/js/ui/lang.js` (the menu, the strings: `shared/i18n.js`; the game texts: `public/js/data.js`) |
+| `assets` | planned → the plugin class `cosmetic` (PLUGINS.md §9, loaded since 0.3.0) | the client: art, audio, font replacements | —                                                                                                     |
+| `data`   | planned → the plugin class `content` (PLUGINS.md)                         | the server: data patches                  | —                                                                                                     |
 
 A pack of a planned type is parsed and listed as not supported ("type "assets" is planned …, not loaded by this
 version — its successor is a cosmetic plugin"); it is never served and never changes anything.

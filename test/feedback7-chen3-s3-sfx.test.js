@@ -48,7 +48,7 @@ test('pickModeAttacks / pickModeHits: 赤刃明霄陈 S3 的挥砍与命中都�
   assert.equal(skillModeLetter(P('p_imp_hljdswd_n')), null);
 });
 
-test('pickModeHits: only ON_ABILITY_HIT banks, and a mode without one keeps the unit\'s normal impact', () => {
+test("pickModeHits: only ON_ABILITY_HIT banks, and a mode without one keeps the unit's normal impact", () => {
   // a START bank alone is a swing, not an impact
   assert.deepEqual(pickModeHits(new Map([['ON_ABILITY_START.attack.4', [P('p_atk_lzxqlkl_h2')]]])), {});
   // 司霆惊蛰: 技能2 swings and lands `_h`, 技能3 has no HIT bank at all (its slash keeps the normal impact)
@@ -73,7 +73,7 @@ test('the committed manifest: her S3 swing and impact are the `_s` pair, her nor
   assert.equal(u.hits?.['0'], '/assets/audio/sfx/player/p_imp/p_imp_hljdrfswd_d.mp3', '技能1 的命中');
 });
 
-test('every manifest hits entry is a mode impact: a skill-mode file, or the mode\'s own plain `_n` file (#679)', () => {
+test("every manifest hits entry is a mode impact: a skill-mode file, or the mode's own plain `_n` file (#679)", () => {
   const units = manifest.audio.sfx.units;
   let n = 0;
   for (const [id, u] of Object.entries(units)) {

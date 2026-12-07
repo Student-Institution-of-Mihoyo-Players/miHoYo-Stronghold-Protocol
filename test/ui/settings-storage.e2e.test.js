@@ -27,7 +27,11 @@ describe('设置 → 素材存储', { skip: !ENABLED && 'set SP_E2E=1 (and have 
     const puppeteer = (await import('puppeteer-core')).default;
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
     base = `http://127.0.0.1:${srv.port}`;
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--force-device-scale-factor=1'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-sandbox', '--force-device-scale-factor=1'],
+    });
   });
   after(async () => {
     await browser?.close();
@@ -41,7 +45,9 @@ describe('设置 → 素材存储', { skip: !ENABLED && 'set SP_E2E=1 (and have 
     await context.overridePermissions(base, granted ? ['persistent-storage'] : []);
     const page = await context.newPage();
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
     await page.setViewport({ width: 1600, height: 900 });
     await seedReleaseRead(page);
@@ -51,11 +57,15 @@ describe('设置 → 素材存储', { skip: !ENABLED && 'set SP_E2E=1 (and have 
     await page.waitForSelector('[data-testid="storage-note"]', { timeout: 5000 });
     return { page, problems };
   };
-  const view = (page) => page.evaluate(() => {
-    const btn = document.querySelector('[data-testid="storage-persist"]');
-    return { note: document.querySelector('[data-testid="storage-note"]')?.textContent.trim() ?? null,
-      label: btn?.textContent.trim() ?? null, disabled: btn ? btn.disabled : null };
-  });
+  const view = (page) =>
+    page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="storage-persist"]');
+      return {
+        note: document.querySelector('[data-testid="storage-note"]')?.textContent.trim() ?? null,
+        label: btn?.textContent.trim() ?? null,
+        disabled: btn ? btn.disabled : null,
+      };
+    });
 
   test('granted: the line says the assets are kept and the button is off', async (t) => {
     const { page, problems } = await openSettings(t, true);
@@ -63,7 +73,11 @@ describe('设置 → 素材存储', { skip: !ENABLED && 'set SP_E2E=1 (and have 
     if (now.note === NOT_KEPT) {
       // a browser that reports the bucket rather than the permission turns persistent on the first ask
       await page.click('[data-testid="storage-persist"]');
-      await page.waitForFunction((text) => document.querySelector('[data-testid="storage-note"]')?.textContent.trim() === text, { timeout: 5000 }, KEPT);
+      await page.waitForFunction(
+        (text) => document.querySelector('[data-testid="storage-note"]')?.textContent.trim() === text,
+        { timeout: 5000 },
+        KEPT,
+      );
       now = await view(page);
     }
     assert.deepEqual(now, { note: KEPT, label: '已持久保存', disabled: true });
@@ -75,14 +89,17 @@ describe('设置 → 素材存储', { skip: !ENABLED && 'set SP_E2E=1 (and have 
     t.after(() => context.close());
     const page = await context.newPage();
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
     await page.setViewport({ width: 1600, height: 900 });
     await seedReleaseRead(page);
     await page.goto(`${base}/`, { waitUntil: 'networkidle0', timeout: 60000 });
     // a current hashed picture of the served manifest (hashed once the server's asset index is ready, about 1 s in)
     const current = await page.evaluate(async () => {
-      for (let i = 0; i < 40; i++) { // loop-cap: 40 polls of 250 ms
+      for (let i = 0; i < 40; i++) {
+        // loop-cap: 40 polls of 250 ms
         const assets = await (await fetch('/data/assets.json', { cache: 'no-store' })).json();
         let found = null;
         const walk = (v) => {
@@ -96,26 +113,46 @@ describe('设置 → 素材存储', { skip: !ENABLED && 'set SP_E2E=1 (and have 
       }
       return null;
     });
-    if (!current) { t.skip('the served manifest lists no hashed picture (no art on this machine)'); return; }
+    if (!current) {
+      t.skip('the served manifest lists no hashed picture (no art on this machine)');
+      return;
+    }
     const old = '/assets/~0000000000000000/ui/old-version.png';
-    await page.evaluate(async (urls) => {
-      const cache = await caches.open('sp-imported-assets-v1');
-      for (const u of urls) await cache.put(u, new Response('x', { headers: { 'Content-Type': 'image/png' } }));
-      await cache.put('/sp-imported-index.json', new Response(JSON.stringify([...urls].sort()), { headers: { 'Content-Type': 'application/json' } }));
-    }, [current, old]);
+    await page.evaluate(
+      async (urls) => {
+        const cache = await caches.open('sp-imported-assets-v1');
+        for (const u of urls) await cache.put(u, new Response('x', { headers: { 'Content-Type': 'image/png' } }));
+        await cache.put(
+          '/sp-imported-index.json',
+          new Response(JSON.stringify([...urls].sort()), { headers: { 'Content-Type': 'application/json' } }),
+        );
+      },
+      [current, old],
+    );
     await page.waitForSelector('.title-settings', { timeout: 15000 });
     await page.click('.title-settings');
     await page.waitForSelector('[data-testid="storage-prune"]', { timeout: 5000 });
     await page.click('[data-testid="storage-prune"]');
-    await page.waitForFunction(() => [...document.querySelectorAll('button[data-autofocus]')].some((b) => b.textContent.trim() === '清理'), { timeout: 5000 });
-    await page.evaluate(() => [...document.querySelectorAll('button[data-autofocus]')].find((b) => b.textContent.trim() === '清理').click());
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('button[data-autofocus]')].some((b) => b.textContent.trim() === '清理'),
+      { timeout: 5000 },
+    );
+    await page.evaluate(() =>
+      [...document.querySelectorAll('button[data-autofocus]')].find((b) => b.textContent.trim() === '清理').click(),
+    );
     await page.waitForSelector('[data-testid="storage-prune-note"]', { timeout: 15000 });
-    assert.equal(await page.$eval('[data-testid="storage-prune-note"]', (el) => el.textContent.trim()), '已清理 1 个旧版本文件。');
-    const left = await page.evaluate(async (urls) => {
-      const cache = await caches.open('sp-imported-assets-v1');
-      const index = await (await cache.match('/sp-imported-index.json')).json();
-      return { current: !!(await cache.match(urls[0])), old: !!(await cache.match(urls[1])), index };
-    }, [current, old]);
+    assert.equal(
+      await page.$eval('[data-testid="storage-prune-note"]', (el) => el.textContent.trim()),
+      '已清理 1 个旧版本文件。',
+    );
+    const left = await page.evaluate(
+      async (urls) => {
+        const cache = await caches.open('sp-imported-assets-v1');
+        const index = await (await cache.match('/sp-imported-index.json')).json();
+        return { current: !!(await cache.match(urls[0])), old: !!(await cache.match(urls[1])), index };
+      },
+      [current, old],
+    );
     assert.deepEqual(left, { current: true, old: false, index: [current] });
     assert.deepEqual(problems, []);
   });
@@ -124,7 +161,10 @@ describe('设置 → 素材存储', { skip: !ENABLED && 'set SP_E2E=1 (and have 
     const { page, problems } = await openSettings(t, false);
     assert.deepEqual(await view(page), { note: NOT_KEPT, label: '申请持久保存', disabled: false });
     await page.click('[data-testid="storage-persist"]');
-    await page.waitForFunction(() => /^浏览器没有同意。/.test(document.querySelector('[data-testid="storage-note"]')?.textContent.trim() || ''), { timeout: 5000 });
+    await page.waitForFunction(
+      () => /^浏览器没有同意。/.test(document.querySelector('[data-testid="storage-note"]')?.textContent.trim() || ''),
+      { timeout: 5000 },
+    );
     const after = await view(page);
     assert.match(after.note, REFUSED);
     assert.deepEqual({ label: after.label, disabled: after.disabled }, { label: '申请持久保存', disabled: false });

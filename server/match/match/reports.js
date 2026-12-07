@@ -58,14 +58,23 @@ export class MatchReports {
     // a room with gameplay plugins (opts.requireCs, DESIGN §32.6): the result must name the content set the battle runs
     // on — one without `cs`, or with another, came from a page that did not run this content: refused like an
     // implausible result (the server simulates the battle)
-    const v = this.requireCs && msg.cs !== this.cs
-      ? { ok: false, reason: `its content ${typeof msg.cs === 'string' ? msg.cs.slice(0, 8) : 'is not named'} is not the room's ${this.cs.slice(0, 8)}` }
-      : validateClientResult(f.spec, msg.result, { gd: this.gd });
+    const v =
+      this.requireCs && msg.cs !== this.cs
+        ? {
+            ok: false,
+            reason: `its content ${typeof msg.cs === 'string' ? msg.cs.slice(0, 8) : 'is not named'} is not the room's ${this.cs.slice(0, 8)}`,
+          }
+        : validateClientResult(f.spec, msg.result, { gd: this.gd });
     if (!v.ok) {
       this.verifyStats.rejected++;
-      this.log.warn?.(`[match ${this.roomCode}] ${f.fieldId}: rejected client result from ${ps.playerId} (${v.reason}) — server re-simulation`);
-      if (bossLike && this._finalEnding) { f.result = syntheticResult(f.players, { bossBy: f.bossBy, time: this._fieldElapsed(f) }); this._fieldDone(f); this._checkFinalEnd(); }
-      else if (bossLike) this._bossHandover(f, 'invalid', { demote: true });
+      this.log.warn?.(
+        `[match ${this.roomCode}] ${f.fieldId}: rejected client result from ${ps.playerId} (${v.reason}) — server re-simulation`,
+      );
+      if (bossLike && this._finalEnding) {
+        f.result = syntheticResult(f.players, { bossBy: f.bossBy, time: this._fieldElapsed(f) });
+        this._fieldDone(f);
+        this._checkFinalEnd();
+      } else if (bossLike) this._bossHandover(f, 'invalid', { demote: true });
       else this._runOnServer(f, 'invalid');
       return OK;
     }
@@ -74,13 +83,18 @@ export class MatchReports {
       // the final b.progress normally carried everything; the result's per-player damage is a lower bound
       const by = {};
       let sum = 0;
-      for (const pid of f.players) { const d = Number(result.perPlayer[pid] && result.perPlayer[pid].bossDamage) || 0; by[pid] = d; sum += d; }
+      for (const pid of f.players) {
+        const d = Number(result.perPlayer[pid] && result.perPlayer[pid].bossDamage) || 0;
+        by[pid] = d;
+        sum += d;
+      }
       if (sum > f.bossAcked) this._creditBoss(f, sum, by);
       // the client emptied the pool as it saw it (server hp − its unacknowledged damage): what is left on the server is
       // float dust from summing the fields' reports in another order — the boss is down (pools never hold less than
       // BOSS_POOL_MIN_HP, finalAssault.js: this only catches a noise-level disagreement at that boundary)
       const pool = this.bossPool;
-      if (result.reason === 'cleared' && this._finalEnding !== 'forced' && pool && pool.hp > 0 && pool.hp < 1 + 1e-6) pool.damage(f.players[0] ?? null, pool.hp);
+      if (result.reason === 'cleared' && this._finalEnding !== 'forced' && pool && pool.hp > 0 && pool.hp < 1 + 1e-6)
+        pool.damage(f.players[0] ?? null, pool.hp);
       // a boss field ends only when the shared pool is empty (the client saw it reach 0) or the match forced the end
       // (b.end): any other result — 'forced' / 'timeout' at t = 0, 'cleared' while the pool still holds — would stop
       // the pair's fight (and, with every field done, end the Final Assault as a defeat). The field is handed to the
@@ -98,7 +112,9 @@ export class MatchReports {
           return OK;
         }
         this.verifyStats.rejected++;
-        this.log.warn?.(`[match ${this.roomCode}] ${f.fieldId}: implausible boss result from ${ps.playerId} (${result.reason} while the pool holds ${pool ? Math.round(pool.hp) : '?'}) — handed over`);
+        this.log.warn?.(
+          `[match ${this.roomCode}] ${f.fieldId}: implausible boss result from ${ps.playerId} (${result.reason} while the pool holds ${pool ? Math.round(pool.hp) : '?'}) — handed over`,
+        );
         this._bossHandover(f, 'invalid', { demote: true });
         return OK;
       }
@@ -108,7 +124,10 @@ export class MatchReports {
       f.result = verified;
       f.resultSource = 'client';
       this._fieldDone(f);
-      if (bossLike) { this._checkFinalEnd(); this._broadcastPool(false); }
+      if (bossLike) {
+        this._checkFinalEnd();
+        this._broadcastPool(false);
+      }
     };
     if (bossLike) accept(result);
     else this._verifyResult(f, result, accept);
@@ -117,7 +136,9 @@ export class MatchReports {
 
   /** A boss field's accepted client result: each player's bossDamage is at least what the server credited them. */
   _bossResultDamage(f, result) {
-    for (const pid of f.players) if (result.perPlayer[pid]) result.perPlayer[pid].bossDamage = Math.max(result.perPlayer[pid].bossDamage || 0, f.bossBy[pid] || 0);
+    for (const pid of f.players)
+      if (result.perPlayer[pid])
+        result.perPlayer[pid].bossDamage = Math.max(result.perPlayer[pid].bossDamage || 0, f.bossBy[pid] || 0);
   }
 
   /**
@@ -125,10 +146,16 @@ export class MatchReports {
    * 'sample' accepts immediately and only logs differences for ~1 battle in 8, even after the field's phase ends.
    */
   _verifyResult(f, result, accept) {
-    if (this.verifyMode === 'off') { accept(result); return; }
+    if (this.verifyMode === 'off') {
+      accept(result);
+      return;
+    }
     const required = this.verifyMode === 'all';
     const start = () => {
-      const job = new HeadlessJob(this._specBattle(f.spec), { players: f.players, onError: (e) => this.reportError('verify', e) });
+      const job = new HeadlessJob(this._specBattle(f.spec), {
+        players: f.players,
+        onError: (e) => this.reportError('verify', e),
+      });
       if (required) {
         // The result has arrived: duplicate reports, disconnects and the old deadline must not start another run.
         f.verifyJob = job;
@@ -146,14 +173,19 @@ export class MatchReports {
         if (required && (f.verifyJob !== job || f.done || f.mode !== 'client' || !this.fields.includes(f))) return;
         let verified = result;
         try {
-          if (!job.run(this.headlessSliceMs, undefined, testSlice(this))) { schedule(); return; }
+          if (!job.run(this.headlessSliceMs, undefined, testSlice(this))) {
+            schedule();
+            return;
+          }
           const run = job.output();
           const mine = validateClientResult(f.spec, compactForVerify(run.result), { gd: this.gd });
           const server = mine.ok ? mine.result : run.result;
           this.verifyStats.checked++;
           if (resultDigest(server).hash !== resultDigest(result).hash) {
             this.verifyStats.mismatches++;
-            this.log.warn?.(`[match ${this.roomCode}] ${f.fieldId}: client result differs from the server's simulation`);
+            this.log.warn?.(
+              `[match ${this.roomCode}] ${f.fieldId}: client result differs from the server's simulation`,
+            );
             verified = server;
           }
         } catch (e) {
@@ -164,12 +196,18 @@ export class MatchReports {
           }
           return;
         }
-        if (required) { f.verifyJob = null; accept(verified); }
+        if (required) {
+          f.verifyJob = null;
+          accept(verified);
+        }
       };
       if (Number.isFinite(this.headlessSliceMs)) schedule();
       else slice(); // Virtual schedulers retain their synchronous fast path.
     };
-    if (required) { start(); return; }
+    if (required) {
+      start();
+      return;
+    }
     let h = 0;
     for (let i = 0; i < f.battleId.length; i++) h = (h * 31 + f.battleId.charCodeAt(i)) >>> 0;
     // Sample jobs use only match-level timers: field completion must not cancel the diagnostic work.

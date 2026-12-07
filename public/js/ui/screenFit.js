@@ -31,9 +31,14 @@ import { t, N_ } from '../../../shared/i18n.js';
 
 export const FIT_SIDES = ['l', 'r', 't', 'b'];
 /** Pixel offset range (inward positive) and the slider scale: value = MID + px / PX_PER_STEP. */
-export const FIT_MIN = -100, FIT_MAX = 100, MID = 50, PX_PER_STEP = 2;
+export const FIT_MIN = -100,
+  FIT_MAX = 100,
+  MID = 50,
+  PX_PER_STEP = 2;
 /** 界面大小: percent of the design's size — the slider's range and step ([ASSUMED], DESIGN §35.43). */
-export const UI_MIN = 75, UI_MAX = 100, UI_STEP = 5;
+export const UI_MIN = 75,
+  UI_MAX = 100,
+  UI_STEP = 5;
 const NONE = { l: 0, r: 0, t: 0, b: 0, ui: 100 };
 
 /** A percentage → UI_MIN..UI_MAX snapped to UI_STEP (anything else, or a value stored before 0.3.2: 100). */
@@ -82,13 +87,25 @@ export function applyFit(f, textSize = settingsStore.get().textSize) {
     for (const k of FIT_SIDES) el.style.removeProperty(`--fit-${k}`);
   }
   // the board and the HUD measure their host on resize (render/app.js, ui/fieldHost.js)
-  try { globalThis.dispatchEvent?.(new Event('resize')); } catch { /* old browsers */ }
+  try {
+    globalThis.dispatchEvent?.(new Event('resize'));
+  } catch {
+    /* old browsers */
+  }
 }
 
-fitStore.subscribe((f) => { savePref('screenFit', f); applyFit(f); });
+fitStore.subscribe((f) => {
+  savePref('screenFit', f);
+  applyFit(f);
+});
 // a 文字大小 change turns the stored size on (小) or off (中 and above)
 let appliedText = settingsStore.get().textSize;
-settingsStore.subscribe((s) => { if (s.textSize !== appliedText) { appliedText = s.textSize; applyFit(fitStore.get(), s.textSize); } });
+settingsStore.subscribe((s) => {
+  if (s.textSize !== appliedText) {
+    appliedText = s.textSize;
+    applyFit(fitStore.get(), s.textSize);
+  }
+});
 applyFit(fitStore.get());
 
 /** @param {Partial<{l:number,r:number,t:number,b:number,ui:number}>} patch pixel offsets, the size in percent */
@@ -96,7 +113,8 @@ export const updateFit = (patch) => fitStore.set(sanitizeFit({ ...fitStore.get()
 
 const SIDE_NAMES = { l: N_('左侧'), r: N_('右侧'), t: N_('顶部'), b: N_('底部') };
 const SIDE_MICRO = { l: 'LEFT', r: 'RIGHT', t: 'TOP', b: 'BOTTOM' };
-const LO = sliderOf(FIT_MIN), HI = sliderOf(FIT_MAX);
+const LO = sliderOf(FIT_MIN),
+  HI = sliderOf(FIT_MAX);
 
 /** The settings section: one 0–100 slider per edge (50 = unchanged), −/+ one step for a fine touch, 界面大小, 重置. */
 export function ScreenFitSection() {
@@ -113,13 +131,19 @@ export function ScreenFitSection() {
   // stores nothing and re-measures nothing (applyFit sends a window resize). Nothing at all while the row is disabled:
   // Chrome still sends pointerup to a disabled range, whose value is the shown 100, and the stored size must survive
   // 中 and above (DESIGN §35.47).
-  const setUi = (v) => { setPreview(null); if (allowed && sanitizeUi(v) !== ui) updateFit({ ui: Number(v) }); };
+  const setUi = (v) => {
+    setPreview(null);
+    if (allowed && sanitizeUi(v) !== ui) updateFit({ ui: Number(v) });
+  };
   const any = FIT_SIDES.some((k) => f[k] !== 0) || ui !== 100;
   return html`<section class="set-fit" aria-labelledby="set-fit-title" data-testid="screen-fit">
     <div class="set-keys__head sw-sec__head">
       <span class="sw-sec__glyph" aria-hidden="true"><${Icon} name="expand" /></span>
       <span class="set-row__label sw-sec__name" id="set-fit-title"><i>[</i> ${t('异形屏适配')} <i>]</i><${MicroLabel}>SCREEN FIT<//></span>
-      <${Button} variant="ghost" size="sm" icon="refresh" class="set-fit__reset" disabled=${!any} onClick=${() => { setPreview(null); updateFit(NONE); }}>${t('重置')}<//>
+      <${Button} variant="ghost" size="sm" icon="refresh" class="set-fit__reset" disabled=${!any} onClick=${() => {
+        setPreview(null);
+        updateFit(NONE);
+      }}>${t('重置')}<//>
     </div>
     <p class="set-hint">${t('全屏后界面被挖孔、刘海或曲面边缘挡住，或比例、位置不对时使用：50 为不调整，往右拉该边往里收，往左拉该边往外扩。界面会立即移动，可边看边调，只保存在这台设备上。')}</p>
     ${FIT_SIDES.map((k) => {

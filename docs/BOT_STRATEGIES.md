@@ -45,14 +45,14 @@ frozen; `createBotRegistry` is pure, so tests can build a local registry without
 
 ## Hooks and lifecycle
 
-| Hook | Arguments | Result |
-|---|---|---|
-| `pickBand` | `(match, player)` | An available opening band ID; ordinary uniqueness checks still apply |
-| `pickCard` | `(match, player, cards, available)` | An index from `available`; used for common drafts and private Pointing Stick choices |
-| `prepBegin` | `(match, player, { delegate })` | A synchronous iterator, returning a rehearsal job or `null` when done |
-| `prepEnd` | `(match, player, job)` | A synchronous iterator applying the finished layout and completing cleanup/Ready |
-| `bountyKillChance` | `(match, player, card)` | The strategy's kill estimate, or `null` if unavailable, for benchmark calibration |
-| `decide` (optional) | `(match, player, decision)` | Return `true` when an asynchronous adapter owns this decision, else use the existing hooks |
+| Hook                | Arguments                           | Result                                                                                     |
+| ------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `pickBand`          | `(match, player)`                   | An available opening band ID; ordinary uniqueness checks still apply                       |
+| `pickCard`          | `(match, player, cards, available)` | An index from `available`; used for common drafts and private Pointing Stick choices       |
+| `prepBegin`         | `(match, player, { delegate })`     | A synchronous iterator, returning a rehearsal job or `null` when done                      |
+| `prepEnd`           | `(match, player, job)`              | A synchronous iterator applying the finished layout and completing cleanup/Ready           |
+| `bountyKillChance`  | `(match, player, card)`             | The strategy's kill estimate, or `null` if unavailable, for benchmark calibration          |
+| `decide` (optional) | `(match, player, decision)`         | Return `true` when an asynchronous adapter owns this decision, else use the existing hooks |
 
 Draft pickers run synchronously. The optional `decide` hook is a synchronous handoff before a band/card turn,
 prep or offer: its descriptor has `kind`, `valid()`, `complete()`, `fallback()` and optional window `key` / `deadline`.
@@ -244,9 +244,9 @@ with zero skipped; changed tests pass lint. Runtime code is unchanged by this au
 
 Two registered strategies share one map-independent placement search (`botAdaptive.js`):
 
-| ID | Opening band | Procurement | Placement |
-|---|---|---|---|
-| `adaptive` | legacy picker | legacy | adaptive search |
+| ID                | Opening band                  | Procurement                                             | Placement       |
+| ----------------- | ----------------------------- | ------------------------------------------------------- | --------------- |
+| `adaptive`        | legacy picker                 | legacy                                                  | adaptive search |
 | `ioleta-adaptive` | prefers Russell (as `ioleta`) | Russell procurement for Russell seats, legacy otherwise | adaptive search |
 
 Select `SP_BOT_STRATEGY=adaptive` (or `ioleta-adaptive`) or `opts.botStrategy`. `adaptive` is placement-only: its

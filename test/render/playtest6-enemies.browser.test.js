@@ -23,14 +23,22 @@ const skip = enabled ? false : 'set RENDER_E2E=1 (needs Chrome and downloaded as
 // three slow flyers side by side on act2 m01's normal field: 妖怪, 威龙, “萨科塔之翼”
 const fly = (r) => ({ motion: 'FLY', start: [r, 9], end: [r, 2], checkpoints: [] });
 const SPEC = buildBattleSpec({
-  battleId: 'e2e.pt6', fieldId: 'n:P1', kind: 'normal', seed: 9, modeId: 'mode_multi_hard', round: 6, stageId: 'act2autochess_m01', timeLimit: 400,
+  battleId: 'e2e.pt6',
+  fieldId: 'n:P1',
+  kind: 'normal',
+  seed: 9,
+  modeId: 'mode_multi_hard',
+  round: 6,
+  stageId: 'act2autochess_m01',
+  timeLimit: 400,
   players: [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: [], bonds: {}, playerEffects: [] }],
   spawns: [
     { time: 0, enemyKey: 'enemy_1005_yokai', routeIndex: 0, count: 1, mods: { hpMul: 50, speedMul: 0.15 } },
     { time: 0, enemyKey: 'enemy_1005_yokai_3', routeIndex: 1, count: 1, mods: { hpMul: 50, speedMul: 0.15 } },
     { time: 0, enemyKey: 'enemy_10083_hlbird', routeIndex: 2, count: 1, mods: { hpMul: 50, speedMul: 1 } },
   ],
-  routes: [fly(12), fly(10.5), fly(9)], flags: {},
+  routes: [fly(12), fly(10.5), fly(9)],
+  flags: {},
 });
 
 describe('enemy model sizes and the 萨科塔 flutter (headless Chrome, real sim + real models)', { skip }, () => {
@@ -50,9 +58,13 @@ describe('enemy model sizes and the 萨科塔 flutter (headless Chrome, real sim
   test('威龙 ≈ 1.08× a 妖怪 on screen; the feared bird turns left and right inside its tile', async () => {
     const page = await browser.newPage();
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     try {
       await page.setViewport({ width: 1280, height: 720 });
       await page.goto(`http://127.0.0.1:${srv.port}/dev/render-demo.html?scene=normal-m01&paused=1&panel=0`);
@@ -79,19 +91,24 @@ describe('enemy model sizes and the 萨科塔 flutter (headless Chrome, real sim
         };
         const byKey = (k) => b.enemies.find((x) => x.defId === k);
         for (let i = 0; i < 30; i++) await feed();
-        await new Promise((r) => setTimeout(r, 2500));                 // the Spine models load
+        await new Promise((r) => setTimeout(r, 2500)); // the Spine models load
         for (let i = 0; i < 30; i++) await feed();
         const size = {};
         for (const k of ['enemy_1005_yokai', 'enemy_1005_yokai_3', 'enemy_10083_hlbird']) {
           const view = v.debug.views.get(byKey(k).id);
           const bd = view.actor.spine.getLocalBounds();
-          size[k] = { spine: !!view.spineReady, modelK: view.modelK, widthTiles: (bd.width * Math.abs(view.actor.spine.scale.x)) / view.screen.s };
+          size[k] = {
+            spine: !!view.spineReady,
+            modelK: view.modelK,
+            widthTiles: (bd.width * Math.abs(view.actor.spine.scale.x)) / view.screen.s,
+          };
         }
         // #13: below half HP the bird fears itself
         const bird = byKey('enemy_10083_hlbird');
         const bv = v.debug.views.get(bird.id);
         b.dealDamage(null, bird, { amount: bird.s.maxHp * 0.6, type: 'true' });
-        const tr = Math.round(bird.y), tc = Math.round(bird.x);
+        const tr = Math.round(bird.y),
+          tc = Math.round(bird.x);
         const faces = [];
         let maxOff = 0;
         for (let i = 0; i < 30 * 4.5; i++) {
@@ -106,9 +123,14 @@ describe('enemy model sizes and the 萨科塔 flutter (headless Chrome, real sim
       await page.screenshot({ path: path.join(OUT, 'playtest6-drones.png') });
       const s = log.size;
       assert.ok(s.enemy_1005_yokai.spine && s.enemy_1005_yokai_3.spine, 'models loaded');
-      assert.ok(Math.abs(s.enemy_1005_yokai_3.modelK - 0.5926) < 1e-6 && Math.abs(s.enemy_1005_yokai.modelK - 0.7407) < 1e-6);
+      assert.ok(
+        Math.abs(s.enemy_1005_yokai_3.modelK - 0.5926) < 1e-6 && Math.abs(s.enemy_1005_yokai.modelK - 0.7407) < 1e-6,
+      );
       const ratio = s.enemy_1005_yokai_3.widthTiles / s.enemy_1005_yokai.widthTiles;
-      assert.ok(ratio > 0.9 && ratio < 1.25, `威龙 / 妖怪 drawn width ${ratio.toFixed(2)} (official ≈ 1.08; it was ≈ 1.35)`);
+      assert.ok(
+        ratio > 0.9 && ratio < 1.25,
+        `威龙 / 妖怪 drawn width ${ratio.toFixed(2)} (official ≈ 1.08; it was ≈ 1.35)`,
+      );
       assert.ok(s.enemy_1005_yokai_3.widthTiles < 1.8, `威龙 ${s.enemy_1005_yokai_3.widthTiles.toFixed(2)} tiles wide`);
       assert.ok(log.flips >= 2, `the bird's model turns (${log.flips} flips)`);
       assert.ok(log.maxOff <= 0.26, `inside its tile's 0.5 square (${log.maxOff.toFixed(3)})`);

@@ -33,12 +33,12 @@
       "bytes": 161115
     },
     "operators/hsr_welt.json": {
-      "sha256": "76afe7ff033660f7bac7f4efff668bb89fec1ebbebaaaa58ad98f4dd78546fab",
-      "bytes": 3293
+      "sha256": "7185afe916bf086d1538f783bca0b5ba6b5423225e0b990c871528674de3b38c",
+      "bytes": 2675
     },
     "plugin.json": {
-      "sha256": "47d2470e639e480a61422d2a754c307d5c2a194ee35deebda10a02c64f0d7c20",
-      "bytes": 2242
+      "sha256": "2261620a18834972d0b9b7f2a4d40c27c38a6053d2c484f17cb471029e5bfa1a",
+      "bytes": 2002
     },
     "voice/VO_ZH_Welt_Basic_ATK_01.ogg": {
       "sha256": "8fb872bd9162f1a58d2e4469fe32e85aa76092c411826c69a0f39e6d6bf55876",

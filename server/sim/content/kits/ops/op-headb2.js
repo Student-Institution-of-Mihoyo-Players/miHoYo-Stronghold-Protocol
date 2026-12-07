@@ -63,17 +63,34 @@ const S3 = 'skchr_headb2_3';
 /** PRTS 汹涌怒火 备注: "选择1.0半径内的地块触发溅射（重叠判定）". */
 const HIGHLAND_PICK_RADIUS = 1.0;
 /** PRTS 汹涌怒火 备注: "伤害溅射范围为周围4格+本格x-5（格子判定）" (symmetric: no rotation). */
-const X5 = Object.freeze([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]);
+const X5 = Object.freeze([
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]);
 /** 汹涌怒火's 高台 AoE: `_intervalTime` 0.1 (PRTS "高台溅射效果从触发/被扩散到生效具有0.1秒内置延迟"); S3's own AoE: `_firstIntervalTime`
  *  0.1, then `_intervalTime` 0.125 per spread step. */
-const HIGHLAND_DELAY = 0.1, S3_SPREAD_STEP = 0.125;
+const HIGHLAND_DELAY = 0.1,
+  S3_SPREAD_STEP = 0.125;
 /** The battle skeleton's Skill_3 clip (30 fps): 277 frames, OnAttack at frames 33, 84, 133, 182 and 233 (PRTS "锤击间隔1.8s"). */
-const FPS = 30, SKILL3_FRAMES = 277, HAMMER_FRAMES = Object.freeze([33, 84, 133, 182, 233]);
+const FPS = 30,
+  SKILL3_FRAMES = 277,
+  HAMMER_FRAMES = Object.freeze([33, 84, 133, 182, 233]);
 /** PRTS 无可抵挡 备注: "每次锤击以正前方1.0距离位置为中心" / "主攻击拥有1.5的溅射半径". */
-const HAMMER_REACH = 1.0, HAMMER_SPLASH = 1.5;
+const HAMMER_REACH = 1.0,
+  HAMMER_SPLASH = 1.5;
 /** 【乌萨斯学生自治团】: character_table teamId `student` (古米, 凛冬, 烈夏, 苦艾, 真理, 早露, 怒潮凛冬; as op-poca.js). */
-const STUDENTS = new Set(['char_196_sunbr', 'char_115_headbr', 'char_194_leto', 'char_405_absin', 'char_195_glassb',
-  'char_197_poca', 'char_1051_headb2']);
+const STUDENTS = new Set([
+  'char_196_sunbr',
+  'char_115_headbr',
+  'char_194_leto',
+  'char_405_absin',
+  'char_195_glassb',
+  'char_197_poca',
+  'char_1051_headb2',
+]);
 /** 万众巨潮: the renewal of the aura while a skill of hers runs. */
 const TIDE_IV = 0.25;
 const TIDE_KEY = 'talent:headb2:tide';
@@ -89,11 +106,13 @@ const isOp = (a) => !!a && a.kind === 'op';
 
 /** Tile keys of the 高台 (HIGH tiles of the field rect) whose square the circle of radius `r` around (x, y) touches. */
 function highlandsAround(battle, x, y, r = HIGHLAND_PICK_RADIUS) {
-  const g = battle.grid, out = [];
+  const g = battle.grid,
+    out = [];
   for (let row = Math.floor(y - r); row <= Math.ceil(y + r); row++) {
     for (let col = Math.floor(x - r); col <= Math.ceil(x + r); col++) {
       if (!g.inRect(row, col) || g.tile(row, col).height !== 'HIGH') continue;
-      const dx = Math.max(Math.abs(x - col) - 0.5, 0), dy = Math.max(Math.abs(y - row) - 0.5, 0);
+      const dx = Math.max(Math.abs(x - col) - 0.5, 0),
+        dy = Math.max(Math.abs(y - row) - 0.5, 0);
       if (dx * dx + dy * dy <= r * r + 1e-9) out.push(row * COLS + col);
     }
   }
@@ -101,10 +120,14 @@ function highlandsAround(battle, x, y, r = HIGHLAND_PICK_RADIUS) {
 }
 /** The 高台 next to tile key `k` (the spread of S3). */
 function highlandNeighbours(battle, k) {
-  const r = Math.floor(k / COLS), c = k % COLS, g = battle.grid, out = [];
+  const r = Math.floor(k / COLS),
+    c = k % COLS,
+    g = battle.grid,
+    out = [];
   for (const [dr, dc] of X5) {
     if (!dr && !dc) continue;
-    const rr = r + dr, cc = c + dc;
+    const rr = r + dr,
+      cc = c + dc;
     if (g.inRect(rr, cc) && g.tile(rr, cc).height === 'HIGH') out.push(rr * COLS + cc);
   }
   return out;
@@ -112,30 +135,45 @@ function highlandNeighbours(battle, k) {
 
 export default {
   char_1051_headb2: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     const splashMul = num(t0.damage_scale, 1);
-    const hxScale = num(tb.atk_scale_e, 1), hxCnt = num(tb.cnt, Infinity);
+    const hxScale = num(tb.atk_scale_e, 1),
+      hxCnt = num(tb.cnt, Infinity);
     const hamx = (n) => (hxScale !== 1 && n >= hxCnt ? hxScale : 1);
     const traitShare = num(tb['attack@atk_scale_2'], 0.5);
 
     /** One 高台 taking effect: its x-5 ground enemies take the splash and 停顿 (束缚 during S3). */
     const highlandStrike = (battle, unit, k, atk, s3) => {
-      const r = Math.floor(k / COLS), c = k % COLS;
+      const r = Math.floor(k / COLS),
+        c = k % COLS;
       const keys = [];
       for (const [dr, dc] of X5) if (battle.grid.inRect(r + dr, c + dc)) keys.push((r + dr) * COLS + c + dc);
       const foes = battle.enemiesOnTiles(keys, unit, GROUND);
       battle.fx('aoe', { x: c, y: r, radius: 1, id: unit.id, skill: 'headb2:highland' });
       if (!foes.length) return;
-      const amount = atk * num(t0['attack@splash_atk_scale']) * (s3 ? num(b3.splash_atk_scale_bonus, 1) : 1) * hamx(foes.length);
+      const amount =
+        atk * num(t0['attack@splash_atk_scale']) * (s3 ? num(b3.splash_atk_scale_bonus, 1) : 1) * hamx(foes.length);
       for (const e of foes) {
         if (!e.alive) continue;
-        battle.dealDamage(unit, e, { amount, type: 'phys', isSplash: true, canDodge: false, sourceless: true, isProjectile: true, tags: [HIGHLAND_TAG] });
+        battle.dealDamage(unit, e, {
+          amount,
+          type: 'phys',
+          isSplash: true,
+          canDodge: false,
+          sourceless: true,
+          isProjectile: true,
+          tags: [HIGHLAND_TAG],
+        });
         if (!e.alive) continue;
         if (s3) battle.applyStatus(e, 'bind', { duration: num(b3.unmovable, 1), source: unit });
-        else if (num(t0['attack@sluggish']) > 0) battle.applyStatus(e, 'sluggish', { duration: num(t0['attack@sluggish']), source: unit });
+        else if (num(t0['attack@sluggish']) > 0)
+          battle.applyStatus(e, 'sluggish', { duration: num(t0['attack@sluggish']), source: unit });
       }
     };
     /**
@@ -146,26 +184,37 @@ export default {
     const highlandRound = (battle, unit, x, y, depth = 0) => {
       const tiles = highlandsAround(battle, x, y);
       if (!tiles.length) return;
-      const seq = unit.deploySeq, atk = unit.s.atk;
+      const seq = unit.deploySeq,
+        atk = unit.s.atk;
       const s3 = !!(unit.skill?.active && unit.skill.id === S3);
       const sp = unit.skill?.id === S2 ? num(b2.sp_per_highland) : 0;
       const seen = new Set(tiles);
       const trigger = (k, step) => {
         if (sp > 0) giveSp(unit, sp);
-        battle.after(step > 0 && s3 ? S3_SPREAD_STEP : HIGHLAND_DELAY, () => {
-          if (!(unit.alive && unit.deployed && unit.deploySeq === seq)) return;   // 离场: the round stops
-          highlandStrike(battle, unit, k, atk, s3);
-          if (step >= depth) return;
-          for (const nb of highlandNeighbours(battle, k)) if (!seen.has(nb)) { seen.add(nb); trigger(nb, step + 1); }
-        }, { owner: unit });
+        battle.after(
+          step > 0 && s3 ? S3_SPREAD_STEP : HIGHLAND_DELAY,
+          () => {
+            if (!(unit.alive && unit.deployed && unit.deploySeq === seq)) return; // 离场: the round stops
+            highlandStrike(battle, unit, k, atk, s3);
+            if (step >= depth) return;
+            for (const nb of highlandNeighbours(battle, k))
+              if (!seen.has(nb)) {
+                seen.add(nb);
+                trigger(nb, step + 1);
+              }
+          },
+          { owner: unit },
+        );
       };
       for (const k of tiles) trigger(k, 0);
     };
     /** S3 hammer `k` (1-based): centred 1.0 ahead, a main target on the tile ahead if any, the 1.5 splash, the 高台 round. */
     const hammer = (battle, unit, k) => {
       const [fr, fc] = unit.fwd;
-      const cx = unit.x + fc * HAMMER_REACH, cy = unit.y + fr * HAMMER_REACH;
-      const tr = unit.tileR + fr, tc = unit.tileC + fc;
+      const cx = unit.x + fc * HAMMER_REACH,
+        cy = unit.y + fr * HAMMER_REACH;
+      const tr = unit.tileR + fr,
+        tc = unit.tileC + fc;
       let main = null;
       if (battle.grid.inRect(tr, tc)) {
         const cands = battle.enemiesInKeys([tr * COLS + tc], unit, unit.profile);
@@ -173,12 +222,26 @@ export default {
         main = cands[0] ?? null;
       }
       const around = battle.foesInRadius(cx, cy, HAMMER_SPLASH, true).filter((e) => e !== main && !e.isFlying);
-      const atk = unit.s.atk, scale = num(b3.atk_scale, 1) * hamx((main ? 1 : 0) + around.length);
+      const atk = unit.s.atk,
+        scale = num(b3.atk_scale, 1) * hamx((main ? 1 : 0) + around.length);
       battle.fx('aoe', { x: cx, y: cy, radius: HAMMER_SPLASH, id: unit.id, skill: 'headb2:hammer' });
-      if (main && main.alive) battle.dealDamage(unit, main, { amount: atk * scale, type: 'phys', isSkill: true, tags: ['skill', HAMMER_TAG] });
+      if (main && main.alive)
+        battle.dealDamage(unit, main, {
+          amount: atk * scale,
+          type: 'phys',
+          isSkill: true,
+          tags: ['skill', HAMMER_TAG],
+        });
       for (const e of around) {
         if (!e.alive) continue;
-        battle.dealDamage(unit, e, { amount: atk * scale * traitShare, type: 'phys', isSkill: true, isSplash: true, mul: splashMul, tags: ['skill', HAMMER_TAG] });
+        battle.dealDamage(unit, e, {
+          amount: atk * scale * traitShare,
+          type: 'phys',
+          isSkill: true,
+          isSplash: true,
+          mul: splashMul,
+          tags: ['skill', HAMMER_TAG],
+        });
       }
       highlandRound(battle, unit, cx, cy, k - 1);
     };
@@ -203,7 +266,9 @@ export default {
             skill.timeLeft -= dt;
             if (skill.timeLeft <= 1e-9) skill.end('duration');
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, S2_KEY); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, S2_KEY);
+          },
         },
         [S3]: {
           kind: 'duration',
@@ -211,70 +276,136 @@ export default {
           mods: { atkPct: num(b3.atk_base) },
           attack: { noAttack: true },
           onStart({ battle, unit, skill }) {
-            const n0 = skill.activations, seq = unit.deploySeq, step = num(b3.atk_step);
+            const n0 = skill.activations,
+              seq = unit.deploySeq,
+              step = num(b3.atk_step);
             let done = 0;
             for (const f of HAMMER_FRAMES) {
-              battle.after(f / FPS, () => {
-                if (!(unit.alive && unit.deployed && unit.deploySeq === seq && skill.active && skill.activations === n0)) return;
-                if (!unit.canAct) return;   // a hammer due while she cannot act is lost [ASSUMED]
-                hammer(battle, unit, done + 1);
-                done++;
-                if (step) battle.addBuff(unit, { key: STEP_KEY, mods: { atkPct: step * done }, tags: ['skill'] });
-              }, { owner: unit });
+              battle.after(
+                f / FPS,
+                () => {
+                  if (!(
+                    unit.alive &&
+                    unit.deployed &&
+                    unit.deploySeq === seq &&
+                    skill.active &&
+                    skill.activations === n0
+                  ))
+                    return;
+                  if (!unit.canAct) return; // a hammer due while she cannot act is lost [ASSUMED]
+                  hammer(battle, unit, done + 1);
+                  done++;
+                  if (step) battle.addBuff(unit, { key: STEP_KEY, mods: { atkPct: step * done }, tags: ['skill'] });
+                },
+                { owner: unit },
+              );
             }
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, STEP_KEY); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, STEP_KEY);
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 汹涌怒火: the trait splash ×damage_scale (the 高台 rounds: trait.afterHit and the hammers)
-          if (splashMul === 1) return;
-          battle.on('hit', (c) => {
-            const d = c.dmg;
-            if (c.source === unit && d.isAttack && d.isSplash && !tagged(d, HAMMER_TAG)) d.mul *= splashMul;
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 万众巨潮: every operator of the field ATK / DEF + while a skill of hers runs (students ×)
-          const a = num(t1.atk), d = num(t1.def), x = num(t1.scale_bonus, 1);
-          if (!a && !d) return;
-          const inSkill = () => !!(unit.skill && unit.skill.active && unit.skill.kind !== 'passive');
-          const give = () => {
-            if (!up(unit) || !inSkill()) return;
-            for (const o of battle.alliesFor(unit)) {
-              if (!isOp(o)) continue;
-              const k = STUDENTS.has(o.def?.charId) ? x : 1;
-              const cur = o.findBuff(TIDE_KEY);
-              if (cur && cur.source !== unit && (cur.data?.v ?? 0) > a * k && cur.timeLeft > 0.05) continue;
-              battle.addBuff(o, { key: TIDE_KEY, duration: TIDE_IV + 0.1, mods: { atkPct: a * k, defPct: d * k }, source: unit, data: { v: a * k }, tags: ['aura'] });
-            }
-          };
-          battle.every(TIDE_IV, give, { owner: unit });
-          battle.on('skillStart', (c) => { if (c.unit === unit) give(); }, { owner: unit });
-          battle.on('skillEnd', (c) => {
-            if (c.unit !== unit) return;
-            for (const o of battle.allyUnits) { const b = o.findBuff(TIDE_KEY); if (b && b.source === unit) battle.removeBuff(o, b); }
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 汹涌怒火: the trait splash ×damage_scale (the 高台 rounds: trait.afterHit and the hammers)
+            if (splashMul === 1) return;
+            battle.on(
+              'hit',
+              (c) => {
+                const d = c.dmg;
+                if (c.source === unit && d.isAttack && d.isSplash && !tagged(d, HAMMER_TAG)) d.mul *= splashMul;
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 万众巨潮: every operator of the field ATK / DEF + while a skill of hers runs (students ×)
+            const a = num(t1.atk),
+              d = num(t1.def),
+              x = num(t1.scale_bonus, 1);
+            if (!a && !d) return;
+            const inSkill = () => !!(unit.skill && unit.skill.active && unit.skill.kind !== 'passive');
+            const give = () => {
+              if (!up(unit) || !inSkill()) return;
+              for (const o of battle.alliesFor(unit)) {
+                if (!isOp(o)) continue;
+                const k = STUDENTS.has(o.def?.charId) ? x : 1;
+                const cur = o.findBuff(TIDE_KEY);
+                if (cur && cur.source !== unit && (cur.data?.v ?? 0) > a * k && cur.timeLeft > 0.05) continue;
+                battle.addBuff(o, {
+                  key: TIDE_KEY,
+                  duration: TIDE_IV + 0.1,
+                  mods: { atkPct: a * k, defPct: d * k },
+                  source: unit,
+                  data: { v: a * k },
+                  tags: ['aura'],
+                });
+              }
+            };
+            battle.every(TIDE_IV, give, { owner: unit });
+            battle.on(
+              'skillStart',
+              (c) => {
+                if (c.unit === unit) give();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'skillEnd',
+              (c) => {
+                if (c.unit !== unit) return;
+                for (const o of battle.allyUnits) {
+                  const b = o.findBuff(TIDE_KEY);
+                  if (b && b.source === unit) battle.removeBuff(o, b);
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       // 汹涌怒火's 高台 round after each attack, centred on its target
-      trait: { afterHit: (battle, unit, target, hctx) => { if (unit.alive && unit.deployed) highlandRound(battle, unit, hctx.x, hctx.y); } },
+      trait: {
+        afterHit: (battle, unit, target, hctx) => {
+          if (unit.alive && unit.deployed) highlandRound(battle, unit, hctx.x, hctx.y);
+        },
+      },
       install(battle, unit) {
         // S2: the cast count of a deployment [ASSUMED per deployment]
-        battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.headb2S2Casts = 0; }, { owner: unit });
+        battle.on(
+          'deploy',
+          (c) => {
+            if (c.unit === unit) unit.mem.headb2S2Casts = 0;
+          },
+          { owner: unit },
+        );
         // HAM-X: ≥ cnt ground enemies in the splash range of the attack's target ⇒ ×atk_scale_e on each of its instances
         if (hxScale === 1) return;
-        battle.on('hit', (c) => {
-          const d = c.dmg;
-          if (c.source !== unit || !d.isAttack || !d.attackId || tagged(d, HAMMER_TAG)) return;
-          const m = unit.mem;
-          if (m.headb2HamxId !== d.attackId) {
-            // the first instance of an attack is its target's (ai.js resolveHit: the main hit, then the splash)
-            const t = c.target;
-            m.headb2HamxId = d.attackId;
-            m.headb2HamxMul = hamx(1 + battle.foesInRadius(t.x, t.y, unit.profile?.splashRadius || 1, true).filter((e) => e !== t && !e.isFlying).length);
-          }
-          d.amount *= m.headb2HamxMul ?? 1;
-        }, { owner: unit, priority: 5 });
+        battle.on(
+          'hit',
+          (c) => {
+            const d = c.dmg;
+            if (c.source !== unit || !d.isAttack || !d.attackId || tagged(d, HAMMER_TAG)) return;
+            const m = unit.mem;
+            if (m.headb2HamxId !== d.attackId) {
+              // the first instance of an attack is its target's (ai.js resolveHit: the main hit, then the splash)
+              const t = c.target;
+              m.headb2HamxId = d.attackId;
+              m.headb2HamxMul = hamx(
+                1 +
+                  battle
+                    .foesInRadius(t.x, t.y, unit.profile?.splashRadius || 1, true)
+                    .filter((e) => e !== t && !e.isFlying).length,
+              );
+            }
+            d.amount *= m.headb2HamxMul ?? 1;
+          },
+          { owner: unit, priority: 5 },
+        );
       },
     };
   },

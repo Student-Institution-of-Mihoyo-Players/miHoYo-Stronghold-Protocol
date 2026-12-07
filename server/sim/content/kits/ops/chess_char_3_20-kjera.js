@@ -26,7 +26,10 @@ function acquire(battle, unit, rel) {
   const held = new Set();
   for (const d of rel.drones) {
     if (d.lock && ok(d.lock)) held.add(d.lock);
-    else { d.lock = null; d.scale = null; }
+    else {
+      d.lock = null;
+      d.scale = null;
+    }
   }
   for (const d of rel.drones) {
     if (d.lock) continue;
@@ -50,7 +53,8 @@ function acquire(battle, unit, rel) {
  */
 export function kjeraRelease(bb, { restart = false, announce = false } = {}) {
   const n = 1 + Math.max(0, Math.floor(num(bb['attack@cnt'], 0)));
-  const prob = num(bb['attack@prob'], 0), cold = num(bb['attack@cold'], 0);
+  const prob = num(bb['attack@prob'], 0),
+    cold = num(bb['attack@cold'], 0);
   return {
     skill: {
       kind: 'duration',
@@ -64,7 +68,11 @@ export function kjeraRelease(bb, { restart = false, announce = false } = {}) {
           for (const [id, v] of unit.trait.funnelMap) ramp.set(id, { s: v.s, t: v.t });
         }
         unit.mem.kjeraRel = {
-          key, mul, restart, ramp, cd: 0,
+          key,
+          mul,
+          restart,
+          ramp,
+          cd: 0,
           target: unit.trait.funnelTarget ?? null,
           scale: unit.trait.funnelScale,
           drones: Array.from({ length: n }, () => ({ lock: null, scale: null })),
@@ -86,8 +94,11 @@ export function kjeraRelease(bb, { restart = false, announce = false } = {}) {
             : stepMap(rel.ramp, d.lock.id, battle.time, f);
           battle.fx('drone', { x: d.lock.x, y: d.lock.y, id: unit.id });
           battle.dealDamage(unit, d.lock, {
-            amount: unit.s.atk * unit.s.atkScaleMul * scale, type: 'arts',
-            isSkill: true, isAttack: false, tags: ['skill', 'drone', DRONE_TAG],
+            amount: unit.s.atk * unit.s.atkScaleMul * scale,
+            type: 'arts',
+            isSkill: true,
+            isAttack: false,
+            tags: ['skill', 'drone', DRONE_TAG],
           });
           if (d.lock.alive && cold > 0 && battle.rng.chance(prob)) {
             battle.applyStatus(d.lock, 'cold', { duration: cold, source: unit });
@@ -106,14 +117,18 @@ export function kjeraRelease(bb, { restart = false, announce = false } = {}) {
     },
     install(battle, unit) {
       // 自身攻击: one cold roll on the ordinary body hit. Drone hits roll in onTick, so they are not rolled again.
-      battle.on('damaged', (ctx) => {
-        if (!unit.mem.kjeraRel || ctx.source !== unit || !ctx.target?.alive || !ctx.dmg) return;
-        if (!ctx.dmg.isAttack || ctx.dmg.isSkill) return;
-        const tags = ctx.dmg.tags || [];
-        if (tags.includes('addition') || tags.includes('funnel') || tags.includes(DRONE_TAG)) return;
-        if (!(cold > 0) || !battle.rng.chance(prob)) return;
-        battle.applyStatus(ctx.target, 'cold', { duration: cold, source: unit });
-      }, { owner: unit });
+      battle.on(
+        'damaged',
+        (ctx) => {
+          if (!unit.mem.kjeraRel || ctx.source !== unit || !ctx.target?.alive || !ctx.dmg) return;
+          if (!ctx.dmg.isAttack || ctx.dmg.isSkill) return;
+          const tags = ctx.dmg.tags || [];
+          if (tags.includes('addition') || tags.includes('funnel') || tags.includes(DRONE_TAG)) return;
+          if (!(cold > 0) || !battle.rng.chance(prob)) return;
+          battle.applyStatus(ctx.target, 'cold', { duration: cold, source: unit });
+        },
+        { owner: unit },
+      );
     },
   };
 }
@@ -133,18 +148,27 @@ export default {
         installFunnelPrune(battle, unit);
         rel.install(battle, unit);
       },
-      talents: [{ install(battle, unit) {
-        battle.on('deploy', (ctx) => {
-          if (ctx.unit !== unit) return;
-          let low = 0;
-          for (const k of unit.baseRangeKeys || []) {
-            const r = (k / COLS) | 0, c = k % COLS;
-            if (battle.grid.inRect(r, c) && battle.grid.isLow(r, c)) low++;
-          }
-          const atk = low >= num(t0.cnt, 2) ? num(t0['kjera_t_1[high].atk'], num(t0.atk)) : num(t0.atk);
-          battle.addBuff(unit, { key: 'talent:kjera_brow', mods: { atkPct: atk } });
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                let low = 0;
+                for (const k of unit.baseRangeKeys || []) {
+                  const r = (k / COLS) | 0,
+                    c = k % COLS;
+                  if (battle.grid.inRect(r, c) && battle.grid.isLow(r, c)) low++;
+                }
+                const atk = low >= num(t0.cnt, 2) ? num(t0['kjera_t_1[high].atk'], num(t0.atk)) : num(t0.atk);
+                battle.addBuff(unit, { key: 'talent:kjera_brow', mods: { atkPct: atk } });
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
   },
 };

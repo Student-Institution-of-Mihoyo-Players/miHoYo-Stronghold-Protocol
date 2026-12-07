@@ -24,10 +24,25 @@ if (existsSync(profilesUrl) && existsSync(sourcesUrl)) {
   }
 }
 
-export const PRESENTATION_TABLES = ['chess', 'backups', 'tokens', 'enemies', 'items', 'bands', 'bonds', 'bosses', 'stages'];
+export const PRESENTATION_TABLES = [
+  'chess',
+  'backups',
+  'tokens',
+  'enemies',
+  'items',
+  'bands',
+  'bonds',
+  'bosses',
+  'stages',
+];
 // The official prefabs draw an effect/marker instead of a separate Spine (docs/ASSETS.md).
-export const EFFECT_TOKENS = new Set(['token_10039_ulpia_block', 'token_10058_sbell2_icetgt',
-  'token_10055_phatm2_mndclv', 'token_10065_demetr_dmtpos', 'token_10071_aglna2_agairp']);
+export const EFFECT_TOKENS = new Set([
+  'token_10039_ulpia_block',
+  'token_10058_sbell2_icetgt',
+  'token_10055_phatm2_mndclv',
+  'token_10065_demetr_dmtpos',
+  'token_10071_aglna2_agairp',
+]);
 // Enemies whose official prefab has no Spine renderer: 规程's enemy_9016_acstmr is an icon diamond (as on the default
 // data) and enemy_9036_acweb 淤困之茧 draws its cocoon through effects (tools/assets/coverage.mjs reports both).
 export const NO_SPINE_ENEMIES = new Set(['enemy_9016_acstmr', 'enemy_9036_acweb']);
@@ -37,13 +52,22 @@ export const ONE_FACING_OPERATORS = new Set(['char_291_aglina', 'char_618_acrbot
 export function versionAssetData(root) {
   return VERSIONS.filter((v) => existsSync(join(root, 'data', v.dir, 'chess.json'))).map((version) => ({
     version,
-    ...Object.fromEntries(PRESENTATION_TABLES.map((name) => [name,
-      JSON.parse(readFileSync(join(root, 'data', version.dir, `${name}.json`), 'utf8'))])),
+    ...Object.fromEntries(
+      PRESENTATION_TABLES.map((name) => [
+        name,
+        JSON.parse(readFileSync(join(root, 'data', version.dir, `${name}.json`), 'utf8')),
+      ]),
+    ),
   }));
 }
 
 export function presentationUnion(sets) {
-  const operators = {}, enemies = {}, tokens = {}, bands = {}, items = {}, bonds = {};
+  const operators = {},
+    enemies = {},
+    tokens = {},
+    bands = {},
+    items = {},
+    bonds = {};
   const modules = new Set();
   for (const d of sets) {
     for (const [id, rec] of Object.entries(d.enemies || {})) enemies[id] ??= rec;
@@ -53,11 +77,21 @@ export function presentationUnion(sets) {
     for (const rec of Object.values(d.items || {})) if (rec.iconId) items[rec.iconId] ??= rec;
     const add = (id, rec, forms) => {
       if (!id) return;
-      const o = operators[id] ??= { name: rec.name, subProfessionId: rec.subProfessionId, nationId: rec.nationId, skills: [] };
+      const o = (operators[id] ??= {
+        name: rec.name,
+        subProfessionId: rec.subProfessionId,
+        nationId: rec.nationId,
+        skills: [],
+      });
       for (const form of forms) {
         for (const sk of [...(form.skills || []), ...(form.skill ? [form.skill] : [])]) {
           if (Number.isInteger(sk.index) && !o.skills.some((s) => s.skillId === sk.skillId)) {
-            o.skills.push({ index: sk.index, skillId: sk.skillId, prefabId: sk.prefabId || sk.skillId, iconId: sk.iconId || sk.skillId });
+            o.skills.push({
+              index: sk.index,
+              skillId: sk.skillId,
+              prefabId: sk.prefabId || sk.skillId,
+              iconId: sk.iconId || sk.skillId,
+            });
           }
         }
         for (const m of form.modules || []) if (m.typeIcon) modules.add(m.typeIcon);
@@ -106,7 +140,11 @@ export function versionAudioData(root, base) {
 const COMBAT_EARLY_LAST = 7;
 const COMBAT_LATE_LAST = 13;
 
-const bankList = (set) => [...set].map((b) => (typeof b === 'string' && b ? b : 'none')).sort().join(', ') || '(none)';
+const bankList = (set) =>
+  [...set]
+    .map((b) => (typeof b === 'string' && b ? b : 'none'))
+    .sort()
+    .join(', ') || '(none)';
 
 /** The single bank in `set`, or null when the set is empty, mixed, or a level named no bgm. */
 function onlyBank(set) {
@@ -157,7 +195,9 @@ function analyzeSeasonMusic(season, levels) {
   const lateBank = onlyBank(late);
   if (earlyBank && lateBank) spec.combat = { early: earlyBank, late: lateBank };
   else if (early.size || late.size) {
-    notes.push(`season ${season}: 开战 BGM split does not hold (rounds 1–7: ${bankList(early)}; rounds 8–13: ${bankList(late)})`);
+    notes.push(
+      `season ${season}: 开战 BGM split does not hold (rounds 1–7: ${bankList(early)}; rounds 8–13: ${bankList(late)})`,
+    );
   }
   for (const id of [...bosses.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
     const bank = onlyBank(bosses.get(id));
@@ -256,17 +296,30 @@ export function seasonMusicFiles(seasons) {
 
 /** Reuse the normal sound plan; local AudioClips fill only absent audio leaves, without a network request. */
 export function versionAudioJobs(root, all) {
-  const inputs = { assets07: 'sources/arknights/07-assets.json', ops03: 'sources/arknights/03-operators.json',
-    enemies05: 'sources/arknights/05-enemies.json', maps05: 'sources/arknights/05-maps.json',
-    audioData: '.cache/gamedata/excel/audio_data.json', charword: '.cache/gamedata/excel/charword_table.json',
-    modelsData: '.cache/ark-models/models_data.json' };
+  const inputs = {
+    assets07: 'sources/arknights/07-assets.json',
+    ops03: 'sources/arknights/03-operators.json',
+    enemies05: 'sources/arknights/05-enemies.json',
+    maps05: 'sources/arknights/05-maps.json',
+    audioData: '.cache/gamedata/excel/audio_data.json',
+    charword: '.cache/gamedata/excel/charword_table.json',
+    modelsData: '.cache/ark-models/models_data.json',
+  };
   if (Object.values(inputs).some((file) => !existsSync(join(root, file)))) return [];
-  const data = Object.fromEntries(Object.entries(inputs).map(([key, file]) => [key, JSON.parse(readFileSync(join(root, file), 'utf8'))]));
+  const data = Object.fromEntries(
+    Object.entries(inputs).map(([key, file]) => [key, JSON.parse(readFileSync(join(root, file), 'utf8'))]),
+  );
   const fxPath = localFxIndexPath(root);
-  const plan = buildPlan({ ...data, audio: indexAudio(versionAudioData(root, data.audioData)), extraOperators: all.operators,
-    extraEnemyIds: Object.keys(all.enemies), extraTokenIds: Object.keys(all.tokens), optionalVoice: true,
+  const plan = buildPlan({
+    ...data,
+    audio: indexAudio(versionAudioData(root, data.audioData)),
+    extraOperators: all.operators,
+    extraEnemyIds: Object.keys(all.enemies),
+    extraTokenIds: Object.keys(all.tokens),
+    optionalVoice: true,
     charModes: existsSync(fxPath) ? charModesFromIndex(JSON.parse(readFileSync(fxPath, 'utf8'))) : null,
-    seasonMusic: seasonMusicSpec(root) });
+    seasonMusic: seasonMusicSpec(root),
+  });
   const jobs = new Map();
   for (const { leaf } of collectLeaves(plan.template.audio)) {
     if (leaf.alts.some((a) => existsSync(join(root, 'public/assets', a.rel)))) continue;
@@ -274,10 +327,15 @@ export function versionAudioJobs(root, all) {
       const url = alt.urls.find((u) => u.startsWith(RAW.aa2voice));
       if (!url) continue;
       const source = decodeURIComponent(url.slice(RAW.aa2voice.length)).replace(/\.mp3$/, '');
-      const parts = source.split('/'), clip = parts.pop();
+      const parts = source.split('/'),
+        clip = parts.pop();
       const bundle = /^voice(?:_|\/)/.test(source) ? parts.join('/') : source;
-      jobs.set(alt.rel, { bundle: `audio/sound_beta_2/${bundle}.ab`, clip, path: alt.rel,
-        source: `dyn/audio/sound_beta_2/${source}.ogg` });
+      jobs.set(alt.rel, {
+        bundle: `audio/sound_beta_2/${bundle}.ab`,
+        clip,
+        path: alt.rel,
+        source: `dyn/audio/sound_beta_2/${source}.ogg`,
+      });
     }
   }
   return [...jobs.values()];
@@ -285,31 +343,41 @@ export function versionAudioJobs(root, all) {
 
 /** Exact sprite names and destinations; the local extractor never guesses or substitutes art identities. */
 export function versionAssetJobs(root) {
-  const sets = versionAssetData(root), all = presentationUnion(sets);
+  const sets = versionAssetData(root),
+    all = presentationUnion(sets);
   const assets = JSON.parse(readFileSync(join(root, 'data/assets.json'), 'utf8'));
   const missing = (url) => !url || !existsSync(join(root, 'public', url));
   const incomplete = (sp) => !sp || [sp.skel, sp.atlas, ...(sp.textures || [])].some(missing) || !sp.textures?.length;
-  const golden = new Set(sets.flatMap((d) => Object.values(d.chess)).filter((c) =>
-    c.assets?.avatarGolden?.endsWith('_2') || c.isGolden && c.assets?.avatar?.endsWith('_2')).map((c) => c.charId));
+  const golden = new Set(
+    sets
+      .flatMap((d) => Object.values(d.chess))
+      .filter((c) => c.assets?.avatarGolden?.endsWith('_2') || (c.isGolden && c.assets?.avatar?.endsWith('_2')))
+      .map((c) => c.charId),
+  );
   const operators = Object.keys(all.operators).filter((id) => {
     const c = assets.chars[id];
-    return missing(c?.avatar || `/assets/char/avatar/${id}.png`)
-      || missing(c?.portrait || `/assets/char/portrait/${id}_1.png`)
-      || incomplete(c?.spine?.front)
-      || all.operators[id].subProfessionId !== 'bard' && !ONE_FACING_OPERATORS.has(id) && incomplete(c?.spine?.back)
-      || golden.has(id) && (missing(c?.avatarE2) || missing(c?.portraitE2));
+    return (
+      missing(c?.avatar || `/assets/char/avatar/${id}.png`) ||
+      missing(c?.portrait || `/assets/char/portrait/${id}_1.png`) ||
+      incomplete(c?.spine?.front) ||
+      (all.operators[id].subProfessionId !== 'bard' && !ONE_FACING_OPERATORS.has(id) && incomplete(c?.spine?.back)) ||
+      (golden.has(id) && (missing(c?.avatarE2) || missing(c?.portraitE2)))
+    );
   });
   const needsModel = (kind, id) => {
     const rec = assets[kind]?.[id];
     if (rec?.spineLocal) {
       const s = rec.spineLocal;
-      return [s.skel, s.atlas, ...(s.textures || [])].some((file) =>
-        !existsSync(join(root, 'public/assets/local', s.group, file)));
+      return [s.skel, s.atlas, ...(s.textures || [])].some(
+        (file) => !existsSync(join(root, 'public/assets/local', s.group, file)),
+      );
     }
     return incomplete(rec?.spine);
   };
   const enemies = Object.keys(all.enemies).filter((id) => !NO_SPINE_ENEMIES.has(id) && needsModel('enemies', id));
-  const tokens = Object.keys(all.tokens).filter((id) => id.startsWith('token_') && !EFFECT_TOKENS.has(id) && needsModel('tokens', id));
+  const tokens = Object.keys(all.tokens).filter(
+    (id) => id.startsWith('token_') && !EFFECT_TOKENS.has(id) && needsModel('tokens', id),
+  );
   const sprites = [];
   const add = (bundles, name, path) => {
     if (!existsSync(join(root, 'public/assets', path))) sprites.push({ bundles, name, path });
@@ -318,15 +386,28 @@ export function versionAssetJobs(root) {
   for (const id of Object.keys(all.tokens).filter((id) => id.startsWith('token_'))) {
     add(['spritepack/ui_char_avatar_*.ab'], id, `token/avatar/${id}.png`);
   }
-  for (const op of Object.values(all.operators)) for (const sk of op.skills) {
-    add(['spritepack/skill_icons_*.ab'], `skill_icon_${sk.iconId}`, `skill/${sk.iconId.replace(/[^a-zA-Z0-9._-]/g, '_')}.png`);
-  }
-  for (const [id, band] of Object.entries(all.bands)) add(['ui/autochess/[uc]autochesscommon.ab'], band.iconId, `band/${id}.png`);
-  for (const [id, bond] of Object.entries(all.bonds)) add(['ui/autochess/[uc]autochesscommon.ab'], bond.iconId, `bond/${id}.png`);
+  for (const op of Object.values(all.operators))
+    for (const sk of op.skills) {
+      add(
+        ['spritepack/skill_icons_*.ab'],
+        `skill_icon_${sk.iconId}`,
+        `skill/${sk.iconId.replace(/[^a-zA-Z0-9._-]/g, '_')}.png`,
+      );
+    }
+  for (const [id, band] of Object.entries(all.bands))
+    add(['ui/autochess/[uc]autochesscommon.ab'], band.iconId, `band/${id}.png`);
+  for (const [id, bond] of Object.entries(all.bonds))
+    add(['ui/autochess/[uc]autochesscommon.ab'], bond.iconId, `bond/${id}.png`);
   for (const id of Object.keys(all.items)) add(['ui/autochess/[uc]autochesscommon.ab'], id, `item/${id}.png`);
-  for (const type of all.moduleTypes) add(['arts/ui/uniequiptype/icon_hub.ab'], type.toLowerCase(), `module/${type.toLowerCase()}.png`);
-  return { operators, enemies, tokens, sprites: [...new Map(sprites.map((s) => [s.path, s])).values()],
-    audio: versionAudioJobs(root, all) };
+  for (const type of all.moduleTypes)
+    add(['arts/ui/uniequiptype/icon_hub.ab'], type.toLowerCase(), `module/${type.toLowerCase()}.png`);
+  return {
+    operators,
+    enemies,
+    tokens,
+    sprites: [...new Map(sprites.map((s) => [s.path, s])).values()],
+    audio: versionAudioJobs(root, all),
+  };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

@@ -16,7 +16,10 @@ export default {
   chess_char_2_11_a: (bb, chess) => {
     const t = talentBb(chess, 0);
     const tb = traitBb(chess);
-    const tokId = chess?.skill?.overrideTokenKey ?? (chess?.tokens ?? []).find((x) => /shadow|doll/.test(String(x))) ?? 'token_10022_kazema_shadow';
+    const tokId =
+      chess?.skill?.overrideTokenKey ??
+      (chess?.tokens ?? []).find((x) => /shadow|doll/.test(String(x))) ??
+      'token_10022_kazema_shadow';
     const ds = num(t.damage_scale);
     const origami = (battle, src, atk) => {
       battle.fx('aoe', { x: src.x, y: src.y, radius: 1.5, id: src.id, skill: 'origami' });
@@ -31,7 +34,8 @@ export default {
       // canTargetEnemy reads `dollHitsFly` with Unit.trait.doll); S2's summoned <替身> (a token with its own profile) does not
       trait: { dollHitsFly: true },
       skill: {
-        kind: 'duration', mods: { atkPct: num(bb.atk) },
+        kind: 'duration',
+        mods: { atkPct: num(bb.atk) },
         onStart({ battle, unit }) {
           const loss = unit.hp * num(bb.hp_ratio);
           if (loss > 0 && unit.hp - loss >= 1) battle.loseHp(unit, loss, { source: unit });
@@ -51,32 +55,41 @@ export default {
       },
       skills: {
         skchr_kazema_1: {
-          kind: 'instant', attack: { atkScale: num(bb.atk_scale, 1) },
+          kind: 'instant',
+          attack: { atkScale: num(bb.atk_scale, 1) },
           onAttack({ battle, unit }) {
             const loss = unit.s.maxHp * num(bb.hp_ratio);
             if (loss > 0 && unit.alive) battle.loseHp(unit, loss, { source: unit, tags: ['skill'] });
           },
         },
       },
-      talents: [{ install(battle, unit) {
-        const bonus = num(tb.atk);
-        battle.on('tick', () => {
-          const sub = up(unit) && !!unit.findBuff('trait:substitute');
-          if (sub && !unit.mem.kzSub) {
-            unit.mem.kzSub = true;
-            const ts = battle.tokenDef(tokId, unit)?.stats ?? null; // the owner's module variant (DESIGN §16)
-            const mods = {};
-            if (num(ts?.atk) > 0) mods.atkFlat = num(ts.atk) - unit.base.atk;
-            if (ts && Number.isFinite(ts.def)) mods.defFlat = ts.def - unit.base.def;
-            if (bonus > 0) mods.atkPct = bonus;
-            battle.addBuff(unit, { key: 'kazema:doll', mods, tags: ['trait'] });
-            origami(battle, unit, unit.s.atk);
-          } else if (!sub && unit.mem.kzSub) {
-            unit.mem.kzSub = false;
-            battle.removeBuff(unit, 'kazema:doll');
-          }
-        }, { owner: unit });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const bonus = num(tb.atk);
+            battle.on(
+              'tick',
+              () => {
+                const sub = up(unit) && !!unit.findBuff('trait:substitute');
+                if (sub && !unit.mem.kzSub) {
+                  unit.mem.kzSub = true;
+                  const ts = battle.tokenDef(tokId, unit)?.stats ?? null; // the owner's module variant (DESIGN §16)
+                  const mods = {};
+                  if (num(ts?.atk) > 0) mods.atkFlat = num(ts.atk) - unit.base.atk;
+                  if (ts && Number.isFinite(ts.def)) mods.defFlat = ts.def - unit.base.def;
+                  if (bonus > 0) mods.atkPct = bonus;
+                  battle.addBuff(unit, { key: 'kazema:doll', mods, tags: ['trait'] });
+                  origami(battle, unit, unit.s.atk);
+                } else if (!sub && unit.mem.kzSub) {
+                  unit.mem.kzSub = false;
+                  battle.removeBuff(unit, 'kazema:doll');
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
+      ],
     };
   },
 };

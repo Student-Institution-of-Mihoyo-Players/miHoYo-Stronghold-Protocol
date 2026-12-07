@@ -20,7 +20,11 @@ test('a prep double-click watches once when the teammate has a field and is not 
   assert.equal(prepDblClickWatches(o), true);
   assert.equal(prepDblClickWatches({ ...o, watching: 'n:p_1' }), false, 'already the prep scout');
   assert.equal(prepDblClickWatches({ ...o, watching: 'f1' }), false, 'already their live field');
-  assert.equal(prepDblClickWatches({ ...o, askedRecently: true }), false, 'the click of this double-click already opened it');
+  assert.equal(
+    prepDblClickWatches({ ...o, askedRecently: true }),
+    false,
+    'the click of this double-click already opened it',
+  );
 });
 
 test('no field: the double-click does not watch; the single click still toasts through onWatch', () => {
@@ -36,17 +40,33 @@ test('outside PREP, on your own row, or without client-combat observe, a double-
   assert.equal(prepDblClickWatches({ ...base, phase: PHASE.FINAL_ASSAULT }), false, '最终攻势 prep is not PHASE.PREP');
   assert.equal(prepDblClickWatches({ ...base, phase: PHASE.HIDDEN_CORE }), false, '隐秘核心 prep is not PHASE.PREP');
   assert.equal(prepDblClickWatches({ ...base, self: true }), false);
-  assert.equal(prepDblClickWatches({ ...base, observe: null }), false, 'the click already watches in server-run combat');
+  assert.equal(
+    prepDblClickWatches({ ...base, observe: null }),
+    false,
+    'the click already watches in server-run combat',
+  );
   assert.equal(prepDblClickWatches({ ...base, player: null }), false);
 });
 
 test('a single click while already watching that teammate does not open the view again', () => {
-  assert.equal(teammateClickWatches({ watching: null, player: mate }), true, 'server-run combat: the first click watches');
+  assert.equal(
+    teammateClickWatches({ watching: null, player: mate }),
+    true,
+    'server-run combat: the first click watches',
+  );
   assert.equal(teammateClickWatches({ watching: 'f1', player: mate }), false);
   assert.equal(teammateClickWatches({ watching: 'n:p_1', player: mate }), false);
   assert.equal(teammateClickWatches({ watching: 'other', player: mate }), true);
-  assert.equal(teammateClickWatches({ watching: null, player: mate, askedRecently: true }), false, 'the other click of a double-click');
-  assert.equal(teammateClickWatches({ observe: observeOf('n:p_1'), watching: null, player: mate }), false, 'client combat opens 「前往查看」, it does not watch on click');
+  assert.equal(
+    teammateClickWatches({ watching: null, player: mate, askedRecently: true }),
+    false,
+    'the other click of a double-click',
+  );
+  assert.equal(
+    teammateClickWatches({ observe: observeOf('n:p_1'), watching: null, player: mate }),
+    false,
+    'client combat opens 「前往查看」, it does not watch on click',
+  );
   assert.equal(teammateFieldShown('n:p_1', mate), true);
   assert.equal(teammateFieldShown(null, mate), false);
 });

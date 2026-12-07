@@ -18,13 +18,25 @@ function fakeResult(m, spec) {
   return compactResult(b.result());
 }
 
-const pub = (h) => { h.m.flush(true); return h.lastBc('m.public'); };
+const pub = (h) => {
+  h.m.flush(true);
+  return h.lastBc('m.public');
+};
 
 // ---- battleId ---------------------------------------------------------------------------------------------------
 
-test('battleIds carry a per-match prefix (seed + the room\'s match number): a late b.progress / b.result of the previous match is ignored', () => {
+test("battleIds carry a per-match prefix (seed + the room's match number): a late b.progress / b.result of the previous match is ignored", () => {
   const mk = (matchNo) => {
-    const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 4242, matchNo, fake: true, clientCombat: true, clients: false }).start();
+    const h = makeMatch({
+      mode: 'solo',
+      difficulty: 'FUNNY',
+      humans: 1,
+      seed: 4242,
+      matchNo,
+      fake: true,
+      clientCombat: true,
+      clients: false,
+    }).start();
     assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT));
     return h;
   };
@@ -33,15 +45,21 @@ test('battleIds carry a per-match prefix (seed + the room\'s match number): a la
   const sa = a.lastTo('p_0', 'b.start');
   const sb = b.lastTo('p_0', 'b.start');
   assert.notEqual(sa.battleId, sb.battleId, 'same seed, same field, another match of the room');
-  assert.ok(sa.battleId.startsWith(`${(4242).toString(36)}-1.1.`) && sb.battleId.startsWith(`${(4242).toString(36)}-2.1.`), `${sa.battleId} / ${sb.battleId}`);
+  assert.ok(
+    sa.battleId.startsWith(`${(4242).toString(36)}-1.1.`) && sb.battleId.startsWith(`${(4242).toString(36)}-2.1.`),
+    `${sa.battleId} / ${sb.battleId}`,
+  );
   assert.deepEqual({ ...sa.spec, battleId: null }, { ...sb.spec, battleId: null }, 'the very same battle otherwise');
   const result = fakeResult(a.m, sa.spec);
   const f = b.m.fields[0];
   // the previous match's reports reach the new match (same socket, same room): ignored, never an error
-  assert.deepEqual(b.m.handle('p_0', { t: 'b.progress', battleId: sa.battleId, gt: 5, killed: 1, total: f.progress.total }), { ok: true });
+  assert.deepEqual(
+    b.m.handle('p_0', { t: 'b.progress', battleId: sa.battleId, gt: 5, killed: 1, total: f.progress.total }),
+    { ok: true },
+  );
   assert.equal(f.progress.killed, 0);
   assert.deepEqual(b.m.handle('p_0', { t: 'b.result', battleId: sa.battleId, result }), { ok: true });
-  assert.equal(f.done, false, 'the stale result did not settle the new match\'s battle');
+  assert.equal(f.done, false, "the stale result did not settle the new match's battle");
   assert.deepEqual(b.m.handle('p_0', { t: 'b.result', battleId: sb.battleId, result }), { ok: true });
   assert.equal(f.done, true);
   assert.equal(f.resultSource, 'client');
@@ -51,7 +69,18 @@ test('battleIds carry a per-match prefix (seed + the room\'s match number): a la
 
 test('battleIds: unique within a match, valid protocol ids (≤ 64 chars) even for long player ids; no matchNo ⇒ the seed alone', () => {
   const long = `p_${'x'.repeat(60)}`;
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', seats: [{ seat: 0, playerId: long, name: 'L', isBot: false, connected: true }, { seat: 1, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }], seed: 77, fake: true, clientCombat: true, clients: false }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    seats: [
+      { seat: 0, playerId: long, name: 'L', isBot: false, connected: true },
+      { seat: 1, playerId: 'ai_0', name: 'AI', isBot: true, connected: true },
+    ],
+    seed: 77,
+    fake: true,
+    clientCombat: true,
+    clients: false,
+  }).start();
   const ids = new Set();
   for (let r = 1; r <= 3; r++) {
     assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT && h.m.round === r));
@@ -70,7 +99,15 @@ test('battleIds: unique within a match, valid protocol ids (≤ 64 chars) even f
 // ---- duplicate b.result -------------------------------------------------------------------------------------------
 
 test('a duplicate b.result (a re-send after a lost reply) is accepted idempotently: ok, nothing changes', () => {
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 4243, fake: true, clientCombat: true, clients: false }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 4243,
+    fake: true,
+    clientCombat: true,
+    clients: false,
+  }).start();
   const m = h.m;
   assert.ok(h.drive(() => m.phase === PHASE.COMBAT));
   const start = h.lastTo('p_0', 'b.start');
@@ -81,14 +118,18 @@ test('a duplicate b.result (a re-send after a lost reply) is accepted idempotent
   const kept = f.result;
   const stats = { ...m.verifyStats };
   const lp = m.players.get('p_0').lp;
-  for (let i = 0; i < 3; i++) assert.deepEqual(m.handle('p_0', { t: 'b.result', battleId: start.battleId, result }), { ok: true });
+  for (let i = 0; i < 3; i++)
+    assert.deepEqual(m.handle('p_0', { t: 'b.result', battleId: start.battleId, result }), { ok: true });
   assert.equal(f.result, kept);
   assert.deepEqual(m.verifyStats, stats);
   // and once the round moved on
   h.run(() => m.phase === PHASE.SETTLE);
   assert.deepEqual(m.handle('p_0', { t: 'b.result', battleId: start.battleId, result }), { ok: true });
   h.run(() => m.phase === PHASE.PREP);
-  assert.equal(m.players.get('p_0').lp, lp - Math.min(10, (kept.perPlayer.p_0.leaked || []).filter((l) => l.counted !== false).length));
+  assert.equal(
+    m.players.get('p_0').lp,
+    lp - Math.min(10, (kept.perPlayer.p_0.leaked || []).filter((l) => l.counted !== false).length),
+  );
   assert.equal(m.errorCount, 0);
   checkInvariants(m);
   m.dispose();
@@ -97,8 +138,25 @@ test('a duplicate b.result (a re-send after a lost reply) is accepted idempotent
 // ---- Final Assault m.public throttle ------------------------------------------------------------------------------
 
 test('Final Assault: boss b.progress (4 Hz per field) no longer re-marks m.public — ~1 Hz, while b.pool stays ≤ 4 Hz with the exact numbers', () => {
-  const h = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 2, seed: 9111, fake: true, clientCombat: true, instant: false,
-    script: (b) => (b.kind === 'boss' ? { bossDps: 300, leakEvents: [{ at: 3, lpr: 2 }, { at: 5, lpr: 1 }] } : { duration: 2 }) }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'FUNNY',
+    humans: 2,
+    seed: 9111,
+    fake: true,
+    clientCombat: true,
+    instant: false,
+    script: (b) =>
+      b.kind === 'boss'
+        ? {
+            bossDps: 300,
+            leakEvents: [
+              { at: 3, lpr: 2 },
+              { at: 5, lpr: 1 },
+            ],
+          }
+        : { duration: 2 },
+  }).start();
   const m = h.m;
   h.autoHumans();
   assert.ok(h.drive(() => m.phase === PHASE.FINAL_ASSAULT));
@@ -122,7 +180,11 @@ test('Final Assault: boss b.progress (4 Hz per field) no longer re-marks m.publi
   h.sched.advance(1100);
   const last = pub(h);
   assert.equal(last.teamLp, Math.round(m.teamLp));
-  assert.equal(last.players.filter((p) => p.alive).reduce((s, p) => s + p.lp, 0), Math.round(m.teamLp), 'Σ lp = team LP');
+  assert.equal(
+    last.players.filter((p) => p.alive).reduce((s, p) => s + p.lp, 0),
+    Math.round(m.teamLp),
+    'Σ lp = team LP',
+  );
   assert.equal(last.bossHp.hp, Math.max(0, Math.round(m.bossPool.hp)));
   assert.equal(pools[pools.length - 1].teamLp, Math.round(m.teamLp));
   const end = h.runToEnd({ maxSteps: 5e6 });
@@ -147,24 +209,55 @@ test('protocol: g.pause { on } and g.equip replaceUid (optional)', () => {
 });
 
 test('solo pause: co-op never pauses; solo only while a battle runs; m.public.paused', () => {
-  const co = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 2, seed: 5150, fake: true, clientCombat: true, clients: false, instant: false }).start();
+  const co = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    humans: 2,
+    seed: 5150,
+    fake: true,
+    clientCombat: true,
+    clients: false,
+    instant: false,
+  }).start();
   assert.ok(co.drive(() => co.m.phase === PHASE.COMBAT));
   assert.equal(co.m.handle('p_0', { t: 'g.pause', on: true }).error, ERR.WRONG_PHASE);
   assert.equal(pub(co).paused, false);
   co.m.dispose();
 
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 5151, fake: true, clientCombat: true, clients: false, instant: false }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 5151,
+    fake: true,
+    clientCombat: true,
+    clients: false,
+    instant: false,
+  }).start();
   const m = h.m;
   assert.equal(pub(h).paused, false, 'always present');
   assert.ok(h.drive(() => m.phase === PHASE.PREP, { ready: false }));
-  assert.equal(m.handle('p_0', { t: 'g.pause', on: true }).error, ERR.WRONG_PHASE, 'prep is untimed in solo: nothing to pause');
+  assert.equal(
+    m.handle('p_0', { t: 'g.pause', on: true }).error,
+    ERR.WRONG_PHASE,
+    'prep is untimed in solo: nothing to pause',
+  );
   assert.deepEqual(m.handle('p_0', { t: 'g.pause', on: false }), { ok: true });
   assert.equal(m.paused, false);
   m.dispose();
 });
 
 test('solo pause: the field clock, the result deadline and the HUD countdown stand still; resume shifts them by the pause', () => {
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 5152, fake: true, clientCombat: true, clients: false, instant: false }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 5152,
+    fake: true,
+    clientCombat: true,
+    clients: false,
+    instant: false,
+  }).start();
   const m = h.m;
   assert.ok(h.drive(() => m.phase === PHASE.COMBAT));
   const f = m.fields[0];
@@ -183,7 +276,11 @@ test('solo pause: the field clock, the result deadline and the HUD countdown sta
   assert.equal(m._fieldElapsed(f), el, 'the field clock stood still');
   m.onReconnect('p_0'); // a resync while paused: the replica is built at the frozen clock
   assert.equal(h.lastTo('p_0', 'b.start').elapsed, Math.round(el * 1000) / 1000);
-  assert.equal(h.lastTo('p_0', 'm.public').paused, true, 'm.public first: the runner is paused before it builds the battle');
+  assert.equal(
+    h.lastTo('p_0', 'm.public').paused,
+    true,
+    'm.public first: the runner is paused before it builds the battle',
+  );
   assert.deepEqual(m.handle('p_0', { t: 'g.pause', on: false }), { ok: true });
   const p = pub(h);
   assert.equal(p.paused, false);
@@ -199,7 +296,16 @@ test('solo pause: the field clock, the result deadline and the HUD countdown sta
 });
 
 test('solo pause: a disconnect resumes (the server takes the field over); the battle phase ending clears the pause', () => {
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 5153, fake: true, clientCombat: true, clients: false, instant: false }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 5153,
+    fake: true,
+    clientCombat: true,
+    clients: false,
+    instant: false,
+  }).start();
   const m = h.m;
   assert.ok(h.drive(() => m.phase === PHASE.COMBAT));
   assert.deepEqual(m.handle('p_0', { t: 'g.pause', on: true }), { ok: true });
@@ -214,12 +320,23 @@ test('solo pause: a disconnect resumes (the server takes the field over); the ba
   m.dispose();
 
   // the client's result crosses the pause: the phase ends, the pause goes with it
-  const h2 = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 5154, fake: true, clientCombat: true, clients: false, instant: false }).start();
+  const h2 = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 5154,
+    fake: true,
+    clientCombat: true,
+    clients: false,
+    instant: false,
+  }).start();
   const m2 = h2.m;
   assert.ok(h2.drive(() => m2.phase === PHASE.COMBAT));
   const start = h2.lastTo('p_0', 'b.start');
   assert.deepEqual(m2.handle('p_0', { t: 'g.pause', on: true }), { ok: true });
-  assert.deepEqual(m2.handle('p_0', { t: 'b.result', battleId: start.battleId, result: fakeResult(m2, start.spec) }), { ok: true });
+  assert.deepEqual(m2.handle('p_0', { t: 'b.result', battleId: start.battleId, result: fakeResult(m2, start.spec) }), {
+    ok: true,
+  });
   assert.equal(m2.paused, false);
   assert.equal(pub(h2).paused, false);
   h2.run(() => m2.phase === PHASE.PREP && m2.round === 2);
@@ -229,8 +346,16 @@ test('solo pause: a disconnect resumes (the server takes the field over); the ba
 });
 
 test('solo pause in the Final Assault: no overtime drain, no silence handover, the boss clock stops; resume shifts overtimeAt', () => {
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 5155, fake: true, clientCombat: true, instant: false,
-    script: (b) => (b.kind === 'boss' ? { bossDps: 0 } : { duration: 2 }) }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 5155,
+    fake: true,
+    clientCombat: true,
+    instant: false,
+    script: (b) => (b.kind === 'boss' ? { bossDps: 0 } : { duration: 2 }),
+  }).start();
   const m = h.m;
   h.autoHumans();
   assert.ok(h.drive(() => m.phase === PHASE.FINAL_ASSAULT || h.ended != null, { maxSteps: 5e6 }));
@@ -261,7 +386,15 @@ test('solo pause in the Final Assault: no overtime drain, no silence handover, t
 });
 
 test('solo pause with server-run combat (SP_COMBAT=server): the FieldRunner does not step while paused', () => {
-  const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', humans: 1, seed: 5156, fake: true, instant: false, script: () => ({ duration: 20 }) }).start();
+  const h = makeMatch({
+    mode: 'solo',
+    difficulty: 'FUNNY',
+    humans: 1,
+    seed: 5156,
+    fake: true,
+    instant: false,
+    script: () => ({ duration: 20 }),
+  }).start();
   const m = h.m;
   assert.ok(h.drive(() => m.phase === PHASE.COMBAT));
   h.sched.advance(1000);

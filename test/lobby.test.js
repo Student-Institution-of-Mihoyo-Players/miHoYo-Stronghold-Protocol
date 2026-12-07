@@ -15,7 +15,15 @@ import { startServer, parseRange, acceptsGzip, pickEncoding, parseTrustProxy } f
 import { loadData, lookup, getChess, getBond, getBand, getMode, getConfig, INDEXED_FILES } from '../server/data.js';
 import * as dataModule from '../server/data.js';
 import { CODE_ALPHABET, BOT_NAMES, DEFAULT_DIFFICULTY } from '../server/lobby.js';
-import { sanitizeName, TokenBucket, SessionRegistry, clientAddress, normalizeIp, isLocalIp, limitKeyOf } from '../server/net.js';
+import {
+  sanitizeName,
+  TokenBucket,
+  SessionRegistry,
+  clientAddress,
+  normalizeIp,
+  isLocalIp,
+  limitKeyOf,
+} from '../server/net.js';
 import { StubMatch as Match } from '../server/match/StubMatch.js';
 import { Match as RealMatch } from '../server/match/Match.js';
 import { TestClient } from './helpers/wsClient.js';
@@ -140,8 +148,12 @@ describe('static http server', () => {
     w('data/config.json', JSON.stringify({ hello: 'world', nested: { a: [1, 2] } }));
     w('shared/x.js', 'export const y = 2;');
     srv = await startServer({
-      port: 0, host: '127.0.0.1', quiet: true,
-      publicDir: path.join(tmp, 'public'), dataDir: path.join(tmp, 'data'), sharedDir: path.join(tmp, 'shared'),
+      port: 0,
+      host: '127.0.0.1',
+      quiet: true,
+      publicDir: path.join(tmp, 'public'),
+      dataDir: path.join(tmp, 'data'),
+      sharedDir: path.join(tmp, 'shared'),
       assetIndex: { delayMs: 0 },
     });
     // the content hashes of public/assets + public/fonts (the ETags of those files): ready before the first request
@@ -220,8 +232,18 @@ describe('static http server', () => {
     assert.equal(skelBr.headers['content-encoding'], 'br');
     assert.deepEqual(zlib.brotliDecompressSync(skelBr.body), skel);
     // media is never compressed, whatever the client names
-    assert.equal((await httpReq(srv.port, '/assets/audio/bgm.mp3', { headers: { 'accept-encoding': 'br, gzip' } })).headers['content-encoding'], undefined);
-    assert.equal((await httpReq(srv.port, '/assets/img/a.png', { headers: { 'accept-encoding': 'br' } })).headers['content-encoding'], undefined);
+    assert.equal(
+      (await httpReq(srv.port, '/assets/audio/bgm.mp3', { headers: { 'accept-encoding': 'br, gzip' } })).headers[
+        'content-encoding'
+      ],
+      undefined,
+    );
+    assert.equal(
+      (await httpReq(srv.port, '/assets/img/a.png', { headers: { 'accept-encoding': 'br' } })).headers[
+        'content-encoding'
+      ],
+      undefined,
+    );
   });
 
   test('a file over the compression cache limit is compressed as a stream (brotli and gzip); HEAD sends no body', async () => {
@@ -250,7 +272,9 @@ describe('static http server', () => {
     assert.equal(revalidated.body.length, 0);
     const weak = await httpReq(srv.port, '/js/app.js', { headers: { 'if-none-match': `"nope", W/${etag}` } });
     assert.equal(weak.status, 304);
-    const ims = await httpReq(srv.port, '/js/app.js', { headers: { 'if-modified-since': first.headers['last-modified'] } });
+    const ims = await httpReq(srv.port, '/js/app.js', {
+      headers: { 'if-modified-since': first.headers['last-modified'] },
+    });
     assert.equal(ims.status, 304);
     const stale = await httpReq(srv.port, '/js/app.js', { headers: { 'if-none-match': '"other"' } });
     assert.equal(stale.status, 200);
@@ -258,8 +282,16 @@ describe('static http server', () => {
     assert.notEqual(gzEtag, etag, 'gzip variant has its own ETag');
     const brEtag = (await httpReq(srv.port, '/js/app.js', { headers: { 'accept-encoding': 'br' } })).headers.etag;
     assert.equal(brEtag, etag.replace(/"$/, '-br"'), 'so has the brotli variant');
-    assert.equal((await httpReq(srv.port, '/js/app.js', { headers: { 'accept-encoding': 'br', 'if-none-match': brEtag } })).status, 304);
-    assert.equal((await httpReq(srv.port, '/js/app.js', { headers: { 'accept-encoding': 'gzip', 'if-none-match': brEtag } })).status, 200, 'not the gzip variant');
+    assert.equal(
+      (await httpReq(srv.port, '/js/app.js', { headers: { 'accept-encoding': 'br', 'if-none-match': brEtag } })).status,
+      304,
+    );
+    assert.equal(
+      (await httpReq(srv.port, '/js/app.js', { headers: { 'accept-encoding': 'gzip', 'if-none-match': brEtag } }))
+        .status,
+      200,
+      'not the gzip variant',
+    );
 
     // unversioned art/fonts/vendor: cached for a day (files can be rewritten in place by the asset tools); the art and
     // fonts carry their content hash as ETag (server/http/assetIndex.js), so a rewrite with the same bytes is a 304
@@ -307,12 +339,18 @@ describe('static http server', () => {
     const multi = await httpReq(srv.port, '/assets/audio/bgm.mp3', { headers: { range: 'bytes=0-1,5-6' } });
     assert.equal(multi.status, 200, 'multi-range falls back to the full body');
 
-    const ifRangeOk = await httpReq(srv.port, '/assets/audio/bgm.mp3', { headers: { range: 'bytes=0-1', 'if-range': full.headers.etag } });
+    const ifRangeOk = await httpReq(srv.port, '/assets/audio/bgm.mp3', {
+      headers: { range: 'bytes=0-1', 'if-range': full.headers.etag },
+    });
     assert.equal(ifRangeOk.status, 206);
-    const ifRangeStale = await httpReq(srv.port, '/assets/audio/bgm.mp3', { headers: { range: 'bytes=0-1', 'if-range': '"stale"' } });
+    const ifRangeStale = await httpReq(srv.port, '/assets/audio/bgm.mp3', {
+      headers: { range: 'bytes=0-1', 'if-range': '"stale"' },
+    });
     assert.equal(ifRangeStale.status, 200);
 
-    const textRange = await httpReq(srv.port, '/js/app.js', { headers: { range: 'bytes=0-1', 'accept-encoding': 'gzip' } });
+    const textRange = await httpReq(srv.port, '/js/app.js', {
+      headers: { range: 'bytes=0-1', 'accept-encoding': 'gzip' },
+    });
     assert.equal(textRange.status, 206, 'ranges are served identity-encoded');
     assert.equal(textRange.headers['content-encoding'], undefined);
     assert.equal(textRange.body.toString(), js.slice(0, 2));
@@ -351,7 +389,8 @@ describe('static http server', () => {
         assert.equal(head.body.length, 0);
 
         const cached = await httpReq(srv.port, url, {
-          method: 'HEAD', headers: { ...headers, range, 'if-none-match': full.headers.etag },
+          method: 'HEAD',
+          headers: { ...headers, range, 'if-none-match': full.headers.etag },
         });
         assert.equal(cached.status, 304, 'Range must not change the selected validator');
         assert.equal(cached.headers.etag, full.headers.etag);
@@ -369,7 +408,8 @@ describe('static http server', () => {
         { 'if-modified-since': full.headers['last-modified'] },
       ]) {
         const cached = await httpReq(srv.port, url, {
-          method: 'HEAD', headers: { range: `bytes=${mp3.length}-`, ...condition },
+          method: 'HEAD',
+          headers: { range: `bytes=${mp3.length}-`, ...condition },
         });
         assert.equal(cached.status, 304);
         assert.equal(cached.headers['content-range'], undefined);
@@ -377,7 +417,8 @@ describe('static http server', () => {
       }
       for (const ifRange of [full.headers.etag, '"stale"']) {
         const head = await httpReq(srv.port, url, {
-          method: 'HEAD', headers: { range: 'bytes=0-0', 'if-range': ifRange },
+          method: 'HEAD',
+          headers: { range: 'bytes=0-0', 'if-range': ifRange },
         });
         assert.equal(head.status, 200);
         assert.equal(head.headers['content-length'], String(mp3.length));
@@ -413,10 +454,21 @@ describe('static http server', () => {
     assert.equal(ogg.body.length, 64);
 
     // …and it only ever reaches public/assets/audio.
-    for (const p of ['/media/nope', '/media/bgm/', '/media/', '/media/.hidden', '/media/bgm.mp3/nope', '/media/js/app']) {
+    for (const p of [
+      '/media/nope',
+      '/media/bgm/',
+      '/media/',
+      '/media/.hidden',
+      '/media/bgm.mp3/nope',
+      '/media/js/app',
+    ]) {
       const r = await httpReq(srv.port, p);
       assert.equal(r.status, 404, `${p} → 404`);
-      assert.doesNotMatch(r.body.toString(), /TOP-SECRET-CONTENT/, `${p} must not leak files outside public/assets/audio`);
+      assert.doesNotMatch(
+        r.body.toString(),
+        /TOP-SECRET-CONTENT/,
+        `${p} must not leak files outside public/assets/audio`,
+      );
     }
     for (const p of ['/media/..%2f..%2fsecret.txt', '/media/bgm/../..%2f..%2fsecret.txt']) {
       const r = await httpReq(srv.port, p);
@@ -427,9 +479,22 @@ describe('static http server', () => {
 
   test('path traversal and dotfiles are blocked', async () => {
     const attempts = [
-      '/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/%2e%2e%2fsecret.txt', '/data/../../secret.txt',
-      '/shared/..%2f..%2fsecret.txt', '/%2e%2e%5csecret.txt', '/assets/../../secret.txt', '/..', '/./../secret.txt',
-      '/%252e%252e/secret.txt', '/.hidden', '/%2ehidden', '/data/%00config.json', '/%E0%A4%A', '//secret.txt',
+      '/../secret.txt',
+      '/%2e%2e/secret.txt',
+      '/..%2fsecret.txt',
+      '/%2e%2e%2fsecret.txt',
+      '/data/../../secret.txt',
+      '/shared/..%2f..%2fsecret.txt',
+      '/%2e%2e%5csecret.txt',
+      '/assets/../../secret.txt',
+      '/..',
+      '/./../secret.txt',
+      '/%252e%252e/secret.txt',
+      '/.hidden',
+      '/%2ehidden',
+      '/data/%00config.json',
+      '/%E0%A4%A',
+      '//secret.txt',
     ];
     for (const p of attempts) {
       const r = await httpReq(srv.port, p);
@@ -513,8 +578,12 @@ describe('static http server', () => {
 
 describe('static http server (real repository roots)', () => {
   let srv;
-  before(async () => { srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true }); });
-  after(async () => { await srv?.close(); });
+  before(async () => {
+    srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
+  });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('serves shared/ ESM and never exposes server code or package.json', async () => {
     for (const p of ['/shared/constants.js', '/shared/protocol.js']) {
@@ -522,7 +591,14 @@ describe('static http server (real repository roots)', () => {
       assert.equal(r.status, 200, p);
       assert.equal(r.headers['content-type'], 'text/javascript; charset=utf-8');
     }
-    for (const p of ['/../package.json', '/%2e%2e/package.json', '/shared/../package.json', '/server/index.js', '/node_modules/ws/package.json', '/package.json']) {
+    for (const p of [
+      '/../package.json',
+      '/%2e%2e/package.json',
+      '/shared/../package.json',
+      '/server/index.js',
+      '/node_modules/ws/package.json',
+      '/package.json',
+    ]) {
       const r = await httpReq(srv.port, p);
       assert.ok([400, 403, 404].includes(r.status), `${p} → ${r.status}`);
       assert.ok(!r.body.toString().includes('"dependencies"'), `${p} leaked package.json`);
@@ -553,7 +629,9 @@ describe('websocket lobby', () => {
     }
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
-  afterEach(async () => { await pool.closeAll(); });
+  afterEach(async () => {
+    await pool.closeAll();
+  });
   after(async () => {
     await srv?.close();
     assert.deepEqual(cap.errors, [], 'no server errors logged');
@@ -676,7 +754,8 @@ describe('websocket lobby', () => {
     for (let i = 0; i < 39; i++) assert.equal((await c.request({ t: 'ping', c: i }, 10_000)).t, 'pong');
     for (let i = 0; i < 390; i++) {
       const r = await c.request({ t: 'ping', c: i }, 10_000);
-      assert.equal(r.t, 'error'); assert.equal(r.code, ERR.RATE);
+      assert.equal(r.t, 'error');
+      assert.equal(r.code, ERR.RATE);
     }
     assert.ok(c.isOpen, '390 drops do not close the socket');
     // past the budget (400 drops a second) the server closes the socket instead of answering
@@ -694,7 +773,14 @@ describe('websocket lobby', () => {
     assert.equal(st.difficulty, 'HARD');
     assert.equal(st.inMatch, false);
     assert.equal(st.seats.length, MAX_SEATS);
-    assert.deepEqual(st.seats[0], { seat: 0, playerId: host.id, name: 'Host', isBot: false, ready: false, connected: true });
+    assert.deepEqual(st.seats[0], {
+      seat: 0,
+      playerId: host.id,
+      name: 'Host',
+      isBot: false,
+      ready: false,
+      connected: true,
+    });
     assert.deepEqual(st.seats.slice(1), [null, null, null]);
 
     const guest = await pool.player('Guest');
@@ -799,7 +885,12 @@ describe('websocket lobby', () => {
     await expectOk(guest, { t: 'room.join', code: st.code }); // players may switch roles before the match
     // a spectator may not act
     await expectError(s1, { t: 'room.ready', ready: true }, ERR.SPECTATOR);
-    for (const msg of [{ t: 'room.start' }, { t: 'room.addBot' }, { t: 'room.setDifficulty', difficulty: 'HARD' }, { t: 'room.removeSpectator', playerId: s1.id }]) {
+    for (const msg of [
+      { t: 'room.start' },
+      { t: 'room.addBot' },
+      { t: 'room.setDifficulty', difficulty: 'HARD' },
+      { t: 'room.removeSpectator', playerId: s1.id },
+    ]) {
       await expectError(s1, msg, ERR.NOT_HOST);
     }
     await expectError(s1, { t: 'g.ready', ready: true }, ERR.WRONG_PHASE);
@@ -820,7 +911,10 @@ describe('websocket lobby', () => {
     await expectOk(host, { t: 'room.removeBot', seat: 3 });
     const sat = await joinRoom(s2, st.code);
     assert.equal(seatOf(sat, s2.id).seat, 3);
-    assert.deepEqual(sat.spectators.map((x) => x.playerId), [s1.id]);
+    assert.deepEqual(
+      sat.spectators.map((x) => x.playerId),
+      [s1.id],
+    );
     // leave
     host.clearInbox();
     await expectOk(s1, { t: 'room.leave' });
@@ -869,13 +963,26 @@ describe('websocket lobby', () => {
     await expectOk(spec, { t: 'room.spectate', code: st.code });
     await expectOk(host, { t: 'room.start' }); // the spectator is no player to wait for
     const pub = await spec.waitFor('m.public');
-    assert.deepEqual(pub.players.map((p) => p.playerId), [host.id], 'never one of the match\'s players');
+    assert.deepEqual(
+      pub.players.map((p) => p.playerId),
+      [host.id],
+      "never one of the match's players",
+    );
     const late = await pool.player('Late');
     await expectError(late, { t: 'room.join', code: st.code }, ERR.ROOM_STARTED);
     await expectOk(late, { t: 'room.spectate', code: st.code }); // a running match: a spectator seat is still free
     const lateState = await late.waitFor('room.state', (s) => s.inMatch);
-    assert.deepEqual(lateState.spectators.map((x) => x.playerId), [spec.id, late.id]);
-    for (const msg of [{ t: 'g.infoReady' }, { t: 'g.buy', slot: 0 }, { t: 'g.ready', ready: true }, { t: 'g.emote', id: EMOTES[0] }, { t: 'g.autoplay', on: true }]) {
+    assert.deepEqual(
+      lateState.spectators.map((x) => x.playerId),
+      [spec.id, late.id],
+    );
+    for (const msg of [
+      { t: 'g.infoReady' },
+      { t: 'g.buy', slot: 0 },
+      { t: 'g.ready', ready: true },
+      { t: 'g.emote', id: EMOTES[0] },
+      { t: 'g.autoplay', on: true },
+    ]) {
       await expectError(spec, msg, ERR.SPECTATOR);
     }
     await expectOk(spec, { t: 'room.loadout', entries: {} }); // kept for its session, never handed to the match
@@ -886,13 +993,19 @@ describe('websocket lobby', () => {
     const w = await back.hello('Late', late.token);
     assert.equal(w.resumed, true);
     const rs = await back.waitFor('room.state');
-    assert.deepEqual(rs.spectators.find((x) => x.playerId === late.id), { playerId: late.id, name: 'Late', connected: true });
+    assert.deepEqual(
+      rs.spectators.find((x) => x.playerId === late.id),
+      { playerId: late.id, name: 'Late', connected: true },
+    );
     await expectError(back, { t: 'g.infoReady' }, ERR.SPECTATOR);
     // the match ends: the spectators see the result (a broadcast) and stay in the room, which returns to its lobby
     await expectOk(host, { t: 'g.infoReady' });
     await spec.waitFor('m.result');
     const lobby = await spec.waitFor('room.state', (s) => !s.inMatch && s.spectators.length === 2);
-    assert.deepEqual(lobby.spectators.map((x) => x.playerId), [spec.id, late.id]);
+    assert.deepEqual(
+      lobby.spectators.map((x) => x.playerId),
+      [spec.id, late.id],
+    );
     assert.equal(spec.log.filter((x) => x.t === 'm.private').length, 0, 'no private view, ever');
     assert.equal(back.log.filter((x) => x.t === 'm.private').length, 0);
   });
@@ -904,7 +1017,12 @@ describe('websocket lobby', () => {
     const b = await pool.player('B');
     await joinRoom(a, st.code);
     await joinRoom(b, st.code);
-    for (const msg of [{ t: 'room.setDifficulty', difficulty: 'HARD' }, { t: 'room.addBot' }, { t: 'room.removeBot', seat: 0 }, { t: 'room.start' }]) {
+    for (const msg of [
+      { t: 'room.setDifficulty', difficulty: 'HARD' },
+      { t: 'room.addBot' },
+      { t: 'room.removeBot', seat: 0 },
+      { t: 'room.start' },
+    ]) {
       await expectError(a, msg, ERR.NOT_HOST);
     }
     await expectOk(a, { t: 'room.ready', ready: true });
@@ -1017,7 +1135,10 @@ describe('websocket lobby', () => {
     guest.clearInbox();
     await expectOk(host, { t: 'room.start' });
     const again = await guest.waitFor('m.public', (m) => m.phase === 'INFO_CHECK');
-    assert.ok(again.players.every((p) => p.isBot || !p.ready), 'fresh match state');
+    assert.ok(
+      again.players.every((p) => p.isBot || !p.ready),
+      'fresh match state',
+    );
   });
 
   test('solo room: host starts alone', async () => {
@@ -1053,7 +1174,14 @@ describe('websocket lobby', () => {
     assert.equal(w.token, guest.token);
     const restored = await back.waitFor('room.state');
     assert.equal(restored.code, st.code);
-    assert.deepEqual(seatOf(restored, guest.id), { seat: 1, playerId: guest.id, name: 'Guest2', isBot: false, ready: true, connected: true });
+    assert.deepEqual(seatOf(restored, guest.id), {
+      seat: 1,
+      playerId: guest.id,
+      name: 'Guest2',
+      isBot: false,
+      ready: true,
+      connected: true,
+    });
     await host.waitFor('room.state', (s) => seatOf(s, guest.id)?.connected === true);
 
     // an unknown token just creates a new identity
@@ -1075,7 +1203,9 @@ describe('websocket lobby', () => {
 
     await guest.terminate();
     await host.waitFor('room.state', (s) => s.inMatch && seatOf(s, guest.id)?.connected === false);
-    const pubDrop = await host.waitFor('m.public', (m) => m.players.some((p) => p.playerId === guest.id && !p.connected));
+    const pubDrop = await host.waitFor('m.public', (m) =>
+      m.players.some((p) => p.playerId === guest.id && !p.connected),
+    );
     assert.ok(pubDrop);
 
     const back = await pool.connect();
@@ -1141,26 +1271,76 @@ describe('websocket lobby', () => {
 
   test('protocol fuzz: random intents never crash the server or corrupt lobby invariants', async () => {
     let seed = 0x5eed1234;
-    const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const rnd = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
     const pick = (a) => a[Math.floor(rnd() * a.length)];
     const clients = [];
     for (let i = 0; i < 5; i++) clients.push(await pool.player(`F${i}`));
     const codes = () => [...srv.lobby.rooms.keys()];
-    const gTypes = ['g.infoReady', 'g.band', 'g.bandSkip', 'g.buy', 'g.refresh', 'g.freeze', 'g.levelUp', 'g.sell', 'g.move', 'g.equip', 'g.unequip', 'g.art', 'g.destroy', 'g.reward', 'g.choice', 'g.ready', 'g.emote', 'g.watch', 'g.autoplay', 'g.leave'];
+    const gTypes = [
+      'g.infoReady',
+      'g.band',
+      'g.bandSkip',
+      'g.buy',
+      'g.refresh',
+      'g.freeze',
+      'g.levelUp',
+      'g.sell',
+      'g.move',
+      'g.equip',
+      'g.unequip',
+      'g.art',
+      'g.destroy',
+      'g.reward',
+      'g.choice',
+      'g.ready',
+      'g.emote',
+      'g.watch',
+      'g.autoplay',
+      'g.leave',
+    ];
     const junk = [1, -1, 1.5, 'x', '', null, true, [], {}, { area: 'board', row: 1, col: 1 }, 'A'.repeat(70), 2 ** 40];
     const gen = () => {
       const r = rnd();
-      if (r < 0.12) return { t: 'room.create', mode: pick(['solo', 'coop', 'coop', 'x']), difficulty: pick(['FUNNY', 'NORMAL', 'HARD', 'ABYSS', 'nope']) };
-      if (r < 0.25) return { t: 'room.join', code: pick([...codes(), 'ZZZZ', 'abc', ...codes().map((c) => c.toLowerCase())]) || 'QQQQ' };
+      if (r < 0.12)
+        return {
+          t: 'room.create',
+          mode: pick(['solo', 'coop', 'coop', 'x']),
+          difficulty: pick(['FUNNY', 'NORMAL', 'HARD', 'ABYSS', 'nope']),
+        };
+      if (r < 0.25)
+        return {
+          t: 'room.join',
+          code: pick([...codes(), 'ZZZZ', 'abc', ...codes().map((c) => c.toLowerCase())]) || 'QQQQ',
+        };
       if (r < 0.32) return { t: 'room.leave' };
       if (r < 0.42) return { t: 'room.ready', ready: pick([true, false, 'x']) };
       if (r < 0.47) return { t: 'room.setDifficulty', difficulty: pick(['FUNNY', 'ABYSS', 1]) };
       if (r < 0.55) return { t: 'room.addBot' };
-      if (r < 0.60) return { t: 'room.removeBot', seat: pick([0, 1, 2, 3, 4, -1, 'x']) };
+      if (r < 0.6) return { t: 'room.removeBot', seat: pick([0, 1, 2, 3, 4, -1, 'x']) };
       if (r < 0.68) return { t: 'room.start' };
-      if (r < 0.90) {
+      if (r < 0.9) {
         const m = { t: pick(gTypes) };
-        for (const k of ['bandId', 'slot', 'uid', 'to', 'itemUid', 'targetUid', 'row', 'col', 'idx', 'ready', 'id', 'fieldId', 'on']) if (rnd() < 0.3) m[k] = pick(junk);
+        for (const k of [
+          'bandId',
+          'slot',
+          'uid',
+          'to',
+          'itemUid',
+          'targetUid',
+          'row',
+          'col',
+          'idx',
+          'ready',
+          'id',
+          'fieldId',
+          'on',
+        ])
+          if (rnd() < 0.3) m[k] = pick(junk);
         if (m.t === 'g.emote' && rnd() < 0.5) m.id = 'autochess_battle_happy';
         return m;
       }
@@ -1170,13 +1350,19 @@ describe('websocket lobby', () => {
           ? { t: 'room.spectate', code: pick([...codes(), 'ZZZZ', ...codes().map((c) => c.toLowerCase())]) || 'QQQQ' }
           : { t: 'room.removeSpectator', playerId: pick([...clients.map((x) => x.id), 'p_nope', 1]) };
       }
-      return pick([{ t: 'hello', name: pick(['Re', '', 'x'.repeat(20)]) }, { t: 'ping', c: pick([1, 'x']) }, { t: pick(['nope', '__proto__', 'toString']) }, { t: 'room.join', code: pick(junk) }]);
+      return pick([
+        { t: 'hello', name: pick(['Re', '', 'x'.repeat(20)]) },
+        { t: 'ping', c: pick([1, 'x']) },
+        { t: pick(['nope', '__proto__', 'toString']) },
+        { t: 'room.join', code: pick(junk) },
+      ]);
     };
     const okCounts = {};
     for (let i = 0; i < 500; i++) {
       const k = Math.floor(rnd() * clients.length);
       let c = clients[k];
-      if (rnd() < 0.04) { // drop & resume
+      if (rnd() < 0.04) {
+        // drop & resume
         await c.terminate();
         const back = await pool.connect();
         const w = await back.hello(`F${k}`, c.token);
@@ -1191,15 +1377,21 @@ describe('websocket lobby', () => {
       if (reply.t === 'error') assert.ok(Object.hasOwn(ERR, reply.code), reply.code);
       if (i % 50 === 0) await delay(30); // stay well under the rate limit
     }
-    for (const t of ['room.create', 'room.join', 'room.start', 'room.addBot', 'g.infoReady']) assert.ok(okCounts[t] > 0, `fuzz never succeeded at ${t}`);
+    for (const t of ['room.create', 'room.join', 'room.start', 'room.addBot', 'g.infoReady'])
+      assert.ok(okCounts[t] > 0, `fuzz never succeeded at ${t}`);
     // invariants
     const seen = new Set();
     for (const room of srv.lobby.rooms.values()) {
       const humans = room.activeHumans();
       assert.ok(humans.length >= 1, `room ${room.code} has no humans`);
-      assert.ok(humans.some((h) => h.playerId === room.hostId), `room ${room.code} host is not an active human`);
+      assert.ok(
+        humans.some((h) => h.playerId === room.hostId),
+        `room ${room.code} host is not an active human`,
+      );
       if (room.mode === 'solo') assert.ok(room.seats.filter(Boolean).length === 1);
-      room.seats.forEach((s, i) => { if (s) assert.equal(s.seat, i); });
+      room.seats.forEach((s, i) => {
+        if (s) assert.equal(s.seat, i);
+      });
       for (const h of humans) {
         assert.ok(!seen.has(h.playerId), 'player seated twice');
         seen.add(h.playerId);
@@ -1214,13 +1406,14 @@ describe('websocket lobby', () => {
         assert.ok(!seen.has(sp.playerId), 'a spectator is seated (or spectating) twice');
         seen.add(sp.playerId);
         assert.ok(!room.seatOf(sp.playerId) && room.hostId !== sp.playerId);
-        assert.equal(srv.registry.byId(sp.playerId)?.roomCode, room.code, 'the spectator\'s session points at its room');
+        assert.equal(srv.registry.byId(sp.playerId)?.roomCode, room.code, "the spectator's session points at its room");
       }
     }
     if (okCounts['room.spectate'] == null) assert.fail('fuzz never took a spectator seat');
     for (const sess of srv.registry.all()) {
       const r = sess.roomCode ? srv.lobby.rooms.get(sess.roomCode) : null;
-      if (sess.roomCode) assert.ok(r?.seatOf(sess.playerId) || r?.spectatorOf(sess.playerId), 'session points at its seat');
+      if (sess.roomCode)
+        assert.ok(r?.seatOf(sess.playerId) || r?.spectatorOf(sess.playerId), 'session points at its seat');
     }
     const h = JSON.parse((await httpReq(srv.port, '/healthz')).body.toString());
     assert.equal(h.ok, true);
@@ -1286,7 +1479,11 @@ describe('websocket lobby', () => {
     assert.ok(h.rooms >= 1);
     assert.ok(h.sockets >= 1);
     assert.ok(h.sessions >= 1);
-    assert.deepEqual(h.versions.enabled, VERSIONS.map((v) => v.id), 'nothing set enables every version (DESIGN §35.23.11)');
+    assert.deepEqual(
+      h.versions.enabled,
+      VERSIONS.map((v) => v.id),
+      'nothing set enables every version (DESIGN §35.23.11)',
+    );
     assert.equal(h.versions.default, LOBBY_DEFAULT_VERSION, 'nothing set preselects 规程·序列Ⅰ');
     assert.equal(h.versions.hosts.workers, 0, 'an idle server has forked no version match host');
     assert.equal(h.versions.hosts.matches, 0);
@@ -1322,12 +1519,28 @@ class RecordingMatch extends Match {
     if (msg.t === 'g.autoplay') return Promise.reject(new Error('async handler rejection'));
     return super.handle(playerId, msg);
   }
-  onDisconnect(playerId) { this.calls.push(['onDisconnect', playerId]); super.onDisconnect(playerId); }
-  onReconnect(playerId) { this.calls.push(['onReconnect', playerId]); super.onReconnect(playerId); }
-  onLeave(playerId) { this.calls.push(['onLeave', playerId]); super.onLeave(playerId); }
-  addSpectator(playerId) { this.calls.push(['addSpectator', playerId]); }
-  removeSpectator(playerId) { this.calls.push(['removeSpectator', playerId]); }
-  dispose() { this.calls.push(['dispose']); super.dispose(); }
+  onDisconnect(playerId) {
+    this.calls.push(['onDisconnect', playerId]);
+    super.onDisconnect(playerId);
+  }
+  onReconnect(playerId) {
+    this.calls.push(['onReconnect', playerId]);
+    super.onReconnect(playerId);
+  }
+  onLeave(playerId) {
+    this.calls.push(['onLeave', playerId]);
+    super.onLeave(playerId);
+  }
+  addSpectator(playerId) {
+    this.calls.push(['addSpectator', playerId]);
+  }
+  removeSpectator(playerId) {
+    this.calls.push(['removeSpectator', playerId]);
+  }
+  dispose() {
+    this.calls.push(['dispose']);
+    super.dispose();
+  }
 }
 
 describe('lobby timers and match interface', () => {
@@ -1339,8 +1552,13 @@ describe('lobby timers and match interface', () => {
 
   before(async () => {
     srv = await startServer({
-      port: 0, host: '127.0.0.1', log: cap.log, MatchClass: RecordingMatch, seedFn: () => 123456789,
-      lobbyGraceMs: GRACE, reconnectWindowMs: WINDOW,
+      port: 0,
+      host: '127.0.0.1',
+      log: cap.log,
+      MatchClass: RecordingMatch,
+      seedFn: () => 123456789,
+      lobbyGraceMs: GRACE,
+      reconnectWindowMs: WINDOW,
     });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
@@ -1348,7 +1566,9 @@ describe('lobby timers and match interface', () => {
     RecordingMatch.failStart = false;
     await pool.closeAll();
   });
-  after(async () => { await srv?.close(); });
+  after(async () => {
+    await srv?.close();
+  });
 
   test('lobby grace: disconnected guest is removed, then told room.closed{timeout} on resume', async () => {
     const host = await pool.player('Host');
@@ -1398,11 +1618,17 @@ describe('lobby timers and match interface', () => {
     await expectOk(host, { t: 'room.start' });
     const m = RecordingMatch.instances[0];
     assert.deepEqual(m.opts.spectators, [spec.id]);
-    assert.deepEqual(m.opts.seats.map((s) => s.playerId), [host.id]);
+    assert.deepEqual(
+      m.opts.seats.map((s) => s.playerId),
+      [host.id],
+    );
     // only g.watch of a spectator reaches the match
     await expectError(spec, { t: 'g.levelUp' }, ERR.SPECTATOR);
     await spec.request({ t: 'g.watch', fieldId: `n:${host.id}` });
-    assert.deepEqual(m.calls.filter((c) => c[0] === 'handle' && c[1] === spec.id).map((c) => c[2]), ['g.watch']);
+    assert.deepEqual(
+      m.calls.filter((c) => c[0] === 'handle' && c[1] === spec.id).map((c) => c[2]),
+      ['g.watch'],
+    );
     // joining mid-match, a drop (the match is not told), a resume (resync) → addSpectator; leaving → removeSpectator
     const late = await pool.player('Late');
     await expectOk(late, { t: 'room.spectate', code: st.code });
@@ -1415,7 +1641,11 @@ describe('lobby timers and match interface', () => {
     await expectOk(back, { t: 'g.leave' });
     await host.waitFor('room.state', (s) => s.spectators.length === 1);
     const hooks = m.calls.filter((c) => c[1] === late.id).map((c) => c[0]);
-    assert.deepEqual(hooks, ['addSpectator', 'addSpectator', 'removeSpectator'], 'never onDisconnect / onReconnect / onLeave');
+    assert.deepEqual(
+      hooks,
+      ['addSpectator', 'addSpectator', 'removeSpectator'],
+      'never onDisconnect / onReconnect / onLeave',
+    );
     // the host leaves mid-match: a spectator never becomes the host and never keeps the room
     await expectOk(host, { t: 'room.leave' });
     assert.equal((await spec.waitFor('room.closed')).reason, 'empty');
@@ -1432,7 +1662,13 @@ describe('lobby timers and match interface', () => {
       await expectOk(solo, { t: 'g.infoReady' }); // the stub ends once every human confirmed the briefing
       await solo.waitFor('room.state', (s) => !s.inMatch);
     }
-    assert.deepEqual(RecordingMatch.instances.map((m) => [m.opts.seed, m.opts.matchNo]), [[123456789, 1], [123456789, 2]]);
+    assert.deepEqual(
+      RecordingMatch.instances.map((m) => [m.opts.seed, m.opts.matchNo]),
+      [
+        [123456789, 1],
+        [123456789, 2],
+      ],
+    );
     await expectOk(solo, { t: 'room.leave' });
   });
 
@@ -1453,7 +1689,14 @@ describe('lobby timers and match interface', () => {
     assert.equal(m.opts.modeId, 'mode_multi_abyss');
     assert.equal(m.opts.seed, 123456789);
     assert.equal(typeof m.opts.data, 'object');
-    assert.deepEqual(m.opts.seats.map((s) => [s.seat, s.isBot, s.connected]), [[0, false, true], [1, false, true], [2, true, true]]);
+    assert.deepEqual(
+      m.opts.seats.map((s) => [s.seat, s.isBot, s.connected]),
+      [
+        [0, false, true],
+        [1, false, true],
+        [2, true, true],
+      ],
+    );
     assert.equal(m.opts.seats[0].playerId, host.id);
 
     await expectError(guest, { t: 'g.sell', uid: 1 }, ERR.NO_FUNDS);
@@ -1471,11 +1714,17 @@ describe('lobby timers and match interface', () => {
 
     await guest.terminate();
     await host.waitFor('room.state', (s) => seatOf(s, guest.id)?.connected === false);
-    assert.deepEqual(m.calls.filter((c) => c[0] === 'onDisconnect'), [['onDisconnect', guest.id]]);
+    assert.deepEqual(
+      m.calls.filter((c) => c[0] === 'onDisconnect'),
+      [['onDisconnect', guest.id]],
+    );
     const back = await pool.connect();
     await back.hello('Guest', guest.token);
     await back.waitFor('m.private');
-    assert.deepEqual(m.calls.filter((c) => c[0] === 'onReconnect'), [['onReconnect', guest.id]]);
+    assert.deepEqual(
+      m.calls.filter((c) => c[0] === 'onReconnect'),
+      [['onReconnect', guest.id]],
+    );
 
     // repeated hello = cheap resync
     await back.hello('Guest');
@@ -1490,38 +1739,44 @@ describe('lobby timers and match interface', () => {
     assert.ok(cap.errors.some((e) => e.includes('intentional handler crash')));
   });
 
-  test('user Given a running match When sending repeated hellos Then resyncs coalesce within the time window', { timeout: 10000 }, async (t) => {
-    const host = await pool.player('Host');
-    await createRoom(host, 'solo', 'NORMAL');
-    RecordingMatch.instances.length = 0;
-    await expectOk(host, { t: 'room.start' });
-    await host.waitFor('m.private');
-    // Real socket processing may cross the resync window on a busy runner.
-    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() });
-    const clock = srv.lobby.now;
-    srv.lobby.now = () => Date.now();
-    t.after(() => { srv.lobby.now = clock; });
-    const m = RecordingMatch.instances[0];
-    const resyncs = () => m.calls.filter((c) => c[0] === 'onReconnect').length;
-    host.clearInbox();
-    for (let i = 0; i < 12; i++) await host.hello('Host');
-    for (let i = 0; i < 12; i++) await host.waitFor('room.state'); // the cheap part answers every hello
-    assert.equal(resyncs(), 1, 'first repeated hello resyncs at once, the rest wait for the window');
-    await host.waitFor('m.private');
-    t.mock.timers.tick(999);
-    assert.equal(resyncs(), 1, 'no deferred resync before the window ends');
-    t.mock.timers.tick(1);
-    await host.waitFor('m.private', () => true, 1500); // one coalesced resync answers the other 11
-    assert.equal(resyncs(), 2);
-    t.mock.timers.tick(1100);
-    assert.equal(resyncs(), 2, 'nothing else was queued');
-    // a (re)connect is never delayed
-    await host.terminate();
-    const back = await pool.connect();
-    await back.hello('Host', host.token);
-    await back.waitFor('m.private');
-    assert.equal(resyncs(), 3);
-  });
+  test(
+    'user Given a running match When sending repeated hellos Then resyncs coalesce within the time window',
+    { timeout: 10000 },
+    async (t) => {
+      const host = await pool.player('Host');
+      await createRoom(host, 'solo', 'NORMAL');
+      RecordingMatch.instances.length = 0;
+      await expectOk(host, { t: 'room.start' });
+      await host.waitFor('m.private');
+      // Real socket processing may cross the resync window on a busy runner.
+      t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() });
+      const clock = srv.lobby.now;
+      srv.lobby.now = () => Date.now();
+      t.after(() => {
+        srv.lobby.now = clock;
+      });
+      const m = RecordingMatch.instances[0];
+      const resyncs = () => m.calls.filter((c) => c[0] === 'onReconnect').length;
+      host.clearInbox();
+      for (let i = 0; i < 12; i++) await host.hello('Host');
+      for (let i = 0; i < 12; i++) await host.waitFor('room.state'); // the cheap part answers every hello
+      assert.equal(resyncs(), 1, 'first repeated hello resyncs at once, the rest wait for the window');
+      await host.waitFor('m.private');
+      t.mock.timers.tick(999);
+      assert.equal(resyncs(), 1, 'no deferred resync before the window ends');
+      t.mock.timers.tick(1);
+      await host.waitFor('m.private', () => true, 1500); // one coalesced resync answers the other 11
+      assert.equal(resyncs(), 2);
+      t.mock.timers.tick(1100);
+      assert.equal(resyncs(), 2, 'nothing else was queued');
+      // a (re)connect is never delayed
+      await host.terminate();
+      const back = await pool.connect();
+      await back.hello('Host', host.token);
+      await back.waitFor('m.private');
+      assert.equal(resyncs(), 3);
+    },
+  );
 
   test('match start failure → INTERNAL, room stays in LOBBY', async () => {
     const host = await pool.player('Host');
@@ -1532,7 +1787,10 @@ describe('lobby timers and match interface', () => {
     const st = await host.waitFor('room.state', (s) => !s.inMatch && RecordingMatch.instances.length === 1);
     assert.equal(st.inMatch, false);
     await delay(10);
-    assert.deepEqual(RecordingMatch.instances[0].calls.map((c) => c[0]), ['start', 'dispose']);
+    assert.deepEqual(
+      RecordingMatch.instances[0].calls.map((c) => c[0]),
+      ['start', 'dispose'],
+    );
     RecordingMatch.failStart = false;
     await expectOk(host, { t: 'room.start' });
     await host.waitFor('m.public');
@@ -1550,7 +1808,10 @@ describe('lobby timers and match interface', () => {
     await guest.terminate();
     await host.waitFor('room.state', (s) => seatOf(s, guest.id)?.connected === false);
     await delay(WINDOW + 700);
-    assert.deepEqual(m.calls.filter((c) => c[0] === 'onLeave'), [['onLeave', guest.id]]);
+    assert.deepEqual(
+      m.calls.filter((c) => c[0] === 'onLeave'),
+      [['onLeave', guest.id]],
+    );
     const back = await pool.connect();
     const w = await back.hello('Guest', guest.token);
     assert.equal(w.resumed, false);
@@ -1593,7 +1854,7 @@ describe('lobby timers and match interface', () => {
 // ---------------------------------------------------------------------------------------------------
 
 describe('solo resume window', () => {
-  const WINDOW = 300;       // stands in for the 10-minute reconnect window
+  const WINDOW = 300; // stands in for the 10-minute reconnect window
   const SOLO_WINDOW = 1500; // stands in for singleReconnectTime (24 h)
   let srv;
   let url;
@@ -1602,8 +1863,14 @@ describe('solo resume window', () => {
 
   before(async () => {
     srv = await startServer({
-      port: 0, host: '127.0.0.1', log: cap.log, MatchClass: RealMatch, seedFn: () => 20260929,
-      reconnectWindowMs: WINDOW, soloReconnectWindowMs: SOLO_WINDOW, lobbyGraceMs: 200,
+      port: 0,
+      host: '127.0.0.1',
+      log: cap.log,
+      MatchClass: RealMatch,
+      seedFn: () => 20260929,
+      reconnectWindowMs: WINDOW,
+      soloReconnectWindowMs: SOLO_WINDOW,
+      lobbyGraceMs: 200,
     });
     url = `ws://127.0.0.1:${srv.port}/ws`;
   });
@@ -1612,7 +1879,11 @@ describe('solo resume window', () => {
     await srv?.close();
     assert.deepEqual(cap.errors, [], 'no server errors logged');
   });
-  const connect = async () => { const c = await TestClient.connect(url); open.push(c); return c; };
+  const connect = async () => {
+    const c = await TestClient.connect(url);
+    open.push(c);
+    return c;
+  };
 
   test('solo: resumable past the reconnect window, the match waits; expires only after the solo window', async () => {
     const a = await connect();
@@ -1682,17 +1953,27 @@ describe('solo resume window', () => {
 class ReplayMatch extends Match {
   static unicast = false;
   static instances = [];
-  constructor(opts) { super(opts); ReplayMatch.instances.push(this); }
+  constructor(opts) {
+    super(opts);
+    ReplayMatch.instances.push(this);
+  }
   maybeFinish(deadlinePassed) {
-    if (!ReplayMatch.unicast) { super.maybeFinish(deadlinePassed); return; }
+    if (!ReplayMatch.unicast) {
+      super.maybeFinish(deadlinePassed);
+      return;
+    }
     if (this.ended || this.disposed) return;
     if (!deadlinePassed) for (const p of this.players.values()) if (!p.isBot && !p.left && !p.ready) return;
-    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
     this.ended = true;
     this.phase = PHASE.RESULT;
     this.broadcastFn(this.publicView());
     for (const p of this.players.values()) {
-      if (!p.isBot && !p.left) this.sendFn(p.playerId, { t: 'm.result', victory: true, roundsPassed: 7, playerId: p.playerId, players: [] });
+      if (!p.isBot && !p.left)
+        this.sendFn(p.playerId, { t: 'm.result', victory: true, roundsPassed: 7, playerId: p.playerId, players: [] });
     }
     this.onEndFn({ victory: true });
   }
@@ -1705,7 +1986,14 @@ describe('match result replay', () => {
   const GRACE = 400;
 
   before(async () => {
-    srv = await startServer({ port: 0, host: '127.0.0.1', log: cap.log, MatchClass: ReplayMatch, lobbyGraceMs: GRACE, resyncMinGapMs: 200 });
+    srv = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      log: cap.log,
+      MatchClass: ReplayMatch,
+      lobbyGraceMs: GRACE,
+      resyncMinGapMs: 200,
+    });
     pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
   });
   afterEach(async () => {
@@ -1735,7 +2023,10 @@ describe('match result replay', () => {
   }
 
   /** Frames of a resumed socket in arrival order (types + phase), after welcome. */
-  const order = (c) => c.log.filter((m) => m.t !== 'welcome' && m.t !== 'pong').map((m) => m.t + (m.t === 'm.public' ? `:${m.phase}` : ''));
+  const order = (c) =>
+    c.log
+      .filter((m) => m.t !== 'welcome' && m.t !== 'pong')
+      .map((m) => m.t + (m.t === 'm.public' ? `:${m.phase}` : ''));
 
   for (const unicast of [true, false]) {
     test(`a human disconnected when the match ends gets room.state, the final m.public and m.result on resume (${unicast ? 'per-player' : 'broadcast'} result)`, async () => {
@@ -1811,7 +2102,13 @@ describe('match result replay', () => {
   });
 
   test('real Match: a human who is away when the match finishes gets its m.result on resume', async () => {
-    const real = await startServer({ port: 0, host: '127.0.0.1', log: cap.log, MatchClass: RealMatch, seedFn: () => 1312887319 });
+    const real = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      log: cap.log,
+      MatchClass: RealMatch,
+      seedFn: () => 1312887319,
+    });
     const matches = [];
     try {
       const url = `ws://127.0.0.1:${real.port}/ws`;
@@ -1856,8 +2153,13 @@ describe('per-network limits', () => {
 
   before(async () => {
     srv = await startServer({
-      port: 0, host: '127.0.0.1', log: cap.log, MatchClass: Match,
-      maxRoomsPerAddr: 3, maxMatchesPerAddr: 2, maxConnectionsPerAddr: 4,
+      port: 0,
+      host: '127.0.0.1',
+      log: cap.log,
+      MatchClass: Match,
+      maxRoomsPerAddr: 3,
+      maxMatchesPerAddr: 2,
+      maxConnectionsPerAddr: 4,
     });
     url = `ws://127.0.0.1:${srv.port}/ws`;
   });
@@ -1873,7 +2175,9 @@ describe('per-network limits', () => {
 
   /** Connect as a client whose address the local proxy forwards (null = a local peer without proxy). */
   async function netPlayer(name, ip) {
-    const c = await TestClient.connect(url, { wsOptions: ip ? { headers: { 'X-Forwarded-For': `10.9.9.9, ${ip}` } } : {} });
+    const c = await TestClient.connect(url, {
+      wsOptions: ip ? { headers: { 'X-Forwarded-For': `10.9.9.9, ${ip}` } } : {},
+    });
     open.add(c);
     const w = await c.hello(name);
     c.id = w.playerId;
@@ -1884,7 +2188,10 @@ describe('per-network limits', () => {
   async function orphan(ip, i) {
     const c = await netPlayer(`orphan${i}`, ip);
     const r = await c.request({ t: 'room.create', mode: 'coop', difficulty: 'FUNNY' });
-    if (r.t !== 'ok') { await c.terminate(); return { create: r }; }
+    if (r.t !== 'ok') {
+      await c.terminate();
+      return { create: r };
+    }
     await expectOk(c, { t: 'room.addBot' });
     const start = await c.request({ t: 'room.start' });
     await c.terminate();
@@ -1995,14 +2302,21 @@ describe('match stub (server/match/Match.js)', () => {
   const mk = (over = {}) => {
     const out = { sent: [], bc: [], ended: [] };
     const m = new Match({
-      roomCode: 'ABCD', mode: 'coop', difficulty: 'HARD', modeId: 'mode_multi_hard', seed: 7,
+      roomCode: 'ABCD',
+      mode: 'coop',
+      difficulty: 'HARD',
+      modeId: 'mode_multi_hard',
+      seed: 7,
       seats: [
         { seat: 0, playerId: 'p_a', name: 'A', isBot: false, connected: true },
         { seat: 1, playerId: 'p_b', name: 'B', isBot: false, connected: true },
         { seat: 3, playerId: 'ai_1', name: 'AI', isBot: true, connected: true },
       ],
       data: { config: { modes: { mode_multi_hard: { lastRound: 14 } }, timers: { infoCheck: 0.08 } } },
-      send: (id, msg) => { out.sent.push([id, msg]); return true; },
+      send: (id, msg) => {
+        out.sent.push([id, msg]);
+        return true;
+      },
       broadcast: (msg) => out.bc.push(msg),
       onEnd: (summary) => out.ended.push([summary, out.bc.length]),
       ...over,
@@ -2015,14 +2329,44 @@ describe('match stub (server/match/Match.js)', () => {
     m.start();
     const pub = out.bc[0];
     assert.equal(pub.t, 'm.public');
-    for (const k of ['phase', 'round', 'lastRound', 'deadline', 'serverNow', 'modeId', 'difficulty', 'stageId', 'factions', 'disabledBonds', 'bannedChess', 'bossId', 'players', 'fields']) {
+    for (const k of [
+      'phase',
+      'round',
+      'lastRound',
+      'deadline',
+      'serverNow',
+      'modeId',
+      'difficulty',
+      'stageId',
+      'factions',
+      'disabledBonds',
+      'bannedChess',
+      'bossId',
+      'players',
+      'fields',
+    ]) {
       assert.ok(k in pub, `m.public.${k}`);
     }
     assert.equal(pub.phase, 'INFO_CHECK');
     assert.equal(pub.lastRound, 14);
     assert.ok(pub.deadline > pub.serverNow && pub.deadline - pub.serverNow <= 80);
     for (const p of pub.players) {
-      for (const k of ['playerId', 'seat', 'name', 'isBot', 'connected', 'alive', 'lp', 'bandId', 'shopLevel', 'boardCount', 'ready', 'bonds', 'fieldId', 'status']) {
+      for (const k of [
+        'playerId',
+        'seat',
+        'name',
+        'isBot',
+        'connected',
+        'alive',
+        'lp',
+        'bandId',
+        'shopLevel',
+        'boardCount',
+        'ready',
+        'bonds',
+        'fieldId',
+        'status',
+      ]) {
         assert.ok(k in p, `players[].${k}`);
       }
       assert.ok(STATUSES.includes(p.status), p.status);
@@ -2032,10 +2376,38 @@ describe('match stub (server/match/Match.js)', () => {
     for (const [id, priv] of out.sent) {
       assert.equal(priv.t, 'm.private');
       assert.equal(priv.playerId, id);
-      for (const k of ['seat', 'alive', 'lp', 'funds', 'bandId', 'ready', 'canReady', 'shop', 'hand', 'temp', 'board', 'deployCap', 'deployCount', 'bonds', 'effects', 'nextEnemies', 'stats']) {
+      for (const k of [
+        'seat',
+        'alive',
+        'lp',
+        'funds',
+        'bandId',
+        'ready',
+        'canReady',
+        'shop',
+        'hand',
+        'temp',
+        'board',
+        'deployCap',
+        'deployCount',
+        'bonds',
+        'effects',
+        'nextEnemies',
+        'stats',
+      ]) {
         assert.ok(k in priv, `m.private.${k}`);
       }
-      for (const k of ['level', 'maxLevel', 'upgradePrice', 'refreshPrice', 'freeRefreshes', 'frozen', 'slots', 'rewardOffer']) assert.ok(k in priv.shop, `shop.${k}`);
+      for (const k of [
+        'level',
+        'maxLevel',
+        'upgradePrice',
+        'refreshPrice',
+        'freeRefreshes',
+        'frozen',
+        'slots',
+        'rewardOffer',
+      ])
+        assert.ok(k in priv.shop, `shop.${k}`);
       assert.equal(priv.hand.length, 10);
       assert.equal(priv.temp.length, 5);
       assert.ok(Array.isArray(priv.bonds) && Array.isArray(priv.board) && Array.isArray(priv.effects));
@@ -2062,7 +2434,10 @@ describe('match stub (server/match/Match.js)', () => {
     await delay(200);
     assert.equal(out.ended.length, 1);
     assert.equal(out.ended[0][0].reason, 'timeout');
-    assert.ok(out.bc.slice(0, out.ended[0][1]).some((x) => x.t === 'm.result'), 'm.result sent before onEnd');
+    assert.ok(
+      out.bc.slice(0, out.ended[0][1]).some((x) => x.t === 'm.result'),
+      'm.result sent before onEnd',
+    );
     assert.deepEqual(m.handle('p_a', { t: 'g.infoReady' }), { error: ERR.WRONG_PHASE });
     m.dispose();
     m.dispose();
@@ -2095,17 +2470,28 @@ describe('platform units', () => {
       fs.writeFileSync(path.join(dir, 'chess.json'), JSON.stringify([{ id: 'x', stats: { hp: 1 } }]));
       fs.writeFileSync(path.join(dir, 'broken.json'), '{oops');
       fs.writeFileSync(path.join(dir, 'notes.txt'), 'ignored');
-      fs.writeFileSync(path.join(dir, 'local-fx.json'), JSON.stringify({ version: 1, format: 'fx-manifest', groups: {} }));
+      fs.writeFileSync(
+        path.join(dir, 'local-fx.json'),
+        JSON.stringify({ version: 1, format: 'fx-manifest', groups: {} }),
+      );
       const warnings = [];
       const errors = [];
       const data = loadData(dir, { log: { warn: (m) => warnings.push(m), error: (m) => errors.push(m) } });
-      assert.deepEqual(Object.keys(data).sort(), ['chess', 'config'], 'data/local-fx.json (the official effects\' file list, UNLOADED_DATA) is never loaded');
+      assert.deepEqual(
+        Object.keys(data).sort(),
+        ['chess', 'config'],
+        "data/local-fx.json (the official effects' file list, UNLOADED_DATA) is never loaded",
+      );
       assert.equal(data.config.modes.a.rounds[1], 2);
       assert.ok(Object.isFrozen(data));
       assert.ok(Object.isFrozen(data.config.modes.a.rounds));
       assert.ok(Object.isFrozen(data.chess[0].stats));
-      assert.throws(() => { data.config.modes.a.rounds.push(3); }, TypeError);
-      assert.throws(() => { data.chess[0].stats.hp = 9; }, TypeError);
+      assert.throws(() => {
+        data.config.modes.a.rounds.push(3);
+      }, TypeError);
+      assert.throws(() => {
+        data.chess[0].stats.hp = 9;
+      }, TypeError);
       assert.equal(errors.length, 1);
       assert.match(errors[0], /broken\.json/);
       assert.ok(warnings.some((w) => /missing data files/.test(w) && /bonds\.json/.test(w)));
@@ -2184,23 +2570,54 @@ describe('platform units', () => {
     assert.equal(normalizeIp('not-an-ip'), '');
     assert.equal(normalizeIp('203.0.113.4:5678'), '203.0.113.4');
     assert.equal(normalizeIp('[2001:db8::1]:443'), '2001:db8::1');
-    for (const ip of ['127.0.0.1', '::1', '10.0.0.8', '172.16.4.4', '192.168.65.1', '100.100.1.1', 'fd12::1', 'fe80::2']) assert.equal(isLocalIp(ip), true, ip);
+    for (const ip of [
+      '127.0.0.1',
+      '::1',
+      '10.0.0.8',
+      '172.16.4.4',
+      '192.168.65.1',
+      '100.100.1.1',
+      'fd12::1',
+      'fe80::2',
+    ])
+      assert.equal(isLocalIp(ip), true, ip);
     for (const ip of ['8.8.8.8', '172.32.0.1', '2001:db8::1']) assert.equal(isLocalIp(ip), false, ip);
     assert.equal(limitKeyOf('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2::/64');
     assert.equal(limitKeyOf('2001:db8:1:2::9'), '2001:db8:1:2::/64');
     assert.equal(limitKeyOf('203.0.113.1'), '203.0.113.1');
 
     // local reverse proxy (cloudflared): CF-Connecting-IP > X-Real-IP > rightmost X-Forwarded-For
-    assert.deepEqual(clientAddress(req('::ffff:127.0.0.1', { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' })), { ip: '203.0.113.7', key: '203.0.113.7' });
-    assert.deepEqual(clientAddress(req('127.0.0.1', { 'cf-connecting-ip': '203.0.113.8', 'x-forwarded-for': '6.6.6.6' })), { ip: '203.0.113.8', key: '203.0.113.8' });
-    assert.deepEqual(clientAddress(req('127.0.0.1', { 'x-real-ip': '2001:db8:a:b::5' })), { ip: '2001:db8:a:b::5', key: '2001:db8:a:b::/64' });
+    assert.deepEqual(clientAddress(req('::ffff:127.0.0.1', { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' })), {
+      ip: '203.0.113.7',
+      key: '203.0.113.7',
+    });
+    assert.deepEqual(
+      clientAddress(req('127.0.0.1', { 'cf-connecting-ip': '203.0.113.8', 'x-forwarded-for': '6.6.6.6' })),
+      { ip: '203.0.113.8', key: '203.0.113.8' },
+    );
+    assert.deepEqual(clientAddress(req('127.0.0.1', { 'x-real-ip': '2001:db8:a:b::5' })), {
+      ip: '2001:db8:a:b::5',
+      key: '2001:db8:a:b::/64',
+    });
     // local peers without a proxy header and LAN clients forwarded by a LAN proxy are not limited
     assert.deepEqual(clientAddress(req('127.0.0.1')), { ip: '127.0.0.1', key: null });
-    assert.deepEqual(clientAddress(req('192.168.1.20', { 'x-forwarded-for': '192.168.1.21' })), { ip: '192.168.1.21', key: null });
+    assert.deepEqual(clientAddress(req('192.168.1.20', { 'x-forwarded-for': '192.168.1.21' })), {
+      ip: '192.168.1.21',
+      key: null,
+    });
     // internet peers: headers are client-controlled → ignored unless trustProxy is true
-    assert.deepEqual(clientAddress(req('198.51.100.3', { 'x-forwarded-for': '203.0.113.7' })), { ip: '198.51.100.3', key: '198.51.100.3' });
-    assert.deepEqual(clientAddress(req('198.51.100.3', { 'x-forwarded-for': '203.0.113.7' }), true), { ip: '203.0.113.7', key: '203.0.113.7' });
-    assert.deepEqual(clientAddress(req('127.0.0.1', { 'x-forwarded-for': '203.0.113.7' }), false), { ip: '127.0.0.1', key: null });
+    assert.deepEqual(clientAddress(req('198.51.100.3', { 'x-forwarded-for': '203.0.113.7' })), {
+      ip: '198.51.100.3',
+      key: '198.51.100.3',
+    });
+    assert.deepEqual(clientAddress(req('198.51.100.3', { 'x-forwarded-for': '203.0.113.7' }), true), {
+      ip: '203.0.113.7',
+      key: '203.0.113.7',
+    });
+    assert.deepEqual(clientAddress(req('127.0.0.1', { 'x-forwarded-for': '203.0.113.7' }), false), {
+      ip: '127.0.0.1',
+      key: null,
+    });
     assert.deepEqual(clientAddress(req('127.0.0.1', { 'x-forwarded-for': 'garbage' })), { ip: '127.0.0.1', key: null });
     assert.deepEqual(clientAddress(undefined), { ip: '?', key: null });
     assert.equal(parseTrustProxy('1'), true);
@@ -2217,14 +2634,18 @@ describe('platform units', () => {
     assert.equal(reg.byToken(a.token), a);
     assert.equal(reg.byToken('nope'), null);
     assert.equal(reg.byToken(undefined), null);
-    a.connected = true; a.disconnectedAt = null;
-    b.connected = false; b.disconnectedAt = now; b.roomCode = 'ABCD';
+    a.connected = true;
+    a.disconnectedAt = null;
+    b.connected = false;
+    b.disconnectedAt = now;
+    b.roomCode = 'ABCD';
     assert.equal(reg.create('C'), null, 'full of active/roomed sessions');
     b.roomCode = null;
     const c = reg.create('C');
     assert.ok(c, 'evicted the idle session');
     assert.equal(reg.byId(b.playerId), null);
-    c.connected = false; c.disconnectedAt = now;
+    c.connected = false;
+    c.disconnectedAt = now;
     now += 101;
     assert.equal(reg.byToken(c.token), null, 'expired token no longer resumes');
     const swept = reg.sweep();
@@ -2240,14 +2661,23 @@ describe('platform units', () => {
     const short = reg.create('Short');
     solo.resumeWindowMs = 5000;
     short.resumeWindowMs = 10;
-    for (const s of [solo, coop, short]) { s.connected = false; s.disconnectedAt = now; }
+    for (const s of [solo, coop, short]) {
+      s.connected = false;
+      s.disconnectedAt = now;
+    }
     assert.equal(reg.windowOf(solo), 5000);
     assert.equal(reg.windowOf(coop), 100);
     assert.equal(reg.windowOf(short), 100, 'a shorter override is ignored');
     now += 101;
     assert.equal(reg.byToken(solo.token), solo, 'extended session still resumes');
     assert.equal(reg.byToken(short.token), null);
-    assert.deepEqual(reg.sweep().map((s) => s.name).sort(), ['Coop', 'Short']);
+    assert.deepEqual(
+      reg
+        .sweep()
+        .map((s) => s.name)
+        .sort(),
+      ['Coop', 'Short'],
+    );
     now += 5000;
     assert.deepEqual(reg.sweep(), [solo]);
     assert.equal(reg.size, 0);

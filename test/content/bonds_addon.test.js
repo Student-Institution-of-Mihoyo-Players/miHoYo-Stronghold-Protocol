@@ -11,7 +11,8 @@ import { makeMatch, give, legalTileFor } from '../match/harness.js';
 
 const close = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${msg ?? ''} expected ${b}, got ${a}`);
 const op = (id, bonds, extra = {}) => chessRec({ id, bonds, profession: 'WARRIOR', skill: null, ...extra });
-const ranged = (id, bonds, extra = {}) => chessRec({ id, bonds, profession: 'SNIPER', skill: null, rangeGrid: [[0, 0]], ...extra });
+const ranged = (id, bonds, extra = {}) =>
+  chessRec({ id, bonds, profession: 'SNIPER', skill: null, rangeGrid: [[0, 0]], ...extra });
 const bond = (tier, layers = 0, count = 2) => ({ count, active: tier > 0, tier, layers });
 const DUMMY = { enemy_addon_dummy: enemyRec({ key: 'enemy_addon_dummy', hp: 1e6, speed: 0 }) };
 const hasBondBuff = (u) => u.buffs.some((b) => String(b.key).startsWith('bond:'));
@@ -22,7 +23,11 @@ const hasBondBuff = (u) => u.buffs.some((b) => String(b.key).startsWith('bond:')
 test('精准: members ATK ×(1+0.10+0.012·L), live layers; tier 2 widens to ranged operators with 30% DEF/RES ignore', () => {
   const bb = bondBb('preciShip');
   const defs = { chess: { p_m: op('p_m', ['preciShip']), p_r: ranged('p_r', []), p_x: op('p_x', []) } };
-  const units = [{ chessId: 'p_m', row: 10, col: 3 }, { chessId: 'p_r', row: 11, col: 3 }, { chessId: 'p_x', row: 12, col: 3 }];
+  const units = [
+    { chessId: 'p_m', row: 10, col: 3 },
+    { chessId: 'p_r', row: 11, col: 3 },
+    { chessId: 'p_x', row: 12, col: 3 },
+  ];
   const h = makeBattle({ defs, units, bonds: { preciShip: bond(1, 10) } });
   h.step();
   close(h.unit('p_m').s.atk, 500 * (1 + bb.base_atk + bb.atk_per_stack * 10), 'member');
@@ -46,16 +51,34 @@ test('精准: members ATK ×(1+0.10+0.012·L), live layers; tier 2 widens to ran
 test('迅捷: member skill end +12 SP (p=1 at high L), ≥40 layers every operator +15 extra; inactive → nothing', () => {
   const bb = bondBb('swiftShip');
   const sk = { spCost: 30, initSp: 30, trigger: { rule: 'SP_FULL' } };
-  const defs = { chess: {
-    s_m: chessRec({ id: 's_m', bonds: ['swiftShip'], skill: sk }),
-    s_x: chessRec({ id: 's_x', bonds: [], skill: sk }),
-  } };
-  const kits = { s_m: () => ({ skill: { kind: 'instant', trigger: 'SP_FULL' } }), s_x: () => ({ skill: { kind: 'instant', trigger: 'SP_FULL' } }) };
+  const defs = {
+    chess: {
+      s_m: chessRec({ id: 's_m', bonds: ['swiftShip'], skill: sk }),
+      s_x: chessRec({ id: 's_x', bonds: [], skill: sk }),
+    },
+  };
+  const kits = {
+    s_m: () => ({ skill: { kind: 'instant', trigger: 'SP_FULL' } }),
+    s_x: () => ({ skill: { kind: 'instant', trigger: 'SP_FULL' } }),
+  };
   const run = (b) => {
     const seen = {};
     const h = makeBattle({
-      defs, kits, bonds: { swiftShip: b }, units: [{ chessId: 's_m', row: 10, col: 3 }, { chessId: 's_x', row: 12, col: 3 }],
-      setup: (bt) => bt.on('skillEnd', (c) => { seen[c.unit.defId] ??= c.unit.skill.sp; }, { priority: -1000 }),
+      defs,
+      kits,
+      bonds: { swiftShip: b },
+      units: [
+        { chessId: 's_m', row: 10, col: 3 },
+        { chessId: 's_x', row: 12, col: 3 },
+      ],
+      setup: (bt) =>
+        bt.on(
+          'skillEnd',
+          (c) => {
+            seen[c.unit.defId] ??= c.unit.skill.sp;
+          },
+          { priority: -1000 },
+        ),
     });
     h.run(0.2);
     checkInvariants(h.b);
@@ -75,9 +98,14 @@ test('迅捷 refills 引星棘刺 S1 at once: it is cast at most once per attack
   // S1 度算浪波: AUTO, no duration, no attack of its own, SP_FULL, cost 6; 迅捷 refunds 12 + 15 SP at ≥ 40 layers
   const run = ({ aspd = 0, enemy = true, silence = false } = {}) => {
     const h = makeBattle({
-      seed: 1, bonds: { swiftShip: bond(2, 229, 3) }, autoFinish: false, timeLimit: 30,
+      seed: 1,
+      bonds: { swiftShip: bond(2, 229, 3) },
+      autoFinish: false,
+      timeLimit: 30,
       units: [{ chessId: 'chess_char_5_15_b', skillIndex: 0, row: 10, col: 4 }],
-      enemies: enemy ? [{ key: 'enemy_still', route: { motion: 'WALK', start: [10, 6], end: [10, 6], checkpoints: [] } }] : [],
+      enemies: enemy
+        ? [{ key: 'enemy_still', route: { motion: 'WALK', start: [10, 6], end: [10, 6], checkpoints: [] } }]
+        : [],
       defs: { enemies: { enemy_still: enemyRec({ key: 'enemy_still', hp: 1e9, atk: 0, speed: 0, blockCnt: 0 }) } },
     });
     h.step();
@@ -86,36 +114,65 @@ test('迅捷 refills 引星棘刺 S1 at once: it is cast at most once per attack
     if (silence) h.b.addBuff(u, { key: 'test:mute', flags: { silence: true } });
     if (enemy) assert.ok(h.b.enemiesInKeys(u.rangeKeys, u, u.profile).length, 'an enemy stays in range');
     u.skill.gainSp(u.skill.spCost, 'test');
-    const n0 = u.skill.activations, a0 = u.stats.attacks;
+    const n0 = u.skill.activations,
+      a0 = u.stats.attacks;
     h.run(6);
     checkInvariants(h.b);
     return { n: u.skill.activations - n0, attacks: u.stats.attacks - a0, interval: u.s.interval };
   };
-  const base = run(), muted = run({ silence: true });
+  const base = run(),
+    muted = run({ silence: true });
   // the first at once, then one per interval (1.36 s): 5 in 6 s — every tick before (180)
-  assert.ok(base.n >= 4 && base.n <= 5, `one cast per attack interval (${base.interval.toFixed(2)} s): ${base.n} in 6 s`);
-  assert.ok(base.attacks > 0 && base.attacks === muted.attacks, `the casts take no attack (${base.attacks} vs ${muted.attacks} silenced)`);
-  const fast = run({ aspd: 500 }), fastMuted = run({ aspd: 500, silence: true });
+  assert.ok(
+    base.n >= 4 && base.n <= 5,
+    `one cast per attack interval (${base.interval.toFixed(2)} s): ${base.n} in 6 s`,
+  );
+  assert.ok(
+    base.attacks > 0 && base.attacks === muted.attacks,
+    `the casts take no attack (${base.attacks} vs ${muted.attacks} silenced)`,
+  );
+  const fast = run({ aspd: 500 }),
+    fastMuted = run({ aspd: 500, silence: true });
   assert.ok(fast.n >= 23 && fast.n <= 25, `ASPD +500 (interval ${fast.interval.toFixed(2)} s): ${fast.n} casts`);
   assert.equal(fast.attacks, fastMuted.attacks, 'still no attack taken');
   const alone = run({ enemy: false });
-  assert.ok(alone.n >= 4 && alone.n <= 5 && alone.attacks === 0, `no enemy: still fires at full SP (#124), one per interval — ${alone.n}`);
+  assert.ok(
+    alone.n >= 4 && alone.n <= 5 && alone.attacks === 0,
+    `no enemy: still fires at full SP (#124), one per interval — ${alone.n}`,
+  );
 });
 
 test('迅捷 / 突袭: SP gifts after end do not recharge a zero-SP deployment skill or trigger a ready raid', () => {
   const h = makeBattle({
     defs: { chess: { t_deploy: chessRec({ id: 't_deploy', bonds: ['swiftShip', 'raidShip'], skill: { spCost: 0 } }) } },
     units: [{ chessId: 't_deploy', row: 10, col: 4 }],
-    bonds: { swiftShip: bond(1, 1000), raidShip: bond(1) }, captureNoisy: true,
-    kits: { t_deploy: () => ({ skill: {
-      kind: 'duration', activateOnDeploy: true, duration: 2, spCost: 0, spType: 'none', trigger: 'NEVER',
-    } }) },
+    bonds: { swiftShip: bond(1, 1000), raidShip: bond(1) },
+    captureNoisy: true,
+    kits: {
+      t_deploy: () => ({
+        skill: {
+          kind: 'duration',
+          activateOnDeploy: true,
+          duration: 2,
+          spCost: 0,
+          spType: 'none',
+          trigger: 'NEVER',
+        },
+      }),
+    },
   });
   h.b.start();
-  const u = h.unit('t_deploy'), seq = u.deploySeq;
+  const u = h.unit('t_deploy'),
+    seq = u.deploySeq;
   h.run(5);
-  assert.deepEqual(h.hooksOf('skillEnd').map((c) => c.reason), ['duration']);
-  assert.ok(h.hooksOf('spGain').some((c) => c.unit === u), 'swift end handler attempted SP gain');
+  assert.deepEqual(
+    h.hooksOf('skillEnd').map((c) => c.reason),
+    ['duration'],
+  );
+  assert.ok(
+    h.hooksOf('spGain').some((c) => c.unit === u),
+    'swift end handler attempted SP gain',
+  );
   assert.equal(u.skill.sp, 0);
   assert.equal(u.skill.charges, 0);
   assert.equal(u.skill.ready, false);
@@ -125,10 +182,11 @@ test('迅捷 / 突袭: SP gifts after end do not recharge a zero-SP deployment s
 });
 
 test('迅捷 / 不屈 proc chances: p = min(1, base + per·L) at each layer count', () => {
-  const sw = bondBb('swiftShip'), ind = bondBb('indomShip');
-  close(procChance(sw, 0), 0.20);
-  close(procChance(sw, 40), 0.20 + 0.0035 * 40);
-  close(procChance(sw, 228), 0.20 + 0.0035 * 228);
+  const sw = bondBb('swiftShip'),
+    ind = bondBb('indomShip');
+  close(procChance(sw, 0), 0.2);
+  close(procChance(sw, 40), 0.2 + 0.0035 * 40);
+  close(procChance(sw, 228), 0.2 + 0.0035 * 228);
   close(procChance(sw, 229), 1, 'swift reaches 100 % at 229');
   close(procChance(ind, 0), 0.18);
   close(procChance(ind, 50), 0.18 + 0.004 * 50);
@@ -137,12 +195,24 @@ test('迅捷 / 不屈 proc chances: p = min(1, base + per·L) at each layer coun
 });
 
 test('灵巧: aura on members + 4 neighbours (once), 8 tiles at ≥40 layers, survives death and follows relocation', () => {
-  const defs = { chess: { k_1: op('k_1', ['skillfulShip']), k_2: op('k_2', ['skillfulShip']), k_n: op('k_n', []), k_d: op('k_d', []), k_f: op('k_f', []) } };
+  const defs = {
+    chess: {
+      k_1: op('k_1', ['skillfulShip']),
+      k_2: op('k_2', ['skillfulShip']),
+      k_n: op('k_n', []),
+      k_d: op('k_d', []),
+      k_f: op('k_f', []),
+    },
+  };
   const h = makeBattle({
-    defs, bonds: { skillfulShip: bond(1, 5) },
+    defs,
+    bonds: { skillfulShip: bond(1, 5) },
     units: [
-      { chessId: 'k_1', row: 10, col: 4 }, { chessId: 'k_2', row: 10, col: 3 }, { chessId: 'k_n', row: 10, col: 5 },
-      { chessId: 'k_d', row: 11, col: 5 }, { chessId: 'k_f', row: 12, col: 9 },
+      { chessId: 'k_1', row: 10, col: 4 },
+      { chessId: 'k_2', row: 10, col: 3 },
+      { chessId: 'k_n', row: 10, col: 5 },
+      { chessId: 'k_d', row: 11, col: 5 },
+      { chessId: 'k_f', row: 12, col: 9 },
     ],
   });
   h.step(2);
@@ -166,19 +236,29 @@ test('灵巧: aura on members + 4 neighbours (once), 8 tiles at ≥40 layers, su
 
 for (const layers of [5, 40]) {
   test(`灵巧: downed sources keep one aura at ${layers} layers, update live layers and restore it on redeploy`, () => {
-    const defs = { chess: {
-      k_1: op('k_1', ['skillfulShip']), k_2: op('k_2', ['skillfulShip']),
-      k_n: op('k_n', []), k_d: op('k_d', []),
-    } };
+    const defs = {
+      chess: {
+        k_1: op('k_1', ['skillfulShip']),
+        k_2: op('k_2', ['skillfulShip']),
+        k_n: op('k_n', []),
+        k_d: op('k_d', []),
+      },
+    };
     const h = makeBattle({
-      defs, bonds: { skillfulShip: bond(1, layers) },
+      defs,
+      bonds: { skillfulShip: bond(1, layers) },
       units: [
-        { chessId: 'k_1', row: 10, col: 4 }, { chessId: 'k_2', row: 10, col: 6 },
-        { chessId: 'k_n', row: 10, col: 5 }, { chessId: 'k_d', row: 11, col: 5 },
+        { chessId: 'k_1', row: 10, col: 4 },
+        { chessId: 'k_2', row: 10, col: 6 },
+        { chessId: 'k_n', row: 10, col: 5 },
+        { chessId: 'k_d', row: 11, col: 5 },
       ],
     });
     h.step();
-    const first = h.unit('k_1'), second = h.unit('k_2'), neighbour = h.unit('k_n'), diagonal = h.unit('k_d');
+    const first = h.unit('k_1'),
+      second = h.unit('k_2'),
+      neighbour = h.unit('k_n'),
+      diagonal = h.unit('k_d');
     assert.equal(neighbour.s.aspd, 110 + layers, 'overlapping sources buff once');
     h.b.kill(first);
     assert.ok(h.b.isDown(first));
@@ -210,15 +290,23 @@ for (const layers of [5, 40]) {
 }
 
 test('灵巧: a downed source provides its aura around the body tile when it returns home after death', () => {
-  const defs = { chess: {
-    k_1: op('k_1', ['skillfulShip']), k_2: op('k_2', ['skillfulShip']),
-    k_home: op('k_home', []), k_away: op('k_away', []), k_tile: op('k_tile', []),
-  } };
+  const defs = {
+    chess: {
+      k_1: op('k_1', ['skillfulShip']),
+      k_2: op('k_2', ['skillfulShip']),
+      k_home: op('k_home', []),
+      k_away: op('k_away', []),
+      k_tile: op('k_tile', []),
+    },
+  };
   const h = makeBattle({
-    defs, bonds: { skillfulShip: bond(1, 5) },
+    defs,
+    bonds: { skillfulShip: bond(1, 5) },
     units: [
-      { chessId: 'k_1', row: 10, col: 4 }, { chessId: 'k_2', row: 12, col: 3 },
-      { chessId: 'k_home', row: 10, col: 5 }, { chessId: 'k_away', row: 10, col: 8 },
+      { chessId: 'k_1', row: 10, col: 4 },
+      { chessId: 'k_2', row: 12, col: 3 },
+      { chessId: 'k_home', row: 10, col: 5 },
+      { chessId: 'k_away', row: 10, col: 8 },
       { chessId: 'k_tile', row: 10, col: 7 },
     ],
   });
@@ -240,10 +328,14 @@ for (const reason of ['retreat', 'forcedExit', 'merchant']) {
     const h = makeBattle({
       defs: { chess: { k_1: op('k_1', ['skillfulShip']), k_n: op('k_n', []) } },
       bonds: { skillfulShip: bond(1, 5) },
-      units: [{ chessId: 'k_1', row: 10, col: 4 }, { chessId: 'k_n', row: 10, col: 5 }],
+      units: [
+        { chessId: 'k_1', row: 10, col: 4 },
+        { chessId: 'k_n', row: 10, col: 5 },
+      ],
     });
     h.step();
-    const source = h.unit('k_1'), recipient = h.unit('k_n');
+    const source = h.unit('k_1'),
+      recipient = h.unit('k_n');
     assert.equal(recipient.s.aspd, 115);
     h.b.retreat(source, { reason });
     assert.ok(h.b.isDown(source), 'a down model is not proof of being killed');
@@ -262,10 +354,14 @@ test('灵巧: unite carry-down forcedExit starts without an aura and restores it
     kind: 'unite',
     defs: { chess: { k_1: op('k_1', ['skillfulShip']), k_n: op('k_n', []) } },
     bonds: { skillfulShip: bond(1, 40) },
-    units: [{ chessId: 'k_1', row: 10, col: 4, carryState: { down: true } }, { chessId: 'k_n', row: 11, col: 5 }],
+    units: [
+      { chessId: 'k_1', row: 10, col: 4, carryState: { down: true } },
+      { chessId: 'k_n', row: 11, col: 5 },
+    ],
   });
   h.step();
-  const source = h.unit('k_1'), recipient = h.unit('k_n');
+  const source = h.unit('k_1'),
+    recipient = h.unit('k_n');
   assert.equal(source.removeReason, 'forcedExit');
   assert.ok(h.b.isDown(source));
   assert.equal(recipient.s.aspd, 100, 'forcedExit is not a kill in this battle');
@@ -276,8 +372,23 @@ test('灵巧: unite carry-down forcedExit starts without an aura and restores it
 
 test('奥术: member arts damage → target arts taken ×(1.2+0.01·L) for 3 s; tier 2 below 50% HP ×1.4', () => {
   const bb = bondBb('arcaneShip');
-  const defs = { chess: { a_m: chessRec({ id: 'a_m', bonds: ['arcaneShip'], profession: 'CASTER', skill: null, rangeGrid: [[0, 0]] }), a_x: op('a_x', []) }, enemies: DUMMY };
-  const mk = (b) => makeBattle({ defs, bonds: { arcaneShip: b }, units: [{ chessId: 'a_m', row: 12, col: 3 }, { chessId: 'a_x', row: 11, col: 3 }], enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }] });
+  const defs = {
+    chess: {
+      a_m: chessRec({ id: 'a_m', bonds: ['arcaneShip'], profession: 'CASTER', skill: null, rangeGrid: [[0, 0]] }),
+      a_x: op('a_x', []),
+    },
+    enemies: DUMMY,
+  };
+  const mk = (b) =>
+    makeBattle({
+      defs,
+      bonds: { arcaneShip: b },
+      units: [
+        { chessId: 'a_m', row: 12, col: 3 },
+        { chessId: 'a_x', row: 11, col: 3 },
+      ],
+      enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }],
+    });
   const h = mk(bond(1, 10));
   h.step(2);
   const e = h.enemy('enemy_addon_dummy');
@@ -301,7 +412,11 @@ test('奥术: member arts damage → target arts taken ×(1.2+0.01·L) for 3 s; 
   e2.hp = e2.s.maxHp * 0.3;
   h2.b.dealDamage(h2.unit('a_m'), e2, { amount: 100, type: 'arts' });
   close(e2.s.artsTakenMul, m * bb.power_weak_scale, 'low-HP multiplier (+68%+1.4%/L)');
-  close(e2.s.artsTakenMul - 1, bb.base_damage_scale_show_ex + bb.damage_scale_per_stack_show_ex * 10, 'matches the *_show keys');
+  close(
+    e2.s.artsTakenMul - 1,
+    bb.base_damage_scale_show_ex + bb.damage_scale_per_stack_show_ex * 10,
+    'matches the *_show keys',
+  );
   checkInvariants(h2.b);
 });
 
@@ -309,20 +424,41 @@ test('奥术 with two players on one field: one instance per target, the stronge
   // DESIGN §20.10: PRTS 作战机制 "同名buff的默认叠加策略buff只能表现出一个"; 巴哈姆特 12316 "共享型buff會跟對面搶 如果對面層數比你高
   // 就不需要再特別激活直接吃他的奧術buff". v2.5 kept one instance per player: ×(1.3)·×(1.7) here.
   const bb = bondBb('arcaneShip');
-  const caster = (id) => chessRec({ id, bonds: ['arcaneShip'], profession: 'CASTER', skill: null, rangeGrid: [[0, 0]] });
+  const caster = (id) =>
+    chessRec({ id, bonds: ['arcaneShip'], profession: 'CASTER', skill: null, rangeGrid: [[0, 0]] });
   const defs = { chess: { a_1: caster('a_1'), a_2: caster('a_2'), a_x: op('a_x', []) }, enemies: DUMMY };
   const h = makeBattle({
-    kind: 'boss', defs,
+    kind: 'boss',
+    defs,
     players: [
-      { playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId: 'a_1', row: 12, col: 3 }], bonds: { arcaneShip: bond(1, 10) } },
-      { playerId: 'p2', seat: 1, side: 'R', colOffset: 0, units: [{ uid: 2, kind: 'chess', chessId: 'a_2', row: 12, col: 3 }, { uid: 3, kind: 'chess', chessId: 'a_x', row: 11, col: 3 }], bonds: { arcaneShip: bond(1, 50) } },
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: [{ uid: 1, kind: 'chess', chessId: 'a_1', row: 12, col: 3 }],
+        bonds: { arcaneShip: bond(1, 10) },
+      },
+      {
+        playerId: 'p2',
+        seat: 1,
+        side: 'R',
+        colOffset: 0,
+        units: [
+          { uid: 2, kind: 'chess', chessId: 'a_2', row: 12, col: 3 },
+          { uid: 3, kind: 'chess', chessId: 'a_x', row: 11, col: 3 },
+        ],
+        bonds: { arcaneShip: bond(1, 50) },
+      },
     ],
     enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }],
   });
   h.step(2);
   const e = h.enemy('enemy_addon_dummy');
-  const u1 = h.b.allyUnits.find((u) => u.defId === 'a_1'), u2 = h.b.allyUnits.find((u) => u.defId === 'a_2');
-  const m1 = bb.base_damage_scale + bb.damage_scale_per_stack * 10, m2 = bb.base_damage_scale + bb.damage_scale_per_stack * 50;
+  const u1 = h.b.allyUnits.find((u) => u.defId === 'a_1'),
+    u2 = h.b.allyUnits.find((u) => u.defId === 'a_2');
+  const m1 = bb.base_damage_scale + bb.damage_scale_per_stack * 10,
+    m2 = bb.base_damage_scale + bb.damage_scale_per_stack * 50;
   h.b.dealDamage(u1, e, { amount: 100, type: 'arts' });
   close(e.s.artsTakenMul, m1, 'p1 alone');
   h.b.dealDamage(u2, e, { amount: 100, type: 'arts' });
@@ -348,9 +484,21 @@ test('奥术 with two players on one field: one instance per target, the stronge
 
 test('坚守: all operators HP ×(1.25+0.012·L); tier 2 redirect 40% to members, thorns + fragile, cooldown, no loops', () => {
   const bb = bondBb('steadShip');
-  const defs = { chess: { d_1: op('d_1', ['steadShip']), d_2: op('d_2', ['steadShip']), d_n: op('d_n', []) }, enemies: DUMMY };
-  const units = [{ chessId: 'd_1', row: 10, col: 3 }, { chessId: 'd_2', row: 10, col: 5 }, { chessId: 'd_n', row: 12, col: 3 }];
-  const h1 = makeBattle({ defs, units, bonds: { steadShip: bond(1, 10) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }] });
+  const defs = {
+    chess: { d_1: op('d_1', ['steadShip']), d_2: op('d_2', ['steadShip']), d_n: op('d_n', []) },
+    enemies: DUMMY,
+  };
+  const units = [
+    { chessId: 'd_1', row: 10, col: 3 },
+    { chessId: 'd_2', row: 10, col: 5 },
+    { chessId: 'd_n', row: 12, col: 3 },
+  ];
+  const h1 = makeBattle({
+    defs,
+    units,
+    bonds: { steadShip: bond(1, 10) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }],
+  });
   h1.step(2);
   const hpMul = 1 + bb.base_max_hp + bb.max_hp_per_stack * 10;
   close(h1.unit('d_n').s.maxHp, 2000 * hpMul, 'non-member HP');
@@ -358,7 +506,12 @@ test('坚守: all operators HP ×(1.25+0.012·L); tier 2 redirect 40% to members
   h1.b.dealDamage(h1.enemy('enemy_addon_dummy'), n1, { amount: 1000, type: 'true' });
   close(n1.s.maxHp - n1.hp, 1000, 'tier 1: no redirect');
 
-  const h = makeBattle({ defs, units, bonds: { steadShip: bond(2, 10, 3) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }] });
+  const h = makeBattle({
+    defs,
+    units,
+    bonds: { steadShip: bond(2, 10, 3) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }],
+  });
   h.step(2);
   const e = h.enemy('enemy_addon_dummy');
   const [d1, d2, dn] = ['d_1', 'd_2', 'd_n'].map((id) => h.unit(id));
@@ -386,22 +539,45 @@ test('坚守: all operators HP ×(1.25+0.012·L); tier 2 redirect 40% to members
 
 test('坚守 [ASSUMED post-barrier policy]: only remaining damage is shared; full absorption creates no receiver hit', () => {
   for (const shield of [75, 200]) {
-    const defs = { chess: { d_1: op('d_1', ['steadShip']), d_2: op('d_2', ['steadShip']), d_n: op('d_n', []) }, enemies: DUMMY };
-    const h = makeBattle({ defs, autoFinish: false,
-      units: [{ chessId: 'd_1', row: 10, col: 3 }, { chessId: 'd_2', row: 10, col: 5 }, { chessId: 'd_n', row: 12, col: 3 }],
-      bonds: { steadShip: bond(2, 0, 3) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }] });
+    const defs = {
+      chess: { d_1: op('d_1', ['steadShip']), d_2: op('d_2', ['steadShip']), d_n: op('d_n', []) },
+      enemies: DUMMY,
+    };
+    const h = makeBattle({
+      defs,
+      autoFinish: false,
+      units: [
+        { chessId: 'd_1', row: 10, col: 3 },
+        { chessId: 'd_2', row: 10, col: 5 },
+        { chessId: 'd_n', row: 12, col: 3 },
+      ],
+      bonds: { steadShip: bond(2, 0, 3) },
+      enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }],
+    });
     h.step();
-    const b = h.b, dn = h.unit('d_n'), receivers = [h.unit('d_1'), h.unit('d_2')], seen = [];
+    const b = h.b,
+      dn = h.unit('d_n'),
+      receivers = [h.unit('d_1'), h.unit('d_2')],
+      seen = [];
     b.addBuff(dn, { key: 'test:barrier', shield });
-    b.on('damageApplied', c => { if (receivers.includes(c.target)) seen.push(c); });
-    const before = dn.hp, memberHp = receivers.map(u => u.hp);
+    b.on('damageApplied', (c) => {
+      if (receivers.includes(c.target)) seen.push(c);
+    });
+    const before = dn.hp,
+      memberHp = receivers.map((u) => u.hp);
     const remaining = Math.max(0, 100 - shield);
-    close(b.dealDamage({ source: h.enemy('enemy_addon_dummy'), target: dn, amount: 100, type: 'true' }), remaining * 0.6);
+    close(
+      b.dealDamage({ source: h.enemy('enemy_addon_dummy'), target: dn, amount: 100, type: 'true' }),
+      remaining * 0.6,
+    );
     close(before - dn.hp, remaining * 0.6);
     for (let i = 0; i < receivers.length; i++) close(memberHp[i] - receivers[i].hp, remaining * 0.2);
     close(dn.findBuff('test:barrier')?.shield ?? 0, Math.max(0, shield - 100));
     assert.equal(seen.length, remaining > 0 ? 2 : 0);
-    for (const c of seen) { assert.equal(c.source, null); assert.equal(c.dmg.type, 'true'); }
+    for (const c of seen) {
+      assert.equal(c.source, null);
+      assert.equal(c.dmg.type, 'true');
+    }
     assert.deepEqual(b.errors, []);
     checkInvariants(b);
   }
@@ -413,33 +589,58 @@ test('坚守 thorns: 无来源 (no attacker bonus, hooks see no source) but cred
   const bb = bondBb('steadShip');
   const defs = { chess: { d_1: op('d_1', ['steadShip']), d_2: op('d_2', ['steadShip']) }, enemies: DUMMY };
   const pool = new SharedBossPool(1e6);
-  const h = makeBattle({ defs, kind: 'boss', sharedBoss: pool, units: [{ chessId: 'd_1', row: 10, col: 3 }, { chessId: 'd_2', row: 10, col: 5 }],
-    bonds: { steadShip: bond(2, 10) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9], tag: 'boss' }], hooks: ['damaged'], captureNoisy: true });
+  const h = makeBattle({
+    defs,
+    kind: 'boss',
+    sharedBoss: pool,
+    units: [
+      { chessId: 'd_1', row: 10, col: 3 },
+      { chessId: 'd_2', row: 10, col: 5 },
+    ],
+    bonds: { steadShip: bond(2, 10) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9], tag: 'boss' }],
+    hooks: ['damaged'],
+    captureNoisy: true,
+  });
   h.step(2);
-  const e = h.enemy('enemy_addon_dummy'), d1 = h.unit('d_1');
+  const e = h.enemy('enemy_addon_dummy'),
+    d1 = h.unit('d_1');
   assert.ok(e.bossPool, 'the leader drains the pool');
   h.b.addBuff(d1, { key: 'test:rage', mods: { dmgDealtMul: 2 } });
-  const p0 = pool.hp, dmg0 = d1.stats.dmg;
+  const p0 = pool.hp,
+    dmg0 = d1.stats.dmg;
   h.b.dealDamage(e, d1, { amount: 100, type: 'true' });
   const thorn = bb.base_damage_value + bb.damage_value_per_stack * 10;
-  close(p0 - pool.hp, thorn, 'thorns hit the pool, the member\'s ×2 does not apply');
+  close(p0 - pool.hp, thorn, "thorns hit the pool, the member's ×2 does not apply");
   const ev = h.hooksOf('damaged').filter((c) => c.target === e);
   assert.equal(ev.length, 1);
   assert.equal(ev[0].source, null, '无来源: hooks see no source');
   assert.equal(ev[0].credit, d1, 'credited to the member');
   close(d1.stats.dmg - dmg0, thorn, 'member stats');
-  close(h.result().perPlayer.p1.bossDamage, thorn, 'its player\'s shared-pool tally');
+  close(h.result().perPlayer.p1.bossDamage, thorn, "its player's shared-pool tally");
 });
 
 test('坚守 tier 2: the redirected 40 % is the already-scaled damage — the attacker’s damage bonus is not applied twice', () => {
-  const defs = { chess: { d_1: op('d_1', ['steadShip']), d_2: op('d_2', ['steadShip']), d_n: op('d_n', []) }, enemies: DUMMY };
-  const units = [{ chessId: 'd_1', row: 10, col: 3 }, { chessId: 'd_2', row: 10, col: 5 }, { chessId: 'd_n', row: 12, col: 3 }];
-  const h = makeBattle({ defs, units, bonds: { steadShip: bond(2, 0, 3) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }] });
+  const defs = {
+    chess: { d_1: op('d_1', ['steadShip']), d_2: op('d_2', ['steadShip']), d_n: op('d_n', []) },
+    enemies: DUMMY,
+  };
+  const units = [
+    { chessId: 'd_1', row: 10, col: 3 },
+    { chessId: 'd_2', row: 10, col: 5 },
+    { chessId: 'd_n', row: 12, col: 3 },
+  ];
+  const h = makeBattle({
+    defs,
+    units,
+    bonds: { steadShip: bond(2, 0, 3) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 9] }],
+  });
   h.step(2);
   const e = h.enemy('enemy_addon_dummy');
   h.b.addBuff(e, { key: 'test:rage', mods: { dmgDealtMul: 2 } });
   const [d1, d2, dn] = ['d_1', 'd_2', 'd_n'].map((id) => h.unit(id));
-  h.b.dealDamage(e, dn, { amount: 1000, type: 'true' });              // 2000 after the attacker's ×2
+  h.b.dealDamage(e, dn, { amount: 1000, type: 'true' }); // 2000 after the attacker's ×2
   close(dn.s.maxHp - dn.hp, 1200, 'non-member keeps 60 % of 2000');
   close(d1.s.maxHp - d1.hp, 400, 'member share: 40 % of 2000 split in two (not ×2 again)');
   close(d2.s.maxHp - d2.hp, 400);
@@ -449,7 +650,14 @@ test('坚守 tier 2: the redirected 40 % is the already-scaled damage — the at
 test('助力: all operators DEF ×(1.15+0.012·L) and redeploy time ×0.7', () => {
   const bb = bondBb('deputShip');
   const defs = { chess: { z_m: op('z_m', ['deputShip']), z_x: op('z_x', []) } };
-  const h = makeBattle({ defs, bonds: { deputShip: bond(1, 20) }, units: [{ chessId: 'z_m', row: 10, col: 3 }, { chessId: 'z_x', row: 12, col: 3 }] });
+  const h = makeBattle({
+    defs,
+    bonds: { deputShip: bond(1, 20) },
+    units: [
+      { chessId: 'z_m', row: 10, col: 3 },
+      { chessId: 'z_x', row: 12, col: 3 },
+    ],
+  });
   h.step();
   const x = h.unit('z_x');
   close(x.s.def, 200 * (1 + bb.base_def + bb.def_per_stack * 20), 'DEF');
@@ -463,8 +671,13 @@ test('突袭: idle member relocates next to a ground enemy (SP kept) with ATK/HP
   const bb = bondBb('raidShip');
   const defs = { chess: { r_m: op('r_m', ['raidShip']), r_x: op('r_x', []) }, enemies: DUMMY };
   const h = makeBattle({
-    defs, bonds: { raidShip: bond(1, 10) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
-    units: [{ chessId: 'r_m', row: 12, col: 3 }, { chessId: 'r_x', row: 11, col: 3 }],
+    defs,
+    bonds: { raidShip: bond(1, 10) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
+    units: [
+      { chessId: 'r_m', row: 12, col: 3 },
+      { chessId: 'r_x', row: 11, col: 3 },
+    ],
   });
   const u = h.unit('r_m');
   h.run(bb.no_attack_duration - 1);
@@ -481,10 +694,18 @@ test('突袭: idle member relocates next to a ground enemy (SP kept) with ATK/HP
   checkInvariants(h.b);
 
   // skill ready → immediate; 50 layers → every operator ASPD +50
-  const defs2 = { chess: { r_s: chessRec({ id: 'r_s', bonds: ['raidShip'], skill: { spCost: 10, initSp: 10 } }), r_x: op('r_x', []) }, enemies: DUMMY };
+  const defs2 = {
+    chess: { r_s: chessRec({ id: 'r_s', bonds: ['raidShip'], skill: { spCost: 10, initSp: 10 } }), r_x: op('r_x', []) },
+    enemies: DUMMY,
+  };
   const h2 = makeBattle({
-    defs: defs2, bonds: { raidShip: bond(1, bb.power_bond_stack_cnt) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
-    units: [{ chessId: 'r_s', row: 12, col: 3 }, { chessId: 'r_x', row: 11, col: 3 }],
+    defs: defs2,
+    bonds: { raidShip: bond(1, bb.power_bond_stack_cnt) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
+    units: [
+      { chessId: 'r_s', row: 12, col: 3 },
+      { chessId: 'r_x', row: 11, col: 3 },
+    ],
   });
   h2.run(0.6);
   const s = h2.unit('r_s');
@@ -495,22 +716,37 @@ test('突袭: idle member relocates next to a ground enemy (SP kept) with ATK/HP
 
 test('突袭: the jump is a redeployment — deploy fires (部署时 effects), full HP, SP kept; knocked out there, it comes back there', () => {
   const bb = bondBb('raidShip');
-  const defs = { chess: { r_m: chessRec({ id: 'r_m', bonds: ['raidShip'], skill: { spCost: 40, initSp: 0, duration: 10 } }) }, enemies: DUMMY };
+  const defs = {
+    chess: { r_m: chessRec({ id: 'r_m', bonds: ['raidShip'], skill: { spCost: 40, initSp: 0, duration: 10 } }) },
+    enemies: DUMMY,
+  };
   let spAtJump = null;
   const h = makeBattle({
-    defs, bonds: { raidShip: bond(1, 0) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }], hooks: ['deploy', 'death'],
+    defs,
+    bonds: { raidShip: bond(1, 0) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
+    hooks: ['deploy', 'death'],
     units: [{ chessId: 'r_m', row: 12, col: 3 }],
-    setup: (b) => b.on('death', (c) => { if (c.reason === 'raid') spAtJump = c.unit.skill.sp; }),
+    setup: (b) =>
+      b.on('death', (c) => {
+        if (c.reason === 'raid') spAtJump = c.unit.skill.sp;
+      }),
   });
   h.step(1);
   const u = h.unit('r_m');
   h.b.dealDamage(null, u, { amount: 500, type: 'true' });
-  assert.ok(h.runUntil(() => u.tileR !== 12 || u.tileC !== 3, bb.no_attack_duration + 1), 'jumped');
+  assert.ok(
+    h.runUntil(() => u.tileR !== 12 || u.tileC !== 3, bb.no_attack_duration + 1),
+    'jumped',
+  );
   const sp = spAtJump;
   assert.ok(sp > 5 && sp < 40, `SP ${sp} accumulated`);
   const redeploys = h.hooksOf('deploy').filter((c) => c.unit === u && !c.initial);
   assert.equal(redeploys.length, 1, 'a deploy event (部署时 traits, 突袭手雷, 卡西米尔 …)');
-  assert.ok(h.hooksOf('death').some((c) => c.unit === u && c.reason === 'raid'), 'left the field as a retreat, not a knock-out');
+  assert.ok(
+    h.hooksOf('death').some((c) => c.unit === u && c.reason === 'raid'),
+    'left the field as a retreat, not a knock-out',
+  );
   close(u.skill.sp, sp, `SP kept (${u.skill.sp} vs ${sp})`, 0.1);
   close(u.hp, u.s.maxHp, 'fresh deployment: full HP');
   close(u.s.maxHp, 2000 * (1 + bb.base_max_hp), 'raid HP bonus');
@@ -540,20 +776,36 @@ const raidJumps = (h) => h.hooksOf('deploy').filter((c) => c.unit.kind === 'op' 
 
 test('突袭 #51: no landing tile reaches the enemy → neither trigger jumps (no hopping); once one can, the jump comes at once', () => {
   const defs = {
-    chess: { r_m: op('r_m', ['raidShip']), r_s: chessRec({ id: 'r_s', bonds: ['raidShip'], skill: { spCost: 10, initSp: 10 } }) },
+    chess: {
+      r_m: op('r_m', ['raidShip']),
+      r_s: chessRec({ id: 'r_s', bonds: ['raidShip'], skill: { spCost: 10, initSp: 10 } }),
+    },
     enemies: RAID51_ENEMY,
   };
   const h = makeBattle({
-    stage: RAID51_STAGE, defs, bonds: { raidShip: bond(1, 10) }, enemies: [{ key: 'enemy_raid51', pos: [9, 9] }],
-    units: [{ chessId: 'r_m', row: 12, col: 3 }, { chessId: 'r_s', row: 11, col: 3 }], hooks: ['deploy', 'death'],
-    autoFinish: false, timeLimit: 120,
+    stage: RAID51_STAGE,
+    defs,
+    bonds: { raidShip: bond(1, 10) },
+    enemies: [{ key: 'enemy_raid51', pos: [9, 9] }],
+    units: [
+      { chessId: 'r_m', row: 12, col: 3 },
+      { chessId: 'r_s', row: 11, col: 3 },
+    ],
+    hooks: ['deploy', 'death'],
+    autoFinish: false,
+    timeLimit: 120,
   });
-  const m = h.unit('r_m'), s = h.unit('r_s');
+  const m = h.unit('r_m'),
+    s = h.unit('r_s');
   h.run(45);
   assert.equal(m.lastAttackAt, -Infinity, 'r_m idle the whole time (the 10 s trigger, four times over)');
   assert.ok(s.skill.ready, 'r_s: its skill stays ready the whole time (the 技能就绪 trigger)');
   assert.deepEqual(raidJumps(h), [], 'no jump: no landing tile has the enemy in range');
-  assert.deepEqual(h.hooksOf('death').filter((c) => c.reason === 'raid'), [], 'no 突袭 retreat');
+  assert.deepEqual(
+    h.hooksOf('death').filter((c) => c.reason === 'raid'),
+    [],
+    'no 突袭 retreat',
+  );
   assert.deepEqual([m.tileR, m.tileC, s.tileR, s.tileC], [12, 3, 11, 3], 'both stay where they are');
   // a ground enemy that can be reached: both jump at the next poll (the idle time kept counting) and land with it in range
   const t0 = h.b.time;
@@ -572,15 +824,30 @@ test('突袭 #51: the most advanced enemy out of reach → the jump goes to the 
   const defs = { chess: { r_m: op('r_m', ['raidShip']) }, enemies: RAID51_ENEMY };
   const idle = bondBb('raidShip').no_attack_duration;
   const h = makeBattle({
-    stage: RAID51_STAGE, defs, bonds: { raidShip: bond(1, 10) }, hooks: ['deploy', 'death'], autoFinish: false, timeLimit: 120,
-    enemies: [{ key: 'enemy_raid51', pos: [9, 9] }, { key: 'enemy_raid51', pos: [12, 9] }], units: [{ chessId: 'r_m', row: 12, col: 3 }],
+    stage: RAID51_STAGE,
+    defs,
+    bonds: { raidShip: bond(1, 10) },
+    hooks: ['deploy', 'death'],
+    autoFinish: false,
+    timeLimit: 120,
+    enemies: [
+      { key: 'enemy_raid51', pos: [9, 9] },
+      { key: 'enemy_raid51', pos: [12, 9] },
+    ],
+    units: [{ chessId: 'r_m', row: 12, col: 3 }],
   });
   h.step();
   const [e1, e2] = h.enemies();
   assert.deepEqual([e1.y, e1.x, e2.y, e2.x], [9, 9, 12, 9]);
-  assert.ok(h.b.remainingDistance(e1) < h.b.remainingDistance(e2), 'the one out of reach is the more advanced (first candidate)');
+  assert.ok(
+    h.b.remainingDistance(e1) < h.b.remainingDistance(e2),
+    'the one out of reach is the more advanced (first candidate)',
+  );
   const u = h.unit('r_m');
-  assert.ok(h.runUntil(() => raidJumps(h).length > 0, idle + 1), 'jumped after the idle time');
+  assert.ok(
+    h.runUntil(() => raidJumps(h).length > 0, idle + 1),
+    'jumped after the idle time',
+  );
   const t1 = h.b.time;
   assert.ok(inRange(u, e2) && !inRange(u, e1), `landed on ${u.tileR},${u.tileC} with the second enemy in range`);
   h.run(5);
@@ -591,7 +858,10 @@ test('突袭 #51: the most advanced enemy out of reach → the jump goes to the 
   const last = u.lastAttackAt;
   const e3 = h.spawn('enemy_raid51', { pos: [10, 5] });
   assert.ok(!inRange(u, e3));
-  assert.ok(h.runUntil(() => raidJumps(h).length === 2, idle + 1), 'jumped again');
+  assert.ok(
+    h.runUntil(() => raidJumps(h).length === 2, idle + 1),
+    'jumped again',
+  );
   const dt = h.b.time - last;
   assert.ok(dt >= idle - 1e-6 && dt <= idle + 0.25 + 1e-6, `${dt.toFixed(2)} s after its last attack`);
   assert.ok(inRange(u, e3), 'the new enemy in range');
@@ -605,14 +875,27 @@ test('突袭 #51: the most advanced enemy out of reach → the jump goes to the 
 test('突袭 #49: a passive skill that is on, or a deploy-timed skill while it runs (#109), counts as 技能就绪 — 缄默德克萨斯 jumps within a few seconds, then stays while her enemy is in range', () => {
   const tex = 'chess_char_4_16_a';
   const h = makeBattle({
-    defs: { enemies: DUMMY }, bonds: { raidShip: bond(1, 10) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
-    units: [{ chessId: tex, row: 12, col: 3 }], hooks: ['deploy', 'death'], autoFinish: false, timeLimit: 60,
+    defs: { enemies: DUMMY },
+    bonds: { raidShip: bond(1, 10) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
+    units: [{ chessId: tex, row: 12, col: 3 }],
+    hooks: ['deploy', 'death'],
+    autoFinish: false,
+    timeLimit: 60,
   });
   h.step();
-  const u = h.unit(tex), e = h.enemy('enemy_addon_dummy');
-  assert.deepEqual([u.skill.kind, !!u.skill.spec.activateOnDeploy, u.skill.ready, u.skill.active], ['duration', true, false, true], 'her deploy-timed skill (#109): on, and the global `ready` false');
+  const u = h.unit(tex),
+    e = h.enemy('enemy_addon_dummy');
+  assert.deepEqual(
+    [u.skill.kind, !!u.skill.spec.activateOnDeploy, u.skill.ready, u.skill.active],
+    ['duration', true, false, true],
+    'her deploy-timed skill (#109): on, and the global `ready` false',
+  );
   assert.ok(!inRange(u, e), 'nothing in her range');
-  assert.ok(h.runUntil(() => raidJumps(h).length > 0, 3), 'jumped within 3 s (no 10 s idle wait)');
+  assert.ok(
+    h.runUntil(() => raidJumps(h).length > 0, 3),
+    'jumped within 3 s (no 10 s idle wait)',
+  );
   assert.ok(h.b.time < bondBb('raidShip').no_attack_duration - 5, `at ${h.b.time.toFixed(2)} s`);
   assert.ok(inRange(u, e), `landed (${u.tileR},${u.tileC}) with the enemy in range`);
   h.run(8);
@@ -624,8 +907,13 @@ test('突袭 #49 with #109: a deploy-timed skill counts only while its window ru
   const tex = 'chess_char_4_16_a';
   const idle = bondBb('raidShip').no_attack_duration;
   const h = makeBattle({
-    defs: { enemies: DUMMY }, bonds: { raidShip: bond(1, 10) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
-    units: [{ chessId: tex, row: 12, col: 3 }], hooks: ['deploy', 'death'], autoFinish: false, timeLimit: 60,
+    defs: { enemies: DUMMY },
+    bonds: { raidShip: bond(1, 10) },
+    enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }],
+    units: [{ chessId: tex, row: 12, col: 3 }],
+    hooks: ['deploy', 'death'],
+    autoFinish: false,
+    timeLimit: 60,
   });
   h.step();
   const u = h.unit(tex);
@@ -633,7 +921,10 @@ test('突袭 #49 with #109: a deploy-timed skill counts only while its window ru
   assert.deepEqual([u.skill.active, u.skill.ready], [false, false], 'ended: no charge until the next deployment');
   h.run(3);
   assert.equal(raidJumps(h).length, 0, 'no 技能就绪 jump once the window has ended');
-  assert.ok(h.runUntil(() => raidJumps(h).length > 0, idle + 1), 'the idle trigger');
+  assert.ok(
+    h.runUntil(() => raidJumps(h).length > 0, idle + 1),
+    'the idle trigger',
+  );
   assert.ok(h.b.time >= idle - 1e-6, `at ${h.b.time.toFixed(2)} s`);
   assert.ok(u.skill.active, 'the landing is a new deployment: a new window');
   checkInvariants(h.b);
@@ -644,25 +935,49 @@ test('突袭 #49: non-passive members unchanged — a charged skill jumps at onc
   const defs = {
     chess: {
       r_s: chessRec({ id: 'r_s', bonds: ['raidShip'], skill: { spCost: 10, initSp: 10 } }),
-      r_u: chessRec({ id: 'r_u', bonds: ['raidShip'], skill: { spCost: 100, initSp: 0, spType: 'INCREASE_WHEN_ATTACK' } }),
-      r_p: chessRec({ id: 'r_p', bonds: ['raidShip'], skill: { skillType: 'PASSIVE', spCost: 0, duration: -1, spType: 8 } }),
+      r_u: chessRec({
+        id: 'r_u',
+        bonds: ['raidShip'],
+        skill: { spCost: 100, initSp: 0, spType: 'INCREASE_WHEN_ATTACK' },
+      }),
+      r_p: chessRec({
+        id: 'r_p',
+        bonds: ['raidShip'],
+        skill: { skillType: 'PASSIVE', spCost: 0, duration: -1, spType: 8 },
+      }),
     },
     enemies: DUMMY,
   };
   const h = makeBattle({
-    defs, bonds: { raidShip: bond(1, 10, 3) }, enemies: [{ key: 'enemy_addon_dummy', pos: [9, 8] }, { key: 'enemy_addon_dummy', pos: [12, 9] }],
-    units: [{ chessId: 'r_s', row: 12, col: 3 }, { chessId: 'r_u', row: 11, col: 3 }, { chessId: 'r_p', row: 10, col: 3 }], hooks: ['deploy', 'death'],
-    autoFinish: false, timeLimit: 60,
+    defs,
+    bonds: { raidShip: bond(1, 10, 3) },
+    enemies: [
+      { key: 'enemy_addon_dummy', pos: [9, 8] },
+      { key: 'enemy_addon_dummy', pos: [12, 9] },
+    ],
+    units: [
+      { chessId: 'r_s', row: 12, col: 3 },
+      { chessId: 'r_u', row: 11, col: 3 },
+      { chessId: 'r_p', row: 10, col: 3 },
+    ],
+    hooks: ['deploy', 'death'],
+    autoFinish: false,
+    timeLimit: 60,
   });
   h.step();
-  const s = h.unit('r_s'), un = h.unit('r_u'), p = h.unit('r_p');
+  const s = h.unit('r_s'),
+    un = h.unit('r_u'),
+    p = h.unit('r_p');
   assert.deepEqual([s.skill.ready, un.skill.ready, p.skill.kind, p.skill.ready], [true, false, 'passive', false]);
   h.run(1);
   const jumped = (u) => raidJumps(h).filter((c) => c.unit === u);
   assert.equal(jumped(s).length, 1, 'charged: at once');
   assert.equal(jumped(p).length, 1, 'passive: at once');
   assert.equal(jumped(un).length, 0, 'uncharged: not yet');
-  assert.ok(h.runUntil(() => jumped(un).length > 0, idle + 1), 'uncharged: after the idle time');
+  assert.ok(
+    h.runUntil(() => jumped(un).length > 0, idle + 1),
+    'uncharged: after the idle time',
+  );
   assert.ok(h.b.time >= idle - 1e-6, `at ${h.b.time.toFixed(2)} s`);
   checkInvariants(h.b);
 });
@@ -671,10 +986,14 @@ test('不屈: knocked-out 地面干员 (melee position) redeploys (p=1 at high L
   const bb = bondBb('indomShip');
   const sk = { spCost: 50, initSp: 0 };
   const defs = { chess: { i_g: op('i_g', ['indomShip']), i_o: chessRec({ id: 'i_o', bonds: [], skill: sk }) } };
-  const units = [{ chessId: 'i_g', row: 10, col: 4 }, { chessId: 'i_o', row: 12, col: 6 }];
+  const units = [
+    { chessId: 'i_g', row: 10, col: 4 },
+    { chessId: 'i_o', row: 12, col: 6 },
+  ];
   const h = makeBattle({ defs, units, bonds: { indomShip: bond(2, 300, 3) } });
   h.step(2);
-  const g = h.unit('i_g'), o = h.unit('i_o');
+  const g = h.unit('i_g'),
+    o = h.unit('i_o');
   assert.equal(g.ground, true);
   const sp0 = o.skill.sp;
   h.b.dealDamage(null, g, { amount: 1e9, type: 'true' });
@@ -690,7 +1009,8 @@ test('不屈: knocked-out 地面干员 (melee position) redeploys (p=1 at high L
 
   const t1 = makeBattle({ defs, units, bonds: { indomShip: bond(1, 300) } });
   t1.step(2);
-  const o1 = t1.unit('i_o'), s1 = o1.skill.sp;
+  const o1 = t1.unit('i_o'),
+    s1 = o1.skill.sp;
   t1.b.dealDamage(null, t1.unit('i_g'), { amount: 1e9, type: 'true' });
   assert.ok(t1.unit('i_g').alive);
   close(o1.skill.sp, s1, 'tier 1: no SP');
@@ -704,9 +1024,17 @@ test('不屈: knocked-out 地面干员 (melee position) redeploys (p=1 at high L
   hi.b.dealDamage(null, hg, { amount: 1e9, type: 'true' });
   assert.ok(hg.alive && hg.deployed, 'a melee operator on a 高台 is a 地面干员');
   const rd = { chess: { i_r: ranged('i_r', ['indomShip']), i_o: chessRec({ id: 'i_o', bonds: [], skill: sk }) } };
-  const lo = makeBattle({ defs: rd, units: [{ chessId: 'i_r', row: 10, col: 4 }, { chessId: 'i_o', row: 12, col: 6 }], bonds: { indomShip: bond(2, 300, 3) } });
+  const lo = makeBattle({
+    defs: rd,
+    units: [
+      { chessId: 'i_r', row: 10, col: 4 },
+      { chessId: 'i_o', row: 12, col: 6 },
+    ],
+    bonds: { indomShip: bond(2, 300, 3) },
+  });
   lo.step(2);
-  const lr = lo.unit('i_r'), lsp = lo.unit('i_o').skill.sp;
+  const lr = lo.unit('i_r'),
+    lsp = lo.unit('i_o').skill.sp;
   assert.equal(lr.ground, true, 'a melee (ground) tile');
   lo.b.dealDamage(null, lr, { amount: 1e9, type: 'true' });
   assert.equal(lr.alive, false, 'a ranged operator on a melee tile is not a 地面干员');
@@ -715,8 +1043,18 @@ test('不屈: knocked-out 地面干员 (melee position) redeploys (p=1 at high L
 
 test('协防干员: all operators take ×0.8 phys/arts; members deal ×1.2 (elite ×1.4)', () => {
   const bb = bondBb('emptyShip');
-  const defs = { chess: { c_n: op('c_n', ['emptyShip']), c_e_b: op('c_e_b', ['emptyShip'], { golden: true }), c_x: op('c_x', []) } };
-  const h = makeBattle({ defs, bonds: { emptyShip: bond(1) }, units: [{ chessId: 'c_n', row: 10, col: 3 }, { chessId: 'c_e_b', row: 11, col: 3 }, { chessId: 'c_x', row: 12, col: 3 }] });
+  const defs = {
+    chess: { c_n: op('c_n', ['emptyShip']), c_e_b: op('c_e_b', ['emptyShip'], { golden: true }), c_x: op('c_x', []) },
+  };
+  const h = makeBattle({
+    defs,
+    bonds: { emptyShip: bond(1) },
+    units: [
+      { chessId: 'c_n', row: 10, col: 3 },
+      { chessId: 'c_e_b', row: 11, col: 3 },
+      { chessId: 'c_x', row: 12, col: 3 },
+    ],
+  });
   h.step();
   for (const id of ['c_n', 'c_e_b', 'c_x']) {
     close(h.unit(id).s.physTakenMul, 1 - bb.damage_resistance, `${id} phys`);
@@ -730,8 +1068,17 @@ test('协防干员: all operators take ×0.8 phys/arts; members deal ×1.2 (elit
 
 test('独行: the lone member ATK/HP ×1.6 and +15 SP on every deploy', () => {
   const bb = bondBb('soloShip');
-  const defs = { chess: { o_m: chessRec({ id: 'o_m', bonds: ['soloShip'], skill: { spCost: 40, initSp: 0 } }), o_x: op('o_x', []) } };
-  const h = makeBattle({ defs, bonds: { soloShip: bond(1, 0, 1) }, units: [{ chessId: 'o_m', row: 10, col: 3 }, { chessId: 'o_x', row: 12, col: 3 }] });
+  const defs = {
+    chess: { o_m: chessRec({ id: 'o_m', bonds: ['soloShip'], skill: { spCost: 40, initSp: 0 } }), o_x: op('o_x', []) },
+  };
+  const h = makeBattle({
+    defs,
+    bonds: { soloShip: bond(1, 0, 1) },
+    units: [
+      { chessId: 'o_m', row: 10, col: 3 },
+      { chessId: 'o_x', row: 12, col: 3 },
+    ],
+  });
   h.step();
   const u = h.unit('o_m');
   close(u.s.atk, 500 * (1 + bb.atk));
@@ -746,11 +1093,16 @@ test('独行: the lone member ATK/HP ×1.6 and +15 SP on every deploy', () => {
 
 test('绝技: 2 elites → elite ATK ×1.3; 5 elites → elite SP cost ×0.7 (floored); normal chess untouched', () => {
   const bb = bondBb('suntShip');
-  const defs = { chess: {
-    j_e_b: chessRec({ id: 'j_e_b', golden: true, skill: { spCost: 10 } }),
-    j_n: chessRec({ id: 'j_n', skill: { spCost: 10 } }),
-  } };
-  const units = [{ chessId: 'j_e_b', row: 10, col: 3 }, { chessId: 'j_n', row: 12, col: 3 }];
+  const defs = {
+    chess: {
+      j_e_b: chessRec({ id: 'j_e_b', golden: true, skill: { spCost: 10 } }),
+      j_n: chessRec({ id: 'j_n', skill: { spCost: 10 } }),
+    },
+  };
+  const units = [
+    { chessId: 'j_e_b', row: 10, col: 3 },
+    { chessId: 'j_n', row: 12, col: 3 },
+  ];
   const h1 = makeBattle({ defs, units, bonds: { suntShip: bond(1, 0, 2) } });
   h1.step();
   close(h1.unit('j_e_b').s.atk, 500 * (1 + bb.power_atk));
@@ -764,10 +1116,29 @@ test('绝技: 2 elites → elite ATK ×1.3; 5 elites → elite SP cost ×0.7 (fl
 });
 
 test('inactive add-on bonds do nothing', () => {
-  const ids = ['preciShip', 'swiftShip', 'skillfulShip', 'arcaneShip', 'steadShip', 'deputShip', 'raidShip', 'indomShip', 'emptyShip', 'soloShip', 'suntShip'];
+  const ids = [
+    'preciShip',
+    'swiftShip',
+    'skillfulShip',
+    'arcaneShip',
+    'steadShip',
+    'deputShip',
+    'raidShip',
+    'indomShip',
+    'emptyShip',
+    'soloShip',
+    'suntShip',
+  ];
   const bonds = Object.fromEntries(ids.map((id) => [id, { count: 1, active: false, tier: 0, layers: 500 }]));
   const defs = { chess: { n_1_b: op('n_1_b', ids, { golden: true }), n_2: ranged('n_2', ids) } };
-  const h = makeBattle({ defs, bonds, units: [{ chessId: 'n_1_b', row: 10, col: 3 }, { chessId: 'n_2', row: 10, col: 4 }] });
+  const h = makeBattle({
+    defs,
+    bonds,
+    units: [
+      { chessId: 'n_1_b', row: 10, col: 3 },
+      { chessId: 'n_2', row: 10, col: 4 },
+    ],
+  });
   h.step(3);
   for (const u of h.allies()) assert.ok(!hasBondBuff(u), `${u.defId} has no bond buff`);
   close(h.unit('n_1_b').s.atk, 500);
@@ -777,14 +1148,30 @@ test('inactive add-on bonds do nothing', () => {
 test('two players on one field: bonds only buff their owner', () => {
   const defs = { chess: { w_1: op('w_1', ['steadShip']), w_2: op('w_2', []) } };
   const h = makeBattle({
-    kind: 'boss', defs,
+    kind: 'boss',
+    defs,
     players: [
-      { playerId: 'p1', seat: 0, side: 'L', colOffset: 0, units: [{ uid: 1, kind: 'chess', chessId: 'w_1', row: 10, col: 4 }], bonds: { steadShip: bond(1, 10), deputShip: bond(1, 0) } },
-      { playerId: 'p2', seat: 1, side: 'R', colOffset: 0, units: [{ uid: 2, kind: 'chess', chessId: 'w_2', row: 10, col: 4 }], bonds: {} },
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: [{ uid: 1, kind: 'chess', chessId: 'w_1', row: 10, col: 4 }],
+        bonds: { steadShip: bond(1, 10), deputShip: bond(1, 0) },
+      },
+      {
+        playerId: 'p2',
+        seat: 1,
+        side: 'R',
+        colOffset: 0,
+        units: [{ uid: 2, kind: 'chess', chessId: 'w_2', row: 10, col: 4 }],
+        bonds: {},
+      },
     ],
   });
   h.step(2);
-  const a = h.b.allyUnits.find((u) => u.ownerId === 'p1'), b = h.b.allyUnits.find((u) => u.ownerId === 'p2');
+  const a = h.b.allyUnits.find((u) => u.ownerId === 'p1'),
+    b = h.b.allyUnits.find((u) => u.ownerId === 'p2');
   assert.ok(a.s.maxHp > 2000 && a.s.def > 200, 'owner buffed');
   close(b.s.maxHp, 2000, 'partner HP untouched');
   close(b.s.def, 200, 'partner DEF untouched');
@@ -817,7 +1204,11 @@ test('registry: the add-on meta handlers are registered by the real content', ()
   const reg = createRegistry();
   for (const id of ['deputShip', 'visiShip', 'miraShip', 'victoriaShip']) assert.ok(reg.has(`bond:${id}`), id);
   assert.ok(reg.has('global:bondaddon_prepend'), 'prep-end marker for pending payouts');
-  assert.equal(reg.warnings.filter((w) => w.startsWith('bond:') || w.startsWith('global:bondaddon')).length, 0, 'no misspelt hooks');
+  assert.equal(
+    reg.warnings.filter((w) => w.startsWith('bond:') || w.startsWith('global:bondaddon')).length,
+    0,
+    'no misspelt hooks',
+  );
 });
 
 test('助力 meta: prep end → every active bond +2, +4 with 3 助力 (distinct name or elite state)', () => {
@@ -885,7 +1276,8 @@ test('远见 meta: a milestone crossed after the prep phase ended (助力 +2 at 
   assert.ok(ps.bonds.deputShip.active && ps.bonds.visiShip.active);
   ps.layers.visiShip = 8;
   ps.recompute();
-  const f0 = ps.funds, p0 = ps.pendingFunds;
+  const f0 = ps.funds,
+    p0 = ps.pendingFunds;
   m.dispatch(ps, 'onPrepEnd', { round: m.round });
   assert.equal(ps.layers.visiShip, 10, '助力 +2');
   assert.equal(ps.funds, f0, 'not paid into funds that are wiped right after');
@@ -894,17 +1286,21 @@ test('远见 meta: a milestone crossed after the prep phase ended (助力 +2 at 
   m.dispose();
 });
 
-test('远见 meta: 「购买价格永久-1资金」 has no floor but 0 — a price of 1 becomes 0 (owner\'s decision 2026-10-04)', () => {
+test("远见 meta: 「购买价格永久-1资金」 has no floor but 0 — a price of 1 becomes 0 (owner's decision 2026-10-04)", () => {
   const { m, ps } = metaMatch(addonRegistry(), 94);
-  ps.counters['bondaddon:visi:disc'] = 2;                 // 150 layers reached: every chess −1
+  ps.counters['bondaddon:visi:disc'] = 2; // 150 layers reached: every chess −1
   const at = (basePrice) => ps.priceOf({ kind: 'chess', id: 'chess_char_1_09_a', basePrice });
   assert.equal(at(3), 2);
   assert.equal(at(2), 1);
   assert.equal(at(1), 0, 'a price of 1 (至简 / 休露丝) becomes 0');
   assert.equal(at(0), 0, 'never negative');
-  ps.counters['bondaddon:visi:disc'] = 1;                 // 80: 远见 chess only
+  ps.counters['bondaddon:visi:disc'] = 1; // 80: 远见 chess only
   assert.equal(ps.priceOf({ kind: 'chess', id: 'chess_char_2_02_a', basePrice: 2 }), 1);
-  assert.equal(ps.priceOf({ kind: 'chess', id: 'chess_char_2_02_a', basePrice: 1 }), 0, '80: a 远见 operator at 1 → 0 too');
+  assert.equal(
+    ps.priceOf({ kind: 'chess', id: 'chess_char_2_02_a', basePrice: 1 }),
+    0,
+    '80: a 远见 operator at 1 → 0 too',
+  );
   assert.equal(at(2), 2, 'non-远见 chess unchanged at 80');
   assert.equal(at(1), 1);
   m.dispose();
@@ -964,7 +1360,11 @@ test('奇迹 meta: refresh → next refresh free (p=1 at 300 layers), +20 funds 
 test('投资人 meta: 获得时 garrisons run ×2 while active, ×3 at ≥100 layers (dispatcher)', () => {
   const reg = createRegistry({ content: false });
   let calls = 0;
-  reg.garrison('SERVER_ADD_BOND_CHESS_ALL', { run: () => { calls++; } }); // 深靛 <获得时>
+  reg.garrison('SERVER_ADD_BOND_CHESS_ALL', {
+    run: () => {
+      calls++;
+    },
+  }); // 深靛 <获得时>
   const { m, ps } = metaMatch(reg);
   give(m, ps, 'chess_char_2_19_a', 'hand'); // 锡人
   give(m, ps, 'chess_char_3_04_a', 'hand'); // 琳琅诗怀雅

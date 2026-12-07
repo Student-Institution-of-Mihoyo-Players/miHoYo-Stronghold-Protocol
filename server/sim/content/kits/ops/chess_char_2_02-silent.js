@@ -25,26 +25,54 @@ export default {
     const tb = traitBb(chess);
     return {
       skill: {
-        kind: 'instant', heal: true,
+        kind: 'instant',
+        heal: true,
         trigger: { rule: 'SP_FULL' },
-        onStart({ battle, unit }) { releaseSkillSummon(battle, unit, tokId, { cap: cnt }); },
+        onStart({ battle, unit }) {
+          releaseSkillSummon(battle, unit, tokId, { cap: cnt });
+        },
       },
       install(battle, unit) {
         if (unit.def?.skill?.id !== 'skchr_silent_2') return;
         // 阻回 while the stock is full (refreshed every tick; gone a tick after a drone takes the field)
-        battle.on('tick', () => {
-          if (!unit.alive || !unit.deployed || !((unit.mem.summonStock?.[tokId] ?? 0) >= cnt)) return;
-          battle.addBuff(unit, { key: 'silent:stockFull', duration: 2 * battle.dt, refresh: 'extend', flags: { noSp: true } });
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            if (!unit.alive || !unit.deployed || !((unit.mem.summonStock?.[tokId] ?? 0) >= cnt)) return;
+            battle.addBuff(unit, {
+              key: 'silent:stockFull',
+              duration: 2 * battle.dt,
+              refresh: 'extend',
+              flags: { noSp: true },
+            });
+          },
+          { owner: unit },
+        );
       },
       skills: { 'skcom_heal_up[3]': { kind: 'duration', heal: true, mods: { atkPct: num(bb.atk) } } },
-      talents: [{ install(battle, unit) {
-        const v = num(t.attack_speed);
-        if (v) installAura(battle, unit, { key: 'talent:silent', value: v, select: (a) => a.kind === 'op' && a.def.profession === 'MEDIC', mods: { aspd: v } });
-        if (num(tb.heal_scale, 1) !== 1) {
-          battle.on('heal', (ctx) => { if (ctx.source === unit && ctx.target.ground) ctx.amount *= num(tb.heal_scale, 1); }, { owner: unit });
-        }
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            const v = num(t.attack_speed);
+            if (v)
+              installAura(battle, unit, {
+                key: 'talent:silent',
+                value: v,
+                select: (a) => a.kind === 'op' && a.def.profession === 'MEDIC',
+                mods: { aspd: v },
+              });
+            if (num(tb.heal_scale, 1) !== 1) {
+              battle.on(
+                'heal',
+                (ctx) => {
+                  if (ctx.source === unit && ctx.target.ground) ctx.amount *= num(tb.heal_scale, 1);
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
+      ],
     };
   },
 };

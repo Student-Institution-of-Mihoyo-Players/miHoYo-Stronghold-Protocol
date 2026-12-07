@@ -63,8 +63,32 @@ const S1 = 'skcom_atk_up[3]';
 const S2 = 'skchr_thorns_2';
 const S3 = 'skchr_thorns_3';
 /** The skill ranges when a record carries none (data: 3-1, 3-3). */
-const R3_1 = Object.freeze([[1, 0], [1, 1], [1, 2], [0, 0], [0, 1], [0, 2], [0, 3], [-1, 0], [-1, 1], [-1, 2]]);
-const R3_3 = Object.freeze([[1, 0], [1, 1], [1, 2], [1, 3], [0, 0], [0, 1], [0, 2], [0, 3], [-1, 0], [-1, 1], [-1, 2], [-1, 3]]);
+const R3_1 = Object.freeze([
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+]);
+const R3_3 = Object.freeze([
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [1, 3],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-1, 3],
+]);
 /** skchr_thorns_2 Thorn `_preDelay`: the spikes land this long after the hit that set them off. */
 const SPIKE_DELAY = 0.5;
 /** thorns_t_1 triggerInterval: a poison tick every second. */
@@ -75,7 +99,10 @@ const REGEN_KEY = 'talent:thorns:tide';
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** An enemy whose 攻击方式 includes 远程 (PRTS "图鉴中【攻击方式】包含远程的敌人"; data applyWay). */
-const attacksRanged = (e) => { const w = String(e?.def?.applyWay ?? '').toUpperCase(); return w === 'RANGED' || w === 'ALL'; };
+const attacksRanged = (e) => {
+  const w = String(e?.def?.applyWay ?? '').toUpperCase();
+  return w === 'RANGED' || w === 'ALL';
+};
 /**
  * thorns_s_2 filters the explicit NORMAL class and enemy source, without filtering the HP-damage type.
  * Descriptive dot/addition/splash flags do not override that class; gauges and HP loss omit injury dispatch.
@@ -87,16 +114,20 @@ function normalHitFromEnemy(c) {
 
 export default {
   char_293_thorns: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const grid2 = skillRec(chess, S2)?.rangeGrid ?? R3_1, grid3 = skillRec(chess, S3)?.rangeGrid ?? R3_3;
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const grid2 = skillRec(chess, S2)?.rangeGrid ?? R3_1,
+      grid3 = skillRec(chess, S3)?.rangeGrid ?? R3_3;
     const rangedScale = num(tb.atk_scale, 0.8);
-    const loreX = num(tb.atk_scale_m);                 // LOR-X: arts addition
-    const loreD = num(tb.ep_damage_ratio);             // LOR-Δ: 神经损伤 rider
-    const maxCnt = Math.max(1, Math.floor(num(t0.max_cnt, 1)));   // LOR-X stage 2+: 可叠加
-    const breakMul = num(t0.ep_break_multi);           // LOR-Δ stage 2+: ×multi 元素伤害 in a 神经 burst
-    const spikesPoison = !(breakMul > 0);              // LOR-Δ stage 2+: only normal attacks poison
+    const loreX = num(tb.atk_scale_m); // LOR-X: arts addition
+    const loreD = num(tb.ep_damage_ratio); // LOR-Δ: 神经损伤 rider
+    const maxCnt = Math.max(1, Math.floor(num(t0.max_cnt, 1))); // LOR-X stage 2+: 可叠加
+    const breakMul = num(t0.ep_break_multi); // LOR-Δ stage 2+: ×multi 元素伤害 in a 神经 burst
+    const spikesPoison = !(breakMul > 0); // LOR-Δ stage 2+: only normal attacks poison
 
     /** T1 神经腐蚀: poison `e` (one per 棘刺; a new hit refreshes it, LOR-X stage 2+ adds a layer). */
     const poison = (battle, unit, e) => {
@@ -108,15 +139,32 @@ export default {
       const key = breakMul > 0 ? 'thorns:poison' : `thorns:poison:${unit.id}`;
       const old = e.findBuff(key);
       const b = battle.addBuff(e, {
-        key, duration: dur, refresh: 'extend', interval: POISON_IV, source: unit, tags: ['dot', 'talent'],
+        key,
+        duration: dur,
+        refresh: 'extend',
+        interval: POISON_IV,
+        source: unit,
+        tags: ['dot', 'talent'],
         data: { base, cnt: 1 },
         onTick({ battle: bt, unit: tgt, buff }) {
           if (!tgt.alive || !hasHp(tgt)) return;
           let amount = buff.data.base * (maxCnt > 1 ? buff.data.cnt : 1);
           let type = 'arts';
-          if (breakMul > 0 && tgt.findBuff('neuralBurst')) { amount *= breakMul; type = 'elemental'; }
-          bt.dealDamage({ source: unit, target: tgt, amount, type, element: type === 'elemental' ? 'neural' : undefined,
-            attackType: 'BUFF', applyWay: 'NONE', calculation: 'precomputed', tags: ['talent', 'dot', 'thorns:poison'] });
+          if (breakMul > 0 && tgt.findBuff('neuralBurst')) {
+            amount *= breakMul;
+            type = 'elemental';
+          }
+          bt.dealDamage({
+            source: unit,
+            target: tgt,
+            amount,
+            type,
+            element: type === 'elemental' ? 'neural' : undefined,
+            attackType: 'BUFF',
+            applyWay: 'NONE',
+            calculation: 'precomputed',
+            tags: ['talent', 'dot', 'thorns:poison'],
+          });
         },
       });
       if (old && b === old && maxCnt > 1) old.data.cnt = Math.min(maxCnt, num(old.data.cnt, 1) + 1);
@@ -128,38 +176,64 @@ export default {
         [S2]: {
           kind: 'duration',
           mods: { atkPct: num(b2.atk), defPct: num(b2.def) },
-          attack: { noAttack: true },     // 停止攻击
+          attack: { noAttack: true }, // 停止攻击
           onStart({ battle, unit }) {
-            const cd = num(b2.cooldown, 0.8), n = Math.max(1, Math.floor(num(b2.max_target, 4)));
+            const cd = num(b2.cooldown, 0.8),
+              n = Math.max(1, Math.floor(num(b2.max_target, 4)));
             // [ASSUMED] Literal-zero requests retain the simulator's shared injury dispatch policy.
-            battle.addBuff(unit, { key: 'skill:thorns:spikes',
+            battle.addBuff(unit, {
+              key: 'skill:thorns:spikes',
               observeInjury(c) {
                 const sk = unit.skill;
-                if (c.target !== unit || !sk || !sk.active || !up(unit) || !unit.canAct || !normalHitFromEnemy(c)) return;
+                if (c.target !== unit || !sk || !sk.active || !up(unit) || !unit.canAct || !normalHitFromEnemy(c))
+                  return;
                 if (battle.time < unit.mem.thornsSpikeAt + cd - 1e-9) return;
                 unit.mem.thornsSpikeAt = battle.time;
-                const seq = unit.deploySeq, act = sk.activations;
-                battle.after(SPIKE_DELAY, () => {
-                  if (!up(unit) || unit.deploySeq !== seq || !unit.canAct || !unit.skill?.active || unit.skill.activations !== act) return;
-                  const list = battle.enemiesInKeys(absoluteRangeKeys(grid2, unit.tileR, unit.tileC, unit.dir, 0), unit, AIR);
-                  sortEnemyTargets(battle, unit, list, null);
-                  const targets = list.slice(0, n);
-                  if (!targets.length) return;
-                  battle.fx('thorns', { x: unit.x, y: unit.y, id: unit.id, n: targets.length });
-                  for (const e of targets) {
-                    if (!e.alive) continue;
-                    battle.dealDamage(unit, e, { amount: unit.s.atk * rangedScale * unit.s.atkScaleMul, type: 'phys', isSkill: true, tags: ['skill', 'thorns:spike'] });
-                  }
-                }, { owner: unit });
+                const seq = unit.deploySeq,
+                  act = sk.activations;
+                battle.after(
+                  SPIKE_DELAY,
+                  () => {
+                    if (
+                      !up(unit) ||
+                      unit.deploySeq !== seq ||
+                      !unit.canAct ||
+                      !unit.skill?.active ||
+                      unit.skill.activations !== act
+                    )
+                      return;
+                    const list = battle.enemiesInKeys(
+                      absoluteRangeKeys(grid2, unit.tileR, unit.tileC, unit.dir, 0),
+                      unit,
+                      AIR,
+                    );
+                    sortEnemyTargets(battle, unit, list, null);
+                    const targets = list.slice(0, n);
+                    if (!targets.length) return;
+                    battle.fx('thorns', { x: unit.x, y: unit.y, id: unit.id, n: targets.length });
+                    for (const e of targets) {
+                      if (!e.alive) continue;
+                      battle.dealDamage(unit, e, {
+                        amount: unit.s.atk * rangedScale * unit.s.atkScaleMul,
+                        type: 'phys',
+                        isSkill: true,
+                        tags: ['skill', 'thorns:spike'],
+                      });
+                    }
+                  },
+                  { owner: unit },
+                );
               },
             });
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, 'skill:thorns:spikes'); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, 'skill:thorns:spikes');
+          },
         },
         [S3]: {
           kind: 'toggle',
           targeting: { rangeGrid: grid3 },
-          attack: { dmgMul: () => 1 },    // 远程攻击不再降低攻击力
+          attack: { dmgMul: () => 1 }, // 远程攻击不再降低攻击力
           onStart({ battle, unit, skill }) {
             const n = (unit.mem.thornsS3Uses = num(unit.mem.thornsS3Uses) + 1);
             const again = n >= 2;
@@ -167,51 +241,115 @@ export default {
             const aspd = again ? num(b3['thorns_s_3[b].attack_speed'], 2 * num(b3.attack_speed)) : num(b3.attack_speed);
             battle.addBuff(unit, { key: S3_BUFF, mods: { atkPct: atk, aspd }, tags: ['skill'] });
             // the first use runs `duration` s; from the second on "持续时间无限" ([b].duration −1)
-            skill.timeLeft = again && num(b3['thorns_s_3[b].duration'], -1) < 0 ? Infinity : Math.max(0.01, skill.duration);
+            skill.timeLeft =
+              again && num(b3['thorns_s_3[b].duration'], -1) < 0 ? Infinity : Math.max(0.01, skill.duration);
           },
           onTick({ skill, dt }) {
             if (!Number.isFinite(skill.timeLeft)) return;
             skill.timeLeft -= dt;
             if (skill.timeLeft <= 1e-9) skill.end('duration');
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, S3_BUFF); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, S3_BUFF);
+          },
         },
       },
       talents: [
-        { install(battle, unit) { // 神经腐蚀: his attack hits (and the spikes, but under LOR-Δ stage 2+) poison
-          battle.on('damaged', (c) => {
-            if (c.source !== unit || !c.target || c.target.side !== 'enemy' || !c.dmg || isHpLoss(c.dmg) || c.type === 'element') return;
-            const tags = c.dmg.tags || [];
-            if (c.dmg.isAttack || (spikesPoison && tags.includes('thorns:spike'))) poison(battle, unit, c.target);
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 故土潮声: 生命回复速度 while no attack of his is younger than `delay` s
-          const r = num(t1.hp_recovery_per_sec_by_max_hp_ratio), delay = num(t1.delay, 2);
-          if (!(r > 0)) return;
-          unit.mem.thornsAttackAt = -Infinity;
-          battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.thornsAttackAt = -Infinity; }, { owner: unit });
-          battle.on('attack', (c) => { if (c.attacker === unit) unit.mem.thornsAttackAt = battle.time; }, { owner: unit });
-          const apply = () => {
-            const want = up(unit) && battle.time - unit.mem.thornsAttackAt >= delay - 1e-9;
-            const has = unit.findBuff(REGEN_KEY);
-            if (want && !has) battle.addBuff(unit, { key: REGEN_KEY, mods: { hpRegenRatio: r }, tags: ['talent'] });
-            else if (!want && has) battle.removeBuff(unit, REGEN_KEY);
-          };
-          battle.on('tick', apply, { owner: unit });
-          battle.on('battleStart', apply, { owner: unit });
-          battle.on('deploy', (c) => { if (c.unit === unit && battle.started) apply(); }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 神经腐蚀: his attack hits (and the spikes, but under LOR-Δ stage 2+) poison
+            battle.on(
+              'damaged',
+              (c) => {
+                if (
+                  c.source !== unit ||
+                  !c.target ||
+                  c.target.side !== 'enemy' ||
+                  !c.dmg ||
+                  isHpLoss(c.dmg) ||
+                  c.type === 'element'
+                )
+                  return;
+                const tags = c.dmg.tags || [];
+                if (c.dmg.isAttack || (spikesPoison && tags.includes('thorns:spike'))) poison(battle, unit, c.target);
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 故土潮声: 生命回复速度 while no attack of his is younger than `delay` s
+            const r = num(t1.hp_recovery_per_sec_by_max_hp_ratio),
+              delay = num(t1.delay, 2);
+            if (!(r > 0)) return;
+            unit.mem.thornsAttackAt = -Infinity;
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) unit.mem.thornsAttackAt = -Infinity;
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'attack',
+              (c) => {
+                if (c.attacker === unit) unit.mem.thornsAttackAt = battle.time;
+              },
+              { owner: unit },
+            );
+            const apply = () => {
+              const want = up(unit) && battle.time - unit.mem.thornsAttackAt >= delay - 1e-9;
+              const has = unit.findBuff(REGEN_KEY);
+              if (want && !has) battle.addBuff(unit, { key: REGEN_KEY, mods: { hpRegenRatio: r }, tags: ['talent'] });
+              else if (!want && has) battle.removeBuff(unit, REGEN_KEY);
+            };
+            battle.on('tick', apply, { owner: unit });
+            battle.on('battleStart', apply, { owner: unit });
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit && battle.started) apply();
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         installLordArtsAddition(battle, unit, loreX, ['module', 'addition', 'thorns:lorx']);
         // S3: the use count restarts with every deployment (PRTS "每次部署棘刺时，重新计算该技能的使用次数")
-        battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.thornsS3Uses = 0; }, { owner: unit });
+        battle.on(
+          'deploy',
+          (c) => {
+            if (c.unit === unit) unit.mem.thornsS3Uses = 0;
+          },
+          { owner: unit },
+        );
         // thorns_e_003_tr: 神经损伤 uses output damage before target injury, not eventual HP removed.
         if (loreD > 0) {
-          battle.on('damageOutput', (c) => {
-            if (c.source !== unit || !c.target || c.target.side !== 'enemy' || c.type === 'element' || !(c.amount > 0) || !hasHp(c.target)) return;
-            battle.dealElementDamage({ source: unit, target: c.target, element: 'neural', amount: c.amount * loreD, tags: ['module', 'thorns:lord'] });
-          }, { owner: unit });
+          battle.on(
+            'damageOutput',
+            (c) => {
+              if (
+                c.source !== unit ||
+                !c.target ||
+                c.target.side !== 'enemy' ||
+                c.type === 'element' ||
+                !(c.amount > 0) ||
+                !hasHp(c.target)
+              )
+                return;
+              battle.dealElementDamage({
+                source: unit,
+                target: c.target,
+                element: 'neural',
+                amount: c.amount * loreD,
+                tags: ['module', 'thorns:lord'],
+              });
+            },
+            { owner: unit },
+          );
         }
         if (unit.skill?.id !== S2) return;
         // The actual S2 buff owns its observer; cooldown state lasts for this deployment.

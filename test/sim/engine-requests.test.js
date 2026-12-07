@@ -9,11 +9,54 @@ import { RESIST_STATUSES } from '../../server/sim/buffs.js';
 
 const approx = (a, b, eps = 1e-6, msg = '') => assert.ok(Math.abs(a - b) <= eps, `${msg} ${a} ≈ ${b}`);
 const K = (r, c) => r * COLS + c;
-const RANGE3 = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [-1, 0], [-1, 1], [-1, 2], [-1, 3]];
-const AROUND = [[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]];
+const RANGE3 = [
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [1, 3],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-1, 3],
+];
+const AROUND = [
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+];
 const dummy = (o = {}) => enemyRec({ key: 'enemy_dummy', hp: 1e7, speed: 0, ...o });
-const sniper = (skill = {}, o = {}) => chessRec({ id: 't_sn', profession: 'SNIPER', subProfessionId: 'closerange', rangeGrid: RANGE3, stats: { atk: 100, bat: 1, ...(o.stats || {}) }, skill: { spCost: 5, initSp: 0, duration: 2, ...skill }, ...o });
-const guard = (o = {}) => chessRec({ id: 't_gd', profession: 'WARRIOR', rangeGrid: [[0, 0], [0, 1]], stats: { atk: 100, maxHp: 1e6, blockCnt: 3, cost: 10, respawnTime: 5, ...(o.stats || {}) }, skill: { spCost: 10, initSp: 0, duration: 5, ...(o.skill || {}) }, ...o });
+const sniper = (skill = {}, o = {}) =>
+  chessRec({
+    id: 't_sn',
+    profession: 'SNIPER',
+    subProfessionId: 'closerange',
+    rangeGrid: RANGE3,
+    stats: { atk: 100, bat: 1, ...(o.stats || {}) },
+    skill: { spCost: 5, initSp: 0, duration: 2, ...skill },
+    ...o,
+  });
+const guard = (o = {}) =>
+  chessRec({
+    id: 't_gd',
+    profession: 'WARRIOR',
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+    ],
+    stats: { atk: 100, maxHp: 1e6, blockCnt: 3, cost: 10, respawnTime: 5, ...(o.stats || {}) },
+    skill: { spCost: 10, initSp: 0, duration: 5, ...(o.skill || {}) },
+    ...o,
+  });
 
 // ---------------------------------------------------------------------------------------------------------------
 // 1) baseRangeKeys = own grid + permanent rangeExtend
@@ -21,15 +64,28 @@ const guard = (o = {}) => chessRec({ id: 't_gd', profession: 'WARRIOR', rangeGri
 test('baseRangeKeys: the initial range includes permanent rangeExtend (persist, never-expiring) — DEFAULT trigger sees the module tile', () => {
   const h = makeBattle({
     defs: { chess: { t_sn: sniper({ spCost: 1, initSp: 1 }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic', autoFinish: false, hooks: ['skillStart'],
-    kits: { t_sn: () => ({ skill: { kind: 'duration', duration: 2 }, install(b, u) { b.addBuff(u, { key: 'module', mods: { rangeExtend: 1 }, persist: true, allowDead: true }); } }) },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['skillStart'],
+    kits: {
+      t_sn: () => ({
+        skill: { kind: 'duration', duration: 2 },
+        install(b, u) {
+          b.addBuff(u, { key: 'module', mods: { rangeExtend: 1 }, persist: true, allowDead: true });
+        },
+      }),
+    },
   });
   const u = h.unit('t_sn');
   h.step();
   assert.ok(u.baseRangeKeys.includes(K(10, 8)), 'module tile (col +4) in the initial range');
   assert.ok(u.rangeKeySet.has(K(10, 8)));
   h.spawn('enemy_dummy', { pos: [10, 8] });
-  assert.ok(h.runUntil(() => u.skill.activations === 1, 1), 'DEFAULT fires for an enemy on the module tile only');
+  assert.ok(
+    h.runUntil(() => u.skill.activations === 1, 1),
+    'DEFAULT fires for an enemy on the module tile only',
+  );
   // relocation rebuilds it around the new tile
   h.b.relocate(u, 11, 3);
   assert.ok(u.baseRangeKeys.includes(K(11, 7)) && !u.baseRangeKeys.includes(K(11, 8)));
@@ -39,7 +95,9 @@ test('baseRangeKeys: the initial range includes permanent rangeExtend (persist, 
 test('baseRangeKeys: temporary / skill rangeExtend never counts; a permanent one added after deployment is picked up', () => {
   const h = makeBattle({
     defs: { chess: { t_sn: sniper({ spCost: 100 }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic', autoFinish: false,
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
     kits: { t_sn: () => ({ skill: { kind: 'duration', duration: 2, targeting: { rangeExtend: 2 } } }) },
   });
   const u = h.unit('t_sn');
@@ -65,8 +123,22 @@ test('baseRangeKeys: temporary / skill rangeExtend never counts; a permanent one
 test('forceAttack(u, targets, { noAmmo }): an extra attack that spends no bullet and emits no ammoUsed', () => {
   const h = makeBattle({
     defs: { chess: { t_sn: sniper({ spCost: 100 }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic', autoFinish: false, hooks: ['ammoUsed', 'attack'], captureNoisy: true,
-    kits: { t_sn: () => ({ skill: { kind: 'ammo', ammo: 5, onAttack(ctx) { if (ctx.unit.mem.freeShot) ctx.noAmmo = true; } } }) },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['ammoUsed', 'attack'],
+    captureNoisy: true,
+    kits: {
+      t_sn: () => ({
+        skill: {
+          kind: 'ammo',
+          ammo: 5,
+          onAttack(ctx) {
+            if (ctx.unit.mem.freeShot) ctx.noAmmo = true;
+          },
+        },
+      }),
+    },
   });
   const u = h.unit('t_sn');
   h.step();
@@ -93,7 +165,12 @@ test('forceAttack(u, targets, { noAmmo }): an extra attack that spends no bullet
   h.b.forceAttack(u, [e]);
   assert.ok(!u.skill.active, 'the last real bullet ends it');
   // no target ⇒ false
-  const far = makeBattle({ defs: { chess: { t_sn: sniper() } }, units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic', autoFinish: false });
+  const far = makeBattle({
+    defs: { chess: { t_sn: sniper() } },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
+  });
   far.step();
   assert.equal(far.b.forceAttack(far.unit('t_sn'), null, { noAmmo: true }), false);
   checkInvariants(h.b);
@@ -103,7 +180,12 @@ test('forceAttack(u, targets, { noAmmo }): an extra attack that spends no bullet
 // 3) massFlat
 
 test('massFlat: current massLevel (weight) for displacement and 浮空 halving; base untouched; floored at 0', () => {
-  const h = makeBattle({ defs: { enemies: { enemy_heavy: enemyRec({ key: 'enemy_heavy', hp: 1e7, speed: 0, mass: 4 }) } }, units: [], content: 'none', autoFinish: false });
+  const h = makeBattle({
+    defs: { enemies: { enemy_heavy: enemyRec({ key: 'enemy_heavy', hp: 1e7, speed: 0, mass: 4 }) } },
+    units: [],
+    content: 'none',
+    autoFinish: false,
+  });
   h.step();
   const e = h.spawn('enemy_heavy', { pos: [10, 5] });
   assert.equal(e.s.massLevel, 4);
@@ -114,7 +196,8 @@ test('massFlat: current massLevel (weight) for displacement and 浮空 halving; 
   assert.equal(e.s.massLevel, 3);
   assert.equal(e.weight, 3);
   assert.equal(e.base.massLevel, 4, 'base untouched');
-  e.x = 5; e.y = 10;
+  e.x = 5;
+  e.y = 10;
   const d2 = h.b.push(e, 1, { from: { x: 4, y: 10 } });
   approx(d2, 0.12, 1e-6, '失重 weight 3 vs 中力: 受力等级 −2 ⇒ 0.12 tiles');
   h.b.applyStatus(e, 'levitate', { duration: 4 });
@@ -134,26 +217,41 @@ test('massFlat: current massLevel (weight) for displacement and 浮空 halving; 
 test('attract: the enemy is released, walks (own speed) to the point, waits there, then resumes its route', () => {
   const h = makeBattle({
     defs: { chess: { t_gd: guard() }, enemies: { enemy_walker: enemyRec({ key: 'enemy_walker', hp: 1e7, speed: 1 }) } },
-    units: [{ chessId: 't_gd', row: 9, col: 6 }], content: 'generic', autoFinish: false, hooks: ['statusApplied'],
+    units: [{ chessId: 't_gd', row: 9, col: 6 }],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['statusApplied'],
     enemies: [{ key: 'enemy_walker', route: 0 }],
   });
   const g = h.unit('t_gd');
   const e = () => h.enemy('enemy_walker');
-  assert.ok(h.runUntil(() => e() && e().blockedBy === g, 20), 'blocked first');
+  assert.ok(
+    h.runUntil(() => e() && e().blockedBy === g, 20),
+    'blocked first',
+  );
   assert.equal(h.b.applyStatus(e(), 'attract', { duration: 8, source: g, point: [11, 6] }), true);
   assert.equal(e().blockedBy, null, 'released');
   assert.ok(e().s.flags.unblockable && e().s.flags.attract);
   assert.equal(h.hooksOf('statusApplied').at(-1).entered, true);
   // grid path: back to the centre of the tile it stands on, then on to the point (it was blocked 0.71 tile in front of
   // the guard — the block radius — i.e. on (9,7))
-  let walked = 0, [px, py] = [e().x, e().y];
-  for (let i = 0; i < 30; i++) { h.step(); walked += Math.hypot(e().x - px, e().y - py); [px, py] = [e().x, e().y]; }
+  let walked = 0,
+    [px, py] = [e().x, e().y];
+  for (let i = 0; i < 30; i++) {
+    h.step();
+    walked += Math.hypot(e().x - px, e().y - py);
+    [px, py] = [e().x, e().y];
+  }
   approx(walked, 0.5, 0.02, 'own speed (1 × MOVE_SCALE) along the path');
   h.run(5);
-  approx(e().x, 6, 1e-6); approx(e().y, 11, 1e-6, 'arrived');
+  approx(e().x, 6, 1e-6);
+  approx(e().y, 11, 1e-6, 'arrived');
   h.run(1);
   approx(e().y, 11, 1e-6, 'waits there');
-  assert.ok(h.runUntil(() => !e().findBuff('attract'), 2), 'lasts its duration');
+  assert.ok(
+    h.runUntil(() => !e().findBuff('attract'), 2),
+    'lasts its duration',
+  );
   const x1 = e().x;
   h.run(1.5);
   assert.ok(e().x < x1 - 0.3, 'resumes its route (toward the goal on the left)');
@@ -164,9 +262,14 @@ test('attract: default point = the source tile; a new application moves the poin
   const h = makeBattle({
     defs: {
       chess: { t_gd: guard() },
-      enemies: { enemy_walker: enemyRec({ key: 'enemy_walker', hp: 1e7, speed: 2 }), enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e7, speed: 2, motion: 'FLY' }) },
+      enemies: {
+        enemy_walker: enemyRec({ key: 'enemy_walker', hp: 1e7, speed: 2 }),
+        enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e7, speed: 2, motion: 'FLY' }),
+      },
     },
-    units: [{ chessId: 't_gd', row: 12, col: 3 }], content: 'generic', autoFinish: false,
+    units: [{ chessId: 't_gd', row: 12, col: 3 }],
+    content: 'generic',
+    autoFinish: false,
   });
   h.step();
   const g = h.unit('t_gd');
@@ -181,14 +284,20 @@ test('attract: default point = the source tile; a new application moves the poin
   h.run(0.5);
   assert.ok(w.x < p0[0] || w.y > p0[1], 'walks once the stun ended');
   h.b.applyStatus(w, 'attract', { duration: 10, source: g, point: [9, 9] });
-  assert.deepEqual([w.findBuff('attract').data.attract.r, w.findBuff('attract').data.attract.c], [9, 9], 're-application moves the point');
+  assert.deepEqual(
+    [w.findBuff('attract').data.attract.r, w.findBuff('attract').data.attract.c],
+    [9, 9],
+    're-application moves the point',
+  );
   h.run(4);
-  approx(w.x, 9, 1e-6); approx(w.y, 9, 1e-6);
+  approx(w.x, 9, 1e-6);
+  approx(w.y, 9, 1e-6);
   // flyer: straight line
   const f = h.spawn('enemy_fly', { pos: [9, 9], routeIndex: 2 });
   h.b.applyStatus(f, 'attract', { duration: 5, point: [11, 7] });
   h.run(0.5);
-  const dx = 9 - f.x, dy = f.y - 9;
+  const dx = 9 - f.x,
+    dy = f.y - 9;
   approx(dx, dy, 1e-6, 'diagonal straight flight');
   // 抵抗 halves 诱导
   h.b.applyStatus(w, 'resist', { duration: 30 });
@@ -202,7 +311,13 @@ test('attract: default point = the source tile; a new application moves the poin
 // 5) resist (抵抗)
 
 test('resist: halves control statuses (not stat debuffs), never compounds, keeps a longer running status; statusApplied reports it', () => {
-  const h = makeBattle({ defs: { chess: { t_gd: guard() } }, units: [{ chessId: 't_gd', row: 10, col: 4 }], content: 'generic', autoFinish: false, hooks: ['statusApplied'] });
+  const h = makeBattle({
+    defs: { chess: { t_gd: guard() } },
+    units: [{ chessId: 't_gd', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['statusApplied'],
+  });
   h.step();
   const u = h.unit('t_gd');
   assert.ok(RESIST_STATUSES.has('stun') && RESIST_STATUSES.has('attract') && !RESIST_STATUSES.has('weaken'));
@@ -259,8 +374,25 @@ test('resist: a resisting enemy loses one 麻痹 stack every 5 s; the value scal
 test('setExtraRange: extra tiles join the range across every rebuild (skill, relocate), never the initial range', () => {
   const h = makeBattle({
     defs: { chess: { t_sn: sniper({ spCost: 100 }) }, enemies: { enemy_dummy: dummy() } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic', autoFinish: false, hooks: ['attack'], captureNoisy: true,
-    kits: { t_sn: () => ({ skill: { kind: 'duration', duration: 1, targeting: { rangeGrid: [[0, 0], [0, 1]] } } }) },
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['attack'],
+    captureNoisy: true,
+    kits: {
+      t_sn: () => ({
+        skill: {
+          kind: 'duration',
+          duration: 1,
+          targeting: {
+            rangeGrid: [
+              [0, 0],
+              [0, 1],
+            ],
+          },
+        },
+      }),
+    },
   });
   h.step();
   const u = h.unit('t_sn');
@@ -271,11 +403,20 @@ test('setExtraRange: extra tiles join the range across every rebuild (skill, rel
   assert.deepEqual(u.extraRangeKeys, [K(10, 9)], 'junk filtered');
   assert.ok(u.rangeKeySet.has(K(10, 9)) && !u.baseRangeKeys.includes(K(10, 9)));
   h.run(1);
-  assert.ok(h.hooksOf('attack').some((c) => c.targets.includes(e)), 'attacks the extra target');
+  assert.ok(
+    h.hooksOf('attack').some((c) => c.targets.includes(e)),
+    'attacks the extra target',
+  );
   u.skill.activate('test', { free: true });
-  assert.ok(u.rangeKeySet.has(K(10, 9)) && u.rangeKeySet.has(K(10, 5)) && !u.rangeKeySet.has(K(10, 6)), 'skill range ∪ extra');
+  assert.ok(
+    u.rangeKeySet.has(K(10, 9)) && u.rangeKeySet.has(K(10, 5)) && !u.rangeKeySet.has(K(10, 6)),
+    'skill range ∪ extra',
+  );
   h.run(1.1);
-  assert.ok(!u.skill.active && u.rangeKeySet.has(K(10, 9)) && u.rangeKeySet.has(K(10, 7)), 'normal range ∪ extra after the skill');
+  assert.ok(
+    !u.skill.active && u.rangeKeySet.has(K(10, 9)) && u.rangeKeySet.has(K(10, 7)),
+    'normal range ∪ extra after the skill',
+  );
   h.b.relocate(u, 11, 4);
   assert.ok(u.rangeKeySet.has(K(10, 9)), 'absolute keys survive a relocation');
   h.b.setExtraRange(u, null);
@@ -293,25 +434,46 @@ test('addTriggerRange: an enemy in a content trigger range fires DEFAULT (attack
     defs: {
       chess: {
         t_sn: sniper({ spCost: 1, initSp: 1 }),
-        t_bd: chessRec({ id: 't_bd', profession: 'SUPPORT', subProfessionId: 'bard', rangeGrid: [[0, 0]], skill: { spCost: 1, initSp: 1, duration: 2 } }),
-        t_md: chessRec({ id: 't_md', profession: 'MEDIC', subProfessionId: 'physician', rangeGrid: [[0, 0]], skill: { spCost: 1, initSp: 1, duration: 2 } }),
+        t_bd: chessRec({
+          id: 't_bd',
+          profession: 'SUPPORT',
+          subProfessionId: 'bard',
+          rangeGrid: [[0, 0]],
+          skill: { spCost: 1, initSp: 1, duration: 2 },
+        }),
+        t_md: chessRec({
+          id: 't_md',
+          profession: 'MEDIC',
+          subProfessionId: 'physician',
+          rangeGrid: [[0, 0]],
+          skill: { spCost: 1, initSp: 1, duration: 2 },
+        }),
         t_gd: guard(),
       },
       enemies: { enemy_dummy: dummy() },
     },
-    units: [{ chessId: 't_sn', row: 10, col: 3 }, { chessId: 't_bd', row: 12, col: 3 }, { chessId: 't_md', row: 11, col: 2 }, { chessId: 't_gd', row: 11, col: 6 }],
-    content: 'generic', autoFinish: false,
+    units: [
+      { chessId: 't_sn', row: 10, col: 3 },
+      { chessId: 't_bd', row: 12, col: 3 },
+      { chessId: 't_md', row: 11, col: 2 },
+      { chessId: 't_gd', row: 11, col: 6 },
+    ],
+    content: 'generic',
+    autoFinish: false,
   });
   h.step();
-  const sn = h.unit('t_sn'), bd = h.unit('t_bd'), md = h.unit('t_md'), gd = h.unit('t_gd');
+  const sn = h.unit('t_sn'),
+    bd = h.unit('t_bd'),
+    md = h.unit('t_md'),
+    gd = h.unit('t_gd');
   const offSn = sn.skill.addTriggerRange(() => [far]);
-  bd.skill.addTriggerRange(() => [gd]);            // a unit entry: its current range counts
+  bd.skill.addTriggerRange(() => [gd]); // a unit entry: its current range counts
   md.skill.addTriggerRange(() => [far]);
   h.run(0.5);
   assert.equal(sn.skill.activations + bd.skill.activations + md.skill.activations, 0, 'nothing in any range yet');
-  h.spawn('enemy_dummy', { pos: [11, 7] });       // in the guard's range only
+  h.spawn('enemy_dummy', { pos: [11, 7] }); // in the guard's range only
   h.run(0.2);
-  assert.equal(bd.skill.activations, 1, 'bard: enemy in the ally unit\'s range');
+  assert.equal(bd.skill.activations, 1, "bard: enemy in the ally unit's range");
   assert.equal(sn.skill.activations, 0);
   offSn();
   h.spawn('enemy_dummy', { pos: [10, 9] });
@@ -332,14 +494,27 @@ test('skill end: onEnd runs with the skill mods and range still applied, then th
   const seen = [];
   const h = makeBattle({
     defs: { chess: { t_sn: sniper({ spCost: 100 }) } },
-    units: [{ chessId: 't_sn', row: 10, col: 4 }], content: 'generic', autoFinish: false, hooks: ['skillEnd'],
+    units: [{ chessId: 't_sn', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['skillEnd'],
     kits: {
       t_sn: () => ({
         skill: {
-          kind: 'duration', duration: 1, mods: { atkPct: 1 }, targeting: { rangeGrid: AROUND },
+          kind: 'duration',
+          duration: 1,
+          mods: { atkPct: 1 },
+          targeting: { rangeGrid: AROUND },
           onEnd({ unit, skill }) {
-            seen.push({ atk: unit.s.atk, around: unit.rangeKeySet.has(K(unit.tileR, unit.tileC - 1)), active: skill.active });
-            if (unit.mem.again) { unit.mem.again = false; skill.activate('again', { free: true }); }
+            seen.push({
+              atk: unit.s.atk,
+              around: unit.rangeKeySet.has(K(unit.tileR, unit.tileC - 1)),
+              active: skill.active,
+            });
+            if (unit.mem.again) {
+              unit.mem.again = false;
+              skill.activate('again', { free: true });
+            }
           },
         },
       }),
@@ -373,8 +548,17 @@ test('redeploy: { tile } lands on another tile (home unchanged; knocked out ther
   let atDeploy = null;
   const h = makeBattle({
     defs: { chess: { t_gd: guard({ skill: { spCost: 10, initSp: 2 } }), t_x: guard({ id: 't_x' }) } },
-    units: [{ chessId: 't_gd', row: 10, col: 4 }, { chessId: 't_x', row: 11, col: 6 }], content: 'generic', autoFinish: false, hooks: ['deploy'],
-    setup: (b) => b.on('deploy', (c) => { if (c.unit.defId === 't_gd' && !c.initial) atDeploy = c.unit.skill.sp; }),
+    units: [
+      { chessId: 't_gd', row: 10, col: 4 },
+      { chessId: 't_x', row: 11, col: 6 },
+    ],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['deploy'],
+    setup: (b) =>
+      b.on('deploy', (c) => {
+        if (c.unit.defId === 't_gd' && !c.initial) atDeploy = c.unit.skill.sp;
+      }),
   });
   h.step();
   const u = h.unit('t_gd');
@@ -403,7 +587,11 @@ test('redeploy: { tile } lands on another tile (home unchanged; knocked out ther
   assert.ok(h.runUntil(() => u.alive, u.base.respawnTime + 1));
   assert.deepEqual([u.tileR, u.tileC], [12, 8], 'auto-redeploy on the tile it lay on');
   h.b.retreat(u);
-  assert.deepEqual(h.b.snapshot().down?.map((d) => d.slice(4)), [[12, 8]], 'a retreated operator lies where it stood');
+  assert.deepEqual(
+    h.b.snapshot().down?.map((d) => d.slice(4)),
+    [[12, 8]],
+    'a retreated operator lies where it stood',
+  );
   assert.equal(h.b.redeploy(u), true);
   assert.deepEqual([u.tileR, u.tileC], [12, 8], 'and comes back there, not on its home tile (GitHub #60)');
   // paid redeploy on a tile
@@ -416,8 +604,12 @@ test('redeploy: { tile } lands on another tile (home unchanged; knocked out ther
 
 test('redeploy keepSp: charges survive too', () => {
   const h = makeBattle({
-    defs: { chess: { t_gd: guard({ skill: { spCost: 2, initSp: 0, maxChargeTime: 3, durationType: 'NONE', duration: 0 } }) } },
-    units: [{ chessId: 't_gd', row: 10, col: 4 }], content: 'generic', autoFinish: false,
+    defs: {
+      chess: { t_gd: guard({ skill: { spCost: 2, initSp: 0, maxChargeTime: 3, durationType: 'NONE', duration: 0 } }) },
+    },
+    units: [{ chessId: 't_gd', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
     kits: { t_gd: () => ({ skill: { kind: 'charges', trigger: 'NEVER' } }) },
   });
   h.step();
@@ -437,8 +629,24 @@ test('redeploy keepSp: charges survive too', () => {
 
 test('findTacticalPoint: a free walkable tile of the initial range on an enemy ground path first, then the nearest', () => {
   const h = makeBattle({
-    defs: { chess: { t_gd: guard({ rangeGrid: AROUND.concat([[0, 2], [1, 2], [-1, 2]]) }), t_x: guard({ id: 't_x' }) } },
-    units: [{ chessId: 't_gd', row: 10, col: 4 }, { chessId: 't_x', row: 12, col: 9 }], content: 'generic', autoFinish: false,
+    defs: {
+      chess: {
+        t_gd: guard({
+          rangeGrid: AROUND.concat([
+            [0, 2],
+            [1, 2],
+            [-1, 2],
+          ]),
+        }),
+        t_x: guard({ id: 't_x' }),
+      },
+    },
+    units: [
+      { chessId: 't_gd', row: 10, col: 4 },
+      { chessId: 't_x', row: 12, col: 9 },
+    ],
+    content: 'generic',
+    autoFinish: false,
     // the row-9 lane only (the upper gate's official smoothed route is a diagonal through (10,4)/(10,5), see grid.js)
     routes: flatRoutes().filter((r) => r.start[0] === 9),
   });
@@ -451,7 +659,8 @@ test('findTacticalPoint: a free walkable tile of the initial range on an enemy g
   assert.deepEqual(h.b.findTacticalPoint(u), [9, 3], 'on the path (row 9) before the tiles of its own row');
   tok(9, 3);
   assert.deepEqual(h.b.findTacticalPoint(u), [9, 4], 'taken tiles are skipped');
-  tok(9, 4); tok(9, 5);
+  tok(9, 4);
+  tok(9, 5);
   assert.deepEqual(h.b.findTacticalPoint(u), [9, 6], 'a farther path tile beats a nearer off-path one');
   tok(9, 6);
   assert.deepEqual(h.b.findTacticalPoint(u), [10, 3], 'no path tile left: the nearest (same row first), lowest key');
@@ -459,7 +668,8 @@ test('findTacticalPoint: a free walkable tile of the initial range on an enemy g
   const x = h.unit('t_x');
   h.b.relocate(x, 10, 3);
   h.b.retreat(x);
-  x.homeR = 10; x.homeC = 3;
+  x.homeR = 10;
+  x.homeC = 3;
   assert.deepEqual(h.b.findTacticalPoint(u), [10, 5]);
   // the path cache follows obstacles
   const v = h.b.grid.version;
@@ -473,7 +683,13 @@ test('findTacticalPoint: a free walkable tile of the initial range on an enemy g
 // 11) statusApplied `entered`, 12) layerGain `tile`
 
 test('statusApplied ctx.entered: true only when the status newly started (refreshes, weaker valued applications: false)', () => {
-  const h = makeBattle({ defs: { enemies: { enemy_dummy: dummy() } }, units: [], content: 'none', autoFinish: false, hooks: ['statusApplied'] });
+  const h = makeBattle({
+    defs: { enemies: { enemy_dummy: dummy() } },
+    units: [],
+    content: 'none',
+    autoFinish: false,
+    hooks: ['statusApplied'],
+  });
   h.step();
   const e = h.spawn('enemy_dummy', { pos: [10, 5] });
   const last = () => h.hooksOf('statusApplied').at(-1).entered;
@@ -493,10 +709,17 @@ test('statusApplied ctx.entered: true only when the status newly started (refres
   assert.equal(last(), false, 'a custom buff carrying the status counts');
 });
 
-test('layerGain ctx.tile: the source\'s tile — or where it was knocked out this instant; null afterwards; explicit opts.tile', () => {
+test("layerGain ctx.tile: the source's tile — or where it was knocked out this instant; null afterwards; explicit opts.tile", () => {
   const h = makeBattle({
-    defs: { chess: { t_gd: guard() } }, units: [{ chessId: 't_gd', row: 10, col: 4 }], content: 'generic', autoFinish: false, hooks: ['layerGain'],
-    setup: (b) => b.on('death', (c) => { if (c.unit.defId === 't_gd') b.addLayers('p1', 'test', 1, 'garrison', { source: c.unit }); }),
+    defs: { chess: { t_gd: guard() } },
+    units: [{ chessId: 't_gd', row: 10, col: 4 }],
+    content: 'generic',
+    autoFinish: false,
+    hooks: ['layerGain'],
+    setup: (b) =>
+      b.on('death', (c) => {
+        if (c.unit.defId === 't_gd') b.addLayers('p1', 'test', 1, 'garrison', { source: c.unit });
+      }),
   });
   h.step();
   const u = h.unit('t_gd');

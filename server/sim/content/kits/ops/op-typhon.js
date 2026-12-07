@@ -66,32 +66,55 @@ const count = (v, d) => Math.max(1, Math.floor(num(v, d)));
 
 export default {
   char_2012_typhon: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
     // SIE-X: the hidden part merged into 锐如兽牙's blackboard (no module / SIE-Y / ISW-A ⇒ no atk_scale there)
     const xScale = moduleOn(chess) ? num(t0.atk_scale, 1) : 1;
     const heavyAt = num(t0.value, 3);
     const heavy = (e) => !!e && e.side === 'enemy' && e.weight >= heavyAt;
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
 
     /** S3: the enemies of the mark area (last scan) her attacks may still select. */
-    const areaFoes = (unit, st) => st.inArea.filter((e) => e.alive && e.deployed && !e.hidden && canTargetEnemy(unit, e, unit.profile));
-    const follow = (st) => { const t = st.target; if (t && t.alive && t.deployed && !t.hidden) { st.x = t.x; st.y = t.y; } };
-    const scan = (battle, unit, st) => { st.inArea = battle.foesInColliderRadius(st.x, st.y, MARK_RADIUS).filter((e) => canTargetEnemy(unit, e, unit.profile)); };
+    const areaFoes = (unit, st) =>
+      st.inArea.filter((e) => e.alive && e.deployed && !e.hidden && canTargetEnemy(unit, e, unit.profile));
+    const follow = (st) => {
+      const t = st.target;
+      if (t && t.alive && t.deployed && !t.hidden) {
+        st.x = t.x;
+        st.y = t.y;
+      }
+    };
+    const scan = (battle, unit, st) => {
+      st.inArea = battle
+        .foesInColliderRadius(st.x, st.y, MARK_RADIUS)
+        .filter((e) => canTargetEnemy(unit, e, unit.profile));
+    };
     const rain = (battle, unit) => {
       const st = unit.mem.typhonMark;
       if (!st) return;
       battle.fx('arrowRain', { x: st.x, y: st.y, radius: MARK_RADIUS, id: unit.id });
-      const scale = num(b3['attack@s3_atk_scale'], 1), stun = num(b3['attack@s3_stun']);
+      const scale = num(b3['attack@s3_atk_scale'], 1),
+        stun = num(b3['attack@s3_stun']);
       const arrow = () => {
         const pool = areaFoes(unit, st);
         if (!pool.length) return;
         const e = battle.rng.pick(pool);
-        const dealt = battle.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'phys', isSkill: true, tags: ['skill', 'typhon:rain'] });
+        const dealt = battle.dealDamage(unit, e, {
+          amount: unit.s.atk * scale,
+          type: 'phys',
+          isSkill: true,
+          tags: ['skill', 'typhon:rain'],
+        });
         if (dealt > 0 && e.alive && stun > 0) battle.applyStatus(e, 'stun', { duration: stun, source: unit });
       };
       arrow();
-      const rainHits = Math.max(1, Math.floor(boundedCount(num(b3['attack@s3_max_hit_num'], 4), bbCap('attack@s3_max_hit_num'), 4)));
+      const rainHits = Math.max(
+        1,
+        Math.floor(boundedCount(num(b3['attack@s3_max_hit_num'], 4), bbCap('attack@s3_max_hit_num'), 4)),
+      );
       for (let k = 1; k < rainHits; k++) battle.after(RAIN_GAP * k, arrow, { owner: unit }); // loop-cap: bbCap attack@s3_max_hit_num
     };
 
@@ -104,12 +127,14 @@ export default {
           targeting: { maxTargets: 2 },
           attack: {
             onHit({ battle, unit, target }) {
-              if (target && target.alive && battle.rng.chance(num(b2['attack@prob']))) battle.applyStatus(target, 'stun', { duration: num(b2['attack@stun'], 1), source: unit });
+              if (target && target.alive && battle.rng.chance(num(b2['attack@prob'])))
+                battle.applyStatus(target, 'stun', { duration: num(b2['attack@stun'], 1), source: unit });
             },
           },
           onStart({ unit, skill }) {
             unit.mem.typhonS2Uses = (unit.mem.typhonS2Uses ?? 0) + 1;
-            skill.timeLeft = unit.mem.typhonS2Uses > 1 ? Infinity : Math.max(0.01, num(b2.first_duration, skill.duration));
+            skill.timeLeft =
+              unit.mem.typhonS2Uses > 1 ? Infinity : Math.max(0.01, num(b2.first_duration, skill.duration));
           },
           onTick({ skill, dt }) {
             if (!Number.isFinite(skill.timeLeft)) return;
@@ -126,7 +151,9 @@ export default {
             projectile: 'beam',
             hitsFn: () => 0,
             canAttack: (battle, unit) => !!unit.mem.typhonMark && areaFoes(unit, unit.mem.typhonMark).length > 0,
-            onHit({ battle, unit }) { rain(battle, unit); },
+            onHit({ battle, unit }) {
+              rain(battle, unit);
+            },
           },
           onStart({ battle, unit }) {
             const cands = battle.enemiesInKeys(unit.baseRangeKeys ?? unit.rangeKeys, unit, unit.profile);
@@ -135,14 +162,24 @@ export default {
             const st = { target: t, x: t ? t.x : unit.x, y: t ? t.y : unit.y, inArea: [], timer: null };
             unit.mem.typhonMark = st;
             scan(battle, unit, st);
-            st.timer = battle.every(MARK_SCAN, (b, sc) => {
-              if (unit.mem.typhonMark !== st) { sc.cancel(); return; }
-              follow(st);
-              scan(battle, unit, st);
-            }, { owner: unit });
+            st.timer = battle.every(
+              MARK_SCAN,
+              (b, sc) => {
+                if (unit.mem.typhonMark !== st) {
+                  sc.cancel();
+                  return;
+                }
+                follow(st);
+                scan(battle, unit, st);
+              },
+              { owner: unit },
+            );
             battle.fx('mark', { x: st.x, y: st.y, radius: MARK_RADIUS, id: unit.id, target: t ? t.id : null });
           },
-          onTick({ unit }) { const st = unit.mem.typhonMark; if (st) follow(st); },
+          onTick({ unit }) {
+            const st = unit.mem.typhonMark;
+            if (st) follow(st);
+          },
           onEnd({ unit }) {
             const st = unit.mem.typhonMark;
             unit.mem.typhonMark = null;
@@ -151,60 +188,121 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 锐如兽牙: +def_penetrate 物理穿透 a stack per attack (max_stack_cnt), gone `duration` s after the last
-          const per = num(t0.def_penetrate);
-          if (!(per > 0)) return;
-          const max = count(t0.max_stack_cnt, 5), dur = num(t0.duration, 8);
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !up(unit)) return;
-            battle.addBuff(unit, { key: FANG_KEY, duration: dur, refresh: 'stack', maxStacks: max, mods: { defIgnorePct: per }, tags: ['talent'] });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 重如沼泥: during a skill, the first max_stack_cnt damages on each enemy ×atk_scale + 停顿
-          const scale = num(t1.atk_scale, 1), slug = num(t1.sluggish), max = count(t1.max_stack_cnt, 1);
-          const marked = new WeakSet();
-          battle.on('skillStart', (c) => { if (c.unit === unit) unit.mem.typhonMud = new Map(); }, { owner: unit });
-          battle.on('skillEnd', (c) => { if (c.unit === unit) unit.mem.typhonMud = null; }, { owner: unit });
-          battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.typhonMud = null; }, { owner: unit });
-          onHitBy(battle, unit, ({ target, dmg }) => {
-            const marks = unit.mem.typhonMud;
-            if (!marks || !skillBusy(unit)) return;
-            const n = marks.get(target.id) ?? 0;
-            if (n >= max) return;
-            marks.set(target.id, n + 1);
-            dmg.amount *= scale;
-            marked.add(dmg);
-          });
-          battle.on('damaged', (c) => {
-            if (c.source !== unit || !marked.has(c.dmg) || !c.target.alive || !(slug > 0)) return;
-            battle.applyStatus(c.target, 'sluggish', { duration: slug, source: unit });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 锐如兽牙: +def_penetrate 物理穿透 a stack per attack (max_stack_cnt), gone `duration` s after the last
+            const per = num(t0.def_penetrate);
+            if (!(per > 0)) return;
+            const max = count(t0.max_stack_cnt, 5),
+              dur = num(t0.duration, 8);
+            battle.on(
+              'beforeAttack',
+              (ctx) => {
+                if (ctx.attacker !== unit || !up(unit)) return;
+                battle.addBuff(unit, {
+                  key: FANG_KEY,
+                  duration: dur,
+                  refresh: 'stack',
+                  maxStacks: max,
+                  mods: { defIgnorePct: per },
+                  tags: ['talent'],
+                });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 重如沼泥: during a skill, the first max_stack_cnt damages on each enemy ×atk_scale + 停顿
+            const scale = num(t1.atk_scale, 1),
+              slug = num(t1.sluggish),
+              max = count(t1.max_stack_cnt, 1);
+            const marked = new WeakSet();
+            battle.on(
+              'skillStart',
+              (c) => {
+                if (c.unit === unit) unit.mem.typhonMud = new Map();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'skillEnd',
+              (c) => {
+                if (c.unit === unit) unit.mem.typhonMud = null;
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) unit.mem.typhonMud = null;
+              },
+              { owner: unit },
+            );
+            onHitBy(battle, unit, ({ target, dmg }) => {
+              const marks = unit.mem.typhonMud;
+              if (!marks || !skillBusy(unit)) return;
+              const n = marks.get(target.id) ?? 0;
+              if (n >= max) return;
+              marks.set(target.id, n + 1);
+              dmg.amount *= scale;
+              marked.add(dmg);
+            });
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.source !== unit || !marked.has(c.dmg) || !c.target.alive || !(slug > 0)) return;
+                battle.applyStatus(c.target, 'sluggish', { duration: slug, source: unit });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       // 攻城手: heaviest first; SIE-X ×atk_scale on her attacks against heavy enemies
-      trait: { priority: 'heaviest', ...(xScale !== 1 ? { dmgMul: (b, u, target) => (heavy(target) ? xScale : 1) } : null) },
+      trait: {
+        priority: 'heaviest',
+        ...(xScale !== 1 ? { dmgMul: (b, u, target) => (heavy(target) ? xScale : 1) } : null),
+      },
       install(battle, unit) {
         // S2: two arrows per attack — both at the one enemy when it is the only target
         if (unit.skill?.id === S2) {
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !unit.skill.active || ctx.targets.length !== 1) return;
-            ctx.targets = [ctx.targets[0], ctx.targets[0]];
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              if (ctx.attacker !== unit || !unit.skill.active || ctx.targets.length !== 1) return;
+              ctx.targets = [ctx.targets[0], ctx.targets[0]];
+            },
+            { owner: unit },
+          );
         }
         // S3: the round is aimed at the marked enemy (else another one of the area): its 'atk' line points there
         if (unit.skill?.id === S3) {
-          battle.on('beforeAttack', (ctx) => {
-            const st = unit.mem.typhonMark;
-            if (ctx.attacker !== unit || !unit.skill.active || !st) return;
-            const pool = areaFoes(unit, st);
-            const t = pool.includes(st.target) ? st.target : pool[0];
-            if (t) ctx.targets = [t];
-          }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (ctx) => {
+              const st = unit.mem.typhonMark;
+              if (ctx.attacker !== unit || !unit.skill.active || !st) return;
+              const pool = areaFoes(unit, st);
+              const t = pool.includes(st.target) ? st.target : pool[0];
+              if (t) ctx.targets = [t];
+            },
+            { owner: unit },
+          );
         }
         // S2 counts its casts per deployment
-        battle.on('deploy', (c) => { if (c.unit === unit) unit.mem.typhonS2Uses = 0; }, { owner: unit });
+        battle.on(
+          'deploy',
+          (c) => {
+            if (c.unit === unit) unit.mem.typhonS2Uses = 0;
+          },
+          { owner: unit },
+        );
         // SIE-Y: the farther the target, the more damage (attacks only)
-        const ds = num(tb.damage_scale), lo = num(tb.min_dist, 1), hi = num(tb.max_dist, 4.5);
+        const ds = num(tb.damage_scale),
+          lo = num(tb.min_dist, 1),
+          hi = num(tb.max_dist, 4.5);
         if (ds > 0) {
           onHitBy(battle, unit, ({ target, dmg }) => {
             if (!dmg.isAttack) return;

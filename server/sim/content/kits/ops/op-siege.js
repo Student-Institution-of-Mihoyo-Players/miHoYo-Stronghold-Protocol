@@ -29,8 +29,22 @@
 // - S3 碎颅击 (MANUAL, 18 / 21 s): attack interval +base_attack_time s (a flat +1.0 on her 1.05 s), each attack at
 //   attack@atk_scale × ATK with attack@buff_prob to stun the target attack@stun s.
 
-import { num, talentBb, talentGrid, moduleBb, traitBb, moduleOn, skillRec, statBuff, toggleBuff, installAura, batMod,
-  up, skillBusy, giveSp } from '../shared/tier1.js';
+import {
+  num,
+  talentBb,
+  talentGrid,
+  moduleBb,
+  traitBb,
+  moduleOn,
+  skillRec,
+  statBuff,
+  toggleBuff,
+  installAura,
+  batMod,
+  up,
+  skillBusy,
+  giveSp,
+} from '../shared/tier1.js';
 import { absoluteRangeKeys } from '../../../targeting.js';
 import { bodyInRange } from '../../../body.js';
 
@@ -38,7 +52,13 @@ const S1 = 'skcom_charge_cost[3]';
 const S2 = 'skchr_siege_2';
 const S3 = 'skchr_siege_3';
 /** The four tiles around her and her own (talent / skill range x-5) when the data carries no grid. */
-const X5 = Object.freeze([[1, 0], [0, -1], [0, 0], [0, 1], [-1, 0]]);
+const X5 = Object.freeze([
+  [1, 0],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, 0],
+]);
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 /** A 【先锋】 operator (summons are never 【先锋】 operators). */
@@ -52,19 +72,22 @@ function activeModule(chess) {
 
 export default {
   char_112_siege: (bb, chess) => {
-    const base0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0);   // 万兽之王 without the module change
+    const base0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0); // 万兽之王 without the module change
     const mod = activeModule(chess);
-    const self0 = mod?.talentChanges?.find((t) => t && t.talentIndex === 0)?.bb ?? {};   // SOL-X stage 2+: 自身额外
+    const self0 = mod?.talentChanges?.find((t) => t && t.talentIndex === 0)?.bb ?? {}; // SOL-X stage 2+: 自身额外
     const t1 = talentBb(chess, 1);
     const grid1 = talentGrid(chess, 1) ?? X5;
-    const hidden = moduleBb(chess);   // SOL-Y: runtime_cost (no effect), sp to another pioneer (stage 2+)
+    const hidden = moduleBb(chess); // SOL-Y: runtime_cost (no effect), sp to another pioneer (stage 2+)
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     return {
       skills: {
         [S1]: {
-          kind: 'instant', trigger: 'SP_FULL',
+          kind: 'instant',
+          trigger: 'SP_FULL',
           onStart({ battle, unit }) {
             const n = num(b1.cost);
             battle.addDp(unit.ownerId, n, unit);
@@ -96,31 +119,51 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 万兽之王: the field's 【先锋】 ATK / DEF +atk / +def; SOL-X stage 2+: her own extra
-          const a = num(base0.atk), d = num(base0.def);
-          if (a || d) installAura(battle, unit, { key: 'talent:siege:pioneers', value: a, select: isPioneer, mods: { atkPct: a, defPct: d } });
-          statBuff(battle, unit, 'talent:siege:self', { atkPct: num(self0.atk), defPct: num(self0.def) });
-        } },
-        { install(battle, unit) { // 粉碎: an enemy falls on her x-5 ⇒ +sp SP (阻回 ignored); SOL-Y: +1 SP to another pioneer
-          const sp = num(t1.sp), other = num(hidden.sp);
-          if (!(sp > 0)) return;
-          battle.on('death', (ctx) => {
-            const e = ctx.unit;
-            if (e.side !== 'enemy' || ctx.reason !== 'killed' || !up(unit) || !unit.skill) return;
-            if (!bodyInRange(e, new Set(absoluteRangeKeys(grid1, unit.tileR, unit.tileC, unit.dir, 0)))) return;
-            // "无视自身的阻回": the 'init' reason passes 阻回; a running timed skill still takes no SP
-            if (!skillBusy(unit)) unit.skill.gainSp(sp, 'init');
-            if (other > 0) {
-              const mates = battle.alliesFor(unit).filter((a) => a !== unit && isPioneer(a));
-              if (mates.length) giveSp(battle.rng.pick(mates), other);
-            }
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 万兽之王: the field's 【先锋】 ATK / DEF +atk / +def; SOL-X stage 2+: her own extra
+            const a = num(base0.atk),
+              d = num(base0.def);
+            if (a || d)
+              installAura(battle, unit, {
+                key: 'talent:siege:pioneers',
+                value: a,
+                select: isPioneer,
+                mods: { atkPct: a, defPct: d },
+              });
+            statBuff(battle, unit, 'talent:siege:self', { atkPct: num(self0.atk), defPct: num(self0.def) });
+          },
+        },
+        {
+          install(battle, unit) {
+            // 粉碎: an enemy falls on her x-5 ⇒ +sp SP (阻回 ignored); SOL-Y: +1 SP to another pioneer
+            const sp = num(t1.sp),
+              other = num(hidden.sp);
+            if (!(sp > 0)) return;
+            battle.on(
+              'death',
+              (ctx) => {
+                const e = ctx.unit;
+                if (e.side !== 'enemy' || ctx.reason !== 'killed' || !up(unit) || !unit.skill) return;
+                if (!bodyInRange(e, new Set(absoluteRangeKeys(grid1, unit.tileR, unit.tileC, unit.dir, 0)))) return;
+                // "无视自身的阻回": the 'init' reason passes 阻回; a running timed skill still takes no SP
+                if (!skillBusy(unit)) unit.skill.gainSp(sp, 'init');
+                if (other > 0) {
+                  const mates = battle.alliesFor(unit).filter((a) => a !== unit && isPioneer(a));
+                  if (mates.length) giveSp(battle.rng.pick(mates), other);
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // SOL-X “糖果盒”: 阻挡敌人时攻击力和防御力各+8％
-        const ma = num(tb.atk), md = num(tb.def);
-        if (ma || md) toggleBuff(battle, unit, 'trait:siege:block', () => unit.blocking.length > 0, { atkPct: ma, defPct: md });
+        const ma = num(tb.atk),
+          md = num(tb.def);
+        if (ma || md)
+          toggleBuff(battle, unit, 'trait:siege:block', () => unit.blocking.length > 0, { atkPct: ma, defPct: md });
       },
     };
   },

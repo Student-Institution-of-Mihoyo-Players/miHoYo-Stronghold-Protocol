@@ -56,7 +56,16 @@ const selectedId = (chess, d) => d?.skill?.id ?? chess?.skill?.skillId ?? null;
 function skillData(chess, d, bb, id) {
   if (id != null && selectedId(chess, d) === id && d?.skill) return { ...d.skill, bb: bb ?? d.skill.bb ?? {} };
   const rec = (chess?.skills ?? []).find((s) => s && s.skillId === id);
-  return (rec && normalizeSkill({ skill: rec })) || { id, bb: {}, rangeGrid: null, maxCharges: 1, duration: 0, description: '' };
+  return (
+    (rec && normalizeSkill({ skill: rec })) || {
+      id,
+      bb: {},
+      rangeGrid: null,
+      maxCharges: 1,
+      duration: 0,
+      description: '',
+    }
+  );
 }
 /** `{ [skillId]: SkillSpec }` of the non-default selectable skills: `builders[id](skillData(id))` each. */
 function altSkills(chess, d, bb, builders) {
@@ -83,14 +92,20 @@ const statSkill = (s) => {
 function groundAspd(key, aspd, cnt = 1) {
   return (battle, unit) => {
     let on = false;
-    battle.every(0.1, () => {
-      const n = alive(unit) ? battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }).filter((e) => !e.isFlying).length : 0;
-      const want = n >= Math.max(1, cnt);
-      if (want === on && (!want || unit.findBuff(key))) return;
-      on = want;
-      if (want) battle.addBuff(unit, { key, mods: { aspd } });
-      else battle.removeBuff(unit, key);
-    }, { owner: unit });
+    battle.every(
+      0.1,
+      () => {
+        const n = alive(unit)
+          ? battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true }).filter((e) => !e.isFlying).length
+          : 0;
+        const want = n >= Math.max(1, cnt);
+        if (want === on && (!want || unit.findBuff(key))) return;
+        on = want;
+        if (want) battle.addBuff(unit, { key, mods: { aspd } });
+        else battle.removeBuff(unit, key);
+      },
+      { owner: unit },
+    );
   };
 }
 const alive = (u) => !!(u && u.alive && u.deployed);
@@ -100,7 +115,17 @@ const onTiles = (x, set) => (x.side === 'ally' ? set.has(tileKeyOf(x)) : bodyInR
 const gridKeys = (grid, u, ext = 0) => absoluteRangeKeys(grid || [[0, 0]], u.tileR, u.tileC, u.dir, ext);
 const fx = (battle, kind, u, extra = {}) => battle.fx(kind, { x: u.x, y: u.y, id: u.id, ...extra });
 const copyGrid = (g) => (Array.isArray(g) && g.length ? g.map((p) => [p[0], p[1]]) : null);
-const NINE = [[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]];
+const NINE = [
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+];
 /** Finite capture (arabic or one chinese numeral). Counts go through textCount. */
 function textNum(text, re, fallback) {
   return textFinite(text, re, fallback);
@@ -123,7 +148,13 @@ const groundTile = (battle, r, c) => battle.grid.groundPassable(r, c) && battle.
  */
 function tacticalPoint(battle, unit, prefer = null) {
   const inRange = (r, c) => (unit.baseRangeKeys || unit.rangeKeys || []).includes(r * COLS + c);
-  if (prefer && freeTile(battle, prefer[0], prefer[1]) && groundTile(battle, prefer[0], prefer[1]) && inRange(prefer[0], prefer[1])) return prefer;
+  if (
+    prefer &&
+    freeTile(battle, prefer[0], prefer[1]) &&
+    groundTile(battle, prefer[0], prefer[1]) &&
+    inRange(prefer[0], prefer[1])
+  )
+    return prefer;
   return sharedTacticalPoint(battle, unit);
 }
 
@@ -143,7 +174,10 @@ function aura(battle, unit, o) {
   let cur = new Set();
   const iv = o.interval ?? 0.2;
   const dur = Math.max(iv * 2, 0.1) + 0.05;
-  const drop = (x) => { const b = x.findBuff(o.key); if (b && b.source === unit) battle.removeBuff(x, b); };
+  const drop = (x) => {
+    const b = x.findBuff(o.key);
+    if (b && b.source === unit) battle.removeBuff(x, b);
+  };
   const update = () => {
     const next = new Set();
     if (alive(unit) && (!o.active || o.active())) {
@@ -163,7 +197,10 @@ function aura(battle, unit, o) {
     for (const x of cur) if (!next.has(x)) drop(x);
     cur = next;
   };
-  update.clear = () => { for (const x of cur) drop(x); cur = new Set(); };
+  update.clear = () => {
+    for (const x of cur) drop(x);
+    cur = new Set();
+  };
   // immediate: installed at construction ⇒ first runs right after the initial deployment (t = 0), not 1 interval later
   if (iv > 0) battle.every(iv, update, { owner: unit, immediate: true });
   return update;
@@ -171,18 +208,23 @@ function aura(battle, unit, o) {
 
 /** Buff present exactly while `cond()` holds (checked every tick). */
 function whileTrue(battle, unit, key, cond, mods) {
-  battle.on('tick', () => {
-    const on = alive(unit) && cond();
-    const has = !!unit.findBuff(key);
-    if (on && !has) battle.addBuff(unit, { key, mods: typeof mods === 'function' ? mods() : mods });
-    else if (!on && has) battle.removeBuff(unit, key);
-  }, { owner: unit });
+  battle.on(
+    'tick',
+    () => {
+      const on = alive(unit) && cond();
+      const has = !!unit.findBuff(key);
+      if (on && !has) battle.addBuff(unit, { key, mods: typeof mods === 'function' ? mods() : mods });
+      else if (!on && has) battle.removeBuff(unit, key);
+    },
+    { owner: unit },
+  );
 }
 
 /** Team-wide talents never stack: only the lowest-id living carrier of `tag` of this player applies them. */
 function isLeader(battle, unit, tag) {
   let best = null;
-  for (const a of battle.allyUnits) if (alive(a) && a.ownerId === unit.ownerId && a.mem[tag] && (!best || a.id < best.id)) best = a;
+  for (const a of battle.allyUnits)
+    if (alive(a) && a.ownerId === unit.ownerId && a.mem[tag] && (!best || a.id < best.id)) best = a;
   return best === unit;
 }
 
@@ -208,15 +250,44 @@ function funnelMap(battle, unit, target) {
 }
 /** Drones return when their lock is dropped: forget ramps of enemies no longer attacked. */
 function installFunnelPrune(battle, unit) {
-  battle.on('beforeAttack', (ctx) => {
-    if (ctx.attacker !== unit || !unit.trait.funnelMap) return;
-    const ids = new Set(ctx.targets.map((t) => t.id));
-    for (const k of [...unit.trait.funnelMap.keys()]) if (!ids.has(k)) unit.trait.funnelMap.delete(k);
-  }, { owner: unit, priority: -100 });
+  battle.on(
+    'beforeAttack',
+    (ctx) => {
+      if (ctx.attacker !== unit || !unit.trait.funnelMap) return;
+      const ids = new Set(ctx.targets.map((t) => t.id));
+      for (const k of [...unit.trait.funnelMap.keys()]) if (!ids.has(k)) unit.trait.funnelMap.delete(k);
+    },
+    { owner: unit, priority: -100 },
+  );
 }
 
 export {
-  num, defOf, talentBb, traitBb, moduleTalentBb, selectedId, altSkills, instantKindOf, statSkill, groundAspd, alive,
-  onTiles, gridKeys, fx, copyGrid, NINE, textNum, textCount, freeTile, groundTile, tacticalPoint, enemiesOn, aura, whileTrue,
-  isLeader, giveSp, funnelMap, installFunnelPrune,
+  num,
+  defOf,
+  talentBb,
+  traitBb,
+  moduleTalentBb,
+  selectedId,
+  altSkills,
+  instantKindOf,
+  statSkill,
+  groundAspd,
+  alive,
+  onTiles,
+  gridKeys,
+  fx,
+  copyGrid,
+  NINE,
+  textNum,
+  textCount,
+  freeTile,
+  groundTile,
+  tacticalPoint,
+  enemiesOn,
+  aura,
+  whileTrue,
+  isLeader,
+  giveSp,
+  funnelMap,
+  installFunnelPrune,
 };

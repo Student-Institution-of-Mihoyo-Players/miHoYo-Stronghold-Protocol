@@ -12,7 +12,6 @@ import { t } from '../../../../shared/i18n.js';
 import { morphSlotPolicy } from '../../../../shared/plugins/rules.js';
 import { chessIsDiy, itemForbidsDiy, equipmentCapacity } from '../../../../shared/itemRules.js';
 
-
 // ---- placement (canPlace mirror) ------------------------------------------------------------------------
 
 /**
@@ -29,14 +28,22 @@ export function deploySets(stage, field = 'normal', overrides = {}) {
   const melee = new Set();
   const ranged = new Set();
   if (field === 'bossL' || field === 'bossR') {
-    for (const [k, cls] of deployMap(stage, { ...(isObj(overrides) ? overrides : {}), field })) { ranged.add(k); if (cls === 'melee') melee.add(k); }
+    for (const [k, cls] of deployMap(stage, { ...(isObj(overrides) ? overrides : {}), field })) {
+      ranged.add(k);
+      if (cls === 'melee') melee.add(k);
+    }
     return { melee, ranged };
   }
   const inField = (r, c) => r >= GEO.FIELD.r0 && r <= GEO.FIELD.r1 && c >= GEO.FIELD.c0 && c <= GEO.FIELD.c1;
   const dt = stage?.deployTiles?.normal;
   if (isObj(dt) && Array.isArray(dt.melee)) {
-    for (const t of dt.melee) if (Array.isArray(t) && inField(t[0], t[1])) { melee.add(tileKey(t[0], t[1])); ranged.add(tileKey(t[0], t[1])); }
-    for (const t of Array.isArray(dt.rangedOnly) ? dt.rangedOnly : []) if (Array.isArray(t) && inField(t[0], t[1])) ranged.add(tileKey(t[0], t[1]));
+    for (const t of dt.melee)
+      if (Array.isArray(t) && inField(t[0], t[1])) {
+        melee.add(tileKey(t[0], t[1]));
+        ranged.add(tileKey(t[0], t[1]));
+      }
+    for (const t of Array.isArray(dt.rangedOnly) ? dt.rangedOnly : [])
+      if (Array.isArray(t) && inField(t[0], t[1])) ranged.add(tileKey(t[0], t[1]));
     return { melee, ranged };
   }
   // derive from the tile legend
@@ -48,8 +55,10 @@ export function deploySets(stage, field = 'normal', overrides = {}) {
       const t = tiles[line[c]];
       if (!isObj(t)) continue;
       const k = tileKey(r, c);
-      if (t.height === 'LOW' && (t.buildable === 'ALL' || t.buildable === 'MELEE')) { melee.add(k); ranged.add(k); }
-      else if (t.buildable === 'ALL' || t.buildable === 'RANGED') ranged.add(k);
+      if (t.height === 'LOW' && (t.buildable === 'ALL' || t.buildable === 'MELEE')) {
+        melee.add(k);
+        ranged.add(k);
+      } else if (t.buildable === 'ALL' || t.buildable === 'RANGED') ranged.add(k);
     }
   }
   return { melee, ranged };
@@ -77,8 +86,10 @@ export function stageOverrides(priv, getEffect = () => null) {
   const deviceOverrides = {};
   const tileOverrides = {};
   if (isObj(priv?.deviceOverrides) || isObj(priv?.tileOverrides)) {
-    for (const [k, v] of Object.entries(isObj(priv.deviceOverrides) ? priv.deviceOverrides : {})) deviceOverrides[k] = !!v;
-    for (const [k, v] of Object.entries(isObj(priv.tileOverrides) ? priv.tileOverrides : {})) if (typeof v === 'string') tileOverrides[k] = v;
+    for (const [k, v] of Object.entries(isObj(priv.deviceOverrides) ? priv.deviceOverrides : {}))
+      deviceOverrides[k] = !!v;
+    for (const [k, v] of Object.entries(isObj(priv.tileOverrides) ? priv.tileOverrides : {}))
+      if (typeof v === 'string') tileOverrides[k] = v;
     return { deviceOverrides, tileOverrides };
   }
   for (const e of Array.isArray(priv?.effects) ? priv.effects : []) {
@@ -104,7 +115,8 @@ export function stageOverrides(priv, getEffect = () => null) {
  */
 export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal' } = {}) {
   const F = GEO.FIELD;
-  const inField = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= F.r0 && r <= F.r1 && c >= F.c0 && c <= F.c1;
+  const inField = (r, c) =>
+    Number.isInteger(r) && Number.isInteger(c) && r >= F.r0 && r <= F.r1 && c >= F.c0 && c <= F.c1;
   const map = new Map();
   const rows = Array.isArray(stage?.rows) ? stage.rows : null;
   const legend = isObj(stage?.tiles) ? stage.tiles : {};
@@ -119,7 +131,8 @@ export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, fie
         if (t) {
           const b = t.buildable;
           if (t.height === 'LOW' && (b === 'ALL' || b === 'MELEE')) cls = 'melee';
-          else if ((t.height === 'HIGH' && (b === 'ALL' || b === 'RANGED')) || (t.height === 'LOW' && b === 'RANGED')) cls = 'ranged';
+          else if ((t.height === 'HIGH' && (b === 'ALL' || b === 'RANGED')) || (t.height === 'LOW' && b === 'RANGED'))
+            cls = 'ranged';
         }
       } else if (!stage) cls = c === 9 ? null : 'melee';
       if (cls) map.set(tileKey(r, c), cls);
@@ -130,7 +143,8 @@ export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, fie
     const [r, c] = boardTileOf(field, d.pos[0], d.pos[1]);
     if (!inField(r, c)) continue;
     let active;
-    if (d.alias != null && isObj(deviceOverrides) && Object.hasOwn(deviceOverrides, d.alias)) active = !!deviceOverrides[d.alias];
+    if (d.alias != null && isObj(deviceOverrides) && Object.hasOwn(deviceOverrides, d.alias))
+      active = !!deviceOverrides[d.alias];
     else if (typeof d.active === 'boolean') active = d.active;
     else active = !d.hidden;
     if (!active) continue;
@@ -158,8 +172,9 @@ export function effectiveStage(stage, overrides = {}) {
   const dev = isObj(overrides?.deviceOverrides) ? overrides.deviceOverrides : {};
   const tiles = isObj(overrides?.tileOverrides) ? overrides.tileOverrides : {};
   if (!isObj(stage) || (!hasKeys(dev) && !hasKeys(tiles))) return stage;
-  const devices = (Array.isArray(stage.devices) ? stage.devices : []).map((d) => (
-    isObj(d) && d.alias != null && Object.hasOwn(dev, d.alias) ? { ...d, active: !!dev[d.alias] } : d));
+  const devices = (Array.isArray(stage.devices) ? stage.devices : []).map((d) =>
+    isObj(d) && d.alias != null && Object.hasOwn(dev, d.alias) ? { ...d, active: !!dev[d.alias] } : d,
+  );
   const map = deployMap(stage, { deviceOverrides: dev, tileOverrides: tiles });
   const melee = [];
   const rangedOnly = [];
@@ -198,7 +213,19 @@ export function indexPieces(priv) {
  *   getToken?:(id:string)=>any, getItem?:(id:string)=>any, getEffect?:(id:string)=>any,
  *   morphMode?:'official'|'plus', config?:any }} o
  */
-export function placementContext({ priv, stage, editable, field = 'normal', getChess = () => null, getToken = () => null, getItem = () => null, getEffect = () => null, backups = null, morphMode = 'official', config = null }) {
+export function placementContext({
+  priv,
+  stage,
+  editable,
+  field = 'normal',
+  getChess = () => null,
+  getToken = () => null,
+  getItem = () => null,
+  getEffect = () => null,
+  backups = null,
+  morphMode = 'official',
+  config = null,
+}) {
   const pieces = indexPieces(priv);
   const boardAt = new Map();
   for (const e of pieces.values()) if (e.area === 'board') boardAt.set(tileKey(e.row, e.col), e);
@@ -211,17 +238,35 @@ export function placementContext({ priv, stage, editable, field = 'normal', getC
   const ov = stageOverrides(priv, getEffect);
   // the own normal board keeps the data's deploy tiles (with the terrain overrides folded in); the boss field of a
   // boss round's prep is read from the legend + its devices under the same overrides (server deploy map, field)
-  const deploy = field === 'bossL' || field === 'bossR'
-    ? deploySets(stage, field, ov)
-    : deploySets(effectiveStage(stage, ov));
+  const deploy =
+    field === 'bossL' || field === 'bossR' ? deploySets(stage, field, ov) : deploySets(effectiveStage(stage, ov));
   // “模拟宝藏” (enemy_9038_achest) occupies its tile: prepMapChars is the read-only preview, and that tile is not a deploy.
   const chestTiles = new Set();
   if (Array.isArray(priv?.prepMapChars)) {
     for (const u of priv.prepMapChars) {
-      if (u && u.defId === 'enemy_9038_achest' && Number.isInteger(u.y) && Number.isInteger(u.x)) chestTiles.add(tileKey(u.y, u.x));
+      if (u && u.defId === 'enemy_9038_achest' && Number.isInteger(u.y) && Number.isInteger(u.x))
+        chestTiles.add(tileKey(u.y, u.x));
     }
   }
-  return { priv, pieces, boardAt, handAt, deploy, cap, count, field, editable: !!editable, getChess, getToken, getItem, backups, chestTiles, equipPerChess: config?.economy?.equipPerChess, equipHand: config?.version?.rules?.equipHand === true, morphMode: morphMode === 'plus' ? 'plus' : 'official' };
+  return {
+    priv,
+    pieces,
+    boardAt,
+    handAt,
+    deploy,
+    cap,
+    count,
+    field,
+    editable: !!editable,
+    getChess,
+    getToken,
+    getItem,
+    backups,
+    chestTiles,
+    equipPerChess: config?.economy?.equipPerChess,
+    equipHand: config?.version?.rules?.equipHand === true,
+    morphMode: morphMode === 'plus' ? 'plus' : 'official',
+  };
 }
 
 /**
@@ -292,11 +337,20 @@ export function summonExcluded(ctx, piece, owner = null) {
 /** The attack or fixed placement range of a summon piece's owner on the board, or null. */
 function ownerRangeOf(ctx, piece, owner = null, placementGrid = null) {
   let at = owner;
-  if (!at) for (const e of ctx.boardAt.values()) if (e.piece.uid === piece.ownerUid && e.piece.kind === 'chess') { at = e; break; }
+  if (!at)
+    for (const e of ctx.boardAt.values())
+      if (e.piece.uid === piece.ownerUid && e.piece.kind === 'chess') {
+        at = e;
+        break;
+      }
   const rec = at && ctx.getChess(at.piece.id);
   if (!rec) return null;
   let grid = null;
-  try { grid = placementGrid || attackRangeGrid(deployedRecord(rec, ctx.priv, ctx.getChess, ctx.backups) || rec); } catch { /* the data grid */ }
+  try {
+    grid = placementGrid || attackRangeGrid(deployedRecord(rec, ctx.priv, ctx.getChess, ctx.backups) || rec);
+  } catch {
+    /* the data grid */
+  }
   return new Set(rangeTiles(grid || rec.rangeGrid, at.row, at.col, pieceDir(at.piece)).map(([r, c]) => tileKey(r, c)));
 }
 
@@ -337,7 +391,8 @@ export function canPlace(ctx, uid, target) {
 
   if (target.area === 'temp' && ctx.equipHand) {
     if (piece.kind !== 'item') return no('BAD_TILE', t('装备区只能放入装备'));
-    if (!Number.isInteger(target.idx) || target.idx < 0 || target.idx >= GEO.TEMP_SIZE) return no('BAD_TILE', t('无法放置在该位置'));
+    if (!Number.isInteger(target.idx) || target.idx < 0 || target.idx >= GEO.TEMP_SIZE)
+      return no('BAD_TILE', t('无法放置在该位置'));
     if (src.area === 'temp' && src.idx === target.idx) return no('ALREADY', t('位置未变化'));
     return { ok: true, action: ctx.priv.temp?.[target.idx] ? 'swap' : 'move' };
   }
@@ -347,10 +402,12 @@ export function canPlace(ctx, uid, target) {
     if (!Number.isInteger(idx) || idx < 0 || idx >= GEO.HAND_SIZE) return no('BAD_TILE', t('无法放置在该位置'));
     if (src.area === 'hand' && src.idx === idx) return no('ALREADY', t('位置未变化'));
     const occ = ctx.handAt.get(idx);
-    if (ctx.equipHand && piece.kind === 'item' && occ?.piece.kind !== 'chess') return no('BAD_TILE', t('装备只能放入装备区'));
+    if (ctx.equipHand && piece.kind === 'item' && occ?.piece.kind !== 'chess')
+      return no('BAD_TILE', t('装备只能放入装备区'));
     if (!occ) return { ok: true, action: 'move' };
     if (piece.kind === 'item') {
-      if (occ.piece.kind === 'chess') return isMagic ? no('BAD_TARGET', t('该道具需要放置在战场上使用')) : equipCheck(ctx, piece, occ.piece);
+      if (occ.piece.kind === 'chess')
+        return isMagic ? no('BAD_TARGET', t('该道具需要放置在战场上使用')) : equipCheck(ctx, piece, occ.piece);
       return { ok: true, action: 'swap' };
     }
     if (src.area === 'board') {
@@ -385,20 +442,35 @@ export function canPlace(ctx, uid, target) {
     if (!tileAllows(ctx, piece, row, col)) {
       const deployable = ctx.deploy.ranged.has(tileKey(row, col));
       const pos = piecePosition(ctx, piece);
-      return no('BAD_TILE', deployable && pos === 'MELEE' ? t('近战单位只能部署在地面') : deployable && pos === 'HIGH' ? t('只能部署在远程位') : t('无法部署在该位置'));
+      return no(
+        'BAD_TILE',
+        deployable && pos === 'MELEE'
+          ? t('近战单位只能部署在地面')
+          : deployable && pos === 'HIGH'
+            ? t('只能部署在远程位')
+            : t('无法部署在该位置'),
+      );
     }
     // a range-bound summon (战术点): inside its owner's attack range — seen from the summon's old tile when it is
     // dropped onto its own owner (the two swap); an outside-bound one (战术锚点) outside it
-    const ownerSwap = src.area === 'board' && occ && occ.piece.uid === piece.ownerUid ? { row: src.row, col: src.col, piece: occ.piece } : null;
+    const ownerSwap =
+      src.area === 'board' && occ && occ.piece.uid === piece.ownerUid
+        ? { row: src.row, col: src.col, piece: occ.piece }
+        : null;
     const range = summonRange(ctx, piece, ownerSwap);
-    if (range && !range.has(tileKey(row, col))) return no('BAD_TILE', summonPlacementGrid(piece.id) ? t('只能部署在召唤者相邻四格') : t('只能部署在召唤者攻击范围内'));
+    if (range && !range.has(tileKey(row, col)))
+      return no(
+        'BAD_TILE',
+        summonPlacementGrid(piece.id) ? t('只能部署在召唤者相邻四格') : t('只能部署在召唤者攻击范围内'),
+      );
     const out = summonExcluded(ctx, piece, ownerSwap);
     if (out && out.has(tileKey(row, col))) return no('BAD_TILE', t('只能部署在召唤者攻击范围外'));
     if (src.area === 'board') {
       // board → board: move or swap (the occupant must be legal on the source tile — the mover's own summon excepted:
       // a moved operator's summons go back to the hand anyway)
       const ownSummon = occ && occ.piece.kind === 'token' && occ.piece.ownerUid === piece.uid;
-      if (occ && !ownSummon && !unitAllowed(ctx, occ.piece, src.row, src.col)) return no('BAD_TILE', t('交换后的单位无法部署在原位置'));
+      if (occ && !ownSummon && !unitAllowed(ctx, occ.piece, src.row, src.col))
+        return no('BAD_TILE', t('交换后的单位无法部署在原位置'));
       return { ok: true, action: occ ? 'swap' : 'move' };
     }
     if (piece.kind === 'token') {
@@ -416,9 +488,11 @@ export function canPlace(ctx, uid, target) {
 function equipCheck(ctx, itemPiece, targetPiece) {
   const item = ctx.getItem(itemPiece.id);
   if (item?.itemType === 'MAGIC') return { ok: false, code: 'BAD_TARGET', reason: t('该道具需要放置在战场上使用') };
-  if (!isObj(targetPiece) || targetPiece.kind !== 'chess') return { ok: false, code: 'BAD_TARGET', reason: t('装备只能配发给干员') };
+  if (!isObj(targetPiece) || targetPiece.kind !== 'chess')
+    return { ok: false, code: 'BAD_TARGET', reason: t('装备只能配发给干员') };
   // 信标 (and any item the official text forbids): a 自选 slot is not a legal drop, so the drag highlight omits it.
-  if (itemForbidsDiy(item) && chessIsDiy(ctx.getChess(targetPiece.id))) return { ok: false, code: 'BAD_TARGET', reason: t('无法装备给自选干员') };
+  if (itemForbidsDiy(item) && chessIsDiy(ctx.getChess(targetPiece.id)))
+    return { ok: false, code: 'BAD_TARGET', reason: t('无法装备给自选干员') };
   return { ok: true, action: 'equip' };
 }
 
@@ -473,7 +547,8 @@ export function equipMerges(ctx, uid, itemMergeCount = 2) {
   for (const e of ctx.pieces.values()) {
     const p = e.piece;
     if (p.uid !== uid && p.kind === 'item' && p.id === piece.id) have += 1;
-    if (p.kind === 'chess') for (const it of Array.isArray(p.items) ? p.items : []) if (it?.id === piece.id && it.uid !== uid) have += 1;
+    if (p.kind === 'chess')
+      for (const it of Array.isArray(p.items) ? p.items : []) if (it?.id === piece.id && it.uid !== uid) have += 1;
   }
   return have + 1 >= n;
 }
@@ -512,9 +587,16 @@ export function dropIntent(ctx, uid, target) {
   if (res.action === 'equip') {
     const occ = target.area === 'hand' ? ctx.handAt.get(target.idx) : ctx.boardAt.get(tileKey(target.row, target.col));
     // both slots used: the replace dialog picks the equipped item to destroy (g.equip replaceUid) — see equipReplaces
-    return { t: 'g.equip', fields: { itemUid: uid, targetUid: occ.piece.uid }, confirmReplace: equipReplaces(ctx, uid, occ.piece) };
+    return {
+      t: 'g.equip',
+      fields: { itemUid: uid, targetUid: occ.piece.uid },
+      confirmReplace: equipReplaces(ctx, uid, occ.piece),
+    };
   }
-  const to = target.area === 'hand' || target.area === 'temp' ? { area: target.area, idx: target.idx } : { area: 'board', row: target.row, col: target.col };
+  const to =
+    target.area === 'hand' || target.area === 'temp'
+      ? { area: target.area, idx: target.idx }
+      : { area: 'board', row: target.row, col: target.col };
   return { t: 'g.move', fields: { uid, to } };
 }
 
@@ -535,8 +617,8 @@ export function dropFailureReason(ctx, uid, tile) {
   else if (tile.area === 'temp') {
     if (!ctx.equipHand) return ctx.pieces.get(uid).area === 'temp' ? null : t('临时整备区无法放入单位');
     target = { area: 'temp', idx: Number.isInteger(tile.idx) ? tile.idx : tile.col - GEO.TEMP_C0 };
-  }
-  else if (Number.isInteger(tile.row) && tile.row >= GEO.FIELD.r0 && tile.row <= GEO.FIELD.r1) return t('无法部署在该位置');
+  } else if (Number.isInteger(tile.row) && tile.row >= GEO.FIELD.r0 && tile.row <= GEO.FIELD.r1)
+    return t('无法部署在该位置');
   else return null;
   const res = canPlace(ctx, uid, target);
   if (res.ok || res.code === 'ALREADY') return null;

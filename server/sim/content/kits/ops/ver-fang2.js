@@ -13,35 +13,55 @@ const S2 = 'skchr_fang2_2';
 
 function fang2(_bb, chess, def) {
   const mod = moduleBb(chess);
-  const ratio = num(mod.withdraw_cost_recover_ratio) > 0
-    ? num(mod.withdraw_cost_recover_ratio)
-    : (/撤退时返还/.test(chess?.trait?.desc ?? '') ? 1 : 0);
+  const ratio =
+    num(mod.withdraw_cost_recover_ratio) > 0
+      ? num(mod.withdraw_cost_recover_ratio)
+      : /撤退时返还/.test(chess?.trait?.desc ?? '')
+        ? 1
+        : 0;
   const s1bb = skillBbOf(chess, S1);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      id, kind: chargeKind(rec),
-      attack: { atkScale: num(sbb.atk_scale, 1), hits: 2 },
-    };
-    if (id === S2) return {
-      id, kind: 'duration', duration: posDur(rec), activateOnDeploy: true,
-      mods: { atkPct: num(sbb.atk), defPct: num(sbb.def), blockCnt: num(sbb.block_cnt) },
-      attack: { hitAllBlocked: true },
-    };
+    if (id === S1)
+      return {
+        id,
+        kind: chargeKind(rec),
+        attack: { atkScale: num(sbb.atk_scale, 1), hits: 2 },
+      };
+    if (id === S2)
+      return {
+        id,
+        kind: 'duration',
+        duration: posDur(rec),
+        activateOnDeploy: true,
+        mods: { atkPct: num(sbb.atk), defPct: num(sbb.def), blockCnt: num(sbb.block_cnt) },
+        attack: { hitAllBlocked: true },
+      };
     return { id, kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       const extra = num(s1bb.cost);
-      if (extra > 0) battle.on('kill', (ctx) => {
-        if (ctx.killer !== unit) return;
-        const sk = unit.skill;
-        if (sk?.active && sk.id === S1) battle.addDp(unit.ownerId, extra);
-      }, { owner: unit });
-      if (ratio > 0) battle.on('death', (ctx) => {
-        if (ctx.unit !== unit || ctx.reason !== 'retreat') return;
-        battle.addDp(unit.ownerId, unit.base.cost * ratio);
-      }, { owner: unit });
+      if (extra > 0)
+        battle.on(
+          'kill',
+          (ctx) => {
+            if (ctx.killer !== unit) return;
+            const sk = unit.skill;
+            if (sk?.active && sk.id === S1) battle.addDp(unit.ownerId, extra);
+          },
+          { owner: unit },
+        );
+      if (ratio > 0)
+        battle.on(
+          'death',
+          (ctx) => {
+            if (ctx.unit !== unit || ctx.reason !== 'retreat') return;
+            battle.addDp(unit.ownerId, unit.base.cost * ratio);
+          },
+          { owner: unit },
+        );
     },
   };
 }

@@ -10,7 +10,10 @@ export function officialEffects(publicDir = path.join(ROOT, 'public')) {
     if (fs.statSync(file).size > 16 * 1024 * 1024) return []; // [ASSUMED] local authoring metadata budget
     const index = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (index.format !== 'fx-index' || index.version !== 3) return [];
-    return Object.entries(index.units || {}).filter(([key, unit]) => fxId(key) && unit?.kind === 'char')
+    return Object.entries(index.units || {})
+      .filter(([key, unit]) => fxId(key) && unit?.kind === 'char')
       .map(([key, unit]) => ({ key, skills: Object.keys(unit.skills || {}).filter(fxId) }));
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }

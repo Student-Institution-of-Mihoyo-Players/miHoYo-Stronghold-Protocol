@@ -32,7 +32,10 @@ export function lanUrls(port) {
   for (const addrs of Object.values(os.networkInterfaces())) {
     for (const a of addrs || []) {
       if (a.internal) continue;
-      if (a.family === 'IPv4' || a.family === 4) { v4.push(`http://${a.address}:${port}`); continue; }
+      if (a.family === 'IPv4' || a.family === 4) {
+        v4.push(`http://${a.address}:${port}`);
+        continue;
+      }
       if (a.family !== 'IPv6' && a.family !== 6) continue;
       if (/^fe80:/i.test(a.address)) continue;
       const prefix = limitKeyOf(a.address);
@@ -70,14 +73,20 @@ export function isProcessEntry(metaUrl) {
  */
 export function printBanner(srv) {
   console.log(`\n  卫戍协议：盟约 · Stronghold Protocol: Alliance v${APP_VERSION}`);
-  if (DEV_BUILD) console.log('  ! 开发版（dev 分支）：不稳定，请勿用于公开服务器 · development build — unstable, not for public servers');
+  if (DEV_BUILD)
+    console.log(
+      '  ! 开发版（dev 分支）：不稳定，请勿用于公开服务器 · development build — unstable, not for public servers',
+    );
   console.log(`  Local:   ${srv.url}`);
   if (srv.host === '0.0.0.0' || srv.host === '::') {
     for (const u of lanUrls(srv.port)) console.log(`  LAN:     ${u}`);
   }
   // the plugin studio with its key: what a change in it needs (a raw TCP tunnel looks like this machine; the key does not)
   const studio = srv.studio?.pageUrl?.(srv.url);
-  if (studio) console.log(`  Studio:  ${studio}  (插件工作台 · plugin studio — this machine and the LAN; the link carries its key)`);
+  if (studio)
+    console.log(
+      `  Studio:  ${studio}  (插件工作台 · plugin studio — this machine and the LAN; the link carries its key)`,
+    );
   console.log('  Internet: cloudflared tunnel --url ' + `http://localhost:${srv.port}` + '\n');
 }
 
@@ -113,9 +122,17 @@ export function shutdownHandler(srv, opts = {}) {
   let stopping = false;
   let finished = false;
   /** Exit once: whichever of the close, the timeout or the second signal gets there first. */
-  const finish = (code) => { if (finished) return; finished = true; exit(code); };
+  const finish = (code) => {
+    if (finished) return;
+    finished = true;
+    exit(code);
+  };
   return (signal) => {
-    if (stopping) { log('forced exit'); finish(1); return; }
+    if (stopping) {
+      log('forced exit');
+      finish(1);
+      return;
+    }
     stopping = true;
     log(`\n[${signal}] shutting down…`);
     setTimer(timeoutMs, () => {
@@ -123,7 +140,10 @@ export function shutdownHandler(srv, opts = {}) {
       error(`[shutdown] timeout after ${timeoutMs} ms; exiting`);
       finish(1);
     });
-    srv.close().then(() => finish(0), () => finish(1));
+    srv.close().then(
+      () => finish(0),
+      () => finish(1),
+    );
   };
 }
 
@@ -137,12 +157,16 @@ export async function runMain(start) {
   process.on('uncaughtException', (e) => console.error('[process] uncaught exception', e));
   // before the data, the packs or the browser runtime are read: the files must be the new version's (server/update.js).
   // Nothing is listening yet, so returning ends the process with exit code 1 once the message is written.
-  if (applyPendingUpdate(ROOT).state === 'failed') { process.exitCode = 1; return; }
+  if (applyPendingUpdate(ROOT).state === 'failed') {
+    process.exitCode = 1;
+    return;
+  }
   let srv;
   try {
     srv = await start();
   } catch (e) {
-    if (e && e.code === 'EADDRINUSE') console.error(`端口已被占用 / port in use: ${e.port ?? process.env.PORT ?? 3000}. Try PORT=3001 npm start`);
+    if (e && e.code === 'EADDRINUSE')
+      console.error(`端口已被占用 / port in use: ${e.port ?? process.env.PORT ?? 3000}. Try PORT=3001 npm start`);
     else console.error('[boot] failed to start', e);
     process.exit(1);
   }

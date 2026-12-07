@@ -18,7 +18,9 @@ function coldBattle(extra = {}) {
   return makeBattle({
     defs: { enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e6, speed: 0, res: 30 }) } },
     enemies: [{ key: 'enemy_dummy', pos: [11, 8] }],
-    content: 'none', autoFinish: false, timeLimit: 60,
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 60,
     ...extra,
   });
 }
@@ -53,7 +55,7 @@ test('cold 1s then cold 8s → freeze lasts about 8s, not 3', () => {
   assert.ok(!e.s.flags.freeze, 'ends with the 8 s cold');
 });
 
-test('a shorter second cold does not shorten a longer remaining cold\'s freeze', () => {
+test("a shorter second cold does not shorten a longer remaining cold's freeze", () => {
   const h = coldBattle();
   h.step();
   const e = h.enemy('enemy_dummy');
@@ -93,7 +95,8 @@ test('a frozen-immune enemy gets the second cold and no freeze', () => {
   const h = makeBattle({
     defs: { enemies: { enemy_icy: enemyRec({ key: 'enemy_icy', hp: 1e6, speed: 0, immunities: { frozen: true } }) } },
     enemies: [{ key: 'enemy_icy', pos: [10, 8] }],
-    content: 'none', autoFinish: false,
+    content: 'none',
+    autoFinish: false,
   });
   h.step();
   const icy = h.enemy('enemy_icy');
@@ -108,7 +111,9 @@ test('a frozen-immune enemy gets the second cold and no freeze', () => {
 test('吉兆飞鳞: the stun when a freeze ends follows the longer or shorter cold, not a fixed 3 s', REAL, () => {
   const run = (first, second) => {
     const h = makeBattle({
-      autoFinish: false, timeLimit: 40, hooks: ['statusApplied'],
+      autoFinish: false,
+      timeLimit: 40,
+      hooks: ['statusApplied'],
       enemies: [{ key: 'enemy_10045_parrot', pos: [10, 6], mods: { speedMul: 0, hpMul: 100 } }],
     });
     h.step();
@@ -128,9 +133,12 @@ test('吉兆飞鳞: the stun when a freeze ends follows the longer or shorter co
     const stuns = h.hooksOf('statusApplied').filter((c) => c.target === e && c.status === 'stun');
     // the 0.05 s 【失温坠落】 stun is what the freeze's end applies; its own status hook then grounds the bird
     // (Stun.duration, 8 s). The harness hears the 8 s one first because that hook runs inside the 0.05 s emit.
-    assert.ok(stuns.some((c) => Math.abs(c.duration - 0.05) < 1e-6), `【失温坠落】 0.05 s stun, got ${stuns.map((c) => c.duration)}`);
+    assert.ok(
+      stuns.some((c) => Math.abs(c.duration - 0.05) < 1e-6),
+      `【失温坠落】 0.05 s stun, got ${stuns.map((c) => c.duration)}`,
+    );
     return h;
   };
-  run(1, 1);   // shorter than the old 3 s: the stun is not held until 3 s
-  run(10, 1);  // longer than 3 s: no stun at 3 s, stun when the 10 s freeze ends
+  run(1, 1); // shorter than the old 3 s: the stun is not held until 3 s
+  run(10, 1); // longer than 3 s: no stun at 3 s, stun when the 10 s freeze ends
 });

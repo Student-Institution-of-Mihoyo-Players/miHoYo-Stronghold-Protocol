@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "789b64adc04586221952525b6ff8828342077b5e687f14a77b5ef77e86c27bf2",
-      "bytes": 2754
+      "sha256": "979192e4d449fd60abbf281f4b0e72513aa10b804b0f85fd1104caa35b3b5499",
+      "bytes": 2753
     },
     "assets/art/anaxa/avatar.png": {
       "sha256": "b695c7b0c60201557aa99b2e64e01dcdbe93ef527a1ff6ea717b9705513077d4",
@@ -41,16 +41,16 @@
       "bytes": 141812
     },
     "data/operator.json": {
-      "sha256": "8a145d4c42c2af41403517d978503bee20bb96367c3ca542c08770ff11e05700",
-      "bytes": 1747
+      "sha256": "4055dfed05b77a48316fcc5a65a6ba8e0dacb5f99cac51c2a3c63c3189dd5d8c",
+      "bytes": 1785
     },
     "i18n/en.json": {
-      "sha256": "cc2ff964b9b158a234cf24f9093446a24ed73e04a87381581defb593164c2894",
-      "bytes": 577
+      "sha256": "49204afeb81176625a3e5560f8ba3dbbfbc7651a70df256761ad763d81db8cad",
+      "bytes": 633
     },
     "plugin.json": {
-      "sha256": "adf8cfa65195a902e5026b89e0733f445b957dda375a32b2a8e842f91168ce84",
-      "bytes": 1585
+      "sha256": "a595456dbc5f200b1344035b711e35ade5406ac5c16d93cc02728b1204a74d2b",
+      "bytes": 1415
     },
     "voice/attack-01.ogg": {
       "sha256": "8276bd6a0286d5ed158da685bbb0ef808f09525c38e85a032b802037dfe62b31",

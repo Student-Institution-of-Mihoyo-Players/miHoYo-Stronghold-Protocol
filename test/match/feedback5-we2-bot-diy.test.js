@@ -22,7 +22,7 @@ function prep(seed = 911) {
   return { h, m: h.m, p0: h.ps('p_0'), p1: h.ps('p_1') };
 }
 
-test('#13 buyScore: the player\'s own 自选 piece scores DIY_PIECE_BONUS more than the same record without the 自选 mark', () => {
+test("#13 buyScore: the player's own 自选 piece scores DIY_PIECE_BONUS more than the same record without the 自选 mark", () => {
   const { m, p0 } = prep();
   const rec = p0.gd.chess(T5A);
   assert.ok(rec.diyFor, 'a composed 自选 record');
@@ -33,7 +33,11 @@ test('#13 buyScore: the player\'s own 自选 piece scores DIY_PIECE_BONUS more t
   const saved = p0.gd;
   p0.gd = diyGameData(m.gd, new Map([[T5A, plain]]));
   let without;
-  try { without = buyScoreOf(m, p0, T5A); } finally { p0.gd = saved; }
+  try {
+    without = buyScoreOf(m, p0, T5A);
+  } finally {
+    p0.gd = saved;
+  }
   assert.equal(withMark - without, DIY_PIECE_BONUS);
   checkInvariants(m);
   m.dispose();
@@ -47,7 +51,9 @@ test('#13 levelUp: one round earlier for the step that opens a slotted tier (rou
     ps.shop.level = 4;
     ps.shop.upgradePrice = 5;
     ps.funds = 6;
-    const ids = chessOfTier(1).filter((id) => m.pool.has(id) && m.pool.left(id) > 0).slice(0, 6);
+    const ids = chessOfTier(1)
+      .filter((id) => m.pool.has(id) && m.pool.left(id) > 0)
+      .slice(0, 6);
     for (const id of ids) give(m, ps, id, 'hand');
   }
   assert.ok(diyOpensAt(p0, 5) && !diyOpensAt(p1, 5) && !diyOpensAt(p0, 6));

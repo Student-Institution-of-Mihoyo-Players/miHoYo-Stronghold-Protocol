@@ -51,36 +51,52 @@ function liesel(_bb, chess) {
           if (!(dotDur > 0) || !(dotScale > 0) || !hit.size) return;
           const snap = unit.s.atk;
           let ticks = 0;
-          battle.every(1, (b, sc) => {
-            if (!up(unit) || ++ticks > dotDur) { sc.cancel(); return; }
-            for (const foe of b.enemies) {
-              if (!hit.has(foe.id) || !foe.alive) continue;
-              b.dealDamage(unit, foe, { amount: snap * dotScale, type: 'arts', tags: ['liesel:dot', 'dot'] });
-            }
-          }, { owner: unit });
+          battle.every(
+            1,
+            (b, sc) => {
+              if (!up(unit) || ++ticks > dotDur) {
+                sc.cancel();
+                return;
+              }
+              for (const foe of b.enemies) {
+                if (!hit.has(foe.id) || !foe.alive) continue;
+                b.dealDamage(unit, foe, { amount: snap * dotScale, type: 'arts', tags: ['liesel:dot', 'dot'] });
+              }
+            },
+            { owner: unit },
+          );
         },
       };
     }
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       if (!hasTalent) return;
-      battle.on('beforeAttack', (ctx) => {
-        if (ctx.attacker !== unit) return;
-        unit.mem.lieselBoost = false;
-        const primary = ctx.targets && ctx.targets[0];
-        if (!primary) return;
-        const r = ctx.profile?.splashRadius || unit.profile?.splashRadius || 1.1;
-        if (battle.foesInRadius(primary.x, primary.y, r, true).length >= minN) unit.mem.lieselBoost = true;
-      }, { owner: unit });
-      battle.on('hit', (ctx) => {
-        if (ctx.source !== unit || !unit.mem.lieselBoost || !ctx.dmg?.isAttack) return;
-        const tags = ctx.dmg.tags || [];
-        if (tags.includes('dot') || tags.includes('liesel:dot') || tags.includes('liesel:cast')) return;
-        ctx.dmg.mul *= boost;
-      }, { owner: unit });
+      battle.on(
+        'beforeAttack',
+        (ctx) => {
+          if (ctx.attacker !== unit) return;
+          unit.mem.lieselBoost = false;
+          const primary = ctx.targets && ctx.targets[0];
+          if (!primary) return;
+          const r = ctx.profile?.splashRadius || unit.profile?.splashRadius || 1.1;
+          if (battle.foesInRadius(primary.x, primary.y, r, true).length >= minN) unit.mem.lieselBoost = true;
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'hit',
+        (ctx) => {
+          if (ctx.source !== unit || !unit.mem.lieselBoost || !ctx.dmg?.isAttack) return;
+          const tags = ctx.dmg.tags || [];
+          if (tags.includes('dot') || tags.includes('liesel:dot') || tags.includes('liesel:cast')) return;
+          ctx.dmg.mul *= boost;
+        },
+        { owner: unit },
+      );
     },
   };
 }

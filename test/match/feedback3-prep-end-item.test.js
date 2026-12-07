@@ -18,7 +18,9 @@ const OPS = ['chess_char_1_06_a', 'chess_char_2_05_a', 'chess_char_3_08_a'];
 
 function copies(ps, id) {
   let n = 0;
-  const see = (p) => { if (p && p.kind === 'item' && p.id === id) n++; };
+  const see = (p) => {
+    if (p && p.kind === 'item' && p.id === id) n++;
+  };
   for (const p of ps.hand) see(p);
   for (const p of ps.temp) see(p);
   for (const c of ps.board.values()) if (c && c.kind === 'chess') for (const it of c.items || []) see(it);
@@ -30,7 +32,10 @@ function fresh() {
   coreRegisterMeta(reg);
   // a <休整期结束时> gain of 已激活的【维多利亚】: `test:prepEndLayers` layers on onPrepEnd
   reg.global('test_prep_end_layers', {
-    onPrepEnd(ctx) { const n = ctx.counter('test:prepEndLayers'); if (n > 0) ctx.addLayers('victoriaShip', n, { requireActive: true }); },
+    onPrepEnd(ctx) {
+      const n = ctx.counter('test:prepEndLayers');
+      if (n > 0) ctx.addLayers('victoriaShip', n, { requireActive: true });
+    },
   });
   const h = makeMatch({ mode: 'solo', seed: 5, registry: reg, fake: true }).start();
   h.toPrep(1);
@@ -109,7 +114,11 @@ test('two milestones owed at prep end both wait: no golden before the fight; the
   h.toPrep(2);
   assert.equal(copies(ps, GOLDEN), 1);
   assert.equal(copies(ps, HAMMER), 1);
-  assert.equal(carrier.items[0] && carrier.items[0].uid, equipped.uid, 'the hand copies merged with each other; the equipped one stayed');
+  assert.equal(
+    carrier.items[0] && carrier.items[0].uid,
+    equipped.uid,
+    'the hand copies merged with each other; the equipped one stayed',
+  );
   h.m.dispose();
 });
 

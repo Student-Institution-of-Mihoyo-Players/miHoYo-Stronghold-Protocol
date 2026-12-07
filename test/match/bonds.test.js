@@ -11,7 +11,9 @@ import { commandBondOverrides } from '../../server/match/bandCommands.js';
 const gd = new GameData(DATA, 'mode_multi_normal');
 
 test('a mapped bond with no members is a zero row; a mode-off bond stays one grey row without effectId', () => {
-  const raw = loadData(fileURLToPath(new URL('../../data/versions/act3autochess-v3_1', import.meta.url)), { log: { warn() {} } });
+  const raw = loadData(fileURLToPath(new URL('../../data/versions/act3autochess-v3_1', import.meta.url)), {
+    log: { warn() {} },
+  });
   const regulation = new GameData(raw, 'mode_multi_normal');
   const mapping = { bondeffect_kazimierz_2: 'bondeffect_kazimierz' };
   const off = { kazimierzShip: { count: 2, layers: 1 } };
@@ -23,7 +25,14 @@ test('a mapped bond with no members is a zero row; a mode-off bond stays one gre
   const empty = bondList(regulation, {}, { effectOverrides: mapping });
   const zero = empty.find((e) => e.bondId === 'kazimierzShip');
   assert.deepEqual(
-    { count: zero.count, active: zero.active, tier: zero.tier, layers: zero.layers, effectId: zero.effectId, off: zero.off },
+    {
+      count: zero.count,
+      active: zero.active,
+      tier: zero.tier,
+      layers: zero.layers,
+      effectId: zero.effectId,
+      off: zero.off,
+    },
     { count: 0, active: false, tier: 0, layers: 0, effectId: 'bondeffect_kazimierz', off: undefined },
   );
   const plain = bondList(gd, { yanShip: { count: 3, active: true, tier: 1, layers: 0 } });
@@ -32,15 +41,26 @@ test('a mapped bond with no members is a zero row; a mode-off bond stays one gre
   assert.deepEqual(commandBondOverrides({ gd: regulation, bandId: 'nope' }), {});
 });
 let uid = 1;
-const piece = (id, items = []) => ({ uid: uid++, kind: 'chess', id, items: items.map((i) => ({ uid: uid++, kind: 'item', id: i })) });
+const piece = (id, items = []) => ({
+  uid: uid++,
+  kind: 'chess',
+  id,
+  items: items.map((i) => ({ uid: uid++, kind: 'item', id: i })),
+});
 const state = ({ board = [], hand = [], layers = {} } = {}) => {
   const b = new Map();
   board.forEach((p, i) => b.set(`${9 + (i % 4)},${2 + Math.floor(i / 4)}`, p));
   const h = new Array(10).fill(null);
-  hand.forEach((p, i) => { h[9 - i] = p; });
+  hand.forEach((p, i) => {
+    h[9 - i] = p;
+  });
   return { board: b, hand: h, layers };
 };
-const members = (bond, n, extra = () => true) => Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.bonds.includes(bond) && extra(c)).slice(0, n).map((c) => c.chessId);
+const members = (bond, n, extra = () => true) =>
+  Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && c.bonds.includes(bond) && extra(c))
+    .slice(0, n)
+    .map((c) => c.chessId);
 
 test('BOARD: distinct base chess on the board; normal + elite of one operator count once; the hand does not count', () => {
   const [a, b, c] = members('yanShip', 3, (x) => x.bonds.length === 1 || true);
@@ -69,7 +89,10 @@ test('BOARD_AND_DECK (远见/奇迹/投资人) also counts the hand', () => {
 });
 
 test('绝技 (BOARD_ALL_CHESS): every elite on the board, duplicates included', () => {
-  const g = Object.values(DATA.chess).filter((c) => c.visible && c.isGolden !== true).slice(0, 5).map((c) => c.goldenId);
+  const g = Object.values(DATA.chess)
+    .filter((c) => c.visible && c.isGolden !== true)
+    .slice(0, 5)
+    .map((c) => c.goldenId);
   let s = computeBonds(gd, state({ board: [piece(g[0]), piece(g[0])] }));
   assert.equal(s.suntShip.count, 2);
   assert.equal(s.suntShip.active, true);
@@ -94,16 +117,20 @@ test('调和: +1 to core bonds with ≥ 1 real member on the board while active'
 });
 
 test('actual normal/elite 缪尔赛思 activates every available core bond at two real members; duplicates add only one', () => {
-  for (const id of gd.bondIds.filter(id => gd.bond(id).isCore && !gd.modeInactiveBonds.has(id))) {
-    const two = members(id, 2, c => !c.bonds.includes('maniShip'));
+  for (const id of gd.bondIds.filter((id) => gd.bond(id).isCore && !gd.modeInactiveBonds.has(id))) {
+    const two = members(id, 2, (c) => !c.bonds.includes('maniShip'));
     assert.equal(two.length, 2, id);
     for (const mu of ['chess_char_6_11_a', 'chess_char_6_11_b']) {
-      const s = computeBonds(gd, state({ board: [piece(mu), ...two.map(id => piece(id))] }));
-      assert.equal(s[id].count, 3, `${id}: two operators plus ${mu}`); assert.ok(s[id].active);
+      const s = computeBonds(gd, state({ board: [piece(mu), ...two.map((id) => piece(id))] }));
+      assert.equal(s[id].count, 3, `${id}: two operators plus ${mu}`);
+      assert.ok(s[id].active);
     }
-    const dup = computeBonds(gd, state({ board: [piece('chess_char_6_11_a'), piece('chess_char_6_11_b'), ...two.map(id => piece(id))] }));
+    const dup = computeBonds(
+      gd,
+      state({ board: [piece('chess_char_6_11_a'), piece('chess_char_6_11_b'), ...two.map((id) => piece(id))] }),
+    );
     assert.equal(dup[id].count, 3, `${id}: duplicate harmony is not +2`);
-    const hand = computeBonds(gd, state({ board: two.map(id => piece(id)), hand: [piece('chess_char_6_11_a')] }));
+    const hand = computeBonds(gd, state({ board: two.map((id) => piece(id)), hand: [piece('chess_char_6_11_a')] }));
     assert.equal(hand[id].count, 2, `${id}: harmony needs deployment`);
   }
 });
@@ -138,8 +165,12 @@ test('layers persist on every bond; Σ activated layers only counts active bonds
   assert.equal(activatedLayers(s), 40);
   const list = bondList(gd, s);
   assert.equal(list[0].bondId, 'yanShip', 'active first');
-  assert.ok(list.some((x) => x.bondId === 'egirShip' && !x.active), 'inactive bonds with layers are listed');
+  assert.ok(
+    list.some((x) => x.bondId === 'egirShip' && !x.active),
+    'inactive bonds with layers are listed',
+  );
   const funny = new GameData(DATA, 'mode_multi_funny');
   const f = computeBonds(funny, state({ board: [piece(a)] }));
-  for (const off of DATA.config.modes.mode_multi_funny.inactiveBondIds) assert.ok(!(off in f), `${off} omitted in FUNNY`);
+  for (const off of DATA.config.modes.mode_multi_funny.inactiveBondIds)
+    assert.ok(!(off in f), `${off} omitted in FUNNY`);
 });

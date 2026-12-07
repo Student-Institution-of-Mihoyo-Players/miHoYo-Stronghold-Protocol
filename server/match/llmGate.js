@@ -22,7 +22,8 @@ export function llmIntegrationEnabled(root = ROOT) {
 export const llmIntegrationEnabledNow = llmIntegrationEnabled();
 
 /** One line. No URLs, commands or tokens. */
-export const LLM_IGNORED_LOG = '[llm] external AI is development-only and is not in this release; ignoring the external-AI configuration and using the built-in bot';
+export const LLM_IGNORED_LOG =
+  '[llm] external AI is development-only and is not in this release; ignoring the external-AI configuration and using the built-in bot';
 
 let noted = false;
 
@@ -38,7 +39,9 @@ export function noteLlmIgnored(log) {
 export function releaseIgnoresExternalAi(env = process.env) {
   if (llmIntegrationEnabledNow) return false;
   // SP_BOT_STRATEGY_SEATS entries are seat:id (botStrategies.js getBotStrategySeats)
-  const seatIds = String(env.SP_BOT_STRATEGY_SEATS || '').split(',').map((part) => part.slice(part.indexOf(':') + 1).trim());
+  const seatIds = String(env.SP_BOT_STRATEGY_SEATS || '')
+    .split(',')
+    .map((part) => part.slice(part.indexOf(':') + 1).trim());
   if (env.SP_BOT_STRATEGY === 'external' || seatIds.includes('external')) return true;
   return Object.keys(env).some((key) => (key.startsWith('SP_EXTERNAL_AI_') || key.startsWith('SP_LLM_')) && env[key]);
 }

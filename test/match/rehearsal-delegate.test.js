@@ -43,10 +43,16 @@ const SOLO_SEATS = [
 const TINY_SLICE = 1e-9;
 
 /** The state a rehearsal choice shows up in: every seat's board, funds and level. */
-const stateOf = (m) => JSON.stringify([...m.players.values()].map((ps) => ({
-  board: [...ps.board.entries()].map(([k, p]) => [k, p.id, p.dir ?? null]).sort(),
-  hand: ps.hand.map((p) => p && p.id), funds: ps.funds, level: ps.shop.level, lp: ps.lp,
-})));
+const stateOf = (m) =>
+  JSON.stringify(
+    [...m.players.values()].map((ps) => ({
+      board: [...ps.board.entries()].map(([k, p]) => [k, p.id, p.dir ?? null]).sort(),
+      hand: ps.hand.map((p) => p && p.id),
+      funds: ps.funds,
+      level: ps.shop.level,
+      lp: ps.lp,
+    })),
+  );
 
 /**
  * Record every rehearsal Battle the server builds: the seat it belongs to (`r:<seat>`), the round and the scheduler
@@ -56,7 +62,8 @@ function recordBuilds(h) {
   const built = [];
   const newBattle = h.m.newBattle.bind(h.m);
   h.m.newBattle = (input) => {
-    if (input && String(input.fieldId).startsWith('r:')) built.push({ fieldId: String(input.fieldId), round: h.m.round, at: h.sched.executed });
+    if (input && String(input.fieldId).startsWith('r:'))
+      built.push({ fieldId: String(input.fieldId), round: h.m.round, at: h.sched.executed });
     return newBattle(input);
   };
   return built;
@@ -83,11 +90,25 @@ function playRecording(round, o = {}, hostOpts = {}) {
  * prep is no bot prep, so only the AI seats rehearse). `o` overrides the match options, `hostOpts` the scripted host.
  */
 function playSolo(round, o = {}, hostOpts = {}) {
-  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', seats: SOLO_SEATS, seed: 6, botRehearsal: 3, botSliceMs: TINY_SLICE, ...o }).start();
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'NORMAL',
+    seats: SOLO_SEATS,
+    seed: 6,
+    botRehearsal: 3,
+    botSliceMs: TINY_SLICE,
+    ...o,
+  }).start();
   const built = recordBuilds(h);
   const host = attachRehearsalHost(h, hostOpts);
-  const reached = h.drive(() => h.ended != null || (h.m.phase === PHASE.SETTLE && h.m.round === round), { ready: true, maxSteps: 8e6 });
-  assert.ok(reached && (h.ended != null || (h.m.phase === PHASE.SETTLE && h.m.round === round)), `round ${round} reached (${h.m.phase} R${h.m.round})`);
+  const reached = h.drive(() => h.ended != null || (h.m.phase === PHASE.SETTLE && h.m.round === round), {
+    ready: true,
+    maxSteps: 8e6,
+  });
+  assert.ok(
+    reached && (h.ended != null || (h.m.phase === PHASE.SETTLE && h.m.round === round)),
+    `round ${round} reached (${h.m.phase} R${h.m.round})`,
+  );
   assert.equal(h.m.errorCount, 0, h.logs.error.join('\n'));
   checkInvariants(h.m);
   return { h, host, built };
@@ -127,7 +148,7 @@ test('an answered delegation plays exactly the match the server rehearsal plays'
   delegated.h.m.dispose();
 });
 
-test('the browser\'s pick on a task is the pick the server\'s own rehearsal makes of the same candidates', () => {
+test("the browser's pick on a task is the pick the server's own rehearsal makes of the same candidates", () => {
   const h = coopMatch({ botRehearsalDelegate: true, hostId: 'p_0' });
   /** frame + the server job it belongs to (the candidates' battle inputs), answered with the browser's pick */
   const seen = [];
@@ -138,7 +159,11 @@ test('the browser\'s pick on a task is the pick the server\'s own rehearsal make
     const choice = simulateRehearsal(msg, h.m.ds);
     // the server's own path: its Battle class over the very inputs the spec was built from
     const serverPick = (() => {
-      const run = new RehearsalRun(job.inputs.map((o) => () => h.m.newBattle(o)), msg.playerId, msg.cap);
+      const run = new RehearsalRun(
+        job.inputs.map((o) => () => h.m.newBattle(o)),
+        msg.playerId,
+        msg.cap,
+      );
       run.run();
       return run.score.index;
     })();
@@ -179,7 +204,10 @@ test('what the host never ran, the server rehearses itself: the takeover builds 
   const h = coopMatch({ botRehearsalDelegate: true, hostId: 'p_0' });
   const built = [];
   const newBattle = h.m.newBattle.bind(h.m);
-  h.m.newBattle = (o) => { if (o && String(o.fieldId).startsWith('r:')) built.push(o.fieldId); return newBattle(o); };
+  h.m.newBattle = (o) => {
+    if (o && String(o.fieldId).startsWith('r:')) built.push(o.fieldId);
+    return newBattle(o);
+  };
   attachRehearsalHost(h, { mute: true });
   h.run(() => h.ended != null || (h.m.phase === PHASE.SETTLE && h.m.round === 2), { maxSteps: 8e6 });
   assert.ok(built.length > 0, 'a takeover simulates the candidates the browser did not');
@@ -211,10 +239,11 @@ test('delegation under the finest slicing: every prep is answered and the server
   r.h.m.dispose();
 });
 
-test('only an AI teammate is delegated: a human seat under AI 托管 keeps the server\'s rehearsal', () => {
+test("only an AI teammate is delegated: a human seat under AI 托管 keeps the server's rehearsal", () => {
   const r = playRecording(3, { hostId: 'p_0', botRehearsalDelegate: true });
   assert.ok(r.host.tasks.length >= 3, `AI seats are delegated (${r.host.tasks.length} tasks)`);
-  for (const t of r.host.tasks) assert.equal(r.h.m.players.get(t.frame.playerId).isBot, true, `${t.frame.playerId} is an AI teammate`);
+  for (const t of r.host.tasks)
+    assert.equal(r.h.m.players.get(t.frame.playerId).isBot, true, `${t.frame.playerId} is an AI teammate`);
   assert.equal(r.h.m.rehearsalStats.delegated, r.host.tasks.length);
   assert.equal(r.h.m.rehearsalStats.takeovers, 0);
   // the humans play the same bot prep (autoHumans) but rehearse on the server: their candidates are the ones built here
@@ -250,13 +279,18 @@ test('a bot prep builds its candidates inside the slices, not all of them at onc
   }
   const several = [...preps.values()].filter((calls) => calls.length > 1);
   assert.ok(several.length > 0, 'several candidates were rehearsed');
-  for (const calls of several) assert.equal(new Set(calls).size, calls.length, `candidate builds share a scheduler callback: ${calls}`);
+  for (const calls of several)
+    assert.equal(new Set(calls).size, calls.length, `candidate builds share a scheduler callback: ${calls}`);
   r.h.m.dispose();
 });
 
 test('a host that cannot run the task (error) hands it back at once', () => {
   const local = playTo(3, { hostId: 'p_0' });
-  const failing = playTo(3, { hostId: 'p_0', botRehearsalDelegate: true, host: { error: true, botRehearsalDelegateMs: NEVER } });
+  const failing = playTo(3, {
+    hostId: 'p_0',
+    botRehearsalDelegate: true,
+    host: { error: true, botRehearsalDelegateMs: NEVER },
+  });
   assert.equal(failing.h.m.rehearsalStats.answered, 0);
   assert.equal(failing.h.m.rehearsalStats.takeovers, failing.host.tasks.length);
   assert.equal(failing.state, local.state);
@@ -267,7 +301,12 @@ test('a host that cannot run the task (error) hands it back at once', () => {
 test('an invalid or malformed answer is refused: the server rehearses the candidates itself', () => {
   for (const bad of [() => 99, () => -1, () => 1.5, () => 'best', () => null]) {
     const local = playTo(3, { hostId: 'p_0' });
-    const wrong = playTo(3, { hostId: 'p_0', botRehearsalDelegate: true, botRehearsalDelegateMs: NEVER, host: { tamper: bad } });
+    const wrong = playTo(3, {
+      hostId: 'p_0',
+      botRehearsalDelegate: true,
+      botRehearsalDelegateMs: NEVER,
+      host: { tamper: bad },
+    });
     assert.equal(wrong.h.m.rehearsalStats.answered, 0, String(bad));
     assert.equal(wrong.h.m.rehearsalStats.takeovers, wrong.host.tasks.length, String(bad));
     assert.equal(wrong.state, local.state, String(bad));
@@ -368,7 +407,7 @@ test('a repeated answer of the same task applies one layout, never two', () => {
   h.m.dispose();
 });
 
-test('the task carries the server\'s own candidates: seeds, wave, cap and the scoring player', () => {
+test("the task carries the server's own candidates: seeds, wave, cap and the scoring player", () => {
   const h = coopMatch({ botRehearsalDelegate: true, hostId: 'p_0', botRehearsalDelegateMs: NEVER });
   const host = attachRehearsalHost(h, { manual: true });
   h.run(() => host.tasks.length > 0, { maxSteps: 3e6 });
@@ -415,7 +454,7 @@ test('only the connected host can answer, and an out-of-range or late choice cha
   const forged = h.m.handle('p_1', { t: 'b.rehearsalResult', taskId: task.frame.taskId, choice: 0 });
   assert.deepEqual(forged, { ok: true });
   assert.equal(h.m.rehearsalStats.answered, 0, 'a teammate is not the executor');
-  assert.ok(h.m._rehearsalTasks.has(task.frame.taskId), 'the task is still the host\'s');
+  assert.ok(h.m._rehearsalTasks.has(task.frame.taskId), "the task is still the host's");
   h.m.handle('p_0', { t: 'b.rehearsalResult', taskId: task.frame.taskId, choice: 99 });
   assert.equal(h.m.rehearsalStats.answered, 0);
   assert.equal(h.m.rehearsalStats.takeovers, 1, 'an out-of-range choice hands the candidates back');
@@ -433,7 +472,11 @@ test('protocol rejects a forged, out-of-range or non-boolean rehearsal answer', 
   assert.equal(validateC2S({ t: 'b.rehearsalResult', taskId: 's.1.0.1', choice: 2 }), null);
   assert.equal(validateC2S({ t: 'b.rehearsalResult', taskId: 's.1.0.1', error: true }), null);
   assert.equal(validateC2S({ t: 'b.rehearsalResult', taskId: 's.1.0.1' }), null);
-  assert.equal(validateC2S({ t: 'b.rehearsalResult', taskId: 's.1.0.1', choice: REHEARSAL_MAX_CANDIDATES - 1 }), null, 'the last candidate a prep may rehearse');
+  assert.equal(
+    validateC2S({ t: 'b.rehearsalResult', taskId: 's.1.0.1', choice: REHEARSAL_MAX_CANDIDATES - 1 }),
+    null,
+    'the last candidate a prep may rehearse',
+  );
   for (const choice of [REHEARSAL_MAX_CANDIDATES, -1, 1.5, '0', null]) {
     assert.equal(typeof validateC2S({ t: 'b.rehearsalResult', taskId: 's.1.0.1', choice }), 'string', String(choice));
   }

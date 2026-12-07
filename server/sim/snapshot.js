@@ -52,8 +52,10 @@ export function unitInfo(u) {
     skin: u.skin ?? undefined,
     // 召唤物皮肤 (docs/SKINS.md): the owner operator's charId, so a client can re-read the live public choice; display
     // only, absent for a non-token.
-    ownerCharId: u.kind === 'token' && u.ownerUnit
-      ? (u.ownerUnit.def?.loadout?.diy?.charId || u.ownerUnit.def?.charId || undefined) : undefined,
+    ownerCharId:
+      u.kind === 'token' && u.ownerUnit
+        ? u.ownerUnit.def?.loadout?.diy?.charId || u.ownerUnit.def?.charId || undefined
+        : undefined,
     avatar: d.avatar ?? d.charId ?? u.defId,
     ...(d.voice ? { voice: d.voice } : {}),
     x: r2(u.x),
@@ -78,7 +80,7 @@ export function unitInfo(u) {
     // an ally operator's equipped item ids (display: a 变形同构体 wearer counts for the bond it grants — the bond popup's
     // member list and the detail card's bond chips of a teammate's unit)
     items: u.side === 'ally' && u.kind === 'op' && Array.isArray(u.items) && u.items.length ? [...u.items] : undefined,
-    itemProgress: u.itemProgress?.map(p => ({ ...p })),
+    itemProgress: u.itemProgress?.map((p) => ({ ...p })),
     // 补位: the replaced operator's charId when the chess fights as its stand-in (spine / avatar are the stand-in's; the
     // detail card composes the stand-in record, shared/standIn.js standInRecord)
     standInFor: u.side === 'ally' && u.kind === 'op' && typeof d.standInFor === 'string' ? d.standInFor : undefined,
@@ -86,7 +88,8 @@ export function unitInfo(u) {
     diy: u.side === 'ally' && u.kind === 'op' && d.diyFor && d.loadout?.diy ? { ...d.loadout.diy } : undefined,
     // 0.2.2: an ally operator's potential below 6 and its 练度 tier (a teammate's unit shows ITS owner's numbers; absent:
     // full potential, no 练度 — a stand-in, a prototype 自选 pick)
-    potential: u.side === 'ally' && u.kind === 'op' && d.loadout?.potentialIsDefault === false ? d.loadout.potential : undefined,
+    potential:
+      u.side === 'ally' && u.kind === 'op' && d.loadout?.potentialIsDefault === false ? d.loadout.potential : undefined,
     cultivate: u.side === 'ally' && u.kind === 'op' && Number.isInteger(u.cultivate) ? u.cultivate : undefined,
   };
 }
@@ -118,9 +121,11 @@ export function animOf(u, t) {
   if (u.s.flags.stun) return ANIM.STUN;
   if (t - u.deployedAt < DEPLOY_ANIM_TIME && u.side === 'ally') return ANIM.DEPLOY;
   if (t < (u.skillAnimUntil ?? -1)) return ANIM.SKILL;
-  if (t - u.lastAttackAt < ATTACK_ANIM_TIME) return u.skill && u.skill.active && u.skill.kind !== 'passive' ? ANIM.SKILL : ANIM.ATTACK;
+  if (t - u.lastAttackAt < ATTACK_ANIM_TIME)
+    return u.skill && u.skill.active && u.skill.kind !== 'passive' ? ANIM.SKILL : ANIM.ATTACK;
   if (u.side === 'enemy' && u.moving && !u.blockedBy) return ANIM.MOVE;
-  if (u.side === 'ally' && u.kind === 'token' && u.mem.lethaniaPursuit && u.moving && !u.blocking.length) return ANIM.MOVE;
+  if (u.side === 'ally' && u.kind === 'token' && u.mem.lethaniaPursuit && u.moving && !u.blocking.length)
+    return ANIM.MOVE;
   return ANIM.IDLE;
 }
 
@@ -166,7 +171,8 @@ export function ammoView(u) {
 
 /** 琳琅诗怀雅's skill purse: zero is a balance; no purse is null. Display only. */
 export function coinView(u) {
-  const n = u.mem?.coins, max = u.skill?.bb?.sp;
+  const n = u.mem?.coins,
+    max = u.skill?.bb?.sp;
   if (u.side !== 'ally' || !Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(max) || max < 1) return null;
   return [Math.min(n, max), max];
 }
@@ -179,7 +185,8 @@ export function coinView(u) {
  * elite energies) replace `storeEnergy` and never set `trait.stored`: no row. Display only.
  */
 export function mysticView(u) {
-  const n = u.trait?.stored, max = u.profile?.storeMax;
+  const n = u.trait?.stored,
+    max = u.profile?.storeMax;
   if (u.side !== 'ally' || !Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(max) || max < 1) return null;
   return [Math.min(n, max), max];
 }
@@ -190,7 +197,8 @@ export function mysticView(u) {
  * bar. A pack in its 战术点形态 is not alive and shows nothing.
  */
 export function wolfView(u) {
-  const cap = u.mem?.wolfCapacity, n = u.mem?.shadows;
+  const cap = u.mem?.wolfCapacity,
+    n = u.mem?.shadows;
   if (u.side !== 'ally' || !(cap >= 1) || !Number.isFinite(n)) return null;
   const max = Math.round(cap);
   return [Math.max(0, Math.min(max, Math.round(n))), max];

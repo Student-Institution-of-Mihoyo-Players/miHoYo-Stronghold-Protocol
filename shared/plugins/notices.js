@@ -49,12 +49,20 @@ const controls = (s) => /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(s)
  */
 function readText(raw, at, problems, title) {
   if (typeof raw !== 'string' || !raw.trim() || controls(raw) || (title && /[\r\n]/.test(raw))) {
-    problems.push({ code: 'PLUGIN_NOTICE_TEXT', text: '"notices" has a title or a body that is empty or not plain text', at });
+    problems.push({
+      code: 'PLUGIN_NOTICE_TEXT',
+      text: '"notices" has a title or a body that is empty or not plain text',
+      at,
+    });
     return null;
   }
   const max = title ? NOTICE_LIMITS.title : NOTICE_LIMITS.body;
   if ([...raw].length > max) {
-    problems.push({ code: 'PLUGIN_NOTICE_LIMIT', text: '"notices" exceeds 20 notices, 80 characters of title or 2000 of body', at });
+    problems.push({
+      code: 'PLUGIN_NOTICE_LIMIT',
+      text: '"notices" exceeds 20 notices, 80 characters of title or 2000 of body',
+      at,
+    });
     return null;
   }
   return raw;
@@ -71,11 +79,19 @@ export function readNotices(raw) {
   /** @type {{ code: string, text: string, at: string[] }[]} */
   const problems = [];
   if (!Array.isArray(raw)) {
-    problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at: ['notices'] });
+    problems.push({
+      code: 'PLUGIN_NOTICE_SHAPE',
+      text: '"notices" is not a list of { id, title, body }',
+      at: ['notices'],
+    });
     return { notices: null, problems };
   }
   if (raw.length > NOTICE_LIMITS.perPlugin) {
-    problems.push({ code: 'PLUGIN_NOTICE_LIMIT', text: '"notices" exceeds 20 notices, 80 characters of title or 2000 of body', at: ['notices'] });
+    problems.push({
+      code: 'PLUGIN_NOTICE_LIMIT',
+      text: '"notices" exceeds 20 notices, 80 characters of title or 2000 of body',
+      at: ['notices'],
+    });
   }
   /** @type {{ id: string, title: string, body: string, date?: string, i18n?: Record<string, { title: string, body: string }> }[]} */
   const notices = [];
@@ -87,12 +103,21 @@ export function readNotices(raw) {
       problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at });
       return;
     }
-    for (const k of Object.keys(row)) if (!NOTICE_KEYS.has(k)) {
-      problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at: [...at, k] });
-    }
+    for (const k of Object.keys(row))
+      if (!NOTICE_KEYS.has(k)) {
+        problems.push({
+          code: 'PLUGIN_NOTICE_SHAPE',
+          text: '"notices" is not a list of { id, title, body }',
+          at: [...at, k],
+        });
+      }
     const id = typeof row.id === 'string' ? row.id : '';
     if (!NOTICE_ID.test(id) || seen.has(id)) {
-      problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at: [...at, 'id'] });
+      problems.push({
+        code: 'PLUGIN_NOTICE_SHAPE',
+        text: '"notices" is not a list of { id, title, body }',
+        at: [...at, 'id'],
+      });
     } else seen.add(id);
     const title = readText(row.title, [...at, 'title'], problems, true);
     const body = readText(row.body, [...at, 'body'], problems, false);
@@ -100,31 +125,55 @@ export function readNotices(raw) {
     const item = { id, title: title || '', body: body || '' };
     if (row.date !== undefined) {
       if (!isNoticeDate(row.date)) {
-        problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at: [...at, 'date'] });
+        problems.push({
+          code: 'PLUGIN_NOTICE_SHAPE',
+          text: '"notices" is not a list of { id, title, body }',
+          at: [...at, 'date'],
+        });
       } else item.date = row.date;
     }
     if (row.i18n !== undefined) {
       if (!isObj(row.i18n)) {
-        problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at: [...at, 'i18n'] });
+        problems.push({
+          code: 'PLUGIN_NOTICE_SHAPE',
+          text: '"notices" is not a list of { id, title, body }',
+          at: [...at, 'i18n'],
+        });
       } else {
         /** @type {Record<string, { title: string, body: string }>} */
         const i18n = {};
         for (const [k, v] of Object.entries(row.i18n)) {
           const code = canonicalLang(k);
           if (!code) {
-            problems.push({ code: 'PLUGIN_NOTICE_LANG', text: '"notices" names a language this game does not know', at: [...at, 'i18n', k] });
+            problems.push({
+              code: 'PLUGIN_NOTICE_LANG',
+              text: '"notices" names a language this game does not know',
+              at: [...at, 'i18n', k],
+            });
             continue;
           }
           if (Object.hasOwn(i18n, code)) {
-            problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at: [...at, 'i18n', k] });
+            problems.push({
+              code: 'PLUGIN_NOTICE_SHAPE',
+              text: '"notices" is not a list of { id, title, body }',
+              at: [...at, 'i18n', k],
+            });
             continue;
           }
           if (!isObj(v)) {
-            problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" is not a list of { id, title, body }', at: [...at, 'i18n', k] });
+            problems.push({
+              code: 'PLUGIN_NOTICE_SHAPE',
+              text: '"notices" is not a list of { id, title, body }',
+              at: [...at, 'i18n', k],
+            });
             continue;
           }
           if (Object.keys(v).some((key) => key !== 'title' && key !== 'body')) {
-            problems.push({ code: 'PLUGIN_NOTICE_SHAPE', text: '"notices" translation only accepts title and body', at: [...at, 'i18n', k] });
+            problems.push({
+              code: 'PLUGIN_NOTICE_SHAPE',
+              text: '"notices" translation only accepts title and body',
+              at: [...at, 'i18n', k],
+            });
           }
           const trTitle = readText(v.title, [...at, 'i18n', code, 'title'], problems, true);
           const trBody = readText(v.body, [...at, 'i18n', code, 'body'], problems, false);
@@ -248,12 +297,16 @@ export function collectNotices(plugins) {
  * @param {any} notice @param {string} lang
  */
 export function localizeNotice(notice, lang) {
-  const own = { title: typeof notice?.title === 'string' ? notice.title : '', body: typeof notice?.body === 'string' ? notice.body : '' };
+  const own = {
+    title: typeof notice?.title === 'string' ? notice.title : '',
+    body: typeof notice?.body === 'string' ? notice.body : '',
+  };
   if (!isObj(notice?.i18n)) return own;
   const pick = (code) => {
     if (typeof code !== 'string' || !code) return null;
     const tr = notice.i18n[code];
-    if (tr && typeof tr.title === 'string' && tr.title && typeof tr.body === 'string' && tr.body) return { title: tr.title, body: tr.body };
+    if (tr && typeof tr.title === 'string' && tr.title && typeof tr.body === 'string' && tr.body)
+      return { title: tr.title, body: tr.body };
     return null;
   };
   // langChain is what to try after the requested language (shared/i18n.js). The player's own code is not in that list.
@@ -271,13 +324,27 @@ export function localizeNotice(notice, lang) {
  * What the popup lists. `nameOf` is the plugin's name in the interface language.
  * @param {any[]} plugins @param {string} lang @param {Set<string>} seen @param {(p: any) => string} [nameOf]
  */
-export function noticeView(plugins, lang, seen, nameOf = (p) => (typeof p?.name === 'string' && p.name ? p.name : String(p?.id ?? ''))) {
+export function noticeView(
+  plugins,
+  lang,
+  seen,
+  nameOf = (p) => (typeof p?.name === 'string' && p.name ? p.name : String(p?.id ?? '')),
+) {
   const byId = new Map((Array.isArray(plugins) ? plugins : []).filter((p) => p && p.id).map((p) => [p.id, p]));
   const have = seen instanceof Set ? seen : new Set();
   const notices = collectNotices(plugins).map((n) => {
     const text = localizeNotice(n, lang);
     const key = `${n.pluginId}/${n.id}`;
-    return { key, pluginId: n.pluginId, id: n.id, date: typeof n.date === 'string' ? n.date : '', pluginName: nameOf(byId.get(n.pluginId) || { id: n.pluginId }), title: text.title, body: text.body, unread: !have.has(key) };
+    return {
+      key,
+      pluginId: n.pluginId,
+      id: n.id,
+      date: typeof n.date === 'string' ? n.date : '',
+      pluginName: nameOf(byId.get(n.pluginId) || { id: n.pluginId }),
+      title: text.title,
+      body: text.body,
+      unread: !have.has(key),
+    };
   });
   return { notices, unread: notices.some((n) => n.unread) };
 }
@@ -291,7 +358,9 @@ export function readSeen(storage) {
     const v = JSON.parse(String(raw ?? '[]'));
     if (!Array.isArray(v)) return new Set();
     return new Set(v.filter((x) => typeof x === 'string' && x.length <= 80).slice(0, SEEN_CAP));
-  } catch { return new Set(); }
+  } catch {
+    return new Set();
+  }
 }
 
 /** @param {Set<string>} ids @param {NoticeStore | null} [storage] */
@@ -301,7 +370,9 @@ export function writeSeen(ids, storage) {
     const list = [...ids].slice(-SEEN_CAP);
     storage?.setItem?.(NOTICES_SEEN_KEY, JSON.stringify(list));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 /**

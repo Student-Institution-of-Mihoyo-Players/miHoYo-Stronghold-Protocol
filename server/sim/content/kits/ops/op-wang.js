@@ -77,10 +77,30 @@ const T2_CAP_FALLBACK = 3;
 /** 连星 "两侧3格" (the token blackboard's tile_count 6, both sides). */
 const LINE_FALLBACK = 6;
 /** The S3 token skill's range when the data carries none (range_table x-6). */
-const X6 = Object.freeze([[2, 0], [1, 0], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]]);
+const X6 = Object.freeze([
+  [2, 0],
+  [1, 0],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-2, 0],
+]);
 /** 跟子 neighbours in the PRTS order 上 > 右 > 下 > 左 (UP = +row; the mirrored field swaps 右 / 左). */
-const SIDES = Object.freeze([[1, 0], [0, 1], [-1, 0], [0, -1]]);
-const SIDES_MIRRORED = Object.freeze([[1, 0], [0, -1], [-1, 0], [0, 1]]);
+const SIDES = Object.freeze([
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+]);
+const SIDES_MIRRORED = Object.freeze([
+  [1, 0],
+  [0, -1],
+  [-1, 0],
+  [0, 1],
+]);
 /** "额外至多部署3枚棋子" (S3, no blackboard key). */
 const S3_EXTRA = 3;
 /** Seconds between two tries of a spent 棋子 to come back. */
@@ -116,14 +136,28 @@ function addSlow(battle, src, e, value, duration) {
   const refresh = (unit, b) => {
     const now = battle.time;
     b.data.list = b.data.list.filter((x) => x.until > now + 1e-9);
-    if (!b.data.list.length) { battle.removeBuff(unit, b); return; }
+    if (!b.data.list.length) {
+      battle.removeBuff(unit, b);
+      return;
+    }
     const sum = b.data.list.reduce((a, x) => a + x.v, 0);
     const floor = Math.min(1, 0.1 / Math.max(1e-6, unit.base.moveSpeed));
     const mul = Math.max(floor, 1 + sum);
-    if (b.mods?.moveMul !== mul) { b.mods = { moveMul: mul }; unit.markDirty(); }
+    if (b.mods?.moveMul !== mul) {
+      b.mods = { moveMul: mul };
+      unit.markDirty();
+    }
   };
   let b = e.findBuff(SLOW_KEY);
-  if (!b) b = battle.addBuff(e, { key: SLOW_KEY, source: src, tags: ['skill'], data: { list: [] }, mods: { moveMul: 1 }, onTick: ({ unit, buff }) => refresh(unit, buff) });
+  if (!b)
+    b = battle.addBuff(e, {
+      key: SLOW_KEY,
+      source: src,
+      tags: ['skill'],
+      data: { list: [] },
+      mods: { moveMul: 1 },
+      onTick: ({ unit, buff }) => refresh(unit, buff),
+    });
   if (!b) return;
   b.data.list.push({ v: value, until: battle.time + duration });
   refresh(e, b);
@@ -131,14 +165,17 @@ function addSlow(battle, src, e, value, duration) {
 
 export default {
   char_2027_wang: (bb, chess) => {
-    const t0 = talentBb(chess, 0);                    // 铸子: cnt, attack@max_spawn_cnt
-    const t1 = talentBb(chess, 1);                    // 料敌机先 (TRP-X stage 2+: its change)
+    const t0 = talentBb(chess, 0); // 铸子: cnt, attack@max_spawn_cnt
+    const t1 = talentBb(chess, 1); // 料敌机先 (TRP-X stage 2+: its change)
     const t0desc = String((chess?.talents ?? []).find((t) => t && t.index === 0)?.desc ?? '');
     // the text at full potential carries the potential step after the number: "最多拥有8（+1）枚"
     const capText = /最多拥有(\d+)(?:（[+-]\d+）)?枚/.exec(t0desc);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
-    const per = num(t1['attack@per_atk_scale']), pen = num(t1['attack@per_magic_resist_penetrate_fixed']);
+    const per = num(t1['attack@per_atk_scale']),
+      pen = num(t1['attack@per_magic_resist_penetrate_fixed']);
     const t2cap = Math.max(1, Math.floor(num(t1['attack@max_trigger_cnt'], T2_CAP_FALLBACK)));
     const followCap = Math.max(0, Math.floor(num(t0['attack@max_spawn_cnt'])));
     const stock0 = Math.max(0, Math.floor(num(t0.cnt)));
@@ -148,15 +185,26 @@ export default {
     const piecesOf = (battle, unit) => {
       const out = [];
       for (const a of battle.allyUnits) {
-        if (a.kind !== 'token' || a.defId !== STONE || a.ownerUnit !== unit || !a.alive || !a.deployed || !a.mem.wangNode) continue;
+        if (
+          a.kind !== 'token' ||
+          a.defId !== STONE ||
+          a.ownerUnit !== unit ||
+          !a.alive ||
+          !a.deployed ||
+          !a.mem.wangNode
+        )
+          continue;
         const n = a.mem.wangNode;
-        n.r = a.tileR; n.c = a.tileC; n.stone = a;
+        n.r = a.tileR;
+        n.c = a.tileC;
+        n.stone = a;
         out.push(n);
       }
       for (const f of unit.mem.wang.followers) out.push(f);
       return out.sort((a, b) => a.seq - b.seq);
     };
-    const groundFoeOn = (battle, r, c) => battle.enemies.some((e) => e.alive && !e.hidden && !e.isFlying && bodyOnTile(e, r, c));
+    const groundFoeOn = (battle, r, c) =>
+      battle.enemies.some((e) => e.alive && !e.hidden && !e.isFlying && bodyOnTile(e, r, c));
     const anyFoeOn = (battle, r, c) => battle.enemies.some((e) => e.alive && !e.hidden && bodyOnTile(e, r, c));
 
     /** Place a 跟子 on (r, c) (the caller checked the tile). */
@@ -181,7 +229,8 @@ export default {
         const sides = battle.getPlayer(unit.ownerId)?.mirror ? SIDES_MIRRORED : SIDES;
         const cands = [];
         sides.forEach(([dr, dc], idx) => {
-          const rr = r + dr, cc = c + dc;
+          const rr = r + dr,
+            cc = c + dc;
           if (!followerFree(battle, unit, rr, cc, taken)) return;
           cands.push({ rr, cc, rank: [anyFoeOn(battle, rr, cc) ? 0 : 1, tileClass(battle, rr, cc), idx] });
         });
@@ -194,7 +243,8 @@ export default {
     };
     /** S3 bullets: spend `n` (the skill ends with the last). */
     const spendAmmo = (battle, unit, n) => {
-      const sk = unit.skill, w = unit.mem.wang;
+      const sk = unit.skill,
+        w = unit.mem.wang;
       if (!sk || sk.id !== S3 || !sk.active || !(n > 0)) return;
       w.ammo = Math.max(0, w.ammo - n);
       sk.ammoLeft = w.ammo;
@@ -206,21 +256,32 @@ export default {
     /** A spent 棋子 comes back on its tile ("原地再部署"); its return drops the 铸子 跟子. */
     const scheduleReturn = (battle, unit, stone) => {
       const at = battle.time + Math.max(0, num(stone.base.respawnTime));
-      battle.every(RETRY, (b, sched) => {
-        if (stone.alive || stone.removed || b.finished) { sched.cancel(); return; }
-        if (b.time + 1e-9 < at || !up(unit) || unit.mem.wang.stock < 1) return;   // (one of her stock: the deployment takes it)
-        const r = stone.homeR, c = stone.homeC;
-        const s3on = unit.skill?.id === S3 && unit.skill.active && inHerRange(unit, r, c);
-        if (groundFoeOn(b, r, c) && !s3on) return;   // "陷阱无法放置于敌人已在的格子中"
-        // (a 跟子 on its tile goes: "跟子所在格进行部署…时，该跟子会随之消失")
-        const w = unit.mem.wang;
-        const before = w.followers.length;
-        w.followers = w.followers.filter((f) => f.r !== r || f.c !== c);
-        if (!b.redeploy(stone, { free: false })) { if (w.followers.length !== before) b.fx('disappear', { x: c, y: r, id: unit.id }); return; }
-        sched.cancel();
-        if (s3on) spendAmmo(b, unit, dropFollowers(b, unit, r, c, Math.min(S3_EXTRA, w.ammo)));
-        else dropFollowers(b, unit, r, c, 1);
-      }, { owner: unit });
+      battle.every(
+        RETRY,
+        (b, sched) => {
+          if (stone.alive || stone.removed || b.finished) {
+            sched.cancel();
+            return;
+          }
+          if (b.time + 1e-9 < at || !up(unit) || unit.mem.wang.stock < 1) return; // (one of her stock: the deployment takes it)
+          const r = stone.homeR,
+            c = stone.homeC;
+          const s3on = unit.skill?.id === S3 && unit.skill.active && inHerRange(unit, r, c);
+          if (groundFoeOn(b, r, c) && !s3on) return; // "陷阱无法放置于敌人已在的格子中"
+          // (a 跟子 on its tile goes: "跟子所在格进行部署…时，该跟子会随之消失")
+          const w = unit.mem.wang;
+          const before = w.followers.length;
+          w.followers = w.followers.filter((f) => f.r !== r || f.c !== c);
+          if (!b.redeploy(stone, { free: false })) {
+            if (w.followers.length !== before) b.fx('disappear', { x: c, y: r, id: unit.id });
+            return;
+          }
+          sched.cancel();
+          if (s3on) spendAmmo(b, unit, dropFollowers(b, unit, r, c, Math.min(S3_EXTRA, w.ammo)));
+          else dropFollowers(b, unit, r, c, 1);
+        },
+        { owner: unit },
+      );
     };
 
     /** The 棋子's kit: no attack, untargetable, its node data per deployment, its return when spent. */
@@ -233,35 +294,51 @@ export default {
         // PRTS 棋子 实体类型 "装置": map terrain does not act on it, as on the map's devices (content/devices.js refreshUnit) —
         // 活性源石 burned a 1000-HP 棋子 down in ~15 s (community report via the owner, 2026-11-14 「望的棋子会被烫死」, §37.205)
         unit.mem.terrainImmune = true;
-        battle.on('deploy', (ctx) => {
-          if (ctx.unit !== unit) return;
-          const w = owner.mem.wang;
-          unit.mem.wangNode = { seq: ++w.seq, act: false, h: false, v: false, stacks: 0 };
-          w.stock = Math.max(0, w.stock - 1);   // it occupies her stock (the owner's decision of 2026-10-06)
-          // 铸子: the battle-start deployment of a placed 棋子 is its 手动部署 — one 跟子 next to it (a return drops its own in
-          // scheduleReturn)
-          if (ctx.initial && up(owner)) dropFollowers(battle, owner, unit.tileR, unit.tileC, 1);
-        }, { owner: unit });
-        battle.on('death', (ctx) => {
-          if (ctx.unit !== unit || battle.finished) return;
-          unit.removed = false;   // the piece is kept (Battle.redeploy accepts it; its hooks stay)
-          unit.mem.wangNode = null;
-          const w = owner.mem.wang;
-          w.stock = Math.min(stockCap, w.stock + 1);   // its card goes back into her stock (the official summon rule)
-          scheduleReturn(battle, owner, unit);
-        }, { owner: unit, priority: -10 });
+        battle.on(
+          'deploy',
+          (ctx) => {
+            if (ctx.unit !== unit) return;
+            const w = owner.mem.wang;
+            unit.mem.wangNode = { seq: ++w.seq, act: false, h: false, v: false, stacks: 0 };
+            w.stock = Math.max(0, w.stock - 1); // it occupies her stock (the owner's decision of 2026-10-06)
+            // 铸子: the battle-start deployment of a placed 棋子 is its 手动部署 — one 跟子 next to it (a return drops its own in
+            // scheduleReturn)
+            if (ctx.initial && up(owner)) dropFollowers(battle, owner, unit.tileR, unit.tileC, 1);
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'death',
+          (ctx) => {
+            if (ctx.unit !== unit || battle.finished) return;
+            unit.removed = false; // the piece is kept (Battle.redeploy accepts it; its hooks stay)
+            unit.mem.wangNode = null;
+            const w = owner.mem.wang;
+            w.stock = Math.min(stockCap, w.stock + 1); // its card goes back into her stock (the official summon rule)
+            scheduleReturn(battle, owner, unit);
+          },
+          { owner: unit, priority: -10 },
+        );
       },
     });
 
     return {
       skills: {
         [S1]: {
-          kind: 'instant', trigger: { rule: 'SP_FULL' },
-          onStart({ unit }) { const w = unit.mem.wang; w.stock = Math.min(stockCap, w.stock + Math.max(0, Math.floor(num(b1.cnt)))); },
+          kind: 'instant',
+          trigger: { rule: 'SP_FULL' },
+          onStart({ unit }) {
+            const w = unit.mem.wang;
+            w.stock = Math.min(stockCap, w.stock + Math.max(0, Math.floor(num(b1.cnt))));
+          },
         },
         [S2]: {
-          kind: 'instant', trigger: { rule: 'SP_FULL' },
-          onStart({ unit }) { const w = unit.mem.wang; w.stock = Math.min(stockCap, w.stock + Math.max(0, Math.floor(num(b2.cnt)))); },
+          kind: 'instant',
+          trigger: { rule: 'SP_FULL' },
+          onStart({ unit }) {
+            const w = unit.mem.wang;
+            w.stock = Math.min(stockCap, w.stock + Math.max(0, Math.floor(num(b2.cnt))));
+          },
         },
         [S3]: {
           kind: 'ammo',
@@ -280,35 +357,51 @@ export default {
             const n = Math.min(over, followCap - w.followers.length);
             if (!(n > 0)) return;
             const taken = new Set(piecesOf(battle, unit).map((p) => keyOf(p.r, p.c)));
-            const foes = sortEnemyTargets(battle, unit, battle.enemiesInKeys(unit.rangeKeys, unit, ANY), unit.profile?.priority ?? null);
+            const foes = sortEnemyTargets(
+              battle,
+              unit,
+              battle.enemiesInKeys(unit.rangeKeys, unit, ANY),
+              unit.profile?.priority ?? null,
+            );
             const cands = [];
             for (const k of unit.rangeKeys ?? []) {
-              const r = Math.floor(k / COLS), c = k % COLS;
+              const r = Math.floor(k / COLS),
+                c = k % COLS;
               if (!followerFree(battle, unit, r, c, taken)) continue;
               const fi = foes.findIndex((e) => e.alive && bodyOnTile(e, r, c));
-              cands.push({ r, c, k, foe: fi >= 0 ? 0 : 1, fi: fi >= 0 ? fi : 0, cls: tileClass(battle, r, c), d: Math.max(Math.abs(r - unit.tileR), Math.abs(c - unit.tileC)) });
+              cands.push({
+                r,
+                c,
+                k,
+                foe: fi >= 0 ? 0 : 1,
+                fi: fi >= 0 ? fi : 0,
+                cls: tileClass(battle, r, c),
+                d: Math.max(Math.abs(r - unit.tileR), Math.abs(c - unit.tileC)),
+              });
             }
             cands.sort((a, b) => a.foe - b.foe || a.cls - b.cls || a.fi - b.fi || a.d - b.d || a.k - b.k);
             for (const t of cands.slice(0, n)) addFollower(battle, unit, t.r, t.c);
           },
           onEnd({ unit, reason }) {
             const w = unit.mem.wang;
-            if (reason !== 'ammo' && w.ammo > 0) w.stock = Math.min(stockCap, w.stock + w.ammo);   // "剩余的弹药返还为棋子"
+            if (reason !== 'ammo' && w.ammo > 0) w.stock = Math.min(stockCap, w.stock + w.ammo); // "剩余的弹药返还为棋子"
             w.ammo = 0;
           },
         },
       },
       talents: [
         // 铸子 (and the 棋子's own kit): her 棋子 pieces run the stone kit — set up here, before the battle starts
-        { install(battle, unit) {
-          unit.mem.wang = { stock: stock0, followers: [], seq: 0, ammo: 0 };
-          for (const t of battle.allyUnits) {
-            if (t.kind !== 'token' || t.defId !== STONE || t.ownerUnit !== unit || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, stoneKit(unit));
-          }
-        } },
-        { install() {} },   // 料敌机先 — the pieces' stacks (kit install)
+        {
+          install(battle, unit) {
+            unit.mem.wang = { stock: stock0, followers: [], seq: 0, ammo: 0 };
+            for (const t of battle.allyUnits) {
+              if (t.kind !== 'token' || t.defId !== STONE || t.ownerUnit !== unit || t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, stoneKit(unit));
+            }
+          },
+        },
+        { install() {} }, // 料敌机先 — the pieces' stacks (kit install)
       ],
       install(battle, unit) {
         const sid = unit.skill?.id;
@@ -317,21 +410,42 @@ export default {
         const line = Math.max(0, Math.floor(num(tbb.tile_count, LINE_FALLBACK) / 2));
         const trigGrid = sid === S3 ? (tok?.skill?.rangeGrid ?? X6) : null;
         /** Trigger / damage tiles of a piece: its own tile, or S3's area around it. */
-        const trigKeys = (n) => (trigGrid ? absoluteRangeKeys(trigGrid, n.r, n.c, 'RIGHT', 0) : [keyOf(n.r, n.c)].filter((k) => k >= 0));
+        const trigKeys = (n) =>
+          trigGrid ? absoluteRangeKeys(trigGrid, n.r, n.c, 'RIGHT', 0) : [keyOf(n.r, n.c)].filter((k) => k >= 0);
         /** 连星's lines of a piece: its tile ± `line` along each side it was connected on. */
         const lineKeys = (n) => {
           const out = new Set();
           for (let k = -line; k <= line; k++) {
-            if (n.h) { const x = keyOf(n.r, n.c + k); if (x >= 0) out.add(x); }
-            if (n.v) { const x = keyOf(n.r + k, n.c); if (x >= 0) out.add(x); }
+            if (n.h) {
+              const x = keyOf(n.r, n.c + k);
+              if (x >= 0) out.add(x);
+            }
+            if (n.v) {
+              const x = keyOf(n.r + k, n.c);
+              if (x >= 0) out.add(x);
+            }
           }
           return [...out];
         };
-        const hitOpts = (n) => ({ type: 'arts', isSkill: true, mul: 1 + per * n.stacks, resIgnoreFlat: pen * n.stacks, tags: ['skill', TAG] });
+        const hitOpts = (n) => ({
+          type: 'arts',
+          isSkill: true,
+          mul: 1 + per * n.stacks,
+          resIgnoreFlat: pen * n.stacks,
+          tags: ['skill', TAG],
+        });
         /** A piece sets off: its effect (the picked skill's passive) on `foes` (the enemies of its trigger tiles). */
         const fire = (n, foes) => {
           const src = n.stone ?? unit;
-          battle.fx('explode', { x: n.c, y: n.r, r: trigGrid ? 2 : 0.5, id: src.id, src: unit.id, dmgType: 'arts', skill: sid === S3 ? 'wang_3' : sid === S2 ? 'wang_2' : 'wang_1' });
+          battle.fx('explode', {
+            x: n.c,
+            y: n.r,
+            r: trigGrid ? 2 : 0.5,
+            id: src.id,
+            src: unit.id,
+            dmgType: 'arts',
+            skill: sid === S3 ? 'wang_3' : sid === S2 ? 'wang_2' : 'wang_1',
+          });
           if (sid === S1) {
             const e = sortEnemyTargets(battle, src, foes.slice(), null)[0];
             if (!e) return;
@@ -340,11 +454,30 @@ export default {
             // precomputed by 望 at the trigger (her ATK and damage multipliers, the piece's stacks), dealt as 无来源
             const s = unit.s;
             const amount = s.atk * num(b1['attack@atk_scale']) * (1 + per * n.stacks) * s.dmgDealtMul * s.artsDealtMul;
-            const rif = pen * n.stacks + s.resIgnoreFlat, rip = s.resIgnorePct;
+            const rif = pen * n.stacks + s.resIgnoreFlat,
+              rip = s.resIgnorePct;
             if (amount > 0 && dur > 0) {
               battle.addBuff(e, {
-                key: DOT_KEY, refresh: 'independent', maxStacks: 999, duration: dur, interval: 1, source: unit, tags: ['skill', 'dot'],
-                onTick: ({ unit: t }) => { if (t.alive) battle.dealDamage(unit, t, { amount, type: 'arts', canDodge: false, isSkill: true, sourceless: true, resIgnoreFlat: rif, resIgnorePct: rip, tags: ['skill', 'dot', DOT_KEY] }); },
+                key: DOT_KEY,
+                refresh: 'independent',
+                maxStacks: 999,
+                duration: dur,
+                interval: 1,
+                source: unit,
+                tags: ['skill', 'dot'],
+                onTick: ({ unit: t }) => {
+                  if (t.alive)
+                    battle.dealDamage(unit, t, {
+                      amount,
+                      type: 'arts',
+                      canDodge: false,
+                      isSkill: true,
+                      sourceless: true,
+                      resIgnoreFlat: rif,
+                      resIgnorePct: rip,
+                      tags: ['skill', 'dot', DOT_KEY],
+                    });
+                },
               });
             }
             return;
@@ -354,75 +487,103 @@ export default {
           for (const e of victims) {
             if (!e.alive) continue;
             battle.dealDamage(src, e, { amount: unit.s.atk * scale, ...hitOpts(n) });
-            if (sid === S2 && e.alive) addSlow(battle, unit, e, num(b2['attack@move_speed']), num(b2['attack@duration']));
+            if (sid === S2 && e.alive)
+              addSlow(battle, unit, e, num(b2['attack@move_speed']), num(b2['attack@duration']));
           }
         };
         /** The piece is spent: a 棋子 leaves the field (it comes back on its own), a 跟子 is gone. */
         const spend = (n) => {
           n.gone = true;
-          if (n.stone) { if (n.stone.alive) battle.retreat(n.stone, { reason: 'expired', permanent: true }); return; }
+          if (n.stone) {
+            if (n.stone.alive) battle.retreat(n.stone, { reason: 'expired', permanent: true });
+            return;
+          }
           const w = unit.mem.wang;
           w.followers = w.followers.filter((f) => f !== n);
         };
         // "跟子所在格进行部署（或进行类似部署的行为）时，该跟子会随之消失" (PRTS 铸子 备注): any ally deploying on a 跟子's tile
         // (priority 50: before that piece's own 铸子 drop)
-        battle.on('deploy', (ctx) => {
-          const a = ctx.unit, w = unit.mem.wang;
-          if (!a || a.side !== 'ally' || !w || !w.followers.length) return;
-          const n0 = w.followers.length;
-          w.followers = w.followers.filter((f) => f.r !== a.tileR || f.c !== a.tileC);
-          if (w.followers.length !== n0) battle.fx('disappear', { x: a.tileC, y: a.tileR, id: unit.id });
-        }, { owner: unit, priority: 50 });
-        battle.on('tick', () => {
-          if (!up(unit) || battle.finished) return;
-          const nodes = piecesOf(battle, unit);
-          if (!nodes.length) return;
-          const at = new Map(nodes.map((n) => [keyOf(n.r, n.c), n]));
-          for (const n of nodes) {    // 棋子相连时相互激活 (kept once active)
-            for (const [dr, dc] of SIDES) {
-              const k = keyOf(n.r + dr, n.c + dc);
-              if (k < 0 || !at.has(k)) continue;
-              n.act = true;
-              if (dr) n.v = true; else n.h = true;
-            }
-          }
-          if (per > 0 || pen > 0) {
-            for (const n of nodes) {    // 料敌机先: one stack per piece of its unbroken line (≤ the cap)
-              if (!n.act) continue;
-              for (const [dr, dc] of [[0, 1], [1, 0]]) {
-                let run = 1;   // (keyOf is −1 off the stage: never a piece)
-                for (let k = 1; at.has(keyOf(n.r + dr * k, n.c + dc * k)); k++) run++;
-                for (let k = 1; at.has(keyOf(n.r - dr * k, n.c - dc * k)); k++) run++;
-                if (run >= 2) n.stacks = Math.max(n.stacks, Math.min(t2cap, run));
+        battle.on(
+          'deploy',
+          (ctx) => {
+            const a = ctx.unit,
+              w = unit.mem.wang;
+            if (!a || a.side !== 'ally' || !w || !w.followers.length) return;
+            const n0 = w.followers.length;
+            w.followers = w.followers.filter((f) => f.r !== a.tileR || f.c !== a.tileC);
+            if (w.followers.length !== n0) battle.fx('disappear', { x: a.tileC, y: a.tileR, id: unit.id });
+          },
+          { owner: unit, priority: 50 },
+        );
+        battle.on(
+          'tick',
+          () => {
+            if (!up(unit) || battle.finished) return;
+            const nodes = piecesOf(battle, unit);
+            if (!nodes.length) return;
+            const at = new Map(nodes.map((n) => [keyOf(n.r, n.c), n]));
+            for (const n of nodes) {
+              // 棋子相连时相互激活 (kept once active)
+              for (const [dr, dc] of SIDES) {
+                const k = keyOf(n.r + dr, n.c + dc);
+                if (k < 0 || !at.has(k)) continue;
+                n.act = true;
+                if (dr) n.v = true;
+                else n.h = true;
               }
             }
-          }
-          for (const n of nodes) {
-            if (!n.act || n.gone) continue;
-            const src = n.stone ?? unit;
-            const foes = battle.enemiesOnTiles(trigKeys(n), src, ANY);
-            if (!foes.length) continue;
-            fire(n, foes);
-            spend(n);
-          }
-        }, { owner: unit });
+            if (per > 0 || pen > 0) {
+              for (const n of nodes) {
+                // 料敌机先: one stack per piece of its unbroken line (≤ the cap)
+                if (!n.act) continue;
+                for (const [dr, dc] of [
+                  [0, 1],
+                  [1, 0],
+                ]) {
+                  let run = 1; // (keyOf is −1 off the stage: never a piece)
+                  for (let k = 1; at.has(keyOf(n.r + dr * k, n.c + dc * k)); k++) run++;
+                  for (let k = 1; at.has(keyOf(n.r - dr * k, n.c - dc * k)); k++) run++;
+                  if (run >= 2) n.stacks = Math.max(n.stacks, Math.min(t2cap, run));
+                }
+              }
+            }
+            for (const n of nodes) {
+              if (!n.act || n.gone) continue;
+              const src = n.stone ?? unit;
+              const foes = battle.enemiesOnTiles(trigKeys(n), src, ANY);
+              if (!foes.length) continue;
+              fire(n, foes);
+              spend(n);
+            }
+          },
+          { owner: unit },
+        );
         // 阻回 while the stock is full (S1 / S2 备注)
         if (sid === S1 || sid === S2) {
-          battle.on('tick', () => {
-            const want = up(unit) && unit.mem.wang.stock >= stockCap;
-            const has = unit.findBuff('wang:stockFull');
-            if (want && !has) battle.addBuff(unit, { key: 'wang:stockFull', flags: { noSp: true }, tags: ['skill'] });
-            else if (!want && has) battle.removeBuff(unit, 'wang:stockFull');
-          }, { owner: unit });
+          battle.on(
+            'tick',
+            () => {
+              const want = up(unit) && unit.mem.wang.stock >= stockCap;
+              const has = unit.findBuff('wang:stockFull');
+              if (want && !has) battle.addBuff(unit, { key: 'wang:stockFull', flags: { noSp: true }, tags: ['skill'] });
+              else if (!want && has) battle.removeBuff(unit, 'wang:stockFull');
+            },
+            { owner: unit },
+          );
         }
         // "干员离场后，附属的陷阱随之消失": her 棋子 leave (and come back with her), her 跟子 are gone
-        battle.on('death', (ctx) => {
-          if (ctx.unit !== unit || battle.finished) return;
-          unit.mem.wang.followers = [];
-          for (const a of battle.allyUnits) {
-            if (a.kind === 'token' && a.defId === STONE && a.ownerUnit === unit && a.alive) battle.retreat(a, { reason: 'expired', permanent: true });
-          }
-        }, { owner: unit });
+        battle.on(
+          'death',
+          (ctx) => {
+            if (ctx.unit !== unit || battle.finished) return;
+            unit.mem.wang.followers = [];
+            for (const a of battle.allyUnits) {
+              if (a.kind === 'token' && a.defId === STONE && a.ownerUnit === unit && a.alive)
+                battle.retreat(a, { reason: 'expired', permanent: true });
+            }
+          },
+          { owner: unit },
+        );
       },
     };
   },

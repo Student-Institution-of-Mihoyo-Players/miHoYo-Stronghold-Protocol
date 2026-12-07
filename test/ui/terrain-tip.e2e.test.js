@@ -35,7 +35,11 @@ describe('special terrain tip in the browser', { skip: !ENABLED && 'set SP_E2E=1
     const puppeteer = (await import('puppeteer-core')).default;
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
     base = `http://127.0.0.1:${srv.port}`;
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--force-device-scale-factor=1'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-sandbox', '--force-device-scale-factor=1'],
+    });
   });
   after(async () => {
     await browser?.close();
@@ -46,31 +50,51 @@ describe('special terrain tip in the browser', { skip: !ENABLED && 'set SP_E2E=1
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h });
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
+    page.on('requestfailed', (r) => {
+      if (r.failure()?.errorText !== 'net::ERR_ABORTED')
+        problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
+    });
     // the engine keeps fetching art (and SwiftShader is slow to build the board), so it waits on __SP_VIEW__ instead
     await page.goto(`${base}${url}`, { waitUntil, timeout: 60000 });
     return { page, problems };
   }
 
   /** The open detail card's text (null while none is open). */
-  const card = (page) => page.evaluate(() => {
-    const el = document.querySelector('.dpanel');
-    return el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
-  });
+  const card = (page) =>
+    page.evaluate(() => {
+      const el = document.querySelector('.dpanel');
+      return el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
+    });
 
   test('the fallback (DOM) board: a tap on 蓝门 / 红门 opens the card, an ordinary tile opens nothing', async () => {
     const { page, problems } = await open('/dev/game-mock.html?phase=PREP&render=fallback');
     await page.waitForSelector('.ff-tile', { timeout: 15000 });
     await sleep(400);
-    const tap = (row, col) => page.evaluate(([r, c]) => {
-      const el = document.querySelector(`.ff-tile[data-row="${r}"][data-col="${c}"]`);
-      if (!el) return false;
-      const b = el.getBoundingClientRect();
-      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }));
-      return true;
-    }, [row, col]);
+    const tap = (row, col) =>
+      page.evaluate(
+        ([r, c]) => {
+          const el = document.querySelector(`.ff-tile[data-row="${r}"][data-col="${c}"]`);
+          if (!el) return false;
+          const b = el.getBoundingClientRect();
+          el.dispatchEvent(
+            new PointerEvent('pointerdown', {
+              bubbles: true,
+              cancelable: true,
+              button: 0,
+              pointerId: 1,
+              pointerType: 'mouse',
+              clientX: b.left + b.width / 2,
+              clientY: b.top + b.height / 2,
+            }),
+          );
+          return true;
+        },
+        [row, col],
+      );
 
     assert.ok(await tap(GOAL.row, GOAL.col), 'the mock board draws the 蓝门 tile');
     await page.waitForSelector('.dpanel', { timeout: 5000 });
@@ -94,14 +118,20 @@ describe('special terrain tip in the browser', { skip: !ENABLED && 'set SP_E2E=1
     await page.close();
   });
 
-  test('the engine canvas: the same tap on a tile\'s own screen position opens the card', async () => {
-    const { page, problems } = await open('/dev/game-mock.html?phase=PREP&render=engine', { waitUntil: 'domcontentloaded' });
+  test("the engine canvas: the same tap on a tile's own screen position opens the card", async () => {
+    const { page, problems } = await open('/dev/game-mock.html?phase=PREP&render=engine', {
+      waitUntil: 'domcontentloaded',
+    });
     await page.waitForFunction(() => !!globalThis.__SP_VIEW__?.tileScreen, { timeout: 30000 });
     await sleep(1200); // models / camera
-    const at = (row, col) => page.evaluate(([r, c]) => {
-      const t = globalThis.__SP_VIEW__.tileScreen(r, c);
-      return t && { x: t.x, y: t.y };
-    }, [row, col]);
+    const at = (row, col) =>
+      page.evaluate(
+        ([r, c]) => {
+          const t = globalThis.__SP_VIEW__.tileScreen(r, c);
+          return t && { x: t.x, y: t.y };
+        },
+        [row, col],
+      );
     const pt = await at(GOAL.row, GOAL.col);
     assert.ok(pt, 'the 蓝门 tile has a screen position');
     await page.mouse.click(pt.x, pt.y);
@@ -119,7 +149,9 @@ describe('special terrain tip in the browser', { skip: !ENABLED && 'set SP_E2E=1
   });
 
   test('Final Assault prep: the tap reports the BOARD tile, so the boss field explains ITS tile (review on #185)', async () => {
-    const { page, problems } = await open('/dev/game-mock.html?phase=PREP&variant=boss&render=engine', { waitUntil: 'domcontentloaded' });
+    const { page, problems } = await open('/dev/game-mock.html?phase=PREP&variant=boss&render=engine', {
+      waitUntil: 'domcontentloaded',
+    });
     await page.waitForFunction(() => !!globalThis.__SP_VIEW__?.tileScreen, { timeout: 30000 });
     await page.waitForFunction(() => globalThis.__SP_VIEW__.raw.prepField?.().kind === 'bossPrep', { timeout: 15000 });
     await sleep(1200); // camera / models (a deployment with the local board art also builds the 3D board here)
@@ -145,10 +177,14 @@ describe('special terrain tip in the browser', { skip: !ENABLED && 'set SP_E2E=1
     assert.ok(target, 'the boss field has a special tile on the player half');
     // The boss-prep camera is still settling when the board appears (and building the 3D board shifts a machine's timing),
     // so wait for the tile's screen position to stop moving, and re-read it before each try.
-    const at = () => page.evaluate(([r, c]) => {
-      const t = globalThis.__SP_VIEW__.tileScreen(r, c);
-      return t && { x: t.x, y: t.y };
-    }, [target.row, target.col]);
+    const at = () =>
+      page.evaluate(
+        ([r, c]) => {
+          const t = globalThis.__SP_VIEW__.tileScreen(r, c);
+          return t && { x: t.x, y: t.y };
+        },
+        [target.row, target.col],
+      );
     let settled = null;
     for (let i = 0; i < 40; i++) {
       const p = await at();
@@ -161,11 +197,19 @@ describe('special terrain tip in the browser', { skip: !ENABLED && 'set SP_E2E=1
     for (let i = 0; i < 3 && text === null; i++) {
       const p = (await at()) || settled;
       await page.mouse.click(p.x, p.y);
-      try { await page.waitForSelector('.dpanel', { timeout: 3000 }); } catch { continue; }   // a tap that missed: retry
+      try {
+        await page.waitForSelector('.dpanel', { timeout: 3000 });
+      } catch {
+        continue;
+      } // a tap that missed: retry
       text = await card(page);
     }
     assert.ok(text !== null, 'the tap opened the terrain card');
-    assert.match(text, new RegExp(target.name), `board (${target.row},${target.col}) → stage (${target.sr},${target.sc}) is ${target.name}, card: ${text}`);
+    assert.match(
+      text,
+      new RegExp(target.name),
+      `board (${target.row},${target.col}) → stage (${target.sr},${target.sc}) is ${target.name}, card: ${text}`,
+    );
     assert.deepEqual(problems, []);
     await page.close();
   });

@@ -25,7 +25,9 @@ export function collectAssetUrls(...manifests) {
   };
   manifests.forEach(visit);
   // Fetch models/images before audio, so an interrupted download still improves battle visuals.
-  return [...urls].sort((a, b) => Number(a.startsWith('/media/')) - Number(b.startsWith('/media/')) || a.localeCompare(b));
+  return [...urls].sort(
+    (a, b) => Number(a.startsWith('/media/')) - Number(b.startsWith('/media/')) || a.localeCompare(b),
+  );
 }
 
 /** Keep only the explicitly selected download dubs per operator; never mutate the served manifest. */
@@ -34,21 +36,48 @@ export function selectVoiceAssets(manifest, settings) {
   if (!audio || typeof audio !== 'object') return manifest;
   const selected = { ...audio };
   for (const [lang, tree] of Object.entries(DOWNLOAD_VOICE_TREES)) {
-    selected[tree] = Object.fromEntries(Object.entries(audio[tree] || {}).filter(([charId]) =>
-      downloadVoiceLanguages(settings, charId, audio).includes(lang)));
+    selected[tree] = Object.fromEntries(
+      Object.entries(audio[tree] || {}).filter(([charId]) =>
+        downloadVoiceLanguages(settings, charId, audio).includes(lang),
+      ),
+    );
   }
   return { ...manifest, audio: selected };
 }
 
 /** A bounded, pausable download queue. A file counts only after its entire body arrives. */
-export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.fetch(...args),
-  concurrency = 4, timeoutMs = 60000, retries = 2, lookupImported = listImportedPaths, openStore = openDownloadStore, readVoiceSettings = () => voiceDownloadStore.get() } = {}) {
+export function createAssetDownload({
+  fetch: doFetch = (...args) => globalThis.fetch(...args),
+  concurrency = 4,
+  timeoutMs = 60000,
+  retries = 2,
+  lookupImported = listImportedPaths,
+  openStore = openDownloadStore,
+  readVoiceSettings = () => voiceDownloadStore.get(),
+} = {}) {
   // `storage`: where downloads are kept — 'site' (the import cache), 'http' (the HTTP cache only: no secure context or no
   // Cache Storage), 'full' (a write failed, e.g. over quota: the rest of this run goes to the HTTP cache only)
-  let state = { phase: 'idle', total: 0, done: 0, bytes: 0, failures: [], localMissing: false, cached: 0, storage: null };
-  let urls = null, running = null, controller = null, paused = false, lastNotice = 0, keeper = null;
-  let voiceKey = null, voiceSettings = null;
-  const complete = new Set(), failures = new Map(), listeners = new Set();
+  let state = {
+    phase: 'idle',
+    total: 0,
+    done: 0,
+    bytes: 0,
+    failures: [],
+    localMissing: false,
+    cached: 0,
+    storage: null,
+  };
+  let urls = null,
+    running = null,
+    controller = null,
+    paused = false,
+    lastNotice = 0,
+    keeper = null;
+  let voiceKey = null,
+    voiceSettings = null;
+  const complete = new Set(),
+    failures = new Map(),
+    listeners = new Set();
   const emit = (force = false) => {
     if (!force && Date.now() - lastNotice < 100) return;
     lastNotice = Date.now();
@@ -65,7 +94,10 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
       const timer = setTimeout(cancel, timeoutMs);
       try {
         const response = await doFetch(url, { signal: abort.signal, cache: json ? 'no-cache' : 'default' });
-        if (optional && response.status === 404) { await response.body?.cancel(); return null; }
+        if (optional && response.status === 404) {
+          await response.body?.cancel();
+          return null;
+        }
         if (!response.ok || response.status === 206) {
           await response.body?.cancel();
           throw Object.assign(new Error('Asset request failed'), { status: response.status });
@@ -89,7 +121,9 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
               state = { ...state, bytes: state.bytes + value.byteLength };
               emit();
             }
-          } finally { reader.releaseLock(); }
+          } finally {
+            reader.releaseLock();
+          }
         } else {
           const body = new Uint8Array(await response.arrayBuffer());
           size = body.byteLength;
@@ -119,11 +153,17 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
     if (!store) return;
     const body = new Uint8Array(size);
     let at = 0;
-    for (const chunk of chunks) { body.set(chunk, at); at += chunk.byteLength; }
+    for (const chunk of chunks) {
+      body.set(chunk, at);
+      at += chunk.byteLength;
+    }
     try {
       await store.put(url, body, type || undefined);
     } catch {
-      if (keeper === store) { keeper = null; state = { ...state, storage: 'full' }; }
+      if (keeper === store) {
+        keeper = null;
+        state = { ...state, storage: 'full' };
+      }
     }
   }
 
@@ -137,9 +177,14 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
         const local = await request('/data/local-assets.json', true, true);
         // the official battle effects' files (DESIGN §33): optional, like the local manifest
         const fx = await request('/data/local-fx.json', true, true);
-        if (!assets || typeof assets !== 'object' || Array.isArray(assets)
-          || (local !== null && (!local || typeof local !== 'object' || !local.groups))
-          || (fx !== null && (!fx || typeof fx !== 'object' || !fx.groups))) throw new Error('Invalid asset manifest');
+        if (
+          !assets ||
+          typeof assets !== 'object' ||
+          Array.isArray(assets) ||
+          (local !== null && (!local || typeof local !== 'object' || !local.groups)) ||
+          (fx !== null && (!fx || typeof fx !== 'object' || !fx.groups))
+        )
+          throw new Error('Invalid asset manifest');
         const list = collectAssetUrls(selectVoiceAssets(assets, voiceSettings), local, fx);
         if (!list.length) throw new Error('Empty asset manifest');
         urls = list;
@@ -148,13 +193,21 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
       }
       if (paused) return;
       let imported = null;
-      try { imported = await lookupImported(); } catch { imported = null; }
+      try {
+        imported = await lookupImported();
+      } catch {
+        imported = null;
+      }
       if (paused) return;
       let cached = 0;
       if (imported && typeof imported.has === 'function') {
         for (const url of urls) {
           let path = url;
-          try { path = new URL(url, 'http://localhost').pathname; } catch { /* keep the queue string */ }
+          try {
+            path = new URL(url, 'http://localhost').pathname;
+          } catch {
+            /* keep the queue string */
+          }
           if (imported.has(url) || imported.has(path)) {
             cached++;
             complete.add(url);
@@ -163,7 +216,11 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
       }
       state = { ...state, cached };
       if (paused) return;
-      try { keeper = await openStore(); } catch { keeper = null; }
+      try {
+        keeper = await openStore();
+      } catch {
+        keeper = null;
+      }
       state = { ...state, storage: keeper ? 'site' : 'http' };
       if (paused) return;
       state = { ...state, phase: 'downloading' };
@@ -189,7 +246,13 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
       if (!paused) state = { ...state, phase: 'error', error: { url: error.url, status: error.status || 'manifest' } };
     } finally {
       // the stored files reach the import index, so the next check counts them ready and requests none of them
-      if (keeper) { try { await keeper.flush(); } catch { /* the entries stay; the worker still answers them */ } }
+      if (keeper) {
+        try {
+          await keeper.flush();
+        } catch {
+          /* the entries stay; the worker still answers them */
+        }
+      }
       keeper = null;
       if (paused) state = { ...state, phase: 'paused' };
       emit(true);
@@ -198,7 +261,10 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
 
   return {
     get: () => state,
-    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     start() {
       if (running) return running;
       paused = false;
@@ -210,14 +276,31 @@ export function createAssetDownload({ fetch: doFetch = (...args) => globalThis.f
       voiceSettings = nextSettings;
       // A new check after completion revalidates the manifest and all files through the HTTP cache.
       if (state.phase === 'complete' && !changed) {
-        urls = null; complete.clear();
-        state = { phase: 'idle', total: 0, done: 0, bytes: 0, failures: [], localMissing: false, cached: 0, storage: null };
+        urls = null;
+        complete.clear();
+        state = {
+          phase: 'idle',
+          total: 0,
+          done: 0,
+          bytes: 0,
+          failures: [],
+          localMissing: false,
+          cached: 0,
+          storage: null,
+        };
       }
       if (changed) urls = null; // Reconcile URLs after rereading manifests; retain completed non-voice files.
-      running = run().finally(() => { running = null; });
+      running = run().finally(() => {
+        running = null;
+      });
       return running;
     },
-    pause() { if (running) { paused = true; controller.abort(); } },
+    pause() {
+      if (running) {
+        paused = true;
+        controller.abort();
+      }
+    },
   };
 }
 

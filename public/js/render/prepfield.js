@@ -28,7 +28,9 @@ export function mirrorDir(d) {
 
 /** The identity transform (normal prep). */
 export const IDENTITY = Object.freeze({
-  kind: 'board', side: 'L', mirror: false,
+  kind: 'board',
+  side: 'L',
+  mirror: false,
   toDisp: (row, col) => ({ row, col }),
   toBoard: (row, col) => ({ row, col }),
   dirToDisp: (d) => d,
@@ -41,9 +43,12 @@ export const IDENTITY = Object.freeze({
  */
 export function bossPrepField(side) {
   const R = side === 'R';
-  const lo = R ? 10 : 0, hi = R ? MAX_COL : 10;
+  const lo = R ? 10 : 0,
+    hi = R ? MAX_COL : 10;
   return Object.freeze({
-    kind: 'bossPrep', side: R ? 'R' : 'L', mirror: R,
+    kind: 'bossPrep',
+    side: R ? 'R' : 'L',
+    mirror: R,
     toDisp: (row, col) => ({ row: row + BOSS_ROW_SHIFT, col: R ? MAX_COL - col : col }),
     toBoard: (row, col) => {
       if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row > 5 || col < lo || col > hi) return null;
@@ -66,7 +71,8 @@ export function tilesToDisp(xf, tiles) {
   if (!Array.isArray(tiles)) return out;
   const boss = xf && xf.kind === 'bossPrep';
   for (const t of tiles) {
-    const r = Array.isArray(t) ? t[0] : t?.row, c = Array.isArray(t) ? t[1] : t?.col;
+    const r = Array.isArray(t) ? t[0] : t?.row,
+      c = Array.isArray(t) ? t[1] : t?.col;
     if (!Number.isInteger(r) || !Number.isInteger(c)) continue;
     const d = xf.toDisp(r, c);
     if (boss && (d.row < 0 || d.row > BOSS_DISP_MAX_ROW || d.col < 0 || d.col > MAX_COL)) continue;
@@ -86,14 +92,29 @@ export function tilesToDisp(xf, tiles) {
  */
 export function leaderStand(list, hitAreaOf, hitTilesOf) {
   if (!Array.isArray(list)) return null;
-  const entry = list.find((e) => e && e.boss && typeof e.enemyKey === 'string' && Array.isArray(e.start)
-    && Number.isInteger(e.start[0]) && Number.isInteger(e.start[1]) && e.start[0] >= 0 && e.start[0] <= BOSS_DISP_MAX_ROW
-    && e.start[1] >= 0 && e.start[1] <= MAX_COL);
+  const entry = list.find(
+    (e) =>
+      e &&
+      e.boss &&
+      typeof e.enemyKey === 'string' &&
+      Array.isArray(e.start) &&
+      Number.isInteger(e.start[0]) &&
+      Number.isInteger(e.start[1]) &&
+      e.start[0] >= 0 &&
+      e.start[0] <= BOSS_DISP_MAX_ROW &&
+      e.start[1] >= 0 &&
+      e.start[1] <= MAX_COL,
+  );
   if (!entry) return null;
   const [row, col] = entry.start;
   let area = null;
-  try { area = hitAreaOf ? hitAreaOf(entry.enemyKey) : null; } catch { area = null; }
-  const tiles = (typeof hitTilesOf === 'function' ? hitTilesOf(col, row, area) : [[row, col]])
-    .filter(([r, c]) => r >= 0 && r <= BOSS_DISP_MAX_ROW && c >= 0 && c <= MAX_COL);
+  try {
+    area = hitAreaOf ? hitAreaOf(entry.enemyKey) : null;
+  } catch {
+    area = null;
+  }
+  const tiles = (typeof hitTilesOf === 'function' ? hitTilesOf(col, row, area) : [[row, col]]).filter(
+    ([r, c]) => r >= 0 && r <= BOSS_DISP_MAX_ROW && c >= 0 && c <= MAX_COL,
+  );
   return { entry, row, col, tiles };
 }

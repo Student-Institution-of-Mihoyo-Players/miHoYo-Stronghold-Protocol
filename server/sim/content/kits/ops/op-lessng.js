@@ -63,11 +63,13 @@ const blocking = (u) => u.blocking.some((e) => e && e.alive && e.blockedBy === u
 
 export default {
   char_4011_lessng: (bb, chess) => {
-    const tb = traitBb(chess);       // DRE-X: atk_scale; DRE-Y: max_hp / attack_speed / hp_ratio / value
-    const t0 = talentBb(chess, 0);   // 苦痛专注 (DRE-Y stage 3: 0.4)
-    const t1 = talentBb(chess, 1);   // 痛楚砺刃 (DRE-X stage 3: 0.24)
-    const hb = moduleBb(chess);      // DRE-Y stage 3: def_penetrate
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const tb = traitBb(chess); // DRE-X: atk_scale; DRE-Y: max_hp / attack_speed / hp_ratio / value
+    const t0 = talentBb(chess, 0); // 苦痛专注 (DRE-Y stage 3: 0.4)
+    const t1 = talentBb(chess, 1); // 痛楚砺刃 (DRE-X stage 3: 0.24)
+    const hb = moduleBb(chess); // DRE-Y stage 3: def_penetrate
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     const blockedScale = num(tb.atk_scale, 1);
     const oathScale = num(b3['lessng_s3[atk_scale].atk_scale'], 1);
@@ -78,22 +80,38 @@ export default {
         [S1]: { kind: 'instant', attack: { atkScale: num(b1.atk_scale, 1) } },
         [S2]: {
           kind: 'passive',
-          onStart({ battle, unit }) { // every deployment (skills.js reset → passive start)
+          onStart({ battle, unit }) {
+            // every deployment (skills.js reset → passive start)
             const dur = num(s2?.duration);
-            if (dur > 0) battle.addBuff(unit, { key: DUEL_KEY, duration: dur, mods: { atkPct: num(b2.atk) }, tags: ['skill'], visible: true });
+            if (dur > 0)
+              battle.addBuff(unit, {
+                key: DUEL_KEY,
+                duration: dur,
+                mods: { atkPct: num(b2.atk) },
+                tags: ['skill'],
+                visible: true,
+              });
           },
         },
         [S3]: {
           kind: 'duration',
           onStart({ battle, unit }) {
             if (hasAbnormal(unit)) {
-              battle.dealDamage(unit, unit, { amount: num(b3.magical_value), type: 'arts', canDodge: false, isSkill: true, tags: ['skill', 'lessngOath'] });
+              battle.dealDamage(unit, unit, {
+                amount: num(b3.magical_value),
+                type: 'arts',
+                canDodge: false,
+                isSkill: true,
+                tags: ['skill', 'lessngOath'],
+              });
               if (!unit.alive) return;
               cleanseAbnormal(battle, unit);
             }
             battle.addBuff(unit, { key: OATH_KEY, mods: { hpPct: num(b3.max_hp) }, tags: ['skill'], visible: true });
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, OATH_KEY); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, OATH_KEY);
+          },
         },
       },
       trait: {
@@ -103,57 +121,111 @@ export default {
         dmgMul: (b, u, t) => (t && t.blockedBy ? blockedScale * (oathOn(u) ? oathScale : 1) : 1),
       },
       talents: [
-        { install(battle, unit) { // 苦痛专注
-          const cut = num(t0.damage_resistance), scale2 = num(b2.talent_scale, 1);
-          if (!(cut > 0)) return;
-          battle.on('hit', (c) => {
-            if (c.target !== unit || !up(unit) || !blocking(unit)) return;
-            const d = c.dmg;
-            if (!d || (d.type !== 'phys' && d.type !== 'arts')) return;
-            const src = c.source;   // null = 无来源
-            if (src && src.side === 'enemy' && src.blockedBy === unit) return;
-            d.mul *= Math.max(0, 1 - cut * (duelOn(unit) ? scale2 : 1));
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 痛楚砺刃
-          const atk = num(t1.atk), dur = num(t1.add_atk_duration, 15);
-          if (!atk) return;
-          battle.on('hit', (c) => {
-            if (c.target !== unit || !up(unit)) return;
-            battle.addBuff(unit, { key: PAIN_KEY, duration: dur, refresh: 'replace', mods: { atkPct: atk }, tags: ['talent'], visible: true });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 苦痛专注
+            const cut = num(t0.damage_resistance),
+              scale2 = num(b2.talent_scale, 1);
+            if (!(cut > 0)) return;
+            battle.on(
+              'hit',
+              (c) => {
+                if (c.target !== unit || !up(unit) || !blocking(unit)) return;
+                const d = c.dmg;
+                if (!d || (d.type !== 'phys' && d.type !== 'arts')) return;
+                const src = c.source; // null = 无来源
+                if (src && src.side === 'enemy' && src.blockedBy === unit) return;
+                d.mul *= Math.max(0, 1 - cut * (duelOn(unit) ? scale2 : 1));
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 痛楚砺刃
+            const atk = num(t1.atk),
+              dur = num(t1.add_atk_duration, 15);
+            if (!atk) return;
+            battle.on(
+              'hit',
+              (c) => {
+                if (c.target !== unit || !up(unit)) return;
+                battle.addBuff(unit, {
+                  key: PAIN_KEY,
+                  duration: dur,
+                  refresh: 'replace',
+                  mods: { atkPct: atk },
+                  tags: ['talent'],
+                  visible: true,
+                });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // DRE-Y stage 3: 攻击自身阻挡的敌人时，无视目标12%的防御力 (every damage of his to an enemy he blocks)
         const pen = num(hb.def_penetrate);
         if (pen > 0) {
-          battle.on('hit', (c) => {
-            if (c.source === unit && c.target && c.target.side === 'enemy' && c.target.blockedBy === unit) c.dmg.defIgnorePct += pen;
-          }, { owner: unit });
+          battle.on(
+            'hit',
+            (c) => {
+              if (c.source === unit && c.target && c.target.side === 'enemy' && c.target.blockedBy === unit)
+                c.dmg.defIgnorePct += pen;
+            },
+            { owner: unit },
+          );
         }
         // DRE-Y trait: 被击倒时不撤退且回复所有生命但生命上限-60%，攻击速度+30（单次部署只触发1次）
         if (tb.hp_ratio != null && (tb.max_hp != null || tb.value != null)) {
           const hpMul = tb.max_hp != null ? num(tb.max_hp, 0.4) : 1 - num(tb.value, 0.6);
           let usedSeq = -1;
-          battle.on('fatal', (c) => {
-            if (c.unit !== unit || c.prevented || usedSeq === unit.deploySeq || holdsUndying(battle, unit)) return;
-            c.prevented = true;
-            usedSeq = unit.deploySeq;
-            battle.addBuff(unit, { key: REBORN_KEY, mods: { hpMul: Math.max(0.05, hpMul), aspd: num(tb.attack_speed) }, tags: ['trait'], visible: true });
-            unit.hp = Math.max(1, unit.s.maxHp * num(tb.hp_ratio, 1));
-            battle.fx('revive', { x: unit.x, y: unit.y, id: unit.id, module: true });
-          }, { owner: unit, priority: -60 });
+          battle.on(
+            'fatal',
+            (c) => {
+              if (c.unit !== unit || c.prevented || usedSeq === unit.deploySeq || holdsUndying(battle, unit)) return;
+              c.prevented = true;
+              usedSeq = unit.deploySeq;
+              battle.addBuff(unit, {
+                key: REBORN_KEY,
+                mods: { hpMul: Math.max(0.05, hpMul), aspd: num(tb.attack_speed) },
+                tags: ['trait'],
+                visible: true,
+              });
+              unit.hp = Math.max(1, unit.s.maxHp * num(tb.hp_ratio, 1));
+              battle.fx('revive', { x: unit.x, y: unit.y, id: unit.id, module: true });
+            },
+            { owner: unit, priority: -60 },
+          );
         }
         // S3 苦修破誓: status immunity while it runs; "可以无视异常状态开启" — 沉默 does not hold the basic-strategy cast back
-        battle.on('beforeStatus', (c) => {
-          if (c.target === unit && oathOn(unit) && ABNORMAL.has(c.status)) c.cancel = true;
-        }, { owner: unit });
-        battle.on('beforeAttack', (c) => {
-          const sk = unit.skill;
-          if (c.attacker !== unit || !sk || sk.id !== S3 || !sk.ready || sk.active || sk.opCooling || !unit.s.flags.silence) return;
-          sk.activate('abnormal');
-        }, { owner: unit });
+        battle.on(
+          'beforeStatus',
+          (c) => {
+            if (c.target === unit && oathOn(unit) && ABNORMAL.has(c.status)) c.cancel = true;
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'beforeAttack',
+          (c) => {
+            const sk = unit.skill;
+            if (
+              c.attacker !== unit ||
+              !sk ||
+              sk.id !== S3 ||
+              !sk.ready ||
+              sk.active ||
+              sk.opCooling ||
+              !unit.s.flags.silence
+            )
+              return;
+            sk.activate('abnormal');
+          },
+          { owner: unit },
+        );
       },
     };
   },

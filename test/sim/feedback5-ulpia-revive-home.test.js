@@ -18,7 +18,11 @@ const downTile = (b, u) => (b.snapshot().down || []).find((d) => d[0] === u.id)?
 /** 乌尔比安 on (10, 3) of the flat field casts S3 at an enemy parked on (10, 7): he moves onto the anchor tile. */
 function movedByS3({ items } = {}) {
   const h = makeBattle({
-    stageId: 'flat', seed: 5, autoFinish: false, timeLimit: 300, defs: { enemies: DUMMY },
+    stageId: 'flat',
+    seed: 5,
+    autoFinish: false,
+    timeLimit: 300,
+    defs: { enemies: DUMMY },
     units: [{ chessId: ULPIA, row: 10, col: 3, ...(items ? { items } : null) }],
   });
   h.step();
@@ -44,12 +48,22 @@ test('knocked out during S3, 乌尔比安 lies on his deployment tile and redepl
   assert.deepEqual(downTile(h.b, u), home, 'the client draws him there');
   assert.equal(h.b.isReservedTile(...home), true, 'his deployment tile is held for him');
   assert.equal(h.b.isReservedTile(...landed), false, 'the anchor tile is free');
-  assert.equal(h.b.allyUnits.filter((a) => a.kind === 'token' && a.alive).length, 0, 'the 从不混淆的方向 marker is gone with the skill');
-  assert.ok(h.runUntil(() => u.alive, 120), 'he redeploys');
+  assert.equal(
+    h.b.allyUnits.filter((a) => a.kind === 'token' && a.alive).length,
+    0,
+    'the 从不混淆的方向 marker is gone with the skill',
+  );
+  assert.ok(
+    h.runUntil(() => u.alive, 120),
+    'he redeploys',
+  );
   assert.deepEqual([u.tileR, u.tileC], home, 'on his deployment tile');
   assert.equal(u.downAtHome, false, 'a new deployment: the next knock-out follows the rule again');
   checkInvariants(h.b);
-  assert.deepEqual(h.b.errors.map((e) => `${e.label} ${e.message}`), []);
+  assert.deepEqual(
+    h.b.errors.map((e) => `${e.label} ${e.message}`),
+    [],
+  );
 });
 
 test('revived by M3茧甲 during S3 (CB1: a knock-out and an immediate free redeploy where he lies), he stands on his deployment tile', () => {
@@ -63,18 +77,29 @@ test('revived by M3茧甲 during S3 (CB1: a knock-out and an immediate free rede
 test('narrow: after S3 has ended (and taken him back) and for any other moved operator, a knock-out keeps the PRTS rule — where it fell', () => {
   // S3 over: the 【返回】 brings him home, the flag is gone
   const { h, u, home } = movedByS3();
-  assert.ok(h.runUntil(() => !u.skill.active, 40), 'S3 ends');
+  assert.ok(
+    h.runUntil(() => !u.skill.active, 40),
+    'S3 ends',
+  );
   assert.deepEqual([u.tileR, u.tileC], home, 'back home (【返回】)');
   assert.equal(u.downAtHome, false);
   // a 突袭 member that jumped next to an enemy and fell there lies there (feedback1f-downed-tile.test.js has the full rule)
   const rec = chessRec({ id: 'r_mover', bonds: ['raidShip'], profession: 'WARRIOR', skill: null });
   const g = makeBattle({
-    stageId: 'flat', seed: 5, autoFinish: false, timeLimit: 120, bonds: { raidShip: { count: 1, active: true, tier: 1, layers: 0 } },
-    defs: { chess: { r_mover: rec }, enemies: DUMMY }, units: [{ chessId: 'r_mover', row: 12, col: 3 }],
+    stageId: 'flat',
+    seed: 5,
+    autoFinish: false,
+    timeLimit: 120,
+    bonds: { raidShip: { count: 1, active: true, tier: 1, layers: 0 } },
+    defs: { chess: { r_mover: rec }, enemies: DUMMY },
+    units: [{ chessId: 'r_mover', row: 12, col: 3 }],
     enemies: [{ key: 'enemy_anchor_dummy', pos: [10, 8] }],
   });
   const m = g.unit('r_mover');
-  assert.ok(g.runUntil(() => m.alive && m.deployed && (m.tileR !== 12 || m.tileC !== 3), 30), 'the member jumped');
+  assert.ok(
+    g.runUntil(() => m.alive && m.deployed && (m.tileR !== 12 || m.tileC !== 3), 30),
+    'the member jumped',
+  );
   const fell = [m.tileR, m.tileC];
   kill(g.b, m);
   assert.deepEqual(g.b.restTile(m), fell, 'it lies where it fell');

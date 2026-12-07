@@ -52,7 +52,8 @@ const config = data.config ?? {};
 function chessByName(name, golden = false) {
   for (const id of ds.chessIds()) {
     const r = ds.rawChess(id);
-    if (r && r.name === name && !r.isGolden && r.visible !== false) return golden ? (r.goldenId || id.replace(/_a$/, '_b')) : id;
+    if (r && r.name === name && !r.isGolden && r.visible !== false)
+      return golden ? r.goldenId || id.replace(/_a$/, '_b') : id;
   }
   throw new Error(`unknown chess ${name}`);
 }
@@ -65,7 +66,7 @@ function chessByName(name, golden = false) {
 function lineup(stageId, names, uid0 = 1) {
   const st = data.stages?.[stageId] ?? ds.getStage?.(stageId);
   const dt = st?.deployTiles?.normal || { melee: [], rangedOnly: [] };
-  const melee = [...dt.melee].sort((a, b) => (a[0] - b[0]) || (b[1] - a[1]));
+  const melee = [...dt.melee].sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const ranged = [...(dt.rangedOnly || [])];
   const taken = new Set();
   const units = [];
@@ -92,46 +93,195 @@ function modsFor(modeId, round) {
 
 const SCENARIOS = [
   {
-    name: 'normal-m01', title: '常规作战 · 源石流发生装置 · R5', kind: 'normal', stageId: 'act2autochess_m01', modeId: 'mode_multi_normal', round: 5,
-    players: () => [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m01', ['角峰', '德克萨斯', '艾丝黛尔*', '隐现', '格雷伊', '赫默', '能天使']) }],
-  },
-  {
-    name: 'normal-m02', title: '常规作战 · 沼泽控制 · R8', kind: 'normal', stageId: 'act2autochess_m02', modeId: 'mode_multi_hard', round: 8,
-    players: () => [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m02', ['星熊', '银灰', '斯卡蒂', '莫斯提马', '白面鸮', '寒芒克洛丝', '阿罗玛', '远牙']) }],
-  },
-  {
-    name: 'normal-m03', title: '常规作战 · 排气格栅 · R11', kind: 'normal', stageId: 'act2autochess_m03', modeId: 'mode_multi_hard', round: 11,
-    players: () => [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m03', ['塞雷娅*', '山', '史尔特尔', '夕', '缇缇', '烛煌', '铃兰', '号角*']) }],
-  },
-  {
-    name: 'normal-m04', title: '常规作战 · 涨潮控制 · R6', kind: 'normal', stageId: 'act2autochess_m04', modeId: 'mode_multi_normal', round: 6,
-    players: () => [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m04', ['蛇屠箱', '忍冬', '断崖', '流星', '空弦', '调香师', '初雪']) }],
-  },
-  // late rounds with the official composition and counts (perf profiling, research 08 §2.7; 57 / 55 enemies)
-  {
-    name: 'late-m03-r12', title: '常规作战 · 排气格栅 · R12（官方波次）', kind: 'normal', stageId: 'act2autochess_m03', modeId: 'mode_multi_hard', round: 12,
-    wave: 'official', waveSeed: 3,
-    players: () => [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m03', ['塞雷娅*', '星熊*', '山*', '史尔特尔*', '夕*', '莫斯提马*', '铃兰*', '号角*']) }],
-  },
-  {
-    name: 'late-m01-r13', title: '常规作战 · 源石流发生装置 · R13（官方波次）', kind: 'normal', stageId: 'act2autochess_m01', modeId: 'mode_multi_hard', round: 13,
-    wave: 'official', waveSeed: 5, max: 110, // the whole round (55 real s = 110 game s)
-    players: () => [{ playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m01', ['星熊*', '银灰*', '斯卡蒂*', '莫斯提马*', '白面鸮', '寒芒克洛丝*', '阿罗玛', '远牙*']) }],
-  },
-  {
-    name: 'unite-m01', title: '联防 · 源石流发生装置 · R9', kind: 'unite', stageId: 'act2autochess_m01', modeId: 'mode_multi_normal', round: 9,
-    wave: 'act1autochess_escaped_multi', timeLimit: 60,
+    name: 'normal-m01',
+    title: '常规作战 · 源石流发生装置 · R5',
+    kind: 'normal',
+    stageId: 'act2autochess_m01',
+    modeId: 'mode_multi_normal',
+    round: 5,
     players: () => [
-      { playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m01', ['星熊', '德克萨斯', '能天使', '赫默', '格雷伊', '银灰']) },
-      { playerId: 'P2', seat: 1, side: 'L', colOffset: 8, units: lineup('act2autochess_m01', ['塞雷娅', '拉普兰德', '莫斯提马', '白面鸮', '远牙', '缇缇'], 101) },
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m01', ['角峰', '德克萨斯', '艾丝黛尔*', '隐现', '格雷伊', '赫默', '能天使']),
+      },
     ],
   },
   {
-    name: 'boss-m02', title: '最终攻势 · 卢西恩，“猩红血钻” · R14', kind: 'boss', stageId: 'act2autochess_m02', modeId: 'mode_multi_normal', round: 14,
-    wave: 'act2autochess_h07_05', timeLimit: 75, bossId: 'boss_5',
+    name: 'normal-m02',
+    title: '常规作战 · 沼泽控制 · R8',
+    kind: 'normal',
+    stageId: 'act2autochess_m02',
+    modeId: 'mode_multi_hard',
+    round: 8,
     players: () => [
-      { playerId: 'P1', seat: 0, side: 'L', colOffset: 0, units: lineup('act2autochess_m02', ['塞雷娅*', '山*', '史尔特尔*', '夕*', '缇缇', '烛煌*', '铃兰', '异客']) },
-      { playerId: 'P2', seat: 1, side: 'R', colOffset: 0, units: lineup('act2autochess_m02', ['余*', '耀骑士临光', '锏*', '蕾缪安*', '焰影苇草', '迷迭香*', '流明', '纯烬艾雅法拉'], 101) },
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m02', [
+          '星熊',
+          '银灰',
+          '斯卡蒂',
+          '莫斯提马',
+          '白面鸮',
+          '寒芒克洛丝',
+          '阿罗玛',
+          '远牙',
+        ]),
+      },
+    ],
+  },
+  {
+    name: 'normal-m03',
+    title: '常规作战 · 排气格栅 · R11',
+    kind: 'normal',
+    stageId: 'act2autochess_m03',
+    modeId: 'mode_multi_hard',
+    round: 11,
+    players: () => [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m03', ['塞雷娅*', '山', '史尔特尔', '夕', '缇缇', '烛煌', '铃兰', '号角*']),
+      },
+    ],
+  },
+  {
+    name: 'normal-m04',
+    title: '常规作战 · 涨潮控制 · R6',
+    kind: 'normal',
+    stageId: 'act2autochess_m04',
+    modeId: 'mode_multi_normal',
+    round: 6,
+    players: () => [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m04', ['蛇屠箱', '忍冬', '断崖', '流星', '空弦', '调香师', '初雪']),
+      },
+    ],
+  },
+  // late rounds with the official composition and counts (perf profiling, research 08 §2.7; 57 / 55 enemies)
+  {
+    name: 'late-m03-r12',
+    title: '常规作战 · 排气格栅 · R12（官方波次）',
+    kind: 'normal',
+    stageId: 'act2autochess_m03',
+    modeId: 'mode_multi_hard',
+    round: 12,
+    wave: 'official',
+    waveSeed: 3,
+    players: () => [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m03', [
+          '塞雷娅*',
+          '星熊*',
+          '山*',
+          '史尔特尔*',
+          '夕*',
+          '莫斯提马*',
+          '铃兰*',
+          '号角*',
+        ]),
+      },
+    ],
+  },
+  {
+    name: 'late-m01-r13',
+    title: '常规作战 · 源石流发生装置 · R13（官方波次）',
+    kind: 'normal',
+    stageId: 'act2autochess_m01',
+    modeId: 'mode_multi_hard',
+    round: 13,
+    wave: 'official',
+    waveSeed: 5,
+    max: 110, // the whole round (55 real s = 110 game s)
+    players: () => [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m01', [
+          '星熊*',
+          '银灰*',
+          '斯卡蒂*',
+          '莫斯提马*',
+          '白面鸮',
+          '寒芒克洛丝*',
+          '阿罗玛',
+          '远牙*',
+        ]),
+      },
+    ],
+  },
+  {
+    name: 'unite-m01',
+    title: '联防 · 源石流发生装置 · R9',
+    kind: 'unite',
+    stageId: 'act2autochess_m01',
+    modeId: 'mode_multi_normal',
+    round: 9,
+    wave: 'act1autochess_escaped_multi',
+    timeLimit: 60,
+    players: () => [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m01', ['星熊', '德克萨斯', '能天使', '赫默', '格雷伊', '银灰']),
+      },
+      {
+        playerId: 'P2',
+        seat: 1,
+        side: 'L',
+        colOffset: 8,
+        units: lineup('act2autochess_m01', ['塞雷娅', '拉普兰德', '莫斯提马', '白面鸮', '远牙', '缇缇'], 101),
+      },
+    ],
+  },
+  {
+    name: 'boss-m02',
+    title: '最终攻势 · 卢西恩，“猩红血钻” · R14',
+    kind: 'boss',
+    stageId: 'act2autochess_m02',
+    modeId: 'mode_multi_normal',
+    round: 14,
+    wave: 'act2autochess_h07_05',
+    timeLimit: 75,
+    bossId: 'boss_5',
+    players: () => [
+      {
+        playerId: 'P1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: lineup('act2autochess_m02', ['塞雷娅*', '山*', '史尔特尔*', '夕*', '缇缇', '烛煌*', '铃兰', '异客']),
+      },
+      {
+        playerId: 'P2',
+        seat: 1,
+        side: 'R',
+        colOffset: 0,
+        units: lineup(
+          'act2autochess_m02',
+          ['余*', '耀骑士临光', '锏*', '蕾缪安*', '焰影苇草', '迷迭香*', '流明', '纯烬艾雅法拉'],
+          101,
+        ),
+      },
     ],
   },
 ];
@@ -142,14 +292,20 @@ function officialWave(sc) {
   const setup = setupMatchWaves(gd, createRng(sc.waveSeed ?? 1));
   const w = buildNormalWave(gd, createRng((sc.waveSeed ?? 1) + sc.round), setup.factions, sc.round);
   if (!w.templateId || !w.spawns.length) throw new Error(`no official wave for ${sc.name}`);
-  return { waveId: w.templateId, conv: { spawns: w.spawns, routes: w.routes, overrides: w.overrides, maxPlayTime: w.timeLimit }, preview: previewOf(w.spawns) };
+  return {
+    waveId: w.templateId,
+    conv: { spawns: w.spawns, routes: w.routes, overrides: w.overrides, maxPlayTime: w.timeLimit },
+    preview: previewOf(w.spawns),
+  };
 }
 
 function record(sc) {
   const modeId = sc.modeId;
   const round = sc.round;
   const roundCfg = config.modes?.[modeId]?.rounds?.[String(round)];
-  let waveId, conv, preview = null;
+  let waveId,
+    conv,
+    preview = null;
   if (sc.wave === 'official') ({ waveId, conv, preview } = officialWave(sc));
   else {
     waveId = sc.wave || roundCfg?.template;
@@ -161,14 +317,30 @@ function record(sc) {
   if (sc.kind === 'boss') {
     const boss = data.bosses?.[sc.bossId];
     const hp = Math.round((boss?.bloodPoint?.NORMAL ?? 400000) * 0.5);
-    sharedBoss = { hp, maxHp: hp, damage(pid, a) { this.hp = Math.max(0, this.hp - a); } };
+    sharedBoss = {
+      hp,
+      maxHp: hp,
+      damage(pid, a) {
+        this.hp = Math.max(0, this.hp - a);
+      },
+    };
   }
   const timeLimit = sc.timeLimit ?? conv.maxPlayTime ?? roundCfg?.combatTimeLimit ?? 60;
   const b = new Battle({
-    seed: SEED ^ hash(sc.name), kind: sc.kind, modeId, round, stageId: sc.stageId,
-    timeLimit: sc.kind === 'boss' ? Infinity : timeLimit, routes: conv.routes, spawns: conv.spawns,
-    players: sc.players(), sharedBoss, enemyOverrides: conv.overrides ?? {}, fieldId: sc.kind === 'normal' ? 'n:P1' : sc.kind === 'unite' ? 'u' : 'b1',
-    flags: { layerGainsEnabled: sc.kind === 'normal', dpInit: 10, dpPerSec: 1, dpMax: 99 }, logger: quiet,
+    seed: SEED ^ hash(sc.name),
+    kind: sc.kind,
+    modeId,
+    round,
+    stageId: sc.stageId,
+    timeLimit: sc.kind === 'boss' ? Infinity : timeLimit,
+    routes: conv.routes,
+    spawns: conv.spawns,
+    players: sc.players(),
+    sharedBoss,
+    enemyOverrides: conv.overrides ?? {},
+    fieldId: sc.kind === 'normal' ? 'n:P1' : sc.kind === 'unite' ? 'u' : 'b1',
+    flags: { layerGainsEnabled: sc.kind === 'normal', dpInit: 10, dpPerSec: 1, dpMax: 99 },
+    logger: quiet,
   });
   const frames = [];
   let field = null;
@@ -192,40 +364,84 @@ function record(sc) {
   const counts = {};
   for (const f of frames) for (const e of f.ev) counts[e[0]] = (counts[e[0]] || 0) + 1;
   return {
-    version: 1, name: sc.name, title: sc.title, kind: sc.kind, stageId: sc.stageId, modeId, round, wave: waveId,
-    tick: 1 / 30, snapEvery: 3, duration: Math.round(b.time * 100) / 100, recordedAt: '2026-09-27',
+    version: 1,
+    name: sc.name,
+    title: sc.title,
+    kind: sc.kind,
+    stageId: sc.stageId,
+    modeId,
+    round,
+    wave: waveId,
+    tick: 1 / 30,
+    snapEvery: 3,
+    duration: Math.round(b.time * 100) / 100,
+    recordedAt: '2026-09-27',
     field,
     ...(preview ? { preview } : {}),
     frames,
     result: {
-      reason: r.reason, time: Math.round(r.time * 10) / 10, killed: r.killed, total: r.total, bossHpLeft: r.bossHpLeft ?? null,
-      perPlayer: Object.fromEntries(Object.entries(r.perPlayer).map(([k, v]) => [k, { killed: v.killed, total: v.total, leaked: v.leaked.length, deaths: v.deaths }])),
-      events: counts, errors: b.errors?.length ?? 0,
+      reason: r.reason,
+      time: Math.round(r.time * 10) / 10,
+      killed: r.killed,
+      total: r.total,
+      bossHpLeft: r.bossHpLeft ?? null,
+      perPlayer: Object.fromEntries(
+        Object.entries(r.perPlayer).map(([k, v]) => [
+          k,
+          { killed: v.killed, total: v.total, leaked: v.leaked.length, deaths: v.deaths },
+        ]),
+      ),
+      events: counts,
+      errors: b.errors?.length ?? 0,
     },
   };
 }
 
 function hash(s) {
   let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
   return h >>> 0;
 }
 
 fs.mkdirSync(OUT, { recursive: true });
 const index = [];
-const prev = fs.existsSync(path.join(OUT, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'index.json'), 'utf8')) : [];
+const prev = fs.existsSync(path.join(OUT, 'index.json'))
+  ? JSON.parse(fs.readFileSync(path.join(OUT, 'index.json'), 'utf8'))
+  : [];
 for (const sc of SCENARIOS) {
-  if (ONLY && !ONLY.has(sc.name)) { const p = prev.find((x) => x.name === sc.name); if (p) index.push(p); continue; }
+  if (ONLY && !ONLY.has(sc.name)) {
+    const p = prev.find((x) => x.name === sc.name);
+    if (p) index.push(p);
+    continue;
+  }
   const t0 = performance.now();
   const rec = record(sc);
   const file = path.join(OUT, `${sc.name}.json`);
   const json = JSON.stringify(rec);
   fs.writeFileSync(file, json);
   const maxUnits = Math.max(...rec.frames.map((f) => f.snap.units.length));
-  index.push({ name: sc.name, title: sc.title, kind: sc.kind, stageId: sc.stageId, duration: rec.duration, frames: rec.frames.length, maxUnits, file: `${sc.name}.json`, bytes: json.length, result: { reason: rec.result.reason, killed: rec.result.killed, total: rec.result.total } });
-  console.log(`${sc.name.padEnd(12)} ${rec.kind.padEnd(7)} ${rec.duration.toFixed(1).padStart(5)} s  frames ${String(rec.frames.length).padStart(4)}  units≤${String(maxUnits).padStart(3)}  ${(json.length / 1024).toFixed(0).padStart(5)} KB  ${rec.result.reason} ${rec.result.killed}/${rec.result.total}  errors ${rec.result.errors}  (${(performance.now() - t0).toFixed(0)} ms)  events ${JSON.stringify(rec.result.events)}`);
+  index.push({
+    name: sc.name,
+    title: sc.title,
+    kind: sc.kind,
+    stageId: sc.stageId,
+    duration: rec.duration,
+    frames: rec.frames.length,
+    maxUnits,
+    file: `${sc.name}.json`,
+    bytes: json.length,
+    result: { reason: rec.result.reason, killed: rec.result.killed, total: rec.result.total },
+  });
+  console.log(
+    `${sc.name.padEnd(12)} ${rec.kind.padEnd(7)} ${rec.duration.toFixed(1).padStart(5)} s  frames ${String(rec.frames.length).padStart(4)}  units≤${String(maxUnits).padStart(3)}  ${(json.length / 1024).toFixed(0).padStart(5)} KB  ${rec.result.reason} ${rec.result.killed}/${rec.result.total}  errors ${rec.result.errors}  (${(performance.now() - t0).toFixed(0)} ms)  events ${JSON.stringify(rec.result.events)}`,
+  );
 }
 // recordings made by other scenario lists (kept files) stay listed
-for (const p of prev) if (p && !index.some((x) => x.name === p.name) && fs.existsSync(path.join(OUT, p.file || `${p.name}.json`))) index.push(p);
+for (const p of prev)
+  if (p && !index.some((x) => x.name === p.name) && fs.existsSync(path.join(OUT, p.file || `${p.name}.json`)))
+    index.push(p);
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
 console.log(`wrote ${index.length} recordings → ${path.relative(ROOT, OUT)}`);

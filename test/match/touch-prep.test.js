@@ -16,9 +16,14 @@ test('外勤医疗 shows the reserve medic on every prep board and in prep scout
     const priv = ps.privateView();
     assert.equal(priv.prepMapChars.length, 1);
     const medic = priv.prepMapChars[0];
-    assert.deepEqual([medic.defId, medic.kind, medic.x, medic.y, medic.dir, medic.ownerId],
-      [MEDIC, 'token', 2, 10, 'RIGHT', ps.playerId]);
-    assert.ok(medic.uid < 0 && !priv.board.some((p) => p.uid === medic.uid), 'display only: no board piece to move or sell');
+    assert.deepEqual(
+      [medic.defId, medic.kind, medic.x, medic.y, medic.dir, medic.ownerId],
+      [MEDIC, 'token', 2, 10, 'RIGHT', ps.playerId],
+    );
+    assert.ok(
+      medic.uid < 0 && !priv.board.some((p) => p.uid === medic.uid),
+      'display only: no board piece to move or sell',
+    );
     assert.equal(h.m.prepFieldMeta(ps).units.find((u) => u.uid === medic.uid)?.defId, MEDIC);
   }
   holder.bandId = null;
@@ -40,8 +45,13 @@ test('外勤医疗 boss preparation shows both reserve medics on their matching 
   const scout = m.prepFieldMeta(right);
   assert.equal(scout.kind, 'boss');
   const medics = scout.units.filter((u) => u.defId === MEDIC).sort((a, b) => a.x - b.x);
-  assert.deepEqual(medics.map((u) => [u.y, u.x, u.dir, u.ownerId]),
-    [[3, 2, 'RIGHT', 'p_0'], [3, 18, 'LEFT', 'p_1']]);
+  assert.deepEqual(
+    medics.map((u) => [u.y, u.x, u.dir, u.ownerId]),
+    [
+      [3, 2, 'RIGHT', 'p_0'],
+      [3, 18, 'LEFT', 'p_1'],
+    ],
+  );
   assert.notEqual(medics[0].uid, medics[1].uid, 'both model IDs remain distinct on the shared field');
   m.dispose();
 });

@@ -10,7 +10,11 @@ import { statsTemplateJobs } from './assets/stats-template.mjs';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 async function main() {
   const jobs = await statsTemplateJobs(root);
-  const dl = new Downloader({ root: join(root, 'public/assets'), ledgerPath: join(root, '.cache/assets-ledger.json'), keepExisting: true });
+  const dl = new Downloader({
+    root: join(root, 'public/assets'),
+    ledgerPath: join(root, '.cache/assets-ledger.json'),
+    keepExisting: true,
+  });
   await dl.loadLedger();
   const results = await dl.run(jobs, 'stats-assets');
   for (const job of jobs) {
@@ -34,5 +38,8 @@ async function main() {
   await rename(`${file}.tmp`, file);
 }
 if (pathToFileURL(process.argv[1] || '').href === import.meta.url && !restartForEnvProxy()) {
-  main().catch((error) => { console.error(error.message); process.exitCode = 1; });
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }

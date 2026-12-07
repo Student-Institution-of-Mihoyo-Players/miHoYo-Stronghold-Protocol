@@ -42,17 +42,23 @@ function chessId(charId, elite) {
   return golden;
 }
 
-const ID = Object.freeze(Object.fromEntries(Object.entries(CHAR).flatMap(([name, charId]) => [
-  [name, chessId(charId, false)],
-  [`${name}E`, chessId(charId, true)],
-])));
+const ID = Object.freeze(
+  Object.fromEntries(
+    Object.entries(CHAR).flatMap(([name, charId]) => [
+      [name, chessId(charId, false)],
+      [`${name}E`, chessId(charId, true)],
+    ]),
+  ),
+);
 
 before(() => setGameData(V3));
 after(() => setGameData(null));
 
 function approx(actual, expected, eps = 1e-4, msg = '') {
-  assert.ok(Number.isFinite(actual) && Math.abs(actual - expected) < eps,
-    `${msg} expected ${expected} got ${actual} (eps ${eps})`);
+  assert.ok(
+    Number.isFinite(actual) && Math.abs(actual - expected) < eps,
+    `${msg} expected ${expected} got ${actual} (eps ${eps})`,
+  );
 }
 
 function open(u) {
@@ -79,15 +85,23 @@ function foe(battle, row, col, o = {}) {
     pos: [row, col],
     tag: o.tag,
     def: enemyRec({
-      hp: o.hp ?? 10000, def: o.def ?? 0, res: o.res ?? 0, atk: o.atk ?? 0,
-      mass: o.mass ?? 1, motion: o.motion ?? 'WALK', taunt: o.taunt ?? 0, speed: o.speed ?? 0,
+      hp: o.hp ?? 10000,
+      def: o.def ?? 0,
+      res: o.res ?? 0,
+      atk: o.atk ?? 0,
+      mass: o.mass ?? 1,
+      motion: o.motion ?? 'WALK',
+      taunt: o.taunt ?? 0,
+      speed: o.speed ?? 0,
     }),
   });
 }
 
 function battle(units, extra = {}) {
   return makeBattle({
-    seed: 1, autoFinish: false, timeLimit: extra.timeLimit ?? 40,
+    seed: 1,
+    autoFinish: false,
+    timeLimit: extra.timeLimit ?? 40,
     data: new DataSource(V3),
     flags: { dpInit: 0, dpPerSec: 0 },
     units,
@@ -99,8 +113,12 @@ function op(uid, id, col, skillIndex, row = 9) {
   return { uid, chessId: id, row, col, skillIndex };
 }
 
-function rec(key) { return V3.chess[ID[key]]; }
-function lost(before, unit) { return before - unit.hp; }
+function rec(key) {
+  return V3.chess[ID[key]];
+}
+function lost(before, unit) {
+  return before - unit.hp;
+}
 const tileKey = (row, col) => row * COLS + col;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -124,7 +142,9 @@ test('varkis minos multiplies a full-HP hit and skips a low-HP one', () => {
 
   const low = battle([op(1, ID.varkis, 5, 0)]);
   const lowFoe = foe(low.battle, 9, 6, { hp: 10000 });
-  low.battle.on('battleStart', () => { low.unit(1).hp = 100; });
+  low.battle.on('battleStart', () => {
+    low.unit(1).hp = 100;
+  });
   low.step();
   approx(lost(10000, lowFoe), 544, 1e-6, 'low self HP');
 });
@@ -159,7 +179,9 @@ test('varkis S2 barrier is one pour per attack and then decays', () => {
   const cap = battle([op(1, ID.varkis, 5, 1)], { timeLimit: 40 });
   // One pour is 6% max HP. The foe has to survive the whole 22s or the pours stop short of the cap.
   foe(cap.battle, 9, 6, { atk: 0, hp: 200000 });
-  cap.battle.on('battleStart', () => { assert.ok(open(cap.unit(1))); });
+  cap.battle.on('battleStart', () => {
+    assert.ok(open(cap.unit(1)));
+  });
   cap.run(22);
   const full = cap.unit(1).findBuff('varkis:barrier');
   assert.ok(full, 'capped barrier');
@@ -178,7 +200,9 @@ test('varkis elite guard is 80% physical damage above half HP', () => {
   assert.equal(rec('varkisE').stats.def, 310);
   const h = battle([op(1, ID.varkisE, 5, 0)]);
   const e = foe(h.battle, 9, 6, { atk: 0 });
-  h.battle.on('battleStart', () => { h.unit(1).atkCd = 999; });
+  h.battle.on('battleStart', () => {
+    h.unit(1).atkCd = 999;
+  });
   h.step();
   const u = h.unit(1);
   const hp = u.hp;
@@ -204,10 +228,7 @@ test('quercu idle bolt is arts and S1 heals', () => {
   idle.run(0.5);
   approx(lost(10000, e), 366, 1e-4, 'idle arts');
 
-  const h = battle([
-    op(1, ID.quercu, 7, 0),
-    op(2, ID.varkis, 8, 0),
-  ]);
+  const h = battle([op(1, ID.quercu, 7, 0), op(2, ID.varkis, 8, 0)]);
   h.battle.on('battleStart', () => {
     const u = h.unit(1);
     assert.equal(u.skill.bb.atk, 0.2);
@@ -222,11 +243,7 @@ test('quercu idle bolt is arts and S1 heals', () => {
 test('quercu shelter holds allies strictly above 70% HP', () => {
   assert.equal(rec('quercu').talents[0].bb.hp_ratio, 0.7);
   assert.equal(rec('quercu').talents[0].bb.damage_resistance, 0.1);
-  const h = battle([
-    op(1, ID.quercu, 7, 0),
-    op(2, ID.varkis, 8, 0),
-    op(3, ID.varkis, 9, 0),
-  ]);
+  const h = battle([op(1, ID.quercu, 7, 0), op(2, ID.varkis, 8, 0), op(3, ID.varkis, 9, 0)]);
   h.battle.on('battleStart', () => {
     const a = h.unit(2);
     const b = h.unit(3);
@@ -244,10 +261,7 @@ test('quercu shelter holds allies strictly above 70% HP', () => {
 });
 
 test('quercu S2 gives the patient 1 SP', () => {
-  const h = battle([
-    op(1, ID.quercu, 7, 1),
-    op(2, ID.varkis, 8, 0),
-  ]);
+  const h = battle([op(1, ID.quercu, 7, 1), op(2, ID.varkis, 8, 0)]);
   h.battle.on('battleStart', () => {
     assert.equal(h.unit(1).skill.bb.sp, 1);
     h.unit(2).hp = 500;
@@ -264,10 +278,7 @@ test('chnut S1 heals HP by ATK and element by trait scale times the ground talen
   assert.equal(rec('chnut').skills[0].bb.trait_scale, 2);
   assert.equal(rec('chnut').talents[0].bb.ep_heal_scale, 1.13);
   assert.equal(rec('chnut').stats.atk, 319);
-  const h = battle([
-    op(1, ID.chnut, 5, 0),
-    op(2, ID.varkis, 6, 0),
-  ]);
+  const h = battle([op(1, ID.chnut, 5, 0), op(2, ID.varkis, 6, 0)]);
   h.battle.on('battleStart', () => {
     h.unit(1).atkCd = 999;
     h.unit(2).hp = 1000;
@@ -280,10 +291,7 @@ test('chnut S1 heals HP by ATK and element by trait scale times the ground talen
 });
 
 test('chnut S2 boosts the second heal of the same patient', () => {
-  const h = battle([
-    op(1, ID.chnut, 5, 1),
-    op(2, ID.varkis, 6, 0),
-  ]);
+  const h = battle([op(1, ID.chnut, 5, 1), op(2, ID.varkis, 6, 0)]);
   h.battle.on('battleStart', () => {
     const u = h.unit(1);
     assert.equal(u.skill.bb.attack_speed, 90);
@@ -295,7 +303,7 @@ test('chnut S2 boosts the second heal of the same patient', () => {
   h.step();
   const u = h.unit(1);
   const p = h.unit(2);
-  approx(u.s.interval, 2.85 * 100 / 190, 1e-6, 'S2 interval');
+  approx(u.s.interval, (2.85 * 100) / 190, 1e-6, 'S2 interval');
   approx(p.hp - 100, 319, 1e-4, 'first HP');
   approx(1000 - p.elem.burn, 319 * 0.5 * 1.13, 1e-4, 'first element');
   const hp = p.hp;
@@ -307,19 +315,20 @@ test('chnut S2 boosts the second heal of the same patient', () => {
 });
 
 test('chnut S2 range does not reach the idle [2,1] tile', () => {
-  assert.deepEqual(rec('chnut').skills[1].rangeGrid, [[0, 0], [0, 1], [0, 2], [0, 3]]);
-  const idle = battle([
-    op(1, ID.chnut, 5, 0, 9),
-    op(2, ID.varkis, 6, 0, 11),
+  assert.deepEqual(rec('chnut').skills[1].rangeGrid, [
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [0, 3],
   ]);
-  idle.battle.on('battleStart', () => { idle.unit(2).hp = 400; });
+  const idle = battle([op(1, ID.chnut, 5, 0, 9), op(2, ID.varkis, 6, 0, 11)]);
+  idle.battle.on('battleStart', () => {
+    idle.unit(2).hp = 400;
+  });
   idle.step();
   approx(idle.unit(2).hp - 400, 319, 1e-4, 'idle range heals [2,1]');
 
-  const h = battle([
-    op(1, ID.chnut, 5, 1, 9),
-    op(2, ID.varkis, 6, 0, 11),
-  ]);
+  const h = battle([op(1, ID.chnut, 5, 1, 9), op(2, ID.varkis, 6, 0, 11)]);
   h.battle.on('battleStart', () => {
     h.unit(2).hp = 400;
     assert.ok(open(h.unit(1)));
@@ -370,7 +379,9 @@ test('meteo S2 bursts the near enemy and cuts its DEF', () => {
   const h = battle([op(1, ID.meteo, 5, 1)]);
   const nearE = foe(h.battle, 9, 6, { def: 200, hp: 20000 });
   const far = foe(h.battle, 9, 8, { def: 200, hp: 20000 });
-  h.battle.on('battleStart', () => { h.unit(1).atkCd = 999; });
+  h.battle.on('battleStart', () => {
+    h.unit(1).atkCd = 999;
+  });
   // The enemy tile index is built after battleStart, so the cast waits until that step has indexed them.
   h.step();
   const u = h.unit(1);
@@ -389,7 +400,9 @@ test('meteo elite ignores 100 DEF', () => {
   assert.equal(rec('meteoE').stats.atk, 864);
   const h = battle([op(1, ID.meteoE, 5, 0)]);
   const e = foe(h.battle, 9, 6, { def: 150 });
-  h.battle.on('battleStart', () => { h.unit(1).atkCd = 999; });
+  h.battle.on('battleStart', () => {
+    h.unit(1).atkCd = 999;
+  });
   h.step();
   h.unit(1).atkCd = 0;
   h.run(0.5);
@@ -459,10 +472,7 @@ test('ju S2 extra hit waits 0.5s and is dropped if the skill stops', () => {
 test('ju dying gives the killer 1 SP and a boss pool never enters it', () => {
   assert.equal(rec('ju').talents[0].bb.sp, 1);
   assert.equal(rec('ju').talents[0].bb.move_speed, -0.8);
-  const h = battle([
-    op(1, ID.ju, 5, 0),
-    op(2, ID.varkis, 6, 0),
-  ]);
+  const h = battle([op(1, ID.ju, 5, 0), op(2, ID.varkis, 6, 0)]);
   const e = foe(h.battle, 9, 8, { hp: 1000 });
   h.battle.on('battleStart', () => {
     h.unit(1).atkCd = 999;
@@ -482,10 +492,18 @@ test('ju dying gives the killer 1 SP and a boss pool never enters it', () => {
   assert.equal(e.alive, false);
   assert.equal(h.unit(2).skill.sp, sp + 1);
 
-  const pool = { hp: 100, maxHp: 10000, damage(pid, n) { this.hp = Math.max(0, this.hp - n); } };
+  const pool = {
+    hp: 100,
+    maxHp: 10000,
+    damage(pid, n) {
+      this.hp = Math.max(0, this.hp - n);
+    },
+  };
   const boss = battle([op(1, ID.ju, 5, 0)], { sharedBoss: pool });
   const b = foe(boss.battle, 9, 7, { tag: 'boss', hp: 5000 });
-  boss.battle.on('battleStart', () => { boss.unit(1).atkCd = 999; });
+  boss.battle.on('battleStart', () => {
+    boss.unit(1).atkCd = 999;
+  });
   boss.step();
   boss.battle.dealDamage({ source: boss.unit(1), target: b, amount: 5000, type: 'phys' });
   assert.equal(pool.hp, 0);
@@ -499,7 +517,9 @@ test('ju elite weight bonus is 1.15 and the normal form has none', () => {
   const elite = battle([op(1, ID.juE, 5, 0)]);
   const heavy = foe(elite.battle, 9, 7, { mass: 5 });
   const light = foe(elite.battle, 9, 8, { mass: 1 });
-  elite.battle.on('battleStart', () => { elite.unit(1).atkCd = 999; });
+  elite.battle.on('battleStart', () => {
+    elite.unit(1).atkCd = 999;
+  });
   elite.step();
   const ju = elite.unit(1);
   elite.battle.dealDamage({ source: ju, target: heavy, amount: 1012, type: 'phys', isAttack: true });
@@ -509,7 +529,9 @@ test('ju elite weight bonus is 1.15 and the normal form has none', () => {
 
   const normal = battle([op(1, ID.ju, 5, 0)]);
   const e = foe(normal.battle, 9, 7, { mass: 5 });
-  normal.battle.on('battleStart', () => { normal.unit(1).atkCd = 999; });
+  normal.battle.on('battleStart', () => {
+    normal.unit(1).atkCd = 999;
+  });
   normal.step();
   normal.battle.dealDamage({ source: normal.unit(1), target: e, amount: 817, type: 'phys', isAttack: true });
   approx(lost(10000, e), 817, 1e-4, 'normal');
@@ -575,7 +597,9 @@ test('pianst reflects arts and S1 multiplies RES', () => {
   assert.equal(rec('pianst').stats.res, 15);
   const plain = battle([op(1, ID.pianst, 5, 0)]);
   const pe = foe(plain.battle, 9, 5, { atk: 0, hp: 20000 });
-  plain.battle.on('battleStart', () => { plain.unit(1).atkCd = 999; });
+  plain.battle.on('battleStart', () => {
+    plain.unit(1).atkCd = 999;
+  });
   plain.step();
   const pu = plain.unit(1);
   approx(pu.s.res, 25, 1e-6, 'res');
@@ -606,7 +630,9 @@ test('pianst reflects arts and S1 multiplies RES', () => {
 test('pianst S1 attack is arts, so DEF does not floor it', () => {
   const h = battle([op(1, ID.pianst, 5, 0)]);
   const e = foe(h.battle, 9, 5, { def: 1000, atk: 0, hp: 20000 });
-  h.battle.on('battleStart', () => { assert.ok(open(h.unit(1))); });
+  h.battle.on('battleStart', () => {
+    assert.ok(open(h.unit(1)));
+  });
   h.step();
   approx(lost(20000, e), 500 * 1.35, 1e-4, 'arts');
 });
@@ -759,7 +785,9 @@ test('fang2 S1 strikes twice and a kill during it refunds both DP grants', () =>
 
   const kill = battle([op(1, ID.fang2, 5, 0)]);
   foe(kill.battle, 9, 6, { hp: 30 });
-  kill.battle.on('battleStart', () => { assert.ok(open(kill.unit(1))); });
+  kill.battle.on('battleStart', () => {
+    assert.ok(open(kill.unit(1)));
+  });
   kill.step();
   assert.equal(kill.battle.getPlayer('p1').dp, 2);
 });
@@ -801,11 +829,7 @@ test('acrbot S1 swings at an ally in the extended range', () => {
   assert.equal(rec('acrbot').stats.maxHp, 3249);
   // Garrison 攻击力和生命上限+60% is an atkMul / hpMul on the chess stats (GAIN_BUFF), under the skill's own +60% HP / +160% ATK.
   assert.deepEqual(V3.garrisons[rec('acrbot').garrisonIds[0]].bb, { atk: 1.6, max_hp: 1.6 });
-  const h = battle([
-    op(1, ID.acrbot, 5, 0),
-    op(2, ID.varkis, 7, 0),
-    op(3, ID.quercu, 8, 0),
-  ]);
+  const h = battle([op(1, ID.acrbot, 5, 0), op(2, ID.varkis, 7, 0), op(3, ID.quercu, 8, 0)]);
   let startHp = 0;
   h.battle.on('battleStart', () => {
     assert.ok(open(h.unit(1)));
@@ -863,7 +887,9 @@ test('acrbot elite blocked damage is 85% and S1 cleanses stun', () => {
   assert.equal(rec('acrbot').stats.def, 504);
   const normal = battle([op(1, ID.acrbot, 5, 0)]);
   const ne = foe(normal.battle, 9, 5, { atk: 0 });
-  normal.battle.on('battleStart', () => { normal.unit(1).atkCd = 999; });
+  normal.battle.on('battleStart', () => {
+    normal.unit(1).atkCd = 999;
+  });
   normal.step();
   const nu = normal.unit(1);
   assert.ok(nu.blocking.includes(ne));
@@ -873,7 +899,9 @@ test('acrbot elite blocked damage is 85% and S1 cleanses stun', () => {
 
   const h = battle([op(1, ID.acrbotE, 5, 0)]);
   const e = foe(h.battle, 9, 5, { atk: 0 });
-  h.battle.on('battleStart', () => { h.unit(1).atkCd = 999; });
+  h.battle.on('battleStart', () => {
+    h.unit(1).atkCd = 999;
+  });
   h.step();
   const u = h.unit(1);
   assert.ok(u.blocking.includes(e));
@@ -882,7 +910,9 @@ test('acrbot elite blocked damage is 85% and S1 cleanses stun', () => {
   approx(lost(hp, u), (1000 - 619) * 0.85, 1e-4, 'elite');
 
   const stun = battle([op(1, ID.acrbot, 5, 0)]);
-  stun.battle.on('battleStart', () => { stun.unit(1).atkCd = 999; });
+  stun.battle.on('battleStart', () => {
+    stun.unit(1).atkCd = 999;
+  });
   stun.step();
   const bot = stun.unit(1);
   assert.equal(stun.battle.applyStatus(bot, 'stun', { duration: 5 }), true);

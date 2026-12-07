@@ -11,22 +11,47 @@ import { hitTiles } from '../../public/js/render/pick.js';
 const RAW = getVersionData('act3autochess@V3_1');
 const keys = ['enemy_9035_acspider', 'enemy_9035_acspider_2'];
 const area = { w: 4.95, h: 2.95, dx: 0, dy: 1 };
-const tiles = [3, 4, 5].flatMap(r => [8, 9, 10, 11, 12].map(c => [r, c]));
+const tiles = [3, 4, 5].flatMap((r) => [8, 9, 10, 11, 12].map((c) => [r, c]));
 const tileKeys = tiles.map(([r, c]) => r * COLS + c);
-const probe = chessRec({ id: 'body_probe', profession: 'SNIPER', rangeGrid: [[0, 0]], skill: null,
-  stats: { maxHp: 1e9, atk: 100, blockCnt: 0 } });
+const probe = chessRec({
+  id: 'body_probe',
+  profession: 'SNIPER',
+  rangeGrid: [[0, 0]],
+  skill: null,
+  stats: { maxHp: 1e9, atk: 100, blockCnt: 0 },
+});
 const data = new DataSource({ ...RAW, chess: { body_probe: probe } });
 
 function field(key, positions = [], pos = [3, 10]) {
-  const h = makeBattle({ data, kind: 'boss', content: 'none', autoFinish: false, timeLimit: 10,
+  const h = makeBattle({
+    data,
+    kind: 'boss',
+    content: 'none',
+    autoFinish: false,
+    timeLimit: 10,
     stage: flatStage({ rows: Object.fromEntries(Array.from({ length: 6 }, (_, r) => [r, 'r'.repeat(COLS)])) }),
-    hooks: ['damaged'], captureNoisy: true,
-    players: [{ playerId: 'p1', seat: 0, side: 'L', coords: 'field',
-      units: positions.map(([row, col], i) => ({ uid: i + 1, kind: 'chess', chessId: 'body_probe', row, col })) }] });
+    hooks: ['damaged'],
+    captureNoisy: true,
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        coords: 'field',
+        units: positions.map(([row, col], i) => ({ uid: i + 1, kind: 'chess', chessId: 'body_probe', row, col })),
+      },
+    ],
+  });
   h.step();
-  const e = h.spawn(key, { pos, route: {
-    motion: 'WALK', start: pos, end: pos, steps: [{ t: 'wait', s: 9999 }],
-  } });
+  const e = h.spawn(key, {
+    pos,
+    route: {
+      motion: 'WALK',
+      start: pos,
+      end: pos,
+      steps: [{ t: 'wait', s: 9999 }],
+    },
+  });
   return { h, e };
 }
 
@@ -44,7 +69,12 @@ for (const key of keys) {
   test(`${key}: attacks reach every body tile, but not the immediately adjacent tiles`, () => {
     // Move the anchor down one row so all four outside probes fit inside the boss field.
     const body = tiles.map(([r, c]) => [r - 1, c]);
-    const outside = [[1, 10], [5, 10], [3, 7], [3, 13]];
+    const outside = [
+      [1, 10],
+      [5, 10],
+      [3, 7],
+      [3, 13],
+    ];
     const positions = [...body, ...outside];
     const { h, e } = field(key, positions, [2, 10]);
     h.run(1.5);
@@ -52,7 +82,7 @@ for (const key of keys) {
       const u = h.unit(i + 1);
       assert.deepEqual([u.tileR, u.tileC], positions[i]);
       assert.ok(u.alive && u.deployed && !u.hidden);
-      const hits = h.hooksOf('damaged').filter(c => c.target === e && c.source === u);
+      const hits = h.hooksOf('damaged').filter((c) => c.target === e && c.source === u);
       assert.equal(hits.length > 0, i < body.length, `unit ${i + 1} at ${positions[i]}`);
     }
     checkInvariants(h.b);
@@ -76,14 +106,17 @@ test('both cocoon forms use the same 5×3 body in actual solo and co-op wave pre
     for (const spawn of wave.spawns ?? []) {
       if (!keys.includes(spawn.key) || spawn.tag !== 'boss') continue;
       const start = wave.routes[spawn.routeIndex].start.slice(0, 2);
-      const stand = leaderStand([{ enemyKey: spawn.key, boss: true, start }], k => RAW.enemies[k].hitArea, hitTiles);
+      const stand = leaderStand([{ enemyKey: spawn.key, boss: true, start }], (k) => RAW.enemies[k].hitArea, hitTiles);
       const body = bodyKeys({ x: start[1], y: start[0], hitArea: RAW.enemies[spawn.key].hitArea });
       assert.equal(stand.tiles.length, 15);
-      assert.deepEqual(stand.tiles.map(([r, c]) => r * COLS + c), body);
+      assert.deepEqual(
+        stand.tiles.map(([r, c]) => r * COLS + c),
+        body,
+      );
       seen.add(`${spawn.key}:${waveId.endsWith('_s') ? 'solo' : 'pair'}`);
     }
   }
-  assert.deepEqual([...seen].sort(), keys.flatMap(k => [`${k}:pair`, `${k}:solo`]).sort());
+  assert.deepEqual([...seen].sort(), keys.flatMap((k) => [`${k}:pair`, `${k}:solo`]).sort());
   for (const key of ['enemy_9036_acweb', 'enemy_9037_aceel', 'enemy_9037_aceel_2']) {
     assert.equal(RAW.enemies[key].hitArea, undefined, `${key} is outside this fix`);
   }

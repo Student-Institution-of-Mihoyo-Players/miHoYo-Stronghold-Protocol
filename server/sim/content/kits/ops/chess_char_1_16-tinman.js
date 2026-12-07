@@ -9,16 +9,32 @@ import { damageAttackType } from '../../../attack.js';
 export function refreshTinmanWither(battle, target, source, zone, duration, mul) {
   if (!(mul > 1)) return;
   const key = 'tinman:wither';
-  const old = target.buffs.find(buff => buff.key === key && buff.data.zone === zone);
-  if (old) { old.timeLeft = old.duration = duration; return old; }
-  return battle.addBuff(target, { key, source, duration, refresh: 'independent', maxStacks: Number.MAX_SAFE_INTEGER,
-    data: { mul, zone }, injury(c) {
+  const old = target.buffs.find((buff) => buff.key === key && buff.data.zone === zone);
+  if (old) {
+    old.timeLeft = old.duration = duration;
+    return old;
+  }
+  return battle.addBuff(target, {
+    key,
+    source,
+    duration,
+    refresh: 'independent',
+    maxStacks: Number.MAX_SAFE_INTEGER,
+    data: { mul, zone },
+    injury(c) {
       if (damageAttackType(c.dmg) !== 'BUFF') return;
-      const strongest = target.buffs.filter(buff => buff.key === key)
-        .reduce((best, buff) => !best || buff.data.mul > best.data.mul
-          || buff.data.mul === best.data.mul && buff.seq < best.seq ? buff : best, null);
+      const strongest = target.buffs
+        .filter((buff) => buff.key === key)
+        .reduce(
+          (best, buff) =>
+            !best || buff.data.mul > best.data.mul || (buff.data.mul === best.data.mul && buff.seq < best.seq)
+              ? buff
+              : best,
+          null,
+        );
       if (c.buff === strongest) c.amount *= mul;
-    } });
+    },
+  });
 }
 
 /** A landed unit owns its coverage and lifetime; caster departure cannot remove its effects. */
@@ -27,25 +43,28 @@ export function startTinmanCoverage(battle, source, { key, x, y, radius, duratio
   const held = new Map();
   const sync = () => {
     const covered = new Set();
-    if (mul > 1) for (const target of battle.foesInRadius(x, y, radius)) {
-      if (target.isFlying) continue;
-      covered.add(target);
-      held.set(target, refreshTinmanWither(battle, target, source, key, Infinity, mul));
-    }
-    if (regen > 0) for (const target of battle.alliesInRadius(x, y, radius, null)) {
-      if (!battle.allySelectable(target, source)) continue;
-      covered.add(target);
-      if (!target.buffs.includes(held.get(target))) held.set(target,
-        battle.addBuff(target, { key, source, mods: { hpRegen: regen } }));
-    }
-    for (const [target, buff] of held) if (!covered.has(target)) {
-      battle.removeBuff(target, buff);
-      held.delete(target);
-    }
+    if (mul > 1)
+      for (const target of battle.foesInRadius(x, y, radius)) {
+        if (target.isFlying) continue;
+        covered.add(target);
+        held.set(target, refreshTinmanWither(battle, target, source, key, Infinity, mul));
+      }
+    if (regen > 0)
+      for (const target of battle.alliesInRadius(x, y, radius, null)) {
+        if (!battle.allySelectable(target, source)) continue;
+        covered.add(target);
+        if (!target.buffs.includes(held.get(target)))
+          held.set(target, battle.addBuff(target, { key, source, mods: { hpRegen: regen } }));
+      }
+    for (const [target, buff] of held)
+      if (!covered.has(target)) {
+        battle.removeBuff(target, buff);
+        held.delete(target);
+      }
   };
   // [ASSUMED] Tick/pre-hit coverage follows the sim clock, not native selector polling.
   // Pre-hit synchronization also covers relocation between ticks.
-  const hooks = mul > 1 || regen > 0 ? ['tick', 'hit'].map(event => battle.on(event, sync)) : [];
+  const hooks = mul > 1 || regen > 0 ? ['tick', 'hit'].map((event) => battle.on(event, sync)) : [];
   source.mem.tinZones = (source.mem.tinZones ?? 0) + 1;
   battle.after(duration, () => {
     for (const hook of hooks) battle.off(hook);
@@ -80,27 +99,55 @@ export function tinmanKit(bb, chess, def) {
     skill: {
       kind: instantKind(def),
       onStart({ battle, unit }) {
-        const tgt = enemiesInGrid(battle, unit, null, { n: 1, groundOnly: true })[0] ?? enemiesInGrid(battle, unit, null, { n: 1 })[0];
-        const x = tgt ? tgt.x : unit.x + unit.fwd[1], y = tgt ? tgt.y : unit.y + unit.fwd[0];
+        const tgt =
+          enemiesInGrid(battle, unit, null, { n: 1, groundOnly: true })[0] ??
+          enemiesInGrid(battle, unit, null, { n: 1 })[0];
+        const x = tgt ? tgt.x : unit.x + unit.fwd[1],
+          y = tgt ? tgt.y : unit.y + unit.fwd[0];
         const atk = unit.s.atk;
-        const regenKey = `tinman:zone:${unit.id}:${unit.mem.tinZoneSeq = (unit.mem.tinZoneSeq ?? 0) + 1}`;
-        const sync = startTinmanCoverage(battle, unit, { key: regenKey, x, y, radius, duration: dur,
-          mul: wither, regen: atk * healRatio });
+        const regenKey = `tinman:zone:${unit.id}:${(unit.mem.tinZoneSeq = (unit.mem.tinZoneSeq ?? 0) + 1)}`;
+        const sync = startTinmanCoverage(battle, unit, {
+          key: regenKey,
+          x,
+          y,
+          radius,
+          duration: dur,
+          mul: wither,
+          regen: atk * healRatio,
+        });
         makeZone(battle, unit, {
-          x, y, radius, duration: dur, skill: 'tinman', onPulse(b) {
+          x,
+          y,
+          radius,
+          duration: dur,
+          skill: 'tinman',
+          onPulse(b) {
             sync();
             for (const e of b.foesInRadius(x, y, radius)) {
               if (e.isFlying || e.s.flags.untargetable) continue;
-              b.dealDamage({ source: null, credit: unit, target: e, amount: atk * dmgScale, type: 'arts',
-                attackType: 'BUFF', calculation: 'precomputed', isSkill: true, tags: ['dot', 'zone'] });
+              b.dealDamage({
+                source: null,
+                credit: unit,
+                target: e,
+                amount: atk * dmgScale,
+                type: 'arts',
+                attackType: 'BUFF',
+                calculation: 'precomputed',
+                isSkill: true,
+                tags: ['dot', 'zone'],
+              });
             }
           },
         });
       },
     },
-    talents: [{ install(battle, unit) {
-      spTimeBonus(battle, unit, spBonus, () => (unit.mem.tinZones ?? 0) > 0);
-    } }],
+    talents: [
+      {
+        install(battle, unit) {
+          spTimeBonus(battle, unit, spBonus, () => (unit.mem.tinZones ?? 0) > 0);
+        },
+      },
+    ],
   };
 }
 

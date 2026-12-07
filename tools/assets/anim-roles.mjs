@@ -52,7 +52,7 @@ function makeFinder(names) {
     const k = n.toLowerCase();
     if (!lower.has(k)) lower.set(k, n);
   }
-  return (name) => (name && exact.has(name) ? name : lower.get(String(name).toLowerCase()) ?? null);
+  return (name) => (name && exact.has(name) ? name : (lower.get(String(name).toLowerCase()) ?? null));
 }
 
 function clip(begin, loop, end, via) {
@@ -104,7 +104,7 @@ function directionalAliases(names) {
   const virtuals = [...alias.values()].map((a) => a.virtual);
   return {
     names: [...names, ...virtuals],
-    real: (name) => (name == null ? null : alias.get(name.toLowerCase())?.real ?? name),
+    real: (name) => (name == null ? null : (alias.get(name.toLowerCase())?.real ?? name)),
   };
 }
 
@@ -112,23 +112,33 @@ function directionalAliases(names) {
 function formFinder(find, idle) {
   if (!idle || /^idle$/i.test(idle)) return () => null;
   let m = /^(.+)_idle$/i.exec(idle);
-  if (m) { const pre = m[1]; return (base) => find(`${pre}_${base}`); }
+  if (m) {
+    const pre = m[1];
+    return (base) => find(`${pre}_${base}`);
+  }
   m = /^idle(_?)(.+)$/i.exec(idle);
-  if (m) { const sep = m[1]; const suf = m[2]; return (base) => find(`${base}${sep}${suf}`); }
+  if (m) {
+    const sep = m[1];
+    const suf = m[2];
+    return (base) => find(`${base}${sep}${suf}`);
+  }
   return () => null;
 }
 
 function resolveIdle(names, find, durations) {
   // Among generic idle-like clips prefer an animated one: 'Idle_A' of enemy_9014_acstma is a 0 s pose.
-  const idleLike = (animated) => firstLike(names, /(^|_)idle/i,
-    (n) => !/skill|stun|down/i.test(n) && (!animated || !(Number(durations?.[n]) <= 0)));
-  return find('Idle')
-    ?? find('Move_Stand_Idle')
-    ?? (durations ? idleLike(true) : null)
-    ?? idleLike(false)
-    ?? find('Default')
-    ?? firstLike(names, /^default/i)
-    ?? names[0] ?? null;
+  const idleLike = (animated) =>
+    firstLike(names, /(^|_)idle/i, (n) => !/skill|stun|down/i.test(n) && (!animated || !(Number(durations?.[n]) <= 0)));
+  return (
+    find('Idle') ??
+    find('Move_Stand_Idle') ??
+    (durations ? idleLike(true) : null) ??
+    idleLike(false) ??
+    find('Default') ??
+    firstLike(names, /^default/i) ??
+    names[0] ??
+    null
+  );
 }
 
 function resolveAttack(names, find, form, idle) {
@@ -147,12 +157,14 @@ function resolveAttack(names, find, form, idle) {
   if (c) return clip(null, c, null, 'combat');
   const fa = form('Attack') ?? form('Combat');
   if (fa) return clip(null, fa, null, 'attackAny');
-  const any = numbered
-    ?? firstLike(names, /(^|_)attack/i, (n) => !isDown(n) && !isEdge(n) && !/skill/i.test(n));
+  const any = numbered ?? firstLike(names, /(^|_)attack/i, (n) => !isDown(n) && !isEdge(n) && !/skill/i.test(n));
   if (any) return clip(null, any, null, 'attackAny');
-  const s = find('Skill_1_Loop') ?? find('Skill1_Loop') ?? find('Skill_Loop')
-    ?? firstLike(names, /^skill.*attack/i, (n) => !isDown(n) && !isEdge(n))
-    ?? firstLike(names, /^skill.*_loop$/i, (n) => !isDown(n));
+  const s =
+    find('Skill_1_Loop') ??
+    find('Skill1_Loop') ??
+    find('Skill_Loop') ??
+    firstLike(names, /^skill.*attack/i, (n) => !isDown(n) && !isEdge(n)) ??
+    firstLike(names, /^skill.*_loop$/i, (n) => !isDown(n));
   if (s) return clip(null, s, null, 'skill');
   return idle ? clip(null, idle, null, 'idle') : null;
 }
@@ -174,8 +186,8 @@ function skillFamily(names, find, P, numbered) {
   const begin = find(`${P}_Begin`) ?? find(`${P}_Start`);
   const end = find(`${P}_End`);
   const idle = find(`${P}_Idle`);
-  const attack = find(`${P}_Attack`)
-    ?? firstLike(names, new RegExp(`^${P}_Attack`, 'i'), (n) => !isDown(n) && !isEdge(n));
+  const attack =
+    find(`${P}_Attack`) ?? firstLike(names, new RegExp(`^${P}_Attack`, 'i'), (n) => !isDown(n) && !isEdge(n));
   const single = find(P);
   // Numbered prefixes only: any other P_* variant (e.g. Skill_1_A). Never for plain 'Skill',
   // which would otherwise grab another skill's animations.
@@ -205,7 +217,13 @@ function resolveSkill(names, find, index, attack) {
     for (const P of prefixes) {
       const c = skillFamily(dir.names, findDir, P, P !== 'Skill');
       if (c) {
-        return { begin: dir.real(c.begin), loop: dir.real(c.loop), end: dir.real(c.end), index, idle: dir.real(c.idle) };
+        return {
+          begin: dir.real(c.begin),
+          loop: dir.real(c.loop),
+          end: dir.real(c.end),
+          index,
+          idle: dir.real(c.idle),
+        };
       }
     }
   }
@@ -252,10 +270,13 @@ function resolveStun(find) {
 }
 
 function resolveDie(names, find, form) {
-  return find('Die') ?? form('Die')
-    ?? firstLike(names, /^die/i)
-    ?? firstLike(names, /_die$/i, (n) => !/stun/i.test(n))
-    ?? null;
+  return (
+    find('Die') ??
+    form('Die') ??
+    firstLike(names, /^die/i) ??
+    firstLike(names, /_die$/i, (n) => !/stun/i.test(n)) ??
+    null
+  );
 }
 
 /**
@@ -278,8 +299,11 @@ export function resolveRoles(animationNames, opts = {}) {
   const deploy = find('Start') ?? form('Start') ?? idle;
   const attack = resolveAttack(names, find, form, idle);
   const attackDown = resolveAttackDown(names, find);
-  const indices = [...new Set((opts.skillIndices?.length ? opts.skillIndices : [0])
-    .filter((i) => Number.isInteger(i) && i >= 0 && i < 10))];
+  const indices = [
+    ...new Set(
+      (opts.skillIndices?.length ? opts.skillIndices : [0]).filter((i) => Number.isInteger(i) && i >= 0 && i < 10),
+    ),
+  ];
   if (!indices.length) indices.push(0);
   // an enemy's numbered skill clips (PR #275 by @xcdoge: its manifest only ever had index 0, so a multi-skill boss could
   // show one cast clip): appended after the caller's indices, whose first stays the primary `skill`.

@@ -59,22 +59,43 @@ export class MatchRehearsal {
     const task = {
       // protocol ids are ≤ 64 chars (shared/protocol.js isId): prefix, round, seat and a per-match counter
       id: `${this.battlePrefix}.${this.round}.${ps.seat}.${++this._rehearsalSeq}`,
-      playerId: ps.playerId, job, executor: host.playerId, timer: null,
+      playerId: ps.playerId,
+      job,
+      executor: host.playerId,
+      timer: null,
     };
     // the candidates as the JSON the browser simulates — the same preview inputs the server would build, so both
     // sides compare the same battles. No `cs`: a missing hash means the official data. A spec that names a content
     // set is refused by the page (public/js/battle/rehearsal.js); plugin rooms never get here (requireCs above).
-    const specs = inputs.map((o) => buildBattleSpec({ ...o, content: this.battleContent, ...morphBattleOpt(this.rules), version: this.data.config?.version?.id }));
+    const specs = inputs.map((o) =>
+      buildBattleSpec({
+        ...o,
+        content: this.battleContent,
+        ...morphBattleOpt(this.rules),
+        version: this.data.config?.version?.id,
+      }),
+    );
     // registered (and timed) before the frame goes out: an answer can only name a task the server already holds, and one
     // that comes back with the frame itself cannot race the timeout being armed
     this._rehearsalTasks.set(task.id, task);
     task.timer = this.later(this.scaled(this.botRehearsalDelegateMs), () => this._rehearsalTimeout(task));
-    if (!this.sendTo(task.executor, { t: 'b.rehearsal', taskId: task.id, playerId: ps.playerId, cap: job.cap, specs, ...(limits ? { limits } : {}) })) {
+    if (
+      !this.sendTo(task.executor, {
+        t: 'b.rehearsal',
+        taskId: task.id,
+        playerId: ps.playerId,
+        cap: job.cap,
+        specs,
+        ...(limits ? { limits } : {}),
+      })
+    ) {
       this._dropRehearsalTask(task);
       return null;
     }
     this.rehearsalStats.delegated++;
-    this.log.info?.(`[match ${this.roomCode}] bot ${ps.playerId} rehearsal → ${task.executor} (${specs.length} candidates)`);
+    this.log.info?.(
+      `[match ${this.roomCode}] bot ${ps.playerId} rehearsal → ${task.executor} (${specs.length} candidates)`,
+    );
     return job;
   }
 
@@ -103,19 +124,32 @@ export class MatchRehearsal {
     const job = createDelegatedRehearsalJob(this, ps, chosen, plans, inputs, cap, limits);
     const task = {
       id: `${this.battlePrefix}.${this.round}.${ps.seat}.${++this._rehearsalSeq}`,
-      playerId: ps.playerId, job, executor: null, timer: null, cancel: null, kind: 'pool',
+      playerId: ps.playerId,
+      job,
+      executor: null,
+      timer: null,
+      cancel: null,
+      kind: 'pool',
     };
     // the candidates as the worker takes them: the same battle options the local run would build from, with the room's
     // content and rule options, so the pool and this thread simulate the same battles
     let handle;
     try {
-      const specs = inputs.map((o) => buildBattleSpec({ ...o, content: this.battleContent, ...morphBattleOpt(this.rules) }));
+      const specs = inputs.map((o) =>
+        buildBattleSpec({ ...o, content: this.battleContent, ...morphBattleOpt(this.rules) }),
+      );
       handle = pool.submit('rehearsal', { specs, playerId: ps.playerId, cap: job.cap, ...(limits ? { limits } : {}) });
     } catch {
       return null; // a pool that cannot even accept the task: local run, as if it did not exist
     }
     if (!handle || !handle.promise) return null;
-    task.cancel = () => { try { handle.cancel(); } catch { /* already settled */ } };
+    task.cancel = () => {
+      try {
+        handle.cancel();
+      } catch {
+        /* already settled */
+      }
+    };
     this._rehearsalTasks.set(task.id, task);
     pool.assign?.(this.roomCode);
     this.rehearsalPoolStats.pooled++;
@@ -137,7 +171,11 @@ export class MatchRehearsal {
       if (job.onSettled) job.onSettled();
     };
     handle.promise.then(
-      (value) => settle(() => { job.stats = value?.stats || null; return value?.bestIndex; }),
+      (value) =>
+        settle(() => {
+          job.stats = value?.stats || null;
+          return value?.bestIndex;
+        }),
       () => settle(() => null),
     );
     return job;
@@ -148,12 +186,18 @@ export class MatchRehearsal {
     const task = this._rehearsalTasks.get(msg.taskId);
     if (!task) return; // unknown, already taken over, or ended with the prep: a late answer changes nothing
     if (task.executor !== ps.playerId) return; // never the current authorized executor of this task
-    if (msg.error) { this._takeOverRehearsal(task, 'host cannot run the task'); return; }
+    if (msg.error) {
+      this._takeOverRehearsal(task, 'host cannot run the task');
+      return;
+    }
     // only an index the host was actually sent: plans can keep a suffix that never became a spec (a preview that
     // failed to build), and a choice past the sent list is not one of this task's candidates
     const sent = Array.isArray(task.job.inputs) ? task.job.inputs.length : 0;
     const plan = Number.isInteger(msg.choice) && msg.choice < sent ? task.job.plans[msg.choice] : null;
-    if (!plan) { this._takeOverRehearsal(task, `invalid choice ${String(msg.choice)}`); return; }
+    if (!plan) {
+      this._takeOverRehearsal(task, `invalid choice ${String(msg.choice)}`);
+      return;
+    }
     this._dropRehearsalTask(task);
     task.job.accept(msg.choice);
     this.rehearsalStats.answered++;
@@ -217,11 +261,22 @@ export class MatchRehearsal {
   _dropRehearsalTask(task, cancel = false) {
     if (this._rehearsalTasks.get(task.id) !== task) return;
     this._rehearsalTasks.delete(task.id);
-    if (task.timer) { this.cancel(task.timer); task.timer = null; }
+    if (task.timer) {
+      this.cancel(task.timer);
+      task.timer = null;
+    }
     // a pool task is cancelled at the pool (its thread is told to stop stepping), a delegated one on its host
     if (task.kind === 'pool') {
-      if (![...this._rehearsalTasks.values()].some((other) => other.kind === 'pool')) this.simPool?.release?.(this.roomCode);
-      if (task.cancel) { try { task.cancel(); } catch { /* the pool already settled it */ } task.cancel = null; }
+      if (![...this._rehearsalTasks.values()].some((other) => other.kind === 'pool'))
+        this.simPool?.release?.(this.roomCode);
+      if (task.cancel) {
+        try {
+          task.cancel();
+        } catch {
+          /* the pool already settled it */
+        }
+        task.cancel = null;
+      }
       return;
     }
     if (cancel) this.sendTo(task.executor, { t: 'b.rehearsalCancel', taskId: task.id });

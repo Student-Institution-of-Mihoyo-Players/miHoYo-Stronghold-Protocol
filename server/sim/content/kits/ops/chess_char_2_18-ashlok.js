@@ -17,21 +17,46 @@ export default {
       skill: { kind: 'duration', mods: { atkPct: num(bb.atk) } },
       skills: {
         skchr_ashlok_2: {
-          kind: 'duration', mods: { atkPct: num(bb.atk), batPct: batMod(bb.base_attack_time, chess) }, flags: { noBlock: true },
+          kind: 'duration',
+          mods: { atkPct: num(bb.atk), batPct: batMod(bb.base_attack_time, chess) },
+          flags: { noBlock: true },
           attack: { fortress: false, _fortressMelee: false },
         },
       },
-      talents: [{ install(battle, unit) {
-        battle.on('deploy', ({ unit: u }) => {
-          if (u !== unit) return;
-          const r = unit.tileR, c = unit.tileC;
-          const low = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dr, dc]) => battle.grid.isLow(r + dr, c + dc)).length;
-          const ground = low >= num(t.cnt, 4);
-          const v = ground ? num(t['ashlok_t_1.atk'], num(t.atk)) : num(t.atk);
-          if (v) battle.addBuff(unit, { key: 'talent:ashlok', mods: { atkPct: v }, data: { ground }, tags: ['talent'] });
-        }, { owner: unit });
-        if (num(tb.atk_scale, 1) !== 1) onHitBy(battle, unit, ({ target, dmg }) => { if (dmg.isAttack && target.blockedBy) dmg.amount *= num(tb.atk_scale, 1); });
-      } }],
+      talents: [
+        {
+          install(battle, unit) {
+            battle.on(
+              'deploy',
+              ({ unit: u }) => {
+                if (u !== unit) return;
+                const r = unit.tileR,
+                  c = unit.tileC;
+                const low = [
+                  [1, 0],
+                  [-1, 0],
+                  [0, 1],
+                  [0, -1],
+                ].filter(([dr, dc]) => battle.grid.isLow(r + dr, c + dc)).length;
+                const ground = low >= num(t.cnt, 4);
+                const v = ground ? num(t['ashlok_t_1.atk'], num(t.atk)) : num(t.atk);
+                if (v)
+                  battle.addBuff(unit, {
+                    key: 'talent:ashlok',
+                    mods: { atkPct: v },
+                    data: { ground },
+                    tags: ['talent'],
+                  });
+              },
+              { owner: unit },
+            );
+            if (num(tb.atk_scale, 1) !== 1)
+              onHitBy(battle, unit, ({ target, dmg }) => {
+                if (dmg.isAttack && target.blockedBy) dmg.amount *= num(tb.atk_scale, 1);
+              });
+          },
+        },
+      ],
     };
   },
 };

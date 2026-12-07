@@ -47,13 +47,16 @@ function shardFiles(env, root) {
  */
 export function runArgs(env = process.env, root = ROOT) {
   // the reporters must come before the file list: node ignores a --test-reporter after a positional test file
-  const reporters = env.JUNIT || env.TEST_TIMINGS ? [
-    `--test-reporter=${env.TEST_TIMINGS ? 'tap' : 'spec'}`, '--test-reporter-destination=stdout',
-  ] : [];
+  const reporters =
+    env.JUNIT || env.TEST_TIMINGS
+      ? [`--test-reporter=${env.TEST_TIMINGS ? 'tap' : 'spec'}`, '--test-reporter-destination=stdout']
+      : [];
   if (env.JUNIT) reporters.push('--test-reporter=junit', `--test-reporter-destination=${env.JUNIT}`);
-  if (env.TEST_TIMINGS) reporters.push(
-    '--test-reporter=./tools/test-timing-reporter.mjs', `--test-reporter-destination=${env.TEST_TIMINGS}`,
-  );
+  if (env.TEST_TIMINGS)
+    reporters.push(
+      '--test-reporter=./tools/test-timing-reporter.mjs',
+      `--test-reporter-destination=${env.TEST_TIMINGS}`,
+    );
   return ['--test', ...reporters, ...(shardFiles(env, root) ?? TEST_FILES)];
 }
 
@@ -77,7 +80,9 @@ function main() {
   }
   // A report that weighs nothing is worse than no report: on node 22 the JUnit reporter writes no file attribute.
   if (process.env.JUNIT && Number(process.versions.node.split('.')[0]) < 24) {
-    console.error(`JUNIT=${process.env.JUNIT}: node ${process.versions.node}'s JUnit reporter writes no file attribute, so tools/test-timings.mjs cannot weigh this report (node 24 does)`);
+    console.error(
+      `JUNIT=${process.env.JUNIT}: node ${process.versions.node}'s JUnit reporter writes no file attribute, so tools/test-timings.mjs cannot weigh this report (node 24 does)`,
+    );
   }
   let status = 0;
   for (const args of testBatches()) {

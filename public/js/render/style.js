@@ -2,12 +2,12 @@
 // Colours follow research 07 §7 (tile palette, tuned by eye) and the UI design system (theme.css).
 
 export const TILE_H = Object.freeze({
-  wall: 0.42,      // 'h' high ground
-  forbid: 0.3,     // '#' forbidden block (data: HIGH)
-  sep: 0.55,       // 'X' hard separator wall (rows 6 / 13)
-  bench: 0.16,     // 'a' / 'A' hand & temp slots (data: HIGH)
+  wall: 0.42, // 'h' high ground
+  forbid: 0.3, // '#' forbidden block (data: HIGH)
+  sep: 0.55, // 'X' hard separator wall (rows 6 / 13)
+  bench: 0.16, // 'a' / 'A' hand & temp slots (data: HIGH)
   platform: 0.465, // active 射击台: the top of the official model (trap_1106_achplat, 46.5 cm; round 40)
-  mound: 0.26,     // active mound devices
+  mound: 0.26, // active mound devices
 });
 
 /** Stage glyph → material + height class (data/stages.json legend, DATA.md §12). */
@@ -35,9 +35,24 @@ export const GLYPH = Object.freeze({
 
 /** tileKey (when a stage uses glyphs outside the legend) → glyph. */
 export const TILEKEY_GLYPH = Object.freeze({
-  tile_forbidden: '#', tile_road: 'r', tile_floor: 'f', tile_wall: 'h', tile_fence_bound: 'b', tile_fence: 'b',
-  tile_achand: 'a', tile_start: 'S', tile_end: 'E', tile_telin: 'I', tile_telout: 'O', tile_mire: 'm',
-  tile_smog: 'g', tile_deepsea: 'd', tile_infection: 'i', tile_grass: 'r', tile_hole: '#', tile_duel_grassland: 'w',
+  tile_forbidden: '#',
+  tile_road: 'r',
+  tile_floor: 'f',
+  tile_wall: 'h',
+  tile_fence_bound: 'b',
+  tile_fence: 'b',
+  tile_achand: 'a',
+  tile_start: 'S',
+  tile_end: 'E',
+  tile_telin: 'I',
+  tile_telout: 'O',
+  tile_mire: 'm',
+  tile_smog: 'g',
+  tile_deepsea: 'd',
+  tile_infection: 'i',
+  tile_grass: 'r',
+  tile_hole: '#',
+  tile_duel_grassland: 'w',
 });
 
 export const COLORS = Object.freeze({
@@ -93,7 +108,7 @@ export const ORIGINIUM = Object.freeze({
   crust: Object.freeze([0.3, 0.1, 0.07]),
   vein: Object.freeze([1.0, 0.46, 0.18]),
   spec: Object.freeze([1.0, 0.78, 0.52]),
-  glow: 0xff6a3d,        // the additive pulse the 2D board tints per tile
+  glow: 0xff6a3d, // the additive pulse the 2D board tints per tile
 });
 
 /**
@@ -128,12 +143,26 @@ export const DMG_STYLE = Object.freeze({
 /** Map b.ev dmg types to a style key. */
 export function dmgStyleKey(type) {
   if (type === 'phys' || type === 'arts' || type === 'true' || type === 'heal') return type;
-  if (type === 'burn' || type === 'neural' || type === 'necrosis' || type === 'apoptosis' || type === 'erosion' || type === 'element') return 'elem';
+  if (
+    type === 'burn' ||
+    type === 'neural' ||
+    type === 'necrosis' ||
+    type === 'apoptosis' ||
+    type === 'erosion' ||
+    type === 'element'
+  )
+    return 'elem';
   return 'phys';
 }
 
 /** Hit spark colour per damage type. */
-export const HIT_TINT = Object.freeze({ phys: 0xffd9a0, arts: 0xc77dff, true: 0xffffff, heal: 0x62f08a, elem: 0xff7b3a });
+export const HIT_TINT = Object.freeze({
+  phys: 0xffd9a0,
+  arts: 0xc77dff,
+  true: 0xffffff,
+  heal: 0x62f08a,
+  elem: 0xff7b3a,
+});
 
 /**
  * Projectile visuals per b.ev 'atk' projKind (sim: none | arrow | bolt | bomb | lob | orb | drone | enemy | boomerang | droneBomb;
@@ -152,26 +181,155 @@ export const HIT_TINT = Object.freeze({ phys: 0xffd9a0, arts: 0xc77dff, true: 0x
  *          SpineActor.attack / windUp) — 暴鸰's bomb drop
  */
 export const PROJ = Object.freeze({
-  arrow: { look: 'tracer', speed: 14, tint: 0xfff6dc, glow: 0xffc45a, len: 1.05, width: 0.2, head: 0.36, muzzle: 0xffd27a, hit: 'spark' },
-  bolt: { look: 'orb', speed: 11, tint: 0xf4e2ff, glow: 0xb36bff, len: 0.6, width: 0.34, head: 0.52, trail: 0xa35cff, muzzle: 0xc77dff, hit: 'arts' },
-  orb: { look: 'orb', speed: 10, tint: 0xeafff0, glow: 0x3fe07a, len: 0.55, width: 0.3, head: 0.48, trail: 0x62f08a, muzzle: 0x62f08a, hit: 'heal' },
-  bomb: { look: 'shell', speed: 8, tint: 0xffeed0, glow: 0xff8a3d, len: 0.85, width: 0.3, head: 0.56, trail: 0xff9c4a, arc: 1.1, smoke: 0x2e2824, muzzle: 0xffb35c, hit: 'boom' },
-  lob: { look: 'shell', speed: 8, tint: 0xfff4dc, glow: 0xffb04a, len: 0.7, width: 0.26, head: 0.5, trail: 0xffc27a, arc: 1.4, smoke: 0x3a322c, muzzle: 0xffc27a, hit: 'splash' },
-  drone: { look: 'dart', speed: 16, tint: 0xe4fbff, glow: 0x57c9ff, len: 0.7, width: 0.16, head: 0.3, trail: 0x57c9ff, hit: 'zap' },
-  enemy: { look: 'orb', speed: 10, tint: 0xffe2da, glow: 0xff3b30, len: 0.55, width: 0.28, head: 0.44, trail: 0xff4a3a, muzzle: 0xff6a5a, hit: 'enemy' },
-  boomerang: { look: 'boomerang', speed: 15, back: 3.75, tint: 0xfff4d6, glow: 0x9ff0dc, len: 0.4, width: 0.3, head: 0.5, trail: 0x9ff0dc, hit: 'spark' },
+  arrow: {
+    look: 'tracer',
+    speed: 14,
+    tint: 0xfff6dc,
+    glow: 0xffc45a,
+    len: 1.05,
+    width: 0.2,
+    head: 0.36,
+    muzzle: 0xffd27a,
+    hit: 'spark',
+  },
+  bolt: {
+    look: 'orb',
+    speed: 11,
+    tint: 0xf4e2ff,
+    glow: 0xb36bff,
+    len: 0.6,
+    width: 0.34,
+    head: 0.52,
+    trail: 0xa35cff,
+    muzzle: 0xc77dff,
+    hit: 'arts',
+  },
+  orb: {
+    look: 'orb',
+    speed: 10,
+    tint: 0xeafff0,
+    glow: 0x3fe07a,
+    len: 0.55,
+    width: 0.3,
+    head: 0.48,
+    trail: 0x62f08a,
+    muzzle: 0x62f08a,
+    hit: 'heal',
+  },
+  bomb: {
+    look: 'shell',
+    speed: 8,
+    tint: 0xffeed0,
+    glow: 0xff8a3d,
+    len: 0.85,
+    width: 0.3,
+    head: 0.56,
+    trail: 0xff9c4a,
+    arc: 1.1,
+    smoke: 0x2e2824,
+    muzzle: 0xffb35c,
+    hit: 'boom',
+  },
+  lob: {
+    look: 'shell',
+    speed: 8,
+    tint: 0xfff4dc,
+    glow: 0xffb04a,
+    len: 0.7,
+    width: 0.26,
+    head: 0.5,
+    trail: 0xffc27a,
+    arc: 1.4,
+    smoke: 0x3a322c,
+    muzzle: 0xffc27a,
+    hit: 'splash',
+  },
+  drone: {
+    look: 'dart',
+    speed: 16,
+    tint: 0xe4fbff,
+    glow: 0x57c9ff,
+    len: 0.7,
+    width: 0.16,
+    head: 0.3,
+    trail: 0x57c9ff,
+    hit: 'zap',
+  },
+  enemy: {
+    look: 'orb',
+    speed: 10,
+    tint: 0xffe2da,
+    glow: 0xff3b30,
+    len: 0.55,
+    width: 0.28,
+    head: 0.44,
+    trail: 0xff4a3a,
+    muzzle: 0xff6a5a,
+    hit: 'enemy',
+  },
+  boomerang: {
+    look: 'boomerang',
+    speed: 15,
+    back: 3.75,
+    tint: 0xfff4d6,
+    glow: 0x9ff0dc,
+    len: 0.4,
+    width: 0.3,
+    head: 0.5,
+    trail: 0x9ff0dc,
+    hit: 'spark',
+  },
   // 暴鸰's bomb (sim content/enemies/fly.js kitBombd; official projectile_bombd, speed 5): dropped from the drone, it falls
   // onto its target with a low arc and bursts where the sim's 'explode' blast goes off
-  droneBomb: { look: 'shell', speed: 5, once: true, tint: 0xffe2c8, glow: 0xff5a3a, len: 0.6, width: 0.3, head: 0.5, trail: 0xff7a4a, arc: 0.35, smoke: 0x2e2824, hit: 'boom' },
+  droneBomb: {
+    look: 'shell',
+    speed: 5,
+    once: true,
+    tint: 0xffe2c8,
+    glow: 0xff5a3a,
+    len: 0.6,
+    width: 0.3,
+    head: 0.5,
+    trail: 0xff7a4a,
+    arc: 0.35,
+    smoke: 0x2e2824,
+    hit: 'boom',
+  },
 });
 
 /** Status keys (b.ev 'status' + UF flags) → icon atlas key (render/textures.js) and colour. */
 export const STATUS_ICON = Object.freeze({
-  stun: 'stun', freeze: 'freeze', cold: 'cold', stealth: 'stealth', shield: 'shield', fragile: 'fragile',
-  artsFragile: 'fragile', physFragile: 'fragile', elemFragile: 'fragile', sleep: 'sleep', invulnerable: 'invuln',
-  silence: 'silence', slow: 'slow', sluggish: 'slow', bind: 'bind', groundbind: 'bind', fear: 'fear', tremble: 'fear', weaken: 'weaken',
-  levitate: 'levitate', taunt: 'taunt', defDown: 'weaken', resDown: 'weaken', aspdDown: 'slow', disarm: 'silence',
-  burn: 'burn', burnBurst: 'burn', neural: 'neural', neuralBurst: 'neural', necrosis: 'necrosis', apoptosis: 'necrosis',
+  stun: 'stun',
+  freeze: 'freeze',
+  cold: 'cold',
+  stealth: 'stealth',
+  shield: 'shield',
+  fragile: 'fragile',
+  artsFragile: 'fragile',
+  physFragile: 'fragile',
+  elemFragile: 'fragile',
+  sleep: 'sleep',
+  invulnerable: 'invuln',
+  silence: 'silence',
+  slow: 'slow',
+  sluggish: 'slow',
+  bind: 'bind',
+  groundbind: 'bind',
+  fear: 'fear',
+  tremble: 'fear',
+  weaken: 'weaken',
+  levitate: 'levitate',
+  taunt: 'taunt',
+  defDown: 'weaken',
+  resDown: 'weaken',
+  aspdDown: 'slow',
+  disarm: 'silence',
+  burn: 'burn',
+  burnBurst: 'burn',
+  neural: 'neural',
+  neuralBurst: 'neural',
+  necrosis: 'necrosis',
+  apoptosis: 'necrosis',
   // a 傀儡师 fighting as its <替身> (sim professions.js buff 'trait:substitute', the 20 s form)
   substitute: 'doll',
   // 禁疗 (sim status 'healFree': 史尔特尔's 余烬 — no heal reaches her until she leaves)
@@ -182,11 +340,23 @@ export const STATUS_ICON = Object.freeze({
 
 /** Keyword fallbacks for namespaced / content status keys ('ab:frost', 'reed2:scorch', 'skill:shotst_shred' …). */
 const STATUS_GUESS = [
-  [/frost|chill|cold/i, 'cold'], [/freez/i, 'freeze'], [/scorch|burn|ignit|flame/i, 'burn'], [/stun|daze/i, 'stun'],
-  [/sleep|slumber/i, 'sleep'], [/silenc/i, 'silence'], [/slow|slugg|bind|root|snare/i, 'slow'], [/fear|trembl/i, 'fear'],
-  [/fragil|shred|expos|wanted|vulner|mark/i, 'fragile'], [/weak|down$/i, 'weaken'], [/shield|resist|guard|ward|barrier/i, 'shield'],
-  [/invul|immun/i, 'invuln'], [/stealth|camou|invis/i, 'stealth'], [/levit|float/i, 'levitate'], [/taunt/i, 'taunt'],
-  [/neural/i, 'neural'], [/necro|apopt|erosion/i, 'necrosis'],
+  [/frost|chill|cold/i, 'cold'],
+  [/freez/i, 'freeze'],
+  [/scorch|burn|ignit|flame/i, 'burn'],
+  [/stun|daze/i, 'stun'],
+  [/sleep|slumber/i, 'sleep'],
+  [/silenc/i, 'silence'],
+  [/slow|slugg|bind|root|snare/i, 'slow'],
+  [/fear|trembl/i, 'fear'],
+  [/fragil|shred|expos|wanted|vulner|mark/i, 'fragile'],
+  [/weak|down$/i, 'weaken'],
+  [/shield|resist|guard|ward|barrier/i, 'shield'],
+  [/invul|immun/i, 'invuln'],
+  [/stealth|camou|invis/i, 'stealth'],
+  [/levit|float/i, 'levitate'],
+  [/taunt/i, 'taunt'],
+  [/neural/i, 'neural'],
+  [/necro|apopt|erosion/i, 'necrosis'],
 ];
 
 /**
@@ -198,7 +368,9 @@ const STATUS_GUESS = [
 export function statusIconSuppressed(key, statuses) {
   if (key !== 'ab:refraction' && key !== 'refraction') return false;
   if (!statuses) return false;
-  return typeof statuses.has === 'function' ? statuses.has('silence') : Array.isArray(statuses) && statuses.includes('silence');
+  return typeof statuses.has === 'function'
+    ? statuses.has('silence')
+    : Array.isArray(statuses) && statuses.includes('silence');
 }
 
 /** Icon key (textures STATUS_KEYS) for a b.ev status key or flag name; null when it has no icon. */

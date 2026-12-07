@@ -24,10 +24,16 @@ test('凯瑟琳 定向投放: the level 1 → 2 offer draws from every tier, the
     assert.equal(ids.length, 3, `seed ${seed}: 3 items`);
     for (const id of ids) {
       const rec = h.m.gd.item(id);
-      assert.ok(rec && !rec.isGolden && (id === 'chess_item_5_08_e_a' || !rec.shopExcluded), `seed ${seed}: ${id} is a shop item or 突变细胞`);
+      assert.ok(
+        rec && !rec.isGolden && (id === 'chess_item_5_08_e_a' || !rec.shopExcluded),
+        `seed ${seed}: ${id} is a shop item or 突变细胞`,
+      );
       tiers.set(rec.tier, (tiers.get(rec.tier) || 0) + 1);
     }
   }
-  assert.ok([...tiers.keys()].some((t) => t > 2), `items above the shop level (the parent: tiers I–II only) — ${JSON.stringify([...tiers])}`);
+  assert.ok(
+    [...tiers.keys()].some((t) => t > 2),
+    `items above the shop level (the parent: tiers I–II only) — ${JSON.stringify([...tiers])}`,
+  );
   assert.ok(tiers.has(6), 'tier VI among them');
 });

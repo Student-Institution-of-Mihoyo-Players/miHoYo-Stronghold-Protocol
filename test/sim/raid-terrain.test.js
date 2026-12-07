@@ -10,25 +10,41 @@ const BONDS = { raidShip: { count: 2, active: true, tier: 1, layers: 0 } };
 
 function scenario(ready, noLanding = false) {
   const stage = flatStage();
-  const put = (r, c, glyph) => { stage.rows[r] = stage.rows[r].slice(0, c) + glyph + stage.rows[r].slice(c + 1); };
+  const put = (r, c, glyph) => {
+    stage.rows[r] = stage.rows[r].slice(0, c) + glyph + stage.rows[r].slice(c + 1);
+  };
   // Every tile in the landing search area is high ground or water except the one dry shore tile.
   for (let r = 9; r <= 12; r++) for (let c = 6; c <= 10; c++) put(r, c, 'h');
   put(...ENEMY, 'd');
   put(10, 9, 'r'); // A shooting platform: low ground in the legend, but unavailable to melee.
   if (!noLanding) put(9, 8, 'r');
   const h = makeBattle({
-    stage, bonds: BONDS,
+    stage,
+    bonds: BONDS,
     defs: {
-      chess: { raider: chessRec({
-        id: 'raider', profession: 'WARRIOR', position: 'MELEE', bonds: ['raidShip'],
-        rangeGrid: [[0, 0], [0, 1], [1, 0], [0, -1], [-1, 0]],
-        skill: ready ? { spCost: 10, initSp: 10 } : null,
-      }) },
+      chess: {
+        raider: chessRec({
+          id: 'raider',
+          profession: 'WARRIOR',
+          position: 'MELEE',
+          bonds: ['raidShip'],
+          rangeGrid: [
+            [0, 0],
+            [0, 1],
+            [1, 0],
+            [0, -1],
+            [-1, 0],
+          ],
+          skill: ready ? { spCost: 10, initSp: 10 } : null,
+        }),
+      },
       enemies: { enemy_wader: enemyRec({ key: 'enemy_wader', hp: 1e7, speed: 0 }) },
     },
     units: [{ chessId: 'raider', row: HOME[0], col: HOME[1] }],
     enemies: [{ key: 'enemy_wader', pos: ENEMY }],
-    setup(b) { b.setObstacle(10, 9, true); },
+    setup(b) {
+      b.setObstacle(10, 9, true);
+    },
   });
   h.step();
   assert.equal(h.unit('raider').alive, true);

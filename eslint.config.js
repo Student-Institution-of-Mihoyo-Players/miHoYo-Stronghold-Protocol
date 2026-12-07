@@ -10,12 +10,15 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
-const unused = ['warn', {
-  varsIgnorePattern: '^_',
-  argsIgnorePattern: '^_',
-  caughtErrorsIgnorePattern: '^_',
-  ignoreRestSiblings: true,
-}];
+const unused = [
+  'warn',
+  {
+    varsIgnorePattern: '^_',
+    argsIgnorePattern: '^_',
+    caughtErrorsIgnorePattern: '^_',
+    ignoreRestSiblings: true,
+  },
+];
 
 // eslint:recommended, with the style-adjacent rules turned down. Empty `catch { }` is how this
 // code skips a missing file; `no-useless-escape` / `no-extra-boolean-cast` / `no-regex-spaces`
@@ -41,8 +44,30 @@ const rules = {
 };
 
 // ECMA-262 §21.3.2: the Math functions whose results are "implementation-approximated".
-const APPROXIMATED_MATH = ['acos', 'acosh', 'asin', 'asinh', 'atan', 'atanh', 'atan2', 'cbrt', 'cos', 'cosh', 'exp',
-  'expm1', 'hypot', 'log', 'log1p', 'log10', 'log2', 'pow', 'sin', 'sinh', 'tan', 'tanh'];
+const APPROXIMATED_MATH = [
+  'acos',
+  'acosh',
+  'asin',
+  'asinh',
+  'atan',
+  'atanh',
+  'atan2',
+  'cbrt',
+  'cos',
+  'cosh',
+  'exp',
+  'expm1',
+  'hypot',
+  'log',
+  'log1p',
+  'log10',
+  'log2',
+  'pow',
+  'sin',
+  'sinh',
+  'tan',
+  'tanh',
+];
 
 const nodeFiles = [
   'server/**/*.js',
@@ -89,12 +114,24 @@ export default [
     // leaves these Math functions (and **) implementation-approximated: engines differ in the last bits.
     files: ['server/sim/**/*.js'],
     rules: {
-      'no-restricted-properties': ['error', ...APPROXIMATED_MATH.map((property) => ({
-        object: 'Math', property, message: 'implementation-approximated (engines differ in the last bits): use server/sim/detmath.js',
-      }))],
-      'no-restricted-syntax': ['error',
-        { selector: "BinaryExpression[operator='**']", message: 'implementation-approximated: use powi from server/sim/detmath.js' },
-        { selector: "AssignmentExpression[operator='**=']", message: 'implementation-approximated: use powi from server/sim/detmath.js' },
+      'no-restricted-properties': [
+        'error',
+        ...APPROXIMATED_MATH.map((property) => ({
+          object: 'Math',
+          property,
+          message: 'implementation-approximated (engines differ in the last bits): use server/sim/detmath.js',
+        })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "BinaryExpression[operator='**']",
+          message: 'implementation-approximated: use powi from server/sim/detmath.js',
+        },
+        {
+          selector: "AssignmentExpression[operator='**=']",
+          message: 'implementation-approximated: use powi from server/sim/detmath.js',
+        },
       ],
     },
   },
@@ -104,9 +141,14 @@ export default [
     files: ['server/**/*.js', 'public/js/**/*.js'],
     ignores: ['server/sim/attack.js', 'server/sim/attack/**', 'server/sim/battle/combat.js'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [
-        { regex: '(^|/)attack/', message: 'Use public exports from attack.js; attack/ is private implementation.' },
-      ] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { regex: '(^|/)attack/', message: 'Use public exports from attack.js; attack/ is private implementation.' },
+          ],
+        },
+      ],
     },
   },
   {

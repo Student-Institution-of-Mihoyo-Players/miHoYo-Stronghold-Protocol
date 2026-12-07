@@ -164,7 +164,12 @@ export function bgmKeyFor(route, pub, combatTrack = null) {
   const phase = pub?.phase;
   if (!phase) return 'lobby';
   switch (phase) {
-    case PHASE.INFO_CHECK: case PHASE.BAND_DRAFT: case PHASE.CUSTOM_CHECK: case PHASE.BATTLE_CHECK: case PHASE.RESULT: case PHASE.LOBBY:
+    case PHASE.INFO_CHECK:
+    case PHASE.BAND_DRAFT:
+    case PHASE.CUSTOM_CHECK:
+    case PHASE.BATTLE_CHECK:
+    case PHASE.RESULT:
+    case PHASE.LOBBY:
       return 'lobby';
     case PHASE.UNITE:
       // 联防 has its own track: the official `escaped_single` / `escaped_multi` levels declare
@@ -223,7 +228,8 @@ function trackOf(t) {
 function topLevelBgm(audio, key) {
   let t;
   if (key.startsWith('boss:')) t = audio.bossBgm?.[key.slice(5)] || audio.bgm?.boss;
-  else if (key.startsWith('combat:')) t = audio.bgm?.combatAlts?.[Number(key.slice('combat:'.length))] || audio.bgm?.combat;
+  else if (key.startsWith('combat:'))
+    t = audio.bgm?.combatAlts?.[Number(key.slice('combat:'.length))] || audio.bgm?.combat;
   else if (key === 'unite') t = audio.bgm?.unite || audio.bgm?.combat;
   else t = audio.bgm?.[key];
   return trackOf(t);
@@ -322,7 +328,9 @@ export function unitSoundClass(info) {
 function tokenDieUrl(manifest) {
   const b = manifest?.audio?.sfx?.battle;
   if (typeof b?.tokenDie === 'string') return b.tokenDie;
-  return typeof b?.charDie === 'string' && /b_char_dead\.mp3$/.test(b.charDie) ? unhashedUrl(b.charDie).replace(/b_char_dead\.mp3$/, 'b_char_tokendead.mp3') : null;
+  return typeof b?.charDie === 'string' && /b_char_dead\.mp3$/.test(b.charDie)
+    ? unhashedUrl(b.charDie).replace(/b_char_dead\.mp3$/, 'b_char_tokendead.mp3')
+    : null;
 }
 
 /**
@@ -371,7 +379,9 @@ export function deploySfxUrl(manifest, info) {
  * @param {string} url
  */
 export function normalAttackSfx(defId, url) {
-  return typeof url === 'string' && !(typeof defId === 'string' && defId.startsWith('char_') && SKILL_MODE_FILE.test(url));
+  return (
+    typeof url === 'string' && !(typeof defId === 'string' && defId.startsWith('char_') && SKILL_MODE_FILE.test(url))
+  );
 }
 
 /**
@@ -402,10 +412,23 @@ export function unitSoundPlays(mix, roll) {
  * prep-only slots (编入队伍 / 任命队长 / 干员报到) keep their levels although nothing plays them (see the header).
  */
 export const VOICE_PRIORITY = Object.freeze({
-  start: 100, faceEnemy: 90, die: 80, attack: 50,
-  skill1: 70, skill2: 70, skill3: 70, skill4: 70,
-  resultFour: 85, resultThree: 85, resultTwo: 85, resultLose: 85,
-  gacha: 60, squadFirst: 45, squad: 30, place: 20, select: 10,
+  start: 100,
+  faceEnemy: 90,
+  die: 80,
+  attack: 50,
+  skill1: 70,
+  skill2: 70,
+  skill3: 70,
+  skill4: 70,
+  resultFour: 85,
+  resultThree: 85,
+  resultTwo: 85,
+  resultLose: 85,
+  gacha: 60,
+  squadFirst: 45,
+  squad: 30,
+  place: 20,
+  select: 10,
 });
 
 /**
@@ -413,10 +436,23 @@ export const VOICE_PRIORITY = Object.freeze({
  * has none — official FOCUS_CHAR `cooldown: 0` (it was 1.5 s until 0.2.2, when a tap in the prep made it audible).
  */
 export const VOICE_COOLDOWN_MS = Object.freeze({
-  start: 0, faceEnemy: 3000, die: 0, attack: 10000,
-  skill1: 10000, skill2: 10000, skill3: 10000, skill4: 10000,
-  resultFour: 0, resultThree: 0, resultTwo: 0, resultLose: 0,
-  gacha: 0, squadFirst: 0, squad: 0, place: 0, select: 0,
+  start: 0,
+  faceEnemy: 3000,
+  die: 0,
+  attack: 10000,
+  skill1: 10000,
+  skill2: 10000,
+  skill3: 10000,
+  skill4: 10000,
+  resultFour: 0,
+  resultThree: 0,
+  resultTwo: 0,
+  resultLose: 0,
+  gacha: 0,
+  squadFirst: 0,
+  squad: 0,
+  place: 0,
+  select: 0,
 });
 
 /**
@@ -453,7 +489,7 @@ export function voiceLine(audio, charId, slot, lang = 'cn', random = Math.random
   const dub = tree ? draw(lines(audio?.[tree]?.[charId]?.[slot])) : null;
   if (dub) {
     const file = (u) => u.slice(u.lastIndexOf('/') + 1);
-    return { url: dub, fallback: allowChinese ? cn.find((u) => file(u) === file(dub)) ?? draw(cn) : null };
+    return { url: dub, fallback: allowChinese ? (cn.find((u) => file(u) === file(dub)) ?? draw(cn)) : null };
   }
   const url = allowChinese ? draw(cn) : null;
   return url ? { url, fallback: null } : null;
@@ -500,7 +536,7 @@ export function resultSpeaker(pp, random = Math.random, charOf = null) {
     if (typeof id === 'string' && id.startsWith('char_')) ops.push({ id, alive: !!u.alive });
   }
   const standing = ops.filter((o) => o.alive);
-  const pool = standing.length ? standing : ops;   // only a wiped-out squad is spoken for by a fallen operator
+  const pool = standing.length ? standing : ops; // only a wiped-out squad is spoken for by a fallen operator
   if (!pool.length) return null;
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))].id;
 }
@@ -557,7 +593,8 @@ export class SfxLimiter {
   release(url) {
     this.active = Math.max(0, this.active - 1);
     const n = this.activeByUrl.get(url) || 0;
-    if (n <= 1) this.activeByUrl.delete(url); else this.activeByUrl.set(url, n - 1);
+    if (n <= 1) this.activeByUrl.delete(url);
+    else this.activeByUrl.set(url, n - 1);
   }
 
   /**
@@ -587,7 +624,7 @@ export class VoiceGate {
     // line (two 作战中 of different operators) waits for its turn instead of cutting the other off
     this.preemptMargin = Number.isFinite(o.preemptMargin) ? o.preemptMargin : 10;
     this.maxUnits = Number.isFinite(o.maxUnits) ? o.maxUnits : 400;
-    this.playing = null;      // { slot, pri } of the line on air
+    this.playing = null; // { slot, pri } of the line on air
     this.lastAt = -Infinity;
     this.unitUntil = new Map();
   }
@@ -610,11 +647,11 @@ export class VoiceGate {
     const pri = VOICE_PRIORITY[slot] ?? 0;
     const tap = VOICE_TAP_SLOTS.includes(slot);
     if (this.playing) {
-      if (tap && this.playing.slot === slot) return 'preempt';   // a newer tap replaces the 选中 line on air
+      if (tap && this.playing.slot === slot) return 'preempt'; // a newer tap replaces the 选中 line on air
       if (pri < this.playing.pri + this.preemptMargin) return 'drop';
-      return 'preempt';                       // a clearly more important line takes the channel
+      return 'preempt'; // a clearly more important line takes the channel
     }
-    if (tap) return 'play';                   // a tap on an idle channel always answers (FOCUS_CHAR cooldown 0, no gap)
+    if (tap) return 'play'; // a tap on an idle channel always answers (FOCUS_CHAR cooldown 0, no gap)
     if (now - this.lastAt < this.gapMs) return 'drop';
     if (unitKey != null && now < (this.unitUntil.get(`${unitKey}:${slot}`) || 0)) return 'drop';
     return 'play';
@@ -623,7 +660,7 @@ export class VoiceGate {
   /** Record a line that started (call right after request() answered play / preempt). */
   start(slot, unitKey, now) {
     this.playing = { slot, pri: VOICE_PRIORITY[slot] ?? 0 };
-    if (!VOICE_TAP_SLOTS.includes(slot)) this.lastAt = now;   // the gap is between battle lines: a tap starts none
+    if (!VOICE_TAP_SLOTS.includes(slot)) this.lastAt = now; // the gap is between battle lines: a tap starts none
     const cd = VOICE_COOLDOWN_MS[slot] ?? 0;
     if (unitKey != null && cd > 0) {
       if (this.unitUntil.size > this.maxUnits) this.unitUntil.clear();
@@ -632,7 +669,9 @@ export class VoiceGate {
   }
 
   /** The line ended (naturally, by takeover or by a stop). */
-  release() { this.playing = null; }
+  release() {
+    this.playing = null;
+  }
 }
 
 // ---- manager -----------------------------------------------------------------------------------------------
@@ -661,7 +700,7 @@ export class AudioManager {
     this.onFailed = typeof opts.onFailed === 'function' ? opts.onFailed : null;
     /** sounds whose failure made the manifest fall back (a cosmetic plugin's file): a caller picks its entry again */
     this.fellBack = new Set();
-    this.random = typeof opts.random === 'function' ? opts.random : Math.random;   // a unit sound's chance (mix.p)
+    this.random = typeof opts.random === 'function' ? opts.random : Math.random; // a unit sound's chance (mix.p)
     this.win = opts.win ?? (typeof window !== 'undefined' ? window : null);
     this.ctx = null;
     this.master = null;
@@ -680,34 +719,34 @@ export class AudioManager {
     // prep landings (deployCue): their own voices — a full pool hands the oldest one's voice to the newest (_playLanding);
     // no per-file gap (one landing per piece, the cap bounds the overlap), the per-piece cooldown of the battle sounds
     this.landLimiter = new SfxLimiter({ maxVoices: LAND_VOICES, maxPerUrl: LAND_VOICES, urlGapMs: 0 });
-    this.landVoices = [];      // the landing sounds holding a voice, oldest first: { url, src, gain, over, release }
+    this.landVoices = []; // the landing sounds holding a voice, oldest first: { url, src, gain, over, release }
     this.landStats = { started: 0, stolen: 0 }; // landing sounds started / taken over since the page opened (dev / tests)
-    this.landWarm = false;     // the field view asked for the landing sounds ahead while they could not be fetched (warmLandings)
+    this.landWarm = false; // the field view asked for the landing sounds ahead while they could not be fetched (warmLandings)
     this.voiceGate = new VoiceGate();
-    this.voiceNode = null;    // { src, gain, url, token } of the line on air
+    this.voiceNode = null; // { src, gain, url, token } of the line on air
     this.voiceToken = 0;
     this.bondCueNode = null;
     this.bondCueToken = 0;
     this.bondCueScope = null;
     this.voiceOverrides = {};
-    this.voiceLang = 'cn';    // settings 语音语言: cn | jp | en | kr (VOICE_TREES; a missing line falls back to audio.voice)
+    this.voiceLang = 'cn'; // settings 语音语言: cn | jp | en | kr (VOICE_TREES; a missing line falls back to audio.voice)
     this.voiceNative = false; // settings 本土语言: an operator with an own-language dub speaks it unless their own pick wins
     this.startVoiceDone = false; // 行动出发 of this field (the first operator deployed says it)
     this.uiVoices = 0;
-    this.wantBgm = null;      // desired key (kept while locked)
-    this.lastBgmKey = null;   // the key the screen asked for last (refreshBgm); 联防 stays 'unite' so a late manifest remaps
-    this.season = null;       // audio.seasons key (installAudio's seasonOf). null ⇒ the top-level tracks
-    this.combatTrack = null;  // the round's combatTrackFor index, remembered so a late manifest can remap 联防
-    this.bgm = null;          // { key, loopUrl, nodes: [{src, gain}], gain }
+    this.wantBgm = null; // desired key (kept while locked)
+    this.lastBgmKey = null; // the key the screen asked for last (refreshBgm); 联防 stays 'unite' so a late manifest remaps
+    this.season = null; // audio.seasons key (installAudio's seasonOf). null ⇒ the top-level tracks
+    this.combatTrack = null; // the round's combatTrackFor index, remembered so a late manifest can remap 联防
+    this.bgm = null; // { key, loopUrl, nodes: [{src, gain}], gain }
     this.bgmToken = 0;
-    this.bgmStarting = null;  // { url, token } of the loop _startBgm is loading (kept by _trimBuffers while the token holds)
-    this.lobbyTrack = null;   // 自定义大厅音乐: { id, read } of the player's own file (setLobbyTrack), else null
+    this.bgmStarting = null; // { url, token } of the loop _startBgm is loading (kept by _trimBuffers while the token holds)
+    this.lobbyTrack = null; // 自定义大厅音乐: { id, read } of the player's own file (setLobbyTrack), else null
     this.onLobbyTrackFailed = null; // called when that file would not decode (the official track plays instead)
-    this.units = new Map();   // battle unit id → defId
+    this.units = new Map(); // battle unit id → defId
     this.pendingSkill = new Map(); // unit id → the 'skill' tuple that arrived before the unit was known (see _track)
     this.lastAttacker = new Map(); // target id → { def, at, skillIndex, skillActive } of the hostile attack aimed at it (its impact sound,
-                                   // including the running skill's own `hits` — 赤刃明霄陈 S3's slash)
-    this.consumed = new Set();     // summons used up by their own effect (香槟炸弹 exploded): no death sound
+    // including the running skill's own `hits` — 赤刃明霄陈 S3's slash)
+    this.consumed = new Set(); // summons used up by their own effect (香槟炸弹 exploded): no death sound
     this.installed = false;
     this._unlock = this._unlock.bind(this);
     this._onVis = this._onVis.bind(this);
@@ -724,10 +763,14 @@ export class AudioManager {
       // (pageshow / focus) resumes it (plus the next gesture, below)
       this.win.addEventListener?.('pageshow', this._onVis);
       this.win.addEventListener?.('focus', this._onVis);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
-  get unlocked() { return !!this.ctx; }
+  get unlocked() {
+    return !!this.ctx;
+  }
 
   /**
    * First user gesture: create the context. The gesture listeners stay until the context actually runs — iOS Safari
@@ -738,11 +781,20 @@ export class AudioManager {
   _unlock() {
     if (this.ctx) {
       const st = this.ctx.state;
-      if (st === 'running') { this._dropUnlock(); return; }
+      if (st === 'running') {
+        this._dropUnlock();
+        return;
+      }
       if (!this.win?.document?.hidden) {
         this._primeOutput();
         const p = this.ctx.resume?.();
-        if (p && typeof p.then === 'function') p.then(() => { if (this.ctx?.state === 'running') this._dropUnlock(); }, () => {});
+        if (p && typeof p.then === 'function')
+          p.then(
+            () => {
+              if (this.ctx?.state === 'running') this._dropUnlock();
+            },
+            () => {},
+          );
       }
       return;
     }
@@ -765,16 +817,28 @@ export class AudioManager {
           const s = this.ctx?.state;
           if (s && s !== 'running' && s !== 'closed' && !this.win?.document?.hidden) this._armUnlock();
         });
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
       this._applyVolumes();
       this._primeOutput();
       if (this.landWarm) this.warmLandings();
       if (this.ctx.state === 'running') this._dropUnlock();
       else {
         const p = this.ctx.resume?.();
-        if (p && typeof p.then === 'function') p.then(() => { if (this.ctx?.state === 'running') this._dropUnlock(); }, () => {});
+        if (p && typeof p.then === 'function')
+          p.then(
+            () => {
+              if (this.ctx?.state === 'running') this._dropUnlock();
+            },
+            () => {},
+          );
       }
-      if (this.wantBgm) { const k = this.wantBgm; this.wantBgm = null; this.playBgm(k); }
+      if (this.wantBgm) {
+        const k = this.wantBgm;
+        this.wantBgm = null;
+        this.playBgm(k);
+      }
     } catch (err) {
       this._warn('ctx', err);
       this.ctx = null;
@@ -785,14 +849,22 @@ export class AudioManager {
   _armUnlock() {
     if (!this._unlockDropped || !this.win) return;
     this._unlockDropped = false;
-    try { for (const ev of UNLOCK_EVENTS) this.win.addEventListener(ev, this._unlock, { capture: true, passive: true }); } catch { /* ignore */ }
+    try {
+      for (const ev of UNLOCK_EVENTS) this.win.addEventListener(ev, this._unlock, { capture: true, passive: true });
+    } catch {
+      /* ignore */
+    }
   }
 
   /** Remove the first-gesture listeners (the context runs). */
   _dropUnlock() {
     if (this._unlockDropped || !this.win) return;
     this._unlockDropped = true;
-    try { for (const ev of UNLOCK_EVENTS) this.win.removeEventListener(ev, this._unlock, { capture: true }); } catch { /* ignore */ }
+    try {
+      for (const ev of UNLOCK_EVENTS) this.win.removeEventListener(ev, this._unlock, { capture: true });
+    } catch {
+      /* ignore */
+    }
   }
 
   /** Start a silent 1-sample buffer (inside a user gesture: unlocks output on older WebKit). */
@@ -804,7 +876,9 @@ export class AudioManager {
       src.buffer = c.createBuffer(1, 1, c.sampleRate || 44100);
       src.connect(c.destination);
       src.start ? src.start(0) : src.noteOn?.(0);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   _onVis() {
@@ -814,15 +888,26 @@ export class AudioManager {
       else if (this.ctx.state !== 'running') {
         // back on the page: resume, and keep a gesture ready in case the browser wants one first (iOS after a call)
         this._armUnlock();
-        this.ctx.resume().then(() => { if (this.ctx?.state === 'running') this._dropUnlock(); }, () => {});
+        this.ctx.resume().then(
+          () => {
+            if (this.ctx?.state === 'running') this._dropUnlock();
+          },
+          () => {},
+        );
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   _warn(key, err) {
     if (this.warned.has(key)) return;
     this.warned.add(key);
-    try { console.warn(`[audio] ${key} unavailable`, err?.message || err || ''); } catch { /* ignore */ }
+    try {
+      console.warn(`[audio] ${key} unavailable`, err?.message || err || '');
+    } catch {
+      /* ignore */
+    }
   }
 
   /**
@@ -841,12 +926,18 @@ export class AudioManager {
     this._applyVolumes();
     if (this.volumes.muted || this.volumes.sfx <= 0) this.stopBondCue();
     // the music became audible again: download and start the track the screen wants now (none was fetched meanwhile)
-    if (wasSilent && !this.bgmSilent && this.ctx && this.wantBgm) { const k = this.wantBgm; this.wantBgm = null; this.playBgm(k); }
+    if (wasSilent && !this.bgmSilent && this.ctx && this.wantBgm) {
+      const k = this.wantBgm;
+      this.wantBgm = null;
+      this.playBgm(k);
+    }
     if (this.landWarm && this.ctx && !this.volumes.muted && this.volumes.sfx > 0) this.warmLandings();
   }
 
   /** Is the music silent — muted, or the BGM volume at 0? Then no BGM is downloaded (playBgm). */
-  get bgmSilent() { return this.volumes.muted || this.volumes.bgm <= 0; }
+  get bgmSilent() {
+    return this.volumes.muted || this.volumes.bgm <= 0;
+  }
 
   /**
    * The voice dub (settings 语音语言): a VOICE_LANGS value plays that tree (voiceLine), anything else `audio.voice`
@@ -872,7 +963,10 @@ export class AudioManager {
 
   /** The dub `charId` speaks now (voiceLangFor), given the manifest this manager reads. */
   _voiceLangOf(charId) {
-    return voiceLangFor(charId, this.voiceLang, this.voiceOverrides, { native: this.voiceNative, audio: this.getManifest()?.audio });
+    return voiceLangFor(charId, this.voiceLang, this.voiceOverrides, {
+      native: this.voiceNative,
+      audio: this.getManifest()?.audio,
+    });
   }
 
   _applyVolumes() {
@@ -885,12 +979,21 @@ export class AudioManager {
       this.sfxGain.gain.setTargetAtTime(this.volumes.sfx ** 2 * 0.9, t, 0.03);
       // no 0.9: a voice line is already mastered as loud as the rest of the official mix (settings 干员语音 tunes it)
       this.voiceGain.gain.setTargetAtTime(this.volumes.voice ** 2, t, 0.03);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   /** A sound did not load: tell `onFailed` (a cosmetic plugin's file falls back) and remember that it did. */
   _failed(url) {
-    try { if (this.onFailed?.(url)) { this.fellBack.add(url); return true; } } catch { /* ignore */ }
+    try {
+      if (this.onFailed?.(url)) {
+        this.fellBack.add(url);
+        return true;
+      }
+    } catch {
+      /* ignore */
+    }
     return false;
   }
 
@@ -917,7 +1020,11 @@ export class AudioManager {
           let res = await fetch(media);
           if (media !== url && !isAudioResponse(res)) {
             // Drop the unusable response (404, or a 200 that is really index.html) before trying the original URL.
-            try { await res.body?.cancel?.(); } catch { /* the fallback request matters more than draining this one */ }
+            try {
+              await res.body?.cancel?.();
+            } catch {
+              /* the fallback request matters more than draining this one */
+            }
             res = await fetch(url);
           }
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -933,16 +1040,21 @@ export class AudioManager {
       }
     })();
     this.buffers.set(url, p);
-    p.then((buf) => {
-      // a decode that finishes after its entry left the cache (evicted while loading, or the player's own track
-      // replaced or switched off meanwhile — setLobbyTrack) records nothing: bufBytes only ever counts entries of
-      // `buffers`, so the budget of _trimBuffers can never keep a size it has no entry to evict (#814 review)
-      if (!buf || this.buffers.get(url) !== p) return;
-      try {
-        this.bufBytes.set(url, pcmBytes(buf));
-        this._trimBuffers();
-      } catch { /* ignore */ }
-    }, () => {});
+    p.then(
+      (buf) => {
+        // a decode that finishes after its entry left the cache (evicted while loading, or the player's own track
+        // replaced or switched off meanwhile — setLobbyTrack) records nothing: bufBytes only ever counts entries of
+        // `buffers`, so the budget of _trimBuffers can never keep a size it has no entry to evict (#814 review)
+        if (!buf || this.buffers.get(url) !== p) return;
+        try {
+          this.bufBytes.set(url, pcmBytes(buf));
+          this._trimBuffers();
+        } catch {
+          /* ignore */
+        }
+      },
+      () => {},
+    );
     this._trimBuffers();
     return p;
   }
@@ -959,7 +1071,9 @@ export class AudioManager {
       try {
         const r = ctx.decodeAudioData(ab, resolve, () => resolve(null));
         if (r && typeof r.then === 'function') r.then(resolve, () => resolve(null));
-      } catch { resolve(null); }
+      } catch {
+        resolve(null);
+      }
     });
   }
 
@@ -985,8 +1099,12 @@ export class AudioManager {
     let bytes = 0;
     let kept = 0;
     for (const [url, n] of [...this.bufBytes]) {
-      if (!this.buffers.has(url)) { this.bufBytes.delete(url); continue; } // never a size without its entry (see _buffer)
-      if (keep.has(url)) kept += n; else bytes += n;
+      if (!this.buffers.has(url)) {
+        this.bufBytes.delete(url);
+        continue;
+      } // never a size without its entry (see _buffer)
+      if (keep.has(url)) kept += n;
+      else bytes += n;
     }
     const limit = Math.max(BUFFER_BYTES - kept, BUFFER_BYTES / 2);
     if (this.buffers.size <= BUFFER_CACHE && bytes <= limit) return;
@@ -1028,24 +1146,35 @@ export class AudioManager {
       // [ASSUMED] 联防 with unite: null plays this round's 开战 key. Remember the screen key so refreshBgm remaps again
       // once the manifest arrives (installAudio runs before data.load('assets')).
       const playKey = playingKey(key, this.getManifest(), this.season, this.combatTrack);
-      if (!this.ctx) { this.wantBgm = key; return; }
+      if (!this.ctx) {
+        this.wantBgm = key;
+        return;
+      }
       if (this.bgmSilent) {
         this.wantBgm = key;
         const silentTrack = this._bgmTrack(playKey);
-        if (this.bgm && silentTrack && this.bgm.loopUrl === silentTrack.loop) { this.bgm.key = playKey; return; }
+        if (this.bgm && silentTrack && this.bgm.loopUrl === silentTrack.loop) {
+          this.bgm.key = playKey;
+          return;
+        }
         ++this.bgmToken; // a start still waiting for its download stays silent too
         this._fadeOutBgm();
         return;
       }
       this.wantBgm = null;
       const track = this._bgmTrack(playKey);
-      if (this.bgm && track && this.bgm.loopUrl === track.loop) { this.bgm.key = playKey; return; }
+      if (this.bgm && track && this.bgm.loopUrl === track.loop) {
+        this.bgm.key = playKey;
+        return;
+      }
       if (!track && !this.bgm) return;
       const token = ++this.bgmToken;
       this._fadeOutBgm();
       if (!track) return;
       this._startBgm(playKey, track, token);
-    } catch (err) { this._warn('bgm', err); }
+    } catch (err) {
+      this._warn('bgm', err);
+    }
   }
 
   /**
@@ -1081,7 +1210,10 @@ export class AudioManager {
   setLobbyTrack(own) {
     const prev = this.lobbyTrack;
     this.lobbyTrack = own && typeof own.read === 'function' && own.id ? { id: String(own.id), read: own.read } : null;
-    if (prev && prev.id !== this.lobbyTrack?.id) { this.buffers.delete(LOCAL_BGM + prev.id); this.bufBytes.delete(LOCAL_BGM + prev.id); }
+    if (prev && prev.id !== this.lobbyTrack?.id) {
+      this.buffers.delete(LOCAL_BGM + prev.id);
+      this.bufBytes.delete(LOCAL_BGM + prev.id);
+    }
     const url = this.lobbyTrack ? LOCAL_BGM + this.lobbyTrack.id : null;
     if (url && own.decoded && this.ctx && !this.buffers.has(url) && pcmBytes(own.decoded) > 0) {
       this.buffers.set(url, Promise.resolve(own.decoded));
@@ -1107,7 +1239,11 @@ export class AudioManager {
     if (!loop && this.lobbyTrack && track.loop === LOCAL_BGM + this.lobbyTrack.id) {
       this.buffers.delete(track.loop);
       this.lobbyTrack = null;
-      try { this.onLobbyTrackFailed?.(); } catch { /* ignore */ }
+      try {
+        this.onLobbyTrackFailed?.();
+      } catch {
+        /* ignore */
+      }
       const official = this._bgmTrack(key);
       if (official) this._startBgm(key, official, token);
       return;
@@ -1115,7 +1251,10 @@ export class AudioManager {
     // a cosmetic plugin's track that would not load: the track the manifest names now (its entry fell back)
     if ((!loop && this.fellBack.has(track.loop)) || (track.intro && !intro && this.fellBack.has(track.intro))) {
       const again = this._bgmTrack(key);
-      if (again && (again.loop !== track.loop || again.intro !== track.intro)) { this._startBgm(key, again, token); return; }
+      if (again && (again.loop !== track.loop || again.intro !== track.intro)) {
+        this._startBgm(key, again, token);
+        return;
+      }
     }
     if (!loop) return;
     try {
@@ -1131,7 +1270,8 @@ export class AudioManager {
         const s = ctx.createBufferSource();
         s.buffer = intro;
         const g = ctx.createGain();
-        s.connect(g); g.connect(gain);
+        s.connect(g);
+        g.connect(gain);
         s.start(t0);
         const end = t0 + intro.duration;
         const xf = Math.min(XFADE_S, intro.duration / 2);
@@ -1144,7 +1284,8 @@ export class AudioManager {
       s.buffer = loop;
       s.loop = true;
       const g = ctx.createGain();
-      s.connect(g); g.connect(gain);
+      s.connect(g);
+      g.connect(gain);
       if (intro) {
         g.gain.setValueAtTime(0, loopAt);
         g.gain.linearRampToValueAtTime(1, loopAt + Math.min(XFADE_S, intro.duration / 2));
@@ -1152,7 +1293,9 @@ export class AudioManager {
       s.start(loopAt);
       nodes.push({ src: s, gain: g });
       this.bgm = { key, loopUrl: track.loop, nodes, gain };
-    } catch (err) { this._warn('bgm-start', err); }
+    } catch (err) {
+      this._warn('bgm-start', err);
+    }
   }
 
   _fadeOutBgm() {
@@ -1164,9 +1307,26 @@ export class AudioManager {
       cur.gain.gain.cancelScheduledValues(t);
       cur.gain.gain.setValueAtTime(cur.gain.gain.value, t);
       cur.gain.gain.linearRampToValueAtTime(0, t + FADE_S);
-      for (const n of cur.nodes) { try { n.src.stop(t + FADE_S + 0.05); } catch { /* ignore */ } }
-      setTimeout(() => { try { cur.gain.disconnect(); } catch { /* ignore */ } }, (FADE_S + 0.3) * 1000);
-    } catch { /* ignore */ }
+      for (const n of cur.nodes) {
+        try {
+          n.src.stop(t + FADE_S + 0.05);
+        } catch {
+          /* ignore */
+        }
+      }
+      setTimeout(
+        () => {
+          try {
+            cur.gain.disconnect();
+          } catch {
+            /* ignore */
+          }
+        },
+        (FADE_S + 0.3) * 1000,
+      );
+    } catch {
+      /* ignore */
+    }
   }
 
   // ---- SFX ------------------------------------------------------------------------------------------------
@@ -1189,7 +1349,11 @@ export class AudioManager {
     const cur = this.bondCueNode;
     this.bondCueNode = null;
     if (!cur) return;
-    try { cur.src.stop(); } catch { /* already ended */ }
+    try {
+      cur.src.stop();
+    } catch {
+      /* already ended */
+    }
     cur.end();
   }
 
@@ -1200,37 +1364,52 @@ export class AudioManager {
    */
   _playBondCue(url, volume, scope = 'prep', again = null) {
     this.stopBondCue();
-    const token = this.bondCueToken, ctx = this.ctx;
+    const token = this.bondCueToken,
+      ctx = this.ctx;
     if (!ctx || !url || this.volumes.muted || this.volumes.sfx <= 0) return;
     this.bondCueScope = scope;
     this.bondCueAt = typeof performance !== 'undefined' ? performance.now() : 0;
-    this._buffer(url).then((buf) => {
-      if (!buf && again && this.fellBack.has(url) && token === this.bondCueToken && ctx === this.ctx) {
-        const next = again();
-        if (typeof next === 'string' && next !== url) this._playBondCue(next, volume, scope);
-        return;
-      }
-      if (!buf || token !== this.bondCueToken || ctx !== this.ctx || this.volumes.muted || this.volumes.sfx <= 0) return;
-      let src, gain;
-      const end = () => {
-        try { src?.disconnect(); gain?.disconnect(); } catch { /* ignore */ }
-        if (this.bondCueNode?.src === src) this.bondCueNode = null;
-      };
-      try {
-        src = ctx.createBufferSource(); gain = ctx.createGain();
-        src.buffer = buf;
-        gain.gain.value = Math.max(0, Math.min(1.5, volume));
-        src.connect(gain); gain.connect(this.sfxGain);
-        src.onended = end;
-        this.bondCueNode = { src, gain, end };
-        src.start();
-      } catch { end(); }
-    }, () => {});
+    this._buffer(url).then(
+      (buf) => {
+        if (!buf && again && this.fellBack.has(url) && token === this.bondCueToken && ctx === this.ctx) {
+          const next = again();
+          if (typeof next === 'string' && next !== url) this._playBondCue(next, volume, scope);
+          return;
+        }
+        if (!buf || token !== this.bondCueToken || ctx !== this.ctx || this.volumes.muted || this.volumes.sfx <= 0)
+          return;
+        let src, gain;
+        const end = () => {
+          try {
+            src?.disconnect();
+            gain?.disconnect();
+          } catch {
+            /* ignore */
+          }
+          if (this.bondCueNode?.src === src) this.bondCueNode = null;
+        };
+        try {
+          src = ctx.createBufferSource();
+          gain = ctx.createGain();
+          src.buffer = buf;
+          gain.gain.value = Math.max(0, Math.min(1.5, volume));
+          src.connect(gain);
+          gain.connect(this.sfxGain);
+          src.onended = end;
+          this.bondCueNode = { src, gain, end };
+          src.start();
+        } catch {
+          end();
+        }
+      },
+      () => {},
+    );
   }
 
   /** One cue per real gain, including several layers at once or an inactive bond. */
   layerGain(bondId, add, scope = 'prep') {
-    if (typeof bondId === 'string' && bondId && Number.isFinite(add) && add > 0) this.sfx('bondUp', { volume: 0.7, scope });
+    if (typeof bondId === 'string' && bondId && Number.isFinite(add) && add > 0)
+      this.sfx('bondUp', { volume: 0.7, scope });
   }
 
   /**
@@ -1240,42 +1419,79 @@ export class AudioManager {
    *   file that would not load (its entry fell back: see the header); isCurrent: an optional owner lifetime guard for a
    *   one-shot whose request may finish after the state that requested it has changed
    */
-  _play(url, { volume = 1, rate = 1, limited = false, unitKey = null, again = null, pool = null, isCurrent = null } = {}) {
+  _play(
+    url,
+    { volume = 1, rate = 1, limited = false, unitKey = null, again = null, pool = null, isCurrent = null } = {},
+  ) {
     const current = () => {
-      try { return typeof isCurrent !== 'function' || isCurrent() !== false; } catch { return false; }
+      try {
+        return typeof isCurrent !== 'function' || isCurrent() !== false;
+      } catch {
+        return false;
+      }
     };
     if (!this.ctx || !url || !current() || this.volumes.muted || this.volumes.sfx <= 0) return;
-    if (limited && pool) { this._playPool(url, { volume, unitKey, again, pool }); return; }
+    if (limited && pool) {
+      this._playPool(url, { volume, unitKey, again, pool });
+      return;
+    }
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (limited) { if (!this.limiter.tryAcquire(now, unitKey, url)) return; }
-    else if (this.uiVoices >= 12) return;
+    if (limited) {
+      if (!this.limiter.tryAcquire(now, unitKey, url)) return;
+    } else if (this.uiVoices >= 12) return;
     else this.uiVoices += 1;
-    const release = () => { if (limited) this.limiter.release(url); else this.uiVoices = Math.max(0, this.uiVoices - 1); };
+    const release = () => {
+      if (limited) this.limiter.release(url);
+      else this.uiVoices = Math.max(0, this.uiVoices - 1);
+    };
     const fieldToken = this.poolFieldToken;
     this._buffer(url).then((buf) => {
-      if (!current()) { release(); return; }
+      if (!current()) {
+        release();
+        return;
+      }
       // Generic battle cues share the pools' field lifetime, including a late plugin failure's fallback.
-      if (limited && fieldToken !== this.poolFieldToken) { release(); return; }
+      if (limited && fieldToken !== this.poolFieldToken) {
+        release();
+        return;
+      }
       if (!buf && again && this.fellBack.has(url)) {
         release();
         const next = again();
-        if (current() && typeof next === 'string' && next !== url) this._play(next, { volume, rate, limited, unitKey, isCurrent });
+        if (current() && typeof next === 'string' && next !== url)
+          this._play(next, { volume, rate, limited, unitKey, isCurrent });
         return;
       }
-      if (!buf || !this.ctx) { release(); return; }
+      if (!buf || !this.ctx) {
+        release();
+        return;
+      }
       try {
         const s = this.ctx.createBufferSource();
         s.buffer = buf;
         s.playbackRate.value = rate;
         const g = this.ctx.createGain();
         g.gain.value = Math.max(0, Math.min(1.5, volume));
-        s.connect(g); g.connect(this.sfxGain);
+        s.connect(g);
+        g.connect(this.sfxGain);
         let done = false;
-        const end = () => { if (!done) { done = true; release(); try { g.disconnect(); } catch { /* ignore */ } } };
+        const end = () => {
+          if (!done) {
+            done = true;
+            release();
+            try {
+              g.disconnect();
+            } catch {
+              /* ignore */
+            }
+          }
+        };
         s.onended = end;
         setTimeout(end, (buf.duration / rate) * 1000 + 250); // safety if onended never fires
         s.start();
-      } catch { release(); }
+      } catch {
+        release();
+      }
     }, release);
   }
 
@@ -1290,21 +1506,37 @@ export class AudioManager {
     let load = this.poolLoads.get(url);
     const key = `${pool.id}:${unitKey ?? ''}`;
     const previous = load?.get(key);
-    if (previous) { this._dropPoolRequest(previous); load.delete(key); }
+    if (previous) {
+      this._dropPoolRequest(previous);
+      load.delete(key);
+    }
     if (this.poolRequests.size >= POOL_PENDING_MAX || (!load && this.poolLoads.size >= POOL_PENDING_MAX)) return;
     const req = { url, volume, unitKey, again, pool, ctx: this.ctx, token: this.poolFieldToken, at: now, timer: null };
     this.poolRequests.add(req);
-    if (load) { load.set(key, req); return; }
+    if (load) {
+      load.set(key, req);
+      return;
+    }
     load = new Map([[key, req]]);
     this.poolLoads.set(url, load);
     try {
-      this._buffer(url).then(buf => this._poolDecoded(url, load, buf), () => this._poolDecoded(url, load, null));
-    } catch { this._poolDecoded(url, load, null); }
+      this._buffer(url).then(
+        (buf) => this._poolDecoded(url, load, buf),
+        () => this._poolDecoded(url, load, null),
+      );
+    } catch {
+      this._poolDecoded(url, load, null);
+    }
   }
 
   _poolRequestCurrent(req) {
-    return this.poolRequests.has(req) && req.token === this.poolFieldToken && req.ctx === this.ctx
-      && !this.volumes.muted && this.volumes.sfx > 0;
+    return (
+      this.poolRequests.has(req) &&
+      req.token === this.poolFieldToken &&
+      req.ctx === this.ctx &&
+      !this.volumes.muted &&
+      this.volumes.sfx > 0
+    );
   }
 
   _dropPoolRequest(req) {
@@ -1316,11 +1548,15 @@ export class AudioManager {
     this.poolLoads.delete(url);
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     for (const req of load.values()) {
-      if (!this._poolRequestCurrent(req) || now - req.at > POOL_DECODE_MAX_MS) { this._dropPoolRequest(req); continue; }
+      if (!this._poolRequestCurrent(req) || now - req.at > POOL_DECODE_MAX_MS) {
+        this._dropPoolRequest(req);
+        continue;
+      }
       if (!buf) {
         this._dropPoolRequest(req);
         const next = req.again && this.fellBack.has(url) ? req.again() : null;
-        if (typeof next === 'string' && next !== url) this._play(next, { volume: req.volume, limited: true, unitKey: req.unitKey, pool: req.pool });
+        if (typeof next === 'string' && next !== url)
+          this._play(next, { volume: req.volume, limited: true, unitKey: req.unitKey, pool: req.pool });
         continue;
       }
       const path = unhashedUrl(url).replace(/^\/assets\/audio\/sfx\//, '');
@@ -1328,7 +1564,10 @@ export class AudioManager {
       const delay = Math.max(0, sound?.delay || 0);
       const due = req.ctx.currentTime + delay;
       const ready = () => {
-        if (!this._poolRequestCurrent(req)) { this._dropPoolRequest(req); return; }
+        if (!this._poolRequestCurrent(req)) {
+          this._dropPoolRequest(req);
+          return;
+        }
         // Wall timers also run while AudioContext is suspended. Keep the file's delay on the audio clock.
         const remaining = due - req.ctx.currentTime;
         if (remaining > 1e-6) {
@@ -1356,7 +1595,11 @@ export class AudioManager {
     const hi = sound?.maxPitch >= lo ? sound.maxPitch : lo;
     // [ASSUMED] Uniform draw within the played file's official range; absent cosmetic files use pitch 1 / delay 0.
     const rate = lo + (hi - lo) * Math.max(0, Math.min(1, this.random()));
-    let src, gain, timer, acquired = false, done = false;
+    let src,
+      gain,
+      timer,
+      acquired = false,
+      done = false;
     const end = () => {
       if (done) return;
       done = true;
@@ -1367,22 +1610,45 @@ export class AudioManager {
         if (index >= 0) voices.splice(index, 1);
         if (!voices.length) this.poolVoices.delete(pool.id);
       }
-      try { src?.disconnect(); gain?.disconnect(); } catch { /* ignore */ }
+      try {
+        src?.disconnect();
+        gain?.disconnect();
+      } catch {
+        /* ignore */
+      }
     };
-    const voice = { stop: () => { try { src?.stop(); } catch { /* already ended */ } end(); } };
+    const voice = {
+      stop: () => {
+        try {
+          src?.stop();
+        } catch {
+          /* already ended */
+        }
+        end();
+      },
+    };
     try {
-      src = ctx.createBufferSource(); gain = ctx.createGain();
-      src.buffer = buf; src.playbackRate.value = rate;
+      src = ctx.createBufferSource();
+      gain = ctx.createGain();
+      src.buffer = buf;
+      src.playbackRate.value = rate;
       gain.gain.value = Math.max(0, Math.min(1.5, volume));
-      src.connect(gain); gain.connect(this.sfxGain);
+      src.connect(gain);
+      gain.connect(this.sfxGain);
       if (oldest) oldest.stop();
       acquired = this.limiter.tryAcquire(now, unitKey, url, Infinity);
-      if (!acquired) { end(); return; }
-      voices.push(voice); this.poolVoices.set(pool.id, voices);
+      if (!acquired) {
+        end();
+        return;
+      }
+      voices.push(voice);
+      this.poolVoices.set(pool.id, voices);
       src.onended = end;
       src.start(ctx.currentTime);
-      timer = setTimeout(end, buf.duration / rate * 1000 + 250);
-    } catch { end(); }
+      timer = setTimeout(end, (buf.duration / rate) * 1000 + 250);
+    } catch {
+      end();
+    }
   }
 
   /** Field replacement, battle exit and screen cleanup invalidate downloads/delays and stop every playing pool source. */
@@ -1414,7 +1680,9 @@ export class AudioManager {
         if (name === 'bondUp') this._playBondCue(url, o.volume ?? 0.9, o.scope, pick);
         else this._play(url, { volume: o.volume ?? 0.9, again: pick, isCurrent: o.isCurrent });
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   /** Battle sound by name (sfx.battle keys), limited like unit sounds. */
@@ -1422,8 +1690,11 @@ export class AudioManager {
     try {
       const pick = () => this.getManifest()?.audio?.sfx?.battle?.[name];
       const url = pick();
-      if (typeof url === 'string') this._play(url, { volume: o.volume ?? 0.7, limited: true, unitKey: o.unitKey ?? `b:${name}`, again: pick });
-    } catch { /* ignore */ }
+      if (typeof url === 'string')
+        this._play(url, { volume: o.volume ?? 0.7, limited: true, unitKey: o.unitKey ?? `b:${name}`, again: pick });
+    } catch {
+      /* ignore */
+    }
   }
 
   /**
@@ -1451,18 +1722,31 @@ export class AudioManager {
       const { u, mode, url } = pick();
       if (typeof url !== 'string') return false;
       // a skill-mode file is fine here when it IS the running skill's (mode); the gate is for normal attacks
-      if ((kind === 'attack' || kind === 'hit') && typeof mode !== 'string' && !normalAttackSfx(defId, url)) return false;
+      if ((kind === 'attack' || kind === 'hit') && typeof mode !== 'string' && !normalAttackSfx(defId, url))
+        return false;
       // the official bank's mix (header): a silent roll still counts as the unit's own sound (no generic fallback)
-      const mix = kind === 'skill' ? null : typeof mode === 'string'
-        ? (kind === 'attack' ? u?.attackMix : u?.hitMix)?.[skillIndex] : u?.mix?.[kind];
+      const mix =
+        kind === 'skill'
+          ? null
+          : typeof mode === 'string'
+            ? (kind === 'attack' ? u?.attackMix : u?.hitMix)?.[skillIndex]
+            : u?.mix?.[kind];
       if (!unitSoundPlays(mix, this.random())) return true;
-      const poolId = typeof mode === 'string'
-        ? (kind === 'attack' ? u?.attackPools : u?.hitPools)?.[skillIndex] : u?.pools?.[kind];
+      const poolId =
+        typeof mode === 'string' ? (kind === 'attack' ? u?.attackPools : u?.hitPools)?.[skillIndex] : u?.pools?.[kind];
       const params = this.getManifest()?.audio?.sfx?.pools?.[poolId];
       const pool = params ? { ...params, id: poolId } : null;
-      this._play(url, { volume: unitGain(kind === 'attack' || kind === 'hit' ? 0.55 : 0.8, mix), limited: true, unitKey: `${unitId}:${kind}`, again: () => pick().url, pool });
+      this._play(url, {
+        volume: unitGain(kind === 'attack' || kind === 'hit' ? 0.55 : 0.8, mix),
+        limited: true,
+        unitKey: `${unitId}:${kind}`,
+        again: () => pick().url,
+        pool,
+      });
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   // ---- operator battle voice ----------------------------------------------------------------------------------
@@ -1495,7 +1779,10 @@ export class AudioManager {
       const token = ++this.voiceToken;
       this._playVoice(line.url, token, o.volume, line.fallback, pick);
       return true;
-    } catch (err) { this._warn('voice', err); return false; }
+    } catch (err) {
+      this._warn('voice', err);
+      return false;
+    }
   }
 
   /**
@@ -1523,7 +1810,10 @@ export class AudioManager {
       const token = ++this.voiceToken;
       this._playVoice(line.url, token, 1, line.fallback);
       return true;
-    } catch (err) { this._warn('voice-preview', err); return false; }
+    } catch (err) {
+      this._warn('voice-preview', err);
+      return false;
+    }
   }
 
   /**
@@ -1534,7 +1824,8 @@ export class AudioManager {
    */
   _selectedVoiceLine(charId, slot, lang) {
     const audio = this.getManifest()?.audio;
-    const allowChinese = lang === 'cn' || downloadVoiceLanguages(voiceDownloadStore.get(), charId, audio).includes('cn');
+    const allowChinese =
+      lang === 'cn' || downloadVoiceLanguages(voiceDownloadStore.get(), charId, audio).includes('cn');
     return voiceLine(audio, charId, slot, lang, Math.random, allowChinese);
   }
 
@@ -1546,22 +1837,30 @@ export class AudioManager {
     // a stale callback free the channel the NEW line had just taken, and the next line walked in on top of it (review
     // on #73).
     const failed = () => {
-      if (token !== this.voiceToken) return;   // taken over / stopped meanwhile: not ours to release
+      if (token !== this.voiceToken) return; // taken over / stopped meanwhile: not ours to release
       const next = again && this.fellBack.has(url) ? again() : null;
-      if (next && next.url !== url && this.ctx && this.voiceGain) this._playVoice(next.url, token, volume, next.fallback);
+      if (next && next.url !== url && this.ctx && this.voiceGain)
+        this._playVoice(next.url, token, volume, next.fallback);
       else if (fallback && fallback !== url && this.ctx && this.voiceGain) this._playVoice(fallback, token, volume);
       else this.voiceGate.release();
     };
     this._buffer(url).then((buf) => {
-      if (token !== this.voiceToken) return;   // taken over / stopped while it decoded: not ours to release
-      if (!buf) { failed(); return; }
-      if (!this.ctx || !this.voiceGain) { this.voiceGate.release(); return; }
+      if (token !== this.voiceToken) return; // taken over / stopped while it decoded: not ours to release
+      if (!buf) {
+        failed();
+        return;
+      }
+      if (!this.ctx || !this.voiceGain) {
+        this.voiceGate.release();
+        return;
+      }
       try {
         const src = this.ctx.createBufferSource();
         src.buffer = buf;
         const gain = this.ctx.createGain();
         gain.gain.value = Math.max(0, Math.min(1.5, Number.isFinite(volume) ? volume : 1));
-        src.connect(gain); gain.connect(this.voiceGain);
+        src.connect(gain);
+        gain.connect(this.voiceGain);
         const node = { src, gain, url, token };
         let done = false;
         const end = () => {
@@ -1573,7 +1872,11 @@ export class AudioManager {
             if (this.voiceNode === node) this.voiceNode = null;
             this.voiceGate.release();
           }
-          try { gain.disconnect(); } catch { /* ignore */ }
+          try {
+            gain.disconnect();
+          } catch {
+            /* ignore */
+          }
         };
         src.onended = end;
         setTimeout(end, (buf.duration + 0.3) * 1000); // safety if onended never fires
@@ -1590,7 +1893,7 @@ export class AudioManager {
   _stopVoice() {
     const cur = this.voiceNode;
     this.voiceNode = null;
-    this.voiceToken += 1;              // a line still decoding must not start afterwards
+    this.voiceToken += 1; // a line still decoding must not start afterwards
     this.voiceGate.release();
     if (!cur || !this.ctx) return;
     try {
@@ -1599,7 +1902,9 @@ export class AudioManager {
       cur.gain.gain.setValueAtTime(cur.gain.gain.value, t);
       cur.gain.gain.linearRampToValueAtTime(0, t + VOICE_XFADE_S);
       cur.src.stop(t + VOICE_XFADE_S + 0.02);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   // ---- battle events ------------------------------------------------------------------------------------------
@@ -1624,8 +1929,16 @@ export class AudioManager {
     if (!u || typeof u !== 'object' || u.id == null) return;
     // UnitInfo.spine is the model id (charId / tokenId / enemyId) — the key of sfx.units; kind/defId pick the
     // official class sounds (operator vs summon vs device). `skillActive` follows the ['skill', id, 1] / 0 events.
-    this.units.set(u.id, { def: u.spine || u.defId, voice: u.voice || u.spine || u.defId, defId: u.defId ?? null, kind: u.kind ?? null, side: u.side, boss: !!u.boss,
-      skillIndex: Number.isInteger(u.skillIndex) ? u.skillIndex : null, skillActive: !!u.skillActive });
+    this.units.set(u.id, {
+      def: u.spine || u.defId,
+      voice: u.voice || u.spine || u.defId,
+      defId: u.defId ?? null,
+      kind: u.kind ?? null,
+      side: u.side,
+      boss: !!u.boss,
+      skillIndex: Number.isInteger(u.skillIndex) ? u.skillIndex : null,
+      skillActive: !!u.skillActive,
+    });
     // a cast that arrived before this unit was known (handleBattleEvents): it sounds now, once
     const held = this.pendingSkill.get(u.id);
     if (held) {
@@ -1660,7 +1973,9 @@ export class AudioManager {
       const mix = own ? m.audio.sfx.units[u.def].mix?.born : null;
       if (unitSoundPlays(mix, this.random())) this._playLanding(url, `land:${key}`, own ? unitGain(0.8, mix) : 0.5);
       return true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -1678,7 +1993,7 @@ export class AudioManager {
     const pool = this.landLimiter;
     if (pool.cooling(now, unitKey)) return;
     while (!pool.tryAcquire(now, unitKey, url)) {
-      if (!this.landVoices.length) return;   // (a full pool always holds voices; never loop on a refusal it cannot lift)
+      if (!this.landVoices.length) return; // (a full pool always holds voices; never loop on a refusal it cannot lift)
       this._stopLanding(this.landVoices[0]);
       this.landStats.stolen += 1;
     }
@@ -1692,21 +2007,37 @@ export class AudioManager {
     };
     this.landVoices.push(v);
     this._buffer(url).then((buf) => {
-      if (v.over || !buf || !this.ctx) { v.release(); return; }   // taken over while it loaded: it never starts
+      if (v.over || !buf || !this.ctx) {
+        v.release();
+        return;
+      } // taken over while it loaded: it never starts
       try {
         const s = this.ctx.createBufferSource();
         s.buffer = buf;
         const g = this.ctx.createGain();
         g.gain.value = Math.max(0, Math.min(1.5, volume));
-        s.connect(g); g.connect(this.sfxGain);
-        v.src = s; v.gain = g;
+        s.connect(g);
+        g.connect(this.sfxGain);
+        v.src = s;
+        v.gain = g;
         let done = false;
-        const end = () => { if (done) return; done = true; v.release(); try { g.disconnect(); } catch { /* ignore */ } };
+        const end = () => {
+          if (done) return;
+          done = true;
+          v.release();
+          try {
+            g.disconnect();
+          } catch {
+            /* ignore */
+          }
+        };
         s.onended = end;
         setTimeout(end, (buf.duration || 0) * 1000 + 250); // safety if onended never fires
         s.start();
         this.landStats.started += 1;
-      } catch { v.release(); }
+      } catch {
+        v.release();
+      }
     }, v.release);
   }
 
@@ -1721,7 +2052,9 @@ export class AudioManager {
       g.setValueAtTime(g.value, t);
       g.linearRampToValueAtTime(0, t + LAND_STEAL_S);
       v.src.stop(t + LAND_STEAL_S + 0.005);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   /**
@@ -1731,7 +2064,10 @@ export class AudioManager {
    * is kept (`landWarm`) and _unlock / setVolumes fetch then. An own deploy sound loads with the first landing that uses it.
    */
   warmLandings() {
-    if (!this.ctx || this.volumes.muted || this.volumes.sfx <= 0) { this.landWarm = true; return; }
+    if (!this.ctx || this.volumes.muted || this.volumes.sfx <= 0) {
+      this.landWarm = true;
+      return;
+    }
     this.landWarm = false;
     const b = this.getManifest()?.audio?.sfx?.battle;
     for (const url of [b?.deploy, b?.tokenDeploy]) if (typeof url === 'string') this._buffer(url);
@@ -1748,26 +2084,39 @@ export class AudioManager {
       for (const e of ev) {
         if (!Array.isArray(e)) continue;
         const kind = e[0];
-        if (kind === 'spawn') { this._track(e[1]); continue; }
+        if (kind === 'spawn') {
+          this._track(e[1]);
+          continue;
+        }
         if (kind === 'layer') {
           this.layerGain(e[2], e[3], 'battle');
         } else if (kind === 'atk') {
           // a chain bounce: its first id is the previous target, whose attack sound this is not (see header)
-          if (CHAIN_KINDS.has(e[3])) { this.lastAttacker.delete(e[2]); continue; }
+          if (CHAIN_KINDS.has(e[3])) {
+            this.lastAttacker.delete(e[2]);
+            continue;
+          }
           const src = this.units.get(e[1]);
           if (!src) continue;
           // only a hostile attack authors the target's next impact (a heal — an ally aiming at an ally — never does)
           const tgt = this.units.get(e[2]);
           if (tgt && tgt.side !== src.side) {
-            this.lastAttacker.set(e[2], { def: src.def, at: now, skillIndex: src.skillIndex ?? null, skillActive: !!src.skillActive });
+            this.lastAttacker.set(e[2], {
+              def: src.def,
+              at: now,
+              skillIndex: src.skillIndex ?? null,
+              skillActive: !!src.skillActive,
+            });
             if (!src.skillActive && unitSoundClass(src) === 'char') this.voice(src.voice, 'attack', { unitKey: e[1] });
           }
-          if (!this.unit(src.def, 'attack', e[1], src.skillIndex ?? undefined, src.skillActive) && src.side === 'enemy') this.battle('enemyHit', { unitKey: `${e[1]}:atk`, volume: 0.35 });
+          if (!this.unit(src.def, 'attack', e[1], src.skillIndex ?? undefined, src.skillActive) && src.side === 'enemy')
+            this.battle('enemyHit', { unitKey: `${e[1]}:atk`, volume: 0.35 });
         } else if (kind === 'dmg') {
           const by = this.lastAttacker.get(e[1]);
           if (!by || !IMPACT_TYPES.has(e[3])) continue;
           this.lastAttacker.delete(e[1]); // one impact per attack
-          if (now - by.at <= IMPACT_WINDOW_MS) this.unit(by.def, 'hit', `h${e[1]}`, by.skillIndex ?? undefined, by.skillActive);
+          if (now - by.at <= IMPACT_WINDOW_MS)
+            this.unit(by.def, 'hit', `h${e[1]}`, by.skillIndex ?? undefined, by.skillActive);
         } else if (kind === 'heal') {
           this.battle('heal', { unitKey: `heal:${e[1]}`, volume: 0.35 });
         } else if (kind === 'skill' && e[2]) {
@@ -1786,7 +2135,8 @@ export class AudioManager {
             // (`initSp` already at `spCost`, 宴's deploy-timed skill) BEFORE the unit's `['spawn', unitInfo]` — the same
             // batch or the next one — so the cue waits here and `_track` plays it when the spawn arrives. Only a skill
             // turning ON is a cast; a hold for a unit that never appears goes with the field (`setFieldUnits`).
-            if (this.pendingSkill.size >= PENDING_SKILL_MAX) this.pendingSkill.delete(this.pendingSkill.keys().next().value);
+            if (this.pendingSkill.size >= PENDING_SKILL_MAX)
+              this.pendingSkill.delete(this.pendingSkill.keys().next().value);
             this.pendingSkill.set(e[1], e);
           }
         } else if (kind === 'skill') {
@@ -1854,7 +2204,9 @@ export class AudioManager {
           this.battle('killCoin', { unitKey: 'coin' });
         }
       }
-    } catch (err) { this._warn('events', err); }
+    } catch (err) {
+      this._warn('events', err);
+    }
   }
 }
 
@@ -1875,7 +2227,11 @@ export function installAudio(deps) {
     manifestGetter = typeof deps?.getManifest === 'function' ? deps.getManifest : manifestGetter;
     if (typeof deps?.onFailed === 'function') audio.onFailed = deps.onFailed;
     audio.install();
-    if (deps?.settings) { audio.setVolumes(deps.settings); audio.setVoiceLang(deps.settings.voiceLang, deps.settings.voiceOverrides); audio.setVoiceNative(deps.settings.voiceNative); }
+    if (deps?.settings) {
+      audio.setVolumes(deps.settings);
+      audio.setVoiceLang(deps.settings.voiceLang, deps.settings.voiceOverrides);
+      audio.setVoiceNative(deps.settings.voiceNative);
+    }
     if (typeof deps?.subscribe === 'function' && typeof deps?.getState === 'function') {
       const sync = (s) => {
         try {
@@ -1892,29 +2248,55 @@ export function installAudio(deps) {
           audio.combatTrack = track;
           audio.setSeason(typeof deps.seasonOf === 'function' ? deps.seasonOf(s) : null, { replay: false });
           audio.playBgm(bgmKeyFor(deps.selectRoute(s), pub, track));
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
       };
       sync(deps.getState());
       const seasonOf = typeof deps.seasonOf === 'function' ? deps.seasonOf : null;
       return deps.subscribe((s, prev) => {
-        const room = s.room, prevRoom = prev?.room;
+        const room = s.room,
+          prevRoom = prev?.room;
         // Every room member, including the sender and spectators, hears the same cue as g.infoReady after an accepted
         // ready action. [ASSUMED] Shared waiting-room feedback follows the player's 2026-10-25 report; no official
         // multiplayer recording was checked. Each accepted edge sounds without a cooldown; initial/resumed snapshots,
         // cancellations and AI additions stay silent.
-        if (room !== prevRoom && room?.mode === 'coop' && prevRoom?.mode === 'coop' && room.code === prevRoom.code
-          && !room.inMatch && !prevRoom.inMatch && s.connection?.status === 'online' && prev?.connection?.status === 'online'
-          && !s.ui?.restoring && !prev?.ui?.restoring) {
-          const before = new Map((Array.isArray(prevRoom.seats) ? prevRoom.seats : [])
-            .filter((p) => p && !p.isBot).map((p) => [p.playerId, !!p.ready]));
-          if ((Array.isArray(room.seats) ? room.seats : []).some((p) => p && !p.isBot && p.ready
-            && before.has(p.playerId) && !before.get(p.playerId))) audio.sfx('ready');
+        if (
+          room !== prevRoom &&
+          room?.mode === 'coop' &&
+          prevRoom?.mode === 'coop' &&
+          room.code === prevRoom.code &&
+          !room.inMatch &&
+          !prevRoom.inMatch &&
+          s.connection?.status === 'online' &&
+          prev?.connection?.status === 'online' &&
+          !s.ui?.restoring &&
+          !prev?.ui?.restoring
+        ) {
+          const before = new Map(
+            (Array.isArray(prevRoom.seats) ? prevRoom.seats : [])
+              .filter((p) => p && !p.isBot)
+              .map((p) => [p.playerId, !!p.ready]),
+          );
+          if (
+            (Array.isArray(room.seats) ? room.seats : []).some(
+              (p) => p && !p.isBot && p.ready && before.has(p.playerId) && !before.get(p.playerId),
+            )
+          )
+            audio.sfx('ready');
         }
-        if (s.match?.public?.phase !== prev?.match?.public?.phase || s.room !== prev?.room || s.session !== prev?.session
-          || s.match?.public?.bossId !== prev?.match?.public?.bossId
-          || (seasonOf && seasonOf(s) !== seasonOf(prev))) sync(s);
+        if (
+          s.match?.public?.phase !== prev?.match?.public?.phase ||
+          s.room !== prev?.room ||
+          s.session !== prev?.session ||
+          s.match?.public?.bossId !== prev?.match?.public?.bossId ||
+          (seasonOf && seasonOf(s) !== seasonOf(prev))
+        )
+          sync(s);
       });
     }
-  } catch (err) { console.warn('[audio] install failed', err); }
+  } catch (err) {
+    console.warn('[audio] install failed', err);
+  }
   return () => {};
 }

@@ -15,7 +15,11 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1e-6, `${msg}: ${a} vs 
 /** 砾 on (10,4) facing right, one parked enemy on (10,5); returns her attacks and her damage instances on it. */
 function fight(id, enemy, seconds = 5) {
   const h = makeBattle({
-    seed: 2, autoFinish: false, timeLimit: 60, captureNoisy: true, hooks: ['damaged', 'attack'],
+    seed: 2,
+    autoFinish: false,
+    timeLimit: 60,
+    captureNoisy: true,
+    hooks: ['damaged', 'attack'],
     defs: { enemies: { enemy_g: enemyRec({ key: 'enemy_g', hp: 1e9, speed: 0, mass: 0, ...enemy }) } },
     units: [{ chessId: id, row: 10, col: 4 }],
   });
@@ -35,12 +39,21 @@ test('砾 (normal, elite): every normal attack is two damage instances of 50 % �
       assert.ok(attacks >= 3, `${id}: she attacks (${attacks})`);
       assert.equal(hits.length, 2 * attacks, `${id} DEF ${def}: two instances per attack`);
       const atk = u.s.atk;
-      const full = Math.max(atk - def, MIN_DAMAGE_RATIO * atk);     // one instance of the whole attack, after DEF
+      const full = Math.max(atk - def, MIN_DAMAGE_RATIO * atk); // one instance of the whole attack, after DEF
       for (const c of hits) near(c.amount, 0.5 * full, `${id} DEF ${def}: each instance is 50 % of the mitigated hit`);
       // first instance of each attack may give 受击回复, the second may not
       const byAttack = new Map();
-      for (const c of hits) { const l = byAttack.get(c.dmg.attackId) ?? []; l.push(c); byAttack.set(c.dmg.attackId, l); }
-      for (const l of byAttack.values()) assert.deepEqual(l.map((c) => !!c.dmg.noSp), [false, true], `${id}: the second instance carries no 受击回复`);
+      for (const c of hits) {
+        const l = byAttack.get(c.dmg.attackId) ?? [];
+        l.push(c);
+        byAttack.set(c.dmg.attackId, l);
+      }
+      for (const l of byAttack.values())
+        assert.deepEqual(
+          l.map((c) => !!c.dmg.noSp),
+          [false, true],
+          `${id}: the second instance carries no 受击回复`,
+        );
       checkInvariants(h.b);
     }
   }

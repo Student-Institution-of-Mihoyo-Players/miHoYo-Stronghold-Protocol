@@ -35,7 +35,11 @@ const ART_URL = /^\/(?:assets|fonts)\/./;
 export function relOf(url) {
   if (typeof url !== 'string' || !ART_URL.test(url) || /[?#]/.test(url)) return null;
   let p;
-  try { p = decodeURIComponent(url); } catch { return null; }
+  try {
+    p = decodeURIComponent(url);
+  } catch {
+    return null;
+  }
   if (p.includes('\0') || p.includes('\\')) return null;
   const segs = p.slice(1).split('/');
   if (segs.some((s) => s === '' || s === '.' || s === '..')) return null;
@@ -68,7 +72,10 @@ export function rewriteManifest(doc, name, index) {
   const own = (url) => {
     const rel = relOf(url);
     const h = rel ? index.hashOf(rel) : null;
-    if (h) { hashed++; return hashedPath(url, h); }
+    if (h) {
+      hashed++;
+      return hashedPath(url, h);
+    }
     if (rel) plain++;
     return url;
   };
@@ -78,7 +85,10 @@ export function rewriteManifest(doc, name, index) {
     if (rels.some((r) => !r)) return null;
     models.push(rels);
     const h = index.modelHash(rels);
-    if (!h) { plain += urls.length; return null; }
+    if (!h) {
+      plain += urls.length;
+      return null;
+    }
     hashed += urls.length;
     return h;
   };
@@ -92,7 +102,8 @@ export function rewriteManifest(doc, name, index) {
       for (const [k, x] of Object.entries(v)) {
         if (h && k === 'skel') out[k] = hashedPath(x, h);
         else if (h && k === 'atlas' && typeof x === 'string') out[k] = hashedPath(x, h);
-        else if (h && k === 'textures' && Array.isArray(x)) out[k] = x.map((u) => (typeof u === 'string' ? hashedPath(u, h) : u));
+        else if (h && k === 'textures' && Array.isArray(x))
+          out[k] = x.map((u) => (typeof u === 'string' ? hashedPath(u, h) : u));
         else out[k] = walk(x);
       }
       return out;
@@ -105,7 +116,9 @@ export function rewriteManifest(doc, name, index) {
     const groups = {};
     for (const [g, entries] of Object.entries(doc.groups)) {
       if (g.startsWith('spine/') && isObj(entries)) {
-        const names = Object.keys(entries).filter((n) => isObj(entries[n]) && typeof entries[n].path === 'string').sort();
+        const names = Object.keys(entries)
+          .filter((n) => isObj(entries[n]) && typeof entries[n].path === 'string')
+          .sort();
         const [, kind, id, face] = g.split('/');
         const operator = kind === 'char' ? doc.chars?.[id]?.spine?.[face] : null;
         // The same model appears in chars and groups: use its skeleton/atlas/pages order in both views.
@@ -157,14 +170,21 @@ export function createManifestViews({ dataDir, index, log = noopLog }) {
     try {
       doc = JSON.parse(await fsp.readFile(file, 'utf8'));
     } catch (e) {
-      if (!warned.has(name)) { warned.add(name); log.warn?.(`[assets] data/${name} unreadable (${e?.message || e}); served as it is`); }
+      if (!warned.has(name)) {
+        warned.add(name);
+        log.warn?.(`[assets] data/${name} unreadable (${e?.message || e}); served as it is`);
+      }
       cache.set(name, { key, view: null, models: [] });
       pushModels();
       return null;
     }
     if (localStat) {
       let local;
-      try { local = JSON.parse(await fsp.readFile(localFile, 'utf8')); } catch { /* optional local art */ }
+      try {
+        local = JSON.parse(await fsp.readFile(localFile, 'utf8'));
+      } catch {
+        /* optional local art */
+      }
       const merged = mergeLocalChars(doc, local);
       if (!indexed && merged === doc) return null;
       doc = merged;
@@ -183,22 +203,33 @@ export function createManifestViews({ dataDir, index, log = noopLog }) {
     if (!VIEW_MANIFESTS.includes(name)) return Promise.resolve(null);
     const running = pending.get(name);
     if (running) return running;
-    const p = build(name).catch((e) => { log.error?.('[assets] manifest view failed', e); return null; }).finally(() => pending.delete(name));
+    const p = build(name)
+      .catch((e) => {
+        log.error?.('[assets] manifest view failed', e);
+        return null;
+      })
+      .finally(() => pending.delete(name));
     pending.set(name, p);
     return p;
   }
 
   const rebuildAll = () => Promise.all(VIEW_MANIFESTS.map(get));
   // after every build that changed the hashes (and the first one): the views, and with them the index's model lists
-  index?.onChange(() => { rebuildAll(); });
-  index?.whenReady().then(() => rebuildAll(), () => {});
+  index?.onChange(() => {
+    rebuildAll();
+  });
+  index?.whenReady().then(
+    () => rebuildAll(),
+    () => {},
+  );
 
   return {
     get,
     rebuildAll,
     stats() {
       const out = {};
-      for (const [name, c] of cache) out[name] = c.view ? { bytes: c.view.body.length, hashed: c.view.hashed, plain: c.view.plain } : null;
+      for (const [name, c] of cache)
+        out[name] = c.view ? { bytes: c.view.body.length, hashed: c.view.hashed, plain: c.view.plain } : null;
       return out;
     },
   };

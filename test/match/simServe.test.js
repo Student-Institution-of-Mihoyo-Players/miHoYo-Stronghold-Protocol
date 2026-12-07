@@ -7,12 +7,22 @@ import { startServer, DATA_SHIM_JS } from '../../server/index.js';
 import * as simdata from '../../server/sim/simdata.js';
 
 let srv = null;
-after(async () => { if (srv) await srv.close(); });
+after(async () => {
+  if (srv) await srv.close();
+});
 
 test('/sim/ serves the simulation modules read-only; nothing else of server/ is reachable', async () => {
   srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
   const get = (p, headers = {}) => fetch(srv.url + p, { redirect: 'manual', headers });
-  for (const p of ['/sim/spec.js', '/sim/Battle.js', '/sim/simdata.js', '/sim/constants.js', '/sim/content/index.js', '/sim/content/kits/index.js', '/sim/content/support/index.js']) {
+  for (const p of [
+    '/sim/spec.js',
+    '/sim/Battle.js',
+    '/sim/simdata.js',
+    '/sim/constants.js',
+    '/sim/content/index.js',
+    '/sim/content/kits/index.js',
+    '/sim/content/support/index.js',
+  ]) {
     const r = await get(p);
     assert.equal(r.status, 200, p);
     assert.match(r.headers.get('content-type'), /^text\/javascript/, p);
@@ -24,8 +34,25 @@ test('/sim/ serves the simulation modules read-only; nothing else of server/ is 
   const gz = await get('/sim/Battle.js', { 'accept-encoding': 'gzip' });
   assert.equal(gz.status, 200);
   // the Node-only loader stays private under any spelling (case-insensitive host file systems: macOS, Windows)
-  for (const p of ['/sim/nodeData.js', '/sim/NODEDATA.JS', '/sim/NodeData.js', '/sim/nodedata.js', '/sim/', '/sim', '/sim/content/', '/sim/content', '/sim/../index.js', '/sim/%2e%2e/index.js', '/sim/..%2fdata.js',
-    '/server/index.js', '/server/data.js', '/server/match/Match.js', '/sim/.hidden.js', '/sim/constants.json', '/sim/spec.js/']) {
+  for (const p of [
+    '/sim/nodeData.js',
+    '/sim/NODEDATA.JS',
+    '/sim/NodeData.js',
+    '/sim/nodedata.js',
+    '/sim/',
+    '/sim',
+    '/sim/content/',
+    '/sim/content',
+    '/sim/../index.js',
+    '/sim/%2e%2e/index.js',
+    '/sim/..%2fdata.js',
+    '/server/index.js',
+    '/server/data.js',
+    '/server/match/Match.js',
+    '/sim/.hidden.js',
+    '/sim/constants.json',
+    '/sim/spec.js/',
+  ]) {
     const r = await get(p);
     assert.ok(r.status === 404 || r.status === 403 || r.status === 400, `${p} → ${r.status}`);
   }
@@ -41,12 +68,22 @@ test('/sim/ serves the simulation modules read-only; nothing else of server/ is 
 test('simdata: setSimData injects the default source (browser path) and getSimData serves it', async () => {
   const before = simdata.getSimData();
   try {
-    const raw = { chess: { chess_x_a: { chessId: 'chess_x_a', name: 'X', tier: 1, stats: { maxHp: 1234, atk: 5 } } }, enemies: {}, tokens: {}, stages: {}, waves: {} };
+    const raw = {
+      chess: { chess_x_a: { chessId: 'chess_x_a', name: 'X', tier: 1, stats: { maxHp: 1234, atk: 5 } } },
+      enemies: {},
+      tokens: {},
+      stages: {},
+      waves: {},
+    };
     const ds = simdata.setSimData(raw);
     assert.equal(simdata.getSimData(), raw);
     assert.equal(simdata.getDefaultSource(), ds);
     assert.equal(ds.getChess('chess_x_a').stats.maxHp, 1234);
-    assert.equal(ds.getChess('chess_char_1_01_a'), null, 'no research fallback once data is injected (both sides resolve ids alike)');
+    assert.equal(
+      ds.getChess('chess_char_1_01_a'),
+      null,
+      'no research fallback once data is injected (both sides resolve ids alike)',
+    );
     assert.equal(simdata.hasGeneratedData(), true);
   } finally {
     simdata.setSimData(before);

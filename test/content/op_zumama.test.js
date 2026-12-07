@@ -18,28 +18,46 @@ const BACKUPS = load('backups');
 const ZUMAMA = 'char_416_zumama';
 const FORMS = BACKUPS.units[ZUMAMA].forms;
 const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
-const HESX = 'uniequip_002_zumama', HESY = 'uniequip_003_zumama', RAA = 'uniequip_004_zumama';
-const S1 = 'skchr_zumama_1', S2 = 'skchr_zumama_2', S3 = 'skchr_zumama_3';
+const HESX = 'uniequip_002_zumama',
+  HESY = 'uniequip_003_zumama',
+  RAA = 'uniequip_004_zumama';
+const S1 = 'skchr_zumama_1',
+  S2 = 'skchr_zumama_2',
+  S3 = 'skchr_zumama_3';
 const formOf = (tier, elite) => FORMS[elite ? (tier === 5 ? '2/60/7/1' : '2/60/7/3') : '2/1/4/0'];
 const skillOf = (tier, elite, id) => formOf(tier, elite).skills.find((s) => s.skillId === id);
 const modOf = (tier, mod) => (mod ? formOf(tier, true).modules.find((m) => m.uniEquipId === mod) : null);
-const approx = (a, b, msg, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
+const approx = (a, b, msg, eps = 1e-6) =>
+  assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e9, speed: 0, mass: 0, ...o });
 const ENEMIES = {
-  enemy_dummy: dummy('enemy_dummy'), enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
+  enemy_dummy: dummy('enemy_dummy'),
+  enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
   enemy_tough: dummy('enemy_tough', { immunities: { stun: true } }),
   enemy_frail: dummy('enemy_frail', { hp: 10 }),
 };
 /** Every 自选 form: [tier, elite, module]. */
-const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, HESX, HESY, RAA].map((m) => [t, true, m]))];
+const FORMS_ALL = [
+  [5, false, null],
+  [6, false, null],
+  ...[5, 6].flatMap((t) => [null, HESX, HESY, RAA].map((m) => [t, true, m])),
+];
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
 /** A battle with 森蚺 as uid 1 at (row, col) facing RIGHT, plus `others`. */
 function field({ tier = 5, elite = false, mod = null, skill = 1, row = 10, col = 5, others = [], seed = 5 } = {}) {
   const h = makeBattle({
-    defs: { enemies: ENEMIES }, timeLimit: 900, autoFinish: false, seed,
-    flags: { dpPerSec: 0, dpMax: 999 }, hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied'], captureNoisy: true,
-    units: [{ uid: 1, diy: { slot: SLOT[tier], charId: ZUMAMA, skillIndex: skill, uniEquipId: mod }, elite, row, col }, ...others],
+    defs: { enemies: ENEMIES },
+    timeLimit: 900,
+    autoFinish: false,
+    seed,
+    flags: { dpPerSec: 0, dpMax: 999 },
+    hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied'],
+    captureNoisy: true,
+    units: [
+      { uid: 1, diy: { slot: SLOT[tier], charId: ZUMAMA, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      ...others,
+    ],
   });
   h.step();
   return { h, u: h.unit(1) };
@@ -48,7 +66,10 @@ const atkHits = (h, u) => h.hooksOf('damaged').filter((c) => c.source === u && c
 /** An enemy she blocks: a still dummy put on her own tile (blocked on the next tick). */
 function blockOne(h, u, key = 'enemy_dummy') {
   const e = h.spawn(key, { pos: [u.tileR, u.tileC] });
-  assert.ok(h.runUntil(() => e.blockedBy === u, 1), 'blocked');
+  assert.ok(
+    h.runUntil(() => e.blockedBy === u, 1),
+    'blocked',
+  );
   return e;
 }
 function done(h) {
@@ -56,43 +77,102 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test('森蚺 in every 自选 form: her operator kit (all three skills authored), the form\'s stats + module attributes, 1-1 range, blocks 1, melee ground-only, 萨尔贡, no 特质; triggers from the data', () => {
+test("森蚺 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 1, melee ground-only, 萨尔贡, no 特质; triggers from the data", () => {
   assert.equal(OPERATOR_KITS[ZUMAMA], KITS[ZUMAMA]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
     for (const skill of [0, 1, 2]) {
       const { h, u } = field({ tier, elite, mod, skill });
-      const form = formOf(tier, elite), m = elite ? modOf(tier, mod) : null;
-      assert.deepEqual([u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource], [ZUMAMA, SLOT[tier], form.skills[skill].skillId, false, 'skills'], label(f));
-      assert.deepEqual([u.base.maxHp, u.base.atk, u.base.def], [form.stats.maxHp + (m?.attr.maxHp ?? 0), form.stats.atk + (m?.attr.atk ?? 0), form.stats.def + (m?.attr.def ?? 0)], `${label(f)}: stats`);
-      assert.deepEqual([u.s.blockCnt, u.profile.attack, u.profile.dmgType, u.profile.canHitFly, u.base.bat], [1, 'melee', 'phys', false, 1.6], `${label(f)}: 决战者`);
+      const form = formOf(tier, elite),
+        m = elite ? modOf(tier, mod) : null;
+      assert.deepEqual(
+        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [ZUMAMA, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        label(f),
+      );
+      assert.deepEqual(
+        [u.base.maxHp, u.base.atk, u.base.def],
+        [
+          form.stats.maxHp + (m?.attr.maxHp ?? 0),
+          form.stats.atk + (m?.attr.atk ?? 0),
+          form.stats.def + (m?.attr.def ?? 0),
+        ],
+        `${label(f)}: stats`,
+      );
+      assert.deepEqual(
+        [u.s.blockCnt, u.profile.attack, u.profile.dmgType, u.profile.canHitFly, u.base.bat],
+        [1, 'melee', 'phys', false, 1.6],
+        `${label(f)}: 决战者`,
+      );
       assert.deepEqual(u.liveRangeGrid, form.rangeGrid, `${label(f)}: 1-1`);
       assert.deepEqual([u.def.bonds, u.def.raw.garrisonIds], [['sargonShip'], []], `${label(f)}: bonds / 特质`);
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: ground enemies target her`);
       // the 重装 exception (the owner's decision of 2026-10-05): S2 / S3 cast in range (DEFAULT), the official TAKE_DAMAGE kept
       const sk = form.skills[skill];
-      if (skill === 0) assert.deepEqual([u.skill.kind, sk.skillType, u.skill.spCost], ['passive', 'PASSIVE', 0], `${label(f)}: S1 passive`);
-      else assert.deepEqual([u.skill.rule, sk.trigger.rule, sk.trigger.rawRule, sk.skillType], ['DEFAULT', 'DEFAULT', 'TAKE_DAMAGE', 'MANUAL'], `${label(f)}: S${skill + 1} trigger`);
+      if (skill === 0)
+        assert.deepEqual(
+          [u.skill.kind, sk.skillType, u.skill.spCost],
+          ['passive', 'PASSIVE', 0],
+          `${label(f)}: S1 passive`,
+        );
+      else
+        assert.deepEqual(
+          [u.skill.rule, sk.trigger.rule, sk.trigger.rawRule, sk.skillType],
+          ['DEFAULT', 'DEFAULT', 'TAKE_DAMAGE', 'MANUAL'],
+          `${label(f)}: S${skill + 1} trigger`,
+        );
       done(h);
     }
   }
   // zh_CN numbers (full potential): E2 Lv1 3440 / 835 / 519, E2 Lv60 4121 / 949 / 601; HES-X +80/+70 → +105/+85 ATK/DEF, HES-Y +70/+80 →
   // +85/+110, RA-A +280/+80 → +380/+130 HP/ATK
-  assert.deepEqual([FORMS['2/1/4/0'].stats.maxHp, FORMS['2/1/4/0'].stats.atk, FORMS['2/60/7/1'].stats.maxHp, FORMS['2/60/7/1'].stats.atk], [3440, 835, 4121, 949]);
-  assert.deepEqual([modOf(5, HESX).attr, modOf(6, HESX).attr, modOf(5, HESY).attr, modOf(6, HESY).attr, modOf(5, RAA).attr, modOf(6, RAA).attr],
-    [{ atk: 80, def: 70 }, { atk: 105, def: 85 }, { atk: 70, def: 80 }, { atk: 85, def: 110 }, { maxHp: 280, atk: 80 }, { maxHp: 380, atk: 130 }]);
+  assert.deepEqual(
+    [
+      FORMS['2/1/4/0'].stats.maxHp,
+      FORMS['2/1/4/0'].stats.atk,
+      FORMS['2/60/7/1'].stats.maxHp,
+      FORMS['2/60/7/1'].stats.atk,
+    ],
+    [3440, 835, 4121, 949],
+  );
+  assert.deepEqual(
+    [
+      modOf(5, HESX).attr,
+      modOf(6, HESX).attr,
+      modOf(5, HESY).attr,
+      modOf(6, HESY).attr,
+      modOf(5, RAA).attr,
+      modOf(6, RAA).attr,
+    ],
+    [
+      { atk: 80, def: 70 },
+      { atk: 105, def: 85 },
+      { atk: 70, def: 80 },
+      { atk: 85, def: 110 },
+      { maxHp: 280, atk: 80 },
+      { maxHp: 380, atk: 130 },
+    ],
+  );
 });
 
 test('a 自选 pick: 森蚺 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
   const data = { chess: CHESS, backups: BACKUPS };
   assert.ok(KITTED_CHARS.includes(ZUMAMA));
   for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(ZUMAMA), `tier ${t}`);
-  assert.deepEqual(validateDiyPicks({ [SLOT[6]]: { charId: ZUMAMA, skillIndex: 2, uniEquipId: HESX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: ZUMAMA, skillIndex: 2, uniEquipId: HESX } } });
+  assert.deepEqual(
+    validateDiyPicks(
+      { [SLOT[6]]: { charId: ZUMAMA, skillIndex: 2, uniEquipId: HESX } },
+      { data, kitted: KITTED_CHARS },
+    ),
+    { ok: true, picks: { [SLOT[6]]: { charId: ZUMAMA, skillIndex: 2, uniEquipId: HESX } } },
+  );
 });
 
 test('S1 轻型挂斧 (PASSIVE): ATK / DEF +14 % / +18 % from every deployment, no SP', () => {
-  for (const [tier, elite] of [[5, false], [6, true]]) {
+  for (const [tier, elite] of [
+    [5, false],
+    [6, true],
+  ]) {
     const sk = skillOf(tier, elite, S1);
     const { h, u } = field({ tier, elite, skill: 0 });
     assert.deepEqual([sk.bb.atk, sk.bb.def], elite ? [0.18, 0.18] : [0.14, 0.14], `T${tier}`);
@@ -109,16 +189,26 @@ test('S1 轻型挂斧 (PASSIVE): ATK / DEF +14 % / +18 % from every deployment, 
 });
 
 test('S2 震慑劈砍 (data DEFAULT: casts with the enemy she blocks): 16 / 17 s, ATK +100 % / +130 %, interval 1.6 + 0.4 s, every enemy she blocks stunned past 抵抗 while it lasts; a stun immunity holds; all gone after', () => {
-  for (const [tier, elite] of [[5, false], [6, true]]) {
+  for (const [tier, elite] of [
+    [5, false],
+    [6, true],
+  ]) {
     const sk = skillOf(tier, elite, S2);
     const { h, u } = field({ tier, elite, skill: 1 });
-    assert.deepEqual([sk.duration, sk.bb.atk, sk.bb.base_attack_time, sk.spCost, sk.initSp], elite ? [17, 1.3, 0.4, 32, 12] : [16, 1, 0.4, 35, 11], `T${tier}`);
+    assert.deepEqual(
+      [sk.duration, sk.bb.atk, sk.bb.base_attack_time, sk.spCost, sk.initSp],
+      elite ? [17, 1.3, 0.4, 32, 12] : [16, 1, 0.4, 35, 11],
+      `T${tier}`,
+    );
     u.skill.gainSp(999, 'init');
     h.run(2);
     assert.equal(u.skill.activations, 0, `T${tier}: no enemy, no cast`);
     const e = h.spawn('enemy_dummy', { pos: [u.tileR, u.tileC] });
     h.b.applyStatus(e, 'resist', { duration: 999, value: 0.5 });
-    assert.ok(h.runUntil(() => u.skill.active, 3), `T${tier}: cast once she blocks it`);
+    assert.ok(
+      h.runUntil(() => u.skill.active, 3),
+      `T${tier}: cast once she blocks it`,
+    );
     assert.equal(e.blockedBy, u);
     approx(u.skill.timeLeft, sk.duration, `T${tier}: ${sk.duration} s`, 0.01);
     approx(u.s.atk, u.base.atk * (1 + sk.bb.atk), `T${tier}: ATK`);
@@ -126,7 +216,10 @@ test('S2 震慑劈砍 (data DEFAULT: casts with the enemy she blocks): 16 / 17 s
     h.step(2);
     assert.ok(e.s.flags.stun, `T${tier}: the blocked enemy is stunned`);
     const stuns = h.hooksOf('statusApplied').filter((c) => c.status === 'stun' && c.target === e && c.source === u);
-    assert.ok(stuns.length > 0 && stuns.every((c) => Math.abs(c.duration - 0.1) < 1e-9), `T${tier}: 抵抗 does not shorten it`);
+    assert.ok(
+      stuns.length > 0 && stuns.every((c) => Math.abs(c.duration - 0.1) < 1e-9),
+      `T${tier}: 抵抗 does not shorten it`,
+    );
     h.run(5);
     assert.ok(e.s.flags.stun && u.skill.active, `T${tier}: still stunned while blocked`);
     // a new blockee mid-skill: the first one falls, a stun-immune one and a plain one come in turn
@@ -140,25 +233,41 @@ test('S2 震慑劈砍 (data DEFAULT: casts with the enemy she blocks): 16 / 17 s
     assert.ok(h.runUntil(() => late.blockedBy === u, 1));
     h.step(2);
     assert.ok(late.s.flags.stun, `T${tier}: an enemy blocked mid-skill is stunned too`);
-    assert.ok(h.runUntil(() => !u.skill.active, sk.duration), `T${tier}: ends`);
+    assert.ok(
+      h.runUntil(() => !u.skill.active, sk.duration),
+      `T${tier}: ends`,
+    );
     h.run(0.15);
     assert.ok(!late.s.flags.stun, `T${tier}: the stun ends with the skill`);
     approx(u.s.interval, 1.6, `T${tier}: interval back`);
     approx(u.s.atk, u.base.atk, `T${tier}: ATK back`);
     // the stunned enemies fought nobody meanwhile: her normal attacks hit them (physical, ground)
-    assert.ok(atkHits(h, u).some((c) => c.target === late && c.type === 'phys'), `T${tier}: she keeps attacking`);
+    assert.ok(
+      atkHits(h, u).some((c) => c.target === late && c.type === 'phys'),
+      `T${tier}: she keeps attacking`,
+    );
     done(h);
   }
 });
 
 test('S3 钢铁意志 (data DEFAULT): 31 / 32 s, ATK +140 % / +170 %, DEF +90 % / +120 %, block 1 + 2, 生命回复速度 3 % max HP / s (禁疗-proof); 5 s self-stun after, blocking nobody meanwhile', () => {
-  for (const [tier, elite, mod] of [[5, false, null], [6, true, HESX]]) {
+  for (const [tier, elite, mod] of [
+    [5, false, null],
+    [6, true, HESX],
+  ]) {
     const sk = skillOf(tier, elite, S3);
     const { h, u } = field({ tier, elite, mod, skill: 2 });
-    assert.deepEqual([sk.duration, sk.bb.atk, sk.bb.def, sk.bb.block_cnt, sk.bb.hp_recovery_per_sec_by_max_hp_ratio, sk.bb.stun], elite ? [32, 1.7, 1.2, 2, 0.03, 5] : [31, 1.4, 0.9, 2, 0.03, 5], `T${tier}`);
+    assert.deepEqual(
+      [sk.duration, sk.bb.atk, sk.bb.def, sk.bb.block_cnt, sk.bb.hp_recovery_per_sec_by_max_hp_ratio, sk.bb.stun],
+      elite ? [32, 1.7, 1.2, 2, 0.03, 5] : [31, 1.4, 0.9, 2, 0.03, 5],
+      `T${tier}`,
+    );
     u.skill.gainSp(999, 'init');
     const e = blockOne(h, u);
-    assert.ok(h.runUntil(() => u.skill.active, 3), `T${tier}: cast with the enemy she blocks`);
+    assert.ok(
+      h.runUntil(() => u.skill.active, 3),
+      `T${tier}: cast with the enemy she blocks`,
+    );
     approx(u.skill.timeLeft, sk.duration, `T${tier}: ${sk.duration} s`, 0.05);
     approx(u.s.atk, u.base.atk * (1 + sk.bb.atk), `T${tier}: ATK`);
     approx(u.s.def, u.base.def * (1 + sk.bb.def), `T${tier}: DEF`);
@@ -171,7 +280,10 @@ test('S3 钢铁意志 (data DEFAULT): 31 / 32 s, ATK +140 % / +170 %, DEF +90 % 
     h.run(1);
     approx(u.hp - hp0, u.s.maxHp * 0.03, `T${tier}: +3 % in 1 s under 禁疗`, 0.05);
     h.b.removeBuff(u, 'test:healFree');
-    assert.ok(h.runUntil(() => !u.skill.active, sk.duration + 1), `T${tier}: ends`);
+    assert.ok(
+      h.runUntil(() => !u.skill.active, sk.duration + 1),
+      `T${tier}: ends`,
+    );
     const st = h.hooksOf('statusApplied').find((c) => c.status === 'stun' && c.target === u);
     assert.ok(st, `T${tier}: self-stun`);
     approx(st.duration, sk.bb.stun, `T${tier}: ${sk.bb.stun} s`);
@@ -190,8 +302,12 @@ test('T1 勇冠三军: above half HP every hit ×1.17 as an 攻击力倍率 (×1
     const { h, u } = field({ tier, elite, mod, skill: 1 });
     const t0 = u.def.raw.talents.find((t) => t.index === 0).bb;
     const y3 = elite && mod === HESY && tier === 6;
-    assert.deepEqual([t0.hp_ratio, t0.atk_scale, t0.damage_resistance], y3 ? [0.5, 1.25, 0.3] : [0.5, 1.17, 0.22], label(f));
-    const e = h.spawn('enemy_dummy', { pos: [u.tileR, u.tileC + 1] });   // in her 1-1, not blocked: no SP, no cast
+    assert.deepEqual(
+      [t0.hp_ratio, t0.atk_scale, t0.damage_resistance],
+      y3 ? [0.5, 1.25, 0.3] : [0.5, 1.17, 0.22],
+      label(f),
+    );
+    const e = h.spawn('enemy_dummy', { pos: [u.tileR, u.tileC + 1] }); // in her 1-1, not blocked: no SP, no cast
     h.run(0.2);
     assert.equal(u.s.atkScaleMul, t0.atk_scale, `${label(f)}: above half`);
     const n0 = atkHits(h, u).length;
@@ -205,7 +321,10 @@ test('T1 勇冠三军: above half HP every hit ×1.17 as an 攻击力倍率 (×1
     const pb = u.findBuff('protect');
     assert.ok(pb, `${label(f)}: 庇护`);
     approx(pb.data.value, t0.damage_resistance, `${label(f)}: ${t0.damage_resistance * 100} %`);
-    const hit1 = (amount, type) => { u.hp = u.s.maxHp * 0.5; return h.b.dealDamage(e, u, { amount, type }); };
+    const hit1 = (amount, type) => {
+      u.hp = u.s.maxHp * 0.5;
+      return h.b.dealDamage(e, u, { amount, type });
+    };
     approx(hit1(400, 'arts'), 400 * (1 - t0.damage_resistance), `${label(f)}: arts`);
     approx(hit1(300, 'true'), 300, `${label(f)}: true untouched`);
     approx(hit1(u.s.def + 400, 'phys'), 400 * (1 - t0.damage_resistance), `${label(f)}: physical`);
@@ -228,7 +347,10 @@ test('trait 决战者: no module ⇒ 阻回 (no SP of any kind, gifts too) unles
     const t2 = elite && mod === HESX && tier === 6 ? 0.55 : 0.2;
     assert.equal(ratio, { [HESX]: -0.8, [HESY]: -0.999, [RAA]: -1 }[mod] ?? null, label(f));
     const init = skillOf(tier, elite, S2).initSp;
-    assert.ok(u.skill.sp >= init && u.skill.sp < init + 0.05, `${label(f)}: initSp at the deployment despite 阻回 (${u.skill.sp})`);
+    assert.ok(
+      u.skill.sp >= init && u.skill.sp < init + 0.05,
+      `${label(f)}: initSp at the deployment despite 阻回 (${u.skill.sp})`,
+    );
     // unblocked
     h.run(0.2);
     const sp0 = u.skill.sp;
@@ -258,7 +380,11 @@ test('trait 决战者: no module ⇒ 阻回 (no SP of any kind, gifts too) unles
     } else assert.equal(u.findBuff('trait:zumama:block'), null, `${label(f)}: no ATK / DEF trait`);
     if (elite && mod === RAA && tier === 6) {
       // the composed record carries the 生息演算-only 0.4 / s; the kit reads 愈战愈勇 from talentsBase
-      assert.equal(u.def.raw.talents.find((t) => t.index === 1).bb.sp_recovery_per_sec, 0.4, 'the sandbox part is in the record');
+      assert.equal(
+        u.def.raw.talents.find((t) => t.index === 1).bb.sp_recovery_per_sec,
+        0.4,
+        'the sandbox part is in the record',
+      );
       assert.equal(u.def.raw.talentsBase.find((t) => t.index === 1).bb.sp_recovery_per_sec, 0.2);
     }
     assert.equal(form.trait.desc, '只有阻挡敌人时才能够回复技力');

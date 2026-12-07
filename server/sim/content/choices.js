@@ -66,7 +66,11 @@ import { PLUGIN_GAIN_COUNT_MAX } from '../../../shared/plugins/limits.js';
 // =====================================================================================================================
 // data helpers
 
-const BOUNTY_KEYS = Object.freeze(['add_enemy_kill_gain_coin', 'add_enemy_selfbattle_win_gain_coin', 'next_battle_add_enemy_win_gain_coin']);
+const BOUNTY_KEYS = Object.freeze([
+  'add_enemy_kill_gain_coin',
+  'add_enemy_selfbattle_win_gain_coin',
+  'next_battle_add_enemy_win_gain_coin',
+]);
 const KEY = Object.freeze({
   gainEquip: 'global_special_choice_gain_equip',
   addLayer: 'global_special_choice_bond_addlayer',
@@ -82,17 +86,35 @@ const KEY = Object.freeze({
   sameRow: 'global_special_choice_prep_finish_same_row_at_least',
 });
 /** Buff keys resolved on the prep side (no battle part). */
-const PREP_KEYS = new Set([KEY.gainEquip, KEY.addLayer, KEY.gainCoin, KEY.freeRefresh, KEY.goldenItem, KEY.eliteChess, KEY.bondChess]);
+const PREP_KEYS = new Set([
+  KEY.gainEquip,
+  KEY.addLayer,
+  KEY.gainCoin,
+  KEY.freeRefresh,
+  KEY.goldenItem,
+  KEY.eliteChess,
+  KEY.bondChess,
+]);
 /** Condition (gate) keys of battle cards. */
 const GATE_KEYS = new Set([KEY.always, KEY.benchAtLeast, KEY.benchAtMost, KEY.sameRow]);
-export const BUILTIN_REFS = Object.freeze({ goldenItem: 'effect:builtin_next_buy_golden_item', eliteChess: 'effect:builtin_next_buy_elite' });
+export const BUILTIN_REFS = Object.freeze({
+  goldenItem: 'effect:builtin_next_buy_golden_item',
+  eliteChess: 'effect:builtin_next_buy_elite',
+});
 
-const int = (v, d = 0) => { const n = num(v, NaN); return Number.isFinite(n) ? Math.trunc(n) : d; };
-const own = (o, k) => (o && typeof o === 'object' && typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
+const int = (v, d = 0) => {
+  const n = num(v, NaN);
+  return Number.isFinite(n) ? Math.trunc(n) : d;
+};
+const own = (o, k) =>
+  o && typeof o === 'object' && typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null;
 
 /** choices.json cards.<family> entry of an effect id (display name, tier, team flag, tactic kind), or null. */
 function cardRecord(data, family, id) {
-  const list = data && data.choices && data.choices.cards && Array.isArray(data.choices.cards[family]) ? data.choices.cards[family] : [];
+  const list =
+    data && data.choices && data.choices.cards && Array.isArray(data.choices.cards[family])
+      ? data.choices.cards[family]
+      : [];
   return list.find((c) => c && c.effectId === id) ?? null;
 }
 
@@ -104,7 +126,9 @@ function cardRecord(data, family, id) {
  */
 export function bountyOf(effect, card = null) {
   if (!effect || !Array.isArray(effect.buffs)) return null;
-  const list = effect.buffs.filter((b) => b && BOUNTY_KEYS.includes(b.key) && b.bbStr && typeof b.bbStr.enemy_id === 'string');
+  const list = effect.buffs.filter(
+    (b) => b && BOUNTY_KEYS.includes(b.key) && b.bbStr && typeof b.bbStr.enemy_id === 'string',
+  );
   if (!list.length) return null;
   list.sort((a, b) => BOUNTY_KEYS.indexOf(a.key) - BOUNTY_KEYS.indexOf(b.key));
   const b = list[0];
@@ -169,8 +193,10 @@ export function choiceCardIds(data = gameData()) {
     else if (e.effectType === 'BUFF_GAIN') tactic.push(id);
   }
   const cards = (data && data.choices && data.choices.cards) || {};
-  for (const c of Array.isArray(cards.bounty) ? cards.bounty : []) if (c && c.effectId && !bounty.includes(c.effectId)) bounty.push(c.effectId);
-  for (const c of Array.isArray(cards.tactic) ? cards.tactic : []) if (c && c.effectId && !tactic.includes(c.effectId)) tactic.push(c.effectId);
+  for (const c of Array.isArray(cards.bounty) ? cards.bounty : [])
+    if (c && c.effectId && !bounty.includes(c.effectId)) bounty.push(c.effectId);
+  for (const c of Array.isArray(cards.tactic) ? cards.tactic : [])
+    if (c && c.effectId && !tactic.includes(c.effectId)) tactic.push(c.effectId);
   const items = [];
   // the 道具补给 / 机密商店 cards draw shop items only (never the effect-only special 维式重锤 / 突变细胞)
   for (const [id, it] of Object.entries((data && data.items) || {})) if (isShopItem(it)) items.push(id);
@@ -225,7 +251,12 @@ function applyTactic(ctx, ev) {
   const desc = eff.desc ?? ev.card.desc ?? '';
   const iconKind = team ? 'team' : 'choice';
   const iconId = eff.decoIconId || id;
-  const data = { effectId: id, tacticKind: card ? card.kind ?? null : ev.card.tacticKind ?? null, team, round: ctx.round };
+  const data = {
+    effectId: id,
+    tacticKind: card ? (card.kind ?? null) : (ev.card.tacticKind ?? null),
+    team,
+    round: ctx.round,
+  };
   for (const b of buffsOf(eff)) {
     const p = b.p;
     const count = Math.max(0, int(p.count, 1));
@@ -240,7 +271,10 @@ function applyTactic(ctx, ev) {
         break;
       }
       case KEY.addLayer: {
-        const bonds = String(p.bond_list ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+        const bonds = String(p.bond_list ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
         for (const bondId of bonds) ctx.addLayers(bondId, count, { requireActive: false, reason: 'choice' });
         break;
       }
@@ -251,10 +285,34 @@ function applyTactic(ctx, ev) {
         ctx.grantFreeRefresh(count);
         break;
       case KEY.goldenItem:
-        if (count > 0) ctx.addEffect({ id: refIdFor(ctx, id), key: BUILTIN_REFS.goldenItem, name, desc, iconKind, iconId, counter: count, battle: false, params: { count }, data });
+        if (count > 0)
+          ctx.addEffect({
+            id: refIdFor(ctx, id),
+            key: BUILTIN_REFS.goldenItem,
+            name,
+            desc,
+            iconKind,
+            iconId,
+            counter: count,
+            battle: false,
+            params: { count },
+            data,
+          });
         break;
       case KEY.eliteChess:
-        if (count > 0) ctx.addEffect({ id: refIdFor(ctx, id), key: BUILTIN_REFS.eliteChess, name, desc, iconKind, iconId, counter: count, battle: false, params: { count }, data });
+        if (count > 0)
+          ctx.addEffect({
+            id: refIdFor(ctx, id),
+            key: BUILTIN_REFS.eliteChess,
+            name,
+            desc,
+            iconKind,
+            iconId,
+            counter: count,
+            battle: false,
+            params: { count },
+            data,
+          });
         break;
       case KEY.bondChess: {
         const bond = typeof p.bond === 'string' ? p.bond : null;
@@ -277,7 +335,17 @@ function applyTactic(ctx, ev) {
     const gate = gateOf(eff);
     const params = { ...aliases };
     if (gate.kind === 'benchAtLeast' || gate.kind === 'benchAtMost') params.prepOk = benchGate(gate, benchCount(ctx));
-    ctx.addEffect({ id: refIdFor(ctx, id), key: `choice:${id}`, name, desc, iconKind, iconId, battle: true, params, data });
+    ctx.addEffect({
+      id: refIdFor(ctx, id),
+      key: `choice:${id}`,
+      name,
+      desc,
+      iconKind,
+      iconId,
+      battle: true,
+      params,
+      data,
+    });
   }
 }
 
@@ -290,7 +358,10 @@ const TACTIC = {
   onPrepEnd(ctx) {
     if (ctx.source.kind !== 'effect' || !ctx.source.ref) return;
     const ref = ctx.source.ref;
-    const effectId = ref.data && typeof ref.data.effectId === 'string' ? ref.data.effectId : String(ref.key || '').replace(/^choice:/, '');
+    const effectId =
+      ref.data && typeof ref.data.effectId === 'string'
+        ? ref.data.effectId
+        : String(ref.key || '').replace(/^choice:/, '');
     const gate = gateOf(effectOf(ctx, effectId));
     if (gate.kind !== 'benchAtLeast' && gate.kind !== 'benchAtMost') return;
     const n = benchCount(ctx);
@@ -314,22 +385,45 @@ const RUNE = Object.freeze({ heal: 'act1autochess_debuff_3', flawless: 'act1auto
 function opModsOf(p) {
   const mods = {};
   const direct = { atk: 0, def: 0, hp: 0 };
-  const add = (k, v) => { if (Number.isFinite(v) && v !== 0) mods[k] = (mods[k] ?? 0) + v; };
-  const mul = (k, v) => { if (Number.isFinite(v) && v !== 0) mods[k] = (mods[k] ?? 1) * (1 + v); };
+  const add = (k, v) => {
+    if (Number.isFinite(v) && v !== 0) mods[k] = (mods[k] ?? 0) + v;
+  };
+  const mul = (k, v) => {
+    if (Number.isFinite(v) && v !== 0) mods[k] = (mods[k] ?? 1) * (1 + v);
+  };
   for (const [k, raw] of Object.entries(p || {})) {
     const v = num(raw, NaN);
     if (!Number.isFinite(v)) continue;
     switch (k) {
-      case 'magic_resist_penetrate_fixed': add('resIgnoreFlat', v); break;
-      case 'magic_resist_penetrate': add('resIgnorePct', v); break;
-      case 'def_penetrate': add('defIgnorePct', v); break;
-      case 'def_penetrate_fixed': add('defIgnoreFlat', v); break;
-      case 'atk': direct.atk += v; break;
-      case 'def': direct.def += v; break;
-      case 'max_hp': direct.hp += v; break;
-      case 'attack_speed': add('aspd', Math.abs(v) < 1 ? v * 100 : v); break;
-      case 'damage_scale': mul('dmgDealtMul', v); break;
-      default: break;
+      case 'magic_resist_penetrate_fixed':
+        add('resIgnoreFlat', v);
+        break;
+      case 'magic_resist_penetrate':
+        add('resIgnorePct', v);
+        break;
+      case 'def_penetrate':
+        add('defIgnorePct', v);
+        break;
+      case 'def_penetrate_fixed':
+        add('defIgnoreFlat', v);
+        break;
+      case 'atk':
+        direct.atk += v;
+        break;
+      case 'def':
+        direct.def += v;
+        break;
+      case 'max_hp':
+        direct.hp += v;
+        break;
+      case 'attack_speed':
+        add('aspd', Math.abs(v) < 1 ? v * 100 : v);
+        break;
+      case 'damage_scale':
+        mul('dmgDealtMul', v);
+        break;
+      default:
+        break;
     }
   }
   return directMods(direct, mods);
@@ -339,12 +433,22 @@ function opModsOf(p) {
 function enemyModsOf(p, isMul) {
   const mods = {};
   const MUL = { atk: 'atkMul', def: 'defMul', max_hp: 'hpMul', magic_resistance: 'resMul', move_speed: 'moveMul' };
-  const ADD = { atk: 'atkFlat', def: 'defFlat', max_hp: 'hpFlat', magic_resistance: 'resFlat', move_speed: 'moveFlat', attack_speed: 'aspd' };
+  const ADD = {
+    atk: 'atkFlat',
+    def: 'defFlat',
+    max_hp: 'hpFlat',
+    magic_resistance: 'resFlat',
+    move_speed: 'moveFlat',
+    attack_speed: 'aspd',
+  };
   for (const [k, raw] of Object.entries(p || {})) {
     const v = num(raw, NaN);
     if (!Number.isFinite(v)) continue;
     if (isMul) {
-      if (k === 'attack_speed') { if (v !== 1) mods.aspd = (mods.aspd ?? 0) + (v - 1) * 100; continue; }
+      if (k === 'attack_speed') {
+        if (v !== 1) mods.aspd = (mods.aspd ?? 0) + (v - 1) * 100;
+        continue;
+      }
       if (MUL[k] && v > 0 && v !== 1) mods[MUL[k]] = (mods[MUL[k]] ?? 1) * v;
     } else if (ADD[k] && v !== 0) {
       mods[ADD[k]] = (mods[ADD[k]] ?? 0) + v;
@@ -358,18 +462,26 @@ function enemyModsOf(p, isMul) {
  * @param {object} ref playerEffects entry
  */
 export function battlePlanOf(ref) {
-  const effectId = ref && ref.data && typeof ref.data.effectId === 'string' ? ref.data.effectId
-    : ref && typeof ref.key === 'string' && ref.key.startsWith('choice:') ? ref.key.slice(7) : null;
+  const effectId =
+    ref && ref.data && typeof ref.data.effectId === 'string'
+      ? ref.data.effectId
+      : ref && typeof ref.key === 'string' && ref.key.startsWith('choice:')
+        ? ref.key.slice(7)
+        : null;
   if (!effectId) return null;
   const eff = effectRecord(effectId);
   if (!eff || !Array.isArray(eff.buffs)) return null;
   // buff key: the ref id (`choice:<effectId>#<n>`, unique per pick) — one buff per picked card, so re-picks stack
-  const key = typeof ref.id === 'string' && ref.id.startsWith(`choice:${effectId}#`) ? ref.id : `choice:${effectId}#${ref.id ?? ''}`;
+  const key =
+    typeof ref.id === 'string' && ref.id.startsWith(`choice:${effectId}#`)
+      ? ref.id
+      : `choice:${effectId}#${ref.id ?? ''}`;
   const plan = { effectId, key, gate: gateOf(eff), heal: 0, flawless: null, opMods: null, enemy: [] };
   const mergeOp = (mods) => {
     if (!mods || !Object.keys(mods).length) return;
     plan.opMods = plan.opMods ?? {};
-    for (const [k, v] of Object.entries(mods)) plan.opMods[k] = k.endsWith('Mul') ? (plan.opMods[k] ?? 1) * v : (plan.opMods[k] ?? 0) + v;
+    for (const [k, v] of Object.entries(mods))
+      plan.opMods[k] = k.endsWith('Mul') ? (plan.opMods[k] ?? 1) * v : (plan.opMods[k] ?? 0) + v;
   };
   for (const b of buffsOf(eff)) {
     if (!b.key || PREP_KEYS.has(b.key) || GATE_KEYS.has(b.key) || b.key === KEY.map) continue;
@@ -382,7 +494,8 @@ export function battlePlanOf(ref) {
       if (Number.isFinite(s) && s >= 0) mergeOp({ redeployMul: s });
     } else if (b.key === 'enemy_attribute_mul' || b.key === 'enemy_attribute_add') {
       const mods = enemyModsOf(b.p, b.key === 'enemy_attribute_mul');
-      const rank = typeof b.p.enemy_level_type === 'string' && b.p.enemy_level_type ? b.p.enemy_level_type.toUpperCase() : null;
+      const rank =
+        typeof b.p.enemy_level_type === 'string' && b.p.enemy_level_type ? b.p.enemy_level_type.toUpperCase() : null;
       if (Object.keys(mods).length) plan.enemy.push({ rank, mods });
     }
   }
@@ -408,7 +521,8 @@ function prepGateOn(battle, ps, ref, gate) {
  */
 function maxRowOps(battle, pid) {
   const rows = new Map();
-  for (const u of battle.allyUnits) if (isOwnOp(u, pid) && u.alive && u.deployed) rows.set(u.tileR, (rows.get(u.tileR) ?? 0) + 1);
+  for (const u of battle.allyUnits)
+    if (isOwnOp(u, pid) && u.alive && u.deployed) rows.set(u.tileR, (rows.get(u.tileR) ?? 0) + 1);
   let best = 0;
   for (const n of rows.values()) best = Math.max(best, n);
   return best;
@@ -425,10 +539,10 @@ export function install(battle) {
     }
   }
   if (!cards.length) return;
-  const heal = new Map();      // pid → HP per damage instance (自愈)
-  const flawless = new Map();  // pid → [{ key, mods }] (无瑕)
-  const enemy = new Map();     // pid → [{ key, rank, mods }] (排斥 / 责罚 / 裁决)
-  const opCards = [];          // cards with operator mods, applied at battle start
+  const heal = new Map(); // pid → HP per damage instance (自愈)
+  const flawless = new Map(); // pid → [{ key, mods }] (无瑕)
+  const enemy = new Map(); // pid → [{ key, rank, mods }] (排斥 / 责罚 / 裁决)
+  const opCards = []; // cards with operator mods, applied at battle start
   const enable = (c) => {
     const { pid, plan } = c;
     if (plan.heal > 0) heal.set(pid, (heal.get(pid) ?? 0) + plan.heal);
@@ -448,14 +562,20 @@ export function install(battle) {
   const wantsHeal = cards.some((c) => c.plan.heal > 0);
   const wantsFlawless = cards.some((c) => c.plan.flawless);
 
-  battle.on('battleStart', () => {
-    for (const c of late) {
-      c.rowOk = maxRowOps(battle, c.pid) >= c.plan.gate.count;
-      if (c.rowOk) enable(c);
-    }
-    for (const c of opCards) for (const u of battle.allyUnits) if (isOwnOp(u, c.pid)) passiveBuff(battle, u, c.plan.key, { ...c.plan.opMods });
-    if (flawless.size) for (const u of battle.allyUnits) syncFlawless(u);
-  }, { priority: -10 });
+  battle.on(
+    'battleStart',
+    () => {
+      for (const c of late) {
+        c.rowOk = maxRowOps(battle, c.pid) >= c.plan.gate.count;
+        if (c.rowOk) enable(c);
+      }
+      for (const c of opCards)
+        for (const u of battle.allyUnits)
+          if (isOwnOp(u, c.pid)) passiveBuff(battle, u, c.plan.key, { ...c.plan.opMods });
+      if (flawless.size) for (const u of battle.allyUnits) syncFlawless(u);
+    },
+    { priority: -10 },
+  );
 
   // 无瑕: operators at full HP (checked on damage, and every tick for heals / redeploys / max-HP changes)
   function syncFlawless(u) {
@@ -476,8 +596,16 @@ export function install(battle) {
       if (!t || t.side !== 'ally' || (t.kind !== 'op' && t.kind !== 'token')) return;
       // 自愈: every damage instance an own unit takes (not HP loss 流失, not element gauge fills, not under 禁疗)
       const amt = heal.get(t.ownerId);
-      if (amt > 0 && ctx.amount > 0 && ctx.type !== 'element' && !isHpLoss(ctx.dmg)
-        && t.alive && t.deployed && t.hp > 0 && !t.s.flags.noHeal) {
+      if (
+        amt > 0 &&
+        ctx.amount > 0 &&
+        ctx.type !== 'element' &&
+        !isHpLoss(ctx.dmg) &&
+        t.alive &&
+        t.deployed &&
+        t.hp > 0 &&
+        !t.s.flags.noHeal
+      ) {
         battle.heal(null, t, amt, { self: true });
       }
       if (flawless.size && t.kind === 'op') syncFlawless(t);
@@ -499,7 +627,8 @@ export function install(battle) {
       const list = pid != null ? enemy.get(pid) : null;
       if (!list) return;
       const rank = rankOf(e);
-      for (const d of list) if (!d.rank || d.rank === rank) battle.addBuff(e, { key: d.key, mods: { ...d.mods }, persist: true });
+      for (const d of list)
+        if (!d.rank || d.rank === rank) battle.addBuff(e, { key: d.key, mods: { ...d.mods }, persist: true });
     });
   }
 }

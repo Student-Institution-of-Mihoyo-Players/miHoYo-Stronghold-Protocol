@@ -85,9 +85,12 @@ function floats(...values) {
   return bytes;
 }
 
-const loader = Object.fromEntries(['Region', 'Mesh', 'BoundingBox', 'Path', 'Point', 'Clipping'].map((kind) => [
-  `new${kind}Attachment`, (_skin, name) => new spine[`${kind}Attachment`](name),
-]));
+const loader = Object.fromEntries(
+  ['Region', 'Mesh', 'BoundingBox', 'Path', 'Point', 'Clipping'].map((kind) => [
+    `new${kind}Attachment`,
+    (_skin, name) => new spine[`${kind}Attachment`](name),
+  ]),
+);
 
 // Keep the converted attachment and original animation bytes intact. The runtime tells us where the original clips
 // start. In this base there are zero event definitions and seven clips, so both counts occupy one byte.
@@ -150,15 +153,25 @@ function encodeClip({ name, frames, rotations, release }) {
 }
 
 const result = Buffer.concat([
-  base.subarray(0, stringCountAt), varint(stringCount + 1), base.subarray(stringsAt, header.index), string('OnAttack'),
+  base.subarray(0, stringCountAt),
+  varint(stringCount + 1),
+  base.subarray(stringsAt, header.index),
+  string('OnAttack'),
   base.subarray(header.index, parser.firstClip - 2),
-  varint(1), varint(stringCount + 1), zero, floats(0), zero, zero, // one event definition with no audio
-  varint(data.animations.length + clips.length), base.subarray(parser.firstClip), ...clips.map(encodeClip),
+  varint(1),
+  varint(stringCount + 1),
+  zero,
+  floats(0),
+  zero,
+  zero, // one event definition with no audio
+  varint(data.animations.length + clips.length),
+  base.subarray(parser.firstClip),
+  ...clips.map(encodeClip),
 ]);
 
 const original = parseSkel(base);
 const built = parseSkel(result);
-assert.deepEqual(built.animations, [...original.animations, ...clips.map(clip => clip.name)]);
+assert.deepEqual(built.animations, [...original.animations, ...clips.map((clip) => clip.name)]);
 for (const name of original.animations) assert.equal(built.durations[name], original.durations[name]);
 assert.deepEqual(built.hits, { Attack: [0.267] });
 assert.equal(built.durations.Attack, 0.6);

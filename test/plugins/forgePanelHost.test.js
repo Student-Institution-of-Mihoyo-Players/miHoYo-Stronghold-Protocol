@@ -18,15 +18,47 @@ function host() {
   let now = 0;
   let timerId = 0;
   const timers = new Map();
-  const timeout = (fn, ms) => { const id = ++timerId; timers.set(id, { fn, at: now + ms }); return id; };
-  const state = { connection: { status: 'online', ping: 10 }, match: { public: {}, private: {}, result: null }, room: null };
-  class Clock extends Date { static now() { return now; } }
-  const realm = vm.createContext({ ...ui, Date: Clock, store: { get: () => state }, window: { setTimeout: timeout }, setTimeout: timeout, PROTOCOL_VERSION: 1, getLang: () => 'en' });
-  vm.runInContext(`${source}\nglobalThis.host={frames,handle,postNetNow,scheduleNet,scheduleResult,welcomeInfo,moveFrame};`, realm);
+  const timeout = (fn, ms) => {
+    const id = ++timerId;
+    timers.set(id, { fn, at: now + ms });
+    return id;
+  };
+  const state = {
+    connection: { status: 'online', ping: 10 },
+    match: { public: {}, private: {}, result: null },
+    room: null,
+  };
+  class Clock extends Date {
+    static now() {
+      return now;
+    }
+  }
+  const realm = vm.createContext({
+    ...ui,
+    Date: Clock,
+    store: { get: () => state },
+    window: { setTimeout: timeout },
+    setTimeout: timeout,
+    PROTOCOL_VERSION: 1,
+    getLang: () => 'en',
+  });
+  vm.runInContext(
+    `${source}\nglobalThis.host={frames,handle,postNetNow,scheduleNet,scheduleResult,welcomeInfo,moveFrame};`,
+    realm,
+  );
   const api = realm.host;
   const frame = (id) => {
     const sent = [];
-    const rec = { id, declared: ['hud.right'], ready: false, loads: 1, closed: false, entries: {}, iframe: { contentWindow: { postMessage: (m) => sent.push({ at: now, ...structuredClone(m) }) } }, sent };
+    const rec = {
+      id,
+      declared: ['hud.right'],
+      ready: false,
+      loads: 1,
+      closed: false,
+      entries: {},
+      iframe: { contentWindow: { postMessage: (m) => sent.push({ at: now, ...structuredClone(m) }) } },
+      sent,
+    };
     api.frames.set(id, rec);
     return rec;
   };
@@ -50,7 +82,10 @@ test('net initialization and ready happen once per entry document and later chan
   api.postNetNow(rec);
   advance(10);
   for (let i = 0; i < 6; i += 1) api.handle(rec, { t: 'ready' });
-  assert.deepEqual(rec.sent.filter((m) => m.t === 'net').map((m) => m.at), [0]);
+  assert.deepEqual(
+    rec.sent.filter((m) => m.t === 'net').map((m) => m.at),
+    [0],
+  );
   assert.equal(rec.sent.filter((m) => m.t === 'state').length, 1);
   assert.equal(rec.sent.filter((m) => m.t === 'result').length, 1);
   state.connection.ping = 20;
@@ -58,7 +93,10 @@ test('net initialization and ready happen once per entry document and later chan
   advance(999);
   assert.equal(rec.sent.filter((m) => m.t === 'net').length, 1);
   advance(1000);
-  assert.deepEqual(rec.sent.filter((m) => m.t === 'net').map((m) => m.rtt), [10, 20]);
+  assert.deepEqual(
+    rec.sent.filter((m) => m.t === 'net').map((m) => m.rtt),
+    [10, 20],
+  );
   api.moveFrame(rec, { appendChild() {} });
   rec.loads = 1;
   api.postNetNow(rec);
@@ -82,8 +120,14 @@ test('initializing a sibling cannot consume another frame pending net or result 
   api.scheduleResult();
   assert.equal(first.sent.filter((m) => m.t === 'result').at(-1).result?.victory, true);
   advance(1000);
-  assert.deepEqual(first.sent.filter((m) => m.t === 'net').map((m) => m.rtt), [10, 91]);
-  assert.deepEqual(second.sent.filter((m) => m.t === 'net').map((m) => m.rtt), [91]);
+  assert.deepEqual(
+    first.sent.filter((m) => m.t === 'net').map((m) => m.rtt),
+    [10, 91],
+  );
+  assert.deepEqual(
+    second.sent.filter((m) => m.t === 'net').map((m) => m.rtt),
+    [91],
+  );
   state.connection.ping = 103;
   api.scheduleNet();
   api.frames.clear();

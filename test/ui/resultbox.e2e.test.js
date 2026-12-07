@@ -34,7 +34,11 @@ describe('settlement result box in the browser', { skip: !ENABLED && 'set SP_E2E
     const puppeteer = (await import('puppeteer-core')).default;
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
     base = `http://127.0.0.1:${srv.port}`;
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--force-device-scale-factor=1'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-sandbox', '--force-device-scale-factor=1'],
+    });
     mkdirSync(OUT, { recursive: true });
   });
   after(async () => {
@@ -47,14 +51,22 @@ describe('settlement result box in the browser', { skip: !ENABLED && 'set SP_E2E
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h });
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
-    page.on('response', (r) => { if (r.status() >= 400) problems.push(`http ${r.status()}: ${r.url()}`); });
+    page.on('requestfailed', (r) => {
+      if (r.failure()?.errorText !== 'net::ERR_ABORTED')
+        problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
+    });
+    page.on('response', (r) => {
+      if (r.status() >= 400) problems.push(`http ${r.status()}: ${r.url()}`);
+    });
     await page.evaluateOnNewDocument(() => {
       globalThis.__rdSeen = 0;
-      new MutationObserver(() => { if (document.querySelector('.rdialog')) globalThis.__rdSeen++; })
-        .observe(document, { subtree: true, childList: true });
+      new MutationObserver(() => {
+        if (document.querySelector('.rdialog')) globalThis.__rdSeen++;
+      }).observe(document, { subtree: true, childList: true });
     });
     // not networkidle0: the box opens when the screen mounts and is gone ~3 s later, art may still be loading then
     await page.goto(`${base}/dev/game-mock.html?render=fallback&${query}`, { waitUntil: 'domcontentloaded' });
@@ -63,35 +75,36 @@ describe('settlement result box in the browser', { skip: !ENABLED && 'set SP_E2E
   }
 
   /** The box as the player sees it: words + where it sits + how it behaves. */
-  const boxState = (page) => page.evaluate(() => {
-    const el = document.querySelector('.rdialog');
-    if (!el) return null;
-    const box = el.querySelector('.rdialog__box');
-    const b = box.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const vh = document.documentElement.clientHeight;
-    return {
-      classes: el.className,
-      title: el.querySelector('.rdialog__title').textContent,
-      sub: el.querySelector('.rdialog__sub')?.textContent ?? '',
-      micro: el.querySelector('.rdialog__micro')?.textContent ?? '',
-      chevrons: el.querySelectorAll('.rdialog__chev').length,
-      ticks: el.querySelectorAll('.rdialog__tick').length,
-      titlePx: parseFloat(getComputedStyle(el.querySelector('.rdialog__title')).fontSize),
-      pointerEvents: getComputedStyle(el).pointerEvents,
-      centerX: Math.round(b.left + b.width / 2 - vw / 2),
-      centerY: Math.round(b.top + b.height / 2 - vh / 2),
-      visible: b.width > 300 && b.height > 90,
-    };
-  });
+  const boxState = (page) =>
+    page.evaluate(() => {
+      const el = document.querySelector('.rdialog');
+      if (!el) return null;
+      const box = el.querySelector('.rdialog__box');
+      const b = box.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const vh = document.documentElement.clientHeight;
+      return {
+        classes: el.className,
+        title: el.querySelector('.rdialog__title').textContent,
+        sub: el.querySelector('.rdialog__sub')?.textContent ?? '',
+        micro: el.querySelector('.rdialog__micro')?.textContent ?? '',
+        chevrons: el.querySelectorAll('.rdialog__chev').length,
+        ticks: el.querySelectorAll('.rdialog__tick').length,
+        titlePx: parseFloat(getComputedStyle(el.querySelector('.rdialog__title')).fontSize),
+        pointerEvents: getComputedStyle(el).pointerEvents,
+        centerX: Math.round(b.left + b.width / 2 - vw / 2),
+        centerY: Math.round(b.top + b.height / 2 - vh / 2),
+        visible: b.width > 300 && b.height > 90,
+      };
+    });
 
-  test('the official dialog: 作战结束 + this player\'s own LP after a 联防 — and none for a player not in the round', async () => {
+  test("the official dialog: 作战结束 + this player's own LP after a 联防 — and none for a player not in the round", async () => {
     const { page, problems } = await open('shot=1&phase=SETTLE&variant=unite');
     await page.waitForSelector('.rdialog', { timeout: 10000 });
     const ok = await boxState(page);
     // the mock's player p1 leaked and the helpers stopped every enemy: nothing got through, nobody was charged
     assert.equal(ok.title, '作战结束', JSON.stringify(ok));
-    assert.equal(ok.sub, '全员无伤！', 'the official line for this player\'s own LP, and nothing else');
+    assert.equal(ok.sub, '全员无伤！', "the official line for this player's own LP, and nothing else");
     assert.match(ok.micro, /BATTLE OVER/);
     assert.ok(ok.classes.includes('rdialog--mint'), `the held tone: ${ok.classes}`);
     assert.equal(ok.chevrons, 2);
@@ -110,7 +123,7 @@ describe('settlement result box in the browser', { skip: !ENABLED && 'set SP_E2E
     await t.page.waitForSelector('.rdialog', { timeout: 10000 });
     const bad = await boxState(t.page);
     assert.equal(bad.title, '作战结束');
-    assert.equal(bad.sub, '生命值减少 −3', 'this player\'s own LP, from the authority');
+    assert.equal(bad.sub, '生命值减少 −3', "this player's own LP, from the authority");
     assert.ok(bad.classes.includes('rdialog--red'), `the loss tone: ${bad.classes}`);
     await sleep(700); // the opening wipe done: the whole plate on the screenshot
     await t.page.screenshot({ path: path.join(OUT, 'resultbox-unite-through.png') });

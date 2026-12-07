@@ -9,23 +9,10 @@
   "app": ">=0.4.0 <0.5.0",
   "api": 2,
   "class": "content",
-  "scope": [
-    "room"
-  ],
-  "permissions": [
-    "data.add",
-    "assets.add"
-  ],
-  "operators": [
-    "data/operator.json"
-  ],
-  "versions": [
-    "act2autochess",
-    "act2autochess@V2_1",
-    "act1autochess",
-    "act1autochess@V1_1",
-    "act3autochess@V3_1"
-  ],
+  "scope": ["room"],
+  "permissions": ["data.add", "assets.add"],
+  "operators": ["data/operator.json"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "requires": {
     "currency-protocol": "^0.1.6"
   },
@@ -39,9 +26,7 @@
           "front": {
             "skel": "assets/spine/hyacine/1409.skel",
             "atlas": "assets/spine/hyacine/1409.atlas",
-            "textures": [
-              "assets/spine/hyacine/1409.png"
-            ]
+            "textures": ["assets/spine/hyacine/1409.png"]
           }
         }
       }
@@ -49,20 +34,10 @@
     "audio": {
       "voice": {
         "char_x_hsr_hyacine_one": {
-          "select": [
-            "voice/cn/fhnp0x3k8zjzmb0ij90bgrl7lpt8q14.mp3",
-            "voice/cn/pbx3er5v8br7yre5dtqml72r0cmvmxq.mp3"
-          ],
-          "place": [
-            "voice/cn/7hekr2gbg8bccbhhrudus2rrmc63erm.mp3"
-          ],
-          "start": [
-            "voice/cn/hjl3fqzcyqt4x9c8261t4q4ta440iuv.mp3",
-            "voice/cn/kkoeitnz3pyh89c7gy45fg7pt4ixwwg.mp3"
-          ],
-          "faceEnemy": [
-            "voice/cn/36h6ukjc875vu0lvmq55l2zplpjwu28.mp3"
-          ],
+          "select": ["voice/cn/fhnp0x3k8zjzmb0ij90bgrl7lpt8q14.mp3", "voice/cn/pbx3er5v8br7yre5dtqml72r0cmvmxq.mp3"],
+          "place": ["voice/cn/7hekr2gbg8bccbhhrudus2rrmc63erm.mp3"],
+          "start": ["voice/cn/hjl3fqzcyqt4x9c8261t4q4ta440iuv.mp3", "voice/cn/kkoeitnz3pyh89c7gy45fg7pt4ixwwg.mp3"],
+          "faceEnemy": ["voice/cn/36h6ukjc875vu0lvmq55l2zplpjwu28.mp3"],
           "attack": [
             "voice/cn/e17yqgna2676cnol0amg4cs0u62e1bp.mp3",
             "voice/cn/0b7u2thvq2mr1fiykn4e1xprkf6ib42.mp3",
@@ -73,33 +48,17 @@
             "voice/cn/grpogdellwa0o0uplj6i6c5sojrqnee.mp3",
             "voice/cn/kjp26gl8d9rzy2bqhb6cucfap9oh0jh.mp3"
           ],
-          "die": [
-            "voice/cn/n8axjqtr5vewqpml1mop4gwba9y6vn2.mp3"
-          ],
-          "resultFour": [
-            "voice/cn/hnba59jf9okwyr6wmdmaxazkc4ap9ym.mp3"
-          ],
-          "resultThree": [
-            "voice/cn/hnba59jf9okwyr6wmdmaxazkc4ap9ym.mp3"
-          ]
+          "die": ["voice/cn/n8axjqtr5vewqpml1mop4gwba9y6vn2.mp3"],
+          "resultFour": ["voice/cn/hnba59jf9okwyr6wmdmaxazkc4ap9ym.mp3"],
+          "resultThree": ["voice/cn/hnba59jf9okwyr6wmdmaxazkc4ap9ym.mp3"]
         }
       },
       "voiceEn": {
         "char_x_hsr_hyacine_one": {
-          "select": [
-            "voice/en/tnzf63bbx3lt5bvakzrk72zfbbevql5.mp3",
-            "voice/en/0kwoo1sllwctb266y399gawazr3vq40.mp3"
-          ],
-          "place": [
-            "voice/en/kn7ef39e2oiyqlm9slht5611f950uz1.mp3"
-          ],
-          "start": [
-            "voice/en/lscfc0iznyel2wma126ohhcvvsbcy4e.mp3",
-            "voice/en/3e9mfwxkzsabo9atz2na31dqmh1fadl.mp3"
-          ],
-          "faceEnemy": [
-            "voice/en/4r8qyner5wvq4mjylewtj5yh9y10pzg.mp3"
-          ],
+          "select": ["voice/en/tnzf63bbx3lt5bvakzrk72zfbbevql5.mp3", "voice/en/0kwoo1sllwctb266y399gawazr3vq40.mp3"],
+          "place": ["voice/en/kn7ef39e2oiyqlm9slht5611f950uz1.mp3"],
+          "start": ["voice/en/lscfc0iznyel2wma126ohhcvvsbcy4e.mp3", "voice/en/3e9mfwxkzsabo9atz2na31dqmh1fadl.mp3"],
+          "faceEnemy": ["voice/en/4r8qyner5wvq4mjylewtj5yh9y10pzg.mp3"],
           "attack": [
             "voice/en/ehwiyv9faj7jrdfhpryemp5td4w7r12.mp3",
             "voice/en/2usy2n10zovx1ob6vvf82udgp9nsjr9.mp3",
@@ -110,33 +69,17 @@
             "voice/en/44f9hma047fivmvauvli1zq4kqoigj9.mp3",
             "voice/en/86stwdxlkvjt8985tvd437bv6z3x715.mp3"
           ],
-          "die": [
-            "voice/en/palys9xwtt20n9crtmyvuwa4nllpsds.mp3"
-          ],
-          "resultFour": [
-            "voice/en/4502c6fuuxwopb09ddrquys70z4a4hf.mp3"
-          ],
-          "resultThree": [
-            "voice/en/4502c6fuuxwopb09ddrquys70z4a4hf.mp3"
-          ]
+          "die": ["voice/en/palys9xwtt20n9crtmyvuwa4nllpsds.mp3"],
+          "resultFour": ["voice/en/4502c6fuuxwopb09ddrquys70z4a4hf.mp3"],
+          "resultThree": ["voice/en/4502c6fuuxwopb09ddrquys70z4a4hf.mp3"]
         }
       },
       "voiceKr": {
         "char_x_hsr_hyacine_one": {
-          "select": [
-            "voice/kr/jroojup7lnxwjtdmkl9kf9gkqov6o9f.mp3",
-            "voice/kr/dcvbrfrhtgyc3t0faw6l8jafbmdgneu.mp3"
-          ],
-          "place": [
-            "voice/kr/96kwqy5n8ha6v6369plehpu49z23111.mp3"
-          ],
-          "start": [
-            "voice/kr/0o4624z4wazp9lmvxg4f30os3n1pmaa.mp3",
-            "voice/kr/f8qemg0r4vczq8byu99ljmkky5vdyii.mp3"
-          ],
-          "faceEnemy": [
-            "voice/kr/mb6ytuf69p1wajmw8ahxfat8imwm9eo.mp3"
-          ],
+          "select": ["voice/kr/jroojup7lnxwjtdmkl9kf9gkqov6o9f.mp3", "voice/kr/dcvbrfrhtgyc3t0faw6l8jafbmdgneu.mp3"],
+          "place": ["voice/kr/96kwqy5n8ha6v6369plehpu49z23111.mp3"],
+          "start": ["voice/kr/0o4624z4wazp9lmvxg4f30os3n1pmaa.mp3", "voice/kr/f8qemg0r4vczq8byu99ljmkky5vdyii.mp3"],
+          "faceEnemy": ["voice/kr/mb6ytuf69p1wajmw8ahxfat8imwm9eo.mp3"],
           "attack": [
             "voice/kr/likq58m4dc2qvtvn7t6rhs916pthrny.mp3",
             "voice/kr/5ekokhualsvdf0gugezce1qo12zbeuo.mp3",
@@ -147,33 +90,17 @@
             "voice/kr/r90n8ag2gq4ei93ig8zhod4m1vfoohp.mp3",
             "voice/kr/sqi39aqqv4zvxaahguao2zd7ndz5kyx.mp3"
           ],
-          "die": [
-            "voice/kr/1c9q2fxgdnv3jamq5l741lhzvtus824.mp3"
-          ],
-          "resultFour": [
-            "voice/kr/sc8xi2egiq44eshz25kr95uurs5kqbx.mp3"
-          ],
-          "resultThree": [
-            "voice/kr/sc8xi2egiq44eshz25kr95uurs5kqbx.mp3"
-          ]
+          "die": ["voice/kr/1c9q2fxgdnv3jamq5l741lhzvtus824.mp3"],
+          "resultFour": ["voice/kr/sc8xi2egiq44eshz25kr95uurs5kqbx.mp3"],
+          "resultThree": ["voice/kr/sc8xi2egiq44eshz25kr95uurs5kqbx.mp3"]
         }
       },
       "voiceJp": {
         "char_x_hsr_hyacine_one": {
-          "select": [
-            "voice/jp/lrb5oabuhhkxqcnz833nogkhygz1zwc.mp3",
-            "voice/jp/4tdxr7hf4lief9ovpra8uo4fesex2ud.mp3"
-          ],
-          "place": [
-            "voice/jp/4e0n29mchkngo91ybw5ngfey03f0ga6.mp3"
-          ],
-          "start": [
-            "voice/jp/sl7yogzrcox10y6wztw0g3aqzgjkzv4.mp3",
-            "voice/jp/k1zgo3tjb399ps8pg7fzvungpk3z8or.mp3"
-          ],
-          "faceEnemy": [
-            "voice/jp/l0up4z3a09u5e095stowenhnskashbn.mp3"
-          ],
+          "select": ["voice/jp/lrb5oabuhhkxqcnz833nogkhygz1zwc.mp3", "voice/jp/4tdxr7hf4lief9ovpra8uo4fesex2ud.mp3"],
+          "place": ["voice/jp/4e0n29mchkngo91ybw5ngfey03f0ga6.mp3"],
+          "start": ["voice/jp/sl7yogzrcox10y6wztw0g3aqzgjkzv4.mp3", "voice/jp/k1zgo3tjb399ps8pg7fzvungpk3z8or.mp3"],
+          "faceEnemy": ["voice/jp/l0up4z3a09u5e095stowenhnskashbn.mp3"],
           "attack": [
             "voice/jp/q95ctpnmlivb1b9mx54cytkbws8y5jp.mp3",
             "voice/jp/piq2ytia1locyaf13apomg3rcyqitd1.mp3",
@@ -184,15 +111,9 @@
             "voice/jp/ki4b5f4sbhtflvyjzc0w4qste3ssmjz.mp3",
             "voice/jp/qo0oaxeluh90ipb7ix2rn14isqm3yjp.mp3"
           ],
-          "die": [
-            "voice/jp/iujaovq0soi1bw8sus1z86jgt3jegx2.mp3"
-          ],
-          "resultFour": [
-            "voice/jp/i04m24zku44rcooya3nfk4rady4xyye.mp3"
-          ],
-          "resultThree": [
-            "voice/jp/i04m24zku44rcooya3nfk4rady4xyye.mp3"
-          ]
+          "die": ["voice/jp/iujaovq0soi1bw8sus1z86jgt3jegx2.mp3"],
+          "resultFour": ["voice/jp/i04m24zku44rcooya3nfk4rady4xyye.mp3"],
+          "resultThree": ["voice/jp/i04m24zku44rcooya3nfk4rady4xyye.mp3"]
         }
       }
     },
@@ -202,9 +123,7 @@
         "spine": {
           "skel": "assets/spine/ica/ica.skel",
           "atlas": "assets/spine/ica/ica.atlas",
-          "textures": [
-            "assets/spine/ica/ica.png"
-          ]
+          "textures": ["assets/spine/ica/ica.png"]
         }
       }
     }
@@ -212,7 +131,5 @@
   "i18n": {
     "en": "i18n/en.json"
   },
-  "data": [
-    "data/token.json"
-  ]
+  "data": ["data/token.json"]
 }

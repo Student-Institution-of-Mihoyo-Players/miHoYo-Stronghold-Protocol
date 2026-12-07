@@ -7,17 +7,38 @@ import assert from 'node:assert/strict';
 import { diffState, applyStatePatch, StateReceiver } from '../shared/stateDelta.js';
 import { prepareStateFrame, negotiateStateDelta, resetStateDelta } from '../server/stateTransport.js';
 
-const makeView = (extra = {}) => ({ t: 'm.private', playerId: 'p1', funds: 10,
-  board: [{ uid: 1, row: 2, col: 3, items: [] }], padding: 'unchanged'.repeat(300), ...extra });
+const makeView = (extra = {}) => ({
+  t: 'm.private',
+  playerId: 'p1',
+  funds: 10,
+  board: [{ uid: 1, row: 2, col: 3, items: [] }],
+  padding: 'unchanged'.repeat(300),
+  ...extra,
+});
 
 test('JSON exactness: object deletes/adds, nulls, array length/type changes, nested player/board fields', () => {
-  const before = { t: 'm.public', removed: 2, nullable: { x: 1 }, players: [{ hp: 12, board: [null, { col: 4 }] }], empty: [] };
-  const after = { t: 'm.public', added: false, nullable: null, players: [{ hp: 8, board: [null, { col: 5, dir: 'UP' }] }], empty: [1] };
+  const before = {
+    t: 'm.public',
+    removed: 2,
+    nullable: { x: 1 },
+    players: [{ hp: 12, board: [null, { col: 4 }] }],
+    empty: [],
+  };
+  const after = {
+    t: 'm.public',
+    added: false,
+    nullable: null,
+    players: [{ hp: 8, board: [null, { col: 5, dir: 'UP' }] }],
+    empty: [1],
+  };
   const saved = structuredClone(before);
   assert.deepEqual(applyStatePatch(before, diffState(before, after)), after);
   assert.deepEqual(before, saved);
   let seed = 17;
-  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed; };
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed;
+  };
   const value = (depth) => {
     const n = random();
     if (!depth) return [null, true, false, n, String(n)][n % 5];
@@ -26,7 +47,8 @@ test('JSON exactness: object deletes/adds, nulls, array length/type changes, nes
     return value(0);
   };
   for (let i = 0; i < 500; i++) {
-    const a = { t: 'm.private', data: value(4) }, b = { t: 'm.private', data: value(4) };
+    const a = { t: 'm.private', data: value(4) },
+      b = { t: 'm.private', data: value(4) };
     assert.deepEqual(applyStatePatch(a, diffState(a, b)), b);
   }
 });
@@ -34,19 +56,36 @@ test('JSON exactness: object deletes/adds, nulls, array length/type changes, nes
 test('unsafe/malformed patches are rejected atomically; previous views and prototypes stay intact', () => {
   const base = makeView();
   for (const op of [
-    [['__proto__', 'polluted'], true], [['constructor', 'prototype', 'polluted'], true],
-    [['board', -1], null], [['board', '0'], null], [['board', 0]], [['absent', 'x'], 1],
-    [['t'], 'm.public'], [[], null], [['funds'], 1, 2],
+    [['__proto__', 'polluted'], true],
+    [['constructor', 'prototype', 'polluted'], true],
+    [['board', -1], null],
+    [['board', '0'], null],
+    [['board', 0]],
+    [['absent', 'x'], 1],
+    [['t'], 'm.public'],
+    [[], null],
+    [['funds'], 1, 2],
   ]) {
     assert.throws(() => applyStatePatch(base, [[['funds'], 0], op]));
     assert.equal(base.funds, 10);
     assert.equal({}.polluted, undefined);
   }
   assert.equal(diffState({}, JSON.parse('{"__proto__":{"x":1}}')), null);
-  assert.equal(diffState({ t: 'm.private' }, {
-    t: 'm.private', ...Object.fromEntries(Array.from({ length: 4097 }, (_, i) => ['k' + i, i])),
-  }), null, 'bounded op count falls back to full');
-  const deep = (leaf) => { for (let i = 0; i < 70; i++) leaf = { value: leaf }; return { t: 'm.private', nested: leaf }; };
+  assert.equal(
+    diffState(
+      { t: 'm.private' },
+      {
+        t: 'm.private',
+        ...Object.fromEntries(Array.from({ length: 4097 }, (_, i) => ['k' + i, i])),
+      },
+    ),
+    null,
+    'bounded op count falls back to full',
+  );
+  const deep = (leaf) => {
+    for (let i = 0; i < 70; i++) leaf = { value: leaf };
+    return { t: 'm.private', nested: leaf };
+  };
   assert.equal(diffState(deep(1), deep(2)), null, 'bounded path depth falls back to full');
 });
 
@@ -90,13 +129,22 @@ test('a state frame older than the channel baseline is dropped, never applied as
   const older = receiver.receive({ kind: 'm.public', seq: 4, full: stale });
   assert.equal(older.message, null, 'an older full frame is not a baseline');
   assert.equal(older.resync, true, 'and it blocks the channel like any other gap');
-  assert.equal(receiver.receive({ kind: 'm.public', seq: 10, base: 9, patch: [] }).message, null,
-    'the channel waits for a full frame instead of applying deltas to a mixed baseline');
+  assert.equal(
+    receiver.receive({ kind: 'm.public', seq: 10, base: 9, patch: [] }).message,
+    null,
+    'the channel waits for a full frame instead of applying deltas to a mixed baseline',
+  );
   const recovered = { t: 'm.public', round: 4 };
-  assert.equal(receiver.receive({ kind: 'm.public', seq: 11, full: recovered }).message, recovered,
-    'a full frame ahead of the baseline puts it back in service');
+  assert.equal(
+    receiver.receive({ kind: 'm.public', seq: 11, full: recovered }).message,
+    recovered,
+    'a full frame ahead of the baseline puts it back in service',
+  );
   const next = { t: 'm.public', round: 5 };
-  assert.deepEqual(receiver.receive({ kind: 'm.public', seq: 12, base: 11, patch: diffState(recovered, next) }).message, next);
+  assert.deepEqual(
+    receiver.receive({ kind: 'm.public', seq: 12, base: 11, patch: diffState(recovered, next) }).message,
+    next,
+  );
   // the same number is a duplicate, and never re-emitted
   assert.equal(receiver.receive({ kind: 'm.public', seq: 12, full: next }).message, null);
 });
@@ -121,13 +169,13 @@ test('a repeated hello keeps the baseline, and a reset never rewinds the sequenc
   const first = prepareStateFrame(ws, msg, JSON.stringify(msg));
   first.commit();
 
-  negotiateStateDelta(ws, 1);                       // a repeated hello on the same connection
+  negotiateStateDelta(ws, 1); // a repeated hello on the same connection
   msg.players[0].hp = 2;
   const second = prepareStateFrame(ws, msg, JSON.stringify(msg));
   assert.equal(wire(second.data).base, wire(first.data).seq, 'the baseline survived the repeated hello');
   second.commit();
 
-  resetStateDelta(ws);                              // a new negotiation, or a client asking for a resync
+  resetStateDelta(ws); // a new negotiation, or a client asking for a resync
   msg.players[0].hp = 3;
   const third = prepareStateFrame(ws, msg, JSON.stringify(msg));
   assert.ok('full' in wire(third.data), 'after a reset the client gets a full frame');
@@ -143,23 +191,38 @@ test('the browser decoder applies deltas, asks for one resync after a gap, and r
   assert.deepEqual(applied.message, next);
   assert.equal(applied.resync, false);
   const after = { ...next, funds: 12 };
-  assert.deepEqual(receiver.receive({ kind: 'm.private', seq: 3, base: 2, patch: diffState(next, after) }).message, after);
-  assert.equal(receiver.receive({ kind: 'm.private', seq: 3, base: 2, patch: diffState(next, after) }).message, null,
-    'the same frame twice is never emitted twice');
+  assert.deepEqual(
+    receiver.receive({ kind: 'm.private', seq: 3, base: 2, patch: diffState(next, after) }).message,
+    after,
+  );
+  assert.equal(
+    receiver.receive({ kind: 'm.private', seq: 3, base: 2, patch: diffState(next, after) }).message,
+    null,
+    'the same frame twice is never emitted twice',
+  );
 
   // a lost frame: the next delta cannot be applied, so the channel waits for a full frame
   const lost = receiver.receive({ kind: 'm.private', seq: 6, base: 5, patch: [] });
   assert.equal(lost.message, null);
   assert.equal(lost.resync, true, 'the gap asks for a resync');
-  assert.equal(receiver.receive({ kind: 'm.public', seq: 9, base: 8, patch: [] }).resync, false,
-    'one resync request covers every channel');
-  assert.equal(receiver.receive({ kind: 'm.private', seq: 7, base: 6, patch: [] }).resync, false,
-    'and further deltas do not ask again while the channel is blocked');
+  assert.equal(
+    receiver.receive({ kind: 'm.public', seq: 9, base: 8, patch: [] }).resync,
+    false,
+    'one resync request covers every channel',
+  );
+  assert.equal(
+    receiver.receive({ kind: 'm.private', seq: 7, base: 6, patch: [] }).resync,
+    false,
+    'and further deltas do not ask again while the channel is blocked',
+  );
 
   const resumed = receiver.receive({ kind: 'm.private', seq: 8, full: after });
   assert.equal(resumed.message, after, 'the full frame puts the channel back in service');
   const later = { ...after, funds: 13 };
-  assert.deepEqual(receiver.receive({ kind: 'm.private', seq: 9, base: 8, patch: diffState(after, later) }).message, later);
+  assert.deepEqual(
+    receiver.receive({ kind: 'm.private', seq: 9, base: 8, patch: diffState(after, later) }).message,
+    later,
+  );
 });
 
 test('a connection that did not negotiate keeps the frames it gets today', () => {
@@ -167,14 +230,20 @@ test('a connection that did not negotiate keeps the frames it gets today', () =>
   const encoded = JSON.stringify({ t: 'm.private', funds: 1 });
   const plain = prepareStateFrame(ws, { t: 'm.private' }, encoded);
   assert.equal(plain.data, encoded, 'the encoded message goes out untouched');
-  plain.commit();                                   // a no-op: nothing was baselined
+  plain.commit(); // a no-op: nothing was baselined
 
-  negotiateStateDelta(ws, 2);                       // a version this server does not speak
+  negotiateStateDelta(ws, 2); // a version this server does not speak
   assert.equal(prepareStateFrame(ws, { t: 'm.private' }, encoded).data, encoded);
 
   const receiver = new StateReceiver();
-  assert.deepEqual(receiver.receive({ t: 'm.private', funds: 1 }), { message: null, resync: false },
-    'a message without a kind/seq is not a state frame');
-  assert.deepEqual(receiver.receive({ kind: 'm.private' }), { message: null, resync: true },
-    'a state frame that cannot be used blocks the channel and asks for a full one');
+  assert.deepEqual(
+    receiver.receive({ t: 'm.private', funds: 1 }),
+    { message: null, resync: false },
+    'a message without a kind/seq is not a state frame',
+  );
+  assert.deepEqual(
+    receiver.receive({ kind: 'm.private' }),
+    { message: null, resync: true },
+    'a state frame that cannot be used blocks the channel and asks for a full one',
+  );
 });

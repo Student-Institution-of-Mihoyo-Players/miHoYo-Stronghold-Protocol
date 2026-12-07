@@ -59,7 +59,9 @@ export function loadMediaPrefs(raw = loadPref(PREF, null)) {
   const o = raw && typeof raw === 'object' ? raw : {};
   const dim = Number(o.dim);
   return {
-    backdrop: o.backdrop === true, music: o.music === true, dim: Number.isFinite(dim) ? Math.min(0.8, Math.max(0, dim)) : 0.35,
+    backdrop: o.backdrop === true,
+    music: o.music === true,
+    dim: Number.isFinite(dim) ? Math.min(0.8, Math.max(0, dim)) : 0.35,
     scene: SCENE_IDS.includes(o.scene) ? o.scene : 'official',
   };
 }
@@ -81,10 +83,15 @@ export function classifyFile(file, slot) {
     else if (VIDEO_TYPES.test(type) || (!type && VIDEO_EXT.test(name))) kind = 'video';
     if (!kind) return { ok: false, reason: t('请选择 PNG、JPG、WebP、GIF、AVIF 图片或 MP4、WebM 视频') };
   } else {
-    if (type.startsWith('audio/') || ((!type || type === 'video/webm' || type === 'application/ogg') && MUSIC_EXT.test(name))) kind = 'music';
+    if (
+      type.startsWith('audio/') ||
+      ((!type || type === 'video/webm' || type === 'application/ogg') && MUSIC_EXT.test(name))
+    )
+      kind = 'music';
     if (!kind) return { ok: false, reason: t('请选择 MP3、M4A、OGG、WAV 等音频文件') };
   }
-  if (file.size > MEDIA_LIMITS[kind]) return { ok: false, reason: t('文件不能超过 {n} MB', { n: MEDIA_LIMITS[kind] / MB }) };
+  if (file.size > MEDIA_LIMITS[kind])
+    return { ok: false, reason: t('文件不能超过 {n} MB', { n: MEDIA_LIMITS[kind] / MB }) };
   return { ok: true, kind };
 }
 
@@ -101,7 +108,8 @@ export function isAnimatedImage(b) {
   if (str(0, 3) === 'GIF') return true;
   if (b[0] === 0x89 && str(1, 3) === 'PNG') {
     let o = 8;
-    while (o + 8 <= b.length) { // loop-cap: one pass per PNG chunk header within the sniffed bytes (each pass moves ≥ 12 bytes)
+    while (o + 8 <= b.length) {
+      // loop-cap: one pass per PNG chunk header within the sniffed bytes (each pass moves ≥ 12 bytes)
       const type = str(o + 4, 4);
       if (type === 'acTL') return true;
       if (type === 'IDAT' || type === 'IEND') return false;
@@ -109,7 +117,8 @@ export function isAnimatedImage(b) {
     }
     return false;
   }
-  if (str(0, 4) === 'RIFF' && str(8, 4) === 'WEBP') return str(12, 4) === 'VP8X' && b.length > 20 && (b[20] & 0x02) !== 0;
+  if (str(0, 4) === 'RIFF' && str(8, 4) === 'WEBP')
+    return str(12, 4) === 'VP8X' && b.length > 20 && (b[20] & 0x02) !== 0;
   if (str(4, 4) === 'ftyp') {
     const end = Math.min(u32(0), b.length);
     for (let o = 8; o + 4 <= end; o += 4) if (o !== 12 && str(o, 4) === 'avis') return true; // brands; 12 is the minor version
@@ -129,7 +138,9 @@ export const videoTooLarge = (w, h) => w * h > MAX_VIDEO.pixels || Math.max(w, h
 /** A promise that rejects with `msg` (an Error marked `timeout`) after `ms`. */
 function withTimeout(p, ms, msg) {
   let timer;
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(msg), { timeout: true })), ms); });
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(msg), { timeout: true })), ms);
+  });
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
@@ -140,28 +151,46 @@ function db() {
   if (!globalThis.indexedDB) return Promise.reject(new Error('no IndexedDB'));
   if (dbOpen) return dbOpen;
   let late = false;
-  const open = withTimeout(new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(TABLE);
-    req.onsuccess = () => {
-      const d = req.result;
-      if (late) { d.close(); return; } // it answered after the timeout: the next try opens it again
-      d.onversionchange = () => { d.close(); dbOpen = null; };
-      resolve(d);
-    };
-    req.onerror = () => reject(req.error || new Error('IndexedDB'));
-  }), TIMEOUTS.open, 'IndexedDB open timed out');
-  dbOpen = open.catch((err) => { late = true; dbOpen = null; throw err; });
+  const open = withTimeout(
+    new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(TABLE);
+      req.onsuccess = () => {
+        const d = req.result;
+        if (late) {
+          d.close();
+          return;
+        } // it answered after the timeout: the next try opens it again
+        d.onversionchange = () => {
+          d.close();
+          dbOpen = null;
+        };
+        resolve(d);
+      };
+      req.onerror = () => reject(req.error || new Error('IndexedDB'));
+    }),
+    TIMEOUTS.open,
+    'IndexedDB open timed out',
+  );
+  dbOpen = open.catch((err) => {
+    late = true;
+    dbOpen = null;
+    throw err;
+  });
   return dbOpen;
 }
 async function idb(mode, fn) {
   const d = await db();
-  return withTimeout(new Promise((resolve, reject) => {
-    const tx = d.transaction(TABLE, mode);
-    const req = fn(tx.objectStore(TABLE));
-    tx.oncomplete = () => resolve(req?.result);
-    tx.onerror = tx.onabort = () => reject(tx.error || req?.error || new Error('IndexedDB'));
-  }), TIMEOUTS.write, 'IndexedDB timed out');
+  return withTimeout(
+    new Promise((resolve, reject) => {
+      const tx = d.transaction(TABLE, mode);
+      const req = fn(tx.objectStore(TABLE));
+      tx.oncomplete = () => resolve(req?.result);
+      tx.onerror = tx.onabort = () => reject(tx.error || req?.error || new Error('IndexedDB'));
+    }),
+    TIMEOUTS.write,
+    'IndexedDB timed out',
+  );
 }
 const readRecord = (slot) => idb('readonly', (s) => s.get(slot));
 const writeRecord = (slot, rec) => idb('readwrite', (s) => (rec ? s.put(rec, slot) : s.delete(slot)));
@@ -169,7 +198,8 @@ const writeRecord = (slot, rec) => idb('readwrite', (s) => (rec ? s.put(rec, slo
 export function storageError(err) {
   const name = String(err?.name || '');
   return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED'
-    ? t('浏览器存储空间不足，未能保存') : t('浏览器存储不可用，未能保存');
+    ? t('浏览器存储空间不足，未能保存')
+    : t('浏览器存储不可用，未能保存');
 }
 
 // ---- state ------------------------------------------------------------------------------------------------------------
@@ -190,12 +220,24 @@ const savePrefs = (patch) => {
 /** The own track to the audio manager (or none); `decoded`: the file's check already decoded it (no second decode). */
 const syncMusic = (decoded = null) => {
   const { prefs, music } = mediaStore.get();
-  audio.setLobbyTrack(prefs.music && music && musicBlob ? { id: music.id, read: () => musicBlob.arrayBuffer(), decoded } : null);
+  audio.setLobbyTrack(
+    prefs.music && music && musicBlob ? { id: music.id, read: () => musicBlob.arrayBuffer(), decoded } : null,
+  );
 };
 function showBackdrop(rec) {
   const old = mediaStore.get().backdrop;
   if (old?.url) URL.revokeObjectURL(old.url);
-  mediaStore.set({ backdrop: rec ? { kind: rec.kind, name: rec.name, size: rec.blob.size, url: URL.createObjectURL(rec.blob), animated: rec.animated === true } : null });
+  mediaStore.set({
+    backdrop: rec
+      ? {
+          kind: rec.kind,
+          name: rec.name,
+          size: rec.blob.size,
+          url: URL.createObjectURL(rec.blob),
+          animated: rec.animated === true,
+        }
+      : null,
+  });
 }
 function keepMusic(rec, decoded = null) {
   musicBlob = rec ? rec.blob : null;
@@ -211,9 +253,16 @@ export function loadSavedMedia() {
   loading = (async () => {
     try {
       const [bg, music] = await Promise.all([readRecord('backdrop'), readRecord('music')]);
-      if (rev.backdrop === revision.backdrop && bg?.blob instanceof Blob && (bg.kind === 'image' || bg.kind === 'video')) showBackdrop(bg);
+      if (
+        rev.backdrop === revision.backdrop &&
+        bg?.blob instanceof Blob &&
+        (bg.kind === 'image' || bg.kind === 'video')
+      )
+        showBackdrop(bg);
       if (rev.music === revision.music && music?.blob instanceof Blob) keepMusic(music);
-    } catch { loading = null; /* no storage: the official backdrop and music */ }
+    } catch {
+      loading = null; /* no storage: the official backdrop and music */
+    }
   })();
   return loading;
 }
@@ -242,11 +291,25 @@ function probeBackdrop(file, kind) {
   const url = URL.createObjectURL(file);
   const el = kind === 'image' ? new Image() : document.createElement('video');
   const done = new Promise((resolve, reject) => {
-    const fail = () => reject(new Error(kind === 'image' ? t('这台浏览器无法显示这张图片') : t('这台浏览器无法播放这个视频，请换成 H.264 MP4 或 WebM')));
-    if (kind === 'image') { el.onload = () => (el.naturalWidth > 0 ? resolve({ w: el.naturalWidth, h: el.naturalHeight }) : fail()); el.onerror = fail; } else {
-      el.muted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'metadata';
+    const fail = () =>
+      reject(
+        new Error(
+          kind === 'image'
+            ? t('这台浏览器无法显示这张图片')
+            : t('这台浏览器无法播放这个视频，请换成 H.264 MP4 或 WebM'),
+        ),
+      );
+    if (kind === 'image') {
+      el.onload = () => (el.naturalWidth > 0 ? resolve({ w: el.naturalWidth, h: el.naturalHeight }) : fail());
+      el.onerror = fail;
+    } else {
+      el.muted = true;
+      el.playsInline = true;
+      el.setAttribute('playsinline', '');
+      el.preload = 'metadata';
       el.onloadedmetadata = () => {
-        const w = el.videoWidth, h = el.videoHeight;
+        const w = el.videoWidth,
+          h = el.videoHeight;
         if (!(w > 0 && h > 0)) fail();
         else if (videoTooLarge(w, h)) reject(new Error(t('请使用最高 1080p 的视频')));
         else resolve({ w, h });
@@ -275,14 +338,17 @@ async function shrinkPicture(file, size) {
       im.onerror = () => reject(new Error(t('这台浏览器无法显示这张图片')));
       im.src = url;
     });
-    c.width = w; c.height = h;
+    c.width = w;
+    c.height = h;
     const g = c.getContext('2d');
     if (!g) throw new Error(t('这台浏览器无法显示这张图片'));
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, 0, 0, w, h);
     const jpeg = String(file.type).toLowerCase() === 'image/jpeg' || (!file.type && /\.jpe?g$/i.test(file.name || ''));
     // WebP keeps transparency; a browser that cannot write it answers PNG (the default), which keeps it too
-    const blob = await new Promise((resolve) => c.toBlob(resolve, jpeg ? 'image/jpeg' : 'image/webp', jpeg ? 0.9 : 0.92));
+    const blob = await new Promise((resolve) =>
+      c.toBlob(resolve, jpeg ? 'image/jpeg' : 'image/webp', jpeg ? 0.9 : 0.92),
+    );
     if (!blob) throw new Error(t('这台浏览器无法显示这张图片'));
     return blob;
   } finally {
@@ -296,17 +362,24 @@ function musicLength(file) {
   if (!globalThis.document) return Promise.resolve(null);
   const url = URL.createObjectURL(file);
   const el = document.createElement('audio');
-  return withTimeout(new Promise((resolve) => {
-    el.onloadedmetadata = () => resolve(Number.isFinite(el.duration) && el.duration > 0 ? el.duration : null);
-    el.onerror = () => resolve(null);
-    el.muted = true; el.preload = 'metadata';
-    el.src = url;
-  }), TIMEOUTS.length, '').catch(() => null).finally(() => {
-    el.onloadedmetadata = el.onerror = null;
-    el.removeAttribute('src');
-    el.load();
-    URL.revokeObjectURL(url);
-  });
+  return withTimeout(
+    new Promise((resolve) => {
+      el.onloadedmetadata = () => resolve(Number.isFinite(el.duration) && el.duration > 0 ? el.duration : null);
+      el.onerror = () => resolve(null);
+      el.muted = true;
+      el.preload = 'metadata';
+      el.src = url;
+    }),
+    TIMEOUTS.length,
+    '',
+  )
+    .catch(() => null)
+    .finally(() => {
+      el.onloadedmetadata = el.onerror = null;
+      el.removeAttribute('src');
+      el.load();
+      URL.revokeObjectURL(url);
+    });
 }
 
 /**
@@ -324,14 +397,18 @@ async function probeMusic(file) {
   const Ctx = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
   if (!live && !Ctx) return null;
   const decode = async () => {
-    const ab = await file.arrayBuffer().catch(() => { throw new Error(t('未能读取这个文件')); });
+    const ab = await file.arrayBuffer().catch(() => {
+      throw new Error(t('未能读取这个文件'));
+    });
     if (live) return audio.decodeBytes(ab);
     const ctx = new Ctx(1, 1, 44100);
     return new Promise((resolve) => {
       try {
         const r = ctx.decodeAudioData(ab, resolve, () => resolve(null));
         if (r && typeof r.then === 'function') r.then(resolve, () => resolve(null));
-      } catch { resolve(null); }
+      } catch {
+        resolve(null);
+      }
     });
   };
   const buf = await withTimeout(decode(), TIMEOUTS.music, t('读取文件超时，请换一个文件'));
@@ -348,7 +425,10 @@ async function probeMusic(file) {
 export async function chooseMedia(slot, file) {
   if (mediaStore.get().busy) return false;
   const c = classifyFile(file, slot);
-  if (!c.ok) { toast(c.reason, 'warn'); return false; }
+  if (!c.ok) {
+    toast(c.reason, 'warn');
+    return false;
+  }
   mediaStore.set({ busy: slot });
   try {
     let blob = file;
@@ -364,25 +444,46 @@ export async function chooseMedia(slot, file) {
         }
       }
     } else decoded = await probeMusic(file);
-    const rec = { blob, name: String(file.name || '').slice(0, 120), kind: c.kind, savedAt: Date.now(), ...(animated ? { animated: true } : {}) };
-    try { await writeRecord(slot, rec); } catch (err) { throw new Error(storageError(err), { cause: err }); }
+    const rec = {
+      blob,
+      name: String(file.name || '').slice(0, 120),
+      kind: c.kind,
+      savedAt: Date.now(),
+      ...(animated ? { animated: true } : {}),
+    };
+    try {
+      await writeRecord(slot, rec);
+    } catch (err) {
+      throw new Error(storageError(err), { cause: err });
+    }
     revision[slot]++;
-    if (slot === 'backdrop') { showBackdrop(rec); savePrefs({ backdrop: true }); } else { savePrefs({ music: true }); keepMusic(rec, decoded); }
+    if (slot === 'backdrop') {
+      showBackdrop(rec);
+      savePrefs({ backdrop: true });
+    } else {
+      savePrefs({ music: true });
+      keepMusic(rec, decoded);
+    }
     return true;
   } catch (err) {
     toast(err?.message || t('未能读取这个文件'), 'warn');
     return false;
-  } finally { mediaStore.set({ busy: null }); }
+  } finally {
+    mediaStore.set({ busy: null });
+  }
 }
 
 /** Delete the player's file of a slot (back to the official one). */
 export async function removeMedia(slot) {
-  try { await writeRecord(slot, null); } catch (err) {
+  try {
+    await writeRecord(slot, null);
+  } catch (err) {
     toast(storageError(err), 'warn');
     return;
   }
   revision[slot]++;
-  if (slot === 'backdrop') showBackdrop(null); else keepMusic(null);
+  if (slot === 'backdrop') showBackdrop(null);
+  else keepMusic(null);
   savePrefs({ [slot]: false });
 }
 
@@ -410,12 +511,19 @@ function StillPicture({ url, onError }) {
     img.onload = () => {
       const c = ref.current;
       if (dead || !c) return;
-      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
       c.getContext('2d')?.drawImage(img, 0, 0);
     };
-    img.onerror = () => { if (!dead) onError(); };
+    img.onerror = () => {
+      if (!dead) onError();
+    };
     img.src = url;
-    return () => { dead = true; img.onload = img.onerror = null; img.removeAttribute('src'); };
+    return () => {
+      dead = true;
+      img.onload = img.onerror = null;
+      img.removeAttribute('src');
+    };
   }, [url]);
   return html`<canvas ref=${ref}></canvas>`;
 }
@@ -435,18 +543,27 @@ export function OwnBackdrop() {
     const v = ref.current;
     if (!v || bg?.kind !== 'video') return;
     const p = v.play?.();
-    if (still) p?.then?.(() => v.pause(), () => {});
+    if (still)
+      p?.then?.(
+        () => v.pause(),
+        () => {},
+      );
     else p?.catch?.(() => {});
   }, [bg?.url, on]);
   if (!on) return null;
-  const broken = () => { setMediaOn('backdrop', false); toast(t('自定义大厅背景无法显示，已换回默认背景'), 'warn'); };
+  const broken = () => {
+    setMediaOn('backdrop', false);
+    toast(t('自定义大厅背景无法显示，已换回默认背景'), 'warn');
+  };
   return html`<div class=${`hub-bg__own hub-bg__own--${bg.kind}`} style=${`--own-dim:${s.prefs.dim}`} data-testid="own-backdrop">
-    ${bg.kind === 'image'
-      ? (still && bg.animated
-        ? html`<${StillPicture} url=${bg.url} onError=${broken} />`
-        : html`<img src=${bg.url} alt="" draggable=${false} onError=${broken} />`)
-      : html`<video ref=${ref} src=${bg.url} muted=${true} loop=${true} playsinline=${true} autoplay=${!still} preload="auto"
-          disablepictureinpicture=${true} onError=${broken}></video>`}
+    ${
+      bg.kind === 'image'
+        ? still && bg.animated
+          ? html`<${StillPicture} url=${bg.url} onError=${broken} />`
+          : html`<img src=${bg.url} alt="" draggable=${false} onError=${broken} />`
+        : html`<video ref=${ref} src=${bg.url} muted=${true} loop=${true} playsinline=${true} autoplay=${!still} preload="auto"
+          disablepictureinpicture=${true} onError=${broken}></video>`
+    }
   </div>`;
 }
 
@@ -465,11 +582,13 @@ function SceneRow({ scene }) {
   return html`<section class="lmedia__part" data-slot="scene">
     <header class="lmedia__head"><b>${t('大厅场景')}</b><${MicroLabel}>SCENE<//></header>
     <div class="bgset__themes" role="radiogroup" aria-label=${t('大厅场景')}>
-      ${HUB_SCENES.map((x) => html`<button key=${x.id} type="button" role="radio" aria-checked=${scene === x.id ? 'true' : 'false'}
+      ${HUB_SCENES.map(
+        (x) => html`<button key=${x.id} type="button" role="radio" aria-checked=${scene === x.id ? 'true' : 'false'}
           class=${`bgset__theme${scene === x.id ? ' is-selected' : ''}`} data-scene=${x.id} onClick=${() => setScene(x.id)}>
         <${SceneSwatch} theme=${x.id} />
         <span class="bgset__name">${t(x.name)}</span><span class="bgset__en">${x.en}</span>
-      </button>`)}
+      </button>`,
+      )}
     </div>
   </section>`;
 }
@@ -487,10 +606,18 @@ function MediaRow({ slot, title, micro, file, on, busy, accept, chooseText, offi
     </div>
     <div class="lmedia__btns">
       <input ref=${input} type="file" hidden accept=${accept} data-testid=${`media-${slot}-file`}
-        onChange=${(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) chooseMedia(slot, f); }} />
+        onChange=${(e) => {
+          const f = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (f) chooseMedia(slot, f);
+        }} />
       <${Button} size="sm" icon="plus" loading=${busy === slot} disabled=${!!busy && busy !== slot} onClick=${() => input.current?.click()}>${chooseText}<//>
-      ${file ? html`<button type="button" class=${`set-toggle${on ? ' is-on' : ''}`} role="switch" aria-checked=${on ? 'true' : 'false'}
-          data-testid=${`media-${slot}-on`} onClick=${() => setMediaOn(slot, !on)}><i></i><span>${on ? tc('toggle', '开启') : tc('toggle', '关闭')}</span></button>` : null}
+      ${
+        file
+          ? html`<button type="button" class=${`set-toggle${on ? ' is-on' : ''}`} role="switch" aria-checked=${on ? 'true' : 'false'}
+          data-testid=${`media-${slot}-on`} onClick=${() => setMediaOn(slot, !on)}><i></i><span>${on ? tc('toggle', '开启') : tc('toggle', '关闭')}</span></button>`
+          : null
+      }
       ${file ? html`<${Button} size="sm" variant="ghost" icon="close" data-testid=${`media-${slot}-remove`} onClick=${() => removeMedia(slot)}>${t('删除')}<//>` : null}
     </div>
   </section>`;
@@ -499,19 +626,25 @@ function MediaRow({ slot, title, micro, file, on, busy, accept, chooseText, offi
 /** The 大厅背景与音乐 dialog: the own backdrop (picture / video, 暗度) and the own music. */
 export function LobbyMediaDialog({ onClose }) {
   const s = useStore((x) => x, undefined, mediaStore);
-  useEffect(() => { loadSavedMedia(); }, []);
+  useEffect(() => {
+    loadSavedMedia();
+  }, []);
   const dim = Math.round(s.prefs.dim * 100);
   return html`<${Modal} open=${true} class="lmedia" micro="LOBBY BACKDROP & MUSIC" title=${t('大厅背景与音乐')} width="min(8.6rem, 96vw)"
       onClose=${onClose} actions=${html`<${Button} variant="ghost" onClick=${onClose} data-autofocus="">${t('完成')}<//>`}>
     <${SceneRow} scene=${s.prefs.scene} />
     <${MediaRow} slot="backdrop" title=${t('大厅背景')} micro="BACKDROP" file=${s.backdrop} on=${s.prefs.backdrop} busy=${s.busy}
       accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" chooseText=${t('选择图片或视频')} officialText=${t('默认背景')} />
-    ${s.backdrop && s.prefs.backdrop ? html`<label class="set-row lmedia__dim">
+    ${
+      s.backdrop && s.prefs.backdrop
+        ? html`<label class="set-row lmedia__dim">
       <span class="set-row__label">${t('暗度')}<${MicroLabel}>DIM<//></span>
       <input class="set-range" type="range" min="0" max="80" step="5" value=${dim} style=${`--pct:${dim / 0.8}%`}
         onInput=${(e) => setBackdropDim(Number(e.currentTarget.value) / 100)} data-testid="media-dim" />
       <span class="set-row__val num">${dim}</span>
-    </label>` : null}
+    </label>`
+        : null
+    }
     <${MediaRow} slot="music" title=${t('大厅音乐')} micro="MUSIC" file=${s.music} on=${s.prefs.music} busy=${s.busy}
       accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.webm" chooseText=${t('选择音乐文件')} officialText=${t('默认音乐')} />
     <p class="lmedia__note"><${Icon} name="info" />${t('文件只保存在这台浏览器里，不会上传，队友也看不到。图片不超过 20 MB，最长边超过 2560 像素时缩小后保存（动图不能超过 2560 像素）；视频不超过 60 MB、最高 1080p，静音循环播放；音乐不超过 20 MB、6 分钟，替换标题、大厅、房间、开局前和结算时的音乐（外观插件的大厅音乐也被替换），音量跟随「背景音乐」。')}</p>

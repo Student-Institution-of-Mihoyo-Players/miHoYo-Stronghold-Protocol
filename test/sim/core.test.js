@@ -11,14 +11,22 @@ import { makeBattle, flatStage, chessRec, enemyRec } from '../helpers/battleHarn
 const approx = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
 
 test('rng is deterministic and in [0,1)', () => {
-  const a = createRng(123), b = createRng(123), c = createRng(124);
+  const a = createRng(123),
+    b = createRng(123),
+    c = createRng(124);
   const xs = Array.from({ length: 50 }, () => a());
   const ys = Array.from({ length: 50 }, () => b());
   assert.deepEqual(xs, ys);
-  assert.notDeepEqual(xs, Array.from({ length: 50 }, () => c()));
+  assert.notDeepEqual(
+    xs,
+    Array.from({ length: 50 }, () => c()),
+  );
   for (const x of xs) assert.ok(x >= 0 && x < 1);
   const r = createRng(5);
-  for (let i = 0; i < 200; i++) { const v = r.int(7); assert.ok(Number.isInteger(v) && v >= 0 && v < 7); }
+  for (let i = 0; i < 200; i++) {
+    const v = r.int(7);
+    assert.ok(Number.isInteger(v) && v >= 0 && v < 7);
+  }
 });
 
 test('user: Given an advanced RNG, When a preview clones it, Then both streams continue independently from the same position', () => {
@@ -30,7 +38,10 @@ test('user: Given an advanced RNG, When a preview clones it, Then both streams c
     assert.equal(preview.state(), state);
     const expected = Array.from({ length: 10 }, () => preview());
     assert.equal(live.state(), state, 'preview draws do not advance the live stream');
-    assert.deepEqual(Array.from({ length: 10 }, () => live()), expected);
+    assert.deepEqual(
+      Array.from({ length: 10 }, () => live()),
+      expected,
+    );
   }
 });
 
@@ -47,7 +58,8 @@ test('grid: 8-dir A* without corner cutting matches helper path lengths on real 
     if (helper) approx(Grid.pathLength(p), Grid.pathLength(helper), 1e-6);
     // no corner cutting: every diagonal step has both orthogonals passable
     for (let i = 1; i < p.length; i++) {
-      const [r0, c0] = p[i - 1], [r1, c1] = p[i];
+      const [r0, c0] = p[i - 1],
+        [r1, c1] = p[i];
       assert.ok(Math.abs(r1 - r0) <= 1 && Math.abs(c1 - c0) <= 1);
       if (r1 !== r0 && c1 !== c0) {
         assert.ok(g.groundPassable(r0, c1) || (r0 === 9 && c1 === 2));
@@ -83,7 +95,10 @@ test('damage formulas: phys/arts/true, ignore, 5% floor', () => {
 
 test('dealDamage applies multipliers, shields and records stats', () => {
   const h = makeBattle({
-    defs: { chess: { t_a: chessRec({ id: 't_a', stats: { atk: 1000 } }) }, enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 100000, def: 200, res: 50, speed: 0 }) } },
+    defs: {
+      chess: { t_a: chessRec({ id: 't_a', stats: { atk: 1000 } }) },
+      enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 100000, def: 200, res: 50, speed: 0 }) },
+    },
     units: [{ chessId: 't_a', row: 9, col: 3 }],
     enemies: [{ key: 'enemy_dummy', pos: [11, 8] }],
     content: 'none',
@@ -117,7 +132,12 @@ test('dealDamage applies multipliers, shields and records stats', () => {
 
 test('dodge uses the seeded rng and is deterministic', () => {
   const run = (seed) => {
-    const h = makeBattle({ seed, defs: { enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e7, speed: 0 }) } }, enemies: [{ key: 'enemy_dummy', pos: [11, 8] }], content: 'none' });
+    const h = makeBattle({
+      seed,
+      defs: { enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e7, speed: 0 }) } },
+      enemies: [{ key: 'enemy_dummy', pos: [11, 8] }],
+      content: 'none',
+    });
     h.step();
     const e = h.enemy('enemy_dummy');
     h.b.addBuff(e, { key: 'dodge', mods: { dodgePhys: 0.5 } });
@@ -132,17 +152,26 @@ test('dodge uses the seeded rng and is deterministic', () => {
 });
 
 test('stat aggregation: (base+flat)(1+pct)Πmul, res clamp, aspd clamp, interval, HP ratio kept', () => {
-  const u = new Unit({ id: 1, side: 'ally', kind: 'op', base: { maxHp: 1000, atk: 100, def: 50, res: 20, aspd: 100, bat: 1.2 } });
+  const u = new Unit({
+    id: 1,
+    side: 'ally',
+    kind: 'op',
+    base: { maxHp: 1000, atk: 100, def: 50, res: 20, aspd: 100, bat: 1.2 },
+  });
   u.alive = true;
   u.hp = 500;
-  u.buffs.push({ key: 'a', stacks: 1, mods: { atkFlat: 50, atkPct: 0.5, atkMul: 1.2, hpPct: 1, resFlat: 200, aspd: 30, batPct: -0.25 } });
+  u.buffs.push({
+    key: 'a',
+    stacks: 1,
+    mods: { atkFlat: 50, atkPct: 0.5, atkMul: 1.2, hpPct: 1, resFlat: 200, aspd: 30, batPct: -0.25 },
+  });
   u.buffs.push({ key: 'b', stacks: 2, mods: { atkPct: 0.1, atkMul: 1.1 } });
   u.markDirty();
   const s = u.s;
   approx(s.atk, (100 + 50) * (1 + 0.5 + 0.2) * 1.2 * 1.1 * 1.1);
   assert.equal(s.res, 100);
   assert.equal(s.aspd, 130);
-  approx(s.interval, 1.2 * 0.75 * 100 / 130);
+  approx(s.interval, (1.2 * 0.75 * 100) / 130);
   approx(s.maxHp, 2000);
   approx(u.hp, 1000, 1e-6);
   u.buffs.push({ key: 'c', stacks: 1, mods: { aspd: -500 } });
@@ -151,7 +180,11 @@ test('stat aggregation: (base+flat)(1+pct)Πmul, res clamp, aspd clamp, interval
 });
 
 test('buffs: replace / extend / stack / independent / keep, expiry and onExpire', () => {
-  const h = makeBattle({ defs: { chess: { t_a: chessRec({ id: 't_a' }) } }, units: [{ chessId: 't_a', row: 9, col: 3 }], content: 'none' });
+  const h = makeBattle({
+    defs: { chess: { t_a: chessRec({ id: 't_a' }) } },
+    units: [{ chessId: 't_a', row: 9, col: 3 }],
+    content: 'none',
+  });
   h.step();
   const u = h.unit('t_a');
   const b = h.b;
@@ -163,10 +196,12 @@ test('buffs: replace / extend / stack / independent / keep, expiry and onExpire'
   b.addBuff(u, { key: 'e', duration: 2, refresh: 'extend', mods: { defPct: 0.2 } });
   approx(u.findBuff('e').timeLeft, 5);
   assert.equal(u.findBuff('e').mods.defPct, 0.2);
-  for (let i = 0; i < 5; i++) b.addBuff(u, { key: 's', duration: 3, refresh: 'stack', maxStacks: 3, mods: { aspd: 10 } });
+  for (let i = 0; i < 5; i++)
+    b.addBuff(u, { key: 's', duration: 3, refresh: 'stack', maxStacks: 3, mods: { aspd: 10 } });
   assert.equal(u.findBuff('s').stacks, 3);
   assert.equal(u.s.aspd, 130);
-  for (let i = 0; i < 4; i++) b.addBuff(u, { key: 'i', duration: 1 + i, refresh: 'independent', maxStacks: 3, mods: { atkFlat: 1 } });
+  for (let i = 0; i < 4; i++)
+    b.addBuff(u, { key: 'i', duration: 1 + i, refresh: 'independent', maxStacks: 3, mods: { atkFlat: 1 } });
   assert.equal(u.buffs.filter((x) => x.key === 'i').length, 3);
   b.addBuff(u, { key: 'k', duration: 1, refresh: 'keep', mods: { atkFlat: 5 } });
   b.addBuff(u, { key: 'k', duration: 9, refresh: 'keep', mods: { atkFlat: 50 } });
@@ -189,7 +224,11 @@ test('buffs: replace / extend / stack / independent / keep, expiry and onExpire'
 });
 
 test('persistent buffs survive death; others are cleared', () => {
-  const h = makeBattle({ defs: { chess: { t_a: chessRec({ id: 't_a', stats: { respawnTime: 1, cost: 0 } }) } }, units: [{ chessId: 't_a', row: 9, col: 3 }], content: 'none' });
+  const h = makeBattle({
+    defs: { chess: { t_a: chessRec({ id: 't_a', stats: { respawnTime: 1, cost: 0 } }) } },
+    units: [{ chessId: 't_a', row: 9, col: 3 }],
+    content: 'none',
+  });
   h.step();
   const u = h.unit('t_a');
   h.b.addBuff(u, { key: 'keepme', persist: true, mods: { atkPct: 1 } });

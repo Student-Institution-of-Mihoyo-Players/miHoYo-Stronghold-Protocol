@@ -14,20 +14,28 @@ function prep(t) {
   h.setStage('act2autochess_m04');
   const ps = h.ps('p_0');
   for (const p of ps.allChess()) ps.returnCopies(p);
-  ps.board.clear(); ps.hand.fill(null); ps.temp.fill(null); ps.bandId = null; ps.recompute();
+  ps.board.clear();
+  ps.hand.fill(null);
+  ps.temp.fill(null);
+  ps.bandId = null;
+  ps.recompute();
   ps.funds = 100;
   return { h, m: h.m, ps };
 }
 
-const fill = (ps, n) => Array.from({ length: n }, () => {
-  const p = ps.acquireItem(FILLER, { silent: true });
-  assert.ok(p);
-  return p;
-});
+const fill = (ps, n) =>
+  Array.from({ length: n }, () => {
+    const p = ps.acquireItem(FILLER, { silent: true });
+    assert.ok(p);
+    return p;
+  });
 
 test('forty granted operators survive; selling refills the five visible slots in order and purchases stay blocked', (t) => {
   const { m, ps } = prep(t);
-  const ids = Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && !c.isDiy && m.pool.has(c.chessId)).slice(0, 40).map((c) => c.chessId);
+  const ids = Object.values(DATA.chess)
+    .filter((c) => c.visible && !c.isGolden && !c.isDiy && m.pool.has(c.chessId))
+    .slice(0, 40)
+    .map((c) => c.chessId);
   assert.equal(ids.length, 40);
   const gained = ids.map((id) => ps.acquireChess(id, { silent: true }));
   assert.ok(gained.every(Boolean));
@@ -92,7 +100,10 @@ test('queued prep deadlines survive compaction and late grants receive the next 
   ps.ready = false;
   const due = fill(ps, 8);
   ps.resolveTemp();
-  assert.ok(due.every((p) => !ps.find(p.uid)), 'all due resources, including hidden ones, resolve');
+  assert.ok(
+    due.every((p) => !ps.find(p.uid)),
+    'all due resources, including hidden ones, resolve',
+  );
   assert.ok(late.every((p) => ps.find(p.uid) && ps.tempDue(p) === ps.prepsEnded + 1));
   ps.prepsEnded++;
   assert.equal(ps.privateView().canReady, false);
@@ -105,7 +116,9 @@ test('queued prep deadlines survive compaction and late grants receive the next 
 test('a large deferred equipment batch merges completely beyond the old twenty-merge limit', (t) => {
   const { m, ps } = prep(t);
   fill(ps, 15);
-  const gained = Array.from({ length: 60 }, () => ps.acquireItem('chess_item_2_03_e_a', { silent: true, deferMerge: true }));
+  const gained = Array.from({ length: 60 }, () =>
+    ps.acquireItem('chess_item_2_03_e_a', { silent: true, deferMerge: true }),
+  );
   assert.ok(gained.every(Boolean));
   assert.equal(ps.temp.length, 65);
   const before = ps.stats.itemMerges;
@@ -164,13 +177,20 @@ test('Suzuran, two elite Flametails and 100 Investor layers retain all twelve pr
   const suzu = ps.newPiece('chess', 'chess_char_5_10_b');
   const flame = ps.newPiece('chess', 'chess_char_4_19_b');
   let tiles;
-  for (let r = 9; r <= 13 && !tiles; r++) for (let c = 0; c < 8 && !tiles; c++) {
-    for (const [dr, dc, dir] of [[0, 1, 'RIGHT'], [0, -1, 'LEFT'], [1, 0, 'DOWN'], [-1, 0, 'UP']]) {
-      if (ps._legal(suzu, r, c) && ps._legal(flame, r + dr, c + dc) && ps._legal(flame, r + 2 * dr, c + 2 * dc)) {
-        tiles = { r, c, dr, dc, dir }; break;
+  for (let r = 9; r <= 13 && !tiles; r++)
+    for (let c = 0; c < 8 && !tiles; c++) {
+      for (const [dr, dc, dir] of [
+        [0, 1, 'RIGHT'],
+        [0, -1, 'LEFT'],
+        [1, 0, 'DOWN'],
+        [-1, 0, 'UP'],
+      ]) {
+        if (ps._legal(suzu, r, c) && ps._legal(flame, r + dr, c + dc) && ps._legal(flame, r + 2 * dr, c + 2 * dc)) {
+          tiles = { r, c, dr, dc, dir };
+          break;
+        }
       }
     }
-  }
   assert.ok(tiles, 'the real stage has legal adjacent positions');
   const { r, c, dr, dc, dir } = tiles;
   give(m, ps, suzu.id, 'board', [r, c]).dir = dir;
@@ -184,7 +204,7 @@ test('Suzuran, two elite Flametails and 100 Investor layers retain all twelve pr
   // Pinus grants include hidden operators outside the shared stock, whose poolCopies is zero.
   const held = () => ps.allChess().reduce((n, p) => n + (m.gd.isGolden(p.id) ? m.gd.goldenCopies : 1), 0);
   const before = held();
-  m.dispatch(ps, 'onPrepStart', { round: m.round });   // the 「进入休整期时」 traits (DESIGN §35.53)
+  m.dispatch(ps, 'onPrepStart', { round: m.round }); // the 「进入休整期时」 traits (DESIGN §35.53)
   assert.equal(ps.round.gainedChess - gained, 12);
   assert.equal(held() - before, 12, 'all copies retained even when automatic merges reduce the piece count');
   assert.ok(ps.temp.length > 5);
@@ -203,15 +223,22 @@ test('plugin DSL gainItem and a script meta handler queue past the visible bench
     m.registry.unregister(dslKey);
     m.registry.unregister(scriptKey);
   });
-  registerDslMeta(m.registry, {
-    dsl: 1,
-    pluginId: 'benchplug',
-    meta: {
-      key: dslKey,
-      on: [{ when: 'roundStart', do: [{ gainItem: { item: dslItemId } }] }],
+  registerDslMeta(
+    m.registry,
+    {
+      dsl: 1,
+      pluginId: 'benchplug',
+      meta: {
+        key: dslKey,
+        on: [{ when: 'roundStart', do: [{ gainItem: { item: dslItemId } }] }],
+      },
     },
-  }, { pluginId: 'benchplug' });
-  assert.equal(m.dispatcher.runKey(ps, dslKey, 'onRoundStart', { kind: 'effect', key: dslKey }, { round: m.round }), true);
+    { pluginId: 'benchplug' },
+  );
+  assert.equal(
+    m.dispatcher.runKey(ps, dslKey, 'onRoundStart', { kind: 'effect', key: dslKey }, { round: m.round }),
+    true,
+  );
   const dslItem = ps.temp.at(-1);
   assert.equal(dslItem && dslItem.id, dslItemId);
   assert.ok(ps.temp.indexOf(dslItem) >= GEO.TEMP_SIZE, 'the DSL item waits behind the five visible slots');
@@ -222,7 +249,10 @@ test('plugin DSL gainItem and a script meta handler queue past the visible bench
       ctx.grantItem(scriptItemId, { source: 'plugin:benchscript', requirePool: false });
     },
   });
-  assert.equal(m.dispatcher.runKey(ps, scriptKey, 'onRoundStart', { kind: 'effect', key: scriptKey }, { round: m.round }), true);
+  assert.equal(
+    m.dispatcher.runKey(ps, scriptKey, 'onRoundStart', { kind: 'effect', key: scriptKey }, { round: m.round }),
+    true,
+  );
   assert.ok(ps.allChess().filter((p) => p.id === NORMAL).length >= chessBefore + 1);
   const scriptItem = [...ps.hand, ...ps.temp].find((p) => p && p.id === scriptItemId);
   assert.ok(scriptItem);

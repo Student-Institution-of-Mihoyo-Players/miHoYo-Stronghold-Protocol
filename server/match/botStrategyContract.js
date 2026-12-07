@@ -21,12 +21,15 @@ const validId = (id) => typeof id === 'string' && /^[a-z][a-z0-9-]*$/.test(id);
 /** Inherit unchanged hooks instead of copying bot.js; validate configuration before a match starts. */
 /** @param {BotStrategyDefinition} definition @returns {Readonly<BotStrategy>} */
 export function defineBotStrategy(definition) {
-  if (!definition || typeof definition !== 'object' || Array.isArray(definition)) throw new TypeError('Bot strategy: object required');
+  if (!definition || typeof definition !== 'object' || Array.isArray(definition))
+    throw new TypeError('Bot strategy: object required');
   const { id, base = LEGACY_BOT } = definition;
   if (!validId(id)) throw new TypeError('Bot strategy: id must be a lowercase identifier (letters, digits, hyphens)');
-  if (!base || !validId(base.id) || HOOKS.some((hook) => typeof base[hook] !== 'function')) throw new TypeError(`Bot strategy ${id}: invalid base`);
+  if (!base || !validId(base.id) || HOOKS.some((hook) => typeof base[hook] !== 'function'))
+    throw new TypeError(`Bot strategy ${id}: invalid base`);
   for (const key of Object.keys(definition)) {
-    if (key !== 'id' && key !== 'base' && key !== 'decide' && !HOOKS.includes(key)) throw new TypeError(`Bot strategy ${id}: unknown hook ${key}`);
+    if (key !== 'id' && key !== 'base' && key !== 'decide' && !HOOKS.includes(key))
+      throw new TypeError(`Bot strategy ${id}: unknown hook ${key}`);
   }
   const out = { id };
   for (const hook of HOOKS) {

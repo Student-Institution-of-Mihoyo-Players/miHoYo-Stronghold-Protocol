@@ -35,34 +35,64 @@ describe('a knocked-out operator is drawn on the tile it lies on (real sim frame
     await srv?.close();
   });
 
-  test('fell on a teammate\'s home → drawn, picked and redeployed on its own home', async () => {
+  test("fell on a teammate's home → drawn, picked and redeployed on its own home", async () => {
     // 宴 (home 12,3) and 休谟斯 (home 10,3), real chess on 战场#01; no enemies, the battle keeps running
-    const h = makeBattle({ stageId: 'act2autochess_m01', units: [{ chessId: 'chess_char_1_18_a', row: 12, col: 3 }, { chessId: 'chess_char_2_09_a', row: 10, col: 3 }], autoFinish: false, timeLimit: 300 });
+    const h = makeBattle({
+      stageId: 'act2autochess_m01',
+      units: [
+        { chessId: 'chess_char_1_18_a', row: 12, col: 3 },
+        { chessId: 'chess_char_2_09_a', row: 10, col: 3 },
+      ],
+      autoFinish: false,
+      timeLimit: 300,
+    });
     const b = h.b;
     b.step();
-    const A = h.unit('chess_char_1_18_a'), B = h.unit('chess_char_2_09_a');
+    const A = h.unit('chess_char_1_18_a'),
+      B = h.unit('chess_char_2_09_a');
     const page = await browser.newPage();
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`); });
+    page.on('response', (r) => {
+      if (r.status() >= 400) problems.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     const feed = async (n) => {
       for (let i = 0; i < n; i++) {
         b.step();
         const ev = b.drainEvents();
-        await page.evaluate((snap, ev) => {
-          const v = window.__demo.view;
-          if (ev.length) v.pushEvents({ t: 'b.ev', fieldId: snap.fieldId, gt: snap.t, ev });
-          v.pushSnapshot({ t: 'b.snap', gt: snap.t, ...snap });
-          return new Promise((r) => requestAnimationFrame(() => r()));
-        }, b.snapshot(), ev);
+        await page.evaluate(
+          (snap, ev) => {
+            const v = window.__demo.view;
+            if (ev.length) v.pushEvents({ t: 'b.ev', fieldId: snap.fieldId, gt: snap.t, ev });
+            v.pushSnapshot({ t: 'b.snap', gt: snap.t, ...snap });
+            return new Promise((r) => requestAnimationFrame(() => r()));
+          },
+          b.snapshot(),
+          ev,
+        );
       }
     };
-    const viewOf = (id) => page.evaluate((id) => { const x = window.__demo.view.debug.views.get(id); return x ? { x: x.x, y: x.y, alive: x.alive, down: x.down ? x.down.state : null, ring: !!x._downRing?.root?.visible } : null; }, id);
-    const pickAt = (r, c) => page.evaluate((r, c) => {
-      const v = window.__demo.view, t = v.tileScreen(r, c), rc = v.debug.app.view.getBoundingClientRect();
-      return v.debug.pick.battleUnitAt(t.x - rc.left, t.y - rc.top)?.id ?? null;
-    }, r, c);
+    const viewOf = (id) =>
+      page.evaluate((id) => {
+        const x = window.__demo.view.debug.views.get(id);
+        return x
+          ? { x: x.x, y: x.y, alive: x.alive, down: x.down ? x.down.state : null, ring: !!x._downRing?.root?.visible }
+          : null;
+      }, id);
+    const pickAt = (r, c) =>
+      page.evaluate(
+        (r, c) => {
+          const v = window.__demo.view,
+            t = v.tileScreen(r, c),
+            rc = v.debug.app.view.getBoundingClientRect();
+          return v.debug.pick.battleUnitAt(t.x - rc.left, t.y - rc.top)?.id ?? null;
+        },
+        r,
+        c,
+      );
     try {
       await page.setViewport({ width: 1280, height: 720 });
       await page.goto(`http://127.0.0.1:${srv.port}/dev/render-demo.html?scene=normal-m01&paused=1&panel=0`);
@@ -82,7 +112,7 @@ describe('a knocked-out operator is drawn on the tile it lies on (real sim frame
       b.retreat(B, { reason: 'raid' });
       assert.ok(b.redeploy(B, { free: true, tile: [12, 3] }));
       await feed(30);
-      assert.deepEqual(await viewOf(B.id).then((v) => [v.x, v.y]), [3, 12], 'B stands on A\'s home');
+      assert.deepEqual(await viewOf(B.id).then((v) => [v.x, v.y]), [3, 12], "B stands on A's home");
       b.kill(B);
       await feed(90);
       await new Promise((r) => setTimeout(r, 1200)); // the Die clip runs out (its last frame stays)
@@ -92,9 +122,9 @@ describe('a knocked-out operator is drawn on the tile it lies on (real sim frame
       assert.equal(vb.alive, false);
       assert.equal(vb.down, 0, 'knocked down, counting');
       assert.ok(vb.ring, 'its redeploy ring');
-      assert.deepEqual([vb.x, vb.y], [3, 10], 'drawn on its own home (10,3), not on A\'s (12,3)');
+      assert.deepEqual([vb.x, vb.y], [3, 10], "drawn on its own home (10,3), not on A's (12,3)");
       assert.equal(await pickAt(10, 3), B.id, 'a press on its own home selects it');
-      assert.equal(await pickAt(12, 3), null, 'A\'s home is empty');
+      assert.equal(await pickAt(12, 3), null, "A's home is empty");
       // its timer runs out (休谟斯 70 s at 2×): it redeploys on its own home
       while (!B.alive && b.time < 200) b.step();
       assert.ok(B.alive, 'redeployed');

@@ -32,12 +32,21 @@ function actor(charId, skillIndex) {
   a.setSkillIndex(skillIndex);
   a.log = [];
   const st = a.spine.state;
-  const set = st.setAnimation, add = st.addAnimation;
-  st.setAnimation = (i, name, loop) => { a.log.push(['set', name, !!loop]); return set(i, name, loop); };
-  st.addAnimation = (i, name, loop) => { a.log.push(['queue', name, !!loop]); return add(i, name, loop); };
+  const set = st.setAnimation,
+    add = st.addAnimation;
+  st.setAnimation = (i, name, loop) => {
+    a.log.push(['set', name, !!loop]);
+    return set(i, name, loop);
+  };
+  st.addAnimation = (i, name, loop) => {
+    a.log.push(['queue', name, !!loop]);
+    return add(i, name, loop);
+  };
   return a;
 }
-const run = (a, s, dt = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += dt) a.update(dt); };
+const run = (a, s, dt = 1 / 60) => {
+  for (let t = 0; t < s - 1e-9; t += dt) a.update(dt);
+};
 const names = (a) => a.log.map(([, n]) => n);
 
 /** Let the attack clip that is playing now finish and settle (the return-to-loop, or End). */
@@ -54,7 +63,10 @@ test('白面鸮 S2: Begin once, the loop holds through heals, End only when the 
   );
   assert.equal(a._skillOwnAttack(), null, 'no Skill_Attack beside the loop');
   a.setSkill(true);
-  assert.deepEqual(a.log, [['set', 'Skill_Start', false], ['queue', 'Skill_Loop', true]]);
+  assert.deepEqual(a.log, [
+    ['set', 'Skill_Start', false],
+    ['queue', 'Skill_Loop', true],
+  ]);
   a.log.length = 0;
   // her S2 heals on the attack interval (sim 'atk'); one of them lands during Begin
   for (let i = 0; i < 4; i++) {
@@ -80,12 +92,15 @@ test('焰影苇草 S3: attacks play Skill_3_Attack, then the loop; End only when
   );
   assert.equal(a._skillOwnAttack(), 'Skill_3_Attack');
   a.setSkill(true);
-  assert.deepEqual(a.log, [['set', 'Skill_3_Begin', false], ['queue', 'Skill_3_Loop', true]]);
+  assert.deepEqual(a.log, [
+    ['set', 'Skill_3_Begin', false],
+    ['queue', 'Skill_3_Loop', true],
+  ]);
   run(a, a.dur('Skill_3_Begin') + 0.05);
   a.log.length = 0;
   for (let i = 0; i < 3; i++) {
     a.attack(1.2);
-    assert.equal(a.current, 'Skill_3_Attack', 'the skill\'s own strike, not Begin and not the loop as a one-shot');
+    assert.equal(a.current, 'Skill_3_Attack', "the skill's own strike, not Begin and not the loop as a one-shot");
     settle(a);
     assert.equal(a.current, 'Skill_3_Loop');
     assert.equal(a.spine.state.tracks[0].loop, true, 'back to the looping stance');
@@ -100,13 +115,13 @@ test('焰影苇草 S3: attacks play Skill_3_Attack, then the loop; End only when
 test('星熊 S1: the plain Skill loop holds through attacks (no Skill_Attack clip)', () => {
   const a = actor('char_136_hsguma', 0);
   assert.equal(a.roles.skill.idle, null);
-  assert.deepEqual(
-    [a.roles.skill.begin, a.roles.skill.loop, a.roles.skill.end],
-    ['Skill_Begin', 'Skill', 'Skill_End'],
-  );
-  assert.equal(a._skillOwnAttack(), null, 'Attack and Skill_Down are not this skill\'s strike');
+  assert.deepEqual([a.roles.skill.begin, a.roles.skill.loop, a.roles.skill.end], ['Skill_Begin', 'Skill', 'Skill_End']);
+  assert.equal(a._skillOwnAttack(), null, "Attack and Skill_Down are not this skill's strike");
   a.setSkill(true);
-  assert.deepEqual(a.log, [['set', 'Skill_Begin', false], ['queue', 'Skill', true]]);
+  assert.deepEqual(a.log, [
+    ['set', 'Skill_Begin', false],
+    ['queue', 'Skill', true],
+  ]);
   a.log.length = 0;
   for (let i = 0; i < 3; i++) {
     a.attack(1.2);
@@ -118,7 +133,7 @@ test('星熊 S1: the plain Skill loop holds through attacks (no Skill_Attack cli
   assert.equal(a.current, 'Skill_End');
 });
 
-test('送葬人 S2: the loop\'s OnAttack is the strike — windUp, strikePose, scale follows the interval', () => {
+test("送葬人 S2: the loop's OnAttack is the strike — windUp, strikePose, scale follows the interval", () => {
   const a = actor('char_279_excu', 1);
   const loop = 'Skill_Right_Loop';
   const iv = 1.553; // reported skill attack interval; the clip is 2 s with hits at 0.1 and 0.267
@@ -200,7 +215,10 @@ test('白面鸮 S2: a skill that starts during a stun plays Begin when the stun 
   assert.equal(a.skillOn, true);
   assert.deepEqual(a.log, [], 'Begin waits');
   a.setBase('idle');
-  assert.deepEqual(a.log, [['set', 'Skill_Start', false], ['queue', 'Skill_Loop', true]]);
+  assert.deepEqual(a.log, [
+    ['set', 'Skill_Start', false],
+    ['queue', 'Skill_Loop', true],
+  ]);
   assert.equal(a.mode, 'skillBegin');
   run(a, a.dur('Skill_Start') + 0.05);
   assert.equal(a.mode, 'base');

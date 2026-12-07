@@ -36,80 +36,119 @@ export function hyacineKit(bb) {
   }
   return {
     install(battle, unit) {
-      battle.on('deploy', ({ unit: deployed }) => {
-        if (deployed !== unit) return;
-        if (ica?.alive) {
-          ica.tileR = unit.tileR;
-          ica.tileC = unit.tileC;
-          ica.x = unit.x + 0.32;
-          ica.y = unit.y - 0.22;
-          return;
-        }
-        ica = battle.spawnToken(unit, ICA, unit.tileR, unit.tileC, {
-          companion: true, untargetable: true, position: { x: unit.x + 0.32, y: unit.y - 0.22 },
-          kit: {
-            trait: { noAttack: true },
-            install(b, token) {
-              b.addBuff(token, {
-                key: 'hyacine:ica:companion',
-                // Attached companion cannot die independently: immune to damage, hostile statuses, and HP loss.
-                flags: {
-                  invulnerable: true,
-                  untargetable: true,
-                  noHpLoss: true,
-                  noBlock: true,
-                  isolated: true,
-                  noHeal: true,
-                  healFree: true,
-                },
-                persist: true,
-                allowDead: true,
-              });
+      battle.on(
+        'deploy',
+        ({ unit: deployed }) => {
+          if (deployed !== unit) return;
+          if (ica?.alive) {
+            ica.tileR = unit.tileR;
+            ica.tileC = unit.tileC;
+            ica.x = unit.x + 0.32;
+            ica.y = unit.y - 0.22;
+            return;
+          }
+          ica = battle.spawnToken(unit, ICA, unit.tileR, unit.tileC, {
+            companion: true,
+            untargetable: true,
+            position: { x: unit.x + 0.32, y: unit.y - 0.22 },
+            kit: {
+              trait: { noAttack: true },
+              install(b, token) {
+                b.addBuff(token, {
+                  key: 'hyacine:ica:companion',
+                  // Attached companion cannot die independently: immune to damage, hostile statuses, and HP loss.
+                  flags: {
+                    invulnerable: true,
+                    untargetable: true,
+                    noHpLoss: true,
+                    noBlock: true,
+                    isolated: true,
+                    noHeal: true,
+                    healFree: true,
+                  },
+                  persist: true,
+                  allowDead: true,
+                });
+              },
             },
-          },
-        });
-      }, { owner: unit });
-      battle.on('death', ({ unit: departed }) => {
-        if (departed === unit) {
-          syncAura(battle, unit, []);
-          if (ica?.alive) battle.retreat(ica, { permanent: true, reason: 'expired' });
-        } else if (affected.has(departed)) {
-          affected.delete(departed);
-          AFTER_RAIN.drop(departed, unit);
-        }
-      }, { owner: unit });
-      battle.on('tick', () => {
-        if (ica?.alive && unit.alive && unit.deployed) {
-          ica.tileR = unit.tileR;
-          ica.tileC = unit.tileC;
-          ica.x = unit.x + 0.32;
-          ica.y = unit.y - 0.22;
-        }
-        if (unit.alive && unit.deployed && unit.skill.active) {
-          syncAura(battle, unit, battle.alliesInGrid(unit).filter(a => a !== ica));
-        } else if (affected.size) {
-          syncAura(battle, unit, []);
-        }
-      }, { owner: unit });
-      battle.on('damageApplied', ({ source, credit, target, hpRemoved }) => {
-        if (!ica?.alive || !unit.alive || (source ?? credit)?.side !== 'enemy' || target.side !== 'ally'
-          || target === ica || target.hp <= 0 || hpRemoved <= 0 || !battle.alliesInGrid(unit).includes(target)
-          || (cooldown.get(target) ?? 0) > battle.time + 1e-9) return;
-        cooldown.set(target, battle.time + 2);
-        const healed = battle.heal({ source: ica, target, amount: unit.maxHp * bb.rescue });
-        if (healed > 0 && unit.skill.active) battle.applyStrongest(target, 'hyacine:haste', {
-          duration: 4, source: ica, value: bb.haste, mods: v => ({ aspd: v }),
-        });
-      }, { owner: unit });
+          });
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'death',
+        ({ unit: departed }) => {
+          if (departed === unit) {
+            syncAura(battle, unit, []);
+            if (ica?.alive) battle.retreat(ica, { permanent: true, reason: 'expired' });
+          } else if (affected.has(departed)) {
+            affected.delete(departed);
+            AFTER_RAIN.drop(departed, unit);
+          }
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'tick',
+        () => {
+          if (ica?.alive && unit.alive && unit.deployed) {
+            ica.tileR = unit.tileR;
+            ica.tileC = unit.tileC;
+            ica.x = unit.x + 0.32;
+            ica.y = unit.y - 0.22;
+          }
+          if (unit.alive && unit.deployed && unit.skill.active) {
+            syncAura(
+              battle,
+              unit,
+              battle.alliesInGrid(unit).filter((a) => a !== ica),
+            );
+          } else if (affected.size) {
+            syncAura(battle, unit, []);
+          }
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'damageApplied',
+        ({ source, credit, target, hpRemoved }) => {
+          if (
+            !ica?.alive ||
+            !unit.alive ||
+            (source ?? credit)?.side !== 'enemy' ||
+            target.side !== 'ally' ||
+            target === ica ||
+            target.hp <= 0 ||
+            hpRemoved <= 0 ||
+            !battle.alliesInGrid(unit).includes(target) ||
+            (cooldown.get(target) ?? 0) > battle.time + 1e-9
+          )
+            return;
+          cooldown.set(target, battle.time + 2);
+          const healed = battle.heal({ source: ica, target, amount: unit.maxHp * bb.rescue });
+          if (healed > 0 && unit.skill.active)
+            battle.applyStrongest(target, 'hyacine:haste', {
+              duration: 4,
+              source: ica,
+              value: bb.haste,
+              mods: (v) => ({ aspd: v }),
+            });
+        },
+        { owner: unit },
+      );
     },
     skill: {
-      kind: 'duration', heal: true, trigger: { rule: 'SEARCH' },
+      kind: 'duration',
+      heal: true,
+      trigger: { rule: 'SEARCH' },
       onStart({ battle, unit }) {
-        const allies = battle.alliesInGrid(unit).filter(a => a !== ica);
+        const allies = battle.alliesInGrid(unit).filter((a) => a !== ica);
         syncAura(battle, unit, allies);
         for (const target of allies) battle.heal({ source: unit, target, amount: unit.maxHp * bb.burst });
       },
-      onEnd({ battle, unit }) { syncAura(battle, unit, []); },
+      onEnd({ battle, unit }) {
+        syncAura(battle, unit, []);
+      },
     },
   };
 }

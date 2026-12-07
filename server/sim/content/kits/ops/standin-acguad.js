@@ -24,15 +24,27 @@ export default {
   // Module DRE-X (trait atk_scale): "攻击被阻挡的敌人时攻击力提升至115%" — an enemy blocked by anyone, as 斯卡蒂's DRE-X.
   // Ground only, ground-targetable (data canHitFly false, no flag). S2 / S3 cast by the data trigger (DEFAULT).
   char_609_acguad: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const blockedScale = num(traitBb(chess).atk_scale, 0);
-    const b1 = skillRec(chess, S1)?.bb ?? {}, b2 = skillRec(chess, S2)?.bb ?? {}, b3 = skillRec(chess, S3)?.bb ?? {};
+    const b1 = skillRec(chess, S1)?.bb ?? {},
+      b2 = skillRec(chess, S2)?.bb ?? {},
+      b3 = skillRec(chess, S3)?.bb ?? {};
     const doubleProb = num(b1['attack@prob1'], 0.2);
-    const layer = num(b3.atk_each_stack, 0), maxLayers = Math.max(1, Math.floor(num(b3.max_atk_stack_cnt, 8)));
+    const layer = num(b3.atk_each_stack, 0),
+      maxLayers = Math.max(1, Math.floor(num(b3.max_atk_stack_cnt, 8)));
     return {
       skills: {
-        [S1]: { kind: 'duration', mods: { atkPct: num(b1.atk) }, attack: { hitsFn: (battle) => (battle.rng.chance(doubleProb) ? 2 : 1) } },
-        [S2]: { kind: 'duration', mods: { defMul: 0, hpPct: num(b2.max_hp) }, attack: { atkScale: num(b2['attack@atk_scale'], 1) } },
+        [S1]: {
+          kind: 'duration',
+          mods: { atkPct: num(b1.atk) },
+          attack: { hitsFn: (battle) => (battle.rng.chance(doubleProb) ? 2 : 1) },
+        },
+        [S2]: {
+          kind: 'duration',
+          mods: { defMul: 0, hpPct: num(b2.max_hp) },
+          attack: { atkScale: num(b2['attack@atk_scale'], 1) },
+        },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk) },
@@ -41,7 +53,13 @@ export default {
             unit.mem.acguadTarget = null;
             if (unit.mem.acguadUndying) battle.off(unit.mem.acguadUndying);
             // "技能持续期间内干员的生命值始终不会低于1": every HP loss, 流失 included (a kit saver, as 幽灵鲨 S2)
-            unit.mem.acguadUndying = battle.on('fatal', (c) => { if (c.unit === unit && unit.skill?.active) c.prevented = true; }, { owner: unit, priority: 10 });
+            unit.mem.acguadUndying = battle.on(
+              'fatal',
+              (c) => {
+                if (c.unit === unit && unit.skill?.active) c.prevented = true;
+              },
+              { owner: unit, priority: 10 },
+            );
           },
           onEnd({ battle, unit }) {
             if (unit.mem.acguadUndying) battle.off(unit.mem.acguadUndying);
@@ -52,27 +70,48 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { statBuff(battle, unit, 'acguad:t1', { atkPct: num(t0.atk), dodgePhys: num(t0.prob) }); } },
-        { install(battle, unit) {
-          const after = num(t1.interval, 30);
-          toggleBuff(battle, unit, 'acguad:t2', () => battle.time - unit.deployedAt >= after - 1e-9, { aspd: num(t1.attack_speed) });
-        } },
+        {
+          install(battle, unit) {
+            statBuff(battle, unit, 'acguad:t1', { atkPct: num(t0.atk), dodgePhys: num(t0.prob) });
+          },
+        },
+        {
+          install(battle, unit) {
+            const after = num(t1.interval, 30);
+            toggleBuff(battle, unit, 'acguad:t2', () => battle.time - unit.deployedAt >= after - 1e-9, {
+              aspd: num(t1.attack_speed),
+            });
+          },
+        },
       ],
-      trait: blockedScale > 0 ? { dmgMul: (battle, unit, target) => (target && target.blockedBy ? blockedScale : 1) } : undefined,
+      trait:
+        blockedScale > 0
+          ? { dmgMul: (battle, unit, target) => (target && target.blockedBy ? blockedScale : 1) }
+          : undefined,
       install(battle, unit) {
         if (unit.skill?.id !== S3 || !(layer > 0)) return;
         // 力战不竭's layers: decided before every attack the skill makes (after the other beforeAttack handlers, on the
         // attack's final main target); a new target clears them first, so its first attack has one layer
-        battle.on('beforeAttack', (c) => {
-          if (c.attacker !== unit || !unit.skill.active) return;
-          const target = (c.targets || []).find((t) => t && t.alive);
-          if (!target) return;
-          if (unit.mem.acguadTarget !== target) {
-            battle.removeBuff(unit, STACK_KEY);
-            unit.mem.acguadTarget = target;
-          }
-          battle.addBuff(unit, { key: STACK_KEY, mods: { atkPct: layer }, refresh: 'stack', maxStacks: maxLayers, tags: ['skill'] });
-        }, { owner: unit, priority: -100 });
+        battle.on(
+          'beforeAttack',
+          (c) => {
+            if (c.attacker !== unit || !unit.skill.active) return;
+            const target = (c.targets || []).find((t) => t && t.alive);
+            if (!target) return;
+            if (unit.mem.acguadTarget !== target) {
+              battle.removeBuff(unit, STACK_KEY);
+              unit.mem.acguadTarget = target;
+            }
+            battle.addBuff(unit, {
+              key: STACK_KEY,
+              mods: { atkPct: layer },
+              refresh: 'stack',
+              maxStacks: maxLayers,
+              tags: ['skill'],
+            });
+          },
+          { owner: unit, priority: -100 },
+        );
       },
     };
   },

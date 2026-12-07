@@ -20,7 +20,8 @@ export class ProjectileSystem {
   add(p) {
     const from = p.from || { x: 0, y: 0 };
     // non-finite coordinates would never "arrive" (NaN distance) and leak the projectile for maxAge
-    const fx = fin(from.x, 0), fy = fin(from.y, 0);
+    const fx = fin(from.x, 0),
+      fy = fin(from.y, 0);
     const target = p.target && typeof p.target === 'object' ? p.target : null;
     const visual = p.visual ?? 'arrow';
     const speedChangeable = p.speedChangeable ?? (visual !== 'none' && visual !== '');
@@ -31,8 +32,8 @@ export class ProjectileSystem {
       target,
       // the target "life" it was fired at: an op that dies and is redeployed mid-flight is a new target (fizzle)
       tseq: target ? target.deploySeq : 0,
-      tx: fin(p.to ? p.to.x : (target ? target.x : fx), fx),
-      ty: fin(p.to ? p.to.y : (target ? target.y : fy), fy),
+      tx: fin(p.to ? p.to.x : target ? target.x : fx, fx),
+      ty: fin(p.to ? p.to.y : target ? target.y : fy, fy),
       speed: Number.isFinite(p.speed) && p.speed >= 0 ? p.speed : PROJECTILE_SPEED,
       onHit: p.onHit ?? null,
       visual,
@@ -58,16 +59,21 @@ export class ProjectileSystem {
     for (const p of moving) {
       p.age += dt;
       if (p.target) {
-        if (p.target.alive && !p.target.hidden && p.target.deploySeq === p.tseq) { p.tx = fin(p.target.x, p.tx); p.ty = fin(p.target.y, p.ty); }
-        else if (!p.hitDead) continue; // fizzle
+        if (p.target.alive && !p.target.hidden && p.target.deploySeq === p.tseq) {
+          p.tx = fin(p.target.x, p.tx);
+          p.ty = fin(p.target.y, p.ty);
+        } else if (!p.hitDead)
+          continue; // fizzle
         else p.target = null;
       }
-      const dx = p.tx - p.x, dy = p.ty - p.y;
+      const dx = p.tx - p.x,
+        dy = p.ty - p.y;
       const d = hypot(dx, dy);
       const step = p.speed * dt;
       const lands = d <= step || p.age >= p.maxAge;
       if (lands) {
-        p.x = p.tx; p.y = p.ty;
+        p.x = p.tx;
+        p.y = p.ty;
       } else {
         p.x += (dx / d) * step;
         p.y += (dy / d) * step;
@@ -84,9 +90,15 @@ export class ProjectileSystem {
     for (const p of arrived) {
       if (!p.onHit) continue;
       const t = p.target && p.target.alive && p.target.deploySeq === p.tseq ? p.target : null;
-      this.battle._safe(() => p.onHit({ battle: this.battle, projectile: p, target: t, x: p.x, y: p.y }), 'projectile.onHit', p.source);
+      this.battle._safe(
+        () => p.onHit({ battle: this.battle, projectile: p, target: t, x: p.x, y: p.y }),
+        'projectile.onHit',
+        p.source,
+      );
     }
   }
 
-  clear() { this.list = []; }
+  clear() {
+    this.list = [];
+  }
 }

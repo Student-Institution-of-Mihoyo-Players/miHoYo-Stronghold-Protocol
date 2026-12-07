@@ -80,7 +80,10 @@ export function perFileMsOf(xmls, root = ROOT) {
   /** @type {Record<string, number>} */
   const out = {};
   for (const f of files) {
-    const seen = per.map((m) => m[f]).filter((v) => v !== undefined).sort((a, b) => a - b);
+    const seen = per
+      .map((m) => m[f])
+      .filter((v) => v !== undefined)
+      .sort((a, b) => a - b);
     out[f] = seen[(seen.length - 1) >> 1];
   }
   return out;
@@ -107,7 +110,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const cases = (texts[i].match(/<testcase\b/g) ?? []).length;
     const withFile = (texts[i].match(/<testcase\b[^>]*\bfile="/g) ?? []).length;
     if (cases && !withFile) {
-      console.error(`${reports[i]}: ${cases} <testcase> and none with file="…" — this Node.js version's JUnit reporter does not write the file attribute (node 22 does not, node 24 does), so this report weighs nothing`);
+      console.error(
+        `${reports[i]}: ${cases} <testcase> and none with file="…" — this Node.js version's JUnit reporter does not write the file attribute (node 22 does not, node 24 does), so this report weighs nothing`,
+      );
     }
   }
   const ms = perFileMsOf(texts);
@@ -115,7 +120,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (out) fs.writeFileSync(out, json);
   else process.stdout.write(json);
   if (!Object.keys(ms).length) {
-    console.error(`${reports.join(', ')}: no <testcase file="…"> found — was the report made with --test-reporter=junit?`);
+    console.error(
+      `${reports.join(', ')}: no <testcase file="…"> found — was the report made with --test-reporter=junit?`,
+    );
     process.exit(1);
   }
 }

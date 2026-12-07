@@ -46,10 +46,17 @@ export function standInOf(chess, backups) {
   if (typeof chess.standInFor === 'string' && chess.standInFor) return chess;
   if (!isObj(backups)) return null;
   let m = CACHE.get(backups);
-  if (!m) { m = new WeakMap(); CACHE.set(backups, m); }
+  if (!m) {
+    m = new WeakMap();
+    CACHE.set(backups, m);
+  }
   if (m.has(chess)) return m.get(chess);
   let rec;
-  try { rec = standInRecord(chess, backups); } catch { rec = null; }
+  try {
+    rec = standInRecord(chess, backups);
+  } catch {
+    rec = null;
+  }
   m.set(chess, rec);
   return rec;
 }
@@ -90,7 +97,8 @@ export function memberStandIn(priv, chess, backups, getChess = () => null) {
   const baseOf = (id) => getChess(id)?.baseId || (typeof id === 'string' ? id.replace(/_b$/, '_a') : id);
   for (const list of [priv?.board, priv?.hand, priv?.temp]) {
     for (const p of Array.isArray(list) ? list : []) {
-      if (isObj(p) && typeof p.standInFor === 'string' && p.standInFor && baseOf(p.id) === base) return standInOf(chess, backups);
+      if (isObj(p) && typeof p.standInFor === 'string' && p.standInFor && baseOf(p.id) === base)
+        return standInOf(chess, backups);
     }
   }
   return null;
@@ -140,7 +148,9 @@ export function deployedModuleId(chess, priv, getChess, backups) {
       if (si) return resolveLoadout(null, si, standInGetter(getChess, backups))?.moduleId ?? null;
     }
     return resolveLoadout(priv?.loadout ?? null, chess, getChess)?.moduleId ?? null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** The small 「替补」 mark of a stand-in record (null without one): cards, the own pieces' tags, thumbnails. */
@@ -155,5 +165,10 @@ export function standInForText(chessName) {
 
 /** The 「替补」 mark's title: which chess the stand-in fields for, and what stays the chess's ('' without a stand-in). */
 export function standInTip(rec, chessName) {
-  return isObj(rec) && rec.standInFor ? t('未持有{name}：由替补干员 {standIn} 上场（盟约、特质、阶级与价格不变）', { name: chessName || '', standIn: rec.name || '' }) : '';
+  return isObj(rec) && rec.standInFor
+    ? t('未持有{name}：由替补干员 {standIn} 上场（盟约、特质、阶级与价格不变）', {
+        name: chessName || '',
+        standIn: rec.name || '',
+      })
+    : '';
 }

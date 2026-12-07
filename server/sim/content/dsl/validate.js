@@ -8,8 +8,20 @@
 import { TICK } from '../../constants.js';
 import { dslLiteralProblem } from './bounds.js';
 import {
-  TRIGGERS, CONDITIONS, ACTIONS, TARGETS, META_TRIGGERS, META_ACTIONS, VALUE_OPS, SKILL_KINDS, STAT_NAMES,
-  PLUGIN_ID_RE, DAMAGE_TYPES, ZONE_ANCHORS, MAX_ZONE_DURATION, MAX_ZONE_RADIUS,
+  TRIGGERS,
+  CONDITIONS,
+  ACTIONS,
+  TARGETS,
+  META_TRIGGERS,
+  META_ACTIONS,
+  VALUE_OPS,
+  SKILL_KINDS,
+  STAT_NAMES,
+  PLUGIN_ID_RE,
+  DAMAGE_TYPES,
+  ZONE_ANCHORS,
+  MAX_ZONE_DURATION,
+  MAX_ZONE_RADIUS,
 } from './vocab.js';
 
 export const DSL_CODES = Object.freeze([
@@ -47,8 +59,35 @@ const META_KEY_RE = /^effect:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_\-.:#]+$/;
 const LOCAL_KEY_RE = /^[A-Za-z0-9_\-.:#]+$/;
 // Closed like schemas/dsl.schema.json. The runtime validator is the data-plugin admission gate.
 const TOP_KEYS = new Set(['dsl', 'pluginId', 'budget', 'skill', 'skills', 'talents', 'trait', 'meta']);
-const SKILL_KEYS = new Set(['kind', 'id', 'endCooldown', 'duration', 'ammo', 'spCost', 'initSp', 'charges', 'maxCharges', 'spType', 'trigger', 'heal', 'activateOnDeploy', 'mods', 'flags', 'targeting', 'attack', 'on']);
-const TARGET_KEYS = new Set(['rangeGrid', 'priority', 'maxTargets', 'rangeExtend', 'noRangeExtend', 'showOwnRange', 'allInRange']);
+const SKILL_KEYS = new Set([
+  'kind',
+  'id',
+  'endCooldown',
+  'duration',
+  'ammo',
+  'spCost',
+  'initSp',
+  'charges',
+  'maxCharges',
+  'spType',
+  'trigger',
+  'heal',
+  'activateOnDeploy',
+  'mods',
+  'flags',
+  'targeting',
+  'attack',
+  'on',
+]);
+const TARGET_KEYS = new Set([
+  'rangeGrid',
+  'priority',
+  'maxTargets',
+  'rangeExtend',
+  'noRangeExtend',
+  'showOwnRange',
+  'allInRange',
+]);
 const ATTACK_KEYS = new Set(['atkScale', 'splashRadius', 'maxTargets', 'dmgType', 'noAttack', 'onHitStatus']);
 const TRAIT_KEYS = new Set(['onHitStatus', 'mods', 'splashRadius', 'splashScale']);
 const TALENT_KEYS = new Set(['when', 'seconds', 'below', 'cooldown', 'if', 'do']);
@@ -61,7 +100,21 @@ const PREP_BODY_KEYS = Object.freeze({
   gainItem: new Set(['item']),
 });
 const ACTION_BODY_KEYS = Object.freeze({
-  damage: new Set(['target', 'amount', 'times', 'interval', 'type', 'isSkill', 'isAttack', 'canDodge', 'tags', 'lose', 'minRemain', 'from', 'then']),
+  damage: new Set([
+    'target',
+    'amount',
+    'times',
+    'interval',
+    'type',
+    'isSkill',
+    'isAttack',
+    'canDodge',
+    'tags',
+    'lose',
+    'minRemain',
+    'from',
+    'then',
+  ]),
   heal: new Set(['target', 'amount', 'then']),
   sp: new Set(['target', 'amount', 'then']),
   dp: new Set(['target', 'amount', 'fx', 'then']),
@@ -160,10 +213,14 @@ export function validatePrepSpec(spec, pluginId) {
 }
 
 function walkSkill(sk, path, fail) {
-  if (!isObj(sk)) { fail('PLUGIN_DSL_SKILL', path, '技能规格必须是对象'); return; }
+  if (!isObj(sk)) {
+    fail('PLUGIN_DSL_SKILL', path, '技能规格必须是对象');
+    return;
+  }
   rejectForbidden(sk, path, fail);
   rejectUnknown(sk, SKILL_KEYS, path, 'PLUGIN_DSL_SKILL', fail, '未知技能字段');
-  if (sk.kind != null && !SKILL_KINDS.includes(sk.kind)) fail('PLUGIN_DSL_SKILL', `${path}.kind`, `未知技能类型 ${sk.kind}`);
+  if (sk.kind != null && !SKILL_KINDS.includes(sk.kind))
+    fail('PLUGIN_DSL_SKILL', `${path}.kind`, `未知技能类型 ${sk.kind}`);
   for (const k of ['duration', 'ammo', 'spCost', 'initSp', 'charges', 'maxCharges']) {
     if (sk[k] != null) walkValue(sk[k], `${path}.${k}`, fail);
   }
@@ -189,7 +246,10 @@ function walkSkill(sk, path, fail) {
 }
 
 function walkTargeting(tg, path, fail) {
-  if (!isObj(tg)) { fail('PLUGIN_DSL_SKILL', path, 'targeting 必须是对象'); return; }
+  if (!isObj(tg)) {
+    fail('PLUGIN_DSL_SKILL', path, 'targeting 必须是对象');
+    return;
+  }
   rejectUnknown(tg, TARGET_KEYS, path, 'PLUGIN_DSL_SKILL', fail, '未知 targeting 字段');
   if (tg.rangeGrid != null && tg.rangeGrid !== 'skill' && tg.rangeGrid !== 'own' && !Array.isArray(tg.rangeGrid)) {
     fail('PLUGIN_DSL_SKILL', `${path}.rangeGrid`, 'rangeGrid 只能是 "skill"、"own" 或偏移数组');
@@ -199,33 +259,47 @@ function walkTargeting(tg, path, fail) {
 }
 
 function walkAttack(atk, path, fail) {
-  if (!isObj(atk)) { fail('PLUGIN_DSL_SKILL', path, 'attack 必须是对象'); return; }
+  if (!isObj(atk)) {
+    fail('PLUGIN_DSL_SKILL', path, 'attack 必须是对象');
+    return;
+  }
   rejectUnknown(atk, ATTACK_KEYS, path, 'PLUGIN_DSL_SKILL', fail, '未知 attack 字段');
   if (Object.hasOwn(atk, 'noAttack') && typeof atk.noAttack !== 'boolean') {
     fail('PLUGIN_DSL_SKILL', `${path}.noAttack`, 'noAttack 必须是布尔值');
   }
-  for (const k of ['atkScale', 'splashRadius', 'maxTargets']) if (atk[k] != null) walkValue(atk[k], `${path}.${k}`, fail);
+  for (const k of ['atkScale', 'splashRadius', 'maxTargets'])
+    if (atk[k] != null) walkValue(atk[k], `${path}.${k}`, fail);
   if (atk.onHitStatus != null) {
-    if (!isObj(atk.onHitStatus) || typeof atk.onHitStatus.key !== 'string') fail('PLUGIN_DSL_SKILL', `${path}.onHitStatus`, 'onHitStatus 需要 key');
-    else if (atk.onHitStatus.duration != null) walkValue(atk.onHitStatus.duration, `${path}.onHitStatus.duration`, fail);
+    if (!isObj(atk.onHitStatus) || typeof atk.onHitStatus.key !== 'string')
+      fail('PLUGIN_DSL_SKILL', `${path}.onHitStatus`, 'onHitStatus 需要 key');
+    else if (atk.onHitStatus.duration != null)
+      walkValue(atk.onHitStatus.duration, `${path}.onHitStatus.duration`, fail);
   }
 }
 
 function walkTrait(tr, path, fail) {
-  if (!isObj(tr)) { fail('PLUGIN_DSL_SKILL', path, 'trait 必须是对象'); return; }
+  if (!isObj(tr)) {
+    fail('PLUGIN_DSL_SKILL', path, 'trait 必须是对象');
+    return;
+  }
   rejectUnknown(tr, TRAIT_KEYS, path, 'PLUGIN_DSL_SKILL', fail, '未知 trait 字段');
   for (const key of ['splashRadius', 'splashScale']) {
-    if (tr[key] != null && (!Number.isFinite(tr[key]) || tr[key] < 0)) fail('PLUGIN_DSL_SKILL', path + '.' + key, '溅射参数需要非负数值');
+    if (tr[key] != null && (!Number.isFinite(tr[key]) || tr[key] < 0))
+      fail('PLUGIN_DSL_SKILL', path + '.' + key, '溅射参数需要非负数值');
   }
   if (tr.onHitStatus != null) {
-    if (!isObj(tr.onHitStatus) || typeof tr.onHitStatus.key !== 'string') fail('PLUGIN_DSL_SKILL', `${path}.onHitStatus`, '特性 onHitStatus 需要 key');
+    if (!isObj(tr.onHitStatus) || typeof tr.onHitStatus.key !== 'string')
+      fail('PLUGIN_DSL_SKILL', `${path}.onHitStatus`, '特性 onHitStatus 需要 key');
     else if (tr.onHitStatus.duration != null) walkValue(tr.onHitStatus.duration, `${path}.onHitStatus.duration`, fail);
   }
   if (tr.mods != null) walkMods(tr.mods, `${path}.mods`, fail);
 }
 
 function walkTalent(t, path, fail) {
-  if (!isObj(t)) { fail('PLUGIN_DSL_TALENT', path, '天赋必须是对象'); return; }
+  if (!isObj(t)) {
+    fail('PLUGIN_DSL_TALENT', path, '天赋必须是对象');
+    return;
+  }
   rejectForbidden(t, path, fail);
   rejectUnknown(t, TALENT_KEYS, path, 'PLUGIN_DSL_TALENT', fail, '未知天赋字段');
   if (!TRIGGERS.includes(t.when)) fail('PLUGIN_DSL_TRIGGER', `${path}.when`, `未知触发器 ${String(t.when)}`);
@@ -245,25 +319,34 @@ function walkTalent(t, path, fail) {
 }
 
 function walkCond(cond, path, fail) {
-  if (!isObj(cond)) { fail('PLUGIN_DSL_CONDITION', path, '条件必须是对象'); return; }
+  if (!isObj(cond)) {
+    fail('PLUGIN_DSL_CONDITION', path, '条件必须是对象');
+    return;
+  }
   for (const [k, v] of Object.entries(cond)) {
-    if (!CONDITIONS.includes(k)) { fail('PLUGIN_DSL_CONDITION', `${path}.${k}`, `未知条件 ${k}`); continue; }
+    if (!CONDITIONS.includes(k)) {
+      fail('PLUGIN_DSL_CONDITION', `${path}.${k}`, `未知条件 ${k}`);
+      continue;
+    }
     if (k === 'chance' || k === 'selfHpBelow' || k === 'enemiesInRange') walkValue(v, `${path}.${k}`, fail);
     if (k === 'damageType' && !DAMAGE_TYPES.includes(v)) {
       fail('PLUGIN_DSL_CONDITION', `${path}.damageType`, 'damageType 需要 phys、arts、true 或 elemental');
     }
     if (k === 'bondActive' && isObj(v)) {
       const extra = Object.keys(v).filter((x) => x !== 'id' && x !== 'tier');
-      if (extra.length) fail('PLUGIN_DSL_CONDITION', `${path}.bondActive.${extra[0]}`, `未知条件字段 ${extra.join(', ')}`);
+      if (extra.length)
+        fail('PLUGIN_DSL_CONDITION', `${path}.bondActive.${extra[0]}`, `未知条件字段 ${extra.join(', ')}`);
       if (v.tier != null) walkValue(v.tier, `${path}.bondActive.tier`, fail);
-      if (typeof v.id !== 'string' || !v.id) fail('PLUGIN_DSL_CONDITION', `${path}.bondActive.id`, 'bondActive 需要盟约 id');
+      if (typeof v.id !== 'string' || !v.id)
+        fail('PLUGIN_DSL_CONDITION', `${path}.bondActive.id`, 'bondActive 需要盟约 id');
     }
     if (k === 'targetHas') {
       if (typeof v === 'string') {
         if (!v) fail('PLUGIN_DSL_CONDITION', `${path}.targetHas`, 'targetHas 需要状态名');
       } else if (isObj(v)) {
         const extra = Object.keys(v).filter((x) => x !== 'key');
-        if (extra.length || typeof v.key !== 'string' || !v.key) fail('PLUGIN_DSL_CONDITION', `${path}.targetHas`, 'targetHas 只能是状态名或 {key}');
+        if (extra.length || typeof v.key !== 'string' || !v.key)
+          fail('PLUGIN_DSL_CONDITION', `${path}.targetHas`, 'targetHas 只能是状态名或 {key}');
       } else fail('PLUGIN_DSL_CONDITION', `${path}.targetHas`, 'targetHas 只能是状态名或 {key}');
     }
     if (k === 'skillActive' && v != null && typeof v !== 'boolean' && typeof v !== 'string') {
@@ -273,11 +356,20 @@ function walkCond(cond, path, fail) {
 }
 
 function walkActions(list, path, fail, depth) {
-  if (!Array.isArray(list)) { fail('PLUGIN_DSL_ACTION', path, '动作必须是数组'); return; }
-  if (depth > 4) { fail('PLUGIN_DSL_LOOP', path, 'then 嵌套超过 4 层'); return; }
+  if (!Array.isArray(list)) {
+    fail('PLUGIN_DSL_ACTION', path, '动作必须是数组');
+    return;
+  }
+  if (depth > 4) {
+    fail('PLUGIN_DSL_LOOP', path, 'then 嵌套超过 4 层');
+    return;
+  }
   list.forEach((node, i) => {
     const at = `${path}[${i}]`;
-    if (!isObj(node)) { fail('PLUGIN_DSL_ACTION', at, '动作必须是对象'); return; }
+    if (!isObj(node)) {
+      fail('PLUGIN_DSL_ACTION', at, '动作必须是对象');
+      return;
+    }
     rejectForbidden(node, at, fail);
     const verbs = ACTIONS.filter((k) => Object.prototype.hasOwnProperty.call(node, k));
     const extra = Object.keys(node).filter((k) => k !== 'then' && !ACTIONS.includes(k));
@@ -290,12 +382,16 @@ function walkActions(list, path, fail, depth) {
     if (node.then != null && body && typeof body === 'object' && body.then != null) {
       fail('PLUGIN_DSL_ACTION', at, 'then 只能写在动作旁边或动作参数里的一处');
     } else if (node.then != null) walkActions(node.then, `${at}.then`, fail, depth + 1);
-    else if (body && typeof body === 'object' && body.then != null) walkActions(body.then, `${at}.${verb}.then`, fail, depth + 1);
+    else if (body && typeof body === 'object' && body.then != null)
+      walkActions(body.then, `${at}.${verb}.then`, fail, depth + 1);
   });
 }
 
 function walkActionBody(verb, body, path, fail) {
-  if (!isObj(body)) { fail('PLUGIN_DSL_ACTION', path, '动作参数必须是对象'); return; }
+  if (!isObj(body)) {
+    fail('PLUGIN_DSL_ACTION', path, '动作参数必须是对象');
+    return;
+  }
   const allowed = ACTION_BODY_KEYS[verb];
   if (allowed) rejectUnknown(body, allowed, path, 'PLUGIN_DSL_ACTION', fail, '未知动作参数');
   if (body.target != null) walkTarget(body.target, `${path}.target`, fail);
@@ -305,7 +401,12 @@ function walkActionBody(verb, body, path, fail) {
       fail('PLUGIN_DSL_NUMBER', `${path}.times`, `times 必须是 1 到 ${TIMES_MAX} 的整数`);
     }
     if (Object.hasOwn(body, 'interval')) {
-      if (typeof body.interval !== 'number' || !Number.isFinite(body.interval) || body.interval < TICK || body.interval > 30) {
+      if (
+        typeof body.interval !== 'number' ||
+        !Number.isFinite(body.interval) ||
+        body.interval < TICK ||
+        body.interval > 30
+      ) {
         fail('PLUGIN_DSL_NUMBER', `${path}.interval`, 'interval 必须在 1/30 到 30 秒之间');
       }
       if (body.lose || body.minRemain != null || body.isAttack) {
@@ -327,15 +428,20 @@ function walkActionBody(verb, body, path, fail) {
   }
   if (verb === 'statusZone') {
     if (typeof body.key !== 'string' || !body.key) fail('PLUGIN_DSL_ACTION', `${path}.key`, 'statusZone 需要状态名');
-    if (body.at != null && !ZONE_ANCHORS.includes(body.at)) fail('PLUGIN_DSL_TARGET', `${path}.at`, '未知的 statusZone 中心');
-    for (const [key, max] of [['radius', MAX_ZONE_RADIUS], ['duration', MAX_ZONE_DURATION]]) {
+    if (body.at != null && !ZONE_ANCHORS.includes(body.at))
+      fail('PLUGIN_DSL_TARGET', `${path}.at`, '未知的 statusZone 中心');
+    for (const [key, max] of [
+      ['radius', MAX_ZONE_RADIUS],
+      ['duration', MAX_ZONE_DURATION],
+    ]) {
       walkValue(body[key], `${path}.${key}`, fail);
       if (body[key] == null || (typeof body[key] === 'number' && !(body[key] > 0 && body[key] <= max))) {
         fail('PLUGIN_DSL_NUMBER', `${path}.${key}`, `${key} 必须大于 0 且不超过 ${max}`);
       }
     }
     if (body.value != null) walkValue(body.value, `${path}.value`, fail);
-    if (body.fx != null && (typeof body.fx !== 'string' || !body.fx)) fail('PLUGIN_DSL_ACTION', `${path}.fx`, 'fx 需要特效名称');
+    if (body.fx != null && (typeof body.fx !== 'string' || !body.fx))
+      fail('PLUGIN_DSL_ACTION', `${path}.fx`, 'fx 需要特效名称');
   }
   if (verb === 'buff') {
     if (body.mods != null) walkMods(body.mods, `${path}.mods`, fail);
@@ -343,11 +449,16 @@ function walkActionBody(verb, body, path, fail) {
   }
   if (verb === 'fx') {
     if (typeof body.kind !== 'string' || !body.kind) fail('PLUGIN_DSL_ACTION', `${path}.kind`, 'fx 需要 kind');
-    for (const k of ['radius', 'n', 'dur']) if (body[k] != null && typeof body[k] === 'object') walkValue(body[k], `${path}.${k}`, fail);
+    for (const k of ['radius', 'n', 'dur'])
+      if (body[k] != null && typeof body[k] === 'object') walkValue(body[k], `${path}.${k}`, fail);
   }
   if (verb === 'spawnToken') {
     if (body.duration != null) walkValue(body.duration, `${path}.duration`, fail);
-    if (body.tile != null && body.tile !== 'around' && !(isObj(body.tile) && Number.isInteger(body.tile.r) && Number.isInteger(body.tile.c))) {
+    if (
+      body.tile != null &&
+      body.tile !== 'around' &&
+      !(isObj(body.tile) && Number.isInteger(body.tile.r) && Number.isInteger(body.tile.c))
+    ) {
       fail('PLUGIN_DSL_TARGET', `${path}.tile`, 'spawnToken 的 tile 只能是 "around" 或 {r, c}');
     }
   }
@@ -362,7 +473,11 @@ function walkTarget(spec, path, fail) {
     return;
   }
   if (isObj(spec) && Object.prototype.hasOwnProperty.call(spec, 'ownedToken')) {
-    if (Object.keys(spec).length !== 1 || typeof spec.ownedToken !== 'string' || !/^token_x_[a-z0-9_]+$/.test(spec.ownedToken)) {
+    if (
+      Object.keys(spec).length !== 1 ||
+      typeof spec.ownedToken !== 'string' ||
+      !/^token_x_[a-z0-9_]+$/.test(spec.ownedToken)
+    ) {
       fail('PLUGIN_DSL_TARGET', path, 'ownedToken 必须是插件召唤物 token_x_... 的 id');
     }
     return;
@@ -387,15 +502,24 @@ function walkTarget(spec, path, fail) {
 }
 
 function walkMods(mods, path, fail) {
-  if (!isObj(mods)) { fail('PLUGIN_DSL_VALUE', path, '数值表必须是对象'); return; }
+  if (!isObj(mods)) {
+    fail('PLUGIN_DSL_VALUE', path, '数值表必须是对象');
+    return;
+  }
   for (const [k, v] of Object.entries(mods)) walkValue(v, `${path}.${k}`, fail);
 }
 
 function walkValue(expr, path, fail, depth = 1, budget = null) {
   const b = budget || { n: 0 };
   b.n += 1;
-  if (depth > VALUE_CAP) { fail('PLUGIN_DSL_LOOP', path, '取值嵌套超过 64 层'); return; }
-  if (b.n > VALUE_CAP) { fail('PLUGIN_DSL_VALUE', path, '取值节点超过 64 个'); return; }
+  if (depth > VALUE_CAP) {
+    fail('PLUGIN_DSL_LOOP', path, '取值嵌套超过 64 层');
+    return;
+  }
+  if (b.n > VALUE_CAP) {
+    fail('PLUGIN_DSL_VALUE', path, '取值节点超过 64 个');
+    return;
+  }
   if (typeof expr === 'number') {
     if (!Number.isFinite(expr)) fail('PLUGIN_DSL_NUMBER', path, '数值必须是有限数');
     else if (admitBounds) {
@@ -405,10 +529,19 @@ function walkValue(expr, path, fail, depth = 1, budget = null) {
     return;
   }
   if (typeof expr === 'string' || typeof expr === 'boolean' || expr == null) return;
-  if (Array.isArray(expr)) { fail('PLUGIN_DSL_VALUE', path, '数值不能是数组（除非写在 mul/add/min/max/sub/div 里）'); return; }
-  if (!isObj(expr)) { fail('PLUGIN_DSL_VALUE', path, '无法识别的数值'); return; }
+  if (Array.isArray(expr)) {
+    fail('PLUGIN_DSL_VALUE', path, '数值不能是数组（除非写在 mul/add/min/max/sub/div 里）');
+    return;
+  }
+  if (!isObj(expr)) {
+    fail('PLUGIN_DSL_VALUE', path, '无法识别的数值');
+    return;
+  }
   const keys = Object.keys(expr).filter((k) => !VALUE_EXTRA.has(k));
-  if (!keys.length) { fail('PLUGIN_DSL_VALUE', path, '数值表达式是空的'); return; }
+  if (!keys.length) {
+    fail('PLUGIN_DSL_VALUE', path, '数值表达式是空的');
+    return;
+  }
   for (const k of keys) {
     if (FORBIDDEN.has(k)) fail('PLUGIN_DSL_LOOP', `${path}.${k}`, 'DSL 不接受循环或外部代码');
   }
@@ -461,16 +594,25 @@ function literalDiv0(xs, path, fail) {
 }
 
 function walkMeta(meta, path, fail) {
-  if (!isObj(meta)) { fail('PLUGIN_DSL_META', path, 'meta 必须是对象'); return; }
+  if (!isObj(meta)) {
+    fail('PLUGIN_DSL_META', path, 'meta 必须是对象');
+    return;
+  }
   rejectUnknown(meta, META_KEYS, path, 'PLUGIN_DSL_META', fail, '未知 meta 字段');
   // Shape only. Whether the id segment is this plugin's host id is validatePrepSpec / registerDslMeta.
   if (meta.key != null && (typeof meta.key !== 'string' || !META_KEY_RE.test(meta.key))) {
     fail('PLUGIN_DSL_META', `${path}.key`, '插件键只接受 effect:<插件 id>:<本地名>');
   }
-  if (meta.on != null && !Array.isArray(meta.on)) { fail('PLUGIN_DSL_META', `${path}.on`, 'meta.on 必须是数组'); return; }
+  if (meta.on != null && !Array.isArray(meta.on)) {
+    fail('PLUGIN_DSL_META', `${path}.on`, 'meta.on 必须是数组');
+    return;
+  }
   (meta.on || []).forEach((e, i) => {
     const at = `${path}.on[${i}]`;
-    if (!isObj(e)) { fail('PLUGIN_DSL_META', at, '备战条目必须是对象'); return; }
+    if (!isObj(e)) {
+      fail('PLUGIN_DSL_META', at, '备战条目必须是对象');
+      return;
+    }
     rejectUnknown(e, PREP_ENTRY_KEYS, at, 'PLUGIN_DSL_META', fail, '未知备战字段');
     if (!META_TRIGGERS.includes(e.when)) fail('PLUGIN_DSL_TRIGGER', `${at}.when`, `未知备战触发器 ${String(e.when)}`);
     if (e.if != null) walkPrepCond(e.if, `${at}.if`, fail);
@@ -482,14 +624,15 @@ function walkMeta(meta, path, fail) {
 }
 
 function walkPrepCond(cond, path, fail) {
-  if (!isObj(cond)) { fail('PLUGIN_DSL_CONDITION', path, '备战条件必须是对象'); return; }
+  if (!isObj(cond)) {
+    fail('PLUGIN_DSL_CONDITION', path, '备战条件必须是对象');
+    return;
+  }
   for (const k of Object.keys(cond)) {
     // [ASSUMED] Prep may use round, chance and bondActive. A condition that needs a unit is an error here,
     // not a silent false (selfHpBelow / enemiesInRange / skillActive / targetHas, and anything else unknown).
     if (!PREP_CONDITIONS.has(k)) {
-      const zh = CONDITIONS.includes(k)
-        ? `备战条件不能用这一条（${k}）`
-        : `未知备战条件 ${k}`;
+      const zh = CONDITIONS.includes(k) ? `备战条件不能用这一条（${k}）` : `未知备战条件 ${k}`;
       fail('PLUGIN_DSL_CONDITION', `${path}.${k}`, zh);
     }
   }
@@ -503,13 +646,17 @@ function walkPrepCond(cond, path, fail) {
       if (!v) fail('PLUGIN_DSL_CONDITION', `${path}.bondActive`, 'bondActive 需要盟约 id');
     } else if (isObj(v)) {
       if (v.tier != null) walkValue(v.tier, `${path}.bondActive.tier`, fail);
-      if (typeof v.id !== 'string' || !v.id) fail('PLUGIN_DSL_CONDITION', `${path}.bondActive.id`, 'bondActive 需要盟约 id');
+      if (typeof v.id !== 'string' || !v.id)
+        fail('PLUGIN_DSL_CONDITION', `${path}.bondActive.id`, 'bondActive 需要盟约 id');
     } else fail('PLUGIN_DSL_CONDITION', `${path}.bondActive`, 'bondActive 需要盟约 id');
   }
 }
 
 function walkPrepAction(node, path, fail) {
-  if (!isObj(node)) { fail('PLUGIN_DSL_ACTION', path, '备战动作必须是对象'); return; }
+  if (!isObj(node)) {
+    fail('PLUGIN_DSL_ACTION', path, '备战动作必须是对象');
+    return;
+  }
   const extra = Object.keys(node).filter((k) => !META_ACTIONS.includes(k));
   if (extra.length) fail('PLUGIN_DSL_ACTION', path, `未知备战字段 ${extra.join(', ')}`);
   const verbs = META_ACTIONS.filter((k) => Object.prototype.hasOwnProperty.call(node, k));
@@ -517,20 +664,26 @@ function walkPrepAction(node, path, fail) {
   const verb = verbs[0];
   const body = verb ? node[verb] : null;
   if (!verb) return;
-  if (!isObj(body)) { fail('PLUGIN_DSL_ACTION', `${path}.${verb}`, '备战动作的参数必须是对象'); return; }
+  if (!isObj(body)) {
+    fail('PLUGIN_DSL_ACTION', `${path}.${verb}`, '备战动作的参数必须是对象');
+    return;
+  }
   rejectUnknown(body, PREP_BODY_KEYS[verb], `${path}.${verb}`, 'PLUGIN_DSL_ACTION', fail, '未知备战参数');
   if (verb === 'funds' || verb === 'layers') {
     if (body.amount != null) walkValue(body.amount, `${path}.amount`, fail);
   }
-  if (verb === 'layers' && typeof body.bond !== 'string') fail('PLUGIN_DSL_ACTION', `${path}.bond`, 'layers 需要盟约 id');
-  if (verb === 'gainItem' && typeof body.item !== 'string') fail('PLUGIN_DSL_ACTION', `${path}.item`, 'gainItem 需要物品 id');
+  if (verb === 'layers' && typeof body.bond !== 'string')
+    fail('PLUGIN_DSL_ACTION', `${path}.bond`, 'layers 需要盟约 id');
+  if (verb === 'gainItem' && typeof body.item !== 'string')
+    fail('PLUGIN_DSL_ACTION', `${path}.item`, 'gainItem 需要物品 id');
   if (verb === 'funds' && body.setIncome != null && typeof body.setIncome !== 'boolean') {
     fail('PLUGIN_DSL_ACTION', `${path}.setIncome`, 'setIncome 必须是布尔值');
   }
 }
 
 function rejectForbidden(obj, path, fail) {
-  for (const k of Object.keys(obj)) if (FORBIDDEN.has(k)) fail('PLUGIN_DSL_LOOP', `${path}.${k}`, 'DSL 不接受循环或外部代码');
+  for (const k of Object.keys(obj))
+    if (FORBIDDEN.has(k)) fail('PLUGIN_DSL_LOOP', `${path}.${k}`, 'DSL 不接受循环或外部代码');
 }
 
 export function formatProblems(problems) {

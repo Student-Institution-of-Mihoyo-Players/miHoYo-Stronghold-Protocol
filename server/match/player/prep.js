@@ -23,7 +23,8 @@ export class PlayerPrep {
    * 卫戍协议/帮助 §手牌区, see buy; GitHub #82).
    */
   pickReward(idx) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     const offer = this.offers[0];
     if (!offer) return fail(ERR.BAD_TARGET, 'no reward');
     if (!Number.isInteger(idx) || idx < 0 || idx >= offer.slots.length) return fail(ERR.BAD_TARGET);
@@ -61,9 +62,10 @@ export class PlayerPrep {
       if (gained && offer.source === 'band:band_cathy' && isMutationCell(slot.id, this.gd.raw)) {
         this.counters['band:cathy:cellTaken'] = 1;
         // [ASSUMED] Remove the cell from queued Cathy offers too, retaining their other choices without rerolling.
-        for (const pending of this.offers) if (pending.source === 'band:band_cathy') {
-          pending.slots = pending.slots.filter((s) => s.id !== slot.id);
-        }
+        for (const pending of this.offers)
+          if (pending.source === 'band:band_cathy') {
+            pending.slots = pending.slots.filter((s) => s.id !== slot.id);
+          }
         this.offers = this.offers.filter((pending) => pending.slots.length);
       }
     } else this.acquireChess(slot.id, { source: 'reward' });
@@ -81,7 +83,9 @@ export class PlayerPrep {
     if (this.ready === !!on) return OK;
     this.ready = !!on;
     // un-ready: the player can act again, so what overflowed while it was ready is due at this prep's deadline
-    if (!on) for (const p of this.tempPieces()) if (this.tempDue(p) > this.prepsEnded) this._tempDue.set(p.uid, this.prepsEnded);
+    if (!on)
+      for (const p of this.tempPieces())
+        if (this.tempDue(p) > this.prepsEnded) this._tempDue.set(p.uid, this.prepsEnded);
     this.dirty();
     this.m.onReadyChanged(this);
     return OK;

@@ -6,8 +6,22 @@ import { bodyKeys } from '../../../body.js';
 import { toLocal } from '../../../dir.js';
 import { absoluteRangeKeys } from '../../../targeting.js';
 import {
-  AURA_IV, AURA_DUR, num, on, talent, talentRec, skillGrid, mods, inFaction, isOp, selectedId, lazySkills, instantKind,
-  skillRange, whileOn, enemiesInGrid,
+  AURA_IV,
+  AURA_DUR,
+  num,
+  on,
+  talent,
+  talentRec,
+  skillGrid,
+  mods,
+  inFaction,
+  isOp,
+  selectedId,
+  lazySkills,
+  instantKind,
+  skillRange,
+  whileOn,
+  enemiesInGrid,
 } from '../shared/tier5.js';
 
 const isKjerag = (u) => inFaction(u, 'kjeragShip', ['kjerag']);
@@ -43,15 +57,23 @@ export default {
   // multiplier_max_offset (「撤退后部署费用的增加上限减少25%」) has nothing to act on — this mode never raises a redeploy
   // cost (historical design/engine.md DP: base cost × costMul).
   chess_char_5_14_a: (bb, chess, def) => {
-    const t0 = talent(chess, 0), t1 = talent(chess, 1), tm = talent(chess, -1);
-    const grid = skillGrid(chess, def) ?? [[0, 0], [0, 1]];
+    const t0 = talent(chess, 0),
+      t1 = talent(chess, 1),
+      tm = talent(chess, -1);
+    const grid = skillGrid(chess, def) ?? [
+      [0, 0],
+      [0, 1],
+    ];
     const eyeId = chess?.skill?.overrideTokenKey ?? talentRec(chess, 0)?.tokenKey ?? 'token_10057_svash2_eagle2';
-    const n = Math.max(1, num(bb.max_target, 6)), maxStacks = Math.max(1, num(bb.max_stack_cnt, 2));
+    const n = Math.max(1, num(bb.max_target, 6)),
+      maxStacks = Math.max(1, num(bb.max_stack_cnt, 2));
     const PREF = ['WARRIOR', 'CASTER', 'SNIPER'];
     /** Waiting (knocked-out) ops of his player split around the eye cost, and the one nearest to the eye (right side first). */
     const waitingArea = (battle, unit) => {
       const eye = unit.mem.eyeCost ?? 0;
-      const waiting = battle.allyUnits.filter((a) => isOp(a) && a !== unit && a.ownerId === unit.ownerId && !a.alive && !a.removed);
+      const waiting = battle.allyUnits.filter(
+        (a) => isOp(a) && a !== unit && a.ownerId === unit.ownerId && !a.alive && !a.removed,
+      );
       const right = waiting.filter((a) => a.base.cost >= eye).sort((a, b) => a.base.cost - b.base.cost || a.id - b.id);
       const left = waiting.filter((a) => a.base.cost < eye).sort((a, b) => b.base.cost - a.base.cost || a.id - b.id);
       const pick = right.find((a) => PREF.includes(a.def?.profession)) ?? right[0] ?? left[0] ?? null;
@@ -65,12 +87,23 @@ export default {
     const slash = (battle, caster, atk) => {
       // PRTS 备注: the slash ignores 隐匿 and hits flying enemies (and its reveal makes them targetable afterwards)
       for (const e of enemiesInGrid(battle, caster, grid, n, { ignoreStealth: true })) {
-        battle.dealDamage(caster, e, { amount: atk * num(bb.atk_scale, 1), type: 'phys', isSkill: true, tags: ['skill', 'svash2'] });
+        battle.dealDamage(caster, e, {
+          amount: atk * num(bb.atk_scale, 1),
+          type: 'phys',
+          isSkill: true,
+          tags: ['skill', 'svash2'],
+        });
         if (!e.alive) continue;
         battle.applyStatus(e, 'cold', { duration: num(bb.cold), source: caster });
         battle.applyStatus(e, 'reveal', { duration: num(bb.cold), source: caster });
       }
-      battle.fx('aoe', { x: caster.x + caster.fwd[1] * 1.5, y: caster.y + caster.fwd[0] * 1.5, id: caster.id, r: 2, skill: 'svash2' });
+      battle.fx('aoe', {
+        x: caster.x + caster.fwd[1] * 1.5,
+        y: caster.y + caster.fwd[0] * 1.5,
+        id: caster.id,
+        r: 2,
+        skill: 'svash2',
+      });
     };
     return {
       skills: lazySkills({
@@ -94,14 +127,16 @@ export default {
             onEachHit({ battle, unit, target }) {
               if (!target || !target.alive || target.side !== 'enemy') return;
               const v = num(bb.damage_scale, 1) - 1;
-              if (v > 0) battle.applyStatus(target, 'fragile', { duration: num(bb['weak[limit]'], 2), value: v, source: unit });
+              if (v > 0)
+                battle.applyStatus(target, 'fragile', { duration: num(bb['weak[limit]'], 2), value: v, source: unit });
             },
           },
           onStart({ battle, unit }) {
             battle.addDp(unit.ownerId, num(bb['svash2_s_3[start_cost].cost']));
             unit.mem.svashDpAcc = 0;
             unit.mem.svashReveal = AURA_IV;
-            if (!unit.mem.svashSwapped) { // 首次开启时交换…基础部署费用
+            if (!unit.mem.svashSwapped) {
+              // 首次开启时交换…基础部署费用
               unit.mem.svashSwapped = true;
               const { waiting } = waitingArea(battle, unit);
               const baseCost = (a) => a.mem.svashCostBase ?? a.base.cost;
@@ -109,9 +144,16 @@ export default {
               const hi = byCost.find((a) => PREF.includes(a.def?.profession)) ?? byCost[0];
               const lo = byCost.filter((a) => a !== hi).pop();
               if (hi && lo && baseCost(hi) !== baseCost(lo)) {
-                const ch = baseCost(hi), cl = baseCost(lo);
-                for (const [a, v] of [[hi, cl], [lo, ch]]) {
-                  if (a.mem.svashCostBase != null) { a.base.cost = Math.max(0, v - (a.mem.svashCostBase - a.base.cost)); a.mem.svashCostBase = v; } else a.base.cost = v;
+                const ch = baseCost(hi),
+                  cl = baseCost(lo);
+                for (const [a, v] of [
+                  [hi, cl],
+                  [lo, ch],
+                ]) {
+                  if (a.mem.svashCostBase != null) {
+                    a.base.cost = Math.max(0, v - (a.mem.svashCostBase - a.base.cost));
+                    a.mem.svashCostBase = v;
+                  } else a.base.cost = v;
                 }
               }
             }
@@ -119,11 +161,15 @@ export default {
           onTick({ battle, unit, dt }) {
             const iv = Math.max(0.1, num(bb['svash2_s_3[cost].interval'], 2));
             unit.mem.svashDpAcc += dt;
-            while (unit.mem.svashDpAcc >= iv - 1e-9) { unit.mem.svashDpAcc -= iv; battle.addDp(unit.ownerId, num(bb['svash2_s_3[cost].cost'], 1)); } // loop-cap: interval floored before the loop
+            while (unit.mem.svashDpAcc >= iv - 1e-9) {
+              unit.mem.svashDpAcc -= iv;
+              battle.addDp(unit.ownerId, num(bb['svash2_s_3[cost].cost'], 1));
+            } // loop-cap: interval floored before the loop
             unit.mem.svashReveal += dt;
             if (unit.mem.svashReveal < AURA_IV - 1e-9) return;
             unit.mem.svashReveal = 0;
-            for (const e of enemiesInGrid(battle, unit, grid, 0, { ignoreStealth: true })) battle.applyStatus(e, 'reveal', { duration: AURA_DUR, source: unit });
+            for (const e of enemiesInGrid(battle, unit, grid, 0, { ignoreStealth: true }))
+              battle.applyStatus(e, 'reveal', { duration: AURA_DUR, source: unit });
           },
         }),
       }),
@@ -138,40 +184,80 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 开放性开局 (CSR-X stages 2 / 3: + ATK, see the header)
-          const sp = num(t0.sp), mul = num(t0.respawn_time, 1), atk = num(t0.atk);
-          const left = (a) => isOp(a) && a.ownerId === unit.ownerId && (a === unit || a.base.cost < num(unit.mem.eyeCost));
-          const gift = (a) => {
-            if (sp > 0 && a.skill) a.skill.gainSp(sp, 'talent');
-            if (atk) battle.addBuff(a, { key: 'svash2:open', mods: { atkPct: atk }, source: unit, tags: ['talent'] });
-          };
-          battle.on('battleStart', () => {
-            if (!on(unit) || !(sp > 0 || atk)) return;
-            for (const a of battle.allies(unit.ownerId)) if (left(a)) gift(a);
-          }, { owner: unit });
-          battle.on('deploy', (c) => {
-            const a = c.unit;
-            if (c.initial || !left(a) || !(a === unit || on(unit))) return;
-            gift(a);
-          }, { owner: unit });
-          battle.on('death', (c) => {
-            const a = c.unit;
-            if (!left(a) || a.removed || !(a === unit || on(unit)) || !Number.isFinite(a.respawnAt) || !(mul > 0 && mul < 1)) return;
-            a.respawnAt = a.deathAt + (a.respawnAt - a.deathAt) * mul;
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 雪境先驱
-          const defv = num(t1.def), regen = num(t1.hp_recovery_per_sec_by_max_hp_ratio), after = num(t1.interval, 15);
-          whileOn(battle, unit, AURA_IV, () => {
-            const m = battle.time - unit.deployedAt >= after - 1e-9 ? 2 : 1;
-            for (const a of battle.allies()) {
-              if (isOp(a) && isKjerag(a)) battle.addBuff(a, { key: 'svash2:snow', duration: AURA_DUR, mods: mods({ defFlat: defv * m, hpRegenRatio: regen * m }) });
-            }
-          });
-          battle.on('beforeStatus', (c) => {
-            if (c.status === 'freeze' && c.target.side === 'ally' && c.target.findBuff('svash2:snow')) c.cancel = true;
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 开放性开局 (CSR-X stages 2 / 3: + ATK, see the header)
+            const sp = num(t0.sp),
+              mul = num(t0.respawn_time, 1),
+              atk = num(t0.atk);
+            const left = (a) =>
+              isOp(a) && a.ownerId === unit.ownerId && (a === unit || a.base.cost < num(unit.mem.eyeCost));
+            const gift = (a) => {
+              if (sp > 0 && a.skill) a.skill.gainSp(sp, 'talent');
+              if (atk) battle.addBuff(a, { key: 'svash2:open', mods: { atkPct: atk }, source: unit, tags: ['talent'] });
+            };
+            battle.on(
+              'battleStart',
+              () => {
+                if (!on(unit) || !(sp > 0 || atk)) return;
+                for (const a of battle.allies(unit.ownerId)) if (left(a)) gift(a);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'deploy',
+              (c) => {
+                const a = c.unit;
+                if (c.initial || !left(a) || !(a === unit || on(unit))) return;
+                gift(a);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (c) => {
+                const a = c.unit;
+                if (
+                  !left(a) ||
+                  a.removed ||
+                  !(a === unit || on(unit)) ||
+                  !Number.isFinite(a.respawnAt) ||
+                  !(mul > 0 && mul < 1)
+                )
+                  return;
+                a.respawnAt = a.deathAt + (a.respawnAt - a.deathAt) * mul;
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 雪境先驱
+            const defv = num(t1.def),
+              regen = num(t1.hp_recovery_per_sec_by_max_hp_ratio),
+              after = num(t1.interval, 15);
+            whileOn(battle, unit, AURA_IV, () => {
+              const m = battle.time - unit.deployedAt >= after - 1e-9 ? 2 : 1;
+              for (const a of battle.allies()) {
+                if (isOp(a) && isKjerag(a))
+                  battle.addBuff(a, {
+                    key: 'svash2:snow',
+                    duration: AURA_DUR,
+                    mods: mods({ defFlat: defv * m, hpRegenRatio: regen * m }),
+                  });
+              }
+            });
+            battle.on(
+              'beforeStatus',
+              (c) => {
+                if (c.status === 'freeze' && c.target.side === 'ally' && c.target.findBuff('svash2:snow'))
+                  c.cancel = true;
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         const tok = battle.tokenDef(eyeId, unit); // the owner's skill variant (DESIGN §16)
@@ -183,45 +269,69 @@ export default {
           // targets to the existing ACTIVE_RANGE automation through a content trigger range, exactly as she does:
           // [ASSUMED] its attack grid (plus permanent range extension), not the eagle's whole projectile path; the
           // operation cooldown and control checks stay the engine's.
-          unit.skill.addTriggerRange(() => [{
-            keys: absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, unit.s.baseRangeExtend || 0), profile: AIR,
-          }]);
+          unit.skill.addTriggerRange(() => [
+            {
+              keys: absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, unit.s.baseRangeExtend || 0),
+              profile: AIR,
+            },
+          ]);
           // S3: every attack hits the enemies of the skill range on the target's line (his facing frame): the line of
           // the target's position; another enemy is on it when its body is (a huge one: any tile — body.js)
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit || !unit.skill?.active || !c.targets.length) return;
-            const main = c.targets[0];
-            const lat = (r, cc) => toLocal(r - unit.tileR, cc - unit.tileC, unit.dir)[0];
-            const l0 = lat(Math.round(main.y), Math.round(main.x));
-            const onLine = (e) => bodyKeys(e).some((k) => lat(Math.floor(k / COLS), k % COLS) === l0);
-            const line = battle.enemiesInKeys(unit.rangeKeys, unit, { ...unit.profile, canHitFly: true }).filter((e) => e !== main && onLine(e));
-            if (line.length) c.targets = [main, ...line];
-          }, { owner: unit, priority: 10 });
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              if (c.attacker !== unit || !unit.skill?.active || !c.targets.length) return;
+              const main = c.targets[0];
+              const lat = (r, cc) => toLocal(r - unit.tileR, cc - unit.tileC, unit.dir)[0];
+              const l0 = lat(Math.round(main.y), Math.round(main.x));
+              const onLine = (e) => bodyKeys(e).some((k) => lat(Math.floor(k / COLS), k % COLS) === l0);
+              const line = battle
+                .enemiesInKeys(unit.rangeKeys, unit, { ...unit.profile, canHitFly: true })
+                .filter((e) => e !== main && onLine(e));
+              if (line.length) c.targets = [main, ...line];
+            },
+            { owner: unit, priority: 10 },
+          );
         }
         // waiting-area effects resolve when the op (re)deploys
-        battle.on('deploy', (c) => {
-          const a = c.unit;
-          if (!isOp(a) || a.ownerId !== unit.ownerId) return;
-          if (a.mem.svashCostBase != null) { a.base.cost = a.mem.svashCostBase; a.mem.svashCostBase = null; }
-          if (num(a.mem.svashShield) > 0 && !c.initial) { // S1: 部署后获得…屏障
-            battle.addBuff(a, { key: 'svash2:barrier', shield: a.mem.svashShield, visible: true });
-            a.mem.svashShield = 0;
-          }
-          const casts = num(a.mem.svashCasts);
-          if (casts > 0 && !c.initial) {
-            a.mem.svashCasts = 0;
-            for (let i = 0; i < casts; i++) slash(battle, a, a.s.atk);
-          }
-        }, { owner: unit });
+        battle.on(
+          'deploy',
+          (c) => {
+            const a = c.unit;
+            if (!isOp(a) || a.ownerId !== unit.ownerId) return;
+            if (a.mem.svashCostBase != null) {
+              a.base.cost = a.mem.svashCostBase;
+              a.mem.svashCostBase = null;
+            }
+            if (num(a.mem.svashShield) > 0 && !c.initial) {
+              // S1: 部署后获得…屏障
+              battle.addBuff(a, { key: 'svash2:barrier', shield: a.mem.svashShield, visible: true });
+              a.mem.svashShield = 0;
+            }
+            const casts = num(a.mem.svashCasts);
+            if (casts > 0 && !c.initial) {
+              a.mem.svashCasts = 0;
+              for (let i = 0; i < casts; i++) slash(battle, a, a.s.atk);
+            }
+          },
+          { owner: unit },
+        );
         // CSR-X 特性追加 (see the header): at the battle start — after 开放性开局's gifts, registered first — the cheapest
         // other operator of his squad costs `value` less at its next deployment, when he deployed with the board
         const firstCut = Math.abs(num(tm.value));
-        if (firstCut > 0) battle.on('battleStart', () => {
-          if (!(unit.deploySeq > 0)) return;
-          const squad = battle.allyUnits.filter((a) => isOp(a) && a !== unit && a.ownerId === unit.ownerId && !a.removed);
-          squad.sort((a, b) => a.base.cost - b.base.cost || a.id - b.id);
-          cutCost(squad[0], firstCut);
-        }, { owner: unit });
+        if (firstCut > 0)
+          battle.on(
+            'battleStart',
+            () => {
+              if (!(unit.deploySeq > 0)) return;
+              const squad = battle.allyUnits.filter(
+                (a) => isOp(a) && a !== unit && a.ownerId === unit.ownerId && !a.removed,
+              );
+              squad.sort((a, b) => a.base.cost - b.base.cost || a.id - b.id);
+              cutCost(squad[0], firstCut);
+            },
+            { owner: unit },
+          );
       },
     };
   },

@@ -21,28 +21,45 @@ function lane(enemies, enemyDefs = {}) {
       chess: { [OP]: chessRec({ id: OP, stats: { atk: 0, blockCnt: 1, maxHp: 1e6, respawnTime: 999 }, skill: null }) },
       enemies: { enemy_a: foe('enemy_a'), enemy_b: foe('enemy_b'), ...enemyDefs },
     },
-    units: [{ chessId: OP, row: 9, col: 6 }], enemies, timeLimit: 120, content: 'none',
+    units: [{ chessId: OP, row: 9, col: 6 }],
+    enemies,
+    timeLimit: 120,
+    content: 'none',
   });
 }
 const kill = (h, e) => h.b.loseHp(e, 1e12);
 
 test('沉睡 frees the block slot: the sleeper is let go at once and stays put, the next enemy is blocked; awake with no room it walks on', () => {
-  const h = lane([{ key: 'enemy_a', time: 0 }, { key: 'enemy_b', time: 1 }]);
+  const h = lane([
+    { key: 'enemy_a', time: 0 },
+    { key: 'enemy_b', time: 1 },
+  ]);
   const u = h.unit(OP);
-  const A = () => h.enemy('enemy_a'), B = () => h.enemy('enemy_b');
-  assert.ok(h.runUntil(() => A()?.blockedBy === u, 30), 'A is blocked');
-  const ax = A().x, ay = A().y;
+  const A = () => h.enemy('enemy_a'),
+    B = () => h.enemy('enemy_b');
+  assert.ok(
+    h.runUntil(() => A()?.blockedBy === u, 30),
+    'A is blocked',
+  );
+  const ax = A().x,
+    ay = A().y;
   assert.ok(h.b.applyStatus(A(), 'sleep', { duration: 6, source: u }), 'A falls asleep');
   assert.equal(A().blockedBy, null, 'released at once (不可阻挡)');
   assert.deepEqual(u.blocking, [], 'the slot is free');
-  assert.ok(h.runUntil(() => B()?.blockedBy === u, 10), 'B is blocked in the freed slot');
+  assert.ok(
+    h.runUntil(() => B()?.blockedBy === u, 10),
+    'B is blocked in the freed slot',
+  );
   assert.ok(A().s.flags.sleep, 'A still asleep');
   assert.equal(A().blockedBy, null, 'the sleeper is not blocked and takes no slot');
   assert.deepEqual(u.blocking, [B()]);
   assert.ok(A().x === ax && A().y === ay, 'the sleeper stays where it fell asleep');
   checkInvariants(h.b);
   // A wakes while B holds the only slot: it is not blocked and walks on past the operator
-  assert.ok(h.runUntil(() => !A().s.flags.sleep, 10), 'A wakes');
+  assert.ok(
+    h.runUntil(() => !A().s.flags.sleep, 10),
+    'A wakes',
+  );
   h.step();
   assert.equal(A().blockedBy, null, 'no room: A is not blocked');
   assert.equal(B().blockedBy, u, 'B keeps the slot');
@@ -54,13 +71,20 @@ test('沉睡 frees the block slot: the sleeper is let go at once and stays put, 
 });
 
 test('沉睡: never blocked while asleep, even beside a blocker with room — blocked again where it stands once it wakes', () => {
-  const h = lane([{ key: 'enemy_a', time: 0 }, { key: 'enemy_b', time: 1 }]);
+  const h = lane([
+    { key: 'enemy_a', time: 0 },
+    { key: 'enemy_b', time: 1 },
+  ]);
   const u = h.unit(OP);
-  const A = () => h.enemy('enemy_a'), B = () => h.enemy('enemy_b');
+  const A = () => h.enemy('enemy_a'),
+    B = () => h.enemy('enemy_b');
   assert.ok(h.runUntil(() => A()?.blockedBy === u, 30));
   const ax = A().x;
   assert.ok(h.b.applyStatus(A(), 'sleep', { duration: 5, source: u }));
-  assert.ok(h.runUntil(() => B()?.blockedBy === u, 10), 'B takes the slot');
+  assert.ok(
+    h.runUntil(() => B()?.blockedBy === u, 10),
+    'B takes the slot',
+  );
   kill(h, B());
   h.step(2);
   assert.ok(!B().alive && u.blocking.length === 0, 'the slot is free again');
@@ -68,7 +92,10 @@ test('沉睡: never blocked while asleep, even beside a blocker with room — bl
   assert.ok(A().s.flags.sleep, 'A still asleep');
   assert.equal(A().blockedBy, null, 'a sleeper is not blocked although the operator has room');
   assert.equal(u.blocking.length, 0);
-  assert.ok(h.runUntil(() => !A().s.flags.sleep, 10), 'A wakes');
+  assert.ok(
+    h.runUntil(() => !A().s.flags.sleep, 10),
+    'A wakes',
+  );
   h.step();
   assert.equal(A().blockedBy, u, 'blocked again the moment it wakes (a free slot, still in contact)');
   assert.equal(A().x, ax, 'it never moved');
@@ -78,7 +105,7 @@ test('沉睡: never blocked while asleep, even beside a blocker with room — bl
   checkInvariants(h.b);
 });
 
-test('沉睡 through a plain buff (flags.sleep) is let go on the enemy\'s next update; 晕眩 / a refused sleep keep the block', () => {
+test("沉睡 through a plain buff (flags.sleep) is let go on the enemy's next update; 晕眩 / a refused sleep keep the block", () => {
   // a custom sleep buff: no applyStatus release — ai.js updateEnemy lets it go on its next update
   const h = lane([{ key: 'enemy_a', time: 0 }]);
   const u = h.unit(OP);
@@ -92,9 +119,16 @@ test('沉睡 through a plain buff (flags.sleep) is let go on the enemy\'s next u
   assert.ok(!A().s.flags.sleep && A().blockedBy === u, 'awake beside a free blocker: blocked again');
   checkInvariants(h.b);
   // 晕眩 is not 不可阻挡: a stunned enemy stays blocked; a sleep-immune enemy refuses the sleep and stays blocked
-  const h2 = lane([{ key: 'enemy_a', time: 0 }, { key: 'enemy_x', time: 8 }], { enemy_x: foe('enemy_x', { immunities: { sleepImmune: true } }) });
+  const h2 = lane(
+    [
+      { key: 'enemy_a', time: 0 },
+      { key: 'enemy_x', time: 8 },
+    ],
+    { enemy_x: foe('enemy_x', { immunities: { sleepImmune: true } }) },
+  );
   const u2 = h2.unit(OP);
-  const A2 = () => h2.enemy('enemy_a'), X = () => h2.enemy('enemy_x');
+  const A2 = () => h2.enemy('enemy_a'),
+    X = () => h2.enemy('enemy_x');
   assert.ok(h2.runUntil(() => A2()?.blockedBy === u2, 30));
   assert.ok(h2.b.applyStatus(A2(), 'stun', { duration: 2 }));
   h2.step(3);
@@ -107,10 +141,14 @@ test('沉睡 through a plain buff (flags.sleep) is let go on the enemy\'s next u
   checkInvariants(h2.b);
 });
 
-test('沉睡: the blocker\'s blocked-target list (Battle.blockedTargets — blocked-first targeting, the DEFAULT trigger, hitAllBlocked) drops the sleeper and takes the next enemy', () => {
-  const h = lane([{ key: 'enemy_a', time: 0 }, { key: 'enemy_b', time: 1 }]);
+test("沉睡: the blocker's blocked-target list (Battle.blockedTargets — blocked-first targeting, the DEFAULT trigger, hitAllBlocked) drops the sleeper and takes the next enemy", () => {
+  const h = lane([
+    { key: 'enemy_a', time: 0 },
+    { key: 'enemy_b', time: 1 },
+  ]);
   const u = h.unit(OP);
-  const A = () => h.enemy('enemy_a'), B = () => h.enemy('enemy_b');
+  const A = () => h.enemy('enemy_a'),
+    B = () => h.enemy('enemy_b');
   assert.ok(h.runUntil(() => A()?.blockedBy === u, 30));
   h.b.applyStatus(A(), 'sleep', { duration: 6 });
   assert.deepEqual(h.b.blockedTargets(u, u.profile), [], 'no blocked target while A sleeps and B is not there yet');
@@ -126,31 +164,59 @@ test('#140: 瑕光 S2 puts the 3 enemies she blocks to sleep and still blocks th
   const skillIndex = rec.skills.find((s) => s.skillId === 'skchr_blemsh_2').index;
   const h = makeBattle({
     // (a MANUAL 重装 skill: cast by a blocked enemy's hit — TAKE_DAMAGE)
-    defs: { enemies: { enemy_x: foe('enemy_x', { atk: 100, bat: 1 }), enemy_y: foe('enemy_y', { atk: 100, bat: 1 }) } }, timeLimit: 90,
+    defs: { enemies: { enemy_x: foe('enemy_x', { atk: 100, bat: 1 }), enemy_y: foe('enemy_y', { atk: 100, bat: 1 }) } },
+    timeLimit: 90,
     units: [{ chessId: id, row: 9, col: 8, skillIndex }],
-    enemies: [{ key: 'enemy_x', time: 0, count: 3, interval: 0.5 }, { key: 'enemy_y', time: 6, count: 3, interval: 0.5 }],
+    enemies: [
+      { key: 'enemy_x', time: 0, count: 3, interval: 0.5 },
+      { key: 'enemy_y', time: 6, count: 3, interval: 0.5 },
+    ],
   });
   const u = h.unit(id);
   const xs = () => h.b.enemies.filter((e) => e.defId === 'enemy_x');
   const ys = () => h.b.enemies.filter((e) => e.defId === 'enemy_y');
-  assert.ok(h.runUntil(() => xs().length === 3 && xs().every((e) => e.blockedBy === u), 30), 'she blocks the first three');
+  assert.ok(
+    h.runUntil(() => xs().length === 3 && xs().every((e) => e.blockedBy === u), 30),
+    'she blocks the first three',
+  );
   u.skill.gainSp(u.skill.spCost * u.skill.maxCharges + 1, 'test');
-  assert.ok(h.runUntil(() => u.skill.active, 5), 'S2 cast');
+  assert.ok(
+    h.runUntil(() => u.skill.active, 5),
+    'S2 cast',
+  );
   h.step();
   const pos = new Map(xs().map((e) => [e, e.x]));
-  assert.ok(xs().every((e) => e.s.flags.sleep && !e.blockedBy), 'the three sleep and are let go');
+  assert.ok(
+    xs().every((e) => e.s.flags.sleep && !e.blockedBy),
+    'the three sleep and are let go',
+  );
   assert.equal(u.blocking.length, 0, 'all three slots free');
   // the next three walk in during S2 and are blocked
-  assert.ok(h.runUntil(() => ys().length === 3 && ys().every((e) => e.blockedBy === u), 12), 'she blocks the next three during S2');
+  assert.ok(
+    h.runUntil(() => ys().length === 3 && ys().every((e) => e.blockedBy === u), 12),
+    'she blocks the next three during S2',
+  );
   assert.ok(u.skill.active, 'S2 still running');
-  assert.ok(xs().every((e) => e.s.flags.sleep && !e.blockedBy && e.x === pos.get(e)), 'the sleepers stay put, unblocked');
+  assert.ok(
+    xs().every((e) => e.s.flags.sleep && !e.blockedBy && e.x === pos.get(e)),
+    'the sleepers stay put, unblocked',
+  );
   checkInvariants(h.b);
   // S2 ends: the sleepers wake beside her, her three slots full — not blocked, they walk on (the reporter's "技能结束后
   // 则无法被阻挡")
-  assert.ok(h.runUntil(() => !u.skill.active, 12), 'S2 ends');
+  assert.ok(
+    h.runUntil(() => !u.skill.active, 12),
+    'S2 ends',
+  );
   h.step();
-  assert.ok(xs().every((e) => !e.s.flags.sleep), 'awake');
-  assert.ok(xs().every((e) => !e.blockedBy), 'no room: none of them is blocked');
+  assert.ok(
+    xs().every((e) => !e.s.flags.sleep),
+    'awake',
+  );
+  assert.ok(
+    xs().every((e) => !e.blockedBy),
+    'no room: none of them is blocked',
+  );
   assert.deepEqual(new Set(u.blocking), new Set(ys()), 'she keeps the three she holds');
   h.run(3);
   for (const e of xs()) assert.ok(e.x < pos.get(e) - 1, `walked on (x ${e.x.toFixed(2)})`);

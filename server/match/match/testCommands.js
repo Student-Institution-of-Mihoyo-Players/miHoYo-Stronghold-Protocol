@@ -43,7 +43,13 @@
 //     pieces. computeBonds still decides the tier; a mode-disabled bond is refused.
 
 import { ERR, PHASE, layerGainRoom } from '../../../shared/constants.js';
-import { parseTestArgs, isTestCommand, TEST_LOG_CAP, TEST_RATE_COUNT, TEST_RATE_WINDOW_MS } from '../../../shared/testMode.js';
+import {
+  parseTestArgs,
+  isTestCommand,
+  TEST_LOG_CAP,
+  TEST_RATE_COUNT,
+  TEST_RATE_WINDOW_MS,
+} from '../../../shared/testMode.js';
 import { OK, fail } from './common.js';
 
 const BLOCKED = new Set([PHASE.LOBBY, PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE, PHASE.RESULT]);
@@ -97,11 +103,15 @@ export class MatchTestCommands {
     } catch (e) {
       this.reportError(`g.test ${cmd}`, e);
       res = fail(ERR.INTERNAL);
-    } finally { this._testApplying = false; }
+    } finally {
+      this._testApplying = false;
+    }
     const code = res && res.error ? res.error : null;
     this._testAudit(ps, cmd, parsed.args, code, res && res.detail);
     if (this._testOutcome) {
-      const outcome = this._testOutcome; this._testOutcome = null; this.finish(outcome);
+      const outcome = this._testOutcome;
+      this._testOutcome = null;
+      this.finish(outcome);
     }
     return code ? res : OK;
   }
@@ -140,23 +150,40 @@ export class MatchTestCommands {
 
   _applyTest(ps, cmd, args) {
     switch (cmd) {
-      case 'funds': return this._testFunds(ps, args.amount);
-      case 'chess': return this._testChess(ps, args.id);
-      case 'item': return this._testItem(ps, args.id);
-      case 'token': return this._testToken(ps, args.id, args.ownerUid);
-      case 'lp': return this._testLp(ps, args.value);
-      case 'hp': return this._testHp(args.value);
-      case 'teamLp': return this._testTeamLp(args.value);
-      case 'round': return this._testRound(ps, args.round);
-      case 'phase': return this._testPhase(args.name);
-      case 'shop': return this._testShop(ps, args.slots);
-      case 'timers': return this._testTimers(args.on);
-      case 'bond': return this._testBond(ps, args.id, args.layers, args.count);
-      case 'strategy': return this._testStrategy(ps, args.id, args.resetLp === true);
-      case 'level': return ps.levelUp();
-      case 'bounty': return this._testBounty(ps, args.enemyKey);
-      case 'choice': return this._testChoice(ps, args.idx, args.choiceId);
-      default: return fail(ERR.BAD_MSG);
+      case 'funds':
+        return this._testFunds(ps, args.amount);
+      case 'chess':
+        return this._testChess(ps, args.id);
+      case 'item':
+        return this._testItem(ps, args.id);
+      case 'token':
+        return this._testToken(ps, args.id, args.ownerUid);
+      case 'lp':
+        return this._testLp(ps, args.value);
+      case 'hp':
+        return this._testHp(args.value);
+      case 'teamLp':
+        return this._testTeamLp(args.value);
+      case 'round':
+        return this._testRound(ps, args.round);
+      case 'phase':
+        return this._testPhase(args.name);
+      case 'shop':
+        return this._testShop(ps, args.slots);
+      case 'timers':
+        return this._testTimers(args.on);
+      case 'bond':
+        return this._testBond(ps, args.id, args.layers, args.count);
+      case 'strategy':
+        return this._testStrategy(ps, args.id, args.resetLp === true);
+      case 'level':
+        return ps.levelUp();
+      case 'bounty':
+        return this._testBounty(ps, args.enemyKey);
+      case 'choice':
+        return this._testChoice(ps, args.idx, args.choiceId);
+      default:
+        return fail(ERR.BAD_MSG);
     }
   }
 
@@ -206,7 +233,9 @@ export class MatchTestCommands {
     if (!rec || (typeof ps.fieldsStandIn === 'function' && ps.fieldsStandIn(rec))) return fail(ERR.BAD_TARGET);
     const placeable = ps.gd.placeableTokens(owner.id, ps.loadoutFor(rec));
     if (!placeable.some((t) => t.tokenId === id)) return fail(ERR.BAD_TARGET);
-    const stack = [...ps.hand, ...ps.temp].find((p) => p && p.kind === 'token' && p.ownerUid === owner.uid && p.id === id);
+    const stack = [...ps.hand, ...ps.temp].find(
+      (p) => p && p.kind === 'token' && p.ownerUid === owner.uid && p.id === id,
+    );
     if (stack) stack.count = (stack.count || 1) + 1;
     else ps.stow(ps.newPiece('token', id, { count: 1, ownerUid: owner.uid }), { allowTemp: true });
     ps.dirty();
@@ -224,8 +253,15 @@ export class MatchTestCommands {
 
   /** Boss-pool HP. [ASSUMED] also during the boss phases, where the pool actually exists. */
   _testHp(value) {
-    if (this.phase === PHASE.LOBBY || this.phase === PHASE.COMBAT || this.phase === PHASE.UNITE || this.phase === PHASE.RESULT) return fail(ERR.WRONG_PHASE);
-    if (this.fields.some((f) => f && f.live) && this.phase !== PHASE.FINAL_ASSAULT && this.phase !== PHASE.HIDDEN_CORE) return fail(ERR.WRONG_PHASE);
+    if (
+      this.phase === PHASE.LOBBY ||
+      this.phase === PHASE.COMBAT ||
+      this.phase === PHASE.UNITE ||
+      this.phase === PHASE.RESULT
+    )
+      return fail(ERR.WRONG_PHASE);
+    if (this.fields.some((f) => f && f.live) && this.phase !== PHASE.FINAL_ASSAULT && this.phase !== PHASE.HIDDEN_CORE)
+      return fail(ERR.WRONG_PHASE);
     const pool = this.bossPool;
     if (!pool || !Number.isFinite(pool.maxHp)) return fail(ERR.WRONG_PHASE);
     if (value > pool.maxHp) return fail(ERR.BAD_TARGET);
@@ -236,7 +272,13 @@ export class MatchTestCommands {
   }
 
   _testTeamLp(value) {
-    if (this.phase === PHASE.LOBBY || this.phase === PHASE.COMBAT || this.phase === PHASE.UNITE || this.phase === PHASE.RESULT) return fail(ERR.WRONG_PHASE);
+    if (
+      this.phase === PHASE.LOBBY ||
+      this.phase === PHASE.COMBAT ||
+      this.phase === PHASE.UNITE ||
+      this.phase === PHASE.RESULT
+    )
+      return fail(ERR.WRONG_PHASE);
     if (this.teamLp == null || !Number.isFinite(this.teamLp)) return fail(ERR.WRONG_PHASE);
     this.teamLp = value;
     if (this.bossPool) this._broadcastPool(true);
@@ -262,7 +304,8 @@ export class MatchTestCommands {
     this.startRound(round, () => {
       // Run after any blocking battleCheck window and the actual round start. Ordinary progression
       // keeps the Final Assault's LP; a jump never fought it. Boss prep itself still has no team LP.
-      if (hidden > 0 && hidden !== this.gd.bossRound && this.round === hidden && this.teamLp == null) this._openTeamLp();
+      if (hidden > 0 && hidden !== this.gd.bossRound && this.round === hidden && this.teamLp == null)
+        this._openTeamLp();
     });
     return OK;
   }
@@ -275,7 +318,11 @@ export class MatchTestCommands {
       return OK;
     }
     if (name === 'prep') {
-      if (this.phase === PHASE.ROUND_START) { this.setDeadline(0); this.enterPrep(); return OK; }
+      if (this.phase === PHASE.ROUND_START) {
+        this.setDeadline(0);
+        this.enterPrep();
+        return OK;
+      }
       if (this.phase === PHASE.SP_DRAFT) {
         const s = this.sp;
         if (s && s.order.some((id) => s.picks[id] == null)) return fail(ERR.WRONG_PHASE);
@@ -318,7 +365,12 @@ export class MatchTestCommands {
       const want = i < spec.chess ? 'chess' : 'item';
       const s = slots[i];
       if (!s || s.kind !== want) return fail(ERR.BAD_TARGET, shopDetail);
-      if (want === 'chess' ? !ps.gd.chess(s.id) || (ps.gd.chess(s.id).isDiy && !ps.gd.chess(s.id).diyFor) : !ps.gd.item(s.id)) return fail(ERR.BAD_TARGET);
+      if (
+        want === 'chess'
+          ? !ps.gd.chess(s.id) || (ps.gd.chess(s.id).isDiy && !ps.gd.chess(s.id).diyFor)
+          : !ps.gd.item(s.id)
+      )
+        return fail(ERR.BAD_TARGET);
     }
     ps._testShopNext = slots.map((s) => ({ kind: s.kind, id: s.id }));
     ps.dirty();
@@ -328,7 +380,13 @@ export class MatchTestCommands {
   _testTimers(on) {
     // COMBAT / UNITE / FINAL_ASSAULT / HIDDEN_CORE write this.deadline themselves. Zeroing it
     // hides every countdown and turning timers back on cannot restore that clock.
-    if (this.phase === PHASE.COMBAT || this.phase === PHASE.UNITE || this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE || this.fields.some((f) => f && f.live)) {
+    if (
+      this.phase === PHASE.COMBAT ||
+      this.phase === PHASE.UNITE ||
+      this.phase === PHASE.FINAL_ASSAULT ||
+      this.phase === PHASE.HIDDEN_CORE ||
+      this.fields.some((f) => f && f.live)
+    ) {
       return fail(ERR.WRONG_PHASE, 'timers');
     }
     if (this.phase === PHASE.LOBBY || this.phase === PHASE.RESULT) return fail(ERR.WRONG_PHASE);

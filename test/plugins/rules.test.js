@@ -6,8 +6,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  RULE_NAMES, RULE_SWITCHES, OFFICIAL_SLOT_POLICY, ruleOption, rulePhrases, readDeclaredRules,
-  readForgeBehaviour, composeRules, grantedBondsByMorph, morphSlotPolicy,
+  RULE_NAMES,
+  RULE_SWITCHES,
+  OFFICIAL_SLOT_POLICY,
+  ruleOption,
+  rulePhrases,
+  readDeclaredRules,
+  readForgeBehaviour,
+  composeRules,
+  grantedBondsByMorph,
+  morphSlotPolicy,
 } from '../../shared/plugins/rules.js';
 import { contentHashInput as hashInput } from '../../shared/plugins/identity.js';
 import { importForge } from '../../server/plugins/forgeImport.js';
@@ -25,7 +33,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 
 function collector() {
   const problems = [];
-  return { problems, problem(code, text, extra) { problems.push({ code, text, extra }); } };
+  return {
+    problems,
+    problem(code, text, extra) {
+      problems.push({ code, text, extra });
+    },
+  };
 }
 
 test('the closed table is the only list of names and options', () => {
@@ -40,9 +53,15 @@ test('the closed table is the only list of names and options', () => {
   assert.equal(ruleOption(null, 'constructor'), '');
   assert.deepEqual(rulePhrases(null), []);
   assert.deepEqual(rulePhrases({ shopBias: 'official', unequip: 'allow' }), ['可以卸下装备']);
-  assert.deepEqual(rulePhrases({
-    unequip: 'allow', morphPairing: 'plus', prepLoadout: 'prep', shopBias: 'bondBias',
-  }), ['商店装备偏向已激活盟约', '休整期可调整技能与模组', '变形同构体不占格，仅配对最左盟约装备', '可以卸下装备']);
+  assert.deepEqual(
+    rulePhrases({
+      unequip: 'allow',
+      morphPairing: 'plus',
+      prepLoadout: 'prep',
+      shopBias: 'bondBias',
+    }),
+    ['商店装备偏向已激活盟约', '休整期可调整技能与模组', '变形同构体不占格，仅配对最左盟约装备', '可以卸下装备'],
+  );
 });
 
 test('a bad rules field is PLUGIN_RULES; an empty object is absent', () => {
@@ -91,9 +110,15 @@ test('Forge omitted options preserve a declared default and its conflict', async
   const f = fixture(t);
   const pack = path.join(f.dir, 'forge-default');
   fs.mkdirSync(pack);
-  fs.writeFileSync(path.join(pack, 'pack.json'), JSON.stringify({
-    id: 'forge-default', name: 'Default', version: '1.0.0', behaviour: [{ switch: 'unequip' }],
-  }));
+  fs.writeFileSync(
+    path.join(pack, 'pack.json'),
+    JSON.stringify({
+      id: 'forge-default',
+      name: 'Default',
+      version: '1.0.0',
+      behaviour: [{ switch: 'unequip' }],
+    }),
+  );
   const result = await importForge(pack, { root: ROOT, pluginsDir: path.join(f.dir, 'plugins'), dryRun: true });
   assert.equal(result.ok, true);
   assert.deepEqual(result.report.products[0].rules, { unequip: 'official' });
@@ -127,10 +152,13 @@ test('rules-only manifests load, hash and compose through the room summary and b
   assert.deepEqual(set.rules, { unequip: 'allow' });
   assert.equal(set.vanilla, false);
   const files = contentSetFiles(set);
-  for (const [rel, file] of files) if (rel.startsWith('data/')) assert.deepEqual(file.body, fs.readFileSync(path.join(ROOT, rel)), 'rules leave data bytes unchanged');
+  for (const [rel, file] of files)
+    if (rel.startsWith('data/'))
+      assert.deepEqual(file.body, fs.readFileSync(path.join(ROOT, rel)), 'rules leave data bytes unchanged');
   const fetch = async (url) => {
     const u = new URL(url, 'https://test.invalid');
-    const file = u.pathname.startsWith('/cs/') ? files.get(u.pathname.split('/').slice(3).join('/'))?.body
+    const file = u.pathname.startsWith('/cs/')
+      ? files.get(u.pathname.split('/').slice(3).join('/'))?.body
       : fs.readFileSync(path.join(ROOT, u.pathname.slice(1)));
     return { ok: true, status: 200, arrayBuffer: async () => file };
   };
@@ -152,7 +180,11 @@ test('rules-only manifests load, hash and compose through the room summary and b
 
 test('shopBias filters within the drawn tier, respects stock, and falls back in that same tier', () => {
   const records = { other: { giveBondId: 'other' }, hit: { giveBondId: 'active' }, higher: { giveBondId: 'active' } };
-  const pool = new SharedPool({ visibleChess: [], shopItemsByTier: { 1: ['other', 'hit'], 2: ['higher'] }, item: (id) => records[id] });
+  const pool = new SharedPool({
+    visibleChess: [],
+    shopItemsByTier: { 1: ['other', 'hit'], 2: ['higher'] },
+    item: (id) => records[id],
+  });
   pool.entries.set('one', { tier: 1, cap: 9, left: 9 });
   pool.entries.set('two', { tier: 2, cap: 1, left: 1 });
   const bias = new Set(['active']);
@@ -169,7 +201,8 @@ test('the published editor schema mirrors the one rule table', () => {
   const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/plugin.schema.json'), 'utf8'));
   assert.equal(schema.properties.rules.additionalProperties, false);
   assert.deepEqual(Object.keys(schema.properties.rules.properties), RULE_NAMES);
-  for (const name of RULE_NAMES) assert.deepEqual(schema.properties.rules.properties[name].enum, RULE_SWITCHES[name].options);
+  for (const name of RULE_NAMES)
+    assert.deepEqual(schema.properties.rules.properties[name].enum, RULE_SWITCHES[name].options);
 });
 
 test('the isolated match host takes prep rules from the verified content set rather than create options', async (t) => {
@@ -182,10 +215,19 @@ test('the isolated match host takes prep rules from the verified content set rat
   t.after(() => hosts.close());
   let phase;
   const proxy = hosts.create(resolved.set.cs, {
-    roomCode: 'RULE', mode: 'solo', difficulty: 'NORMAL', seed: 1, cs: resolved.set.cs, requireCs: true,
+    roomCode: 'RULE',
+    mode: 'solo',
+    difficulty: 'NORMAL',
+    seed: 1,
+    cs: resolved.set.cs,
+    requireCs: true,
     rules: { prepLoadout: 'locked' },
     seats: [{ seat: 0, playerId: 'p_0', name: 'Test', isBot: false, connected: true }],
-    send() {}, broadcast: (msg) => { if (msg.t === 'm.public') phase = msg.phase; }, onEnd() {},
+    send() {},
+    broadcast: (msg) => {
+      if (msg.t === 'm.public') phase = msg.phase;
+    },
+    onEnd() {},
   });
   proxy.start();
   const until = async (wanted) => {
@@ -229,7 +271,13 @@ test('granted bonds and the slot policy follow the workshop pairing', () => {
 test('Forge behaviour becomes rules; an unknown switch is skipped', async () => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-rules-forge-'));
   const vanilla = readVanillaAssets(path.join(ROOT, 'data'));
-  const opts = { pluginsDir: path.join(parent, 'plugins'), root: ROOT, dataDir: path.join(ROOT, 'data'), vanilla, dryRun: true };
+  const opts = {
+    pluginsDir: path.join(parent, 'plugins'),
+    root: ROOT,
+    dataDir: path.join(ROOT, 'data'),
+    vanilla,
+    dryRun: true,
+  };
   const write = (id, pack) => {
     const dir = path.join(parent, id);
     fs.mkdirSync(dir, { recursive: true });
@@ -237,20 +285,35 @@ test('Forge behaviour becomes rules; an unknown switch is skipped', async () => 
     return dir;
   };
   try {
-    const got = await importForge(write('rose-unequip', {
-      combat: true,
-      behaviour: [{ switch: 'unequip', option: 'allow' }, { switch: 'unequip', option: 'allow' }],
-    }), opts);
+    const got = await importForge(
+      write('rose-unequip', {
+        combat: true,
+        behaviour: [
+          { switch: 'unequip', option: 'allow' },
+          { switch: 'unequip', option: 'allow' },
+        ],
+      }),
+      opts,
+    );
     assert.equal(got.ok, true, JSON.stringify(got.issues || got.report?.check));
     assert.equal(got.report.products.length, 1);
     assert.equal(got.report.products[0].class, 'content');
     assert.deepEqual(got.report.products[0].rules, { unequip: 'allow' });
     assert.deepEqual(got.report.products[0].permissions, []);
-    assert.equal(got.report.products[0].imported.some((line) => String(line).includes('data.patch')), false);
-    assert.equal(got.report.skipped.some((s) => s.path === 'pack.json:combat'), false);
-    const unknown = await importForge(write('rose-unknown', {
-      behaviour: [{ switch: 'coreFirst', option: 'on' }],
-    }), opts);
+    assert.equal(
+      got.report.products[0].imported.some((line) => String(line).includes('data.patch')),
+      false,
+    );
+    assert.equal(
+      got.report.skipped.some((s) => s.path === 'pack.json:combat'),
+      false,
+    );
+    const unknown = await importForge(
+      write('rose-unknown', {
+        behaviour: [{ switch: 'coreFirst', option: 'on' }],
+      }),
+      opts,
+    );
     assert.equal(unknown.ok, true, JSON.stringify(unknown.issues));
     assert.equal(unknown.wrote, false);
     assert.equal(unknown.report.products.length, 0);
@@ -258,7 +321,10 @@ test('Forge behaviour becomes rules; an unknown switch is skipped', async () => 
     const invalid = readForgeBehaviour([{ switch: 'unequip', option: 'bad' }, null]);
     assert.equal(invalid.rules, null);
     assert.equal(invalid.skipped.length, 2);
-    const implied = await importForge(write('rose-prep', { behaviour: [{ switch: 'prepLoadout', option: 'prep' }] }), opts);
+    const implied = await importForge(
+      write('rose-prep', { behaviour: [{ switch: 'prepLoadout', option: 'prep' }] }),
+      opts,
+    );
     assert.equal(implied.ok, true);
     assert.deepEqual(implied.report.products[0].rules, { prepLoadout: 'prep' }, 'combat true is implied');
     const dup = readForgeBehaviour([

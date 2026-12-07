@@ -51,7 +51,8 @@ describe('elimination banners', () => {
     assert.equal(showDeadPill(false, PHASE.PREP), true);
     assert.equal(showDeadPill(false, PHASE.SP_DRAFT), true);
     assert.equal(showDeadPill(false, PHASE.SETTLE), false);
-    for (const p of [PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE]) assert.equal(showDeadPill(false, p), false, p);
+    for (const p of [PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE])
+      assert.equal(showDeadPill(false, p), false, p);
     assert.equal(showDeadPill(true, PHASE.PREP), false);
   });
 });
@@ -66,7 +67,10 @@ describe('detail card vs a press on the field', () => {
 
   test('the field press handler closes the card whether or not a piece is selected', () => {
     const src = readFileSync(new URL('../../public/js/screens/game.js', import.meta.url), 'utf8');
-    const h = src.slice(src.indexOf('const onDown = () => {'), src.indexOf("host.addEventListener('pointerdown', onDown, true)"));
+    const h = src.slice(
+      src.indexOf('const onDown = () => {'),
+      src.indexOf("host.addEventListener('pointerdown', onDown, true)"),
+    );
     assert.ok(h.length > 0);
     assert.match(h, /setDetail\(\(d\) => \(closesOnFieldPress\(d\) \? null : d\)\)/);
     assert.doesNotMatch(h, /if \(L\.sel\) \{[^}]*setDetail/, 'not only while a piece is selected');
@@ -78,7 +82,10 @@ describe('detail card vs a press on the field', () => {
     const end = src.indexOf("screen.addEventListener('pointerdown', onDown, true)", start);
     const h = src.slice(start, end);
     assert.ok(h.length > 0);
-    assert.match(h, /if \(!live\.current\.detail \|\| e\.target\?\.closest\?\.\('\.dpanel, \.bpop, \.bslot, \.dbond'\)\) return;\s+if \(e\.target\?\.closest\?\.\('\.gm__field'\) && !closesOnFieldPress\(live\.current\.detail\)\) return;\s+setDetail\(null\)/);
+    assert.match(
+      h,
+      /if \(!live\.current\.detail \|\| e\.target\?\.closest\?\.\('\.dpanel, \.bpop, \.bslot, \.dbond'\)\) return;\s+if \(e\.target\?\.closest\?\.\('\.gm__field'\) && !closesOnFieldPress\(live\.current\.detail\)\) return;\s+setDetail\(null\)/,
+    );
     assert.ok(end > start, 'the handler listens on the whole game screen, including the HUD');
     assert.match(src.slice(end, end + 100), /screen\.addEventListener\('pointerdown', onDown, true\)/);
   });
@@ -91,7 +98,10 @@ describe('underframe vs other game-screen interactions', () => {
     const end = src.indexOf("screen.addEventListener('pointerdown', onDown, true)", start);
     const h = src.slice(start, end);
     assert.ok(h.length > 0);
-    assert.match(h, /if \(!live\.current\.sel \|\| e\.target\?\.closest\?\.\('\.uframe, \.gm__field, \.dpanel, \.bpop'\)\) return;\s+setSel\(null\)/);
+    assert.match(
+      h,
+      /if \(!live\.current\.sel \|\| e\.target\?\.closest\?\.\('\.uframe, \.gm__field, \.dpanel, \.bpop'\)\) return;\s+setSel\(null\)/,
+    );
     assert.ok(end > start, 'the listener is attached to the full game screen');
     assert.match(src.slice(end, end + 100), /screen\.addEventListener\('pointerdown', onDown, true\)/);
   });
@@ -100,10 +110,13 @@ describe('underframe vs other game-screen interactions', () => {
 describe('交流 pager touch hit areas (css/devices.css)', () => {
   const css = readFileSync(new URL('../../public/css/devices.css', import.meta.url), 'utf8');
   test('‹ / › hit areas start under the emote cells and grow outwards; dots only up to half the gap', () => {
-    assert.match(css, /\.sp-coarse \.ewheel__panel \.ewheel__nav::before \{ top: \.03rem; bottom: -\.15rem; height: auto; transform: none; \}/);
-    assert.match(css, /\.sp-coarse \.ewheel__panel \.ewheel__nav\.is-prev::before \{ left: auto; right: 0; \}/);
-    assert.match(css, /\.sp-coarse \.ewheel__panel \.ewheel__nav\.is-next::before \{ left: 0; right: auto; \}/);
-    assert.match(css, /\.sp-coarse \.ewheel__dot::before \{ inset: -\.02rem -\.05rem -\.2rem;/);
+    assert.match(
+      css,
+      /\.sp-coarse \.ewheel__panel \.ewheel__nav::before \{\s*top: 0?\.03rem;\s*bottom: -0?\.15rem;\s*height: auto;\s*transform: none;\s*\}/,
+    );
+    assert.match(css, /\.sp-coarse \.ewheel__panel \.ewheel__nav\.is-prev::before \{\s*left: auto;\s*right: 0;\s*\}/);
+    assert.match(css, /\.sp-coarse \.ewheel__panel \.ewheel__nav\.is-next::before \{\s*left: 0;\s*right: auto;\s*\}/);
+    assert.match(css, /\.sp-coarse \.ewheel__dot::before \{\s*inset: -0?\.02rem -0?\.05rem -0?\.2rem;/);
   });
 });
 
@@ -111,6 +124,9 @@ describe('dev hook', () => {
   test('useFieldView clears globalThis.__SP_VIEW__ when it destroys the view', () => {
     const src = readFileSync(new URL('../../public/js/ui/fieldHost.js', import.meta.url), 'utf8');
     const cleanup = src.slice(src.indexOf('return () => {', src.indexOf('export function useFieldView')));
-    assert.match(cleanup.slice(0, 600), /globalThis\.__SP_VIEW__ === viewRef\.current\) globalThis\.__SP_VIEW__ = null/);
+    assert.match(
+      cleanup.slice(0, 600),
+      /globalThis\.__SP_VIEW__ === viewRef\.current\) globalThis\.__SP_VIEW__ = null/,
+    );
   });
 });

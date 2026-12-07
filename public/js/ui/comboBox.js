@@ -38,7 +38,15 @@ export function comboMove(state, key, opts = {}) {
   const open = !!state?.open;
   const query = typeof state?.query === 'string' ? state.query : '';
   const queryAt = Number.isFinite(state?.queryAt) ? state.queryAt : 0;
-  const out = { open, active: n ? Math.max(-1, Math.min(n - 1, active)) : -1, query, queryAt, prevent: false, close: false, focusReturn: false };
+  const out = {
+    open,
+    active: n ? Math.max(-1, Math.min(n - 1, active)) : -1,
+    query,
+    queryAt,
+    prevent: false,
+    close: false,
+    focusReturn: false,
+  };
   if (!n || key?.ctrlKey || key?.metaKey) return out;
   const k = key?.key || '';
   const stay = (i, nextOpen = true) => {
@@ -47,7 +55,12 @@ export function comboMove(state, key, opts = {}) {
     out.prevent = true;
     out.query = '';
   };
-  if (k === 'ArrowDown' && key.altKey) { out.open = true; out.prevent = true; if (out.active < 0) out.active = 0; return out; }
+  if (k === 'ArrowDown' && key.altKey) {
+    out.open = true;
+    out.prevent = true;
+    if (out.active < 0) out.active = 0;
+    return out;
+  }
   if (k === 'ArrowUp' && key.altKey) {
     const i = out.active >= 0 ? out.active : 0;
     out.commit = options[i]?.value;
@@ -58,10 +71,19 @@ export function comboMove(state, key, opts = {}) {
     return out;
   }
   if (k === 'Escape') {
-    if (open) { out.open = false; out.close = true; out.prevent = true; out.focusReturn = true; }
+    if (open) {
+      out.open = false;
+      out.close = true;
+      out.prevent = true;
+      out.focusReturn = true;
+    }
     return out;
   }
-  if (k === 'Tab') { out.open = false; out.close = open; return out; }
+  if (k === 'Tab') {
+    out.open = false;
+    out.close = open;
+    return out;
+  }
   if (k === 'ArrowDown') {
     if (!open) stay(out.active >= 0 ? out.active : 0);
     else stay(Math.min(n - 1, (out.active < 0 ? 0 : out.active) + 1));
@@ -72,12 +94,24 @@ export function comboMove(state, key, opts = {}) {
     else stay(Math.max(0, (out.active < 0 ? 0 : out.active) - 1));
     return out;
   }
-  if (k === 'Home') { stay(0); return out; }
-  if (k === 'End') { stay(n - 1); return out; }
+  if (k === 'Home') {
+    stay(0);
+    return out;
+  }
+  if (k === 'End') {
+    stay(n - 1);
+    return out;
+  }
   if (k === 'Enter' || k === ' ') {
-    if (!open) { stay(out.active >= 0 ? out.active : 0); return out; }
+    if (!open) {
+      stay(out.active >= 0 ? out.active : 0);
+      return out;
+    }
     const i = out.active >= 0 ? out.active : 0;
-    if (options[i]?.disabled) { out.prevent = true; return out; }
+    if (options[i]?.disabled) {
+      out.prevent = true;
+      return out;
+    }
     out.commit = options[i]?.value;
     out.open = false;
     out.close = true;
@@ -88,7 +122,7 @@ export function comboMove(state, key, opts = {}) {
   if (k.length === 1 && !key.altKey) {
     const fresh = time - queryAt > typeaheadMs;
     const nextQuery = `${fresh ? '' : query}${k}`.toLowerCase();
-    const from = fresh ? ((out.active < 0 ? -1 : out.active) + 1) % n : (out.active < 0 ? 0 : out.active);
+    const from = fresh ? ((out.active < 0 ? -1 : out.active) + 1) % n : out.active < 0 ? 0 : out.active;
     const hit = findTypeahead(options, nextQuery, from);
     out.query = nextQuery;
     out.queryAt = time;
@@ -144,25 +178,44 @@ export function ComboBox(props) {
     setActive(next.active);
     setQuery(next.query);
     setQueryAt(next.queryAt);
-    if (Object.hasOwn(next, 'commit')) onChange?.({ currentTarget: { value: next.commit == null ? '' : String(next.commit) }, target: { value: next.commit == null ? '' : String(next.commit) } });
+    if (Object.hasOwn(next, 'commit'))
+      onChange?.({
+        currentTarget: { value: next.commit == null ? '' : String(next.commit) },
+        target: { value: next.commit == null ? '' : String(next.commit) },
+      });
     if (next.focusReturn) btnRef.current?.focus?.();
   };
   const onKey = (e) => {
     if (disabled) return;
     const next = comboMove(
       { open, active: active >= 0 ? active : selected, query, queryAt },
-      { key: e.key, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, time: typeof performance !== 'undefined' ? performance.now() : Date.now() },
+      {
+        key: e.key,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        time: typeof performance !== 'undefined' ? performance.now() : Date.now(),
+      },
       { options: list },
     );
     if (next.prevent) e.preventDefault();
     if (next.prevent || next.close) e.stopPropagation();
     apply(next);
   };
-  const commit = (v) => apply({ ...comboMove({ open: true, active, query, queryAt }, { key: 'Enter' }, { options: list }), commit: v, open: false, close: true, focusReturn: true });
+  const commit = (v) =>
+    apply({
+      ...comboMove({ open: true, active, query, queryAt }, { key: 'Enter' }, { options: list }),
+      commit: v,
+      open: false,
+      close: true,
+      focusReturn: true,
+    });
 
   useEffect(() => {
     if (!open) return undefined;
-    const onDoc = (e) => { if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false); };
+    const onDoc = (e) => {
+      if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
+    };
     document.addEventListener('pointerdown', onDoc);
     return () => document.removeEventListener('pointerdown', onDoc);
   }, [open]);
@@ -182,21 +235,37 @@ export function ComboBox(props) {
     el?.scrollIntoView?.({ block: 'nearest' });
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
-    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
   }, [open, active]);
 
   return html`<div ref=${rootRef} class=${cx('combo', cls)} data-testid=${testId || undefined} data-cult=${dataCult || undefined} data-setting=${setting || undefined}>
     <button type="button" ref=${btnRef} class="combo__btn" role="combobox" aria-expanded=${open ? 'true' : 'false'} aria-controls=${listId}
       aria-activedescendant=${open && active >= 0 ? `${listId}-o${active}` : undefined} aria-label=${label || undefined}
-      disabled=${disabled || undefined} data-value=${value ?? ''} onClick=${() => { if (!disabled) { setOpen((v) => !v); setActive(selected >= 0 ? selected : 0); } }} onKeyDown=${onKey}>
+      disabled=${disabled || undefined} data-value=${value ?? ''} onClick=${() => {
+        if (!disabled) {
+          setOpen((v) => !v);
+          setActive(selected >= 0 ? selected : 0);
+        }
+      }} onKeyDown=${onKey}>
       <span class="combo__val">${current?.label ?? ''}</span>
       <${Icon} name="chevronRight" class="combo__chev" />
     </button>
     <ul ref=${listRef} id=${listId} role="listbox" class=${cx('combo__list', open && 'is-open')} hidden=${open ? undefined : true} aria-label=${label || undefined}>
-      ${list.map((o, i) => html`<li key=${`${o.value}|${i}`} id=${`${listId}-o${i}`} role="option" aria-selected=${String(o.value) === String(value ?? '') ? 'true' : 'false'}
+      ${list.map(
+        (
+          o,
+          i,
+        ) => html`<li key=${`${o.value}|${i}`} id=${`${listId}-o${i}`} role="option" aria-selected=${String(o.value) === String(value ?? '') ? 'true' : 'false'}
         aria-disabled=${o.disabled ? 'true' : undefined} data-value=${o.value} data-lang=${o.dataLang || undefined} lang=${o.lang || undefined} title=${o.title || undefined}
         class=${cx('combo__opt', i === active && 'is-active', String(o.value) === String(value ?? '') && 'is-on', o.disabled && 'is-off')}
-        onMouseEnter=${() => setActive(i)} onMouseDown=${(e) => { e.preventDefault(); if (!o.disabled) commit(o.value); }}>${o.label}</li>`)}
+        onMouseEnter=${() => setActive(i)} onMouseDown=${(e) => {
+          e.preventDefault();
+          if (!o.disabled) commit(o.value);
+        }}>${o.label}</li>`,
+      )}
     </ul>
   </div>`;
 }

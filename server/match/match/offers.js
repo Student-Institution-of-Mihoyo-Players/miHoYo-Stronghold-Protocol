@@ -11,22 +11,38 @@ export const OFFER_CLOSED = Object.freeze(['settled', 'timeout', 'none']);
 export class MatchOffers {
   /** Returns open only when the caller must install a continuation. Zero seconds creates nothing. */
   openOfferWindow(at, round) {
-    const list = offersAt(this.offers, { at, round }).filter(({ offer }) => offer.windowSec > 0 && offer.cards?.length >= offer.slots);
-    const alive = this.alivePlayers().filter(p => !p.left);
+    const list = offersAt(this.offers, { at, round }).filter(
+      ({ offer }) => offer.windowSec > 0 && offer.cards?.length >= offer.slots,
+    );
+    const alive = this.alivePlayers().filter((p) => !p.left);
     if (!list.length || !alive.length) return 'none';
     for (const { pluginId, offer } of list) {
       const w = {
-        id: offer.id, pluginId, offer, at, round, seq: this.offerSeq++, slots: offer.slots,
-        quorum: offer.quorum, onTimeout: offer.onTimeout, refresh: offer.refresh,
+        id: offer.id,
+        pluginId,
+        offer,
+        at,
+        round,
+        seq: this.offerSeq++,
+        slots: offer.slots,
+        quorum: offer.quorum,
+        onTimeout: offer.onTimeout,
+        refresh: offer.refresh,
         deadline: this.sched.now() + this.scaled(offer.windowSec * 1000),
-        options: new Map(), picks: new Map(), refreshUsed: new Map(), closed: false,
+        options: new Map(),
+        picks: new Map(),
+        refreshUsed: new Map(),
+        closed: false,
       };
       for (const ps of alive) {
         w.options.set(ps.playerId, this._offerOptions(w, ps));
         w.refreshUsed.set(ps.playerId, Array(w.slots).fill(0));
       }
       this.offerWin.push(w);
-      this._offerTimers.set(w, this.later(this.scaled(offer.windowSec * 1000), () => this._offerDeadline(w)));
+      this._offerTimers.set(
+        w,
+        this.later(this.scaled(offer.windowSec * 1000), () => this._offerDeadline(w)),
+      );
       for (const ps of alive) if (ps.botControlled) this._offerBot(ps, w);
       this._offerSettleIfDone(w);
     }
@@ -36,7 +52,9 @@ export class MatchOffers {
   }
 
   _offerRng(w, ps, salt = 'initial') {
-    return createRng(deriveSeed(this.seed, `offer:${w.pluginId}:${w.id}:${w.at}:${w.round}:${w.seq}:${ps.seat}:${salt}`));
+    return createRng(
+      deriveSeed(this.seed, `offer:${w.pluginId}:${w.id}:${w.at}:${w.round}:${w.seq}:${ps.seat}:${salt}`),
+    );
   }
 
   _offerOptions(w, ps) {
@@ -44,32 +62,46 @@ export class MatchOffers {
   }
 
   _offerParticipants(w) {
-    return this.alivePlayers().filter(ps => !ps.left && w.options.has(ps.playerId));
+    return this.alivePlayers().filter((ps) => !ps.left && w.options.has(ps.playerId));
   }
 
   _offerWaiting(w) {
-    return this._offerParticipants(w).filter(ps => !w.picks.has(ps.playerId));
+    return this._offerParticipants(w).filter((ps) => !w.picks.has(ps.playerId));
   }
 
   offerBlocking() {
-    return this.offerWin.some(w => !w.closed && w.quorum !== 'none');
+    return this.offerWin.some((w) => !w.closed && w.quorum !== 'none');
   }
 
   /** Snapshot (also used on reconnect and by spectators). Never includes executable effects. */
   offerViews() {
-    return this.offerWin.filter(w => !w.closed).map(w => ({
-      id: w.id, pluginId: w.pluginId, seq: w.seq, at: w.at, round: w.round,
-      deadline: w.deadline, windowSec: w.offer.windowSec, quorum: w.quorum,
-      waiting: this._offerWaiting(w).length, players: this._offerParticipants(w).length,
-      seats: this._offerParticipants(w).map(ps => ({
-        playerId: ps.playerId, picked: w.picks.has(ps.playerId),
-        slots: w.options.get(ps.playerId).map((c, idx) => ({
-          idx, id: c.id, name: c.name, desc: c.desc, icon: c.icon,
-          available: this._offerAvailable(ps, c),
-          remaining: Math.max(0, (w.refresh?.perSlot || 0) - w.refreshUsed.get(ps.playerId)[idx]),
+    return this.offerWin
+      .filter((w) => !w.closed)
+      .map((w) => ({
+        id: w.id,
+        pluginId: w.pluginId,
+        seq: w.seq,
+        at: w.at,
+        round: w.round,
+        deadline: w.deadline,
+        windowSec: w.offer.windowSec,
+        quorum: w.quorum,
+        waiting: this._offerWaiting(w).length,
+        players: this._offerParticipants(w).length,
+        seats: this._offerParticipants(w).map((ps) => ({
+          playerId: ps.playerId,
+          picked: w.picks.has(ps.playerId),
+          slots: w.options.get(ps.playerId).map((c, idx) => ({
+            idx,
+            id: c.id,
+            name: c.name,
+            desc: c.desc,
+            icon: c.icon,
+            available: this._offerAvailable(ps, c),
+            remaining: Math.max(0, (w.refresh?.perSlot || 0) - w.refreshUsed.get(ps.playerId)[idx]),
+          })),
         })),
-      })),
-    }));
+      }));
   }
 
   requestOffer(ps, offerId, idx, identity = null) {
@@ -88,7 +120,8 @@ export class MatchOffers {
     if (!ps || !ps.alive || ps.left || !w.options.has(ps.playerId)) return fail(ERR.ELIMINATED);
     if (!Number.isInteger(idx) || idx < 0 || idx >= w.slots) return fail(ERR.BAD_TARGET);
     if (w.picks.has(ps.playerId)) return fail(ERR.ALREADY);
-    if (cardId !== undefined && w.options.get(ps.playerId)[idx].id !== cardId) return fail(ERR.BAD_TARGET, 'slot changed');
+    if (cardId !== undefined && w.options.get(ps.playerId)[idx].id !== cardId)
+      return fail(ERR.BAD_TARGET, 'slot changed');
     return null;
   }
 
@@ -100,8 +133,8 @@ export class MatchOffers {
     if (used[idx] >= (w.refresh?.perSlot || 0)) return fail(ERR.RATE);
     const options = w.options.get(ps.playerId);
     // [ASSUMED] Prefer unseen cards, else allow another slot's card; never charge for the same card.
-    let pool = w.offer.cards.filter(c => !options.some(o => o.id === c.id));
-    if (!pool.length) pool = w.offer.cards.filter(c => c.id !== options[idx].id);
+    let pool = w.offer.cards.filter((c) => !options.some((o) => o.id === c.id));
+    if (!pool.length) pool = w.offer.cards.filter((c) => c.id !== options[idx].id);
     if (!pool.length) return fail(ERR.BAD_TARGET);
     used[idx]++;
     options[idx] = this._offerRng(w, ps, `refresh:${idx}:${used[idx]}`).pick(pool);
@@ -138,9 +171,13 @@ export class MatchOffers {
     if (w.picks.has(ps.playerId)) return;
     // [ASSUMED] Try current slots in order; if none can grant, close with an explicit skipped pick.
     let idx = null;
-    if (w.onTimeout !== 'skip') for (let i = 0; i < w.slots; i++) {
-      if (this._offerApply(ps, w, i)) { idx = i; break; }
-    }
+    if (w.onTimeout !== 'skip')
+      for (let i = 0; i < w.slots; i++) {
+        if (this._offerApply(ps, w, i)) {
+          idx = i;
+          break;
+        }
+      }
     w.picks.set(ps.playerId, { idx, timeout: true });
   }
 
@@ -150,8 +187,17 @@ export class MatchOffers {
       this._offerSettleIfDone(w);
       this._offerProgress();
     };
-    if (this.botFor(ps).decide?.(this, ps, { kind: 'offer', key: `offer:${w.seq}`, deadline: w.deadline,
-      valid: () => !w.closed && !w.picks.has(ps.playerId), complete: () => w.picks.has(ps.playerId), fallback })) return;
+    if (
+      this.botFor(ps).decide?.(this, ps, {
+        kind: 'offer',
+        key: `offer:${w.seq}`,
+        deadline: w.deadline,
+        valid: () => !w.closed && !w.picks.has(ps.playerId),
+        complete: () => w.picks.has(ps.playerId),
+        fallback,
+      })
+    )
+      return;
     this._offerDefault(ps, w);
   }
 
@@ -159,7 +205,7 @@ export class MatchOffers {
     if (w.closed) return;
     const total = this._offerParticipants(w).length;
     const waiting = this._offerWaiting(w);
-    if (!waiting.length || w.quorum === 'majority' && total - waiting.length > total / 2) this._closeOffer(w);
+    if (!waiting.length || (w.quorum === 'majority' && total - waiting.length > total / 2)) this._closeOffer(w);
     this.markPublic();
   }
 
@@ -187,16 +233,21 @@ export class MatchOffers {
   }
 
   _offerProgress() {
-    this.offerWin = this.offerWin.filter(w => !w.closed);
+    this.offerWin = this.offerWin.filter((w) => !w.closed);
     if (this.offerBlocking() || !this._offerResume) return;
     const resume = this._offerResume;
     this._offerResume = null;
-    this._offerResumeTimer = this.later(0, () => { this._offerResumeTimer = null; resume(); });
+    this._offerResumeTimer = this.later(0, () => {
+      this._offerResumeTimer = null;
+      resume();
+    });
   }
 
   _openOffer(offerId, identity) {
-    const found = this.offerWin.filter(w => !w.closed && w.id === offerId
-      && (!identity || w.pluginId === identity.pluginId && w.seq === identity.seq));
+    const found = this.offerWin.filter(
+      (w) =>
+        !w.closed && w.id === offerId && (!identity || (w.pluginId === identity.pluginId && w.seq === identity.seq)),
+    );
     return found.length === 1 ? found[0] : null;
   }
 
@@ -210,6 +261,6 @@ export class MatchOffers {
   }
 
   offersDeclared(at, round) {
-    return this.offers.some(o => offerAt(o, { at, round }));
+    return this.offers.some((o) => offerAt(o, { at, round }));
   }
 }

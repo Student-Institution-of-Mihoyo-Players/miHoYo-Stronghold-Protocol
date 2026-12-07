@@ -35,8 +35,12 @@ const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 
 /** The defaults (no file). */
 export const DEFAULT_POLICY = Object.freeze({
-  rooms: 'host', default: Object.freeze([]), allow: Object.freeze(['*']),
-  classes: Object.freeze({ cosmetic: true, content: true }), maxSets: DEFAULT_MAX_SETS, allowIncompatible: false,
+  rooms: 'host',
+  default: Object.freeze([]),
+  allow: Object.freeze(['*']),
+  classes: Object.freeze({ cosmetic: true, content: true }),
+  maxSets: DEFAULT_MAX_SETS,
+  allowIncompatible: false,
 });
 
 /**
@@ -49,10 +53,24 @@ export function readPolicy(json, { env = process.env } = {}) {
   const problems = [];
   const o = json && typeof json === 'object' && !Array.isArray(json) ? /** @type {Record<string, any>} */ (json) : {};
   if (json != null && o !== json) problems.push('not a JSON object');
-  const p = { ...DEFAULT_POLICY, classes: { ...DEFAULT_POLICY.classes, ...(['trusted','trusted-force'].includes(env.SP_PLUGIN_SCRIPTS) ? {script:true,trusted:true} : env.SP_PLUGIN_SCRIPTS === 'sandbox' ? {script:true} : {}) } };
-  if (o.rooms !== undefined) { if (ROOMS.includes(o.rooms)) p.rooms = o.rooms; else problems.push(`"rooms" must be one of ${ROOMS.join(', ')}`); }
+  const p = {
+    ...DEFAULT_POLICY,
+    classes: {
+      ...DEFAULT_POLICY.classes,
+      ...(['trusted', 'trusted-force'].includes(env.SP_PLUGIN_SCRIPTS)
+        ? { script: true, trusted: true }
+        : env.SP_PLUGIN_SCRIPTS === 'sandbox'
+          ? { script: true }
+          : {}),
+    },
+  };
+  if (o.rooms !== undefined) {
+    if (ROOMS.includes(o.rooms)) p.rooms = o.rooms;
+    else problems.push(`"rooms" must be one of ${ROOMS.join(', ')}`);
+  }
   if (o.default !== undefined) {
-    if (Array.isArray(o.default) && o.default.length <= 32 && o.default.every(isPluginId)) p.default = [...new Set(o.default)];
+    if (Array.isArray(o.default) && o.default.length <= 32 && o.default.every(isPluginId))
+      p.default = [...new Set(o.default)];
     else problems.push('"default" must be a list of plugin ids');
   }
   if (o.allow !== undefined) {
@@ -69,13 +87,31 @@ export function readPolicy(json, { env = process.env } = {}) {
   }
   if (o.limits !== undefined) {
     const n = o.limits && typeof o.limits === 'object' ? o.limits.maxSets : undefined;
-    if (n === undefined) { /* other limits are the plugins' own (P0 / P1a) */ } else if (Number.isInteger(n) && n >= 0 && n <= 64) p.maxSets = n;
+    if (n === undefined) {
+      /* other limits are the plugins' own (P0 / P1a) */
+    } else if (Number.isInteger(n) && n >= 0 && n <= 64) p.maxSets = n;
     else problems.push('"limits.maxSets" must be an integer 0–64');
   }
-  if (o.allowIncompatible !== undefined) { if (typeof o.allowIncompatible === 'boolean') p.allowIncompatible = o.allowIncompatible; else problems.push('"allowIncompatible" must be true or false'); }
-  const e = String(env?.SP_PLUGINS ?? '').trim().toLowerCase();
-  if (e) { if (ROOMS.includes(e)) p.rooms = e; else problems.push(`SP_PLUGINS=${e} is not one of ${ROOMS.join(', ')}`); }
-  return { policy: Object.freeze({ ...p, default: Object.freeze(p.default), allow: Object.freeze(p.allow), classes: Object.freeze(p.classes) }), problems };
+  if (o.allowIncompatible !== undefined) {
+    if (typeof o.allowIncompatible === 'boolean') p.allowIncompatible = o.allowIncompatible;
+    else problems.push('"allowIncompatible" must be true or false');
+  }
+  const e = String(env?.SP_PLUGINS ?? '')
+    .trim()
+    .toLowerCase();
+  if (e) {
+    if (ROOMS.includes(e)) p.rooms = e;
+    else problems.push(`SP_PLUGINS=${e} is not one of ${ROOMS.join(', ')}`);
+  }
+  return {
+    policy: Object.freeze({
+      ...p,
+      default: Object.freeze(p.default),
+      allow: Object.freeze(p.allow),
+      classes: Object.freeze(p.classes),
+    }),
+    problems,
+  };
 }
 
 /**
@@ -92,20 +128,39 @@ export function createPluginPolicy({ pluginsDir, log = noopLog, env = process.en
     const now = Date.now();
     if (now - at < recheckMs) return current;
     at = now;
-    const st = (() => { try { return file ? fs.statSync(file) : null; } catch { return null; } })();
+    const st = (() => {
+      try {
+        return file ? fs.statSync(file) : null;
+      } catch {
+        return null;
+      }
+    })();
     const s = st && st.isFile() ? `${st.size}:${st.mtimeMs}` : 'none';
     if (s === sig) return current;
     sig = s;
     let json = null;
     let problems = [];
     if (s !== 'none') {
-      try { json = JSON.parse(fs.readFileSync(/** @type {string} */ (file), 'utf8')); } catch (e) { problems.push(`not JSON (${e?.message || e})`); }
+      try {
+        json = JSON.parse(fs.readFileSync(/** @type {string} */ (file), 'utf8'));
+      } catch (e) {
+        problems.push(`not JSON (${e?.message || e})`);
+      }
     }
     const r = readPolicy(json, { env });
     current = r.policy;
     problems = [...problems, ...r.problems];
-    for (const pr of problems) { const line = `[plugins] plugins/${POLICY_FILE}: ${pr}`; if (!told.has(line)) { told.add(line); log.warn?.(line); } }
-    if (s !== 'none' || current.rooms !== DEFAULT_POLICY.rooms) log.info?.(`[plugins] policy: rooms ${current.rooms}, default [${current.default.join(', ')}], allow [${current.allow.join(', ')}], at most ${current.maxSets} content sets${current.allowIncompatible ? ', incompatible plugins allowed' : ''}`);
+    for (const pr of problems) {
+      const line = `[plugins] plugins/${POLICY_FILE}: ${pr}`;
+      if (!told.has(line)) {
+        told.add(line);
+        log.warn?.(line);
+      }
+    }
+    if (s !== 'none' || current.rooms !== DEFAULT_POLICY.rooms)
+      log.info?.(
+        `[plugins] policy: rooms ${current.rooms}, default [${current.default.join(', ')}], allow [${current.allow.join(', ')}], at most ${current.maxSets} content sets${current.allowIncompatible ? ', incompatible plugins allowed' : ''}`,
+      );
     return current;
   };
   return {

@@ -13,13 +13,19 @@ for (const id of ['chess_char_3_04_a', 'chess_char_3_04_b']) {
   for (const pos of [[10, 5.65], [10, 6], [10, 7], null]) {
     test(`琳琅诗怀雅 S3 ${id} at ${pos}: full coins stay, no automatic close or burst`, () => {
       const h = makeBattle({
-        seed: 48, units: [{ chessId: id, row: 10, col: 5, skillIndex: 2 }],
-        defs: { enemies: { enemy_sw: foe } }, enemies: pos ? [{ key: 'enemy_sw', pos }] : [],
-        hooks: ['attack', 'damaged', 'skillEnd', 'merchantPay'], captureNoisy: true,
-        flags: { dpInit: 90, dpMax: 99, dpPerSec: 0 }, autoFinish: false, timeLimit: 60,
+        seed: 48,
+        units: [{ chessId: id, row: 10, col: 5, skillIndex: 2 }],
+        defs: { enemies: { enemy_sw: foe } },
+        enemies: pos ? [{ key: 'enemy_sw', pos }] : [],
+        hooks: ['attack', 'damaged', 'skillEnd', 'merchantPay'],
+        captureNoisy: true,
+        flags: { dpInit: 90, dpMax: 99, dpPerSec: 0 },
+        autoFinish: false,
+        timeLimit: 60,
       });
       h.step();
-      const u = h.unit(id), e = h.enemy('enemy_sw');
+      const u = h.unit(id),
+        e = h.enemy('enemy_sw');
       assert.equal(u.skill.id, 'skchr_swire2_3');
       assert.ok(u.skill.activate('test', { free: true }));
       const t0 = ds.getChess(id, { skillIndex: 2 }).talents[0].bb;
@@ -28,9 +34,14 @@ for (const id of ['chess_char_3_04_a', 'chess_char_3_04_b']) {
       assert.equal(u.mem.coins, t0.sp, 'opening coin');
       // Reach the cap through real 大买家 trait payments, with enemies in/out of range and with none.
       const start = u.skill.lastStart;
-      assert.ok(h.runUntil(() => u.mem.coins === cap, 35), 'payments fill the purse');
-      const attacks0 = h.hooksOf('attack').length, damage0 = h.hooksOf('damaged').length;
-      const x = e?.x, y = e?.y;
+      assert.ok(
+        h.runUntil(() => u.mem.coins === cap, 35),
+        'payments fill the purse',
+      );
+      const attacks0 = h.hooksOf('attack').length,
+        damage0 = h.hooksOf('damaged').length;
+      const x = e?.x,
+        y = e?.y;
       h.run(6);
       assert.equal(u.skill.active, true);
       assert.equal(u.skill.lastStart, start);
@@ -39,8 +50,14 @@ for (const id of ['chess_char_3_04_a', 'chess_char_3_04_b']) {
       assert.equal(h.hooksOf('skillEnd').filter((c) => c.unit === u).length, 0);
       assert.equal(cash(h).length, 0);
       if (pos && pos[1] < 7) {
-        const attacks = h.hooksOf('attack').slice(attacks0).filter((c) => c.attacker === u);
-        const hits = h.hooksOf('damaged').slice(damage0).filter((c) => c.source === u && c.dmg.isAttack);
+        const attacks = h
+          .hooksOf('attack')
+          .slice(attacks0)
+          .filter((c) => c.attacker === u);
+        const hits = h
+          .hooksOf('damaged')
+          .slice(damage0)
+          .filter((c) => c.source === u && c.dmg.isAttack);
         assert.ok(attacks.length >= 2, 'double attacks continue at the cap');
         assert.equal(hits.length, attacks.length * 2);
       }

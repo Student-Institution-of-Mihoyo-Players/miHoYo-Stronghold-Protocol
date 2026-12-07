@@ -67,18 +67,31 @@ const S1 = 'skchr_vvana_1';
 const S2 = 'skchr_vvana_2';
 const S3 = 'skchr_vvana_3';
 /** range_table 3-2: the 蓄力 range (PRTS S1 备注) and S3's range from its second cast (PRTS S3 备注). */
-const RANGE_3_2 = Object.freeze([[0, 0], [0, 1], [0, 2], [0, 3]].map((p) => Object.freeze(p)));
+const RANGE_3_2 = Object.freeze(
+  [
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [0, 3],
+  ].map((p) => Object.freeze(p)),
+);
 /** S1 "并连续攻击两次" / 蓄力 "改为连续攻击三次"; S2 "二连击"; S3 "攻击变为二连击" / later "攻击变为三连击" — text only. */
-const S1_HITS = 2, S1_CHARGED_HITS = 3, S2_TWICE_HITS = 2, S3_HITS = 2, S3_LATER_HITS = 3;
+const S1_HITS = 2,
+  S1_CHARGED_HITS = 3,
+  S2_TWICE_HITS = 2,
+  S3_HITS = 2,
+  S3_LATER_HITS = 3;
 /** AFT-Y: the 法术脆弱 renewal (as 史尔特尔's AFT-Y, kits/ops/chess_char_5_07-surtr.js). */
-const FRAGILE_IV = 0.2, FRAGILE_DUR = 0.3;
+const FRAGILE_IV = 0.2,
+  FRAGILE_DUR = 0.3;
 const AFTD_TAG = 'vvanaAftD';
 const CANDLE_KEY = 'talent:vvana:candle';
 const SHIELD_KEY = 'talent:vvana:shield';
 const LOOT_KEY = 'skill:vvana:loot';
 const STOLEN_KEY = 'skill:vvana:stolen';
 /** Pre-formula source effects stay on hit; the acquired shield participates in ordinary ordered injury effects. */
-const CANDLE_PRIORITY = 100, OUTPUT_PRIORITY = 50;
+const CANDLE_PRIORITY = 100,
+  OUTPUT_PRIORITY = 50;
 
 const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 const tagged = (d, tag) => !!d && Array.isArray(d.tags) && d.tags.includes(tag);
@@ -92,11 +105,18 @@ function setGrid(battle, unit, grid) {
 // ---- S2 偷取: the losses of the enemies, one battle-wide table (同类属性取最高 over several thieves) ---------------------
 /** battle → Map(enemy → Map(thief id → ASPD stolen)). */
 const STOLEN = new WeakMap();
-const stolenOf = (battle) => { let m = STOLEN.get(battle); if (!m) STOLEN.set(battle, (m = new Map())); return m; };
+const stolenOf = (battle) => {
+  let m = STOLEN.get(battle);
+  if (!m) STOLEN.set(battle, (m = new Map()));
+  return m;
+};
 function applyLoss(battle, e, per) {
   let a = 0;
   for (const v of per.values()) a = Math.max(a, v);
-  if (!(a > 0)) { battle.removeBuff(e, STOLEN_KEY); return; }
+  if (!(a > 0)) {
+    battle.removeBuff(e, STOLEN_KEY);
+    return;
+  }
   battle.addBuff(e, { key: STOLEN_KEY, mods: { aspd: -a }, tags: ['steal'] });
 }
 function steal(battle, unit, e, n, cap) {
@@ -125,22 +145,33 @@ function returnLoot(battle, unit) {
 
 export default {
   char_4098_vvana: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const tb = traitBb(chess);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const twice = num(b2['attack@atk_scale_twice'], 1);
     return {
       skills: {
         [S1]: {
           kind: 'charges',
-          attack: { atkScale: num(b1.atk_scale, 1), hitsFn: (b, u) => (u.mem.vvanaCast === 'charged' ? S1_CHARGED_HITS : S1_HITS) },
+          attack: {
+            atkScale: num(b1.atk_scale, 1),
+            hitsFn: (b, u) => (u.mem.vvanaCast === 'charged' ? S1_CHARGED_HITS : S1_HITS),
+          },
           onStart({ unit, skill }) {
             // after activate's one charge: still ≥ max − 1 ⇒ every charge was stored (蓄力) — a charged cast spends them all
             const charged = !!unit.mem.vvanaCharged || (skill.maxCharges > 1 && skill.charges >= skill.maxCharges - 1);
             unit.mem.vvanaCast = charged ? 'charged' : 'plain';
-            if (charged) { skill.charges = 0; skill.sp = 0; }
+            if (charged) {
+              skill.charges = 0;
+              skill.sp = 0;
+            }
           },
-          onEnd({ unit }) { unit.mem.vvanaCast = null; },
+          onEnd({ unit }) {
+            unit.mem.vvanaCast = null;
+          },
         },
         [S2]: {
           kind: 'duration',
@@ -150,15 +181,32 @@ export default {
             hitsFn: (b, u) => (u.mem.vvanaTwice ? S2_TWICE_HITS : 1),
             dmgMul: (b, u) => (u.mem.vvanaTwice ? twice : 1),
             onEachHit({ battle, unit, target, kind }) {
-              if (unit.mem.vvanaTwice && kind === 'main') steal(battle, unit, target, num(b2['attack@steal_atk_speed']), num(b2['attack@steal_atk_speed_max'], Infinity));
+              if (unit.mem.vvanaTwice && kind === 'main')
+                steal(
+                  battle,
+                  unit,
+                  target,
+                  num(b2['attack@steal_atk_speed']),
+                  num(b2['attack@steal_atk_speed_max'], Infinity),
+                );
             },
           },
-          onStart({ battle, unit }) { returnLoot(battle, unit); },
-          onEnd({ battle, unit }) { unit.mem.vvanaTwice = false; returnLoot(battle, unit); },
+          onStart({ battle, unit }) {
+            returnLoot(battle, unit);
+          },
+          onEnd({ battle, unit }) {
+            unit.mem.vvanaTwice = false;
+            returnLoot(battle, unit);
+          },
         },
         [S3]: {
           kind: 'duration',
-          mods: { batPct: batMod(b3.base_attack_time, chess), atkPct: num(b3.atk), defPct: num(b3.def), resFlat: num(b3.magic_resistance) },
+          mods: {
+            batPct: batMod(b3.base_attack_time, chess),
+            atkPct: num(b3.atk),
+            defPct: num(b3.def),
+            resFlat: num(b3.magic_resistance),
+          },
           targeting: { priority: 'elite' },
           attack: { hitsFn: (b, u) => (u.mem.vvanaS3Later ? S3_LATER_HITS : S3_HITS) },
           onStart({ battle, unit, skill }) {
@@ -178,106 +226,223 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 燃烛施明: arts dealt +, phys / arts taken −, ×super_scale with an elite / leader there
-          const dsm = num(t0.damage_scale_m), drp = num(t0.damage_resistance_pm), sup = num(t0.super_scale, 1), ep = num(t0.ep_damage_ratio_m);
-          const factor = () => (enemiesIn(battle, unit, unit.rangeKeys).some(isElite) || unit.blocking.some(isElite) ? sup : 1);
-          const check = () => {
-            if (!up(unit)) return;
-            const f = factor();
-            if (unit.mem.vvanaCandle === f && unit.findBuff(CANDLE_KEY)) return;
-            unit.mem.vvanaCandle = f;
-            battle.addBuff(unit, { key: CANDLE_KEY, mods: { artsDealtMul: 1 + dsm * f, physTakenMul: 1 - drp * f, artsTakenMul: 1 - drp * f }, data: { f }, tags: ['talent'] });
-          };
-          battle.on('tick', check, { owner: unit });
-          battle.on('battleStart', check, { owner: unit });
-          battle.on('deploy', (c) => { if (c.unit === unit) { unit.mem.vvanaCandle = null; check(); } }, { owner: unit });
-          // exact at the damage: re-read before any hit she deals or takes is resolved (the pipeline reads both units'
-          // stats after the `hit` hook)
-          battle.on('hit', (c) => { if (c.source === unit || c.target === unit) check(); }, { owner: unit, priority: CANDLE_PRIORITY });
-          if (!(ep > 0)) return;
-          // AFT-D stage 3: 攻击附带相当于9%伤害的灼燃损伤 (× the same factor) — her arts damage that removed HP
-          battle.on('damaged', (c) => {
-            const d = c.dmg;
-            if (c.source !== unit || c.type !== 'arts' || tagged(d, 'dot') || !(c.amount > 0) || !c.target || c.target.side !== 'enemy') return;
-            elementDmg(battle, unit, c.target, 'burn', c.amount * ep * (unit.mem.vvanaCandle ?? 1), ['talent']);
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 散华: a melee-only 护盾 layer from her damage on elite / leader enemies
-          const p = num(t1.prob), max = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
-          const s3Scale = num(b3.talent_scale, 1);
-          const layers = () => unit.findBuff(SHIELD_KEY)?.data?.n ?? 0;
-          const setLayers = n => {
-            if (!(n > 0)) { battle.removeBuff(unit, SHIELD_KEY); return; }
-            const held = unit.findBuff(SHIELD_KEY);
-            if (held) { held.data.n = n; return; }
-            battle.addBuff(unit, { key: SHIELD_KEY, data: { n }, visible: true, tags: ['talent'], injury(c) {
-              if (c.source?.side !== 'enemy' || damageApplyWay(c.dmg) === 'RANGED' || !(c.buff.data.n > 0)) return;
-              if (!c.block()) return;
-              setLayers(c.buff.data.n - 1);
-              battle.fx('shieldBreak', { x: unit.x, y: unit.y, id: unit.id });
-            } });
-          };
-          battle.on('hit', (c) => {
-            if (c.source !== unit || !isElite(c.target) || !up(unit)) return;
-            const have = layers();
-            if (have >= max) return;
-            const prob = p * (unit.skill?.active && unit.skill.id === S3 ? s3Scale : 1);
-            if (!(prob > 0) || !battle.rng.chance(prob)) return;
-            setLayers(have + 1);
-            battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit, priority: OUTPUT_PRIORITY });
-
-        } },
+        {
+          install(battle, unit) {
+            // 燃烛施明: arts dealt +, phys / arts taken −, ×super_scale with an elite / leader there
+            const dsm = num(t0.damage_scale_m),
+              drp = num(t0.damage_resistance_pm),
+              sup = num(t0.super_scale, 1),
+              ep = num(t0.ep_damage_ratio_m);
+            const factor = () =>
+              enemiesIn(battle, unit, unit.rangeKeys).some(isElite) || unit.blocking.some(isElite) ? sup : 1;
+            const check = () => {
+              if (!up(unit)) return;
+              const f = factor();
+              if (unit.mem.vvanaCandle === f && unit.findBuff(CANDLE_KEY)) return;
+              unit.mem.vvanaCandle = f;
+              battle.addBuff(unit, {
+                key: CANDLE_KEY,
+                mods: { artsDealtMul: 1 + dsm * f, physTakenMul: 1 - drp * f, artsTakenMul: 1 - drp * f },
+                data: { f },
+                tags: ['talent'],
+              });
+            };
+            battle.on('tick', check, { owner: unit });
+            battle.on('battleStart', check, { owner: unit });
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) {
+                  unit.mem.vvanaCandle = null;
+                  check();
+                }
+              },
+              { owner: unit },
+            );
+            // exact at the damage: re-read before any hit she deals or takes is resolved (the pipeline reads both units'
+            // stats after the `hit` hook)
+            battle.on(
+              'hit',
+              (c) => {
+                if (c.source === unit || c.target === unit) check();
+              },
+              { owner: unit, priority: CANDLE_PRIORITY },
+            );
+            if (!(ep > 0)) return;
+            // AFT-D stage 3: 攻击附带相当于9%伤害的灼燃损伤 (× the same factor) — her arts damage that removed HP
+            battle.on(
+              'damaged',
+              (c) => {
+                const d = c.dmg;
+                if (
+                  c.source !== unit ||
+                  c.type !== 'arts' ||
+                  tagged(d, 'dot') ||
+                  !(c.amount > 0) ||
+                  !c.target ||
+                  c.target.side !== 'enemy'
+                )
+                  return;
+                elementDmg(battle, unit, c.target, 'burn', c.amount * ep * (unit.mem.vvanaCandle ?? 1), ['talent']);
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 散华: a melee-only 护盾 layer from her damage on elite / leader enemies
+            const p = num(t1.prob),
+              max = Math.max(1, Math.floor(num(t1.max_stack_cnt, 1)));
+            const s3Scale = num(b3.talent_scale, 1);
+            const layers = () => unit.findBuff(SHIELD_KEY)?.data?.n ?? 0;
+            const setLayers = (n) => {
+              if (!(n > 0)) {
+                battle.removeBuff(unit, SHIELD_KEY);
+                return;
+              }
+              const held = unit.findBuff(SHIELD_KEY);
+              if (held) {
+                held.data.n = n;
+                return;
+              }
+              battle.addBuff(unit, {
+                key: SHIELD_KEY,
+                data: { n },
+                visible: true,
+                tags: ['talent'],
+                injury(c) {
+                  if (c.source?.side !== 'enemy' || damageApplyWay(c.dmg) === 'RANGED' || !(c.buff.data.n > 0)) return;
+                  if (!c.block()) return;
+                  setLayers(c.buff.data.n - 1);
+                  battle.fx('shieldBreak', { x: unit.x, y: unit.y, id: unit.id });
+                },
+              });
+            };
+            battle.on(
+              'hit',
+              (c) => {
+                if (c.source !== unit || !isElite(c.target) || !up(unit)) return;
+                const have = layers();
+                if (have >= max) return;
+                const prob = p * (unit.skill?.active && unit.skill.id === S3 ? s3Scale : 1);
+                if (!(prob > 0) || !battle.rng.chance(prob)) return;
+                setLayers(have + 1);
+                battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id });
+              },
+              { owner: unit, priority: OUTPUT_PRIORITY },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         const own = unit.def?.rangeGrid;
         // S1's 蓄力 mode: both charges stored ⇒ her range is 3-2 until the next end of the skill
         if (unit.skill?.id === S1) {
-          const leave = () => { unit.mem.vvanaCharged = false; setGrid(battle, unit, own); };
-          battle.on('tick', () => {
-            const sk = unit.skill;
-            if (!up(unit) || unit.mem.vvanaCharged || !sk || !(sk.maxCharges > 1) || sk.charges < sk.maxCharges) return;
-            unit.mem.vvanaCharged = true;
-            setGrid(battle, unit, RANGE_3_2);
-          }, { owner: unit });
-          battle.on('skillEnd', (c) => { if (c.unit === unit && c.skill.id === S1 && unit.mem.vvanaCharged) leave(); }, { owner: unit });
-          battle.on('deploy', (c) => { if (c.unit === unit) leave(); }, { owner: unit });
+          const leave = () => {
+            unit.mem.vvanaCharged = false;
+            setGrid(battle, unit, own);
+          };
+          battle.on(
+            'tick',
+            () => {
+              const sk = unit.skill;
+              if (!up(unit) || unit.mem.vvanaCharged || !sk || !(sk.maxCharges > 1) || sk.charges < sk.maxCharges)
+                return;
+              unit.mem.vvanaCharged = true;
+              setGrid(battle, unit, RANGE_3_2);
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'skillEnd',
+            (c) => {
+              if (c.unit === unit && c.skill.id === S1 && unit.mem.vvanaCharged) leave();
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'deploy',
+            (c) => {
+              if (c.unit === unit) leave();
+            },
+            { owner: unit },
+          );
         }
         // S2: one Attack_Once / Attack_Twice pick per attack while it runs
         if (unit.skill?.id === S2) {
           const prob = num(b2['attack@prob_twice']);
-          battle.on('beforeAttack', (c) => {
-            if (c.attacker !== unit) return;
-            unit.mem.vvanaTwice = !!(unit.skill?.active && unit.skill.id === S2) && prob > 0 && battle.rng.chance(prob);
-          }, { owner: unit });
-          battle.on('death', (c) => { if (c.unit === unit) returnLoot(battle, unit); }, { owner: unit });
+          battle.on(
+            'beforeAttack',
+            (c) => {
+              if (c.attacker !== unit) return;
+              unit.mem.vvanaTwice =
+                !!(unit.skill?.active && unit.skill.id === S2) && prob > 0 && battle.rng.chance(prob);
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'death',
+            (c) => {
+              if (c.unit === unit) returnLoot(battle, unit);
+            },
+            { owner: unit },
+          );
         }
         // S3: the cast count of a deployment ("每次部署…重新计算"), her own range back
         if (unit.skill?.id === S3) {
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            unit.mem.vvanaS3Casts = 0;
-            unit.mem.vvanaS3Later = false;
-            setGrid(battle, unit, own);
-            if (unit.skill?.id === S3) unit.skill.setTrigger('DEFAULT', null);   // the first cast of a deployment: the data's rule
-          }, { owner: unit });
+          battle.on(
+            'deploy',
+            (c) => {
+              if (c.unit !== unit) return;
+              unit.mem.vvanaS3Casts = 0;
+              unit.mem.vvanaS3Later = false;
+              setGrid(battle, unit, own);
+              if (unit.skill?.id === S3) unit.skill.setTrigger('DEFAULT', null); // the first cast of a deployment: the data's rule
+            },
+            { owner: unit },
+          );
         }
         // AFT-D: 元素伤害 at the output of every damage of hers on an enemy in its 灼燃 爆发冷却 (not on this rider's own)
         const er = num(tb.ep_damage_ratio);
         if (er > 0) {
-          battle.on('hit', (c) => {
-            const t = c.target;
-            if (c.source !== unit || !t || t.side !== 'enemy' || tagged(c.dmg, AFTD_TAG) || !hasHp(t) || !t.findBuff('burnBurst')) return;
-            battle.dealDamage(unit, t, { amount: unit.s.atk * er, type: 'elemental', element: 'burn', canDodge: false, tags: [AFTD_TAG, 'dot'] });
-          }, { owner: unit, priority: OUTPUT_PRIORITY });
+          battle.on(
+            'hit',
+            (c) => {
+              const t = c.target;
+              if (
+                c.source !== unit ||
+                !t ||
+                t.side !== 'enemy' ||
+                tagged(c.dmg, AFTD_TAG) ||
+                !hasHp(t) ||
+                !t.findBuff('burnBurst')
+              )
+                return;
+              battle.dealDamage(unit, t, {
+                amount: unit.s.atk * er,
+                type: 'elemental',
+                element: 'burn',
+                canDodge: false,
+                tags: [AFTD_TAG, 'dot'],
+              });
+            },
+            { owner: unit, priority: OUTPUT_PRIORITY },
+          );
         }
         // AFT-Y: 自身阻挡的敌人受到10%的法术脆弱效果
         const fragile = num(tb.damage_scale, 1) - 1;
         if (fragile > 0) {
-          battle.every(FRAGILE_IV, () => {
-            if (!up(unit)) return;
-            for (const e of unit.blocking) if (e.alive) battle.applyStatus(e, 'artsFragile', { duration: FRAGILE_DUR, value: fragile, source: unit });
-          }, { owner: unit });
+          battle.every(
+            FRAGILE_IV,
+            () => {
+              if (!up(unit)) return;
+              for (const e of unit.blocking)
+                if (e.alive)
+                  battle.applyStatus(e, 'artsFragile', { duration: FRAGILE_DUR, value: fragile, source: unit });
+            },
+            { owner: unit },
+          );
         }
       },
     };

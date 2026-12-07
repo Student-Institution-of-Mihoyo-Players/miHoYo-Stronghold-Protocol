@@ -55,7 +55,8 @@ export function observeTarget(p, pub, myId, { observing = false, ownDone = false
   if (!meAlive || !own) return { fieldId: target.fieldId };
   if (own.fieldId === target.fieldId) return { reason: t('队友与你在同一战场，使用 ‹ › 切换视角') };
   if (target.kind === 'boss' || target.kind === 'hidden') return { reason: t('无法查看另一组队友的战场') };
-  if (own.kind === 'normal' && own.live !== false && !ownDone) return { reason: t('作战中无法查看队友，作战结束后可前往查看') };
+  if (own.kind === 'normal' && own.live !== false && !ownDone)
+    return { reason: t('作战中无法查看队友，作战结束后可前往查看') };
   return { fieldId: target.fieldId };
 }
 
@@ -111,9 +112,11 @@ export function teammateProgress(pub, myId) {
     const p = players(pub).find((x) => x.playerId === pid);
     const pr = isObj(f.progress) ? f.progress : null;
     out.push({
-      playerId: pid, name: p?.name || t('队友'), isBot: !!p?.isBot,
+      playerId: pid,
+      name: p?.name || t('队友'),
+      isBot: !!p?.isBot,
       killed: Number.isFinite(pr?.killed) ? pr.killed : null,
-      resolved: Number.isFinite(pr?.resolved) ? pr.resolved : (Number.isFinite(pr?.killed) ? pr.killed : null),
+      resolved: Number.isFinite(pr?.resolved) ? pr.resolved : Number.isFinite(pr?.killed) ? pr.killed : null,
       total: Number.isFinite(pr?.total) ? pr.total : null,
       done: f.live === false || !!pr?.done,
     });
@@ -179,16 +182,19 @@ export function spectateEffects(spec, members) {
   if (!p || !Array.isArray(p.playerEffects)) return undefined;
   const band = typeof p.bandId === 'string' ? data.lookup('bands', p.bandId) : null;
   // The spec's bondEffectOverrides is commandBondOverrides. Skip the opening band row only when those rows exist.
-  const commandRows = typeof p.commandEffectId === 'string' ? commandDisplayEffects({
-    bands: data.list('bands'),
-    originalBandId: p.bandId,
-    commandEffectId: p.commandEffectId,
-    effectOf: (id) => data.lookup('effects', id),
-    progress: p.bandProgress,
-    bonds: data.get('bonds') || {},
-    bondStates: p.bonds || {},
-    effectOverrides: p.bondEffectOverrides || {},
-  }) : null;
+  const commandRows =
+    typeof p.commandEffectId === 'string'
+      ? commandDisplayEffects({
+          bands: data.list('bands'),
+          originalBandId: p.bandId,
+          commandEffectId: p.commandEffectId,
+          effectOf: (id) => data.lookup('effects', id),
+          progress: p.bandProgress,
+          bonds: data.get('bonds') || {},
+          bondStates: p.bonds || {},
+          effectOverrides: p.bondEffectOverrides || {},
+        })
+      : null;
   const out = [];
   for (const pe of p.playerEffects) {
     if (!isObj(pe) || typeof pe.id !== 'string' || !pe.id) continue;
@@ -197,20 +203,42 @@ export function spectateEffects(spec, members) {
       const effectBand = data.list('bands').find((b) => b && b.effectId === pe.id);
       if (effectBand) {
         if (commandRows && pe.id === band?.effectId) continue;
-        out.push({ id: pe.id, name: effectBand.effectName || effectBand.name, desc: effectBand.desc || '', iconKind: 'band', iconId: effectBand.iconId || effectBand.bandId, ...counter });
+        out.push({
+          id: pe.id,
+          name: effectBand.effectName || effectBand.name,
+          desc: effectBand.desc || '',
+          iconKind: 'band',
+          iconId: effectBand.iconId || effectBand.bandId,
+          ...counter,
+        });
         continue;
       }
     }
     const rec = data.lookup('effects', pe.id);
-    out.push({ id: pe.id, name: rec?.name || pe.id, desc: rec?.desc || rec?.descRaw || '', iconKind: pe.source || 'choice', iconId: pe.id, ...counter });
+    out.push({
+      id: pe.id,
+      name: rec?.name || pe.id,
+      desc: rec?.desc || rec?.descRaw || '',
+      iconKind: pe.source || 'choice',
+      iconId: pe.id,
+      ...counter,
+    });
   }
   if (commandRows) out.unshift(...commandRows);
   else if (p.bandProgress && band) {
     // Preparation counters captured by the server; refreshing cannot advance them during combat.
     const id = band.effectId || band.bandId;
-    const existing = out.find(e => e.iconKind === 'band' && e.id === id);
+    const existing = out.find((e) => e.iconKind === 'band' && e.id === id);
     if (existing) Object.assign(existing, p.bandProgress);
-    else out.unshift({ id, name: band.effectName || band.name, desc: band.desc || '', iconKind: 'band', iconId: band.iconId || band.bandId, ...p.bandProgress });
+    else
+      out.unshift({
+        id,
+        name: band.effectName || band.name,
+        desc: band.desc || '',
+        iconKind: 'band',
+        iconId: band.iconId || band.bandId,
+        ...p.bandProgress,
+      });
   }
   return out;
 }

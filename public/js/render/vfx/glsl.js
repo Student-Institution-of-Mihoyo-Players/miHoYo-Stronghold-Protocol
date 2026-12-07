@@ -23,7 +23,22 @@ const VARY_IN = `in vec2 v_uv; in vec4 v_col; in vec2 v_t0; in vec4 v_t1; in vec
 
 /** Attribute locations (shared by every program so one VAO layout fits all). */
 export const LOC = Object.freeze({
-  corner: 0, pos: 0, center: 1, ax: 2, ay: 3, m0: 2, m1: 3, color: 4, uvr: 5, t0: 6, t1: 7, t2: 8, nrm: 9, uv: 10, vcol: 11, m2: 12,
+  corner: 0,
+  pos: 0,
+  center: 1,
+  ax: 2,
+  ay: 3,
+  m0: 2,
+  m1: 3,
+  color: 4,
+  uvr: 5,
+  t0: 6,
+  t1: 7,
+  t2: 8,
+  nrm: 9,
+  uv: 10,
+  vcol: 11,
+  m2: 12,
 });
 
 /** The vertex shader of a geometry kind. */
@@ -268,11 +283,15 @@ ${U1(['_MainColorACtrl', '_IntensityU', '_IntensityV', '_AnchorU', '_AnchorV', '
 void main() {
   vec4 tw = fract(u_Time.y * u_UVTween);
   vec2 d1 = vec2(0.0), d2 = vec2(0.0);
-  ${d.lite ? '' : `
+  ${
+    d.lite
+      ? ''
+      : `
   float n1 = texture(u_DisturTex, st(v_uv, u_DisturTex_ST) + tw.zw).r;
   d1 = vec2(n1) - vec2(u_AnchorU, u_AnchorV);
   if (u_ToggleUseDisturb2 > 0.5) d2 = vec2(texture(u_DisturTex_02, st(v_uv, u_DisturTex_02_ST)).r) - vec2(u_AnchorU_02, u_AnchorV_02);
-  ${d.weight ? 'vec2 w = texture(u_WeightTex, st(v_uv, u_WeightTex_ST)).rg; d1 *= w; d2 *= w;' : ''}`}
+  ${d.weight ? 'vec2 w = texture(u_WeightTex, st(v_uv, u_WeightTex_ST)).rg; d1 *= w; d2 *= w;' : ''}`
+  }
   vec2 uv = v_uv + d1 * vec2(u_IntensityU, u_IntensityV) + d2 * vec2(u_IntensityU_02, u_IntensityV_02);
   vec4 c = texture(u_MainTex, st(uv, u_MainTex_ST) + tw.xy) * u_MainColor * v_col * 2.0;
   c.a *= 1.0 + u_MainColorACtrl * (u_MainColor.a - 1.0);
@@ -296,8 +315,12 @@ void main() {
   vec2 wuv = uvRot(st(v_uv, u_WeightTex_ST), u_Rotation2, u_HG_UV_ROTATION);
   vec2 tuv = uvRot(st(v_uv, u_DisturbTex_ST) + o3, u_Rotation3, u_HG_UV_ROTATION) + fract(u_Time.y * vec2(u_DisturbUSpeed, u_DisturbVSpeed));
   vec2 dist = vec2(0.0);
-  ${d.lite ? '' : `vec2 w = texture(u_WeightTex, wuv).rg;
-  dist = (vec2(addI) + vec2(u_IntensityU, u_IntensityV)) * chan1(texture(u_DisturbTex, tuv), u_DisturbTexChannel) * w;`}
+  ${
+    d.lite
+      ? ''
+      : `vec2 w = texture(u_WeightTex, wuv).rg;
+  dist = (vec2(addI) + vec2(u_IntensityU, u_IntensityV)) * chan1(texture(u_DisturbTex, tuv), u_DisturbTexChannel) * w;`
+  }
   float sc = u_DisturbScale > 0.0 ? u_DisturbScale : 1.0;
   vec4 t = chan4(texture(u_MainTex, muv + dist * sc), u_MainTexChannel) * u_MainColor * v_col;
   float a = 2.0 * t.a * u_Opacity;

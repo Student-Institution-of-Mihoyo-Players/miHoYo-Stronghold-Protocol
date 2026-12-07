@@ -47,25 +47,39 @@ export function createStageThumbCache() {
     if (hit) return hit;
     const job = () => runThumb(id, { ...o, size });
     const queued = tail.then(job, job);
-    tail = queued.then(() => {}, () => {});
-    const stored = queued.then((shot) => shot || null, () => null);
+    tail = queued.then(
+      () => {},
+      () => {},
+    );
+    const stored = queued.then(
+      (shot) => shot || null,
+      () => null,
+    );
     cache.set(key, stored);
     return stored;
   }
   return {
     load,
-    reset() { cache.clear(); },
-    get size() { return cache.size; },
+    reset() {
+      cache.clear();
+    },
+    get size() {
+      return cache.size;
+    },
   };
 }
 
 const session = createStageThumbCache();
 
 /** The page's cache. One entry per stage + quality + buffer size, including failures. */
-export function loadStageThumb(stageId, opts) { return session.load(stageId, opts); }
+export function loadStageThumb(stageId, opts) {
+  return session.load(stageId, opts);
+}
 
 /** Forget the session cache (tests). In-flight draws still finish; their result is not stored again. */
-export function resetStageThumbCache() { session.reset(); }
+export function resetStageThumbCache() {
+  session.reset();
+}
 
 /**
  * @returns {Promise<{ url: string, width: number, height: number, renderMs: number|null, ms: number }|null>}
@@ -75,7 +89,11 @@ async function runThumb(stageId, opts) {
   const render = typeof opts.render === 'function' ? opts.render : renderStageThumb;
   const t0 = now();
   let shot;
-  try { shot = await render(stageId, opts); } catch { return null; }
+  try {
+    shot = await render(stageId, opts);
+  } catch {
+    return null;
+  }
   if (!shot || shot.lost || typeof shot.url !== 'string' || !shot.url.startsWith('data:image/')) return null;
   const renderMs = typeof shot.renderMs === 'number' && Number.isFinite(shot.renderMs) ? shot.renderMs : null;
   return {
@@ -94,7 +112,9 @@ function seedThumbAssets(assetsApi, dataApi) {
     if (local) assetsApi.seedLocal?.(local);
     const manifest = dataApi.getRaw?.('assets');
     if (manifest) assetsApi.seed?.(manifest);
-  } catch { /* the store fetches on its own */ }
+  } catch {
+    /* the store fetches on its own */
+  }
 }
 
 /** The lit-field uniform eases inside BoardScene.render, and the first frame has dt 0, so snap it. */
@@ -121,25 +141,23 @@ export async function renderStageThumb(stageId, opts) {
   const id = String(stageId || '');
   const size = opts?.size;
   if (!id || !size || !(size.width > 0) || !(size.height > 0)) return null;
-  const [{ loadThree, loadBoardPack, loadScenePack }, { BoardScene }, { AREAS }, assetsMod, dataMod] = await Promise.all([
-    import('../render/board3d/load.js'),
-    import('../render/board3d/scene.js'),
-    import('../render/board3d/layout.js'),
-    import('../assets.js'),
-    import('../data.js'),
-  ]);
+  const [{ loadThree, loadBoardPack, loadScenePack }, { BoardScene }, { AREAS }, assetsMod, dataMod] =
+    await Promise.all([
+      import('../render/board3d/load.js'),
+      import('../render/board3d/scene.js'),
+      import('../render/board3d/layout.js'),
+      import('../assets.js'),
+      import('../data.js'),
+    ]);
   const assetsApi = opts.assets || assetsMod.assets;
   const dataApi = dataMod.data;
   seedThumbAssets(assetsApi, dataApi);
   const stage = opts.stage && opts.stage.id === id ? opts.stage : dataApi.lookup?.('stages', id);
   if (!stage || stage.id !== id) return null;
-  const [THREE, pack, scene] = await Promise.all([
-    loadThree(),
-    loadBoardPack(assetsApi),
-    loadScenePack(assetsApi, id),
-  ]);
+  const [THREE, pack, scene] = await Promise.all([loadThree(), loadBoardPack(assetsApi), loadScenePack(assetsApi, id)]);
   if (!THREE || !pack || !scene) return null;
-  const quality = size.quality === 'low' || size.quality === 'high' || size.quality === 'medium' ? size.quality : 'medium';
+  const quality =
+    size.quality === 'low' || size.quality === 'high' || size.quality === 'medium' ? size.quality : 'medium';
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
@@ -171,12 +189,20 @@ export async function renderStageThumb(stageId, opts) {
     const renderMs = now() - t0;
     if (!drew || board.lost) return null;
     let url = '';
-    try { url = canvas.toDataURL('image/jpeg', 0.85); } catch { return null; }
+    try {
+      url = canvas.toDataURL('image/jpeg', 0.85);
+    } catch {
+      return null;
+    }
     if (!url || !url.startsWith('data:image/')) return null;
     return { url, width: size.width, height: size.height, renderMs };
   } catch {
     return null;
   } finally {
-    try { board?.destroy(); } catch { /* the context is already gone */ }
+    try {
+      board?.destroy();
+    } catch {
+      /* the context is already gone */
+    }
   }
 }

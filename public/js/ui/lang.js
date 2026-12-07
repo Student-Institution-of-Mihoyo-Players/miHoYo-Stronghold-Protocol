@@ -17,8 +17,25 @@
 
 import { useEffect, useState } from '../../vendor/hooks.module.js';
 import {
-  DEFAULT_LANG, normalizeLang, getLang, setLang, onLangChange, addMessages, setNameResolver, tName, format, translateWire, t, N_,
-  registerLangs, getLangs, langInfo, langChain, onLangsChange, setI18nWarn, checkTranslation,
+  DEFAULT_LANG,
+  normalizeLang,
+  getLang,
+  setLang,
+  onLangChange,
+  addMessages,
+  setNameResolver,
+  tName,
+  format,
+  translateWire,
+  t,
+  N_,
+  registerLangs,
+  getLangs,
+  langInfo,
+  langChain,
+  onLangsChange,
+  setI18nWarn,
+  checkTranslation,
 } from '../../../shared/i18n.js';
 import { canonicalLang, computeChain, scriptOf } from '../../../shared/i18nPacks.js';
 import { PACKS_URL, PACK_INDEX_FILE, readPackIndex, langMetaOf } from '../../../shared/packs.js';
@@ -72,7 +89,9 @@ export function loadLangIndex(doFetch = defaultFetch) {
       indexOk = true;
       return true;
     } catch (err) {
-      console.warn(`[i18n] ${INDEX_URL} unavailable (${err?.message || err}); the menu offers Chinese and the stored language`);
+      console.warn(
+        `[i18n] ${INDEX_URL} unavailable (${err?.message || err}); the menu offers Chinese and the stored language`,
+      );
       return false;
     }
   })();
@@ -101,10 +120,19 @@ export function loadUiMessages(lang, doFetch = defaultFetch) {
           const extra = await doFetch(overlay, { cache: 'no-cache' });
           if (!extra?.ok) throw new Error('language overlay unavailable');
           // [ASSUMED] Invalid overlay strings retain the built-in translation, including placeholder failures.
-          const strings = Object.fromEntries(Object.entries(await extra.json()).filter(([k, v]) =>
-            !k.startsWith('_') && typeof v === 'string' && v && checkTranslation(k.includes('::') ? k.slice(k.indexOf('::') + 2) : k, v).ok));
+          const strings = Object.fromEntries(
+            Object.entries(await extra.json()).filter(
+              ([k, v]) =>
+                !k.startsWith('_') &&
+                typeof v === 'string' &&
+                v &&
+                checkTranslation(k.includes('::') ? k.slice(k.indexOf('::') + 2) : k, v).ok,
+            ),
+          );
           addMessages(lang, strings);
-        } catch (err) { console.warn(`[i18n] ${overlay} unavailable (${err?.message || err}); using built-in strings`); }
+        } catch (err) {
+          console.warn(`[i18n] ${overlay} unavailable (${err?.message || err}); using built-in strings`);
+        }
       }
       return true;
     } catch (err) {
@@ -128,7 +156,13 @@ export async function loadLangChain(lang, doFetch = defaultFetch) {
   if (lang === DEFAULT_LANG) return true;
   if (!(await loadUiMessages(lang, doFetch))) return false;
   // without the index, the chain's codes are not registered yet: try them by the pack's own `_meta`
-  const chain = indexOk ? langChain(lang) : computeChain(lang, (c) => langInfo(c), () => true);
+  const chain = indexOk
+    ? langChain(lang)
+    : computeChain(
+        lang,
+        (c) => langInfo(c),
+        () => true,
+      );
   await Promise.all(chain.filter((c) => c !== lang).map((c) => loadUiMessages(c, doFetch)));
   return true;
 }
@@ -139,7 +173,14 @@ export async function loadLangChain(lang, doFetch = defaultFetch) {
  * @param {string} lang
  * @returns {{ code: string, url?: string, overlayUrl?: string }[]}
  */
-export const dataChain = (lang) => langChain(lang).filter((c) => langInfo(c)?.data !== false).map((c) => ({ code: c, url: langInfo(c)?.dataUrl, ...(langInfo(c)?.dataOverlayUrl ? { overlayUrl: langInfo(c).dataOverlayUrl } : {}) }));
+export const dataChain = (lang) =>
+  langChain(lang)
+    .filter((c) => langInfo(c)?.data !== false)
+    .map((c) => ({
+      code: c,
+      url: langInfo(c)?.dataUrl,
+      ...(langInfo(c)?.dataOverlayUrl ? { overlayUrl: langInfo(c).dataOverlayUrl } : {}),
+    }));
 
 /**
  * Whether an explicit language preference exists in the URL (`?lang=`) or stored preference (`sp.pref.lang`).
@@ -150,8 +191,16 @@ export const dataChain = (lang) => langChain(lang).filter((c) => langInfo(c)?.da
  */
 export function hasStoredLang(search = globalThis.location?.search || '', load = loadPref, { tentative = false } = {}) {
   const pick = (v) => normalizeLang(v) || (tentative ? canonicalLang(v) : null);
-  try { if (pick(new URLSearchParams(search).get('lang'))) return true; } catch { /* ignore */ }
-  try { if (pick(load(PREF_KEY, null))) return true; } catch { /* ignore */ }
+  try {
+    if (pick(new URLSearchParams(search).get('lang'))) return true;
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (pick(load(PREF_KEY, null))) return true;
+  } catch {
+    /* ignore */
+  }
   return false;
 }
 
@@ -166,10 +215,18 @@ export function hasStoredLang(search = globalThis.location?.search || '', load =
 export function initialLang(search = globalThis.location?.search || '', load = loadPref, { tentative = false } = {}) {
   const pick = (v) => normalizeLang(v) || (tentative ? canonicalLang(v) : null);
   let fromUrl = null;
-  try { fromUrl = pick(new URLSearchParams(search).get('lang')); } catch { /* ignore */ }
+  try {
+    fromUrl = pick(new URLSearchParams(search).get('lang'));
+  } catch {
+    /* ignore */
+  }
   if (fromUrl) return { lang: fromUrl, fromUrl: true };
   let stored = null;
-  try { stored = pick(load(PREF_KEY, null)); } catch { /* ignore */ }
+  try {
+    stored = pick(load(PREF_KEY, null));
+  } catch {
+    /* ignore */
+  }
   if (stored) return { lang: stored, fromUrl: false };
   return { lang: normalizeLang(PREFERRED_DEFAULT_LANG) || DEFAULT_LANG, fromUrl: false };
 }
@@ -180,7 +237,9 @@ function stripLangParam() {
     if (!url.searchParams.has('lang')) return;
     url.searchParams.delete('lang');
     globalThis.history?.replaceState(globalThis.history.state, '', url.pathname + (url.search || '') + url.hash);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 /** The `lang` attribute of a language: its code ('zh-CN' for the Chinese source). @param {string} code */
@@ -209,16 +268,24 @@ function isDevPage() {
   try {
     const h = String(globalThis.location?.hostname || '');
     return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1' || h.endsWith('.localhost');
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 let wired = false;
 function wire() {
   if (wired) return;
   wired = true;
-  onLangChange((lang) => { applyDocument(lang); });
+  onLangChange((lang) => {
+    applyDocument(lang);
+  });
   if (isDevPage()) {
-    setI18nWarn(({ lang, key, problems }) => console.warn(`[i18n] ${lang}: the translation of "${key}" is skipped (${problems.join('; ')}); the next language of the chain shows`));
+    setI18nWarn(({ lang, key, problems }) =>
+      console.warn(
+        `[i18n] ${lang}: the translation of "${key}" is skipped (${problems.join('; ')}); the next language of the chain shows`,
+      ),
+    );
   }
 }
 
@@ -230,7 +297,11 @@ function applyLang(lang) {
 
 function notifyPicker() {
   for (const fn of [...pickerListeners]) {
-    try { fn(pickerOpen); } catch { /* ignore */ }
+    try {
+      fn(pickerOpen);
+    } catch {
+      /* ignore */
+    }
   }
 }
 
@@ -250,7 +321,9 @@ export function useLangPickerOpen() {
   useEffect(() => {
     setOpen(pickerOpen);
     pickerListeners.add(setOpen);
-    return () => { pickerListeners.delete(setOpen); };
+    return () => {
+      pickerListeners.delete(setOpen);
+    };
   }, []);
   return open;
 }
@@ -389,8 +462,12 @@ export function LangToggle({ class: cls }) {
       onChange=${(e) => pick(e.currentTarget.value)} />`;
   }
   return html`<div class=${`set-seg lang-toggle${cls ? ` ${cls}` : ''}`} role="radiogroup" aria-label=${SWITCH_LABEL} data-testid="lang-toggle">
-    ${menu.items.map((it) => html`<button key=${it.code} type="button" role="radio" lang=${it.htmlLang} aria-checked=${it.on ? 'true' : 'false'}
-      class=${it.on ? 'is-on' : ''} data-lang=${it.code} title=${it.title || undefined} onClick=${() => pick(it.code)}>${it.label}</button>`)}
+    ${menu.items.map(
+      (
+        it,
+      ) => html`<button key=${it.code} type="button" role="radio" lang=${it.htmlLang} aria-checked=${it.on ? 'true' : 'false'}
+      class=${it.on ? 'is-on' : ''} data-lang=${it.code} title=${it.title || undefined} onClick=${() => pick(it.code)}>${it.label}</button>`,
+    )}
   </div>`;
 }
 
@@ -420,30 +497,35 @@ export function LangPickerOverlay() {
   if (!open) return null;
 
   const order = (code) => (code === PREFERRED_DEFAULT_LANG ? 0 : code === DEFAULT_LANG ? 1 : 2);
-  const sorted = [...(Array.isArray(langs) ? langs : [])].filter(Boolean)
-    .sort((a, b) => order(a.code) - order(b.code));
+  const sorted = [...(Array.isArray(langs) ? langs : [])].filter(Boolean).sort((a, b) => order(a.code) - order(b.code));
 
   const choose = async (code) => {
     if (!code || busy) return;
     setBusy(code);
-    try { await switchLang(code); } finally { setBusy(null); }
+    try {
+      await switchLang(code);
+    } finally {
+      setBusy(null);
+    }
   };
 
   return html`<div class="lang-picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="lang-picker-title" data-testid="lang-picker">
     <div class="lang-picker brackets">
       <div class="lang-picker__head">
         <span class="lang-picker__eyebrow">STRONGHOLD PROTOCOL // LANGUAGE</span>
-        <h2 class="lang-picker__title" id="lang-picker-title">Select Language / 选择语言</h2>${/* i18n-ignore: bilingual first-visit prompt */''}
-        <p class="lang-picker__sub">Choose your display language. You can change this anytime in Settings. / 请选择显示语言，之后可随时在设置中更改。</p>${/* i18n-ignore: bilingual first-visit prompt */''}
+        <h2 class="lang-picker__title" id="lang-picker-title">Select Language / 选择语言</h2>${/* i18n-ignore: bilingual first-visit prompt */ ''}
+        <p class="lang-picker__sub">Choose your display language. You can change this anytime in Settings. / 请选择显示语言，之后可随时在设置中更改。</p>${/* i18n-ignore: bilingual first-visit prompt */ ''}
       </div>
       <div class="lang-picker__grid">
-        ${sorted.map((m) => html`<button key=${m.code} type="button" lang=${htmlLang(m.code)} data-lang=${m.code}
+        ${sorted.map(
+          (m) => html`<button key=${m.code} type="button" lang=${htmlLang(m.code)} data-lang=${m.code}
           class=${`lang-picker__btn${m.code === current ? ' is-default' : ''}`} disabled=${!!busy}
           onClick=${() => choose(m.code)}>
           <span class="lang-picker__native">${m.name || m.code}</span>
           ${m.englishName && m.englishName !== m.name ? html`<span class="lang-picker__en">${m.englishName}</span>` : null}
           ${m.code === PREFERRED_DEFAULT_LANG ? html`<span class="lang-picker__tag">DEFAULT</span>` : null}
-        </button>`)}
+        </button>`,
+        )}
       </div>
     </div>
   </div>`;

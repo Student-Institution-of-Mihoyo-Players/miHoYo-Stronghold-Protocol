@@ -64,13 +64,13 @@ export const DIFF_NAMES = { FUNNY: '标准', NORMAL: '险境', HARD: '绝境', A
 // ---- the competent-player model (index = round; see the header and historical BALANCE.md §1.1) --------------------------
 export const CURVES = Object.freeze({
   //            R0 R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15
-  level:       [1, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 6],
-  units:       [0, 2, 4, 5, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
-  elites:      [0, 0, 0, 0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 6, 6.5, 7],
-  items:       [0, 0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 5, 5.5, 6, 7, 8, 9, 9],
-  coreCount:   [0, 0, 0, 3, 3, 3, 3, 3, 3, 4, 5, 6, 6, 6, 6, 6],
-  addons:      [0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
-  coreLayers:  [0, 0, 2, 6, 12, 20, 28, 38, 50, 65, 80, 95, 110, 130, 150, 170],
+  level: [1, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 6, 6, 6],
+  units: [0, 2, 4, 5, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+  elites: [0, 0, 0, 0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 6, 6.5, 7],
+  items: [0, 0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 5, 5.5, 6, 7, 8, 9, 9],
+  coreCount: [0, 0, 0, 3, 3, 3, 3, 3, 3, 4, 5, 6, 6, 6, 6, 6],
+  addons: [0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+  coreLayers: [0, 0, 2, 6, 12, 20, 28, 38, 50, 65, 80, 95, 110, 130, 150, 170],
   addonLayers: [0, 0, 1, 4, 8, 12, 17, 23, 30, 38, 46, 55, 65, 75, 90, 100],
 });
 /** Tier weights (T1…T6) of the units a competent player fields at each shop level. */
@@ -83,17 +83,30 @@ export const TIER_MIX = Object.freeze({
   6: [0.02, 0.05, 0.15, 0.25, 0.3, 0.23],
 });
 /** Add-on bonds with a battle effect (economy / special counting bonds are left to chance). */
-export const BATTLE_ADDONS = Object.freeze(['preciShip', 'swiftShip', 'skillfulShip', 'arcaneShip', 'steadShip', 'deputShip', 'raidShip', 'indomShip']);
+export const BATTLE_ADDONS = Object.freeze([
+  'preciShip',
+  'swiftShip',
+  'skillfulShip',
+  'arcaneShip',
+  'steadShip',
+  'deputShip',
+  'raidShip',
+  'indomShip',
+]);
 export const PROFILES = Object.freeze({ weak: 0.6, competent: 1, strong: 1.4 });
 
 const QUIET_LOG = { info() {}, debug() {}, warn() {}, error() {} };
-const curve = (name, r) => { const a = CURVES[name]; return a[Math.max(0, Math.min(a.length - 1, r))]; };
+const curve = (name, r) => {
+  const a = CURVES[name];
+  return a[Math.max(0, Math.min(a.length - 1, r))];
+};
 const frac = (x, rng) => Math.max(0, Math.floor(x + rng()));
 
 // ---- chess helpers ----------------------------------------------------------------------------------------------
 const isHealer = (c) => !!c && (c.dmgType === 'heal' || c.attackKind === 'heal');
 // the record's own position (bot.js isBlocker): a 钩索师 / 推击手 still blocks on a ground tile
-const isBlocker = (c) => !!c && basePositionClass(c) === 'melee' && (c.stats?.blockCnt ?? 1) > 0 && c.attackKind !== 'none' && !isHealer(c);
+const isBlocker = (c) =>
+  !!c && basePositionClass(c) === 'melee' && (c.stats?.blockCnt ?? 1) > 0 && c.attackKind !== 'none' && !isHealer(c);
 const hitsFly = (c) => !!c && !!c.canHitFly && !isHealer(c) && c.attackKind !== 'none';
 const isDealer = (c) => !!c && !isHealer(c) && c.attackKind !== 'none';
 
@@ -105,10 +118,21 @@ export function withoutTuning(data) {
 
 export function makeMatch({ data, mode, difficulty, seed, players = 1, rehearsal = 3 }) {
   const seats = [];
-  for (let i = 0; i < players; i++) seats.push({ seat: i, playerId: `p${i}`, name: `P${i + 1}`, isBot: false, connected: true });
+  for (let i = 0; i < players; i++)
+    seats.push({ seat: i, playerId: `p${i}`, name: `P${i + 1}`, isBot: false, connected: true });
   const m = new Match({
-    roomCode: 'BAL', mode, difficulty, seats, seed, data, log: QUIET_LOG, scheduler: new VirtualScheduler(),
-    send: () => true, broadcast: () => {}, onEnd: () => {}, botRehearsal: rehearsal,
+    roomCode: 'BAL',
+    mode,
+    difficulty,
+    seats,
+    seed,
+    data,
+    log: QUIET_LOG,
+    scheduler: new VirtualScheduler(),
+    send: () => true,
+    broadcast: () => {},
+    onEnd: () => {},
+    botRehearsal: rehearsal,
   });
   return m;
 }
@@ -131,7 +155,14 @@ export function waveNeeds(gd, spawns) {
     const isFly = !!((e.stats && e.stats.motion === 'FLY') || e.isFlyEnemy);
     const h = (e.stats?.maxHp || 1000) * (s.mods?.hpMul || 1) * n;
     total += n;
-    if (isFly) { fly += n; flyHp += h; flyDefHp += h * (e.stats?.def || 0); } else { hp += h; defHp += h * (e.stats?.def || 0); }
+    if (isFly) {
+      fly += n;
+      flyHp += h;
+      flyDefHp += h * (e.stats?.def || 0);
+    } else {
+      hp += h;
+      defHp += h * (e.stats?.def || 0);
+    }
   }
   return { flyShare: total ? fly / total : 0, armour: hp ? defHp / hp : 0, flyArmour: flyHp ? flyDefHp / flyHp : 0 };
 }
@@ -164,7 +195,8 @@ export function planBoard(m, r, rng, { profile = 1, spawns = null } = {}) {
     [(c) => isArts(c) && hitsFly(c), needs.flyShare > 0 && needs.flyArmour > 350 ? Math.min(2, Math.max(1, n - 4)) : 0],
     [isHealer, r >= 5 && n >= 6 ? 1 : 0],
   ];
-  const unmet = (id) => roleNeed.filter(([pred, k]) => k > 0 && pred(rec(id)) && chosen.filter((x) => pred(rec(x))).length < k).length;
+  const unmet = (id) =>
+    roleNeed.filter(([pred, k]) => k > 0 && pred(rec(id)) && chosen.filter((x) => pred(rec(x))).length < k).length;
   const synergy = (id) => (1 + 2 * bondsOf(id).filter((b) => planned.has(b)).length) * (1 + 1.5 * unmet(id));
   const add = (list, w = () => 1) => {
     const pool = list.filter((id) => !chosen.includes(id));
@@ -188,7 +220,9 @@ export function planBoard(m, r, rng, { profile = 1, spawns = null } = {}) {
   // 2. add-on bonds (their first threshold; the second one late when it exists)
   const addons = [];
   for (let k = 0; k < curve('addons', r); k++) {
-    const cands = BATTLE_ADDONS.filter((b) => gd.bond(b) && !gd.modeInactiveBonds.has(b) && !addons.includes(b) && members(b).length >= 2);
+    const cands = BATTLE_ADDONS.filter(
+      (b) => gd.bond(b) && !gd.modeInactiveBonds.has(b) && !addons.includes(b) && members(b).length >= 2,
+    );
     if (!cands.length) break;
     const b = rng.weighted(cands, (x) => 1 + 3 * count(x));
     addons.push(b);
@@ -198,7 +232,16 @@ export function planBoard(m, r, rng, { profile = 1, spawns = null } = {}) {
     for (let g = 0; g < 10 && count(b) < target && chosen.length < n; g++) if (!add(members(b), synergy)) break;
   }
   // 3. roles, then fill (bond synergy preferred)
-  const need = (pred, k, list = avail) => { for (let g = 0; g < 10 && chosen.filter((id) => pred(rec(id))).length < k && chosen.length < n; g++) if (!add(list.filter((id) => pred(rec(id))), synergy)) break; };
+  const need = (pred, k, list = avail) => {
+    for (let g = 0; g < 10 && chosen.filter((id) => pred(rec(id))).length < k && chosen.length < n; g++)
+      if (
+        !add(
+          list.filter((id) => pred(rec(id))),
+          synergy,
+        )
+      )
+        break;
+  };
   for (const [pred, k] of roleNeed) need(pred, Math.min(k, n - 1));
   for (let g = 0; g < 30 && chosen.length < n; g++) {
     const healers = chosen.filter((id) => isHealer(rec(id))).length;
@@ -210,7 +253,12 @@ export function planBoard(m, r, rng, { profile = 1, spawns = null } = {}) {
   for (let g = 0; g < nElite; g++) {
     const pool = chosen.filter((id) => !elites.has(id) && gd.goldenIdOf(id));
     if (!pool.length) break;
-    elites.add(rng.weighted(pool, (id) => (core && bondsOf(id).includes(core) ? 2 : 1) * (gd.tierOf(id) <= Math.max(1, level - 1) ? 1 : 0.35)));
+    elites.add(
+      rng.weighted(
+        pool,
+        (id) => (core && bondsOf(id).includes(core) ? 2 : 1) * (gd.tierOf(id) <= Math.max(1, level - 1) ? 1 : 0.35),
+      ),
+    );
   }
   // 5. equipment: passive combat items of tier ≤ shop level (higher tiers preferred), golden from R7
   const itemPool = [];
@@ -255,7 +303,9 @@ export function applyBoard(m, ps, plan, r, rng, { profile = 1 } = {}) {
     return p;
   });
   // items: best carriers are damage dealers (elites / higher tiers first), two each
-  const carriers = pieces.filter((p) => isDealer(gd.chess(p.id))).sort((a, b) => gd.tierOf(b.id) + (gd.isGolden(b.id) ? 2 : 0) - gd.tierOf(a.id) - (gd.isGolden(a.id) ? 2 : 0));
+  const carriers = pieces
+    .filter((p) => isDealer(gd.chess(p.id)))
+    .sort((a, b) => gd.tierOf(b.id) + (gd.isGolden(b.id) ? 2 : 0) - gd.tierOf(a.id) - (gd.isGolden(a.id) ? 2 : 0));
   const order = carriers.concat(pieces.filter((p) => !carriers.includes(p)));
   let ci = 0;
   for (const id of plan.items) {
@@ -309,7 +359,13 @@ export function runRound({ data, mode, difficulty, round, seed, rehearsal = 5, p
     applyBoard(m, ps, plan, round, rng, { profile });
     let goal = 0;
     const b = m._normalBattle(ps);
-    b.on('enemyLeak', () => { goal++; }, { priority: -1000, owner: 'balance' });
+    b.on(
+      'enemyLeak',
+      () => {
+        goal++;
+      },
+      { priority: -1000, owner: 'balance' },
+    );
     const res = stepToEnd(b, m.wave.timeLimit);
     const pp = res.perPlayer[ps.playerId] || { leaked: [], killed: 0, total: 0, deaths: 0, perfect: true };
     m.lastResults.set(ps.playerId, pp);
@@ -318,13 +374,31 @@ export function runRound({ data, mode, difficulty, round, seed, rehearsal = 5, p
     const leakKeys = {};
     for (const l of leakedList) leakKeys[l.enemyKey] = (leakKeys[l.enemyKey] || 0) + 1;
     rows.push({
-      round, seed, playerId: ps.playerId, stageId: m.stageId, factions: m.factions.slice(), bandId: ps.bandId, level: plan.level,
-      units: ps.deployCount, elites: [...ps.board.values()].filter((p) => p.kind === 'chess' && m.gd.isGolden(p.id)).length,
+      round,
+      seed,
+      playerId: ps.playerId,
+      stageId: m.stageId,
+      factions: m.factions.slice(),
+      bandId: ps.bandId,
+      level: plan.level,
+      units: ps.deployCount,
+      elites: [...ps.board.values()].filter((p) => p.kind === 'chess' && m.gd.isGolden(p.id)).length,
       items: [...ps.board.values()].reduce((sum, p) => sum + (p.items ? p.items.length : 0), 0),
-      bonds: Object.entries(ps.bonds).filter(([, x]) => x.active).map(([id, x]) => ({ id, count: x.count, tier: x.tier, layers: x.layers })),
+      bonds: Object.entries(ps.bonds)
+        .filter(([, x]) => x.active)
+        .map(([id, x]) => ({ id, count: x.count, tier: x.tier, layers: x.layers })),
       activatedLayers: ps.activatedLayers(),
-      leaks, lpLoss: Math.min(leaks, cap), goalLeaks: goal, killed: pp.killed, total: pp.total,
-      time: res.time, timeLimit: m.wave.timeLimit, cleared: res.reason === 'cleared', deaths: pp.deaths || 0, leakKeys, unite: false,
+      leaks,
+      lpLoss: Math.min(leaks, cap),
+      goalLeaks: goal,
+      killed: pp.killed,
+      total: pp.total,
+      time: res.time,
+      timeLimit: m.wave.timeLimit,
+      cleared: res.reason === 'cleared',
+      deaths: pp.deaths || 0,
+      leakKeys,
+      unite: false,
     });
   }
   // 联防 (co-op): the Match's own planning / battle options / LP attribution
@@ -333,9 +407,21 @@ export function runRound({ data, mode, difficulty, round, seed, rehearsal = 5, p
     const limit = m.wave.timeLimit;
     const { wave, players: inputs } = uniteBattleOpts(m, plan, limit);
     const b = m.newBattle({
-      seed: deriveSeed(m.seed, `u:${round}`), kind: 'unite', modeId: m.modeId, round, stageId: m.stageId, rect: { ...GEO.UNITE_RECT },
-      timeLimit: limit, players: inputs, spawns: m._sanitizeSpawns(wave.spawns), routes: wave.routes, sharedBoss: null,
-      flags: { layerGainsEnabled: false, ...m.gd.dp }, fieldId: 'u', enemyOverrides: m.wave.overrides || {}, waveId: wave.templateId,
+      seed: deriveSeed(m.seed, `u:${round}`),
+      kind: 'unite',
+      modeId: m.modeId,
+      round,
+      stageId: m.stageId,
+      rect: { ...GEO.UNITE_RECT },
+      timeLimit: limit,
+      players: inputs,
+      spawns: m._sanitizeSpawns(wave.spawns),
+      routes: wave.routes,
+      sharedBoss: null,
+      flags: { layerGainsEnabled: false, ...m.gd.dp },
+      fieldId: 'u',
+      enemyOverrides: m.wave.overrides || {},
+      waveId: wave.templateId,
     });
     const survivors = uniteSurvivors(plan, stepToEnd(b, limit));
     for (const row of rows) {
@@ -370,11 +456,16 @@ export function runBoss({ data, mode, difficulty, round, seed, profile = 1, boss
   m.wave = null;
   // the boss fields are known during the prep (Match.startRound), so the boards are placed against them
   const groups = pairPlayers(m.alivePlayers());
-  m.bossWaves = groups.map((g) => ({ players: g.map((p) => p.playerId), wave: buildBossWave(gd, m.rngWaves, m.factions, round, { bossId: id, solo: m.isSolo || g.length === 1 }) }));
+  m.bossWaves = groups.map((g) => ({
+    players: g.map((p) => p.playerId),
+    wave: buildBossWave(gd, m.rngWaves, m.factions, round, { bossId: id, solo: m.isSolo || g.length === 1 }),
+  }));
   for (const [i, g] of groups.entries()) {
     for (const ps of g) {
       ps.lp = bossLp;
-      applyBoard(m, ps, planBoard(m, round, rng, { profile, spawns: m.bossWaves[i].wave.spawns }), round, rng, { profile });
+      applyBoard(m, ps, planBoard(m, round, rng, { profile, spawns: m.bossWaves[i].wave.spawns }), round, rng, {
+        profile,
+      });
     }
   }
   const alive = m.alivePlayers();
@@ -395,15 +486,35 @@ export function runBoss({ data, mode, difficulty, round, seed, profile = 1, boss
     });
     const fieldId = `b${i + 1}`;
     const b = m.newBattle({
-      seed: deriveSeed(m.seed, `${fieldId}:${round}`), kind: hidden ? 'hidden' : 'boss', modeId: m.modeId, round, stageId: m.stageId,
-      rect: { ...GEO.BOSS_RECT }, timeLimit: Infinity, players: inputs, spawns: m._sanitizeSpawns(spawns), routes: wave.routes,
-      sharedBoss: pool, flags: { layerGainsEnabled: false, ...gd.dp, enemyScale: gd.enemyScale(round) }, fieldId, enemyOverrides: wave.overrides, waveId: wave.templateId, bossId: id,
+      seed: deriveSeed(m.seed, `${fieldId}:${round}`),
+      kind: hidden ? 'hidden' : 'boss',
+      modeId: m.modeId,
+      round,
+      stageId: m.stageId,
+      rect: { ...GEO.BOSS_RECT },
+      timeLimit: Infinity,
+      players: inputs,
+      spawns: m._sanitizeSpawns(spawns),
+      routes: wave.routes,
+      sharedBoss: pool,
+      flags: { layerGainsEnabled: false, ...gd.dp, enemyScale: gd.enemyScale(round) },
+      fieldId,
+      enemyOverrides: wave.overrides,
+      waveId: wave.templateId,
+      bossId: id,
     });
-    b.on('enemyLeak', (ctx) => {
-      const e = ctx && ctx.enemy;
-      const lpr = e && Number.isFinite(e.lpr) && e.lpr >= 0 ? e.lpr : 1;
-      if (lpr > 0) { teamLp -= lpr; leakLp += lpr; }
-    }, { priority: -1000, owner: 'balance' });
+    b.on(
+      'enemyLeak',
+      (ctx) => {
+        const e = ctx && ctx.enemy;
+        const lpr = e && Number.isFinite(e.lpr) && e.lpr >= 0 ? e.lpr : 1;
+        if (lpr > 0) {
+          teamLp -= lpr;
+          leakLp += lpr;
+        }
+      },
+      { priority: -1000, owner: 'balance' },
+    );
     return b;
   });
   const after = gd.bossOvertimeAfter;
@@ -417,17 +528,40 @@ export function runBoss({ data, mode, difficulty, round, seed, profile = 1, boss
     t = (k + 1) * TICK;
     if (dmg150 == null && t >= after) dmg150 = pool.maxHp - pool.hp;
     const over = t - after;
-    if (over >= 1) { const due = Math.floor(over) * gd.bossOvertimeDrain; if (due > drained) { teamLp -= due - drained; drained = due; } }
-    if (pool.hp <= 0) { killTime = t; break; }
+    if (over >= 1) {
+      const due = Math.floor(over) * gd.bossOvertimeDrain;
+      if (due > drained) {
+        teamLp -= due - drained;
+        drained = due;
+      }
+    }
+    if (pool.hp <= 0) {
+      killTime = t;
+      break;
+    }
     if (teamLp <= 0) break;
     if (battles.every((b) => b.finished)) break;
   }
   if (dmg150 == null) dmg150 = pool.maxHp - pool.hp;
   const dmg = pool.maxHp - pool.hp;
   const out = {
-    round, seed, hidden, bossId: id, stageId: m.stageId, players: alive.length, pool: pool.maxHp, dmg150, dmg,
-    ratio150: dmg150 / pool.maxHp, killTime, victory: pool.hp <= 0 && teamLp > 0, teamLp0, teamLpEnd: Math.max(0, teamLp), leakLp,
-    time: t, dps: dmg / Math.max(1, killTime ?? t),
+    round,
+    seed,
+    hidden,
+    bossId: id,
+    stageId: m.stageId,
+    players: alive.length,
+    pool: pool.maxHp,
+    dmg150,
+    dmg,
+    ratio150: dmg150 / pool.maxHp,
+    killTime,
+    victory: pool.hp <= 0 && teamLp > 0,
+    teamLp0,
+    teamLpEnd: Math.max(0, teamLp),
+    leakLp,
+    time: t,
+    dps: dmg / Math.max(1, killTime ?? t),
   };
   for (const b of battles) if (!b.finished) b.forceEnd('forced');
   m.dispose();
@@ -436,22 +570,35 @@ export function runBoss({ data, mode, difficulty, round, seed, profile = 1, boss
 
 // ---- aggregation -------------------------------------------------------------------------------------------------
 const avg = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
-const pct = (a, p) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]; };
+const pct = (a, p) => {
+  if (!a.length) return 0;
+  const s = a.slice().sort((x, y) => x - y);
+  return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))];
+};
 
 export function summarizeNormal(rows) {
   const leaks = rows.map((x) => x.leaks);
   return {
-    round: rows[0]?.round, n: rows.length, level: rows[0]?.level,
-    elites: avg(rows.map((x) => x.elites)), items: avg(rows.map((x) => x.items)), layers: avg(rows.map((x) => x.activatedLayers)),
-    leaksAvg: avg(leaks), leaksP50: pct(leaks, 0.5), leaksP90: pct(leaks, 0.9), lpAvg: avg(rows.map((x) => x.lpLoss)),
+    round: rows[0]?.round,
+    n: rows.length,
+    level: rows[0]?.level,
+    elites: avg(rows.map((x) => x.elites)),
+    items: avg(rows.map((x) => x.items)),
+    layers: avg(rows.map((x) => x.activatedLayers)),
+    leaksAvg: avg(leaks),
+    leaksP50: pct(leaks, 0.5),
+    leaksP90: pct(leaks, 0.9),
+    lpAvg: avg(rows.map((x) => x.lpLoss)),
     // what a board alone would lose: leaks capped at the per-round LP cap (the balance targets use this)
     leaksCapped: avg(rows.map((x) => Math.min(x.leaks, 10))),
     uniteShare: rows.filter((x) => x.unite).length / Math.max(1, rows.length),
     perfect: rows.filter((x) => x.leaks === 0).length / Math.max(1, rows.length),
     goalShare: avg(rows.map((x) => (x.leaks ? x.goalLeaks / x.leaks : 0))),
     killRate: avg(rows.map((x) => (x.total ? x.killed / x.total : 1))),
-    clearTime: avg(rows.filter((x) => x.cleared).map((x) => x.time)), cleared: rows.filter((x) => x.cleared).length / Math.max(1, rows.length),
-    timeLimit: rows[0]?.timeLimit, deaths: avg(rows.map((x) => x.deaths)),
+    clearTime: avg(rows.filter((x) => x.cleared).map((x) => x.time)),
+    cleared: rows.filter((x) => x.cleared).length / Math.max(1, rows.length),
+    timeLimit: rows[0]?.timeLimit,
+    deaths: avg(rows.map((x) => x.deaths)),
     topLeakers: topLeakers(rows),
   };
 }
@@ -460,26 +607,60 @@ export function summarizeNormal(rows) {
 function topLeakers(rows) {
   const t = {};
   for (const x of rows) for (const [k, n] of Object.entries(x.leakKeys || {})) t[k] = (t[k] || 0) + n;
-  return Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => [k, n / Math.max(1, rows.length)]);
+  return Object.entries(t)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([k, n]) => [k, n / Math.max(1, rows.length)]);
 }
 
 export function summarizeBoss(rows) {
   const kills = rows.filter((x) => x.killTime != null);
   return {
-    round: rows[0]?.round, n: rows.length, hidden: rows[0]?.hidden,
-    ratio150: avg(rows.map((x) => x.ratio150)), ratio150Min: Math.min(...rows.map((x) => x.ratio150)),
-    killRate: kills.length / Math.max(1, rows.length), killTime: avg(kills.map((x) => x.killTime)),
+    round: rows[0]?.round,
+    n: rows.length,
+    hidden: rows[0]?.hidden,
+    ratio150: avg(rows.map((x) => x.ratio150)),
+    ratio150Min: Math.min(...rows.map((x) => x.ratio150)),
+    killRate: kills.length / Math.max(1, rows.length),
+    killTime: avg(kills.map((x) => x.killTime)),
     victory: rows.filter((x) => x.victory).length / Math.max(1, rows.length),
-    leakLp: avg(rows.map((x) => x.leakLp)), pool: avg(rows.map((x) => x.pool)),
-    byBoss: Object.fromEntries([...new Set(rows.map((x) => x.bossId))].sort().map((id) => {
-      const rs = rows.filter((x) => x.bossId === id);
-      return [id, { n: rs.length, pool: rs[0].pool, ratio150: avg(rs.map((x) => x.ratio150)), victory: rs.filter((x) => x.victory).length / rs.length, killTime: avg(rs.filter((x) => x.killTime != null).map((x) => x.killTime)) }];
-    })),
+    leakLp: avg(rows.map((x) => x.leakLp)),
+    pool: avg(rows.map((x) => x.pool)),
+    byBoss: Object.fromEntries(
+      [...new Set(rows.map((x) => x.bossId))].sort().map((id) => {
+        const rs = rows.filter((x) => x.bossId === id);
+        return [
+          id,
+          {
+            n: rs.length,
+            pool: rs[0].pool,
+            ratio150: avg(rs.map((x) => x.ratio150)),
+            victory: rs.filter((x) => x.victory).length / rs.length,
+            killTime: avg(rs.filter((x) => x.killTime != null).map((x) => x.killTime)),
+          },
+        ];
+      }),
+    ),
   };
 }
 
 /** Run the model for one mode × difficulty. */
-export function runMode({ data, mode, difficulty, rounds = null, samples = 12, bossSamples = 8, seed = 1, rehearsal = 5, profile = 1, bossLp = 15, boss = true, normal = true, groupSize = 4, onRow = null }) {
+export function runMode({
+  data,
+  mode,
+  difficulty,
+  rounds = null,
+  samples = 12,
+  bossSamples = 8,
+  seed = 1,
+  rehearsal = 5,
+  profile = 1,
+  bossLp = 15,
+  boss = true,
+  normal = true,
+  groupSize = 4,
+  onRow = null,
+}) {
   const modeKey = mode === 'solo' ? 'solo' : 'coop';
   const probe = makeMatch({ data, mode: modeKey, difficulty, seed: 1, players: 1, rehearsal: 0 });
   const gd = probe.gd;
@@ -498,7 +679,19 @@ export function runMode({ data, mode, difficulty, rounds = null, samples = 12, b
     for (let i = 0; i < n; i++) {
       const s = deriveSeed(seed, `${gd.modeId}:${r}:${i}`) || 1;
       if (isBoss) rows.push(runBoss({ data, mode: modeKey, difficulty, round: r, seed: s, profile, bossLp }));
-      else rows.push(...runRound({ data, mode: modeKey, difficulty, round: r, seed: s, rehearsal, profile, players: modeKey === 'solo' ? 1 : groupSize }));
+      else
+        rows.push(
+          ...runRound({
+            data,
+            mode: modeKey,
+            difficulty,
+            round: r,
+            seed: s,
+            rehearsal,
+            profile,
+            players: modeKey === 'solo' ? 1 : groupSize,
+          }),
+        );
     }
     const sum = isBoss ? summarizeBoss(rows) : summarizeNormal(rows);
     (isBoss ? out.boss : out.normal).push(sum);
@@ -515,19 +708,39 @@ export function runBots({ data, mode, difficulty, seeds = 10, seed = 1, rehearsa
     const sched = new VirtualScheduler();
     let summary = null;
     const seats = [];
-    for (let k = 0; k < players; k++) seats.push({ seat: k, playerId: `ai_${k}`, name: `AI-${k + 1}`, isBot: true, connected: true });
+    for (let k = 0; k < players; k++)
+      seats.push({ seat: k, playerId: `ai_${k}`, name: `AI-${k + 1}`, isBot: true, connected: true });
     const m = new Match({
-      roomCode: 'BOT', mode: mode === 'solo' ? 'solo' : 'coop', difficulty, seats, seed: seed + i, data, log: QUIET_LOG, scheduler: sched,
-      botRehearsal: rehearsal, send: () => true, broadcast: () => {}, onEnd: (s) => { summary = s; },
+      roomCode: 'BOT',
+      mode: mode === 'solo' ? 'solo' : 'coop',
+      difficulty,
+      seats,
+      seed: seed + i,
+      data,
+      log: QUIET_LOG,
+      scheduler: sched,
+      botRehearsal: rehearsal,
+      send: () => true,
+      broadcast: () => {},
+      onEnd: (s) => {
+        summary = s;
+      },
     });
     m.start();
     sched.runUntil(() => summary != null, { maxSteps: 5e6 });
     m.dispose();
-    res.push({ victory: !!summary?.victory, roundsPassed: summary?.roundsPassed ?? 0, hidden: !!summary?.hiddenReached });
+    res.push({
+      victory: !!summary?.victory,
+      roundsPassed: summary?.roundsPassed ?? 0,
+      hidden: !!summary?.hiddenReached,
+    });
   }
   return {
-    n: res.length, wins: res.filter((x) => x.victory).length, hidden: res.filter((x) => x.hidden).length,
-    roundsAvg: avg(res.map((x) => x.roundsPassed)), rounds: res.map((x) => x.roundsPassed),
+    n: res.length,
+    wins: res.filter((x) => x.victory).length,
+    hidden: res.filter((x) => x.hidden).length,
+    roundsAvg: avg(res.map((x) => x.roundsPassed)),
+    rounds: res.map((x) => x.roundsPassed),
   };
 }
 
@@ -564,21 +777,37 @@ const p0 = (x) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : '-');
 const k0 = (x) => (x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : `${Math.round(x / 1000)}k`);
 
 function printNormalHeader() {
-  console.log('  R  lv  el  it  layers | leaks capped  avg  p50  p90  perfect  LP/rd 联防% | kill%  goal%  cleared  clear s / limit  deaths  top leakers');
+  console.log(
+    '  R  lv  el  it  layers | leaks capped  avg  p50  p90  perfect  LP/rd 联防% | kill%  goal%  cleared  clear s / limit  deaths  top leakers',
+  );
 }
 function printNormal(s) {
-  console.log(`  ${String(s.round).padStart(2)}  ${s.level}  ${f1(s.elites).padStart(3)} ${f1(s.items).padStart(3)} ${String(Math.round(s.layers)).padStart(6)} | ${f2(s.leaksCapped).padStart(12)} ${f2(s.leaksAvg).padStart(5)} ${String(s.leaksP50).padStart(4)} ${String(s.leaksP90).padStart(4)} ${p0(s.perfect).padStart(8)} ${f2(s.lpAvg).padStart(6)} ${p0(s.uniteShare).padStart(4)} | ${p0(s.killRate).padStart(5)} ${p0(s.goalShare).padStart(6)} ${p0(s.cleared).padStart(8)}  ${f1(s.clearTime).padStart(6)} / ${String(s.timeLimit).padStart(3)}   ${f1(s.deaths).padStart(5)}  ${(s.topLeakers || []).map(([k, v]) => `${ENEMY_NAME(k)} ${f1(v)}`).join(', ')}`);
+  console.log(
+    `  ${String(s.round).padStart(2)}  ${s.level}  ${f1(s.elites).padStart(3)} ${f1(s.items).padStart(3)} ${String(Math.round(s.layers)).padStart(6)} | ${f2(s.leaksCapped).padStart(12)} ${f2(s.leaksAvg).padStart(5)} ${String(s.leaksP50).padStart(4)} ${String(s.leaksP90).padStart(4)} ${p0(s.perfect).padStart(8)} ${f2(s.lpAvg).padStart(6)} ${p0(s.uniteShare).padStart(4)} | ${p0(s.killRate).padStart(5)} ${p0(s.goalShare).padStart(6)} ${p0(s.cleared).padStart(8)}  ${f1(s.clearTime).padStart(6)} / ${String(s.timeLimit).padStart(3)}   ${f1(s.deaths).padStart(5)}  ${(s.topLeakers || []).map(([k, v]) => `${ENEMY_NAME(k)} ${f1(v)}`).join(', ')}`,
+  );
 }
 function printBoss(s) {
-  console.log(`  R${s.round}${s.hidden ? ' (隐秘核心)' : ' (最终攻势)'} pool ${k0(s.pool)} · dmg by 150 s ${p0(s.ratio150)} of the pool (min ${p0(s.ratio150Min)}) · killed ${p0(s.killRate)} in ${f1(s.killTime)} s · victory ${p0(s.victory)} · leak LP ${f1(s.leakLp)}`);
-  for (const [id, b] of Object.entries(s.byBoss)) console.log(`      ${id.padEnd(8)} n${b.n} pool ${k0(b.pool).padStart(6)} · @150 s ${p0(b.ratio150).padStart(5)} · victory ${p0(b.victory).padStart(4)} · kill ${f1(b.killTime)} s`);
+  console.log(
+    `  R${s.round}${s.hidden ? ' (隐秘核心)' : ' (最终攻势)'} pool ${k0(s.pool)} · dmg by 150 s ${p0(s.ratio150)} of the pool (min ${p0(s.ratio150Min)}) · killed ${p0(s.killRate)} in ${f1(s.killTime)} s · victory ${p0(s.victory)} · leak LP ${f1(s.leakLp)}`,
+  );
+  for (const [id, b] of Object.entries(s.byBoss))
+    console.log(
+      `      ${id.padEnd(8)} n${b.n} pool ${k0(b.pool).padStart(6)} · @150 s ${p0(b.ratio150).padStart(5)} · victory ${p0(b.victory).padStart(4)} · kill ${f1(b.killTime)} s`,
+    );
 }
 
 async function main() {
   const opt = parseArgs(process.argv.slice(2));
   if (opt.help) {
     const fs = await import('node:fs');
-    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'));
+    console.log(
+      fs
+        .readFileSync(new URL(import.meta.url), 'utf8')
+        .split('\n')
+        .filter((l) => l.startsWith('//'))
+        .map((l) => l.slice(3))
+        .join('\n'),
+    );
     return;
   }
   const full = getData({ log: QUIET_LOG });
@@ -591,30 +820,48 @@ async function main() {
   const diffs = dArg === 'ALL' ? DIFFS : [DIFFS.includes(dArg) ? dArg : 'NORMAL'];
   const profile = PROFILES[opt.profile] ?? (Number(opt.profile) > 0 ? Number(opt.profile) : 1);
   const common = {
-    data, rounds: parseRounds(opt.rounds), samples: Number(opt.samples) > 0 ? Number(opt.samples) : null, bossSamples: Math.max(1, Number(opt['boss-samples']) || 8),
+    data,
+    rounds: parseRounds(opt.rounds),
+    samples: Number(opt.samples) > 0 ? Number(opt.samples) : null,
+    bossSamples: Math.max(1, Number(opt['boss-samples']) || 8),
     groupSize: Number(opt.group) > 0 ? Math.min(4, Number(opt.group)) : 4,
-    seed: Number(opt.seed) || 1, rehearsal: opt.rehearsal != null && opt.rehearsal !== true ? Math.max(0, Math.floor(Number(opt.rehearsal) || 0)) : 5,
-    profile, bossLp: Number(opt['boss-lp']) > 0 ? Number(opt['boss-lp']) : 15, boss: !opt['no-boss'], normal: !opt['boss-only'],
+    seed: Number(opt.seed) || 1,
+    rehearsal:
+      opt.rehearsal != null && opt.rehearsal !== true ? Math.max(0, Math.floor(Number(opt.rehearsal) || 0)) : 5,
+    profile,
+    bossLp: Number(opt['boss-lp']) > 0 ? Number(opt['boss-lp']) : 15,
+    boss: !opt['no-boss'],
+    normal: !opt['boss-only'],
   };
   const all = [];
   for (const mode of modes) {
     for (const difficulty of diffs) {
       const t0 = Date.now();
       if (!opt.json) {
-        console.log(`\n== ${mode} ${difficulty} (${DIFF_NAMES[difficulty]}) · profile ${profile} · samples ${common.samples ?? (mode === 'solo' ? 16 : 6)}${mode === 'solo' ? '' : `×${common.groupSize} boards`}/${common.bossSamples} · rehearsal ${common.rehearsal} · tuning ${opt.tuning === 'off' ? 'off' : 'on'}`);
+        console.log(
+          `\n== ${mode} ${difficulty} (${DIFF_NAMES[difficulty]}) · profile ${profile} · samples ${common.samples ?? (mode === 'solo' ? 16 : 6)}${mode === 'solo' ? '' : `×${common.groupSize} boards`}/${common.bossSamples} · rehearsal ${common.rehearsal} · tuning ${opt.tuning === 'off' ? 'off' : 'on'}`,
+        );
         printNormalHeader();
       }
       const res = runMode({
-        ...common, mode, difficulty, samples: common.samples ?? (mode === 'solo' ? 16 : 6),
+        ...common,
+        mode,
+        difficulty,
+        samples: common.samples ?? (mode === 'solo' ? 16 : 6),
         onRow: opt.json || opt.quiet ? null : (kind, s) => (kind === 'boss' ? printBoss(s) : printNormal(s)),
       });
       if (Number(opt.bots) > 0) {
         res.bots = runBots({ data, mode, difficulty, seeds: Number(opt.bots), seed: common.seed });
-        if (!opt.json) console.log(`  bots (${mode === 'solo' ? 1 : 4} AI): wins ${res.bots.wins}/${res.bots.n} · rounds passed avg ${f1(res.bots.roundsAvg)} [${res.bots.rounds.join(' ')}] · hidden ${res.bots.hidden}`);
+        if (!opt.json)
+          console.log(
+            `  bots (${mode === 'solo' ? 1 : 4} AI): wins ${res.bots.wins}/${res.bots.n} · rounds passed avg ${f1(res.bots.roundsAvg)} [${res.bots.rounds.join(' ')}] · hidden ${res.bots.hidden}`,
+          );
       }
       if (!opt.json) {
         const late = res.normal.filter((s) => s.round >= 8);
-        console.log(`  → capped leaks per round: avg ${f2(avg(res.normal.map((s) => s.leaksCapped)))} · R8+ ${f2(avg(late.map((s) => s.leaksCapped)))} · worst round ${f2(Math.max(0, ...res.normal.map((s) => s.leaksCapped)))} · LP/rd ${f2(avg(res.normal.map((s) => s.lpAvg)))} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+        console.log(
+          `  → capped leaks per round: avg ${f2(avg(res.normal.map((s) => s.leaksCapped)))} · R8+ ${f2(avg(late.map((s) => s.leaksCapped)))} · worst round ${f2(Math.max(0, ...res.normal.map((s) => s.leaksCapped)))} · LP/rd ${f2(avg(res.normal.map((s) => s.lpAvg)))} · ${((Date.now() - t0) / 1000).toFixed(1)} s`,
+        );
       }
       all.push(res);
     }
@@ -623,5 +870,8 @@ async function main() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  main().catch((e) => { console.error(e); process.exitCode = 1; });
+  main().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
 }

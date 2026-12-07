@@ -12,20 +12,34 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 
 const {
-  StageMap, stagePreviewChoice, stagePreviewFrame, stagePreviewCamera, stagePreviewSize,
-  stageSceneListed, stagePreviewRenderer, stagePreviewProbeGl, stagePreviewGlCached, resetStagePreviewProbe,
+  StageMap,
+  stagePreviewChoice,
+  stagePreviewFrame,
+  stagePreviewCamera,
+  stagePreviewSize,
+  stageSceneListed,
+  stagePreviewRenderer,
+  stagePreviewProbeGl,
+  stagePreviewGlCached,
+  resetStagePreviewProbe,
   STAGE_PREVIEW_CROP,
 } = await import('../../public/js/ui/stagePreview.js');
 const { presetCamera } = await import('../../public/js/render/projection.js');
-const { createStageThumbCache, loadStageThumb, resetStageThumbCache, renderStageThumb } = await import('../../public/js/ui/stageThumb.js');
+const { createStageThumbCache, loadStageThumb, resetStageThumbCache, renderStageThumb } =
+  await import('../../public/js/ui/stageThumb.js');
 
 // The local-client extraction (data/local-assets.json) is git-ignored: CI has none, so the installed-scene checks skip there.
-const groups = existsSync(path.join(ROOT, 'data/local-assets.json')) ? JSON.parse(read('data/local-assets.json')).groups : null;
+const groups = existsSync(path.join(ROOT, 'data/local-assets.json'))
+  ? JSON.parse(read('data/local-assets.json')).groups
+  : null;
 const LOCAL_SCENES = !!groups && Object.hasOwn(groups, 'scene/act3autochess_m01');
 const sceneOf = (id) => ({ ui: {}, localGroups: groups, id });
 
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   if (typeof v.type === 'function' && !v.props?.children) return;
@@ -39,17 +53,31 @@ test('choice order is picture, then a 3D render, then cells', () => {
   assert.equal(stagePreviewGlCached(false), null);
   assert.deepEqual(stagePreviewChoice(listed, id), { kind: 'cells', assumed: true });
   assert.deepEqual(
-    stagePreviewChoice({ ui: { [`stagePreview/${id}`]: '/x.png' }, localGroups: listed.localGroups }, id, { webgl2: true }),
+    stagePreviewChoice({ ui: { [`stagePreview/${id}`]: '/x.png' }, localGroups: listed.localGroups }, id, {
+      webgl2: true,
+    }),
     { kind: 'picture', url: '/x.png', key: `stagePreview/${id}` },
   );
-  assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true }), { kind: 'render', stageId: id, key: `scene/${id}` });
+  assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true }), {
+    kind: 'render',
+    stageId: id,
+    key: `scene/${id}`,
+  });
   assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: false }), { kind: 'cells', assumed: true });
   assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true, renderer: '2d' }), { kind: 'cells', assumed: true });
-  assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true, renderer: 'fallback' }), { kind: 'cells', assumed: true });
+  assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true, renderer: 'fallback' }), {
+    kind: 'cells',
+    assumed: true,
+  });
   assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true, board: '2d' }), { kind: 'cells', assumed: true });
-  assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true, render: 'fallback' }), { kind: 'cells', assumed: true });
+  assert.deepEqual(stagePreviewChoice(listed, id, { webgl2: true, render: 'fallback' }), {
+    kind: 'cells',
+    assumed: true,
+  });
   assert.deepEqual(
-    stagePreviewChoice({ ui: {}, localGroups: { [`scene/${id}`]: { scene: { path: '/s.json' } } } }, id, { webgl2: true }),
+    stagePreviewChoice({ ui: {}, localGroups: { [`scene/${id}`]: { scene: { path: '/s.json' } } } }, id, {
+      webgl2: true,
+    }),
     { kind: 'cells', assumed: true },
   );
   assert.equal(stagePreviewProbeGl(false), false);
@@ -60,21 +88,35 @@ test('choice order is picture, then a 3D render, then cells', () => {
   assert.equal(stagePreviewRenderer({ render: 'fallback', board: '3d' }), 'fallback');
 });
 
-test('the installed 规程 scenes choose the 3D render (local extraction)', { skip: !LOCAL_SCENES && 'no local 规程 scenes (data/local-assets.json is git-ignored)' }, () => {
-  resetStagePreviewProbe();
-  const id = 'act3autochess_m01';
-  assert.equal(stageSceneListed(groups, id), true);
-  assert.equal(stageSceneListed(groups, 'act3autochess_m05'), true);
-  assert.equal(stageSceneListed(groups, 'act3autochess_m09'), true);
-  assert.equal(stageSceneListed(groups, 'act3autochess_m10'), true);
-  assert.equal(stageSceneListed(groups, 'act3autochess_escaped_single'), false);
-  assert.equal(stageSceneListed(groups, 'act3autochess_m99'), false);
-  assert.equal(stagePreviewChoice(sceneOf(id), id, { webgl2: true }).kind, 'render');
-  assert.equal(stagePreviewChoice(sceneOf('act3autochess_m05'), 'act3autochess_m05', { webgl2: true }).kind, 'render');
-  assert.equal(stagePreviewChoice(sceneOf('act3autochess_escaped_single'), 'act3autochess_escaped_single', { webgl2: true }).kind, 'cells');
-  assert.equal(stagePreviewChoice(sceneOf('act3autochess_m99'), 'act3autochess_m99', { webgl2: true }).kind, 'cells');
-  assert.equal(stagePreviewChoice({ ui: { [`stagePreview/${id}`]: '/x.png' }, localGroups: groups }, id, { webgl2: true }).kind, 'picture');
-});
+test(
+  'the installed 规程 scenes choose the 3D render (local extraction)',
+  { skip: !LOCAL_SCENES && 'no local 规程 scenes (data/local-assets.json is git-ignored)' },
+  () => {
+    resetStagePreviewProbe();
+    const id = 'act3autochess_m01';
+    assert.equal(stageSceneListed(groups, id), true);
+    assert.equal(stageSceneListed(groups, 'act3autochess_m05'), true);
+    assert.equal(stageSceneListed(groups, 'act3autochess_m09'), true);
+    assert.equal(stageSceneListed(groups, 'act3autochess_m10'), true);
+    assert.equal(stageSceneListed(groups, 'act3autochess_escaped_single'), false);
+    assert.equal(stageSceneListed(groups, 'act3autochess_m99'), false);
+    assert.equal(stagePreviewChoice(sceneOf(id), id, { webgl2: true }).kind, 'render');
+    assert.equal(
+      stagePreviewChoice(sceneOf('act3autochess_m05'), 'act3autochess_m05', { webgl2: true }).kind,
+      'render',
+    );
+    assert.equal(
+      stagePreviewChoice(sceneOf('act3autochess_escaped_single'), 'act3autochess_escaped_single', { webgl2: true })
+        .kind,
+      'cells',
+    );
+    assert.equal(stagePreviewChoice(sceneOf('act3autochess_m99'), 'act3autochess_m99', { webgl2: true }).kind, 'cells');
+    assert.equal(
+      stagePreviewChoice({ ui: { [`stagePreview/${id}`]: '/x.png' }, localGroups: groups }, id, { webgl2: true }).kind,
+      'picture',
+    );
+  },
+);
 
 test('every seat frames the left prep crop, from the prep camera', () => {
   for (const seat of [0, 1, 2, 3, null, undefined]) {
@@ -101,17 +143,41 @@ test('every seat frames the left prep crop, from the prep camera', () => {
 
   const narrow = { width: 300, height: 400 };
   const fitted = stagePreviewCamera(narrow, { seat: 0 });
-  assert.deepEqual(fitted.params(), presetCamera('prep', narrow, { rect: { ...STAGE_PREVIEW_CROP }, side: 'L', shop: true }).params());
+  assert.deepEqual(
+    fitted.params(),
+    presetCamera('prep', narrow, { rect: { ...STAGE_PREVIEW_CROP }, side: 'L', shop: true }).params(),
+  );
   const centre = fitted.project(5, 9.5, 0);
   const other = fitted.project(15.5, 9.5, 0);
   assert.ok(Math.abs(centre.x - narrow.width / 2) < Math.abs(other.x - narrow.width / 2));
 });
 
 test('thumbnail size follows the board pixel-ratio cap', () => {
-  assert.deepEqual(stagePreviewSize('high', 2), { cssWidth: 320, cssHeight: 180, width: 640, height: 360, dpr: 1, quality: 'high' });
+  assert.deepEqual(stagePreviewSize('high', 2), {
+    cssWidth: 320,
+    cssHeight: 180,
+    width: 640,
+    height: 360,
+    dpr: 1,
+    quality: 'high',
+  });
   assert.deepEqual(stagePreviewSize('high', 4).width, 640);
-  assert.deepEqual(stagePreviewSize('medium', 2), { cssWidth: 320, cssHeight: 180, width: 400, height: 225, dpr: 1, quality: 'medium' });
-  assert.deepEqual(stagePreviewSize('low', 3), { cssWidth: 320, cssHeight: 180, width: 320, height: 180, dpr: 1, quality: 'low' });
+  assert.deepEqual(stagePreviewSize('medium', 2), {
+    cssWidth: 320,
+    cssHeight: 180,
+    width: 400,
+    height: 225,
+    dpr: 1,
+    quality: 'medium',
+  });
+  assert.deepEqual(stagePreviewSize('low', 3), {
+    cssWidth: 320,
+    cssHeight: 180,
+    width: 320,
+    height: 180,
+    dpr: 1,
+    quality: 'low',
+  });
   assert.equal(stagePreviewSize('nope', NaN).quality, 'medium');
   assert.equal(stagePreviewSize('low', 1).width / stagePreviewSize('low', 1).height, 320 / 180);
 });
@@ -130,7 +196,11 @@ test('the map shows cells until the render exists, and the picture wins over a s
   assert.equal(ready.props['data-preview'], 'render');
   assert.equal(ready.props['data-render-ms'], '12');
   assert.equal([...walk(ready)].find((v) => v.props?.src)?.props.src, 'data:image/jpeg;base64,xx');
-  const picture = StageMap({ stage, choice: { kind: 'picture', url: '/m.png', key: 'stagePreview/x' }, shot: { url: 'data:image/jpeg;base64,xx' } });
+  const picture = StageMap({
+    stage,
+    choice: { kind: 'picture', url: '/m.png', key: 'stagePreview/x' },
+    shot: { url: 'data:image/jpeg;base64,xx' },
+  });
   assert.equal(picture.props['data-preview'], 'picture');
 });
 
@@ -141,8 +211,12 @@ test('one draw at a time, a failure is cached, and a slow frame is kept', async 
   let calls = 0;
   let releaseFirst;
   let releaseSecond;
-  const first = new Promise((r) => { releaseFirst = r; });
-  const second = new Promise((r) => { releaseSecond = r; });
+  const first = new Promise((r) => {
+    releaseFirst = r;
+  });
+  const second = new Promise((r) => {
+    releaseSecond = r;
+  });
   const render = async (id) => {
     calls++;
     active++;
@@ -174,7 +248,8 @@ test('one draw at a time, a failure is cached, and a slow frame is kept', async 
   assert.equal(ra.renderMs, 4);
   assert.equal(ra, await again);
   const lost = await cache.load('lost', {
-    render: async () => ({ url: 'data:image/jpeg;base64,lost', lost: true }), size,
+    render: async () => ({ url: 'data:image/jpeg;base64,lost', lost: true }),
+    size,
   });
   const empty = await cache.load('empty', { render: async () => ({ url: '' }), size });
   const bad = await cache.load('bad', { render, size });

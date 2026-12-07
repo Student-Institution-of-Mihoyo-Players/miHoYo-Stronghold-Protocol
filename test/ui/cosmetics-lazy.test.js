@@ -18,8 +18,21 @@ test('a layer laid before shared/plugins/visual.js is loaded: laid once it is (t
   // a set document of one plugin, made with the module the page would load (here only after the first setRoom)
   const v = await import('../../shared/plugins/visual.js');
   const ops = [{ at: ['chars', 'char_102_texas', 'avatar'], file: 'a.png' }];
-  const parts = { assets: 'aa'.repeat(32), overlays: [{ id: 'red', version: '1.0.0', files: { 'a.png': sha256Hex('a'), 'plugin.json': sha256Hex('p') }, writes: v.writesHashOf(ops) }] };
-  const doc = { visual: { v: v.VISUAL_HASH_VERSION, vs: v.visualHashOf(parts), ...parts }, writes: [{ id: 'red', ops }] };
+  const parts = {
+    assets: 'aa'.repeat(32),
+    overlays: [
+      {
+        id: 'red',
+        version: '1.0.0',
+        files: { 'a.png': sha256Hex('a'), 'plugin.json': sha256Hex('p') },
+        writes: v.writesHashOf(ops),
+      },
+    ],
+  };
+  const doc = {
+    visual: { v: v.VISUAL_HASH_VERSION, vs: v.visualHashOf(parts), ...parts },
+    writes: [{ id: 'red', ops }],
+  };
   const stale = { ...doc };
   assert.equal(visualNow(), null, 'importing it elsewhere is not what the layers use: loadVisual is');
   layers.setRoom(stale);

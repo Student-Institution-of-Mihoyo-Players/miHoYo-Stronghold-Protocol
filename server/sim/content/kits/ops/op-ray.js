@@ -90,16 +90,25 @@ function sandbeastKit() {
     trait: { noAttack: true },
     talents: [],
     install(battle, t) {
-      battle.addBuff(t, { key: 'ray:sandbeast', flags: { invulnerable: true, noHeal: true }, persist: true, allowDead: true });
+      battle.addBuff(t, {
+        key: 'ray:sandbeast',
+        flags: { invulnerable: true, noHeal: true },
+        persist: true,
+        allowDead: true,
+      });
     },
   };
 }
 
 export default {
   char_4117_ray: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
     const extraAdd = Math.max(0, Math.floor(num(traitBb(chess).extra_add)));
     const picked = chess?.skill?.skillId ?? null;
     const tokenId = (chess?.talents ?? []).find((t) => t && t.tokenKey)?.tokenKey ?? SANDBEAST;
@@ -112,7 +121,7 @@ export default {
     const startReload = (unit) => {
       const m = unit.mem;
       m.rayReloading = true;
-      if ((unit.trait.ammo ?? 0) <= 0 && extraAdd > 0) m.rayLoadExtra = (m.rayLoadExtra ?? 0) + extraAdd;   // HUN-X
+      if ((unit.trait.ammo ?? 0) <= 0 && extraAdd > 0) m.rayLoadExtra = (m.rayLoadExtra ?? 0) + extraAdd; // HUN-X
       unit.atkCd = reloadInterval(unit);
     };
     const finishReload = (unit) => {
@@ -132,20 +141,36 @@ export default {
         // 猎手 (PRTS 分支特性信息): her own reload, an action of the attack loop (canAttack runs once the cooldown is over)
         install(battle, unit) {
           resetTrait(unit);
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) resetTrait(unit); }, { owner: unit });
+          battle.on(
+            'deploy',
+            (ctx) => {
+              if (ctx.unit === unit) resetTrait(unit);
+            },
+            { owner: unit },
+          );
         },
         canAttack(battle, unit) {
           const m = unit.mem;
           if (m.rayReloading) finishReload(unit);
-          const max = ammoMax(unit), ammo = unit.trait.ammo ?? 0;
-          if (m.rayFill) {   // S3: no attack until the magazine is full
-            if (ammo < max) { startReload(unit); return false; }
+          const max = ammoMax(unit),
+            ammo = unit.trait.ammo ?? 0;
+          if (m.rayFill) {
+            // S3: no attack until the magazine is full
+            if (ammo < max) {
+              startReload(unit);
+              return false;
+            }
             m.rayFill = false;
           }
-          if (ammo <= 0 || (ammo < max && !acquireTargets(battle, unit, effectiveProfile(unit)).length)) { startReload(unit); return false; }
+          if (ammo <= 0 || (ammo < max && !acquireTargets(battle, unit, effectiveProfile(unit)).length)) {
+            startReload(unit);
+            return false;
+          }
           return true;
         },
-        afterAttack(battle, unit) { unit.trait.ammo = Math.max(0, (unit.trait.ammo ?? 0) - 1); },
+        afterAttack(battle, unit) {
+          unit.trait.ammo = Math.max(0, (unit.trait.ammo ?? 0) - 1);
+        },
       },
       skills: {
         [S1]: {
@@ -157,11 +182,17 @@ export default {
             afterAttack() {},
             onHit({ battle, unit, target }) {
               if (!target) return;
-              if (!target.alive) { unit.mem.rayLoadExtra = num(unit.mem.rayLoadExtra) + Math.max(0, Math.floor(num(b1.cnt, 1))); return; }
+              if (!target.alive) {
+                unit.mem.rayLoadExtra = num(unit.mem.rayLoadExtra) + Math.max(0, Math.floor(num(b1.cnt, 1)));
+                return;
+              }
               const force = num(b1.force, 1);
               const [fr, fc] = unit.fwd;
-              const vx = target.x - unit.x, vy = target.y - unit.y, d = hypot(vx, vy);
-              if (d >= PUSH_DIRECTIONAL_MIN_DIST && vx * fc + vy * fr >= d * Math.SQRT1_2) battle.push(target, force, { from: unit, dir: { x: fc, y: fr }, fixed: true });
+              const vx = target.x - unit.x,
+                vy = target.y - unit.y,
+                d = hypot(vx, vy);
+              if (d >= PUSH_DIRECTIONAL_MIN_DIST && vx * fc + vy * fr >= d * Math.SQRT1_2)
+                battle.push(target, force, { from: unit, dir: { x: fc, y: fr }, fixed: true });
               else battle.push(target, force - 1, { from: unit });
             },
           },
@@ -184,7 +215,8 @@ export default {
           attack: {
             atkScale: num(b3['attack@atk_scale'], 1),
             onHit({ battle, unit, target }) {
-              if (target && target.alive) battle.applyStatus(target, 'bind', { duration: num(b3['attack@unmove_duration'], 2), source: unit });
+              if (target && target.alive)
+                battle.applyStatus(target, 'bind', { duration: num(b3['attack@unmove_duration'], 2), source: unit });
             },
           },
           onStart({ unit }) {
@@ -197,126 +229,235 @@ export default {
           onEnd({ unit, reason }) {
             const m = unit.mem;
             m.rayFill = false;
-            if (m.rayKilled && reason !== 'death' && up(unit) && unit.skill) unit.skill.gainSp(num(b3.sp), 'init');   // 无视阻回
+            if (m.rayKilled && reason !== 'death' && up(unit) && unit.skill) unit.skill.gainSp(num(b3.sp), 'init'); // 无视阻回
             m.rayKilled = false;
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 巡哨伙伴 + the 沙地兽 (and S2's bullet recovery)
-          const m = unit.mem;
-          const mine = (t) => !!t && t.kind === 'token' && t.defId === tokenId && t.ownerUnit === unit;
-          // her placed 沙地兽 pieces run the 沙地兽's kit (set up here, before the battle starts — as 鸿雪's 打字机)
-          for (const t of battle.allyUnits) {
-            if (!mine(t) || t.alive || t.deployed) continue;
-            if (t.kit) battle.offOwner(t);
-            battle._setupUnit(t, sandbeastKit());
-          }
-          const ds = num(t0.damage_scale);
-          m.rayArea = null;
-          m.rayBullets = 0;
-          if (unit.skill) unit.skill.addTriggerRange(() => (m.rayAreaKeys ? [m.rayAreaKeys] : []));
-          const endArea = () => { m.rayArea = null; m.rayAreaKeys = null; m.rayBeast = null; battle.setExtraRange(unit, null); };
-          battle.on('deploy', (ctx) => {
-            const t = ctx.unit;
-            if (!mine(t)) return;
-            const life = num(tokTalent(t.def, 'duration')?.bb?.duration, LIFE_FALLBACK);
-            m.rayBeast = t;
-            m.rayAreaKeys = [...t.rangeKeys];
-            m.rayArea = new Set(m.rayAreaKeys);
-            m.rayBullets = 0;
-            m.rayCounted = 0;
-            battle.setExtraRange(unit, m.rayAreaKeys);
-            startCountdown(battle, t, life); // a countdown summon (content/tokens.js): its bar = the life left
-            const seq = t.deploySeq;
-            battle.after(life, () => { if (t.alive && t.deploySeq === seq) battle.retreat(t, { reason: 'expired', permanent: true }); }, { owner: unit });
-          }, { owner: unit });
-          battle.on('death', (ctx) => {
-            const t = ctx.unit;
-            if (t === unit) { // "莱伊退场时强制撤退场上的沙地兽"
-              for (const x of battle.allyUnits) if (mine(x) && x.alive) battle.retreat(x, { reason: 'retreat', permanent: true });
-              return;
+        {
+          install(battle, unit) {
+            // 巡哨伙伴 + the 沙地兽 (and S2's bullet recovery)
+            const m = unit.mem;
+            const mine = (t) => !!t && t.kind === 'token' && t.defId === tokenId && t.ownerUnit === unit;
+            // her placed 沙地兽 pieces run the 沙地兽's kit (set up here, before the battle starts — as 鸿雪's 打字机)
+            for (const t of battle.allyUnits) {
+              if (!mine(t) || t.alive || t.deployed) continue;
+              if (t.kit) battle.offOwner(t);
+              battle._setupUnit(t, sandbeastKit());
             }
-            if (!mine(t) || battle.finished) return;
-            t.removed = false; // the piece stays (Battle.redeploy needs it; its hooks are kept)
-            if (m.rayBeast === t) endArea();
-            // S2 passive: the bullets that hit in its area come back (ray_sndbst_collect → ray_tr_add: its count — ≤ its own
-            // trait value — onto her magazine, HUN-X's extra_add first when she is empty, capped at her maximum)
-            if (picked === S2 && m.rayBullets > 0 && up(unit)) {
-              const back = Math.min(m.rayBullets, Math.max(1, Math.floor(num(t.def?.traitBb?.value, ammoMax(unit)))));
-              const empty = (unit.trait.ammo ?? 0) <= 0 ? extraAdd : 0;
-              unit.trait.ammo = Math.min(ammoMax(unit), (unit.trait.ammo ?? 0) + empty + back);
-            }
+            const ds = num(t0.damage_scale);
+            m.rayArea = null;
             m.rayBullets = 0;
-            const left = battle.time;
-            battle.every(RETRY, (b, sched) => {
-              if (t.alive || t.removed || b.finished) { sched.cancel(); return; }
-              const mul = unit.skill && unit.skill.active && unit.skill.id === S2 ? Math.max(0, 1 + num(b2.respawn_time)) : 1;
-              if (b.time + 1e-9 < left + Math.max(0, num(t.base.respawnTime)) * mul || !up(unit)) return;
-              if (b.redeploy(t, { free: false })) sched.cancel();
-            }, { owner: unit });
-          }, { owner: unit, priority: -10 });
-          // 自身优先攻击该区域内的目标 (after the enemies she blocks)
-          battle.on('beforeAttack', (ctx) => {
-            if (ctx.attacker !== unit || !m.rayArea || !ctx.targets.length) return;
-            const area = m.rayArea, prof = ctx.profile ?? unit.profile;
-            const all = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
-            for (const e of battle.blockedTargets(unit, prof)) if (!all.includes(e)) all.push(e);
-            if (!all.some((e) => bodyInRange(e, area))) return;
-            sortEnemyTargets(battle, unit, all, prof.priority ?? null);
-            const rank = (e) => (e.blockedBy === unit ? 0 : bodyInRange(e, area) ? 1 : 2);
-            const order = all.map((e, i) => ({ e, i, r: rank(e) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.e);
-            ctx.targets = order.slice(0, ctx.targets.length);
-          }, { owner: unit, priority: 10 });
-          // ×(1 + damage_scale) on her physical damage to an enemy of the area
-          if (ds > 0) {
-            battle.on('hit', (ctx) => {
-              if (ctx.source !== unit || !m.rayArea || !ctx.target || ctx.target.side !== 'enemy' || ctx.dmg.type !== 'phys') return;
-              if (bodyInRange(ctx.target, m.rayArea)) ctx.dmg.mul *= 1 + ds;
-            }, { owner: unit });
-          }
-          // S2 passive: count the bullets of her attacks that hit an enemy of the area (one per attack)
-          if (picked === S2) {
-            battle.on('damaged', (ctx) => {
-              const d = ctx.dmg, e = ctx.target;
-              if (ctx.source !== unit || !m.rayArea || !d || !d.isAttack || !e || e.side !== 'enemy' || (d.tags && d.tags.includes(SPECIAL_TAG))) return;
-              if ((d.attackId && d.attackId === m.rayCounted) || !bodyInRange(e, m.rayArea)) return;
-              m.rayCounted = d.attackId;
-              m.rayBullets++;
-            }, { owner: unit });
-          }
-        } },
-        { install(battle, unit) { // 入神: +atk per attack on the same target (≤ max_stack_cnt), lost on a new target
-          const atk = num(t1.atk), max = Math.max(1, Math.floor(num(t1.max_stack_cnt, 3)));
-          if (!(atk > 0)) return;
-          const m = unit.mem;
-          m.rayTrance = null;
-          m.rayStacks = 0;
-          battle.on('deploy', (ctx) => { if (ctx.unit === unit) { m.rayTrance = null; m.rayStacks = 0; } }, { owner: unit });
-          battle.on('beforeAttack', (ctx) => {
-            const t = ctx.attacker === unit ? ctx.targets[0] : null;
-            if (!t) return;
-            if (m.rayTrance !== t) { m.rayTrance = t; m.rayStacks = 0; }
-            m.rayStacks = Math.min(max, m.rayStacks + 1);
-            battle.addBuff(unit, { key: TRANCE_KEY, mods: { atkPct: atk * m.rayStacks }, tags: ['talent'] });
-          }, { owner: unit, priority: -10 });
-        } },
+            if (unit.skill) unit.skill.addTriggerRange(() => (m.rayAreaKeys ? [m.rayAreaKeys] : []));
+            const endArea = () => {
+              m.rayArea = null;
+              m.rayAreaKeys = null;
+              m.rayBeast = null;
+              battle.setExtraRange(unit, null);
+            };
+            battle.on(
+              'deploy',
+              (ctx) => {
+                const t = ctx.unit;
+                if (!mine(t)) return;
+                const life = num(tokTalent(t.def, 'duration')?.bb?.duration, LIFE_FALLBACK);
+                m.rayBeast = t;
+                m.rayAreaKeys = [...t.rangeKeys];
+                m.rayArea = new Set(m.rayAreaKeys);
+                m.rayBullets = 0;
+                m.rayCounted = 0;
+                battle.setExtraRange(unit, m.rayAreaKeys);
+                startCountdown(battle, t, life); // a countdown summon (content/tokens.js): its bar = the life left
+                const seq = t.deploySeq;
+                battle.after(
+                  life,
+                  () => {
+                    if (t.alive && t.deploySeq === seq) battle.retreat(t, { reason: 'expired', permanent: true });
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (ctx) => {
+                const t = ctx.unit;
+                if (t === unit) {
+                  // "莱伊退场时强制撤退场上的沙地兽"
+                  for (const x of battle.allyUnits)
+                    if (mine(x) && x.alive) battle.retreat(x, { reason: 'retreat', permanent: true });
+                  return;
+                }
+                if (!mine(t) || battle.finished) return;
+                t.removed = false; // the piece stays (Battle.redeploy needs it; its hooks are kept)
+                if (m.rayBeast === t) endArea();
+                // S2 passive: the bullets that hit in its area come back (ray_sndbst_collect → ray_tr_add: its count — ≤ its own
+                // trait value — onto her magazine, HUN-X's extra_add first when she is empty, capped at her maximum)
+                if (picked === S2 && m.rayBullets > 0 && up(unit)) {
+                  const back = Math.min(
+                    m.rayBullets,
+                    Math.max(1, Math.floor(num(t.def?.traitBb?.value, ammoMax(unit)))),
+                  );
+                  const empty = (unit.trait.ammo ?? 0) <= 0 ? extraAdd : 0;
+                  unit.trait.ammo = Math.min(ammoMax(unit), (unit.trait.ammo ?? 0) + empty + back);
+                }
+                m.rayBullets = 0;
+                const left = battle.time;
+                battle.every(
+                  RETRY,
+                  (b, sched) => {
+                    if (t.alive || t.removed || b.finished) {
+                      sched.cancel();
+                      return;
+                    }
+                    const mul =
+                      unit.skill && unit.skill.active && unit.skill.id === S2
+                        ? Math.max(0, 1 + num(b2.respawn_time))
+                        : 1;
+                    if (b.time + 1e-9 < left + Math.max(0, num(t.base.respawnTime)) * mul || !up(unit)) return;
+                    if (b.redeploy(t, { free: false })) sched.cancel();
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit, priority: -10 },
+            );
+            // 自身优先攻击该区域内的目标 (after the enemies she blocks)
+            battle.on(
+              'beforeAttack',
+              (ctx) => {
+                if (ctx.attacker !== unit || !m.rayArea || !ctx.targets.length) return;
+                const area = m.rayArea,
+                  prof = ctx.profile ?? unit.profile;
+                const all = battle.enemiesInKeys(unit.rangeKeys, unit, prof);
+                for (const e of battle.blockedTargets(unit, prof)) if (!all.includes(e)) all.push(e);
+                if (!all.some((e) => bodyInRange(e, area))) return;
+                sortEnemyTargets(battle, unit, all, prof.priority ?? null);
+                const rank = (e) => (e.blockedBy === unit ? 0 : bodyInRange(e, area) ? 1 : 2);
+                const order = all
+                  .map((e, i) => ({ e, i, r: rank(e) }))
+                  .sort((a, b) => a.r - b.r || a.i - b.i)
+                  .map((x) => x.e);
+                ctx.targets = order.slice(0, ctx.targets.length);
+              },
+              { owner: unit, priority: 10 },
+            );
+            // ×(1 + damage_scale) on her physical damage to an enemy of the area
+            if (ds > 0) {
+              battle.on(
+                'hit',
+                (ctx) => {
+                  if (
+                    ctx.source !== unit ||
+                    !m.rayArea ||
+                    !ctx.target ||
+                    ctx.target.side !== 'enemy' ||
+                    ctx.dmg.type !== 'phys'
+                  )
+                    return;
+                  if (bodyInRange(ctx.target, m.rayArea)) ctx.dmg.mul *= 1 + ds;
+                },
+                { owner: unit },
+              );
+            }
+            // S2 passive: count the bullets of her attacks that hit an enemy of the area (one per attack)
+            if (picked === S2) {
+              battle.on(
+                'damaged',
+                (ctx) => {
+                  const d = ctx.dmg,
+                    e = ctx.target;
+                  if (
+                    ctx.source !== unit ||
+                    !m.rayArea ||
+                    !d ||
+                    !d.isAttack ||
+                    !e ||
+                    e.side !== 'enemy' ||
+                    (d.tags && d.tags.includes(SPECIAL_TAG))
+                  )
+                    return;
+                  if ((d.attackId && d.attackId === m.rayCounted) || !bodyInRange(e, m.rayArea)) return;
+                  m.rayCounted = d.attackId;
+                  m.rayBullets++;
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
+        {
+          install(battle, unit) {
+            // 入神: +atk per attack on the same target (≤ max_stack_cnt), lost on a new target
+            const atk = num(t1.atk),
+              max = Math.max(1, Math.floor(num(t1.max_stack_cnt, 3)));
+            if (!(atk > 0)) return;
+            const m = unit.mem;
+            m.rayTrance = null;
+            m.rayStacks = 0;
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit === unit) {
+                  m.rayTrance = null;
+                  m.rayStacks = 0;
+                }
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'beforeAttack',
+              (ctx) => {
+                const t = ctx.attacker === unit ? ctx.targets[0] : null;
+                if (!t) return;
+                if (m.rayTrance !== t) {
+                  m.rayTrance = t;
+                  m.rayStacks = 0;
+                }
+                m.rayStacks = Math.min(max, m.rayStacks + 1);
+                battle.addBuff(unit, { key: TRANCE_KEY, mods: { atkPct: atk * m.rayStacks }, tags: ['talent'] });
+              },
+              { owner: unit, priority: -10 },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // S3: 技能期间若击倒敌人 — a kill of hers while it runs
         if (picked === S3) {
-          battle.on('kill', (ctx) => {
-            if (ctx.killer === unit && unit.skill && unit.skill.active && unit.skill.id === S3) unit.mem.rayKilled = true;
-          }, { owner: unit });
+          battle.on(
+            'kill',
+            (ctx) => {
+              if (ctx.killer === unit && unit.skill && unit.skill.active && unit.skill.id === S3)
+                unit.mem.rayKilled = true;
+            },
+            { owner: unit },
+          );
         }
         // S1 with an empty magazine (the attack loop only reloads then): cast once an enemy is in range [ASSUMED]
         if (picked !== S1) return;
-        battle.on('tick', () => {
-          const sk = unit.skill;
-          if (!up(unit) || !unit.canAct || !sk || !sk.ready || sk.pending || sk.opCooling || unit.s.flags.silence || unit.s.flags.disarm) return;
-          if ((unit.trait.ammo ?? 1) > 0) return;
-          if (acquireTargets(battle, unit, effectiveProfile(unit)).length) sk.activate('DEFAULT');
-        }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            const sk = unit.skill;
+            if (
+              !up(unit) ||
+              !unit.canAct ||
+              !sk ||
+              !sk.ready ||
+              sk.pending ||
+              sk.opCooling ||
+              unit.s.flags.silence ||
+              unit.s.flags.disarm
+            )
+              return;
+            if ((unit.trait.ammo ?? 1) > 0) return;
+            if (acquireTargets(battle, unit, effectiveProfile(unit)).length) sk.activate('DEFAULT');
+          },
+          { owner: unit },
+        );
       },
     };
   },

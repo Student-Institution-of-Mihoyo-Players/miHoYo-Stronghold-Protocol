@@ -108,12 +108,26 @@ import { writePackIndex } from './packs.mjs';
 import { OFFICIAL_PACK_EXT, OFFICIAL_PACK_LIMITS, THEME_LIMITS, officialThemeById } from '../shared/uiTheme.js';
 import { compareVersions, diffBases, manifestText, readBase, updateText } from './package-update.mjs';
 import {
-  APPLIED_FILE, MANIFEST_FILE, UPDATE_FILE, affectsRuntime, digestFile, inManifest, isSetupArt, listedArtFiles,
-  parseManifest, parseUpdate, pathProblem, removalProblem,
+  APPLIED_FILE,
+  MANIFEST_FILE,
+  UPDATE_FILE,
+  affectsRuntime,
+  digestFile,
+  inManifest,
+  isSetupArt,
+  listedArtFiles,
+  parseManifest,
+  parseUpdate,
+  pathProblem,
+  removalProblem,
 } from '../server/update.js';
 // The one list of LLM paths a release must not contain, and the marker a release tree carries (§35.66).
 import {
-  LLM_RELEASE_EXCLUDE, LLM_RELEASE_MARKER, LLM_RELEASE_MARKER_TEXT, isLlmReleasePath, omitLlmFromRelease,
+  LLM_RELEASE_EXCLUDE,
+  LLM_RELEASE_MARKER,
+  LLM_RELEASE_MARKER_TEXT,
+  isLlmReleasePath,
+  omitLlmFromRelease,
 } from '../server/match/llmRelease.js';
 export { LLM_RELEASE_EXCLUDE, LLM_RELEASE_MARKER, LLM_RELEASE_MARKER_TEXT, isLlmReleasePath, omitLlmFromRelease };
 
@@ -122,58 +136,135 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const FOLDER = 'Stronghold-Protocol';
 
 /** Root files a player gets. */
-export const ROOT_FILES = ['package.json', 'package-lock.json', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES.md', 'README.md', 'CHANGELOG.md'];
+export const ROOT_FILES = [
+  'package.json',
+  'package-lock.json',
+  'LICENSE',
+  'NOTICE.md',
+  'THIRD-PARTY-NOTICES.md',
+  'README.md',
+  'CHANGELOG.md',
+];
 /** The player docs. */
-export const PLAYER_DOCS = ['docs/PLAYING.md', 'docs/DEPLOY.md', 'docs/PLUGINS.md', 'docs/PLUGIN-GUIDE.md',
-  'docs/PROTOCOL.md', 'docs/RENDER.md', 'docs/VFX-FORMAT.md',
-  'docs/PLUGIN-DSL.md', 'docs/PLUGIN-API.md', 'docs/SKINS.md', 'docs/plugin-catalog.example.json',
-  'docs/THEMES.md', 'docs/THEME-GUIDE.md', 'docs/examples/ui-theme/theme.json'];
+export const PLAYER_DOCS = [
+  'docs/PLAYING.md',
+  'docs/DEPLOY.md',
+  'docs/PLUGINS.md',
+  'docs/PLUGIN-GUIDE.md',
+  'docs/PROTOCOL.md',
+  'docs/RENDER.md',
+  'docs/VFX-FORMAT.md',
+  'docs/PLUGIN-DSL.md',
+  'docs/PLUGIN-API.md',
+  'docs/SKINS.md',
+  'docs/plugin-catalog.example.json',
+  'docs/THEMES.md',
+  'docs/THEME-GUIDE.md',
+  'docs/examples/ui-theme/theme.json',
+];
 /** Player doc folders that ship whole: the theme guide's example pack, importable from the install (§37.234). */
 export const PLAYER_DOC_DIRS = ['docs/examples/ui-theme-demo/'];
 /** The author harness has no test-only dependencies; the rest of test/ stays out. */
 export const AUTHOR_TEST_FILES = ['test/helpers/battleHarness.js'];
-const MARCH7_FILES = [MARCH7_LOCK, ...['README.md', 'plugin.json', 'data/operator.json']
-  .map((file) => `plugins/hsr-march-test/${file}`)];
-const ANAXA_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json']
-  .map((file) => `plugins/hsr-anaxa-test/${file}`);
-const EVERNIGHT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'data/token.json']
-  .map((file) => `plugins/hsr-evernight-test/${file}`);
-const WELT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'operators/hsr_welt.json']
-  .map((file) => `plugins/hsr-welt/${file}`);
-const HYSILENS_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json']
-  .map((file) => `plugins/hsr-hysilens/${file}`);
-const AGLAEA_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'sim/index.js',
-  'i18n/en.json', 'test/aglaea.test.js'].map((file) => `plugins/hsr-aglaea/${file}`);
-const MYDEI_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json']
-  .map((file) => `plugins/hsr-mydei/${file}`);
-const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap(id =>
-  ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json', 'voice-catalog.json',
-    ...(id === 'hsr-hyacine' ? ['data/token.json'] : [])].map(file => `plugins/${id}/${file}`));
+const MARCH7_FILES = [
+  MARCH7_LOCK,
+  ...['README.md', 'plugin.json', 'data/operator.json'].map((file) => `plugins/hsr-march-test/${file}`),
+];
+const ANAXA_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json'].map(
+  (file) => `plugins/hsr-anaxa-test/${file}`,
+);
+const EVERNIGHT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'data/token.json'].map(
+  (file) => `plugins/hsr-evernight-test/${file}`,
+);
+const WELT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'operators/hsr_welt.json'].map(
+  (file) => `plugins/hsr-welt/${file}`,
+);
+const HYSILENS_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json'].map(
+  (file) => `plugins/hsr-hysilens/${file}`,
+);
+const AGLAEA_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'sim/index.js',
+  'i18n/en.json',
+  'test/aglaea.test.js',
+].map((file) => `plugins/hsr-aglaea/${file}`);
+const MYDEI_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json'].map(
+  (file) => `plugins/hsr-mydei/${file}`,
+);
+const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap((id) =>
+  [
+    'README.md',
+    'plugin.json',
+    'plugin.lock.json',
+    'data/operator.json',
+    'i18n/en.json',
+    'voice-catalog.json',
+    ...(id === 'hsr-hyacine' ? ['data/token.json'] : []),
+  ].map((file) => `plugins/${id}/${file}`),
+);
 const CURRENCY_PROTOCOL_FILES = [
-  'README.md', 'plugin.json', 'plugin.lock.json', 'i18n/en.json',
-  'modules/bonds/beast-garden/README.md', 'modules/bonds/beast-garden/bond.json',
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'i18n/en.json',
+  'modules/bonds/beast-garden/README.md',
+  'modules/bonds/beast-garden/bond.json',
   'modules/bonds/damage-over-time/bond.json',
   'modules/bonds/area-attack/bond.json',
   'modules/bonds/guard/bond.json',
   'modules/bonds/roster-bonds.json',
   'modules/bonds/follow-up/bond.json',
-  'modules/bonds/grand-restaurant/bond.json', 'modules/bonds/counter/bond.json',
-  'modules/bonds/express-rail/README.md', 'modules/bonds/express-rail/bond.json',
+  'modules/bonds/grand-restaurant/bond.json',
+  'modules/bonds/counter/bond.json',
+  'modules/bonds/express-rail/README.md',
+  'modules/bonds/express-rail/bond.json',
 ].map((file) => `plugins/currency-protocol/${file}`);
 /** Only these repository-owned plugin resources ship. Plugin media is distributed separately. */
-export const isPluginResource = (rel) => rel === 'plugins/README.md' || rel === 'plugins/AGENTS.md'
-  || rel.startsWith('plugins/_template/') || MARCH7_FILES.includes(rel)
-  || ANAXA_FILES.includes(rel) || EVERNIGHT_FILES.includes(rel)
-  || AGLAEA_FILES.includes(rel) || WELT_FILES.includes(rel) || HYSILENS_FILES.includes(rel) || MYDEI_FILES.includes(rel)
-  || HSR_SUPPORT_FILES.includes(rel) || CURRENCY_PROTOCOL_FILES.includes(rel);
+export const isPluginResource = (rel) =>
+  rel === 'plugins/README.md' ||
+  rel === 'plugins/AGENTS.md' ||
+  rel.startsWith('plugins/_template/') ||
+  MARCH7_FILES.includes(rel) ||
+  ANAXA_FILES.includes(rel) ||
+  EVERNIGHT_FILES.includes(rel) ||
+  AGLAEA_FILES.includes(rel) ||
+  WELT_FILES.includes(rel) ||
+  HYSILENS_FILES.includes(rel) ||
+  MYDEI_FILES.includes(rel) ||
+  HSR_SUPPORT_FILES.includes(rel) ||
+  CURRENCY_PROTOCOL_FILES.includes(rel);
 /** Research tables read at run time: server/sim/nodeData.js (the Node sim's fallback) and tools/fetch-assets.mjs. */
-export const RUNTIME_RESEARCH = ['sources/arknights/03-operators.json', 'sources/arknights/05-enemies.json', 'sources/arknights/05-maps.json', 'sources/arknights/07-assets.json'];
+export const RUNTIME_RESEARCH = [
+  'sources/arknights/03-operators.json',
+  'sources/arknights/05-enemies.json',
+  'sources/arknights/05-maps.json',
+  'sources/arknights/07-assets.json',
+];
 /** The start scripts (scripts/make-windows-bundle.mjs is the maintainer's Windows pack, docs/WINDOWS.md). */
-export const PLAYER_SCRIPTS = ['scripts/install-service-windows.ps1', 'scripts/launch.mjs', 'scripts/open-browser.mjs',
-  'scripts/run-server.cmd', 'scripts/start-windows-sandbox.bat', 'scripts/start-windows.bat', 'scripts/start-windows.ps1', 'scripts/start.sh'];
+export const PLAYER_SCRIPTS = [
+  'scripts/install-service-windows.ps1',
+  'scripts/launch.mjs',
+  'scripts/open-browser.mjs',
+  'scripts/run-server.cmd',
+  'scripts/start-windows-sandbox.bat',
+  'scripts/start-windows.bat',
+  'scripts/start-windows.ps1',
+  'scripts/start.sh',
+];
 /** The tools a player runs (npm run setup / doctor / assets, the postinstall) and the ones setup starts. */
-export const PLAYER_TOOLS = ['tools/crop-board-atlas.mjs', 'tools/doctor.mjs', 'tools/fetch-assets.mjs', 'tools/fetch-stats-assets.mjs', 'tools/setup.mjs', 'tools/vendor.mjs', 'tools/plugin.mjs',
-  'tools/theme-template.mjs'];
+export const PLAYER_TOOLS = [
+  'tools/crop-board-atlas.mjs',
+  'tools/doctor.mjs',
+  'tools/fetch-assets.mjs',
+  'tools/fetch-stats-assets.mjs',
+  'tools/setup.mjs',
+  'tools/vendor.mjs',
+  'tools/plugin.mjs',
+  'tools/theme-template.mjs',
+];
 /** Whole tool directories: fetch-assets' modules, the local-client extraction setup runs. */
 export const PLAYER_TOOL_DIRS = ['tools/assets/', 'tools/local-extract/'];
 /** Whole runtime directories (their tracked files). */
@@ -181,16 +272,27 @@ export const RUNTIME_DIRS = ['server/', 'shared/', 'data/', 'public/', 'packs/',
 /** Written into the stage, never taken from the checkout: the pack index of the shipped packs, and the release marker. */
 export const GENERATED_PACK_INDEX = 'packs/index.json';
 /** Whether shipped files include a content pack (then the stage gets GENERATED_PACK_INDEX). @param {string[]} files */
-export const shipsPacks = (files) => files.some((f) => /^public\/i18n\/[^/]+\.json$/.test(f) || /^packs\/[^/]+\/pack\.json$/.test(f));
+export const shipsPacks = (files) =>
+  files.some((f) => /^public\/i18n\/[^/]+\.json$/.test(f) || /^packs\/[^/]+\/pack\.json$/.test(f));
 /** Never from the tracked list: the dev pages, and what only the art plan adds (or npm ci writes). */
 const NOT_TRACKED_SHIP = ['public/dev/', 'public/assets/', 'public/fonts/', 'public/vendor/'];
 /** The npm scripts a player runs: each `node <file>` of them must ship. */
 export const PLAYER_NPM_SCRIPTS = ['start', 'setup', 'doctor', 'launch', 'postinstall', 'vendor', 'assets'];
 /** Markdown copied into the zip. Relative links to anything else are rewritten at stage time. */
 export const PLAYER_MARKDOWN = [
-  ...ROOT_FILES, ...PLAYER_DOCS, ...MARCH7_FILES, ...ANAXA_FILES, ...EVERNIGHT_FILES,
-  ...AGLAEA_FILES, ...WELT_FILES, ...HYSILENS_FILES, ...MYDEI_FILES, ...HSR_SUPPORT_FILES,
-  ...CURRENCY_PROTOCOL_FILES, 'plugins/README.md', 'plugins/AGENTS.md',
+  ...ROOT_FILES,
+  ...PLAYER_DOCS,
+  ...MARCH7_FILES,
+  ...ANAXA_FILES,
+  ...EVERNIGHT_FILES,
+  ...AGLAEA_FILES,
+  ...WELT_FILES,
+  ...HYSILENS_FILES,
+  ...MYDEI_FILES,
+  ...HSR_SUPPORT_FILES,
+  ...CURRENCY_PROTOCOL_FILES,
+  'plugins/README.md',
+  'plugins/AGENTS.md',
 ].filter((f) => f.endsWith('.md'));
 /** Where a packaged doc link points when the file itself is not in the zip. */
 export const GITHUB_REPO = 'https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol';
@@ -217,7 +319,11 @@ export const JP_VOICE_DIR = 'public/assets/audio/voice/jp/';
  */
 export const FULL_ZIP_OPTIONAL_VOICE = true;
 /** Where those dubs lie (plan.mjs voiceAlt / nativeVoiceAlt). */
-export const OPTIONAL_VOICE_DIRS = Object.freeze(['public/assets/audio/voice/en/', 'public/assets/audio/voice/kr/', 'public/assets/audio/voice/native/']);
+export const OPTIONAL_VOICE_DIRS = Object.freeze([
+  'public/assets/audio/voice/en/',
+  'public/assets/audio/voice/kr/',
+  'public/assets/audio/voice/native/',
+]);
 /** Extracted official battlefield scenes (public/assets/local/scene/). Already ignored with public/assets/. */
 const SCENE_ART_PREFIX = 'public/assets/local/scene/';
 /**
@@ -244,8 +350,12 @@ export const HELD_THEME_GROUPS = Object.freeze(['themes/ac_s_closur']);
  * they are held back with their theme.
  */
 export const HELD_THEME_ENTRIES = Object.freeze({
-  'ui/outer': Object.freeze(['background_pre_closur', 'skin_pre_closur', 'thumbnail_ac_s_closur',
-    ...Array.from({ length: 9 }, (_, i) => `closur_${i + 1}`)]),
+  'ui/outer': Object.freeze([
+    'background_pre_closur',
+    'skin_pre_closur',
+    'thumbnail_ac_s_closur',
+    ...Array.from({ length: 9 }, (_, i) => `closur_${i + 1}`),
+  ]),
 });
 /** The folder of an extracted theme group. @param {string} group */
 const themeGroupDir = (group) => `public/assets/local/${group}/`;
@@ -258,10 +368,13 @@ const themeGroupDir = (group) => `public/assets/local/${group}/`;
  * @param {Readonly<Record<string, readonly string[]>>} [heldEntries]
  */
 export function withoutHeldThemes(local, held = HELD_THEME_GROUPS, heldEntries = HELD_THEME_ENTRIES) {
-  const groups = local && typeof local === 'object' && local.groups && typeof local.groups === 'object' ? local.groups : null;
+  const groups =
+    local && typeof local === 'object' && local.groups && typeof local.groups === 'object' ? local.groups : null;
   if (!groups) return local;
   const drop = held.filter((g) => Object.hasOwn(groups, g));
-  const trim = Object.entries(heldEntries).filter(([g, names]) => groups[g] && typeof groups[g] === 'object' && names.some((n) => Object.hasOwn(groups[g], n)));
+  const trim = Object.entries(heldEntries).filter(
+    ([g, names]) => groups[g] && typeof groups[g] === 'object' && names.some((n) => Object.hasOwn(groups[g], n)),
+  );
   if (!drop.length && !trim.length) return local;
   const next = { ...groups };
   let removed = 0;
@@ -271,7 +384,11 @@ export function withoutHeldThemes(local, held = HELD_THEME_GROUPS, heldEntries =
   }
   for (const [g, names] of trim) {
     const kept = { ...next[g] };
-    for (const n of names) if (Object.hasOwn(kept, n)) { delete kept[n]; removed += 1; }
+    for (const n of names)
+      if (Object.hasOwn(kept, n)) {
+        delete kept[n];
+        removed += 1;
+      }
     next[g] = kept;
   }
   const out = { ...local, groups: next };
@@ -300,9 +417,25 @@ function heldEntryFiles(local, heldEntries = HELD_THEME_ENTRIES) {
  * Refused in a plan and in a stage: 0.1.x's list (owner-only notes, the promo project, caches, per-machine config) and
  * what 0.2.0 leaves out on purpose. A path is refused when it is one of these or lies under one.
  */
-export const REFUSE = ['pv', '3，9，11回合情况', 'review', 'docs/research/10-networking-hosting.md', '.cache', '.claude', '.git',
-  'logs', 'test/e2e/out', 'scripts/service.env.cmd', '.env', 'handoff',
-  'test', '.github', 'AGENTS.md', 'public/dev', 'node_modules/.cache'];
+export const REFUSE = [
+  'pv',
+  '3，9，11回合情况',
+  'review',
+  'docs/research/10-networking-hosting.md',
+  '.cache',
+  '.claude',
+  '.git',
+  'logs',
+  'test/e2e/out',
+  'scripts/service.env.cmd',
+  '.env',
+  'handoff',
+  'test',
+  '.github',
+  'AGENTS.md',
+  'public/dev',
+  'node_modules/.cache',
+];
 
 /** Home-directory paths: macOS / Linux (case as the OS writes them) and Windows (any case; / or \, JSON-escaped too). */
 const HOME_POSIX = /\/Users\/[A-Za-z]|\/home\/[A-Za-z]/;
@@ -336,14 +469,28 @@ export function isJunk(rel) {
 /** Whether a tracked file belongs in the player package. */
 export function isPlayerFile(rel) {
   const p = posixRel(rel);
-  if (!p || isRefused(p) || isJunk(p) || p === 'data/local-assets.json' || p === 'data/local-fx.json' || p === GENERATED_PACK_INDEX) return false;
+  if (
+    !p ||
+    isRefused(p) ||
+    isJunk(p) ||
+    p === 'data/local-assets.json' ||
+    p === 'data/local-fx.json' ||
+    p === GENERATED_PACK_INDEX
+  )
+    return false;
   // The marker is generated into the stage. The LLM paths stay on dev even if a later allowlist would have taken them.
   if (p === LLM_RELEASE_MARKER || isLlmReleasePath(p)) return false;
   if (NOT_TRACKED_SHIP.some((d) => p.startsWith(d))) return false;
   if (isPluginResource(p) || AUTHOR_TEST_FILES.includes(p)) return true;
   if (RUNTIME_DIRS.some((d) => p.startsWith(d)) || PLAYER_TOOL_DIRS.some((d) => p.startsWith(d))) return true;
   if (PLAYER_DOC_DIRS.some((d) => p.startsWith(d))) return true;
-  return ROOT_FILES.includes(p) || PLAYER_DOCS.includes(p) || RUNTIME_RESEARCH.includes(p) || PLAYER_SCRIPTS.includes(p) || PLAYER_TOOLS.includes(p);
+  return (
+    ROOT_FILES.includes(p) ||
+    PLAYER_DOCS.includes(p) ||
+    RUNTIME_RESEARCH.includes(p) ||
+    PLAYER_SCRIPTS.includes(p) ||
+    PLAYER_TOOLS.includes(p)
+  );
 }
 
 /**
@@ -363,13 +510,16 @@ export function selectTracked(paths) {
 
 export function trackedFiles(root) {
   const r = spawnSync('git', ['-C', root, 'ls-files', '-z'], { maxBuffer: 64 * 1024 * 1024 });
-  if (r.error || r.status !== 0) throw new Error('git ls-files failed: the package takes tracked files only, run it in a git checkout');
+  if (r.error || r.status !== 0)
+    throw new Error('git ls-files failed: the package takes tracked files only, run it in a git checkout');
   return r.stdout.toString('utf8').split('\0').filter(Boolean);
 }
 
 /** Tracked files of `files` with uncommitted changes (staged or not). */
 export function dirtyFiles(root, files) {
-  const r = spawnSync('git', ['-C', root, 'status', '--porcelain=v1', '-z', '--untracked-files=no'], { maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync('git', ['-C', root, 'status', '--porcelain=v1', '-z', '--untracked-files=no'], {
+    maxBuffer: 64 * 1024 * 1024,
+  });
   if (r.error || r.status !== 0) throw new Error('git status failed');
   const want = new Set(files);
   const out = [];
@@ -384,22 +534,48 @@ export function dirtyFiles(root, files) {
   return out.sort();
 }
 
-const isFile = (abs) => { try { return fs.statSync(abs).isFile(); } catch { return false; } };
-const fileBytes = (abs) => { try { return fs.statSync(abs).size; } catch { return 0; } };
-const readJson = (abs) => { try { return JSON.parse(fs.readFileSync(abs, 'utf8')); } catch { return null; } };
+const isFile = (abs) => {
+  try {
+    return fs.statSync(abs).isFile();
+  } catch {
+    return false;
+  }
+};
+const fileBytes = (abs) => {
+  try {
+    return fs.statSync(abs).size;
+  } catch {
+    return 0;
+  }
+};
+const readJson = (abs) => {
+  try {
+    return JSON.parse(fs.readFileSync(abs, 'utf8'));
+  } catch {
+    return null;
+  }
+};
 
 /** Files under root/rel (following symlinks), as posix paths relative to root; junk left out unless `junk`. */
 export function listTree(root, rel, { junk = false } = {}) {
   const out = [];
   const walk = (abs, r) => {
     let entries;
-    try { entries = fs.readdirSync(abs, { withFileTypes: true }); } catch { return; }
+    try {
+      entries = fs.readdirSync(abs, { withFileTypes: true });
+    } catch {
+      return;
+    }
     for (const e of entries) {
       const child = r ? `${r}/${e.name}` : e.name;
       if (!junk && isJunk(child)) continue;
       const a = path.join(abs, e.name);
       let st;
-      try { st = fs.statSync(a); } catch { continue; }
+      try {
+        st = fs.statSync(a);
+      } catch {
+        continue;
+      }
       if (st.isDirectory()) walk(a, child);
       else if (st.isFile()) out.push(child);
     }
@@ -421,8 +597,18 @@ export const manifestFiles = listedArtFiles;
  * `scenes`: the files under public/assets/local/scene/ (one folder per battlefield, plus the shared scene/tex). They are also in `files`.
  * A lite plan and a machine that has not extracted them return `scenes: []`; packaging still succeeds.
  */
-export function artPlan(root, { lite = false, jpVoice = FULL_ZIP_JP_VOICE, optionalVoice = FULL_ZIP_OPTIONAL_VOICE, fx = FULL_ZIP_FX, heldThemes = HELD_THEME_GROUPS } = {}) {
-  if (lite) return { files: [], missing: [], orphans: [], held: [], fxHeld: [], themeHeld: [], local: false, scenes: [] };
+export function artPlan(
+  root,
+  {
+    lite = false,
+    jpVoice = FULL_ZIP_JP_VOICE,
+    optionalVoice = FULL_ZIP_OPTIONAL_VOICE,
+    fx = FULL_ZIP_FX,
+    heldThemes = HELD_THEME_GROUPS,
+  } = {},
+) {
+  if (lite)
+    return { files: [], missing: [], orphans: [], held: [], fxHeld: [], themeHeld: [], local: false, scenes: [] };
   const listed = manifestFiles(readJson(path.join(root, 'data', 'assets.json')) ?? {});
   const local = isFile(path.join(root, 'data', 'local-assets.json'));
   const rawLocal = local ? readJson(path.join(root, 'data', 'local-assets.json')) : null;
@@ -445,7 +631,10 @@ export function artPlan(root, { lite = false, jpVoice = FULL_ZIP_JP_VOICE, optio
   const fxList = isFile(path.join(root, 'data', 'local-fx.json'));
   for (const f of listTree(root, 'public/assets/local')) {
     if (heldDirs.some((d) => f.startsWith(d)) || heldFiles.has(f)) themeHeld.push(f);
-    else if (!f.startsWith(FX_ART_PREFIX)) { if (local) files.add(f); } else if (fx && fxList) files.add(f); else fxHeld.push(f);
+    else if (!f.startsWith(FX_ART_PREFIX)) {
+      if (local) files.add(f);
+    } else if (fx && fxList) files.add(f);
+    else fxHeld.push(f);
   }
   if (local) files.add('data/local-assets.json');
   if (fx && fxList) files.add('data/local-fx.json');
@@ -454,19 +643,30 @@ export function artPlan(root, { lite = false, jpVoice = FULL_ZIP_JP_VOICE, optio
   const orphans = listTree(root, 'public/assets').filter((f) => !lower.has(f.toLowerCase()));
   const sorted = [...files].sort();
   return {
-    files: sorted, missing: missing.sort(), orphans, held: held.sort(), fxHeld: fxHeld.sort(), themeHeld: themeHeld.sort(), local,
+    files: sorted,
+    missing: missing.sort(),
+    orphans,
+    held: held.sort(),
+    fxHeld: fxHeld.sort(),
+    themeHeld: themeHeld.sort(),
+    local,
     scenes: sorted.filter((f) => f.startsWith(SCENE_ART_PREFIX)),
   };
 }
 
-const URL_MOUNTS = [['/data/', 'data/'], ['/shared/', 'shared/'], ['/sim/', 'server/sim/']];
+const URL_MOUNTS = [
+  ['/data/', 'data/'],
+  ['/shared/', 'shared/'],
+  ['/sim/', 'server/sim/'],
+];
 /** Source-only trial scenarios: trialOptions omits them and trialScenario refuses them when absent in a release. */
 const OPTIONAL_IMPORTS = new Map([['server/studio/trialScenario.js', new Set(['../../tools/golden.mjs'])]]);
 
 /** The repository path an import specifier of `fromRel` names, or null (an npm package or a Node builtin). */
 export function resolveSpecifier(fromRel, spec) {
   const s = spec.replace(/[?#].*$/, '');
-  if (s.startsWith('./') || s.startsWith('../')) return path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), s));
+  if (s.startsWith('./') || s.startsWith('../'))
+    return path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), s));
   if (!s.startsWith('/')) return null;
   for (const [prefix, dir] of URL_MOUNTS) if (s.startsWith(prefix)) return dir + s.slice(prefix.length);
   return `public${s}`; // the server's static mounts (server/http/static.js)
@@ -483,11 +683,16 @@ export function importProblems(root, files) {
   for (const rel of files) {
     if (!/\.(?:m?js|cjs)$/.test(rel)) continue;
     let src;
-    try { src = fs.readFileSync(path.join(root, rel), 'utf8'); } catch { continue; }
+    try {
+      src = fs.readFileSync(path.join(root, rel), 'utf8');
+    } catch {
+      continue;
+    }
     for (const { spec, line } of findSpecifiers(src)) {
       if (OPTIONAL_IMPORTS.get(rel)?.has(spec)) continue;
       const target = resolveSpecifier(rel, spec);
-      if (!target || shipped.has(target) || target.startsWith('public/vendor/') || !isFile(path.join(root, target))) continue;
+      if (!target || shipped.has(target) || target.startsWith('public/vendor/') || !isFile(path.join(root, target)))
+        continue;
       out.push(`${rel}:${line} imports ${spec} (not shipped)`);
     }
   }
@@ -501,7 +706,10 @@ export function entryProblems(pkg, files) {
   if (pkg?.main && !shipped.has(pkg.main)) out.push(`package.json main ${pkg.main} is not shipped`);
   for (const name of PLAYER_NPM_SCRIPTS) {
     const cmd = pkg?.scripts?.[name];
-    if (!cmd) { out.push(`npm script "${name}" is missing`); continue; }
+    if (!cmd) {
+      out.push(`npm script "${name}" is missing`);
+      continue;
+    }
     for (const m of cmd.matchAll(/\bnode\s+(?:--[\w-]+\s+)*([\w./-]+\.m?js)\b/g)) {
       if (!shipped.has(m[1])) out.push(`npm run ${name}: ${m[1]} is not shipped`);
     }
@@ -545,8 +753,10 @@ export function playerPackageJson(pkg, shipped) {
   const next = {};
   let sawScripts = false;
   for (const [k, v] of Object.entries(pkg || {})) {
-    if (k === 'scripts') { next.scripts = scripts; sawScripts = true; }
-    else next[k] = v;
+    if (k === 'scripts') {
+      next.scripts = scripts;
+      sawScripts = true;
+    } else next[k] = v;
   }
   if (!sawScripts) next.scripts = scripts;
   return next;
@@ -558,7 +768,8 @@ export function playerPackageProblems(pkg, files) {
   const next = playerPackageJson(pkg, shipped);
   const out = [];
   for (const name of PLAYER_NPM_SCRIPTS) {
-    if (pkg?.scripts?.[name] != null && next.scripts?.[name] == null) out.push(`packaged npm script "${name}" was dropped`);
+    if (pkg?.scripts?.[name] != null && next.scripts?.[name] == null)
+      out.push(`packaged npm script "${name}" was dropped`);
   }
   for (const [name, cmd] of Object.entries(next.scripts || {})) {
     if (!playerScriptOk(cmd, shipped)) out.push(`packaged npm run ${name} does not start shipped files`);
@@ -606,17 +817,26 @@ export function playerDocHref(href, fromFile, shipped, version) {
 }
 
 function rewriteDocLine(line, fromFile, shipped, version) {
-  return line.replace(/(!?\[[^\]]*\]\()([^)\s]+)\)/g, (_all, pre, href) => `${pre}${playerDocHref(href, fromFile, shipped, version)})`);
+  return line.replace(
+    /(!?\[[^\]]*\]\()([^)\s]+)\)/g,
+    (_all, pre, href) => `${pre}${playerDocHref(href, fromFile, shipped, version)})`,
+  );
 }
 
 /** Rewrite inline links in a shipped markdown file. Fenced code blocks are left as written. */
 export function rewritePlayerDoc(text, fromFile, shipped, version) {
   let fenced = false;
-  return String(text).split('\n').map((line) => {
-    if (/^```/.test(line)) { fenced = !fenced; return line; }
-    if (fenced) return line;
-    return rewriteDocLine(line, fromFile, shipped, version);
-  }).join('\n');
+  return String(text)
+    .split('\n')
+    .map((line) => {
+      if (/^```/.test(line)) {
+        fenced = !fenced;
+        return line;
+      }
+      if (fenced) return line;
+      return rewriteDocLine(line, fromFile, shipped, version);
+    })
+    .join('\n');
 }
 
 /**
@@ -627,7 +847,11 @@ export function scanNames(env = process.env) {
   const names = [];
   if (env.SP_PACKAGE_SCAN_USER !== '0') {
     let user = '';
-    try { user = os.userInfo().username; } catch { /* no passwd entry */ }
+    try {
+      user = os.userInfo().username;
+    } catch {
+      /* no passwd entry */
+    }
     if (user.length >= 3 && !GENERIC_USERS.has(user.toLowerCase())) names.push(user);
   }
   for (const n of String(env.SP_PACKAGE_SCAN_NAMES || '').split(',')) if (n.trim().length >= 3) names.push(n.trim());
@@ -642,11 +866,17 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * scan (the sha256 values of MANIFEST.json / UPDATE.json, which a hex-only name would match).
  */
 export function scanFiles(root, files, { home = true, names = [], strip = null } = {}) {
-  const nameRe = names.length ? new RegExp(names.map((n) => escapeRe(Buffer.from(n, 'utf8').toString('latin1'))).join('|'), 'i') : null;
+  const nameRe = names.length
+    ? new RegExp(names.map((n) => escapeRe(Buffer.from(n, 'utf8').toString('latin1'))).join('|'), 'i')
+    : null;
   const hits = [];
   for (const rel of files) {
     let text;
-    try { text = fs.readFileSync(path.join(root, rel)).toString('latin1'); } catch { continue; }
+    try {
+      text = fs.readFileSync(path.join(root, rel)).toString('latin1');
+    } catch {
+      continue;
+    }
     if (strip) text = text.replace(strip, '');
     if (home && (HOME_POSIX.test(text) || HOME_WIN.test(text))) hits.push(`${rel} (home-directory path)`);
     else if (nameRe && nameRe.test(text)) hits.push(`${rel} (account name)`);
@@ -686,7 +916,11 @@ export function plan(root, opts = {}) {
   const lite = !!opts.lite;
   const all = (opts.paths || trackedFiles(root)).map(posixRel);
   const { keep, drop } = selectTracked(all);
-  const art = artPlan(root, { lite, jpVoice: opts.jpVoice ?? FULL_ZIP_JP_VOICE, optionalVoice: opts.optionalVoice ?? FULL_ZIP_OPTIONAL_VOICE });
+  const art = artPlan(root, {
+    lite,
+    jpVoice: opts.jpVoice ?? FULL_ZIP_JP_VOICE,
+    optionalVoice: opts.optionalVoice ?? FULL_ZIP_OPTIONAL_VOICE,
+  });
   const pkg = readJson(path.join(root, 'package.json')) || {};
   const lock = readJson(path.join(root, 'package-lock.json')) || {};
   const generated = [...(shipsPacks(keep) ? [GENERATED_PACK_INDEX] : []), LLM_RELEASE_MARKER];
@@ -696,16 +930,20 @@ export function plan(root, opts = {}) {
   const byCase = new Map();
   for (const f of files) {
     const k = f.toLowerCase();
-    if (byCase.has(k)) problems.push(`paths differ only in case (one file on Windows / macOS): ${byCase.get(k)} / ${f}`);
+    if (byCase.has(k))
+      problems.push(`paths differ only in case (one file on Windows / macOS): ${byCase.get(k)} / ${f}`);
     else byCase.set(k, f);
   }
   for (const f of keep) if (!isFile(path.join(root, f))) problems.push(`missing tracked file: ${f}`);
-  for (const f of art.missing) problems.push(`missing art: ${f} (data/assets.json lists it; run npm run setup, or build --lite)`);
-  if (!lite && !art.files.some((f) => f.startsWith('public/assets/'))) problems.push('no art under public/assets: run npm run setup first, or build --lite');
+  for (const f of art.missing)
+    problems.push(`missing art: ${f} (data/assets.json lists it; run npm run setup, or build --lite)`);
+  if (!lite && !art.files.some((f) => f.startsWith('public/assets/')))
+    problems.push('no art under public/assets: run npm run setup first, or build --lite');
   for (const p of importProblems(root, keep)) problems.push(p);
   for (const p of entryProblems(pkg, keep)) problems.push(p);
   for (const p of playerPackageProblems(pkg, keep)) problems.push(p);
-  if (!opts.allowDirty) for (const f of dirtyFiles(root, keep)) problems.push(`uncommitted change: ${f} (commit it, or --allow-dirty)`);
+  if (!opts.allowDirty)
+    for (const f of dirtyFiles(root, keep)) problems.push(`uncommitted change: ${f} (commit it, or --allow-dirty)`);
   const names = scanNames(opts.env || process.env);
   const modules = opts.measure !== false || (opts.scan !== false && names.length) ? prodModuleFiles(root, lock) : [];
   let scanned = 0;
@@ -728,14 +966,31 @@ export function plan(root, opts = {}) {
   const vendorBytes = opts.measure !== false ? sumBytes(root, listTree(root, 'public/vendor')) : 0;
   const dropBytes = Object.values(dropped).reduce((n, g) => n + g.bytes, 0);
   return {
-    version: pkg.version || '0.0.0', lite, tracked: keep, art: art.files, generated, files, dropped, orphans: art.orphans,
-    held: art.held, fxHeld: art.fxHeld, themeHeld: art.themeHeld || [], localArt: art.local, problems, names: names.length, scanned,
+    version: pkg.version || '0.0.0',
+    lite,
+    tracked: keep,
+    art: art.files,
+    generated,
+    files,
+    dropped,
+    orphans: art.orphans,
+    held: art.held,
+    fxHeld: art.fxHeld,
+    themeHeld: art.themeHeld || [],
+    localArt: art.local,
+    problems,
+    names: names.length,
+    scanned,
     scenes: { files: art.scenes || [], bytes: sumBytes(root, art.scenes || []) },
     bytes: {
-      tracked: trackedBytes, art: artBytes, modules: modulesBytes, vendor: vendorBytes,
+      tracked: trackedBytes,
+      art: artBytes,
+      modules: modulesBytes,
+      vendor: vendorBytes,
       total: trackedBytes + artBytes + modulesBytes + vendorBytes,
       // what 0.1.x's whole-tree layout adds on top: every other tracked file and (full) the art nothing lists
-      leftOut: dropBytes + (lite ? 0 : orphanBytes), orphans: orphanBytes,
+      leftOut: dropBytes + (lite ? 0 : orphanBytes),
+      orphans: orphanBytes,
     },
   };
 }
@@ -748,30 +1003,57 @@ export function formatSummary(p) {
     `tracked: ${p.tracked.length} files, ${MB(p.bytes.tracked)}`,
   ];
   if (!p.lite) {
-    lines.push(`art: ${p.art.length} files, ${MB(p.bytes.art)} (data/assets.json, public/fonts${p.localArt ? ', public/assets/local + data/local-assets.json' : '; no local-client art here'})`);
+    lines.push(
+      `art: ${p.art.length} files, ${MB(p.bytes.art)} (data/assets.json, public/fonts${p.localArt ? ', public/assets/local + data/local-assets.json' : '; no local-client art here'})`,
+    );
     const sceneFiles = p.scenes?.files;
     if (sceneFiles?.length) {
-      lines.push(`battlefield scenes: ${sceneFiles.length} files, ${MB(p.scenes.bytes || 0)} (public/assets/local/scene; the metal board is the fallback when a stage has none)`);
+      lines.push(
+        `battlefield scenes: ${sceneFiles.length} files, ${MB(p.scenes.bytes || 0)} (public/assets/local/scene; the metal board is the fallback when a stage has none)`,
+      );
     } else if (p.scenes) {
-      lines.push('battlefield scenes: none on this machine (the full bundle ships the metal board; fetch_scenes.py then extract.py --only scene before packaging to include the 11 official scenes)');
+      lines.push(
+        'battlefield scenes: none on this machine (the full bundle ships the metal board; fetch_scenes.py then extract.py --only scene before packaging to include the 11 official scenes)',
+      );
     }
   }
   if (p.generated?.length) {
     const bits = [];
     if (p.generated.includes(GENERATED_PACK_INDEX)) bits.push('the pack index of the shipped packs, for a static host');
-    if (p.generated.includes(LLM_RELEASE_MARKER)) bits.push('the release marker that keeps external AI off the package');
+    if (p.generated.includes(LLM_RELEASE_MARKER))
+      bits.push('the release marker that keeps external AI off the package');
     lines.push(`generated: ${p.generated.join(', ')} (${bits.join('; ')})`);
   }
-  lines.push(`production node_modules: ${MB(p.bytes.modules)} · public/vendor: ${MB(p.bytes.vendor)} (npm ci --omit=dev and its postinstall)`);
+  lines.push(
+    `production node_modules: ${MB(p.bytes.modules)} · public/vendor: ${MB(p.bytes.vendor)} (npm ci --omit=dev and its postinstall)`,
+  );
   lines.push(`uncompressed: ${MB(p.bytes.total)}; a 0.1.x whole-tree copy would add ${MB(p.bytes.leftOut)}`);
   const groups = Object.entries(p.dropped).sort((a, b) => b[1].bytes - a[1].bytes);
   if (groups.length) lines.push(`left out: ${groups.map(([g, v]) => `${g} ${v.files} (${MB(v.bytes)})`).join(', ')}`);
-  if (!p.lite && p.orphans.length) lines.push(`left out art: ${p.orphans.length} files under public/assets that nothing lists (${MB(p.bytes.orphans)})`);
-  if (!p.lite && p.held?.length) lines.push(`held back: ${p.held.length} voice files (FULL_ZIP_JP_VOICE / FULL_ZIP_OPTIONAL_VOICE off: setup downloads them on the first start)`);
-  if (!p.lite && p.fxHeld?.length) lines.push(`held back: ${p.fxHeld.length} official effect files (public/assets/local/fx with data/local-fx.json, FULL_ZIP_FX off: extracted on this machine, not shipped)`);
-  if (!p.lite && p.themeHeld?.length) lines.push(`held back: ${p.themeHeld.length} files of ${HELD_THEME_GROUPS.join(', ')} (its group and its ui/outer sprites, with their data/local-assets.json entries: HELD_THEME_GROUPS / HELD_THEME_ENTRIES, an importable pack, --theme-packs)`);
-  lines.push(`personal-info scan: ${p.scanned} files, ${p.names ? `home paths + ${p.names} account name(s)` : 'home paths only (no account name to refuse)'}`);
-  lines.push(p.problems.length ? `PROBLEMS (${p.problems.length}):\n${p.problems.map((x) => `  ${x}`).join('\n')}` : 'checks: ok');
+  if (!p.lite && p.orphans.length)
+    lines.push(
+      `left out art: ${p.orphans.length} files under public/assets that nothing lists (${MB(p.bytes.orphans)})`,
+    );
+  if (!p.lite && p.held?.length)
+    lines.push(
+      `held back: ${p.held.length} voice files (FULL_ZIP_JP_VOICE / FULL_ZIP_OPTIONAL_VOICE off: setup downloads them on the first start)`,
+    );
+  if (!p.lite && p.fxHeld?.length)
+    lines.push(
+      `held back: ${p.fxHeld.length} official effect files (public/assets/local/fx with data/local-fx.json, FULL_ZIP_FX off: extracted on this machine, not shipped)`,
+    );
+  if (!p.lite && p.themeHeld?.length)
+    lines.push(
+      `held back: ${p.themeHeld.length} files of ${HELD_THEME_GROUPS.join(', ')} (its group and its ui/outer sprites, with their data/local-assets.json entries: HELD_THEME_GROUPS / HELD_THEME_ENTRIES, an importable pack, --theme-packs)`,
+    );
+  lines.push(
+    `personal-info scan: ${p.scanned} files, ${p.names ? `home paths + ${p.names} account name(s)` : 'home paths only (no account name to refuse)'}`,
+  );
+  lines.push(
+    p.problems.length
+      ? `PROBLEMS (${p.problems.length}):\n${p.problems.map((x) => `  ${x}`).join('\n')}`
+      : 'checks: ok',
+  );
   return lines.join('\n') + '\n';
 }
 
@@ -780,12 +1062,20 @@ export function packageOutIsUnsafe(out, root = REPO) {
   const r = path.resolve(root);
   const o = path.resolve(out);
   if (o === r) return true;
-  const inside = (a, b) => { const rel = path.relative(a, b); return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel); };
+  const inside = (a, b) => {
+    const rel = path.relative(a, b);
+    return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  };
   return inside(r, o) || inside(o, r);
 }
 
 /** The first non-empty line of a tool's stderr: what it refused, before the usage hint tools print after it. */
-const errLine = (text) => String(text || '').trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean)[0] || '';
+const errLine = (text) =>
+  String(text || '')
+    .trim()
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)[0] || '';
 
 /**
  * Zip `cwd`/`folder` (FOLDER unless named: the asset pack's folder) into `zipPath`: Info-ZIP `zip`, else a bsdtar
@@ -811,7 +1101,9 @@ export function zipFolder(cwd, zipPath, folder = FOLDER) {
     const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' });
     if (!r.error && r.status === 0 && isFile(zipPath)) return;
     const end = r.status === null && r.signal ? `signal ${r.signal}` : `exit ${r.status}`;
-    const why = r.error ? String(r.error.code || r.error.message) : `${end}${errLine(r.stderr) ? ` (${errLine(r.stderr)})` : ''}`;
+    const why = r.error
+      ? String(r.error.code || r.error.message)
+      : `${end}${errLine(r.stderr) ? ` (${errLine(r.stderr)})` : ''}`;
     failed.push({ text: `${cmd}: ${why}`, missing: r.error?.code === 'ENOENT' });
   }
   fs.rmSync(zipPath, { force: true });
@@ -840,12 +1132,25 @@ export function stageProblems(stage, planned, { env = process.env, libsPlanned =
   const have = new Set(held);
   for (const f of planned) if (!have.has(f)) problems.push(`planned but not staged: ${f}`);
   // test/ is present for the one author helper; check its leaves, and every plugin leaf, against the same allowlist.
-  for (const r of REFUSE) if (r !== 'test' && fs.existsSync(path.join(stage, r))) problems.push(`refused: ${r} is in the stage`);
-  for (const f of staged) if ((f.startsWith('test/') || f.startsWith('plugins/')) && isRefused(f)) problems.push(`refused: ${f} is in the stage`);
+  for (const r of REFUSE)
+    if (r !== 'test' && fs.existsSync(path.join(stage, r))) problems.push(`refused: ${r} is in the stage`);
+  for (const f of staged)
+    if ((f.startsWith('test/') || f.startsWith('plugins/')) && isRefused(f))
+      problems.push(`refused: ${f} is in the stage`);
   const names = scanNames(env);
   const rest = staged.filter((f) => !isLib(f));
-  for (const h of scanFiles(stage, rest.filter((f) => !META_FILES.has(f)), { home: true, names })) problems.push(`personal info: ${h}`);
-  for (const h of scanFiles(stage, rest.filter((f) => META_FILES.has(f)), { home: true, names, strip: HASHES })) problems.push(`personal info: ${h}`);
+  for (const h of scanFiles(
+    stage,
+    rest.filter((f) => !META_FILES.has(f)),
+    { home: true, names },
+  ))
+    problems.push(`personal info: ${h}`);
+  for (const h of scanFiles(
+    stage,
+    rest.filter((f) => META_FILES.has(f)),
+    { home: true, names, strip: HASHES },
+  ))
+    problems.push(`personal info: ${h}`);
   for (const h of scanFiles(stage, staged.filter(isLib), { home: false, names })) problems.push(`personal info: ${h}`);
   return { staged, problems };
 }
@@ -929,11 +1234,16 @@ function makeStage(root, p, stage, { install, env, log }) {
   if (install) {
     log('npm ci --omit=dev …');
     const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    const r = spawnSync(npm, ['ci', '--omit=dev', '--no-audit', '--no-fund'], { cwd: stage, stdio: 'inherit', shell: process.platform === 'win32' });
+    const r = spawnSync(npm, ['ci', '--omit=dev', '--no-audit', '--no-fund'], {
+      cwd: stage,
+      stdio: 'inherit',
+      shell: process.platform === 'win32',
+    });
     if (r.error || r.status !== 0) throw new Error('npm ci --omit=dev failed in the stage');
     fs.rmSync(path.join(stage, 'node_modules', '.cache'), { recursive: true, force: true });
     for (const file of ['pixi.min.js', 'ses.umd.js', 'acorn.mjs']) {
-      if (!isFile(path.join(stage, 'public', 'vendor', file))) throw new Error(`public/vendor/${file} missing after npm ci (postinstall tools/vendor.mjs)`);
+      if (!isFile(path.join(stage, 'public', 'vendor', file)))
+        throw new Error(`public/vendor/${file} missing after npm ci (postinstall tools/vendor.mjs)`);
     }
   }
   const files = new Map();
@@ -947,10 +1257,15 @@ function makeStage(root, p, stage, { install, env, log }) {
 }
 
 /** Copy the plan into <out>/<name>/Stronghold-Protocol, npm ci, write MANIFEST.json, check the stage, zip it. */
-export function build(root, p, { out, install = true, force = false, keepStage = false, env = process.env, log = console.log } = {}) {
+export function build(
+  root,
+  p,
+  { out, install = true, force = false, keepStage = false, env = process.env, log = console.log } = {},
+) {
   if (p.problems.length) throw new Error('refusing to build: the plan has problems (see the summary)');
   const dest = path.resolve(out);
-  if (packageOutIsUnsafe(dest, root)) throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
+  if (packageOutIsUnsafe(dest, root))
+    throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
   const name = `${FOLDER}-v${p.version}${p.lite ? '-lite' : ''}`; // 0.1.x's release asset names
   const work = path.join(dest, name);
   const stage = path.join(work, FOLDER);
@@ -990,8 +1305,12 @@ const EVERY_FILE_HASHED = Object.freeze({ hashOf: () => STAND_IN_HASH, modelHash
  * @returns {string[]}
  */
 export function importableArt(assets, local, fx) {
-  const view = (doc, name) => (doc && typeof doc === 'object' ? rewriteManifest(doc, name, EVERY_FILE_HASHED).doc : null);
-  const plan = planFromManifests(view(assets, 'assets.json'), mergeLocalManifests(view(local, 'local-assets.json'), view(fx, 'local-fx.json')));
+  const view = (doc, name) =>
+    doc && typeof doc === 'object' ? rewriteManifest(doc, name, EVERY_FILE_HASHED).doc : null;
+  const plan = planFromManifests(
+    view(assets, 'assets.json'),
+    mergeLocalManifests(view(local, 'local-assets.json'), view(fx, 'local-fx.json')),
+  );
   return [...plan.rels].map((rel) => `public/${rel}`).sort();
 }
 
@@ -1018,23 +1337,35 @@ export function assetPackPlan(root, opts = {}) {
   const missing = [];
   const held = [];
   for (const f of importableArt(assets, local, fxDoc)) {
-    if ((!jpVoice && f.startsWith(JP_VOICE_DIR)) || (!optionalVoice && OPTIONAL_VOICE_DIRS.some((d) => f.startsWith(d)))) held.push(f);
+    if (
+      (!jpVoice && f.startsWith(JP_VOICE_DIR)) ||
+      (!optionalVoice && OPTIONAL_VOICE_DIRS.some((d) => f.startsWith(d)))
+    )
+      held.push(f);
     else if (isFile(path.join(root, f))) files.push(f);
     else missing.push(f);
   }
   const problems = [];
   if (!assets) problems.push('data/assets.json is missing or not JSON: run npm run setup first');
   for (const f of missing) problems.push(`missing art: ${f} (a manifest lists it; run npm run setup)`);
-  if (assets && !files.some((f) => f.startsWith('public/assets/'))) problems.push('no art under public/assets: run npm run setup first');
+  if (assets && !files.some((f) => f.startsWith('public/assets/')))
+    problems.push('no art under public/assets: run npm run setup first');
   const byCase = new Map();
   for (const f of files) {
     const k = f.toLowerCase();
-    if (byCase.has(k)) problems.push(`paths differ only in case (one file on Windows / macOS): ${byCase.get(k)} / ${f}`);
+    if (byCase.has(k))
+      problems.push(`paths differ only in case (one file on Windows / macOS): ${byCase.get(k)} / ${f}`);
     else byCase.set(k, f);
   }
   // the importer strips each path up to its last `public/` (detectAssetPrefix): a second one would move the file
-  for (const f of files) if (f.slice('public/'.length).includes('public/')) problems.push(`${f}: a public/ folder inside an art path misleads the import's prefix`);
-  if (!opts.allowDirty) for (const f of dirtyFiles(root, ['data/assets.json'])) problems.push(`uncommitted change: ${f} (the pack must match the released manifest: commit it, or --allow-dirty)`);
+  for (const f of files)
+    if (f.slice('public/'.length).includes('public/'))
+      problems.push(`${f}: a public/ folder inside an art path misleads the import's prefix`);
+  if (!opts.allowDirty)
+    for (const f of dirtyFiles(root, ['data/assets.json']))
+      problems.push(
+        `uncommitted change: ${f} (the pack must match the released manifest: commit it, or --allow-dirty)`,
+      );
   const names = scanNames(opts.env || process.env);
   let scanned = 0;
   if (opts.scan !== false) {
@@ -1042,25 +1373,53 @@ export function assetPackPlan(root, opts = {}) {
     scanned = files.length;
   }
   const inPack = new Set([...files, ...held]);
-  const notListed = artPlan(root, { jpVoice, optionalVoice, fx }).files.filter((f) => f.startsWith('public/') && !inPack.has(f));
+  const notListed = artPlan(root, { jpVoice, optionalVoice, fx }).files.filter(
+    (f) => f.startsWith('public/') && !inPack.has(f),
+  );
   return {
-    version, name: assetPackName(version), files, missing, held, notListed, fx: !!fxDoc, local: !!local, problems,
-    names: names.length, scanned, bytes: { art: sumBytes(root, files), notListed: sumBytes(root, notListed) },
+    version,
+    name: assetPackName(version),
+    files,
+    missing,
+    held,
+    notListed,
+    fx: !!fxDoc,
+    local: !!local,
+    problems,
+    names: names.length,
+    scanned,
+    bytes: { art: sumBytes(root, files), notListed: sumBytes(root, notListed) },
   };
 }
 
 export function formatAssetSummary(p) {
-  const lists = ['data/assets.json', p.local ? 'data/local-assets.json' : null, p.fx ? 'data/local-fx.json' : null].filter(Boolean);
+  const lists = [
+    'data/assets.json',
+    p.local ? 'data/local-assets.json' : null,
+    p.fx ? 'data/local-fx.json' : null,
+  ].filter(Boolean);
   const lines = [
     `asset pack: ${p.name}.zip · version ${p.version} (for the title screen's 导入素材包; not a release asset)`,
     `art: ${p.files.length} files, ${MB(p.bytes.art)} — what the import accepts from a host of this version: the files ${lists.join(', ')} list`,
   ];
   if (!p.local) lines.push('local-client art: none (no data/local-assets.json here)');
   if (!p.fx) lines.push('official effects: none (no data/local-fx.json here, or FULL_ZIP_FX off)');
-  if (p.held.length) lines.push(`held back: ${p.held.length} voice files (FULL_ZIP_JP_VOICE / FULL_ZIP_OPTIONAL_VOICE off, as in the full zip)`);
-  if (p.notListed.length) lines.push(`left out: ${p.notListed.length} files the full zip ships from public/ that no manifest lists (${MB(p.bytes.notListed)}): the import would skip them`);
-  lines.push(`personal-info scan: ${p.scanned} files, ${p.names ? `home paths + ${p.names} account name(s)` : 'home paths only (no account name to refuse)'}`);
-  lines.push(p.problems.length ? `PROBLEMS (${p.problems.length}):\n${p.problems.map((x) => `  ${x}`).join('\n')}` : 'checks: ok');
+  if (p.held.length)
+    lines.push(
+      `held back: ${p.held.length} voice files (FULL_ZIP_JP_VOICE / FULL_ZIP_OPTIONAL_VOICE off, as in the full zip)`,
+    );
+  if (p.notListed.length)
+    lines.push(
+      `left out: ${p.notListed.length} files the full zip ships from public/ that no manifest lists (${MB(p.bytes.notListed)}): the import would skip them`,
+    );
+  lines.push(
+    `personal-info scan: ${p.scanned} files, ${p.names ? `home paths + ${p.names} account name(s)` : 'home paths only (no account name to refuse)'}`,
+  );
+  lines.push(
+    p.problems.length
+      ? `PROBLEMS (${p.problems.length}):\n${p.problems.map((x) => `  ${x}`).join('\n')}`
+      : 'checks: ok',
+  );
   return lines.join('\n') + '\n';
 }
 
@@ -1070,7 +1429,11 @@ export function formatAssetSummary(p) {
  */
 export function assetPackReadme(p) {
   const v = `v${p.version}`;
-  const lists = ['data/assets.json', p.local ? 'data/local-assets.json' : null, p.fx ? 'data/local-fx.json' : null].filter(Boolean);
+  const lists = [
+    'data/assets.json',
+    p.local ? 'data/local-assets.json' : null,
+    p.fx ? 'data/local-fx.json' : null,
+  ].filter(Boolean);
   const notice = `${GITHUB_REPO}/blob/${releaseTag(p.version)}/NOTICE.md`;
   const size = MB(p.bytes.art);
   const zh = [
@@ -1104,13 +1467,13 @@ export function assetPackReadme(p) {
     '[What this is]',
     `The game's art, Spine models, audio and fonts: ${p.files.length} files (${size}) for "Import asset pack" on the game's`,
     'title screen. Once imported, your browser reads these files itself instead of downloading them from the host, which',
-    'saves the host\'s bandwidth. It is not an installation package and cannot run a server: hosts use the full or lite',
+    "saves the host's bandwidth. It is not an installation package and cannot run a server: hosts use the full or lite",
     'package from the Releases page.',
     '',
     '[Version]',
     `The files match the ${v} asset lists:`,
     `  ${lists.join(', ')}`,
-    'The browser compares each file\'s SHA-256 with the server\'s lists and keeps only the files that match. On a server of',
+    "The browser compares each file's SHA-256 with the server's lists and keeps only the files that match. On a server of",
     'another version, changed files fail the check ("hash mismatch") and files that version does not list are skipped;',
     'the game loads those from the server as usual.',
     '',
@@ -1124,7 +1487,7 @@ export function assetPackReadme(p) {
     'assets" deletes only the browser\'s copy.',
     '',
     '[Copyright]',
-    'The assets are (c) Hypergryph and its licensors (Yostar and others) and are not covered by this project\'s GPL-3.0',
+    "The assets are (c) Hypergryph and its licensors (Yostar and others) and are not covered by this project's GPL-3.0",
     'licence. Non-commercial use only: do not sell or charge for them. The full notice is NOTICE.md:',
     notice,
   ];
@@ -1135,10 +1498,15 @@ export function assetPackReadme(p) {
  * Copy the asset pack's files into <out>/<name>/<name>, write README.txt, check the stage (exactly the plan and the
  * README, the refusal list, the personal-info scan) and zip it as <out>/<name>.zip (<name> = assetPackName).
  */
-export function buildAssetPack(root, p, { out, force = false, keepStage = false, env = process.env, log = console.log } = {}) {
+export function buildAssetPack(
+  root,
+  p,
+  { out, force = false, keepStage = false, env = process.env, log = console.log } = {},
+) {
   if (p.problems.length) throw new Error('refusing to build: the plan has problems (see the summary)');
   const dest = path.resolve(out);
-  if (packageOutIsUnsafe(dest, root)) throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
+  if (packageOutIsUnsafe(dest, root))
+    throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
   const work = path.join(dest, p.name);
   const stage = path.join(work, p.name);
   const zipPath = path.join(dest, `${p.name}.zip`);
@@ -1185,39 +1553,71 @@ export function themePackPlans(root, opts = {}) {
     const files = [];
     const problems = [];
     let bytes = 0;
-    if (!entries || typeof entries !== 'object') problems.push(`${group}: not extracted here (data/local-assets.json has no such group)`);
+    if (!entries || typeof entries !== 'object')
+      problems.push(`${group}: not extracted here (data/local-assets.json has no such group)`);
     else {
       for (const rel of Object.keys(entries).sort()) {
         if (THEME_PACK_SKIP.has(rel)) continue;
         const ext = rel.slice(rel.lastIndexOf('.') + 1).toLowerCase();
         if (!OFFICIAL_PACK_EXT.includes(ext)) continue;
         const file = path.join(root, dir, rel);
-        if (!isFile(file)) { problems.push(`missing: ${dir}${rel} (data/local-assets.json lists it)`); continue; }
+        if (!isFile(file)) {
+          problems.push(`missing: ${dir}${rel} (data/local-assets.json lists it)`);
+          continue;
+        }
         const size = fileBytes(file);
-        const cap = PACK_IMAGE_EXT.has(ext) ? THEME_LIMITS.image : PACK_AUDIO_EXT.has(ext) ? THEME_LIMITS.audio : OFFICIAL_PACK_LIMITS.data;
+        const cap = PACK_IMAGE_EXT.has(ext)
+          ? THEME_LIMITS.image
+          : PACK_AUDIO_EXT.has(ext)
+            ? THEME_LIMITS.audio
+            : OFFICIAL_PACK_LIMITS.data;
         if (size > cap) problems.push(`${dir}${rel}: ${MB(size)}, over the importer's ${MB(cap)} for one file`);
         files.push(rel);
         bytes += size;
       }
       if (!files.includes('theme.json')) problems.push(`${group}: no theme.json`);
-      if (files.length + 1 > OFFICIAL_PACK_LIMITS.files) problems.push(`${files.length} files: over the importer's ${OFFICIAL_PACK_LIMITS.files}`);
-      if (bytes > OFFICIAL_PACK_LIMITS.pack) problems.push(`${MB(bytes)}: over the importer's ${MB(OFFICIAL_PACK_LIMITS.pack)}`);
+      if (files.length + 1 > OFFICIAL_PACK_LIMITS.files)
+        problems.push(`${files.length} files: over the importer's ${OFFICIAL_PACK_LIMITS.files}`);
+      if (bytes > OFFICIAL_PACK_LIMITS.pack)
+        problems.push(`${MB(bytes)}: over the importer's ${MB(OFFICIAL_PACK_LIMITS.pack)}`);
       const byCase = new Map();
       for (const f of files) {
         const k = f.toLowerCase();
-        if (byCase.has(k)) problems.push(`paths differ only in case (one file on Windows / macOS): ${byCase.get(k)} / ${f}`);
+        if (byCase.has(k))
+          problems.push(`paths differ only in case (one file on Windows / macOS): ${byCase.get(k)} / ${f}`);
         else byCase.set(k, f);
       }
-      if (opts.scan !== false) for (const h of scanFiles(root, files.map((f) => `${dir}${f}`), { home: true, names })) problems.push(`personal info: ${h}`);
+      if (opts.scan !== false)
+        for (const h of scanFiles(
+          root,
+          files.map((f) => `${dir}${f}`),
+          { home: true, names },
+        ))
+          problems.push(`personal info: ${h}`);
     }
-    return { group, id: group.split('/').pop(), version, name: themePackName(version, group), dir, files, bytes, problems };
+    return {
+      group,
+      id: group.split('/').pop(),
+      version,
+      name: themePackName(version, group),
+      dir,
+      files,
+      bytes,
+      problems,
+    };
   });
 }
 
 /** The summary of one theme pack plan. @param {ReturnType<typeof themePackPlans>[number]} p */
 export function formatThemePackSummary(p) {
-  const lines = [`theme pack ${p.name}.zip (${p.group}): ${p.files.length} files, ${MB(p.bytes)} from ${p.dir} (+ ${THEME_PACK_README})`];
-  lines.push(p.problems.length ? `PROBLEMS (${p.problems.length}):\n${p.problems.map((x) => `  ${x}`).join('\n')}` : 'checks: ok');
+  const lines = [
+    `theme pack ${p.name}.zip (${p.group}): ${p.files.length} files, ${MB(p.bytes)} from ${p.dir} (+ ${THEME_PACK_README})`,
+  ];
+  lines.push(
+    p.problems.length
+      ? `PROBLEMS (${p.problems.length}):\n${p.problems.map((x) => `  ${x}`).join('\n')}`
+      : 'checks: ok',
+  );
   return lines.join('\n') + '\n';
 }
 
@@ -1270,7 +1670,7 @@ export function themePackReadme(p) {
     `Made with ${v}, for the ${line} versions.`,
     '',
     '[Copyright]',
-    'The assets are (c) Hypergryph and its licensors (Yostar and others) and are not covered by this project\'s GPL-3.0',
+    "The assets are (c) Hypergryph and its licensors (Yostar and others) and are not covered by this project's GPL-3.0",
     'licence. Non-commercial use only: do not sell or charge for them. The full notice is NOTICE.md:',
     notice,
   ];
@@ -1281,10 +1681,15 @@ export function themePackReadme(p) {
  * Copy one theme pack's files into <out>/<name>/<name>, write README.txt, check the stage (exactly the plan and the
  * README, the refusal list, the personal-info scan) and zip it as <out>/<name>.zip.
  */
-export function buildThemePack(root, p, { out, force = false, keepStage = false, env = process.env, log = console.log } = {}) {
+export function buildThemePack(
+  root,
+  p,
+  { out, force = false, keepStage = false, env = process.env, log = console.log } = {},
+) {
   if (p.problems.length) throw new Error(`refusing to build ${p.name}: the plan has problems (see the summary)`);
   const dest = path.resolve(out);
-  if (packageOutIsUnsafe(dest, root)) throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
+  if (packageOutIsUnsafe(dest, root))
+    throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
   const work = path.join(dest, p.name);
   const stage = path.join(work, p.name);
   const zipPath = path.join(dest, `${p.name}.zip`);
@@ -1311,13 +1716,23 @@ export function buildThemePack(root, p, { out, force = false, keepStage = false,
 const isClutter = (rel) => {
   const parts = posixRel(rel).split('/');
   const base = parts[parts.length - 1];
-  return parts.includes('__pycache__') || base === '.DS_Store' || base === 'Thumbs.db' || base === 'desktop.ini' || base.startsWith('._');
+  return (
+    parts.includes('__pycache__') ||
+    base === '.DS_Store' ||
+    base === 'Thumbs.db' ||
+    base === 'desktop.ini' ||
+    base.startsWith('._')
+  );
 };
 /**
  * Never part of a base: the update files, and outside node_modules / public/vendor (npm's output, which the stage takes
  * as npm writes it) per-machine files (the refusal list) and OS clutter.
  */
-const baseSkip = (rel) => rel === MANIFEST_FILE || rel === UPDATE_FILE || rel === APPLIED_FILE || (!isLib(rel) && (isRefused(rel) || isClutter(rel)));
+const baseSkip = (rel) =>
+  rel === MANIFEST_FILE ||
+  rel === UPDATE_FILE ||
+  rel === APPLIED_FILE ||
+  (!isLib(rel) && (isRefused(rel) || isClutter(rel)));
 
 /**
  * Read and check the bases of an update to `version`: each an earlier release's full zip or its extracted folder, older
@@ -1331,8 +1746,10 @@ export function readBases(sources, version, { log = () => {} } = {}) {
     log(`reading base ${src} …`);
     const b = readBase(src, { folder: FOLDER, skip: baseSkip });
     if (b.update) throw new Error(`base ${src} is an update package: pass the earlier release's full zip`);
-    if (!b.art) throw new Error(`base ${src} has no game art (a lite zip?): pass the full zip, ${FOLDER}-v${b.version}.zip`);
-    if (compareVersions(b.version, version) >= 0) throw new Error(`base ${src} is v${b.version}, not older than v${version}`);
+    if (!b.art)
+      throw new Error(`base ${src} has no game art (a lite zip?): pass the full zip, ${FOLDER}-v${b.version}.zip`);
+    if (compareVersions(b.version, version) >= 0)
+      throw new Error(`base ${src} is v${b.version}, not older than v${version}`);
     const twin = bases.find((x) => x.version === b.version);
     if (twin) throw new Error(`two bases are v${b.version}: ${twin.source} and ${b.source}`);
     bases.push(b);
@@ -1345,12 +1762,18 @@ export function readBases(sources, version, { log = () => {} } = {}) {
  * what is new or differs from at least one base into <out>/<name>/Stronghold-Protocol with MANIFEST.json and
  * UPDATE.json, check that stage and zip it as <name>.zip (<name> = Stronghold-Protocol-v<version>-update).
  */
-export function buildUpdate(root, p, bases, { out, install = true, force = false, keepStage = false, env = process.env, log = console.log } = {}) {
+export function buildUpdate(
+  root,
+  p,
+  bases,
+  { out, install = true, force = false, keepStage = false, env = process.env, log = console.log } = {},
+) {
   if (p.problems.length) throw new Error('refusing to build: the plan has problems (see the summary)');
   if (p.lite) throw new Error('an update is compared from the full stage (no --lite)');
   if (!bases.length) throw new Error('an update needs at least one base (--from)');
   const dest = path.resolve(out);
-  if (packageOutIsUnsafe(dest, root)) throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
+  if (packageOutIsUnsafe(dest, root))
+    throw new Error(`refusing to write into the repository or a parent of it: ${dest}`);
   const name = `${FOLDER}-v${p.version}-update`;
   const work = path.join(dest, name);
   const full = path.join(work, '.full', FOLDER);
@@ -1365,7 +1788,9 @@ export function buildUpdate(root, p, bases, { out, install = true, force = false
   for (const lib of ['node_modules/', 'public/vendor/']) {
     const inBase = bases.find((b) => [...b.files.keys()].some((f) => f.startsWith(lib)));
     if (inBase && ![...next.keys()].some((f) => f.startsWith(lib))) {
-      throw new Error(`v${inBase.version} ships ${lib} but this build has none (--no-install?): an update built so would delete it from every install`);
+      throw new Error(
+        `v${inBase.version} ships ${lib} but this build has none (--no-install?): an update built so would delete it from every install`,
+      );
     }
   }
   // a path no update deletes (a per-machine name such as node_modules/x/.env.example) stays behind, named in the summary
@@ -1378,19 +1803,32 @@ export function buildUpdate(root, p, bases, { out, install = true, force = false
   }
   for (const rel of diff.ship) copyInto(full, stage, rel);
   copyInto(full, stage, MANIFEST_FILE);
-  const update = { app: p.version, from: bases.map((b) => b.version), files: new Map(diff.ship.map((f) => [f, next.get(f)])), removed: diff.removed };
+  const update = {
+    app: p.version,
+    from: bases.map((b) => b.version),
+    files: new Map(diff.ship.map((f) => [f, next.get(f)])),
+    removed: diff.removed,
+  };
   fs.writeFileSync(path.join(stage, UPDATE_FILE), updateText(update));
   // what the player's server will read back
   parseUpdate(fs.readFileSync(path.join(stage, UPDATE_FILE), 'utf8'));
   parseManifest(fs.readFileSync(path.join(stage, MANIFEST_FILE), 'utf8'));
-  const { staged: held, problems } = stageProblems(stage, new Set([...diff.ship, MANIFEST_FILE, UPDATE_FILE]), { env, libsPlanned: true });
+  const { staged: held, problems } = stageProblems(stage, new Set([...diff.ship, MANIFEST_FILE, UPDATE_FILE]), {
+    env,
+    libsPlanned: true,
+  });
   if (problems.length) throw new Error(`refusing to zip ${stage}:\n${problems.map((x) => `  ${x}`).join('\n')}`);
   log(`zipping ${held.length} files (${MB(sumBytes(stage, held))}) → ${zipPath}`);
   zipFolder(work, zipPath);
   if (!keepStage) fs.rmSync(work, { recursive: true, force: true });
   return {
-    zipPath, zipBytes: fileBytes(zipPath), files: held.length, diff, bytes: diff.ship.reduce((n, f) => n + next.get(f).size, 0),
-    stage: keepStage ? stage : null, full: keepStage ? full : null,
+    zipPath,
+    zipBytes: fileBytes(zipPath),
+    files: held.length,
+    diff,
+    bytes: diff.ship.reduce((n, f) => n + next.get(f).size, 0),
+    stage: keepStage ? stage : null,
+    full: keepStage ? full : null,
   };
 }
 
@@ -1410,22 +1848,49 @@ export function formatUpdate(r, version) {
     else kinds['code / data']++;
   }
   const lines = [`update: v${version} over ${r.diff.perBase.map((b) => `v${b.version}`).join(', ')}`];
-  for (const b of r.diff.perBase) lines.push(`  vs v${b.version}: ${b.changed} changed, ${b.added} added, ${b.unchanged} unchanged, ${b.removed} removed`);
-  lines.push(`ships: ${r.diff.ship.length} files, ${MB(r.bytes)} — ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')} (+ ${MANIFEST_FILE}, ${UPDATE_FILE})`);
+  for (const b of r.diff.perBase)
+    lines.push(
+      `  vs v${b.version}: ${b.changed} changed, ${b.added} added, ${b.unchanged} unchanged, ${b.removed} removed`,
+    );
+  lines.push(
+    `ships: ${r.diff.ship.length} files, ${MB(r.bytes)} — ${Object.entries(kinds)
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', ')} (+ ${MANIFEST_FILE}, ${UPDATE_FILE})`,
+  );
   const gone = r.diff.removed.map((x) => x.path);
-  lines.push(`removed: ${gone.length} file(s)${gone.length ? ` (${gone.slice(0, 8).join(', ')}${gone.length > 8 ? ' …' : ''})` : ''}`);
-  if (r.diff.caseOnly.length) lines.push(`not removed (a new file differs only in case): ${r.diff.caseOnly.join(', ')}`);
+  lines.push(
+    `removed: ${gone.length} file(s)${gone.length ? ` (${gone.slice(0, 8).join(', ')}${gone.length > 8 ? ' …' : ''})` : ''}`,
+  );
+  if (r.diff.caseOnly.length)
+    lines.push(`not removed (a new file differs only in case): ${r.diff.caseOnly.join(', ')}`);
   if (r.diff.left.length) lines.push(`not removed (an update never deletes these names): ${r.diff.left.join(', ')}`);
   return lines.join('\n') + '\n';
 }
 
-const USAGE = 'usage: node tools/package.mjs [--lite | --update --from <base zip or folder>[,<…>] | --assets | --theme-packs] [--dry-run [--list]] [--out <dir>] [--force] [--keep-stage] [--no-install] [--allow-dirty] [--allow-dev] [--root <dir>]';
+const USAGE =
+  'usage: node tools/package.mjs [--lite | --update --from <base zip or folder>[,<…>] | --assets | --theme-packs] [--dry-run [--list]] [--out <dir>] [--force] [--keep-stage] [--no-install] [--allow-dirty] [--allow-dev] [--root <dir>]';
 
 /** Whether `version` is a development (pre-release) version, e.g. 0.2.0-dev. */
 export const isDevVersion = (version) => /-/.test(String(version || ''));
 
 export function parseArgs(argv) {
-  const o = { lite: false, update: false, assets: false, themePacks: false, from: [], dryRun: false, list: false, out: '', force: false, keepStage: false, install: true, allowDirty: false, allowDev: false, root: REPO, help: false };
+  const o = {
+    lite: false,
+    update: false,
+    assets: false,
+    themePacks: false,
+    from: [],
+    dryRun: false,
+    list: false,
+    out: '',
+    force: false,
+    keepStage: false,
+    install: true,
+    allowDirty: false,
+    allowDev: false,
+    root: REPO,
+    help: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--lite') o.lite = true;
@@ -1442,7 +1907,8 @@ export function parseArgs(argv) {
     else if (a === '--help' || a === '-h') o.help = true;
     else if (a === '--from') {
       const v = argv[++i];
-      if (!v || v.startsWith('--')) throw new Error(`--from needs an earlier release's full zip or its folder\n${USAGE}`);
+      if (!v || v.startsWith('--'))
+        throw new Error(`--from needs an earlier release's full zip or its folder\n${USAGE}`);
       for (const one of v.split(',')) if (one.trim()) o.from.push(path.resolve(one.trim()));
     } else if (a === '--out' || a === '--root') {
       const v = argv[++i];
@@ -1452,54 +1918,92 @@ export function parseArgs(argv) {
   }
   if (!o.help) {
     if (o.from.length && !o.update) throw new Error(`--from goes with --update\n${USAGE}`);
-    if (o.update && !o.from.length) throw new Error(`--update needs --from <earlier full zip or folder>[,<…>]\n${USAGE}`);
+    if (o.update && !o.from.length)
+      throw new Error(`--update needs --from <earlier full zip or folder>[,<…>]\n${USAGE}`);
     if (o.update && o.lite) throw new Error(`--update is compared from the full stage: no --lite\n${USAGE}`);
-    if (o.assets && (o.lite || o.update)) throw new Error(`--assets builds the asset pack alone: no --lite or --update\n${USAGE}`);
-    if (o.themePacks && (o.lite || o.update || o.assets)) throw new Error(`--theme-packs builds the theme packs alone: no --lite, --update or --assets\n${USAGE}`);
+    if (o.assets && (o.lite || o.update))
+      throw new Error(`--assets builds the asset pack alone: no --lite or --update\n${USAGE}`);
+    if (o.themePacks && (o.lite || o.update || o.assets))
+      throw new Error(`--theme-packs builds the theme packs alone: no --lite, --update or --assets\n${USAGE}`);
   }
   return o;
 }
 
 async function main(argv) {
   let o;
-  try { o = parseArgs(argv); } catch (e) { console.error(`package: ${e.message}`); return 2; }
-  if (o.help) { console.log(USAGE); return 0; }
+  try {
+    o = parseArgs(argv);
+  } catch (e) {
+    console.error(`package: ${e.message}`);
+    return 2;
+  }
+  if (o.help) {
+    console.log(USAGE);
+    return 0;
+  }
   if (o.assets) return mainAssets(o);
   if (o.themePacks) return mainThemePacks(o);
   let p;
-  try { p = plan(o.root, { lite: o.lite, allowDirty: o.allowDirty }); } catch (e) { console.error(`package: ${e.message}`); return 1; }
+  try {
+    p = plan(o.root, { lite: o.lite, allowDirty: o.allowDirty });
+  } catch (e) {
+    console.error(`package: ${e.message}`);
+    return 1;
+  }
   process.stdout.write(formatSummary(p));
   let bases = [];
   if (o.update) {
-    try { bases = readBases(o.from, p.version, { log: (m) => console.log(m) }); } catch (e) { console.error(`package: ${e.message}`); return 1; }
+    try {
+      bases = readBases(o.from, p.version, { log: (m) => console.log(m) });
+    } catch (e) {
+      console.error(`package: ${e.message}`);
+      return 1;
+    }
     process.stdout.write(formatBases(bases));
   }
   if (o.dryRun) {
     if (o.list) for (const f of p.files) process.stdout.write(`file ${f}\n`);
-    if (o.update) console.log('update: the bases are fine; which files ship is known after the build (it compares the npm ci stage)');
+    if (o.update)
+      console.log(
+        'update: the bases are fine; which files ship is known after the build (it compares the npm ci stage)',
+      );
     return p.problems.length ? 1 : 0;
   }
   if (p.problems.length) return 1;
   // a development version (0.2.0-dev on the public dev branch) never becomes a release zip by accident: its name carries
   // the version, and building one needs --allow-dev (a test build, not a release)
   if (isDevVersion(p.version) && !o.allowDev) {
-    console.error(`package: v${p.version} is a development version — a release zip needs a release version; --allow-dev builds a test zip named after it`);
+    console.error(
+      `package: v${p.version} is a development version — a release zip needs a release version; --allow-dev builds a test zip named after it`,
+    );
     return 1;
   }
-  const opts = { out: o.out || path.join(os.tmpdir(), 'stronghold-protocol-release'), install: o.install, force: o.force, keepStage: o.keepStage };
+  const opts = {
+    out: o.out || path.join(os.tmpdir(), 'stronghold-protocol-release'),
+    install: o.install,
+    force: o.force,
+    keepStage: o.keepStage,
+  };
   try {
     if (p.tracked.includes(MARCH7_LOCK)) {
       if (packageOutIsUnsafe(opts.out, o.root)) throw new Error('output directory must be outside the repository');
-      if (!p.tracked.includes(MARCH7_RELEASE_LOCK)) throw new Error(`Missing tracked release lock: ${MARCH7_RELEASE_LOCK}`);
+      if (!p.tracked.includes(MARCH7_RELEASE_LOCK))
+        throw new Error(`Missing tracked release lock: ${MARCH7_RELEASE_LOCK}`);
       console.log(`release attachment: ${packageMarch7(o.root, opts.out, { force: o.force })}`);
     }
     if (o.update) {
       const r = buildUpdate(o.root, p, bases, opts);
       for (let i = 0; i < bases.length; i++) {
-        await smokePackage(r.zipPath, { base: bases[i].source, version: p.version, logPath: `${r.zipPath}.base-${i + 1}.smoke.log` });
+        await smokePackage(r.zipPath, {
+          base: bases[i].source,
+          version: p.version,
+          logPath: `${r.zipPath}.base-${i + 1}.smoke.log`,
+        });
       }
       process.stdout.write(formatUpdate(r, p.version));
-      console.log(`zip: ${r.zipPath} (${MB(r.zipBytes)}, ${r.files} files)${r.stage ? ` · stages kept: ${r.stage}, ${r.full}` : ''}`);
+      console.log(
+        `zip: ${r.zipPath} (${MB(r.zipBytes)}, ${r.files} files)${r.stage ? ` · stages kept: ${r.stage}, ${r.full}` : ''}`,
+      );
       return 0;
     }
     const r = build(o.root, p, opts);
@@ -1515,7 +2019,12 @@ async function main(argv) {
 /** --assets: the asset pack's plan, its summary, and (without --dry-run) the zip. */
 function mainAssets(o) {
   let p;
-  try { p = assetPackPlan(o.root, { allowDirty: o.allowDirty }); } catch (e) { console.error(`package: ${e.message}`); return 1; }
+  try {
+    p = assetPackPlan(o.root, { allowDirty: o.allowDirty });
+  } catch (e) {
+    console.error(`package: ${e.message}`);
+    return 1;
+  }
   process.stdout.write(formatAssetSummary(p));
   if (o.dryRun) {
     if (o.list) for (const f of [...p.files, ASSET_PACK_README]) process.stdout.write(`file ${f}\n`);
@@ -1523,11 +2032,17 @@ function mainAssets(o) {
   }
   if (p.problems.length) return 1;
   if (isDevVersion(p.version) && !o.allowDev) {
-    console.error(`package: v${p.version} is a development version — the asset pack names the version whose manifests it matches; --allow-dev builds a test pack named after it`);
+    console.error(
+      `package: v${p.version} is a development version — the asset pack names the version whose manifests it matches; --allow-dev builds a test pack named after it`,
+    );
     return 1;
   }
   try {
-    const r = buildAssetPack(o.root, p, { out: o.out || path.join(os.tmpdir(), 'stronghold-protocol-release'), force: o.force, keepStage: o.keepStage });
+    const r = buildAssetPack(o.root, p, {
+      out: o.out || path.join(os.tmpdir(), 'stronghold-protocol-release'),
+      force: o.force,
+      keepStage: o.keepStage,
+    });
     console.log(`zip: ${r.zipPath} (${MB(r.zipBytes)}, ${r.files} files)${r.stage ? ` · stage kept: ${r.stage}` : ''}`);
     console.log('not a release asset: offer it for download elsewhere (docs/DEPLOY.md §7)');
     return 0;
@@ -1540,23 +2055,38 @@ function mainAssets(o) {
 /** --theme-packs: each held theme group's importable pack (§37.232), its summary, and (without --dry-run) the zip. */
 function mainThemePacks(o) {
   let plans;
-  try { plans = themePackPlans(o.root); } catch (e) { console.error(`package: ${e.message}`); return 1; }
+  try {
+    plans = themePackPlans(o.root);
+  } catch (e) {
+    console.error(`package: ${e.message}`);
+    return 1;
+  }
   for (const p of plans) process.stdout.write(formatThemePackSummary(p));
   const bad = plans.some((p) => p.problems.length);
   if (o.dryRun) {
-    if (o.list) for (const p of plans) for (const f of [...p.files, THEME_PACK_README]) process.stdout.write(`file ${p.name}/${f}\n`);
+    if (o.list)
+      for (const p of plans)
+        for (const f of [...p.files, THEME_PACK_README]) process.stdout.write(`file ${p.name}/${f}\n`);
     return bad ? 1 : 0;
   }
   if (bad) return 1;
   const version = plans[0]?.version || '0.0.0';
   if (isDevVersion(version) && !o.allowDev) {
-    console.error(`package: v${version} is a development version — a theme pack names the version it was made with; --allow-dev builds a test pack named after it`);
+    console.error(
+      `package: v${version} is a development version — a theme pack names the version it was made with; --allow-dev builds a test pack named after it`,
+    );
     return 1;
   }
   try {
     for (const p of plans) {
-      const r = buildThemePack(o.root, p, { out: o.out || path.join(os.tmpdir(), 'stronghold-protocol-release'), force: o.force, keepStage: o.keepStage });
-      console.log(`zip: ${r.zipPath} (${MB(r.zipBytes)}, ${r.files} files)${r.stage ? ` · stage kept: ${r.stage}` : ''}`);
+      const r = buildThemePack(o.root, p, {
+        out: o.out || path.join(os.tmpdir(), 'stronghold-protocol-release'),
+        force: o.force,
+        keepStage: o.keepStage,
+      });
+      console.log(
+        `zip: ${r.zipPath} (${MB(r.zipBytes)}, ${r.files} files)${r.stage ? ` · stage kept: ${r.stage}` : ''}`,
+      );
     }
     console.log('not a release asset: offer it for download beside the asset pack (docs/DEPLOY.md §7)');
     return 0;
@@ -1566,7 +2096,20 @@ function mainThemePacks(o) {
   }
 }
 
-const invoked = (() => { try { return pathToFileURL(fs.realpathSync(process.argv[1] || '')).href; } catch { return null; } })();
-if (invoked === import.meta.url) main(process.argv.slice(2)).then((code) => { process.exitCode = code; }, (error) => {
-  console.error(`package: ${error.message}`); process.exitCode = 1;
-});
+const invoked = (() => {
+  try {
+    return pathToFileURL(fs.realpathSync(process.argv[1] || '')).href;
+  } catch {
+    return null;
+  }
+})();
+if (invoked === import.meta.url)
+  main(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error) => {
+      console.error(`package: ${error.message}`);
+      process.exitCode = 1;
+    },
+  );

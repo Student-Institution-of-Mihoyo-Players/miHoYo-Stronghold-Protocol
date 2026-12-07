@@ -20,7 +20,8 @@ import { t, N_ } from '../../../../shared/i18n.js';
  */
 const TERRAIN_TIPS = Object.freeze({
   infection: {
-    name: N_('活性源石'), tag: N_('特殊地形'),
+    name: N_('活性源石'),
+    tag: N_('特殊地形'),
     lines: (st) => {
       const b = isObj(st?.infection?.bb) ? st.infection.bb : {};
       const dmg = param(b.damage, 0);
@@ -28,14 +29,19 @@ const TERRAIN_TIPS = Object.freeze({
       if (param(b.atk, 0)) mods.push(t('攻击力 +{atk}%', { atk: Math.round(param(b.atk, 0) * 100) }));
       if (param(b.attack_speed, 0)) mods.push(t('攻击速度 +{aspd}', { aspd: param(b.attack_speed, 0) }));
       return [
-        dmg ? t('部署于其上的我方单位、经过的敌方单位，每秒受到 {dmg} 点真实伤害（无来源）', { dmg }) : t('在其上的我方单位与经过的敌方单位持续受到伤害'),
+        dmg
+          ? t('部署于其上的我方单位、经过的敌方单位，每秒受到 {dmg} 点真实伤害（无来源）', { dmg })
+          : t('在其上的我方单位与经过的敌方单位持续受到伤害'),
         mods.length ? t('同时获得：{mods}', { mods }) : null,
-        param(b.duration, 0) ? t('效果持续 {sec} 秒；离开地块后仍然保留，再次接触会重新计时', { sec: param(b.duration, 0) }) : null,
+        param(b.duration, 0)
+          ? t('效果持续 {sec} 秒；离开地块后仍然保留，再次接触会重新计时', { sec: param(b.duration, 0) })
+          : null,
       ].filter(Boolean);
     },
   },
   mire: {
-    name: N_('沼泽'), tag: N_('特殊地形'),
+    name: N_('沼泽'),
+    tag: N_('特殊地形'),
     lines: (st) => {
       const m = isObj(st?.mire) ? st.mire : {};
       const per = param(m.aspdPerStack, -0.05);
@@ -45,7 +51,11 @@ const TERRAIN_TIPS = Object.freeze({
       const sec = param(m.intervalSec, 1);
       return [
         move
-          ? t('留在沼泽里的单位每 {sec} 秒获得 1 层「陷入沼泽」：攻击速度 {aspd}，敌方单位还有移动速度 {move}', { sec, aspd: pctText(per), move: pctText(move) })
+          ? t('留在沼泽里的单位每 {sec} 秒获得 1 层「陷入沼泽」：攻击速度 {aspd}，敌方单位还有移动速度 {move}', {
+              sec,
+              aspd: pctText(per),
+              move: pctText(move),
+            })
           : t('留在沼泽里的单位每 {sec} 秒获得 1 层「陷入沼泽」：攻击速度 {aspd}', { sec, aspd: pctText(per) }),
         heavy ? t('重量 ≥ {heavy} 的敌人一次获得 2 层', { heavy }) : null,
         t('最多 {max} 层；离开沼泽后解除', { max }),
@@ -53,7 +63,8 @@ const TERRAIN_TIPS = Object.freeze({
     },
   },
   smog: {
-    name: N_('排气格栅'), tag: N_('特殊地形'),
+    name: N_('排气格栅'),
+    tag: N_('特殊地形'),
     // the sim gives the tile's buff `flags: { stealth: true }` (devices.js enterTerrain): enemy ranged targeting
     // skips it like 隐匿 — and, like 隐匿, it does NOT stop the enemy it blocks from attacking it (PRTS 隐匿).
     lines: () => [
@@ -62,14 +73,13 @@ const TERRAIN_TIPS = Object.freeze({
     ],
   },
   duelGrass: {
-    name: N_('隐匿地块'), tag: N_('特殊地形'),
-    lines: () => [
-      t('其上的双方地面单位获得隐匿，离开地块后解除'),
-      t('敌方单位被阻挡时显形，解除阻挡后立即恢复隐匿'),
-    ],
+    name: N_('隐匿地块'),
+    tag: N_('特殊地形'),
+    lines: () => [t('其上的双方地面单位获得隐匿，离开地块后解除'), t('敌方单位被阻挡时显形，解除阻挡后立即恢复隐匿')],
   },
   deepsea: {
-    name: N_('深水区'), tag: N_('特殊地形'),
+    name: N_('深水区'),
+    tag: N_('特殊地形'),
     lines: (st) => {
       const b = isObj(st?.deepsea?.bb) ? st.deepsea.bb : {};
       const dmg = param(b['sea_drown[enemy].damage'], 0);
@@ -89,15 +99,30 @@ const TERRAIN_TIPS = Object.freeze({
     },
   },
   start: { name: N_('红门'), tag: N_('敌方入口'), lines: () => [t('敌方单位从这里出场')] },
-  end: { name: N_('蓝门'), tag: N_('保护目标'), lines: () => [t('敌人走进这里会扣你的目标生命值（LP），一回合至多 10 点')] },
+  end: {
+    name: N_('蓝门'),
+    tag: N_('保护目标'),
+    lines: () => [t('敌人走进这里会扣你的目标生命值（LP），一回合至多 10 点')],
+  },
   telin: { name: N_('传送入口'), tag: N_('特殊地形'), lines: () => [t('敌人走到这里会从场上消失')] },
   telout: { name: N_('传送出口'), tag: N_('特殊地形'), lines: () => [t('消失的敌人会从这里重新出现')] },
 });
 
 /** Tile keys that carry a tip of their own although the legend gives them no `special` tag (gates, teleports). */
-const TIP_BY_TILEKEY = Object.freeze({ tile_start: 'start', tile_end: 'end', tile_telin: 'telin', tile_telout: 'telout', tile_duel_grassland: 'duelGrass' });
+const TIP_BY_TILEKEY = Object.freeze({
+  tile_start: 'start',
+  tile_end: 'end',
+  tile_telin: 'telin',
+  tile_telout: 'telout',
+  tile_duel_grassland: 'duelGrass',
+});
 /** 深水区's own legend entry is the one tile whose mechanism overrides the level's buildableType (grid.js DEPLOY_REFUSED_TILES). */
-const BUILDABILITY = Object.freeze({ ALL: N_('可部署'), MELEE: N_('仅近战位可部署'), RANGED: N_('仅远程位可部署'), NONE: N_('不可部署') });
+const BUILDABILITY = Object.freeze({
+  ALL: N_('可部署'),
+  MELEE: N_('仅近战位可部署'),
+  RANGED: N_('仅远程位可部署'),
+  NONE: N_('不可部署'),
+});
 
 const param = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const pctText = (v) => `${v > 0 ? '+' : '−'}${Math.abs(Math.round(param(v, 0) * 100))}%`;
@@ -130,7 +155,15 @@ export function terrainInfo(stage, row, col) {
   if (tile.height === 'HIGH') facts.push(t('高台'));
   if (tile.groundPassable === false) facts.push(t('只有空中单位能通过'));
   else if (tile.groundPassable === true) facts.push(t('地面单位可通过'));
-  return { key, name: t(tip.name), tag: t(tip.tag), row, col, lines: tip.lines(stage.special).filter((s) => typeof s === 'string' && s), facts };
+  return {
+    key,
+    name: t(tip.name),
+    tag: t(tip.tag),
+    row,
+    col,
+    lines: tip.lines(stage.special).filter((s) => typeof s === 'string' && s),
+    facts,
+  };
 }
 
 // ---- stage device tips (GitHub #228, PR #229 by @rickylxw: the stage DEVICES, not only the tiles) ---------------------
@@ -157,7 +190,7 @@ const DEVICE_TIPS = Object.freeze({
       t('挡在地面上的工事：地面敌人会绕开它走；只有无路可走时才会撞上来，把它摧毁后继续前进'),
       t('生命 {hp} 点，被摧毁后从场上消失', { hp: param(d.stats?.maxHp, 100) }),
     ],
-    facts: () => [t(BUILDABILITY.NONE)],            // board.js buildDeployMap: an active crate takes its tile off the deploy map
+    facts: () => [t(BUILDABILITY.NONE)], // board.js buildDeployMap: an active crate takes its tile off the deploy map
   },
   turret: {
     lines: (st, d) => {
@@ -168,12 +201,15 @@ const DEVICE_TIPS = Object.freeze({
       const fragMax = param(bb.max_damage_scale, Infinity);
       return [
         t('自动攻击射程内的一名敌人，造成法术伤害，命中的敌人附加脆弱'),
-        t('按当前层数最高的盟约计算：每 1 层，攻击速度 +{aspd}（至多 +{aspdMax}），附加的脆弱 +{frag}%（至多 +{fragMax}%）', {
-          aspd: param(bb.attack_speed_per_stack, 1),
-          aspdMax: Number.isFinite(aspdMax) ? aspdMax : '∞',
-          frag: round1(param(bb.damage_scale_per_stack, 0.001) * 100),
-          fragMax: Number.isFinite(fragMax) ? round1((fragMax - 1) * 100) : '∞',
-        }),
+        t(
+          '按当前层数最高的盟约计算：每 1 层，攻击速度 +{aspd}（至多 +{aspdMax}），附加的脆弱 +{frag}%（至多 +{fragMax}%）',
+          {
+            aspd: param(bb.attack_speed_per_stack, 1),
+            aspdMax: Number.isFinite(aspdMax) ? aspdMax : '∞',
+            frag: round1(param(bb.damage_scale_per_stack, 0.001) * 100),
+            fragMax: Number.isFinite(fragMax) ? round1((fragMax - 1) * 100) : '∞',
+          },
+        ),
         dur ? t('脆弱持续 {sec} 秒', { sec: Number(dur[1]) }) : null,
       ];
     },
@@ -182,7 +218,8 @@ const DEVICE_TIPS = Object.freeze({
       const out = [{ k: t('生命上限'), v: param(s.maxHp, 100) }];
       if (param(s.atk, 0)) out.push({ k: t('攻击'), v: param(s.atk, 0) });
       if (param(s.def, 0)) out.push({ k: t('防御'), v: param(s.def, 0) });
-      const sec = param(s.bat, 0) > 0 ? param(s.bat, 0) * 100 / (param(s.aspd, 100) > 0 ? param(s.aspd, 100) : 100) : 0;
+      const sec =
+        param(s.bat, 0) > 0 ? (param(s.bat, 0) * 100) / (param(s.aspd, 100) > 0 ? param(s.aspd, 100) : 100) : 0;
       if (sec) out.push({ k: t('攻击间隔'), v: `${round1(sec)}s` });
       return out;
     },
@@ -193,12 +230,12 @@ const DEVICE_TIPS = Object.freeze({
       t('高台位装置：地面敌人不能走上这一格'),
       t('远程位干员可以部署在其上；站上去的干员在高位，不阻挡敌人'),
     ],
-    facts: () => [t(BUILDABILITY.RANGED)],          // board.js: an active platform makes its tile a 'ranged' deploy tile
+    facts: () => [t(BUILDABILITY.RANGED)], // board.js: an active platform makes its tile a 'ranged' deploy tile
   },
   blower: {
     lines: (st, d) => {
       // devices.js buildTerrain: the device's own skill blackboard, else stage.special.blower.bb; rangeTiles = its own tile + the lane
-      const bb = isObj(d.skill?.bb) ? d.skill.bb : (isObj(st?.blower?.bb) ? st.blower.bb : {});
+      const bb = isObj(d.skill?.bb) ? d.skill.bb : isObj(st?.blower?.bb) ? st.blower.bb : {};
       const dir = DIR_NAME[String(d.dir || 'UP').toUpperCase()] || DIR_NAME.UP;
       const lane = Array.isArray(d.rangeTiles) && d.rangeTiles.length > 1 ? d.rangeTiles.length - 1 : 3;
       const out = [t('向前方 {n} 格吹出气流（这一台朝{dir}）', { n: lane, dir: t(dir) })];
@@ -231,7 +268,13 @@ function deviceCard(stage, d, row, col) {
   const stats = typeof tip.stats === 'function' ? tip.stats(stage.special, d) : null;
   const name = typeof d.name === 'string' && d.name ? d.name : String(d.role);
   return {
-    key: d.role, name, tag: t(TIP_TAG), row, col, lines, facts: tip.facts(stage.special, d).filter(Boolean),
+    key: d.role,
+    name,
+    tag: t(TIP_TAG),
+    row,
+    col,
+    lines,
+    facts: tip.facts(stage.special, d).filter(Boolean),
     ...(stats && stats.length ? { stats } : {}),
   };
 }
@@ -278,7 +321,9 @@ export function deviceInfo(stage, row, col, { roles = DEVICE_TIP_ROLES } = {}) {
  */
 export function deviceTipAt(stage, row, col, { units = null, snap = null } = {}) {
   if (!Number.isInteger(row) || !Number.isInteger(col)) return null;
-  const u = (Array.isArray(units) ? units : []).find((x) => isObj(x) && x.kind === 'device' && Math.round(Number(x.x)) === col && Math.round(Number(x.y)) === row);
+  const u = (Array.isArray(units) ? units : []).find(
+    (x) => isObj(x) && x.kind === 'device' && Math.round(Number(x.x)) === col && Math.round(Number(x.y)) === row,
+  );
   if (!u) return deviceInfo(stage, row, col, { roles: DEVICE_TIP_ROLES.filter((r) => !DEVICE_UNIT_ROLES.includes(r)) });
   if (snap && snap.size > 0) {
     const tuple = snap.get(u.id);
@@ -299,8 +344,11 @@ export function deviceTipAt(stage, row, col, { units = null, snap = null } = {})
  * @param {{ units?: any[]|null, events?: any[]|null }} [from]
  */
 export function noteDeviceUnits(map, { units = null, events = null } = {}) {
-  for (const u of Array.isArray(units) ? units : []) if (isObj(u) && u.kind === 'device' && u.id != null) map.set(u.id, u);
-  for (const e of Array.isArray(events) ? events : []) if (Array.isArray(e) && e[0] === 'spawn' && isObj(e[1]) && e[1].kind === 'device' && e[1].id != null) map.set(e[1].id, e[1]);
+  for (const u of Array.isArray(units) ? units : [])
+    if (isObj(u) && u.kind === 'device' && u.id != null) map.set(u.id, u);
+  for (const e of Array.isArray(events) ? events : [])
+    if (Array.isArray(e) && e[0] === 'spawn' && isObj(e[1]) && e[1].kind === 'device' && e[1].id != null)
+      map.set(e[1].id, e[1]);
   return map;
 }
 

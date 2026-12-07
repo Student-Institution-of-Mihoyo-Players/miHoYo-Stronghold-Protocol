@@ -23,34 +23,46 @@ describe('the shop bar folds on 准备就绪', { skip: !ENABLED && 'set SP_E2E=1
     const puppeteer = (await import('puppeteer-core')).default;
     srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
     base = `http://127.0.0.1:${srv.port}`;
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--force-device-scale-factor=1'] });
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: true,
+      args: ['--no-sandbox', '--force-device-scale-factor=1'],
+    });
   });
   after(async () => {
     await browser?.close();
     await srv?.close();
   });
 
-  const state = (page) => page.evaluate(() => ({
-    folded: !!document.querySelector('.shopbar-tab'),
-    cls: document.querySelector('.gm')?.classList.contains('is-collapsed') ?? null,
-    ready: document.querySelector('.readybtn')?.getAttribute('aria-pressed') === 'true',
-    label: document.querySelector('.readybtn__label')?.textContent ?? null,
-  }));
+  const state = (page) =>
+    page.evaluate(() => ({
+      folded: !!document.querySelector('.shopbar-tab'),
+      cls: document.querySelector('.gm')?.classList.contains('is-collapsed') ?? null,
+      ready: document.querySelector('.readybtn')?.getAttribute('aria-pressed') === 'true',
+      label: document.querySelector('.readybtn__label')?.textContent ?? null,
+    }));
   const press = (page, sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
   /** 准备就绪 with funds left asks first (gameLogic readyFundsPrompt): answer it; 取消准备 asks nothing. */
   const ready = async (page) => {
     await press(page, '.readybtn');
     await sleep(250);
-    await page.evaluate(() => [...document.querySelectorAll('.modal button')].find((b) => /准备就绪/.test(b.textContent))?.click());
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.modal button')].find((b) => /准备就绪/.test(b.textContent))?.click(),
+    );
   };
 
   test('ready folds the shop bar, cancelling unfolds it; the tab still unfolds it by hand', async () => {
     const page = await browser.newPage();
     await page.setViewport({ width: 1600, height: 900 });
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    await page.goto(`${base}/dev/game-mock.html?phase=PREP&render=fallback`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?phase=PREP&render=fallback`, {
+      waitUntil: 'networkidle0',
+      timeout: 60000,
+    });
     await page.waitForSelector('.readybtn', { timeout: 15000 });
     await sleep(500);
 
@@ -59,7 +71,11 @@ describe('the shop bar folds on 准备就绪', { skip: !ENABLED && 'set SP_E2E=1
     await ready(page);
     await page.waitForSelector('.shopbar-tab', { timeout: 5000 });
     s = await state(page);
-    assert.deepEqual([s.folded, s.cls, s.ready, s.label], [true, true, true, '取消准备'], '准备就绪 folded the shop bar');
+    assert.deepEqual(
+      [s.folded, s.cls, s.ready, s.label],
+      [true, true, true, '取消准备'],
+      '准备就绪 folded the shop bar',
+    );
 
     // the player unfolds by hand while ready: it stays as they left it
     await press(page, '.shopbar-tab__btn');
@@ -67,7 +83,7 @@ describe('the shop bar folds on 准备就绪', { skip: !ENABLED && 'set SP_E2E=1
     s = await state(page);
     assert.deepEqual([s.folded, s.ready], [false, true]);
 
-    await ready(page);                                        // 取消准备 with the bar already open: it stays open
+    await ready(page); // 取消准备 with the bar already open: it stays open
     await sleep(300);
     s = await state(page);
     assert.deepEqual([s.folded, s.ready], [false, false]);

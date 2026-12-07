@@ -43,7 +43,10 @@ const { data } = await import('../../public/js/data.js');
 
 /** Every vnode of a preact tree (htm output), depth first. */
 function* walk(v) {
-  if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
+  if (Array.isArray(v)) {
+    for (const x of v) yield* walk(x);
+    return;
+  }
   if (!v || typeof v !== 'object') return;
   yield v;
   yield* walk(v.props?.children);
@@ -56,11 +59,24 @@ await data.loadAll('items', 'effects', 'choices', 'assets', 'chess', 'bonds');
 // ---- 6: 机变 cards show their effect text ----------------------------------------------------------------------------
 
 describe('6: 机变 cards (道具补给 / 机密商店 / 悬赏 / 战术) show the effect text in the official layout', () => {
-  const players = [{ playerId: 'me', seat: 0, name: 'Me' }, { playerId: 'p2', seat: 1, name: 'P2' }];
+  const players = [
+    { playerId: 'me', seat: 0, name: 'Me' },
+    { playerId: 'p2', seat: 1, name: 'P2' },
+  ];
   // server-shaped public cards (server/match/choices.js itemCard → cardView): the plain `desc` of the item
   const shopItems = data.list('items').filter((i) => i.itemType === 'EQUIP' && !i.isGolden && !i.shopExcluded);
   const longest = [...shopItems].sort((a, b) => b.descRaw.length - a.descRaw.length).slice(0, 6);
-  const serverSp = (family, cards) => normalizeSp({ family, cards: cards.map((c, idx) => cardView({ ...c, idx })), order: ['me', 'p2'], turn: 'me', picks: { p2: 5 } }, players);
+  const serverSp = (family, cards) =>
+    normalizeSp(
+      {
+        family,
+        cards: cards.map((c, idx) => cardView({ ...c, idx })),
+        order: ['me', 'p2'],
+        turn: 'me',
+        picks: { p2: 5 },
+      },
+      players,
+    );
   const itemCards = longest.map((it) => ({ kind: 'item', id: it.id, name: it.name, desc: it.desc, tier: it.tier }));
 
   for (const family of ['supply', 'shop']) {
@@ -80,11 +96,27 @@ describe('6: 机变 cards (道具补给 / 机密商店 / 悬赏 / 战术) show t
     });
   }
 
-  test('bounty / tactic cards: the effect\'s rich text too (numbers and 下场作战 highlighted like the official cards)', () => {
+  test("bounty / tactic cards: the effect's rich text too (numbers and 下场作战 highlighted like the official cards)", () => {
     const ch = data.get('choices');
-    for (const [family, list] of [['bounty', ch.cards.bounty], ['tactic', ch.cards.tactic]]) {
+    for (const [family, list] of [
+      ['bounty', ch.cards.bounty],
+      ['tactic', ch.cards.tactic],
+    ]) {
       const src = list.slice(0, 6);
-      const sp = serverSp(family, src.map((c) => ({ kind: family, id: c.effectId, name: c.name, desc: c.desc, tier: c.tier ?? null, team: c.team, tacticKind: c.kind, enemyKey: c.enemyKey, coin: c.coin })));
+      const sp = serverSp(
+        family,
+        src.map((c) => ({
+          kind: family,
+          id: c.effectId,
+          name: c.name,
+          desc: c.desc,
+          tier: c.tier ?? null,
+          team: c.team,
+          tacticKind: c.kind,
+          enemyKey: c.enemyKey,
+          coin: c.coin,
+        })),
+      );
       sp.cards.forEach((card, i) => {
         const r = resolveSpCard(card, family);
         const eff = data.lookup('effects', src[i].effectId);
@@ -94,13 +126,17 @@ describe('6: 机变 cards (道具补给 / 机密商店 / 悬赏 / 战术) show t
     }
   });
 
-  test('cardText: the data\'s rich text only while it says what the server says; a server-side wording wins', () => {
+  test("cardText: the data's rich text only while it says what the server says; a server-side wording wins", () => {
     const rich = '为自身<@ba.vup>下场作战</>添加1只A，将其击倒者获得<@ba.vup>2</>资金';
     assert.equal(cardText({ desc: '为自身下场作战添加1只A，将其击倒者获得2资金' }, rich), rich);
     assert.equal(cardText({}, rich), rich, 'no server text (the mock harness): the data');
     const changed = '为自身之后2场作战添加1只A，将其击倒者获得2资金';
     assert.equal(cardText({ desc: changed }, rich), changed, 'a different server wording is shown as sent');
-    assert.equal(cardText({ descRaw: '<@ba.vup>x</>', desc: 'x' }, rich), '<@ba.vup>x</>', 'the card\'s own rich text first');
+    assert.equal(
+      cardText({ descRaw: '<@ba.vup>x</>', desc: 'x' }, rich),
+      '<@ba.vup>x</>',
+      "the card's own rich text first",
+    );
     assert.equal(cardText({ desc: 'plain' }, ''), 'plain');
   });
 
@@ -112,7 +148,10 @@ describe('6: 机变 cards (道具补给 / 机密商店 / 悬赏 / 战术) show t
       const head = kids.find((n) => hasClass(n, 'spcard__head'));
       assert.ok(head, 'a head row is a direct child of the card');
       const headNodes = [...walk(head)];
-      assert.ok(headNodes.some((n) => hasClass(n, 'spcard__icon')) && headNodes.some((n) => hasClass(n, 'spcard__name')), 'icon + name in the head');
+      assert.ok(
+        headNodes.some((n) => hasClass(n, 'spcard__icon')) && headNodes.some((n) => hasClass(n, 'spcard__name')),
+        'icon + name in the head',
+      );
       const desc = kids.find((n) => hasClass(n, 'spcard__desc'));
       assert.ok(desc, 'the description is a direct child of the card');
       assert.ok(kids.indexOf(desc) > kids.indexOf(head), 'under the head');
@@ -123,7 +162,7 @@ describe('6: 机变 cards (道具补给 / 机密商店 / 悬赏 / 战术) show t
     const taken = [...walk(v)].filter((n) => hasClass(n, 'spcard') && hasClass(n, 'is-taken'));
     assert.equal(taken.length, 1);
     const badge = [...walk(taken[0])].find((n) => hasClass(n, 'spcard__taker'));
-    assert.ok(badge, 'the taker\'s badge');
+    assert.ok(badge, "the taker's badge");
     assert.equal(children(badge).length, 1, 'avatar only');
     assert.equal(children(badge)[0].type?.name, 'PlayerAvatar');
     assert.equal(badge.props.title, 'P2 已选择');
@@ -142,7 +181,7 @@ describe('6: 机变 cards (道具补给 / 机密商店 / 悬赏 / 战术) show t
     assert.match(rule('.spcard__head'), /display: flex/);
     const desc = rule('.spcard__desc');
     assert.match(desc, /-webkit-line-clamp: \d/);
-    const size = (r) => Number(r.match(/font-size: (\.\d+)rem/)[1]);
+    const size = (r) => Number(r.match(/font-size: (0?\.\d+)rem/)[1]);
     assert.ok(size(desc) >= 0.19, `desktop description ${size(desc)}rem`);
     // short landscape phones (height < 10.8rem because the root size is clamped at 40 px)
     const phone = css.match(/@media \(max-height: 431\.98px\) \{([\s\S]*?)\n\}/);
@@ -151,11 +190,18 @@ describe('6: 机变 cards (道具补给 / 机密商店 / 悬赏 / 战术) show t
     assert.ok(pdesc && size(pdesc) >= 0.18, 'phones keep a readable description');
     assert.doesNotMatch(pdesc, /line-clamp/, 'phones show as many lines as 16:9 (信标 takes 7 below ≈ 740 px wide)');
     assert.ok(rule('.spcard__icon', phone[1]), 'phones use a smaller icon');
-    assert.match(rule('.spov__inner', phone[1]) || '', /top: \.\d+rem/, 'phones: a tighter header gives the grid more height');
+    assert.match(
+      rule('.spov__inner', phone[1]) || '',
+      /top: 0?\.\d+rem/,
+      'phones: a tighter header gives the grid more height',
+    );
     // a taken card's head keeps clear of the taker's badge (top-right corner), on phones too
-    assert.match(rule('.spcard.is-taken .spcard__head'), /padding-right: calc\(var\(--tk\) \+ var\(--tk-at\) - var\(--sp-px\)/);
-    assert.match(rule('.spcard__taker'), /right: var\(--tk-at\); top: var\(--tk-at\)/);
-    assert.match(rule('.spcard', phone[1]), /--sp-px: [^;]+; --tk: [^;]+; --tk-at:/);
+    assert.match(
+      rule('.spcard.is-taken .spcard__head'),
+      /padding-right: calc\(var\(--tk\) \+ var\(--tk-at\) - var\(--sp-px\)/,
+    );
+    assert.match(rule('.spcard__taker'), /right: var\(--tk-at\);\s*top: var\(--tk-at\)/);
+    assert.match(rule('.spcard', phone[1]), /--sp-px: [^;]+;\s*--tk: [^;]+;\s*--tk-at:/);
   });
 });
 
@@ -167,33 +213,64 @@ describe('10: a tap anywhere on the armed shop card buys (no inner target swallo
   const priv = { funds: 20, hand: [], board: [], temp: [], loadout: {} };
   const clickables = (v) => [...walk(v)].filter((n) => typeof n.props?.onClick === 'function');
 
-  for (const [kind, Card, slot] of [['operator', ChessCard, { kind: 'chess', id: chess.chessId, price: 3, basePrice: 3 }], ['item', ItemCard, { kind: 'item', id: item.id, price: 2, basePrice: 2 }]]) {
+  for (const [kind, Card, slot] of [
+    ['operator', ChessCard, { kind: 'chess', id: chess.chessId, price: 3, basePrice: 3 }],
+    ['item', ItemCard, { kind: 'item', id: item.id, price: 2, basePrice: 2 }],
+  ]) {
     test(`${kind} card: armed, the card is the only tap target in it (no ⓘ corner) and its tap confirms`, () => {
       const taps = [];
-      const v = Card({ slot, idx: 2, priv, armed: true, onTap: (i) => taps.push(['tap', i]), onBuy: (i) => taps.push(['buy', i]), onDetail: (id) => taps.push(['detail', id]) });
+      const v = Card({
+        slot,
+        idx: 2,
+        priv,
+        armed: true,
+        onTap: (i) => taps.push(['tap', i]),
+        onBuy: (i) => taps.push(['buy', i]),
+        onDetail: (id) => taps.push(['detail', id]),
+      });
       const nodes = [...walk(v)];
       assert.ok(!nodes.some((n) => hasClass(n, 'scard__detail')), 'no ⓘ corner on the card');
       const cl = clickables(v);
       assert.equal(cl.length, 1, 'one click handler: the card itself');
       assert.ok(hasClass(cl[0], 'scard') && hasClass(cl[0], 'is-armed'));
-      assert.ok(nodes.some((n) => n.type?.name === 'ArmedTag'), 'the 确认购买 strip');
+      assert.ok(
+        nodes.some((n) => n.type?.name === 'ArmedTag'),
+        'the 确认购买 strip',
+      );
       cl[0].props.onClick();
       assert.deepEqual(taps, [['tap', 2]], 'the second tap goes to the two-tap handler (ShopBar buys)');
     });
 
     test(`${kind} card: not armed, no inner target either; a card that cannot be bought now opens its detail`, () => {
       const taps = [];
-      const idle = Card({ slot, idx: 1, priv, onTap: (i) => taps.push(['tap', i]), onBuy: (i) => taps.push(['buy', i]), onDetail: (id) => taps.push(['detail', id]) });
+      const idle = Card({
+        slot,
+        idx: 1,
+        priv,
+        onTap: (i) => taps.push(['tap', i]),
+        onBuy: (i) => taps.push(['buy', i]),
+        onDetail: (id) => taps.push(['detail', id]),
+      });
       assert.equal(clickables(idle).length, 1);
       clickables(idle)[0].props.onClick();
       // not editable (ready / round start): no two-tap, a reason — the tap shows the detail (the ⓘ did before)
-      const locked = Card({ slot, idx: 1, priv, reason: '已准备就绪，取消准备后才能操作', onBuy: (i) => taps.push(['buy', i]), onDetail: (id) => taps.push(['detail', id]) });
+      const locked = Card({
+        slot,
+        idx: 1,
+        priv,
+        reason: '已准备就绪，取消准备后才能操作',
+        onBuy: (i) => taps.push(['buy', i]),
+        onDetail: (id) => taps.push(['detail', id]),
+      });
       const lockedNodes = [...walk(locked)];
       assert.ok(!lockedNodes.some((n) => hasClass(n, 'scard__detail')));
       const btn = lockedNodes.find((n) => hasClass(n, 'scard'));
       assert.notEqual(btn.props['aria-disabled'], 'true', 'its tap does something: not announced as disabled');
       btn.props.onClick();
-      assert.deepEqual(taps, [['tap', 1], ['detail', slot.id]]);
+      assert.deepEqual(taps, [
+        ['tap', 1],
+        ['detail', slot.id],
+      ]);
     });
   }
 
@@ -202,6 +279,9 @@ describe('10: a tap anywhere on the armed shop card buys (no inner target swallo
     assert.doesNotMatch(read('public/css/screens/game-shop.css'), /scard__detail/);
     assert.doesNotMatch(read('public/js/ui/shopBar.js'), /scard__detail/);
     // a locked bar's card opens its detail: a help cursor, not "not allowed"
-    assert.match(read('public/css/screens/game-shop.css'), /\.shopbar\.is-locked \.scard:not\(\.scard--sold\) \{ cursor: help; \}/);
+    assert.match(
+      read('public/css/screens/game-shop.css'),
+      /\.shopbar\.is-locked \.scard:not\(\.scard--sold\) \{\s*cursor: help;\s*\}/,
+    );
   });
 });

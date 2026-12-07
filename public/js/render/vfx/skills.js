@@ -235,8 +235,15 @@
 
 /** Torappu.Battle.AbilityStandard/Event (DESIGN §33.12): index.json's skill uses write the names, units' Emit rows the numbers. */
 export const ABILITY_EVENTS = Object.freeze({
-  ON_ATTACHED: 0, ON_DETACHED: 1, ON_CAST_START: 2, ON_CAST_END: 3, ON_SPELL_ON: 4, ON_SPELL_END: 5, ON_ATTACK_FINISH: 6,
-  ON_ATTACK_CHECK_POINT: 7, ON_OVERLOAD: 8,
+  ON_ATTACHED: 0,
+  ON_DETACHED: 1,
+  ON_CAST_START: 2,
+  ON_CAST_END: 3,
+  ON_SPELL_ON: 4,
+  ON_SPELL_END: 5,
+  ON_ATTACK_FINISH: 6,
+  ON_ATTACK_CHECK_POINT: 7,
+  ON_OVERLOAD: 8,
 });
 
 /** An ability event as its number (a name of ABILITY_EVENTS or a number); null when absent or unknown. */
@@ -249,17 +256,39 @@ export function eventNum(e) {
 const isAttack = (a) => typeof a === 'string' && /Attack|Heal/.test(a) && !/^Channeling/.test(a);
 const isChannel = (a) => typeof a === 'string' && /^Channeling/.test(a);
 /** Abilities whose cast lasts the skill (a held row lasts it too, unless it ends at ON_CAST_END). */
-const isLong = (a) => typeof a === 'string' && (/^(Active(OneOf)?BuffAbility|BuffDuring|Passive|ToggleablePassive)/.test(a) || /Aura/.test(a));
+const isLong = (a) =>
+  typeof a === 'string' &&
+  (/^(Active(OneOf)?BuffAbility|BuffDuring|Passive|ToggleablePassive)/.test(a) || /Aura/.test(a));
 
 /** Buff events of a template action (Torappu.Battle.Buff/Event names, as index.json writes them) by timing. */
-const START_EVENTS = new Set(['ON_BUFF_START', 'ON_BUFF_ENABLE', 'ON_BUFF_LATE_ENABLE', 'ON_SKILL_START', 'ON_TOGGLE_SKILL_START']);
+const START_EVENTS = new Set([
+  'ON_BUFF_START',
+  'ON_BUFF_ENABLE',
+  'ON_BUFF_LATE_ENABLE',
+  'ON_SKILL_START',
+  'ON_TOGGLE_SKILL_START',
+]);
 const END_EVENTS = new Set(['ON_BUFF_FINISH', 'ON_BUFF_DISABLE', 'ON_SKILL_FINISH']);
-const HIT_EVENTS = new Set(['ON_OUTPUT_DAMAGE', 'ON_AFTER_OUTPUT_DAMAGE', 'ON_ABILITY_CAST_ON_TARGET', 'ON_OUTPUT_ATK_OR_HEAL',
-  'ON_OUTPUT_ATK_OR_HEAL_EACH_SPELL', 'ON_AFTER_ATTACK', 'ON_AFTER_OUTPUT_HEAL', 'ON_AFTER_OUTPUT_ELEMENT_DAMAGE']);
-const CAST_EVENTS = new Set(['ON_ABILITY_START', 'ON_ABILITY_SPELL_ON', 'ON_BEFORE_ABILITY_SPELL_ON', 'ON_BEFORE_ATTACK']);
+const HIT_EVENTS = new Set([
+  'ON_OUTPUT_DAMAGE',
+  'ON_AFTER_OUTPUT_DAMAGE',
+  'ON_ABILITY_CAST_ON_TARGET',
+  'ON_OUTPUT_ATK_OR_HEAL',
+  'ON_OUTPUT_ATK_OR_HEAL_EACH_SPELL',
+  'ON_AFTER_ATTACK',
+  'ON_AFTER_OUTPUT_HEAL',
+  'ON_AFTER_OUTPUT_ELEMENT_DAMAGE',
+]);
+const CAST_EVENTS = new Set([
+  'ON_ABILITY_START',
+  'ON_ABILITY_SPELL_ON',
+  'ON_BEFORE_ABILITY_SPELL_ON',
+  'ON_BEFORE_ATTACK',
+]);
 
 /** Effect fields whose positions come from the game (unmapped). */
-const PATH_FIELD = /\.(_lineEffectKey|_startPointEffectKey|_waypointEffectKey|_endPointEffectKey|_edgeLineRendererEffectKey)$/;
+const PATH_FIELD =
+  /\.(_lineEffectKey|_startPointEffectKey|_waypointEffectKey|_endPointEffectKey|_edgeLineRendererEffectKey)$/;
 const TILE_FIELD = /\._tileEffectKey$/;
 const HOOK = '._hookEffectAfterFirstAttack';
 
@@ -273,7 +302,7 @@ export const UNMAPPED = Object.freeze({
   'hit-no-attack': "hits of a non-attack ability: no 'atk' event names its targets",
   'channel-hit': "a channel's damage ticks: the sim sends them without a source",
   path: 'a line / path effect: its points come from the game',
-  bound: 'created on the target of the ability: a kit fx binding places it there (FX_BINDINGS `at: \'target\'`)',
+  bound: "created on the target of the ability: a kit fx binding places it there (FX_BINDINGS `at: 'target'`)",
   tiles: 'tile effects on tiles the client is not told',
   other: 'the extractor could not place it in time',
 });
@@ -288,7 +317,8 @@ export const SIGNALS = Object.freeze({
   cast: "b.ev ['atk', ownerId, tgt, kind] while the skill is on",
   hit: "that attack's damage on its target (melee 'dmg' window / projectile arrival / 'heal')",
   trigger: "b.ev ['dmg', ownerId, …] while the skill is on",
-  targets: "the buffs of the skill's own attacks: that attack's 'atk' targets; the others none (the client is not told who carries them)",
+  targets:
+    "the buffs of the skill's own attacks: that attack's 'atk' targets; the others none (the client is not told who carries them)",
   charge: 'b.snap energy [[id, stored, cap]] (PR #636; char_469_indigo / the shared mystic store only)',
 });
 
@@ -384,35 +414,57 @@ export function resolveSkill(idx, { info = null, rec = null, unitKey = null, ski
   // Explicit mappings require an exact extracted key; art candidates retain their legacy suffix fallback.
   const requested = rec?.fx?.unit;
   const mappedUnit = typeof requested === 'string' && Object.hasOwn(idx?.units || {}, requested) ? requested : null;
-  const key = mappedUnit || idx?.pluginUnits?.[rec?.charId || info?.diy?.charId] || unitKey || unitKeyOf(idx, [info?.diy?.charId, info?.spine, rec?.charId, info?.defId]);
+  const key =
+    mappedUnit ||
+    idx?.pluginUnits?.[rec?.charId || info?.diy?.charId] ||
+    unitKey ||
+    unitKeyOf(idx, [info?.diy?.charId, info?.spine, rec?.charId, info?.defId]);
   const out = { unitKey: key, skillId: null, skill: null, via: null, reason: null };
-  if (!key) { out.reason = 'no-unit'; return out; }
+  if (!key) {
+    out.reason = 'no-unit';
+    return out;
+  }
   const unit = idx.units[key];
   const kind = unit.kind;
-  const index = Number.isInteger(skillIndex) ? skillIndex
-    : Number.isInteger(info?.diy?.skillIndex) ? info.diy.skillIndex : Number.isInteger(info?.skillIndex) ? info.skillIndex : undefined;
+  const index = Number.isInteger(skillIndex)
+    ? skillIndex
+    : Number.isInteger(info?.diy?.skillIndex)
+      ? info.diy.skillIndex
+      : Number.isInteger(info?.skillIndex)
+        ? info.skillIndex
+        : undefined;
   const find = (id) => (isObj(unit.skills) && unit.skills[id]) || (isObj(idx.skills) && idx.skills[id]) || null;
   const srec = skillRecordOf(rec, index);
   const mapping = mappedUnit === key ? rec?.fx?.skills : null;
   // [ASSUMED] An explicit slot wins over an id; a missing mapping falls through to the old resolver.
   const mapped = mapping?.[String(index ?? srec?.index)] ?? mapping?.[srec?.skillId] ?? mapping?.[srec?.prefabId];
-  if (typeof mapped === 'string' && find(mapped)) return { ...out, skillId: mapped, skill: find(mapped), via: 'plugin' };
+  if (typeof mapped === 'string' && find(mapped))
+    return { ...out, skillId: mapped, skill: find(mapped), via: 'plugin' };
   const ns = key.startsWith('plugin:') ? key.slice(0, key.lastIndexOf(':') + 1) : '';
-  for (const id of skillIdsOf(srec).flatMap(id => ns ? [ns + id, id] : [id])) {
+  for (const id of skillIdsOf(srec).flatMap((id) => (ns ? [ns + id, id] : [id]))) {
     const s = find(id);
     if (s) return { ...out, skillId: id, skill: s, via: 'record' };
   }
   const m = /^char_\d+_(.+)$/.exec(key);
-  if (!srec && m && Number.isInteger(index)) {   // the naming only stands in for a missing record (it could name another skill)
+  if (!srec && m && Number.isInteger(index)) {
+    // the naming only stands in for a missing record (it could name another skill)
     const id = `skchr_${m[1]}_${index + 1}`;
     const s = find(id);
     if (s) return { ...out, skillId: id, skill: s, via: 'name' };
   }
   // a summon without a record of its skill (index v2 has the summons' skills): the only one its unit has [ASSUMED]
   const own = isObj(unit.skills) ? Object.keys(unit.skills) : [];
-  if (!srec && kind === 'token' && own.length === 1) return { ...out, skillId: own[0], skill: unit.skills[own[0]], via: 'only' };
+  if (!srec && kind === 'token' && own.length === 1)
+    return { ...out, skillId: own[0], skill: unit.skills[own[0]], via: 'only' };
   out.skillId = skillIdsOf(srec)[0] || null;
-  out.reason = kind === 'enemy' || info?.side === 'enemy' ? 'enemy-skill' : kind === 'token' ? 'token-skill' : srec ? 'not-in-index' : 'no-skill';
+  out.reason =
+    kind === 'enemy' || info?.side === 'enemy'
+      ? 'enemy-skill'
+      : kind === 'token'
+        ? 'token-skill'
+        : srec
+          ? 'not-in-index'
+          : 'no-skill';
   return out;
 }
 
@@ -426,7 +478,8 @@ export function resolveSkill(idx, { info = null, rec = null, unitKey = null, ski
 export function hitGroups(rows) {
   if (rows.some((r) => Number.isInteger(r.group))) {
     let n = 0;
-    for (const r of rows) n = Math.max(n, Number.isInteger(r.groups) ? r.groups : 0, Number.isInteger(r.group) ? r.group + 1 : 0);
+    for (const r of rows)
+      n = Math.max(n, Number.isInteger(r.groups) ? r.groups : 0, Number.isInteger(r.group) ? r.group + 1 : 0);
     const groups = Array.from({ length: n }, () => []);
     for (const r of rows) if (Number.isInteger(r.group) && r.group >= 0) groups[r.group].push(r);
     return groups;
@@ -447,16 +500,53 @@ export function hitGroups(rows) {
  */
 export function hitOptsOf(rows) {
   const f = (k) => rows.some((r) => r[k] === 1 || r[k] === true);
-  return { indexed: rows.some((r) => Number.isInteger(r.group)), loop: f('useLoopHitEffect'), random: f('useRandomHitEffect'), once: f('oncePerTarget') };
+  return {
+    indexed: rows.some((r) => Number.isInteger(r.group)),
+    loop: f('useLoopHitEffect'),
+    random: f('useRandomHitEffect'),
+    once: f('oncePerTarget'),
+  };
 }
 
 /** SpawnLocation names (ParticleEffect._spawnLocation, DESIGN §33.11 metadata). */
-export const SPAWN_LOCATIONS = Object.freeze(['NONE', 'FOOT_POINT', 'HIT_POINT', 'MUZZLE_POINT', 'HEAD_POINT', 'GROUND_CENTER',
-  'MUZZLE_POINT_WITHOUT_ROTATION', 'GROUND_CENTER_WITH_ZERO_HEIGHT', 'MP_SPECIAL_0', 'MP_SPECIAL_1', 'MP_SPECIAL_2', 'MP_SPECIAL_3',
-  'CAMERA', 'MP_SPECIAL_4', 'MP_SPECIAL_5', 'MP_SPECIAL_6', 'MP_SPECIAL_7', 'TILE_CENTER', 'MP_SPECIAL_8', 'MP_SPECIAL_9',
-  'MP_SPECIAL_10', 'MP_SPECIAL_11', 'MP_SPECIAL_12', 'MP_SPECIAL_13', 'MP_SPECIAL_14', 'MP_SPECIAL_15', 'GROUND_CENTER_WITH_TILE_HEIGHT',
-  'MP_SPECIAL_16', 'MP_SPECIAL_17', 'MP_SPECIAL_18', 'MP_SPECIAL_19', 'MP_SPECIAL_20', 'MP_SPECIAL_21', 'MP_SPECIAL_22',
-  'MP_SPECIAL_23', 'GROUND_CENTER_WITH_HIGHLAND_HEIGHT']);
+export const SPAWN_LOCATIONS = Object.freeze([
+  'NONE',
+  'FOOT_POINT',
+  'HIT_POINT',
+  'MUZZLE_POINT',
+  'HEAD_POINT',
+  'GROUND_CENTER',
+  'MUZZLE_POINT_WITHOUT_ROTATION',
+  'GROUND_CENTER_WITH_ZERO_HEIGHT',
+  'MP_SPECIAL_0',
+  'MP_SPECIAL_1',
+  'MP_SPECIAL_2',
+  'MP_SPECIAL_3',
+  'CAMERA',
+  'MP_SPECIAL_4',
+  'MP_SPECIAL_5',
+  'MP_SPECIAL_6',
+  'MP_SPECIAL_7',
+  'TILE_CENTER',
+  'MP_SPECIAL_8',
+  'MP_SPECIAL_9',
+  'MP_SPECIAL_10',
+  'MP_SPECIAL_11',
+  'MP_SPECIAL_12',
+  'MP_SPECIAL_13',
+  'MP_SPECIAL_14',
+  'MP_SPECIAL_15',
+  'GROUND_CENTER_WITH_TILE_HEIGHT',
+  'MP_SPECIAL_16',
+  'MP_SPECIAL_17',
+  'MP_SPECIAL_18',
+  'MP_SPECIAL_19',
+  'MP_SPECIAL_20',
+  'MP_SPECIAL_21',
+  'MP_SPECIAL_22',
+  'MP_SPECIAL_23',
+  'GROUND_CENTER_WITH_HIGHLAND_HEIGHT',
+]);
 
 /** A FollowMountPoint MountPointType's name (DESIGN §33.11 metadata: 0 FOOT, 1 HIT, 2 MUZZLE, 3 HEAD, 4 UI, 5 SPECIAL_0 …). */
 export function mountPointName(t) {
@@ -474,7 +564,9 @@ export function mountPointName(t) {
 export function anchorOf(desc) {
   const d = isObj(desc?.desc) ? desc.desc : desc;
   if (!isObj(d) || !Array.isArray(d.nodes)) return null;
-  let pe = null, follow = null, projectile = false;
+  let pe = null,
+    follow = null,
+    projectile = false;
   for (const n of d.nodes) {
     for (const b of Array.isArray(n?.behaviours) ? n.behaviours : []) {
       if (!b || b.enabled === false) continue;
@@ -485,8 +577,11 @@ export function anchorOf(desc) {
   }
   const spawn = Number.isInteger(pe?._spawnLocation) ? pe._spawnLocation : null;
   return {
-    spawn, point: spawn != null ? SPAWN_LOCATIONS[spawn] || null : null, follow: mountPointName(follow),
-    loop: pe ? !!pe._isLoop : (typeof d.stats?.looping === 'boolean' ? d.stats.looping : null), projectile,
+    spawn,
+    point: spawn != null ? SPAWN_LOCATIONS[spawn] || null : null,
+    follow: mountPointName(follow),
+    loop: pe ? !!pe._isLoop : typeof d.stats?.looping === 'boolean' ? d.stats.looping : null,
+    projectile,
   };
 }
 
@@ -504,9 +599,25 @@ function kindOf(srec, rootClass = null) {
 
 /** An empty plan (the shape skillPlan returns; render/vfx/talents.js fills one per talent node with planUses). */
 export const emptyPlan = (unitKey, skillId) => ({
-  unitKey, skillId, mode: null, modeName: null, kind: null, rootClass: null, projectiles: [],
-  start: [], loop: [], end: [], ready: [], range: [], attacks: [], each: { cast: [], hit: [[]] }, trigger: [], targets: [],
-  pulse: [], unmapped: [], cond: [],
+  unitKey,
+  skillId,
+  mode: null,
+  modeName: null,
+  kind: null,
+  rootClass: null,
+  projectiles: [],
+  start: [],
+  loop: [],
+  end: [],
+  ready: [],
+  range: [],
+  attacks: [],
+  each: { cast: [], hit: [[]] },
+  trigger: [],
+  targets: [],
+  pulse: [],
+  unmapped: [],
+  cond: [],
 });
 
 /**
@@ -519,17 +630,27 @@ export const emptyPlan = (unitKey, skillId) => ({
  */
 export const COND_BUFFS = Object.freeze({
   'billro_s_1[eff_cond]': Object.freeze({
-    charged: ['billro_skill_01_buff_02', 'billro_skill_01_buff_01_02'], on: ['billro_skill_01_buff_01_02'],
-    full: ['billro_skill_01_buff_02', 'billro_skill_01_buff_01_02'], ready: ['billro_skill_01_buff_01'],
+    charged: ['billro_skill_01_buff_02', 'billro_skill_01_buff_01_02'],
+    on: ['billro_skill_01_buff_01_02'],
+    full: ['billro_skill_01_buff_02', 'billro_skill_01_buff_01_02'],
+    ready: ['billro_skill_01_buff_01'],
   }),
   'billro_s_2[eff_cond]': Object.freeze({
-    charged: ['billro_skill_02_buff_02', 'billro_skill_02_buff_01_02'], on: ['billro_skill_02_buff_01_02'],
-    full: ['billro_skill_02_buff_02', 'billro_skill_02_buff_01_02'], ready: ['billro_skill_02_buff_01'],
+    charged: ['billro_skill_02_buff_02', 'billro_skill_02_buff_01_02'],
+    on: ['billro_skill_02_buff_01_02'],
+    full: ['billro_skill_02_buff_02', 'billro_skill_02_buff_01_02'],
+    ready: ['billro_skill_02_buff_01'],
   }),
   'billro_s_3[eff_cond]': Object.freeze({
-    charged: ['billro_skill_03_buff_01_02', 'billro_skill_03_buff_01_01_02', 'billro_skill_03_buff_02_02', 'billro_skill_03_buff_02_01'],
+    charged: [
+      'billro_skill_03_buff_01_02',
+      'billro_skill_03_buff_01_01_02',
+      'billro_skill_03_buff_02_02',
+      'billro_skill_03_buff_02_01',
+    ],
     on: ['billro_skill_03_buff_02_01', 'billro_skill_03_buff_01_01_02'],
-    full: ['billro_skill_03_buff_01_02', 'billro_skill_03_buff_01_01_02'], ready: ['billro_skill_03_buff_01_01'],
+    full: ['billro_skill_03_buff_01_02', 'billro_skill_03_buff_01_01_02'],
+    ready: ['billro_skill_03_buff_01_01'],
   }),
 });
 
@@ -565,8 +686,17 @@ export function dirFamilies(uses) {
   if (!Array.isArray(uses) || uses.length < 2) return uses || [];
   const groups = new Map();
   uses.forEach((u, i) => {
-    if (!isObj(u) || u.ability || !Array.isArray(u.keys) || u.keys.length !== 1 || (Array.isArray(u.slots) && u.slots.some(Boolean))) return;
-    const g = [u.from, u.event, u.action, u.buff, u.node, u.on, u.role, u.mode].map((x) => (x == null ? '' : String(x))).join('|');
+    if (
+      !isObj(u) ||
+      u.ability ||
+      !Array.isArray(u.keys) ||
+      u.keys.length !== 1 ||
+      (Array.isArray(u.slots) && u.slots.some(Boolean))
+    )
+      return;
+    const g = [u.from, u.event, u.action, u.buff, u.node, u.on, u.role, u.mode]
+      .map((x) => (x == null ? '' : String(x)))
+      .join('|');
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(i);
   });
@@ -574,7 +704,7 @@ export function dirFamilies(uses) {
   const drop = new Set();
   for (const list of groups.values()) {
     if (list.length < 2) continue;
-    const fams = new Map();   // base → { dir → use index }
+    const fams = new Map(); // base → { dir → use index }
     for (const i of list) {
       const k = lc(uses[i].keys[0]);
       const m = k ? DIR_SUFFIX.exec(k) : null;
@@ -614,7 +744,8 @@ const END_ATTACK = /^(?:Final|End)(?:[A-Z_]\w*)?$/;
 function tagCasts(plan, skill) {
   const once = plan.kind != null && plan.kind !== 'instant' && /Sequence/.test(String(skill?.rootAbility || ''));
   for (const a of plan.attacks) {
-    if (END_ATTACK.test(String(a.node || '')) || (a.cast.length && a.cast.every((e) => e.role === 'end'))) a.when = 'end';
+    if (END_ATTACK.test(String(a.node || '')) || (a.cast.length && a.cast.every((e) => e.role === 'end')))
+      a.when = 'end';
     else if (once) a.when = 'start';
   }
 }
@@ -654,26 +785,46 @@ export function skillPlan(idx, unitKey, skillId, opts = {}) {
   const shared = isObj(idx?.skills) ? idx.skills[id] : null;
   if (shared && shared !== skill && uses.length && uses.every((u) => isObj(u) && u.node && lc(u.node) !== id)) {
     const have = new Set(uses.flatMap((u) => (Array.isArray(u.keys) ? u.keys.map(lc) : [])));
-    const extra = (Array.isArray(shared.uses) ? shared.uses : []).filter((u) => isObj(u) && Array.isArray(u.keys) && u.keys.some((k) => !have.has(lc(k))));
+    const extra = (Array.isArray(shared.uses) ? shared.uses : []).filter(
+      (u) => isObj(u) && Array.isArray(u.keys) && u.keys.some((k) => !have.has(lc(k))),
+    );
     if (extra.length) uses = [...uses, ...extra];
   }
   if (id === 'skchr_yu_3') {
     // Official ProjectileProbElimateBehaviour places annex_01 at the removed bullet, never on Yu's attacks.
     // GlobalAuraAbility's annex_02 requires the ally buff's ON_TAKE_DAMAGE trigger; no matching sim event exists.
     uses = uses.filter((u) => !(u.keys || []).some((k) => /^yu_skill3_annex_0[12]$/i.test(k)));
-    plan.unmapped.push({ key: 'yu_skill3_annex_01', role: 'hit', reason: 'bound', from: 'ProjectileProbElimateBehaviour._effectOnEliminatePos' });
-    plan.unmapped.push({ key: 'yu_skill3_annex_02', role: 'trigger', reason: 'conditional', from: 'GlobalAuraAbility._buffs' });
+    plan.unmapped.push({
+      key: 'yu_skill3_annex_01',
+      role: 'hit',
+      reason: 'bound',
+      from: 'ProjectileProbElimateBehaviour._effectOnEliminatePos',
+    });
+    plan.unmapped.push({
+      key: 'yu_skill3_annex_02',
+      role: 'trigger',
+      reason: 'conditional',
+      from: 'GlobalAuraAbility._buffs',
+    });
   }
   planUses(idx, plan, [...uses, ...attach], { ...opts, abilities: skill.abilities });
   // EmptyEffect has no particles/loop flag, but FinishEffectViaOwnerBuff holds this controller for yu_s_3[effect].
-  if (id === 'skchr_yu_3') for (const role of ['start', 'loop', 'range']) for (const e of plan[role]) {
-    if (e.key === 'yu_skill3_range_01_source') { e.hold = 'skill'; e.loop = true; }
-  }
+  if (id === 'skchr_yu_3')
+    for (const role of ['start', 'loop', 'range'])
+      for (const e of plan[role]) {
+        if (e.key === 'yu_skill3_range_01_source') {
+          e.hold = 'skill';
+          e.loop = true;
+        }
+      }
   // a key a kit fx binding plays on the unit that fx names is no row on the owner (FX_BINDINGS `at: 'target'`)
   const bound = targetBound(id);
   if (bound.size) {
     for (const role of ['start', 'loop', 'range', 'end']) {
-      plan[role] = plan[role].filter((e) => !bound.has(e.key) || (plan.unmapped.push({ key: e.key, role: e.role, reason: 'bound', from: e.from }), false));
+      plan[role] = plan[role].filter(
+        (e) =>
+          !bound.has(e.key) || (plan.unmapped.push({ key: e.key, role: e.role, reason: 'bound', from: e.from }), false),
+      );
     }
   }
   if (isObj(opts.rec)) tagCasts(plan, skill);
@@ -693,18 +844,33 @@ export function attachUses(mode) {
     for (const r of Array.isArray(a.attach) ? a.attach : []) {
       if (!isObj(r) || r.onlyAttachOnDummy === 1 || r.onlyAttachOnDummy === true) continue;
       const keys = (Array.isArray(r.effects) ? r.effects : []).map(lc).filter(Boolean).slice(0, 1);
-      for (const k of keys) out.push({ role: /_range/.test(k) ? 'range' : 'loop', keys: [k], from: 'Attack.attach', node: a.node ?? null });
+      for (const k of keys)
+        out.push({ role: /_range/.test(k) ? 'range' : 'loop', keys: [k], from: 'Attack.attach', node: a.node ?? null });
     }
     for (const sub of Array.isArray(a.abilities) ? a.abilities : []) walk(sub, depth + 1);
   };
-  if (isObj(mode)) { walk(mode.attack); if (mode.combat !== mode.attack) walk(mode.combat); }
+  if (isObj(mode)) {
+    walk(mode.attack);
+    if (mode.combat !== mode.attack) walk(mode.combat);
+  }
   return out;
 }
 
 /** A MountPointType number of its name (mountPointName's inverse: 'MUZZLE' → 2, 'SPECIAL_6' → 12), or null. */
 export function mountPointType(name) {
   if (typeof name !== 'string' || !name) return null;
-  const fixed = { FOOT: 0, HIT: 1, MUZZLE: 2, HEAD: 3, UI: 4, SPECIAL_0: 5, SPECIAL_1: 6, GROUND: 7, SPECIAL_2: 8, SPECIAL_3: 9 };
+  const fixed = {
+    FOOT: 0,
+    HIT: 1,
+    MUZZLE: 2,
+    HEAD: 3,
+    UI: 4,
+    SPECIAL_0: 5,
+    SPECIAL_1: 6,
+    GROUND: 7,
+    SPECIAL_2: 8,
+    SPECIAL_3: 9,
+  };
   if (Object.hasOwn(fixed, name)) return fixed[name];
   const m = /^SPECIAL_(\d+)$/.exec(name);
   return m && Number(m[1]) >= 4 && Number(m[1]) <= 23 ? Number(m[1]) + 6 : null;
@@ -718,17 +884,29 @@ export function mountPointType(name) {
  */
 export function shotOf(ab, projs = {}) {
   if (!isObj(ab)) return null;
-  const keyOk = (k) => { const kk = lc(k); return kk && projs[kk] ? kk : null; };
+  const keyOk = (k) => {
+    const kk = lc(k);
+    return kk && projs[kk] ? kk : null;
+  };
   const mount = mountPointType(ab.mount);
-  const group = isObj(ab.mountGroup) && Array.isArray(ab.mountGroup.mounts) ? ab.mountGroup.mounts.map(mountPointType).filter((x) => x != null) : [];
+  const group =
+    isObj(ab.mountGroup) && Array.isArray(ab.mountGroup.mounts)
+      ? ab.mountGroup.mounts.map(mountPointType).filter((x) => x != null)
+      : [];
   const times = Number.isInteger(ab.additionalTimes) && ab.additionalTimes > 0 ? Math.min(12, ab.additionalTimes) : 0;
-  const extra = Array.isArray(ab.additionalProjectiles) ? ab.additionalProjectiles : Array.isArray(ab.additionalProjectile) ? ab.additionalProjectile
-    : ab.additionalProjectile != null ? [ab.additionalProjectile] : [];
+  const extra = Array.isArray(ab.additionalProjectiles)
+    ? ab.additionalProjectiles
+    : Array.isArray(ab.additionalProjectile)
+      ? ab.additionalProjectile
+      : ab.additionalProjectile != null
+        ? [ab.additionalProjectile]
+        : [];
   const additional = extra.map(keyOk);
   const shot = {
     mount: mount != null && mount !== 2 ? mount : null,
     mountGroup: group.length ? { random: ab.mountGroup.loop === 'RANDOM', mounts: group } : null,
-    times, delta: Number(ab.triggerDelta) > 0 ? Math.min(2, Number(ab.triggerDelta)) : 0,
+    times,
+    delta: Number(ab.triggerDelta) > 0 ? Math.min(2, Number(ab.triggerDelta)) : 0,
     // the key of follow-up shot i (1-based): its own, the one key given for all, else the attack's projectile (null)
     additional: additional.length > 1 ? additional : additional.length === 1 ? Array(times).fill(additional[0]) : [],
   };
@@ -745,18 +923,33 @@ export function shotOf(ab, projs = {}) {
 export function planUses(idx, plan, uses, opts = {}) {
   const prefabs = isObj(idx?.prefabs) ? idx.prefabs : {};
   const projs = isObj(idx?.projectiles) ? idx.projectiles : {};
-  const attacks = new Map();   // node|ability → { node, ability, cast, range, aim, all (every hit), grouped (_hitGroups), projectile }
+  const attacks = new Map(); // node|ability → { node, ability, cast, range, aim, all (every hit), grouped (_hitGroups), projectile }
   const attackOf = (u) => {
     const k = `${u.node ?? ''}|${u.ability}`;
     let a = attacks.get(k);
-    if (!a) { a = { node: u.node ?? null, ability: u.ability, cast: [], range: [], aim: [], all: [], grouped: [], projectile: null, shot: null }; attacks.set(k, a); }
+    if (!a) {
+      a = {
+        node: u.node ?? null,
+        ability: u.ability,
+        cast: [],
+        range: [],
+        aim: [],
+        all: [],
+        grouped: [],
+        projectile: null,
+        shot: null,
+      };
+      attacks.set(k, a);
+    }
     // index v3: an emitter use of a projectile-firing ability names that ability's projectile
     const pk = lc(u.projectileKey);
     if (!a.projectile && pk && projs[pk]) a.projectile = pk;
     return a;
   };
   const eachHit = [];
-  const miss = (key, role, reason, u) => { plan.unmapped.push({ key, role, reason, from: u.from }); };
+  const miss = (key, role, reason, u) => {
+    plan.unmapped.push({ key, role, reason, from: u.from });
+  };
 
   // an enemy skill held in several modes (index v2): its copies' uses name their `mode` — the plan of `opts.mode`
   // (default 'Default') keeps that copy's and the uses without one
@@ -775,7 +968,10 @@ export function planUses(idx, plan, uses, opts = {}) {
     for (const key0 of directional ? u.keys.slice(0, 1) : u.keys) {
       const key = lc(key0);
       if (!key) continue;
-      if (!prefabs[key]) { miss(key, role, 'no-prefab', u); continue; }
+      if (!prefabs[key]) {
+        miss(key, role, 'no-prefab', u);
+        continue;
+      }
       const e = entryOf(key, role, u, prefabs, opts.describe);
       if (hook) e.afterFirst = true;
       if (hooked) e.firstOnly = true;
@@ -785,7 +981,13 @@ export function planUses(idx, plan, uses, opts = {}) {
         // a facing family's other variants are unmapped with it (dirFamilies)
         if (u.dirBy === 'name') for (const s of new Set(e.slots || [])) if (s && s !== key) miss(s, role, placed, u);
         // a tick of the owner's buff plays on the owner, the others on what they hit
-        if (PULSE.has(placed)) plan.pulse.push({ ...e, at: placed === 'tick' && e.on !== 'targets' ? 'owner' : 'target', hold: oneShotHold(e), reason: placed });
+        if (PULSE.has(placed))
+          plan.pulse.push({
+            ...e,
+            at: placed === 'tick' && e.on !== 'targets' ? 'owner' : 'target',
+            hold: oneShotHold(e),
+            reason: placed,
+          });
       }
     }
   }
@@ -798,7 +1000,17 @@ export function planUses(idx, plan, uses, opts = {}) {
     let a = attacks.get(k);
     if (!a) {
       if (!(pk && projs[pk])) continue;
-      a = { node: ab.node ?? null, ability: ab.class, cast: [], range: [], aim: [], all: [], grouped: [], projectile: null, shot: null };
+      a = {
+        node: ab.node ?? null,
+        ability: ab.class,
+        cast: [],
+        range: [],
+        aim: [],
+        all: [],
+        grouped: [],
+        projectile: null,
+        shot: null,
+      };
       attacks.set(k, a);
     }
     if (!a.projectile && pk && projs[pk]) a.projectile = pk;
@@ -809,12 +1021,20 @@ export function planUses(idx, plan, uses, opts = {}) {
     const hitOpts = hitOptsOf(a.grouped);
     // a MultiHit emitter's own `_hitEffects` give way to its groups unless it keeps them (`keepBaseHitEffect`)
     const keep = a.grouped.some((e) => e.keepBaseHitEffect === 1 || e.keepBaseHitEffect === true);
-    const all = groups.length && !keep ? a.all.filter((e) => e.from !== 'MultiHitUberEffectEmitter._hitEffects') : a.all;
+    const all =
+      groups.length && !keep ? a.all.filter((e) => e.from !== 'MultiHitUberEffectEmitter._hitEffects') : a.all;
     const hit = groups.length ? groups.map((g) => [...g, ...all]) : [all];
     // the client's own groups keep their empty ones (that hit plays nothing); v1's rebuilt groups drop them
     plan.attacks.push({
-      node: a.node, ability: a.ability, cast: a.cast, range: a.range, aim: a.aim, hit: hitOpts.indexed ? hit : hit.filter((g) => g.length), hitOpts,
-      projectile: a.projectile, shot: a.shot,
+      node: a.node,
+      ability: a.ability,
+      cast: a.cast,
+      range: a.range,
+      aim: a.aim,
+      hit: hitOpts.indexed ? hit : hit.filter((g) => g.length),
+      hitOpts,
+      projectile: a.projectile,
+      shot: a.shot,
     });
   }
   plan.each.hit = [eachHit];
@@ -826,8 +1046,28 @@ function entryOf(key, role, u, prefabs, describe) {
   const e = { key, role, at: 'owner', loop: !!prefabs[key].looping, hold: null, from: u.from };
   // (v2: a group list's `group` / `groups`, a replace group's `anim`, the MultiHit choice flags, an enemy copy's `mode`)
   // (v3: a buff use's `life`, an emitter use's `projectileKey`)
-  for (const f of ['node', 'ability', 'list', 'startEvent', 'endEvent', 'directionType', 'event', 'action', 'buff', 'on',
-    'group', 'groups', 'anim', 'useLoopHitEffect', 'useRandomHitEffect', 'keepBaseHitEffect', 'oncePerTarget', 'mode', 'life', 'projectileKey']) {
+  for (const f of [
+    'node',
+    'ability',
+    'list',
+    'startEvent',
+    'endEvent',
+    'directionType',
+    'event',
+    'action',
+    'buff',
+    'on',
+    'group',
+    'groups',
+    'anim',
+    'useLoopHitEffect',
+    'useRandomHitEffect',
+    'keepBaseHitEffect',
+    'oncePerTarget',
+    'mode',
+    'life',
+    'projectileKey',
+  ]) {
     if (u[f] != null) e[f] = u[f];
   }
   // where it sits on its owner: index v2's prefab summary (`spawn` / `follow`), without loading the descriptor
@@ -835,13 +1075,20 @@ function entryOf(key, role, u, prefabs, describe) {
   if (Number.isInteger(sum.spawn)) e.point = SPAWN_LOCATIONS[sum.spawn] || null;
   if (Number.isInteger(sum.follow)) e.follow = mountPointName(sum.follow);
   // a slot without an extracted prefab plays nothing (null)
-  if (Array.isArray(u.slots) && u.slots.length) e.slots = u.slots.map((x) => { const k = lc(x); return k && prefabs[k] ? k : null; });
+  if (Array.isArray(u.slots) && u.slots.length)
+    e.slots = u.slots.map((x) => {
+      const k = lc(x);
+      return k && prefabs[k] ? k : null;
+    });
   if (u.by === 'name') e.byName = true;
   // the start effect a skill that appears with its unit gives the unit's deploy (Character.GetStartEffect)
   if (/AppearSkill\._overrideStartEffect$/.test(String(u.from || ''))) e.birth = true;
   if (typeof describe === 'function') {
     const a = anchorOf(describe(key));
-    if (a) { e.point = a.point; e.follow = a.follow; }
+    if (a) {
+      e.point = a.point;
+      e.follow = a.follow;
+    }
   }
   return e;
 }
@@ -858,7 +1105,11 @@ function place(plan, e, u, { attackOf, eachHit }) {
   if (role === 'other') return 'other';
   if (PATH_FIELD.test(u.from)) return 'path';
   if (TILE_FIELD.test(u.from)) return 'tiles';
-  if (role === 'ready') { e.hold = 'ready'; plan.ready.push(e); return null; }
+  if (role === 'ready') {
+    e.hold = 'ready';
+    plan.ready.push(e);
+    return null;
+  }
   // emitter rows: relative to the cast of the ability they serve
   if (u.ability) {
     const held = u.oneshot === false || role === 'loop';
@@ -867,7 +1118,8 @@ function place(plan, e, u, { attackOf, eachHit }) {
       if (role === 'hit') {
         e.at = 'target';
         e.hold = held ? 'cast' : oneShotHold(e);
-        if (u.list === 'castTarget' || u.list === 'inputTarget') a.aim.push(e);   // on the targets at the cast, once
+        if (u.list === 'castTarget' || u.list === 'inputTarget')
+          a.aim.push(e); // on the targets at the cast, once
         else if (/_hitGroups$/.test(u.from)) a.grouped.push(e);
         else a.all.push(e);
         return null;
@@ -884,10 +1136,26 @@ function place(plan, e, u, { attackOf, eachHit }) {
       plan.range.push(e);
       return null;
     }
-    if (role === 'end') { e.hold = oneShotHold(e); plan.end.push(e); return null; }
-    if (held && skillLong) { e.hold = 'skill'; plan.loop.push(e); return null; }
-    if (role === 'loop' || role === 'start') { e.hold = held ? 'cast' : oneShotHold(e); plan.start.push(e); return null; }
-    if (role === 'cast') { e.hold = oneShotHold(e); plan.each.cast.push(e); return null; }
+    if (role === 'end') {
+      e.hold = oneShotHold(e);
+      plan.end.push(e);
+      return null;
+    }
+    if (held && skillLong) {
+      e.hold = 'skill';
+      plan.loop.push(e);
+      return null;
+    }
+    if (role === 'loop' || role === 'start') {
+      e.hold = held ? 'cast' : oneShotHold(e);
+      plan.start.push(e);
+      return null;
+    }
+    if (role === 'cast') {
+      e.hold = oneShotHold(e);
+      plan.each.cast.push(e);
+      return null;
+    }
     return 'other';
   }
   // buffs, buff template actions, effect fields
@@ -897,7 +1165,12 @@ function place(plan, e, u, { attackOf, eachHit }) {
   if (ev && !START_EVENTS.has(ev)) {
     if (END_EVENTS.has(ev)) {
       if (role === 'loop') return 'after-end';
-      if (onTargets) { e.at = 'targets'; e.hold = oneShotHold(e); plan.targets.push(e); return null; }
+      if (onTargets) {
+        e.at = 'targets';
+        e.hold = oneShotHold(e);
+        plan.targets.push(e);
+        return null;
+      }
       e.hold = oneShotHold(e);
       plan.end.push(e);
       return null;
@@ -908,12 +1181,25 @@ function place(plan, e, u, { attackOf, eachHit }) {
       plan.trigger.push(e);
       return null;
     }
-    if (HIT_EVENTS.has(ev) && role === 'hit') { e.at = 'target'; e.hold = oneShotHold(e); eachHit.push(e); return null; }
-    if (CAST_EVENTS.has(ev) && role !== 'loop') { e.hold = oneShotHold(e); plan.each.cast.push(e); return null; }
+    if (HIT_EVENTS.has(ev) && role === 'hit') {
+      e.at = 'target';
+      e.hold = oneShotHold(e);
+      eachHit.push(e);
+      return null;
+    }
+    if (CAST_EVENTS.has(ev) && role !== 'loop') {
+      e.hold = oneShotHold(e);
+      plan.each.cast.push(e);
+      return null;
+    }
     // a periodic tick of the buff (an effect / damage action; a buff created there is a condition's visual state —
     // played by state where the client's condition graph is known: COND_BUFFS, 卡涅利安's sand armour)
     if (ev === 'ON_BUFF_TRIGGER' && !/^CreateBuff/.test(u.action || '')) return 'tick';
-    if (ev === 'ON_BUFF_TRIGGER' && role === 'loop' && COND_BUFFS[u.buff]) { e.hold = 'cond'; plan.cond.push(e); return null; }
+    if (ev === 'ON_BUFF_TRIGGER' && role === 'loop' && COND_BUFFS[u.buff]) {
+      e.hold = 'cond';
+      plan.cond.push(e);
+      return null;
+    }
     return 'conditional';
   }
   // at the skill (or its buff's) start, or no event
@@ -924,14 +1210,39 @@ function place(plan, e, u, { attackOf, eachHit }) {
     eachHit.push(e);
     return null;
   }
-  if (role === 'cast') { e.hold = oneShotHold(e); plan.each.cast.push(e); return null; }
+  if (role === 'cast') {
+    e.hold = oneShotHold(e);
+    plan.each.cast.push(e);
+    return null;
+  }
   if (role === 'trigger') return 'conditional';
-  if (onTargets) { e.at = 'targets'; e.hold = role === 'loop' ? 'skill' : oneShotHold(e); plan.targets.push(e); return null; }
-  if (role === 'loop') { e.hold = 'skill'; plan.loop.push(e); return null; }
+  if (onTargets) {
+    e.at = 'targets';
+    e.hold = role === 'loop' ? 'skill' : oneShotHold(e);
+    plan.targets.push(e);
+    return null;
+  }
+  if (role === 'loop') {
+    e.hold = 'skill';
+    plan.loop.push(e);
+    return null;
+  }
   // a skill's begin effect (or its buff's start action) whose prefab loops lasts the skill: no cast stops it [ASSUMED]
-  if (role === 'start') { e.hold = e.loop ? 'skill' : null; plan.start.push(e); return null; }
-  if (role === 'end') { e.hold = oneShotHold(e); plan.end.push(e); return null; }
-  if (role === 'range') { e.hold = e.loop ? 'skill' : null; plan.range.push(e); return null; }
+  if (role === 'start') {
+    e.hold = e.loop ? 'skill' : null;
+    plan.start.push(e);
+    return null;
+  }
+  if (role === 'end') {
+    e.hold = oneShotHold(e);
+    plan.end.push(e);
+    return null;
+  }
+  if (role === 'range') {
+    e.hold = e.loop ? 'skill' : null;
+    plan.range.push(e);
+    return null;
+  }
   return 'other';
 }
 
@@ -945,17 +1256,26 @@ function place(plan, e, u, { attackOf, eachHit }) {
 export function attackFx(plan, { heal = false, ranged = false } = {}) {
   const list = plan?.attacks || [];
   const want = heal ? /Heal/ : ranged ? /Ranged/ : /Melee/;
-  const a = list.find((x) => want.test(x.ability)) || (heal ? null : list.find((x) => !/Heal/.test(x.ability))) || list[0] || null;
+  const a =
+    list.find((x) => want.test(x.ability)) ||
+    (heal ? null : list.find((x) => !/Heal/.test(x.ability))) ||
+    list[0] ||
+    null;
   const each = plan?.each || { cast: [], hit: [[]] };
   const extra = each.hit?.[0] || [];
   const groups = a && a.hit.length ? a.hit.map((g) => [...g, ...extra]) : [extra];
   const hitOpts = a?.hitOpts || { indexed: false, loop: false, random: false, once: false };
   return {
-    node: a ? a.node : null, ability: a ? a.ability : null,
-    cast: [...(a ? a.cast : []), ...(each.cast || [])], range: a ? a.range : [], aim: a ? a.aim : [],
-    hit: hitOpts.indexed ? groups : groups.filter((g) => g.length), hitOpts,
+    node: a ? a.node : null,
+    ability: a ? a.ability : null,
+    cast: [...(a ? a.cast : []), ...(each.cast || [])],
+    range: a ? a.range : [],
+    aim: a ? a.aim : [],
+    hit: hitOpts.indexed ? groups : groups.filter((g) => g.length),
+    hitOpts,
     // index v3: the projectile the ability fires (else skillProjectile's naming guess) and its shots
-    projectile: a?.projectile || null, shot: a?.shot || null,
+    projectile: a?.projectile || null,
+    shot: a?.shot || null,
   };
 }
 
@@ -976,7 +1296,9 @@ export function lifeOf(life, bb = null, prefix = null) {
   if (Number(life.time) > 0) return { s: Number(life.time) };
   if (typeof life.key === 'string' && life.key && isObj(bb)) {
     const want = [prefix ? `${prefix}.${life.key}` : null, life.key].filter(Boolean).map((k) => k.toLowerCase());
-    for (const w of want) for (const [k, v] of Object.entries(bb)) if (k.toLowerCase() === w && typeof v === 'number' && Number.isFinite(v)) return { s: Math.max(0, v) };
+    for (const w of want)
+      for (const [k, v] of Object.entries(bb))
+        if (k.toLowerCase() === w && typeof v === 'number' && Number.isFinite(v)) return { s: Math.max(0, v) };
   }
   return null;
 }
@@ -1010,7 +1332,11 @@ const ACTIVE_BUFFS = /^(\w+)\._activeBuffs\b/;
  * @returns {{ status: any[], hit: any[], none: any[] }}
  */
 export function targetsOf(idx, plan) {
-  const generic = new Set(Object.values(isObj(idx?.generic?.status) ? idx.generic.status : {}).map(lc).filter(Boolean));
+  const generic = new Set(
+    Object.values(isObj(idx?.generic?.status) ? idx.generic.status : {})
+      .map(lc)
+      .filter(Boolean),
+  );
   const out = { status: [], hit: [], none: [] };
   for (const e of plan?.targets || []) {
     const m = ACTIVE_BUFFS.exec(e.from || '');
@@ -1063,12 +1389,30 @@ export function enemySkillsOf(idx, unitKey, rec) {
  */
 export function planFor(idx, { info = null, rec = null, unitKey = null } = {}) {
   const res = resolveSkill(idx, { info, rec, unitKey });
-  const index = Number.isInteger(info?.diy?.skillIndex) ? info.diy.skillIndex : Number.isInteger(info?.skillIndex) ? info.skillIndex : undefined;
+  const index = Number.isInteger(info?.diy?.skillIndex)
+    ? info.diy.skillIndex
+    : Number.isInteger(info?.skillIndex)
+      ? info.skillIndex
+      : undefined;
   const srec = skillRecordOf(rec, index);
   const plan = res.skill ? skillPlan(idx, res.unitKey, res.skillId, { rec: srec }) : null;
   const isEnemy = info?.side === 'enemy' || idx?.units?.[res.unitKey]?.kind === 'enemy';
-  const enemy = isEnemy ? enemySkillsOf(idx, res.unitKey, rec).map(({ slot, prefabKey }) => ({ slot, prefabKey, plan: skillPlan(idx, res.unitKey, prefabKey) })) : [];
-  return { unitKey: res.unitKey, skillId: res.skillId, reason: res.reason, srec, plan, charge: res.unitKey ? chargePlan(idx, res.unitKey) : null, enemy };
+  const enemy = isEnemy
+    ? enemySkillsOf(idx, res.unitKey, rec).map(({ slot, prefabKey }) => ({
+        slot,
+        prefabKey,
+        plan: skillPlan(idx, res.unitKey, prefabKey),
+      }))
+    : [];
+  return {
+    unitKey: res.unitKey,
+    skillId: res.skillId,
+    reason: res.reason,
+    srec,
+    plan,
+    charge: res.unitKey ? chargePlan(idx, res.unitKey) : null,
+    enemy,
+  };
 }
 
 /** Torappu SharedConsts.Direction: the slot of a facing. */
@@ -1092,8 +1436,13 @@ export function slotKey(entry, dir) {
 /** Every key a plan can play (slots included) — for preloading. */
 export function planKeys(plan) {
   const out = new Set();
-  const add = (e) => { if (!e) return; out.add(e.key); for (const s of e.slots || []) if (s) out.add(s); };
-  for (const g of ['start', 'loop', 'end', 'ready', 'range', 'trigger', 'targets']) for (const e of plan?.[g] || []) add(e);
+  const add = (e) => {
+    if (!e) return;
+    out.add(e.key);
+    for (const s of e.slots || []) if (s) out.add(s);
+  };
+  for (const g of ['start', 'loop', 'end', 'ready', 'range', 'trigger', 'targets'])
+    for (const e of plan?.[g] || []) add(e);
   for (const a of plan?.attacks || []) {
     for (const e of [...a.cast, ...a.range, ...(a.aim || [])]) add(e);
     for (const g of a.hit) for (const e of g) add(e);
@@ -1108,7 +1457,8 @@ export function planKeys(plan) {
 // ---- the 秘术师 charge ------------------------------------------------------------------------------------------------
 
 /** Charge slots: one per stored energy — `spell` / `cast` keys and the MountPointType its projectile leaves from. */
-const slotsOf = (names, mounts, spell, cast) => names.map((n, i) => ({ spell: spell(n), cast: cast(n), mount: mounts[i] }));
+const slotsOf = (names, mounts, spell, cast) =>
+  names.map((n, i) => ({ spell: spell(n), cast: cast(n), mount: mounts[i] }));
 
 /**
  * The charge emitters of the roster's 秘术师, transcribed from the client's charpacks (26-09-13; module header). Slot k:
@@ -1124,7 +1474,12 @@ export const CHARGE_EMITTERS = Object.freeze({
   // indigo_attack_charge_01_start at ON_CAST_START)
   char_469_indigo: {
     cap: 3,
-    slots: slotsOf(['02', '03', '04', '05'], [6, 8, 9, 5], (n) => [`indigo_attack_charge_${n}`], () => ['indigo_attack_charge_01_start']),
+    slots: slotsOf(
+      ['02', '03', '04', '05'],
+      [6, 8, 9, 5],
+      (n) => [`indigo_attack_charge_${n}`],
+      () => ['indigo_attack_charge_01_start'],
+    ),
     projectiles: { Default: 'projectile_chr_indigo', S1: 'projectile_chr_indigo_s1', S2: 'projectile_chr_indigo_s2' },
   },
   // Trait/ChargeAttackGroup: AbilityExChargeGroup; ExChargeAttack{Default,S1}: ExChargeRangedAttack (3, [5, 6, 8, 9],
@@ -1132,19 +1487,52 @@ export const CHARGE_EMITTERS = Object.freeze({
   // energy, red_5 at Special4); ExChargeAttackS3: _forceExCharge, groups red … red_5 (no mounts of its own: the effects')
   char_4046_ebnhlz: {
     cap: 3,
-    slots: slotsOf(['', '_2', '_3', '_4'], [5, 6, 8, 9], (n) => [`ebnhlz_attack_charge_orange${n}`, `ebnhlz_attack_buff_orange${n}`], (n) => [`ebnhlz_attack_start_02_orange${n}`]),
-    elite: slotsOf(['_5'], [10], (n) => [`ebnhlz_attack_charge_red${n}`, `ebnhlz_attack_buff_red${n}`], (n) => [`ebnhlz_attack_start_02_red${n}`]),
-    eliteS3: slotsOf(['', '_2', '_3', '_4', '_5'], [5, 6, 8, 9, 10], (n) => [`ebnhlz_attack_charge_red${n}`, `ebnhlz_attack_buff_red${n}`], (n) => [`ebnhlz_attack_start_02_red${n}`]),
-    projectiles: { Default: 'projectile_chr_ebnhlz_charge', S1: 'projectile_chr_ebnhlz_s1_charge', S3: 'projectile_chr_ebnhlz_s3_elite_charge' },
-    eliteProjectiles: { Default: 'projectile_chr_ebnhlz_elite', S1: 'projectile_chr_ebnhlz_s1_elite', S3: 'projectile_chr_ebnhlz_s3_elite_charge' },
+    slots: slotsOf(
+      ['', '_2', '_3', '_4'],
+      [5, 6, 8, 9],
+      (n) => [`ebnhlz_attack_charge_orange${n}`, `ebnhlz_attack_buff_orange${n}`],
+      (n) => [`ebnhlz_attack_start_02_orange${n}`],
+    ),
+    elite: slotsOf(
+      ['_5'],
+      [10],
+      (n) => [`ebnhlz_attack_charge_red${n}`, `ebnhlz_attack_buff_red${n}`],
+      (n) => [`ebnhlz_attack_start_02_red${n}`],
+    ),
+    eliteS3: slotsOf(
+      ['', '_2', '_3', '_4', '_5'],
+      [5, 6, 8, 9, 10],
+      (n) => [`ebnhlz_attack_charge_red${n}`, `ebnhlz_attack_buff_red${n}`],
+      (n) => [`ebnhlz_attack_start_02_red${n}`],
+    ),
+    projectiles: {
+      Default: 'projectile_chr_ebnhlz_charge',
+      S1: 'projectile_chr_ebnhlz_s1_charge',
+      S3: 'projectile_chr_ebnhlz_s3_elite_charge',
+    },
+    eliteProjectiles: {
+      Default: 'projectile_chr_ebnhlz_elite',
+      S1: 'projectile_chr_ebnhlz_s1_elite',
+      S3: 'projectile_chr_ebnhlz_s3_elite_charge',
+    },
   },
   // Trait/ChargeableGroup: AbilityChargeableGroup (9) + MergeableChargeUberEffectEmitter (_mergeSize 3: every 3 stored
   // energies merge into one 转置能量 slot — _mergedChargeEffectGroups / _mergedChargeCastGroups); ChargeAttack{Default,S2,S3}:
   // MergeableChargeRangeAttack ([5, 6, 8, 9, 10], _mergeProjectileKey …_merged)
   char_4226_veen: {
     cap: 9,
-    slots: slotsOf(['', '_2', '_3', '_4', '_5'], [5, 6, 8, 9, 10], (n) => [`veen_telent_01_rank_01${n}`, `veen_telent_01_rank_01_change${n}`], (n) => [`veen_telent_01_rank_01_change${n}`]),
-    merged: slotsOf(['', '_2', '_3', '_4'], [5, 6, 8, 9], (n) => [`veen_telent_01_rank_02${n}`, `veen_telent_01_rank_02_change${n}`], (n) => [`veen_telent_01_rank_02_change${n}`]),
+    slots: slotsOf(
+      ['', '_2', '_3', '_4', '_5'],
+      [5, 6, 8, 9, 10],
+      (n) => [`veen_telent_01_rank_01${n}`, `veen_telent_01_rank_01_change${n}`],
+      (n) => [`veen_telent_01_rank_01_change${n}`],
+    ),
+    merged: slotsOf(
+      ['', '_2', '_3', '_4'],
+      [5, 6, 8, 9],
+      (n) => [`veen_telent_01_rank_02${n}`, `veen_telent_01_rank_02_change${n}`],
+      (n) => [`veen_telent_01_rank_02_change${n}`],
+    ),
     mergeSize: 3,
     projectiles: { Default: 'projectile_chr_veen', S2: 'projectile_chr_veen_s2', S3: 'projectile_chr_veen_s3' },
     mergedProjectiles: { Default: 'projectile_chr_veen_merged', S2: 'projectile_chr_veen_s2_merged' },
@@ -1154,21 +1542,30 @@ export const CHARGE_EMITTERS = Object.freeze({
 /** One slot list of a charge emitter → plan slots, keys checked against the index (absent ones go to `missing`). */
 function chargeSlots(list, prefabs, missing) {
   return (list || []).map((s) => {
-    const ok = (k) => { if (k && prefabs[k]) return true; if (k) missing.push(k); return false; };
-    const spell = s.spell.map(lc).filter(ok), cast = s.cast.map(lc).filter(ok);
+    const ok = (k) => {
+      if (k && prefabs[k]) return true;
+      if (k) missing.push(k);
+      return false;
+    };
+    const spell = s.spell.map(lc).filter(ok),
+      cast = s.cast.map(lc).filter(ok);
     return {
-      hold: spell.filter((k) => prefabs[k].looping),     // stays while the energy is stored
+      hold: spell.filter((k) => prefabs[k].looping), // stays while the energy is stored
       // one-shots of the store (cast start, spell on: one effect named at both plays once — one store moment here)
       gain: [...new Set([...cast, ...spell.filter((k) => !prefabs[k].looping)])],
-      mount: mountPointName(s.mount),                     // where its projectile leaves from
-      mountType: Number.isInteger(s.mount) ? s.mount : null,   // the same as a MountPointType (render/vfx/mounts.js)
+      mount: mountPointName(s.mount), // where its projectile leaves from
+      mountType: Number.isInteger(s.mount) ? s.mount : null, // the same as a MountPointType (render/vfx/mounts.js)
     };
   });
 }
 
 /** A charge-emitter description of CHARGE_EMITTERS' shape (an exported one is checked before it is used). */
-const isChargeSource = (c) => isObj(c) && Number.isInteger(c.cap) && Array.isArray(c.slots) && c.slots.length > 0
-  && c.slots.every((s) => isObj(s) && Array.isArray(s.spell) && Array.isArray(s.cast));
+const isChargeSource = (c) =>
+  isObj(c) &&
+  Number.isInteger(c.cap) &&
+  Array.isArray(c.slots) &&
+  c.slots.length > 0 &&
+  c.slots.every((s) => isObj(s) && Array.isArray(s.spell) && Array.isArray(s.cast));
 
 /** The keys of a charge emitter's group k (index v2 rows), by when they play: ON_SPELL_ON (4) → spell, else cast. */
 function chargeRows(emitters, field, k, out) {
@@ -1184,7 +1581,8 @@ function chargeRows(emitters, field, k, out) {
 /** Slots of a list of charge emitters (index v2): group k of `effects` / `casts` → { spell, cast, mount }. */
 function chargeSlotsOf(emitters, effects, casts, mounts, prefabs) {
   let n = 0;
-  for (const em of emitters) for (const f of [effects, casts]) n = Math.max(n, Array.isArray(em?.[f]) ? em[f].length : 0);
+  for (const em of emitters)
+    for (const f of [effects, casts]) n = Math.max(n, Array.isArray(em?.[f]) ? em[f].length : 0);
   const out = [];
   for (let k = 0; k < n; k++) {
     const sl = chargeRows(emitters, casts, k, chargeRows(emitters, effects, k, { spell: [], cast: [] }));
@@ -1192,7 +1590,11 @@ function chargeSlotsOf(emitters, effects, casts, mounts, prefabs) {
     sl.cast = [...new Set(sl.cast)];
     // where its projectile leaves from: the ability's mount, else where the slot's loop follows (index v2 summary)
     const loopKey = sl.spell.find((key) => prefabs[key]?.looping);
-    sl.mount = Number.isInteger(mounts?.[k]) ? mounts[k] : (Number.isInteger(prefabs[loopKey]?.follow) ? prefabs[loopKey].follow : null);
+    sl.mount = Number.isInteger(mounts?.[k])
+      ? mounts[k]
+      : Number.isInteger(prefabs[loopKey]?.follow)
+        ? prefabs[loopKey].follow
+        : null;
     out.push(sl);
   }
   return out;
@@ -1209,29 +1611,58 @@ export function chargeFromIndex(groups, prefabs = {}) {
   const g = Array.isArray(groups) ? groups.find((x) => isObj(x) && Array.isArray(x.abilities)) : null;
   if (!g) return null;
   const abil = g.abilities.filter(isObj);
-  const ref = abil.find((a) => (a.modes || []).includes('Default')) || abil.find((a) => !a.forceExCharge) || abil[0] || null;
+  const ref =
+    abil.find((a) => (a.modes || []).includes('Default')) || abil.find((a) => !a.forceExCharge) || abil[0] || null;
   const ems = (list, ex) => (Array.isArray(list) ? list : []).filter((e) => isObj(e) && !!e.isExEffectEmitter === ex);
   const normal = [...ems(g.emitters, false), ...ems(ref?.emitters, false)];
   const slots = chargeSlotsOf(normal, 'chargeEffectGroups', 'chargeCastGroups', ref?.mountPointForProjectiles, prefabs);
   if (!slots.length) return null;
   const src = {
-    cap: Number.isInteger(g.maxChargeTimes) && g.maxChargeTimes > 0 ? g.maxChargeTimes : Number.isInteger(ref?.maxChargeTimes) && ref.maxChargeTimes > 0 ? ref.maxChargeTimes : slots.length,
-    slots, projectiles: {},
+    cap:
+      Number.isInteger(g.maxChargeTimes) && g.maxChargeTimes > 0
+        ? g.maxChargeTimes
+        : Number.isInteger(ref?.maxChargeTimes) && ref.maxChargeTimes > 0
+          ? ref.maxChargeTimes
+          : slots.length,
+    slots,
+    projectiles: {},
   };
-  const elite = chargeSlotsOf([...ems(g.emitters, true), ...ems(ref?.emitters, true)], 'chargeEffectGroups', 'chargeCastGroups', ref?.exMounts, prefabs);
+  const elite = chargeSlotsOf(
+    [...ems(g.emitters, true), ...ems(ref?.emitters, true)],
+    'chargeEffectGroups',
+    'chargeCastGroups',
+    ref?.exMounts,
+    prefabs,
+  );
   if (elite.length) src.elite = elite;
   const forced = abil.find((a) => a.forceExCharge);
   if (forced) {
-    const s3 = chargeSlotsOf(ems(forced.emitters, true), 'chargeEffectGroups', 'chargeCastGroups', forced.exMounts, prefabs);
+    const s3 = chargeSlotsOf(
+      ems(forced.emitters, true),
+      'chargeEffectGroups',
+      'chargeCastGroups',
+      forced.exMounts,
+      prefabs,
+    );
     if (s3.length) src.eliteS3 = s3;
   }
-  const merged = chargeSlotsOf(normal, 'mergedChargeEffectGroups', 'mergedChargeCastGroups', ref?.mountPointForProjectiles, prefabs);
-  if (merged.length) { src.merged = merged; src.mergeSize = Number.isInteger(ref?.mergeSize) ? ref.mergeSize : null; }
+  const merged = chargeSlotsOf(
+    normal,
+    'mergedChargeEffectGroups',
+    'mergedChargeCastGroups',
+    ref?.mountPointForProjectiles,
+    prefabs,
+  );
+  if (merged.length) {
+    src.merged = merged;
+    src.mergeSize = Number.isInteger(ref?.mergeSize) ? ref.mergeSize : null;
+  }
   for (const a of abil) {
     for (const m of Array.isArray(a.modes) ? a.modes : []) {
       if (lc(a.projectileKey)) src.projectiles[m] = lc(a.projectileKey);
       if (lc(a.exProjectileKey)) (src.eliteProjectiles || (src.eliteProjectiles = {}))[m] = lc(a.exProjectileKey);
-      if (lc(a.mergeProjectileKey)) (src.mergedProjectiles || (src.mergedProjectiles = {}))[m] = lc(a.mergeProjectileKey);
+      if (lc(a.mergeProjectileKey))
+        (src.mergedProjectiles || (src.mergedProjectiles = {}))[m] = lc(a.mergeProjectileKey);
     }
   }
   return src;
@@ -1243,7 +1674,10 @@ export function chargeFromIndex(groups, prefabs = {}) {
  */
 export function chargeSource(idx, unitKey) {
   const own = idx?.units?.[unitKey]?.charge;
-  if (Array.isArray(own)) { const v2 = chargeFromIndex(own, isObj(idx.prefabs) ? idx.prefabs : {}); if (v2) return v2; }
+  if (Array.isArray(own)) {
+    const v2 = chargeFromIndex(own, isObj(idx.prefabs) ? idx.prefabs : {});
+    if (v2) return v2;
+  }
   if (isChargeSource(own)) return own;
   return CHARGE_EMITTERS[unitKey] || null;
 }
@@ -1262,10 +1696,24 @@ export function chargePlan(idx, unitKey) {
   const missing = [];
   const slots = chargeSlots(src.slots, prefabs, missing);
   // projectile keys by mode, lower case (an exported source may keep the client's case)
-  const byMode = (set) => Object.fromEntries(Object.entries(isObj(set) ? set : {}).map(([m, k]) => [m, lc(k)]).filter(([, k]) => k));
+  const byMode = (set) =>
+    Object.fromEntries(
+      Object.entries(isObj(set) ? set : {})
+        .map(([m, k]) => [m, lc(k)])
+        .filter(([, k]) => k),
+    );
   const plan = {
-    unitKey, cap: src.cap, slots, byCount: {}, onGain: {},
-    onRelease: { stop: 'hold', mounts: slots.map((s) => s.mount), mountTypes: slots.map((s) => s.mountType), projectiles: byMode(src.projectiles) },
+    unitKey,
+    cap: src.cap,
+    slots,
+    byCount: {},
+    onGain: {},
+    onRelease: {
+      stop: 'hold',
+      mounts: slots.map((s) => s.mount),
+      mountTypes: slots.map((s) => s.mountType),
+      projectiles: byMode(src.projectiles),
+    },
     elite: src.elite ? chargeSlots(src.elite, prefabs, missing) : null,
     eliteS3: src.eliteS3 ? chargeSlots(src.eliteS3, prefabs, missing) : null,
     merged: src.merged ? chargeSlots(src.merged, prefabs, missing) : null,
@@ -1296,7 +1744,10 @@ export function chargeStep(plan, prev, next, slots = plan?.slots) {
   const a = Math.max(0, Math.min(n, Math.floor(Number(prev) || 0)));
   const b = Math.max(0, Math.min(n, Math.floor(Number(next) || 0)));
   const out = { gain: [], light: [], dim: [], released: 0 };
-  for (let i = a; i < b; i++) { out.gain.push(...slots[i].gain); out.light.push(i); }
+  for (let i = a; i < b; i++) {
+    out.gain.push(...slots[i].gain);
+    out.light.push(i);
+  }
   for (let i = b; i < a; i++) out.dim.push(i);
   out.released = Math.max(0, a - b);
   return out;
@@ -1351,69 +1802,198 @@ export function chargeKeys(plan) {
  * the client plays there: the areas are the skill projectiles' reached effects (the projectile stays where it lands —
  * AuraHitBehaviour — for the area's life), the strikes their hit effects.
  */
-const binding = (o) => Object.freeze({
-  ...o,
-  ...(o.cover ? { cover: Object.freeze(o.cover) } : {}),
-  ...(o.keys ? { keys: Object.freeze(o.keys) } : {}),
-  ...(o.hits ? { hits: Object.freeze(o.hits) } : {}),
-});
+const binding = (o) =>
+  Object.freeze({
+    ...o,
+    ...(o.cover ? { cover: Object.freeze(o.cover) } : {}),
+    ...(o.keys ? { keys: Object.freeze(o.keys) } : {}),
+    ...(o.hits ? { hits: Object.freeze(o.hits) } : {}),
+  });
 export const FX_BINDINGS = Object.freeze({
   // Existing kit event supplies the elimination position (no invented projectile collision or ally trigger).
-  skchr_yu_3: Object.freeze({ firewallBlock: binding({ owner: 'id', at: 'point', oneshot: true, keys: ['yu_skill3_annex_01'] }) }),
+  skchr_yu_3: Object.freeze({
+    firewallBlock: binding({ owner: 'id', at: 'point', oneshot: true, keys: ['yu_skill3_annex_01'] }),
+  }),
   // 克莱门莎 S3 (op-clemnt.js bombard): the kit marks an enemy's tile ('lock': id = the enemy, src = her) and strikes it
   // three times ('blast', id = her, 0.5 / 1.5 / 2.5 s later). The client fires projectile_chr_clemnt_s3 at the marked
   // enemy (AttachToTarget, _immediatelyReach), whose reached effect clemnt_skill_03_mark_all_01 is the mark and its three
   // strikes (clips Mark_01_start 4.13 s and three Mark_trail_01), cleared when the projectile stops
   // (_clearReachedEffectWhenStop; its life time from the blackboard: projectile_life_time — the kit's tile lock)
   skchr_clemnt_3: Object.freeze({
-    lock: binding({ owner: 'src', projectile: 'projectile_chr_clemnt_s3', at: 'point', hold: 'projectile_life_time', holdS: 5, cover: ['blast'] }),
+    lock: binding({
+      owner: 'src',
+      projectile: 'projectile_chr_clemnt_s3',
+      at: 'point',
+      hold: 'projectile_life_time',
+      holdS: 5,
+      cover: ['blast'],
+    }),
   }),
   // 锡人 S1 / S2 (chess_char_2_19-tinman.js: the 'zone' on the struck tile, id = him, dur = the area's time): the client's
   // flask (projectile_chr_tinman_s1 / _s2) lands there — its reached effects are the ring (tinman_skill_0N_range_01,
   // looping), the flask on the ground (_token_01, looping) and the splash (_start_01 / _02)
   // The tick hit tinman_skill_0N_hit_01 (ON_BUFF_TRIGGER of tinman_s_1[dot] / tinman_s_2[buff], index.json) plays once a
   // second at the tile for the area's time, as 旅骨's (`hits`, history §37.207)
-  skchr_tinman_1: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_tinman_s1', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'], hits: ['tinman_skill_01_hit_01'] }) }),
-  skchr_tinman_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_tinman_s2', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'], hits: ['tinman_skill_02_hit_01'] }) }),
+  skchr_tinman_1: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_tinman_s1',
+      at: 'point',
+      hold: 'fx',
+      holdS: 8,
+      during: true,
+      cover: ['zone'],
+      hits: ['tinman_skill_01_hit_01'],
+    }),
+  }),
+  skchr_tinman_2: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_tinman_s2',
+      at: 'point',
+      hold: 'fx',
+      holdS: 8,
+      during: true,
+      cover: ['zone'],
+      hits: ['tinman_skill_02_hit_01'],
+    }),
+  }),
   // 引星棘刺 S1 / S3 (chess_char_5_15-thorn2.js: a 'zone' on each chosen ally's tile, id = her, duration): the unit she
   // throws (projectile_chr_thorn2_s1 / _s3) lands there — thorn2_token_start, the unit (thorn2_skill_0N_token, looping),
   // S1's ring (thorn2_skill_01_range). S2's unit drifts and grows (its zone re-sent every second under one key, 12 s):
   // `drift` — the landing (thorn2_token_start) and the unit (thorn2_skill_02_token) follow it; its growing ring stays the
   // procedural zone (the client scales thorn2_skill_02_range live; we cannot) (the owner, 2026-11-14: every alchemist's
   // 炼金单元 has its official effect, history §37.207)
-  skchr_thorn2_1: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_thorn2_s1', at: 'point', hold: 'fx', holdS: 6, during: true, cover: ['zone'] }) }),
-  skchr_thorn2_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_thorn2_s2', at: 'point', hold: 'fx', holdS: 12, during: true, drift: true }) }),
-  skchr_thorn2_3: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_thorn2_s3', at: 'point', hold: 'fx', holdS: 19, during: true, cover: ['zone'] }) }),
+  skchr_thorn2_1: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_thorn2_s1',
+      at: 'point',
+      hold: 'fx',
+      holdS: 6,
+      during: true,
+      cover: ['zone'],
+    }),
+  }),
+  skchr_thorn2_2: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_thorn2_s2',
+      at: 'point',
+      hold: 'fx',
+      holdS: 12,
+      during: true,
+      drift: true,
+    }),
+  }),
+  skchr_thorn2_3: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_thorn2_s3',
+      at: 'point',
+      hold: 'fx',
+      holdS: 19,
+      during: true,
+      cover: ['zone'],
+    }),
+  }),
   // 旅骨 S1 / S2 (ver-hbound.js: the alchemy unit's 'zone' on the tile, id = her, dur = projectile_delay_time, skill =
   // the skill id; the sim lands it at once and emits no 'atk'). The client's ProjectileToTileAbility throws
   // projectile_chr_hbound_s1 / _s2 (ParacurveMovement, speed 10): the trail hbound_trail_01, and on the tile the looping
   // range hbound_skill1_range_01 / hbound_skill2_range_01 (spawn GROUND) for the projectile's life. The tick hit
   // hbound_skill1_hit_01 / hbound_skill2_hit_01 is ON_BUFF_TRIGGER of hbound_s_1[dot] / hbound_s_2[buff], not an onHit
   // (index.json). `fly` draws the trail; `hits` the tick, once per makeZone pulse, at the tile [ASSUMED] (history §37.202)
-  skchr_hbound_1: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_hbound_s1', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'], fly: true, hits: ['hbound_skill1_hit_01'] }) }),
-  skchr_hbound_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_hbound_s2', at: 'point', hold: 'fx', holdS: 31, during: true, cover: ['zone'], fly: true, hits: ['hbound_skill2_hit_01'] }) }),
+  skchr_hbound_1: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_hbound_s1',
+      at: 'point',
+      hold: 'fx',
+      holdS: 8,
+      during: true,
+      cover: ['zone'],
+      fly: true,
+      hits: ['hbound_skill1_hit_01'],
+    }),
+  }),
+  skchr_hbound_2: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_hbound_s2',
+      at: 'point',
+      hold: 'fx',
+      holdS: 31,
+      during: true,
+      cover: ['zone'],
+      fly: true,
+      hits: ['hbound_skill2_hit_01'],
+    }),
+  }),
   // 承曦格雷伊 S2 (ver-greyy2.js: the ball's 'zone' on the aimed tile, re-sent every interval with the full
   // projectile_delay_time, id = her, skill = skchr_greyy2_2). projectile_chr_greyy2_s2 (AdvancedMovement, speed 8):
   // trail greyy2_skill_02_trail, onReached the looping greyy2_skill_02_range, onHit greyy2_skill_02_hit_02 once as it
   // lands. The ball does not move, so the first mark's cover swallows the later zones (unlike 引星棘刺 S2). Her cast
   // row greyy2_skill_02_start already plays on her; it is not this area (history §37.202)
-  skchr_greyy2_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_greyy2_s2', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'], fly: true }) }),
+  skchr_greyy2_2: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_greyy2_s2',
+      at: 'point',
+      hold: 'fx',
+      holdS: 8,
+      during: true,
+      cover: ['zone'],
+      fly: true,
+    }),
+  }),
   // 波登可 S2 ('zone' of her spores, id = her, dur): projectile_chr_podego_s2's reached podego_skill_02_range
-  skchr_podego_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_podego_s2', at: 'point', hold: 'fx', holdS: 5, during: true, cover: ['zone'] }) }),
+  skchr_podego_2: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_podego_s2',
+      at: 'point',
+      hold: 'fx',
+      holdS: 5,
+      during: true,
+      cover: ['zone'],
+    }),
+  }),
   // 歌蕾蒂娅 S3 ('tornado', id = her, duration): projectile_chr_glady_s3_2's reached glady_skill_03_range / _02
-  skchr_glady_3: Object.freeze({ tornado: binding({ owner: 'id', projectile: 'projectile_chr_glady_s3_2', at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['tornado'] }) }),
+  skchr_glady_3: Object.freeze({
+    tornado: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_glady_s3_2',
+      at: 'point',
+      hold: 'fx',
+      holdS: 10,
+      during: true,
+      cover: ['tornado'],
+    }),
+  }),
   // 异客 S3 ('storm', id = him, duration): projectile_chr_pasngr_s3's reached pasngr_skill_03_range; the storm's strikes
   // ('lightning': id = the enemy, src = him) — its _specialHitEffect pasngr_skill_03_hit on that enemy
   skchr_pasngr_3: Object.freeze({
-    storm: binding({ owner: 'id', projectile: 'projectile_chr_pasngr_s3', at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['storm'] }),
+    storm: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_pasngr_s3',
+      at: 'point',
+      hold: 'fx',
+      holdS: 10,
+      during: true,
+      cover: ['storm'],
+    }),
     lightning: binding({ owner: 'src', keys: ['pasngr_skill_03_hit'], holdS: 2, during: true }),
   }),
   // 溯光星源 S2 (chess_char_6_16-halo2.js: a 'link' from her target to each enemy it pulls, id = her, ids = the pair, at
   // the pulled one): projectile_chr_halo2_s2_link's hit halo2_skill_02_hit_02 there
-  skchr_halo2_2: Object.freeze({ link: binding({ owner: 'id', projectile: 'projectile_chr_halo2_s2_link', at: 'point', holdS: 2, during: true }) }),
+  skchr_halo2_2: Object.freeze({
+    link: binding({ owner: 'id', projectile: 'projectile_chr_halo2_s2_link', at: 'point', holdS: 2, during: true }),
+  }),
   // 焰影苇草 S2 (a 'strike' from a fireball's carrier every cooldown: id = the enemy, src = the carrier): the fireball
   // projectile_chr_reed2_fire's hit reed2_skill_02_hit on the enemy
-  skchr_reed2_2: Object.freeze({ strike: binding({ owner: 'skill', projectile: 'projectile_chr_reed2_fire', holdS: 2, during: true }) }),
+  skchr_reed2_2: Object.freeze({
+    strike: binding({ owner: 'skill', projectile: 'projectile_chr_reed2_fire', holdS: 2, during: true }),
+  }),
   // 蕾缪安 S3: a 'lock' (id = the enemy, src = her) is the aim projectile on it (projectile_chr_lemuen_s3_aim: its
   // main lemuen_skill_03_crosshair_range and lemuen_skill_03_crosshair_02), held as the lock mark is (hold 'lock': on
   // the enemy, at its last spot once it is gone — the shell still falls there —, until that shell's 'bombard'; the
@@ -1421,8 +2001,19 @@ export const FX_BINDINGS = Object.freeze({
   // is projectile_chr_lemuen_s3_attack's reached lemuen_skill_03_hit_01. The falling shell ('bombardShell': the attack
   // projectile's flight, not flown here) stays procedural
   skchr_lemuen_3: Object.freeze({
-    lock: binding({ owner: 'src', keys: ['lemuen_skill_03_crosshair_range', 'lemuen_skill_03_crosshair_02'], hold: 'lock', during: true }),
-    bombard: binding({ owner: 'id', projectile: 'projectile_chr_lemuen_s3_attack', at: 'point', holdS: 2, during: true }),
+    lock: binding({
+      owner: 'src',
+      keys: ['lemuen_skill_03_crosshair_range', 'lemuen_skill_03_crosshair_02'],
+      hold: 'lock',
+      during: true,
+    }),
+    bombard: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_lemuen_s3_attack',
+      at: 'point',
+      holdS: 2,
+      during: true,
+    }),
   }),
   // 泡泡 S2 (chess_char_2_08-bubble.js): she makes no attack; every damage instance she takes strikes back at its source
   // ('counter': id = her, target = the attacker). The client's bubble_s_2 does it at ON_TAKE_DAMAGE — DamageViaAttr and
@@ -1448,19 +2039,52 @@ export const FX_BINDINGS = Object.freeze({
   // projectile_delay_time): the skill's RangedAttackGroup (AbilityParallelGroup) fires the shell projectile_chr_horn_s1 —
   // the shot the wiring flies — and RangedAttack_Light's projectile_chr_horn_s1_light, whose reached effects are the flare
   // (horn_skill_01_hit_02_buff, looping, and horn_skill_01_hit_02) at the landing point (0.3.1, lingering areas)
-  skchr_horn_1: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_horn_s1_light', at: 'point', hold: 'fx', holdS: 6, cover: ['zone'] }) }),
+  skchr_horn_1: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      projectile: 'projectile_chr_horn_s1_light',
+      at: 'point',
+      hold: 'fx',
+      holdS: 6,
+      cover: ['zone'],
+    }),
+  }),
   // 琴柳 S2 (a 自选 pick; op-sleach.js: the flag's 'zone' on the ally's tile it is planted on, id = her, dur = the skill's
   // duration): the skill's FlagBuff (RangedAttack) puts projectile_chr_sleach_s2 there — AttachToTarget, AuraHitBehaviour —:
   // its flying effect is the flag (sleach_skill_02_flag_01) and its reached effect the ground (sleach_skill_02_ground_01),
   // both looping for its life (0.3.1)
-  skchr_sleach_2: Object.freeze({ zone: binding({ owner: 'id', keys: ['sleach_skill_02_flag_01', 'sleach_skill_02_ground_01'], at: 'point', hold: 'fx', holdS: 15, during: true, cover: ['zone'] }) }),
+  skchr_sleach_2: Object.freeze({
+    zone: binding({
+      owner: 'id',
+      keys: ['sleach_skill_02_flag_01', 'sleach_skill_02_ground_01'],
+      at: 'point',
+      hold: 'fx',
+      holdS: 15,
+      during: true,
+      cover: ['zone'],
+    }),
+  }),
   // 琴柳 S3 (the thrown flag's 'zone' on its tile, id = her, dur; its strike 'aoe' there FLAG_FLIGHT s later): the skill's
   // DamageFlag group (AbilityParallelGroup of ProjectileToTileAbility) puts Debuff's projectile_chr_sleach_s3 on the tile —
   // the flag sleach_skill_03_flag_01 and, on the tile as it starts, sleach_skill_03_range_loop_01 / _02 (looping) — and
   // Damage's projectile_chr_sleach_s3_2, whose sleach_skill_03_range_start_01 / _02 (one-shots) are the strike
   skchr_sleach_3: Object.freeze({
-    zone: binding({ owner: 'id', keys: ['sleach_skill_03_flag_01', 'sleach_skill_03_range_loop_01', 'sleach_skill_03_range_loop_02'], at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['zone'] }),
-    aoe: binding({ owner: 'id', keys: ['sleach_skill_03_range_start_01', 'sleach_skill_03_range_start_02'], at: 'point', holdS: 7.5, during: true }),
+    zone: binding({
+      owner: 'id',
+      keys: ['sleach_skill_03_flag_01', 'sleach_skill_03_range_loop_01', 'sleach_skill_03_range_loop_02'],
+      at: 'point',
+      hold: 'fx',
+      holdS: 10,
+      during: true,
+      cover: ['zone'],
+    }),
+    aoe: binding({
+      owner: 'id',
+      keys: ['sleach_skill_03_range_start_01', 'sleach_skill_03_range_start_02'],
+      at: 'point',
+      holdS: 7.5,
+      during: true,
+    }),
   }),
 });
 
@@ -1473,8 +2097,15 @@ export function bindingEffects(idx, bind) {
   if (Array.isArray(bind?.keys)) return bind.keys.map(lc).filter(Boolean);
   const p = bind?.projectile ? idx?.projectiles?.[lc(bind.projectile)] : null;
   if (!p) return [];
-  const list = bind.part ? (Array.isArray(p[bind.part]) ? p[bind.part] : [])
-    : Array.isArray(p.onReached) && p.onReached.length ? p.onReached : Array.isArray(p.onHit) ? p.onHit : [];
+  const list = bind.part
+    ? Array.isArray(p[bind.part])
+      ? p[bind.part]
+      : []
+    : Array.isArray(p.onReached) && p.onReached.length
+      ? p.onReached
+      : Array.isArray(p.onHit)
+        ? p.onHit
+        : [];
   return list.map(lc).filter(Boolean);
 }
 
@@ -1492,11 +2123,14 @@ export function targetBound(skillId) {
 }
 
 /** The fx kinds whose binding names no owner ('skill'), by kind → the skill ids that bind it. */
-export const BOUND_BY_SKILL = Object.freeze((() => {
-  const out = {};
-  for (const [sid, kinds] of Object.entries(FX_BINDINGS)) for (const [kind, b] of Object.entries(kinds)) if (b.owner === 'skill') (out[kind] ||= []).push(sid);
-  return out;
-})());
+export const BOUND_BY_SKILL = Object.freeze(
+  (() => {
+    const out = {};
+    for (const [sid, kinds] of Object.entries(FX_BINDINGS))
+      for (const [kind, b] of Object.entries(kinds)) if (b.owner === 'skill') (out[kind] ||= []).push(sid);
+    return out;
+  })(),
+);
 
 /**
  * Kit 'fx' kinds a skill's official effects stand for although no official effect is placed at the fx (render/vfx/
@@ -1566,7 +2200,11 @@ export const ENEMY_FX_COVER = Object.freeze({
   // 盐风主教昆图斯 【大潮】 (server/sim/content/bosses.js QUINTUS.Tidewater: 'tide' at the boss in the tick of its 'cast'):
   // the skill's start / range rows in every form (enemy_dslily_skill_02_start_l / _r, enemy_dslily_skill_02_range) are
   // the wave over the field (0.3.2, history §35.19)
-  enemy_1521_dslily: Object.freeze({ tidewater: Object.freeze(['tide']), tidewaterg1: Object.freeze(['tide']), tidewaterg2: Object.freeze(['tide']) }),
+  enemy_1521_dslily: Object.freeze({
+    tidewater: Object.freeze(['tide']),
+    tidewaterg1: Object.freeze(['tide']),
+    tidewaterg2: Object.freeze(['tide']),
+  }),
 });
 
 /** Whether an enemy skill's official effects stand for a kit fx kind (ENEMY_FX_COVER). */
@@ -1626,13 +2264,27 @@ const POLLUTED_DIE = Object.freeze({
   // the client's PollutedDie talent (Talent/BslimeTalent_1) fires projectile_enemy_nhpbr_polluted where the unit falls: an
   // EffectBehaviour that plays enemy_nhpbr_attack_range on its target as it starts (_effectsToTargetWhenStart, looping)
   // and clears it as it stops (_clearPlayEffectOnStop), its life from the blackboard (projectile_life_time)
-  zone: ebind({ xkind: 'pollution', owner: 'died', projectile: 'projectile_enemy_nhpbr_polluted', part: 'toTargetOnStart', hold: 'fx', holdS: 8 }),
+  zone: ebind({
+    xkind: 'pollution',
+    owner: 'died',
+    projectile: 'projectile_enemy_nhpbr_polluted',
+    part: 'toTargetOnStart',
+    hold: 'fx',
+    holdS: 8,
+  }),
 });
 const POLLUTED_ATK = Object.freeze({
   // the skill PollutedRangedAtk (AbilityParallelGroup) fires the shell projectile_enemy_nhtank and AttackPolluted's
   // projectile_enemy_nhtank_polluted, whose reached effect enemy_nhtank_attack_range (looping) is the pool, cleared when
   // it stops (its life from the blackboard: projectile_life_time)
-  zone: ebind({ xkind: 'pollution', owner: 'cast', skill: 'pollutedrangedatk', projectile: 'projectile_enemy_nhtank_polluted', hold: 'fx', holdS: 10 }),
+  zone: ebind({
+    xkind: 'pollution',
+    owner: 'cast',
+    skill: 'pollutedrangedatk',
+    projectile: 'projectile_enemy_nhtank_polluted',
+    hold: 'fx',
+    holdS: 10,
+  }),
 });
 const NEST_AURA = Object.freeze({
   // the AOE talent (AppearSyncedTalent / AuraAbility): its `_effects` loop while the unit stands (talentfx.js), and the
@@ -1651,15 +2303,28 @@ export const ENEMY_FX_BINDINGS = Object.freeze({
   // 假想敌：蚀裂 (dot.js: the 'zone' of kind 'poison' where its lob lands — on its killer — or where it fell, r =
   // 1.projectile_range, dur = 1.projectile_life_time): its talent 1 (BslimeTalent_1) fires projectile_enemy_actoxi at its
   // killer, whose reached effect enemy_actoxi_idle (looping) is the cloud
-  enemy_9006_actoxi: Object.freeze({ zone: ebind({ xkind: 'poison', owner: 'any', projectile: 'projectile_enemy_actoxi', hold: 'fx', holdS: 8 }) }),
+  enemy_9006_actoxi: Object.freeze({
+    zone: ebind({ xkind: 'poison', owner: 'any', projectile: 'projectile_enemy_actoxi', hold: 'fx', holdS: 8 }),
+  }),
   // 咸鳞汁推荐者 (special.js: its barrel blow's 'zone' of kind 'barrel' where it stands, dur = fixed_duration, in the tick of
   // its 'cast'): the skill BlockedBoom (ProjectileToTileAbility) puts projectile_enemy_wintun_range on its tile —
   // AuraHitBehaviour, its reached effect enemy_wintun_range (looping) the zone
-  enemy_10044_wintun: Object.freeze({ zone: ebind({ xkind: 'barrel', owner: 'cast', skill: 'blockedboom', projectile: 'projectile_enemy_wintun_range', hold: 'fx', holdS: 30 }) }),
+  enemy_10044_wintun: Object.freeze({
+    zone: ebind({
+      xkind: 'barrel',
+      owner: 'cast',
+      skill: 'blockedboom',
+      projectile: 'projectile_enemy_wintun_range',
+      hold: 'fx',
+      holdS: 30,
+    }),
+  }),
   // 鼠王 (leaders.js: 【沙狱】's 'zone' of kind 'sandStorm' on its target, id = it, dur): its skill SandStorm's emitter plays
   // mousek_skill_02_range on that target as it casts (_castTargetEffects) — the sandstorm itself, a one-shot of 21 s
   // (its root's FxDelay 0.7 s); the 沙狱's hits are projectile_mousek_s2 attached to the target (no flying effect)
-  enemy_1509_mousek: Object.freeze({ zone: ebind({ xkind: 'sandStorm', owner: 'id', keys: ['mousek_skill_02_range'], once: true }) }),
+  enemy_1509_mousek: Object.freeze({
+    zone: ebind({ xkind: 'sandStorm', owner: 'id', keys: ['mousek_skill_02_range'], once: true }),
+  }),
   // 深溟巢涌者 / 富营养的巢涌者 (dot.js kitDsubrl: a 'pulse' each second it hurts, id = it, r = its range)
   enemy_1234_dsubrl: NEST_AURA,
   enemy_1234_dsubrl_2: NEST_AURA,
@@ -1672,7 +2337,13 @@ export const ENEMY_FX_BINDINGS = Object.freeze({
   // the client's SwitchModeTrigger puts it in its mode M1 (RotateAttack), whose RotateEffect talent's buff
   // (ymgtop_m1_t[rotate_effect], created every 0.1 s) is enemy_ymgtop_skill_01_buff_01 at its feet while it spins
   enemy_10116_ymgtop: Object.freeze({
-    telegraph: ebind({ xkind: 'spin', owner: 'id', modeLoops: 'RotateEffect', bbKey: 'EndRotate.rotate_duration', holdS: 60 }),
+    telegraph: ebind({
+      xkind: 'spin',
+      owner: 'id',
+      modeLoops: 'RotateEffect',
+      bbKey: 'EndRotate.rotate_duration',
+      holdS: 60,
+    }),
     phase: ebind({ xkind: 'spinStop', owner: 'id', endMode: true }),
   }),
 });
@@ -1683,12 +2354,21 @@ export const ENEMY_FX_BINDINGS = Object.freeze({
  * within OWNER_NEAR, then a cast the zone does not name (skillfx.js _fxRank).
  */
 const OWNER_ORDER = Object.freeze({ id: 0, cast: 1, died: 2, near: 3, any: 4 });
-export const ENEMY_FX_KINDS = Object.freeze((() => {
-  const out = {};
-  for (const [key, kinds] of Object.entries(ENEMY_FX_BINDINGS)) for (const kind of Object.keys(kinds)) (out[kind] ||= []).push(key);
-  for (const [kind, keys] of Object.entries(out)) out[kind] = Object.freeze(keys.sort((a, b) => (OWNER_ORDER[ENEMY_FX_BINDINGS[a][kind].owner] ?? 9) - (OWNER_ORDER[ENEMY_FX_BINDINGS[b][kind].owner] ?? 9)));
-  return out;
-})());
+export const ENEMY_FX_KINDS = Object.freeze(
+  (() => {
+    const out = {};
+    for (const [key, kinds] of Object.entries(ENEMY_FX_BINDINGS))
+      for (const kind of Object.keys(kinds)) (out[kind] ||= []).push(key);
+    for (const [kind, keys] of Object.entries(out))
+      out[kind] = Object.freeze(
+        keys.sort(
+          (a, b) =>
+            (OWNER_ORDER[ENEMY_FX_BINDINGS[a][kind].owner] ?? 9) - (OWNER_ORDER[ENEMY_FX_BINDINGS[b][kind].owner] ?? 9),
+        ),
+      );
+    return out;
+  })(),
+);
 
 /**
  * The effects an aura talent's buff plays on the units in it (its uses `on: 'targets'`, lower case): `shots` once per tick
@@ -1696,7 +2376,8 @@ export const ENEMY_FX_KINDS = Object.freeze((() => {
  */
 export function auraTargets(idx, unitKey, talent) {
   const t = idx?.units?.[unitKey]?.talents?.[talent];
-  const shots = new Set(), loops = new Set();
+  const shots = new Set(),
+    loops = new Set();
   for (const u of Array.isArray(t?.uses) ? t.uses : []) {
     if (!isObj(u) || u.on !== 'targets') continue;
     for (const k of Array.isArray(u.keys) ? u.keys : []) {
@@ -1713,8 +2394,10 @@ export function auraTargets(idx, unitKey, talent) {
 export function enemyBindingKeys(idx, unitKey) {
   const out = new Set();
   for (const bind of Object.values(ENEMY_FX_BINDINGS[unitKey] || {})) {
-    if (bind.talent) { const a = auraTargets(idx, unitKey, bind.talent); for (const k of [...a.shots, ...a.loops]) out.add(k); }
-    else if (bind.modeLoops) for (const k of modeLoopKeys(idx, unitKey, bind.modeLoops)) out.add(k);
+    if (bind.talent) {
+      const a = auraTargets(idx, unitKey, bind.talent);
+      for (const k of [...a.shots, ...a.loops]) out.add(k);
+    } else if (bind.modeLoops) for (const k of modeLoopKeys(idx, unitKey, bind.modeLoops)) out.add(k);
     else for (const k of bindingEffects(idx, bind)) out.add(k);
   }
   return [...out];
@@ -1724,6 +2407,7 @@ export function enemyBindingKeys(idx, unitKey) {
 export function modeLoopKeys(idx, unitKey, talent) {
   const t = idx?.units?.[unitKey]?.talents?.[talent];
   const out = new Set();
-  for (const u of Array.isArray(t?.uses) ? t.uses : []) if (isObj(u) && u.role === 'loop') for (const k of Array.isArray(u.keys) ? u.keys : []) if (lc(k)) out.add(lc(k));
+  for (const u of Array.isArray(t?.uses) ? t.uses : [])
+    if (isObj(u) && u.role === 'loop') for (const k of Array.isArray(u.keys) ? u.keys : []) if (lc(k)) out.add(lc(k));
   return [...out];
 }

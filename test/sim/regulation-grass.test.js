@@ -18,9 +18,18 @@ const probe = chessRec({ id: 'grass_probe', stats: { maxHp: 1e7, atk: 0, blockCn
 const blocker = chessRec({ id: 'grass_blocker', stats: { maxHp: 1e7, atk: 0, blockCnt: 3 }, skill: null });
 
 function field(units = []) {
-  return makeBattle({ stage, content: 'generic', extraContent: [devices], autoFinish: false,
-    defs: { chess: { grass_probe: probe, grass_blocker: blocker }, enemies: { grass_ground: ground, grass_flyer: flyer } },
-    units, timeLimit: 20 });
+  return makeBattle({
+    stage,
+    content: 'generic',
+    extraContent: [devices],
+    autoFinish: false,
+    defs: {
+      chess: { grass_probe: probe, grass_blocker: blocker },
+      enemies: { grass_ground: ground, grass_flyer: flyer },
+    },
+    units,
+    timeLimit: 20,
+  });
 }
 function spawn(h, key, r, c, motion = 'WALK') {
   return h.spawn(key, { pos: [r, c], route: { motion, start: [r, c], end: [r, c], steps: [{ t: 'wait', s: 99999 }] } });
@@ -33,18 +42,47 @@ test('m09 keeps the original four-tile L on each half, plus both Boss groups', (
     return found;
   };
   // Directly from pinned level sub_02 (+8 rows) and sub_03, not estimated from the model.
-  assert.deepEqual(positions(9, 12, 0, 10), [[9, 7], [10, 7], [11, 6], [11, 7]]);
-  assert.deepEqual(positions(9, 12, 11, 20), [[9, 15], [10, 15], [11, 14], [11, 15]]);
-  assert.deepEqual(positions(0, 6, 0, 10), [[2, 7], [3, 7], [4, 6], [4, 7]]);
-  assert.deepEqual(positions(0, 6, 11, 20), [[2, 13], [3, 13], [4, 13], [4, 14]]);
+  assert.deepEqual(positions(9, 12, 0, 10), [
+    [9, 7],
+    [10, 7],
+    [11, 6],
+    [11, 7],
+  ]);
+  assert.deepEqual(positions(9, 12, 11, 20), [
+    [9, 15],
+    [10, 15],
+    [11, 14],
+    [11, 15],
+  ]);
+  assert.deepEqual(positions(0, 6, 0, 10), [
+    [2, 7],
+    [3, 7],
+    [4, 6],
+    [4, 7],
+  ]);
+  assert.deepEqual(positions(0, 6, 11, 20), [
+    [2, 13],
+    [3, 13],
+    [4, 13],
+    [4, 14],
+  ]);
   assert.equal(stage.tiles.w.special, 'duelGrass');
-  assert.equal(normalizeLegendEntry('?', stage.tiles.w).terrain, 'duelGrass', 'tile-key lookup also works with a custom glyph');
+  assert.equal(
+    normalizeLegendEntry('?', stage.tiles.w).terrain,
+    'duelGrass',
+    'tile-key lookup also works with a custom glyph',
+  );
 });
 
 test('2D, 3D and fallback boards identify the same L and expose its terrain tip', () => {
   const pixi = parseStage(stage);
   const three = classifyStage(stage, AREAS.normal);
-  for (const [r, c] of [[9, 7], [10, 7], [11, 6], [11, 7]]) {
+  for (const [r, c] of [
+    [9, 7],
+    [10, 7],
+    [11, 6],
+    [11, 7],
+  ]) {
     assert.equal(pixi[r][c].glyph, 'w');
     assert.equal(pixi[r][c].mat, 'duelGrass');
     assert.equal(pixi[r][c].h, 0);
@@ -54,9 +92,14 @@ test('2D, 3D and fallback boards identify the same L and expose its terrain tip'
     assert.equal(terrainInfo(stage, r, c).key, 'duelGrass');
   }
   const board = buildBoard(stage, { area: AREAS.normal });
-  for (const pos of [[9, 7], [10, 7], [11, 6], [11, 7]]) {
-    assert.ok(board.terrain.duelGrass.some(p => p[0] === pos[0] && p[1] === pos[1]));
-    assert.ok(!board.terrain.smog.some(p => p[0] === pos[0] && p[1] === pos[1]), 'concealment is not exhaust haze');
+  for (const pos of [
+    [9, 7],
+    [10, 7],
+    [11, 6],
+    [11, 7],
+  ]) {
+    assert.ok(board.terrain.duelGrass.some((p) => p[0] === pos[0] && p[1] === pos[1]));
+    assert.ok(!board.terrain.smog.some((p) => p[0] === pos[0] && p[1] === pos[1]), 'concealment is not exhaust haze');
   }
 });
 
@@ -75,7 +118,8 @@ test('both ground sides gain stealth; flyers skip it; leaving only removes the t
   assert.equal(air.findBuff('terrain:duelGrass'), null);
   h.b.addBuff(u, { key: 'other:stealth', flags: { stealth: true } });
   assert.equal(h.b.relocate(u, 10, 6), true);
-  e.x = 8; e.y = 9;
+  e.x = 8;
+  e.y = 9;
   h.step(2);
   assert.equal(u.findBuff('terrain:duelGrass'), null);
   assert.ok(u.findBuff('other:stealth'));
@@ -112,9 +156,18 @@ test('a changed enemyStealthRestoreSec from stage.special.duelGrass is the resto
   assert.equal(stage.special.duelGrass.enemyStealthRestoreSec, 0);
   const custom = structuredClone(stage);
   custom.special.duelGrass.enemyStealthRestoreSec = 4;
-  const h = makeBattle({ stage: custom, content: 'generic', extraContent: [devices], autoFinish: false,
-    defs: { chess: { grass_probe: probe, grass_blocker: blocker }, enemies: { grass_ground: ground, grass_flyer: flyer } },
-    units: [{ chessId: 'grass_blocker', row: 10, col: 7 }], timeLimit: 20 });
+  const h = makeBattle({
+    stage: custom,
+    content: 'generic',
+    extraContent: [devices],
+    autoFinish: false,
+    defs: {
+      chess: { grass_probe: probe, grass_blocker: blocker },
+      enemies: { grass_ground: ground, grass_flyer: flyer },
+    },
+    units: [{ chessId: 'grass_blocker', row: 10, col: 7 }],
+    timeLimit: 20,
+  });
   h.step();
   const u = h.unit('grass_blocker');
   const e = spawn(h, 'grass_ground', 10, 7);

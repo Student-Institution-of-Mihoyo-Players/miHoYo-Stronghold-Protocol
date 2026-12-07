@@ -17,7 +17,10 @@ function plainPath(dir, rel) {
     const st = fs.lstatSync(cur, { throwIfNoEntry: false });
     if (!st) break;
     if (st.isSymbolicLink()) {
-      throw Object.assign(new Error(`${String(rel).slice(0, 80)}: a symbolic link (a plugin's files are plain files inside its folder)`), { code: 'ELINK' });
+      throw Object.assign(
+        new Error(`${String(rel).slice(0, 80)}: a symbolic link (a plugin's files are plain files inside its folder)`),
+        { code: 'ELINK' },
+      );
     }
   }
   return path.join(dir, ...parts);
@@ -29,7 +32,8 @@ export const MEDIA_PATH_RE = /^(assets|fx|voice)\//;
 const json = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const validPin = (pin) => Number.isSafeInteger(pin?.bytes) && pin.bytes > 0 && /^[0-9a-f]{64}$/.test(pin.sha256);
 const validVersion = (version) => typeof version === 'string' && /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version);
-const matches = (data, pin) => data.length === pin.bytes && createHash('sha256').update(data).digest('hex') === pin.sha256;
+const matches = (data, pin) =>
+  data.length === pin.bytes && createHash('sha256').update(data).digest('hex') === pin.sha256;
 
 function writeAtomic(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -45,9 +49,10 @@ function writeAtomic(file, data) {
 function readBounded(file, maxBytes, versionInfo = null) {
   const st = fs.statSync(file);
   if (!st.isFile() || st.size > maxBytes) {
-    const versionNote = versionInfo?.archiveVersion && versionInfo.archiveVersion !== versionInfo.expectedVersion
-      ? ` (version ${versionInfo.archiveVersion}, expected ${versionInfo.expectedVersion})`
-      : '';
+    const versionNote =
+      versionInfo?.archiveVersion && versionInfo.archiveVersion !== versionInfo.expectedVersion
+        ? ` (version ${versionInfo.archiveVersion}, expected ${versionInfo.expectedVersion})`
+        : '';
     throw new Error(`Invalid plugin asset archive: ${path.basename(file)}${versionNote}`);
   }
   return fs.readFileSync(file);
@@ -137,7 +142,10 @@ export function pluginAssetSpec(root, id) {
       throw new Error(`Invalid release lock for ${id}: ${relLock}`);
     }
     files = new Map(Object.entries(release.files || {}));
-    if (!files.size || [...files].some(([name, pin]) => !MEDIA_PATH_RE.test(name) || !isPackPath(name) || !validPin(pin))) {
+    if (
+      !files.size ||
+      [...files].some(([name, pin]) => !MEDIA_PATH_RE.test(name) || !isPackPath(name) || !validPin(pin))
+    ) {
       throw new Error(`Invalid media entries in ${relLock}`);
     }
   } else {
@@ -178,7 +186,8 @@ export function listLockedMediaPlugins(root) {
   if (!fs.existsSync(pluginsDir)) return [];
   const specs = [];
   for (const entry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith('_') || entry.name.startsWith('.')) continue;
+    if (!entry.isDirectory() || entry.isSymbolicLink() || entry.name.startsWith('_') || entry.name.startsWith('.'))
+      continue;
     if (!PLUGIN_ID_RE.test(entry.name)) continue;
     const dir = path.join(pluginsDir, entry.name);
     if (!fs.existsSync(path.join(dir, 'plugin.json')) || !fs.existsSync(path.join(dir, 'plugin.lock.json'))) continue;
@@ -195,20 +204,22 @@ function readLocalLockFiles(spec) {
   const localLock = plainPath(spec.dir, 'plugin.lock.json');
   if (!fs.existsSync(localLock)) return {};
   const lock = json(localLock);
-  return lock.id === spec.id ? lock.files ?? {} : {};
+  return lock.id === spec.id ? (lock.files ?? {}) : {};
 }
 
 function missingAssets(spec, localFiles) {
-  return [...spec.files].filter(([name, pin]) => {
-    const file = plainPath(spec.dir, name);
-    const st = fs.lstatSync(file, { throwIfNoEntry: false });
-    if (!st) return true;
-    if (!st.isFile()) throw new Error(`${spec.id}: ${name} is not a regular file`);
-    const localPin = localFiles[name];
-    if (st.size !== pin.bytes && (!validPin(localPin) || st.size !== localPin.bytes)) return true;
-    const data = fs.readFileSync(file);
-    return !matches(data, pin) && (!validPin(localPin) || !matches(data, localPin));
-  }).map(([name]) => name);
+  return [...spec.files]
+    .filter(([name, pin]) => {
+      const file = plainPath(spec.dir, name);
+      const st = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (!st) return true;
+      if (!st.isFile()) throw new Error(`${spec.id}: ${name} is not a regular file`);
+      const localPin = localFiles[name];
+      if (st.size !== pin.bytes && (!validPin(localPin) || st.size !== localPin.bytes)) return true;
+      const data = fs.readFileSync(file);
+      return !matches(data, pin) && (!validPin(localPin) || !matches(data, localPin));
+    })
+    .map(([name]) => name);
 }
 
 /** Verify every entry in a ZIP matches the plugin's locked media set (count, paths, bytes, sha256). */
@@ -229,11 +240,12 @@ export function verifyPluginAssetArchive(zip, spec, { archiveName = '', archiveV
       missing.length ? `missing: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? '…' : ''}` : '',
       extra.length ? `unexpected: ${extra.slice(0, 4).join(', ')}${extra.length > 4 ? '…' : ''}` : '',
       mismatch.length ? `sha256 mismatch: ${mismatch.slice(0, 4).join(', ')}${mismatch.length > 4 ? '…' : ''}` : '',
-    ].filter(Boolean).join('; ');
+    ]
+      .filter(Boolean)
+      .join('; ');
     const label = archiveName || spec.name;
-    const versionNote = archiveVersion && archiveVersion !== spec.version
-      ? ` (version ${archiveVersion}, expected ${spec.version})`
-      : '';
+    const versionNote =
+      archiveVersion && archiveVersion !== spec.version ? ` (version ${archiveVersion}, expected ${spec.version})` : '';
     throw new Error(`${label}${versionNote} does not match ${spec.id}@${spec.version} media lock (${details})`);
   }
   return entries;
@@ -300,12 +312,15 @@ export function resolvePluginAssetInputs(root, rawArgs) {
   for (const raw of rawArgs) {
     const { id, target } = typeof raw === 'string' ? parsePluginAssetArg(raw) : raw;
     let st;
-    try { st = fs.statSync(target); } catch {
+    try {
+      st = fs.statSync(target);
+    } catch {
       throw new Error(`Plugin asset path not found: ${target}`);
     }
     if (st.isDirectory()) {
       if (id) throw new Error(`Cannot pair plugin id "${id}" with a directory: ${target}`);
-      const dirFiles = fs.readdirSync(target, { withFileTypes: true })
+      const dirFiles = fs
+        .readdirSync(target, { withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => entry.name);
       let matched = 0;
@@ -331,9 +346,9 @@ export function resolvePluginAssetInputs(root, rawArgs) {
     if (!st.isFile()) throw new Error(`Invalid plugin asset path: ${target}`);
     const resolved = id
       ? (() => {
-        const spec = pluginAssetSpec(root, id);
-        return { spec, archiveVersion: parseArchiveVersion(path.basename(target), spec.id) };
-      })()
+          const spec = pluginAssetSpec(root, id);
+          return { spec, archiveVersion: parseArchiveVersion(path.basename(target), spec.id) };
+        })()
       : inferSpecForArchive(target, specs);
     byId.set(resolved.spec.id, {
       id: resolved.spec.id,
@@ -360,7 +375,11 @@ export function setupPluginAssets(root, { id, archive, check = false, cache = tr
   const archiveName = path.basename(archive);
   const archiveVersion = parseArchiveVersion(archiveName, spec.id);
   const versionMismatch = Boolean(archiveVersion && archiveVersion !== spec.version);
-  const zip = readBounded(archive, spec.zipBytes, versionMismatch ? { archiveVersion, expectedVersion: spec.version } : null);
+  const zip = readBounded(
+    archive,
+    spec.zipBytes,
+    versionMismatch ? { archiveVersion, expectedVersion: spec.version } : null,
+  );
   const entries = verifyPluginAssetArchive(zip, spec, { archiveName, archiveVersion });
   if (versionMismatch && typeof onWarn === 'function') {
     onWarn({
@@ -408,7 +427,10 @@ export function packagePluginAssets(root, id, outputDir = '', { force = false } 
       verifyPluginAssetArchive(readBounded(file, spec.zipBytes), spec);
       return file;
     } catch (error) {
-      if (!force) throw new Error(`Existing attachment does not match ${spec.id}@${spec.version} media lock: ${file}`, { cause: error });
+      if (!force)
+        throw new Error(`Existing attachment does not match ${spec.id}@${spec.version} media lock: ${file}`, {
+          cause: error,
+        });
     }
   }
   let zip;

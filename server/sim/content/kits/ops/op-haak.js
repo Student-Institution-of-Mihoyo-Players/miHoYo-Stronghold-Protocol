@@ -75,12 +75,14 @@ const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
  */
 export function frontAlly(battle, unit, heal = false) {
   const keys = unit.rangeKeySet || new Set(unit.rangeKeys || []);
-  let best = null, bk = null;
+  let best = null,
+    bk = null;
   for (const a of battle.allyUnits) {
     if (a === unit || !a.alive || !a.deployed || a.hidden || a.kind === 'device') continue;
     if (!keys.has(a.tileR * COLS + a.tileC) || !battle.allySelectable(a, unit)) continue;
     if (heal && (a.s.flags.noHeal || a.s.flags.healFree || a.profile?.noHeal)) continue;
-    const dr = a.tileR - unit.tileR, dc = a.tileC - unit.tileC;
+    const dr = a.tileR - unit.tileR,
+      dc = a.tileC - unit.tileC;
     const [lr, lc] = toLocal(dr, dc, unit.dir);
     const k = [lr === 0 && lc > 0 ? 0 : 1, hypot(dr, dc), -(a.s.taunt || 0), -(a.aggroSeq || a.deploySeq || 0), a.id];
     let less = !bk;
@@ -89,7 +91,10 @@ export function frontAlly(battle, unit, heal = false) {
       less = k[i] < bk[i];
       break;
     }
-    if (less) { best = a; bk = k; }
+    if (less) {
+      best = a;
+      bk = k;
+    }
   }
   return best;
 }
@@ -101,7 +106,8 @@ export function frontAlly(battle, unit, heal = false) {
 function stimulant(battle, unit, { damage, shots, dur, mods, key }) {
   const t = frontAlly(battle, unit);
   if (!t) return;
-  for (let i = 0; i < shots && t.alive && unit.alive; i++) { // loop-cap: textCount attack-times
+  for (let i = 0; i < shots && t.alive && unit.alive; i++) {
+    // loop-cap: textCount attack-times
     battle.dealDamage(unit, t, { amount: damage, type: 'phys', isSkill: true, tags: ['skill', TAG_STIM] });
   }
   battle.fx('volley', { x: t.x, y: t.y, id: unit.id, target: t.id, n: shots, skill: key });
@@ -118,39 +124,54 @@ function stimulant(battle, unit, { damage, shots, dur, mods, key }) {
  * at once, else one of DICE uniformly; the heal and the statuses then, the ATK scale on every damage instance of it.
  */
 function installDice(battle, unit, t0) {
-  const hr = num(t0.hp_ratio), scale = num(t0.atk_scale, 1), slug = num(t0.sluggish), stun = num(t0.stun), all = num(t0.prob);
-  battle.on('hit', (ctx) => {
-    const d = ctx.dmg, t = ctx.target;
-    if (ctx.source !== unit || !d || !d.isAttack || d.isSplash || d.type === 'element' || !t || t.side !== 'enemy') return;
-    const m = unit.mem;
-    if (!d.attackId || m.haakDiceId !== d.attackId) {
-      m.haakDiceId = d.attackId;
-      m.haakDice = all > 0 && battle.rng.chance(all) ? DICE : [DICE[battle.rng.int(DICE.length)]];
-      for (const e of m.haakDice) {
-        if (e === 'heal' && hr > 0) battle.heal(unit, unit, unit.s.maxHp * hr, { self: true });
-        else if (e === 'sluggish' && slug > 0) battle.applyStatus(t, 'sluggish', { duration: slug, source: unit });
-        else if (e === 'stun' && stun > 0) battle.applyStatus(t, 'stun', { duration: stun, source: unit });
+  const hr = num(t0.hp_ratio),
+    scale = num(t0.atk_scale, 1),
+    slug = num(t0.sluggish),
+    stun = num(t0.stun),
+    all = num(t0.prob);
+  battle.on(
+    'hit',
+    (ctx) => {
+      const d = ctx.dmg,
+        t = ctx.target;
+      if (ctx.source !== unit || !d || !d.isAttack || d.isSplash || d.type === 'element' || !t || t.side !== 'enemy')
+        return;
+      const m = unit.mem;
+      if (!d.attackId || m.haakDiceId !== d.attackId) {
+        m.haakDiceId = d.attackId;
+        m.haakDice = all > 0 && battle.rng.chance(all) ? DICE : [DICE[battle.rng.int(DICE.length)]];
+        for (const e of m.haakDice) {
+          if (e === 'heal' && hr > 0) battle.heal(unit, unit, unit.s.maxHp * hr, { self: true });
+          else if (e === 'sluggish' && slug > 0) battle.applyStatus(t, 'sluggish', { duration: slug, source: unit });
+          else if (e === 'stun' && stun > 0) battle.applyStatus(t, 'stun', { duration: stun, source: unit });
+        }
+        if (m.haakDice.includes('atk') && scale !== 1) battle.fx('crit', { x: t.x, y: t.y, id: unit.id });
       }
-      if (m.haakDice.includes('atk') && scale !== 1) battle.fx('crit', { x: t.x, y: t.y, id: unit.id });
-    }
-    if (m.haakDice.includes('atk')) d.amount *= scale;
-  }, { owner: unit });
+      if (m.haakDice.includes('atk')) d.amount *= scale;
+    },
+    { owner: unit },
+  );
 }
 
 export default {
   char_225_haak: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // 混合药物射击 (GEE-X stage 2+: + prob, its own numbers)
-    const t1 = talentBb(chess, 1);   // 药剂扩散 (GEE-Y stage 2+: heal_scale 1.3, healinrange.heal_scale)
-    const hidden = moduleBb(chess);  // GEE-X: sp_recovery_per_sec
+    const t0 = talentBb(chess, 0); // 混合药物射击 (GEE-X stage 2+: + prob, its own numbers)
+    const t1 = talentBb(chess, 1); // 药剂扩散 (GEE-Y stage 2+: heal_scale 1.3, healinrange.heal_scale)
+    const hidden = moduleBb(chess); // GEE-X: sp_recovery_per_sec
     const b1 = bbOf(chess, S1);
     const stim = (id, key, mods) => {
       const rec = skillRec(chess, id);
       const b = rec?.bb ?? {};
-      const shots = Math.max(1, Math.floor(textCount(String(rec?.desc ?? ''), /攻击(\d+)次/, SHOTS_FALLBACK, 'attack-times')));
+      const shots = Math.max(
+        1,
+        Math.floor(textCount(String(rec?.desc ?? ''), /攻击(\d+)次/, SHOTS_FALLBACK, 'attack-times')),
+      );
       const dur = num(rec?.duration, 0);
       return {
         kind: 'duration',
-        onStart({ battle, unit }) { stimulant(battle, unit, { damage: num(b.damage, 500), shots, dur, mods: mods(b), key }); },
+        onStart({ battle, unit }) {
+          stimulant(battle, unit, { damage: num(b.damage, 500), shots, dur, mods: mods(b), key });
+        },
       };
     };
     return {
@@ -160,27 +181,40 @@ export default {
         [S3]: stim(S3, 'haak:s3', (b) => ({ atkPct: num(b.atk), aspd: num(b.attack_speed) })),
       },
       talents: [
-        { install(battle, unit) { installDice(battle, unit, t0); } }, // 混合药物射击
-        { install(battle, unit) { // 药剂扩散: healing received ×heal_scale; GEE-Y stage 2+: the deploy heal
-          statBuff(battle, unit, 'talent:haak:heal', { healingTakenMul: num(t1.heal_scale, 1) });
-          const hs = num(t1['healinrange.heal_scale']);
-          if (!(hs > 0)) return;
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit || c.move || !up(unit)) return;
-            const t = frontAlly(battle, unit, true);
-            if (!t) return;
-            battle.heal(unit, t, unit.s.atk * hs);
-            battle.fx('heal', { x: t.x, y: t.y, id: t.id, src: unit.id });
-          }, { owner: unit, priority: -10 });
-        } },
+        {
+          install(battle, unit) {
+            installDice(battle, unit, t0);
+          },
+        }, // 混合药物射击
+        {
+          install(battle, unit) {
+            // 药剂扩散: healing received ×heal_scale; GEE-Y stage 2+: the deploy heal
+            statBuff(battle, unit, 'talent:haak:heal', { healingTakenMul: num(t1.heal_scale, 1) });
+            const hs = num(t1['healinrange.heal_scale']);
+            if (!(hs > 0)) return;
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit || c.move || !up(unit)) return;
+                const t = frontAlly(battle, unit, true);
+                if (!t) return;
+                battle.heal(unit, t, unit.s.atk * hs);
+                battle.fx('heal', { x: t.x, y: t.y, id: t.id, src: unit.id });
+              },
+              { owner: unit, priority: -10 },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // GEE-X "生命值高于80%时，技力自然回复速度+0.25/秒"
         const sp = num(hidden.sp_recovery_per_sec);
         if (sp > 0 && moduleOn(chess)) {
-          const pct = +(/生命值高于(\d+)%/.exec(String(chess?.trait?.moduleDesc ?? ''))?.[1]);
+          const pct = +/生命值高于(\d+)%/.exec(String(chess?.trait?.moduleDesc ?? ''))?.[1];
           const thr = Number.isFinite(pct) ? pct / 100 : GEEX_HP_FALLBACK;
-          toggleBuff(battle, unit, 'module:haak:sp', () => unit.hp >= unit.s.maxHp * thr - 1e-9, { spRecoveryFlat: sp });
+          toggleBuff(battle, unit, 'module:haak:sp', () => unit.hp >= unit.s.maxHp * thr - 1e-9, {
+            spRecoveryFlat: sp,
+          });
         }
       },
     };

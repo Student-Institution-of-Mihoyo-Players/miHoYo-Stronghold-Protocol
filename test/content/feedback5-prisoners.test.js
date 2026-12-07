@@ -17,16 +17,36 @@ import * as bossesMod from '../../server/sim/content/bosses.js';
 import { unitInfo } from '../../server/sim/snapshot.js';
 
 const E = JSON.parse(fs.readFileSync(new URL('../../data/enemies.json', import.meta.url), 'utf8'));
-const PRISONERS = ['enemy_1116_liprr', 'enemy_1116_liprr_2', 'enemy_1118_lidbox_2', 'enemy_1119_vofsd', 'enemy_1121_lifbos', 'enemy_1121_lifbos_2'];
+const PRISONERS = [
+  'enemy_1116_liprr',
+  'enemy_1116_liprr_2',
+  'enemy_1118_lidbox_2',
+  'enemy_1119_vofsd',
+  'enemy_1121_lifbos',
+  'enemy_1121_lifbos_2',
+];
 const tb = (key, k) => E[key].talents.bb[k];
 // a wall that blocks and never attacks, DEF 0: a prisoner's hit lands its ATK exactly
-const WALL = chessRec({ id: 't_wall', profession: 'TANK', stats: { atk: 0, maxHp: 1e9, def: 0, res: 0, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null });
+const WALL = chessRec({
+  id: 't_wall',
+  profession: 'TANK',
+  stats: { atk: 0, maxHp: 1e9, def: 0, res: 0, blockCnt: 3 },
+  rangeGrid: [[0, 0]],
+  skill: null,
+});
 
 function arena() {
   return makeBattle({
-    content: 'generic', extraContent: [enemiesMod, bossesMod], seed: 7, autoFinish: false, timeLimit: 600,
-    defs: { chess: { t_wall: WALL } }, kits: { t_wall: () => ({ trait: { noAttack: true } }) },
-    units: [{ chessId: 't_wall', row: 9, col: 5 }], hooks: ['damaged', 'beforeAttack'], captureNoisy: true,
+    content: 'generic',
+    extraContent: [enemiesMod, bossesMod],
+    seed: 7,
+    autoFinish: false,
+    timeLimit: 600,
+    defs: { chess: { t_wall: WALL } },
+    kits: { t_wall: () => ({ trait: { noAttack: true } }) },
+    units: [{ chessId: 't_wall', row: 9, col: 5 }],
+    hooks: ['damaged', 'beforeAttack'],
+    captureNoisy: true,
   });
 }
 const put = (h, key, pos) => h.spawn(key, { pos, routeIndex: 0, mods: { speedMul: 0 } });
@@ -39,24 +59,55 @@ for (const key of PRISONERS) {
     const e = put(h, key, [9, 5]);
     const times = tb(key, 'confinement.times');
     const base = E[key].stats.atk;
-    const hits = () => h.hooksOf('damaged').filter((c) => c.source === e && c.dmg.isAttack).map((c) => c.amount);
+    const hits = () =>
+      h
+        .hooksOf('damaged')
+        .filter((c) => c.source === e && c.dmg.isAttack)
+        .map((c) => c.amount);
     assert.equal(e.form ?? null, null, 'spawns confined, on the manifest clips');
     assert.equal(unitInfo(e).form, undefined);
     // the form each attack starts in: read at its beforeAttack (after the kit's own handler, priority 50)
     const formAt = [];
-    h.b.on('beforeAttack', (c) => { if (c.attacker === e) formAt.push(e.form ?? null); }, { priority: -100 });
+    h.b.on(
+      'beforeAttack',
+      (c) => {
+        if (c.attacker === e) formAt.push(e.form ?? null);
+      },
+      { priority: -100 },
+    );
     const aspdAt = [];
-    h.b.on('attack', (c) => { if (c.attacker === e) aspdAt.push(e.s.aspd); }, { priority: -100 });
-    assert.ok(h.runUntil(() => e.stats.attacks >= times + 1, 120), 'attacks');
+    h.b.on(
+      'attack',
+      (c) => {
+        if (c.attacker === e) aspdAt.push(e.s.aspd);
+      },
+      { priority: -100 },
+    );
+    assert.ok(
+      h.runUntil(() => e.stats.attacks >= times + 1, 120),
+      'attacks',
+    );
     assert.deepEqual(formAt.slice(0, times + 1), [...Array(times - 2).fill(null), 'warning', 'liberty', 'liberty']);
     const dealt = hits();
     for (let i = 0; i < times - 1; i++) assert.equal(dealt[i], base, `confined hit ${i + 1}`);
-    assert.ok(Math.abs(dealt[times - 1] - base * (1 + tb(key, 'liberty.atk'))) < 1e-6, `attack ${times} hits freed: ${dealt[times - 1]}`);
+    assert.ok(
+      Math.abs(dealt[times - 1] - base * (1 + tb(key, 'liberty.atk'))) < 1e-6,
+      `attack ${times} hits freed: ${dealt[times - 1]}`,
+    );
     // mode R is still confined: the interval after the warning attack is the confined one
     assert.equal(aspdAt[times - 2], 100 + tb(key, 'confinement.attack_speed'), 'the warning attack still confined');
     assert.equal(aspdAt[times - 1], 100, 'freed from attack ' + times);
-    const forms = fxOf(h, e.id).filter((f) => f[4] && Object.hasOwn(f[4], 'form')).map((f) => [f[1], f[4].form]);
-    assert.deepEqual(forms, [['phase', 'warning'], ['liberate', 'liberty']], 'the two mode changes reach the client');
+    const forms = fxOf(h, e.id)
+      .filter((f) => f[4] && Object.hasOwn(f[4], 'form'))
+      .map((f) => [f[1], f[4].form]);
+    assert.deepEqual(
+      forms,
+      [
+        ['phase', 'warning'],
+        ['liberate', 'liberty'],
+      ],
+      'the two mode changes reach the client',
+    );
     assert.equal(unitInfo(e).form, 'liberty', 'a view built later draws it freed');
     checkInvariants(h.b);
     assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
@@ -85,7 +136,10 @@ test('拳师囚犯 (PRTS 天赋 "在持有麻痹的情况下，攻击不计数")
   const palsied = e.findBuff('palsy');
   assert.ok(palsied, 'palsy on');
   const st = e.mem.ab.list.find((a) => a.liberate);
-  assert.ok(h.runUntil(() => !e.findBuff('palsy'), 60), 'the stacks were spent on interrupted attacks');
+  assert.ok(
+    h.runUntil(() => !e.findBuff('palsy'), 60),
+    'the stacks were spent on interrupted attacks',
+  );
   assert.equal(st.n, 0, 'no charge spent');
   assert.equal(e.stats.attacks, 0);
 });

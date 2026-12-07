@@ -11,10 +11,14 @@ const IDS = ['4_20_b', '6_01_a', '1_06_b', '4_14_a', '4_21_a', '3_12_a', '1_01_a
 
 function bossRound() {
   const h = makeMatch({ mode: 'solo', difficulty: 'HARD', seats: SEAT, seed: 7, botRehearsal: 3 }).start().toPrep();
-  const m = h.m, ps = m.order[0];
+  const m = h.m,
+    ps = m.order[0];
   m.startRound(m.gd.bossRound);
   const pieces = IDS.map((id) => give(m, ps, `chess_char_${id}`, 'hand'));
-  const blocker = (p) => { const r = ps.gd.chess(p.id); return basePositionClass(r) === 'melee' && (r.stats?.blockCnt ?? 1) > 0 && r.attackKind !== 'none'; };
+  const blocker = (p) => {
+    const r = ps.gd.chess(p.id);
+    return basePositionClass(r) === 'melee' && (r.stats?.blockCnt ?? 1) > 0 && r.attackKind !== 'none';
+  };
   return { h, m, ps, pieces, blocker };
 }
 
@@ -39,17 +43,24 @@ test('the chain puts the blockers on consecutive leader-route tiles, facing the 
     assertLegal(ps, pieces, chain);
     const order = [];
     for (const k of lead.tiles) if (!order.includes(k)) order.push(k);
-    const at = blockers.map((p) => order.indexOf(chain.get(p.uid))).filter((i) => i >= 0).sort((a, b) => a - b);
+    const at = blockers
+      .map((p) => order.indexOf(chain.get(p.uid)))
+      .filter((i) => i >= 0)
+      .sort((a, b) => a - b);
     assert.ok(at.length >= 2, 'blockers stand on the leader route');
     for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 1, 'distinct route tiles');
     for (const p of blockers) {
-      const key = chain.get(p.uid), i = lead.tiles.indexOf(key);
+      const key = chain.get(p.uid),
+        i = lead.tiles.indexOf(key);
       if (i <= 0) continue;
-      const [r, c] = parseKey(key), [pr, pc] = parseKey(lead.tiles[i - 1]);
+      const [r, c] = parseKey(key),
+        [pr, pc] = parseKey(lead.tiles[i - 1]);
       const want = pr > r ? 'UP' : pr < r ? 'DOWN' : pc < c ? 'LEFT' : 'RIGHT';
       assert.equal(chain.dirOf(p.uid), want, `${p.id} faces the tile the leader comes from`);
     }
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });
 
 test('a normal round (and the hidden core, not measured) has no leader candidate', () => {
@@ -64,5 +75,7 @@ test('a normal round (and the hidden core, not measured) has no leader candidate
     m.startRound(1);
     assert.ok(m.wave, 'a normal round');
     assert.equal(leaderChainPlan(m, ps, pieces, planLayout(m, ps, pieces)), null);
-  } finally { h.dispose?.(); }
+  } finally {
+    h.dispose?.();
+  }
 });

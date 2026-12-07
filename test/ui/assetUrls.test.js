@@ -8,8 +8,20 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  uiUrl, chessAvatarUrl, chessPortraitUrl, skillIconUrl, profIconUrl, subProfIconUrl, bondIconUrl, bandIconUrl, itemIconUrl,
-  enemyIconUrl, tokenAvatarUrl, factionIconUrl, titleIconUrl, effectIconUrl,
+  uiUrl,
+  chessAvatarUrl,
+  chessPortraitUrl,
+  skillIconUrl,
+  profIconUrl,
+  subProfIconUrl,
+  bondIconUrl,
+  bandIconUrl,
+  itemIconUrl,
+  enemyIconUrl,
+  tokenAvatarUrl,
+  factionIconUrl,
+  titleIconUrl,
+  effectIconUrl,
 } from '../../public/js/ui/assetUrls.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -46,20 +58,35 @@ describe('assetUrls', () => {
   test('a golden character key uses portraitE2 and avatarE2; a portrait-only entry keeps its URL', () => {
     const whitw2 = m.chars.char_1038_whitw2;
     const inside = m.chars.char_498_inside;
-    const manifest = { chars: {
-      plugin_1: { portrait: '/assets/char/portrait/plugin_1.png', portraitE2: '/assets/char/portrait/plugin_2.png', avatar: '/assets/char/avatar/plugin_1.png', avatarE2: '/assets/char/avatar/plugin_2.png' },
-      custom_portrait: { portrait: '/custom.png' },
-      gold_art: { portrait: '/gold.png', avatar: '/gold-a.png' },
-      char_1038_whitw2: whitw2,
-      char_498_inside: inside,
-    } };
+    const manifest = {
+      chars: {
+        plugin_1: {
+          portrait: '/assets/char/portrait/plugin_1.png',
+          portraitE2: '/assets/char/portrait/plugin_2.png',
+          avatar: '/assets/char/avatar/plugin_1.png',
+          avatarE2: '/assets/char/avatar/plugin_2.png',
+        },
+        custom_portrait: { portrait: '/custom.png' },
+        gold_art: { portrait: '/gold.png', avatar: '/gold-a.png' },
+        char_1038_whitw2: whitw2,
+        char_498_inside: inside,
+      },
+    };
     const piece = (id, isGolden) => ({ isGolden, charId: id, assets: { portrait: id, avatar: id } });
     assert.equal(chessPortraitUrl(manifest, piece('plugin_1', true)), '/assets/char/portrait/plugin_2.png');
     assert.equal(chessPortraitUrl(manifest, piece('plugin_1', false)), '/assets/char/portrait/plugin_1.png');
     assert.equal(chessAvatarUrl(manifest, piece('plugin_1', true)), '/assets/char/avatar/plugin_2.png');
     assert.equal(chessAvatarUrl(manifest, piece('plugin_1', false)), '/assets/char/avatar/plugin_1.png');
-    assert.equal(chessPortraitUrl(manifest, piece('custom_portrait', true)), '/custom.png', 'golden without portraitE2');
-    assert.equal(chessPortraitUrl(manifest, { isGolden: true, assets: { portrait: 'gold_art' } }), '/gold.png', 'custom golden portrait URL');
+    assert.equal(
+      chessPortraitUrl(manifest, piece('custom_portrait', true)),
+      '/custom.png',
+      'golden without portraitE2',
+    );
+    assert.equal(
+      chessPortraitUrl(manifest, { isGolden: true, assets: { portrait: 'gold_art' } }),
+      '/gold.png',
+      'custom golden portrait URL',
+    );
     assert.equal(chessAvatarUrl(manifest, { isGolden: true, assets: { avatar: 'gold_art' } }), '/gold-a.png');
     assert.equal(chessPortraitUrl(manifest, piece('char_1038_whitw2', true)), whitw2.portraitE2);
     assert.equal(chessPortraitUrl(manifest, piece('char_498_inside', true)), inside.portraitE2);
@@ -87,7 +114,11 @@ describe('assetUrls', () => {
     assert.ok(itemIconUrl(m, Object.values(load('items.json'))[0]));
     const enemies = load('enemies.json');
     let found = 0;
-    for (const k of Object.keys(enemies)) { const u = enemyIconUrl(m, k); assert.ok(inManifest(u), k); if (u) found++; }
+    for (const k of Object.keys(enemies)) {
+      const u = enemyIconUrl(m, k);
+      assert.ok(inManifest(u), k);
+      if (u) found++;
+    }
     assert.ok(found > Object.keys(enemies).length * 0.9);
     for (const t of Object.values(load('factions.json').types)) assert.ok(factionIconUrl(m, t.icon), t.type);
     for (const t of load('config.json').titles) assert.ok(titleIconUrl(m, t.picId), t.id);

@@ -48,7 +48,11 @@ let packLoad = null;
 export function loadRegulationPack() {
   if (packLoad) return packLoad;
   packLoad = (async () => {
-    try { await data.load('local'); } catch { return null; }
+    try {
+      await data.load('local');
+    } catch {
+      return null;
+    }
     const groups = data.get('local')?.groups;
     // a path outside the group's folder is not followed (shared/uiTheme.js officialAssetUrl, as the theme packs)
     const url = officialAssetUrl(REGULATION_ENTRY, groups?.[REGULATION_ENTRY]?.['prefabs.json']);
@@ -76,9 +80,17 @@ export function regulationPictures(pack) {
   const urls = new Set();
   (function walk(n) {
     const img = n?.image;
-    if (img?.sprite) { const u = pack.sprite(img.sprite, img.file); if (u) urls.add(u); }
+    if (img?.sprite) {
+      const u = pack.sprite(img.sprite, img.file);
+      if (u) urls.add(u);
+    }
     const m = img?.material;
-    for (const name of [m?.base, m?.mask, m?.add, m?.sheet?.tex]) { if (name) { const u = pack.texture(name); if (u) urls.add(u); } }
+    for (const name of [m?.base, m?.mask, m?.add, m?.sheet?.tex]) {
+      if (name) {
+        const u = pack.texture(name);
+        if (u) urls.add(u);
+      }
+    }
     for (const c of n?.children || []) walk(c);
   })(pack?.doc?.prefabs?.[ENTRY_PREFAB]);
   return [...urls];
@@ -91,12 +103,13 @@ export function regulationPictures(pack) {
 export function preloadRegulation(pack, ms) {
   const urls = regulationPictures(pack);
   if (!urls.length) return Promise.resolve(false);
-  const one = (u) => new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve(true);
-    img.onerror = () => resolve(false);
-    img.src = u;
-  });
+  const one = (u) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = u;
+    });
   return Promise.race([
     Promise.all(urls.map(one)).then((all) => all.every(Boolean)),
     new Promise((resolve) => setTimeout(() => resolve(false), ms)),

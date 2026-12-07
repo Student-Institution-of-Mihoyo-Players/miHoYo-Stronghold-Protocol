@@ -57,8 +57,8 @@
       "bytes": 2891
     },
     "data/operator.json": {
-      "sha256": "e5a818d2734d5a7d80b6397ddcb91fb3730c9d88535dccc9fbe0d907a7207e73",
-      "bytes": 2129
+      "sha256": "63e5aa8fdf31e75837287e970192d3f091707c658ca06122711fbfd5270985db",
+      "bytes": 1991
     },
     "data/trait.json": {
       "sha256": "f50b522ef9e069238e541fd40b8c0804d117b2ca6cc6ea77a9fd8e387670f237",
@@ -73,16 +73,16 @@
       "bytes": 5880
     },
     "plugin.json": {
-      "sha256": "b0b3d138f8ebc2159a0065b6293b8030599313ff5a2f51e02a0899d9156dd05d",
-      "bytes": 3669
+      "sha256": "837cf6d153331e0ccc14b0b2db0fe61d378318a90532b55dc21db15106ba0864",
+      "bytes": 3543
     },
     "sim/index.js": {
-      "sha256": "ba3bf97ff5d7a46991c7fc946c539a8a3f88225febb9ab13ed859a4f2f6307c5",
-      "bytes": 6231
+      "sha256": "624db2d5bf6bca2e5b27cb00a022c3b95169e4c5d1f6c47b7b0210b35508da87",
+      "bytes": 6675
     },
     "test/aglaea.test.js": {
-      "sha256": "9c2aeafcc8abc15d654727051402610f38480b88ede65eb9f67f078aa140294a",
-      "bytes": 11126
+      "sha256": "4c7df2b002fac6754eba8a292281c26529e1bf25accd5f79bbc83fb5b1f144c1",
+      "bytes": 11588
     },
     "voice/cn/attack.mp3": {
       "sha256": "dc639e173cd40e9e10fb52a6b37758e6da8187ac8a242b7edc1beb9cb348ced7",

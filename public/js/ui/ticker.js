@@ -40,8 +40,15 @@ export function tickerLineLive(line, round) {
  * @param {TickerLine|null} old
  */
 export function tickerSupersedes(line, old) {
-  return !!line && !!old && line.type === 'BOSS_HIT' && old.type === 'BOSS_HIT'
-    && line.playerId != null && line.playerId === old.playerId && line.round === old.round;
+  return (
+    !!line &&
+    !!old &&
+    line.type === 'BOSS_HIT' &&
+    old.type === 'BOSS_HIT' &&
+    line.playerId != null &&
+    line.playerId === old.playerId &&
+    line.round === old.round
+  );
 }
 
 /** A line's broadcast priority (activity_table autoChessData.broadcastList `priority`, sent with m.ticker; none = 0). */
@@ -64,7 +71,10 @@ export function enqueueTickerLines(queue, cur, fresh, max = QUEUE_MAX) {
   let c = cur;
   for (const t of fresh) {
     if (!t) continue;
-    if (c && tickerSupersedes(t, c)) { c = t; continue; }
+    if (c && tickerSupersedes(t, c)) {
+      c = t;
+      continue;
+    }
     q = q.filter((o) => !tickerSupersedes(t, o));
     let at = q.length;
     while (at > 0 && prio(q[at - 1]) < prio(t)) at--;
@@ -124,7 +134,8 @@ export function Ticker() {
     seen.current = fresh[fresh.length - 1].id;
     const r = enqueueTickerLines(queue.current, cur, fresh);
     queue.current = r.queue;
-    if (r.cur !== cur) show(r.cur); // a player's newer leader-damage line replaces their older one on screen
+    if (r.cur !== cur)
+      show(r.cur); // a player's newer leader-damage line replaces their older one on screen
     else if (!cur) next();
   }, [items]);
 

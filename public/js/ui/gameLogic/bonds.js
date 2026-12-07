@@ -5,7 +5,6 @@ import { diyPicks } from './diy.js';
 import { t, N_ } from '../../../../shared/i18n.js';
 import { grantedBondsByMorph } from '../../../../shared/plugins/rules.js';
 
-
 // ---- bonds -------------------------------------------------------------------------------------------
 
 /**
@@ -20,15 +19,16 @@ import { grantedBondsByMorph } from '../../../../shared/plugins/rules.js';
 export function sortBonds(bonds, getBond = () => null) {
   const list = (Array.isArray(bonds) ? bonds : []).filter((b) => isObj(b) && typeof b.bondId === 'string');
   const n = (v) => (Number.isFinite(v) ? v : 0);
-  return [...list].sort((a, b) => (
-    (a.off ? 1 : 0) - (b.off ? 1 : 0)
-    || (b.active ? 1 : 0) - (a.active ? 1 : 0)
-    || n(b.layers) - n(a.layers)
-    || n(b.count) - n(a.count)
-    || n(b.tier) - n(a.tier)
-    || (getBond(b.bondId)?.isCore ? 1 : 0) - (getBond(a.bondId)?.isCore ? 1 : 0)
-    || (a.bondId < b.bondId ? -1 : a.bondId > b.bondId ? 1 : 0)
-  ));
+  return [...list].sort(
+    (a, b) =>
+      (a.off ? 1 : 0) - (b.off ? 1 : 0) ||
+      (b.active ? 1 : 0) - (a.active ? 1 : 0) ||
+      n(b.layers) - n(a.layers) ||
+      n(b.count) - n(a.count) ||
+      n(b.tier) - n(a.tier) ||
+      (getBond(b.bondId)?.isCore ? 1 : 0) - (getBond(a.bondId)?.isCore ? 1 : 0) ||
+      (a.bondId < b.bondId ? -1 : a.bondId > b.bondId ? 1 : 0),
+  );
 }
 
 /**
@@ -64,10 +64,14 @@ export function nextThreshold(count, thresholds) {
  * @returns {string[]}
  */
 export function grantedBonds(items, getItem = () => null, mode = 'official') {
-  return grantedBondsByMorph(items, (id) => {
-    const rec = getItem(id);
-    return isObj(rec) ? rec : null;
-  }, { mode });
+  return grantedBondsByMorph(
+    items,
+    (id) => {
+      const rec = getItem(id);
+      return isObj(rec) ? rec : null;
+    },
+    { mode },
+  );
 }
 
 /**
@@ -100,7 +104,11 @@ export function morphPairings(itemRecs, bondRecs, { off = null, carried = null, 
   const byId = new Map(recs.map((r) => [r.id, r]));
   const getItem = (id) => byId.get(id) || null;
   const worn = new Set(grantedBonds(carried, getItem, mode));
-  const carriedIds = new Set((Array.isArray(carried) ? carried : []).map((it) => (typeof it === 'string' ? it : it?.id)).filter((x) => typeof x === 'string'));
+  const carriedIds = new Set(
+    (Array.isArray(carried) ? carried : [])
+      .map((it) => (typeof it === 'string' ? it : it?.id))
+      .filter((x) => typeof x === 'string'),
+  );
   const famOf = (r) => (typeof r.baseId === 'string' && r.baseId ? r.baseId : r.id);
   /** bondId → family id → { id, name, tier, order, ids } */
   const groups = new Map();
@@ -110,17 +118,33 @@ export function morphPairings(itemRecs, bondRecs, { off = null, carried = null, 
     if (!g) groups.set(r.giveBondId, (g = new Map()));
     const fam = famOf(r);
     const e = g.get(fam);
-    if (e) { e.ids.push(r.id); return; }
-    g.set(fam, { id: fam, name: typeof r.name === 'string' && r.name ? r.name : fam, tier: int(r.tier, 99), order, ids: [r.id] });
+    if (e) {
+      e.ids.push(r.id);
+      return;
+    }
+    g.set(fam, {
+      id: fam,
+      name: typeof r.name === 'string' && r.name ? r.name : fam,
+      tier: int(r.tier, 99),
+      order,
+      ids: [r.id],
+    });
   });
   const out = [];
   for (const b of bondRecs || []) {
     const g = isObj(b) ? groups.get(b.bondId) : null;
     if (!g) continue;
     const bondWorn = worn.has(b.bondId);
-    const items = [...g.values()].sort((x, y) => (x.tier - y.tier) || (x.order - y.order))
+    const items = [...g.values()]
+      .sort((x, y) => x.tier - y.tier || x.order - y.order)
       .map((e) => ({ id: e.id, name: e.name, worn: bondWorn && e.ids.some((id) => carriedIds.has(id)) }));
-    out.push({ bondId: b.bondId, name: typeof b.name === 'string' && b.name ? b.name : b.bondId, off: !!(off && typeof off.has === 'function' && off.has(b.bondId)), worn: bondWorn, items });
+    out.push({
+      bondId: b.bondId,
+      name: typeof b.name === 'string' && b.name ? b.name : b.bondId,
+      off: !!(off && typeof off.has === 'function' && off.has(b.bondId)),
+      worn: bondWorn,
+      items,
+    });
   }
   return out;
 }
@@ -180,12 +204,24 @@ export function harmonyMembers(priv, getChess = () => null) {
  * @param {((p: any) => any)|null} [pieceRecord] the record of one of the pieces (default: getChess(p.id))
  * @param {'official'|'plus'} [mode] morphPairing (default official)
  */
-export function bondMembers(bond, priv, banned = [], getChess = () => null, getItem = () => null, pieceRecord = null, mode = 'official') {
+export function bondMembers(
+  bond,
+  priv,
+  banned = [],
+  getChess = () => null,
+  getItem = () => null,
+  pieceRecord = null,
+  mode = 'official',
+) {
   const bannedSet = banned instanceof Set ? banned : new Set(Array.isArray(banned) ? banned : []);
   // visibleMembers is the drawn list whenever it is an array, including [] (a bond whose only
   // catalogue members are hidden). members still names those hidden ids for grants. Missing
   // visibleMembers (older payloads) falls back to members.
-  const members = Array.isArray(bond?.visibleMembers) ? bond.visibleMembers : (Array.isArray(bond?.members) ? bond.members : []);
+  const members = Array.isArray(bond?.visibleMembers)
+    ? bond.visibleMembers
+    : Array.isArray(bond?.members)
+      ? bond.members
+      : [];
   const baseOf = (id) => getChess(id)?.baseId || (typeof id === 'string' ? id.replace(/_b$/, '_a') : id);
   const onBoard = new Set();
   const owned = new Set();
@@ -196,22 +232,34 @@ export function bondMembers(bond, priv, banned = [], getChess = () => null, getI
   const grants = (p) => typeof bond?.bondId === 'string' && grantedBonds(p.items, getItem, mode).includes(bond.bondId);
   const recOf = (p) => (pieceRecord ? pieceRecord(p) : getChess(p.id));
   /** a composed 自选 record whose operator carries this bond */
-  const diyOfBond = (rec) => isObj(rec) && typeof rec.diyFor === 'string' && Array.isArray(rec.bonds) && rec.bonds.includes(bond?.bondId);
+  const diyOfBond = (rec) =>
+    isObj(rec) && typeof rec.diyFor === 'string' && Array.isArray(rec.bonds) && rec.bonds.includes(bond?.bondId);
   /** slot base id → { on, hand, owned, rec, pick } — the player's 自选 pieces and picks whose operator carries this bond */
   const diy = new Map();
   /** a piece's 自选 pick (its UnitInfo `diy`: a teammate's piece) or null */
   const pickOf = (p) => (isObj(p.diy) && typeof p.diy.charId === 'string' ? p.diy : null);
   /** the normal form of a composed 自选 record `rec` (an elite copy is the same member, drawn as its normal form) */
-  const normalOf = (rec, pick) => (rec.isGolden ? recOf(pick ? { kind: 'chess', id: rec.diyFor, diy: pick } : { kind: 'chess', id: rec.diyFor }) : rec);
+  const normalOf = (rec, pick) =>
+    rec.isGolden ? recOf(pick ? { kind: 'chess', id: rec.diyFor, diy: pick } : { kind: 'chess', id: rec.diyFor }) : rec;
   const diyOf = (p, on, hand) => {
     const rec = recOf(p);
     if (!diyOfBond(rec)) return false;
     const g = diy.get(rec.diyFor);
-    if (g) { g.on = g.on || on; g.hand = g.hand || hand; return true; }
+    if (g) {
+      g.on = g.on || on;
+      g.hand = g.hand || hand;
+      return true;
+    }
     // the row draws the normal form, as a member row its base chess (an elite copy is the same member)
     const pick = pickOf(p);
     const normal = normalOf(rec, pick);
-    diy.set(rec.diyFor, { on, hand, owned: true, rec: diyOfBond(normal) && normal.diyFor === rec.diyFor ? normal : rec, pick });
+    diy.set(rec.diyFor, {
+      on,
+      hand,
+      owned: true,
+      rec: diyOfBond(normal) && normal.diyFor === rec.diyFor ? normal : rec,
+      pick,
+    });
     return true;
   };
   /**
@@ -226,15 +274,20 @@ export function bondMembers(bond, priv, banned = [], getChess = () => null, getI
     return { rec: isObj(normal) && normal.diyFor === rec.diyFor ? normal : rec, pick };
   };
   const grantOf = (p, on, hand) => ({ on, hand, items: itemIds(p), ...grantedDiy(p) });
-  const itemIds = (p) => p.items.map((it) => (typeof it === 'string' ? it : it?.id)).filter((x) => typeof x === 'string');
+  const itemIds = (p) =>
+    p.items.map((it) => (typeof it === 'string' ? it : it?.id)).filter((x) => typeof x === 'string');
   for (const p of Array.isArray(priv?.board) ? priv.board : []) {
     if (p?.kind !== 'chess') continue;
     const base = baseOf(p.id);
-    onBoard.add(base); owned.add(base);
+    onBoard.add(base);
+    owned.add(base);
     if (diyOf(p, true, false)) continue;
     if (!memberSet.has(base) && !granted.has(base) && grants(p)) granted.set(base, grantOf(p, true, false));
   }
-  for (const [list, hand] of [[priv?.hand, true], [priv?.temp, false]]) {
+  for (const [list, hand] of [
+    [priv?.hand, true],
+    [priv?.temp, false],
+  ]) {
     for (const p of Array.isArray(list) ? list : []) {
       if (p?.kind !== 'chess') continue;
       const base = baseOf(p.id);
@@ -252,22 +305,53 @@ export function bondMembers(bond, priv, banned = [], getChess = () => null, getI
   for (const slotId of Object.keys(diyPicks(priv))) {
     if (diy.has(slotId)) continue;
     const rec = recOf({ kind: 'chess', id: slotId });
-    if (diyOfBond(rec) && rec.diyFor === slotId) diy.set(slotId, { on: false, hand: false, owned: false, rec, pick: null });
+    if (diyOfBond(rec) && rec.diyFor === slotId)
+      diy.set(slotId, { on: false, hand: false, owned: false, rec, pick: null });
   }
   const diyBanned = new Set(Array.isArray(priv?.diyBanned) ? priv.diyBanned : []);
   const rows = members.map((id) => {
     const c = getChess(id);
-    return { id, tier: c?.tier ?? 0, name: c?.name ?? id, onBoard: onBoard.has(id), owned: owned.has(id), inHand: inHand.has(id), banned: bannedSet.has(id) };
+    return {
+      id,
+      tier: c?.tier ?? 0,
+      name: c?.name ?? id,
+      onBoard: onBoard.has(id),
+      owned: owned.has(id),
+      inHand: inHand.has(id),
+      banned: bannedSet.has(id),
+    };
   });
   for (const [id, g] of granted) {
     const c = g.rec || getChess(id);
-    rows.push({ id, tier: c?.tier ?? 0, name: c?.name ?? id, onBoard: g.on, owned: true, inHand: g.hand, banned: false, granted: true, items: g.items,
-      ...(g.rec ? { rec: g.rec } : {}), ...(g.pick ? { pick: g.pick } : {}) });
+    rows.push({
+      id,
+      tier: c?.tier ?? 0,
+      name: c?.name ?? id,
+      onBoard: g.on,
+      owned: true,
+      inHand: g.hand,
+      banned: false,
+      granted: true,
+      items: g.items,
+      ...(g.rec ? { rec: g.rec } : {}),
+      ...(g.pick ? { pick: g.pick } : {}),
+    });
   }
   for (const [id, g] of diy) {
-    rows.push({ id, tier: g.rec.tier ?? 0, name: g.rec.name ?? id, onBoard: g.on, owned: g.owned, inHand: g.hand, banned: bannedSet.has(id) || diyBanned.has(id), diy: true, rec: g.rec, ...(g.pick ? { pick: g.pick } : {}) });
+    rows.push({
+      id,
+      tier: g.rec.tier ?? 0,
+      name: g.rec.name ?? id,
+      onBoard: g.on,
+      owned: g.owned,
+      inHand: g.hand,
+      banned: bannedSet.has(id) || diyBanned.has(id),
+      diy: true,
+      rec: g.rec,
+      ...(g.pick ? { pick: g.pick } : {}),
+    });
   }
-  return rows.sort((a, b) => (b.onBoard - a.onBoard) || (b.owned - a.owned) || (a.tier - b.tier) || (a.id < b.id ? -1 : 1));
+  return rows.sort((a, b) => b.onBoard - a.onBoard || b.owned - a.owned || a.tier - b.tier || (a.id < b.id ? -1 : 1));
 }
 
 /**
@@ -313,7 +397,11 @@ export function bannedPerBond(bonds, bannedChess) {
  */
 export function disabledBondSets(pub, staticInactive = []) {
   const off = new Set(Array.isArray(staticInactive) ? staticInactive : []);
-  const src = Array.isArray(pub?.drawnDisabledBonds) ? pub.drawnDisabledBonds : Array.isArray(pub?.disabledBonds) ? pub.disabledBonds : [];
+  const src = Array.isArray(pub?.drawnDisabledBonds)
+    ? pub.drawnDisabledBonds
+    : Array.isArray(pub?.disabledBonds)
+      ? pub.disabledBonds
+      : [];
   const drawn = new Set(src.filter((b) => typeof b === 'string' && !off.has(b)));
   return { drawn, off };
 }
@@ -321,7 +409,9 @@ export function disabledBondSets(pub, staticInactive = []) {
 // the official briefing's line under 核心盟约 (2026-11 规程 recordings: 规程等级1, 极速模拟, 规程等级20)
 export const BOND_GROUP_HINT = N_('请选择一组在本次模拟中激活的盟约，未被选择的盟约将不会出现在本次模拟中');
 // Core-priority eligibility (gamedata.bondsExclude); official counterexample BV1hmWL6fEmQ 00:13 / 01:20.
-export const REGULATION_BOND_LEGEND = N_('有核心盟约的干员，仅当其核心盟约全部置灰时无法出现；仅有附加盟约的干员，仅当其附加盟约全部置灰时无法出现');
+export const REGULATION_BOND_LEGEND = N_(
+  '有核心盟约的干员，仅当其核心盟约全部置灰时无法出现；仅有附加盟约的干员，仅当其附加盟约全部置灰时无法出现',
+);
 // the chip on a 规程 briefing header (2026-11 recordings). The longer sentence stays the chip's title.
 export const REGULATION_LEGEND_CHIP = N_('部分盟约所含干员阵容不完整');
 
@@ -336,7 +426,10 @@ export function briefingBondTip(name, state, bannedN = 0, regulationCore = false
   // 规程: only another lit core can retain a member of this grey core; a lit add-on cannot.
   if (state && regulationCore) return t(N_('{name}：该核心盟约的干员无法出现，同属其他亮着的核心盟约的除外'), { name });
   if (state === 'off') return t('{name}：本局禁用（该盟约不会激活）', { name });
-  if (state === 'drawn' || bannedN > 0) return bannedN ? t('{name}：部分盟约所含干员阵容不完整（{bannedN} 名干员无法出现）', { name, bannedN }) : t('{name}：部分盟约所含干员阵容不完整', { name });
+  if (state === 'drawn' || bannedN > 0)
+    return bannedN
+      ? t('{name}：部分盟约所含干员阵容不完整（{bannedN} 名干员无法出现）', { name, bannedN })
+      : t('{name}：部分盟约所含干员阵容不完整', { name });
   return name;
 }
 
@@ -374,5 +467,9 @@ export function bandOffBonds(band, off) {
  */
 export function bandOffLine(names) {
   const list = (Array.isArray(names) ? names : []).filter((n) => typeof n === 'string' && n);
-  return list.length ? t('本局禁用{names}盟约，此策略效果可能无法发挥', { names: list.map((n) => t('【{name}】', { name: n })).join('') }) : '';
+  return list.length
+    ? t('本局禁用{names}盟约，此策略效果可能无法发挥', {
+        names: list.map((n) => t('【{name}】', { name: n })).join(''),
+      })
+    : '';
 }

@@ -54,15 +54,20 @@ export const csUrlPart = (cs) => String(cs).slice(0, CS_URL_DIGITS);
  */
 export function canonicalJson(value) {
   if (value === null || typeof value !== 'object') {
-    if (typeof value === 'number' && !Number.isFinite(value)) throw new TypeError('canonicalJson: a number that is not finite');
-    const s = typeof value === 'bigint' || typeof value === 'function' || typeof value === 'symbol' ? undefined : JSON.stringify(value);
+    if (typeof value === 'number' && !Number.isFinite(value))
+      throw new TypeError('canonicalJson: a number that is not finite');
+    const s =
+      typeof value === 'bigint' || typeof value === 'function' || typeof value === 'symbol'
+        ? undefined
+        : JSON.stringify(value);
     if (s === undefined) throw new TypeError(`canonicalJson: a ${typeof value} has no JSON form`);
     return s;
   }
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   const o = /** @type {Record<string, unknown>} */ (value);
   const parts = [];
-  for (const k of Object.keys(o).sort()) if (o[k] !== undefined) parts.push(`${JSON.stringify(k)}:${canonicalJson(o[k])}`);
+  for (const k of Object.keys(o).sort())
+    if (o[k] !== undefined) parts.push(`${JSON.stringify(k)}:${canonicalJson(o[k])}`);
   return `{${parts.join(',')}}`;
 }
 
@@ -72,9 +77,11 @@ export function canonicalJson(value) {
  * @returns {string}
  */
 export function simHashOf(files) {
-  const list = Symbol.iterator in Object(files) ? [.../** @type {Iterable<[string, string]>} */ (files)] : Object.entries(files);
+  const list =
+    Symbol.iterator in Object(files) ? [.../** @type {Iterable<[string, string]>} */ (files)] : Object.entries(files);
   const sorted = list.map(([p, h]) => [String(p), String(h)]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-  for (let i = 1; i < sorted.length; i++) if (sorted[i][0] === sorted[i - 1][0]) throw new Error(`simHashOf: ${sorted[i][0]} twice`);
+  for (let i = 1; i < sorted.length; i++)
+    if (sorted[i][0] === sorted[i - 1][0]) throw new Error(`simHashOf: ${sorted[i][0]} twice`);
   return sha256Hex(canonicalJson(sorted));
 }
 
@@ -99,8 +106,17 @@ function hashRef(v) {
  * Vanilla `computeVanillaContent` passes neither, so P0 stays unchanged.
  * @param {ContentParts} parts
  */
-export function contentHashInput({ app, sim, data, plugins = [], settings = {}, i18n, rules, version } = /** @type {ContentParts} */ ({})) {
-  const input = { v: CONTENT_HASH_VERSION, app: String(app), sim: String(sim), data: { ...data }, plugins: [...plugins], settings: { ...settings } };
+export function contentHashInput(
+  { app, sim, data, plugins = [], settings = {}, i18n, rules, version } = /** @type {ContentParts} */ ({}),
+) {
+  const input = {
+    v: CONTENT_HASH_VERSION,
+    app: String(app),
+    sim: String(sim),
+    data: { ...data },
+    plugins: [...plugins],
+    settings: { ...settings },
+  };
   if (i18n && typeof i18n === 'object' && !Array.isArray(i18n)) {
     const langs = {};
     for (const k of Object.keys(i18n)) {
@@ -109,7 +125,8 @@ export function contentHashInput({ app, sim, data, plugins = [], settings = {}, 
     }
     if (Object.keys(langs).length) input.i18n = langs;
   }
-  if (rules && typeof rules === 'object' && !Array.isArray(rules) && Object.keys(rules).length) input.rules = { ...rules };
+  if (rules && typeof rules === 'object' && !Array.isArray(rules) && Object.keys(rules).length)
+    input.rules = { ...rules };
   if (version) input.version = version;
   return input;
 }

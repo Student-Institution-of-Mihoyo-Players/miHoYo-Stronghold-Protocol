@@ -17,11 +17,19 @@ import { setSimData } from '../server/sim/simdata.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = pathToFileURL(path.join(ROOT, 'server/sim')).href + '/';
-const readDir = (dir) => Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), JSON.parse(readFileSync(path.join(dir, f), 'utf8'))]));
+const readDir = (dir) =>
+  Object.fromEntries(
+    readdirSync(dir)
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => [f.slice(0, -5), JSON.parse(readFileSync(path.join(dir, f), 'utf8'))]),
+  );
 
-after(() => { setGameData(null); setSimData(null); });
+after(() => {
+  setGameData(null);
+  setSimData(null);
+});
 
-test('a 第一期下半 set simulated on the page runs the version host\'s kits and item behaviour', async () => {
+test("a 第一期下半 set simulated on the page runs the version host's kits and item behaviour", async () => {
   const full = readDir(path.join(ROOT, 'data/versions/act1autochess'));
   const sim = await loadBrowserSim({ base: BASE, data: full, cs: 'a'.repeat(64), bounds: null });
   assert.deepEqual(sim.raw.config, { version: full.config.version }, 'the version marker reaches the browser data');
@@ -37,7 +45,11 @@ test('a 第一期下半 set simulated on the page runs the version host\'s kits 
     assert.equal(officialKitKey(rec, sim.raw), officialKitKey(rec, full), `${id} (${rec.charId}) runs the host's kit`);
   }
   assert.ok(reused >= 50, `reused chess ids checked: ${reused}`);
-  assert.equal(officialKitKey(full.chess.chess_char_1_04_a, sim.raw), 'chess_char_2_07_a', 'char_143_ghost: its own kit');
+  assert.equal(
+    officialKitKey(full.chess.chess_char_1_04_a, sim.raw),
+    'chess_char_2_07_a',
+    'char_143_ghost: its own kit',
+  );
   // item ids 第一期下半 gives other effects (chess_item_1_02_e_a is 阿戈尔重刃 there, 坚守盾牌 in the default data): the
   // page dispatches every item to the behaviour the host dispatches it to
   const page = Object.fromEntries(Object.keys(full.items).map((id) => [id, battleEffectOf(id)]));
@@ -51,8 +63,15 @@ test('a 第一期下半 set simulated on the page runs the version host\'s kits 
 });
 
 test('the default data loaded on the page carries no config (unchanged)', async () => {
-  const files = Object.fromEntries(SIM_DATA_FILES.map((n) => [n, JSON.parse(readFileSync(path.join(ROOT, 'data', `${n}.json`), 'utf8'))]));
-  const sim = await loadBrowserSim({ base: BASE, data: { ...files, config: JSON.parse(readFileSync(path.join(ROOT, 'data/config.json'), 'utf8')) }, cs: 'b'.repeat(64), bounds: null });
+  const files = Object.fromEntries(
+    SIM_DATA_FILES.map((n) => [n, JSON.parse(readFileSync(path.join(ROOT, 'data', `${n}.json`), 'utf8'))]),
+  );
+  const sim = await loadBrowserSim({
+    base: BASE,
+    data: { ...files, config: JSON.parse(readFileSync(path.join(ROOT, 'data/config.json'), 'utf8')) },
+    cs: 'b'.repeat(64),
+    bounds: null,
+  });
   assert.equal('config' in sim.raw, false);
   setGameData(sim.raw);
   assert.equal(isVersionData(), false);

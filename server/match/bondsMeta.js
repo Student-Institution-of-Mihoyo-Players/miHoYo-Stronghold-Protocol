@@ -58,11 +58,18 @@ function membership(gd, ps) {
   const onBoard = new Map();
   const onBoardVariant = new Map();
   const inHand = new Map();
-  const add = (m, bond, key) => { let s = m.get(bond); if (!s) m.set(bond, (s = new Set())); s.add(key); };
+  const add = (m, bond, key) => {
+    let s = m.get(bond);
+    if (!s) m.set(bond, (s = new Set()));
+    s.add(key);
+  };
   for (const p of boardChess) {
     const base = gd.baseIdOf(p.id);
     const golden = gd.isGolden(p.id);
-    for (const b of pieceBonds(gd, p, ps.m?.rules)) { add(onBoard, b, base); add(onBoardVariant, b, `${base}|${golden ? 1 : 0}`); }
+    for (const b of pieceBonds(gd, p, ps.m?.rules)) {
+      add(onBoard, b, base);
+      add(onBoardVariant, b, `${base}|${golden ? 1 : 0}`);
+    }
   }
   for (const p of handChess) {
     const base = gd.baseIdOf(p.id);
@@ -160,7 +167,8 @@ export function offBondCounts(gd, ps) {
 
 /** Ascending member-count thresholds of a bond (fallback: activeCount). */
 export function thresholdsOf(bond) {
-  if (Array.isArray(bond.thresholds) && bond.thresholds.length) return bond.thresholds.filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+  if (Array.isArray(bond.thresholds) && bond.thresholds.length)
+    return bond.thresholds.filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   if (Number.isFinite(bond.activeCount)) return [bond.activeCount];
   return [2];
 }
@@ -231,12 +239,23 @@ export function bondList(gd, bonds, { full = false, off = null, effectOverrides 
       list.push(extras({ bondId, count: 0, active: false, tier: 0, layers: 0 }));
     }
   }
-  list.sort((a, b) => (b.active - a.active) || (b.layers - a.layers) || ((order.get(a.bondId) ?? 99) - (order.get(b.bondId) ?? 99)));
+  list.sort(
+    (a, b) => b.active - a.active || b.layers - a.layers || (order.get(a.bondId) ?? 99) - (order.get(b.bondId) ?? 99),
+  );
   if (off) {
     for (const bondId of gd.bondIds) {
       const o = off[bondId];
       if (!o || !(o.count > 0) || (bonds && bonds[bondId])) continue;
-      list.push(extras({ bondId, count: o.count, active: false, tier: 0, layers: Number.isFinite(o.layers) && o.layers > 0 ? o.layers : 0, off: true }));
+      list.push(
+        extras({
+          bondId,
+          count: o.count,
+          active: false,
+          tier: 0,
+          layers: Number.isFinite(o.layers) && o.layers > 0 ? o.layers : 0,
+          off: true,
+        }),
+      );
     }
   }
   return list;
@@ -268,6 +287,7 @@ export function bondsWithGains(bonds, gains) {
 /** Snapshot for PlayerBattleInput.bonds: { [bondId]: { count, active, tier, layers } } (plain copy). */
 export function bondSnapshot(bonds) {
   const o = {};
-  for (const [id, b] of Object.entries(bonds || {})) o[id] = { count: b.count, active: b.active, tier: b.tier, layers: b.layers };
+  for (const [id, b] of Object.entries(bonds || {}))
+    o[id] = { count: b.count, active: b.active, tier: b.tier, layers: b.layers };
   return o;
 }

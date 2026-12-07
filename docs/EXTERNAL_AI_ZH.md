@@ -213,14 +213,14 @@ Anthropic 的 `inputTokens = input_tokens + cache_read_input_tokens + cache_crea
 
 Anthropic 的思考控制如下；支持范围由所选模型决定，未设置的控制字段仍不发送：
 
-| 环境变量 | Anthropic 请求 |
-|---|---|
-| `SP_LLM_THINKING=disabled` | `thinking:{type:"disabled"}`，不可与两种 effort 变量合用 |
-| `SP_LLM_THINKING=enabled` | `thinking:{type:"adaptive"}` |
-| `SP_LLM_REASONING_EFFORT=low|medium|high` | `output_config:{effort:...}` |
-| `SP_LLM_REASONING_EFFORT=minimal` | 映射为 `output_config:{effort:"low"}`（[ASSUMED] 兼容选择） |
-| `SP_LLM_REASONING_EFFORT=adaptive` | 既有预算策略逐观察选 low 或不发 effort，与 `thinking.type` 的 adaptive 是两件事 |
-| `SP_LLM_RETRY_EFFORT` | 同样的固定强度映射，仅作用于输出截断追问 |
+| 环境变量                                                | Anthropic 请求                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `SP_LLM_THINKING=disabled`                              | `thinking:{type:"disabled"}`，不可与两种 effort 变量合用                                                                  |
+| `SP_LLM_THINKING=enabled`                               | `thinking:{type:"adaptive"}`                                                                                              |
+| `SP_LLM_REASONING_EFFORT=low                            | medium                                                                                                                    | high` | `output_config:{effort:...}` |
+| `SP_LLM_REASONING_EFFORT=minimal`                       | 映射为 `output_config:{effort:"low"}`（[ASSUMED] 兼容选择）                                                               |
+| `SP_LLM_REASONING_EFFORT=adaptive`                      | 既有预算策略逐观察选 low 或不发 effort，与 `thinking.type` 的 adaptive 是两件事                                           |
+| `SP_LLM_RETRY_EFFORT`                                   | 同样的固定强度映射，仅作用于输出截断追问                                                                                  |
 | `SP_LLM_THINKING_BUDGET=N` 且 `SP_LLM_THINKING=enabled` | 旧式 `thinking:{type:"enabled",budget_tokens:N}`；仅 Anthropic，整数 `1024 ≤ N < SP_LLM_MAX_TOKENS`，不与两种 effort 合用 |
 
 [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) 使用 adaptive thinking；
@@ -245,15 +245,15 @@ export SP_LLM_HEADERS='{"HTTP-Referer":"https://example.org/","X-Title":"Strongh
 先设置上面的通用 stdio／plan 选项，安全地从环境提供密钥，再选一行。base 不包含最终方法路径。
 换服务商时清理旧的 thinking／effort／额外请求头；可用模型、JSON 模式和上下文上限由服务商决定。
 
-| 服务商 | `SP_LLM_API_FORMAT` | `SP_LLM_BASE_URL` | 模型／附加设置 |
-|---|---|---|---|
-| [DeepSeek](https://api-docs.deepseek.com/quick_start/agent_integrations/) | `openai` | `https://api.deepseek.com` | `SP_LLM_MODEL=deepseek-flash`；Bearer |
-| [OpenCode Go](https://opencode.ai/docs/go/)，Chat Completions | `openai` | `https://opencode.ai/inference/go/openai/v1` | `SP_LLM_MODEL=deepseek-v4.1-flash`；Bearer；`SP_LLM_SESSION_HEADER=x-opencode-session` |
-| OpenCode Go，Messages | `anthropic` | `https://opencode.ai/inference/go/anthropic/v1` | `SP_LLM_MODEL=claude-haiku-5-5`；Bearer；相同会话头 |
-| 直连 Anthropic | `anthropic` | `https://api.anthropic.com/v1` | 可用 Claude 模型；`SP_LLM_AUTH_TYPE=x-api-key` |
-| [OpenRouter](https://openrouter.ai/docs/quickstart) | `openai` | `https://openrouter.ai/api/v1` | 可用的 `provider/model`；Bearer；可通过 `SP_LLM_HEADERS` 附加署名头 |
-| [本机 Ollama](https://github.com/ollama/ollama/blob/main/docs/api/introduction.mdx) | `openai` | `http://127.0.0.1:11434/v1` | 已安装的本机模型；未启用认证时 `SP_LLM_API_KEY=local-unused` |
-| [本机 vLLM](https://github.com/vllm-project/vllm/blob/main/docs/serving/online_serving/openai_compatible_server.md) | `openai` | `http://127.0.0.1:8000/v1` | 有 chat template 的已加载模型名；服务端配置的密钥，未启用认证时可用 `local-unused` |
+| 服务商                                                                                                              | `SP_LLM_API_FORMAT` | `SP_LLM_BASE_URL`                               | 模型／附加设置                                                                         |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [DeepSeek](https://api-docs.deepseek.com/quick_start/agent_integrations/)                                           | `openai`            | `https://api.deepseek.com`                      | `SP_LLM_MODEL=deepseek-flash`；Bearer                                                  |
+| [OpenCode Go](https://opencode.ai/docs/go/)，Chat Completions                                                       | `openai`            | `https://opencode.ai/inference/go/openai/v1`    | `SP_LLM_MODEL=deepseek-v4.1-flash`；Bearer；`SP_LLM_SESSION_HEADER=x-opencode-session` |
+| OpenCode Go，Messages                                                                                               | `anthropic`         | `https://opencode.ai/inference/go/anthropic/v1` | `SP_LLM_MODEL=claude-haiku-5-5`；Bearer；相同会话头                                    |
+| 直连 Anthropic                                                                                                      | `anthropic`         | `https://api.anthropic.com/v1`                  | 可用 Claude 模型；`SP_LLM_AUTH_TYPE=x-api-key`                                         |
+| [OpenRouter](https://openrouter.ai/docs/quickstart)                                                                 | `openai`            | `https://openrouter.ai/api/v1`                  | 可用的 `provider/model`；Bearer；可通过 `SP_LLM_HEADERS` 附加署名头                    |
+| [本机 Ollama](https://github.com/ollama/ollama/blob/main/docs/api/introduction.mdx)                                 | `openai`            | `http://127.0.0.1:11434/v1`                     | 已安装的本机模型；未启用认证时 `SP_LLM_API_KEY=local-unused`                           |
+| [本机 vLLM](https://github.com/vllm-project/vllm/blob/main/docs/serving/online_serving/openai_compatible_server.md) | `openai`            | `http://127.0.0.1:8000/v1`                      | 有 chat template 的已加载模型名；服务端配置的密钥，未启用认证时可用 `local-unused`     |
 
 除直连 Anthropic 外，表中均隐含 `SP_LLM_AUTH_TYPE=bearer`。本机服务也需要适配器的非空 key 设置，
 占位值只适用于无需认证的服务。OpenRouter 当前文档使用 `HTTP-Referer` 与 `X-OpenRouter-Title`，
@@ -308,12 +308,12 @@ messages、模型和控制参数）及对局／席位／请求／回合，用于
 
 同一代码、OpenCode Go deepseek-v4.1-flash，第二期下半终极；每侧单人8局／四人合作4局。
 
-| 设置 | 胜场 | 到达 FA | 平均 FA share | 漏怪／场 | 采用 | 有效计划 p50/p90 秒 |
-|---|---:|---:|---:|---:|---:|---:|
-| solo 默认 | 0/8 | 4/8 | 23.69% | 45.50 | 132/134 (98.51%) | 28.610/67.540 |
-| solo low | 0/8 | 3/8 | 6.22% | 53.50 | 131/138 (94.93%) | 21.315/36.585 |
-| coop4 默认 | 0/4 | 1/4 | 2.05% | 202.00 | 142/221 (64.25%) | 30.270/75.282 |
-| coop4 low | 0/4 | 2/4 | 8.81% | 222.00 | 212/233 (90.99%) | 21.664/46.331 |
+| 设置       | 胜场 | 到达 FA | 平均 FA share | 漏怪／场 |             采用 | 有效计划 p50/p90 秒 |
+| ---------- | ---: | ------: | ------------: | -------: | ---------------: | ------------------: |
+| solo 默认  |  0/8 |     4/8 |        23.69% |    45.50 | 132/134 (98.51%) |       28.610/67.540 |
+| solo low   |  0/8 |     3/8 |         6.22% |    53.50 | 131/138 (94.93%) |       21.315/36.585 |
+| coop4 默认 |  0/4 |     1/4 |         2.05% |   202.00 | 142/221 (64.25%) |       30.270/75.282 |
+| coop4 low  |  0/4 |     2/4 |         8.81% |   222.00 | 212/233 (90.99%) |       21.664/46.331 |
 
 单人保留默认思考：low 虽更快，FA share 更低、漏怪更多。单人准备阶段没有回合倒计时，仍遵守原外部请求时限。
 low 没有同时满足 FA share／漏怪不差、合作回复采用更多的预定条件，暂不推荐固定合作 low。

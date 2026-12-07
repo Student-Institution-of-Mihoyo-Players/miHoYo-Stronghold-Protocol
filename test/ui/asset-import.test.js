@@ -8,20 +8,43 @@ import { rewriteManifest } from '../../server/http/assetViews.js';
 import { siteCsp, SIM_WORKER_CSP } from '../../server/http/csp.js';
 import { createAssetDownload } from '../../public/js/assetDownload.js';
 import {
-  IMPORTED_ASSET_CACHE, IMPORTED_ASSET_CACHE_PREFIX, IMPORTED_ASSET_PATH, IMPORTED_INDEX_URL,
-  addImportedPaths, askPersistStorage, countImportedFiles, importSupport, listImportedPaths, pruneImportedPaths, shouldServeImportedAsset,
+  IMPORTED_ASSET_CACHE,
+  IMPORTED_ASSET_CACHE_PREFIX,
+  IMPORTED_ASSET_PATH,
+  IMPORTED_INDEX_URL,
+  addImportedPaths,
+  askPersistStorage,
+  countImportedFiles,
+  importSupport,
+  listImportedPaths,
+  pruneImportedPaths,
+  shouldServeImportedAsset,
   storagePersisted,
 } from '../../public/js/assetCache.js';
 import {
-  cacheUrlsFor, crc32, createAssetImport, detectAssetPrefix, importedKeepSet, modelHashOf, normalizePackPath,
-  openZip, plainRel, planFromManifests, pruneImportedAssets, sha256Hex16,
+  cacheUrlsFor,
+  crc32,
+  createAssetImport,
+  detectAssetPrefix,
+  importedKeepSet,
+  modelHashOf,
+  normalizePackPath,
+  openZip,
+  plainRel,
+  planFromManifests,
+  pruneImportedAssets,
+  sha256Hex16,
 } from '../../public/js/assetPack.js';
 
 const enc = new TextEncoder();
 const bytesOf = (text) => enc.encode(text);
 
-function set16(view, offset, value) { view.setUint16(offset, value, true); }
-function set32(view, offset, value) { view.setUint32(offset, value, true); }
+function set16(view, offset, value) {
+  view.setUint16(offset, value, true);
+}
+function set32(view, offset, value) {
+  view.setUint32(offset, value, true);
+}
 
 /** A tiny zip. `raw` is the uncompressed bytes; `comp` defaults to `raw` (method 0). */
 function buildZip(files) {
@@ -79,8 +102,14 @@ function buildZip(files) {
   set32(ev, 16, cdStart);
   const out = new Uint8Array(cdStart + cdSize + 22);
   let p = 0;
-  for (const part of locals) { out.set(part, p); p += part.length; }
-  for (const part of cds) { out.set(part, p); p += part.length; }
+  for (const part of locals) {
+    out.set(part, p);
+    p += part.length;
+  }
+  for (const part of cds) {
+    out.set(part, p);
+    p += part.length;
+  }
   out.set(eocd, p);
   return out;
 }
@@ -130,14 +159,22 @@ function memoryCache({ keysLimit = Infinity } = {}) {
           return hit ? new Response(hit.bytes.slice(), { headers: { 'content-type': hit.type || '' } }) : undefined;
         },
         async keys() {
-          if (store.size > keysLimit) throw new DOMException("Failed to execute 'keys' on 'Cache': Operation too large.", 'AbortError');
+          if (store.size > keysLimit)
+            throw new DOMException("Failed to execute 'keys' on 'Cache': Operation too large.", 'AbortError');
           return [...store.keys()].map((url) => ({ url }));
         },
-        async delete(url) { return store.delete(String(url)); },
+        async delete(url) {
+          return store.delete(String(url));
+        },
       };
     },
-    async keys() { return [IMPORTED_ASSET_CACHE]; },
-    async delete() { store.clear(); return true; },
+    async keys() {
+      return [IMPORTED_ASSET_CACHE];
+    },
+    async delete() {
+      store.clear();
+      return true;
+    },
   };
   const assets = () => [...store.keys()].filter((url) => url !== IMPORTED_INDEX_URL);
   return { caches, store, assets };
@@ -148,9 +185,8 @@ function manifestFetch(assets, local = { groups: {} }, fx = null) {
   const fetch = async (url, opts) => {
     calls.push({ url, cache: opts?.cache });
     if (url === '/data/assets.json') return Response.json(assets);
-    if (url === '/data/local-assets.json') return local === null
-      ? new Response('', { status: 404 })
-      : Response.json(local);
+    if (url === '/data/local-assets.json')
+      return local === null ? new Response('', { status: 404 }) : Response.json(local);
     if (url === '/data/local-fx.json') return fx === null ? new Response('', { status: 404 }) : Response.json(fx);
     throw new Error(`unexpected fetch ${url}`);
   };
@@ -178,7 +214,10 @@ test('pack paths reject traversal and directories; a drive prefix is kept for pu
 test('prefix detection prefers the public/ folder, then the path as it is', () => {
   const rels = new Set(['assets/a.png', 'fonts/a.woff2']);
   assert.equal(detectAssetPrefix(['Stronghold-Protocol/public/assets/a.png'], rels).id, 'strip');
-  assert.equal(detectAssetPrefix(['Stronghold-Protocol/public/assets/a.png'], rels).map('Stronghold-Protocol/public/assets/a.png'), 'assets/a.png');
+  assert.equal(
+    detectAssetPrefix(['Stronghold-Protocol/public/assets/a.png'], rels).map('Stronghold-Protocol/public/assets/a.png'),
+    'assets/a.png',
+  );
   assert.equal(detectAssetPrefix(['assets/a.png'], rels).id, 'as-is');
   assert.equal(detectAssetPrefix(['a.png'], rels).id, 'assets');
   assert.equal(detectAssetPrefix(['a.woff2'], new Set(['fonts/a.woff2'])).id, 'fonts');
@@ -203,9 +242,17 @@ test('zip: stored, deflate, data descriptor, bad crc, unsupported method, trunca
   assert.equal(inflated.ok, true);
   assert.deepEqual(inflated.bytes, raw);
 
-  const described = await openZip(buildZip([{
-    name: 'a.png', raw, flags: 0x800 | 0x8, localComp: 0, localUncomp: 0,
-  }]));
+  const described = await openZip(
+    buildZip([
+      {
+        name: 'a.png',
+        raw,
+        flags: 0x800 | 0x8,
+        localComp: 0,
+        localUncomp: 0,
+      },
+    ]),
+  );
   assert.deepEqual((await described.read(described.entries[0])).bytes, raw);
 
   const bad = await openZip(buildZip([{ name: 'a.png', raw, crc: 1 }]));
@@ -231,10 +278,16 @@ test('zip: stored, deflate, data descriptor, bad crc, unsupported method, trunca
   u64(xv, 4, raw.length);
   u64(xv, 12, raw.length);
   u64(xv, 20, 0);
-  const zip64cd = buildZip([{
-    name: 'a.png', raw, extra,
-    cdComp: 0xffffffff, cdUncomp: 0xffffffff, localOffset: 0xffffffff,
-  }]);
+  const zip64cd = buildZip([
+    {
+      name: 'a.png',
+      raw,
+      extra,
+      cdComp: 0xffffffff,
+      cdUncomp: 0xffffffff,
+      localOffset: 0xffffffff,
+    },
+  ]);
   const zip64 = await openZip(zip64cd);
   assert.equal(zip64.ok, true, 'zip64 extra');
   assert.deepEqual((await zip64.read(zip64.entries[0])).bytes, raw);
@@ -282,13 +335,23 @@ test('served spine plan includes the default page and local groups sort like the
     'assets/m/a.atlas': hash16(atlas),
     'assets/m/a.png': hash16(png),
   };
-  const view = rewriteManifest({
-    chars: { a: { skel: '/assets/m/a.skel', atlas: '/assets/m/a.atlas' } },
-  }, 'assets.json', indexFor(map));
+  const view = rewriteManifest(
+    {
+      chars: { a: { skel: '/assets/m/a.skel', atlas: '/assets/m/a.atlas' } },
+    },
+    'assets.json',
+    indexFor(map),
+  );
   assert.equal(view.doc.chars.a.textures, undefined);
   const plan = planFromManifests(view.doc, null);
-  assert.deepEqual(plan.groups[0].members.map((m) => m.rel), ['assets/m/a.skel', 'assets/m/a.atlas', 'assets/m/a.png']);
-  assert.equal(plan.groups[0].hash, hash16([map['assets/m/a.skel'], map['assets/m/a.atlas'], map['assets/m/a.png']].join('\n')));
+  assert.deepEqual(
+    plan.groups[0].members.map((m) => m.rel),
+    ['assets/m/a.skel', 'assets/m/a.atlas', 'assets/m/a.png'],
+  );
+  assert.equal(
+    plan.groups[0].hash,
+    hash16([map['assets/m/a.skel'], map['assets/m/a.atlas'], map['assets/m/a.png']].join('\n')),
+  );
   assert.equal(plan.files.size, 0);
   assert.equal(plainRel('/assets/m/a.skel'), null);
   assert.equal(plainRel(`${plan.groups[0].members[0].url}?x=1`), null);
@@ -299,32 +362,44 @@ test('served spine plan includes the default page and local groups sort like the
     'assets/local/t/a.png': hash16(bytesOf('Lpng')),
     'assets/local/emoticon/basic/pic.png': hash16(bytesOf('pic')),
   };
-  const local = rewriteManifest({
-    groups: {
-      'spine/token/a': {
-        z_png: { path: '/assets/local/t/a.png', w: 1, h: 1, kind: 'tex' },
-        a_skel: { path: '/assets/local/t/a.skel', w: 1, h: 1, kind: 'skel' },
-        m_atlas: { path: '/assets/local/t/a.atlas', w: 1, h: 1, kind: 'atlas' },
-      },
-      'emoticon/basic': {
-        pic: { path: '/assets/local/emoticon/basic/pic.png', w: 1, h: 1, kind: 'ui' },
+  const local = rewriteManifest(
+    {
+      groups: {
+        'spine/token/a': {
+          z_png: { path: '/assets/local/t/a.png', w: 1, h: 1, kind: 'tex' },
+          a_skel: { path: '/assets/local/t/a.skel', w: 1, h: 1, kind: 'skel' },
+          m_atlas: { path: '/assets/local/t/a.atlas', w: 1, h: 1, kind: 'atlas' },
+        },
+        'emoticon/basic': {
+          pic: { path: '/assets/local/emoticon/basic/pic.png', w: 1, h: 1, kind: 'ui' },
+        },
       },
     },
-  }, 'local-assets.json', indexFor(localMap));
+    'local-assets.json',
+    indexFor(localMap),
+  );
   const localPlan = planFromManifests(null, local.doc);
-  assert.deepEqual(localPlan.groups[0].members.map((m) => m.rel), [
-    'assets/local/t/a.skel', 'assets/local/t/a.atlas', 'assets/local/t/a.png',
-  ]);
+  assert.deepEqual(
+    localPlan.groups[0].members.map((m) => m.rel),
+    ['assets/local/t/a.skel', 'assets/local/t/a.atlas', 'assets/local/t/a.png'],
+  );
   assert.equal(localPlan.files.has('assets/local/emoticon/basic/pic.png'), true);
-  assert.equal(localPlan.groups.some((g) => g.members.some((m) => m.rel.includes('emoticon'))), false);
+  assert.equal(
+    localPlan.groups.some((g) => g.members.some((m) => m.rel.includes('emoticon'))),
+    false,
+  );
 });
 
 test('import keeps a matching file and its /media alias, and rejects a mismatch', async () => {
   const audio = bytesOf('bgm-bytes');
   const hash = hash16(audio);
-  const view = rewriteManifest({ audio: '/assets/audio/bgm/a.mp3' }, 'assets.json', indexFor({
-    'assets/audio/bgm/a.mp3': hash,
-  }));
+  const view = rewriteManifest(
+    { audio: '/assets/audio/bgm/a.mp3' },
+    'assets.json',
+    indexFor({
+      'assets/audio/bgm/a.mp3': hash,
+    }),
+  );
   const { caches, store } = memoryCache();
   const { fetch, calls } = manifestFetch(view.doc);
   const imp = createAssetImport({ fetch, caches });
@@ -334,7 +409,10 @@ test('import keeps a matching file and its /media alias, and rejects a mismatch'
   });
   assert.equal(imp.get().phase, 'complete');
   assert.equal(imp.get().accepted, 1);
-  assert.deepEqual(calls.map((c) => c.url), ['/data/assets.json', '/data/local-assets.json', '/data/local-fx.json']);
+  assert.deepEqual(
+    calls.map((c) => c.url),
+    ['/data/assets.json', '/data/local-assets.json', '/data/local-fx.json'],
+  );
   const urls = cacheUrlsFor(planFromManifests(view.doc, null).files.get('assets/audio/bgm/a.mp3').url);
   assert.equal(urls[1], `/media/~${hash}/bgm/a`);
   assert.equal(store.has(urls[0]), true);
@@ -364,10 +442,14 @@ test('a spine group is stored only when every member matches the model hash', as
     'assets/m/a.atlas': hash16(atlas),
     'assets/m/a.png': hash16(png),
   };
-  const view = rewriteManifest({
-    chars: { a: { skel: '/assets/m/a.skel', atlas: '/assets/m/a.atlas' } },
-    also: '/assets/m/a.png',
-  }, 'assets.json', indexFor(map));
+  const view = rewriteManifest(
+    {
+      chars: { a: { skel: '/assets/m/a.skel', atlas: '/assets/m/a.atlas' } },
+      also: '/assets/m/a.png',
+    },
+    'assets.json',
+    indexFor(map),
+  );
   const fileUrl = planFromManifests(view.doc, null).files.get('assets/m/a.png').url;
   const modelUrl = planFromManifests(view.doc, null).groups[0].members[2].url;
   assert.notEqual(fileUrl, modelUrl);
@@ -438,7 +520,7 @@ test('a file the manifest does not list is skipped, and a bad zip stops the impo
   assert.equal(imp.get().accepted, 1);
   assert.ok(imp.get().skipped >= 2);
   assert.deepEqual([...store.keys()].filter((url) => url !== IMPORTED_INDEX_URL).length, 1);
-  assert.equal(calls.length, 3);   // assets.json, local-assets.json, local-fx.json (DESIGN §33)
+  assert.equal(calls.length, 3); // assets.json, local-assets.json, local-fx.json (DESIGN §33)
   assert.equal(imp.get().localMissing, undefined);
 
   const broken = createAssetImport({ fetch, caches });
@@ -447,9 +529,14 @@ test('a file the manifest does not list is skipped, and a bad zip stops the impo
   assert.equal(broken.get().error, 'bad-zip');
 
   const other = bytesOf('other-png');
-  const both = rewriteManifest({ a: '/assets/a.png', b: '/assets/b.png' }, 'assets.json', indexFor({
-    'assets/a.png': hash, 'assets/b.png': hash16(other),
-  }));
+  const both = rewriteManifest(
+    { a: '/assets/a.png', b: '/assets/b.png' },
+    'assets.json',
+    indexFor({
+      'assets/a.png': hash,
+      'assets/b.png': hash16(other),
+    }),
+  );
   const unsupported = createAssetImport({ fetch: manifestFetch(both.doc).fetch, caches: memoryCache().caches });
   await unsupported.start({
     type: 'zip',
@@ -467,18 +554,31 @@ test('a file the manifest does not list is skipped, and a bad zip stops the impo
 test('cancel keeps bytes already accepted and does not store the file still being read', async () => {
   const a = bytesOf('file-a');
   const b = bytesOf('file-b');
-  const view = rewriteManifest({
-    a: '/assets/a.png', b: '/assets/b.png',
-  }, 'assets.json', indexFor({ 'assets/a.png': hash16(a), 'assets/b.png': hash16(b) }));
+  const view = rewriteManifest(
+    {
+      a: '/assets/a.png',
+      b: '/assets/b.png',
+    },
+    'assets.json',
+    indexFor({ 'assets/a.png': hash16(a), 'assets/b.png': hash16(b) }),
+  );
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
   const { caches, assets } = memoryCache();
   const imp = createAssetImport({ fetch: manifestFetch(view.doc).fetch, caches });
   const run = imp.start({
     type: 'files',
     files: [
       { path: 'assets/a.png', read: async () => a },
-      { path: 'assets/b.png', read: async () => { await gate; return b; } },
+      {
+        path: 'assets/b.png',
+        read: async () => {
+          await gate;
+          return b;
+        },
+      },
     ],
   });
   for (let i = 0; i < 50 && imp.get().accepted < 1; i++) await new Promise((resolve) => setTimeout(resolve, 10));
@@ -488,7 +588,11 @@ test('cancel keeps bytes already accepted and does not store the file still bein
   await run;
   assert.equal(imp.get().phase, 'cancelled');
   assert.equal(assets().length, 1);
-  assert.deepEqual([...await listImportedPaths(caches)], [new URL(assets()[0], 'http://x').pathname], 'a cancelled import indexes what it stored');
+  assert.deepEqual(
+    [...(await listImportedPaths(caches))],
+    [new URL(assets()[0], 'http://x').pathname],
+    'a cancelled import indexes what it stored',
+  );
 });
 
 test('the download queue does not request a URL the import cache already has', async () => {
@@ -527,9 +631,19 @@ test('the worker answers only hashed asset GET, and its copy matches the module'
   const sandbox = {
     self: {
       location: { origin },
-      addEventListener(type, fn) { listeners[type] = fn; },
-      skipWaiting() { skipWaiting++; return Promise.resolve(); },
-      clients: { claim() { claimed++; return Promise.resolve(); } },
+      addEventListener(type, fn) {
+        listeners[type] = fn;
+      },
+      skipWaiting() {
+        skipWaiting++;
+        return Promise.resolve();
+      },
+      clients: {
+        claim() {
+          claimed++;
+          return Promise.resolve();
+        },
+      },
     },
     caches: {
       async open() {
@@ -541,11 +655,18 @@ test('the worker answers only hashed asset GET, and its copy matches the module'
             const hit = stored.get(key);
             return hit ? new Response(hit) : undefined;
           },
-          async put() { throw new Error('network responses must not be cached'); },
+          async put() {
+            throw new Error('network responses must not be cached');
+          },
         };
       },
-      async keys() { return ['sp-imported-assets-v0', IMPORTED_ASSET_CACHE, 'other-cache']; },
-      async delete(name) { deleted.push(name); return true; },
+      async keys() {
+        return ['sp-imported-assets-v0', IMPORTED_ASSET_CACHE, 'other-cache'];
+      },
+      async delete(name) {
+        deleted.push(name);
+        return true;
+      },
     },
     fetch: async (request) => {
       fetched.push(request.url);
@@ -557,11 +678,19 @@ test('the worker answers only hashed asset GET, and its copy matches the module'
   };
   vm.runInNewContext(sw, sandbox, { filename: 'public/sw.js' });
   const install = {};
-  listeners.install({ waitUntil(p) { install.p = p; } });
+  listeners.install({
+    waitUntil(p) {
+      install.p = p;
+    },
+  });
   await install.p;
   assert.equal(skipWaiting, 1);
   const activate = {};
-  listeners.activate({ waitUntil(p) { activate.p = p; } });
+  listeners.activate({
+    waitUntil(p) {
+      activate.p = p;
+    },
+  });
   await activate.p;
   assert.deepEqual(deleted, ['sp-imported-assets-v0']);
   assert.equal(claimed, 1);
@@ -587,43 +716,77 @@ test('the worker answers only hashed asset GET, and its copy matches the module'
   for (const [method, url] of cases) {
     const request = new Request(url, { method });
     let responded = null;
-    listeners.fetch({ request, respondWith(p) { responded = p; } });
+    listeners.fetch({
+      request,
+      respondWith(p) {
+        responded = p;
+      },
+    });
     assert.equal(responded != null, shouldServeImportedAsset(request, origin), url);
     if (responded) pending.push(responded);
   }
   await Promise.all(pending);
   const ranged = new Request(`${origin}/assets/~0123456789abcdef/a.png`, { headers: { Range: 'bytes=0-1' } });
   let rangedResponse = null;
-  listeners.fetch({ request: ranged, respondWith(p) { rangedResponse = p; } });
+  listeners.fetch({
+    request: ranged,
+    respondWith(p) {
+      rangedResponse = p;
+    },
+  });
   assert.equal(rangedResponse, null);
   assert.equal(shouldServeImportedAsset(ranged, origin), false);
 
   const fetchedBeforeHit = fetched.length;
   const hit = new Request(`${origin}/assets/~0123456789abcdef/hit.png`);
   let hitPromise = null;
-  listeners.fetch({ request: hit, respondWith(p) { hitPromise = p; } });
+  listeners.fetch({
+    request: hit,
+    respondWith(p) {
+      hitPromise = p;
+    },
+  });
   assert.equal(await (await hitPromise).text(), 'cached-bytes');
   assert.equal(fetched.length, fetchedBeforeHit);
   const withQuery = new Request(`${origin}/assets/~0123456789abcdef/hit.png?x=1`);
   let queryPromise = null;
-  listeners.fetch({ request: withQuery, respondWith(p) { queryPromise = p; } });
+  listeners.fetch({
+    request: withQuery,
+    respondWith(p) {
+      queryPromise = p;
+    },
+  });
   assert.equal(await (await queryPromise).text(), 'cached-bytes', 'a query string still finds the imported entry');
   assert.equal(fetched.length, fetchedBeforeHit);
   assert.equal(/ignoreSearch\s*:/.test(sw), false, 'no ignoreSearch option: Chrome scans every entry for it');
 
   const miss = new Request(`${origin}/assets/~0123456789abcdef/miss.png`);
   let missPromise = null;
-  listeners.fetch({ request: miss, respondWith(p) { missPromise = p; } });
+  listeners.fetch({
+    request: miss,
+    respondWith(p) {
+      missPromise = p;
+    },
+  });
   assert.equal(await (await missPromise).text(), 'from-network');
   assert.equal(fetched.length, fetchedBeforeHit + 1);
   assert.equal(fetched.at(-1), miss.url);
 
   // The page already asked Cache Storage. A cache-only probe must not be answered here, or the HTTP cache stays hidden.
   const fetchedBeforeProbe = fetched.length;
-  for (const url of [`${origin}/assets/~0123456789abcdef/hit.png`, `${origin}/assets/plain.png`, `${origin}/media/bgm/a`]) {
+  for (const url of [
+    `${origin}/assets/~0123456789abcdef/hit.png`,
+    `${origin}/assets/plain.png`,
+    `${origin}/media/bgm/a`,
+  ]) {
     const request = new Request(url, { cache: 'only-if-cached', mode: 'same-origin' });
     let responded = null;
-    listeners.fetch({ request, respondWith(p) { responded = p; } });
+    listeners.fetch({
+      request,
+      respondWith(p) {
+        responded = p;
+      },
+    });
     assert.equal(responded, null, `cache-only probe is not answered by the worker: ${url}`);
   }
   assert.equal(fetched.length, fetchedBeforeProbe, 'a cache-only probe does not use the network');
@@ -631,29 +794,37 @@ test('the worker answers only hashed asset GET, and its copy matches the module'
 
 test('site CSP keeps worker-src self and blob, and the sim worker policy does not gain the asset worker', () => {
   const csp = siteCsp(path.resolve('public'));
-  const worker = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('worker-src '));
+  const worker = csp
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('worker-src '));
   const tokens = worker.slice('worker-src '.length).split(/\s+/);
   assert.ok(tokens.includes("'self'"));
   assert.ok(tokens.includes('blob:'));
-  assert.equal(tokens.some((token) => token === '*' || token.startsWith('http:') || token.startsWith('https:')), false);
+  assert.equal(
+    tokens.some((token) => token === '*' || token.startsWith('http:') || token.startsWith('https:')),
+    false,
+  );
   assert.equal(SIM_WORKER_CSP.includes('worker-src'), false);
   assert.equal(SIM_WORKER_CSP.includes('/sw.js'), false);
   assert.equal(importSupport({ serviceWorker: {} }, false).reason, 'insecure');
   assert.equal(importSupport({}, true).ok, false);
 });
 
-test('mergeLocalManifests: the effects manifest\'s groups join the local ones for the import plan (DESIGN §33)', async () => {
+test("mergeLocalManifests: the effects manifest's groups join the local ones for the import plan (DESIGN §33)", async () => {
   const { mergeLocalManifests } = await import('../../public/js/assetPack.js');
   assert.equal(mergeLocalManifests(null, null), null);
-  const merged = mergeLocalManifests({ groups: { scene: { a: { path: '/assets/~0123456789abcdef/local/scene/a.bin' } } } },
-    { format: 'fx-manifest', groups: { 'fx/tex': { t: { path: '/assets/~fedcba9876543210/local/fx/tex/t.webp' } } } });
+  const merged = mergeLocalManifests(
+    { groups: { scene: { a: { path: '/assets/~0123456789abcdef/local/scene/a.bin' } } } },
+    { format: 'fx-manifest', groups: { 'fx/tex': { t: { path: '/assets/~fedcba9876543210/local/fx/tex/t.webp' } } } },
+  );
   assert.deepEqual(Object.keys(merged.groups).sort(), ['fx/tex', 'scene']);
   const plan = planFromManifests({}, merged);
   assert.ok(plan.rels.has('assets/local/fx/tex/t.webp'));
   assert.ok(plan.rels.has('assets/local/scene/a.bin'));
 });
 
-test('a whole pack is too large for Cache.keys() in Chrome: the import\'s index keeps the count and the download queue\'s skips', async () => {
+test("a whole pack is too large for Cache.keys() in Chrome: the import's index keeps the count and the download queue's skips", async () => {
   const files = Array.from({ length: 12 }, (_, i) => bytesOf(`file-${i}`));
   const manifest = Object.fromEntries(files.map((_, i) => [`f${i}`, `/assets/f${i}.png`]));
   const map = Object.fromEntries(files.map((b, i) => [`assets/f${i}.png`, hash16(b)]));
@@ -664,10 +835,13 @@ test('a whole pack is too large for Cache.keys() in Chrome: the import\'s index 
   // keys() refuses more than 5 entries here, as Chrome refuses some 15,000: 12 files and the audio twice are 14
   const mem = memoryCache({ keysLimit: 5 });
   const imp = createAssetImport({ fetch: manifestFetch(view.doc).fetch, caches: mem.caches });
-  await imp.start({ type: 'files', files: [
-    ...files.map((b, i) => ({ path: `public/assets/f${i}.png`, read: async () => b })),
-    { path: 'public/assets/audio/bgm/a.mp3', read: async () => audio },
-  ] });
+  await imp.start({
+    type: 'files',
+    files: [
+      ...files.map((b, i) => ({ path: `public/assets/f${i}.png`, read: async () => b })),
+      { path: 'public/assets/audio/bgm/a.mp3', read: async () => audio },
+    ],
+  });
   assert.equal(imp.get().phase, 'complete');
   assert.equal(imp.get().accepted, 13);
   assert.equal(mem.assets().length, 14, '12 images, the audio and its /media/ alias');
@@ -697,41 +871,57 @@ test('the import index merges imports, seeds itself from the keys once, and neve
   const mem = memoryCache();
   const cache = await mem.caches.open(IMPORTED_ASSET_CACHE);
   await cache.put('/assets/~0123456789abcdef/old.png', new Response('old'));
-  assert.deepEqual([...await listImportedPaths(mem.caches)], ['/assets/~0123456789abcdef/old.png'], 'no index: the keys');
+  assert.deepEqual(
+    [...(await listImportedPaths(mem.caches))],
+    ['/assets/~0123456789abcdef/old.png'],
+    'no index: the keys',
+  );
   await addImportedPaths(cache, ['/assets/~1111111111111111/a.png', IMPORTED_INDEX_URL]);
   await addImportedPaths(cache, ['/fonts/~2222222222222222/b.woff2']);
-  assert.deepEqual([...await listImportedPaths(mem.caches)].sort(), [
-    '/assets/~0123456789abcdef/old.png', '/assets/~1111111111111111/a.png', '/fonts/~2222222222222222/b.woff2',
+  assert.deepEqual([...(await listImportedPaths(mem.caches))].sort(), [
+    '/assets/~0123456789abcdef/old.png',
+    '/assets/~1111111111111111/a.png',
+    '/fonts/~2222222222222222/b.woff2',
   ]);
   assert.equal(await countImportedFiles(mem.caches), 3);
   assert.ok(!IMPORTED_ASSET_PATH.test(IMPORTED_INDEX_URL), 'the worker never answers the index');
   await cache.put(IMPORTED_INDEX_URL, new Response('not json'));
-  assert.deepEqual([...await listImportedPaths(mem.caches)], ['/assets/~0123456789abcdef/old.png'], 'a broken index falls back to the keys (the one stored file)');
+  assert.deepEqual(
+    [...(await listImportedPaths(mem.caches))],
+    ['/assets/~0123456789abcdef/old.png'],
+    'a broken index falls back to the keys (the one stored file)',
+  );
 });
 
 // A portable LockManager adapter for Node 22 too; the browser suite uses actual locks in separate pages.
 function indexLocks(t) {
   const pending = new Map();
-  t.mock.getter(globalThis, 'navigator', () => ({ locks: {
-    request(name, callback) {
-      const next = (pending.get(name) || Promise.resolve()).then(callback);
-      pending.set(name, next.catch(() => {}));
-      return next;
+  t.mock.getter(globalThis, 'navigator', () => ({
+    locks: {
+      request(name, callback) {
+        const next = (pending.get(name) || Promise.resolve()).then(callback);
+        pending.set(
+          name,
+          next.catch(() => {}),
+        );
+        return next;
+      },
     },
-  } }));
+  }));
 }
 
 test('overlapping imports keep both paths and pruning can remove both files', async (t) => {
   indexLocks(t);
   const mem = memoryCache();
   const cache = await mem.caches.open(IMPORTED_ASSET_CACHE);
-  const a = '/assets/~1111111111111111/a.png', b = '/fonts/~2222222222222222/b.woff2';
+  const a = '/assets/~1111111111111111/a.png',
+    b = '/fonts/~2222222222222222/b.woff2';
   await cache.put(a, new Response('A'));
   await cache.put(b, new Response('B'));
   await cache.put(IMPORTED_INDEX_URL, Response.json([]));
   await Promise.all([addImportedPaths(cache, [a]), addImportedPaths(await mem.caches.open(IMPORTED_ASSET_CACHE), [b])]);
   assert.equal(await countImportedFiles(mem.caches), 2);
-  assert.deepEqual([...await listImportedPaths(mem.caches)].sort(), [a, b]);
+  assert.deepEqual([...(await listImportedPaths(mem.caches))].sort(), [a, b]);
   assert.deepEqual(await pruneImportedPaths(new Set(), mem.caches), { removed: 2, removedFiles: 2, kept: 0 });
   assert.deepEqual(mem.assets(), []);
 });
@@ -741,14 +931,15 @@ for (const order of ['add-first', 'prune-first']) {
     indexLocks(t);
     const mem = memoryCache();
     const cache = await mem.caches.open(IMPORTED_ASSET_CACHE);
-    const a = '/assets/~1111111111111111/a.png', stale = '/assets/~0000000000000000/old.png';
+    const a = '/assets/~1111111111111111/a.png',
+      stale = '/assets/~0000000000000000/old.png';
     await cache.put(a, new Response('A'));
     await cache.put(stale, new Response('old'));
     await cache.put(IMPORTED_INDEX_URL, Response.json([stale]));
     const add = () => addImportedPaths(cache, [a]);
     const prune = () => pruneImportedPaths(new Set([a]), mem.caches);
     await Promise.all(order === 'add-first' ? [add(), prune()] : [prune(), add()]);
-    assert.deepEqual([...await listImportedPaths(mem.caches)], [a]);
+    assert.deepEqual([...(await listImportedPaths(mem.caches))], [a]);
     assert.deepEqual(mem.assets(), [a]);
   });
 }
@@ -760,11 +951,13 @@ test('a rejected index write releases the lock for the next import', async (t) =
   const a = '/assets/~1111111111111111/a.png';
   await cache.put(IMPORTED_INDEX_URL, Response.json([]));
   const put = cache.put;
-  cache.put = async () => { throw new Error('quota'); };
+  cache.put = async () => {
+    throw new Error('quota');
+  };
   await assert.rejects(addImportedPaths(cache, [a]), /quota/);
   cache.put = put;
   await addImportedPaths(cache, [a]);
-  assert.deepEqual([...await listImportedPaths(mem.caches)], [a]);
+  assert.deepEqual([...(await listImportedPaths(mem.caches))], [a]);
 });
 
 test('without Web Locks the existing sequential import and prune APIs still work', async (t) => {
@@ -780,7 +973,7 @@ test('without Web Locks the existing sequential import and prune APIs still work
 });
 
 test('a zip File is read in slices, never whole: the same entries and bytes as from memory, and the import accepts it', async () => {
-  const big = new Uint8Array(150_000).map((_, i) => (i * 7) & 0xff);      // > the 64 KB tail the reader looks at
+  const big = new Uint8Array(150_000).map((_, i) => (i * 7) & 0xff); // > the 64 KB tail the reader looks at
   const text = bytesOf('deflated-bytes '.repeat(40));
   const comp = await deflateRaw(text);
   const zipBytes = buildZip([
@@ -793,9 +986,16 @@ test('a zip File is read in slices, never whole: the same entries and bytes as f
   const slices = [];
   const file = {
     size: real.size,
-    slice: (a, b) => { slices.push([a, b]); return real.slice(a, b); },
-    stream: () => { throw new Error('the whole file was streamed'); },
-    arrayBuffer: () => { throw new Error('the whole file was read'); },
+    slice: (a, b) => {
+      slices.push([a, b]);
+      return real.slice(a, b);
+    },
+    stream: () => {
+      throw new Error('the whole file was streamed');
+    },
+    arrayBuffer: () => {
+      throw new Error('the whole file was read');
+    },
   };
   const zip = await openZip(file);
   const mem = await openZip(zipBytes);
@@ -805,14 +1005,23 @@ test('a zip File is read in slices, never whole: the same entries and bytes as f
   assert.ok(slices.length > 0 && slices.every(([a, b]) => b - a < zipBytes.length), 'no read spans the file');
   assert.deepEqual((await openZip({ ...file, size: 10 })).code, 'bad-zip');
 
-  const view = rewriteManifest({ big: '/assets/big.bin', t: '/assets/t.json', bad: '/assets/bad.png' }, 'assets.json', indexFor({
-    'assets/big.bin': hash16(big), 'assets/t.json': hash16(text), 'assets/bad.png': hash16(bytesOf('crc')),
-  }));
+  const view = rewriteManifest(
+    { big: '/assets/big.bin', t: '/assets/t.json', bad: '/assets/bad.png' },
+    'assets.json',
+    indexFor({
+      'assets/big.bin': hash16(big),
+      'assets/t.json': hash16(text),
+      'assets/bad.png': hash16(bytesOf('crc')),
+    }),
+  );
   const mc = memoryCache();
   const imp = createAssetImport({ fetch: manifestFetch(view.doc).fetch, caches: mc.caches });
   await imp.start({ type: 'zip', data: file });
-  assert.deepEqual({ accepted: imp.get().accepted, failed: imp.get().failed, skipped: imp.get().skipped }, { accepted: 2, failed: 1, skipped: 1 },
-    'big.bin and t.json stored, bad.png unreadable (its CRC), the README skipped');
+  assert.deepEqual(
+    { accepted: imp.get().accepted, failed: imp.get().failed, skipped: imp.get().skipped },
+    { accepted: 2, failed: 1, skipped: 1 },
+    'big.bin and t.json stored, bad.png unreadable (its CRC), the README skipped',
+  );
   assert.equal(mc.assets().length, 2);
 });
 
@@ -820,27 +1029,58 @@ test('设置 → 素材存储 reads and asks through StorageManager, and answers
   assert.equal(await storagePersisted({}), null, 'no StorageManager: plain http to a LAN IP, or an old browser');
   assert.equal(await storagePersisted({ storage: { persisted: async () => true } }), true);
   assert.equal(await storagePersisted({ storage: { persisted: async () => false } }), false);
-  assert.equal(await storagePersisted({ storage: { persisted: async () => { throw new Error('blocked'); } } }), null);
+  assert.equal(
+    await storagePersisted({
+      storage: {
+        persisted: async () => {
+          throw new Error('blocked');
+        },
+      },
+    }),
+    null,
+  );
   assert.equal(await askPersistStorage({}), null);
-  assert.equal(await askPersistStorage({ storage: { persist: async () => false } }), false, 'a refusal is false, not null');
+  assert.equal(
+    await askPersistStorage({ storage: { persist: async () => false } }),
+    false,
+    'a refusal is false, not null',
+  );
   assert.equal(await askPersistStorage({ storage: { persist: async () => true } }), true);
 });
 
 test('清理旧版本素材 keeps what the current manifests name, the audio alias included, and deletes the rest', async () => {
   const mem = memoryCache();
   const cache = await mem.caches.open(IMPORTED_ASSET_CACHE);
-  const keepPng = '/assets/~1111111111111111/char/a.png', oldPng = '/assets/~0000000000000000/char/a.png';
-  const keepMp3 = '/assets/~2222222222222222/audio/bgm/x.mp3', keepMedia = '/media/~2222222222222222/bgm/x';
-  const oldMp3 = '/assets/~3333333333333333/audio/bgm/x.mp3', oldMedia = '/media/~3333333333333333/bgm/x';
+  const keepPng = '/assets/~1111111111111111/char/a.png',
+    oldPng = '/assets/~0000000000000000/char/a.png';
+  const keepMp3 = '/assets/~2222222222222222/audio/bgm/x.mp3',
+    keepMedia = '/media/~2222222222222222/bgm/x';
+  const oldMp3 = '/assets/~3333333333333333/audio/bgm/x.mp3',
+    oldMedia = '/media/~3333333333333333/bgm/x';
   const all = [keepPng, oldPng, keepMp3, keepMedia, oldMp3, oldMedia];
   for (const u of all) await cache.put(u, new Response('x'));
   await addImportedPaths(cache, all);
   const keep = importedKeepSet({ chars: { a: { avatar: keepPng } }, audio: { bgm: { x: keepMp3 } } }, null, null);
-  assert.ok([keepPng, keepMp3, keepMedia].every((u) => keep.has(u)), [...keep].join(' '));
-  assert.deepEqual(await pruneImportedPaths(keep, mem.caches), { removed: 3, removedFiles: 2, kept: 3 }, 'the .mp3 and its alias are one file');
+  assert.ok(
+    [keepPng, keepMp3, keepMedia].every((u) => keep.has(u)),
+    [...keep].join(' '),
+  );
+  assert.deepEqual(
+    await pruneImportedPaths(keep, mem.caches),
+    { removed: 3, removedFiles: 2, kept: 3 },
+    'the .mp3 and its alias are one file',
+  );
   assert.deepEqual(mem.assets().sort(), [keepMp3, keepPng, keepMedia].sort());
-  assert.deepEqual([...await listImportedPaths(mem.caches)].sort(), [keepMp3, keepMedia, keepPng].sort(), 'the index lists what remains');
-  assert.deepEqual(await pruneImportedPaths(keep, mem.caches), { removed: 0, removedFiles: 0, kept: 3 }, 'a second run finds nothing');
+  assert.deepEqual(
+    [...(await listImportedPaths(mem.caches))].sort(),
+    [keepMp3, keepMedia, keepPng].sort(),
+    'the index lists what remains',
+  );
+  assert.deepEqual(
+    await pruneImportedPaths(keep, mem.caches),
+    { removed: 0, removedFiles: 0, kept: 3 },
+    'a second run finds nothing',
+  );
 });
 
 test('清理旧版本素材 deletes nothing when a served manifest cannot be read', async () => {
@@ -848,12 +1088,13 @@ test('清理旧版本素材 deletes nothing when a served manifest cannot be rea
   const cache = await mem.caches.open(IMPORTED_ASSET_CACHE);
   await cache.put('/assets/~0000000000000000/a.png', new Response('x'));
   await addImportedPaths(cache, ['/assets/~0000000000000000/a.png']);
-  const html = async (url) => (url === '/data/assets.json'
-    ? new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } }) : new Response('', { status: 404 }));
+  const html = async (url) =>
+    url === '/data/assets.json'
+      ? new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } })
+      : new Response('', { status: 404 });
   const broken = async () => new Response('', { status: 500 });
   for (const fetch of [html, broken]) {
     await assert.rejects(pruneImportedAssets({ fetch, caches: mem.caches }), { code: 'manifest' });
     assert.deepEqual(mem.assets(), ['/assets/~0000000000000000/a.png']);
   }
 });
-

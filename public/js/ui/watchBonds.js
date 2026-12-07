@@ -36,7 +36,14 @@ const fieldsOf = (pub) => (Array.isArray(pub?.fields) ? pub.fields.filter(isObj)
  *   field the view entered)
  * @returns {string|null}
  */
-export function screenFieldId({ combat = false, settle = false, watchingOther = false, watching = null, battleFieldId = null, home = null } = {}) {
+export function screenFieldId({
+  combat = false,
+  settle = false,
+  watchingOther = false,
+  watching = null,
+  battleFieldId = null,
+  home = null,
+} = {}) {
   if (watchingOther && typeof watching === 'string' && watching) return watching;
   if (!combat && !settle) return null;
   if (typeof battleFieldId === 'string' && battleFieldId) return battleFieldId;
@@ -51,7 +58,15 @@ export function screenFieldId({ combat = false, settle = false, watchingOther = 
  *   picked with 前往查看 (watchedPlayer), consulted on a shared field the viewer does not fight on
  * @returns {string}
  */
-export function bondOwnerId({ pub, myId, fieldId = null, field = null, layer = 'ALL', halves = false, watched = null } = {}) {
+export function bondOwnerId({
+  pub,
+  myId,
+  fieldId = null,
+  field = null,
+  layer = 'ALL',
+  halves = false,
+  watched = null,
+} = {}) {
   const known = new Set(playersOf(pub).map((p) => p.playerId));
   const ok = (pid) => typeof pid === 'string' && pid !== '' && known.has(pid);
   if (typeof fieldId !== 'string' || !fieldId) return myId;
@@ -167,7 +182,10 @@ export function ownerBoard(field, ownerId, extra = null) {
   const out = { board: /** @type {any[]} */ ([]), hand: /** @type {any[]} */ ([]), temp: /** @type {any[]} */ ([]) };
   for (const u of [...(fromField || []), ...(fromBattle || [])]) {
     if (!isObj(u) || u.ownerId !== ownerId || u.kind !== 'op' || typeof u.defId !== 'string') continue;
-    const p = Array.isArray(u.items) && u.items.length ? { kind: 'chess', id: u.defId, items: u.items.filter((x) => typeof x === 'string') } : { kind: 'chess', id: u.defId };
+    const p =
+      Array.isArray(u.items) && u.items.length
+        ? { kind: 'chess', id: u.defId, items: u.items.filter((x) => typeof x === 'string') }
+        : { kind: 'chess', id: u.defId };
     // 0.2.0 自选编队: a DIY slot's unit names its operator (UnitInfo diy) — the popup counts it for that operator's bonds
     if (isObj(u.diy) && typeof u.diy.charId === 'string') p.diy = u.diy;
     // 0.2.0 补位: a unit fighting as its stand-in says so (UnitInfo standInFor) — the popup draws that member as the stand-in
@@ -184,7 +202,17 @@ export function ownerBoard(field, ownerId, extra = null) {
  *   outside a battle)
  * @returns {{ ownerId: string, self: boolean, name: string|null, bonds: any[] }}
  */
-export function stripView({ pub, priv = null, myId, fieldId = null, field = null, layer = 'ALL', halves = false, watched = null, live = null }) {
+export function stripView({
+  pub,
+  priv = null,
+  myId,
+  fieldId = null,
+  field = null,
+  layer = 'ALL',
+  halves = false,
+  watched = null,
+  live = null,
+}) {
   const ownerId = bondOwnerId({ pub, myId, fieldId, field, layer, halves, watched });
   const self = ownerId === myId;
   const bonds = withLiveLayers(ownerBonds({ pub, priv, myId, ownerId }), isObj(live) ? live[ownerId] : null);
@@ -201,8 +229,22 @@ export function stripView({ pub, priv = null, myId, fieldId = null, field = null
  *   (battle/observe.js cameraLayers of `field`, [] when not offered); bondLayers: the runner's state().bondLayers
  * @returns {{ fieldId: string|null, ownerId: string, self: boolean, name: string|null, bonds: any[] }}
  */
-export function screenStrip({ pub, priv = null, myId, combat = false, settle = false, watchingOther = false, watching = null, home = null,
-  battleFieldId = null, field = null, layers = [], layer = 'ALL', who = null, bondLayers = null }) {
+export function screenStrip({
+  pub,
+  priv = null,
+  myId,
+  combat = false,
+  settle = false,
+  watchingOther = false,
+  watching = null,
+  home = null,
+  battleFieldId = null,
+  field = null,
+  layers = [],
+  layer = 'ALL',
+  who = null,
+  bondLayers = null,
+}) {
   const fieldId = screenFieldId({ combat, settle, watchingOther, watching, home, battleFieldId });
   const halves = Array.isArray(layers) && layers.length > 0 && isObj(field) && field.fieldId === fieldId;
   const live = (combat || settle) && isObj(bondLayers) ? bondLayers : null;
@@ -263,5 +305,12 @@ export function popupView({ open, pub, priv = null, myId, field = null, units = 
   const ownerId = typeof open.ownerId === 'string' && open.ownerId ? open.ownerId : myId;
   const self = ownerId === myId;
   const entry = playerBonds({ pub, priv, myId, ownerId, live }).find((b) => isObj(b) && b.bondId === open.id) || null;
-  return { bondId: open.id, ownerId, self, name: self ? null : nameOf(pub, ownerId), entry, priv: self ? priv : ownerBoard(field, ownerId, units) };
+  return {
+    bondId: open.id,
+    ownerId,
+    self,
+    name: self ? null : nameOf(pub, ownerId),
+    entry,
+    priv: self ? priv : ownerBoard(field, ownerId, units),
+  };
 }

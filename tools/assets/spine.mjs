@@ -20,7 +20,14 @@ import { atlasInfo, normalizeAtlas } from './atlas.mjs';
 import { parseSkel } from './skel.mjs';
 import { resolveRoles } from './anim-roles.mjs';
 
-async function fileStat(p) { try { const s = await stat(p); return s.isFile() ? s : null; } catch { return null; } }
+async function fileStat(p) {
+  try {
+    const s = await stat(p);
+    return s.isFile() ? s : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Where tools/local-extract/extract.py writes enemy Spine models, under public/assets. */
 export const LOCAL_ENEMY_SPINE_DIR = 'local/spine/enemy/';
@@ -42,12 +49,20 @@ export const localTokenSpineGroup = (id) => `spine/token/${id}`;
 async function findLocalModels(root, base, idRe) {
   const out = {};
   let ids = [];
-  try { ids = (await readdir(join(root, base), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name); } catch { return out; }
+  try {
+    ids = (await readdir(join(root, base), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+  } catch {
+    return out;
+  }
   for (const id of ids.sort()) {
     if (!idRe.test(id)) continue;
     const dir = `${base}${id}/`;
     let files = [];
-    try { files = (await readdir(join(root, dir))).sort(); } catch { continue; }
+    try {
+      files = (await readdir(join(root, dir))).sort();
+    } catch {
+      continue;
+    }
     const skel = files.find((f) => f.endsWith('.skel'));
     const stem = skel ? skel.slice(0, -'.skel'.length) : null;
     const pngs = files.filter((f) => f.endsWith('.png'));
@@ -93,24 +108,37 @@ const clipOf = (loop, via) => (via ? { begin: null, loop, end: null, via } : { b
  */
 export const LOCAL_SPINE_ROLES = Object.freeze({
   token_10051_radian_tower1: {
-    idle: 'C_Skill1_Idle', deploy: 'C_Skill1_Start', attack: clipOf('C_Skill1_Attack'),
-    skill: { ...clipOf('C_Skill1_Attack', 'attack'), index: 0, idle: null }, die: 'C_Skill1_Die',
+    idle: 'C_Skill1_Idle',
+    deploy: 'C_Skill1_Start',
+    attack: clipOf('C_Skill1_Attack'),
+    skill: { ...clipOf('C_Skill1_Attack', 'attack'), index: 0, idle: null },
+    die: 'C_Skill1_Die',
   },
   token_10054_phatm2_encdool: {
-    idle: 'Loop', attack: clipOf('Loop', 'idle'), skill: { ...clipOf('Loop', 'attack'), index: 0, idle: null }, die: 'End',
+    idle: 'Loop',
+    attack: clipOf('Loop', 'idle'),
+    skill: { ...clipOf('Loop', 'attack'), index: 0, idle: null },
+    die: 'End',
   },
   token_10027_ironmn_pile1: { die: 'End' },
   token_10027_ironmn_pile2: { die: 'End' },
   token_10068_kalts2_mtship: {
-    idle: 'Default', deploy: 'Default', attack: clipOf('Default', 'idle'), skill: { ...clipOf('Default', 'attack'), index: 0, idle: null },
+    idle: 'Default',
+    deploy: 'Default',
+    attack: clipOf('Default', 'idle'),
+    skill: { ...clipOf('Default', 'attack'), index: 0, idle: null },
     die: null,
   },
 });
 
 /** The confined clips of 普通囚犯 / 老练囚犯: their grey *3 set (PREFAB_SPINE_ROLES). */
 const PRISONER_GREY_3 = Object.freeze({
-  idle: 'Idle3', deploy: 'Idle3', attack: clipOf('Attack3'), skill: { ...clipOf('Attack3', 'attack'), index: 0, idle: null },
-  die: 'Die3', move: clipOf('Move3'),
+  idle: 'Idle3',
+  deploy: 'Idle3',
+  attack: clipOf('Attack3'),
+  skill: { ...clipOf('Attack3', 'attack'), index: 0, idle: null },
+  die: 'Die3',
+  move: clipOf('Move3'),
 });
 /**
  * Role fixes of web models (enemies from their official battle prefabs; operators by character id) for skeletons whose clip
@@ -141,17 +169,34 @@ const UTAGE_S2 = Object.freeze({ ...clipOf('Attack', 'attack'), index: 1, idle: 
  * `_animKey` (fx/index.json `units.<key>.skills.<prefabKey>.abilities[].animKey`, read from the same battle prefab). The
  * resolver pairs the numbered clips with the slots by name (Skill_n = slot n−1), which these prefabs do not follow.
  */
-const slotClips = (clips) => Object.freeze(Object.fromEntries(clips.map((loop, index) => [index, Object.freeze({ begin: null, loop, end: null, index, idle: null })])));
+const slotClips = (clips) =>
+  Object.freeze(
+    Object.fromEntries(
+      clips.map((loop, index) => [index, Object.freeze({ begin: null, loop, end: null, index, idle: null })]),
+    ),
+  );
 // 假想敌：胄 (enm_pfb_28.ab; enemy_9013_acstmk_2 shares the model): skills "1" (灭顶之灾) Skill_1, "2" (死亡集群)
 // Skill_3 — not Skill_2 —, "3" (_2 only) Revive
 const HELM_SKILLS = slotClips(['Skill_1', 'Skill_3', 'Revive']);
 // 盐风主教昆图斯 (enm_pfb_18.ab): Tidewater* (大潮) Skill_02, Rockfall* (崩坍) Skill_01, SummonTentac* (断裂生殖) Skill_03 in
 // every form, Doom (物种爆发) Skill_04 — the slots run Tidewater, Rockfall, SummonTentac, …G1, …G2, Doom
-const QUINTUS_SKILLS = slotClips(['Skill_02', 'Skill_01', 'Skill_03', 'Skill_02', 'Skill_01', 'Skill_03', 'Skill_02', 'Skill_01', 'Skill_03', 'Skill_04']);
+const QUINTUS_SKILLS = slotClips([
+  'Skill_02',
+  'Skill_01',
+  'Skill_03',
+  'Skill_02',
+  'Skill_01',
+  'Skill_03',
+  'Skill_02',
+  'Skill_01',
+  'Skill_03',
+  'Skill_04',
+]);
 // 阿利斯泰尔 (enm_pfb_29.ab): equip / equipA Skill_1, store / storeA Skill_2, Suicide Skill_3
 const LION_SKILLS = slotClips(['Skill_1', 'Skill_2', 'Skill_2', 'Skill_1', 'Skill_3']);
 /** One skill slot's clip: a clip name or `{ begin, loop, end }`; `extra` adds `via` / `strike`. */
-const slotClip = (index, c, extra = null) => Object.freeze({ ...(typeof c === 'string' ? { begin: null, loop: c, end: null } : c), index, idle: null, ...extra });
+const slotClip = (index, c, extra = null) =>
+  Object.freeze({ ...(typeof c === 'string' ? { begin: null, loop: c, end: null } : c), index, idle: null, ...extra });
 const slotMap = (list) => Object.freeze(Object.fromEntries(list.map((c) => [c.index, c])));
 // 泥岩 (Skills/RefreshShield, Skills/Occupy, AnimatedActionToTargetAbility): RefreshShield Skill_2, occupy Skill_1 — the
 // names run the other way round (until 0.3.2 the 屏障 refresh played the 1.5 s Skill_1 for its 1.333 s Skill_2)
@@ -167,7 +212,12 @@ const XI_SKILLS = slotMap([slotClip(0, 'Skill_01_02'), slotClip(1, XI_BURST), sl
 const HAND_SKILLS = slotMap([slotClip(0, 'Launch_Begin'), slotClip(1, 'Back_End')]);
 // 锏 (Modes/Default CircleAttack A_Skill2, Modes/Reborn CircleAttack2 B_Skill2): 肆虐风雪 in each form — until 0.3.2 no clip
 // (the attack role); Blink / Blink2 (速杀, ActiveBuffAbility) name no clip and keep that attack role (via 'attack': none)
-const MACE_SKILLS = slotMap([slotClip(0, 'A_Skill2'), slotClip(1, 'A_Attack', { via: 'attack' }), slotClip(2, 'B_Skill2'), slotClip(3, 'B_Attack', { via: 'attack' })]);
+const MACE_SKILLS = slotMap([
+  slotClip(0, 'A_Skill2'),
+  slotClip(1, 'A_Attack', { via: 'attack' }),
+  slotClip(2, 'B_Skill2'),
+  slotClip(3, 'B_Attack', { via: 'attack' }),
+]);
 // Attack-class skills the sim casts as one of the enemy's attacks (castSlot in a `before` hook: no skill window) — `strike`:
 // that attack plays the slot's clip in place of the attack clip (render/units.js UnitView.onCast, render/spine.js
 // castStrike). 杰斯顿·威廉姆斯: ironsandstorm (RangedAttack, Modes/Default) C1_Skill, armorpiercing (MultiMeleeAttack,
@@ -222,7 +272,14 @@ export function applyRoleFix(roles, fix, durations) {
   const clipOk = (c) => !!c && typeof c === 'object' && [c.begin, c.loop, c.end, c.idle].every(has);
   for (const [role, v] of Object.entries(fix)) {
     // a clip name, a clip, null (no such role) — or for `skills` a map slot → clip, every slot's clips checked
-    const ok = typeof v === 'string' ? has(v) : v == null ? true : role === 'skills' ? Object.values(v).every(clipOk) : clipOk(v);
+    const ok =
+      typeof v === 'string'
+        ? has(v)
+        : v == null
+          ? true
+          : role === 'skills'
+            ? Object.values(v).every(clipOk)
+            : clipOk(v);
     if (ok) out[role] = v;
     else missing.push(role);
   }
@@ -259,13 +316,29 @@ export async function localSpineMeta(root, found) {
       if (!info.pages.length) throw new Error('atlas without pages');
       const sk = parseSkel(await readFile(join(root, m.skel)), info.regions);
       if (!sk.animations.length) throw new Error('skeleton has no animations');
-      if (sk.missingRegions?.length) problems.push(`${id}: ${sk.missingRegions.length} attachment(s) not in atlas (e.g. ${sk.missingRegions[0]})`);
-      const fixed = applyRoleFix(resolveRoles(sk.animations, { skillIndices: [0], numberedSkills: id.startsWith('enemy_'), durations: sk.durations }), LOCAL_SPINE_ROLES[id], sk.durations);
-      if (fixed.missing.length) problems.push(`${id}: role fix not applied (clip missing) for ${fixed.missing.join(', ')}`);
+      if (sk.missingRegions?.length)
+        problems.push(`${id}: ${sk.missingRegions.length} attachment(s) not in atlas (e.g. ${sk.missingRegions[0]})`);
+      const fixed = applyRoleFix(
+        resolveRoles(sk.animations, {
+          skillIndices: [0],
+          numberedSkills: id.startsWith('enemy_'),
+          durations: sk.durations,
+        }),
+        LOCAL_SPINE_ROLES[id],
+        sk.durations,
+      );
+      if (fixed.missing.length)
+        problems.push(`${id}: role fix not applied (clip missing) for ${fixed.missing.join(', ')}`);
       meta[id] = {
-        skel: base(m.skel), atlas: base(m.atlas), textures: info.pages, pma: info.hasPma,
+        skel: base(m.skel),
+        atlas: base(m.atlas),
+        textures: info.pages,
+        pma: info.hasPma,
         anims: fixed.roles,
-        animations: sk.durations, events: sk.events, hits: sk.hits, bounds: sk.bounds,
+        animations: sk.durations,
+        events: sk.events,
+        hits: sk.hits,
+        bounds: sk.bounds,
       };
     } catch (e) {
       problems.push(`${id}: ${e.message}`);
@@ -291,7 +364,9 @@ export async function loadLocalSpines(path) {
   try {
     const j = JSON.parse(await readFile(path, 'utf8'));
     return j && typeof j.models === 'object' && j.models && !Array.isArray(j.models) ? j.models : {};
-  } catch { return {}; }
+  } catch {
+    return {};
+  }
 }
 /** loadLocalSpines of tools/assets/local-enemy-spines.json (the enemies' name for it). */
 export const loadLocalEnemySpines = loadLocalSpines;
@@ -314,7 +389,10 @@ export const loadLocalEnemySpines = loadLocalSpines;
  * @param {(m:string)=>void} [o.log]
  * @returns {Promise<{ entries: Map<string, SpineEntry>, problems: string[] }>}
  */
-export async function processModels(models, { root, dl, cachePath, download = true, writable = () => true, log = console.log }) {
+export async function processModels(
+  models,
+  { root, dl, cachePath, download = true, writable = () => true, log = console.log },
+) {
   const problems = [];
   const list = [...models.values()];
   const available = (rel) => !dl?.verifier || dl.accepted.has(rel);
@@ -344,10 +422,15 @@ export async function processModels(models, { root, dl, cachePath, download = tr
   }
 
   let cache = {};
-  try { cache = JSON.parse(await readFile(cachePath, 'utf8')) || {}; } catch { cache = {}; }
+  try {
+    cache = JSON.parse(await readFile(cachePath, 'utf8')) || {};
+  } catch {
+    cache = {};
+  }
   const nextCache = {};
   const entries = new Map();
-  let parsed = 0; let cached = 0;
+  let parsed = 0;
+  let cached = 0;
   let ledgerDirty = false;
   const t0 = Date.now();
   for (const m of list) {
@@ -359,25 +442,44 @@ export async function processModels(models, { root, dl, cachePath, download = tr
     const atlasAbs = join(root, m.atlas.rel);
     const skelSt = await fileStat(skelAbs);
     const atlasText = await readFile(atlasAbs, 'utf8').catch(() => null);
-    if (!skelSt || !atlasText) { problems.push(`${m.key}: missing ${!skelSt ? 'skel' : 'atlas'}`); continue; }
+    if (!skelSt || !atlasText) {
+      problems.push(`${m.key}: missing ${!skelSt ? 'skel' : 'atlas'}`);
+      continue;
+    }
     // Normalize the atlas against the real page sizes.
     const info0 = atlasInfo(atlasText);
     const sizes = new Map();
     let pagesOk = info0.pages.length > 0;
     for (const page of info0.pages) {
       if (!available(m.dir + safeName(page))) {
-        pagesOk = false; problems.push(`${m.key}: unverified page ${page}`); continue;
+        pagesOk = false;
+        problems.push(`${m.key}: unverified page ${page}`);
+        continue;
       }
       const buf = await readFile(join(root, m.dir + safeName(page))).catch(() => null);
       const sz = buf ? pngSize(buf) : null;
-      if (!sz) { pagesOk = false; problems.push(`${m.key}: missing/invalid page ${page}`); continue; }
+      if (!sz) {
+        pagesOk = false;
+        problems.push(`${m.key}: missing/invalid page ${page}`);
+        continue;
+      }
       sizes.set(page, sz);
     }
     if (!pagesOk) continue;
-    const norm = normalizeAtlas(atlasText, { pageSize: (p) => sizes.get(p) || null, pma: !!m.pma, renamePage: (p) => safeName(p) });
-    if (norm.missingSize.length) { problems.push(`${m.key}: cannot size pages ${norm.missingSize.join(',')}`); continue; }
+    const norm = normalizeAtlas(atlasText, {
+      pageSize: (p) => sizes.get(p) || null,
+      pma: !!m.pma,
+      renamePage: (p) => safeName(p),
+    });
+    if (norm.missingSize.length) {
+      problems.push(`${m.key}: cannot size pages ${norm.missingSize.join(',')}`);
+      continue;
+    }
     if (norm.changed) {
-      if (!writable(m.atlas.rel)) { problems.push(`${m.key}: atlas needs normalizing, left as it is (an existing file)`); continue; }
+      if (!writable(m.atlas.rel)) {
+        problems.push(`${m.key}: atlas needs normalizing, left as it is (an existing file)`);
+        continue;
+      }
       await writeFile(atlasAbs + '.tmp', norm.text);
       await rename(atlasAbs + '.tmp', atlasAbs);
     }
@@ -394,23 +496,43 @@ export async function processModels(models, { root, dl, cachePath, download = tr
       } catch (e) {
         // A corrupt skeleton would otherwise be kept forever (its size matches the ledger):
         // delete it and forget it so the next online run downloads it again.
-        if (!writable(m.skel.rel)) { problems.push(`${m.key}: skel parse failed (${e.message}); an existing file, left as it is`); continue; }
+        if (!writable(m.skel.rel)) {
+          problems.push(`${m.key}: skel parse failed (${e.message}); an existing file, left as it is`);
+          continue;
+        }
         problems.push(`${m.key}: skel parse failed (${e.message}); deleted, re-run to re-download`);
-        try { await unlink(skelAbs); } catch { /* ignore */ }
+        try {
+          await unlink(skelAbs);
+        } catch {
+          /* ignore */
+        }
         if (dl?.ledger?.files) delete dl.ledger.files[m.skel.rel];
         ledgerDirty = true;
         continue;
       }
     }
     nextCache[m.skel.rel] = { key: ck, info: sk };
-    if (sk.missingRegions?.length) problems.push(`${m.key}: ${sk.missingRegions.length} attachment(s) not in atlas (e.g. ${sk.missingRegions[0]})`);
-    if (!sk.animations.length) { problems.push(`${m.key}: skeleton has no animations`); continue; }
+    if (sk.missingRegions?.length)
+      problems.push(`${m.key}: ${sk.missingRegions.length} attachment(s) not in atlas (e.g. ${sk.missingRegions[0]})`);
+    if (!sk.animations.length) {
+      problems.push(`${m.key}: skeleton has no animations`);
+      continue;
+    }
     const key = String(m.key);
     const id = key.startsWith('enemy:') ? key.slice('enemy:'.length) : key.startsWith('op:') ? key.split(':')[1] : null; // op:<char>:front|back
     // an enemy's numbered skill clips are resolved too (anims.skills: the clip of each skill slot it casts, PR #275);
     // operators keep the pool's indices (their equipped skill picks among them)
-    const fixed = applyRoleFix(resolveRoles(sk.animations, { skillIndices: m.skillIndices, numberedSkills: key.startsWith('enemy:'), durations: sk.durations }), id ? PREFAB_SPINE_ROLES[id] : undefined, sk.durations);
-    if (fixed.missing.length) problems.push(`${m.key}: role fix not applied (clip missing) for ${fixed.missing.join(', ')}`);
+    const fixed = applyRoleFix(
+      resolveRoles(sk.animations, {
+        skillIndices: m.skillIndices,
+        numberedSkills: key.startsWith('enemy:'),
+        durations: sk.durations,
+      }),
+      id ? PREFAB_SPINE_ROLES[id] : undefined,
+      sk.durations,
+    );
+    if (fixed.missing.length)
+      problems.push(`${m.key}: role fix not applied (clip missing) for ${fixed.missing.join(', ')}`);
     const anims = fixed.roles;
     entries.set(m.key, {
       skel: assetUrl(m.skel.rel),
@@ -423,19 +545,27 @@ export async function processModels(models, { root, dl, cachePath, download = tr
       hits: sk.hits,
       bounds: sk.bounds,
     });
-    if (Date.now() - t0 > 0 && (parsed + cached) % 100 === 0) log(`[spine] processed ${parsed + cached}/${list.length}`);
+    if (Date.now() - t0 > 0 && (parsed + cached) % 100 === 0)
+      log(`[spine] processed ${parsed + cached}/${list.length}`);
   }
   // A failed model is still planned. Keep its directory, including old extra
   // pages, without reading a rejected atlas to rediscover those dependencies.
-  if (dl?.verifier) for (const m of list) {
-    if (entries.has(m.key)) continue;
-    for (const file of await readdir(join(root, m.dir), { withFileTypes: true }).catch(() => [])) {
-      if (file.isFile()) dl.preserved.add(m.dir + file.name);
+  if (dl?.verifier)
+    for (const m of list) {
+      if (entries.has(m.key)) continue;
+      for (const file of await readdir(join(root, m.dir), { withFileTypes: true }).catch(() => [])) {
+        if (file.isFile()) dl.preserved.add(m.dir + file.name);
+      }
     }
-  }
   await mkdir(dirname(cachePath), { recursive: true });
   await writeFile(cachePath, JSON.stringify(nextCache));
-  if (ledgerDirty && dl?.saveLedger) { try { await dl.saveLedger(); } catch { /* next run re-validates */ } }
+  if (ledgerDirty && dl?.saveLedger) {
+    try {
+      await dl.saveLedger();
+    } catch {
+      /* next run re-validates */
+    }
+  }
   log(`[spine] models ok=${entries.size}/${list.length} (parsed ${parsed}, cached ${cached})`);
   return { entries, problems };
 }

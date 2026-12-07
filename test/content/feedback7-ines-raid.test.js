@@ -14,18 +14,31 @@ function field(skillIndex) {
   const landings = [];
   const h = makeBattle({
     defs: { enemies: { e_walk: enemyRec({ key: 'e_walk', hp: 1e7, speed: 0.5, atk: 0 }) } },
-    timeLimit: 20, autoFinish: false, seed: 1, flags: { dpInit: 99, dpPerSec: 0, dpMax: 999 },
+    timeLimit: 20,
+    autoFinish: false,
+    seed: 1,
+    flags: { dpInit: 99, dpPerSec: 0, dpMax: 999 },
     bonds: { raidShip: { count: 2, active: true, tier: 1, layers: 0 } },
     units: [{ uid: 1, chessId: 'chess_char_4_04_a', row: 12, col: 3, dir: 'RIGHT', skillIndex }],
     enemies: [{ key: 'e_walk', time: 1.2, routeIndex: 0, count: 1 }],
     hooks: ['skillStart', 'skillEnd', 'death'],
     setup: (b) => {
       // priority 1000: after the keepSp restore, before her kit's deploy hook (which casts S3)
-      b.on('deploy', ({ unit }) => {
-        if (unit.uid !== 1 || b.time < 0.5) return;
-        const sk = unit.skill;
-        landings.push({ t: b.time, tile: [unit.tileR, unit.tileC], charges: sk.charges, sp: sk.sp, active: sk.active });
-      }, { priority: 1000 });
+      b.on(
+        'deploy',
+        ({ unit }) => {
+          if (unit.uid !== 1 || b.time < 0.5) return;
+          const sk = unit.skill;
+          landings.push({
+            t: b.time,
+            tile: [unit.tileR, unit.tileC],
+            charges: sk.charges,
+            sp: sk.sp,
+            active: sk.active,
+          });
+        },
+        { priority: 1000 },
+      );
     },
   });
   h.step();
@@ -36,7 +49,10 @@ test('伊内丝 S3 starts again on the 突袭 landing: the free charge reset() g
   const { h, landings, u } = field(2);
   assert.equal(u.skill.id, 'skchr_ines_3');
   h.run(4);
-  assert.ok(h.hooksOf('death').some((c) => c.unit === u && c.reason === 'raid'), 'she jumped');
+  assert.ok(
+    h.hooksOf('death').some((c) => c.unit === u && c.reason === 'raid'),
+    'she jumped',
+  );
   assert.equal(landings.length, 1);
   assert.notDeepEqual(landings[0].tile, [12, 3], 'landed beside the enemy');
   assert.equal(landings[0].charges, 1, 'armed at the landing');

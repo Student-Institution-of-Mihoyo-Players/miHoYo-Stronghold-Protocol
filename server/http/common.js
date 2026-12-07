@@ -12,7 +12,8 @@ export function setSecurityHeaders(res) {
   res.setHeader('Referrer-Policy', 'same-origin');
 }
 
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function errorPage(status, title, detail = '') {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,15 +25,26 @@ ${detail ? `<p style="opacity:.6">${escapeHtml(detail)}</p>` : ''}<p><a href="/"
 }
 
 export function sendError(req, res, status, title, detail) {
-  if (res.headersSent) { res.destroy(); return; }
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
   const body = Buffer.from(errorPage(status, title, detail));
-  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-store' });
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+  });
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
 export function sendJson(req, res, status, obj) {
   const body = Buffer.from(JSON.stringify(obj));
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Cache-Control': 'no-store' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+  });
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
@@ -40,18 +52,33 @@ export function sendJson(req, res, status, obj) {
 export function splitUrl(url) {
   let u = url || '/';
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) {
-    try { const parsed = new URL(u); u = parsed.pathname + parsed.search; } catch { return null; }
+    try {
+      const parsed = new URL(u);
+      u = parsed.pathname + parsed.search;
+    } catch {
+      return null;
+    }
   }
   const q = u.indexOf('?');
-  const hashless = (s) => { const h = s.indexOf('#'); return h >= 0 ? s.slice(0, h) : s; };
-  return q >= 0 ? { rawPath: hashless(u.slice(0, q)), query: hashless(u.slice(q + 1)) } : { rawPath: hashless(u), query: '' };
+  const hashless = (s) => {
+    const h = s.indexOf('#');
+    return h >= 0 ? s.slice(0, h) : s;
+  };
+  return q >= 0
+    ? { rawPath: hashless(u.slice(0, q)), query: hashless(u.slice(q + 1)) }
+    : { rawPath: hashless(u), query: '' };
 }
 
 /** node:http 'clientError' listener: a reset socket is dropped, any other unparseable request gets a bare 400. */
 export function answerClientError(err, socket) {
-  if (err && err.code === 'ECONNRESET') { socket.destroy(); return; }
+  if (err && err.code === 'ECONNRESET') {
+    socket.destroy();
+    return;
+  }
   try {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
     else socket.destroy();
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }

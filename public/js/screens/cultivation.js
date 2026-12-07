@@ -12,7 +12,13 @@ import { html, MicroLabel } from '../ui/components.js';
 import { ComboBox } from '../ui/comboBox.js';
 import { data } from '../data.js';
 import { opsOf } from '../ui/loadoutModel.js';
-import { CULTIVATE_EFFECTS, POTENTIAL_MIN, POTENTIAL_MAX, POTENTIAL_DEFAULT, CULTIVATE_DEFAULT } from '../../../shared/potential.js';
+import {
+  CULTIVATE_EFFECTS,
+  POTENTIAL_MIN,
+  POTENTIAL_MAX,
+  POTENTIAL_DEFAULT,
+  CULTIVATE_DEFAULT,
+} from '../../../shared/potential.js';
 import { charPotentialChanges } from '../../../shared/protocol.js';
 import { t, N_ } from '../../../shared/i18n.js';
 
@@ -74,11 +80,15 @@ export function CultivationSelects({ charId, ops, onSet, note = null, disabled =
   const set = (patch) => onSet(charId, patch);
   // a setting off the default stands out (mint); the default stays quiet — it is the same on every row
   return html`<span class=${cx('lo-cult', cur.changed && 'is-changed', note && 'is-moot')} data-char=${charId} title=${note || undefined}>
-    ${cur.potentialOn ? html`<span class=${cx('lo-select', 'lo-cult__sel', 'lo-cult__pot', cur.potential !== POTENTIAL_DEFAULT && 'is-off')}>
+    ${
+      cur.potentialOn
+        ? html`<span class=${cx('lo-select', 'lo-cult__sel', 'lo-cult__pot', cur.potential !== POTENTIAL_DEFAULT && 'is-off')}>
       <${ComboBox} value=${String(cur.potential)} label=${t('潜能')} data-cult="potential" disabled=${disabled}
         options=${POTENTIALS.map((n) => ({ value: String(n), label: t('潜能 {n}', { n }) }))}
         onChange=${(e) => set({ potential: Number(e.currentTarget.value) })} />
-    </span>` : null}
+    </span>`
+        : null
+    }
     <span class=${cx('lo-select', 'lo-cult__sel', 'lo-cult__tier', cur.cultivate !== TIERS.length - 1 && 'is-off')} title=${note ? undefined : cultivateName(cur.cultivate)}>
       <${ComboBox} value=${String(cur.cultivate)} label=${t('练度')} data-cult="cultivate" disabled=${disabled}
         options=${TIERS.map((n) => ({ value: String(n), label: t(SHORT_NAMES[n]) }))}
@@ -101,23 +111,35 @@ export function CultivationSection({ charId, ops, onSet, standIn = false }) {
       <h3>${t('潜能与练度')}<${MicroLabel}>POTENTIAL<//></h3>
       ${cur.changed ? html`<span class="lo-badge lo-badge--changed">${t('已调整')}</span>` : html`<span class="lo-badge lo-badge--plain">${t('满潜能 · 精英2 Lv.60')}</span>`}
     </header>
-    ${cur.potentialOn ? html`<div class="lo-cult__row">
+    ${
+      cur.potentialOn
+        ? html`<div class="lo-cult__row">
       <span class="lo-cult__k">${t('潜能')}</span>
       <div class="lo-seg lo-seg--pot" role="radiogroup" aria-label=${t('潜能')}>
-        ${POTENTIALS.map((n) => html`<button key=${n} type="button" role="radio" aria-checked=${cur.potential === n ? 'true' : 'false'}
-          class=${cx(cur.potential === n && 'is-on')} data-potential=${n} onClick=${() => set({ potential: n })}><span class="num">${n}</span></button>`)}
+        ${POTENTIALS.map(
+          (n) => html`<button key=${n} type="button" role="radio" aria-checked=${cur.potential === n ? 'true' : 'false'}
+          class=${cx(cur.potential === n && 'is-on')} data-potential=${n} onClick=${() => set({ potential: n })}><span class="num">${n}</span></button>`,
+        )}
       </div>
-    </div>` : null}
+    </div>`
+        : null
+    }
     <div class="lo-cult__row">
       <span class="lo-cult__k">${t('练度')}</span>
       <div class="lo-seg lo-seg--tier" role="radiogroup" aria-label=${t('练度')}>
-        ${TIERS.map((n) => html`<button key=${n} type="button" role="radio" aria-checked=${cur.cultivate === n ? 'true' : 'false'}
-          class=${cx(cur.cultivate === n && 'is-on')} data-cultivate=${n} onClick=${() => set({ cultivate: n })}>${cultivateName(n)}</button>`)}
+        ${TIERS.map(
+          (n) => html`<button key=${n} type="button" role="radio" aria-checked=${cur.cultivate === n ? 'true' : 'false'}
+          class=${cx(cur.cultivate === n && 'is-on')} data-cultivate=${n} onClick=${() => set({ cultivate: n })}>${cultivateName(n)}</button>`,
+        )}
       </div>
     </div>
     <p class="lo-cult__eff" data-cultivate=${cur.cultivate}><b>${cultivateName(cur.cultivate)}</b> <span>${cultivateDesc(cur.cultivate)}</span></p>
-    <p class="lo-cult__note">${standIn
-      ? t('干员持有中标记为未持有：替补干员没有潜能与练度；这里的设置在改回「持有」后生效')
-      : t('默认满潜能、精英2 Lv.60（满加成）。官方的潜能取你自己的潜能，练度是自持有加成（已持有的同名干员的养成，攻击 / 防御 / 生命单独乘算）；未持有的特许干员在官方按潜能1、没有加成，要照官方打请手动设为潜能1、未精英化。')}</p>
+    <p class="lo-cult__note">${
+      standIn
+        ? t('干员持有中标记为未持有：替补干员没有潜能与练度；这里的设置在改回「持有」后生效')
+        : t(
+            '默认满潜能、精英2 Lv.60（满加成）。官方的潜能取你自己的潜能，练度是自持有加成（已持有的同名干员的养成，攻击 / 防御 / 生命单独乘算）；未持有的特许干员在官方按潜能1、没有加成，要照官方打请手动设为潜能1、未精英化。',
+          )
+    }</p>
   </section>`;
 }

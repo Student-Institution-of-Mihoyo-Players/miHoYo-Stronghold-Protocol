@@ -81,7 +81,14 @@ export function spareChance(battle, u) {
   let p = 0;
   for (const [s, v] of st.srcs) {
     if (!up(s)) continue;
-    const q = u === s ? v.self : op && u.def?.profession === 'SNIPER' ? v.sniper : op && u.def?.position === 'RANGED' ? v.other : 0;
+    const q =
+      u === s
+        ? v.self
+        : op && u.def?.profession === 'SNIPER'
+          ? v.sniper
+          : op && u.def?.position === 'RANGED'
+            ? v.other
+            : 0;
     if (q > p) p = q;
   }
   return Math.min(1, p);
@@ -94,19 +101,39 @@ function installSpare(battle, unit, probs) {
     SPARE.set(battle, st);
     // the roll: when an attack is made by a running 弹药类技能, before its bullets are spent (skills.js onAttackPerformed
     // runs after the `attack` hook); one roll per attack (no draw when nobody's chance applies)
-    battle.on('attack', (ctx) => {
-      const u = ctx.attacker, sk = u?.skill;
-      if (!u || u.side !== 'ally' || !sk || !sk.active || sk.kind !== 'ammo' || !AMMO_SKILL.test(String(sk.def?.description ?? ''))) return;
-      const p = spareChance(battle, u);
-      u.mem.chen2Spare = { t: battle.time, n: u.stats.attacks, proc: p > 0 && battle.rng.chance(p) };
-      if (u.mem.chen2Spare.proc) battle.fx('reload', { x: u.x, y: u.y, id: u.id });
-    }, { priority: -50 });
+    battle.on(
+      'attack',
+      (ctx) => {
+        const u = ctx.attacker,
+          sk = u?.skill;
+        if (
+          !u ||
+          u.side !== 'ally' ||
+          !sk ||
+          !sk.active ||
+          sk.kind !== 'ammo' ||
+          !AMMO_SKILL.test(String(sk.def?.description ?? ''))
+        )
+          return;
+        const p = spareChance(battle, u);
+        u.mem.chen2Spare = { t: battle.time, n: u.stats.attacks, proc: p > 0 && battle.rng.chance(p) };
+        if (u.mem.chen2Spare.proc) battle.fx('reload', { x: u.x, y: u.y, id: u.id });
+      },
+      { priority: -50 },
+    );
     // the spared attack's every bullet goes back in its own ammoUsed event (the event itself still fires)
-    battle.on('ammoUsed', (ctx) => {
-      const u = ctx.unit, m = u?.mem?.chen2Spare, sk = ctx.skill;
-      if (!m || !m.proc || m.t !== battle.time || m.n !== u.stats.attacks || !sk || !sk.active || sk.kind !== 'ammo') return;
-      sk.ammoLeft += 1;
-    }, { priority: 100 });
+    battle.on(
+      'ammoUsed',
+      (ctx) => {
+        const u = ctx.unit,
+          m = u?.mem?.chen2Spare,
+          sk = ctx.skill;
+        if (!m || !m.proc || m.t !== battle.time || m.n !== u.stats.attacks || !sk || !sk.active || sk.kind !== 'ammo')
+          return;
+        sk.ammoLeft += 1;
+      },
+      { priority: 100 },
+    );
   }
   st.srcs.set(unit, probs);
 }
@@ -128,10 +155,15 @@ function setWater(battle, on) {
  */
 export function holidayLines(t) {
   const bb = t?.bb ?? {};
-  const ca = num(bb['chen2_t_2[common].atk']), cs = num(bb['chen2_t_2[common].attack_speed']);
-  const ma = num(bb['chen2_t_2[map].atk']), ms = num(bb['chen2_t_2[map].attack_speed']);
+  const ca = num(bb['chen2_t_2[common].atk']),
+    cs = num(bb['chen2_t_2[common].attack_speed']);
+  const ma = num(bb['chen2_t_2[map].atk']),
+    ms = num(bb['chen2_t_2[map].attack_speed']);
   const total = !!t?.fromModule;
-  return { common: { atkPct: ca, aspd: cs }, water: total ? { atkPct: ma || ca, aspd: ms || cs } : { atkPct: ca + ma, aspd: cs + ms } };
+  return {
+    common: { atkPct: ca, aspd: cs },
+    water: total ? { atkPct: ma || ca, aspd: ms || cs } : { atkPct: ca + ma, aspd: cs + ms },
+  };
 }
 
 // ---- slime (S2 / S3): one battle-wide pulse over every 假日威龙陈's slimed tiles ------------------------------------------
@@ -163,11 +195,17 @@ function slimeState(battle) {
         // 地面敌人 only; 无视无法选择 — no targetability check (stealth, invulnerable)
         if (!e.alive || e.hidden || !e.deployed || e.isFlying) continue;
         let p = null;
-        for (const k of bodyKeys(e)) { p = tiles.get(k) ?? null; if (p) break; }
+        for (const k of bodyKeys(e)) {
+          p = tiles.get(k) ?? null;
+          if (p) break;
+        }
         if (!p) continue;
         const f = defFactor(e, key);
         battle.addBuff(e, {
-          key, duration: SLIME_DUR, source: src, tags: ['skill', 'slime'],
+          key,
+          duration: SLIME_DUR,
+          source: src,
+          tags: ['skill', 'slime'],
           mods: { moveMul: Math.max(0, 1 + p.ms), defFlat: f > 1e-6 ? p.def / f : p.def },
         });
       }
@@ -178,7 +216,9 @@ function slimeState(battle) {
 
 /** S2 / S3 onAttack: the tiles of her attack range hold her slime for life s (refreshed by every attack). */
 function leaveSlime(battle, unit, b) {
-  const life = num(b['attack@projectile_life_time'], 5), ms = num(b['attack@move_speed']), def = num(b['attack@def']);
+  const life = num(b['attack@projectile_life_time'], 5),
+    ms = num(b['attack@move_speed']),
+    def = num(b['attack@def']);
   if (!(life > 0) || (!ms && !def) || !unit.rangeKeys) return;
   const m = slimeState(battle);
   let tiles = m.get(unit);
@@ -191,7 +231,9 @@ function leaveSlime(battle, unit, b) {
 
 export default {
   char_1013_chen2: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
     const t0 = talentBb(chess, 0);
     const t1 = (chess?.talents ?? []).filter((t) => t && t.index !== -1)[1] ?? null;
@@ -216,7 +258,7 @@ export default {
           kind: 'ammo',
           ammo: count(b2['attack@trigger_time'], 8),
           mods: { atkPct: num(b2.atk) },
-          attack: {},   // (its attacks are the skill's: isSkill)
+          attack: {}, // (its attacks are the skill's: isSkill)
           onStart({ unit, skill }) {
             // 蓄力: cast with every charge stored (activate took one) ⇒ the charged bullets; any cast spends all the SP
             const charged = skill.maxCharges > 1 && skill.charges + 1 >= skill.maxCharges;
@@ -225,8 +267,12 @@ export default {
             skill.charges = 0;
             skill.sp = 0;
           },
-          onAttack({ battle, unit }) { leaveSlime(battle, unit, b2); },
-          onEnd({ unit }) { unit.mem.chen2Charged = false; },
+          onAttack({ battle, unit }) {
+            leaveSlime(battle, unit, b2);
+          },
+          onEnd({ unit }) {
+            unit.mem.chen2Charged = false;
+          },
         },
         [S3]: {
           kind: 'ammo',
@@ -245,37 +291,66 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 节约风气
-          if (spare.self > 0 || spare.sniper > 0 || spare.other > 0) installSpare(battle, unit, spare);
-        } },
-        { install(battle, unit) { // 假日余韵: +ASPD (+ATK), the water line while the field counts as water
-          const KEY = 'talent:chen2:holiday';
-          const apply = () => {
-            const w = waterOn(battle);
-            if (unit.mem.chen2Water === w && unit.findBuff(KEY)) return;
-            unit.mem.chen2Water = w;
-            const l = w ? lines.water : lines.common;
-            const mods = {};
-            if (l.atkPct) mods.atkPct = l.atkPct;
-            if (l.aspd) mods.aspd = l.aspd;
-            if (Object.keys(mods).length) battle.addBuff(unit, { key: KEY, mods, persist: true, allowDead: true, tags: ['talent'] });
-            else battle.removeBuff(unit, KEY);
-          };
-          apply();
-          battle.on('tick', apply, { owner: unit });
-          if (!waterSkill) return;
-          // RPR-Y stage 3 "技能开启时，场地视为水地形" (chen2_e_003_t[map_tag]): set at her skill's start unless she holds it,
-          // cleared when her skill ends or she leaves — if she set it
-          const clear = () => { if (unit.mem.chen2WaterSet) { unit.mem.chen2WaterSet = false; setWater(battle, false); apply(); } };
-          battle.on('skillStart', (ctx) => {
-            if (ctx.unit !== unit || unit.mem.chen2WaterSet) return;
-            unit.mem.chen2WaterSet = true;
-            setWater(battle, true);
+        {
+          install(battle, unit) {
+            // 节约风气
+            if (spare.self > 0 || spare.sniper > 0 || spare.other > 0) installSpare(battle, unit, spare);
+          },
+        },
+        {
+          install(battle, unit) {
+            // 假日余韵: +ASPD (+ATK), the water line while the field counts as water
+            const KEY = 'talent:chen2:holiday';
+            const apply = () => {
+              const w = waterOn(battle);
+              if (unit.mem.chen2Water === w && unit.findBuff(KEY)) return;
+              unit.mem.chen2Water = w;
+              const l = w ? lines.water : lines.common;
+              const mods = {};
+              if (l.atkPct) mods.atkPct = l.atkPct;
+              if (l.aspd) mods.aspd = l.aspd;
+              if (Object.keys(mods).length)
+                battle.addBuff(unit, { key: KEY, mods, persist: true, allowDead: true, tags: ['talent'] });
+              else battle.removeBuff(unit, KEY);
+            };
             apply();
-          }, { owner: unit });
-          battle.on('skillEnd', (ctx) => { if (ctx.unit === unit) clear(); }, { owner: unit });
-          battle.on('death', (ctx) => { if (ctx.unit === unit) clear(); }, { owner: unit });
-        } },
+            battle.on('tick', apply, { owner: unit });
+            if (!waterSkill) return;
+            // RPR-Y stage 3 "技能开启时，场地视为水地形" (chen2_e_003_t[map_tag]): set at her skill's start unless she holds it,
+            // cleared when her skill ends or she leaves — if she set it
+            const clear = () => {
+              if (unit.mem.chen2WaterSet) {
+                unit.mem.chen2WaterSet = false;
+                setWater(battle, false);
+                apply();
+              }
+            };
+            battle.on(
+              'skillStart',
+              (ctx) => {
+                if (ctx.unit !== unit || unit.mem.chen2WaterSet) return;
+                unit.mem.chen2WaterSet = true;
+                setWater(battle, true);
+                apply();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'skillEnd',
+              (ctx) => {
+                if (ctx.unit === unit) clear();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'death',
+              (ctx) => {
+                if (ctx.unit === unit) clear();
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
     };
   },

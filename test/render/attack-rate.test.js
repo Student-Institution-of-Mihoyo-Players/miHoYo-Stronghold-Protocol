@@ -9,8 +9,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  clampAtkInterval, startAtkInterval, nextAtkInterval, ATK_DEFAULT_S, ATK_MAX_S, ATK_MIN_S,
-  ATK_JUMP_TOLERANCE, ATK_DRIFT_SHARE, attackRateEvents,
+  clampAtkInterval,
+  startAtkInterval,
+  nextAtkInterval,
+  ATK_DEFAULT_S,
+  ATK_MAX_S,
+  ATK_MIN_S,
+  ATK_JUMP_TOLERANCE,
+  ATK_DRIFT_SHARE,
+  attackRateEvents,
 } from '../../public/js/render/attackRate.js';
 
 test('the snapshot interval wins over the base-record guess', () => {
@@ -37,7 +44,12 @@ test('the first measured gap replaces the estimate outright', () => {
 
 test('a real change is taken on the very next swing (no long smoothing)', () => {
   // a skill turning on / off, an attack-speed buff: 1.20 → 0.74 is far past the tolerance
-  for (const [prev, measured] of [[1.2, 0.74], [0.74, 1.2], [1.3, 0.9], [0.9, 1.3]]) {
+  for (const [prev, measured] of [
+    [1.2, 0.74],
+    [0.74, 1.2],
+    [1.3, 0.9],
+    [0.9, 1.3],
+  ]) {
     const r = nextAtkInterval(prev, measured, true);
     assert.equal(r.measured, true);
     assert.equal(r.interval, measured, `${prev} → ${measured} is followed at once`);
@@ -45,7 +57,7 @@ test('a real change is taken on the very next swing (no long smoothing)', () => 
 });
 
 test('tick-sized wobble is smoothed, not copied', () => {
-  const wobble = 1.0 * (1 + ATK_JUMP_TOLERANCE / 2);       // inside the tolerance
+  const wobble = 1.0 * (1 + ATK_JUMP_TOLERANCE / 2); // inside the tolerance
   const r = nextAtkInterval(1.0, wobble, true);
   assert.equal(r.measured, true);
   assert.ok(r.interval > 1.0 && r.interval < wobble, `moved part way (${r.interval})`);
@@ -60,16 +72,24 @@ test('a stall is not a rhythm', () => {
   }
 });
 
-
 for (const attack of [false, true]) {
   test(`batched interval changes retain the last value when an attack is ${attack ? 'present' : 'absent'}`, () => {
-    const spawn = ['spawn', { id: 1 }], skill = ['skill', 1, 1];
-    const first = ['rate', 1, 1.1], last = ['rate', 1, 0.6], other = ['rate', 2, 2];
+    const spawn = ['spawn', { id: 1 }],
+      skill = ['skill', 1, 1];
+    const first = ['rate', 1, 1.1],
+      last = ['rate', 1, 0.6],
+      other = ['rate', 2, 2];
     const atk = ['atk', 1, 3, 'none'];
     const input = [spawn, first, skill, ...(attack ? [atk] : []), other, last];
     const output = attackRateEvents(input);
-    assert.deepEqual(output.filter(e => e[0] === 'rate'), [last, other]);
-    assert.deepEqual(output.filter(e => e[0] !== 'rate'), [spawn, skill, ...(attack ? [atk] : [])]);
+    assert.deepEqual(
+      output.filter((e) => e[0] === 'rate'),
+      [last, other],
+    );
+    assert.deepEqual(
+      output.filter((e) => e[0] !== 'rate'),
+      [spawn, skill, ...(attack ? [atk] : [])],
+    );
     if (attack) assert.ok(output.indexOf(last) < output.indexOf(atk));
     assert.equal(input[1], first, 'the received batch is not mutated');
   });

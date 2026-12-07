@@ -22,17 +22,36 @@ const BONDS = { raidShip: { count: 2, active: true, tier: 1, layers: 0 } };
 const PROBE = 'raidProbe';
 const GUARD = 'raidGuard';
 // 一个近战成员：攻击范围只有脚下这一格，因此落点必须是敌人身体的一格，否则跳过去也打不到 — the report's own premise (「不能飞」)
-const defs = { chess: {
-  [PROBE]: chessRec({ id: PROBE, position: 'MELEE', bonds: ['raidShip'], rangeGrid: [[0, 0]], skill: null, stats: { cost: 0 } }),
-  [GUARD]: chessRec({ id: GUARD, skill: null, stats: { cost: 0, respawnTime: 60 } }),
-} };
+const defs = {
+  chess: {
+    [PROBE]: chessRec({
+      id: PROBE,
+      position: 'MELEE',
+      bonds: ['raidShip'],
+      rangeGrid: [[0, 0]],
+      skill: null,
+      stats: { cost: 0 },
+    }),
+    [GUARD]: chessRec({ id: GUARD, skill: null, stats: { cost: 0, respawnTime: 60 } }),
+  },
+};
 /** The body of either 管: rows 3–5 × cols 8–12 (body.js reads hitArea, not the route anchor). */
 const BODY = [3, 4, 5].flatMap((r) => [8, 9, 10, 11, 12].map((c) => [r, c]));
 /** Every body tile but its far column 12 — the only landings left are the empty half's board tiles (the report's 空地). */
 const GUARD_TILES = [3, 4, 5].flatMap((r) => [8, 9, 10, 11].map((c) => [r, c]));
 const LEADERS = [
-  { kind: 'boss', enemyKey: 'enemy_9021_acduml', anchor: [3, 10], why: '14 轮 boss_3: hitArea dx 0, route (3,10) — window cols 8–12' },
-  { kind: 'hidden', enemyKey: 'enemy_9021_acduml_2', anchor: [3, 9], why: '15 轮 boss_10 隐秘核心: hitArea dx 1, route (3,9) — window was cols 7–11' },
+  {
+    kind: 'boss',
+    enemyKey: 'enemy_9021_acduml',
+    anchor: [3, 10],
+    why: '14 轮 boss_3: hitArea dx 0, route (3,10) — window cols 8–12',
+  },
+  {
+    kind: 'hidden',
+    enemyKey: 'enemy_9021_acduml_2',
+    anchor: [3, 9],
+    why: '15 轮 boss_10 隐秘核心: hitArea dx 1, route (3,9) — window was cols 7–11',
+  },
 ];
 const flat = () => flatStage({ rows: Object.fromEntries(Array.from({ length: 7 }, (_, r) => [r, 'r'.repeat(COLS)])) });
 
@@ -40,9 +59,16 @@ const flat = () => flatStage({ rows: Object.fromEntries(Array.from({ length: 7 }
 function raidLanding({ kind, enemyKey, anchor }) {
   const units = [{ uid: 1, kind: 'chess', chessId: PROBE, row: 12, col: 3 }];
   let uid = 10;
-  for (const [r, c] of GUARD_TILES) units.push({ uid: uid++, kind: 'chess', chessId: GUARD, row: r, col: c, abs: true });
+  for (const [r, c] of GUARD_TILES)
+    units.push({ uid: uid++, kind: 'chess', chessId: GUARD, row: r, col: c, abs: true });
   const h = makeBattle({
-    kind, modeId: 'mode_multi_hard', stage: flat(), autoFinish: false, timeLimit: 60, seed: 3, defs,
+    kind,
+    modeId: 'mode_multi_hard',
+    stage: flat(),
+    autoFinish: false,
+    timeLimit: 60,
+    seed: 3,
+    defs,
     players: [{ playerId: 'p1', seat: 0, side: 'L', colOffset: 0, bonds: BONDS, units }],
   });
   h.step();
@@ -66,8 +92,15 @@ test('a huge leader: the window reaches its whole body, so the round it appears 
     assert.deepEqual([...r.held].sort(), [...GUARD_TILES].sort(), `${l.why}: the blockers hold cols 8–11`);
     // the landings on the far column are the empty half's board tiles (#475 opens it to Raid on a boss/hidden field)
     const [lr, lc] = r.landed;
-    assert.ok(r.body.some(([br, bc]) => br === lr && bc === lc), `${l.why}: lands on a body tile, got (${lr},${lc})`);
-    assert.deepEqual(r.landed, [3, 12], `${l.why}: the body tile on col 12 — the hidden round stayed home before the fix`);
+    assert.ok(
+      r.body.some(([br, bc]) => br === lr && bc === lc),
+      `${l.why}: lands on a body tile, got (${lr},${lc})`,
+    );
+    assert.deepEqual(
+      r.landed,
+      [3, 12],
+      `${l.why}: the body tile on col 12 — the hidden round stayed home before the fix`,
+    );
   }
   assert.deepEqual(out[0].r.landed, out[1].r.landed, 'one body, one answer');
 });

@@ -4,7 +4,6 @@ import { UF } from '../../../../shared/constants.js';
 import { clamp, isObj, tileKey } from './shared.js';
 import { N_, langInfo } from '../../../../shared/i18n.js';
 
-
 // ---- players, statuses, fields ------------------------------------------------------------------------
 
 /** Status → glyph + text (research 06 §11.1). */
@@ -31,7 +30,8 @@ export function snapHud(snap) {
   if (!isObj(snap)) return null;
   const n = (v) => (Number.isFinite(v) ? v : null);
   let boss = null;
-  if (isObj(snap.boss) && Number.isFinite(snap.boss.hp)) boss = { hp: snap.boss.hp, max: n(snap.boss.max) ?? n(snap.boss.maxHp) };
+  if (isObj(snap.boss) && Number.isFinite(snap.boss.hp))
+    boss = { hp: snap.boss.hp, max: n(snap.boss.max) ?? n(snap.boss.maxHp) };
   const killed = n(snap.killed);
   return { killed, resolved: n(snap.resolved) ?? killed, total: n(snap.total), dp: n(snap.dp), boss };
 }
@@ -70,7 +70,7 @@ export function attackInterval(bat, aspd = 100) {
   const b = Number(bat);
   const a = Number(aspd) > 0 ? Number(aspd) : 100;
   if (!Number.isFinite(b) || b <= 0) return null;
-  return b * 100 / a;
+  return (b * 100) / a;
 }
 
 /**
@@ -101,13 +101,19 @@ export function fmtNum(v) {
  */
 export function rangeGridBox(grid, mirror = false) {
   const cells = new Set();
-  let minR = 0; let maxR = 0; let minC = 0; let maxC = 0;
+  let minR = 0;
+  let maxR = 0;
+  let minC = 0;
+  let maxC = 0;
   for (const g of Array.isArray(grid) ? grid : []) {
     if (!Array.isArray(g) || !Number.isFinite(g[0]) || !Number.isFinite(g[1])) continue;
     const r = g[0];
     const c = mirror ? -g[1] : g[1];
     cells.add(tileKey(r, c));
-    minR = Math.min(minR, r); maxR = Math.max(maxR, r); minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+    minR = Math.min(minR, r);
+    maxR = Math.max(maxR, r);
+    minC = Math.min(minC, c);
+    maxC = Math.max(maxC, c);
   }
   return { rows: maxR - minR + 1, cols: maxC - minC + 1, r0: maxR, c0: minC, cells, self: [0, 0] };
 }

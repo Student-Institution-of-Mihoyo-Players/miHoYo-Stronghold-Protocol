@@ -9,9 +9,25 @@
 import { openZip, normalizePackPath } from './assetPack.js';
 import { CLASSIC_ID, CLASSIC_PACK, withPresetBase } from '../../shared/uiThemePresets.js';
 import {
-  BUILTIN_ID, OFFICIAL_PACK_EXT, OFFICIAL_PACK_LIMITS, THEME_LIMITS, applyThemeTo, assessTheme, createVoiceGate,
-  emptyCueState, installedOfficialThemes, officialAssetUrl, officialThemeById, setImportedThemeGroup, stepThemeCues,
-  stripThemePrefix, takeVoiceCues, themePathsOf, themeRelPath, themeRootOf, themeViewSnap,
+  BUILTIN_ID,
+  OFFICIAL_PACK_EXT,
+  OFFICIAL_PACK_LIMITS,
+  THEME_LIMITS,
+  applyThemeTo,
+  assessTheme,
+  createVoiceGate,
+  emptyCueState,
+  installedOfficialThemes,
+  officialAssetUrl,
+  officialThemeById,
+  setImportedThemeGroup,
+  stepThemeCues,
+  stripThemePrefix,
+  takeVoiceCues,
+  themePathsOf,
+  themeRelPath,
+  themeRootOf,
+  themeViewSnap,
 } from '../../shared/uiTheme.js';
 
 const DB_NAME = 'sp-ui-themes';
@@ -19,8 +35,12 @@ const DB_STORE = 'packs';
 const DB_TIMEOUT = 4000;
 
 const MIME = Object.freeze({
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
-  ogg: 'audio/ogg', mp3: 'audio/mpeg',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  ogg: 'audio/ogg',
+  mp3: 'audio/mpeg',
 });
 /** Skeletons, atlases and prefab documents kept as bytes (never parsed as anything but JSON / atlas text). */
 const DATA_MIME = Object.freeze({ json: 'application/json', atlas: 'text/plain', skel: 'application/octet-stream' });
@@ -38,28 +58,37 @@ function bannerPath(banner) {
 }
 
 function voiceStemOf(path) {
-  const base = String(path || '').split('/').pop() || '';
+  const base =
+    String(path || '')
+      .split('/')
+      .pop() || '';
   const dot = base.lastIndexOf('.');
   return (dot < 0 ? base : base.slice(0, dot)).toLowerCase();
 }
 
 function withTimeout(p, ms, msg) {
   let timer;
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(msg), { timeout: true })), ms); });
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(msg), { timeout: true })), ms);
+  });
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
 function defaultOpenDb() {
   if (!globalThis.indexedDB) return Promise.reject(new Error('no IndexedDB'));
-  return withTimeout(new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error('IndexedDB'));
-  }), DB_TIMEOUT, 'IndexedDB open timed out');
+  return withTimeout(
+    new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB'));
+    }),
+    DB_TIMEOUT,
+    'IndexedDB open timed out',
+  );
 }
 
 async function defaultMeasure(blob) {
@@ -81,8 +110,17 @@ function defaultCreateUrl(blob) {
 }
 
 function defaultRevokeUrl(url) {
-  if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function' && typeof url === 'string' && url.startsWith('blob:')) {
-    try { URL.revokeObjectURL(url); } catch { /* already revoked */ }
+  if (
+    typeof URL !== 'undefined' &&
+    typeof URL.revokeObjectURL === 'function' &&
+    typeof url === 'string' &&
+    url.startsWith('blob:')
+  ) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      /* already revoked */
+    }
   }
 }
 
@@ -122,7 +160,9 @@ export function createThemeLibrary(opts = {}) {
     // The page may still show the old pictures for a moment (a pack replaced, deleted, or overtaken by the server's own
     // copy): an element that asked for a revoked URL logged ERR_FILE_NOT_FOUND. Revoke once the page has moved on.
     if (revokeDelay > 0 && typeof setTimeout === 'function') {
-      const timer = setTimeout(() => { for (const url of list) revokeUrl(url); }, revokeDelay);
+      const timer = setTimeout(() => {
+        for (const url of list) revokeUrl(url);
+      }, revokeDelay);
       timer?.unref?.();
     } else {
       for (const url of list) revokeUrl(url);
@@ -131,12 +171,16 @@ export function createThemeLibrary(opts = {}) {
 
   async function idb(mode, fn) {
     const db = await openDb();
-    return withTimeout(new Promise((resolve, reject) => {
-      const tx = db.transaction(DB_STORE, mode);
-      const req = fn(tx.objectStore(DB_STORE));
-      tx.oncomplete = () => resolve(req?.result);
-      tx.onerror = tx.onabort = () => reject(tx.error || req?.error || new Error('IndexedDB'));
-    }), DB_TIMEOUT, 'IndexedDB timed out');
+    return withTimeout(
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, mode);
+        const req = fn(tx.objectStore(DB_STORE));
+        tx.oncomplete = () => resolve(req?.result);
+        tx.onerror = tx.onabort = () => reject(tx.error || req?.error || new Error('IndexedDB'));
+      }),
+      DB_TIMEOUT,
+      'IndexedDB timed out',
+    );
   }
 
   function runtimeOf(rec) {
@@ -163,7 +207,7 @@ export function createThemeLibrary(opts = {}) {
     for (const [key, banner] of Object.entries(rec.banners || {})) {
       const url = urlFor(bannerPath(banner));
       if (!url) continue;
-      banners[key] = { url, slice: banner && typeof banner === 'object' ? (banner.slice || null) : null };
+      banners[key] = { url, slice: banner && typeof banner === 'object' ? banner.slice || null : null };
     }
     /** @type {Record<string, string[]>} */
     const voice = {};
@@ -226,7 +270,8 @@ export function createThemeLibrary(opts = {}) {
         const url = urlFor(rel);
         if (!url) continue;
         const meta = rec.officialPack.entries?.[rel];
-        entries[rel] = Number.isFinite(meta?.w) && Number.isFinite(meta?.h) ? { path: url, w: meta.w, h: meta.h } : { path: url };
+        entries[rel] =
+          Number.isFinite(meta?.w) && Number.isFinite(meta?.h) ? { path: url, w: meta.w, h: meta.h } : { path: url };
       }
       group = { name: rec.officialPack.group, entries };
     }
@@ -265,7 +310,11 @@ export function createThemeLibrary(opts = {}) {
     for (const [name, entries] of groupViews) out[name] = entries;
     groupsSnapshot = Object.freeze(out);
     for (const fn of groupListeners) {
-      try { fn(groupsSnapshot); } catch { /* a listener must not stop the others */ }
+      try {
+        fn(groupsSnapshot);
+      } catch {
+        /* a listener must not stop the others */
+      }
     }
   }
 
@@ -282,7 +331,9 @@ export function createThemeLibrary(opts = {}) {
       try {
         const parsed = JSON.parse(await blob.text());
         doc = parsed && parsed.spPrefabs === 1 && parsed.prefabs ? parsed : null;
-      } catch { doc = null; }
+      } catch {
+        doc = null;
+      }
     }
     if (mem.get(live.id) !== live) return; // replaced or deleted meanwhile
     const entries = { ...live.group.entries };
@@ -307,8 +358,14 @@ export function createThemeLibrary(opts = {}) {
     if (row) {
       // an imported official pack: the official card (its title and line are t() keys), deletable
       return {
-        id: rec.id, name: row.name, author: '', version: '', description: row.description,
-        thumbnailUrl: live?.thumbnailUrl || null, official: true, imported: true,
+        id: rec.id,
+        name: row.name,
+        author: '',
+        version: '',
+        description: row.description,
+        thumbnailUrl: live?.thumbnailUrl || null,
+        official: true,
+        imported: true,
       };
     }
     return {
@@ -342,7 +399,11 @@ export function createThemeLibrary(opts = {}) {
         lastNotice = 'session';
       }
     })();
-    try { await booted; } catch { booted = null; }
+    try {
+      await booted;
+    } catch {
+      booted = null;
+    }
     return booted;
   }
 
@@ -358,7 +419,12 @@ export function createThemeLibrary(opts = {}) {
   }
 
   async function persistDelete(id) {
-    try { await idb('readwrite', (store) => store.delete(id)); } catch { sessionOnly = true; lastNotice = 'session'; }
+    try {
+      await idb('readwrite', (store) => store.delete(id));
+    } catch {
+      sessionOnly = true;
+      lastNotice = 'session';
+    }
   }
 
   /**
@@ -388,10 +454,17 @@ export function createThemeLibrary(opts = {}) {
     if (!manifest) return fail('bad-json');
     if (manifest.size > THEME_LIMITS.json) return fail('too-big');
     let jsonText;
-    try { jsonText = new TextDecoder('utf-8', { fatal: true }).decode(await manifest.read()); }
-    catch { return fail('bad-json'); }
+    try {
+      jsonText = new TextDecoder('utf-8', { fatal: true }).decode(await manifest.read());
+    } catch {
+      return fail('bad-json');
+    }
     let parsedId;
-    try { parsedId = JSON.parse(jsonText).id; } catch { parsedId = null; }
+    try {
+      parsedId = JSON.parse(jsonText).id;
+    } catch {
+      parsedId = null;
+    }
     // an official id is an official pack (the extracted group), with its own limits (§37.232)
     const officialRow = typeof parsedId === 'string' ? officialThemeById(parsedId) : null;
     if (officialRow) return importOfficialPack(officialRow, jsonText, byRel, packBytes);
@@ -448,7 +521,13 @@ export function createThemeLibrary(opts = {}) {
           blobs.set(file.rel, blob);
           if (image) {
             const dim = await measure(blob);
-            measured.push({ path: file.rel, size: file.size, width: dim.width, height: dim.height, measured: dim.ok === true });
+            measured.push({
+              path: file.rel,
+              size: file.size,
+              width: dim.width,
+              height: dim.height,
+              measured: dim.ok === true,
+            });
             continue;
           }
         } catch {
@@ -539,7 +618,11 @@ export function createThemeLibrary(opts = {}) {
     const sum = files.reduce((n, f) => n + (Number(f.size) || 0), utf8Size(jsonText));
     if (sum > OFFICIAL_PACK_LIMITS.pack || packBytes > OFFICIAL_PACK_LIMITS.pack) return fail('too-big');
     let doc;
-    try { doc = JSON.parse(jsonText); } catch { return fail('bad-json'); }
+    try {
+      doc = JSON.parse(jsonText);
+    } catch {
+      return fail('bad-json');
+    }
     const named = new Set(themePathsOf(doc));
     /** @type {Record<string, Blob>} */
     const blobs = {};
@@ -558,15 +641,25 @@ export function createThemeLibrary(opts = {}) {
         continue;
       }
       let bytes;
-      try { bytes = await f.read(); } catch { refused.push({ path: f.rel, code: 'missing' }); continue; }
+      try {
+        bytes = await f.read();
+      } catch {
+        refused.push({ path: f.rel, code: 'missing' });
+        continue;
+      }
       const blob = new Blob([bytes], { type: MIME[ext] || DATA_MIME[ext] || 'application/octet-stream' });
       blobs[f.rel] = blob;
       entries[f.rel] = {};
       if (image) {
         let dim;
-        try { dim = await measure(blob); } catch { dim = { ok: false }; }
+        try {
+          dim = await measure(blob);
+        } catch {
+          dim = { ok: false };
+        }
         if (dim.ok) entries[f.rel] = { w: dim.width, h: dim.height };
-        if (named.has(f.rel)) measured.push({ path: f.rel, size: f.size, width: dim.width, height: dim.height, measured: dim.ok === true });
+        if (named.has(f.rel))
+          measured.push({ path: f.rel, size: f.size, width: dim.width, height: dim.height, measured: dim.ok === true });
       } else if (named.has(f.rel)) {
         measured.push({ path: f.rel, size: f.size });
       }
@@ -576,7 +669,9 @@ export function createThemeLibrary(opts = {}) {
       try {
         const prefabs = JSON.parse(await blobs['prefabs.json'].text());
         ok = !!(prefabs && prefabs.spPrefabs === 1 && prefabs.prefabs);
-      } catch { ok = false; }
+      } catch {
+        ok = false;
+      }
       if (!ok) {
         delete blobs['prefabs.json'];
         delete entries['prefabs.json'];
@@ -619,7 +714,11 @@ export function createThemeLibrary(opts = {}) {
 
   async function importZip(file) {
     let bytes;
-    try { bytes = await file.arrayBuffer(); } catch { return fail('bad-json'); }
+    try {
+      bytes = await file.arrayBuffer();
+    } catch {
+      return fail('bad-json');
+    }
     if (bytes.byteLength > THEME_LIMITS.pack) return fail('too-big');
     const zip = await openZip(bytes);
     if (!zip?.ok) return fail('bad-zip');
@@ -674,10 +773,16 @@ export function createThemeLibrary(opts = {}) {
     if (manifestLoaded) return assetManifest;
     manifestLoaded = true;
     const fetchFn = opts.fetchImpl || globalThis.fetch;
-    if (typeof fetchFn !== 'function') { assetManifest = null; return null; }
+    if (typeof fetchFn !== 'function') {
+      assetManifest = null;
+      return null;
+    }
     try {
       const res = await fetchFn('/data/local-assets.json', { cache: 'no-cache' });
-      if (!res?.ok) { assetManifest = null; return null; }
+      if (!res?.ok) {
+        assetManifest = null;
+        return null;
+      }
       const doc = await res.json();
       assetManifest = doc && typeof doc === 'object' ? doc : null;
     } catch {
@@ -707,7 +812,11 @@ export function createThemeLibrary(opts = {}) {
       return { ok: false, code: 'broken' };
     }
     let doc;
-    try { doc = JSON.parse(jsonText); } catch { return { ok: false, code: 'broken' }; }
+    try {
+      doc = JSON.parse(jsonText);
+    } catch {
+      return { ok: false, code: 'broken' };
+    }
     /** @type {{ rel: string, size: number, bytes: Uint8Array, url: string }[]} */
     const fetched = [];
     for (const rel of themePathsOf(doc)) {
@@ -718,7 +827,9 @@ export function createThemeLibrary(opts = {}) {
         if (!res?.ok) continue;
         const bytes = new Uint8Array(await res.arrayBuffer());
         fetched.push({ rel, size: bytes.byteLength, bytes, url });
-      } catch { /* assess reports the hole */ }
+      } catch {
+        /* assess reports the hole */
+      }
     }
     /** @type {Record<string, Blob>} */
     const blobs = {};
@@ -738,7 +849,13 @@ export function createThemeLibrary(opts = {}) {
         if (image) {
           try {
             const dim = await measure(blob);
-            measured.push({ path: file.rel, size: file.size, width: dim.width, height: dim.height, measured: dim.ok === true });
+            measured.push({
+              path: file.rel,
+              size: file.size,
+              width: dim.width,
+              height: dim.height,
+              measured: dim.ok === true,
+            });
           } catch {
             measured.push({ path: file.rel, size: file.size, measured: false });
           }
@@ -748,7 +865,7 @@ export function createThemeLibrary(opts = {}) {
       measured.push({ path: file.rel, size: file.size });
     }
     const report = assessTheme({ jsonText, files: measured, storedCount: 0, replace: true });
-    if (!report.ok || report.id !== row.id) return { ok: false, code: report.ok ? 'broken' : (report.code || 'broken') };
+    if (!report.ok || report.id !== row.id) return { ok: false, code: report.ok ? 'broken' : report.code || 'broken' };
     const urlOf = (rel) => officialAssetUrl(row.group, group[rel]);
     let character = report.character || null;
     if (character?.spine) {
@@ -842,10 +959,18 @@ export function createThemeLibrary(opts = {}) {
       return () => groupListeners.delete(fn);
     },
     get: (id) => mem.get(id) || null,
-    get sessionOnly() { return sessionOnly; },
-    get lastReport() { return lastReport; },
-    get lastNotice() { return lastNotice; },
-    setNotice(code) { lastNotice = code; },
+    get sessionOnly() {
+      return sessionOnly;
+    },
+    get lastReport() {
+      return lastReport;
+    },
+    get lastNotice() {
+      return lastNotice;
+    },
+    setNotice(code) {
+      lastNotice = code;
+    },
   };
 }
 
@@ -898,7 +1023,11 @@ export function bindThemeCharacterVoice(fn) {
 
 function noteVoiceStem(stem) {
   if (voiceListener) {
-    try { voiceListener(stem); } catch { /* the portrait must not stop the line */ }
+    try {
+      voiceListener(stem);
+    } catch {
+      /* the portrait must not stop the line */
+    }
   }
 }
 
@@ -963,7 +1092,11 @@ function stopVoice() {
   gate.finish();
   noteVoiceStem(null);
   if (voiceEl) {
-    try { voiceEl.pause(); } catch { /* ignore */ }
+    try {
+      voiceEl.pause();
+    } catch {
+      /* ignore */
+    }
     voiceEl.removeAttribute('src');
   }
 }
@@ -980,21 +1113,39 @@ export function syncThemeVoiceVolume() {
 }
 
 function playUrl(url) {
-  if (typeof Audio !== 'function') { gate.finish(); return; }
+  if (typeof Audio !== 'function') {
+    gate.finish();
+    return;
+  }
   const gen = ++voiceGen;
   if (!voiceEl) {
     voiceEl = new Audio();
     voiceEl.preload = 'auto';
   }
-  voiceEl.onended = () => { if (gen === voiceGen) { gate.finish(); noteVoiceStem(null); } };
-  voiceEl.onerror = () => { if (gen === voiceGen) { gate.finish(); noteVoiceStem(null); } };
+  voiceEl.onended = () => {
+    if (gen === voiceGen) {
+      gate.finish();
+      noteVoiceStem(null);
+    }
+  };
+  voiceEl.onerror = () => {
+    if (gen === voiceGen) {
+      gate.finish();
+      noteVoiceStem(null);
+    }
+  };
   voiceEl.volume = voiceVolume();
   voiceEl.src = url;
   const pack = themePack(settingsGet().uiTheme);
   noteVoiceStem(pack?.voiceStem?.[url] || null);
   const started = voiceEl.play();
   if (started && typeof started.catch === 'function') {
-    started.catch(() => { if (gen === voiceGen) { gate.finish(); noteVoiceStem(null); } });
+    started.catch(() => {
+      if (gen === voiceGen) {
+        gate.finish();
+        noteVoiceStem(null);
+      }
+    });
   }
 }
 
@@ -1031,9 +1182,17 @@ export function noteThemeBuy(buy) {
 }
 
 export async function bootUiThemes() {
-  try { await library.boot(); } catch { /* session only */ }
+  try {
+    await library.boot();
+  } catch {
+    /* session only */
+  }
   let manifest;
-  try { manifest = await library.loadAssetManifest(); } catch { manifest = null; }
+  try {
+    manifest = await library.loadAssetManifest();
+  } catch {
+    manifest = null;
+  }
   const id = settingsGet().uiTheme;
   if (id && officialThemeById(id)) {
     const installed = installedOfficialThemes(manifest).some((row) => row.id === id);
@@ -1135,7 +1294,9 @@ export async function deleteTheme(id) {
 }
 
 export function themeCards() {
-  const presets = [{ id: CLASSIC_ID, name: '', author: '', version: '', description: '', thumbnailUrl: null, preset: true }];
+  const presets = [
+    { id: CLASSIC_ID, name: '', author: '', version: '', description: '', thumbnailUrl: null, preset: true },
+  ];
   const official = library.officialCards();
   const officialIds = new Set(official.map((card) => card.id));
   // [ASSUMED] An imported zip that reuses an installed official id is hidden while that group is listed.

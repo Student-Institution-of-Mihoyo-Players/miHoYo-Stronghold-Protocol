@@ -80,7 +80,11 @@ export const BULLET_SPEED = 5;
 export const BULLET_LIFE = 0.6;
 export const BULLET_RADIUS = 0.5;
 /** PRTS S2 备注: the skill's bullets start at the tile centre, 0.2 left + 0.2 up and 0.2 right + 0.2 down (any facing). */
-const BULLET_OFFSETS = Object.freeze([[0, 0], [-0.2, 0.2], [0.2, -0.2]]);
+const BULLET_OFFSETS = Object.freeze([
+  [0, 0],
+  [-0.2, 0.2],
+  [0.2, -0.2],
+]);
 /** PRTS 桑特拉 备注 "不论是普通攻击还是协同攻击，弹道飞行速度均为50". */
 const LINK_SPEED = 50;
 const SHIELD_TYPES = Object.freeze(['phys', 'arts', 'true']);
@@ -105,12 +109,23 @@ function inspire(battle, target, val, src, stat) {
   const cur = target.findBuff(key);
   if (cur && cur.data && cur.data.src !== src.id && cur.data.val > val && cur.timeLeft > 0.1) return;
   const { add, mul } = aggregateMods(target.buffs.filter((b) => b.key !== key));
-  const f = stat === 'def' ? Math.max(0, 1 + (add.defPct ?? 0)) * (mul.defMul ?? 1)
-    : stat === 'hp' ? Math.max(0, 1 + (add.hpPct ?? 0)) * (mul.hpMul ?? 1)
-      : Math.max(0, 1 + (add.atkPct ?? 0)) * (mul.atkMul ?? 1);
+  const f =
+    stat === 'def'
+      ? Math.max(0, 1 + (add.defPct ?? 0)) * (mul.defMul ?? 1)
+      : stat === 'hp'
+        ? Math.max(0, 1 + (add.hpPct ?? 0)) * (mul.hpMul ?? 1)
+        : Math.max(0, 1 + (add.atkPct ?? 0)) * (mul.atkMul ?? 1);
   const flat = f > 1e-6 ? val / f : val;
   const mods = stat === 'def' ? { defFlat: flat } : stat === 'hp' ? { hpFlat: flat } : { atkFlat: flat };
-  battle.addBuff(target, { key, mods, duration: INSPIRE_IV + 0.25, refresh: 'replace', source: src, status: 'inspire', data: { src: src.id, val } });
+  battle.addBuff(target, {
+    key,
+    mods,
+    duration: INSPIRE_IV + 0.25,
+    refresh: 'replace',
+    source: src,
+    status: 'inspire',
+    data: { src: src.id, val },
+  });
 }
 
 /** 律动线's 屏障: hp_ratio × the holder's max HP, until the skill ends. */
@@ -118,22 +133,44 @@ function barrier(battle, u, owner, ratio) {
   if (!(ratio > 0) || !up(u)) return;
   const left = owner.skill?.active ? owner.skill.timeLeft : 0;
   if (!(left > 0)) return;
-  battle.addBuff(u, { key: KEY_BARRIER, shield: u.s.maxHp * ratio, shieldType: SHIELD_TYPES, duration: left, tags: ['skill'] });
+  battle.addBuff(u, {
+    key: KEY_BARRIER,
+    shield: u.s.maxHp * ratio,
+    shieldType: SHIELD_TYPES,
+    duration: left,
+    tags: ['skill'],
+  });
   battle.fx('shield', { x: u.x, y: u.y, id: u.id });
 }
 
 /** 协同攻击: every 桑特拉 of the field that can answer `asker` shoots its link and asks the others in turn (see the header). */
 function relayLink(battle, asker, target, seen) {
   for (const r of battle.allyUnits) {
-    if (r.kind !== 'token' || r.defId !== TOWER3 || seen.has(r) || !up(r) || !r.canAct || r.s.flags.disarm || r.atkCd > 1e-9) continue;
+    if (
+      r.kind !== 'token' ||
+      r.defId !== TOWER3 ||
+      seen.has(r) ||
+      !up(r) ||
+      !r.canAct ||
+      r.s.flags.disarm ||
+      r.atkCd > 1e-9
+    )
+      continue;
     if (!r.rangeKeySet || !r.rangeKeySet.has(asker.tileR * COLS + asker.tileC)) continue;
     if (acquireTargets(battle, r, r.profile).length) continue;
     seen.add(r);
     r.atkCd = r.s.interval;
     const amount = r.s.atk * num(tokTalent(r.def, 'prism_atk_scale')?.bb?.prism_atk_scale, 1);
     battle.addProjectile({
-      from: r, target: asker, speed: LINK_SPEED, visual: 'bolt', source: r, hitDead: true,
-      onHit: () => { if (target.alive) battle.dealDamage(r, target, { amount, type: 'arts', isAttack: true, tags: [TAG_LINK] }); },
+      from: r,
+      target: asker,
+      speed: LINK_SPEED,
+      visual: 'bolt',
+      source: r,
+      hitDead: true,
+      onHit: () => {
+        if (target.alive) battle.dealDamage(r, target, { amount, type: 'arts', isAttack: true, tags: [TAG_LINK] });
+      },
     });
     battle.fx('link', { x: r.x, y: r.y, id: r.id, to: asker.id });
     relayLink(battle, r, target, seen);
@@ -183,31 +220,43 @@ function towerKit(t, owner, opts) {
     talents: [],
     trait: t.defId === TOWER2 ? { noAttack: true } : null,
     install(battle, s) {
-      battle.addBuff(s, { key: 'radian:tower:abnormal', flags: { noHeal: true }, persist: true, allowDead: true });   // 持有禁疗
-      battle.on('deploy', (c) => {
-        if (c.unit !== s) return;
-        s.mem.radianFireCd = 0;
-        opts.sync(s);          // her running skill first: the 鼓舞's flat part is set against its multipliers
-        opts.inspireOne(s);
-        if (skillOn(owner, S1)) barrier(battle, s, owner, opts.hpRatio);   // 技能期间部署的戴乌在部署时也会获得屏障 (with its 鼓舞 HP)
-      }, { owner: s });
+      battle.addBuff(s, { key: 'radian:tower:abnormal', flags: { noHeal: true }, persist: true, allowDead: true }); // 持有禁疗
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== s) return;
+          s.mem.radianFireCd = 0;
+          opts.sync(s); // her running skill first: the 鼓舞's flat part is set against its multipliers
+          opts.inspireOne(s);
+          if (skillOn(owner, S1)) barrier(battle, s, owner, opts.hpRatio); // 技能期间部署的戴乌在部署时也会获得屏障 (with its 鼓舞 HP)
+        },
+        { owner: s },
+      );
       if (s.defId === TOWER2) {
-        battle.on('tick', (c) => {
-          const dt = c.dt ?? battle.dt;
-          flyBullets(battle, s, dt);
-          if (!up(s) || !s.canAct) return;
-          s.mem.radianFireCd = Math.max(0, (s.mem.radianFireCd ?? 0) - dt);
-          if (s.s.flags.disarm || s.mem.radianFireCd > 1e-9) return;
-          fireVolley(battle, s, owner);
-          s.mem.radianFireCd = s.s.interval;
-        }, { owner: s });
+        battle.on(
+          'tick',
+          (c) => {
+            const dt = c.dt ?? battle.dt;
+            flyBullets(battle, s, dt);
+            if (!up(s) || !s.canAct) return;
+            s.mem.radianFireCd = Math.max(0, (s.mem.radianFireCd ?? 0) - dt);
+            if (s.s.flags.disarm || s.mem.radianFireCd > 1e-9) return;
+            fireVolley(battle, s, owner);
+            s.mem.radianFireCd = s.s.interval;
+          },
+          { owner: s },
+        );
       }
       if (s.defId === TOWER3) {
-        battle.on('attack', (c) => {
-          if (c.attacker !== s) return;
-          const target = (c.targets || []).find((e) => e && e.side === 'enemy' && e.alive);
-          if (target) relayLink(battle, s, target, new Set([s]));
-        }, { owner: s });
+        battle.on(
+          'attack',
+          (c) => {
+            if (c.attacker !== s) return;
+            const target = (c.targets || []).find((e) => e && e.side === 'enemy' && e.alive);
+            if (target) relayLink(battle, s, target, new Set([s]));
+          },
+          { owner: s },
+        );
       }
     },
   };
@@ -215,9 +264,11 @@ function towerKit(t, owner, opts) {
 
 export default {
   char_4195_radian: (bb, chess) => {
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const t0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0);   // 卡带里的灵感: cnt (the module copies' IS keys ignored)
-    const t1 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 1);   // 加油~: atk / def / max_hp
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const t0 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 0); // 卡带里的灵感: cnt (the module copies' IS keys ignored)
+    const t1 = talentBb({ talents: chess?.talentsBase ?? chess?.talents }, 1); // 加油~: atk / def / max_hp
     const picked = chess?.skill?.skillId ?? null;
     const tokenId = skillRec(chess, picked)?.overrideTokenKey ?? null;
     const hpRatio = num(b1.hp_ratio);
@@ -225,55 +276,81 @@ export default {
     return {
       skills: {
         [S1]: {
-          kind: 'duration', mods: { defPct: num(b1.def) },
+          kind: 'duration',
+          mods: { defPct: num(b1.def) },
           onStart({ battle, unit }) {
-            gain(unit, num(b1.cnt, 1));   // 技能开启时获得1个召唤物
+            gain(unit, num(b1.cnt, 1)); // 技能开启时获得1个召唤物
             barrier(battle, unit, unit, hpRatio);
             for (const t of unit.mem.summonDeck?.standing() ?? []) barrier(battle, t, unit, hpRatio);
           },
           onEnd({ battle, unit }) {
-            for (const u of [unit, ...(unit.mem.summonDeck?.pieces() ?? [])]) if (u.findBuff(KEY_BARRIER)) battle.removeBuff(u, KEY_BARRIER);
+            for (const u of [unit, ...(unit.mem.summonDeck?.pieces() ?? [])])
+              if (u.findBuff(KEY_BARRIER)) battle.removeBuff(u, KEY_BARRIER);
           },
         },
-        [S2]: { kind: 'duration', mods: { atkPct: num(b2.atk) }, onStart({ unit }) { gain(unit, num(b2.cnt, 1)); } },
-        [S3]: { kind: 'duration', mods: { atkPct: num(b3.atk) }, onStart({ unit }) { gain(unit, num(b3.cnt, 1)); } },
+        [S2]: {
+          kind: 'duration',
+          mods: { atkPct: num(b2.atk) },
+          onStart({ unit }) {
+            gain(unit, num(b2.cnt, 1));
+          },
+        },
+        [S3]: {
+          kind: 'duration',
+          mods: { atkPct: num(b3.atk) },
+          onStart({ unit }) {
+            gain(unit, num(b3.cnt, 1));
+          },
+        },
       },
       talents: [
-        { install(battle, unit) { // 卡带里的灵感: the deck of her summon pieces and their kit
-          const cnt = Math.max(0, Math.floor(num(t0.cnt)));
-          const ratios = { atk: num(t1.atk), def: num(t1.def), hp: num(t1.max_hp) };
-          const inspireOne = (s) => {
-            if (!up(unit)) return;
-            inspire(battle, s, unit.s.atk * ratios.atk, unit, 'atk');
-            inspire(battle, s, unit.s.def * ratios.def, unit, 'def');
-            inspire(battle, s, unit.s.maxHp * ratios.hp, unit, 'hp');
-          };
-          const sync = (s) => {
-            if (!s.alive) return;
-            holdBuff(battle, s, 'radian:s1:tower', skillOn(unit, S1), { defPct: num(b1.def) });
-            holdBuff(battle, s, 'radian:s2:tower', skillOn(unit, S2), { atkPct: num(b2.atk) });
-            holdBuff(battle, s, 'radian:s3:tower', skillOn(unit, S3), { atkPct: num(b3.atk) });
-          };
-          const opts = { inspireOne, sync, hpRatio };
-          summonDeck(battle, unit, {
-            tokenIds: TOWERS,
-            charge: cnt,
-            cap: num(tokenId ? tokenStat(battle, unit, tokenId, 'deckStack') : cnt, cnt),
-            maxDeployed: num(tokenId ? tokenStat(battle, unit, tokenId, 'deployLimit') : 1, 1),
-            kit: (t) => towerKit(t, unit, opts),
-          });
-          // her skills on the standing summons at each start / end (a summon deployed meanwhile syncs itself); 鼓舞 again
-          const onSkill = (c) => {
-            if (c.unit !== unit) return;
-            for (const s of unit.mem.summonDeck.standing()) { sync(s); inspireOne(s); }
-          };
-          battle.on('skillStart', onSkill, { owner: unit });
-          battle.on('skillEnd', onSkill, { owner: unit });
-          // 加油~: every second
-          if (ratios.atk > 0 || ratios.def > 0 || ratios.hp > 0) {
-            battle.every(INSPIRE_IV, () => { for (const s of unit.mem.summonDeck.standing()) inspireOne(s); }, { owner: unit });
-          }
-        } },
+        {
+          install(battle, unit) {
+            // 卡带里的灵感: the deck of her summon pieces and their kit
+            const cnt = Math.max(0, Math.floor(num(t0.cnt)));
+            const ratios = { atk: num(t1.atk), def: num(t1.def), hp: num(t1.max_hp) };
+            const inspireOne = (s) => {
+              if (!up(unit)) return;
+              inspire(battle, s, unit.s.atk * ratios.atk, unit, 'atk');
+              inspire(battle, s, unit.s.def * ratios.def, unit, 'def');
+              inspire(battle, s, unit.s.maxHp * ratios.hp, unit, 'hp');
+            };
+            const sync = (s) => {
+              if (!s.alive) return;
+              holdBuff(battle, s, 'radian:s1:tower', skillOn(unit, S1), { defPct: num(b1.def) });
+              holdBuff(battle, s, 'radian:s2:tower', skillOn(unit, S2), { atkPct: num(b2.atk) });
+              holdBuff(battle, s, 'radian:s3:tower', skillOn(unit, S3), { atkPct: num(b3.atk) });
+            };
+            const opts = { inspireOne, sync, hpRatio };
+            summonDeck(battle, unit, {
+              tokenIds: TOWERS,
+              charge: cnt,
+              cap: num(tokenId ? tokenStat(battle, unit, tokenId, 'deckStack') : cnt, cnt),
+              maxDeployed: num(tokenId ? tokenStat(battle, unit, tokenId, 'deployLimit') : 1, 1),
+              kit: (t) => towerKit(t, unit, opts),
+            });
+            // her skills on the standing summons at each start / end (a summon deployed meanwhile syncs itself); 鼓舞 again
+            const onSkill = (c) => {
+              if (c.unit !== unit) return;
+              for (const s of unit.mem.summonDeck.standing()) {
+                sync(s);
+                inspireOne(s);
+              }
+            };
+            battle.on('skillStart', onSkill, { owner: unit });
+            battle.on('skillEnd', onSkill, { owner: unit });
+            // 加油~: every second
+            if (ratios.atk > 0 || ratios.def > 0 || ratios.hp > 0) {
+              battle.every(
+                INSPIRE_IV,
+                () => {
+                  for (const s of unit.mem.summonDeck.standing()) inspireOne(s);
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
         // 加油~ lives in the deck's install above (its 鼓舞 at each deployment and every second)
       ],
       install(battle, unit) {
@@ -282,15 +359,34 @@ export default {
         summonTriggerArea(battle, unit, S3, (t) => ({ keys: t.rangeKeys, profile: ANY }));
         // S3 手牵手: before each damage of her attacks / of her summons' damage on an enemy, 停顿 + 法术脆弱
         if (picked !== S3) return;
-        const slug = num(b3.sluggish), dur = num(b3['weak[magic][limit]']), frag = num(b3.damage_scale, 1) - 1;
-        battle.on('hit', (c) => {
-          const src = c.source, e = c.target;
-          if (!src || !e || e.side !== 'enemy' || !e.alive || !c.dmg || c.dmg.type === 'element' || !skillOn(unit, S3)) return;
-          const mine = src === unit ? !!c.dmg.isAttack : (src.kind === 'token' && src.ownerUnit === unit && TOWERS.includes(src.defId));
-          if (!mine) return;
-          if (slug > 0) battle.applyStatus(e, 'sluggish', { duration: slug, source: src });
-          if (frag > 0 && dur > 0) battle.applyStatus(e, 'artsFragile', { duration: dur, value: frag, source: src });
-        }, { owner: unit, priority: 100 });
+        const slug = num(b3.sluggish),
+          dur = num(b3['weak[magic][limit]']),
+          frag = num(b3.damage_scale, 1) - 1;
+        battle.on(
+          'hit',
+          (c) => {
+            const src = c.source,
+              e = c.target;
+            if (
+              !src ||
+              !e ||
+              e.side !== 'enemy' ||
+              !e.alive ||
+              !c.dmg ||
+              c.dmg.type === 'element' ||
+              !skillOn(unit, S3)
+            )
+              return;
+            const mine =
+              src === unit
+                ? !!c.dmg.isAttack
+                : src.kind === 'token' && src.ownerUnit === unit && TOWERS.includes(src.defId);
+            if (!mine) return;
+            if (slug > 0) battle.applyStatus(e, 'sluggish', { duration: slug, source: src });
+            if (frag > 0 && dur > 0) battle.applyStatus(e, 'artsFragile', { duration: dur, value: frag, source: src });
+          },
+          { owner: unit, priority: 100 },
+        );
       },
     };
   },

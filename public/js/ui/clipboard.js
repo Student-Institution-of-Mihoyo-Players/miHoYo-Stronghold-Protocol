@@ -6,7 +6,9 @@ export async function copyText(text) {
       await navigator.clipboard.writeText(text);
       return true;
     }
-  } catch { /* use the selected-text fallback */ }
+  } catch {
+    /* use the selected-text fallback */
+  }
   let ta, prev;
   try {
     prev = document.activeElement;

@@ -67,8 +67,29 @@ const S2 = 'skchr_demetr_2';
 const S3 = 'skchr_demetr_3';
 export const BOND = 'token_10065_demetr_dmtpos';
 /** S3's search area when the data carries none (x-2: the 5 × 5 square around him without its corners). */
-const X2 = Object.freeze([[2, -1], [2, 0], [2, 1], [1, -2], [1, -1], [1, 0], [1, 1], [1, 2], [0, -2], [0, -1], [0, 0], [0, 1],
-  [0, 2], [-1, -2], [-1, -1], [-1, 0], [-1, 1], [-1, 2], [-2, -1], [-2, 0], [-2, 1]]);
+const X2 = Object.freeze([
+  [2, -1],
+  [2, 0],
+  [2, 1],
+  [1, -2],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [-2, -1],
+  [-2, 0],
+  [-2, 1],
+]);
 /** "因返回而部署时获得短暂的不死" (PRTS 备注; no number): his return clip, Skill_3_Back 0.5 s [ASSUMED]. */
 export const RETURN_UNDYING = 0.5;
 /** 【手段】 on an enemy (one per enemy) and its 停顿 at the S2 cap; the 【手段】 refresh tick (PRTS 备注 "每0.1秒自然更新一次"). */
@@ -88,7 +109,12 @@ export function bondKit() {
     skill: null,
     trait: { noAttack: true },
     install(battle, tok) {
-      battle.addBuff(tok, { key: 'token:demetr:bond', flags: { invulnerable: true, isolated: true }, persist: true, allowDead: true });
+      battle.addBuff(tok, {
+        key: 'token:demetr:bond',
+        flags: { invulnerable: true, isolated: true },
+        persist: true,
+        allowDead: true,
+      });
     },
   };
 }
@@ -104,46 +130,75 @@ function applyMeans(battle, unit, e, p) {
   setMeans(battle, e, unit, { stacks, pct, cap5: p.cap5, cap8: p.cap8 }, p.dur);
 }
 function setMeans(battle, e, src, data, dur) {
-  battle.addBuff(e, { key: MEANS_KEY, duration: dur, refresh: 'replace', source: src, mods: { defMul: Math.max(0, 1 - data.pct * data.stacks) }, data: { ...data, src }, tags: ['talent'] });
-  if (data.stacks >= data.cap8) battle.addBuff(e, { key: MEANS_SLUG_KEY, duration: dur, refresh: 'replace', source: src, status: 'sluggish', mods: { moveMul: 0.2 }, visible: true, tags: ['talent'] });
+  battle.addBuff(e, {
+    key: MEANS_KEY,
+    duration: dur,
+    refresh: 'replace',
+    source: src,
+    mods: { defMul: Math.max(0, 1 - data.pct * data.stacks) },
+    data: { ...data, src },
+    tags: ['talent'],
+  });
+  if (data.stacks >= data.cap8)
+    battle.addBuff(e, {
+      key: MEANS_SLUG_KEY,
+      duration: dur,
+      refresh: 'replace',
+      source: src,
+      status: 'sluggish',
+      mods: { moveMul: 0.2 },
+      visible: true,
+      tags: ['talent'],
+    });
   else battle.removeBuff(e, MEANS_SLUG_KEY);
 }
 /** The 0.1 s update of every 【手段】 (battle-wide, once): above the normal cap without its 贝洛内 in S2 ⇒ back to it. */
 function installMeansTick(battle) {
-  once(battle, 'demetr:means', () => battle.every(MEANS_TICK, () => {
-    for (const e of battle.enemies) {
-      if (!e.alive) continue;
-      const b = e.findBuff(MEANS_KEY);
-      const d = b?.data;
-      if (!d || !(d.stacks > d.cap5)) continue;
-      if (d.src && d.src.alive && d.src.deployed && s2On(d.src)) continue;
-      setMeans(battle, e, d.src, { stacks: d.cap5, pct: d.pct, cap5: d.cap5, cap8: d.cap8 }, b.timeLeft);
-    }
-  }));
+  once(battle, 'demetr:means', () =>
+    battle.every(MEANS_TICK, () => {
+      for (const e of battle.enemies) {
+        if (!e.alive) continue;
+        const b = e.findBuff(MEANS_KEY);
+        const d = b?.data;
+        if (!d || !(d.stacks > d.cap5)) continue;
+        if (d.src && d.src.alive && d.src.deployed && s2On(d.src)) continue;
+        setMeans(battle, e, d.src, { stacks: d.cap5, pct: d.pct, cap5: d.cap5, cap8: d.cap8 }, b.timeLeft);
+      }
+    }),
+  );
 }
 
 export default {
   char_4037_demetr: (bb, chess) => {
-    const tb = traitBb(chess);       // FGT-Y: attack_speed / hp_ratio
-    const t0 = talentBb(chess, 0);   // 家族手段 (FGT-Y stage 3: def −0.08, max_add_on_scale 0.5)
-    const t1 = talentBb(chess, 1);   // 街头直觉
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s2 = skillRec(chess, S2), s3 = skillRec(chess, S3);
+    const tb = traitBb(chess); // FGT-Y: attack_speed / hp_ratio
+    const t0 = talentBb(chess, 0); // 家族手段 (FGT-Y stage 3: def −0.08, max_add_on_scale 0.5)
+    const t1 = talentBb(chess, 1); // 街头直觉
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s2 = skillRec(chess, S2),
+      s3 = skillRec(chess, S3);
     const area = s3?.trigger?.customRangeGrid ?? X2;
     const means = {
-      pct: Math.abs(num(t0['attack@def'])), cap5: Math.max(1, Math.floor(num(t0['attack@limited_stack_cnt'], 5))),
-      cap8: Math.max(1, Math.floor(num(t0['attack@s2_limited_stack_cnt'], 8))), dur: num(t0['attack@def_dec_duration'], 10),
+      pct: Math.abs(num(t0['attack@def'])),
+      cap5: Math.max(1, Math.floor(num(t0['attack@limited_stack_cnt'], 5))),
+      cap8: Math.max(1, Math.floor(num(t0['attack@s2_limited_stack_cnt'], 8))),
+      dur: num(t0['attack@def_dec_duration'], 10),
     };
-    const hpHi = num(t0.min_hp_ratio, 1), hpLo = num(t0.max_hp_ratio, 0.2);
-    const addLo = num(t0.min_add_on_scale), addHi = num(t0.max_add_on_scale);
+    const hpHi = num(t0.min_hp_ratio, 1),
+      hpLo = num(t0.max_hp_ratio, 0.2);
+    const addLo = num(t0.min_add_on_scale),
+      addHi = num(t0.max_add_on_scale);
     const iv = num(b3['attack@demetr_s3[target_timer].interval'], 0.5);
     const idle = iv * Math.max(1, num(b3['attack@demetr_s3[target_timer].time_stack'], 2));
     const listen = num(b3['attack@finish_listener_duration'], 3);
-    const prob = num(b3['attack@demetr_s3[bonus].prob']), probScale = num(b3['attack@demetr_s3[bonus].prob_atk_scale'], 1);
+    const prob = num(b3['attack@demetr_s3[bonus].prob']),
+      probScale = num(b3['attack@demetr_s3[bonus].prob_atk_scale'], 1);
 
     /** A tile he may 【移动】 onto (FlyToTarget selector options, PRTS 备注). */
     const tileOk = (battle, unit, st, r, c) => {
-      if (!battle.grid.inRect(r, c) || !battle.grid.canStand(r, c) || !battle.grid.isLow(r, c) || battle.downOn(r, c)) return false;
+      if (!battle.grid.inRect(r, c) || !battle.grid.canStand(r, c) || !battle.grid.isLow(r, c) || battle.downOn(r, c))
+        return false;
       if (r === unit.tileR && c === unit.tileC) return true;
       const occ = battle.unitAt(r, c);
       if (occ) return occ === st.bond;
@@ -152,7 +207,8 @@ export default {
     /** The first ground enemy of the x-2 around his located tile standing on a tile he may take. */
     const pickTarget = (battle, unit, st) => {
       const keys = absoluteRangeKeys(area, st.home[0], st.home[1], unit.dir, 0);
-      const list = battle.enemiesInKeys(keys, unit, { canHitFly: false, groundOnly: true })
+      const list = battle
+        .enemiesInKeys(keys, unit, { canHitFly: false, groundOnly: true })
         .filter((e) => !e.isFlying && tileOk(battle, unit, st, Math.round(e.y), Math.round(e.x)));
       sortEnemyTargets(battle, unit, list, unit.profile?.priority ?? null);
       return list[0] ?? null;
@@ -166,10 +222,12 @@ export default {
       const [hr, hc] = st.home;
       const home = r === hr && c === hc;
       if (home && (unit.tileR !== hr || unit.tileC !== hc)) retreatBond(battle, st);
-      const fromX = unit.x, fromY = unit.y;
+      const fromX = unit.x,
+        fromY = unit.y;
       if (!battle.moveRedeploy(unit, r, c)) return false;
       battle.fx('teleport', { x: unit.x, y: unit.y, id: unit.id, fromX, fromY });
-      if (!home && !(st.bond && st.bond.alive)) st.bond = battle.spawnToken(unit, BOND, hr, hc, { untargetable: true, kit: bondKit() });
+      if (!home && !(st.bond && st.bond.alive))
+        st.bond = battle.spawnToken(unit, BOND, hr, hc, { untargetable: true, kit: bondKit() });
       return true;
     };
     /** FlyToTarget(Second): move onto the next target's tile; false without one (or when he cannot act). */
@@ -187,14 +245,29 @@ export default {
         [S2]: {
           kind: 'duration',
           mods: { aspd: num(b2.attack_speed) },
-          targeting: { ...(s2?.rangeGrid?.length ? { rangeGrid: s2.rangeGrid } : {}), maxTargets: Math.max(1, num(b2['attack@max_target'], 3)) },
+          targeting: {
+            ...(s2?.rangeGrid?.length ? { rangeGrid: s2.rangeGrid } : {}),
+            maxTargets: Math.max(1, num(b2['attack@max_target'], 3)),
+          },
           attack: { atkScale: num(b2['attack@atk_scale'], 1) },
         },
         [S3]: {
           kind: 'duration',
-          mods: { atkPct: num(b3['attack@demetr_s3[bonus].atk']), aspd: num(b3['attack@demetr_s3[bonus].attack_speed']) },
+          mods: {
+            atkPct: num(b3['attack@demetr_s3[bonus].atk']),
+            aspd: num(b3['attack@demetr_s3[bonus].attack_speed']),
+          },
           onStart({ battle, unit, skill }) {
-            const st = { home: [unit.tileR, unit.tileC], bond: null, next: battle.time + idle, act: skill.activations, lastHit: null, lastHitAt: -Infinity, retarget: false, undead: false };
+            const st = {
+              home: [unit.tileR, unit.tileC],
+              bond: null,
+              next: battle.time + idle,
+              act: skill.activations,
+              lastHit: null,
+              lastHitAt: -Infinity,
+              retarget: false,
+              undead: false,
+            };
             unit.mem.demetrS3 = st;
             // "若技能开启时，若存在目标则会立刻尝试移动；否则会尝试原地移动一次"
             if (!flyTo(battle, unit, st) && up(unit)) moveTo(battle, unit, st, unit.tileR, unit.tileC);
@@ -220,55 +293,90 @@ export default {
             unit.mem.demetrS3 = null;
             if (!st) return;
             battle.removeBuff(unit, UNDEAD_KEY);
-            if (!unit.alive || !unit.deployed) { retreatBond(battle, st); return; }
+            if (!unit.alive || !unit.deployed) {
+              retreatBond(battle, st);
+              return;
+            }
             const [hr, hc] = st.home;
             const atHome = unit.tileR === hr && unit.tileC === hc;
             const bondUp = !!(st.bond && st.bond.alive);
             retreatBond(battle, st);
-            const fromX = unit.x, fromY = unit.y;
+            const fromX = unit.x,
+              fromY = unit.y;
             // 【返回】: a 【移动】 onto the located tile (in place when he stands on it) that empties the SP (demetr_s3[restore])
             if ((atHome || bondUp) && battle.moveRedeploy(unit, hr, hc, { clearSp: true })) {
               if (!atHome) battle.fx('teleport', { x: unit.x, y: unit.y, id: unit.id, fromX, fromY });
               unit.mem.demetrGraceUntil = battle.time + RETURN_UNDYING;
               return;
             }
-            battle.retreat(unit, { reason: 'retreat' });   // "贝洛内将被强制撤退"
+            battle.retreat(unit, { reason: 'retreat' }); // "贝洛内将被强制撤退"
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 家族手段
-          installMeansTick(battle);
-          battle.on('hit', (c) => {
-            if (c.source !== unit || !c.dmg?.isAttack || !c.target || c.target.side !== 'enemy' || !c.target.alive) return;
-            if (means.pct > 0) applyMeans(battle, unit, c.target, means);
-          }, { owner: unit, priority: 10 });
-          if (addHi || addLo) {
-            onHitBy(battle, unit, (c) => {
-              const r = c.target.hpRatio;
-              const t = hpHi > hpLo ? Math.min(1, Math.max(0, (hpHi - r) / (hpHi - hpLo))) : (r <= hpLo ? 1 : 0);
-              c.dmg.mul *= 1 + addLo + (addHi - addLo) * t;
-            });
-          }
-        } },
-        { install(battle, unit) { // 街头直觉
-          const init = num(t1.init_prob), dec = num(t1.dec_prob), cnt = Math.max(0, Math.floor(num(t1.trig_cnt)));
-          if (!(init > 0)) return;
-          const set = (p) => battle.addBuff(unit, { key: STREET_KEY, mods: { dodgePhys: p, dodgeArts: p }, data: { p }, tags: ['talent'] });
-          battle.on('deploy', (ctx) => {
-            if (ctx.unit !== unit) return;
-            const seq = unit.deploySeq;
-            let p = init, n = 0;
-            set(p);
-            if (!(dec > 0) || !cnt) return;
-            battle.every(1, (b, sc) => {
-              if (!unit.alive || unit.deploySeq !== seq) { sc.cancel(); return; }
-              p = Math.abs(p - dec);
-              set(p);
-              if (++n >= cnt) sc.cancel();
-            }, { owner: unit });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 家族手段
+            installMeansTick(battle);
+            battle.on(
+              'hit',
+              (c) => {
+                if (c.source !== unit || !c.dmg?.isAttack || !c.target || c.target.side !== 'enemy' || !c.target.alive)
+                  return;
+                if (means.pct > 0) applyMeans(battle, unit, c.target, means);
+              },
+              { owner: unit, priority: 10 },
+            );
+            if (addHi || addLo) {
+              onHitBy(battle, unit, (c) => {
+                const r = c.target.hpRatio;
+                const t = hpHi > hpLo ? Math.min(1, Math.max(0, (hpHi - r) / (hpHi - hpLo))) : r <= hpLo ? 1 : 0;
+                c.dmg.mul *= 1 + addLo + (addHi - addLo) * t;
+              });
+            }
+          },
+        },
+        {
+          install(battle, unit) {
+            // 街头直觉
+            const init = num(t1.init_prob),
+              dec = num(t1.dec_prob),
+              cnt = Math.max(0, Math.floor(num(t1.trig_cnt)));
+            if (!(init > 0)) return;
+            const set = (p) =>
+              battle.addBuff(unit, {
+                key: STREET_KEY,
+                mods: { dodgePhys: p, dodgeArts: p },
+                data: { p },
+                tags: ['talent'],
+              });
+            battle.on(
+              'deploy',
+              (ctx) => {
+                if (ctx.unit !== unit) return;
+                const seq = unit.deploySeq;
+                let p = init,
+                  n = 0;
+                set(p);
+                if (!(dec > 0) || !cnt) return;
+                battle.every(
+                  1,
+                  (b, sc) => {
+                    if (!unit.alive || unit.deploySeq !== seq) {
+                      sc.cancel();
+                      return;
+                    }
+                    p = Math.abs(p - dec);
+                    set(p);
+                    if (++n >= cnt) sc.cancel();
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // FGT-Y: 生命值高于50%时攻击速度+10
@@ -281,39 +389,73 @@ export default {
           });
         }
         // S3: the target he attacked last (an elite / leader one re-targets him when it falls within `listen` s)
-        battle.on('hit', (c) => {
-          const st = unit.mem.demetrS3;
-          if (!st || c.source !== unit || !c.dmg?.isAttack || !c.target || c.target.side !== 'enemy') return;
-          st.lastHit = c.target;
-          st.lastHitAt = battle.time;
-        }, { owner: unit });
+        battle.on(
+          'hit',
+          (c) => {
+            const st = unit.mem.demetrS3;
+            if (!st || c.source !== unit || !c.dmg?.isAttack || !c.target || c.target.side !== 'enemy') return;
+            st.lastHit = c.target;
+            st.lastHitAt = battle.time;
+          },
+          { owner: unit },
+        );
         // S3: 1 s without output damage re-targets him (the timer restarts with each damage instance he deals)
-        battle.on('damaged', (c) => {
-          const st = unit.mem.demetrS3;
-          if (st && c.source === unit && c.target && c.target.side === 'enemy') st.next = battle.time + idle;
-        }, { owner: unit });
-        battle.on('death', (c) => {
-          const st = unit.mem.demetrS3;
-          if (!st || c.reason !== 'killed' || c.unit !== st.lastHit || !isElite(c.unit) || battle.time - st.lastHitAt > listen + 1e-9) return;
-          st.lastHit = null;
-          st.retarget = true;   // taken in his next skill tick (the enemy index of that tick sees every enemy)
-        }, { owner: unit });
+        battle.on(
+          'damaged',
+          (c) => {
+            const st = unit.mem.demetrS3;
+            if (st && c.source === unit && c.target && c.target.side === 'enemy') st.next = battle.time + idle;
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'death',
+          (c) => {
+            const st = unit.mem.demetrS3;
+            if (
+              !st ||
+              c.reason !== 'killed' ||
+              c.unit !== st.lastHit ||
+              !isElite(c.unit) ||
+              battle.time - st.lastHitAt > listen + 1e-9
+            )
+              return;
+            st.lastHit = null;
+            st.retarget = true; // taken in his next skill tick (the enemy index of that tick sees every enemy)
+          },
+          { owner: unit },
+        );
         // S3: 受到致命伤害时不撤退但会结束技能 (demetr_s3[undeadable]); the return's short 不死
-        battle.on('fatal', (c) => {
-          if (c.unit !== unit || c.prevented) return;
-          const st = unit.mem.demetrS3;
-          if (st && s3On(unit)) {
-            c.prevented = true;
-            if (st.undead) return;
-            st.undead = true;
-            battle.addBuff(unit, { key: UNDEAD_KEY, flags: { untargetable: true, noBlock: true, healFree: true }, tags: ['skill'], visible: true });
-            battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id });
-            const act = st.act;
-            battle.after(0, () => { if (unit.mem.demetrS3 === st && s3On(unit) && unit.skill.activations === act) unit.skill.end('fatal'); }, { owner: unit });
-            return;
-          }
-          if (battle.time < (unit.mem.demetrGraceUntil ?? -Infinity) - 1e-9) c.prevented = true;
-        }, { owner: unit, priority: -50 });
+        battle.on(
+          'fatal',
+          (c) => {
+            if (c.unit !== unit || c.prevented) return;
+            const st = unit.mem.demetrS3;
+            if (st && s3On(unit)) {
+              c.prevented = true;
+              if (st.undead) return;
+              st.undead = true;
+              battle.addBuff(unit, {
+                key: UNDEAD_KEY,
+                flags: { untargetable: true, noBlock: true, healFree: true },
+                tags: ['skill'],
+                visible: true,
+              });
+              battle.fx('undying', { x: unit.x, y: unit.y, id: unit.id });
+              const act = st.act;
+              battle.after(
+                0,
+                () => {
+                  if (unit.mem.demetrS3 === st && s3On(unit) && unit.skill.activations === act) unit.skill.end('fatal');
+                },
+                { owner: unit },
+              );
+              return;
+            }
+            if (battle.time < (unit.mem.demetrGraceUntil ?? -Infinity) - 1e-9) c.prevented = true;
+          },
+          { owner: unit, priority: -50 },
+        );
       },
     };
   },

@@ -7,11 +7,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PHASE } from '../../shared/constants.js';
-import { botPickBand, botPickCard, bountyKillChance, itemTarget, arrange, botPrepBegin, botPrepEnd, bondPlan, rangeTiles, effDps, rangeRec, buyScoreOf, engineFor } from '../../server/match/bot.js';
+import {
+  botPickBand,
+  botPickCard,
+  bountyKillChance,
+  itemTarget,
+  arrange,
+  botPrepBegin,
+  botPrepEnd,
+  bondPlan,
+  rangeTiles,
+  effDps,
+  rangeRec,
+  buyScoreOf,
+  engineFor,
+} from '../../server/match/bot.js';
 import { parseKey, tileKey } from '../../server/match/board.js';
 import { makeMatch, checkInvariants, give, giveItem, legalTileFor, DATA } from './harness.js';
 
-const soloBot = (o = {}) => makeMatch({ mode: 'solo', difficulty: 'NORMAL', seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }], ...o });
+const soloBot = (o = {}) =>
+  makeMatch({
+    mode: 'solo',
+    difficulty: 'NORMAL',
+    seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }],
+    ...o,
+  });
 
 test('#514: a living teammate soft-reserves an opening bond, and elimination releases it', () => {
   const { m } = makeMatch({ humans: 2, difficulty: 'HARD', seed: 11 }).start().toPrep();
@@ -19,15 +39,26 @@ test('#514: a living teammate soft-reserves an opening bond, and elimination rel
   try {
     bot.isBot = true;
     human.bandId = null;
-    const chessOf = (bond) => Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && c.tier <= 3
-      && Array.isArray(c.bonds) && c.bonds.includes(bond)
-      && c.bonds.filter((b) => m.gd.bond(b)?.isCore).length === 1);
+    const chessOf = (bond) =>
+      Object.values(DATA.chess).find(
+        (c) =>
+          c.visible &&
+          !c.isGolden &&
+          c.tier <= 3 &&
+          Array.isArray(c.bonds) &&
+          c.bonds.includes(bond) &&
+          c.bonds.filter((b) => m.gd.bond(b)?.isCore).length === 1,
+      );
     const usable = m.gd.bondIds.filter((id) => m.gd.bond(id)?.isCore && !m.gd.modeInactiveBonds.has(id) && chessOf(id));
     assert.ok(usable.length >= 2, 'two core bonds with a single-core chess');
     const [a, b] = usable;
     give(m, bot, chessOf(a).chessId, 'hand');
     give(m, bot, chessOf(b).chessId, 'hand');
-    const focus = () => { bot._botFocus = null; bot._botFocusId = null; return bondPlan(m, bot).focus; };
+    const focus = () => {
+      bot._botFocus = null;
+      bot._botFocusId = null;
+      return bondPlan(m, bot).focus;
+    };
     const natural = focus();
     assert.ok(natural === a || natural === b, natural);
     const other = natural === a ? b : a;
@@ -46,7 +77,9 @@ test('#514: a living teammate soft-reserves an opening bond, and elimination rel
     assert.notEqual(focus(), other, 'the opening strategy pulls focus off the reserved bond');
     human.alive = false;
     assert.equal(focus(), other, 'elimination ends the reservation');
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('co-op focus: a changed public main releases the cached plan within the same prep', () => {
@@ -55,50 +88,95 @@ test('co-op focus: a changed public main releases the cached plan within the sam
   try {
     ps.bandId = mate.bandId = null;
     mate.bonds = {};
-    const member = bond => Object.values(DATA.chess).find(c => c.visible && !c.isGolden && c.tier <= 3
-      && c.bonds.includes(bond) && c.bonds.filter(b => m.gd.bond(b)?.isCore).length === 1);
-    const cores = m.gd.bondIds.filter(id => m.gd.bond(id)?.isCore && !m.gd.modeInactiveBonds.has(id) && member(id)).slice(0, 2);
+    const member = (bond) =>
+      Object.values(DATA.chess).find(
+        (c) =>
+          c.visible &&
+          !c.isGolden &&
+          c.tier <= 3 &&
+          c.bonds.includes(bond) &&
+          c.bonds.filter((b) => m.gd.bond(b)?.isCore).length === 1,
+      );
+    const cores = m.gd.bondIds
+      .filter((id) => m.gd.bond(id)?.isCore && !m.gd.modeInactiveBonds.has(id) && member(id))
+      .slice(0, 2);
     assert.equal(cores.length, 2);
     for (const id of cores) give(m, ps, member(id).chessId);
     const first = bondPlan(m, ps);
-    const other = cores.find(id => id !== first.focus);
+    const other = cores.find((id) => id !== first.focus);
     mate.bonds = { [first.focus]: { count: 3 } };
     const next = bondPlan(m, ps);
     assert.equal(next.focus, other, 'a viable unclaimed core beats a small prior commitment');
     assert.notEqual(next.key, first.key, 'public claims participate in the cache identity');
     mate.alive = false;
     assert.notEqual(bondPlan(m, ps).key, next.key, 'eliminated teammates release their claims');
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('§37.34: 终极 solo bots prefer the sturdiest strategies more than on other difficulties', () => {
   const share = (difficulty) => {
-    const { m } = makeMatch({ mode: 'solo', difficulty, seed: 5, seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }] }).start().toPrep();
+    const { m } = makeMatch({
+      mode: 'solo',
+      difficulty,
+      seed: 5,
+      seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }],
+    })
+      .start()
+      .toPrep();
     try {
-      const bot = m.order[0], ids = m.gd.bandIds(), top = Math.max(...ids.map((id) => m.gd.startLp(id)));
+      const bot = m.order[0],
+        ids = m.gd.bandIds(),
+        top = Math.max(...ids.map((id) => m.gd.startLp(id)));
       let hits = 0;
       for (let i = 0; i < 2000; i++) if (m.gd.startLp(botPickBand(m, bot)) === top) hits++;
       return hits / 2000;
-    } finally { m.dispose(); }
+    } finally {
+      m.dispose();
+    }
   };
-  const hard = share('HARD'), abyss = share('ABYSS');
-  assert.ok(abyss > hard + 0.15, `the highest-LP strategy: ${(abyss * 100).toFixed(0)} % on 终极 vs ${(hard * 100).toFixed(0)} % on 绝境`);
+  const hard = share('HARD'),
+    abyss = share('ABYSS');
+  assert.ok(
+    abyss > hard + 0.15,
+    `the highest-LP strategy: ${(abyss * 100).toFixed(0)} % on 终极 vs ${(hard * 100).toFixed(0)} % on 绝境`,
+  );
 });
 
 test('§37.39: 终极 co-op bots weigh the starting LP like 终极 solo bots (the team plays on while one seat lives)', () => {
-  const seats = Array.from({ length: 4 }, (_, i) => ({ seat: i, playerId: `ai_${i}`, name: `AI-${i + 1}`, isBot: true, connected: true }));
+  const seats = Array.from({ length: 4 }, (_, i) => ({
+    seat: i,
+    playerId: `ai_${i}`,
+    name: `AI-${i + 1}`,
+    isBot: true,
+    connected: true,
+  }));
   const share = (mode, difficulty) => {
-    const { m } = makeMatch({ mode, difficulty, seed: 5, seats: mode === 'solo' ? seats.slice(0, 1) : seats }).start().toPrep();
+    const { m } = makeMatch({ mode, difficulty, seed: 5, seats: mode === 'solo' ? seats.slice(0, 1) : seats })
+      .start()
+      .toPrep();
     try {
-      const bot = m.order[0], top = Math.max(...m.gd.bandIds().map((id) => m.gd.startLp(id)));
+      const bot = m.order[0],
+        top = Math.max(...m.gd.bandIds().map((id) => m.gd.startLp(id)));
       let hits = 0;
       for (let i = 0; i < 2000; i++) if (m.gd.startLp(botPickBand(m, bot)) === top) hits++;
       return hits / 2000;
-    } finally { m.dispose(); }
+    } finally {
+      m.dispose();
+    }
   };
-  const hard = share('coop', 'HARD'), abyss = share('coop', 'ABYSS'), solo = share('solo', 'ABYSS');
-  assert.ok(abyss > hard + 0.15, `co-op: the highest-LP strategy ${(abyss * 100).toFixed(0)} % on 终极 vs ${(hard * 100).toFixed(0)} % on 绝境`);
-  assert.ok(Math.abs(abyss - solo) < 0.06, `co-op 终极 ${(abyss * 100).toFixed(0)} % ≈ solo 终极 ${(solo * 100).toFixed(0)} %`);
+  const hard = share('coop', 'HARD'),
+    abyss = share('coop', 'ABYSS'),
+    solo = share('solo', 'ABYSS');
+  assert.ok(
+    abyss > hard + 0.15,
+    `co-op: the highest-LP strategy ${(abyss * 100).toFixed(0)} % on 终极 vs ${(hard * 100).toFixed(0)} % on 绝境`,
+  );
+  assert.ok(
+    Math.abs(abyss - solo) < 0.06,
+    `co-op 终极 ${(abyss * 100).toFixed(0)} % ≈ solo 终极 ${(solo * 100).toFixed(0)} %`,
+  );
 });
 
 test('#514: strategy selection stays possible, and less likely, while a teammate holds that opening', () => {
@@ -127,7 +205,9 @@ test('#514: strategy selection stays possible, and less likely, while a teammate
     human.alive = false;
     const released = tally(band);
     assert.ok(released > reserved, `elimination raises the rate from ${reserved} to ${released}`);
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('user: Given a faction strategy teammate, When scoring shared high-tier chess, Then humans and bots receive the same preference even with full stock', () => {
@@ -165,7 +245,9 @@ test('user: Given a faction strategy teammate, When scoring shared high-tier che
       const yields = c.bonds.includes('siracusaShip') && m.pool.has(m.gd.baseIdOf(c.chessId));
       assert.equal(buyScoreOf(m, ps, c.chessId), ordinary - (yields ? (c.tier >= 5 ? 18 : 12) : 0), c.name);
     }
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('#121: Given a teammate building a faction, When scoring its low-tier chess, Then the bot yields unless its own strategy needs the faction', () => {
@@ -173,28 +255,43 @@ test('#121: Given a teammate building a faction, When scoring its low-tier chess
   const [ps, mate] = m.order;
   try {
     ps.bandId = mate.bandId = null;
-    const low = Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && c.tier <= 2 && c.bonds.includes('lateranoShip')
-      && m.pool.has(m.gd.baseIdOf(c.chessId)));
+    const low = Object.values(DATA.chess).find(
+      (c) =>
+        c.visible &&
+        !c.isGolden &&
+        c.tier <= 2 &&
+        c.bonds.includes('lateranoShip') &&
+        m.pool.has(m.gd.baseIdOf(c.chessId)),
+    );
     assert.ok(low, 'a low-tier <拉特兰> operator in the pool');
     const ordinary = buyScoreOf(m, ps, low.chessId);
     mate.bandId = 'band_paganini';
     assert.deepEqual(m.gd.bandBondIds('band_paganini'), ['lateranoShip'], '潘格尼尼 names <拉特兰>');
-    assert.equal(buyScoreOf(m, ps, low.chessId), ordinary - 12, 'the opening strategy reserves the faction at every tier');
+    assert.equal(
+      buyScoreOf(m, ps, low.chessId),
+      ordinary - 12,
+      'the opening strategy reserves the faction at every tier',
+    );
     ps.bandId = 'band_paganini';
     // no yield; §37.35: the own 职业队 strategy also makes <拉特兰> the focus (bondValue's +10 for a focus member), and
     // §37.36 adds ENGINE_BONUS (10) for a focus engine (送葬人's first kill adds 拉特兰 layers)
     const engine = engineFor(m, m.gd.chess(low.chessId), 'lateranoShip') ? 10 : 0;
-    assert.ok(Math.abs(buyScoreOf(m, ps, low.chessId) - (ordinary + 10 + engine)) < 1e-9, 'the own opening strategy needs the faction too');
+    assert.ok(
+      Math.abs(buyScoreOf(m, ps, low.chessId) - (ordinary + 10 + engine)) < 1e-9,
+      'the own opening strategy needs the faction too',
+    );
     ps.bandId = mate.bandId = null;
     // the main core bond on the public bond strip counts like an opening strategy
     mate.bonds = { lateranoShip: { count: 3 } };
     assert.equal(buyScoreOf(m, ps, low.chessId), ordinary - 12, 'a teammate building <拉特兰> on its board');
     mate.alive = false;
     assert.equal(buyScoreOf(m, ps, low.chessId), ordinary, 'an eliminated teammate needs nothing');
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
-test('#121: Given a living teammate, When the bot draws its strategy, Then 鸭爵 (it changes the teammates\' enemies) keeps a tenth of its weight', () => {
+test("#121: Given a living teammate, When the bot draws its strategy, Then 鸭爵 (it changes the teammates' enemies) keeps a tenth of its weight", () => {
   const duck = Object.values(DATA.bands).find((b) => /队友遭遇/.test(b.desc || ''));
   assert.ok(duck && /鸭爵/.test(duck.name), '鸭爵 「神秘顾客」 is detected by its description');
   const rate = (o) => {
@@ -204,9 +301,16 @@ test('#121: Given a living teammate, When the bot draws its strategy, Then 鸭�
       let hits = 0;
       for (let i = 0; i < 4000; i++) if (botPickBand(m, bot) === duck.bandId) hits++;
       return hits / 4000;
-    } finally { m.dispose(); }
+    } finally {
+      m.dispose();
+    }
   };
-  const alone = rate({ mode: 'solo', difficulty: 'NORMAL', seed: 5, seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }] });
+  const alone = rate({
+    mode: 'solo',
+    difficulty: 'NORMAL',
+    seed: 5,
+    seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }],
+  });
   const team = rate({ humans: 2, seed: 5 });
   assert.ok(alone > 0.02, `drawn alone (${alone})`);
   assert.ok(team > 0 && team < alone / 4, `rarer with a teammate (${team} vs ${alone})`);
@@ -232,15 +336,29 @@ test('user: Given a teammate faction strategy, When buying or taking a reward, T
       if (reward) ps.pushRewardOffer('merge', { tier: 6, ids: [yu, nearl] });
       botPrepBegin(m, ps);
       assert.equal(reward ? ps.allChess()[0]?.id : ps.shop.slots.find((s) => s.sold)?.id, expected);
-    } finally { m.dispose(); }
+    } finally {
+      m.dispose();
+    }
   }
 });
 
 /** A 悬赏决策 card as the draft builds it (choices.js buildCards), by its enemy's name. */
 function bountyCard(enemyName) {
-  const c = DATA.choices.cards.bounty.find((x) => x.draft && DATA.enemies[x.enemyKey] && DATA.enemies[x.enemyKey].name === enemyName);
+  const c = DATA.choices.cards.bounty.find(
+    (x) => x.draft && DATA.enemies[x.enemyKey] && DATA.enemies[x.enemyKey].name === enemyName,
+  );
   assert.ok(c, `a draft bounty with ${enemyName}`);
-  return { kind: 'bounty', id: c.effectId, name: c.name, tier: c.tier, coin: c.coin, payout: c.payout, rounds: c.rounds >= 90 ? 2 : c.rounds, enemyKey: c.enemyKey, count: c.count };
+  return {
+    kind: 'bounty',
+    id: c.effectId,
+    name: c.name,
+    tier: c.tier,
+    coin: c.coin,
+    payout: c.payout,
+    rounds: c.rounds >= 90 ? 2 : c.rounds,
+    enemyKey: c.enemyKey,
+    count: c.count,
+  };
 }
 
 test('bounty pick: the card the own board can beat, never one it cannot (even when that one pays more)', () => {
@@ -258,15 +376,33 @@ test('bounty pick: the card the own board can beat, never one it cannot (even wh
   const ph = bountyKillChance(m, ps, hard);
   assert.ok(pe > 0.8, `the board kills a 源石虫 (p ${pe.toFixed(2)})`);
   assert.ok(ph < 0.3, `…but not a 泥岩巨像 (p ${ph.toFixed(2)})`);
-  assert.equal(botPickCard(m, ps, [hard, easy, huge].map((c, idx) => ({ ...c, idx })), [0, 1, 2]), 1);
+  assert.equal(
+    botPickCard(
+      m,
+      ps,
+      [hard, easy, huge].map((c, idx) => ({ ...c, idx })),
+      [0, 1, 2],
+    ),
+    1,
+  );
   ps.lp = 2;
-  assert.equal(botPickCard(m, ps, [hard, huge, easy].map((c, idx) => ({ ...c, idx })), [0, 1, 2]), 2, 'low LP: still the beatable one');
+  assert.equal(
+    botPickCard(
+      m,
+      ps,
+      [hard, huge, easy].map((c, idx) => ({ ...c, idx })),
+      [0, 1, 2],
+    ),
+    2,
+    'low LP: still the beatable one',
+  );
   const raw = [hard, easy].map((c) => DATA.choices.cards.bounty.find((x) => x.effectId === c.id));
   assert.deepEqual(m.offerBountyChoice(ps, raw, 'chess_item_6_03_m'), { ok: true });
   assert.deepEqual(m.autoPickPersonalChoice(ps, 'bot'), { ok: true });
   assert.equal(ps.personalChoice, null);
   assert.equal(ps.bounties.at(-1).card.enemyKey, easy.enemyKey, 'personal cards use bounty scoring too');
-  const metaState = m.rngMeta.state(), botState = m.rngBots.state();
+  const metaState = m.rngMeta.state(),
+    botState = m.rngBots.state();
   m.autoPickPersonalChoice(ps, 'bot');
   m.autoPickPersonalChoice(ps, 'random');
   assert.equal(m.rngMeta.state(), metaState);
@@ -274,7 +410,7 @@ test('bounty pick: the card the own board can beat, never one it cannot (even wh
   m.dispose();
 });
 
-test('a bot\'s 教鞭 pick is deterministic: one seed offers the same three cards and picks the same one, drawing only on the bots\' rng', () => {
+test("a bot's 教鞭 pick is deterministic: one seed offers the same three cards and picks the same one, drawing only on the bots' rng", () => {
   const runs = [];
   for (let k = 0; k < 2; k++) {
     const h = soloBot({ seed: 5, difficulty: 'HARD' }).start();
@@ -288,10 +424,11 @@ test('a bot\'s 教鞭 pick is deterministic: one seed offers the same three card
     const offered = ps.personalChoice.cards.map((c) => c.effectId);
     assert.equal(offered.length, 3);
     assert.equal(new Set(offered).size, 3, 'three different cards');
-    const meta = m.rngMeta.state(), bots = m.rngBots.state();
+    const meta = m.rngMeta.state(),
+      bots = m.rngBots.state();
     assert.deepEqual(m.autoPickPersonalChoice(ps, 'bot'), { ok: true });
     assert.equal(m.rngMeta.state(), meta, 'the pick leaves the meta rng alone');
-    assert.notEqual(m.rngBots.state(), bots, 'one scoring draw per card from the bots\' rng');
+    assert.notEqual(m.rngBots.state(), bots, "one scoring draw per card from the bots' rng");
     assert.equal(ps.personalChoice, null);
     runs.push({ offered, picked: ps.bounties.at(-1).card.effectId, bots: m.rngBots.state() });
     assert.ok(offered.includes(runs[k].picked));
@@ -313,7 +450,11 @@ test('bounty pick in real drafts (绝境 R3 悬赏决策): a card the board like
         const p = cards.map((c) => bountyKillChance(m, ps, c));
         const best = Math.max(...p);
         const picked = p[cards.findIndex((c) => c.idx === idx)];
-        if (best >= 0.9) assert.ok(picked >= 0.5, `seed ${seed} R${m.round}: picked p ${picked.toFixed(2)} while ${best.toFixed(2)} was offered`);
+        if (best >= 0.9)
+          assert.ok(
+            picked >= 0.5,
+            `seed ${seed} R${m.round}: picked p ${picked.toFixed(2)} while ${best.toFixed(2)} was offered`,
+          );
       }
       return apply(ps, idx);
     };
@@ -336,17 +477,24 @@ test('items: 信标 on a bench single; both 博士投影 on a normal operator ev
   const deployed = () => [...ps.board.values()].filter((p) => p.kind === 'chess');
   assert.ok(deployed().length >= 6);
   const owned = new Set(ps.allChess().map((p) => m.gd.baseIdOf(p.id)));
-  const fresh = (tier) => Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && c.tier === tier && m.pool.left(c.chessId) >= 3 && !owned.has(c.chessId)).chessId;
+  const fresh = (tier) =>
+    Object.values(DATA.chess).find(
+      (c) => c.visible && !c.isGolden && c.tier === tier && m.pool.left(c.chessId) >= 3 && !owned.has(c.chessId),
+    ).chessId;
   for (const p of ps.hand) if (p && p.kind === 'chess') ps.returnCopies(p);
   ps.hand.fill(null);
   // a bot may deploy two copies of one operator (§35.63 boards): keep one, so the hand pair below is the only pair
   const seen = new Set();
   for (const [key, p] of [...ps.board.entries()]) {
     if (p.kind !== 'chess') continue;
-    if (seen.has(m.gd.baseIdOf(p.id))) { ps.returnCopies(p); ps.board.delete(key); } else seen.add(m.gd.baseIdOf(p.id));
+    if (seen.has(m.gd.baseIdOf(p.id))) {
+      ps.returnCopies(p);
+      ps.board.delete(key);
+    } else seen.add(m.gd.baseIdOf(p.id));
   }
   // the highest-tier deployed operator becomes an elite: the most valuable piece on the board
-  const [topKey, top] = [...ps.board.entries()].filter(([, p]) => p.kind === 'chess' && !m.gd.isGolden(p.id))
+  const [topKey, top] = [...ps.board.entries()]
+    .filter(([, p]) => p.kind === 'chess' && !m.gd.isGolden(p.id))
     .sort((a, b) => m.gd.chess(b[1].id).tier - m.gd.chess(a[1].id).tier || a[1].uid - b[1].uid)[0];
   ps.returnCopies(top);
   ps.board.delete(topKey);
@@ -379,13 +527,14 @@ test('items: 信标 on a bench single; both 博士投影 on a normal operator ev
   assert.ok(mimic2 && ![pairA.uid, pairB.uid].includes(mimic2.uid), '拟态物质 not on a pair whose pool is out');
   // 盟约之币 (the same on anyone): a full carrier would lose an item to it (the replace rule, GitHub #263) — every
   // deployed operator wears two items here, so a bench operator with free slots takes it
-  for (const p of deployed()) while (p.items.length < m.gd.equipPerChess) p.items.push(ps.newPiece('item', 'chess_item_3_03_e_a'));
+  for (const p of deployed())
+    while (p.items.length < m.gd.equipPerChess) p.items.push(ps.newPiece('item', 'chess_item_3_03_e_a'));
   const coin = itemTarget(m, ps, giveItem(m, ps, 'chess_item_1_03_e_a'));
   assert.ok(coin && [single.uid, pairA.uid, pairB.uid].includes(coin.uid), '盟约之币 on an operator with a free slot');
   m.dispose();
 });
 
-test('bounty Arts (教鞭): kept after a battle with leaks, used after a perfect one; a full hand drops it on a bot\'s seat, never on a human\'s seat under AI 托管', () => {
+test("bounty Arts (教鞭): kept after a battle with leaks, used after a perfect one; a full hand drops it on a bot's seat, never on a human's seat under AI 托管", () => {
   const WHIP = 'chess_item_6_03_m';
   const owns = (ps, id) => [...ps.hand, ...ps.temp].some((p) => p && p.id === id);
   const leaky = { killed: 5, total: 6, leaked: [{ counted: true }], perfect: false };
@@ -406,14 +555,19 @@ test('bounty Arts (教鞭): kept after a battle with leaks, used after a perfect
     giveItem(m, ps, WHIP);
     const bounties = ps.bounties.length;
     h.run(() => m.phase === PHASE.COMBAT && m.round === 4);
-    assert.ok(!owns(ps, WHIP) && ps.bounties.length === bounties + 2, 'both Arts used and picked after a perfect battle');
+    assert.ok(
+      !owns(ps, WHIP) && ps.bounties.length === bounties + 2,
+      'both Arts used and picked after a perfect battle',
+    );
     assert.equal(ps.personalChoice, null);
     assert.equal(ps.round.arts, 2);
     assert.equal(m.errorCount, 0);
     m.dispose();
   }
   for (const human of [false, true]) {
-    const seat = human ? { seat: 0, playerId: 'p_0', name: 'P', isBot: false, connected: true } : { seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true };
+    const seat = human
+      ? { seat: 0, playerId: 'p_0', name: 'P', isBot: false, connected: true }
+      : { seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true };
     const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seats: [seat], seed: 4 }).start();
     const m = h.m;
     const ps = m.order[0];
@@ -424,14 +578,19 @@ test('bounty Arts (教鞭): kept after a battle with leaks, used after a perfect
     m.lastResults.set(ps.playerId, leaky);
     // a full hand at the prep end with the 教鞭 in it
     const owned = new Set(ps.allChess().map((p) => m.gd.baseIdOf(p.id)));
-    const fillers = Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.tier === 1 && m.pool.left(c.chessId) >= 1 && !owned.has(c.chessId));
+    const fillers = Object.values(DATA.chess).filter(
+      (c) => c.visible && !c.isGolden && c.tier === 1 && m.pool.left(c.chessId) >= 1 && !owned.has(c.chessId),
+    );
     giveItem(m, ps, WHIP);
     for (let i = 0; ps.hand.some((x) => x == null); i++) give(m, ps, fillers[i].chessId, 'hand');
     const chessBefore = ps.allChess().length;
     botPrepEnd(m, ps);
-    assert.ok(ps.hand.some((x) => x == null), 'a hand slot is free');
+    assert.ok(
+      ps.hand.some((x) => x == null),
+      'a hand slot is free',
+    );
     if (human) {
-      assert.ok(owns(ps, WHIP), 'a human\'s 教鞭 is never destroyed by AI 托管');
+      assert.ok(owns(ps, WHIP), "a human's 教鞭 is never destroyed by AI 托管");
       assert.equal(ps.allChess().length, chessBefore - 1, 'a bench chess was sold instead');
     } else {
       assert.ok(!owns(ps, WHIP), 'the bot drops its kept 教鞭 for the slot');
@@ -441,7 +600,7 @@ test('bounty Arts (教鞭): kept after a battle with leaks, used after a perfect
   }
 });
 
-test('a tactician\'s 援军 (伺夜\'s 狼群) is placed on a tactical point inside the tactician\'s attack range', () => {
+test("a tactician's 援军 (伺夜's 狼群) is placed on a tactical point inside the tactician's attack range", () => {
   const VIGIL = 'chess_char_3_19_a';
   const WOLF = 'token_10028_vigil_wolf';
   for (const seed of [3, 8]) {
@@ -454,7 +613,9 @@ test('a tactician\'s 援军 (伺夜\'s 狼群) is placed on a tactical point ins
     ps.hand.fill(null);
     ps.recompute();
     const vigil = give(m, ps, VIGIL, 'hand');
-    const melee = Object.values(DATA.chess).filter((c) => c.visible && !c.isGolden && c.tier === 1 && c.position === 'MELEE' && c.attackKind === 'melee').slice(0, 2);
+    const melee = Object.values(DATA.chess)
+      .filter((c) => c.visible && !c.isGolden && c.tier === 1 && c.position === 'MELEE' && c.attackKind === 'melee')
+      .slice(0, 2);
     for (const c of melee) give(m, ps, c.chessId, 'hand');
     arrange(m, ps);
     const at = [...ps.board.entries()].find(([, p]) => p.uid === vigil.uid);
@@ -462,7 +623,10 @@ test('a tactician\'s 援军 (伺夜\'s 狼群) is placed on a tactical point ins
     const wolf = [...ps.board.entries()].find(([, p]) => p.kind === 'token' && p.id === WOLF);
     assert.ok(wolf, `seed ${seed}: the 狼群 is placed`);
     const [r, c] = parseKey(at[0]);
-    assert.ok(rangeTiles(m.gd.chess(VIGIL), r, c, at[1].dir || 'RIGHT').includes(wolf[0]), `seed ${seed}: 狼群 at ${wolf[0]} inside 伺夜's range from ${at[0]}`);
+    assert.ok(
+      rangeTiles(m.gd.chess(VIGIL), r, c, at[1].dir || 'RIGHT').includes(wolf[0]),
+      `seed ${seed}: 狼群 at ${wolf[0]} inside 伺夜's range from ${at[0]}`,
+    );
     checkInvariants(m);
     m.dispose();
   }
@@ -476,7 +640,9 @@ test('economy: a held pair is completed — bought when affordable, else the sho
   ps.lp = 999;
   h.run(() => m.phase === PHASE.ROUND_START && m.round === 6);
   const owned = new Set(ps.allChess().map((p) => m.gd.baseIdOf(p.id)));
-  const id = Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && c.tier === 2 && m.pool.left(c.chessId) >= 4 && !owned.has(c.chessId)).chessId;
+  const id = Object.values(DATA.chess).find(
+    (c) => c.visible && !c.isGolden && c.tier === 2 && m.pool.left(c.chessId) >= 4 && !owned.has(c.chessId),
+  ).chessId;
   for (const p of ps.hand) if (p && p.kind === 'chess') ps.returnCopies(p);
   ps.hand.fill(null);
   give(m, ps, id, 'hand');
@@ -484,15 +650,28 @@ test('economy: a held pair is completed — bought when affordable, else the sho
   h.run(() => m.phase === PHASE.PREP && m.round === 6);
   // the third copy in the shop, unaffordable this prep
   ps.funds = 0;
-  ps.shop.slots[0] = { kind: 'chess', id, basePrice: m.gd.chessPrice(id), price: m.gd.chessPrice(id), sold: false, frozen: false };
+  ps.shop.slots[0] = {
+    kind: 'chess',
+    id,
+    basePrice: m.gd.chessPrice(id),
+    price: m.gd.chessPrice(id),
+    sold: false,
+    frozen: false,
+  };
   const merges = ps.stats.merges;
   h.run(() => m.phase === PHASE.COMBAT && m.round === 6);
   if (ps.stats.merges === merges) {
-    assert.ok(ps.shop.slots[0] && ps.shop.slots[0].id === id && ps.shop.slots[0].frozen, 'the shop was frozen with the third copy in it');
+    assert.ok(
+      ps.shop.slots[0] && ps.shop.slots[0].id === id && ps.shop.slots[0].frozen,
+      'the shop was frozen with the third copy in it',
+    );
     h.run(() => m.phase === PHASE.COMBAT && m.round === 7);
   }
   assert.ok(ps.stats.merges > merges, 'the pair was completed');
-  assert.ok(ps.allChess().some((p) => p.id === m.gd.goldenIdOf(id)), 'the elite is owned');
+  assert.ok(
+    ps.allChess().some((p) => p.id === m.gd.goldenIdOf(id)),
+    'the elite is owned',
+  );
   checkInvariants(m);
   m.dispose();
 });
@@ -512,24 +691,31 @@ test('坎诺特 (利滚利: leftover funds are kept, +1 at ≥ 5): with a full b
     const merges = ps.stats.merges;
     // the level-up on the curve is paid for first (its price depends on the rounds the run levelled at: 9 or 10 here);
     // after it the bot buys / refreshes nothing that takes it under the 5 capital
-    const level0 = ps.shop.level, price0 = ps.shop.upgradePrice;
+    const level0 = ps.shop.level,
+      price0 = ps.shop.upgradePrice;
     h.run(() => m.phase === PHASE.COMBAT && m.round === 7);
     // (a merge may spend the reserve)
     if (ps.stats.merges === merges) {
       checked++;
       const afterLevelUp = 14 - (ps.shop.level > level0 ? price0 : 0);
-      assert.ok(ps.funds >= Math.min(5, afterLevelUp), `seed ${seed}: ${ps.funds} funds banked (${afterLevelUp} after the level-up)`);
+      assert.ok(
+        ps.funds >= Math.min(5, afterLevelUp),
+        `seed ${seed}: ${ps.funds} funds banked (${afterLevelUp} after the level-up)`,
+      );
     }
     m.dispose();
   }
   assert.ok(checked >= 2, `${checked} preps without a merge`);
 });
 
-test('bond plan: a teammate\'s main core bond (its bond strip — a human\'s too) counts against the bot\'s focus (the shop pool is shared)', () => {
+test("bond plan: a teammate's main core bond (its bond strip — a human's too) counts against the bot's focus (the shop pool is shared)", () => {
   const SARGON = ['chess_char_1_12_a', 'chess_char_2_06_a', 'chess_char_2_08_a'];
   const KAZIMIERZ = ['chess_char_1_19_a', 'chess_char_2_12_a', 'chess_char_2_18_a'];
   const focusWhenMateBuilds = (mateIds) => {
-    const seats = [{ seat: 0, playerId: 'p_0', name: 'P', isBot: false, connected: true }, { seat: 1, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }];
+    const seats = [
+      { seat: 0, playerId: 'p_0', name: 'P', isBot: false, connected: true },
+      { seat: 1, playerId: 'ai_0', name: 'AI', isBot: true, connected: true },
+    ];
     const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', seats, seed: 3 }).start();
     const m = h.m;
     const [human, ai] = m.order;
@@ -557,10 +743,11 @@ test('bond plan: a teammate\'s main core bond (its bond strip — a human\'s too
 
 test('merged rules (0.1.1): an attack on every enemy in range counts double (阵法术师 / 轰击术师 rangeAoe); a unit is planned with the range it is deployed with', () => {
   const rec = (id) => DATA.chess[id];
-  const raw = (r) => (r.stats.atk / (r.stats.bat * 100 / r.stats.aspd));
+  const raw = (r) => r.stats.atk / ((r.stats.bat * 100) / r.stats.aspd);
   // 阿罗玛 (轰击术师, attacks every enemy on her line) vs a single-target sniper: effDps without a field model is the raw DPS
   // × the crowd factor
-  const aroma = rec('chess_char_4_10_a'), inside = rec('chess_char_1_01_a');
+  const aroma = rec('chess_char_4_10_a'),
+    inside = rec('chess_char_1_01_a');
   assert.ok(Math.abs(effDps(null, aroma) - raw(aroma) * 2) < 1e-6, '轰击术师 ×2');
   assert.ok(Math.abs(effDps(null, inside) - raw(inside)) < 1e-6, 'a single-target dealer ×1');
   // the elite 信仰搅拌机 with SPT-Y (特性 攻击距离 +1): the bot covers the extended grid the server's summonRange and the card use
@@ -569,9 +756,14 @@ test('merged rules (0.1.1): an attack on every enemy in range counts double (阵
   const mixer = rec('chess_char_4_01_b');
   const mod = (mixer.modules || []).find((x) => x.typeName === 'SPT-Y');
   if (mod) {
-    ps.loadout = Object.freeze({ chess_char_4_01_a: Object.freeze({ skill: mixer.skill?.index ?? 2, module: mod.uniEquipId }) });
+    ps.loadout = Object.freeze({
+      chess_char_4_01_a: Object.freeze({ skill: mixer.skill?.index ?? 2, module: mod.uniEquipId }),
+    });
     const r = rangeRec(ps, mixer);
-    assert.ok(r.rangeGrid.length > mixer.rangeGrid.length, `the deployed grid (${r.rangeGrid.length} tiles) is the extended one (${mixer.rangeGrid.length})`);
+    assert.ok(
+      r.rangeGrid.length > mixer.rangeGrid.length,
+      `the deployed grid (${r.rangeGrid.length} tiles) is the extended one (${mixer.rangeGrid.length})`,
+    );
   }
   assert.equal(rangeRec(ps, inside), inside, 'no loadout difference: the record itself');
   h.m.dispose();
@@ -637,7 +829,13 @@ test('#31: 信仰搅拌机 S3 is planned on its two-side grid; S1 and S2 stay on
 const PREP_CPU_MS = process.env.CI ? 600 : 300;
 
 test('cost guard: the prep heuristics of a late-round 4-bot match stay cheap (rehearsal off)', () => {
-  const seats = [0, 1, 2, 3].map((i) => ({ seat: i, playerId: `ai_${i}`, name: `AI${i}`, isBot: true, connected: true }));
+  const seats = [0, 1, 2, 3].map((i) => ({
+    seat: i,
+    playerId: `ai_${i}`,
+    name: `AI${i}`,
+    isBot: true,
+    connected: true,
+  }));
   const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', seats, seed: 13, fake: true }).start();
   const m = h.m;
   h.run(() => m.phase === PHASE.PREP && m.round === 1);
@@ -667,7 +865,8 @@ test('bench shed: the buy loop never sells a piece that came this prep (it used 
     const p = loc && loc.piece;
     // §35.63's layer trade (tradeOnce) sells a 获得时 layer unit right after buying it on purpose; the shed never does
     const stack = new Error().stack;
-    if (p && p.boughtRound === this.m.round && /buyLoopSteps/.test(stack) && !/tradeOnce/.test(stack)) shed.push(`${p.id} R${this.m.round}`);
+    if (p && p.boughtRound === this.m.round && /buyLoopSteps/.test(stack) && !/tradeOnce/.test(stack))
+      shed.push(`${p.id} R${this.m.round}`);
     return oSell.call(this, uid);
   };
   try {
@@ -680,21 +879,35 @@ test('bench shed: the buy loop never sells a piece that came this prep (it used 
       assert.equal(m.errorCount, 0);
       m.dispose();
     }
-  } finally { PlayerState.prototype.sell = oSell; }
+  } finally {
+    PlayerState.prototype.sell = oSell;
+  }
   assert.deepEqual(shed, [], 'no piece of this prep sold by the shed');
 });
 
 test('user: Given a bond that counts the hand, When replacing a deployed member, Then count it only when there is room to withdraw it', () => {
-  for (const [deployed, crowded] of [[false, false], [true, false], [true, true]]) {
+  for (const [deployed, crowded] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ]) {
     const { m } = makeMatch({ mode: 'coop', humans: 2, seed: 11 }).start().toPrep();
     const ps = m.order[0];
     try {
       for (const p of ps.allChess()) ps.sell(p.uid);
       const medic = 'chess_char_2_02_a';
       const damage = 'chess_char_3_11_a';
-      const ids = [medic, 'chess_char_3_03_a', damage,
-        'chess_char_6_01_b', 'chess_char_6_02_b', 'chess_char_6_03_b', 'chess_char_6_04_b',
-        'chess_char_6_05_b', 'chess_char_6_06_b'];
+      const ids = [
+        medic,
+        'chess_char_3_03_a',
+        damage,
+        'chess_char_6_01_b',
+        'chess_char_6_02_b',
+        'chess_char_6_03_b',
+        'chess_char_6_04_b',
+        'chess_char_6_05_b',
+        'chess_char_6_06_b',
+      ];
       if (crowded) ids.push('chess_char_6_07_b');
       for (const [i, id] of ids.entries()) {
         give(m, ps, id, deployed && i === 0 ? 'board' : 'hand', deployed && i === 0 ? legalTileFor(m, ps, id) : null);
@@ -703,11 +916,21 @@ test('user: Given a bond that counts the hand, When replacing a deployed member,
       ps.recompute();
       assert.equal(ps.bonds.visiShip.active, true);
       arrange(m, ps);
-      assert.equal([...ps.board.values()].some((p) => p.id === damage), !crowded, 'replace the medic only when withdrawal preserves the bond');
-      assert.equal(ps.hand.some((p) => p?.id === medic), !crowded, 'the medic contributes from the hand when it fits');
+      assert.equal(
+        [...ps.board.values()].some((p) => p.id === damage),
+        !crowded,
+        'replace the medic only when withdrawal preserves the bond',
+      );
+      assert.equal(
+        ps.hand.some((p) => p?.id === medic),
+        !crowded,
+        'the medic contributes from the hand when it fits',
+      );
       assert.equal(ps.bonds.visiShip.active, true);
       checkInvariants(m);
-    } finally { m.dispose(); }
+    } finally {
+      m.dispose();
+    }
   }
 });
 
@@ -720,9 +943,18 @@ test('user: Given a purchase that needs to withdraw a bond member, When the purc
       const medic = 'chess_char_2_02_a';
       const damage = 'chess_char_3_11_a';
       give(m, ps, medic, 'board', legalTileFor(m, ps, medic));
-      for (const id of ['chess_char_3_03_a', 'chess_char_6_01_b', 'chess_char_6_02_b', 'chess_char_6_03_b', 'chess_char_6_04_b', 'chess_char_6_05_b', 'chess_char_6_06_b']) {
+      for (const id of [
+        'chess_char_3_03_a',
+        'chess_char_6_01_b',
+        'chess_char_6_02_b',
+        'chess_char_6_03_b',
+        'chess_char_6_04_b',
+        'chess_char_6_05_b',
+        'chess_char_6_06_b',
+      ]) {
         const p = give(m, ps, id, 'hand');
-        if (id === 'chess_char_3_03_a') p.items = [ps.newPiece('item', 'chess_item_1_01_e_a'), ps.newPiece('item', 'chess_item_1_02_e_a')];
+        if (id === 'chess_char_3_03_a')
+          p.items = [ps.newPiece('item', 'chess_item_1_01_e_a'), ps.newPiece('item', 'chess_item_1_02_e_a')];
       }
       while (ps.hand.filter(Boolean).length < occupied) giveItem(m, ps, 'chess_item_1_01_e_a');
       ps.layers.visiShip = 120;
@@ -733,11 +965,16 @@ test('user: Given a purchase that needs to withdraw a bond member, When the purc
       ps.shop.slots[0] = { kind: 'chess', id: damage, basePrice: 3, sold: false };
       ps.recompute();
       botPrepBegin(m, ps);
-      assert.equal(ps.allChess().some((p) => p.id === damage), occupied === 8,
-        'buy the replacement only when a hand slot remains for the deployed bond member');
+      assert.equal(
+        ps.allChess().some((p) => p.id === damage),
+        occupied === 8,
+        'buy the replacement only when a hand slot remains for the deployed bond member',
+      );
       assert.equal(ps.bonds.visiShip.active, true);
       checkInvariants(m);
-    } finally { m.dispose(); }
+    } finally {
+      m.dispose();
+    }
   }
 });
 
@@ -760,10 +997,15 @@ test('user: Given a full lineup with its last operator in a crowded hand, When p
     reserve.boughtRound = 0;
     for (let i = 0; i < m.gd.benchSize - 2; i++) giveItem(m, ps, i % 2 ? 'chess_item_1_01_e_a' : 'chess_item_1_02_e_a');
     botPrepBegin(m, ps);
-    assert.ok([...ps.board.values()].some((p) => p.uid === reserve.uid), 'the available eighth operator is deployed, not sold to reserve a hand slot');
+    assert.ok(
+      [...ps.board.values()].some((p) => p.uid === reserve.uid),
+      'the available eighth operator is deployed, not sold to reserve a hand slot',
+    );
     assert.equal(ps.allChess().length, ids.length);
     checkInvariants(m);
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('user: Given equally scored purchases, When buying with limited funds, Then prefer the cheaper offer without overriding a real score advantage', () => {
@@ -777,15 +1019,23 @@ test('user: Given equally scored purchases, When buying with limited funds, Then
         ps.shop.freeRefreshes = 0;
         ps.funds = 3;
         const cheap = 'chess_char_1_12_a';
-        const offers = [{ kind: 'chess', id: expensive, basePrice: 3, sold: false }, { kind: 'chess', id: cheap, basePrice: 2, sold: false }];
+        const offers = [
+          { kind: 'chess', id: expensive, basePrice: 3, sold: false },
+          { kind: 'chess', id: cheap, basePrice: 2, sold: false },
+        ];
         if (reverse) offers.reverse();
         for (const slot of ps.shop.slots) if (slot) slot.sold = true;
         ps.shop.slots.splice(0, 2, ...offers);
         botPrepBegin(m, ps);
         const expected = expensive === 'chess_char_3_06_a' ? cheap : expensive;
-        assert.deepEqual(ps.allChess().map((p) => p.id), [expected]);
+        assert.deepEqual(
+          ps.allChess().map((p) => p.id),
+          [expected],
+        );
         checkInvariants(m);
-      } finally { m.dispose(); }
+      } finally {
+        m.dispose();
+      }
     }
   }
 });

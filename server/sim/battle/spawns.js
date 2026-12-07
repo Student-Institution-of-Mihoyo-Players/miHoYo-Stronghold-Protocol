@@ -12,10 +12,38 @@ import { normalizeRoute, normalizeEnemy } from '../simdata.js';
 import { fin } from './util.js';
 
 const FALLBACK_ENEMY = Object.freeze({
-  type: 'enemy', id: 'enemy_unknown', key: 'enemy_unknown', name: '未知敌人', rank: 'NORMAL', maxHp: 2000, atk: 200, def: 100, res: 0,
-  aspd: 100, bat: 2, rangeRadius: 0, moveSpeed: 1, massLevel: 1, lpr: 1, motion: 'WALK', applyWay: 'MELEE', dmgType: 'phys',
-  immune: new Set(), tauntLevel: 0, blockCnt: 1, epResistance: 0, epDamageResistance: 0, hpRecoveryPerSec: 0, notCountInTotal: false,
-  tags: [], abilities: [], skills: [], talent: {}, spine: 'unknown', avatar: 'unknown', raw: {},
+  type: 'enemy',
+  id: 'enemy_unknown',
+  key: 'enemy_unknown',
+  name: '未知敌人',
+  rank: 'NORMAL',
+  maxHp: 2000,
+  atk: 200,
+  def: 100,
+  res: 0,
+  aspd: 100,
+  bat: 2,
+  rangeRadius: 0,
+  moveSpeed: 1,
+  massLevel: 1,
+  lpr: 1,
+  motion: 'WALK',
+  applyWay: 'MELEE',
+  dmgType: 'phys',
+  immune: new Set(),
+  tauntLevel: 0,
+  blockCnt: 1,
+  epResistance: 0,
+  epDamageResistance: 0,
+  hpRecoveryPerSec: 0,
+  notCountInTotal: false,
+  tags: [],
+  abilities: [],
+  skills: [],
+  talent: {},
+  spine: 'unknown',
+  avatar: 'unknown',
+  raw: {},
 });
 
 export class BattleSpawns {
@@ -27,9 +55,18 @@ export class BattleSpawns {
     const def = this.data.getEnemy(s.enemyKey);
     for (let i = 0; i < count; i++) {
       const p = {
-        time: Math.max(0, fin(s.time, 0)) + i * interval, enemyKey: s.enemyKey, routeIndex: s.routeIndex ?? 0, route: s.route ?? null,
-        mods: s.mods ?? null, sourcePlayerId: s.sourcePlayerId ?? null, bounty: s.bounty ?? null, tag: s.tag ?? null,
-        ownerPlayerId: s.ownerPlayerId ?? null, pos: s.pos ?? null, seq: ++this._spawnSeq, countInTotal: s.countInTotal,
+        time: Math.max(0, fin(s.time, 0)) + i * interval,
+        enemyKey: s.enemyKey,
+        routeIndex: s.routeIndex ?? 0,
+        route: s.route ?? null,
+        mods: s.mods ?? null,
+        sourcePlayerId: s.sourcePlayerId ?? null,
+        bounty: s.bounty ?? null,
+        tag: s.tag ?? null,
+        ownerPlayerId: s.ownerPlayerId ?? null,
+        pos: s.pos ?? null,
+        seq: ++this._spawnSeq,
+        countInTotal: s.countInTotal,
       };
       p.counted = p.countInTotal ?? (!(def && def.notCountInTotal) && p.tag !== 'boss' && p.tag !== 'part');
       // inTotal: the enemies THIS STAGE scheduled that count — the HUD capsule's own set (DESIGN §14 "顶栏胶囊"). A
@@ -50,9 +87,13 @@ export class BattleSpawns {
 
   _processSpawns() {
     const now = this.time + 1e-9;
-    while (this._pending.length && this._pending[0].time <= now) { // loop-cap: pending spawn queue
+    while (this._pending.length && this._pending[0].time <= now) {
+      // loop-cap: pending spawn queue
       const p = this._pending.shift();
-      this._safe(() => this.spawnEnemy(p.enemyKey, { ...p, _precounted: p.precounted, _scheduled: true }), 'spawnEnemy');
+      this._safe(
+        () => this.spawnEnemy(p.enemyKey, { ...p, _precounted: p.precounted, _scheduled: true }),
+        'spawnEnemy',
+      );
     }
   }
 
@@ -65,7 +106,8 @@ export class BattleSpawns {
     if (this._defRoute !== undefined) return this._defRoute;
     const starts = this.grid.specialTiles('start');
     const ends = this.grid.specialTiles('end');
-    this._defRoute = starts.length && ends.length ? { motion: 'WALK', start: starts[0], end: ends[0], checkpoints: [] } : null;
+    this._defRoute =
+      starts.length && ends.length ? { motion: 'WALK', start: starts[0], end: ends[0], checkpoints: [] } : null;
     return this._defRoute;
   }
 
@@ -83,69 +125,128 @@ export class BattleSpawns {
    */
   spawnEnemy(enemyKey, opts = {}) {
     if (this.enemies.length >= MAX_ALIVE_ENEMIES && this.aliveEnemies().length >= MAX_ALIVE_ENEMIES) {
-      this._handlerError('spawnEnemy', null, new Error(`more than ${MAX_ALIVE_ENEMIES} living enemies; spawn of ${enemyKey} refused`));
+      this._handlerError(
+        'spawnEnemy',
+        null,
+        new Error(`more than ${MAX_ALIVE_ENEMIES} living enemies; spawn of ${enemyKey} refused`),
+      );
       return null;
     }
     // opts.def: an inline record (data/enemies.json shape, or an already normalised EnemyDef) for keys absent from data
     let def = null;
     if (opts.def && typeof opts.def === 'object') {
-      try { def = opts.def.type === 'enemy' && opts.def.immune instanceof Set ? opts.def : normalizeEnemy(enemyKey, opts.def); } catch (e) { this._handlerError('spawnEnemy.def', null, e); }
+      try {
+        def =
+          opts.def.type === 'enemy' && opts.def.immune instanceof Set ? opts.def : normalizeEnemy(enemyKey, opts.def);
+      } catch (e) {
+        this._handlerError('spawnEnemy.def', null, e);
+      }
     }
     if (!def) def = this.data.getEnemy(enemyKey);
-    if (!def) { this.log(`unknown enemy ${enemyKey}`); def = { ...FALLBACK_ENEMY, id: enemyKey, key: enemyKey }; }
+    if (!def) {
+      this.log(`unknown enemy ${enemyKey}`);
+      def = { ...FALLBACK_ENEMY, id: enemyKey, key: enemyKey };
+    }
     const ov = this.enemyOverrides[def.key] ?? this.enemyOverrides[enemyKey];
     if (ov && ov.stats) {
       const st = ov.stats;
-      def = { ...def,
-        maxHp: Math.max(1, fin(st.maxHp ?? st.hp, def.maxHp)), atk: Math.max(0, fin(st.atk, def.atk)), def: Math.max(0, fin(st.def, def.def)),
-        res: Math.max(0, fin(st.res, def.res)), moveSpeed: Math.max(0, fin(st.moveSpeed, def.moveSpeed)),
-        bat: Math.max(0.1, fin(st.bat, def.bat)), aspd: fin(st.aspd, def.aspd) || def.aspd,
-        rangeRadius: Math.max(0, fin(st.rangeRadius, def.rangeRadius)), massLevel: fin(st.massLevel, def.massLevel),
-        lpr: fin(st.lpr, def.lpr), blockCnt: Math.max(1, fin(st.blockCnt, def.blockCnt)) };
+      def = {
+        ...def,
+        maxHp: Math.max(1, fin(st.maxHp ?? st.hp, def.maxHp)),
+        atk: Math.max(0, fin(st.atk, def.atk)),
+        def: Math.max(0, fin(st.def, def.def)),
+        res: Math.max(0, fin(st.res, def.res)),
+        moveSpeed: Math.max(0, fin(st.moveSpeed, def.moveSpeed)),
+        bat: Math.max(0.1, fin(st.bat, def.bat)),
+        aspd: fin(st.aspd, def.aspd) || def.aspd,
+        rangeRadius: Math.max(0, fin(st.rangeRadius, def.rangeRadius)),
+        massLevel: fin(st.massLevel, def.massLevel),
+        lpr: fin(st.lpr, def.lpr),
+        blockCnt: Math.max(1, fin(st.blockCnt, def.blockCnt)),
+      };
     }
     const route = opts.route ? normalizeRoute(opts.route) : this._routeFor(opts.routeIndex ?? 0);
     let start = opts.pos ?? route?.start ?? [this.rect.r0, this.rect.c1];
-    if (!Array.isArray(start) || !Number.isFinite(start[0]) || !Number.isFinite(start[1])) start = route?.start ?? [this.rect.r0, this.rect.c1];
+    if (!Array.isArray(start) || !Number.isFinite(start[0]) || !Number.isFinite(start[1]))
+      start = route?.start ?? [this.rect.r0, this.rect.c1];
     const R = this.rect; // spawn inside the field (same bounds as _clampPos)
-    start = [Math.max(R.r0 - 0.5, Math.min(R.r1 + 0.5, start[0])), Math.max(R.c0 - 0.5, Math.min(R.c1 + 0.5, start[1]))];
+    start = [
+      Math.max(R.r0 - 0.5, Math.min(R.r1 + 0.5, start[0])),
+      Math.max(R.c0 - 0.5, Math.min(R.c1 + 0.5, start[1])),
+    ];
     // multipliers: finite and ≥ 0 (hp > 0), anything else counts as 1
-    const mm = (v, pos = false) => { const n = fin(v, 1); return n < 0 || (pos && n <= 0) ? 1 : n; };
+    const mm = (v, pos = false) => {
+      const n = fin(v, 1);
+      return n < 0 || (pos && n <= 0) ? 1 : n;
+    };
     const m0 = opts.mods || {};
-    const m = { hpMul: mm(m0.hpMul, true), atkMul: mm(m0.atkMul), defMul: mm(m0.defMul), resMul: mm(m0.resMul), speedMul: mm(m0.speedMul) };
+    const m = {
+      hpMul: mm(m0.hpMul, true),
+      atkMul: mm(m0.atkMul),
+      defMul: mm(m0.defMul),
+      resMul: mm(m0.resMul),
+      speedMul: mm(m0.speedMul),
+    };
     const e = new Unit({
-      id: ++this._idSeq, side: 'enemy', kind: 'enemy', def, defId: def.key ?? enemyKey, name: def.name,
-      x: start[1], y: start[0], motion: def.motion,
+      id: ++this._idSeq,
+      side: 'enemy',
+      kind: 'enemy',
+      def,
+      defId: def.key ?? enemyKey,
+      name: def.name,
+      x: start[1],
+      y: start[0],
+      motion: def.motion,
       base: {
-        maxHp: def.maxHp * (m.hpMul ?? 1), atk: def.atk * (m.atkMul ?? 1), def: def.def * (m.defMul ?? 1), res: def.res * (m.resMul ?? 1),
-        aspd: def.aspd, bat: def.bat, blockCnt: 0, moveSpeed: def.moveSpeed * (m.speedMul ?? 1), spRecovery: 0,
-        tauntLevel: def.tauntLevel, massLevel: def.massLevel, hpRecoveryPerSec: def.hpRecoveryPerSec, rangeRadius: def.rangeRadius,
+        maxHp: def.maxHp * (m.hpMul ?? 1),
+        atk: def.atk * (m.atkMul ?? 1),
+        def: def.def * (m.defMul ?? 1),
+        res: def.res * (m.resMul ?? 1),
+        aspd: def.aspd,
+        bat: def.bat,
+        blockCnt: 0,
+        moveSpeed: def.moveSpeed * (m.speedMul ?? 1),
+        spRecovery: 0,
+        tauntLevel: def.tauntLevel,
+        massLevel: def.massLevel,
+        hpRecoveryPerSec: def.hpRecoveryPerSec,
+        rangeRadius: def.rangeRadius,
       },
     });
     e.alive = true;
     e.deployed = true;
     e.blockWeight = def.blockCnt ?? 1;
-    e.hitArea = def.hitArea ?? null;   // 巨型单位 hit rectangle (body.js); null = a point
+    e.hitArea = def.hitArea ?? null; // 巨型单位 hit rectangle (body.js); null = a point
     e.lpr = def.lpr;
     e.mods = opts.mods ?? null;
     e.tag = opts.tag ?? null;
     e.bounty = opts.bounty ?? null;
     e.sourcePlayerId = opts.sourcePlayerId ?? null;
     e.ownerId = opts.ownerPlayerId ?? this._ownerForTile(start);
-    e.spawnX = e.x; e.spawnY = e.y;
+    e.spawnX = e.x;
+    e.spawnY = e.y;
     e.spawnSeq = ++this._spawnSeq;
     e.deploySeq = ++this._deploySeq;
     e.deployedAt = this.time;
     e.atkCd = 0;
-    e.pauseUntil = -Infinity;      // content holds (暴鸰's drop)
-    e.atkStandUntil = -Infinity;   // standing for its attack clip (ai.js attackStand)
-    e.unbalanceUntil = -Infinity;  // 失衡 (UNBALANCE) after a push / pull (battle/displacement.js _unbalance, ai.js)
-    e.atkStandCutAt = -Infinity;   // display metadata: when its stand was last cut or ignored (snapshot standCut)
-    e.swing = false;               // a normal attack swung, its damage frame not reached yet (ai.js enemyAttack)
+    e.pauseUntil = -Infinity; // content holds (暴鸰's drop)
+    e.atkStandUntil = -Infinity; // standing for its attack clip (ai.js attackStand)
+    e.unbalanceUntil = -Infinity; // 失衡 (UNBALANCE) after a push / pull (battle/displacement.js _unbalance, ai.js)
+    e.atkStandCutAt = -Infinity; // display metadata: when its stand was last cut or ignored (snapshot standCut)
+    e.swing = false; // a normal attack swung, its damage frame not reached yet (ai.js enemyAttack)
     // every enemy profile starts with the same fields (stable object shapes keep the hot loop's property reads fast);
     // `dmgType` null = the data's (content may arm a data-unarmed enemy: ai.js enemyAttack); `blockFree` = its 索敌不受阻挡
     // 影响 (content: 自制投石机 — targeting.js canTargetAlly / sortAllyTargets, ai.js attackTargets)
     e.profile = { noAttack: def.dmgType === 'none', maxTargets: 1, atkScale: 1, dmgType: null, blockFree: false };
-    e.route = { legs: route ? compileRoute(route, this.rect) : [], legIdx: 0, pts: null, ptIdx: 0, suffix: null, version: -1, waitLeft: null };
+    e.route = {
+      legs: route ? compileRoute(route, this.rect) : [],
+      legIdx: 0,
+      pts: null,
+      ptIdx: 0,
+      suffix: null,
+      version: -1,
+      waitLeft: null,
+    };
     if (!e.route.legs.length) {
       const end = this.grid.specialTiles('end')[0];
       if (end) e.route.legs.push({ t: 'move', r: end[0], c: end[1], final: true });
@@ -171,7 +272,10 @@ export class BattleSpawns {
     }
     if (e.tag === 'boss') {
       e.isBoss = true;
-      if (this.sharedBoss) { e.bossPool = this.sharedBoss; this._syncBossHp(e); }
+      if (this.sharedBoss) {
+        e.bossPool = this.sharedBoss;
+        this._syncBossHp(e);
+      }
     }
     e.hp = e.bossPool ? e.hp : e.s.maxHp;
     this.units.push(e);
@@ -195,7 +299,10 @@ export class BattleSpawns {
   _syncBossHp(e) {
     const pool = e.bossPool;
     if (!pool) return;
-    if (Number.isFinite(pool.maxHp) && pool.maxHp > 0 && e.base.maxHp !== pool.maxHp) { e.base.maxHp = pool.maxHp; e.markDirty(); }
+    if (Number.isFinite(pool.maxHp) && pool.maxHp > 0 && e.base.maxHp !== pool.maxHp) {
+      e.base.maxHp = pool.maxHp;
+      e.markDirty();
+    }
     // a broken pool (NaN hp) must not leak NaN into the unit: show it full until the pool is sane again
     const ratio = pool.maxHp > 0 ? (Number.isFinite(pool.hp) ? Math.max(0, pool.hp) / pool.maxHp : 1) : 0;
     e.hp = e.s.maxHp * Math.min(1, ratio);
@@ -203,14 +310,16 @@ export class BattleSpawns {
 
   _bossSync() {
     if (!this.sharedBoss) return;
-    for (const e of this.enemies) if (e.alive && e.bossPool) {
-      this._syncBossHp(e);
-      if (e.bossPool.hp <= 0) this.kill(e, null);
-    }
+    for (const e of this.enemies)
+      if (e.alive && e.bossPool) {
+        this._syncBossHp(e);
+        if (e.bossPool.hp <= 0) this.kill(e, null);
+      }
   }
 
   _clampPos(e) {
-    const R = this.rect, m = 0.5 - FIELD_EDGE_INSET; // inside the edge: on the edge tile, never halfway (body.js)
+    const R = this.rect,
+      m = 0.5 - FIELD_EDGE_INSET; // inside the edge: on the edge tile, never halfway (body.js)
     if (e.x < R.c0 - m) e.x = R.c0 - m;
     if (e.x > R.c1 + m) e.x = R.c1 + m;
     if (e.y < R.r0 - m) e.y = R.r0 - m;

@@ -24,12 +24,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { isPluginId, isPackPath, extOf, ASSET_EXT, PLUGIN_LIMITS, PLUGIN_MAX_BYTES, PLUGIN_MANIFEST, pluginByteLimit } from '../../shared/plugins/manifest.js';
+import {
+  isPluginId,
+  isPackPath,
+  extOf,
+  ASSET_EXT,
+  PLUGIN_LIMITS,
+  PLUGIN_MAX_BYTES,
+  PLUGIN_MANIFEST,
+  pluginByteLimit,
+} from '../../shared/plugins/manifest.js';
 import { LOCK_FILE } from '../../shared/plugins/visual.js';
 import { listPluginFiles } from '../plugins/registry.js';
 
 /** [ASSUMED] the studio's own limits: one file, a manifest, a request body (a model's files in one go, base64). */
-export const STUDIO_LIMITS = Object.freeze({ fileBytes: 64 * 1024 * 1024, manifestBytes: 1024 * 1024, bodyBytes: 160 * 1024 * 1024 });
+export const STUDIO_LIMITS = Object.freeze({
+  fileBytes: 64 * 1024 * 1024,
+  manifestBytes: 1024 * 1024,
+  bodyBytes: 160 * 1024 * 1024,
+});
 
 /** The studio's own dot files of a plugin folder (never listed, served, checked or packed). */
 export const SIDECARS = Object.freeze(['.studio.json']);
@@ -66,7 +79,11 @@ export function studioByteLimit(dir, incoming = null) {
     bytes = fs.readFileSync(file);
   }
   let manifest;
-  try { manifest = JSON.parse(bytes.toString('utf8')); } catch { return pluginByteLimit(); }
+  try {
+    manifest = JSON.parse(bytes.toString('utf8'));
+  } catch {
+    return pluginByteLimit();
+  }
   return pluginByteLimit(manifest?.class);
 }
 
@@ -88,11 +105,21 @@ export function createPluginFiles(pluginsDir) {
    * @param {string} id @param {{ create?: boolean }} [opts]
    */
   function root(id, { create = false } = {}) {
-    if (!isPluginId(id)) throw new StudioError('PLUGIN_ID', 400, { id: String(id).slice(0, 40) }, `${String(id).slice(0, 40)} is not a plugin id`);
+    if (!isPluginId(id))
+      throw new StudioError(
+        'PLUGIN_ID',
+        400,
+        { id: String(id).slice(0, 40) },
+        `${String(id).slice(0, 40)} is not a plugin id`,
+      );
     const top = realBase(create);
     const dir = path.join(top, id);
     let st;
-    try { st = fs.lstatSync(dir); } catch { st = null; }
+    try {
+      st = fs.lstatSync(dir);
+    } catch {
+      st = null;
+    }
     if (create) {
       if (st) throw new StudioError('PLUGIN_STUDIO_EXISTS', 409, { id }, `${id} exists`);
       // another case of the same name on a case-insensitive disk is the same folder (the registry's rule)
@@ -103,11 +130,23 @@ export function createPluginFiles(pluginsDir) {
     }
     if (!st) throw new StudioError('PLUGIN_UNKNOWN', 404, { id }, `${id} is not a plugin folder`);
     // never through a link: neither read nor written, listed, previewed, zipped or packed (see the header)
-    if (st.isSymbolicLink()) throw new StudioError('PLUGIN_STUDIO_PATH', 403, { detail: `plugins/${id} is a symbolic link` }, `plugins/${id} is a symbolic link`);
+    if (st.isSymbolicLink())
+      throw new StudioError(
+        'PLUGIN_STUDIO_PATH',
+        403,
+        { detail: `plugins/${id} is a symbolic link` },
+        `plugins/${id} is a symbolic link`,
+      );
     if (!st.isDirectory()) throw new StudioError('PLUGIN_UNKNOWN', 404, { id }, `${id} is not a plugin folder`);
     // its real path (the disk's spelling of the name) — still a folder right inside the plugins folder
     const real = fs.realpathSync.native(dir);
-    if (path.dirname(real) !== top) throw new StudioError('PLUGIN_STUDIO_PATH', 403, { detail: `plugins/${id} is a symbolic link` }, `plugins/${id} leads out of the plugins folder`);
+    if (path.dirname(real) !== top)
+      throw new StudioError(
+        'PLUGIN_STUDIO_PATH',
+        403,
+        { detail: `plugins/${id} is a symbolic link` },
+        `plugins/${id} leads out of the plugins folder`,
+      );
     return real;
   }
 
@@ -124,7 +163,9 @@ export function createPluginFiles(pluginsDir) {
     for (let i = 0; i < parts.length; i++) {
       cur = path.join(cur, parts[i]);
       let st;
-      try { st = fs.lstatSync(cur); } catch {
+      try {
+        st = fs.lstatSync(cur);
+      } catch {
         if (forWrite) return path.join(top, ...parts);
         throw new StudioError('PLUGIN_FILE_MISSING', 404, { file: rel }, `${rel} is missing`);
       }
@@ -157,20 +198,50 @@ export function createPluginFiles(pluginsDir) {
    */
   function write(id, rel, data, { generated = false, aggregate = true } = {}) {
     // Internal staged saves may publish the packer's verified lock; raw API writes still cannot.
-    if (!writable(rel) && !(generated && (rel === LOCK_FILE || ['.js', '.html', '.css'].includes(extOf(rel))))) throw new StudioError('PLUGIN_FILE_TYPE', 400, { file: rel, ext: extOf(rel) || '-', class: 'cosmetic' }, `${rel}: not a file type the studio writes`);
-    const limit = rel === PLUGIN_MANIFEST ? STUDIO_LIMITS.manifestBytes : extOf(rel) === '.json' ? PLUGIN_LIMITS.jsonBytes : STUDIO_LIMITS.fileBytes;
-    if (data.length > limit) throw new StudioError('PLUGIN_STUDIO_SIZE', 413, { max: `${Math.round(limit / 1048576)} MB`, file: rel }, `${rel}: larger than ${limit} bytes`);
+    if (!writable(rel) && !(generated && (rel === LOCK_FILE || ['.js', '.html', '.css'].includes(extOf(rel)))))
+      throw new StudioError(
+        'PLUGIN_FILE_TYPE',
+        400,
+        { file: rel, ext: extOf(rel) || '-', class: 'cosmetic' },
+        `${rel}: not a file type the studio writes`,
+      );
+    const limit =
+      rel === PLUGIN_MANIFEST
+        ? STUDIO_LIMITS.manifestBytes
+        : extOf(rel) === '.json'
+          ? PLUGIN_LIMITS.jsonBytes
+          : STUDIO_LIMITS.fileBytes;
+    if (data.length > limit)
+      throw new StudioError(
+        'PLUGIN_STUDIO_SIZE',
+        413,
+        { max: `${Math.round(limit / 1048576)} MB`, file: rel },
+        `${rel}: larger than ${limit} bytes`,
+      );
     const top = root(id);
     const abs = resolve(id, rel, { forWrite: true });
     // the folder's totals with this file in place of its old self
     if (aggregate) {
       const files = listPluginFiles(top);
-      if (files.truncated) throw new StudioError('PLUGIN_FILE_SIZE', 413, { where: 'a folder over the walk limits' }, 'the plugin folder is over its walk limits');
+      if (files.truncated)
+        throw new StudioError(
+          'PLUGIN_FILE_SIZE',
+          413,
+          { where: 'a folder over the walk limits' },
+          'the plugin folder is over its walk limits',
+        );
       const old = files.find((f) => f.rel === rel);
       const bytes = files.reduce((n, f) => n + f.bytes, 0) - (old ? old.bytes : 0) + data.length;
       const byteLimit = studioByteLimit(top, rel === PLUGIN_MANIFEST ? data : null);
-      if (bytes > byteLimit) throw new StudioError('PLUGIN_STUDIO_SIZE', 413, { max: `${byteLimit / 1048576} MB` }, 'the plugin would be over its size limit');
-      if (!old && files.length + 1 > PLUGIN_LIMITS.files) throw new StudioError('PLUGIN_FILE_SIZE', 413, { where: `${files.length + 1} files` }, 'too many files');
+      if (bytes > byteLimit)
+        throw new StudioError(
+          'PLUGIN_STUDIO_SIZE',
+          413,
+          { max: `${byteLimit / 1048576} MB` },
+          'the plugin would be over its size limit',
+        );
+      if (!old && files.length + 1 > PLUGIN_LIMITS.files)
+        throw new StudioError('PLUGIN_FILE_SIZE', 413, { where: `${files.length + 1} files` }, 'too many files');
     }
     // the folders on the way, made and each checked again (a link swapped in meanwhile is refused)
     const dir = path.dirname(abs);
@@ -179,7 +250,8 @@ export function createPluginFiles(pluginsDir) {
     for (const part of path.relative(top, dir).split(path.sep).filter(Boolean)) {
       cur = path.join(cur, part);
       const st = fs.lstatSync(cur);
-      if (st.isSymbolicLink() || !st.isDirectory()) throw bad(`${path.relative(top, cur).split(path.sep).join('/')} is not a plain folder`, 403);
+      if (st.isSymbolicLink() || !st.isDirectory())
+        throw bad(`${path.relative(top, cur).split(path.sep).join('/')} is not a plain folder`, 403);
     }
     const realDir = fs.realpathSync.native(dir);
     if (realDir !== top && !realDir.startsWith(top + path.sep)) throw bad(`${rel} leads out of the plugin folder`, 403);
@@ -190,7 +262,11 @@ export function createPluginFiles(pluginsDir) {
       if (st && !st.isFile()) throw bad(`${rel} is not a file`);
       fs.renameSync(tmp, abs);
     } catch (e) {
-      try { fs.unlinkSync(tmp); } catch { /* gone */ }
+      try {
+        fs.unlinkSync(tmp);
+      } catch {
+        /* gone */
+      }
       throw e;
     }
     return abs;
@@ -215,7 +291,11 @@ export function createPluginFiles(pluginsDir) {
    */
   function writeSidecar(id, name, data) {
     if (!SIDECARS.includes(name)) throw bad(`${String(name).slice(0, 40)} is not a file of the studio`);
-    if (data.length > PLUGIN_LIMITS.jsonBytes) throw new StudioError('PLUGIN_STUDIO_SIZE', 413, { max: `${Math.round(PLUGIN_LIMITS.jsonBytes / 1048576)} MB`, file: name });
+    if (data.length > PLUGIN_LIMITS.jsonBytes)
+      throw new StudioError('PLUGIN_STUDIO_SIZE', 413, {
+        max: `${Math.round(PLUGIN_LIMITS.jsonBytes / 1048576)} MB`,
+        file: name,
+      });
     const top = root(id);
     const abs = path.join(top, name);
     const tmp = path.join(top, `.studio-${randomBytes(6).toString('hex')}.tmp`);
@@ -225,7 +305,11 @@ export function createPluginFiles(pluginsDir) {
       if (st && !st.isFile() && !st.isSymbolicLink()) throw bad(`${name} is not a file`);
       fs.renameSync(tmp, abs);
     } catch (e) {
-      try { fs.unlinkSync(tmp); } catch { /* gone */ }
+      try {
+        fs.unlinkSync(tmp);
+      } catch {
+        /* gone */
+      }
       throw e;
     }
   }
@@ -242,8 +326,12 @@ export function createPluginFiles(pluginsDir) {
     for (const part of ['_moved', id, ...rel.split('/').slice(0, -1)]) {
       cur = path.join(cur, part);
       let st = fs.lstatSync(cur, { throwIfNoEntry: false });
-      if (!st) { fs.mkdirSync(cur); st = fs.lstatSync(cur); }
-      if (st.isSymbolicLink() || !st.isDirectory()) throw bad(`${path.relative(top, cur).split(path.sep).join('/')} is not a plain folder`, 403);
+      if (!st) {
+        fs.mkdirSync(cur);
+        st = fs.lstatSync(cur);
+      }
+      if (st.isSymbolicLink() || !st.isDirectory())
+        throw bad(`${path.relative(top, cur).split(path.sep).join('/')} is not a plain folder`, 403);
     }
     const name = rel.split('/').pop();
     let dest = path.join(cur, name);
@@ -265,7 +353,11 @@ export function createPluginFiles(pluginsDir) {
     fs.unlinkSync(abs);
     const top = root(id);
     for (let dir = path.dirname(abs); dir !== top && dir.startsWith(top + path.sep); dir = path.dirname(dir)) {
-      try { fs.rmdirSync(dir); } catch { break; }
+      try {
+        fs.rmdirSync(dir);
+      } catch {
+        break;
+      }
     }
   }
 
@@ -273,12 +365,21 @@ export function createPluginFiles(pluginsDir) {
   function entries() {
     let names;
     let top;
-    try { top = realBase(); names = fs.readdirSync(top); } catch { return { dirs: [], links: [] }; }
+    try {
+      top = realBase();
+      names = fs.readdirSync(top);
+    } catch {
+      return { dirs: [], links: [] };
+    }
     const dirs = [];
     const links = [];
     for (const n of names.filter((x) => isPluginId(x)).sort()) {
       let st;
-      try { st = fs.lstatSync(path.join(top, n)); } catch { continue; }
+      try {
+        st = fs.lstatSync(path.join(top, n));
+      } catch {
+        continue;
+      }
       if (st.isSymbolicLink()) links.push(n);
       else if (st.isDirectory()) dirs.push(n);
     }
@@ -289,5 +390,19 @@ export function createPluginFiles(pluginsDir) {
   /** The plugin folders that are symbolic links (listed, never opened: root), sorted. */
   const links = () => entries().links;
 
-  return { base, root, resolve, stat, write, remove, ids, links, writable, readSidecar, writeSidecar, moveOut, list: (id) => listPluginFiles(root(id)) };
+  return {
+    base,
+    root,
+    resolve,
+    stat,
+    write,
+    remove,
+    ids,
+    links,
+    writable,
+    readSidecar,
+    writeSidecar,
+    moveOut,
+    list: (id) => listPluginFiles(root(id)),
+  };
 }

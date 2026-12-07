@@ -11,16 +11,21 @@ function pudd(_bb, chess, def) {
   const t0 = talentBb(chess, 0);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
     if (id === S1) return { kind: 'duration', duration: rec?.duration, mods: { aspd: num(sbb.attack_speed) } };
-    if (id === S2) return {
-      kind: 'duration', duration: rec?.duration,
-      mods: { atkPct: num(sbb.atk) },
-      attack: { chain: chainShape(chess, sbb['attack@max_target']) },
-    };
+    if (id === S2)
+      return {
+        kind: 'duration',
+        duration: rec?.duration,
+        mods: { atkPct: num(sbb.atk) },
+        attack: { chain: chainShape(chess, sbb['attack@max_target']) },
+      };
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
-    install(battle, unit) { statBuff(battle, unit, 'pudd:wave', { atkPct: num(t0.atk) }); },
+    skills,
+    skill,
+    install(battle, unit) {
+      statBuff(battle, unit, 'pudd:wave', { atkPct: num(t0.atk) });
+    },
   };
 }
 

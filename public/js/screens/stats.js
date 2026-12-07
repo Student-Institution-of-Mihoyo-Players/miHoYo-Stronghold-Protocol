@@ -42,15 +42,44 @@ import { store, createStore, useStore, selectRoute } from '../store.js';
 import { ResultView } from './result.js';
 import { toast, toastError } from '../ui/toasts.js';
 import {
-  loadStats, peekStatsRecords, saveStats, emptyStats, importStats, exportStats, aggregateStats, countsTowardStats, selfRowOf, roundsOf, isModdedRecord,
-  recordToResult, MAX_RECORDS, FULL_KEEP, IMPORT_MAX_CHARS, DIFFICULTY_INKS,
-  trophyMedalOf, strategyBadgeIds, bondMemberChess, highestBondRecord, achievementRecords, recordVersion, recordsOfVersion, recordsOfSeason,
+  loadStats,
+  peekStatsRecords,
+  saveStats,
+  emptyStats,
+  importStats,
+  exportStats,
+  aggregateStats,
+  countsTowardStats,
+  selfRowOf,
+  roundsOf,
+  isModdedRecord,
+  recordToResult,
+  MAX_RECORDS,
+  FULL_KEEP,
+  IMPORT_MAX_CHARS,
+  DIFFICULTY_INKS,
+  trophyMedalOf,
+  strategyBadgeIds,
+  bondMemberChess,
+  highestBondRecord,
+  achievementRecords,
+  recordVersion,
+  recordsOfVersion,
+  recordsOfSeason,
 } from '../ui/stats.js';
 import { t, N_ } from '../../../shared/i18n.js';
 import { scriptOf } from '../../../shared/i18nPacks.js';
 import { VersionTag } from '../ui/pluginTag.js';
 import { contentSet, retryContentSet } from '../content.js';
-import { DEFAULT_VERSION, roomPluginCs, shownVersion, seasonOf, versionContentStatus, versionLabel, welcomeVersion } from '../versions.js';
+import {
+  DEFAULT_VERSION,
+  roomPluginCs,
+  shownVersion,
+  seasonOf,
+  versionContentStatus,
+  versionLabel,
+  welcomeVersion,
+} from '../versions.js';
 import { VERSIONS } from '../../../shared/versions.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -108,7 +137,9 @@ function downloadText(filename, text) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Read a picked file as text (`File.text()`, with a FileReader fallback for older Safari). */
@@ -160,7 +191,10 @@ function ModdedSwitch({ agg }) {
 
 /** The doctor's line (name, trophies), the solo / co-op rows and the six titles: 总览 and the lobby's 成就统计. */
 function ProfileBlock({ agg, gd, nickname }) {
-  const titles = (Array.isArray(gd.config?.titles) ? gd.config.titles : []).map((x) => ({ ...x, count: agg.titles[x.id]?.count || 0 }));
+  const titles = (Array.isArray(gd.config?.titles) ? gd.config.titles : []).map((x) => ({
+    ...x,
+    count: agg.titles[x.id]?.count || 0,
+  }));
   // records whose room mode is unknown (`roomMode` null) count in the total but in neither mode row
   const unknownMode = Math.max(0, agg.count - agg.byMode.solo.games - agg.byMode.coop.games);
   return html`<div class="st-overview-details">
@@ -174,7 +208,10 @@ function ProfileBlock({ agg, gd, nickname }) {
           </div>
         </div>
       <table class="st-modegrid"><tbody>
-        ${[['solo', N_('独立模拟')], ['coop', N_('联合模拟')]].map(([mode, label]) => {
+        ${[
+          ['solo', N_('独立模拟')],
+          ['coop', N_('联合模拟')],
+        ].map(([mode, label]) => {
           const v = agg.byMode[mode];
           const metrics = [
             { value: v.games, label: N_('总模拟数') },
@@ -186,17 +223,23 @@ function ProfileBlock({ agg, gd, nickname }) {
               <${Icon} name=${mode === 'solo' ? 'user' : 'users'} />
               <span class="st-modegrid__name">${t(label)}</span>
             </th>
-            ${metrics.map(({ value, label }) => html`<td key=${label} class="st-modegrid__cell">
+            ${metrics.map(
+              ({ value, label }) => html`<td key=${label} class="st-modegrid__cell">
               <b class="st-modegrid__value num">${fmtNum(value)}</b>
               <span class="st-modegrid__label">${t(label)}</span>
-            </td>`)}
+            </td>`,
+            )}
           </tr>`;
         })}
       </tbody></table>
       ${unknownMode > 0 ? html`<p class="st-mode-unknown">${t('另有 {n} 局战绩没有记录模式，只计入总局数', { n: fmtNum(unknownMode) })}</p>` : null}
       </div>
-      ${titles.length ? html`<div class="st-title-panel">
-        <${TitleHexagon} titles=${titles} manifest=${gd.m} /></div>` : null}
+      ${
+        titles.length
+          ? html`<div class="st-title-panel">
+        <${TitleHexagon} titles=${titles} manifest=${gd.m} /></div>`
+          : null
+      }
     </div>`;
 }
 
@@ -206,7 +249,9 @@ function ProfileBlock({ agg, gd, nickname }) {
  */
 function Overview({ agg, gd, nickname, records }) {
   useData('chess', 'items', 'backups');
-  const rows = DIFFICULTIES.filter((d) => agg.byDifficulty[d]).concat(Object.keys(agg.byDifficulty).filter((d) => !DIFFICULTIES.includes(d)));
+  const rows = DIFFICULTIES.filter((d) => agg.byDifficulty[d]).concat(
+    Object.keys(agg.byDifficulty).filter((d) => !DIFFICULTIES.includes(d)),
+  );
   const fonts = uiUrl(gd.m, 'statistics/fontStyles');
   return html`<${Section} title=${t('总览')} micro="OVERVIEW">
     <${ModdedSwitch} agg=${agg} />
@@ -225,7 +270,9 @@ function Overview({ agg, gd, nickname, records }) {
     <${BondAchievement} peak=${highestBondRecord(records)} gd=${gd} />
     <${MatchRecords} maxima=${agg.maxima} manifest=${gd.m} />
     <p class="st-rule">${t('单局纪录按已结算对局统计；击败数包含联防实际击杀，旧战绩无法补算。')}</p>
-    ${rows.length ? html`<div class="st-tablewrap"><table class="st-table">
+    ${
+      rows.length
+        ? html`<div class="st-tablewrap"><table class="st-table">
       <thead><tr><th>${t('难度')}</th><th class="num">${t('局数')}</th><th class="num">${t('胜场')}</th><th class="num">${t('胜率')}</th><th class="num">${t('隐秘核心通关')}</th></tr></thead>
       <tbody>
         ${rows.map((d) => {
@@ -239,10 +286,12 @@ function Overview({ agg, gd, nickname, records }) {
           </tr>`;
         })}
       </tbody>
-    </table></div>` : null}
-    <p class="st-rule"><${Icon} name="info" />${t('计入统计：打到结算的对局，以及中途退出前至少清完 1 个回合的对局；更早退出的对局只留在对局记录里。')}${agg.excluded
-      ? html` <b>${t('另有 {n} 局未计入统计', { n: agg.excluded })}</b>` : null}${agg.modded
-      ? html` ${t('使用改变玩法插件的对局为非官方对局，默认不计入总览。')}` : null}</p>
+    </table></div>`
+        : null
+    }
+    <p class="st-rule"><${Icon} name="info" />${t('计入统计：打到结算的对局，以及中途退出前至少清完 1 个回合的对局；更早退出的对局只留在对局记录里。')}${
+      agg.excluded ? html` <b>${t('另有 {n} 局未计入统计', { n: agg.excluded })}</b>` : null
+    }${agg.modded ? html` ${t('使用改变玩法插件的对局为非官方对局，默认不计入总览。')}` : null}</p>
   <//>`;
 }
 
@@ -258,21 +307,36 @@ function RecordHeading({ title, manifest, class: cls }) {
 function AchievementOperator({ unit, gd }) {
   const base = gd.chess(unit.id);
   const backups = data.get('backups');
-  const chess = unit.diy && base ? diyRecordFor(base, unit.diy, { chess: data.get('chess'), backups })
-    : base ? cardStandIn(base, { unit, backups }) || base : null;
-  const portrait = chess ? chessPortraitUrl(gd.m, { ...chess, assets: { ...chess.assets,
-    portrait: `${chess.charId}_${chess.status?.phase === 2 ? 2 : 1}` } }) : null;
+  const chess =
+    unit.diy && base
+      ? diyRecordFor(base, unit.diy, { chess: data.get('chess'), backups })
+      : base
+        ? cardStandIn(base, { unit, backups }) || base
+        : null;
+  const portrait = chess
+    ? chessPortraitUrl(gd.m, {
+        ...chess,
+        assets: { ...chess.assets, portrait: `${chess.charId}_${chess.status?.phase === 2 ? 2 : 1}` },
+      })
+    : null;
   return html`<li class="st-achievement-unit" title=${chess?.name || unit.id}>
     <${Img} src=${portrait} class="st-achievement-unit__portrait" fallback=${html`<span>${chess?.name || unit.id}</span>`} />
     <${Img} src=${uiUrl(gd.m, `statistics/achievementTier${unit.tier || chess?.tier}`)} class="st-achievement-unit__tier" />
-    ${chess?.status ? html`<div class="st-achievement-unit__level">
+    ${
+      chess?.status
+        ? html`<div class="st-achievement-unit__level">
       <${Img} src=${uiUrl(gd.m, `statistics/achievementElite${chess.status.phase}`)} />
       <span>${fmtNum(chess.status.level)}</span>
-    </div>` : null}
-    <div class="st-achievement-unit__items">${Array.from({ length: 2 }, (_, i) => html`<div key=${i} class="st-achievement-unit__slot"
+    </div>`
+        : null
+    }
+    <div class="st-achievement-unit__items">${Array.from(
+      { length: 2 },
+      (_, i) => html`<div key=${i} class="st-achievement-unit__slot"
       style=${`background-image:url(${uiUrl(gd.m, 'statistics/achievementItemSlot')})`}>
       ${unit.items?.[i] ? html`<${Img} src=${itemIconUrl(gd.m, gd.item(unit.items[i]))} class="st-achievement-unit__item" />` : html`<i aria-hidden="true"></i>`}
-    </div>`)}</div>
+    </div>`,
+    )}</div>
   </li>`;
 }
 
@@ -294,16 +358,24 @@ export function BondAchievement({ peak, gd }) {
       <span>${t('盟约最高叠加')}</span><b class="num">${fmtNum(peak.bond.layers)}</b>
     </div>
     <div class="st-achievement__detail" style=${`background-image:url(${uiUrl(gd.m, 'statistics/achievementBg')})`}>
-      <ul class="st-achievement__lineup">${sameVersion ? null : html`<li class="st-achievement__other" data-testid="achievement-other-version">
-        <${VersionTag} version=${own} compact=${true} />${t('切换到「{version}」查看', { version: versionLabel(own) })}</li>`}${Array.from({ length: 10 }, (_, i) => lineup?.[i]
-        ? html`<${AchievementOperator} key=${i} unit=${lineup[i]} gd=${gd} />`
-        : html`<li key=${i} class="st-achievement-unit is-empty" aria-hidden="true"><i></i><span>${t('NO INFO')}</span>
+      <ul class="st-achievement__lineup">${
+        sameVersion
+          ? null
+          : html`<li class="st-achievement__other" data-testid="achievement-other-version">
+        <${VersionTag} version=${own} compact=${true} />${t('切换到「{version}」查看', { version: versionLabel(own) })}</li>`
+      }${Array.from({ length: 10 }, (_, i) =>
+        lineup?.[i]
+          ? html`<${AchievementOperator} key=${i} unit=${lineup[i]} gd=${gd} />`
+          : html`<li key=${i} class="st-achievement-unit is-empty" aria-hidden="true"><i></i><span>${t('NO INFO')}</span>
           <div class="st-achievement-unit__items"><div class="st-achievement-unit__slot"><i></i></div><div class="st-achievement-unit__slot"><i></i></div></div>
-        </li>`)}</ul>
-      <ul class="st-achievement__bonds">${bonds.map((bond) => html`<li key=${bond.bondId} title=${gd.bond(bond.bondId)?.name || bond.bondId}
+        </li>`,
+      )}</ul>
+      <ul class="st-achievement__bonds">${bonds.map(
+        (bond) => html`<li key=${bond.bondId} title=${gd.bond(bond.bondId)?.name || bond.bondId}
         style=${`background-image:url(${uiUrl(gd.m, 'statistics/achievementBondTile')})`}>
         <${BondGlyph} bondId=${bond.bondId} />${gd.bond(bond.bondId)?.noStack ? null : html`<b class="num">${fmtNum(bond.layers)}</b>`}
-      </li>`)}</ul>
+      </li>`,
+      )}</ul>
     </div>
   </div>`;
 }
@@ -318,11 +390,16 @@ function TitleHexagon({ titles, manifest }) {
     let active = true;
     const images = [mask, glow].filter(Boolean).map((url) => {
       const image = new Image();
-      image.onload = () => { if (active) setLoadedArt((loaded) => loaded.includes(url) ? loaded : [...loaded, url]); };
+      image.onload = () => {
+        if (active) setLoadedArt((loaded) => (loaded.includes(url) ? loaded : [...loaded, url]));
+      };
       image.src = url;
       return image;
     });
-    return () => { active = false; for (const image of images) image.onload = null; };
+    return () => {
+      active = false;
+      for (const image of images) image.onload = null;
+    };
   }, [mask, glow]);
   return html`<div class=${cx('st-titlehex', mask && loadedArt.includes(mask) && 'has-reference-mask')} role="group" aria-label=${t('称号')}
     style=${{ '--st-title-mask': mask ? `url("${mask}")` : undefined, '--st-title-glow': glow && loadedArt.includes(glow) ? `url("${glow}")` : undefined }}>
@@ -332,9 +409,13 @@ function TitleHexagon({ titles, manifest }) {
         return html`<div key=${id} class="st-titlehex__wedge"
           style=${{ '--sector-angle': `${angle}deg`, '--texture-angle': `${-angle}deg` }}>
           <div class="st-titlehex__base"></div>
-          ${clip ? html`<div class="st-titlehex__active"><div class="st-titlehex__sector" style=${{ clipPath: clip }}>
+          ${
+            clip
+              ? html`<div class="st-titlehex__active"><div class="st-titlehex__sector" style=${{ clipPath: clip }}>
             <div class="st-titlehex__texture"></div>
-          </div></div>` : null}
+          </div></div>`
+              : null
+          }
         </div>`;
       })}
       <${Img} src=${uiUrl(manifest, 'statistics/decoration')} class="st-titlehex__decoration" />
@@ -342,9 +423,11 @@ function TitleHexagon({ titles, manifest }) {
     <ul class="st-titlehex__labels">
       ${TITLE_HEX_SECTORS.map(([id], i) => {
         const x = byId.get(id);
-        return x ? html`<li key=${id} class=${cx('st-titlehex__label', `st-titlehex__label--${i}`)} title=${x.text || ''}>
+        return x
+          ? html`<li key=${id} class=${cx('st-titlehex__label', `st-titlehex__label--${i}`)} title=${x.text || ''}>
           <b class=${cx('st-titlehex__count num', x.count >= 20 && 'is-bright')}>${fmtNum(x.count)}</b><span class="st-titlehex__name">${x.name}</span>
-        </li>` : null;
+        </li>`
+          : null;
       })}
     </ul>
   </div>`;
@@ -358,23 +441,27 @@ function MatchRecords({ maxima, manifest }) {
     ['kills', N_('单局最多击败数'), 'recordDefeats'],
   ];
   return html`<div class="st-records" data-testid="stats-match-records">
-    ${rows.map(([key, label, art]) => html`<div key=${key} class=${`st-record st-record--${key}`}>
+    ${rows.map(
+      ([key, label, art]) => html`<div key=${key} class=${`st-record st-record--${key}`}>
       <${Img} src=${uiUrl(manifest, `statistics/${art}`)} class="st-record__icon" />
       <${Img} src=${uiUrl(manifest, 'statistics/recordLabel')} class="st-record__decoration" />
       <span class="st-record__label">${t(label)}</span>
       <div class="st-record__value num"><span aria-hidden="true">x</span><b>${maxima[key] == null ? '—' : fmtNum(maxima[key])}</b></div>
-    </div>`)}
+    </div>`,
+    )}
   </div>`;
 }
 
 /** 盟约记录: the three most used alliances and the first one's operators (盟约&策略 and the lobby's 成就统计). */
 function BondRecords({ agg, gd }) {
   useData('chess');
-  const bonds = Object.entries(agg.bonds).sort((a, b) => (b[1].games - a[1].games) || a[0].localeCompare(b[0]));
+  const bonds = Object.entries(agg.bonds).sort((a, b) => b[1].games - a[1].games || a[0].localeCompare(b[0]));
   const members = bondMemberChess(gd.list('chess'), bonds[0]?.[0]);
   return html`<${RecordHeading} title=${t('盟约记录')} manifest=${gd.m} />
     <h4 class="st-sub st-favorites__heading">${t('最常使用的盟约')}</h4>
-    ${bonds.length ? html`<div class="st-top-bonds">
+    ${
+      bonds.length
+        ? html`<div class="st-top-bonds">
       ${bonds.slice(0, 3).map(([bondId], index) => {
         const name = gd.bond(bondId)?.name || bondId;
         return html`<div key=${bondId} class="st-top-bond">
@@ -388,23 +475,33 @@ function BondRecords({ agg, gd }) {
           </div>
         </div>`;
       })}
-    </div>` : html`<p class="st-hint">${t('暂无盟约使用记录')}</p>`}
-    ${bonds.length ? html`<h4 class="st-sub st-bond-members__heading">${t('盟约下干员为：')}</h4>
+    </div>`
+        : html`<p class="st-hint">${t('暂无盟约使用记录')}</p>`
+    }
+    ${
+      bonds.length
+        ? html`<h4 class="st-sub st-bond-members__heading">${t('盟约下干员为：')}</h4>
       <ul class="st-bond-members">
-        ${members.map((chess) => html`<li key=${`${chess.charId}#${chess.tier}`} class="st-bond-member" title=${chess.name}
+        ${members.map(
+          (chess) => html`<li key=${`${chess.charId}#${chess.tier}`} class="st-bond-member" title=${chess.name}
           style=${`background-image:url(${uiUrl(gd.m, 'statistics/memberFrame')})`}>
           <${Img} src=${chessAvatarUrl(gd.m, chess)} class="st-bond-member__avatar" fallback=${html`<span>${chess.name}</span>`} />
           <${Img} src=${uiUrl(gd.m, `statistics/memberTier${chess.tier}`)} class="st-bond-member__tier" />
-        </li>`)}
-      </ul>` : null}`;
+        </li>`,
+        )}
+      </ul>`
+        : null
+    }`;
 }
 
 /** 策略记录: the three most used strategies and the ones with the special mark (`records`: ui/stats.js achievementRecords). */
 function StrategyRecords({ agg, gd, records }) {
   const badges = strategyBadgeIds(records, data.get('bands'));
-  const rows = Object.entries(agg.bands).sort((a, b) => (b[1].games - a[1].games) || (b[1].wins - a[1].wins));
+  const rows = Object.entries(agg.bands).sort((a, b) => b[1].games - a[1].games || b[1].wins - a[1].wins);
   return html`<${RecordHeading} title=${t('策略记录')} manifest=${gd.m} class="st-record-heading--strategy" />
-    ${rows.length ? html`<h4 class="st-sub st-strategies__heading">${t('最常使用的策略')}</h4>
+    ${
+      rows.length
+        ? html`<h4 class="st-sub st-strategies__heading">${t('最常使用的策略')}</h4>
       <div class="st-top-strategies">
         ${rows.slice(0, 3).map(([bandId, v], index) => {
           const name = gd.band(bandId)?.name || bandId;
@@ -420,9 +517,13 @@ function StrategyRecords({ agg, gd, records }) {
             </div>
           </div>`;
         })}
-      </div>` : null}
+      </div>`
+        : null
+    }
     ${badges.length ? html`<h4 class="st-sub st-strategies__heading">${t('已获得特殊标识的策略')}</h4>` : null}
-    ${badges.length ? html`<ul class="st-strategy-badges">
+    ${
+      badges.length
+        ? html`<ul class="st-strategy-badges">
       ${badges.map((bandId) => {
         const name = gd.band(bandId)?.name || bandId;
         return html`<li key=${bandId} class="st-strategy-badge">
@@ -434,19 +535,23 @@ function StrategyRecords({ agg, gd, records }) {
           <span class="st-strategy-badge__name" title=${name}>${name}</span>
         </li>`;
       })}
-    </ul>` : html`<p class="st-hint">${t('暂无获得特殊标识的策略')}</p>`}`;
+    </ul>`
+        : html`<p class="st-hint">${t('暂无获得特殊标识的策略')}</p>`
+    }`;
 }
 
 /** 盟约&策略: top-three active settlement alliances and strategies, followed by the existing strategy table. */
 function Bands({ agg, gd, records }) {
   useData('chess');
   const fonts = uiUrl(gd.m, 'statistics/fontStyles');
-  const rows = Object.entries(agg.bands).sort((a, b) => (b[1].games - a[1].games) || (b[1].wins - a[1].wins));
+  const rows = Object.entries(agg.bands).sort((a, b) => b[1].games - a[1].games || b[1].wins - a[1].wins);
   return html`<${Section} title=${t('盟约&策略')} micro="ALLIANCES / STRATEGIES">
     ${fonts ? html`<link rel="stylesheet" href=${fonts} />` : null}
     <${BondRecords} agg=${agg} gd=${gd} />
     <${StrategyRecords} agg=${agg} gd=${gd} records=${records} />
-    ${rows.length ? html`<div class="st-tablewrap"><table class="st-table">
+    ${
+      rows.length
+        ? html`<div class="st-tablewrap"><table class="st-table">
       <thead><tr><th>${t('策略')}</th><th class="num">${t('使用局数')}</th><th class="num">${t('通过局数')}</th><th class="num">${t('通过率')}</th></tr></thead>
       <tbody>
         ${rows.map(([bandId, v]) => {
@@ -460,14 +565,24 @@ function Bands({ agg, gd, records }) {
           </tr>`;
         })}
       </tbody>
-    </table></div>` : html`<p class="st-empty">${t('还没有记录 —— 完成一局对局后，这里会开始积累。')}</p>`}
+    </table></div>`
+        : html`<p class="st-empty">${t('还没有记录 —— 完成一局对局后，这里会开始积累。')}</p>`
+    }
   <//>`;
 }
 
 const SUM_ROWS = [
-  ['kills', N_('击倒敌人')], ['bossDamage', N_('领袖伤害')], ['dmgDealt', N_('造成伤害')], ['activatedLayers', N_('盟约层数')],
-  ['merges', N_('晋升次数')], ['itemsEquipped', N_('配发装备')], ['gold', N_('消耗资金')], ['perfectRounds', N_('完美作战')],
-  ['refreshes', N_('刷新次数')], ['leaks', N_('未击倒')], ['lpLost', N_('损失生命')],
+  ['kills', N_('击倒敌人')],
+  ['bossDamage', N_('领袖伤害')],
+  ['dmgDealt', N_('造成伤害')],
+  ['activatedLayers', N_('盟约层数')],
+  ['merges', N_('晋升次数')],
+  ['itemsEquipped', N_('配发装备')],
+  ['gold', N_('消耗资金')],
+  ['perfectRounds', N_('完美作战')],
+  ['refreshes', N_('刷新次数')],
+  ['leaks', N_('未击倒')],
+  ['lpLost', N_('损失生命')],
 ];
 
 /** 战斗累计: accumulated time played and the self player's sums over the settled matches. */
@@ -490,11 +605,18 @@ function VersionFilter({ records, value, shown }) {
   const have = new Set((records || []).map(recordVersion));
   have.add(shown);
   if (!enabled && have.size < 2) return null;
-  const options = [...VERSIONS.filter((v) => have.has(v.id)).map((v) => ({ id: v.id, name: versionLabel(v.id) })), { id: 'all', name: t('全部版本') }];
+  const options = [
+    ...VERSIONS.filter((v) => have.has(v.id)).map((v) => ({ id: v.id, name: versionLabel(v.id) })),
+    { id: 'all', name: t('全部版本') },
+  ];
   return html`<div class="st-verfilter" role="radiogroup" aria-label=${t('版本')} data-testid="stats-version">
     <span class="st-verfilter__k">${t('版本')}</span>
-    ${options.map((o) => html`<button key=${o.id} type="button" role="radio" aria-checked=${value === o.id ? 'true' : 'false'} data-version=${o.id}
-      class=${cx('dpick__opt', value === o.id && 'is-active')} onClick=${() => statsStore.set({ version: o.id === shown ? null : o.id })}>${o.name}</button>`)}
+    ${options.map(
+      (
+        o,
+      ) => html`<button key=${o.id} type="button" role="radio" aria-checked=${value === o.id ? 'true' : 'false'} data-version=${o.id}
+      class=${cx('dpick__opt', value === o.id && 'is-active')} onClick=${() => statsStore.set({ version: o.id === shown ? null : o.id })}>${o.name}</button>`,
+    )}
   </div>`;
 }
 
@@ -524,11 +646,34 @@ function HistoryRow({ rec, gd, onOpen }) {
   const view = !quit && !rec.compact && !(other && (inRoom || !offered));
   const open = () => onOpen(rec);
   return html`<tr class=${cx(quit ? 'is-quit' : won ? 'is-win' : 'is-lose', !counted && 'is-excluded', view && 'is-clickable')} data-version=${version}
-      title=${!quit && !rec.compact && other ? (inRoom ? t('同盟中的数据由房间的版本决定，离开同盟后才能回看「{version}」的结算', { version: versionLabel(version) })
-        : !offered ? t('这台服务器没有提供「{version}」，不能回看该局结算', { version: versionLabel(version) }) : t('切换到「{version}」查看', { version: versionLabel(version) }))
-        : view ? t('点击查看该局结算') : !counted ? t('没有清完第一个回合就退出，不计入统计') : quit ? t('中途退出的对局没有结算可看') : t('较早的对局只保留汇总，不能回看结算')}
+      title=${
+        !quit && !rec.compact && other
+          ? inRoom
+            ? t('同盟中的数据由房间的版本决定，离开同盟后才能回看「{version}」的结算', {
+                version: versionLabel(version),
+              })
+            : !offered
+              ? t('这台服务器没有提供「{version}」，不能回看该局结算', { version: versionLabel(version) })
+              : t('切换到「{version}」查看', { version: versionLabel(version) })
+          : view
+            ? t('点击查看该局结算')
+            : !counted
+              ? t('没有清完第一个回合就退出，不计入统计')
+              : quit
+                ? t('中途退出的对局没有结算可看')
+                : t('较早的对局只保留汇总，不能回看结算')
+      }
       tabIndex=${view ? 0 : undefined}
-      onClick=${view ? open : undefined} onKeyDown=${view ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } : undefined}>
+      onClick=${view ? open : undefined} onKeyDown=${
+        view
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                open();
+              }
+            }
+          : undefined
+      }>
     <td class="st-t">${dateTime(rec.t)}</td>
     <td>${difficultyName(rec.difficulty)}</td>
     <td>${rec.roomMode === 'solo' ? t('单人') : rec.roomMode === 'coop' ? t('同盟') : '—'}</td>
@@ -547,13 +692,16 @@ function History({ records, gd, onOpen }) {
   const [shown, setShown] = useState(HISTORY_PAGE);
   const rows = records.slice(0, shown);
   return html`<${Section} title=${t('对局记录')} micro=${`HISTORY · ${records.length}`}>
-    ${rows.length ? html`<div class="st-tablewrap"><table class="st-table st-table--history">
+    ${
+      rows.length
+        ? html`<div class="st-tablewrap"><table class="st-table st-table--history">
       <thead><tr><th>${t('时间')}</th><th>${t('难度')}</th><th>${t('模式')}</th><th>${t('策略')}</th><th>${t('结果')}</th><th class="num">${t('回合')}</th><th aria-hidden="true"></th></tr></thead>
       <tbody>${rows.map((r) => html`<${HistoryRow} key=${r.id} rec=${r} gd=${gd} onOpen=${onOpen} />`)}</tbody>
     </table></div>
     ${records.length > shown ? html`<div class="st-more"><${Button} size="sm" variant="secondary" onClick=${() => setShown(shown + HISTORY_PAGE)}>${t('显示更多（还有 {n} 局）', { n: records.length - shown })}<//></div>` : null}
     <p class="st-hint">${t('点击一行，回看该局结算；中途退出的对局只留记录。')} ${t('最多保留最近 {max} 局，最新的 {full} 局及盟约最高叠加战绩能回看结算。', { max: MAX_RECORDS, full: FULL_KEEP })}</p>`
-      : html`<p class="st-empty">${t('还没有记录 —— 完成一局对局后，这里会开始积累。')}</p>`}
+        : html`<p class="st-empty">${t('还没有记录 —— 完成一局对局后，这里会开始积累。')}</p>`
+    }
   <//>`;
 }
 
@@ -565,12 +713,19 @@ function History({ records, gd, onOpen }) {
  */
 export function ReplayWait({ version, otherInRoom, offered, failed, inRoom, onBack }) {
   const label = versionLabel(version);
-  const why = otherInRoom ? t('同盟中的数据由房间的版本决定，离开同盟后才能回看「{version}」的结算', { version: label })
-    : !offered ? t('这台服务器没有提供「{version}」，不能回看该局结算', { version: label })
-      : failed ? t('版本数据校验失败') : null;
+  const why = otherInRoom
+    ? t('同盟中的数据由房间的版本决定，离开同盟后才能回看「{version}」的结算', { version: label })
+    : !offered
+      ? t('这台服务器没有提供「{version}」，不能回看该局结算', { version: label })
+      : failed
+        ? t('版本数据校验失败')
+        : null;
   return html`<div class="st-loading st-replay-wait" data-testid="stats-replay-wait">
-    ${why ? html`<p class=${cx('t-lo', failed && 'is-warn')}>${why}</p>`
-      : html`<${Spinner} size="md" /><p class="t-lo">${version !== DEFAULT_VERSION ? t('正在载入「{version}」的数据…', { version: label }) : ''}</p>`}
+    ${
+      why
+        ? html`<p class=${cx('t-lo', failed && 'is-warn')}>${why}</p>`
+        : html`<${Spinner} size="md" /><p class="t-lo">${version !== DEFAULT_VERSION ? t('正在载入「{version}」的数据…', { version: label }) : ''}</p>`
+    }
     <div class="st-replay-wait__acts">
       ${failed && !inRoom ? html`<${Button} variant="primary" size="sm" data-testid="stats-replay-retry" onClick=${retryContentSet}>${t('重试')}<//>` : null}
       <${Button} variant="secondary" size="sm" icon="chevronLeft" data-testid="stats-replay-back" onClick=${onBack}>${t('返回统计')}<//>
@@ -593,7 +748,16 @@ function Replay({ rec, onBack }) {
   const inRoom = useStore((s) => !!s.room);
   // the default data: any set but another version's; another version: its own set or the room's plugin set on it (§37.210)
   const roomCs = useStore(roomPluginCs);
-  const versionState = useStore((c) => (version === DEFAULT_VERSION ? (c.kind === 'version' ? 'loading' : 'ready') : versionContentStatus(c, version, roomCs)), Object.is, contentSet);
+  const versionState = useStore(
+    (c) =>
+      version === DEFAULT_VERSION
+        ? c.kind === 'version'
+          ? 'loading'
+          : 'ready'
+        : versionContentStatus(c, version, roomCs),
+    Object.is,
+    contentSet,
+  );
   const versionReady = versionState === 'ready';
   const failed = version !== DEFAULT_VERSION && versionState === 'failed';
   const shown = useStore(shownVersion);
@@ -625,16 +789,26 @@ function StatsScreen({ tab }) {
   useDocClass('sp-stats-open');
 
   // a match starting (the host pressed 开始) takes the player to its briefing: the overlay must not sit on top of it
-  useEffect(() => { if (inMatch) closeStats(); }, [inMatch]);
+  useEffect(() => {
+    if (inMatch) closeStats();
+  }, [inMatch]);
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape' || document.querySelector('.modal')) return; // a confirm dialog on top takes the Esc
-      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-      if (replayRef.current) { setReplay(null); clearReplayVersion(); } else closeStats();
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      if (replayRef.current) {
+        setReplay(null);
+        clearReplayVersion();
+      } else closeStats();
     };
     window.addEventListener('keydown', onKey, true);
     const timer = setTimeout(() => boxRef.current?.focus?.(), 30);
-    return () => { window.removeEventListener('keydown', onKey, true); clearTimeout(timer); };
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      clearTimeout(timer);
+    };
   }, []);
 
   const withModded = useStore((s) => s.withModded, Object.is, statsStore);
@@ -656,7 +830,10 @@ function StatsScreen({ tab }) {
     if (store.get().replayVersion !== v) store.set({ replayVersion: v });
     setReplay(rec);
   };
-  const closeReplay = () => { setReplay(null); clearReplayVersion(); };
+  const closeReplay = () => {
+    setReplay(null);
+    clearReplayVersion();
+  };
   useEffect(() => clearReplayVersion, []);
   const reload = () => setStats(loadStats());
 
@@ -673,34 +850,60 @@ function StatsScreen({ tab }) {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = ''; // allow re-picking the same file
     if (!file) return;
-    if (file.size > IMPORT_MAX_CHARS) { toast(t('文件过大，无法导入'), 'error'); return; }
+    if (file.size > IMPORT_MAX_CHARS) {
+      toast(t('文件过大，无法导入'), 'error');
+      return;
+    }
     try {
       const raw = JSON.parse(await readFileText(file));
       const { stats: merged, added, skipped, dropped, name } = importStats(raw, loadStats());
-      if (added && !saveStats(merged)) { toast(t('无法写入本机存储，可能已满'), 'error'); return; }
+      if (added && !saveStats(merged)) {
+        toast(t('无法写入本机存储，可能已满'), 'error');
+        return;
+      }
       if (!store.get().me.name && name) {
         identity.saveName(name);
         store.patch('me', { name });
       }
       reload();
-      const tail = (skipped ? t('（跳过重复 {skipped} 条）', { skipped }) : '') + (dropped ? t('（{n} 条无法读取）', { n: dropped }) : '');
-      toast(added ? t('已导入 {added} 条记录{tail}', { added, tail }) : t('没有新记录（全部与现有数据重复）'), 'success');
+      const tail =
+        (skipped ? t('（跳过重复 {skipped} 条）', { skipped }) : '') +
+        (dropped ? t('（{n} 条无法读取）', { n: dropped }) : '');
+      toast(
+        added ? t('已导入 {added} 条记录{tail}', { added, tail }) : t('没有新记录（全部与现有数据重复）'),
+        'success',
+      );
     } catch (err) {
-      toast(err?.code === 'stats-newer-version' ? t('导入失败：这份文件由更新版本的客户端导出，请先升级客户端') : t('导入失败：不是有效的统计导出文件'), 'error');
+      toast(
+        err?.code === 'stats-newer-version'
+          ? t('导入失败：这份文件由更新版本的客户端导出，请先升级客户端')
+          : t('导入失败：不是有效的统计导出文件'),
+        'error',
+      );
     }
   };
   const doClear = async () => {
     const ok = await confirmDialog({
-      title: t('清空统计数据'), micro: 'CLEAR STATISTICS', danger: true, okText: t('清空'),
+      title: t('清空统计数据'),
+      micro: 'CLEAR STATISTICS',
+      danger: true,
+      okText: t('清空'),
       text: t('将删除本机保存的 {n} 条对局记录，无法恢复。', { n: stats.records.length }),
     });
     if (!ok) return;
-    if (!saveStats(emptyStats())) { try { globalThis.localStorage?.removeItem('sp.pref.stats'); } catch { /* ignore */ } }
+    if (!saveStats(emptyStats())) {
+      try {
+        globalThis.localStorage?.removeItem('sp.pref.stats');
+      } catch {
+        /* ignore */
+      }
+    }
     reload();
     toast(t('已清空本机统计数据'), 'success');
   };
 
-  if (replay) return html`<div class="st st--replay" ref=${boxRef} tabindex="-1" role="dialog" aria-modal="true" aria-label=${t('统计数据')}>
+  if (replay)
+    return html`<div class="st st--replay" ref=${boxRef} tabindex="-1" role="dialog" aria-modal="true" aria-label=${t('统计数据')}>
     <${Replay} rec=${replay} onBack=${closeReplay} />
   </div>`;
 
@@ -715,8 +918,12 @@ function StatsScreen({ tab }) {
       <div class="st-top__center">
         <${MicroLabel} tone="mint">STATISTICS // ${tabInfo.micro}<//>
         <div class="st-tabs" role="tablist" aria-label=${t('统计数据')}>
-          ${TABS.map((x) => html`<button key=${x.id} type="button" role="tab" aria-selected=${x.id === tab ? 'true' : 'false'} data-tab=${x.id}
-            class=${cx('st-tab', x.id === tab && 'is-on')} onClick=${() => statsStore.set({ tab: x.id })}>${t(x.name)}</button>`)}
+          ${TABS.map(
+            (
+              x,
+            ) => html`<button key=${x.id} type="button" role="tab" aria-selected=${x.id === tab ? 'true' : 'false'} data-tab=${x.id}
+            class=${cx('st-tab', x.id === tab && 'is-on')} onClick=${() => statsStore.set({ tab: x.id })}>${t(x.name)}</button>`,
+          )}
         </div>
       </div>
       <div class="st-top__right">
@@ -732,14 +939,23 @@ function StatsScreen({ tab }) {
     <${VersionFilter} records=${stats.records} value=${versionPick} shown=${shown} />
     <div class="ui-slot" data-ui-slot="stats.tab" aria-label=${t('界面插件')} dangerouslySetInnerHTML=${{ __html: '' }}></div>
     <main class="st-body" data-tab=${tab}>
-      ${!ready ? html`<div class="st-loading"><${Spinner} size="md" /></div>`
-        : stats.newer ? html`<p class="st-empty">${t('检测到更新版本的统计数据，请先升级客户端再查看，以免覆盖数据。')}</p>`
-          : empty ? html`<p class="st-empty">${t('还没有记录 —— 完成一局对局后，这里会开始积累。')}</p>`
-            : !recs.length ? html`<p class="st-empty" data-testid="stats-version-empty">${t('这个版本还没有记录。')}</p>`
-            : tab === 'bands' ? html`<${Bands} agg=${agg} gd=${gd} records=${achRecords} />`
-              : tab === 'totals' ? html`<${CombatSums} agg=${agg} />`
-                : tab === 'history' ? html`<${History} records=${recs} gd=${gd} onOpen=${openRecord} />`
-                  : html`<${Overview} agg=${agg} gd=${gd} nickname=${nickname} records=${achRecords} />`}
+      ${
+        !ready
+          ? html`<div class="st-loading"><${Spinner} size="md" /></div>`
+          : stats.newer
+            ? html`<p class="st-empty">${t('检测到更新版本的统计数据，请先升级客户端再查看，以免覆盖数据。')}</p>`
+            : empty
+              ? html`<p class="st-empty">${t('还没有记录 —— 完成一局对局后，这里会开始积累。')}</p>`
+              : !recs.length
+                ? html`<p class="st-empty" data-testid="stats-version-empty">${t('这个版本还没有记录。')}</p>`
+                : tab === 'bands'
+                  ? html`<${Bands} agg=${agg} gd=${gd} records=${achRecords} />`
+                  : tab === 'totals'
+                    ? html`<${CombatSums} agg=${agg} />`
+                    : tab === 'history'
+                      ? html`<${History} records=${recs} gd=${gd} onOpen=${openRecord} />`
+                      : html`<${Overview} agg=${agg} gd=${gd} nickname=${nickname} records=${achRecords} />`
+      }
     </main>
   </div>`;
 }
@@ -766,7 +982,10 @@ export function AchievementDialog({ onClose }) {
   const colon = scriptOf(t('卫戍协议')) === 'alphabetic' ? ': ' : '：';
   const nickname = useStore((s) => s.me.name);
   const fonts = ready ? uiUrl(gd.m, 'statistics/fontStyles') : null;
-  const more = () => { onClose(); openStats(); };
+  const more = () => {
+    onClose();
+    openStats();
+  };
   return html`<${Modal} open=${true} onClose=${onClose} class="achv" veilClass="achv-veil">
     <header class="achv__banner">
       <${Img} src=${ready ? uiUrl(gd.m, 'settle/common_logo') : null} class="achv__logo" fallback=${html`<span class="achv__logo-text">STRONGHOLD PROTOCOL</span>`} />
@@ -779,13 +998,17 @@ export function AchievementDialog({ onClose }) {
     </header>
     <div class="achv__scroll st-body" data-testid="achievement-dialog">
       ${fonts ? html`<link rel="stylesheet" href=${fonts} />` : null}
-      ${!ready ? html`<div class="st-loading"><${Spinner} size="md" /></div>` : html`
+      ${
+        !ready
+          ? html`<div class="st-loading"><${Spinner} size="md" /></div>`
+          : html`
         <${ProfileBlock} agg=${agg} gd=${gd} nickname=${nickname} />
         <${RecordHeading} title=${t('卫戍成就')} manifest=${gd.m} class="st-record-heading--achievement" />
         <${BondAchievement} peak=${highestBondRecord(official)} gd=${gd} />
         <${MatchRecords} maxima=${agg.maxima} manifest=${gd.m} />
         <${BondRecords} agg=${agg} gd=${gd} />
-        <${StrategyRecords} agg=${agg} gd=${gd} records=${official} />`}
+        <${StrategyRecords} agg=${agg} gd=${gd} records=${official} />`
+      }
     </div>
     <footer class="achv__foot">
       <span><${Icon} name="info" />${t('本机记录：只保存在这个浏览器里')}</span>
@@ -800,4 +1023,3 @@ export function StatsHost() {
   if (!open) return null;
   return html`<${StatsScreen} tab=${tab} />`;
 }
-

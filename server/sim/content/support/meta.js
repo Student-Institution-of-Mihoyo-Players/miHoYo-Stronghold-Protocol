@@ -27,7 +27,7 @@ export function registerSupportMeta(registry) {
       const hand = ctx.hand();
       const rs = ctx.roundStats();
       const mates = ctx.teammates();
-      const matchBands = [ctx.bandId(), ...mates.map(t => t.bandId())].filter(Boolean);
+      const matchBands = [ctx.bandId(), ...mates.map((t) => t.bandId())].filter(Boolean);
       // [ASSUMED] 外勤医疗 is a team grant for this match, not an aura revoked when its holder is eliminated.
       // Other team strategies and the teammate contexts still require a living player.
       if (ctx.teamMedicGranted?.() && !matchBands.includes('band_amedic')) matchBands.push('band_amedic');
@@ -38,7 +38,9 @@ export function registerSupportMeta(registry) {
         if (!p || p.kind !== 'chess') continue;
         const rec = ctx.chessRecord(p.id);
         handPieces.push({
-          slot, id: p.id, bonds: metaBonds(ctx, p),
+          slot,
+          id: p.id,
+          bonds: metaBonds(ctx, p),
           position: rec && rec.position ? String(rec.position).toUpperCase() : null,
         });
       }
@@ -51,8 +53,12 @@ export function registerSupportMeta(registry) {
         handChess: hand.filter((p) => p && p.kind === 'chess').length,
         handPieces,
         roundStats: {
-          refreshes: rs.refreshes | 0, buys: rs.buys | 0, sells: rs.sells | 0, spent: rs.spent | 0,
-          gainedChess: rs.gainedChess | 0, arts: rs.arts | 0,
+          refreshes: rs.refreshes | 0,
+          buys: rs.buys | 0,
+          sells: rs.sells | 0,
+          spent: rs.spent | 0,
+          gainedChess: rs.gainedChess | 0,
+          arts: rs.arts | 0,
         },
         matchBands,
         teammates: mates.map((t) => ({ playerId: t.playerId, bandId: t.bandId() })),
@@ -65,7 +71,8 @@ export function registerSupportMeta(registry) {
 export function metaBonds(ctx, piece) {
   if (!piece || piece.kind !== 'chess') return [];
   // The live match owns the rule selection; this also handles the source of a removal/merge event.
-  if (Number.isInteger(piece.uid) && piece.uid > 0 && typeof ctx.pieceBonds === 'function') return ctx.pieceBonds(piece.uid, piece);
+  if (Number.isInteger(piece.uid) && piece.uid > 0 && typeof ctx.pieceBonds === 'function')
+    return ctx.pieceBonds(piece.uid, piece);
   const fresh = Number.isInteger(piece.uid) && piece.uid > 0 ? ctx.piece(piece.uid) : null;
   const p = fresh && fresh.kind === 'chess' ? fresh : piece;
   const rec = ctx.chessRecord(p.id);
@@ -78,7 +85,9 @@ function withGrants(ctx, piece, bonds) {
   const recs = items.map((it) => ctx.gd.item(it.id)).filter(Boolean);
   if (!recs.some((r) => r.canGiveBond)) return bonds;
   const out = bonds.slice();
-  for (const r of recs) if (!r.canGiveBond && typeof r.giveBondId === 'string' && ctx.gd.bond(r.giveBondId) && !out.includes(r.giveBondId)) out.push(r.giveBondId);
+  for (const r of recs)
+    if (!r.canGiveBond && typeof r.giveBondId === 'string' && ctx.gd.bond(r.giveBondId) && !out.includes(r.giveBondId))
+      out.push(r.giveBondId);
   return out;
 }
 

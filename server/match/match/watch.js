@@ -51,13 +51,15 @@ export class MatchWatch {
    */
   watch(ps, fieldId, playerId = null) {
     if (typeof fieldId !== 'string') return fail(ERR.BAD_TARGET);
-    if (this.clientCombat && this.fields.length && this.fields.some((x) => x.cc)) return this._watchClient(ps, fieldId, playerId);
+    if (this.clientCombat && this.fields.length && this.fields.some((x) => x.cc))
+      return this._watchClient(ps, fieldId, playerId);
     const f = this.fields.find((x) => x.fieldId === fieldId);
     if (f) {
       // 最终攻势 / 隐秘核心: "两名参与者会处于同一个战场，但无法查看另一组队友的战场情况" — a fighting player sees its own
       // boss field only (eliminated / departed players spectate freely)
       const own = this.fieldOf(ps);
-      if ((f.kind === 'boss' || f.kind === 'hidden') && own && own !== f.fieldId) return fail(ERR.BAD_TARGET, 'other group hidden');
+      if ((f.kind === 'boss' || f.kind === 'hidden') && own && own !== f.fieldId)
+        return fail(ERR.BAD_TARGET, 'other group hidden');
       this.watchers.set(ps.playerId, fieldId);
       this._watchPrefSet(ps, f, playerId);
       this._sendField(ps.playerId, fieldId);
@@ -86,7 +88,8 @@ export class MatchWatch {
    */
   _watchPrefSet(ps, f, playerId = null) {
     const players = Array.isArray(f?.players) ? f.players : [];
-    const pid = typeof playerId === 'string' && players.includes(playerId) ? playerId : players.length === 1 ? players[0] : null;
+    const pid =
+      typeof playerId === 'string' && players.includes(playerId) ? playerId : players.length === 1 ? players[0] : null;
     if (pid && pid !== ps.playerId) this.watchPref.set(ps.playerId, pid);
   }
 
@@ -96,7 +99,10 @@ export class MatchWatch {
    * the remake's AI seats are players), never the viewer itself; null when nobody is left.
    */
   _watchTargetOf(ps) {
-    const ok = (pid) => { const t = typeof pid === 'string' && pid !== ps.playerId ? this.players.get(pid) : null; return !!t && t.alive && !t.left; };
+    const ok = (pid) => {
+      const t = typeof pid === 'string' && pid !== ps.playerId ? this.players.get(pid) : null;
+      return !!t && t.alive && !t.left;
+    };
     const pref = this.watchPref.get(ps.playerId);
     if (ok(pref)) return pref;
     return this.order.find((q) => ok(q.playerId))?.playerId ?? null;
@@ -138,7 +144,8 @@ export class MatchWatch {
     if (!f) return fail(ERR.BAD_TARGET, 'no such field');
     const own = this.fields.find((x) => x.players.includes(ps.playerId)) || null;
     if (ps.alive) {
-      if ((f.kind === 'boss' || f.kind === 'hidden') && own && own !== f) return fail(ERR.BAD_TARGET, 'other group hidden');
+      if ((f.kind === 'boss' || f.kind === 'hidden') && own && own !== f)
+        return fail(ERR.BAD_TARGET, 'other group hidden');
       if (f.kind === 'normal' && own && own !== f && own.live) return fail(ERR.WRONG_PHASE, 'own battle running');
     }
     this.watchers.set(ps.playerId, f.fieldId);
@@ -153,10 +160,16 @@ export class MatchWatch {
    * the board of the player it follows (item 56; PR #189's review — a resync in prep used to show nothing).
    */
   _resendBattle(ps) {
-    if (!this.fields.some((f) => f.cc)) { this._followScout(ps, { keep: true }); return; }
+    if (!this.fields.some((f) => f.cc)) {
+      this._followScout(ps, { keep: true });
+      return;
+    }
     const fid = this.watchers.get(ps.playerId);
     let f = fid ? this.fields.find((x) => x.fieldId === fid) : null;
-    if (!f) f = this.fields.find((x) => x.players.includes(ps.playerId)) || (this.phase === PHASE.UNITE ? this.fields[0] : null);
+    if (!f)
+      f =
+        this.fields.find((x) => x.players.includes(ps.playerId)) ||
+        (this.phase === PHASE.UNITE ? this.fields[0] : null);
     if (!f && !ps.alive) f = this._watchTargetField(ps, this.fields) || this.fields[0] || null;
     if (!f) return;
     this.watchers.set(ps.playerId, f.fieldId);
@@ -213,7 +226,10 @@ export class MatchWatch {
     const out = new Set();
     for (const pid of f.players) out.add(pid);
     for (const [pid, fid] of this.watchers) if (fid === f.fieldId) out.add(pid);
-    return [...out].filter((pid) => { const ps = this.players.get(pid) || this.spectators.get(pid); return ps && !ps.isBot && !ps.left; });
+    return [...out].filter((pid) => {
+      const ps = this.players.get(pid) || this.spectators.get(pid);
+      return ps && !ps.isBot && !ps.left;
+    });
   }
 
   watchersOf(fieldId) {
@@ -226,9 +242,18 @@ export class MatchWatch {
     const f = this.fields.find((x) => x.fieldId === fieldId);
     if (f) {
       let meta;
-      try { meta = f.battle.fieldMeta(); } catch (e) { this.reportError('fieldMeta', e); return; }
+      try {
+        meta = f.battle.fieldMeta();
+      } catch (e) {
+        this.reportError('fieldMeta', e);
+        return;
+      }
       this.sendTo(playerId, { t: 'm.field', ...meta, fieldId: f.fieldId, kind: f.kind, live: !!f.live });
-      try { this.sendTo(playerId, snapFrame(f.fieldId, f.battle.snapshot())); } catch (e) { this.reportError('snapshot', e); }
+      try {
+        this.sendTo(playerId, snapFrame(f.fieldId, f.battle.snapshot()));
+      } catch (e) {
+        this.reportError('snapshot', e);
+      }
       return;
     }
     if (typeof fieldId === 'string' && fieldId.startsWith('n:')) {
@@ -252,7 +277,7 @@ export class MatchWatch {
     const sig = JSON.stringify(meta);
     const changed = sig !== ps._prepScoutSig;
     ps._prepScoutSig = sig;
-    const dest = changed ? watchers : (to ? [to] : []);
+    const dest = changed ? watchers : to ? [to] : [];
     if (!dest.length) return;
     for (const pid of dest) this.sendTo(pid, meta);
   }

@@ -7,10 +7,20 @@ import fs from 'node:fs';
 import { makeBattle } from '../helpers/battleHarness.js';
 import * as enemies from '../../server/sim/content/enemies.js';
 
-const CAMEL = 'enemy_10159_mntrjn', BUS = 'enemy_1302_ymtro_2';
+const CAMEL = 'enemy_10159_mntrjn',
+  BUS = 'enemy_1302_ymtro_2';
 const DOG = 'enemy_1000_gopro_2';
-const parked = { motion: 'WALK', start: [9, 7], end: [9, 2], steps: [{ t: 'wait', s: 100 }, { t: 'move', p: [9, 2] }] };
-const arena = (o = {}) => makeBattle({ content: 'generic', extraContent: [enemies], autoFinish: false, timeLimit: 600, ...o });
+const parked = {
+  motion: 'WALK',
+  start: [9, 7],
+  end: [9, 2],
+  steps: [
+    { t: 'wait', s: 100 },
+    { t: 'move', p: [9, 2] },
+  ],
+};
+const arena = (o = {}) =>
+  makeBattle({ content: 'generic', extraContent: [enemies], autoFinish: false, timeLimit: 600, ...o });
 const spawn = (h, key, o = {}) => h.spawn(key, { pos: [9, 7], route: parked, ...o });
 const seats = (e) => e.mem.ab.list.find((a) => a.passengers).passengers;
 
@@ -21,7 +31,10 @@ function remainingLegs(route) {
   return legs.slice(i).map((leg) => ({ ...leg }));
 }
 
-for (const [key, cap] of [[CAMEL, 5], [BUS, 4]]) {
+for (const [key, cap] of [
+  [CAMEL, 5],
+  [BUS, 4],
+]) {
   test(`${key}: carries non-machine normal and elite ground enemies, preserves them and respects capacity`, () => {
     const h = arena();
     h.step();
@@ -40,7 +53,9 @@ for (const [key, cap] of [[CAMEL, 5], [BUS, 4]]) {
     for (const p of riders.slice(1, cap)) assert.equal(p.defId, DOG);
     assert.ok(!riders[cap].hidden);
     assert.equal(riders[cap].mem.carrier, undefined);
-    const r = riders[0], idx = r.route.legIdx, wait = r.route.waitLeft;
+    const r = riders[0],
+      idx = r.route.legIdx,
+      wait = r.route.waitLeft;
     const attacks = r.stats.attacks;
     h.run(2);
     assert.equal(r.route.legIdx, idx);
@@ -76,7 +91,8 @@ for (const [key, cap] of [[CAMEL, 5], [BUS, 4]]) {
     test(`${key}: ${status} prevents pickup until it ends`, () => {
       const h = arena();
       h.step();
-      const e = spawn(h, key), p = spawn(h, DOG);
+      const e = spawn(h, key),
+        p = spawn(h, DOG);
       if (status === 'unbalance') e.unbalanceUntil = 100;
       else if (status === 'hidden') h.b._setHidden(e, true);
       else h.b.addBuff(e, { key: 'test:stop', flags: { [status]: true } });
@@ -93,7 +109,8 @@ for (const [key, cap] of [[CAMEL, 5], [BUS, 4]]) {
   test(`${key}: death unloads original units without a kill or bounty for passengers`, () => {
     const h = arena();
     h.step();
-    const e = spawn(h, key), p = spawn(h, DOG, { bounty: { coins: 3 } });
+    const e = spawn(h, key),
+      p = spawn(h, DOG, { bounty: { coins: 3 } });
     h.step();
     const camelLegs = key === CAMEL ? remainingLegs(e.route) : null;
     h.b.kill(e);
@@ -116,7 +133,8 @@ for (const [key, cap] of [[CAMEL, 5], [BUS, 4]]) {
   test(`${key}: leaking carrier unloads passengers; each leaks once and battle clears`, () => {
     const h = arena({ autoFinish: true });
     const route = { motion: 'WALK', start: [9, 7], end: [9, 2], checkpoints: [] };
-    const e = spawn(h, key, { route }), p = spawn(h, DOG, { route });
+    const e = spawn(h, key, { route }),
+      p = spawn(h, DOG, { route });
     h.step();
     h.b.leak(e);
     assert.ok(p.alive && !p.hidden);
@@ -128,7 +146,8 @@ for (const [key, cap] of [[CAMEL, 5], [BUS, 4]]) {
   test(`${key}: natural exit releases passengers at the goal without hidden survivors`, () => {
     const h = arena({ autoFinish: true });
     const route = { motion: 'WALK', start: [9, 7], end: [9, 2], checkpoints: [] };
-    const e = spawn(h, key, { route }), p = spawn(h, DOG, { route });
+    const e = spawn(h, key, { route }),
+      p = spawn(h, DOG, { route });
     h.step();
     assert.equal(p.mem.carrier, e);
     h.runToEnd(100);
@@ -149,11 +168,19 @@ for (const [key, cap] of [[CAMEL, 5], [BUS, 4]]) {
   });
 }
 
-test('越长尘 unloads at the tile centre and keeps the passenger\'s own remaining route', () => {
+test("越长尘 unloads at the tile centre and keeps the passenger's own remaining route", () => {
   const h = arena();
   h.step();
   const e = spawn(h, BUS);
-  const own = { motion: 'WALK', start: [9, 7.2], end: [12, 2], steps: [{ t: 'wait', s: 100 }, { t: 'move', p: [12, 2] }] };
+  const own = {
+    motion: 'WALK',
+    start: [9, 7.2],
+    end: [12, 2],
+    steps: [
+      { t: 'wait', s: 100 },
+      { t: 'move', p: [12, 2] },
+    ],
+  };
   const p = spawn(h, DOG, { pos: [9, 7.2], route: own });
   h.step();
   assert.equal(p.mem.carrier, e);

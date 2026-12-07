@@ -42,13 +42,27 @@ export async function fetchBuild(fetchFn, o = {}) {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   let timer = null;
   const tooSlow = new Promise((_, reject) => {
-    timer = setT(() => { try { ctrl?.abort(); } catch { /* ignore */ } reject(new Error('timeout')); }, timeoutMs);
+    timer = setT(() => {
+      try {
+        ctrl?.abort();
+      } catch {
+        /* ignore */
+      }
+      reject(new Error('timeout'));
+    }, timeoutMs);
   });
   try {
-    const res = await Promise.race([fetchFn('/healthz', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }), tooSlow]);
+    const res = await Promise.race([
+      fetchFn('/healthz', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }),
+      tooSlow,
+    ]);
     if (!res || !res.ok) return null;
     const body = await res.json();
-    try { if (body && typeof body === 'object') o.onHealth?.(body); } catch { /* the listener's own trouble */ }
+    try {
+      if (body && typeof body === 'object') o.onHealth?.(body);
+    } catch {
+      /* the listener's own trouble */
+    }
     return body && typeof body.build === 'string' && body.build ? body.build : null;
   } catch {
     return null;
@@ -66,7 +80,7 @@ export async function fetchBuild(fetchFn, o = {}) {
 export async function checkBuildOnce(o = {}) {
   const fetchFn = o.fetchFn || ((url, init) => globalThis.fetch(url, init));
   const build = await fetchBuild(fetchFn, o);
-  if (!build) return { status: 'unknown', build: null };            // unreachable / not reported: never a reload
+  if (!build) return { status: 'unknown', build: null }; // unreachable / not reported: never a reload
   if (!o.known) return { status: 'first', build };
   return { status: o.known === build ? 'current' : 'new', build };
 }
@@ -86,45 +100,91 @@ export function startBuildGuard(o = {}) {
   const setIv = o.setInterval || ((fn, ms) => globalThis.setInterval(fn, ms));
   const clearIv = o.clearInterval || ((h) => globalThis.clearInterval(h));
   const intervalMs = Number.isFinite(o.intervalMs) && o.intervalMs > 0 ? o.intervalMs : BUILD_CHECK_MS;
-  let known = null;      // the build this page runs — memory only (one page == one set of loaded modules)
-  let candidate = null;  // the last new build seen; needs BUILD_CONFIRMATIONS checks in a row to be acted on
-  let seen = 0;          // consecutive checks that reported `candidate`
-  let stale = false;     // a new build is confirmed → reload as soon as no match is on screen
+  let known = null; // the build this page runs — memory only (one page == one set of loaded modules)
+  let candidate = null; // the last new build seen; needs BUILD_CONFIRMATIONS checks in a row to be acted on
+  let seen = 0; // consecutive checks that reported `candidate`
+  let stale = false; // a new build is confirmed → reload as soon as no match is on screen
   let pending = false;
   let timer = null;
   let stopped = false;
 
-  const stopTimer = () => { if (timer != null) { clearIv(timer); timer = null; } };
-  const reloadNow = () => { stopped = true; stopTimer(); reload(); };
+  const stopTimer = () => {
+    if (timer != null) {
+      clearIv(timer);
+      timer = null;
+    }
+  };
+  const reloadNow = () => {
+    stopped = true;
+    stopTimer();
+    reload();
+  };
 
   const check = async () => {
     if (stopped) return { status: 'stopped', build: null };
     if (pending) return { status: 'pending', build: null };
     pending = true;
     let r;
-    try { r = await checkBuildOnce({ fetchFn, known, timeoutMs: o.timeoutMs, setTimeout: o.setTimeout, clearTimeout: o.clearTimeout, onHealth: o.onHealth }); }
-    finally { pending = false; }
+    try {
+      r = await checkBuildOnce({
+        fetchFn,
+        known,
+        timeoutMs: o.timeoutMs,
+        setTimeout: o.setTimeout,
+        clearTimeout: o.clearTimeout,
+        onHealth: o.onHealth,
+      });
+    } finally {
+      pending = false;
+    }
     if (stopped) return { status: 'stopped', build: null };
-    if (r.status === 'unknown') { candidate = null; seen = 0; return r; }   // review: a failed check never reloads
-    if (r.status === 'first') { known = r.build; return r; }
-    if (r.status === 'current') { candidate = null; seen = 0; return r; }
+    if (r.status === 'unknown') {
+      candidate = null;
+      seen = 0;
+      return r;
+    } // review: a failed check never reloads
+    if (r.status === 'first') {
+      known = r.build;
+      return r;
+    }
+    if (r.status === 'current') {
+      candidate = null;
+      seen = 0;
+      return r;
+    }
     // a different build: only BUILD_CONFIRMATIONS checks in a row with the SAME tag count (a deploy that is still
     // copying files exposes a tag that keeps moving, and must not ping-pong the page)
-    if (candidate !== r.build) { candidate = r.build; seen = 1; } else { seen++; }
+    if (candidate !== r.build) {
+      candidate = r.build;
+      seen = 1;
+    } else {
+      seen++;
+    }
     if (seen < BUILD_CONFIRMATIONS) return { status: 'new', build: r.build };
     const first = !stale;
     stale = true;
     const waiting = inMatch();
-    if (first) { try { o.onStale?.({ build: r.build, known, waiting }); } catch { /* ignore */ } }
+    if (first) {
+      try {
+        o.onStale?.({ build: r.build, known, waiting });
+      } catch {
+        /* ignore */
+      }
+    }
     if (!waiting) reloadNow();
     return { status: 'stale', build: r.build, known };
   };
 
-  const tick = () => { check().catch(() => {}); };
+  const tick = () => {
+    check().catch(() => {});
+  };
   check().catch(() => {});
   timer = setIv(tick, intervalMs);
   return {
-    stop: () => { stopped = true; stopTimer(); },
+    stop: () => {
+      stopped = true;
+      stopTimer();
+    },
     check,
     stale: () => stale,
     known: () => known,

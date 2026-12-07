@@ -31,19 +31,35 @@ function actor(charId, skillIndex) {
   a.setSkillIndex(skillIndex);
   a.log = [];
   const st = a.spine.state;
-  const set = st.setAnimation, add = st.addAnimation;
-  st.setAnimation = (i, name, loop) => { a.log.push(['set', name, !!loop]); return set(i, name, loop); };
-  st.addAnimation = (i, name, loop) => { a.log.push(['queue', name, !!loop]); return add(i, name, loop); };
+  const set = st.setAnimation,
+    add = st.addAnimation;
+  st.setAnimation = (i, name, loop) => {
+    a.log.push(['set', name, !!loop]);
+    return set(i, name, loop);
+  };
+  st.addAnimation = (i, name, loop) => {
+    a.log.push(['queue', name, !!loop]);
+    return add(i, name, loop);
+  };
   return a;
 }
-const run = (a, s, dt = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += dt) a.update(dt); };
+const run = (a, s, dt = 1 / 60) => {
+  for (let t = 0; t < s - 1e-9; t += dt) a.update(dt);
+};
 const names = (a) => a.log.map(([, n]) => n);
 
 test('折桠 S2: begin, then Skill_2_Idle — the jump attack only on attacks, back to the idle after them, End only when the skill ends', () => {
   const a = actor('char_4207_branch', 1);
   assert.deepEqual([a.roles.skill.loop, a.roles.skill.idle], ['Skill_2_Loop', 'Skill_2_Idle'], 'the manifest roles');
   a.setSkill(true);
-  assert.deepEqual(a.log, [['set', 'Skill_2_Begin', false], ['queue', 'Skill_2_Idle', true]], 'no Skill_2_Loop queued after the begin clip');
+  assert.deepEqual(
+    a.log,
+    [
+      ['set', 'Skill_2_Begin', false],
+      ['queue', 'Skill_2_Idle', true],
+    ],
+    'no Skill_2_Loop queued after the begin clip',
+  );
   run(a, 3);
   assert.equal(a.mode, 'base');
   assert.ok(!names(a).includes('Skill_2_Loop'), 'no attack: no jump attack');
@@ -51,7 +67,8 @@ test('折桠 S2: begin, then Skill_2_Idle — the jump attack only on attacks, b
   a.log.length = 0;
   a.attack(1.5);
   assert.equal(a.current, 'Skill_2_Loop', 'the attack plays the skill loop');
-  run(a, 1.5); a.attack(1.5);
+  run(a, 1.5);
+  a.attack(1.5);
   run(a, 1.5 * 1.4 + 0.1);
   assert.equal(a.mode, 'base');
   assert.equal(a.current, 'Skill_2_Idle', 'the enemy is gone: back to the skill idle');
@@ -65,7 +82,10 @@ test('折桠 S2: begin, then Skill_2_Idle — the jump attack only on attacks, b
 test('the other skills with an own idle clip follow the same rule (史尔特尔 S3 begin → Skill_3_Idle); 耀骑士临光 S3 (no begin) already idled', () => {
   const s = actor('char_350_surtr', 2);
   s.setSkill(true);
-  assert.deepEqual(s.log, [['set', 'Skill_3_Begin', false], ['queue', 'Skill_3_Idle', true]]);
+  assert.deepEqual(s.log, [
+    ['set', 'Skill_3_Begin', false],
+    ['queue', 'Skill_3_Idle', true],
+  ]);
   s.attack(1.25);
   assert.equal(s.current, 'Skill_3_Loop');
   const n = actor('char_1014_nearl2', 2);
@@ -80,16 +100,30 @@ test('the other skills with an own idle clip follow the same rule (史尔特尔 
 test('a loop that is the skill idle (蕾缪安 S3) is unchanged; 宴 S1 holds its loop through an attack (DESIGN §34.4)', () => {
   const l = actor('char_4193_lemuen', 2);
   l.setSkill(true);
-  assert.deepEqual(l.log, [['set', 'Skill_3_Begin', false], ['queue', 'Skill_3_Idle', true]]);
+  assert.deepEqual(l.log, [
+    ['set', 'Skill_3_Begin', false],
+    ['queue', 'Skill_3_Idle', true],
+  ]);
   // 宴's S1 分神 (index 0: Skill_Start / Loop / End, no idle — her sit-down rest); her S2 plays no skill clip since
   // 0.2.0 (tools/assets/spine.mjs PREFAB_SPINE_ROLES, DESIGN §25.22.9)
   const u2 = actor('char_337_utage', 1);
   u2.setSkill(true);
-  assert.deepEqual(u2.log.filter((x) => /^Skill/.test(x[1])), [], '宴 S2: no skill clip');
+  assert.deepEqual(
+    u2.log.filter((x) => /^Skill/.test(x[1])),
+    [],
+    '宴 S2: no skill clip',
+  );
   const u = actor('char_337_utage', 0);
   assert.equal(u.roles.skill.idle, null);
   u.setSkill(true);
-  assert.deepEqual(u.log, [['set', 'Skill_Start', false], ['queue', 'Skill_Loop', true]], 'begin → loop, as before');
+  assert.deepEqual(
+    u.log,
+    [
+      ['set', 'Skill_Start', false],
+      ['queue', 'Skill_Loop', true],
+    ],
+    'begin → loop, as before',
+  );
   u.log.length = 0;
   u.attack(1.2);
   run(u, 1.2 * 1.4 + 0.1);

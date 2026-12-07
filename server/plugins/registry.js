@@ -52,13 +52,33 @@ import { readFxAssets, readFxManifest as readPluginManifest } from './fxAssets.j
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { APP_VERSION, PLUGIN_API } from '../../shared/constants.js';
-import { PACK_TYPES, PACK_MANIFEST, PACKS_URL, normalizeManifest, packIndexEntry, buildPackIndex } from '../../shared/packs.js';
+import {
+  PACK_TYPES,
+  PACK_MANIFEST,
+  PACKS_URL,
+  normalizeManifest,
+  packIndexEntry,
+  buildPackIndex,
+} from '../../shared/packs.js';
 import { SOURCE_LANG, isLangCode, countStrings } from '../../shared/i18nPacks.js';
 import {
-  PLUGIN_MANIFEST, PLUGIN_LIMITS, appVersionMatches, buildPluginIndex, checkJsonLimits, checkPluginFiles, classStatus, declaredPaths,
+  PLUGIN_MANIFEST,
+  PLUGIN_LIMITS,
+  appVersionMatches,
+  buildPluginIndex,
+  checkJsonLimits,
+  checkPluginFiles,
+  classStatus,
+  declaredPaths,
 } from '../../shared/plugins/manifest.js';
 import {
-  FILE_URL_DIGITS, LOCK_FILE, attachSpineMeta, modelHashOf, readPluginLock, visualHashOf, writesHashOf,
+  FILE_URL_DIGITS,
+  LOCK_FILE,
+  attachSpineMeta,
+  modelHashOf,
+  readPluginLock,
+  visualHashOf,
+  writesHashOf,
 } from '../../shared/plugins/visual.js';
 import { canonicalJson } from '../../shared/plugins/identity.js';
 import { readThemeDeclaration } from '../../shared/plugins/theme.js';
@@ -118,8 +138,23 @@ const noop = () => {};
  *   and the SHA-256 of the original bytes (the `assets` of a `vs`); null without the file
  */
 
-const isFile = (abs) => { try { return fs.statSync(abs).isFile(); } catch { return false; } };
-const readDirSorted = (dir) => { try { return fs.readdirSync(dir).filter((n) => !n.startsWith('.')).sort(); } catch { return []; } };
+const isFile = (abs) => {
+  try {
+    return fs.statSync(abs).isFile();
+  } catch {
+    return false;
+  }
+};
+const readDirSorted = (dir) => {
+  try {
+    return fs
+      .readdirSync(dir)
+      .filter((n) => !n.startsWith('.'))
+      .sort();
+  } catch {
+    return [];
+  }
+};
 
 /**
  * How far a walk of one plugin folder goes (listPluginFiles, the folders' signature): at most this many folders, this
@@ -137,14 +172,29 @@ export const WALK_LIMITS = Object.freeze({ dirs: 2000, depth: 12, entries: 50000
  */
 function readEntries(dir, budget) {
   let handle;
-  try { handle = fs.opendirSync(dir); } catch { return null; }
+  try {
+    handle = fs.opendirSync(dir);
+  } catch {
+    return null;
+  }
   const out = [];
   try {
     for (let d = handle.readSync(); d; d = handle.readSync()) {
-      if (budget.left-- <= 0) { budget.over = true; break; }
+      if (budget.left-- <= 0) {
+        budget.over = true;
+        break;
+      }
       out.push(d);
     }
-  } catch { /* what could be read */ } finally { try { handle.closeSync(); } catch { /* closed */ } }
+  } catch {
+    /* what could be read */
+  } finally {
+    try {
+      handle.closeSync();
+    } catch {
+      /* closed */
+    }
+  }
   return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
@@ -159,7 +209,9 @@ function readJson(abs) {
     if (st.size > MAX_JSON_BYTES) return { error: `larger than ${MAX_JSON_BYTES >> 20} MB`, code: 'PLUGIN_JSON' };
     return { json: JSON.parse(fs.readFileSync(abs, 'utf8')) };
   } catch (e) {
-    return e instanceof SyntaxError ? { error: `not valid JSON (${e.message})`, code: 'PLUGIN_JSON' } : { error: String(e?.code || e?.message || e), code: 'PLUGIN_UNREADABLE' };
+    return e instanceof SyntaxError
+      ? { error: `not valid JSON (${e.message})`, code: 'PLUGIN_JSON' }
+      : { error: String(e?.code || e?.message || e), code: 'PLUGIN_UNREADABLE' };
   }
 }
 
@@ -173,7 +225,8 @@ function readJson(abs) {
 export const statIdentity = (st) => ({ size: st.size, mtimeMs: st.mtimeMs, ino: st.ino, ctimeMs: st.ctimeMs });
 
 /** Whether two stat identities are the same file as it was. @param {StatIdentity} a @param {StatIdentity} b */
-export const sameIdentity = (a, b) => !!a && !!b && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ino === b.ino && a.ctimeMs === b.ctimeMs;
+export const sameIdentity = (a, b) =>
+  !!a && !!b && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ino === b.ino && a.ctimeMs === b.ctimeMs;
 
 /**
  * The SHA-256 of a file (hex), from `cache` while it keeps the stat identity it was hashed with; null when it cannot be
@@ -184,7 +237,11 @@ export const sameIdentity = (a, b) => !!a && !!b && a.size === b.size && a.mtime
  */
 export function hashFile(abs, cache) {
   let st;
-  try { st = fs.statSync(abs); } catch { return null; }
+  try {
+    st = fs.statSync(abs);
+  } catch {
+    return null;
+  }
   if (!st.isFile()) return null;
   const id = statIdentity(st);
   const hit = cache.get(abs);
@@ -193,7 +250,9 @@ export function hashFile(abs, cache) {
     const rec = { ...id, sha256: createHash('sha256').update(fs.readFileSync(abs)).digest('hex') };
     cache.set(abs, rec);
     return rec;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** The art manifest data/assets.json of `dataDir` (VanillaAssets), from `cache` while its stat identity stays. */
@@ -201,9 +260,17 @@ export function readVanillaAssets(dataDir, cache = new Map()) {
   const abs = path.join(dataDir, 'assets.json');
   const local = path.join(dataDir, 'local-assets.json');
   let localStamp = '';
-  try { localStamp = JSON.stringify(statIdentity(fs.statSync(local))); } catch { /* optional */ }
+  try {
+    localStamp = JSON.stringify(statIdentity(fs.statSync(local)));
+  } catch {
+    /* optional */
+  }
   let st;
-  try { st = fs.statSync(abs); } catch { return { manifest: null, sha256: null }; }
+  try {
+    st = fs.statSync(abs);
+  } catch {
+    return { manifest: null, sha256: null };
+  }
   const hit = cache.get(abs);
   if (hit && hit.localStamp === localStamp && sameIdentity(hit, statIdentity(st))) return hit.value;
   let value = { manifest: null, baseManifest: null, sha256: null };
@@ -212,8 +279,14 @@ export function readVanillaAssets(dataDir, cache = new Map()) {
     const baseManifest = JSON.parse(buf.toString('utf8'));
     value = { manifest: baseManifest, baseManifest, sha256: createHash('sha256').update(buf).digest('hex') };
     // Validate references against the same installation art the browser sees. Preserve the existing identity hash.
-    try { value.manifest = mergeLocalChars(value.manifest, JSON.parse(fs.readFileSync(local, 'utf8'))); } catch { /* optional */ }
-  } catch { /* unreadable: no references can be checked, no vs */ }
+    try {
+      value.manifest = mergeLocalChars(value.manifest, JSON.parse(fs.readFileSync(local, 'utf8')));
+    } catch {
+      /* optional */
+    }
+  } catch {
+    /* unreadable: no references can be checked, no vs */
+  }
   cache.set(abs, { ...statIdentity(st), localStamp, value });
   return value;
 }
@@ -224,10 +297,13 @@ export function inside(dir, abs) {
     const d = fs.realpathSync(dir);
     const f = fs.realpathSync(abs);
     return f.startsWith(d + path.sep);
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
-const fileUrl = (id, rel) => `${PACKS_URL}${encodeURIComponent(id)}/${rel.split('/').map(encodeURIComponent).join('/')}`;
+const fileUrl = (id, rel) =>
+  `${PACKS_URL}${encodeURIComponent(id)}/${rel.split('/').map(encodeURIComponent).join('/')}`;
 
 /**
  * Every file of a plugin folder, `rel` relative to it: dot files and folders left out (never served), a symbolic link
@@ -238,7 +314,10 @@ const fileUrl = (id, rel) => `${PACKS_URL}${encodeURIComponent(id)}/${rel.split(
  * @param {{ maxDirs?: number, maxDepth?: number, maxEntries?: number }} [limits] tests
  * @returns {{ rel: string, bytes: number, link?: boolean }[] & { truncated?: 'dirs' | 'depth' | 'entries' }}
  */
-export function listPluginFiles(dir, { maxDirs = WALK_LIMITS.dirs, maxDepth = WALK_LIMITS.depth, maxEntries = WALK_LIMITS.entries } = {}) {
+export function listPluginFiles(
+  dir,
+  { maxDirs = WALK_LIMITS.dirs, maxDepth = WALK_LIMITS.depth, maxEntries = WALK_LIMITS.entries } = {},
+) {
   /** @type {{ rel: string, bytes: number, link?: boolean }[] & { truncated?: 'dirs' | 'depth' | 'entries' }} */
   const out = [];
   const budget = { left: maxEntries, over: false };
@@ -254,16 +333,29 @@ export function listPluginFiles(dir, { maxDirs = WALK_LIMITS.dirs, maxDepth = WA
       if (d.name.startsWith('.')) continue;
       const childRel = rel ? `${rel}/${d.name}` : d.name;
       const child = path.join(abs, d.name);
-      if (d.isSymbolicLink()) { out.push({ rel: childRel, bytes: 0, link: true }); continue; }
+      if (d.isSymbolicLink()) {
+        out.push({ rel: childRel, bytes: 0, link: true });
+        continue;
+      }
       if (d.isDirectory()) {
-        if (depth >= maxDepth) { truncated = 'depth'; return; }
-        if (++dirs > maxDirs) { truncated = 'dirs'; return; }
+        if (depth >= maxDepth) {
+          truncated = 'depth';
+          return;
+        }
+        if (++dirs > maxDirs) {
+          truncated = 'dirs';
+          return;
+        }
         walk(child, childRel, depth + 1);
         continue;
       }
       if (!d.isFile()) continue;
       let bytes;
-      try { bytes = fs.statSync(child).size; } catch { continue; }
+      try {
+        bytes = fs.statSync(child).size;
+      } catch {
+        continue;
+      }
       out.push({ rel: childRel, bytes });
     }
   };
@@ -280,7 +372,12 @@ export function listPluginFiles(dir, { maxDirs = WALK_LIMITS.dirs, maxDepth = WA
 export function walkProblem(listed) {
   const t = listed?.truncated;
   if (!t) return null;
-  const where = t === 'dirs' ? `more than ${WALK_LIMITS.dirs} folders` : t === 'depth' ? `folders deeper than ${WALK_LIMITS.depth} levels` : `more than ${WALK_LIMITS.entries} entries in its folders`;
+  const where =
+    t === 'dirs'
+      ? `more than ${WALK_LIMITS.dirs} folders`
+      : t === 'depth'
+        ? `folders deeper than ${WALK_LIMITS.depth} levels`
+        : `more than ${WALK_LIMITS.entries} entries in its folders`;
   return { text: `${where} (the folder is not read further)`, where };
 }
 
@@ -303,33 +400,56 @@ function readVisual(dir, manifest, listed, { vanilla, hashCache }) {
   if (part?.inline) assets = part.inline;
   else if (part) {
     assetsFile = part.files[0];
-    if (part.files.length > 1) list.problem('PLUGIN_PART_SHAPE', '"assets" names more than one file (one overlay per plugin)', { at: ['assets'] });
+    if (part.files.length > 1)
+      list.problem('PLUGIN_PART_SHAPE', '"assets" names more than one file (one overlay per plugin)', {
+        at: ['assets'],
+      });
     const r = readJson(path.join(dir, ...assetsFile.split('/')));
     if (r.error) list.problem(r.code, `${assetsFile}: ${r.error}`, { file: assetsFile, detail: r.error });
-    else { const bad = checkJsonLimits(r.json); if (bad) list.problem('PLUGIN_JSON_LIMIT', `${assetsFile}: ${bad}`, { file: assetsFile }); else assets = r.json; }
+    else {
+      const bad = checkJsonLimits(r.json);
+      if (bad) list.problem('PLUGIN_JSON_LIMIT', `${assetsFile}: ${bad}`, { file: assetsFile });
+      else assets = r.json;
+    }
   }
   const fileSet = new Set(listed.filter((f) => !f.link).map((f) => f.rel));
   let lock = null;
   if (fileSet.has(LOCK_FILE)) {
     const r = readJson(path.join(dir, LOCK_FILE));
     const bad = r.error ? null : checkJsonLimits(r.json);
-    if (r.error) list.problem(r.code === 'PLUGIN_JSON' ? 'PLUGIN_LOCK' : r.code, `${LOCK_FILE}: ${r.error}`, { file: LOCK_FILE, detail: r.error });
+    if (r.error)
+      list.problem(r.code === 'PLUGIN_JSON' ? 'PLUGIN_LOCK' : r.code, `${LOCK_FILE}: ${r.error}`, {
+        file: LOCK_FILE,
+        detail: r.error,
+      });
     else if (bad) list.problem('PLUGIN_LOCK', `${LOCK_FILE}: ${bad}`, { file: LOCK_FILE });
-    else { const l = readPluginLock(r.json); list.take(l); lock = l.lock; }
+    else {
+      const l = readPluginLock(r.json);
+      list.take(l);
+      lock = l.lock;
+    }
   }
   let effects = null;
   if (assets.fx !== undefined) {
-    try { effects = readFxAssets(dir, assets.fx, [manifest.id, ...Object.keys(manifest.requires || {})], listed); }
-    catch (e) { list.problem('PLUGIN_PART_SHAPE', `fx: ${e.message}`, { at: ['assets', 'fx'], detail: e.message }); }
+    try {
+      effects = readFxAssets(dir, assets.fx, [manifest.id, ...Object.keys(manifest.requires || {})], listed);
+    } catch (e) {
+      list.problem('PLUGIN_PART_SHAPE', `fx: ${e.message}`, { at: ['assets', 'fx'], detail: e.message });
+    }
   }
   const { fx: _fx, ...plainAssets } = assets;
-  const ov = readInstalledAssetOverlay(plainAssets, { vanilla,
-    permissions: manifest.permissions, has: (rel) => fileSet.has(rel) });
+  const ov = readInstalledAssetOverlay(plainAssets, {
+    vanilla,
+    permissions: manifest.permissions,
+    has: (rel) => fileSet.has(rel),
+  });
   if (effects) ov.files.push(...effects.files);
   list.take(ov);
   if (problems.length) return out(null);
   // the files that shape the overlay (shared/plugins/visual.js: the `files` of its part of a vs)
-  const shaping = [...new Set([PLUGIN_MANIFEST, ...(lock ? [LOCK_FILE] : []), ...(assetsFile ? [assetsFile] : []), ...ov.files])];
+  const shaping = [
+    ...new Set([PLUGIN_MANIFEST, ...(lock ? [LOCK_FILE] : []), ...(assetsFile ? [assetsFile] : []), ...ov.files]),
+  ];
   /** @type {Record<string, StatIdentity & { sha256: string }>} */
   const hashed = {};
   for (const rel of shaping) {
@@ -352,8 +472,23 @@ function readVisual(dir, manifest, listed, { vanilla, hashCache }) {
     // the native realpath — the very function a request compares with (server/http/static.js fsp.realpath): the JS one
     // keeps the typed spelling of the path (macOS / Windows file systems ignore case), the native one the disk's
     let real;
-    try { real = fs.realpathSync.native(abs); } catch { list.problem('PLUGIN_FILE_OUTSIDE', `${rel}: cannot be read inside the plugin folder`, { file: rel }); continue; }
-    served.set(rel, { abs, real, sha256: h.sha256, bytes: h.size, size: h.size, mtimeMs: h.mtimeMs, ino: h.ino, ctimeMs: h.ctimeMs, urlHashes: new Set([h.sha256.slice(0, FILE_URL_DIGITS)]) });
+    try {
+      real = fs.realpathSync.native(abs);
+    } catch {
+      list.problem('PLUGIN_FILE_OUTSIDE', `${rel}: cannot be read inside the plugin folder`, { file: rel });
+      continue;
+    }
+    served.set(rel, {
+      abs,
+      real,
+      sha256: h.sha256,
+      bytes: h.size,
+      size: h.size,
+      mtimeMs: h.mtimeMs,
+      ino: h.ino,
+      ctimeMs: h.ctimeMs,
+      urlHashes: new Set([h.sha256.slice(0, FILE_URL_DIGITS)]),
+    });
   }
   if (problems.length) return out(null);
   for (const model of ov.models) {
@@ -363,20 +498,30 @@ function readVisual(dir, manifest, listed, { vanilla, hashCache }) {
   // its part of a vs (shared/plugins/visual.js): the files that shape the overlay and the hash of its ops — the ops a
   // set's document serves (server/plugins/visualSet.js), which a browser hashes again before it lays them
   const composition = {
-    id: manifest.id, version: manifest.version, files: Object.fromEntries(shaping.sort().map((rel) => {
-      // Manifest notices and personal theme values never shape the room's art. Always canonicalize the
-      // manifest, even without either field. Keep raw hashes above for files and lock/Spine verification.
-      if (rel === PLUGIN_MANIFEST) return [rel, nodeSha256(Buffer.from(manifestTextWithoutNotices(readJson(path.join(dir, rel)).json)))];
-      // [ASSUMED] Only checked Spine metadata from a lock shapes art. Its files table duplicates the actual
-      // shaping hashes and includes notice/theme-sensitive manifest bytes, sizes and unrelated theme files.
-      if (rel === LOCK_FILE) return [rel, nodeSha256(Buffer.from(canonicalJson({ spine: lock.spine })))];
-      return [rel, hashed[rel].sha256];
-    })),
+    id: manifest.id,
+    version: manifest.version,
+    files: Object.fromEntries(
+      shaping.sort().map((rel) => {
+        // Manifest notices and personal theme values never shape the room's art. Always canonicalize the
+        // manifest, even without either field. Keep raw hashes above for files and lock/Spine verification.
+        if (rel === PLUGIN_MANIFEST)
+          return [rel, nodeSha256(Buffer.from(manifestTextWithoutNotices(readJson(path.join(dir, rel)).json)))];
+        // [ASSUMED] Only checked Spine metadata from a lock shapes art. Its files table duplicates the actual
+        // shaping hashes and includes notice/theme-sensitive manifest bytes, sizes and unrelated theme files.
+        if (rel === LOCK_FILE) return [rel, nodeSha256(Buffer.from(canonicalJson({ spine: lock.spine })))];
+        return [rel, hashed[rel].sha256];
+      }),
+    ),
     writes: writesHashOf(meta.ops),
   };
   const bytes = [...served.values()].reduce((n, f) => n + f.bytes, 0);
   return out({
-    ops: meta.ops, served, composition, bytes, dir, copyBytes: ov.copyBytes,
+    ops: meta.ops,
+    served,
+    composition,
+    bytes,
+    dir,
+    copyBytes: ov.copyBytes,
     vs: vanilla.sha256 ? visualHashOf({ assets: vanilla.sha256, overlays: [composition] }) : null,
     hash: createHash('sha256').update(canonicalJson(composition)).digest('hex').slice(0, 16),
   });
@@ -421,9 +566,21 @@ function readUiFrame(dir, manifest, listed, { vanilla, hashCache }) {
     const h = hashed[rel];
     const abs = path.join(dir, ...rel.split('/'));
     let real;
-    try { real = fs.realpathSync.native(abs); } catch { problems.push(`${rel}: cannot be read inside the plugin folder`); continue; }
+    try {
+      real = fs.realpathSync.native(abs);
+    } catch {
+      problems.push(`${rel}: cannot be read inside the plugin folder`);
+      continue;
+    }
     served.set(rel, {
-      abs, real, sha256: h.sha256, bytes: h.size, size: h.size, mtimeMs: h.mtimeMs, ino: h.ino, ctimeMs: h.ctimeMs,
+      abs,
+      real,
+      sha256: h.sha256,
+      bytes: h.size,
+      size: h.size,
+      mtimeMs: h.mtimeMs,
+      ino: h.ino,
+      ctimeMs: h.ctimeMs,
       urlHashes: new Set([h.sha256.slice(0, FILE_URL_DIGITS)]),
     });
   }
@@ -431,16 +588,29 @@ function readUiFrame(dir, manifest, listed, { vanilla, hashCache }) {
   const slots = [...(manifest.slots || [])];
   const writes = createHash('sha256').update(canonicalJson({ entry, slots })).digest('hex');
   const composition = {
-    id: manifest.id, version: manifest.version,
-    files: Object.fromEntries(shaping.map((rel) => [rel, rel === PLUGIN_MANIFEST
-      ? nodeSha256(Buffer.from(manifestTextWithoutNotices(readJson(path.join(dir, rel)).json))) : hashed[rel].sha256])),
+    id: manifest.id,
+    version: manifest.version,
+    files: Object.fromEntries(
+      shaping.map((rel) => [
+        rel,
+        rel === PLUGIN_MANIFEST
+          ? nodeSha256(Buffer.from(manifestTextWithoutNotices(readJson(path.join(dir, rel)).json)))
+          : hashed[rel].sha256,
+      ]),
+    ),
     writes,
   };
   const bytes = [...served.values()].reduce((n, f) => n + f.bytes, 0);
   const frameFiles = Object.fromEntries([...served.keys()].sort().map((rel) => [rel, served.get(rel).sha256]));
   return {
     ui: {
-      served, composition, bytes, dir, entry, slots, frameFiles,
+      served,
+      composition,
+      bytes,
+      dir,
+      entry,
+      slots,
+      frameFiles,
       vs: vanilla.sha256 ? visualHashOf({ assets: vanilla.sha256, overlays: [composition] }) : null,
       hash: createHash('sha256').update(canonicalJson(composition)).digest('hex').slice(0, 16),
     },
@@ -462,25 +632,38 @@ export function readOffers(manifest, content) {
   const list = issueList();
   const rels = manifest.parts?.offers?.files || [];
   if (!rels.length) return { offers: null, problems: [], warnings: [], issues: [] };
-  if (rels.length > PLUGIN_OFFERS_PER_PLUGIN) list.problem('PLUGIN_OFFER_SHAPE', `more than ${PLUGIN_OFFERS_PER_PLUGIN} offers files`, { at: ['offers'] });
+  if (rels.length > PLUGIN_OFFERS_PER_PLUGIN)
+    list.problem('PLUGIN_OFFER_SHAPE', `more than ${PLUGIN_OFFERS_PER_PLUGIN} offers files`, { at: ['offers'] });
   /** @type {object[]} */
   const offers = [];
   for (const rel of rels.slice(0, PLUGIN_OFFERS_PER_PLUGIN)) {
     const read = readOfferFile(content.documents[rel], { pluginId: manifest.id, rel });
-    for (const p of read.problems) list.problem(p.code, `${rel} ${p.path}: ${p.message}`, { file: rel, where: p.path, detail: p.message });
-    for (const w of read.warnings) list.warning(w.code, `${rel} ${w.path}: ${w.message}`, { file: rel, where: w.path, detail: w.message });
+    for (const p of read.problems)
+      list.problem(p.code, `${rel} ${p.path}: ${p.message}`, { file: rel, where: p.path, detail: p.message });
+    for (const w of read.warnings)
+      list.warning(w.code, `${rel} ${w.path}: ${w.message}`, { file: rel, where: w.path, detail: w.message });
     if (read.offer) {
       const pool = readOfferCards(content.documents[read.offer.options.source], read.offer);
-      for (const p of pool.problems) list.problem(p.code, `${rel}: ${p.message}`, { file: rel, where: p.path, detail: p.message });
+      for (const p of pool.problems)
+        list.problem(p.code, `${rel}: ${p.message}`, { file: rel, where: p.path, detail: p.message });
       offers.push({ ...read.offer, cards: pool.cards });
     }
   }
   const ids = offers.map((o) => o.id);
-  if (new Set(ids).size !== ids.length) list.problem('PLUGIN_OFFER_SHAPE', '"id" is the same in two offers files of this plugin (a window is named once)', { at: ['offers'] });
-  if (!list.problems.length) for (const p of offerReferenceProblems(offers, manifest, content.documents)) {
-    list.problem(p.code, p.message, { where: p.path, detail: p.message });
-  }
-  return { offers: list.problems.length ? null : offers, problems: list.problems, warnings: list.warnings, issues: list.issues };
+  if (new Set(ids).size !== ids.length)
+    list.problem('PLUGIN_OFFER_SHAPE', '"id" is the same in two offers files of this plugin (a window is named once)', {
+      at: ['offers'],
+    });
+  if (!list.problems.length)
+    for (const p of offerReferenceProblems(offers, manifest, content.documents)) {
+      list.problem(p.code, p.message, { where: p.path, detail: p.message });
+    }
+  return {
+    offers: list.problems.length ? null : offers,
+    problems: list.problems,
+    warnings: list.warnings,
+    issues: list.issues,
+  };
 }
 
 /**
@@ -496,7 +679,17 @@ export function readOffers(manifest, content) {
  * @returns {{ plugin: Plugin | null, problems: string[], warnings: string[], issues: PluginIssue[] }}
  *   issues: the problems and warnings with their codes (shared/plugins/errors.js)
  */
-export function readPluginFolder(dir, { app = APP_VERSION, api = PLUGIN_API, where, vanilla = { manifest: null, sha256: null }, hashCache = new Map(), dataDir = DATA_DIR } = {}) {
+export function readPluginFolder(
+  dir,
+  {
+    app = APP_VERSION,
+    api = PLUGIN_API,
+    where,
+    vanilla = { manifest: null, sha256: null },
+    hashCache = new Map(),
+    dataDir = DATA_DIR,
+  } = {},
+) {
   const id = path.basename(dir);
   const at = where ?? `plugins/${id}/`;
   const list = issueList();
@@ -504,12 +697,17 @@ export function readPluginFolder(dir, { app = APP_VERSION, api = PLUGIN_API, whe
   const out = (plugin) => ({ plugin, problems, warnings, issues });
   const man = path.join(dir, PLUGIN_MANIFEST);
   if (!isFile(man)) {
-    const hint = isFile(path.join(dir, PACK_MANIFEST)) ? ` (${PACK_MANIFEST} is the manifest 1 of a pack folder in packs/; a plugin has ${PLUGIN_MANIFEST}, "manifest": 2)` : '';
+    const hint = isFile(path.join(dir, PACK_MANIFEST))
+      ? ` (${PACK_MANIFEST} is the manifest 1 of a pack folder in packs/; a plugin has ${PLUGIN_MANIFEST}, "manifest": 2)`
+      : '';
     list.problem('PLUGIN_NO_MANIFEST', `no ${PLUGIN_MANIFEST}${hint}`, { file: PLUGIN_MANIFEST });
     return out(null);
   }
   const r = readJson(man);
-  if (r.error) { list.problem(r.code, `${PLUGIN_MANIFEST}: ${r.error}`, { file: PLUGIN_MANIFEST, detail: r.error }); return out(null); }
+  if (r.error) {
+    list.problem(r.code, `${PLUGIN_MANIFEST}: ${r.error}`, { file: PLUGIN_MANIFEST, detail: r.error });
+    return out(null);
+  }
   const read0 = readPluginManifest(r.json, { id, app, api });
   list.take(read0);
   const { manifest, draft } = read0;
@@ -523,12 +721,17 @@ export function readPluginFolder(dir, { app = APP_VERSION, api = PLUGIN_API, whe
   if (walked) list.problem('PLUGIN_FILE_SIZE', walked.text, { where: walked.where });
   for (const d of declaredPaths(read)) {
     const abs = path.join(dir, ...d.rel.split('/'));
-    if (isFile(abs) && !inside(dir, abs)) list.problem('PLUGIN_FILE_OUTSIDE', `"${d.at}": ${d.rel} leads out of the plugin folder`, { at: d.at.split('.'), file: d.rel });
+    if (isFile(abs) && !inside(dir, abs))
+      list.problem('PLUGIN_FILE_OUTSIDE', `"${d.at}": ${d.rel} leads out of the plugin folder`, {
+        at: d.at.split('.'),
+        file: d.rel,
+      });
   }
   if (!manifest || problems.length) return out(null);
   const themeFile = manifest.parts.theme;
   if (themeFile && !themeFile.inline) {
-    if (themeFile.files.length !== 1) list.problem('PLUGIN_PART_SHAPE', '"theme" names more than one file (one theme per plugin)', { at: ['theme'] });
+    if (themeFile.files.length !== 1)
+      list.problem('PLUGIN_PART_SHAPE', '"theme" names more than one file (one theme per plugin)', { at: ['theme'] });
     else {
       const rel = themeFile.files[0];
       const loaded = readJson(path.join(dir, ...rel.split('/')));
@@ -548,13 +751,30 @@ export function readPluginFolder(dir, { app = APP_VERSION, api = PLUGIN_API, whe
   const status = classStatus(manifest.class);
   /** @type {Record<string, PackFile>} */
   const served = {};
-  if (manifest.class === 'lang') for (const [role, rel] of Object.entries(manifest.files)) served[role] = { rel, abs: path.join(dir, ...rel.split('/')), url: fileUrl(id, rel) };
+  if (manifest.class === 'lang')
+    for (const [role, rel] of Object.entries(manifest.files))
+      served[role] = { rel, abs: path.join(dir, ...rel.split('/')), url: fileUrl(id, rel) };
   /** @type {Plugin} */
   const plugin = {
-    id, type: manifest.type, class: manifest.class, status, source: 'plugins', layout: 'folder', where: at,
-    supported: status === 'loaded' && manifest.class === 'lang', manifest, files: served, bytes: check.bytes, count: check.count,
+    id,
+    type: manifest.type,
+    class: manifest.class,
+    status,
+    source: 'plugins',
+    layout: 'folder',
+    where: at,
+    supported: status === 'loaded' && manifest.class === 'lang',
+    manifest,
+    files: served,
+    bytes: check.bytes,
+    count: check.count,
   };
-  if ((manifest.class === 'cosmetic' || manifest.class === 'ui' || (['content','script','trusted'].includes(manifest.class) && manifest.parts.assets)) && status === 'loaded') {
+  if (
+    (manifest.class === 'cosmetic' ||
+      manifest.class === 'ui' ||
+      (['content', 'script', 'trusted'].includes(manifest.class) && manifest.parts.assets)) &&
+    status === 'loaded'
+  ) {
     const art = typeof vanilla === 'function' ? vanilla() : vanilla;
     if (manifest.class === 'ui') {
       const u = readUiFrame(dir, manifest, files, { vanilla: art, hashCache });
@@ -569,11 +789,12 @@ export function readPluginFolder(dir, { app = APP_VERSION, api = PLUGIN_API, whe
       plugin.visual = v.visual;
     }
   }
-  if (['content','script','trusted'].includes(manifest.class) && status === 'loaded') {
+  if (['content', 'script', 'trusted'].includes(manifest.class) && status === 'loaded') {
     const c = readContentData(dir, manifest);
     if (!c.content) {
       // (the data checks' codes — PLUGIN_PATCH_* / PLUGIN_RECORD_* / PLUGIN_DATA_* … — are in the catalogue; the line as before)
-      for (const p of c.problems) list.problem(p.code, `${p.code} ${p.path}: ${p.message}`, { where: p.path, detail: p.message });
+      for (const p of c.problems)
+        list.problem(p.code, `${p.code} ${p.path}: ${p.message}`, { where: p.path, detail: p.message });
       return out(null);
     }
     plugin.content = c.content;
@@ -587,18 +808,23 @@ export function readPluginFolder(dir, { app = APP_VERSION, api = PLUGIN_API, whe
       issues.splice(i, 1);
     }
     const stageIssues = pluginStageWarnings(plugin, dataDir);
-    list.take({ problems: [], warnings: stageIssues.map(i => i.text), issues: stageIssues });
+    list.take({ problems: [], warnings: stageIssues.map((i) => i.text), issues: stageIssues });
     if (isScriptClass(manifest.class)) {
-      plugin.script = readScripts(dir,manifest,files);
-      for (const p of plugin.script.problems) list.problem(p.code,p.message,{where:p.path,detail:p.message});
+      plugin.script = readScripts(dir, manifest, files);
+      for (const p of plugin.script.problems) list.problem(p.code, p.message, { where: p.path, detail: p.message });
       if (problems.length) return out(null);
       const gameplayFiles = { ...(c.content.gameplayFiles || c.content.files), ...plugin.script.files };
-      plugin.content = { ...c.content, files: {...c.content.files,...plugin.script.files},
-        ...(c.content.gameplayFiles ? { gameplayFiles } : {}), hash: nodeSha256(Buffer.from(JSON.stringify(gameplayFiles))) };
-      plugin.script.manifestSource = fs.readFileSync(man,'utf8');
+      plugin.content = {
+        ...c.content,
+        files: { ...c.content.files, ...plugin.script.files },
+        ...(c.content.gameplayFiles ? { gameplayFiles } : {}),
+        hash: nodeSha256(Buffer.from(JSON.stringify(gameplayFiles))),
+      };
+      plugin.script.manifestSource = fs.readFileSync(man, 'utf8');
       // Every snapshot byte must be from the pinned lock too, even if an author saves midway through the scan.
-      plugin.script.lockValid &&= Object.entries(plugin.content.files).every(([rel,hash]) => plugin.script.lockedFiles[rel]?.sha256 === hash)
-        && nodeSha256(Buffer.from(plugin.script.manifestSource)) === plugin.content.files['plugin.json'];
+      plugin.script.lockValid &&=
+        Object.entries(plugin.content.files).every(([rel, hash]) => plugin.script.lockedFiles[rel]?.sha256 === hash) &&
+        nodeSha256(Buffer.from(plugin.script.manifestSource)) === plugin.content.files['plugin.json'];
       plugin.status = 'disabled';
     }
     // PLUGIN API v2: the plugin's declared interaction windows (data only; a bad one keeps the plugin out)
@@ -610,7 +836,11 @@ export function readPluginFolder(dir, { app = APP_VERSION, api = PLUGIN_API, whe
   if (manifest.class === 'lang') {
     const ui = readJson(served.ui.abs);
     if (ui.error || !ui.json || typeof ui.json !== 'object' || Array.isArray(ui.json)) {
-      list.problem(ui.code || 'PLUGIN_LANG_FILES', `files.ui: ${ui.error || 'not a JSON object of msgid → translation'}`, { at: ['files', 'ui'], file: served.ui.rel, detail: ui.error || 'not a JSON object' });
+      list.problem(
+        ui.code || 'PLUGIN_LANG_FILES',
+        `files.ui: ${ui.error || 'not a JSON object of msgid → translation'}`,
+        { at: ['files', 'ui'], file: served.ui.rel, detail: ui.error || 'not a JSON object' },
+      );
       return out(null);
     }
     plugin.strings = countStrings(ui.json);
@@ -644,14 +874,21 @@ export function crossPluginFindings(found) {
   const skipped = [];
   /** @type {{ where: string, warning: string, issue: import('../../shared/plugins/errors.js').PluginIssue }[]} */
   const warnings = [];
-  const skip = (where, code, text, extra) => skipped.push({ where, problems: [text], issues: [makeIssue('problem', code, text, extra)] });
+  const skip = (where, code, text, extra) =>
+    skipped.push({ where, problems: [text], issues: [makeIssue('problem', code, text, extra)] });
   const ids = new Map();
   const langs = new Map();
   /** @type {Map<string, Plugin>} lang → the overlay that won */
   const overlaid = new Map();
   for (const p of found) {
     const idKey = String(p.id).toLowerCase();
-    if (ids.has(idKey)) { skip(p.where, 'PLUGIN_DUPLICATE', `the id "${p.id}" is taken by ${ids.get(idKey)}`, { id: p.id, where: `${p.id} (${ids.get(idKey)})` }); continue; }
+    if (ids.has(idKey)) {
+      skip(p.where, 'PLUGIN_DUPLICATE', `the id "${p.id}" is taken by ${ids.get(idKey)}`, {
+        id: p.id,
+        where: `${p.id} (${ids.get(idKey)})`,
+      });
+      continue;
+    }
     if (p.class === 'lang' && langs.has(p.manifest.lang)) {
       const base = langs.get(p.manifest.lang);
       const won = overlaid.get(p.manifest.lang);
@@ -660,9 +897,16 @@ export function crossPluginFindings(found) {
       else {
         const other = won || (base.source === 'plugins' ? base : null);
         if (p.source === 'plugins' && other) {
-          skip(p.where, 'PLUGIN_DUPLICATE', `the language ${p.manifest.lang} already has an overlay from ${other.id} (${other.where}); one overlay per language, and the first plugin folder in sorted order wins`, { where: `${p.manifest.lang} (${other.where})`, overlay: other.id });
+          skip(
+            p.where,
+            'PLUGIN_DUPLICATE',
+            `the language ${p.manifest.lang} already has an overlay from ${other.id} (${other.where}); one overlay per language, and the first plugin folder in sorted order wins`,
+            { where: `${p.manifest.lang} (${other.where})`, overlay: other.id },
+          );
         } else {
-          skip(p.where, 'PLUGIN_DUPLICATE', `the language ${p.manifest.lang} is already provided by ${base.where}`, { where: `${p.manifest.lang} (${base.where})` });
+          skip(p.where, 'PLUGIN_DUPLICATE', `the language ${p.manifest.lang} is already provided by ${base.where}`, {
+            where: `${p.manifest.lang} (${base.where})`,
+          });
         }
         continue;
       }
@@ -685,12 +929,20 @@ export function crossPluginFindings(found) {
     if (list.length < 2) continue;
     const names = list.map((p) => p.id).join(', ');
     const text = `slot ${slot} is also requested by ${names}; the match shows one at a time and the player switches`;
-    for (const p of list) warnings.push({ where: p.where, warning: text, issue: makeIssue('warning', 'PLUGIN_UI_SLOT_SHARED', text, { at: ['slots'], slot, detail: names }) });
+    for (const p of list)
+      warnings.push({
+        where: p.where,
+        warning: text,
+        issue: makeIssue('warning', 'PLUGIN_UI_SLOT_SHARED', text, { at: ['slots'], slot, detail: names }),
+      });
   }
   return { plugins, skipped, warnings };
 }
 
-export function scanPlugins({ publicDir, dataDir, packsDir, pluginsDir }, { app = APP_VERSION, api = PLUGIN_API, hashCache = new Map(), vanilla = null, artCache = new Map() } = {}) {
+export function scanPlugins(
+  { publicDir, dataDir, packsDir, pluginsDir },
+  { app = APP_VERSION, api = PLUGIN_API, hashCache = new Map(), vanilla = null, artCache = new Map() } = {},
+) {
   let art = vanilla;
   const getArt = () => (art ||= readVanillaAssets(dataDir, artCache));
   /** @type {Plugin[]} */
@@ -699,12 +951,20 @@ export function scanPlugins({ publicDir, dataDir, packsDir, pluginsDir }, { app 
   const skipped = [];
   const warnings = [];
   /** The warnings of a check with their codes. @param {string} where @param {PluginIssue[]} list */
-  const warnIssues = (where, list) => { for (const i of list) if (i.level === 'warning') warnings.push({ where, warning: i.text, issue: i }); };
+  const warnIssues = (where, list) => {
+    for (const i of list) if (i.level === 'warning') warnings.push({ where, warning: i.text, issue: i });
+  };
   /** A skipped entry with one coded problem. */
-  const skip = (where, code, text, extra) => skipped.push({ where, problems: [text], issues: [makeIssue('problem', code, text, extra)] });
+  const skip = (where, code, text, extra) =>
+    skipped.push({ where, problems: [text], issues: [makeIssue('problem', code, text, extra)] });
   /** Read one entry; an error while reading it skips that entry with the error as its problem (see the header). */
   const guard = (where, read) => {
-    try { read(); } catch (e) { const why = String(e?.message || e).slice(0, 200); skip(where, 'PLUGIN_UNREADABLE', `could not be read: ${why}`, { detail: why }); }
+    try {
+      read();
+    } catch (e) {
+      const why = String(e?.message || e).slice(0, 200);
+      skip(where, 'PLUGIN_UNREADABLE', `could not be read: ${why}`, { detail: why });
+    }
   };
 
   // single-file language packs: public/i18n/<code>.json
@@ -718,28 +978,61 @@ export function scanPlugins({ publicDir, dataDir, packsDir, pluginsDir }, { app 
   /** One single-file language pack. @param {string} name @param {string} where */
   function readLangFile(name, where) {
     const code = name.slice(0, -5);
-    if (!isLangCode(code)) { skip(where, 'PLUGIN_LANG', `"${code}" is not a language code in its usual case (en, ja, zh-TW, pt-BR …)`, { where: code }); return; }
-    if (code === SOURCE_LANG) { skip(where, 'PLUGIN_LANG', '"zh" is the source language (the msgids), never a pack', { where: code }); return; }
+    if (!isLangCode(code)) {
+      skip(where, 'PLUGIN_LANG', `"${code}" is not a language code in its usual case (en, ja, zh-TW, pt-BR …)`, {
+        where: code,
+      });
+      return;
+    }
+    if (code === SOURCE_LANG) {
+      skip(where, 'PLUGIN_LANG', '"zh" is the source language (the msgids), never a pack', { where: code });
+      return;
+    }
     const abs = path.join(uiDir, name);
     const r = readJson(abs);
-    if (r.error) { skip(where, r.code, r.error, { file: name, detail: r.error }); return; }
-    if (!r.json || typeof r.json !== 'object' || Array.isArray(r.json)) { skip(where, 'PLUGIN_JSON', 'not a JSON object of msgid → translation', { file: name }); return; }
+    if (r.error) {
+      skip(where, r.code, r.error, { file: name, detail: r.error });
+      return;
+    }
+    if (!r.json || typeof r.json !== 'object' || Array.isArray(r.json)) {
+      skip(where, 'PLUGIN_JSON', 'not a JSON object of msgid → translation', { file: name });
+      return;
+    }
     const res = normalizeManifest(r.json._meta, { id: code, type: 'lang', lang: code, app });
     warnIssues(where, res.issues);
-    if (!res.manifest) { skipped.push({ where, problems: res.problems, issues: res.issues.filter((i) => i.level === 'problem') }); return; }
+    if (!res.manifest) {
+      skipped.push({ where, problems: res.problems, issues: res.issues.filter((i) => i.level === 'problem') });
+      return;
+    }
     const manifest = res.manifest;
     /** @type {Record<string, PackFile>} */
     const files = { ui: { rel: name, abs, url: `/${LANG_DIR}/${name}` } };
     const dataAbs = path.join(dataDir, LANG_DIR, name);
     if (isFile(dataAbs)) files.data = { rel: name, abs: dataAbs, url: `/data/${LANG_DIR}/${name}` };
-    found.push({ id: code, type: 'lang', class: 'lang', status: 'loaded', source: 'i18n', layout: 'file', where, supported: true, manifest, files, strings: countStrings(r.json) });
+    found.push({
+      id: code,
+      type: 'lang',
+      class: 'lang',
+      status: 'loaded',
+      source: 'i18n',
+      layout: 'file',
+      where,
+      supported: true,
+      manifest,
+      files,
+      strings: countStrings(r.json),
+    });
   }
 
   // folder packs: packs/<id>/pack.json (manifest 1)
   for (const id of readDirSorted(packsDir)) {
     const dir = path.join(packsDir, id);
     let st;
-    try { st = fs.statSync(dir); } catch { continue; }
+    try {
+      st = fs.statSync(dir);
+    } catch {
+      continue;
+    }
     if (!st.isDirectory()) continue;
     const where = `packs/${id}/`;
     guard(where, () => readPackFolder(id, dir, where));
@@ -754,14 +1047,25 @@ export function scanPlugins({ publicDir, dataDir, packsDir, pluginsDir }, { app 
       return;
     }
     const r = readJson(man);
-    if (r.error) { skip(where, r.code, `${PACK_MANIFEST}: ${r.error}`, { file: PACK_MANIFEST, detail: r.error }); return; }
+    if (r.error) {
+      skip(where, r.code, `${PACK_MANIFEST}: ${r.error}`, { file: PACK_MANIFEST, detail: r.error });
+      return;
+    }
     const res = normalizeManifest(r.json, { id, folder: true, app });
     warnIssues(where, res.issues);
-    if (!res.manifest) { skipped.push({ where, problems: res.problems, issues: res.issues.filter((i) => i.level === 'problem') }); return; }
+    if (!res.manifest) {
+      skipped.push({ where, problems: res.problems, issues: res.issues.filter((i) => i.level === 'problem') });
+      return;
+    }
     const manifest = res.manifest;
     const kind = PACK_TYPES[manifest.type];
     if (kind.status !== 'supported') {
-      skip(where, 'PLUGIN_PACK', `type "${manifest.type}" is planned (${kind.summary}), not loaded by this version — its successor is a ${kind.class} plugin (plugins/<id>/${PLUGIN_MANIFEST}, docs/PLUGINS.md)`, { at: ['type'] });
+      skip(
+        where,
+        'PLUGIN_PACK',
+        `type "${manifest.type}" is planned (${kind.summary}), not loaded by this version — its successor is a ${kind.class} plugin (plugins/<id>/${PLUGIN_MANIFEST}, docs/PLUGINS.md)`,
+        { at: ['type'] },
+      );
       return;
     }
     /** @type {Record<string, PackFile>} */
@@ -769,17 +1073,41 @@ export function scanPlugins({ publicDir, dataDir, packsDir, pluginsDir }, { app 
     const missing = issueList();
     for (const [role, rel] of Object.entries(manifest.files)) {
       const abs = path.join(dir, ...rel.split('/'));
-      if (!isFile(abs)) missing.problem('PLUGIN_FILE_MISSING', `files.${role}: ${rel} is missing`, { at: ['files', role], file: rel });
-      else if (!inside(dir, abs)) missing.problem('PLUGIN_FILE_OUTSIDE', `files.${role}: ${rel} leads out of the pack folder`, { at: ['files', role], file: rel });
+      if (!isFile(abs))
+        missing.problem('PLUGIN_FILE_MISSING', `files.${role}: ${rel} is missing`, { at: ['files', role], file: rel });
+      else if (!inside(dir, abs))
+        missing.problem('PLUGIN_FILE_OUTSIDE', `files.${role}: ${rel} leads out of the pack folder`, {
+          at: ['files', role],
+          file: rel,
+        });
       else files[role] = { rel, abs, url: fileUrl(id, rel) };
     }
-    if (missing.problems.length) { skipped.push({ where, problems: missing.problems, issues: missing.issues }); return; }
+    if (missing.problems.length) {
+      skipped.push({ where, problems: missing.problems, issues: missing.issues });
+      return;
+    }
     /** @type {Plugin} */
-    const pack = { id, type: manifest.type, class: manifest.class, status: 'loaded', source: 'packs', layout: 'folder', where, supported: true, manifest, files };
+    const pack = {
+      id,
+      type: manifest.type,
+      class: manifest.class,
+      status: 'loaded',
+      source: 'packs',
+      layout: 'folder',
+      where,
+      supported: true,
+      manifest,
+      files,
+    };
     if (manifest.type === 'lang') {
       const ui = readJson(files.ui.abs);
       if (ui.error || !ui.json || typeof ui.json !== 'object' || Array.isArray(ui.json)) {
-        skip(where, ui.code || 'PLUGIN_LANG_FILES', `files.ui: ${ui.error || 'not a JSON object of msgid → translation'}`, { at: ['files', 'ui'], file: files.ui.rel, detail: ui.error || 'not a JSON object' });
+        skip(
+          where,
+          ui.code || 'PLUGIN_LANG_FILES',
+          `files.ui: ${ui.error || 'not a JSON object of msgid → translation'}`,
+          { at: ['files', 'ui'], file: files.ui.rel, detail: ui.error || 'not a JSON object' },
+        );
         return;
       }
       pack.strings = countStrings(ui.json);
@@ -793,13 +1121,18 @@ export function scanPlugins({ publicDir, dataDir, packsDir, pluginsDir }, { app 
       if (id.startsWith('_')) continue; // the templates
       const dir = path.join(pluginsDir, id);
       let st;
-      try { st = fs.statSync(dir); } catch { continue; }
+      try {
+        st = fs.statSync(dir);
+      } catch {
+        continue;
+      }
       if (!st.isDirectory()) continue;
       const where = `plugins/${id}/`;
       guard(where, () => {
         const r = readPluginFolder(dir, { app, api, where, vanilla: getArt, hashCache, dataDir });
         warnIssues(where, r.issues);
-        if (!r.plugin) skipped.push({ where, problems: r.problems, issues: r.issues.filter((i) => i.level === 'problem') });
+        if (!r.plugin)
+          skipped.push({ where, problems: r.problems, issues: r.issues.filter((i) => i.level === 'problem') });
         else found.push(r.plugin);
       });
     }
@@ -816,9 +1149,17 @@ export function scanPlugins({ publicDir, dataDir, packsDir, pluginsDir }, { app 
   for (const p of plugins) {
     for (const [dep, range] of Object.entries(p.manifest.requires)) {
       const d = byId.get(dep);
-      const text = !d ? `requires "${dep}" ${range}, which is not installed`
-        : !appVersionMatches(range, d.manifest.version) ? `requires "${dep}" ${range}; the installed one is ${d.manifest.version || 'unversioned'}` : null;
-      if (text) warnings.push({ where: p.where, warning: text, issue: makeIssue('warning', 'PLUGIN_REQUIRES_MISSING', text, { at: ['requires', dep], dep, range }) });
+      const text = !d
+        ? `requires "${dep}" ${range}, which is not installed`
+        : !appVersionMatches(range, d.manifest.version)
+          ? `requires "${dep}" ${range}; the installed one is ${d.manifest.version || 'unversioned'}`
+          : null;
+      if (text)
+        warnings.push({
+          where: p.where,
+          warning: text,
+          issue: makeIssue('warning', 'PLUGIN_REQUIRES_MISSING', text, { at: ['requires', dep], dep, range }),
+        });
     }
   }
   return { plugins, skipped, warnings, vanilla: art };
@@ -842,12 +1183,20 @@ export function scanPacks(dirs, { app = APP_VERSION } = {}) {
  * @param {{ app?: string }} [opts]
  */
 export function packIndexOf(packs, { app = APP_VERSION } = {}) {
-  const builtin = new Map(packs.filter(p => p.source === 'i18n').map(p => [p.manifest.lang, p]));
-  const overlays = new Map(packs.filter(p => p.supported && p.source === 'plugins' && builtin.has(p.manifest.lang)).map(p => [p.manifest.lang, p]));
-  const entries = packs.filter((p) => p.supported && overlays.get(p.manifest.lang) !== p).map((p) => packIndexEntry(p.manifest, {
-    files: Object.fromEntries(Object.entries(p.files).map(([role, f]) => [role, f.url])),
-    strings: p.strings,
-  }));
+  const builtin = new Map(packs.filter((p) => p.source === 'i18n').map((p) => [p.manifest.lang, p]));
+  const overlays = new Map(
+    packs
+      .filter((p) => p.supported && p.source === 'plugins' && builtin.has(p.manifest.lang))
+      .map((p) => [p.manifest.lang, p]),
+  );
+  const entries = packs
+    .filter((p) => p.supported && overlays.get(p.manifest.lang) !== p)
+    .map((p) =>
+      packIndexEntry(p.manifest, {
+        files: Object.fromEntries(Object.entries(p.files).map(([role, f]) => [role, f.url])),
+        strings: p.strings,
+      }),
+    );
   for (const e of entries) {
     const overlay = overlays.get(e.lang);
     if (!overlay) continue;
@@ -875,17 +1224,35 @@ function signature({ publicDir, dataDir, packsDir, pluginsDir }) {
   const parts = [];
   /** @param {{ left: number, over?: boolean }} [budget] a plugin folder's: its walk reads at most WALK_LIMITS.entries */
   const add = (dir, depth, tag, namesOnly = false, identity = false, budget = undefined) => {
-    const names = budget ? (readEntries(dir, budget) || []).map((d) => d.name).filter((n) => !n.startsWith('.')) : readDirSorted(dir);
-    if (budget?.over) { parts.push(`${tag}…`); return; }
+    const names = budget
+      ? (readEntries(dir, budget) || []).map((d) => d.name).filter((n) => !n.startsWith('.'))
+      : readDirSorted(dir);
+    if (budget?.over) {
+      parts.push(`${tag}…`);
+      return;
+    }
     for (const n of names) {
       const abs = path.join(dir, n);
       let st;
-      try { st = fs.statSync(abs); } catch { continue; }
-      if (st.isDirectory()) {
-        if (depth > 0) { parts.push(`${tag}${n}/`); add(abs, depth - 1, `${tag}${n}/`, namesOnly, identity, budget); }
+      try {
+        st = fs.statSync(abs);
+      } catch {
         continue;
       }
-      parts.push(namesOnly ? `${tag}${n}` : identity ? `${tag}${n}:${st.size}:${st.mtimeMs}:${st.ino}:${st.ctimeMs}` : `${tag}${n}:${st.size}:${Math.floor(st.mtimeMs)}`);
+      if (st.isDirectory()) {
+        if (depth > 0) {
+          parts.push(`${tag}${n}/`);
+          add(abs, depth - 1, `${tag}${n}/`, namesOnly, identity, budget);
+        }
+        continue;
+      }
+      parts.push(
+        namesOnly
+          ? `${tag}${n}`
+          : identity
+            ? `${tag}${n}:${st.size}:${st.mtimeMs}:${st.ino}:${st.ctimeMs}`
+            : `${tag}${n}:${st.size}:${Math.floor(st.mtimeMs)}`,
+      );
     }
   };
   add(path.join(publicDir, LANG_DIR), 0, 'u:');
@@ -898,13 +1265,30 @@ function signature({ publicDir, dataDir, packsDir, pluginsDir }) {
     for (const n of readDirSorted(pluginsDir)) {
       const abs = path.join(pluginsDir, n);
       let st;
-      try { st = fs.statSync(abs); } catch { continue; }
-      if (!st.isDirectory()) { parts.push(`x:${n}:${st.size}:${st.mtimeMs}:${st.ino}:${st.ctimeMs}`); continue; }
+      try {
+        st = fs.statSync(abs);
+      } catch {
+        continue;
+      }
+      if (!st.isDirectory()) {
+        parts.push(`x:${n}:${st.size}:${st.mtimeMs}:${st.ino}:${st.ctimeMs}`);
+        continue;
+      }
       parts.push(`x:${n}/`);
       add(abs, 5, `x:${n}/`, false, true, { left: WALK_LIMITS.entries });
     }
-    try { const st = fs.statSync(path.join(dataDir, 'assets.json')); parts.push(`a:${st.size}:${Math.floor(st.mtimeMs)}`); } catch { /* none */ }
-    try { const st = fs.statSync(path.join(dataDir, 'local-assets.json')); parts.push(`la:${JSON.stringify(statIdentity(st))}`); } catch { /* none */ }
+    try {
+      const st = fs.statSync(path.join(dataDir, 'assets.json'));
+      parts.push(`a:${st.size}:${Math.floor(st.mtimeMs)}`);
+    } catch {
+      /* none */
+    }
+    try {
+      const st = fs.statSync(path.join(dataDir, 'local-assets.json'));
+      parts.push(`la:${JSON.stringify(statIdentity(st))}`);
+    } catch {
+      /* none */
+    }
   }
   return parts.join('\n');
 }
@@ -915,7 +1299,16 @@ function signature({ publicDir, dataDir, packsDir, pluginsDir }) {
  * @param {{ log?: { info: Function, warn: Function }, app?: string, recheckMs?: number }} [opts]
  *   recheckMs: how long a scan stays trusted before the folders are looked at again (default 1000; 0 = every call)
  */
-export function createPluginRegistry(dirs, { log = { info: noop, warn: noop }, app = APP_VERSION, recheckMs = 1000, scriptHost = '0.0.0.0', scriptMode = process.env.SP_PLUGIN_SCRIPTS } = {}) {
+export function createPluginRegistry(
+  dirs,
+  {
+    log = { info: noop, warn: noop },
+    app = APP_VERSION,
+    recheckMs = 1000,
+    scriptHost = '0.0.0.0',
+    scriptMode = process.env.SP_PLUGIN_SCRIPTS,
+  } = {},
+) {
   let sig = null;
   let checkedAt = -Infinity;
   /** @type {ReturnType<typeof scanPlugins> & { packs: Plugin[], index: ReturnType<typeof packIndexOf>, byId: Map<string, Plugin> }} */
@@ -924,7 +1317,12 @@ export function createPluginRegistry(dirs, { log = { info: noop, warn: noop }, a
   const hashCache = new Map();
   const artCache = new Map();
   const told = new Set();
-  const tell = (fn, line) => { if (!told.has(line)) { told.add(line); fn(line); } };
+  const tell = (fn, line) => {
+    if (!told.has(line)) {
+      told.add(line);
+      fn(line);
+    }
+  };
   const tag = (where) => (where.startsWith('plugins/') ? '[plugins]' : '[packs]');
   /** @type {Set<() => void>} told after every scan that read the folders (onScan) */
   const scanListeners = new Set();
@@ -937,9 +1335,11 @@ export function createPluginRegistry(dirs, { log = { info: noop, warn: noop }, a
     if (state && s === sig) return state;
     const first = !state;
     const scan = scanPlugins(dirs, { app, hashCache, artCache });
-    applyTrust(scan.plugins,{ pluginsDir:dirs.pluginsDir, host:scriptHost, mode:scriptMode, log });
+    applyTrust(scan.plugins, { pluginsDir: dirs.pluginsDir, host: scriptHost, mode: scriptMode, log });
     // the hashes of a plugin that is gone (removed, or now skipped) are forgotten
-    const kept = scan.plugins.flatMap((p) => [p.visual && p.visual.dir + path.sep, p.ui && p.ui.dir + path.sep].filter(Boolean));
+    const kept = scan.plugins.flatMap((p) =>
+      [p.visual && p.visual.dir + path.sep, p.ui && p.ui.dir + path.sep].filter(Boolean),
+    );
     for (const abs of [...hashCache.keys()]) if (!kept.some((d) => abs.startsWith(d))) hashCache.delete(abs);
     sig = s; // after the scan: a scan that throws is tried again on the next look
     const packs = scan.plugins.filter((p) => p.supported);
@@ -947,14 +1347,28 @@ export function createPluginRegistry(dirs, { log = { info: noop, warn: noop }, a
     const line = `[packs] ${packs.length ? packs.map((p) => `${p.type} ${p.type === 'lang' ? p.manifest.lang : p.id} (${p.manifest.name})`).join(', ') : 'none'}`;
     if (first || packs.length) tell((m) => log.info(m), line);
     const plugins = scan.plugins.filter((p) => p.source === 'plugins');
-    if (plugins.length) tell((m) => log.info(m), `[plugins] ${plugins.map((p) => `${p.id} ${p.manifest.version} (${p.class}, ${p.status})`).join(', ')}`);
+    if (plugins.length)
+      tell(
+        (m) => log.info(m),
+        `[plugins] ${plugins.map((p) => `${p.id} ${p.manifest.version} (${p.class}, ${p.status})`).join(', ')}`,
+      );
     // the plain words of the first coded problem (shared/plugins/errors.js) after the technical lines
     for (const k of scan.skipped) {
       const first = k.issues?.[0];
-      tell((m) => log.warn(m), `${tag(k.where)} ${k.where} skipped: ${k.problems.join('; ')}${first ? ` — ${issueLine(first, 'zh')}` : ''}`);
+      tell(
+        (m) => log.warn(m),
+        `${tag(k.where)} ${k.where} skipped: ${k.problems.join('; ')}${first ? ` — ${issueLine(first, 'zh')}` : ''}`,
+      );
     }
     for (const w of scan.warnings) tell((m) => log.warn(m), `${tag(w.where)} ${w.where}: ${w.warning}`);
-    if (!first) for (const fn of [...scanListeners]) { try { fn(); } catch (e) { log.warn?.(`[plugins] a scan listener failed: ${e?.message || e}`); } }
+    if (!first)
+      for (const fn of [...scanListeners]) {
+        try {
+          fn();
+        } catch (e) {
+          log.warn?.(`[plugins] a scan listener failed: ${e?.message || e}`);
+        }
+      }
     return state;
   }
 
@@ -963,15 +1377,20 @@ export function createPluginRegistry(dirs, { log = { info: noop, warn: noop }, a
     /** Recheck the actual listening address, and retain it across every subsequent rescan. */
     setScriptHost(host) {
       scriptHost = host;
-      if (state) applyTrust(state.plugins, { pluginsDir:dirs.pluginsDir, host:scriptHost, mode:scriptMode, log });
+      if (state) applyTrust(state.plugins, { pluginsDir: dirs.pluginsDir, host: scriptHost, mode: scriptMode, log });
     },
     /** Re-read the folders now if they changed (force: even within recheckMs). */
-    refresh: (force = false) => { refresh(force); },
+    refresh: (force = false) => {
+      refresh(force);
+    },
     /**
      * Re-read the folders now even when their names, sizes and times look unchanged: a served file was found changed
      * (server/http/static.js /p/), deeper than the signature looks or within a second of the last look.
      */
-    rescan: () => { sig = null; refresh(true); },
+    rescan: () => {
+      sig = null;
+      refresh(true);
+    },
     /**
      * `fn()` after every scan that read the folders again (not the first): the visual sets look for the sets in use
      * whose plugins changed (server/plugins/visualSet.js onStale). Returns the unsubscribe.
@@ -998,7 +1417,10 @@ export function createPluginRegistry(dirs, { log = { info: noop, warn: noop }, a
      */
     pluginIndex: ({ vanilla = null } = {}) => pluginIndexOf(refresh().plugins, { app, vanilla }),
     /** Packs and plugins that were not loaded and why, and the warnings of the loaded ones. */
-    report: () => { const s = refresh(); return { skipped: s.skipped, warnings: s.warnings }; },
+    report: () => {
+      const s = refresh();
+      return { skipped: s.skipped, warnings: s.warnings };
+    },
     /**
      * The file behind /packs/<id>/<rel>, or null: only a file a loaded lang folder (pack or plugin) names.
      * @param {string} id

@@ -29,8 +29,16 @@ test('no prompt: 0 funds, 坎诺特 (noMoneyTipsBand), un-ready, already ready, 
   assert.deepEqual(KEPT, ['band_cannot'], 'data/config.json carries the official noMoneyTipsBand');
   assert.equal(readyFundsPrompt(priv({ funds: 0 }), { keptBands: KEPT }), null);
   assert.equal(readyFundsPrompt(priv({ funds: -2 }), { keptBands: KEPT }), null);
-  assert.equal(readyFundsPrompt(priv({ bandId: 'band_cannot', funds: 9 }), { keptBands: KEPT }), null, '坎诺特 keeps its funds');
-  assert.equal(readyFundsPrompt(priv({ bandId: 'band_cannot', funds: 9 })), null, 'the official list is the fallback without config');
+  assert.equal(
+    readyFundsPrompt(priv({ bandId: 'band_cannot', funds: 9 }), { keptBands: KEPT }),
+    null,
+    '坎诺特 keeps its funds',
+  );
+  assert.equal(
+    readyFundsPrompt(priv({ bandId: 'band_cannot', funds: 9 })),
+    null,
+    'the official list is the fallback without config',
+  );
   assert.equal(readyFundsPrompt(priv(), { ready: false, keptBands: KEPT }), null, 'cancelling a ready never asks');
   assert.equal(readyFundsPrompt(priv({ ready: true }), { keptBands: KEPT }), null);
   assert.equal(readyFundsPrompt(priv({ alive: false }), { keptBands: KEPT }), null);
@@ -42,11 +50,15 @@ test('the server rule stays: readying with funds is accepted and the prep end wi
   const h = makeMatch({ mode: 'coop', humans: 2, seed: 5, fake: true }).start();
   h.toPrep(1);
   const m = h.m;
-  const p0 = h.ps('p_0'), p1 = h.ps('p_1');
-  p0.funds = 7; p0.bandId = 'band_bldsk';
-  p1.funds = 6; p1.bandId = 'band_cannot';
+  const p0 = h.ps('p_0'),
+    p1 = h.ps('p_1');
+  p0.funds = 7;
+  p0.bandId = 'band_bldsk';
+  p1.funds = 6;
+  p1.bandId = 'band_cannot';
   assert.deepEqual(m.handle('p_0', { t: 'g.ready', ready: true }), { ok: true });
-  p0.endPrep(); p1.endPrep();
+  p0.endPrep();
+  p1.endPrep();
   assert.equal(p0.funds, 0);
   assert.equal(p1.funds, 6);
   m.dispose();
@@ -54,17 +66,31 @@ test('the server rule stays: readying with funds is accepted and the prep end wi
 
 test('game.js asks through readyFundsPrompt / readyCommandPrompt before g.ready (button and Space share toggleReady)', () => {
   const src = readFileSync(path.join(ROOT, 'public/js/screens/game.js'), 'utf8');
-  const body = src.slice(src.indexOf('const toggleReady = useCallback('), src.indexOf('const toggleReady = useCallback(') + 2200);
+  const body = src.slice(
+    src.indexOf('const toggleReady = useCallback('),
+    src.indexOf('const toggleReady = useCallback(') + 2200,
+  );
   assert.match(body, /const autoplay = !!me\?\.autoplay;/);
-  assert.match(body, /readyFundsPrompt\(L\.priv, \{ keptBands: data\.get\('config'\)\?\.economy\?\.leftoverFundsKeptByBands, autoplay \}\)/);
+  assert.match(
+    body,
+    /readyFundsPrompt\(L\.priv, \{ keptBands: data\.get\('config'\)\?\.economy\?\.leftoverFundsKeptByBands, autoplay \}\)/,
+  );
   assert.match(body, /!commandAskMuted\.current \? readyCommandPrompt\(L\.priv, \{ autoplay \}\)/);
-  assert.ok(body.indexOf('confirmDialog({ ...ask') > 0 && body.indexOf('confirmDialog({ ...ask') < body.indexOf('actions.ready(r)'), 'confirmed before the request');
+  const confirmAt = body.search(/confirmDialog\(\{\s*\.\.\.ask/);
+  assert.ok(confirmAt > 0 && confirmAt < body.indexOf('actions.ready(r)'), 'confirmed before the request');
   assert.match(src, /onReady=\$\{toggleReady\}/);
   assert.match(src, /toggleReady\(!L\.priv\.ready\)/, 'Space');
 });
 
 // §37.201: an unused drag command asks too (the owner, 2026-11-14), in the same box, mutable for the match
-const cmd = (o = {}) => ({ type: 'ACTIVE', targetType: 'COMMON_CHESS', usable: true, reason: null, targets: [{ uid: 3 }], ...o });
+const cmd = (o = {}) => ({
+  type: 'ACTIVE',
+  targetType: 'COMMON_CHESS',
+  usable: true,
+  reason: null,
+  targets: [{ uid: 3 }],
+  ...o,
+});
 test('a usable drag command not used this round asks; locked, passive, cooled down, broke, click-only or targetless do not', () => {
   assert.match(readyCommandPrompt(priv({ command: cmd() })).text, /指令还可以使用/);
   assert.ok(readyCommandPrompt(priv({ command: cmd({ targetType: 'TILE' }) })), 'a tile target is dragged too');

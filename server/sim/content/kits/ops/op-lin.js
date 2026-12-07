@@ -70,12 +70,20 @@ const s3On = (lin) => !!(lin.skill && lin.skill.active && lin.skill.id === S3);
 
 export default {
   char_4080_lin: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const hidden = moduleBb(chess);   // PLX-Y: damage_scale per enemy, max_valid_stack_cnt
-    const tb = traitBb(chess);        // PLX-X: lin_e_002[buff] def / magic_resistance
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const hidden = moduleBb(chess); // PLX-Y: damage_scale per enemy, max_valid_stack_cnt
+    const tb = traitBb(chess); // PLX-X: lin_e_002[buff] def / magic_resistance
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const g3 = skillRec(chess, S3)?.rangeGrid ?? null;
-    const glass = { value: num(t0.value, 200), atkScale: num(t0.atk_scale, 1), stun: num(t0.stun, 1), interval: num(t0.interval, 8) };
+    const glass = {
+      value: num(t0.value, 200),
+      atkScale: num(t0.atk_scale, 1),
+      stun: num(t0.stun, 1),
+      interval: num(t0.interval, 8),
+    };
     const s3Scale = num(b3.talent_scale, 1);
 
     /** Threshold (= shield) of a holder's 琉璃璧: Lin's own ×talent_scale while 流光乍裂 runs, the plain value otherwise. */
@@ -84,8 +92,17 @@ export default {
     const raise = (battle, lin, holder) => {
       if (!holder.alive) return;
       const r = holder.mem.linGlassRegen;
-      if (r) { r.cancel(); holder.mem.linGlassRegen = null; }
-      battle.addBuff(holder, { key: GLASS_KEY, shield: thresholdOf(lin, holder), mods: {}, source: lin, tags: ['talent'] });
+      if (r) {
+        r.cancel();
+        holder.mem.linGlassRegen = null;
+      }
+      battle.addBuff(holder, {
+        key: GLASS_KEY,
+        shield: thresholdOf(lin, holder),
+        mods: {},
+        source: lin,
+        tags: ['talent'],
+      });
       battle.fx('shield', { x: holder.x, y: holder.y, id: holder.id, skill: 'lin:glass' });
     };
     /** The break: Lin's current attack range centred on the holder — stun first, then the damage (PRTS 备注). */
@@ -95,7 +112,12 @@ export default {
       const victims = battle.enemiesInKeys(keys, lin, { canHitFly: true });
       if (glass.stun > 0) for (const e of victims) battle.applyStatus(e, 'stun', { duration: glass.stun, source: lin });
       for (const e of victims) {
-        if (e.alive && glass.atkScale > 0) battle.dealDamage(lin, e, { amount: lin.s.atk * glass.atkScale, type: 'arts', tags: ['talent', 'lin:glass'] });
+        if (e.alive && glass.atkScale > 0)
+          battle.dealDamage(lin, e, {
+            amount: lin.s.atk * glass.atkScale,
+            type: 'arts',
+            tags: ['talent', 'lin:glass'],
+          });
       }
       battle.fx('aoe', { x: holder.x, y: holder.y, radius: 1.5, id: lin.id, skill: 'lin:glass' });
     };
@@ -103,21 +125,31 @@ export default {
     const shatter = (battle, lin, holder, now = false) => {
       battle.removeBuff(holder, GLASS_KEY);
       burst(battle, lin, holder);
-      if (now) { raise(battle, lin, holder); return; }
-      const seq = holder.deploySeq;
-      holder.mem.linGlassRegen = battle.after(glass.interval, () => {
-        holder.mem.linGlassRegen = null;
-        if (!holder.alive || holder.deploySeq !== seq || holder.findBuff(GLASS_KEY)) return;
-        if (holder !== lin && !lin.mem.shelter?.has(holder.id)) return;
+      if (now) {
         raise(battle, lin, holder);
-      }, { owner: lin });
+        return;
+      }
+      const seq = holder.deploySeq;
+      holder.mem.linGlassRegen = battle.after(
+        glass.interval,
+        () => {
+          holder.mem.linGlassRegen = null;
+          if (!holder.alive || holder.deploySeq !== seq || holder.findBuff(GLASS_KEY)) return;
+          if (holder !== lin && !lin.mem.shelter?.has(holder.id)) return;
+          raise(battle, lin, holder);
+        },
+        { owner: lin },
+      );
     };
     /** Drop an S2 copy (the ally left her range, or 荫庇 ended). */
     const dropCopy = (battle, holder) => {
       const g = holder.findBuff(GLASS_KEY);
       if (g) battle.removeBuff(holder, g);
       const r = holder.mem.linGlassRegen;
-      if (r) { r.cancel(); holder.mem.linGlassRegen = null; }
+      if (r) {
+        r.cancel();
+        holder.mem.linGlassRegen = null;
+      }
     };
     /** S2: the allied units (not Lin, not devices) on her range get / keep / lose their 琉璃璧. */
     const shelterTick = (battle, lin) => {
@@ -127,7 +159,10 @@ export default {
       for (const a of battle.alliesFor(lin)) {
         if (a === lin || a.kind === 'device' || !lin.rangeKeySet.has(a.tileR * COLS + a.tileC)) continue;
         now.add(a.id);
-        if (!st.has(a.id)) { st.add(a.id); raise(battle, lin, a); }
+        if (!st.has(a.id)) {
+          st.add(a.id);
+          raise(battle, lin, a);
+        }
       }
       for (const id of [...st]) {
         if (now.has(id)) continue;
@@ -139,7 +174,10 @@ export default {
     const endShelter = (battle, lin) => {
       const st = lin.mem.shelter;
       lin.mem.shelter = null;
-      for (const id of st || []) { const a = battle.unitById(id); if (a) dropCopy(battle, a); }
+      for (const id of st || []) {
+        const a = battle.unitById(id);
+        if (a) dropCopy(battle, a);
+      }
     };
 
     return {
@@ -152,25 +190,36 @@ export default {
         [S2]: {
           kind: 'duration',
           mods: { aspd: num(b2.attack_speed), taunt: num(b2.taunt_level) },
-          onStart({ battle, unit }) { unit.mem.shelter = new Set(); shelterTick(battle, unit); },
+          onStart({ battle, unit }) {
+            unit.mem.shelter = new Set();
+            shelterTick(battle, unit);
+          },
           onTick({ battle, unit, dt }) {
             unit.mem.shelterAcc = (unit.mem.shelterAcc ?? 0) + dt;
             if (unit.mem.shelterAcc + 1e-9 < SHELTER_IV) return;
             unit.mem.shelterAcc = 0;
             shelterTick(battle, unit);
           },
-          onEnd({ battle, unit }) { unit.mem.shelterAcc = 0; endShelter(battle, unit); },
+          onEnd({ battle, unit }) {
+            unit.mem.shelterAcc = 0;
+            endShelter(battle, unit);
+          },
         },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk) },
           targeting: g3 ? { rangeGrid: g3 } : undefined,
-          onStart({ battle, unit }) { // the threshold ×talent_scale: a standing 琉璃璧 grows to it
+          onStart({ battle, unit }) {
+            // the threshold ×talent_scale: a standing 琉璃璧 grows to it
             const g = unit.findBuff(GLASS_KEY);
-            if (g) { g.shield = thresholdOf(unit, unit); unit.markDirty(); }
+            if (g) {
+              g.shield = thresholdOf(unit, unit);
+              unit.markDirty();
+            }
             battle.fx('aoe', { x: unit.x, y: unit.y, radius: 2, id: unit.id, skill: 'lin:s3' });
           },
-          onAttack({ battle, unit, targets }) { // a knock-out by this attack: break and raise again, once per attack
+          onAttack({ battle, unit, targets }) {
+            // a knock-out by this attack: break and raise again, once per attack
             if (!(targets || []).some((t) => t && t.side === 'enemy' && !t.alive)) return;
             if (unit.findBuff(GLASS_KEY)) shatter(battle, unit, unit, true);
             else raise(battle, unit, unit);
@@ -178,50 +227,108 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 计出万全: her 琉璃璧 (and the S2 copies — the same hook: any holder of one she gave)
-          battle.on('deploy', (c) => { if (c.unit === unit) raise(battle, unit, unit); }, { owner: unit });
-          battle.on('damaged', (c) => {
-            const h = c.target;
-            const g = h && h.findBuff(GLASS_KEY);
-            if (!g || g.source !== unit || c.type === 'element' || isHpLoss(c.dmg)) return;
-            if (g.shield > 1e-9 || !(c.amount > 0)) { // absorbed whole: full again for the next instance
-              g.shield = thresholdOf(unit, h);
-              h.markDirty();
-              return;
-            }
-            if (h === unit || unit.alive) shatter(battle, unit, h);
-          }, { owner: unit, priority: 50 });
-          battle.on('skillEnd', (c) => { // 流光乍裂 over: a standing 琉璃璧 shrinks to the plain threshold
-            if (c.unit !== unit || c.skill.id !== S3) return;
-            const g = unit.findBuff(GLASS_KEY);
-            if (g) { g.shield = thresholdOf(unit, unit); unit.markDirty(); }
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 韬光: prob to +sp SP per damage instance taken (absorbed or not) that could give 受击回复 SP
-          const p = num(t1.prob), sp = num(t1.sp);
-          if (!(p > 0 && sp > 0)) return;
-          battle.on('damaged', (c) => {
-            if (c.target !== unit || !c.dmg || c.dmg.noSp || c.type === 'element' || isHpLoss(c.dmg) || !up(unit)) return;
-            if (battle.rng.chance(p)) giveSp(unit, sp);
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 计出万全: her 琉璃璧 (and the S2 copies — the same hook: any holder of one she gave)
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) raise(battle, unit, unit);
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'damaged',
+              (c) => {
+                const h = c.target;
+                const g = h && h.findBuff(GLASS_KEY);
+                if (!g || g.source !== unit || c.type === 'element' || isHpLoss(c.dmg)) return;
+                if (g.shield > 1e-9 || !(c.amount > 0)) {
+                  // absorbed whole: full again for the next instance
+                  g.shield = thresholdOf(unit, h);
+                  h.markDirty();
+                  return;
+                }
+                if (h === unit || unit.alive) shatter(battle, unit, h);
+              },
+              { owner: unit, priority: 50 },
+            );
+            battle.on(
+              'skillEnd',
+              (c) => {
+                // 流光乍裂 over: a standing 琉璃璧 shrinks to the plain threshold
+                if (c.unit !== unit || c.skill.id !== S3) return;
+                const g = unit.findBuff(GLASS_KEY);
+                if (g) {
+                  g.shield = thresholdOf(unit, unit);
+                  unit.markDirty();
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 韬光: prob to +sp SP per damage instance taken (absorbed or not) that could give 受击回复 SP
+            const p = num(t1.prob),
+              sp = num(t1.sp);
+            if (!(p > 0 && sp > 0)) return;
+            battle.on(
+              'damaged',
+              (c) => {
+                if (c.target !== unit || !c.dmg || c.dmg.noSp || c.type === 'element' || isHpLoss(c.dmg) || !up(unit))
+                  return;
+                if (battle.rng.chance(p)) giveSp(unit, sp);
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // PLX-X “七窍玲珑”: 技能开启时保留部分效果 (any skill; 玲珑's switched state included)
-        const keepDef = num(tb['lin_e_002[buff].def']), keepRes = num(tb['lin_e_002[buff].magic_resistance']);
+        const keepDef = num(tb['lin_e_002[buff].def']),
+          keepRes = num(tb['lin_e_002[buff].magic_resistance']);
         if (keepDef || keepRes) {
-          battle.on('skillStart', (c) => { if (c.unit === unit) battle.addBuff(unit, { key: KEEP_KEY, mods: { defPct: keepDef, resFlat: keepRes }, tags: ['module'] }); }, { owner: unit });
-          battle.on('skillEnd', (c) => { if (c.unit === unit) battle.removeBuff(unit, KEEP_KEY); }, { owner: unit });
+          battle.on(
+            'skillStart',
+            (c) => {
+              if (c.unit === unit)
+                battle.addBuff(unit, { key: KEEP_KEY, mods: { defPct: keepDef, resFlat: keepRes }, tags: ['module'] });
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'skillEnd',
+            (c) => {
+              if (c.unit === unit) battle.removeBuff(unit, KEEP_KEY);
+            },
+            { owner: unit },
+          );
         }
         // PLX-Y “情与义”: +damage_scale per enemy on her range (≤ max_valid_stack_cnt), every damage she deals
-        const per = num(hidden.damage_scale), cap = Math.max(0, Math.floor(num(hidden.max_valid_stack_cnt, 5)));
+        const per = num(hidden.damage_scale),
+          cap = Math.max(0, Math.floor(num(hidden.max_valid_stack_cnt, 5)));
         if (per > 0 && cap > 0) {
-          battle.on('hit', (c) => {
-            if (c.source !== unit || !c.target || c.target.side !== 'enemy' || c.dmg.type === 'element' || !unit.rangeKeySet) return;
-            let n = 0;
-            for (const e of battle.enemies) if (e.alive && !e.hidden && bodyInRange(e, unit.rangeKeySet) && ++n >= cap) break;
-            if (n > 0) c.dmg.mul *= 1 + per * n;
-          }, { owner: unit });
+          battle.on(
+            'hit',
+            (c) => {
+              if (
+                c.source !== unit ||
+                !c.target ||
+                c.target.side !== 'enemy' ||
+                c.dmg.type === 'element' ||
+                !unit.rangeKeySet
+              )
+                return;
+              let n = 0;
+              for (const e of battle.enemies)
+                if (e.alive && !e.hidden && bodyInRange(e, unit.rangeKeySet) && ++n >= cap) break;
+              if (n > 0) c.dmg.mul *= 1 + per * n;
+            },
+            { owner: unit },
+          );
         }
       },
     };

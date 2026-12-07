@@ -20,7 +20,12 @@ describe('the shop refresh single-flights (GitHub #501)', () => {
     const sent = [];
     let release;
     const prev = net.request;
-    net.request = (t) => { sent.push(t); return new Promise((r) => { release = () => r({ ok: true }); }); };
+    net.request = (t) => {
+      sent.push(t);
+      return new Promise((r) => {
+        release = () => r({ ok: true });
+      });
+    };
     const seen = [];
     const off = onRefreshBusy((b) => seen.push(b));
     try {
@@ -50,31 +55,57 @@ describe('the shop refresh single-flights (GitHub #501)', () => {
     off();
     const prev = net.request;
     let release;
-    net.request = () => new Promise(resolve => { release = resolve; });
+    net.request = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
     let offNew;
     try {
       const pending = actions.refresh();
       const remounted = [];
-      offNew = onRefreshBusy(b => remounted.push(b));
+      offNew = onRefreshBusy((b) => remounted.push(b));
       assert.deepEqual(remounted, [true]);
-      release({ ok: true }); await pending;
-      assert.deepEqual(remounted, [true, false]); assert.deepEqual(seen, [false]);
-    } finally { offNew?.(); net.request = prev; }
+      release({ ok: true });
+      await pending;
+      assert.deepEqual(remounted, [true, false]);
+      assert.deepEqual(seen, [false]);
+    } finally {
+      offNew?.();
+      net.request = prev;
+    }
   });
 
-  for (const code of ['OFFLINE', 'DISCONNECTED', 'TIMEOUT', 'NOT_ENOUGH_FUNDS']) test(`${code} clears the pending lock without sending the duplicate`, async () => {
-    const prev = net.request, states = []; let reject, sent = 0;
-    net.request = () => { sent++; return new Promise((_, fail) => { reject = fail; }); };
-    const off = onRefreshBusy(b => states.push(b));
-    try {
-      const first = actions.refresh();
-      assert.equal(await actions.refresh(), false); assert.equal(sent, 1);
-      reject(Object.assign(new Error(code), { code }));
-      assert.equal(await first, false); assert.deepEqual(states, [false, true, false]);
-      net.request = async () => { sent++; return { ok: true }; };
-      assert.equal(await actions.refresh(), true); assert.equal(sent, 2);
-    } finally { off(); net.request = prev; }
-  });
+  for (const code of ['OFFLINE', 'DISCONNECTED', 'TIMEOUT', 'NOT_ENOUGH_FUNDS'])
+    test(`${code} clears the pending lock without sending the duplicate`, async () => {
+      const prev = net.request,
+        states = [];
+      let reject,
+        sent = 0;
+      net.request = () => {
+        sent++;
+        return new Promise((_, fail) => {
+          reject = fail;
+        });
+      };
+      const off = onRefreshBusy((b) => states.push(b));
+      try {
+        const first = actions.refresh();
+        assert.equal(await actions.refresh(), false);
+        assert.equal(sent, 1);
+        reject(Object.assign(new Error(code), { code }));
+        assert.equal(await first, false);
+        assert.deepEqual(states, [false, true, false]);
+        net.request = async () => {
+          sent++;
+          return { ok: true };
+        };
+        assert.equal(await actions.refresh(), true);
+        assert.equal(sent, 2);
+      } finally {
+        off();
+        net.request = prev;
+      }
+    });
 
   test('the wiring: game.js subscribes and hands the state to the bar; the button dims and says what it waits for', () => {
     const game = read('public/js/screens/game.js');

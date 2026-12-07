@@ -69,7 +69,11 @@ test('a landed hit is marked only when the final damage reaches 1.5× the penetr
 
   const pen = added(h, 'dmg', () => h.b.dealDamage(null, e, { amount: 1000, type: 'phys', defIgnorePct: 1 }));
   assert.equal(pen.result, 1000);
-  assert.equal(pen.ev[0][4], 'r', 'DEF penetration is excluded from expected damage (600) but counted in the final (1000)');
+  assert.equal(
+    pen.ev[0][4],
+    'r',
+    'DEF penetration is excluded from expected damage (600) but counted in the final (1000)',
+  );
   const blocked = added(h, 'dmg', () => h.b.dealDamage(null, e, { amount: 1000, type: 'phys' }));
   assert.equal(blocked.result, 600);
   assert.equal(blocked.ev[0].length, 4, 'the same hit without penetration is not red');
@@ -90,7 +94,11 @@ test('shields, hit-count husks, sub-threshold reds and element fills do not inve
   h.b.addBuff(e, { key: 'hc', flags: { hitCount: true } });
   const husk = added(h, 'dmg', () => h.b.dealDamage(null, e, { amount: 1000, type: 'true' }));
   assert.equal(husk.result, 1);
-  assert.deepEqual(husk.ev[0], ['dmg', e.id, 1000, 'true'], 'special HP changes the HP delta without replacing the damage number');
+  assert.deepEqual(
+    husk.ev[0],
+    ['dmg', e.id, 1000, 'true'],
+    'special HP changes the HP delta without replacing the damage number',
+  );
   h.b.removeBuff(e, 'hc');
 
   h.b.addBuff(e, { key: 'tiny', mods: { dmgTakenMul: 4 } });
@@ -107,7 +115,9 @@ test('shields, hit-count husks, sub-threshold reds and element fills do not inve
   const rewritten = field();
   const t = rewritten.enemy('enemy_dummy');
   rewritten.b.addBuff(t, { key: 'fr', mods: { dmgTakenMul: 2 } });
-  rewritten.b.on('hpDamage', (c) => { c.amount = 1; });
+  rewritten.b.on('hpDamage', (c) => {
+    c.amount = 1;
+  });
   const cut = added(rewritten, 'dmg', () => rewritten.b.dealDamage(null, t, { amount: 100, type: 'true' }));
   assert.equal(cut.result, 1);
   assert.deepEqual(cut.ev[0], ['dmg', t.id, 1, 'true'], 'the final rewrite can lower damage below the red threshold');
@@ -131,7 +141,10 @@ test('invulnerable and sleeping hits stay event-free; a dodge marks MISS only fo
   h.b.removeBuff(e, e.findBuff('sleep'));
 
   let rolls = 0;
-  h.b.rng = () => { rolls++; return 0; };
+  h.b.rng = () => {
+    rolls++;
+    return 0;
+  };
   h.b.addBuff(e, { key: 'dodge', mods: { dodgePhys: 1 } });
   const miss = added(h, 'fx', () => h.b.dealDamage(null, e, { amount: 1000, type: 'phys', defIgnorePct: 1 }));
   assert.equal(miss.result, 0);
@@ -151,9 +164,10 @@ test('invulnerable and sleeping hits stay event-free; a dodge marks MISS only fo
   assert.equal(Object.hasOwn(quiet[0][4], 'num'), false);
 });
 
-
 test('red threshold uses actual barrier overflow rather than a multiplier-only estimate', () => {
-  const h = field(), e = h.enemy('enemy_dummy'), u = h.unit('t_a');
+  const h = field(),
+    e = h.enemy('enemy_dummy'),
+    u = h.unit('t_a');
   h.b.addBuff(u, { key: 'source', mods: { dmgDealtMul: 2 } });
   h.b.addBuff(e, { key: 'fragile', mods: { dmgTakenMul: 2 } });
   h.b.addBuff(e, { key: 'pool', shield: 300 });
@@ -162,23 +176,31 @@ test('red threshold uses actual barrier overflow rather than a multiplier-only e
   assert.deepEqual(hit.ev[0], ['dmg', e.id, 100, 'true']);
 });
 
-for (const first of ['dodge', 'fragile']) test(`MISS uses injury amount at ${first}-first ordered position`, () => {
-  const h = field(), e = h.enemy('enemy_dummy');
-  for (const key of [first, first === 'dodge' ? 'fragile' : 'dodge']) h.b.addBuff(e,
-    key === 'dodge' ? { key, mods: { dodgePhys: 1 } } : { key, mods: { dmgTakenMul: 2 } });
-  let rolls = 0;
-  h.b.rng = () => { rolls++; return 0; };
-  const hit = added(h, 'fx', () => h.b.dealDamage({ target: e, amount: 1000, type: 'phys' }));
-  assert.equal(hit.result, 0);
-  assert.equal(rolls, 1);
-  const fx = hit.ev.find(ev => ev[1] === 'dodge');
-  assert.equal(fx[4].num, first === 'fragile' ? 'm' : undefined);
-});
+for (const first of ['dodge', 'fragile'])
+  test(`MISS uses injury amount at ${first}-first ordered position`, () => {
+    const h = field(),
+      e = h.enemy('enemy_dummy');
+    for (const key of [first, first === 'dodge' ? 'fragile' : 'dodge'])
+      h.b.addBuff(e, key === 'dodge' ? { key, mods: { dodgePhys: 1 } } : { key, mods: { dmgTakenMul: 2 } });
+    let rolls = 0;
+    h.b.rng = () => {
+      rolls++;
+      return 0;
+    };
+    const hit = added(h, 'fx', () => h.b.dealDamage({ target: e, amount: 1000, type: 'phys' }));
+    assert.equal(hit.result, 0);
+    assert.equal(rolls, 1);
+    const fx = hit.ev.find((ev) => ev[1] === 'dodge');
+    assert.equal(fx[4].num, first === 'fragile' ? 'm' : undefined);
+  });
 
 test('an uncancellable dodge attempt does not display a MISS for damage that lands', () => {
-  const h = field(), e = h.enemy('enemy_dummy');
+  const h = field(),
+    e = h.enemy('enemy_dummy');
   h.b.addBuff(e, { key: 'dodge', mods: { dodgePhys: 1 } });
-  const hit = added(h, 'fx', () => h.b.dealDamage({ target: e, amount: 1000, type: 'phys', defIgnorePct: 1, dodgeMode: 'uncancellable' }));
+  const hit = added(h, 'fx', () =>
+    h.b.dealDamage({ target: e, amount: 1000, type: 'phys', defIgnorePct: 1, dodgeMode: 'uncancellable' }),
+  );
   assert.equal(hit.result, 1000);
-  assert.equal(hit.ev.find(ev => ev[1] === 'dodge')[4].num, undefined);
+  assert.equal(hit.ev.find((ev) => ev[1] === 'dodge')[4].num, undefined);
 });

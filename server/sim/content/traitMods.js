@@ -58,7 +58,7 @@ import { textCount } from '../../../shared/plugins/textNumber.js';
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 /** Trait blackboard of a raw chess record (`chess.trait.bb`, the module's lines folded in by build-data.mjs). */
-const traitBb = (chess) => (chess && typeof chess.trait === 'object' && chess.trait ? chess.trait.bb ?? {} : {});
+const traitBb = (chess) => (chess && typeof chess.trait === 'object' && chess.trait ? (chess.trait.bb ?? {}) : {});
 
 /**
  * The condition shapes this file evaluates, in match order. Each takes the clause before 「攻击速度」 and returns
@@ -78,7 +78,7 @@ const CONDITIONS = [
    */
   function crowdInRange(clause) {
     if (!/攻击范围内(?:存在|有)/.test(clause)) return null;
-    if (!/敌人/.test(clause)) return null;   // excludes 「…存在受到元素损伤的友方单位时」
+    if (!/敌人/.test(clause)) return null; // excludes 「…存在受到元素损伤的友方单位时」
     const need = Math.max(1, Math.floor(textCount(clause, /存在\s*(\d+)\s*名/, 2, 'exist-n'))); // loop-cap: textCount exist-n
     return (battle, unit) => battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile).length >= need;
   },
@@ -91,13 +91,13 @@ const CONDITIONS = [
  * lands in 'unknown' (nothing installed either way; both are inert, the difference is only in the report).
  */
 const KIT_OWNED = [
-  /被击倒时不撤退/,                    // DRE-Y — 斯卡蒂 3_05_b / 耀骑士临光 6_17_b
-  /未阻挡敌人时/,                      // AFT-X — 史尔特尔 5_07_b / 维娜·维多利亚 6_07_b
-  /不阻挡敌人时/,                      // FOR-Y — 号角 5_08_b
-  /生命值高于\s*\d+(?:\.\d+)?\s*%/,    // FGT-Y — 山 5_17_b
-  /存在地面敌人/,                      // MAR-Y — 空弦 3_21_b / 能天使 3_01_b (shared/tier3.js groundAspd)
-  /受到元素损伤的友方单位/,            // WDM-Y — 纯烬艾雅法拉 6_20_b
-  /拥有已储存的攻击能量时/,            // MSC-Y — 黑键 / 维伊 (自选 picks; ops/op-ebnhlz.js, ops/op-veen.js)
+  /被击倒时不撤退/, // DRE-Y — 斯卡蒂 3_05_b / 耀骑士临光 6_17_b
+  /未阻挡敌人时/, // AFT-X — 史尔特尔 5_07_b / 维娜·维多利亚 6_07_b
+  /不阻挡敌人时/, // FOR-Y — 号角 5_08_b
+  /生命值高于\s*\d+(?:\.\d+)?\s*%/, // FGT-Y — 山 5_17_b
+  /存在地面敌人/, // MAR-Y — 空弦 3_21_b / 能天使 3_01_b (shared/tier3.js groundAspd)
+  /受到元素损伤的友方单位/, // WDM-Y — 纯烬艾雅法拉 6_20_b
+  /拥有已储存的攻击能量时/, // MSC-Y — 黑键 / 维伊 (自选 picks; ops/op-ebnhlz.js, ops/op-veen.js)
 ];
 
 /**
@@ -130,7 +130,13 @@ function traitClauses(def) {
   const raw = def?.raw ?? {};
   const t = raw.trait && typeof raw.trait === 'object' ? raw.trait : {};
   const out = [];
-  for (const s of [t.moduleDescRaw, t.moduleDesc, t.descRaw, t.desc, typeof raw.trait === 'string' ? raw.trait : null]) {
+  for (const s of [
+    t.moduleDescRaw,
+    t.moduleDesc,
+    t.descRaw,
+    t.desc,
+    typeof raw.trait === 'string' ? raw.trait : null,
+  ]) {
     const p = plainText(s).trim();
     if (p && !out.includes(p)) out.push(p);
   }
@@ -180,7 +186,8 @@ export function traitAttackSpeedRule(def) {
       const condition = match(clause);
       if (condition) return { value, condition, clause, source: text, reason: 'ok' };
     }
-    if (MODE_SPECIFIC.some((re) => re.test(clause))) return { value, condition: null, clause, source: text, reason: 'mode' };
+    if (MODE_SPECIFIC.some((re) => re.test(clause)))
+      return { value, condition: null, clause, source: text, reason: 'mode' };
     if (KIT_OWNED.some((re) => re.test(clause))) return { value, condition: null, clause, source: text, reason: 'kit' };
     return { value, condition: null, clause, source: text, reason: 'unknown' };
   }
@@ -201,7 +208,11 @@ export function traitAttackSpeedRule(def) {
 export function installTraitAttackSpeed(battle, unit) {
   if (!unit || unit.kind !== 'op' || unit._traitAspdInstalled) return null;
   let rule = null;
-  try { rule = traitAttackSpeedRule(unit.def); } catch { rule = null; }
+  try {
+    rule = traitAttackSpeedRule(unit.def);
+  } catch {
+    rule = null;
+  }
   if (!rule || !rule.condition) return rule;
   unit._traitAspdInstalled = true;
   const mods = { aspd: rule.value };
@@ -213,6 +224,12 @@ export function installTraitAttackSpeed(battle, unit) {
   };
   battle.on('tick', check, { owner: unit });
   battle.on('battleStart', check, { owner: unit });
-  battle.on('deploy', (ctx) => { if (ctx.unit === unit) check(); }, { owner: unit });
+  battle.on(
+    'deploy',
+    (ctx) => {
+      if (ctx.unit === unit) check();
+    },
+    { owner: unit },
+  );
   return rule;
 }

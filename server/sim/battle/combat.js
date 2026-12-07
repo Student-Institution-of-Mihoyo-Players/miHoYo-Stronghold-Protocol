@@ -20,7 +20,12 @@ export class BattleCombat {
    * @returns {number}
    */
   dealDamage(source, target = undefined, dmg = undefined, opts = {}) {
-    try { return arguments.length === 1 ? attack.dealDamage(this, source) : legacyDamage(this, source, target, dmg, opts); } catch (e) { this._internalError('dealDamage', e); return 0; }
+    try {
+      return arguments.length === 1 ? attack.dealDamage(this, source) : legacyDamage(this, source, target, dmg, opts);
+    } catch (e) {
+      this._internalError('dealDamage', e);
+      return 0;
+    }
   }
 
   /** @overload
@@ -36,7 +41,12 @@ export class BattleCombat {
    * @returns {number}
    */
   heal(source, target = undefined, amount = undefined, opts = {}) {
-    try { return arguments.length === 1 ? attack.heal(this, source) : legacyHeal(this, source, target, amount, opts); } catch (e) { this._internalError('heal', e); return 0; }
+    try {
+      return arguments.length === 1 ? attack.heal(this, source) : legacyHeal(this, source, target, amount, opts);
+    } catch (e) {
+      this._internalError('heal', e);
+      return 0;
+    }
   }
 
   /** @overload
@@ -52,7 +62,12 @@ export class BattleCombat {
    * @returns {number}
    */
   dealHPLose(target, amount = undefined, opts = {}) {
-    try { return arguments.length === 1 ? attack.dealHPLose(this, target) : legacyHPLose(this, target, amount, opts); } catch (e) { this._internalError('dealHPLose', e); return 0; }
+    try {
+      return arguments.length === 1 ? attack.dealHPLose(this, target) : legacyHPLose(this, target, amount, opts);
+    } catch (e) {
+      this._internalError('dealHPLose', e);
+      return 0;
+    }
   }
 
   /** @overload
@@ -67,25 +82,45 @@ export class BattleCombat {
    * @returns {number}
    */
   healElement(target, amount = undefined, element = null) {
-    try { return attack.healElement(this, arguments.length === 1 ? target : { target, amount, element }); } catch (e) { this._internalError('healElement', e); return 0; }
+    try {
+      return attack.healElement(this, arguments.length === 1 ? target : { target, amount, element });
+    } catch (e) {
+      this._internalError('healElement', e);
+      return 0;
+    }
   }
 
   /** @param {import('../../../types/attack.js').ElementDamageRequest} request */
   dealElementDamage(request) {
-    try { return attack.dealElementDamage(this, request); } catch (e) { this._internalError('dealElementDamage', e); return 0; }
+    try {
+      return attack.dealElementDamage(this, request);
+    } catch (e) {
+      this._internalError('dealElementDamage', e);
+      return 0;
+    }
   }
 
   /** @deprecated Use dealHPLose. */
-  loseHp(target, amount, opts = {}) { return this.dealHPLose(target, amount, opts); }
+  loseHp(target, amount, opts = {}) {
+    return this.dealHPLose(target, amount, opts);
+  }
   /** @deprecated Use healElement. */
-  reduceElement(target, amount, element = null) { return this.healElement(target, amount, element); }
+  reduceElement(target, amount, element = null) {
+    return this.healElement(target, amount, element);
+  }
 
-  makeDamage(d) { return attack.makeDamageInfo(d); }
+  makeDamage(d) {
+    return attack.makeDamageInfo(d);
+  }
 
-  addProjectile(p) { return this.projectiles.add(p); }
+  addProjectile(p) {
+    return this.projectiles.add(p);
+  }
 
   // exposed for ai/content convenience
-  effectiveProfile(u) { return effectiveProfile(u); }
+  effectiveProfile(u) {
+    return effectiveProfile(u);
+  }
 
   /**
    * Perform an immediate attack with a unit's current profile (content: "立即攻击", extra attacks, counters). It is an

@@ -22,21 +22,45 @@ function wav(name, seconds, sample) {
     pcm.writeInt16LE(Math.round(v * 32767), i * 2);
   }
   const header = Buffer.alloc(44);
-  header.write('RIFF', 0); header.writeUInt32LE(36 + pcm.length, 4);
-  header.write('WAVEfmt ', 8); header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20); header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(sampleRate, 24); header.writeUInt32LE(sampleRate * 2, 28);
-  header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34);
-  header.write('data', 36); header.writeUInt32LE(pcm.length, 40);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVEfmt ', 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
   const source = join(work, `${name}.wav`);
   writeFileSync(source, Buffer.concat([header, pcm]));
-  const encoded = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', source, '-c:a', 'libvorbis', '-qscale:a', '4', join(out, `${name}.ogg`)], { encoding: 'utf8' });
+  const encoded = spawnSync(
+    ffmpeg,
+    [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-i',
+      source,
+      '-c:a',
+      'libvorbis',
+      '-qscale:a',
+      '4',
+      join(out, `${name}.ogg`),
+    ],
+    { encoding: 'utf8' },
+  );
   if (encoded.status !== 0) throw new Error(`ffmpeg failed for ${name}: ${encoded.stderr || encoded.error}`);
 }
 
 let seed = 0x1413;
 function noise() {
-  seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+  seed ^= seed << 13;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;
   return (seed >>> 0) / 0x80000000 - 1;
 }
 const tone = (hz, t) => Math.sin(2 * Math.PI * hz * t);

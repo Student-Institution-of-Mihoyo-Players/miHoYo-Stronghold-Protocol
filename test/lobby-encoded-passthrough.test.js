@@ -12,8 +12,20 @@ import { NET_DEFAULTS, SessionRegistry } from '../server/net.js';
 import { DATA } from './match/harness.js';
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
-const socket = () => ({ readyState: 1, bufferedAmount: 0, frames: [], send(data) { this.frames.push(data); } });
-const poison = (obj) => ({ ...obj, toJSON() { throw new Error('lobby re-encoded an already encoded frame'); } });
+const socket = () => ({
+  readyState: 1,
+  bufferedAmount: 0,
+  frames: [],
+  send(data) {
+    this.frames.push(data);
+  },
+});
+const poison = (obj) => ({
+  ...obj,
+  toJSON() {
+    throw new Error('lobby re-encoded an already encoded frame');
+  },
+});
 
 function soloLobby(t) {
   const registry = new SessionRegistry();
@@ -55,13 +67,13 @@ test('without encoded bytes both paths still encode, and a disposed room stays a
 
 test('a slow member still has its battle snapshots dropped, and a disconnected member is skipped', (t) => {
   const { lobby, session, room, ctx } = soloLobby(t);
-  const slow = lobby.registry.create('Slow');            // a spectator whose send queue is already deep
+  const slow = lobby.registry.create('Slow'); // a spectator whose send queue is already deep
   slow.connected = true;
   slow.roomCode = room.code;
   slow.ws = socket();
   slow.ws.bufferedAmount = NET_DEFAULTS.snapDropBytes + 1;
   room.spectators.push({ playerId: slow.playerId, isBot: false, left: false });
-  const gone = lobby.registry.create('Gone');            // and one that is not connected any more
+  const gone = lobby.registry.create('Gone'); // and one that is not connected any more
   gone.connected = false;
   gone.roomCode = room.code;
   gone.ws = socket();

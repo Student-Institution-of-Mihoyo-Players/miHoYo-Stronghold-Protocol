@@ -68,7 +68,8 @@ const SKILL_CLIP_MIN = 0.2;
 export function windUpPlan(loopDur, hit, interval, lead) {
   const ts = clampN(loopDur / Math.max(0.08, interval), 0.35, 4);
   const L = Math.max(0, lead);
-  let start = Math.max(0, hit - L * ts), tsWind = ts;
+  let start = Math.max(0, hit - L * ts),
+    tsWind = ts;
   if (start > hit * 0.15 && L > 0) {
     tsWind = Math.min(ts * MAX_WIND_SPEEDUP, hit / L);
     start = Math.max(0, hit - L * tsWind);
@@ -77,7 +78,11 @@ export function windUpPlan(loopDur, hit, interval, lead) {
 }
 
 /** A clipping attachment (pixi-spine AttachmentType.Clipping = 6). */
-const isClip = (a) => !!a && (a.type === 6 || a.constructor?.name === 'ClippingAttachment' || ('endSlot' in a && 'vertices' in a && !('uvs' in a)));
+const isClip = (a) =>
+  !!a &&
+  (a.type === 6 ||
+    a.constructor?.name === 'ClippingAttachment' ||
+    ('endSlot' in a && 'vertices' in a && !('uvs' in a)));
 
 /** Whether any skin of the skeleton data has a clipping attachment. */
 export function hasClipping(data) {
@@ -86,7 +91,9 @@ export function hasClipping(data) {
       const list = typeof skin.getAttachments === 'function' ? skin.getAttachments() : [];
       for (const e of list) if (isClip(e && e.attachment)) return true;
     }
-  } catch { /* unknown runtime shape: assume none */ }
+  } catch {
+    /* unknown runtime shape: assume none */
+  }
   return false;
 }
 
@@ -110,21 +117,30 @@ export function attachmentTexture(spineData, slotName, attachmentName, PIXI = gl
     const att = i >= 0 && typeof skin?.getAttachment === 'function' ? skin.getAttachment(i, attachmentName) : null;
     const region = att?.region;
     if (!region || !PIXI?.Texture) return null;
-    if (region.texture) return region.texture;              // pixi-spine's own cut (rotated regions included)
+    if (region.texture) return region.texture; // pixi-spine's own cut (rotated regions included)
     const page = region.page;
     const base = page?.baseTexture;
     if (!base || region.rotate || !PIXI.Rectangle) return null;
-    const w = base.width || page.width || 0, h = base.height || page.height || 0;
+    const w = base.width || page.width || 0,
+      h = base.height || page.height || 0;
     if (!w || !h) return null;
-    return new PIXI.Texture(base, new PIXI.Rectangle(Math.round(region.u * w), Math.round(region.v * h), region.width, region.height));
-  } catch { return null; }
+    return new PIXI.Texture(
+      base,
+      new PIXI.Rectangle(Math.round(region.u * w), Math.round(region.v * h), region.width, region.height),
+    );
+  } catch {
+    return null;
+  }
 }
 
 export function pointInPolygon(x, y, pts, n) {
   let inside = false;
   for (let i = 0, j = n - 1; i < n; j = i++) {
-    const xi = pts[i * 2], yi = pts[i * 2 + 1], xj = pts[j * 2], yj = pts[j * 2 + 1];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    const xi = pts[i * 2],
+      yi = pts[i * 2 + 1],
+      xj = pts[j * 2],
+      yj = pts[j * 2 + 1];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
 }
@@ -134,7 +150,8 @@ export function pointInPolygon(x, y, pts, n) {
  * CLIP_HIDE_SHARE of its drawn area lies inside the clip polygon, kept when at least CLIP_KEEP_SHARE does, and in
  * between its centre decides (the 0.2.2 rule, GitHub #177). [ASSUMED] both shares.
  */
-const CLIP_HIDE_SHARE = 0.25, CLIP_KEEP_SHARE = 0.5;
+const CLIP_HIDE_SHARE = 0.25,
+  CLIP_KEEP_SHARE = 0.5;
 
 /**
  * World geometry of what a slot draws, into `buf.v` (grown to fit): a vertex attachment's world vertices (a mesh), else
@@ -151,16 +168,35 @@ function drawnVerts(slot, att, buf) {
     return n;
   }
   const b = slot.bone;
-  if (att.region === undefined || !b || !Number.isFinite(att.x) || !Number.isFinite(att.y) || !(att.width > 0) || !(att.height > 0)) return 0;
+  if (
+    att.region === undefined ||
+    !b ||
+    !Number.isFinite(att.x) ||
+    !Number.isFinite(att.y) ||
+    !(att.width > 0) ||
+    !(att.height > 0)
+  )
+    return 0;
   const m = b.matrix;
-  const a = m ? m.a : b.a, bb = m ? m.c : b.b, c = m ? m.b : b.c, d = m ? m.d : b.d, tx = m ? m.tx : b.worldX, ty = m ? m.ty : b.worldY;
-  const hw = (att.width * (Number.isFinite(att.scaleX) ? att.scaleX : 1)) / 2, hh = (att.height * (Number.isFinite(att.scaleY) ? att.scaleY : 1)) / 2;
-  const rad = ((att.rotation || 0) * Math.PI) / 180, cs = Math.cos(rad), sn = Math.sin(rad);
+  const a = m ? m.a : b.a,
+    bb = m ? m.c : b.b,
+    c = m ? m.b : b.c,
+    d = m ? m.d : b.d,
+    tx = m ? m.tx : b.worldX,
+    ty = m ? m.ty : b.worldY;
+  const hw = (att.width * (Number.isFinite(att.scaleX) ? att.scaleX : 1)) / 2,
+    hh = (att.height * (Number.isFinite(att.scaleY) ? att.scaleY : 1)) / 2;
+  const rad = ((att.rotation || 0) * Math.PI) / 180,
+    cs = Math.cos(rad),
+    sn = Math.sin(rad);
   const v = buf.v;
   for (let q = 0; q < 4; q++) {
-    const px = q === 0 || q === 3 ? -hw : hw, py = q < 2 ? -hh : hh;
-    const lx = px * cs - py * sn + att.x, ly = px * sn + py * cs + att.y;
-    v[q * 2] = a * lx + bb * ly + tx; v[q * 2 + 1] = c * lx + d * ly + ty;
+    const px = q === 0 || q === 3 ? -hw : hw,
+      py = q < 2 ? -hh : hh;
+    const lx = px * cs - py * sn + att.x,
+      ly = px * sn + py * cs + att.y;
+    v[q * 2] = a * lx + bb * ly + tx;
+    v[q * 2 + 1] = c * lx + d * ly + ty;
   }
   return 8;
 }
@@ -180,22 +216,45 @@ function area2(p, n) {
 function clippedArea(poly, pn, win, wn, buf) {
   const w2 = area2(win, wn);
   if (!(Math.abs(w2) > 1e-9)) return 0;
-  const sg = w2 > 0 ? 1 : -1, cap = pn * 2 * 2 ** wn;
-  if (buf.a.length < cap) { buf.a = new Float64Array(cap); buf.b = new Float64Array(cap); }
-  let src = buf.a, dst = buf.b, m = pn;
+  const sg = w2 > 0 ? 1 : -1,
+    cap = pn * 2 * 2 ** wn;
+  if (buf.a.length < cap) {
+    buf.a = new Float64Array(cap);
+    buf.b = new Float64Array(cap);
+  }
+  let src = buf.a,
+    dst = buf.b,
+    m = pn;
   for (let i = 0; i < pn * 2; i++) src[i] = poly[i];
   for (let e = 0; e < wn && m >= 3; e++) {
-    const ax = win[e * 2], ay = win[e * 2 + 1], k = (e + 1) % wn, ex = win[k * 2] - ax, ey = win[k * 2 + 1] - ay;
+    const ax = win[e * 2],
+      ay = win[e * 2 + 1],
+      k = (e + 1) % wn,
+      ex = win[k * 2] - ax,
+      ey = win[k * 2 + 1] - ay;
     let o = 0;
     for (let i = 0; i < m; i++) {
       const j = i + 1 < m ? i + 1 : 0;
-      const px = src[i * 2], py = src[i * 2 + 1], qx = src[j * 2], qy = src[j * 2 + 1];
-      const dp = sg * (ex * (py - ay) - ey * (px - ax)), dq = sg * (ex * (qy - ay) - ey * (qx - ax));
-      if (dp >= 0) { dst[o++] = px; dst[o++] = py; }
-      if ((dp >= 0) !== (dq >= 0)) { const t = dp / (dp - dq); dst[o++] = px + (qx - px) * t; dst[o++] = py + (qy - py) * t; }
+      const px = src[i * 2],
+        py = src[i * 2 + 1],
+        qx = src[j * 2],
+        qy = src[j * 2 + 1];
+      const dp = sg * (ex * (py - ay) - ey * (px - ax)),
+        dq = sg * (ex * (qy - ay) - ey * (qx - ax));
+      if (dp >= 0) {
+        dst[o++] = px;
+        dst[o++] = py;
+      }
+      if (dp >= 0 !== dq >= 0) {
+        const t = dp / (dp - dq);
+        dst[o++] = px + (qx - px) * t;
+        dst[o++] = py + (qy - py) * t;
+      }
     }
     m = o >> 1;
-    const s = src; src = dst; dst = s;
+    const s = src;
+    src = dst;
+    dst = s;
   }
   return m >= 3 ? Math.abs(area2(src, m)) / 2 : 0;
 }
@@ -209,15 +268,26 @@ function clippedArea(poly, pn, win, wn, buf) {
 function clipHides(slot, att, buf, poly, pn) {
   const n = drawnVerts(slot, att, buf);
   if (!n) return false;
-  const v = buf.v, tri = att.triangles;
-  let total = 0, inside = 0;
-  if ((att.worldVerticesLength | 0) < 2) { total = Math.abs(area2(v, 4)) / 2; inside = clippedArea(poly, pn, v, 4, buf); }
-  else if (tri && tri.length >= 3) {
+  const v = buf.v,
+    tri = att.triangles;
+  let total = 0,
+    inside = 0;
+  if ((att.worldVerticesLength | 0) < 2) {
+    total = Math.abs(area2(v, 4)) / 2;
+    inside = clippedArea(poly, pn, v, 4, buf);
+  } else if (tri && tri.length >= 3) {
     const w = buf.w;
     for (let k = 0; k + 2 < tri.length; k += 3) {
-      const i0 = tri[k] * 2, i1 = tri[k + 1] * 2, i2 = tri[k + 2] * 2;
+      const i0 = tri[k] * 2,
+        i1 = tri[k + 1] * 2,
+        i2 = tri[k + 2] * 2;
       if (i0 + 1 >= n || i1 + 1 >= n || i2 + 1 >= n) continue;
-      w[0] = v[i0]; w[1] = v[i0 + 1]; w[2] = v[i1]; w[3] = v[i1 + 1]; w[4] = v[i2]; w[5] = v[i2 + 1];
+      w[0] = v[i0];
+      w[1] = v[i0 + 1];
+      w[2] = v[i1];
+      w[3] = v[i1 + 1];
+      w[4] = v[i2];
+      w[5] = v[i2 + 1];
       const a = Math.abs(area2(w, 3)) / 2;
       if (!(a > 0)) continue;
       total += a;
@@ -227,9 +297,14 @@ function clipHides(slot, att, buf, poly, pn) {
   const share = total > 1e-6 ? inside / total : NaN;
   if (share < CLIP_HIDE_SHARE) return true;
   if (share >= CLIP_KEEP_SHARE) return false;
-  let cx = 0, cy = 0;
-  for (let k = 0; k < n; k += 2) { cx += v[k]; cy += v[k + 1]; }
-  cx /= n >> 1; cy /= n >> 1;
+  let cx = 0,
+    cy = 0;
+  for (let k = 0; k < n; k += 2) {
+    cx += v[k];
+    cy += v[k + 1];
+  }
+  cx /= n >> 1;
+  cy /= n >> 1;
   return Number.isFinite(cx) && Number.isFinite(cy) && !pointInPolygon(cx, cy, poly, pn);
 }
 
@@ -255,16 +330,29 @@ function clipHides(slot, att, buf, poly, pn) {
 export const CLIP_SAMPLE_HZ = 60;
 export const CLIP_SAMPLE_MAX = 48;
 export const CLIP_BOUNDS_BUDGET_MS = 2.5;
-const ATT_REGION = 0, ATT_MESH = 2;      // pixi-spine AttachmentType
-const boundsOf = new WeakMap();          // skeleton data → { data, Skeleton, skel, rects: Map<clip, rect|null|false>, todo, job, users, failed }
-const boundsQueue = [];                  // records with clips still to sample, oldest request first
+const ATT_REGION = 0,
+  ATT_MESH = 2; // pixi-spine AttachmentType
+const boundsOf = new WeakMap(); // skeleton data → { data, Skeleton, skel, rects: Map<clip, rect|null|false>, todo, job, users, failed }
+const boundsQueue = []; // records with clips still to sample, oldest request first
 const nowMs = () => (globalThis.performance ? globalThis.performance.now() : Date.now());
 const emptyRect = () => [Infinity, Infinity, -Infinity, -Infinity];
-const rectOk = (r) => !!r && Number.isFinite(r[0]) && Number.isFinite(r[1]) && Number.isFinite(r[2]) && Number.isFinite(r[3]) && r[0] <= r[2] && r[1] <= r[3];
+const rectOk = (r) =>
+  !!r &&
+  Number.isFinite(r[0]) &&
+  Number.isFinite(r[1]) &&
+  Number.isFinite(r[2]) &&
+  Number.isFinite(r[3]) &&
+  r[0] <= r[2] &&
+  r[1] <= r[3];
 
 /** Grow `r` by everything `skel` draws in its current pose (see "clip bounds"); `buf.v` is a scratch vertex buffer. */
 function poseRect(skel, r, buf) {
-  const grow = (x, y) => { if (x < r[0]) r[0] = x; if (x > r[2]) r[2] = x; if (y < r[1]) r[1] = y; if (y > r[3]) r[3] = y; };
+  const grow = (x, y) => {
+    if (x < r[0]) r[0] = x;
+    if (x > r[2]) r[2] = x;
+    if (y < r[1]) r[1] = y;
+    if (y > r[3]) r[3] = y;
+  };
   for (const slot of skel.drawOrder) {
     const bone = slot.bone;
     if (!bone || bone.active === false) continue;
@@ -280,11 +368,16 @@ function poseRect(skel, r, buf) {
     } else if (att.type === ATT_REGION && bone.matrix) {
       // the attachment rectangle (width × height × scale, rotated, at x / y) through the bone (a PIXI matrix)
       const m = bone.matrix;
-      const hw = (att.width * att.scaleX) / 2, hh = (att.height * att.scaleY) / 2;
-      const rad = (att.rotation * Math.PI) / 180, c = Math.cos(rad), s = Math.sin(rad);
+      const hw = (att.width * att.scaleX) / 2,
+        hh = (att.height * att.scaleY) / 2;
+      const rad = (att.rotation * Math.PI) / 180,
+        c = Math.cos(rad),
+        s = Math.sin(rad);
       for (let q = 0; q < 4; q++) {
-        const px = q === 0 || q === 3 ? -hw : hw, py = q < 2 ? -hh : hh;
-        const lx = px * c - py * s + att.x, ly = px * s + py * c + att.y;
+        const px = q === 0 || q === 3 ? -hw : hw,
+          py = q < 2 ? -hh : hh;
+        const lx = px * c - py * s + att.x,
+          ly = px * s + py * c + att.y;
         grow(m.a * lx + m.c * ly + m.tx, m.b * lx + m.d * ly + m.ty);
       }
     }
@@ -298,7 +391,12 @@ function scratchSkeleton(rec) {
   const Skeleton = rec.Skeleton;
   if (typeof Skeleton !== 'function' || Skeleton === Object) throw new Error('no Spine runtime');
   const skel = new Skeleton(rec.data);
-  if (!Array.isArray(skel.drawOrder) || typeof skel.setToSetupPose !== 'function' || typeof skel.updateWorldTransform !== 'function') throw new Error('no Spine runtime');
+  if (
+    !Array.isArray(skel.drawOrder) ||
+    typeof skel.setToSetupPose !== 'function' ||
+    typeof skel.updateWorldTransform !== 'function'
+  )
+    throw new Error('no Spine runtime');
   rec.skel = skel;
   return skel;
 }
@@ -307,7 +405,17 @@ function scratchSkeleton(rec) {
 function boundsRecord(data, Skeleton) {
   let rec = boundsOf.get(data);
   if (rec) return rec;
-  rec = { data, Skeleton, skel: null, rects: new Map(), todo: [], job: null, users: 0, failed: false, buf: { v: new Float32Array(256) } };
+  rec = {
+    data,
+    Skeleton,
+    skel: null,
+    rects: new Map(),
+    todo: [],
+    job: null,
+    users: 0,
+    failed: false,
+    buf: { v: new Float32Array(256) },
+  };
   try {
     const skel = scratchSkeleton(rec);
     skel.setToSetupPose();
@@ -342,10 +450,13 @@ export function requestClipBounds(data, Skeleton, names) {
   if (rec.failed) return rec;
   let added = false;
   for (const n of names) {
-    if (typeof n === 'string' && !rec.rects.has(n) && !rec.todo.includes(n) && !(rec.job && rec.job.name === n)) { rec.todo.push(n); added = true; }
+    if (typeof n === 'string' && !rec.rects.has(n) && !rec.todo.includes(n) && !(rec.job && rec.job.name === n)) {
+      rec.todo.push(n);
+      added = true;
+    }
   }
   if (added && !boundsQueue.includes(rec)) boundsQueue.push(rec);
-  else if (!boundsQueue.includes(rec)) rec.skel = null;   // nothing to sample: no scratch skeleton kept
+  else if (!boundsQueue.includes(rec)) rec.skel = null; // nothing to sample: no scratch skeleton kept
   return rec;
 }
 
@@ -372,30 +483,47 @@ function useBounds(rec, delta) {
 export function stepClipBounds(budgetMs = CLIP_BOUNDS_BUDGET_MS) {
   if (!boundsQueue.length) return 0;
   const end = nowMs() + budgetMs;
-  let finished = 0, posed = 0;
+  let finished = 0,
+    posed = 0;
   while (boundsQueue.length) {
     const rec = boundsQueue[0];
     if (!rec.job) {
       const name = rec.todo.shift();
-      if (name === undefined) { boundsQueue.shift(); rec.skel = null; continue; }
+      if (name === undefined) {
+        boundsQueue.shift();
+        rec.skel = null;
+        continue;
+      }
       let broken = false;
-      try { rec.job = startClip(rec, name); } catch { rec.job = null; broken = true; }
+      try {
+        rec.job = startClip(rec, name);
+      } catch {
+        rec.job = null;
+        broken = true;
+      }
       // no such clip: it never plays (null); a clip that could not be set up: not measurable (false)
-      if (!rec.job) { rec.rects.set(name, broken ? false : null); finished++; continue; }
+      if (!rec.job) {
+        rec.rects.set(name, broken ? false : null);
+        finished++;
+        continue;
+      }
     }
     const j = rec.job;
     try {
       const skel = scratchSkeleton(rec);
       while (j.i <= j.n) {
         const t = j.n ? (j.d * j.i) / j.n : 0;
-        j.anim.apply(skel, t, t, false, null, 1, 0, 0);   // MixBlend.setup, MixDirection.mixIn: the clip's own pose at t
+        j.anim.apply(skel, t, t, false, null, 1, 0, 0); // MixBlend.setup, MixDirection.mixIn: the clip's own pose at t
         skel.updateWorldTransform();
         poseRect(skel, j.r, rec.buf);
         j.i++;
         posed++;
         if (nowMs() >= end) break;
       }
-    } catch { j.i = j.n + 1; j.broken = true; }
+    } catch {
+      j.i = j.n + 1;
+      j.broken = true;
+    }
     if (j.i > j.n) {
       // a pose that threw: the clip is not measurable (false) — drawn directly while it plays, not taken as empty
       rec.rects.set(j.name, j.broken ? false : rectOk(j.r) ? j.r : null);
@@ -408,7 +536,9 @@ export function stepClipBounds(budgetMs = CLIP_BOUNDS_BUDGET_MS) {
 }
 
 /** Clips still waiting to be sampled, the one in progress included (dev / tests). */
-export function pendingClipBounds() { return boundsQueue.reduce((s, r) => s + r.todo.length + (r.job ? 1 : 0), 0); }
+export function pendingClipBounds() {
+  return boundsQueue.reduce((s, r) => s + r.todo.length + (r.job ? 1 : 0), 0);
+}
 
 export class SpineActor {
   /**
@@ -434,21 +564,33 @@ export class SpineActor {
     if (this.clipped) {
       const sp = this.spine;
       const orig = typeof sp.createGraphics === 'function' ? sp.createGraphics.bind(sp) : null;
-      if (orig) sp.createGraphics = (slot, att) => { const g = orig(slot, att); if (!this.clipOn && slot.clippingContainer) { slot.clippingContainer.mask = null; g.renderable = false; } return g; };
+      if (orig)
+        sp.createGraphics = (slot, att) => {
+          const g = orig(slot, att);
+          if (!this.clipOn && slot.clippingContainer) {
+            slot.clippingContainer.mask = null;
+            g.renderable = false;
+          }
+          return g;
+        };
     }
-    try { this.spine.stateData.defaultMix = 0.12; } catch { /* ignore */ }
+    try {
+      this.spine.stateData.defaultMix = 0.12;
+    } catch {
+      /* ignore */
+    }
     this.base = 'idle';
-    this.mode = 'base';           // base | attack | skillBegin | deploy | die | stun | change
-    this.endClip = null;          // setForm's closing clip, played as a change clip once the clock reaches endAt,
-    this.endAt = 0;               // landing in endRoles (the next form's) when given
+    this.mode = 'base'; // base | attack | skillBegin | deploy | die | stun | change
+    this.endClip = null; // setForm's closing clip, played as a change clip once the clock reaches endAt,
+    this.endAt = 0; // landing in endRoles (the next form's) when given
     this.endRoles = null;
-    this.skillIndex = null;       // the skill slot whose clip `skill` plays (setSkillIndex), null = the manifest's primary
-    this.strike = null;           // the attack-class skill clip the next / current attack plays (castStrike)
-    this.runMode = false;         // move on the model's own Run cycle (setRunMode)
-    this.formRoles = null;        // the clip set of the form in force (setForm), over the unit's own roles
+    this.skillIndex = null; // the skill slot whose clip `skill` plays (setSkillIndex), null = the manifest's primary
+    this.strike = null; // the attack-class skill clip the next / current attack plays (castStrike)
+    this.runMode = false; // move on the model's own Run cycle (setRunMode)
+    this.formRoles = null; // the clip set of the form in force (setForm), over the unit's own roles
     this.skillOn = false;
-    this.skillClipOnce = false;    // skillBegin: the skill's own clip plays once (a clip with no Begin / own Idle)
-    this.skillEndPending = false;  // … and the skill turned off inside it: play its End clip / base when it ends
+    this.skillClipOnce = false; // skillBegin: the skill's own clip plays once (a clip with no Begin / own Idle)
+    this.skillEndPending = false; // … and the skill turned off inside it: play its End clip / base when it ends
     this.skillBeginPending = false; // setSkill(true) during a stun: Begin plays when the stun ends (§34.4.1)
     this.attackUntil = 0;
     this.clock = 0;
@@ -462,9 +604,9 @@ export class SpineActor {
      * clip (server/sim/ai.js attackStand). Off (operators): retain rhythm scaling, but still play each attack once.
      */
     this.clipPerAttack = false;
-    this.wound = false;           // wound up for the coming attack (windUp → attack)
-    this._applied = false;        // an update has posed the skeleton since its clip last changed (poseHeld)
-    this._posed = false;          // the skeleton was ever posed (a model frozen before that shows its clip's first frame)
+    this.wound = false; // wound up for the coming attack (windUp → attack)
+    this._applied = false; // an update has posed the skeleton since its clip last changed (poseHeld)
+    this._posed = false; // the skeleton was ever posed (a model frozen before that shows its clip's first frame)
     this._appliedTint = undefined; // the tint that update put on the slots (pixi-spine applies `tint` in update)
     this._play(this._idleName(), true);
   }
@@ -474,7 +616,7 @@ export class SpineActor {
     on = !!on;
     if (!this.clipped || on === this.clipOn) return;
     this.clipOn = on;
-    if (on) this._showClipHidden();   // the stencil takes over from the eyelid fallback
+    if (on) this._showClipHidden(); // the stencil takes over from the eyelid fallback
     for (const slot of this.spine?.skeleton?.slots || []) {
       if (!slot.clippingContainer) continue;
       slot.clippingContainer.mask = on ? slot.currentGraphics || null : null;
@@ -515,7 +657,9 @@ export class SpineActor {
   }
 
   /** The unit's own roles: the manifest's with its skill slot's clip (setSkillIndex) and Run cycle — what a form ends in. */
-  _baseRoles() { return this.baseRoles || this.entry?.anims || {}; }
+  _baseRoles() {
+    return this.baseRoles || this.entry?.anims || {};
+  }
 
   /**
    * Another clip set of the same skeleton — an enemy's mode (render/units.js FORMS: 掠海漂移体's 爬行模式 plays its *_02
@@ -527,7 +671,7 @@ export class SpineActor {
    */
   setForm(roles, change = null, end = null) {
     const anims = this._baseRoles();
-    this.formRoles = roles || null;   // kept over a later skill slot (_applyRoles)
+    this.formRoles = roles || null; // kept over a later skill slot (_applyRoles)
     this.roles = roles ? { ...anims, ...roles } : anims;
     this.endClip = null;
     if (this.dead) return;
@@ -557,13 +701,11 @@ export class SpineActor {
       const oldHit = this._hitTime(this.current, this.dur(this.current));
       const hit = this._hitTime(clip.loop, dur);
       const start = clampN(track.trackTime + hit - oldHit, 0, dur);
-      const lead = this.wound && this.windUntil != null
-        ? Math.max(0, this.windUntil - this.clock) : 0;
+      const lead = this.wound && this.windUntil != null ? Math.max(0, this.windUntil - this.clock) : 0;
       const ts = lead > 0 ? Math.max(0, hit - start) / lead : track.timeScale;
       const tailTs = lead > 0 ? this.windTs : ts;
       this._play(clip.loop, track.loop, { start, timeScale: ts, mix: 0 });
-      this.attackUntil = this.clock + lead +
-        Math.max(0, dur - (lead > 0 ? hit : start)) / tailTs;
+      this.attackUntil = this.clock + lead + Math.max(0, dur - (lead > 0 ? hit : start)) / tailTs;
     } else if (this.mode === 'stun') {
       const name = this.has(this.roles.stun?.loop) ? this.roles.stun.loop : this._baseName();
       this._play(name, true, { mix: 0 });
@@ -586,11 +728,21 @@ export class SpineActor {
     this.changeUntil = this.clock + this.dur(clip);
   }
 
-  has(name) { return !!name && this.names.has(name); }
-  dur(name) { const d = this.durations[name]; return typeof d === 'number' && d > 0 ? d : this._durFromData(name); }
+  has(name) {
+    return !!name && this.names.has(name);
+  }
+  dur(name) {
+    const d = this.durations[name];
+    return typeof d === 'number' && d > 0 ? d : this._durFromData(name);
+  }
 
   _durFromData(name) {
-    try { const a = this.spine.spineData.findAnimation(name); return a && a.duration > 0 ? a.duration : 1; } catch { return 1; }
+    try {
+      const a = this.spine.spineData.findAnimation(name);
+      return a && a.duration > 0 ? a.duration : 1;
+    } catch {
+      return 1;
+    }
   }
 
   _idleName() {
@@ -599,7 +751,7 @@ export class SpineActor {
     // used to leave behind for the rest of the skill (白面鸮 S2).
     if (this._skillLoopHeld()) return sk.loop;
     if (this.skillOn && sk && this.has(sk.idle)) return sk.idle;
-    return this.has(this.roles.idle) ? this.roles.idle : (this.has('Idle') ? 'Idle' : [...this.names][0]);
+    return this.has(this.roles.idle) ? this.roles.idle : this.has('Idle') ? 'Idle' : [...this.names][0];
   }
 
   _baseName() {
@@ -638,8 +790,15 @@ export class SpineActor {
     if (this.dead) return;
     const b = base === 'move' || base === 'stun' || base === 'aim' ? base : 'idle';
     // a mode change clip plays out first; the resting state it lands in is remembered
-    if (this.mode === 'change') { this.stunWanted = b === 'stun'; if (b !== 'stun') this.base = b; return; }
-    if (b === 'stun') { this._enterStun(); return; }
+    if (this.mode === 'change') {
+      this.stunWanted = b === 'stun';
+      if (b !== 'stun') this.base = b;
+      return;
+    }
+    if (b === 'stun') {
+      this._enterStun();
+      return;
+    }
     if (this.mode === 'stun') this._leaveStun();
     if (b === this.base && this.mode !== 'stun') return;
     this.base = b;
@@ -651,8 +810,10 @@ export class SpineActor {
     this.mode = 'stun';
     const s = this.roles.stun;
     if (s && this.has(s.loop)) {
-      if (this.has(s.begin)) { this._play(s.begin, false); this._queue(s.loop, true); }
-      else this._play(s.loop, true);
+      if (this.has(s.begin)) {
+        this._play(s.begin, false);
+        this._queue(s.loop, true);
+      } else this._play(s.loop, true);
     } else {
       this.frozen = true;
     }
@@ -682,7 +843,8 @@ export class SpineActor {
    * false when it is still too early (call again next frame) or there is nothing to wind up.
    */
   windUp(interval, lead, once = false) {
-    if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change' || !(lead >= 0)) return false;
+    if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change' || !(lead >= 0))
+      return false;
     const clip = this._attackClip();
     if (!clip) return false;
     // One queued attack owns one wind-up. A later attack may begin while the previous recovery is still playing.
@@ -715,14 +877,18 @@ export class SpineActor {
    * cast (no rhythm): the clip plays once at its own speed from its strike frame, then the resting state.
    */
   attack(interval, once = false) {
-    if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change') return;   // a form change plays out
+    if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change') return; // a form change plays out
     if (!once) this.interval = clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
     const clip = this._attackClip();
     if (!clip) return;
     const loopDur = this.dur(clip.loop);
     const per = this.clipPerAttack && !once;
     // clip per attack: its own speed (ts 1), faster only when the attacks come quicker than the clip
-    const ts = once ? 1 : per ? clampN(loopDur / Math.min(this.interval, loopDur), 1, 4) : clampN(loopDur / this.interval, 0.35, 4);
+    const ts = once
+      ? 1
+      : per
+        ? clampN(loopDur / Math.min(this.interval, loopDur), 1, 4)
+        : clampN(loopDur / this.interval, 0.35, 4);
     const hit = this._hitTime(clip.loop, loopDur);
     // (a clip-per-attack actor still playing the previous attack's clip was not wound up for this one)
     const wasAttacking = this.mode === 'attack' && this.current === clip.loop && this.wound;
@@ -747,7 +913,8 @@ export class SpineActor {
         if (!once && !per) {
           const t = e.trackTime % loopDur;
           let d = hit - t;
-          if (d > loopDur / 2) d -= loopDur; else if (d < -loopDur / 2) d += loopDur;
+          if (d > loopDur / 2) d -= loopDur;
+          else if (d < -loopDur / 2) d += loopDur;
           e.trackTime += d * 0.8;
         }
       }
@@ -771,7 +938,9 @@ export class SpineActor {
   _skillPrefix() {
     const sk = this.roles.skill;
     const name = (sk && (sk.begin || sk.loop)) || '';
-    return String(name).replace(/_(?:Begin|Start|Loop|End|Idle)$/i, '').replace(/(?:Begin|Start|Loop|End|Idle)$/i, '');
+    return String(name)
+      .replace(/_(?:Begin|Start|Loop|End|Idle)$/i, '')
+      .replace(/(?:Begin|Start|Loop|End|Idle)$/i, '');
   }
 
   /**
@@ -914,7 +1083,13 @@ export class SpineActor {
         // then the skill's own idle until an attack plays its loop (community report #23); without one, the loop
         const next = this._skillIdle() || (this.has(sk.loop) ? sk.loop : null);
         if (next) this._queue(next, true);
-      } else if (!this.has(sk.idle) && this.has(sk.loop) && sk.via !== 'attack' && sk.loop !== this.roles.attack?.loop && !this._skillIsBuffOnly()) {
+      } else if (
+        !this.has(sk.idle) &&
+        this.has(sk.loop) &&
+        sk.via !== 'attack' &&
+        sk.loop !== this.roles.attack?.loop &&
+        !this._skillIsBuffOnly()
+      ) {
         // No Begin and no own Idle: the skill's clip IS its animation (德克萨斯 剑雨 — anims.skill {begin:null,
         // loop:'Skill', end:null}, the 2.17 s clip; 58 instant skills in all). Play it once for its own length. An
         // instant skill turns the flag off inside the same tick (sim skills.js fires 'skill' 1 and 0 together and only
@@ -979,7 +1154,10 @@ export class SpineActor {
     this.skillBeginPending = false;
     this.mode = 'die';
     const d = this.dieClip();
-    if (d) { this._play(d, false, { mix: 0.05 }); return this.dur(d); }
+    if (d) {
+      this._play(d, false, { mix: 0.05 });
+      return this.dur(d);
+    }
     const idle = this.has(this.roles.idle) ? this.roles.idle : this.has('Idle') ? 'Idle' : null;
     if (idle) this._play(idle, false, { mix: 0.1, timeScale: 0 });
     else this.frozen = true;
@@ -1019,7 +1197,10 @@ export class SpineActor {
     if (this.endClip && this.clock >= this.endAt) {
       const clip = this.endClip;
       this.endClip = null;
-      if (this.endRoles) { this.formRoles = this.endRoles; this.roles = { ...this._baseRoles(), ...this.endRoles }; }
+      if (this.endRoles) {
+        this.formRoles = this.endRoles;
+        this.roles = { ...this._baseRoles(), ...this.endRoles };
+      }
       if (!this.dead) this._change(clip);
     }
     if (this.windUntil != null && this.clock >= this.windUntil) {
@@ -1040,11 +1221,13 @@ export class SpineActor {
             break;
           }
           const clip = this._attackClip() || this.roles.attack;
-          this.strike = null;   // a strike attack is over (castStrike)
+          this.strike = null; // a strike attack is over (castStrike)
           // a skill with its own idle: back to that idle (its end clip is for the end of the skill, setSkill(false))
           const toSkillIdle = clip === this.roles.skill && !!this._skillIdle();
-          if (clip && this.has(clip.end) && !toSkillIdle) { this._play(clip.end, false); this._queue(this._baseName(), true); }
-          else this._play(this._baseName(), true, { mix: 0.15 });
+          if (clip && this.has(clip.end) && !toSkillIdle) {
+            this._play(clip.end, false);
+            this._queue(this._baseName(), true);
+          } else this._play(this._baseName(), true, { mix: 0.15 });
         }
         break;
       case 'skillBegin':
@@ -1068,18 +1251,28 @@ export class SpineActor {
         }
         break;
       case 'skillEnd':
-        if (this.clock >= this.skillEndUntil) { this.mode = 'base'; this._play(this._baseName(), true); }
+        if (this.clock >= this.skillEndUntil) {
+          this.mode = 'base';
+          this._play(this._baseName(), true);
+        }
         break;
       case 'deploy':
-        if (this.clock >= this.deployUntil) { this.mode = 'base'; this._play(this._baseName(), true); }
+        if (this.clock >= this.deployUntil) {
+          this.mode = 'base';
+          this._play(this._baseName(), true);
+        }
         break;
       case 'change':
         if (this.clock >= this.changeUntil) {
           this.mode = 'base';
-          if (this.stunWanted) { this.stunWanted = false; this._enterStun(); } else this._play(this._baseName(), true);
+          if (this.stunWanted) {
+            this.stunWanted = false;
+            this._enterStun();
+          } else this._play(this._baseName(), true);
         }
         break;
-      default: break;
+      default:
+        break;
     }
     // frozen (a stun without a stun clip, a death without a death or idle clip): the pose holds — but a model frozen before
     // it was ever posed (built while its unit is stunned or dead) is posed once at the current clip's first frame, never
@@ -1088,8 +1281,10 @@ export class SpineActor {
     if (!this.frozen || !this._posed) {
       try {
         this.spine.update(this.frozen ? 0 : dt);
-        this._posed = true;               // (a first update that threw is tried again: no setup pose left on screen)
-      } catch { /* a broken skeleton must not stop the frame */ }
+        this._posed = true; // (a first update that threw is tried again: no setup pose left on screen)
+      } catch {
+        /* a broken skeleton must not stop the frame */
+      }
     }
     if (this.clipped && !this.clipOn) this._eyeMaskFallback();
     this._applied = true;
@@ -1109,12 +1304,23 @@ export class SpineActor {
    * the mask's cut]. pixi-spine shows every attached slot container again on each update.
    */
   _eyeMaskFallback() {
-    const sp = this.spine, skel = sp && sp.skeleton, boxes = sp && sp.slotContainers;
+    const sp = this.spine,
+      skel = sp && sp.skeleton,
+      boxes = sp && sp.slotContainers;
     if (!skel || !Array.isArray(skel.drawOrder) || !boxes) return;
-    this._showClipHidden();   // undo the last pass (a pixi-spine update re-shows them anyway; a frozen one does not)
+    this._showClipHidden(); // undo the last pass (a pixi-spine update re-shows them anyway; a frozen one does not)
     try {
-      const buf = this._clipBuf || (this._clipBuf = { v: new Float32Array(64), poly: new Float32Array(16), w: new Float32Array(6), a: new Float64Array(256), b: new Float64Array(256) });
-      let pn = -1, end = null;   // pn: points of the clip in force (−1: none; < 3: degenerate, hides nothing)
+      const buf =
+        this._clipBuf ||
+        (this._clipBuf = {
+          v: new Float32Array(64),
+          poly: new Float32Array(16),
+          w: new Float32Array(6),
+          a: new Float64Array(256),
+          b: new Float64Array(256),
+        });
+      let pn = -1,
+        end = null; // pn: points of the clip in force (−1: none; < 3: degenerate, hides nothing)
       for (const slot of skel.drawOrder) {
         const att = typeof slot.getAttachment === 'function' ? slot.getAttachment() : slot.attachment;
         if (isClip(att)) {
@@ -1131,18 +1337,30 @@ export class SpineActor {
           box.visible = false;
           this._clipHidden.add(slot.data.index);
         }
-        if (end && slot.data === end) { pn = -1; end = null; }
+        if (end && slot.data === end) {
+          pn = -1;
+          end = null;
+        }
       }
-    } catch { /* an unknown runtime shape must never stop the frame */ }
+    } catch {
+      /* an unknown runtime shape must never stop the frame */
+    }
   }
 
   /** Show the slot containers the fallback hid (those still drawing an attachment). */
   _showClipHidden() {
     if (!this._clipHidden.size) return;
-    const slots = this.spine?.skeleton?.slots, boxes = this.spine?.slotContainers;
+    const slots = this.spine?.skeleton?.slots,
+      boxes = this.spine?.slotContainers;
     for (const i of this._clipHidden) {
       const slot = slots && slots[i];
-      if (boxes && boxes[i] && slot && (typeof slot.getAttachment === 'function' ? slot.getAttachment() : slot.attachment)) boxes[i].visible = true;
+      if (
+        boxes &&
+        boxes[i] &&
+        slot &&
+        (typeof slot.getAttachment === 'function' ? slot.getAttachment() : slot.attachment)
+      )
+        boxes[i].visible = true;
     }
     this._clipHidden.clear();
   }
@@ -1159,7 +1377,8 @@ export class SpineActor {
     const data = sp && sp.spineData;
     if (!data) return false;
     let rec = boundsOf.get(data);
-    if (!rec || names.some((n) => !rec.rects.has(n))) rec = requestClipBounds(data, sp.skeleton && sp.skeleton.constructor, names);
+    if (!rec || names.some((n) => !rec.rects.has(n)))
+      rec = requestClipBounds(data, sp.skeleton && sp.skeleton.constructor, names);
     if (rec.failed) return false;
     if (this._bounds !== rec) {
       if (this._bounds) useBounds(this._bounds, -1);
@@ -1199,8 +1418,15 @@ export class SpineActor {
   }
 
   destroy() {
-    if (this._bounds) { useBounds(this._bounds, -1); this._bounds = null; }   // the last user gone: its queue entry goes
-    try { this.spine.destroy({ children: true, texture: false, baseTexture: false }); } catch { /* ignore */ }
+    if (this._bounds) {
+      useBounds(this._bounds, -1);
+      this._bounds = null;
+    } // the last user gone: its queue entry goes
+    try {
+      this.spine.destroy({ children: true, texture: false, baseTexture: false });
+    } catch {
+      /* ignore */
+    }
     this.spine = null;
   }
 }

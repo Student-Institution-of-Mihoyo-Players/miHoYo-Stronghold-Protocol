@@ -15,8 +15,17 @@ import { presetCamera } from '../../public/js/render/projection.js';
 function fxShell() {
   const cam = presetCamera('normal', { width: 1280, height: 720 });
   class Sprite {
-    constructor() { this.anchor = { set() {} }; this.position = { set() {} }; this.scale = { set() {} }; this.alpha = 1; this.tint = 0; this.destroyed = false; }
-    destroy() { this.destroyed = true; }
+    constructor() {
+      this.anchor = { set() {} };
+      this.position = { set() {} };
+      this.scale = { set() {} };
+      this.alpha = 1;
+      this.tint = 0;
+      this.destroyed = false;
+    }
+    destroy() {
+      this.destroyed = true;
+    }
   }
   const fx = Object.create(FxSystem.prototype);
   Object.assign(fx, {
@@ -24,7 +33,8 @@ function fxShell() {
     tex: { soft: {}, ring: {} },
     zones: [],
     ctx: { cam: () => cam, heightAt: () => 0, timeScale: () => 2, view: () => null },
-    _p: { x: 0, y: 0, s: 0, depth: 0 }, _q: { x: 0, y: 0, s: 0, depth: 0 },
+    _p: { x: 0, y: 0, s: 0, depth: 0 },
+    _q: { x: 0, y: 0, s: 0, depth: 0 },
     _onGround() {},
     _groundZ: () => 0,
   });
@@ -40,12 +50,22 @@ test('a zone re-sent under the same key is moved / resized in place — one laye
   }
   assert.equal(fx.zones.length, 1, 'twelve events, one zone');
   const zn = fx.zones[0];
-  assert.ok(Math.abs(zn.x - 6.1) < 1e-9 && Math.abs(zn.r - (1.1 + 0.13 * 11)) < 1e-9, 'it follows the last event (drift, growth)');
-  assert.ok(Math.abs(zn.dur - (zn.t + Math.max(0.6, 1 / 2))) < 1e-9, 'its end: the remaining game second at 2× (at least 0.6 s) from now');
+  assert.ok(
+    Math.abs(zn.x - 6.1) < 1e-9 && Math.abs(zn.r - (1.1 + 0.13 * 11)) < 1e-9,
+    'it follows the last event (drift, growth)',
+  );
+  assert.ok(
+    Math.abs(zn.dur - (zn.t + Math.max(0.6, 1 / 2))) < 1e-9,
+    'its end: the remaining game second at 2× (at least 0.6 s) from now',
+  );
   fx.simFx('zone', 8, 10, { id: 1, r: 1, duration: 12, key: 'thorn2:7:2' });
   fx.simFx('zone', 8, 11, { id: 2, r: 2, duration: 11 });
   fx.simFx('zone', 8, 11, { id: 2, r: 2, duration: 11 });
-  assert.equal(fx.zones.length, 4, 'another key, and unkeyed zones (锡人\'s units, one event each), are zones of their own');
+  assert.equal(
+    fx.zones.length,
+    4,
+    "another key, and unkeyed zones (锡人's units, one event each), are zones of their own",
+  );
 });
 
 test('persistent areas are dimmer and share their light when they overlap; short bursts and telegraphs keep theirs', () => {
@@ -54,8 +74,14 @@ test('persistent areas are dimmer and share their light when they overlap; short
   assert.deepEqual(zoneAlpha(alone, [alone]), ZONE_ALPHA.persist);
   const stack = [zone(5), zone(5.2), zone(5.4), zone(5.6)];
   const [disc, edge] = zoneAlpha(stack[0], stack);
-  assert.ok(Math.abs(disc - ZONE_ALPHA.persist[0] / 2) < 1e-12 && Math.abs(edge - ZONE_ALPHA.persist[1] / 2) < 1e-12, 'four on one spot: ÷ √4 each');
-  assert.ok(4 * disc <= 2 * ZONE_ALPHA.short[0], `the four discs together (${(4 * disc).toFixed(2)}) stay within two short bursts`);
+  assert.ok(
+    Math.abs(disc - ZONE_ALPHA.persist[0] / 2) < 1e-12 && Math.abs(edge - ZONE_ALPHA.persist[1] / 2) < 1e-12,
+    'four on one spot: ÷ √4 each',
+  );
+  assert.ok(
+    4 * disc <= 2 * ZONE_ALPHA.short[0],
+    `the four discs together (${(4 * disc).toFixed(2)}) stay within two short bursts`,
+  );
   const far = [zone(2), zone(9)];
   assert.deepEqual(zoneAlpha(far[0], far), ZONE_ALPHA.persist, 'apart: no damping');
   const short = zone(5, ZONE_PERSIST - 0.5);
@@ -69,7 +95,8 @@ test('the renderer applies it: four alchemy units on one spot draw their discs a
   for (let i = 0; i < 4; i++) fx.simFx('zone', 5 + 0.1 * i, 10, { id: 9, r: 2, duration: 11 });
   fx.simFx('zone', 15, 10, { id: 9, r: 2, duration: 11 });
   fx._updateZones(1); // past the 0.25 s growth, before the fade
-  const lone = fx.zones[4], stacked = fx.zones.slice(0, 4);
+  const lone = fx.zones[4],
+    stacked = fx.zones.slice(0, 4);
   const ratio = stacked[0].disc.alpha / lone.disc.alpha;
   assert.ok(Math.abs(ratio - 0.5) < 1e-9, `÷ √4 (${ratio})`);
 });

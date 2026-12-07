@@ -36,17 +36,33 @@ describe('applyFit on <html>', () => {
     const g = globalThis;
     const saved = { document: g.document, dispatchEvent: g.dispatchEvent };
     const props = new Map();
-    const el = { dataset: {}, style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } };
+    const el = {
+      dataset: {},
+      style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) },
+    };
     let resized = 0;
     g.document = { documentElement: el };
-    g.dispatchEvent = (e) => { if (e?.type === 'resize') resized++; return true; };
-    try { fn(el, props, () => resized); } finally { g.document = saved.document; g.dispatchEvent = saved.dispatchEvent; }
+    g.dispatchEvent = (e) => {
+      if (e?.type === 'resize') resized++;
+      return true;
+    };
+    try {
+      fn(el, props, () => resized);
+    } finally {
+      g.document = saved.document;
+      g.dispatchEvent = saved.dispatchEvent;
+    }
   }
   test('an edge moved: data-fit and the four --fit-* in px, then a resize for the board and the HUD', () => {
     withRoot((el, props, resized) => {
       F.applyFit({ l: 0, r: 0, t: 24, b: -10 });
       assert.ok('fit' in el.dataset);
-      assert.deepEqual(Object.fromEntries(props), { '--fit-l': '0px', '--fit-r': '0px', '--fit-t': '24px', '--fit-b': '-10px' });
+      assert.deepEqual(Object.fromEntries(props), {
+        '--fit-l': '0px',
+        '--fit-r': '0px',
+        '--fit-t': '24px',
+        '--fit-b': '-10px',
+      });
       assert.equal(resized(), 1);
     });
   });
@@ -64,18 +80,30 @@ test('the stylesheet: the inset box and its layout root only under [data-fit]', 
   const css = readFileSync(path.join(ROOT, 'public/css/devices.css'), 'utf8');
   const sec = css.slice(css.indexOf('/* ---- 5. 异形屏适配'));
   assert.ok(sec.length > 0 && sec.length < css.length);
-  const root = sec.match(/html\[data-fit\] \{([^}]*)\}/)?.[1] || '';
-  assert.match(root, /font-size: calc\(clamp\(40px, min\(calc\(\(100vw - var\(--fit-l, 0px\) - var\(--fit-r, 0px\)\) \/ 19\.2\), calc\(\(100vh - var\(--fit-t, 0px\) - var\(--fit-b, 0px\)\) \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/);
-  assert.match(root, /font-size: calc\(clamp\(40px, min\(calc\(\(100vw - var\(--fit-l, 0px\) - var\(--fit-r, 0px\)\) \/ 19\.2\), calc\(\(100svh - var\(--fit-t, 0px\) - var\(--fit-b, 0px\)\) \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/,
-    'theme.css\'s layout root, with the insets taken off (svh after the vh fallback), times 界面大小');
-  assert.match(sec, /html\[data-fit\] :is\(\.app-root, \.st, \.lo, \.guide\) \{\n {2}left: var\(--fit-l, 0px\); right: var\(--fit-r, 0px\); top: var\(--fit-t, 0px\); bottom: var\(--fit-b, 0px\);/);
+  const root = (sec.match(/html\[data-fit\] \{([^}]*)\}/)?.[1] || '')
+    .replace(/\s+/g, ' ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')');
+  assert.match(
+    root,
+    /font-size: calc\(clamp\(40px, min\(calc\(\(100vw - var\(--fit-l, 0px\) - var\(--fit-r, 0px\)\) \/ 19\.2\), calc\(\(100vh - var\(--fit-t, 0px\) - var\(--fit-b, 0px\)\) \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/,
+  );
+  assert.match(
+    root,
+    /font-size: calc\(clamp\(40px, min\(calc\(\(100vw - var\(--fit-l, 0px\) - var\(--fit-r, 0px\)\) \/ 19\.2\), calc\(\(100svh - var\(--fit-t, 0px\) - var\(--fit-b, 0px\)\) \/ 10\.8\)\), 240px\) \* var\(--sp-ui, 1\)\);/,
+    "theme.css's layout root, with the insets taken off (svh after the vh fallback), times 界面大小",
+  );
+  assert.match(
+    sec,
+    /html\[data-fit\] :is\(\.app-root, \.st, \.lo, \.guide\) \{\s*left: var\(--fit-l, 0px\);\s*right: var\(--fit-r, 0px\);\s*top: var\(--fit-t, 0px\);\s*bottom: var\(--fit-b, 0px\);/,
+  );
   assert.doesNotMatch(sec, /!important/);
   assert.doesNotMatch(sec, /--t\s*:/, 'the text size setting is left alone');
   const settings = readFileSync(path.join(ROOT, 'public/js/ui/settings.js'), 'utf8');
   assert.match(settings, /<\$\{ScreenFitSection\} \/>/, 'the section is in the settings modal');
 });
 
-describe('hudBands from the board\'s host', () => {
+describe("hudBands from the board's host", () => {
   function withDom({ fieldTop, hudTop, hudBottom }, fn) {
     const g = globalThis;
     const saved = { document: g.document, getComputedStyle: g.getComputedStyle };
@@ -84,17 +112,29 @@ describe('hudBands from the board\'s host', () => {
     const rect = (r) => ({ getBoundingClientRect: () => r });
     g.document = {
       documentElement: root,
-      querySelector: (s) => (s === '.gm__field' ? rect({ top: fieldTop }) : s === '.gm__hud' ? rect({ top: hudTop, bottom: hudBottom }) : null),
+      querySelector: (s) =>
+        s === '.gm__field'
+          ? rect({ top: fieldTop })
+          : s === '.gm__hud'
+            ? rect({ top: hudTop, bottom: hudBottom })
+            : null,
       querySelectorAll: () => [],
     };
-    try { return fn(); } finally { g.document = saved.document; g.getComputedStyle = saved.getComputedStyle; }
+    try {
+      return fn();
+    } finally {
+      g.document = saved.document;
+      g.getComputedStyle = saved.getComputedStyle;
+    }
   }
   test('a top inset moves the host and the HUD alike: the bands stay those of the unmoved page', () => {
     const size = { width: 1920, height: 1000 };
     const plain = withDom({ fieldTop: 0, hudTop: 0, hudBottom: 1000 }, () => hudBands('prep', size, { shop: false }));
     const moved = withDom({ fieldTop: 40, hudTop: 40, hudBottom: 1040 }, () => hudBands('prep', size, { shop: false }));
     assert.deepEqual(moved, plain);
-    assert.deepEqual(withDom({ fieldTop: 40, hudTop: 40, hudBottom: 1040 }, () => hudBands('prep', size)),
-      withDom({ fieldTop: 0, hudTop: 0, hudBottom: 1000 }, () => hudBands('prep', size)));
+    assert.deepEqual(
+      withDom({ fieldTop: 40, hudTop: 40, hudBottom: 1040 }, () => hudBands('prep', size)),
+      withDom({ fieldTop: 0, hudTop: 0, hudBottom: 1000 }, () => hudBands('prep', size)),
+    );
   });
 });

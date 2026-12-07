@@ -11,7 +11,13 @@ import { makeBattle, checkInvariants } from '../helpers/battleHarness.js';
 const ID = 'chess_char_3_04_a';
 
 function field(kind = 'normal') {
-  const h = makeBattle({ kind, units: [{ chessId: ID, row: 10, col: 5 }], timeLimit: 300, autoFinish: false, flags: { dpInit: 60, dpMax: 99 } });
+  const h = makeBattle({
+    kind,
+    units: [{ chessId: ID, row: 10, col: 5 }],
+    timeLimit: 300,
+    autoFinish: false,
+    flags: { dpInit: 60, dpMax: 99 },
+  });
   h.step();
   return { h, u: h.unit(ID), ps: h.b.getPlayer('p1') };
 }
@@ -31,7 +37,10 @@ test('破财消灾 doubles within one deployment and restarts at 5 DP after a re
   h.b.retreat(u);
   assert.ok(!u.alive);
   ps.dp = 90;
-  assert.ok(h.runUntil(() => u.alive && u.deployed, 120), 'redeployed');
+  assert.ok(
+    h.runUntil(() => u.alive && u.deployed, 120),
+    'redeployed',
+  );
   assert.equal(lethal(h, u, ps), 5, 'after the redeploy: 5 DP again (it used to cost 20)');
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0);

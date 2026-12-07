@@ -19,7 +19,15 @@ import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Button, Icon, Modal, Spinner } from './components.js';
 import { useStore } from '../store.js';
 import { contentSet, retryContentSet } from '../content.js';
-import { DEFAULT_VERSION, VERSION_PERIODS, lobbyVersion, periodLine, serverDefaultVersion, setLobbyVersion, versionLabel } from '../versions.js';
+import {
+  DEFAULT_VERSION,
+  VERSION_PERIODS,
+  lobbyVersion,
+  periodLine,
+  serverDefaultVersion,
+  setLobbyVersion,
+  versionLabel,
+} from '../versions.js';
 import { getLang, t } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -33,7 +41,8 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
  */
 export function versionSeason(v) {
   const id = v && typeof v === 'object' ? v.id : v;
-  if ((v && typeof v === 'object' && v.family) === 'regulation' || VERSION_PERIODS[id]?.half === 'regulation') return 'regulation';
+  if ((v && typeof v === 'object' && v.family) === 'regulation' || VERSION_PERIODS[id]?.half === 'regulation')
+    return 'regulation';
   return 'covenant';
 }
 
@@ -50,7 +59,8 @@ export function scrollCurrentCard(root) {
 /** The load state of a version on this page, as the chip shows it ('' when its data is on screen or not needed). */
 export function versionLoadText(c, id) {
   if (!c || c.kind !== 'version' || c.version !== id) return '';
-  if (c.status === 'loading') return t('载入中 {pct}%', { pct: c.total > 0 ? Math.min(100, Math.floor((c.loaded / c.total) * 100)) : 0 });
+  if (c.status === 'loading')
+    return t('载入中 {pct}%', { pct: c.total > 0 ? Math.min(100, Math.floor((c.loaded / c.total) * 100)) : 0 });
   if (c.status === 'failed') return t('校验失败');
   return '';
 }
@@ -60,11 +70,24 @@ export function versionLoadText(c, id) {
  * @param {{ mode: 'lobby'|'room', versions: any[], current: string, serverDefault: string, roomMode?: string|null,
  *   editable?: boolean, busy?: boolean, onPick: (id: string) => void, onClose: () => void, note?: string|null }} props
  */
-export function VersionPicker({ mode, versions, current, serverDefault, roomMode = null, editable = true, busy = false, onPick, onClose, note = null }) {
+export function VersionPicker({
+  mode,
+  versions,
+  current,
+  serverDefault,
+  roomMode = null,
+  editable = true,
+  busy = false,
+  onPick,
+  onClose,
+  note = null,
+}) {
   const list = Array.isArray(versions) ? versions : [];
   const chineseTexts = getLang() !== 'zh';
   const listRef = useRef(null);
-  useEffect(() => { scrollCurrentCard(listRef.current); }, [current, list.length]);
+  useEffect(() => {
+    scrollCurrentCard(listRef.current);
+  }, [current, list.length]);
   return html`<${Modal} open=${true} onClose=${onClose} class="verpick" micro="OFFICIAL VERSION" title=${t('游戏版本')} width="min(12.6rem, 96vw)"
       actions=${html`<${Button} variant="ghost" class="verpick__close" onClick=${onClose}>${t('关闭')}<//>`}>
     <p class="verpick__lead">${mode === 'room' ? t('同盟的版本由创建者发起切换，在座的博士全部同意后生效。') : t('大厅版本只影响本机：加入其他版本的同盟时会载入该版本，离开后恢复。')}</p>
@@ -121,7 +144,14 @@ export function VersionSwitch() {
       ${loading ? html`<${Spinner} size="sm" />` : null}${load ? html`<small class="verchip__state">${load}</small>` : null}
     </button>
     ${failed ? html`<button type="button" class="verchip__retry" data-testid="version-retry" onClick=${retryContentSet}>${t('重试')}</button>` : null}
-    ${open ? html`<${VersionPicker} mode="lobby" versions=${versions} current=${current} serverDefault=${serverDefault}
-      onPick=${(id) => { setLobbyVersion(id); setOpen(false); }} onClose=${() => setOpen(false)} />` : null}
+    ${
+      open
+        ? html`<${VersionPicker} mode="lobby" versions=${versions} current=${current} serverDefault=${serverDefault}
+      onPick=${(id) => {
+        setLobbyVersion(id);
+        setOpen(false);
+      }} onClose=${() => setOpen(false)} />`
+        : null
+    }
   </span>`;
 }

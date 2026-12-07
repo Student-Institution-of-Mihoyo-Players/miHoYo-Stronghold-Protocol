@@ -126,7 +126,12 @@ function anchorKit() {
     talents: [],
     trait: { noAttack: true },
     install(battle, t) {
-      battle.addBuff(t, { key: ANCHOR_KEY, flags: { invulnerable: true, untargetable: true, noBlock: true }, persist: true, allowDead: true });
+      battle.addBuff(t, {
+        key: ANCHOR_KEY,
+        flags: { invulnerable: true, untargetable: true, noBlock: true },
+        persist: true,
+        allowDead: true,
+      });
     },
   };
 }
@@ -136,7 +141,8 @@ function enterT2(battle, unit, a, t1) {
   if (!a.findBuff(T2_SHIELD)) battle.addBuff(a, { key: T2_SHIELD, shieldHits: 1, source: unit, tags: ['talent'] });
   const v = num(t1.hp_recovery_per_sec) * (isRhodes(a) ? num(t1.rhodes_bonus, 1) : 1);
   const d = num(t1.buff_duration);
-  if (v > 0 && d > 0) battle.applyStrongest(a, T2_REGEN, { duration: d, value: v, mods: (x) => ({ hpRegen: x }), source: unit });
+  if (v > 0 && d > 0)
+    battle.applyStrongest(a, T2_REGEN, { duration: d, value: v, mods: (x) => ({ hpRegen: x }), source: unit });
   battle.fx('shield', { x: a.x, y: a.y, id: a.id });
 }
 
@@ -145,7 +151,8 @@ function enterT2(battle, unit, a, t1) {
  * the enemies within 1.5, a heal on the allies within 1.5 — damage first on an enemy, heal first (and no 停顿) on an ally.
  */
 function s2Burst(battle, unit, target, attackId, b2) {
-  const x = target.x, y = target.y;
+  const x = target.x,
+    y = target.y;
   const atk = unit.s.atk;
   const dmgAmt = atk * num(b2['attack@atk_scale'], 1);
   const healAmt = atk * num(b2['attack@heal_scale'], 1);
@@ -154,16 +161,30 @@ function s2Burst(battle, unit, target, attackId, b2) {
   const hurt = () => {
     for (const e of battle.foesInRadius(x, y, S2_RADIUS, true)) {
       if (!e.alive) continue;
-      battle.dealDamage(unit, e, { amount: dmgAmt, type: 'true', isAttack: true, isSkill: true, attackId, tags: [TAG_S2] });
+      battle.dealDamage(unit, e, {
+        amount: dmgAmt,
+        type: 'true',
+        isAttack: true,
+        isSkill: true,
+        attackId,
+        tags: [TAG_S2],
+      });
       if (onEnemy && slug > 0 && e.alive) battle.applyStatus(e, 'sluggish', { duration: slug, source: unit });
     }
   };
   const mend = () => {
-    for (const a of battle.alliesInRadius(x, y, S2_RADIUS)) if (battle.allySelectable(a, unit)) battle.heal(unit, a, healAmt, { ignoreHealFree: true });
+    for (const a of battle.alliesInRadius(x, y, S2_RADIUS))
+      if (battle.allySelectable(a, unit)) battle.heal(unit, a, healAmt, { ignoreHealFree: true });
   };
   battle.fx('aoe', { x, y, radius: S2_RADIUS, id: unit.id, skill: TAG_S2 });
   battle.fx('healAoe', { x, y, radius: S2_RADIUS, id: unit.id });
-  if (onEnemy) { hurt(); mend(); } else { mend(); hurt(); }
+  if (onEnemy) {
+    hurt();
+    mend();
+  } else {
+    mend();
+    hurt();
+  }
 }
 
 /**
@@ -227,15 +248,20 @@ function startTransport(battle, unit, anchor) {
     .slice(0, WITHDRAW_MAX);
   for (const a of picks) {
     const seq = a.deploySeq;
-    battle.after(WITHDRAW_DELAY, () => {
-      // kalts2_s_3[withdraw]: CheckUnitAlive(her) + CheckCharSkillAffecting(her), then Withdraw — and back at once
-      if (!up(a) || a.deploySeq !== seq || !unit.alive || !skillOn(unit, S3)) return;
-      battle.retreat(a, { reason: 'retreat' });
-      if (a.alive) return;
-      if (!battle.redeploy(a, { free: true })) a.respawnAt = Math.min(a.respawnAt, battle.time);   // 再部署时间视为0
-    }, { owner: unit });
+    battle.after(
+      WITHDRAW_DELAY,
+      () => {
+        // kalts2_s_3[withdraw]: CheckUnitAlive(her) + CheckCharSkillAffecting(her), then Withdraw — and back at once
+        if (!up(a) || a.deploySeq !== seq || !unit.alive || !skillOn(unit, S3)) return;
+        battle.retreat(a, { reason: 'retreat' });
+        if (a.alive) return;
+        if (!battle.redeploy(a, { free: true })) a.respawnAt = Math.min(a.respawnAt, battle.time); // 再部署时间视为0
+      },
+      { owner: unit },
+    );
   }
-  const from = { x: unit.x, y: unit.y }, to = { x: anchor.x, y: anchor.y };
+  const from = { x: unit.x, y: unit.y },
+    to = { x: anchor.x, y: anchor.y };
   const T = hypot(to.x - from.x, to.y - from.y) / TRANSPORT_SPEED;
   const f = { t0: battle.time, T, from, to, hit: new Set(), anchor, r: anchor.tileR, c: anchor.tileC, dir: anchor.dir };
   unit.mem.k2flight = f;
@@ -257,9 +283,11 @@ function tryTransport(battle, unit) {
 
 export default {
   char_1052_kalts2: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // 遗尘守望: max_hp, def, block_cnt, block_radius_scale
-    const t1 = talentBb(chess, 1);   // 医者丰碑: buff_duration, hp_recovery_per_sec, rhodes_bonus
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0); // 遗尘守望: max_hp, def, block_cnt, block_radius_scale
+    const t1 = talentBb(chess, 1); // 医者丰碑: buff_duration, hp_recovery_per_sec, rhodes_bonus
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s2 = skillRec(chess, S2);
     const picked = chess?.skill?.skillId ?? null;
     return {
@@ -274,56 +302,99 @@ export default {
           mods: { atkPct: num(b2.atk) },
           targeting: s2?.rangeGrid ? { rangeGrid: s2.rangeGrid } : undefined,
           attack: {
-            dmgType: 'true', canHitFly: true,
-            hitsFn: () => 0,   // the damage is the 医疗单元's burst (s2Burst), not a hit on the target itself
+            dmgType: 'true',
+            canHitFly: true,
+            hitsFn: () => 0, // the damage is the 医疗单元's burst (s2Burst), not a hit on the target itself
             canAttack: (battle, unit) => s2CanAttack(battle, unit),
-            onEachHit: (ctx) => { if (ctx.kind === 'main' && ctx.target) s2Burst(ctx.battle, ctx.unit, ctx.target, ctx.attackId, b2); },
+            onEachHit: (ctx) => {
+              if (ctx.kind === 'main' && ctx.target) s2Burst(ctx.battle, ctx.unit, ctx.target, ctx.attackId, b2);
+            },
           },
         },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk), batPct: batMod(b3.base_attack_time, chess) },
-          targeting: { maxTargets: 2 },   // 额外治疗1个目标 (her s3 heal trigger `_maxNum` 2)
+          targeting: { maxTargets: 2 }, // 额外治疗1个目标 (her s3 heal trigger `_maxNum` 2)
           onStart({ battle, unit }) {
             unit.mem.k2landed = false;
-            releaseSkillSummon(battle, unit, ANCHOR);   // 立刻获得战术锚点 (a docked piece off the field deploys now when ready)
+            releaseSkillSummon(battle, unit, ANCHOR); // 立刻获得战术锚点 (a docked piece off the field deploys now when ready)
             battle.after(TRANSPORT_CHECK, () => tryTransport(battle, unit), { owner: unit });
           },
-          onTick({ unit, skill, dt }) { if (unit.mem.k2flight) skill.timeLeft += dt; },   // 技能剩余时间暂停消耗 while flying
+          onTick({ unit, skill, dt }) {
+            if (unit.mem.k2flight) skill.timeLeft += dt;
+          }, // 技能剩余时间暂停消耗 while flying
           onEnd({ battle, unit }) {
             // kalts2_s_3[token_ctrl] ON_BUFF_FINISH: WithdrawTokens, RechargeToken cnt_minus 0 (refresh)
             setStock(unit, 0);
             for (const t of anchorsOf(battle, unit)) if (t.alive) battle.retreat(t, { reason: 'expired' });
-            if (unit.mem.k2flight) { unit.mem.k2flight = null; unit.hidden = false; }
+            if (unit.mem.k2flight) {
+              unit.mem.k2flight = null;
+              unit.hidden = false;
+            }
           },
         },
       },
       talents: [
-        { install(battle, unit) { // 遗尘守望
-          const mods = {};
-          for (const [k, v] of [['hpPct', num(t0.max_hp)], ['defPct', num(t0.def)], ['blockCnt', num(t0.block_cnt)], ['blockRadiusScale', num(t0.block_radius_scale)]]) if (v) mods[k] = v;
-          battle.addBuff(unit, { key: T1_KEY, mods, flags: { liftoff: true, blockFly: true }, persist: true, allowDead: true, tags: ['talent'] });
-          battle.on('deploy', (c) => { if (c.unit === unit && !c.move) battle.fx('takeoff', { x: unit.x, y: unit.y, id: unit.id }); }, { owner: unit });
-        } },
-        { install(battle, unit) { // 医者丰碑: the operators entering her attack range
-          if (!(num(t1.buff_duration) > 0)) return;
-          const enter = (a) => enterT2(battle, unit, a, t1);
-          unit.mem.kalts2Enter = enter;   // S3's flight collisions
-          let inside = new Set();
-          battle.on('deploy', (c) => { if (c.unit === unit) inside = new Set(); }, { owner: unit });
-          battle.on('tick', () => {
-            // (also while S3's flight hides her: her range stays on her tile until the landing — the 待投放 operators
-            // redeployed there enter it)
-            if (!up(unit) || !unit.rangeKeySet) return;
-            const now = new Set();
-            for (const a of battle.allyUnits) {
-              if (!otherOp(a, unit) || !unit.rangeKeySet.has(a.tileR * COLS + a.tileC)) continue;
-              now.add(a);
-              if (!inside.has(a)) enter(a);
-            }
-            inside = now;
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 遗尘守望
+            const mods = {};
+            for (const [k, v] of [
+              ['hpPct', num(t0.max_hp)],
+              ['defPct', num(t0.def)],
+              ['blockCnt', num(t0.block_cnt)],
+              ['blockRadiusScale', num(t0.block_radius_scale)],
+            ])
+              if (v) mods[k] = v;
+            battle.addBuff(unit, {
+              key: T1_KEY,
+              mods,
+              flags: { liftoff: true, blockFly: true },
+              persist: true,
+              allowDead: true,
+              tags: ['talent'],
+            });
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit && !c.move) battle.fx('takeoff', { x: unit.x, y: unit.y, id: unit.id });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 医者丰碑: the operators entering her attack range
+            if (!(num(t1.buff_duration) > 0)) return;
+            const enter = (a) => enterT2(battle, unit, a, t1);
+            unit.mem.kalts2Enter = enter; // S3's flight collisions
+            let inside = new Set();
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit === unit) inside = new Set();
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'tick',
+              () => {
+                // (also while S3's flight hides her: her range stays on her tile until the landing — the 待投放 operators
+                // redeployed there enter it)
+                if (!up(unit) || !unit.rangeKeySet) return;
+                const now = new Set();
+                for (const a of battle.allyUnits) {
+                  if (!otherOp(a, unit) || !unit.rangeKeySet.has(a.tileR * COLS + a.tileC)) continue;
+                  now.add(a);
+                  if (!inside.has(a)) enter(a);
+                }
+                inside = now;
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // her 战术锚点 pieces run the anchor kit (set up before content/tokens.js docks them: its install runs after the kits)
@@ -334,27 +405,56 @@ export default {
         }
         // kalts2_s_3[on_token_born]: an anchor deployed while she stands links to her until it or she leaves; while S3 runs
         // its deployment starts the transport at once
-        battle.on('deploy', (c) => {
-          if (!isAnchorOf(c.unit, unit)) return;
-          if (up(unit)) unit.mem.k2link = c.unit;
-          tryTransport(battle, unit);
-        }, { owner: unit });
-        battle.on('death', (c) => { if (c.unit === unit || c.unit === unit.mem.k2link) unit.mem.k2link = null; }, { owner: unit });
+        battle.on(
+          'deploy',
+          (c) => {
+            if (!isAnchorOf(c.unit, unit)) return;
+            if (up(unit)) unit.mem.k2link = c.unit;
+            tryTransport(battle, unit);
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'death',
+          (c) => {
+            if (c.unit === unit || c.unit === unit.mem.k2link) unit.mem.k2link = null;
+          },
+          { owner: unit },
+        );
         // S3's flight: its collisions every tick
-        battle.on('tick', () => { const f = unit.mem.k2flight; if (f && unit.alive) collide(battle, unit, f); }, { owner: unit });
+        battle.on(
+          'tick',
+          () => {
+            const f = unit.mem.k2flight;
+            if (f && unit.alive) collide(battle, unit, f);
+          },
+          { owner: unit },
+        );
         // S1: every other 起飞 operator's 阻挡半径倍率 +attack@block_radius_scale while it runs (同名效果取最高)
         const v1 = num(b1['attack@block_radius_scale']);
         if (picked === S1 && v1 > 0) {
-          battle.every(S1_AURA_IV, () => {
-            if (!up(unit) || !skillOn(unit, S1)) return;
-            for (const a of battle.allyUnits) {
-              if (!otherOp(a, unit) || !a.s.flags.liftoff) continue;
-              const cur = a.findBuff(S1_KEY);
-              const own = (a.s.blockRadiusScale || 0) - (cur ? num(cur.mods?.blockRadiusScale) : 0);
-              if (own >= v1 - 1e-9 || (cur && cur.source !== unit && num(cur.data?.v) > v1 && cur.timeLeft > 0.05)) continue;
-              battle.addBuff(a, { key: S1_KEY, duration: S1_AURA_IV + 0.1, mods: { blockRadiusScale: v1 }, source: unit, data: { v: v1 }, tags: ['skill'] });
-            }
-          }, { owner: unit, immediate: true });
+          battle.every(
+            S1_AURA_IV,
+            () => {
+              if (!up(unit) || !skillOn(unit, S1)) return;
+              for (const a of battle.allyUnits) {
+                if (!otherOp(a, unit) || !a.s.flags.liftoff) continue;
+                const cur = a.findBuff(S1_KEY);
+                const own = (a.s.blockRadiusScale || 0) - (cur ? num(cur.mods?.blockRadiusScale) : 0);
+                if (own >= v1 - 1e-9 || (cur && cur.source !== unit && num(cur.data?.v) > v1 && cur.timeLeft > 0.05))
+                  continue;
+                battle.addBuff(a, {
+                  key: S1_KEY,
+                  duration: S1_AURA_IV + 0.1,
+                  mods: { blockRadiusScale: v1 },
+                  source: unit,
+                  data: { v: v1 },
+                  tags: ['skill'],
+                });
+              }
+            },
+            { owner: unit, immediate: true },
+          );
         }
       },
     };

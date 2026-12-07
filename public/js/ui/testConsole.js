@@ -24,10 +24,18 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const DOCK_KEY = 'sp.testConsoleOpen';
 
 function storedOpen() {
-  try { return globalThis.localStorage?.getItem(DOCK_KEY) === '1'; } catch { return false; }
+  try {
+    return globalThis.localStorage?.getItem(DOCK_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 function rememberOpen(open) {
-  try { globalThis.localStorage?.setItem(DOCK_KEY, open ? '1' : '0'); } catch { /* private mode */ }
+  try {
+    globalThis.localStorage?.setItem(DOCK_KEY, open ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
 }
 
 /** The amber 测试 mark on a room card, the HUD, the step header and the result. */
@@ -42,7 +50,10 @@ function num(raw) {
 
 /** `chess:id,item:id` → slots, or null when the text is not that shape. */
 function shopSlots(raw) {
-  const parts = String(raw || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const parts = String(raw || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (!parts.length) return null;
   const slots = [];
   for (const part of parts) {
@@ -115,17 +126,31 @@ export function TestConsole() {
     const place = () => {
       const vw = window.innerWidth || 0;
       const vh = window.innerHeight || 0;
-      if (vw <= 720) { setSheet(true); setBox(null); return; }
+      if (vw <= 720) {
+        setSheet(true);
+        setBox(null);
+        return;
+      }
       let metrics = DOCK_REM;
       try {
         const host = document.querySelector('.gm') || dock.current;
         if (host) metrics = dockMetricsFromStyle(getComputedStyle(host));
-      } catch { metrics = DOCK_REM; }
+      } catch {
+        metrics = DOCK_REM;
+      }
       // the real layout root (界面大小's --sp-ui and the 异形屏适配 box included), as fieldHost.js / settle.js read it
       let rem;
-      try { rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 0; } catch { rem = 0; }
+      try {
+        rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 0;
+      } catch {
+        rem = 0;
+      }
       const home = dockHome({ width: vw, height: vh, rem }, metrics);
-      if (home.sheet) { setSheet(true); setBox(null); return; }
+      if (home.sheet) {
+        setSheet(true);
+        setBox(null);
+        return;
+      }
       setSheet(false);
       const stored = readDockPos(globalThis.localStorage);
       const pos = clampDock(stored || { x: home.x, y: home.y }, { width: vw, height: vh }, home);
@@ -175,8 +200,12 @@ export function TestConsole() {
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
   if (!pub || pub.test !== true || !myId || myId !== hostId) return null;
-  const table = { chess: 'chess', item: 'items', token: 'tokens', bond: 'bonds', strategy: 'bands', bounty: 'enemies' }[cmd];
-  const owned = [...(mine?.hand || []), ...(mine?.temp || []), ...(mine?.board || []).map((x) => x.piece || x)].filter((x) => x?.kind === 'chess');
+  const table = { chess: 'chess', item: 'items', token: 'tokens', bond: 'bonds', strategy: 'bands', bounty: 'enemies' }[
+    cmd
+  ];
+  const owned = [...(mine?.hand || []), ...(mine?.temp || []), ...(mine?.board || []).map((x) => x.piece || x)].filter(
+    (x) => x?.kind === 'chess',
+  );
   const tokenIds = cmd === 'token' ? ownedTokenIds(owned) : null;
   const choices = tokenIds
     ? tokenIds.map((key) => [key, (data.get('tokens') || {})[key] || {}])
@@ -239,10 +268,14 @@ export function TestConsole() {
     if (cmd === 'level') return go('level', {});
     return null;
   };
-  const style = !sheet && box ? {
-    left: `${box.x}px`, top: `${box.y}px`,
-    ...(open ? { width: `${box.width}px`, maxHeight: `${box.height}px` } : {}),
-  } : undefined;
+  const style =
+    !sheet && box
+      ? {
+          left: `${box.x}px`,
+          top: `${box.y}px`,
+          ...(open ? { width: `${box.width}px`, maxHeight: `${box.height}px` } : {}),
+        }
+      : undefined;
   const onHeadDown = (e) => {
     if (sheet || !boxRef.current || (e.button != null && e.button !== 0)) return;
     const target = e.target;
@@ -276,7 +309,9 @@ export function TestConsole() {
     <button type="button" class="testconsole__tab" aria-expanded=${open ? 'true' : 'false'} title=${t('按反引号键（Backquote）开关测试面板')} onClick=${() => setOpen(!open)}>
       ${open ? t('收起') : t('测试')}
     </button>
-    ${open ? html`<div class="testconsole__body">
+    ${
+      open
+        ? html`<div class="testconsole__body">
       <header class="testconsole__head" onPointerDown=${onHeadDown} onPointerMove=${onHeadMove} onPointerUp=${onHeadUp} onPointerCancel=${onHeadUp}>
         <${TestMark} />
         <b>${t('测试指令')}</b>
@@ -313,30 +348,58 @@ export function TestConsole() {
         </select>
       </label>
       <div class="testconsole__row">
-      ${cmd === 'funds' || cmd === 'lp' || cmd === 'hp' || cmd === 'teamLp' ? html`<label class="testconsole__field">${cmd === 'funds' ? t('资金') : cmd === 'lp' ? t('目标生命') : cmd === 'hp' ? t('领袖生命') : t('队伍生命')}
+      ${
+        cmd === 'funds' || cmd === 'lp' || cmd === 'hp' || cmd === 'teamLp'
+          ? html`<label class="testconsole__field">${cmd === 'funds' ? t('资金') : cmd === 'lp' ? t('目标生命') : cmd === 'hp' ? t('领袖生命') : t('队伍生命')}
         <input value=${amount} onInput=${(e) => setAmount(e.target.value)} inputmode="numeric" />
-      </label>` : null}
-      ${cmd === 'chess' || cmd === 'item' || cmd === 'bond' || cmd === 'strategy' || cmd === 'bounty' || cmd === 'token' ? html`<label class="testconsole__field">${cmd === 'item' ? t('装备') : cmd === 'bond' ? t('盟约') : cmd === 'strategy' ? t('策略') : cmd === 'bounty' ? t('悬赏目标') : cmd === 'token' ? t('召唤物') : t('干员')}
+      </label>`
+          : null
+      }
+      ${
+        cmd === 'chess' || cmd === 'item' || cmd === 'bond' || cmd === 'strategy' || cmd === 'bounty' || cmd === 'token'
+          ? html`<label class="testconsole__field">${cmd === 'item' ? t('装备') : cmd === 'bond' ? t('盟约') : cmd === 'strategy' ? t('策略') : cmd === 'bounty' ? t('悬赏目标') : cmd === 'token' ? t('召唤物') : t('干员')}
         <input list="test-content-ids" value=${id} onInput=${(e) => setId(e.target.value)} />
-      </label>` : null}
-      ${cmd === 'token' ? html`<label class="testconsole__field">${t('所属棋子 uid')}
+      </label>`
+          : null
+      }
+      ${
+        cmd === 'token'
+          ? html`<label class="testconsole__field">${t('所属棋子 uid')}
         <input list="test-owner-uids" value=${ownerUid} onInput=${(e) => setOwnerUid(e.target.value)} inputmode="numeric" />
-      </label>` : null}
-      ${cmd === 'bond' ? html`<label class="testconsole__field">${t('额外盟约人数')}<input value=${count} onInput=${(e) => setCount(e.target.value)} inputmode="numeric" /></label><label class="testconsole__field">${t('层数')}
+      </label>`
+          : null
+      }
+      ${
+        cmd === 'bond'
+          ? html`<label class="testconsole__field">${t('额外盟约人数')}<input value=${count} onInput=${(e) => setCount(e.target.value)} inputmode="numeric" /></label><label class="testconsole__field">${t('层数')}
         <input value=${layers} onInput=${(e) => setLayers(e.target.value)} inputmode="numeric" />
-      </label>` : null}
+      </label>`
+          : null
+      }
       ${cmd === 'strategy' ? html`<label class="testconsole__check"><input type="checkbox" checked=${resetLp} onChange=${(e) => setResetLp(e.target.checked)} />${t('重置为目标生命初始值')}</label>` : null}
-      ${cmd === 'round' ? html`<label class="testconsole__field">${t('回合')}
+      ${
+        cmd === 'round'
+          ? html`<label class="testconsole__field">${t('回合')}
         <input value=${round} onInput=${(e) => setRound(e.target.value)} inputmode="numeric" />
-      </label>` : null}
-      ${cmd === 'shop' ? html`<label class="testconsole__field">${t('下一轮商店')}
+      </label>`
+          : null
+      }
+      ${
+        cmd === 'shop'
+          ? html`<label class="testconsole__field">${t('下一轮商店')}
         <input value=${shop} placeholder="chess:id,item:id" onInput=${(e) => setShop(e.target.value)} />
-      </label>` : null}
-      ${cmd === 'choice' ? html`<label class="testconsole__field">${t('机变序号')}
+      </label>`
+          : null
+      }
+      ${
+        cmd === 'choice'
+          ? html`<label class="testconsole__field">${t('机变序号')}
         <input value=${choiceIdx} onInput=${(e) => setChoiceIdx(e.target.value)} inputmode="numeric" aria-label=${t('机变序号')} />
       </label><label class="testconsole__field">${t('机变选项')}
         <input value=${choiceId} onInput=${(e) => setChoiceId(e.target.value)} aria-label=${t('机变选项')} />
-      </label>` : null}
+      </label>`
+          : null
+      }
       <button type="button" class="testconsole__run" onClick=${() => runRef.current()}>${t('执行')}</button>
       </div>
       <datalist id="test-content-ids">${choices.map(([key, rec]) => html`<option key=${key} value=${key}>${data.localeName(rec.name || key)}</option>`)}</datalist>
@@ -344,6 +407,8 @@ export function TestConsole() {
       <ul class="testconsole__log">
         ${log.length ? log.map((e) => html`<li key=${e.seq} class=${e.ok ? 'is-ok' : 'is-bad'}>${formatAuditLine(e, names.get(e.playerId))}</li>`) : html`<li class="t-dim">${t('尚无测试指令')}</li>`}
       </ul>
-    </div>` : null}
+    </div>`
+        : null
+    }
   </aside>`;
 }

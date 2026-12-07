@@ -8,8 +8,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
-  CI_SHARD_ENV, CI_TEST_ENV, ROOT, SKIPPED_CI_STEPS, SMOKE_PATHS, STEPS, TEST_FILES, binPath, formatDuration,
-  formatSummary, isSkippedCiStep, parseArgs, parseMatrix, parseWorkflow, selectSteps, stepEnv, runStep,
+  CI_SHARD_ENV,
+  CI_TEST_ENV,
+  ROOT,
+  SKIPPED_CI_STEPS,
+  SMOKE_PATHS,
+  STEPS,
+  TEST_FILES,
+  binPath,
+  formatDuration,
+  formatSummary,
+  isSkippedCiStep,
+  parseArgs,
+  parseMatrix,
+  parseWorkflow,
+  selectSteps,
+  stepEnv,
+  runStep,
 } from '../tools/ci.mjs';
 import { PR_GOLDEN_TEST, PR_SHARD_COUNT, SHARD_COUNT, prShardsOf } from '../tools/ci-shards.mjs';
 
@@ -42,17 +57,34 @@ const SMOKE_CI_RUN = [
 test('every ci.yml step is mirrored by a tools/ci.mjs step or skipped on purpose, and none is invented', () => {
   const ciSteps = Object.entries(workflow.jobs).flatMap(([job, j]) => j.steps.map((s) => ({ job, ...s })));
   assert.ok(ciSteps.length >= 6, 'ci.yml was read');
-  const unknown = ciSteps.filter((s) => !isSkippedCiStep(s) && !STEPS.some((l) => l.ci.job === s.job && l.ci.name === s.name));
-  assert.deepEqual(unknown.map((s) => `${s.job}: ${s.name || s.uses}`), [], 'ci.yml steps tools/ci.mjs does not run');
+  const unknown = ciSteps.filter(
+    (s) => !isSkippedCiStep(s) && !STEPS.some((l) => l.ci.job === s.job && l.ci.name === s.name),
+  );
+  assert.deepEqual(
+    unknown.map((s) => `${s.job}: ${s.name || s.uses}`),
+    [],
+    'ci.yml steps tools/ci.mjs does not run',
+  );
   for (const l of STEPS) {
-    assert.ok(ciSteps.some((s) => s.job === l.ci.job && s.name === l.ci.name), `${l.id} mirrors no ci.yml step (${l.ci.job}: ${l.ci.name})`);
+    assert.ok(
+      ciSteps.some((s) => s.job === l.ci.job && s.name === l.ci.name),
+      `${l.id} mirrors no ci.yml step (${l.ci.job}: ${l.ci.name})`,
+    );
   }
-  for (const k of SKIPPED_CI_STEPS) assert.ok(ciSteps.some((s) => isSkippedCiStep(s) && (k.uses ? s.uses?.startsWith(k.uses) : s.name === k.name)), `stale skip ${k.uses || k.name}`);
+  for (const k of SKIPPED_CI_STEPS)
+    assert.ok(
+      ciSteps.some((s) => isSkippedCiStep(s) && (k.uses ? s.uses?.startsWith(k.uses) : s.name === k.name)),
+      `stale skip ${k.uses || k.name}`,
+    );
   // Local steps must preserve the order within each job. Independent jobs can be reordered in YAML.
   for (const job of Object.keys(workflow.jobs)) {
-    const order = ciSteps.filter((s) => s.job === job && !isSkippedCiStep(s)).map((s) =>
-      STEPS.find((l) => l.ci.job === job && l.ci.name === s.name).id);
-    assert.deepEqual(order, STEPS.filter((s) => s.ci.job === job).map((s) => s.id));
+    const order = ciSteps
+      .filter((s) => s.job === job && !isSkippedCiStep(s))
+      .map((s) => STEPS.find((l) => l.ci.job === job && l.ci.name === s.name).id);
+    assert.deepEqual(
+      order,
+      STEPS.filter((s) => s.ci.job === job).map((s) => s.id),
+    );
   }
 });
 
@@ -70,8 +102,15 @@ test('the commands match ci.yml: the run lines, the npm scripts ci.yml calls, th
   assert.deepEqual([...new Set(urls)].sort(), [...SMOKE_PATHS].sort());
   // The whole smoke script, comments and indentation aside: any edit to it (the wait loop, the page check, …) fails
   // here, so that smoke() in tools/ci.mjs is looked at and this copy updated with it.
-  const normalized = smokeRun.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-  assert.deepEqual(normalized, SMOKE_CI_RUN, "ci.yml's smoke step changed: update smoke() in tools/ci.mjs and SMOKE_CI_RUN");
+  const normalized = smokeRun
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'));
+  assert.deepEqual(
+    normalized,
+    SMOKE_CI_RUN,
+    "ci.yml's smoke step changed: update smoke() in tools/ci.mjs and SMOKE_CI_RUN",
+  );
   const { SHARD, ...timingEnv } = CI_SHARD_ENV;
   const testEnvs = {
     test: { ...CI_TEST_ENV, ...CI_SHARD_ENV },
@@ -109,19 +148,28 @@ test('the full Golden check runs independently once on Ubuntu / Node 22 and cann
     assert.equal(job[key], undefined, `Golden must run independently: ${key}`);
   }
   assert.equal(pkg.scripts.golden, 'node tools/golden.mjs');
-  assert.deepEqual(STEPS.map((s) => s.id), ['setup', 'test', 'smoke', 'guards', 'lint', 'imports', 'typecheck']);
+  assert.deepEqual(
+    STEPS.map((s) => s.id),
+    ['setup', 'test', 'smoke', 'guards', 'format', 'lint', 'imports', 'typecheck'],
+  );
 });
 
 test('the separate Golden skip is scoped to its job, step name and unfiltered comparison command', () => {
   const step = { job: 'golden', name: 'Full Golden regression check', run: 'npm run golden' };
   assert.equal(isSkippedCiStep(step), true);
   for (const changed of [
-    { ...step, job: 'test' }, { ...step, job: 'tooling' }, { ...step, job: undefined },
-    { ...step, name: 'Another check' }, { ...step, run: undefined },
-    { ...step, run: 'npm run golden:update' }, { ...step, run: 'npm run golden -- --fast' },
-    { ...step, run: 'npm run golden -- --family roster' }, { ...step, run: 'npm run golden || true' },
+    { ...step, job: 'test' },
+    { ...step, job: 'tooling' },
+    { ...step, job: undefined },
+    { ...step, name: 'Another check' },
+    { ...step, run: undefined },
+    { ...step, run: 'npm run golden:update' },
+    { ...step, run: 'npm run golden -- --fast' },
+    { ...step, run: 'npm run golden -- --family roster' },
+    { ...step, run: 'npm run golden || true' },
     { job: 'golden', name: 'Another check', run: 'node --test' },
-  ]) assert.equal(isSkippedCiStep(changed), false, JSON.stringify(changed));
+  ])
+    assert.equal(isSkippedCiStep(changed), false, JSON.stringify(changed));
 });
 
 test('npm test runs every test file and nothing else under test/: no helper, no child-process entry, no Forge fixture', () => {
@@ -130,18 +178,29 @@ test('npm test runs every test file and nothing else under test/: no helper, no 
   assert.equal(pkg.scripts.test, 'node tools/test-run.mjs');
   assert.equal(STEPS.find((s) => s.id === 'test').describe, 'node tools/test-run.mjs');
   // what Node's test runner expands them to (the same glob, node_modules left out the way --test leaves it out)
-  const picked = fs.globSync(TEST_FILES, { cwd: ROOT, exclude: (p) => path.basename(String(p?.name ?? p)) === 'node_modules' })
-    .map((f) => f.split(path.sep).join('/')).sort();
-  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })
-    .flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
+  const picked = fs
+    .globSync(TEST_FILES, { cwd: ROOT, exclude: (p) => path.basename(String(p?.name ?? p)) === 'node_modules' })
+    .map((f) => f.split(path.sep).join('/'))
+    .sort();
+  const walk = (dir) =>
+    fs
+      .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+      .flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
   const underTest = walk('test');
   const tests = [...underTest, ...walk('plugins/_template')].filter((f) => f.endsWith('.test.js'));
   assert.deepEqual(picked, [...tests, 'test/e2e/coop.e2e.mjs'].sort());
-  assert.ok(!picked.some((f) => /^test\/(fixtures|helpers)\/|\/fixtures\//.test(f)), 'a fixture or helper would run as a test');
+  assert.ok(
+    !picked.some((f) => /^test\/(fixtures|helpers)\/|\/fixtures\//.test(f)),
+    'a fixture or helper would run as a test',
+  );
   // every other module under test/ is imported by the tests (or is untrusted bait): one that uses node:test is a test
   // file the globs miss — name it *.test.js
   for (const f of underTest.filter((x) => /\.[cm]?js$/.test(x) && !picked.includes(x))) {
-    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /['"]node:test['"]/, `${f} uses node:test but npm test does not run it`);
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(ROOT, f), 'utf8'),
+      /['"]node:test['"]/,
+      `${f} uses node:test but npm test does not run it`,
+    );
   }
 });
 
@@ -149,7 +208,8 @@ test('PR and main pushes run sharded tests and tooling, and Full CI covers both 
   assert.deepEqual(automatic.on, { push: { branches: ['main'] }, pull_request: null });
   assert.deepEqual(full.on, { workflow_dispatch: null });
   assert.deepEqual(automatic.concurrency, {
-    group: 'ci-${{ github.event_name }}-${{ github.ref }}', 'cancel-in-progress': true,
+    group: 'ci-${{ github.event_name }}-${{ github.ref }}',
+    'cancel-in-progress': true,
   });
   assert.deepEqual(full.concurrency, { group: 'full-ci-${{ github.ref }}', 'cancel-in-progress': true });
   assert.deepEqual(Object.keys(automatic.jobs).sort(), ['node24', 'pr-golden', 'pr-tests', 'tooling']);
@@ -188,26 +248,55 @@ test('PR and main pushes run sharded tests and tooling, and Full CI covers both 
   assert.equal(prTimings?.with.name, 'pr-test-timings-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}');
   // The shard numbers, not the count: a matrix that listed [0, 1, 3] would run three quarters of the suite and stay
   // green — the table's own guard (test/ci-shards.test.js) only proves the partition inside ci-shards.json.
-  assert.deepEqual((m.shard ?? []).map(Number), [...Array(SHARD_COUNT).keys()], 'matrix.shard must list 0..SHARD_COUNT-1 once each');
+  assert.deepEqual(
+    (m.shard ?? []).map(Number),
+    [...Array(SHARD_COUNT).keys()],
+    'matrix.shard must list 0..SHARD_COUNT-1 once each',
+  );
   assert.deepEqual(m.os, ['ubuntu-latest', 'windows-latest']);
   assert.deepEqual((m.node ?? []).map(Number), [22], 'the full suite runs on node 22; node 24 has its own lane');
   // the job hands its shard to tools/test-run.mjs, which is what turns the number into files
   assert.equal(workflow.jobs.test.env.SHARD, '${{ matrix.shard }}');
   const upload = full.jobs.test.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'));
-  assert.equal(upload?.with.name, 'test-timings-${{ matrix.os }}-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}');
+  assert.equal(
+    upload?.with.name,
+    'test-timings-${{ matrix.os }}-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}',
+  );
   // the node 24 lane is a job of its own, with the guards and without the suite
   assert.ok(workflow.jobs.node24, 'ci.yml has the node 24 lane');
   assert.deepEqual(workflow.jobs.node24.env, {}, 'the node 24 lane needs no job env');
-  assert.ok(workflow.jobs.node24.steps.some((s) => s.run === 'npm run test:guards'), 'the node 24 lane runs the guards');
-  assert.ok(!workflow.jobs.node24.steps.some((s) => s.run === 'npm run test'), 'the node 24 lane does not run the suite');
+  assert.ok(
+    workflow.jobs.node24.steps.some((s) => s.run === 'npm run test:guards'),
+    'the node 24 lane runs the guards',
+  );
+  assert.ok(
+    !workflow.jobs.node24.steps.some((s) => s.run === 'npm run test'),
+    'the node 24 lane does not run the suite',
+  );
 });
 
 test('the matrix reader: flow lists, block lists, include/exclude left out, other jobs ignored', () => {
   const yml = [
-    'name: X', 'jobs:', '  a:', '    runs-on: x', '    strategy:', '      fail-fast: false', '      matrix:',
-    '        os: [ubuntu-latest, windows-latest]', '        node: [22]', "        shard: ['0', 1]", '        extra:',
-    '          - one', '          - "two"', '        include:', '          - os: z', '    steps:', '      - run: x',
-    '  b:', '    steps:', '      - run: y',
+    'name: X',
+    'jobs:',
+    '  a:',
+    '    runs-on: x',
+    '    strategy:',
+    '      fail-fast: false',
+    '      matrix:',
+    '        os: [ubuntu-latest, windows-latest]',
+    '        node: [22]',
+    "        shard: ['0', 1]",
+    '        extra:',
+    '          - one',
+    '          - "two"',
+    '        include:',
+    '          - os: z',
+    '    steps:',
+    '      - run: x',
+    '  b:',
+    '    steps:',
+    '      - run: y',
   ].join('\r\n');
   assert.deepEqual(parseMatrix(yml), {
     a: { os: ['ubuntu-latest', 'windows-latest'], node: ['22'], shard: ['0', '1'], extra: ['one', 'two'] },
@@ -218,18 +307,50 @@ test('the matrix reader: flow lists, block lists, include/exclude left out, othe
 
 test('the workflow reader: jobs, flat env, named and uses steps, run blocks; comments and nested blocks skipped, other step keys named', () => {
   const yml = [
-    'name: X', 'on:', '  push:', 'jobs:', '  a:', '    runs-on: x', '    env:', "      K: '1'", '      L: "two"', '    steps:',
-    '      - uses: actions/checkout@v7', '      - uses: actions/setup-node@v7', '        with:', '          node-version: 22',
-    '      # a comment', '      - name: One', '        if: always()', '        run: echo 1', '        env:', '          X: 1',
-    '      - name: Block', '        shell: bash', '        run: |',
-    '          a', '', '            b', '          c', '  b:', '    steps:', '      - run: x', 'other: 1', '  ignored: 2',
+    'name: X',
+    'on:',
+    '  push:',
+    'jobs:',
+    '  a:',
+    '    runs-on: x',
+    '    env:',
+    "      K: '1'",
+    '      L: "two"',
+    '    steps:',
+    '      - uses: actions/checkout@v7',
+    '      - uses: actions/setup-node@v7',
+    '        with:',
+    '          node-version: 22',
+    '      # a comment',
+    '      - name: One',
+    '        if: always()',
+    '        run: echo 1',
+    '        env:',
+    '          X: 1',
+    '      - name: Block',
+    '        shell: bash',
+    '        run: |',
+    '          a',
+    '',
+    '            b',
+    '          c',
+    '  b:',
+    '    steps:',
+    '      - run: x',
+    'other: 1',
+    '  ignored: 2',
   ].join('\r\n');
   assert.deepEqual(parseWorkflow(yml), {
     jobs: {
-      a: { env: { K: '1', L: 'two' }, steps: [
-        { uses: 'actions/checkout@v7' }, { uses: 'actions/setup-node@v7', other: ['with'] }, { name: 'One', run: 'echo 1', other: ['if', 'env'] },
-        { name: 'Block', shell: 'bash', run: 'a\n\n  b\nc' },
-      ] },
+      a: {
+        env: { K: '1', L: 'two' },
+        steps: [
+          { uses: 'actions/checkout@v7' },
+          { uses: 'actions/setup-node@v7', other: ['with'] },
+          { name: 'One', run: 'echo 1', other: ['if', 'env'] },
+          { name: 'Block', shell: 'bash', run: 'a\n\n  b\nc' },
+        ],
+      },
       b: { env: {}, steps: [{ run: 'x' }] },
     },
   });
@@ -238,8 +359,16 @@ test('the workflow reader: jobs, flat env, named and uses steps, run blocks; com
 
 test('arguments: --keep-going, --only (comma list, repeated, = form) in workflow order, --list, --help; bad ones throw', () => {
   assert.deepEqual(parseArgs([]), { keepGoing: false, only: null, list: false, help: false });
-  assert.deepEqual(parseArgs(['-k', '--only', 'lint,test', '--only=smoke']), { keepGoing: true, only: ['lint', 'test', 'smoke'], list: false, help: false });
-  assert.deepEqual(selectSteps(['lint', 'test', 'smoke']).map((s) => s.id), ['test', 'smoke', 'lint']);
+  assert.deepEqual(parseArgs(['-k', '--only', 'lint,test', '--only=smoke']), {
+    keepGoing: true,
+    only: ['lint', 'test', 'smoke'],
+    list: false,
+    help: false,
+  });
+  assert.deepEqual(
+    selectSteps(['lint', 'test', 'smoke']).map((s) => s.id),
+    ['test', 'smoke', 'lint'],
+  );
   assert.equal(selectSteps(null).length, STEPS.length);
   assert.equal(parseArgs(['--list']).list, true);
   assert.equal(parseArgs(['-h']).help, true);
@@ -251,7 +380,13 @@ test('arguments: --keep-going, --only (comma list, repeated, = form) in workflow
 test("env: the job test steps get ci.yml's env for unset keys only; the tooling steps get the caller's env as is", () => {
   const test_ = STEPS.find((s) => s.id === 'test');
   const lint = STEPS.find((s) => s.id === 'lint');
-  assert.deepEqual(stepEnv(test_, { PATH: 'p', SP_E2E: '1' }), { PATH: 'p', SP_E2E: '1', SP_REAL_E2E: '0', RENDER_E2E: '0', NO_COLOR: '1' });
+  assert.deepEqual(stepEnv(test_, { PATH: 'p', SP_E2E: '1' }), {
+    PATH: 'p',
+    SP_E2E: '1',
+    SP_REAL_E2E: '0',
+    RENDER_E2E: '0',
+    NO_COLOR: '1',
+  });
   assert.deepEqual(stepEnv(lint, { PATH: 'p' }), { PATH: 'p' });
 });
 
@@ -264,17 +399,23 @@ test('summary: one row per step (status, name, duration, note), the failed steps
     { id: 'test', status: 'fail', ms: 61_000, note: 'exit 1' },
     { id: 'typecheck', status: 'not run' },
   ]);
-  assert.equal(s, [
-    '', '── ci summary ──',
-    '  ok    setup        400ms',
-    '  FAIL  test         1m01s  exit 1',
-    '  -     typecheck',
-    'FAILED: test', '',
-  ].join('\n'));
+  assert.equal(
+    s,
+    [
+      '',
+      '── ci summary ──',
+      '  ok    setup        400ms',
+      '  FAIL  test         1m01s  exit 1',
+      '  -     typecheck',
+      'FAILED: test',
+      '',
+    ].join('\n'),
+  );
   assert.match(formatSummary([{ id: 'lint', status: 'ok', ms: 1 }]), /all steps passed/);
 });
 
-test('the eslint and tsc entry points come from their package.json bin; a missing package says to run npm ci', () => {
+test('the prettier, eslint and tsc entry points come from their package.json bin; a missing package says to run npm ci', () => {
+  assert.ok(fs.existsSync(binPath('prettier', 'prettier')));
   assert.ok(fs.existsSync(binPath('eslint', 'eslint')));
   assert.ok(fs.existsSync(binPath('typescript', 'tsc')));
   assert.throws(() => binPath('no-such-package-sp', 'x'), /npm ci/);
@@ -289,10 +430,18 @@ test('node tools/ci.mjs --list and a bad option run without npm (exit 0 / 2)', (
   assert.match(bad.stderr, /unknown step "nope"/);
 });
 
-
 test('local CI clears residual shard and JUnit settings before invoking the full test runner', () => {
-  const base = { PATH: 'p', SHARD: '2', PR_SHARD: '10', JUNIT: 'unexpected.xml', TEST_TIMINGS: 'unexpected-timings.xml' };
-  const env = stepEnv(STEPS.find(s => s.id === 'test'), base);
+  const base = {
+    PATH: 'p',
+    SHARD: '2',
+    PR_SHARD: '10',
+    JUNIT: 'unexpected.xml',
+    TEST_TIMINGS: 'unexpected-timings.xml',
+  };
+  const env = stepEnv(
+    STEPS.find((s) => s.id === 'test'),
+    base,
+  );
   assert.equal(Object.hasOwn(env, 'SHARD'), false);
   assert.equal(Object.hasOwn(env, 'PR_SHARD'), false);
   assert.equal(Object.hasOwn(env, 'JUNIT'), false);
@@ -301,10 +450,10 @@ test('local CI clears residual shard and JUnit settings before invoking the full
   assert.equal(base.SHARD, '2', 'the caller environment is unchanged');
 });
 
-
 test('the local CI dispatcher executes its declared guard and full-test commands', async () => {
   for (const id of ['guards', 'test']) {
-    const step = STEPS.find(s => s.id === id), env = { NO_COLOR: '1' };
+    const step = STEPS.find((s) => s.id === id),
+      env = { NO_COLOR: '1' };
     let invoked = false;
     const result = await runStep(step, env, async (args, childEnv) => {
       invoked = true;

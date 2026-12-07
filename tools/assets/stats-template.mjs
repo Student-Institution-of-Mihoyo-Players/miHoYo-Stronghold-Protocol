@@ -34,8 +34,18 @@ export function embeddedStatsAssets(css) {
     achievementBondFrame: extract('.vMxx75 .QjacBn', 'image/png'),
     headingIconFrame: extract('.d55Z07 .YhjRsw', 'image/png'),
     headingIcon: extract('.d55Z07 .YhjRsw:after', 'image/png'),
-    ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`memberTier${i + 1}`, extract(`.X3pmNU .V1837J[data-value="${i + 1}"]`, 'image/png')])),
-    ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`achievementTier${i + 1}`, extract(`.MLjcnT .ykHBSj[data-value="${i + 1}"]`, 'image/png')])),
+    ...Object.fromEntries(
+      Array.from({ length: 6 }, (_, i) => [
+        `memberTier${i + 1}`,
+        extract(`.X3pmNU .V1837J[data-value="${i + 1}"]`, 'image/png'),
+      ]),
+    ),
+    ...Object.fromEntries(
+      Array.from({ length: 6 }, (_, i) => [
+        `achievementTier${i + 1}`,
+        extract(`.MLjcnT .ykHBSj[data-value="${i + 1}"]`, 'image/png'),
+      ]),
+    ),
     achievementElite1: extract('.MLjcnT .E1AGEa .UuPuiA[data-value="1"]', 'image/png'),
     achievementItemSlot: extract('.MLjcnT .yREPMr .uMnwgg .qgW2SX', 'image/png'),
     strategyBadgeFrame: extract('.jDhW1o', 'image/png'),
@@ -44,7 +54,10 @@ export function embeddedStatsAssets(css) {
 }
 
 /** Jobs shared by the full asset setup and the focused stats downloader. */
-export async function statsTemplateJobs(root, { offline = false, fetchImpl = globalThis.fetch, log = console.log } = {}) {
+export async function statsTemplateJobs(
+  root,
+  { offline = false, fetchImpl = globalThis.fetch, log = console.log } = {},
+) {
   const cache = join(root, '.cache', 'stats-template-41668e.css');
   /** @type {Partial<ReturnType<typeof embeddedStatsAssets>>} */
   let embedded = {};
@@ -88,8 +101,16 @@ export async function statsTemplateJobs(root, { offline = false, fetchImpl = glo
     ['headingIconFrame', 'heading-icon-frame.png', embedded.headingIconFrame],
     ['headingIcon', 'heading-icon.png', embedded.headingIcon],
     ['memberFrame', 'member-frame.png', `${CDN}/img/bg-circle.cd5774.png`],
-    ...Array.from({ length: 6 }, (_, i) => [`memberTier${i + 1}`, `member-tier-${i + 1}.png`, embedded[`memberTier${i + 1}`]]),
-    ...Array.from({ length: 6 }, (_, i) => [`achievementTier${i + 1}`, `achievement-tier-${i + 1}.png`, embedded[`achievementTier${i + 1}`]]),
+    ...Array.from({ length: 6 }, (_, i) => [
+      `memberTier${i + 1}`,
+      `member-tier-${i + 1}.png`,
+      embedded[`memberTier${i + 1}`],
+    ]),
+    ...Array.from({ length: 6 }, (_, i) => [
+      `achievementTier${i + 1}`,
+      `achievement-tier-${i + 1}.png`,
+      embedded[`achievementTier${i + 1}`],
+    ]),
     ['achievementElite0', 'achievement-elite-0.png', `${CDN}/img/elite_0.949306.png`],
     ['achievementElite1', 'achievement-elite-1.png', embedded.achievementElite1],
     ['achievementElite2', 'achievement-elite-2.png', `${CDN}/img/elite_2.71c645.png`],
@@ -98,7 +119,9 @@ export async function statsTemplateJobs(root, { offline = false, fetchImpl = glo
     ['strategyBadge', 'strategy-badge.png', embedded.strategyBadge],
   ];
   return sources.map(([name, file, url]) => ({
-    name, rel: `ui/statistics/${file}`, urls: url ? [url] : [],
+    name,
+    rel: `ui/statistics/${file}`,
+    urls: url ? [url] : [],
     kind: file.endsWith('.png') ? 'png' : file.endsWith('.woff2') ? 'font' : 'bin',
   }));
 }

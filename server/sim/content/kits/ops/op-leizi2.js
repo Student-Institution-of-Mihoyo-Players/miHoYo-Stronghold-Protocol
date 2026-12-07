@@ -72,13 +72,49 @@ const S1 = 'skchr_leizi2_1';
 const S2 = 'skchr_leizi2_2';
 const S3 = 'skchr_leizi2_3';
 /** The skill ranges when a record carries none (data: 3-19, 2-1). */
-const R3_19 = Object.freeze([[3, 0], [2, 0], [1, 0], [0, 0], [0, 1], [0, 2], [0, 3], [-1, 0], [-2, 0], [-3, 0]]);
-const R2_1 = Object.freeze([[2, 0], [1, 0], [1, 1], [0, 0], [0, 1], [0, 2], [-1, 0], [-1, 1], [-2, 0]]);
+const R3_19 = Object.freeze([
+  [3, 0],
+  [2, 0],
+  [1, 0],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, 0],
+  [-2, 0],
+  [-3, 0],
+]);
+const R2_1 = Object.freeze([
+  [2, 0],
+  [1, 0],
+  [1, 1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, 0],
+  [-1, 1],
+  [-2, 0],
+]);
 /** S1's three attacks (PRTS 备注): a 3-2 to her front, her left and her right (facing-RIGHT offsets). */
 const S1_ARMS = Object.freeze([
-  Object.freeze([[0, 0], [0, 1], [0, 2], [0, 3]]),
-  Object.freeze([[0, 0], [1, 0], [2, 0], [3, 0]]),
-  Object.freeze([[0, 0], [-1, 0], [-2, 0], [-3, 0]]),
+  Object.freeze([
+    [0, 0],
+    [0, 1],
+    [0, 2],
+    [0, 3],
+  ]),
+  Object.freeze([
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [3, 0],
+  ]),
+  Object.freeze([
+    [0, 0],
+    [-1, 0],
+    [-2, 0],
+    [-3, 0],
+  ]),
 ]);
 /** skchr_leizi2_1 leizi2_s_1 lifeTime (PRTS "技能持续0.5s") and the s1_* abilities' `_preDelay`. */
 const S1_TIME = 0.5;
@@ -100,8 +136,18 @@ const CURRENT_LIFE = 3.1;
 const CURRENT_REHIT = 0.6;
 const CURRENT_GAP = 0.28;
 /** PRTS: "依次生成向上/向右/向下/向左移动的电流" — screen directions as [dRow, dCol] (row 0 is the bottom). */
-const CURRENT_DIRS = Object.freeze([[1, 0], [0, 1], [-1, 0], [0, -1]]);
-const FOUR = Object.freeze([[1, 0], [0, 1], [-1, 0], [0, -1]]);
+const CURRENT_DIRS = Object.freeze([
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+]);
+const FOUR = Object.freeze([
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+]);
 const AIR = Object.freeze({ canHitFly: true });
 const GROUND = Object.freeze({ canHitFly: false });
 /** Her skeleton's landing clips (Skill_2_Begin / Skill_3_Begin; S1's is its own 0.5 s) and take-off clips (Skill_N_End). */
@@ -123,7 +169,8 @@ const onField = (battle, k) => battle.grid.inRect(Math.floor(k / COLS), k % COLS
  * offsets (PRTS 备注, the selector's `_depth` 3).
  */
 function floodGrid(battle, unit) {
-  const r0 = unit.tileR, c0 = unit.tileC;
+  const r0 = unit.tileR,
+    c0 = unit.tileC;
   const seen = new Set([r0 * COLS + c0]);
   const cells = [[r0, c0]];
   let frontier = [[r0, c0]];
@@ -131,7 +178,9 @@ function floodGrid(battle, unit) {
     const next = [];
     for (const [r, c] of frontier) {
       for (const [dr, dc] of FOUR) {
-        const rr = r + dr, cc = c + dc, k = rr * COLS + cc;
+        const rr = r + dr,
+          cc = c + dc,
+          k = rr * COLS + cc;
         if (seen.has(k) || !battle.grid.inRect(rr, cc) || battle.grid.tile(rr, cc).height !== 'LOW') continue;
         seen.add(k);
         next.push([rr, cc]);
@@ -145,31 +194,52 @@ function floodGrid(battle, unit) {
 
 export default {
   char_1043_leizi2: (bb, chess) => {
-    const t0 = talentBb(chess, 0), t1 = talentBb(chess, 1);
-    const hidden = moduleBb(chess);   // LIB-X: init_atk
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
-    const s1 = skillRec(chess, S1), s3 = skillRec(chess, S3);
+    const t0 = talentBb(chess, 0),
+      t1 = talentBb(chess, 1);
+    const hidden = moduleBb(chess); // LIB-X: init_atk
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
+    const s1 = skillRec(chess, S1),
+      s3 = skillRec(chess, S3);
     const skillUp = num(t0['atk_scale[skill_up]'], 1);
-    const s2Grid = [[0, 0]];          // this unit's S2 range, rebuilt at every cast
+    const s2Grid = [[0, 0]]; // this unit's S2 range, rebuilt at every cast
 
     /** A lightning cast on tile `key` (T1's strikes, `accuse` = T2's): S2's stack at once, the strike 0.15 s later. */
     const cast = (battle, unit, key, accuse) => {
       const sk = unit.skill;
       if (sk && sk.active && sk.id === S2 && num(b2.thunder_atk) > 0) {
-        battle.addBuff(unit, { key: S2_ATK_KEY, refresh: 'stack', stacks: 1, maxStacks: Math.max(1, Math.floor(num(b2.thunder_max_stack_cnt, 25))), mods: { atkPct: num(b2.thunder_atk) }, tags: ['skill'] });
+        battle.addBuff(unit, {
+          key: S2_ATK_KEY,
+          refresh: 'stack',
+          stacks: 1,
+          maxStacks: Math.max(1, Math.floor(num(b2.thunder_max_stack_cnt, 25))),
+          mods: { atkPct: num(b2.thunder_atk) },
+          tags: ['skill'],
+        });
       }
       const seq = unit.deploySeq;
-      battle.after(STRIKE_DELAY, () => {
-        if (!up(unit) || unit.deploySeq !== seq) return;    // _stopWhenSourceInvalid
-        const r = Math.floor(key / COLS), c = key % COLS;
-        battle.fx('lightning', { x: c, y: r, id: unit.id, skill: accuse ? 'leizi2:accuse' : 'leizi2:thunder' });
-        const scale = num(accuse ? t1.atk_scale_t2 : t0.atk_scale_t, 1);
-        for (const e of battle.enemiesInKeys([key], unit, AIR)) {
-          if (!e.alive) continue;
-          battle.dealDamage(unit, e, { amount: unit.s.atk * scale * unit.s.atkScaleMul, type: 'arts', tags: ['talent', accuse ? 'leizi2:accuse' : 'leizi2:thunder'] });
-          if (accuse && e.alive && num(t1.not_combat) > 0) battle.applyStatus(e, 'tremble', { duration: num(t1.not_combat), source: unit });
-        }
-      }, { owner: unit });
+      battle.after(
+        STRIKE_DELAY,
+        () => {
+          if (!up(unit) || unit.deploySeq !== seq) return; // _stopWhenSourceInvalid
+          const r = Math.floor(key / COLS),
+            c = key % COLS;
+          battle.fx('lightning', { x: c, y: r, id: unit.id, skill: accuse ? 'leizi2:accuse' : 'leizi2:thunder' });
+          const scale = num(accuse ? t1.atk_scale_t2 : t0.atk_scale_t, 1);
+          for (const e of battle.enemiesInKeys([key], unit, AIR)) {
+            if (!e.alive) continue;
+            battle.dealDamage(unit, e, {
+              amount: unit.s.atk * scale * unit.s.atkScaleMul,
+              type: 'arts',
+              tags: ['talent', accuse ? 'leizi2:accuse' : 'leizi2:thunder'],
+            });
+            if (accuse && e.alive && num(t1.not_combat) > 0)
+              battle.applyStatus(e, 'tremble', { duration: num(t1.not_combat), source: unit });
+          }
+        },
+        { owner: unit },
+      );
     };
 
     return {
@@ -184,23 +254,38 @@ export default {
           kind: 'duration',
           duration: S1_TIME,
           targeting: { rangeGrid: s1?.rangeGrid ?? R3_19 },
-          attack: { noAttack: true },     // the three attacks below are the skill's
+          attack: { noAttack: true }, // the three attacks below are the skill's
           onStart({ battle, unit, skill }) {
-            const seq = unit.deploySeq, act = skill.activations;
-            battle.after(S1_STRIKE_AT, () => {
-              if (!up(unit) || unit.deploySeq !== seq || skill.activations !== act) return;
-              battle.fx('aoe', { x: unit.x, y: unit.y, radius: 3, id: unit.id, skill: 'leizi2:s1' });
-              for (const arm of S1_ARMS) {
-                for (const e of battle.enemiesInKeys(keysOf(unit, arm), unit, GROUND)) {
-                  if (e.alive) battle.dealDamage(unit, e, { amount: unit.s.atk * num(b1['attack@atk_scale_s1'], 1) * unit.s.atkScaleMul, type: 'phys', isSkill: true, tags: ['skill', 'leizi2:s1'] });
+            const seq = unit.deploySeq,
+              act = skill.activations;
+            battle.after(
+              S1_STRIKE_AT,
+              () => {
+                if (!up(unit) || unit.deploySeq !== seq || skill.activations !== act) return;
+                battle.fx('aoe', { x: unit.x, y: unit.y, radius: 3, id: unit.id, skill: 'leizi2:s1' });
+                for (const arm of S1_ARMS) {
+                  for (const e of battle.enemiesInKeys(keysOf(unit, arm), unit, GROUND)) {
+                    if (e.alive)
+                      battle.dealDamage(unit, e, {
+                        amount: unit.s.atk * num(b1['attack@atk_scale_s1'], 1) * unit.s.atkScaleMul,
+                        type: 'phys',
+                        isSkill: true,
+                        tags: ['skill', 'leizi2:s1'],
+                      });
+                  }
                 }
-              }
-            }, { owner: unit });
+              },
+              { owner: unit },
+            );
           },
         },
         [S2]: {
           kind: 'duration',
-          targeting: { rangeGrid: s2Grid, canHitFly: true, maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target_s2'], 3))) },
+          targeting: {
+            rangeGrid: s2Grid,
+            canHitFly: true,
+            maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target_s2'], 3))),
+          },
           attack: { atkScale: num(b2['attack@atk_scale_s2'], 1) },
           onStart({ battle, unit }) {
             const g = floodGrid(battle, unit);
@@ -208,7 +293,9 @@ export default {
             for (const p of g) s2Grid.push(p);
             battle.refreshRange(unit);
           },
-          onEnd({ battle, unit }) { battle.removeBuff(unit, S2_ATK_KEY); },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, S2_ATK_KEY);
+          },
         },
         [S3]: {
           kind: 'duration',
@@ -218,7 +305,8 @@ export default {
             atkScale: num(b3['attack@atk_scale_s3'], 1),
             splashRadius: num(b3['attack@range_radius'], 1.65),
             splashScale: 1,
-            onHit({ battle, unit, x, y }) {   // the currents leave the target's spot
+            onHit({ battle, unit, x, y }) {
+              // the currents leave the target's spot
               const seq = unit.deploySeq;
               CURRENT_DIRS.forEach(([dr, dc], i) => {
                 const spawn = () => {
@@ -234,63 +322,110 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 明断: the strikes, 起飞 while no skill runs, ×atk_scale[skill_up] during a skill
-          const lift = () => { if (up(unit)) battle.addBuff(unit, { key: LIFTOFF_KEY, flags: { liftoff: true }, tags: ['talent'] }); };
-          battle.on('deploy', (c) => {
-            if (c.unit !== unit) return;
-            if (!unit.skill?.active) lift();
-            if (c.move) return;
-            // the strike counters: a new list with every deployment
-            const seq = unit.deploySeq;
-            const counters = new Map();
-            battle.every(COUNT_IV, (b, sc) => {
-              if (!up(unit) || unit.deploySeq !== seq) { sc.cancel(); return; }
-              if (!unit.canAct) return;
-              for (const k of unit.rangeKeys) {
-                if (!onField(b, k)) continue;
-                if (!counters.has(k)) { counters.set(k, b.rng.int(COUNT_MAX)); continue; }
-                const n = counters.get(k) + 1;
-                if (n >= COUNT_MAX) { counters.set(k, RESET_MIN + b.rng.int(RESET_SPAN)); cast(b, unit, k, false); } else counters.set(k, n);
-              }
-            }, { owner: unit });
-          }, { owner: unit });
-          battle.on('skillStart', (c) => {
-            if (c.unit !== unit) return;
-            battle.removeBuff(unit, LIFTOFF_KEY);
-            unit.mem.leiziLandUntil = battle.time + (LANDING[unit.skill.id] ?? 0);
-            if (skillUp !== 1) battle.addBuff(unit, { key: SKILL_UP_KEY, mods: { atkScaleMul: skillUp }, tags: ['talent'] });
-          }, { owner: unit, priority: 50 });
-          battle.on('skillEnd', (c) => {
-            if (c.unit !== unit) return;
-            battle.removeBuff(unit, SKILL_UP_KEY);
-            unit.mem.leiziLandUntil = 0;
-            if (c.reason === 'death') return;
-            // (the trait's own handler releases what she blocked) — 起飞 again once the take-off clip is over
-            const seq = unit.deploySeq;
-            battle.after(TAKEOFF[unit.skill.id] ?? 0, () => { if (unit.deploySeq === seq && !unit.skill?.active) lift(); }, { owner: unit });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 追责: every cast strikes the low tiles of her range, ring by ring from her tile
-          if (!(num(t1.atk_scale_t2) > 0)) return;
-          battle.on('skillStart', (c) => {
-            if (c.unit !== unit) return;
-            const gap = unit.skill?.id === S1 ? RING_DELAY_S1 : RING_DELAY;
-            const rings = new Map();
-            for (const k of unit.rangeKeys) {
-              const r = Math.floor(k / COLS), cc = k % COLS;
-              if (!onField(battle, k) || !battle.grid.isLow(r, cc)) continue;
-              const d = Math.abs(r - unit.tileR) + Math.abs(cc - unit.tileC);
-              if (!rings.has(d)) rings.set(d, []);
-              rings.get(d).push(k);
-            }
-            const seq = unit.deploySeq;
-            for (const d of [...rings.keys()].sort((a, b) => a - b)) {
-              const fire = () => { if (up(unit) && unit.deploySeq === seq) for (const k of rings.get(d)) cast(battle, unit, k, true); };
-              if (d === 0) fire();
-              else battle.after(d * gap, fire, { owner: unit });
-            }
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 明断: the strikes, 起飞 while no skill runs, ×atk_scale[skill_up] during a skill
+            const lift = () => {
+              if (up(unit)) battle.addBuff(unit, { key: LIFTOFF_KEY, flags: { liftoff: true }, tags: ['talent'] });
+            };
+            battle.on(
+              'deploy',
+              (c) => {
+                if (c.unit !== unit) return;
+                if (!unit.skill?.active) lift();
+                if (c.move) return;
+                // the strike counters: a new list with every deployment
+                const seq = unit.deploySeq;
+                const counters = new Map();
+                battle.every(
+                  COUNT_IV,
+                  (b, sc) => {
+                    if (!up(unit) || unit.deploySeq !== seq) {
+                      sc.cancel();
+                      return;
+                    }
+                    if (!unit.canAct) return;
+                    for (const k of unit.rangeKeys) {
+                      if (!onField(b, k)) continue;
+                      if (!counters.has(k)) {
+                        counters.set(k, b.rng.int(COUNT_MAX));
+                        continue;
+                      }
+                      const n = counters.get(k) + 1;
+                      if (n >= COUNT_MAX) {
+                        counters.set(k, RESET_MIN + b.rng.int(RESET_SPAN));
+                        cast(b, unit, k, false);
+                      } else counters.set(k, n);
+                    }
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit },
+            );
+            battle.on(
+              'skillStart',
+              (c) => {
+                if (c.unit !== unit) return;
+                battle.removeBuff(unit, LIFTOFF_KEY);
+                unit.mem.leiziLandUntil = battle.time + (LANDING[unit.skill.id] ?? 0);
+                if (skillUp !== 1)
+                  battle.addBuff(unit, { key: SKILL_UP_KEY, mods: { atkScaleMul: skillUp }, tags: ['talent'] });
+              },
+              { owner: unit, priority: 50 },
+            );
+            battle.on(
+              'skillEnd',
+              (c) => {
+                if (c.unit !== unit) return;
+                battle.removeBuff(unit, SKILL_UP_KEY);
+                unit.mem.leiziLandUntil = 0;
+                if (c.reason === 'death') return;
+                // (the trait's own handler releases what she blocked) — 起飞 again once the take-off clip is over
+                const seq = unit.deploySeq;
+                battle.after(
+                  TAKEOFF[unit.skill.id] ?? 0,
+                  () => {
+                    if (unit.deploySeq === seq && !unit.skill?.active) lift();
+                  },
+                  { owner: unit },
+                );
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 追责: every cast strikes the low tiles of her range, ring by ring from her tile
+            if (!(num(t1.atk_scale_t2) > 0)) return;
+            battle.on(
+              'skillStart',
+              (c) => {
+                if (c.unit !== unit) return;
+                const gap = unit.skill?.id === S1 ? RING_DELAY_S1 : RING_DELAY;
+                const rings = new Map();
+                for (const k of unit.rangeKeys) {
+                  const r = Math.floor(k / COLS),
+                    cc = k % COLS;
+                  if (!onField(battle, k) || !battle.grid.isLow(r, cc)) continue;
+                  const d = Math.abs(r - unit.tileR) + Math.abs(cc - unit.tileC);
+                  if (!rings.has(d)) rings.set(d, []);
+                  rings.get(d).push(k);
+                }
+                const seq = unit.deploySeq;
+                for (const d of [...rings.keys()].sort((a, b) => a - b)) {
+                  const fire = () => {
+                    if (up(unit) && unit.deploySeq === seq) for (const k of rings.get(d)) cast(battle, unit, k, true);
+                  };
+                  if (d === 0) fire();
+                  else battle.after(d * gap, fire, { owner: unit });
+                }
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         const id = unit.skill?.id;
@@ -302,50 +437,87 @@ export default {
             const keys = absoluteRangeKeys(floodGrid(battle, unit), unit.tileR, unit.tileC, unit.dir, extend);
             const initial = absoluteRangeKeys(unit.def.rangeGrid, unit.tileR, unit.tileC, unit.dir, extend);
             const set = new Set(keys);
-            return set.size > initial.length && initial.every(k => set.has(k)) ? [{ keys, profile: AIR }] : [];
+            return set.size > initial.length && initial.every((k) => set.has(k)) ? [{ keys, profile: AIR }] : [];
           });
         }
         if (id === S1) {
           // 充能耗尽前特性不重置: the trait resets the ramp on skillEnd (priority 0) — keep it while a charge remains
-          battle.on('skillEnd', (c) => {
-            if (c.unit === unit) unit.mem.leiziRamp = c.reason !== 'death' && unit.skill.charges > 0 ? num(unit.trait.ramp) : null;
-          }, { owner: unit, priority: 100 });
-          battle.on('skillEnd', (c) => {
-            if (c.unit !== unit || unit.mem.leiziRamp == null) return;
-            unit.trait.ramp = unit.mem.leiziRamp;
-            unit.mem.leiziRamp = null;
-            if (unit.trait.ramp > 0 && unit.alive) battle.addBuff(unit, { key: 'trait:libratorRamp', mods: { atkPct: unit.trait.ramp } });
-          }, { owner: unit, priority: -100 });
+          battle.on(
+            'skillEnd',
+            (c) => {
+              if (c.unit === unit)
+                unit.mem.leiziRamp = c.reason !== 'death' && unit.skill.charges > 0 ? num(unit.trait.ramp) : null;
+            },
+            { owner: unit, priority: 100 },
+          );
+          battle.on(
+            'skillEnd',
+            (c) => {
+              if (c.unit !== unit || unit.mem.leiziRamp == null) return;
+              unit.trait.ramp = unit.mem.leiziRamp;
+              unit.mem.leiziRamp = null;
+              if (unit.trait.ramp > 0 && unit.alive)
+                battle.addBuff(unit, { key: 'trait:libratorRamp', mods: { atkPct: unit.trait.ramp } });
+            },
+            { owner: unit, priority: -100 },
+          );
         }
         if (id !== S3) return;
         // S3: the currents
-        const scale = num(b3['attack@atk_scale_current']), prob = num(b3.prob), stop = num(b3.not_combat);
-        battle.on('tick', ({ dt }) => {
-          const list = unit.mem.leiziCurrents;
-          if (!list || !list.length) return;
-          const keep = [];
-          for (const cur of list) {
-            cur.life -= dt;
-            if (cur.life <= 1e-9 || !up(unit) || unit.deploySeq !== cur.seq) continue;
-            const nx = cur.x + cur.dc * CURRENT_SPEED * dt, ny = cur.y + cur.dr * CURRENT_SPEED * dt;
-            const r = Math.round(ny), c = Math.round(nx);
-            if (r !== Math.round(cur.y) || c !== Math.round(cur.x)) {
-              // about to enter (r, c): back off a high tile (高台), her own tile or the field's edge [ASSUMED]
-              if (!battle.grid.inRect(r, c) || battle.grid.tile(r, c).height === 'HIGH' || (r === unit.tileR && c === unit.tileC)) { cur.dr = 0 - cur.dr; cur.dc = 0 - cur.dc; } else { cur.x = nx; cur.y = ny; }
-            } else { cur.x = nx; cur.y = ny; }
-            keep.push(cur);
-            const s3On = !!(unit.skill?.active && unit.skill.id === S3);
-            for (const e of battle.enemiesInKeys([Math.round(cur.y) * COLS + Math.round(cur.x)], unit, GROUND)) {
-              const at = cur.hitAt.get(e);
-              if (!e.alive || (at != null && battle.time - at < CURRENT_REHIT - 1e-9)) continue;
-              cur.hitAt.set(e, battle.time);
-              const dealt = battle.dealDamage(unit, e, { amount: unit.s.atk * scale * unit.s.atkScaleMul, type: 'arts', isSkill: true, tags: ['skill', 'leizi2:current'] });
-              if (s3On && dealt > 0 && e.alive && stop > 0 && battle.rng.chance(prob)) battle.applyStatus(e, 'tremble', { duration: stop, source: unit });
+        const scale = num(b3['attack@atk_scale_current']),
+          prob = num(b3.prob),
+          stop = num(b3.not_combat);
+        battle.on(
+          'tick',
+          ({ dt }) => {
+            const list = unit.mem.leiziCurrents;
+            if (!list || !list.length) return;
+            const keep = [];
+            for (const cur of list) {
+              cur.life -= dt;
+              if (cur.life <= 1e-9 || !up(unit) || unit.deploySeq !== cur.seq) continue;
+              const nx = cur.x + cur.dc * CURRENT_SPEED * dt,
+                ny = cur.y + cur.dr * CURRENT_SPEED * dt;
+              const r = Math.round(ny),
+                c = Math.round(nx);
+              if (r !== Math.round(cur.y) || c !== Math.round(cur.x)) {
+                // about to enter (r, c): back off a high tile (高台), her own tile or the field's edge [ASSUMED]
+                if (
+                  !battle.grid.inRect(r, c) ||
+                  battle.grid.tile(r, c).height === 'HIGH' ||
+                  (r === unit.tileR && c === unit.tileC)
+                ) {
+                  cur.dr = 0 - cur.dr;
+                  cur.dc = 0 - cur.dc;
+                } else {
+                  cur.x = nx;
+                  cur.y = ny;
+                }
+              } else {
+                cur.x = nx;
+                cur.y = ny;
+              }
+              keep.push(cur);
+              const s3On = !!(unit.skill?.active && unit.skill.id === S3);
+              for (const e of battle.enemiesInKeys([Math.round(cur.y) * COLS + Math.round(cur.x)], unit, GROUND)) {
+                const at = cur.hitAt.get(e);
+                if (!e.alive || (at != null && battle.time - at < CURRENT_REHIT - 1e-9)) continue;
+                cur.hitAt.set(e, battle.time);
+                const dealt = battle.dealDamage(unit, e, {
+                  amount: unit.s.atk * scale * unit.s.atkScaleMul,
+                  type: 'arts',
+                  isSkill: true,
+                  tags: ['skill', 'leizi2:current'],
+                });
+                if (s3On && dealt > 0 && e.alive && stop > 0 && battle.rng.chance(prob))
+                  battle.applyStatus(e, 'tremble', { duration: stop, source: unit });
+              }
+              if (!unit.alive) break;
             }
-            if (!unit.alive) break;
-          }
-          unit.mem.leiziCurrents = keep;
-        }, { owner: unit });
+            unit.mem.leiziCurrents = keep;
+          },
+          { owner: unit },
+        );
       },
     };
   },

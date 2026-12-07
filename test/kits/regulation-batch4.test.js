@@ -11,11 +11,20 @@ import { KITS } from '../../server/sim/content/index.js';
 import { makeBattle, checkInvariants } from '../helpers/battleHarness.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const DATA = loadData(path.join(ROOT, 'data/versions/act3autochess-v3_1'), { log: { warn() {}, error() {}, info() {} } });
+const DATA = loadData(path.join(ROOT, 'data/versions/act3autochess-v3_1'), {
+  log: { warn() {}, error() {}, info() {} },
+});
 const DOG = 'enemy_1000_gopro_2';
 const CHARS = [
-  'char_328_cammou', 'char_194_leto', 'char_499_kaitou', 'char_129_bluep', 'char_1027_greyy2',
-  'char_4222_taraxa', 'char_484_robrta', 'char_455_nothin', 'char_488_buildr',
+  'char_328_cammou',
+  'char_194_leto',
+  'char_499_kaitou',
+  'char_129_bluep',
+  'char_1027_greyy2',
+  'char_4222_taraxa',
+  'char_484_robrta',
+  'char_455_nothin',
+  'char_488_buildr',
 ];
 
 const use = (t) => {
@@ -48,21 +57,39 @@ function fight(charId, opts = {}) {
   const units = [
     ...(opts.before ?? []),
     {
-      uid: 1, chessId: chessId(charId, !!opts.elite), row: opts.row ?? 10, col: opts.col ?? 4,
+      uid: 1,
+      chessId: chessId(charId, !!opts.elite),
+      row: opts.row ?? 10,
+      col: opts.col ?? 4,
       skillIndex: opts.skill ?? 0,
       carryState: { sp: opts.sp ?? 999, ...(opts.hpPct != null ? { hpPct: opts.hpPct } : {}) },
     },
     ...allies,
   ];
-  const enemies = opts.enemies === false ? [] : (opts.enemies ?? [{ key: DOG, time: 0, pos: opts.pos ?? [10, 5], mods: { hpMul: opts.hpMul ?? 30 } }]);
+  const enemies =
+    opts.enemies === false
+      ? []
+      : (opts.enemies ?? [{ key: DOG, time: 0, pos: opts.pos ?? [10, 5], mods: { hpMul: opts.hpMul ?? 30 } }]);
   return makeBattle({
-    data: new DataSource(DATA), seed: opts.seed ?? 1, timeLimit: opts.timeLimit ?? 40, autoFinish: false,
-    captureNoisy: !!opts.capture, units, enemies, flags: opts.flags, setup: opts.setup,
+    data: new DataSource(DATA),
+    seed: opts.seed ?? 1,
+    timeLimit: opts.timeLimit ?? 40,
+    autoFinish: false,
+    captureNoisy: !!opts.capture,
+    units,
+    enemies,
+    flags: opts.flags,
+    setup: opts.setup,
   });
 }
 
 const ally = (uid, charId, row, col, hpPct) => ({
-  uid, chessId: chessId(charId, false), row, col, skillIndex: 0, carryState: { sp: 0, hpPct },
+  uid,
+  chessId: chessId(charId, false),
+  row,
+  col,
+  skillIndex: 0,
+  carryState: { sp: 0, hpPct },
 });
 
 /** Deploy the opening lineup and stop. Attacks and scheduled spawns wait for the next step. */
@@ -103,15 +130,24 @@ test('卡达: talent attack speed, S1 attack, S2 drone locks and stops', (t) => 
   near(a.s.atk, 259 * 1.35);
 
   const h = fight('char_328_cammou', {
-    skill: 1, capture: true, hpMul: 40, seed: 2,
+    skill: 1,
+    capture: true,
+    hpMul: 40,
+    seed: 2,
     enemies: [
       { key: DOG, time: 0, pos: [10, 5], mods: { hpMul: 40 } },
       { key: DOG, time: 0, pos: [10, 6], mods: { hpMul: 40 } },
     ],
   });
   const u = h.unit(1);
-  assert.ok(h.runUntil(() => u.skill.active, 3), `S2 did not open (rule ${u.skill.rule})`);
-  assert.ok(h.runUntil(() => tagged(h, 'cammou:drone').length >= 1, 8), 'no drone hit');
+  assert.ok(
+    h.runUntil(() => u.skill.active, 3),
+    `S2 did not open (rule ${u.skill.rule})`,
+  );
+  assert.ok(
+    h.runUntil(() => tagged(h, 'cammou:drone').length >= 1, 8),
+    'no drone hit',
+  );
   const first = tagged(h, 'cammou:drone')[0];
   const init = u.profile.funnel?.init ?? 0.2;
   near(first.dmg.amount, u.s.atk * u.s.atkScaleMul * init, 1e-4);
@@ -142,8 +178,12 @@ test('烈夏: S1 attack speed, S2 opens a ready student and the aura', (t) => {
   assert.equal(a.s.aspd, 125);
 
   const h = fight('char_194_leto', {
-    skill: 1, col: 4, enemies: false,
-    allies: [{ uid: 2, chessId: chessId('char_195_glassb', false), row: 10, col: 6, skillIndex: 0, carryState: { sp: 999 } }],
+    skill: 1,
+    col: 4,
+    enemies: false,
+    allies: [
+      { uid: 2, chessId: chessId('char_195_glassb', false), row: 10, col: 6, skillIndex: 0, carryState: { sp: 999 } },
+    ],
   });
   began(h);
   const leto = h.unit(1);
@@ -168,7 +208,10 @@ test('折光: apoptosis damage, burst elemental, conditional attack, elite modul
   const e = h.spawn(DOG, { pos: [10, 5], mods: { hpMul: 20 } });
   h.battle.addBuff(e, { key: 'apoptosisBurst', duration: 30 });
   assert.equal(u.skill.activate('manual'), true);
-  assert.ok(h.runUntil(() => tagged(h, 'kaitou:burst').length >= 1, 4), 'no burst elemental');
+  assert.ok(
+    h.runUntil(() => tagged(h, 'kaitou:burst').length >= 1, 4),
+    'no burst elemental',
+  );
   const burst = tagged(h, 'kaitou:burst')[0];
   near(burst.dmg.amount, u.s.atk * 0.3, 1e-4);
   assert.ok(e.elem.apoptosis > 0, 'apoptosis gauge');
@@ -190,7 +233,13 @@ test('折光: apoptosis damage, burst elemental, conditional attack, elite modul
   const ee = elite.spawn(DOG, { pos: [10, 5], mods: { hpMul: 20 } });
   elite.battle.addBuff(ee, { key: 'apoptosisBurst', duration: 30 });
   assert.equal(eu.skill.activate('manual'), true);
-  assert.ok(elite.runUntil(() => elite.hooksOf('hit').some((c) => c.source === eu && c.dmg?.isAttack && c.dmg.type === 'arts' && c.dmg.mul > 1), 4));
+  assert.ok(
+    elite.runUntil(
+      () =>
+        elite.hooksOf('hit').some((c) => c.source === eu && c.dmg?.isAttack && c.dmg.type === 'arts' && c.dmg.mul > 1),
+      4,
+    ),
+  );
   const em = elite.hooksOf('hit').find((c) => c.source === eu && c.dmg?.isAttack && c.dmg.type === 'arts');
   near(em.dmg.mul, 1.1);
 });
@@ -198,7 +247,9 @@ test('折光: apoptosis damage, burst elemental, conditional attack, elite modul
 test('蓝毒: poison, extra targets, elite ground attack speed', (t) => {
   use(t);
   const s1 = fight('char_129_bluep', {
-    skill: 0, capture: true, hpMul: 40,
+    skill: 0,
+    capture: true,
+    hpMul: 40,
     enemies: [
       { key: DOG, time: 0, pos: [10, 5], mods: { hpMul: 40 } },
       { key: DOG, time: 0, pos: [11, 5], mods: { hpMul: 40 } },
@@ -207,13 +258,30 @@ test('蓝毒: poison, extra targets, elite ground attack speed', (t) => {
   const a = s1.unit(1);
   assert.equal(a.skill.spec.attack.atkScale, 1.4);
   assert.equal(a.skill.spec.targeting.maxTargets, 2);
-  assert.ok(s1.runUntil(() => s1.enemies().some((e) => e.findBuff(`bluep:poison:${a.id}`)), 3), 'poison');
-  assert.equal(s1.enemies().find((e) => e.findBuff(`bluep:poison:${a.id}`)).findBuff(`bluep:poison:${a.id}`).data.dmg, 40);
+  assert.ok(
+    s1.runUntil(() => s1.enemies().some((e) => e.findBuff(`bluep:poison:${a.id}`)), 3),
+    'poison',
+  );
+  assert.equal(
+    s1
+      .enemies()
+      .find((e) => e.findBuff(`bluep:poison:${a.id}`))
+      .findBuff(`bluep:poison:${a.id}`).data.dmg,
+    40,
+  );
   assert.equal(a.findBuff('bluep:ground'), null);
-  assert.ok(s1.runUntil(() => a.skill.activations >= 1 && s1.hooksOf('attack').some((c) => c.attacker === a && c.targets.length === 2), 8), 'S1 volley');
+  assert.ok(
+    s1.runUntil(
+      () => a.skill.activations >= 1 && s1.hooksOf('attack').some((c) => c.attacker === a && c.targets.length === 2),
+      8,
+    ),
+    'S1 volley',
+  );
 
   const s2 = fight('char_129_bluep', {
-    skill: 1, capture: true, hpMul: 40,
+    skill: 1,
+    capture: true,
+    hpMul: 40,
     enemies: [
       { key: DOG, time: 0, pos: [10, 5], mods: { hpMul: 40 } },
       { key: DOG, time: 0, pos: [11, 5], mods: { hpMul: 40 } },
@@ -225,11 +293,17 @@ test('蓝毒: poison, extra targets, elite ground attack speed', (t) => {
   assert.equal(b.skill.spec.targeting.maxTargets, 3);
   assert.equal(b.skill.activate('manual'), true);
   near(b.s.atk, 442 * 1.2);
-  assert.ok(s2.runUntil(() => s2.hooksOf('attack').some((c) => c.attacker === b && c.targets.length === 3), 4), 'S2 three targets');
+  assert.ok(
+    s2.runUntil(() => s2.hooksOf('attack').some((c) => c.attacker === b && c.targets.length === 3), 4),
+    'S2 three targets',
+  );
 
   const elite = fight('char_129_bluep', { elite: true, skill: 0, pos: [10, 5] });
   const eu = elite.unit(1);
-  assert.ok(elite.runUntil(() => eu.findBuff('bluep:ground'), 1), 'ground aspd');
+  assert.ok(
+    elite.runUntil(() => eu.findBuff('bluep:ground'), 1),
+    'ground aspd',
+  );
   assert.equal(eu.findBuff('bluep:ground').mods.aspd, 8);
   assert.equal(eu.findBuff('trait:attack_speed'), null);
 });
@@ -258,7 +332,9 @@ test('承曦格雷伊: aftershocks and the lightning ball', (t) => {
 test('风絮: liftoff heal, extra airborne ally, splash', (t) => {
   use(t);
   const s1 = fight('char_4222_taraxa', {
-    skill: 0, capture: true, enemies: false,
+    skill: 0,
+    capture: true,
+    enemies: false,
     allies: [ally(2, 'char_195_glassb', 10, 5, 0.4)],
   });
   began(s1);
@@ -268,7 +344,9 @@ test('风絮: liftoff heal, extra airborne ally, splash', (t) => {
   assert.equal(u.skill.activate('manual'), true);
   near(u.s.interval, 0.2);
   assert.equal(u.s.flags.liftoff, true);
-  assert.ok(s1.runUntil(() => s1.hooksOf('heal').some((c) => c.source === u && c.target === patient && !c.opts?.regen), 2));
+  assert.ok(
+    s1.runUntil(() => s1.hooksOf('heal').some((c) => c.source === u && c.target === patient && !c.opts?.regen), 2),
+  );
   const heal = s1.hooksOf('heal').find((c) => c.source === u && c.target === patient && !c.opts?.regen);
   near(heal.amount, 368 * 0.45, 1e-4);
   assert.ok(patient.hp > hp0);
@@ -277,13 +355,13 @@ test('风絮: liftoff heal, extra airborne ally, splash', (t) => {
   assert.equal(u.findBuff(`taraxa:block:${u.id}`).mods.blockCnt, 1);
 
   const s2 = fight('char_4222_taraxa', {
-    skill: 1, capture: true, enemies: false, col: 4,
+    skill: 1,
+    capture: true,
+    enemies: false,
+    col: 4,
     // She is airborne and inside her own range, so she must not be the first ally the extra-target scan sees.
     before: [ally(2, 'char_195_glassb', 9, 3, 0.2)],
-    allies: [
-      ally(3, 'char_195_glassb', 11, 5, 0.7),
-      ally(4, 'char_195_glassb', 10, 5, 0.15),
-    ],
+    allies: [ally(3, 'char_195_glassb', 11, 5, 0.7), ally(4, 'char_195_glassb', 10, 5, 0.15)],
     setup(b) {
       b.on('deploy', (ctx) => {
         if (ctx.unit.uid === 2) b.addBuff(ctx.unit, { key: 'test:fly', flags: { liftoff: true } });
@@ -325,7 +403,8 @@ test('罗比菈塔: the device buffs her, a second does not stack, and both leav
   assert.equal(u.mem.craftsman.stock, 2);
   assert.equal(u.mem.craftsman.cap, 3);
   // The device's two shield hits each cancel one instance, so the killing blow is the third.
-  for (let i = 0; i < 3 && u.alive; i++) h.battle.dealDamage({ source: null, target: u, amount: u.hp + 500, type: 'true' });
+  for (let i = 0; i < 3 && u.alive; i++)
+    h.battle.dealDamage({ source: null, target: u, amount: u.hp + 500, type: 'true' });
   assert.equal(u.alive, false);
   assert.equal(u.removeReason, 'killed');
   assert.ok(devs().every((d) => !d.alive && d.removeReason === 'expired'));
@@ -342,7 +421,8 @@ test('罗比菈塔: the device buffs her, a second does not stack, and both leav
   const s2 = fight('char_484_robrta', { skill: 1, col: 4, enemies: false });
   began(s2);
   const b = s2.unit(1);
-  const machines = () => s2.battle.allyUnits.filter((d) => d.ownerUnit === b && d.defId === 'token_10018_robrta_mach' && d.alive);
+  const machines = () =>
+    s2.battle.allyUnits.filter((d) => d.ownerUnit === b && d.defId === 'token_10018_robrta_mach' && d.alive);
   assert.equal(machines().length, 1);
   assert.equal(b.skill.activate('manual'), true);
   assert.equal(b.skill.end('manual'), undefined);
@@ -381,7 +461,10 @@ test('乌有: S1 window, ambush, merchant retreat, S2 branches', (t) => {
 
   const merch = fight('char_455_nothin', { skill: 0, enemies: false, flags: { dpInit: 0, dpPerSec: 0 } });
   const m = merch.unit(1);
-  assert.ok(merch.runUntil(() => m.removeReason === 'merchant', 4), `reason ${m.removeReason} dp ${merch.battle.getPlayer('p1').dp}`);
+  assert.ok(
+    merch.runUntil(() => m.removeReason === 'merchant', 4),
+    `reason ${m.removeReason} dp ${merch.battle.getPlayer('p1').dp}`,
+  );
   assert.equal(m.alive, false);
 
   const seen = new Map();
@@ -394,7 +477,10 @@ test('乌有: S1 window, ambush, merchant retreat, S2 branches', (t) => {
     if (seen.has(br)) continue;
     if (br === 0) {
       h.spawn(DOG, { pos: [10, 5], mods: { hpMul: 20 } });
-      assert.ok(h.runUntil(() => h.enemies()[0]?.findBuff('nothin:slow'), 4), `seed ${seed} slow`);
+      assert.ok(
+        h.runUntil(() => h.enemies()[0]?.findBuff('nothin:slow'), 4),
+        `seed ${seed} slow`,
+      );
       assert.equal(h.enemies()[0].findBuff('nothin:slow').mods.aspd, -25);
       const slow = h.enemies()[0].findBuff('nothin:slow');
       u.skill.end('manual');
@@ -417,7 +503,11 @@ test('乌有: S1 window, ambush, merchant retreat, S2 branches', (t) => {
     }
     seen.set(br, seed);
   }
-  assert.deepEqual([...seen.keys()].sort((x, y) => x - y), [0, 1, 2], `seeds ${[...seen.entries()]}`);
+  assert.deepEqual(
+    [...seen.keys()].sort((x, y) => x - y),
+    [0, 1, 2],
+    `seeds ${[...seen.entries()]}`,
+  );
   const again = fight('char_455_nothin', { skill: 1, seed: seen.get(0), enemies: false });
   began(again);
   const z = again.unit(1);
@@ -461,7 +551,10 @@ test('青枳: S1 cost, talent HP, S2 second cast, elite block', (t) => {
 
   const elite = fight('char_488_buildr', { elite: true, skill: 0, pos: [10, 5], hpMul: 20 });
   const eu = elite.unit(1);
-  assert.ok(elite.runUntil(() => eu.findBuff('buildr:block'), 5), 'not blocking');
+  assert.ok(
+    elite.runUntil(() => eu.findBuff('buildr:block'), 5),
+    'not blocking',
+  );
   assert.equal(eu.findBuff('buildr:block').mods.atkPct, 0.08);
   assert.equal(eu.findBuff('buildr:block').mods.defPct, 0.08);
 });
@@ -469,14 +562,28 @@ test('青枳: S1 cost, talent HP, S2 second cast, elite block', (t) => {
 test('a 60-second battle of all nine does not throw', (t) => {
   use(t);
   const lineup = [
-    ['char_328_cammou', 10, 4], ['char_194_leto', 10, 5], ['char_499_kaitou', 10, 6],
-    ['char_129_bluep', 10, 7], ['char_1027_greyy2', 10, 8], ['char_4222_taraxa', 10, 9],
-    ['char_484_robrta', 11, 3], ['char_455_nothin', 11, 5], ['char_488_buildr', 11, 6],
+    ['char_328_cammou', 10, 4],
+    ['char_194_leto', 10, 5],
+    ['char_499_kaitou', 10, 6],
+    ['char_129_bluep', 10, 7],
+    ['char_1027_greyy2', 10, 8],
+    ['char_4222_taraxa', 10, 9],
+    ['char_484_robrta', 11, 3],
+    ['char_455_nothin', 11, 5],
+    ['char_488_buildr', 11, 6],
   ];
   const h = makeBattle({
-    data: new DataSource(DATA), seed: 4, timeLimit: 60, autoFinish: false,
+    data: new DataSource(DATA),
+    seed: 4,
+    timeLimit: 60,
+    autoFinish: false,
     units: lineup.map(([charId, row, col], i) => ({
-      uid: i + 1, chessId: chessId(charId, false), row, col, skillIndex: 0, carryState: { sp: 999 },
+      uid: i + 1,
+      chessId: chessId(charId, false),
+      row,
+      col,
+      skillIndex: 0,
+      carryState: { sp: 999 },
     })),
     enemies: [{ key: DOG, time: 0, pos: [9, 10], mods: { hpMul: 30 } }],
   });

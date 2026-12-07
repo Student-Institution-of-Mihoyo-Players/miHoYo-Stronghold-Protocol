@@ -16,13 +16,21 @@ let simSpeeds = null;
  * BOOMERANG_RETURN_SPEED (the sim's visual kind of a boomerang flying back); null = style.js PROJ only.
  */
 export function setSimProjectileSpeeds(table, boomerangReturn = null) {
-  if (!table || typeof table !== 'object') { simSpeeds = null; return; }
+  if (!table || typeof table !== 'object') {
+    simSpeeds = null;
+    return;
+  }
   simSpeeds = Object.assign({}, table);
   if (Number(boomerangReturn) > 0) simSpeeds.boomerangReturn = Number(boomerangReturn);
 }
 
 if (typeof window !== 'undefined' && typeof window.location?.origin === 'string') {
-  import('/sim/constants.js').then((m) => { if (m?.PROJECTILE_SPEEDS) setSimProjectileSpeeds(m.PROJECTILE_SPEEDS, m.BOOMERANG_RETURN_SPEED); }, () => {});
+  import('/sim/constants.js').then(
+    (m) => {
+      if (m?.PROJECTILE_SPEEDS) setSimProjectileSpeeds(m.PROJECTILE_SPEEDS, m.BOOMERANG_RETURN_SPEED);
+    },
+    () => {},
+  );
 }
 
 /**

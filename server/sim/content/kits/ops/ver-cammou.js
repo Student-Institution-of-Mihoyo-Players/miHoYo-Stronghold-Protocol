@@ -24,7 +24,8 @@ function cammou(_bb, chess, def) {
     if (id === S2) {
       const g = gridOf(rec);
       return {
-        kind: 'duration', duration: posDur(rec),
+        kind: 'duration',
+        duration: posDur(rec),
         mods: { atkPct: num(sbb.atk) },
         targeting: g ? { rangeGrid: g } : undefined,
         onStart({ unit }) {
@@ -39,7 +40,11 @@ function cammou(_bb, chess, def) {
           const rel = unit.mem.cammou;
           if (!rel || rel.done || !up(unit) || !unit.skill?.active) return;
           rel.cd -= dt;
-          if (rel.lock && !rel.lock.alive) { rel.done = true; rel.lock = null; return; }
+          if (rel.lock && !rel.lock.alive) {
+            rel.done = true;
+            rel.lock = null;
+            return;
+          }
           if (!rel.lock) {
             rel.lock = enemiesInGrid(battle, unit, null, { canHitFly: true })[0] ?? null;
             rel.scale = null;
@@ -51,8 +56,11 @@ function cammou(_bb, chess, def) {
           const tgt = rel.lock;
           battle.fx('drone', { x: tgt.x, y: tgt.y, id: unit.id });
           battle.dealDamage(unit, tgt, {
-            amount: unit.s.atk * unit.s.atkScaleMul * rel.scale, type: 'arts',
-            isSkill: true, isAttack: false, tags: ['skill', 'drone', DRONE],
+            amount: unit.s.atk * unit.s.atkScaleMul * rel.scale,
+            type: 'arts',
+            isSkill: true,
+            isAttack: false,
+            tags: ['skill', 'drone', DRONE],
           });
           maybeStun(battle, unit, tgt, prob, stun);
         },
@@ -66,17 +74,23 @@ function cammou(_bb, chess, def) {
     return { kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       if (aspd) statBuff(battle, unit, 'cammou:sync', { aspd });
-      battle.on('hit', (ctx) => {
-        if (ctx.source !== unit || !unit.skill || unit.skill.id !== S2 || !unit.skill.active) return;
-        const dmg = ctx.dmg;
-        if (!dmg?.isAttack || !ctx.target) return;
-        const tags = dmg.tags || [];
-        if (tags.includes('drone') || tags.includes('addition') || tags.includes('funnel') || tags.includes(DRONE)) return;
-        maybeStun(battle, unit, ctx.target, prob, stun);
-      }, { owner: unit });
+      battle.on(
+        'hit',
+        (ctx) => {
+          if (ctx.source !== unit || !unit.skill || unit.skill.id !== S2 || !unit.skill.active) return;
+          const dmg = ctx.dmg;
+          if (!dmg?.isAttack || !ctx.target) return;
+          const tags = dmg.tags || [];
+          if (tags.includes('drone') || tags.includes('addition') || tags.includes('funnel') || tags.includes(DRONE))
+            return;
+          maybeStun(battle, unit, ctx.target, prob, stun);
+        },
+        { owner: unit },
+      );
     },
   };
 }

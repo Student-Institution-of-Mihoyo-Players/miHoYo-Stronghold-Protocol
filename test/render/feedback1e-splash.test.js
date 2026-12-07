@@ -17,25 +17,58 @@ before(async () => {
 after(() => fake.restore());
 
 const cam = presetCamera('normal', { width: 1600, height: 900 });
-const unit = (id, x, y) => ({ id, x, y, z: 0, hover: 0, _headTiles: 1.2, alive: true, destroyed: false, info: { defId: 'x' }, onHit() {} });
+const unit = (id, x, y) => ({
+  id,
+  x,
+  y,
+  z: 0,
+  hover: 0,
+  _headTiles: 1.2,
+  alive: true,
+  destroyed: false,
+  info: { defId: 'x' },
+  onHit() {},
+});
 
 test('烛煌 S3 splash fx: a burn blast of radius 1.7 on the main target (anchored to it), at its spot when it is gone', () => {
-  const blaze = unit(1, 3, 10), foe = unit(20, 7, 10);
-  const map = new Map([[blaze.id, blaze], [foe.id, foe]]);
+  const blaze = unit(1, 3, 10),
+    foe = unit(20, 7, 10);
+  const map = new Map([
+    [blaze.id, blaze],
+    [foe.id, foe],
+  ]);
   const ctx = fakeViewCtx(fake.P);
   const fx = new FX.FxSystem({
-    P: fake.P, layers: ctx.layers, cam: () => cam, heightAt: () => 0, settings: { quality: 'high', damageNumbers: true },
-    timeScale: () => 2, loadLevel: () => 0, subProfOf: () => 'primcaster', view: (id) => map.get(id) || null,
-    screenSize: () => ({ width: 1600, height: 900 }), fieldTop: () => 120,
+    P: fake.P,
+    layers: ctx.layers,
+    cam: () => cam,
+    heightAt: () => 0,
+    settings: { quality: 'high', damageNumbers: true },
+    timeScale: () => 2,
+    loadLevel: () => 0,
+    subProfOf: () => 'primcaster',
+    view: (id) => map.get(id) || null,
+    screenSize: () => ({ width: 1600, height: 900 }),
+    fieldTop: () => 120,
   });
   const calls = [];
   const real = fx.explosion.bind(fx);
-  fx.explosion = (x, y, z, r, col, o) => { calls.push({ x, y, r, col }); return real(x, y, z, r, col, o); };
+  fx.explosion = (x, y, z, r, col, o) => {
+    calls.push({ x, y, r, col });
+    return real(x, y, z, r, col, o);
+  };
   assert.equal(FX.fxSpec('splash', { element: 'burn' }).a, 'blast');
   fx.simFx('splash', foe.x, foe.y, { x: foe.x, y: foe.y, id: foe.id, src: blaze.id, r: 1.7, element: 'burn' });
   fx.simFx('splash', 9, 11, { x: 9, y: 11, src: blaze.id, r: 1.7, element: 'burn' }); // the target died meanwhile
   assert.equal(calls.length, 2);
-  assert.deepEqual(calls.map((c) => [c.x, c.y, c.r]), [[7, 10, 1.7], [9, 11, 1.7]], 'on the target, then on its spot');
+  assert.deepEqual(
+    calls.map((c) => [c.x, c.y, c.r]),
+    [
+      [7, 10, 1.7],
+      [9, 11, 1.7],
+    ],
+    'on the target, then on its spot',
+  );
   for (const c of calls) assert.equal(c.col, 0xff7a33, 'burn colour');
   const n = fx.counts.particles;
   assert.ok(n > 0, 'fire and sparks');

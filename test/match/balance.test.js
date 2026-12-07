@@ -8,7 +8,15 @@ import { computeBonds } from '../../server/match/bondsMeta.js';
 import { createRng } from '../../server/sim/rng.js';
 import { DATA } from './harness.js';
 import {
-  CURVES, planBoard, applyBoard, makeMatch, runNormal, runBoss, withoutTuning, waveNeeds, summarizeNormal,
+  CURVES,
+  planBoard,
+  applyBoard,
+  makeMatch,
+  runNormal,
+  runBoss,
+  withoutTuning,
+  waveNeeds,
+  summarizeNormal,
 } from '../../tools/balance.mjs';
 
 const RAW = withoutTuning(DATA);
@@ -17,7 +25,12 @@ test('no custom balance: legacy tuning multipliers are ignored; enemy scale = th
   const tuning = {
     modes: {
       '*': { enemyHpMul: 0.5, enemyAtkMul: 0.9 },
-      mode_multi_hard: { enemyHpMul: { 3: 0.8, '*': 0.7 }, enemySpeedMul: 1.1, bossHpMul: { boss_1: 0.5, hidden: 0.25, '*': 0.9 }, flyPlaceholders: 'drop' },
+      mode_multi_hard: {
+        enemyHpMul: { 3: 0.8, '*': 0.7 },
+        enemySpeedMul: 1.1,
+        bossHpMul: { boss_1: 0.5, hidden: 0.25, '*': 0.9 },
+        flyPlaceholders: 'drop',
+      },
     },
   };
   const hard = new GameData({ ...RAW, tuning }, 'mode_multi_hard');
@@ -25,21 +38,34 @@ test('no custom balance: legacy tuning multipliers are ignored; enemy scale = th
   for (const r of [1, 3, 9, 13]) {
     assert.deepEqual(hard.enemyScale(r), base.enemyScale(r));
     const e = DATA.config.modes.mode_multi_hard.enemyScale[r];
-    assert.deepEqual(hard.enemyScale(r), { hpMul: e.hp, atkMul: e.atk, speedMul: e.speed }, `R${r}: the config (PRTS) table`);
+    assert.deepEqual(
+      hard.enemyScale(r),
+      { hpMul: e.hp, atkMul: e.atk, speedMul: e.speed },
+      `R${r}: the config (PRTS) table`,
+    );
   }
   assert.equal(hard.bossHpMul('boss_1'), 1);
   // co-op: one pool = bloodPoint[difficulty] × the players alive at the fight's start; solo × 1 (DESIGN §25.13.4, the
   // owner's decision of 2026-10-06 adopting PR #209 — it replaces the fixed pool of DESIGN §20.10)
-  for (const [modeId, key] of [['mode_multi_funny', 'FUNNY'], ['mode_multi_normal', 'NORMAL'], ['mode_multi_hard', 'HARD'], ['mode_multi_abyss', 'ABYSS']]) {
+  for (const [modeId, key] of [
+    ['mode_multi_funny', 'FUNNY'],
+    ['mode_multi_normal', 'NORMAL'],
+    ['mode_multi_hard', 'HARD'],
+    ['mode_multi_abyss', 'ABYSS'],
+  ]) {
     const gd = new GameData(RAW, modeId);
     for (const b of ['boss_1', 'boss_5', 'boss_8']) {
       assert.equal(gd.bossPoolHp(b), DATA.bosses[b].bloodPoint[key] * 4, `${modeId} ${b}: no count, a full team`);
       assert.equal(gd.bossPoolHp(b, 4), DATA.bosses[b].bloodPoint[key] * 4, `${modeId} ${b} four alive`);
-      assert.equal(gd.bossPoolHp(b, 2), DATA.bosses[b].bloodPoint[key] * 2, `${modeId} ${b} two alive: twice the data value`);
+      assert.equal(
+        gd.bossPoolHp(b, 2),
+        DATA.bosses[b].bloodPoint[key] * 2,
+        `${modeId} ${b} two alive: twice the data value`,
+      );
     }
   }
   assert.equal(DATA.config.bossHpScale.perPlayer, true);
-  assert.equal(DATA.config.bossHpScale.aliveScaling, false, 'the fixed pool\'s optional scaling stays off');
+  assert.equal(DATA.config.bossHpScale.aliveScaling, false, "the fixed pool's optional scaling stays off");
   const solo = new GameData(RAW, 'mode_single_hard');
   assert.equal(solo.bossPoolHp('boss_2'), DATA.bosses.boss_2.bloodPoint.HARD);
   assert.equal(DATA.config.bossHpScale.solo, 1);
@@ -52,9 +78,17 @@ test('no custom balance: legacy tuning multipliers are ignored; enemy scale = th
 test('data/tuning.json holds only title rules (the enemy / leader multipliers were removed)', () => {
   const t = DATA.tuning;
   assert.ok(t && typeof t === 'object', 'data/tuning.json is loaded as data.tuning');
-  assert.deepEqual(Object.keys(t).filter((k) => !k.startsWith('_')).sort(), ['titles', 'version']);
+  assert.deepEqual(
+    Object.keys(t)
+      .filter((k) => !k.startsWith('_'))
+      .sort(),
+    ['titles', 'version'],
+  );
   for (const [id, o] of Object.entries(t.titles || {})) {
-    assert.ok(DATA.config.titles.some((x) => x.id === id), id);
+    assert.ok(
+      DATA.config.titles.some((x) => x.id === id),
+      id,
+    );
     assert.ok(['max', 'min'].includes(o.rule));
   }
 });
@@ -82,7 +116,9 @@ test('competent board model: curves (level, units, elites, items), a core bond a
     const L = ps.layers[plan.core];
     assert.ok(L >= CURVES.coreLayers[r] * 0.8 - 1 && L <= CURVES.coreLayers[r] * 1.2 + 1, `R${r}: core layers ${L}`);
     const flyers = waveNeeds(m.gd, m.wave.spawns).flyShare;
-    const aa = [...ps.board.values()].filter((p) => p.kind === 'chess' && m.gd.chess(p.id).canHitFly && m.gd.chess(p.id).attackKind !== 'heal').length;
+    const aa = [...ps.board.values()].filter(
+      (p) => p.kind === 'chess' && m.gd.chess(p.id).canHitFly && m.gd.chess(p.id).attackKind !== 'heal',
+    ).length;
     if (flyers > 0.2) assert.ok(aa >= 2, `R${r}: anti-air for a flying wave (${aa})`);
   }
   m.dispose();

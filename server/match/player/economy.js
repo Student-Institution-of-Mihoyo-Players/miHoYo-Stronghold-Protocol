@@ -10,7 +10,13 @@ import { freeSlot } from '../board.js';
 import { computeBonds } from '../bondsMeta.js';
 import { OK, fail } from './common.js';
 import { syncCommand } from '../bandCommands.js';
-import { claimGarden, clearGardenRollOverlays, drawGardenOverlays, gardenEntries, resizeGardenOverlays } from '../beastGarden.js';
+import {
+  claimGarden,
+  clearGardenRollOverlays,
+  drawGardenOverlays,
+  gardenEntries,
+  resizeGardenOverlays,
+} from '../beastGarden.js';
 
 export class PlayerEconomy {
   addFunds(n, { reason = '' } = {}) {
@@ -107,7 +113,10 @@ export class PlayerEconomy {
     for (let i = 0; i < nChess; i++) {
       const kept = keep(oldChess[i], 'chess');
       if (kept) slots.push(kept);
-      else { slots.push(this._rollChessSlot()); fresh.add(i); }
+      else {
+        slots.push(this._rollChessSlot());
+        fresh.add(i);
+      }
     }
     for (let i = 0; i < nItem; i++) slots.push(keep(oldItems[i], 'item') ?? this._rollItemSlot());
     this.shop.slots = slots;
@@ -168,15 +177,20 @@ export class PlayerEconomy {
     if (this.m.test !== true || !queued) return false;
     this._testShopNext = null;
     const { chess: nChess, item: nItem } = this.gd.shopSlots(this.shop.level);
-    const ok = Array.isArray(queued) && queued.length === nChess + nItem && queued.every((s, i) => {
-      const kind = i < nChess ? 'chess' : 'item';
-      return !!s && s.kind === kind && (kind === 'chess' ? !!this.gd.chess(s.id) : !!this.gd.item(s.id));
-    });
+    const ok =
+      Array.isArray(queued) &&
+      queued.length === nChess + nItem &&
+      queued.every((s, i) => {
+        const kind = i < nChess ? 'chess' : 'item';
+        return !!s && s.kind === kind && (kind === 'chess' ? !!this.gd.chess(s.id) : !!this.gd.item(s.id));
+      });
     if (!ok) return false;
     const slots = queued.map((s) => ({
-      kind: s.kind, id: s.id,
+      kind: s.kind,
+      id: s.id,
       basePrice: s.kind === 'chess' ? this.gd.chessPrice(s.id) : this.gd.itemPrice(s.id),
-      frozen: false, sold: false,
+      frozen: false,
+      sold: false,
     }));
     this.shop.slots = slots;
     this.shop.layout = { chess: nChess, item: nItem };
@@ -203,7 +217,7 @@ export class PlayerEconomy {
     const chess = old.slice(0, layout.chess);
     const items = old.slice(layout.chess);
     while (chess.length < nChess) chess.push(null); // loop-cap: shopSlots chess max 8
-    while (items.length < nItem) items.push(null);
+    while (items.length < nItem) items.push(null); // loop-cap: item slots at the current shop level
     this.shop.slots = [...chess, ...items];
     this.shop.layout = { chess: chess.length, item: items.length };
     resizeGardenOverlays(this, layout.chess, chess.length, old.length, this.shop.slots.length);
@@ -223,9 +237,11 @@ export class PlayerEconomy {
    * check in the official game, "哪怕是已经有了两个相同干员情况"). Until 0.1.3 such a purchase was let through.
    */
   buy(slotIdx) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= this.shop.slots.length) return fail(ERR.BAD_TARGET);
-    if (gardenEntries(this.gd).some(({ bondId }) => this.gardens[bondId]?.overlays[slotIdx])) return fail(ERR.BAD_TARGET);
+    if (gardenEntries(this.gd).some(({ bondId }) => this.gardens[bondId]?.overlays[slotIdx]))
+      return fail(ERR.BAD_TARGET);
     const slot = this.shop.slots[slotIdx];
     if (!slot) return fail(ERR.BAD_TARGET);
     if (slot.sold) return fail(ERR.SOLD_OUT);
@@ -262,12 +278,14 @@ export class PlayerEconomy {
   }
 
   claimChimera(bondId, slot) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     return claimGarden(this, bondId, slot) ? OK : fail(ERR.BAD_TARGET);
   }
 
   refresh() {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     const free = this.shop.freeRefreshes > 0;
     const price = free ? 0 : this.gd.refreshPrice;
     if (!free && this.funds < price) return fail(ERR.NO_FUNDS);
@@ -286,7 +304,8 @@ export class PlayerEconomy {
   }
 
   freeze() {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     this.shop.frozen = !this.shop.frozen;
     for (const s of this.shop.slots) if (s && !s.sold) s.frozen = this.shop.frozen;
     this.dirty();
@@ -295,7 +314,8 @@ export class PlayerEconomy {
 
   levelUp() {
     if (this.m.test === true && this._testShopNext) return fail(ERR.WRONG_PHASE);
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     if (this.shop.level >= this.gd.maxShopLevel) return fail(ERR.MAX_LEVEL);
     const price = Math.max(0, this.shop.upgradePrice);
     if (this.funds < price) return fail(ERR.NO_FUNDS);
@@ -303,7 +323,10 @@ export class PlayerEconomy {
     this.shop.level++;
     this.shop.upgradePrice = this.gd.upgradeBase(this.shop.level) ?? 0;
     this._openLevelSlots();
-    this.m.tickerFor('SHOP_LEVEL', [this.name, String(this.shop.level)], { playerId: this.playerId, param: String(this.shop.level) });
+    this.m.tickerFor('SHOP_LEVEL', [this.name, String(this.shop.level)], {
+      playerId: this.playerId,
+      param: String(this.shop.level),
+    });
     this.m.dispatch(this, 'onLevelUp', { level: this.shop.level, price });
     this._afterSpend(price, 'levelUp');
     this.dirty();
@@ -311,10 +334,12 @@ export class PlayerEconomy {
   }
 
   sell(uid) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     const loc = this.find(uid);
     if (!loc) return fail(ERR.BAD_TARGET);
-    if (loc.piece.kind !== 'chess') return fail(ERR.BAD_TARGET, loc.piece.kind === 'item' ? 'items cannot be sold' : 'tokens cannot be sold');
+    if (loc.piece.kind !== 'chess')
+      return fail(ERR.BAD_TARGET, loc.piece.kind === 'item' ? 'items cannot be sold' : 'tokens cannot be sold');
     const piece = loc.piece;
     // Returned equipment can always wait in the overflow queue, even when all fifteen visible slots are occupied.
     this._detach(loc);

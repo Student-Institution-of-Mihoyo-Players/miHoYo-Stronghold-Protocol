@@ -9,37 +9,82 @@ import vm from 'node:vm';
 
 const sourcePath = new URL('../../public/js/ui/fieldHost.js', import.meta.url);
 const source = readFileSync(sourcePath, 'utf8')
-  .replace(/^import .*;$/gm, '').replace(/^export /gm, '')
+  .replace(/^import .*;$/gm, '')
+  .replace(/^export /gm, '')
   .replace("import('../assets.js')", 'importAssets()')
   .replace("import('../render/app.js')", 'importApp()');
-const METHODS = ['setStage', 'setCamera', 'setPrep', 'enterBattle', 'pushSnapshot', 'pushEvents', 'highlightTiles', 'on', 'resize'];
-const flush = async () => { for (let i = 0; i < 16; i++) await Promise.resolve(); };
+const METHODS = [
+  'setStage',
+  'setCamera',
+  'setPrep',
+  'enterBattle',
+  'pushSnapshot',
+  'pushEvents',
+  'highlightTiles',
+  'on',
+  'resize',
+];
+const flush = async () => {
+  for (let i = 0; i < 16; i++) await Promise.resolve();
+};
 
 function fixture() {
-  const timers = new Map(), requests = [], fallbacks = [], warnings = [];
+  const timers = new Map(),
+    requests = [],
+    fallbacks = [],
+    warnings = [];
   let timerId = 0;
   const unrelated = { name: 'unrelated' };
   const host = {
     children: [unrelated],
-    get firstChild() { return this.children[0] || null; },
-    appendChild(node) { this.children.push(node); },
-    removeChild(node) { const i = this.children.indexOf(node); if (i >= 0) this.children.splice(i, 1); },
+    get firstChild() {
+      return this.children[0] || null;
+    },
+    appendChild(node) {
+      this.children.push(node);
+    },
+    removeChild(node) {
+      const i = this.children.indexOf(node);
+      if (i >= 0) this.children.splice(i, 1);
+    },
   };
   function view(name, valid = true) {
     const node = { name };
     host.appendChild(node);
     return {
       ...(valid ? Object.fromEntries(METHODS.map((k) => [k, () => {}])) : {}),
-      node, destroyCalls: 0,
-      destroy() { this.destroyCalls++; host.removeChild(node); },
+      node,
+      destroyCalls: 0,
+      destroy() {
+        this.destroyCalls++;
+        host.removeChild(node);
+      },
     };
   }
   const context = vm.createContext({
-    AbortController, DOMException, URLSearchParams, Promise,
+    AbortController,
+    DOMException,
+    URLSearchParams,
+    Promise,
     console: { warn: (...args) => warnings.push(args) },
-    audio: {}, data: { get() { return null; } }, settingsStore: { get() { return {}; } },
-    setTimeout(fn) { timers.set(++timerId, fn); return timerId; },
-    clearTimeout(id) { timers.delete(id); },
+    audio: {},
+    data: {
+      get() {
+        return null;
+      },
+    },
+    settingsStore: {
+      get() {
+        return {};
+      },
+    },
+    setTimeout(fn) {
+      timers.set(++timerId, fn);
+      return timerId;
+    },
+    clearTimeout(id) {
+      timers.delete(id);
+    },
     importAssets: async () => null,
     importApp: async () => ({
       createFieldView(_host, opts) {
@@ -55,20 +100,40 @@ function fixture() {
   });
   vm.runInContext(source + '\nglobalThis.mount = mountFieldView;', context, { filename: sourcePath.pathname });
   return {
-    host, unrelated, timers, requests, fallbacks, warnings, view,
+    host,
+    unrelated,
+    timers,
+    requests,
+    fallbacks,
+    warnings,
+    view,
     mount: (signal) => context.mount(host, { signal }),
-    timeout() { const fn = [...timers.values()].at(-1); assert.ok(fn, 'initialization has a deadline'); fn(); },
+    timeout() {
+      const fn = [...timers.values()].at(-1);
+      assert.ok(fn, 'initialization has a deadline');
+      fn();
+    },
   };
 }
 
 function settled(promise) {
   const result = { state: 'pending', value: null };
-  promise.then((value) => { result.state = 'fulfilled'; result.value = value; }, (error) => { result.state = 'rejected'; result.value = error; });
+  promise.then(
+    (value) => {
+      result.state = 'fulfilled';
+      result.value = value;
+    },
+    (error) => {
+      result.state = 'rejected';
+      result.value = error;
+    },
+  );
   return result;
 }
 
 test('successful initialization releases deadlines and cancellation listeners', async () => {
-  const f = fixture(), controller = new AbortController();
+  const f = fixture(),
+    controller = new AbortController();
   const pending = f.mount(controller.signal);
   await flush();
   const raw = f.view('engine');
@@ -83,7 +148,8 @@ test('successful initialization releases deadlines and cancellation listeners', 
 });
 
 test('cancelling a pending mount rejects without fallback and disposes a late result', async () => {
-  const f = fixture(), controller = new AbortController();
+  const f = fixture(),
+    controller = new AbortController();
   const result = settled(f.mount(controller.signal));
   await flush();
   controller.abort();
@@ -102,7 +168,8 @@ test('cancelling a pending mount rejects without fallback and disposes a late re
 });
 
 test('cancellation between factory resolution and mount continuation disposes the resolved view', async () => {
-  const f = fixture(), controller = new AbortController();
+  const f = fixture(),
+    controller = new AbortController();
   const result = settled(f.mount(controller.signal));
   await flush();
   const raw = f.view('settling');

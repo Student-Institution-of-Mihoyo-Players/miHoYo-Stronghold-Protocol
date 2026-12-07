@@ -16,7 +16,19 @@ const INF = 1e8;
 
 /** @returns {Pose} */
 export function createPose() {
-  return { active: new Map(), alpha: new Map(), color: new Map(), pos: new Map(), size: new Map(), scale: new Map(), rot: new Map(), maxw: new Map(), anchors: new Map(), texts: new Map(), fill: new Map() };
+  return {
+    active: new Map(),
+    alpha: new Map(),
+    color: new Map(),
+    pos: new Map(),
+    size: new Map(),
+    scale: new Map(),
+    rot: new Map(),
+    maxw: new Map(),
+    anchors: new Map(),
+    texts: new Map(),
+    fill: new Map(),
+  };
 }
 
 /** One Hermite segment. @param {number} v0 @param {number} m0 @param {number} v1 @param {number} m1 @param {number} dt @param {number} u */
@@ -37,7 +49,8 @@ function segment(keys, t, at) {
   let hi = last;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
-    if (keys[mid][0] <= t) lo = mid; else hi = mid;
+    if (keys[mid][0] <= t) lo = mid;
+    else hi = mid;
   }
   const dt = keys[hi][0] - keys[lo][0];
   void at;
@@ -93,7 +106,9 @@ export function resolvePath(from, path) {
 function quatZ(q) {
   const [x, y, z, w] = q.map(Number);
   const n = Math.hypot(x, y, z, w) || 1;
-  return (Math.atan2(2 * ((w / n) * (z / n) + (x / n) * (y / n)), 1 - 2 * ((y / n) ** 2 + (z / n) ** 2)) * 180) / Math.PI;
+  return (
+    (Math.atan2(2 * ((w / n) * (z / n) + (x / n) * (y / n)), 1 - 2 * ((y / n) ** 2 + (z / n) ** 2)) * 180) / Math.PI
+  );
 }
 
 /**
@@ -109,25 +124,41 @@ export function clipPose(clip, wrapper, t, pose) {
     const vector = Array.isArray(keys[0][1]);
     const v = vector ? evalVecKeys(keys, time) : evalKeys(keys, time);
     switch (prop) {
-      case 'active': pose.active.set(node, Number(v) > 0.5); break;
-      case 'alpha': pose.alpha.set(node, Math.min(1, Math.max(0, Number(v)))); break;
-      case 'ax': case 'ay': {
+      case 'active':
+        pose.active.set(node, Number(v) > 0.5);
+        break;
+      case 'alpha':
+        pose.alpha.set(node, Math.min(1, Math.max(0, Number(v))));
+        break;
+      case 'ax':
+      case 'ay': {
         const cur = pose.pos.get(node) || [null, null];
         cur[prop === 'ax' ? 0 : 1] = Number(v);
         pose.pos.set(node, cur);
         break;
       }
-      case 'sw': case 'sh': {
+      case 'sw':
+      case 'sh': {
         const cur = pose.size.get(node) || [null, null];
         cur[prop === 'sw' ? 0 : 1] = Number(v);
         pose.size.set(node, cur);
         break;
       }
-      case 'scale': pose.scale.set(node, [Number(v[0]), Number(v[1])]); break;
-      case 'rot': pose.rot.set(node, quatZ(/** @type {number[]} */ (v))); break;
-      case 'euler': pose.rot.set(node, Number(v[2])); break;
-      case 'rz': pose.rot.set(node, Number(v)); break;
-      case 'maxw': pose.maxw.set(node, Number(v)); break;
+      case 'scale':
+        pose.scale.set(node, [Number(v[0]), Number(v[1])]);
+        break;
+      case 'rot':
+        pose.rot.set(node, quatZ(/** @type {number[]} */ (v)));
+        break;
+      case 'euler':
+        pose.rot.set(node, Number(v[2]));
+        break;
+      case 'rz':
+        pose.rot.set(node, Number(v));
+        break;
+      case 'maxw':
+        pose.maxw.set(node, Number(v));
+        break;
       default:
         if (/^(img|txt|raw)\.[rgba]$/.test(prop)) {
           const cur = pose.color.get(node) || {};

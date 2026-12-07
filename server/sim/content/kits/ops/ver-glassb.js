@@ -11,19 +11,26 @@ const S2 = 'skchr_glassb_2';
 function glassb(_bb, chess, def) {
   const t0 = talentBb(chess, 0);
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S1) return {
-      id, kind: 'duration', duration: posDur(rec),
-      mods: { batPct: batMod(sbb.base_attack_time, chess, descOf(rec)) },
-    };
-    if (id === S2) return {
-      id, kind: 'duration', duration: posDur(rec),
-      mods: { atkPct: num(sbb.atk) },
-      targeting: { maxTargets: num(sbb['attack@max_target'], 1), rangeGrid: gridOf(rec) },
-    };
+    if (id === S1)
+      return {
+        id,
+        kind: 'duration',
+        duration: posDur(rec),
+        mods: { batPct: batMod(sbb.base_attack_time, chess, descOf(rec)) },
+      };
+    if (id === S2)
+      return {
+        id,
+        kind: 'duration',
+        duration: posDur(rec),
+        mods: { atkPct: num(sbb.atk) },
+        targeting: { maxTargets: num(sbb['attack@max_target'], 1), rangeGrid: gridOf(rec) },
+      };
     return { id, kind: 'instant' };
   });
   return {
-    skills, skill,
+    skills,
+    skill,
     install(battle, unit) {
       statBuff(battle, unit, 'glassb:talent', { defPct: num(t0.def), aspd: num(t0.attack_speed) });
     },

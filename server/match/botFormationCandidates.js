@@ -1,33 +1,38 @@
 // [ASSUMED] Whole-layout contact heuristics derived from #452 and the #690 follow-up.
 // Inputs are current routes, legal placements and resolved attack ranges; no map IDs or taught coordinates.
 // This scores geometry, not survival or skill timing. The caller must compare candidates in real rehearsal.
-const attacks = unit => !unit.heal && unit.rec?.attackKind !== 'none' && unit.dps > 0;
-const blocks = unit => (unit.rec?.stats?.blockCnt ?? unit.block ?? 0) > 0;
+const attacks = (unit) => !unit.heal && unit.rec?.attackKind !== 'none' && unit.dps > 0;
+const blocks = (unit) => (unit.rec?.stats?.blockCnt ?? unit.block ?? 0) > 0;
 
 export function formationRelations(model, units) {
   const contacts = units.map(() => model.routes.map(() => null));
-  const active = units.map(() => false), held = [], air = [];
-  const healed = units.map(u => units.some(h => h !== u && h.heal && h.cover.has(u.key)));
-  let missing = 0, exposure = 0;
+  const active = units.map(() => false),
+    held = [],
+    air = [];
+  const healed = units.map((u) => units.some((h) => h !== u && h.heal && h.cover.has(u.key)));
+  let missing = 0,
+    exposure = 0;
   for (const [ri, route] of model.routes.entries()) {
-    const fronts = route.fly ? [] : units.map((u, i) => ({ u, i, at: route.tiles.indexOf(u.key) }))
-      .filter(f => blocks(f.u) && f.at >= 0);
+    const fronts = route.fly
+      ? []
+      : units.map((u, i) => ({ u, i, at: route.tiles.indexOf(u.key) })).filter((f) => blocks(f.u) && f.at >= 0);
     held.push(fronts.length > 0);
     for (const front of fronts) {
       const previous = route.tiles[Math.max(0, front.at - 1)];
-      const supported = units.some(a => a !== front.u && attacks(a) && a.ground
-        && a.cover.has(front.u.key) && a.cover.has(previous));
+      const supported = units.some(
+        (a) => a !== front.u && attacks(a) && a.ground && a.cover.has(front.u.key) && a.cover.has(previous),
+      );
       contacts[front.i][ri] = supported;
       if (!supported) missing++;
     }
-    const first = fronts.length ? Math.min(...fronts.map(f => f.at)) : route.tiles.length - 1;
+    const first = fronts.length ? Math.min(...fronts.map((f) => f.at)) : route.tiles.length - 1;
     const approach = route.tiles.slice(0, first + 1);
     const contact = fronts.length ? route.tiles[Math.max(0, first - 1)] : null;
     let airDps = 0;
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
       if (!attacks(u) || (route.fly ? !u.air : !u.ground)) continue;
-      let tiles = approach.filter(key => u.cover.has(key)).length;
+      let tiles = approach.filter((key) => u.cover.has(key)).length;
       // [ASSUMED] A blocked enemy lingers on its incoming contact tile longer than a traversed tile.
       if (contact && u.cover.has(contact)) tiles += 3;
       if (tiles) active[i] = true;
@@ -36,16 +41,24 @@ export function formationRelations(model, units) {
     }
     air.push(airDps);
   }
-  return { contacts, active, held, air, healed,
-    rank: [-missing, -units.filter((u, i) => attacks(u) && !active[i]).length, exposure] };
+  return {
+    contacts,
+    active,
+    held,
+    air,
+    healed,
+    rank: [-missing, -units.filter((u, i) => attacks(u) && !active[i]).length, exposure],
+  };
 }
 
 export function preservesFormation(before, after) {
-  return before.contacts.every((row, i) => row.every((v, ri) => v !== true || after.contacts[i][ri] !== false))
-    && before.active.every((v, i) => !v || after.active[i])
-    && before.held.every((v, i) => !v || after.held[i])
-    && before.air.every((v, i) => after.air[i] >= v)
-    && before.healed.every((v, i) => !v || after.healed[i]);
+  return (
+    before.contacts.every((row, i) => row.every((v, ri) => v !== true || after.contacts[i][ri] !== false)) &&
+    before.active.every((v, i) => !v || after.active[i]) &&
+    before.held.every((v, i) => !v || after.held[i]) &&
+    before.air.every((v, i) => after.air[i] >= v) &&
+    before.healed.every((v, i) => !v || after.healed[i])
+  );
 }
 
 function better(a, b) {
@@ -71,18 +84,27 @@ export function* refineFormationSteps(model, original, placements, { passes = 2 
     for (let i = 0; i < units.length; i++) {
       const unit = units[i];
       if (unit.kind === 'token' || unit.heal || !attacks(unit)) continue;
-      const occupied = new Set(units.filter((_, j) => j !== i).map(u => u.key));
+      const occupied = new Set(units.filter((_, j) => j !== i).map((u) => u.key));
       const before = formationRelations(model, units);
-      let best = unit, bestScore = before, tried = 0;
+      let best = unit,
+        bestScore = before,
+        tried = 0;
       for (const candidate of placements(unit)) {
         if (candidate.uid !== unit.uid || occupied.has(candidate.key)) continue;
         units[i] = candidate;
         const score = formationRelations(model, units);
         units[i] = unit;
-        if (preservesFormation(before, score) && better(score, bestScore)) { best = candidate; bestScore = score; }
+        if (preservesFormation(before, score) && better(score, bestScore)) {
+          best = candidate;
+          bestScore = score;
+        }
         if (++tried % 16 === 0) yield;
       }
-      if (best !== unit) { units[i] = best; improved = true; changed = true; }
+      if (best !== unit) {
+        units[i] = best;
+        improved = true;
+        changed = true;
+      }
       yield;
     }
     if (!improved) break;

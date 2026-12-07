@@ -7,7 +7,17 @@
 import { hasTraitFor } from '../operatorTraits.js';
 import { ERR } from '../../../shared/constants.js';
 import { msg, dn } from '../../../shared/i18n.js';
-import { tileKey, parseKey, inField, canPlace, placeClass, freeSlot, pieceDir, parseDir, ownerRangeKeys } from '../board.js';
+import {
+  tileKey,
+  parseKey,
+  inField,
+  canPlace,
+  placeClass,
+  freeSlot,
+  pieceDir,
+  parseDir,
+  ownerRangeKeys,
+} from '../board.js';
 import { attackRangeGrid, loadoutRecord, resolveRecordLoadout } from '../../../shared/loadoutRecord.js';
 import { summonPlacementGrid } from '../../../shared/summonPlacement.js';
 import { OK, fail, TEMP_SIZE } from './common.js';
@@ -19,7 +29,8 @@ export class PlayerPlacement {
    * moved onto the board — onto its own tile it re-orients the piece in place.
    */
   move(uid, to, dir) {
-    const g = this._gate(); if (g) return g;
+    const g = this._gate();
+    if (g) return g;
     const loc = this.find(uid);
     if (!loc || loc.area === 'equipped') return fail(ERR.BAD_TARGET);
     if (!to || typeof to !== 'object') return fail(ERR.BAD_TARGET);
@@ -28,7 +39,9 @@ export class PlayerPlacement {
       if (piece.kind === 'item') return fail(ERR.BAD_TARGET, 'items are equipped, not placed');
       const d = parseDir(dir !== undefined ? dir : to.dir);
       if (!d) return fail(ERR.BAD_TARGET, 'bad dir');
-      return piece.kind === 'token' ? this._moveTokenToBoard(loc, to.row, to.col, d) : this._moveChessToBoard(loc, to.row, to.col, d);
+      return piece.kind === 'token'
+        ? this._moveTokenToBoard(loc, to.row, to.col, d)
+        : this._moveChessToBoard(loc, to.row, to.col, d);
     }
     if (to.area === 'hand') {
       if (this.equipHand && piece.kind === 'item') return fail(ERR.BAD_TILE);
@@ -73,7 +86,8 @@ export class PlayerPlacement {
     // “模拟宝藏” (enemy_9038_achest): 并使所在格无法部署, while the mark still stands.
     const round = this.m.round;
     for (const m of this.commandMarks || []) {
-      if (m && m.enemyId === 'enemy_9038_achest' && m.row === r && m.col === c && (m.persistent || m.round === round)) return false;
+      if (m && m.enemyId === 'enemy_9038_achest' && m.row === r && m.col === c && (m.persistent || m.round === round))
+        return false;
     }
     const k = tileKey(r, c);
     const range = this.summonRange(piece, owner);
@@ -116,11 +130,19 @@ export class PlayerPlacement {
   /** The owner's attack or fixed placement range of a summon, or null when its owner is off the board. */
   _ownerRangeOf(piece, owner = null, placementGrid = null) {
     let at = owner;
-    if (!at) for (const [key, p] of this.board) if (p.uid === piece.ownerUid && p.kind === 'chess') { at = { key, piece: p, dir: pieceDir(p) }; break; }
+    if (!at)
+      for (const [key, p] of this.board)
+        if (p.uid === piece.ownerUid && p.kind === 'chess') {
+          at = { key, piece: p, dir: pieceDir(p) };
+          break;
+        }
     const chess = at && this.gd.chess(at.piece.id);
     if (!chess) return null;
     const rec = this.fieldRecord(chess); // 0.2.0 补位: a stand-in's own range (its backup selection)
-    const grid = placementGrid || attackRangeGrid(loadoutRecord(rec, resolveRecordLoadout(rec, this.loadoutFor(chess)))) || rec.rangeGrid;
+    const grid =
+      placementGrid ||
+      attackRangeGrid(loadoutRecord(rec, resolveRecordLoadout(rec, this.loadoutFor(chess)))) ||
+      rec.rangeGrid;
     const [r, c] = parseKey(at.key);
     return ownerRangeKeys(grid, r, c, at.dir);
   }
@@ -137,7 +159,12 @@ export class PlayerPlacement {
    * "干员所属召唤物会于下一回合返还"). Returns the number taken off the board; a toast names them.
    */
   _liftOutOfRange() {
-    const back = [], gone = [], backOut = [], goneOut = [], backAdjacent = [], goneAdjacent = [];
+    const back = [],
+      gone = [],
+      backOut = [],
+      goneOut = [],
+      backAdjacent = [],
+      goneAdjacent = [];
     for (const [k, p] of [...this.board]) {
       if (p.kind !== 'token') continue;
       const range = this.summonRange(p);
@@ -146,16 +173,44 @@ export class PlayerPlacement {
       if (!inside && (!range || range.has(k))) continue;
       this.board.delete(k);
       const ok = this._returnToken(p, null, { allowTemp: true });
-      const returned = inside ? (ok ? backOut : goneOut) : summonPlacementGrid(p.id) ? (ok ? backAdjacent : goneAdjacent) : (ok ? back : gone);
+      const returned = inside
+        ? ok
+          ? backOut
+          : goneOut
+        : summonPlacementGrid(p.id)
+          ? ok
+            ? backAdjacent
+            : goneAdjacent
+          : ok
+            ? back
+            : gone;
       returned.push(this.gd.token(p.id)?.name || p.id);
     }
-    if (back.length) this.m.toast(this, 'warn', msg('{names}只能部署在召唤者攻击范围内，已退回整备区', { names: back.map(dn) }));
-    if (gone.length) this.m.toast(this, 'warn', msg('{names}只能部署在召唤者攻击范围内，整备区已满，下回合返还', { names: gone.map(dn) }));
+    if (back.length)
+      this.m.toast(this, 'warn', msg('{names}只能部署在召唤者攻击范围内，已退回整备区', { names: back.map(dn) }));
+    if (gone.length)
+      this.m.toast(
+        this,
+        'warn',
+        msg('{names}只能部署在召唤者攻击范围内，整备区已满，下回合返还', { names: gone.map(dn) }),
+      );
     // an outside-bound summon (战术锚点) its owner's new range now covers
-    if (backOut.length) this.m.toast(this, 'warn', msg('{names}只能部署在召唤者攻击范围外，已退回整备区', { names: backOut.map(dn) }));
-    if (goneOut.length) this.m.toast(this, 'warn', msg('{names}只能部署在召唤者攻击范围外，整备区已满，下回合返还', { names: goneOut.map(dn) }));
-    if (backAdjacent.length) this.m.toast(this, 'warn', msg('{names}只能部署在召唤者相邻四格，已退回整备区', { names: backAdjacent.map(dn) }));
-    if (goneAdjacent.length) this.m.toast(this, 'warn', msg('{names}只能部署在召唤者相邻四格，整备区已满，下回合返还', { names: goneAdjacent.map(dn) }));
+    if (backOut.length)
+      this.m.toast(this, 'warn', msg('{names}只能部署在召唤者攻击范围外，已退回整备区', { names: backOut.map(dn) }));
+    if (goneOut.length)
+      this.m.toast(
+        this,
+        'warn',
+        msg('{names}只能部署在召唤者攻击范围外，整备区已满，下回合返还', { names: goneOut.map(dn) }),
+      );
+    if (backAdjacent.length)
+      this.m.toast(this, 'warn', msg('{names}只能部署在召唤者相邻四格，已退回整备区', { names: backAdjacent.map(dn) }));
+    if (goneAdjacent.length)
+      this.m.toast(
+        this,
+        'warn',
+        msg('{names}只能部署在召唤者相邻四格，整备区已满，下回合返还', { names: goneAdjacent.map(dn) }),
+      );
     return back.length + gone.length + backOut.length + goneOut.length + backAdjacent.length + goneAdjacent.length;
   }
 
@@ -243,8 +298,14 @@ export class PlayerPlacement {
   /** Put a piece into the container slot described by `loc` (hand/temp idx), or anywhere free. */
   _putBack(loc, piece) {
     if (this.equipHand) return !!this.stow(piece, { preferIdx: loc.area === 'hand' ? loc.idx : null });
-    if (loc.area === 'hand' && this.hand[loc.idx] == null) { this.hand[loc.idx] = piece; return true; }
-    if (loc.area === 'temp' && this.temp[loc.idx] == null) { this._putTemp(loc.idx, piece); return true; }
+    if (loc.area === 'hand' && this.hand[loc.idx] == null) {
+      this.hand[loc.idx] = piece;
+      return true;
+    }
+    if (loc.area === 'temp' && this.temp[loc.idx] == null) {
+      this._putTemp(loc.idx, piece);
+      return true;
+    }
     return !!this.stow(piece, { allowTemp: true });
   }
 
@@ -254,10 +315,18 @@ export class PlayerPlacement {
    * like any other card (research 01 A1) instead of overflowing into temp.
    */
   _returnToken(tok, preferLoc = null, { allowTemp = true } = {}) {
-    const stack = [...this.hand, ...this.temp].find((p) => p && p.kind === 'token' && p.ownerUid === tok.ownerUid && p.id === tok.id);
-    if (stack) { stack.count = (stack.count || 1) + (tok.count || 1); return true; }
+    const stack = [...this.hand, ...this.temp].find(
+      (p) => p && p.kind === 'token' && p.ownerUid === tok.ownerUid && p.id === tok.id,
+    );
+    if (stack) {
+      stack.count = (stack.count || 1) + (tok.count || 1);
+      return true;
+    }
     tok.count = tok.count || 1;
-    if (preferLoc && preferLoc.area === 'hand' && this.hand[preferLoc.idx] == null) { this.hand[preferLoc.idx] = tok; return true; }
+    if (preferLoc && preferLoc.area === 'hand' && this.hand[preferLoc.idx] == null) {
+      this.hand[preferLoc.idx] = tok;
+      return true;
+    }
     return !!this.stow(tok, { allowTemp });
   }
 
@@ -268,7 +337,10 @@ export class PlayerPlacement {
     const occ = this.board.get(key) || null;
     // a summon dragged onto its own owner swaps with it: a range-bound one must be inside the owner's range from the
     // tile the owner takes (the summon's, with the owner's facing)
-    const ownerAfter = loc.area === 'board' && occ && occ !== piece && occ.uid === piece.ownerUid ? { key: loc.key, piece: occ, dir: pieceDir(occ) } : null;
+    const ownerAfter =
+      loc.area === 'board' && occ && occ !== piece && occ.uid === piece.ownerUid
+        ? { key: loc.key, piece: occ, dir: pieceDir(occ) }
+        : null;
     if (!this._legal(piece, r, c, ownerAfter)) return fail(ERR.BAD_TILE);
     if (occ === piece) return this._reorient(piece, dir);
     if (loc.area === 'board') {

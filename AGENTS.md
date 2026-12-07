@@ -6,13 +6,13 @@ Human contributors: [CONTRIBUTING.md](CONTRIBUTING.md) is the same material in f
 
 ## What this is
 
-A non-commercial browser remake originally built for Arknights「卫戍协议：盟约」(*Stronghold Protocol: Alliance*): a Node.js server (economy, rounds, rooms) and a deterministic battle sim shared by the server and the browser.
+A non-commercial browser remake originally built for Arknights「卫戍协议：盟约」(_Stronghold Protocol: Alliance_): a Node.js server (economy, rounds, rooms) and a deterministic battle sim shared by the server and the browser.
 
 This fork (`MiHoYo-Stronghold-Protocol`) is evolving into a **MiHoYo / Honkai: Star Rail** edition of Stronghold Protocol — reusing most of the deterministic battle simulation engine and match/economy backend while adding Honkai: Star Rail characters, abilities, effects, and related content. Existing Arknights modes and mechanics aim to stay faithful to the official mode unless intentionally adapted for the fork.
 
 **The interface** is being overhauled in a series of focused PRs ([docs/UI-STYLE.md](docs/UI-STYLE.md) §4). It keeps
 Stronghold Protocol's proven layout and information, and it looks like Honkai: Star Rail's Currency Wars. The built-in
-look *Astral Terminal* is native, not a skin. The original look survives as the colour-only *Classic* preset. Menus
+look _Astral Terminal_ is native, not a skin. The original look survives as the colour-only _Classic_ preset. Menus
 for the new version are not final, so every UI change has to stay easy to change: colours through role tokens, shapes
 through shape tokens, screens through the shared components.
 
@@ -32,7 +32,7 @@ through shape tokens, screens through the shared components.
 
 ## Hard rules
 
-- **Formatting.** Use two spaces for JavaScript indentation; do not introduce Tab indentation.
+- **Formatting.** Use two spaces for JavaScript indentation; do not introduce Tab indentation. Code and repository files are formatted with Prettier (`npm run format` / `npm run format:check`, configured by `.prettierrc.json` and `.prettierignore`).
 - **Official first.** For the existing Arknights modes, rules come from the official data tables (`.cache/gamedata/excel/` after setup) and
   [PRTS](https://prts.wiki/). A detail no source settles is implemented the simplest way and marked `[ASSUMED]` in the
   code and the PR. Deliberate deviations from the official mode are the maintainer's decision only.
@@ -66,7 +66,7 @@ through shape tokens, screens through the shared components.
   `.work/branch-author` file for that user. Never commit the ID as a branching preference or use the agent or harness
   name as the author. Use `[PR-type]: [work done by PR]` for PR titles, for example `feat: add March7th plugin`.
 - **Git identity.** If GitHub refuses a push with GH007 (email privacy), commit with the account's
-  `<id>+<login>@users.noreply.github.com` address as author *and* committer:
+  `<id>+<login>@users.noreply.github.com` address as author _and_ committer:
   `GIT_COMMITTER_EMAIL=<noreply> git -c user.email=<noreply> commit …`. A rebase rewrites the committer, so rebase with
   the same variables and `--force-rebase`. Push a rebased branch with `--force-with-lease=<branch>:<old sha>`.
 - **Commits and PRs**: one topic per PR; a one-line message of what changed (Chinese or English) with the issue number;
@@ -99,13 +99,14 @@ golden suites on the PR; don't repeat them locally unless a failure needs it.
 
 ```bash
 node --test test/<area>/<file>.test.js      # targeted
-npx eslint <touched files>; npm run typecheck; node tools/i18n.mjs check --all --strict
+npm run format:check; npx eslint <touched files>; npm run typecheck; node tools/i18n.mjs check --all --strict
 node --test test/docs-consistency.test.js test/docs-paths.test.js
 # a stylesheet change: every test that reads a stylesheet (many pin exact CSS text)
 node --test $(grep -rlE "public/css|css/screens|components\.css|theme\.css|ui-theme\.css|devices\.css" test | grep -v e2e)
 ```
 
 Then push and watch the checks with `gh pr checks <n> --watch`.
+
 - **A check fails.** Read the job log with `gh run view --job <id> --log-failed`, or `--log` when that comes back empty.
   Reproduce the failure with a targeted test, and push the fix.
 - **A shard's job hits its time limit after its tests passed.** Compare its timings with an earlier passing run, then

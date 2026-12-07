@@ -7,13 +7,30 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  PLAYER_MARKDOWN, PLAYER_NPM_SCRIPTS, playerPackageJson, playerPackageProblems, releaseTag, rewritePlayerDoc,
-  selectTracked, trackedFiles,
+  PLAYER_MARKDOWN,
+  PLAYER_NPM_SCRIPTS,
+  playerPackageJson,
+  playerPackageProblems,
+  releaseTag,
+  rewritePlayerDoc,
+  selectTracked,
+  trackedFiles,
 } from '../tools/package.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const DISHONEST = ['test', 'golden', 'golden:update', 'build-data', 'check:imports', 'ci', 'package', 'package:lite', 'lint', 'typecheck'];
+const DISHONEST = [
+  'test',
+  'golden',
+  'golden:update',
+  'build-data',
+  'check:imports',
+  'ci',
+  'package',
+  'package:lite',
+  'lint',
+  'typecheck',
+];
 const KEPT = [...PLAYER_NPM_SCRIPTS, 'dev'];
 
 test('release tags drop a trailing -dev and keep an already released version', () => {
@@ -29,29 +46,54 @@ test('the packaged package.json keeps only scripts whose node files ship', () =>
   for (const name of KEPT) assert.equal(next.scripts[name], pkg.scripts[name], name);
   assert.deepEqual(Object.keys(next), Object.keys(pkg));
   assert.deepEqual(playerPackageProblems(pkg, shipped), []);
-  assert.equal(pkg.scripts.test, 'node tools/test-run.mjs',
-    'the repository package.json still runs the suite (tools/test-run.mjs over tools/ci.mjs TEST_FILES)');
+  assert.equal(
+    pkg.scripts.test,
+    'node tools/test-run.mjs',
+    'the repository package.json still runs the suite (tools/test-run.mjs over tools/ci.mjs TEST_FILES)',
+  );
   assert.equal(pkg.scripts.lint, 'eslint .');
   const keys = Object.keys(next);
-  assert.deepEqual(keys.filter((k) => k !== 'scripts'), Object.keys(pkg).filter((k) => k !== 'scripts'));
+  assert.deepEqual(
+    keys.filter((k) => k !== 'scripts'),
+    Object.keys(pkg).filter((k) => k !== 'scripts'),
+  );
 });
 
 test('a script with no shipped node file is dropped, including a bare node --test', () => {
   const shipped = new Set(['server/index.js', 'tools/vendor.mjs']);
-  const next = playerPackageJson({
-    name: 'x', version: '1.0.0',
-    scripts: {
-      start: 'node server/index.js',
-      dev: 'node --watch server/index.js',
-      test: 'node --test',
-      named: 'node --test test/a.test.js',
-      lint: 'eslint .',
-      both: 'node tools/vendor.mjs && node tools/missing.mjs',
-      vendor: 'node tools/vendor.mjs',
+  const next = playerPackageJson(
+    {
+      name: 'x',
+      version: '1.0.0',
+      scripts: {
+        start: 'node server/index.js',
+        dev: 'node --watch server/index.js',
+        test: 'node --test',
+        named: 'node --test test/a.test.js',
+        lint: 'eslint .',
+        both: 'node tools/vendor.mjs && node tools/missing.mjs',
+        vendor: 'node tools/vendor.mjs',
+      },
     },
-  }, shipped);
+    shipped,
+  );
   assert.deepEqual(Object.keys(next.scripts).sort(), ['dev', 'start', 'vendor']);
-  assert.ok(playerPackageProblems({ scripts: { start: 'node server/missing.js', setup: 'node tools/setup.mjs', doctor: 'node tools/doctor.mjs', launch: 'node scripts/launch.mjs', postinstall: 'node tools/vendor.mjs', vendor: 'node tools/vendor.mjs', assets: 'node tools/vendor.mjs' } }, shipped).length > 0);
+  assert.ok(
+    playerPackageProblems(
+      {
+        scripts: {
+          start: 'node server/missing.js',
+          setup: 'node tools/setup.mjs',
+          doctor: 'node tools/doctor.mjs',
+          launch: 'node scripts/launch.mjs',
+          postinstall: 'node tools/vendor.mjs',
+          vendor: 'node tools/vendor.mjs',
+          assets: 'node tools/vendor.mjs',
+        },
+      },
+      shipped,
+    ).length > 0,
+  );
 });
 
 function linkTarget(from, href) {
@@ -70,8 +112,8 @@ test('packaged copies of the shipped docs point unshipped relative links at the 
   assert.ok(PLAYER_MARKDOWN.includes('README.md') && PLAYER_MARKDOWN.includes('docs/DEPLOY.md'));
   for (const rel of PLAYER_MARKDOWN) {
     const md = readFileSync(path.join(ROOT, rel), 'utf8');
-    for (const m of md.matchAll(/\]\(([^)\s]+)\)/g)) {
-      const href = m[1];
+    for (const m of md.matchAll(/\]\((?:<([^>]+)>|([^)\s]+))\)/g)) {
+      const href = m[1] || m[2];
       if (/^(?:[a-z][a-z0-9+.-]*:|#)/i.test(href)) continue;
       const target = linkTarget(rel, href);
       const onDisk = target.startsWith('..') ? null : path.join(ROOT, target);
@@ -90,7 +132,10 @@ test('packaged copies of the shipped docs point unshipped relative links at the 
         continue;
       }
       const target = linkTarget(rel, href);
-      assert.ok(!target.startsWith('..') && shipped.has(target), `${rel} still links to ${href} (${target}), which the zip does not ship`);
+      assert.ok(
+        !target.startsWith('..') && shipped.has(target),
+        `${rel} still links to ${href} (${target}), which the zip does not ship`,
+      );
     }
     if (!focus.has(rel)) continue;
     for (let i = 0; i < before.length; i++) {

@@ -18,7 +18,7 @@ import { ORIGINIUM } from '../style.js';
 /** Shared focus uniforms (one object for every lit material). */
 export function focusUniforms(THREE) {
   return {
-    uFocus: { value: new THREE.Vector4(0, 9, 10, 12) },  // x0, y0, x1, y1 (world)
+    uFocus: { value: new THREE.Vector4(0, 9, 10, 12) }, // x0, y0, x1, y1 (world)
     uFocusDim: { value: 0.72 },
     uFocusSoft: { value: 2.2 },
     // glossy "arena light" sheen: smooth surfaces (glass hatches, steel, plate centres; smoothness from TX_…_M) pick
@@ -35,27 +35,39 @@ export function addFocus(material, uniforms) {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFocusWorld;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvFocusWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvFocusWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
     shader.fragmentShader = shader.fragmentShader
       // tinted (dark) blocks glow less: emission follows the vertex tint
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#if defined( USE_COLOR )\n  { float ek = (vColor.r + vColor.g + vColor.b) / 3.0; totalEmissiveRadiance *= ek * ek; }\n#endif')
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFocusWorld;\nuniform vec4 uFocus;\nuniform float uFocusDim;\nuniform float uFocusSoft;\nuniform vec3 uSheen;')
-      .replace('#include <opaque_fragment>', [
-        '#ifdef USE_ROUGHNESSMAP',
-        '  { float sm = clamp(1.0 - texelRoughness.g, 0.0, 1.0); float tintk = 1.0;',
-        '    #if defined( USE_COLOR )',
-        '      tintk = (vColor.r + vColor.g + vColor.b) / 3.0; tintk *= tintk;',
-        '    #endif',
-        '    outgoingLight += uSheen * sm * sm * tintk * diffuseColor.a; }',
-        '#endif',
-        '{',
-        '  vec2 fq = vFocusWorld.xy;',
-        '  vec2 fd = max(vec2(0.0), max(uFocus.xy - fq, fq - uFocus.zw));',
-        '  float fm = 1.0 - smoothstep(0.0, uFocusSoft, length(fd));',
-        '  outgoingLight *= mix(uFocusDim, 1.0, fm);',
-        '}',
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n#if defined( USE_COLOR )\n  { float ek = (vColor.r + vColor.g + vColor.b) / 3.0; totalEmissiveRadiance *= ek * ek; }\n#endif',
+      )
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vFocusWorld;\nuniform vec4 uFocus;\nuniform float uFocusDim;\nuniform float uFocusSoft;\nuniform vec3 uSheen;',
+      )
+      .replace(
         '#include <opaque_fragment>',
-      ].join('\n'));
+        [
+          '#ifdef USE_ROUGHNESSMAP',
+          '  { float sm = clamp(1.0 - texelRoughness.g, 0.0, 1.0); float tintk = 1.0;',
+          '    #if defined( USE_COLOR )',
+          '      tintk = (vColor.r + vColor.g + vColor.b) / 3.0; tintk *= tintk;',
+          '    #endif',
+          '    outgoingLight += uSheen * sm * sm * tintk * diffuseColor.a; }',
+          '#endif',
+          '{',
+          '  vec2 fq = vFocusWorld.xy;',
+          '  vec2 fd = max(vec2(0.0), max(uFocus.xy - fq, fq - uFocus.zw));',
+          '  float fm = 1.0 - smoothstep(0.0, uFocusSoft, length(fd));',
+          '  outgoingLight *= mix(uFocusDim, 1.0, fm);',
+          '}',
+          '#include <opaque_fragment>',
+        ].join('\n'),
+      );
   };
   material.customProgramCacheKey = () => 'sp-focus';
   return material;
@@ -68,7 +80,10 @@ export function makeTexture(THREE, image, { srgb = true, aniso = 1, repeat = fal
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.anisotropy = Math.max(1, aniso | 0);
   t.flipY = flipY;
-  if (repeat) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; }
+  if (repeat) {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+  }
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
@@ -79,10 +94,14 @@ export function makeTexture(THREE, image, { srgb = true, aniso = 1, repeat = fal
 /** MT_autochess (see header). `tex` = { D, N?, R?, E? } textures. */
 export function boardMaterial(THREE, tex, focus, opts = {}) {
   const m = new THREE.MeshStandardMaterial({
-    map: tex.D, vertexColors: true,
+    map: tex.D,
+    vertexColors: true,
     normalMap: tex.N || null,
-    roughnessMap: tex.R || null, roughness: tex.R ? (opts.roughness ?? 0.78) : 0.78, metalness: 0,
-    emissiveMap: tex.E || null, emissive: tex.E ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0),
+    roughnessMap: tex.R || null,
+    roughness: tex.R ? (opts.roughness ?? 0.78) : 0.78,
+    metalness: 0,
+    emissiveMap: tex.E || null,
+    emissive: tex.E ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0),
     emissiveIntensity: opts.emissive ?? 1,
   });
   if (tex.N) m.normalScale = new THREE.Vector2(opts.normalScale ?? 1, opts.normalScale ?? 1);
@@ -109,23 +128,29 @@ export function glassMaterial(THREE, tex, focus, opts = {}) {
     if (typeof prev === 'function') prev(shader, renderer);
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uCloud;\nuniform vec3 uSkyLow;\nuniform vec3 uSkyHigh;')
-      .replace('#include <roughnessmap_fragment>', [
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D uCloud;\nuniform vec3 uSkyLow;\nuniform vec3 uSkyHigh;',
+      )
+      .replace(
         '#include <roughnessmap_fragment>',
-        '{',
-        // the pane: the inner square of the hatch (tile-local, any rotation), inside the hazard frame
-        '  vec2 gq = abs(fract(vFocusWorld.xy + 0.5) - 0.5);',
-        '  float glassK = 1.0 - smoothstep(0.355, 0.375, max(gq.x, gq.y));',
-        '    float cl = texture2D(uCloud, vFocusWorld.xy * 0.06 + vec2(0.13, 0.41), 3.0).r * 0.7 + texture2D(uCloud, vFocusWorld.xy * 0.17, 2.0).r * 0.3;',
-        '    vec3 sky = mix(uSkyLow, uSkyHigh, smoothstep(0.2, 0.8, cl));',
-        '    vec3 under = diffuseColor.rgb;',
-        '    diffuseColor.rgb = mix(under, sky + (under - vec3(0.35)) * 0.08, glassK);',
-        '  roughnessFactor = mix(roughnessFactor, 0.22, glassK);',
-        '  #ifdef USE_ROUGHNESSMAP',
-        '    texelRoughness.g = mix(texelRoughness.g, 0.4, glassK);',   // the sheen (addFocus) sees an even pane
-        '  #endif',
-        '}',
-      ].join('\n'));
+        [
+          '#include <roughnessmap_fragment>',
+          '{',
+          // the pane: the inner square of the hatch (tile-local, any rotation), inside the hazard frame
+          '  vec2 gq = abs(fract(vFocusWorld.xy + 0.5) - 0.5);',
+          '  float glassK = 1.0 - smoothstep(0.355, 0.375, max(gq.x, gq.y));',
+          '    float cl = texture2D(uCloud, vFocusWorld.xy * 0.06 + vec2(0.13, 0.41), 3.0).r * 0.7 + texture2D(uCloud, vFocusWorld.xy * 0.17, 2.0).r * 0.3;',
+          '    vec3 sky = mix(uSkyLow, uSkyHigh, smoothstep(0.2, 0.8, cl));',
+          '    vec3 under = diffuseColor.rgb;',
+          '    diffuseColor.rgb = mix(under, sky + (under - vec3(0.35)) * 0.08, glassK);',
+          '  roughnessFactor = mix(roughnessFactor, 0.22, glassK);',
+          '  #ifdef USE_ROUGHNESSMAP',
+          '    texelRoughness.g = mix(texelRoughness.g, 0.4, glassK);', // the sheen (addFocus) sees an even pane
+          '  #endif',
+          '}',
+        ].join('\n'),
+      );
   };
   m.customProgramCacheKey = () => 'sp-glass';
   return m;
@@ -134,9 +159,15 @@ export function glassMaterial(THREE, tex, focus, opts = {}) {
 /** MT_autochess_common: alpha-tested device plates (drawn slightly above the tops). */
 export function decalMaterial(THREE, tex, focus) {
   const m = new THREE.MeshStandardMaterial({
-    map: tex.common, alphaTest: 0.408, roughness: 0.7, metalness: 0,
-    emissiveMap: tex.commonE || null, emissive: tex.commonE ? new THREE.Color(0.559, 0.559, 0.559) : new THREE.Color(0, 0, 0),
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    map: tex.common,
+    alphaTest: 0.408,
+    roughness: 0.7,
+    metalness: 0,
+    emissiveMap: tex.commonE || null,
+    emissive: tex.commonE ? new THREE.Color(0.559, 0.559, 0.559) : new THREE.Color(0, 0, 0),
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   return addFocus(m, focus);
 }
@@ -161,7 +192,12 @@ export function unlitMaterial(THREE, map, color = 0xffffff, opts = {}) {
  * [ASSUMED] a mesh without vertex colours reads them as white (1, 1, 1, 1).
  */
 export function gateMaterial(THREE, map, { additive = true, tint = [1, 1, 1] } = {}) {
-  const uniforms = { map: { value: map }, uTint: { value: new THREE.Vector3(tint[0], tint[1], tint[2]) }, uAlpha: { value: 1 }, uFlash: { value: new THREE.Color(0, 0, 0) } };
+  const uniforms = {
+    map: { value: map },
+    uTint: { value: new THREE.Vector3(tint[0], tint[1], tint[2]) },
+    uAlpha: { value: 1 },
+    uFlash: { value: new THREE.Color(0, 0, 0) },
+  };
   const m = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: [
@@ -191,7 +227,9 @@ export function gateMaterial(THREE, map, { additive = true, tint = [1, 1, 1] } =
       additive ? '  gl_FragColor = vec4(c * a, 1.0);' : '  gl_FragColor = vec4(c, a);',
       '}',
     ].join('\n'),
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     fog: false,
   });
@@ -201,7 +239,17 @@ export function gateMaterial(THREE, map, { additive = true, tint = [1, 1, 1] } =
 
 /** Additive emissive strips (the cyan field edge); `map` = a dash pattern (alpha). */
 export function glowMaterial(THREE, map, color = 0x39d6ff) {
-  return new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  return new THREE.MeshBasicMaterial({
+    map,
+    color,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
 }
 
 // ---- animated special terrain (ShaderMaterials, own cheap lighting) -------------------------------------------
@@ -250,7 +298,8 @@ export function mireMaterial(THREE, tex, focus) {
       '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
-    transparent: true, depthWrite: false,
+    transparent: true,
+    depthWrite: false,
   });
 }
 
@@ -292,23 +341,30 @@ export function infectionMaterial(THREE, tex, focus) {
       '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
-    transparent: true, depthWrite: false,
+    transparent: true,
+    depthWrite: false,
   });
 }
 
 /** Reduced-effects fallback for the red concealment-module rim; the full mode uses the client prefab. */
 export function duelGrassMaterial(THREE, focus) {
   return new THREE.ShaderMaterial({
-    uniforms: {uTime:{value:0}, ...focus}, vertexShader:TERRAIN_VERT,
-    fragmentShader:[
-      'uniform float uTime;', FOCUS_GLSL, 'varying vec2 vUv; varying vec3 vWorld;',
+    uniforms: { uTime: { value: 0 }, ...focus },
+    vertexShader: TERRAIN_VERT,
+    fragmentShader: [
+      'uniform float uTime;',
+      FOCUS_GLSL,
+      'varying vec2 vUv; varying vec3 vWorld;',
       'void main() {',
       'float edge = min(min(vUv.x,1.0-vUv.x),min(vUv.y,1.0-vUv.y));',
       'float rim = (1.0-smoothstep(0.02,0.065,edge))*smoothstep(0.0,0.012,edge);',
       'float pulse = 0.8 + 0.2 * sin(uTime * 2.0);',
       'gl_FragColor=vec4(vec3(1.0,0.07,0.12)*focusMask(vWorld.xy),rim*pulse);',
-      '#include <colorspace_fragment>', '}',
-    ].join('\n'), transparent:true, depthWrite:false,
+      '#include <colorspace_fragment>',
+      '}',
+    ].join('\n'),
+    transparent: true,
+    depthWrite: false,
   });
 }
 
@@ -332,7 +388,9 @@ export function smogMaterial(THREE, tex, focus) {
       '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
   });
 }
 
@@ -379,14 +437,17 @@ export const SCENE_LIGHT = Object.freeze({ range: 3.0, ambient: 0.5, direct: 1, 
  * @param {{ size: number, mips: number }} env  scene.json `env`
  */
 export function sceneEnvTexture(THREE, image, env) {
-  const size = env && env.size | 0, mips = env && env.mips | 0;
+  const size = env && env.size | 0,
+    mips = env && env.mips | 0;
   if (!image || !(size > 0) || !(mips > 0) || typeof document === 'undefined') return null;
   const levels = [];
   for (let m = 0, y = 0; m < mips; m++) {
-    const s = Math.max(1, size >> m), faces = [];
+    const s = Math.max(1, size >> m),
+      faces = [];
     for (let f = 0; f < 6; f++) {
       const cv = document.createElement('canvas');
-      cv.width = s; cv.height = s;
+      cv.width = s;
+      cv.height = s;
       cv.getContext('2d').drawImage(image, f * s, y, s, s, 0, 0, s, s);
       faces.push(cv);
     }
@@ -394,7 +455,7 @@ export function sceneEnvTexture(THREE, image, env) {
     y += s;
   }
   const t = new THREE.CubeTexture(levels[0]);
-  t.mipmaps = levels.slice(1).map((faces) => ({ image: faces }));   // the client's pre-filtered mips, not generated ones
+  t.mipmaps = levels.slice(1).map((faces) => ({ image: faces })); // the client's pre-filtered mips, not generated ones
   t.colorSpace = THREE.NoColorSpace;
   t.generateMipmaps = false;
   t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -407,7 +468,8 @@ const colorOf = (info, key, fallback = [1, 1, 1, 1]) => {
   const c = info && info.colors && Array.isArray(info.colors[key]) ? info.colors[key] : fallback;
   return [0, 1, 2, 3].map((i) => (Number.isFinite(c[i]) ? c[i] : fallback[i]));
 };
-const floatOf = (info, key, fallback) => (info && info.floats && Number.isFinite(info.floats[key]) ? info.floats[key] : fallback);
+const floatOf = (info, key, fallback) =>
+  info && info.floats && Number.isFinite(info.floats[key]) ? info.floats[key] : fallback;
 const hasKeyword = (info, kw) => !!(info && Array.isArray(info.keywords) && info.keywords.includes(kw));
 
 /** Blend class of a scene material record (scene.json materials[name]): 'opaque' | 'cutout' | 'blend'. */
@@ -441,32 +503,45 @@ export function sceneMaterial(THREE, o, focus) {
   const k = (Number.isFinite(L.intensity) ? L.intensity : 1) * SCENE_LIGHT.direct;
   const col = colorOf(info, '_Color');
   const gamma = o.lightEncoding === 'gamma';
-  const range = o.lightRange > 0 ? o.lightRange : (gamma ? SCENE_LIGHT.range : 8);
+  const range = o.lightRange > 0 ? o.lightRange : gamma ? SCENE_LIGHT.range : 8;
   const pbs = !!o.env;
   // The client's program samples _EmissionMap only in the _EMISSION variant. Unity's unset colour is black.
   const emis = hasKeyword(info, '_EMISSION') && !!o.emissionMap;
   const emisCol = emis ? colorOf(info, '_EmissionColor', [0, 0, 0, 1]) : [0, 0, 0, 1];
   const uniforms = {
-    uMap: { value: o.map || null }, uLm: { value: o.lightMap || null },
-    uColor: { value: new THREE.Vector4(col[0], col[1], col[2], col[3]) },   // display values, like the texture's stored ones
+    uMap: { value: o.map || null },
+    uLm: { value: o.lightMap || null },
+    uColor: { value: new THREE.Vector4(col[0], col[1], col[2], col[3]) }, // display values, like the texture's stored ones
     uCutoff: { value: blend === 'cutout' ? floatOf(info, '_Cutoff', 0.5) : 0 },
     uLmScale: { value: o.lightMap ? (gamma ? range : Math.pow(range, 1 / 2.2)) * SCENE_LIGHT.indirect : 0 },
     uAmbient: { value: o.lightMap ? 0 : SCENE_LIGHT.ambient },
     uLightDir: { value: new THREE.Vector3(...L.dir).normalize() },
     uLightColor: { value: new THREE.Vector3(L.color[0] * k, L.color[1] * k, L.color[2] * k) },
-    uEnv: { value: o.env || null }, uEnvScale: { value: pbs ? (o.envRange > 0 ? o.envRange : 1) : 0 },
-    uNormal: { value: pbs ? o.normalMap || null : null }, uGlossMap: { value: pbs ? o.glossMap || null : null },
+    uEnv: { value: o.env || null },
+    uEnvScale: { value: pbs ? (o.envRange > 0 ? o.envRange : 1) : 0 },
+    uNormal: { value: pbs ? o.normalMap || null : null },
+    uGlossMap: { value: pbs ? o.glossMap || null : null },
     uEmissionMap: { value: emis ? o.emissionMap : null },
     uEmissionColor: { value: new THREE.Vector3(emisCol[0], emisCol[1], emisCol[2]) },
     // _BumpScale, metallic, smoothness (the gloss map's scale with a map, else the material's own two values)
-    uSurface: { value: new THREE.Vector3(floatOf(info, '_BumpScale', 1), floatOf(info, '_Metallic', 0), floatOf(info, o.glossMap ? '_GlossMapScale' : '_Glossiness', o.glossMap ? 1 : 0)) },
+    uSurface: {
+      value: new THREE.Vector3(
+        floatOf(info, '_BumpScale', 1),
+        floatOf(info, '_Metallic', 0),
+        floatOf(info, o.glossMap ? '_GlossMapScale' : '_Glossiness', o.glossMap ? 1 : 0),
+      ),
+    },
     ...focus,
   };
   const m = new THREE.ShaderMaterial({
     uniforms,
     defines: {
-      ...(o.map ? { SCENE_MAP: 1 } : {}), ...(o.lightMap ? { SCENE_LM: 1 } : {}), ...(o.lightMap && !gamma ? { SCENE_LM_V1: 1 } : {}),
-      ...(pbs ? { SCENE_PBS: 1 } : {}), ...(pbs && o.normalMap ? { SCENE_NORMAL: 1 } : {}), ...(pbs && o.glossMap ? { SCENE_GLOSS: 1 } : {}),
+      ...(o.map ? { SCENE_MAP: 1 } : {}),
+      ...(o.lightMap ? { SCENE_LM: 1 } : {}),
+      ...(o.lightMap && !gamma ? { SCENE_LM_V1: 1 } : {}),
+      ...(pbs ? { SCENE_PBS: 1 } : {}),
+      ...(pbs && o.normalMap ? { SCENE_NORMAL: 1 } : {}),
+      ...(pbs && o.glossMap ? { SCENE_GLOSS: 1 } : {}),
       ...(emis ? { SCENE_EMIS: 1 } : {}),
       ...(blend === 'blend' ? { SCENE_BLEND: 1 } : {}),
     },
@@ -564,7 +639,8 @@ export function sceneMaterial(THREE, o, focus) {
       '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
-    transparent: blend === 'blend', depthWrite: blend !== 'blend',
+    transparent: blend === 'blend',
+    depthWrite: blend !== 'blend',
   });
   m.userData.blend = blend;
   return m;
@@ -581,7 +657,8 @@ export function trapMaterial(THREE, map, focus, info = null, lightDir = [0.36, 0
   const uniforms = {
     uMap: { value: map || null },
     uOpacity: { value: 1 },
-    uAmbient: { value: floatOf(info, '_Ambient', 0.9) }, uDiffuse: { value: floatOf(info, '_Diffuse', 0.2) },
+    uAmbient: { value: floatOf(info, '_Ambient', 0.9) },
+    uDiffuse: { value: floatOf(info, '_Diffuse', 0.2) },
     uLightDir: { value: new THREE.Vector3(...lightDir).normalize() },
     ...focus,
   };
@@ -620,21 +697,42 @@ export function trapMaterial(THREE, map, focus, info = null, lightDir = [0.36, 0
  * normal tiling, speeds, light, wet blend, exponent and opacity so a missing scene does not darken the metal board.
  */
 export const WATER_DEFAULTS = Object.freeze({
-  deep: [0.189748, 0.484529, 0.556393, 0.9], shallow: [0.331830, 0.708370, 0.767376, 0.9],
-  tiling: 0.45, normalTiling: 0.765, bumpScale: 1 / 2.2,
-  waterSpeed: [0.03, 0.021], flowSpeed: [-0.025, 0.017],
-  causticsTiling: 0.6, causticsSpeed: 0.02, causticsBrightness: 1,
-  sunDir: [-0.45, -0.3, 0.84], viewDir: [0, -0.5, 0.866], skyStrength: 0, colorIntensity: 1, specPower: 40,
-  wet: [0.35, 0.45], causticsTint: [0.28, 0.25, 0.23], specTint: [0.8, 0.65, 0.6],
+  deep: [0.189748, 0.484529, 0.556393, 0.9],
+  shallow: [0.33183, 0.70837, 0.767376, 0.9],
+  tiling: 0.45,
+  normalTiling: 0.765,
+  bumpScale: 1 / 2.2,
+  waterSpeed: [0.03, 0.021],
+  flowSpeed: [-0.025, 0.017],
+  causticsTiling: 0.6,
+  causticsSpeed: 0.02,
+  causticsBrightness: 1,
+  sunDir: [-0.45, -0.3, 0.84],
+  viewDir: [0, -0.5, 0.866],
+  skyStrength: 0,
+  colorIntensity: 1,
+  specPower: 40,
+  wet: [0.35, 0.45],
+  causticsTint: [0.28, 0.25, 0.23],
+  specTint: [0.8, 0.65, 0.6],
 });
 
 /** Missing fields of a surface record: dumped MT_AutochessSand_water, level_act1autochess_m01.ab. */
 export const SCENE_WATER_DEFAULTS = Object.freeze({
-  deep: [0, 0.270538, 0.404412, 0.672], shallow: [0.389706, 1, 0.696957, 0.503],
-  tiling: 0.45, normalTiling: 0.562, bumpScale: 0.55,
-  waterSpeed: [0.73, 0.59], flowSpeed: [0.1, 0.07],
-  causticsTiling: 0.47, causticsSpeed: 0.277, causticsBrightness: 0.377,
-  sunDir: [0.34, 0.64, -0.94], skyStrength: 0.767, colorIntensity: 1.15, glossiness: 0.975,
+  deep: [0, 0.270538, 0.404412, 0.672],
+  shallow: [0.389706, 1, 0.696957, 0.503],
+  tiling: 0.45,
+  normalTiling: 0.562,
+  bumpScale: 0.55,
+  waterSpeed: [0.73, 0.59],
+  flowSpeed: [0.1, 0.07],
+  causticsTiling: 0.47,
+  causticsSpeed: 0.277,
+  causticsBrightness: 0.377,
+  sunDir: [0.34, 0.64, -0.94],
+  skyStrength: 0.767,
+  colorIntensity: 1.15,
+  glossiness: 0.975,
 });
 
 /**
@@ -647,17 +745,27 @@ export const SCENE_WATER_DEFAULTS = Object.freeze({
  * _SkyCurvatureMask, _CausticCtrl, foam, flow distortion and the separate sun-disc controls are not reproduced.
  */
 export const WATER_TUNING = Object.freeze({
-  envSkyGain: 0.15, skyGain: 0.22,
-  envSpecGain: 0.6, specGain: 1.6,
-  envCausticsGain: 0.2, causticsGain: 0.35,
-  alphaLift: 0.2, specExponent: 128, minSpecPower: 2,
-  wet: [0.08, 0.2], specTint: [0.5, 0.6, 0.65], causticsTint: [0.55, 0.85, 0.9],
-  causticsDistortion: 0.08, skyLow: [0.10, 0.12, 0.15], skyHigh: [0.30, 0.36, 0.44],
+  envSkyGain: 0.15,
+  skyGain: 0.22,
+  envSpecGain: 0.6,
+  specGain: 1.6,
+  envCausticsGain: 0.2,
+  causticsGain: 0.35,
+  alphaLift: 0.2,
+  specExponent: 128,
+  minSpecPower: 2,
+  wet: [0.08, 0.2],
+  specTint: [0.5, 0.6, 0.65],
+  causticsTint: [0.55, 0.85, 0.9],
+  causticsDistortion: 0.08,
+  skyLow: [0.1, 0.12, 0.15],
+  skyHigh: [0.3, 0.36, 0.44],
 });
 
 /** One mapping from the record's Unity names to our uniforms, shared by construction and scene changes. */
 function waterParams(info, reflection = {}) {
-  const D = info ? SCENE_WATER_DEFAULTS : WATER_DEFAULTS, K = WATER_TUNING;
+  const D = info ? SCENE_WATER_DEFAULTS : WATER_DEFAULTS,
+    K = WATER_TUNING;
   const env = reflection.env || null;
   const sun = colorOf(info, '_SunDir', [...D.sunDir, 0]).slice(0, 3);
   // scene.bin is anchor-local Unity with z negated. [ASSUMED] _SunDir is a direction toward the custom sun in
@@ -665,13 +773,16 @@ function waterParams(info, reflection = {}) {
   if (info) sun[2] = -sun[2];
   const len = Math.hypot(...sun);
   const pair = (key, d) => colorOf(info, key, [...d, 0, 0]).slice(0, 2);
-  const gain = (withEnv, withoutEnv) => info ? (env ? withEnv : withoutEnv) : 1;
+  const gain = (withEnv, withoutEnv) => (info ? (env ? withEnv : withoutEnv) : 1);
   const rough = Math.max(0, Math.min(1, 1 - floatOf(info, '_Glossiness', info ? D.glossiness : 1)));
   return {
-    uDeep: colorOf(info, '_DeepWaterColor', D.deep), uShallow: colorOf(info, '_ShallowWaterColor', D.shallow),
-    uTiling: floatOf(info, '_Tiling', D.tiling), uNormalTiling: floatOf(info, '_NormalTiling', D.normalTiling),
+    uDeep: colorOf(info, '_DeepWaterColor', D.deep),
+    uShallow: colorOf(info, '_ShallowWaterColor', D.shallow),
+    uTiling: floatOf(info, '_Tiling', D.tiling),
+    uNormalTiling: floatOf(info, '_NormalTiling', D.normalTiling),
     uBumpScale: floatOf(info, '_BumpScale', D.bumpScale),
-    uWaterSpeed: pair('_WaterSpeed', D.waterSpeed), uFlowSpeed: pair('_FlowSpeed', D.flowSpeed),
+    uWaterSpeed: pair('_WaterSpeed', D.waterSpeed),
+    uFlowSpeed: pair('_FlowSpeed', D.flowSpeed),
     uCausticsTiling: floatOf(info, '_CausticsTiling', D.causticsTiling),
     uCausticsSpeed: floatOf(info, '_CausticsSpeed', D.causticsSpeed),
     uCausticsGain: floatOf(info, '_CausticsBrightness', D.causticsBrightness) * gain(K.envCausticsGain, K.causticsGain),
@@ -679,11 +790,15 @@ function waterParams(info, reflection = {}) {
     uViewDir: info ? [0, 0, 0] : D.viewDir, // fixed old board view; official surfaces use the actual camera
     uSkyStrength: floatOf(info, '_SkyStrength', D.skyStrength) * gain(K.envSkyGain, K.skyGain),
     uColorIntensity: floatOf(info, '_WaterColorIntensity', D.colorIntensity),
-    uSpecPower: info ? Math.max(K.minSpecPower, floatOf(info, '_Glossiness', D.glossiness) * K.specExponent) : D.specPower,
-    uWet: info ? K.wet : D.wet, uAlphaLift: info ? K.alphaLift : 0,
+    uSpecPower: info
+      ? Math.max(K.minSpecPower, floatOf(info, '_Glossiness', D.glossiness) * K.specExponent)
+      : D.specPower,
+    uWet: info ? K.wet : D.wet,
+    uAlphaLift: info ? K.alphaLift : 0,
     uSpecTint: (info ? K.specTint : D.specTint).map((v) => v * gain(K.envSpecGain, K.specGain)),
     uCausticsTint: info ? K.causticsTint : D.causticsTint,
-    uEnv: env, uEnvScale: env ? (reflection.envRange > 0 ? reflection.envRange : 1) : 0,
+    uEnv: env,
+    uEnvScale: env ? (reflection.envRange > 0 ? reflection.envRange : 1) : 0,
     // [ASSUMED] match sceneMaterial's roughness curve; use the extracted mip count (8 today), not a new atlas.
     uEnvLod: rough * (1.7 - 0.7 * rough) * Math.max(0, (reflection.envMips || 7) - 1),
   };
@@ -706,7 +821,10 @@ function waterParams(info, reflection = {}) {
  */
 export function waterMaterial(THREE, tex, focus, info = null, reflection = {}) {
   const uniforms = {
-    uTime: { value: 0 }, uNormal: { value: tex.waterN || null }, uCaustics: { value: tex.caustics || null }, ...focus,
+    uTime: { value: 0 },
+    uNormal: { value: tex.waterN || null },
+    uCaustics: { value: tex.caustics || null },
+    ...focus,
   };
   for (const [name, value] of Object.entries(waterParams(info, reflection))) {
     const Vector = Array.isArray(value) && [null, null, THREE.Vector2, THREE.Vector3, THREE.Vector4][value.length];
@@ -714,7 +832,11 @@ export function waterMaterial(THREE, tex, focus, info = null, reflection = {}) {
   }
   const m = new THREE.ShaderMaterial({
     uniforms,
-    defines: { ...(tex.waterN ? { WATER_NORMAL: 1 } : {}), ...(tex.caustics ? { WATER_CAUSTICS: 1 } : {}), ...(reflection.env ? { WATER_ENV: 1 } : {}) },
+    defines: {
+      ...(tex.waterN ? { WATER_NORMAL: 1 } : {}),
+      ...(tex.caustics ? { WATER_CAUSTICS: 1 } : {}),
+      ...(reflection.env ? { WATER_ENV: 1 } : {}),
+    },
     vertexShader: TERRAIN_VERT,
     fragmentShader: [
       'uniform float uTime; uniform sampler2D uNormal; uniform sampler2D uCaustics; uniform vec4 uDeep; uniform vec4 uShallow;',
@@ -753,7 +875,8 @@ export function waterMaterial(THREE, tex, focus, info = null, reflection = {}) {
       '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
-    transparent: true, depthWrite: false,
+    transparent: true,
+    depthWrite: false,
   });
   m.userData.water = true;
   return applyWaterMaterial(m, info, reflection);
@@ -769,7 +892,8 @@ export function applyWaterMaterial(material, info, reflection = {}) {
     else u.value = value;
   }
   const hadEnv = !!material.defines.WATER_ENV;
-  if (reflection.env) material.defines.WATER_ENV = 1; else delete material.defines.WATER_ENV;
+  if (reflection.env) material.defines.WATER_ENV = 1;
+  else delete material.defines.WATER_ENV;
   if (hadEnv !== !!reflection.env) material.needsUpdate = true;
   return material;
 }
@@ -782,10 +906,15 @@ export const sceneWaterMaterial = waterMaterial;
  * they are platform decals, not StylizedWater, and must not select the board's water parameters or reflections.
  */
 export function sceneWaterDecalMaterial(THREE, tex, focus, info) {
-  const deep = colorOf(info, '_DeepWaterColor', [0.03, 0.2, 0.27, 0.7]), shallow = colorOf(info, '_ShallowWaterColor', [0.09, 0.46, 0.55, 0.5]);
+  const deep = colorOf(info, '_DeepWaterColor', [0.03, 0.2, 0.27, 0.7]),
+    shallow = colorOf(info, '_ShallowWaterColor', [0.09, 0.46, 0.55, 0.5]);
   const uniforms = {
-    uTime: { value: 0 }, uNormal: { value: tex.waterN || null }, uCaustics: { value: tex.caustics || null },
-    uDeep: { value: new THREE.Vector4(...deep) }, uShallow: { value: new THREE.Vector4(...shallow) }, ...focus,
+    uTime: { value: 0 },
+    uNormal: { value: tex.waterN || null },
+    uCaustics: { value: tex.caustics || null },
+    uDeep: { value: new THREE.Vector4(...deep) },
+    uShallow: { value: new THREE.Vector4(...shallow) },
+    ...focus,
   };
   return new THREE.ShaderMaterial({
     uniforms,
@@ -813,7 +942,8 @@ export function sceneWaterDecalMaterial(THREE, tex, focus, info) {
       '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
-    transparent: true, depthWrite: false,
+    transparent: true,
+    depthWrite: false,
   });
 }
 
@@ -824,13 +954,18 @@ export function sceneWaterDecalMaterial(THREE, tex, focus, info) {
  */
 export function environmentMap(THREE, renderer) {
   if (typeof document === 'undefined' || !renderer) return null;
-  const W = 256, H = 128;
+  const W = 256,
+    H = 128;
   const c = document.createElement('canvas');
-  c.width = W; c.height = H;
+  c.width = W;
+  c.height = H;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#dfe7ef'); grad.addColorStop(0.32, '#b9c3cc'); grad.addColorStop(0.5, '#6d757d');
-  grad.addColorStop(0.56, '#262b30'); grad.addColorStop(1, '#0c0e10');
+  grad.addColorStop(0, '#dfe7ef');
+  grad.addColorStop(0.32, '#b9c3cc');
+  grad.addColorStop(0.5, '#6d757d');
+  grad.addColorStop(0.56, '#262b30');
+  grad.addColorStop(1, '#0c0e10');
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   // overhead light panels (the arena's floodlights) for crisp highlights
@@ -854,11 +989,14 @@ export function environmentMap(THREE, renderer) {
 export function dashTexture(THREE) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = 128; c.height = 8;
+  c.width = 128;
+  c.height = 8;
   const g = c.getContext('2d');
   g.clearRect(0, 0, 128, 8);
   const grad = g.createLinearGradient(0, 0, 0, 8);
-  grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(0.5, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  grad.addColorStop(0, 'rgba(255,255,255,0)');
+  grad.addColorStop(0.5, 'rgba(255,255,255,1)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   for (let x = 2; x < 128; x += 32) g.fillRect(x, 0, 26, 8);
   const t = new THREE.CanvasTexture(c);
@@ -874,7 +1012,8 @@ export function softTexture(THREE, size = 64) {
   c.width = c.height = size;
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);
   const t = new THREE.CanvasTexture(c);

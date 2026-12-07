@@ -27,7 +27,12 @@ import { checkNotOwned, loadoutOptions, validateC2S } from '../shared/protocol.j
 import { DEFAULT_VERSION, VERSIONS, versionById } from '../shared/versions.js';
 
 const VANILLA = 'a0'.repeat(32);
-const CS = { 'act2autochess@V2_1': 'b1'.repeat(32), act1autochess: 'c1'.repeat(32), 'act1autochess@V1_1': 'd1'.repeat(32), 'act3autochess@V3_1': 'e1'.repeat(32) };
+const CS = {
+  'act2autochess@V2_1': 'b1'.repeat(32),
+  act1autochess: 'c1'.repeat(32),
+  'act1autochess@V1_1': 'd1'.repeat(32),
+  'act3autochess@V3_1': 'e1'.repeat(32),
+};
 const ALL = VERSIONS.map((v) => v.id);
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 
@@ -38,20 +43,38 @@ function versionStub({ enabled = ALL, defaultId = DEFAULT_VERSION, roomModes = {
   const data = (id) => (!ids.includes(id) ? null : id === DEFAULT_VERSION ? getData() : getVersionData(id));
   const modesOf = (id) => roomModes[id] || versionById(id).roomModes;
   // server/versions.js modesOf / laddered over the same data
-  const official = (id, mode) => (!ids.includes(id) || !modesOf(id).includes(mode) ? [] : Object.entries(data(id).config.modes)
-    .filter(([, m]) => m.type === (mode === 'solo' ? 'SINGLE' : 'MULTI'))
-    .map(([mid, m]) => ({ id: mid, type: m.type, difficulty: m.difficulty, name: m.name, code: m.code ?? '', sortId: m.sortId ?? 0 }))
-    .sort((a, b) => a.sortId - b.sortId || (a.id < b.id ? -1 : 1)));
+  const official = (id, mode) =>
+    !ids.includes(id) || !modesOf(id).includes(mode)
+      ? []
+      : Object.entries(data(id).config.modes)
+          .filter(([, m]) => m.type === (mode === 'solo' ? 'SINGLE' : 'MULTI'))
+          .map(([mid, m]) => ({
+            id: mid,
+            type: m.type,
+            difficulty: m.difficulty,
+            name: m.name,
+            code: m.code ?? '',
+            sortId: m.sortId ?? 0,
+          }))
+          .sort((a, b) => a.sortId - b.sortId || (a.id < b.id ? -1 : 1));
   const laddered = (id, mode) => official(id, mode).some((m) => m.id !== modeIdFor(mode, m.difficulty));
   return {
-    ids, defaultId, nonDefault: ids.filter((id) => id !== DEFAULT_VERSION),
+    ids,
+    defaultId,
+    nonDefault: ids.filter((id) => id !== DEFAULT_VERSION),
     isEnabled: (id) => ids.includes(id),
     csOf,
-    content: (id) => (!ids.includes(id) ? null : id === DEFAULT_VERSION
-      ? Object.freeze({ cs: VANILLA, vanilla: true, plugins: Object.freeze([]) })
-      : Object.freeze({ cs: CS[id], vanilla: true, version: id, plugins: Object.freeze([]) })),
+    content: (id) =>
+      !ids.includes(id)
+        ? null
+        : id === DEFAULT_VERSION
+          ? Object.freeze({ cs: VANILLA, vanilla: true, plugins: Object.freeze([]) })
+          : Object.freeze({ cs: CS[id], vanilla: true, version: id, plugins: Object.freeze([]) }),
     data,
-    dataOfCs: (cs) => { const id = ids.find((x) => csOf(x) === cs); return id ? data(id) : null; },
+    dataOfCs: (cs) => {
+      const id = ids.find((x) => csOf(x) === cs);
+      return id ? data(id) : null;
+    },
     offered: (id, mode) => {
       if (!ids.includes(id) || !modesOf(id).includes(mode)) return [];
       const modes = data(id).config.modes;
@@ -67,17 +90,37 @@ function versionStub({ enabled = ALL, defaultId = DEFAULT_VERSION, roomModes = {
 /** A recording match class (a version room's match runs here only because the test gives its own MatchClass). */
 class Rec {
   static last = null;
-  constructor(opts) { this.opts = opts; Rec.last = opts; }
+  constructor(opts) {
+    this.opts = opts;
+    Rec.last = opts;
+  }
   start() {}
   dispose() {}
 }
 
 /** A lobby, its sessions and the frames each got. */
-function harness({ versions = versionStub(), versionHosts = null, plugins = null, MatchClass = Rec, options = {}, now = null } = {}) {
+function harness({
+  versions = versionStub(),
+  versionHosts = null,
+  plugins = null,
+  MatchClass = Rec,
+  options = {},
+  now = null,
+} = {}) {
   const registry = new SessionRegistry();
   const clock = { t: 1_000_000 };
-  const lobby = new Lobby({ registry, log: quiet, MatchClass, content: { cs: VANILLA }, getData, versions, versionHosts, plugins,
-    now: now || (() => clock.t), options });
+  const lobby = new Lobby({
+    registry,
+    log: quiet,
+    MatchClass,
+    content: { cs: VANILLA },
+    getData,
+    versions,
+    versionHosts,
+    plugins,
+    now: now || (() => clock.t),
+    options,
+  });
   const frames = new Map();
   const player = (name) => {
     const s = registry.create(name);
@@ -85,12 +128,21 @@ function harness({ versions = versionStub(), versionHosts = null, plugins = null
     s.disconnectedAt = null;
     const box = [];
     frames.set(s.playerId, box);
-    s.ws = { readyState: 1, bufferedAmount: 0, send(data) { box.push(JSON.parse(data)); }, terminate() {} };
+    s.ws = {
+      readyState: 1,
+      bufferedAmount: 0,
+      send(data) {
+        box.push(JSON.parse(data));
+      },
+      terminate() {},
+    };
     return s;
   };
   const last = (s, t = 'room.state') => [...frames.get(s.playerId)].reverse().find((m) => m.t === t) || null;
   const toasts = (s) => frames.get(s.playerId).filter((m) => m.t === 'm.toast');
-  const clear = () => { for (const box of frames.values()) box.length = 0; };
+  const clear = () => {
+    for (const box of frames.values()) box.length = 0;
+  };
   return { lobby, registry, player, last, toasts, clear, clock };
 }
 
@@ -106,11 +158,29 @@ test('room.create frees the sole-held old room set for default plugins at maxSet
   let h;
   try {
     const pluginsDir = path.join(tmp, 'plugins');
-    for (const id of ['one', 'two']) writePlugin(path.join(pluginsDir, id), {
-      manifest: 2, version: '1.0.0', app: '*', api: 1, class: 'content', scope: ['room'], permissions: ['data.patch'], data: ['p.json'],
-    }, { 'p.json': { patch: 1, ops: [] } });
-    fs.writeFileSync(path.join(pluginsDir, 'config.json'), JSON.stringify({ limits: { maxSets: 1 }, default: ['one'] }));
-    const registry = createPluginRegistry({ publicDir: path.join(ROOT, 'public'), dataDir: DATA_DIR, packsDir: tmp, pluginsDir }, { log: quiet });
+    for (const id of ['one', 'two'])
+      writePlugin(
+        path.join(pluginsDir, id),
+        {
+          manifest: 2,
+          version: '1.0.0',
+          app: '*',
+          api: 1,
+          class: 'content',
+          scope: ['room'],
+          permissions: ['data.patch'],
+          data: ['p.json'],
+        },
+        { 'p.json': { patch: 1, ops: [] } },
+      );
+    fs.writeFileSync(
+      path.join(pluginsDir, 'config.json'),
+      JSON.stringify({ limits: { maxSets: 1 }, default: ['one'] }),
+    );
+    const registry = createPluginRegistry(
+      { publicDir: path.join(ROOT, 'public'), dataDir: DATA_DIR, packsDir: tmp, pluginsDir },
+      { log: quiet },
+    );
     registry.refresh(true);
     const policy = createPluginPolicy({ pluginsDir, log: quiet, env: {} });
     contents = createContentSets({ registry, vanillaData: getData(), log: quiet, maxSets: () => policy.get().maxSets });
@@ -123,7 +193,10 @@ test('room.create frees the sole-held old room set for default plugins at maxSet
     assert.equal(contents.inUse(), 1);
     ok(h.lobby.create(p, { mode: 'solo' }));
     assert.equal(h.lobby.getRoom(oldCode), null);
-    assert.deepEqual(h.last(p).content.plugins.map((x) => x.id), ['one']);
+    assert.deepEqual(
+      h.last(p).content.plugins.map((x) => x.id),
+      ['one'],
+    );
     assert.equal(h.last(p).content.vanilla, false);
     assert.equal(contents.inUse(), 1);
   } finally {
@@ -162,7 +235,10 @@ test('a lone human switches at once — solo, and co-op with AI teammates: versi
     const p = h.player('Solo');
     ok(h.lobby.create(p, { mode, difficulty: 'NORMAL' }));
     const room = h.lobby.getRoom(p.roomCode);
-    if (mode === 'coop') { ok(h.lobby.addBot(p)); ok(h.lobby.addBot(p)); }
+    if (mode === 'coop') {
+      ok(h.lobby.addBot(p));
+      ok(h.lobby.addBot(p));
+    }
     room.replay = { publicFrame: null, frames: new Map([[p.playerId, '{}']]), pending: new Set([p.playerId]) };
     h.clear();
     ok(h.lobby.proposeVersion(p, { version: 'act1autochess' }));
@@ -188,12 +264,22 @@ test('a lone human switches at once — solo, and co-op with AI teammates: versi
 
 test('unanimous agreement switches; one decline cancels with a toast to all, then the 5 s guard', () => {
   const h = harness();
-  const { people: [a, b, c], room } = coop(h, 3);
+  const {
+    people: [a, b, c],
+    room,
+  } = coop(h, 3);
   ok(h.lobby.addBot(a));
   h.clear();
   ok(h.lobby.proposeVersion(a, { version: 'act2autochess@V2_1' }));
   const v = h.last(c).versionVote;
-  assert.deepEqual(v, { id: 1, proposerId: a.playerId, version: 'act2autochess@V2_1', voters: [a.playerId, b.playerId, c.playerId], agreed: [a.playerId], remainingMs: 60_000 });
+  assert.deepEqual(v, {
+    id: 1,
+    proposerId: a.playerId,
+    version: 'act2autochess@V2_1',
+    voters: [a.playerId, b.playerId, c.playerId],
+    agreed: [a.playerId],
+    remainingMs: 60_000,
+  });
   assert.equal(room.version, DEFAULT_VERSION, 'nothing switched yet');
   refused(h.lobby.proposeVersion(a, { version: 'act1autochess' }), ERR.VERSION_VOTE);
   h.clock.t += 1500;
@@ -230,7 +316,10 @@ test('unanimous agreement switches; one decline cancels with a toast to all, the
 
 test('the host cancels (told to the others); a stale or foreign vote id is BAD_TARGET; who may answer', () => {
   const h = harness();
-  const { people: [a, b], room } = coop(h, 2);
+  const {
+    people: [a, b],
+    room,
+  } = coop(h, 2);
   const spy = h.player('Spy');
   ok(h.lobby.spectate(spy, { code: room.code }));
   ok(h.lobby.proposeVersion(a, { version: 'act1autochess' }));
@@ -261,9 +350,20 @@ test('a version whose data failed to load is refused by room.create and room.pro
   const stub = versionStub({ enabled: ['act2autochess', 'act1autochess'] });
   stub.available = (id) => id === DEFAULT_VERSION; // server/versions.js available after act1autochess's load failed
   const h = harness({ versions: stub });
-  refused(h.lobby.create(h.player('Solo'), { mode: 'solo', version: 'act1autochess' }), ERR.VERSION_UNSUPPORTED, 'the data of this version is not available');
-  const { people: [a], room } = coop(h, 2);
-  refused(h.lobby.proposeVersion(a, { version: 'act1autochess' }), ERR.VERSION_UNSUPPORTED, 'the data of this version is not available');
+  refused(
+    h.lobby.create(h.player('Solo'), { mode: 'solo', version: 'act1autochess' }),
+    ERR.VERSION_UNSUPPORTED,
+    'the data of this version is not available',
+  );
+  const {
+    people: [a],
+    room,
+  } = coop(h, 2);
+  refused(
+    h.lobby.proposeVersion(a, { version: 'act1autochess' }),
+    ERR.VERSION_UNSUPPORTED,
+    'the data of this version is not available',
+  );
   assert.equal(room.versionVote, null, 'no vote opened');
   assert.equal(room.version, DEFAULT_VERSION);
   h.lobby.shutdown();
@@ -275,7 +375,11 @@ test('a configured default whose data failed to load: rooms and settings fall ba
   const h = harness({ versions: stub });
   const solo = h.player('Solo');
   ok(h.lobby.create(solo, { mode: 'solo' }));
-  assert.equal(h.lobby.roomOf(solo).version, DEFAULT_VERSION, 'not VERSION_UNSUPPORTED for a room created without a version');
+  assert.equal(
+    h.lobby.roomOf(solo).version,
+    DEFAULT_VERSION,
+    'not VERSION_UNSUPPORTED for a room created without a version',
+  );
   assert.equal(h.lobby.csOf(null), VANILLA);
   assert.equal(h.lobby.dataFor(null), getData());
   h.lobby.shutdown();
@@ -289,10 +393,18 @@ test('a configured default whose data failed to load: rooms and settings fall ba
 });
 
 test('refusals of room.proposeVersion, in their order', () => {
-  const h = harness({ versions: versionStub({ enabled: ['act2autochess', 'act1autochess', 'act2autochess@V2_1'], roomModes: { 'act2autochess@V2_1': ['solo'] } }) });
+  const h = harness({
+    versions: versionStub({
+      enabled: ['act2autochess', 'act1autochess', 'act2autochess@V2_1'],
+      roomModes: { 'act2autochess@V2_1': ['solo'] },
+    }),
+  });
   const outsider = h.player('Out');
   refused(h.lobby.proposeVersion(outsider, { version: 'act1autochess' }), ERR.NOT_IN_ROOM);
-  const { people: [a, b], room } = coop(h, 2);
+  const {
+    people: [a, b],
+    room,
+  } = coop(h, 2);
   const spy = h.player('Spy');
   ok(h.lobby.spectate(spy, { code: room.code }));
   refused(h.lobby.proposeVersion(spy, { version: 'act1autochess' }), ERR.SPECTATOR);
@@ -314,14 +426,21 @@ test('refusals of room.proposeVersion, in their order', () => {
 
 test('what voids a vote (toast to every member): a join, a spectator sitting down, a leave, a kick, the host leaving (its freed seat), a voter dropping', () => {
   const cases = {
-    join: (h, ctx) => { ctx.late = h.player('Late'); ok(h.lobby.join(ctx.late, { code: ctx.room.code })); },
+    join: (h, ctx) => {
+      ctx.late = h.player('Late');
+      ok(h.lobby.join(ctx.late, { code: ctx.room.code }));
+    },
     sit: (h, { room, spy }) => ok(h.lobby.join(spy, { code: room.code })),
     leave: (h, { people }) => ok(h.lobby.leave(people[2])),
-    kick: (h, { people, room }) => ok(h.lobby.kick(people[0], { seat: room.seatOf(people[2].playerId).seat, playerId: people[2].playerId })),
+    kick: (h, { people, room }) =>
+      ok(h.lobby.kick(people[0], { seat: room.seatOf(people[2].playerId).seat, playerId: people[2].playerId })),
     // the host leaving frees its seat, which voids the vote before migrateHost runs (migrateHost's own void is defensive:
     // while a vote is open the host changes no other way)
     hostLeaves: (h, { people }) => ok(h.lobby.leave(people[0])),
-    drop: (h, { people }) => { people[1].connected = false; h.lobby.onDisconnect(people[1]); },
+    drop: (h, { people }) => {
+      people[1].connected = false;
+      h.lobby.onDisconnect(people[1]);
+    },
   };
   for (const [name, act] of Object.entries(cases)) {
     const h = harness();
@@ -338,14 +457,22 @@ test('what voids a vote (toast to every member): a join, a spectator sitting dow
     assert.equal(h.last(watcher).versionVote, undefined, name);
     // the joiner never saw the vote: no toast about it; a spectator sitting down did see it
     if (name === 'join') assert.deepEqual(h.toasts(ctx.late), [], 'no toast for the joiner');
-    if (name === 'sit') assert.equal(h.toasts(ctx.spy).at(-1)?.msgid, '同盟成员有变动，切换版本投票已取消', 'the spectator who sat down saw the vote');
+    if (name === 'sit')
+      assert.equal(
+        h.toasts(ctx.spy).at(-1)?.msgid,
+        '同盟成员有变动，切换版本投票已取消',
+        'the spectator who sat down saw the vote',
+      );
     h.lobby.shutdown();
   }
 });
 
-test('what does not void a vote: spectators coming and going (a spectator\'s socket dropping too), AI seats added and removed', () => {
+test("what does not void a vote: spectators coming and going (a spectator's socket dropping too), AI seats added and removed", () => {
   const h = harness();
-  const { people: [a], room } = coop(h, 2);
+  const {
+    people: [a],
+    room,
+  } = coop(h, 2);
   ok(h.lobby.proposeVersion(a, { version: 'act1autochess' }));
   const spy = h.player('Spy');
   ok(h.lobby.spectate(spy, { code: room.code }));
@@ -365,7 +492,10 @@ test('what does not void a vote: spectators coming and going (a spectator\'s soc
 
 test('during a vote room.start, room.setPlugins and room.setMode answer VERSION_VOTE; room.setDifficulty still works', () => {
   const h = harness();
-  const { people: [a, b], room } = coop(h, 2);
+  const {
+    people: [a, b],
+    room,
+  } = coop(h, 2);
   ok(h.lobby.proposeVersion(a, { version: 'act1autochess' }));
   refused(h.lobby.start(a), ERR.VERSION_VOTE);
   refused(h.lobby.setPlugins(a, { plugins: [] }), ERR.VERSION_VOTE);
@@ -379,7 +509,10 @@ test('during a vote room.start, room.setPlugins and room.setMode answer VERSION_
 
 test('the vote expires after versionVoteMs (toast, the 5 s guard); the 300 ms debounce', async () => {
   const h = harness({ options: { versionVoteMs: 40 } });
-  const { people: [a, b], room } = coop(h, 2);
+  const {
+    people: [a, b],
+    room,
+  } = coop(h, 2);
   ok(h.lobby.proposeVersion(a, { version: 'act1autochess' }));
   h.clear();
   await new Promise((r) => setTimeout(r, 120));
@@ -417,7 +550,9 @@ test('ABYSS → HARD on a switch and on create; a version room refuses its missi
 });
 
 test('room.create: unknown or disabled → VERSION_UNKNOWN; a version without the room mode → VERSION_UNSUPPORTED', () => {
-  const h = harness({ versions: versionStub({ enabled: ['act2autochess', 'act1autochess'], roomModes: { act1autochess: ['solo'] } }) });
+  const h = harness({
+    versions: versionStub({ enabled: ['act2autochess', 'act1autochess'], roomModes: { act1autochess: ['solo'] } }),
+  });
   const p = h.player('A');
   refused(h.lobby.create(p, { mode: 'coop', version: 'act1autochess@V1_1' }), ERR.VERSION_UNKNOWN);
   refused(h.lobby.create(p, { mode: 'coop', version: 'zzz' }), ERR.VERSION_UNKNOWN);
@@ -459,7 +594,10 @@ test('a default room on a server with versions has no new key; welcome carries v
   assert.equal(Object.hasOwn(none.welcomeInfo(), 'versions'), false);
   none.shutdown();
   const h = harness();
-  assert.deepEqual(h.lobby.welcomeInfo().versions.map((v) => v.id), ALL);
+  assert.deepEqual(
+    h.lobby.welcomeInfo().versions.map((v) => v.id),
+    ALL,
+  );
   const p = h.player('A');
   ok(h.lobby.create(p, { mode: 'coop', difficulty: 'NORMAL' }));
   const st = h.last(p);
@@ -475,12 +613,34 @@ test('gameplay plugins: refused in a version room and for a proposal while on; c
     resolve(ids, opts) {
       resolved.push([ids, opts.version]);
       if (ids.includes('rules')) {
-        if (opts.version !== DEFAULT_VERSION) return { error: ERR.VERSION_UNSUPPORTED, detail: 'rules changes the gameplay' };
-        return { ok: true, set: { cs: 'ee'.repeat(32), plugins: [{ id: 'rules', version: '1.0.0', class: 'content', hash: 'ab' }], warnings: [], bytes: 0, dataBytes: 10, modes: [] } };
+        if (opts.version !== DEFAULT_VERSION)
+          return { error: ERR.VERSION_UNSUPPORTED, detail: 'rules changes the gameplay' };
+        return {
+          ok: true,
+          set: {
+            cs: 'ee'.repeat(32),
+            plugins: [{ id: 'rules', version: '1.0.0', class: 'content', hash: 'ab' }],
+            warnings: [],
+            bytes: 0,
+            dataBytes: 10,
+            modes: [],
+          },
+        };
       }
-      return { ok: true, set: { vs: 'ff'.repeat(32), plugins: ids.map((id) => ({ id, version: '1.0.0', class: 'cosmetic', hash: 'cd' })), warnings: [], bytes: 5 } };
+      return {
+        ok: true,
+        set: {
+          vs: 'ff'.repeat(32),
+          plugins: ids.map((id) => ({ id, version: '1.0.0', class: 'cosmetic', hash: 'cd' })),
+          warnings: [],
+          bytes: 5,
+        },
+      };
     },
-    hold() {}, release() {}, holdContent() {}, releaseContent() {},
+    hold() {},
+    release() {},
+    holdContent() {},
+    releaseContent() {},
   };
   const h = harness({ plugins });
   const p = h.player('A');
@@ -496,7 +656,10 @@ test('gameplay plugins: refused in a version room and for a proposal while on; c
   assert.equal(st.content.vs, 'ff'.repeat(32), 'the cosmetic set comes along');
   assert.equal(st.content.cs, CS.act1autochess);
   assert.equal(st.content.version, 'act1autochess');
-  assert.deepEqual(st.content.plugins.map((x) => x.id), ['skin']);
+  assert.deepEqual(
+    st.content.plugins.map((x) => x.id),
+    ['skin'],
+  );
   assert.equal(resolved.at(-1)[1], 'act1autochess', 'resolved for the target official version');
   refused(h.lobby.setPlugins(p, { plugins: [{ id: 'rules' }] }), ERR.VERSION_UNSUPPORTED);
   // cosmetic plugins that do not resolve on the target (the owner's policy, a refused plugin): the proposal is refused
@@ -504,7 +667,10 @@ test('gameplay plugins: refused in a version room and for a proposal while on; c
   ok(h.lobby.proposeVersion(p, { version: DEFAULT_VERSION }));
   ok(h.lobby.setPlugins(p, { plugins: [{ id: 'old-skin' }] }));
   const resolve = plugins.resolve;
-  plugins.resolve = (ids, opts) => (ids.includes('old-skin') && opts.version !== DEFAULT_VERSION ? { error: ERR.PLUGIN_BLOCKED, detail: 'not here' } : resolve(ids, opts));
+  plugins.resolve = (ids, opts) =>
+    ids.includes('old-skin') && opts.version !== DEFAULT_VERSION
+      ? { error: ERR.PLUGIN_BLOCKED, detail: 'not here' }
+      : resolve(ids, opts);
   h.clock.t += 1000;
   refused(h.lobby.proposeVersion(p, { version: 'act1autochess' }), ERR.VERSION_UNSUPPORTED);
   assert.equal(room.version, DEFAULT_VERSION);
@@ -515,7 +681,8 @@ test('gameplay plugins: refused in a version room and for a proposal while on; c
   room.mode = 'coop'; // (a second human for a vote)
   ok(h.lobby.join(g, { code: room.code }));
   ok(h.lobby.proposeVersion(p, { version: 'act1autochess' }));
-  plugins.resolve = (ids, opts) => (opts.version !== DEFAULT_VERSION ? { error: ERR.PLUGIN_BLOCKED } : resolve(ids, opts));
+  plugins.resolve = (ids, opts) =>
+    opts.version !== DEFAULT_VERSION ? { error: ERR.PLUGIN_BLOCKED } : resolve(ids, opts);
   ok(h.lobby.versionVote(g, { voteId: room.versionVote.id, agree: true }));
   assert.equal(room.version, 'act1autochess');
   assert.deepEqual(room.content, { cs: CS.act1autochess, vanilla: true, version: 'act1autochess', plugins: [] });
@@ -525,11 +692,17 @@ test('gameplay plugins: refused in a version room and for a proposal while on; c
 
 test('the content gate: contentReady flips the seat, ready / start wait for it; spectators show theirs', () => {
   const h = harness();
-  const { people: [a, b], room } = coop(h, 2, { version: 'act1autochess' });
+  const {
+    people: [a, b],
+    room,
+  } = coop(h, 2, { version: 'act1autochess' });
   const spy = h.player('Spy');
   ok(h.lobby.spectate(spy, { code: room.code }));
   const st = h.last(a);
-  assert.deepEqual(st.seats.filter(Boolean).map((s) => s.content), ['loading', 'loading']);
+  assert.deepEqual(
+    st.seats.filter(Boolean).map((s) => s.content),
+    ['loading', 'loading'],
+  );
   assert.equal(st.spectators[0].content, 'loading');
   refused(h.lobby.ready(b, { ready: true }), ERR.CONTENT_NOT_READY);
   ok(h.lobby.contentReady(b, { cs: VANILLA }), 'another cs: answered, nothing written');
@@ -548,12 +721,23 @@ test('the content gate: contentReady flips the seat, ready / start wait for it; 
 
 test('a switch: others un-readied, settings cleared, a card the version lacks dropped, replay gone, every page loading', () => {
   const h = harness();
-  const { people: [a, b], room } = coop(h, 2);
+  const {
+    people: [a, b],
+    room,
+  } = coop(h, 2);
   const spy = h.player('Spy');
   ok(h.lobby.spectate(spy, { code: room.code }));
   // the last match's replay, still owed to everyone — a spectator too (buildReplay): the old version's chess ids, so the
   // WHOLE replay goes with the switch, not only the proposer's (proposeVersion drops that one itself)
-  room.replay = { publicFrame: null, frames: new Map([[a.playerId, '{}'], [b.playerId, '{}'], [spy.playerId, '{}']]), pending: new Set([a.playerId, b.playerId, spy.playerId]) };
+  room.replay = {
+    publicFrame: null,
+    frames: new Map([
+      [a.playerId, '{}'],
+      [b.playerId, '{}'],
+      [spy.playerId, '{}'],
+    ]),
+    pending: new Set([a.playerId, b.playerId, spy.playerId]),
+  };
   ok(h.lobby.card(b, { charId: 'char_494_vendla' }));
   ok(h.lobby.card(a, { charId: 'char_102_texas' }));
   ok(h.lobby.loadout(b, { entries: { chess_char_1_02_a: { skill: 0 } } }));
@@ -569,13 +753,19 @@ test('a switch: others un-readied, settings cleared, a card the version lacks dr
   assert.equal(seat.card, null, '本 version has no 温蒂 (char_494_vendla)');
   assert.equal(room.seatOf(a.playerId).card, 'char_102_texas');
   assert.equal(b.loadout?.chess_char_1_02_a?.skill, 0, 'the session keeps its own copy (the page sends again)');
-  assert.deepEqual(h.last(a).seats.filter(Boolean).map((s) => s.content), ['loading', 'loading']);
+  assert.deepEqual(
+    h
+      .last(a)
+      .seats.filter(Boolean)
+      .map((s) => s.content),
+    ['loading', 'loading'],
+  );
   assert.equal(room.replay, null, 'the replay is gone');
-  assert.equal(h.lobby.replayFor(room, spy.playerId), null, 'a spectator is never replayed the old version\'s result');
+  assert.equal(h.lobby.replayFor(room, spy.playerId), null, "a spectator is never replayed the old version's result");
   h.lobby.shutdown();
 });
 
-test('settings sent before the seat\'s page reported the new content are unverified: a version room\'s match drops them', () => {
+test("settings sent before the seat's page reported the new content are unverified: a version room's match drops them", () => {
   const h = harness();
   const p = h.player('A');
   ok(h.lobby.create(p, { mode: 'solo', difficulty: 'NORMAL' }));
@@ -601,7 +791,11 @@ test('settings sent before the seat\'s page reported the new content are unverif
   ok(h2.lobby.loadout(q, { entries: { chess_char_1_02_a: { skill: 0 } } }));
   assert.equal(h2.lobby.getRoom(q.roomCode).seatOf(q.playerId).loadoutCs, CS.act1autochess);
   ok(h2.lobby.start(q));
-  assert.deepEqual(Rec.last.seats[0].loadout.chess_char_1_02_a, { skill: 0, module: 'uniequip_002_blackd' }, '讯使\'s own module');
+  assert.deepEqual(
+    Rec.last.seats[0].loadout.chess_char_1_02_a,
+    { skill: 0, module: 'uniequip_002_blackd' },
+    "讯使's own module",
+  );
   h.lobby.shutdown();
   h2.lobby.shutdown();
 });
@@ -611,8 +805,10 @@ test('seatSettings: a setting checked for another version keeps only the chess i
   const p = h.player('A');
   // checked outside a room against 第二期 (the vanilla cs): chess_char_1_02 = 角峰 there, 讯使 in 第一期; `same` (a
   // droppable chess both versions give one operator) and `diff` (a droppable one whose operator differs) for 干员持有
-  const v2 = getData(), v1 = getVersionData('act1autochess');
-  const a2 = v2.chess, a1 = v1.chess;
+  const v2 = getData(),
+    v1 = getVersionData('act1autochess');
+  const a2 = v2.chess,
+    a1 = v1.chess;
   const keeps = (data, id) => checkNotOwned([id], (x) => lookup('chess', x, data)).notOwned?.length === 1;
   const both = (id) => /_a$/.test(id) && !!a1[id] && keeps(v2, id) && keeps(v1, id);
   const same = Object.keys(a2).find((id) => both(id) && a1[id].charId === a2[id].charId);
@@ -642,11 +838,21 @@ test('seatSettings: a setting checked for another version keeps only the chess i
   h2.lobby.shutdown();
 });
 
-test('startMatch: a version room plays in its version host (version + requireCs); a default room keeps today\'s opts', () => {
+test("startMatch: a version room plays in its version host (version + requireCs); a default room keeps today's opts", () => {
   const hosted = [];
-  const versionHosts = { create(cs, opts) { assert.equal(opts.simPool, undefined, "a live pool must not cross the match-host boundary"); hosted.push([cs, opts]); return { hosted: true, start() {}, dispose() {} }; } };
+  const versionHosts = {
+    create(cs, opts) {
+      assert.equal(opts.simPool, undefined, 'a live pool must not cross the match-host boundary');
+      hosted.push([cs, opts]);
+      return { hosted: true, start() {}, dispose() {} };
+    },
+  };
   const h = harness({ versionHosts, MatchClass: Rec });
-  h.lobby.simPool = { submit() { throw new Error("must not reach hosted versions"); } };
+  h.lobby.simPool = {
+    submit() {
+      throw new Error('must not reach hosted versions');
+    },
+  };
   const p = h.player('A');
   ok(h.lobby.create(p, { mode: 'solo', difficulty: 'NORMAL', version: 'act2autochess@V2_1' }));
   ok(h.lobby.contentReady(p, { cs: CS['act2autochess@V2_1'] }));
@@ -665,9 +871,33 @@ test('startMatch: a version room plays in its version host (version + requireCs)
   ok(h.lobby.start(q));
   assert.equal(hosted.length, 1);
   const keys = Object.keys(Rec.last).sort();
-  assert.deepEqual(keys, ['aiPicksLast', 'broadcast', 'cs', 'data', 'difficulty', 'hostId', 'log', 'matchNo', 'mode', 'modeId', 'now', 'onEnd', 'roomCode', 'seats', 'seed', 'send', 'spectators']);
+  assert.deepEqual(keys, [
+    'aiPicksLast',
+    'broadcast',
+    'cs',
+    'data',
+    'difficulty',
+    'hostId',
+    'log',
+    'matchNo',
+    'mode',
+    'modeId',
+    'now',
+    'onEnd',
+    'roomCode',
+    'seats',
+    'seed',
+    'send',
+    'spectators',
+  ]);
   // a version room without a version host, and the real Match class: never in this process
-  const lone = new Lobby({ registry: new SessionRegistry(), log: quiet, content: { cs: VANILLA }, getData, versions: versionStub() });
+  const lone = new Lobby({
+    registry: new SessionRegistry(),
+    log: quiet,
+    content: { cs: VANILLA },
+    getData,
+    versions: versionStub(),
+  });
   const s = lone.registry.create('C');
   s.connected = true;
   ok(lone.create(s, { mode: 'solo', version: 'act1autochess' }));
@@ -679,8 +909,18 @@ test('startMatch: a version room plays in its version host (version + requireCs)
 });
 
 test('the real version service: a room of 第一期上半 names its real cs and data, its match its version', () => {
-  const vanilla = computeVanillaContent({ simDir: path.join(ROOT, 'server', 'sim'), sharedDir: path.join(ROOT, 'shared'), dataDir: DATA_DIR, shim: DATA_SHIM_JS });
-  const versions = createVersionSets({ enabled: ['act2autochess', 'act1autochess@V1_1'], vanilla, defaultData: getData(), log: quiet });
+  const vanilla = computeVanillaContent({
+    simDir: path.join(ROOT, 'server', 'sim'),
+    sharedDir: path.join(ROOT, 'shared'),
+    dataDir: DATA_DIR,
+    shim: DATA_SHIM_JS,
+  });
+  const versions = createVersionSets({
+    enabled: ['act2autochess', 'act1autochess@V1_1'],
+    vanilla,
+    defaultData: getData(),
+    log: quiet,
+  });
   const registry = new SessionRegistry();
   const lobby = new Lobby({ registry, log: quiet, MatchClass: Rec, content: { cs: vanilla.cs }, getData, versions });
   const s = registry.create('A');
@@ -690,7 +930,13 @@ test('the real version service: a room of 第一期上半 names its real cs and 
   assert.equal(room.difficulty, 'HARD');
   assert.equal(room.content.cs, versions.csOf('act1autochess@V1_1'));
   assert.equal(lobby.dataFor(room).config.version.id, 'act1autochess@V1_1');
-  assert.deepEqual(lobby.welcomeInfo().versions.map((v) => [v.id, !!v.default]), [['act2autochess', true], ['act1autochess@V1_1', false]]);
+  assert.deepEqual(
+    lobby.welcomeInfo().versions.map((v) => [v.id, !!v.default]),
+    [
+      ['act2autochess', true],
+      ['act1autochess@V1_1', false],
+    ],
+  );
   ok(lobby.contentReady(s, { cs: room.content.cs }));
   ok(lobby.addBot(s));
   ok(lobby.start(s));
@@ -701,13 +947,36 @@ test('the real version service: a room of 第一期上半 names its real cs and 
 
 test('server/plugins/roomSets.js resolving act1autochess: a content / script / trusted plugin in the closed list → VERSION_UNSUPPORTED, nothing built', () => {
   const built = [];
-  const plugin = (id, cls, extra = {}) => ({ id, class: cls, status: 'loaded', content: cls !== 'cosmetic' ? {} : undefined, visual: cls === 'cosmetic' ? {} : undefined,
-    manifest: { class: cls, version: '1.0.0', scope: ['room'], ...extra } });
-  const list = { skin: plugin('skin', 'cosmetic'), rules: plugin('rules', 'content'), needs: plugin('needs', 'cosmetic', { requires: { rules: '*' } }) };
+  const plugin = (id, cls, extra = {}) => ({
+    id,
+    class: cls,
+    status: 'loaded',
+    content: cls !== 'cosmetic' ? {} : undefined,
+    visual: cls === 'cosmetic' ? {} : undefined,
+    manifest: { class: cls, version: '1.0.0', scope: ['room'], ...extra },
+  });
+  const list = {
+    skin: plugin('skin', 'cosmetic'),
+    rules: plugin('rules', 'content'),
+    needs: plugin('needs', 'cosmetic', { requires: { rules: '*' } }),
+  };
   const sets = createRoomSets({
     registry: { plugin: (id) => list[id] || null },
-    visual: { resolve: (ids) => { built.push(['visual', ids]); return { ok: true, set: { vs: 'ff'.repeat(32), plugins: ids.map((id) => ({ id, hash: 'ab' })), warnings: [], bytes: 1 } }; } },
-    contents: { resolve: (ids) => { built.push(['content', ids]); return { ok: true, set: { cs: 'ee'.repeat(32), plugins: [], dataBytes: 0, modes: [], kitted: [] } }; } },
+    visual: {
+      resolve: (ids) => {
+        built.push(['visual', ids]);
+        return {
+          ok: true,
+          set: { vs: 'ff'.repeat(32), plugins: ids.map((id) => ({ id, hash: 'ab' })), warnings: [], bytes: 1 },
+        };
+      },
+    },
+    contents: {
+      resolve: (ids) => {
+        built.push(['content', ids]);
+        return { ok: true, set: { cs: 'ee'.repeat(32), plugins: [], dataBytes: 0, modes: [], kitted: [] } };
+      },
+    },
     policy: null,
   });
   for (const ids of [['rules'], ['needs'], ['skin', 'rules']]) {
@@ -744,7 +1013,10 @@ test('规程·序列Ⅰ solo: a laddered room keeps its official mode — 规程
 
 test('规程·序列Ⅰ: its co-op rooms and every default room carry no modeId; a switch puts a solo room on the ladder and takes it off', () => {
   const h = harness();
-  const { people: [a], room } = coop(h, 1);
+  const {
+    people: [a],
+    room,
+  } = coop(h, 1);
   ok(h.lobby.proposeVersion(a, { version: 'act3autochess@V3_1' }));
   assert.equal(room.version, 'act3autochess@V3_1');
   assert.equal(Object.hasOwn(h.last(a), 'modeId'), false, 'co-op: one mode per difficulty');
@@ -761,15 +1033,22 @@ test('规程·序列Ⅰ: its co-op rooms and every default room carry no modeId;
   h.lobby.shutdown();
 });
 
-test('规程·序列Ⅰ solo: room.create takes the official mode (the room\'s difficulty follows it); a default room ignores it', () => {
-  assert.equal(validateC2S({ t: 'room.create', mode: 'solo', version: 'act3autochess@V3_1', modeId: 'mode_single_7' }), null);
+test("规程·序列Ⅰ solo: room.create takes the official mode (the room's difficulty follows it); a default room ignores it", () => {
+  assert.equal(
+    validateC2S({ t: 'room.create', mode: 'solo', version: 'act3autochess@V3_1', modeId: 'mode_single_7' }),
+    null,
+  );
   const h = harness();
   const p = h.player('Solo');
   ok(h.lobby.create(p, { mode: 'solo', difficulty: 'FUNNY', version: 'act3autochess@V3_1', modeId: 'mode_single_7' }));
   assert.deepEqual([h.last(p).modeId, h.last(p).difficulty], ['mode_single_7', 'NORMAL']);
   const q = h.player('Other');
   ok(h.lobby.create(q, { mode: 'solo', difficulty: 'HARD', version: 'act3autochess@V3_1', modeId: 'mode_multi_hard' }));
-  assert.deepEqual([h.last(q).modeId, h.last(q).difficulty], ['mode_single_9', 'HARD'], 'not one of its modes: the first of the difficulty');
+  assert.deepEqual(
+    [h.last(q).modeId, h.last(q).difficulty],
+    ['mode_single_9', 'HARD'],
+    'not one of its modes: the first of the difficulty',
+  );
   const r = h.player('Default');
   ok(h.lobby.create(r, { mode: 'solo', difficulty: 'HARD', modeId: 'mode_single_7' }));
   assert.equal(Object.hasOwn(h.last(r), 'modeId'), false);
@@ -777,29 +1056,30 @@ test('规程·序列Ⅰ solo: room.create takes the official mode (the room\'s d
 });
 
 test('switching from player to spectator cancels a version vote in every official version', (t) => {
-  for (const version of ALL) for (const changingHost of [false, true]) {
-    const h = harness();
-    t.after(() => h.lobby.shutdown());
-    const host = h.player('Host');
-    const guest = h.player('Guest');
-    ok(h.lobby.create(host, { mode: 'coop', version }));
-    const room = h.lobby.roomOf(host);
-    ok(h.lobby.join(guest, { code: room.code }));
-    const target = ALL.find((id) => id !== version);
-    ok(h.lobby.proposeVersion(host, { version: target }));
-    assert.ok(room.versionVote);
-    const changing = changingHost ? host : guest;
-    ok(h.lobby.spectate(changing, { code: room.code }));
-    assert.equal(room.versionVote, null);
-    assert.equal(room.version, version);
-    assert.equal(room.hostId, changingHost ? guest.playerId : host.playerId);
-    assert.equal(room.seatOf(changing.playerId), null);
-    assert.equal(h.last(changing).spectators[0].playerId, changing.playerId);
-    assert.ok(h.toasts(changing).some((m) => m.msgid === '同盟成员有变动，切换版本投票已取消'));
-    ok(h.lobby.join(changing, { code: room.code }));
-    assert.equal(room.seatOf(changing.playerId).ready, false);
-    if (version !== DEFAULT_VERSION) assert.notEqual(room.seatOf(changing.playerId).content, 'ready');
-  }
+  for (const version of ALL)
+    for (const changingHost of [false, true]) {
+      const h = harness();
+      t.after(() => h.lobby.shutdown());
+      const host = h.player('Host');
+      const guest = h.player('Guest');
+      ok(h.lobby.create(host, { mode: 'coop', version }));
+      const room = h.lobby.roomOf(host);
+      ok(h.lobby.join(guest, { code: room.code }));
+      const target = ALL.find((id) => id !== version);
+      ok(h.lobby.proposeVersion(host, { version: target }));
+      assert.ok(room.versionVote);
+      const changing = changingHost ? host : guest;
+      ok(h.lobby.spectate(changing, { code: room.code }));
+      assert.equal(room.versionVote, null);
+      assert.equal(room.version, version);
+      assert.equal(room.hostId, changingHost ? guest.playerId : host.playerId);
+      assert.equal(room.seatOf(changing.playerId), null);
+      assert.equal(h.last(changing).spectators[0].playerId, changing.playerId);
+      assert.ok(h.toasts(changing).some((m) => m.msgid === '同盟成员有变动，切换版本投票已取消'));
+      ok(h.lobby.join(changing, { code: room.code }));
+      assert.equal(room.seatOf(changing.playerId).ready, false);
+      if (version !== DEFAULT_VERSION) assert.notEqual(room.seatOf(changing.playerId).content, 'ready');
+    }
 });
 
 /** A visible non-golden chess with a skill that is not its default, so room.loadout actually stores an entry. */
@@ -821,7 +1101,10 @@ test('规程 room: a verified loadout sent while spectating keeps the room cs; r
   const picked = storedLoadout(version);
   assert.ok(picked, '规程 data has a chess with two skills');
   const h = harness();
-  const { people: [host, guest], room } = coop(h, 2, { version });
+  const {
+    people: [host, guest],
+    room,
+  } = coop(h, 2, { version });
   ok(h.lobby.contentReady(guest, { cs }));
   ok(h.lobby.ready(guest, { ready: true }));
   const seated = room.seatOf(guest.playerId);

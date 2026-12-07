@@ -17,20 +17,30 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const manifest = {
   version: 1,
   groups: {
-    'emoticon/basic': { pic_happy_battle: { path: '/assets/local/emoticon/basic/pic_happy_battle.png', w: 120, h: 120 } },
-    guide: Object.fromEntries(['autochess_home_1', 'autochess_home_2', 'autochess_shop_1', 'autochess_handbook_4']
-      .map((k) => [k, { path: `/assets/local/guide/${k}.png`, w: 1024, h: 1024 }])),
+    'emoticon/basic': {
+      pic_happy_battle: { path: '/assets/local/emoticon/basic/pic_happy_battle.png', w: 120, h: 120 },
+    },
+    guide: Object.fromEntries(
+      ['autochess_home_1', 'autochess_home_2', 'autochess_shop_1', 'autochess_handbook_4'].map((k) => [
+        k,
+        { path: `/assets/local/guide/${k}.png`, w: 1024, h: 1024 },
+      ]),
+    ),
     'ui/battle': { img_chess_level_3: { path: '/assets/local/ui/battle/img_chess_level_3.png', w: 45, h: 45 } },
     // §37.201: 规程's 特训敌人 / 评语 / medal icons only the local extraction carries
-    'ui/outer': Object.fromEntries(['critic_icon', 'comment_icon_1_0', 'trophy_level6_icon']
-      .map((k) => [k, { path: `/assets/local/ui/outer/${k}.png`, w: 60, h: 60 }])),
+    'ui/outer': Object.fromEntries(
+      ['critic_icon', 'comment_icon_1_0', 'trophy_level6_icon'].map((k) => [
+        k,
+        { path: `/assets/local/ui/outer/${k}.png`, w: 60, h: 60 },
+      ]),
+    ),
   },
 };
 // what the server (server/http/static.js) serves when data/local-assets.json is absent
 const EMPTY_LOCAL = { version: 1, source: 'none', count: 0, groups: {} };
 
-let mode = 'ok';         // data/local-assets.json: 'ok' (the manifest above) | 'empty' (the server's stand-in) | 'missing' (404)
-let assetsDoc = null;    // data/assets.json, or null (404)
+let mode = 'ok'; // data/local-assets.json: 'ok' (the manifest above) | 'empty' (the server's stand-in) | 'missing' (404)
+let assetsDoc = null; // data/assets.json, or null (404)
 globalThis.fetch = async (url) => {
   const u = String(url);
   if (u.endsWith('/local-assets.json')) {
@@ -42,10 +52,16 @@ globalThis.fetch = async (url) => {
 
 /** Reload both manifests after changing `mode` / `assetsDoc`. */
 async function reload(data) {
-  const orig = console.warn; console.warn = () => {};
+  const orig = console.warn;
+  console.warn = () => {};
   try {
-    for (const n of ['local', 'assets']) { await data.invalidate(n); await data.load(n); }
-  } finally { console.warn = orig; }
+    for (const n of ['local', 'assets']) {
+      await data.invalidate(n);
+      await data.load(n);
+    }
+  } finally {
+    console.warn = orig;
+  }
 }
 
 describe('local-client art fallbacks', () => {
@@ -56,12 +72,27 @@ describe('local-client art fallbacks', () => {
     const { guidePages, GUIDE_CHAPTERS } = await import('../../public/js/ui/guide.js');
     const { tierChipUrl } = await import('../../public/js/ui/components.js');
     assert.equal(emoteArtUrl('autochess_battle_happy'), emoteArtPath('autochess_battle_happy'));
-    assert.equal(emoteArtUrl('autochess_battle_sad'), null, 'listed by neither manifest (no data/assets.json here): no URL, never requested');
+    assert.equal(
+      emoteArtUrl('autochess_battle_sad'),
+      null,
+      'listed by neither manifest (no data/assets.json here): no URL, never requested',
+    );
     assert.equal(emoteArtUrl('nope'), null);
     const pages = guidePages();
-    assert.deepEqual(pages.map((p) => p.key), ['autochess_home_1', 'autochess_home_2', 'autochess_shop_1', 'autochess_handbook_4'], 'reading order, missing pages skipped');
-    assert.deepEqual(pages.map((p) => p.chapter), [0, 0, 1, 2]);
-    assert.equal(GUIDE_CHAPTERS.reduce((n, c) => n + c.pages.length, 0), 19, 'the 19 official tutorial pages');
+    assert.deepEqual(
+      pages.map((p) => p.key),
+      ['autochess_home_1', 'autochess_home_2', 'autochess_shop_1', 'autochess_handbook_4'],
+      'reading order, missing pages skipped',
+    );
+    assert.deepEqual(
+      pages.map((p) => p.chapter),
+      [0, 0, 1, 2],
+    );
+    assert.equal(
+      GUIDE_CHAPTERS.reduce((n, c) => n + c.pages.length, 0),
+      19,
+      'the 19 official tutorial pages',
+    );
     assert.equal(tierChipUrl(3), '/assets/local/ui/battle/img_chess_level_3.png');
     assert.equal(tierChipUrl(4), null, 'CSS fallback');
     assert.equal(localAsset('guide', 'autochess_home_9'), null);
@@ -95,40 +126,64 @@ describe('local-client art fallbacks', () => {
     assert.equal(tierChipUrl(1), null);
   });
 
-  test('the real manifest (when extracted) lists all 36 emotes and all 19 guide pages', { skip: !safeRead() && 'no data/local-assets.json' }, () => {
-    const real = JSON.parse(safeRead());
-    for (const id of EMOTES) {
-      const entry = real.groups[emoteArtGroup(id)]?.[emoteInfo(id).picId];
-      assert.ok(entry, `emote ${id}`);
-      assert.equal(entry.path, emoteArtPath(id));
-    }
-    assert.equal(Object.keys(real.groups.guide || {}).length, 19);
-  });
+  test(
+    'the real manifest (when extracted) lists all 36 emotes and all 19 guide pages',
+    { skip: !safeRead() && 'no data/local-assets.json' },
+    () => {
+      const real = JSON.parse(safeRead());
+      for (const id of EMOTES) {
+        const entry = real.groups[emoteArtGroup(id)]?.[emoteInfo(id).picId];
+        assert.ok(entry, `emote ${id}`);
+        assert.equal(entry.path, emoteArtPath(id));
+      }
+      assert.equal(Object.keys(real.groups.guide || {}).length, 19);
+    },
+  );
 });
 
 describe('emotes and 玩法说明 pages: local art first, then the mirror copy (GitHub issue #42)', () => {
-  test('lookup order: the local file, then data/assets.json ui[\'<group>/<name>\'], then nothing', async () => {
+  test("lookup order: the local file, then data/assets.json ui['<group>/<name>'], then nothing", async () => {
     mode = 'ok';
-    assetsDoc = { ui: {
-      'emoticon/basic/pic_happy_battle': '/assets/ui/emoticon/basic/pic_happy_battle.png',  // both: the local one wins
-      'emoticon/basic_2/pic_sad_battle': '/assets/ui/emoticon/basic_2/pic_sad_battle.png',  // the mirror copy only
-      'guide/autochess_home_1': '/assets/ui/guide/autochess_home_1.png',
-      'guide/autochess_home_9': '/assets/ui/guide/autochess_home_9.png',
-      'ui/battle/img_chess_level_4': '/assets/ui/x.png',                                     // not one of the mirrored groups' names
-    } };
+    assetsDoc = {
+      ui: {
+        'emoticon/basic/pic_happy_battle': '/assets/ui/emoticon/basic/pic_happy_battle.png', // both: the local one wins
+        'emoticon/basic_2/pic_sad_battle': '/assets/ui/emoticon/basic_2/pic_sad_battle.png', // the mirror copy only
+        'guide/autochess_home_1': '/assets/ui/guide/autochess_home_1.png',
+        'guide/autochess_home_9': '/assets/ui/guide/autochess_home_9.png',
+        'ui/battle/img_chess_level_4': '/assets/ui/x.png', // not one of the mirrored groups' names
+      },
+    };
     const { data, artUrls, nextArtUrl, localAsset } = await import('../../public/js/data.js');
     await reload(data);
     const { emoteArtUrl, emoteArtUrls } = await import('../../public/js/ui/emotes.js');
     const { guidePages } = await import('../../public/js/ui/guide.js');
-    assert.deepEqual(emoteArtUrls('autochess_battle_happy'), ['/assets/local/emoticon/basic/pic_happy_battle.png', '/assets/ui/emoticon/basic/pic_happy_battle.png']);
-    assert.equal(emoteArtUrl('autochess_battle_happy'), '/assets/local/emoticon/basic/pic_happy_battle.png', 'local first');
-    assert.equal(emoteArtUrl('autochess_battle_sad'), '/assets/ui/emoticon/basic_2/pic_sad_battle.png', 'no local file: the mirror copy');
+    assert.deepEqual(emoteArtUrls('autochess_battle_happy'), [
+      '/assets/local/emoticon/basic/pic_happy_battle.png',
+      '/assets/ui/emoticon/basic/pic_happy_battle.png',
+    ]);
+    assert.equal(
+      emoteArtUrl('autochess_battle_happy'),
+      '/assets/local/emoticon/basic/pic_happy_battle.png',
+      'local first',
+    );
+    assert.equal(
+      emoteArtUrl('autochess_battle_sad'),
+      '/assets/ui/emoticon/basic_2/pic_sad_battle.png',
+      'no local file: the mirror copy',
+    );
     assert.deepEqual(emoteArtUrls('autochess_battle_dying'), [], 'neither: the glyph');
     assert.equal(emoteArtUrl('autochess_battle_dying'), null);
     assert.deepEqual(emoteArtUrls('__proto__'), []);
     const pages = guidePages();
-    assert.deepEqual(pages.map((p) => p.key), ['autochess_home_1', 'autochess_home_2', 'autochess_home_9', 'autochess_shop_1', 'autochess_handbook_4'], 'reading order, either source');
-    assert.deepEqual(pages[0].urls, ['/assets/local/guide/autochess_home_1.png', '/assets/ui/guide/autochess_home_1.png']);
+    assert.deepEqual(
+      pages.map((p) => p.key),
+      ['autochess_home_1', 'autochess_home_2', 'autochess_home_9', 'autochess_shop_1', 'autochess_handbook_4'],
+      'reading order, either source',
+    );
+    assert.deepEqual(pages[0].urls, [
+      '/assets/local/guide/autochess_home_1.png',
+      '/assets/ui/guide/autochess_home_1.png',
+    ]);
     assert.equal(pages[0].url, '/assets/local/guide/autochess_home_1.png');
     assert.deepEqual(pages[2].urls, ['/assets/ui/guide/autochess_home_9.png']);
     assert.deepEqual(artUrls('guide', 'autochess_home_2'), ['/assets/local/guide/autochess_home_2.png']);
@@ -154,28 +209,42 @@ describe('emotes and 玩法说明 pages: local art first, then the mirror copy (
     const { guidePages } = await import('../../public/js/ui/guide.js');
     for (const e of EMOTE_CATALOG) assert.equal(emoteArtUrl(e.id), `/assets/ui/emoticon/${e.dir}/${e.picId}.png`, e.id);
     const pages = guidePages();
-    assert.deepEqual(pages.map((p) => p.key), GUIDE_PAGES);
-    assert.deepEqual(pages.map((p) => p.url), GUIDE_PAGES.map((k) => `/assets/ui/guide/${k}.png`));
+    assert.deepEqual(
+      pages.map((p) => p.key),
+      GUIDE_PAGES,
+    );
+    assert.deepEqual(
+      pages.map((p) => p.url),
+      GUIDE_PAGES.map((k) => `/assets/ui/guide/${k}.png`),
+    );
     assert.ok(pages.every((p) => p.urls.length === 1));
   });
 
-  test('the guide stage: the local page, else the downloaded copy, else the official tips text (0.1.1\'s fallback)', async () => {
+  test("the guide stage: the local page, else the downloaded copy, else the official tips text (0.1.1's fallback)", async () => {
     const { guideStage } = await import('../../public/js/ui/guide.js');
     const local = '/assets/local/guide/autochess_home_1.png';
     const mirror = '/assets/ui/guide/autochess_home_1.png';
     const page = { key: 'autochess_home_1', urls: [local, mirror] };
     assert.deepEqual(guideStage(page, new Set()), { kind: 'image', src: local }, 'local ok → local');
     assert.deepEqual(guideStage(page), { kind: 'image', src: local }, 'nothing failed yet');
-    assert.deepEqual(guideStage(page, new Set([local])), { kind: 'image', src: mirror }, 'local fails → the downloaded copy');
+    assert.deepEqual(
+      guideStage(page, new Set([local])),
+      { kind: 'image', src: mirror },
+      'local fails → the downloaded copy',
+    );
     assert.deepEqual(guideStage(page, new Set([local, mirror])), { kind: 'tips' }, 'both fail → tips');
     // data/assets.json lists the downloaded page but the file is not on disk (a git pull and restart without setup)
-    assert.deepEqual(guideStage({ urls: [mirror] }, new Set([mirror])), { kind: 'tips' }, 'listed, not on disk → tips, not a blank notice');
+    assert.deepEqual(
+      guideStage({ urls: [mirror] }, new Set([mirror])),
+      { kind: 'tips' },
+      'listed, not on disk → tips, not a blank notice',
+    );
     assert.deepEqual(guideStage({ urls: [] }), { kind: 'tips' }, 'no copy');
     assert.deepEqual(guideStage(null), { kind: 'tips' }, 'no page');
     // the viewer shows exactly that: the image stage for a URL, the tips stage otherwise (never the old blank notice)
     const src = readFileSync(path.join(ROOT, 'public/js/ui/guide.js'), 'utf8');
     assert.match(src, /const stage = guideStage\(cur, failed\)/);
-    assert.match(src, /: html`<div class="guide__stage guide__stage--text"><\$\{TipsFallback\} \/><\/div>`\}/);
+    assert.match(src, /: html`<div class="guide__stage guide__stage--text"><\$\{TipsFallback\} \/><\/div>`\s*\}/);
     assert.ok(!src.includes('该页面暂时无法显示'), 'no blank notice left');
   });
 
@@ -185,19 +254,34 @@ describe('emotes and 玩法说明 pages: local art first, then the mirror copy (
     const pages = ['autochess_home_1', 'autochess_home_2', 'autochess_home_3'].map(page);
     assert.equal(guidePreloadUrl(pages, 0), '/assets/local/guide/autochess_home_2.webp');
     assert.equal(guidePreloadUrl(pages, 2), '/assets/local/guide/autochess_home_1.webp', 'wraps to the first page');
-    assert.equal(guidePreloadUrl(pages, 1, new Set(['/assets/local/guide/autochess_home_3.webp'])), '/assets/ui/guide/autochess_home_3.png', 'the copy that has not failed');
+    assert.equal(
+      guidePreloadUrl(pages, 1, new Set(['/assets/local/guide/autochess_home_3.webp'])),
+      '/assets/ui/guide/autochess_home_3.png',
+      'the copy that has not failed',
+    );
     assert.equal(guidePreloadUrl([page('autochess_home_1')], 0), null, 'a single page needs no preload');
     assert.equal(guidePreloadUrl([], 0), null);
     const src = readFileSync(path.join(ROOT, 'public/js/ui/guide.js'), 'utf8');
-    assert.deepEqual(src.match(/^\s+preload\(.*$/gm).map((l) => l.trim()), ['preload(guidePreloadUrl(pages, i, failed));'], 'one preload call in the viewer');
+    assert.deepEqual(
+      src.match(/^\s+preload\(.*$/gm).map((l) => l.trim()),
+      ['preload(guidePreloadUrl(pages, i, failed));'],
+      'one preload call in the viewer',
+    );
   });
 
-  test('tools/assets/plan.mjs GUIDE_PAGES is the viewer\'s page list (GUIDE_CHAPTERS), in reading order', async () => {
+  test("tools/assets/plan.mjs GUIDE_PAGES is the viewer's page list (GUIDE_CHAPTERS), in reading order", async () => {
     const { GUIDE_CHAPTERS } = await import('../../public/js/ui/guide.js');
-    assert.deepEqual([...GUIDE_PAGES], GUIDE_CHAPTERS.flatMap((c) => c.pages.map(([key]) => key)));
+    assert.deepEqual(
+      [...GUIDE_PAGES],
+      GUIDE_CHAPTERS.flatMap((c) => c.pages.map(([key]) => key)),
+    );
   });
 });
 
 function safeRead() {
-  try { return readFileSync(path.join(ROOT, 'data/local-assets.json'), 'utf8'); } catch { return null; }
+  try {
+    return readFileSync(path.join(ROOT, 'data/local-assets.json'), 'utf8');
+  } catch {
+    return null;
+  }
 }

@@ -10,7 +10,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { schemaValidator } from '../helpers/jsonSchema.js';
 import { APP_VERSION } from '../../shared/constants.js';
-import { APP_RANGE_PATTERN, annotateCatalog, compareSemver, entryStatus, isCatalogUrl, readCatalog } from '../../shared/plugins/catalog.js';
+import {
+  APP_RANGE_PATTERN,
+  annotateCatalog,
+  compareSemver,
+  entryStatus,
+  isCatalogUrl,
+  readCatalog,
+} from '../../shared/plugins/catalog.js';
 import { isVersionRange } from '../../shared/plugins/manifest.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -19,8 +26,13 @@ const HASH = 'ab'.repeat(32);
 const ZERO = '0'.repeat(64);
 
 const entry = (extra = {}) => ({
-  id: 'demo-skin', name: 'Demo skin', version: '1.0.0', class: 'cosmetic',
-  url: 'https://example.invalid/plugins/demo-skin.zip', sha256: HASH, ...extra,
+  id: 'demo-skin',
+  name: 'Demo skin',
+  version: '1.0.0',
+  class: 'cosmetic',
+  url: 'https://example.invalid/plugins/demo-skin.zip',
+  sha256: HASH,
+  ...extra,
 });
 const doc = (plugins, extra = {}) => ({ catalog: 1, name: 'Catalogue', plugins, ...extra });
 const copy = (o) => JSON.parse(JSON.stringify(o));
@@ -28,16 +40,42 @@ const copy = (o) => JSON.parse(JSON.stringify(o));
 /** [name, document] — accepted by both, or by neither. */
 const FIXTURES = [
   ['one plugin', doc([entry()])],
-  ['the example shape: description, bytes, homepage, license, authors, app', doc([entry({
-    description: 'A note', bytes: 1024, homepage: 'https://example.invalid/demo-skin', license: 'CC-BY-4.0',
-    authors: ['Example'], app: '>=0.3.0 <0.4.0',
-  })])],
+  [
+    'the example shape: description, bytes, homepage, license, authors, app',
+    doc([
+      entry({
+        description: 'A note',
+        bytes: 1024,
+        homepage: 'https://example.invalid/demo-skin',
+        license: 'CC-BY-4.0',
+        authors: ['Example'],
+        app: '>=0.3.0 <0.4.0',
+      }),
+    ]),
+  ],
   ['authors as one string, app *', doc([entry({ authors: 'Example', app: '*' })])],
-  ['two different ids', doc([entry(), entry({ id: 'demo-pack', class: 'lang', name: 'Demo language', version: '0.1.0', sha256: ZERO })])],
+  [
+    'two different ids',
+    doc([entry(), entry({ id: 'demo-pack', class: 'lang', name: 'Demo language', version: '0.1.0', sha256: ZERO })]),
+  ],
   ['an empty list', doc([])],
   ['a $schema', doc([entry()], { $schema: '../schemas/catalog.schema.json' })],
-  ['every class the game names', doc(['lang', 'cosmetic', 'content', 'script', 'ui', 'trusted'].map((cls, i) => entry({ id: `demo-${cls}`, class: cls, name: cls, sha256: (i % 10).toString(16).repeat(64) })))],
-  ['bytes 0 and the largest class ceiling (512 MB)', doc([entry({ bytes: 0, id: 'demo-zero' }), entry({ bytes: 209715200, id: 'demo-cap', sha256: ZERO }), entry({ bytes: 536870912, class: 'cosmetic', id: 'demo-big', sha256: ZERO })])],
+  [
+    'every class the game names',
+    doc(
+      ['lang', 'cosmetic', 'content', 'script', 'ui', 'trusted'].map((cls, i) =>
+        entry({ id: `demo-${cls}`, class: cls, name: cls, sha256: (i % 10).toString(16).repeat(64) }),
+      ),
+    ),
+  ],
+  [
+    'bytes 0 and the largest class ceiling (512 MB)',
+    doc([
+      entry({ bytes: 0, id: 'demo-zero' }),
+      entry({ bytes: 209715200, id: 'demo-cap', sha256: ZERO }),
+      entry({ bytes: 536870912, class: 'cosmetic', id: 'demo-big', sha256: ZERO }),
+    ]),
+  ],
   // broken — both refuse
   ['not an object', []],
   ['catalog is not 1', doc([entry()], { catalog: 2 })],
@@ -48,15 +86,47 @@ const FIXTURES = [
   ['an unknown top-level field', doc([entry()], { market: true })],
   ['an entry that is not an object', doc(['demo-skin'])],
   ['an unknown entry field', doc([entry({ colour: 'red' })])],
-  ['no id', doc([((e) => { delete e.id; return e; })(entry())])],
+  [
+    'no id',
+    doc([
+      ((e) => {
+        delete e.id;
+        return e;
+      })(entry()),
+    ]),
+  ],
   ['an id that is not a plugin id', doc([entry({ id: 'Demo' })])],
-  ['no sha256', doc([((e) => { delete e.sha256; return e; })(entry())])],
+  [
+    'no sha256',
+    doc([
+      ((e) => {
+        delete e.sha256;
+        return e;
+      })(entry()),
+    ]),
+  ],
   ['a sha256 that is not 64 lowercase hex digits', doc([entry({ sha256: 'AB'.repeat(32) })])],
-  ['no url', doc([((e) => { delete e.url; return e; })(entry())])],
+  [
+    'no url',
+    doc([
+      ((e) => {
+        delete e.url;
+        return e;
+      })(entry()),
+    ]),
+  ],
   ['an http url', doc([entry({ url: 'http://example.invalid/a.zip' })])],
   ['a user and a password in the url', doc([entry({ url: 'https://user:pass@example.invalid/a.zip' })])],
   ['a single-label host', doc([entry({ url: 'https://localhost/a.zip' })])],
-  ['no version', doc([((e) => { delete e.version; return e; })(entry())])],
+  [
+    'no version',
+    doc([
+      ((e) => {
+        delete e.version;
+        return e;
+      })(entry()),
+    ]),
+  ],
   ['a version that is not semver', doc([entry({ version: '1.0' })])],
   ['an unknown class', doc([entry({ class: 'skin' })])],
   ['a description of 401 characters', doc([entry({ description: 'd'.repeat(401) })])],
@@ -78,7 +148,11 @@ test('the schema and readCatalog agree on the fixture set', () => {
   for (const [name, value] of FIXTURES) {
     const schemaOk = v.validate('catalog.schema.json', value).length === 0;
     const read = readCatalog(value);
-    assert.equal(read.ok, schemaOk, `${name}: schema ${schemaOk} check ${read.ok} ${read.problems.map((p) => p.detail).join('; ')} / ${v.validate('catalog.schema.json', value).join('; ')}`);
+    assert.equal(
+      read.ok,
+      schemaOk,
+      `${name}: schema ${schemaOk} check ${read.ok} ${read.problems.map((p) => p.detail).join('; ')} / ${v.validate('catalog.schema.json', value).join('; ')}`,
+    );
     if (read.ok) assert.equal(read.catalog.catalog, 1);
     else assert.equal(read.catalog, null);
   }
@@ -96,7 +170,23 @@ test('the app pattern matches isVersionRange, except a present empty range', () 
   assert.equal(schema.$defs.entry.properties.app.pattern, APP_RANGE_PATTERN);
   assert.deepEqual(schema.properties.plugins.uniqueItemProperties, ['id']);
   const re = new RegExp(APP_RANGE_PATTERN, 'u');
-  for (const s of ['*', 'x', '>=0.3.0', '1.2', '1.2.3', '^0.2.0', '~0.2.1', '>=0.2.0 <0.4.0', '* || >=1', 'v1.2.3', ' >=0.3.0 ', 'latest', '1.2.3.4', '', '   ']) {
+  for (const s of [
+    '*',
+    'x',
+    '>=0.3.0',
+    '1.2',
+    '1.2.3',
+    '^0.2.0',
+    '~0.2.1',
+    '>=0.2.0 <0.4.0',
+    '* || >=1',
+    'v1.2.3',
+    ' >=0.3.0 ',
+    'latest',
+    '1.2.3.4',
+    '',
+    '   ',
+  ]) {
     const schemaOk = re.test(s);
     const rangeOk = s.trim() !== '' && isVersionRange(s);
     assert.equal(schemaOk, rangeOk, JSON.stringify(s));
@@ -124,7 +214,10 @@ test('entry status: incompatible wins, then updatable, installed, available; a m
   assert.equal(entryStatus(entry({ app: 'latest' }), undefined).status, 'incompatible');
   assert.equal(entryStatus(entry(), undefined).status, 'available');
   const rows = annotateCatalog(readCatalog(doc([e, old])).catalog, (id) => (id === 'demo-skin' ? '1.0.0' : undefined));
-  assert.deepEqual(rows.map((r) => r.status), ['updatable', 'incompatible']);
+  assert.deepEqual(
+    rows.map((r) => r.status),
+    ['updatable', 'incompatible'],
+  );
 });
 
 test('isCatalogUrl refuses http, a userinfo, and a single-label host', () => {

@@ -48,34 +48,67 @@ export function cipherKit(bb) {
   return {
     trait: { splashRadius: 1, splashScale: 0.5 },
     install(battle, unit) {
-      battle.on('deploy', ({ unit: deployed }) => { if (deployed === unit) select(battle, unit); }, { owner: unit });
+      battle.on(
+        'deploy',
+        ({ unit: deployed }) => {
+          if (deployed === unit) select(battle, unit);
+        },
+        { owner: unit },
+      );
       battle.on('tick', () => select(battle, unit), { owner: unit });
       // Include arrivals and range changes in the interval before the next tick.
-      battle.on('hit', ({ target }) => { if (target?.side === 'enemy') select(battle, unit); }, { owner: unit });
-      battle.on('death', ({ unit: departed }) => {
-        if (departed === unit || departed === patron) select(battle, unit);
-        else PATRON_MARK.drop(departed, unit);
-      }, { owner: unit });
-      battle.on('damageApplied', ({ credit, target, dmg, hpRemoved }) => {
-        if (target === patron && credit?.side === 'ally' && (dmg.type === 'phys' || dmg.type === 'arts')) {
-          ledger += bb.record * hpRemoved;
-        }
-      }, { owner: unit });
+      battle.on(
+        'hit',
+        ({ target }) => {
+          if (target?.side === 'enemy') select(battle, unit);
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'death',
+        ({ unit: departed }) => {
+          if (departed === unit || departed === patron) select(battle, unit);
+          else PATRON_MARK.drop(departed, unit);
+        },
+        { owner: unit },
+      );
+      battle.on(
+        'damageApplied',
+        ({ credit, target, dmg, hpRemoved }) => {
+          if (target === patron && credit?.side === 'ally' && (dmg.type === 'phys' || dmg.type === 'arts')) {
+            ledger += bb.record * hpRemoved;
+          }
+        },
+        { owner: unit },
+      );
     },
     skill: {
-      kind: 'instant', trigger: { rule: 'SEARCH' },
+      kind: 'instant',
+      trigger: { rule: 'SEARCH' },
       onStart({ battle, unit }) {
         const main = select(battle, unit);
         if (!main) return;
-        const targets = [main, ...battle.foesInRadius(main.x, main.y, 1).filter(e => e !== main)];
+        const targets = [main, ...battle.foesInRadius(main.x, main.y, 1).filter((e) => e !== main)];
         const total = ledger;
         ledger = 0;
         for (const target of targets) {
-          battle.applyStrongest(target, 'cipher:weak', { source: unit, duration: 6, value: bb.weak,
-            mods: v => ({ dmgDealtMul: 1 - v }) });
+          battle.applyStrongest(target, 'cipher:weak', {
+            source: unit,
+            duration: 6,
+            value: bb.weak,
+            mods: (v) => ({ dmgDealtMul: 1 - v }),
+          });
           const amount = total * (0.75 / targets.length + (target === main ? 0.25 : 0));
-          if (amount > 0) battle.dealDamage({ source: unit, target, amount, type: 'true',
-            calculation: 'resolved', attackType: 'NONE', isSkill: true });
+          if (amount > 0)
+            battle.dealDamage({
+              source: unit,
+              target,
+              amount,
+              type: 'true',
+              calculation: 'resolved',
+              attackType: 'NONE',
+              isSkill: true,
+            });
         }
       },
     },

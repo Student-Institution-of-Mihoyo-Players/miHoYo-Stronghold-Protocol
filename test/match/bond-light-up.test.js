@@ -32,34 +32,46 @@ function prep(seed = 5) {
   const events = [];
   const hammers = [];
   reg.global('test_watch', {
-    onActiveBonds(ctx, ev) { events.push({ activated: [...ev.activated], deactivated: [...ev.deactivated], phase: ctx.phase }); },
-    onGain(ctx, ev) { if (ev.kind === 'item' && ev.source === 'bond:victoriaShip') hammers.push(ev.piece.id); },
+    onActiveBonds(ctx, ev) {
+      events.push({ activated: [...ev.activated], deactivated: [...ev.deactivated], phase: ctx.phase });
+    },
+    onGain(ctx, ev) {
+      if (ev.kind === 'item' && ev.source === 'bond:victoriaShip') hammers.push(ev.piece.id);
+    },
   });
   const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seed, registry: reg, fake: true }).start();
   h.toPrep(1);
   const m = h.m;
   const ps = h.ps('p_0');
-  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)]) if (p && p.kind === 'chess') ps.returnCopies(p);
+  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)])
+    if (p && p.kind === 'chess') ps.returnCopies(p);
   ps.board.clear();
   ps.hand.fill(null);
   ps.temp.fill(null);
   ps._tempDue.clear();
   ps.recompute();
   events.length = 0;
-  const toasts = (msgid) => h.sent.filter(([id, msg]) => id === 'p_0' && msg.t === 'm.toast' && msg.msgid === msgid).map(([, msg]) => msg);
+  const toasts = (msgid) =>
+    h.sent.filter(([id, msg]) => id === 'p_0' && msg.t === 'm.toast' && msg.msgid === msgid).map(([, msg]) => msg);
   return { h, m, ps, events, hammers, toasts };
 }
 
 /** Free board tiles for `ids` (one each, in order). */
 function tiles(m, ps, ids) {
   const used = new Set([...ps.board.keys()]);
-  return ids.map((id) => { const t = legalTileFor(m, ps, id, used); used.add(tileKey(t[0], t[1])); return t; });
+  return ids.map((id) => {
+    const t = legalTileFor(m, ps, id, used);
+    used.add(tileKey(t[0], t[1]));
+    return t;
+  });
 }
 
 /** Hammer copies the player holds (a golden counts 2): hand, temp, equipped. */
 function hammerCopies(ps) {
   let n = 0;
-  const see = (p) => { if (p && p.kind === 'item' && HAMMERS.has(p.id.replace(/_[ab]$/, ''))) n += /_b$/.test(p.id) ? 2 : 1; };
+  const see = (p) => {
+    if (p && p.kind === 'item' && HAMMERS.has(p.id.replace(/_[ab]$/, ''))) n += /_b$/.test(p.id) ? 2 : 1;
+  };
   for (const p of [...ps.hand, ...ps.temp]) see(p);
   for (const c of ps.board.values()) for (const it of c.items || []) see(it);
   return n;
@@ -81,12 +93,23 @@ test('维多利亚: 25+ layers gathered while inactive — placing the third mem
   events.length = 0;
   assert.deepEqual(move(m, third.uid, { area: 'board', row: t3[0], col: t3[1] }), { ok: true });
   assert.equal(ps.bonds.victoriaShip.active, true);
-  assert.ok(events.length >= 1 && events[0].activated.includes('victoriaShip') && events[0].phase === 'PREP', JSON.stringify(events));
-  assert.deepEqual(events.flatMap((e) => e.activated).filter((id) => id === 'victoriaShip'), ['victoriaShip'], 'one activation reported');
+  assert.ok(
+    events.length >= 1 && events[0].activated.includes('victoriaShip') && events[0].phase === 'PREP',
+    JSON.stringify(events),
+  );
+  assert.deepEqual(
+    events.flatMap((e) => e.activated).filter((id) => id === 'victoriaShip'),
+    ['victoriaShip'],
+    'one activation reported',
+  );
   assert.equal(ps.counters['bond:victoria:hammers'], 1, 'the milestone of 25 is paid');
   assert.equal(hammers.length, 1, 'exactly one hammer, at the placement');
   assert.equal(hammerCopies(ps), 1);
-  assert.deepEqual(toasts(HAMMER_TOAST).map((t) => t.params), [{ n: 1 }], 'one toast');
+  assert.deepEqual(
+    toasts(HAMMER_TOAST).map((t) => t.params),
+    [{ n: 1 }],
+    'one toast',
+  );
   checkInvariants(m);
   m.dispose();
 });
@@ -106,10 +129,16 @@ test('维多利亚: taking a member off and putting it back pays nothing more; a
     const idx = ps.hand.findIndex((p) => p == null);
     assert.ok(move(m, third.uid, { area: 'hand', idx }).ok);
     assert.equal(ps.bonds.victoriaShip.active, false);
-    assert.ok(events.some((e) => e.deactivated.includes('victoriaShip')), 'the withdrawal reports the bond going off');
+    assert.ok(
+      events.some((e) => e.deactivated.includes('victoriaShip')),
+      'the withdrawal reports the bond going off',
+    );
     assert.ok(move(m, third.uid, { area: 'board', row: t3[0], col: t3[1] }).ok);
     assert.equal(ps.bonds.victoriaShip.active, true);
-    assert.ok(events.some((e) => e.activated.includes('victoriaShip')), 'and on again');
+    assert.ok(
+      events.some((e) => e.activated.includes('victoriaShip')),
+      'and on again',
+    );
   }
   assert.equal(ps.counters['bond:victoria:hammers'], 1);
   assert.equal(hammers.length, 1, 'no second hammer for the same milestone');
@@ -137,7 +166,7 @@ test('维多利亚: taking a member off and putting it back pays nothing more; a
   m.dispose();
 });
 
-test('维多利亚: two milestones owed when it lights up pay two hammers — the grant\'s nested onGain pays nothing twice', () => {
+test("维多利亚: two milestones owed when it lights up pay two hammers — the grant's nested onGain pays nothing twice", () => {
   const { m, ps, hammers } = prep();
   const [t1, t2, t3] = tiles(m, ps, VICTORIA);
   give(m, ps, VICTORIA[0], 'board', t1);
@@ -165,7 +194,10 @@ test('onActiveBonds: the event lists the bonds that went on / off (data order); 
   give(m, ps, VICTORIA[2], 'board', t3);
   assert.equal(events.length, 1);
   const order = m.gd.bondIds;
-  const on = Object.entries(ps.bonds).filter(([, b]) => b.active).map(([id]) => id).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const on = Object.entries(ps.bonds)
+    .filter(([, b]) => b.active)
+    .map(([id]) => id)
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b));
   assert.deepEqual(events[0].activated, on, 'every bond the placement lit, in data order');
   assert.deepEqual(events[0].deactivated, []);
   events.length = 0;
@@ -176,10 +208,16 @@ test('onActiveBonds: the event lists the bonds that went on / off (data order); 
 
 test('远见 / 奇迹 (they count the hand): funds owed for layers gained while off pay when a temp piece moves into a freed hand slot and lights the bond; each later milestone pays once', () => {
   // [bond, members, layers gathered while off, funds they owe, label, layers of one milestone, funds of one milestone]
-  for (const [bond, members, layers, gain, label, step, per] of [['visiShip', VISI, 25, 4, '远见', 10, 2], ['miraShip', MIRA, 100, 20, '奇迹', 100, 20]]) {
+  for (const [bond, members, layers, gain, label, step, per] of [
+    ['visiShip', VISI, 25, 4, '远见', 10, 2],
+    ['miraShip', MIRA, 100, 20, '奇迹', 100, 20],
+  ]) {
     const { m, ps, toasts } = prep();
     // a full hand of distinct items, the two members waiting in temp (the temp never counts)
-    const items = Object.values(DATA.items).filter((it) => !it.isGolden && it.itemType === 'EQUIP' && m.gd.itemPoolCopies(it.id) > 0).map((it) => it.id).slice(0, ps.hand.length);
+    const items = Object.values(DATA.items)
+      .filter((it) => !it.isGolden && it.itemType === 'EQUIP' && m.gd.itemPoolCopies(it.id) > 0)
+      .map((it) => it.id)
+      .slice(0, ps.hand.length);
     assert.equal(items.length, ps.hand.length);
     const filler = items.map((id, i) => giveItem(m, ps, id, 'hand', i));
     for (const id of members) give(m, ps, id, 'temp');
@@ -196,7 +234,11 @@ test('远见 / 奇迹 (they count the hand): funds owed for layers gained while 
     assert.ok(m.handle('p_0', { t: 'g.destroy', uid: filler[1].uid }).ok);
     assert.equal(ps.bonds[bond].active, true, `${label}: lit by the temp → hand move`);
     assert.equal(ps.funds, f0 + gain, `${label}: the owed funds at that moment`);
-    assert.deepEqual(toasts(COIN_TOAST).map((t) => t.params.gain), [gain], `${label}: one toast`);
+    assert.deepEqual(
+      toasts(COIN_TOAST).map((t) => t.params.gain),
+      [gain],
+      `${label}: one toast`,
+    );
     // off and on again (sold, then the same operator gained again): nothing more for the same milestones
     const member = ps.hand.find((p) => p && p.kind === 'chess' && p.id === members[0]);
     assert.ok(m.handle('p_0', { t: 'g.sell', uid: member.uid }).ok);

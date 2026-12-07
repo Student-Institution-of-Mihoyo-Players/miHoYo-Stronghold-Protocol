@@ -14,7 +14,10 @@ import { hypot } from '../../detmath.js';
 export const EROSION = 'erosion';
 
 /** Official erosion burst on operators (gamedata_const termDescriptionDict ba.dt.erosion; engine constants ELEMENT.erosion.ally). */
-export const EROSION_BURST = Object.freeze({ defDown: ELEMENT.erosion.ally.defDown, physDamage: ELEMENT.erosion.ally.damage });
+export const EROSION_BURST = Object.freeze({
+  defDown: ELEMENT.erosion.ally.defDown,
+  physDamage: ELEMENT.erosion.ally.damage,
+});
 
 /** 重生 of a Revive[Trigger] knock-out before its husk (PRTS 深池逐火战士 and 假想敌：再生 天赋: "被击倒后重生，持续1s，随后变为
  *  怨恨的余烬 / 再生状态，1s内不移动且持有无敌+无法阻挡+失衡免疫"; both models' knock-out clips last 1 s). */
@@ -34,14 +37,14 @@ const POLLUTION_INTERVAL = 1;
  * ("获得隐匿（解除阻挡0秒后恢复）") is kitInvisShield's.
  */
 const STEALTH_RESTORE_BY_KEY = Object.freeze({
-  enemy_10031_cnvsld: 0,     // 业余竞演者
-  enemy_10034_cnvsax: 0,     // 节日爵士乐手
-  enemy_9008_acbunn: 0,      // 假想敌：骨刺
-  enemy_2034_sythef: 0,      // 流泪小子
-  enemy_2034_sythef_2: 0,    // 流泪小子 (its stronger copy)
-  enemy_1389_winbab_2: 0,    // 访问团强攻冠军
-  enemy_1283_sgkill: 1,      // 家族灭迹人
-  enemy_1283_sgkill_2: 1,    // 家族暗影灭迹人
+  enemy_10031_cnvsld: 0, // 业余竞演者
+  enemy_10034_cnvsax: 0, // 节日爵士乐手
+  enemy_9008_acbunn: 0, // 假想敌：骨刺
+  enemy_2034_sythef: 0, // 流泪小子
+  enemy_2034_sythef_2: 0, // 流泪小子 (its stronger copy)
+  enemy_1389_winbab_2: 0, // 访问团强攻冠军
+  enemy_1283_sgkill: 1, // 家族灭迹人
+  enemy_1283_sgkill_2: 1, // 家族暗影灭迹人
 });
 
 /**
@@ -56,7 +59,8 @@ const DUCK_STEALTH_RESTORE = 1;
 /** Splash radius (中点判定 around the target) of 烹泉 / 沏虹's attack (PRTS 天赋 "普通攻击对目标对及目标周围半径1.0范围内的所有
  *  我方单位造成法术普通伤害（无视迷彩，不可对空）") and of 集团军重型火炮's shell (PRTS "对目标半径1.0范围内的所有我方单位造成攻击力
  *  100%的物理伤害（此弹道会强制击中主目标，碰撞无视迷彩，不可对空）"). */
-const TEA_SPLASH_RADIUS = 1, SHELL_SPLASH_RADIUS = 1;
+const TEA_SPLASH_RADIUS = 1,
+  SHELL_SPLASH_RADIUS = 1;
 
 /** Every Nth attack for "数次攻击后" abilities without an SP cost in the data [ASSUMED]; with a cost N = spCost + 1
  *  (official 粉碎攻坚手 text for spCost 2: "攻击2次后，下一次攻击" ⇒ 3rd; 码头水手 / 澪 / 清扫小队 spCost 3 ⇒ 4th). */
@@ -71,7 +75,10 @@ const STATE = new WeakMap();
 
 function stOf(b) {
   let st = STATE.get(b);
-  if (!st) { st = { lpLoss: 0, freedAll: false, deathWatch: new Set() }; STATE.set(b, st); }
+  if (!st) {
+    st = { lpLoss: 0, freedAll: false, deathWatch: new Set() };
+    STATE.set(b, st);
+  }
   return st;
 }
 
@@ -89,12 +96,20 @@ export function abOf(b, e) {
   const sk = {};
   // `slot`: the skill's index in its data record's skills[] (data/enemies.json — the order the client resolves a
   // ['cast', id, slot] event's prefabKey by: castSlot); an override's skill keeps the slot of its prefabKey there
-  const base = (e.def && Array.isArray(e.def.skills)) ? e.def.skills : [];
+  const base = e.def && Array.isArray(e.def.skills) ? e.def.skills : [];
   const list = ov && Array.isArray(ov.skills) ? ov.skills : base;
   list.forEach((s, i) => {
     if (!s || s.prefabKey == null) return;
     const at = base.findIndex((x) => x && x.prefabKey === s.prefabKey);
-    sk[s.prefabKey] = { cd: num(s.cooldown, 0), icd: num(s.initCooldown, 0), sp: num(s.spCost, 0), pr: num(s.priority, 0), bb: s.bb || {}, bs: s.bbStr || {}, slot: at >= 0 ? at : i };
+    sk[s.prefabKey] = {
+      cd: num(s.cooldown, 0),
+      icd: num(s.initCooldown, 0),
+      sp: num(s.spCost, 0),
+      pr: num(s.priority, 0),
+      bb: s.bb || {},
+      bs: s.bbStr || {},
+      slot: at >= 0 ? at : i,
+    };
   });
   e.mem.ab = { key, t, tS, sk, list: [], times: null, atkType: null, immune: null, origMaxHp: e.base.maxHp };
   return e.mem.ab;
@@ -110,10 +125,14 @@ export function grantHitShield(battle, enemy, count) {
     enemy.markDirty();
     return held;
   }
-  return battle.addBuff(enemy, { key, shieldHits: count, shieldType: ['phys', 'arts'],
+  return battle.addBuff(enemy, {
+    key,
+    shieldHits: count,
+    shieldType: ['phys', 'arts'],
     onRemove({ buff }) {
       if (!(buff.shieldHits > 0)) battle.fx('shieldBreak', { x: enemy.x, y: enemy.y, id: enemy.id });
-    } });
+    },
+  });
 }
 
 /**
@@ -180,7 +199,7 @@ export function attach(b, e, list) {
   for (const a of list) {
     if (!a) continue;
     if (a.cd != null) a.left = num(a.left, num(a.icd, 0));
-    if (a.atk && a.own) ab.ownTurn = true;   // enemies.js onTick: a turn without a swing (attackTurnSkill ownOnly)
+    if (a.atk && a.own) ab.ownTurn = true; // enemies.js onTick: a turn without a swing (attackTurnSkill ownOnly)
     ab.list.push(a);
     if (a.spawn) safe(b, e, () => a.spawn(b, e, a, ab));
   }
@@ -188,7 +207,12 @@ export function attach(b, e, list) {
 }
 
 function safe(b, e, fn) {
-  try { return fn(); } catch (err) { b._handlerError('content:enemies', e, err); return undefined; }
+  try {
+    return fn();
+  } catch (err) {
+    b._handlerError('content:enemies', e, err);
+    return undefined;
+  }
 }
 
 function dispatch(b, e, name, c) {
@@ -199,7 +223,11 @@ function dispatch(b, e, name, c) {
     const f = a[name];
     if (!f) continue;
     if (a.sil && e.s.flags.silence) continue;
-    try { if (f.call(a, c, b, e, a, ab)) any = true; } catch (err) { b._handlerError(`enemies:${name}`, e, err); }
+    try {
+      if (f.call(a, c, b, e, a, ab)) any = true;
+    } catch (err) {
+      b._handlerError(`enemies:${name}`, e, err);
+    }
   }
   return any;
 }
@@ -207,19 +235,31 @@ function dispatch(b, e, name, c) {
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 /** First finite talent value among keys. */
-export function T(ab, ...keys) { for (const k of keys) { const v = ab.t[k]; if (typeof v === 'number' && Number.isFinite(v)) return v; } return undefined; }
+export function T(ab, ...keys) {
+  for (const k of keys) {
+    const v = ab.t[k];
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  }
+  return undefined;
+}
 
-export function silenced(e) { return !!e.s.flags.silence; }
+export function silenced(e) {
+  return !!e.s.flags.silence;
+}
 
 /**
  * Is enemy `e` in its 失衡 (UNBALANCE) state now (battle/displacement.js _unbalance; the 1e-9 keeps a float-summed
  * end — 35/30 s — on its frame)? PRTS 异常效果图鉴/失衡免疫: 「失衡期间无法自主移动、发动攻击、使用技能」 — content skills
  * (canCast), blinks and scripted moves wait for its end.
  */
-export function unbalancedNow(b, e) { return !!(b && e && b.time < e.unbalanceUntil - 1e-9); }
+export function unbalancedNow(b, e) {
+  return !!(b && e && b.time < e.unbalanceUntil - 1e-9);
+}
 
 /** Can enemy `e` use a skill now: alive, on the field, not stunned, not silenced (`sil`), not in its 失衡 state (`b` given). */
-export function canCast(e, sil, b = null) { return e.alive && !e.hidden && !e.s.flags.stun && !(sil && e.s.flags.silence) && !unbalancedNow(b, e); }
+export function canCast(e, sil, b = null) {
+  return e.alive && !e.hidden && !e.s.flags.stun && !(sil && e.s.flags.silence) && !unbalancedNow(b, e);
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // helpers (exported for bosses.js)
@@ -236,7 +276,14 @@ export function elem(b, src, tgt, el, amount, { ignoreSelect = false, tags = [] 
  * (abilities that "无视无法选择", direct picks, a flying unit's blast credited to a ground leader): it also reaches an
  * airborne 起飞 ally, which a ground enemy's damage otherwise skips (attack/helpers.js liftoffEvades, targeting.js evadesGround).
  */
-export function hurt(b, src, tgt, amount, type = 'phys', { canDodge = false, tags = [], isSkill = true, ignoreSelect = false } = {}) {
+export function hurt(
+  b,
+  src,
+  tgt,
+  amount,
+  type = 'phys',
+  { canDodge = false, tags = [], isSkill = true, ignoreSelect = false } = {},
+) {
   if (!tgt || !tgt.alive || !(amount > 0)) return 0;
   return b.dealDamage(src, tgt, { amount, type, canDodge, isSkill, ignoreSelect, tags: ['enemyAbility', ...tags] });
 }
@@ -246,7 +293,8 @@ export function alliesInTiles(b, r, c, shape = 'plus', n = 1) {
   const out = [];
   for (const a of b.allies()) {
     if (a.hidden) continue;
-    const dr = Math.abs(a.tileR - r), dc = Math.abs(a.tileC - c);
+    const dr = Math.abs(a.tileR - r),
+      dc = Math.abs(a.tileC - c);
     if (shape === 'plus' ? dr + dc <= n : Math.max(dr, dc) <= n) out.push(a);
   }
   return out;
@@ -302,7 +350,9 @@ export function targetAndArea(t, area) {
 }
 
 /** Engine priority (blocker → taunt → latest deployed) on a copy. */
-export function byPriority(e, list) { return sortAllyTargets(e, list.slice()); }
+export function byPriority(e, list) {
+  return sortAllyTargets(e, list.slice());
+}
 
 /**
  * An HP-loss / damage zone. `tick(units)` runs every `iv` s for `life` s on the allies inside: `pick(x, y, r)` chooses
@@ -325,18 +375,25 @@ export function zone(b, { x, y, r, life, iv = 1, kind = 'zone', tick, pick = nul
 export function remainingRoute(e) {
   const R = e.route;
   const here = [e.y, e.x];
-  if (!R || !Array.isArray(R.legs) || !R.legs.length) return { motion: e.motion === 'FLY' ? 'FLY' : 'WALK', start: here, end: here, checkpoints: [] };
+  if (!R || !Array.isArray(R.legs) || !R.legs.length)
+    return { motion: e.motion === 'FLY' ? 'FLY' : 'WALK', start: here, end: here, checkpoints: [] };
   const steps = [];
   let end = null;
   for (let i = Math.max(0, R.legIdx); i < R.legs.length; i++) {
     const L = R.legs[i];
-    if (L.final) { end = [L.r, L.c]; break; }
+    if (L.final) {
+      end = [L.r, L.c];
+      break;
+    }
     if (L.t === 'move') steps.push({ t: 'move', p: [L.r, L.c] });
     else if (L.t === 'wait') steps.push({ t: 'wait', s: i === R.legIdx && R.waitLeft != null ? R.waitLeft : L.time });
     else if (L.t === 'disappear') steps.push({ t: 'disappear' });
     else if (L.t === 'appear') steps.push({ t: 'appear', p: [L.r, L.c] });
   }
-  if (!end) { const last = R.legs[R.legs.length - 1]; end = last && last.r != null ? [last.r, last.c] : [Math.round(e.y), Math.round(e.x)]; }
+  if (!end) {
+    const last = R.legs[R.legs.length - 1];
+    end = last && last.r != null ? [last.r, last.c] : [Math.round(e.y), Math.round(e.x)];
+  }
   const route = { motion: e.motion === 'FLY' ? 'FLY' : 'WALK', start: here, end, checkpoints: [] };
   if (steps.length) route.steps = steps;
   return route;
@@ -372,8 +429,13 @@ export function spawnChildren(b, parent, key, n, opts = {}) {
     const off = cnt > 1 ? (i - (cnt - 1) / 2) * 0.2 : 0;
     const pos = opts.pos ?? [parent.y, parent.x + off];
     const c = b.spawnEnemy(key, {
-      pos, route, mods, tag: opts.tag ?? null, countInTotal: opts.countInTotal,
-      ownerPlayerId: parent.ownerId ?? null, sourcePlayerId: parent.sourcePlayerId ?? null,
+      pos,
+      route,
+      mods,
+      tag: opts.tag ?? null,
+      countInTotal: opts.countInTotal,
+      ownerPlayerId: parent.ownerId ?? null,
+      sourcePlayerId: parent.sourcePlayerId ?? null,
     });
     if (c) out.push(c);
   }
@@ -383,9 +445,14 @@ export function spawnChildren(b, parent, key, n, opts = {}) {
 
 /** Move a unit straight toward (tx, ty) by `dist` tiles. Returns true on arrival. */
 export function stepToward(u, tx, ty, dist) {
-  const dx = tx - u.x, dy = ty - u.y;
+  const dx = tx - u.x,
+    dy = ty - u.y;
   const d = hypot(dx, dy);
-  if (d <= dist + 1e-9) { u.x = tx; u.y = ty; return true; }
+  if (d <= dist + 1e-9) {
+    u.x = tx;
+    u.y = ty;
+    return true;
+  }
   u.x += (dx / d) * dist;
   u.y += (dy / d) * dist;
   return false;
@@ -404,7 +471,10 @@ const HIT_COUNT_KEY = 'ab:hitCount';
 
 /** 频次 on/off: every damage instance removes exactly 1 HP (engine flag; `artsOnly` = 茶器: only arts and true instances remove 1, phys and 元素伤害 remove 0 — DESIGN §35.32, PRTS 青瓷茶器). */
 export function hitCount(b, e, on, artsOnly = false) {
-  if (!on) { b.removeBuff(e, HIT_COUNT_KEY); return; }
+  if (!on) {
+    b.removeBuff(e, HIT_COUNT_KEY);
+    return;
+  }
   b.addBuff(e, { key: HIT_COUNT_KEY, persist: true, flags: artsOnly ? { hitCountArts: true } : { hitCount: true } });
 }
 
@@ -420,7 +490,12 @@ export const isHitCount = (e) => !!e.findBuff(HIT_COUNT_KEY);
  */
 export function setForm(b, e, form, fxKind = 'phase', params = null) {
   e.form = form;
-  b.fx(fxKind, fxKind === 'phase' ? { ...params, x: e.x, y: e.y, id: e.id, kind: form, form } : { ...params, x: e.x, y: e.y, id: e.id, form });
+  b.fx(
+    fxKind,
+    fxKind === 'phase'
+      ? { ...params, x: e.x, y: e.y, id: e.id, kind: form, form }
+      : { ...params, x: e.x, y: e.y, id: e.id, form },
+  );
 }
 
 /** Leader "扣除目标生命" effects: recorded for the match (hook 'lpLoss' + result.lpLoss). */
@@ -445,14 +520,30 @@ function auraBuff(b, u, key, iv, mods, flags = null, visible = false) {
 }
 
 /** Mark an ally/enemy ability as watching every death on the field. */
-function watchDeaths(b, e) { stOf(b).deathWatch.add(e); }
+function watchDeaths(b, e) {
+  stOf(b).deathWatch.add(e);
+}
 
 const tileOf = (u) => [Math.round(u.y), Math.round(u.x)];
 
-const onTerrain = (b, u, terrain) => { const [r, c] = tileOf(u); return b.grid.tile(r, c).terrain === terrain; };
+const onTerrain = (b, u, terrain) => {
+  const [r, c] = tileOf(u);
+  return b.grid.tile(r, c).terrain === terrain;
+};
 
 // used by the other enemy modules (content/enemies.js and content/enemies/*.js)
 export {
-  BOOM_RADIUS, POLLUTION_INTERVAL, STEALTH_RESTORE_BY_KEY, DUCK_STEALTH_RESTORE, TEA_SPLASH_RADIUS, SHELL_SPLASH_RADIUS, stOf, safe, dispatch,
-  num, auraBuff, watchDeaths, onTerrain,
+  BOOM_RADIUS,
+  POLLUTION_INTERVAL,
+  STEALTH_RESTORE_BY_KEY,
+  DUCK_STEALTH_RESTORE,
+  TEA_SPLASH_RADIUS,
+  SHELL_SPLASH_RADIUS,
+  stOf,
+  safe,
+  dispatch,
+  num,
+  auraBuff,
+  watchDeaths,
+  onTerrain,
 };

@@ -40,7 +40,10 @@ const round3 = (v) => Math.round(v * 1000) / 1000;
  * @returns {{ p?: number, vol?: number } | null}
  */
 export function bankMix(sounds, path) {
-  let total = 0, real = 0, vol = 1, found = false;
+  let total = 0,
+    real = 0,
+    vol = 1,
+    found = false;
   for (const s of Array.isArray(sounds) ? sounds : []) {
     const w = Number(s && s.weight);
     const wt = Number.isFinite(w) && w > 0 ? w : 0;
@@ -50,7 +53,8 @@ export function bankMix(sounds, path) {
     real += wt;
     if (!found && p === path) {
       found = true;
-      const lo = Number(s.minVolume), hi = Number(s.maxVolume);
+      const lo = Number(s.minVolume),
+        hi = Number(s.maxVolume);
       if (Number.isFinite(lo) && Number.isFinite(hi) && lo >= 0 && hi >= 0) vol = round3((lo + hi) / 2);
     }
   }
@@ -93,7 +97,10 @@ export function indexAudio(audioData) {
     if (!banks.has(b.name)) banks.set(b.name, []);
     const list = banks.get(b.name);
     for (const p of paths) if (!list.includes(p)) list.push(p);
-    if (list.length && !mixes.has(list)) { const m = bankMix(b.sounds, list[0]); if (m) mixes.set(list, m); }
+    if (list.length && !mixes.has(list)) {
+      const m = bankMix(b.sounds, list[0]);
+      if (m) mixes.set(list, m);
+    }
     if (list.length && !pools.has(list)) pools.set(list, bankPool(b));
   }
   const alias = audioData?.bankAlias && typeof audioData.bankAlias === 'object' ? audioData.bankAlias : {};
@@ -132,7 +139,11 @@ export function indexAudio(audioData) {
     unitBanks.get(unit).set(key, paths);
   };
   for (const [name, paths] of banks) if (paths.length) addUnit(name, paths);
-  for (const name of Object.keys(alias)) if (!banks.has(name)) { const p = bank(name); if (p.length) addUnit(name, p); }
+  for (const name of Object.keys(alias))
+    if (!banks.has(name)) {
+      const p = bank(name);
+      if (p.length) addUnit(name, p);
+    }
   const mixOf = (paths) => (paths && typeof paths === 'object' && mixes.get(paths)) || null;
   const poolOf = (paths) => (paths && typeof paths === 'object' && pools.get(paths)) || null;
   return { bank, bgm, unitBanks, skillBanks, mixOf, poolOf };
@@ -140,7 +151,8 @@ export function indexAudio(audioData) {
 
 /** Sort key for ability sub-keys: plain first, then numeric suffixes ascending. */
 function abilityOrder(a, b) {
-  const na = a.split('.').length; const nb = b.split('.').length;
+  const na = a.split('.').length;
+  const nb = b.split('.').length;
   if (na !== nb) return na - nb;
   return a.localeCompare(b, 'en', { numeric: true });
 }
@@ -159,7 +171,8 @@ function firstMatching(banks, event, abilities, ok = () => true) {
 /** Official operator sound files of a skill mode end in `_d` / `_h` / `_s` (+ digits); the normal attack's in `_n`. */
 const SKILL_MODE_FILE = /_(d|h|s)\d*\.mp3$/i;
 /** A bank of an operator's normal attack: none of its files belongs to a skill mode. */
-export const normalModeBank = (paths) => Array.isArray(paths) && paths.length > 0 && !paths.some((p) => SKILL_MODE_FILE.test(p));
+export const normalModeBank = (paths) =>
+  Array.isArray(paths) && paths.length > 0 && !paths.some((p) => SKILL_MODE_FILE.test(p));
 /**
  * The skill mode of a sound file: 'd' / 'h' / 's' for 技能1 / 2 / 3, null for a normal-mode (`_n`) file. The mode letter
  * is the official naming of a skill's own sounds — it holds for the whole chain of a skill (原声: `p_skill_lzxqlkl_s`
@@ -206,7 +219,7 @@ export function pickModeBanks(banks, events) {
     const letter = skillModeLetter(paths[0]);
     if (!letter || paths.some((p) => skillModeLetter(p) !== letter)) continue;
     const rest = name.slice(ev.length + 1 + ability.length);
-    const numbered = rest ? 1 : 0;                    // 'attack.1.2.1' / 'attack.4' vs the plain 'attack'
+    const numbered = rest ? 1 : 0; // 'attack.1.2.1' / 'attack.4' vs the plain 'attack'
     const rank = `${events.indexOf(ev)}${numbered}`;
     if (!cands.has(letter)) cands.set(letter, []);
     cands.get(letter).push({ rank, rest, paths });
@@ -367,8 +380,13 @@ export function assignSkillModeSfx(banks, skills, modes = null, allLinks = null)
       // beside the Combat `p_imp_spear_n`. Judged per kind, so his S3 swing (no plain swing bank to compare with) stays
       // out, and the client's normal-attack gate is untouched.
       // Every file plain: a mixed bank (a plain first file, a lettered later one) stays skipped, as ASSETS.md says.
-      const ownPlain = !uniform && paths.every((p) => !skillModeLetter(p)) && Number.isInteger(modeIndex) && modeIndex > 0
-        && normalFiles.size > 0 && paths.some((p) => !normalFiles.has(p));
+      const ownPlain =
+        !uniform &&
+        paths.every((p) => !skillModeLetter(p)) &&
+        Number.isInteger(modeIndex) &&
+        modeIndex > 0 &&
+        normalFiles.size > 0 &&
+        paths.some((p) => !normalFiles.has(p));
       if (!uniform && !ownPlain) continue;
       found.push({ rank, rest, paths, letter, modeIndex, bare: rest === '', plain: ownPlain });
     }
@@ -376,8 +394,20 @@ export function assignSkillModeSfx(banks, skills, modes = null, allLinks = null)
   };
   // A lettered bank beats a plain one for the same skill: a plain mode bank only fills a skill no `_d` / `_h` / `_s`
   // bank does (假日威龙陈's START `p_atk_watergun_d_cast` never displaces her ON `p_atk_watergun_d`, PR #848 review).
-  const best = (cands) => cands.slice().sort((a, b) => (a.plain !== b.plain ? (a.plain ? 1 : -1)
-    : a.rank !== b.rank ? (a.rank < b.rank ? -1 : 1) : abilityOrder(a.rest, b.rest)))[0];
+  const best = (cands) =>
+    cands
+      .slice()
+      .sort((a, b) =>
+        a.plain !== b.plain
+          ? a.plain
+            ? 1
+            : -1
+          : a.rank !== b.rank
+            ? a.rank < b.rank
+              ? -1
+              : 1
+            : abilityOrder(a.rest, b.rest),
+      )[0];
   const assignKind = (events) => {
     const bySkill = new Map();
     const phase = new Map();
@@ -391,10 +421,16 @@ export function assignSkillModeSfx(banks, skills, modes = null, allLinks = null)
         }
         continue;
       }
-      const reservedEmpty = Number.isInteger(c.modeIndex) && c.modeIndex >= 0 && c.modeIndex < (modes?.length || 0) && reserved.has(c.modeIndex);
+      const reservedEmpty =
+        Number.isInteger(c.modeIndex) &&
+        c.modeIndex >= 0 &&
+        c.modeIndex < (modes?.length || 0) &&
+        reserved.has(c.modeIndex);
       if (reservedEmpty) continue;
-      const ph = Array.isArray(modes) && Number.isInteger(c.modeIndex) && c.modeIndex >= 0 && c.modeIndex < modes.length
-        ? phaseOfModeName(modes[c.modeIndex]?.name) : null;
+      const ph =
+        Array.isArray(modes) && Number.isInteger(c.modeIndex) && c.modeIndex >= 0 && c.modeIndex < modes.length
+          ? phaseOfModeName(modes[c.modeIndex]?.name)
+          : null;
       if (ph && !ph.end) {
         // a plain bank speaks only for its own linked mode, never as a phase fill (乌尔比安's S3_Respawn_A swing is not
         // her S3 mode's sound, which is the normal `_n` file)
@@ -404,7 +440,9 @@ export function assignSkillModeSfx(banks, skills, modes = null, allLinks = null)
       } else unclaimed.push(c);
     }
     const chosen = new Map();
-    const take = (i, cands) => { if (!chosen.has(i)) chosen.set(i, best(cands).paths); };
+    const take = (i, cands) => {
+      if (!chosen.has(i)) chosen.set(i, best(cands).paths);
+    };
     for (const [i, cands] of bySkill) take(i, cands);
     // [ASSUMED] Exact `S<n>` / `Sk<n>` that nobody links: skill n plays it instead of a differently named link.
     // Reserved modes stay with the skill that links to them (水月 S3 owns the mode named S2).
@@ -433,7 +471,7 @@ export function assignSkillModeSfx(banks, skills, modes = null, allLinks = null)
     }
     const byLetter = new Map();
     for (const c of unclaimed) {
-      if (namedUsed.has(c) || !c.letter) continue;   // a letterless (plain `_n`) bank belongs to a mode, never a fallback slot
+      if (namedUsed.has(c) || !c.letter) continue; // a letterless (plain `_n`) bank belongs to a mode, never a fallback slot
       if (!byLetter.has(c.letter)) byLetter.set(c.letter, []);
       byLetter.get(c.letter).push(c);
     }
@@ -452,7 +490,9 @@ export function assignSkillModeSfx(banks, skills, modes = null, allLinks = null)
     }
     // Same key order as the old slot loop: the plan's skill order, not bank order.
     const out = {};
-    for (const s of list) if (chosen.has(s.index) && !Object.prototype.hasOwnProperty.call(out, String(s.index))) out[String(s.index)] = chosen.get(s.index);
+    for (const s of list)
+      if (chosen.has(s.index) && !Object.prototype.hasOwnProperty.call(out, String(s.index)))
+        out[String(s.index)] = chosen.get(s.index);
     return out;
   };
   return {
@@ -484,7 +524,8 @@ export function pickUnitSfx(banks, opts = {}) {
     for (const k of keys) if (banks.get(k)?.length && ok(banks.get(k))) return banks.get(k);
     return null;
   };
-  const exact = (event) => ['attack', 'combat'].map((ab) => banks.get(`${event}.${ab}`)).find((p) => p?.length && ok(p)) ?? null;
+  const exact = (event) =>
+    ['attack', 'combat'].map((ab) => banks.get(`${event}.${ab}`)).find((p) => p?.length && ok(p)) ?? null;
   const own = (p) => (p?.length && ok(p) ? p : null);
   // operators whose default mode is the unsuffixed ability (a plain attack / combat bank of any event): every numbered
   // variant (attack.1, attack.2 …) is then a skill mode's ability, whatever its file name — 银灰's attack.2 swing
@@ -508,16 +549,27 @@ export function pickUnitSfx(banks, opts = {}) {
   // assignSkillModeSfx already counts every mode 0 bank as the normal attack)
   const mode0 = (event) => {
     if (!opts.operator) return null;
-    const keys = [...banks.keys()].filter((k) => new RegExp(`^${event}\\.(attack|combat)\\.0(\\.\\d+)*$`).test(k)).sort(abilityOrder);
+    const keys = [...banks.keys()]
+      .filter((k) => new RegExp(`^${event}\\.(attack|combat)\\.0(\\.\\d+)*$`).test(k))
+      .sort(abilityOrder);
     for (const k of keys) if (banks.get(k)?.length && ok(banks.get(k))) return banks.get(k);
     return null;
   };
-  const plain = opts.operator ? exact('ON_ABILITY_START') ?? exact('ON_ABILITY_ON') : null;
-  const attack = plain ?? mode0('ON_ABILITY_START') ?? mode0('ON_ABILITY_ON')
-    ?? firstMatching(banks, 'ON_ABILITY_START', ['attack', 'combat'], ok)
-    ?? firstMatching(banks, 'ON_ABILITY_ON', ['attack', 'combat'], ok)
-    ?? own(proj.born) ?? attackLike('ON_ABILITY_START') ?? attackLike('ON_ABILITY_ON');
-  const hit = mode0('ON_ABILITY_HIT') ?? firstMatching(banks, 'ON_ABILITY_HIT', ['attack', 'combat'], ok) ?? own(proj.hit) ?? attackLike('ON_ABILITY_HIT');
+  const plain = opts.operator ? (exact('ON_ABILITY_START') ?? exact('ON_ABILITY_ON')) : null;
+  const attack =
+    plain ??
+    mode0('ON_ABILITY_START') ??
+    mode0('ON_ABILITY_ON') ??
+    firstMatching(banks, 'ON_ABILITY_START', ['attack', 'combat'], ok) ??
+    firstMatching(banks, 'ON_ABILITY_ON', ['attack', 'combat'], ok) ??
+    own(proj.born) ??
+    attackLike('ON_ABILITY_START') ??
+    attackLike('ON_ABILITY_ON');
+  const hit =
+    mode0('ON_ABILITY_HIT') ??
+    firstMatching(banks, 'ON_ABILITY_HIT', ['attack', 'combat'], ok) ??
+    own(proj.hit) ??
+    attackLike('ON_ABILITY_HIT');
   if (attack) out.attack = attack;
   if (hit) out.hit = hit;
   if (banks.get('ON_UNIT_DEAD')?.length) out.die = banks.get('ON_UNIT_DEAD');
@@ -655,21 +707,21 @@ export function nativeVoiceDirs(charword) {
 
 /** Official `placeType` → the manifest's voice slot (public/js/audio.js VOICE_PRIORITY / VOICE_COOLDOWN_MS). */
 export const VOICE_SLOTS = Object.freeze({
-  BATTLE_START: 'start',            // 行动出发: 开战
-  BATTLE_FACE_ENEMY: 'faceEnemy',   // 行动开始: 首次接敌
-  BATTLE_SELECT: 'select',          // 选中干员1/2
-  BATTLE_PLACE: 'place',            // 部署1/2
-  BATTLE_SKILL_1: 'skill1',         // 作战中1-4: the equipped skill's own slot
+  BATTLE_START: 'start', // 行动出发: 开战
+  BATTLE_FACE_ENEMY: 'faceEnemy', // 行动开始: 首次接敌
+  BATTLE_SELECT: 'select', // 选中干员1/2
+  BATTLE_PLACE: 'place', // 部署1/2
+  BATTLE_SKILL_1: 'skill1', // 作战中1-4: the equipped skill's own slot
   BATTLE_SKILL_2: 'skill2',
   BATTLE_SKILL_3: 'skill3',
   BATTLE_SKILL_4: 'skill4',
-  SQUAD: 'squad',                   // 编入队伍
-  SQUAD_FIRST: 'squadFirst',        // 任命队长
-  FOUR_STAR: 'resultFour',          // 完成高难行动
-  THREE_STAR: 'resultThree',        // 3星结束行动 (完美作战)
-  TWO_STAR: 'resultTwo',            // 非3星结束行动
-  LOSE: 'resultLose',               // 行动失败
-  GACHA: 'gacha',                   // 干员报到
+  SQUAD: 'squad', // 编入队伍
+  SQUAD_FIRST: 'squadFirst', // 任命队长
+  FOUR_STAR: 'resultFour', // 完成高难行动
+  THREE_STAR: 'resultThree', // 3星结束行动 (完美作战)
+  TWO_STAR: 'resultTwo', // 非3星结束行动
+  LOSE: 'resultLose', // 行动失败
+  GACHA: 'gacha', // 干员报到
 });
 
 /**
@@ -679,8 +731,20 @@ export const VOICE_SLOTS = Object.freeze({
  * on an operator the player tapped, in every phase since 0.2.2).
  * `buildPlan` plans these by default; `--voice-all` widens it to every slot of VOICE_SLOTS.
  */
-export const VOICE_BATTLE_SLOTS = Object.freeze(['start', 'faceEnemy', 'select', 'place',
-  'skill1', 'skill2', 'skill3', 'skill4', 'resultFour', 'resultThree', 'resultTwo', 'resultLose']);
+export const VOICE_BATTLE_SLOTS = Object.freeze([
+  'start',
+  'faceEnemy',
+  'select',
+  'place',
+  'skill1',
+  'skill2',
+  'skill3',
+  'skill4',
+  'resultFour',
+  'resultThree',
+  'resultTwo',
+  'resultLose',
+]);
 
 /**
  * Slots no battle plays: the lines the official client uses in its own 养成 / 编队 UI (干员报到 gacha, 编入队伍 squad,
@@ -710,8 +774,11 @@ export function indexVoice(charword, lang = 'CN', only = null) {
   const seen = new Map();
   for (const e of Object.values(words)) {
     if (!e || typeof e !== 'object') continue;
-    const charId = e.charId, slot = VOICE_SLOTS[e.placeType], vid = e.voiceId;
-    if (!charId || !slot || (keep && !keep.has(slot)) || typeof vid !== 'string' || !vid.startsWith(`${lang}_`)) continue;
+    const charId = e.charId,
+      slot = VOICE_SLOTS[e.placeType],
+      vid = e.voiceId;
+    if (!charId || !slot || (keep && !keep.has(slot)) || typeof vid !== 'string' || !vid.startsWith(`${lang}_`))
+      continue;
     if (e.wordKey !== charId) continue;
     if (typeof e.voiceAsset !== 'string' || !e.voiceAsset) continue;
     if (!seen.has(charId)) seen.set(charId, new Map());

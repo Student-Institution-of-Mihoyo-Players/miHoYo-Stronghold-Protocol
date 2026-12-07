@@ -36,7 +36,8 @@ function prep({ seed = 41, loadout = null, stageId = 'act2autochess_m04' } = {})
 }
 
 function clean(ps) {
-  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
+  for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)])
+    if (p.kind === 'chess') ps.returnCopies(p);
   ps.board.clear();
   ps.hand.fill(null);
   ps.temp.fill(null);
@@ -57,12 +58,16 @@ function deploy(m, ps, id, dir = 'RIGHT', skip = new Set()) {
   return p;
 }
 
-const meleeTier1 = (m) => chessOfTier(1, (c) => c.position === 'MELEE' && !m.gd.placeableTokens(c.chessId).length).filter((id) => m.pool.has(id) && m.gd.mergeCount(id) === 3);
+const meleeTier1 = (m) =>
+  chessOfTier(1, (c) => c.position === 'MELEE' && !m.gd.placeableTokens(c.chessId).length).filter(
+    (id) => m.pool.has(id) && m.gd.mergeCount(id) === 3,
+  );
 const keyOf = (ps, p) => ps.find(p.uid)?.key ?? null;
 const eliteOf = (ps, id) => ps.allChess().find((p) => p.id === chess(id).goldenId) ?? null;
-const tokens = (ps, id) => [...ps.hand, ...ps.temp, ...ps.board.values()].filter((p) => p && p.kind === 'token' && (!id || p.id === id));
+const tokens = (ps, id) =>
+  [...ps.hand, ...ps.temp, ...ps.board.values()].filter((p) => p && p.kind === 'token' && (!id || p.id === id));
 
-test('buy: one deployed copy + one hand copy → the elite takes the deployed copy\'s tile and facing; deploy count and reward offer as before', () => {
+test("buy: one deployed copy + one hand copy → the elite takes the deployed copy's tile and facing; deploy count and reward offer as before", () => {
   const { m, ps } = prep();
   const [id] = meleeTier1(m);
   const a = deploy(m, ps, id, 'DOWN');
@@ -79,9 +84,16 @@ test('buy: one deployed copy + one hand copy → the elite takes the deployed co
   assert.ok(!ps.hand.some(Boolean) && ps.tempEmpty, 'hand and temp are empty');
   assert.equal(ps.stats.merges, 1);
   const offer = ps.privateView().shop.rewardOffer;
-  assert.ok(offer && offer.slots.length === 3 && offer.tier === Math.min(ps.shop.level + 1, 6), 'the promotion reward is offered as before');
+  assert.ok(
+    offer && offer.slots.length === 3 && offer.tier === Math.min(ps.shop.level + 1, 6),
+    'the promotion reward is offered as before',
+  );
   const view = ps.privateView().board.find((v) => v.uid === elite.uid);
-  assert.deepEqual([view.row, view.col, view.dir, view.golden], [...tile.split(',').map(Number), 'DOWN', true], 'm.private shows it on the tile');
+  assert.deepEqual(
+    [view.row, view.col, view.dir, view.golden],
+    [...tile.split(',').map(Number), 'DOWN', true],
+    'm.private shows it on the tile',
+  );
   checkInvariants(m);
   m.dispose();
 });
@@ -105,7 +117,11 @@ test('buy: two deployed copies → the copy that deploys first (col asc, then ro
     assert.equal(want.key, tileKey(...t1), 'the first in deploy order');
     const elite = ps.board.get(want.key);
     assert.ok(elite && m.gd.isGolden(elite.id), `${order}: the elite on ${want.key}`);
-    assert.equal(elite.dir, want.key === tileKey(...early) ? 'UP' : 'LEFT', `${order}: the facing of the copy that stood there`);
+    assert.equal(
+      elite.dir,
+      want.key === tileKey(...early) ? 'UP' : 'LEFT',
+      `${order}: the facing of the copy that stood there`,
+    );
     assert.ok(!ps.board.has(tileKey(...t2)), `${order}: the other copy's tile is free`);
     assert.equal(ps.deployCount, 1, `${order}: two deployed copies → one deployed elite`);
     checkInvariants(m);
@@ -113,7 +129,7 @@ test('buy: two deployed copies → the copy that deploys first (col asc, then ro
   }
 });
 
-test('a deployed operator transformed into the third copy (突变细胞) → the first deployed COPY\'s tile, never the carrier\'s (destroyed first)', () => {
+test("a deployed operator transformed into the third copy (突变细胞) → the first deployed COPY's tile, never the carrier's (destroyed first)", () => {
   const { m, ps } = prep({ seed: 43 });
   const [id, other] = meleeTier1(m);
   // the carrier deploys first: under the 0.1.1 WA rule its tile won; the official destroy-then-gain frees it instead
@@ -121,13 +137,17 @@ test('a deployed operator transformed into the third copy (突变细胞) → the
   const c1 = deploy(m, ps, id, 'LEFT');
   const c2 = deploy(m, ps, id, 'DOWN');
   const [ct, t1, t2] = [carrier, c1, c2].map((p) => keyOf(ps, p));
-  assert.equal(mergeTile([ct, t1, t2].map((key) => ({ key }))).key, ct, 'the carrier\'s tile is the first in deploy order');
+  assert.equal(
+    mergeTile([ct, t1, t2].map((key) => ({ key }))).key,
+    ct,
+    "the carrier's tile is the first in deploy order",
+  );
   const elite = ps.transformChess(carrier, id);
   assert.ok(elite && elite.id === chess(id).goldenId, 'the gain completed the merge');
   const want = mergeTile([t1, t2].map((key) => ({ key })));
-  assert.equal(keyOf(ps, elite), want.key, 'the elite takes the first deployed copy\'s tile');
-  assert.equal(elite.dir, want.key === t1 ? 'LEFT' : 'DOWN', 'with that copy\'s facing');
-  assert.ok(!ps.board.has(ct), 'the carrier\'s tile is empty');
+  assert.equal(keyOf(ps, elite), want.key, "the elite takes the first deployed copy's tile");
+  assert.equal(elite.dir, want.key === t1 ? 'LEFT' : 'DOWN', "with that copy's facing");
+  assert.ok(!ps.board.has(ct), "the carrier's tile is empty");
   assert.equal(ps.deployCount, 1, 'carrier + two copies deployed → the elite alone');
   assert.equal(ps.stats.merges, 1);
   checkInvariants(m);
@@ -152,13 +172,16 @@ test('only hand copies → the elite goes to the hand (a free board slot does no
     stock(m, ps, KAZEMARU);
     assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), { ok: true });
     const ke = ps.board.get(tile);
-    assert.ok(ke && ke.id === chess(KAZEMARU).goldenId && ke.dir === 'UP', '风丸\'s elite takes its deployed copy\'s tile');
+    assert.ok(
+      ke && ke.id === chess(KAZEMARU).goldenId && ke.dir === 'UP',
+      "风丸's elite takes its deployed copy's tile",
+    );
   }
   checkInvariants(m);
   m.dispose();
 });
 
-test('equipment: the consumed copies\' items return to the hand, the elite on the board starts with empty slots', () => {
+test("equipment: the consumed copies' items return to the hand, the elite on the board starts with empty slots", () => {
   const { m, ps } = prep({ seed: 45 });
   const [id] = meleeTier1(m);
   const a = deploy(m, ps, id);
@@ -189,7 +212,9 @@ test('equipment with a full visible bench: all four returned items remain in the
   const b = deploy(m, ps, id, 'DOWN');
   const ids = ['chess_item_1_01_e_a', 'chess_item_1_02_e_a', 'chess_item_1_05_e_a', 'chess_item_2_04_e_a'];
   const its = ids.map((x) => giveItem(m, ps, x));
-  its.forEach((it, i) => assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: it.uid, targetUid: (i < 2 ? a : b).uid }), { ok: true }));
+  its.forEach((it, i) =>
+    assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: it.uid, targetUid: (i < 2 ? a : b).uid }), { ok: true }),
+  );
   const fill = [2, 3].flatMap((t) => chessOfTier(t)).filter((x) => m.pool.has(x));
   let n = 0;
   while (ps.hand.some((p) => p == null)) give(m, ps, fill[n++]);
@@ -197,13 +222,19 @@ test('equipment with a full visible bench: all four returned items remain in the
   const want = mergeTile([a, b].map((p) => ({ key: keyOf(ps, p) }))).key;
   const warns = [];
   const warn = m.log.warn;
-  m.log.warn = (s) => { warns.push(String(s)); };
+  m.log.warn = (s) => {
+    warns.push(String(s));
+  };
   stock(m, ps, id);
-  assert.equal(m.handle('p_0', { t: 'g.buy', slot: 0 }).error, 'HAND_FULL', 'a full hand refuses the purchase, also a merge-completing one (GitHub #82)');
+  assert.equal(
+    m.handle('p_0', { t: 'g.buy', slot: 0 }).error,
+    'HAND_FULL',
+    'a full hand refuses the purchase, also a merge-completing one (GitHub #82)',
+  );
   assert.ok(ps.acquireChess(id, { source: 'grant' }), 'a gained copy completes the merge');
   m.log.warn = warn;
   const elite = ps.board.get(want);
-  assert.ok(elite && m.gd.isGolden(elite.id), 'the elite took the first deployed copy\'s tile');
+  assert.ok(elite && m.gd.isGolden(elite.id), "the elite took the first deployed copy's tile");
   assert.deepEqual(elite.items, []);
   for (const item of its) assert.equal(ps.find(item.uid).piece, item);
   assert.equal(ps.temp.length, 9);
@@ -212,25 +243,36 @@ test('equipment with a full visible bench: all four returned items remain in the
   m.dispose();
 });
 
-test('summons: the copies\' placed summons and stacks are removed; the elite on the board gets its own full stack (伺夜 狼群)', () => {
+test("summons: the copies' placed summons and stacks are removed; the elite on the board gets its own full stack (伺夜 狼群)", () => {
   const { m, ps } = prep({ seed: 46 });
-  assert.ok(m.pool.has(VIGIL), '伺夜 is in this match\'s pool');
+  assert.ok(m.pool.has(VIGIL), "伺夜 is in this match's pool");
   const a = give(m, ps, VIGIL);
   const at = legalTileFor(m, ps, VIGIL);
-  assert.deepEqual(m.handle('p_0', { t: 'g.move', uid: a.uid, to: { area: 'board', row: at[0], col: at[1] }, dir: 'UP' }), { ok: true });
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.move', uid: a.uid, to: { area: 'board', row: at[0], col: at[1] }, dir: 'UP' }),
+    { ok: true },
+  );
   const stack = ps.hand.find((p) => p && p.kind === 'token' && p.ownerUid === a.uid);
-  assert.ok(stack && stack.id === WOLF, 'the deployed copy\'s 狼群 card');
+  assert.ok(stack && stack.id === WOLF, "the deployed copy's 狼群 card");
   // one wolf placed, the rest of the stack in the hand
   const wt = legalTileFor(m, ps, VIGIL);
-  assert.deepEqual(m.handle('p_0', { t: 'g.move', uid: stack.uid, to: { area: 'board', row: wt[0], col: wt[1] } }), { ok: true });
-  assert.ok(tokens(ps, WOLF).some((t) => ps.find(t.uid).area === 'board'), 'a wolf is placed');
+  assert.deepEqual(m.handle('p_0', { t: 'g.move', uid: stack.uid, to: { area: 'board', row: wt[0], col: wt[1] } }), {
+    ok: true,
+  });
+  assert.ok(
+    tokens(ps, WOLF).some((t) => ps.find(t.uid).area === 'board'),
+    'a wolf is placed',
+  );
   give(m, ps, VIGIL);
   stock(m, ps, VIGIL);
   assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), { ok: true });
   const elite = ps.board.get(tileKey(...at));
-  assert.ok(elite && elite.id === chess(VIGIL).goldenId && elite.dir === 'UP', 'the elite took the copy\'s tile');
+  assert.ok(elite && elite.id === chess(VIGIL).goldenId && elite.dir === 'UP', "the elite took the copy's tile");
   const left = tokens(ps, WOLF);
-  assert.ok(left.every((t) => t.ownerUid === elite.uid), 'no summon of a consumed copy is left (placed or stacked)');
+  assert.ok(
+    left.every((t) => t.ownerUid === elite.uid),
+    'no summon of a consumed copy is left (placed or stacked)',
+  );
   assert.ok(!ps.board.has(tileKey(...wt)), 'the placed wolf left the board');
   const [{ count }] = m.gd.placeableTokens(elite.id, ps.loadoutFor(chess(elite.id)));
   assert.equal(left.length, 1, 'one fresh stack');
@@ -240,10 +282,13 @@ test('summons: the copies\' placed summons and stacks are removed; the elite on 
   m.dispose();
 });
 
-test('loadout: the deployed elite\'s summon card and battle unit follow the player\'s loadout (赫默 S2 default → drone card, S1 → none)', () => {
-  for (const [label, loadout, drone] of [['default S2', null, true], ['S1', checkLoadout({ [SILENCE]: { skill: 0 } }, chess).loadout, false]]) {
+test("loadout: the deployed elite's summon card and battle unit follow the player's loadout (赫默 S2 default → drone card, S1 → none)", () => {
+  for (const [label, loadout, drone] of [
+    ['default S2', null, true],
+    ['S1', checkLoadout({ [SILENCE]: { skill: 0 } }, chess).loadout, false],
+  ]) {
     const { m, ps } = prep({ seed: 47, loadout });
-    assert.ok(m.pool.has(SILENCE), '赫默 is in this match\'s pool');
+    assert.ok(m.pool.has(SILENCE), "赫默 is in this match's pool");
     const a = deploy(m, ps, SILENCE, 'LEFT');
     const tile = keyOf(ps, a);
     give(m, ps, SILENCE);
@@ -257,7 +302,11 @@ test('loadout: the deployed elite\'s summon card and battle unit follow the play
     const u = ps.battleInput({ side: 'L', colOffset: 0 }).units.find((x) => x.uid === elite.uid);
     const lo = ps.loadoutFor(chess(elite.id));
     assert.ok(u, `${label}: the elite fights`);
-    assert.deepEqual([u.skillIndex, u.moduleId, u.dir], [lo.skillIndex, lo.moduleId, 'LEFT'], `${label}: with the loadout's skill / module and the copy's facing`);
+    assert.deepEqual(
+      [u.skillIndex, u.moduleId, u.dir],
+      [lo.skillIndex, lo.moduleId, 'LEFT'],
+      `${label}: with the loadout's skill / module and the copy's facing`,
+    );
     assert.equal(u.skillIndex, drone ? 1 : 0);
     checkInvariants(m);
     m.dispose();
@@ -268,14 +317,20 @@ test('deploy cap: a merge with a deployed copy at the cap is never refused and n
   const { m, ps } = prep({ seed: 48 });
   const ids = meleeTier1(m);
   const id = ids[0];
-  const ranged = [1, 2].flatMap((t) => chessOfTier(t, (c) => c.position !== 'MELEE' && !m.gd.placeableTokens(c.chessId).length)).filter((x) => m.pool.has(x));
+  const ranged = [1, 2]
+    .flatMap((t) => chessOfTier(t, (c) => c.position !== 'MELEE' && !m.gd.placeableTokens(c.chessId).length))
+    .filter((x) => m.pool.has(x));
   const a = deploy(m, ps, id, 'UP');
   const b = deploy(m, ps, id, 'DOWN');
   for (let i = 0; ps.deployCount < ps.deployCap; i++) deploy(m, ps, ranged[i]);
   assert.equal(ps.deployCount, ps.deployCap, 'the board is full');
   const first = mergeTile([keyOf(ps, a), keyOf(ps, b)].map((key) => ({ key })));
   stock(m, ps, id);
-  assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), { ok: true }, 'no BOARD_FULL: the elite replaces a deployed copy');
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.buy', slot: 0 }),
+    { ok: true },
+    'no BOARD_FULL: the elite replaces a deployed copy',
+  );
   assert.ok(m.gd.isGolden(ps.board.get(first.key).id));
   assert.equal(ps.deployCount, ps.deployCap - 1, 'two deployed copies → one elite');
   // one deployed copy at the cap: unchanged
@@ -291,7 +346,7 @@ test('deploy cap: a merge with a deployed copy at the cap is never refused and n
   m.dispose();
 });
 
-test('rewards and effect grants (g.reward, a band\'s ctx.grantChess) complete merges the same way', () => {
+test("rewards and effect grants (g.reward, a band's ctx.grantChess) complete merges the same way", () => {
   const { m, ps } = prep({ seed: 49 });
   const [id, id2] = meleeTier1(m);
   // reward pick
@@ -300,7 +355,7 @@ test('rewards and effect grants (g.reward, a band\'s ctx.grantChess) complete me
   give(m, ps, id);
   ps.pushRewardOffer('effect', { ids: [id] });
   assert.deepEqual(m.handle('p_0', { t: 'g.reward', idx: 0 }), { ok: true });
-  assert.ok(m.gd.isGolden(ps.board.get(tile)?.id), 'g.reward: the elite on the copy\'s tile');
+  assert.ok(m.gd.isGolden(ps.board.get(tile)?.id), "g.reward: the elite on the copy's tile");
   // a band grant (ctx.grantChess → acquireChess)
   const b = deploy(m, ps, id2, 'LEFT');
   const tile2 = keyOf(ps, b);
@@ -308,13 +363,13 @@ test('rewards and effect grants (g.reward, a band\'s ctx.grantChess) complete me
   const ctx = makeCtx(m, ps, { kind: 'band', key: 'band:test' }, 'onRoundStart');
   const got = ctx.grantChess(id2);
   assert.ok(got && got.id === chess(id2).goldenId, 'the grant returned the elite');
-  assert.equal(ps.board.get(tile2)?.uid, got.uid, 'band grant: the elite on the copy\'s tile');
+  assert.equal(ps.board.get(tile2)?.uid, got.uid, "band grant: the elite on the copy's tile");
   assert.equal(ps.board.get(tile2).dir, 'LEFT');
   checkInvariants(m);
   m.dispose();
 });
 
-test('after the prep: a SETTLE grant completing a merge puts the elite on the deployed copy\'s tile; the offer waits for the next prep', () => {
+test("after the prep: a SETTLE grant completing a merge puts the elite on the deployed copy's tile; the offer waits for the next prep", () => {
   const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed: 50, fake: true }).start();
   const m = h.m;
   h.toPrep(1);
@@ -326,13 +381,26 @@ test('after the prep: a SETTLE grant completing a merge puts the elite on the de
   const tile = keyOf(ps, a);
   give(m, ps, id);
   // fill the hand: no room is needed for the elite
-  const fillers = ['chess_item_1_01_e_a', 'chess_item_1_02_e_a', 'chess_item_1_03_e_a', 'chess_item_1_04_e_a', 'chess_item_1_05_e_a', 'chess_item_2_01_e_a', 'chess_item_2_02_e_a', 'chess_item_2_03_e_a', 'chess_item_2_04_e_a'];
+  const fillers = [
+    'chess_item_1_01_e_a',
+    'chess_item_1_02_e_a',
+    'chess_item_1_03_e_a',
+    'chess_item_1_04_e_a',
+    'chess_item_1_05_e_a',
+    'chess_item_2_01_e_a',
+    'chess_item_2_02_e_a',
+    'chess_item_2_03_e_a',
+    'chess_item_2_04_e_a',
+  ];
   for (let i = 0; ps.hand.some((x) => x == null); i++) giveItem(m, ps, fillers[i]);
   h.drive(() => m.phase === PHASE.SETTLE);
   const elite = ps.acquireChess(id, { source: 'test' });
   assert.ok(elite && ps.board.get(tile) === elite, 'SETTLE: the elite took the tile at once');
   assert.equal(elite.dir, 'DOWN');
-  assert.deepEqual(ps.offers.map((o) => o.source), ['merge']);
+  assert.deepEqual(
+    ps.offers.map((o) => o.source),
+    ['merge'],
+  );
   h.toPrep(2);
   assert.equal(ps.board.get(tile)?.uid, elite.uid, 'still there in the next prep');
   assert.ok(ps.privateView().shop.rewardOffer, 'the promotion reward is shown in that prep');
@@ -341,29 +409,41 @@ test('after the prep: a SETTLE grant completing a merge puts the elite on the de
   m.dispose();
 });
 
-test('boss-field prep (R14, act2 m01): the elite takes a copy\'s tile that is legal only on the player\'s boss half', () => {
+test("boss-field prep (R14, act2 m01): the elite takes a copy's tile that is legal only on the player's boss half", () => {
   const STAGE = 'act2autochess_m01';
   const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 2, seed: 21, fake: true }).start();
   h.setStage(STAGE);
   h.toPrep(14);
   const m = h.m;
   assert.equal(m.round, m.gd.bossRound);
-  for (const [pid, field] of [['p_0', 'bossL'], ['p_1', 'bossR']]) {
+  for (const [pid, field] of [
+    ['p_0', 'bossL'],
+    ['p_1', 'bossR'],
+  ]) {
     const ps = h.ps(pid);
     clean(ps);
     assert.equal(m.deployFieldOf(ps), field);
-    const id = chessOfTier(1, (c) => c.position === 'MELEE' && !m.gd.placeableTokens(c.chessId).length).find((x) => m.pool.has(x) && m.pool.left(x) >= 3 && m.gd.mergeCount(x) === 3);
+    const id = chessOfTier(1, (c) => c.position === 'MELEE' && !m.gd.placeableTokens(c.chessId).length).find(
+      (x) => m.pool.has(x) && m.pool.left(x) >= 3 && m.gd.mergeCount(x) === 3,
+    );
     // board (11, 8): a tile_fence_bound tile on the boss half, forbidden on the normal field (DESIGN §19.7)
     const normal = m.deployMapFor(ps, 'normal');
     assert.equal(canPlace(normal, 'melee', 11, 8), false, 'illegal on the normal field');
     const a = give(m, ps, id);
-    assert.deepEqual(m.handle(pid, { t: 'g.move', uid: a.uid, to: { area: 'board', row: 11, col: 8 }, dir: 'UP' }), { ok: true }, `${pid}: placed on the boss half`);
+    assert.deepEqual(
+      m.handle(pid, { t: 'g.move', uid: a.uid, to: { area: 'board', row: 11, col: 8 }, dir: 'UP' }),
+      { ok: true },
+      `${pid}: placed on the boss half`,
+    );
     give(m, ps, id);
     ps.funds = 50;
     stock(m, ps, id);
     assert.deepEqual(m.handle(pid, { t: 'g.buy', slot: 0 }), { ok: true });
     const elite = ps.board.get('11,8');
-    assert.ok(elite && elite.id === chess(id).goldenId && elite.dir === 'UP', `${pid} (${field}): the elite on board (11,8) of its boss half`);
+    assert.ok(
+      elite && elite.id === chess(id).goldenId && elite.dir === 'UP',
+      `${pid} (${field}): the elite on board (11,8) of its boss half`,
+    );
     assert.ok(canPlace(ps.deployMap(), placeClass(ps, chess(elite.id)), 11, 8));
   }
   checkInvariants(m);
@@ -393,7 +473,7 @@ test('bots: a bot prep that completes a merge keeps the invariants (the elite is
   m.dispose();
 });
 
-test('audit.js flags an elite that misses the deployed copy\'s tile (and passes the engine\'s merges)', () => {
+test("audit.js flags an elite that misses the deployed copy's tile (and passes the engine's merges)", () => {
   const { m, ps } = prep({ seed: 52 });
   const [id, id2] = meleeTier1(m);
   // a deliberately wrong merge (the pre-follow-up rule: always the hand) installed before the audit wraps it
@@ -403,7 +483,10 @@ test('audit.js flags an elite that misses the deployed copy\'s tile (and passes 
     const elite = real.call(this, baseId, incoming, opts);
     if (broken && elite) {
       const loc = this.find(elite.uid);
-      if (loc && loc.area === 'board') { this.board.delete(loc.key); this.stow(elite, { allowTemp: true }); }
+      if (loc && loc.area === 'board') {
+        this.board.delete(loc.key);
+        this.stow(elite, { allowTemp: true });
+      }
     }
     return elite;
   };
@@ -412,7 +495,7 @@ test('audit.js flags an elite that misses the deployed copy\'s tile (and passes 
   give(m, ps, id);
   stock(m, ps, id);
   assert.deepEqual(m.handle('p_0', { t: 'g.buy', slot: 0 }), { ok: true });
-  assert.deepEqual(audit.violations, [], 'the engine\'s merge passes');
+  assert.deepEqual(audit.violations, [], "the engine's merge passes");
   broken = true;
   deploy(m, ps, id2);
   give(m, ps, id2);
@@ -423,9 +506,15 @@ test('audit.js flags an elite that misses the deployed copy\'s tile (and passes 
   m.dispose();
 });
 
-test('audit.js passes transformations that complete a merge (突变细胞 ctx.transform: the carrier is destroyed before the gain, its tile no copy\'s), in PREP and SETTLE', () => {
+test("audit.js passes transformations that complete a merge (突变细胞 ctx.transform: the carrier is destroyed before the gain, its tile no copy's), in PREP and SETTLE", () => {
   // carrier / the two copies: 'board' or 'hand'
-  const layouts = [['board', 'hand', 'hand'], ['board', 'board', 'hand'], ['board', 'board', 'board'], ['hand', 'board', 'board'], ['hand', 'hand', 'hand']];
+  const layouts = [
+    ['board', 'hand', 'hand'],
+    ['board', 'board', 'hand'],
+    ['board', 'board', 'board'],
+    ['hand', 'board', 'board'],
+    ['hand', 'hand', 'hand'],
+  ];
   for (const phase of ['PREP', 'SETTLE']) {
     for (const [i, [carrierAt, ...copiesAt]] of layouts.entries()) {
       const label = `${phase} carrier ${carrierAt}, copies ${copiesAt.join('+')}`;

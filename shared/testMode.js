@@ -23,8 +23,22 @@ export const TEST_LOG_CAP = 200;
 export const TEST_PUBLIC_LOG = 12;
 
 export const TEST_COMMANDS = Object.freeze([
-  'funds', 'chess', 'item', 'token', 'lp', 'hp', 'teamLp', 'round', 'phase',
-  'shop', 'timers', 'bond', 'strategy', 'level', 'bounty', 'choice',
+  'funds',
+  'chess',
+  'item',
+  'token',
+  'lp',
+  'hp',
+  'teamLp',
+  'round',
+  'phase',
+  'shop',
+  'timers',
+  'bond',
+  'strategy',
+  'level',
+  'bounty',
+  'choice',
 ]);
 
 /** Phase jumps the match can make by calling a phase method it already has. */
@@ -97,9 +111,15 @@ function scanTestValue(v, depth) {
   return null;
 }
 
-const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+const isPlain = (v) =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-const isId = (v) => typeof v === 'string' && v.length > 0 && v.length <= 64 && !['__proto__', 'prototype', 'constructor'].includes(v) && /^[A-Za-z0-9_\-.:]+$/.test(v);
+const isId = (v) =>
+  typeof v === 'string' &&
+  v.length > 0 &&
+  v.length <= 64 &&
+  !['__proto__', 'prototype', 'constructor'].includes(v) &&
+  /^[A-Za-z0-9_\-.:]+$/.test(v);
 
 /** `args` omitted is {}. A non-plain object or an unknown key is BAD_MSG.
  * @returns {{ error: 'BAD_MSG', args?: undefined } | { args: any, error?: undefined }}
@@ -169,10 +189,12 @@ export function parseTestArgs(cmd, args) {
       const r = exact(args, ['slots']);
       if (r.error) return r;
       const slots = r.args.slots;
-      if (!Array.isArray(slots) || slots.length < 1 || slots.length > TEST_SHOP_SLOTS_MAX) return { error: 'BAD_TARGET' };
+      if (!Array.isArray(slots) || slots.length < 1 || slots.length > TEST_SHOP_SLOTS_MAX)
+        return { error: 'BAD_TARGET' };
       const out = [];
       for (const s of slots) {
-        if (!isPlain(s) || Object.keys(s).length !== 2 || !Object.hasOwn(s, 'kind') || !Object.hasOwn(s, 'id')) return { error: 'BAD_MSG' };
+        if (!isPlain(s) || Object.keys(s).length !== 2 || !Object.hasOwn(s, 'kind') || !Object.hasOwn(s, 'id'))
+          return { error: 'BAD_MSG' };
         if (s.kind !== 'chess' && s.kind !== 'item') return { error: 'BAD_TARGET' };
         if (!isId(s.id)) return { error: 'BAD_TARGET' };
         out.push({ kind: s.kind, id: s.id });
@@ -190,7 +212,9 @@ export function parseTestArgs(cmd, args) {
       if (r.error) return r;
       if (!isId(r.args.id) || !isInt(r.args.layers, 0, TEST_LAYERS_MAX)) return { error: 'BAD_TARGET' };
       if (r.args.count !== undefined && !isInt(r.args.count, 0, 99)) return { error: 'BAD_TARGET' };
-      return { args: { id: r.args.id, layers: r.args.layers, ...(r.args.count === undefined ? {} : { count: r.args.count }) } };
+      return {
+        args: { id: r.args.id, layers: r.args.layers, ...(r.args.count === undefined ? {} : { count: r.args.count }) },
+      };
     }
     case 'strategy': {
       const r = exact(args, ['id', 'resetLp']);

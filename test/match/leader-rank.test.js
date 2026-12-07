@@ -16,8 +16,15 @@ function row(pid, uid, dmg, chess = `op_${uid}`, tier = 4) {
 
 function regulation(extra = {}) {
   const h = makeMatch({
-    humans: 4, difficulty: 'HARD', modeId: 'mode_multi_hard', data: act3,
-    clientCombat: true, fake: true, instant: false, clients: false, ...extra,
+    humans: 4,
+    difficulty: 'HARD',
+    modeId: 'mode_multi_hard',
+    data: act3,
+    clientCombat: true,
+    fake: true,
+    instant: false,
+    clients: false,
+    ...extra,
   }).start();
   h.toPrep(1, { band: 'band_amiya' });
   return h;
@@ -39,7 +46,14 @@ function report(m, f, rows) {
   for (const r of rows) by[r.pid] = (by[r.pid] || 0) + r.dmg;
   const bossDmg = Object.values(by).reduce((s, n) => s + n, 0);
   const res = m.handle(f.authority, {
-    t: 'b.progress', battleId: f.battleId, gt: 8, killed: 0, total: 0, bossDmg, by, ops: rows,
+    t: 'b.progress',
+    battleId: f.battleId,
+    gt: 8,
+    killed: 0,
+    total: 0,
+    bossDmg,
+    by,
+    ops: rows,
   });
   assert.deepEqual(res, { ok: true });
 }
@@ -57,8 +71,14 @@ test('two pair fields: top 3 from the reports, the same player twice, a second r
     const other = b1.players.find((p) => p !== b1.authority);
     const hp = m.bossPool.hp;
     m.handle(other, {
-      t: 'b.progress', battleId: b1.battleId, gt: 1, killed: 0, total: 0,
-      bossDmg: 1e13, by: { [a]: 1e13 }, ops: [row(a, 1, 1e13)],
+      t: 'b.progress',
+      battleId: b1.battleId,
+      gt: 1,
+      killed: 0,
+      total: 0,
+      bossDmg: 1e13,
+      by: { [a]: 1e13 },
+      ops: [row(a, 1, 1e13)],
     });
     assert.equal(m.bossPool.hp, hp, 'a non-authority report credits nothing');
     assert.deepEqual(m.publicView().leaderTop, []);
@@ -66,7 +86,14 @@ test('two pair fields: top 3 from the reports, the same player twice, a second r
     report(m, b1, [row(a, 1, 5000, 'op_a', 5), row(a, 2, 1000, 'op_b', 4), row(b, 3, 800, 'op_c', 3)]);
     report(m, b2, [row(c, 4, 9000, 'op_d', 6), row(d, 5, 100, 'op_e', 2)]);
     const top = m.publicView().leaderTop;
-    assert.deepEqual(top.map((r) => [r.pid, r.uid, r.dmg]), [[c, 4, 9000], [a, 1, 5000], [a, 2, 1000]]);
+    assert.deepEqual(
+      top.map((r) => [r.pid, r.uid, r.dmg]),
+      [
+        [c, 4, 9000],
+        [a, 1, 5000],
+        [a, 2, 1000],
+      ],
+    );
     assert.equal(top.filter((r) => r.pid === a).length, 2, 'one player can hold two of the three rows');
     assert.equal(top[0].chess, 'op_d');
     assert.equal(top[0].tier, 6);
@@ -77,12 +104,20 @@ test('two pair fields: top 3 from the reports, the same player twice, a second r
     const snap = m.publicView().leaderTop;
     m._finalEnding = 'forced';
     m.handle(b1.authority, {
-      t: 'b.progress', battleId: b1.battleId, gt: 9, killed: 0, total: 0,
-      bossDmg: 1e13, by: { [a]: 1e13 }, ops: [row(a, 1, 1e13, 'op_a', 5)],
+      t: 'b.progress',
+      battleId: b1.battleId,
+      gt: 9,
+      killed: 0,
+      total: 0,
+      bossDmg: 1e13,
+      by: { [a]: 1e13 },
+      ops: [row(a, 1, 1e13, 'op_a', 5)],
     });
     assert.equal(m.bossPool.hp, before);
     assert.deepEqual(m.publicView().leaderTop, snap, 'after a forced end a later report changes nothing');
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('the hidden round starts a fresh tally', () => {
@@ -103,8 +138,13 @@ test('the hidden round starts a fresh tally', () => {
     const g = m.fields[0];
     h.sched.advance(4000);
     report(m, g, [row(g.players[0], 7, 250, 'op_h', 4)]);
-    assert.deepEqual(m.publicView().leaderTop.map((r) => r.uid), [7]);
-  } finally { m.dispose(); }
+    assert.deepEqual(
+      m.publicView().leaderTop.map((r) => r.uid),
+      [7],
+    );
+  } finally {
+    m.dispose();
+  }
 });
 
 test('a short clock clamps a huge report, a duplicate uid keeps the max, and a stranger is ignored', () => {
@@ -135,11 +175,20 @@ test('a short clock clamps a huge report, a duplicate uid keeps the max, and a s
     assert.ok(Math.abs(clientA - (f.bossBy[a] || 0)) < 1e-6, 'the units sum to the damage already credited');
     const once = m.publicView().leaderTop;
     assert.deepEqual(m.publicView().leaderTop, once);
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('盟约 ranks too (every version, §37.149): the pool keeps the operator map, m.public its top 3', () => {
-  const h = makeMatch({ humans: 4, difficulty: 'HARD', clientCombat: true, fake: true, instant: false, clients: false }).start();
+  const h = makeMatch({
+    humans: 4,
+    difficulty: 'HARD',
+    clientCombat: true,
+    fake: true,
+    instant: false,
+    clients: false,
+  }).start();
   h.toPrep(1);
   const m = h.m;
   try {
@@ -162,14 +211,24 @@ test('盟约 ranks too (every version, §37.149): the pool keeps the operator ma
     assert.equal(top[0].pid, pid);
     assert.equal(top[0].chess, 'op_1');
     assert.ok(top[0].dmg >= 1 && top[0].dmg <= 500, 'at most what the pool credited');
-    assert.ok(Math.abs(top[0].dmg - (f.bossBy[pid] || 0)) <= 1, 'the row is the damage already credited to that player');
-  } finally { m.dispose(); }
+    assert.ok(
+      Math.abs(top[0].dmg - (f.bossBy[pid] || 0)) <= 1,
+      'the row is the damage already credited to that player',
+    );
+  } finally {
+    m.dispose();
+  }
 });
 
 test('a server-run field folds leaderHits once; a new battle adds only its own hits', () => {
   const h = makeMatch({
-    humans: 4, difficulty: 'HARD', modeId: 'mode_multi_hard', data: act3,
-    clientCombat: false, fake: true, instant: false,
+    humans: 4,
+    difficulty: 'HARD',
+    modeId: 'mode_multi_hard',
+    data: act3,
+    clientCombat: false,
+    fake: true,
+    instant: false,
   }).start();
   h.toPrep(1, { band: 'band_amiya' });
   const m = openBoss(h, false);
@@ -178,7 +237,10 @@ test('a server-run field folds leaderHits once; a new battle adds only its own h
     assert.notEqual(f.mode, 'client');
     const pid = f.players[0];
     let dmg = 100;
-    f.battle.leaderHits = () => [{ pid, uid: 1, chess: 'op_a', tier: 5, dmg }, { pid: 'p_nope', uid: 9, chess: 'op_z', tier: 1, dmg: 9999 }];
+    f.battle.leaderHits = () => [
+      { pid, uid: 1, chess: 'op_a', tier: 5, dmg },
+      { pid: 'p_nope', uid: 9, chess: 'op_z', tier: 1, dmg: 9999 },
+    ];
     const first = m.publicView().leaderTop;
     assert.deepEqual(first, [{ pid, uid: 1, chess: 'op_a', tier: 5, dmg: 100 }]);
     assert.deepEqual(m.publicView().leaderTop, first);
@@ -187,7 +249,9 @@ test('a server-run field folds leaderHits once; a new battle adds only its own h
     f.battle = { leaderHits: () => [{ pid, uid: 1, chess: 'op_a', tier: 5, dmg: 40 }] };
     assert.equal(m.publicView().leaderTop[0].dmg, 190, 'the new battle starts its cursor at zero and adds 40');
     assert.equal(m.publicView().leaderTop[0].dmg, 190);
-  } finally { m.dispose(); }
+  } finally {
+    m.dispose();
+  }
 });
 
 test('top 3 orders by float damage, then seat, then uid', () => {
@@ -201,24 +265,43 @@ test('top 3 orders by float damage, then seat, then uid', () => {
   add('p3', 9, 10);
   const seats = { p1: 0, p2: 1, p3: 5 };
   const top = leaderTopRows(pool, (pid) => (Number.isInteger(seats[pid]) ? seats[pid] : 1e9));
-  assert.deepEqual(top.map((r) => [r.pid, r.uid]), [['p1', 1], ['p1', 2], ['p2', 1]]);
+  assert.deepEqual(
+    top.map((r) => [r.pid, r.uid]),
+    [
+      ['p1', 1],
+      ['p1', 2],
+      ['p2', 1],
+    ],
+  );
   pool.ops.clear();
   add('a', 1, 10.6);
   add('b', 2, 10.4);
   const rounded = leaderTopRows(pool, () => 0);
-  assert.deepEqual(rounded.map((r) => [r.uid, r.dmg]), [[1, 11], [2, 10]]);
+  assert.deepEqual(
+    rounded.map((r) => [r.uid, r.dmg]),
+    [
+      [1, 11],
+      [2, 10],
+    ],
+  );
 });
 
 test('client rows scale into the credited cap; the last uid absorbs the dust; a client field ignores server hits', () => {
   const pool = { ops: new Map() };
   const f = {
-    fieldId: 'b1', mode: 'client', players: ['p0'], bossBy: { p0: 100 },
+    fieldId: 'b1',
+    mode: 'client',
+    players: ['p0'],
+    bossBy: { p0: 100 },
     opsReport: [row('p0', 1, 300, 'op_a', 5), row('p0', 2, 100, 'op_b', 4)],
     battle: { leaderHits: () => [row('p0', 9, 999, 'op_z', 1)] },
   };
   syncFieldLeaderOps(pool, f);
   const rows = [...pool.ops.values()].sort((a, b) => a.uid - b.uid);
-  assert.deepEqual(rows.map((r) => r.uid), [1, 2]);
+  assert.deepEqual(
+    rows.map((r) => r.uid),
+    [1, 2],
+  );
   assert.equal(rows[0].dmg, 75);
   assert.equal(rows[1].dmg, 25);
   assert.equal(rows[0].dmg + rows[1].dmg, 100);
@@ -227,7 +310,10 @@ test('client rows scale into the credited cap; the last uid absorbs the dust; a 
   assert.equal(again, 100);
   const dust = { ops: new Map() };
   const g = {
-    fieldId: 'b1', mode: 'client', players: ['p0'], bossBy: { p0: 1 },
+    fieldId: 'b1',
+    mode: 'client',
+    players: ['p0'],
+    bossBy: { p0: 1 },
     opsReport: [row('p0', 1, 1), row('p0', 2, 1), row('p0', 3, 1)],
   };
   syncFieldLeaderOps(dust, g);
@@ -236,7 +322,16 @@ test('client rows scale into the credited cap; the last uid absorbs the dust; a 
 });
 
 test('b.progress ops is optional and strict', () => {
-  const base = { t: 'b.progress', battleId: 'a.1.1.b1', gt: 3, killed: 0, total: 0, leaks: 0, bossDmg: 10, by: { p_0: 10 } };
+  const base = {
+    t: 'b.progress',
+    battleId: 'a.1.1.b1',
+    gt: 3,
+    killed: 0,
+    total: 0,
+    leaks: 0,
+    bossDmg: 10,
+    by: { p_0: 10 },
+  };
   const good = { uid: 1, pid: 'p_0', chess: 'op_a', tier: 5, dmg: 10 };
   assert.equal(validateC2S({ ...base, ops: [good] }), null);
   assert.equal(validateC2S(base), null, 'a message without ops still validates');
@@ -252,5 +347,6 @@ test('b.progress ops is optional and strict', () => {
     [{ ...good, extra: 1 }],
     many,
     'ops',
-  ]) assert.notEqual(validateC2S({ ...base, ops: bad }), null, JSON.stringify(bad).slice(0, 80));
+  ])
+    assert.notEqual(validateC2S({ ...base, ops: bad }), null, JSON.stringify(bad).slice(0, 80));
 });

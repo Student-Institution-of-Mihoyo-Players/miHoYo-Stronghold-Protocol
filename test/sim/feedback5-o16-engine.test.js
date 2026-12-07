@@ -13,12 +13,36 @@ import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/batt
 
 const ENEMIES = { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e9, speed: 0, mass: 0 }) };
 const CHESS = {
-  test_guard_a: chessRec({ id: 'test_guard_a', profession: 'WARRIOR', stats: { maxHp: 10000, atk: 300, def: 0, res: 0 } }),
-  test_medic_a: chessRec({ id: 'test_medic_a', profession: 'MEDIC', subProf: 'physician', stats: { maxHp: 2000, atk: 100, def: 0, res: 0 }, rangeGrid: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [-1, 0], [-1, 1]] }),
+  test_guard_a: chessRec({
+    id: 'test_guard_a',
+    profession: 'WARRIOR',
+    stats: { maxHp: 10000, atk: 300, def: 0, res: 0 },
+  }),
+  test_medic_a: chessRec({
+    id: 'test_medic_a',
+    profession: 'MEDIC',
+    subProf: 'physician',
+    stats: { maxHp: 2000, atk: 100, def: 0, res: 0 },
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, 0],
+      [1, 1],
+      [-1, 0],
+      [-1, 1],
+    ],
+  }),
 };
 
-test('a 屏障 of several types (shieldType [\'phys\', \'arts\']) absorbs those, not true damage; older shields first as ever', () => {
-  const h = makeBattle({ defs: { enemies: ENEMIES, chess: CHESS }, timeLimit: 600, autoFinish: false, seed: 3, units: [{ uid: 1, chessId: 'test_guard_a', row: 10, col: 5 }] });
+test("a 屏障 of several types (shieldType ['phys', 'arts']) absorbs those, not true damage; older shields first as ever", () => {
+  const h = makeBattle({
+    defs: { enemies: ENEMIES, chess: CHESS },
+    timeLimit: 600,
+    autoFinish: false,
+    seed: 3,
+    units: [{ uid: 1, chessId: 'test_guard_a', row: 10, col: 5 }],
+  });
   h.step();
   const u = h.unit(1);
   h.b.addBuff(u, { key: 'test:pa', shield: 100, shieldType: ['phys', 'arts'], duration: 30 });
@@ -46,21 +70,37 @@ test('profile healThrough: the healer selects and heals the ally it names throug
   const marked = new Set();
   const kits = { test_medic_a: () => ({ trait: { healThrough: (healer, a) => marked.has(a) } }) };
   const h = makeBattle({
-    defs: { enemies: ENEMIES, chess: CHESS }, timeLimit: 600, autoFinish: false, seed: 3, kits, hooks: ['heal'], captureNoisy: true,
-    units: [{ uid: 1, chessId: 'test_medic_a', row: 10, col: 3 }, { uid: 2, chessId: 'test_guard_a', row: 10, col: 4 }, { uid: 3, chessId: 'test_guard_a', row: 11, col: 4 }],
+    defs: { enemies: ENEMIES, chess: CHESS },
+    timeLimit: 600,
+    autoFinish: false,
+    seed: 3,
+    kits,
+    hooks: ['heal'],
+    captureNoisy: true,
+    units: [
+      { uid: 1, chessId: 'test_medic_a', row: 10, col: 3 },
+      { uid: 2, chessId: 'test_guard_a', row: 10, col: 4 },
+      { uid: 3, chessId: 'test_guard_a', row: 11, col: 4 },
+    ],
   });
   h.step();
-  const medic = h.unit(1), a = h.unit(2), b = h.unit(3);
+  const medic = h.unit(1),
+    a = h.unit(2),
+    b = h.unit(3);
   h.b.addBuff(a, { key: 'test:healFree', flags: { noHeal: true }, persist: true });
   h.b.addBuff(b, { key: 'test:healFree', flags: { noHeal: true }, persist: true });
-  a.hp = 1000; b.hp = 1000;
+  a.hp = 1000;
+  b.hp = 1000;
   assert.deepEqual(h.b.injuredAlliesInKeys(medic.rangeKeys, medic), [], '禁疗: no heal target');
   assert.equal(h.b.heal(medic, a, 100), 0, 'no heal');
   marked.add(a);
   assert.deepEqual(h.b.injuredAlliesInKeys(medic.rangeKeys, medic), [a], 'the named ally is a heal target');
   assert.equal(h.b.heal(medic, a, 100), 100, 'and is healed');
   assert.equal(h.b.heal(medic, b, 100), 0, 'the other 禁疗 ally is not');
-  assert.ok(h.runUntil(() => h.hooksOf('heal').some((c) => c.source === medic && c.target === a), 5), 'its attack heals it');
+  assert.ok(
+    h.runUntil(() => h.hooksOf('heal').some((c) => c.source === medic && c.target === a), 5),
+    'its attack heals it',
+  );
   assert.ok(!h.hooksOf('heal').some((c) => c.source === medic && c.target === b), 'never the other');
   // another unit's heal is still stopped; healFree too passes for the named one; a profile noHeal does not
   assert.equal(h.b.heal(b, a, 100), 0, 'another healer: 禁疗 holds');

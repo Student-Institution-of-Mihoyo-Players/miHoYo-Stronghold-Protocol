@@ -49,7 +49,17 @@ const S1 = 'skchr_lmlee_1';
 const S2 = 'skchr_lmlee_2';
 const S3 = 'skchr_lmlee_3';
 /** The 3 × 3 around him (range_table x-4): 和气生财's 周围八格 and S3's range when the data carries no grid. */
-const X4 = Object.freeze([[1, -1], [1, 0], [1, 1], [0, -1], [0, 0], [0, 1], [-1, -1], [-1, 0], [-1, 1]]);
+const X4 = Object.freeze([
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]);
 /** S2 驱凶辟邪's burst radius (PRTS 备注 "标记爆炸半径1"; no blackboard key). */
 export const MARK_RADIUS = 1;
 /** 有备无患's guard on him (cancels the next 晕眩 / 冻结). */
@@ -72,7 +82,8 @@ function burstMark(battle, unit, m, b2, atk = null) {
   m.alive = false;
   const t = m.target;
   battle.removeBuff(t, markKey(unit));
-  const x = t.x, y = t.y;
+  const x = t.x,
+    y = t.y;
   const amount = (atk ?? unit.s.atk) * (num(b2.default_atk_scale) + m.n * num(b2.factor_atk_scale));
   battle.fx('explode', { x, y, r: MARK_RADIUS, id: unit.id, dmgType: 'arts', skill: 'lmlee_2', n: m.n });
   if (!(amount > 0)) return;
@@ -83,10 +94,12 @@ function burstMark(battle, unit, m, b2, atk = null) {
 
 export default {
   char_322_lmlee: (bb, chess) => {
-    const t0 = talentBb(chess, 0);   // 和气生财 (MER-Y stage 2+: its change)
-    const t1 = talentBb(chess, 1);   // 有备无患 (MER-X stage 2+: its change)
-    const hidden = moduleBb(chess);  // MER-Y: atk / max_stack_cnt per trait payment
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t0 = talentBb(chess, 0); // 和气生财 (MER-Y stage 2+: its change)
+    const t1 = talentBb(chess, 1); // 有备无患 (MER-X stage 2+: its change)
+    const hidden = moduleBb(chess); // MER-Y: atk / max_stack_cnt per trait payment
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
     const tauntLv = num(b2.taunt_level, 1);
     const maxN = Math.max(1, Math.floor(num(b2.max_stack_cnt, 20)));
@@ -97,14 +110,22 @@ export default {
           kind: 'instant',
           // "主动开启：标记目标": the target of the attack he is about to make (the basic strategy casts on that attack)
           onStart({ battle, unit }) {
-            const t = acquireTargets(battle, unit, effectiveProfile(unit)).find((e) => e && e.side === 'enemy' && e.alive);
+            const t = acquireTargets(battle, unit, effectiveProfile(unit)).find(
+              (e) => e && e.side === 'enemy' && e.alive,
+            );
             if (!t) return;
             const prev = unit.mem.lmleeMark;
-            if (prev && prev.alive) burstMark(battle, unit, prev, b2);   // ③ cast again before the mark ends
+            if (prev && prev.alive) burstMark(battle, unit, prev, b2); // ③ cast again before the mark ends
             const m = { target: t, n: 0, alive: true, atk: unit.s.atk };
             unit.mem.lmleeMark = m;
             const dur = num(b2.paper_duration, 5);
-            battle.addBuff(t, { key: markKey(unit), duration: dur + 0.1, mods: tauntLv ? { taunt: tauntLv } : null, source: unit, tags: ['skill'] });
+            battle.addBuff(t, {
+              key: markKey(unit),
+              duration: dur + 0.1,
+              mods: tauntLv ? { taunt: tauntLv } : null,
+              source: unit,
+              tags: ['skill'],
+            });
             battle.fx('mark', { x: t.x, y: t.y, id: t.id, src: unit.id, skill: 'lmlee_2' });
             battle.after(dur, () => burstMark(battle, unit, m, b2), { owner: unit });
           },
@@ -114,18 +135,25 @@ export default {
           trigger: { rule: 'SP_FULL' },
           mods: { atkPct: num(b3.atk), defPct: num(b3.def), taunt: num(b3.taunt_level) },
           targeting: { rangeGrid: s3?.rangeGrid ?? X4 },
-      onStart({ battle, unit }) {
-        battle.addBuff(unit, { key: 'lmlee:outsideDodge', tags: ['skill'], injury(c) {
-          if (c.type !== 'phys' && c.type !== 'arts') return;
-          if (c.source && bodyInRange(c.source, unit.rangeKeySet ?? new Set(unit.rangeKeys ?? []))) return;
-          c.dodge(num(b3.prob));
-        } });
-      },
-      onEnd({ battle, unit }) { battle.removeBuff(unit, 'lmlee:outsideDodge'); },
+          onStart({ battle, unit }) {
+            battle.addBuff(unit, {
+              key: 'lmlee:outsideDodge',
+              tags: ['skill'],
+              injury(c) {
+                if (c.type !== 'phys' && c.type !== 'arts') return;
+                if (c.source && bodyInRange(c.source, unit.rangeKeySet ?? new Set(unit.rangeKeys ?? []))) return;
+                c.dodge(num(b3.prob));
+              },
+            });
+          },
+          onEnd({ battle, unit }) {
+            battle.removeBuff(unit, 'lmlee:outsideDodge');
+          },
           attack: {
             // "攻击小力度推开范围内除当前目标外的敌人"
             onHit({ battle, unit, target }) {
-              const p = num(b3['attack@prob_knockback'], 1), force = num(b3['attack@force'], 0);
+              const p = num(b3['attack@prob_knockback'], 1),
+                force = num(b3['attack@force'], 0);
               if (!(p > 0) || (p < 1 && !battle.rng.chance(p))) return;
               for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) {
                 if (e !== target && e.alive) battle.push(e, force, { from: unit });
@@ -135,46 +163,83 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 和气生财: while blocking — the blocked enemy ASPD −, his own +; ×2 with one enemy around
-          const foe = num(t0['lmlee_t_1[enemy].attack_speed']), self = num(t0['lmlee_t_1[self].attack_speed']);
-          const alone = Math.max(1, Math.floor(num(t0.cnt, 1)));
-          if (!foe && !self) return;
-          const selfKey = 'talent:lmlee:self', foeKey = `talent:lmlee:foe:${unit.id}`;
-          battle.on('tick', () => {
-            const blocked = up(unit) ? unit.blocking.filter((e) => e && e.alive) : [];
-            if (!blocked.length) {
-              if (unit.findBuff(selfKey)) battle.removeBuff(unit, selfKey);
-              return;
-            }
-            const around = new Set(absoluteRangeKeys(X4, unit.tileR, unit.tileC, unit.dir, 0));
-            let n = 0;
-            for (const e of battle.enemies) if (e.alive && !e.hidden && bodyInRange(e, around)) n++;
-            const k = n === alone ? 2 : 1;
-            const cur = unit.findBuff(selfKey);
-            if (self && (!cur || cur.mods?.aspd !== self * k)) battle.addBuff(unit, { key: selfKey, mods: { aspd: self * k }, tags: ['talent'] });
-            if (foe) for (const e of blocked) battle.addBuff(e, { key: foeKey, duration: 0.1, mods: { aspd: foe * k }, source: unit, tags: ['talent'] });
-          }, { owner: unit });
-        } },
-        { install(battle, unit) { // 有备无患: pay |extra_cost| for the guard; the guard cancels the next 晕眩 / 冻结
-          const pay = Math.abs(num(t1.extra_cost)), stun = num(t1.stun);
-          if (!(pay > 0)) return;
-          battle.on('merchantPay', (ctx) => {
-            if (ctx.unit !== unit || ctx.cancel || unit.findBuff(GUARD_KEY)) return;
-            const pl = battle.getPlayer(unit.ownerId);
-            if (!pl || pl.dp + 1e-9 < pay) return;   // "费用充足": DP ≥ the talent's cost
-            ctx.cost = pay;
-            battle.addBuff(unit, { key: GUARD_KEY, tags: ['talent'] });
-            battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, kind: 'lmlee' });
-          }, { owner: unit, priority: 10 });
-          battle.on('beforeStatus', (ctx) => {
-            if (ctx.target !== unit || ctx.cancel || (ctx.status !== 'stun' && ctx.status !== 'freeze') || !unit.findBuff(GUARD_KEY)) return;
-            ctx.cancel = true;
-            battle.removeBuff(unit, GUARD_KEY);
-            const src = ctx.source;
-            if (stun > 0 && src && src.side === 'enemy' && src.alive) battle.applyStatus(src, 'stun', { duration: stun, source: unit });
-            battle.fx('counter', { x: unit.x, y: unit.y, id: unit.id });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 和气生财: while blocking — the blocked enemy ASPD −, his own +; ×2 with one enemy around
+            const foe = num(t0['lmlee_t_1[enemy].attack_speed']),
+              self = num(t0['lmlee_t_1[self].attack_speed']);
+            const alone = Math.max(1, Math.floor(num(t0.cnt, 1)));
+            if (!foe && !self) return;
+            const selfKey = 'talent:lmlee:self',
+              foeKey = `talent:lmlee:foe:${unit.id}`;
+            battle.on(
+              'tick',
+              () => {
+                const blocked = up(unit) ? unit.blocking.filter((e) => e && e.alive) : [];
+                if (!blocked.length) {
+                  if (unit.findBuff(selfKey)) battle.removeBuff(unit, selfKey);
+                  return;
+                }
+                const around = new Set(absoluteRangeKeys(X4, unit.tileR, unit.tileC, unit.dir, 0));
+                let n = 0;
+                for (const e of battle.enemies) if (e.alive && !e.hidden && bodyInRange(e, around)) n++;
+                const k = n === alone ? 2 : 1;
+                const cur = unit.findBuff(selfKey);
+                if (self && (!cur || cur.mods?.aspd !== self * k))
+                  battle.addBuff(unit, { key: selfKey, mods: { aspd: self * k }, tags: ['talent'] });
+                if (foe)
+                  for (const e of blocked)
+                    battle.addBuff(e, {
+                      key: foeKey,
+                      duration: 0.1,
+                      mods: { aspd: foe * k },
+                      source: unit,
+                      tags: ['talent'],
+                    });
+              },
+              { owner: unit },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 有备无患: pay |extra_cost| for the guard; the guard cancels the next 晕眩 / 冻结
+            const pay = Math.abs(num(t1.extra_cost)),
+              stun = num(t1.stun);
+            if (!(pay > 0)) return;
+            battle.on(
+              'merchantPay',
+              (ctx) => {
+                if (ctx.unit !== unit || ctx.cancel || unit.findBuff(GUARD_KEY)) return;
+                const pl = battle.getPlayer(unit.ownerId);
+                if (!pl || pl.dp + 1e-9 < pay) return; // "费用充足": DP ≥ the talent's cost
+                ctx.cost = pay;
+                battle.addBuff(unit, { key: GUARD_KEY, tags: ['talent'] });
+                battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, kind: 'lmlee' });
+              },
+              { owner: unit, priority: 10 },
+            );
+            battle.on(
+              'beforeStatus',
+              (ctx) => {
+                if (
+                  ctx.target !== unit ||
+                  ctx.cancel ||
+                  (ctx.status !== 'stun' && ctx.status !== 'freeze') ||
+                  !unit.findBuff(GUARD_KEY)
+                )
+                  return;
+                ctx.cancel = true;
+                battle.removeBuff(unit, GUARD_KEY);
+                const src = ctx.source;
+                if (stun > 0 && src && src.side === 'enemy' && src.alive)
+                  battle.applyStatus(src, 'stun', { duration: stun, source: unit });
+                battle.fx('counter', { x: unit.x, y: unit.y, id: unit.id });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // MER-Y “但思善恶”: every trait payment ATK +atk (≤ max_stack_cnt) — counted when the payment goes through (after
@@ -182,47 +247,77 @@ export default {
         const ma = num(hidden.atk);
         if (ma > 0) {
           const cap = Math.max(1, Math.floor(num(hidden.max_stack_cnt, 5)));
-          battle.on('merchantPay', (ctx) => {
-            if (ctx.unit !== unit || ctx.cancel) return;
-            const pl = battle.getPlayer(unit.ownerId);
-            const c = Number.isFinite(ctx.cost) ? Math.max(0, ctx.cost) : 0;
-            if (!pl || pl.dp < c) return;
-            battle.addBuff(unit, { key: 'trait:lmlee:merY', refresh: 'stack', stacks: 1, maxStacks: cap, mods: { atkPct: ma }, tags: ['trait'] });
-          }, { owner: unit, priority: -10 });
+          battle.on(
+            'merchantPay',
+            (ctx) => {
+              if (ctx.unit !== unit || ctx.cancel) return;
+              const pl = battle.getPlayer(unit.ownerId);
+              const c = Number.isFinite(ctx.cost) ? Math.max(0, ctx.cost) : 0;
+              if (!pl || pl.dp < c) return;
+              battle.addBuff(unit, {
+                key: 'trait:lmlee:merY',
+                refresh: 'stack',
+                stacks: 1,
+                maxStacks: cap,
+                mods: { atkPct: ma },
+                tags: ['trait'],
+              });
+            },
+            { owner: unit, priority: -10 },
+          );
         }
         const sid = unit.skill?.id;
         if (sid === S2) {
-          statBuff(battle, unit, 'skill:lmlee:s2passive', { aspd: num(b2.attack_speed) });  // "被动效果：攻击速度+15"
+          statBuff(battle, unit, 'skill:lmlee:s2passive', { aspd: num(b2.attack_speed) }); // "被动效果：攻击速度+15"
           // the mark: every damage instance of our side on it, its target's knock-out, his leaving the field
-          battle.on('damaged', (ctx) => {
-            const m = unit.mem.lmleeMark;
-            if (!m || !m.alive || ctx.target !== m.target) return;
-            const who = ctx.source ?? ctx.credit;
-            const d = ctx.dmg;
-            if (!who || who.side !== 'ally' || !d || ctx.type === 'element' || isHpLoss(d) || d.tags?.includes(BURST_TAG)) return;
-            m.n = Math.min(maxN, m.n + 1);
-            if (m.n >= maxN) burstMark(battle, unit, m, b2);
-          }, { owner: unit, priority: -20 });
-          battle.on('tick', () => {
-            const m = unit.mem.lmleeMark;
-            if (!m || !m.alive || !up(unit)) return;
-            m.blocked = m.target.blockedBy === unit;   // read when he leaves (his block list is gone by then)
-            m.atk = unit.s.atk;
-          }, { owner: unit });
-          battle.on('death', (ctx) => {
-            const m = unit.mem.lmleeMark;
-            if (!m || !m.alive) return;
-            if (ctx.unit === m.target) {
-              if (ctx.reason === 'killed') burstMark(battle, unit, m, b2);
-              else dropMark(battle, unit, m);
-            } else if (ctx.unit === unit) {
-              // ① knocked out, ② leaving while blocking the marked enemy ⇒ bursts; else it vanishes
-              if (ctx.reason === 'killed' || m.blocked) burstMark(battle, unit, m, b2, m.atk);
-              else dropMark(battle, unit, m);
-            }
-          }, { owner: unit, priority: 5 });
+          battle.on(
+            'damaged',
+            (ctx) => {
+              const m = unit.mem.lmleeMark;
+              if (!m || !m.alive || ctx.target !== m.target) return;
+              const who = ctx.source ?? ctx.credit;
+              const d = ctx.dmg;
+              if (
+                !who ||
+                who.side !== 'ally' ||
+                !d ||
+                ctx.type === 'element' ||
+                isHpLoss(d) ||
+                d.tags?.includes(BURST_TAG)
+              )
+                return;
+              m.n = Math.min(maxN, m.n + 1);
+              if (m.n >= maxN) burstMark(battle, unit, m, b2);
+            },
+            { owner: unit, priority: -20 },
+          );
+          battle.on(
+            'tick',
+            () => {
+              const m = unit.mem.lmleeMark;
+              if (!m || !m.alive || !up(unit)) return;
+              m.blocked = m.target.blockedBy === unit; // read when he leaves (his block list is gone by then)
+              m.atk = unit.s.atk;
+            },
+            { owner: unit },
+          );
+          battle.on(
+            'death',
+            (ctx) => {
+              const m = unit.mem.lmleeMark;
+              if (!m || !m.alive) return;
+              if (ctx.unit === m.target) {
+                if (ctx.reason === 'killed') burstMark(battle, unit, m, b2);
+                else dropMark(battle, unit, m);
+              } else if (ctx.unit === unit) {
+                // ① knocked out, ② leaving while blocking the marked enemy ⇒ bursts; else it vanishes
+                if (ctx.reason === 'killed' || m.blocked) burstMark(battle, unit, m, b2, m.atk);
+                else dropMark(battle, unit, m);
+              }
+            },
+            { owner: unit, priority: 5 },
+          );
         }
-
       },
     };
   },

@@ -7,7 +7,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseStage, buildTileQuads, splitQuadGroups, sortQuadOrder, rowDepthKey, boxDepthKey, ROW_KEY } from '../../public/js/render/tiles.js';
+import {
+  parseStage,
+  buildTileQuads,
+  splitQuadGroups,
+  sortQuadOrder,
+  rowDepthKey,
+  boxDepthKey,
+  ROW_KEY,
+} from '../../public/js/render/tiles.js';
 import { unitDepthKey, groundZ, placeOnGround } from '../../public/js/render/units.js';
 import { windUpPlan, MAX_WIND_SPEEDUP } from '../../public/js/render/spine.js';
 import { presetCamera } from '../../public/js/render/projection.js';
@@ -25,7 +33,10 @@ describe('block quads per row', () => {
       const quads = buildTileQuads(G, null);
       const { ground, rows } = splitQuadGroups(quads);
       assert.equal(ground.length + [...rows.values()].reduce((n, l) => n + l.length, 0), quads.length, id);
-      assert.ok(ground.every((q) => q.kind !== 'block'), `${id}: block quad in ground`);
+      assert.ok(
+        ground.every((q) => q.kind !== 'block'),
+        `${id}: block quad in ground`,
+      );
       for (const [r, list] of rows) {
         assert.ok(list.length > 0 && list.every((q) => q.row === r && q.kind === 'block'), `${id} row ${r}`);
       }
@@ -90,8 +101,17 @@ describe('standing on raised tiles', () => {
   });
 
   test('placeOnGround: raised z goes to the row surface layer, else to the fallback; only reparents on change', () => {
-    const mk = (name) => ({ name, kids: [], addChild(o) { o.parent?.kids.splice(o.parent.kids.indexOf(o), 1); o.parent = this; this.kids.push(o); } });
-    const flat = mk('flat'), surf10 = mk('s10');
+    const mk = (name) => ({
+      name,
+      kids: [],
+      addChild(o) {
+        o.parent?.kids.splice(o.parent.kids.indexOf(o), 1);
+        o.parent = this;
+        this.kids.push(o);
+      },
+    });
+    const flat = mk('flat'),
+      surf10 = mk('s10');
     const ctx = { surfaceLayer: (row) => (row === 10 ? surf10 : null) };
     const obj = { parent: null };
     placeOnGround(ctx, obj, flat, 10.2, 0.3);
@@ -117,17 +137,20 @@ describe('standing on raised tiles', () => {
 
 describe('attack wind-up', () => {
   test('the strike frame lands exactly on the event whenever the wind-up can start from the clip start', () => {
-    for (const loop of [0.6, 1, 1.7]) for (const hit of [0.1, 0.35, 0.5]) for (const iv of [0.4, 1, 2.5]) {
-      for (const lead of [0.01, 0.05, 0.1, 0.2, 0.4]) {
-        const h = hit * loop;
-        const { ts, tsWind, start } = windUpPlan(loop, h, iv, lead);
-        assert.ok(Number.isFinite(ts) && Number.isFinite(tsWind) && Number.isFinite(start));
-        assert.ok(ts >= 0.35 && ts <= 4, `ts ${ts}`);
-        assert.ok(tsWind >= ts - 1e-12 && tsWind <= ts * MAX_WIND_SPEEDUP + 1e-12, `tsWind ${tsWind}`);
-        assert.ok(start >= 0 && start <= h + 1e-12, `start ${start}`);
-        if (lead * ts <= h) assert.ok(near(start + lead * tsWind, h, 1e-9), `strike at event: ${start}+${lead}*${tsWind} vs ${h}`);
-      }
-    }
+    for (const loop of [0.6, 1, 1.7])
+      for (const hit of [0.1, 0.35, 0.5])
+        for (const iv of [0.4, 1, 2.5]) {
+          for (const lead of [0.01, 0.05, 0.1, 0.2, 0.4]) {
+            const h = hit * loop;
+            const { ts, tsWind, start } = windUpPlan(loop, h, iv, lead);
+            assert.ok(Number.isFinite(ts) && Number.isFinite(tsWind) && Number.isFinite(start));
+            assert.ok(ts >= 0.35 && ts <= 4, `ts ${ts}`);
+            assert.ok(tsWind >= ts - 1e-12 && tsWind <= ts * MAX_WIND_SPEEDUP + 1e-12, `tsWind ${tsWind}`);
+            assert.ok(start >= 0 && start <= h + 1e-12, `start ${start}`);
+            if (lead * ts <= h)
+              assert.ok(near(start + lead * tsWind, h, 1e-9), `strike at event: ${start}+${lead}*${tsWind} vs ${h}`);
+          }
+        }
   });
 
   test('a comfortable lead plays the whole wind-up at normal speed', () => {
@@ -147,8 +170,20 @@ describe('interp: hp clamp and look-ahead', () => {
   const snap = (t, units) => ({ fieldId: 'n:1', t, units });
   test('snapshot hp = maxHp + 1 (sim rounding) is clamped; negative hp → 0', () => {
     const b = new SnapshotBuffer();
-    b.push(snap(0, [[1, 0, 10, 101, 100, 0, 10, 0, 0], [2, 1, 10, -3, 100, 0, 10, 0, 0]]), 0);
-    b.push(snap(0.1, [[1, 0, 10, 101, 100, 0, 10, 0, 0], [2, 1, 10, -3, 100, 0, 10, 0, 0]]), 0.05);
+    b.push(
+      snap(0, [
+        [1, 0, 10, 101, 100, 0, 10, 0, 0],
+        [2, 1, 10, -3, 100, 0, 10, 0, 0],
+      ]),
+      0,
+    );
+    b.push(
+      snap(0.1, [
+        [1, 0, 10, 101, 100, 0, 10, 0, 0],
+        [2, 1, 10, -3, 100, 0, 10, 0, 0],
+      ]),
+      0.05,
+    );
     for (const t of [0, 0.05, 0.1, 0.2]) {
       const out = b.sample(t);
       assert.equal(out.get(1).hp, 100);
@@ -166,8 +201,15 @@ describe('interp: hp clamp and look-ahead', () => {
     b.forEachUpcoming(0.5, 1.5, (ev, t) => seen.push([ev[1], t]));
     assert.deepEqual(seen, [[2, 1.0]]);
     assert.equal(b.events.length, 3);
-    assert.deepEqual(b.takeEvents(1.0).map((e) => e[1]), [1, 2]);
+    assert.deepEqual(
+      b.takeEvents(1.0).map((e) => e[1]),
+      [1, 2],
+    );
     assert.equal(b.events.length, 1);
-    assert.doesNotThrow(() => b.forEachUpcoming(NaN, NaN, () => { throw new Error('called'); }));
+    assert.doesNotThrow(() =>
+      b.forEachUpcoming(NaN, NaN, () => {
+        throw new Error('called');
+      }),
+    );
   });
 });

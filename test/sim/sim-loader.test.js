@@ -113,7 +113,11 @@ test('a missing file still goes through the retry of the fetch path', async () =
   const sim = await loadBrowserSim({ base, fetchFn, reuse: (n) => have[n] ?? null, reuseOwner: () => null });
   assert.equal(wavesCalls, 2, 'the second attempt fetched it again');
   assert.deepEqual(sim.raw.waves, read('waves'), 'and the retry produced the data');
-  assert.deepEqual(asked.filter((n) => n !== 'waves'), [], 'nothing the page held was requested');
+  assert.deepEqual(
+    asked.filter((n) => n !== 'waves'),
+    [],
+    'nothing the page held was requested',
+  );
 });
 
 test('an explicit content set uses its own files and never the reuse hook', async () => {
@@ -122,8 +126,17 @@ test('an explicit content set uses its own files and never the reuse hook', asyn
   const set = {};
   for (const n of SIM_DATA_FILES) set[n] = { marker: n };
   const { fetched, fetchFn } = recorder();
-  const sim = await loadBrowserSim({ base, fetchFn, data: set, cs: 'cs_plugin1',
-    reuse: (n) => { reuseCalls++; return have[n] ?? null; }, reuseOwner: () => 'cs_plugin1' });
+  const sim = await loadBrowserSim({
+    base,
+    fetchFn,
+    data: set,
+    cs: 'cs_plugin1',
+    reuse: (n) => {
+      reuseCalls++;
+      return have[n] ?? null;
+    },
+    reuseOwner: () => 'cs_plugin1',
+  });
   assert.equal(reuseCalls, 0, 'the content set owns its records; the page store was not consulted');
   assert.deepEqual(fetched, [], 'and nothing was fetched');
   assert.notEqual(sim.raw.chess, set.chess, 'the set’s files are copied, not adopted');
@@ -133,7 +146,13 @@ test('an explicit content set uses its own files and never the reuse hook', asyn
 test('a reuse hook without an ownership check is ignored', async () => {
   const have = pageFiles();
   const { fetched, fetchFn } = recorder();
-  const sim = await loadBrowserSim({ base, fetchFn, reuse: () => { throw new Error('unowned reuse'); } });
+  const sim = await loadBrowserSim({
+    base,
+    fetchFn,
+    reuse: () => {
+      throw new Error('unowned reuse');
+    },
+  });
   assert.deepEqual([...fetched].sort(), [...SIM_DATA_FILES].sort());
   assert.notEqual(sim.raw.chess, have.chess);
 });

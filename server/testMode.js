@@ -30,8 +30,7 @@ export const TEST_MODE_PUBLIC_HINT =
   '测试模式 1 未开启：监听地址是公网，或这台机器有公网地址。仅本机请用 --host 127.0.0.1；局域网请用 --host <局域网IP>；要在公网监听上开启请用 --test-mode force（或 SP_TEST_MODE=force）。'; // i18n-ignore: operator console text (launcher and server log), not UI
 
 /** Printed when SP_TEST_MODE is a word this process does not know. Test rooms stay off. */
-export const TEST_MODE_UNKNOWN_HINT =
-  '未识别的 SP_TEST_MODE，测试房间保持关闭。可用的值：off、1、force。'; // i18n-ignore: operator console text (launcher and server log), not UI
+export const TEST_MODE_UNKNOWN_HINT = '未识别的 SP_TEST_MODE，测试房间保持关闭。可用的值：off、1、force。'; // i18n-ignore: operator console text (launcher and server log), not UI
 
 /** Printed when force opens test rooms on a public or wildcard listener. Same hint style as TEST_MODE_PUBLIC_HINT. */
 export const TEST_MODE_FORCE_HINT =
@@ -39,7 +38,9 @@ export const TEST_MODE_FORCE_HINT =
 
 /** @param {unknown} raw @returns {'off'|'local'|'force'} */
 export function parseTestModeEnv(raw) {
-  const s = String(raw ?? '').trim().toLowerCase();
+  const s = String(raw ?? '')
+    .trim()
+    .toLowerCase();
   if (s === 'force') return 'force';
   if (LOCAL.has(s)) return 'local';
   return 'off';
@@ -65,7 +66,11 @@ export function unrecognizedTestMode(raw) {
 export function interfacesArePrivate(interfaces) {
   let snapshot = interfaces;
   if (snapshot === undefined) {
-    try { snapshot = os.networkInterfaces(); } catch { return false; }
+    try {
+      snapshot = os.networkInterfaces();
+    } catch {
+      return false;
+    }
   }
   if (snapshot == null || typeof snapshot !== 'object') return false;
   try {

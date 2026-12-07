@@ -26,14 +26,20 @@ import { isLocalIp, normalizeIp } from '../net.js';
 
 /** The studio's mode from the environment: 'lan' (default), 'local' (loopback only) or 'off'. */
 export function studioMode(env = process.env) {
-  const v = String(env.SP_STUDIO ?? '').trim().toLowerCase();
+  const v = String(env.SP_STUDIO ?? '')
+    .trim()
+    .toLowerCase();
   if (['0', 'off', 'false', 'no'].includes(v)) return 'off';
   if (['local', 'loopback'].includes(v)) return 'local';
   return 'lan';
 }
 
 /** Extra Host names the owner allows (SP_STUDIO_HOSTS, comma separated, lower case). */
-export const extraHosts = (env = process.env) => String(env.SP_STUDIO_HOSTS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export const extraHosts = (env = process.env) =>
+  String(env.SP_STUDIO_HOSTS ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
 
 /** Is `ip` (normalized) a loopback address? */
 export function isLoopback(ip) {
@@ -46,9 +52,14 @@ export function isLoopback(ip) {
  * @param {unknown} host
  */
 export function hostName(host) {
-  const h = String(host ?? '').trim().toLowerCase();
+  const h = String(host ?? '')
+    .trim()
+    .toLowerCase();
   if (!h || h.length > 255) return null;
-  if (h.startsWith('[')) { const end = h.indexOf(']'); return end > 0 ? h.slice(1, end) : null; }
+  if (h.startsWith('[')) {
+    const end = h.indexOf(']');
+    return end > 0 ? h.slice(1, end) : null;
+  }
   const colon = h.lastIndexOf(':');
   const name = colon > 0 && /^\d+$/.test(h.slice(colon + 1)) ? h.slice(0, colon) : h;
   return /^[a-z0-9._-]+$/.test(name) ? name : null;
@@ -69,8 +80,16 @@ export function isLocalHost(host, extra = []) {
 }
 
 /** The headers a proxy names a client address in (see the header, rule 1). */
-export const FORWARD_HEADERS = Object.freeze(['x-forwarded-for', 'x-real-ip', 'cf-connecting-ip', 'true-client-ip', 'x-client-ip',
-  'x-cluster-client-ip', 'fastly-client-ip', 'forwarded']);
+export const FORWARD_HEADERS = Object.freeze([
+  'x-forwarded-for',
+  'x-real-ip',
+  'cf-connecting-ip',
+  'true-client-ip',
+  'x-client-ip',
+  'x-cluster-client-ip',
+  'fastly-client-ip',
+  'forwarded',
+]);
 
 /**
  * Every client address the forwarding headers of a request name, normalized ('' for one that cannot be read: an unknown
@@ -110,9 +129,11 @@ export function studioAllowed(req, { mode = studioMode(), hosts = extraHosts() }
   const peer = normalizeIp(req?.socket?.remoteAddress);
   if (!peer || !allowed(peer)) return { ok: false, why: `${peer || '?'} is not ${where}` };
   for (const ip of forwardedAddresses(req?.headers)) {
-    if (!ip || !allowed(ip)) return { ok: false, why: `a forwarding header names ${ip || 'an address that cannot be read'}, not ${where}` };
+    if (!ip || !allowed(ip))
+      return { ok: false, why: `a forwarding header names ${ip || 'an address that cannot be read'}, not ${where}` };
   }
-  if (!isLocalHost(req?.headers?.host, hosts)) return { ok: false, why: `Host ${String(req?.headers?.host ?? '').slice(0, 80)} is not a local name` };
+  if (!isLocalHost(req?.headers?.host, hosts))
+    return { ok: false, why: `Host ${String(req?.headers?.host ?? '').slice(0, 80)} is not a local name` };
   return { ok: true };
 }
 
@@ -128,5 +149,9 @@ export function isStudioChange(req) {
   if (site !== undefined && site !== 'same-origin' && site !== 'none') return false;
   const origin = h.origin;
   if (origin === undefined) return true;
-  try { return new URL(String(origin)).host.toLowerCase() === String(h.host || '').toLowerCase(); } catch { return false; }
+  try {
+    return new URL(String(origin)).host.toLowerCase() === String(h.host || '').toLowerCase();
+  } catch {
+    return false;
+  }
 }

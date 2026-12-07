@@ -10,7 +10,9 @@ import { createStore } from '../../public/js/store.js';
 import { installCardSync, SYNC_DEBOUNCE_MS, RETRY_MS } from '../../public/js/ui/loadoutSync.js';
 import { CARD_KEY, CARD_SYNC_KEY } from '../../public/js/ui/seatArt.js';
 
-const ticks = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+const ticks = async () => {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+};
 const CHESS = [
   { chessId: 'chess_a', charId: 'char_1_a', rarity: 6, name: 'A' },
   { chessId: 'chess_b', charId: 'char_2_b', rarity: 5, name: 'B' },
@@ -20,21 +22,41 @@ const CHESS = [
 const BACKUPS = { diy: { ownedPool: ['char_9_pool'], operators: { char_9_pool: { name: 'P', rarity: 6 } } } };
 
 function harness({ card = '', chess = CHESS, backups = BACKUPS } = {}) {
-  const listeners = new Map(), pending = new Map();
-  let time = 0, timerId = 0;
+  const listeners = new Map(),
+    pending = new Map();
+  let time = 0,
+    timerId = 0;
   const timers = {
-    setTimeout(fn, ms) { const id = ++timerId; pending.set(id, { fn, at: time + ms }); return id; },
-    clearTimeout(id) { pending.delete(id); },
+    setTimeout(fn, ms) {
+      const id = ++timerId;
+      pending.set(id, { fn, at: time + ms });
+      return id;
+    },
+    clearTimeout(id) {
+      pending.delete(id);
+    },
     async advance(ms) {
       time += ms;
-      for (const [id, task] of [...pending]) if (task.at <= time) { pending.delete(id); task.fn(); await ticks(); }
+      for (const [id, task] of [...pending])
+        if (task.at <= time) {
+          pending.delete(id);
+          task.fn();
+          await ticks();
+        }
       await ticks();
     },
   };
   const net = {
-    status: 'online', sent: [], failures: [],
-    on(name, fn) { listeners.set(name, fn); return () => listeners.delete(name); },
-    emit(name, msg = {}) { listeners.get(name)?.(msg); },
+    status: 'online',
+    sent: [],
+    failures: [],
+    on(name, fn) {
+      listeners.set(name, fn);
+      return () => listeners.delete(name);
+    },
+    emit(name, msg = {}) {
+      listeners.get(name)?.(msg);
+    },
     async request(t, fields) {
       net.sent.push({ t, ...fields });
       const code = net.failures.shift();
@@ -47,11 +69,28 @@ function harness({ card = '', chess = CHESS, backups = BACKUPS } = {}) {
   const content = createStore({ cs: null, status: 'idle' });
   const target = createStore({ [CARD_KEY]: card, [CARD_SYNC_KEY]: 'idle' });
   const sync = installCardSync({
-    net, timers, target, content,
-    getChessReady: async () => list, listChess: () => list,
-    getBackupsReady: async () => bk, listBackups: () => bk,
+    net,
+    timers,
+    target,
+    content,
+    getChessReady: async () => list,
+    listChess: () => list,
+    getBackupsReady: async () => bk,
+    listBackups: () => bk,
   });
-  return { net, timers, target, content, setList: (l) => { list = l; }, setBackups: (b) => { bk = b; }, ...sync };
+  return {
+    net,
+    timers,
+    target,
+    content,
+    setList: (l) => {
+      list = l;
+    },
+    setBackups: (b) => {
+      bk = b;
+    },
+    ...sync,
+  };
 }
 
 test('card sync: a pick goes out after the debounce; a welcome sends it again', async (t) => {
@@ -85,7 +124,9 @@ test('card sync: BAD_MSG is final — no retry loop, the state says error', asyn
   h.net.failures.push('BAD_MSG');
   const warn = console.warn;
   console.warn = () => {};
-  t.after(() => { console.warn = warn; });
+  t.after(() => {
+    console.warn = warn;
+  });
   h.target.set({ [CARD_KEY]: 'char_1_a' });
   await h.timers.advance(SYNC_DEBOUNCE_MS);
   await h.timers.advance(RETRY_MS * 3);
@@ -93,11 +134,11 @@ test('card sync: BAD_MSG is final — no retry loop, the state says error', asyn
   assert.equal(h.target.get()[CARD_SYNC_KEY], 'error');
 });
 
-test('card sync: a pick the shown data does not list goes out as 默认 (\'\'), and as itself once a content set lists it', async (t) => {
+test("card sync: a pick the shown data does not list goes out as 默认 (''), and as itself once a content set lists it", async (t) => {
   const h = harness({ card: 'char_x_plugin' });
   t.after(h.dispose);
   await h.flush();
-  assert.deepEqual(h.net.sent, [{ t: 'room.card', charId: '' }], 'unknown here: one\'s own card draws the default too');
+  assert.deepEqual(h.net.sent, [{ t: 'room.card', charId: '' }], "unknown here: one's own card draws the default too");
   assert.equal(h.target.get()[CARD_KEY], 'char_x_plugin', 'the pref keeps the pick');
   // the room's content set arrives with the operator: sent again
   h.setList([...CHESS, { chessId: 'chess_x', charId: 'char_x_plugin', rarity: 6, name: 'X' }]);
@@ -127,7 +168,7 @@ test('card sync: offline it waits for the next welcome (no request)', async (t) 
   assert.deepEqual(h.net.sent, [{ t: 'room.card', charId: 'char_1_a' }]);
 });
 
-test('card sync: a content change (a version switch, a room\'s set) with the same payload sends nothing — the session keeps the card (DESIGN §35.23)', async (t) => {
+test("card sync: a content change (a version switch, a room's set) with the same payload sends nothing — the session keeps the card (DESIGN §35.23)", async (t) => {
   const h = harness({ card: 'char_1_a' });
   t.after(h.dispose);
   await h.flush();
@@ -151,7 +192,11 @@ test('card sync: a 自选编队 pick with no chess record goes out as itself, no
   const h = harness({ card: 'char_9_pool' });
   t.after(h.dispose);
   await h.flush();
-  assert.deepEqual(h.net.sent, [{ t: 'room.card', charId: 'char_9_pool' }], 'the teammates and the draft see the pool operator');
+  assert.deepEqual(
+    h.net.sent,
+    [{ t: 'room.card', charId: 'char_9_pool' }],
+    'the teammates and the draft see the pool operator',
+  );
   assert.equal(h.target.get()[CARD_SYNC_KEY], 'synced');
   assert.equal(h.target.get()[CARD_KEY], 'char_9_pool', 'the pref keeps it');
 });
@@ -182,5 +227,9 @@ test('card sync: a pool pick waits for backups.json; a chess pick needs no backu
   const chess = harness({ card: 'char_1_a', backups: null });
   t.after(chess.dispose);
   await chess.flush();
-  assert.deepEqual(chess.net.sent, [{ t: 'room.card', charId: 'char_1_a' }], 'no backups.json download for a chess pick');
+  assert.deepEqual(
+    chess.net.sent,
+    [{ t: 'room.card', charId: 'char_1_a' }],
+    'no backups.json download for a chess pick',
+  );
 });

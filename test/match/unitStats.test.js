@@ -25,7 +25,9 @@ function setup(seed = 21, opts = {}) {
   ps.board.clear();
   ps.hand.fill(null);
   ps.recompute();
-  const id = chessOfTier(1, (c) => c.position === 'MELEE' && !m.gd.placeableTokens(c.chessId).length).find((x) => m.pool.has(x));
+  const id = chessOfTier(1, (c) => c.position === 'MELEE' && !m.gd.placeableTokens(c.chessId).length).find((x) =>
+    m.pool.has(x),
+  );
   const carrier = give(m, ps, id, 'board', legalTileFor(m, ps, id));
   const item = giveItem(m, ps, BLADE);
   assert.deepEqual(m.handle('p_0', { t: 'g.equip', itemUid: item.uid, targetUid: carrier.uid }), { ok: true });
@@ -50,11 +52,36 @@ test('protocol: g.unitStats { seq? } and g.bandFocus { bandId? } validate; m.uni
 });
 
 test('unitStatsEntry: effective stats next to the base, rounded for display; the interval from bat / aspd when absent', () => {
-  const u = { id: 3, uid: 44, defId: 'chess_x', hp: 812.6, alive: true, base: { maxHp: 1000, atk: 300, def: 100, res: 10, aspd: 100, bat: 1.2, blockCnt: 2, moveSpeed: 0 } };
-  const e = unitStatsEntry(u, { maxHp: 1250.4, atk: 420.49, def: 90, res: 12.34, interval: 1.0833333, blockCnt: 3, moveSpeed: 0 });
+  const u = {
+    id: 3,
+    uid: 44,
+    defId: 'chess_x',
+    hp: 812.6,
+    alive: true,
+    base: { maxHp: 1000, atk: 300, def: 100, res: 10, aspd: 100, bat: 1.2, blockCnt: 2, moveSpeed: 0 },
+  };
+  const e = unitStatsEntry(u, {
+    maxHp: 1250.4,
+    atk: 420.49,
+    def: 90,
+    res: 12.34,
+    interval: 1.0833333,
+    blockCnt: 3,
+    moveSpeed: 0,
+  });
   assert.deepEqual(e, {
-    id: 3, uid: 44, defId: 'chess_x', hp: 813, alive: true,
-    maxHp: 1250, atk: 420, def: 90, res: 12.3, interval: 1.08, blockCnt: 3, moveSpeed: 0,
+    id: 3,
+    uid: 44,
+    defId: 'chess_x',
+    hp: 813,
+    alive: true,
+    maxHp: 1250,
+    atk: 420,
+    def: 90,
+    res: 12.3,
+    interval: 1.08,
+    blockCnt: 3,
+    moveSpeed: 0,
     base: { maxHp: 1000, atk: 300, def: 100, res: 10, interval: 1.2, blockCnt: 2, moveSpeed: 0 },
     silenced: false,
   });
@@ -65,7 +92,7 @@ test('unitStatsEntry: effective stats next to the base, rounded for display; the
   assert.equal(unitStatsEntry({ base: { bat: 0 } }).interval, null, 'no attack');
 });
 
-test('g.unitStats: the board\'s start-of-battle stats (equipment in: ATK ×1.4, a slower attack), the same numbers the battle starts with; seq echoed', () => {
+test("g.unitStats: the board's start-of-battle stats (equipment in: ATK ×1.4, a slower attack), the same numbers the battle starts with; seq echoed", () => {
   const { h, m, ps, carrier } = setup();
   assert.deepEqual(m.handle('p_0', { t: 'g.unitStats', seq: 7 }), { ok: true });
   const msg = h.lastTo('p_0', 'm.unitStats');
@@ -73,7 +100,11 @@ test('g.unitStats: the board\'s start-of-battle stats (equipment in: ATK ×1.4, 
   assert.equal(msg.seq, 7);
   assert.equal(msg.round, 1);
   const boardUids = [...ps.board.values()].map((p) => p.uid).sort((a, b) => a - b);
-  assert.deepEqual(msg.units.map((u) => u.uid).sort((a, b) => a - b), boardUids, 'every board unit, by uid');
+  assert.deepEqual(
+    msg.units.map((u) => u.uid).sort((a, b) => a - b),
+    boardUids,
+    'every board unit, by uid',
+  );
   const u = msg.units.find((x) => x.uid === carrier.uid);
   assert.ok(u.atk > u.base.atk, `ATK up (${u.base.atk} → ${u.atk})`);
   assert.ok(Math.abs(u.atk - Math.round(u.base.atk * 1.4)) <= 1, `阿戈尔重刃 multiplies ATK by 1.4 (${u.atk})`);
@@ -104,7 +135,10 @@ test('g.unitStats follows the prep state: another item changes the numbers; prep
   m.handle('p_0', { t: 'g.unitStats', seq: 2 });
   const after = h.lastTo('p_0', 'm.unitStats').units.find((x) => x.uid === carrier.uid);
   // equipment percentages are 直接乘算 — they add up (PRTS 盟约记录 / 游戏数据基础; DESIGN §20.10): +40 % and +30 % = +70 %
-  assert.ok(Math.abs(after.atk - Math.round(after.base.atk * (1 + 0.4 + 0.3))) <= 1, `the items' percentages add up: ATK ${before.atk} → ${after.atk}`);
+  assert.ok(
+    Math.abs(after.atk - Math.round(after.base.atk * (1 + 0.4 + 0.3))) <= 1,
+    `the items' percentages add up: ATK ${before.atk} → ${after.atk}`,
+  );
   // outside the prep phases: WRONG_PHASE, nothing pushed
   const n = h.allTo('p_0', 'm.unitStats').length;
   assert.ok(h.drive(() => m.phase === PHASE.COMBAT));
@@ -119,24 +153,37 @@ test('prep stat previews do not spend a deployment skill duration in the next re
   const piece = give(m, ps, id, 'board', legalTileFor(m, ps, id));
   const previews = [];
   const create = m.newBattle.bind(m);
-  m.newBattle = (opts) => { const b = create(opts); previews.push(b); return b; };
+  m.newBattle = (opts) => {
+    const b = create(opts);
+    previews.push(b);
+    return b;
+  };
   for (let i = 0; i < 3; i++) {
     m._unitStatsCache = null; // test fresh previews as well as the cached request
     assert.deepEqual(m.handle('p_0', { t: 'g.unitStats', seq: i }), { ok: true });
-    const entry = h.lastTo('p_0', 'm.unitStats').units.find(u => u.uid === piece.uid);
-    assert.ok(entry); assert.equal('sp' in entry, false); assert.equal('timeLeft' in entry, false);
+    const entry = h.lastTo('p_0', 'm.unitStats').units.find((u) => u.uid === piece.uid);
+    assert.ok(entry);
+    assert.equal('sp' in entry, false);
+    assert.equal('timeLeft' in entry, false);
   }
   assert.equal(m.phase, PHASE.PREP);
   for (const b of previews) {
-    const u = b.allyUnits.find(u => u.uid === piece.uid);
-    assert.equal(b.time, 0); assert.equal(b.tickCount, 0);
-    assert.ok(u.skill.active); assert.equal(u.skill.timeLeft, u.skill.duration);
+    const u = b.allyUnits.find((u) => u.uid === piece.uid);
+    assert.equal(b.time, 0);
+    assert.equal(b.tickCount, 0);
+    assert.ok(u.skill.active);
+    assert.equal(u.skill.timeLeft, u.skill.duration);
   }
-  const b = create(m._normalOpts(ps)); const u = b.allyUnits.find(u => u.uid === piece.uid);
-  assert.equal(b.started, false); assert.equal(u.deployed, false);
-  b.start(); assert.equal(u.skill.timeLeft, u.skill.duration);
-  b.step(); assert.ok(Math.abs(u.skill.timeLeft - (u.skill.duration - b.dt)) < 1e-8);
-  assert.deepEqual(b.errors, []); m.dispose();
+  const b = create(m._normalOpts(ps));
+  const u = b.allyUnits.find((u) => u.uid === piece.uid);
+  assert.equal(b.started, false);
+  assert.equal(u.deployed, false);
+  b.start();
+  assert.equal(u.skill.timeLeft, u.skill.duration);
+  b.step();
+  assert.ok(Math.abs(u.skill.timeLeft - (u.skill.duration - b.dt)) < 1e-8);
+  assert.deepEqual(b.errors, []);
+  m.dispose();
 });
 
 test('the preview changes nothing of the match: two identical matches, one asking for the stats all along, stay identical', () => {
@@ -144,9 +191,13 @@ test('the preview changes nothing of the match: two identical matches, one askin
     const { h, m, ps } = setup(23);
     const snaps = [];
     for (let r = 1; r <= 3; r++) {
-      if (ask) for (let k = 0; k < 3; k++) assert.deepEqual(m.handle('p_0', { t: 'g.unitStats', seq: k }), { ok: true });
+      if (ask)
+        for (let k = 0; k < 3; k++) assert.deepEqual(m.handle('p_0', { t: 'g.unitStats', seq: k }), { ok: true });
       snaps.push(JSON.stringify(ps.privateView()));
-      assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === r + 1), `PREP R${r + 1}`);
+      assert.ok(
+        h.drive(() => m.phase === PHASE.PREP && m.round === r + 1),
+        `PREP R${r + 1}`,
+      );
     }
     snaps.push(JSON.stringify(ps.privateView()), JSON.stringify({ ...m.publicView(), serverNow: 0, deadline: 0 }));
     m.dispose();

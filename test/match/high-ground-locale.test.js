@@ -14,11 +14,23 @@ import { PLACE_ON_RANGED, baseTraitText, meleeOnHighGround } from '../../shared/
 import { applyFileOverlay } from '../../shared/i18nData.js';
 import { diyRecord } from '../../shared/diy.js';
 import { DATA, makeMatch, give, chessOfTier } from './harness.js';
-import { placementContext, canPlace as clientCanPlace, boardTargets, piecePosition } from '../../public/js/ui/gameLogic.js';
+import {
+  placementContext,
+  canPlace as clientCanPlace,
+  boardTargets,
+  piecePosition,
+} from '../../public/js/ui/gameLogic.js';
 
 const HIGH_STAGE = 'act2autochess_m01';
 const HIGH = ['10,4', '11,4', '12,4'];
-const HOLDERS = ['chess_char_4_12_a', 'chess_char_4_12_b', 'chess_char_2_03_a', 'chess_char_2_03_b', 'chess_char_3_07_a', 'chess_char_3_07_b'];
+const HOLDERS = [
+  'chess_char_4_12_a',
+  'chess_char_4_12_b',
+  'chess_char_2_03_a',
+  'chess_char_2_03_b',
+  'chess_char_3_07_a',
+  'chess_char_3_07_b',
+];
 const WEEDY = 'char_400_weedy';
 const WEEDY_FORMS = ['2/1/4/0', '2/60/7/1', '2/60/7/3'];
 const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
@@ -52,21 +64,44 @@ function backupsOf(lang) {
 }
 
 const keysOf = (tiles) => tiles.map(([r, c]) => tileKey(r, c)).sort();
-const board = (k) => { const [row, col] = k.split(',').map(Number); return { area: 'board', row, col }; };
+const board = (k) => {
+  const [row, col] = k.split(',').map(Number);
+  return { area: 'board', row, col };
+};
 
 test('高台 fallback: the Simplified line, or placeOnRanged: true, and nothing else', () => {
-  assert.equal(meleeOnHighGround({ position: 'MELEE', trait: { desc: '技能可以使敌人产生位移\n可以放置于远程位' } }), true);
-  assert.equal(meleeOnHighGround({ position: 'MELEE', placeOnRanged: false, trait: { desc: '可以放置于远程位' } }), true, 'an explicit false still falls through to the line');
-  assert.equal(meleeOnHighGround({ position: 'MELEE', placeOnRanged: true, trait: { desc: 'Can be deployed on Ranged Tiles' } }), true);
-  assert.equal(meleeOnHighGround({ position: 'MELEE', trait: { desc: 'Can be deployed on Ranged Tiles' } }), false, 'a translation alone is ground-only');
+  assert.equal(
+    meleeOnHighGround({ position: 'MELEE', trait: { desc: '技能可以使敌人产生位移\n可以放置于远程位' } }),
+    true,
+  );
+  assert.equal(
+    meleeOnHighGround({ position: 'MELEE', placeOnRanged: false, trait: { desc: '可以放置于远程位' } }),
+    true,
+    'an explicit false still falls through to the line',
+  );
+  assert.equal(
+    meleeOnHighGround({ position: 'MELEE', placeOnRanged: true, trait: { desc: 'Can be deployed on Ranged Tiles' } }),
+    true,
+  );
+  assert.equal(
+    meleeOnHighGround({ position: 'MELEE', trait: { desc: 'Can be deployed on Ranged Tiles' } }),
+    false,
+    'a translation alone is ground-only',
+  );
   assert.equal(meleeOnHighGround({ position: 'MELEE', trait: { desc: '可以额外部署在远程位' } }), false);
-  assert.equal(meleeOnHighGround({ position: 'RANGED', placeOnRanged: true, trait: { desc: '可以放置于远程位' } }), false);
+  assert.equal(
+    meleeOnHighGround({ position: 'RANGED', placeOnRanged: true, trait: { desc: '可以放置于远程位' } }),
+    false,
+  );
   assert.equal(meleeOnHighGround(null), false);
   assert.equal(meleeOnHighGround({ position: 'MELEE' }), false);
 });
 
 test('高台 data: placeOnRanged is exactly the Chinese line, on the six chess and on every backup form that has it', () => {
-  const flagged = Object.values(DATA.chess).filter((c) => c.placeOnRanged === true).map((c) => c.chessId).sort();
+  const flagged = Object.values(DATA.chess)
+    .filter((c) => c.placeOnRanged === true)
+    .map((c) => c.chessId)
+    .sort();
   assert.deepEqual(flagged, HOLDERS.slice().sort());
   for (const id of HOLDERS) {
     const c = DATA.chess[id];
@@ -78,7 +113,8 @@ test('高台 data: placeOnRanged is exactly the Chinese line, on the six chess a
   const forms = [];
   for (const [charId, unit] of Object.entries(DATA.backups.units)) {
     for (const [key, form] of Object.entries(unit.forms || {})) {
-      const want = unit.position === 'MELEE' && typeof form.trait?.desc === 'string' && form.trait.desc.includes(PLACE_ON_RANGED);
+      const want =
+        unit.position === 'MELEE' && typeof form.trait?.desc === 'string' && form.trait.desc.includes(PLACE_ON_RANGED);
       assert.equal(form.placeOnRanged === true, want, `${charId} ${key}`);
       if (want) forms.push(`${charId}@${key}`);
     }
@@ -99,7 +135,9 @@ test('高台 client: each locale overlay still places the six, and the highlight
   for (const lang of LANGS) {
     const chess = chessOf(lang);
     const ctx = placementContext({
-      priv: ps.privateView(), stage: m.stage, editable: true,
+      priv: ps.privateView(),
+      stage: m.stage,
+      editable: true,
       getChess: (id) => chess[id] ?? null,
       getToken: (id) => DATA.tokens[id] ?? null,
       getItem: (id) => DATA.items[id] ?? null,
@@ -130,7 +168,11 @@ test('高台 自选: localized 温蒂 keeps placeOnRanged and the client agrees 
   const map = ps.deployMap();
   const allTiles = keysOf(legalTiles(map, 'all'));
   const tankId = chessOfTier(1, TANK).find((id) => m.pool.has(id));
-  const cases = [[5, false], [5, true], [6, true]];
+  const cases = [
+    [5, false],
+    [5, true],
+    [6, true],
+  ];
   for (const lang of LANGS) {
     const backups = backupsOf(lang);
     const data = { chess: DATA.chess, backups };
@@ -146,9 +188,18 @@ test('高台 自选: localized 温蒂 keeps placeOnRanged and the client agrees 
       assert.equal(positionClass(rec), 'all', label);
       assert.equal(placeClass({ fieldRecord: () => rec }, DATA.chess[slotId]), 'all', `${label}: server`);
       const ctx = placementContext({
-        priv: { hand: [{ uid: 1, kind: 'chess', id: slotId }, { uid: 2, kind: 'chess', id: tankId }], board: [], temp: [], deployCap: 8 },
-        stage: m.stage, editable: true,
-        getChess: (id) => (id === slotId ? rec : DATA.chess[id] ?? null),
+        priv: {
+          hand: [
+            { uid: 1, kind: 'chess', id: slotId },
+            { uid: 2, kind: 'chess', id: tankId },
+          ],
+          board: [],
+          temp: [],
+          deployCap: 8,
+        },
+        stage: m.stage,
+        editable: true,
+        getChess: (id) => (id === slotId ? rec : (DATA.chess[id] ?? null)),
         getToken: (id) => DATA.tokens[id] ?? null,
         getItem: (id) => DATA.items[id] ?? null,
       });

@@ -16,7 +16,10 @@ export function frameFigures(deltas, stutterMs) {
   const pick = (p) => deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * p))];
   const avg = deltas.reduce((a, b) => a + b, 0) / deltas.length;
   return {
-    fps: avg > 0 ? round(1000 / avg) : null, p50: round(pick(0.5)), p95: round(pick(0.95)), p99: round(pick(0.99)),
+    fps: avg > 0 ? round(1000 / avg) : null,
+    p50: round(pick(0.5)),
+    p95: round(pick(0.95)),
+    p99: round(pick(0.99)),
     over33: round((deltas.filter((x) => x > stutterMs).length / deltas.length) * 100),
   };
 }

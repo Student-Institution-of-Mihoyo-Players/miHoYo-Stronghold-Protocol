@@ -59,7 +59,21 @@ export function snapFrame(fieldId, snap) {
 
 /** Synthetic per-player result used when a field could not run at all (never punishes the player). */
 export function emptyPerPlayer() {
-  return { killed: 0, total: 0, resolved: 0, leaked: [], perfect: true, layerGains: {}, coins: 0, damageDealt: 0, bossDamage: 0, healingDone: 0, deaths: 0, unitsEnd: [], unitStats: [] };
+  return {
+    killed: 0,
+    total: 0,
+    resolved: 0,
+    leaked: [],
+    perfect: true,
+    layerGains: {},
+    coins: 0,
+    damageDealt: 0,
+    bossDamage: 0,
+    healingDone: 0,
+    deaths: 0,
+    unitsEnd: [],
+    unitStats: [],
+  };
 }
 
 /** A finished stand-in for a battle that failed to construct. */
@@ -80,11 +94,21 @@ export class DeadBattle {
   }
   step() {}
   forceEnd() {}
-  result() { return this._result; }
-  snapshot() { return { fieldId: this.fieldId, t: 0, units: [], dp: 0, killed: 0, total: 0, resolved: 0 }; }
-  drainEvents() { return []; }
-  fieldMeta() { return { fieldId: this.fieldId, kind: this.kind, rect: this.rect, stageId: this.stageId, units: [] }; }
-  on() { return null; }
+  result() {
+    return this._result;
+  }
+  snapshot() {
+    return { fieldId: this.fieldId, t: 0, units: [], dp: 0, killed: 0, total: 0, resolved: 0 };
+  }
+  drainEvents() {
+    return [];
+  }
+  fieldMeta() {
+    return { fieldId: this.fieldId, kind: this.kind, rect: this.rect, stageId: this.stageId, units: [] };
+  }
+  on() {
+    return null;
+  }
   off() {}
 }
 
@@ -111,10 +135,15 @@ export class FieldRunner {
   }
 
   /** Game seconds elapsed on the master clock (all fields step in lockstep). */
-  get time() { return this.ticks * TICK; }
+  get time() {
+    return this.ticks * TICK;
+  }
 
   start() {
-    if (this.fields.every((f) => !f.live)) { this._finish(); return; }
+    if (this.fields.every((f) => !f.live)) {
+      this._finish();
+      return;
+    }
     if (this.m.sched.instant) {
       // one scheduler callback: run everything now (virtual time / tools)
       this.m.later(0, () => this._runInstant());
@@ -126,12 +155,16 @@ export class FieldRunner {
 
   stop() {
     this.stopped = true;
-    if (this.interval) { this.m.sched.clearInterval(this.interval); this.interval = null; }
+    if (this.interval) {
+      this.m.sched.clearInterval(this.interval);
+      this.interval = null;
+    }
   }
 
   _runInstant() {
     const cap = Math.ceil(HARD_CAP_SECONDS / TICK);
-    while (!this.stopped && !this.done && this.ticks < cap) { // loop-cap: tick cap
+    while (!this.stopped && !this.done && this.ticks < cap) {
+      // loop-cap: tick cap
       this._tick();
       if (this.fields.every((f) => !f.live)) break;
     }
@@ -149,7 +182,10 @@ export class FieldRunner {
     this.acc += (dt / 1000) * speed;
     const cap = maxTicksPerInterval(speed);
     let n = Math.floor(this.acc / TICK + 1e-9);
-    if (n > cap) { n = cap; this.acc = 0; } else this.acc -= n * TICK;
+    if (n > cap) {
+      n = cap;
+      this.acc = 0;
+    } else this.acc -= n * TICK;
     for (let i = 0; i < n && !this.done && !this.stopped; i++) {
       this._tick();
       if (this.fields.every((f) => !f.live)) break;
@@ -170,13 +206,25 @@ export class FieldRunner {
         this.m.reportError(`field ${f.fieldId} step`, e);
         this._forceField(f, 'timeout');
       }
-      if (b.finished) { f.live = false; this.m.markPublic(); }
+      if (b.finished) {
+        f.live = false;
+        this.m.markPublic();
+      }
       if (this.ticks % SNAP_EVERY === 0 || !f.live) this._emit(f);
     }
     if (this.onTick) {
-      try { this.onTick(this); } catch (e) { this.m.reportError('field onTick', e); }
+      try {
+        this.onTick(this);
+      } catch (e) {
+        this.m.reportError('field onTick', e);
+      }
     }
-    for (const f of this.fields) if (f.live && f.battle.finished) { f.live = false; this.m.markPublic(); this._emit(f); }
+    for (const f of this.fields)
+      if (f.live && f.battle.finished) {
+        f.live = false;
+        this.m.markPublic();
+        this._emit(f);
+      }
   }
 
   _forceField(f, reason) {
@@ -187,7 +235,10 @@ export class FieldRunner {
     }
     if (!f.battle.finished) {
       // the battle object is unusable: replace it by a finished stand-in (players keep a clean result)
-      const dead = new DeadBattle({ fieldId: f.fieldId, kind: f.kind, players: f.players.map((playerId) => ({ playerId })) }, 'forced');
+      const dead = new DeadBattle(
+        { fieldId: f.fieldId, kind: f.kind, players: f.players.map((playerId) => ({ playerId })) },
+        'forced',
+      );
       f.battle = dead;
     }
     f.live = false;
@@ -199,16 +250,27 @@ export class FieldRunner {
     for (const f of this.fields) if (f.live || !f.battle.finished) this._forceField(f, reason);
   }
 
-  forceAll(reason = 'forced') { this._forceAll(reason); this._checkDone(); }
+  forceAll(reason = 'forced') {
+    this._forceAll(reason);
+    this._checkDone();
+  }
 
   _emit(f) {
     let ev = [];
-    try { ev = f.battle.drainEvents() || []; } catch (e) { this.m.reportError(`field ${f.fieldId} drainEvents`, e); }
+    try {
+      ev = f.battle.drainEvents() || [];
+    } catch (e) {
+      this.m.reportError(`field ${f.fieldId} drainEvents`, e);
+    }
     if (!this.emit) return;
     const watchers = this.m.watchersOf(f.fieldId);
     if (!watchers.length) return;
     let snapMsg = null;
-    try { snapMsg = snapFrame(f.fieldId, f.battle.snapshot()); } catch (e) { this.m.reportError(`field ${f.fieldId} snapshot`, e); }
+    try {
+      snapMsg = snapFrame(f.fieldId, f.battle.snapshot());
+    } catch (e) {
+      this.m.reportError(`field ${f.fieldId} snapshot`, e);
+    }
     const time = Number(f.battle.time);
     const gt = snapMsg ? snapMsg.gt : Number.isFinite(time) ? time : 0;
     const evMsg = ev.length ? { t: 'b.ev', fieldId: f.fieldId, gt, ev } : null;
@@ -227,7 +289,10 @@ export class FieldRunner {
   _finish() {
     if (this.done) return;
     this.done = true;
-    if (this.interval) { this.m.sched.clearInterval(this.interval); this.interval = null; }
+    if (this.interval) {
+      this.m.sched.clearInterval(this.interval);
+      this.interval = null;
+    }
     this.onDone(this);
   }
 
@@ -273,7 +338,11 @@ export function timelineSample(b) {
   const s = [Number(b && b.time) || 0, Number(b && b.killed) || 0, total, resolved];
   if (b && b.kind === 'unite') {
     let left = null;
-    try { left = uniteLeft(b); } catch { left = null; }
+    try {
+      left = uniteLeft(b);
+    } catch {
+      left = null;
+    }
     if (left) s.push(left);
   }
   return s;
@@ -310,20 +379,30 @@ export class HeadlessJob {
     let b = this.battle;
     try {
       let k = 0;
-      while (!b.finished && this.n < this.cap) { // loop-cap: step cap
+      while (!b.finished && this.n < this.cap) {
+        // loop-cap: step cap
         b.step();
         this.n++;
         k++;
         if (control) control.note(1);
         if (this.n % this.every === 0) this.timeline.push(timelineSample(b));
-        if ((k & 15) === 0 && !b.finished && (replaying ? control.stop() : timed && now() - t0 >= budgetMs)) return false;
+        if ((k & 15) === 0 && !b.finished && (replaying ? control.stop() : timed && now() - t0 >= budgetMs))
+          return false;
       }
       if (!b.finished) b.forceEnd('timeout');
     } catch (e) {
       this.crashed = true;
       if (this.onError) this.onError(e);
-      try { b.forceEnd('timeout'); } catch { /* replaced below */ }
-      if (!b.finished) b = this.battle = new DeadBattle({ fieldId: b.fieldId, kind: b.kind, players: this.players.map((playerId) => ({ playerId })) }, 'forced');
+      try {
+        b.forceEnd('timeout');
+      } catch {
+        /* replaced below */
+      }
+      if (!b.finished)
+        b = this.battle = new DeadBattle(
+          { fieldId: b.fieldId, kind: b.kind, players: this.players.map((playerId) => ({ playerId })) },
+          'forced',
+        );
     }
     this._finish();
     return true;
@@ -332,18 +411,32 @@ export class HeadlessJob {
   _finish() {
     const b = this.battle;
     let result = null;
-    try { result = b.result(); } catch (e) { if (this.onError) this.onError(e); }
+    try {
+      result = b.result();
+    } catch (e) {
+      if (this.onError) this.onError(e);
+    }
     if (!result || typeof result !== 'object' || !result.perPlayer) {
       const perPlayer = {};
       for (const pid of this.players) perPlayer[pid] = emptyPerPlayer();
-      result = { time: Number(b.time) || 0, reason: 'forced', perPlayer, killed: 0, total: 0, errors: 1, synthetic: true };
+      result = {
+        time: Number(b.time) || 0,
+        reason: 'forced',
+        perPlayer,
+        killed: 0,
+        total: 0,
+        errors: 1,
+        synthetic: true,
+      };
     }
     this.timeline.push(timelineSample(b));
     this.done = true;
     this._out = { battle: b, result, timeline: this.timeline, crashed: this.crashed };
   }
 
-  output() { return this._out; }
+  output() {
+    return this._out;
+  }
 }
 
 /**
@@ -358,11 +451,14 @@ export function runHeadless(battle, opts = {}) {
 /** Timeline sample at game time `gt`: [gt, killed, total, resolved(, left)] of the last sample ≤ gt. */
 export function timelineAt(timeline, gt) {
   if (!Array.isArray(timeline) || !timeline.length) return [0, 0, 0, null];
-  let lo = 0, hi = timeline.length - 1;
+  let lo = 0,
+    hi = timeline.length - 1;
   if (gt >= timeline[hi][0]) return timeline[hi];
-  while (lo < hi) { // loop-cap: binary search
+  while (lo < hi) {
+    // loop-cap: binary search
     const mid = (lo + hi + 1) >> 1;
-    if (timeline[mid][0] <= gt) lo = mid; else hi = mid - 1;
+    if (timeline[mid][0] <= gt) lo = mid;
+    else hi = mid - 1;
   }
   return timeline[lo];
 }
@@ -415,21 +511,44 @@ export class HeadlessPacer {
     const b = entry.battle;
     let k = 0;
     try {
-      while (!b.finished && b.tickCount < cap && k < max) { b.step(); k++; } // loop-cap: tick cap
+      while (!b.finished && b.tickCount < cap && k < max) {
+        b.step();
+        k++;
+      } // loop-cap: tick cap
     } catch (e) {
       this.m.reportError('pacer skip', e);
-      try { b.forceEnd('timeout'); } catch { /* ignore */ }
+      try {
+        b.forceEnd('timeout');
+      } catch {
+        /* ignore */
+      }
     }
-    try { b.drainEvents?.(); } catch { /* ignore */ }
+    try {
+      b.drainEvents?.();
+    } catch {
+      /* ignore */
+    }
     if (b.finished) this._finish(entry);
     return k;
   }
 
-  remove(entry) { this.entries.delete(entry); if (!this.entries.size) this._clear(); }
+  remove(entry) {
+    this.entries.delete(entry);
+    if (!this.entries.size) this._clear();
+  }
 
-  stop() { this.stopped = true; this._clear(); this.entries.clear(); }
+  stop() {
+    this.stopped = true;
+    this._clear();
+    this.entries.clear();
+  }
 
-  _clear() { if (this.interval) { this.m.sched.clearInterval(this.interval); this.interval = null; } }
+  _clear() {
+    if (this.interval) {
+      this.m.sched.clearInterval(this.interval);
+      this.interval = null;
+    }
+  }
 
   _pump() {
     if (this.stopped) return;
@@ -441,7 +560,10 @@ export class HeadlessPacer {
     this.acc += (dt / 1000) * speed;
     const cap = maxTicksPerInterval(speed);
     let n = Math.floor(this.acc / TICK + 1e-9);
-    if (n > cap) { n = cap; this.acc = 0; } else this.acc -= n * TICK;
+    if (n > cap) {
+      n = cap;
+      this.acc = 0;
+    } else this.acc -= n * TICK;
     for (const e of [...this.entries]) {
       if (this.stopped) break;
       if (e.done) continue;
@@ -452,18 +574,42 @@ export class HeadlessPacer {
         e.skipped += this._skip(e, e.skipTicks, e.skipBudget + n);
         if (e.done) continue;
         if (b.tickCount >= e.skipTicks) e.skipTicks = null;
-        if (e.onTick) { try { e.onTick(e); } catch (err) { this.m.reportError('pacer onTick', err); } }
+        if (e.onTick) {
+          try {
+            e.onTick(e);
+          } catch (err) {
+            this.m.reportError('pacer onTick', err);
+          }
+        }
         continue;
       }
       for (let i = 0; i < n && !b.finished; i++) {
-        try { b.step(); } catch (err) {
+        try {
+          b.step();
+        } catch (err) {
           this.m.reportError('pacer step', err);
-          try { b.forceEnd('timeout'); } catch { /* ignore */ }
+          try {
+            b.forceEnd('timeout');
+          } catch {
+            /* ignore */
+          }
           break;
         }
-        if (b.time >= HARD_CAP_SECONDS) { try { b.forceEnd('timeout'); } catch { /* ignore */ } }
+        if (b.time >= HARD_CAP_SECONDS) {
+          try {
+            b.forceEnd('timeout');
+          } catch {
+            /* ignore */
+          }
+        }
       }
-      if (e.onTick) { try { e.onTick(e); } catch (err) { this.m.reportError('pacer onTick', err); } }
+      if (e.onTick) {
+        try {
+          e.onTick(e);
+        } catch (err) {
+          this.m.reportError('pacer onTick', err);
+        }
+      }
       if (b.finished) this._finish(e);
     }
   }
@@ -473,14 +619,19 @@ export class HeadlessPacer {
     e.done = true;
     this.entries.delete(e);
     if (!this.entries.size) this._clear();
-    try { e.onDone(e); } catch (err) { this.m.reportError('pacer onDone', err); }
+    try {
+      e.onDone(e);
+    } catch (err) {
+      this.m.reportError('pacer onDone', err);
+    }
   }
 }
 
 /** Synthetic per-player results of a field whose client never reported (boss fields only; no LP relevance). */
 export function syntheticResult(players, { bossBy = {}, time = 0 } = {}) {
   const perPlayer = {};
-  for (const pid of players) perPlayer[pid] = { ...emptyPerPlayer(), bossDamage: Math.max(0, Number(bossBy[pid]) || 0) };
+  for (const pid of players)
+    perPlayer[pid] = { ...emptyPerPlayer(), bossDamage: Math.max(0, Number(bossBy[pid]) || 0) };
   return { time, reason: 'forced', perPlayer, killed: 0, total: 0, errors: 0, synthetic: true };
 }
 
@@ -493,13 +644,20 @@ const ENEMY_KEY_RE = /enemy_[A-Za-z0-9_]+/g;
 function derivedKeys(gd, key) {
   if (!gd || typeof gd.enemy !== 'function') return [];
   let m = derivedCache.get(gd);
-  if (!m) { m = new Map(); derivedCache.set(gd, m); }
+  if (!m) {
+    m = new Map();
+    derivedCache.set(gd, m);
+  }
   if (m.has(key)) return m.get(key);
   const out = new Set();
   const rec = gd.enemy(key);
   if (rec) {
     let text = '';
-    try { text = JSON.stringify(rec); } catch { text = ''; }
+    try {
+      text = JSON.stringify(rec);
+    } catch {
+      text = '';
+    }
     for (const k of text.match(ENEMY_KEY_RE) || []) if (k !== key && gd.enemy(k)) out.add(k);
   }
   const list = [...out];
@@ -538,7 +696,10 @@ function summonIndex(gd) {
   for (const [id, t] of Object.entries(tokens)) {
     const owners = t && Array.isArray(t.owners) ? t.owners : [];
     if (!owners.length) idx.ownerless.push(id);
-    for (const o of owners) { if (!idx.byOwner.has(o)) idx.byOwner.set(o, []); idx.byOwner.get(o).push(id); }
+    for (const o of owners) {
+      if (!idx.byOwner.has(o)) idx.byOwner.set(o, []);
+      idx.byOwner.get(o).push(id);
+    }
   }
   summonCache.set(gd, idx);
   return idx;
@@ -549,7 +710,8 @@ function summonsOf(gd, chessId) {
   const rec = gd.chess(chessId);
   const out = new Set(rec && Array.isArray(rec.tokens) ? rec.tokens : []);
   const idx = summonIndex(gd);
-  for (const id of [chessId, rec && rec.baseId, rec && rec.goldenId]) for (const t of (id && idx.byOwner.get(id)) || []) out.add(t);
+  for (const id of [chessId, rec && rec.baseId, rec && rec.goldenId])
+    for (const t of (id && idx.byOwner.get(id)) || []) out.add(t);
   return [...out];
 }
 /**
@@ -557,17 +719,30 @@ function summonsOf(gd, chessId) {
  * name the pick's owner form (`<charId>@<statusKey>`, shared/diy.js diyTokenOwner).
  */
 function diySummonsOf(gd, slotId, pick) {
-  const tokens = gd.raw && gd.raw.backups && gd.raw.backups.tokens && typeof gd.raw.backups.tokens === 'object' ? gd.raw.backups.tokens : null;
+  const tokens =
+    gd.raw && gd.raw.backups && gd.raw.backups.tokens && typeof gd.raw.backups.tokens === 'object'
+      ? gd.raw.backups.tokens
+      : null;
   const slot = typeof gd.chess === 'function' && typeof slotId === 'string' ? gd.chess(slotId) : null;
   if (!tokens || !slot || !pick || typeof pick.charId !== 'string') return [];
   const owner = diyTokenOwner(pick.charId, slot.status);
-  return Object.keys(tokens).filter((id) => Array.isArray(tokens[id] && tokens[id].owners) && tokens[id].owners.includes(owner));
+  return Object.keys(tokens).filter(
+    (id) => Array.isArray(tokens[id] && tokens[id].owners) && tokens[id].owners.includes(owner),
+  );
 }
 /** Summons no chess owns (bond / band units every player may field: 炎佑, 预备干员-医疗, Touch). */
-function ownerlessSummons(gd) { return summonIndex(gd).ownerless; }
+function ownerlessSummons(gd) {
+  return summonIndex(gd).ownerless;
+}
 
 const WORD_RE = /[A-Za-z][A-Za-z0-9_]*/g;
-const recJson = (rec) => { try { return rec ? JSON.stringify(rec) : ''; } catch { return ''; } };
+const recJson = (rec) => {
+  try {
+    return rec ? JSON.stringify(rec) : '';
+  } catch {
+    return '';
+  }
+};
 
 /**
  * Bonds an IN_BATTLE layer gain of this player can name: its bond snapshot (every bond its lineup counts), plus bonds
@@ -585,9 +760,13 @@ function layerBondsOf(p, gd) {
   }
   for (const u of Array.isArray(p.units) ? p.units : []) {
     if (!u) continue;
-    if (u.kind === 'token') { if (typeof gd.token === 'function') texts.push(recJson(gd.token(u.tokenId))); continue; }
+    if (u.kind === 'token') {
+      if (typeof gd.token === 'function') texts.push(recJson(gd.token(u.tokenId)));
+      continue;
+    }
     if (typeof gd.chess === 'function') texts.push(recJson(gd.chess(u.chessId)));
-    for (const it of Array.isArray(u.items) ? u.items : []) if (typeof gd.item === 'function') texts.push(recJson(gd.item(it)));
+    for (const it of Array.isArray(u.items) ? u.items : [])
+      if (typeof gd.item === 'function') texts.push(recJson(gd.item(it)));
   }
   for (const t of texts) for (const w of t.match(WORD_RE) || []) if (!out.has(w) && gd.bond(w)) out.add(w);
   return out;
@@ -607,16 +786,27 @@ function layerBondsOf(p, gd) {
 function layerAllowanceOf(p, gd) {
   const out = new Map();
   if (typeof gd.garrison !== 'function' || typeof gd.chess !== 'function' || typeof gd.bond !== 'function') return out;
-  const units = (Array.isArray(p.units) ? p.units : []).filter((u) => u && u.kind !== 'token' && typeof u.chessId === 'string');
+  const units = (Array.isArray(p.units) ? p.units : []).filter(
+    (u) => u && u.kind !== 'token' && typeof u.chessId === 'string',
+  );
   const lineup = new Set(Object.keys(p.bonds && typeof p.bonds === 'object' ? p.bonds : {}));
   for (const u of units) for (const b of gd.chess(u.chessId)?.bonds || []) lineup.add(b);
   let extra = false;
   const credit = (g, times, bonus = 0) => {
     const bb = g.bb || {};
-    if (Number.isFinite(bb.extra_cnt)) { extra = true; return; }
+    if (Number.isFinite(bb.extra_cnt)) {
+      extra = true;
+      return;
+    }
     if (!Number.isFinite(bb.bond_add_count) && !Number.isFinite(bb.bond_add_count_multi)) return;
     const s = g.bbStr || {};
-    const bonds = s.bond_type === 'bond_by_id' ? String(s.bond_id ?? '').split(',').map((x) => x.trim()).filter((x) => gd.bond(x)) : [...lineup];
+    const bonds =
+      s.bond_type === 'bond_by_id'
+        ? String(s.bond_id ?? '')
+            .split(',')
+            .map((x) => x.trim())
+            .filter((x) => gd.bond(x))
+        : [...lineup];
     const cap = Number(bb.max_add_count_per_battle) > 0 ? Number(bb.max_add_count_per_battle) + bonus : Infinity;
     for (const b of bonds) out.set(b, (out.get(b) || 0) + cap * times);
   };
@@ -624,7 +814,10 @@ function layerAllowanceOf(p, gd) {
     for (const gid of gd.chess(u.chessId)?.garrisonIds || []) {
       const g = gd.garrison(gid);
       if (!g || g.eventType !== 'IN_BATTLE') continue;
-      if (g.effectKey !== 'ADD_BOND') { credit(g, 1, u.commandLayerCapBonus || 0); continue; }
+      if (g.effectKey !== 'ADD_BOND') {
+        credit(g, 1, u.commandLayerCapBonus || 0);
+        continue;
+      }
       const given = gd.garrison(g.bbStr?.give_garrison_id);
       if (given && given.eventType === 'IN_BATTLE') credit(given, units.length);
     }
@@ -671,7 +864,10 @@ export function specBounds(spec, gd = null) {
     for (const d of derivedKeys(gd, s.enemyKey)) {
       const per = offspringPerParent(gd, s.enemyKey, d);
       const ks = `${d}|${s.sourcePlayerId}`;
-      derivedSourceCounts.set(ks, Math.min(maxTotal, (derivedSourceCounts.get(ks) || 0) + (per == null ? maxTotal : n * per)));
+      derivedSourceCounts.set(
+        ks,
+        Math.min(maxTotal, (derivedSourceCounts.get(ks) || 0) + (per == null ? maxTotal : n * per)),
+      );
     }
   }
   for (const k of keyCounts.keys()) {
@@ -681,7 +877,7 @@ export function specBounds(spec, gd = null) {
   const players = new Map();
   for (const p of Array.isArray(spec && spec.players) ? spec.players : []) {
     if (!p || typeof p.playerId !== 'string') continue;
-    const commandChests = (p.commandMarks || []).filter(m => m.persistent && m.enemyId);
+    const commandChests = (p.commandMarks || []).filter((m) => m.persistent && m.enemyId);
     bountyCoins += commandChests.reduce((sum, m) => sum + Math.max(0, m.coin || 0), 0);
     const chess = new Map();
     const all = new Map();
@@ -695,7 +891,8 @@ export function specBounds(spec, gd = null) {
       all.set(u.uid, defId);
       if (gd) {
         const base = gd.chess?.(defId) || gd.token?.(defId);
-        const rec = u.standIn === true ? gd.standIn?.(defId) : u.diy && base?.isDiy ? diyRecordOf(base, u.diy, gd.raw) : base;
+        const rec =
+          u.standIn === true ? gd.standIn?.(defId) : u.diy && base?.isDiy ? diyRecordOf(base, u.diy, gd.raw) : base;
         if (typeof rec?.name === 'string') names.set(u.uid, rec.name);
       }
       if (typeof defId === 'string') defIds.add(defId);
@@ -712,7 +909,8 @@ export function specBounds(spec, gd = null) {
       if (Number.isFinite(v) && v > 0) startLayers.set(id, v);
     }
     const withReserves = p.commandReserves?.length ? { ...p, units: [...(p.units || []), ...p.commandReserves] } : p;
-    const bonds = gd ? layerBondsOf(withReserves, gd) : null, layerAllow = gd ? layerAllowanceOf(withReserves, gd) : new Map();
+    const bonds = gd ? layerBondsOf(withReserves, gd) : null,
+      layerAllow = gd ? layerAllowanceOf(withReserves, gd) : new Map();
     for (const reserve of p.commandReserves || []) {
       defIds.add(reserve.chessId);
       if (gd) for (const id of summonsOf(gd, reserve.chessId)) defIds.add(id);
@@ -721,7 +919,15 @@ export function specBounds(spec, gd = null) {
   }
   const round = Number(spec && spec.round) || 0;
   return {
-    keyCounts, keySourceCounts, derivedSourceCounts, uncountedKeys, derived, spawnCount, bountyCoins, sources, players,
+    keyCounts,
+    keySourceCounts,
+    derivedSourceCounts,
+    uncountedKeys,
+    derived,
+    spawnCount,
+    bountyCoins,
+    sources,
+    players,
     // content spawns (splits, summons, boss minions) can add enemies beyond the schedule
     maxTotal,
     layerCap: 60 + 4 * round,
@@ -748,8 +954,18 @@ export function uniteBillBounds(spawns, gd = null) {
 
 const finiteIn = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const sameMods = (a, b) => {
-  const ka = a && typeof a === 'object' ? Object.keys(a).filter((k) => a[k] !== undefined).sort() : [];
-  const kb = b && typeof b === 'object' ? Object.keys(b).filter((k) => b[k] !== undefined).sort() : [];
+  const ka =
+    a && typeof a === 'object'
+      ? Object.keys(a)
+          .filter((k) => a[k] !== undefined)
+          .sort()
+      : [];
+  const kb =
+    b && typeof b === 'object'
+      ? Object.keys(b)
+          .filter((k) => b[k] !== undefined)
+          .sort()
+      : [];
   if (ka.length !== kb.length) return false;
   for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i] || a[ka[i]] !== b[kb[i]]) return false;
   return true;
@@ -781,7 +997,8 @@ const sameMods = (a, b) => {
 export function validateClientResult(spec, raw, { gd = null } = {}) {
   const bad = (reason) => ({ ok: false, reason });
   try {
-    if (!spec || !raw || typeof raw !== 'object' || !raw.perPlayer || typeof raw.perPlayer !== 'object') return bad('shape');
+    if (!spec || !raw || typeof raw !== 'object' || !raw.perPlayer || typeof raw.perPlayer !== 'object')
+      return bad('shape');
     if (requiresTraitLayerAuthority(spec, gd)) return bad('trait layers require server authority');
     const B = specBounds(spec, gd);
     const bossLike = spec.kind === 'boss' || spec.kind === 'hidden';
@@ -815,11 +1032,22 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
       const p = raw.perPlayer[pid];
       if (!p || typeof p !== 'object') return bad('player');
       const own = B.players.get(pid);
-      if (p.creditedKills !== undefined && (!Number.isInteger(p.creditedKills) || p.creditedKills < 0 || p.creditedKills > 1e9)) return bad('kill credit');
+      if (
+        p.creditedKills !== undefined &&
+        (!Number.isInteger(p.creditedKills) || p.creditedKills < 0 || p.creditedKills > 1e9)
+      )
+        return bad('kill credit');
       // `killed` counts every counted knock-out — a runtime split child / summon too — while `total` counts only the
       // enemies the round scheduled, so `killed ≤ total` no longer holds (PR #157 capsule semantics): bound it by
       // maxTotal (the spec's content-spawn allowance) instead, exactly like `total`
-      if (!Number.isInteger(p.killed) || !Number.isInteger(p.total) || p.killed < 0 || p.killed > B.maxTotal || p.total > B.maxTotal) return bad('counts');
+      if (
+        !Number.isInteger(p.killed) ||
+        !Number.isInteger(p.total) ||
+        p.killed < 0 ||
+        p.killed > B.maxTotal ||
+        p.total > B.maxTotal
+      )
+        return bad('counts');
       const leaked = [];
       for (const l of Array.isArray(p.leaked) ? p.leaked : []) {
         if (!l || typeof l.enemyKey !== 'string') return bad('leak');
@@ -842,14 +1070,19 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
         const cands = spawnMods.get(key) || [];
         const match = cands.find((s) => sameMods(s.mods ?? null, l.mods ?? null)) || null;
         const src = match || cands[0] || null;
-        const parent = match ? null : (spec.spawns || []).find((s) => s && typeof s.enemyKey === 'string' && sameMods(s.mods ?? null, l.mods ?? null)) || null;
+        const parent = match
+          ? null
+          : (spec.spawns || []).find(
+              (s) => s && typeof s.enemyKey === 'string' && sameMods(s.mods ?? null, l.mods ?? null),
+            ) || null;
         const modsOf = (s) => (s && s.mods ? { ...s.mods } : null);
         const mods = match ? modsOf(match) : parent ? modsOf(parent) : modsOf(src);
         let sourcePlayerId = typeof l.sourcePlayerId === 'string' ? l.sourcePlayerId : null;
         // set only after a 联防 `uniteRuntime` leak spends the offspring budget below — never copied off another field
         let keepRuntime = false;
         if (spec.kind === 'unite') {
-          if (!sourcePlayerId || !B.sources.has(sourcePlayerId)) sourcePlayerId = src && typeof src.sourcePlayerId === 'string' ? src.sourcePlayerId : null;
+          if (!sourcePlayerId || !B.sources.has(sourcePlayerId))
+            sourcePlayerId = src && typeof src.sourcePlayerId === 'string' ? src.sourcePlayerId : null;
           // whose LP a surviving enemy costs. An unflagged leak spends the wave that leaker sent in, then the offspring
           // those enemies' data allow (official enemy_database talentBlackboard: DeadSpawn.enemy_key / .cnt).
           // `uniteRuntime` exempts a runtime child from LP (player report 2026-10-16, PR #675). It must spend only
@@ -864,7 +1097,15 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
           } else if (!takeSource(key, sourcePlayerId) && !takeDerived(key, sourcePlayerId)) return bad('leak source');
         } else if (sourcePlayerId !== pid && !B.players.has(sourcePlayerId)) sourcePlayerId = pid;
         const lpr = finiteIn(l.lpr, 0, 1000) ? l.lpr : 1;
-        const e = { enemyKey: key, mods, lpr, sourcePlayerId, tag: src ? (src.tag ?? null) : (typeof l.tag === 'string' ? l.tag : null), counted, spawned: true };
+        const e = {
+          enemyKey: key,
+          mods,
+          lpr,
+          sourcePlayerId,
+          tag: src ? (src.tag ?? null) : typeof l.tag === 'string' ? l.tag : null,
+          counted,
+          spawned: true,
+        };
         if (keepRuntime) e.uniteRuntime = true; // stored only after the derived take succeeded, and only for a 联防 spec
         if (l.boss) e.boss = true;
         leaked.push(e);
@@ -878,7 +1119,10 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
       for (const [bondId, n] of Object.entries(p.layerGains || {})) {
         // ≤ 60 + 4·round + what the player's layer 特质 can add to the bond (layerAllowanceOf; uncapped ones: no flat
         // bound), and never past BOND_LAYER_CAP from the layers the bond started with (Battle.addLayers clamps)
-        const bound = Math.min(B.layerCap + (own.layerAllow.get(bondId) || 0), layerGainRoom(own.startLayers.get(bondId) || 0, Infinity));
+        const bound = Math.min(
+          B.layerCap + (own.layerAllow.get(bondId) || 0),
+          layerGainRoom(own.startLayers.get(bondId) || 0, Infinity),
+        );
         if (!finiteIn(n, 0, bound)) return bad('layer bound');
         if (n > 0 && spec.flags && spec.flags.layerGainsEnabled === false) return bad('layers disabled');
         if (gd && typeof gd.bond === 'function' && !gd.bond(bondId)) return bad('bond');
@@ -908,37 +1152,63 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
         if (!u || !Number.isInteger(u.uid) || !own.all.has(u.uid) || seen.has(u.uid)) continue;
         seen.add(u.uid);
         if (!finiteIn(u.hpPct, 0, 1) || !finiteIn(u.sp, 0, 1e5)) return bad('unit state');
-        unitsEnd.push({ uid: u.uid, defId: own.all.get(u.uid), hpPct: u.hpPct, sp: u.sp, skillActive: !!u.skillActive, alive: !!u.alive && u.hpPct > 0 });
+        unitsEnd.push({
+          uid: u.uid,
+          defId: own.all.get(u.uid),
+          hpPct: u.hpPct,
+          sp: u.sp,
+          skillActive: !!u.skillActive,
+          alive: !!u.alive && u.hpPct > 0,
+        });
       }
       const unitStats = [];
       for (const u of Array.isArray(p.unitStats) ? p.unitStats : []) {
         if (!u) continue;
         const onBoard = Number.isInteger(u.uid) && own.all.has(u.uid);
-        const defId = onBoard ? own.all.get(u.uid) : (typeof u.defId === 'string' ? u.defId : null);
+        const defId = onBoard ? own.all.get(u.uid) : typeof u.defId === 'string' ? u.defId : null;
         if (!defId) continue;
         // a unit created in battle (summon) is one this player's lineup can field — never another player's operator
         if (!onBoard && gd && !own.defIds.has(defId)) continue;
-        const rec = gd ? (gd.chess?.(defId) || gd.token?.(defId)) : null;
+        const rec = gd ? gd.chess?.(defId) || gd.token?.(defId) : null;
         if (gd && !rec) continue;
         unitStats.push({
-          uid: Number.isInteger(u.uid) ? u.uid : null, defId, name: (onBoard && own.names.get(u.uid)) || (typeof rec?.name === 'string' ? rec.name : defId), kind: u.kind === 'token' ? 'token' : 'op',
-          dmg: Math.max(0, Number(u.dmg) || 0), kills: Math.max(0, Math.trunc(Number(u.kills) || 0)), heal: Math.max(0, Number(u.heal) || 0),
-          taken: Math.max(0, Number(u.taken) || 0), attacks: Math.max(0, Math.trunc(Number(u.attacks) || 0)),
+          uid: Number.isInteger(u.uid) ? u.uid : null,
+          defId,
+          name: (onBoard && own.names.get(u.uid)) || (typeof rec?.name === 'string' ? rec.name : defId),
+          kind: u.kind === 'token' ? 'token' : 'op',
+          dmg: Math.max(0, Number(u.dmg) || 0),
+          kills: Math.max(0, Math.trunc(Number(u.kills) || 0)),
+          heal: Math.max(0, Number(u.heal) || 0),
+          taken: Math.max(0, Number(u.taken) || 0),
+          attacks: Math.max(0, Math.trunc(Number(u.attacks) || 0)),
         });
       }
       const stat = (v) => (finiteIn(v, 0, 1e13) ? v : 0);
       perPlayer[pid] = {
-        killed: p.killed, total: p.total, leaked, perfect: countedLeaks === 0, layerGains, coins,
-        damageDealt: stat(p.damageDealt), bossDamage: stat(p.bossDamage), healingDone: stat(p.healingDone), deaths: Math.trunc(stat(p.deaths)),
-        unitsEnd, unitStats,
+        killed: p.killed,
+        total: p.total,
+        leaked,
+        perfect: countedLeaks === 0,
+        layerGains,
+        coins,
+        damageDealt: stat(p.damageDealt),
+        bossDamage: stat(p.bossDamage),
+        healingDone: stat(p.healingDone),
+        deaths: Math.trunc(stat(p.deaths)),
+        unitsEnd,
+        unitStats,
         creditedKills: Number.isInteger(p.creditedKills) ? p.creditedKills : unitStats.reduce((n, u) => n + u.kills, 0),
       };
       if (own.commandChests.length || p.commandChests) {
         const chests = p.commandChests;
-        if (!Array.isArray(chests) || chests.length !== own.commandChests.length
-          || new Set(chests.map(c => c.id)).size !== chests.length
-          || chests.some(c => typeof c.alive !== 'boolean' || !own.commandChests.some(m => m.id === c.id))) return bad('command chests');
-        perPlayer[pid].commandChests = chests.map(c => ({ id: c.id, alive: c.alive }));
+        if (
+          !Array.isArray(chests) ||
+          chests.length !== own.commandChests.length ||
+          new Set(chests.map((c) => c.id)).size !== chests.length ||
+          chests.some((c) => typeof c.alive !== 'boolean' || !own.commandChests.some((m) => m.id === c.id))
+        )
+          return bad('command chests');
+        perPlayer[pid].commandChests = chests.map((c) => ({ id: c.id, alive: c.alive }));
       }
       if (Object.keys(tempLayerGains).length) perPlayer[pid].tempLayerGains = tempLayerGains;
       // the HUD capsule's numerator: kept only when the client reported one (an absent value must stay absent — the
@@ -946,12 +1216,21 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
       if (Number.isInteger(p.resolved) && p.resolved >= 0) perPlayer[pid].resolved = Math.min(p.total, p.resolved);
     }
     if (coinsSum > B.bountyCoins + 1e-6) return bad('coins');
-    const result = { time: raw.time, reason: raw.reason, perPlayer, killed: 0, total: 0, errors: Math.max(0, Math.trunc(Number(raw.errors) || 0)) };
-    let ownResolved = 0, ownKnown = pids.length > 0;
+    const result = {
+      time: raw.time,
+      reason: raw.reason,
+      perPlayer,
+      killed: 0,
+      total: 0,
+      errors: Math.max(0, Math.trunc(Number(raw.errors) || 0)),
+    };
+    let ownResolved = 0,
+      ownKnown = pids.length > 0;
     for (const pid of pids) {
       result.killed += perPlayer[pid].killed;
       result.total += perPlayer[pid].total;
-      if (Number.isInteger(perPlayer[pid].resolved)) ownResolved += perPlayer[pid].resolved; else ownKnown = false;
+      if (Number.isInteger(perPlayer[pid].resolved)) ownResolved += perPlayer[pid].resolved;
+      else ownKnown = false;
     }
     // The FIELD's capsule numerator (Battle.resolved, what the client's own capsule showed), kept as reported and clamped
     // to the field's total — NOT the sum of the players' own numbers: an enemy that spawns on one half and leaks on the
@@ -967,7 +1246,12 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
         if (!u || typeof u.enemyKey !== 'string' || !B.keyCounts.has(u.enemyKey)) return bad('unspawned');
         const src = typeof u.sourcePlayerId === 'string' && B.sources.has(u.sourcePlayerId) ? u.sourcePlayerId : null;
         if (!takeSource(u.enemyKey, src)) return bad('unspawned source');
-        unspawned.push({ enemyKey: u.enemyKey, sourcePlayerId: src, tag: typeof u.tag === 'string' ? u.tag : null, time: Number(u.time) || 0 });
+        unspawned.push({
+          enemyKey: u.enemyKey,
+          sourcePlayerId: src,
+          tag: typeof u.tag === 'string' ? u.tag : null,
+          time: Number(u.time) || 0,
+        });
       }
       if (unspawned.length > B.spawnCount) return bad('unspawned');
       if (unspawned.length) result.unspawned = unspawned;

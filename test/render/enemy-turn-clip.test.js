@@ -33,22 +33,48 @@ const cam = () => presetCamera('prep', { width: 1280, height: 720 });
 async function enemy(defId) {
   const entry = ASSETS.enemies[defId].spine;
   const assets = {
-    picture: () => null, image: async () => null, spineEntry: () => entry,
-    spine: { acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }), release() {} },
+    picture: () => null,
+    image: async () => null,
+    spineEntry: () => entry,
+    spine: {
+      acquire: async () => ({ animations: Object.keys(entry.animations).map((name) => ({ name })) }),
+      release() {},
+    },
   };
-  const v = new UnitView(fakeViewCtx(fake.P, { assets, cam }), { id: 1, side: 'enemy', kind: 'enemy', defId, x: 5, y: 12, maxHp: 100 }, {});
-  await tick(); await tick();
+  const v = new UnitView(
+    fakeViewCtx(fake.P, { assets, cam }),
+    { id: 1, side: 'enemy', kind: 'enemy', defId, x: 5, y: 12, maxHp: 100 },
+    {},
+  );
+  await tick();
+  await tick();
   assert.ok(v.actor, 'spine actor built');
   return v;
 }
-const run = (v, s, t0 = 0, dt = 1 / 60) => { for (let t = 0; t < s - 1e-9; t += dt) v.update(dt, cam(), t0 + t); };
+const run = (v, s, t0 = 0, dt = 1 / 60) => {
+  for (let t = 0; t < s - 1e-9; t += dt) v.update(dt, cam(), t0 + t);
+};
 
 test('the sim marks an attack-turn cast with its clip', () => {
-  const WALL = chessRec({ id: 't_wall', profession: 'TANK', stats: { atk: 0, maxHp: 1e9, def: 0, res: 0, blockCnt: 3 }, rangeGrid: [[0, 0]], skill: null });
+  const WALL = chessRec({
+    id: 't_wall',
+    profession: 'TANK',
+    stats: { atk: 0, maxHp: 1e9, def: 0, res: 0, blockCnt: 3 },
+    rangeGrid: [[0, 0]],
+    skill: null,
+  });
   const h = makeBattle({
-    content: 'generic', extraContent: [enemiesMod, bossesMod], seed: 7, autoFinish: false, timeLimit: 900, kind: 'normal',
-    sharedBoss: { hp: 1e9, maxHp: 1e9, damage() {} }, defs: { chess: { t_wall: WALL } }, kits: { t_wall: () => ({ trait: { noAttack: true } }) },
-    enemies: [], units: [{ chessId: 't_wall', row: 9, col: 6 }],
+    content: 'generic',
+    extraContent: [enemiesMod, bossesMod],
+    seed: 7,
+    autoFinish: false,
+    timeLimit: 900,
+    kind: 'normal',
+    sharedBoss: { hp: 1e9, maxHp: 1e9, damage() {} },
+    defs: { chess: { t_wall: WALL } },
+    kits: { t_wall: () => ({ trait: { noAttack: true } }) },
+    enemies: [],
+    units: [{ chessId: 't_wall', row: 9, col: 6 }],
   });
   h.step();
   const e = h.spawn('enemy_2003_rockman', { pos: [9, 7], routeIndex: 0, mods: { speedMul: 0 } });
@@ -56,14 +82,22 @@ test('the sim marks an attack-turn cast with its clip', () => {
   const ev = h.events.find((x) => x[0] === 'cast' && x[1] === e.id);
   assert.equal(ev.length, 5);
   assert.equal(ev[4], ENEMY_ATTACK_SKILL_CLIP.enemy_2003_rockman.StunAttack);
-  assert.ok(!h.events.some((x) => x[0] === 'atk' && x[1] === e.id && h.events.indexOf(x) > h.events.indexOf(ev)), 'no attack with it');
+  assert.ok(
+    !h.events.some((x) => x[0] === 'atk' && x[1] === e.id && h.events.indexOf(x) > h.events.indexOf(ev)),
+    'no attack with it',
+  );
 });
 
 test('plain cooldown casts keep their tuple, including a blackboard duration when present', () => {
-  const events = [], b = { _ev: (e) => events.push(e) }, e = { id: 1 };
+  const events = [],
+    b = { _ev: (e) => events.push(e) },
+    e = { id: 1 };
   castSlot(b, e, { slot: 2, bb: {} });
   castSlot(b, e, { slot: 3, bb: { duration: 1.234 } });
-  assert.deepEqual(events, [['cast', 1, 2], ['cast', 1, 3, 1.23]]);
+  assert.deepEqual(events, [
+    ['cast', 1, 2],
+    ['cast', 1, 3, 1.23],
+  ]);
 });
 
 test('迷路的巨像: a StunAttack turn plays its Skill clip once at its own speed, then the attack clip again', async () => {
@@ -96,7 +130,7 @@ test('an own-turn cast seen ahead winds its clip up (鼠王 唱沙 Skill_1), not
   if (tr && started != null) assert.ok(v.actor.spine.state.tracks[0] === tr, 'the same track entry: not restarted');
 });
 
-test('an ability that names no clip (clip 0: 重弩突袭者 直击) swings the attack clip; 昆图斯\'s tide plays Skill_02', async () => {
+test("an ability that names no clip (clip 0: 重弩突袭者 直击) swings the attack clip; 昆图斯's tide plays Skill_02", async () => {
   const v = await enemy('enemy_1404_msnip');
   run(v, 1);
   v.setSkillSlot(0);
@@ -112,9 +146,22 @@ test('an ability that names no clip (clip 0: 重弩突袭者 直击) swings the 
 test('the look-ahead winds up an attack-turn cast (the 5-field tuple) once, and leaves a plain cast to the attack', async () => {
   const { createWindUpLookahead } = await import('../../public/js/render/app/windup.js');
   const calls = [];
-  const view = { actor: null, windUp() { return true; }, windUpCast(dt, slot, clip) { calls.push({ dt: Math.round(dt * 1000) / 1000, slot, clip }); return true; } };
+  const view = {
+    actor: null,
+    windUp() {
+      return true;
+    },
+    windUpCast(dt, slot, clip) {
+      calls.push({ dt: Math.round(dt * 1000) / 1000, slot, clip });
+      return true;
+    },
+  };
   const la = createWindUpLookahead({ views: new Map([[1, view]]), woundUp: new WeakSet(), castStart() {} });
-  const queue = (evs) => ({ forEachUpcoming(a, b, fn) { for (const [e, t] of evs) if (t > a && t <= b) fn(e, t); } });
+  const queue = (evs) => ({
+    forEachUpcoming(a, b, fn) {
+      for (const [e, t] of evs) if (t > a && t <= b) fn(e, t);
+    },
+  });
   const e = ['cast', 1, 2, 0, 2.333];
   la.run(queue([[e, 2.25]]), 2);
   la.run(queue([[e, 2.25]]), 2.1);

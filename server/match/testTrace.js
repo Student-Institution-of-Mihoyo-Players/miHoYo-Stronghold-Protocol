@@ -8,8 +8,19 @@
 import { guardTestMessage } from '../../shared/testMode.js';
 
 export const TEST_INPUT_METHODS = Object.freeze([
-  'start', 'handle', 'setLoadout', 'onDisconnect', 'onReconnect', 'onLeave', 'setHost',
-  'addSpectator', 'removeSpectator', 'requestSetupReroll', 'cancelSetupReroll', 'dispose', 'externalReply',
+  'start',
+  'handle',
+  'setLoadout',
+  'onDisconnect',
+  'onReconnect',
+  'onLeave',
+  'setHost',
+  'addSpectator',
+  'removeSpectator',
+  'requestSetupReroll',
+  'cancelSetupReroll',
+  'dispose',
+  'externalReply',
 ]);
 /** Lines of one match's [test-input] journal, including chunks and the capped marker. */
 export const TEST_JOURNAL_CAP = 4096;
@@ -24,9 +35,15 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 export function testSlice(m) {
   if (!m || m.test !== true) return null;
   return {
-    get replaying() { return Number.isInteger(m._testSliceBudget); },
-    note(n = 1) { m._testSliceCount = (m._testSliceCount || 0) + n; },
-    stop() { return Number.isInteger(m._testSliceBudget) && (m._testSliceCount || 0) >= m._testSliceBudget; },
+    get replaying() {
+      return Number.isInteger(m._testSliceBudget);
+    },
+    note(n = 1) {
+      m._testSliceCount = (m._testSliceCount || 0) + n;
+    },
+    stop() {
+      return Number.isInteger(m._testSliceBudget) && (m._testSliceCount || 0) >= m._testSliceBudget;
+    },
     wall(elapsed, budgetMs) {
       if (Number.isInteger(m._testSliceBudget)) return (m._testSliceCount || 0) >= m._testSliceBudget;
       return Number.isFinite(budgetMs) && elapsed >= budgetMs;
@@ -60,28 +77,59 @@ export function installTestTrace(m, opts) {
     // Match-host logs have a 4000-byte IPC limit. Chunk large inputs (loadouts/results)
     // before forwarding; 512 UTF-16 units fit even after JSON escaping and UTF-8 encoding.
     if (json.length <= 512) {
-      if (lines + 1 > TEST_JOURNAL_CAP - 1) { markCapped(); return; }
+      if (lines + 1 > TEST_JOURNAL_CAP - 1) {
+        markCapped();
+        return;
+      }
       lines++;
       write(json);
       return;
     }
     const id = ++record;
     const parts = Math.ceil(json.length / 512);
-    if (parts > TEST_JOURNAL_CAP || lines + parts > TEST_JOURNAL_CAP - 1) { markCapped(); return; }
+    if (parts > TEST_JOURNAL_CAP || lines + parts > TEST_JOURNAL_CAP - 1) {
+      markCapped();
+      return;
+    }
     for (let part = 0; part < parts; part++) {
       lines++;
       write(JSON.stringify({ kind: 'chunk', id, part, parts, text: json.slice(part * 512, (part + 1) * 512) }));
     }
   };
   const options = {};
-  for (const key of ['roomCode', 'mode', 'difficulty', 'modeId', 'seats', 'spectators', 'seed', 'matchNo', 'hostId', 'aiPicksLast', 'soloUnlimited', 'cs', 'vs', 'requireCs', 'kitted', 'rules', 'offers', 'version']) {
+  for (const key of [
+    'roomCode',
+    'mode',
+    'difficulty',
+    'modeId',
+    'seats',
+    'spectators',
+    'seed',
+    'matchNo',
+    'hostId',
+    'aiPicksLast',
+    'soloUnlimited',
+    'cs',
+    'vs',
+    'requireCs',
+    'kitted',
+    'rules',
+    'offers',
+    'version',
+  ]) {
     if (opts[key] !== undefined) options[key] = clone(opts[key]);
   }
   Object.assign(options, {
-    test: true, seed: m.seed, timerScale: m.timerScale, combatSpeed: m.gameSpeed,
-    clientCombat: m.clientCombat, verify: m.verifyMode, battleContent: m.battleContent,
+    test: true,
+    seed: m.seed,
+    timerScale: m.timerScale,
+    combatSpeed: m.gameSpeed,
+    clientCombat: m.clientCombat,
+    verify: m.verifyMode,
+    battleContent: m.battleContent,
     botStrategy: m.bot.id,
-    botRehearsal: m.botRehearsal, botRehearsalDelegate: m.botRehearsalDelegate,
+    botRehearsal: m.botRehearsal,
+    botRehearsalDelegate: m.botRehearsalDelegate,
     botRehearsalDelegateMs: m.botRehearsalDelegateMs,
   });
   // Finite slice budgets must replay with the same bounded/unbounded split. Infinity is omitted:
@@ -101,8 +149,9 @@ export function installTestTrace(m, opts) {
       eventNow = scheduler.now();
       if (recording) m._testSliceCount = 0;
       depth++;
-      try { fn(); }
-      finally {
+      try {
+        fn();
+      } finally {
         depth--;
         if (recording) {
           const steps = m._testSliceCount || 0;
@@ -113,7 +162,8 @@ export function installTestTrace(m, opts) {
     }, ms);
   };
   m.sched = {
-    virtual: scheduler.virtual, instant: scheduler.instant,
+    virtual: scheduler.virtual,
+    instant: scheduler.instant,
     now: () => eventNow ?? scheduler.now(),
     setTimeout: (fn, ms) => register('setTimeout', fn, ms),
     setInterval: (fn, ms) => register('setInterval', fn, ms),
@@ -132,9 +182,17 @@ export function installTestTrace(m, opts) {
       }
       const external = depth === 0;
       const previous = eventNow;
-      if (external) { eventNow = scheduler.now(); emit({ kind: 'call', at: eventNow, method, args: clone(args) }); }
+      if (external) {
+        eventNow = scheduler.now();
+        emit({ kind: 'call', at: eventNow, method, args: clone(args) });
+      }
       depth++;
-      try { return original.apply(this, args); } finally { depth--; eventNow = previous; }
+      try {
+        return original.apply(this, args);
+      } finally {
+        depth--;
+        eventNow = previous;
+      }
     };
   }
 }

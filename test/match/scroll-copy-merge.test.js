@@ -14,12 +14,16 @@ function prep(t, { copies = 2, golden = false, items = [HAMMER] } = {}) {
   const h = makeMatch({ mode: 'solo', difficulty: 'FUNNY', seed: 8 }).start();
   t.after(() => h.m.dispose());
   h.toPrep(1, { band: 'band_dusk' });
-  const m = h.m, ps = h.ps('p_0');
+  const m = h.m,
+    ps = h.ps('p_0');
   assert.equal(m.gd.mergeCount(OP), 3);
   const id = golden ? m.gd.goldenIdOf(OP) : OP;
   const target = ps.acquireChess(id);
   const [row, col] = legalTileFor(m, ps, id);
-  assert.deepEqual(m.handle('p_0', { t: 'g.move', uid: target.uid, to: { area: 'board', row, col }, dir: 'RIGHT' }), OK);
+  assert.deepEqual(
+    m.handle('p_0', { t: 'g.move', uid: target.uid, to: { area: 'board', row, col }, dir: 'RIGHT' }),
+    OK,
+  );
   for (let i = 1; i < copies; i++) ps.acquireChess(id);
   for (const itemId of items) {
     const item = ps.acquireItem(itemId);
@@ -33,8 +37,10 @@ function prep(t, { copies = 2, golden = false, items = [HAMMER] } = {}) {
 }
 
 function itemIds(ps) {
-  return [...ps.hand, ...ps.temp, ...ps.board.values()].filter(Boolean)
-    .flatMap((p) => p.kind === 'item' ? [p.id] : (p.items || []).map((it) => it.id)).sort();
+  return [...ps.hand, ...ps.temp, ...ps.board.values()]
+    .filter(Boolean)
+    .flatMap((p) => (p.kind === 'item' ? [p.id] : (p.items || []).map((it) => it.id)))
+    .sort();
 }
 
 test('Picture Scroll: a third normal copy preserves the target equipment through promotion', (t) => {
@@ -47,7 +53,10 @@ test('Picture Scroll: a third normal copy preserves the target equipment through
   assert.equal(ps.find(target.uid), null, 'the original target was consumed');
   assert.equal(ps.find(art.uid), null, 'the scroll was consumed');
   assert.deepEqual(itemIds(ps), [m.gd.item(HAMMER).goldenId]);
-  assert.ok(ps.hand.some((p) => p?.id === m.gd.item(HAMMER).goldenId), 'the original and copied hammer merge into an advanced hammer in hand');
+  assert.ok(
+    ps.hand.some((p) => p?.id === m.gd.item(HAMMER).goldenId),
+    'the original and copied hammer merge into an advanced hammer in hand',
+  );
   assert.deepEqual(elite.items, []);
   assert.equal(ps.stats.merges, 1);
   assert.equal(ps.stats.itemMerges, 1);
@@ -57,7 +66,7 @@ test('Picture Scroll: a third normal copy preserves the target equipment through
 
 for (const advanced of [false, true]) {
   test(`Picture Scroll: promotion copies both ${advanced ? 'advanced' : 'normal'} equipped items, none of them worn by the elite`, (t) => {
-    const items = [HAMMER, SHIELD].map((id) => advanced ? id.replace(/_a$/, '_b') : id);
+    const items = [HAMMER, SHIELD].map((id) => (advanced ? id.replace(/_a$/, '_b') : id));
     const { h, m, ps, row, col, cast } = prep(t, { items });
     assert.deepEqual(cast(), OK);
     const elite = ps.board.get(`${row},${col}`);
@@ -96,7 +105,10 @@ test('Picture Scroll: a promotion at full hand and temp still copies the hammer'
   while (ps.hand.some((p) => p == null) || ps.temp.some((p) => p == null)) assert.ok(ps.acquireItem(FILLER));
   h.invariants();
   assert.deepEqual(cast(), OK);
-  assert.deepEqual(itemIds(ps).filter((id) => id !== FILLER), [m.gd.item(HAMMER).goldenId]);
+  assert.deepEqual(
+    itemIds(ps).filter((id) => id !== FILLER),
+    [m.gd.item(HAMMER).goldenId],
+  );
   assert.equal(itemIds(ps).filter((id) => id === FILLER).length, 13);
   h.invariants();
 });
@@ -115,7 +127,11 @@ test('Picture Scroll: a full visible bench queues the copy and keeps the target 
 // PRTS 画卷 备注 「使用后销毁，获得的装备为未装备状态」: without a promotion too, the copied items are gained like any item —
 // the hand, overflow temp — and never put on the copy (until 0.2.2 a copy that did not merge was equipped onto it)
 const ADV = [HAMMER, SHIELD].map((id) => id.replace(/_a$/, '_b'));
-const looseItems = (ps) => [...ps.hand, ...ps.temp].filter((p) => p?.kind === 'item').map((p) => p.id).sort();
+const looseItems = (ps) =>
+  [...ps.hand, ...ps.temp]
+    .filter((p) => p?.kind === 'item')
+    .map((p) => p.id)
+    .sort();
 for (const golden of [false, true]) {
   test(`Picture Scroll: one ${golden ? 'elite' : 'normal'} target — the copied (advanced) items arrive unequipped in the hand`, (t) => {
     const { h, m, ps, target, cast } = prep(t, { copies: 1, golden, items: ADV });
@@ -140,12 +156,19 @@ test('Picture Scroll: a full hand queues the copy and all its items beyond the v
     assert.deepEqual(cast(), OK);
     const copy = ps.allChess().find((p) => p.id === target.id && p !== target);
     const where = copy ? ps.find(copy.uid)?.area : null;
-    assert.ok(where === 'temp' || where === 'hand', `free ${free}: the copy was gained into temp (the hand fills from temp once the scroll left)`);
+    assert.ok(
+      where === 'temp' || where === 'hand',
+      `free ${free}: the copy was gained into temp (the hand fills from temp once the scroll left)`,
+    );
     assert.deepEqual(copy.items, [], `free ${free}: the copy wears nothing`);
     assert.deepEqual(target.items.map((p) => p.id).sort(), [...ADV].sort());
     const got = looseItems(ps).filter((id) => id !== FILLER);
     assert.deepEqual(got, [...ADV].sort(), 'both copied items are retained');
-    assert.ok(!toasts().slice(before).some((s) => s.includes('整备区已满，获得的装备已销毁')));
+    assert.ok(
+      !toasts()
+        .slice(before)
+        .some((s) => s.includes('整备区已满，获得的装备已销毁')),
+    );
     h.invariants();
   }
 });

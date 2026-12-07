@@ -1,13 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRecord, highestBondRecord, fitToBudget, FULL_KEEP, achievementRecords, isModdedRecord } from '../../public/js/ui/stats.js';
+import {
+  buildRecord,
+  highestBondRecord,
+  fitToBudget,
+  FULL_KEEP,
+  achievementRecords,
+  isModdedRecord,
+} from '../../public/js/ui/stats.js';
 
 function record(seed, layers) {
-  return buildRecord({ seed, victory: true, roundsPassed: 14, players: [
-    { playerId: 'self', alive: true, victory: true, lineup: [{ id: 'chess_self', tier: 3, items: ['item_self'] }],
-      bonds: [{ bondId: 'yanShip', active: true, layers }, { bondId: 'egirShip', active: false, layers: 99999 }], stats: {} },
-    { playerId: 'other', bonds: [{ bondId: 'lateranoShip', active: true, layers: 99999 }] },
-  ] }, { myId: 'self', now: seed });
+  return buildRecord(
+    {
+      seed,
+      victory: true,
+      roundsPassed: 14,
+      players: [
+        {
+          playerId: 'self',
+          alive: true,
+          victory: true,
+          lineup: [{ id: 'chess_self', tier: 3, items: ['item_self'] }],
+          bonds: [
+            { bondId: 'yanShip', active: true, layers },
+            { bondId: 'egirShip', active: false, layers: 99999 },
+          ],
+          stats: {},
+        },
+        { playerId: 'other', bonds: [{ bondId: 'lateranoShip', active: true, layers: 99999 }] },
+      ],
+    },
+    { myId: 'self', now: seed },
+  );
 }
 
 test('peak alliance belongs to the self settlement, excluding inactive bonds and quit snapshots', () => {
@@ -37,8 +61,16 @@ test('the peak alliance leaves gameplay-plugin matches out (checklist §二.6) u
   const official = record(1, 400);
   const plugin = modded(record(2, 9000));
   assert.ok(isModdedRecord(plugin) && !isModdedRecord(official));
-  assert.equal(highestBondRecord([plugin, official]).record.id, plugin.id, 'the helper itself reads every record (the budget needs it)');
-  assert.equal(highestBondRecord(achievementRecords([plugin, official])).record.id, official.id, '成就统计 / 统计数据 by default');
+  assert.equal(
+    highestBondRecord([plugin, official]).record.id,
+    plugin.id,
+    'the helper itself reads every record (the budget needs it)',
+  );
+  assert.equal(
+    highestBondRecord(achievementRecords([plugin, official])).record.id,
+    official.id,
+    '成就统计 / 统计数据 by default',
+  );
   assert.equal(highestBondRecord(achievementRecords([plugin, official], true)).record.id, plugin.id, 'with 含插件对局');
   assert.equal(highestBondRecord(achievementRecords([plugin])), null, 'only plugin matches: no peak');
   // the storage budget still keeps a plugin match's peak lineup

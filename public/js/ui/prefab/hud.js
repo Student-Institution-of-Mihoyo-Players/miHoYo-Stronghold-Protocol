@@ -46,7 +46,9 @@ export function hudBinds(prefab, v) {
   const active = new Map();
   /** @type {Map<number, number>} */
   const sliders = new Map();
-  const put = (id, text) => { if (Number.isInteger(id)) texts.set(id, text); };
+  const put = (id, text) => {
+    if (Number.isInteger(id)) texts.set(id, text);
+  };
   put(ref(prefab, '_roundText'), v.round);
   put(ref(prefab, '_playerHpText'), v.lp == null ? '--' : String(v.lp));
   const lostGrp = ref(prefab, '_loseHpGrp');
@@ -112,7 +114,10 @@ export function RegHudBand({ pack, phase, round, lp, pending, hud, miss, boss, s
   else if (settled !== first.current) moved.current = true;
   const status = moved.current ? settled.replace(/_settled$/, '') : settled;
   const key = `${round}|${lp}|${pending}|${hud?.resolved ?? hud?.killed}|${hud?.total}|${miss}|${bossFrac(boss)}`;
-  const binds = useMemo(() => (prefab ? hudBinds(prefab, { phase, round, lp, pending, hud, miss, boss }) : null), [prefab, key]);
+  const binds = useMemo(
+    () => (prefab ? hudBinds(prefab, { phase, round, lp, pending, hud, miss, boss }) : null),
+    [prefab, key],
+  );
   const textFor = useMemo(() => (node) => staticText(node, phase), [phase]);
   if (!prefab || !binds) return null;
   return html`<${PrefabView} pack=${pack} prefab=${prefab} status=${[status]} texts=${binds.texts} alpha=${binds.alpha}
@@ -136,7 +141,15 @@ export function countdownStatus({ remain, ready, warnAt = 10 }) {
  * @param {{ pack: any, remain: number|null, total?: number|null, ready?: boolean, still?: boolean, warnAt?: number, prefabKey?: string }} props
  *   prefabKey: panel_countdown (the top right), or panel_countdown_effect_choose (乌萨斯齐心团's 机变 pick)
  */
-export function RegCountdown({ pack, remain, total = null, ready = false, still = false, warnAt = 10, prefabKey = 'panel_countdown' }) {
+export function RegCountdown({
+  pack,
+  remain,
+  total = null,
+  ready = false,
+  still = false,
+  warnAt = 10,
+  prefabKey = 'panel_countdown',
+}) {
   const prefab = pack?.doc?.prefabs?.[prefabKey];
   const frac = remain != null && Number.isFinite(total) && total > 0 ? Math.max(0, Math.min(1, remain / total)) : 1;
   const binds = useMemo(() => {
@@ -146,10 +159,12 @@ export function RegCountdown({ pack, remain, total = null, ready = false, still 
     const fills = new Map();
     const active = new Map();
     const text = ref(prefab, '_textCountDown');
-    if (Number.isInteger(text)) texts.set(text, remain == null ? '' : String(Math.min(99, Math.max(0, remain))).padStart(2, '0'));
+    if (Number.isInteger(text))
+      texts.set(text, remain == null ? '' : String(Math.min(99, Math.max(0, remain))).padStart(2, '0'));
     const bar = ref(prefab, '_progressBar');
     if (Number.isInteger(bar)) sliders.set(bar, frac);
-    for (const n of prefab.scripts || []) for (const id of (Array.isArray(n?.refs?._progressImgsFill) ? n.refs._progressImgsFill : [])) fills.set(id, frac);
+    for (const n of prefab.scripts || [])
+      for (const id of Array.isArray(n?.refs?._progressImgsFill) ? n.refs._progressImgsFill : []) fills.set(id, frac);
     return { texts, sliders, fills, active };
   }, [prefab, remain, frac]);
   if (!prefab || !binds) return null;
@@ -173,7 +188,8 @@ export function RegReadyFace({ pack, ready, still = false }) {
     const player = ref(prefab, '_panelPlayer');
     if (Number.isInteger(player)) active.set(player, false);
     let on = null;
-    for (const s of prefab.scripts || []) if (s?.anims?._animationLocation?.on != null) on = s.anims._animationLocation.on;
+    for (const s of prefab.scripts || [])
+      if (s?.anims?._animationLocation?.on != null) on = s.anims._animationLocation.on;
     return { active, on };
   }, [prefab]);
   const textFor = useMemo(() => (node) => staticText(node, null), []);
@@ -194,10 +210,16 @@ export function cornerOffset(pack) {
   const ready = pack?.doc?.prefabs?.panel_prep_ready;
   if (!cd || !ready) return null;
   const skip = (n) => !!n.fx;
-  const a = layoutPrefab(cd, { skip, pose: buildPose(pack, cd, { status: countdownStatus({ remain: 1, ready: false }), hide: CD_HIDE }) }).bounds;
+  const a = layoutPrefab(cd, {
+    skip,
+    pose: buildPose(pack, cd, { status: countdownStatus({ remain: 1, ready: false }), hide: CD_HIDE }),
+  }).bounds;
   let on = null;
   for (const s of ready.scripts || []) if (s?.anims?._animationLocation?.on != null) on = s.anims._animationLocation.on;
-  const b = layoutPrefab(ready, { skip, pose: buildPose(pack, ready, { poses: [{ on, clip: 'btn_ready_switch', at: 'start' }] }) }).bounds;
+  const b = layoutPrefab(ready, {
+    skip,
+    pose: buildPose(pack, ready, { poses: [{ on, clip: 'btn_ready_switch', at: 'start' }] }),
+  }).bounds;
   const rem = (u) => `${Number(((u * OFFICIAL_SCALE) / 100).toFixed(4))}rem`;
   return { x: rem(b.left - a.left), y: rem(b.top - a.top) };
 }
@@ -206,7 +228,13 @@ export function cornerOffset(pack) {
  * A countdown that follows a server deadline by itself (the 机变 pick's): ticks every second.
  * @param {{ pack: any, deadline?: number|null, total?: number|null, still?: boolean, prefabKey?: string }} props
  */
-export function RegDeadlineCountdown({ pack, deadline = null, total = null, still = false, prefabKey = 'panel_countdown' }) {
+export function RegDeadlineCountdown({
+  pack,
+  deadline = null,
+  total = null,
+  still = false,
+  prefabKey = 'panel_countdown',
+}) {
   const remain = secondsLeft(deadline);
   useTicker(remain != null && remain > 0 ? 1000 : 0);
   if (remain == null) return null;
@@ -220,4 +248,3 @@ export function packHud(pack) {
   const p = pack?.doc?.prefabs || {};
   return { band: !!p.group_hud, countdown: !!p.panel_countdown, ready: !!p.panel_prep_ready };
 }
-

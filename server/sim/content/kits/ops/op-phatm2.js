@@ -83,9 +83,25 @@ export const DREAM = 'phatm2:dream';
 const IV = 0.1;
 const HOLD = IV + 0.05;
 /** 本能的召唤 / 迷狂牢笼 numbers the token records may lack (PRTS 本能的召唤: 10 s, 0.4; the S3 cooldown 30 s). */
-const CALL_LIFE = 10, CALL_ARRIVE = 0.4, CAGE_AFTER = 30;
+const CALL_LIFE = 10,
+  CALL_ARRIVE = 0.4,
+  CAGE_AFTER = 30;
 /** 本能的召唤's area when its record carries no grid: x-1 (range_table: the 13-tile diamond). */
-const X1 = Object.freeze([[2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, -1], [-1, 0], [-1, 1], [-2, 0]]);
+const X1 = Object.freeze([
+  [2, 0],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, -2],
+  [0, -1],
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [-2, 0],
+]);
 /** Selection profile of her effects on enemies: ground and air. */
 const ANY = Object.freeze({ canHitFly: true });
 
@@ -101,7 +117,13 @@ function fixedNeural(battle, src, e, amount, sourceless = false) {
   if (!(amount > 0) || !hasHp(e)) return 0;
   const res = Math.min(1, Math.max(0, (Number(e.def?.epResistance) || 0) / 100));
   const k = Math.max(MIN_DAMAGE_RATIO, 1 - res);
-  return battle.dealDamage(src, e, { type: 'element', element: 'neural', amount: amount / k, sourceless, tags: ['skill', 'phatm2:fixed'] });
+  return battle.dealDamage(src, e, {
+    type: 'element',
+    element: 'neural',
+    amount: amount / k,
+    sourceless,
+    tags: ['skill', 'phatm2:fixed'],
+  });
 }
 
 /**
@@ -111,71 +133,144 @@ function fixedNeural(battle, src, e, amount, sourceless = false) {
 function callKit(t, owner, b2) {
   const sb = t.def?.skill?.bb ?? {};
   const pick = (k, d) => num(sb[k], num(b2[k], d));
-  const life = num((t.def?.talents ?? []).find((x) => x && x.bb && x.bb.duration != null)?.bb?.duration, pick('interval', CALL_LIFE));
-  const cap = Math.max(1, Math.floor(pick('max_target', 4))), arrive = pick('ability_range_radius', CALL_ARRIVE);
+  const life = num(
+    (t.def?.talents ?? []).find((x) => x && x.bb && x.bb.duration != null)?.bb?.duration,
+    pick('interval', CALL_LIFE),
+  );
+  const cap = Math.max(1, Math.floor(pick('max_target', 4))),
+    arrive = pick('ability_range_radius', CALL_ARRIVE);
   const grid = t.def?.rangeGrid ?? X1;
   return {
     skill: null,
     trait: { noAttack: true },
     install(battle, tok) {
-      let lured = [], endAt = 0, atk = 0;
-      const mine = (e) => { const a = e.findBuff('attract'); return a && a.source === tok ? a : null; };
-      battle.on('deploy', (c) => {
-        if (c.unit !== tok) return;
-        lured = [];
-        endAt = battle.time + life;
-        atk = owner.s.atk;   // 缓存攻击力: her ATK at the deployment (PRTS 备注)
-        startCountdown(battle, tok, life); // a countdown summon (content/tokens.js): 无敌, 禁疗 [ASSUMED], its bar = the life left
-        const seq = tok.deploySeq;
-        battle.after(life, () => { if (tok.alive && tok.deploySeq === seq) battle.retreat(tok, { reason: 'expired', permanent: true }); }, { owner: tok });
-      }, { owner: tok });
-      // 诱导 the enemies entering its x-1 (every 0.1 s, at most `cap` in all)
-      battle.every(IV, () => {
-        if (!up(tok) || lured.length >= cap) return;
-        const keys = keysAt(grid, tok);
-        const cands = battle.enemiesInKeys([...keys], tok, ANY).filter((e) => !lured.includes(e) && !e.s.flags.attract
-          && (e.motion === 'FLY' || !!battle.grid.waypoints(Math.round(e.y), Math.round(e.x), tok.tileR, tok.tileC)));
-        cands.sort((a, b) => (isElite(b) - isElite(a)) || (hypot(a.x - tok.x, a.y - tok.y) - hypot(b.x - tok.x, b.y - tok.y)) || a.spawnSeq - b.spawnSeq);
-        for (const e of cands) {
-          if (lured.length >= cap) break;
-          if (battle.applyStatus(e, 'attract', { duration: Math.max(0.05, endAt - battle.time), source: tok, point: [tok.tileR, tok.tileC] })) {
-            lured.push(e);
-            battle.fx('lure', { x: e.x, y: e.y, id: e.id, src: tok.id });
-          }
-        }
-      }, { owner: tok });
-      // the first lured enemy within `arrive` of it: it leaves
-      battle.on('tick', () => {
-        if (!up(tok)) return;
-        if (lured.some((e) => e.alive && mine(e) && hypot(e.x - tok.x, e.y - tok.y) <= arrive + 1e-9)) battle.retreat(tok, { reason: 'expired', permanent: true });
-      }, { owner: tok });
-      // leaving (any reason): 停顿 + the damage over time on every selectable enemy of its x-1; the 诱导 ends
-      battle.on('death', (c) => {
-        if (c.unit !== tok || battle.finished) return;
-        for (const e of lured) { const a = e.alive ? mine(e) : null; if (a) battle.removeBuff(e, a); }
-        lured = [];
-        const keys = keysAt(grid, tok);
-        const slow = pick('sluggish', 6), dur = pick('buff_time', 6), iv = Math.max(0.1, pick('interval_damage', 0.5));
-        const ep = pick('ep_damage_ratio_token', 0), scale = pick('atk_scale', 1), a0 = atk;
-        battle.fx('aoe', { x: tok.x, y: tok.y, radius: 2, id: tok.id, skill: 'phatm2:call' });
-        for (const e of battle.enemiesInKeys([...keys], tok, ANY)) {
-          if (slow > 0) battle.applyStatus(e, 'sluggish', { duration: slow, source: owner });
-          battle.addBuff(e, {
-            key: `phatm2:delirium#${owner.id}`, duration: dur, source: owner, tags: ['skill'], data: { next: battle.time + IV },
-            onTick: ({ battle: b, unit: tgt, buff }) => {
-              if (b.time + 1e-9 < buff.data.next) return;
-              buff.data = { next: buff.data.next + iv };
-              const gone = !owner.alive;
-              fixedNeural(b, owner, tgt, a0 * ep, gone);
-              if (tgt.alive) b.dealDamage(owner, tgt, { amount: a0 * scale, type: 'arts', canDodge: false, isSkill: true, sourceless: gone, tags: ['skill', 'dot', 'phatm2:delirium'] });
+      let lured = [],
+        endAt = 0,
+        atk = 0;
+      const mine = (e) => {
+        const a = e.findBuff('attract');
+        return a && a.source === tok ? a : null;
+      };
+      battle.on(
+        'deploy',
+        (c) => {
+          if (c.unit !== tok) return;
+          lured = [];
+          endAt = battle.time + life;
+          atk = owner.s.atk; // 缓存攻击力: her ATK at the deployment (PRTS 备注)
+          startCountdown(battle, tok, life); // a countdown summon (content/tokens.js): 无敌, 禁疗 [ASSUMED], its bar = the life left
+          const seq = tok.deploySeq;
+          battle.after(
+            life,
+            () => {
+              if (tok.alive && tok.deploySeq === seq) battle.retreat(tok, { reason: 'expired', permanent: true });
             },
-          });
-        }
-      }, { owner: tok, priority: 10 });
+            { owner: tok },
+          );
+        },
+        { owner: tok },
+      );
+      // 诱导 the enemies entering its x-1 (every 0.1 s, at most `cap` in all)
+      battle.every(
+        IV,
+        () => {
+          if (!up(tok) || lured.length >= cap) return;
+          const keys = keysAt(grid, tok);
+          const cands = battle
+            .enemiesInKeys([...keys], tok, ANY)
+            .filter(
+              (e) =>
+                !lured.includes(e) &&
+                !e.s.flags.attract &&
+                (e.motion === 'FLY' || !!battle.grid.waypoints(Math.round(e.y), Math.round(e.x), tok.tileR, tok.tileC)),
+            );
+          cands.sort(
+            (a, b) =>
+              isElite(b) - isElite(a) ||
+              hypot(a.x - tok.x, a.y - tok.y) - hypot(b.x - tok.x, b.y - tok.y) ||
+              a.spawnSeq - b.spawnSeq,
+          );
+          for (const e of cands) {
+            if (lured.length >= cap) break;
+            if (
+              battle.applyStatus(e, 'attract', {
+                duration: Math.max(0.05, endAt - battle.time),
+                source: tok,
+                point: [tok.tileR, tok.tileC],
+              })
+            ) {
+              lured.push(e);
+              battle.fx('lure', { x: e.x, y: e.y, id: e.id, src: tok.id });
+            }
+          }
+        },
+        { owner: tok },
+      );
+      // the first lured enemy within `arrive` of it: it leaves
+      battle.on(
+        'tick',
+        () => {
+          if (!up(tok)) return;
+          if (lured.some((e) => e.alive && mine(e) && hypot(e.x - tok.x, e.y - tok.y) <= arrive + 1e-9))
+            battle.retreat(tok, { reason: 'expired', permanent: true });
+        },
+        { owner: tok },
+      );
+      // leaving (any reason): 停顿 + the damage over time on every selectable enemy of its x-1; the 诱导 ends
+      battle.on(
+        'death',
+        (c) => {
+          if (c.unit !== tok || battle.finished) return;
+          for (const e of lured) {
+            const a = e.alive ? mine(e) : null;
+            if (a) battle.removeBuff(e, a);
+          }
+          lured = [];
+          const keys = keysAt(grid, tok);
+          const slow = pick('sluggish', 6),
+            dur = pick('buff_time', 6),
+            iv = Math.max(0.1, pick('interval_damage', 0.5));
+          const ep = pick('ep_damage_ratio_token', 0),
+            scale = pick('atk_scale', 1),
+            a0 = atk;
+          battle.fx('aoe', { x: tok.x, y: tok.y, radius: 2, id: tok.id, skill: 'phatm2:call' });
+          for (const e of battle.enemiesInKeys([...keys], tok, ANY)) {
+            if (slow > 0) battle.applyStatus(e, 'sluggish', { duration: slow, source: owner });
+            battle.addBuff(e, {
+              key: `phatm2:delirium#${owner.id}`,
+              duration: dur,
+              source: owner,
+              tags: ['skill'],
+              data: { next: battle.time + IV },
+              onTick: ({ battle: b, unit: tgt, buff }) => {
+                if (b.time + 1e-9 < buff.data.next) return;
+                buff.data = { next: buff.data.next + iv };
+                const gone = !owner.alive;
+                fixedNeural(b, owner, tgt, a0 * ep, gone);
+                if (tgt.alive)
+                  b.dealDamage(owner, tgt, {
+                    amount: a0 * scale,
+                    type: 'arts',
+                    canDodge: false,
+                    isSkill: true,
+                    sourceless: gone,
+                    tags: ['skill', 'dot', 'phatm2:delirium'],
+                  });
+              },
+            });
+          }
+        },
+        { owner: tok, priority: 10 },
+      );
       // "退场时返还1个可部署的本能的召唤": while her S2 runs it comes back after its own redeploy time (the dock's, −10, first)
-      battle.on('death', (c) => {
-        if (c.unit === tok && !battle.finished && skillOn(owner, S2) && up(owner)) releaseSkillSummon(battle, owner, CALL);
-      }, { owner: tok, priority: -20 });
+      battle.on(
+        'death',
+        (c) => {
+          if (c.unit === tok && !battle.finished && skillOn(owner, S2) && up(owner))
+            releaseSkillSummon(battle, owner, CALL);
+        },
+        { owner: tok, priority: -20 },
+      );
     },
   };
 }
@@ -186,14 +281,36 @@ function cageKit() {
     skill: null,
     trait: { noAttack: true },
     install(battle, cage) {
-      battle.addBuff(cage, { key: 'trait:cage', flags: { isolated: true, noHeal: true, camou: true, noNewBlock: true }, persist: true, allowDead: true });
+      battle.addBuff(cage, {
+        key: 'trait:cage',
+        flags: { isolated: true, noHeal: true, camou: true, noNewBlock: true },
+        persist: true,
+        allowDead: true,
+      });
       // only the enemies it blocks hurt it, 1 per hit
-      battle.on('hit', (c) => { if (c.target === cage && (!c.source || !cage.blocking.includes(c.source))) c.dmg.cancel = true; }, { owner: cage, priority: 1000 });
-      battle.on('hpDamage', (c) => { if (c.target === cage && c.amount > 1) c.amount = 1; }, { owner: cage });
-      battle.on('tick', () => {
-        if (!up(cage)) return;
-        if (!cage.blocking.length || (cage.mem.cageUntil != null && battle.time + 1e-9 >= cage.mem.cageUntil)) battle.retreat(cage, { reason: 'expired', permanent: true });
-      }, { owner: cage });
+      battle.on(
+        'hit',
+        (c) => {
+          if (c.target === cage && (!c.source || !cage.blocking.includes(c.source))) c.dmg.cancel = true;
+        },
+        { owner: cage, priority: 1000 },
+      );
+      battle.on(
+        'hpDamage',
+        (c) => {
+          if (c.target === cage && c.amount > 1) c.amount = 1;
+        },
+        { owner: cage },
+      );
+      battle.on(
+        'tick',
+        () => {
+          if (!up(cage)) return;
+          if (!cage.blocking.length || (cage.mem.cageUntil != null && battle.time + 1e-9 >= cage.mem.cageUntil))
+            battle.retreat(cage, { reason: 'expired', permanent: true });
+        },
+        { owner: cage },
+      );
     },
   };
 }
@@ -206,7 +323,8 @@ function cageKit() {
 function cageBlock(battle, cage) {
   let added = 0;
   for (const e of battle.enemies) {
-    if (!e.alive || e.hidden || e.blockedBy || Math.round(e.y) !== cage.tileR || Math.round(e.x) !== cage.tileC) continue;
+    if (!e.alive || e.hidden || e.blockedBy || Math.round(e.y) !== cage.tileR || Math.round(e.x) !== cage.tileC)
+      continue;
     const f = e.s.flags;
     if (f.unblockable || f.levitate || f.fear || f.sleep) continue;
     e.blockedBy = cage;
@@ -226,10 +344,16 @@ function cageBlock(battle, cage) {
 
 /** 空剧场: a 牢笼 on enemy `e`'s ground tile — or the one already there refreshed (`refresh`). */
 function cageAt(battle, owner, e, refresh) {
-  const r = Math.round(e.y), c = Math.round(e.x);
+  const r = Math.round(e.y),
+    c = Math.round(e.x);
   if (!battle.grid.inRect(r, c)) return null;
-  const there = battle.allyUnits.find((t) => t.alive && t.deployed && t.kind === 'token' && t.defId === CAGE && t.tileR === r && t.tileC === c);
-  if (there) { if (refresh) cageBlock(battle, there); return there; }
+  const there = battle.allyUnits.find(
+    (t) => t.alive && t.deployed && t.kind === 'token' && t.defId === CAGE && t.tileR === r && t.tileC === c,
+  );
+  if (there) {
+    if (refresh) cageBlock(battle, there);
+    return there;
+  }
   if (!battle.grid.isLow(r, c) || battle.unitAt(r, c)) return null;
   const cage = battle.spawnToken(owner, CAGE, r, c, { kit: cageKit() });
   if (!cage) return null;
@@ -239,26 +363,37 @@ function cageAt(battle, owner, e, refresh) {
   return cage;
 }
 
-const callsOf = (battle, owner) => battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === CALL && t.ownerUnit === owner);
-const cagesOf = (battle, owner) => battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === CAGE && t.ownerUnit === owner && t.alive);
+const callsOf = (battle, owner) =>
+  battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === CALL && t.ownerUnit === owner);
+const cagesOf = (battle, owner) =>
+  battle.allyUnits.filter((t) => t.kind === 'token' && t.defId === CAGE && t.ownerUnit === owner && t.alive);
 
 export default {
   char_1042_phatm2: (bb, chess) => {
     const tb = traitBb(chess);
-    const t1 = talentBb(chess, 0), t2 = talentBb(chess, 1);
-    const b1 = bbOf(chess, S1), b2 = bbOf(chess, S2), b3 = bbOf(chess, S3);
+    const t1 = talentBb(chess, 0),
+      t2 = talentBb(chess, 1);
+    const b1 = bbOf(chess, S1),
+      b2 = bbOf(chess, S2),
+      b3 = bbOf(chess, S3);
     const s3 = skillRec(chess, S3);
     const eliteScale = num(tb.ep_damage_scale, 1);
-    const mainRatio = num(t1['attack@ep_damage_ratio']), splashRatio = num(t1.ep_damage_ratio);
-    const splashR = num(t1.range_radius, 1.3), s2R = num(b2['talent@range_radius'], splashR);
-    const dreamAspd = Math.abs(num(t2.attack_speed)), dreamValue = num(t2.value);
-    const s3Ratio = num(b3.ep_damage_ratio), s3Iv = Math.max(0.1, num(b3.interval, 1));
-    const s3Recover = num(b3['talent@ep_break_recover_speed']), s3After = num(b3['phatm2_s_3[token_cooldown].interval'], CAGE_AFTER);
+    const mainRatio = num(t1['attack@ep_damage_ratio']),
+      splashRatio = num(t1.ep_damage_ratio);
+    const splashR = num(t1.range_radius, 1.3),
+      s2R = num(b2['talent@range_radius'], splashR);
+    const dreamAspd = Math.abs(num(t2.attack_speed)),
+      dreamValue = num(t2.value);
+    const s3Ratio = num(b3.ep_damage_ratio),
+      s3Iv = Math.max(0.1, num(b3.interval, 1));
+    const s3Recover = num(b3['talent@ep_break_recover_speed']),
+      s3After = num(b3['phatm2_s_3[token_cooldown].interval'], CAGE_AFTER);
     const s3DotKey = (u) => `phatm2:s3dot#${u.id}`;
     /** T1's splash around `t`: every other selectable enemy within the radius (中点判定). */
     const splash = (battle, unit, t, r) => {
       if (!(splashRatio > 0)) return;
-      for (const e of battle.foesInRadius(t.x, t.y, r, true)) if (e !== t) elementDmg(battle, unit, e, 'neural', unit.s.atk * splashRatio, ['talent']);
+      for (const e of battle.foesInRadius(t.x, t.y, r, true))
+        if (e !== t) elementDmg(battle, unit, e, 'neural', unit.s.atk * splashRatio, ['talent']);
     };
     return {
       skills: {
@@ -266,26 +401,43 @@ export default {
           kind: 'instant',
           targeting: { priority: 'notBurst' },
           attack: {
-            atkScale: num(b1.atk_scale, 1), hits: Math.max(1, Math.floor(num(b1.times, 2))),
+            atkScale: num(b1.atk_scale, 1),
+            hits: Math.max(1, Math.floor(num(b1.times, 2))),
             onHit({ battle, unit, target }) {
-              if (!target || !target.alive || !battle.applyStatus(target, 'bind', { duration: num(b1.unmove), source: unit })) return;
+              if (
+                !target ||
+                !target.alive ||
+                !battle.applyStatus(target, 'bind', { duration: num(b1.unmove), source: unit })
+              )
+                return;
               const root = target.buffs.find((b) => b.status === 'bind');
               const dur = root && Number.isFinite(root.timeLeft) ? root.timeLeft : num(b1.unmove);
-              battle.applyStrongest(target, UNMOVE, { duration: dur, value: num(b1.ep_damage_scale, 1), mods: () => ({}), source: unit });
+              battle.applyStrongest(target, UNMOVE, {
+                duration: dur,
+                value: num(b1.ep_damage_scale, 1),
+                mods: () => ({}),
+                source: unit,
+              });
             },
           },
         },
         [S2]: {
-          kind: 'toggle', trigger: 'SP_FULL', mods: { aspd: num(b2.attack_speed) },
-          onStart({ battle, unit }) { releaseSkillSummon(battle, unit, CALL); },
-          onEnd({ battle, unit }) { withdrawCalls(battle, unit); },
+          kind: 'toggle',
+          trigger: 'SP_FULL',
+          mods: { aspd: num(b2.attack_speed) },
+          onStart({ battle, unit }) {
+            releaseSkillSummon(battle, unit, CALL);
+          },
+          onEnd({ battle, unit }) {
+            withdrawCalls(battle, unit);
+          },
         },
         [S3]: {
           kind: 'duration',
           mods: { atkPct: num(b3.atk) },
           targeting: { rangeGrid: s3?.rangeGrid ?? null, priority: 'notBurst' },
           onStart({ battle, unit }) {
-            for (const c of cagesOf(battle, unit)) c.mem.cageUntil = null;   // phatm2_s_3[token_clear_cooldown]
+            for (const c of cagesOf(battle, unit)) c.mem.cageUntil = null; // phatm2_s_3[token_clear_cooldown]
             for (const e of [...battle.enemies]) {
               if (!e.alive || e.hidden || !e.s.flags.burstLock || !bodyInRange(e, unit.rangeKeySet)) continue;
               splash(battle, unit, e, splashR);
@@ -308,52 +460,105 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 形为心役: each hit of her attacks — its target, then the enemies around it
-          battle.on('hit', (c) => {
-            const t = c.target, d = c.dmg;
-            if (c.source !== unit || !t || t.side !== 'enemy' || !d || d.cancel || !d.isAttack || d.isSplash || !hasHp(t)) return;
-            if (mainRatio > 0) elementDmg(battle, unit, t, 'neural', unit.s.atk * mainRatio, ['talent']);
-            splash(battle, unit, t, skillOn(unit, S2) ? s2R : splashR);
-          }, { owner: unit, priority: -1000 });
-        } },
-        { install(battle, unit) { // 堕梦: ASPD cut in a 神经损伤 burst (the field); 神经损伤 on a normal attack (her range)
-          if (dreamAspd > 0) {
-            const slow = (e) => battle.applyStrongest(e, DREAM, { duration: HOLD, value: dreamAspd, mods: (v) => ({ aspd: -v }), source: unit });
-            battle.every(IV, () => {
-              if (!up(unit)) return;
-              for (const e of battle.enemies) if (e.alive && !e.hidden && e.findBuff('neuralBurst')) slow(e);
-            }, { owner: unit, immediate: true });
-            battle.on('elementBurst', (c) => { if (up(unit) && c.element === 'neural' && c.target && c.target.side === 'enemy' && c.target.alive) slow(c.target); }, { owner: unit });
-          }
-          if (dreamValue > 0) {
-            battle.on('enemyAttackStart', (c) => {
-              const e = c.enemy;
-              if (!up(unit) || !e || !hasHp(e) || !bodyInRange(e, unit.rangeKeySet)) return;
-              elementDmg(battle, unit, e, 'neural', dreamValue, ['talent']);
-            }, { owner: unit });
-          }
-        } },
-        { install(battle, unit) { // 本能的召唤: her placed pieces run its kit; her leaving withdraws it and every 迷狂牢笼
-          for (const t of callsOf(battle, unit)) {
-            if (t.alive || t.deployed) continue;
-            // (no offOwner for a piece set up before her: its hooks are content/tokens.js's dock hooks — the generic token
-            // kit registers none — and they must stay)
-            battle._setupUnit(t, callKit(t, unit, b2));
-          }
-          battle.on('death', (c) => {
-            if (c.unit !== unit) return;
-            withdrawCalls(battle, unit);
-            for (const t of cagesOf(battle, unit)) battle.retreat(t, { reason: 'expired', permanent: true });
-          }, { owner: unit });
-        } },
+        {
+          install(battle, unit) {
+            // 形为心役: each hit of her attacks — its target, then the enemies around it
+            battle.on(
+              'hit',
+              (c) => {
+                const t = c.target,
+                  d = c.dmg;
+                if (
+                  c.source !== unit ||
+                  !t ||
+                  t.side !== 'enemy' ||
+                  !d ||
+                  d.cancel ||
+                  !d.isAttack ||
+                  d.isSplash ||
+                  !hasHp(t)
+                )
+                  return;
+                if (mainRatio > 0) elementDmg(battle, unit, t, 'neural', unit.s.atk * mainRatio, ['talent']);
+                splash(battle, unit, t, skillOn(unit, S2) ? s2R : splashR);
+              },
+              { owner: unit, priority: -1000 },
+            );
+          },
+        },
+        {
+          install(battle, unit) {
+            // 堕梦: ASPD cut in a 神经损伤 burst (the field); 神经损伤 on a normal attack (her range)
+            if (dreamAspd > 0) {
+              const slow = (e) =>
+                battle.applyStrongest(e, DREAM, {
+                  duration: HOLD,
+                  value: dreamAspd,
+                  mods: (v) => ({ aspd: -v }),
+                  source: unit,
+                });
+              battle.every(
+                IV,
+                () => {
+                  if (!up(unit)) return;
+                  for (const e of battle.enemies) if (e.alive && !e.hidden && e.findBuff('neuralBurst')) slow(e);
+                },
+                { owner: unit, immediate: true },
+              );
+              battle.on(
+                'elementBurst',
+                (c) => {
+                  if (up(unit) && c.element === 'neural' && c.target && c.target.side === 'enemy' && c.target.alive)
+                    slow(c.target);
+                },
+                { owner: unit },
+              );
+            }
+            if (dreamValue > 0) {
+              battle.on(
+                'enemyAttackStart',
+                (c) => {
+                  const e = c.enemy;
+                  if (!up(unit) || !e || !hasHp(e) || !bodyInRange(e, unit.rangeKeySet)) return;
+                  elementDmg(battle, unit, e, 'neural', dreamValue, ['talent']);
+                },
+                { owner: unit },
+              );
+            }
+          },
+        },
+        {
+          install(battle, unit) {
+            // 本能的召唤: her placed pieces run its kit; her leaving withdraws it and every 迷狂牢笼
+            for (const t of callsOf(battle, unit)) {
+              if (t.alive || t.deployed) continue;
+              // (no offOwner for a piece set up before her: its hooks are content/tokens.js's dock hooks — the generic token
+              // kit registers none — and they must stay)
+              battle._setupUnit(t, callKit(t, unit, b2));
+            }
+            battle.on(
+              'death',
+              (c) => {
+                if (c.unit !== unit) return;
+                withdrawCalls(battle, unit);
+                for (const t of cagesOf(battle, unit)) battle.retreat(t, { reason: 'expired', permanent: true });
+              },
+              { owner: unit },
+            );
+          },
+        },
       ],
       install(battle, unit) {
         // RIT-X: her element damage on elite / leader enemies ×ep_damage_scale
-        if (eliteScale > 1) onElementHit(battle, unit, (c) => (c.source === unit && c.target.side === 'enemy' && isElite(c.target) ? eliteScale : 1));
+        if (eliteScale > 1)
+          onElementHit(battle, unit, (c) =>
+            c.source === unit && c.target.side === 'enemy' && isElite(c.target) ? eliteScale : 1,
+          );
         // S1's root: 神经损伤 taken ×its value while it holds (one battle-wide handler, whoever rooted)
         once(battle, 'phatm2:unmove', () => {
           battle.on('elementHit', (c) => {
-            const d = c.dmg, t = c.target;
+            const d = c.dmg,
+              t = c.target;
             if (!d || d.type !== 'element' || d.element !== 'neural' || !t) return;
             const v = t.findBuff(UNMOVE)?.data?.value;
             if (v > 1) d.mul *= v;
@@ -361,26 +566,56 @@ export default {
         });
         if (unit.skill?.id !== S3) return;
         // 空剧场: her 神经损伤 starts the per-second 神经损伤 (until a burst); a 神经损伤 burst in her range: a 牢笼
-        battle.on('damaged', (c) => {
-          const e = c.target;
-          if (!skillOn(unit, S3) || c.source !== unit || c.type !== 'element' || c.dmg?.element !== 'neural' || !(c.amount > 0)) return;
-          if (!e || e.side !== 'enemy' || !e.alive || e.findBuff(s3DotKey(unit)) || burstLocked(e)) return;
-          battle.addBuff(e, {
-            key: s3DotKey(unit), source: unit, tags: ['skill'], data: { next: battle.time + IV },
-            onTick: ({ battle: b, unit: tgt, buff }) => {
-              if (burstLocked(tgt)) { b.removeBuff(tgt, buff); return; }
-              if (b.time + 1e-9 < buff.data.next) return;
-              buff.data = { next: buff.data.next + s3Iv };
-              elementDmg(b, unit, tgt, 'neural', unit.s.atk * s3Ratio, ['skill', 'dot', 'phatm2:theatre']);
-              if (tgt.alive && burstLocked(tgt)) b.removeBuff(tgt, buff);
-            },
-          });
-        }, { owner: unit });
-        battle.on('elementBurst', (c) => {
-          const e = c.target;
-          if (c.element !== 'neural' || !skillOn(unit, S3) || !up(unit) || !e || e.side !== 'enemy' || !e.alive || !bodyInRange(e, unit.rangeKeySet)) return;
-          cageAt(battle, unit, e, true);
-        }, { owner: unit });
+        battle.on(
+          'damaged',
+          (c) => {
+            const e = c.target;
+            if (
+              !skillOn(unit, S3) ||
+              c.source !== unit ||
+              c.type !== 'element' ||
+              c.dmg?.element !== 'neural' ||
+              !(c.amount > 0)
+            )
+              return;
+            if (!e || e.side !== 'enemy' || !e.alive || e.findBuff(s3DotKey(unit)) || burstLocked(e)) return;
+            battle.addBuff(e, {
+              key: s3DotKey(unit),
+              source: unit,
+              tags: ['skill'],
+              data: { next: battle.time + IV },
+              onTick: ({ battle: b, unit: tgt, buff }) => {
+                if (burstLocked(tgt)) {
+                  b.removeBuff(tgt, buff);
+                  return;
+                }
+                if (b.time + 1e-9 < buff.data.next) return;
+                buff.data = { next: buff.data.next + s3Iv };
+                elementDmg(b, unit, tgt, 'neural', unit.s.atk * s3Ratio, ['skill', 'dot', 'phatm2:theatre']);
+                if (tgt.alive && burstLocked(tgt)) b.removeBuff(tgt, buff);
+              },
+            });
+          },
+          { owner: unit },
+        );
+        battle.on(
+          'elementBurst',
+          (c) => {
+            const e = c.target;
+            if (
+              c.element !== 'neural' ||
+              !skillOn(unit, S3) ||
+              !up(unit) ||
+              !e ||
+              e.side !== 'enemy' ||
+              !e.alive ||
+              !bodyInRange(e, unit.rangeKeySet)
+            )
+              return;
+            cageAt(battle, unit, e, true);
+          },
+          { owner: unit },
+        );
       },
     };
   },

@@ -63,23 +63,33 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
     phases: 0,
   };
   const where = () => `${m.phase} R${m.round}`;
-  const fail = (msg) => { if (audit.violations.length < limit) audit.violations.push(`[${where()}] ${msg}`); };
+  const fail = (msg) => {
+    if (audit.violations.length < limit) audit.violations.push(`[${where()}] ${msg}`);
+  };
   const check = (label, fn) => {
     audit.checks++;
-    try { fn(); } catch (e) { fail(`audit ${label} threw: ${e && e.message}`); }
+    try {
+      fn();
+    } catch (e) {
+      fail(`audit ${label} threw: ${e && e.message}`);
+    }
   };
   const carries = (ps) => keepsFunds(ps);
   const wrap = (obj, name, around) => {
     const orig = obj[name];
     if (typeof orig !== 'function') return;
-    obj[name] = function wrapped(...args) { return around.call(this, orig.bind(this), ...args); };
+    obj[name] = function wrapped(...args) {
+      return around.call(this, orig.bind(this), ...args);
+    };
   };
-  const expectDeadline = (seconds, label, { silentSolo = false } = {}) => check(`deadline ${label}`, () => {
-    // a solo match's presentation steps run silently (no countdown, Match.soloUntimed)
-    const want = seconds > 0 && !(silentSolo && m.soloUntimed) ? Math.max(0, Math.round(seconds * 1000 * m.timerScale)) : 0;
-    const got = m.deadline ? m.deadline - m.sched.now() : 0;
-    if (Math.abs(got - want) > 1) fail(`${label}: deadline in ${got} ms, expected ${want} ms`);
-  });
+  const expectDeadline = (seconds, label, { silentSolo = false } = {}) =>
+    check(`deadline ${label}`, () => {
+      // a solo match's presentation steps run silently (no countdown, Match.soloUntimed)
+      const want =
+        seconds > 0 && !(silentSolo && m.soloUntimed) ? Math.max(0, Math.round(seconds * 1000 * m.timerScale)) : 0;
+      const got = m.deadline ? m.deadline - m.sched.now() : 0;
+      if (Math.abs(got - want) > 1) fail(`${label}: deadline in ${got} ms, expected ${want} ms`);
+    });
   const runInvariants = () => {
     if (!invariants) return;
     audit.phases++;
@@ -96,28 +106,39 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
   const tempDue = new Map();
   const prepsEnded = new Map();
   const endedOf = (ps) => prepsEnded.get(ps) || 0;
-  const dueOf = (ps) => { let d = tempDue.get(ps); if (!d) tempDue.set(ps, (d = new Map())); return d; };
+  const dueOf = (ps) => {
+    let d = tempDue.get(ps);
+    if (!d) tempDue.set(ps, (d = new Map()));
+    return d;
+  };
   const overdue = (ps, label) => {
     const d = dueOf(ps);
     for (const p of ps.tempPieces()) {
       if (!p) continue;
       const due = d.get(p.uid);
-      if (due != null && due < endedOf(ps)) fail(`${ps.playerId}: temp piece ${p.id} (due at prep ${due}) survived ${label} (${endedOf(ps)} preps ended)`);
+      if (due != null && due < endedOf(ps))
+        fail(`${ps.playerId}: temp piece ${p.id} (due at prep ${due}) survived ${label} (${endedOf(ps)} preps ended)`);
     }
   };
   for (const ps of m.players.values()) {
     wrap(ps, '_putTemp', function (orig, i, piece) {
       const res = orig(i, piece);
       // after Ready / at the prep end the player cannot act on it any more: due at the next prep
-      if (piece && (!ps.equipHand || i >= gd.tempSize)) dueOf(ps).set(piece.uid, endedOf(ps) + (m.phase === PHASE.PREP && ps.ready ? 1 : 0));
+      if (piece && (!ps.equipHand || i >= gd.tempSize))
+        dueOf(ps).set(piece.uid, endedOf(ps) + (m.phase === PHASE.PREP && ps.ready ? 1 : 0));
       return res;
     });
     wrap(ps, 'setReady', function (orig, on) {
       const was = ps.ready;
       const res = orig(on);
       // un-ready: the player can act on what arrived while it was ready — due at this prep again
-      if (res && res.ok && was && !on) for (const p of ps.tempPieces()) if (p && (dueOf(ps).get(p.uid) ?? 0) > endedOf(ps)) dueOf(ps).set(p.uid, endedOf(ps));
-      if (res && res.ok && on) check('ready', () => { if (!ps.tempEmpty) fail(`${ps.playerId}: ready with a non-empty temp`); });
+      if (res && res.ok && was && !on)
+        for (const p of ps.tempPieces())
+          if (p && (dueOf(ps).get(p.uid) ?? 0) > endedOf(ps)) dueOf(ps).set(p.uid, endedOf(ps));
+      if (res && res.ok && on)
+        check('ready', () => {
+          if (!ps.tempEmpty) fail(`${ps.playerId}: ready with a non-empty temp`);
+        });
       return res;
     });
     wrap(ps, '_rollChessSlot', function (orig) {
@@ -132,8 +153,10 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
           // (a slotted 自选 piece comes from the player's own stock, 0.2.0 player/diy.js — once the 调度中心 is at its level)
           const diy = ps.diyStock && ps.diyStock.has(base) ? ps.diyStock.entries.get(base) : null;
           if (!m.pool.has(base) && !diy) fail(`${ps.playerId}: rolled ${s.id} outside the match pool (banned/hidden)`);
-          if (diy && ps.shop.level < diy.shopLevel) fail(`${ps.playerId}: rolled 自选 ${s.id} at shop level ${ps.shop.level} < ${diy.shopLevel}`);
-          if (s.basePrice !== gd.chessPrice(s.id)) fail(`${ps.playerId}: ${s.id} basePrice ${s.basePrice} != ${gd.chessPrice(s.id)}`);
+          if (diy && ps.shop.level < diy.shopLevel)
+            fail(`${ps.playerId}: rolled 自选 ${s.id} at shop level ${ps.shop.level} < ${diy.shopLevel}`);
+          if (s.basePrice !== gd.chessPrice(s.id))
+            fail(`${ps.playerId}: ${s.id} basePrice ${s.basePrice} != ${gd.chessPrice(s.id)}`);
         });
       }
       return s;
@@ -142,7 +165,9 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       const f0 = ps.funds;
       const p0 = ps.pendingFunds;
       const up0 = ps.shop.upgradePrice;
-      const kept = ps.shop.slots.map((s, i) => (s ? { i, kind: s.kind, id: s.id, frozen: !!s.frozen, sold: !!s.sold } : null)).filter(Boolean);
+      const kept = ps.shop.slots
+        .map((s, i) => (s ? { i, kind: s.kind, id: s.id, frozen: !!s.frozen, sold: !!s.sold } : null))
+        .filter(Boolean);
       const offers0 = ps.offers.slice();
       const layout0 = ps.shop.layout || { chess: ps.shop.slots.length, item: 0 };
       incomeEv.delete(ps);
@@ -154,29 +179,38 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
         if (want !== Math.min(3 + r, 12) && !gd.economy.income) fail(`income(${r}) ${want}`);
         if (!inc) fail(`${id}: no onIncome dispatch`);
         else {
-          if (inc.initial.income !== want || inc.initial.pending !== p0) fail(`${id}: onIncome started with ${inc.initial.income}+${inc.initial.pending}, expected ${want}+${p0}`);
+          if (inc.initial.income !== want || inc.initial.pending !== p0)
+            fail(`${id}: onIncome started with ${inc.initial.income}+${inc.initial.pending}, expected ${want}+${p0}`);
           const nn = (v) => (Number.isFinite(v) && v > 0 ? Math.trunc(v) : 0);
           const credited = nn(inc.ev.income) + nn(inc.ev.pending);
           if (ps.funds - f0 !== credited) fail(`${id}: funds ${f0} → ${ps.funds}, credited ${credited}`);
         }
         const upWant = r > 1 ? Math.max(0, up0 - 1) : up0;
-        if (ps.shop.upgradePrice !== upWant) fail(`${id}: upgrade price ${up0} → ${ps.shop.upgradePrice}, expected ${upWant}`);
+        if (ps.shop.upgradePrice !== upWant)
+          fail(`${id}: upgrade price ${up0} → ${ps.shop.upgradePrice}, expected ${upWant}`);
         if (ps.pendingFunds !== 0) fail(`${id}: pending funds not cleared`);
         // temp is not wiped here: what overflowed after the last prep's deadline is shown in this prep
         overdue(ps, 'the round start');
         // queued reward offers last until picked: none is dropped at the round start (the maintainer's decision of 2026-10-15)
-        if (offers0.some((o) => !ps.offers.includes(o))) fail(`${id}: a queued reward offer was dropped at the round start`);
+        if (offers0.some((o) => !ps.offers.includes(o)))
+          fail(`${id}: a queued reward offer was dropped at the round start`);
         if (ps.shop.frozen) fail(`${id}: freeze toggle still on after the round start`);
         const { chess, item } = gd.shopSlots(ps.shop.level);
-        if (ps.shop.slots.length !== chess + item) fail(`${id}: ${ps.shop.slots.length} shop slots at level ${ps.shop.level}, expected ${chess}+${item}`);
+        if (ps.shop.slots.length !== chess + item)
+          fail(`${id}: ${ps.shop.slots.length} shop slots at level ${ps.shop.level}, expected ${chess}+${item}`);
         for (const k of kept) {
-          if (!k.frozen || k.sold) { fail(`${id}: slot ${k.i} (${k.id}) survived combat unfrozen/sold`); continue; }
+          if (!k.frozen || k.sold) {
+            fail(`${id}: slot ${k.i} (${k.id}) survived combat unfrozen/sold`);
+            continue;
+          }
           // chess slots keep their index; item slots keep their place after the chess slots (whose count may have grown)
           const at = k.i < layout0.chess ? k.i : chess + (k.i - layout0.chess);
           const s = ps.shop.slots[at];
-          if (!s || s.id !== k.id || s.kind !== k.kind) fail(`${id}: frozen slot ${k.i} (${k.id}) not kept in place (slot ${at} now ${s ? s.id : 'empty'})`);
+          if (!s || s.id !== k.id || s.kind !== k.kind)
+            fail(`${id}: frozen slot ${k.i} (${k.id}) not kept in place (slot ${at} now ${s ? s.id : 'empty'})`);
         }
-        for (const s of ps.shop.slots) if (s && s.frozen) fail(`${id}: slot ${s.id} still frozen after the round start`);
+        for (const s of ps.shop.slots)
+          if (s && s.frozen) fail(`${id}: slot ${s.id} still frozen after the round start`);
       });
       return res;
     });
@@ -187,10 +221,12 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       const f0 = ps.funds;
       const fx = hasSpendEffects(m, ps);
       const res = orig(slotIdx);
-      if (res && res.ok) check('buy', () => {
-        if (!slot || !slot.sold) fail(`${ps.playerId}: bought slot ${slotIdx} is not marked sold`);
-        if (ps.funds !== f0 - price && !fx && !hasSpendEffects(m, ps)) fail(`${ps.playerId}: buy paid ${f0 - ps.funds}, price ${price}`);
-      });
+      if (res && res.ok)
+        check('buy', () => {
+          if (!slot || !slot.sold) fail(`${ps.playerId}: bought slot ${slotIdx} is not marked sold`);
+          if (ps.funds !== f0 - price && !fx && !hasSpendEffects(m, ps))
+            fail(`${ps.playerId}: buy paid ${f0 - ps.funds}, price ${price}`);
+        });
       return res;
     });
     wrap(ps, 'sell', function (orig, uid) {
@@ -199,10 +235,12 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       const f0 = ps.funds;
       const fx = hasSpendEffects(m, ps);
       const res = orig(uid);
-      if (res && res.ok) check('sell', () => {
-        if (ps.funds - f0 !== gain && !fx && !hasSpendEffects(m, ps)) fail(`${ps.playerId}: sell paid ${ps.funds - f0}, expected ${gain}`);
-        if (ps.find(uid)) fail(`${ps.playerId}: sold piece ${uid} still owned`);
-      });
+      if (res && res.ok)
+        check('sell', () => {
+          if (ps.funds - f0 !== gain && !fx && !hasSpendEffects(m, ps))
+            fail(`${ps.playerId}: sell paid ${ps.funds - f0}, expected ${gain}`);
+          if (ps.find(uid)) fail(`${ps.playerId}: sold piece ${uid} still owned`);
+        });
       return res;
     });
     wrap(ps, 'refresh', function (orig) {
@@ -211,10 +249,12 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       const fr0 = ps.shop.freeRefreshes;
       const fx = hasSpendEffects(m, ps);
       const res = orig();
-      if (res && res.ok && !fx && !hasSpendEffects(m, ps)) check('refresh', () => {
-        const paid = f0 - ps.funds;
-        if (free ? paid !== 0 || ps.shop.freeRefreshes !== fr0 - 1 : paid !== gd.refreshPrice) fail(`${ps.playerId}: refresh (free ${free}) paid ${paid}`);
-      });
+      if (res && res.ok && !fx && !hasSpendEffects(m, ps))
+        check('refresh', () => {
+          const paid = f0 - ps.funds;
+          if (free ? paid !== 0 || ps.shop.freeRefreshes !== fr0 - 1 : paid !== gd.refreshPrice)
+            fail(`${ps.playerId}: refresh (free ${free}) paid ${paid}`);
+        });
       return res;
     });
     wrap(ps, 'levelUp', function (orig) {
@@ -225,21 +265,27 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       const slots0 = ps.shop.slots.slice();
       const layout0 = ps.shop.layout || { chess: slots0.length, item: 0 };
       const res = orig();
-      if (res && res.ok) check('levelUp', () => {
-        if (ps.shop.level !== lv + 1) fail(`${ps.playerId}: level ${lv} → ${ps.shop.level}`);
-        if (f0 - ps.funds !== price && !fx && !hasSpendEffects(m, ps)) fail(`${ps.playerId}: level-up paid ${f0 - ps.funds}, price ${price}`);
-        const next = gd.upgradeBase(ps.shop.level) ?? 0;
-        if (ps.shop.upgradePrice !== next) fail(`${ps.playerId}: upgrade price after level-up ${ps.shop.upgradePrice}, expected ${next}`);
-        // the new level's extra slots open at once, empty (GitHub #332 / PR #333); the cards shown before stay in place
-        const { chess, item } = gd.shopSlots(ps.shop.level);
-        const want = Math.max(chess, layout0.chess) + Math.max(item, layout0.item);
-        if (ps.shop.slots.length !== want) fail(`${ps.playerId}: ${ps.shop.slots.length} shop slots after the level-up to ${ps.shop.level}, expected ${want}`);
-        const layout = ps.shop.layout || layout0;
-        slots0.forEach((s, i) => {
-          const at = i < layout0.chess ? i : layout.chess + (i - layout0.chess);
-          if (ps.shop.slots[at] !== s) fail(`${ps.playerId}: shop slot ${i} changed by the level-up`);
+      if (res && res.ok)
+        check('levelUp', () => {
+          if (ps.shop.level !== lv + 1) fail(`${ps.playerId}: level ${lv} → ${ps.shop.level}`);
+          if (f0 - ps.funds !== price && !fx && !hasSpendEffects(m, ps))
+            fail(`${ps.playerId}: level-up paid ${f0 - ps.funds}, price ${price}`);
+          const next = gd.upgradeBase(ps.shop.level) ?? 0;
+          if (ps.shop.upgradePrice !== next)
+            fail(`${ps.playerId}: upgrade price after level-up ${ps.shop.upgradePrice}, expected ${next}`);
+          // the new level's extra slots open at once, empty (GitHub #332 / PR #333); the cards shown before stay in place
+          const { chess, item } = gd.shopSlots(ps.shop.level);
+          const want = Math.max(chess, layout0.chess) + Math.max(item, layout0.item);
+          if (ps.shop.slots.length !== want)
+            fail(
+              `${ps.playerId}: ${ps.shop.slots.length} shop slots after the level-up to ${ps.shop.level}, expected ${want}`,
+            );
+          const layout = ps.shop.layout || layout0;
+          slots0.forEach((s, i) => {
+            const at = i < layout0.chess ? i : layout.chess + (i - layout0.chess);
+            if (ps.shop.slots[at] !== s) fail(`${ps.playerId}: shop slot ${i} changed by the level-up`);
+          });
         });
-      });
       return res;
     });
     // merges (PRTS 卫戍协议/帮助 "若消耗已部署至作战区的干员，则发送至作战区对应位置", user playtest #6 follow-up): with a
@@ -249,26 +295,39 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
     // deploy count. Every owned normal copy is consumed (merges are immediate).
     wrap(ps, '_mergeChess', function (orig, baseId, incoming) {
       const tiles = new Map(); // tile key → facing of the copy standing there
-      for (const [k, p] of ps.board) if (p.kind === 'chess' && !gd.isGolden(p.id) && gd.baseIdOf(p.id) === baseId) tiles.set(k, pieceDir(p));
+      for (const [k, p] of ps.board)
+        if (p.kind === 'chess' && !gd.isGolden(p.id) && gd.baseIdOf(p.id) === baseId) tiles.set(k, pieceDir(p));
       const deployed0 = ps.deployCount;
       const elite = orig(baseId, incoming);
-      if (elite) check('merge', () => {
-        const id = ps.playerId;
-        const loc = ps.find(elite.uid);
-        if (!loc) { fail(`${id}: the elite of ${baseId} is not owned after its merge`); return; }
-        if (ps.deployCount > deployed0) fail(`${id}: a merge of ${baseId} grew the deploy count ${deployed0} → ${ps.deployCount}`);
-        // a pure read of the deploy field (Match.deployMapFor, as invariants.js): the audit must not refresh the cache
-        const dmap = typeof m.deployMapFor === 'function' ? m.deployMapFor(ps) : ps.deployMap();
-        const pos = placeClass(ps, (ps.gd || gd).chess(elite.id));
-        const want = mergeTile([...tiles.keys()].map((key) => ({ key })), (r, c) => canPlace(dmap, pos, r, c));
-        if (want) {
-          if (loc.area !== 'board' || loc.key !== want.key) fail(`${id}: the elite of ${baseId} went to ${loc.area} ${loc.key || ''}, expected the deployed copy's tile ${want.key}`);
-          else if (pieceDir(elite) !== tiles.get(want.key)) fail(`${id}: the elite of ${baseId} faces ${pieceDir(elite)}, its copy faced ${tiles.get(want.key)}`);
-        } else if (loc.area === 'board') {
-          // Without a legal consumed tile, the elite must use the hand or expandable temp queue.
-          fail(`${id}: the elite of ${baseId} took tile ${loc.key} although no consumed copy stood on a legal tile`);
-        }
-      });
+      if (elite)
+        check('merge', () => {
+          const id = ps.playerId;
+          const loc = ps.find(elite.uid);
+          if (!loc) {
+            fail(`${id}: the elite of ${baseId} is not owned after its merge`);
+            return;
+          }
+          if (ps.deployCount > deployed0)
+            fail(`${id}: a merge of ${baseId} grew the deploy count ${deployed0} → ${ps.deployCount}`);
+          // a pure read of the deploy field (Match.deployMapFor, as invariants.js): the audit must not refresh the cache
+          const dmap = typeof m.deployMapFor === 'function' ? m.deployMapFor(ps) : ps.deployMap();
+          const pos = placeClass(ps, (ps.gd || gd).chess(elite.id));
+          const want = mergeTile(
+            [...tiles.keys()].map((key) => ({ key })),
+            (r, c) => canPlace(dmap, pos, r, c),
+          );
+          if (want) {
+            if (loc.area !== 'board' || loc.key !== want.key)
+              fail(
+                `${id}: the elite of ${baseId} went to ${loc.area} ${loc.key || ''}, expected the deployed copy's tile ${want.key}`,
+              );
+            else if (pieceDir(elite) !== tiles.get(want.key))
+              fail(`${id}: the elite of ${baseId} faces ${pieceDir(elite)}, its copy faced ${tiles.get(want.key)}`);
+          } else if (loc.area === 'board') {
+            // Without a legal consumed tile, the elite must use the hand or expandable temp queue.
+            fail(`${id}: the elite of ${baseId} took tile ${loc.key} although no consumed copy stood on a legal tile`);
+          }
+        });
       return elite;
     });
     wrap(ps, 'endPrep', function (orig) {
@@ -278,7 +337,8 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       prepsEnded.set(ps, endedOf(ps) + 1);
       check('prep end', () => {
         // leftover funds are lost at prep end (carry bands excepted); gains after this (SETTLE effects) are kept
-        if (ps.funds !== 0 && !carries(ps)) fail(`${ps.playerId}: kept ${ps.funds} funds past the prep end without a carry band`);
+        if (ps.funds !== 0 && !carries(ps))
+          fail(`${ps.playerId}: kept ${ps.funds} funds past the prep end without a carry band`);
         overdue(ps, 'its prep end');
       });
       return res;
@@ -289,7 +349,10 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
   wrap(m, 'enterInfoCheck', function (orig) {
     const r = orig();
     runInvariants();
-    if (m.phase === PHASE.INFO_CHECK && m.soloUntimed) check('briefing', () => { if (m.deadline) fail('untimed briefing is timed'); });
+    if (m.phase === PHASE.INFO_CHECK && m.soloUntimed)
+      check('briefing', () => {
+        if (m.deadline) fail('untimed briefing is timed');
+      });
     else if (m.phase === PHASE.INFO_CHECK && m.deadline) expectDeadline(gd.timer('infoCheck'), 'INFO_CHECK');
     return r;
   });
@@ -300,10 +363,14 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       if (m.phase !== PHASE.BAND_DRAFT) return;
       const d = m.draft;
       const ids = m.order.map((p) => p.playerId).sort();
-      if (JSON.stringify(d.order.slice().sort()) !== JSON.stringify(ids)) fail(`draft order ${d.order} != seats ${ids}`);
+      if (JSON.stringify(d.order.slice().sort()) !== JSON.stringify(ids))
+        fail(`draft order ${d.order} != seats ${ids}`);
       // one countdown (user playtest #4 item 4): the step's deadline IS the current turn's, BAND_TURN_SECONDS long
-      if (m.soloUntimed) { if (m.deadline || d.turnDeadline) fail('untimed band draft is timed'); } else {
-        if (m.deadline !== d.turnDeadline) fail(`BAND_DRAFT: deadline ${m.deadline} is not the turn's ${d.turnDeadline}`);
+      if (m.soloUntimed) {
+        if (m.deadline || d.turnDeadline) fail('untimed band draft is timed');
+      } else {
+        if (m.deadline !== d.turnDeadline)
+          fail(`BAND_DRAFT: deadline ${m.deadline} is not the turn's ${d.turnDeadline}`);
         expectDeadline(BAND_TURN_SECONDS, 'BAND_DRAFT turn');
       }
     });
@@ -314,7 +381,9 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
     runInvariants();
     // everyone already confirmed (bots): maybeEnd cleared the deadline while the phase is still CUSTOM_CHECK
     if (m.phase === PHASE.CUSTOM_CHECK && m.soloUntimed) {
-      check('diy bring', () => { if (m.deadline) fail('untimed 选择自编 is timed'); });
+      check('diy bring', () => {
+        if (m.deadline) fail('untimed 选择自编 is timed');
+      });
     } else if (m.phase === PHASE.CUSTOM_CHECK && m.deadline) {
       expectDeadline(gd.customCheckSeconds(), 'CUSTOM_CHECK');
     }
@@ -327,8 +396,12 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       for (const ps of m.order) {
         if (!ps.bandId || !gd.bandAllowed(ps.bandId)) fail(`${ps.playerId}: band ${ps.bandId} not allowed`);
         // a seat gone before its pick keeps the 0 LP it left with (§37.65)
-        if (!ps.alive) { if (ps.lp !== 0) fail(`${ps.playerId}: LP ${ps.lp} of a departed seat`); continue; }
-        if (ps.lp !== gd.startLp(ps.bandId)) fail(`${ps.playerId}: LP ${ps.lp} != totalHp ${gd.startLp(ps.bandId)} of ${ps.bandId}`);
+        if (!ps.alive) {
+          if (ps.lp !== 0) fail(`${ps.playerId}: LP ${ps.lp} of a departed seat`);
+          continue;
+        }
+        if (ps.lp !== gd.startLp(ps.bandId))
+          fail(`${ps.playerId}: LP ${ps.lp} != totalHp ${gd.startLp(ps.bandId)} of ${ps.bandId}`);
       }
       expectDeadline(gd.timer('battleCheck'), 'BATTLE_CHECK', { silentSolo: true });
     });
@@ -351,25 +424,28 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       if (m.phase !== PHASE.SP_DRAFT || !m.sp) return;
       const s = m.sp;
       if (s.idx >= s.order.length) return;
-      if (m.soloUntimed) { if (m.deadline) fail('untimed 机变 is timed'); } else expectDeadline(s.idx === 0 ? gd.timer('spFirst') : gd.timer('spTurn'), `SP_DRAFT turn ${s.idx}`);
+      if (m.soloUntimed) {
+        if (m.deadline) fail('untimed 机变 is timed');
+      } else expectDeadline(s.idx === 0 ? gd.timer('spFirst') : gd.timer('spTurn'), `SP_DRAFT turn ${s.idx}`);
     });
     return res;
   });
   wrap(m, 'finishSpDraft', function (orig) {
     const s = m.sp;
-    if (m.phase === PHASE.SP_DRAFT && s) check('sp draft', () => {
-      const alive = m.alivePlayers().map((p) => p.playerId);
-      const want = m.isSolo ? 3 : 6;
-      if (s.cards.length > want) fail(`${s.cards.length} 机变 cards (max ${want})`);
-      if (s.order.length !== alive.length) fail(`机变 order ${s.order.length} for ${alive.length} alive`);
-      for (const pid of alive) {
-        const idx = s.picks[pid];
-        if (idx == null) fail(`${pid} ends 机变 without a card`);
-        else if (s.taken[idx] !== pid) fail(`${pid} picked card ${idx} held by ${s.taken[idx]}`);
-      }
-      const holders = Object.values(s.taken);
-      if (new Set(holders).size !== holders.length) fail('a player took two 机变 cards');
-    });
+    if (m.phase === PHASE.SP_DRAFT && s)
+      check('sp draft', () => {
+        const alive = m.alivePlayers().map((p) => p.playerId);
+        const want = m.isSolo ? 3 : 6;
+        if (s.cards.length > want) fail(`${s.cards.length} 机变 cards (max ${want})`);
+        if (s.order.length !== alive.length) fail(`机变 order ${s.order.length} for ${alive.length} alive`);
+        for (const pid of alive) {
+          const idx = s.picks[pid];
+          if (idx == null) fail(`${pid} ends 机变 without a card`);
+          else if (s.taken[idx] !== pid) fail(`${pid} picked card ${idx} held by ${s.taken[idx]}`);
+        }
+        const holders = Object.values(s.taken);
+        if (new Set(holders).size !== holders.length) fail('a player took two 机变 cards');
+      });
     return orig();
   });
   wrap(m, 'enterPrep', function (orig) {
@@ -377,7 +453,9 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
     runInvariants();
     check('prep', () => {
       if (m.phase !== PHASE.PREP) return;
-      if (m.soloUntimed) { if (m.deadline) fail('untimed prep is timed'); } else if (!m._prepEndQueued) expectDeadline(gd.prepTime(m.round), 'PREP');
+      if (m.soloUntimed) {
+        if (m.deadline) fail('untimed prep is timed');
+      } else if (!m._prepEndQueued) expectDeadline(gd.prepTime(m.round), 'PREP');
     });
     return res;
   });
@@ -390,7 +468,8 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
         overdue(ps, 'into combat');
         if (!ps.ready) fail(`${id}: not ready at combat start`);
         if (ps.funds !== 0 && !carries(ps)) fail(`${id}: kept ${ps.funds} funds into combat`);
-        for (const s of ps.shop.slots) if (s && (!s.frozen || s.sold)) fail(`${id}: unfrozen/sold slot ${s.id} survived into combat`);
+        for (const s of ps.shop.slots)
+          if (s && (!s.frozen || s.sold)) fail(`${id}: unfrozen/sold slot ${s.id} survived into combat`);
       }
     });
     return res;
@@ -398,13 +477,15 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
   let expectUnite = null;
   // the 联防 decision (both combat modes): made after the COMBAT_END pause from the players still in
   wrap(m, '_afterCombat', function (orig) {
-    if (m.phase === PHASE.COMBAT) check('unite trigger', () => {
-      const counted = (pid) => ((m.lastResults.get(pid) || {}).leaked || []).filter((l) => l && l.counted !== false).length;
-      const alive = m.alivePlayers();
-      const leak = alive.some((p) => counted(p.playerId) > 0);
-      const perfect = alive.some((p) => counted(p.playerId) === 0);
-      expectUnite = { round: m.round, expect: !m.isSolo && leak && perfect };
-    });
+    if (m.phase === PHASE.COMBAT)
+      check('unite trigger', () => {
+        const counted = (pid) =>
+          ((m.lastResults.get(pid) || {}).leaked || []).filter((l) => l && l.counted !== false).length;
+        const alive = m.alivePlayers();
+        const leak = alive.some((p) => counted(p.playerId) > 0);
+        const perfect = alive.some((p) => counted(p.playerId) === 0);
+        expectUnite = { round: m.round, expect: !m.isSolo && leak && perfect };
+      });
     return orig();
   });
   wrap(m, 'startUnite', function (orig, plan) {
@@ -412,14 +493,22 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       const res = m.lastResults;
       const counted = (pid) => ((res.get(pid) || {}).leaked || []).filter((l) => l && l.counted !== false).length;
       const alive = m.alivePlayers();
-      const leakers = alive.filter((p) => counted(p.playerId) > 0).map((p) => p.playerId).sort();
+      const leakers = alive
+        .filter((p) => counted(p.playerId) > 0)
+        .map((p) => p.playerId)
+        .sort();
       const perfect = alive.filter((p) => counted(p.playerId) === 0);
       const helpers = helperOrder(m, perfect, res).map((p) => p.playerId);
       if (helpers.length > gd.unite.maxHelpers) fail(`${helpers.length} 联防 helpers (max ${gd.unite.maxHelpers})`);
-      if (plan.helpers.some((p) => !p.alive || p.left)) fail(`联防 helper eliminated / departed: ${plan.helpers.filter((p) => !p.alive || p.left).map((p) => p.playerId)}`);
+      if (plan.helpers.some((p) => !p.alive || p.left))
+        fail(
+          `联防 helper eliminated / departed: ${plan.helpers.filter((p) => !p.alive || p.left).map((p) => p.playerId)}`,
+        );
       if (m.isSolo) fail('联防 in solo');
-      if (JSON.stringify(plan.leakers.map((p) => p.playerId).sort()) !== JSON.stringify(leakers)) fail(`联防 leakers ${plan.leakers.map((p) => p.playerId)} != ${leakers}`);
-      if (JSON.stringify(plan.helpers.map((p) => p.playerId)) !== JSON.stringify(helpers)) fail(`联防 helpers ${plan.helpers.map((p) => p.playerId)} != ${helpers}`);
+      if (JSON.stringify(plan.leakers.map((p) => p.playerId).sort()) !== JSON.stringify(leakers))
+        fail(`联防 leakers ${plan.leakers.map((p) => p.playerId)} != ${leakers}`);
+      if (JSON.stringify(plan.helpers.map((p) => p.playerId)) !== JSON.stringify(helpers))
+        fail(`联防 helpers ${plan.helpers.map((p) => p.playerId)} != ${helpers}`);
     });
     const r = orig(plan);
     runInvariants();
@@ -427,7 +516,10 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
   });
   wrap(m, 'settle', function (orig, plan, uniteResult) {
     check('unite trigger', () => {
-      if (expectUnite && expectUnite.round === m.round && expectUnite.expect !== !!plan) fail(`联防 ${plan ? 'ran' : 'skipped'} but ${expectUnite.expect ? '≥ 1 leaker and ≥ 1 perfect player' : 'not both a leaker and a perfect player'}`);
+      if (expectUnite && expectUnite.round === m.round && expectUnite.expect !== !!plan)
+        fail(
+          `联防 ${plan ? 'ran' : 'skipped'} but ${expectUnite.expect ? '≥ 1 leaker and ≥ 1 perfect player' : 'not both a leaker and a perfect player'}`,
+        );
       expectUnite = null;
     });
     const before = new Map(m.alivePlayers().map((ps) => [ps, ps.lp]));
@@ -450,7 +542,8 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
         } else {
           // eliminated: LP is clamped to 0, so the loss was ≥ lp0 and still ≤ min(cap, counted)
           if (lp0 > max) fail(`${ps.playerId}: eliminated from ${lp0} LP with only ${counted} counted leaks`);
-          if (ps.eliminatedRound !== m.round) fail(`${ps.playerId}: eliminated round ${ps.eliminatedRound} != ${m.round}`);
+          if (ps.eliminatedRound !== m.round)
+            fail(`${ps.playerId}: eliminated round ${ps.eliminatedRound} != ${m.round}`);
           if (ps.lp !== 0) fail(`${ps.playerId}: eliminated with LP ${ps.lp}`);
         }
       }
@@ -461,7 +554,7 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
   });
   wrap(m, 'startFinalAssault', function (orig, hidden) {
     const alive = m.alivePlayers();
-    const before = m.bossPairs?.map(g => g.slice()) ?? null;
+    const before = m.bossPairs?.map((g) => g.slice()) ?? null;
     const lpSum = alive.reduce((s, p) => s + Math.max(0, p.lp), 0);
     const teamLp0 = m.teamLp;
     const res = orig(hidden);
@@ -470,20 +563,33 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       if (!alive.length) return;
       const pairs = m.bossPairs || [];
       const memberIds = pairs.flat();
-      if (pairs.length !== Math.ceil(alive.length / 2) || pairs.some(g => g.length < 1 || g.length > 2)
-        || new Set(memberIds).size !== memberIds.length
-        || JSON.stringify([...memberIds].sort()) !== JSON.stringify(alive.map(p => p.playerId).sort())) fail('boss pairing does not cover every alive player once');
-      if (before && before.flat().every(id => alive.some(p => p.playerId === id)) && before.flat().length === alive.length
-        && JSON.stringify(before) !== JSON.stringify(pairs)) fail('boss pairing changed after preparation');
-      const groups = pairs.map(g => g.join(','));
+      if (
+        pairs.length !== Math.ceil(alive.length / 2) ||
+        pairs.some((g) => g.length < 1 || g.length > 2) ||
+        new Set(memberIds).size !== memberIds.length ||
+        JSON.stringify([...memberIds].sort()) !== JSON.stringify(alive.map((p) => p.playerId).sort())
+      )
+        fail('boss pairing does not cover every alive player once');
+      if (
+        before &&
+        before.flat().every((id) => alive.some((p) => p.playerId === id)) &&
+        before.flat().length === alive.length &&
+        JSON.stringify(before) !== JSON.stringify(pairs)
+      )
+        fail('boss pairing changed after preparation');
+      const groups = pairs.map((g) => g.join(','));
       const fields = m.fields.map((f) => f.players.join(','));
-      if (JSON.stringify(groups) !== JSON.stringify(fields)) fail(`boss fields ${fields.join(' | ')} != saved pairs ${groups.join(' | ')}`);
-      m.fields.forEach((f, i) => { if (f.fieldId !== `b${i + 1}`) fail(`boss field id ${f.fieldId}`); });
+      if (JSON.stringify(groups) !== JSON.stringify(fields))
+        fail(`boss fields ${fields.join(' | ')} != saved pairs ${groups.join(' | ')}`);
+      m.fields.forEach((f, i) => {
+        if (f.fieldId !== `b${i + 1}`) fail(`boss field id ${f.fieldId}`);
+      });
       if (!hidden && m.teamLp !== lpSum) fail(`team LP ${m.teamLp} != Σ alive LP ${lpSum}`);
       if (hidden && m.teamLp !== teamLp0) fail(`hidden core changed team LP ${teamLp0} → ${m.teamLp}`);
       const want = bossPoolHp(gd, hidden ? m.hiddenBossId : m.bossId, alive.length);
       if (!m.bossPool || m.bossPool.maxHp !== want) fail(`boss pool ${m.bossPool && m.bossPool.maxHp} != ${want}`);
-      if (hidden && !hiddenEligible(gd, { layerSum: m.hiddenLayerSum, teamLp: m.teamLp })) fail('hidden core entered while not eligible');
+      if (hidden && !hiddenEligible(gd, { layerSum: m.hiddenLayerSum, teamLp: m.teamLp }))
+        fail('hidden core entered while not eligible');
       if (hidden && gd.difficulty === 'FUNNY') fail('hidden core on FUNNY');
     });
     return res;
@@ -492,7 +598,10 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
     const res = orig(outcome);
     check('result', () => {
       const r = m.lastResultMsg;
-      if (!r) { fail('no m.result'); return; }
+      if (!r) {
+        fail('no m.result');
+        return;
+      }
       const titles = r.players.map((p) => p.title && p.title.id).filter(Boolean);
       if (new Set(titles).size !== titles.length) fail(`a title was given twice: ${titles}`);
       const cfg = Array.isArray(gd.config.titles) ? gd.config.titles : [];
@@ -500,7 +609,12 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
         const t = p.title && cfg.find((x) => x.id === p.title.id);
         if (t && t.onlyOnWin && !r.victory) fail(`${p.playerId}: win-only title ${t.id} on a defeat`);
         const ps = m.players.get(p.playerId);
-        const want = !ps.alive && ps.eliminatedRound != null ? Math.max(0, ps.eliminatedRound - 1) : r.victory ? gd.bossRound + (r.hiddenCleared ? 1 : 0) : Math.max(0, Math.min(m.round, gd.bossRound) - 1);
+        const want =
+          !ps.alive && ps.eliminatedRound != null
+            ? Math.max(0, ps.eliminatedRound - 1)
+            : r.victory
+              ? gd.bossRound + (r.hiddenCleared ? 1 : 0)
+              : Math.max(0, Math.min(m.round, gd.bossRound) - 1);
         if (p.roundsPassed !== want) fail(`${p.playerId}: roundsPassed ${p.roundsPassed}, expected ${want}`);
       }
       if (r.hiddenReached && !m.hiddenReached) fail('hiddenReached mismatch');
@@ -526,7 +640,10 @@ function hasSpendEffects(m, ps) {
   for (const e of ps.effects) if (e && typeof e.key === 'string' && any(reg.get(e.key))) return true;
   for (const p of ps.allChess()) {
     const rec = m.gd.chess(p.id);
-    for (const gid of (rec && rec.garrisonIds) || []) { const g = m.gd.garrison(gid); if (g && reg.get(`garrison:${g.effectKey}`)) return true; }
+    for (const gid of (rec && rec.garrisonIds) || []) {
+      const g = m.gd.garrison(gid);
+      if (g && reg.get(`garrison:${g.effectKey}`)) return true;
+    }
     for (const it of p.items || []) if (any(reg.get(`item:${String(it.id).replace(/_[ab]$/, '')}`))) return true;
   }
   return false;

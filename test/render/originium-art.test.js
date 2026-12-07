@@ -32,7 +32,7 @@ test('活性源石: one palette for both boards, and the canvas converts the wor
   // the 2D drawer takes its colours from the palette (no private copy) and converts them for the canvas
   assert.match(textures, /import \{[^}]*ORIGINIUM[^}]*\} from '\.\/style\.js'/);
   assert.match(textures, /ORIGINIUM\.vein/);
-  assert.match(textures, /linearToSrgb255\(/, 'the canvas stores sRGB, the palette is the shaders\' linear space');
+  assert.match(textures, /linearToSrgb255\(/, "the canvas stores sRGB, the palette is the shaders' linear space");
   // so does the 3D shader, through the vec3 helper
   assert.match(materials, /import \{ ORIGINIUM \} from '\.\.\/style\.js'/);
   assert.match(materials, /const V3 = \(c\) => `vec3\(/);
@@ -49,7 +49,7 @@ test('活性源石: the 2D tile lies on the same concrete the 3D board lays its 
   // board art installed the 2D tile is composed exactly like the 3D one (official slab + our crust).
   const atlas = read('public/js/render/board3d/atlas.js');
   const m2 = atlas.match(/concrete: S\('D', \[([\d, ]+)\]\)/);
-  const m1 = textures.match(/infection: Object\.freeze\(\[Object\.freeze\(\{ src: 'D', rect: \[([\d, ]+)\] \}\)/);
+  const m1 = textures.match(/infection: Object\.freeze\(\[\s*Object\.freeze\(\{ src: 'D', rect: \[([\d, ]+)\] \}\)/);
   assert.ok(m1 && m2, 'both define the slab');
   assert.equal(m1[1].replace(/\s/g, ''), m2[1].replace(/\s/g, ''), 'the same concrete cell');
 });
@@ -64,16 +64,29 @@ test('活性源石: neither board fades the tile out at its own border', () => {
   const mire = fnSource(materials, 'mireMaterial');
   assert.match(mire, /float edge = smoothstep/, 'the mire keeps its own fade');
   // the 2D cell has no frame either: no bevelTile in the drawer's two variants
-  const draw = textures.slice(textures.indexOf('  infection(ctx, x, y, s, r) {'), textures.indexOf('  cliff(ctx, x, y, s) {'));
+  const draw = textures.slice(
+    textures.indexOf('  infection(ctx, x, y, s, r) {'),
+    textures.indexOf('  cliff(ctx, x, y, s) {'),
+  );
   assert.ok(!/bevelTile/.test(draw), 'the old beveled brick is gone');
-  assert.match(draw, /floorBase\(ctx, x, y, s, r\); originiumOverlay\(ctx, x, y, s, false\);/);
-  assert.match(draw, /infection2\(ctx, x, y, s, r\) \{ floorBase\(ctx, x, y, s, r\); originiumOverlay\(ctx, x, y, s, true\); \}/);
+  assert.match(draw, /floorBase\(ctx, x, y, s, r\);\s*originiumOverlay\(ctx, x, y, s, false\);/);
+  assert.match(
+    draw,
+    /infection2\(ctx, x, y, s, r\)\s*\{\s*floorBase\(ctx, x, y, s, r\);\s*originiumOverlay\(ctx, x, y, s, true\);\s*\}/,
+  );
 });
 
 test('活性源石: two variants are registered, picked by tile, and the pulse uses the shared tint', () => {
-  assert.match(textures, /'deepsea', 'infection', 'infection2', 'cliff'/);
-  assert.match(textures, /originium2\(ctx, x, y, s\) \{ originiumOverlay\(ctx, x, y, s, true\); \}/, 'the proc layer for the art path');
-  assert.match(textures, /infection2: Object\.freeze\(\[Object\.freeze\(\{ src: 'D', rect: \[256, 512, 256, 256\] \}\), Object\.freeze\(\{ proc: 'originium2' \}\)\]\)/);
-  assert.match(tiles, /case 'infection': return h < 4 \? 'infection' : 'infection2';/);
+  assert.match(textures, /'deepsea',\s*'infection',\s*'infection2',\s*'cliff'/);
+  assert.match(
+    textures,
+    /originium2\(ctx, x, y, s\)\s*\{\s*originiumOverlay\(ctx, x, y, s, true\);\s*\}/,
+    'the proc layer for the art path',
+  );
+  assert.match(
+    textures,
+    /infection2: Object\.freeze\(\[\s*Object\.freeze\(\{ src: 'D', rect: \[256, 512, 256, 256\] \}\),\s*Object\.freeze\(\{ proc: 'originium2' \}\),?\s*\]\)/,
+  );
+  assert.match(tiles, /case 'infection':\s*return h < 4 \? 'infection' : 'infection2';/);
   assert.match(tiles, /add\('infect', 'glow', P\.BLEND_MODES\.ADD, ORIGINIUM\.glow, 1\)/);
 });

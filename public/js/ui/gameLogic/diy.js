@@ -48,12 +48,19 @@ export function diyRecordFor(chess, pick, data) {
   if (chess.diyFor) return chess; // already composed
   if (!isObj(pick) || !isObj(data?.backups)) return null;
   let m = CACHE.get(data.backups);
-  if (!m) { m = new Map(); CACHE.set(data.backups, m); }
+  if (!m) {
+    m = new Map();
+    CACHE.set(data.backups, m);
+  }
   const pot = Number.isInteger(pick.potential) ? pick.potential : null;
   const key = `${chess.chessId}|${pick.charId}|${pick.skillIndex ?? ''}|${pick.uniEquipId ?? ''}|${pot ?? ''}`;
   if (m.has(key)) return m.get(key);
   let rec;
-  try { rec = diyRecordOf(chess, pick, data, { potential: pot }); } catch { rec = null; }
+  try {
+    rec = diyRecordOf(chess, pick, data, { potential: pot });
+  } catch {
+    rec = null;
+  }
   m.set(key, rec);
   return rec;
 }
