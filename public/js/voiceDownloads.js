@@ -8,7 +8,14 @@ const cleanLanguages = (value) => VOICE_PICKS.filter((lang) => Array.isArray(val
 export function sanitizeVoiceDownloads(raw) {
   const operators = {};
   for (const [id, langs] of Object.entries(raw?.operators || {}).slice(0, 512)) {
-    if (isVoiceCharId(id) && Array.isArray(langs)) operators[id] = cleanLanguages(langs);
+    if (isVoiceCharId(id) && Array.isArray(langs)) {
+      Object.defineProperty(operators, id, {
+        value: cleanLanguages(langs),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    }
   }
   return { languages: Array.isArray(raw?.languages) ? cleanLanguages(raw.languages) : ['cn'], operators };
 }

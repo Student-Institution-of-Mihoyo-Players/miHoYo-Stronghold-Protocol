@@ -8,7 +8,9 @@ const a = 'char_263_skadi',
 test('old settings migrate to inherit, malformed or prototype entries are discarded', () => {
   assert.deepEqual(sanitizeSettings({ voiceLang: 'jp' }).voiceOverrides, {});
   assert.deepEqual(
-    sanitizeVoiceOverrides(Object.assign(Object.create({ [b]: 'jp' }), { [a]: 'jp', bad: 'cn', char_1_no: 'xx' })),
+    sanitizeVoiceOverrides(
+      Object.assign(Object.create({ [b]: 'jp' }), { [a]: 'jp', 'bad/path': 'cn', char_1_no: 'xx' }),
+    ),
     { [a]: 'jp' },
   );
   assert.deepEqual(sanitizeVoiceOverrides({ [a]: 'en', [b]: 'native', char_9_kr: 'kr' }), {
@@ -89,4 +91,30 @@ test('the per-operator JP preference retains the existing per-slot Chinese fallb
   const tree = { voice: { [a]: { select: '/cn.mp3' } }, voiceJp: { [a]: { skill1: '/jp.mp3' } } };
   assert.equal(voiceLine(tree, a, 'select', voiceLangFor(a, 'cn', { [a]: 'jp' })).url, '/cn.mp3');
   assert.equal(voiceLine(tree, a, 'skill1', voiceLangFor(a, 'cn', { [a]: 'jp' })).url, '/jp.mp3');
+});
+
+test('valid plugin voice bank identifiers survive preference and download sanitization', async () => {
+  const { sanitizeVoiceDownloads } = await import('../../public/js/voiceDownloads.js');
+  const ids = ['char_x_March-7th', 'Bank-Name', 'x'.repeat(128), '__proto__'];
+  const input = Object.fromEntries(ids.map((id) => [id, 'en']));
+  const saved = sanitizeVoiceOverrides(JSON.parse(JSON.stringify(input)));
+  const downloads = sanitizeVoiceDownloads({
+    languages: ['cn'],
+    operators: Object.fromEntries(ids.map((id) => [id, ['en']])),
+  });
+  for (const id of ids) {
+    assert.equal(Object.hasOwn(saved, id), true);
+    assert.equal(saved[id], 'en');
+    assert.deepEqual(downloads.operators[id], ['en']);
+  }
+  assert.equal(Object.getPrototypeOf(saved), Object.prototype);
+  assert.deepEqual(sanitizeVoiceOverrides({ '../escape': 'en', ['x'.repeat(129)]: 'en' }), {});
+});
+
+test('missing global voice respects Chinese download preference while explicit Chinese works', () => {
+  const audio = { voice: { [a]: { select: '/cn' } }, voiceJp: { [a]: { select: '/jp' } } };
+  assert.equal(voiceLangFor(a, 'en', {}, { audio, allowChineseFallback: false }), null);
+  assert.equal(voiceLangFor(a, 'en', {}, { audio }), 'cn');
+  assert.equal(voiceLangFor(a, 'cn', {}, { audio, allowChineseFallback: false }), 'cn');
+  assert.equal(voiceLangFor(a, 'en', { [a]: 'cn' }, { audio, allowChineseFallback: false }), 'cn');
 });

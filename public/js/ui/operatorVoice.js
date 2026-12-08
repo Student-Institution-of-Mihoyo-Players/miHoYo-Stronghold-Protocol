@@ -58,12 +58,11 @@ export function operatorVoiceOptions(audioManifest, charId, saved) {
 export function OperatorVoice({ charId }) {
   const settings = useSettings();
   if (!charId) return null;
-  const value = settings.voiceOverrides[charId] || '';
+  const value = Object.hasOwn(settings.voiceOverrides, charId) ? settings.voiceOverrides[charId] : '';
   const options = operatorVoiceOptions(data.get('assets')?.audio, charId, value);
   const change = (lang) => {
-    const voiceOverrides = { ...settings.voiceOverrides };
-    if (lang) voiceOverrides[charId] = lang;
-    else delete voiceOverrides[charId];
+    const voiceOverrides = { ...settings.voiceOverrides, [charId]: lang };
+    if (!lang) delete voiceOverrides[charId];
     updateSettings({ voiceOverrides });
   };
   const preview = () => {

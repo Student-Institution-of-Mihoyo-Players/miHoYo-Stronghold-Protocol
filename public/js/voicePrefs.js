@@ -10,15 +10,16 @@ export const VOICE_TREES = Object.freeze({ jp: 'voiceJp', en: 'voiceEn', kr: 'vo
 
 const TREE = Object.freeze({ cn: 'voice', ...VOICE_TREES });
 
-/** Official and plugin operator IDs share the char_ prefix; plugins may add more segments. */
-export const isVoiceCharId = (id) =>
-  typeof id === 'string' && id.length <= 80 && /^char_[a-z0-9]+(?:_[a-z0-9]+)+$/.test(id);
+/** Voice bank IDs follow the plugin asset ID contract, including independently named banks. */
+export const isVoiceCharId = (id) => typeof id === 'string' && id.length <= 128 && /^[A-Za-z0-9_-]+$/.test(id);
 
 export function sanitizeVoiceOverrides(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [id, lang] of Object.entries(raw).slice(0, 512)) {
-    if (isVoiceCharId(id) && VOICE_PICKS.includes(lang)) out[id] = lang;
+    if (isVoiceCharId(id) && VOICE_PICKS.includes(lang)) {
+      Object.defineProperty(out, id, { value: lang, enumerable: true, configurable: true, writable: true });
+    }
   }
   return out;
 }
@@ -35,12 +36,12 @@ function hasTree(audio, charId, lang) {
  * wins, otherwise the global language is 'jp' or 'cn'. 'en' / 'kr' / 'native' are not applied on that path.
  * With `audio` (including an empty object): the operator's own choice when this server has that tree, else the
  * own-language dub when `opts.native` is on and the operator has one, else the global language when that tree is
- * present (中文 always), else 'cn'.
+ * present (中文 always), else 'cn' when automatic Chinese fallback is allowed.
  * @param {string} charId
  * @param {string} globalLang
  * @param {Record<string, string>|null|undefined} overrides
- * @param {{ native?: boolean, audio?: any }|null} [opts]
- * @returns {'cn'|'jp'|'en'|'kr'|'native'}
+ * @param {{ native?: boolean, audio?: any, allowChineseFallback?: boolean }|null} [opts]
+ * @returns {'cn'|'jp'|'en'|'kr'|'native'|null}
  */
 export function voiceLangFor(charId, globalLang, overrides, opts) {
   const own = Object.hasOwn(overrides || {}, charId) ? overrides[charId] : null;
@@ -50,5 +51,5 @@ export function voiceLangFor(charId, globalLang, overrides, opts) {
   if (opts.native === true && hasTree(audio, charId, 'native')) return 'native';
   const global = VOICE_LANGS.includes(globalLang) ? globalLang : 'cn';
   if (global === 'cn' || hasTree(audio, charId, global)) return global;
-  return 'cn';
+  return opts?.allowChineseFallback === false ? null : 'cn';
 }

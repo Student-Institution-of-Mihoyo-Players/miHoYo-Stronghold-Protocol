@@ -23,7 +23,7 @@ test('malformed preferences are sanitized and old empty/unavailable selections g
   assert.deepEqual(sanitizeVoiceDownloads(null), { languages: ['cn'], operators: {} });
   const result = sanitizeVoiceDownloads({
     languages: ['en', 'jp', 'en', 'invalid'],
-    operators: { [a]: ['jp', 'en'], [b]: [], invalid: ['cn'], [c]: 'cn' },
+    operators: { [a]: ['jp', 'en'], [b]: [], 'invalid/path': ['cn'], [c]: 'cn' },
   });
   assert.deepEqual(result, { languages: ['jp', 'en'], operators: { [a]: ['jp', 'en'], [b]: [] } });
   assert.deepEqual(choices(result, b), ['cn']);

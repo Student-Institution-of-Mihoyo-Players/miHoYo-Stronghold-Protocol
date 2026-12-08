@@ -963,9 +963,11 @@ export class AudioManager {
 
   /** The dub `charId` speaks now (voiceLangFor), given the manifest this manager reads. */
   _voiceLangOf(charId) {
+    const audio = this.getManifest()?.audio;
     return voiceLangFor(charId, this.voiceLang, this.voiceOverrides, {
       native: this.voiceNative,
-      audio: this.getManifest()?.audio,
+      audio,
+      allowChineseFallback: downloadVoiceLanguages(voiceDownloadStore.get(), charId, audio).includes('cn'),
     });
   }
 
@@ -1789,7 +1791,7 @@ export class AudioManager {
    * 试听 (the per-operator dropdown): one line of `charId` in `lang`, outside a battle — roster and DIY details are
    * no battle, so it skips VoiceGate's cooldowns and takes the voice channel over from whatever is on air.
    * An omitted `lang` (跟随全局, or a saved choice this server does not have) uses voiceLangFor. An explicit lang
-   * plays that tree, with the Chinese file of the same name when the line is missing.
+   * chooses a line from that tree first, then a Chinese line if no selected-dub line exists and fallback is allowed.
    * @param {string} charId
    * @param {string} [lang] cn | jp | en | kr | native
    * @returns {boolean} whether a line exists and started
@@ -1798,11 +1800,23 @@ export class AudioManager {
     try {
       if (!this.ctx || !this.voiceGain || this.volumes.muted || this.volumes.voice <= 0) return false;
       if (typeof charId !== 'string') return false;
-      const slots = this.getManifest()?.audio?.voice?.[charId];
-      if (!slots || typeof slots !== 'object') return false;
-      const slot = ['select', 'place', 'start'].find((s) => slots[s]) || Object.keys(slots)[0];
-      if (!slot) return false;
       const resolved = VOICE_PICKS.includes(lang) ? lang : this._voiceLangOf(charId);
+      if (!resolved) return false;
+      const audio = this.getManifest()?.audio;
+      const findSlot = (slots) => {
+        if (!slots || typeof slots !== 'object') return null;
+        const hasLine = (key) => {
+          const lines = Array.isArray(slots[key]) ? slots[key] : [slots[key]];
+          return lines.some((url) => typeof url === 'string' && url.length > 0);
+        };
+        return ['select', 'place', 'start', ...Object.keys(slots)].find(hasLine) || null;
+      };
+      const tree = resolved === 'cn' ? 'voice' : VOICE_TREES[resolved];
+      let slot = findSlot(audio?.[tree]?.[charId]);
+      if (!slot && downloadVoiceLanguages(voiceDownloadStore.get(), charId, audio).includes('cn')) {
+        slot = findSlot(audio?.voice?.[charId]);
+      }
+      if (!slot) return false;
       const line = this._selectedVoiceLine(charId, slot, resolved);
       if (!line) return false;
       this._stopVoice();
@@ -1823,6 +1837,7 @@ export class AudioManager {
    * file that would not load (its entry fell back: see the header).
    */
   _selectedVoiceLine(charId, slot, lang) {
+    if (!lang) return null;
     const audio = this.getManifest()?.audio;
     const allowChinese =
       lang === 'cn' || downloadVoiceLanguages(voiceDownloadStore.get(), charId, audio).includes('cn');

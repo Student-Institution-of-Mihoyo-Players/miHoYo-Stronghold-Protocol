@@ -105,3 +105,53 @@ test('battle playback applies the download preference guard without changing exp
   assert.equal(manager._selectedVoiceLine(id, 'select', 'kr'), null);
   assert.equal(manager._selectedVoiceLine(id, 'select', 'cn').url, '/cn.mp3');
 });
+
+test('preview plays selected-language lines without a matching Chinese slot', async (t) => {
+  const { AudioManager, VoiceGate } = await import('../../public/js/audio.js');
+  const { voiceDownloadStore } = await import('../../public/js/voiceDownloads.js');
+  const previous = voiceDownloadStore.get();
+  t.after(() => voiceDownloadStore.set(previous));
+  voiceDownloadStore.set({ languages: ['cn', 'en'], operators: {} });
+  const id = 'March-Voice';
+  const audio = {
+    voice: { [id]: { select: '/cn-select' } },
+    voiceEn: { [id]: { select: [], skill1: '/en-skill' } },
+  };
+  const manager = new AudioManager({ getManifest: () => ({ audio }) });
+  manager.ctx = {};
+  manager.voiceGain = {};
+  manager._stopVoice = () => {};
+  const urls = [];
+  manager._playVoice = (url) => urls.push(url);
+  manager.setVoiceLang('en', {});
+  assert.equal(manager.previewVoice(id), true);
+  assert.equal(urls.pop(), '/en-skill');
+  manager.voiceGate = new VoiceGate();
+  assert.equal(manager.voice(id, 'select'), true);
+  assert.equal(urls.pop(), '/cn-select');
+  delete audio.voice[id];
+  assert.equal(manager.previewVoice(id, 'en'), true);
+  assert.equal(urls.pop(), '/en-skill');
+});
+
+test('missing whole dub obeys downloads without blocking an explicit Chinese selection', async (t) => {
+  const { AudioManager } = await import('../../public/js/audio.js');
+  const { voiceDownloadStore } = await import('../../public/js/voiceDownloads.js');
+  const previous = voiceDownloadStore.get();
+  t.after(() => voiceDownloadStore.set(previous));
+  voiceDownloadStore.set({ languages: ['jp'], operators: {} });
+  const manifest = { audio: { voice: { [id]: { select: '/cn' } }, voiceJp: { [id]: { select: '/jp' } } } };
+  const manager = new AudioManager({ getManifest: () => manifest });
+  manager.ctx = {};
+  manager.voiceGain = {};
+  manager._stopVoice = () => {};
+  const urls = [];
+  manager._playVoice = (url) => urls.push(url);
+  manager.setVoiceLang('en', {});
+  assert.equal(manager.previewVoice(id), false);
+  assert.equal(manager.voice(id, 'select'), false);
+  assert.deepEqual(urls, []);
+  manager.setVoiceLang('cn', {});
+  assert.equal(manager.previewVoice(id), true);
+  assert.equal(urls.pop(), '/cn');
+});

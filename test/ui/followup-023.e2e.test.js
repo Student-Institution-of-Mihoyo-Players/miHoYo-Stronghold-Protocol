@@ -237,6 +237,82 @@ describe('0.2.3 follow-up client features', { skip: !ENABLED }, () => {
       await ctx.close();
     }
   });
+  test('custom plugin voice ID survives reload and plays the selected dub', async () => {
+    const ctx = await browser.createBrowserContext();
+    const id = 'March-Voice';
+    const wav = Buffer.alloc(44 + 44100 * 4);
+    wav.write('RIFF', 0);
+    wav.writeUInt32LE(wav.length - 8, 4);
+    wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(44100, 24);
+    wav.writeUInt32LE(88200, 28);
+    wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write('data', 36);
+    wav.writeUInt32LE(wav.length - 44, 40);
+    try {
+      const page = await pageIn(ctx, true);
+      const requests = [];
+      await page.setRequestInterception(true);
+      page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith('/__voice/')) {
+          requests.push(path);
+          request.respond({ status: 200, contentType: 'audio/wav', body: wav });
+        } else request.continue();
+      });
+      const mount = async (initialize) =>
+        page.evaluate(
+          async ({ id, initialize }) => {
+            const { data } = await import('/js/data.js');
+            const { updateSettings } = await import('/js/ui/settings.js');
+            const { OperatorVoice } = await import('/js/ui/operatorVoice.js');
+            const { h, render } = await import('/vendor/preact.module.js');
+            const assets = structuredClone(data.get('assets'));
+            assets.audio.voice[id] = { select: '/__voice/cn.wav' };
+            assets.audio.voiceEn[id] = { select: '/__voice/en.wav' };
+            data.setContent({ id: 'voice-test', values: { assets } });
+            if (initialize) updateSettings({ voiceLang: 'en', voiceNative: false, muted: false, voice: 1 });
+            const root = document.createElement('div');
+            root.style.cssText = 'position:fixed;top:20px;left:20px;z-index:100000;background:white';
+            document.body.append(root);
+            render(h(OperatorVoice, { charId: id }), root);
+          },
+          { id, initialize },
+        );
+      const selector = `[data-voice-char="${id}"]`;
+      const choose = async (lang) => {
+        await page.click(`${selector} [role="combobox"]`);
+        await page.click(`${selector} [role="option"][data-value="${lang}"]`);
+      };
+      const preview = async (expected) => {
+        await page.click(`${selector} .lo-voice__preview`);
+        await page.waitForFunction(
+          async (url) => (await import('/js/audio.js')).audio.voiceNode?.url === url,
+          {},
+          expected,
+        );
+      };
+      await mount(true);
+      await preview('/__voice/en.wav');
+      await choose('cn');
+      await preview('/__voice/cn.wav');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => globalThis.__SP__?.store.get().connection.status === 'online');
+      await mount(false);
+      assert.equal(await page.$eval(`${selector} [role="combobox"]`, (el) => el.dataset.value), 'cn');
+      await preview('/__voice/cn.wav');
+      await choose('');
+      await preview('/__voice/en.wav');
+      assert.ok(requests.includes('/__voice/en.wav'));
+      assert.ok(requests.includes('/__voice/cn.wav'));
+    } finally {
+      await ctx.close();
+    }
+  });
   test('install manifest is eligible and a dismissed offer is consumed through the actual button', async () => {
     const ctx = browser.defaultBrowserContext();
     let page;

@@ -886,7 +886,9 @@ operators with another available selection, preserving it for the rest and showi
 and interface language. Predownload includes exactly the selected voice trees, including Chinese only when
 checked. Automatic Chinese playback fallback is disabled when Chinese is not selected for download; explicitly choosing Chinese playback still plays it. The server retains all dubs. Changed download choices rebuild the queue on the next start/resume;
 completed non-voice URLs remain complete and are not requested again. Preview plays the last checked language still selected, else the first
-selected available dub; it is disabled when no dub is selected. Four concurrent requests consume complete response bodies without decoding them or retaining
+selected available dub; it is disabled when no dub is selected. Preview chooses an available line in the selected dub,
+preferring selection, placement and battle start. If the chosen dub is missing entirely, automatic Chinese fallback
+also respects the download selection. Four concurrent requests consume complete response bodies without decoding them or retaining
 all files in memory. In a secure context (HTTPS or localhost) each complete body is also kept in the import cache
 (Cache Storage `sp-imported-assets-v1`, `assetCache.js openDownloadStore`; content-hashed URLs only) and added to its
 index, so `public/sw.js` answers it from there and a later check counts it ready without a request (GitHub #725:
