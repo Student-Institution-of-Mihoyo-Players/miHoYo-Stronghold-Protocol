@@ -33,6 +33,7 @@ import { itemIconUrl, enemyIconUrl, titleIconUrl } from '../ui/assetUrls.js';
 import { store, useStore, emptyMatch } from '../store.js';
 import { audio } from '../audio.js';
 import { sentText } from '../ui/lang.js';
+import { useOfficialLook } from '../ui/officialLook.js';
 import { reducedMotion } from '../ui/device.js';
 import { recordId, selfRowOf, loadStats, isModdedRecord, recordsOfSeason } from '../ui/stats.js';
 import { UnofficialMark, VersionTag, isModdedRoom } from '../ui/pluginTag.js';
@@ -78,6 +79,11 @@ function SettleTitle({ as: Tag = 'h1', class: cls, children }) {
     return () => ro.disconnect();
   }, [children]);
   return html`<${Tag} ref=${ref} class=${cx('settle__title', cls)}><span>${children}</span></${Tag}>`;
+}
+
+function OfficialSprite({ k, fallback = null, ...props }) {
+  const official = useOfficialLook();
+  return official ? html`<${Sprite} k=${k} fallback=${fallback} ...${props} />` : fallback;
 }
 
 /** Official settle sprites (research 07-assets.json); CSS is used only for an absent/failed image. */
@@ -278,8 +284,8 @@ function useStageFit(ref) {
 
 function Logo() {
   return html`<div class="slogo" aria-hidden="true">
-    <${Sprite} k="entry/season_logo_settle" class="slogo__img"
-      fallback=${html`<${Sprite} k="settle/common_logo" class="slogo__img" fallback=${html`<b class="slogo__txt">STRONGHOLD<br />PROTOCOL</b>`} />`} />
+    <${OfficialSprite} k="entry/season_logo_settle" class="slogo__img"
+      fallback=${html`<${OfficialSprite} k="settle/common_logo" class="slogo__img" fallback=${html`<b class="slogo__txt">STRONGHOLD<br />PROTOCOL</b>`} />`} />
   </div>`;
 }
 
@@ -302,7 +308,7 @@ function ModePill({ r }) {
   if (!d) return null;
   const key = String(d).toLowerCase();
   return html`<span class=${cx('smode', `smode--${key}`)} style=${`--d-color:${DIFFICULTY_COLORS[d] || 'var(--text-lo)'}`}>
-    <${Sprite} k=${`settle/mode_${key}`} class="smode__bg" fallback=${html`<span class="smode__bg smode__bg--css"><${DifficultyIcon} difficulty=${d} /></span>`} />
+    <${OfficialSprite} k=${`settle/mode_${key}`} class="smode__bg" fallback=${html`<span class="smode__bg smode__bg--css"><${DifficultyIcon} difficulty=${d} /></span>`} />
     <b class="smode__name">${modePillName(r)}</b>
   </span>`;
 }
@@ -343,21 +349,21 @@ function SettleIntro({ players, myId, lose, onDone }) {
   const seats = SEAT_BOX.map((xy, i) => ({ xy, p: players.find((p) => p.seat === i) || null }));
   return html`<div class=${cx('sintro', lose && 'is-lose')} data-testid="settle-intro" onClick=${() => done.current()}>
     <div class="settle__stage" aria-hidden="true">
-      <${Sprite} k="settle/aim" class="sintro__aim" />
-      <${Sprite} k=${`settle/before_round_${s}`} class="sintro__ring" fallback=${html`<i class="sintro__ring sintro__ring--css"></i>`} />
-      <${Sprite} k=${`settle/before_up_frame_${s}`} class="sintro__frame sintro__frame--up" />
-      <${Sprite} k=${`settle/before_down_frame_${s}`} class="sintro__frame sintro__frame--down" />
+      <${OfficialSprite} k="settle/aim" class="sintro__aim" />
+      <${OfficialSprite} k=${`settle/before_round_${s}`} class="sintro__ring" fallback=${html`<i class="sintro__ring sintro__ring--css"></i>`} />
+      <${OfficialSprite} k=${`settle/before_up_frame_${s}`} class="sintro__frame sintro__frame--up" />
+      <${OfficialSprite} k=${`settle/before_down_frame_${s}`} class="sintro__frame sintro__frame--down" />
       ${GHOSTS.map(
         ([k, x, y], i) => html`<span key=${k} class="sintro__ghost" style=${`${at(x, y)};--i:${i}`}>
-        <${Sprite} k=${k === 'right_down' ? 'settle/blank_right_down' : `settle/blank_${k}_${s}`} /></span>`,
+        <${OfficialSprite} k=${k === 'right_down' ? 'settle/blank_right_down' : `settle/blank_${k}_${s}`} /></span>`,
       )}
       ${seats.map(
         ({ xy: [x, y], p }, i) => html`<span key=${i} style=${`${at(x, y)};--i:${i}`}
           class=${cx('sintro__seat', !p && 'is-empty', p && p.playerId === myId && 'is-me', p && p.alive === false && 'is-out', p && p.left && 'is-left')}>
-        <${Sprite} k=${`settle/before_middle_${s}_${pad2(i + 1)}`} fallback=${html`<b class="sintro__tile num">${pad2(i + 1)}</b>`} /></span>`,
+        <${OfficialSprite} k=${`settle/before_middle_${s}_${pad2(i + 1)}`} fallback=${html`<b class="sintro__tile num">${pad2(i + 1)}</b>`} /></span>`,
       )}
-      <span class="sintro__core" style=${at(888, 469)}><${Sprite} k=${`settle/before_middle_${s}`} fallback=${html`<b class="sintro__tile num">00</b>`} /></span>
-      <${Sprite} k="settle/img_text" class="sintro__foot" fallback=${html`<small class="sintro__foot">RHODES ISLAND STRONGHOLD PROTOCOL</small>`} />
+      <span class="sintro__core" style=${at(888, 469)}><${OfficialSprite} k=${`settle/before_middle_${s}`} fallback=${html`<b class="sintro__tile num">00</b>`} /></span>
+      <${OfficialSprite} k="settle/img_text" class="sintro__foot" fallback=${html`<small class="sintro__foot">RHODES ISLAND STRONGHOLD PROTOCOL</small>`} />
       <${Logo} />
     </div>
   </div>`;
@@ -386,20 +392,20 @@ const CROSSES = [
 
 /** A quarter sprite turned four ways round its corner: the full ring / disc of the target. */
 const Quad = ({ k, cls }) =>
-  html`<span class=${cx('squad', cls)}>${[0, 1, 2, 3].map((n) => html`<${Sprite} key=${n} k=${k} class=${`squad__q squad__q--${n}`} />`)}</span>`;
+  html`<span class=${cx('squad', cls)}>${[0, 1, 2, 3].map((n) => html`<${OfficialSprite} key=${n} k=${k} class=${`squad__q squad__q--${n}`} />`)}</span>`;
 
 function Target({ lose }) {
   const s = lose ? 'f' : 's';
   return html`<div class="starget" style=${at(AIM[0], AIM[1])} aria-hidden="true">
     <${Quad} k=${`settle/target_bg_color_${s}`} cls="starget__color" />
-    <${Sprite} k="settle/target_bg_round_02" class="starget__disc" />
+    <${OfficialSprite} k="settle/target_bg_round_02" class="starget__disc" />
     <${Quad} k="settle/target_bg_round_01" cls="starget__arc" />
     <${Quad} k=${`settle/target_round_${s}`} cls="starget__ring" />
-    <${Sprite} k="settle/target_dot" class="starget__dot" fallback=${html`<i class="starget__dot starget__dot--css"></i>`} />
-    <${Sprite} k=${`settle/target_dot_middle_${s}`} class="starget__mid" />
+    <${OfficialSprite} k="settle/target_dot" class="starget__dot" fallback=${html`<i class="starget__dot starget__dot--css"></i>`} />
+    <${OfficialSprite} k=${`settle/target_dot_middle_${s}`} class="starget__mid" />
     <span class="starget__label">
-      <${Sprite} k="settle/target_title_up" class="starget__up" fallback=${html`<b class="starget__up">TARGET POINT</b>`} />
-      <${Sprite} k="settle/target_title_down" class="starget__down" fallback=${html`<small class="starget__down">STRONGHOLD PROTOCOL</small>`} />
+      <${OfficialSprite} k="settle/target_title_up" class="starget__up" fallback=${html`<b class="starget__up">TARGET POINT</b>`} />
+      <${OfficialSprite} k="settle/target_title_down" class="starget__down" fallback=${html`<small class="starget__down">STRONGHOLD PROTOCOL</small>`} />
     </span>
   </div>`;
 }
@@ -411,19 +417,19 @@ function Rays({ lose }) {
       const dy = y - AIM[1];
       const a = (Math.atan2(dy, dx) * 180) / Math.PI;
       return html`<span key=${i} class="sray" style=${`${at(AIM[0], AIM[1])};width:${Math.hypot(dx, dy) / 100}rem;transform:rotate(${a}deg);--i:${i}`}>
-        <${Sprite} k="settle/dot_line_01" class="sray__line" fallback=${html`<i class="sray__line sray__line--css"></i>`} />
-        <${Sprite} k="settle/arrow_02" class="sray__arrow" />
+        <${OfficialSprite} k="settle/dot_line_01" class="sray__line" fallback=${html`<i class="sray__line sray__line--css"></i>`} />
+        <${OfficialSprite} k="settle/arrow_02" class="sray__arrow" />
       </span>`;
     })}
     ${RAYS.map(
       ([x, y], i) => html`<span key=${`e${i}`} class="sray__end" style=${`${at(x, y)};--i:${i}`}>
-      <${Sprite} k="settle/dot_line_round" fallback=${html`<i class="sray__ring"></i>`} /></span>`,
+      <${OfficialSprite} k="settle/dot_line_round" fallback=${html`<i class="sray__ring"></i>`} /></span>`,
     )}
     ${
       lose
         ? CROSSES.map(
             ([x, y], i) => html`<span key=${`x${i}`} class="sray__ban" style=${at(x, y)}>
-      <${Sprite} k="settle/dot_line_ban" fallback=${html`<${Icon} name="close" />`} /></span>`,
+      <${OfficialSprite} k="settle/dot_line_ban" fallback=${html`<${Icon} name="close" />`} /></span>`,
           )
         : null
     }
@@ -455,23 +461,23 @@ const NoInfo = () => html`<small class="sop__noinfo">NO INFO</small>`;
 export function OpCard({ u, gd, i, ownerId }) {
   if (!u) {
     return html`<div class="sop is-empty" style=${`--i:${i}`}>
-      <${Sprite} k="settle/operator_bg" class="sop__empty" fallback=${html`<span class="sop__art"><${NoInfo} /></span>`} />
+      <${OfficialSprite} k="settle/operator_bg" class="sop__empty" fallback=${html`<span class="sop__art"><${NoInfo} /></span>`} />
     </div>`;
   }
   const v = unitView(u, gd);
   const lv = opLevel(v.rec);
   return html`<div class=${cx('sop', v.tier && `sop--t${v.tier}`, v.golden && 'is-golden')} style=${`--i:${i}`} title=${v.title}>
     <span class="sop__art"><${OperatorImage} m=${gd.m} chess=${v.rec} ownerId=${ownerId} skin=${u.skin} portrait avatarFallback portraitClass="is-portrait" avatarClass="is-avatar" fallback=${html`<span class="sop__glyph">${[...(v.name || '?')][0]}</span>`} /></span>
-    <${Sprite} k="settle/operator_frame" class="sop__frame" />
+    <${OfficialSprite} k="settle/operator_frame" class="sop__frame" />
     ${v.tier ? html`<b class="sop__tier">${ROMAN[v.tier]}</b>` : null}
-    <span class="sop__lv"><${Sprite} k="settle/operator_lv_bg" class="sop__lvbg" /><${PromotionIcon} m=${gd.m} phase=${lv.phase} class="selite" /><b class="num">${lv.level}</b></span>
+    <span class="sop__lv"><${OfficialSprite} k="settle/operator_lv_bg" class="sop__lvbg" /><${PromotionIcon} m=${gd.m} phase=${lv.phase} class="selite" /><b class="num">${lv.level}</b></span>
     ${v.si ? html`<span class="sop__si" data-standin=${v.si.charId}>${t('替补')}</span>` : null}
     <span class="sop__slots">${[0, 1].map((k) => {
       const it = v.items[k];
       return html`<i key=${k} class=${cx('sop__slot', it && 'has-item')} title=${it?.name || ''}>${
         it
           ? html`<${Img} src=${itemIconUrl(gd.m, it)} fallback=${html`<b>${[...(it.name || '?')][0]}</b>`} />`
-          : html`<${Sprite} k="settle/operator_trap_bg" class="sop__trap" fallback=${html`<${NoInfo} />`} />`
+          : html`<${OfficialSprite} k="settle/operator_trap_bg" class="sop__trap" fallback=${html`<${NoInfo} />`} />`
       }</i>`;
     })}</span>
   </div>`;
@@ -486,7 +492,7 @@ function BondBar({ bonds, gd }) {
     if (el) setMore(el.scrollWidth > el.clientWidth + 2);
   }, [list.length]);
   return html`<div class="sbonds">
-    <span class="sbonds__mark" aria-hidden="true"><${Sprite} k="settle/band_icon" fallback=${html`<small>BONDS</small>`} /></span>
+    <span class="sbonds__mark" aria-hidden="true"><${OfficialSprite} k="settle/band_icon" fallback=${html`<small>BONDS</small>`} /></span>
     <div class="sbonds__list" ref=${ref}>
       ${
         list.length
@@ -497,7 +503,7 @@ function BondBar({ bonds, gd }) {
               ) => html`<span key=${b.bondId} class=${cx('sbond', b.active && 'is-on')} style=${`--i:${i}`} title=${gd.bond(b.bondId)?.name || b.bondId}>
         <span class="sbond__disc"><${BondGlyph} bondId=${b.bondId} /></span>${b.hideLayers ? html`<b class="num">—</b>` : html`<b class="num">${b.layers ?? 0}</b>`}</span>`,
             )
-          : html`<${Sprite} k="settle/band_noinfo" class="sbonds__none" fallback=${html`<span class="sbonds__none">NO INFO</span>`} />`
+          : html`<${OfficialSprite} k="settle/band_noinfo" class="sbonds__none" fallback=${html`<span class="sbonds__none">NO INFO</span>`} />`
       }
     </div>
     ${more ? html`<button type="button" class="sbonds__more" aria-label=${t('更多')} onClick=${() => ref.current?.scrollBy({ left: 300, behavior: 'smooth' })}><${Icon} name="chevronRight" /></button>` : null}
@@ -515,22 +521,22 @@ function LevelStrip({ prog, milestones }) {
   const lv = levelOf(total, milestones);
   const d = prog.daily;
   return html`<div class=${cx('slv', lv.max && 'is-max')} title=${t('等级：本机记录的官方对局累计获得的卫戍认证')}>
-    <span class="slv__lv"><${Sprite} k="settle/img_lv" class="slv__lvimg" fallback=${html`<small>LV.</small>`} /><b class="num">${lv.lv}</b></span>
+    <span class="slv__lv"><${OfficialSprite} k="settle/img_lv" class="slv__lvimg" fallback=${html`<small>LV.</small>`} /><b class="num">${lv.lv}</b></span>
     <div class="slv__track">
-      ${lv.lv > lv0.lv ? html`<span class="slv__up"><${Sprite} k="settle/levelup" class="slv__flag" /><${Sprite} k="settle/img_lvup" fallback=${html`<b>LEVEL UP!</b>`} /></span>` : null}
-      ${lv.max ? html`<span class="slv__max"><${Sprite} k="settle/max_bg" class="slv__flag" /><${Sprite} k="settle/img_max" fallback=${html`<b>MAX</b>`} /></span>` : null}
+      ${lv.lv > lv0.lv ? html`<span class="slv__up"><${OfficialSprite} k="settle/levelup" class="slv__flag" /><${OfficialSprite} k="settle/img_lvup" fallback=${html`<b>LEVEL UP!</b>`} /></span>` : null}
+      ${lv.max ? html`<span class="slv__max"><${OfficialSprite} k="settle/max_bg" class="slv__flag" /><${OfficialSprite} k="settle/img_max" fallback=${html`<b>MAX</b>`} /></span>` : null}
       <span class="slv__bar"><i style=${`width:${lv.max ? 100 : (lv.into / Math.max(1, lv.need)) * 100}%`}></i></span>
-      ${lv.max ? null : html`<span class="slv__exp num"><b>${lv.into}</b><${Sprite} k="settle/num_line" class="slv__slash" fallback="/" />${lv.need}</span>`}
+      ${lv.max ? null : html`<span class="slv__exp num"><b>${lv.into}</b><${OfficialSprite} k="settle/num_line" class="slv__slash" fallback="/" />${lv.need}</span>`}
     </div>
     <div class="slv__gains">
       ${
         prog.counted
           ? html`
-        <span class="slv__gain"><${Sprite} k="settle/reward_normal_icon" class="slv__icon" />${t('获得卫戍认证 +{n}', { n: gain })}</span>
+        <span class="slv__gain"><${OfficialSprite} k="settle/reward_normal_icon" class="slv__icon" />${t('获得卫戍认证 +{n}', { n: gain })}</span>
         ${
           d
             ? html`<span class=${cx('slv__gain', 'slv__gain--daily', prog.bonus && 'is-done')} title=${t('每日防卫目标：{today}/{need}', { today: d.today, need: d.need })}>
-          <${Sprite} k="settle/reward_plus" class="slv__icon" />${t('每日防卫目标 +{n}', { n: prog.bonus })}<small class="num">${d.today}/${d.need}</small></span>`
+          <${OfficialSprite} k="settle/reward_plus" class="slv__icon" />${t('每日防卫目标 +{n}', { n: prog.bonus })}<small class="num">${d.today}/${d.need}</small></span>`
             : null
         }`
           : html`<span class="slv__gain slv__gain--off">${prog.test ? t('测试对局不计入等级') : t('非官方对局不计入等级')}</span>`
@@ -544,12 +550,12 @@ function Medal({ m, i }) {
   const sp = m.kind === 'hidden' ? '_sp' : '';
   const label = m.kind === 'boss' ? t('敌方领袖') : t('隐秘核心');
   return html`<span class=${cx('smedal', `smedal--${m.kind}`, m.done ? 'is-done' : 'is-miss')} style=${`--i:${i}`} title=${m.rec?.name ? `${label} · ${m.rec.name}` : label}>
-    <${Sprite} k=${`settle/round_info_boss_bg${sp}`} class="smedal__bg" />
-    <${Sprite} k=${`settle/round_info_boss_icon${sp}`} class="smedal__icon"
+    <${OfficialSprite} k=${`settle/round_info_boss_bg${sp}`} class="smedal__bg" />
+    <${OfficialSprite} k=${`settle/round_info_boss_icon${sp}`} class="smedal__icon"
       fallback=${html`<${Img} src=${enemyIconUrl(m.gd.m, m.rec?.enemyKey)} class="smedal__icon" fallback=${html`<${Icon} name="crown" class="smedal__icon" />`} />`} />
     ${
       m.done
-        ? html`<${Sprite} k=${`settle/round_info_boss_complete${sp}`} class="smedal__check" fallback=${html`<i class="smedal__check"><${Icon} name="check" /></i>`} />`
+        ? html`<${OfficialSprite} k=${`settle/round_info_boss_complete${sp}`} class="smedal__check" fallback=${html`<i class="smedal__check"><${Icon} name="check" /></i>`} />`
         : html`<i class="smedal__check is-miss"><${Icon} name="close" /></i>`
     }
   </span>`;
@@ -594,7 +600,7 @@ function SelfPage({ r, res, raw, self, gd, prog, content, onNext, version = null
   };
   return html`<section class=${cx('sself', cleared ? 'is-win' : 'is-lose', leaving && 'is-leaving')} data-testid="settle-self">
     <div class="settle__stage">
-      <span class="sself__bg" style=${at(BG_AT[0], BG_AT[1])} aria-hidden="true"><${Sprite} k=${`settle/settlemen_personal_${cleared ? 'success' : 'fail'}`} /></span>
+      <span class="sself__bg" style=${at(BG_AT[0], BG_AT[1])} aria-hidden="true"><${OfficialSprite} k=${`settle/settlemen_personal_${cleared ? 'success' : 'fail'}`} /></span>
       <${Rays} lose=${!cleared} />
       <${Target} lose=${!cleared} />
       <div class="sself__fx" aria-hidden="true"></div>
@@ -607,8 +613,8 @@ function SelfPage({ r, res, raw, self, gd, prog, content, onNext, version = null
       <div class="splate">
         <${PlayerAvatar} player=${self} self=${true} class="splate__ava" />
         <div class="splate__info">
-          <b class="splate__name"><${Sprite} k=${plateArt(self, true)} class="splate__namebg" /><span>${self.name}</span></b>
-          <span class="splate__rank" title=${t('累计奖杯')}><${Sprite} k="settle/id_info_cup_icon" class="splate__cup" fallback=${html`<${Icon} name="crown" />`} /><b class="num">${prog.trophies}</b></span>
+          <b class="splate__name"><${OfficialSprite} k=${plateArt(self, true)} class="splate__namebg" /><span>${self.name}</span></b>
+          <span class="splate__rank" title=${t('累计奖杯')}><${OfficialSprite} k="settle/id_info_cup_icon" class="splate__cup" fallback=${html`<${Icon} name="crown" />`} /><b class="num">${prog.trophies}</b></span>
           <span class="splate__gain"><small><${Icon} name="crown" />${t('获得奖杯')}</small><b class="num">${self.trophies}</b></span>
         </div>
       </div>
@@ -617,11 +623,11 @@ function SelfPage({ r, res, raw, self, gd, prog, content, onNext, version = null
         <div class="sops__row sops__row--2">${slots.slice(5).map((u, i) => html`<${OpCard} key=${i} u=${u} gd=${gd} ownerId=${self.playerId} i=${i + 5} />`)}</div>
       </div>
       <${BondBar} bonds=${self.bonds} gd=${gd} />
-      <div class="settle__barbg" aria-hidden="true"><${Sprite} k="settle/bottom_bg" /></div>
+      <div class="settle__barbg" aria-hidden="true"><${OfficialSprite} k="settle/bottom_bg" /></div>
       ${Array.isArray(milestones) && milestones.length ? html`<${LevelStrip} prog=${prog} milestones=${milestones} />` : null}
       <button type="button" ref=${nextRef} class="settle__next" onClick=${next}>
         <${SettleButtonArt} />
-        <${Sprite} k="settle/next_icon" class="settle__nexticon" fallback=${html`<span class="settle__nexticon"><${Icon} name="chevronRight" /></span>`} /><span class="settle__nextlabel">${t('下一步')}</span>
+        <${OfficialSprite} k="settle/next_icon" class="settle__nexticon" fallback=${html`<span class="settle__nexticon"><${Icon} name="chevronRight" /></span>`} /><span class="settle__nextlabel">${t('下一步')}</span>
       </button>
     </div>
   </section>`;
@@ -670,7 +676,7 @@ function TeamCard({ p, i, gd, self, victory, raw }) {
       <div class="tcard__rounds"><span>${t('通过回合')}</span><b class="num">${p.roundsPassed}</b></div>
     </div>
     <div class="tcard__plate">
-      <${Sprite} k=${plateArt(p, self)} class="tcard__platebg" />
+      <${OfficialSprite} k=${plateArt(p, self)} class="tcard__platebg" />
       <${PlayerAvatar} player=${p} self=${self} class="tcard__ava" />
       <span class="tcard__who">
         <b class="tcard__name"><span>${p.name}</span>${p.isBot ? html`<span class="tcard__ai">AI</span>` : null}</b>
@@ -678,7 +684,7 @@ function TeamCard({ p, i, gd, self, victory, raw }) {
       </span>
     </div>
     <div class="tcard__chips">
-      <span class="tchip tchip--cup" title=${t('获得奖杯')}><${Sprite} k="settle/id_info_cup_icon" class="tchip__cup" fallback=${html`<${Icon} name="crown" />`} /><b class="num">+${p.trophies}</b></span>
+      <span class="tchip tchip--cup" title=${t('获得奖杯')}><${OfficialSprite} k="settle/id_info_cup_icon" class="tchip__cup" fallback=${html`<${Icon} name="crown" />`} /><b class="num">+${p.trophies}</b></span>
     </div>
   </article>`;
 }
@@ -696,7 +702,7 @@ function TeamPage({ r, res, gd, myId, at: when, content, backLabel, onBack, onDe
     return () => clearTimeout(id);
   }, []);
   return html`<section class=${cx('steam', r.victory ? 'is-win' : 'is-lose')} data-testid="settle-team">
-    <div class="steam__bg" aria-hidden="true"><${Sprite} k=${`settle/settlemen_teamshow_${bg}`} /></div>
+    <div class="steam__bg" aria-hidden="true"><${OfficialSprite} k=${`settle/settlemen_teamshow_${bg}`} /></div>
     <div class="settle__stage">
       <${Logo} />
       <div class="steam__cards" style=${`--n:${r.players.length}`}>
@@ -709,21 +715,21 @@ function TeamPage({ r, res, gd, myId, at: when, content, backLabel, onBack, onDe
             : html`<p class="steam__none">${t('暂无结算数据')}</p>`
         }
       </div>
-      <div class="settle__barbg steam__barbg" aria-hidden="true"><${Sprite} k="settle/bottom_bg" /></div>
+      <div class="settle__barbg steam__barbg" aria-hidden="true"><${OfficialSprite} k="settle/bottom_bg" /></div>
       <div class="steam__outcome">
         <span class="steam__tags"><${ModePill} r=${r} /><${UnofficialMark} room=${content ? { content } : null} /><${VersionTag} version=${version} /><${SettleTestMark} res=${res} /></span>
         <${SettleTitle} as="b" class="steam__title">${r.victory ? t('模拟完成') : t('模拟中断')}</${SettleTitle}>
       </div>
       <div class="steam__rounds"><span>${t('同盟通过回合')}</span><b class="num">${rounds}</b></div>
       <div class="steam__when">
-        <span class="steam__row"><${Sprite} k="settle/date_time_bg" class="steam__rowbg" /><${Sprite} k="settle/time_icon" class="steam__ico" />${fmtDuration(r.durationMs)}</span>
-        <span class="steam__row"><${Sprite} k="settle/date_time_bg" class="steam__rowbg" /><${Sprite} k="settle/date_icon" class="steam__ico" />${fmtDate(when)}</span>
+        <span class="steam__row"><${OfficialSprite} k="settle/date_time_bg" class="steam__rowbg" /><${OfficialSprite} k="settle/time_icon" class="steam__ico" />${fmtDuration(r.durationMs)}</span>
+        <span class="steam__row"><${OfficialSprite} k="settle/date_time_bg" class="steam__rowbg" /><${OfficialSprite} k="settle/date_icon" class="steam__ico" />${fmtDate(when)}</span>
       </div>
       <button type="button" class="sbtn sbtn--ghost steam__detail" onClick=${onDetail}>
         <${SettleButtonArt} ghost=${true} /><${Icon} name="chart" /><span>${t('数据详情')}</span></button>
       <button type="button" ref=${backRef} class="sbtn sbtn--primary settle__back" onClick=${onBack}>
         <${SettleButtonArt} />
-        <${Sprite} k="settle/btn_back_icon_01" class="sbtn__mark" fallback=${html`<${Icon} name="chevronLeft" />`} /><span>${backLabel}</span></button>
+        <${OfficialSprite} k="settle/btn_back_icon_01" class="sbtn__mark" fallback=${html`<${Icon} name="chevronLeft" />`} /><span>${backLabel}</span></button>
       <div class="ui-slot steam__slot" data-ui-slot="result.tab" aria-label=${t('界面插件')} dangerouslySetInnerHTML=${{ __html: '' }}></div>
     </div>
   </section>`;
