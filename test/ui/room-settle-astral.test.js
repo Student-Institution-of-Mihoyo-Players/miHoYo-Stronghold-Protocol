@@ -5,7 +5,16 @@
 // the states the base sheets tell apart (variantCollisions), and keeps its inks readable in both Astral and Classic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { read, strip, rulesOf, G, THEMES, contrast, variantCollisions, ungatedColorMix } from '../helpers/astralLayer.js';
+import {
+  read,
+  strip,
+  rulesOf,
+  G,
+  THEMES,
+  contrast,
+  variantCollisions,
+  ungatedColorMix,
+} from '../helpers/astralLayer.js';
 
 const RM = 'public/css/screens/room-astral.css';
 const ST = 'public/css/screens/settle-astral.css';
@@ -62,6 +71,7 @@ test('only decoration and official button sprites are hidden', () => {
     /^\.settle__btnbg$/,
     /^\.result__bg::after$/,
     /^\.result__grid$/,
+    /^small\.starget__down$/,
   ];
   for (const [file, rules] of [
     [RM, RM_RULES],

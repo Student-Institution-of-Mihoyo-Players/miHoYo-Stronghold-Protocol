@@ -178,7 +178,16 @@ html:not([data-sp-official]) .rs[data-season='act3autochess'] .rseat.is-lit .rse
 html:not([data-sp-official]) .rseat--empty .rseat__art {
   background:
     linear-gradient(135deg, transparent 47%, rgb(var(--accent-400-rgb) / 0.08) 50%, transparent 53%),
-    rgb(var(--bg-0-rgb) / 0.72);
+    rgb(var(--bg-0-rgb) / 0.68);
+  border-style: dashed;
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .rseat__plus {
+  opacity: 0.78;
+}
+html:not([data-sp-official]) .rseat__invite:hover .rseat__plus,
+html:not([data-sp-official]) .rseat__invite:focus-visible .rseat__plus {
+  opacity: 1;
 }
 html:not([data-sp-official]) .rseat__host {
   color: var(--text-on-accent);
@@ -266,8 +275,10 @@ html:not([data-sp-official]) .rseat__noinfo {
 
 /* ---- solo briefing & spectator strip -------------------------------------------------------------------------------- */
 html:not([data-sp-official]) .rs-brief {
-  background: rgb(var(--bg-0-rgb) / 0.86);
+  background: rgb(var(--bg-0-rgb) / 0.88);
   border-color: var(--rim-hi);
+  border-top: 2px solid var(--d-color);
+  box-shadow: var(--shadow-pop);
 }
 html:not([data-sp-official]) .rs-brief .micro {
   visibility: hidden;
@@ -447,4 +458,11 @@ html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start
 html:not([data-sp-official]) .rs-go.proto-start.is-ready::after,
 html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start.is-ready::after {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgb(var(--bg-0-rgb) / 0.08)), var(--accent-400);
+}
+
+@media (max-height: 520px) {
+  html:not([data-sp-official]) .rs-key__code {
+    font-size: min(calc(0.36 * var(--t)), calc(27px + var(--t-step)));
+    line-height: 1;
+  }
 }
