@@ -1,0 +1,1593 @@
+{
+  "patch": 1,
+  "ops": [
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_20_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_21_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_22_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_23_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_24_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_20_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_21_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_22_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_24_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_25_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_26_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_27_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_20_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_21_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_22_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_23_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_24_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_25_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_26_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_27_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_20_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_21_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_23_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_24_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_25_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_26_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_20_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_mech",
+        "buffs",
+        0,
+        "bbStr",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_001_a"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_mech",
+        "params",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_001_a"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_mech",
+        "skills",
+        0,
+        "buffs",
+        0,
+        "bbStr",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_001_a"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_pith",
+        "buffs",
+        0,
+        "bbStr",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_023_a"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_pith",
+        "params",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_023_a"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_pith",
+        "skills",
+        0,
+        "buffs",
+        0,
+        "bbStr",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_023_a"
+    },
+    {
+      "op": "set",
+      "file": "choices",
+      "path": [
+        "pools",
+        "pool_chess_glady",
+        "items",
+        0
+      ],
+      "value": "chess_x_currency_roster_test_024_a"
+    },
+    {
+      "op": "set",
+      "file": "choices",
+      "path": [
+        "pools",
+        "pool_chess_glady",
+        "items",
+        1
+      ],
+      "value": "chess_x_currency_roster_test_047_a"
+    },
+    {
+      "op": "set",
+      "file": "choices",
+      "path": [
+        "pools",
+        "pool_chess_glady",
+        "items",
+        2
+      ],
+      "value": "chess_x_currency_roster_test_025_a"
+    },
+    {
+      "op": "set",
+      "file": "choices",
+      "path": [
+        "pools",
+        "pool_char_pinus",
+        "weighted",
+        0,
+        0
+      ],
+      "value": "chess_x_currency_roster_test_048_a"
+    },
+    {
+      "op": "set",
+      "file": "choices",
+      "path": [
+        "pools",
+        "pool_char_pinus",
+        "weighted",
+        1,
+        0
+      ],
+      "value": "chess_x_currency_roster_test_011_a"
+    },
+    {
+      "op": "set",
+      "file": "effects",
+      "path": [
+        "aceffect_band_14",
+        "buffs",
+        0,
+        "bbStr",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_023_a"
+    },
+    {
+      "op": "set",
+      "file": "effects",
+      "path": [
+        "aceffect_band_14",
+        "params",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_023_a"
+    },
+    {
+      "op": "set",
+      "file": "effects",
+      "path": [
+        "aceffect_band_103",
+        "buffs",
+        0,
+        "bbStr",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_001_a"
+    },
+    {
+      "op": "set",
+      "file": "effects",
+      "path": [
+        "aceffect_band_103",
+        "params",
+        "chess"
+      ],
+      "value": "chess_x_currency_roster_test_001_a"
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_chimera_garden",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_express_rail",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_dreamweave",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_grand_restaurant",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_follow_up",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_damage_over_time",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_area_attack",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_combo",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_summon",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_counter",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_healing",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_guard",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    }
+  ]
+}

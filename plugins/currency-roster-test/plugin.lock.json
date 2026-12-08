@@ -1,0 +1,33 @@
+{
+  "lock": 1,
+  "id": "currency-roster-test",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "6d3e069c91cb2ab97944515a03526f391b1e45de4620da584d067772df126492",
+      "bytes": 2321
+    },
+    "data/bonds.json": {
+      "sha256": "e227830a93bda03fb84d045a72b48c45b5ccb1166ad25c53d9b28c2225560e3c",
+      "bytes": 3749
+    },
+    "data/hide-original.json": {
+      "sha256": "d4a8cd664eeca68b80f28d2d4cc54b082cdc7ca29d9dbabc11f976f91161aef0",
+      "bytes": 27044
+    },
+    "data/operator.json": {
+      "sha256": "9a99adf12c572c14cbb235aaeae5e2105433d61b498e3511594a5ed09ee48631",
+      "bytes": 160015
+    },
+    "plugin.json": {
+      "sha256": "b7f8c1c42faa79b84b81ca8dcd83b03fc5ae2479c6c2cc3c0243690fa31b6298",
+      "bytes": 551
+    },
+    "roster.json": {
+      "sha256": "96a75df33ca2af1b18701f72e140b73c19bba16e50fc3347fe6697a359772c4d",
+      "bytes": 18413
+    }
+  },
+  "spine": {}
+}

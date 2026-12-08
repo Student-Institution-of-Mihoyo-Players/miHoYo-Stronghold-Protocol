@@ -1,0 +1,114 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from '../../server/data.js';
+import { fixture } from '../helpers/contentFixtures.js';
+import { buildContentSet } from '../../server/plugins/contentSet.js';
+import { GameData } from '../../server/match/gamedata.js';
+import { makeMatch, DATA } from '../match/harness.js';
+import { officialModeId } from '../../shared/versions.js';
+import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js';
+import { setGameData } from '../../server/sim/content/support/index.js';
+import { DataSource } from '../../server/sim/simdata.js';
+import { makeBattle } from '../helpers/battleHarness.js';
+import { resolveTestChessId, testChessOptions } from '../../public/js/ui/testContentIds.js';
+
+const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
+
+function composed(t) {
+  const f = fixture(t);
+  for (const id of ['currency-protocol', 'currency-roster-test']) {
+    const dir = path.join(ROOT, 'plugins', id);
+    const { assets: _assets, ...manifest } = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
+    manifest.permissions = manifest.permissions.filter((permission) => permission !== 'assets.add');
+    const files = [...(manifest.data ?? []), ...(manifest.operators ?? []), ...Object.values(manifest.i18n ?? {})];
+    f.put(id, manifest, Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(dir, file), 'utf8')])));
+  }
+  const set = buildContentSet({
+    registry: f.registry,
+    ids: ['currency-protocol', 'currency-roster-test'],
+    version: 'act3autochess@V3_1',
+  });
+  assert.deepEqual(set.problems, []);
+  return set;
+}
+
+test('the design roster is the only visible shop roster in its test version', (t) => {
+  const { data } = composed(t);
+  const gd = new GameData(data);
+  const visible = gd.visibleChess.map((id) => gd.chess(id));
+  const consoleOptions = testChessOptions(data.chess);
+  assert.equal(visible.length, 60);
+  assert.equal(consoleOptions.length, 60);
+  for (const c of visible) assert.equal(resolveTestChessId(c.name, consoleOptions), c.chessId);
+  assert.ok(visible.every((c) => c.charId.startsWith('char_x_currency_roster_test_')));
+  assert.deepEqual(
+    [1, 2, 3, 4, 5].map((cost) => visible.filter((c) => c.tier === cost).length),
+    [13, 13, 12, 12, 10],
+  );
+  assert.equal(visible.find((c) => c.name === '灵砂').tier, 2);
+  for (const c of visible) {
+    assert.equal(c.assets.avatar, 'char_140_whitew');
+    assert.equal(c.assets.spine, 'char_140_whitew');
+  }
+  for (const bond of roster.bonds) {
+    const members = visible.filter((c) => c.bonds.some((id) => data.bonds[id].name === bond.name));
+    assert.deepEqual(members.map((c) => c.name).sort(), [...bond.members].sort());
+  }
+  for (const file of ['bands', 'choices', 'effects']) {
+    const walk = (value) => {
+      if (typeof value === 'string') return value.startsWith('chess_char_') && value.endsWith('_a') ? [value] : [];
+      if (!value || typeof value !== 'object') return [];
+      return Object.values(value).flatMap(walk);
+    };
+    assert.deepEqual(walk(data[file]), [], `${file} still grants an original roster character`);
+  }
+});
+
+test('test console grants a plugin character and fires its gain template', (t) => {
+  const set = composed(t);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const welt = Object.values(set.data.chess).find((c) => c.name === '瓦尔特' && !c.isGolden);
+  assert.ok(welt);
+  const before = Object.fromEntries(welt.bonds.map((id) => [id, ps.layers[id] ?? 0]));
+  assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id: welt.chessId } }), { ok: true });
+  assert.ok(ps.allChess().some((piece) => piece.id === welt.chessId));
+  for (const id of welt.bonds) assert.equal(ps.layers[id], before[id] + 1);
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('skill template grants only active bonds when the placeholder skill starts', async (t) => {
+  const set = composed(t);
+  await installOperatorTraits(set.data);
+  setGameData(set.data);
+  t.after(async () => {
+    await installOperatorTraits(DATA);
+    setGameData(null);
+  });
+  const jingyuan = Object.values(set.data.chess).find((c) => c.name === '景元' && !c.isGolden);
+  const h = makeBattle({ data: new DataSource(set.data), units: [{ chessId: jingyuan.chessId, row: 10, col: 5 }] });
+  h.step();
+  const unit = h.b.allyUnits[0];
+  const player = h.b.getPlayer(unit.ownerId);
+  const active = jingyuan.bonds[0];
+  player.bonds[active] = { active: true, layers: 0 };
+  h.b.emit('skillStart', { unit });
+  assert.equal(player.bonds[active].layers, 1);
+  h.spawn('enemy_1422_lrsldr', { pos: [10, 6], mods: { hpMul: 100, speedMul: 0, atkMul: 0 } });
+  assert.ok(
+    h.runUntil(() => unit.skill.activations > 0, 30),
+    'the placeholder skill should cast automatically',
+  );
+  assert.ok(player.bonds[active].layers > 1);
+  assert.deepEqual(h.b.errors, []);
+});

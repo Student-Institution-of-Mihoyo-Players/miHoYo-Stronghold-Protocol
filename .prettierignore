@@ -40,3 +40,6 @@ public/i18n/*.json
 /plugins/currency-protocol/modules/bonds/guard/bond.json
 /plugins/currency-protocol/modules/bonds/roster-bonds.json
 /plugins/currency-protocol/plugin.json
+/plugins/currency-roster-test/data/
+/plugins/currency-roster-test/roster.json
+/plugins/currency-roster-test/plugin.json

@@ -47,6 +47,7 @@ const BOSS_LP_PER_GS = 1;
 
 export class MatchBoss {
   startFinalAssault(hidden) {
+    this._finalEnding = null;
     const alive = this.alivePlayers();
     if (!alive.length) {
       this.finish({ victory: false, reason: 'eliminated' });
@@ -216,7 +217,6 @@ export class MatchBoss {
         boss: { poolHp: pool.hp, poolMax: pool.maxHp },
       }),
     );
-    this._finalEnding = null;
     this._bossStartAt = this.sched.now();
     this.watchers.clear();
     if (!recs.some((f) => this._authorityFor(f))) {

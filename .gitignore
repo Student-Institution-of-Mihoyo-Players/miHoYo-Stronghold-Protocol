@@ -121,6 +121,10 @@ public/dev/simcheck/data/
 !plugins/currency-protocol/
 plugins/currency-protocol/assets/
 plugins/currency-protocol/.studio.json
+!plugins/currency-roster-test/
+plugins/currency-roster-test/.*
+plugins/currency-roster-test/assets/
+plugins/currency-roster-test/voice/
 
 !plugins/hsr-cipher/
 plugins/hsr-cipher/.*

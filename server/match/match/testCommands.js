@@ -51,6 +51,7 @@ import {
   TEST_RATE_WINDOW_MS,
 } from '../../../shared/testMode.js';
 import { OK, fail } from './common.js';
+import { syntheticResult } from '../fields.js';
 
 const BLOCKED = new Set([PHASE.LOBBY, PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE, PHASE.RESULT]);
 
@@ -166,6 +167,8 @@ export class MatchTestCommands {
         return this._testTeamLp(args.value);
       case 'round':
         return this._testRound(ps, args.round);
+      case 'winRound':
+        return this._testWinRound();
       case 'phase':
         return this._testPhase(args.name);
       case 'shop':
@@ -307,6 +310,47 @@ export class MatchTestCommands {
       if (hidden > 0 && hidden !== this.gd.bossRound && this.round === hidden && this.teamLp == null)
         this._openTeamLp();
     });
+    return OK;
+  }
+
+  /** [ASSUMED] A test win clears the current battle without inventing kills, damage or field drops. */
+  _testWinRound() {
+    const phases = [PHASE.PREP, PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE];
+    if (!phases.includes(this.phase)) return fail(ERR.WRONG_PHASE);
+    if (this.phase === PHASE.PREP) this.prepDeadline();
+    if (!this.fields.some((f) => f.live) || this._finalEnding) return fail(ERR.WRONG_PHASE);
+    const phase = this.phase;
+    for (const f of this.fields) {
+      if (!f.cc || !f.live) continue;
+      for (const pid of this._humansShowing(f))
+        this.sendTo(pid, { t: 'b.end', battleId: f.battleId, fieldId: f.fieldId, reason: 'cleared' });
+    }
+    this.runner?.stop();
+    this.runner = null;
+    const results = new Map(
+      this.fields.map((f) => {
+        const result = syntheticResult(f.players, { bossBy: f.bossBy });
+        if (f.cc) {
+          // Late client reports for the skipped battle must not settle it a second time.
+          f.done = true;
+          f.live = false;
+          f.result = result;
+          f.progress.done = true;
+        }
+        return [f, result];
+      }),
+    );
+    if (phase === PHASE.COMBAT) {
+      this._finishCombat((f) => results.get(f));
+    } else if (phase === PHASE.UNITE) {
+      // A successful 联防 saves every leaker; the earlier personal-battle statistics still settle.
+      const plan = { ...this.unitePlan, notReentered: new Map() };
+      this.settle(plan, { ...results.get(this.fields[0]), synthetic: false });
+    } else {
+      this.bossPool.hp = 0;
+      this._finalEnding = 'cleared';
+      this._finishFinal(phase === PHASE.HIDDEN_CORE, (f) => results.get(f));
+    }
     return OK;
   }
 

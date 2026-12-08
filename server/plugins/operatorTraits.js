@@ -13,6 +13,7 @@ export const TRAIT_EVENTS = Object.freeze([
   'gain',
   'deploy',
   'roundStart',
+  'prepEnd',
   'buy',
   'sell',
   'merge',

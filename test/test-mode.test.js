@@ -387,6 +387,7 @@ import { TEST_JOURNAL_CAP } from '../server/match/testTrace.js';
 import { FakeBattle } from './match/fakeBattle.js';
 import { TEST_COMMANDS, TEST_RATE_COUNT, guardTestMessage } from '../shared/testMode.js';
 import { readFileSync } from 'node:fs';
+import { resolveTestChessId, testChessOptions } from '../public/js/ui/testContentIds.js';
 import {
   matchClock,
   newestFirst,
@@ -405,6 +406,26 @@ import {
   remOf,
   writeDockPos,
 } from '../public/js/ui/testDock.js';
+
+test('test dock resolves visible plugin character names to their chess IDs', () => {
+  const options = testChessOptions(
+    {
+      chess_x_roster_a: { name: '卡芙卡', visible: true, isGolden: false },
+      chess_x_roster_b: { name: '卡芙卡', visible: false, isGolden: true },
+      chess_char_hidden_a: { name: '原版角色', visible: false, isGolden: false },
+    },
+    (name) => (name === '卡芙卡' ? 'Kafka' : name),
+  );
+  assert.deepEqual(options, [{ id: 'chess_x_roster_a', name: 'Kafka', sourceName: '卡芙卡' }]);
+  assert.equal(resolveTestChessId('卡芙卡', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId('Kafka', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId(' chess_x_roster_a ', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId('原版角色', options), '原版角色');
+  assert.equal(
+    resolveTestChessId('卡芙卡', [...options, { id: 'other', name: 'Kafka', sourceName: '卡芙卡' }]),
+    '卡芙卡',
+  );
+});
 
 function fixture(t, opts = {}) {
   const h = makeMatch({ mode: 'solo', test: true, ...opts });
@@ -549,6 +570,89 @@ test('round and phase commands cancel stale callbacks; timers hold, advance once
   h.sched.runUntil(() => h.m.phase !== 'ROUND_START');
   ok(h.cmd('timers', { on: false }));
   error(h.cmd('phase', { name: 'advance' }), 'WRONG_PHASE');
+});
+
+for (const clientCombat of [false, true])
+  test(`winRound settles a normal round and advances in ${clientCombat ? 'client' : 'server'} combat`, (t) => {
+    const h = fixture(t, { clientCombat });
+    const lp = h.p.lp;
+    error(h.cmd('winRound', { round: 2 }), 'BAD_MSG');
+    assert.equal(h.m.phase, 'PREP');
+    ok(h.cmd('winRound'));
+    assert.equal(h.m.phase, 'COMBAT');
+    assert.equal(h.m.testLog.at(-1).cmd, 'winRound');
+    assert.equal(h.m.testLog.at(-1).ok, true);
+    assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+    assert.equal(h.p.lp, lp);
+    assert.equal(h.p.stats.perfectRounds, 1);
+    assert.ok(h.run(() => h.m.round === 2 && h.m.phase === 'PREP'));
+    assert.equal(h.m.errorCount, 0);
+  });
+
+test('winRound clears a boss round through the normal victory result', (t) => {
+  const h = fixture(t);
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  ok(h.cmd('winRound'));
+  assert.equal(h.m.bossPool.hp, 0);
+  assert.ok(h.run(() => h.m.ended || h.m.phase === 'ROUND_START'));
+  if (h.m.ended) assert.equal(h.m.outcome.victory, true);
+  else assert.equal(h.m.round, h.m.gd.hiddenRound);
+  assert.equal(h.m.errorCount, 0);
+});
+
+test('winRound clears client-run Final Assault and Hidden Core battles', (t) => {
+  const final = fixture(t, { clientCombat: true });
+  ok(final.cmd('round', { round: final.m.gd.bossRound }));
+  assert.ok(final.run(() => final.m.phase === 'PREP'));
+  ok(final.cmd('phase', { name: 'combat' }));
+  assert.equal(final.m.phase, 'FINAL_ASSAULT');
+  ok(final.cmd('winRound'));
+  assert.ok(final.run(() => final.m.ended || final.m.phase === 'ROUND_START'));
+  if (final.m.ended) assert.equal(final.m.outcome.victory, true);
+  else assert.equal(final.m.round, final.m.gd.hiddenRound);
+
+  const hidden = fixture(t);
+  ok(hidden.cmd('round', { round: hidden.m.gd.hiddenRound }));
+  assert.ok(hidden.run(() => hidden.m.phase === 'PREP'));
+  ok(hidden.cmd('winRound'));
+  assert.ok(hidden.run(() => hidden.m.ended));
+  assert.equal(hidden.m.outcome.victory, true);
+  assert.equal(hidden.m.outcome.hiddenCleared, true);
+});
+
+test('winRound ends an active client battle and refuses an already settled round', (t) => {
+  const h = fixture(t, { clientCombat: true });
+  ok(h.cmd('phase', { name: 'combat' }));
+  assert.equal(h.m.phase, 'COMBAT');
+  assert.ok(h.m.fields.some((f) => f.live));
+  ok(h.cmd('winRound'));
+  error(h.cmd('winRound'), 'WRONG_PHASE');
+  assert.ok(h.sent.some(([, msg]) => msg.t === 'b.end' && msg.reason === 'cleared'));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.m.errorCount, 0);
+});
+
+test('winRound clears Unite without charging leakers, preserving their earlier battle record', (t) => {
+  const h = fixture(t, { mode: 'coop', humans: 2 });
+  const leaker = h.ps('p_0');
+  const helper = h.ps('p_1');
+  const before = leaker.lp;
+  h.m.phase = 'UNITE';
+  h.m.lastResults = new Map([
+    [leaker.playerId, { leaked: [{}, {}], perfect: false, killed: 3, coins: 0, layerGains: {} }],
+    [helper.playerId, { leaked: [], perfect: true, killed: 1, coins: 0, layerGains: {} }],
+  ]);
+  h.m.unitePlan = { leakers: [leaker], helpers: [helper], notReentered: new Map([[leaker.playerId, 1]]) };
+  h.m.fields = [{ fieldId: 'u', kind: 'unite', players: [helper.playerId], live: true }];
+  error(h.cmd('winRound', {}, helper.playerId), 'NOT_HOST');
+  assert.equal(h.m.phase, 'UNITE');
+  ok(h.cmd('winRound'));
+  assert.equal(h.m.phase, 'SETTLE');
+  assert.equal(leaker.lp, before);
+  assert.equal(leaker.stats.leaks, 2);
+  assert.equal(leaker.stats.kills, 3);
+  assert.equal(h.m.uniteResultView.losses[leaker.playerId], 0);
 });
 
 test('a live battle refuses timer commands and keeps its deadline', (t) => {
@@ -910,6 +1014,7 @@ test('strict catalogue rejects every malformed command before mutation, includin
     hp: { value: 1 },
     teamLp: { value: 1 },
     round: { round: 1 },
+    winRound: {},
     phase: { name: 'prep' },
     shop: { slots: [{ kind: 'chess', id: 'x' }] },
     timers: { on: false },

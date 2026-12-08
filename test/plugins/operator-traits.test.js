@@ -126,6 +126,29 @@ test('prep ownership is player-local, once per character, elite wins, last sale 
   assert.equal(ps.funds, after);
 });
 
+test('prep-end operator trait grants a layer only while its bond is active', (t) => {
+  const r = official(true);
+  r.trait.dsl = {
+    dsl: 1,
+    meta: {
+      on: [{ when: 'prepEnd', if: { bondActive: 'egirShip' }, do: [{ layers: { bond: 'egirShip', amount: 1 } }] }],
+    },
+  };
+  delete r.forms;
+  const { set } = put(t, r);
+  const h = makeMatch({ data: set.data, mode: 'solo', fake: true }).start().toPrep(1);
+  const ps = h.ps('p_0');
+  ps.acquireChess(ID);
+  const state = ps.bonds.egirShip;
+  const before = ps.layers.egirShip ?? 0;
+  h.m.dispatch(ps, 'onPrepEnd', { round: 1 });
+  assert.equal(ps.layers.egirShip ?? 0, before);
+  state.active = true;
+  h.m.dispatch(ps, 'onPrepEnd', { round: 1 });
+  assert.equal(ps.layers.egirShip, before + 1);
+  assert.deepEqual(h.logs.error, []);
+});
+
 for (const [elite, amount, cap] of [
   [false, 1, 12],
   [true, 2, 24],
