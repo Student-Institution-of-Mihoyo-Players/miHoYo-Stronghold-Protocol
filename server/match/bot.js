@@ -139,6 +139,7 @@ import { bodyKeys, normHitArea } from '../sim/body.js';
 import { attackRangeGrid, loadoutRecord, resolveRecordLoadout } from '../../shared/loadoutRecord.js';
 import { cultivateMul } from '../../shared/potential.js';
 import { morphSlotPolicy, ruleOption } from '../../shared/plugins/rules.js';
+import { duplicatePluginDeployment } from '../../shared/pluginDeployment.js';
 import { chessIsDiy, itemForbidsDiy } from '../../shared/itemRules.js';
 
 /**
@@ -1412,7 +1413,22 @@ function chooseLineup(m, ps, ctx) {
   const cap = Math.min(ps.deployCap, all.length);
   const value = new Map(all.map((p) => [p.uid, pieceValue(m, ps, p, ctx)]));
   const seed = all.slice().sort((a, b) => value.get(b.uid) - value.get(a.uid) || a.uid - b.uid);
-  let best = climbLineup(m, ps, ctx, seed.slice(0, cap), seed.slice(cap));
+  const select = (ordered) => {
+    const chosen = [];
+    for (const piece of ordered) {
+      if (chosen.length >= cap) break;
+      if (!duplicatePluginDeployment(m.rules, piece, chosen, (id) => gd.chess(id))) chosen.push(piece);
+    }
+    return chosen;
+  };
+  const first = select(seed);
+  let best = climbLineup(
+    m,
+    ps,
+    ctx,
+    first,
+    seed.filter((p) => !first.includes(p)),
+  );
   for (const id of gd.bondIds) {
     const bond = gd.bond(id);
     if (!bond || !bond.isCore || botBondUnavailable(m, id) || !Array.isArray(bond.thresholds)) continue;
@@ -1435,7 +1451,7 @@ function chooseLineup(m, ps, ctx) {
     if (mani && need >= 1 && need + 1 <= cap && members.length >= need) {
       const pick = [mani, ...members.slice(0, need)];
       const inPick = new Set(pick.map((p) => p.uid));
-      const start = pick.concat(seed.filter((p) => !inPick.has(p.uid))).slice(0, cap);
+      const start = select(pick.concat(seed.filter((p) => !inPick.has(p.uid))));
       const used = new Set(start.map((p) => p.uid));
       const run = climbLineup(
         m,
@@ -1449,10 +1465,7 @@ function chooseLineup(m, ps, ctx) {
     const t = bond.thresholds.filter((x) => x > 3 && x <= Math.min(cap, members.length)).pop();
     if (!t) continue;
     const core = new Set(members.slice(0, t).map((p) => p.uid));
-    const start = members
-      .slice(0, t)
-      .concat(seed.filter((p) => !core.has(p.uid)))
-      .slice(0, cap);
+    const start = select(members.slice(0, t).concat(seed.filter((p) => !core.has(p.uid))));
     const used = new Set(start.map((p) => p.uid));
     const run = climbLineup(
       m,
@@ -1487,6 +1500,7 @@ function climbLineup(m, ps, ctx, set0, bench0) {
         if (sig(set[i]) === sj) continue;
         const trial = set.slice();
         trial[i] = bench[j];
+        if (duplicatePluginDeployment(m.rules, bench[j], set, (id) => (ps?.gd || m.gd).chess(id), set[i].uid)) continue;
         const s = lineupScore(m, ps, trial, ctx);
         if (s > score + 0.5 && (!best || s > best.s || (s === best.s && (i < best.i || (i === best.i && j < best.j)))))
           best = { i, j, s };
@@ -3650,6 +3664,7 @@ function benchSwaps(m, ps, ctx, chosen, bench, key = (q) => q.id, skipSame = fal
       if (chosen[i].kind !== 'chess' || (skipSame && key(chosen[i]) === key(q))) continue;
       const trial = chosen.slice();
       trial[i] = q;
+      if (duplicatePluginDeployment(m.rules, q, chosen, (id) => (ps?.gd || m.gd).chess(id), chosen[i].uid)) continue;
       const sc = lineupScore(m, ps, trial, ctx);
       if (!best || sc > best.s) best = { s: sc, set: trial, outUid: chosen[i].uid, inPiece: q };
     }

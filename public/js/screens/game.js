@@ -642,8 +642,9 @@ function MatchScreen() {
         getEffect: gd.effect,
         backups: gd.backups,
         morphMode,
+        rules: roomRules,
       }),
-    [priv, pub?.stageId, editable, gd.ready, deployField, data.locale(), morphMode],
+    [priv, pub?.stageId, editable, gd.ready, deployField, data.locale(), morphMode, roomRules],
   );
   live.current = {
     pub,
@@ -1196,7 +1197,7 @@ function MatchScreen() {
   const fallbackNotified = useRef(false);
   useEffect(() => {
     if (viewKind !== 'fallback' || fallbackNotified.current) return;
-    let asked = null;
+    let asked;
     try {
       asked = new URLSearchParams(globalThis.location?.search || '').get('render');
     } catch {
@@ -2542,7 +2543,7 @@ function MatchScreen() {
     } catch {
       /* default */
     }
-    let b = null;
+    let b;
     try {
       b = hudElRef.current?.getBoundingClientRect() || null;
     } catch {

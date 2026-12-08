@@ -2580,5 +2580,7 @@
   "内置 · 仅配色": "Built-in · colours only",
   "这个主题已损坏，已回到星穹终端。": "This theme is damaged. The Astral Terminal look is back.",
   "观战中 · 点击成员头像切换查看": "Spectating · tap a member's avatar to switch",
-  "观战中，可点击成员头像前往查看": "Spectating · tap a member's avatar to view their field"
+  "观战中，可点击成员头像前往查看": "Spectating · tap a member's avatar to view their field",
+  "该角色已上场": "This character is already deployed",
+  "每种插件角色只能上场一个": "Only one of each plugin character may be deployed"
 }

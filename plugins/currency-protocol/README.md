@@ -24,3 +24,5 @@ Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Count
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 
 Run `npm run package:currency-protocol` (or `npm run package:plugin-assets -- currency-protocol`) to write the icons ZIP to `.cache/plugin-assets/`. Install a received ZIP with hash verification via `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <ZIP>`.
+
+Each player may deploy one copy of each plugin-created character, including characters supplied by other plugins. Normal and elite forms count as the same character.

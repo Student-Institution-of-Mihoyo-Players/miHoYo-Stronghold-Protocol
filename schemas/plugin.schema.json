@@ -975,6 +975,9 @@
         },
         "unequip": {
           "enum": ["official", "allow"]
+        },
+        "pluginCharacterDeployment": {
+          "enum": ["unrestricted", "onePerCharacter"]
         }
       }
     },

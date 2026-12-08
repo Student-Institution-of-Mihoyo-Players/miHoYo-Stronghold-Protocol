@@ -1443,3 +1443,5 @@ it returns false for another location or a failed stow (reattaching on failure),
 The Stainless `SERVER_UPGRADE_SELF_EQUIP` handler walks a snapshot of carried items, upgrades valid normal items,
 returns each one and restores its old id if the return fails. UID, metadata and stock provenance remain attached to
 the original item. See [the match rule and footage](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/design/match.md#stainless-upgraded-equipment-return).
+
+When the plugin character deployment rule is enabled, each player can deploy one copy per plugin character. A swap that replaces that copy is allowed. A conflicting deployment is rejected before the board or bench changes.

@@ -123,6 +123,27 @@ function privWith({ board = [], hand = [], temp = [], deployCap = 8, ready = fal
 const ctxFor = (priv, editable = true) =>
   placementContext({ priv, stage: STAGE, editable, getChess, getItem, getToken });
 
+test('plugin character placement checks both swap directions', () => {
+  const pluginChess = (id) =>
+    id === MELEE || id === RANGED ? { ...getChess(id), charId: 'char_x_example_guard' } : getChess(id);
+  const normal = piece(MELEE, { row: 9, col: 3 });
+  const other = piece('chess_char_1_03_a', { row: 9, col: 4 });
+  const elite = piece(RANGED);
+  const priv = privWith({ board: [normal, other], hand: [elite] });
+  const ctx = placementContext({
+    priv,
+    stage: STAGE,
+    editable: true,
+    getChess: pluginChess,
+    getItem,
+    getToken,
+    rules: { pluginCharacterDeployment: 'onePerCharacter' },
+  });
+  assert.equal(canPlace(ctx, elite.uid, { area: 'board', row: 9, col: 5 }).code, 'DUPLICATE_DEPLOYMENT');
+  assert.equal(canPlace(ctx, other.uid, { area: 'hand', idx: 0 }).code, 'DUPLICATE_DEPLOYMENT');
+  assert.equal(canPlace(ctx, elite.uid, { area: 'board', row: 9, col: 3 }).ok, true);
+});
+
 describe('phases', () => {
   test('phaseMode maps every phase', () => {
     assert.equal(phaseMode(null), 'loading');
@@ -536,7 +557,7 @@ describe('placement mirror (canPlace)', () => {
     assert.ok(d.melee.has('9,3') && d.ranged.has('9,3'));
     assert.ok(!d.melee.has('10,4') && d.ranged.has('10,4'), 'high ground: ranged only');
     assert.ok(!d.ranged.has('9,2'), 'objective not deployable');
-    const { deployTiles, ...noDt } = STAGE; // eslint-disable-line no-unused-vars
+    const { deployTiles, ...noDt } = STAGE;
     const d2 = deploySets(noDt);
     assert.deepEqual([...d2.melee].sort(), [...d.melee].sort());
     assert.deepEqual([...d2.ranged].sort(), [...d.ranged].sort());
