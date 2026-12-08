@@ -6,21 +6,51 @@
 // - Regulation (act3autochess) disabled Start & ready+disabled buttons stay readable and dark, without season/ready
 //   specificity overrides;
 // - .rs-tools button styling stays scoped to the top bar and does not leak into the nested Settings modal;
-// - Settlement radar intro, defeat styling, Classic preset, and official-art restoration on OfficialSprite /
-//   ResultView --result-bg work cleanly with zero page errors.
+// - Settlement radar intro, defeat styling + disconnected-player .tcard__cut badge, and Classic preset work cleanly;
+// - Fallback-only (404 /assets/) verification checks fallback glyphs, NO INFO text, SPAN button fallbacks, and
+//   ResultView --result-bg gating unconditionally;
+// - Asset-backed verification (skipped explicitly via node:test only when public/assets/ui/settle PNGs are absent)
+//   verifies actual mounted & decoded OfficialSprite / Sprite <img> elements and unmounting on toggle.
 //
 // Opt-in (starts Chrome): RENDER_E2E=1 node --test test/ui/room-settle-astral.browser.test.js
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { seedReleaseRead } from '../helpers/releaseNotes.js';
 import { CLASSIC_TOKENS } from '../../shared/uiThemePresets.js';
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const enabled = process.env.RENDER_E2E === '1' && existsSync(CHROME);
 const skip = enabled ? false : 'set RENDER_E2E=1 (needs Chrome)';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const PERSONAL_BG_KEY = 'settle/settlemen_personal_success';
+const PERSONAL_FAIL_BG_KEY = 'settle/settlemen_personal_fail';
+const OP_FRAME_KEY = 'settle/operator_frame';
+const PLATE_BG_KEY = 'settle/id_info_bg';
+const TEAM_BG_KEY = 'settle/settlemen_teamshow_success';
+const TEAM_FAIL_BG_KEY = 'settle/settlemen_teamshow_fail';
+const LOGO_KEY = 'entry/season_logo_settle';
+const REQUIRED_UI_KEYS = [
+  PERSONAL_BG_KEY,
+  PERSONAL_FAIL_BG_KEY,
+  OP_FRAME_KEY,
+  PLATE_BG_KEY,
+  TEAM_BG_KEY,
+  TEAM_FAIL_BG_KEY,
+  LOGO_KEY,
+];
+
+const ASSETS_MANIFEST = JSON.parse(readFileSync(join(ROOT, 'data/assets.json'), 'utf8'));
+const hasSettleAssetFiles = REQUIRED_UI_KEYS.every((k) => {
+  const url = ASSETS_MANIFEST?.ui?.[k];
+  return typeof url === 'string' && existsSync(join(ROOT, 'public', url.replace(/^\//, '')));
+});
+const assetSkip = hasSettleAssetFiles ? false : 'extracted public/assets/ui/settle/*.png not installed';
 
 const ROOM_BOXES = [
   '.rs-top',
@@ -110,6 +140,45 @@ async function resolveCssColor(page, expr) {
   }, expr);
 }
 
+async function resolveCssBg(page, expr) {
+  return page.evaluate((val) => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = val;
+    document.body.appendChild(probe);
+    const out = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return out;
+  }, expr);
+}
+
+async function waitImagesLoaded(page, selector, minCount = 1) {
+  await page.waitForFunction(
+    (sel, min) => {
+      const els = [...document.querySelectorAll(sel)];
+      return (
+        els.length >= min && els.every((el) => el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0)
+      );
+    },
+    { timeout: 10000 },
+    selector,
+    minCount,
+  );
+  return page.$$eval(selector, (els) => els.length);
+}
+
+async function markSeatDisconnected(page, seatIndex = 3) {
+  await page.evaluate(async (idx) => {
+    const { store } = await import('/js/store.js');
+    const res = store.get().match.result;
+    store.patch('match', {
+      result: {
+        ...res,
+        players: res.players.map((p, i) => (i === idx ? { ...p, left: true } : p)),
+      },
+    });
+  }, seatIndex);
+}
+
 describe('room and settlement Astral layers in headless Chrome', { skip }, () => {
   let srv, browser, base;
 
@@ -163,8 +232,7 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
 
       // Finding 1 regression: Regulation disabled Start & ready+disabled Start stay dark with readable --text-lo ink
       const expectedTextLo = await resolveCssColor(page, 'var(--text-lo)');
-      const expectedPaper = await resolveCssColor(page, 'var(--paper)');
-      const expectedAccent400 = await resolveCssColor(page, 'var(--accent-400)');
+      const expectedDisabledBg = await resolveCssBg(page, 'rgb(var(--bg-1-rgb) / 0.9)');
       const goStates = await page.evaluate(() => {
         const btn = document.querySelector('.rs-go.proto-start');
         const wasDisabled = btn.disabled;
@@ -183,11 +251,9 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
         return { plainDisabled, readyDisabled };
       });
       assert.equal(goStates.plainDisabled.color, expectedTextLo);
-      assert.notEqual(goStates.plainDisabled.bg, expectedPaper);
-      assert.notEqual(goStates.plainDisabled.bg, expectedAccent400);
+      assert.equal(goStates.plainDisabled.bg, expectedDisabledBg);
       assert.equal(goStates.readyDisabled.color, expectedTextLo);
-      assert.notEqual(goStates.readyDisabled.bg, expectedPaper);
-      assert.notEqual(goStates.readyDisabled.bg, expectedAccent400);
+      assert.equal(goStates.readyDisabled.bg, expectedDisabledBg);
 
       // Finding 2 regression: SettingsModal opens inside .rs-tools and keeps standard non-transparent .btn--secondary appearance
       await page.click('.rs-tools [data-testid="settings-btn"]');
@@ -207,7 +273,7 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       await page.click('.rs-tools .modal .modal__actions .btn--primary');
       await page.waitForFunction(() => !document.querySelector('.rs-tools .modal'));
 
-      // Finding 4 regression: true official-look ON vs OFF across all matched elements on desktop and phone
+      // True official-look ON vs OFF across all matched elements on desktop and phone
       for (const [w, h] of [
         [1280, 720],
         [844, 390],
@@ -227,17 +293,19 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
         updateSettings({ uiTheme: 'preset:classic' });
       });
       await wait(80);
-      const classicBg = await page.evaluate(() =>
-        getComputedStyle(document.documentElement).getPropertyValue('--bg-0').trim(),
-      );
-      assert.equal(classicBg, '#0c0f0e');
+      const classicTheme = await page.evaluate(() => ({
+        bg0: getComputedStyle(document.documentElement).getPropertyValue('--bg-0').trim(),
+        accent400: getComputedStyle(document.documentElement).getPropertyValue('--accent-400').trim(),
+      }));
+      assert.equal(classicTheme.bg0, CLASSIC_TOKENS['--bg-0']);
+      assert.equal(classicTheme.accent400, CLASSIC_TOKENS['--accent-400']);
       assert.deepEqual(errors, []);
     } finally {
       await ctx.close();
     }
   });
 
-  test('settle-astral.css preserves desktop/phone layout boxes, handles intro & defeat, restores official sprites, and supports Classic preset', async () => {
+  test('settle-astral.css preserves desktop/phone layout boxes and covers radar intro, defeat + disconnected badge, and Classic preset', async () => {
     const ctx = await browser.createBrowserContext();
     const page = await ctx.newPage();
     const errors = [];
@@ -261,21 +329,18 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       await page.waitForSelector('.sself__title', { visible: true, timeout: 10000 });
       await page.evaluate(() => document.fonts.ready);
 
-      // 2. Check asset manifest presence so OfficialSprite mount assertions are accurate with or without extracted packs
-      const assets = await page.evaluate(async () => {
-        try {
-          const r = await fetch('/data/assets.json');
-          if (!r.ok) return {};
-          return await r.json();
-        } catch {
-          return {};
-        }
+      // 2. Verify production assets.ui manifest contains every expected settlement key
+      const manifestResp = await page.evaluate(async () => {
+        const r = await fetch('/data/assets.json');
+        return { ok: r.ok, ui: r.ok ? (await r.json()).ui || {} : {} };
       });
-      const hasBg = Boolean(assets?.['settle/bg_01']);
-      const hasFrame = Boolean(assets?.['settle/role_list_01']);
-      const hasTeamBg = Boolean(assets?.['settle/team_bg']);
+      assert.ok(manifestResp.ok, 'GET /data/assets.json succeeded');
+      const manifestUi = manifestResp.ui;
+      for (const key of REQUIRED_UI_KEYS) {
+        assert.ok(manifestUi[key], `expected assets.ui['${key}'] in /data/assets.json`);
+      }
 
-      // 3. SelfPage layout parity on desktop and phone
+      // 3. SelfPage layout parity on desktop and phone (official ON vs OFF)
       for (const [w, h] of [
         [1280, 720],
         [844, 390],
@@ -290,30 +355,7 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       }
       await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
 
-      // 4. OfficialSprite gating & restoration on SelfPage
-      const selfAstral = await page.evaluate(() => ({
-        bgCount: document.querySelectorAll('img.sprite.sself__bg').length,
-        frameCount: document.querySelectorAll('img.sprite.sop__frame').length,
-        btnVis: getComputedStyle(document.querySelector('.settle__next .settle__btnbg')).visibility,
-      }));
-      assert.equal(selfAstral.bgCount, 0);
-      assert.equal(selfAstral.frameCount, 0);
-      assert.equal(selfAstral.btnVis, 'hidden');
-
-      await setOfficialLook(page, true);
-      const selfOfficial = await page.evaluate(() => ({
-        bgCount: document.querySelectorAll('img.sprite.sself__bg').length,
-        frameCount: document.querySelectorAll('img.sprite.sop__frame').length,
-        btnVis: getComputedStyle(document.querySelector('.settle__next .settle__btnbg')).visibility,
-      }));
-      assert.equal(selfOfficial.btnVis, 'visible');
-      if (hasBg) assert.ok(selfOfficial.bgCount > 0, 'sself__bg OfficialSprite mounts under data-sp-official');
-      if (hasFrame) assert.ok(selfOfficial.frameCount > 0, 'sop__frame OfficialSprite mounts under data-sp-official');
-
-      await setOfficialLook(page, false);
-      assert.equal(await page.$$eval('img.sprite.sself__bg', (els) => els.length), 0);
-
-      // 5. TeamPage layout parity (desktop & phone) and OfficialSprite restoration
+      // 4. TeamPage layout parity on desktop and phone
       await page.click('.settle__next');
       await page.waitForSelector('.steam__title', { visible: true });
       for (const [w, h] of [
@@ -329,17 +371,8 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
         assertBoxesMatch(teamOff, teamOn, `settle-team ${w}×${h}`);
       }
       await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
-      assert.equal(await page.$$eval('img.sprite.steam__bg', (els) => els.length), 0);
-      await setOfficialLook(page, true);
-      if (hasTeamBg) {
-        assert.ok(
-          (await page.$$eval('img.sprite.steam__bg', (els) => els.length)) > 0,
-          'steam__bg OfficialSprite mounts under data-sp-official',
-        );
-      }
-      await setOfficialLook(page, false);
 
-      // 6. ResultView layout parity (desktop & phone) and --result-bg restoration
+      // 5. ResultView layout parity on desktop and phone
       await page.click('.steam__detail');
       await page.waitForSelector('[data-testid="settle-detail"]', { visible: true });
       for (const [w, h] of [
@@ -355,18 +388,8 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
         assertBoxesMatch(detailOff, detailOn, `settle-detail ${w}×${h}`);
       }
       await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
-      assert.equal(await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()), '');
-      await setOfficialLook(page, true);
-      if (hasBg) {
-        assert.notEqual(
-          await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()),
-          '',
-          'ResultView restores --result-bg under data-sp-official',
-        );
-      }
-      await setOfficialLook(page, false);
 
-      // 7. Classic preset compatibility on Settlement (ResultView -> TeamPage -> SelfPage)
+      // 6. Classic preset compatibility on Settlement (ResultView -> TeamPage)
       await page.evaluate(async () => {
         const { updateSettings } = await import('/js/ui/settings.js');
         updateSettings({ uiTheme: 'preset:classic' });
@@ -378,7 +401,6 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       }));
       assert.equal(classicTheme.bg0, CLASSIC_TOKENS['--bg-0']);
       assert.equal(classicTheme.accent400, CLASSIC_TOKENS['--accent-400']);
-      // Return from ResultView to TeamPage and reset to built-in Astral
       await page.click('.result__foot .btn');
       await page.waitForSelector('.steam__title', { visible: true });
       await page.evaluate(async () => {
@@ -386,13 +408,14 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
         updateSettings({ uiTheme: 'builtin' });
       });
 
-      // 8. Defeat state (intro, SelfPage, TeamPage, ResultView)
+      // 7. Defeat state (intro, SelfPage, TeamPage with disconnected player .tcard__cut, ResultView)
       await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=RESULT&variant=defeat`, {
         waitUntil: 'networkidle0',
       });
       await page.waitForSelector('.sintro.is-lose .sintro__core .sintro__tile', { visible: true, timeout: 10000 });
       const expectedRed = await resolveCssColor(page, 'var(--red-premium)');
       const expectedBg0 = await resolveCssColor(page, 'var(--bg-0)');
+      const expectedCutBg = await resolveCssBg(page, 'rgb(var(--bg-0-rgb) / 0.92)');
       const loseIntro = await page.evaluate(() => {
         const tile = document.querySelector('.sintro.is-lose .sintro__core .sintro__tile');
         const cs = getComputedStyle(tile);
@@ -405,16 +428,18 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       assert.equal(await page.$eval('.sself.is-lose .sself__title', (el) => getComputedStyle(el).color), expectedRed);
       await page.click('.settle__next');
       await page.waitForSelector('.steam.is-lose .steam__title', { visible: true });
-      const cutStyle = await page.evaluate(() => {
-        const el = document.querySelector('.tcard__cut');
-        if (!el) return null;
+
+      // Disconnected-player badge (.tcard__cut) must be explicitly exercised and asserted
+      await markSeatDisconnected(page, 3);
+      await page.waitForSelector('.tcard__cut', { visible: true, timeout: 5000 });
+      const cutStyle = await page.$eval('.tcard__cut', (el) => {
         const cs = getComputedStyle(el);
-        return { color: cs.color, bg: cs.backgroundColor };
+        return { color: cs.color, bg: cs.backgroundColor, shadow: cs.boxShadow };
       });
-      if (cutStyle) {
-        assert.equal(cutStyle.color, expectedRed);
-        assert.notEqual(cutStyle.bg, await resolveCssColor(page, 'var(--red)'));
-      }
+      assert.equal(cutStyle.color, expectedRed);
+      assert.equal(cutStyle.bg, expectedCutBg);
+      assert.notEqual(cutStyle.shadow, 'none');
+
       await page.click('.steam__detail');
       await page.waitForSelector('.result.is-lose .result__headline', { visible: true });
       assert.equal(
@@ -427,4 +452,193 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       await ctx.close();
     }
   });
+
+  test('settle fallback-only verification (assets 404): fallback glyphs, NO INFO, disconnected badge, and ResultView --result-bg gating', async () => {
+    const ctx = await browser.createBrowserContext();
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.setRequestInterception(true);
+      page.on('request', (req) => {
+        if (new URL(req.url()).pathname.startsWith('/assets/')) void req.respond({ status: 404, body: '' });
+        else void req.continue();
+      });
+
+      await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=RESULT`, {
+        waitUntil: 'networkidle0',
+      });
+      await page.waitForSelector('.sop__glyph', { visible: true, timeout: 10000 });
+      await page.waitForSelector('.sop__noinfo', { visible: true, timeout: 10000 });
+
+      const expectedTextLo = await resolveCssColor(page, 'var(--text-lo)');
+      const expectedTextMd = await resolveCssColor(page, 'var(--text-md)');
+      const expectedRed = await resolveCssColor(page, 'var(--red-premium)');
+      const expectedCutBg = await resolveCssBg(page, 'rgb(var(--bg-0-rgb) / 0.92)');
+
+      const selfFallback = await page.evaluate(() => {
+        const btnBg = document.querySelector('.settle__next .settle__btnbg');
+        return {
+          glyphColor: getComputedStyle(document.querySelector('.sop__glyph')).color,
+          noInfoColor: getComputedStyle(document.querySelector('.sop__noinfo')).color,
+          logoTxtCount: document.querySelectorAll('.slogo__txt').length,
+          btnTag: btnBg.tagName,
+          btnVis: getComputedStyle(btnBg).visibility,
+        };
+      });
+      assert.equal(selfFallback.glyphColor, expectedTextLo);
+      assert.equal(selfFallback.noInfoColor, expectedTextMd);
+      assert.equal(selfFallback.logoTxtCount, 1);
+      assert.equal(selfFallback.btnTag, 'SPAN');
+      assert.equal(selfFallback.btnVis, 'hidden');
+
+      await setOfficialLook(page, true);
+      assert.equal(
+        await page.$eval('.settle__next .settle__btnbg', (el) => getComputedStyle(el).visibility),
+        'visible',
+      );
+      await setOfficialLook(page, false);
+
+      // TeamPage fallback glyph + disconnected-player badge under assetless mode
+      await page.click('.settle__next');
+      await page.waitForSelector('.tcard__glyph', { visible: true, timeout: 10000 });
+      await markSeatDisconnected(page, 3);
+      await page.waitForSelector('.tcard__cut', { visible: true, timeout: 5000 });
+      const teamFallback = await page.evaluate(() => ({
+        glyphColor: getComputedStyle(document.querySelector('.tcard__glyph')).color,
+        cutColor: getComputedStyle(document.querySelector('.tcard__cut')).color,
+        cutBg: getComputedStyle(document.querySelector('.tcard__cut')).backgroundColor,
+      }));
+      assert.equal(teamFallback.glyphColor, expectedTextLo);
+      assert.equal(teamFallback.cutColor, expectedRed);
+      assert.equal(teamFallback.cutBg, expectedCutBg);
+
+      // ResultView --result-bg CSS variable gating depends on manifest URL (even when PNG returns 404)
+      await page.click('.steam__detail');
+      await page.waitForSelector('[data-testid="settle-detail"]', { visible: true });
+      const liveTeamBgUrl = await page.evaluate(async (key) => {
+        const r = await fetch('/data/assets.json');
+        return (await r.json())?.ui?.[key] || '';
+      }, TEAM_BG_KEY);
+      assert.ok(liveTeamBgUrl, `live /data/assets.json has ui['${TEAM_BG_KEY}']`);
+      assert.equal(await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()), '');
+      await setOfficialLook(page, true);
+      assert.equal(
+        await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()),
+        `url("${liveTeamBgUrl}")`,
+      );
+      await setOfficialLook(page, false);
+      assert.equal(await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()), '');
+
+      assert.deepEqual(errors, []);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test(
+    'settle asset-backed official-art restoration: real settle/* sprites mount, decode, and unmount across SelfPage, TeamPage, and ResultView',
+    { skip: assetSkip },
+    async () => {
+      const ctx = await browser.createBrowserContext();
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      try {
+        await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+        await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+        await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=RESULT`, {
+          waitUntil: 'networkidle0',
+        });
+        await page.waitForSelector('.sself__title', { visible: true });
+
+        // SelfPage under Astral: OfficialSprites unmounted, SettleButtonArt loaded IMG hidden via visibility
+        const btnTag = await page.$eval('.settle__next .settle__btnbg', (el) => el.tagName);
+        assert.equal(btnTag, 'IMG');
+        await waitImagesLoaded(page, '.settle__next .settle__btnbg', 1);
+        assert.equal(
+          await page.$eval('.settle__next .settle__btnbg', (el) => getComputedStyle(el).visibility),
+          'hidden',
+        );
+        for (const sel of [
+          '.sself__bg > img.sprite',
+          'img.sprite.sop__frame',
+          'img.sprite.splate__namebg',
+          'img.sprite.slogo__img',
+        ]) {
+          assert.equal(await page.$$eval(sel, (els) => els.length), 0, `Astral SelfPage omits ${sel}`);
+        }
+        assert.equal(await page.$$eval('.slogo__txt', (els) => els.length), 1);
+
+        // Toggle data-sp-official ON: real OfficialSprite <img> elements mount & finish decoding
+        await setOfficialLook(page, true);
+        assert.equal(
+          await page.$eval('.settle__next .settle__btnbg', (el) => getComputedStyle(el).visibility),
+          'visible',
+        );
+        assert.equal(await waitImagesLoaded(page, '.sself__bg > img.sprite', 1), 1);
+        assert.ok((await waitImagesLoaded(page, 'img.sprite.sop__frame', 8)) >= 8);
+        assert.equal(await waitImagesLoaded(page, 'img.sprite.splate__namebg', 1), 1);
+        assert.equal(await waitImagesLoaded(page, 'img.sprite.slogo__img', 1), 1);
+        assert.equal(await page.$$eval('.slogo__txt', (els) => els.length), 0);
+
+        // Toggle data-sp-official OFF: OfficialSprites unmount cleanly back to Astral fallbacks
+        await setOfficialLook(page, false);
+        for (const sel of [
+          '.sself__bg > img.sprite',
+          'img.sprite.sop__frame',
+          'img.sprite.splate__namebg',
+          'img.sprite.slogo__img',
+        ]) {
+          assert.equal(await page.$$eval(sel, (els) => els.length), 0, `Restored Astral SelfPage unmounts ${sel}`);
+        }
+        assert.equal(await page.$$eval('.slogo__txt', (els) => els.length), 1);
+
+        // TeamPage: .steam__bg > img.sprite and img.sprite.tcard__platebg
+        await page.click('.settle__next');
+        await page.waitForSelector('.steam__title', { visible: true });
+        assert.equal(await page.$$eval('.steam__bg > img.sprite', (els) => els.length), 0);
+        assert.equal(await page.$$eval('img.sprite.tcard__platebg', (els) => els.length), 0);
+
+        await setOfficialLook(page, true);
+        assert.equal(await waitImagesLoaded(page, '.steam__bg > img.sprite', 1), 1);
+        assert.equal(await waitImagesLoaded(page, 'img.sprite.tcard__platebg', 4), 4);
+
+        await setOfficialLook(page, false);
+        assert.equal(await page.$$eval('.steam__bg > img.sprite', (els) => els.length), 0);
+        assert.equal(await page.$$eval('img.sprite.tcard__platebg', (els) => els.length), 0);
+
+        // ResultView: --result-bg and img.sprite.result__logoimg
+        await page.click('.steam__detail');
+        await page.waitForSelector('[data-testid="settle-detail"]', { visible: true });
+        const liveResultBgUrl = await page.evaluate(async (key) => {
+          const r = await fetch('/data/assets.json');
+          return (await r.json())?.ui?.[key] || '';
+        }, TEAM_BG_KEY);
+        assert.ok(liveResultBgUrl, `live /data/assets.json has ui['${TEAM_BG_KEY}']`);
+        assert.equal(await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()), '');
+        assert.equal(await page.$$eval('img.sprite.result__logoimg', (els) => els.length), 0);
+        assert.equal(await page.$$eval('.result__logo .micro', (els) => els.length), 1);
+
+        await setOfficialLook(page, true);
+        assert.equal(
+          await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()),
+          `url("${liveResultBgUrl}")`,
+        );
+        assert.equal(await waitImagesLoaded(page, 'img.sprite.result__logoimg', 1), 1);
+        assert.equal(await page.$$eval('.result__logo .micro', (els) => els.length), 0);
+
+        await setOfficialLook(page, false);
+        assert.equal(await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()), '');
+        assert.equal(await page.$$eval('img.sprite.result__logoimg', (els) => els.length), 0);
+        assert.equal(await page.$$eval('.result__logo .micro', (els) => els.length), 1);
+
+        assert.deepEqual(errors, []);
+      } finally {
+        await ctx.close();
+      }
+    },
+  );
 });

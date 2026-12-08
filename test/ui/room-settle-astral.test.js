@@ -189,6 +189,7 @@ test('key inks remain readable in both Astral and Classic themes', () => {
 test('settle.js and result.js gate Arknights settle/* and season logo sprites behind useOfficialLook()', () => {
   const settleSrc = read('public/js/screens/settle.js');
   const resultSrc = read('public/js/screens/result.js');
+  const assets = JSON.parse(read('data/assets.json'));
   assert.match(settleSrc, /import \{ useOfficialLook \} from '\.\.\/ui\/officialLook\.js';/);
   assert.match(settleSrc, /function OfficialSprite\(/);
   assert.equal(
@@ -199,6 +200,17 @@ test('settle.js and result.js gate Arknights settle/* and season logo sprites be
   assert.match(resultSrc, /import \{ useOfficialLook \} from '\.\.\/ui\/officialLook\.js';/);
   assert.match(resultSrc, /const official = useOfficialLook\(\);/);
   assert.match(resultSrc, /const bg = official\s*\?/);
+  for (const key of [
+    'settle/settlemen_personal_success',
+    'settle/settlemen_personal_fail',
+    'settle/operator_frame',
+    'settle/id_info_bg',
+    'settle/settlemen_teamshow_success',
+    'settle/settlemen_teamshow_fail',
+    'entry/season_logo_settle',
+  ]) {
+    assert.ok(assets?.ui?.[key], `data/assets.json missing ui['${key}']`);
+  }
 });
 
 test('subscribeOfficialLook shares one MutationObserver across all subscribers and disconnects on last unsubscribe', () => {
