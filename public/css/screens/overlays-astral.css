@@ -1,0 +1,966 @@
+/* ==========================================================================================
+   screens/overlays-astral.css — battlefield overlays in the built-in look (Astral: Currency Wars;
+   docs/UI-STYLE.md §4). Restyles:
+   - choice overlays (.spov / .spcard / .spov-pill / .offerov) and TurnPopup (.sptp) as Currency Wars
+     Investment Environment violet-to-black cards with circular halo icons (`curr_17.webp`);
+   - combat DMG panel (.combat-metrics, `curr_21.webp`), leader DMG (.ldmg), corner tools (.gm__gear,
+     .pausebtn), emotes (.ewheel, .ebubble), ticker (.ticker), watching/dead/combat HUD (.gm__watching,
+     .gm__dead, .chud, .vswitch, .awayov) in one indigo dark-glass family;
+   - on-field manipulation overlays (.uframe `curr_20.webp`, .fwheel, .tempnote, .sitag, .eqr);
+   - transition plates (.mpop RoundPopup/PhasePopup, .bpl Boss/End plates `curr_16.webp`,
+     .pboot ProtocolBoot, .tbanner TurnBanner): hides Arknights robot/Rhodes ship/map deco with
+     visibility: hidden (keeping E2E <img> decode checks intact) and draws Currency Wars glass plates.
+   All boxes stay unchanged; every rule steps aside for official-art themes (html[data-sp-official]) and
+   installed pack slots/banners/slices. Loaded after stats-astral.css and before devices.css / ui-theme.css.
+   ========================================================================================== */
+
+/* ---- choice overlays: 机变 / SP_DRAFT / Reward / Bounty / Supply / Offer (curr_17.webp) ------------------------- */
+html:not([data-sp-official]) .spov__veil {
+  background: radial-gradient(75% 70% at 50% 35%, rgb(var(--accent-800-rgb) / 0.8), rgb(var(--bg-0-rgb) / 0.92));
+  border-left-color: var(--rim);
+}
+html:not([data-sp-official]) .spov__deco {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .spov__collapse,
+html:not([data-sp-official]) .spov-pill {
+  background: rgb(var(--bg-0-rgb) / 0.9);
+  border-color: var(--rim-hi);
+  border-radius: var(--radius-md);
+  color: var(--text-hi);
+  box-shadow: var(--shadow-pop);
+}
+html:not([data-sp-official]) .spov__collapse:hover,
+html:not([data-sp-official]) .spov-pill:hover {
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .spov-pill.is-turn {
+  border-color: var(--accent-400);
+  box-shadow: 0 0 0.16rem rgb(var(--accent-glow-rgb) / 0.5);
+}
+html:not([data-sp-official]) .spov-pill__name {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .spov__title {
+  color: var(--text-hi);
+  text-shadow: 0 0 0.18rem rgb(var(--accent-glow-rgb) / 0.45);
+}
+html:not([data-sp-official]) .spov__title.is-special {
+  color: var(--gold);
+  text-shadow: 0 0 0.2rem rgb(var(--gold-rgb) / 0.45);
+}
+html:not([data-sp-official]) .spov__bar {
+  background: var(--accent-400);
+}
+html:not([data-sp-official]) .spov__title.is-special .spov__bar {
+  background: var(--gold);
+}
+html:not([data-sp-official]) .spov__desc {
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .spov__sub {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .spov__turntxt {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .spov__turntxt.is-mine,
+html:not([data-sp-official]) .spov__turntxt.is-done {
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .spov__turntxt.is-other,
+html:not([data-sp-official]) .spov__tw b {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .spov__tw small {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]):not([data-sp-slot~='countdown_effectchoose']) .spov__turn .countdown {
+  border-left-color: var(--rim);
+}
+
+/* cards: Currency Wars Investment Environment violet-to-black slabs */
+html:not([data-sp-official]) .spcard {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--accent-700-rgb) / 0.46) 0%,
+    rgb(var(--bg-1-rgb) / 0.95) 48%,
+    rgb(var(--bg-0-rgb) / 0.98) 100%
+  );
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-sm);
+  color: var(--text-hi);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0.08rem 0.24rem rgba(0, 0, 0, 0.5);
+}
+html:not([data-sp-official]) .spcard.is-pickable:hover {
+  border-color: var(--accent-300);
+  box-shadow:
+    0 0.1rem 0.28rem rgba(0, 0, 0, 0.55),
+    0 0 0.22rem rgb(var(--accent-glow-rgb) / 0.35);
+}
+html:not([data-sp-official]) .spcard.is-taken {
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.85), rgb(var(--bg-1-rgb) / 0.92));
+  border-color: var(--rim);
+  box-shadow: none;
+}
+html:not([data-sp-official]) .spcard.is-mine {
+  border-color: var(--accent-400);
+  box-shadow:
+    inset 0 0 0 1px var(--accent-400),
+    0 0 0.2rem rgb(var(--accent-glow-rgb) / 0.35);
+}
+html:not([data-sp-official]) .spcard.is-busy {
+  border-color: var(--accent-400);
+  box-shadow: inset 0 0 0 1px var(--accent-400);
+}
+html:not([data-sp-official]) .spcard.is-armed,
+html:not([data-sp-official]) .spcard.is-armed:hover {
+  border-color: var(--paper);
+  background: linear-gradient(
+    180deg,
+    rgb(var(--accent-600-rgb) / 0.42) 0%,
+    rgb(var(--bg-1-rgb) / 0.96) 52%,
+    rgb(var(--bg-0-rgb) / 0.98) 100%
+  );
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0.14rem 0.32rem rgba(0, 0, 0, 0.6),
+    0 0 0.28rem rgb(var(--accent-glow-rgb) / 0.45);
+}
+html:not([data-sp-official]) .spcard__icon {
+  border-radius: 50%;
+  border-color: rgb(var(--accent-400-rgb) / 0.65);
+  background: radial-gradient(circle at 50% 40%, rgb(var(--accent-500-rgb) / 0.28), rgb(var(--bg-0-rgb) / 0.85));
+  box-shadow: 0 0 0.16rem rgb(var(--accent-glow-rgb) / 0.35);
+}
+html:not([data-sp-official]) .spcard__icon .icon {
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .spcard--bounty .spcard__icon {
+  border-radius: var(--radius-sm);
+  border-color: var(--rim-hi);
+  background: var(--bg-2);
+  box-shadow: none;
+}
+html:not([data-sp-official]) .spcard__name {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .spcard__desc {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .spcard__tag--team {
+  background: var(--accent-400);
+  color: var(--text-on-accent);
+}
+html:not([data-sp-official]) .spcard__tag--coin {
+  background: var(--gold);
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .spcard__taker .pavatar {
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .spcard__busy {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .spcard__confirm {
+  background: linear-gradient(180deg, var(--paper), var(--paper-2));
+  color: var(--text-on-paper);
+}
+
+/* TurnPopup (`轮到你选`, keeps <img> decoding while replacing Arknights disc/cube chrome) */
+html:not([data-sp-official]) .sptp__bg,
+html:not([data-sp-official]) .sptp__cube,
+html:not([data-sp-official]) .sptp__spark,
+html:not([data-sp-official]) .sptp__bar,
+html:not([data-sp-official]) .sptp__x {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .sptp__ring {
+  border: calc(2 * var(--px)) solid rgb(var(--accent-400-rgb) / 0.55);
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--bg-0-rgb) / 0.88) 60%,
+    rgb(var(--accent-500-rgb) / 0.34) 64%,
+    rgb(var(--accent-500-rgb) / 0.24) 76%,
+    transparent 78%,
+    transparent 88%,
+    rgb(var(--gold-rgb) / 0.26) 92%,
+    transparent 100%
+  );
+  box-shadow: 0 0 calc(28 * var(--px)) rgb(var(--accent-glow-rgb) / 0.45);
+}
+html:not([data-sp-official]) .sptp__text {
+  color: var(--text-hi);
+  text-shadow: 0 0 calc(18 * var(--px)) rgb(var(--accent-400-rgb) / 0.7);
+}
+
+/* ---- combat DMG panel, leader DMG, corner tools, emotes, ticker & watching/dead bars (curr_21.webp) ---------------- */
+html:not([data-sp-official]) .gm__gear,
+html:not([data-sp-official]) .pausebtn {
+  background: rgb(var(--bg-0-rgb) / 0.85);
+  border-color: var(--rim-hi);
+  border-radius: var(--radius-sm);
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .gm__gear:hover,
+html:not([data-sp-official]) .pausebtn:hover:not(:disabled) {
+  color: var(--text-hi);
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .gm__metrics[aria-expanded='true'],
+html:not([data-sp-official]) .pausebtn.is-on {
+  color: var(--accent-300);
+  border-color: var(--accent-400);
+  background: rgb(var(--accent-800-rgb) / 0.88);
+}
+
+html:not([data-sp-official]) .combat-metrics {
+  background: linear-gradient(180deg, rgb(var(--bg-1-rgb) / 0.96), rgb(var(--bg-0-rgb) / 0.98));
+  border-color: var(--rim-hi);
+  border-top: 2px solid var(--accent-400);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+}
+html:not([data-sp-official]) .combat-metrics__micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .combat-metrics__close {
+  background: rgb(var(--bg-1-rgb) / 0.9);
+  border-color: var(--rim);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .combat-metrics__scopes button {
+  background: var(--bg-1);
+  border-color: var(--rim);
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .combat-metrics__scopes button[aria-pressed='true'] {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--text-on-paper);
+  font-weight: 700;
+}
+html:not([data-sp-official]) .combat-metrics__bar {
+  background: var(--bg-2);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]) .combat-metrics__row,
+html:not([data-sp-official]) .combat-metrics__note {
+  border-top-color: var(--rim);
+}
+html:not([data-sp-official]) .combat-metrics__totals span:last-child b,
+html:not([data-sp-official]) .combat-metrics__values .combat-metrics__heal b {
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .combat-metrics button:hover {
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .combat-metrics button[aria-pressed='true']:hover {
+  color: var(--text-on-paper);
+}
+
+html:not([data-sp-official]) .ldmg {
+  background: rgb(var(--bg-0-rgb) / 0.9);
+  border-color: var(--rim-hi);
+  border-radius: var(--radius-sm);
+}
+
+/* Emotes: replace Arknights robot/speech-bubble sprites with Currency Wars dark glass, keeping emote pictures */
+html:not([data-sp-official]) .ewheel__btn {
+  background: rgb(var(--bg-0-rgb) / 0.86);
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-sm);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .ewheel__btn .icon {
+  color: var(--accent-400);
+}
+html:not([data-sp-official]) .ewheel__btn:hover:not(:disabled),
+html:not([data-sp-official]) .ewheel__btn.is-on {
+  color: var(--text-hi);
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .ewheel__btn.has-sprite {
+  background: rgb(var(--bg-0-rgb) / 0.88);
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-sm);
+  padding: 0 0.14rem;
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .ewheel__btn.has-sprite .ewheel__label {
+  position: static;
+  height: 100%;
+  justify-content: center;
+}
+html:not([data-sp-official]) .ewheel__btn.has-sprite::before {
+  content: '';
+  position: absolute;
+  left: 0.14rem;
+  top: 50%;
+  width: 0.16rem;
+  height: 0.16rem;
+  transform: translateY(-50%) rotate(45deg);
+  background: rgb(var(--accent-400-rgb) / 0.35);
+  border: 1px solid var(--accent-400);
+  pointer-events: none;
+}
+html:not([data-sp-official]) .ewheel__btn.has-sprite:hover:not(:disabled),
+html:not([data-sp-official]) .ewheel__btn.has-sprite.is-on {
+  color: var(--text-hi);
+  border: 1px solid var(--accent-400);
+  filter: none;
+  background: rgb(var(--accent-800-rgb) / 0.88);
+}
+html:not([data-sp-official]) .ewheel__btn.has-sprite:disabled {
+  color: var(--text-lo);
+  border-color: var(--rim);
+}
+html:not([data-sp-official]) .ewheel__panel.has-sprite {
+  background: none;
+}
+html:not([data-sp-official]) .ewheel__panel::before,
+html:not([data-sp-official]) .ewheel__panel.has-sprite::before {
+  content: '';
+  background: linear-gradient(180deg, rgb(var(--bg-1-rgb) / 0.96), rgb(var(--bg-0-rgb) / 0.98));
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+}
+html:not([data-sp-official]) .ewheel__item,
+html:not([data-sp-official]) .ewheel__panel.has-cell .ewheel__item {
+  background: rgb(var(--bg-2-rgb) / 0.85);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+html:not([data-sp-official]) .ewheel__item:hover:not(:disabled),
+html:not([data-sp-official]) .ewheel__panel.has-cell .ewheel__item:hover:not(:disabled) {
+  background-color: rgb(var(--accent-500-rgb) / 0.25);
+  box-shadow: inset 0 0 0 1px var(--accent-400);
+  filter: brightness(1.12);
+}
+html:not([data-sp-official]) .ewheel__dot.is-on {
+  background: var(--paper);
+}
+html:not([data-sp-official]) .ebubble.has-sprite {
+  background: none;
+}
+html:not([data-sp-official]) .ebubble::before,
+html:not([data-sp-official]) .ebubble.has-sprite::before {
+  content: '';
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0.04rem 0.14rem rgba(0, 0, 0, 0.5);
+}
+html:not([data-sp-official]) .ebubble::after,
+html:not([data-sp-official]) .ebubble.has-sprite::after {
+  content: '';
+  background: rgb(var(--bg-0-rgb) / 0.94);
+}
+html:not([data-sp-official]) .team .ebubble.team__bubble.has-sprite::before {
+  left: auto;
+  right: 0.22rem;
+  top: 0.08rem;
+  width: 0.76rem;
+  height: 0.78rem;
+  transform: none;
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .team .ebubble.team__bubble.has-sprite::after {
+  left: auto;
+  right: 0.09rem;
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+html:not([data-sp-official]) .ticker__line {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(var(--bg-0-rgb) / 0.92) 12%,
+    rgb(var(--bg-0-rgb) / 0.92) 88%,
+    transparent
+  );
+  border-top-color: rgb(var(--gold-rgb) / 0.45);
+  border-bottom-color: rgb(var(--gold-rgb) / 0.45);
+}
+html:not([data-sp-official]) .gm__watching {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  border-color: rgb(var(--amber-rgb) / 0.65);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]) .gm__dead {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  border-color: rgb(var(--red-premium-rgb) / 0.6);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]) .gm__dead--spectator {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  border-color: rgb(var(--amber-rgb) / 0.65);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]) .chud__msg {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  border-color: var(--rim-hi);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]) .chud__msg--dead {
+  border-color: rgb(var(--red-premium-rgb) / 0.65);
+}
+html:not([data-sp-official]) .vswitch {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  border-color: var(--rim-hi);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]) .vswitch__arrow {
+  color: var(--accent-400);
+}
+html:not([data-sp-official]) .vswitch__arrow:disabled {
+  color: var(--text-lo);
+  opacity: 0.55;
+}
+html:not([data-sp-official]) .chud__prog {
+  background: rgb(var(--bg-0-rgb) / 0.88);
+  border-color: var(--rim);
+  border-left-color: var(--gold);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .chud__prog.is-done {
+  border-left-color: var(--accent-400);
+}
+html:not([data-sp-official]) .chud__layers {
+  border-color: rgb(var(--accent-400-rgb) / 0.55);
+}
+html:not([data-sp-official]) .chud__observe,
+html:not([data-sp-official]) .chud__layers.is-observing {
+  border-color: rgb(var(--amber-rgb) / 0.65);
+}
+html:not([data-sp-official]) .awayov__box {
+  background: rgb(var(--bg-0-rgb) / 0.96);
+  border-color: var(--rim-hi);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+}
+
+/* ---- on-field manipulation: underframe, facing wheel, temp overflow, stand-in, equip-replace --------------------- */
+html:not([data-sp-official]) .uframe__outer {
+  stroke: rgb(var(--accent-400-rgb) / 0.85);
+}
+html:not([data-sp-official]) .uframe__corner {
+  stroke: var(--accent-400);
+}
+html:not([data-sp-official]) .uframe__glyph {
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  fill: #fff;
+  box-shadow: inset 0 0 0 2px var(--rim-hi);
+}
+html:not([data-sp-official]) .uframe__btn:hover:not(:disabled) .uframe__glyph {
+  background: var(--bg-2);
+  fill: var(--accent-300);
+  box-shadow: inset 0 0 0 2px var(--accent-400);
+}
+html:not([data-sp-official]):not([data-sp-slot~='img_shop_sell_chess_normal']) .uframe__btn--sell .uframe__plate {
+  --uf-tone: linear-gradient(180deg, var(--gold), var(--amber));
+}
+html:not([data-sp-official]) .uframe__plate--destroy {
+  --uf-tone: linear-gradient(180deg, var(--red-premium), var(--red));
+}
+html:not([data-sp-official]) .uframe__label {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  border-radius: var(--radius-sm);
+  color: var(--text-hi);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+html:not([data-sp-official]) .uframe__btn--sell .uframe__label {
+  color: var(--gold);
+}
+
+html:not([data-sp-official]) .fwheel__outer {
+  fill: rgb(var(--bg-0-rgb) / 0.14);
+  stroke: var(--accent-300);
+}
+html:not([data-sp-official]) .fwheel__inner {
+  stroke: rgb(var(--accent-400-rgb) / 0.85);
+}
+html:not([data-sp-official]) .fwheel__chev.is-on path {
+  fill: var(--commit);
+}
+html:not([data-sp-official]) .fwheel__cancel {
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  color: var(--red-premium);
+  border-radius: var(--radius-sm);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--red-premium-rgb) / 0.75),
+    0 0.03rem 0.1rem rgba(0, 0, 0, 0.55);
+}
+html:not([data-sp-official]) .fwheel__cancel:hover {
+  background: var(--bg-2);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .fwheel__tip {
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  border-color: rgb(var(--amber-rgb) / 0.65);
+  border-radius: var(--radius-sm);
+  color: var(--amber);
+}
+
+html:not([data-sp-official]) .tempnote__frame polygon {
+  fill: rgb(var(--red-rgb) / 0.12);
+  stroke: var(--red-premium);
+}
+html:not([data-sp-official]) .tempnote__label {
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  border-color: rgb(var(--red-premium-rgb) / 0.7);
+  border-left-color: var(--red-premium);
+  border-radius: var(--radius-sm);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .tempnote__label.is-right {
+  border-left-color: rgb(var(--red-premium-rgb) / 0.7);
+  border-right-color: var(--red-premium);
+}
+html:not([data-sp-official]) .tempnote__title {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .tempnote__title .icon,
+html:not([data-sp-official]) .tempnote__title .num {
+  color: var(--red-premium);
+}
+html:not([data-sp-official]) .tempnote__rule {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .tempnote--equipment .tempnote__label {
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  border-color: var(--accent-400);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .tempnote--equipment .tempnote__rule {
+  color: var(--text-md);
+}
+
+html:not([data-sp-official]) .sitag {
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .sitag--board {
+  background: var(--paper);
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .sitag--diy {
+  background: var(--accent-400);
+  color: var(--text-on-accent);
+}
+
+/* Equip-replace dialog: suppress inline --eqr-* Arknights plates, keep dark glass & accessible red highlights */
+html:not([data-sp-official]) .modal__box.eqr {
+  background: rgb(var(--bg-0-rgb) / 0.96);
+  border-color: var(--rim-hi);
+  border-top: 2px solid var(--red-premium);
+}
+html:not([data-sp-official]) .eqr__ava {
+  background: var(--bg-2);
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .eqr__ava::after {
+  background: none;
+}
+html:not([data-sp-official]) .eqr__card--new {
+  border-color: rgb(var(--accent-400-rgb) / 0.55);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, rgb(var(--accent-600-rgb) / 0.2), rgb(var(--bg-1-rgb) / 0.9));
+}
+html:not([data-sp-official]) .eqr__card--new .eqr__icon {
+  background: var(--bg-2);
+  border: 1px solid var(--rim-hi);
+  border-radius: 50%;
+}
+html:not([data-sp-official]) .eqr__elite {
+  background: var(--gold);
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .eqr__opt {
+  background: rgb(var(--bg-1-rgb) / 0.92);
+  border-color: var(--rim);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .eqr__opt:hover {
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .eqr__opt.is-sel {
+  border-color: var(--red-premium);
+  box-shadow: 0 0 0.2rem rgb(var(--red-rgb) / 0.45);
+}
+html:not([data-sp-official]) .eqr__opt.is-sel::after {
+  background: linear-gradient(225deg, rgb(var(--red-rgb) / 0.35), transparent 42%);
+}
+html:not([data-sp-official]) .eqr__flag {
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  color: var(--red-premium);
+  box-shadow: inset 0 1px 0 rgb(var(--red-premium-rgb) / 0.7);
+}
+
+/* ---- transition plates: RoundPopup / PhasePopup (.mpop) ------------------------------------------------------------ */
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase {
+  --mp: var(--accent-400);
+  --mp-hi: var(--accent-300);
+  --mp-glow: rgb(var(--accent-glow-rgb) / 0.4);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round.mpop--orange,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase.mpop--orange {
+  --mp: var(--orange);
+  --mp-hi: var(--orange-hi);
+  --mp-glow: rgb(var(--orange-rgb) / 0.42);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round.mpop--red,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase.mpop--red {
+  --mp: var(--red);
+  --mp-hi: var(--red-premium);
+  --mp-glow: rgb(var(--red-rgb) / 0.42);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round.mpop--gold,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase.mpop--gold {
+  --mp: var(--gold);
+  --mp-hi: var(--gold-2);
+  --mp-glow: rgb(var(--gold-rgb) / 0.4);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__panel,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__panel {
+  background: linear-gradient(90deg, rgb(var(--bg-1-rgb) / 0.94), rgb(var(--bg-0-rgb) / 0.96));
+  border: 1px solid var(--rim-hi);
+  border-top: 2px solid var(--mp-hi);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__lines,
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__artbg,
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__bot,
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__x,
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__brk,
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__tag,
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__headbg,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__lines,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__artbg,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__bot,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__x,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__brk,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__tag,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__headbg {
+  visibility: hidden;
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__art::before,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop'])
+  .mpop--phase
+  .mpop__art::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.04rem;
+  height: 1.04rem;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid var(--mp-hi);
+  border-radius: 0.14rem;
+  background: radial-gradient(circle at 50% 45%, rgb(var(--bg-2-rgb) / 0.9), rgb(var(--bg-0-rgb) / 0.96));
+  box-shadow: 0 0 0.24rem var(--mp-glow);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__art::after,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__art::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.44rem;
+  height: 0.44rem;
+  transform: translate(-50%, -50%);
+  background: var(--cw-diamond) center / contain no-repeat;
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__cell,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__cell {
+  background: rgb(var(--bg-2-rgb) / 0.68);
+  border: 1px solid var(--rim);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__k,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__k {
+  color: var(--text-md);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__cell--gold .mpop__k,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop'])
+  .mpop--phase
+  .mpop__cell--gold
+  .mpop__k {
+  color: var(--gold);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__k::before,
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__k::after,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__k::before,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__k::after {
+  visibility: hidden;
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__plus,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__plus {
+  color: var(--gold);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__head::before,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop'])
+  .mpop--phase
+  .mpop__head::before {
+  content: '';
+  position: absolute;
+  inset: 0.14rem 0.24rem;
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  border: 1px solid var(--red-premium);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__headtxt,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__headtxt {
+  padding-left: 0;
+  color: var(--text-hi);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__headtxt b,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__headtxt b {
+  color: var(--red-premium);
+}
+html:not([data-sp-official]):not([data-sp-slot~='round_start']) .mpop--round .mpop__line,
+html:not([data-sp-official]):not([data-sp-banner~='coop']):not([data-sp-slice~='coop']) .mpop--phase .mpop__line {
+  background: rgb(var(--bg-0-rgb) / 0.9);
+  border: 1px solid var(--rim);
+  border-radius: var(--radius-pill);
+  color: var(--text-md);
+}
+
+/* ---- Boss & Ending plates (.bpl, curr_16.webp) ---------------------------------------------------------------------- */
+html:not([data-sp-official]):not([data-sp-banner~='finalAssault']):not([data-sp-slice~='finalAssault'])
+  .bpl.bpl--final
+  .bpl__panel {
+  background:
+    radial-gradient(60% 90% at 72% 50%, rgb(var(--red-rgb) / 0.3), transparent 72%), rgb(var(--bg-0-rgb) / 0.96);
+  border-top: 2px solid rgb(var(--red-premium-rgb) / 0.65);
+  border-bottom: 1px solid var(--rim-hi);
+}
+html:not([data-sp-official]) .bpl:not(.bpl--final) .bpl__panel {
+  background:
+    radial-gradient(60% 90% at 50% 45%, rgb(var(--red-rgb) / 0.28), transparent 72%), rgb(var(--bg-0-rgb) / 0.96);
+  border-top: 2px solid rgb(var(--red-premium-rgb) / 0.65);
+  border-bottom: 1px solid var(--rim-hi);
+}
+html:not([data-sp-official]) .bpl.end--allClear .bpl__panel {
+  background:
+    radial-gradient(60% 90% at 50% 45%, rgb(var(--gold-rgb) / 0.24), transparent 72%), rgb(var(--bg-0-rgb) / 0.96);
+  border-top: 2px solid rgb(var(--gold-rgb) / 0.75);
+}
+html:not([data-sp-official]) .bpl.end--coreFail .bpl__panel {
+  background:
+    radial-gradient(65% 90% at 50% 50%, rgb(var(--red-rgb) / 0.36), transparent 75%), rgb(var(--bg-0-rgb) / 0.96);
+  border-top: 2px solid var(--red-premium);
+}
+html:not([data-sp-official]) .bpl__map,
+html:not([data-sp-official]) .core__warn {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .bpl {
+  --teal: var(--accent-400);
+  --core: var(--info);
+}
+html:not([data-sp-official]) .fa__box {
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .fa__lp {
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .fa__total {
+  color: var(--text-on-accent);
+}
+html:not([data-sp-official]) .fa__micro {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .fa__title {
+  color: var(--gold);
+  text-shadow: 0 0 calc(14 * var(--px)) rgb(var(--gold-rgb) / 0.45);
+}
+html:not([data-sp-official]) .core__beam {
+  background: rgb(var(--red-premium-rgb) / 0.7);
+}
+html:not([data-sp-official]) .core__halo {
+  border-color: rgb(var(--red-premium-rgb) / 0.65);
+  background: radial-gradient(closest-side, rgb(var(--red-rgb) / 0.32), transparent);
+}
+html:not([data-sp-official]) .core__title {
+  color: var(--info);
+  text-shadow: 0 0 calc(14 * var(--px)) rgb(var(--info-rgb) / 0.5);
+}
+html:not([data-sp-official]) .end__title {
+  color: var(--gold);
+}
+html:not([data-sp-official]) .end--coreFail .end__title {
+  color: var(--red-premium);
+}
+html:not([data-sp-official]) .end__title--side {
+  color: var(--red-premium);
+}
+html:not([data-sp-official]) .end__sub {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .end__bars i {
+  background: var(--red-premium);
+}
+html:not([data-sp-official]) .end__bars i:nth-child(even) {
+  background: var(--accent-400);
+}
+
+/* ---- Protocol Boot (.pboot) & Turn Banner (.tbanner) ---------------------------------------------------------------- */
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot {
+  --teal: var(--accent-400);
+  --teal-deep: var(--bg-0);
+  background: var(--accent-800);
+  background: var(--astral-sky);
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot::after {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgb(var(--accent-400-rgb) / 0.55),
+    rgb(var(--accent-700-rgb) / 0.3) 70%
+  );
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__mtn,
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__terrain,
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__logo,
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__ring,
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__ship {
+  visibility: hidden;
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__scene::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(435 * var(--px));
+  width: calc(360 * var(--px));
+  height: calc(360 * var(--px));
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: calc(2 * var(--px)) solid rgb(var(--accent-400-rgb) / 0.55);
+  background: radial-gradient(closest-side, rgb(var(--accent-500-rgb) / 0.25), transparent 72%);
+  box-shadow: 0 0 calc(40 * var(--px)) rgb(var(--accent-glow-rgb) / 0.45);
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__card {
+  background: linear-gradient(90deg, rgb(var(--bg-0-rgb) / 0.88), rgb(var(--accent-800-rgb) / 0.92));
+  border: 1px solid rgb(var(--accent-400-rgb) / 0.65);
+  border-radius: var(--radius-sm);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__card--r {
+  background: linear-gradient(270deg, rgb(var(--bg-0-rgb) / 0.88), rgb(var(--accent-800-rgb) / 0.92));
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__check {
+  background: var(--accent-400);
+  color: var(--text-on-accent);
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__face {
+  border-color: var(--accent-300);
+  background: var(--bg-1);
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__title {
+  color: var(--text-hi);
+  text-shadow: 0 0 calc(20 * var(--px)) rgb(var(--accent-400-rgb) / 0.6);
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__sub {
+  background: rgb(var(--bg-0-rgb) / 0.82);
+  border: 1px solid var(--rim-hi);
+  color: var(--accent-300);
+}
+html:not([data-sp-official]):not([data-sp-slot~='game_start']):not([data-sp-banner~='gameStart']):not(
+    [data-sp-slice~='gameStart']
+  )
+  .pboot__conn {
+  color: var(--text-md);
+}
+
+/* TurnBanner (`请选择策略`) */
+html:not([data-sp-official]) .tbanner {
+  --teal: var(--accent-600);
+  --ink: var(--bg-0);
+}
+html:not([data-sp-official]) .tbanner__grey {
+  background: rgb(var(--bg-1-rgb) / 0.94);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .tbanner__teal {
+  background: linear-gradient(90deg, rgb(var(--accent-800-rgb) / 0.95), rgb(var(--accent-600-rgb) / 0.94));
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .tbanner__topo,
+html:not([data-sp-official]) .tbanner__ship,
+html:not([data-sp-official]) .tbanner__logo,
+html:not([data-sp-official]) .tbanner__ring,
+html:not([data-sp-official]) .tbanner__head {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .tbanner__sub {
+  background: var(--bg-0);
+  border: 1px solid var(--rim-hi);
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .tbanner__bot {
+  position: relative;
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  border: 1px solid var(--accent-400);
+  box-shadow: inset 0 0 calc(30 * var(--px)) rgb(var(--accent-500-rgb) / 0.35);
+}
+html:not([data-sp-official]) .tbanner__bot::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(74 * var(--px));
+  height: calc(74 * var(--px));
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: calc(2 * var(--px)) solid var(--accent-300);
+  background: var(--cw-diamond) center / 60% 60% no-repeat;
+}
