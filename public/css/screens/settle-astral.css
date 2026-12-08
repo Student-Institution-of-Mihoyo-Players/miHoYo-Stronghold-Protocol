@@ -48,8 +48,8 @@ html:not([data-sp-official]) .sintro__core .sintro__tile {
   border-color: var(--gold);
 }
 html:not([data-sp-official]) .sintro.is-lose .sintro__core .sintro__tile {
-  background: var(--red);
-  color: var(--text-hi);
+  background: var(--bg-0);
+  color: var(--red-premium);
   border-color: var(--red-premium);
 }
 html:not([data-sp-official]) small.sintro__foot {
@@ -272,7 +272,7 @@ html:not([data-sp-official]) .sop__art {
   background: linear-gradient(180deg, var(--bg-2), var(--bg-0));
 }
 html:not([data-sp-official]) .sop__glyph {
-  color: var(--text-dim);
+  color: var(--text-lo);
 }
 html:not([data-sp-official]) .sop__tier {
   color: var(--tc, var(--text-hi));
@@ -314,7 +314,7 @@ html:not([data-sp-official]) .sop__slot.has-item {
   box-shadow: inset 0 0 0 1px var(--rim-hi);
 }
 html:not([data-sp-official]) .sop__noinfo {
-  color: var(--text-dim);
+  color: var(--text-md);
 }
 html:not([data-sp-official]) .sop.is-empty .sop__art {
   background:
@@ -491,7 +491,7 @@ html:not([data-sp-official]) .tcard__art {
   box-shadow: inset 0 0 0 1px var(--rim);
 }
 html:not([data-sp-official]) .tcard__glyph {
-  color: var(--text-dim);
+  color: var(--text-lo);
 }
 html:not([data-sp-official]) .tcard__ticon {
   color: var(--gold);
@@ -518,8 +518,9 @@ html:not([data-sp-official]) .tcard.is-fail .tcard__rounds b {
   color: var(--red-premium);
 }
 html:not([data-sp-official]) .tcard__cut {
-  background: var(--red);
-  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.92);
+  color: var(--red-premium);
+  box-shadow: inset 0 0 0 1px rgb(var(--red-premium-rgb) / 0.7);
 }
 html:not([data-sp-official]) .tcard__plate {
   background: rgb(var(--bg-1-rgb) / 0.9);
@@ -619,6 +620,10 @@ html:not([data-sp-official]) .rcard.is-self {
 }
 html:not([data-sp-official]) .rcard.is-dead {
   opacity: 0.78;
+}
+html:not([data-sp-official]) .rcard__noinfo {
+  color: var(--text-md);
+  border-color: var(--rim-hi);
 }
 html:not([data-sp-official]) .rcard__ai {
   background: var(--paper-2);

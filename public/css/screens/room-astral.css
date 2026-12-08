@@ -61,7 +61,7 @@ html:not([data-sp-official]) .rs-clock__ping {
   color: var(--text-md);
 }
 /* tools: bare white links (like loadout-astral.css / Currency Wars top-bar utilities) */
-html:not([data-sp-official]) .rs-tools .btn:not(:disabled):not(.btn--primary) {
+html:not([data-sp-official]) .rs-tools > .btn:not(:disabled):not(.btn--primary) {
   --btn-bg: transparent;
   --btn-bg-hover: rgb(var(--paper-rgb) / 0.12);
   --btn-fg: var(--text-hi);
@@ -136,8 +136,7 @@ html:not([data-sp-official]) .rseat__clip {
   background: var(--bg-3);
   border-color: var(--bg-0);
 }
-html:not([data-sp-official]) .rseat.is-lit .rseat__clip,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rseat.is-lit .rseat__clip {
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__clip {
   background: var(--accent-400);
 }
 html:not([data-sp-official]) .rseat__strip {
@@ -148,16 +147,14 @@ html:not([data-sp-official]) .rseat__strip {
 html:not([data-sp-official]) .rseat__strip span {
   color: var(--text-lo);
 }
-html:not([data-sp-official]) .rseat.is-lit .rseat__strip,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rseat.is-lit .rseat__strip {
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__strip {
   background: var(--accent-400);
   border-color: var(--accent-400);
 }
 html:not([data-sp-official]) .rseat.is-lit .rseat__strip i {
   background: repeating-linear-gradient(90deg, rgb(var(--accent-900-rgb) / 0.6) 0 3px, transparent 3px 5px);
 }
-html:not([data-sp-official]) .rseat.is-lit .rseat__strip span,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rseat.is-lit .rseat__strip span {
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__strip span {
   color: var(--text-on-accent);
   font-weight: 700;
 }
@@ -166,13 +163,11 @@ html:not([data-sp-official]) .rseat__art {
   border: 1px solid var(--rim-hi);
   border-top: 0;
 }
-html:not([data-sp-official]) .rseat.is-lit .rseat__art,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rseat.is-lit .rseat__art {
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__art {
   border-color: var(--accent-400);
   box-shadow: 0 0 0.24rem rgb(var(--accent-400-rgb) / 0.35);
 }
-html:not([data-sp-official]) .rseat.is-lit .rseat__art::after,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rseat.is-lit .rseat__art::after {
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__art::after {
   background: linear-gradient(180deg, transparent, rgb(var(--accent-600-rgb) / 0.68));
 }
 html:not([data-sp-official]) .rseat--empty .rseat__art {
@@ -204,8 +199,7 @@ html:not([data-sp-official]) .rseat__tag {
   background: rgb(var(--bg-0-rgb) / 0.72);
   border-color: var(--rim-hi);
 }
-html:not([data-sp-official]) .rseat__tag.seat__content.is-ready,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rseat__tag.seat__content.is-ready {
+html:not([data-sp-official]) .rs .rseat__tag.seat__content.is-ready {
   border-color: var(--accent-400);
   color: var(--accent-300);
 }
@@ -270,7 +264,7 @@ html:not([data-sp-official]) .rseat__wait {
   color: var(--text-md);
 }
 html:not([data-sp-official]) .rseat__noinfo {
-  color: var(--text-dim);
+  color: var(--text-md);
 }
 
 /* ---- solo briefing & spectator strip -------------------------------------------------------------------------------- */
@@ -292,7 +286,7 @@ html:not([data-sp-official]) .specbar__who.is-me {
   border-color: var(--accent-400);
 }
 html:not([data-sp-official]) .specbar__who.is-offline {
-  color: var(--text-dim);
+  color: var(--text-lo);
 }
 
 /* ---- card operator picker modal ------------------------------------------------------------------------------------- */
@@ -326,7 +320,7 @@ html:not([data-sp-official]) .cardpick__op.is-on {
   color: var(--text-hi);
 }
 html:not([data-sp-official]) .cardpick__glyph {
-  color: var(--text-dim);
+  color: var(--text-lo);
 }
 html:not([data-sp-official]) .cardpick__star {
   background: var(--paper-2);
@@ -349,7 +343,7 @@ html:not([data-sp-official]) .rs-ready {
   color: var(--text-md);
 }
 html:not([data-sp-official]) .rs-ready .icon {
-  color: var(--text-dim);
+  color: var(--text-lo);
 }
 html:not([data-sp-official]) .rs-ready .icon.is-on {
   color: var(--accent-400);
@@ -403,16 +397,14 @@ html:not([data-sp-official]) .rs-verbanner .icon {
 }
 
 /* GoButton (.rs-go.proto-start): Currency Wars white faceted-diamond slab (like Start "Currency Wars" / Enter) */
-html:not([data-sp-official]) .rs-go.proto-start,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start {
+html:not([data-sp-official]) .rs .rs-go.proto-start {
   isolation: isolate;
   color: var(--text-on-paper);
   background: none;
   border-color: transparent;
   box-shadow: none;
 }
-html:not([data-sp-official]) .rs-go.proto-start::after,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start::after {
+html:not([data-sp-official]) .rs .rs-go.proto-start::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -421,43 +413,43 @@ html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start
   clip-path: var(--cw-oct);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgb(var(--bg-0-rgb) / 0.08)), var(--paper);
 }
-html:not([data-sp-official]) .rs-go.proto-start .proto-start__mark > * {
+html:not([data-sp-official]) .rs .rs-go.proto-start .proto-start__mark > * {
   visibility: hidden;
 }
-html:not([data-sp-official]) .rs-go.proto-start .proto-start__mark {
+html:not([data-sp-official]) .rs .rs-go.proto-start .proto-start__mark {
   background:
     var(--cw-diamond) center / 0.18rem 0.18rem no-repeat,
     var(--cw-facet) center / 0.42rem 0.42rem no-repeat;
 }
-html:not([data-sp-official]) .rs-go.proto-start .proto-start__deco,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start .proto-start__deco {
+html:not([data-sp-official]) .rs .rs-go.proto-start .proto-start__deco {
   clip-path: none;
   background:
     var(--cw-diamond) right 0.2rem center / 0.18rem 0.18rem no-repeat,
     var(--cw-facet) right 0.08rem center / 0.42rem 0.42rem no-repeat;
 }
-html:not([data-sp-official]) .rs-go.proto-start:focus-visible {
+html:not([data-sp-official]) .rs .rs-go.proto-start:focus-visible {
   outline: 2px solid var(--accent-600);
   outline-offset: -5px;
 }
-html:not([data-sp-official]) .rs-go.proto-start:disabled {
-  filter: none;
-  color: var(--text-lo);
-}
-html:not([data-sp-official]) .rs-go.proto-start:disabled::after {
-  background-color: rgb(var(--bg-1-rgb) / 0.9);
-  background-image: none;
-  box-shadow: inset 0 0 0 1px var(--rim);
-}
 /* Ready state: starlight accent slab so Ready stays unmistakably distinct from waiting */
-html:not([data-sp-official]) .rs-go.proto-start.is-ready,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start.is-ready {
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready {
   color: var(--text-on-accent);
   background: none;
 }
-html:not([data-sp-official]) .rs-go.proto-start.is-ready::after,
-html:not([data-sp-official]) .rs[data-season='act3autochess'] .rs-go.proto-start.is-ready::after {
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready::after {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgb(var(--bg-0-rgb) / 0.08)), var(--accent-400);
+}
+/* Disabled state sits last and covers both plain and ready+disabled buttons */
+html:not([data-sp-official]) .rs .rs-go.proto-start:disabled,
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready:disabled {
+  filter: none;
+  color: var(--text-lo);
+  background: none;
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start:disabled::after,
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready:disabled::after {
+  background: rgb(var(--bg-1-rgb) / 0.9);
+  box-shadow: inset 0 0 0 1px var(--rim);
 }
 
 @media (max-height: 520px) {

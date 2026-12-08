@@ -86,7 +86,12 @@ function OfficialSprite({ k, fallback = null, ...props }) {
   return official ? html`<${Sprite} k=${k} fallback=${fallback} ...${props} />` : fallback;
 }
 
-/** Official settle sprites (research 07-assets.json); CSS is used only for an absent/failed image. */
+/**
+ * Official settle sprites (research 07-assets.json); CSS is used only for an absent/failed image.
+ * Keeps rendering `<Sprite>` (hidden in Astral via `.settle__btnbg { visibility: hidden }`) rather than
+ * `OfficialSprite` because `test/ui/settle.test.js` invokes `SettleButtonArt` directly outside Preact and
+ * `test/ui/settle.e2e.test.js` verifies `.settle__btnbg` image/fallback presence (#745).
+ */
 export function SettleButtonArt({ ghost = false }) {
   return html`<${Sprite} k=${ghost ? 'settle/btn_bg_02' : 'settle/btn_next_bg'} class="settle__btnbg"
     fallback=${html`<span aria-hidden="true" class=${cx('settle__btnbg', ghost ? 'settle__btnbg--ghost' : 'settle__btnbg--primary')}></span>`} />`;
