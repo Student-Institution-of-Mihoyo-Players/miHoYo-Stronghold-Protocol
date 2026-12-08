@@ -756,6 +756,10 @@
     "anchor": "server/sim/content/dsl/vocab.js#META_TRIGGERS"
   },
   {
+    "name": "dsl.metaTrigger.prepEnd",
+    "anchor": "server/sim/content/dsl/vocab.js#META_TRIGGERS"
+  },
+  {
     "name": "dsl.metaTrigger.income",
     "anchor": "server/sim/content/dsl/vocab.js#META_TRIGGERS"
   },
@@ -2033,6 +2037,10 @@
   },
   {
     "name": "dsl.trait.meta.roundStart",
+    "anchor": "server/plugins/operatorTraits.js#TRAIT_SURFACE"
+  },
+  {
+    "name": "dsl.trait.meta.prepEnd",
     "anchor": "server/plugins/operatorTraits.js#TRAIT_SURFACE"
   },
   {

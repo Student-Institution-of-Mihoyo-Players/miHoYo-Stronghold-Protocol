@@ -37,7 +37,7 @@ export const TRAIT_SURFACE = Object.freeze(
     name,
     group: 'trait',
     stability: 'stable',
-    since: '0.3.1',
+    since: name === 'dsl.trait.meta.prepEnd' ? '0.4.0' : '0.3.1',
     anchor: 'server/plugins/operatorTraits.js#TRAIT_SURFACE',
   })),
 );
