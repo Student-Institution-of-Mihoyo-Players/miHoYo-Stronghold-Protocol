@@ -81,9 +81,9 @@ html:not([data-sp-official]) .rs .rs-loadout {
   html:not([data-sp-official]) .rs .rs-loadout {
     background: var(--accent-800);
     background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--accent-600) 65%, var(--bg-1)),
-      color-mix(in srgb, var(--accent-700) 78%, var(--bg-1))
+      180deg,
+      color-mix(in srgb, var(--accent-700) 45%, var(--accent-800)),
+      var(--accent-800)
     );
   }
 }
@@ -252,6 +252,9 @@ html:not([data-sp-official]) .rseat__plate--empty {
   border-color: var(--rim);
   background: rgb(var(--bg-0-rgb) / 0.4);
 }
+html:not([data-sp-official]) .rseat__plate--empty .seat__state.t-dim {
+  color: var(--text-md);
+}
 html:not([data-sp-official]) .rseat__doc {
   color: var(--text-lo);
 }
@@ -276,6 +279,13 @@ html:not([data-sp-official]) .rs-brief {
 }
 html:not([data-sp-official]) .rs-brief .micro {
   visibility: hidden;
+}
+html:not([data-sp-official]) .rs .rs-brief .t-dim {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rs .specbar,
+html:not([data-sp-official]) .rs .specbar__label .t-dim {
+  color: var(--text-md);
 }
 html:not([data-sp-official]) .specbar__who {
   border-color: var(--rim);

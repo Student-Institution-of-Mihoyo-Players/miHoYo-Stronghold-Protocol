@@ -83,7 +83,9 @@ test('only decoration and official button sprites are hidden', () => {
   const allowed = [
     /^\.rs-brief \.micro$/,
     /^\.rs \.rs-go\.proto-start \.proto-start__mark > \*$/,
+    /^small\.sintro__foot$/,
     /^\.settle__btnbg$/,
+    /^\.result \.brief-h \.micro$/,
     /^\.result__bg::after$/,
     /^\.result__grid$/,
     /^small\.starget__down$/,
@@ -146,6 +148,13 @@ test('room-astral.css scopes .rs-tools to direct children and keeps disabled Sta
   assert.ok(baseBgIdx >= 0 && readyBgIdx > baseBgIdx && disBgIdx > readyBgIdx && readyDisBgIdx > readyBgIdx);
   assert.equal(RM_RULES[disBgIdx].decls.background, 'rgb(var(--bg-1-rgb) / 0.9)');
   assert.equal(RM_RULES[readyDisBgIdx].decls.background, 'rgb(var(--bg-1-rgb) / 0.9)');
+
+  const rmRaw = strip(read(RM));
+  assert.match(rmRaw, /color-mix\(in srgb, var\(--accent-700\) 45%, var\(--accent-800\)\)/);
+  assert.equal(rule(RM_RULES, '.rseat__plate--empty .seat__state.t-dim').color, 'var(--text-md)');
+  assert.equal(rule(RM_RULES, '.rs .specbar__label .t-dim').color, 'var(--text-md)');
+  assert.equal(rule(ST_RULES, 'small.sintro__foot').visibility, 'hidden');
+  assert.equal(rule(ST_RULES, '.result .brief-h .micro').visibility, 'hidden');
 });
 
 test('key inks remain readable in both Astral and Classic themes', () => {
@@ -172,6 +181,22 @@ test('key inks remain readable in both Astral and Classic themes', () => {
       ['var(--tier-4)', 'var(--bg-0)', 4.5, 'tier-4 chip ink'],
       ['var(--text-on-paper)', 'var(--tier-5)', 4.5, 'tier-5 chip ink'],
       ['var(--text-on-paper)', 'var(--tier-6)', 4.5, 'tier-6 chip ink'],
+      ['var(--text-hi)', over('var(--accent-700)', 0.45, 'var(--accent-800)', th), 4.5, 'rs-loadout top gradient stop'],
+      ['var(--text-hi)', 'var(--accent-800)', 4.5, 'rs-loadout bottom gradient stop'],
+      [
+        'var(--text-md)',
+        over('var(--bg-0)', 0.4, over('var(--tier-4)', 0.34, 'var(--accent-800)', th), th),
+        4.5,
+        'empty seat plate .t-dim over sky bloom',
+      ],
+      ['var(--text-md)', over('var(--accent-800)', 0.7, 'var(--bg-0)', th), 4.5, 'specbar .t-dim over lower sky'],
+      [
+        'var(--text-hi)',
+        over('var(--tier-4)', 0.34, 'var(--accent-800)', th),
+        4.5,
+        'ResultView logo .micro over sky bloom',
+      ],
+      ['var(--text-md)', over('var(--bg-0)', 0.86, 'var(--accent-800)', th), 4.5, 'rcard__round .micro on rcard'],
     ];
     for (const [ink, face, min, label] of checks) {
       const r = contrast(ink, face, th);

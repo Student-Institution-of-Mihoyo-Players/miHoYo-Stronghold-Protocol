@@ -255,6 +255,14 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       assert.equal(goStates.readyDisabled.color, expectedTextLo);
       assert.equal(goStates.readyDisabled.bg, expectedDisabledBg);
 
+      // P2 #5 regression: room .t-dim labels over sky / empty plate stay lifted to --text-md
+      const expectedTextMd = await resolveCssColor(page, 'var(--text-md)');
+      assert.equal(
+        await page.$eval('.rseat__plate--empty .seat__state.t-dim', (el) => getComputedStyle(el).color),
+        expectedTextMd,
+      );
+      assert.equal(await page.$eval('.rs .specbar__label .t-dim', (el) => getComputedStyle(el).color), expectedTextMd);
+
       // Finding 2 regression: SettingsModal opens inside .rs-tools and keeps standard non-transparent .btn--secondary appearance
       await page.click('.rs-tools [data-testid="settings-btn"]');
       await page.waitForSelector('.rs-tools .modal', { visible: true, timeout: 10000 });
@@ -320,11 +328,13 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       await page.waitForSelector('.sintro__core .sintro__tile', { visible: true, timeout: 10000 });
       const winIntro = await page.evaluate(() => {
         const tile = document.querySelector('.sintro__core .sintro__tile');
+        const foot = document.querySelector('small.sintro__foot');
         const cs = getComputedStyle(tile);
-        return { bg: cs.backgroundColor, color: cs.color };
+        return { bg: cs.backgroundColor, color: cs.color, footVis: foot ? getComputedStyle(foot).visibility : null };
       });
       assert.equal(winIntro.bg, await resolveCssColor(page, 'var(--gold)'));
       assert.equal(winIntro.color, await resolveCssColor(page, 'var(--text-on-paper)'));
+      assert.equal(winIntro.footVis, 'hidden');
 
       await page.waitForSelector('.sself__title', { visible: true, timeout: 10000 });
       await page.evaluate(() => document.fonts.ready);
@@ -389,7 +399,21 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       }
       await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
 
-      // 6. Classic preset compatibility on Settlement (ResultView -> TeamPage)
+      // 6. ResultView logo contrast and hidden ALLIANCE REPORT caption, then Classic preset compatibility
+      const resultChecks = await page.evaluate(() => {
+        const logoMicro = document.querySelector('.result__logo .micro');
+        const briefMicro = document.querySelector('.result .brief-h .micro');
+        const roundMicro = document.querySelector('.rcard__round .micro');
+        return {
+          logoColor: logoMicro ? getComputedStyle(logoMicro).color : null,
+          briefVis: briefMicro ? getComputedStyle(briefMicro).visibility : null,
+          roundColor: roundMicro ? getComputedStyle(roundMicro).color : null,
+        };
+      });
+      assert.equal(resultChecks.logoColor, await resolveCssColor(page, 'var(--text-hi)'));
+      assert.equal(resultChecks.briefVis, 'hidden');
+      assert.equal(resultChecks.roundColor, await resolveCssColor(page, 'var(--text-md)'));
+
       await page.evaluate(async () => {
         const { updateSettings } = await import('/js/ui/settings.js');
         updateSettings({ uiTheme: 'preset:classic' });
@@ -532,6 +556,73 @@ describe('room and settlement Astral layers in headless Chrome', { skip }, () =>
       await setOfficialLook(page, false);
       assert.equal(await page.$eval('.result__bg', (el) => el.style.getPropertyValue('--result-bg').trim()), '');
 
+      assert.deepEqual(errors, []);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('TeamPage .sbtn--primary clears faceted side diamonds without overlap in EN, KO, ZH, and data-text="xl"', async () => {
+    const ctx = await browser.createBrowserContext();
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      for (const [lang, xl, expectedLabel] of [
+        ['en', false, 'Back to Alliance'],
+        ['en', true, 'Back to Alliance'],
+        ['ko', false, '동맹으로 돌아가기'],
+        ['zh-CN', false, '返回同盟'],
+      ]) {
+        await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=PREP`, {
+          waitUntil: 'networkidle0',
+        });
+        await page.evaluate(
+          async (code, useXl) => {
+            const { initLang, switchLang } = await import('/js/ui/lang.js');
+            const { updateSettings } = await import('/js/ui/settings.js');
+            await initLang();
+            await switchLang(code);
+            updateSettings({ textSize: useXl ? 'xl' : 'sm' });
+            globalThis.__MOCK__.setPhase('RESULT');
+          },
+          lang,
+          xl,
+        );
+        await page.waitForSelector('.settle__next', { visible: true, timeout: 10000 });
+        await page.click('.settle__next');
+        await page.waitForSelector('.sbtn--primary > span', { visible: true, timeout: 10000 });
+        await page.evaluate(() => document.fonts.ready);
+        await wait(60);
+
+        const metrics = await page.evaluate(() => {
+          const btn = document.querySelector('.sbtn--primary');
+          const ico = btn.querySelector('.icon');
+          const lbl = btn.querySelector('span');
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          const br = btn.getBoundingClientRect();
+          const ir = ico.getBoundingClientRect();
+          const lr = lbl.getBoundingClientRect();
+          // Diamond art spans 0.10rem + 0.32rem = 0.42rem on each side inside ::after
+          const diamondInsetPx = 0.42 * rem;
+          return {
+            text: lbl.textContent.trim(),
+            scrollW: btn.scrollWidth,
+            clientW: btn.clientWidth,
+            lblScrollW: lbl.scrollWidth,
+            lblClientW: lbl.clientWidth,
+            leftClear: ir.left - (br.left + diamondInsetPx),
+            rightClear: br.right - diamondInsetPx - lr.right,
+          };
+        });
+        assert.equal(metrics.text, expectedLabel, `${lang} xl=${xl}: rendered label mismatch`);
+        assert.ok(metrics.scrollW <= metrics.clientW + 1, `${lang} xl=${xl}: button overflows`);
+        assert.ok(metrics.lblScrollW <= metrics.lblClientW + 1, `${lang} xl=${xl}: label truncates/overflows`);
+        assert.ok(metrics.leftClear >= -0.5, `${lang} xl=${xl}: overlaps left diamond by ${-metrics.leftClear}px`);
+        assert.ok(metrics.rightClear >= -0.5, `${lang} xl=${xl}: overlaps right diamond by ${-metrics.rightClear}px`);
+      }
       assert.deepEqual(errors, []);
     } finally {
       await ctx.close();

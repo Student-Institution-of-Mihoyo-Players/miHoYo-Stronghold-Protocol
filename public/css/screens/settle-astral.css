@@ -53,7 +53,7 @@ html:not([data-sp-official]) .sintro.is-lose .sintro__core .sintro__tile {
   border-color: var(--red-premium);
 }
 html:not([data-sp-official]) small.sintro__foot {
-  color: var(--text-lo);
+  visibility: hidden;
 }
 
 /* ---- 个人战报 (SelfPage) -------------------------------------------------------------------------------------------- */
@@ -409,6 +409,22 @@ html:not([data-sp-official]) .sbtn--primary {
 html:not([data-sp-official]) .settle__next {
   gap: 0.14rem;
 }
+html:not([data-sp-official]) .sbtn--primary {
+  padding: 0 0.5rem;
+  gap: 0.08rem;
+  font-size: min(calc(0.24 * var(--t)), 0.26rem);
+  letter-spacing: 0.02em;
+}
+html:not([data-sp-official]) .sbtn--primary .icon {
+  width: 0.26rem;
+  height: 0.26rem;
+  flex: none;
+}
+html:not([data-sp-official]) .sbtn--primary > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 html:not([data-sp-official]) .settle__next::after,
 html:not([data-sp-official]) .sbtn--primary::after {
   content: '';
@@ -418,10 +434,10 @@ html:not([data-sp-official]) .sbtn--primary::after {
   pointer-events: none;
   clip-path: var(--cw-oct);
   background:
-    var(--cw-diamond) left 0.24rem center / 0.18rem 0.18rem no-repeat,
-    var(--cw-facet) left 0.12rem center / 0.42rem 0.42rem no-repeat,
-    var(--cw-diamond) right 0.24rem center / 0.18rem 0.18rem no-repeat,
-    var(--cw-facet) right 0.12rem center / 0.42rem 0.42rem no-repeat,
+    var(--cw-diamond) left 0.19rem center / 0.14rem 0.14rem no-repeat,
+    var(--cw-facet) left 0.1rem center / 0.32rem 0.32rem no-repeat,
+    var(--cw-diamond) right 0.19rem center / 0.14rem 0.14rem no-repeat,
+    var(--cw-facet) right 0.1rem center / 0.32rem 0.32rem no-repeat,
     linear-gradient(180deg, var(--paper), var(--paper-2));
 }
 html:not([data-sp-official]) .settle__next:focus-visible,
@@ -603,11 +619,22 @@ html:not([data-sp-official]) .result.is-lose .result__headline {
   color: var(--red-premium);
   text-shadow: 0 0 0.36rem rgb(var(--red-rgb) / 0.45);
 }
+html:not([data-sp-official]) .result__logo .micro {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .result .brief-h .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .result__sub,
+html:not([data-sp-official]) .result__time,
+html:not([data-sp-official]) .result .t-dim {
+  color: var(--text-hi);
+}
 html:not([data-sp-official]) .result__rnum {
   color: var(--text-hi);
 }
 html:not([data-sp-official]) .result__rof {
-  color: var(--text-lo);
+  color: var(--text-md);
 }
 html:not([data-sp-official]) .rcard {
   background: rgb(var(--bg-0-rgb) / 0.86);
@@ -631,6 +658,9 @@ html:not([data-sp-official]) .rcard__ai {
 }
 html:not([data-sp-official]) .rcard__round b {
   color: var(--text-hi);
+}
+html:not([data-sp-official]) .rcard__round .micro {
+  color: var(--text-md);
 }
 html:not([data-sp-official]) .rbond {
   border-color: var(--rim);
