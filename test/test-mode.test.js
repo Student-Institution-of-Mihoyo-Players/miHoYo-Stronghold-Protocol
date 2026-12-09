@@ -415,21 +415,27 @@ test('test dock resolves visible plugin character names to their chess IDs', () 
       chess_char_hidden_a: { name: '原版角色', visible: false, isGolden: false },
       chess_x_hidden_a: { name: '隐藏角色', visible: false, isGolden: false },
       chess_x_hidden_b: { name: '隐藏角色', visible: false, isGolden: true },
+      chess_char_vanilla_a: { name: '原版可见', visible: true, isGolden: false },
+      chess_char_vanilla_b: { name: '原版可见', visible: true, isGolden: true },
     },
     (name) => (name === '卡芙卡' ? 'Kafka' : name),
   );
   assert.deepEqual(options, [
-    { id: 'chess_x_roster_a', name: 'Kafka', sourceName: '卡芙卡' },
-    { id: 'chess_x_roster_b', name: 'Kafka', sourceName: '卡芙卡' },
+    { id: 'chess_x_roster_a', name: 'Kafka', sourceName: '卡芙卡', isGolden: false },
+    { id: 'chess_x_roster_b', name: 'Kafka', sourceName: '卡芙卡', isGolden: true },
+    { id: 'chess_char_vanilla_a', name: '原版可见', sourceName: '原版可见', isGolden: false },
+    { id: 'chess_char_vanilla_b', name: '原版可见', sourceName: '原版可见', isGolden: true },
   ]);
+  assert.match(testChessOptionLabel(options[1]), /卡芙卡 · 精锐/);
   assert.equal(resolveTestChessId(testChessOptionLabel(options[1]), options), 'chess_x_roster_b');
+  assert.equal(resolveTestChessId(testChessOptionLabel(options[3], 'Elite'), options), 'chess_char_vanilla_b');
   assert.equal(resolveTestChessId('chess_x_roster_a', options), 'chess_x_roster_a');
-  assert.equal(resolveTestChessId('卡芙卡', options), '卡芙卡');
-  assert.equal(resolveTestChessId('Kafka', options), 'Kafka');
+  assert.equal(resolveTestChessId('卡芙卡', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId('Kafka', options), 'chess_x_roster_a');
   assert.equal(resolveTestChessId(' chess_x_roster_a ', options), 'chess_x_roster_a');
   assert.equal(resolveTestChessId('原版角色', options), '原版角色');
   assert.equal(
-    resolveTestChessId('卡芙卡', [...options, { id: 'other', name: 'Kafka', sourceName: '卡芙卡' }]),
+    resolveTestChessId('卡芙卡', [...options, { id: 'other', name: 'Kafka', sourceName: '卡芙卡', isGolden: false }]),
     '卡芙卡',
   );
 });
@@ -628,6 +634,33 @@ test('winRound clears client-run Final Assault and Hidden Core battles', (t) => 
   assert.equal(hidden.m.outcome.hiddenCleared, true);
 });
 
+test('a round jump clears stale Final Assault state before another test win', (t) => {
+  const h = fixture(t, { clientCombat: true });
+  h.m._finalEnding = 'cleared';
+  ok(h.cmd('round', { round: 2 }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  assert.equal(h.m._finalEnding, null);
+  h.m._finalEnding = 'cleared';
+  ok(h.cmd('winRound'));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+});
+
+test('winRound keeps a completed client field result while clearing another live field', (t) => {
+  const h = fixture(t, { clientCombat: true });
+  const completed = { kind: 'normal', players: ['p_0'], done: true, live: false, result: { killed: 7 } };
+  const live = { kind: 'normal', players: ['p_0'], done: false, live: true, cc: false };
+  h.m.phase = 'COMBAT';
+  h.m.fields = [completed, live];
+  let seen;
+  h.m._finishCombat = (resultFor) => {
+    seen = [resultFor(completed), resultFor(live)];
+  };
+  ok(h.cmd('winRound'));
+  assert.equal(seen[0], completed.result);
+  assert.equal(seen[0].killed, 7);
+  assert.equal(seen[1].synthetic, true);
+});
+
 test('winRound ends an active client battle and refuses an already settled round', (t) => {
   const h = fixture(t, { clientCombat: true });
   ok(h.cmd('phase', { name: 'combat' }));
@@ -651,7 +684,10 @@ test('winRound clears Unite without charging leakers, preserving their earlier b
     [helper.playerId, { leaked: [], perfect: true, killed: 1, coins: 0, layerGains: {} }],
   ]);
   h.m.unitePlan = { leakers: [leaker], helpers: [helper], notReentered: new Map([[leaker.playerId, 1]]) };
-  h.m.fields = [{ fieldId: 'u', kind: 'unite', players: [helper.playerId], live: true }];
+  h.m.fields = [
+    { fieldId: 'already-settled', kind: 'normal', players: [leaker.playerId], done: true, live: false, result: {} },
+    { fieldId: 'u', kind: 'unite', players: [helper.playerId], live: true },
+  ];
   error(h.cmd('winRound', {}, helper.playerId), 'NOT_HOST');
   assert.equal(h.m.phase, 'UNITE');
   ok(h.cmd('winRound'));

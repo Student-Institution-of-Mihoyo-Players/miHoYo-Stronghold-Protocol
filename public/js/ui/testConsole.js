@@ -212,7 +212,7 @@ export function TestConsole() {
   const choices = tokenIds
     ? tokenIds.map((key) => [key, (data.get('tokens') || {})[key] || {}])
     : cmd === 'chess'
-      ? chessOptions.map((option) => [option.id, { name: testChessOptionLabel(option) }])
+      ? chessOptions.map((option) => [option.id, { name: testChessOptionLabel(option, t('精锐')) }])
       : Object.entries(table ? data.get(table) || {} : {});
   const names = new Map((pub.players || []).map((p) => [p.playerId, p.name]));
   const log = newestFirst(pub.testLog);

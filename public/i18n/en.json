@@ -1697,6 +1697,7 @@
   "生命跌破阈值时": "When HP falls below a threshold",
   "首次上场时": "On first deployment",
   "回合开始时": "On round start",
+  "休整期结束时": "At the end of the prep phase",
   "获得收入时": "On income",
   "购买时": "On purchase",
   "出售时": "On sale",

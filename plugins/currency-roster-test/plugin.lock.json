@@ -5,28 +5,28 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "6d3e069c91cb2ab97944515a03526f391b1e45de4620da584d067772df126492",
-      "bytes": 2321
+      "sha256": "2d7e9e7b9c971fe1b39b0e2e8fdf793e8233f5636659ba19228d322eff8e2e95",
+      "bytes": 3117
     },
     "data/bonds.json": {
       "sha256": "e227830a93bda03fb84d045a72b48c45b5ccb1166ad25c53d9b28c2225560e3c",
       "bytes": 3749
     },
     "data/hide-original.json": {
-      "sha256": "d4a8cd664eeca68b80f28d2d4cc54b082cdc7ca29d9dbabc11f976f91161aef0",
-      "bytes": 27044
+      "sha256": "36791b49b72eaf67fc23ff8b56436c4074d62264c5e23caa01252252aa748ecd",
+      "bytes": 50731
     },
     "data/operator.json": {
-      "sha256": "9a99adf12c572c14cbb235aaeae5e2105433d61b498e3511594a5ed09ee48631",
-      "bytes": 160015
+      "sha256": "fe6c3311a23cc73cbfbc393b8fcf9b61583f8eed618a1c4775086a072be8c6dc",
+      "bytes": 160009
     },
     "plugin.json": {
       "sha256": "b7f8c1c42faa79b84b81ca8dcd83b03fc5ae2479c6c2cc3c0243690fa31b6298",
       "bytes": 551
     },
     "roster.json": {
-      "sha256": "d7a2fe1e840948c539d3643cd20ea90705356a369d11e6bef3b086f6927defb2",
-      "bytes": 17411
+      "sha256": "8320d90b612f3e124529379bab79b7d2e0354394cb28dc3e5055ea868ffc256a",
+      "bytes": 18707
     }
   },
   "spine": {}

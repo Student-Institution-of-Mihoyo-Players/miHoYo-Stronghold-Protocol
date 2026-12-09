@@ -13,7 +13,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_01_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_02_b",
       "path": [
         "visible"
       ],
@@ -31,7 +49,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_03_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_04_b",
       "path": [
         "visible"
       ],
@@ -49,7 +85,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_05_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_06_b",
       "path": [
         "visible"
       ],
@@ -67,7 +121,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_07_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_08_b",
       "path": [
         "visible"
       ],
@@ -85,7 +157,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_09_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_10_b",
       "path": [
         "visible"
       ],
@@ -103,7 +193,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_11_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_12_b",
       "path": [
         "visible"
       ],
@@ -121,7 +229,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_13_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_14_b",
       "path": [
         "visible"
       ],
@@ -139,7 +265,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_15_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_16_b",
       "path": [
         "visible"
       ],
@@ -157,7 +301,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_17_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_1_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_1_18_b",
       "path": [
         "visible"
       ],
@@ -175,7 +337,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_1_19_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_01_b",
       "path": [
         "visible"
       ],
@@ -193,7 +373,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_02_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_03_b",
       "path": [
         "visible"
       ],
@@ -211,7 +409,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_04_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_05_b",
       "path": [
         "visible"
       ],
@@ -229,7 +445,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_06_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_07_b",
       "path": [
         "visible"
       ],
@@ -247,7 +481,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_08_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_09_b",
       "path": [
         "visible"
       ],
@@ -265,7 +517,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_10_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_11_b",
       "path": [
         "visible"
       ],
@@ -283,7 +553,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_12_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_13_b",
       "path": [
         "visible"
       ],
@@ -301,7 +589,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_14_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_15_b",
       "path": [
         "visible"
       ],
@@ -319,7 +625,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_16_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_17_b",
       "path": [
         "visible"
       ],
@@ -337,7 +661,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_18_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_19_b",
       "path": [
         "visible"
       ],
@@ -355,7 +697,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_20_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_21_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_21_b",
       "path": [
         "visible"
       ],
@@ -373,7 +733,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_22_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_2_23_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_2_23_b",
       "path": [
         "visible"
       ],
@@ -391,7 +769,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_2_24_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_01_b",
       "path": [
         "visible"
       ],
@@ -409,7 +805,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_02_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_03_b",
       "path": [
         "visible"
       ],
@@ -427,7 +841,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_04_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_05_b",
       "path": [
         "visible"
       ],
@@ -445,7 +877,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_06_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_07_b",
       "path": [
         "visible"
       ],
@@ -463,7 +913,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_08_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_09_b",
       "path": [
         "visible"
       ],
@@ -481,7 +949,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_10_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_11_b",
       "path": [
         "visible"
       ],
@@ -499,7 +985,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_12_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_13_b",
       "path": [
         "visible"
       ],
@@ -517,7 +1021,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_14_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_15_b",
       "path": [
         "visible"
       ],
@@ -535,7 +1057,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_16_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_17_b",
       "path": [
         "visible"
       ],
@@ -553,7 +1093,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_18_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_19_b",
       "path": [
         "visible"
       ],
@@ -571,7 +1129,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_20_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_21_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_21_b",
       "path": [
         "visible"
       ],
@@ -589,7 +1165,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_22_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_24_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_24_b",
       "path": [
         "visible"
       ],
@@ -607,7 +1201,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_25_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_3_26_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_3_26_b",
       "path": [
         "visible"
       ],
@@ -625,7 +1237,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_3_27_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_01_b",
       "path": [
         "visible"
       ],
@@ -643,7 +1273,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_02_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_03_b",
       "path": [
         "visible"
       ],
@@ -661,7 +1309,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_04_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_05_b",
       "path": [
         "visible"
       ],
@@ -679,7 +1345,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_06_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_07_b",
       "path": [
         "visible"
       ],
@@ -697,7 +1381,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_08_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_09_b",
       "path": [
         "visible"
       ],
@@ -715,7 +1417,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_10_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_11_b",
       "path": [
         "visible"
       ],
@@ -733,7 +1453,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_12_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_13_b",
       "path": [
         "visible"
       ],
@@ -751,7 +1489,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_14_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_15_b",
       "path": [
         "visible"
       ],
@@ -769,7 +1525,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_16_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_17_b",
       "path": [
         "visible"
       ],
@@ -787,7 +1561,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_18_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_19_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_19_b",
       "path": [
         "visible"
       ],
@@ -805,7 +1597,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_20_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_21_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_21_b",
       "path": [
         "visible"
       ],
@@ -823,7 +1633,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_22_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_23_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_23_b",
       "path": [
         "visible"
       ],
@@ -841,7 +1669,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_24_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_25_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_25_b",
       "path": [
         "visible"
       ],
@@ -859,7 +1705,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_4_26_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_4_27_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_4_27_b",
       "path": [
         "visible"
       ],
@@ -877,7 +1741,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_01_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_02_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_02_b",
       "path": [
         "visible"
       ],
@@ -895,7 +1777,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_03_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_04_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_04_b",
       "path": [
         "visible"
       ],
@@ -913,7 +1813,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_05_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_06_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_06_b",
       "path": [
         "visible"
       ],
@@ -931,7 +1849,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_07_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_08_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_08_b",
       "path": [
         "visible"
       ],
@@ -949,7 +1885,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_09_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_10_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_10_b",
       "path": [
         "visible"
       ],
@@ -967,7 +1921,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_11_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_12_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_12_b",
       "path": [
         "visible"
       ],
@@ -985,7 +1957,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_13_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_14_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_14_b",
       "path": [
         "visible"
       ],
@@ -1003,7 +1993,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_15_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_16_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_16_b",
       "path": [
         "visible"
       ],
@@ -1021,7 +2029,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_17_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_18_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_18_b",
       "path": [
         "visible"
       ],
@@ -1039,7 +2065,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_19_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_20_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_20_b",
       "path": [
         "visible"
       ],
@@ -1057,7 +2101,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_21_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_23_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_23_b",
       "path": [
         "visible"
       ],
@@ -1075,7 +2137,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_24_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_5_25_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_5_25_b",
       "path": [
         "visible"
       ],
@@ -1093,7 +2173,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_5_26_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_01_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_01_b",
       "path": [
         "visible"
       ],
@@ -1111,7 +2209,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_02_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_03_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_03_b",
       "path": [
         "visible"
       ],
@@ -1129,7 +2245,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_04_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_05_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_05_b",
       "path": [
         "visible"
       ],
@@ -1147,7 +2281,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_06_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_07_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_07_b",
       "path": [
         "visible"
       ],
@@ -1165,7 +2317,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_08_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_09_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_09_b",
       "path": [
         "visible"
       ],
@@ -1183,7 +2353,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_10_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_11_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_11_b",
       "path": [
         "visible"
       ],
@@ -1201,7 +2389,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_12_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_13_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_13_b",
       "path": [
         "visible"
       ],
@@ -1219,7 +2425,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_14_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_15_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_15_b",
       "path": [
         "visible"
       ],
@@ -1237,7 +2461,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_16_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_17_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_17_b",
       "path": [
         "visible"
       ],
@@ -1255,6 +2497,15 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_18_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_19_a",
       "path": [
         "visible"
@@ -1264,7 +2515,25 @@
     {
       "op": "set",
       "file": "chess",
+      "id": "chess_char_6_19_b",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
       "id": "chess_char_6_20_a",
+      "path": [
+        "visible"
+      ],
+      "value": false
+    },
+    {
+      "op": "set",
+      "file": "chess",
+      "id": "chess_char_6_20_b",
       "path": [
         "visible"
       ],
@@ -1588,6 +2857,95 @@
         2,
         3
       ]
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_mech",
+        "desc"
+      ],
+      "value": "【暴躁铁皮】\n被动效果：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_mech",
+        "skills",
+        0,
+        "desc"
+      ],
+      "value": "【暴躁铁皮】\n被动效果：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_mech",
+        "descRaw"
+      ],
+      "value": "【暴躁铁皮】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_mech",
+        "skills",
+        0,
+        "descRaw"
+      ],
+      "value": "【暴躁铁皮】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_pith",
+        "desc"
+      ],
+      "value": "【优等生】\n被动效果：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_pith",
+        "skills",
+        0,
+        "desc"
+      ],
+      "value": "【优等生】\n被动效果：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_pith",
+        "descRaw"
+      ],
+      "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bands",
+      "path": [
+        "band_pith",
+        "skills",
+        0,
+        "descRaw"
+      ],
+      "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_chimera_garden",
+      "path": [
+        "desc"
+      ],
+      "value": "【3名】首次激活和奇兽花园每累计40层时，在普通商店免费选择1只奇美拉。【5名】普通商店刷新时每个卡位有10%概率出现免费奇美拉。"
     }
   ]
 }

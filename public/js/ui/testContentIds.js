@@ -4,19 +4,21 @@ export function testChessOptions(chess, localize = (name) => name) {
     .filter(([id, rec]) => {
       if (!rec || rec.isDiy || rec.isHidden) return false;
       if (!rec.isGolden) return rec.visible;
-      // Plugin elite forms are not shop-visible, but the test console can grant them directly.
-      return id.startsWith('chess_x_') && id.endsWith('_b') && chess[id.replace(/_b$/, '_a')]?.visible === true;
+      // Elite forms are not shop-visible, but the test console can grant them directly.
+      return id.endsWith('_b') && chess[id.replace(/_b$/, '_a')]?.visible === true;
     })
-    .map(([id, rec]) => ({ id, name: localize(rec.name || id), sourceName: rec.name || id }));
+    .map(([id, rec]) => ({ id, name: localize(rec.name || id), sourceName: rec.name || id, isGolden: !!rec.isGolden }));
 }
 
-export const testChessOptionLabel = (option) => `${option.name} (${option.id})`;
+export const testChessOptionLabel = (option, eliteName = '精锐') =>
+  `${option.name}${option.sourceName !== option.name ? ` / ${option.sourceName}` : ''}${option.isGolden ? ` · ${eliteName}` : ''} (${option.id})`;
 
 export function resolveTestChessId(raw, options) {
   const value = String(raw ?? '').trim();
   if (!value || options.some((option) => option.id === value)) return value;
-  const selected = options.find((option) => testChessOptionLabel(option) === value);
+  const selected = options.find((option) => value.endsWith(` (${option.id})`));
   if (selected) return selected.id;
   const matches = options.filter((option) => option.name === value || option.sourceName === value);
-  return matches.length === 1 ? matches[0].id : value;
+  const normal = matches.filter((option) => !option.isGolden);
+  return normal.length === 1 ? normal[0].id : value;
 }

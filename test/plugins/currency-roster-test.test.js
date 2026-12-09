@@ -48,6 +48,27 @@ test('the design roster is the only visible shop roster in its test version', (t
   const consoleOptions = testChessOptions(data.chess);
   assert.equal(visible.length, 60);
   assert.equal(consoleOptions.length, 120);
+  assert.equal(Object.values(data.chess).filter((c) => c.chessId?.startsWith('chess_char_') && c.visible).length, 0);
+  assert.equal(new Set(roster.characters.map((c) => c.id)).size, roster.characters.length);
+  const operators = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/data/operator.json'), 'utf8'),
+  );
+  const templateDescriptions = {
+    1: '<休整期结束时>所属的已激活盟约层数+1。',
+    2: '<获得时>所属的盟约层数+1。',
+    3: '<释放技能时>所属的已激活盟约层数+1。',
+  };
+  for (const character of roster.characters) {
+    const operator = operators.find((entry) => entry.charId === `char_x_currency_roster_test_${character.id}`);
+    assert.equal(operator?.name, character.name);
+    assert.equal(operator?.trait.desc, templateDescriptions[character.template]);
+  }
+  assert.equal(data.bonds.bond_x_currency_protocol_chimera_garden.thresholds[1], 5);
+  assert.match(data.bonds.bond_x_currency_protocol_chimera_garden.desc, /【5名】/);
+  for (const id of ['band_mech', 'band_pith']) {
+    assert.match(data.bands[id].desc, /测试干员/);
+    assert.match(data.bands[id].skills[0].desc, /测试干员/);
+  }
   for (const c of visible)
     assert.equal(
       resolveTestChessId(
@@ -90,6 +111,7 @@ test('test console grants a plugin character and fires its gain template', (t) =
     test: true,
     fake: true,
   }).start();
+  t.after(() => h.m.dispose());
   h.toPrep(1, { band: h.m.gd.bandIds()[0] });
   const ps = h.ps('p_0');
   const welt = Object.values(set.data.chess).find((c) => c.name === '瓦尔特' && !c.isGolden);
@@ -99,6 +121,33 @@ test('test console grants a plugin character and fires its gain template', (t) =
   assert.ok(ps.allChess().some((piece) => piece.id === welt.chessId));
   for (const id of welt.bonds) assert.equal(ps.layers[id], before[id] + 1);
   assert.deepEqual(h.logs.error, []);
+});
+
+test('a template-one roster trait gains an active bond layer at the real prep deadline', (t) => {
+  const set = composed(t);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const character = roster.characters.find((c) => c.template === 1);
+  const piece = Object.values(set.data.chess).find((c) => c.name === character.name && !c.isGolden);
+  const bond = piece.bonds[0];
+  const ps = h.ps('p_0');
+  assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id: piece.chessId } }), { ok: true });
+  assert.deepEqual(
+    h.m.handle('p_0', { t: 'g.test', cmd: 'bond', args: { id: bond, layers: ps.layers[bond] ?? 0, count: 5 } }),
+    { ok: true },
+  );
+  assert.equal(ps.bonds[bond].active, true);
+  const before = ps.layers[bond] ?? 0;
+  h.m.prepDeadline();
+  assert.equal(ps.layers[bond], before + 1);
 });
 
 test('test console distinguishes same-name roster and individual plugin forms', (t) => {

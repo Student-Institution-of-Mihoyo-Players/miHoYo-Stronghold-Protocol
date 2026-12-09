@@ -9,9 +9,14 @@ const plugin = path.join(root, 'plugins/currency-roster-test');
 const source = JSON.parse(readFileSync(path.join(plugin, 'roster.json'), 'utf8'));
 const existingManifest = JSON.parse(readFileSync(path.join(root, 'plugins/currency-protocol/plugin.json'), 'utf8'));
 const existingBonds = new Map();
+const existingBondDescriptions = new Map();
 for (const file of existingManifest.data) {
   const doc = JSON.parse(readFileSync(path.join(root, 'plugins/currency-protocol', file), 'utf8'));
-  for (const entry of doc.entries ?? []) if (entry.file === 'bonds') existingBonds.set(entry.value.name, entry.id);
+  for (const entry of doc.entries ?? [])
+    if (entry.file === 'bonds') {
+      existingBonds.set(entry.value.name, entry.id);
+      existingBondDescriptions.set(entry.value.name, entry.value.desc);
+    }
 }
 
 const newSlugs = {
@@ -33,6 +38,8 @@ const bondIds = new Map(
 assert.equal(source.characters.length, 60);
 assert.equal(source.bonds.length, 23);
 assert.equal(new Set(source.characters.map((c) => c.name)).size, 60);
+assert.equal(new Set(source.characters.map((c) => c.id)).size, 60);
+for (const c of source.characters) assert.match(c.id, /^\d{3}$/, `${c.name} needs a stable roster ID`);
 assert.equal(new Set(bondIds.values()).size, 23);
 assert.deepEqual(
   [1, 2, 3, 4, 5].map((cost) => source.characters.filter((c) => c.cost === cost).length),
@@ -80,8 +87,8 @@ const text = {
 };
 const write = (name, doc) => writeFileSync(path.join(plugin, 'data', name), `${JSON.stringify(doc, null, 2)}\n`);
 
-const operators = source.characters.map((c, index) => {
-  const id = String(index + 1).padStart(3, '0');
+const operators = source.characters.map((c) => {
+  const id = c.id;
   const [profession, subProfessionId, position] = jobs[c.profession.split('+')[0]] ?? [];
   assert.ok(profession, c.name);
   const bonds = c.bonds.map((name) => bondIds.get(name));
@@ -156,7 +163,7 @@ const operators = source.characters.map((c, index) => {
       },
     ],
     trait: {
-      desc: ['桂乃芬', '三月七·存护'].includes(c.name) ? '<备战期结束时>使自身已激活的羁绊层数+1。' : text[c.template],
+      desc: c.traitDesc ?? text[c.template],
       dsl: traitDsl,
     },
     kit: {
@@ -183,9 +190,9 @@ write('bonds.json', { records: 1, entries: bondEntries });
 
 const chess = JSON.parse(readFileSync(path.join(root, 'data/versions/act3autochess-v3_1/chess.json'), 'utf8'));
 const hide = Object.entries(chess)
-  .filter(([id, c]) => id.startsWith('chess_char_') && c.visible && !c.isGolden)
+  .filter(([id, c]) => id.startsWith('chess_char_') && c.visible)
   .map(([id]) => ({ op: 'set', file: 'chess', id, path: ['visible'], value: false }));
-assert.equal(hide.length, 141);
+assert.equal(hide.length, 282);
 // A few official strategy and choice rewards name an exact old chess ID instead of drawing from the shop.
 // Replace those fixed grants with test pieces of the same cost so this room does not award old roster members.
 const replacements = new Map();
@@ -197,7 +204,9 @@ for (const file of ['bands', 'choices', 'effects']) {
     if (typeof value === 'string' && /^chess_char_.*_a$/.test(value) && chess[value]) {
       if (!replacements.has(value)) {
         const tier = chess[value].tier;
-        const candidates = operators.filter((op) => op.chess.tier === tier);
+        const candidates = operators
+          .filter((op) => op.chess.tier === tier)
+          .sort((a, b) => a.charId.localeCompare(b.charId));
         const index = nextByTier.get(tier) ?? 0;
         assert.ok(index < candidates.length, value);
         replacements.set(value, candidates[index].charId.replace(/^char_x_/, 'chess_x_') + '_a');
@@ -220,7 +229,31 @@ const thresholds = source.bonds
     path: ['thresholds'],
     value: thresholds,
   }));
-write('hide-original.json', { patch: 1, ops: [...hide, ...fixedGrants, ...thresholds] });
+// These strategies still grant a piece, but their original descriptions promised abilities of the replaced characters.
+const descriptionPatches = [];
+for (const [id, title] of [
+  ['band_mech', '暴躁铁皮'],
+  ['band_pith', '优等生'],
+]) {
+  for (const field of ['desc', 'descRaw']) {
+    const value =
+      field === 'descRaw'
+        ? `【${title}】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。`
+        : `【${title}】\n被动效果：第1回合获得1名同费用测试干员。`;
+    descriptionPatches.push({ op: 'set', file: 'bands', path: [id, field], value });
+    descriptionPatches.push({ op: 'set', file: 'bands', path: [id, 'skills', 0, field], value });
+  }
+}
+const gardenDescription = existingBondDescriptions.get('奇兽花园');
+assert.match(gardenDescription, /【6名】/);
+descriptionPatches.push({
+  op: 'set',
+  file: 'bonds',
+  id: bondIds.get('奇兽花园'),
+  path: ['desc'],
+  value: gardenDescription.replace('【6名】', '【5名】'),
+});
+write('hide-original.json', { patch: 1, ops: [...hide, ...fixedGrants, ...thresholds, ...descriptionPatches] });
 console.log(
   `Built ${operators.length} operators, ${bondEntries.length} test bonds, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length} threshold updates.`,
 );
