@@ -12,13 +12,14 @@ import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js'
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { makeBattle } from '../helpers/battleHarness.js';
-import { resolveTestChessId, testChessOptions } from '../../public/js/ui/testContentIds.js';
+import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
 
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
 
-function composed(t) {
+function composed(t, extraIds = []) {
   const f = fixture(t);
-  for (const id of ['currency-protocol', 'currency-roster-test']) {
+  const ids = ['currency-protocol', 'currency-roster-test', ...extraIds];
+  for (const id of ids) {
     const dir = path.join(ROOT, 'plugins', id);
     const { assets: _assets, ...manifest } = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
     manifest.permissions = manifest.permissions.filter((permission) => permission !== 'assets.add');
@@ -27,7 +28,7 @@ function composed(t) {
   }
   const set = buildContentSet({
     registry: f.registry,
-    ids: ['currency-protocol', 'currency-roster-test'],
+    ids,
     version: 'act3autochess@V3_1',
   });
   assert.deepEqual(set.problems, []);
@@ -40,8 +41,15 @@ test('the design roster is the only visible shop roster in its test version', (t
   const visible = gd.visibleChess.map((id) => gd.chess(id));
   const consoleOptions = testChessOptions(data.chess);
   assert.equal(visible.length, 60);
-  assert.equal(consoleOptions.length, 60);
-  for (const c of visible) assert.equal(resolveTestChessId(c.name, consoleOptions), c.chessId);
+  assert.equal(consoleOptions.length, 120);
+  for (const c of visible)
+    assert.equal(
+      resolveTestChessId(
+        testChessOptionLabel(consoleOptions.find((option) => option.id === c.chessId)),
+        consoleOptions,
+      ),
+      c.chessId,
+    );
   assert.ok(visible.every((c) => c.charId.startsWith('char_x_currency_roster_test_')));
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((cost) => visible.filter((c) => c.tier === cost).length),
@@ -85,6 +93,51 @@ test('test console grants a plugin character and fires its gain template', (t) =
   assert.ok(ps.allChess().some((piece) => piece.id === welt.chessId));
   for (const id of welt.bonds) assert.equal(ps.layers[id], before[id] + 1);
   assert.deepEqual(h.logs.error, []);
+});
+
+test('test console distinguishes same-name roster and individual plugin forms', (t) => {
+  const set = composed(t, ['hsr-evernight-test']);
+  const options = testChessOptions(set.data.chess);
+  const evernight = options.filter((option) => option.name === '长夜月');
+  assert.equal(evernight.length, 4);
+  for (const option of evernight) assert.equal(resolveTestChessId(testChessOptionLabel(option), options), option.id);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  for (const id of ['chess_x_hsr_evernight_test_evernight_a', 'chess_x_hsr_evernight_test_evernight_b']) {
+    assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id } }), { ok: true });
+    assert.ok(ps.allChess().some((piece) => piece.id === id));
+  }
+});
+
+test('another individual plugin remains selectable beside the roster', (t) => {
+  const set = composed(t, ['hsr-hysilens']);
+  const options = testChessOptions(set.data.chess);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  for (const suffix of ['a', 'b']) {
+    const id = `chess_x_hsr_hysilens_one_${suffix}`;
+    const option = options.find((choice) => choice.id === id);
+    assert.ok(option);
+    assert.equal(resolveTestChessId(testChessOptionLabel(option), options), id);
+    assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id } }), { ok: true });
+  }
 });
 
 test('skill template grants only active bonds when the placeholder skill starts', async (t) => {

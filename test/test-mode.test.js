@@ -387,7 +387,7 @@ import { TEST_JOURNAL_CAP } from '../server/match/testTrace.js';
 import { FakeBattle } from './match/fakeBattle.js';
 import { TEST_COMMANDS, TEST_RATE_COUNT, guardTestMessage } from '../shared/testMode.js';
 import { readFileSync } from 'node:fs';
-import { resolveTestChessId, testChessOptions } from '../public/js/ui/testContentIds.js';
+import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../public/js/ui/testContentIds.js';
 import {
   matchClock,
   newestFirst,
@@ -413,12 +413,19 @@ test('test dock resolves visible plugin character names to their chess IDs', () 
       chess_x_roster_a: { name: '卡芙卡', visible: true, isGolden: false },
       chess_x_roster_b: { name: '卡芙卡', visible: false, isGolden: true },
       chess_char_hidden_a: { name: '原版角色', visible: false, isGolden: false },
+      chess_x_hidden_a: { name: '隐藏角色', visible: false, isGolden: false },
+      chess_x_hidden_b: { name: '隐藏角色', visible: false, isGolden: true },
     },
     (name) => (name === '卡芙卡' ? 'Kafka' : name),
   );
-  assert.deepEqual(options, [{ id: 'chess_x_roster_a', name: 'Kafka', sourceName: '卡芙卡' }]);
-  assert.equal(resolveTestChessId('卡芙卡', options), 'chess_x_roster_a');
-  assert.equal(resolveTestChessId('Kafka', options), 'chess_x_roster_a');
+  assert.deepEqual(options, [
+    { id: 'chess_x_roster_a', name: 'Kafka', sourceName: '卡芙卡' },
+    { id: 'chess_x_roster_b', name: 'Kafka', sourceName: '卡芙卡' },
+  ]);
+  assert.equal(resolveTestChessId(testChessOptionLabel(options[1]), options), 'chess_x_roster_b');
+  assert.equal(resolveTestChessId('chess_x_roster_a', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId('卡芙卡', options), '卡芙卡');
+  assert.equal(resolveTestChessId('Kafka', options), 'Kafka');
   assert.equal(resolveTestChessId(' chess_x_roster_a ', options), 'chess_x_roster_a');
   assert.equal(resolveTestChessId('原版角色', options), '原版角色');
   assert.equal(

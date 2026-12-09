@@ -19,7 +19,7 @@ import { actionForKey } from './gameLogic/shortcuts.js';
 import { settingsStore } from './settings.js';
 import { formatAuditLine, newestFirst, testRefusalText } from './testAudit.js';
 import { clampDock, dockHome, dockMetricsFromStyle, DOCK_REM, readDockPos, writeDockPos } from './testDock.js';
-import { resolveTestChessId, testChessOptions } from './testContentIds.js';
+import { resolveTestChessId, testChessOptionLabel, testChessOptions } from './testContentIds.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const DOCK_KEY = 'sp.testConsoleOpen';
@@ -212,7 +212,7 @@ export function TestConsole() {
   const choices = tokenIds
     ? tokenIds.map((key) => [key, (data.get('tokens') || {})[key] || {}])
     : cmd === 'chess'
-      ? chessOptions.map(({ id, name }) => [id, { name }])
+      ? chessOptions.map((option) => [option.id, { name: testChessOptionLabel(option) }])
       : Object.entries(table ? data.get(table) || {} : {});
   const names = new Map((pub.players || []).map((p) => [p.playerId, p.name]));
   const log = newestFirst(pub.testLog);
