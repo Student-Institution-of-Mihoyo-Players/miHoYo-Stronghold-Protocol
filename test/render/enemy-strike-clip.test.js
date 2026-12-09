@@ -194,22 +194,11 @@ test("the look-ahead passes a cast of the attack's own tick to windUp, null for 
 });
 
 test('explicit strike cast tuple winds up and continues Skill_1_Loop cleanly across atk without restarting', async () => {
-  const entry = {
-    anims: {
-      idle: 'Idle',
-      deploy: 'Start',
-      attack: { begin: null, loop: 'Attack', end: null },
-      skill: { begin: null, loop: 'Skill_1_Loop', end: null, index: 0, idle: null },
-      die: 'Die',
-      move: null,
-      stun: null,
-      skills: {
-        0: { begin: null, loop: 'Skill_1_Loop', end: null, index: 0, idle: null },
-      },
-    },
-    animations: { Start: 0.6, Idle: 1.6, Attack: 0.48, Skill_1_Loop: 0.55, Die: 0.45 },
-    hits: { Attack: [0.2], Skill_1_Loop: [0.22] },
-  };
+  const tokenId = 'token_x_hsr_aglaea_garmentmaker';
+  const dir = path.join(ROOT, 'plugins/hsr-aglaea');
+  const manifest = JSON.parse(readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
+  const lock = JSON.parse(readFileSync(path.join(dir, 'plugin.lock.json'), 'utf8'));
+  const entry = lock.spine[manifest.assets.tokens[tokenId].spine.skel];
   const assets = {
     picture: () => null,
     image: async () => null,
@@ -225,7 +214,7 @@ test('explicit strike cast tuple winds up and continues Skill_1_Loop cleanly acr
       id: 7,
       side: 'ally',
       kind: 'token',
-      defId: 'token_x_hsr_aglaea_garmentmaker',
+      defId: tokenId,
       x: 6,
       y: 10,
       maxHp: 819,

@@ -1238,7 +1238,7 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
         type: 'token',
         token: t,
         unitId: u.id,
-        ownerId: u.ownerId ?? tokenOwnerId(own?.piece, pieces),
+        ownerId: tokenOwnerId(own?.piece, pieces) ?? u.ownerId,
         skin: u.skin || null,
       };
     const en = data.lookup('enemies', u.defId);

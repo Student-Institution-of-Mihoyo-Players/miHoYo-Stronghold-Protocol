@@ -16,11 +16,18 @@ import { resetExtensions } from '../../server/sim/content/extensions.js';
 import { loadScripts } from '../../shared/plugins/scriptLoad.js';
 import { installOfficialBounds } from '../../shared/plugins/officialBounds.js';
 import { loadContentSet } from '../../public/js/content.js';
+import { data as clientData } from '../../public/js/data.js';
 import { WorkerSimHost } from '../../public/js/battle/simHost.js';
+import { indexPieces } from '../../public/js/ui/gameLogic.js';
+import { resolveDetail } from '../../public/js/ui/detailPanel.js';
 import { enemyRec, makeBattle } from '../helpers/battleHarness.js';
 import { WORKER_LOAD_MS } from '../helpers/simHostFixture.js';
+import { makeMatch, give, giveItem } from '../match/harness.js';
+import { boardTargets, canPlace, placementContext } from '../../public/js/ui/gameLogic/placement.js';
 
 const chess = 'chess_x_hsr_aglaea_one_';
+const tokenId = 'token_x_hsr_aglaea_garmentmaker';
+const garmentmaker = (ownerUid, row, col, uid) => ({ kind: 'token', tokenId, ownerUid, row, col, uid });
 const dummy = 'enemy_thread_dummy';
 const garden = 'bond_x_currency_protocol_chimera_garden';
 const combo = 'bond_x_currency_protocol_combo';
@@ -91,8 +98,8 @@ function makeFetch(built) {
 }
 
 function arena(baseData, second = false, bonds = {}) {
-  const units = [{ uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }];
-  if (second) units.push({ uid: 'elite', chessId: chess + 'b', row: 11, col: 5 });
+  const units = [{ uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }, garmentmaker('normal', 10, 6)];
+  if (second) units.push(garmentmaker('elite', 11, 6), { uid: 'elite', chessId: chess + 'b', row: 11, col: 5 });
   const data = new DataSource(
     {
       enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 20, speed: 0, atk: 0 }) },
@@ -121,6 +128,26 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   const loaded = await loadContentSet(sandboxSet.cs, { fetch: makeFetch(sandboxSet), retryDelays: [] });
   assert.equal(loaded.canSim, true);
   assert.equal(loaded.scripts.length, 1);
+  clientData.setContent({ id: sandboxSet.cs, values: loaded.values, langs: [] });
+  t.after(() => clientData.setContent(null));
+  const bench = { uid: 2, kind: 'token', id: tokenId, ownerUid: 1 };
+  const aglaea = { uid: 1, kind: 'chess', id: chess + 'b', row: 9, col: 5 };
+  for (const priv of [{ board: [aglaea], hand: [bench] }, { board: [aglaea, { ...bench, row: 10, col: 6 }] }]) {
+    const detail = resolveDetail({ kind: 'piece', uid: bench.uid }, indexPieces(priv));
+    assert.equal(detail?.type, 'token');
+    assert.equal(detail.token.tokenId, tokenId);
+    assert.equal(detail.ownerId, aglaea.id);
+  }
+  const detail = resolveDetail(
+    {
+      kind: 'unit',
+      unit: { id: 3, uid: 2, ownerId: 'p1', kind: 'token', side: 'ally', defId: tokenId },
+    },
+    indexPieces({ board: [aglaea], hand: [bench] }),
+  );
+  assert.equal(detail?.token.tokenId, tokenId);
+  assert.equal(detail.ownerId, aglaea.id);
+  assert.equal(enOverlay.files.tokens[tokenId].name, 'Garmentmaker');
 
   const host = new WorkerSimHost({
     loadTimeoutMs: WORKER_LOAD_MS,
@@ -153,7 +180,7 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
       {
         playerId: 'p1',
         seat: 0,
-        units: [{ kind: 'chess', uid: 1, chessId: chess + 'a', row: 9, col: 5 }],
+        units: [garmentmaker(1, 10, 4, 2), { kind: 'chess', uid: 1, chessId: chess + 'a', row: 9, col: 5 }],
         bonds: { [garden]: bond(100) },
       },
     ],
@@ -162,10 +189,16 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   };
   await host.start(spec);
   const { snap } = await host.step(30);
+  const sprites = host.battle.fieldMeta().units.filter((u) => u.defId === tokenId);
+  assert.deepEqual(
+    sprites.map(({ uid, x, y }) => [uid, x, y]),
+    [[2, 4, 10]],
+  );
   assert.equal(snap.traitStacks?.length, 1);
   assert.deepEqual(snap.traitStacks[0].slice(1), ['garmentmaker-speed', 0, 4]);
   const owner = snap.units.find((row) => row[0] === snap.traitStacks[0][0]);
   assert.equal(owner[5], 10, 'one second at 2 SP/s from 8 initial SP');
+  assert.ok(snap.units.some((row) => row[0] === sprites[0].id && row[3] > 0));
 });
 
 test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t) => {
@@ -219,6 +252,8 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t
   assert.equal(other.unit(chess + 'a').s.spRecovery, 1, 'inactive layers and another player’s gains are excluded');
   assert.ok(g?.alive && g.kind === 'token');
   assert.deepEqual([g.tileR, g.tileC, g.base.blockCnt, g.base.maxHp, g.base.def], [10, 6, 0, 819, 177]);
+  assert.equal(elite.mem.aglaea.sprite.ownerUnit, elite);
+  assert.equal(elite.mem.aglaea.sprite.base.maxHp, 1012.5);
   assert.equal(normal.def.raw.trait.stacks['garmentmaker-speed'], '衣匠攻速：{count}/{max} 层');
   assert.equal(elite.base.atk, 565);
 
@@ -265,8 +300,78 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t
   const re = normal.mem.aglaea.sprite;
   assert.ok(re?.alive);
   h.b.retreat(re, { permanent: true });
-  h.spawn(dummy, { pos: [11, 5] });
+  h.spawn(dummy, { pos: [9, 6] });
   h.runUntil(() => normal.skill.active, 16);
   assert.ok(normal.mem.aglaea.sprite?.alive, 'resummons when enemy threatens adjacent summon cross');
   assert.deepEqual(h.b.errors, []);
+});
+
+test('prep grants exactly one Garmentmaker with all eight tiles occupied and honors the selected diagonal', async (t) => {
+  const built = copyMediaFree(t);
+  await loadScripts(built.scripts, {
+    hashInput: built.index,
+    sdkUrl: pathToFileURL(path.join(ROOT, 'shared/plugins/sdk.js')).href,
+  });
+  const h = makeMatch({ mode: 'solo', seed: 11, data: built.data, rules: built.rules }).start().toPrep(1);
+  t.after(() => h.m.dispose());
+  const ps = h.ps('p_0');
+  ps.board.clear();
+  ps.hand.fill(null);
+  ps.temp.fill(null);
+  ps.recompute();
+  const board = (row, col) => ({ area: 'board', row, col });
+  const move = (uid, to, dir) => h.m.handle('p_0', { t: 'g.move', uid, to, ...(dir ? { dir } : {}) });
+  const owner = give(h.m, ps, chess + 'b');
+  assert.deepEqual(move(owner.uid, board(10, 5)), { ok: true });
+  const handTokens = () => [...ps.hand, ...ps.temp].filter((p) => p?.id === tokenId);
+  const [piece] = handTokens();
+  assert.equal(piece.ownerUid, owner.uid);
+  assert.equal(ps.board.size, 1, 'even open ground does not auto-place the piece');
+
+  // Mark all surrounding tiles unavailable, including the diagonals.
+  const neighbors = [...ps.summonRange(piece)];
+  assert.equal(neighbors.length, 8);
+  ps.commandMarks = neighbors.map((key) => {
+    const [row, col] = key.split(',').map(Number);
+    return { id: h.m.nextUid(), row, col, enemyId: 'enemy_9038_achest', round: h.m.round };
+  });
+  const context = () =>
+    placementContext({
+      priv: ps.privateView(),
+      stage: h.m.stage,
+      editable: true,
+      getChess: (id) => ps.gd.chess(id),
+      getToken: (id) => ps.gd.token(id),
+    });
+  ps.grantTokensFor(owner);
+  assert.deepEqual(handTokens(), [piece]);
+  assert.deepEqual(boardTargets(context(), piece.uid).legal, []);
+  assert.equal(move(piece.uid, board(11, 4)).error, 'BAD_TILE');
+  const noSprite = makeBattle({ data: new DataSource(built.data), players: [ps.battleInput()] });
+  noSprite.step();
+  assert.ok(noSprite.unit(chess + 'b').skill.activate('test', { free: true }));
+  assert.ok(!noSprite.allies().some((u) => u.defId === tokenId));
+
+  ps.commandMarks = ps.commandMarks.filter(({ row, col }) => row !== 11 || col !== 4);
+  assert.deepEqual(boardTargets(context(), piece.uid).legal, [[11, 4]]);
+  assert.equal(canPlace(context(), piece.uid, board(10, 3)).code, 'BAD_TILE');
+  assert.equal(move(piece.uid, board(10, 3)).error, 'BAD_TILE');
+  assert.deepEqual(move(piece.uid, board(11, 4), 'UP'), { ok: true });
+  const fight = makeBattle({ data: new DataSource(built.data), players: [ps.battleInput()] });
+  fight.step();
+  const [sprite] = fight.allies().filter((u) => u.defId === tokenId);
+  assert.deepEqual([sprite.tileR, sprite.tileC, sprite.dir, sprite.ownerUnit.uid], [11, 4, 'UP', owner.uid]);
+  assert.deepEqual(fight.b.errors, []);
+  assert.deepEqual(move(owner.uid, board(10, 3)), { ok: true });
+  assert.equal(handTokens().length, 1, 'moving the owner returns its sprite to the hand');
+  assert.deepEqual(move(owner.uid, { area: 'hand', idx: ps.hand.findIndex((p) => !p) }), { ok: true });
+  assert.deepEqual(handTokens(), [], 'withdrawing the owner removes its sprite from the bench');
+  assert.deepEqual(move(owner.uid, board(10, 3)), { ok: true });
+  ps.removeTokensOf(owner.uid);
+  const equipment = Object.values(built.data.items).filter((item) => item.itemType === 'EQUIP' && !item.isGolden);
+  for (const [idx, p] of ps.hand.entries()) if (!p) giveItem(h.m, ps, equipment[idx].id, 'hand', idx);
+  assert.ok(ps.hand.every(Boolean));
+  ps.grantTokensFor(owner);
+  assert.equal(ps.temp.find((p) => p?.id === tokenId)?.ownerUid, owner.uid, 'a full bench queues Garmentmaker');
+  h.invariants();
 });

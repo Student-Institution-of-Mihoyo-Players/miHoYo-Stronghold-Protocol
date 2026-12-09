@@ -63,6 +63,8 @@ const REQUIRED = [
   'plugins/hsr-aglaea/plugin.json',
   'plugins/hsr-aglaea/plugin.lock.json',
   'plugins/hsr-aglaea/data/operator.json',
+  'plugins/hsr-aglaea/data/token.json',
+  'plugins/hsr-aglaea/data/trait.json',
   'plugins/hsr-aglaea/i18n/en.json',
   'plugins/hsr-aglaea/sim/index.js',
   'plugins/hsr-aglaea/test/aglaea.test.js',
