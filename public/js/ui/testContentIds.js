@@ -10,7 +10,7 @@ export function testChessOptions(chess, localize = (name) => name) {
     .map(([id, rec]) => ({ id, name: localize(rec.name || id), sourceName: rec.name || id, isGolden: !!rec.isGolden }));
 }
 
-export const testChessOptionLabel = (option, eliteName = '精锐') =>
+export const testChessOptionLabel = (option, eliteName = 'Elite') =>
   `${option.name}${option.sourceName !== option.name ? ` / ${option.sourceName}` : ''}${option.isGolden ? ` · ${eliteName}` : ''} (${option.id})`;
 
 export function resolveTestChessId(raw, options) {

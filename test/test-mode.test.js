@@ -426,7 +426,7 @@ test('test dock resolves visible plugin character names to their chess IDs', () 
     { id: 'chess_char_vanilla_a', name: '原版可见', sourceName: '原版可见', isGolden: false },
     { id: 'chess_char_vanilla_b', name: '原版可见', sourceName: '原版可见', isGolden: true },
   ]);
-  assert.match(testChessOptionLabel(options[1]), /卡芙卡 · 精锐/);
+  assert.match(testChessOptionLabel(options[1], '精锐'), /卡芙卡 · 精锐/);
   assert.equal(resolveTestChessId(testChessOptionLabel(options[1]), options), 'chess_x_roster_b');
   assert.equal(resolveTestChessId(testChessOptionLabel(options[3], 'Elite'), options), 'chess_char_vanilla_b');
   assert.equal(resolveTestChessId('chess_x_roster_a', options), 'chess_x_roster_a');
