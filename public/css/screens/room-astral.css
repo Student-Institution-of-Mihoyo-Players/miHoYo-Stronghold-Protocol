@@ -1,0 +1,470 @@
+/* ==========================================================================================
+   screens/room-astral.css — the waiting room (同盟等待室, js/screens/room.js) in the built-in look
+   (Astral: Currency Wars; docs/UI-STYLE.md §4). Drawn from Currency Wars' lobby and mode/rank screens
+   (reference/currency-wars/, gitignored: curr_4, curr_14, curr_15):
+   - the field: the violet cosmic sky (--astral-sky) in every season (规程's red ground and accent override step aside);
+   - top bar: dark glass exit square, bare white icon tools, blue Bond-Link-style Loadout plate (no Arknights side bars),
+     near-black glass key slab with light paper copy button;
+   - seats: near-black glass cards with top accent clip/strip, starlight accent glow and wash when ready/host, dark glass
+     player plates, dark glass solo briefing;
+   - footer: dark glass difficulty/version pill, white faceted-diamond Start/Ready slab (.rs-go.proto-start), accent-lit
+     when ready.
+   All layout boxes stay identical to room.css. Steps aside for official-art themes (html[data-sp-official]).
+   Loaded after menus-astral.css / stats-astral.css and before devices.css / ui-theme.css.
+   ========================================================================================== */
+
+/* ---- the field & season reset --------------------------------------------------------------------------------------- */
+html:not([data-sp-official]) .rs.rs[data-season] {
+  --accent-400: inherit;
+  --accent-500: inherit;
+  --accent-600: inherit;
+  --accent-glow: inherit;
+  --accent-a10: inherit;
+  --accent-a20: inherit;
+  --accent-a35: inherit;
+  background: var(--accent-800);
+  background: var(--astral-sky);
+}
+html:not([data-sp-official]) .rs,
+html:not([data-sp-official]) .rs__bg {
+  background: var(--accent-800);
+  background: var(--astral-sky);
+}
+
+/* ---- top bar -------------------------------------------------------------------------------------------------------- */
+html:not([data-sp-official]) .rs .rs-top {
+  background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.5), rgb(var(--bg-0-rgb) / 0));
+  border-bottom: 1px solid var(--rim);
+}
+html:not([data-sp-official]) .rs-exit {
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.65);
+  border: 1px solid var(--rim-hi);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0.03rem 0.1rem rgba(0, 0, 0, 0.45);
+}
+html:not([data-sp-official]) .rs-exit:hover:not(:disabled),
+html:not([data-sp-official]) .rs-exit:focus-visible {
+  border-color: var(--accent-400);
+  background: rgb(var(--bg-2-rgb) / 0.85);
+  filter: none;
+}
+html:not([data-sp-official]) .rs-clock__sep {
+  background: var(--rim-hi);
+}
+html:not([data-sp-official]) .rs-clock .room-mode {
+  border-color: rgb(var(--orange-rgb) / 0.6);
+  color: var(--orange-hi);
+  background: rgb(var(--orange-rgb) / 0.12);
+}
+html:not([data-sp-official]) .rs-clock__ping {
+  color: var(--text-md);
+}
+/* tools: bare white links (like loadout-astral.css / Currency Wars top-bar utilities) */
+html:not([data-sp-official]) .rs-tools > .btn:not(:disabled):not(.btn--primary) {
+  --btn-bg: transparent;
+  --btn-bg-hover: rgb(var(--paper-rgb) / 0.12);
+  --btn-fg: var(--text-hi);
+  --btn-bd: var(--rim);
+  --btn-bd-hover: var(--rim-hi);
+  --btn-sheen: none;
+}
+/* Loadout entry: Currency Wars blue glass plate (no Arknights side brackets) */
+html:not([data-sp-official]) .rs .rs-loadout {
+  color: var(--text-hi);
+  background: var(--accent-800);
+  border: 1px solid rgb(var(--accent-400-rgb) / 0.55);
+  border-radius: 0;
+  box-shadow: 0 0.04rem 0.14rem rgba(0, 0, 0, 0.4);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  html:not([data-sp-official]) .rs .rs-loadout {
+    background: var(--accent-800);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent-700) 45%, var(--accent-800)),
+      var(--accent-800)
+    );
+  }
+}
+html:not([data-sp-official]) .rs .rs-loadout:not(:disabled):hover {
+  border-color: var(--accent-300);
+  filter: brightness(1.08);
+}
+html:not([data-sp-official]) .rs .rs-loadout .lo-entry__icon,
+html:not([data-sp-official]) .rs .rs-loadout > .btn__icon {
+  color: var(--text-hi);
+  background: transparent;
+}
+html:not([data-sp-official]) .rs .rs-loadout .btn__label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-hi);
+}
+
+/* room key slab */
+html:not([data-sp-official]) .rs-key {
+  background: rgb(var(--bg-0-rgb) / 0.82);
+  border: 1px solid var(--rim-hi);
+  border-radius: 0;
+}
+html:not([data-sp-official]) .rs-key.rs-key--solo {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rs-key__k {
+  color: var(--text-md);
+  border-right-color: var(--rim);
+}
+html:not([data-sp-official]) .rs-key__copy {
+  color: var(--text-on-paper);
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .rs-key__link {
+  color: var(--text-hi);
+  background: rgb(var(--bg-2-rgb) / 0.72);
+  border-color: var(--rim);
+  border-radius: var(--radius-sm);
+}
+html:not([data-sp-official]) .rs-key__link:hover,
+html:not([data-sp-official]) .rs-key__link:focus-visible {
+  border-color: var(--accent-400);
+}
+
+/* ---- seat cards ----------------------------------------------------------------------------------------------------- */
+html:not([data-sp-official]) .rseat__clip {
+  background: var(--bg-3);
+  border-color: var(--bg-0);
+}
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__clip {
+  background: var(--accent-400);
+}
+html:not([data-sp-official]) .rseat__strip {
+  background: rgb(var(--bg-1-rgb) / 0.92);
+  border: 1px solid var(--rim);
+  border-bottom: 0;
+}
+html:not([data-sp-official]) .rseat__strip span {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__strip {
+  background: var(--accent-400);
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .rseat.is-lit .rseat__strip i {
+  background: repeating-linear-gradient(90deg, rgb(var(--accent-900-rgb) / 0.6) 0 3px, transparent 3px 5px);
+}
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__strip span {
+  color: var(--text-on-accent);
+  font-weight: 700;
+}
+html:not([data-sp-official]) .rseat__art {
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.92), rgb(var(--bg-0-rgb) / 0.94));
+  border: 1px solid var(--rim-hi);
+  border-top: 0;
+}
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__art {
+  border-color: var(--accent-400);
+  box-shadow: 0 0 0.24rem rgb(var(--accent-400-rgb) / 0.35);
+}
+html:not([data-sp-official]) .rs .rseat.is-lit .rseat__art::after {
+  background: linear-gradient(180deg, transparent, rgb(var(--accent-600-rgb) / 0.68));
+}
+html:not([data-sp-official]) .rseat--empty .rseat__art {
+  background:
+    linear-gradient(135deg, transparent 47%, rgb(var(--accent-400-rgb) / 0.08) 50%, transparent 53%),
+    rgb(var(--bg-0-rgb) / 0.68);
+  border-style: dashed;
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .rseat__plus {
+  opacity: 0.78;
+}
+html:not([data-sp-official]) .rseat__invite:hover .rseat__plus,
+html:not([data-sp-official]) .rseat__invite:focus-visible .rseat__plus {
+  opacity: 1;
+}
+html:not([data-sp-official]) .rseat__host {
+  color: var(--text-on-accent);
+  background: var(--accent-400);
+  border-radius: 0;
+}
+html:not([data-sp-official]) .rseat__bot {
+  color: var(--text-on-paper);
+  background: var(--paper-2);
+  border-radius: 0;
+}
+html:not([data-sp-official]) .rseat__tag {
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .rs .rseat__tag.seat__content.is-ready {
+  border-color: var(--accent-400);
+  color: var(--accent-300);
+}
+html:not([data-sp-official]) .rseat__tag.seat__content.is-failed {
+  border-color: var(--red-premium);
+  color: var(--red-premium);
+}
+html:not([data-sp-official]) .rseat__lost {
+  color: var(--red-premium);
+  background: rgb(var(--bg-0-rgb) / 0.85);
+}
+html:not([data-sp-official]) .rseat__state {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .rseat:not(.is-lit) .rseat__state {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rseat__pick {
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  border-color: var(--rim-hi);
+  border-radius: var(--radius-pill);
+}
+html:not([data-sp-official]) .rseat__kick {
+  color: var(--red-premium);
+  background: rgb(var(--bg-0-rgb) / 0.86);
+  border-color: rgb(var(--red-rgb) / 0.65);
+}
+html:not([data-sp-official]) .rseat__spectate {
+  color: var(--text-hi);
+  background: rgb(var(--bg-0-rgb) / 0.78);
+  border-color: var(--rim-hi);
+}
+
+/* player name plate under each card */
+html:not([data-sp-official]) .rseat__plate {
+  background: rgb(var(--bg-0-rgb) / 0.86);
+  border: 1px solid var(--rim);
+}
+html:not([data-sp-official]) .rseat.is-lit .rseat__plate {
+  border-color: rgb(var(--accent-400-rgb) / 0.6);
+}
+html:not([data-sp-official]) .rseat.is-me .rseat__plate {
+  background: linear-gradient(90deg, rgb(var(--accent-800-rgb) / 0.88), rgb(var(--bg-1-rgb) / 0.92));
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .rseat__plate.rseat__plate--empty,
+html:not([data-sp-official]) .rseat__plate--empty {
+  border-style: dashed;
+  border-color: var(--rim);
+  background: rgb(var(--bg-0-rgb) / 0.4);
+}
+html:not([data-sp-official]) .rseat__plate--empty .seat__state.t-dim {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rseat__doc {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .rseat__me {
+  color: var(--text-on-accent);
+  background: var(--accent-400);
+}
+html:not([data-sp-official]) .rseat__invite small,
+html:not([data-sp-official]) .rseat__wait {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rseat__noinfo {
+  color: var(--text-md);
+}
+
+/* ---- solo briefing & spectator strip -------------------------------------------------------------------------------- */
+html:not([data-sp-official]) .rs-brief {
+  background: rgb(var(--bg-0-rgb) / 0.88);
+  border-color: var(--rim-hi);
+  border-top: 2px solid var(--d-color);
+  box-shadow: var(--shadow-pop);
+}
+html:not([data-sp-official]) .rs-brief .micro {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .rs .rs-brief .t-dim {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rs .specbar,
+html:not([data-sp-official]) .rs .specbar__label .t-dim {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .specbar__who {
+  border-color: var(--rim);
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .specbar__who.is-me {
+  border-color: var(--accent-400);
+}
+html:not([data-sp-official]) .specbar__who.is-offline {
+  color: var(--text-lo);
+}
+
+/* ---- card operator picker modal ------------------------------------------------------------------------------------- */
+html:not([data-sp-official]) .cardpick__stars {
+  border-color: var(--rim);
+  background: rgb(var(--bg-0-rgb) / 0.7);
+}
+html:not([data-sp-official]) .cardpick__stars button {
+  border-right-color: var(--rim);
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .cardpick__stars button:hover {
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .cardpick__stars button.is-on {
+  background: var(--paper);
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .cardpick__op {
+  border-color: var(--rim);
+  background: rgb(var(--bg-0-rgb) / 0.72);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .cardpick__op:hover {
+  border-color: var(--rim-hi);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .cardpick__op.is-on {
+  border-color: var(--accent-400);
+  box-shadow: 0 0 0 1px var(--accent-400);
+  color: var(--text-hi);
+}
+html:not([data-sp-official]) .cardpick__glyph {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .cardpick__star {
+  background: var(--paper-2);
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .cardpick__op.r6 .cardpick__star {
+  background: var(--gold);
+  color: var(--text-on-paper);
+}
+html:not([data-sp-official]) .cardpick__op.r5 .cardpick__star {
+  background: var(--amber);
+  color: var(--text-on-paper);
+}
+
+/* ---- bottom bar: pill, settings popover, Start / Ready slab --------------------------------------------------------- */
+html:not([data-sp-official]) .rs-hint {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rs-ready {
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rs-ready .icon {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .rs-ready .icon.is-on {
+  color: var(--accent-400);
+}
+html:not([data-sp-official]) .rs-pill {
+  background: rgb(var(--bg-0-rgb) / 0.88);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .rs-pill__diff {
+  background: rgb(var(--bg-2-rgb) / 0.8);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  html:not([data-sp-official]) .rs-pill__diff {
+    background: rgb(var(--bg-2-rgb) / 0.8);
+    background: color-mix(in srgb, var(--d-color) 22%, var(--bg-1));
+  }
+}
+html:not([data-sp-official]) .rs-pill__code {
+  color: var(--text-lo);
+}
+html:not([data-sp-official]) .rs-pill__ver {
+  color: var(--info);
+  background: var(--info-a20);
+}
+html:not([data-sp-official]) .rs-pill__ver .icon {
+  color: var(--info);
+}
+html:not([data-sp-official]) .rs-pill__gear {
+  color: var(--text-on-paper);
+  background: var(--paper);
+  border-color: var(--bg-0);
+}
+html:not([data-sp-official]) .rs-pill__gear.is-on {
+  color: var(--text-on-accent);
+  background: var(--accent-400);
+}
+html:not([data-sp-official]) .rs-opts {
+  background: rgb(var(--bg-0-rgb) / 0.94);
+  border-color: var(--rim-hi);
+}
+html:not([data-sp-official]) .rs-opts__ver {
+  color: var(--info);
+}
+html:not([data-sp-official]) .rs-verbanner {
+  background: var(--info-a20);
+  border-color: rgb(var(--info-rgb) / 0.45);
+  color: var(--text-md);
+}
+html:not([data-sp-official]) .rs-verbanner .icon {
+  color: var(--info);
+}
+
+/* GoButton (.rs-go.proto-start): Currency Wars white faceted-diamond slab (like Start "Currency Wars" / Enter) */
+html:not([data-sp-official]) .rs .rs-go.proto-start {
+  isolation: isolate;
+  color: var(--text-on-paper);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: var(--cw-oct);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgb(var(--bg-0-rgb) / 0.08)), var(--paper);
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start .proto-start__mark > * {
+  visibility: hidden;
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start .proto-start__mark {
+  background:
+    var(--cw-diamond) center / 0.18rem 0.18rem no-repeat,
+    var(--cw-facet) center / 0.42rem 0.42rem no-repeat;
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start .proto-start__deco {
+  clip-path: none;
+  background:
+    var(--cw-diamond) right 0.2rem center / 0.18rem 0.18rem no-repeat,
+    var(--cw-facet) right 0.08rem center / 0.42rem 0.42rem no-repeat;
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start:focus-visible {
+  outline: 2px solid var(--accent-600);
+  outline-offset: -5px;
+}
+/* Ready state: starlight accent slab so Ready stays unmistakably distinct from waiting */
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready {
+  color: var(--text-on-accent);
+  background: none;
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgb(var(--bg-0-rgb) / 0.08)), var(--accent-400);
+}
+/* Disabled state sits last and covers both plain and ready+disabled buttons */
+html:not([data-sp-official]) .rs .rs-go.proto-start:disabled,
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready:disabled {
+  filter: none;
+  color: var(--text-lo);
+  background: none;
+}
+html:not([data-sp-official]) .rs .rs-go.proto-start:disabled::after,
+html:not([data-sp-official]) .rs .rs-go.proto-start.is-ready:disabled::after {
+  background: rgb(var(--bg-1-rgb) / 0.9);
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
+
+@media (max-height: 520px) {
+  html:not([data-sp-official]) .rs-key__code {
+    font-size: min(calc(0.36 * var(--t)), calc(27px + var(--t-step)));
+    line-height: 1;
+  }
+}
