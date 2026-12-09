@@ -23,13 +23,19 @@ function composed(t, extraIds = []) {
     const dir = path.join(ROOT, 'plugins', id);
     const { assets: _assets, ...manifest } = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
     manifest.permissions = manifest.permissions.filter((permission) => permission !== 'assets.add');
-    const files = [...(manifest.data ?? []), ...(manifest.operators ?? []), ...Object.values(manifest.i18n ?? {})];
+    const files = [
+      ...(manifest.data ?? []),
+      ...(manifest.operators ?? []),
+      ...Object.values(manifest.i18n ?? {}),
+      ...Object.values(manifest.entry ?? {}),
+    ];
     f.put(id, manifest, Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(dir, file), 'utf8')])));
   }
   const set = buildContentSet({
     registry: f.registry,
     ids,
     version: 'act3autochess@V3_1',
+    checkDataOnly: extraIds.includes('hsr-aglaea'),
   });
   assert.deepEqual(set.problems, []);
   return set;
@@ -133,6 +139,28 @@ test('another individual plugin remains selectable beside the roster', (t) => {
   h.toPrep(1, { band: h.m.gd.bandIds()[0] });
   for (const suffix of ['a', 'b']) {
     const id = `chess_x_hsr_hysilens_one_${suffix}`;
+    const option = options.find((choice) => choice.id === id);
+    assert.ok(option);
+    assert.equal(resolveTestChessId(testChessOptionLabel(option), options), id);
+    assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id } }), { ok: true });
+  }
+});
+
+test('Aglaea plugin forms remain selectable beside the roster', (t) => {
+  const set = composed(t, ['hsr-aglaea']);
+  const options = testChessOptions(set.data.chess);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  for (const suffix of ['a', 'b']) {
+    const id = `chess_x_hsr_aglaea_one_${suffix}`;
     const option = options.find((choice) => choice.id === id);
     assert.ok(option);
     assert.equal(resolveTestChessId(testChessOptionLabel(option), options), id);
