@@ -124,47 +124,52 @@ test('test console distinguishes same-name roster and individual plugin forms', 
   }
 });
 
-test('another individual plugin remains selectable beside the roster', (t) => {
-  const set = composed(t, ['hsr-hysilens']);
+test('every compatible standalone character plugin has grantable normal and elite console choices', (t) => {
+  const plugins = fs
+    .readdirSync(path.join(ROOT, 'plugins'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
+    .flatMap((entry) => {
+      const file = path.join(ROOT, 'plugins', entry.name, 'plugin.json');
+      if (!fs.existsSync(file)) return [];
+      const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return manifest.requires?.['currency-protocol'] &&
+        manifest.versions?.includes('act3autochess@V3_1') &&
+        manifest.operators?.length &&
+        entry.name !== 'currency-roster-test'
+        ? [{ id: entry.name, manifest }]
+        : [];
+    });
+  assert.ok(plugins.length >= 9, 'the current standalone character plugins are covered');
+  const set = composed(
+    t,
+    plugins.map((plugin) => plugin.id),
+  );
   const options = testChessOptions(set.data.chess);
-  const h = makeMatch({
-    data: set.data,
-    rules: set.rules,
-    mode: 'solo',
-    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
-    test: true,
-    fake: true,
-  }).start();
-  t.after(() => h.m.dispose());
-  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
-  for (const suffix of ['a', 'b']) {
-    const id = `chess_x_hsr_hysilens_one_${suffix}`;
-    const option = options.find((choice) => choice.id === id);
-    assert.ok(option);
-    assert.equal(resolveTestChessId(testChessOptionLabel(option), options), id);
-    assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id } }), { ok: true });
-  }
-});
-
-test('Aglaea plugin forms remain selectable beside the roster', (t) => {
-  const set = composed(t, ['hsr-aglaea']);
-  const options = testChessOptions(set.data.chess);
-  const h = makeMatch({
-    data: set.data,
-    rules: set.rules,
-    mode: 'solo',
-    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
-    test: true,
-    fake: true,
-  }).start();
-  t.after(() => h.m.dispose());
-  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
-  for (const suffix of ['a', 'b']) {
-    const id = `chess_x_hsr_aglaea_one_${suffix}`;
-    const option = options.find((choice) => choice.id === id);
-    assert.ok(option);
-    assert.equal(resolveTestChessId(testChessOptionLabel(option), options), id);
-    assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id } }), { ok: true });
+  for (const { id: pluginId, manifest } of plugins) {
+    const h = makeMatch({
+      data: set.data,
+      rules: set.rules,
+      mode: 'solo',
+      modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+      test: true,
+      fake: true,
+    }).start();
+    t.after(() => h.m.dispose());
+    h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+    for (const file of manifest.operators) {
+      const operator = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins', pluginId, file), 'utf8'));
+      for (const suffix of ['a', 'b']) {
+        const id = `chess_${operator.charId.slice('char_'.length)}_${suffix}`;
+        const option = options.find((choice) => choice.id === id);
+        assert.ok(option, `${pluginId}: ${id} is missing from the console`);
+        assert.equal(resolveTestChessId(testChessOptionLabel(option), options), id, pluginId);
+        assert.deepEqual(
+          h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id } }),
+          { ok: true },
+          `${pluginId}: ${id}`,
+        );
+      }
+    }
   }
 });
 
