@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_sunday_one_a": {
+        "name": "Sunday",
+        "subProfessionName": "Supporter",
+        "skill": {
+          "name": "Benison of Paper and Rites",
+          "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
+          "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+        },
+        "skills": [
+          {
+            "name": "Benison of Paper and Rites",
+            "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
+            "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+          }
+        ],
+        "trait": {
+          "desc": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second.",
+          "descRaw": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second."
+        }
+      },
+      "chess_x_hsr_sunday_one_b": {
+        "name": "Sunday",
+        "subProfessionName": "Supporter",
+        "skill": {
+          "name": "Benison of Paper and Rites",
+          "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
+          "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+        },
+        "skills": [
+          {
+            "name": "Benison of Paper and Rites",
+            "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
+            "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+          }
+        ],
+        "trait": {
+          "desc": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second.",
+          "descRaw": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second."
+        },
+        "traitBase": {
+          "desc": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second.",
+          "descRaw": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_sunday_prep_layers": {
+        "eventTypeDesc": "Prep",
+        "desc": "<At start of Prep> Active bonds of Sunday and the ally one tile ahead gain +1 layer.",
+        "descRaw": "<At start of Prep> Active bonds of Sunday and the ally one tile ahead gain +1 layer."
+      }
+    }
+  }
+}

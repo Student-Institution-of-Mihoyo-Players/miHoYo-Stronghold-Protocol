@@ -49,6 +49,14 @@
       "bond_x_currency_protocol_healing": {
         "name": "Healing",
         "desc": "Healing style bond."
+      },
+      "bond_x_currency_protocol_phantasmoon_games": {
+        "name": "Phantasmoon Games",
+        "desc": "Faction bond. Counts deployed members."
+      },
+      "bond_x_currency_protocol_energy": {
+        "name": "Energy",
+        "desc": "Style bond. Members restore SP or focus on energy-driven skills."
       }
     }
   }

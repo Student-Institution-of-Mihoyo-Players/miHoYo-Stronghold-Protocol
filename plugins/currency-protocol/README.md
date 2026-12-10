@@ -21,6 +21,8 @@ Hysilens uses Beast Garden and the Damage over Time style bond. [ASSUMED] The st
 
 Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
 
+Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) and Energy (a combat style bond). [ASSUMED] Phantasmoon Games (thresholds 2/3/4) and Energy (threshold 1) currently track deployed members without additional team bonuses.
+
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 
 Run `npm run package:currency-protocol` (or `npm run package:plugin-assets -- currency-protocol`) to write the icons ZIP to `.cache/plugin-assets/`. Install a received ZIP with hash verification via `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <ZIP>`.

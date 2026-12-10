@@ -1,0 +1,157 @@
+{
+  "lock": 1,
+  "id": "hsr-sunday",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "535123cbbb9c1d6cb46c4237e9a99a7b1f177a1c06a278a5b427127e925de84f",
+      "bytes": 4118
+    },
+    "assets/art/sunday/avatar.png": {
+      "sha256": "f20b06e4531b8f537278f0f7ef27826dbc181b3509015721d1b041ac40fbef01",
+      "bytes": 148638
+    },
+    "assets/art/sunday/illust.png": {
+      "sha256": "1d85c27ee40aa694748b7b3b80007eae0a0713ec8ed2e0e7d1706abba0e2cc0c",
+      "bytes": 1586486
+    },
+    "assets/art/sunday/portrait.png": {
+      "sha256": "9e74ba1eb57680c551f2ba1b0c2b8df414223b768dd578489c648e5e41e1a50a",
+      "bytes": 544077
+    },
+    "assets/art/sunday/skill.png": {
+      "sha256": "c4952351af676d9df47566f00f9269035e69d0f933378d5e2629da2e2498f2da",
+      "bytes": 4353
+    },
+    "assets/spine/sunday/sunday.atlas": {
+      "sha256": "5dbe7c73bbef36a879d70ee44d4e1db92cc0bf2973f4cc72392e3730aac20b2d",
+      "bytes": 6689
+    },
+    "assets/spine/sunday/sunday.png": {
+      "sha256": "0cce1aff36371ded52139b7d7ae5b219f5cfc65d20ed871a9ee652e22dc53839",
+      "bytes": 2623386
+    },
+    "assets/spine/sunday/sunday.skel": {
+      "sha256": "6e97becf4d2a13e010d2ae3a608fc43eb7f9a9335adec6af8b4cad1d106a3704",
+      "bytes": 609768
+    },
+    "data/operator.json": {
+      "sha256": "7504dd73091d3b36be3a1485550dcfc6eeb8ea55bcd9c71c7f99285fd4d36128",
+      "bytes": 2465
+    },
+    "data/trait.json": {
+      "sha256": "f1f84c4e0acba9dea1445c62c03d58de1017a7312f4fde312dcb94f61238d137",
+      "bytes": 691
+    },
+    "fx/paper-doll.png": {
+      "sha256": "f7bca73154e6bc283986e28868a6ad225d1d2eef16a14ac11e6af5ea338e780c",
+      "bytes": 9341
+    },
+    "fx/paper-projectile.png": {
+      "sha256": "a80966aeca6cfbd838140cf24c66e22a7532bdf0db7377085c7ae28df5b2a62c",
+      "bytes": 841
+    },
+    "i18n/en.json": {
+      "sha256": "dd6c3f5e88eb25f114405a17e0a0e18175c12134801171518feb15d9d329c2eb",
+      "bytes": 4673
+    },
+    "plugin.json": {
+      "sha256": "4e80197b5dd5e48d53ffb40950b63e46dfcdb6239e8a2d3c60553a29af6b3848",
+      "bytes": 2213
+    },
+    "sim/index.js": {
+      "sha256": "2594c7a6271eab563464e05bfd8d81220468d6b5a7489864402b043996719c20",
+      "bytes": 10704
+    }
+  },
+  "spine": {
+    "assets/spine/sunday/sunday.skel": {
+      "sha256": "6e97becf4d2a13e010d2ae3a608fc43eb7f9a9335adec6af8b4cad1d106a3704",
+      "anims": {
+        "idle": "Move_Stand_Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": {
+          "begin": null,
+          "loop": "Move_Sit_Idle",
+          "end": null
+        },
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Face_AchedHappy": 1.333,
+        "Face_CloseEyes": 2,
+        "Face_CloseEyesHappy": 1.833,
+        "Face_Ear": 2.2,
+        "Face_Happy": 1.333,
+        "Face_MouthSmile": 1.333,
+        "Hand_Clap": 2.467,
+        "Hand_LeftHandShrug": 2.433,
+        "Hand_TakeGlass": 3.267,
+        "Move_Sit_Idle": 3.333,
+        "Move_Sit_Mirror_Idle": 3.333,
+        "Move_Stand_Idle": 3.333,
+        "Move_Stand_Mirror_Idle": 3.333,
+        "Start": 0.55,
+        "Attack": 0.62,
+        "Skill_1_Begin": 0.4,
+        "Skill_1_Loop": 2,
+        "Skill_1_End": 0.42,
+        "Die": 0.55
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -245.795,
+        "y": -7.122,
+        "width": 365.694,
+        "height": 424.897
+      }
+    }
+  }
+}

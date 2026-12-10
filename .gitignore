@@ -130,3 +130,8 @@ plugins/hsr-cipher/voice/
 plugins/hsr-hyacine/.*
 plugins/hsr-hyacine/assets/
 plugins/hsr-hyacine/voice/
+!plugins/hsr-sunday/
+plugins/hsr-sunday/.*
+plugins/hsr-sunday/assets/
+plugins/hsr-sunday/fx/
+plugins/hsr-sunday/voice/

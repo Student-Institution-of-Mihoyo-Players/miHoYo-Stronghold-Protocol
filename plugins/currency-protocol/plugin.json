@@ -5,7 +5,7 @@
     "zh": "货币协议",
     "en": "Currency Protocol"
   },
-  "version": "0.1.7",
+  "version": "0.1.8",
   "app": ">=0.4.0 <0.5.0",
   "api": 2,
   "class": "content",
@@ -47,6 +47,8 @@
     "modules/bonds/guard/bond.json",
     "modules/bonds/grand-restaurant/bond.json",
     "modules/bonds/counter/bond.json",
+    "modules/bonds/phantasmoon-games/bond.json",
+    "modules/bonds/energy/bond.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {

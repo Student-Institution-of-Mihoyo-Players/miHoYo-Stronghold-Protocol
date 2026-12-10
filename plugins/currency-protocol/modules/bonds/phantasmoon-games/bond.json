@@ -1,0 +1,17 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_phantasmoon_games",
+      "value": {
+        "name": "幻月游戏",
+        "desc": "阵营羁绊，按在场成员人数计数。",
+        "thresholds": [2, 3, 4],
+        "countMode": "BOARD",
+        "isCore": true,
+        "weight": 0
+      }
+    }
+  ]
+}

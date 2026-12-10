@@ -1,0 +1,17 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_energy",
+      "value": {
+        "name": "能量",
+        "desc": "流派羁绊：成员提供能量回复或围绕能量释放技能。",
+        "thresholds": [1],
+        "countMode": "BOARD",
+        "isCore": false,
+        "weight": 0
+      }
+    }
+  ]
+}
