@@ -43,16 +43,26 @@ bugs, repack `-assets.zip`, or resolve GitHub PR review comments.
      (`https://wiki.biligame.com/sr/<character>`), and search for four-language voice-overs on the Honkai: Star Rail
      Fandom Wiki (`https://honkai-star-rail.fandom.com/wiki/<Character>/Voice-Overs` and its `/Chinese`, `/Japanese`,
      `/Korean` subpages).
-2. **Confirm only design-owned gaps**:
-   - The design team owns Honkai gameplay specs (tier, profession/sub-profession, bonds, normal/elite skill design, and
-     whether a memosprite/summon is an independent battlefield unit vs companion/VFX).
-   - If critical gameplay design items or local Spine files are missing, present **one short confirmation checklist**
-     before writing gameplay code.
+2. **Confirm required design-owned fields before coding**:
+   - The design team owns Honkai gameplay specs. Check what the user already provided (in chat, a design doc, or a
+     screenshot) and ask in **one concise checklist** for any of these required items that are missing:
+     - **Character name** (角色名字)
+     - **Character tier** (角色等阶, `chess.tier`)
+     - **Faction bond** (阵营羁绊)
+     - **Style bond** (流派羁绊)
+     - **Bond count / layer contribution** (羁绊数, e.g., member count or bond-layer trait grant)
+     - **Profession / sub-profession** (职业)
+     - **Deployment position** (高台 `RANGED` or 地面 `MELEE`)
+     - **Block count** (阻挡数, `blockCnt`)
+     - **Skill role / positioning** (技能定位)
+     - **SP recovery** (技力回复, e.g., natural/attack/defensive recovery, `initSp` / `spCost`, and any SP traits)
+     - **Skill effect** (技能效果, including normal vs elite values and whether a memosprite/summon is an independent
+       battlefield unit vs companion/VFX)
+   - If no local Spine model is available, include a request for the Spine source in the same checklist; only borrow
+     `{ "ref": "<official>" }` (marked `[ASSUMED]`) if the user approves prototyping without Spine.
    - For minor engineering defaults not settled by a spec (e.g., prototype deployment cost, display-only style bond
      thresholds, FX frame timing), pick the simplest reasonable value and mark it `[ASSUMED]` in README, code comments,
      and PR notes.
-   - If no local Spine model is available, ask the user for the Spine source first; only borrow `{ "ref": "<official>" }`
-     (marked `[ASSUMED]`) if the user approves prototyping without Spine.
 
 ## 2. Implementation Architecture Ladder
 
