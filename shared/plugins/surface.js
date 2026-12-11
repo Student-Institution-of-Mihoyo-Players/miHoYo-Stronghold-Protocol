@@ -162,6 +162,7 @@ export function buildSurface(extra = {}) {
     'dsl.trigger.damageDealt',
     'dsl.condition.damageType',
     'dsl.action.statusZone',
+    'dsl.metaTrigger.prepEnd',
   ]);
   const add = (name, group, stability, anchor, since) =>
     rows.push({

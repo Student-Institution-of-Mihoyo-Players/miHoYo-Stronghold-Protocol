@@ -19,6 +19,7 @@ import { actionForKey } from './gameLogic/shortcuts.js';
 import { settingsStore } from './settings.js';
 import { formatAuditLine, newestFirst, testRefusalText } from './testAudit.js';
 import { clampDock, dockHome, dockMetricsFromStyle, DOCK_REM, readDockPos, writeDockPos } from './testDock.js';
+import { resolveTestChessId, testChessOptionLabel, testChessOptions } from './testContentIds.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const DOCK_KEY = 'sp.testConsoleOpen';
@@ -207,9 +208,13 @@ export function TestConsole() {
     (x) => x?.kind === 'chess',
   );
   const tokenIds = cmd === 'token' ? ownedTokenIds(owned) : null;
+  const chessOptions =
+    cmd === 'chess' ? testChessOptions(data.get('chess'), (name) => data.localeName(name), data.getRaw('chess')) : [];
   const choices = tokenIds
     ? tokenIds.map((key) => [key, (data.get('tokens') || {})[key] || {}])
-    : Object.entries(table ? data.get(table) || {} : {});
+    : cmd === 'chess'
+      ? chessOptions.map((option) => [option.id, { name: testChessOptionLabel(option, t('精锐')) }])
+      : Object.entries(table ? data.get(table) || {} : {});
   const names = new Map((pub.players || []).map((p) => [p.playerId, p.name]));
   const log = newestFirst(pub.testLog);
   const send = (command, args) => {
@@ -229,7 +234,9 @@ export function TestConsole() {
     }
     if (cmd === 'chess' || cmd === 'item' || cmd === 'bounty') {
       if (!id.trim()) return toast(t('无效的目标'), 'error');
-      return go(cmd, { [cmd === 'bounty' ? 'enemyKey' : 'id']: id.trim() });
+      return go(cmd, {
+        [cmd === 'bounty' ? 'enemyKey' : 'id']: cmd === 'chess' ? resolveTestChessId(id, chessOptions) : id.trim(),
+      });
     }
     if (cmd === 'token') {
       const uid = num(ownerUid);
@@ -328,6 +335,7 @@ export function TestConsole() {
         <button type="button" onClick=${() => send('phase', { name: 'prep' })}>${t('进入休整')}</button>
         <button type="button" onClick=${() => send('phase', { name: 'sp' })}>${t('进入机变')}</button>
         <button type="button" onClick=${() => send('phase', { name: 'combat' })}>${t('开始作战')}</button>
+        <button type="button" onClick=${() => send('winRound')}>${t('赢得当前回合')}</button>
       </div>
       <label class="testconsole__field">${t('测试指令')}
         <select value=${cmd} onChange=${(e) => setCmd(e.target.value)}>
@@ -358,7 +366,7 @@ export function TestConsole() {
       ${
         cmd === 'chess' || cmd === 'item' || cmd === 'bond' || cmd === 'strategy' || cmd === 'bounty' || cmd === 'token'
           ? html`<label class="testconsole__field">${cmd === 'item' ? t('装备') : cmd === 'bond' ? t('盟约') : cmd === 'strategy' ? t('策略') : cmd === 'bounty' ? t('悬赏目标') : cmd === 'token' ? t('召唤物') : t('干员')}
-        <input list="test-content-ids" value=${id} onInput=${(e) => setId(e.target.value)} />
+        <input list="test-content-ids" value=${id} placeholder=${cmd === 'chess' ? t('搜索中文名或 ID') : undefined} onInput=${(e) => setId(e.target.value)} />
       </label>`
           : null
       }
@@ -402,7 +410,10 @@ export function TestConsole() {
       }
       <button type="button" class="testconsole__run" onClick=${() => runRef.current()}>${t('执行')}</button>
       </div>
-      <datalist id="test-content-ids">${choices.map(([key, rec]) => html`<option key=${key} value=${key}>${data.localeName(rec.name || key)}</option>`)}</datalist>
+      <datalist id="test-content-ids">${choices.map(
+        ([key, rec]) =>
+          html`<option key=${key} value=${cmd === 'chess' ? rec.name : key}>${cmd === 'chess' ? key : data.localeName(rec.name || key)}</option>`,
+      )}</datalist>
       <datalist id="test-owner-uids">${owned.map((p) => html`<option key=${p.uid} value=${p.uid}>${pieceName(p.id)} ${p.uid}</option>`)}</datalist>
       <ul class="testconsole__log">
         ${log.length ? log.map((e) => html`<li key=${e.seq} class=${e.ok ? 'is-ok' : 'is-bad'}>${formatAuditLine(e, names.get(e.playerId))}</li>`) : html`<li class="t-dim">${t('尚无测试指令')}</li>`}

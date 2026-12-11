@@ -458,6 +458,8 @@ export class MatchPhases {
   }
 
   startRound(r, afterStart = null) {
+    // A test jump may leave a completed boss phase before its normal transition fires.
+    this._finalEnding = null;
     // Every round, including boss rounds. [ASSUMED] Expire nonblocking windows at the next round.
     for (const w of this.offerWin) this._closeOffer(w);
     this.offersDispose(); // A test-console round jump must discard the older continuation too.

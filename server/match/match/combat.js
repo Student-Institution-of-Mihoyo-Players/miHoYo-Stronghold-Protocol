@@ -199,17 +199,22 @@ export class MatchCombat {
         const pp = res.perPlayer && res.perPlayer[pid];
         this.lastResults.set(
           pid,
-          pp || {
-            killed: 0,
-            total: 0,
-            leaked: [],
-            perfect: true,
-            layerGains: {},
-            coins: 0,
-            damageDealt: 0,
-            unitsEnd: [],
-            unitStats: [],
-          },
+          pp
+            ? res.synthetic
+              ? { ...pp, synthetic: true }
+              : pp
+            : {
+                killed: 0,
+                total: 0,
+                leaked: [],
+                perfect: false,
+                synthetic: true,
+                layerGains: {},
+                coins: 0,
+                damageDealt: 0,
+                unitsEnd: [],
+                unitStats: [],
+              },
         );
         // the views show the layers the battle reached until settle() makes them persistent (DESIGN §20.15)
         const ps = this.players.get(pid);

@@ -14,6 +14,7 @@ const hooks = {
   gain: 'onTraitGain',
   deploy: 'onTraitDeploy',
   roundStart: 'onRoundStart',
+  prepEnd: 'onPrepEnd',
   buy: 'onBuy',
   sell: 'onSold',
   merge: 'onMerge',

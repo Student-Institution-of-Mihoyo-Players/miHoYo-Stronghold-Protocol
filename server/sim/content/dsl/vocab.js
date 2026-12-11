@@ -85,6 +85,7 @@ export const TARGETS = Object.freeze([
 
 export const META_TRIGGERS = Object.freeze([
   'roundStart',
+  'prepEnd',
   'income',
   'buy',
   'sell',

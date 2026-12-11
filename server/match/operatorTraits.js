@@ -54,6 +54,7 @@ const EVENTS = {
   onTraitGain: 'gain',
   onTraitDeploy: 'deploy',
   onRoundStart: 'roundStart',
+  onPrepEnd: 'prepEnd',
   onBuy: 'buy',
   onSold: 'sell',
   onMerge: 'merge',
