@@ -19,7 +19,7 @@ import { loadContentSet } from '../../public/js/content.js';
 import { data as clientData } from '../../public/js/data.js';
 import { WorkerSimHost } from '../../public/js/battle/simHost.js';
 import { indexPieces } from '../../public/js/ui/gameLogic.js';
-import { resolveDetail } from '../../public/js/ui/detailPanel.js';
+import { resolveDetail, TokenDetail } from '../../public/js/ui/detailPanel.js';
 import { enemyRec, makeBattle } from '../helpers/battleHarness.js';
 import { WORKER_LOAD_MS } from '../helpers/simHostFixture.js';
 import { makeMatch, give, giveItem } from '../match/harness.js';
@@ -27,6 +27,14 @@ import { boardTargets, canPlace, placementContext } from '../../public/js/ui/gam
 
 const chess = 'chess_x_hsr_aglaea_one_';
 const tokenId = 'token_x_hsr_aglaea_garmentmaker';
+const textOf = (v) => {
+  if (v == null || typeof v === 'boolean') return '';
+  if (typeof v === 'string' || typeof v === 'number') return String(v);
+  if (Array.isArray(v)) return v.map(textOf).join('');
+  if (typeof v === 'object' && typeof v.type === 'function' && ['Section', 'Stat', 'LiveTag'].includes(v.type.name))
+    return textOf(v.type(v.props));
+  return typeof v === 'object' ? textOf(v.props?.children) : '';
+};
 const garmentmaker = (ownerUid, row, col, uid) => ({ kind: 'token', tokenId, ownerUid, row, col, uid });
 const dummy = 'enemy_thread_dummy';
 const garden = 'bond_x_currency_protocol_chimera_garden';
@@ -148,6 +156,28 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   assert.equal(detail?.token.tokenId, tokenId);
   assert.equal(detail.ownerId, aglaea.id);
   assert.equal(enOverlay.files.tokens[tokenId].name, 'Garmentmaker');
+  // the summon card's talent section: the combat numbers, on either owner's variant
+  const token = sandboxSet.data.tokens[tokenId];
+  assert.equal(token.desc, '只能部署在阿格莱雅周围八格的地面。不会阻挡敌人；随主人退场。');
+  for (const suffix of ['a', 'b']) {
+    const ownerId = chess + suffix;
+    const zhTalents = token.variants[ownerId].talents.map((t) => `${t.name} ${t.desc}`).join(' ');
+    assert.match(zhTalents, /主人攻击力35%的物理伤害/);
+    assert.match(zhTalents, /攻速\+6，最多4层/);
+    assert.match(zhTalents, /主人攻击力60%的法术伤害/);
+    const card = textOf(TokenDetail({ token, piece: { kind: 'token', id: tokenId, ownerUid: 1 }, ownerId }));
+    assert.match(card, /织金/);
+    assert.match(card, /合击/);
+    assert.match(card, /35%/);
+    assert.match(card, /\+6/);
+    assert.match(card, /60%/);
+    const enTalents = enOverlay.files.tokens[tokenId].variants[ownerId].talents
+      .map((t) => `${t.name} ${t.desc}`)
+      .join(' ');
+    assert.match(enTalents, /35% of Aglaea's ATK/);
+    assert.match(enTalents, /\+6 ASPD, up to four stacks/);
+    assert.match(enTalents, /60% of Aglaea's ATK/);
+  }
 
   const host = new WorkerSimHost({
     loadTimeoutMs: WORKER_LOAD_MS,

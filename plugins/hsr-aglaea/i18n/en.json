@@ -60,7 +60,33 @@
     "tokens": {
       "token_x_hsr_aglaea_garmentmaker": {
         "name": "Garmentmaker",
-        "desc": "Can only be deployed on the eight ground tiles around Aglaea. Blocks no enemies, prioritizes the threaded target in reach, and leaves when Aglaea does."
+        "desc": "Can only be deployed on the eight ground tiles around Aglaea. Blocks no enemies and leaves when Aglaea does.",
+        "variants": {
+          "chess_x_hsr_aglaea_one_a": {
+            "talents": [
+              {
+                "name": "Golden Weave",
+                "desc": "Attacks independently in melee, dealing Physical damage equal to 35% of Aglaea's ATK and prioritizing the threaded target in reach. Each damaging hit on the threaded target grants +6 ASPD, up to four stacks."
+              },
+              {
+                "name": "Joint Strike",
+                "desc": "During Aglaea's skill, every two damaging primary hits on the same threaded enemy replace Garmentmaker's next in-range strike with Arts damage equal to 60% of Aglaea's ATK."
+              }
+            ]
+          },
+          "chess_x_hsr_aglaea_one_b": {
+            "talents": [
+              {
+                "name": "Golden Weave",
+                "desc": "Attacks independently in melee, dealing Physical damage equal to 35% of Aglaea's ATK and prioritizing the threaded target in reach. Each damaging hit on the threaded target grants +6 ASPD, up to four stacks."
+              },
+              {
+                "name": "Joint Strike",
+                "desc": "During Aglaea's skill, every two damaging primary hits on the same threaded enemy replace Garmentmaker's next in-range strike with Arts damage equal to 60% of Aglaea's ATK."
+              }
+            ]
+          }
+        }
       }
     },
     "garrisons": {
