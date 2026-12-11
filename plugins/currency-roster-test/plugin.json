@@ -1,0 +1,27 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "name": {
+    "zh": "崩坏：卫戍协议 · 阵容测试",
+    "en": "Currency Protocol Roster Test"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 2,
+  "class": "content",
+  "versions": ["act3autochess@V3_1"],
+  "requires": { "currency-protocol": "^0.1.7" },
+  "scope": [
+    "room"
+  ],
+  "permissions": [
+    "data.add",
+    "data.patch",
+    "dsl"
+  ],
+  "data": ["data/bonds.json", "data/hide-original.json"],
+  "i18n": { "en": "i18n/en.json" },
+  "operators": [
+    "data/operator.json"
+  ]
+}

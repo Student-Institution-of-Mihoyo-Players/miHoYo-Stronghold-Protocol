@@ -262,6 +262,7 @@ replacement. No route or frozen plugin grammar member is added; the stable surfa
 | `dsl.target.lowestHpAlly` | stable | 0.3.0 | `server/sim/content/dsl/vocab.js#TARGETS` |
 | `dsl.target.allAllies` | stable | 0.3.0 | `server/sim/content/dsl/vocab.js#TARGETS` |
 | `dsl.metaTrigger.roundStart` | stable | 0.3.0 | `server/sim/content/dsl/vocab.js#META_TRIGGERS` |
+| `dsl.metaTrigger.prepEnd` | stable | 0.4.0 | `server/sim/content/dsl/vocab.js#META_TRIGGERS` |
 | `dsl.metaTrigger.income` | stable | 0.3.0 | `server/sim/content/dsl/vocab.js#META_TRIGGERS` |
 | `dsl.metaTrigger.buy` | stable | 0.3.0 | `server/sim/content/dsl/vocab.js#META_TRIGGERS` |
 | `dsl.metaTrigger.sell` | stable | 0.3.0 | `server/sim/content/dsl/vocab.js#META_TRIGGERS` |
@@ -601,6 +602,7 @@ replacement. No route or frozen plugin grammar member is added; the stable surfa
 | `dsl.trait.meta.gain` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.trait.meta.deploy` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.trait.meta.roundStart` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
+| `dsl.trait.meta.prepEnd` | stable | 0.4.0 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.trait.meta.buy` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.trait.meta.sell` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.trait.meta.merge` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |

@@ -26,6 +26,7 @@ export class MatchSettle {
     // a 联防 battle that could not run at all (synthetic result) must not wipe the leakers' losses: charge their own leaks
     const uniteRan = !!(plan && uniteResult && !uniteResult.synthetic);
     const survivors = uniteRan ? uniteSurvivors(plan, uniteResult) : null;
+    this.settleLosses = {};
     // The 联防's outcome as data for the SETTLE view (m.public.uniteResult, views.js; GitHub #235, PR #112 by @Convey123):
     // each client pops the official result box from it (ui/gameLogic/phases.js uniteResultBox) — `through` = the leakers'
     // enemies that still got through (uncapped; only decides whether 「全员无伤！」 is true), `losses` = every alive
@@ -54,6 +55,7 @@ export class MatchSettle {
       const counted = (r.leaked || []).filter((l) => l && l.counted !== false).length;
       const loss =
         uniteRan && plan.leakers.includes(ps) ? Math.min(cap, survivors.get(ps.playerId) || 0) : Math.min(cap, counted);
+      this.settleLosses[ps.playerId] = loss;
       if (this.uniteResultView) this.uniteResultView.losses[ps.playerId] = loss;
       ps.lp -= loss;
       ps.stats.lpLost += loss;
@@ -61,7 +63,7 @@ export class MatchSettle {
       ps.stats.kills += Number(r.killed) || 0;
       ps.stats.dmgDealt += Number(r.damageDealt) || 0;
       ps.stats.healing += Number(r.healingDone) || 0;
-      if (r.perfect !== false && counted === 0) ps.stats.perfectRounds++;
+      if (!r.synthetic && r.perfect !== false && counted === 0) ps.stats.perfectRounds++;
       // 完美连胜 (§37.148): a round that cost no LP (the official 完美作战: AUTOCHESS_REST_NO_HP_LOSS) adds to the streak.
       // A leaker whose counted leaks a teammate's 联防 stopped (loss 0) still ends it: its own battle let enemies through
       // (the owner, 2026-11-14 「自己漏了但是队友成功联防漏怪的人的完美连胜也该中断」, §37.201)
@@ -77,7 +79,7 @@ export class MatchSettle {
       ps.creditedKills += creditedKillsOf(r) + creditedKillsOf(up);
       // perfect-payout bounties (战术特训): own phase perfect
       for (const b of ps.bounties)
-        if (b.card.payout === 'perfect' && counted === 0 && r.perfect !== false) coins += b.card.coin;
+        if (b.card.payout === 'perfect' && !r.synthetic && counted === 0 && r.perfect !== false) coins += b.card.coin;
       if (coins > 0) {
         ps.pendingFunds += coins;
         ps.stats.fundsGained += coins;
@@ -109,7 +111,7 @@ export class MatchSettle {
         this.dispatch(ps, 'onBattleResult', {
           result: r,
           lpLoss: loss,
-          perfect: counted === 0 && r.perfect !== false,
+          perfect: !r.synthetic && counted === 0 && r.perfect !== false,
           unite: uniteResult || null,
         });
       } finally {

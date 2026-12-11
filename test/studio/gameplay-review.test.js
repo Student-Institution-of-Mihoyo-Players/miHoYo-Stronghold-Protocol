@@ -248,7 +248,7 @@ test('review: bond sample uses SP_PLUGIN_RESOURCES as binary with an empty plugi
   assert.deepEqual(made.files['assets/studio-bond.png'], bytes);
 });
 
-for (const hook of ['income', 'refresh'])
+for (const hook of ['income', 'refresh', 'prepEnd'])
   test(`review: bond ${hook} default and explicit trials dispatch its real hook`, async (t) => {
     const f = setup(t, 'bond', { talents: [], prep: [{ when: hook, do: [{ funds: { amount: 7 } }] }] });
     f.registry.rescan();
