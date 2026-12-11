@@ -9,6 +9,8 @@ Sections 8 and 14 keep their original numbering so existing references to the pr
 
 ## 8. Network protocol (shared/protocol.js is normative)
 
+For Trailblaze Silver Rail, `g.spaceAnchor {row,col,dir}` moves the free Space Anchor during preparation while its 3-member bond is active. It may overlap a unit and uses no deployment slot. `m.private.spaceAnchor` reports its position and facing; PlayerBattleInput and BattleSpec carry `spaceAnchors: [{row,col,dir}]` for future train traversal. Losing activation removes the marker immediately. The train itself is not implemented.
+
 For Beast Garden, the owner receives `m.private.shop.gardens` (cumulative bond layers as progress, pending free picks, inventory, visible
 covers). `g.chimera {bondId, slot}` claims a cover; the underlying `shop.slots[slot]` stays untouched. Battle
 snapshots may include `chimeras` as `[key, ownerId, visual, x, y, moving, headingX, headingY]` display tuples. The heading
