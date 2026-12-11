@@ -2727,6 +2727,15 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_chimera_garden",
+      "path": [
+        "activeCount"
+      ],
+      "value": 3
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_express_rail",
       "path": [
         "thresholds"
@@ -2735,6 +2744,15 @@
         3,
         5
       ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_express_rail",
+      "path": [
+        "activeCount"
+      ],
+      "value": 3
     },
     {
       "op": "set",
@@ -2751,6 +2769,15 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_dreamweave",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_grand_restaurant",
       "path": [
         "thresholds"
@@ -2758,6 +2785,15 @@
       "value": [
         3
       ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_grand_restaurant",
+      "path": [
+        "activeCount"
+      ],
+      "value": 3
     },
     {
       "op": "set",
@@ -2775,6 +2811,15 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_follow_up",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_damage_over_time",
       "path": [
         "thresholds"
@@ -2788,6 +2833,15 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_damage_over_time",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_area_attack",
       "path": [
         "thresholds"
@@ -2796,6 +2850,15 @@
         3,
         5
       ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_area_attack",
+      "path": [
+        "activeCount"
+      ],
+      "value": 3
     },
     {
       "op": "set",
@@ -2813,6 +2876,15 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_combo",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_summon",
       "path": [
         "thresholds"
@@ -2821,6 +2893,15 @@
         2,
         3
       ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_summon",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
     },
     {
       "op": "set",
@@ -2837,7 +2918,37 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_counter",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_healing",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_healing",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_guard",
       "path": [
         "thresholds"
       ],
@@ -2851,12 +2962,9 @@
       "file": "bonds",
       "id": "bond_x_currency_protocol_guard",
       "path": [
-        "thresholds"
+        "activeCount"
       ],
-      "value": [
-        2,
-        3
-      ]
+      "value": 2
     },
     {
       "op": "set",

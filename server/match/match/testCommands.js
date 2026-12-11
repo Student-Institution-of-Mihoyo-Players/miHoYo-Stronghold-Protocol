@@ -322,26 +322,52 @@ export class MatchTestCommands {
     if (this.phase === PHASE.PREP) this.prepDeadline();
     if (!this.fields.some((f) => f.live)) return fail(ERR.WRONG_PHASE);
     const phase = this.phase;
+    const bossPhase = phase === PHASE.FINAL_ASSAULT || phase === PHASE.HIDDEN_CORE;
     const uniteField = phase === PHASE.UNITE ? this.fields.find((f) => f?.kind === 'unite') : null;
     if (phase === PHASE.UNITE && (!this.unitePlan || !uniteField)) return fail(ERR.WRONG_PHASE);
+    const runner = this.runner;
+    const intentional = new Set();
+    if (bossPhase) {
+      this.bossPool.hp = 0;
+      this._finalEnding = 'cleared';
+      if (this.fields.some((f) => f.cc)) this._broadcastPool(true, true);
+    }
     for (const f of this.fields) {
       if (!f.cc || !f.live) continue;
       for (const pid of this._humansShowing(f))
         this.sendTo(pid, { t: 'b.end', battleId: f.battleId, fieldId: f.fieldId, reason: 'cleared' });
     }
-    this.runner?.stop();
-    this.runner = null;
     const results = new Map(
       this.fields.map((f) => {
-        if (f.done && f.result) return [f, f.result];
-        const heldBossResult =
-          (phase === PHASE.FINAL_ASSAULT || phase === PHASE.HIDDEN_CORE) && f.cc ? f.heldResult : null;
+        // Headless results can be complete while their field clock is still waiting to release them.
+        if (f.result) {
+          if (f.cc) {
+            f.done = true;
+            f.live = false;
+            if (f.progress) f.progress.done = true;
+          }
+          return [f, f.result];
+        }
+        const heldBossResult = bossPhase && f.cc ? f.heldResult : null;
         if (heldBossResult) {
           // The validated client result is waiting only for the boss damage budget. Keep its stats and source.
           this._bossResultDamage(f, heldBossResult);
           f.resultSource = 'client';
         }
-        const result = heldBossResult || syntheticResult(f.players, { bossBy: f.bossBy });
+        let finishedResult = null;
+        if (!heldBossResult && f.battle?.finished) {
+          if (runner) finishedResult = runner.resultOf(f);
+          else {
+            try {
+              finishedResult = f.battle.result();
+            } catch (e) {
+              this.reportError(`field ${f.fieldId} result`, e);
+            }
+          }
+        }
+        const validFinished = finishedResult?.perPlayer ? finishedResult : null;
+        const result = heldBossResult || validFinished || syntheticResult(f.players, { bossBy: f.bossBy });
+        if (!heldBossResult && !f.battle?.finished && f.live && !f.done) intentional.add(f);
         if (f.cc) {
           // Late client reports for the skipped battle must not settle it a second time.
           f.done = true;
@@ -352,17 +378,24 @@ export class MatchTestCommands {
         return [f, result];
       }),
     );
+    runner?.stop();
+    this.runner = null;
     if (phase === PHASE.COMBAT) {
-      this._finishCombat((f) => results.get(f));
+      this._finishCombat((f) => {
+        const result = results.get(f);
+        return intentional.has(f) ? { ...result, synthetic: false } : result;
+      });
     } else if (phase === PHASE.UNITE) {
       // A successful 联防 saves every leaker; the earlier personal-battle statistics still settle.
       const plan = { ...this.unitePlan, notReentered: new Map() };
-      this.settle(plan, { ...results.get(uniteField), synthetic: false });
+      const result = results.get(uniteField);
+      this.settle(plan, intentional.has(uniteField) ? { ...result, synthetic: false } : result);
     } else {
-      this.bossPool.hp = 0;
-      this._finalEnding = 'cleared';
       // An intentional test win is perfect (no leaks), like the normal-round shortcut.
-      this._finishFinal(phase === PHASE.HIDDEN_CORE, (f) => ({ ...results.get(f), synthetic: false }));
+      this._finishFinal(phase === PHASE.HIDDEN_CORE, (f) => {
+        const result = results.get(f);
+        return intentional.has(f) ? { ...result, synthetic: false } : result;
+      });
     }
     return OK;
   }

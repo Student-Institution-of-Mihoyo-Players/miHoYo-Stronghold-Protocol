@@ -85,7 +85,13 @@ const text = {
   2: '<获得时>所属的盟约层数+1。',
   3: '<释放技能时>所属的已激活盟约层数+1。',
 };
-const write = (name, doc) => writeFileSync(path.join(plugin, 'data', name), `${JSON.stringify(doc, null, 2)}\n`);
+const check = process.argv.includes('--check');
+const write = (name, doc) => {
+  const file = path.join(plugin, 'data', name);
+  const expected = `${JSON.stringify(doc, null, 2)}\n`;
+  if (check) assert.equal(readFileSync(file, 'utf8'), expected, `${name} is stale; rebuild the roster`);
+  else writeFileSync(file, expected);
+};
 
 const operators = source.characters.map((c) => {
   const id = c.id;
@@ -183,7 +189,15 @@ const bondEntries = source.bonds
   .map(({ name, thresholds }) => ({
     file: 'bonds',
     id: bondIds.get(name),
-    value: { name, desc: '测试盟约；效果尚在设计。', thresholds, countMode: 'BOARD', isCore: false, weight: 0 },
+    value: {
+      name,
+      desc: '测试盟约；效果尚在设计。',
+      thresholds,
+      activeCount: thresholds[0],
+      countMode: 'BOARD',
+      isCore: false,
+      weight: 0,
+    },
   }));
 assert.equal(bondEntries.length, 11);
 write('bonds.json', { records: 1, entries: bondEntries });
@@ -222,13 +236,10 @@ for (const file of ['bands', 'choices', 'effects']) {
 }
 const thresholds = source.bonds
   .filter(({ name }) => existingBonds.has(name))
-  .map(({ name, thresholds }) => ({
-    op: 'set',
-    file: 'bonds',
-    id: bondIds.get(name),
-    path: ['thresholds'],
-    value: thresholds,
-  }));
+  .flatMap(({ name, thresholds }) => [
+    { op: 'set', file: 'bonds', id: bondIds.get(name), path: ['thresholds'], value: thresholds },
+    { op: 'set', file: 'bonds', id: bondIds.get(name), path: ['activeCount'], value: thresholds[0] },
+  ]);
 // These strategies still grant a piece, but their original descriptions promised abilities of the replaced characters.
 const descriptionPatches = [];
 for (const [id, title] of [
@@ -255,5 +266,5 @@ descriptionPatches.push({
 });
 write('hide-original.json', { patch: 1, ops: [...hide, ...fixedGrants, ...thresholds, ...descriptionPatches] });
 console.log(
-  `Built ${operators.length} operators, ${bondEntries.length} test bonds, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length} threshold updates.`,
+  `Built ${operators.length} operators, ${bondEntries.length} test bonds, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length / 2} threshold updates.`,
 );

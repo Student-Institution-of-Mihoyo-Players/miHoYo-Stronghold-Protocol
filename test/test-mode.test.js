@@ -13,6 +13,8 @@ import {
 import { parseTestArgs } from '../shared/testMode.js';
 import { validateC2S } from '../shared/protocol.js';
 import { Lobby } from '../server/lobby.js';
+import { syntheticResult } from '../server/match/fields.js';
+import { compactResult } from '../server/sim/spec.js';
 import { SessionRegistry } from '../server/net.js';
 import { wireOptions, MatchProxy } from '../server/match/host/proxy.js';
 import {
@@ -625,10 +627,14 @@ test('winRound clears client-run Final Assault and Hidden Core battles', (t) => 
   if (final.m.ended) assert.equal(final.m.outcome.victory, true);
   else assert.equal(final.m.round, final.m.gd.hiddenRound);
 
-  const hidden = fixture(t);
+  const hidden = fixture(t, { clientCombat: true });
   ok(hidden.cmd('round', { round: hidden.m.gd.hiddenRound }));
   assert.ok(hidden.run(() => hidden.m.phase === 'PREP'));
+  ok(hidden.cmd('phase', { name: 'combat' }));
+  assert.equal(hidden.m.phase, 'HIDDEN_CORE');
+  assert.ok(hidden.m.fields.some((f) => f.cc && f.mode === 'client'));
   ok(hidden.cmd('winRound'));
+  assert.ok(hidden.sent.some(([, msg]) => msg.t === 'b.end' && msg.reason === 'cleared'));
   assert.ok(hidden.run(() => hidden.m.ended));
   assert.equal(hidden.m.outcome.victory, true);
   assert.equal(hidden.m.outcome.hiddenCleared, true);
@@ -658,7 +664,165 @@ test('winRound keeps a completed client field result while clearing another live
   ok(h.cmd('winRound'));
   assert.equal(seen[0], completed.result);
   assert.equal(seen[0].killed, 7);
-  assert.equal(seen[1].synthetic, true);
+  assert.equal(seen[1].synthetic, false);
+});
+
+test('winRound preserves a completed legacy server field beside a live co-op field', (t) => {
+  const h = fixture(t, {
+    mode: 'coop',
+    humans: 2,
+    fake: true,
+    instant: false,
+    script: (battle) => ({
+      duration: battle.players.includes('p_0') ? 0.5 : 30,
+      coins: { p_0: 4 },
+      damage: { p_0: 12 },
+    }),
+  });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const completed = h.m.fields.find((f) => f.players.includes('p_0'));
+  const other = h.m.fields.find((f) => f.players.includes('p_1'));
+  assert.ok(h.run(() => !completed.live));
+  assert.equal(other.live, true);
+  const real = completed.battle.result().perPlayer.p_0;
+  ok(h.cmd('winRound'));
+  assert.deepEqual(h.m.lastResults.get('p_0'), real);
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.ps('p_0').stats.dmgDealt, real.damageDealt);
+  assert.equal(h.ps('p_0').pendingFunds, real.coins);
+  assert.equal(h.m.publicView().settleLosses.p_0, 0);
+});
+
+test('winRound preserves a validated client result beside a live co-op field', (t) => {
+  const h = fixture(t, {
+    mode: 'coop',
+    humans: 2,
+    clientCombat: true,
+    clients: false,
+    fake: true,
+    instant: false,
+    script: (battle) => ({
+      duration: battle.players.includes('p_0') ? 0.5 : 30,
+      damage: { p_0: 12 },
+    }),
+  });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const completed = h.m.fields.find((f) => f.players.includes('p_0'));
+  const other = h.m.fields.find((f) => f.players.includes('p_1'));
+  const battle = h.m._specBattle(completed.spec);
+  while (!battle.finished) battle.step();
+  assert.deepEqual(
+    h.m.handle('p_0', { t: 'b.result', battleId: completed.battleId, result: compactResult(battle.result()) }),
+    { ok: true },
+  );
+  assert.equal(completed.done, true, h.logs.warn.join('\n'));
+  assert.equal(completed.resultSource, 'client');
+  assert.equal(other.live, true);
+  const real = completed.result.perPlayer.p_0;
+  ok(h.cmd('winRound'));
+  assert.deepEqual(h.m.lastResults.get('p_0'), real);
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.ps('p_0').stats.dmgDealt, real.damageDealt);
+  assert.equal(h.ps('p_0').pendingFunds, real.coins);
+});
+
+test('winRound preserves a headless result awaiting its field-clock release', (t) => {
+  const h = fixture(t, {
+    mode: 'coop',
+    humans: 2,
+    clientCombat: true,
+    clients: false,
+    fake: true,
+    instant: false,
+    script: () => ({ duration: 2, coins: { p_0: 7 }, damage: { p_0: 19 } }),
+  });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const field = h.m.fields.find((f) => f.players.includes('p_0'));
+  h.m._runOnServer(field, 'test');
+  assert.ok(field.result);
+  assert.equal(field.done, false);
+  assert.equal(field.live, true);
+  const real = field.result.perPlayer.p_0;
+  ok(h.cmd('winRound'));
+  assert.deepEqual(h.m.lastResults.get('p_0'), real);
+  assert.equal(field.done, true);
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.ps('p_0').pendingFunds, real.coins);
+  assert.equal(h.ps('p_0').stats.dmgDealt, real.damageDealt);
+});
+
+test('settlement publishes the exact LP charge for a naturally completed normal battle', (t) => {
+  const h = fixture(t, { fake: true, script: () => ({ duration: 0.5, leaks: { p_0: 2 } }) });
+  const before = h.p.lp;
+  ok(h.cmd('phase', { name: 'combat' }));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.p.lp, before - 2);
+  assert.equal(h.m.publicView().settleLosses.p_0, 2);
+});
+
+test('a failed normal field does not earn a perfect round or bounty on test victory', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  const card = DATA.choices.cards.bounty.find((choice) => choice.payout === 'perfect' && h.m.gd.enemy(choice.enemyKey));
+  h.m.addBounty(h.p, { ...card, rounds: 2, multiRound: false });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const field = h.m.fields[0];
+  field.result = syntheticResult(field.players);
+  ok(h.cmd('winRound'));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.p.stats.perfectRounds, 0);
+  assert.equal(h.p.pendingFunds, 0);
+});
+
+test('winRound sends the final boss pool before ending a client field', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  ok(h.cmd('phase', { name: 'combat' }));
+  const order = [];
+  h.onBroadcast.push((msg) => {
+    if (msg.t === 'b.pool') order.push(msg);
+  });
+  h.onSend.push((_, msg) => {
+    if (msg.t === 'b.end') order.push(msg);
+  });
+  ok(h.cmd('winRound'));
+  assert.equal(order[0]?.t, 'b.pool');
+  assert.equal(order[0]?.hp, 0);
+  assert.equal(order[1]?.t, 'b.end');
+});
+
+test('normal boss ending also sends a terminal pool packet before b.end', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  ok(h.cmd('phase', { name: 'combat' }));
+  const order = [];
+  h.onBroadcast.push((msg) => {
+    if (msg.t === 'b.pool') order.push(msg);
+  });
+  h.onSend.push((_, msg) => {
+    if (msg.t === 'b.end') order.push(msg);
+  });
+  h.m.bossPool.hp = 0;
+  h.m._endFinal('cleared');
+  assert.equal(order[0]?.t, 'b.pool');
+  assert.equal(order[0]?.hp, 0);
+  assert.equal(order[1]?.t, 'b.end');
+});
+
+test('winRound keeps failed boss results synthetic and withholds perfect bounties', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  const card = DATA.choices.cards.bounty.find((choice) => choice.payout === 'perfect' && h.m.gd.enemy(choice.enemyKey));
+  h.m.addBounty(h.p, { ...card, rounds: 2, multiRound: false });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const field = h.m.fields[0];
+  field.result = syntheticResult(field.players);
+  const funds = h.p.pendingFunds;
+  ok(h.cmd('winRound'));
+  assert.equal(field.result.synthetic, true);
+  assert.equal(h.p.pendingFunds, funds);
 });
 
 test('winRound preserves a validated Boss result held for the damage budget', (t) => {
@@ -774,6 +938,25 @@ test('winRound clears Unite without charging leakers, preserving their earlier b
   assert.equal(leaker.stats.leaks, 2);
   assert.equal(leaker.stats.kills, 3);
   assert.equal(h.m.uniteResultView.losses[leaker.playerId], 0);
+});
+
+test('winRound cannot turn an existing failed Unite report into a successful defence', (t) => {
+  const h = fixture(t, { mode: 'coop', humans: 2 });
+  const leaker = h.ps('p_0');
+  const helper = h.ps('p_1');
+  const before = leaker.lp;
+  h.m.phase = 'UNITE';
+  h.m.lastResults = new Map([
+    [leaker.playerId, { leaked: [{ counted: true }], perfect: false, coins: 0, layerGains: {} }],
+    [helper.playerId, { leaked: [], perfect: true, coins: 0, layerGains: {} }],
+  ]);
+  h.m.unitePlan = { leakers: [leaker], helpers: [helper], notReentered: new Map([[leaker.playerId, 1]]) };
+  const result = syntheticResult([helper.playerId]);
+  h.m.fields = [{ fieldId: 'u', kind: 'unite', players: [helper.playerId], live: true, result }];
+  ok(h.cmd('winRound'));
+  assert.equal(result.synthetic, true);
+  assert.equal(leaker.lp, before - 1);
+  assert.equal(h.m.publicView().settleLosses[leaker.playerId], 1);
 });
 
 test('a live battle refuses timer commands and keeps its deadline', (t) => {

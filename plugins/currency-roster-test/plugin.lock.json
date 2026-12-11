@@ -5,16 +5,16 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "69eda1b40c9126a7b989c4e9c0ec457433e2b2d4c1706ba3823159d972097381",
-      "bytes": 3284
+      "sha256": "2e14ccb175a9a9eddd6492b1e55c9d633ebbad45a482a5a8d0efe3e4a97772f5",
+      "bytes": 3334
     },
     "data/bonds.json": {
-      "sha256": "e227830a93bda03fb84d045a72b48c45b5ccb1166ad25c53d9b28c2225560e3c",
-      "bytes": 3749
+      "sha256": "d2446d64e74ae6bff3c17d41e1e8e3fb626a56816fa41de3461a30913bbfe021",
+      "bytes": 4035
     },
     "data/hide-original.json": {
-      "sha256": "36791b49b72eaf67fc23ff8b56436c4074d62264c5e23caa01252252aa748ecd",
-      "bytes": 50731
+      "sha256": "8446aa507570ab191281ed5c1e792ce4b2bc53d4176f521279d876d9176060a1",
+      "bytes": 52769
     },
     "data/operator.json": {
       "sha256": "fe6c3311a23cc73cbfbc393b8fcf9b61583f8eed618a1c4775086a072be8c6dc",

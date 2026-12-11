@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { ROOT } from '../../server/data.js';
 import { fixture } from '../helpers/contentFixtures.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
@@ -16,6 +17,16 @@ import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../.
 import { createDataStore } from '../../public/js/data.js';
 
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
+
+test('generated roster files match the source without rewriting them', () => {
+  assert.match(
+    execFileSync(process.execPath, ['tools/build-currency-roster-test.mjs', '--check'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    }),
+    /Built 60 operators/,
+  );
+});
 
 function composed(t, extraIds = []) {
   const f = fixture(t);
@@ -63,6 +74,28 @@ test('the design roster is the only visible shop roster in its test version', (t
     const operator = operators.find((entry) => entry.charId === `char_x_currency_roster_test_${character.id}`);
     assert.equal(operator?.name, character.name);
     assert.equal(operator?.trait.desc, templateDescriptions[character.template]);
+    assert.equal(operator?.chess.tier, character.cost);
+    assert.deepEqual(
+      operator?.chess.bonds.map((id) => data.bonds[id].name),
+      character.bonds,
+    );
+    const events = operator?.trait.dsl;
+    if (character.template === 1) {
+      assert.deepEqual(
+        events.meta.on.map((trigger) => trigger.when),
+        character.bonds.map(() => 'prepEnd'),
+      );
+      assert.ok(events.meta.on.every((trigger) => trigger.if.bondActive === trigger.do[0].layers.bond));
+    } else if (character.template === 2) {
+      assert.equal(events.meta.on[0].when, 'gain');
+      assert.deepEqual(
+        events.meta.on[0].do.map((effect) => effect.layers.bond),
+        operator.chess.bonds,
+      );
+    } else {
+      assert.equal(events.talents[0].when, 'skillStart');
+      assert.equal(events.talents[0].do[0].layers.bond, 'selfActive');
+    }
   }
   assert.equal(data.bonds.bond_x_currency_protocol_chimera_garden.thresholds[1], 5);
   assert.match(data.bonds.bond_x_currency_protocol_chimera_garden.desc, /【5名】/);
@@ -91,6 +124,9 @@ test('the design roster is the only visible shop roster in its test version', (t
   for (const bond of roster.bonds) {
     const members = visible.filter((c) => c.bonds.some((id) => data.bonds[id].name === bond.name));
     assert.deepEqual(members.map((c) => c.name).sort(), [...bond.members].sort());
+    const record = Object.values(data.bonds).find((entry) => entry.name === bond.name);
+    assert.deepEqual(record.thresholds, bond.thresholds);
+    assert.equal(record.activeCount, bond.thresholds[0]);
   }
   for (const file of ['bands', 'choices', 'effects']) {
     const walk = (value) => {
@@ -100,6 +136,50 @@ test('the design roster is the only visible shop roster in its test version', (t
     };
     assert.deepEqual(walk(data[file]), [], `${file} still grants an original roster character`);
   }
+});
+
+test('both redirected first-round strategy grants award test roster pieces', (t) => {
+  const set = composed(t);
+  for (const id of ['band_mech', 'band_pith']) {
+    const h = makeMatch({ data: set.data, rules: set.rules, mode: 'coop', humans: 1, test: true, fake: true }).start();
+    t.after(() => h.m.dispose());
+    h.toPrep(1, { band: id });
+    const expected = set.data.bands[id].params.chess;
+    assert.ok(expected.startsWith('chess_x_currency_roster_test_'));
+    assert.ok(
+      h
+        .ps('p_0')
+        .allChess()
+        .some((piece) => piece.id === expected),
+      `${id} must award ${expected}`,
+    );
+  }
+});
+
+test('an inactive roster bond does not gain a prep-end trait layer', (t) => {
+  const set = composed(t);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const character = roster.characters.find(
+    (c) =>
+      c.template === 1 && c.bonds.some((name) => roster.bonds.find((bond) => bond.name === name).thresholds[0] > 1),
+  );
+  const piece = Object.values(set.data.chess).find((c) => c.name === character.name && !c.isGolden);
+  const bond = piece.bonds.find((id) => set.data.bonds[id].activeCount > 1);
+  const ps = h.ps('p_0');
+  assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id: piece.chessId } }), { ok: true });
+  assert.equal(ps.bonds[bond].active, false);
+  const before = ps.layers[bond] ?? 0;
+  h.m.prepDeadline();
+  assert.equal(ps.layers[bond] ?? 0, before);
 });
 
 test('English content keeps both original character names and the roster garden threshold', async (t) => {
@@ -265,9 +345,12 @@ test('skill template grants only active bonds when the placeholder skill starts'
   const unit = h.b.allyUnits[0];
   const player = h.b.getPlayer(unit.ownerId);
   const active = jingyuan.bonds[0];
+  const inactive = jingyuan.bonds[1];
   player.bonds[active] = { active: true, layers: 0 };
+  if (inactive) player.bonds[inactive] = { active: false, layers: 0 };
   h.b.emit('skillStart', { unit });
   assert.equal(player.bonds[active].layers, 1);
+  if (inactive) assert.equal(player.bonds[inactive].layers, 0);
   h.spawn('enemy_1422_lrsldr', { pos: [10, 6], mods: { hpMul: 100, speedMul: 0, atkMul: 0 } });
   assert.ok(
     h.runUntil(() => unit.skill.activations > 0, 30),
