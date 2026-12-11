@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "e14b1baad771f9d0ec92826eeedc4e09f9c77d34bbdd5cb013cd47c6cf12f3a6",
-      "bytes": 2894
+      "sha256": "ab14f1ffcfb40fef078217371222e9d002004c22ea370ba03f088826219f8cc1",
+      "bytes": 3134
     },
     "assets/bonds/beast-garden.png": {
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",
@@ -40,9 +40,13 @@
       "sha256": "9e72a3378e1b1de930f88eeea2842a058a7b6769d5743124ea096818ead2b6ee",
       "bytes": 761060
     },
+    "assets/ui/space-anchor-256.png": {
+      "sha256": "2cdb1a3ff958f411dbbde8958d6ccf1dca2c56a8238a76d0bb9bd7e359ad251a",
+      "bytes": 29702
+    },
     "i18n/en.json": {
-      "sha256": "68477941cda5174d575cfe2c0c03ac4f5125345ccffdc86bf39d1031feeaeefc",
-      "bytes": 1903
+      "sha256": "26bfdc0cc698d5b263ba944ad7c1112940f7f3d16424e1300b8b76e0e6c874bb",
+      "bytes": 2020
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -81,16 +85,16 @@
       "bytes": 1218
     },
     "modules/bonds/trailblaze-silver-rail/README.md": {
-      "sha256": "2617e065ffc30667e49d70618732ee034e3a13c6224f33b3b7a1debabe1a579f",
-      "bytes": 8554
+      "sha256": "f32778fb02db62ff0d0ee9fb7bd7700d3994846da77a1610bba0ee35d2793b4f",
+      "bytes": 11399
     },
     "modules/bonds/trailblaze-silver-rail/bond.json": {
-      "sha256": "27e9ee1ad0c61898a45542b2855fc3f622a9ed4890bb50a10179f393e77eaa16",
-      "bytes": 408
+      "sha256": "33a951ebaeaa3086caf746f2011b390c421cb688bacd806e4c5ec766f1cbbd20",
+      "bytes": 527
     },
     "plugin.json": {
-      "sha256": "d2e58c6933540155575c98bad375975d44fc80eade66de7132b7788dea84f7ae",
-      "bytes": 1838
+      "sha256": "6af1c765b6a01052549a98081ad32a3c502b2170cfd3cc22eae2899ad0124073",
+      "bytes": 1894
     }
   },
   "spine": {}

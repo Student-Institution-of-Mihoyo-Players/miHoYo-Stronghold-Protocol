@@ -138,6 +138,7 @@ import { openGuide } from '../ui/guide.js';
 import { actions, onRefreshBusy } from '../ui/gameActions.js';
 import { isHealingRange, rangeStyle } from '../ui/rangeStyle.js';
 import { FacingWheel, holdPiece, setPieceDir, syncPieceDirs, showRange, useTileScreen } from '../ui/facingWheel.js';
+import { SpaceAnchorMarker } from '../ui/spaceAnchor.js';
 import { Underframe, underframeRect, TempRowNotice } from '../ui/underframe.js';
 import { StandInTags } from './game/standInTags.js';
 import {
@@ -457,6 +458,8 @@ function MatchScreen() {
   const [exitOpen, setExitOpen] = useState(false);
   const [drag, setDrag] = useState(null); // { uid, kind, id } while dragging a piece
   const [facing, setFacing] = useState(null); // direction step: { uid, piece, row, col, grid, name }
+  const [anchorFacing, setAnchorFacing] = useState(null); // free Space Anchor's direction step
+  const [anchorPreview, setAnchorPreview] = useState(null); // placement awaiting the server's private view
   const [sel, setSel] = useState(null); // tapped own piece: { uid }
   const [selBusy, setSelBusy] = useState(false);
   const pieceActionBusy = useRef(false);
@@ -2199,11 +2202,20 @@ function MatchScreen() {
   }, [detail, field]);
   const resolved = useMemo(
     () => resolveDetail(detailTarget, placeCtx.pieces, { priv, backups: gd.backups }),
-    [detailTarget, placeCtx, gd.ready, data.locale()],
+    [detailTarget, placeCtx, priv, gd.ready, data.locale()],
   );
   useEffect(() => {
-    if (detail && !resolved && detail.kind === 'piece') setDetail(null);
+    if (detail && !resolved && (detail.kind === 'piece' || detail.kind === 'spaceAnchor')) setDetail(null);
   }, [resolved]);
+  useEffect(() => {
+    if (!editable || !priv?.spaceAnchor) setAnchorFacing(null);
+  }, [editable, priv?.spaceAnchor]);
+  useEffect(() => {
+    if (!anchorPreview) return;
+    const a = priv?.spaceAnchor;
+    if (a && a.row === anchorPreview.row && a.col === anchorPreview.col && a.dir === anchorPreview.dir)
+      setAnchorPreview(null);
+  }, [anchorPreview, priv?.spaceAnchor]);
   const snapHp = (() => {
     const id = resolved?.unitId;
     const t = id != null ? snapUnitsRef.current.get(id) : null;
@@ -2640,9 +2652,28 @@ function MatchScreen() {
       })
     : null;
 
+  const spaceAnchor = priv?.spaceAnchor || null;
+  const anchorVisible =
+    !!spaceAnchor && !watchingOther && !pen && (showPrep || (combat && field?.fieldId === ownFieldId(myId)));
+  const shownAnchor =
+    spaceAnchor && (anchorFacing || anchorPreview)
+      ? { ...spaceAnchor, ...(anchorFacing || anchorPreview) }
+      : spaceAnchor;
+
   return html`<div class=${cx('screen', 'gm', `gm--${mode}`, regView && 'gm--reg', isBossPhase(phase) && 'is-boss', drag && 'is-dragging', barCollapsed && 'is-collapsed', deployPartial && 'is-deploy-partial', (sp || hasPersonalChoice || offerBlocksPrep(pub?.offers)) && 'has-sp', sp && 'has-spdraft', pen && 'is-pen', readyWhy && 'has-readywhy')}
       data-camera=${pen ? 'pen' : camKind}>
     <div class="gm__field" ref=${hostRef} onContextMenu=${(e) => e.preventDefault()}></div>
+    ${
+      anchorVisible && view
+        ? html`<${SpaceAnchorMarker} view=${view} anchor=${shownAnchor} editable=${editable}
+      onOpen=${() => setDetail({ kind: 'spaceAnchor' })}
+      onReposition=${(tile) => {
+        setSel(null);
+        setDetail(null);
+        setAnchorFacing({ ...tile, dir: spaceAnchor.dir });
+      }} />`
+        : null
+    }
     ${viewKind === 'loading' ? html`<div class="gm__loading"><${Spinner} label="LOADING FIELD" /></div>` : null}
     <div class="gm__vignette" aria-hidden="true"></div>
     ${
@@ -2919,6 +2950,22 @@ function MatchScreen() {
       facing && view
         ? html`<${FacingWheel} key=${`${facing.uid}:${facing.row},${facing.col}`} view=${view} row=${facing.row} col=${facing.col}
       grid=${facing.grid} healing=${facing.healing} name=${facing.name} onPreview=${previewFacing} onCommit=${commitFacing} onCancel=${cancelFacing} />`
+        : null
+    }
+    ${
+      anchorFacing && view && spaceAnchor
+        ? html`<${FacingWheel} key=${`anchor:${anchorFacing.row},${anchorFacing.col}`}
+      view=${view} row=${anchorFacing.row} col=${anchorFacing.col} grid=${null} name=${t('界域定锚')}
+      onPreview=${(dir) => setAnchorFacing((f) => (f && f.dir !== (dir || spaceAnchor.dir) ? { ...f, dir: dir || spaceAnchor.dir } : f))}
+      onCommit=${async (dir) => {
+        const f = anchorFacing;
+        setAnchorFacing(null);
+        const next = { row: f.row, col: f.col, dir };
+        setAnchorPreview(next);
+        if (!(await actions.spaceAnchor(next.row, next.col, next.dir))) setAnchorPreview(null);
+        else setTimeout(() => setAnchorPreview((p) => (p === next ? null : p)), 1500);
+      }}
+      onCancel=${() => setAnchorFacing(null)} />`
         : null
     }
 

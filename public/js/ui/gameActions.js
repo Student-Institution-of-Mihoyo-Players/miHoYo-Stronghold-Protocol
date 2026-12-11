@@ -133,6 +133,7 @@ export const actions = {
   // `dir` (UP|RIGHT|DOWN|LEFT): the direction chosen with the deploy wheel (research 09 §6.1 — g.move / g.art carry it;
   // the server defaults to RIGHT when absent)
   move: (uid, to, dir) => act('g.move', dir ? { uid, to, dir } : { uid, to }),
+  spaceAnchor: (row, col, dir) => act('g.spaceAnchor', { row, col, dir }),
   // `replaceUid`: the equipped item the replace dialog picked (ui/equipReplace.js) — it is destroyed; absent ⇒ none needed
   equip: (itemUid, targetUid, replaceUid) =>
     act('g.equip', Number.isInteger(replaceUid) ? { itemUid, targetUid, replaceUid } : { itemUid, targetUid }),

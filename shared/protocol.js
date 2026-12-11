@@ -788,6 +788,11 @@ export const C2S = {
   'g.sell': { uid: isUid },
   // dir: the facing chosen on the deploy wheel for a board target (absent ⇒ RIGHT; the piece's own tile ⇒ re-orient)
   'g.move': { uid: isUid, to: target, dir: isDir, $optional: ['dir'] },
+  'g.spaceAnchor': {
+    row: (v) => isInt(v, GEO.FIELD.r0, GEO.FIELD.r1),
+    col: (v) => isInt(v, GEO.FIELD.c0, GEO.FIELD.c1),
+    dir: isDir,
+  },
   // replaceUid: with both of the target's slots used, the equipped item the replace dialog picked (research 09 §1.2
   // UseEquipUp.unloadInstId; absent ⇒ the oldest; not one of the target's items ⇒ BAD_TARGET)
   'g.equip': { itemUid: isUid, targetUid: isUid, replaceUid: nullable(isUid), $optional: ['replaceUid'] },

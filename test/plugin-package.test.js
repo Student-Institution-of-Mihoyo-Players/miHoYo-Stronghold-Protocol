@@ -133,6 +133,7 @@ const PRIVATE = [
   'plugins/currency-protocol/assets/bonds/counter.png',
   'plugins/currency-protocol/assets/bonds/beast-garden.png',
   'plugins/currency-protocol/assets/bonds/trailblaze-silver-rail.png',
+  'plugins/currency-protocol/assets/ui/space-anchor-256.png',
 ];
 
 test('full and lite include author resources, refuse even tracked private plugins and all other tests', () => {

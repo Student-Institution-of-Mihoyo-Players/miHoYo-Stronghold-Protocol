@@ -219,6 +219,8 @@ export class PlayerState {
     this._tempDue = new Map();
     /** @type {Map<string, any>} 'r,c' → piece */
     this.board = new Map();
+    /** One free Space Anchor while Trailblaze Silver Rail has at least three deployed members. */
+    this.spaceAnchor = null;
     /** persistent bond layers */
     this.layers = {};
     /** computed bond states */

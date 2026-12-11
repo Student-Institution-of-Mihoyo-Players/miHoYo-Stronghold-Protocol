@@ -6,8 +6,8 @@
       "id": "bond_x_currency_protocol_express_rail",
       "value": {
         "name": "开拓银轨",
-        "desc": "开拓银轨（开发中）：当前仅展示羁绊归属，界域定锚与列车效果尚未启用。",
-        "thresholds": [2],
+        "desc": "3人：免费部署界域定锚，休整时可调整位置与朝向；列车将沿定锚所指的整行或整列行驶。5人：列车经过后，开拓银轨成员获得攻击力提升。列车战斗效果开发中。",
+        "thresholds": [3, 5],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0
