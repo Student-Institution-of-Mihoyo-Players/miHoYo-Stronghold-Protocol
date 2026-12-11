@@ -11,7 +11,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 ## Current module
 
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
-- `modules/bonds/express-rail/`: temporary Trailblaze Silver Rail (开拓银轨) bond definition, referenced by March 7th's character plugin.
+- `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) design and temporary bond record, referenced by March 7th's character plugin.
 - `modules/bonds/follow-up/` and `modules/bonds/guard/`: March’s Follow-Up and Guard styles. [ASSUMED] Each displays at one deployed member with no additional team bonus.
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
 - `assets/bonds/beast-garden.png`: Beast Garden icon (local, Git-ignored runtime media).

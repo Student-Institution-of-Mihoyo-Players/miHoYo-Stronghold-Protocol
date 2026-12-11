@@ -40,7 +40,7 @@
   },
   "data": [
     "modules/bonds/beast-garden/bond.json",
-    "modules/bonds/express-rail/bond.json",
+    "modules/bonds/trailblaze-silver-rail/bond.json",
     "modules/bonds/damage-over-time/bond.json",
     "modules/bonds/area-attack/bond.json",
     "modules/bonds/follow-up/bond.json",

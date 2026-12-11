@@ -12,7 +12,8 @@
         "desc": "Members apply damage over time with their skills."
       },
       "bond_x_currency_protocol_express_rail": {
-        "name": "Trailblaze Silver Rail"
+        "name": "Trailblaze Silver Rail",
+        "desc": "Trailblaze Silver Rail (in development): currently displays bond membership; Space Anchor and train effects are not yet active."
       },
       "bond_x_currency_protocol_area_attack": {
         "name": "Area Attack",

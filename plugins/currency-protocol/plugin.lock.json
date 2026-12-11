@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "45e5d94ede31e9d629e28fb4546f0e8f2e78073c6e7e85ef5c0ffb2fba6cce60",
-      "bytes": 3129
+      "sha256": "2e4cb4866b5a59ada127b6931ae4e6882a938edc4a96c73374a7a65b501b5b24",
+      "bytes": 3146
     },
     "assets/bonds/beast-garden.png": {
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",
@@ -41,8 +41,8 @@
       "bytes": 761060
     },
     "i18n/en.json": {
-      "sha256": "af3b6168d4ed1fdd70dab0ecce6bf028ff877606d499023651b3673b9d83d2b5",
-      "bytes": 2074
+      "sha256": "5d8cf47c9b6f849f84c94cbe5580c0fb782298b0fba37004e657db9ac5380268",
+      "bytes": 2221
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -68,14 +68,6 @@
       "sha256": "29a32c8acc06a0e1eef669f91eafc9af7c4e17f7ce9295a7f32f08520f81ec45",
       "bytes": 363
     },
-    "modules/bonds/express-rail/README.md": {
-      "sha256": "263b066e1804ff053f69dccc28f5ff27cd0c90f1a52638c8017e00d2ed99e107",
-      "bytes": 619
-    },
-    "modules/bonds/express-rail/bond.json": {
-      "sha256": "c26afb697ac0cda15e23118e2e308083ce16c52acec4cdbacd9502225545db4b",
-      "bytes": 408
-    },
     "modules/bonds/follow-up/bond.json": {
       "sha256": "8984e120fd640c001e0c443bc1d10632c9f2da59465cf40736e90d2d3274657d",
       "bytes": 338
@@ -96,9 +88,17 @@
       "sha256": "b0ab317d8ea92e0a0005b2ce489d4163a7a3165ce1e3bab5bf85f7e36698f784",
       "bytes": 1218
     },
+    "modules/bonds/trailblaze-silver-rail/README.md": {
+      "sha256": "2617e065ffc30667e49d70618732ee034e3a13c6224f33b3b7a1debabe1a579f",
+      "bytes": 8554
+    },
+    "modules/bonds/trailblaze-silver-rail/bond.json": {
+      "sha256": "27e9ee1ad0c61898a45542b2855fc3f622a9ed4890bb50a10179f393e77eaa16",
+      "bytes": 408
+    },
     "plugin.json": {
-      "sha256": "7166c0a26c74e7901eadae71e11af8ae78b3e4ce94ebd5b31470435f90f7e8ae",
-      "bytes": 1915
+      "sha256": "d88fb7eb7632246800d2b6b00c24acce632500bdf16448748091f1f1e5e99b1a",
+      "bytes": 1925
     }
   },
   "spine": {}
