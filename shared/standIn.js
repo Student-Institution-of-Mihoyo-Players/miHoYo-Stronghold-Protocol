@@ -1,6 +1,5 @@
 // shared/standIn.js — a chess fielded with another character's body: the 补位 stand-in (原型干员) of a NORMAL chess
-// whose operator the player does not own, and the composition a 自选 (DIY) slot uses (shared/diy.js diyRecordOf calls
-// composeUnitRecord with the pick). Pure ESM shared by the build
+// whose operator the player does not own. Pure ESM shared by the build
 // (tools/build-data.mjs proves composeUnitRecord rebuilds every PRESET chess from its own unit form), the simulation and
 // the client. Data: data/backups.json (docs/DATA.md §18).
 //
@@ -35,7 +34,6 @@ export const IDENTITY_FIELDS = Object.freeze([
   'tier',
   'identifier',
   'isHidden',
-  'isDiy',
   'visible',
   'chessType',
   'backup',
@@ -49,7 +47,6 @@ export const IDENTITY_FIELDS = Object.freeze([
   'equipSlotNum',
   'recruitTierExempt',
   'status',
-  'diyRequirement',
 ]);
 
 /** The form of `charId` at a chess `status`, or null. */
@@ -72,7 +69,7 @@ const byNatural = (a, b) => String(a).localeCompare(String(b), 'en', { numeric: 
  * @param {object} unit backups.units[charId]
  * @param {object} form backups.units[charId].forms[statusKey(identity.status)]
  * @param {{ skillIndex?: number, moduleId?: string|null, standInFor?: string|null, bonds?: string[]|null }} [sel]
- *   `bonds` replaces the identity's (a DIY slot's are empty: the pick's derived bonds); `standInFor` = the replaced
+ *   `bonds` replaces the identity's; `standInFor` = the replaced
  *   operator's charId (the official 补位 mark on the avatar)
  * @returns {object|null} null when a part is missing
  */
@@ -122,7 +119,7 @@ export function composeUnitRecord(
     canHitFly: form.canHitFly,
     targetPriority: form.targetPriority,
     // The Chinese branch trait as a boolean (build-data). A localized form keeps it after the trait text is
-    // translated, so a 自选 推击手 still stands on a 高台 (GitHub #676). Absent when the form has no flag.
+    // translated, so a 推击手 still stands on a 高台 (GitHub #676). Absent when the form has no flag.
     ...(form.placeOnRanged === true ? { placeOnRanged: true } : {}),
     trait: (mod && mod.traitOverride) || form.trait,
     skill: skill ? { ...skill } : null,
@@ -163,7 +160,7 @@ export function composeUnitRecord(
 
 /**
  * Whether a player may mark chess record `chess` as not owned (干员持有 → 下掉, the approved 0.2.0 补位 plan, owner's
- * decision 2026-10-05): a NORMAL base chess (not the elite, not a 自选 slot) whose official stand-in is another
+ * decision 2026-10-05): a NORMAL base chess (not the elite) whose official stand-in is another
  * character — the 55 chess of DATA.md §18 (53 of them in this season's shop; the hidden 百炼嘉维尔 t5 / 妮芙 t6 forms are
  * retired). A PRESET (特许) chess always fields its own operator ("预设棋子…无论是否持有都由本人上场").
  * @param {any} chess data/chess.json record
@@ -173,7 +170,6 @@ export function isDroppableChess(chess) {
   return !!(
     b &&
     !chess.isGolden &&
-    !chess.isDiy &&
     chess.chessType === 'NORMAL' &&
     (!chess.baseId || chess.baseId === chess.chessId) &&
     typeof b.charId === 'string' &&
@@ -186,7 +182,7 @@ export function isDroppableChess(chess) {
  * The 补位 record of a chess: a NORMAL chess (normal or elite) fielded as its official stand-in — `backup.charId` at
  * the chess's own status, skill `backup.skillIndex`, module `backup.uniEquipId` (none when null), full potential like
  * every unit form (the 原型干员 have no potential ranks) — with the chess's bonds, 特质, tier, price and merge. Null for a
- * PRESET (特许: always the real operator) or DIY chess, or when the data lacks the unit / form.
+ * PRESET (特许: always the real operator), or when the data lacks the unit / form.
  * @param {object} chess data/chess.json record
  * @param {object} backups data/backups.json
  */

@@ -185,7 +185,6 @@ export function validateShape(s) {
           'cultivate',
           'carryState',
           'standIn',
-          'diy',
         ],
         `${path}.unit`,
       );
@@ -199,7 +198,7 @@ export function validateShape(s) {
       if (u.kind === 'token') {
         identifier(u.tokenId, 'unit.tokenId');
         number(u.ownerUid, 1, 10000, 'unit.ownerUid', true);
-        for (const k of ['chessId', 'items', 'skillIndex', 'moduleId', 'potential', 'cultivate', 'standIn', 'diy'])
+        for (const k of ['chessId', 'items', 'skillIndex', 'moduleId', 'potential', 'cultivate', 'standIn'])
           if (k in u) fail(`unit.${k}`, 'unsupported');
       } else {
         identifier(u.chessId, 'unit.chessId');
@@ -210,12 +209,6 @@ export function validateShape(s) {
         if (u.potential !== undefined) number(u.potential, 1, 6, 'unit.potential', true);
         if (u.cultivate !== undefined) number(u.cultivate, 0, 3, 'unit.cultivate', true);
         if (u.standIn !== undefined) oneOf(u.standIn, [true], 'unit.standIn');
-        if (u.diy !== undefined) {
-          keys(u.diy, ['charId', 'skillIndex', 'uniEquipId'], 'unit.diy');
-          identifier(u.diy.charId, 'unit.diy.charId');
-          if (u.diy.skillIndex != null) number(u.diy.skillIndex, 0, 9, 'unit.diy.skillIndex', true);
-          if (u.diy.uniEquipId != null) identifier(u.diy.uniEquipId, 'unit.diy.uniEquipId');
-        }
       }
       if (u.carryState !== undefined) {
         keys(u.carryState, ['hpPct', 'sp', 'down'], 'unit.carryState');

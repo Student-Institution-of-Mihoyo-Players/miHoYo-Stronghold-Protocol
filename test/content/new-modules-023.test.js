@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KITS } from '../../server/sim/content/kits/index.js';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 const GUAY = 'uniequip_003_shu',
   CRUY = 'uniequip_003_ulpia';
@@ -17,8 +17,7 @@ function shu(tier, others = []) {
     units: [
       {
         uid: 1,
-        diy: { slot: tier, charId: 'char_2025_shu', skillIndex: 2, uniEquipId: GUAY },
-        elite: true,
+        operator: operatorFixture('char_2025_shu', { tier, elite: true, skillIndex: 2, moduleId: GUAY }),
         row: 11,
         col: 5,
       },

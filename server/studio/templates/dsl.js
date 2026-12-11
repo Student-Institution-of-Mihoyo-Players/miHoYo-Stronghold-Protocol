@@ -19,7 +19,7 @@ function operator(id) {
     subProfessionId: 'corecaster',
     position: 'RANGED',
     rarity: 3,
-    as: 'both',
+    as: 'chess',
     chess: { tier: 1, bonds: ['deputShip'] },
     forms: {
       normal: {

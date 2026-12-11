@@ -571,10 +571,9 @@ test('the briefing, the strategy draft and the in-game 本局信息 tab all read
     /<\$\{MatchBondRow\}\s+title=\$\{t\('附加盟约'\)\}\s+micro="ADD-ON BONDS"\s+bonds=\$\{info\.addon\}\s+model=\$\{info\}\s+onBond=\$\{setBondId\}\s*\/>\s*<\$\{MatchLegend\} model=\$\{info\} \/>/,
   );
   assert.match(brief, /<\$\{BannedOperators\} model=\$\{info\} \/>/);
-  // (+ the viewer's 自选 pieces out of the shop: priv / diyData, 0.2.0 WE2)
   assert.match(
     brief,
-    /const info = matchInfoModel\(pub, \{\s*bonds: gd\.list\('bonds'\),\s*chess: gd\.chess,\s*mode,\s*priv,\s*diyData: \{ chess: data\.get\('chess'\), backups: data\.get\('backups'\) \},?\s*\}\);/,
+    /const info = matchInfoModel\(pub, \{\s*bonds: gd\.list\('bonds'\),\s*chess: gd\.chess,\s*mode,?\s*\}\);/,
   );
   assert.doesNotMatch(
     brief,
@@ -599,7 +598,7 @@ test('the briefing, the strategy draft and the in-game 本局信息 tab all read
   assert.match(draft, /coreAbsent=\$\{regulationCoreAbsent\(info, bondId\)\}/);
   assert.match(
     draft,
-    /const info = infoOpen\s*\?\s*matchInfoModel\(pub, \{\s*bonds: gd\.list\('bonds'\),\s*chess: gd\.chess,\s*mode,\s*priv,\s*diyData: \{ chess: data\.get\('chess'\), backups: data\.get\('backups'\) \},?\s*\}\)\s*:\s*null;/,
+    /const info = infoOpen\s*\?\s*matchInfoModel\(pub, \{\s*bonds: gd\.list\('bonds'\),\s*chess: gd\.chess,\s*mode,?\s*\}\)\s*:\s*null;/,
   );
   // (PR #643: 本局信息 in the step header, beside the difficulty)
   assert.match(
@@ -620,7 +619,7 @@ test('the briefing, the strategy draft and the in-game 本局信息 tab all read
     /const turnKey = `\$\{draft\.turnPid \|\| ''\}\|\$\{myPick \|\| ''\}`;\s*useEffect\(\(\) => \{\s*setInfoOpen\(false\);\s*\}, \[turnKey\]\);/,
   );
   const drawer = read('public/js/ui/enemyDrawer.js');
-  assert.match(drawer, /import \{ matchInfoModel, DiyBannedLine \} from '\.\/matchInfo\.js';/);
+  assert.match(drawer, /import \{ matchInfoModel \} from '\.\/matchInfo\.js';/);
   assert.match(
     drawer,
     /matchInfoModel\(pub, \{\s*bonds: data\.list\('bonds'\),\s*chess: \(id\) => data\.lookup\('chess', id\),\s*mode: data\.get\('config'\)\?\.modes\?\.\[pub\?\.modeId\],/,

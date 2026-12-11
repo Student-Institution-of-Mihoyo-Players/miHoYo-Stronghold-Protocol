@@ -238,7 +238,7 @@ test('user: Given a faction strategy teammate, When scoring shared high-tier che
       m.gd.modeInactiveBonds.delete('siracusaShip');
     }
     // #121: tiers I–IV of the faction yield 12 points, every other card is unaffected
-    for (const c of Object.values(DATA.chess).filter((x) => x.visible && !x.isGolden && !x.diyFor)) {
+    for (const c of Object.values(DATA.chess).filter((x) => x.visible && !x.isGolden)) {
       mate.bandId = null;
       const ordinary = buyScoreOf(m, ps, c.chessId);
       mate.bandId = 'band_chiave';

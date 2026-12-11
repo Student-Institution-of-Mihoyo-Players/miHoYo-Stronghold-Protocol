@@ -33,7 +33,7 @@ import { DIFFICULTIES, DIFFICULTY_NAMES, DIFFICULTY_COLORS } from '../../../shar
 import { html, Icon, MicroLabel, Spinner, Button, Modal, confirmDialog } from '../ui/components.js';
 import { useGameData, makeLookups, BandIcon, BondGlyph, Img } from '../ui/gameComponents.js';
 import { data, useData } from '../data.js';
-import { fmtNum, diyRecordFor, cardStandIn } from '../ui/gameLogic.js';
+import { fmtNum, cardStandIn } from '../ui/gameLogic.js';
 import { useDocClass } from '../ui/device.js';
 import { uiUrl, chessAvatarUrl, chessPortraitUrl, itemIconUrl, medalIconUrl } from '../ui/assetUrls.js';
 import { identity } from '../net.js';
@@ -307,12 +307,7 @@ function RecordHeading({ title, manifest, class: cls }) {
 function AchievementOperator({ unit, gd }) {
   const base = gd.chess(unit.id);
   const backups = data.get('backups');
-  const chess =
-    unit.diy && base
-      ? diyRecordFor(base, unit.diy, { chess: data.get('chess'), backups })
-      : base
-        ? cardStandIn(base, { unit, backups }) || base
-        : null;
+  const chess = base ? cardStandIn(base, { unit, backups }) || base : null;
   const portrait = chess
     ? chessPortraitUrl(gd.m, {
         ...chess,
@@ -966,7 +961,7 @@ function StatsScreen({ tab }) {
  * doctor's line and titles, 卫戍成就 (the peak alliance's match and the single-match records), 盟约记录 and 策略记录. It
  * only reads this browser's records (`peekStatsRecords`: a damaged or newer store is left for 统计数据 to handle) and,
  * like 统计数据 with 「含插件对局」 off, leaves the gameplay-plugin matches out of every block (achievementRecords for the
- * peak and the marks); 查看完整统计 opens 统计数据. The lineup's portraits, 自选 units and gear need chess / backups / items:
+ * peak and the marks); 查看完整统计 opens 统计数据. The lineup's portraits, stand-ins and gear need chess / backups / items:
  * loaded here, since nothing on the lobby path loads them.
  * @param {{ onClose: () => void }} props
  */

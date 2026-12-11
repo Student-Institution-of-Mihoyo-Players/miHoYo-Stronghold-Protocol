@@ -17,7 +17,7 @@ import { t, tc } from '../../../shared/i18n.js';
 
 const NAMES = { cn: '中文', jp: '日本語', en: 'English', kr: '한국어' }; // i18n-ignore
 
-/** Only voiced operators, deduplicated across chess forms and including DIY operators. */
+/** Only voiced operators, deduplicated across chess forms and stand-ins. */
 export function voiceRoster(audio, records) {
   const names = new Map(records.filter((r) => r?.charId).map((r) => [r.charId, r.name || r.charId]));
   const ids = new Set(['voice', ...Object.values(VOICE_TREES)].flatMap((tree) => Object.keys(audio?.[tree] || {})));
@@ -67,7 +67,6 @@ export function VoiceLibrary() {
   const roster = voiceRoster(data.get('assets')?.audio, [
     ...data.list('chess'),
     ...Object.values(backups?.units || {}),
-    ...Object.entries(backups?.diy?.operators || {}).map(([charId, r]) => ({ ...r, charId })),
   ]);
   const search = query.trim().toLocaleLowerCase();
   const rows = roster.filter((r) => `${r.name} ${r.charId}`.toLocaleLowerCase().includes(search));

@@ -12,7 +12,7 @@ export function readStudioData(dataDir) {
 }
 
 export function officialOperator(data, key = 'char_102_texas') {
-  const normal = Object.values(data.chess || {}).find((c) => !c.isGolden && c.charId === key && !c.isDiy);
+  const normal = Object.values(data.chess || {}).find((c) => !c.isGolden && c.charId === key);
   if (normal) return { normal, elite: data.chess[normal.goldenId] || normal };
   const unit = data.backups?.units?.[key];
   const forms = Object.values(unit?.forms || {});
@@ -35,7 +35,7 @@ export function numericFields(data, target) {
   rememberOfficialBounds(data);
   const records =
     target?.kind === 'operator'
-      ? Object.entries(data.chess).filter(([, c]) => c.charId === target.key && !c.isDiy)
+      ? Object.entries(data.chess).filter(([, c]) => c.charId === target.key)
       : Object.entries(data[{ enemy: 'enemies', bond: 'bonds', item: 'items' }[target?.kind]] || {}).filter(
           ([id, r]) =>
             id === target.key ||

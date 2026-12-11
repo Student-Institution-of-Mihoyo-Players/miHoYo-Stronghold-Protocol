@@ -25,7 +25,7 @@
 //             every 下半 rule switch dates from 2026-03-14 (news 5114: untimed solo, bench equipment and full-bench swap,
 //             the shared boss; PRTS 卫戍协议/帮助: the deploy order), so V2_1 runs on the default's rules.
 //   expect    the deliberate trigger deviations (DESIGN §21.29) apply to the operators V2_1 has ('present'): 雷蛇
-//             (char_107_liskam) joined with V2_2. 36 strategies, 120 chess (119 visible with the 4 DIY slots).
+//             (char_107_liskam) joined with V2_2. 36 strategies, 120 chess (119 visible).
 
 export default Object.freeze({
   id: 'act2autochess@V2_1',
@@ -40,5 +40,5 @@ export default Object.freeze({
     hiddenCore: Object.freeze({ single: 350, multi: 1200 }),
     rules: Object.freeze({}),
   }),
-  expect: Object.freeze({ bonds: 23, bands: 36, visibleNonDiy: 115, triggerDeviations: 'present' }),
+  expect: Object.freeze({ bonds: 23, bands: 36, visibleChess: 115, triggerDeviations: 'present' }),
 });

@@ -72,7 +72,6 @@ export class InPageSimHost {
         defId: u.defId,
         ...(u.items?.length ? { items: [...u.items] } : {}),
         ...(u.def?.standInFor ? { standInFor: u.def.standInFor } : {}),
-        ...(u.def?.diyFor && u.def.loadout?.diy ? { diy: { ...u.def.loadout.diy } } : {}),
       }));
   }
   syncPool(hp, acked) {

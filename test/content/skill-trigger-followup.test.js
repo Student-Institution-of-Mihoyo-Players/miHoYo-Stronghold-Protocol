@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { rotateOffset } from '../../server/sim/dir.js';
 
 const CASES = [
@@ -10,7 +10,7 @@ const CASES = [
 ];
 function field(charId, skillIndex, { tier = 6, elite = true, dir = 'RIGHT', cooldown = 0 } = {}) {
   const h = makeBattle({
-    units: [{ uid: 1, diy: { slot: tier, charId, skillIndex }, elite, row: 10, col: 5, dir }],
+    units: [{ uid: 1, operator: operatorFixture(charId, { tier, elite, skillIndex }), row: 10, col: 5, dir }],
     defs: {
       enemies: {
         dummy: enemyRec({ key: 'dummy', hp: 1e9, atk: 0, speed: 0 }),
@@ -26,7 +26,7 @@ function field(charId, skillIndex, { tier = 6, elite = true, dir = 'RIGHT', cool
 }
 
 for (const [charId, skillIndex, delta] of CASES) {
-  test(`${charId}: all DIY forms cast for a target in the actual skill area outside normal targeting`, () => {
+  test(`${charId}: all operator forms cast for a target in the actual skill area outside normal targeting`, () => {
     for (const tier of [5, 6])
       for (const elite of [false, true])
         for (const dir of ['UP', 'RIGHT', 'DOWN', 'LEFT']) {

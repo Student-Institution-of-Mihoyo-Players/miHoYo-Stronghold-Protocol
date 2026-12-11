@@ -611,7 +611,7 @@ describe('match UI of a not-owned chess', () => {
     );
     // the DOM fallback field draws every own piece of it with the stand-in's avatar and name
     const ff = readFileSync(path.join(ROOT, 'public/js/ui/fallbackField.js'), 'utf8');
-    assert.match(ff, /const body = ownSi\(chess\) \|\| ownDiy\(chess\) \|\| chess;/);
-    assert.match(ff, /\(ownSi\(chess\) \|\| ownDiy\(chess\) \|\| chess\)\?\.name/);
+    assert.match(ff, /const body = ownSi\(chess\) \|\| chess;/);
+    assert.match(ff, /\(ownSi\(chess\) \|\| chess\)\?\.name/);
   });
 });

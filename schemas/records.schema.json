@@ -71,9 +71,7 @@
             },
             "as": {
               "enum": [
-                "chess",
-                "diy",
-                "both"
+                "chess"
               ]
             },
             "forms": {
@@ -2876,11 +2874,7 @@
                 "maximum": 6
               },
               "as": {
-                "enum": [
-                  "chess",
-                  "diy",
-                  "both"
-                ]
+                "enum": ["chess"]
               },
               "forms": {
                 "type": "object",
@@ -5696,11 +5690,7 @@
                     "maximum": 6
                   },
                   "as": {
-                    "enum": [
-                      "chess",
-                      "diy",
-                      "both"
-                    ]
+                    "enum": ["chess"]
                   },
                   "forms": {
                     "type": "object",

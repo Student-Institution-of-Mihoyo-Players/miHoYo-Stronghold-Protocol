@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, chessRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { DREAD_TAG } from '../../server/sim/content/kits/ops/op-ascln.js';
 
 for (const [item, status] of [
@@ -14,7 +14,15 @@ for (const [item, status] of [
         autoFinish: false,
         hooks: ['damaged', 'attack', 'statusApplied'],
         captureNoisy: true,
-        units: [{ uid: 1, diy: { slot: 6, charId: 'char_4132_ascln', skillIndex: 0 }, row: 10, col: 5, items: [id] }],
+        units: [
+          {
+            uid: 1,
+            operator: operatorFixture('char_4132_ascln', { tier: 6, skillIndex: 0 }),
+            row: 10,
+            col: 5,
+            items: [id],
+          },
+        ],
         defs: { enemies: { dummy: enemyRec({ key: 'dummy', hp: 1e7, atk: 0, speed: 0 }) } },
       });
       h.step();

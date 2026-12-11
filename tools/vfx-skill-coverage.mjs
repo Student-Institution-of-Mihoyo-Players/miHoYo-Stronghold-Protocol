@@ -19,7 +19,7 @@
 //              An official id (act3autochess@V3_1) or its slug (act3autochess-v3_1): data/versions/<slug>/*.json.
 //              `all`: every version, each report labelled; with --json, an array. Unknown options, an unknown id and
 //              a missing value are errors (exit code 2).
-// Roster: chess.json (every record's equipped and selectable skills), backups.json `units` (the 补位 / 自选 forms'
+// Roster: chess.json (every record's equipped and selectable skills), backups.json `units` (the 补位 forms'
 // skills), the summons (tokens.json, backups.json `tokens`: the token's own skills) and enemies.json (each enemy's
 // `skills[].prefabKey`). A skill counts once per (unit, skill). Without an index the tool says so and exits 0.
 
@@ -445,10 +445,8 @@ export function talentCoverage(idx, data) {
     if (any) g.withBindable++;
   };
   for (const c of Object.values(data.chess || {}))
-    if (c && c.charId && !c.isDiy)
-      visit('operators', c.charId, c, { kind: 'op', side: 'ally', skillIndex: c.skill?.index ?? 0 });
-  for (const [id, t] of Object.entries({ ...(data.backups?.tokens || {}), ...(data.tokens || {}) }))
-    visit('tokens', id, t, { kind: 'token', side: 'ally' });
+    if (c && c.charId) visit('operators', c.charId, c, { kind: 'op', side: 'ally', skillIndex: c.skill?.index ?? 0 });
+  for (const [id, t] of Object.entries(data.tokens || {})) visit('tokens', id, t, { kind: 'token', side: 'ally' });
   for (const [key, e] of Object.entries(data.enemies || {})) visit('enemies', key, e, { kind: 'enemy', side: 'enemy' });
   return out;
 }

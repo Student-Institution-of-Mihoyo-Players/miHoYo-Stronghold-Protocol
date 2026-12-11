@@ -55,8 +55,8 @@ export function replaceRequest(ctx, intent, getChess = () => null, getItem = () 
     targetUid: target.uid,
     targetId: target.id,
     targetName: shown?.name || t('该干员'),
-    // the record the avatar draws (a 补位 stand-in's or a 自选 operator's composed record; the data's for any other chess)
-    targetRec: shown && (shown.standInFor || shown.diyFor) ? shown : null,
+    // the record the avatar draws (a 补位 stand-in's composed record; the data's for any other chess)
+    targetRec: shown && shown.standInFor ? shown : null,
     golden: !!target.golden,
     capacity,
     item: { uid: item.uid, id: item.id, name: rec(item.id)?.name || t('装备') },

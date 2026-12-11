@@ -1,8 +1,7 @@
-// server/sim/content/kits/ops/op-siege.js — 推进之王 (char_112_siege) 自选 operator kit: 6★ 尖兵 (先锋), an owned-6★ pick
-// of the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and both modules at every form.
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-siege.js — 推进之王 (char_112_siege) operator kit: 6★ 尖兵 (先锋), a generic operator kit; every skill, both talents, the trait and both modules at every form.
+// Kit contract: ../README.md ("How to add an operator kit").
 //
-// Forms (data/backups.json units.char_112_siege, the DIY slot statuses): normal = E2 Lv1, skills at rank 4, no module;
+// Forms (test/fixtures/operator-kits-data.json units.char_112_siege, the frozen forms): normal = E2 Lv1, skills at rank 4, no module;
 // elite = E2 Lv60, rank 7, the picked module at stage 1 (tier 5) or 3 (tier 6). Full potential (the owner's decision of 2026-10-07).
 // Sources: character_table / skill_table / battle_equip_table (zh_CN, as built into backups.json) and PRTS 推进之王
 // (talent 修正 "在场时"; 粉碎 备注 "本天赋无视自身的阻回，可响应飞行单位的死亡"; S2 备注 "技能固定动画不受攻击速度影响";

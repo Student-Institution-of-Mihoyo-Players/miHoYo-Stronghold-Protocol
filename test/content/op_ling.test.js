@@ -1,23 +1,18 @@
-// test/content/op_ling.test.js — the 自选 operator kit of 令 (char_2023_ling, 6★ 召唤师; kit
+// test/content/op_ling.test.js — the operator kit of 令 (char_2023_ling, 6★ 召唤师; kit
 // server/sim/content/kits/ops/op-ling.js, the summon deck of kits/shared/summoner.js) and of her summons “清平” / “逍遥” /
-// “弦惊”, fielded the production way (a DIY slot + its `diy` pick, simdata getDiy; the summons as the placed hand pieces of her
+// “弦惊”, fielded the production way (operatorFixture; the summons as the placed hand pieces of her
 // player) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or
-// SUM-Y 诗短梦长 at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// SUM-Y 诗短梦长 at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_ling.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const LING = 'char_2023_ling';
 const FORMS = BACKUPS.units[LING].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SUMY = 'uniequip_002_ling';
 const S1 = 'skchr_ling_1',
   S2 = 'skchr_ling_2',
@@ -68,7 +63,7 @@ function field({
     captureNoisy: true,
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'death', 'deploy', 'attack', 'dodge'],
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: LING, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(LING, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...souls.map(([tokenId, r, c, dir], i) => ({
         uid: 10 + i,
         kind: 'token',
@@ -90,7 +85,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("令 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 3-1, ranged arts, hits air, blocks 1, ground-targetable, the data triggers (DEFAULT), 炎, no 特质", () => {
+test("令 in every operator form: her kit (all three skills authored), the form's stats + module attributes, 3-1, ranged arts, hits air, blocks 1, ground-targetable, the data triggers (DEFAULT), 炎, no 特质", () => {
   assert.equal(OPERATOR_KITS[LING], KITS[LING]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -99,8 +94,8 @@ test("令 in every 自选 form: her kit (all three skills authored), the form's 
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [LING, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [LING, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -172,16 +167,6 @@ test("令's skills in every form: the data's SP (time SP, spCost, initSp, charge
       done(h);
     }
   }
-});
-
-test('a 自选 pick: 令 is offered at tiers 5 and 6 and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(LING));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(LING), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: LING, skillIndex: 1, uniEquipId: SUMY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: LING, skillIndex: 1, uniEquipId: SUMY } } },
-  );
 });
 
 test("T1 挑灯问梦: her skill's summon is her piece; the deck — 5 held, cap 5 (8 with SUM-Y: +3 on the card), at most 3 standing (4 at SUM-Y stage 3); every summon holds 禁疗 and fights with its data (清平 1-1 melee physical blocks 1, 逍遥 3-1 arts hits air, 弦惊 1-1 blocks 2 strikes all it blocks)", () => {

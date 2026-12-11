@@ -1,26 +1,21 @@
-// test/content/op_mcnist.test.js — the 自选 operator kit of 机械师 (char_4230_mcnist, 6★ 哨戒铁卫; kit
+// test/content/op_mcnist.test.js — the operator kit of 机械师 (char_4230_mcnist, 6★ 哨戒铁卫; kit
 // server/sim/content/kits/ops/op-mcnist.js) and her summon 结构性原理 (token_10069_mcnist_mcgraf), fielded the production way
-// (a DIY slot + its `diy` pick; the summon as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank
+// (a ; the summon as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank
 // 4, no module) and elite (E2 Lv60, rank 7) with no module or SO-A 机械师特勤证章 at stage 1 (tier 5) / 3 (tier 6). Every
-// number is read back from data/backups.json (the form of that slot status, the token's variant); the fidelity checklist
+// number is read back from the operator-kit fixture (the form of that slot status, the token's variant); the fidelity checklist
 // of kits/README.md item by item.
 // Run: node --test test/content/op_mcnist.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const MCN = 'char_4230_mcnist';
 const GRAF = 'token_10069_mcnist_mcgraf';
 const FORMS = BACKUPS.units[MCN].forms;
 const TOKEN = BACKUPS.tokens[GRAF];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SOA = 'uniequip_002_mcnist';
 const S1 = 'skchr_mcnist_1',
   S2 = 'skchr_mcnist_2',
@@ -57,7 +52,12 @@ function field({
   dp = 99,
 } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: MCN, skillIndex: skill, uniEquipId: mod }, elite, row: 10, col: 3 },
+    {
+      uid: 1,
+      operator: operatorFixture(MCN, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+      row: 10,
+      col: 3,
+    },
   ];
   if (graf)
     units.push({ uid: 2, kind: 'token', tokenId: GRAF, ownerUid: 1, row: graf.row, col: graf.col, dir: graf.dir });
@@ -81,7 +81,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("机械师 in every 自选 form: her operator kit (all three skills authored), stats + SO-A attributes, 2-2, blocks 3, ranged physical, hits air, 罗德岛, no 特质; her 结构性原理: the form's token stats, 禁疗, blocks 3, melee ground-only physical", () => {
+test("机械师 in every operator form: her operator kit (all three skills authored), stats + SO-A attributes, 2-2, blocks 3, ranged physical, hits air, 罗德岛, no 特质; her 结构性原理: the form's token stats, 禁疗, blocks 3, melee ground-only physical", () => {
   assert.equal(OPERATOR_KITS[MCN], KITS[MCN]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -90,8 +90,8 @@ test("机械师 in every 自选 form: her operator kit (all three skills authore
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [MCN, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [MCN, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -107,7 +107,7 @@ test("机械师 in every 自选 form: her operator kit (all three skills authore
       assert.deepEqual(sortN(u.rangeKeys), sortN([K(10, 3), K(10, 4), K(10, 5)]), `${label(f)}: 2-2`);
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds, u.def.tokens],
-        [BACKUPS.diy.operators[MCN].bonds, [], [GRAF]],
+        [BACKUPS.units[MCN].bonds, [], [GRAF]],
         `${label(f)}: bonds / 特质 / summon`,
       );
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: ground enemies target her`);
@@ -144,16 +144,6 @@ test("机械师 in every 自选 form: her operator kit (all three skills authore
     ],
   );
   assert.deepEqual([variantOf(5, false).stats.maxHp, variantOf(6, true).stats.maxHp], [2800, 3264]);
-});
-
-test('a 自选 pick: 机械师 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(MCN));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(MCN), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: MCN, skillIndex: 2, uniEquipId: null } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: MCN, skillIndex: 2, uniEquipId: null } } },
-  );
 });
 
 test('T1 结构性原理: it lasts 30 s from each deployment (SO-A stage 3 too — its 无限 is 集成战略-only), comes back on its tile 40 s after it left paying 10 DP — only while she stands; it falls with her and her redeployment readies it at once', () => {

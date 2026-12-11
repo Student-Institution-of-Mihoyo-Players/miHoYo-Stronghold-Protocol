@@ -1,16 +1,14 @@
-// test/content/op_weedy.test.js — the 自选 operator kit of 温蒂 (char_400_weedy, 6★ 推击手; kit
+// test/content/op_weedy.test.js — the operator kit of 温蒂 (char_400_weedy, 6★ 推击手; kit
 // server/sim/content/kits/ops/op-weedy.js) and of her summon 工程蓄水炮 (token_10009_weedy_cannon), fielded the production
-// way (a DIY slot + its `diy` pick, simdata getDiy; the cannon as the placed hand piece of her player) in every form:
+// way (operatorFixture; the cannon as the placed hand piece of her player) in every form:
 // tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, PUS-X 仿生海龙改型 or
-// PUS-Y 新型仿生原型 at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// PUS-Y 新型仿生原型 at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_weedy.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks, diyRecord } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { meleeOnHighGround } from '../../shared/highGround.js';
 import { positionClass, placeClass } from '../../server/match/board.js';
 import { PUSH_TILES } from '../../server/sim/constants.js';
@@ -22,13 +20,10 @@ import {
   rupture,
 } from '../../server/sim/content/kits/ops/op-weedy.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const WEEDY = 'char_400_weedy';
 const FORMS = BACKUPS.units[WEEDY].forms;
 const TOKREC = BACKUPS.tokens[CANNON];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const X = 'uniequip_002_weedy',
   Y = 'uniequip_003_weedy';
 const S1 = 'skchr_weedy_1',
@@ -69,7 +64,12 @@ function field({
   others = [],
   dp = 0,
 } = {}) {
-  const op = { uid: 1, diy: { slot: SLOT[tier], charId: WEEDY, skillIndex: skill, uniEquipId: mod }, elite, row, col };
+  const op = {
+    uid: 1,
+    operator: operatorFixture(WEEDY, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+    row,
+    col,
+  };
   const piece = cannon ? [{ uid: 2, kind: 'token', tokenId: CANNON, ownerUid: 1, row: cannon[0], col: cannon[1] }] : [];
   const h = makeBattle({
     defs: { enemies: ENEMIES },
@@ -93,9 +93,8 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test('温蒂 in every 自选 form: her kit, stats + module attributes, 1-1, blocks 2, melee physical ground-only, hits every blocked enemy, the 高台 rule, 罗德岛 (协防), no 特质; S1 DEFAULT, S2 SP_FULL, S3 SKILL_RANGE', () => {
+test('温蒂 in every operator form: her kit, stats + module attributes, 1-1, blocks 2, melee physical ground-only, hits every blocked enemy, the 高台 rule, 罗德岛 (协防), no 特质; S1 DEFAULT, S2 SP_FULL, S3 SKILL_RANGE', () => {
   assert.equal(OPERATOR_KITS[WEEDY], KITS[WEEDY]);
-  const data = { chess: CHESS, backups: BACKUPS };
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
     for (const skill of [0, 1, 2]) {
@@ -103,8 +102,8 @@ test('温蒂 in every 自选 form: her kit, stats + module attributes, 1-1, bloc
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [WEEDY, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [WEEDY, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -127,16 +126,12 @@ test('温蒂 in every 自选 form: her kit, stats + module attributes, 1-1, bloc
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: ground enemies target her`);
       done(h);
     }
-    // 「可以放置于远程位」: the composed 自选 record takes a 高台 (shared/highGround.js; the match's placeClass reads it)
-    const rec = diyRecord(SLOT[tier], { charId: WEEDY, skillIndex: 0, uniEquipId: mod }, { elite, data });
+    // 「可以放置于远程位」: the composed operator record takes a 高台 (shared/highGround.js; the match's placeClass reads it)
+    const rec = operatorFixture(WEEDY, { tier, elite, skillIndex: 0, moduleId: mod }).record;
     assert.equal(rec.placeOnRanged, true, `${label(f)}: placeOnRanged`);
     assert.ok(meleeOnHighGround(rec), `${label(f)}: 高台`);
     assert.equal(positionClass(rec), 'all', label(f));
-    assert.equal(
-      placeClass({ fieldRecord: () => rec }, CHESS[elite ? SLOT[tier].replace(/_a$/, '_b') : SLOT[tier]]),
-      'all',
-      `${label(f)}: placeClass`,
-    );
+    assert.equal(placeClass({ fieldRecord: () => rec }, rec), 'all', `${label(f)}: placeClass`);
   }
   assert.deepEqual(
     formOf(6, true).skills.map((s) => [s.skillType, s.trigger.rule]),
@@ -154,11 +149,6 @@ test('温蒂 in every 自选 form: her kit, stats + module attributes, 1-1, bloc
       { atk: 46, def: 30 },
       { atk: 68, def: 40 },
     ],
-  );
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(WEEDY), `tier ${t}`);
-  assert.equal(
-    validateDiyPicks({ [SLOT[5]]: { charId: WEEDY, skillIndex: 2, uniEquipId: Y } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 

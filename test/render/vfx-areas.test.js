@@ -1085,7 +1085,7 @@ describe("operators' areas", () => {
     );
   });
 
-  test("琴柳 S2 / S3 (自选): the flag and its ground at the flag's tile while the skill lasts; S3's strike there", async () => {
+  test("琴柳 S2 / S3: the flag and its ground at the flag's tile while the skill lasts; S3's strike there", async () => {
     const { w, view, frame, spawned } = await setup();
     const a = view(1, 'char_479_sleach', 6, 9, { skillIndex: 2 });
     frame();

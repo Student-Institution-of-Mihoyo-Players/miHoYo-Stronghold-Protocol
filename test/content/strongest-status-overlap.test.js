@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, operatorFixture } from '../helpers/battleHarness.js';
 
 test('Dorothy, Pozëmka, and Schwarz DEF reductions fall back to the strongest unexpired application', () => {
   const h = makeBattle({
@@ -11,24 +11,21 @@ test('Dorothy, Pozëmka, and Schwarz DEF reductions fall back to the strongest u
     units: [
       {
         uid: 1,
-        diy: { slot: 'chess_char_6_diy1_a', charId: 'char_4048_doroth', skillIndex: 0, uniEquipId: null },
-        elite: true,
+        operator: operatorFixture('char_4048_doroth', { tier: 6, elite: true, skillIndex: 0 }),
         row: 10,
         col: 4,
       },
       { uid: 2, kind: 'token', tokenId: 'token_10025_doroth_recttp', ownerUid: 1, row: 9, col: 6 },
       {
         uid: 3,
-        diy: { slot: 'chess_char_6_diy2_a', charId: 'char_4055_bgsnow', skillIndex: 0, uniEquipId: null },
-        elite: true,
+        operator: operatorFixture('char_4055_bgsnow', { tier: 6, elite: true, skillIndex: 0 }),
         row: 10,
         col: 5,
       },
       { uid: 4, kind: 'token', tokenId: 'token_10026_bgsnow_subbow', ownerUid: 3, row: 9, col: 5 },
       {
         uid: 5,
-        diy: { slot: 'chess_char_5_diy1_a', charId: 'char_340_shwaz', skillIndex: 2, uniEquipId: null },
-        elite: true,
+        operator: operatorFixture('char_340_shwaz', { tier: 5, elite: true, skillIndex: 2 }),
         row: 9,
         col: 4,
       },

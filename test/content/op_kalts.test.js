@@ -1,26 +1,20 @@
-// test/content/op_kalts.test.js — the 自选 operator kit of 凯尔希 (char_003_kalts, 6★ 医师; kit
-// server/sim/content/kits/ops/op-kalts.js) and her summon Mon3tr (token_10002_kalts_mon3tr), fielded the production way (a
-// DIY slot + its `diy` pick; Mon3tr as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no
+// test/content/op_kalts.test.js — the operator kit of 凯尔希 (char_003_kalts, 6★ 医师; kit
+// server/sim/content/kits/ops/op-kalts.js) and her summon Mon3tr (token_10002_kalts_mon3tr), fielded through operatorFixture (Mon3tr as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no
 // module) and elite (E2 Lv60, rank 7) with no module, PHY-X Mon2tr, PHY-Y 医者 or ISW-A 凯尔希特限证章 at stage 1 (tier 5) /
-// 3 (tier 6). Every number is read back from data/backups.json (the form of that slot status, the token's variant); the
+// 3 (tier 6). Every number is read back from the operator-kit fixture (the form of that slot status, the token's variant); the
 // fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_kalts.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const KALTS = 'char_003_kalts';
 const MON3TR = 'token_10002_kalts_mon3tr';
 const FORMS = BACKUPS.units[KALTS].forms;
 const TOKEN = BACKUPS.tokens[MON3TR];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const PHYX = 'uniequip_002_kalts',
   PHYY = 'uniequip_003_kalts',
   ISWA = 'uniequip_004_kalts';
@@ -65,7 +59,12 @@ function field({
   dp = 99,
 } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: KALTS, skillIndex: skill, uniEquipId: mod }, elite, row: 10, col: 2 },
+    {
+      uid: 1,
+      operator: operatorFixture(KALTS, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+      row: 10,
+      col: 2,
+    },
   ];
   if (mon3tr) units.push({ uid: 2, kind: 'token', tokenId: MON3TR, ownerUid: 1, row: mon3tr.row, col: mon3tr.col });
   const h = makeBattle({
@@ -89,7 +88,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("凯尔希 in every 自选 form: her operator kit (all three skills authored), stats + module attributes, 3-10, one heal per attack, blocks 1, 罗德岛, no 特质; her Mon3tr: the form's token stats, 禁疗, 1-1, blocks 3, melee ground-only physical", () => {
+test("凯尔希 in every operator form: her operator kit (all three skills authored), stats + module attributes, 3-10, one heal per attack, blocks 1, 罗德岛, no 特质; her Mon3tr: the form's token stats, 禁疗, 1-1, blocks 3, melee ground-only physical", () => {
   assert.equal(OPERATOR_KITS[KALTS], KITS[KALTS]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -98,8 +97,8 @@ test("凯尔希 in every 自选 form: her operator kit (all three skills authore
       const form = formOf(tier, elite),
         md = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [KALTS, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [KALTS, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -120,7 +119,7 @@ test("凯尔希 in every 自选 form: her operator kit (all three skills authore
       assert.deepEqual(u.liveRangeGrid, form.rangeGrid, `${label(f)}: 3-10`);
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds, u.def.tokens],
-        [BACKUPS.diy.operators[KALTS].bonds, [], [MON3TR]],
+        [BACKUPS.units[KALTS].bonds, [], [MON3TR]],
         `${label(f)}: bonds / 特质 / summon`,
       );
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: enemies target her`);
@@ -182,16 +181,6 @@ test("凯尔希 in every 自选 form: her operator kit (all three skills authore
   );
 });
 
-test('a 自选 pick: 凯尔希 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(KALTS));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(KALTS), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: KALTS, skillIndex: 1, uniEquipId: PHYX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: KALTS, skillIndex: 1, uniEquipId: PHYX } } },
-  );
-});
-
 test("T1 heal order: herself and her Mon3tr first when injured (the lower HP ratio; ties: herself), else the lowest ratio; her heals pass Mon3tr's 禁疗, another medic never heals it; with no module an operator Mon3tr is first too", () => {
   const others = [
     { uid: 3, chessId: 'chess_char_1_02_a', row: 9, col: 5 },
@@ -239,7 +228,7 @@ test("T1 heal order: herself and her Mon3tr first when injured (the lower HP rat
     const opM = [
       {
         uid: 3,
-        diy: { slot: 'chess_char_6_diy2_a', charId: 'char_4179_monstr', skillIndex: 0 },
+        operator: operatorFixture('char_4179_monstr', { tier: 6, skillIndex: 0 }),
         row: 9,
         col: 4,
         dir: 'LEFT',

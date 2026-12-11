@@ -163,7 +163,6 @@ test("the other event screens at a big 文字大小: 成就统计's banner, the 
   const lo = css('public/css/screens/loadout.css');
   assert.match(lo, /\.lo-top__note \{\s*margin: 0;\s*max-width: min\(8\.4rem, 100%\);/);
   assert.match(lo, /\.lo-bbar__tiers \{[^}]*padding-top: max\(0?\.24rem, calc\(17px \* var\(--sp-ui, 1\)\)\);\s*\}/);
-  assert.match(block(lo, '@media (max-height: 520px) {\n  .lo-deck'), /\.lo-diy__frame \{\s*width: 46%;\s*\}/);
   const lobby = css('public/css/screens/lobby.css');
   assert.match(
     lobby,

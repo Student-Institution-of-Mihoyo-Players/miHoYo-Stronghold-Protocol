@@ -1,22 +1,21 @@
 // Native enemy-source injury filters are independent of descriptive counter tags and statistical credit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 const kinds = ['bubble', 'hsguma', 'nian', 'yu', 'hsgma2-s1', 'hsgma2-module', 'judge'];
 function fixture(kind, flying = false) {
   let entry;
-  if (kind === 'judge') entry = { diy: { slot: 6, charId: 'char_4065_judge', skillIndex: 0, uniEquipId: null } };
-  else if (kind === 'nian') entry = { diy: { slot: 6, charId: 'char_2014_nian', skillIndex: 1, uniEquipId: null } };
+  if (kind === 'judge') entry = { operator: operatorFixture('char_4065_judge', { tier: 6, skillIndex: 0 }) };
+  else if (kind === 'nian') entry = { operator: operatorFixture('char_2014_nian', { tier: 6, skillIndex: 1 }) };
   else if (kind.startsWith('hsgma2'))
     entry = {
-      elite: true,
-      diy: {
-        slot: 6,
-        charId: 'char_1044_hsgma2',
+      operator: operatorFixture('char_1044_hsgma2', {
+        tier: 6,
+        elite: true,
         skillIndex: kind === 'hsgma2-s1' ? 0 : 1,
-        uniEquipId: kind === 'hsgma2-module' ? 'uniequip_002_hsgma2' : null,
-      },
+        moduleId: kind === 'hsgma2-module' ? 'uniequip_002_hsgma2' : null,
+      }),
     };
   else
     entry = {

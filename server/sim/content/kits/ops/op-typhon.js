@@ -1,8 +1,8 @@
-// server/sim/content/kits/ops/op-typhon.js — 提丰 (char_2012_typhon) 自选 operator kit: 6★ 攻城手 (狙击), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and all three modules at every form.
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-typhon.js — 提丰 (char_2012_typhon) operator kit: 6★ 攻城手 (狙击), an owned-6★ pick of
+// the frozen operator kit forms; every skill, both talents, the trait and all three modules at every form.
+// Kit contract: ../README.md ("How to add an operator kit").
 //
-// Forms (data/backups.json units.char_2012_typhon, the DIY slot statuses): normal = E2 Lv1, skills at rank 4, no module;
+// Forms (test/fixtures/operator-kits-data.json units.char_2012_typhon, the frozen forms): normal = E2 Lv1, skills at rank 4, no module;
 // elite = E2 Lv60, rank 7, the picked module at stage 1 (tier 5) or 3 (tier 6). Full potential (the owner's decision of 2026-10-07).
 // Sources: character_table / skill_table / battle_equip_table (zh_CN, as built into backups.json); PRTS 提丰 (备注 of 锐如兽牙,
 // 重如沼泥, 冰原秩序 and “永恒狩猎”); PRTS 分支特性信息 攻城手 ("可对空").

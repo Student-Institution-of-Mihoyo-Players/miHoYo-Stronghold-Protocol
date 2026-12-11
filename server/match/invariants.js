@@ -5,8 +5,6 @@
 // collectViolations(m) → string[] (empty when every invariant holds):
 //   pool     raw balance ≤ cap and raw balance + Σ copies held by pieces == cap (public availability is clamped at zero) per base chess; non-pool chess hold 0 copies;
 //            every capped shop item is held by at most its cap (normal occupies 1, upgraded 2; effect-only items have no cap)
-//            a player's 自选 stock (0.2.0, player/diy.js) the same against its own pieces of each slotted slot — a DIY
-//            piece is always a slotted slot of its owner's, and a DIY shop / reward card one of its stocked slots
 //   economy  funds / pendingFunds non-negative integers, LP finite, shop level in range, prices ≥ 0
 //   pieces   unique uids; hand 10 / temp 5 slots; temp holds pieces only while the hand is full (a free hand slot pulls
 //            a temp piece in, PlayerState._fillHandFromTemp); chess carry ≤ their per-form capacity in known items
@@ -58,9 +56,7 @@ export function collectViolations(m, { limit = 25 } = {}) {
 
   for (const ps of m.players.values()) {
     const id = ps.playerId;
-    // the player's view of the data (its slotted 自选 slots are its operators) and the copies its 自选 pieces hold
-    const pgd = ps.gd || gd;
-    const diyHeld = new Map();
+    const pgd = gd;
     if (!Number.isInteger(ps.funds) || ps.funds < 0) fail(`${id}: funds ${ps.funds}`);
     if (!Number.isInteger(ps.pendingFunds) || ps.pendingFunds < 0) fail(`${id}: pendingFunds ${ps.pendingFunds}`);
     if (!Number.isFinite(ps.lp)) fail(`${id}: lp ${ps.lp}`);
@@ -129,7 +125,6 @@ export function collectViolations(m, { limit = 25 } = {}) {
           fail(`${id}: unknown chess ${p.id}`);
           continue;
         }
-        if (rec.isDiy && !rec.diyFor) fail(`${id}: owns ${p.id}, a 自选 slot it has not filled`);
         const slots = morphSlotPolicy(ruleOption(m.rules, 'morphPairing'), (it) => !!pgd.item(it?.id)?.canGiveBond);
         if (!Array.isArray(p.items) || slots.slotsUsed(p.items) > slots.slotCap(pgd.equipSlots(p.id)))
           fail(`${id}: ${p.id} carries ${p.items && p.items.length} items`);
@@ -148,8 +143,7 @@ export function collectViolations(m, { limit = 25 } = {}) {
         if (!Number.isInteger(p.poolCopies) || p.poolCopies < 0 || p.poolCopies > maxCopies)
           fail(`${id}: ${p.id} holds ${p.poolCopies} copies`);
         const base = gd.baseIdOf(p.id);
-        const tally = rec.isDiy ? diyHeld : held;
-        tally.set(base, (tally.get(base) || 0) + (p.poolCopies || 0));
+        held.set(base, (held.get(base) || 0) + (p.poolCopies || 0));
       } else if (p.kind === 'item') {
         if (!gd.item(p.id)) fail(`${id}: unknown item ${p.id}`);
         countItem(p);
@@ -224,31 +218,17 @@ export function collectViolations(m, { limit = 25 } = {}) {
           fail(`${id}: shop slot ${i} unknown ${s.kind} ${s.id}`);
         if (!Number.isInteger(s.basePrice) || s.basePrice < 0) fail(`${id}: shop slot ${i} basePrice ${s.basePrice}`);
         if (s.kind === 'chess' && banned.has(gd.baseIdOf(s.id))) fail(`${id}: banned chess ${s.id} in the shop`);
-        if (s.kind === 'chess' && gd.chess(s.id)?.isDiy && !(ps.diyStock && ps.diyStock.has(gd.baseIdOf(s.id))))
-          fail(`${id}: 自选 slot ${s.id} in the shop without its stock`);
       });
       for (const o of ps.offers) {
         for (const s of o.slots || []) {
           if (s.kind === 'item' ? !gd.item(s.id) : !gd.chess(s.id)) fail(`${id}: bad reward slot ${s.kind} ${s.id}`);
           if (s.kind !== 'item' && banned.has(gd.baseIdOf(s.id)) && o.source === 'merge')
             fail(`${id}: banned chess ${s.id} offered as a merge reward`);
-          if (s.kind !== 'item' && gd.chess(s.id)?.isDiy && !(ps.diyStock && ps.diyStock.has(gd.baseIdOf(s.id))))
-            fail(`${id}: 自选 slot ${s.id} offered without its stock`);
         }
         if (!o.slots || !o.slots.length || o.slots.length > 6)
           fail(`${id}: reward offer with ${o.slots && o.slots.length} slots`);
       }
     }
-    // 自选 stock accounting (player/diy.js): left + held == cap per slotted slot; a slot without stock holds nothing
-    for (const [base, e] of ps.diyStock ? ps.diyStock.entries : []) {
-      if (!(Number.isInteger(e.left) && e.left <= e.cap))
-        fail(`${id}: 自选 stock ${base}: balance ${e.left} cap ${e.cap}`);
-      const h = diyHeld.get(base) || 0;
-      if (e.left + h !== e.cap) fail(`${id}: 自选 stock ${base}: left ${e.left} + held ${h} != cap ${e.cap}`);
-    }
-    for (const [base, n] of diyHeld)
-      if (!(ps.diyStock && ps.diyStock.has(base)) && n !== 0)
-        fail(`${id}: 自选 slot ${base} without stock holds ${n} copies`);
   }
 
   // shared pool accounting

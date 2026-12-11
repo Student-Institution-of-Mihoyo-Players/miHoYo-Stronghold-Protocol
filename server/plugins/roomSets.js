@@ -5,12 +5,11 @@
 // answers:
 //
 //   resolve(ids, { scope, settings, replacing, version }) → { ok: true, set: { cs, vs?, plugins: [{ id, version, class, hash,
-//     auto? }], warnings, bytes, dataBytes?, modes?, kitted? } } | { error, detail }
+//     auto? }], warnings, bytes, dataBytes?, modes? } } | { error, detail }
 //     `cs` the content set's (a room with content plugins) or none (cosmetic plugins only: the room's cs stays the vanilla
 //     one); `plugins` in load order; `warnings` the visual set's (override, app) plus `app` for a gameplay plugin made
 //     for other game versions that the server owner lets through; `bytes` the art the set serves, `dataBytes` the patched
-//     data files its members download beside the vanilla ones; `modes` the modes its content plugins provide; `kitted`
-//     the operators a 自选 slot may field in the content set (the vanilla ones and its plugins' own).
+//     data files its members download beside the vanilla ones; `modes` the modes its content plugins provide.
 //     Refused: PLUGIN_UNKNOWN (not installed), PLUGIN_BLOCKED (a class or scope a room cannot take in this version, or the
 //     server owner's policy: rooms off / fixed, not in `allow`, the class off), PLUGIN_DEPENDENCY / PLUGIN_CONFLICT (the
 //     load order), PLUGIN_INCOMPATIBLE (a gameplay plugin made for other game versions or another plugin API — unless
@@ -169,7 +168,7 @@ export function createRoomSets({ registry, visual, contents, policy }) {
           : {}),
         warnings: [...(vset?.warnings || []), ...warnings],
         bytes: vset ? vset.bytes : 0,
-        ...(cset ? { dataBytes: cset.dataBytes, modes: cset.modes, kitted: cset.kitted } : {}),
+        ...(cset ? { dataBytes: cset.dataBytes, modes: cset.modes } : {}),
         ...(cset?.rules ? { rules: cset.rules } : {}),
       },
     };
@@ -211,10 +210,8 @@ export function createRoomSets({ registry, visual, contents, policy }) {
       const p = policy?.get();
       return p && p.rooms === 'fixed' ? [...p.default] : null;
     },
-    /** The merged data of a content set (the lobby's checks of loadouts and 自选 picks in its rooms), or null. */
+    /** The merged data of a content set (the lobby's checks of loadouts in its rooms), or null. */
     dataOf: (cs) => contents?.dataOf?.(cs) || null,
-    /** The operators a 自选 slot may field in a content set (null = the vanilla list). */
-    kittedOf: (cs) => contents?.kittedOf?.(cs) || null,
     /** Content sets rooms hold now (/healthz content.sets). */
     contentInUse: () => contents?.inUse?.() || 0,
   };

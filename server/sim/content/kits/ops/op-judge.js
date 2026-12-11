@@ -1,8 +1,7 @@
-// server/sim/content/kits/ops/op-judge.js — 斥罪 (char_4065_judge) 自选 operator kit: 6★ 不屈者 (重装), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait and both modules at every form.
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-judge.js — 斥罪 (char_4065_judge) operator kit: 6★ 不屈者 (重装), a generic operator kit; every skill, both talents, the trait and both modules at every form.
+// Kit contract: ../README.md ("How to add an operator kit").
 //
-// Forms (data/backups.json units.char_4065_judge, the DIY slot statuses): normal = E2 Lv1, skills at rank 4, no module;
+// Forms (test/fixtures/operator-kits-data.json units.char_4065_judge, the frozen forms): normal = E2 Lv1, skills at rank 4, no module;
 // elite = E2 Lv60, rank 7, the picked module at stage 1 (tier 5) or 3 (tier 6). Full potential (the owner's decision of 2026-10-07).
 // Sources: character_table / skill_table / battle_equip_table (zh_CN, as built into backups.json); PRTS 斥罪 (律法卫士 备注:
 // "自身产生的屏障生效优先级为-1000，为单一BUFF，每次“获得”实际效果为补充屏障的吸收量…本天赋的屏障上限仅限制自身通过天赋和技能产生的

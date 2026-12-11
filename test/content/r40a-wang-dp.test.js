@@ -4,7 +4,7 @@
 // count stays the number placed. Once every stone is back, DP climbs at +1/s and the operator redeploys.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { STONE } from '../../server/sim/content/kits/ops/op-wang.js';
 
 const TILES = [
@@ -28,8 +28,12 @@ test('望: seven 棋子 stay seven, and another operator redeploys once they sto
     units: [
       {
         uid: 1,
-        diy: { slot: 'chess_char_6_diy1_a', charId: 'char_2027_wang', skillIndex: 0, uniEquipId: 'uniequip_002_wang' },
-        elite: true,
+        operator: operatorFixture('char_2027_wang', {
+          tier: 6,
+          elite: true,
+          skillIndex: 0,
+          moduleId: 'uniequip_002_wang',
+        }),
         row: 12,
         col: 3,
       },

@@ -174,18 +174,6 @@ export {
   standInTip,
 } from './gameLogic/standIn.js';
 export {
-  diyPicks,
-  ownDiyPick,
-  diyRecordFor,
-  ownDiyRecord,
-  cardDiy,
-  unitPick,
-  diyGetter,
-  pickGetter,
-  isDiyRecord,
-  diyBannedPieces,
-} from './gameLogic/diy.js';
-export {
   panelSide,
   panelSlots,
   PANEL_RIGHT_GAP,

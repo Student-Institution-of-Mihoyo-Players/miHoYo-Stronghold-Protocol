@@ -3,33 +3,29 @@
 A kit is the battle behaviour of one chess (棋子): its skills, talents, trait specifics and module effects, on top of
 the profession defaults of `server/sim/professions.js`. Kits run inside the deterministic battle simulation that the
 server and every browser share, so the same seed and inputs give the same battle everywhere. New kits — the stand-in
-operators, the self-select 6★ operators, contributions from GitHub issue #136 — go here, one file each.
+operators, the operator kit library, contributions from GitHub issue #136 — go here, one file each.
 
 ## Layout
 
-| path                           | what                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `index.js`                     | the registry: `KIT_FILES` lists every kit file, grouped by tier, `STANDIN_KIT_FILES` the 补位 stand-in kits, `OPERATOR_KIT_FILES` the 自选 operator kits, `VERSION_KIT_FILES` the 第一期 charId kits and `DIY_BORROW_KIT_FILES` the borrowed 自选 kits (`ops/ver-diy.js`); `KITS` (base chess id → kit builder, then stand-in charId, then operator charId, then version charId, then borrowed 自选 charId), `TIER_KITS`, `STANDIN_KITS`, `OPERATOR_KITS`, `VERSION_KITS`, `DIY_BORROW_KITS` and `KITTED_CHARS` (who a 自选 slot may field) are built from them; `KIT_CHAR_IDS` names the charId each tier kit was written for (`TIER_KIT_KEYS_BY_CHAR` is its reverse). `PENDING_DIY_KIT_CHARS` is empty. `PENDING_KIT_CHARS` names the operators who still have no kit |
-| `ops/<chessId>-<codename>.js`  | one kit per file, with the helpers and constants only that kit uses                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `ops/standin-<codename>.js`    | one 补位 stand-in kit per file (below: "Stand-in kits")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `ops/op-<codename>.js`         | one 自选 operator kit per file (below: "How to add an operator (自选)")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `ops/ver-<codename>.js`        | one 第一期 charId kit, or `ver-diy.js` for the borrowed 自选 kits (DESIGN §35.22.9)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `shared/tier1.js`              | the general kit helpers (blackboard readers, unit predicates, hit hooks, area queries, buffs, zones, free tiles, skill records) and the notes of the tier-1 kits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `shared/tier2.js` … `tier6.js` | helpers two or more kits of that tier use, and that tier's notes (conventions, simplifications, fx kinds)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `shared/summoner.js`           | the 召唤师 summon deck the 自选 kits of 麦哲伦 / 令 / 电弧 share (`summonDeck`: the holding, a placed piece's return, recalls, the summons leaving with their owner; `holdBuff`, `tokenStat`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| path                           | what                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.js`                     | the registry: `KIT_FILES` lists every kit file, grouped by tier, `STANDIN_KIT_FILES` the 补位 stand-in kits, `OPERATOR_KIT_FILES` the generic operator kits, `VERSION_KIT_FILES` the 第一期 charId kits; `KITS` (base chess id → kit builder, then stand-in charId, then operator charId, then version charId), `TIER_KITS`, `STANDIN_KITS`, `OPERATOR_KITS` and `VERSION_KITS` are built from them; `KIT_CHAR_IDS` names the charId each tier kit was written for (`TIER_KIT_KEYS_BY_CHAR` is its reverse). `PENDING_KIT_CHARS` names the operators who still have no kit |
+| `ops/<chessId>-<codename>.js`  | one kit per file, with the helpers and constants only that kit uses                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `ops/standin-<codename>.js`    | one 补位 stand-in kit per file (below: "Stand-in kits")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `ops/op-<codename>.js`         | one generic operator kit per file (below: "How to add an operator kit")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `ops/ver-<codename>.js`        | one 第一期 charId kit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `shared/tier1.js`              | the general kit helpers (blackboard readers, unit predicates, hit hooks, area queries, buffs, zones, free tiles, skill records) and the notes of the tier-1 kits                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `shared/tier2.js` … `tier6.js` | helpers two or more kits of that tier use, and that tier's notes (conventions, simplifications, fx kinds)                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `shared/summoner.js`           | the 召唤师 summon deck the operator kits of 麦哲伦 / 令 / 电弧 share (`summonDeck`: the holding, a placed piece's return, recalls, the summons leaving with their owner; `holdBuff`, `tokenStat`)                                                                                                                                                                                                                                                                                                                                                                          |
 
 `content/index.js` takes `KITS` from `index.js`: a unit's kit is `KITS[def.baseId]` (also the exact or the suffix-less
-id), else the generic kit built from the skill blackboard (`content/generic.js`, docs/SIM.md §7.4). A 补位 stand-in's
-and a 自选 piece's kit is `KITS[def.charId]` and nothing else (`content/index.js kitOf`): it keeps the chess's (the DIY
-slot's) ids, which name the replaced operator's kit (a slot has none).
+id), else the generic kit built from the skill blackboard (`content/generic.js`, docs/SIM.md §7.4). A 补位 stand-in's kit is `KITS[def.charId]` and nothing else (`content/index.js kitOf`): it keeps the chess's ids,
+which name the replaced operator's kit.
 On another official version's build the by-id kit is used only when `KIT_CHAR_IDS` names the record's charId (official
 versions M0, 0.3.2, DESIGN §35.22): that version may give chess ids to other operators (第一期, 盟约·上半, does), whose kit
 is then found by charId (`content/index.js officialKitKey`, docs/SIM.md §7.2). The default data keeps the by-id lookup.
-A 自选 piece keeps `KITS[def.charId]` there too. The 35 picks whose hand-written kit is a tier kit (24 in 第一期, plus
-银灰, who is only in 第二期上半's pool, plus 规程·序列Ⅰ's 10 owned-6★ picks, each with one tier file that authors all
-three skills) borrow that kit under the charId (`ops/ver-diy.js`, DESIGN §35.22.9). They are in
-`KITTED_CHARS` and are not keys of `OPERATOR_KITS`. `PENDING_DIY_KIT_CHARS` is empty. A shop chess of the same operator
-still takes the tier key.
+An `ops/op-*.js` operator kit is the fallback for an operator whose shop chess has no tier key (another version may
+sell it); a shop chess of the same operator still takes the tier key. `PENDING_KIT_CHARS` is empty.
 A kit that lists the members of a character_table group by charId (no built record carries `groupId` or `teamId`:
 深海猎人, 莱茵生命, `STUDENTS`, `SUI`) keeps the default list on data without `config.version`. A member that only another
 official version brings in is added behind `isVersionData` (from `../../tokens.js`), as `shared/tier5.js abyssalOf` and
@@ -93,7 +89,7 @@ export default {
 - **Not in a kit**: a module's trait line 「攻击范围内存在N名及以上敌人时攻击速度+X」 (REA-Y: 圣约送葬人, 隐德来希) is applied
   to every operator by the engine (`../traitMods.js`, called from `battle/players.js` `_setupUnit` after `kit.install`);
   a kit adding it too would count it twice. The other conditional attack-speed lines of modules stay in their kits —
-  traitMods.js lists them and refuses them, and `test/sim/trait_attack_speed.test.js` scans every chess, 补位 and 自选
+  traitMods.js lists them and refuses them, and `test/sim/trait_attack_speed.test.js` scans every chess and 补位
   loadout so a new record with an unknown shape is noticed.
 - **The battle API** documented in docs/SIM.md: units (§2), buffs / mods / statuses (§3), the damage & heal pipeline
   (§4), the hook bus and its re-entrancy rule (§5), the engine helpers content must use (§6), the skill runtime (§7.1);
@@ -161,77 +157,53 @@ every active backup skill is cast).
 - `node --test test/content/kits_layout.test.js` checks the file name, the key (a charId of data/backups.json `units`)
   and the registry entry.
 
-## How to add an operator (自选)
+## How to add an operator kit
 
-The 自选 (self-select) slots — two at tier 5, two at tier 6 — field a 6★ the player owns that is not in the chess pool,
-or a prototype (DATA.md §18, `shared/diy.js`). The prototypes run their stand-in kits, the 4★ 预备干员 the generic kit;
-an owned 6★ can be picked only once it has a kit of its own: one file per operator, the same rules as every kit above.
-Contributions are welcome — one operator per pull request is easiest to review.
+An `ops/op-<codename>.js` file is a generic `charId` kit library: a version's shop chess whose operator has no tier key
+uses it (`content/index.js officialKitKey`), a plugin that opts into `officialKit()` can bind it, and
+`test/fixtures/operator-kits-data.json` keeps the frozen forms the kit tests compose. The 75 shipped `op-*` files cover
+the operators that once formed the retired self-select pool; contributions are welcome — one operator per pull request is
+easiest to review.
 
-**Who.** The owned-6★ picks are `data/backups.json diy.ownedPool` (75 operators; the collab operators are not included,
-the owner's decision of 2026-10-05). The ones still without a kit:
+**The data is frozen** in `test/fixtures/operator-kits-data.json` (`data/backups.json` keeps only the 补位 stand-ins):
 
-```sh
-node --input-type=module -e "import { readFileSync } from 'node:fs'; import { KITTED_CHARS } from './server/sim/content/kits/index.js';
-const b = JSON.parse(readFileSync('data/backups.json', 'utf8')); for (const id of b.diy.ownedPool) if (!KITTED_CHARS.includes(id)) console.log(id, b.units[id].name);"
-```
-
-**The data is already built** — `data/backups.json units[charId]` (no chess record exists for these operators):
-
-- `forms['2/1/4/0']` = the normal form (E2 Lv1, skills at rank 4, no module), `forms['2/60/7/1']` = the tier-5 elite (E2
-  Lv60, rank 7, modules at stage 1), `forms['2/60/7/3']` = the tier-6 elite (modules at stage 3). Each holds `stats`,
-  `rangeGrid`, `trait`, `talents` (no module), all three `skills` (blackboard `bb`, SP data, `rangeGrid`, the resolved
-  auto-cast `trigger`) and on the elites `modules[]` (`attr`, `traitOverride`, `talentChanges` — the official module
-  parts at that stage).
+- `units[charId].forms['2/1/4/0']` = the normal form (E2 Lv1, skills at rank 4, no module), `forms['2/60/7/1']` = the
+  tier-5 elite (E2 Lv60, rank 7, modules at stage 1), `forms['2/60/7/3']` = the tier-6 elite (modules at stage 3). Each
+  holds `stats`, `rangeGrid`, `trait`, `talents` (no module), all three `skills` (blackboard `bb`, SP data, `rangeGrid`,
+  the resolved auto-cast `trigger`) and on the elites `modules[]` (`attr`, `traitOverride`, `talentChanges` — the official
+  module parts at that stage).
 - `tokens[tokenId]` = its summons, per owner form (`variants['<charId>@<statusKey>']`, with `bySkill` / `byModule`).
-- Verify the numbers against the official tables (`.cache/gamedata/excel`) and PRTS like any kit. If the data itself is
-  wrong or lacks something — a trigger deviation, a summon's abnormal effect — fix `tools/build-data.mjs`
-  (`STANDIN_TRIGGER_DEVIATIONS` is keyed by charId and applies to these units too; `TOKEN_ABNORMAL`), rebuild with
-  `node tools/build-data.mjs --offline` and check with a JSON compare that only the intended data changed.
+- Verify the numbers against the official tables (`.cache/gamedata/excel`) and PRTS like any kit. The fixture is a
+  snapshot of the removed non-stand-in `backups.units`; a new operator kit needs its forms added by a small one-off
+  extraction from those tables, never a hand-edited `data/*.json`.
 
 **File and registration.**
 
 1. `ops/op-<codename>.js`, the code name being the charId without `char_<n>_` (`op-siege.js` = 推进之王,
    `char_112_siege`); the Chinese name in the first line.
 2. The default export has exactly one key, the charId: `export default { char_112_siege: (bb, chess, def) => Kit }`.
-3. Append the file name to `OPERATOR_KIT_FILES` in `index.js`. The operator becomes a legal pick (`KITTED_CHARS`;
-   `shared/diy.js diyPool` / `validateDiyPicks` with `kitted`) — never register it under a chess or slot id. A version's
-   自选 pick whose only hand-written kit is a tier kit borrows it (`ops/ver-diy.js`, `DIY_BORROW_CHARS`) instead of an
-   `op-*` file; `PENDING_DIY_KIT_CHARS` is empty after DESIGN §35.22.9 (`node --test test/versions-keying.test.js` checks it).
-4. `node --test test/content/kits_layout.test.js` checks the name, the key (an owned pick), the registry and that every
-   skill of every form is authored under `skills`.
+3. Append the file name to `OPERATOR_KIT_FILES` in `index.js`; the charId is the registry key. Never register it under
+   a chess id: the shop chess's own tier / version kit keeps the by-id lookup.
+4. `node --test test/content/kits_layout.test.js` checks the name, the key, the registry and that every skill of every
+   frozen form is authored under `skills`.
 
-**The kit contract** (as for a stand-in): `bb` = the blackboard of the picked skill at the slot's rank; `chess` = the
-composed record (`shared/diy.js diyRecordOf`): `skills` (all three at that rank), `talents` with the picked module's
-changes, `trait` (the module's override), `module` (`{ id, level: 1 | 3, active }` — active on the elite only), and on an
-elite with a module stage `statsBase` / `traitBase` / `talentsBase` / `modules[]` (a module talent that adds to a base
-talent: read the base from `talentsBase` and the module's own part from the module's `talentChanges`, as `op-siege.js`
-万兽之王); `def.tier` (5 / 6), `def.golden`, `def.charId`, `def.diyFor` (the slot). There is **no default skill**: the
-pick chooses any of the three, so write every skill under `skills: { [skillId]: SkillSpec }` (`skill` is ignored);
-`talents`, `trait` and `install` apply under every skill. Read every number from `chess` / `bb` — the same file serves
-both tiers, both forms and both module stages. A 自选 piece has no 特质 and its bonds come from its factions: neither is
-the kit's business. Summons: `battle.tokenDef(tokenId, unit)` / `battle.spawnToken(unit, …)` resolve the variant of the
-pick. A **placeable** summon (data/backups.json `tokens[id].placeable`, made by the pick's skill or a talent — the
-variant's `sources` — and shown by its owner: a skill's own object such as 予愿安洁莉娜's “一会儿见！” is not) is a hand piece like any operator's: when the 自选 piece is deployed in prep its player gets one
-stack of the variant's `deployLimit` — the picked module's own when its variant has one (望's TRP-X: 7 棋子); it holds
-the token's own talent additions (max_deploy_count / max_deck_stack_cnt, tools/build-data.mjs `tokenTalentDeckBonus`:
-麦哲伦 / 令 3, SUM-Y stage 2+ 4, 白铁 2, 夜莺 3), so a deck reads `deployLimit` / `deckStack` as they are —
-(server/match/player/diy.js `placeableTokens`, PlayerState `grantTokensFor`), places
-it on a legal tile (the token's position / `ownerRange`), loses it with its owner (sold, merged, moved back), and the
-match hands every placed piece to the battle as a PlayerBattleInput token unit `{ kind: 'token', tokenId, ownerUid }` —
-so a kit finds its pieces before the battle starts as `battle.allyUnits` with `kind === 'token'`, its `defId` and
-`ownerUnit === unit`, still undeployed (e.g. `op-bgsnow.js` gives its 打字机 pieces their kit in a talent's `install`
-with `battle._setupUnit(t, kit)`; `op-cgbird.js` counts its 幻影). A **skill's** summon piece (the variant's `sources` has
-'skill', not 'talent') is docked by content/tokens.js before the units are set up — it deploys once, free, at the battle
-start, then takes the field when the kit calls `releaseSkillSummon(battle, unit, tokenId)` — and the dock hooks are owned
-by the piece: give it its kit with `battle._setupUnit(t, kit)` and **no** `offOwner` (the generic token kit registers no
-hook), and clear the owner's `mem.summonStock[tokenId]` when the skill takes the summon back (`op-slent2.js` 夜灯,
-`op-phatm2.js` 本能的召唤). A kit test fields a piece the same way:
-`units: [op, { uid, kind: 'token', tokenId, ownerUid, row, col }]` (`test/content/op_bgsnow.test.js`); the match side is
-covered by `test/match/diy-shop.test.js` (a DIY 鸿雪's 打字机 from prep to battle). A 召唤师 whose talent holds a deck of
-summons ("可以使用5个召唤物（最多同时部署3个）") takes `shared/summoner.js summonDeck` — the holding, a placed piece's return
-on its tile, recalls, its pieces' kits (`op-mgllan.js`, `op-ling.js`, `op-radian.js`). Every owned pick fights at its player's potential and 练度, as every chess (default 潜能 6 and 精英2 Lv.60 — the owner's decision of 2026-10-08; data/backups.json forms are built at full potential and carry the lower ranks, DATA.md §2.3); a prototype pick has neither. A new kit makes the operator a legal pick at once:
-the server's `welcome.diyKitted` lists `KITTED_CHARS`, so the 自选编队 picker offers it and `room.diy` keeps it.
+**The kit contract** (as for a stand-in): `bb` = the blackboard of the selected skill at the form's rank; `chess` = the
+composed record from `test/fixtures/operator-kits-data.json` (`operatorFixture` in `test/helpers/battleHarness.js`):
+`skills` (all three at that rank), `talents` with the picked module's changes, `trait` (the module's override), `module`
+(`{ id, level: 1 | 3, active }` — active on the elite only), and on an elite with a module stage `statsBase` /
+`traitBase` / `talentsBase` / `modules[]` (a module talent that adds to a base talent: read the base from `talentsBase`
+and the module's own part from the module's `talentChanges`, as `op-siege.js` 万兽之王); `def.tier` (5 / 6), `def.golden`,
+`def.charId`. There is **no default skill**: any of the three may be selected, so write every skill under
+`skills: { [skillId]: SkillSpec }` (`skill` is ignored); `talents`, `trait` and `install` apply under every skill. Read
+every number from `chess` / `bb` — the same file serves both tiers, both forms and both module stages. A composed
+operator record has no 特质 and its bonds come from its factions: neither is the kit's business. Summons:
+`battle.tokenDef(tokenId, unit)` / `battle.spawnToken(unit, …)` resolve the owner variant. A kit test fields a piece
+directly: `units: [op, { uid, kind: 'token', tokenId, ownerUid, row, col }]` (`test/content/op_bgsnow.test.js`). A
+召唤师 whose talent holds a deck of summons ("可以使用5个召唤物（最多同时部署3个）") takes `shared/summoner.js summonDeck` —
+the holding, a placed piece's return on its tile, recalls, its pieces' kits (`op-mgllan.js`, `op-ling.js`,
+`op-radian.js`). When a shop chess fields the operator, it composes at its player's potential and 练度 like every chess
+(default 潜能 6 and 精英2 Lv.60 — the owner's decision of 2026-10-08); the frozen forms are built at full potential and
+carry the lower ranks (DATA.md §2.3).
 
 **The fidelity rule and the checklist** above apply item by item: every skill at rank 4 and 7, every talent, every
 module at stages 1 and 3 (trait override, talent changes, stats), the range while a skill runs, the auto-cast trigger
@@ -241,19 +213,21 @@ request.
 
 **Tests** — `test/content/op_<codename>.test.js`, the pattern of `test/content/op_siege.test.js`:
 
-- field the operator the production way: `makeBattle({ units: [{ diy: { slot: 5, charId: 'char_112_siege',
-skillIndex: 2, uniEquipId: 'uniequip_002_siege' }, elite: true, row: 10, col: 5 }] })` — `slot` = a DIY slot id or its
-  tier (5 / 6 ⇒ that tier's first slot), `elite` = the `_b` form, `uniEquipId` null / omitted = no module;
+- field the operator through the frozen fixture:
+  `const op = operatorFixture('char_112_siege', { tier: 6, elite: true, skillIndex: 2, moduleId: 'uniequip_002_siege' });`
+  then `makeBattle({ units: [{ uid: 1, operator: op, row: 10, col: 5 }] })` — `tier` is 5 / 6, `elite` picks the `_b`
+  form, `moduleId` null / omitted = no module;
 - loop over every form (`[5, false]`, `[6, false]`, and both tiers' elites with no module and with each module) and every
   skill; assert that the unit is yours (`u.def.charId`, `!u.kit.generic`, `u.kit.skillSource === 'skills'`), then the
-  checklist; read the expected numbers from `data/backups.json` forms, never from memory;
+  checklist; read the expected numbers from `test/fixtures/operator-kits-data.json`, never from memory;
 - seed everything, use synthetic `enemyRec` targets for exact numbers, end with `checkInvariants(h.b)`.
 
-**Golden** — the `diy` family of `tools/golden.mjs` fields every operator of `OPERATOR_KIT_FILES` in every form × module ×
-skill: a new kit adds its scenarios. Run `npm run golden:update`, check that only `test/golden/diy.json` changed (new
-scenarios; no other family moves), and commit it with the kit (`test/golden/README.md`).
+**Golden** — there is no operator-kit family in `tools/golden.mjs`: a kit change moves only the scenarios whose shop
+chess fields that operator (or the test files that compose the frozen form). Run `npm run golden:update`, check that no
+unrelated family moved, and commit it with the kit (`test/golden/README.md`).
 
-**Art** comes with the data: `tools/fetch-assets.mjs` plans every unit of `data/backups.json` (ASSETS.md) — nothing to do.
+**Art** — a shop chess gets its art from the data plan. The retired pool's operators no longer join `data/assets.json`;
+an operator kit's own art is planned only when a version sells it (`tools/fetch-assets.mjs`, ASSETS.md).
 
 ## Testing a kit
 
@@ -277,7 +251,7 @@ scenarios; no other family moves), and commit it with the kit (`test/golden/READ
 }] })` — the production path (data/backups.json through `getChess(id, { standIn: true })`): `_a` = the normal form
   (Lv4), `_b` = the elite (Lv7, its module), with the chess's backup skill. Pick one chess per skill the stand-in
   fields (data/chess.json `backup`; `backups.json units[charId].standsIn` lists them).
-- Another skill or module of the stand-in (a skill no chess names, a 自选 prototype): `standIn: { skillIndex: 0 }` or
+- Another skill or module of the stand-in (a skill no chess names): `standIn: { skillIndex: 0 }` or
   `standIn: { skillIndex: 2, moduleId: 'none' }` — the harness composes that record (`standInRec`) and puts it under the
   chess id for the whole battle, so do not field the real operator of that chess in the same battle.
 - Inject a kit for a quick experiment with `kits: { char_609_acguad: (bb, chess, def) => Kit }` (keyed by the charId).

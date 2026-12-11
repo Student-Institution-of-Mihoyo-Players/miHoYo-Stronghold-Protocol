@@ -1,8 +1,8 @@
-// server/sim/content/kits/ops/op-radian.js — 电弧 (char_4195_radian) 自选 operator kit: 6★ 召唤师 (辅助), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots — not the 补位 stand-in Raidian (char_614_acsupo, standin-acsupo.js); every skill, both
+// server/sim/content/kits/ops/op-radian.js — 电弧 (char_4195_radian) operator kit: 6★ 召唤师 (辅助), an owned-6★ pick of
+// the frozen operator kit forms — not the 补位 stand-in Raidian (char_614_acsupo, standin-acsupo.js); every skill, both
 // talents, the trait and both modules (SO-A 电弧特勤证章, SO-B 新起点) at every form, and the kits of her summons 戴乌 / 赛柯 /
-// 桑特拉 (token_10051_radian_tower1, token_10052_radian_tower2, token_10053_radian_tower3). Kit contract and the 自选 rules:
-// ../README.md ("How to add an operator (自选)"); the summon deck: ../shared/summoner.js.
+// 桑特拉 (token_10051_radian_tower1, token_10052_radian_tower2, token_10053_radian_tower3). Kit contract and the kit rules:
+// ../README.md ("How to add an operator kit"); the summon deck: ../shared/summoner.js.
 //
 // Forms (data/backups.json units.char_4195_radian): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's
@@ -55,7 +55,7 @@
 // - Modules SO-A 电弧特勤证章 / SO-B 新起点: their trait and talent parts act "在【岁的界园志异】中" only (the client gates them to
 //   the 集成战略 theme rogue_yan / validInGameTag roguelike): N/A here — the module talents the composed record carries
 //   (SO-A's hidden respawn_time / prob / sp, SO-B's attack@max_target and x-5 recall) are ignored; their attributes are in the
-//   stats. A player's roster never carries them (shared/diy.js DIY_EXCLUDED_MODULE_TYPE, 0.2.0 WE2); the kit fields them for
+//   stats. A player's roster never carries them (the former self-select module exclusion, 0.2.0 WE2); the kit fields them for
 //   its tests.
 
 import { num, talentBb, skillRec, up } from '../shared/tier1.js';

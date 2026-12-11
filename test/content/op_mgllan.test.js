@@ -1,25 +1,20 @@
-// test/content/op_mgllan.test.js — the 自选 operator kit of 麦哲伦 (char_248_mgllan, 6★ 召唤师; kit
+// test/content/op_mgllan.test.js — the operator kit of 麦哲伦 (char_248_mgllan, 6★ 召唤师; kit
 // server/sim/content/kits/ops/op-mgllan.js, the summon deck of kits/shared/summoner.js) and of her drones 龙腾.F / .L / .A,
-// fielded the production way (a DIY slot + its `diy` pick, simdata getDiy; the drone as the placed hand piece of her player)
+// fielded the production way (operatorFixture; the drone as the placed hand piece of her player)
 // in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, SUM-X
-// 专业无人机操作模块 or SUM-Y 教学用龙腾无人机 at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity
+// 专业无人机操作模块 or SUM-Y 教学用龙腾无人机 at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity
 // checklist of kits/README.md.
 // Run: node --test test/content/op_mgllan.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { canTargetAlly } from '../../server/sim/targeting.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const MG = 'char_248_mgllan';
 const FORMS = BACKUPS.units[MG].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SUMX = 'uniequip_002_mgllan',
   SUMY = 'uniequip_003_mgllan';
 const S1 = 'skchr_mgllan_1',
@@ -76,7 +71,7 @@ function field({
     captureNoisy: true,
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'death', 'deploy', 'attack'],
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: MG, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(MG, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...drones.map(([tokenId, r, c, dir], i) => ({
         uid: 10 + i,
         kind: 'token',
@@ -98,7 +93,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("麦哲伦 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 3-1, ranged arts, hits air, blocks 1, ground-targetable, the data triggers (DEFAULT), 协防, no 特质", () => {
+test("麦哲伦 in every operator form: her kit (all three skills authored), the form's stats + module attributes, 3-1, ranged arts, hits air, blocks 1, ground-targetable, the data triggers (DEFAULT), 协防, no 特质", () => {
   assert.equal(OPERATOR_KITS[MG], KITS[MG]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -107,8 +102,8 @@ test("麦哲伦 in every 自选 form: her kit (all three skills authored), the f
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [MG, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [MG, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -182,18 +177,6 @@ test("麦哲伦's skills in every form: the data's SP (time SP, spCost, initSp, 
       assert.deepEqual(u.liveRangeGrid, formOf(tier, elite).rangeGrid, `${label(f)} S${skill + 1}: 3-1 while it runs`);
       done(h);
     }
-  }
-});
-
-test('a 自选 pick: 麦哲伦 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks with either module', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(MG));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(MG), `tier ${t}`);
-  for (const uniEquipId of [SUMX, SUMY, null]) {
-    assert.deepEqual(
-      validateDiyPicks({ [SLOT[6]]: { charId: MG, skillIndex: 2, uniEquipId } }, { data, kitted: KITTED_CHARS }),
-      { ok: true, picks: { [SLOT[6]]: { charId: MG, skillIndex: 2, uniEquipId } } },
-    );
   }
 });
 

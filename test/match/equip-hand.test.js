@@ -57,7 +57,7 @@ function setup(t, data = regulation, options = {}) {
     .filter((i) => i.itemType === 'EQUIP' && i.kind === 'passive' && !i.isGolden)
     .map((i) => i.itemId || i.id);
   const chars = Object.values(data.chess)
-    .filter((c) => !c.isGolden && !c.isDiy && !m.chessExcluded(c) && !m.gd.placeableTokens(c.chessId).length)
+    .filter((c) => !c.isGolden && !m.chessExcluded(c) && !m.gd.placeableTokens(c.chessId).length)
     .map((c) => c.chessId);
   const item = (n = 0, opts = {}) => ps.acquireItem(items[n], { silent: true, ...opts });
   const chess = (n = 0) => ps.acquireChess(chars[n], { silent: true });

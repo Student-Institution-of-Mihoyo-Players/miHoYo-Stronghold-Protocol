@@ -607,19 +607,6 @@ html:not([data-sp-official]) .title-login .btn--xl:disabled::after {
     linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.9), rgb(var(--bg-0-rgb) / 0.9)) padding-box,
     linear-gradient(rgb(var(--accent-400-rgb) / 0.4), rgb(var(--accent-400-rgb) / 0.4)) border-box;
 }
-
-/* the loadout plate's counts (adjusted / substitutes / DIY): square chips like the plates around them, not round pills —
-   the count on paper (the plate's one light accent), the two labelled counts navy with a rim; a size smaller and tighter,
-   so a long label keeps its line beside them */
-html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__n,
-html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__own {
-  height: 1.5em;
-  padding: 0 0.42em;
-  border-radius: 0;
-  font-size: 0.7em;
-  line-height: 1;
-  letter-spacing: 0.02em;
-}
 html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__n {
   min-width: 1.5em;
   color: var(--text-on-paper);
@@ -765,9 +752,6 @@ html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
     grid-column: 4;
     grid-row: 2;
     margin-top: 3px;
-  }
-  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__diy {
-    grid-column: 5;
   }
 }
 

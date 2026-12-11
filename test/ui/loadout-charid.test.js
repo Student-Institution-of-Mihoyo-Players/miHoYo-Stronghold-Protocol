@@ -1,12 +1,12 @@
-// test/ui/loadout-charid.test.js — the loadout, 干员持有 and 自选 settings by operator (DESIGN §35.23 M1; ui/loadoutModel.js,
-// ui/ownershipModel.js, ui/diyModel.js, ui/loadoutSync.js): 第一期 reuses 第二期下半's chess ids for other operators
+// test/ui/loadout-charid.test.js — the loadout and 干员持有 settings by operator (DESIGN §35.23 M1; ui/loadoutModel.js,
+// ui/ownershipModel.js, ui/loadoutSync.js): 第一期 reuses 第二期下半's chess ids for other operators
 // (chess_char_1_02_a is 角峰 in 第二期下半 and 讯使 in 第一期下半, where 角峰 is chess_char_2_03_a), so the stored choices are
 // keyed by charId and the screens read views by the chess ids of the data on screen:
 //   * the v1 store (第二期下半's chess ids) migrates through 第二期下半's chess.json (fetched directly), an unmapped chess
 //     dropped; nothing is sent before;
 //   * the views for 第二期下半 and 第一期下半 follow the operator, not the id; an edit is written back through the map of
 //     the view it was made on — an edit of a stale view is re-based, never filed under the other version's operator;
-//   * 干员持有 likewise; 自选 per version (sp.pref.diy / sp.pref.diy.<slug>);
+//   * 干员持有 likewise;
 //   * the sync waits for the data the server checks against (canSendSettings).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,6 @@ const listOf = (c) => Object.values(c);
 
 const M = await import('../../public/js/ui/loadoutModel.js');
 const O = await import('../../public/js/ui/ownershipModel.js');
-const D = await import('../../public/js/ui/diyModel.js');
 const S = await import('../../public/js/ui/loadoutSync.js');
 const { data } = await import('../../public/js/data.js');
 const { createStore } = await import('../../public/js/store.js');
@@ -101,8 +100,6 @@ test("migration: a v1 store moves to v2 through 第二期下半's chess.json (fe
     ops: {},
     notOwned: ['chess_char_3_01_a', 'chess_char_5_18_a'],
     notOwnedChars: null,
-    diy: {},
-    diyVersion: 'act2autochess',
   });
   let calls = 0;
   const failing = async () => {
@@ -216,23 +213,6 @@ test("the app's views follow the data on screen; a write-back on a stale view is
     'chess_char_3_01_a',
   ]);
   data.setContent(null);
-});
-
-test('自选 per version: sp.pref.diy for 第二期下半, sp.pref.diy.<slug> for another; the export names a non-default version', () => {
-  assert.equal(D.diyPrefKey('act2autochess'), 'diy');
-  assert.equal(D.diyPrefKey(null), 'diy');
-  assert.equal(D.diyPrefKey('act1autochess'), 'diy.act1autochess');
-  assert.equal(D.diyPrefKey('act1autochess@V1_1'), 'diy.act1autochess-v1_1');
-  const { loadoutStore, setDiyPicks } = S;
-  loadoutStore.set({ diyVersion: 'act1autochess@V1_1' });
-  setDiyPicks({ chess_diy_5_a: { charId: 'char_x' } });
-  assert.deepEqual(JSON.parse(mem.get('sp.pref.diy.act1autochess-v1_1')).picks, {
-    chess_diy_5_a: { charId: 'char_x' },
-  });
-  assert.equal(mem.has('sp.pref.diy'), false, "第二期下半's picks untouched");
-  assert.equal(D.exportDiy({}, { version: 'act1autochess@V1_1' }).version, 'act1autochess@V1_1');
-  assert.equal('version' in D.exportDiy({}, { version: 'act2autochess' }), false);
-  loadoutStore.set({ diyVersion: 'act2autochess', diy: {} });
 });
 
 test('the sync waits for the data the server checks against (canSendSettings)', () => {

@@ -1,13 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 test('Clementia S3 ignores allied erosion bursts but still marks enemy bursts', () => {
   const h = makeBattle({
     autoFinish: false,
     hooks: ['elementBurst'],
     units: [
-      { uid: 1, diy: { slot: 6, charId: 'char_4231_clemnt', skillIndex: 2 }, elite: true, row: 10, col: 3 },
+      {
+        uid: 1,
+        operator: operatorFixture('char_4231_clemnt', { tier: 6, elite: true, skillIndex: 2 }),
+        row: 10,
+        col: 3,
+      },
       { uid: 2, chessId: 'chess_char_1_02_a', row: 10, col: 4 },
     ],
     defs: { enemies: { target: enemyRec({ key: 'target', hp: 1e7, atk: 0, speed: 0 }) } },

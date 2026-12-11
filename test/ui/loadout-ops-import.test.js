@@ -1,7 +1,7 @@
-// GitHub #538: a loadout file that carries `ops` (including `ops: {}`) replaces 潜能 / 练度. That list includes
-// 自选 operators, which only backups.json names. Importing it while that file is missing used to drop them and still
-// save, clearing a 练度 the file did not mean to erase. The whole import is refused first, with the 自选编队 data check.
-// No browser: the refusal is a function, and ioApply must call it after a successful parse and before any write.
+// GitHub #538: a loadout file that carries `ops` (including `ops: {}`) replaces 潜能 / 练度, so chess.json must be
+// loaded. Importing it while that file is missing used to drop entries and still save, clearing a 练度 the file did
+// not mean to erase. The whole import is refused first. No browser: the refusal is a function, and ioApply must call
+// it after a successful parse and before any write.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,22 +24,17 @@ const statusOf =
   (name) =>
     map[name] ?? dflt;
 
-test('a loadout ops payload is refused with the DIY data check; entries-only is not', () => {
-  const noBackups = statusOf({ backups: 'missing' });
-  const bothMissing = statusOf({ chess: 'missing', backups: 'missing' });
+test('a loadout ops payload is refused while chess.json is missing; entries-only is not', () => {
+  const noChess = statusOf({ chess: 'missing' });
   const ready = statusOf({});
-  assert.equal(loadoutOpsImportRefusal(null, true, noBackups), null, 'no ops key: current 练度 stays');
-  assert.equal(loadoutOpsImportRefusal(undefined, true, noBackups), null);
+  assert.equal(loadoutOpsImportRefusal(null, true, noChess), null, 'no ops key: current 练度 stays');
+  assert.equal(loadoutOpsImportRefusal(undefined, true, noChess), null);
   assert.deepEqual(
-    loadoutOpsImportRefusal({}, true, noBackups),
+    loadoutOpsImportRefusal({}, true, noChess),
     { text: NOT_LOADED, tone: 'error' },
     'ops: {} still replaces 练度',
   );
-  assert.deepEqual(loadoutOpsImportRefusal({ char_112_siege: { potential: 1 } }, true, noBackups), {
-    text: NOT_LOADED,
-    tone: 'error',
-  });
-  assert.deepEqual(loadoutOpsImportRefusal({ char_112_siege: { potential: 1 } }, true, bothMissing), {
+  assert.deepEqual(loadoutOpsImportRefusal({ char_112_siege: { potential: 1 } }, true, noChess), {
     text: NOT_LOADED,
     tone: 'error',
   });
@@ -53,7 +48,7 @@ test('a loadout ops payload is refused with the DIY data check; entries-only is 
     null,
     'both files ready: the import may proceed',
   );
-  assert.equal(loadoutOpsImportRefusal(null, false, noBackups), null, 'entries-only does not wait on backups');
+  assert.equal(loadoutOpsImportRefusal(null, false, noChess), null, 'entries-only does not wait on chess.json');
 });
 
 test('ioApply asks loadoutOpsImportRefusal after parseImport and before cultivationCharIds or applyLoadoutEntries', () => {
@@ -66,7 +61,7 @@ test('ioApply asks loadoutOpsImportRefusal after parseImport and before cultivat
   const ids = body.indexOf('cultivationCharIds(');
   const apply = body.indexOf('applyLoadoutEntries(');
   assert.ok(parsed > 0 && guard > parsed, 'refuse only a payload that parsed');
-  assert.ok(ids > guard && apply > guard, 'no write and no DIY id list until the refusal returns null');
+  assert.ok(ids > guard && apply > guard, 'no write and no operator id list until the refusal returns null');
   assert.match(
     body.slice(guard),
     /^loadoutOpsImportRefusal\(res\.ops, ready\);\s*if \(opsRefused\) \{\s*toast\(opsRefused\.text, opsRefused\.tone\);\s*return;\s*\}/,

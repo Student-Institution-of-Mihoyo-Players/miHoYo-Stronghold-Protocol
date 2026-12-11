@@ -262,7 +262,7 @@ const prep = (extra = {}) => {
     lp: 30,
     deployCap: 8,
     band: { id: 'band_jesica' },
-    availability: { disabledBonds: [], bannedChess: [KJERAG[2]], diyBanned: [] },
+    availability: { disabledBonds: [], bannedChess: [KJERAG[2]] },
     economy: { gold: 9, level: 5, upgradePrice: 0, refreshPrice: 1, expiringFunds: 9 },
     board: owned.filter((p) => p.row !== undefined),
     bench: owned.filter((p) => p.row === undefined),
@@ -654,16 +654,12 @@ test("round 65: a drawn bond stays in play (drawn, not off) and keeps its band's
       disabledBonds: ['kjeragShip'],
       drawnBonds: ['kjeragShip'],
       bannedChess: [KJERAG[2]],
-      diyBanned: [],
     },
   });
   const shown = compactDigest(drawnPrep, solo).bonds.find((b) => b.id === 'kjeragShip');
   assert.equal(shown?.drawn, true);
   assert.equal(shown?.count, 3);
-  const hidden = compactDigest(
-    prep({ availability: { disabledBonds: ['kjeragShip'], bannedChess: [], diyBanned: [] } }),
-    solo,
-  );
+  const hidden = compactDigest(prep({ availability: { disabledBonds: ['kjeragShip'], bannedChess: [] } }), solo);
   assert.equal(
     hidden.bonds.find((b) => b.id === 'kjeragShip'),
     undefined,
@@ -766,7 +762,7 @@ test('review: a plan without a bonds array leaves the main to the bot; a bonds a
   ]);
   const base = {
     bot: { focus: 'yanShip', second: null },
-    availability: { disabledBonds: [], bannedChess: [], diyBanned: [] },
+    availability: { disabledBonds: [], bannedChess: [] },
   };
   const feedback = (id, round, plan) => ({
     events: [],
@@ -809,7 +805,6 @@ test("review: a drawn bond is visible even with nothing owned (the bot's focus a
     disabledBonds: ['yanShip', 'sargonShip'],
     drawnBonds: ['yanShip', 'sargonShip'],
     bannedChess: [],
-    diyBanned: [],
   };
   const c = compactDigest(prep({ availability, bot: { focus: 'yanShip' } }), solo);
   assert.equal(c.bonds.find((b) => b.id === 'yanShip')?.drawn, true);

@@ -101,7 +101,8 @@ test('template, mode inheritance and plugin stage ground paths compose together'
   assert.deepEqual(s.problems, []);
   assert.ok(Object.keys(s.data.stages.stage_x_data_demo_one.groundPaths).length > 0);
   assert.ok(s.modes.some((m) => m.modeId === 'mode_x_data_demo_one'));
-  assert.ok(s.kitted.includes('char_x_data_demo_guard'));
+  assert.ok(s.data.chess.chess_x_data_demo_guard_a);
+  assert.ok(s.data.chess.chess_x_data_demo_guard_b);
 });
 test('translations get current source hashes, retain unrelated language text, stay out of sim data', (t) => {
   const f = fixture(t);
@@ -187,7 +188,7 @@ test('cosmetic-only selection remains the P0 set; mixed content dependencies res
   f.put('art-pack', {
     class: 'cosmetic',
     permissions: ['assets.override'],
-    assets: { chars: { char_102_texas: { avatar: { ref: 'char_112_siege' } } } },
+    assets: { chars: { char_102_texas: { avatar: { ref: 'char_107_liskam' } } } },
   });
   const vanilla = buildContentSet({ registry: f.registry });
   const cosmetic = buildContentSet({ registry: f.registry, ids: ['art-pack'] });

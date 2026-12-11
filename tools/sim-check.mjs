@@ -29,7 +29,7 @@ import { VERSION, textFingerprint, selectScenarios } from '../public/dev/simchec
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT_DIR = join(ROOT, 'public', 'dev', 'simcheck', 'data');
-export const FAMILIES = Object.freeze(['roster', 'bonds', 'fields', 'standins', 'diy']);
+export const FAMILIES = Object.freeze(['roster', 'bonds', 'fields', 'standins']);
 
 /** The golden battle corpus as BattleSpecs, in the corpus's order; a field battle keeps its cap (golden's forceEnd). */
 export function corpusSpecs(families = FAMILIES) {

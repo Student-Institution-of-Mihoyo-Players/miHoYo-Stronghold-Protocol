@@ -28,8 +28,7 @@
 //     rerolls everything and the new slots stay frozen), level-up price = base − rounds elapsed (floor 0).
 //   * Merge: 3 normal copies (风丸 2) on board/hand/temp → 1 elite; equipment returns to the hand; a
 //     reward offer of 3 different free chess of tier min(level+1, 6) is queued (never one operator twice — user
-//     playtest #6 item 19; a short tier tops up from the tier below; the player's stocked 自选 of that tier joins,
-//     §30.23; pick 1, expires at prep end; an offer earned
+//     playtest #6 item 19; a short tier tops up from the tier below; pick 1, expires at prep end; an offer earned
 //     after the prep — SETTLE / Final Assault effects — is kept for the next prep). Where the elite goes (PRTS
 //     卫戍协议/帮助 "发送1名【精锐】状态的该干员至手牌区（若消耗已部署至作战区的干员，则发送至作战区对应位置）", user
 //     playtest #6 follow-up): when a consumed copy stood on the board, onto that copy's tile with its facing (of several,
@@ -79,8 +78,8 @@
 //   * 潜能 / 练度 (0.2.2, the owner's decision of 2026-10-08 「调配干员里自己设置吧，默认满潜满加成」): the human's checked
 //     `seat.ops` ({ [charId]: { potential, cultivate } }, defaults dropped) is re-checked (checkLoadoutOps) and changed
 //     with the loadout; a missing entry — and every operator of a bot — is 潜能 6, 精英2 Lv.60. battleInput() states both
-//     for every operator the player owns (a chess fielded as itself, an owned 自选 pick: `cultivationFor`), never for a
-//     补位 stand-in or a prototype pick (shared/potential.js cultivationOf); the 自选 summons' hand count follows the
+//     for every operator the player owns (a chess fielded as itself: `cultivationFor`), never for a
+//     补位 stand-in (shared/potential.js cultivationOf); the summons' hand count follows the
 //     owner's potential (望's 棋子). m.private exposes `ops`; the scouting views carry each unit's `potential` / `cultivate`.
 //   * Operator ownership (0.2.0 补位, the approved plan — owner's decision 2026-10-05): the human's `seat.notOwned` (base
 //     chess ids marked 未持有 on the 干员持有 screen) is re-checked against this match's data (shared/protocol.js
@@ -92,17 +91,6 @@
 //     summon range / the bots' range read the stand-in record, it makes no summons (none of the 17 stand-ins has one),
 //     and what shows it shows the stand-in (the owner's recall of the official mode, 2026-10-06): the scouting views
 //     (board and bench), the m.result lineup (`standInFor`), the elite / gift tickers' names. m.private exposes `standIns`.
-//   * 自选编队 (0.2.0 DIY, the owner's decisions of 2026-10-05; player/diy.js): the human's `seat.diy` picks are re-checked
-//     against this match's data and kits and fixed for the match (`diy`; bots field no lobby roster [ASSUMED];
-//     规程 gives an empty bot a capped roster at 选择自编). With picks, `this.gd` is the
-//     player's data view: the slotted slots' ids (normal and elite) are the composed 自选 records, so the player's piece
-//     of a slot is the operator for every rule (name, class, position, bonds from its factions, no 特质, the pick's skill
-//     and module; tier, price, sell price and the 3 → elite merge are the slot's). Each slotted piece has its own stock
-//     (8 at tier 5, 5 at tier 6 [ASSUMED]; twice that in co-op, like the shared pool — GitHub #650; none when every bond
-//     of it is banned this match) and joins this player's shop rolls once the 调度中心 reaches the slot's level; it never
-//     enters the shared pool. battleInput carries `diy` (the pick), m.private exposes `diy` (and `diyBanned`), the
-//     scouting views draw the operator with its pick.
-//
 // Code layout: this file keeps the constructor (the per-player state fields); the methods live in
 // server/match/player/, one module per concern, and are installed on PlayerState.prototype below in a fixed order,
 // with the descriptors of class methods (non-enumerable getters included; `this` is the player state):
@@ -120,8 +108,6 @@
 //   round.js      the round lifecycle the match calls (startRound, endPrep, eliminate, recompute, bond views) and
 //                 battleInput
 //   views.js      pieceView, effectsView, m.private (privateView)
-//   diy.js        自选编队: the picks (setDiy), the player's data view, the DIY stock (initDiyStock, poolOf), the shop's
-//                 DIY draws (diyRollEntries) and the reward / grant draws (diyStockEntries), the pick of a piece (diyPickOf)
 //   common.js     HAND_SIZE, TEMP_SIZE, MAX_OFFER_SLOTS, OK, fail
 
 import { FIELD } from './board.js';
@@ -137,13 +123,12 @@ import { PlayerItems } from './player/items.js';
 import { PlayerPrep } from './player/prep.js';
 import { PlayerRound } from './player/round.js';
 import { PlayerViews } from './player/views.js';
-import { PlayerDiy, DiyStock } from './player/diy.js';
 import { PlayerCommands } from './player/commands.js';
 
 export class PlayerState {
   /**
    * @param {import('./Match.js').Match} m owning match
-   * @param {{ seat: number, playerId: string, name: string, isBot: boolean, connected: boolean, loadout?: any, notOwned?: any, diy?: any, skins?: any }} seat
+   * @param {{ seat: number, playerId: string, name: string, isBot: boolean, connected: boolean, loadout?: any, notOwned?: any, skins?: any }} seat
    */
   constructor(m, seat) {
     this.m = m;
@@ -180,28 +165,6 @@ export class PlayerState {
     /** @type {Set<string>} lookup set of `standIns` */
     this._standInSet = new Set();
     if (!this.isBot && seat.notOwned) this.setNotOwned(seat.notOwned);
-    /**
-     * 自选编队 (0.2.0): the slotted picks { [slotBaseId]: { charId, skillIndex, uniEquipId } } — the seat's when the match
-     * started, re-checked; frozen; {} = none (bots have no lobby roster). setDiy makes `this.gd` the player's data view.
-     */
-    this.diy = Object.freeze({});
-    /** @type {Map<string, object>} slot id (normal / elite) → composed 自选 record (setDiy) */
-    this._diyRecords = new Map();
-    /** the copies of the slotted pieces (initDiyStock, once the match's bans are drawn) */
-    this.diyStock = new DiyStock();
-    /** slotted slots without stock: every bond of the operator is switched off this match */
-    this.diyBanned = Object.freeze([]);
-    /**
-     * 选择自编 confirmation: null until the player confirms; an array afterwards (possibly empty = 禁用自选).
-     * A season without the step leaves it null and stocks every legal lobby slot.
-     * @type {string[]|null}
-     */
-    this.diyBring = null;
-    // A modded room's content list (Match.diyKitted) is what the lobby already accepted. Without it setDiy
-    // keeps the vanilla kit list and drops a plugin operator with no error (checkDiyPicks is lenient).
-    // Bots have no lobby roster; 规程 synthesizes one at 选择自编. They read a human's composed records once setDiy
-    // succeeds (bot.js chessRec).
-    if (!this.isBot && seat.diy) this.setDiy(seat.diy, this.m.diyKitted ? { kitted: this.m.diyKitted } : undefined);
     /** 皮肤 (docs/SKINS.md): frozen `{ [charId]: skinId }`, {} = every operator on its default model. Unlike the
      * loadout these are PUBLIC (a teammate sees your skin), so they travel in Match.publicView().players[]. */
     this.skins = Object.freeze({});
@@ -302,7 +265,6 @@ for (const part of [
   PlayerPrep,
   PlayerRound,
   PlayerViews,
-  PlayerDiy,
   PlayerCommands,
 ]) {
   for (const key of Reflect.ownKeys(part.prototype)) {

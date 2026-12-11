@@ -1,11 +1,9 @@
-// The 干员调配 detail's building blocks (DESIGN §16), shared by two screens: the roster's detail (screens/loadout.js) and
-// the 自选编队 picker (screens/diy.js). A 自选 pick is a normal chess record — shared/standIn.js composeUnitRecord composes
-// the slot's identity with the operator's form, its statsBase / traitBase / modules[] / skills[] — so `chessOptions()`,
-// `ModuleInfo` and these sections take it as they take a chess. They live here rather than in a screen because
-// screens/loadout.js already imports screens/diy.js for its third tab: neither may import the other. Hook-free views (the
-// tests draw them); the caller passes the current choice and its own onChange (the roster writes the stored loadout, the
-// picker writes its draft). Both rows also share the click guard `rowControlHit`: a click on the row's own area picks its
-// operator, a click inside one of its controls keeps that control's action.
+// The 干员调配 detail's building blocks (DESIGN §16), used by the roster's detail (screens/loadout.js) and the card view.
+// A record is a normal chess record — shared/standIn.js composeUnitRecord composes an identity with the operator's form,
+// its statsBase / traitBase / modules[] / skills[] — so `chessOptions()`, `ModuleInfo` and these sections take it as they
+// take a chess. They live here rather than in a screen because they are hook-free views (the tests draw them); the caller
+// passes the current choice and its own onChange. The rows also share the click guard `rowControlHit`: a click on the
+// row's own area picks its operator, a click inside one of its controls keeps that control's action.
 
 import { html, Icon, MicroLabel } from '../ui/components.js';
 import { Img, RichText } from '../ui/gameComponents.js';
@@ -31,7 +29,7 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
  * The controls a roster row holds: a 技能 / 模组 quick choice (a button) and a 潜能 / 练度 select (inside a `.lo-select`
  * wrapper). A click that lands inside one of them keeps that control's own action — the row's skill / module button
  * selects the row through its own handler and a phone stays on the list (PR #301), a select opens its own list
- * (`screens/loadout.js RosterRow` and `screens/diy.js DiyRow`, which share `rowControlHit`).
+ * (`screens/loadout.js RosterRow`, which uses `rowControlHit`).
  */
 export const ROW_CONTROL_SELECTOR = 'button, select, .lo-select, input, textarea, a';
 
@@ -51,7 +49,7 @@ export function rowControlHit(e) {
 }
 
 /**
- * The 职业 filter chips of the 干员调配 roster (screens/loadout.js `Filters`), drawn from here because the 自选编队 picker
+ * The 职业 filter chips of the 干员调配 roster (screens/loadout.js `Filters`), drawn from here because the detail view
  * filters its list by profession too: one markup, so the two rows cannot drift apart. Hook-free — the caller passes the
  * current profession and its setter. A chip toggles: the active one clears the filter.
  * @param {{ m: any, prof: string|null, onProf: (prof: string|null) => void }} props
@@ -186,7 +184,7 @@ export function ModuleInfo({ m, golden, opt, potential = null }) {
 
 /**
  * 技能 section: the 普通 / 精锐 preview toggle (the elite's records at Lv.7) and one `SkillOption` card per selectable
- * slot. `onLevel` switches the preview, `onPick(index)` the choice. `locked` (a 自选 prototype's fixed skill) draws the
+ * slot. `onLevel` switches the preview, `onPick(index)` the choice. `locked` draws the
  * cards read-only — the toggle stays live, it only changes the preview.
  * @param {{ m: any, chess: any, golden: any, skillOptions: any[], skill: number|null, level: 'normal'|'elite',
  *   onLevel: (level: 'normal'|'elite') => void, onPick: (index: number) => void, locked?: boolean }} props
@@ -209,7 +207,7 @@ export function SkillSection({ m, chess, golden, skillOptions, skill, level, onL
 
 /**
  * 模组 section: the module cards the caller offers (the roster: 不装备 + every module of the elite; the picker: its own
- * filtered list, 不装备 first) and the chosen one's `ModuleInfo`. Null without an elite form. `locked` (a 自选 prototype's
+ * filtered list, 不装备 first) and the chosen one's `ModuleInfo`. Null without an elite form. `locked` (a
  * fixed module) draws the cards read-only.
  * @param {{ m: any, golden: any, moduleOptions: Array<{ id: string, rec: any, isDefault?: boolean }>,
  *   module: string|null, onPick: (id: string) => void, potential?: number|null, locked?: boolean }} props

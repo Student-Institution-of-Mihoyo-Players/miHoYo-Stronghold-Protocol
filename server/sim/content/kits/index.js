@@ -15,20 +15,14 @@
 // `def.charId` only, never by the chess id (the replaced operator's kit). STANDIN_KITS is merged into KITS after every
 // tier group: the chess keys keep their order, and `char_…` keys never meet `chess_char_…` ones.
 //
-// 自选 operator kits (DATA.md §18, README.md "How to add an operator (自选)"): OPERATOR_KIT_FILES lists
-// `ops/op-<codename>.js`, one per owned-6★ pick of data/backups.json `diy.ownedPool` (codename = its charId without
-// `char_<n>_`: `op-siege.js` = 推进之王, char_112_siege), each registering exactly that charId and writing every skill under
-// `skills`. A 自选 piece keeps its DIY slot's ids, so kitOf finds its kit by `def.charId` — a prototype pick runs its
-// stand-in kit, a 4★ reserve the generic kit (GENERIC_KIT_CHARS). OPERATOR_KITS is merged after the stand-ins.
-// KITTED_CHARS = every character a 自选 pick may field with a faithful kit; an operator outside it is not offered
-// (shared/diy.js diyPool / validateDiyPicks `kitted`).
+// Operator kits (README.md "How to add an operator"): OPERATOR_KIT_FILES lists `ops/op-<codename>.js`, one per
+// operator (codename = its charId without `char_<n>_`: `op-siege.js` = 推进之王, char_112_siege), each registering exactly
+// that charId and writing every skill under `skills`. The record finds its kit by `def.charId`, so the same file serves a
+// shop chess, a 补位 stand-in-composed record and the test fixtures (content/index.js officialKitKey). OPERATOR_KITS is
+// merged after the stand-ins.
 //
 // Version kits (第一期 shop operators with no tier file, DESIGN §35.22.9): VERSION_KIT_FILES lists `ops/ver-<codename>.js`,
-// one charId each, merged into KITS after the 自选 operators and NOT added to KITTED_CHARS (they are shop chess). The 35
-// 自选 picks whose hand-written kit is a tier kit (24 in 第一期, 银灰 who is only in V2_1's pool, and 10 in 规程·序列Ⅰ)
-// live in one file, `ops/ver-diy.js` (DIY_BORROW_KIT_FILES): those charIds are in KITTED_CHARS (DIY_BORROW_CHARS, the
-// ones whose file loaded) and are not keys of OPERATOR_KITS. PENDING_DIY_KIT_CHARS is empty. PENDING_KIT_CHARS is the
-// 规程 operators who still have no kit.
+// one charId each, merged into KITS after the operator kits. PENDING_KIT_CHARS is the 规程 operators who still have no kit.
 //
 // KIT_CHAR_IDS names the operator (charId) each tier kit was written for. Another official version (docs/SIM.md §7.2)
 // reuses chess ids for other operators (上半's chess_char_1_02_a is 讯使, not 角峰), so content/index.js officialKitKey
@@ -205,8 +199,8 @@ export const STANDIN_KIT_FILES = Object.freeze([
 ]);
 
 /**
- * The 自选 operator kit files (`ops/op-<codename>.js`, registry key = the operator's charId, an owned-6★ pick of
- * data/backups.json; a new file is appended). An operator without a file is not offered as a 自选 pick (KITTED_CHARS).
+ * The operator kit files (`ops/op-<codename>.js`, registry key = the operator's charId; a new file is appended). They
+ * are a standalone operator-kit library for records whose `charId` has no tier kit.
  */
 export const OPERATOR_KIT_FILES = Object.freeze([
   'op-siege.js',
@@ -288,7 +282,7 @@ export const OPERATOR_KIT_FILES = Object.freeze([
 
 /**
  * The 预备干员 whose every skill the generic kit covers exactly (冲锋号令, 攻击力 / 防御力 / 治疗强化, 战术咏唱, 一击即退 —
- * test/content/standin.test.js): fielded with no kit file, as 补位 stand-ins and as tier-5 自选 picks.
+ * test/content/standin.test.js): fielded with no kit file, as 补位 stand-ins.
  */
 export const GENERIC_KIT_CHARS = Object.freeze([
   'char_600_cpione',
@@ -508,68 +502,12 @@ export const VERSION_KIT_FILES = Object.freeze([
 ]);
 
 /**
- * The one file of borrowed 自选 kits (`ops/ver-diy.js`): a charId → a tier-kit builder (shared/borrow.js). These are
- * shop chess today, so they are not `op-*` files and not keys of OPERATOR_KITS.
- */
-export const DIY_BORROW_KIT_FILES = Object.freeze(['ver-diy.js']);
-
-/**
- * charIds `ver-diy.js` exports, in that order. The ones whose file loaded join KITTED_CHARS. A 自选 piece looks its kit
- * up by charId, so this is what lets 第一期, V2_1 and 规程 field them. Shop chess of the same operator still take the tier key.
- */
-export const DIY_BORROW_CHARS = Object.freeze([
-  'char_136_hsguma', // 星熊
-  'char_172_svrash', // 银灰
-  'char_213_mostma', // 莫斯提马
-  'char_245_cello', // 塑心
-  'char_291_aglina', // 安洁莉娜
-  'char_332_archet', // 空弦
-  'char_391_rosmon', // 迷迭香
-  'char_420_flamtl', // 焰尾
-  'char_423_blemsh', // 瑕光
-  'char_426_billro', // 卡涅利安
-  'char_427_vigil', // 伺夜
-  'char_430_fartth', // 远牙
-  'char_1014_nearl2', // 耀骑士临光
-  'char_1020_reed2', // 焰影苇草
-  'char_1026_gvial2', // 百炼嘉维尔
-  'char_1038_whitw2', // 荒芜拉普兰德
-  'char_1045_svash2', // 凛御银灰
-  'char_1046_sbell2', // 圣聆初雪
-  'char_1047_halo2', // 溯光星源
-  'char_2015_dusk', // 夕
-  'char_4010_etlchi', // 隐德来希
-  'char_4039_horn', // 号角
-  'char_4064_mlynar', // 玛恩纳
-  'char_4082_qiubai', // 仇白
-  'char_4146_nymph', // 妮芙
-  'char_103_angel', // 能天使
-  'char_222_bpipe', // 风笛
-  'char_311_mudrok', // 泥岩
-  'char_1028_texas2', // 缄默德克萨斯
-  'char_1032_excu2', // 圣约送葬人
-  'char_1033_swire2', // 琳琅诗怀雅
-  'char_1041_angel2', // 新约能天使
-  'char_4056_titi', // 缇缇
-  'char_4087_ines', // 伊内丝
-  'char_4194_rmixer', // 信仰搅拌机
-]);
-
-/**
  * Operators of another official version that have no kit yet — they play the generic kit until their ver-* file lands.
  * Empty: the 19 第一期 operators became VERSION_KIT_FILES in §35.22.9, 规程·序列Ⅰ's 37 in round 67 (four batches).
  * test/versions-keying.test.js accepts a chess without a kit only when its charId is listed here, and fails once a listed
  * operator gets a kit (it then leaves the list).
  */
 export const PENDING_KIT_CHARS = Object.freeze([]);
-
-/**
- * 自选 picks of another official version that still have no charId kit. Empty: 第一期 and V2_1's 25, and 规程·序列Ⅰ's
- * 10 owned-6★ picks whose only hand-written kit is a tier kit, are DIY_BORROW_CHARS. test/versions-keying.test.js
- * accepts a 自选 pick without a kit only when its charId is a 预备干员 (GENERIC_KIT_CHARS) or listed here, and fails
- * once a listed operator gets a 自选 kit or loses its tier kit.
- */
-export const PENDING_DIY_KIT_CHARS = Object.freeze([]);
 
 async function loadKitFile(file) {
   try {
@@ -586,7 +524,6 @@ const MODULES = await Promise.all(KIT_FILES.map((group) => Promise.all(group.map
 const STANDIN_MODULES = await Promise.all(STANDIN_KIT_FILES.map(loadKitFile));
 const OPERATOR_MODULES = await Promise.all(OPERATOR_KIT_FILES.map(loadKitFile));
 const VERSION_MODULES = await Promise.all(VERSION_KIT_FILES.map(loadKitFile));
-const DIY_MODULES = await Promise.all(DIY_BORROW_KIT_FILES.map(loadKitFile));
 const registryOf = (m) => (m && m.default && typeof m.default === 'object' ? m.default : {});
 
 /** The registry of each tier group (index 0 = tier 1): baseChessId → kit builder, in KIT_FILES order. */
@@ -610,34 +547,14 @@ export const TIER_KIT_KEYS_BY_CHAR = (() => {
 /** The 补位 stand-in kits: stand-in charId → kit builder, in STANDIN_KIT_FILES order. */
 export const STANDIN_KITS = Object.freeze(Object.assign({}, ...STANDIN_MODULES.map(registryOf)));
 
-/** The 自选 operator kits: owned-6★ charId → kit builder, in OPERATOR_KIT_FILES order. */
+/** The operator kits: charId → kit builder, in OPERATOR_KIT_FILES order. */
 export const OPERATOR_KITS = Object.freeze(Object.assign({}, ...OPERATOR_MODULES.map(registryOf)));
 
-/** 第一期 charId kits (`ops/ver-*.js` except ver-diy), in VERSION_KIT_FILES order. Not part of KITTED_CHARS. */
+/** 第一期 charId kits (`ops/ver-*.js`), in VERSION_KIT_FILES order. */
 export const VERSION_KITS = Object.freeze(Object.assign({}, ...VERSION_MODULES.map(registryOf)));
 
-/** Borrowed 自选 kits (`ops/ver-diy.js`): charId → builder, in DIY_BORROW_CHARS order. */
-export const DIY_BORROW_KITS = Object.freeze(Object.assign({}, ...DIY_MODULES.map(registryOf)));
-
 /**
- * The merged kit registry: baseChessId → (bb, chess, def) => Kit, tier 1 … tier 6, then the stand-ins' charIds, then
- * the 自选 operators' charIds, then the version charId kits, then the borrowed 自选 charIds.
+ * The merged kit registry: baseChessId / charId → (bb, chess, def) => Kit, tier 1 … tier 6, then the stand-ins'
+ * charIds, then the operator kits, then the version charId kits.
  */
-export const KITS = Object.freeze(
-  Object.assign({}, ...TIER_KITS, STANDIN_KITS, OPERATOR_KITS, VERSION_KITS, DIY_BORROW_KITS),
-);
-
-/**
- * Every character a 自选 pick may field with a faithful kit: the 预备干员 (GENERIC_KIT_CHARS), the stand-ins with a kit
- * file, the operators of OPERATOR_KIT_FILES whose file loaded, and the borrowed 自选 charIds whose file loaded
- * (DIY_BORROW_CHARS). The 19 version shop kits are not here. The `kitted` option of shared/diy.js diyPool /
- * validateDiyPicks.
- */
-export const KITTED_CHARS = Object.freeze([
-  ...new Set([
-    ...GENERIC_KIT_CHARS,
-    ...Object.keys(STANDIN_KITS),
-    ...Object.keys(OPERATOR_KITS),
-    ...DIY_BORROW_CHARS.filter((c) => Object.hasOwn(DIY_BORROW_KITS, c)),
-  ]),
-]);
+export const KITS = Object.freeze(Object.assign({}, ...TIER_KITS, STANDIN_KITS, OPERATOR_KITS, VERSION_KITS));

@@ -1,23 +1,18 @@
-// test/content/op_lin.test.js — the 自选 operator kit of 林 (char_4080_lin, 6★ 阵法术师; kit
-// server/sim/content/kits/ops/op-lin.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_lin.test.js — the operator kit of 林 (char_4080_lin, 6★ 阵法术师; kit
+// server/sim/content/kits/ops/op-lin.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, PLX-X
-// “七窍玲珑” or PLX-Y “情与义” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form
+// “七窍玲珑” or PLX-Y “情与义” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form
 // of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_lin.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const LIN = 'char_4080_lin';
 const FORMS = BACKUPS.units[LIN].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const PLXX = 'uniequip_002_lin',
   PLXY = 'uniequip_003_lin';
 const S1 = 'skchr_lin_1',
@@ -69,7 +64,12 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, others = [], se
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'spGain'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: LIN, skillIndex: skill, uniEquipId: mod }, elite, row: 10, col: 5 },
+      {
+        uid: 1,
+        operator: operatorFixture(LIN, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+        row: 10,
+        col: 5,
+      },
       ...others,
     ],
   });
@@ -86,7 +86,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("林 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, x-1 range, 阵法术师 (no attack and the guard while no skill runs; every enemy of her range, air too, while one does)", () => {
+test("林 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, x-1 range, 阵法术师 (no attack and the guard while no skill runs; every enemy of her range, air too, while one does)", () => {
   assert.equal(OPERATOR_KITS[LIN], KITS[LIN]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -95,8 +95,8 @@ test("林 in every 自选 form: her operator kit (all three skills authored), th
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [LIN, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [LIN, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -130,7 +130,7 @@ test("林 in every 自选 form: her operator kit (all three skills authored), th
       assert.deepEqual(u.liveRangeGrid, form.rangeGrid, `${label(f)}: x-1`);
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds],
-        [BACKUPS.diy.operators[LIN].bonds, []],
+        [BACKUPS.units[LIN].bonds, []],
         `${label(f)}: bonds / 特质`,
       );
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: enemies target her`);
@@ -155,16 +155,6 @@ test("林 in every 自选 form: her operator kit (all three skills authored), th
       { atk: 50, def: 20 },
       { atk: 73, def: 40 },
     ],
-  );
-});
-
-test('a 自选 pick: 林 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(LIN));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(LIN), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: LIN, skillIndex: 0, uniEquipId: PLXX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: LIN, skillIndex: 0, uniEquipId: PLXX } } },
   );
 });
 

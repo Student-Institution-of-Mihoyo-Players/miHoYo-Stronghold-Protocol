@@ -1,8 +1,8 @@
 // test/ui/loadout-rows.test.js — the 干员调配 roster as one list (0.2.2): the quick choices of PR #301 (by @farridge) laid
 // out as one row per operator with aligned columns instead of three columns of cards (the owner's decision of 2026-10-08:
 // 「三个竖排有点乱影响观感」), and the per-operator 潜能 / 练度 controls (「调配干员里自己设置吧，默认满潜满加成」): the row's skill
-// / module buttons and selects (state, labels, what a tap sets), the detail's section, a 自选 slot's selects, the 局内数值 at
-// the settings, and the css that keeps the columns aligned and the detail sliding over the list below 1000 px. Hook-free
+// / module buttons and selects (state, labels, what a tap sets), the detail's section, the 局内数值 at the settings,
+// and the css that keeps the columns aligned and the detail sliding over the list below 1000 px. Hook-free
 // views drawn as vnode trees. (The browser side: test/ui/loadout.e2e.test.js.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +26,6 @@ const { RosterRow, RosterHead, statsPreview, LoadoutStats, ModuleInfo } =
 const { ROW_CONTROL_SELECTOR } = await import('../../public/js/screens/loadoutSections.js');
 const { CultivationSelects, CultivationSection, cultivateName } =
   await import('../../public/js/screens/cultivation.js');
-const { DiyPanelView } = await import('../../public/js/screens/diy.js');
 const { data } = await import('../../public/js/data.js');
 await data.loadAll('chess', 'garrisons', 'assets', 'bonds', 'effects', 'backups');
 
@@ -140,7 +139,7 @@ test('a row: portrait / name pick, three skill slots (an empty one for a two-ski
     'a selector match outside the row (a wrapping button / link) does not swallow the row click',
   );
   // both screens use the one shared guard, and nobody keeps a second copy of the selector
-  for (const file of ['loadout.js', 'diy.js']) {
+  for (const file of ['loadout.js']) {
     const src = readFileSync(path.join(ROOT, 'public/js/screens', file), 'utf8');
     assert.match(src, /rowControlHit\(e\)/, `${file} uses the shared guard`);
     assert.doesNotMatch(src, /'button, select, \.lo-select/, `${file} keeps no copy of the selector`);
@@ -273,36 +272,6 @@ test("the detail's section: 潜能 1–6 and the four official 练度 tiers, the
   assert.match(textOf(find(st, (v) => hasClass(v, 'lo-cult__note'))[0]), /替补干员没有潜能与练度/);
 });
 
-test("自选编队: an owned pick's card carries its operator's selects, a prototype says it has neither", () => {
-  const sets = [];
-  const picks = {
-    chess_char_6_diy1_a: { charId: 'char_003_kalts', skillIndex: 0 },
-    chess_char_5_diy1_a: { charId: 'char_609_acguad' },
-  };
-  const tree = DiyPanelView({
-    m: null,
-    picks,
-    legal: picks,
-    kitted: null,
-    onSet: () => {},
-    picking: null,
-    onPicking: () => {},
-    ops: { char_003_kalts: { cultivate: 1 } },
-    onOps: (c, p) => sets.push([c, p]),
-  });
-  const cult = find(tree, (v) => hasClass(v, 'diy-slot__cult'));
-  assert.equal(cult.length, 2);
-  const sel = find(tree, (v) => v.type?.name === 'ComboBox');
-  assert.deepEqual(
-    sel.map((s) => s.props.value),
-    ['6', '1'],
-    '凯尔希: 潜能 6, 精英1',
-  );
-  sel[0].props.onChange({ currentTarget: { value: '4' } });
-  assert.deepEqual(sets, [['char_003_kalts', { potential: 4 }]]);
-  assert.ok(cult.some((v) => textOf(v) === '原型干员没有潜能与练度'));
-});
-
 test("局内数值 at the operator's settings: 刺玫 at 潜能1 / 未精英化 and at the defaults (×1.1)", () => {
   const v = get(VENDLA);
   const g = get(v.goldenId);
@@ -423,32 +392,4 @@ test('css: the head and the rows share one grid (columns aligned), quick targets
   assert.match(block, /\.lo-body \{\s*grid-template-columns:\s*minmax\(0, 1fr\);\s*\}/);
   assert.match(block, /\.lo-detail-wrap \{\s*display:\s*none;\s*\}/);
   assert.ok(!/\.lo-grid\b/.test(css), 'the old card grid is gone');
-});
-
-// The 自选编队 picker draws the same detail panel (screens/diy.js hands `.lo-detail` the roster's own head), and the
-// detail column plus the panel's horizontal padding change at 1100 px. Written in both places they drifted apart: the
-// picker kept a `1.2fr / 1fr` split and .3rem padding, so the shared `.lo-dhead` wrapped differently up there.
-test("css: the picker body reads the roster's detail geometry instead of repeating it", () => {
-  const css = readFileSync(path.join(ROOT, 'public/css/screens/loadout.css'), 'utf8');
-  assert.match(
-    css,
-    /--lo-detail-w:\s*7rem;[\s\S]*--lo-gap-x:\s*0?\.22rem;[\s\S]*--lo-pad-x:\s*0?\.3rem;/,
-    'one source of truth on `.lo`',
-  );
-  assert.match(
-    css,
-    /\.lo-body \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, var\(--lo-detail-w\)\);[^}]*gap:\s*var\(--lo-gap-x\);/,
-  );
-  assert.match(
-    css,
-    /\.diy-pick__main \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, var\(--lo-detail-w\)\);[^}]*gap:\s*var\(--lo-gap-x\);/,
-  );
-  assert.match(css, /\.diy-pick \{[^}]*padding:\s*0?\.12rem var\(--lo-pad-x\) 0?\.14rem;/);
-  assert.match(css, /\.diy-pick \{\s*padding:\s*0?\.08rem var\(--lo-pad-x\) 0?\.1rem;\s*\}/);
-  const narrow = css.slice(css.indexOf('@media (max-width: 1100px) {'));
-  assert.match(
-    narrow,
-    /\.lo \{\s*--lo-detail-w:\s*6\.4rem;\s*--lo-gap-x:\s*0?\.16rem;\s*--lo-pad-x:\s*0?\.2rem;\s*\}/,
-    'the ≤1100 geometry both screens read',
-  );
 });

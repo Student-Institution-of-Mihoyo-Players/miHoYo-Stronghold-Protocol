@@ -1,23 +1,18 @@
-// test/content/op_phenxi.test.js — the 自选 operator kit of 菲亚梅塔 (char_300_phenxi, 6★ 炮手; kit
-// server/sim/content/kits/ops/op-phenxi.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_phenxi.test.js — the operator kit of 菲亚梅塔 (char_300_phenxi, 6★ 炮手; kit
+// server/sim/content/kits/ops/op-phenxi.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, ART-Y
 // “‘律外’特种弹药配给组”, ART-X “漫长的旅途” or ISW-A “菲亚梅塔特限证章” at stage 1 (tier 5) / 3 (tier 6). Every number is read
-// back from data/backups.json (the form of that slot status); the fidelity checklist of kits/README.md.
+// back from the operator-kit fixture (the form of that slot status); the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_phenxi.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const PX = 'char_300_phenxi';
 const FORMS = BACKUPS.units[PX].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const Y = 'uniequip_002_phenxi',
   X = 'uniequip_003_phenxi',
   ISW = 'uniequip_004_phenxi';
@@ -65,7 +60,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'death', 'hit'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: PX, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(PX, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -95,7 +90,7 @@ const talentsOf = (tier, elite, mod) => {
   });
 };
 
-test("菲亚梅塔 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 3-10, ranged physical 炮手 (splash 1.0), hits air, blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
+test("菲亚梅塔 in every operator form: her kit (all three skills authored), the form's stats + module attributes, 3-10, ranged physical 炮手 (splash 1.0), hits air, blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
   assert.equal(OPERATOR_KITS[PX], KITS[PX]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -104,8 +99,8 @@ test("菲亚梅塔 in every 自选 form: her kit (all three skills authored), th
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [PX, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [PX, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -163,12 +158,6 @@ test("菲亚梅塔 in every 自选 form: her kit (all three skills authored), th
       { maxHp: 85, atk: 65 },
       { maxHp: 115, atk: 90 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(PX) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(PX)));
-  assert.equal(
-    validateDiyPicks({ [SLOT[5]]: { charId: PX, skillIndex: 2, uniEquipId: X } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 

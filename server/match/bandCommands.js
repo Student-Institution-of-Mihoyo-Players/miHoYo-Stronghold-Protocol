@@ -356,7 +356,6 @@ export function commandBattleInput(ps, units) {
           items: (p.items || []).map((i) => i.id),
           skillIndex: lo.skillIndex,
           moduleId: lo.moduleId,
-          ...(ps.diyPickOf(p.id) ? { diy: ps.diyPickOf(p.id) } : {}),
           ...(ps.fieldsStandIn(p.id) ? { standIn: true } : ps.cultivationFor(rec) || {}),
           commandReserveFor: unit.uid,
         });

@@ -627,9 +627,9 @@ describe('the studio over HTTP', () => {
     // a reference, then the slot emptied
     r = await call('POST', '/studio/api/plugins/red-texas/ref', {
       at: ['chars', 'char_102_texas', 'portrait'],
-      ref: 'char_112_siege',
+      ref: 'char_107_liskam',
     });
-    assert.deepEqual(r.body.overlay.chars.char_102_texas.portrait, { ref: 'char_112_siege' });
+    assert.deepEqual(r.body.overlay.chars.char_102_texas.portrait, { ref: 'char_107_liskam' });
     r = await call('POST', '/studio/api/plugins/red-texas/ref', {
       at: ['chars', 'char_102_texas', 'portraitE2'],
       ref: 'char_000_nobody',

@@ -221,7 +221,6 @@ export function aiDigest(m, ps, kind, pub, own, pack = null) {
       disabledBonds: pub.disabledBonds,
       ...(pub.drawnDisabledBonds ? { drawnBonds: pub.drawnDisabledBonds } : {}),
       bannedChess: pub.bannedChess,
-      diyBanned: own.diyBanned,
     },
     factions: pub.factions,
     ...(m.externalAI?.config.mode === 'plan' ? { feedback: m.externalAI.feedbackFor(ps) } : {}),

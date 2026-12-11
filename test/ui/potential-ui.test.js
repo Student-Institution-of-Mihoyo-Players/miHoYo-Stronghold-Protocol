@@ -2,8 +2,7 @@
 // 2026-10-08: 「调配干员里自己设置吧，默认满潜满加成」): the stored settings (`sp.pref.loadout` { v, entries, ops } — an
 // older stored loadout has none = the defaults), their helpers (set / reset / sanitise against the operators the server
 // knows), 导出 / 导入 with them, the sync (`room.loadout { entries, ops }`), and the cards: chessLoadout composes the record
-// at the operator's potential with its 练度 multiplier (the player's settings, a teammate's unit's own, never a stand-in's),
-// a 自选 card at its pick's potential.
+// at the operator's potential with its 练度 multiplier (the player's settings, a teammate's unit's own, never a stand-in's).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,15 +32,7 @@ import {
   setOpsMap,
 } from '../../public/js/ui/loadoutSync.js';
 import { createStore } from '../../public/js/store.js';
-import {
-  chessLoadout,
-  unitCultivation,
-  standInLoadout,
-  standInOf,
-  ownDiyPick,
-  ownDiyRecord,
-  cardDiy,
-} from '../../public/js/ui/gameLogic.js';
+import { chessLoadout, unitCultivation, standInLoadout, standInOf } from '../../public/js/ui/gameLogic.js';
 import {
   CultivationSelects,
   CultivationSection,
@@ -59,6 +50,7 @@ const get = (id) => (Object.hasOwn(CHESS, id) ? CHESS[id] : null);
 const VENDLA = 'chess_char_1_06_a';
 const V = CHESS[VENDLA].charId;
 const KALTS = 'char_003_kalts';
+const KEPT = 'char_103_angel';
 const IDS = cultivationCharIds(CHESS, BACKUPS);
 const isOp = (id) => IDS.has(id);
 
@@ -101,20 +93,19 @@ test('helpers: opsOf / setOps / resetOps keep only non-default values; sanitizeO
   assert.deepEqual(o, {}, 'back to the defaults: no entry');
   o = setOps(o, V, { potential: 0 });
   assert.deepEqual(o, {}, 'an illegal value is ignored');
-  assert.deepEqual(resetOps({ [V]: { potential: 2 }, [KALTS]: { cultivate: 1 } }, V), { [KALTS]: { cultivate: 1 } });
+  assert.deepEqual(resetOps({ [V]: { potential: 2 }, [KEPT]: { cultivate: 1 } }, V), { [KEPT]: { cultivate: 1 } });
   assert.deepEqual(
     sanitizeOps(
       {
         [V]: { potential: 2 },
-        [KALTS]: { cultivate: 1 },
-        char_609_acguad: { potential: 1 },
+        [KEPT]: { cultivate: 1 },
         char_999_x: { potential: 1 },
         [CHESS.chess_char_1_01_a.charId]: { potential: 6 },
       },
       isOp,
     ),
-    { [V]: { potential: 2 }, [KALTS]: { cultivate: 1 } },
-    'a prototype / unknown operator / defaults dropped',
+    { [V]: { potential: 2 }, [KEPT]: { cultivate: 1 } },
+    'an unknown operator / defaults dropped',
   );
   assert.deepEqual(
     sanitizeOps(
@@ -207,7 +198,6 @@ test('a plugin operator with no potential curve hides the potential control and 
     charId: 'char_x_flat',
     visible: true,
     isGolden: false,
-    isDiy: false,
     baseId: 'chess_x_flat_a',
   };
   assert.equal(
@@ -345,7 +335,7 @@ test('sync: room.loadout carries the sanitised ops; an edit of the settings alon
     [{ t: 'room.loadout', entries: {}, ops: { [V]: { potential: 1 } } }],
     'a prototype dropped',
   );
-  assert.equal(backups, 1, 'the 自选 pool needs backups.json');
+  assert.equal(backups, 1, 'the operator roster needs backups.json');
   target.set({ ops: { [V]: { potential: 1, cultivate: 2 } } });
   await T.advance(SYNC_DEBOUNCE_MS + 10);
   assert.deepEqual(net.sent[1], { t: 'room.loadout', entries: {}, ops: { [V]: { potential: 1, cultivate: 2 } } });
@@ -420,25 +410,4 @@ test("cards: the record at the player's 潜能 with its 练度 multiplier; a tea
     }).cultivation,
     null,
   );
-});
-
-test("自选 cards: the player's own pick at its 潜能 (m.private.ops), another player's unit at its UnitInfo potential", () => {
-  const T6 = 'chess_char_6_diy1_a';
-  const data = { chess: CHESS, backups: BACKUPS };
-  const priv = {
-    diy: { [T6]: { charId: KALTS, skillIndex: 0, uniEquipId: null } },
-    ops: { [KALTS]: { potential: 1 } },
-  };
-  assert.deepEqual(ownDiyPick(priv, CHESS[T6]), { charId: KALTS, skillIndex: 0, uniEquipId: null, potential: 1 });
-  const rec = ownDiyRecord(CHESS[T6], priv, data);
-  assert.deepEqual([rec.stats.atk, rec.stats.cost], [392, 20], '凯尔希 潜能1');
-  const full = ownDiyRecord(CHESS[T6], { ...priv, ops: {} }, data);
-  assert.deepEqual([full.stats.atk, full.stats.cost], [417, 18]);
-  const mate = cardDiy(CHESS[T6], {
-    unit: { diy: { charId: KALTS, skillIndex: 0, uniEquipId: null }, potential: 1, cultivate: 3 },
-    data,
-  });
-  assert.equal(mate.stats.atk, 392);
-  // the card multiplies the 练度 on top (the composed record is already at its potential)
-  assert.equal(chessLoadout(rec, null, get, { ops: priv.ops, effects: EFFECTS }).record.stats.atk, 392 * 1.1);
 });

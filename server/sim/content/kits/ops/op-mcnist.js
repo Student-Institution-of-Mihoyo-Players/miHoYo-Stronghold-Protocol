@@ -1,7 +1,7 @@
-// server/sim/content/kits/ops/op-mcnist.js — 机械师 (char_4230_mcnist) 自选 operator kit: 6★ 哨戒铁卫 (重装), an owned-6★ pick
-// of the tier-5 and tier-6 自选 slots — not the 补位 stand-in Mechanist (char_610_acfend, standin-acfend.js); every skill,
+// server/sim/content/kits/ops/op-mcnist.js — 机械师 (char_4230_mcnist) operator kit: 6★ 哨戒铁卫 (重装), an owned-6★ pick
+// of the frozen operator kit forms — not the 补位 stand-in Mechanist (char_610_acfend, standin-acfend.js); every skill,
 // both talents, the trait and her module SO-A 机械师特勤证章 at every form, and the kit of her summon 结构性原理
-// (token_10069_mcnist_mcgraf). Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// (token_10069_mcnist_mcgraf). Kit contract: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4230_mcnist): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).

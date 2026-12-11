@@ -55,7 +55,6 @@ function newSession(playerId) {
     loadout: null,
     ops: null,
     notOwned: null,
-    diy: null,
     skins: null,
   };
 }

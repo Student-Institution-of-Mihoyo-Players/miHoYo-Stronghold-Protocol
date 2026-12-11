@@ -1,7 +1,7 @@
-// server/sim/content/kits/ops/op-slent2.js — 淬羽赫默 (char_1031_slent2) 自选 operator kit: 6★ 护佑者 (辅助), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill, both talents, the trait, both modules (BLS-X 难得清醒, BLS-Y 可控动量) at every
-// form, and the kit of her summon 夜灯 (token_10029_slent2_protrb). Kit contract and the 自选 rules: ../README.md ("How to add
-// an operator (自选)").
+// server/sim/content/kits/ops/op-slent2.js — 淬羽赫默 (char_1031_slent2) operator kit: 6★ 护佑者 (辅助), an owned-6★ pick of
+// the frozen operator kit forms; every skill, both talents, the trait, both modules (BLS-X 难得清醒, BLS-Y 可控动量) at every
+// form, and the kit of her summon 夜灯 (token_10029_slent2_protrb). Kit contract and the kit rules: ../README.md ("How to add
+// an operator (operator kit)").
 //
 // Forms (data/backups.json units.char_1031_slent2): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7, the
 // picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).
@@ -93,7 +93,7 @@ const X4 = Object.freeze([
   [-1, 0],
   [-1, 1],
 ]);
-/** 【莱茵生命】 (character_table groupId "rhine": every member, so a 自选 pick counts too). */
+/** 【莱茵生命】 (character_table groupId "rhine": every member, so a operator kit counts too). */
 export const RHINE = Object.freeze(
   new Set([
     'char_128_plosis',

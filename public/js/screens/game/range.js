@@ -46,7 +46,7 @@ export function inspectRange({
       ? { ...detail.token, ...tokenVariantFor(detail.token, detail.ownerId) }
       : detail.standIn
         ? standInLoadout(detail.standIn, getChess, backups)?.record || detail.standIn
-        : chessLoadout(detail.chess, detail.diy ? null : loadout, getChess)?.record || detail.chess;
+        : chessLoadout(detail.chess, loadout, getChess)?.record || detail.chess;
   const grid = Array.isArray(live?.range) ? live.range : attackRangeGrid(record);
   return grid?.length ? { grid, row, col, dir, healing: isHealingRange(record) } : null;
 }

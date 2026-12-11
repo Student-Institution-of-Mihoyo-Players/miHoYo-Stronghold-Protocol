@@ -32,7 +32,7 @@ const local = () => ({
   groups: {},
 });
 
-test('local art reaches the normal shop/detail/DIY and board helpers; original manifest and existing slots stay intact', () => {
+test('local art reaches the normal shop/detail and board helpers; original manifest and existing slots stay intact', () => {
   const base = { chars: { char_1_pool: { avatar: '/pool.png' } } },
     l = local();
   const merged = mergeLocalChars(base, l);

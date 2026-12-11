@@ -1,26 +1,20 @@
-// test/content/op_kalts2.test.js — the 自选 operator kit of 凯尔希·思衡托 (char_1052_kalts2, 6★ 守望者; kit
-// server/sim/content/kits/ops/op-kalts2.js) and her summon 战术锚点 (token_10068_kalts2_mtship), fielded the production way (a
-// DIY slot + its `diy` pick; the anchor as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4)
-// and elite (E2 Lv60, rank 7) — she has no module. Every number is read back from data/backups.json (the form of that slot
+// test/content/op_kalts2.test.js — the operator kit of 凯尔希·思衡托 (char_1052_kalts2, 6★ 守望者; kit
+// server/sim/content/kits/ops/op-kalts2.js) and her summon 战术锚点 (token_10068_kalts2_mtship), fielded through operatorFixture (the anchor as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4)
+// and elite (E2 Lv60, rank 7) — she has no module. Every number is read back from the operator-kit fixture (the form of that slot
 // status, the token's variant); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_kalts2.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { COLS } from '../../server/sim/constants.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const KALTS2 = 'char_1052_kalts2';
 const ANCHOR = 'token_10068_kalts2_mtship';
 const FORMS = BACKUPS.units[KALTS2].forms;
 const TOKEN = BACKUPS.tokens[ANCHOR];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const S1 = 'skchr_kalts2_1',
   S2 = 'skchr_kalts2_2',
   S3 = 'skchr_kalts2_3';
@@ -38,7 +32,7 @@ const ENEMIES = {
   enemy_biter: dummy('enemy_biter', { atk: 400, range: 1.2, bat: 1 }),
   enemy_flybiter: dummy('enemy_flybiter', { atk: 300, range: 1.6, bat: 1, motion: 'FLY' }),
 };
-/** Every 自选 form: [tier, elite] (no module). */
+/** Every operator form: [tier, elite] (no module). */
 const FORMS_ALL = [
   [5, false],
   [6, false],
@@ -52,7 +46,14 @@ const YAK = 'chess_char_1_02_a',
 
 /** A battle with 凯尔希·思衡托 as uid 1 at (10, 4) facing RIGHT (`anchor`: her piece as uid 2), plus `others`. */
 function field({ tier = 5, elite = false, skill = 0, anchor = null, others = [], seed = 5, dp = 99 } = {}) {
-  const units = [{ uid: 1, diy: { slot: SLOT[tier], charId: KALTS2, skillIndex: skill }, elite, row: 10, col: 4 }];
+  const units = [
+    {
+      uid: 1,
+      operator: operatorFixture(KALTS2, { tier: tier, elite, skillIndex: skill, moduleId: null }),
+      row: 10,
+      col: 4,
+    },
+  ];
   if (anchor)
     units.push({
       uid: 2,
@@ -94,7 +95,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("凯尔希·思衡托 in every 自选 form: her operator kit (all three skills authored), the form's stats with 遗尘守望, y-6, one heal per attack, blocks 2, 起飞, 罗德岛, no module, no 特质; her 战术锚点: the form's token stats", () => {
+test("凯尔希·思衡托 in every operator form: her operator kit (all three skills authored), the form's stats with 遗尘守望, y-6, one heal per attack, blocks 2, 起飞, 罗德岛, no module, no 特质; her 战术锚点: the form's token stats", () => {
   assert.equal(OPERATOR_KITS[KALTS2], KITS[KALTS2]);
   for (const f of FORMS_ALL) {
     const [tier, elite] = f;
@@ -103,8 +104,8 @@ test("凯尔希·思衡托 in every 自选 form: her operator kit (all three ski
       const form = formOf(tier, elite),
         t0 = talentOf(tier, elite, 0);
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [KALTS2, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [KALTS2, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -135,7 +136,7 @@ test("凯尔希·思衡托 in every 自选 form: her operator kit (all three ski
           !!u.def.raw.module?.active,
           form.modules?.length ?? 0,
         ],
-        [BACKUPS.diy.operators[KALTS2].bonds, [], [ANCHOR], 'rhodes', false, 0],
+        [BACKUPS.units[KALTS2].bonds, [], [ANCHOR], 'rhodes', false, 0],
         `${label(f)}: bonds / 特质 / summon / no module`,
       );
       const ts = variantOf(tier, elite).stats;
@@ -170,19 +171,14 @@ test("凯尔希·思衡托 in every 自选 form: her operator kit (all three ski
   assert.deepEqual([variantOf(5, false).stats.maxHp, variantOf(6, true).stats.cost, TOKEN.placeable], [2235, 3, true]);
 });
 
-test('a 自选 pick: 凯尔希·思衡托 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(KALTS2));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(KALTS2), `tier ${t}`);
-  assert.deepEqual(validateDiyPicks({ [SLOT[5]]: { charId: KALTS2, skillIndex: 2 } }, { data, kitted: KITTED_CHARS }), {
-    ok: true,
-    picks: { [SLOT[5]]: { charId: KALTS2, skillIndex: 2, uniEquipId: null } },
-  });
-});
-
 test("trait: her heals take 凯尔希's Mon3tr through its 禁疗 (her selection too); another 禁疗 summon stays out", () => {
   const others = [
-    { uid: 3, diy: { slot: 6, charId: 'char_003_kalts', skillIndex: 0 }, row: 12, col: 2 },
+    {
+      uid: 3,
+      operator: operatorFixture('char_003_kalts', { tier: 6, skillIndex: 0, moduleId: null }),
+      row: 12,
+      col: 2,
+    },
     { uid: 4, kind: 'token', tokenId: 'token_10002_kalts_mon3tr', ownerUid: 3, row: 10, col: 5 },
   ];
   const { h, u } = field({ skill: 0, others });
@@ -235,7 +231,12 @@ test('T2 医者丰碑: an operator entering her range gets 1 护盾 layer (one d
       { uid: 3, chessId: YAK, row: 10, col: 5 },
       { uid: 4, chessId: PERFUMER, row: 9, col: 5 },
       { uid: 5, chessId: TEXAS, row: 12, col: 8 },
-      { uid: 6, diy: { slot: 6, charId: 'char_003_kalts', skillIndex: 0 }, row: 12, col: 2 },
+      {
+        uid: 6,
+        operator: operatorFixture('char_003_kalts', { tier: 6, skillIndex: 0, moduleId: null }),
+        row: 12,
+        col: 2,
+      },
       { uid: 7, kind: 'token', tokenId: 'token_10002_kalts_mon3tr', ownerUid: 6, row: 11, col: 5 },
     ];
     const { h, u } = field({ tier, elite, skill: 0, others });

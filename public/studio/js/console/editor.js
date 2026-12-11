@@ -4,11 +4,8 @@ import { data, useData } from '../../../js/data.js';
 import { useLang } from '../../../js/ui/lang.js';
 import { t } from '../../../../shared/i18n.js';
 import { emptyPlayer, cloneScenario, scenarioDevices } from '../../../../shared/studio/scenario.js';
-import { diyPool, lockedSelection } from '../../../../shared/diy.js';
-import { unitForm } from '../../../../shared/standIn.js';
 import {
   deviceOptionName,
-  lockedModuleLabel,
   modeOptionLabel,
   moduleOptionName,
   moduleOptions,
@@ -53,10 +50,6 @@ const changeField = (s, kind) => ({
 
 function placedName(u, rawChess) {
   if (!u) return '';
-  if (u.diy?.charId) {
-    const rec = data.getRaw('backups')?.units?.[u.diy.charId];
-    return data.localeName(rec?.name || u.diy.charId);
-  }
   if (u.kind === 'token' || (!u.chessId && u.tokenId))
     return data.localeName(data.lookupRaw('tokens', u.tokenId)?.name || u.tokenId || '');
   return data.localeName(rawChess[u.chessId]?.name || u.chessId || '');
@@ -81,28 +74,16 @@ export function Editor({
   const player = (patch) => write({ players: s.players.map((v, i) => (i === side ? { ...v, ...patch } : v)) });
   const rawChess = data.getRaw('chess') || {};
   const chess = rawChess[palette.chessId];
-  const raw = { chess: rawChess, backups: data.getRaw('backups') };
-  const pool = chess?.isDiy ? diyPool(chess.tier, { data: raw }) : [];
-  const form = palette.diy ? unitForm(raw.backups, palette.diy.charId, chess?.status) : chess;
-  const locked = palette.diy ? lockedSelection(raw, chess?.tier, palette.diy.charId) : null;
+  const form = chess;
   // Display copies: data.get / lookup apply the same file overlay as the match UI. localeName only
   // covers the flat names map, so mode, skill and device names stay Chinese if read from getRaw.
-  const locBackups = data.get('backups') || raw.backups;
   const locChess = (palette.chessId && data.lookup('chess', palette.chessId)) || chess;
-  const shownForm = palette.diy ? unitForm(locBackups, palette.diy.charId, chess?.status) || form : locChess || form;
-  const lockedModName = lockedModuleLabel(locBackups, palette.diy?.charId, locked?.uniEquipId);
+  const shownForm = locChess || form;
   const modes = (data.get('config') || data.getRaw('config'))?.modes || {};
-  const fixedLoadout = palette.kind !== 'chess' || !!palette.standIn || !!locked;
+  const fixedLoadout = palette.kind !== 'chess' || !!palette.standIn;
   const unit = p.units.find((u) => u.uid === selected);
   const pickChess = (id) => {
-    id ||= 'chess_char_1_01_a';
-    const rec = rawChess[id];
-    const first = rec?.isDiy ? diyPool(rec.tier, { data: raw })[0] : null;
-    const charId = typeof first === 'string' ? first : first?.charId;
-    const diy = charId
-      ? { charId, ...(lockedSelection(raw, rec.tier, charId) || { skillIndex: 0, uniEquipId: null }) }
-      : null;
-    setPalette({ kind: 'chess', chessId: id, dir: palette.dir || 'RIGHT', items: [], ...(diy ? { diy } : {}) });
+    setPalette({ kind: 'chess', chessId: id || 'chess_char_1_01_a', dir: palette.dir || 'RIGHT', items: [] });
   };
   const modify = (patch) => {
     const next = { ...palette, ...patch };
@@ -178,21 +159,12 @@ export function Editor({
           : null
       }
       <${Search} label=${t('干员（普通 / 精锐）')} records=${entries('chess')} value=${palette.chessId} onChange=${pickChess} />
-      ${
-        chess?.isDiy
-          ? html`<${Select} label=${t('自选干员')} value=${palette.diy?.charId} options=${pool.map((v) => {
-              const id = typeof v === 'string' ? v : v.charId;
-              return [id, data.localeName(raw.backups.units[id]?.name || id)];
-            })}
-        onChange=${(charId) => modify({ diy: { charId, ...(lockedSelection(raw, chess.tier, charId) || { skillIndex: 0, uniEquipId: null }) }, potential: undefined, cultivate: undefined })} />`
-          : null
-      }
-      <${Select} label=${t('技能')} disabled=${fixedLoadout} value=${palette.diy?.skillIndex ?? palette.skillIndex ?? form?.skill?.index ?? shownForm?.skills?.[0]?.index}
+      <${Select} label=${t('技能')} disabled=${fixedLoadout} value=${palette.skillIndex ?? form?.skill?.index ?? shownForm?.skills?.[0]?.index}
         options=${(shownForm?.skills || []).map((sk) => [sk.index, skillOptionName(sk)])}
-        onChange=${(v) => modify(palette.diy ? { diy: { ...palette.diy, skillIndex: +v } } : { skillIndex: +v })} />
-      <${Select} label=${t('模组')} disabled=${fixedLoadout} value=${palette.diy ? palette.diy.uniEquipId || 'none' : (palette.moduleId ?? form?.modules?.find((m) => m.isDefault)?.uniEquipId ?? 'none')}
-        options=${[['none', t('不装备')], ...moduleOptions(shownForm?.modules, !!palette.diy, locked?.uniEquipId, lockedModName).map((m) => [m.uniEquipId, moduleOptionName(m)])]}
-        onChange=${(v) => modify(palette.diy ? { diy: { ...palette.diy, uniEquipId: v === 'none' ? null : v } } : { moduleId: v })} />
+        onChange=${(v) => modify({ skillIndex: +v })} />
+      <${Select} label=${t('模组')} disabled=${fixedLoadout} value=${palette.moduleId ?? form?.modules?.find((m) => m.isDefault)?.uniEquipId ?? 'none'}
+        options=${[['none', t('不装备')], ...moduleOptions(shownForm?.modules).map((m) => [m.uniEquipId, moduleOptionName(m)])]}
+        onChange=${(v) => modify({ moduleId: v })} />
       <${Select} label=${t('朝向')} value=${palette.dir} options=${[
         ['RIGHT', t('右')],
         ['UP', t('上')],

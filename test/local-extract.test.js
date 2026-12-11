@@ -166,14 +166,14 @@ with tempfile.TemporaryDirectory() as tmp:
     assert.deepEqual([...ids].sort(), ids);
     assert.equal(new Set(ids).size, ids.length);
     const tokens = JSON.parse(readFileSync(path.join(ROOT, 'data/tokens.json'), 'utf8'));
-    const backups = JSON.parse(readFileSync(path.join(ROOT, 'data/backups.json'), 'utf8'));
+    const kitTokens = JSON.parse(readFileSync(path.join(ROOT, 'test/fixtures/operator-kits-data.json'), 'utf8')).tokens;
     const web = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8')).tokens;
     for (const id of ids) {
-      assert.ok(tokens[id] || backups.tokens[id], `${id}: a token of the game data`);
+      assert.ok(tokens[id] || kitTokens[id], `${id}: a token of the game data`);
       if (id === 'token_10031_swire2_gdtrap') assert.ok(web[id]?.spine, 'champagne has a web skin fallback');
       else assert.equal(web[id]?.spine, undefined, `${id}: no web model`);
     }
-    // the 自选 summons whose prefab draws nothing (an EmptyAnimator: displayType HIDDEN / an effect) are left out
+    // the operator summons whose prefab draws nothing (an EmptyAnimator: displayType HIDDEN / an effect) are left out
     for (const id of [
       'token_10039_ulpia_block',
       'token_10055_phatm2_mndclv',

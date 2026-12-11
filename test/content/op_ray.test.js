@@ -1,26 +1,20 @@
-// test/content/op_ray.test.js — the 自选 operator kit of 莱伊 (char_4117_ray, 6★ 猎手; kit
-// server/sim/content/kits/ops/op-ray.js) and of her summon 沙地兽 (token_10034_ray_sndbst), fielded the production way (a DIY
-// slot + its `diy` pick, simdata getDiy; the 沙地兽 as the placed hand piece of her player) in every form: tiers 5 / 6,
+// test/content/op_ray.test.js — the operator kit of 莱伊 (char_4117_ray, 6★ 猎手; kit
+// server/sim/content/kits/ops/op-ray.js) and of her summon 沙地兽 (token_10034_ray_sndbst), fielded through operatorFixture ( the 沙地兽 as the placed hand piece of her player) in every form: tiers 5 / 6,
 // normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, HUN-X 《跳舞的月光》 or HUN-Y 证明什么？
-// at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_ray.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { SANDBEAST, SPECIAL_TAG } from '../../server/sim/content/kits/ops/op-ray.js';
 import { PUSH_TILES } from '../../server/sim/constants.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const RAY = 'char_4117_ray';
 const FORMS = BACKUPS.units[RAY].forms;
 const TOKREC = BACKUPS.tokens[SANDBEAST];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const HX = 'uniequip_002_ray',
   HY = 'uniequip_003_ray';
 const S1 = 'skchr_ray_1',
@@ -65,7 +59,12 @@ function field({
   seed = 5,
   flags = {},
 } = {}) {
-  const op = { uid: 1, diy: { slot: SLOT[tier], charId: RAY, skillIndex: skill, uniEquipId: mod }, elite, row, col };
+  const op = {
+    uid: 1,
+    operator: operatorFixture(RAY, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+    row,
+    col,
+  };
   const piece = beast ? [{ uid: 2, kind: 'token', tokenId: SANDBEAST, ownerUid: 1, row: beast[0], col: beast[1] }] : [];
   const h = makeBattle({
     defs: { enemies: ENEMIES },
@@ -98,7 +97,7 @@ function ammoLog(h, u) {
   return log;
 }
 
-test("莱伊 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 4-9, 猎手 (ranged physical, hits air, 8 bullets, ×1.2 / HUN-Y ×1.33), blocks 1, ground-targetable, the triggers (S2 at full SP); offered as a pick", () => {
+test("莱伊 in every operator form: her kit (all three skills authored), the form's stats + module attributes, 4-9, 猎手 (ranged physical, hits air, 8 bullets, ×1.2 / HUN-Y ×1.33), blocks 1, ground-targetable, the triggers (S2 at full SP); offered as a pick", () => {
   assert.equal(OPERATOR_KITS[RAY], KITS[RAY]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -107,8 +106,8 @@ test("莱伊 in every 自选 form: her kit (all three skills authored), the form
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [RAY, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [RAY, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -154,14 +153,6 @@ test("莱伊 in every 自选 form: her kit (all three skills authored), the form
       { maxHp: 100, atk: 60, aspd: 5 },
       { maxHp: 200, atk: 75, aspd: 7 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(
-    KITTED_CHARS.includes(RAY) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(RAY)),
-  );
-  assert.equal(
-    validateDiyPicks({ [SLOT[5]]: { charId: RAY, skillIndex: 1, uniEquipId: HX } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 

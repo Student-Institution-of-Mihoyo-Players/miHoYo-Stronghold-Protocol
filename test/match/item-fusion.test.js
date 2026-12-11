@@ -135,7 +135,7 @@ test('a scroll copy does not fuse an equipped partner until deferred marks relea
   const r = pairs[0];
   const otherId = Object.keys(data.chess).find((id) => {
     const c = data.chess[id];
-    return c && !c.isGolden && !c.isDiy && id !== OP && m.pool.has(m.gd.baseIdOf(id));
+    return c && !c.isGolden && id !== OP && m.pool.has(m.gd.baseIdOf(id));
   });
   assert.ok(otherId);
   const x = give(m, ps, OP, 'hand');

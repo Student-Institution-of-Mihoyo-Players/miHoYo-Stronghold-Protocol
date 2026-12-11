@@ -1,23 +1,18 @@
-// test/content/op_gdglow.test.js — the 自选 operator kit of 澄闪 (char_377_gdglow, 6★ 驭械术师; kit
-// server/sim/content/kits/ops/op-gdglow.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in every
+// test/content/op_gdglow.test.js — the operator kit of 澄闪 (char_377_gdglow, 6★ 驭械术师; kit
+// server/sim/content/kits/ops/op-gdglow.js), fielded through operatorFixture in every
 // form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, FUN-X “辛劳之翼” or
-// FUN-Y 梦想终将实现 at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// FUN-Y 梦想终将实现 at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_gdglow.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { BLAST_RADIUS, DRONE_TAG, BLAST_TAG } from '../../server/sim/content/kits/ops/op-gdglow.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const GD = 'char_377_gdglow';
 const FORMS = BACKUPS.units[GD].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const FX = 'uniequip_002_gdglow',
   FY = 'uniequip_003_gdglow';
 const S1 = 'skchr_gdglow_1',
@@ -57,7 +52,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, row = 10, col =
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'attack'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: GD, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(GD, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -72,7 +67,7 @@ const mine = (h, u) => h.hooksOf('damaged').filter((c) => c.source === u);
 const droneHits = (h, u, e = null) =>
   mine(h, u).filter((c) => c.dmg.tags?.includes(DRONE_TAG) && (!e || c.target === e));
 
-test("澄闪 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 3-1, 驭械术师 (ranged arts, hits air, blocks 1; the trait ramp of the form — FUN-X init 0.35, FUN-Y cap 1.2), ground-targetable; S1 DEFAULT, S2 at full SP (AUTO on herself), S3 GDGLOW_SKILL_2; 精准导流 18 (FUN-Y stage 3 23)", () => {
+test("澄闪 in every operator form: her kit (all three skills authored), the form's stats + module attributes, 3-1, 驭械术师 (ranged arts, hits air, blocks 1; the trait ramp of the form — FUN-X init 0.35, FUN-Y cap 1.2), ground-targetable; S1 DEFAULT, S2 at full SP (AUTO on herself), S3 GDGLOW_SKILL_2; 精准导流 18 (FUN-Y stage 3 23)", () => {
   assert.equal(OPERATOR_KITS[GD], KITS[GD]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -82,8 +77,8 @@ test("澄闪 in every 自选 form: her kit (all three skills authored), the form
         m = elite ? modOf(tier, mod) : null,
         sk = form.skills[skill];
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [GD, SLOT[tier], sk.skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [GD, sk.skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -142,16 +137,6 @@ test("澄闪 in every 自选 form: her kit (all three skills authored), the form
       talentOf(5, true, FX, 0).bb['attack@atk_scale_2'],
     ],
     [23, 3.75, 3.15],
-  );
-});
-
-test('a 自选 pick: 澄闪 is offered at tiers 5 and 6 and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(GD));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(GD), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: GD, skillIndex: 2, uniEquipId: FY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: GD, skillIndex: 2, uniEquipId: FY } } },
   );
 });
 

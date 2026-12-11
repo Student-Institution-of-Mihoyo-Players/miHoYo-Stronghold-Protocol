@@ -21,7 +21,7 @@ test('explicit official unit and skill mapping precedes art and records; absent 
       },
       skills: {},
     };
-  const info = { id: 1, diy: { charId: 'char_102_texas', skillIndex: 0 }, spine: 'char_102_texas' };
+  const info = { id: 1, spine: 'char_102_texas', skillIndex: 0 };
   const rec = {
     charId: 'char_x_demo_unit',
     skill: { skillId: 'custom', index: 0 },

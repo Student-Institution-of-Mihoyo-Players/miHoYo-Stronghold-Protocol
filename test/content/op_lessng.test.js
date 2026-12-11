@@ -1,25 +1,27 @@
-// test/content/op_lessng.test.js — the 自选 operator kit of 止颂 (char_4011_lessng, 6★ 无畏者; kit
-// server/sim/content/kits/ops/op-lessng.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_lessng.test.js — the operator kit of 止颂 (char_4011_lessng, 6★ 无畏者; kit
+// server/sim/content/kits/ops/op-lessng.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, DRE-X
-// “沉锋之束” or DRE-Y “苦修者的抗压训练” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json
+// “沉锋之束” or DRE-Y “苦修者的抗压训练” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture
 // (the form of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_lessng.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { deploymentOf } from '../../server/sim/content/items/battle.js';
-import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
+import {
+  makeBattle,
+  enemyRec,
+  chessRec,
+  checkInvariants,
+  operatorKitData,
+  operatorFixture,
+} from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { DUEL_KEY, OATH_KEY, PAIN_KEY, REBORN_KEY } from '../../server/sim/content/kits/ops/op-lessng.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const LESSNG = 'char_4011_lessng';
 const FORMS = BACKUPS.units[LESSNG].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const DREX = 'uniequip_002_lessng',
   DREY = 'uniequip_003_lessng';
 const S1 = 'skchr_lessng_1',
@@ -56,7 +58,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, row = 10, col =
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: LESSNG, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(LESSNG, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -81,7 +83,7 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test("止颂 in every 自选 form: his operator kit (all three skills authored), the form's stats + module attributes, 1-1, blocks 1, melee ground-only, 1.5 s, 莱塔尼亚, no 特质", () => {
+test("止颂 in every operator form: his operator kit (all three skills authored), the form's stats + module attributes, 1-1, blocks 1, melee ground-only, 1.5 s, 莱塔尼亚, no 特质", () => {
   assert.equal(OPERATOR_KITS[LESSNG], KITS[LESSNG]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -90,8 +92,8 @@ test("止颂 in every 自选 form: his operator kit (all three skills authored),
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [LESSNG, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [LESSNG, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -136,19 +138,6 @@ test("止颂 in every 自选 form: his operator kit (all three skills authored),
       { maxHp: 300, atk: 55 },
       { maxHp: 450, atk: 80 },
     ],
-  );
-});
-
-test('a 自选 pick: 止颂 is offered at tiers 5 and 6 and a roster with him passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(LESSNG));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(LESSNG), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks(
-      { [SLOT[6]]: { charId: LESSNG, skillIndex: 1, uniEquipId: DREY } },
-      { data, kitted: KITTED_CHARS },
-    ),
-    { ok: true, picks: { [SLOT[6]]: { charId: LESSNG, skillIndex: 1, uniEquipId: DREY } } },
   );
 });
 
@@ -518,8 +507,7 @@ test('DRE-Y “苦修者的抗压训练”: the first lethal hit of a deployment
       units: [
         {
           uid: 1,
-          diy: { slot: SLOT[tier], charId: LESSNG, skillIndex: 2, uniEquipId: DREY },
-          elite: true,
+          operator: operatorFixture(LESSNG, { tier, elite: true, skillIndex: 2, moduleId: DREY }),
           row: 9,
           col: 5,
         },

@@ -1575,9 +1575,6 @@
 .minfo-dlg .brief-banned__grid .uthumb {
   --ut: max(0.6rem, 32px, calc(34px * var(--sp-ui, 1)));
 }
-.minfo-dlg .brief-banned__diy {
-  font-size: max(0.14rem, 12px);
-}
 .minfo-dlg .t-dim {
   font-size: max(0.16rem, 10px);
 }

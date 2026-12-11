@@ -139,7 +139,7 @@ export function createOfficialUnitBuilders(warn = () => {}) {
    * and keeps the FULL-potential build (潜能 6 = rank 5, FULL_RANK: the default and what the data's own fields
    * hold) annotated with what every lower rank changes (attachPotential: `potDown` leaves, chained talent entries —
    * shared/potential.js, docs/DATA.md §2.3); a self-check proves shared/potential.js atRank rebuilds every rank exactly.
-   * At a rank, every chess (normal and elite), 补位 / 自选 unit form adds the `potentialRanks` attribute modifiers up to it
+   * At a rank, every chess (normal and elite) and every 补位 unit form adds the `potentialRanks` attribute modifiers up to it
    * (withPotential) and picks its talent / trait / module candidates at it (the 「天赋效果增强」 steps). The 原型干员
    * stand-ins have no potential ranks. A summon picks its own talent / trait candidates at its owner's rank — their
    * `requiredPotentialRank` mirrors the owner's 「天赋效果增强」 (夕's “小自在” 化境 15 → 18 层, 凯尔希's Mon3tr 不毁重构, 望's
@@ -358,11 +358,10 @@ export function createOfficialUnitBuilders(warn = () => {}) {
   });
 
   /**
-   * The same deviation for the 重装 stand-ins (补位 / 自选 prototypes, data/backups.json forms): the owner's decision of
+   * The same deviation for the 重装 stand-ins (补位 stand-ins, data/backups.json forms): the owner's decision of
    * 2026-10-05 (the approved 补位 plan, handoff 0.2.0-补位方案 §一.5): 预备干员-重装 and Mechanist cast with an enemy in
    * range — DEFAULT — instead of the TANK class row's TAKE_DAMAGE. Keyed by the stand-in's charId (a form belongs to no
-   * chess) and the skill id, every skill of both: a stand-in fields the skill its chess names and a prototype in a 自选
-   * slot follows the same rule. Like TRIGGER_DEVIATIONS it applies only over an official TAKE_DAMAGE row. `rawRule` keeps
+   * chess) and the skill id, every skill of both: a stand-in fields the skill its chess names and a stand-in follows the same rule. Like TRIGGER_DEVIATIONS it applies only over an official TAKE_DAMAGE row. `rawRule` keeps
    * TAKE_DAMAGE; validateAll fails the build when an entry no longer meets a TAKE_DAMAGE row on every form of its unit.
    */
   const STANDIN_TRIGGER_DEVIATIONS = Object.freeze({
@@ -371,7 +370,7 @@ export function createOfficialUnitBuilders(warn = () => {}) {
   });
 
   /**
-   * Corrections for 自选 units whose skill text no longer matches the live client (keyed by charId and skill id): 菲亚梅塔
+   * Corrections for operator-kit units whose skill text no longer matches the live client (keyed by charId and skill id): 菲亚梅塔
    * S1 — PRTS 备注 for the 2026-08-01 client: it no longer targets flyers and its "攻击距离+1" no longer grows the range
    * (the client's selector agrees), so the basic strategy (DEFAULT), not ACTIVE_RANGE on a +1 grid she cannot reach (O12).
    */
@@ -480,7 +479,7 @@ export function createOfficialUnitBuilders(warn = () => {}) {
     const correction = unitCharId ? UNIT_TRIGGER_CORRECTIONS[unitCharId]?.[skill.skillId] : null;
     if (correction) return { rule: correction, rawRule, customRangeGrid: null };
     // the deviations override the official TAKE_DAMAGE row and nothing else (a version without the TANK row keeps the
-    // skill's own rule). The 重装 exception also covers every 自选 重装 (a backups.json unit of the TANK class whose MANUAL
+    // skill's own rule). The 重装 exception also covers every operator-kit 重装 (a fixture unit of the TANK class whose MANUAL
     // skill meets the class row's TAKE_DAMAGE casts with an enemy in range — the owner's decision of 2026-10-05, as for
     // the stand-ins)
     const overTakeDamage = rawRule === 'TAKE_DAMAGE';
@@ -977,7 +976,7 @@ export function createOfficialUnitBuilders(warn = () => {}) {
       tokens: [...new Set(tokenIds.filter((id) => id && charTable[id]))].sort(naturalCmp),
     };
     if (equipLevel > 0) form.modules = modules;
-    // Same boolean as a chess record (GitHub #676): a 自选 / 补位 body is composed from this form, then localized.
+    // Same boolean as a chess record (GitHub #676): a 补位 body is composed from this form, then localized.
     if (placeOnRangedOf(char.position, form.trait)) form.placeOnRanged = true;
     return form;
   }

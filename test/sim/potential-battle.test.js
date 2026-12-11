@@ -2,7 +2,7 @@
 // 「调配干员里自己设置吧，默认满潜满加成」): a PlayerBattleInput operator entry's `potential` (潜能 1–6) composes its def at
 // that potential (stats, talents, its summons' talents at the owner's potential), its `cultivate` (练度 0–3: effects.json
 // aceffect_char_1…4 char_attribute_mul) multiplies ATK / DEF / max HP on top of every other bonus (Πmul, never summed
-// with the 直接乘算 percentages: PRTS 盟约记录 「…与自持有干员的属性加成独立」); a stand-in and a prototype 自选 pick take
+// with the 直接乘算 percentages: PRTS 盟约记录 「…与自持有干员的属性加成独立」); a stand-in takes
 // neither. The spec keeps both when well-formed, so the browser and the server field the same unit (docs/SIM.md §12).
 // Run: node --test test/sim/potential-battle.test.js
 
@@ -16,7 +16,6 @@ import { unitStatsEntry } from '../../shared/protocol.js';
 import { tokenStat } from '../../server/sim/content/kits/shared/summoner.js';
 
 const VENDLA = 'chess_char_1_06_a'; // 刺玫 (PRESET): E1 Lv55, 潜能 6 = ATK 435 / cost 15 / 66 s
-const T6 = 'chess_char_6_diy1_a';
 const unit = (h, id) => h.b.allyUnits.find((u) => u.defId === id && u.kind === 'op');
 const talentBb = (u, name) => u.def.talents.find((t) => t.name === name)?.bb;
 
@@ -96,33 +95,14 @@ test('练度 on a battle unit: ×ATK / ×DEF / ×max HP of its tier, a multiplie
   assert.deepEqual([unitInfo(d).cultivate, unitInfo(d).potential], [3, undefined]);
 });
 
-test('a 补位 stand-in and a prototype 自选 pick take neither; an owned 自选 pick takes both', () => {
+test('a 补位 stand-in takes neither potential nor 练度', () => {
   const h = makeBattle({
-    units: [
-      { chessId: 'chess_char_3_21_a', standIn: true, potential: 1, cultivate: 3, row: 10, col: 3 },
-      { diy: { slot: 6, charId: 'char_609_acguad' }, potential: 1, cultivate: 3, row: 10, col: 5 },
-      {
-        diy: { slot: 'chess_char_6_diy2_a', charId: 'char_003_kalts', skillIndex: 0 },
-        potential: 1,
-        cultivate: 3,
-        row: 11,
-        col: 5,
-      },
-    ],
+    units: [{ chessId: 'chess_char_3_21_a', standIn: true, potential: 1, cultivate: 3, row: 10, col: 3 }],
     timeLimit: 1,
   });
   const ops = h.b.allyUnits.filter((u) => u.kind === 'op');
   const st = ops.find((u) => u.def.standInFor);
-  const proto = ops.find((u) => u.def.charId === 'char_609_acguad');
-  const kalts = ops.find((u) => u.def.charId === 'char_003_kalts');
   assert.deepEqual([st.cultMul, st.def.loadout.potentialIsDefault ?? true], [null, true], 'stand-in');
-  assert.deepEqual([proto.cultMul, proto.def.loadout.potential], [null, 6], 'prototype');
-  // 凯尔希 潜能1: E2 Lv1 ATK 392 / cost 20 / 70 s (潜能 6: 417 / 18 / 66), ×1.1
-  assert.deepEqual(
-    [kalts.base.atk, kalts.base.cost, kalts.base.respawnTime, kalts.def.loadout.potential],
-    [392, 20, 70, 1],
-  );
-  assert.equal(kalts.s.atk, 392 * 1.1);
   // the spec drops both on a stand-in entry (and on summons)
   const spec = buildBattleSpec({
     players: [
@@ -156,29 +136,8 @@ test('a 补位 stand-in and a prototype 自选 pick take neither; an owned 自�
   for (const u of spec.players[0].units) assert.deepEqual(['potential' in u, 'cultivate' in u], [false, false], u.kind);
 });
 
-test("summons follow their owner's potential: Mon3tr's 不毁重构 and 望's 棋子 deploy limit / holding", () => {
+test("summons follow their owner's potential: 夕's “小自在” 化境 15 层 below 潜能5", () => {
   const ds = getDefaultSource();
-  const owner = (potential) => ds.getChess(T6, { diy: { charId: 'char_003_kalts', skillIndex: 0 }, potential });
-  const mon = (p) =>
-    ds.getToken('token_10002_kalts_mon3tr', T6, owner(p).loadout).talents.find((t) => t.name === '不毁重构').bb;
-  assert.deepEqual([mon(4).stun, mon(4).value], [3, 1200]);
-  assert.deepEqual([mon(5).stun, mon(5).value], [3.5, 1400]);
-  assert.deepEqual([mon(null).stun, mon(null).value], [3.5, 1400]);
-  // 望 (tier-6 slot, normal form E2 Lv1): her 棋子 hold 7 / deploy 6 below 潜能3, 8 / 7 from it (the kit's tokenStat)
-  const wang = (potential) => {
-    const h = makeBattle({
-      units: [{ diy: { slot: 6, charId: 'char_2027_wang', skillIndex: 0 }, potential, row: 10, col: 5 }],
-      timeLimit: 1,
-    });
-    const u = h.b.allyUnits.find((x) => x.kind === 'op');
-    return [
-      tokenStat(h.b, u, 'token_10064_wang_stone1', 'deployLimit'),
-      tokenStat(h.b, u, 'token_10064_wang_stone1', 'deckStack'),
-    ];
-  };
-  assert.deepEqual(wang(2), [6, 7]);
-  assert.deepEqual(wang(3), [7, 8]);
-  // a chess owner (tokens.json): 夕's “小自在” 化境 15 层 below 潜能5
   const dusk = (p) =>
     ds.getToken(
       'token_10015_dusk_drgn',

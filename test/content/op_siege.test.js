@@ -1,23 +1,18 @@
-// test/content/op_siege.test.js — the 自选 operator kit of 推进之王 (char_112_siege, 6★ 尖兵; kit
-// server/sim/content/kits/ops/op-siege.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_siege.test.js — the operator kit of 推进之王 (char_112_siege, 6★ 尖兵; kit
+// server/sim/content/kits/ops/op-siege.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, SOL-X
-// “糖果盒” or SOL-Y “初诺” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form of
+// “糖果盒” or SOL-Y “初诺” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form of
 // that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_siege.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const SIEGE = 'char_112_siege';
 const FORMS = BACKUPS.units[SIEGE].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SOLX = 'uniequip_002_siege',
   SOLY = 'uniequip_003_siege';
 const S1 = 'skcom_charge_cost[3]',
@@ -35,7 +30,7 @@ const ENEMIES = {
   enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
   enemy_walk: enemyRec({ key: 'enemy_walk', hp: 1e9, speed: 0.6, mass: 0 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -53,7 +48,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 2, row = 10, col =
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: SIEGE, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(SIEGE, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -67,7 +62,7 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test("推进之王 in every 自选 form: its operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 2, melee ground-only, 维多利亚, no 特质", () => {
+test("推进之王 in every operator form: its operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 2, melee ground-only, 维多利亚, no 特质", () => {
   assert.equal(OPERATOR_KITS[SIEGE], KITS[SIEGE]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -76,8 +71,8 @@ test("推进之王 in every 自选 form: its operator kit (all three skills auth
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [SIEGE, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [SIEGE, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -119,16 +114,6 @@ test("推进之王 in every 自选 form: its operator kit (all three skills auth
       { maxHp: 200, atk: 65 },
       { maxHp: 260, atk: 82 },
     ],
-  );
-});
-
-test('a 自选 pick: 推进之王 is offered at tiers 5 and 6 (he has a kit) and a roster with him passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(SIEGE));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(SIEGE), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: SIEGE, skillIndex: 1, uniEquipId: SOLY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: SIEGE, skillIndex: 1, uniEquipId: SOLY } } },
   );
 });
 

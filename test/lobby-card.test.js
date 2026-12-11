@@ -1,6 +1,5 @@
 // test/lobby-card.test.js — room.card (名片干员, PR #643 split 6) end to end over WebSocket: the wire check, the
-// whitelist (a visible charId of chess.json, or a 自选 operator of the room version's `backups.diy.ownedPool` (#877) —
-// not a hidden preset, a stand-in body or an unknown id), storage
+// whitelist (a visible charId of chess.json — not a hidden preset, a stand-in body or an unknown id), storage
 // on the session (it follows the player into the next room) and the seat, room.state seats[].card for every member (human seats with a
 // card only), '' clearing it, and no phase gate (cosmetic: a running match is neither asked nor refused).
 import { describe, test, before, after, afterEach } from 'node:test';
@@ -20,7 +19,6 @@ const CLASSIC = Object.freeze({ default: DEFAULT_VERSION });
 const OPERATOR = 'char_498_inside'; // 隐现 (chess.json)
 const OTHER = 'char_1012_skadi2'; // 浊心斯卡蒂 (chess.json)
 const STAND_IN = 'char_600_cpione'; // a 补位 body (backups.units), no chess record
-const DIY_ONLY = 'char_003_kalts'; // a 自选 operator (backups.diy.ownedPool), no chess record
 const HIDDEN = 'char_616_pithst'; // a hidden preset (chess.json visible: false), not in the picker
 
 function clientPool(getUrl) {
@@ -92,14 +90,9 @@ describe('room.card (lobby, stub match)', () => {
     await err(c, { t: 'room.card' }, ERR.BAD_MSG);
   });
 
-  test('a visible operator of chess.json or a 自选 operator of the pool is taken; a hidden preset, a stand-in body or an unknown id is refused, the stored card stays', async () => {
+  test('a visible operator of chess.json is taken; a hidden preset, a stand-in body or an unknown id is refused, the stored card stays', async () => {
     const host = await pool.player('Host');
     await createRoom(host);
-    await ok(host, { t: 'room.card', charId: OPERATOR });
-    await host.waitFor('room.state', (s) => seatOf(s, host.id)?.card === OPERATOR);
-    // 自选编队 operator (#877): no chess record of its own, but a real operator of the room version's pool
-    await ok(host, { t: 'room.card', charId: DIY_ONLY });
-    await host.waitFor('room.state', (s) => seatOf(s, host.id)?.card === DIY_ONLY);
     await ok(host, { t: 'room.card', charId: OPERATOR });
     await host.waitFor('room.state', (s) => seatOf(s, host.id)?.card === OPERATOR);
     for (const charId of [HIDDEN, STAND_IN, 'char_999_nobody']) {
@@ -113,9 +106,8 @@ describe('room.card (lobby, stub match)', () => {
   });
 
   test('the server takes every operator the client picker lists (ui/seatArt.js cardOperators), in a room too', async () => {
-    const list = cardOperators(Object.values(getData().chess), getData().backups).map((c) => c.charId);
+    const list = cardOperators(Object.values(getData().chess)).map((c) => c.charId);
     assert.ok(list.length > 100);
-    assert.ok(list.includes(DIY_ONLY), 'the 自选 pool is offered (ui/seatArt.js cardOperators)');
     const c = await pool.player('All');
     await createRoom(c, 'solo');
     for (const charId of list) await ok(c, { t: 'room.card', charId });

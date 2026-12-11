@@ -193,22 +193,15 @@ export class BattlePlayers {
     }
     // the unit's own loadout (DESIGN §16): an entry without loadout fields is the DEFAULT — never another player's
     // choice for the same chess id in a multi-player field (the per-battle data view maps id-only lookups); `standIn:
-    // true` fields the chess as its 补位 stand-in (simdata getStandIn: the stand-in's body, the chess's identity); `diy`
-    // fills a 自选 slot with its pick (simdata getDiy: the slot's identity, the operator's body, skill and module);
+    // true` fields the chess as its 补位 stand-in (simdata getStandIn: the stand-in's body, the chess's identity);
     // `potential` (潜能 1–6, 0.2.2) composes the def at it (never a stand-in's); `skin` (docs/SKINS.md) is the
     // appearance the owning player chose and rides through to the unit, so every client draws that model (never a rule)
     const lo = { skillIndex: inp.skillIndex ?? null, moduleId: inp.moduleId ?? null };
     if (inp.standIn === true) lo.standIn = true;
-    if (inp.diy && typeof inp.diy === 'object') lo.diy = inp.diy;
     if (inp.standIn !== true && isPotential(inp.potential)) lo.potential = inp.potential;
     const def = this.data.getChess(inp.chessId, lo);
     if (!def) {
-      this.log(`unknown chess ${inp.chessId}${lo.diy ? ' (illegal 自选 pick)' : ''}`);
-      return null;
-    }
-    // a DIY slot has no body of its own (甄选干员): it fights only as a 自选 piece (its `diy` pick)
-    if (def.raw?.isDiy && !def.diyFor) {
-      this.log(`自选 slot ${inp.chessId} without a pick`);
+      this.log(`unknown chess ${inp.chessId}`);
       return null;
     }
     const u = this._makeAlly(ps, def, 'op', r, c, { uid: inp.uid, dir, skin: inp.skin });
@@ -221,9 +214,9 @@ export class BattlePlayers {
     u.items = [...(inp.items ?? [])];
     if (inp.itemProgress) u.itemProgress = inp.itemProgress.map((p) => ({ ...p }));
     u.carry = inp.carryState ?? null;
-    // 练度 (自持有, 0.2.2): the owned operator's ×ATK / ×DEF / ×max HP (units.js Πmul) — never a 补位 stand-in's nor a
-    // prototype 自选 pick's (another character than the one the player owns)
-    if (isCultivate(inp.cultivate) && !def.standInFor && !def.raw?.diyProto) {
+    // 练度 (自持有, 0.2.2): the owned operator's ×ATK / ×DEF / ×max HP (units.js Πmul) — never a 补位 stand-in's (another
+    // character than the one the player owns)
+    if (isCultivate(inp.cultivate) && !def.standInFor) {
       const mul = typeof this.data.cultivateMul === 'function' ? this.data.cultivateMul(inp.cultivate) : null;
       if (mul) {
         u.cultivate = inp.cultivate;

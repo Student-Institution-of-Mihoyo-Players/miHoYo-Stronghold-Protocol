@@ -51,7 +51,6 @@ function fakeBuilt(id, tag, { broken = false } = {}) {
       modes: [],
       index,
       warnings: [],
-      kitted: null,
       problems: [],
     },
     files,

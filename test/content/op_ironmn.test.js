@@ -1,28 +1,23 @@
-// test/content/op_ironmn.test.js — the 自选 operator kit of 白铁 (char_4072_ironmn, 6★ 工匠; kit
+// test/content/op_ironmn.test.js — the operator kit of 白铁 (char_4072_ironmn, 6★ 工匠; kit
 // server/sim/content/kits/ops/op-ironmn.js) and of his <支援装置> 白铁™多功能平台 (token_10027_ironmn_pile1 / pile2) and 铁钳号·原型机
-// (token_10027_ironmn_pile3), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy; the devices as the placed
+// (token_10027_ironmn_pile3), fielded the production way (operatorFixture; the devices as the placed
 // hand pieces of his player) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7)
-// with no module, CRA-X 铁钳号·爬行者 or CRA-Y 海布里印记 at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the
+// with no module, CRA-X 铁钳号·爬行者 or CRA-Y 海布里印记 at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the
 // fidelity checklist of kits/README.md (the engine's ally targets themselves: test/sim/feedback5-o23-engine.test.js).
 // Run: node --test test/content/op_ironmn.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks, diyRecordOf } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const IRON = 'char_4072_ironmn';
 const P1 = 'token_10027_ironmn_pile1',
   P2 = 'token_10027_ironmn_pile2',
   CRAB = 'token_10027_ironmn_pile3';
 const TOK = [P1, P2, CRAB];
 const FORMS = BACKUPS.units[IRON].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const X = 'uniequip_002_ironmn',
   Y = 'uniequip_003_ironmn';
 const S1 = 'skchr_ironmn_1',
@@ -69,7 +64,7 @@ function field({
   dp = 99,
 } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: IRON, skillIndex: skill, uniEquipId: mod }, elite, row, col, dir },
+    { uid: 1, operator: operatorFixture(IRON, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col, dir },
     ...pieces.map(([r, c, d], i) => ({
       uid: 10 + i,
       kind: 'token',
@@ -112,7 +107,7 @@ function forceChance(h, v) {
   return asked;
 }
 
-test('白铁 in every 自选 form: his kit (all three skills authored), stats + module attributes, 1-1, blocks 2, melee physical ground-only, 维多利亚, no 特质, the data triggers', () => {
+test('白铁 in every operator form: his kit (all three skills authored), stats + module attributes, 1-1, blocks 2, melee physical ground-only, 维多利亚, no 特质, the data triggers', () => {
   assert.equal(OPERATOR_KITS[IRON], KITS[IRON]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -121,8 +116,8 @@ test('白铁 in every 自选 form: his kit (all three skills authored), stats + 
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [IRON, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [IRON, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -159,14 +154,6 @@ test('白铁 in every 自选 form: his kit (all three skills authored), stats + 
       { maxHp: 260, def: 45 },
       { maxHp: 400, def: 60 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.deepEqual(diyRecordOf(CHESS[SLOT[5]], { charId: IRON, skillIndex: 0 }, data).bonds, ['victoriaShip']);
-  assert.ok(KITTED_CHARS.includes(IRON));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(IRON), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: IRON, skillIndex: 2, uniEquipId: Y } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: IRON, skillIndex: 2, uniEquipId: Y } } },
   );
 });
 
@@ -716,7 +703,7 @@ test('铁钳号·原型机: enemies never select it (a ranged enemy beside it sh
   ]) {
     const f = label([tier, elite, mod]);
     const units = [
-      { uid: 1, diy: { slot: SLOT[tier], charId: IRON, skillIndex: 2, uniEquipId: mod }, elite, row: 10, col: 5 },
+      { uid: 1, operator: operatorFixture(IRON, { tier: tier, elite, skillIndex: 2, moduleId: mod }), row: 10, col: 5 },
       { uid: 10, kind: 'token', tokenId: CRAB, ownerUid: 1, row: 11, col: 6 },
     ];
     const h = makeBattle({

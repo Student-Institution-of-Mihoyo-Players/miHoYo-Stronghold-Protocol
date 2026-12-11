@@ -86,13 +86,8 @@ export function activeTalentKeys(idx, unitKey, { rec = null } = {}) {
   return out;
 }
 
-/** The equipped skill index of a unit view's info (a 自选 pick's, else its own). */
-const skillIndexOf = (info) =>
-  Number.isInteger(info?.diy?.skillIndex)
-    ? info.diy.skillIndex
-    : Number.isInteger(info?.skillIndex)
-      ? info.skillIndex
-      : null;
+/** The equipped skill index of a unit view's info. */
+const skillIndexOf = (info) => (Number.isInteger(info?.skillIndex) ? info.skillIndex : null);
 
 /**
  * Every talent node and ability of a unit as a binding (module header): talents in force only (activeTalentKeys), and

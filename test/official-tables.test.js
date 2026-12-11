@@ -78,7 +78,7 @@ test('offline imports keep the missing-table skip reason without any fetch', asy
 test('imports that need no derivation do not fetch tables', async (t) => {
   const f = tableFixture(t);
   const chess = JSON.parse(fs.readFileSync(path.join(f.root, 'data/chess.json')));
-  const normal = Object.values(chess).find((row) => row.charId && !row.isGolden && !row.isDiy);
+  const normal = Object.values(chess).find((row) => row.charId && !row.isGolden);
   f.files.set(
     'chess.json',
     Buffer.from(JSON.stringify({ test_a: { charId: normal.charId, tier: normal.tier, bonds: normal.bonds } })),

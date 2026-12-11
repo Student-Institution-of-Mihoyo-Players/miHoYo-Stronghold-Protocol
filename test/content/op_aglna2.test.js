@@ -1,25 +1,20 @@
-// test/content/op_aglna2.test.js — the 自选 operator kit of 予愿安洁莉娜 (char_1015_aglna2, 6★ 巡空者; kit
+// test/content/op_aglna2.test.js — the operator kit of 予愿安洁莉娜 (char_1015_aglna2, 6★ 巡空者; kit
 // server/sim/content/kits/ops/op-aglna2.js) and of her S3 marker “一会儿见！” (token_10071_aglna2_agairp), fielded the
-// production way (a DIY slot + its `diy` pick, simdata getDiy) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4)
-// and elite (E2 Lv60, rank 7) — she has no module. Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// production way (operatorFixture) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4)
+// and elite (E2 Lv60, rank 7) — she has no module. Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // The engine's 缚地 status her S2 brings: test/sim/feedback5-groundbind.test.js.
 // Run: node --test test/content/op_aglna2.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { canTargetAlly } from '../../server/sim/targeting.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const AGL = 'char_1015_aglna2';
 const MARKER = 'token_10071_aglna2_agairp';
 const FORMS = BACKUPS.units[AGL].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const S1 = 'skchr_aglna2_1',
   S2 = 'skchr_aglna2_2',
   S3 = 'skchr_aglna2_3';
@@ -59,7 +54,10 @@ function field({ tier = 5, elite = false, skill = 0, row = 10, col = 4, others =
     flags: { dpPerSec: 0, dpMax: 999 },
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'deploy', 'dodge'],
     captureNoisy: true,
-    units: [{ uid: 1, diy: { slot: SLOT[tier], charId: AGL, skillIndex: skill }, elite, row, col }, ...others],
+    units: [
+      { uid: 1, operator: operatorFixture(AGL, { tier: tier, elite, skillIndex: skill, moduleId: null }), row, col },
+      ...others,
+    ],
   });
   h.step();
   return { h, u: h.unit(1) };
@@ -69,7 +67,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("予愿安洁莉娜 in every 自选 form: her operator kit (all three skills authored), the form's stats, 2-2, melee physical that hits air units, blocks 2, 叙拉古, no 特质; S1 a timed deployment skill, S2 / S3 the data's ACTIVE_RANGE", () => {
+test("予愿安洁莉娜 in every operator form: her operator kit (all three skills authored), the form's stats, 2-2, melee physical that hits air units, blocks 2, 叙拉古, no 特质; S1 a timed deployment skill, S2 / S3 the data's ACTIVE_RANGE", () => {
   assert.equal(OPERATOR_KITS[AGL], KITS[AGL]);
   for (const f of FORMS_ALL) {
     const [tier, elite] = f;
@@ -77,8 +75,8 @@ test("予愿安洁莉娜 in every 自选 form: her operator kit (all three skill
       const { h, u } = field({ tier, elite, skill });
       const form = formOf(tier, elite);
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [AGL, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [AGL, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -119,16 +117,6 @@ test("予愿安洁莉娜 in every 自选 form: her operator kit (all three skill
     [1884, 661, 772, 772],
   );
   assert.deepEqual(FORMS['2/60/7/3'].modules ?? [], []);
-});
-
-test('a 自选 pick: 予愿安洁莉娜 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(AGL));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(AGL), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: AGL, skillIndex: 2, uniEquipId: null } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: AGL, skillIndex: 2, uniEquipId: null } } },
-  );
 });
 
 test('trait 巡空者: on the ground she blocks ground enemies, not flyers; airborne (起飞) she blocks flyers, not ground enemies, and no ground enemy selects her; taking off releases the ground enemies, landing the flyers', () => {

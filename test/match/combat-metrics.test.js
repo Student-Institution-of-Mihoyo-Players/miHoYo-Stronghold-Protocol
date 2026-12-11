@@ -4,7 +4,7 @@ import { trackCombat, combineCombat } from '../../public/js/battle/metrics.js';
 import { Unit } from '../../server/sim/units.js';
 import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 
-test('meter pictures retain the effective stand-in / DIY body and latest elite form', () => {
+test('meter pictures retain the effective stand-in body and latest elite form', () => {
   const { b, u } = rig({ tracked: false });
   u.def = { ...u.def, charId: 'char_x_backup', avatar: 'char_x_backup_2', golden: true };
   const read = trackCombat(b);

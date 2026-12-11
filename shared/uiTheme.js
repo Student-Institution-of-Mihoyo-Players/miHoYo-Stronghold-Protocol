@@ -300,7 +300,7 @@ export function officialThemeById(id) {
 }
 
 const COMBAT_PHASES = new Set(['COMBAT', 'UNITE', 'FINAL_ASSAULT', 'HIDDEN_CORE']);
-const GAME_START_FROM = new Set(['INFO_CHECK', 'BAND_DRAFT', 'CUSTOM_CHECK', 'BATTLE_CHECK']);
+const GAME_START_FROM = new Set(['INFO_CHECK', 'BAND_DRAFT', 'BATTLE_CHECK']);
 
 /** @type {(v: unknown) => v is Record<string, any>} */
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

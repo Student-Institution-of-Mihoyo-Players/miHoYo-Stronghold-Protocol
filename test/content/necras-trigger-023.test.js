@@ -1,7 +1,7 @@
 // #440: special targeting supplies the DEFAULT attack opportunity, without extending S2 links.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { COLS } from '../../server/sim/constants.js';
 
 function field(skillIndex, kind = 'unite') {
@@ -22,10 +22,9 @@ function field(skillIndex, kind = 'unite') {
     units: [
       {
         uid: 1,
-        elite: true,
+        operator: operatorFixture('char_450_necras', { tier: 6, elite: true, skillIndex }),
         row: 10,
         col: 3,
-        diy: { slot: 'chess_char_6_diy1_a', charId: 'char_450_necras', skillIndex, uniEquipId: null },
       },
     ],
   });

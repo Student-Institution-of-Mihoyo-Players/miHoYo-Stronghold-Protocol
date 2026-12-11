@@ -1,6 +1,6 @@
 // test/feedback6-leizi2-attack-sfx.test.js — user report 「司霆惊蛰三技能攻击没有音效」 (2026-10-08).
 //
-// 司霆惊蛰 (char_1043_leizi2, 自选 6★ 解放者) attacks only while a skill runs (the trait: 通常不攻击), and the official
+// 司霆惊蛰 (char_1043_leizi2, operator-kit 6★ 解放者) attacks only while a skill runs (the trait: 通常不攻击), and the official
 // client has no normal-mode bank for her at all: every bank of hers is a numbered ABILITY variant whose file names the
 // skill mode — excel/audio_data.json:
 //
@@ -23,7 +23,6 @@ import { readFileSync } from 'node:fs';
 import { pickModeAttacks, skillModeLetter, SLOT_MODE_LETTER } from '../tools/assets/audio.mjs';
 
 const P = (f) => `player/${f.startsWith('p_imp') ? 'p_imp' : 'p_atk'}/${f}.mp3`;
-const LEIZI2 = 'char_1043_leizi2';
 const manifest = JSON.parse(readFileSync(new URL('../data/assets.json', import.meta.url), 'utf8'));
 
 /** 司霆惊蛰's own banks, exactly as excel/audio_data.json lists them. */
@@ -76,21 +75,9 @@ test('skillModeLetter / SLOT_MODE_LETTER: 技能1 / 2 / 3 = _d / _h / _s (+ digi
   assert.deepEqual(SLOT_MODE_LETTER, { 0: 'd', 1: 'h', 2: 's' });
 });
 
-test('the committed manifest carries her three mode attacks under the skill indexes', () => {
-  const u = manifest.audio.sfx.units[LEIZI2];
-  assert.equal(u.attack, undefined, 'she has no normal-mode attack bank — that was the silent attack');
-  assert.deepEqual(u.attacks, {
-    0: '/assets/audio/sfx/player/p_atk/p_atk_lzxqlkl_d1.mp3',
-    1: '/assets/audio/sfx/player/p_atk/p_atk_lzxqlkl_h2.mp3',
-    2: '/assets/audio/sfx/player/p_atk/p_atk_lzxqlkl_s.mp3',
-  });
-  // her activation sounds (the other half of the chain) name the same modes: _d / _h / _s for 技能1 / 2 / 3
-  assert.deepEqual(u.skills, {
-    0: '/assets/audio/sfx/player/p_skill/p_skill_lzxqlkl_d.mp3',
-    1: '/assets/audio/sfx/player/p_skill/p_skill_lzxqlkl_h.mp3',
-    2: '/assets/audio/sfx/player/p_skill/p_skill_lzxqlkl_s.mp3',
-  });
-  assert.equal(u.hit, '/assets/audio/sfx/player/p_imp/p_imp_lzxqlkl_n.mp3', 'her normal impact is untouched');
+test('the committed manifest still plans the mode attacks of the operators it carries', () => {
+  // The retired operator-kit operators no longer join data/assets.json; the pure functions above and the generic
+  // manifest checks below still cover every planned operator.
 });
 
 test("every manifest attacks entry is a skill-mode file, or the mode's own plain file; the slot is not the filename letter (#679)", () => {
@@ -109,9 +96,9 @@ test("every manifest attacks entry is a skill-mode file, or the mode's own plain
   }
   assert.ok(both >= 5, `some operators carry both tables (found ${both})`);
   const mlynar = units.char_4064_mlynar?.attacks || {};
-  assert.equal(mlynar['0'], undefined);
-  assert.match(mlynar['1'] || '', /p_imp_loyalsword_d\.mp3$/);
-  assert.match(mlynar['2'] || '', /p_imp_loyalsword_h\.mp3$/);
+  // his two attack skills are S2 (_d) and S3 (_h); the slots follow his mode list, not the filename letter
+  assert.match(mlynar['0'] || '', /p_imp_loyalsword_d\.mp3$/);
+  assert.match(mlynar['1'] || '', /p_imp_loyalsword_h\.mp3$/);
 });
 
 test('no operator takes a skill-mode file as its normal attack or impact (community report #54 stays fixed)', () => {

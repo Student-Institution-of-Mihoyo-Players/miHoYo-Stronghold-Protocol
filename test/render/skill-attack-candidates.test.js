@@ -80,12 +80,12 @@ for (const [id, slot, sid, strike] of candidates)
     });
   }
 
-test('verified slots resolve DIY / record / common skill identities without accepting a different skill', () => {
+test('verified slots resolve record / common skill identities without accepting a different skill', () => {
   for (const [id, slot, sid] of candidates) {
     const rec = { charId: id, skill: { index: slot, skillId: `${sid}[3]`, prefabId: sid } };
     for (const index of [null, indexFor(id, sid)]) {
       assert.deepEqual(skillAttackMode(index, { rec }), { animKey: 'Attack' });
-      assert.deepEqual(skillAttackMode(index, { info: { diy: { charId: id, skillIndex: slot } } }), {
+      assert.deepEqual(skillAttackMode(index, { info: { spine: id, skillIndex: slot } }), {
         animKey: 'Attack',
       });
       assert.equal(skillAttackMode(index, { rec, info: { form: 'substitute' } }), null);

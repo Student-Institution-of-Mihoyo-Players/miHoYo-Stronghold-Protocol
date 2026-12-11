@@ -790,8 +790,8 @@ test('§20.15 wiring: the game screen feeds the strip, the popup and the detail 
   );
   assert.match(
     src,
-    /onMember=\$\{\(id, items, standInFor, diy\) => \{[\s\S]*?setDetail\(\{\s*kind: 'chess',\s*id,\s*owner: bondPop\.ownerId,\s*items: items \|\| null,\s*standInFor: standInFor \|\| null,\s*diy: diy \|\| null,?\s*\}\);/,
-    "a member card keeps the popup's player (and a 变形同构体 row's items, a 补位 row's standInFor, a teammate's 自选 row's pick)",
+    /onMember=\$\{\(id, items, standInFor\) => \{[\s\S]*?setDetail\(\{\s*kind: 'chess',\s*id,\s*owner: bondPop\.ownerId,\s*items: items \|\| null,\s*standInFor: standInFor \|\| null,?\s*\}\);/,
+    "a member card keeps the popup's player (and a 变形同构体 row's items, a 补位 row's standInFor)",
   );
   assert.match(
     src,

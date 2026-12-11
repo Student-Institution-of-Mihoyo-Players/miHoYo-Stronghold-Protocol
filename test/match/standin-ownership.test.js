@@ -37,11 +37,8 @@ test('droppable chess = the 55 NORMAL base chess; checkNotOwned keeps those, dro
     'PRESET always fields its own operator',
   );
   assert.equal(drop.filter((c) => c.visible).length, 53, "53 in this season's shop (2 retired forms are hidden)");
-  const res = checkNotOwned(
-    [SARIA, SILVER, SILVER, CATHY, chess(SILVER).goldenId, 'chess_char_9_99_a', 'chess_diy_5_1_a', MLYSS],
-    chess,
-  );
-  assert.deepEqual(res, { ok: true, notOwned: [SILVER, SARIA, MLYSS].sort(), dropped: 5 });
+  const res = checkNotOwned([SARIA, SILVER, SILVER, CATHY, chess(SILVER).goldenId, 'chess_char_9_99_a', MLYSS], chess);
+  assert.deepEqual(res, { ok: true, notOwned: [SILVER, SARIA, MLYSS].sort(), dropped: 4 });
   assert.deepEqual(checkNotOwned([], chess), { ok: true, notOwned: [], dropped: 0 });
   for (const bad of [null, {}, 'x', [1], ['a b'], new Array(OWNERSHIP_LIMITS.notOwned + 1).fill(SILVER)]) {
     assert.equal(checkNotOwned(bad, chess).error, 'BAD_MSG', JSON.stringify(bad)?.slice(0, 40));

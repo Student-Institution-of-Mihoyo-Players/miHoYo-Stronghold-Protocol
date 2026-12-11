@@ -42,10 +42,10 @@ export class PluginFxPlayer {
   }
   binding(v) {
     const rec = this.record(v?.info),
-      idx = v?.info?.diy?.skillIndex ?? v?.info?.skillIndex ?? rec?.skill?.index;
+      idx = v?.info?.skillIndex ?? rec?.skill?.index;
     this.ofx.lib?.notePluginUnit?.(rec?.fx?.unit);
     const sk = skillRecordOf(rec, idx),
-      all = this.catalog.bindings[rec?.charId || v?.info?.diy?.charId];
+      all = this.catalog.bindings[rec?.charId];
     return all?.[String(idx)] || all?.[sk?.skillId] || {};
   }
   play(

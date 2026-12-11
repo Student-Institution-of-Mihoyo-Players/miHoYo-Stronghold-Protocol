@@ -1,11 +1,9 @@
 // Maintainer battle sandbox. No Match, rooms, writes or simulation singleton changes.
 import { newScenario, validateShape, scenarioDevices, fail, ScenarioError } from '../../shared/studio/scenario.js';
 import { GEO } from '../../shared/constants.js';
-import { checkDiyPick, diyModuleOf, isDiyModule } from '../../shared/diy.js';
 import { attackRangeGrid } from '../../shared/loadoutRecord.js';
 import { buildDeployMap, positionClass, canPlace, ownerRangeKeys } from '../match/board.js';
 import { GameData } from '../match/gamedata.js';
-import { diyGameData } from '../match/player/diy.js';
 import {
   setupMatchWaves,
   buildNormalWave,
@@ -139,16 +137,10 @@ function build(input, raw) {
       available = [];
     for (const u of p.units.filter((u) => u.kind === 'chess')) {
       const rec = requireRecord(raw.chess, u.chessId, 'chessId');
-      if (rec.isDiy) {
-        if (!u.diy || checkDiyPick(u.chessId, u.diy, raw).error) fail('unit.diy', 'loadout');
-        if (u.standIn || u.skillIndex !== undefined || u.moduleId !== undefined) fail('unit.diy', 'loadout');
-        const mod = u.diy.uniEquipId && diyModuleOf(u.chessId, u.diy.charId, u.diy.uniEquipId, raw);
-        if (mod && !isDiyModule(mod)) fail('unit.diy.uniEquipId', 'loadout');
-      } else if (u.diy) fail('unit.diy', 'loadout');
       if (u.standIn) {
         if (!ds.getStandIn(u.chessId) || ['potential', 'cultivate', 'skillIndex', 'moduleId'].some((k) => k in u))
           fail('unit.standIn', 'loadout');
-      } else if (!u.diy) {
+      } else {
         if (u.skillIndex !== undefined && !rec.skills?.some((sk) => sk.index === u.skillIndex))
           fail('unit.skillIndex', 'loadout');
         if (u.moduleId !== undefined && u.moduleId !== 'none' && !rec.modules?.some((m) => m.uniEquipId === u.moduleId))
@@ -160,11 +152,9 @@ function build(input, raw) {
       }
       const def = ds.getChess(u.chessId, u);
       if (!def) fail('chessId', 'loadout');
-      if (def.raw.diyProto && (u.potential !== undefined || u.cultivate !== undefined)) fail('unit.diy', 'loadout');
       records.set(u.uid, def.raw);
-      const ownerData = u.diy ? diyGameData(gd, new Map([[u.chessId, def.raw]])) : gd;
       if (!u.standIn)
-        for (const { tokenId, count } of ownerData.placeableTokens(u.chessId, def.loadout)) {
+        for (const { tokenId, count } of gd.placeableTokens(u.chessId, def.loadout)) {
           const t = ds.getToken(tokenId, u.chessId, u);
           if (t?.raw?.placeable && t.sources?.some((src) => src === 'skill' || src === 'talent')) {
             available.push({ ownerUid: u.uid, tokenId, name: t.name, count });

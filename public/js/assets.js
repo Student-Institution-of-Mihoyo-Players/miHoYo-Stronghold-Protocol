@@ -222,7 +222,7 @@ export function subProfIconUrl(m, sub) {
  * model (operators only; falls back to Front). Enemy aliases are resolved transparently. Returns the Spine
  * object of docs/ASSETS.md or null.
  * `opts.local` (the data/local-assets.json manifest): an enemy or token whose official model only the local client has
- * (`spineLocal`, e.g. 灼热源石虫 — user feedback after 0.1.0, D3 — and most 自选 summons) gets that model when the
+ * (`spineLocal`, e.g. 灼热源石虫 — user feedback after 0.1.0, D3 — and some summons) gets that model when the
  * manifest lists every one of its files; the returned entry's `fallback` is the web model (an enemy's alias; a token's
  * web model, mostly none — its view then keeps the avatar diamond), for a load failure (DESIGN §13: local art is
  * optional, everything works without it).

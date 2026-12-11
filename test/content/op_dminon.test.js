@@ -1,17 +1,15 @@
-// test/content/op_dminon.test.js — the 自选 operator kit of 国度 (char_4246_dminon, 6★ 伏击客; kit
-// server/sim/content/kits/ops/op-dminon.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_dminon.test.js — the operator kit of 国度 (char_4246_dminon, 6★ 伏击客; kit
+// server/sim/content/kits/ops/op-dminon.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or AMB-X
-// “空瓶罐们” at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// “空瓶罐们” at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // The field: the normal battle rect is rows 9–12, cols 2–10; 国度 stands at (10, 4) facing RIGHT unless a test says
 // otherwise — y-1 = rows 9–11 × cols 3–5 and (10, 6).
 // Run: node --test test/content/op_dminon.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { COLS } from '../../server/sim/constants.js';
 import {
   COLLAPSE,
@@ -23,12 +21,9 @@ import {
   ambxKey,
 } from '../../server/sim/content/kits/ops/op-dminon.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const DOM = 'char_4246_dminon';
 const FORMS = BACKUPS.units[DOM].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const AX = 'uniequip_002_dminon';
 const S1 = 'skchr_dminon_1',
   S2 = 'skchr_dminon_2',
@@ -77,8 +72,7 @@ function field({
     units: [
       {
         uid: 1,
-        diy: { slot: SLOT[tier], charId: DOM, skillIndex: skill, uniEquipId: mod },
-        elite,
+        operator: operatorFixture(DOM, { tier, elite, skillIndex: skill, moduleId: mod, potential }),
         row,
         col,
         ...(potential ? { potential } : {}),
@@ -92,8 +86,7 @@ function field({
 /** A second 国度 (another slot) of the same player. */
 const second = (o) => ({
   uid: 2,
-  diy: { slot: SLOT[o.tier], charId: DOM, skillIndex: o.skill ?? 0, uniEquipId: o.mod ?? null },
-  elite: !!o.elite,
+  operator: operatorFixture(DOM, { tier: o.tier, elite: !!o.elite, skillIndex: o.skill ?? 0, moduleId: o.mod ?? null }),
   row: o.row,
   col: o.col,
 });
@@ -110,7 +103,7 @@ function noSkill(h, u) {
   h.b.addBuff(u, { key: 'test:noSp', flags: { noSp: true } });
 }
 
-test("国度 in every 自选 form: his kit (all three skills authored), the form's stats + module attributes, y-1, 伏击客 (melee, every enemy in range, ground only, 50 % dodge, taunt level −1 — not −2), blocks 0, the data triggers; offered as a pick", () => {
+test("国度 in every operator form: his kit (all three skills authored), the form's stats + module attributes, y-1, 伏击客 (melee, every enemy in range, ground only, 50 % dodge, taunt level −1 — not −2), blocks 0, the data triggers; offered as a pick", () => {
   assert.equal(OPERATOR_KITS[DOM], KITS[DOM]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -119,8 +112,8 @@ test("国度 in every 自选 form: his kit (all three skills authored), the form
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [DOM, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [DOM, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -170,14 +163,6 @@ test("国度 in every 自选 form: his kit (all three skills authored), the form
       { maxHp: 180, atk: 60 },
       { maxHp: 230, atk: 80 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(
-    KITTED_CHARS.includes(DOM) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(DOM)),
-  );
-  assert.equal(
-    validateDiyPicks({ [SLOT[6]]: { charId: DOM, skillIndex: 2, uniEquipId: AX } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 

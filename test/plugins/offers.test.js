@@ -467,8 +467,8 @@ test('offers require API 2; existing API 1 manifests still load without offers',
   );
 });
 
-test('unresolved official DIY placeholders are not grantable offer references', (t) => {
-  for (const chess of ['chess_char_5_diy1_a', 'chess_char_5_diy1_b']) {
+test('unknown chess ids are not grantable offer references', (t) => {
+  for (const chess of ['chess_char_9_99_a', 'chess_char_9_98_a']) {
     const r = readPluginFolder(offerFolder(t, { apply: { chess } }));
     assert.ok(
       r.issues.some((i) => i.code === 'PLUGIN_OFFER_REFERENCE'),

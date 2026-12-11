@@ -946,8 +946,9 @@ own mounts: its effects' `follow`) to the target — the ability's `projectileKe
 `{ group, ability }` (indexes into `charge` and its `abilities`) and `animKey`, its store animation (`_chargeAnimKey`).
 The store events themselves come from the game (in the remake, the snapshot's stored-energy count of PR #636).
 
-**Skill** (`[uc]skills.ab`, the skills of the units: the chess data's, the 补位 / 自选 forms' of data/backups.json and
-every `skchr_<code>_<n>` of an operator, the tokens' of data/tokens.json and data/backups.json `tokens`; an enemy's
+**Skill** (`[uc]skills.ab`, the skills of the units: the chess data's, the 补位 forms of data/backups.json and the operator kit forms of
+test/fixtures/operator-kits-data.json, every `skchr_<code>_<n>` of an operator, the tokens' of data/tokens.json and the
+operator kit fixture; an enemy's
 skills come from its own prefab, below):
 
 ```
@@ -1180,7 +1181,7 @@ nothing. 333 skills have a mode (221 from their data, 112 by name).
 
 `extract.py --only fx --fx-set used` with the Phase 1c extractor (Windows client 26-09-13, 8 processes on the
 maintainer's Mac) exports 516 units, 541 projectiles (+3), 596 skills (+67: 65 summons' `sktok_*` and two `skcom_*` of
-the 补位 / 自选 forms) and 4,311 effect prefabs (+58, none dropped: the enemies' and summons' skills' effects and their buff
+the 补位 forms and the operator kit forms) and 4,311 effect prefabs (+58, none dropped: the enemies' and summons' skills' effects and their buff
 templates' — `doroth_bomb_*`, `cqbw_skill_02_*`, …), 3,323 textures (3,282 half-size copies) and 1,214 meshes (version
 2: 11.0 MB, 11.5 before — 0…1 colours write shorter than bytes): 12,132 files, 188.1 MB (+1.9 MB); descriptors 119.8 MB
 (17.3 MB gzipped), `index.json` 6.0 MB (0.33 MB gzipped; 5.4 / 0.29 in version 1), the file list 8,850 entries, 1.2 MB.
@@ -1224,7 +1225,7 @@ role, its ability, its events and its carrier — the module header; `render/vfx
 "Official battle effects", Skills) and a unit's attacks from its modes (`render/vfx/wiring.js`). What it reads of
 index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) — and what it does with them:
 
-- **A unit's skill**: the unit by FxWiring's candidates (a stand-in's or a 自选 pick's operator, the chess' operator,
+- **A unit's skill**: the unit by FxWiring's candidates (a stand-in's operator, the chess' operator,
   the spine, the def id), its skill from our data record's `skills[]` by the loadout's index (`prefabId`, else
   `skillId`), looked up in the unit's `skills`, then in `skills`; without a record, `skchr_<code>_<index + 1>`; a summon
   without a record of its skill, the only one its unit has [ASSUMED] (version 2 lists the summons' skills).
@@ -1456,7 +1457,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
   `ghost2_skill_01_start` on SOURCE and `ghost2_skill_01_hit` on TARGET). A key bound so is no row on the owner
   (`skills.js targetBound`, unmapped `bound`): index v3 writes an ability's `_actions` CreateEffect uses without their
   target, as start rows of the owner. The same cause stays open for 雪猎's talent (`snhunt_talent_01_hit` / `_02` on
-  TARGET, at her skill start; the kit's 'strike' names the target) and 真言 S1 (a 自选 pick: `mantra_skill_01_hit_01`
+  TARGET, at her skill start; the kit's 'strike' names the target) and 真言 S1 (`mantra_skill_01_hit_01`
   / `mantra_bounce_hit_01` on PROJECTILE_TRACETARGET, the shot's target): the extractor should write each action's
   `_targetType` (open).
 - **`[eff_cond]` state loops** (round 46, history §32.14.42; `skills.js COND_BUFFS`, `condState`, plan `cond`;
@@ -1488,7 +1489,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
     end when she is knocked out, at most `MAX_LOCKS` 48, and a tier switch clears them (the 5 s / 48 / 3 are carried
     over from render/fx/locks.js [ASSUMED]; before, the kit's `hold: 1` flag stopped each crosshair after 1 s)
     and her bombard the attack projectile's reached hit. Since 0.3.1 (history §34.5): 号角 S1's flare (the light
-    projectile `projectile_chr_horn_s1_light`'s reached `horn_skill_01_hit_02_buff` / `_02`), and the 自选 pick 琴柳's
+    projectile `projectile_chr_horn_s1_light`'s reached `horn_skill_01_hit_02_buff` / `_02`), and 琴柳's
     flags — S2 `sleach_skill_02_flag_01` with its ground, S3 `sleach_skill_03_flag_01` with its range loops and its strike
     `sleach_skill_03_range_start_01` / `_02` (the flag model itself — a pole and a skinned cloth of the unported SimSpine
     shader, drawn through the basic fallback — does not show yet [open]).
@@ -1515,7 +1516,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
     buff on the patient, `lumen_skill_01_range`, plays with the heal), 凛御银灰 S2's blast, 远牙 S2's
     and 溯光星源 S3's links, 空弦 S1 / S2's, 流星 S2's and 雪猎 S2's volleys, 信仰搅拌机 S3's counters, 歌蕾蒂娅 S3's
     tornado pulls, 伺夜 S1's and 迷迭香 S3's summon pillars, 卡涅利安 S2's chains (once her loops are drawable); since 0.3.1
-    浊心斯卡蒂 S3's tide (her Aura `_effects` loops), 银灰 S2's snow (his skill loop), the 自选 picks' 珊比 S3 belt
+    浊心斯卡蒂 S3's tide (her Aura `_effects` loops), 银灰 S2's snow (his skill loop), 珊比's S3 belt
     (`thumpy_skill_03_range_01`) and 假日威龙陈 S2 / S3 slime (her attacks' `chen2_skill_0N_range_01` on their targets).
   - A summon's pillar ('summon' archetypes, not the floating units' kinds) in the frame its official birth effect was
     drawn (`FxWiring.deploy`'s key: its skill's own start effect — an AppearSkill's, 0.3.1 —, the mode's override,
@@ -1528,7 +1529,7 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
     client's `enemy_wlfmster_a_skill_end_buff` on the caged operators is not placed), 缇缇 S3's wake (the fx names no
     owner) and the talents' cues (刺玫's and 雪猎's strikes / counters, 风丸's 替身 burst); 泡泡 S2's counter is its
     binding above (audit R17). Areas kept so in 0.3.1 (history §34.5): 圣聆初雪's snow layers (`sbell2_ground_0N` per
-    tile — no event carries the tiles' layers), the 自选 picks' 珊比 S2 glue (`thumpy_skill_02_trap_01` per glued tile —
+    tile — no event carries the tiles' layers), 珊比's S2 glue (`thumpy_skill_02_trap_01` per glued tile —
     the fx gives their centre), 黍's farm tiles (`shu_talent_buff_01` per sown tile), 克莱门莎 S2's vortex (no prefab
     of its own found), 霍尔海雅 S3's and 斩业星熊 S2's moving areas (projectiles that fly or orbit), 集团军重型火炮's
     burning zone (its prefab is not in the extracted set — and it is no enemy of the four modes), 炎佑's flame (a lasso
@@ -1599,7 +1600,7 @@ toggles 41 / 47, reborn 13 / 13, deploy 6 / 12, abilities 37 / 51); the others n
 
 `extract.py --only fx --fx-set used` with the Phase 1d extractor (Windows client 26-09-13, 8 processes on the
 maintainer's Mac) exports what the units do outside their attacks and skills: every talent node, common ability,
-general ability and trait of the roster's units (the chess operators, the 补位 / 自选 forms, the enemies, the summons)
+general ability and trait of the roster's units (the chess operators, the 补位 forms and the operator kit forms, the enemies, the summons)
 that names an effect or fires a projectile — read with the skills' reader (§33.12: the same `uses`, roles, events,
 carriers), so a runtime can feed them to the same planner — and what the data says about when they act. Where a field
 below says _metadata_, the names come from the client's il2cpp metadata (§33).
@@ -1752,8 +1753,7 @@ nothing to draw).
 
 ### 33.18 The 驭械术士's floating units (0.3.0, round 46)
 
-The floating units (浮游单元) of the 驭械术士 branch (subProfessionId `funnel`: 荒芜拉普兰德, 洛洛, 至简, 耶拉 and the 自选 澄闪 in
-the mode's pool) are no unit of their own — no token, and no image of the operator's Spine model draws them (洛洛's
+The floating units (浮游单元) of the 驭械术士 branch (subProfessionId `funnel`: 荒芜拉普兰德, 洛洛, 至简, 耶拉 and 澄闪) are no unit of their own — no token, and no image of the operator's Spine model draws them (洛洛's
 skeleton has her drone only in its `Skill_Begin` clip, as she launches it). Each is an effect prefab that an ability of
 the operator's prefab (`charpack/<id>.ab`) shows at a Special point of her skin, and what it does to an enemy is a
 projectile of `[uc]projectiles.ab` (round 46: the four operators' prefabs, their skills and projectiles dumped with
@@ -1802,7 +1802,7 @@ prefab (98 keys for the four, 5.4 MB of their textures).
 | 洛洛 `char_4040_rockr`          | Default: `rockr_token_01` at SPECIAL_1                                                                                       | her shot; the drone's `projectile_chr_rockr_funnel` (`rockr_token_trail_01`, hit `rockr_token_hit_01`) from SPECIAL_1                                           | S2: one unit (idle `rockr_token_01`, `rockr_token_show_01` / `hide_01`, overload `rockr_token_overload_01`) beside the target, left then right (`rockr_token_skill_02_hit_L_01` / `_R_01`; overload `_L_overload_01` / `_R_overload_02`) |
 | 至简 `char_4054_malist`         | Default: `malist_drone` at SPECIAL_0                                                                                         | her shot; `projectile_chr_malist_funnel` (`malist_drone_trail`) from SPECIAL_0                                                                                  | S2 (a ReplacementSkillFixed, no mode switch): `projectile_chr_malist_funnel_2` from SPECIAL_2                                                                                                                                            |
 | 耶拉 `char_4013_kjera`          | Default: `kjera_token_default` (back `kjera_token_B_01`) at SPECIAL_0                                                        | her shot; `kjera_token_attack_start_01` on the token and `projectile_chr_kjera_funnel` (`kjera_token_attack_trail_01`, hit `kjera_token_hit_01`) from SPECIAL_0 | S2: two units (idle `kjera_token_F_01` / `_F_02` at SPECIAL_0 / _1, back `_B_01` / `_B_02`, `show_01` / `_02`, `hide_01` / `_02`): `kjera_token_skill_02_hit_F_L_01` / `_02` and `_F_R_01` / `_02`                                       |
-| 澄闪 `char_377_gdglow` (自选)   | Default: `gdglow_token_01` at SPECIAL_1                                                                                      | `projectile_chr_gdglow_funnel` (`gdglow_token_attack_trail_01`) from SPECIAL_1                                                                                  | S1 / S2: two units, S3 three (idle `gdglow_token_skill_0X`, `gdglow_token_hide_0X` both ways): `gdglow_token_hit_L_01` / `_L_02` / `_R_01` / `_R_02` in turn                                                                             |
+| 澄闪 `char_377_gdglow`          | Default: `gdglow_token_01` at SPECIAL_1                                                                                      | `projectile_chr_gdglow_funnel` (`gdglow_token_attack_trail_01`) from SPECIAL_1                                                                                  | S1 / S2: two units, S3 three (idle `gdglow_token_skill_0X`, `gdglow_token_hide_0X` both ways): `gdglow_token_hit_L_01` / `_L_02` / `_R_01` / `_R_02` in turn                                                                             |
 
 **The runtime** (`render/vfx/funnels.js` plans a unit, `render/vfx/funnelfx.js` plays it — owned by the wiring like
 SkillFx and TalentFx —, the wiring follows the bone as it follows every FollowMountPoint: §33.16 Placement; DESIGN §9

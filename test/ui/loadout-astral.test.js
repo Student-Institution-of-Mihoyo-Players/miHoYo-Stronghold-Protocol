@@ -1,5 +1,5 @@
 // The Astral data screens (docs/UI-STYLE.md §4): 干员调配 (public/css/screens/loadout-astral.css — the list, the detail,
-// 干员持有, 自选编队 and the card view) and 统计数据 (public/css/screens/stats-astral.css — the full statistics screen), in
+// 干员持有 and the card view) and 统计数据 (public/css/screens/stats-astral.css — the full statistics screen), in
 // Currency Wars' data screens on Stronghold Protocol's layout. Each layer loads in page order, steps aside for an
 // official-art theme, hides only decoration and official art, keeps every color-mix() behind @supports, keeps the states
 // the base sheets tell apart (the cascade check of #27's audit), and keeps its inks readable in the built-in look and in
@@ -454,13 +454,10 @@ test("the header's English caption is hidden only where a title or the tabs stan
   );
   // every other caption stands over the tabs or a title (<h2 class="lo-top__title">): those stay decoration
   assert.equal(src.match(/lo-top__heading/g).length, 1, "only the card view's 干员调配 caption is a heading");
+  assert.match(src, /<\$\{MicroLabel\} tone="mint">OPERATOR ROSTER<\/\/>\n\s*<h2 class="lo-top__title">/);
   assert.match(
     src,
-    /<\$\{MicroLabel\} tone="mint">\$\{tab === 'ownership' \? 'OPERATOR ROSTER' : 'SELF-SELECT SQUAD'\}<\/\/>\n\s*<h2 class="lo-top__title">/,
-  );
-  assert.match(
-    src,
-    /<\$\{MicroLabel\} tone="mint">\$\{tab === 'ownership' \? 'OPERATOR ROSTER' : tab === 'diy' \? 'SELF-SELECT SQUAD' : 'OPERATOR LOADOUT'\}<\/\/>\n\s*<div class="lo-tabs"/,
+    /<\$\{MicroLabel\} tone="mint">\$\{tab === 'ownership' \? 'OPERATOR ROSTER' : 'OPERATOR LOADOUT'\}<\/\/>\n\s*<div class="lo-tabs"/,
   );
   // the heading reads as one: the header's white ink, not the caption's accent (the sky's own glow), on the sky's colours
   const ink = rule(LO_RULES, '.lo-top__heading').color;

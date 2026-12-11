@@ -12,7 +12,6 @@ import { readFileSync } from 'node:fs';
 import { legalTiles, placeClass, positionClass, tileKey } from '../../server/match/board.js';
 import { PLACE_ON_RANGED, baseTraitText, meleeOnHighGround } from '../../shared/highGround.js';
 import { applyFileOverlay } from '../../shared/i18nData.js';
-import { diyRecord } from '../../shared/diy.js';
 import { DATA, makeMatch, give, chessOfTier } from './harness.js';
 import {
   placementContext,
@@ -31,9 +30,6 @@ const HOLDERS = [
   'chess_char_3_07_a',
   'chess_char_3_07_b',
 ];
-const WEEDY = 'char_400_weedy';
-const WEEDY_FORMS = ['2/1/4/0', '2/60/7/1', '2/60/7/3'];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const LANGS = ['zh', 'en', 'ja', 'ko', 'zh-TW'];
 const TANK = (c) => c.profession === 'TANK' && c.position === 'MELEE';
 const pack = (lang) => JSON.parse(readFileSync(new URL(`../../data/i18n/${lang}.json`, import.meta.url), 'utf8'));
@@ -55,12 +51,6 @@ function prep() {
 function chessOf(lang) {
   if (lang === 'zh') return DATA.chess;
   return applyFileOverlay(DATA.chess, PACKS[lang].files.chess).value;
-}
-
-/** backups.json as the client sees it. The 自选 body is composed from a form of this file. */
-function backupsOf(lang) {
-  if (lang === 'zh') return DATA.backups;
-  return applyFileOverlay(DATA.backups, PACKS[lang].files.backups).value;
 }
 
 const keysOf = (tiles) => tiles.map(([r, c]) => tileKey(r, c)).sort();
@@ -119,8 +109,6 @@ test('高台 data: placeOnRanged is exactly the Chinese line, on the six chess a
       if (want) forms.push(`${charId}@${key}`);
     }
   }
-  for (const key of WEEDY_FORMS) assert.ok(forms.includes(`${WEEDY}@${key}`), key);
-  assert.equal(DATA.backups.units[WEEDY].position, 'MELEE');
 });
 
 test('高台 client: each locale overlay still places the six, and the highlights agree with the server', () => {
@@ -159,57 +147,6 @@ test('高台 client: each locale overlay still places the six, and the highlight
     assert.equal(refused.reason, '近战单位只能部署在地面', lang);
     assert.equal(piecePosition(ctx, tank), 'MELEE', lang);
     assert.deepEqual(keysOf(boardTargets(ctx, tank.uid).legal), meleeTiles, `${lang}: a 重装 stays on the ground`);
-  }
-  m.dispose();
-});
-
-test('高台 自选: localized 温蒂 keeps placeOnRanged and the client agrees with placeClass', () => {
-  const { m, ps } = prep();
-  const map = ps.deployMap();
-  const allTiles = keysOf(legalTiles(map, 'all'));
-  const tankId = chessOfTier(1, TANK).find((id) => m.pool.has(id));
-  const cases = [
-    [5, false],
-    [5, true],
-    [6, true],
-  ];
-  for (const lang of LANGS) {
-    const backups = backupsOf(lang);
-    const data = { chess: DATA.chess, backups };
-    for (const [tier, elite] of cases) {
-      const slotId = elite ? SLOT[tier].replace(/_a$/, '_b') : SLOT[tier];
-      const rec = diyRecord(SLOT[tier], { charId: WEEDY, skillIndex: 0, uniEquipId: null }, { elite, data });
-      const label = `${lang} T${tier} ${elite ? 'elite' : 'normal'}`;
-      assert.ok(rec, label);
-      assert.equal(rec.placeOnRanged, true, label);
-      assert.equal(rec.position, 'MELEE', label);
-      assert.equal(baseTraitText(rec).includes(PLACE_ON_RANGED), lang === 'zh', `${label}: trait text`);
-      assert.equal(meleeOnHighGround(rec), true, label);
-      assert.equal(positionClass(rec), 'all', label);
-      assert.equal(placeClass({ fieldRecord: () => rec }, DATA.chess[slotId]), 'all', `${label}: server`);
-      const ctx = placementContext({
-        priv: {
-          hand: [
-            { uid: 1, kind: 'chess', id: slotId },
-            { uid: 2, kind: 'chess', id: tankId },
-          ],
-          board: [],
-          temp: [],
-          deployCap: 8,
-        },
-        stage: m.stage,
-        editable: true,
-        getChess: (id) => (id === slotId ? rec : (DATA.chess[id] ?? null)),
-        getToken: (id) => DATA.tokens[id] ?? null,
-        getItem: (id) => DATA.items[id] ?? null,
-      });
-      assert.equal(piecePosition(ctx, { kind: 'chess', id: slotId }), 'ALL', label);
-      assert.deepEqual(keysOf(boardTargets(ctx, 1).legal), allTiles, `${label}: highlights`);
-      for (const k of HIGH) assert.equal(clientCanPlace(ctx, 1, board(k)).ok, true, `${label} → ${k}`);
-      const refused = clientCanPlace(ctx, 2, board(HIGH[0]));
-      assert.equal(refused.ok, false, label);
-      assert.equal(refused.reason, '近战单位只能部署在地面', label);
-    }
   }
   m.dispose();
 });

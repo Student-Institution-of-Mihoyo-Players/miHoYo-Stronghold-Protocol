@@ -112,7 +112,7 @@ test('review: clearing bond effects retains separately declared DSL and its perm
   const talents = JSON.parse(f.read('data/talents.json'));
   const extraTrait = {
     op: 1,
-    charId: 'char_112_siege',
+    charId: 'char_608_acpion',
     trait: {
       desc: 'Extra trait',
       dsl: { dsl: 1, talents: [{ when: 'deploy', do: [{ buff: { mods: { atkPct: 0.1 } } }] }] },

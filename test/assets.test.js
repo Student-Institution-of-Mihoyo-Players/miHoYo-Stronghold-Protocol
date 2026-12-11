@@ -1128,7 +1128,7 @@ describe('emotes and 玩法说明 pages from the public mirror (GitHub issue #42
   const plan = () =>
     buildPlan({ assets07: {}, ops03: {}, enemies05: {}, maps05: {}, audio: indexAudio({}), modelsData: {} }).template;
 
-  test('the plan fetches the 36 battle emotes and the 19 guide pages from ArknightsAssets2 cn, keyed like the local art', () => {
+  test('the plan fetches the 36 battle emotes and the 18 guide pages from ArknightsAssets2 cn, keyed like the local art', () => {
     const ui = plan().ui;
     assert.equal(EMOTE_CATALOG.length, 36);
     for (const e of EMOTE_CATALOG) {
@@ -1155,7 +1155,7 @@ describe('emotes and 玩法说明 pages from the public mirror (GitHub issue #42
       'same picId, two themes',
     );
     assert.deepEqual(GUIDE_PAGES.slice(0, 2), ['autochess_home_1', 'autochess_home_2']);
-    assert.equal(GUIDE_PAGES.length, 19);
+    assert.equal(GUIDE_PAGES.length, 18);
     for (const k of GUIDE_PAGES) {
       assert.deepEqual(
         ui[`guide/${k}`]?.alts,
@@ -1257,7 +1257,7 @@ describe('generated manifest data/assets.json', () => {
 
   test('every visible chess operator has avatar, portrait and a Front Spine', { skip }, () => {
     const ops = readJson('sources/arknights/03-operators.json');
-    const ids = new Set(ops.chess.filter((c) => !c.isHidden && c.chessType !== 'DIY' && c.charId).map((c) => c.charId));
+    const ids = new Set(ops.chess.filter((c) => !c.isHidden && c.charId).map((c) => c.charId));
     assert.ok(ids.size >= 100);
     for (const id of ids) {
       const c = manifest.chars[id];

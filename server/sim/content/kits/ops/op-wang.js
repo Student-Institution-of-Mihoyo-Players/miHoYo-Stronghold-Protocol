@@ -1,9 +1,8 @@
-// server/sim/content/kits/ops/op-wang.js — 望 (char_2027_wang) 自选 operator kit: 6★ 陷阱师 (特种), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait, the module TRP-X 兽形棋盒 at every form, and the kit of
-// her summon 棋子 (token_10064_wang_stone1) with its 跟子. Kit contract and the 自选 rules: ../README.md ("How to add an
-// operator (自选)").
+// server/sim/content/kits/ops/op-wang.js — 望 (char_2027_wang) operator kit: 6★ 陷阱师 (特种), a generic operator kit; every skill, both talents, the trait, the module TRP-X 兽形棋盒 at every form, and the kit of
+// her summon 棋子 (token_10064_wang_stone1) with its 跟子. Kit contract and the kit rules: ../README.md ("How to add an
+// operator (operator kit)").
 //
-// Forms (data/backups.json units.char_2027_wang, the DIY slot statuses): normal = E2 Lv1, skills at rank 4, no module;
+// Forms (test/fixtures/operator-kits-data.json units.char_2027_wang, the frozen forms): normal = E2 Lv1, skills at rank 4, no module;
 // elite = E2 Lv60, rank 7, TRP-X at stage 1 (tier 5) or 3 (tier 6). Full potential (the owner's decision of 2026-10-07).
 // Sources: character_table / skill_table / battle_equip_table / token_table (zh_CN, as built into backups.json; the 棋子
 // owner-form / skill / module variants) and PRTS 望 (铸子 备注: the 跟子 are 望's own projectiles — no unit, they take no

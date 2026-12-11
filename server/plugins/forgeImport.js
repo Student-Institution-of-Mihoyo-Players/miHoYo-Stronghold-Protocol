@@ -16,7 +16,7 @@
 //     en/kr have no table here.
 //   * skins[]: an outfit whose id is a skin key becomes that operator's own `skins` variant (docs/PLUGINS.md §9). Once
 //     the cosmetic plugin is composed onto the manifest, `public/js/ui/skins.js availableSkins` lists that id and the
-//     player wears it with `room.skins` (干员调配 / the 自选 detail, docs/SKINS.md). One with no usable id is collapsed
+//     player wears it with `room.skins` (干员调配, docs/SKINS.md). One with no usable id is collapsed
 //     onto that operator's one overlay and is not a picker row.
 //   * art.chars takes avatar, avatarE2, portrait, portraitE2 and illust (the full illustration, chars[<charId>].illust);
 //     any other field of that record is named and left out.
@@ -30,11 +30,10 @@
 //     (named ones, numbers only) and the trait are copied the same way; module talents are named and dropped.
 //   * A missing range grid becomes [[0, 0]].
 //   * Shop tier follows rarity when it is 1–6.
-//   * A 6★ operator declared in operators is 自选 only (as "diy"): records.js writes no shop chess. The compact
-//     schema still requires chess.tier, so the file carries the rarity there. Below 6★ in that list is chess.
-//     A unit that is not in operators is still emitted as chess, unless a chess.json pair of the pack is its shop
-//     piece (then that pair is the record). [ASSUMED]
-//   * chess.json: a new _a/_b pair (normal/elite) is one compact record: a shop piece, or 自选 when isDiy and 6★. Its
+//   * A unit declared in operators (the former self-select pool) is not imported: that roster was removed, so only
+//     regular shop chess are converted. A unit that is not declared is emitted as chess, unless a chess.json pair of
+//     the pack is its shop piece (then that pair is the record). [ASSUMED]
+//   * chess.json: a new _a/_b pair (normal/elite) is one compact shop piece. Its
 //     unit is its charId when that is an official operator or a unit of the pack, else an official operator its
 //     `assets` name (used for art only). A pair with neither is not imported. One record alone is copied into both
 //     forms. A pair with no bond at all gets the fallback bond (协防干员, economy.fallbackBondId), as the studio's
@@ -44,7 +43,7 @@
 //     statsBase / traitBase / talentsBase, immunities and summons are named and dropped. [ASSUMED]
 //   * Official kits: when every skill id of a record is an official skill of one operator, the record keeps those
 //     ids and names that operator's kit (kit.ref): its chess kit for a shop piece (the same default skill, the same
-//     tier first), its 自选 kit for a 自选 record. A partial or ambiguous match keeps "generic" and is named. [ASSUMED]
+//     tier first), else its operator kit by charId. A partial or ambiguous match keeps "generic" and is named. [ASSUMED]
 //   * An override array replaces the official array in one set. A finite number inside that array (nested arrays and
 //     objects included) that sits outside ±1e9 omits the whole array, and the path is named, the same as a scalar leaf.
 //     talents and talentsBase are merged by index in Forge; this version names them and does not replace them.
@@ -195,7 +194,6 @@ const CHESS_KEEP = new Set([
   'tier',
   'identifier',
   'isHidden',
-  'isDiy',
   'visible',
   'chessType',
   'shopSortId',
@@ -233,7 +231,7 @@ const CHESS_KEEP = new Set([
   'backup',
   'workshop',
 ]);
-/** The chess kits (the tier groups, keyed by the chess `_a` id). The 自选 kits an import may name are OPERATOR_KITS (charId). */
+/** The chess kits (the tier groups, keyed by the chess `_a` id). An import may also name an OPERATOR_KITS charId. */
 const CHESS_KIT_KEYS = new Set(TIER_KITS.flatMap((group) => Object.keys(group)));
 const SCRIPT_EXT = new Set(['.js', '.mjs', '.cjs', '.ts', '.jsx', '.tsx']);
 const IMAGE_EXT = new Set(['.png', '.jpg', '.webp']);
@@ -1909,8 +1907,8 @@ export function planForgeImport(
       if (key) {
         assume(
           'skins-variants',
-          'Forge 的多套时装各自写进该干员的 skins 变体（键是时装 id）。外观插件叠到清单上之后，干员调配和自选详情的皮肤一栏会列出这个 id，玩家用 room.skins 穿上。',
-          "Each Forge outfit is written as that operator's own skins variant (keyed by the outfit's id). Once the cosmetic plugin is composed onto the manifest, the skin section in operator setup and the DIY detail lists that id, and the player wears it with room.skins.",
+          'Forge 的多套时装各自写进该干员的 skins 变体（键是时装 id）。外观插件叠到清单上之后，干员调配的皮肤一栏会列出这个 id，玩家用 room.skins 穿上。',
+          "Each Forge outfit is written as that operator's own skins variant (keyed by the outfit's id). Once the cosmetic plugin is composed onto the manifest, the skin section in operator setup and the operator detail lists that id, and the player wears it with room.skins.",
         );
         const name = typeof skin.name === 'string' ? skin.name.trim() : '';
         if (name && [...name].length <= 64) setAt(assets, ['chars', skin.charId, 'skins', key, 'name'], name);
@@ -2497,7 +2495,7 @@ export function planForgeImport(
     };
     const chess = table('chess') || {};
     for (const r of Object.values(chess)) {
-      if (!isObj(r) || r.isDiy || r.isGolden || typeof r.charId !== 'string' || !r.charId) continue;
+      if (!isObj(r) || r.isGolden || typeof r.charId !== 'string' || !r.charId) continue;
       const golden = isObj(chess[r.goldenId]) ? chess[r.goldenId] : null;
       const ids = new Set(
         [...(Array.isArray(r.skills) ? r.skills : []), ...(Array.isArray(golden?.skills) ? golden.skills : [])]
@@ -2530,7 +2528,7 @@ export function planForgeImport(
    * The official kit a record's skill ids name, or why not; null when none of them is official (a new operator).
    * @returns {{ ref: string, charId: string } | { ref: null, zh: string, en: string } | null}
    */
-  const bindOfficial = (skillList, defaultId, as, tier) => {
+  const bindOfficial = (skillList, defaultId, tier) => {
     const ids = [...new Set(skillList.filter((x) => typeof x === 'string' && x))];
     if (!ids.length) return null;
     const { skills, chars } = officialIndex();
@@ -2562,15 +2560,6 @@ export function planForgeImport(
     }
     const charId = [...owners][0];
     const info = chars.get(charId) || { chess: [], op: false };
-    if (as === 'diy') {
-      return info.op
-        ? { ref: charId, charId }
-        : {
-            ref: null,
-            zh: `官方干员 ${charId} 在本模拟器里没有自选 kit，保留通用 kit。`,
-            en: `The official operator ${charId} has no 自选 kit in this simulator, so the kit stays generic.`,
-          };
-    }
     const fits = info.chess.filter((c) => ids.every((id) => c.skills.has(id)));
     const same = fits.filter((c) => c.def === defaultId);
     const byTier = same.filter((c) => c.tier === tier);
@@ -2908,23 +2897,17 @@ export function planForgeImport(
       (has(pool, rawId) ? pool[rawId] : null) ||
       (typeof rec.charId === 'string' && has(pool, rec.charId) ? pool[rec.charId] : null) ||
       {};
-    let as = 'chess';
-    if (declared && rec.rarity === 6) {
-      as = 'diy';
-      assume(
-        'diy-only',
-        `「${name}」只在 operators 里声明为六星，写成自选（diy），不放进商店。`,
-        `"${name}" is a 6★ declared only in operators, so it was written as a recruit-pool operator (diy), not as a shop piece.`,
+    if (declared) {
+      skip(
+        `units:${rawId}`,
+        '自选编队已移除：只在 operators 里声明的干员不再导入。',
+        'The DIY recruit pool was removed, so an operator declared only in operators is not imported.',
+        undefined,
+        'operators',
       );
-    } else if (declared && rec.rarity !== 6) {
-      as = 'chess';
-      assume(
-        'diy-rarity',
-        `「${name}」进了自选声明但不是六星。自选池只要六星，所以写成棋子（chess）。`,
-        `"${name}" is declared for the recruit pool but is not 6★. The pool is 6★ only, so it was written as chess.`,
-      );
+      return;
     }
-    if (as === 'chess' && chessCovered.has(String(rawId))) {
+    if (chessCovered.has(String(rawId))) {
       skip(
         `units:${rawId}`,
         `它的棋子来自 chess.json 的 ${chessCovered.get(String(rawId))}，没有再写一份棋子。`,
@@ -2950,12 +2933,8 @@ export function planForgeImport(
     if (!knownBonds.length) {
       skip(
         `units:${rawId}`,
-        as === 'diy'
-          ? '自选干员也要至少一个本安装里存在的盟约，没有导入这个干员。'
-          : '棋子需要至少一个本安装里存在的盟约，没有导入这个干员。',
-        as === 'diy'
-          ? 'A recruit-pool operator still needs a bond that exists in this installation, so this operator was not imported.'
-          : 'A chess operator needs a bond that exists in this installation, so this operator was not imported.',
+        '棋子需要至少一个本安装里存在的盟约，没有导入这个干员。',
+        'A chess operator needs a bond that exists in this installation, so this operator was not imported.',
         undefined,
         'operators',
       );
@@ -2983,7 +2962,6 @@ export function planForgeImport(
       : bindOfficial(
           [...formSkills.flat(), ...topSkills].map((s) => s.skillId ?? s.id),
           defaultOf(baseList),
-          as,
           rec.rarity,
         );
     const keepIds = !!binding?.ref;
@@ -3075,13 +3053,12 @@ export function planForgeImport(
       subProfessionId: rec.subProfessionId.trim().slice(0, 40),
       position,
       rarity: rec.rarity,
-      as,
+      as: 'chess',
       forms: { normal: normalForm, elite: oneForm(picked[picked.length - 1], picked.length - 1) },
       skills,
       kit,
     };
-    // The compact schema requires chess.tier whenever chess is present. as "diy" is what keeps the piece out of the
-    // shop (records.js writes a shop chess only when as !== "diy"). The tier is the rarity and is not a shop listing.
+    // The compact schema requires chess.tier whenever chess is present; the tier is the rarity.
     if (knownBonds.length) op.chess = { tier: rec.rarity, bonds: knownBonds };
     if (typeof rec.trait === 'string') op.trait = { desc: rec.trait.slice(0, 120) };
     else if (isObj(rec.trait) && typeof rec.trait.desc === 'string') op.trait = { desc: rec.trait.desc.slice(0, 120) };
@@ -3120,8 +3097,6 @@ export function planForgeImport(
       );
       if (Object.keys(exact).length) op.art = { ...op.art, assets: exact };
     }
-    if (Array.isArray(poolRec.powers) && poolRec.powers.every((p) => typeof p === 'string') && as !== 'chess')
-      op.powers = poolRec.powers.slice(0, 8);
     operators.push(op);
     importedData.push(`units:${rawId} → ${charId}`);
     rewrittenData.push(`${rawId} → ${charId}`);
@@ -3202,20 +3177,16 @@ export function planForgeImport(
       return;
     }
     const position = positionOf(normal.position, profession);
-    let as = 'chess';
-    if (normal.isDiy === true && rarity === 6) {
-      as = 'diy';
-      assume(
-        'chess-diy',
-        `「${name}」是 isDiy 的六星棋子，写成自选（diy），不放进商店。`,
-        `"${name}" is a 6★ isDiy chess record, so it was written as a recruit-pool operator (diy), not as a shop piece.`,
+    if (normal.chessType === 'DIY') {
+      skip(
+        label,
+        '旧版自选编队已移除：这类棋子不再导入。',
+        'The legacy custom-roster chess type was removed, so this record is not imported.',
+        undefined,
+        'operators',
       );
-    } else if (normal.isDiy === true)
-      assume(
-        'diy-rarity',
-        `「${name}」进了自选声明但不是六星。自选池只要六星，所以写成棋子（chess）。`,
-        `"${name}" is declared for the recruit pool but is not 6★. The pool is 6★ only, so it was written as chess.`,
-      );
+      return;
+    }
     const bondTable = table('bonds');
     const listed = [...new Set((Array.isArray(normal.bonds) ? normal.bonds : []).filter((b) => typeof b === 'string'))];
     let bonds = listed.filter((b) => bondTable && has(bondTable, b));
@@ -3280,17 +3251,6 @@ export function planForgeImport(
       );
       return;
     }
-    const declared6 =
-      unit.kind === 'pack' &&
-      rarity === 6 &&
-      isObj(pack.operators) &&
-      (has(pack.operators, unit.key) || has(pack.operators, unit.charId));
-    if (unit.kind === 'pack' && declared6)
-      assume(
-        'chess-and-diy',
-        `「${name}」既有 chess.json 的棋子，又在 operators 里声明为自选：写成两条记录，棋子一条，自选一条。`,
-        `"${name}" has a chess.json piece and a recruit-pool declaration: two records were written, the piece and the 自选 operator.`,
-      );
     const stem = baseId.replace(/^chess_/, '').replace(/_a$/, '');
     const charId = namespaced('char_x', recordNs, stem, seenIds);
     const target = { charId, label: name };
@@ -3304,7 +3264,7 @@ export function planForgeImport(
     ])) {
       if (typeof k === 'string' && k) recordTargets.set(k, target);
     }
-    if (unit.kind === 'pack' && !declared6) {
+    if (unit.kind === 'pack') {
       chessCovered.set(unit.key, baseId);
       charIds.set(unit.charId, charId);
       if (unit.key !== unit.charId) charIds.set(unit.key, charId);
@@ -3312,7 +3272,6 @@ export function planForgeImport(
     const binding = bindOfficial(
       [...nList, ...eList].map((s) => s.skillId ?? s.id),
       defaultOf(nList, defN),
-      as,
       tier,
     );
     const keepIds = !!binding?.ref;
@@ -3439,8 +3398,8 @@ export function planForgeImport(
         `Forge 的 ${normal.chessType} 棋子写成 PRESET：新棋子自己就是自己的补位，紧凑记录没有别的类型。`,
         `A Forge ${normal.chessType} piece was written as PRESET: a new piece is its own stand-in, and the compact record has no other type.`,
       );
-    // [ASSUMED] Invisible non-DIY pieces are effect-only. Forge DIY is invisible in the shop by definition.
-    if (normal.isHidden === true || (normal.visible === false && normal.isDiy !== true)) chess.hidden = true;
+    // [ASSUMED] Invisible pieces are effect-only.
+    if (normal.isHidden === true || normal.visible === false) chess.hidden = true;
     const rawNormalId = normal.chessId ?? baseId;
     const rawEliteId = elite !== normal ? elite.chessId : (normal.upgradeChessId ?? rawNormalId.replace(/_a$/, '_b'));
     if (typeof rawNormalId === 'string' && typeof rawEliteId === 'string' && rawNormalId !== rawEliteId) {
@@ -3495,7 +3454,7 @@ export function planForgeImport(
       subProfessionId: sub,
       position,
       rarity,
-      as,
+      as: 'chess',
       forms,
       skills: nSkills,
       kit,
@@ -3528,9 +3487,7 @@ export function planForgeImport(
     }
     if (Object.keys(exact).length) op.art = { ...(op.art ?? {}), assets: exact };
     operators.push(op);
-    importedData.push(
-      `${label} → ${charId}（${as === 'diy' ? '自选 · recruit pool' : `第 ${tier} 阶棋子 · tier-${tier} piece`}）`,
-    );
+    importedData.push(`${label} → ${charId}（第 ${tier} 阶棋子 · tier-${tier} piece）`);
     rewrittenData.push(`${baseId} → ${charId}`);
   };
 

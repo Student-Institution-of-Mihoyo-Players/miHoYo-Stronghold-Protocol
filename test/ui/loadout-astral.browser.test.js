@@ -1,5 +1,5 @@
 // test/ui/loadout-astral.browser.test.js — the Astral data screens (public/css/screens/loadout-astral.css and
-// stats-astral.css) as Chrome renders the real app: 干员调配 (the list, 干员持有, 自选编队, the card view and its drawer) and
+// stats-astral.css) as Chrome renders the real app: 干员调配 (the list, 干员持有, the card view and its drawer) and
 // 统计数据 (its four tabs, with a played history), on a desktop and a phone:
 // - with the two layers switched off and on, every control keeps its layout box (offset boxes: a transform only paints)
 //   — the header's tabs excepted, whose lighter type is narrower (they are centred: nothing beside them moves);
@@ -57,8 +57,6 @@ const LO = [
   '.own-tier__head',
   '.own-card',
   '.own-card__ava',
-  '.diy-slot',
-  '.diy-slot__plus',
   '.lo-op__card',
   '.lo-op__pick',
   '.lo-op__bond',
@@ -106,12 +104,6 @@ const VIEWS = {
     await p.waitForSelector('.lo-tab[data-tab=ownership]');
     await p.click('.lo-tab[data-tab=ownership]');
     await p.waitForSelector('.own-card', { visible: true });
-  },
-  diy: async (p) => {
-    await openLoadout(p);
-    await p.waitForSelector('.lo-tab[data-tab=diy]');
-    await p.click('.lo-tab[data-tab=diy]');
-    await p.waitForSelector('.diy-slot', { visible: true });
   },
   deck: async (p) => {
     await openLoadout(p);
@@ -358,7 +350,7 @@ describe("the data screens' layers in headless Chrome", { skip }, () => {
             await settle(page);
             // the three loadout tabs all on screen: each one chosen in turn for the diamonds' room
             if (name === 'list') {
-              for (const tab of ['ownership', 'diy', 'loadout']) {
+              for (const tab of ['ownership', 'loadout']) {
                 await page.click(`.lo-tab[data-tab=${tab}]`);
                 await wait(300);
                 for (const p of await page.evaluate(FIT)) problems.push(`${lang} ${size} ${tab}: ${p}`);
@@ -954,7 +946,7 @@ describe("the data screens' layers in headless Chrome", { skip }, () => {
       const problems = [];
       const seen = [];
       for (const classic of [false, true]) {
-        for (const name of ['list', 'roster', 'diy', 'deck']) {
+        for (const name of ['list', 'roster', 'deck']) {
           const page = await lobby({ w, h, mobile, classic });
           await VIEWS[name](page);
           await settle(page);
@@ -1195,12 +1187,12 @@ describe("the data screens' layers in headless Chrome", { skip }, () => {
           }
           const look = `${classic ? 'Classic' : 'built-in'}${mix ? '' : ' without color-mix()'}`;
           for (let t = 1; t <= 6; t++) {
-            const sel = `.lo-op--t${t}:not(.lo-op--diy) .lo-op__glyph`;
+            const sel = `.lo-op--t${t} .lo-op__glyph`;
             // (the pictures load lazily: a card's request, and so its fallback, comes once it is on screen)
             await page.evaluate(
               (t) =>
                 document
-                  .querySelector(`.lo-op--t${t}:not(.lo-op--diy) .lo-op__pick`)
+                  .querySelector(`.lo-op--t${t} .lo-op__pick`)
                   ?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }),
               t,
             );
@@ -1210,7 +1202,7 @@ describe("the data screens' layers in headless Chrome", { skip }, () => {
             seen.push(`${look} t${t} ${r.toFixed(2)}`);
             if (r < 4.5) problems.push(`${look} tier ${t}'s initial: ${r.toFixed(2)}:1`);
           }
-          const dot = '.lo-op:not(.lo-op--diy) .lo-op__bond .lo-bond__dot';
+          const dot = '.lo-op .lo-op__bond .lo-bond__dot';
           assert.ok(await page.$(dot), `${look}: an alliance badge draws its dot`);
           const r = await behind(page, dot, 'mark');
           seen.push(`${look} dot ${r.toFixed(2)}`);

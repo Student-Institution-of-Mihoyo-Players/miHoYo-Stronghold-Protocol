@@ -80,15 +80,15 @@ Cite the exact historical revision when an older design decision or measurement 
 
 ## 5. Adding an Operator / Character Kit
 
-Every 6★ Custom Squad operator uses its own combat kit file (see `"How to add an operator (自选)"` in [server/sim/content/kits/README.md](server/sim/content/kits/README.md)):
+An operator kit is a generic `charId` skill library: the normal and elite shop chess of that operator use it, and a plugin that opts into `officialKit()` can use it too (see `"How to add an operator kit"` in [server/sim/content/kits/README.md](server/sim/content/kits/README.md)):
 
-1. Check generated data in `data/backups.json` (`units[charId]` and `tokens`) against official tables and PRTS.
+1. Check the operator's generated records in `data/chess.json` (normal and elite) against official tables and PRTS.
 2. Create `server/sim/content/kits/ops/op-<codename>.js` (`codename` = `charId` without `char_<n>_`), default-exporting `{ [charId]: … }`.
 3. Register the filename in `OPERATOR_KIT_FILES` in `server/sim/content/kits/index.js`.
-4. Add unit tests in `test/content/op_<codename>.test.js` (matching `test/content/op_siege.test.js` across forms, modules, and skills), run `node --test test/content/kits_layout.test.js`, and run `npm run golden:update` (only new scenarios in `test/golden/diy.json` should change).
+4. Add unit tests in `test/content/op_<codename>.test.js` (matching `test/content/op_siege.test.js` across forms, modules, and skills); `test/fixtures/operator-kits-data.json` holds the frozen forms the kit tests compose. Run `node --test test/content/kits_layout.test.js` and `npm run golden:update` (only the scenarios that field the operator should change).
 5. Include the checked Fidelity checklist from `server/sim/content/kits/README.md` in your PR.
 
-All 71 operators in the base Custom Squad pool already have kits; improvements follow the same checklist (see GitHub issue #136).
+The 75 `ops/op-*.js` kit files remain the generic operator skill library; improvements follow the same checklist (see GitHub issue #136).
 
 ---
 

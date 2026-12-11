@@ -1,25 +1,26 @@
-// test/content/op_cgbird.test.js — the 自选 operator kit of 夜莺 (char_179_cgbird, 6★ 群愈师; kit
-// server/sim/content/kits/ops/op-cgbird.js) and her summon 幻影 (token_10003_cgbird_bird), fielded the production way (a DIY
-// slot + its `diy` pick, simdata getDiy; the 幻影 as a board token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1,
+// test/content/op_cgbird.test.js — the operator kit of 夜莺 (char_179_cgbird, 6★ 群愈师; kit
+// server/sim/content/kits/ops/op-cgbird.js) and her summon 幻影 (token_10003_cgbird_bird), fielded through operatorFixture ( the 幻影 as a board token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1,
 // skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, RIN-X “封闭的希望” or RIN-Y “莺歌” at stage 1
-// (tier 5) / 3 (tier 6). Every number is read back from data/backups.json; the fidelity checklist of kits/README.md.
+// (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_cgbird.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks, diyRecord } from '../../shared/diy.js';
+import {
+  makeBattle,
+  enemyRec,
+  chessRec,
+  checkInvariants,
+  operatorKitData,
+  operatorFixture,
+} from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { attackRangeGrid } from '../../shared/loadoutRecord.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const CGBIRD = 'char_179_cgbird';
 const PHANTOM = 'token_10003_cgbird_bird';
 const FORMS = BACKUPS.units[CGBIRD].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const RINX = 'uniequip_002_cgbird',
   RINY = 'uniequip_003_cgbird';
 const S1 = 'skcom_heal_up[3]',
@@ -67,7 +68,12 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, seed = 5, phant
     hooks: ['damaged', 'heal', 'attack', 'skillStart', 'skillEnd', 'death', 'deploy'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: CGBIRD, skillIndex: skill, uniEquipId: mod }, elite, row: 11, col: 2 },
+      {
+        uid: 1,
+        operator: operatorFixture(CGBIRD, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+        row: 11,
+        col: 2,
+      },
       ally(2, 11, 3),
       ally(3, 10, 3),
       ally(4, 12, 3),
@@ -91,16 +97,10 @@ function done(h) {
   checkInvariants(h.b);
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
-const rangeOf = (tier, elite, mod) => {
-  const rec = diyRecord(
-    SLOT[tier],
-    { charId: CGBIRD, skillIndex: 0, uniEquipId: mod },
-    { elite, data: { chess: CHESS, backups: BACKUPS } },
-  );
-  return attackRangeGrid(rec);
-};
+const rangeOf = (tier, elite, mod) =>
+  attackRangeGrid(operatorFixture(CGBIRD, { tier, elite, skillIndex: 0, moduleId: mod }).record);
 
-test("夜莺 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, y-2 (RIN-X: its grid), 3 heals (RIN-Y: 4), no 特质", () => {
+test("夜莺 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, y-2 (RIN-X: its grid), 3 heals (RIN-Y: 4), no 特质", () => {
   assert.equal(OPERATOR_KITS[CGBIRD], KITS[CGBIRD]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -109,8 +109,8 @@ test("夜莺 in every 自选 form: her operator kit (all three skills authored),
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [CGBIRD, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [CGBIRD, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -154,19 +154,6 @@ test("夜莺 in every 自选 form: her operator kit (all three skills authored),
       { maxHp: 160, aspd: 5 },
       { maxHp: 220, aspd: 7 },
     ],
-  );
-});
-
-test('a 自选 pick: 夜莺 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(CGBIRD));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(CGBIRD), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks(
-      { [SLOT[6]]: { charId: CGBIRD, skillIndex: 1, uniEquipId: RINY } },
-      { data, kitted: KITTED_CHARS },
-    ),
-    { ok: true, picks: { [SLOT[6]]: { charId: CGBIRD, skillIndex: 1, uniEquipId: RINY } } },
   );
 });
 

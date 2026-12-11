@@ -2,7 +2,7 @@
 // copy-weighted shop rolls (research 00-INDEX §3, §6; DESIGN §6.2).
 //
 // Model:
-//   * Every visible (non-hidden, non-DIY) base chess that is not banned this match has `cap` copies
+//   * Every visible (non-hidden) base chess that is not banned this match has `cap` copies
 //     (config.economy.poolCopies[tier], measured identity overrides; co-op shared stock doubled). `left` is the
 //     signed capacity minus occupation; the public left() and shop sampling clamp a deficit to zero.
 //   * Owning a piece takes copies: a normal piece holds 1, an elite holds 3 (merge of 3 normals). Shop displays
@@ -16,10 +16,7 @@
 //
 // Rolls: each chess slot draws ONE copy uniformly from all remaining copies of eligible chess with tier ≤ shop level
 // ("copy-weighted"; duplicates within a roll allowed). The item slot picks a tier with the same tier shares, then a
-// uniform shop-eligible item of that tier (falling back to lower tiers). A roll may add entries outside the pool
-// (`extra`, after its own): one player's 自选 stock — the ordinary shop passes diyRollEntries (the shopLevel gate);
-// the promotion reward and random grants pass diyStockEntries (the roll's own tier, DESIGN §30.23). Weighted by its
-// copies like any chess, drawn by that player only.
+// uniform shop-eligible item of that tier (falling back to lower tiers).
 
 /**
  * Per-match disabled bond set D and banned chess (research 01 A2): D = uniform sample of `core` core bonds and `addon`
@@ -117,22 +114,22 @@ export class SharedPool {
   }
 
   /**
-   * Remaining copies of eligible chess (tier ≤ maxTier, or exactly `tier`): the pool's entries, then `extra` ([id, entry]
-   * pairs of the same shape — a player's 自选 stock) under the same filters. Explicit extra tierExempt entries bypass
-   * maxTier only, retaining their real tier; exact-tier draws and ordinary pool entries never bypass the gate.
+   * Remaining copies of eligible chess (tier ≤ maxTier, or exactly `tier`). `tierExempt` entries ([id, entry] pairs of
+   * an official special recruitment carrier) are scanned after the pool's own and bypass maxTier only, retaining their
+   * real tier; exact-tier draws never bypass the gate.
    */
-  _eligible({ maxTier = 6, tier = null, filter = null, extra = null, ignoreCounts = false } = {}) {
+  _eligible({ maxTier = 6, tier = null, filter = null, tierExempt = null, ignoreCounts = false } = {}) {
     const out = [];
-    const scan = (list, extraEntries = false) => {
+    const scan = (list, exemptEntries = false) => {
       for (const [id, e] of list) {
         if (!ignoreCounts && e.left <= 0) continue;
-        if (tier != null ? e.tier !== tier : e.tier > maxTier && !(extraEntries && e.tierExempt === true)) continue;
+        if (tier != null ? e.tier !== tier : e.tier > maxTier && !(exemptEntries && e.tierExempt === true)) continue;
         if (filter && !filter(id, e)) continue;
         out.push([id, ignoreCounts ? 1 : e.left]);
       }
     };
     scan(this.entries);
-    if (extra) scan(extra, true);
+    if (tierExempt) scan(tierExempt, true);
     return out;
   }
 
@@ -140,7 +137,7 @@ export class SharedPool {
    * Copy-weighted roll: one copy uniformly among remaining copies of eligible chess. Returns a base id or null.
    * @param {Function} rng
    * @param {{ maxTier?: number, tier?: number|null, filter?: (id: string, e: object) => boolean,
-   *   extra?: Iterable<[string, { left: number, tier: number, tierExempt?: boolean }]>|null }} [opts]
+   *   tierExempt?: Iterable<[string, { left: number, tier: number, tierExempt?: boolean }]>|null }} [opts]
    */
   roll(rng, opts = {}) {
     const el = this._eligible(opts);

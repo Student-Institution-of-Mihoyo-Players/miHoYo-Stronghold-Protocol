@@ -18,7 +18,7 @@
 //     which is how a teammate sees your skin (server/match/match/views.js).
 //
 // The key is the OPERATOR id (`char_498_inside`), not the chess id: the manifest groups skins under the operator, and
-// an operator's normal, elite and 自选 pieces are the same operator — one entry covers all three. The renderer agrees:
+// an operator's normal and elite pieces are the same operator — one entry covers both. The renderer agrees:
 // a unit's skin is looked up by `charId` (server/match/match/views.js `skinFor`).
 
 import { createStore, loadPref, savePref } from '../store.js';
@@ -55,7 +55,7 @@ export const skinHasPictures = (skin) =>
  * Display choice for an effective operator body. #686 keeps each seat independent; no viewer choice leaks into
  * another seat. [ASSUMED] Latest public choices (including clears) beat old unit metadata, as in render/app.js.
  * An omitted owner means the local picker; null means an unowned catalogue entry. Official skin_table.charSkins
- * groups pictures by charId; activity_table backupCharId / the DIY pick decides which charId callers pass.
+ * groups pictures by charId; activity_table backupCharId decides which charId callers pass.
  */
 /**
  * A summon's outfit as this viewer may see it (#876): the skin id its owner's operator carries (a piece's `skin`, a unit's

@@ -1,25 +1,27 @@
-// test/content/op_pallas.test.js — the 自选 operator kit of 帕拉斯 (char_485_pallas, 6★ 教官; kit
-// server/sim/content/kits/ops/op-pallas.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_pallas.test.js — the operator kit of 帕拉斯 (char_485_pallas, 6★ 教官; kit
+// server/sim/content/kits/ops/op-pallas.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, INS-X
-// “故乡的山岩” or INS-Y “赫里亚之辉” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the
+// “故乡的山岩” or INS-Y “赫里亚之辉” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the
 // form of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_pallas.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
+import {
+  makeBattle,
+  enemyRec,
+  chessRec,
+  checkInvariants,
+  operatorKitData,
+  operatorFixture,
+} from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { PEAK_KEY, holderKey } from '../../server/sim/content/kits/ops/op-pallas.js';
-import { diyPool, validateDiyPicks, diyRecord } from '../../shared/diy.js';
 import { positionClass } from '../../server/match/board.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const PALLAS = 'char_485_pallas';
 const FORMS = BACKUPS.units[PALLAS].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const INSX = 'uniequip_002_pallas',
   INSY = 'uniequip_003_pallas';
 const S1 = 'skchr_pallas_1',
@@ -49,7 +51,7 @@ const MINOS_OP = {
   }),
   nationId: 'minos',
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -78,7 +80,7 @@ function field({
     hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: PALLAS, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(PALLAS, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -95,7 +97,7 @@ const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${
 const traitScale = (tier, elite, mod) =>
   elite && mod ? modOf(tier, mod).traitOverride.bb.atk_scale : formOf(tier, elite).trait.bb.atk_scale;
 
-test("帕拉斯 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 2-2, blocks 2, melee ground-only, 教官 ×1.2 (INS-X ×1.3), 米诺斯, no 特质", () => {
+test("帕拉斯 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, 2-2, blocks 2, melee ground-only, 教官 ×1.2 (INS-X ×1.3), 米诺斯, no 特质", () => {
   assert.equal(OPERATOR_KITS[PALLAS], KITS[PALLAS]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -104,8 +106,8 @@ test("帕拉斯 in every 自选 form: her operator kit (all three skills authore
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [PALLAS, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [PALLAS, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -162,19 +164,6 @@ test("帕拉斯 in every 自选 form: her operator kit (all three skills authore
       modOf(6, INSY).traitOverride.bb.atk_scale,
     ],
     [1.2, 1.3, 1.2],
-  );
-});
-
-test('a 自选 pick: 帕拉斯 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(PALLAS));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(PALLAS), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks(
-      { [SLOT[5]]: { charId: PALLAS, skillIndex: 2, uniEquipId: INSY } },
-      { data, kitted: KITTED_CHARS },
-    ),
-    { ok: true, picks: { [SLOT[5]]: { charId: PALLAS, skillIndex: 2, uniEquipId: INSY } } },
   );
 });
 
@@ -555,11 +544,7 @@ test("INS-Y 「可以额外部署在远程位」: the data carries it (hidden bu
     const m = modOf(tier, INSY);
     assert.equal(m.traitOverride.moduleDesc, '可以额外部署在远程位');
     assert.deepEqual(m.talentChanges.find((t) => t.talentIndex === -1)?.bb, { buildable_type: 2 });
-    const rec = diyRecord(
-      SLOT[tier],
-      { charId: PALLAS, skillIndex: 0, uniEquipId: INSY },
-      { elite: true, data: { chess: CHESS, backups: BACKUPS } },
-    );
+    const rec = operatorFixture(PALLAS, { tier, elite: true, skillIndex: 0, moduleId: INSY }).record;
     assert.equal(positionClass(rec, INSY), 'melee', `T${tier}: placement unchanged`);
     const { h, u } = field({ tier, elite: true, mod: INSY, skill: 2 });
     assert.equal(u.def.position, 'MELEE');

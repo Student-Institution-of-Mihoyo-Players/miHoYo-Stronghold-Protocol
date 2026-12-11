@@ -63,7 +63,7 @@ export const RECORD_SCHEMA = {
         subProfessionName: { type: 'string' },
         position: { enum: ['MELEE', 'RANGED'] },
         rarity: { type: 'integer', minimum: 1, maximum: 6 },
-        as: { enum: ['chess', 'diy', 'both'] },
+        as: { enum: ['chess'] },
         forms: {
           type: 'object',
           required: ['normal', 'elite'],

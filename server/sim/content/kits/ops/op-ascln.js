@@ -1,6 +1,5 @@
-// server/sim/content/kits/ops/op-ascln.js — 阿斯卡纶 (char_4132_ascln) 自选 operator kit: 6★ 伏击客 (特种), an owned-6★ pick
-// of the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and both modules (AMB-X “无形，无情”, AMB-Y
-// “阿斯卡纶的眼睛”) at every form. Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-ascln.js — 阿斯卡纶 (char_4132_ascln) operator kit: 6★ 伏击客 (特种), a generic operator kit; every skill, both talents, the trait and both modules (AMB-X “无形，无情”, AMB-Y
+// “阿斯卡纶的眼睛”) at every form. Kit contract: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4132_ascln): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's

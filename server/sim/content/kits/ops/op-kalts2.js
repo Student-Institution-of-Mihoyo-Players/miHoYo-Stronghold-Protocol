@@ -1,7 +1,7 @@
-// server/sim/content/kits/ops/op-kalts2.js — 凯尔希·思衡托 (char_1052_kalts2) 自选 operator kit: 6★ 守望者 (医疗), an owned-6★
-// pick of the tier-5 and tier-6 自选 slots; every skill, both talents and the trait at every form (she has no module),
-// and the kit of her summon 战术锚点 (token_10068_kalts2_mtship). Kit contract and the 自选 rules: ../README.md ("How to add
-// an operator (自选)").
+// server/sim/content/kits/ops/op-kalts2.js — 凯尔希·思衡托 (char_1052_kalts2) operator kit: 6★ 守望者 (医疗), an owned-6★
+// pick of the frozen operator kit forms; every skill, both talents and the trait at every form (she has no module),
+// and the kit of her summon 战术锚点 (token_10068_kalts2_mtship). Kit contract and the kit rules: ../README.md ("How to add
+// an operator (operator kit)").
 //
 // Forms (data/backups.json units.char_1052_kalts2): normal = E2 Lv1, skills at rank 4; elite = E2 Lv60, rank 7 (no module,
 // so tiers 5 and 6 field the same elite) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).

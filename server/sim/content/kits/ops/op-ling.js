@@ -1,7 +1,6 @@
-// server/sim/content/kits/ops/op-ling.js — 令 (char_2023_ling) 自选 operator kit: 6★ 召唤师 (辅助), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait and her module (SUM-Y 诗短梦长) at every form, and the
-// kits of her summons “清平” / “逍遥” / “弦惊” (token_10020_ling_soul1 / 2 / 3). Kit contract and the 自选 rules: ../README.md
-// ("How to add an operator (自选)"); the summon deck: ../shared/summoner.js.
+// server/sim/content/kits/ops/op-ling.js — 令 (char_2023_ling) operator kit: 6★ 召唤师 (辅助), a generic operator kit; every skill, both talents, the trait and her module (SUM-Y 诗短梦长) at every form, and the
+// kits of her summons “清平” / “逍遥” / “弦惊” (token_10020_ling_soul1 / 2 / 3). Kit contract and the kit rules: ../README.md
+// ("How to add an operator kit"); the summon deck: ../shared/summoner.js.
 //
 // Forms (data/backups.json units.char_2023_ling): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7, the
 // module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).

@@ -1,7 +1,7 @@
 // test/full-potential.test.js — the data records are built at FULL potential (潜能 6: the default — the owner's decisions of
 // 2026-10-07, GitHub #252 / PR #255, and 2026-10-08: a lower potential is the player's 干员调配 setting, test/potential.test.js;
-// tools/build-data.mjs FULL_RANK, docs/DATA.md §2 / §2.3): every chess (normal and elite), 自选
-// pick and 补位 stand-in adds its character_table `potentialRanks` attribute steps and takes its talent / module-talent
+// tools/build-data.mjs FULL_RANK, docs/DATA.md §2 / §2.3): every chess (normal and elite) and
+// 补位 stand-in adds its character_table `potentialRanks` attribute steps and takes its talent / module-talent
 // candidates up to `requiredPotentialRank` 5; a summon picks its talent candidates at its owner's potential but takes
 // none of the owner's attribute steps. The evidence: a tournament video shows 刺玫 (chess_char_1_06_a) at ATK 435 and
 // cost 15 — her E1 Lv55 413 / 17 plus 攻击力+22 and two 部署费用-1. These numbers reach the battle, the 干员调配 局内数值
@@ -16,7 +16,6 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveLoadout, loadoutRecord } from '../server/sim/simdata.js';
-import { diyRecordOf } from '../shared/diy.js';
 import { standInRecord } from '../shared/standIn.js';
 import { makeBattle } from './helpers/battleHarness.js';
 import { hasDefaultGamedata, readDefaultGamedata } from './helpers/defaultGamedata.js';
@@ -62,7 +61,7 @@ test('the other potential kinds: 攻击速度 (格雷伊 +6, 崖心 / 伊内丝 
 });
 
 test(
-  'every chess, 自选 form and stand-in form: the raw keyframes plus every potential step (re-derived from character_table)',
+  'every chess and stand-in form: the raw keyframes plus every potential step (re-derived from character_table)',
   { skip: !HAS_CACHE && 'no .cache/gamedata' },
   () => {
     const CT = raw('character_table');
@@ -111,7 +110,7 @@ test(
     let n = 0,
       withSteps = 0;
     for (const c of Object.values(chess)) {
-      if (c.isDiy || !c.charId) continue;
+      if (!c.charId) continue;
       check(c.chessId, c.charId, c.status, c.statsBase ?? c.stats);
       n++;
       if (Object.keys(steps(c.charId)).length) withSteps++;
@@ -125,7 +124,7 @@ test(
         forms++;
       }
     }
-    assert.equal(forms, 268);
+    assert.equal(forms, 43);
     // the 原型干员 stand-ins have no potential ranks: their numbers are the plain keyframes
     for (const id of ['char_600_cpione', 'char_602_cdfend', 'char_608_acpion', 'char_617_sharp2'])
       assert.equal((CT[id].potentialRanks || []).length, 0, id);
@@ -145,7 +144,7 @@ test(
     };
     let potentialTalents = 0;
     for (const c of Object.values(chess)) {
-      if (c.isDiy || !c.charId) continue;
+      if (!c.charId) continue;
       const base = c.talentsBase ?? c.talents;
       (CT[c.charId].talents || []).forEach((t, index) => {
         const cands = (t.candidates || []).filter((x) => ok(x, c.status.phase, c.status.level));
@@ -179,24 +178,9 @@ test("summons: talent candidates at the owner's potential, none of the owner's a
   assert.equal(tokens.token_10028_vigil_wolf.variants.chess_char_3_19_a.talents[1].bb.def_penetrate_fixed, 200);
   assert.equal(tokens.token_10041_cathy_catsld.variants.chess_char_4_11_a.talents[0].bb.max_shield_ratio, 0.22);
   assert.equal(tokens.token_10022_kazema_shadow.variants.chess_char_2_11_a.talents[0].bb.damage_scale, 2.3);
-  // 自选: 凯尔希's Mon3tr 不毁重构 — PRTS 凯尔希 潜能增强=5 "晕眩3.5（+0.5）秒…1400（+200）点真实伤害", X 模组 3 级 4 s / 1700
-  const mon = backups.tokens.token_10002_kalts_mon3tr.variants;
-  assert.deepEqual(
-    [mon['char_003_kalts@2/1/4/0'].talents[1].bb.stun, mon['char_003_kalts@2/1/4/0'].talents[1].bb.value],
-    [3.5, 1400],
-  );
-  const x3 = mon['char_003_kalts@2/60/7/3'].byModule.uniequip_002_kalts.talents[1].bb;
-  assert.deepEqual([x3.stun, x3.value], [4, 1700]);
-  // 望's 棋子: its rank-2 candidate (望 潜能 3 「第一天赋效果增强」) holds and deploys one more, and 铸子 sends 7
-  const stone = backups.tokens.token_10064_wang_stone1;
-  assert.deepEqual([stone.deployLimit, stone.count, stone.stats.deckStack], [7, 7, 8]);
-  assert.equal(backups.units.char_2027_wang.forms['2/1/4/0'].talents[0].bb.cnt, 7);
-  // the token's own numbers: 凯尔希's 攻击力+25 / 部署费用-1 steps stay hers (Mon3tr's frame is its own)
-  assert.equal(backups.units.char_003_kalts.forms['2/1/4/0'].stats.cost, 18);
-  for (const v of Object.values(mon)) assert.equal(v.stats.cost, backups.tokens.token_10002_kalts_mon3tr.stats.cost);
 });
 
-test('the numbers reach the loadout record (局内数值 / detail card), the 自选 and 补位 compositions and the battle', () => {
+test('the numbers reach the loadout record (局内数值 / detail card), the 补位 composition and the battle', () => {
   // a non-default module on the elite: statsBase (full potential) + the module's attr
   const e = chess.chess_char_1_06_b;
   const other = (e.modules || []).find((m) => !m.isDefault);
@@ -206,9 +190,6 @@ test('the numbers reach the loadout record (局内数值 / detail card), the 自
     const r = loadoutRecord(e, resolveLoadout(e, { moduleId: other.uniEquipId }));
     assert.equal(r.stats.atk, 530 + (other.attr.atk || 0));
   }
-  // 自选 凯尔希 (an owned 6★): her form at full potential
-  const diy = diyRecordOf(chess.chess_char_6_diy1_a, { charId: 'char_003_kalts', skillIndex: 0 }, { chess, backups });
-  assert.deepEqual([diy.stats.atk, diy.stats.cost, diy.stats.respawnTime], [417, 18, 66]);
   // a 补位 stand-in is unchanged by the rule (预备干员 / 原型干员 have no potential ranks)
   const st = standInRecord(chess.chess_char_3_21_a, backups);
   assert.equal(

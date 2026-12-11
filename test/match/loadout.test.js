@@ -18,7 +18,7 @@ import { buildBattleSpec } from '../../server/sim/spec.js';
 import { DATA, makeMatch } from './harness.js';
 
 const chess = (id) => (Object.hasOwn(DATA.chess, id) ? DATA.chess[id] : null);
-const visible = Object.values(DATA.chess).filter((c) => !c.isGolden && c.visible && !c.isHidden && !c.isDiy);
+const visible = Object.values(DATA.chess).filter((c) => !c.isGolden && c.visible && !c.isHidden);
 // fixtures from the real data (DESIGN §16 skills[] / modules[])
 const INSIDE = 'chess_char_1_01_a'; // 隐现: S1 / S2 (default S2), elite module MAR-X only
 const SWIRE = 'chess_char_3_04_a'; // 琳琅诗怀雅: three modules

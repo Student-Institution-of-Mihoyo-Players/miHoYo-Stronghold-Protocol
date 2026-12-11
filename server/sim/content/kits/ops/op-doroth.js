@@ -1,7 +1,6 @@
-// server/sim/content/kits/ops/op-doroth.js — 多萝西 (char_4048_doroth) 自选 operator kit: 6★ 陷阱师 (特种), an owned-6★ pick
-// of the tier-5 and tier-6 自选 slots; every skill, both talents, the trait, both modules (TRP-Y 童话书, TRP-X 梦中人) at
-// every form, and the kit of her trap 共振装置 (token_10025_doroth_recttp). Kit contract and the 自选 rules: ../README.md
-// ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-doroth.js — 多萝西 (char_4048_doroth) operator kit: 6★ 陷阱师 (特种), a generic operator kit; every skill, both talents, the trait, both modules (TRP-Y 童话书, TRP-X 梦中人) at
+// every form, and the kit of her trap 共振装置 (token_10025_doroth_recttp). Kit contract and the kit rules: ../README.md
+// ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4048_doroth): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's
@@ -15,7 +14,7 @@
 //   never (re)deploy on a tile a ground enemy stands on (分支特性信息: "适用飞行单位判定的敌人（如浮空、近地悬浮）不影响陷阱的部署")
 //   and leave when she leaves the field (分支特性信息 "干员离场后，附属的陷阱随之消失"; die_to_kill_token).
 // - The traps in this mode: her 共振装置 are hand pieces the player places (data `placeable`; the prep hands out a stack —
-//   content/tokens.js, server/match/player/diy.js). Placed pieces deploy with the board, free and ignoring her stock (PRTS
+//   content/tokens.js). Placed pieces deploy with the board, free and ignoring her stock (PRTS
 //   卫戍协议/帮助 "所有手动部署的召唤物，无视所属干员的持有状态…作战开始时立即部署一次"); a used-up one stays its tile's piece and
 //   comes back there (PRTS "若召唤物在战斗期间退场，将在满足条件后立即原地再部署1个") once the deployment conditions hold: she is on
 //   the field, her stock holds a trap, the token card's redeploy time has run since the last trap deployment (data

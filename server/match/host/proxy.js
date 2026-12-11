@@ -64,7 +64,6 @@ export function wireOptions(opts) {
     'cs',
     'vs',
     'requireCs',
-    'kitted',
     'version',
   ]) {
     if (opts[k] !== undefined) out[k] = opts[k];

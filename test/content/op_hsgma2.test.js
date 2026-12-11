@@ -1,23 +1,18 @@
-// test/content/op_hsgma2.test.js — the 自选 operator kit of 斩业星熊 (char_1044_hsgma2, 6★ 驭法铁卫; kit
-// server/sim/content/kits/ops/op-hsgma2.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_hsgma2.test.js — the operator kit of 斩业星熊 (char_1044_hsgma2, 6★ 驭法铁卫; kit
+// server/sim/content/kits/ops/op-hsgma2.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or AST-X
-// 无迹 at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form of that slot status);
+// 无迹 at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form of that slot status);
 // the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_hsgma2.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const HSG = 'char_1044_hsgma2';
 const FORMS = BACKUPS.units[HSG].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const ASTX = 'uniequip_002_hsgma2';
 const S1 = 'skchr_hsgma2_1',
   S2 = 'skchr_hsgma2_2',
@@ -35,7 +30,7 @@ const ENEMIES = {
   enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
   enemy_shooter: dummy('enemy_shooter', { atk: 300, bat: 1, range: 4 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, ASTX].map((m) => [t, true, m]))];
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
@@ -60,7 +55,13 @@ function field({
     hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied', 'fatal', 'death'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: HSG, skillIndex: skill, uniEquipId: mod }, elite, row, col, items },
+      {
+        uid: 1,
+        operator: operatorFixture(HSG, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+        row,
+        col,
+        items,
+      },
       ...others,
     ],
   });
@@ -79,7 +80,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("斩业星熊 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 3, melee ground-only, physical attacks while no skill runs (the data's arts is the skill-on type), 炎, no 特质", () => {
+test("斩业星熊 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 3, melee ground-only, physical attacks while no skill runs (the data's arts is the skill-on type), 炎, no 特质", () => {
   assert.equal(OPERATOR_KITS[HSG], KITS[HSG]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -88,8 +89,8 @@ test("斩业星熊 in every 自选 form: her operator kit (all three skills auth
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [HSG, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [HSG, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -132,16 +133,6 @@ test("斩业星熊 in every 自选 form: her operator kit (all three skills auth
       { maxHp: 190, atk: 55 },
       { maxHp: 325, atk: 80 },
     ],
-  );
-});
-
-test('a 自选 pick: 斩业星熊 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(HSG));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(HSG), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: HSG, skillIndex: 2, uniEquipId: ASTX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: HSG, skillIndex: 2, uniEquipId: ASTX } } },
   );
 });
 

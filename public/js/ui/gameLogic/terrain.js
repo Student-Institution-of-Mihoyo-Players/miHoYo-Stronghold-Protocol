@@ -132,7 +132,7 @@ const pctText = (v) => `${v > 0 ? '+' : '−'}${Math.abs(Math.round(param(v, 0) 
  * ordinary tile (road / floor / wall / fence …): those say nothing, so a tap on them still just closes what is open.
  * The tile comes from the stage the board on screen is built from (`stage.rows` + `stage.tiles`, data/stages.json), and
  * the numbers from that stage's own terrain parameters — the same values the sim runs. It reads the stage only, so a
- * 补位 / 自选 board (whose pieces are other records) explains its tiles the same way. The text is in the current
+ * 补位 board (whose pieces are other records) explains its tiles the same way. The text is in the current
  * language (t()).
  * @param {{ rows?: string[], tiles?: Record<string, any>, special?: any } | null | undefined} stage the shown field's stage
  * @param {number} row board row (row 0 = the bottom row, DESIGN §1)

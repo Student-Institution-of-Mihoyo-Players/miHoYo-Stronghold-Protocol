@@ -183,7 +183,7 @@ export function coverageMarkdown(result) {
   const lines = [
     '# Official-version presentation inventory',
     '',
-    'Every chess, operator (including backups/DIY), token, enemy, item, band, bond, boss and stage is listed.',
+    'Every chess, operator (including stand-ins), token, enemy, item, band, bond, boss and stage is listed.',
     'Pictures are base/E2 avatars and half-body portraits. Full illustrations and outfits are optional cosmetic-plugin art in today’s manifest too.',
     'Model checks cover the skeleton, atlas, pages, idle and declared attack/skill clips. FX means an indexed official unit, including skill/talent mappings; browser playback is reported separately.',
     '',

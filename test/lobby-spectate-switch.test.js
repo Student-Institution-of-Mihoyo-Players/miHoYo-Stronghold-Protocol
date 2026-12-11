@@ -44,7 +44,7 @@ function setup(t, mode = 'coop') {
 test('a player switches in place, retries idempotently and sits back with saved settings but not ready', (t) => {
   const { lobby, room, join, frames } = setup(t);
   const guest = join('Guest');
-  const prefs = { loadout: {}, ops: {}, notOwned: [], diy: {}, skins: {} };
+  const prefs = { loadout: {}, ops: {}, notOwned: [], skins: {} };
   Object.assign(guest, prefs);
   Object.assign(room.seatOf(guest.playerId), prefs);
   ok(lobby.ready(guest, { ready: true }));

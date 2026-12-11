@@ -191,7 +191,7 @@ test("one outfit per skin: an id that is a skin key becomes that operator's own 
           name: '悠然假日',
           art: { portrait: 'chars/sightseer.png' },
         },
-        { charId: 'char_112_siege', art: { avatar: 'chars/sightseer.png' } },
+        { charId: 'char_107_liskam', art: { avatar: 'chars/sightseer.png' } },
       ],
     }),
   );
@@ -207,11 +207,11 @@ test("one outfit per skin: an id that is a skin key becomes that operator's own 
       'files/chars/sightseer.png',
     );
     assert.equal(
-      overlay.chars.char_112_siege.avatar,
+      overlay.chars.char_107_liskam.avatar,
       'files/chars/sightseer.png',
       "no skin key: the operator's own overlay, as before",
     );
-    assert.equal(overlay.chars.char_112_siege.skins, undefined);
+    assert.equal(overlay.chars.char_107_liskam.skins, undefined);
     assert.match(fs.readFileSync(path.join(dir, 'IMPORT-REPORT.md'), 'utf8'), /skins 变体/);
     // the overlay writes into chars[char_102_texas], an operator this installation has: the entry counts as changed, so
     // the permission readAssetOverlay asks for is assets.override — no assets.add anywhere in this pack (§9, §16)
@@ -234,7 +234,7 @@ test("one outfit per skin: an id that is a skin key becomes that operator's own 
         'an imported Forge outfit is a picker row',
       );
       assert.deepEqual(
-        availableSkins('char_112_siege').map((r) => r.id),
+        availableSkins('char_107_liskam').map((r) => r.id),
         [''],
         "a collapsed outfit is the operator's own row, not a skin",
       );
@@ -869,7 +869,6 @@ test('form skills and numeric form ranks become normal and elite', async () => {
       version: '1.0.0',
       license: 'CC0-1.0',
       content: ['units'],
-      operators: { rose_rank: {} },
     },
     {
       'units.json': JSON.stringify({
@@ -1149,7 +1148,7 @@ test('a dependency on an installed plugin is visible; a missing one is named', a
   }
 });
 
-test('a 6★ declared in operators is diy and is not a visible shop chess', async () => {
+test('a 6★ declared only in operators is skipped, never imported as a DIY unit', async () => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-forge-diy-'));
   const pack = path.join(parent, 'pack');
   writePack(
@@ -1190,19 +1189,9 @@ test('a 6★ declared in operators is diy and is not a visible shop chess', asyn
   try {
     const got = await importForge(pack, { ...forgeOpts(parent), out: path.join(parent, 'rose-ace') });
     assert.equal(got.ok, true, got.markdown);
-    const op = JSON.parse(fs.readFileSync(path.join(parent, 'rose-ace', 'operators', 'imported.json'), 'utf8'));
-    assert.equal(op.as, 'diy');
-    assert.equal(op.profession, 'WARRIOR');
-    assert.deepEqual(op.chess.bonds, ['deputShip']);
-    assert.equal(op.chess.tier, 6);
-    const { registry } = setsOf(parent);
-    const set = buildContentSet({ registry, ids: ['rose-ace'] });
-    assert.deepEqual(set.problems, [], JSON.stringify(set.problems));
-    const shop = Object.values(set.data.chess).filter(
-      (c) => c.backup?.charId === op.charId && c.visible && !c.isDiy && !c.isHidden,
-    );
-    assert.equal(shop.length, 0);
-    assert.ok(set.data.backups.diy.ownedPool.includes(op.charId));
+    assert.equal(got.report.dropped.operators, 1);
+    assert.match(got.markdown, /DIY recruit pool was removed|自选编队已移除/);
+    assert.equal(fs.existsSync(path.join(parent, 'rose-ace', 'operators', 'imported.json')), false);
   } finally {
     fs.rmSync(parent, { recursive: true, force: true });
   }
@@ -1392,7 +1381,7 @@ const opsOf = (dir) => {
   return Array.isArray(doc) ? doc : [doc];
 };
 
-test('chess.json pairs become compact records: a shop piece and a 自选 piece; unknown characters and dropped fields are named', async () => {
+test('chess.json pairs become compact records; a legacy DIY piece and unknown characters are named as skipped', async () => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-forge-chess-'));
   const pack = path.join(parent, 'pack');
   const skill = {
@@ -1441,7 +1430,7 @@ test('chess.json pairs become compact records: a shop piece and a 自选 piece; 
           b: { garrisonIds: ['garrison_01_b'] },
         }),
         ...pairOf('rose_ace', {
-          both: { charId: 'char_102_texas', isDiy: true, visible: false, rarity: 6, tier: 6, name: '玫瑰王牌' },
+          both: { charId: 'char_102_texas', chessType: 'DIY', visible: false, rarity: 6, tier: 6, name: '玫瑰王牌' },
         }),
         ...pairOf('rose_ghost', { both: { charId: 'char_rose_nobody', name: '玫瑰幽灵' } }),
       }),
@@ -1453,7 +1442,8 @@ test('chess.json pairs become compact records: a shop piece and a 自选 piece; 
     const ops = opsOf(path.join(parent, 'rose-chess'));
     const piece = ops.find((o) => o.charId === 'char_x_rose_chess_rose_pair');
     const ace = ops.find((o) => o.charId === 'char_x_rose_chess_rose_ace');
-    assert.equal(ops.length, 2, JSON.stringify(ops.map((o) => o.charId)));
+    assert.equal(ops.length, 1, JSON.stringify(ops.map((o) => o.charId)));
+    assert.equal(ace, undefined);
     assert.equal(piece.as, 'chess');
     assert.deepEqual(piece.chess, {
       tier: 2,
@@ -1483,7 +1473,6 @@ test('chess.json pairs become compact records: a shop piece and a 自选 piece; 
     assert.deepEqual(piece.forms.normal.talents[0].bb, { atk: 0.1 });
     assert.deepEqual(piece.forms.elite.trait.bb, { value: 7 });
     assert.equal(piece.forms.elite.stats.atk, STATS_B.atk);
-    assert.equal(ace.as, 'diy');
     for (const word of [
       'module',
       'potDown',
@@ -1499,7 +1488,7 @@ test('chess.json pairs become compact records: a shop piece and a 自选 piece; 
     }
     assert.equal(got.markdown.includes('skills.index'), false);
     assert.equal(got.report.partial, true);
-    assert.equal(got.report.dropped.operators, 1);
+    assert.equal(got.report.dropped.operators, 2);
     assert.ok(got.report.assumed.some((a) => a.what === 'chess-preset'));
     const check = await quiet(['check', path.join(parent, 'rose-chess'), '--strict', '--root', ROOT]);
     assert.equal(check.code, 0, check.out);
@@ -1509,11 +1498,8 @@ test('chess.json pairs become compact records: a shop piece and a 自选 piece; 
     assert.deepEqual(set.data.chess.chess_x_rose_chess_rose_pair_a.garrisonIds, ['garrison_01_a']);
     assert.deepEqual(set.data.chess.chess_x_rose_chess_rose_pair_b.garrisonIds, ['garrison_01_b']);
     assert.equal(set.data.chess.chess_x_rose_chess_rose_pair_a.skill.spType, 'INCREASE_WHEN_ATTACK');
-    assert.ok(set.data.backups.diy.ownedPool.includes(ace.charId));
-    assert.equal(
-      Object.values(set.data.chess).some((c) => c.backup?.charId === ace.charId && !c.isDiy),
-      false,
-    );
+    assert.equal(set.data.chess.chess_x_rose_chess_rose_ace_a, undefined);
+    assert.equal(set.data.chess.chess_x_rose_chess_rose_ace_b, undefined);
   } finally {
     fs.rmSync(parent, { recursive: true, force: true });
   }
@@ -1562,7 +1548,7 @@ test('a pack unit whose shop piece is a chess pair is written once, as that pair
   }
 });
 
-test("official skills of one operator keep their ids and bind that operator's kit, for a 自选 unit and a shop pair", async (t) => {
+test("official skills of one operator keep their ids and bind that operator's kit on a shop pair", async (t) => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-forge-official-'));
   const ops = path.join(parent, 'ops');
   const clem = (n) =>
@@ -1589,40 +1575,9 @@ test("official skills of one operator keep their ids and bind that operator's ki
       name: '海',
       version: '1.0.0',
       license: 'CC0-1.0',
-      content: ['units', 'chess'],
-      operators: { char_rose_sea: { bonds: ['egirShip'], powers: ['egir'] } },
+      content: ['chess'],
     },
     {
-      'units.json': JSON.stringify({
-        char_rose_sea: {
-          charId: 'char_rose_sea',
-          name: '海的女儿',
-          rarity: 6,
-          profession: 'WARRIOR',
-          subProfessionId: 'primguard',
-          position: 'MELEE',
-          forms: {
-            '2/1/4/0': {
-              stats: STATS_A,
-              rangeGrid: [
-                [0, 0],
-                [0, 1],
-              ],
-              skills: clem(0),
-              talents,
-            },
-            '2/60/7/3': {
-              stats: STATS_B,
-              rangeGrid: [
-                [0, 0],
-                [0, 1],
-              ],
-              skills: clem(5),
-              talents,
-            },
-          },
-        },
-      }),
       'chess.json': JSON.stringify(
         pairOf('rose_saint', {
           both: {
@@ -1650,37 +1605,18 @@ test("official skills of one operator keep their ids and bind that operator's ki
     const got = await importForge(ops, { ...forgeOpts(parent), out: path.join(parent, 'rose-sea') });
     assert.equal(got.ok, true, got.markdown);
     const records = opsOf(path.join(parent, 'rose-sea'));
-    const sea = records.find((o) => o.charId === 'char_x_rose_sea_char_rose_sea');
     const saint = records.find((o) => o.charId === 'char_x_rose_sea_rose_saint');
-    assert.deepEqual(sea.kit, { ref: 'char_4231_clemnt' });
-    assert.equal(sea.as, 'diy');
-    assert.deepEqual(
-      sea.forms.elite.skills.map((s) => s.skillId),
-      ['skchr_clemnt_1', 'skchr_clemnt_2', 'skchr_clemnt_3'],
-    );
-    assert.equal(sea.forms.normal.skills[0].default, true);
-    assert.equal(sea.forms.normal.talents.length, 2);
     assert.deepEqual(saint.kit, { ref: 'chess_char_5_01_a' });
     assert.deepEqual(
       saint.skills.map((s) => s.skillId),
       ['skchr_excu2_1', 'skchr_excu2_2', 'skchr_excu2_3'],
     );
-    assert.match(got.markdown, /char_4231_clemnt/);
     assert.equal(got.markdown.includes('units:char_rose_sea#kit'), false);
     const { registry } = setsOf(parent);
     const set = buildContentSet({ registry, ids: ['rose-sea'] });
     assert.deepEqual(set.problems, [], JSON.stringify(set.problems));
     setGameData(set.data);
     t.after(() => setGameData(null));
-    const diy = makeBattle({
-      data: new DataSource(set.data),
-      units: [{ diy: { slot: 6, charId: sea.charId, skillIndex: 0 }, row: 10, col: 5 }],
-    });
-    diy.step();
-    const u = diy.allies()[0];
-    assert.equal(u.kit.generic, undefined);
-    assert.equal(u.kit.skillSource, 'skills');
-    checkInvariants(diy.b);
     const shop = makeBattle({
       data: new DataSource(set.data),
       units: [{ chessId: 'chess_x_rose_sea_rose_saint_a', row: 10, col: 5 }],
@@ -2779,8 +2715,11 @@ test('P9: dropped records map distinct chess/item ids to art keys, while retaine
       assert.equal(mixed.report.cosmeticBare, undefined, mixed.markdown);
       fs.writeFileSync(
         path.join(pack, 'chess.json'),
-        JSON.stringify(pairOf('target', { both: { charId: 'char_112_siege', name: '' } })),
+        JSON.stringify(pairOf('target', { both: { charId: 'char_102_texas', name: '' } })),
       );
+      const manifestNow = JSON.parse(fs.readFileSync(path.join(pack, 'pack.json')));
+      manifestNow.art.chars = { char_102_texas: { avatar: 'icon.png' } };
+      fs.writeFileSync(path.join(pack, 'pack.json'), JSON.stringify(manifestNow));
       const existing = await importForge(pack, {
         ...forgeOpts(parent),
         out: path.join(parent, 'target-chess-existing'),

@@ -54,7 +54,7 @@ async function buy(c, id) {
   const slots = await c.page.evaluate((id) => {
     const { data, store } = globalThis.__SP__;
     const layout = store.get().match.private.shop.layout;
-    const chess = data.list('chess').find((x) => !x.isGolden && !x.isDiy && x.tier === 1);
+    const chess = data.list('chess').find((x) => !x.isGolden && x.tier === 1);
     return [
       ...Array.from({ length: layout.chess }, () => ({ kind: 'chess', id: chess.chessId })),
       ...Array.from({ length: layout.item }, () => ({ kind: 'item', id })),
@@ -134,9 +134,7 @@ async function plate(c, offer) {
 async function equipped(c, offer) {
   const chessId = await c.page.evaluate(
     () =>
-      globalThis.__SP__.data
-        .list('chess')
-        .find((c) => !c.isGolden && !c.isDiy && c.tier === 1 && c.position === 'MELEE').chessId,
+      globalThis.__SP__.data.list('chess').find((c) => !c.isGolden && c.tier === 1 && c.position === 'MELEE').chessId,
   );
   await command(c, 'chess', { id: chessId });
   const { itemUid, targetUid } = await c.page.evaluate(

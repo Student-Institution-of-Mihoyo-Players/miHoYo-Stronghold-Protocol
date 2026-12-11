@@ -6,7 +6,7 @@
   "subProfessionId": "protector",
   "position": "MELEE",
   "rarity": 4,
-  "as": "both",
+  "as": "chess",
   "chess": { "tier": 1, "bonds": ["deputShip"] },
   "forms": {
     "normal": {

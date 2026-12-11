@@ -89,7 +89,7 @@ function visibleCounts(gd, ps) {
 }
 
 function stockOf(m, ps, base) {
-  return typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool;
+  return m.pool;
 }
 
 function stockLeft(m, ps, base) {

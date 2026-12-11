@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { createDataStore } from '../../public/js/data.js';
 import { makeData } from '../../public/js/render/app/host.js';
 import { VERSIONS } from '../../shared/versions.js';
-import { diyRecordOf } from '../../shared/diy.js';
 import { standInRecord } from '../../shared/standIn.js';
 import { garrisonTypeIconKey } from '../../public/js/ui/detailPanel.js';
 import {
@@ -51,22 +50,12 @@ test('warm record indexes and art helpers follow every version, then restore the
         );
       }
     }
-    for (const c of Object.values(records.chess).filter((c) => c.charId && !c.isDiy)) {
+    for (const c of Object.values(records.chess).filter((c) => c.charId)) {
       assert.equal(view.chess(c.chessId), c);
       assert.ok(chessAvatarUrl(manifest, c), c.chessId);
       assert.ok(chessPortraitUrl(manifest, c), c.chessId);
       assert.equal(skillIconUrl(manifest, c), manifest.skills[c.assets.skillIcon], c.chessId);
       assert.deepEqual(view.standIn(c.chessId), standInRecord(c, records.backups), `${c.chessId}: active stand-in`);
-    }
-    for (const c of Object.values(records.chess).filter((c) => c.isDiy)) {
-      for (const charId of records.backups.diy.prototypes[c.tier]) {
-        const pick = { charId };
-        assert.deepEqual(
-          view.diy(c.chessId, pick),
-          diyRecordOf(c, pick, records),
-          `${set?.id || 'default'} ${c.chessId}/${charId}: active DIY`,
-        );
-      }
     }
     for (const it of Object.values(records.items)) {
       assert.equal(view.item(it.id), it);

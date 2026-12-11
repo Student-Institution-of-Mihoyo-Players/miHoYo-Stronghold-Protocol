@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { quickSkillTags } from '../../public/js/ui/loadoutModel.js';
 
 const chess = JSON.parse(readFileSync(new URL('../../data/chess.json', import.meta.url), 'utf8'));
-const operator = (name) => Object.values(chess).find((c) => c.name === name && !c.isGolden && !c.isDiy);
+const operator = (name) => Object.values(chess).find((c) => c.name === name && !c.isGolden);
 
 test('quick skill previews show the generated normal/elite SP and duration', () => {
   const base = operator('空弦');

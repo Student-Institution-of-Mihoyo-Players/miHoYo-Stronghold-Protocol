@@ -40,7 +40,7 @@ test("pack writes plugin.lock.json: the files' hashes and each model's clip data
         assets: {
           chars: {
             char_102_texas: { spine: { front: { skel: 'spine/t.skel' } } },
-            char_112_siege: { avatar: 'a.png' },
+            char_107_liskam: { avatar: 'a.png' },
           },
         },
       }),

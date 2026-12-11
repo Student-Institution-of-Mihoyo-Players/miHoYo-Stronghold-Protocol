@@ -222,7 +222,7 @@ export function strategyCandidates(playbook, digest, previousPlan = null) {
     ...playbook.inactiveBonds,
     ...(digest.availability?.disabledBonds || []).filter((id) => !drawn.has(id)),
   ]);
-  const banned = new Set([...(digest.availability?.bannedChess || []), ...(digest.availability?.diyBanned || [])]);
+  const banned = new Set(digest.availability?.bannedChess || []);
   const operators = playbook.operators.filter((c) => !banned.has(c.id));
   const byId = new Map(operators.map((c) => [c.id, c]));
   const held = new Set(

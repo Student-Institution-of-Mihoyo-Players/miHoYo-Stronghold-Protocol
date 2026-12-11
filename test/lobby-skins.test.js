@@ -1,6 +1,6 @@
 // test/lobby-skins.test.js — room.skins end to end over WebSocket (docs/SKINS.md): the structural check (a skinId
 // that is NOT an isId, ≤ SKIN_LIMITS.entries charId keys), storage on the session and the seat, the seat handed to
-// the Match when it starts, bots refused, and — unlike room.loadout / room.diy / room.ownership — a change while a
+// the Match when it starts, bots refused, and — unlike room.loadout / room.ownership — a change while a
 // match runs going straight to it rather than being stored for the next one. The room's members see each seat's map as
 // room.state seats[].skins (the waiting room's 名片干员 seat cards wear the outfit; the maintainer's decision 4 of 2026-10-21).
 //
@@ -22,8 +22,8 @@ const CLASSIC = Object.freeze({ default: DEFAULT_VERSION });
 
 const OPERATOR = 'char_498_inside';
 const SKIN = 'char_498_inside@kitchen#2';
-const OTHER = 'char_003_kalts';
-const SKIN_OTHER = 'char_003_kalts@boc#6';
+const OTHER = 'char_102_texas';
+const SKIN_OTHER = 'char_102_texas@boc#6';
 
 class RecordingStub extends StubMatch {
   static instances = [];

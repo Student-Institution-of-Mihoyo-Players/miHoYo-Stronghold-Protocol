@@ -1,8 +1,8 @@
-// server/sim/content/kits/ops/op-oxi.js — 塔露拉 (char_4247_oxi) 自选 operator kit: 6★ 本源近卫 (近卫), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill and both talents at every form (she has no module and no summons).
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-oxi.js — 塔露拉 (char_4247_oxi) operator kit: 6★ 本源近卫 (近卫), an owned-6★ pick of
+// the frozen operator kit forms; every skill and both talents at every form (she has no module and no summons).
+// Kit contract: ../README.md ("How to add an operator kit").
 //
-// Forms (data/backups.json units.char_4247_oxi, the DIY slot statuses): normal = E2 Lv1, skills at rank 4; elite = E2
+// Forms (test/fixtures/operator-kits-data.json units.char_4247_oxi, the frozen forms): normal = E2 Lv1, skills at rank 4; elite = E2
 // Lv60, rank 7 — tier 5 and tier 6 alike (no module). The record's potential (default 6, the owner's decision of
 // 2026-10-08); both talents carry their lower-potential numbers.
 // Sources: character_table / skill_table (zh_CN, CN 2.7.91, as built into backups.json); PRTS 塔露拉

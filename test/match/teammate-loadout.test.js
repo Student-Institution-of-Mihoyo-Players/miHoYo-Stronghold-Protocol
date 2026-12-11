@@ -55,7 +55,7 @@ test(
     const g = place(p0, chess(INSIDE).goldenId, 10, 3); // elite: S1 + 不装备
     const s = place(p0, sg.chessId, 11, 3); // elite: S1 + the alternative module
     const plain = Object.values(DATA.chess).find(
-      (c) => !c.isGolden && c.visible && !c.isHidden && !c.isDiy && c.chessId !== INSIDE && c.chessId !== SWIRE,
+      (c) => !c.isGolden && c.visible && !c.isHidden && c.chessId !== INSIDE && c.chessId !== SWIRE,
     );
     const pl = place(p0, plain.goldenId, 12, 3); // not in the loadout: defaults
     const t = place(p1, chess(INSIDE).goldenId, 10, 4); // p_1's own elite 隐现: S1 + its default module

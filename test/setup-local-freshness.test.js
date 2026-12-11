@@ -173,7 +173,7 @@ test('a count field that disagrees with the listed entries is stale; a missing c
 
 test('prefix-only gap objects keep the older sentences', () => {
   assert.equal(localGaps({ enemySpines: true, tokenSpines: true }), '');
-  assert.equal(localGaps({ enemySpines: true, tokenSpines: false }), '，缺少新版的自选召唤物模型');
+  assert.equal(localGaps({ enemySpines: true, tokenSpines: false }), '，缺少新版的特殊召唤物模型');
   assert.match(localGaps({ enemySpines: true, tokenSpines: true, scenes: false }), /各战场官方场景/);
 });
 

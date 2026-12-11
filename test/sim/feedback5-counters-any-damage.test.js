@@ -10,7 +10,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 const NEST = 'enemy_1234_dsubrl';
 
@@ -123,14 +123,9 @@ test('刺玫 S2 荆藤庇荫: a pulse on her protégé is answered (the counter 
   assert.ok(hits.every((c) => c.dmg.traitAlly === p));
 });
 
-test('自选 年 S2 铜印 and 斩业星熊 S1 恶业苦果 answer the pulse too', () => {
-  const ni = nestFight([{ diy: { slot: 6, charId: 'char_2014_nian', skillIndex: 1 }, row: 10, col: 4 }]);
-  const n = ni.h
-    .allies()
-    .find(
-      (u) =>
-        u.def?.charId === 'char_2014_nian' || u.charId === 'char_2014_nian' || /nian/.test(u.def?.diy?.charId ?? ''),
-    );
+test('operator-kit 年 S2 铜印 and 斩业星熊 S1 恶业苦果 answer the pulse too', () => {
+  const ni = nestFight([{ operator: operatorFixture('char_2014_nian', { tier: 6, skillIndex: 1 }), row: 10, col: 4 }]);
+  const n = ni.h.allies().find((u) => u.def?.charId === 'char_2014_nian' || u.charId === 'char_2014_nian');
   assert.ok(n, '年 fielded');
   n.skill.gainSp(999, 'test');
   if (!n.skill.active) n.skill.activate('test');
@@ -143,7 +138,9 @@ test('自选 年 S2 铜印 and 斩业星熊 S1 恶业苦果 answer the pulse too
   );
   assert.ok(ni.nest.findBuff('silence') || ni.nest.s.flags.silence, '年 S2 silences the source');
 
-  const hm = nestFight([{ diy: { slot: 6, charId: 'char_1044_hsgma2', skillIndex: 0 }, row: 10, col: 4 }]);
+  const hm = nestFight([
+    { operator: operatorFixture('char_1044_hsgma2', { tier: 6, skillIndex: 0 }), row: 10, col: 4 },
+  ]);
   const s = hm.h.allies()[0];
   s.skill.gainSp(999, 'test');
   if (!s.skill.active) s.skill.activate('test');

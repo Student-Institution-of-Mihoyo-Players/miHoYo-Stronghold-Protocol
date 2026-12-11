@@ -1,7 +1,6 @@
-// server/sim/content/kits/ops/op-necras.js — 死芒 (char_450_necras) 自选 operator kit: 6★ 塑灵术师 (术师), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait, the module SOC-X 未处理的遗产 at every form, and the kit of
-// her summon 悲叹的仆役 (token_10043_necras_skeltn) and its special form. Kit contract and the 自选 rules: ../README.md ("How to
-// add an operator (自选)").
+// server/sim/content/kits/ops/op-necras.js — 死芒 (char_450_necras) operator kit: 6★ 塑灵术师 (术师), a generic operator kit; every skill, both talents, the trait, the module SOC-X 未处理的遗产 at every form, and the kit of
+// her summon 悲叹的仆役 (token_10043_necras_skeltn) and its special form. Kit contract and the kit rules: ../README.md ("How to
+// add an operator (operator kit)").
 //
 // Forms (data/backups.json units.char_450_necras): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7, the
 // module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).

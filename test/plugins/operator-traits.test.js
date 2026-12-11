@@ -431,8 +431,8 @@ test('real official battle garrison is disabled only by explicit trait override'
   assert.ok(stats[0] > stats[1], `${stats}`);
 });
 
-test('custom gain reaches bot and DIY acquisition through the same primitive', (t) => {
-  const { set } = put(t, [official(true), { op: 1, charId: 'char_4231_clemnt', trait: trait(gain(1)) }]);
+test('custom gain reaches bot and player acquisition through the same primitive', (t) => {
+  const { set } = put(t, official(true));
   const h = makeMatch({ data: set.data, humans: 1, bots: 1, fake: true }).start();
   h.toPrep(1);
   const bot = h.ps('ai_0'),
@@ -443,14 +443,12 @@ test('custom gain reaches bot and DIY acquisition through the same primitive', (
   };
   bot.acquireChess(ID);
   assert.deepEqual(calls, [ITEM]);
-  const ps = h.ps('p_0'),
-    slot = 'chess_char_5_diy1_a';
-  assert.equal(ps.setDiy({ [slot]: { charId: 'char_4231_clemnt', skillIndex: 0, uniEquipId: null } }), true);
+  const ps = h.ps('p_0');
   ps.acquireItem = (id, opts) => {
     if (opts?.source === 'plugin:data-demo') calls.push(id);
     return null;
   };
-  assert.ok(ps.acquireChess(slot));
+  assert.ok(ps.acquireChess(ID));
   assert.equal(calls.length, 2);
 });
 

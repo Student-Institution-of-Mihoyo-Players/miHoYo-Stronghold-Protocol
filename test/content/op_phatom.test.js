@@ -1,27 +1,22 @@
-// test/content/op_phatom.test.js — the 自选 operator kit of 傀影 (char_250_phatom, 6★ 处决者; kit
+// test/content/op_phatom.test.js — the operator kit of 傀影 (char_250_phatom, 6★ 处决者; kit
 // server/sim/content/kits/ops/op-phatom.js) and of his summon 镜中虚影 (token_10007_phatom_twin), fielded the production way
-// (a DIY slot + its `diy` pick, simdata getDiy; the twin as a placed token piece `{ kind: 'token', tokenId, ownerUid }`) in
+// (operatorFixture; the twin as a placed token piece `{ kind: 'token', tokenId, ownerUid }`) in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, EXE-X
 // 克里斯汀小姐的毛毡, EXE-Y “如影随形” or ISW-A 傀影特限证章 at stage 1 (tier 5) / 3 (tier 6). Every number is read back from
-// data/backups.json (the form of that slot status, the token variant of that owner form); the fidelity checklist of
+// the operator-kit fixture (the form of that slot status, the token variant of that owner form); the fidelity checklist of
 // kits/README.md item by item.
 // Run: node --test test/content/op_phatom.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { TWIN } from '../../server/sim/content/kits/ops/op-phatom.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const PHATOM = 'char_250_phatom';
 const FORMS = BACKUPS.units[PHATOM].forms;
 const TOKEN = BACKUPS.tokens[TWIN];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const EX = 'uniequip_002_phatom',
   EY = 'uniequip_003_phatom',
   IS = 'uniequip_004_phatom';
@@ -52,7 +47,7 @@ const ENEMIES = {
   enemy_heavy: dummy('enemy_heavy', { mass: 9 }),
   enemy_evade: dummy('enemy_evade'),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -74,7 +69,7 @@ function field({
   dp = 0,
 } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: PHATOM, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+    { uid: 1, operator: operatorFixture(PHATOM, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
   ];
   if (twinAt) units.push({ uid: 2, kind: 'token', tokenId: TWIN, ownerUid: 1, row: twinAt[0], col: twinAt[1] });
   const h = makeBattle({
@@ -101,7 +96,7 @@ function redeployNow(h, u) {
   assert.ok(h.b.redeploy(u, { free: true }), `${u.name} redeployed`);
 }
 
-test("傀影 in every 自选 form: his operator kit (all three skills authored), the form's stats + module attributes, 1-1, blocks 1, melee ground-only, 16 s redeploy, 维多利亚, no 特质; his placed 镜中虚影 deploys after him with the variant's stats, 禁疗 and its copy of his skill", () => {
+test("傀影 in every operator form: his operator kit (all three skills authored), the form's stats + module attributes, 1-1, blocks 1, melee ground-only, 16 s redeploy, 维多利亚, no 特质; his placed 镜中虚影 deploys after him with the variant's stats, 禁疗 and its copy of his skill", () => {
   assert.equal(OPERATOR_KITS[PHATOM], KITS[PHATOM]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -111,8 +106,8 @@ test("傀影 in every 自选 form: his operator kit (all three skills authored),
         m = elite ? modOf(tier, mod) : null,
         tw = twinOf(tier, elite, mod);
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, u.skill.kind, !!u.kit.generic, u.kit.skillSource],
-        [PHATOM, SLOT[tier], form.skills[skill].skillId, 'passive', false, 'skills'],
+        [u.def.charId, u.skill.id, u.skill.kind, !!u.kit.generic, u.kit.skillSource],
+        [PHATOM, form.skills[skill].skillId, 'passive', false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -200,22 +195,6 @@ test("傀影 in every 自选 form: his operator kit (all three skills authored),
       { atk: 71, aspd: 7 },
     ],
   );
-});
-
-test('a 自选 pick: 傀影 is offered at tiers 5 and 6; a roster with EXE-X / EXE-Y passes validateDiyPicks, his 集成战略 module ISW-A is refused', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(PHATOM));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(PHATOM), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: PHATOM, skillIndex: 2, uniEquipId: EY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: PHATOM, skillIndex: 2, uniEquipId: EY } } },
-  );
-  const bad = validateDiyPicks(
-    { [SLOT[5]]: { charId: PHATOM, skillIndex: 0, uniEquipId: IS } },
-    { data, kitted: KITTED_CHARS },
-  );
-  assert.equal(bad.error, 'BAD_TARGET');
-  assert.match(bad.detail, /集成战略/);
 });
 
 test("S1 暗夜魅影 (被动): at each deployment 30 % / 40 % physical dodge and a 屏障 of 35 % / 50 % max HP that absorbs physical damage only, both 10 s; the twin's copy on itself", () => {

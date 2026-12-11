@@ -209,7 +209,6 @@ export class MatchTestCommands {
     if (blocked) return blocked;
     const rec = ps.gd.chess(id);
     if (!rec) return fail(ERR.BAD_TARGET, 'chessUnknown');
-    if (rec.isDiy && !rec.diyFor) return fail(ERR.BAD_TARGET, 'chessDiy');
     if (this.bondChoice?.picked === null) return fail(ERR.BAD_TARGET, 'bondChoice');
     if (this.chessExcluded(rec)) return fail(ERR.BAD_TARGET, 'chessBanned');
     const owned = ps.acquireChess(id, { source: 'grant' });
@@ -455,12 +454,7 @@ export class MatchTestCommands {
       const want = i < spec.chess ? 'chess' : 'item';
       const s = slots[i];
       if (!s || s.kind !== want) return fail(ERR.BAD_TARGET, shopDetail);
-      if (
-        want === 'chess'
-          ? !ps.gd.chess(s.id) || (ps.gd.chess(s.id).isDiy && !ps.gd.chess(s.id).diyFor)
-          : !ps.gd.item(s.id)
-      )
-        return fail(ERR.BAD_TARGET);
+      if (want === 'chess' ? !ps.gd.chess(s.id) : !ps.gd.item(s.id)) return fail(ERR.BAD_TARGET);
     }
     ps._testShopNext = slots.map((s) => ({ kind: s.kind, id: s.id }));
     ps.dirty();

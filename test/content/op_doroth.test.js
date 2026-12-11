@@ -1,25 +1,20 @@
-// test/content/op_doroth.test.js — the 自选 operator kit of 多萝西 (char_4048_doroth, 6★ 陷阱师; kit
+// test/content/op_doroth.test.js — the operator kit of 多萝西 (char_4048_doroth, 6★ 陷阱师; kit
 // server/sim/content/kits/ops/op-doroth.js) and of her trap 共振装置 (token_10025_doroth_recttp), fielded the production
-// way (a DIY slot + its `diy` pick, simdata getDiy; her traps as the placed hand pieces of her player) in every form:
+// way (operatorFixture; her traps as the placed hand pieces of her player) in every form:
 // tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, TRP-Y 童话书 or TRP-X
-// 梦中人 at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// 梦中人 at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_doroth.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const DOR = 'char_4048_doroth';
 const TRAP = 'token_10025_doroth_recttp';
 const FORMS = BACKUPS.units[DOR].forms;
 const TOKREC = BACKUPS.tokens[TRAP];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const Y = 'uniequip_002_doroth',
   X = 'uniequip_003_doroth';
 const S1 = 'skchr_doroth_1';
@@ -46,7 +41,12 @@ const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${
 /** 多萝西 as uid 1 at (10, 4) facing RIGHT; `pieces` = the tiles of her placed traps (uids 2…). */
 function field({ tier = 5, elite = false, mod = null, skill = 0, pieces = [], dp = 0, seed = 5, others = [] } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: DOR, skillIndex: skill, uniEquipId: mod }, elite, row: 10, col: 4 },
+    {
+      uid: 1,
+      operator: operatorFixture(DOR, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+      row: 10,
+      col: 4,
+    },
   ];
   pieces.forEach(([r, c], i) => units.push({ uid: 2 + i, kind: 'token', tokenId: TRAP, ownerUid: 1, row: r, col: c }));
   const h = makeBattle({
@@ -72,7 +72,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("多萝西 in every 自选 form: her operator kit (all three skills authored, SP_FULL), the form's stats + module attributes, 3-3, ranged physical arrows that hit air units, blocks 1, ground-targetable, 空 bond, no 特质; her traps untargetable, blocking nothing, no attack", () => {
+test("多萝西 in every operator form: her operator kit (all three skills authored, SP_FULL), the form's stats + module attributes, 3-3, ranged physical arrows that hit air units, blocks 1, ground-targetable, 空 bond, no 特质; her traps untargetable, blocking nothing, no attack", () => {
   assert.equal(OPERATOR_KITS[DOR], KITS[DOR]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -81,8 +81,8 @@ test("多萝西 in every 自选 form: her operator kit (all three skills authore
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [DOR, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [DOR, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -139,16 +139,6 @@ test("多萝西 in every 自选 form: her operator kit (all three skills authore
       tokOf(6, true, 0, X).stats.deployLimit,
     ],
     [3, 2, 5, 10, 13],
-  );
-});
-
-test('a 自选 pick: 多萝西 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(DOR));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(DOR), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: DOR, skillIndex: 2, uniEquipId: X } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: DOR, skillIndex: 2, uniEquipId: X } } },
   );
 });
 
@@ -563,7 +553,12 @@ test('TRP-X 梦中人: traps cost 2, limit / stock 13; stage 3: 3 traps at her d
         seed: 5,
         flags: { dpPerSec: 0, dpMax: 999 },
         units: [
-          { uid: 1, diy: { slot: SLOT[6], charId: DOR, skillIndex: 0, uniEquipId: X }, elite: true, row: 10, col: 4 },
+          {
+            uid: 1,
+            operator: operatorFixture(DOR, { tier: 6, elite: true, skillIndex: 0, moduleId: X }),
+            row: 10,
+            col: 4,
+          },
           ...units.map(([r, c], i) => ({ uid: 2 + i, kind: 'token', tokenId: TRAP, ownerUid: 1, row: r, col: c })),
         ],
         setup(b) {

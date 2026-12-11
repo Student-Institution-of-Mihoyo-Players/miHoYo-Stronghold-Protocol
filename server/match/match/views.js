@@ -37,7 +37,7 @@ const finiteOrNull = (v, cap = Infinity) => {
 
 /**
  * A scouted operator's potential (below 6) and 练度 (0.2.2), like the sim's UnitInfo: PlayerState.loadoutFor's
- * `potential` / `cultivate` (null for a stand-in or a prototype 自选 pick: neither field).
+ * `potential` / `cultivate` (null for a stand-in: neither field).
  */
 function cultivationInfo(lo) {
   const out = {};
@@ -53,8 +53,6 @@ export class MatchViews {
     switch (this.phase) {
       case PHASE.INFO_CHECK:
         return ps.infoReady ? 'ready' : 'deciding';
-      case PHASE.CUSTOM_CHECK:
-        return ps.diyBring != null ? 'ready' : 'deciding';
       case PHASE.BAND_DRAFT:
         if (this.draft && this.draft.picks[ps.playerId]) return 'ready';
         return this.draft && this.draftTurn() === ps.playerId ? 'deciding' : 'acting';
@@ -141,12 +139,7 @@ export class MatchViews {
         bandId: ps.bandId,
         shopLevel: ps.shop.level,
         boardCount: ps.deployCount,
-        ready:
-          this.phase === PHASE.INFO_CHECK
-            ? ps.infoReady
-            : this.phase === PHASE.CUSTOM_CHECK
-              ? ps.diyBring != null
-              : ps.ready,
+        ready: this.phase === PHASE.INFO_CHECK ? ps.infoReady : ps.ready,
         // the strip of a teammate watching this player (DESIGN §20.15): every bond with members, layers or an active tier
         // (= the player's own m.private list without thresholds / countsHand — the client reads those from bonds.json),
         // this round's in-battle gains included once the COMBAT phase ended (PlayerState.bondsView); [] once eliminated —
@@ -188,11 +181,6 @@ export class MatchViews {
       v.bossHp = { hp: Math.max(0, Math.round(this.bossPool.hp)), max: Math.round(this.bossPool.maxHp) };
       // the leader ranking's top 3 while the pool runs, every version (§37.149; 规程 only from §37.124)
       if (this.bossPool.ops) v.leaderTop = this._leaderTopView();
-    }
-    if (this.phase === PHASE.CUSTOM_CHECK && this.gd.diyBringLimits) {
-      const picks = {};
-      for (const ps of this.order) picks[ps.playerId] = ps.diyBring != null ? [...ps.diyBring] : null;
-      v.diyCheck = { limits: this.gd.diyBringLimits, picks, untimed: !!this.soloUntimed };
     }
     if (this.phase === PHASE.BAND_DRAFT && this.draft) {
       const d = this.draft;
@@ -396,12 +384,6 @@ export class MatchViews {
     return previewOf([...this.wave.spawns, ...bounty]);
   }
 
-  /** A 自选 piece's pick (like the sim's UnitInfo.diy): a scout's card composes the operator from it (shared/diy.js). */
-  _diyInfo(ps, piece) {
-    const p = piece.kind === 'chess' && typeof ps.diyPickOf === 'function' ? ps.diyPickOf(piece.id) : null;
-    return p ? { charId: p.charId, skillIndex: p.skillIndex, uniEquipId: p.uniEquipId } : undefined;
-  }
-
   /** The 外勤医疗 reserve medic already standing on each player's field in preparation. Touch replaces it only at
    * battleStart, so the prep view always uses the reserve medic, regardless of the current elite count. The stage's
    * normal-board slot is transformed to the correct half of a boss field by _onBossHalf / the client prep camera. */
@@ -478,8 +460,7 @@ export class MatchViews {
    *  `area: 'board'` (a bench unit says 'hand' / 'temp': prepFieldMeta). */
   _prepBoardUnits(ps) {
     const units = this.prepMapChars(ps);
-    // the player's own view of the data (0.2.0 自选编队: its slotted DIY slots are its operators — player/diy.js)
-    const gd = ps.gd || this.gd;
+    const gd = this.gd;
     for (const { r, c, piece } of boardOrder(ps.board)) {
       const chess = piece.kind === 'token' ? null : gd.chess(piece.id);
       // 0.2.0 补位: a chess this player fields as its stand-in is deployed with the stand-in's body — name, art, max HP,
@@ -489,7 +470,6 @@ export class MatchViews {
       // DESIGN §16: the skill / module THIS player's operator fights with (the scout's detail card shows it, like the
       // sim's UnitInfo in a shared field); moduleId only for an elite; 0.2.2 its potential (below 6) and 练度
       const lo = piece.kind === 'chess' && chess ? ps.loadoutFor(chess) : null;
-      const diy = this._diyInfo(ps, piece);
       units.push({
         id: piece.uid,
         uid: piece.uid,
@@ -518,11 +498,10 @@ export class MatchViews {
         itemProgress: equippedItemProgress(ps, piece),
         progress: piece.kind === 'item' ? itemProgress(ps, piece) : undefined,
         standInFor: rec && rec.standInFor ? rec.standInFor : undefined,
-        diy,
         // 皮肤 (docs/SKINS.md): built per player (the owner of the scouted board), so a teammate's piece shows THEIR
-        // appearance; a 自选 slot fights as its pick's operator, which is the key it wears too. A summon wears its
-        // owner's outfit (tokenSkin) — one token id can look different for two owners (official tokenSkinMap).
-        skin: (piece.kind === 'token' ? ps.tokenSkin(piece) : ps.skinFor(rec, diy ? diy.charId : null)) || undefined,
+        // appearance. A summon wears its owner's outfit (tokenSkin) — one token id can look different for two owners
+        // (official tokenSkinMap).
+        skin: (piece.kind === 'token' ? ps.tokenSkin(piece) : ps.skinFor(rec, null)) || undefined,
         ...cultivationInfo(lo),
       });
     }
@@ -581,7 +560,6 @@ export class MatchViews {
       const body = standIn || rec;
       const assets = (body && body.assets) || {};
       const lo = piece.kind === 'chess' && rec ? ps.loadoutFor(rec) : null;
-      const diy = this._diyInfo(ps, piece);
       units.push({
         id: piece.uid,
         uid: piece.uid,
@@ -607,9 +585,8 @@ export class MatchViews {
         itemProgress: equippedItemProgress(ps, piece),
         progress: piece.kind === 'item' ? itemProgress(ps, piece) : undefined,
         standInFor: standIn && standIn.standInFor ? standIn.standInFor : undefined,
-        diy,
         // 皮肤 (docs/SKINS.md): the scouted player's own appearance (see the prep view above); a summon follows its owner
-        skin: (piece.kind === 'token' ? ps.tokenSkin(piece) : ps.skinFor(rec, diy ? diy.charId : null)) || undefined,
+        skin: (piece.kind === 'token' ? ps.tokenSkin(piece) : ps.skinFor(rec, null)) || undefined,
         ...cultivationInfo(lo),
       });
     };

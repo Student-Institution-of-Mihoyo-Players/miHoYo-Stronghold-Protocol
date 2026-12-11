@@ -6,9 +6,7 @@
 // (path.delimiter-separated, e.g. a dry build) — must:
 //   * resolve every chess to a kit written for its own charId, or list its charId in PENDING_KIT_CHARS (generic kit;
 //     empty after the 第一期 charId kits, §35.22.9);
-//   * resolve every 自选 pick (owned pool and prototypes, each slot) and every 补位 stand-in to the kit of its charId, or
-//     be a 预备干员 (GENERIC_KIT_CHARS, generic by design) or a version's 自选 pick listed in PENDING_DIY_KIT_CHARS
-//     (empty after the borrowed tier kits), which the kitted gate (KITTED_CHARS) then drops;
+//   * resolve every 补位 stand-in to the kit of its charId, or be a 预备干员 (GENERIC_KIT_CHARS, generic by design);
 //   * dispatch every item to the handler of its own effectId, and bind each meta override only to item keys whose
 //     record carries its effectId and the buff it reads;
 //   * match its pinned resolution counts (EXPECT; a directory without an entry fails until it gets one);
@@ -33,12 +31,8 @@ import {
   TIER_KITS,
   TIER_KIT_KEYS_BY_CHAR,
   PENDING_KIT_CHARS,
-  PENDING_DIY_KIT_CHARS,
   GENERIC_KIT_CHARS,
-  KITTED_CHARS,
 } from '../server/sim/content/kits/index.js';
-import { diyPool, diySlot, diySlotIds, isPrototypePick } from '../shared/diy.js';
-import { checkDiyPicks } from '../shared/protocol.js';
 import {
   setGameData,
   itemEffectKey,
@@ -112,9 +106,8 @@ const versioned = (data) => ({ ...data, config: { ...data.config, version: SHANG
 
 /**
  * The pinned resolution of each directory: kits over the normal official chess records (own = its id's kit, tier = an
- * operator's tier kit under another id, op = a 自选 op-* kit, pending = distinct charIds without a kit), the 自选 picks
- * (distinct charIds over every slot's pool: kitted, generic = 预备干员, pending = PENDING_DIY_KIT_CHARS) and the 补位
- * stand-in records (kitted, generic = 预备干员), items with a
+ * operator's tier kit under another id, op = an operator-kit charId, pending = distinct charIds without a kit) and the
+ * 补位 stand-in records (kitted, generic = 预备干员), items with a
  * BY_EFFECT handler (records, golden included) and the distinct handlers, 蒸汽之心's hammer keys, the item records with
  * a battle part, and the item keys each meta override binds (items/meta.js OVERRIDES).
  */
@@ -128,9 +121,7 @@ const DEFAULT_META = Object.freeze({
   cauldron: ['chess_item_6_03_e'],
 });
 const SHANG = Object.freeze({
-  // 自选: the 24 borrowed charId kits (§35.22.9) are kitted; V1_1's owned pool has one operator less (娜斯提)
   kits: { own: 46, tier: 19, op: 31, pending: 0 },
-  diy: { kitted: 81, generic: 6, pending: 0 },
   standIns: { kitted: 64, generic: 68 },
   items: 44,
   handlers: 22,
@@ -150,9 +141,7 @@ const SHANG = Object.freeze({
 });
 const EXPECT = Object.freeze({
   data: {
-    // 自选: 75 owned 6★ (冻河, 国度 and 塔露拉 from CN 2.7.91, DESIGN §37.91) + the 9 elites are kitted, the 预备干员 generic
     kits: { own: 129, tier: 0, op: 0, pending: 0 },
-    diy: { kitted: 84, generic: 6, pending: 0 },
     standIns: { kitted: 82, generic: 28 },
     items: 54,
     handlers: 27,
@@ -162,12 +151,11 @@ const EXPECT = Object.freeze({
     cells: ['chess_item_5_08_e_a'],
   },
   'data/versions/act1autochess': SHANG,
-  'data/versions/act1autochess-v1_1': { ...SHANG, diy: { kitted: 80, generic: 6, pending: 0 } },
+  'data/versions/act1autochess-v1_1': SHANG,
   // 下半 V2_1: the chess and item ids of today's data, 13 chess entries fewer (V2_2's 5 new operators and 8 re-tiered
-  // entries); 4 owned 自选 picks borrow the shop kit (银灰, 空弦, 卡涅利安, 伺夜)
+  // entries)
   'data/versions/act2autochess-v2_1': {
     kits: { own: 116, tier: 0, op: 0, pending: 0 },
-    diy: { kitted: 76, generic: 6, pending: 0 },
     standIns: { kitted: 74, generic: 26 },
     items: 54,
     handlers: 27,
@@ -176,10 +164,9 @@ const EXPECT = Object.freeze({
     meta: DEFAULT_META,
     cells: ['chess_item_5_08_e_a'],
   },
-  // 规程·序列Ⅰ: every operator has its kit (PENDING_KIT_CHARS is empty); the 10 owned 自选 picks borrow their tier kits
+  // 规程·序列Ⅰ: every shop operator has its kit, 15 distinct charIds have none
   'data/versions/act3autochess-v3_1': {
     kits: { own: 3, tier: 66, op: 74, pending: 0 },
-    diy: { kitted: 68, generic: 3, pending: 0 },
     standIns: { kitted: 112, generic: 22 },
     // its items reuse few 盟约 effects (24 records, 13 handlers): no meta override binds, no 突变细胞.
     // 终极维式重锤's hammer_1..5 are the five special hammers; battle parts also cover the regulation buff hooks.
@@ -265,7 +252,7 @@ const tierOfKey = (key) => Number(/^chess_char_(\d+)_/.exec(key)?.[1]);
 /** The by-id lookup before versions M0 (content/index.js registeredKit): baseId, exact id, suffix-less id. */
 function oldKitKey(def) {
   if (!def) return null;
-  if ((def.standInFor && def.charId && def.charId !== def.standInFor) || (def.diyFor && def.charId))
+  if (def.standInFor && def.charId && def.charId !== def.standInFor)
     return Object.hasOwn(KITS, def.charId) ? def.charId : null;
   const bare = String(def.baseId ?? def.id ?? '').replace(/_[ab]$/, '');
   return [def.baseId, def.id, bare].find((k) => k != null && Object.hasOwn(KITS, k) && KITS[k]) ?? null;
@@ -323,7 +310,7 @@ for (const dir of DIRS) {
     const split = { own: 0, tier: 0, op: 0, pending: new Set() };
     let checked = 0;
     for (const { id, rec, def } of defsOf(data)) {
-      if (rec.isDiy || rec.charId == null) continue;
+      if (rec.charId == null) continue;
       checked++;
       const key = officialKitKey(def);
       if (!rec.baseId || rec.baseId === id) {
@@ -352,56 +339,12 @@ for (const dir of DIRS) {
   });
 }
 
-test('PENDING_DIY_KIT_CHARS: operators with a tier kit only, never a 自选 kit (one that gets a 自选 kit leaves the list)', () => {
-  assert.equal(new Set(PENDING_DIY_KIT_CHARS).size, PENDING_DIY_KIT_CHARS.length);
-  for (const c of PENDING_DIY_KIT_CHARS) {
-    assert.ok(TIER_KIT_KEYS_BY_CHAR[c]?.length, `${c} has no tier kit`);
-    assert.ok(
-      !Object.hasOwn(KITS, c) && !KITTED_CHARS.includes(c),
-      `${c} has a 自选 kit now: remove it from PENDING_DIY_KIT_CHARS`,
-    );
-    assert.ok(!PENDING_KIT_CHARS.includes(c) && !GENERIC_KIT_CHARS.includes(c), c);
-  }
-});
-
 for (const dir of DIRS) {
-  test(`自选 and 补位 of ${label(dir)}: every pick and stand-in has its charId's kit, is a 预备干员 or a pending 自选 pick; the kitted gate agrees; the pinned split`, (t) => {
+  test(`补位 of ${label(dir)}: every stand-in has its charId's kit or is a 预备干员; the pinned split`, (t) => {
     const data = dataOf(dir);
     setGameData(data);
     t.after(() => setGameData(null));
     const ds = new DataSource(data, null);
-    const kitted = new Set(KITTED_CHARS);
-    const diy = { kitted: new Set(), generic: new Set(), pending: new Set() };
-    const slots = diySlotIds(data);
-    assert.ok(slots.length > 0);
-    for (const slotId of slots) {
-      const { tier } = diySlot(slotId, data);
-      for (const charId of diyPool(tier, { data })) {
-        const pick = isPrototypePick(data, tier, charId) ? { charId } : { charId, skillIndex: 0, uniEquipId: null };
-        const def = ds.getChess(slotId, { diy: pick });
-        assert.ok(def, `${slotId} ${charId}: a legal pick`);
-        const key = officialKitKey(def);
-        const kept = Object.keys(checkDiyPicks({ [slotId]: pick }, { data, kitted: KITTED_CHARS }).picks).length === 1;
-        if (key) {
-          assert.equal(KIT_CHAR_IDS[key] ?? key, charId, `${slotId} ${charId} → ${key}`);
-          assert.ok(kitted.has(charId) && kept, `${slotId} ${charId}: kitted, kept by the gate`);
-          diy.kitted.add(charId);
-        } else if (GENERIC_KIT_CHARS.includes(charId)) {
-          assert.ok(kept, `${slotId} ${charId}: a 预备干员 is kept by the gate`);
-          diy.generic.add(charId);
-        } else {
-          assert.ok(
-            !isDefault(dir) && PENDING_DIY_KIT_CHARS.includes(charId),
-            `${slotId} ${charId} has no 自选 kit and is not in PENDING_DIY_KIT_CHARS`,
-          );
-          assert.ok(
-            !kept && !diyPool(tier, { data, kitted: KITTED_CHARS }).includes(charId),
-            `${slotId} ${charId}: the gate drops a pending pick`,
-          );
-          diy.pending.add(charId);
-        }
-      }
-    }
     const standIns = { kitted: 0, generic: 0 };
     for (const id of Object.keys(data.chess || {})) {
       const def = ds.getStandIn(id);
@@ -420,14 +363,13 @@ for (const dir of DIRS) {
     }
     const want = EXPECT[label(dir)];
     assert.ok(want, `${label(dir)} has no EXPECT entry: pin its counts`);
-    assert.deepEqual({ kitted: diy.kitted.size, generic: diy.generic.size, pending: diy.pending.size }, want.diy);
     assert.deepEqual(standIns, want.standIns);
   });
 }
 
 // The kits' hand-written group lists (character_table groupId; no built record carries it): 深海猎人 for 斯卡蒂 (its own
 // list) and for 歌蕾蒂娅, 浊心斯卡蒂 and the tier-5 kits (归溟幽灵鲨, 乌尔比安; one list, shared/tier5.js abyssalOf), 莱茵生命
-// for 缪尔赛思. Per directory, the shop chess and 自选 operators
+// for 缪尔赛思. Per directory, the shop chess
 // each list sees, as literals: a roster that brings in a new member fails until the list follows (DESIGN §35.22.4). The
 // additions of M0 (安哲拉, 星源) apply on a version's build only.
 const GROUPS = Object.freeze({
@@ -444,7 +386,7 @@ const GROUPS = Object.freeze({
       'char_4145_ulpia',
       'char_474_glady',
     ],
-    // 伊芙利特 and 淬羽赫默: shop chess in 第一期, 自选 picks today; whether 自选 members count is open (M2, DESIGN §35.22.5)
+    // 伊芙利特 and 淬羽赫默: shop chess in 第一期, not in today's roster
     rhineMissed: ['char_1031_slent2', 'char_134_ifrit'],
   },
   'data/versions/act1autochess-v1_1': {
@@ -561,7 +503,7 @@ for (const dir of DIRS) {
         .map((c) => c.charId)
         .filter(Boolean),
     );
-    const roster = new Set([...shop, ...Object.keys(data.backups?.diy?.operators || {})]);
+    const roster = shop;
     const want = GROUPS[label(dir)];
     assert.ok(want, `${label(dir)} has no GROUPS entry: pin its group members`);
     assert.deepEqual([...roster].filter((c) => abyssalOf(data).has(c)).sort(), want.abyssal);
@@ -569,9 +511,9 @@ for (const dir of DIRS) {
   });
 }
 
-test('kits of data/: the new lookup equals the by-id lookup for all 266 records', () => {
+test('kits of data/: the new lookup equals the by-id lookup for all 258 records', () => {
   const all = defsOf(dataOf(DEFAULT_DIR));
-  assert.equal(all.length, 266);
+  assert.equal(all.length, 258);
   for (const { id, def } of all) assert.equal(officialKitKey(def), oldKitKey(def), id);
 });
 

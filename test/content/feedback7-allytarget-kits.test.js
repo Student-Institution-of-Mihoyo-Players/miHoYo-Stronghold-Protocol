@@ -9,22 +9,20 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 const CRAB = 'token_10027_ironmn_pile3';
 const IRON = {
   uid: 2,
-  diy: { slot: 6, charId: 'char_4072_ironmn', skillIndex: 2 },
-  elite: true,
+  operator: operatorFixture('char_4072_ironmn', { tier: 6, elite: true, skillIndex: 2 }),
   row: 12,
   col: 9,
   dir: 'RIGHT',
 };
 const crabAt = (col) => ({ uid: 10, kind: 'token', tokenId: CRAB, ownerUid: 2, row: 10, col, dir: 'RIGHT' });
-const diy = (charId, skillIndex) => ({
+const op = (charId, skillIndex) => ({
   uid: 1,
-  diy: { slot: 6, charId, skillIndex },
-  elite: true,
+  operator: operatorFixture(charId, { tier: 6, elite: true, skillIndex }),
   row: 10,
   col: 4,
   dir: 'RIGHT',
@@ -78,7 +76,7 @@ test('艾丽妮 S3 / 陈 S2: on the device alone their strikes land on it (cance
     ['char_4009_irene', 2, 'skchr_irene_3'],
     ['char_010_chen', 1, 'skchr_chen_2'],
   ]) {
-    const { h, u, crab } = field(diy(charId, si));
+    const { h, u, crab } = field(op(charId, si));
     assert.equal(u.skill.id, id);
     u.skill.gainSp(999, 'test');
     assert.ok(

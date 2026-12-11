@@ -1,6 +1,6 @@
-// server/sim/content/kits/ops/op-tocka.js — 冻河 (char_4244_tocka) 自选 operator kit: 6★ 游击手 (辅助, supportiveranger), an
-// owned-6★ pick of the tier-5 and tier-6 自选 slots; every skill, both talents and the trait at every form.
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-tocka.js — 冻河 (char_4244_tocka) operator kit: 6★ 游击手 (辅助, supportiveranger), an
+// owned-6★ pick of the frozen operator kit forms; every skill, both talents and the trait at every form.
+// Kit contract: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4244_tocka): normal = E2 Lv1, skills at rank 4; elite = E2 Lv60, rank 7 (tiers 5 and
 // 6 alike: no module was released with her). Talents at the player's potential (`chess.talents`: 夜的哑然 80 % below 潜能 3,

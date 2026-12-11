@@ -6,7 +6,7 @@ import { StudioError } from './files.js';
 export function chooseOperator(data, id) {
   if (id && data.chess[id]) return data.chess[id];
   if (id) {
-    const r = Object.values(data.chess).find((r) => r.charId === id && !r.isGolden && !r.isDiy);
+    const r = Object.values(data.chess).find((r) => r.charId === id && !r.isGolden);
     if (r) return r;
     throw new StudioError('PLUGIN_STUDIO_TARGET', 400, { target: id });
   }
@@ -23,7 +23,7 @@ export async function trialScenario(request, data, operator, opponent) {
   const scenario = request.scenario || 'dummy';
   if (scenario.startsWith('golden:')) {
     const [, family, id] = scenario.split(':');
-    if (!['roster', 'bonds', 'fields', 'standins', 'diy'].includes(family))
+    if (!['roster', 'bonds', 'fields', 'standins'].includes(family))
       throw new StudioError('PLUGIN_STUDIO_TRIAL_SCENARIO', 400);
     let golden;
     try {

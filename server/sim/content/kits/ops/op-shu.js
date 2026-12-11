@@ -1,8 +1,7 @@
-// server/sim/content/kits/ops/op-shu.js — 黍 (char_2025_shu) 自选 operator kit: 6★ 守护者 (重装), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait and her module at every form.
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-shu.js — 黍 (char_2025_shu) operator kit: 6★ 守护者 (重装), a generic operator kit; every skill, both talents, the trait and her module at every form.
+// Kit contract: ../README.md ("How to add an operator kit").
 //
-// Forms (data/backups.json units.char_2025_shu, the DIY slot statuses): normal = E2 Lv1, skills at rank 4, no module;
+// Forms (test/fixtures/operator-kits-data.json units.char_2025_shu, the frozen forms): normal = E2 Lv1, skills at rank 4, no module;
 // elite = E2 Lv60, rank 7, GUA-X at stage 1 (tier 5) or 3 (tier 6). Full potential (the owner's decision of 2026-10-07).
 // Sources: character_table / skill_table / battle_equip_table (zh_CN, as built into backups.json); PRTS 黍 (百谷长青 备注
 // "本天赋效果为永久地块效果，自身退场时清空所有地块的播种效果，不对装置职业的目标生效。生命恢复的提供方式为增加位于地块上干员的
@@ -129,7 +128,7 @@ const FARM_HOLD = 0.35;
 /** T2 "三名不同 / 相同职业干员", "四名【岁】干员" (the charpack's minCount / minCntToTrig; no blackboard key). */
 const PROF_NEEDED = 3;
 const SUI_NEEDED = 4;
-/** 【岁】: character_table groupId 'sui' (data/backups.json diy.operators powers carry it for the 自选 picks). */
+/** 【岁】: character_table groupId 'sui' (the operator-kit fixture's powers carry it for the operator kits). */
 const SUI = new Set([
   'char_2014_nian',
   'char_2015_dusk',

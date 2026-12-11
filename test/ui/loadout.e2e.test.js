@@ -474,7 +474,7 @@ describe(
       await page.waitForSelector('.lo-top .lo-deadline', { visible: true, timeout: 3000 });
       assert.match(await page.$eval('.lo-top .lo-deadline', (el) => el.getAttribute('aria-label')), /剩余\d+秒/);
       // review: the two new 导出 / 导入 buttons must fit next to the countdown on a narrow phone in landscape (667×375).
-      // 0.2.0: the third tab (自选编队) ran the right column into the tabs there, at 844×390, and in English at every size.
+      // 0.2.0: an earlier third tab ran the right column into the tabs there, at 844×390, and in English at every size.
       // Only the size changes (toggling isMobile / hasTouch would make puppeteer reload the page).
       const switchLang = async (lang) => {
         await page.evaluate((l) => import('/js/ui/lang.js').then((m) => m.switchLang(l)), lang);

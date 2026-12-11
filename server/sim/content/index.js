@@ -9,15 +9,12 @@
 //   Battle opts.kits ({ [baseChessId]: kitFn }) take precedence (tests / sandboxes).
 //   On another official version's build (support isVersionData: config.version) an official kit is checked against the
 //   operator it was written for (officialKitKey, kits/index.js KIT_CHAR_IDS): that version gives some chess ids to
-//   other operators, whose kit is then found by charId (the tier kit of the record's tier, else a 自选 op-* kit), or
+//   other operators, whose kit is then found by charId (the tier kit of the record's tier, else an op-* kit), or
 //   none (generic). The default data and the plugin content sets built on it keep the by-id lookup (DESIGN §35.22.3).
 //   补位 stand-ins (isStandInDef: the def of simdata getStandIn — the chess's ids, another character's body): the kit is
 //   kits[def.charId] (the stand-in's own, kits/ops/standin-<codename>.js), never the chess id's — that is the replaced
 //   operator's kit; without one, the generic kit plus the talents it can apply exactly (generic.js genericTalents).
 //   A stand-in has no default skill: its kit authors every skill it supports in `skills` (selectSkillSpec).
-//   自选 pieces (isDiyDef: the def of simdata getDiy — a DIY slot's ids, the picked operator's body) take their kit the
-//   same way: kits[def.charId] (an owned 6★'s kits/ops/op-<codename>.js, a prototype's standin-<codename>.js), else the
-//   generic kit plus genericTalents; no default skill either (the pick chooses any of the three).
 //   Operator loadouts (DESIGN §16): the def is resolved for the unit's selected skill / module (simdata getChess), so
 //   the kit receives `chess.skill` = the SELECTED skill record and `bb` = its blackboard (talents / trait / module of
 //   the selected module). Kit contract (backward compatible): `{ skill?, skills?: { [skillId]: SkillSpec }, talents,
@@ -77,16 +74,8 @@ export function isStandInDef(def) {
   return !!(def && def.standInFor && def.charId && def.charId !== def.standInFor);
 }
 
-/**
- * Whether `def` is a 自选 piece: a DIY slot fielded with a picked operator's body (simdata getDiy — `diyFor` = the slot's
- * base id, `charId` = the operator's).
- */
-export function isDiyDef(def) {
-  return !!(def && def.diyFor && def.charId);
-}
-
-/** A def whose body is another character than its chess id names (补位 stand-in, 自选 piece): its kit is keyed by charId. */
-const isOtherBody = (def) => isStandInDef(def) || isDiyDef(def);
+/** A def whose body is another character than its chess id names (补位 stand-in): its kit is keyed by charId. */
+const isOtherBody = isStandInDef;
 
 /** Tier kit key → the charId it was written for (kits/index.js). */
 const KIT_CHAR_IDS = KIT_REGISTRY.KIT_CHAR_IDS ?? Object.freeze({});
@@ -98,7 +87,7 @@ const isPluginChess = (id) => String(id ?? '').startsWith(`${RECORD_MAPS.chess[0
 
 /**
  * The official kit of operator `charId`: its tier kit of `tier`, else its first tier kit, else a kit registered under
- * the charId itself (a 自选 op-* or stand-in kit), else null.
+ * the charId itself (an op-* or stand-in kit), else null.
  */
 function kitKeyForChar(charId, tier, kits = KITS, tierKeys = TIER_KIT_KEYS_BY_CHAR) {
   const keys = tierKeys[charId];
@@ -107,9 +96,8 @@ function kitKeyForChar(charId, tier, kits = KITS, tierKeys = TIER_KIT_KEYS_BY_CH
 }
 
 /**
- * The key of `def`'s kit in KITS, or null (generic). A stand-in's and a 自选 piece's: its charId (isOtherBody), on every
- * data (a version's 自选 pick borrows its tier kit under the charId: kits/index.js DIY_BORROW_CHARS). Any
- * other def: the kit of its id (baseId, the exact id, or the suffix-less id). On another version's build (`data`
+ * The key of `def`'s kit in KITS, or null (generic). A stand-in's: its charId (isOtherBody), on every data.
+ * Any other def: the kit of its id (baseId, the exact id, or the suffix-less id). On another version's build (`data`
  * carries config.version; default: the loaded data) that kit counts only when it was written for the def's charId
  * (KIT_CHAR_IDS), else the kit is found by its charId (kitKeyForChar); a chess whose own kit was written for its
  * operator but failed to load stays generic, as on the default data. Only an official record with a real charId takes
@@ -139,9 +127,9 @@ export function officialKitKey(
 }
 
 /**
- * The kit builder of an operator def in `reg` ({ [key]: (bb, chess, def) => Kit }), or undefined. A stand-in's and a
- * 自选 piece's kit is keyed by its charId (`char_609_acguad`, `char_112_siege`) and by nothing else: the chess id it keeps
- * names the replaced operator's kit (a DIY slot has none). Any other def: baseId (`…_a`, data/SIM.md), the exact id, or
+ * The kit builder of an operator def in `reg` ({ [key]: (bb, chess, def) => Kit }), or undefined. A stand-in's kit is
+ * keyed by its charId (`char_609_acguad`) and by nothing else: the chess id it keeps names the replaced operator's kit.
+ * Any other def: baseId (`…_a`, data/SIM.md), the exact id, or
  * the suffix-less id of DESIGN §5.6's example. The official registry (KITS) goes through officialKitKey, which also
  * checks the operator; EXTENSIONS and injected Battle opts.kits keep the plain lookup.
  */
@@ -167,7 +155,6 @@ export function officialKit(ref) {
       KIT_REGISTRY.STANDIN_KIT_FILES || [],
       KIT_REGISTRY.OPERATOR_KIT_FILES || [],
       KIT_REGISTRY.VERSION_KIT_FILES || [],
-      KIT_REGISTRY.DIY_BORROW_KIT_FILES || [],
     )
     .find((f) => f.replace(/\.js$/, '') === ref);
   if (!file) return undefined;
@@ -178,7 +165,7 @@ export function officialKit(ref) {
 }
 
 /**
- * [ASSUMED] A one-skill DIY or stand-in uses that kit's default skill (DESIGN §32.5). Multi-skill clones keep
+ * [ASSUMED] A one-skill stand-in uses that kit's default skill (DESIGN §32.5). Multi-skill clones keep
  * explicit `skills[id]` so selectSkillSpec does not treat the default spec as every selected skill.
  */
 function bindDefaultSkill(k, chess, d) {
@@ -228,7 +215,7 @@ export function kitOf(def, reg = KITS) {
   return registeredKit(def, KITS);
 }
 
-/** The generic kit of an operator def; a stand-in's / 自选 piece's also carries the talents generic.js can apply exactly. */
+/** The generic kit of an operator def; a stand-in's also carries the talents generic.js can apply exactly. */
 function fallbackKit(bb, raw, def) {
   const k = genericKit(bb, raw, def);
   if (!isOtherBody(def)) return k;
@@ -305,15 +292,13 @@ function inputEntry(unit) {
  * The loadout `{ skillIndex, moduleId }` a unit's PlayerBattleInput entry gives; an entry without loadout fields means
  * the DEFAULT loadout (`{}`), never "whatever the data view maps this chess id to" (another player's choice in a
  * multi-player field). `standIn: true` rides along (补位: the stand-in def whatever the skill / module fields say), as
- * do `diy` (自选: the pick of a DIY slot's piece) and `potential` (0.2.2: 1–6, never a stand-in's). Null when the unit
- * has no input entry.
+ * does `potential` (0.2.2: 1–6, never a stand-in's). Null when the unit has no input entry.
  */
 function inputLoadout(unit) {
   const x = inputEntry(unit);
   if (!x) return null;
   const extra = {
     ...(x.standIn === true ? { standIn: true } : null),
-    ...(x.diy && typeof x.diy === 'object' ? { diy: x.diy } : null),
     ...(x.standIn !== true && isPotential(x.potential) ? { potential: x.potential } : null),
   };
   if (x.skillIndex == null && x.moduleId == null) return extra;
@@ -383,8 +368,7 @@ const selectedSkillId = (def) => def?.skill?.id ?? def?.raw?.skill?.skillId ?? n
 
 /**
  * True when the def's selected skill is the chess's default skill (no loadout info ⇒ default). Never for a stand-in:
- * the skill it fields is the one its chess names (S2 on one chess, S3 on another), so its kit authors each in `skills`;
- * nor for a 自选 piece (the pick chooses any of its skills).
+ * the skill it fields is the one its chess names (S2 on one chess, S3 on another), so its kit authors each in `skills`.
  */
 const skillIsDefault = (def) => !isOtherBody(def) && (!def?.loadout || def.loadout.skillIsDefault !== false);
 

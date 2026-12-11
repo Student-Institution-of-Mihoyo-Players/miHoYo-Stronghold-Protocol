@@ -1,21 +1,29 @@
 // PRTS 伤判效果 / 事件: injury observers continue after earlier dodge/block; success notifications do not.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 function fixture(kind) {
   const choices = {
     bubble: { chessId: 'chess_char_2_08_a', skillIndex: 1 },
-    judge: { diy: { slot: 6, charId: 'char_4065_judge', skillIndex: 0 } },
+    judge: { operator: operatorFixture('char_4065_judge', { tier: 6, skillIndex: 0 }) },
     nianModule: {
-      elite: true,
-      diy: { slot: 6, charId: 'char_2014_nian', skillIndex: 0, uniEquipId: 'uniequip_002_nian' },
+      operator: operatorFixture('char_2014_nian', {
+        tier: 6,
+        elite: true,
+        skillIndex: 0,
+        moduleId: 'uniequip_002_nian',
+      }),
     },
-    nian: { diy: { slot: 6, charId: 'char_2014_nian', skillIndex: 1 } },
-    hsgma2: { diy: { slot: 6, charId: 'char_1044_hsgma2', skillIndex: 0 } },
+    nian: { operator: operatorFixture('char_2014_nian', { tier: 6, skillIndex: 1 }) },
+    hsgma2: { operator: operatorFixture('char_1044_hsgma2', { tier: 6, skillIndex: 0 }) },
     hsgmaModule: {
-      elite: true,
-      diy: { slot: 6, charId: 'char_1044_hsgma2', skillIndex: 2, uniEquipId: 'uniequip_002_hsgma2' },
+      operator: operatorFixture('char_1044_hsgma2', {
+        tier: 6,
+        elite: true,
+        skillIndex: 2,
+        moduleId: 'uniequip_002_hsgma2',
+      }),
     },
     yu: { chessId: 'chess_char_6_03_a', skillIndex: 0 },
   };

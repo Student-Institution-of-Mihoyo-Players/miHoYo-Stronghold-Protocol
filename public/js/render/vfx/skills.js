@@ -27,11 +27,11 @@
 // ---- Resolving a battle unit (resolveSkill) --------------------------------------------------------------------------
 // Fields relied on — the view's info (render/app/info.js renderInfo of the sim's UnitInfo, server/sim/snapshot.js):
 // `kind`, `side`, `defId`, `spine`, `skillIndex` (an ally's equipped skill: the official skill slot, 0-based — the sim's
-// `def.skill.index`; absent for enemies), `diy.charId` / `diy.skillIndex` (a 自选 pick); and the unit's data record —
-// what render/app.js `ctx.lookupDef(info)` returns: the chess record (data/chess.json), the 补位 / 自选 record
+// `def.skill.index`; absent for enemies); and the unit's data record —
+// what render/app.js `ctx.lookupDef(info)` returns: the chess record (data/chess.json), the 补位 record
 // (shared/standIn.js composeUnitRecord: the same `skill` / `skills[]` shape), a token record (data/tokens.json), an enemy
 // record (data/enemies.json): `charId`, `skill` { skillId, prefabId, index } and `skills[]` (each with `index`).
-//   * the index unit: the first of [diy.charId, spine, rec.charId, defId] that index.json has (a `_<n>` suffix dropped),
+//   * the index unit: the first of [spine, rec.charId, defId] that index.json has (a `_<n>` suffix dropped),
 //     the order of FxWiring.unitOf;
 //   * the skill record: `rec.skills[]` with `index === skillIndex` (the loadout's pick), else `rec.skill`; a token's
 //     record (data/tokens.json) carries only `{ skillId, bb }` at its top — its owners' `variants` hold the full skill
@@ -415,10 +415,7 @@ export function resolveSkill(idx, { info = null, rec = null, unitKey = null, ski
   const requested = rec?.fx?.unit;
   const mappedUnit = typeof requested === 'string' && Object.hasOwn(idx?.units || {}, requested) ? requested : null;
   const key =
-    mappedUnit ||
-    idx?.pluginUnits?.[rec?.charId || info?.diy?.charId] ||
-    unitKey ||
-    unitKeyOf(idx, [info?.diy?.charId, info?.spine, rec?.charId, info?.defId]);
+    mappedUnit || idx?.pluginUnits?.[rec?.charId] || unitKey || unitKeyOf(idx, [info?.spine, rec?.charId, info?.defId]);
   const out = { unitKey: key, skillId: null, skill: null, via: null, reason: null };
   if (!key) {
     out.reason = 'no-unit';
@@ -428,11 +425,9 @@ export function resolveSkill(idx, { info = null, rec = null, unitKey = null, ski
   const kind = unit.kind;
   const index = Number.isInteger(skillIndex)
     ? skillIndex
-    : Number.isInteger(info?.diy?.skillIndex)
-      ? info.diy.skillIndex
-      : Number.isInteger(info?.skillIndex)
-        ? info.skillIndex
-        : undefined;
+    : Number.isInteger(info?.skillIndex)
+      ? info.skillIndex
+      : undefined;
   const find = (id) => (isObj(unit.skills) && unit.skills[id]) || (isObj(idx.skills) && idx.skills[id]) || null;
   const srec = skillRecordOf(rec, index);
   const mapping = mappedUnit === key ? rec?.fx?.skills : null;
@@ -1389,11 +1384,7 @@ export function enemySkillsOf(idx, unitKey, rec) {
  */
 export function planFor(idx, { info = null, rec = null, unitKey = null } = {}) {
   const res = resolveSkill(idx, { info, rec, unitKey });
-  const index = Number.isInteger(info?.diy?.skillIndex)
-    ? info.diy.skillIndex
-    : Number.isInteger(info?.skillIndex)
-      ? info.skillIndex
-      : undefined;
+  const index = Number.isInteger(info?.skillIndex) ? info.skillIndex : undefined;
   const srec = skillRecordOf(rec, index);
   const plan = res.skill ? skillPlan(idx, res.unitKey, res.skillId, { rec: srec }) : null;
   const isEnemy = info?.side === 'enemy' || idx?.units?.[res.unitKey]?.kind === 'enemy';
@@ -2049,7 +2040,7 @@ export const FX_BINDINGS = Object.freeze({
       cover: ['zone'],
     }),
   }),
-  // 琴柳 S2 (a 自选 pick; op-sleach.js: the flag's 'zone' on the ally's tile it is planted on, id = her, dur = the skill's
+  // 琴柳 S2 (op-sleach.js: the flag's 'zone' on the ally's tile it is planted on, id = her, dur = the skill's
   // duration): the skill's FlagBuff (RangedAttack) puts projectile_chr_sleach_s2 there — AttachToTarget, AuraHitBehaviour —:
   // its flying effect is the flag (sleach_skill_02_flag_01) and its reached effect the ground (sleach_skill_02_ground_01),
   // both looping for its life (0.3.1)
@@ -2173,10 +2164,10 @@ export const FX_COVER = Object.freeze({
   skchr_skadi2_3: Object.freeze(['tide']),
   // 银灰 S2: the snow at the switch — the skill's own loop (svrash_skill_02_buff) on him, no area (0.3.1)
   skchr_svrash_2: Object.freeze(['snow']),
-  // 珊比 S3 (a 自选 pick): the conveyor's zone — the skill's range loop on her (thumpy_skill_03_range_01, its template
+  // 珊比 S3: the conveyor's zone — the skill's range loop on her (thumpy_skill_03_range_01, its template
   // thumpy[skill_3_buff] at ON_BUFF_START; _end at its finish) shows the belt (0.3.1)
   skchr_thumpy_3: Object.freeze(['zone']),
-  // 假日威龙陈 S2 / S3 (a 自选 pick): the slime zone — every attack of the skill's mode puts its projectile on the target
+  // 假日威龙陈 S2 / S3: the slime zone — every attack of the skill's mode puts its projectile on the target
   // (projectile_chr_chen2_s2 / _s3: AttachToTarget, AutoLoadBoxRange), whose reached chen2_skill_02 / 03_range_01 is the
   // slime there; the client shows no area at her (0.3.1)
   skchr_chen2_2: Object.freeze(['zone']),

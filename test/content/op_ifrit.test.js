@@ -1,23 +1,18 @@
-// test/content/op_ifrit.test.js — the 自选 operator kit of 伊芙利特 (char_134_ifrit, 6★ 轰击术师; kit
-// server/sim/content/kits/ops/op-ifrit.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_ifrit.test.js — the operator kit of 伊芙利特 (char_134_ifrit, 6★ 轰击术师; kit
+// server/sim/content/kits/ops/op-ifrit.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, BLA-X
-// “同熔” or BLA-D “热成形记忆” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form of
+// “同熔” or BLA-D “热成形记忆” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form of
 // that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_ifrit.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const IFRIT = 'char_134_ifrit';
 const FORMS = BACKUPS.units[IFRIT].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const BLAX = 'uniequip_002_ifrit',
   BLAD = 'uniequip_003_ifrit';
 const S1 = 'skchr_ifrit_1',
@@ -36,7 +31,7 @@ const ENEMIES = {
   enemy_def: dummy('enemy_def', { def: 300 }),
   enemy_hitter: dummy('enemy_hitter', { atk: 1000, range: 0, bat: 1 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -65,7 +60,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'spGain'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: IFRIT, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(IFRIT, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -80,7 +75,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("伊芙利特 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 5-1 line, 轰击术师 (every enemy of the line, air too, arts, instant), no 特质", () => {
+test("伊芙利特 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, 5-1 line, 轰击术师 (every enemy of the line, air too, arts, instant), no 特质", () => {
   assert.equal(OPERATOR_KITS[IFRIT], KITS[IFRIT]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -89,8 +84,8 @@ test("伊芙利特 in every 自选 form: her operator kit (all three skills auth
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [IFRIT, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [IFRIT, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -118,7 +113,7 @@ test("伊芙利特 in every 自选 form: her operator kit (all three skills auth
       assert.deepEqual(u.liveRangeGrid, form.rangeGrid, `${label(f)}: 5-1`);
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds],
-        [BACKUPS.diy.operators[IFRIT].bonds, []],
+        [BACKUPS.units[IFRIT].bonds, []],
         `${label(f)}: bonds / 特质`,
       );
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: enemies target her`);
@@ -143,16 +138,6 @@ test("伊芙利特 in every 自选 form: her operator kit (all three skills auth
       { maxHp: 120, atk: 45 },
       { maxHp: 200, atk: 70 },
     ],
-  );
-});
-
-test('a 自选 pick: 伊芙利特 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(IFRIT));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(IFRIT), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: IFRIT, skillIndex: 2, uniEquipId: BLAD } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: IFRIT, skillIndex: 2, uniEquipId: BLAD } } },
   );
 });
 

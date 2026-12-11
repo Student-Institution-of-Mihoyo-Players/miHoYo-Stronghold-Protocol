@@ -1,5 +1,5 @@
 // Stronghold Protocol's battles for simcheck (core.js): the golden battle corpus — tools/golden.mjs's families roster,
-// bonds, fields, standins and diy (its matches are not single battles) — as BattleSpecs (written by
+// bonds, fields and standins (its matches are not single battles) — as BattleSpecs (written by
 // tools/sim-check.mjs), each built with /sim/spec.js createBattleFromSpec as the browser runner does
 // (public/js/battle/runner.js) and stepped tick by tick; a field battle stops at its golden cap like the corpus.
 //   state  after every tick: the battle time, the RNG state and per unit FIELDS (exact bits)

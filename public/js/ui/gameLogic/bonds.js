@@ -1,7 +1,6 @@
 // ui/gameLogic/bonds.js — bond counts, members, harmony, 本局禁用. Re-exported from ../gameLogic.js.
 
 import { int, isObj } from './shared.js';
-import { diyPicks } from './diy.js';
 import { t, N_ } from '../../../../shared/i18n.js';
 import { grantedBondsByMorph } from '../../../../shared/plugins/rules.js';
 
@@ -182,21 +181,10 @@ export function harmonyMembers(priv, getChess = () => null) {
  * Member rows of a bond popup: every visible member with owned / on-board / in-hand / banned state, plus the player's
  * operators that are members through 变形同构体 (grantedBonds; `granted: true` and `items`: the item ids of the copy that
  * wears the pair — the card the row opens shows them; one row per operator — normal and elite copies are one member,
- * like the count's distinct members), so "成员 x/y" agrees with the count the server reports (在场; memberHeadCount); a
- * 自选 piece's granted row carries its operator — `rec` (the normal form) and a teammate's piece's `pick` — like a 自选
- * member row (#846: it drew the empty 甄选干员 slot).
- * 0.2.0 自选编队: the 自选 pieces of the bond (a DIY slot filled with an operator, whose bonds come from its factions — the
- * own pieces through `getChess` (gameLogic/diy.js diyGetter), a teammate's through `pieceRecord` (its UnitInfo `diy`
- * pick) are rows too (`diy: true`, the operator's name and record `rec`: its normal form, one row per slot like a
- * member's; `pick`: a teammate's piece's pick — the card the row opens composes the operator from it). Since 0.2.1
- * (the owner's report of 2026-10-07 「自选编队的干员在局内对应盟约展开的名单里没有显示出来」) every 自选 pick of the
- * player (m.private.diy: the V and VI slots) is a row of each bond its operator carries, owned or not — an unowned one
- * (not bought, or not in the shop yet: the slot's 调度中心 level) dimmed like an unowned member, one whose bonds are all
- * off this match (m.private.diyBanned: no stock, it never shows in the shop) `banned` like a banned member. A
- * teammate's board carries no picks (m.public sends none): their 自选 pieces on the field only.
+ * like the count's distinct members), so "成员 x/y" agrees with the count the server reports (在场; memberHeadCount).
  * `inHand`: in the 整备区 (hand), not the 5 temporary slots — what BOARD_AND_DECK bonds (投资人 远见 奇迹) count.
  * @param {any} bond bonds.json record
- * @param {any} priv m.private (hand/board/temp, the 自选 picks `diy` / `diyBanned`) — or a teammate's field operators
+ * @param {any} priv m.private (hand/board/temp) — or a teammate's field operators
  *   (ui/watchBonds.js ownerBoard)
  * @param {Set<string>|string[]} [banned] banned base chess ids
  * @param {(id:string)=>any} [getChess]
@@ -230,50 +218,7 @@ export function bondMembers(
   /** base id → { on: on the board?, hand: in the hand?, items: the wearer's item ids } — operators of the player that join this bond through 变形同构体 */
   const granted = new Map();
   const grants = (p) => typeof bond?.bondId === 'string' && grantedBonds(p.items, getItem, mode).includes(bond.bondId);
-  const recOf = (p) => (pieceRecord ? pieceRecord(p) : getChess(p.id));
-  /** a composed 自选 record whose operator carries this bond */
-  const diyOfBond = (rec) =>
-    isObj(rec) && typeof rec.diyFor === 'string' && Array.isArray(rec.bonds) && rec.bonds.includes(bond?.bondId);
-  /** slot base id → { on, hand, owned, rec, pick } — the player's 自选 pieces and picks whose operator carries this bond */
-  const diy = new Map();
-  /** a piece's 自选 pick (its UnitInfo `diy`: a teammate's piece) or null */
-  const pickOf = (p) => (isObj(p.diy) && typeof p.diy.charId === 'string' ? p.diy : null);
-  /** the normal form of a composed 自选 record `rec` (an elite copy is the same member, drawn as its normal form) */
-  const normalOf = (rec, pick) =>
-    rec.isGolden ? recOf(pick ? { kind: 'chess', id: rec.diyFor, diy: pick } : { kind: 'chess', id: rec.diyFor }) : rec;
-  const diyOf = (p, on, hand) => {
-    const rec = recOf(p);
-    if (!diyOfBond(rec)) return false;
-    const g = diy.get(rec.diyFor);
-    if (g) {
-      g.on = g.on || on;
-      g.hand = g.hand || hand;
-      return true;
-    }
-    // the row draws the normal form, as a member row its base chess (an elite copy is the same member)
-    const pick = pickOf(p);
-    const normal = normalOf(rec, pick);
-    diy.set(rec.diyFor, {
-      on,
-      hand,
-      owned: true,
-      rec: diyOfBond(normal) && normal.diyFor === rec.diyFor ? normal : rec,
-      pick,
-    });
-    return true;
-  };
-  /**
-   * A row granted through 变形同构体 (#846): a 自选 piece (a composed record, `diyFor`) keeps its operator — the record's
-   * normal form and a teammate's pick — so the row shows that operator, not the empty 甄选干员 slot; null otherwise.
-   */
-  const grantedDiy = (p) => {
-    const rec = recOf(p);
-    if (!isObj(rec) || typeof rec.diyFor !== 'string') return null;
-    const pick = pickOf(p);
-    const normal = normalOf(rec, pick);
-    return { rec: isObj(normal) && normal.diyFor === rec.diyFor ? normal : rec, pick };
-  };
-  const grantOf = (p, on, hand) => ({ on, hand, items: itemIds(p), ...grantedDiy(p) });
+  const grantOf = (p, on, hand) => ({ on, hand, items: itemIds(p) });
   const itemIds = (p) =>
     p.items.map((it) => (typeof it === 'string' ? it : it?.id)).filter((x) => typeof x === 'string');
   for (const p of Array.isArray(priv?.board) ? priv.board : []) {
@@ -281,7 +226,6 @@ export function bondMembers(
     const base = baseOf(p.id);
     onBoard.add(base);
     owned.add(base);
-    if (diyOf(p, true, false)) continue;
     if (!memberSet.has(base) && !granted.has(base) && grants(p)) granted.set(base, grantOf(p, true, false));
   }
   for (const [list, hand] of [
@@ -293,22 +237,12 @@ export function bondMembers(
       const base = baseOf(p.id);
       owned.add(base);
       if (hand) inHand.add(base);
-      if (diyOf(p, false, hand)) continue;
       if (memberSet.has(base) || !grants(p)) continue;
       const g = granted.get(base);
       if (!g) granted.set(base, grantOf(p, false, hand));
       else if (hand) g.hand = true;
     }
   }
-  // the player's picks not owned (the slot's record through the own getter: gameLogic/diy.js diyGetter) — rows like an
-  // unowned member's (counted by neither 在场 nor the 成员 header)
-  for (const slotId of Object.keys(diyPicks(priv))) {
-    if (diy.has(slotId)) continue;
-    const rec = recOf({ kind: 'chess', id: slotId });
-    if (diyOfBond(rec) && rec.diyFor === slotId)
-      diy.set(slotId, { on: false, hand: false, owned: false, rec, pick: null });
-  }
-  const diyBanned = new Set(Array.isArray(priv?.diyBanned) ? priv.diyBanned : []);
   const rows = members.map((id) => {
     const c = getChess(id);
     return {
@@ -322,7 +256,7 @@ export function bondMembers(
     };
   });
   for (const [id, g] of granted) {
-    const c = g.rec || getChess(id);
+    const c = getChess(id);
     rows.push({
       id,
       tier: c?.tier ?? 0,
@@ -333,22 +267,6 @@ export function bondMembers(
       banned: false,
       granted: true,
       items: g.items,
-      ...(g.rec ? { rec: g.rec } : {}),
-      ...(g.pick ? { pick: g.pick } : {}),
-    });
-  }
-  for (const [id, g] of diy) {
-    rows.push({
-      id,
-      tier: g.rec.tier ?? 0,
-      name: g.rec.name ?? id,
-      onBoard: g.on,
-      owned: g.owned,
-      inHand: g.hand,
-      banned: bannedSet.has(id) || diyBanned.has(id),
-      diy: true,
-      rec: g.rec,
-      ...(g.pick ? { pick: g.pick } : {}),
     });
   }
   return rows.sort((a, b) => b.onBoard - a.onBoard || b.owned - a.owned || a.tier - b.tier || (a.id < b.id ? -1 : 1));

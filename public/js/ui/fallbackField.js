@@ -25,7 +25,7 @@ import { render } from '../../vendor/preact.module.js';
 import { html, TierChip } from './components.js';
 import { GEO } from '../../../shared/constants.js';
 import { chessAvatarUrl, itemIconUrl, tokenAvatarUrl, enemyIconUrl } from './assetUrls.js';
-import { tileKey, hasFlag, UF, penPlacement, PEN, fieldTile, ownStandIn, ownDiyRecord } from './gameLogic.js';
+import { tileKey, hasFlag, UF, penPlacement, PEN, fieldTile, ownStandIn } from './gameLogic.js';
 import { t } from '../../../shared/i18n.js';
 import { ownerSkin } from './skins.js';
 
@@ -52,7 +52,7 @@ export function unitArt(m, info, appearance = {}) {
     return tokenAvatarUrl(m, id, { skin });
   }
   // Same golden rule as chessAvatarUrl: a character-key avatar uses avatarE2 on a golden piece.
-  const charId = info.diy?.charId || info.spine || String(id).replace(/_[12]$/, '');
+  const charId = info.spine || String(id).replace(/_[12]$/, '');
   const skin = ownerSkin(charId, { ...appearance, ownerId: info.ownerId ?? null, skin: info.skin });
   return chessAvatarUrl(m, { charId, isGolden: !!info.golden, assets: { avatar: id } }, { skin });
 }
@@ -202,7 +202,7 @@ export function createFallbackView(host, opts = {}) {
       return tokenAvatarUrl(mm, p.id, { skin: own ? p.skin : null });
     }
     const chess = lookup('chess', p.id);
-    const body = ownSi(chess) || ownDiy(chess) || chess;
+    const body = ownSi(chess) || chess;
     const skin = ownerSkin(body?.charId, {
       ownerId: st.priv?.playerId ?? st.myId,
       skin: p.skin,
@@ -216,20 +216,11 @@ export function createFallbackView(host, opts = {}) {
   function ownSi(chess) {
     return chess ? ownStandIn(chess, st.priv, dataStore?.get?.('backups') ?? null) : null;
   }
-  /** 0.2.0 自选编队: the player's own piece of a DIY slot it filled is its operator (gameLogic ownDiyRecord) */
-  function ownDiy(chess) {
-    return chess
-      ? ownDiyRecord(chess, st.priv, {
-          chess: dataStore?.get?.('chess') ?? null,
-          backups: dataStore?.get?.('backups') ?? null,
-        })
-      : null;
-  }
   function pieceName(p) {
     if (p.kind === 'item') return lookup('items', p.id)?.name || t('道具');
     if (p.kind === 'token') return lookup('tokens', p.id)?.name || t('召唤物');
     const chess = lookup('chess', p.id);
-    return (ownSi(chess) || ownDiy(chess) || chess)?.name || t('干员');
+    return (ownSi(chess) || chess)?.name || t('干员');
   }
 
   function Piece({ p, x, y, L, area }) {

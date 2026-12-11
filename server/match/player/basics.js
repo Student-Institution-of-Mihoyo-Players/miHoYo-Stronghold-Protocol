@@ -164,8 +164,8 @@ export class PlayerBasics {
    *
    * A skin is keyed by OPERATOR, not by chess: `chars[charId].skins` is where a cosmetic plugin's overlay writes one and
    * where `assets.js spineEntry` looks it up. That key is also what carries the choice across the normal / elite pair and
-   * a 自选 slot. Resolve the effective body first, like the model: official activity_table's backupCharId (also
-   * data/chess.json backup.charId), or the 自选 pick. [ASSUMED] A stand-in wears its body's chosen outfit; the official
+   * a stand-in. Resolve the effective body first, like the model: official activity_table's backupCharId (also
+   * data/chess.json backup.charId). [ASSUMED] A stand-in wears its body's chosen outfit; the official
    * skin_table.charSkins groups outfits by charId but does not specify this remake's live cosmetic selection.
    * @param {any} rec a chess record, or its chess id @returns {string|null}
    */
@@ -177,7 +177,7 @@ export class PlayerBasics {
   /**
    * The appearance this player wears for a chess piece, or null (docs/SKINS.md) — the one rule every view and the battle
    * input ask, so a piece's skin can never disagree between the prep board, a teammate's scouting view and the field.
-   * `charId`, when given, wins: a 自选 slot's own record has none, and it fights as the operator of its pick.
+   * `charId`, when given, wins.
    * @param {any} rec a chess record @param {string|null} [charId]
    * @returns {string|null}
    */
@@ -216,24 +216,18 @@ export class PlayerBasics {
   /**
    * The potential / 练度 this player's piece of chess record `chessRecord` fights at (0.2.2; shared/potential.js
    * cultivationOf over `this.ops` — defaults 潜能 6, 精英2 Lv.60): the operator the player owns — the chess fielded as
-   * itself, an owned 自选 pick (its charId) — or null for a 补位 stand-in and a prototype 自选 pick.
+   * itself — or null for a 补位 stand-in.
    * @param {object|null} chessRecord
    * @returns {{ potential: number, cultivate: number } | null}
    */
   cultivationFor(chessRecord) {
     if (!chessRecord || this.fieldsStandIn(chessRecord)) return null;
-    const rec =
-      chessRecord.isDiy && typeof chessRecord.chessId === 'string'
-        ? this.gd.chess(chessRecord.chessId) || chessRecord
-        : chessRecord;
-    return cultivationOf(rec, this.ops);
+    return cultivationOf(chessRecord, this.ops);
   }
 
   /**
    * The skill index / module a chess record fights with under this player's loadout (DESIGN §16) — for a chess this
-   * player fields as its stand-in (0.2.0 补位) the stand-in's backup selection, whatever the loadout says; for a slotted
-   * 自选 slot (0.2.0, player/diy.js) its pick's skill and module (the composed record's defaults — the loadout never names
-   * a DIY slot: shared/protocol.js checkLoadout).
+   * player fields as its stand-in (0.2.0 补位) the stand-in's backup selection, whatever the loadout says.
    */
   loadoutFor(chessRecord) {
     if (this.fieldsStandIn(chessRecord)) {
@@ -243,14 +237,10 @@ export class PlayerBasics {
         cultivate: null,
       };
     }
-    const rec =
-      chessRecord && chessRecord.isDiy && typeof chessRecord.chessId === 'string'
-        ? this.gd.chess(chessRecord.chessId) || chessRecord
-        : chessRecord;
-    // 0.2.2: with the operator's potential / 练度 (null for a prototype 自选 pick) — the 自选 summons' hand count reads it
+    // 0.2.2: with the operator's potential / 练度 (null for a stand-in)
     const cv = this.cultivationFor(chessRecord);
     return {
-      ...resolveLoadout(this.loadout, rec, (id) => this.gd.chess(id)),
+      ...resolveLoadout(this.loadout, chessRecord, (id) => this.gd.chess(id)),
       potential: cv ? cv.potential : null,
       cultivate: cv ? cv.cultivate : null,
     };
@@ -289,16 +279,13 @@ export class PlayerBasics {
 
   /**
    * The record this player's piece of chess record `rec` fights with (0.2.0 补位): the stand-in record
-   * (gd.standIn — the chess's identity, the stand-in's body) when the player fields its stand-in; for a DIY slot record
-   * the player's 自选 record of that slot (this.gd — a caller holding the match's own record of the slot gets the
-   * operator); else `rec` itself. Rules about the unit's body read it (placement class, summon / bot ranges), and so
+   * (gd.standIn — the chess's identity, the stand-in's body) when the player fields its stand-in; else `rec` itself. Rules about the unit's body read it (placement class, summon / bot ranges), and so
    * does what shows the piece (the scouting art, the elite / gift tickers' names — the owner's recall of 2026-10-06: the official
    * mode shows the stand-in everywhere); rules about the chess (price, bonds, 特质, merges, pools) keep reading gd.chess.
    * @param {object|null} rec
    */
   fieldRecord(rec) {
     if (rec && this.fieldsStandIn(rec)) return this.gd.standIn(rec.chessId) || rec;
-    if (rec && rec.isDiy && !rec.diyFor && typeof rec.chessId === 'string') return this.gd.chess(rec.chessId) || rec;
     return rec;
   }
 

@@ -421,7 +421,7 @@ describe('the title and lobby layer in headless Chrome', { skip }, () => {
           .querySelector('[data-testid="loadout-open"]')
           .insertAdjacentHTML(
             'beforeend',
-            '<span class="lo-entry__n num">12</span><span class="lo-entry__own">Sub <b class="num">3</b></span><span class="lo-entry__own lo-entry__diy">DIY <b class="num">2</b></span>',
+            '<span class="lo-entry__n num">12</span><span class="lo-entry__own">Sub <b class="num">3</b></span>',
           );
       });
       await new Promise((r) => setTimeout(r, 200));
@@ -457,7 +457,7 @@ describe('the title and lobby layer in headless Chrome', { skip }, () => {
           chips,
         };
       });
-      assert.equal(pl.chips.length, 3);
+      assert.equal(pl.chips.length, 2);
       assert.equal(pl.lines, 1, 'the label keeps one line beside its counts');
       assert.ok(
         Math.abs(pl.iconCy - pl.cy) <= 1.5,
@@ -478,7 +478,7 @@ describe('the title and lobby layer in headless Chrome', { skip }, () => {
             `a chip on the plate's centre line (${((c.top + c.bottom) / 2 - pl.cy).toFixed(1)})`,
           );
       }
-      assert.ok(Math.abs(pl.chips[2].right - pl.edge) <= 1.5, 'the counts end at the right padding');
+      assert.ok(Math.abs(pl.chips[1].right - pl.edge) <= 1.5, 'the counts end at the right padding');
       if (mobile)
         assert.ok(
           Math.abs(pl.labelRight - pl.edge) <= 1.5,

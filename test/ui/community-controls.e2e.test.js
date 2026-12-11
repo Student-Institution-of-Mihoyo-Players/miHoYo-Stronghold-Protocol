@@ -6,7 +6,7 @@ import { DEFAULT_VERSION } from '../../shared/versions.js';
 
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const enabled = process.env.SP_E2E === '1' && existsSync(CHROME);
-describe('community UI: lobby header and shared DIY details', { skip: !enabled }, () => {
+describe('community UI: lobby header and shared details', { skip: !enabled }, () => {
   let srv, browser;
   before(async () => {
     const { startServer } = await import('../../server/index.js');
@@ -153,57 +153,4 @@ describe('community UI: lobby header and shared DIY details', { skip: !enabled }
         }
       });
     }
-  for (const width of [1600, 844])
-    test(`DIY ${width}px XL: shared stats and normal/elite skill details stay usable`, async () => {
-      const { context, page } = await open(width);
-      try {
-        await page.click('[data-testid="loadout-open"]');
-        await page.click('[data-tab="diy"]');
-        await page.click('.diy-slot[data-slot="chess_char_6_diy1_a"] .diy-slot__fill');
-        const picker = '[data-testid="diy-picker"]';
-        await page.waitForSelector(`${picker} [data-char="char_112_siege"]`);
-        await page.click(`${picker} .diy-opt[data-char="char_112_siege"] .diy-opt__pick`);
-        // 窄屏是两步（screens/diy.js sel）：第一下只选中该干员，第二下才让详情滑出
-        if (width < 1000) await page.click(`${picker} .diy-opt[data-char="char_112_siege"] .diy-opt__pick`);
-        await page.waitForSelector(`${picker} .lo-sec--stats[data-variant="elite"]`);
-        const detail = () =>
-          page.$eval(`${picker} .diy-pick__detail`, (e) => ({
-            stats: [...e.querySelectorAll('.dstat__v')].map((n) => n.textContent),
-            skill: [...e.querySelectorAll('.lo-skill__desc')].map((n) => n.textContent),
-            talents: e.querySelectorAll('.lo-minfo__row').length,
-            tags: e.querySelector('.lo-skill__tags')?.textContent,
-          }));
-        const elite = await detail();
-        assert.equal(elite.stats.length, 8);
-        assert.ok(elite.talents >= 2);
-        assert.match(elite.tags, /初始|被动/);
-        await page.click(`${picker} button[data-variant="normal"]`);
-        await page.waitForSelector(`${picker} .lo-sec--stats[data-variant="normal"]`);
-        const normal = await detail();
-        assert.notDeepEqual(normal.stats, elite.stats);
-        assert.notDeepEqual(normal.skill, elite.skill);
-        await page.click(`${picker} button[data-variant="elite"]`);
-        const restored = await detail();
-        assert.deepEqual(restored.stats, elite.stats);
-        // Independent scrolling must reach all skills/modules without displacing the fixed confirm control.
-        await page.$eval(`${picker} .diy-pick__detail`, (e) => {
-          e.scrollTop = e.scrollHeight;
-        });
-        await page.screenshot({ path: new URL(`../e2e/out/diy-detail-${width}-xl.png`, import.meta.url).pathname });
-        const accessible = await page.$eval('[data-testid="diy-confirm"]', (e) => {
-          const r = e.getBoundingClientRect(),
-            at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-          return r.bottom <= innerHeight && (at === e || e.contains(at));
-        });
-        assert.equal(accessible, true);
-        await page.click('[data-testid="diy-confirm"]');
-        await page.waitForSelector(picker, { hidden: true });
-        assert.equal(
-          await page.evaluate(() => JSON.parse(localStorage.getItem('sp.pref.diy')).picks.chess_char_6_diy1_a.charId),
-          'char_112_siege',
-        );
-      } finally {
-        await context.close();
-      }
-    });
 });

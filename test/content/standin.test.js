@@ -47,7 +47,7 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} vs 
 // ---------------------------------------------------------------------------------------------------------------
 // data layer
 
-test('data: every NORMAL chess record resolves to its stand-in def — the chess identity, the stand-in body and backup selection — cached and frozen; PRESET / DIY keep their own def', () => {
+test('data: every NORMAL chess record resolves to its stand-in def — the chess identity, the stand-in body and backup selection — cached and frozen; PRESET keeps its own def', () => {
   let n = 0;
   for (const c of Object.values(CHESS)) {
     const d = ds.getChess(c.chessId, { standIn: true });

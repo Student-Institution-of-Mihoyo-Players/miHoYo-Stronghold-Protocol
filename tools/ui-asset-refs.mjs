@@ -157,7 +157,7 @@ export const NOTES = Object.freeze([
   'mode_training_icon is stored on config modes. DifficultyIcon only requests mode_<funny|normal|hard|abyss>_icon.',
   'skillIcon/empty is the official blank skill, not a missing record. A skill with no icon of its own is listed.',
   'Summon cards print the skill as text and hide skcom_withdraw (detailPanel.js TokenDetail). Only a map-char card asks for a skill icon.',
-  'Shop, detail and diy module icons come only from data/local-assets.json groups.module (moduleTypeIconUrl). Loadout also tries assets.modules.',
+  'Shop and detail module icons come only from data/local-assets.json groups.module (moduleTypeIconUrl). Loadout also tries assets.modules.',
 ]);
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -549,7 +549,7 @@ function checkProfession(ctx, profession) {
     localPath: `public/assets/prof/large_${k}.png`,
     assumed: false,
     groups: ['prof.large'],
-    note: 'loadout / diy square glyph (profGlyphUrl)',
+    note: 'loadout square glyph (profGlyphUrl)',
   });
 }
 
@@ -621,8 +621,8 @@ function checkModule(ctx, type) {
     assumed: false,
     groups: ['local-module', 'modules'],
     note: manifestOk
-      ? `shop, detail and diy ask only for groups.module; loadout falls back to ${manifest.key}, which is on disk. Official file ${folder}${alt}`
-      : `shop, detail, diy and loadout. Official file ${folder}${alt} (plan.mjs uniequiptype)`,
+      ? `shop and detail ask only for groups.module; loadout falls back to ${manifest.key}, which is on disk. Official file ${folder}${alt}`
+      : `shop, detail and loadout. Official file ${folder}${alt} (plan.mjs uniequiptype)`,
   });
 }
 

@@ -1,7 +1,7 @@
-// server/sim/content/kits/ops/op-bgsnow.js — 鸿雪 (char_4055_bgsnow) 自选 operator kit: 6★ 重射手 (狙击), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill, both talents, the trait, both modules (ARC-Y 打字机色带, ARC-X 仪式感) at
-// every form, and the kit of her summon “打字机” (token_10026_bgsnow_subbow). Kit contract and the 自选 rules: ../README.md
-// ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-bgsnow.js — 鸿雪 (char_4055_bgsnow) operator kit: 6★ 重射手 (狙击), an owned-6★ pick of
+// the frozen operator kit forms; every skill, both talents, the trait, both modules (ARC-Y 打字机色带, ARC-X 仪式感) at
+// every form, and the kit of her summon “打字机” (token_10026_bgsnow_subbow). Kit contract and the kit rules: ../README.md
+// ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4055_bgsnow): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's

@@ -629,9 +629,7 @@ function grantSpeaker(gd, source) {
  * @param {object|null} [ev] the event being dispatched (onPrice: ctx.modifyPrice / ctx.setPrice edit ev.price)
  */
 export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
-  // the player's view of the data: its slotted 自选 slots are its operators (0.2.0, player/diy.js) — chessRecord,
-  // pieceBonds, a strategy's / 特质's bond and tier reads see the operator; the match's GameData for everyone else
-  const gd = ps.gd || m.gd;
+  const gd = m.gd;
   const rng = preview?.rng ?? m.rngMeta;
   // The roll helpers only read pools/data; shadow their RNG receiver without replacing the live match stream.
   const rolls = preview ? Object.assign(Object.create(m), { rngMeta: rng }) : m;
@@ -839,10 +837,8 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       if (opts.golden) id = gd.goldenIdOf(chessId) || chessId;
       if (!gd.chess(id)) return null;
       const base = gd.baseIdOf(id);
-      // "some effects fail when the cap is hit" (research 06 §7): by default a chess of the pool needs a free copy (a
-      // 自选 piece: one of the player's own stock — player/diy.js poolOf)
-      const pool = typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool;
-      if (opts.requirePool !== false && pool.has(base) && pool.left(base) < 1) return null;
+      // "some effects fail when the cap is hit" (research 06 §7): by default a chess of the pool needs a free copy
+      if (opts.requirePool !== false && m.pool.has(base) && m.pool.left(base) < 1) return null;
       const p = ps.acquireChess(id, {
         source: opts.source || source.key || 'effect',
         toTemp: !!opts.toTemp,
@@ -874,11 +870,7 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       });
       return p ? view(p) : null;
     },
-    /**
-     * Random chess id from the shared pool (copy-weighted) — and the player's own 自选 stock (player/diy.js
-     * diyStockEntries, 0.2.0: 「自选干员放入后模拟中的补给池随机范围也将被相应扩大」). opts: { maxTier, tier, bond, filter(id) };
-     * bonds are read through the player's data view (a slotted slot: its operator's).
-     */
+    /** Random chess id from the shared pool (copy-weighted). opts: { maxTier, tier, bond, filter(id) }. */
     rollChess: (opts = {}) => {
       const f = (id) => {
         if (opts.bond) {
@@ -887,7 +879,7 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
         }
         return typeof opts.filter === 'function' ? !!opts.filter(id) : true;
       };
-      let extra = typeof ps.diyStockEntries === 'function' ? ps.diyStockEntries() : null;
+      let tierExempt = null;
       if (Array.isArray(opts.tierExemptChess) && opts.tierExemptChess.length) {
         const exempt = [];
         // Only explicitly marked, non-shop normal forms may bypass a shop-level gate. Callers name the eligible copy.
@@ -898,20 +890,19 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
             rec?.recruitTierExempt !== true ||
             !rec.isHidden ||
             rec.isGolden ||
-            rec.isDiy ||
             m.pool.has(id) ||
             m.chessExcluded(rec)
           )
             continue;
           exempt.push([id, { tier: gd.tierOf(id), left: gd.poolCopies(id), tierExempt: true }]);
         }
-        if (exempt.length) extra = [...(extra || []), ...exempt];
+        if (exempt.length) tierExempt = exempt;
       }
       return m.pool.roll(rng, {
         maxTier: Number.isInteger(opts.maxTier) ? opts.maxTier : 6,
         tier: Number.isInteger(opts.tier) ? opts.tier : null,
         filter: f,
-        extra,
+        tierExempt,
         ignoreCounts: opts.ignoreCounts === true,
       });
     },
@@ -923,8 +914,6 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
     rollPool: (poolId, opts = {}) =>
       rolls.rollPool(poolId, {
         shopLevel: ps.shop.level,
-        // a shared-pool draw also takes the player's 自选 stock, its bonds read through the player's view (rollChess)
-        extra: typeof ps.diyStockEntries === 'function' ? ps.diyStockEntries() : null,
         chessOf: (id) => gd.chess(id),
         ...opts,
       }),

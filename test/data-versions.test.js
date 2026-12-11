@@ -79,7 +79,7 @@ const REBUILD_ALL =
 /**
  * The expected counts of each non-default build, written out (DESIGN §35.22.3), independent of the
  * profile's `expect` / `config` that the build and validateAll read: a typo in a profile fails here. V2_1: 36 strategies,
- * 120 chess (119 visible with the 4 DIY slots), no 终极 mode (it opened with V2_2): activity_table @1457587e. The 功勋
+ * 232 chess (115 visible), no 终极 mode (it opened with V2_2): activity_table @1457587e. The 功勋
  * levels: 35 at a launch (levels 36–60 open with the second sub-version, adapter launchMilestones), 60 in V1_2. 规程·序列Ⅰ:
  * 61 strategies, 310 chess (141 visible), 116 items, 465 effects, no 功勋 levels (its milestoneList is empty; 卫戍认证 go
  * to the 功勋兑换处 instead): Kengxxiao @6f63c14e, CN data 79.2.0.
@@ -88,8 +88,8 @@ const PINNED = Object.freeze({
   'act2autochess@V2_1': {
     bonds: 23,
     bands: 36,
-    visibleNonDiy: 115,
-    chess: 240,
+    visibleChess: 115,
+    chess: 232,
     items: 115,
     effects: 361,
     hiddenCore: [350, 1200],
@@ -98,8 +98,8 @@ const PINNED = Object.freeze({
   act1autochess: {
     bonds: 18,
     bands: 30,
-    visibleNonDiy: 95,
-    chess: 200,
+    visibleChess: 95,
+    chess: 192,
     items: 89,
     effects: 281,
     hiddenCore: [300, 1000],
@@ -108,8 +108,8 @@ const PINNED = Object.freeze({
   'act1autochess@V1_1': {
     bonds: 18,
     bands: 20,
-    visibleNonDiy: 95,
-    chess: 200,
+    visibleChess: 95,
+    chess: 192,
     items: 89,
     effects: 281,
     hiddenCore: [300, 1000],
@@ -118,8 +118,8 @@ const PINNED = Object.freeze({
   'act3autochess@V3_1': {
     bonds: 26,
     bands: 61,
-    visibleNonDiy: 141,
-    chess: 310,
+    visibleChess: 141,
+    chess: 286,
     items: 116,
     effects: 465,
     hiddenCore: [350, 1200],
@@ -193,7 +193,7 @@ test("profiles: the default is today's build; pins pick a commit per file group"
   assert.equal(def.tables, 'default');
   assert.deepEqual(def.config.hiddenCore, { single: 350, multi: 1200 });
   assert.equal(def.config.rules, undefined, 'no rules: the default build emits no config.version');
-  assert.deepEqual(def.expect, { bonds: 23, bands: 40, visibleNonDiy: 112, triggerDeviations: 'default' });
+  assert.deepEqual(def.expect, { bonds: 23, bands: 40, visibleChess: 112, triggerDeviations: 'default' });
   assert.equal(pinnedShaOf(def, 'excel/activity_table.json'), '17759cc8cdf37388414145d16262a3a06f3ab25e');
 
   const { profile: v12 } = await loadProfile('act1autochess');
@@ -370,14 +370,14 @@ for (const v of OTHERS) {
       );
     assert.equal(Object.keys(f.bonds).length, profile.expect.bonds);
     assert.equal(Object.keys(f.bands).length, profile.expect.bands);
-    assert.equal(Object.values(f.chess).filter((c) => !c.isGolden && c.visible).length, profile.expect.visibleNonDiy);
+    assert.equal(Object.values(f.chess).filter((c) => !c.isGolden && c.visible).length, profile.expect.visibleChess);
     const pin = PINNED[v.id];
     assert.ok(pin, `${v.id}: pin its counts in PINNED`);
     assert.deepEqual(
       {
         bonds: Object.keys(f.bonds).length,
         bands: Object.keys(f.bands).length,
-        visibleNonDiy: Object.values(f.chess).filter((c) => !c.isGolden && c.visible).length,
+        visibleChess: Object.values(f.chess).filter((c) => !c.isGolden && c.visible).length,
         chess: Object.keys(f.chess).length,
         items: Object.keys(f.items).length,
         effects: Object.keys(f.effects).length,
@@ -463,12 +463,9 @@ for (const v of OTHERS) {
 // with the 04-14 level and text fixes (86da4cfa) and the modules added after 03-14, so the list is not only V2_2's. A
 // rebuild that changes one of the compared fields fails here, and the hand-written list is reviewed with the new set.
 // Compared: every field of bands, effects, enemies and tokens; the waves' routes; the chess records' whole modules (ids,
-// attr, traitOverride, talentChanges with their blackboards and texts) and their skill / talent texts; the 自选 operators'
-// powers and bonds, the 自选 forms' module ids and the 自选 operators / ownedPool / excluded sets against today's
-// (backups.json). Not compared: the chess fields the shop changes rewrite
-// (visible, isHidden, bonds, garrisons, identifier, shopSortId: the DIY slots chess_char_5_diy1 / diy2 are 22 / 23 in V2_1,
-// 24 / 25 today), the waves' usedBy (终极 dropped), the 自选 forms' texts, and the other backups.json fields derived from
-// the roster (units[].standsIn, the order of the diy pools, locked, tokens).
+// attr, traitOverride, talentChanges with their blackboards and texts) and their skill / talent texts. Not compared: the
+// chess fields the shop changes rewrite (visible, isHidden, bonds, garrisons, identifier, shopSortId), the waves' usedBy
+// (终极 dropped), and backups.json's stand-in routes (`units[].standsIn`).
 test("data/versions/act2autochess-v2_1: the same-id records that differ from today's are the listed ones", () => {
   const read = (dir, name) => readJson(join(ROOT, 'data', dir), name);
   const changed = (name, pick = (x) => x) => {
@@ -591,80 +588,21 @@ test("data/versions/act2autochess-v2_1: the same-id records that differ from tod
     'token_10057_svash2_eagle2',
     'token_10057_svash2_eagle3',
   ]);
-  // backups.json: the 自选 operators' powers and bonds from the 03-14 character_table (鸿雪 and 真言 emptyShip, not
-  // sargonShip; seven with one power fewer), and the 自选 forms without a module added after 03-14
-  const today = read('', 'backups');
-  const v21b = read('versions/act2autochess-v2_1', 'backups');
-  const changedIn = (sub, pick) =>
-    Object.keys(sub(v21b))
-      .filter(
-        (id) =>
-          Object.hasOwn(sub(today), id) && JSON.stringify(pick(sub(today)[id])) !== JSON.stringify(pick(sub(v21b)[id])),
-      )
+  // backups.json: only the 补位 stand-ins, whose forms are the same in both builds (V2_1 names different stand-ins)
+  const todayB = read('', 'backups');
+  const v21B = read('versions/act2autochess-v2_1', 'backups');
+  assert.deepEqual([Object.keys(todayB), Object.keys(v21B)], [['units'], ['units']]);
+  const changedIn = (pick) =>
+    Object.keys(v21B.units)
+      .filter((id) => JSON.stringify(pick(todayB.units[id])) !== JSON.stringify(pick(v21B.units[id])))
       .sort();
-  const diyOps = (b) => b.diy.operators;
   assert.deepEqual(
-    changedIn(diyOps, (o) => o.bonds),
-    ['char_4055_bgsnow', 'char_4204_mantra'],
+    changedIn((u) => Object.values(u.forms || {}).map((f) => (f.modules || []).map((m) => m.uniEquipId))),
+    [],
   );
   assert.deepEqual(
-    changedIn(diyOps, (o) => o.powers),
-    [
-      'char_003_kalts',
-      'char_1044_hsgma2',
-      'char_1050_chen3',
-      'char_1502_crosly',
-      'char_4055_bgsnow',
-      'char_4132_ascln',
-      'char_4133_logos',
-      'char_4195_radian',
-      'char_4204_mantra',
-    ],
-  );
-  assert.deepEqual(
-    changedIn(
-      (b) => b.units,
-      (u) => Object.values(u.forms || {}).map((f) => (f.modules || []).map((m) => m.uniEquipId)),
-    ),
-    ['char_2012_typhon', 'char_2025_shu', 'char_300_phenxi', 'char_4138_narant'],
-  );
-  // the 自选 pools: the 12 operators released after 03-14 are absent (怒潮凛冬 among them; 冻河, 国度 and 塔露拉 from CN 2.7.91);
-  // 银灰, 空弦, 卡涅利安 and 伺夜 are V2_1-only 自选 picks (pending: the kitted gate drops them); 焰狐龙梓兰 and 结城理 are not
-  // excluded yet
-  const minus = (a, b) => a.filter((c) => !b.includes(c)).sort();
-  const later = [
-    'char_1015_aglna2',
-    'char_1051_headb2',
-    'char_1052_kalts2',
-    'char_4226_veen',
-    'char_4228_closur',
-    'char_4229_aphris',
-    'char_4230_mcnist',
-    'char_4231_clemnt',
-    'char_4235_thumpy',
-    'char_4244_tocka',
-    'char_4246_dminon',
-    'char_4247_oxi',
-  ];
-  const own = ['char_172_svrash', 'char_332_archet', 'char_426_billro', 'char_427_vigil'];
-  assert.deepEqual(
-    [
-      minus(Object.keys(today.diy.operators), Object.keys(v21b.diy.operators)),
-      minus(Object.keys(v21b.diy.operators), Object.keys(today.diy.operators)),
-    ],
-    [later, own],
-  );
-  assert.deepEqual(
-    [
-      minus(today.diy.ownedPool, v21b.diy.ownedPool),
-      minus(v21b.diy.ownedPool, today.diy.ownedPool),
-      v21b.diy.ownedPool.length,
-    ],
-    [later, own, 67],
-  );
-  assert.deepEqual(
-    [minus(today.diy.excluded, v21b.diy.excluded), minus(v21b.diy.excluded, today.diy.excluded)],
-    [['char_1048_orchd2', 'char_4217_makoto'], []],
+    changedIn((u) => u.standsIn),
+    ['char_604_ccast', 'char_609_acguad', 'char_611_acnipe'],
   );
   const v21 = read('versions/act2autochess-v2_1', 'enemies');
   assert.deepEqual([v21.enemy_2085_skzjxd.rank, v21.enemy_10040_cnvbln.notCountInTotal], ['NORMAL', true]);
@@ -1022,7 +960,13 @@ test('adapter selfBackupPreset: a NORMAL row backing itself up becomes a PRESET 
         backupCharSkillIndex: 1,
         backupCharUniEquipId: 'u',
       },
-      chess_char_1_03_a: { chessType: 'DIY', charId: null, backupCharId: null },
+      chess_char_1_03_a: {
+        chessType: 'NORMAL',
+        charId: 'char_z',
+        backupCharId: 'char_z2',
+        defaultSkillIndex: 0,
+        backupCharUniEquipId: null,
+      },
     },
   };
   const others = JSON.stringify([

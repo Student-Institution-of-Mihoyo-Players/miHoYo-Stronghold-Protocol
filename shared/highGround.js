@@ -3,7 +3,7 @@
 // The owner's decision of 2026-10-05, reversing the one of 2026-10-04 (elite 歌蕾蒂娅 with HOK-Y only): follow PRTS. A
 // MELEE chess whose trait reads 「可以放置于远程位」 may stand on a 高台 as well as on the ground. The line is the 钩索师 /
 // 推击手 branch trait (PRTS 歌蕾蒂娅 · 特性, raised with the PRTS source in PR #69 by @sunstricken; PRTS 新人入门: both
-// branches "可部署在高台和地面"): 歌蕾蒂娅, 崖心 and 见行者, normal and elite, and the 自选 推击手 温蒂. It is the branch's
+// branches "可部署在高台和地面"): 歌蕾蒂娅, 崖心 and 见行者, normal and elite, and the 推击手 温蒂. It is the branch's
 // own text, not a module effect — every module of the three keeps it — so the loadout does not matter: any module, or
 // none. The text read is the record's trait without a module (`traitBase`, which an elite with modules carries; else
 // `trait`). build-data stores that Chinese reading as `placeOnRanged` (GitHub #676): the client looks up the localized

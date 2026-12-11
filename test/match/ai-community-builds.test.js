@@ -120,11 +120,9 @@ test('draft and prep shortlist both sourced builds with accessible staged IDs an
   }
 });
 
-test('core bans, insufficient distinct main members and shop caps reject a named recipe, including DIY bans', () => {
+test('core bans, insufficient distinct main members and shop caps reject a named recipe', () => {
   const d = digest();
   d.availability = { bannedChess: ['chess_char_4_13_a'] };
-  assert.equal(named('kjerag-freeze', d), undefined);
-  d.availability = { diyBanned: ['chess_char_3_14_a', 'chess_char_4_22_a'] };
   assert.equal(named('kjerag-freeze', d), undefined);
   d.availability = { disabledBonds: ['kjeragShip'] };
   assert.equal(named('kjerag-freeze', d), undefined);

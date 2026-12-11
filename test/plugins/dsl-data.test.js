@@ -35,7 +35,7 @@ function operator(id, dsl) {
     subProfessionId: 'corecaster',
     position: 'RANGED',
     rarity: 3,
-    as: 'both',
+    as: 'chess',
     chess: { tier: 1, bonds: ['deputShip'] },
     forms: {
       normal: {
@@ -334,7 +334,7 @@ test('a data-plugin DSL operator fights the same battle on the server and in the
   assert.equal(rec.pluginId, 'data-demo');
   assert.equal(rec.dsl.pluginId, undefined, 'the author spec is not rewritten');
   assert.equal(rec.dsl.skill.mods.atkPct, 0.5);
-  assert.equal(set.data.backups.units.char_x_data_demo_caster.pluginId, 'data-demo');
+  assert.equal(set.data.backups.units.char_x_data_demo_caster, undefined);
   const chessBytes = contentSetFiles(set).get('data/chess.json').body.toString('utf8');
   assert.match(chessBytes, /"pluginId":"data-demo"/);
   assert.match(chessBytes, /"atkPct":0\.5/);
@@ -782,7 +782,7 @@ test('potDown cannot attach dsl or pluginId, and a form DSL write needs the owne
   f.put('alpha', { permissions: ['data.add'], operators: ['op.json'] }, { 'op.json': body });
   const alone = buildContentSet({ registry: f.registry, ids: ['alpha'] });
   assert.deepEqual(alone.problems, [], JSON.stringify(alone.problems));
-  const forms = alone.data.backups.units.char_x_alpha_caster.forms;
+  const forms = alone.data.backups.units.char_608_acpion.forms;
   const status = Object.keys(forms)[0];
   assert.equal(forms[status].dsl, undefined);
   f.put(
@@ -795,7 +795,7 @@ test('potDown cannot attach dsl or pluginId, and a form DSL write needs the owne
           {
             op: 'merge',
             file: 'backups',
-            path: ['units', 'char_x_alpha_caster', 'forms', status],
+            path: ['units', 'char_608_acpion', 'forms', status],
             value: { dsl: { dsl: 1, skill: { kind: 'passive', mods: { atkFlat: 50 } } }, pluginId: 'alpha' },
           },
         ],
@@ -895,8 +895,8 @@ test('DSL literals above the official cap are refused; an in-range product is cl
   const cases = [
     [{ dsl: 1, skill: { kind: 'passive', mods: { atkPct: 1e9 } } }, /黑板 atk/, /300/],
     [{ dsl: 1, skill: { kind: 'passive', ammo: 1e9 } }, /黑板 ammo/, /64/],
-    [{ dsl: 1, skill: { kind: 'passive', spCost: 1e9 } }, /字段 skill\.spCost/, /1200/],
-    [{ dsl: 1, skill: { kind: 'passive', initSp: 1e9 } }, /字段 skill\.initSp/, /1100/],
+    [{ dsl: 1, skill: { kind: 'passive', spCost: 1e9 } }, /字段 skill\.spCost/, /1100/],
+    [{ dsl: 1, skill: { kind: 'passive', initSp: 1e9 } }, /字段 skill\.initSp/, /950/],
     [{ dsl: 1, skill: { kind: 'passive', attack: { atkScale: 1e9 } } }, /黑板 atk_scale/, /80/],
   ];
   for (const [dsl, key, cap] of cases) {
@@ -939,7 +939,7 @@ test('DSL literals above the official cap are refused; an in-range product is cl
   }
 });
 
-test('a one-skill DSL kit binds the default skill for shop, DIY and a stand-in', (t) => {
+test('a one-skill DSL kit binds the default skill for shop and a stand-in', (t) => {
   const f = fixture(t);
   f.put(
     'data-demo',
@@ -953,22 +953,12 @@ test('a one-skill DSL kit binds the default skill for shop, DIY and a stand-in',
     units: [
       { chessId: 'chess_x_data_demo_caster_a', row: 10, col: 4 },
       { chessId: 'chess_x_data_demo_caster_b', row: 10, col: 5 },
-      { diy: { slot: 5, charId: 'char_x_data_demo_caster', skillIndex: 0 }, row: 10, col: 6 },
-      { diy: { slot: 5, charId: 'char_x_data_demo_caster', skillIndex: 0 }, elite: true, row: 10, col: 7 },
     ],
   });
   h.step();
   close(h.unit('chess_x_data_demo_caster_a').s.atk, 300);
   close(h.unit('chess_x_data_demo_caster_b').s.atk, 450);
   assert.equal(h.unit('chess_x_data_demo_caster_a').kit.skillSource, undefined);
-  const diy = h.battle.allyUnits.filter((u) => u.def?.diyFor && u.def?.charId === 'char_x_data_demo_caster');
-  assert.equal(diy.length, 2);
-  const diyNormal = diy.find((u) => !String(u.defId).endsWith('_b'));
-  const diyElite = diy.find((u) => String(u.defId).endsWith('_b'));
-  assert.equal(diyNormal.kit.skillSource, 'skills');
-  assert.equal(diyElite.kit.skillSource, 'skills');
-  close(diyNormal.s.atk, 300);
-  close(diyElite.s.atk, 450);
 
   const raw = { dsl: passive, pluginId: 'data-demo', skills: [{ skillId: 'skx_data_demo_caster_1' }] };
   const def = {

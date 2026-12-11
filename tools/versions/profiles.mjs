@@ -1,7 +1,7 @@
 // tools/versions/profiles.mjs — load the build profile of an official version (shared/versions.js; docs/DATA.md "Official
 // versions (M0)"). A profile is tools/versions/<slug>.mjs:
 //   { id, season, section?, source?, pins, adapters, research, tables, pools?, config: { hiddenCore: { single, multi },
-//     bans?, rules? }, expect: { bonds, bands, visibleNonDiy, triggerDeviations } }
+//     bans?, rules? }, expect: { bonds, bands, visibleChess, triggerDeviations } }
 //   section   the path of the season's tables under activity_table `activity` (omitted = AUTOCHESS_SEASON.<season>, every
 //             盟约 build; 规程 keeps one entry per sub-version: ['AUTOCHESS', 'act3autochess', 'V3_1'])
 //   source    where the pinned files come from (tools/versions/sources.mjs; omitted = 'kengxxiao')

@@ -1,7 +1,7 @@
 // Community follow-up: deployment clocks, air-only casts, champagne healing and airborne splash.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 const TRAP = 'token_10031_swire2_gdtrap';
 const SW = 'chess_char_3_04_a';
@@ -11,10 +11,13 @@ const done = (h) => {
   checkInvariants(h.b);
   assert.deepEqual(h.b.errors, []);
 };
-const diy = (charId, skillIndex, tier = 5) => ({ slot: `chess_char_${tier}_diy1_a`, charId, skillIndex });
+const op = (charId, skillIndex, tier = 5, elite = false) => operatorFixture(charId, { tier, elite, skillIndex });
 
 test('deployment duration starts at battle start, never advances from repeated start/read calls', () => {
-  const h = makeBattle({ autoFinish: false, units: [{ uid: 1, diy: diy('char_1015_aglna2', 0), row: 10, col: 4 }] });
+  const h = makeBattle({
+    autoFinish: false,
+    units: [{ uid: 1, operator: op('char_1015_aglna2', 0), row: 10, col: 4 }],
+  });
   const u = h.unit(1);
   assert.equal(h.b.started, false);
   assert.equal(u.deployed, false);
@@ -43,7 +46,7 @@ for (const tier of [5, 6])
         hooks: ['damaged'],
         captureNoisy: true,
         defs: { enemies: { fly: enemyRec({ key: 'fly', hp: 1e9, atk: 0, speed: 0, motion: 'FLY' }) } },
-        units: [{ uid: 1, diy: diy('char_1050_chen3', 2, tier), elite, row: 10, col: 4 }],
+        units: [{ uid: 1, operator: op('char_1050_chen3', 2, tier, elite), row: 10, col: 4 }],
       });
       h.step();
       const u = h.unit(1);
@@ -70,7 +73,7 @@ test('赤刃陈 S3 still rejects an out-of-range, hidden or sleeping flyer, and 
   const h = makeBattle({
     autoFinish: false,
     defs: { enemies: { fly: enemyRec({ key: 'fly', hp: 1e9, atk: 0, speed: 0, motion: 'FLY' }) } },
-    units: [{ uid: 1, diy: diy('char_1050_chen3', 2), row: 10, col: 4 }],
+    units: [{ uid: 1, operator: op('char_1050_chen3', 2), row: 10, col: 4 }],
   });
   h.step();
   const u = h.unit(1);
@@ -156,7 +159,7 @@ for (const skillIndex of [0, 1, 2]) {
       captureNoisy: true,
       defs: { chess: { wall }, enemies: { dummy } },
       units: [
-        { uid: 1, diy: diy('char_1015_aglna2', skillIndex), row: 9, col: 5 },
+        { uid: 1, operator: op('char_1015_aglna2', skillIndex), row: 9, col: 5 },
         { uid: 2, chessId: 'wall', row: 10, col: 5 },
       ],
     });
@@ -194,7 +197,7 @@ test('予愿起飞 still takes the brute leader splash explicitly marked 无视�
     captureNoisy: true,
     defs: { chess: { wall } },
     units: [
-      { uid: 1, diy: diy('char_1015_aglna2', 0), row: 9, col: 5 },
+      { uid: 1, operator: op('char_1015_aglna2', 0), row: 9, col: 5 },
       { uid: 2, chessId: 'wall', row: 9, col: 4 },
     ],
     enemies: [

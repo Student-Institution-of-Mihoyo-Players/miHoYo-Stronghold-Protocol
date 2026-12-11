@@ -1,26 +1,20 @@
-// test/content/op_monstr.test.js — the 自选 operator kit of Mon3tr (char_4179_monstr, 6★ 链愈师; kit
-// server/sim/content/kits/ops/op-monstr.js) and her summon 重构体 (token_10050_monstr_prosts), fielded the production way (a
-// DIY slot + its `diy` pick; the 重构体 as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no
+// test/content/op_monstr.test.js — the operator kit of Mon3tr (char_4179_monstr, 6★ 链愈师; kit
+// server/sim/content/kits/ops/op-monstr.js) and her summon 重构体 (token_10050_monstr_prosts), fielded through operatorFixture (the 重构体 as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no
 // module) and elite (E2 Lv60, rank 7) with no module or XAH-X 记忆存档 at stage 1 (tier 5) / 3 (tier 6). Every number is read
-// back from data/backups.json (the form of that slot status, the token's variant); the fidelity checklist of kits/README.md
+// back from the operator-kit fixture (the form of that slot status, the token's variant); the fidelity checklist of kits/README.md
 // item by item.
 // Run: node --test test/content/op_monstr.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const MONSTR = 'char_4179_monstr';
 const PROSTS = 'token_10050_monstr_prosts';
 const FORMS = BACKUPS.units[MONSTR].forms;
 const TOKEN = BACKUPS.tokens[PROSTS];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const XAHX = 'uniequip_002_monstr';
 const S1 = 'skchr_monstr_1',
   S2 = 'skchr_monstr_2',
@@ -43,7 +37,7 @@ const ENEMIES = {
   enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
   enemy_biter: dummy('enemy_biter', { atk: 300, range: 1.2, bat: 1 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, XAHX].map((m) => [t, true, m]))];
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 const YAK = 'chess_char_1_02_a',
@@ -57,7 +51,12 @@ const YAK = 'chess_char_1_02_a',
  */
 function field({ tier = 5, elite = false, mod = null, skill = 0, prosts = null, others = [], seed = 5, dp = 99 } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: MONSTR, skillIndex: skill, uniEquipId: mod }, elite, row: 10, col: 4 },
+    {
+      uid: 1,
+      operator: operatorFixture(MONSTR, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+      row: 10,
+      col: 4,
+    },
   ];
   if (prosts) units.push({ uid: 2, kind: 'token', tokenId: PROSTS, ownerUid: 1, row: prosts.row, col: prosts.col });
   const log = [];
@@ -93,7 +92,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("Mon3tr in every 自选 form: her operator kit (all three skills authored), stats + module attributes, y-2, one main heal per attack (her own chain), blocks 1, ground-targetable, 罗德岛, no 特质; her 重构体: the form's token stats, 禁疗, block 0, taunt −1", () => {
+test("Mon3tr in every operator form: her operator kit (all three skills authored), stats + module attributes, y-2, one main heal per attack (her own chain), blocks 1, ground-targetable, 罗德岛, no 特质; her 重构体: the form's token stats, 禁疗, block 0, taunt −1", () => {
   assert.equal(OPERATOR_KITS[MONSTR], KITS[MONSTR]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -102,8 +101,8 @@ test("Mon3tr in every 自选 form: her operator kit (all three skills authored),
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [MONSTR, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [MONSTR, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -120,7 +119,7 @@ test("Mon3tr in every 自选 form: her operator kit (all three skills authored),
       assert.deepEqual(u.liveRangeGrid, form.rangeGrid, `${label(f)}: y-2`);
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds, u.def.tokens, u.def.raw.nationId],
-        [BACKUPS.diy.operators[MONSTR].bonds, [], [PROSTS], 'rhodes'],
+        [BACKUPS.units[MONSTR].bonds, [], [PROSTS], 'rhodes'],
         `${label(f)}: bonds / 特质 / summon`,
       );
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: enemies target her`);
@@ -167,19 +166,6 @@ test("Mon3tr in every 自选 form: her operator kit (all three skills authored),
       t0Of(6, false, null).atk,
     ],
     [0.2, 0.3, 1, 0.2],
-  );
-});
-
-test('a 自选 pick: Mon3tr is offered at tiers 5 and 6 (she has a kit) and a roster with her and XAH-X passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(MONSTR));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(MONSTR), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks(
-      { [SLOT[6]]: { charId: MONSTR, skillIndex: 2, uniEquipId: XAHX } },
-      { data, kitted: KITTED_CHARS },
-    ),
-    { ok: true, picks: { [SLOT[6]]: { charId: MONSTR, skillIndex: 2, uniEquipId: XAHX } } },
   );
 });
 

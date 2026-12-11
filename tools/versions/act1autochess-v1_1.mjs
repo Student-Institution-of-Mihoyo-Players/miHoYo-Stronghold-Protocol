@@ -47,5 +47,5 @@ export default Object.freeze({
     }),
     rules: Object.freeze({ deployOrder: 'rowBottomUp', soloTimed: true, benchEquip: false, bossMirrorShare: false }),
   }),
-  expect: Object.freeze({ bonds: 18, bands: 20, visibleNonDiy: 95, triggerDeviations: 'none' }),
+  expect: Object.freeze({ bonds: 18, bands: 20, visibleChess: 95, triggerDeviations: 'none' }),
 });

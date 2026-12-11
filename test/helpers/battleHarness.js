@@ -18,11 +18,10 @@
 //                 normal form, `_b` the elite, skill / module are the chess's backup selection. `standIn: { skillIndex?,
 //                 moduleId? }` fields it with another of the stand-in's skills / modules (a kit test of a skill no chess
 //                 names): the composed record (standInRec) replaces that chess id's record for the whole battle.
-//                 `{ diy: { slot, charId, skillIndex?, uniEquipId? }, elite?, row, col }` fields a 自选 piece — the
-//                 production path (simdata getChess(slotId, { diy }), shared/diy.js): `slot` = a DIY slot's base id
-//                 (`chess_char_5_diy1_a`) or its tier (5 / 6 ⇒ that tier's first slot), `elite` = its `_b` form (E2
-//                 Lv60, module stage 1 at tier 5 / 3 at tier 6); the operator's kit is KITS[charId]; a prototype may
-//                 omit skillIndex / uniEquipId (its locked ones)
+//                 `operator: operatorFixture(charId, { tier, elite, skillIndex, moduleId })` fields an operator-kit
+//                 unit (test/fixtures/operator-kits-data.json): a normal chess record composed with shared/standIn.js
+//                 composeUnitRecord, at E2 Lv1 skill rank 4 (normal) or E2 Lv60 rank 7 module stage 1 (tier 5) / 3
+//                 (tier 6), with the operator's kit looked up by charId. `u.operator.defs` is merged into `defs`.
 //   players       full PlayerBattleInput[] (overrides `units`)
 //   enemies       [{ key, time=0, route=0 | RouteSpec, pos?, count?, interval?, mods?, tag?, bounty?, sourcePlayerId? }]
 //   waveTemplate  wave id (data/waves.json) or template object → routes + spawns + timeLimit
@@ -44,10 +43,12 @@
 //   unit(idOrChessIdOrUid), allies(), enemies(), enemy(key), spawn(key, opts), events, eventsOf(kind),
 //   hooks, hooksOf(name), invariants(), result(), snapshot() }
 
+import { readFileSync } from 'node:fs';
 import { Battle } from '../../server/sim/Battle.js';
 import { DataSource, getDefaultSource, spawnsFromTemplate } from '../../server/sim/simdata.js';
 import { TICK } from '../../server/sim/constants.js';
-import { standInRecord, composeUnitRecord, unitForm } from '../../shared/standIn.js';
+import { standInRecord, composeUnitRecord, unitForm, statusKey } from '../../shared/standIn.js';
+import { atPotential } from '../../shared/potential.js';
 
 export const ALL_HOOKS = Object.freeze([
   'battleStart',
@@ -248,7 +249,7 @@ export function enemyRec(o = {}) {
 /**
  * The 补位 record of a NORMAL chess (data/chess.json `_a` normal / `_b` elite) fielded as its stand-in — shared/standIn.js
  * standInRecord: the chess's backup skill and module — or, with `skillIndex` / `moduleId` (null / 'none' = no module),
- * another selection of the same stand-in at the chess's status. Throws when the chess has no stand-in (PRESET, DIY) or
+ * another selection of the same stand-in at the chess's status. Throws when the chess has no stand-in (PRESET) or
  * the stand-in lacks that skill / module.
  * @param {string} chessId
  * @param {{ skillIndex?: number, moduleId?: string|null }} [sel]
@@ -259,7 +260,7 @@ export function standInRec(chessId, sel = {}, data = getDefaultSource()) {
   const backups = typeof data.rawBackups === 'function' ? data.rawBackups() : null;
   const b = chess?.backup;
   if (!b || !backups || chess.chessType !== 'NORMAL')
-    throw new Error(`${chessId}: no 补位 stand-in (PRESET / DIY chess, or no backups.json)`);
+    throw new Error(`${chessId}: no 补位 stand-in (PRESET chess, or no backups.json)`);
   const custom = sel && (sel.skillIndex != null || sel.moduleId !== undefined);
   const rec = !custom
     ? standInRecord(chess, backups)
@@ -291,18 +292,102 @@ function buildData(defs) {
   );
 }
 
+let operatorKitCache = null;
+
+/** test/fixtures/operator-kits-data.json: the operator kits' unit forms and summons, frozen out of data/backups.json. */
+export function operatorKitData() {
+  operatorKitCache ??= JSON.parse(
+    readFileSync(new URL('../fixtures/operator-kits-data.json', import.meta.url), 'utf8'),
+  );
+  return operatorKitCache;
+}
+
 /**
- * A harness `units[]` entry with `diy` → its PlayerBattleInput fields: `chessId` = the slot's normal or elite id, `diy` =
- * the pick ({ charId, skillIndex, uniEquipId } as given). Other entries unchanged.
+ * An operator-kit unit for `makeBattle`'s `units[]` (`operatorFixture(...)`): a normal chess record of the operator at
+ * the requested training status, composed with shared/standIn.js composeUnitRecord, plus the summons of that form. The
+ * record's `baseId` is the charId, so the kit is looked up by charId (content/index.js officialKitKey).
+ * @param {string} charId
+ * @param {{ tier?: 5|6, elite?: boolean, skillIndex?: number, moduleId?: string|null, uniEquipId?: string|null,
+ *   potential?: number }} [opts]
  */
-function diyEntry(u, data = getDefaultSource()) {
-  if (!u || !u.diy || typeof u.diy !== 'object') return u;
-  const slots = data.rawBackups?.()?.diy?.slots ?? {};
-  const { slot, ...pick } = u.diy;
-  const base = typeof slot === 'number' ? Object.keys(slots).find((id) => slots[id].tier === slot) : slot;
-  if (!base || !slots[base]) throw new Error(`diy: unknown slot ${slot}`);
-  const { elite, ...rest } = u;
-  return { ...rest, chessId: elite ? slots[base].goldenId : base, diy: pick };
+export function operatorFixture(
+  charId,
+  { tier = 5, elite = false, skillIndex, moduleId, uniEquipId, potential = null } = {},
+) {
+  const data = operatorKitData();
+  const unit = data.units[charId];
+  if (!unit) throw new Error(`operatorFixture: ${charId} is not an operator kit`);
+  const status = elite
+    ? { phase: 2, level: 60, skillLevel: 7, equipLevel: tier === 5 ? 1 : 3 }
+    : { phase: 2, level: 1, skillLevel: 4, equipLevel: 0 };
+  const key = statusKey(status);
+  const baseForm = unit.forms?.[key];
+  if (!baseForm) throw new Error(`operatorFixture: ${charId} has no form ${key}`);
+  const form = atPotential(baseForm, potential);
+  const skill = Number.isInteger(skillIndex) ? skillIndex : (form.skills?.[0]?.index ?? 0);
+  const mod = moduleId ?? uniEquipId ?? null;
+  const id = `${charId}~${key}~${skill}~${mod ?? 'none'}`;
+  const rec = composeUnitRecord(
+    {
+      chessId: id,
+      baseId: charId,
+      isGolden: elite,
+      tier,
+      status,
+      bonds: [...(unit.bonds ?? [])],
+      garrisonIds: [],
+    },
+    unit,
+    form,
+    { skillIndex: skill, moduleId: mod },
+  );
+  if (!rec) throw new Error(`operatorFixture: cannot compose ${charId} at ${key}`);
+  rec.tokenOwner = id;
+  const ownerKey = `${charId}@${key}`;
+  const tokens = {};
+  for (const tokenId of rec.tokens ?? []) {
+    const t = data.tokens?.[tokenId];
+    if (!t) continue;
+    let variant = t.variants?.[ownerKey] ?? (t.variants ? Object.values(t.variants)[0] : null);
+    if (variant?.bySkill?.[skill]) variant = { ...variant, ...variant.bySkill[skill] };
+    if (mod && variant?.byModule?.[mod]) variant = { ...variant, ...variant.byModule[mod] };
+    tokens[tokenId] = variant ? { ...t, owners: [id], variants: { [id]: variant } } : t;
+  }
+  return {
+    chessId: id,
+    skillIndex: skill,
+    moduleId: mod,
+    ...(potential != null ? { potential } : null),
+    record: rec,
+    defs: { chess: { [id]: rec }, tokens },
+  };
+}
+
+/** `units[].operator.defs` → the fixture records for `defs` (null when there are none). */
+function operatorDefs(units) {
+  let chess = null,
+    tokens = null;
+  for (const u of units ?? []) {
+    const defs = u?.operator?.defs;
+    if (!defs) continue;
+    Object.assign((chess ??= {}), defs.chess);
+    Object.assign((tokens ??= {}), defs.tokens);
+  }
+  return chess || tokens ? { chess: chess ?? {}, tokens: tokens ?? {} } : null;
+}
+
+/** A harness `units[]` entry with `operator` → its PlayerBattleInput fields (chess id, skill, module, potential). */
+function operatorEntry(u) {
+  if (!u || !u.operator || typeof u.operator !== 'object') return u;
+  const { operator, elite, ...rest } = u;
+  const { chessId, skillIndex, moduleId, potential } = operator;
+  return {
+    ...rest,
+    chessId,
+    skillIndex,
+    moduleId,
+    ...(potential != null ? { potential } : null),
+  };
 }
 
 /** `units[].standIn` objects → the composed records for `defs.chess` (null when there are none). */
@@ -318,9 +403,20 @@ function standInDefs(units) {
 /** Create a battle + harness. See header for options. */
 export function makeBattle(opts = {}) {
   const kind = opts.kind ?? 'normal';
-  const custom = opts.data ? null : standInDefs(opts.units);
+  const allUnits = opts.players ? opts.players.flatMap((p) => p.units ?? []) : (opts.units ?? []);
+  const custom = opts.data ? null : standInDefs(allUnits);
+  const operators = opts.data ? null : operatorDefs(allUnits);
   const data =
-    opts.data ?? buildData(custom ? { ...opts.defs, chess: { ...(opts.defs?.chess ?? {}), ...custom } } : opts.defs);
+    opts.data ??
+    buildData(
+      custom || operators
+        ? {
+            ...opts.defs,
+            chess: { ...(opts.defs?.chess ?? {}), ...(custom ?? {}), ...(operators?.chess ?? {}) },
+            tokens: { ...(opts.defs?.tokens ?? {}), ...(operators?.tokens ?? {}) },
+          }
+        : opts.defs,
+    );
   let stage = opts.stage ?? null;
   if (!stage)
     stage = !opts.stageId || opts.stageId === 'flat' ? flatStage(opts.flat || {}) : data.getStage(opts.stageId);
@@ -362,23 +458,28 @@ export function makeBattle(opts = {}) {
     });
   }
   if (extraRoutes.length) routes = routes.concat(extraRoutes);
-  const players = opts.players ?? [
-    {
-      playerId: 'p1',
-      seat: 0,
-      side: 'L',
-      colOffset: 0,
-      units: (opts.units ?? []).map((u, i) => ({
-        uid: u.uid ?? i + 1,
-        kind: u.kind ?? 'chess',
-        ...diyEntry(u),
-        ...(u.standIn ? { standIn: true } : null),
-      })),
-      bonds: opts.bonds ?? {},
-      bandId: opts.bandId ?? null,
-      playerEffects: opts.playerEffects ?? [],
-    },
-  ];
+  const players = (
+    opts.players ?? [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        colOffset: 0,
+        units: opts.units ?? [],
+        bonds: opts.bonds ?? {},
+        bandId: opts.bandId ?? null,
+        playerEffects: opts.playerEffects ?? [],
+      },
+    ]
+  ).map((p) => ({
+    ...p,
+    units: (p.units ?? []).map((u, i) => ({
+      uid: u.uid ?? i + 1,
+      kind: u.kind ?? 'chess',
+      ...operatorEntry(u),
+      ...(u.standIn ? { standIn: true } : null),
+    })),
+  }));
   const hookNames = opts.hooks ?? ALL_HOOKS;
   const captured = Object.create(null);
   const userSetup = opts.setup;

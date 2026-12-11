@@ -109,7 +109,7 @@ test('a server where the mirror emotes / 玩法说明 pages failed to download k
   next.stats = { ...next.stats, ui: Object.keys(next.ui).length };
   const g = shrinkGuard(prev, next, parseArgs([]));
   assert.equal(g.write, false);
-  assert.equal(g.dropped.length, 36 + 19);
+  assert.equal(g.dropped.length, 36 + 18);
   for (const k of [
     'ui.emoticon/basic/pic_happy_battle',
     'ui.emoticon/fooldoctor/pic_fooldoctor_08_battle',

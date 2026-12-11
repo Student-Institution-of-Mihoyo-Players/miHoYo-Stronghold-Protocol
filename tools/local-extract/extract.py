@@ -15,7 +15,7 @@ aklz4.py registers a decoder for it. This script pulls the art the web sources l
     merged in (straight RGBA, no `pma`: the atlas gets `size:` like the fetched ones); the client draws them instead of
     the web alias once this manifest lists them (data/assets.json enemies[id].spineLocal, docs/ASSETS.md
     "Enemy aliases")
-  - the token (summon) battle Spine models no community dump carries (TOKEN_SPINES: most 自选 summons, 凯瑟琳's
+  - the token (summon) battle Spine models no community dump carries (TOKEN_SPINES: the operator-kit summons, 凯瑟琳's
     爬行号·防护单元, 凛御银灰's 风雪之眼), from the battle token prefabs (pkgrps/btl_pfb_tokens_*.ab: the skeleton
     the prefab's Front / only Spine renderer draws) → spine/token/<tokenId>/<stem>.skel|.atlas + merged page PNGs, the
     same format; drawn instead of the avatar diamond once this manifest lists them (data/assets.json
@@ -311,7 +311,7 @@ ENEMY_SPINES = ['enemy_1201_sfzhi', 'enemy_1249_lysdb', 'enemy_1254_lypa', 'enem
 ENEMY_ART = 'refs/arts/enm_art_*.ab'
 ENEMY_SPINE_SUB = 'spine/enemy'
 
-# Token (summon) battle Spine models that no community dump carries: fexli/ArknightsResource has most of the 自选
+# Token (summon) battle Spine models that no community dump carries: fexli/ArknightsResource has most of the operator-kit
 # summons (data/backups.json `tokens`) only as skin variants or not at all, so tools/fetch-assets.mjs reports "missing
 # skel" for them and the client drew the avatar diamond. Every token of data/tokens.json and data/backups.json whose
 # battle prefab draws a Spine model and that has no web model (audited 2026-10-06 against both local installs). Read from

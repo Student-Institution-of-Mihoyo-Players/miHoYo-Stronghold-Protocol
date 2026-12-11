@@ -4,7 +4,7 @@
 //
 //   kind       container of data/assets.json      names from
 //   operator   chars[charId]                      data/chess.json (the visible chess, once per operator), data/backups.json
-//                                                 units (补位 / 自选 operators)
+//                                                 units (补位 stand-ins)
 //   token      tokens[tokenId]                    data/tokens.json, data/backups.json tokens
 //   enemy      enemies[key]                       data/enemies.json
 //   item       items[iconId | trapId]             data/items.json (the shop's equipment)
@@ -80,7 +80,7 @@ export function buildTargets(data, manifest) {
   };
   const chars = get(manifest, 'chars');
   const avatarOf = (charId) => str(get(get(chars, charId), 'avatar'));
-  // operators: the visible chess once per charId, then the 补位 / 自选 operators of backups.json
+  // operators: the visible chess once per charId, then the 补位 stand-ins of backups.json
   for (const c of Object.values(isObj(data.chess) ? data.chess : {})) {
     if (!isObj(c) || c.isGolden || c.isHidden || c.visible === false || !str(c.charId) || !str(c.name)) continue;
     add({

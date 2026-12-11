@@ -294,7 +294,7 @@ test('Chen regulation passive grants elite attack/speed and applies weakness dam
       unit(1),
       {
         ...unit(2, 6),
-        chessId: Object.values(raw.chess).find((c) => c.isGolden && !c.isDiy && c.position === 'MELEE').chessId,
+        chessId: Object.values(raw.chess).find((c) => c.isGolden && c.position === 'MELEE').chessId,
       },
     ],
   });

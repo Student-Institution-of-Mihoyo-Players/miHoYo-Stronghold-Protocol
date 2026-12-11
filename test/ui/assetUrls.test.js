@@ -41,7 +41,7 @@ describe('assetUrls', () => {
   test('every visible chess (normal + golden) has avatar, portrait and skill icon', () => {
     let n = 0;
     for (const c of Object.values(chess)) {
-      if (!c.charId || c.isDiy) continue;
+      if (!c.charId) continue;
       const a = chessAvatarUrl(m, c);
       const p = chessPortraitUrl(m, c);
       assert.ok(a && inManifest(a), `avatar ${c.chessId}`);
@@ -94,7 +94,7 @@ describe('assetUrls', () => {
     assert.equal(chessAvatarUrl(manifest, piece('char_498_inside', true)), inside.avatarE2);
     let official = 0;
     for (const c of Object.values(chess)) {
-      if (!c.charId || c.isDiy) continue;
+      if (!c.charId) continue;
       official++;
       const portraitId = c.assets?.portrait;
       assert.equal(m.chars[portraitId], undefined, `${c.chessId}: portrait id is not a character key`);

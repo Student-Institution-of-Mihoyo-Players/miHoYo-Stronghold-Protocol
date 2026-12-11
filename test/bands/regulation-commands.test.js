@@ -64,7 +64,7 @@ const setup = (t, band, round = 1) => {
   };
 };
 const own = (ps) => [...ps.board.values(), ...ps.hand, ...ps.temp].filter((p) => p?.kind === 'chess');
-const normal = (tier) => Object.values(data.chess).find((c) => !c.isGolden && !c.isDiy && c.tier === tier)?.chessId;
+const normal = (tier) => Object.values(data.chess).find((c) => !c.isGolden && c.tier === tier)?.chessId;
 const grant = (ps, tier = 2) => ps.acquireChess(normal(tier), { silent: true });
 const next = (ps, round) => {
   ps.m.round = round;
@@ -730,9 +730,7 @@ test('treasure marks persist across rounds, then disappear on validated battle r
 
 test('a standing treasure refuses its tile and a bot places it off the enemy route', (t) => {
   const { ps, use, view } = setup(t, 'band_treasure');
-  const melee = Object.values(data.chess).find(
-    (c) => !c.isGolden && !c.isDiy && c.position === 'MELEE' && c.tier === 2,
-  ).chessId;
+  const melee = Object.values(data.chess).find((c) => !c.isGolden && c.position === 'MELEE' && c.tier === 2).chessId;
   const piece = ps.acquireChess(melee, { silent: true });
   const tile = view().targets.find((t) => ps._legal(piece, t.row, t.col));
   assert.ok(tile);

@@ -458,17 +458,11 @@ describe('resolving a battle unit to its official skill', () => {
       rec: { charId: 'char_100_foo', skill: { skillId: 'skcom_generic', index: 0 } },
     });
     assert.equal(generic.skillId, 'skcom_generic'); // the global skills table
-    const diy = resolveSkill(idx, {
-      info: {
-        kind: 'op',
-        side: 'ally',
-        defId: 'diy_slot',
-        spine: 'zzz',
-        diy: { charId: 'char_100_foo', skillIndex: 0 },
-      },
+    const operator = resolveSkill(idx, {
+      info: { kind: 'op', side: 'ally', defId: 'op_slot', spine: 'char_100_foo', skillIndex: 0 },
       rec,
     });
-    assert.deepEqual([diy.unitKey, diy.skillId], ['char_100_foo', 'sk_buff']);
+    assert.deepEqual([operator.unitKey, operator.skillId], ['char_100_foo', 'sk_buff']);
     assert.equal(
       resolveSkill(idx, {
         info: { kind: 'token', side: 'ally', defId: 'token_1_bar' },
@@ -827,7 +821,7 @@ describe('the 秘术师 charge plan', () => {
 });
 
 describe('the coverage roster (tools/vfx-skill-coverage.mjs)', () => {
-  test('operators, 补位 / 自选 forms, summons and enemies, one entry per (unit, skill)', () => {
+  test('operators, 补位 forms and operator kits, summons and enemies, one entry per (unit, skill)', () => {
     const r = roster({
       chess: {
         a: {

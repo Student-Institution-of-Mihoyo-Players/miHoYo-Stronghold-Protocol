@@ -16,7 +16,6 @@ import { isShopItem } from '../sim/simdata.js';
 import { mergeData } from '../../shared/plugins/dataUtils.js';
 import { standInRecord } from '../../shared/standIn.js';
 import { MAX_OFFER_SLOTS } from './player/common.js';
-import { diyBringLimitsOf } from '../../shared/diyBring.js';
 import { equipmentCapacity } from '../../shared/itemRules.js';
 
 const own = (map, id) =>
@@ -153,7 +152,7 @@ export class GameData {
     this.visibleChess = Object.keys(chess)
       .filter((id) => {
         const c = chess[id];
-        return c && c.visible && !c.isGolden && !c.isDiy && !c.isHidden && Number.isInteger(c.tier);
+        return c && c.visible && !c.isGolden && !c.isHidden && Number.isInteger(c.tier);
       })
       .sort();
     /**
@@ -282,8 +281,8 @@ export class GameData {
   /**
    * The 补位 record of chess `id` (normal or elite; DATA.md §18): shared/standIn.js standInRecord over data/backups.json
    * — the chess's identity (ids, tier, bonds, 特质, price, merge) with its official stand-in's body (stats, range, skills
-   * with the backup skill as the default, talents, module, art, `standInFor`). Null for a PRESET / 自选 chess, an unknown
-   * id or data without backups.json. Memoized (frozen records).
+   * with the backup skill as the default, talents, module, art, `standInFor`). Null for a PRESET chess, an unknown id or
+   * data without backups.json. Memoized (frozen records).
    * @param {string} id
    * @returns {object|null}
    */
@@ -423,19 +422,15 @@ export class GameData {
     };
   }
 
-  /**
-   * Copies of a base chess in the shared pool — and, for a DIY slot, of a slotted 自选 piece in its player's own stock
-   * (player/diy.js buildDiyStock).
-   */
+  /** Copies of a base chess in the shared pool. */
   poolCopies(baseId) {
     const ov = this.economy.poolCopiesOverrides;
     const tier = this.tierOf(baseId);
     const pc = this.economy.poolCopies;
     const v = ov && Number.isInteger(ov[baseId]) && ov[baseId] >= 0 ? ov[baseId] : pc?.[tier];
     const base = Number.isInteger(v) && v >= 0 ? v : (DEFAULTS.poolCopies[tier] ?? 10);
-    // Co-op doubles the single-player counts: the measured shared pool (shared by the whole team, independent of team
-    // size) and each player's private 自选 stock alike — the maintainer's decision of 2026-10-15 (GitHub #650): with
-    // the shared pool doubled and the 自选 stock not, a 自选 operator was diluted in the copy-weighted rolls.
+    // Co-op doubles the single-player counts: the measured shared pool is shared by the whole team, independent of team
+    // size (the maintainer's decision of 2026-10-15, GitHub #650).
     const multiplier = this.isSolo ? 1 : posIntOr(this.economy.coopPoolMultiplier, 1);
     return base * multiplier;
   }
@@ -661,19 +656,6 @@ export class GameData {
   }
   get regulationBondDraw() {
     return this.config.version?.rules?.bondDraw === 'regulation';
-  }
-
-  /** Per-tier 选择自编 caps, or null when this data has no CUSTOM_CHECK step and limit map. */
-  get diyBringLimits() {
-    return diyBringLimitsOf(this.config);
-  }
-
-  /** Official seconds of 选择自编 (enterSteps CUSTOM_CHECK `time`; 30 on 规程). */
-  customCheckSeconds() {
-    const steps = this.config?.timers?.enterSteps;
-    const step = Array.isArray(steps) ? steps.find((s) => s && s.step === 'CUSTOM_CHECK') : null;
-    const t = step && Number(step.time);
-    return Number.isFinite(t) && t > 0 ? t : 30;
   }
 
   /**

@@ -1,25 +1,20 @@
-// test/content/op_narant.test.js — the 自选 operator kit of 娜仁图亚 (char_4138_narant, 6★ 回环射手; kit
-// server/sim/content/kits/ops/op-narant.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_narant.test.js — the operator kit of 娜仁图亚 (char_4138_narant, 6★ 回环射手; kit
+// server/sim/content/kits/ops/op-narant.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, LPS-X
-// “吹尽狂沙” or LPS-Y “致我们的老大” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the
+// “吹尽狂沙” or LPS-Y “致我们的老大” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the
 // form of that slot status); the fidelity checklist of kits/README.md item by item. Also the two engine hooks of the
 // boomerang flight it relies on (ai.js throwBoomerang: `boomerangCaught`, a profile's `boomerangOnward`).
 // Run: node --test test/content/op_narant.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { PROJECTILE_SPEEDS, BOOMERANG_RETURN_SPEED } from '../../server/sim/constants.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const NARANT = 'char_4138_narant';
 const FORMS = BACKUPS.units[NARANT].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const LPSX = 'uniequip_002_narant',
   LPSY = 'uniequip_003_narant';
 const S1 = 'skchr_narant_1',
@@ -38,7 +33,7 @@ const ENEMIES = {
   // a ranged attacker that shoots twice a second at whatever ally its 2.5-tile radius holds (an ATK her steals cannot drain)
   enemy_shooter: dummy('enemy_shooter', { atk: 5000, bat: 0.5, range: 2.5 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -68,7 +63,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'boomerangCaught', 'spGain', 'attack', ...hooks],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: NARANT, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(NARANT, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -84,7 +79,7 @@ function done(h) {
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 const TICK = 1 / 30;
 
-test("娜仁图亚 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, y-7 range, ranged physical boomerangs that hit air, block 1, 38 % dodge, no 特质", () => {
+test("娜仁图亚 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, y-7 range, ranged physical boomerangs that hit air, block 1, 38 % dodge, no 特质", () => {
   assert.equal(OPERATOR_KITS[NARANT], KITS[NARANT]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -93,8 +88,8 @@ test("娜仁图亚 in every 自选 form: her operator kit (all three skills auth
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [NARANT, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [NARANT, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -123,7 +118,7 @@ test("娜仁图亚 in every 自选 form: her operator kit (all three skills auth
       assert.deepEqual([u.s.dodgePhys, u.s.dodgeArts], [0.38, 0.38], `${label(f)}: 婀娜虚影 dodge`);
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds],
-        [BACKUPS.diy.operators[NARANT].bonds, []],
+        [BACKUPS.units[NARANT].bonds, []],
         `${label(f)}: bonds / 特质`,
       );
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: ground enemies target her`);
@@ -148,19 +143,6 @@ test("娜仁图亚 in every 自选 form: her operator kit (all three skills auth
       { maxHp: 210, atk: 20 },
       { maxHp: 300, atk: 40 },
     ],
-  );
-});
-
-test('a 自选 pick: 娜仁图亚 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(NARANT));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(NARANT), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks(
-      { [SLOT[5]]: { charId: NARANT, skillIndex: 0, uniEquipId: LPSX } },
-      { data, kitted: KITTED_CHARS },
-    ),
-    { ok: true, picks: { [SLOT[5]]: { charId: NARANT, skillIndex: 0, uniEquipId: LPSX } } },
   );
 });
 
@@ -466,7 +448,9 @@ test('T1 “我见，我得”: every landing attack hit steals 27 ATK / 21 DEF 
   const { h, u } = field({
     tier: 5,
     skill: 2,
-    others: [{ uid: 2, diy: { slot: SLOT[6], charId: NARANT, skillIndex: 2 }, row: 12, col: 3 }],
+    others: [
+      { uid: 2, operator: operatorFixture(NARANT, { tier: 6, skillIndex: 2, moduleId: null }), row: 12, col: 3 },
+    ],
   });
   const v = h.unit(2);
   const e = h.spawn('enemy_brute', { pos: [11, 5] });
@@ -627,7 +611,14 @@ test('engine: a profile `boomerangOnward` takes the flight over after the first 
     kits,
     verbose: false,
     hooks: ['boomerangCaught'],
-    units: [{ uid: 1, diy: { slot: SLOT[6], charId: NARANT, skillIndex: 2 }, elite: true, row: 10, col: 3 }],
+    units: [
+      {
+        uid: 1,
+        operator: operatorFixture(NARANT, { tier: 6, elite: true, skillIndex: 2, moduleId: null }),
+        row: 10,
+        col: 3,
+      },
+    ],
   });
   h.step();
   const u = h.unit(1);

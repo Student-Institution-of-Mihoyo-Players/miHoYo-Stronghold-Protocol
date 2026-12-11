@@ -8,7 +8,7 @@ export function trialOptions(dataDir) {
   const golden = [];
   // Source checkouts offer their exact golden battle corpus; distributions without tools/test omit this group.
   if (fs.existsSync(new URL('../../tools/golden.mjs', import.meta.url)))
-    for (const family of ['roster', 'bonds', 'fields', 'standins', 'diy']) {
+    for (const family of ['roster', 'bonds', 'fields', 'standins']) {
       try {
         const doc = JSON.parse(fs.readFileSync(new URL(`../../test/golden/${family}.json`, import.meta.url), 'utf8'));
         for (const id of Object.keys(doc.scenarios))
@@ -20,7 +20,7 @@ export function trialOptions(dataDir) {
   cachedDir = dataDir;
   cached = {
     operators: Object.values(data.chess)
-      .filter((r) => !r.isGolden && !r.isDiy && !r.isHidden)
+      .filter((r) => !r.isGolden && !r.isHidden)
       .map((r) => ({ id: r.chessId, name: r.name })),
     waves: Object.entries(data.waves)
       .filter(([, w]) => w.kind === 'normal')

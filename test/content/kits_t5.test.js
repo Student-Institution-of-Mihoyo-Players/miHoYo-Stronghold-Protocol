@@ -26,7 +26,7 @@ const clean = (h) => {
   checkInvariants(h.b);
 };
 
-test('tier-5 registry: all 23 non-DIY tier-5 chess have a hand-authored kit', () => {
+test('tier-5 registry: all 23 tier-5 chess have a hand-authored kit', () => {
   const ids = Object.keys(KITS).sort();
   assert.equal(ids.length, 23);
   for (let i = 1; i <= 23; i++) assert.ok(KITS[`chess_char_5_${String(i).padStart(2, '0')}_a`], `kit for 5_${i}`);

@@ -349,18 +349,18 @@ test('review P2: invalid Spine uploads leave the current skeleton, atlas, PNG an
 
 test('review P2: summon carriers are explicitly refused; supported carriers preserve source attack metadata', (t) => {
   const data = readStudioData(path.resolve('data'));
-  for (const kitRef of ['char_2023_ling', 'char_250_phatom']) {
+  for (const kitRef of ['char_4145_ulpia', 'char_108_silent']) {
     assert.throws(
       () => createPlugin(templateById('fx'), { id: 'summon-fx', options: { kitRef }, data }),
       (e) => e.code === 'PLUGIN_RECORD_TYPE' && /summon/.test(e.params.detail),
     );
   }
-  const m = setup(t, 'fx', { kitRef: 'char_377_gdglow' });
+  const m = setup(t, 'fx', { kitRef: 'char_103_angel' });
   m.registry.rescan();
   const built = buildContentSet({ registry: m.registry, ids: [m.id] });
   assert.deepEqual(built.problems, []);
   const carrier = Object.values(built.data.chess).find((r) => r.charId === 'char_x_review_fx_one' && !r.isGolden),
-    source = officialOperator(data, 'char_377_gdglow').normal;
+    source = officialOperator(data, 'char_103_angel').normal;
   for (const key of ['dmgType', 'attackKind', 'projectile', 'canHitFly', 'targetPriority'])
     assert.deepEqual(carrier[key], source[key]);
 });
@@ -496,10 +496,10 @@ test('a failed document write rolls back staged media and leaves the author revi
 
 test('an older unsupported summon-carrier draft can switch to a supported source', (t) => {
   const m = setup(t, 'fx');
-  const legacy = createPlugin(templateById('operator'), { id: m.id, options: { kitRef: 'char_2023_ling' } });
+  const legacy = createPlugin(templateById('operator'), { id: m.id, options: { kitRef: 'char_4145_ulpia' } });
   m.files.write(m.id, 'data/operator.json', Buffer.from(legacy.files['data/operator.json']));
   const draft = m.author.read(m.id);
-  assert.equal(draft.options.kitRef, 'char_2023_ling');
+  assert.equal(draft.options.kitRef, 'char_4145_ulpia');
   assert.throws(
     () => m.author.save(m.id, draft),
     (e) => /summon/.test(e.params?.detail),

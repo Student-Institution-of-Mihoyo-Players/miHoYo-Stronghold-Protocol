@@ -85,13 +85,13 @@ test('picture-only outfits keep default Front / Back; model outfits retain their
   assert.equal(spineEntry(manifest, CHAR, { skin: 'model', back: true }).skel, '/skin-back.skel');
 });
 
-test('fallback battle pictures resolve the stand-in / DIY body and owner, including toggles', () => {
+test('fallback battle pictures resolve the stand-in body and owner, including toggles', () => {
   const standIn = { ownerId: 'one', avatar: BODY, spine: BODY, standInFor: CHAR, skin: 'gone' };
   assert.equal(unitArt(manifest, standIn, options), '/backup-skin.png');
-  const diy = { ownerId: 'two', avatar: CHAR, spine: CHAR, diy: { charId: CHAR }, skin: 'gone' };
-  assert.equal(unitArt(manifest, diy, options), '/skin-a.png');
-  assert.equal(unitArt(manifest, diy, { ...options, otherSkins: false }), '/base-a.png');
-  assert.equal(unitArt(manifest, diy, options), '/skin-a.png');
+  const operator = { ownerId: 'two', avatar: CHAR, spine: CHAR, skin: 'gone' };
+  assert.equal(unitArt(manifest, operator, options), '/skin-a.png');
+  assert.equal(unitArt(manifest, operator, { ...options, otherSkins: false }), '/base-a.png');
+  assert.equal(unitArt(manifest, operator, options), '/skin-a.png');
   const token = { ownerId: 'two', avatar: 'token_x_picture', spine: 'token_x_picture', skin: 'picture' };
   assert.equal(unitArt(manifest, token, options), '/token-skin-a.png');
   assert.equal(unitArt(manifest, { ...token, ownerId: 'one' }, { ...options, otherSkins: false }), '/token-skin-a.png');
