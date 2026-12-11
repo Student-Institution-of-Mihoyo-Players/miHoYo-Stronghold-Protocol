@@ -5,7 +5,7 @@
 ## Initial design
 
 - This is a faction bond with 3- and 5-member `BOARD` thresholds. The seven-character roster is extracted below from the current character design.
-- At 3 deployed members, each side can place one free, movable Space Anchor (界域定锚) during preparation. This placeable anchor keeps its location and direction across rounds while the bond remains active. During every preparation phase, the player may move or rotate it for free; the last position and facing at battle start determine that battle's train path. There is only one *placeable* anchor per side, so choosing a new location replaces the old one. If the deployed Trailblaze Silver Rail member count falls below 3, remove the placeable anchor immediately; returning to 3 during preparation permits placing it again.
+- At 3 deployed members, each side can place one free, movable Space Anchor (界域定锚) during preparation. This placeable anchor keeps its location and direction across rounds while the bond remains active. During every preparation phase, the player may move or rotate it for free; the last position and facing at battle start determine that battle's train path. There is only one _placeable_ anchor per side, so choosing a new location replaces the old one. If the deployed Trailblaze Silver Rail member count falls below 3, remove the placeable anchor immediately; returning to 3 during preparation permits placing it again.
 - The anchor only marks the train's travel direction and one row or column. It may overlap a member and does not occupy a deployment tile. Its position selects the row/column; its facing selects travel direction. It does not mark where the train spawns, stops, or first hits. It has no blocking or damage role in this design.
 - During battle, the Astral Express periodically enters from one screen edge, traverses the entire marked row or column in the anchor's direction, and exits the opposite edge. The collision lane is exactly one full tile wide. Right and left use the anchor's row; up and down use its column. A right-facing anchor on row 10 sends the train left-to-right across row 10 regardless of the anchor's column. A down-facing anchor on column 5 sends it top-to-bottom across column 5 regardless of the anchor's row.
 - Enemies actually crossed by the moving train take damage that scales with bond layers, are stunned for 2 seconds, and are knocked back along the train's travel direction. Each enemy can be hit at most once by each crossing. Each hit occurs when the train reaches that enemy, rather than all targets in the lane being hit at departure.
@@ -25,26 +25,26 @@ These numbers are placeholders for a first playable test, not approved balance v
 
 ## Current character roster
 
-| Character | Cost | Other faction | Style bonds | Profession / block | Skill role | Trait from the character design |
-| --- | ---: | --- | --- | --- | --- | --- |
-| 瓦尔特 | 1 | — | 群攻 | 术士 / 1 | Slow, pull, early damage | `<获得时>使自身羁绊层数+2。` |
-| 三月七·存护 | 1 | — | 追击、守护 | 重装 / 3 | Attack-speed reduction, front-line blocking | `<备战期结束时>使自身已激活的羁绊层数+1。` |
-| 星期日 | 2 | 幻月游戏 | 能量 | 辅助 / 1 | Damage and Energy support | `<进入备战期时>使自身和身前一格角色已激活的羁绊层数+1。` |
-| 开拓者 | 3 | 星核猎手 | 欢愉 | 辅助 / 1 | Grant extra skill casts | `<战斗中>每次触发星穹列车撞击，或阿哈时刻后，使自身已激活的羁绊层数+1（每回合至多10层）。` |
-| 姬子·启行 | 4 | — | 能量 | 狙击 / 1 | Follow-up attacks after skill casts | `<战斗中>自身羁绊每叠加1层，技能造成的伤害+0.4%。` |
-| 丹恒·饮月 | 5 | 云上五骁 | 反击、连击、召唤、守护（选一） | 术士＋重装 / 1或3 | Front-line survival and late damage | `<备战期部署时>可以选择“反击／连击／召唤／守护”其中一个羁绊加入，并为该羁绊提供20层临时层数。` |
-| 帕姆王 | 5 | — | — | 医疗 / 2 | His deployed body is an additional Space Anchor; obtained through the Trailblaze Silver Rail unlock | No trait specified yet. |
+| Character   | Cost | Other faction | Style bonds                    | Profession / block | Skill role                                                                                          | Trait from the character design                                                                |
+| ----------- | ---: | ------------- | ------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 瓦尔特      |    1 | —             | 群攻                           | 术士 / 1           | Slow, pull, early damage                                                                            | `<获得时>使自身羁绊层数+2。`                                                                   |
+| 三月七·存护 |    1 | —             | 追击、守护                     | 重装 / 3           | Attack-speed reduction, front-line blocking                                                         | `<备战期结束时>使自身已激活的羁绊层数+1。`                                                     |
+| 星期日      |    2 | 幻月游戏      | 能量                           | 辅助 / 1           | Damage and Energy support                                                                           | `<进入备战期时>使自身和身前一格角色已激活的羁绊层数+1。`                                       |
+| 开拓者      |    3 | 星核猎手      | 欢愉                           | 辅助 / 1           | Grant extra skill casts                                                                             | `<战斗中>每次触发星穹列车撞击，或阿哈时刻后，使自身已激活的羁绊层数+1（每回合至多10层）。`     |
+| 姬子·启行   |    4 | —             | 能量                           | 狙击 / 1           | Follow-up attacks after skill casts                                                                 | `<战斗中>自身羁绊每叠加1层，技能造成的伤害+0.4%。`                                             |
+| 丹恒·饮月   |    5 | 云上五骁      | 反击、连击、召唤、守护（选一） | 术士＋重装 / 1或3  | Front-line survival and late damage                                                                 | `<备战期部署时>可以选择“反击／连击／召唤／守护”其中一个羁绊加入，并为该羁绊提供20层临时层数。` |
+| 帕姆王      |    5 | —             | —                              | 医疗 / 2           | His deployed body is an additional Space Anchor; obtained through the Trailblaze Silver Rail unlock | No trait specified yet.                                                                        |
 
 ## Team roles from the initial design
 
-| Role | Members |
-| --- | --- |
-| Layer generation | Welt, March 7th, Sunday, Trailblazer |
-| Blocking | March 7th (3), Dan Heng (1 or 3), Pam King (2) |
-| Survival | Pam King; another source is needed before his shop unlock |
-| Early damage | Welt |
-| Late damage | Himeko, Dan Heng |
-| Secondary bonds | Energy (Sunday, Himeko), Combo (Dan Heng if selected), Guard (March 7th; Dan Heng if selected) |
+| Role             | Members                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Layer generation | Welt, March 7th, Sunday, Trailblazer                                                           |
+| Blocking         | March 7th (3), Dan Heng (1 or 3), Pam King (2)                                                 |
+| Survival         | Pam King; another source is needed before his shop unlock                                      |
+| Early damage     | Welt                                                                                           |
+| Late damage      | Himeko, Dan Heng                                                                               |
+| Secondary bonds  | Energy (Sunday, Himeko), Combo (Dan Heng if selected), Guard (March 7th; Dan Heng if selected) |
 
 ## Open design values and rules
 
@@ -54,12 +54,12 @@ The final train departure percentages, travel speed, damage and Attack balance, 
 
 The source images currently live in the sibling workspace folder `hsr多视图/帕姆/` and have not been copied into the plugin's runtime asset package.
 
-| Source file | Size | Intended use |
-| --- | --- | --- |
-| `Mimo_s Trailblaze Guide Express 1.png` | 2048×758 | Engine / head of the moving train |
-| `Mimo_s Trailblaze Guide Express 2.png` | 2048×758 | First carriage |
-| `Mimo_s Trailblaze Guide Express 3.png` | 2048×758 | Second carriage |
-| `AR AstralExpress.png` | 1024×1024 | Visual reference containing travel cloud effects and a composition example |
+| Source file                             | Size      | Intended use                                                               |
+| --------------------------------------- | --------- | -------------------------------------------------------------------------- |
+| `Mimo_s Trailblaze Guide Express 1.png` | 2048×758  | Engine / head of the moving train                                          |
+| `Mimo_s Trailblaze Guide Express 2.png` | 2048×758  | First carriage                                                             |
+| `Mimo_s Trailblaze Guide Express 3.png` | 2048×758  | Second carriage                                                            |
+| `AR AstralExpress.png`                  | 1024×1024 | Visual reference containing travel cloud effects and a composition example |
 
 In battle, join the engine and the two carriages into one moving train in the order 1 → 2 → 3, maintaining a common wheel baseline and visually continuous connections. Keep the moving train separate from the one-tile-wide collision lane: the sprite may extend beyond the lane, but only enemies in the selected row or column qualify for hits. The art faces left in the source images; the visual treatment for rightward and vertical travel needs a direction-specific layout decision. Cloud shapes in `AR AstralExpress.png` are reference material for the travel effect, not a finalized runtime animation.
 
