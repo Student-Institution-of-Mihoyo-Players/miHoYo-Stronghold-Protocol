@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "bonds": {
+      "bond_x_currency_protocol_chimera_garden": {
+        "desc": "At 3 members, choose one free Chimera on first activation and every 40 Beast Garden layers. At 5 members, each shop slot has a 10% chance to offer a free Chimera on refresh."
+      }
+    }
+  }
+}

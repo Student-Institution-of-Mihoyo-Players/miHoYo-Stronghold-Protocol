@@ -74,7 +74,8 @@ export const editGameplay = (draft, patch) => ({ ...draft, options: { ...gamepla
 // The two DSL vocabularies differ: operator gain/deploy versus bond income/refresh.
 export function gameplayHooks(template) {
   if (template === 'bond')
-    return ['roundStart', 'income', 'buy', 'sell', 'refresh', 'merge', 'levelUp', 'battleResult'];
-  if (template === 'trait') return ['gain', 'deploy', 'roundStart', 'buy', 'sell', 'merge', 'levelUp', 'battleResult'];
+    return ['roundStart', 'prepEnd', 'income', 'buy', 'sell', 'refresh', 'merge', 'levelUp', 'battleResult'];
+  if (template === 'trait')
+    return ['gain', 'deploy', 'roundStart', 'prepEnd', 'buy', 'sell', 'merge', 'levelUp', 'battleResult'];
   return [];
 }

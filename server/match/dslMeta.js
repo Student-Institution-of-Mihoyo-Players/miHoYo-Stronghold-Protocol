@@ -18,6 +18,7 @@ const EFFECT_KEY_RE = /^effect:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_\-.:#]+$/;
 
 const HOOK = Object.freeze({
   roundStart: 'onRoundStart',
+  prepEnd: 'onPrepEnd',
   income: 'onIncome',
   buy: 'onBuy',
   sell: 'onSold',

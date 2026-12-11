@@ -227,6 +227,8 @@ export class MatchViews {
         helpers: this.unitePlan.helpers.map((p) => p.playerId),
         leakers: this.unitePlan.leakers.map((p) => p.playerId),
       };
+    // The final LP charge can differ from provisional leaks when a test victory ends a live field.
+    if (this.phase === PHASE.SETTLE) v.settleLosses = { ...this.settleLosses };
     // SETTLE after a 联防: its outcome as data (settle.js uniteResultView; GitHub #235, PR #112) — { through, helpers,
     // leakers, losses: { playerId: the LP settlement charged this round } } — the client's result box reads the viewer's
     // own charge from it; absent when no 联防 resolved (the client then shows the round's own battle result)

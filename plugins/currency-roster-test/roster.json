@@ -1,0 +1,1064 @@
+{
+  "source": "崩坏：卫戍协议.xlsx — 角色 and 羁绊 sheets; 工作表1 excluded; LingSha cost and agreed trait allocation override sheet values",
+  "bonds": [
+    {
+      "name": "仙舟舰队",
+      "category": "阵营",
+      "thresholds": [
+        3,
+        5
+      ],
+      "members": [
+        "桂乃芬",
+        "灵砂",
+        "云璃",
+        "椒丘",
+        "飞霄",
+        "寒鸦",
+        "雪衣"
+      ]
+    },
+    {
+      "name": "奇兽花园",
+      "category": "阵营",
+      "thresholds": [
+        3,
+        5
+      ],
+      "members": [
+        "那刻夏",
+        "长夜月",
+        "万敌",
+        "海瑟音",
+        "赛飞儿",
+        "风堇",
+        "阿格莱雅"
+      ]
+    },
+    {
+      "name": "幻月游戏",
+      "category": "阵营",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "火花",
+        "真珠",
+        "星期日",
+        "绯英",
+        "银狼LV.999",
+        "千冶•刃",
+        "不死途"
+      ]
+    },
+    {
+      "name": "星间旅人",
+      "category": "阵营",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "忘归人",
+        "波提欧",
+        "娜塔莎",
+        "大黑塔",
+        "罗刹",
+        "砂金",
+        "克拉拉"
+      ]
+    },
+    {
+      "name": "开拓银轨",
+      "category": "阵营",
+      "thresholds": [
+        3,
+        5
+      ],
+      "members": [
+        "瓦尔特",
+        "三月七·存护",
+        "星期日",
+        "开拓者",
+        "姬子•启行",
+        "丹恒•饮月",
+        "帕姆王"
+      ]
+    },
+    {
+      "name": "千星商会",
+      "category": "阵营",
+      "thresholds": [
+        2
+      ],
+      "members": [
+        "托帕&账账",
+        "真珠",
+        "知更鸟•晴歌",
+        "爻光",
+        "砂金•戏浪",
+        "翡翠"
+      ]
+    },
+    {
+      "name": "云上五骁",
+      "category": "阵营",
+      "thresholds": [
+        2,
+        5
+      ],
+      "members": [
+        "景元",
+        "白露",
+        "镜流",
+        "刃",
+        "丹恒•饮月"
+      ]
+    },
+    {
+      "name": "星核猎手",
+      "category": "阵营",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "流萤",
+        "银狼LV.999",
+        "开拓者",
+        "千冶•刃",
+        "卡芙卡"
+      ]
+    },
+    {
+      "name": "小小巨人",
+      "category": "阵营",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "刻律德菈",
+        "花火",
+        "符玄",
+        "藿藿",
+        "缇宝"
+      ]
+    },
+    {
+      "name": "梦境交织",
+      "category": "阵营",
+      "thresholds": [
+        2,
+        5
+      ],
+      "members": [
+        "黑天鹅",
+        "长夜月",
+        "花火",
+        "大丽花",
+        "黄泉"
+      ]
+    },
+    {
+      "name": "少女乐队",
+      "category": "阵营",
+      "thresholds": [
+        1,
+        4
+      ],
+      "members": [
+        "火花",
+        "知更鸟",
+        "乱破",
+        "希露瓦"
+      ]
+    },
+    {
+      "name": "黄金大饭店",
+      "category": "阵营",
+      "thresholds": [
+        3
+      ],
+      "members": [
+        "万敌",
+        "遐蝶",
+        "昔涟",
+        "白厄"
+      ]
+    },
+    {
+      "name": "追击",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3,
+        5
+      ],
+      "members": [
+        "三月七·存护",
+        "知更鸟",
+        "飞霄",
+        "缇宝",
+        "砂金",
+        "不死途",
+        "雪衣"
+      ]
+    },
+    {
+      "name": "持续伤害",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3,
+        5
+      ],
+      "members": [
+        "桂乃芬",
+        "黑天鹅",
+        "娜塔莎",
+        "海瑟音",
+        "椒丘",
+        "希露瓦",
+        "卡芙卡"
+      ]
+    },
+    {
+      "name": "群攻",
+      "category": "流派",
+      "thresholds": [
+        3,
+        5
+      ],
+      "members": [
+        "瓦尔特",
+        "灵砂",
+        "大黑塔",
+        "赛飞儿",
+        "黄泉",
+        "千冶•刃",
+        "翡翠"
+      ]
+    },
+    {
+      "name": "连击",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3,
+        5
+      ],
+      "members": [
+        "那刻夏",
+        "刻律德菈",
+        "白露",
+        "镜流",
+        "希露瓦",
+        "寒鸦",
+        "阿格莱雅"
+      ]
+    },
+    {
+      "name": "击破",
+      "category": "流派",
+      "thresholds": [
+        3,
+        5
+      ],
+      "members": [
+        "忘归人",
+        "波提欧",
+        "灵砂",
+        "流萤",
+        "乱破",
+        "大丽花",
+        "雪衣"
+      ]
+    },
+    {
+      "name": "召唤",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "托帕&账账",
+        "景元",
+        "长夜月",
+        "知更鸟•晴歌",
+        "遐蝶",
+        "风堇",
+        "昔涟"
+      ]
+    },
+    {
+      "name": "欢愉",
+      "category": "流派",
+      "thresholds": [
+        3,
+        5
+      ],
+      "members": [
+        "火花",
+        "花火",
+        "爻光",
+        "银狼LV.999",
+        "开拓者",
+        "砂金•戏浪",
+        "星神阿哈"
+      ]
+    },
+    {
+      "name": "反击",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "云璃",
+        "万敌",
+        "符玄",
+        "刃",
+        "克拉拉"
+      ]
+    },
+    {
+      "name": "能量",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "绯英",
+        "星期日",
+        "知更鸟•晴歌",
+        "藿藿",
+        "姬子•启行"
+      ]
+    },
+    {
+      "name": "治疗",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "灵砂",
+        "娜塔莎",
+        "白露",
+        "罗刹",
+        "藿藿",
+        "风堇"
+      ]
+    },
+    {
+      "name": "守护",
+      "category": "流派",
+      "thresholds": [
+        2,
+        3
+      ],
+      "members": [
+        "三月七·存护",
+        "真珠",
+        "符玄",
+        "砂金",
+        "白厄"
+      ]
+    }
+  ],
+  "characters": [
+    {
+      "name": "卡芙卡",
+      "cost": 5,
+      "profession": "狙击",
+      "bonds": [
+        "星核猎手",
+        "持续伤害"
+      ],
+      "template": 1,
+      "id": "001"
+    },
+    {
+      "name": "克拉拉",
+      "cost": 5,
+      "profession": "重装",
+      "bonds": [
+        "星间旅人",
+        "反击"
+      ],
+      "template": 1,
+      "id": "002"
+    },
+    {
+      "name": "丹恒•饮月",
+      "cost": 5,
+      "profession": "术士+重装",
+      "bonds": [
+        "开拓银轨",
+        "云上五骁"
+      ],
+      "template": 3,
+      "optionalBonds": [
+        "反击",
+        "连击",
+        "召唤",
+        "守护"
+      ],
+      "id": "003"
+    },
+    {
+      "name": "雪衣",
+      "cost": 5,
+      "profession": "先锋",
+      "bonds": [
+        "仙舟舰队",
+        "追击",
+        "击破"
+      ],
+      "template": 3,
+      "id": "004"
+    },
+    {
+      "name": "翡翠",
+      "cost": 5,
+      "profession": "术士",
+      "bonds": [
+        "千星商会",
+        "群攻"
+      ],
+      "template": 2,
+      "id": "005"
+    },
+    {
+      "name": "阿格莱雅",
+      "cost": 5,
+      "profession": "先锋",
+      "bonds": [
+        "奇兽花园",
+        "连击"
+      ],
+      "template": 1,
+      "id": "006"
+    },
+    {
+      "name": "白厄",
+      "cost": 5,
+      "profession": "近卫",
+      "bonds": [
+        "黄金大饭店",
+        "守护"
+      ],
+      "template": 2,
+      "id": "007"
+    },
+    {
+      "name": "不死途",
+      "cost": 5,
+      "profession": "辅助",
+      "bonds": [
+        "幻月游戏",
+        "追击"
+      ],
+      "template": 2,
+      "id": "008"
+    },
+    {
+      "name": "星神阿哈",
+      "cost": 5,
+      "profession": "辅助",
+      "bonds": [
+        "欢愉"
+      ],
+      "template": 3,
+      "id": "009"
+    },
+    {
+      "name": "帕姆王",
+      "cost": 5,
+      "profession": "医疗",
+      "bonds": [
+        "开拓银轨"
+      ],
+      "template": 1,
+      "id": "010"
+    },
+    {
+      "name": "希露瓦",
+      "cost": 4,
+      "profession": "狙击",
+      "bonds": [
+        "少女乐队",
+        "持续伤害",
+        "连击"
+      ],
+      "template": 3,
+      "id": "011"
+    },
+    {
+      "name": "刃",
+      "cost": 4,
+      "profession": "近卫",
+      "bonds": [
+        "云上五骁",
+        "反击"
+      ],
+      "template": 2,
+      "id": "012"
+    },
+    {
+      "name": "寒鸦",
+      "cost": 4,
+      "profession": "辅助",
+      "bonds": [
+        "仙舟舰队",
+        "连击"
+      ],
+      "template": 2,
+      "id": "013"
+    },
+    {
+      "name": "藿藿",
+      "cost": 4,
+      "profession": "医疗",
+      "bonds": [
+        "小小巨人",
+        "能量",
+        "治疗"
+      ],
+      "template": 1,
+      "id": "014"
+    },
+    {
+      "name": "黄泉",
+      "cost": 4,
+      "profession": "先锋",
+      "bonds": [
+        "梦境交织",
+        "群攻"
+      ],
+      "template": 1,
+      "id": "015"
+    },
+    {
+      "name": "缇宝",
+      "cost": 4,
+      "profession": "辅助",
+      "bonds": [
+        "小小巨人",
+        "追击"
+      ],
+      "template": 2,
+      "id": "016"
+    },
+    {
+      "name": "风堇",
+      "cost": 4,
+      "profession": "医疗",
+      "bonds": [
+        "奇兽花园",
+        "召唤",
+        "治疗"
+      ],
+      "template": 2,
+      "id": "017"
+    },
+    {
+      "name": "昔涟",
+      "cost": 4,
+      "profession": "辅助",
+      "bonds": [
+        "黄金大饭店",
+        "召唤"
+      ],
+      "template": 3,
+      "id": "018"
+    },
+    {
+      "name": "千冶•刃",
+      "cost": 4,
+      "profession": "近卫",
+      "bonds": [
+        "幻月游戏",
+        "星核猎手",
+        "群攻"
+      ],
+      "template": 3,
+      "id": "019"
+    },
+    {
+      "name": "姬子•启行",
+      "cost": 4,
+      "profession": "狙击",
+      "bonds": [
+        "开拓银轨",
+        "能量"
+      ],
+      "template": 2,
+      "id": "020"
+    },
+    {
+      "name": "砂金•戏浪",
+      "cost": 4,
+      "profession": "先锋",
+      "bonds": [
+        "千星商会",
+        "欢愉"
+      ],
+      "template": 1,
+      "id": "021"
+    },
+    {
+      "name": "砂金",
+      "cost": 4,
+      "profession": "重装",
+      "bonds": [
+        "星间旅人",
+        "追击",
+        "守护"
+      ],
+      "template": 1,
+      "id": "022"
+    },
+    {
+      "name": "罗刹",
+      "cost": 3,
+      "profession": "医疗",
+      "bonds": [
+        "星间旅人",
+        "治疗"
+      ],
+      "template": 3,
+      "id": "023"
+    },
+    {
+      "name": "符玄",
+      "cost": 3,
+      "profession": "重装",
+      "bonds": [
+        "小小巨人",
+        "反击",
+        "守护"
+      ],
+      "template": 3,
+      "id": "024"
+    },
+    {
+      "name": "镜流",
+      "cost": 3,
+      "profession": "近卫",
+      "bonds": [
+        "云上五骁",
+        "连击"
+      ],
+      "template": 2,
+      "id": "025"
+    },
+    {
+      "name": "椒丘",
+      "cost": 3,
+      "profession": "术士",
+      "bonds": [
+        "仙舟舰队",
+        "持续伤害"
+      ],
+      "template": 3,
+      "id": "026"
+    },
+    {
+      "name": "飞霄",
+      "cost": 3,
+      "profession": "先锋",
+      "bonds": [
+        "仙舟舰队",
+        "追击"
+      ],
+      "template": 1,
+      "id": "027"
+    },
+    {
+      "name": "乱破",
+      "cost": 3,
+      "profession": "特种",
+      "bonds": [
+        "少女乐队",
+        "击破"
+      ],
+      "template": 1,
+      "id": "028"
+    },
+    {
+      "name": "大丽花",
+      "cost": 3,
+      "profession": "辅助",
+      "bonds": [
+        "梦境交织",
+        "击破"
+      ],
+      "template": 3,
+      "id": "029"
+    },
+    {
+      "name": "赛飞儿",
+      "cost": 3,
+      "profession": "术士",
+      "bonds": [
+        "奇兽花园",
+        "群攻"
+      ],
+      "template": 3,
+      "id": "030"
+    },
+    {
+      "name": "遐蝶",
+      "cost": 3,
+      "profession": "先锋+近卫",
+      "bonds": [
+        "黄金大饭店",
+        "召唤"
+      ],
+      "template": 1,
+      "id": "031"
+    },
+    {
+      "name": "爻光",
+      "cost": 3,
+      "profession": "辅助",
+      "bonds": [
+        "千星商会",
+        "欢愉"
+      ],
+      "template": 3,
+      "id": "032"
+    },
+    {
+      "name": "银狼LV.999",
+      "cost": 3,
+      "profession": "狙击",
+      "bonds": [
+        "幻月游戏",
+        "星核猎手",
+        "欢愉"
+      ],
+      "template": 1,
+      "id": "033"
+    },
+    {
+      "name": "开拓者",
+      "cost": 3,
+      "profession": "近卫",
+      "bonds": [
+        "开拓银轨",
+        "星核猎手",
+        "欢愉"
+      ],
+      "template": 2,
+      "id": "034"
+    },
+    {
+      "name": "娜塔莎",
+      "cost": 2,
+      "profession": "医疗",
+      "bonds": [
+        "星间旅人",
+        "持续伤害",
+        "治疗"
+      ],
+      "template": 3,
+      "id": "035"
+    },
+    {
+      "name": "白露",
+      "cost": 2,
+      "profession": "医疗",
+      "bonds": [
+        "云上五骁",
+        "连击",
+        "治疗"
+      ],
+      "template": 1,
+      "id": "036"
+    },
+    {
+      "name": "云璃",
+      "cost": 2,
+      "profession": "重装",
+      "bonds": [
+        "仙舟舰队",
+        "反击"
+      ],
+      "template": 1,
+      "id": "037"
+    },
+    {
+      "name": "花火",
+      "cost": 2,
+      "profession": "辅助",
+      "bonds": [
+        "小小巨人",
+        "梦境交织",
+        "欢愉"
+      ],
+      "template": 1,
+      "id": "038"
+    },
+    {
+      "name": "知更鸟",
+      "cost": 2,
+      "profession": "辅助",
+      "bonds": [
+        "少女乐队",
+        "追击"
+      ],
+      "template": 2,
+      "id": "039"
+    },
+    {
+      "name": "流萤",
+      "cost": 2,
+      "profession": "先锋",
+      "bonds": [
+        "星核猎手",
+        "击破"
+      ],
+      "template": 3,
+      "id": "040"
+    },
+    {
+      "name": "星期日",
+      "cost": 2,
+      "profession": "辅助",
+      "bonds": [
+        "幻月游戏",
+        "开拓银轨",
+        "能量"
+      ],
+      "template": 2,
+      "id": "041"
+    },
+    {
+      "name": "大黑塔",
+      "cost": 2,
+      "profession": "术士",
+      "bonds": [
+        "星间旅人",
+        "群攻"
+      ],
+      "template": 1,
+      "id": "042"
+    },
+    {
+      "name": "万敌",
+      "cost": 2,
+      "profession": "近卫",
+      "bonds": [
+        "奇兽花园",
+        "黄金大饭店",
+        "反击"
+      ],
+      "template": 3,
+      "id": "043"
+    },
+    {
+      "name": "海瑟音",
+      "cost": 2,
+      "profession": "近卫",
+      "bonds": [
+        "奇兽花园",
+        "持续伤害"
+      ],
+      "template": 2,
+      "id": "044"
+    },
+    {
+      "name": "绯英",
+      "cost": 2,
+      "profession": "先锋",
+      "bonds": [
+        "幻月游戏",
+        "能量"
+      ],
+      "template": 1,
+      "id": "045"
+    },
+    {
+      "name": "知更鸟•晴歌",
+      "cost": 2,
+      "profession": "辅助",
+      "bonds": [
+        "千星商会",
+        "召唤",
+        "能量"
+      ],
+      "template": 3,
+      "id": "046"
+    },
+    {
+      "name": "瓦尔特",
+      "cost": 1,
+      "profession": "术士",
+      "bonds": [
+        "开拓银轨",
+        "群攻"
+      ],
+      "template": 2,
+      "id": "047"
+    },
+    {
+      "name": "托帕&账账",
+      "cost": 1,
+      "profession": "狙击+伏击",
+      "bonds": [
+        "千星商会",
+        "召唤"
+      ],
+      "template": 2,
+      "id": "048"
+    },
+    {
+      "name": "景元",
+      "cost": 1,
+      "profession": "特种+近卫",
+      "bonds": [
+        "云上五骁",
+        "召唤"
+      ],
+      "template": 3,
+      "id": "049"
+    },
+    {
+      "name": "桂乃芬",
+      "cost": 1,
+      "profession": "狙击",
+      "bonds": [
+        "仙舟舰队",
+        "持续伤害"
+      ],
+      "template": 1,
+      "id": "050",
+      "traitDesc": "<休整期结束时>所属的已激活盟约层数+1。"
+    },
+    {
+      "name": "灵砂",
+      "cost": 2,
+      "profession": "医疗+近卫",
+      "bonds": [
+        "仙舟舰队",
+        "群攻",
+        "击破",
+        "治疗"
+      ],
+      "template": 2,
+      "id": "051"
+    },
+    {
+      "name": "三月七·存护",
+      "cost": 1,
+      "profession": "重装",
+      "bonds": [
+        "开拓银轨",
+        "追击",
+        "守护"
+      ],
+      "template": 1,
+      "id": "052",
+      "traitDesc": "<休整期结束时>所属的已激活盟约层数+1。"
+    },
+    {
+      "name": "忘归人",
+      "cost": 1,
+      "profession": "辅助",
+      "bonds": [
+        "星间旅人",
+        "击破"
+      ],
+      "template": 3,
+      "id": "053"
+    },
+    {
+      "name": "黑天鹅",
+      "cost": 1,
+      "profession": "术士",
+      "bonds": [
+        "梦境交织",
+        "持续伤害"
+      ],
+      "template": 2,
+      "id": "054"
+    },
+    {
+      "name": "波提欧",
+      "cost": 1,
+      "profession": "狙击",
+      "bonds": [
+        "星间旅人",
+        "击破"
+      ],
+      "template": 2,
+      "id": "055"
+    },
+    {
+      "name": "那刻夏",
+      "cost": 1,
+      "profession": "狙击",
+      "bonds": [
+        "奇兽花园",
+        "连击"
+      ],
+      "template": 2,
+      "id": "056"
+    },
+    {
+      "name": "刻律德菈",
+      "cost": 1,
+      "profession": "辅助",
+      "bonds": [
+        "小小巨人",
+        "连击"
+      ],
+      "template": 3,
+      "id": "057"
+    },
+    {
+      "name": "长夜月",
+      "cost": 1,
+      "profession": "特种+近卫",
+      "bonds": [
+        "奇兽花园",
+        "梦境交织",
+        "召唤"
+      ],
+      "template": 1,
+      "id": "058"
+    },
+    {
+      "name": "火花",
+      "cost": 1,
+      "profession": "先锋",
+      "bonds": [
+        "幻月游戏",
+        "少女乐队",
+        "欢愉"
+      ],
+      "template": 2,
+      "id": "059"
+    },
+    {
+      "name": "真珠",
+      "cost": 1,
+      "profession": "重装",
+      "bonds": [
+        "幻月游戏",
+        "千星商会",
+        "守护"
+      ],
+      "template": 3,
+      "id": "060"
+    }
+  ]
+}

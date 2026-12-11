@@ -101,6 +101,7 @@
         "gain",
         "deploy",
         "roundStart",
+        "prepEnd",
         "buy",
         "sell",
         "merge",

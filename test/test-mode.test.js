@@ -13,6 +13,8 @@ import {
 import { parseTestArgs } from '../shared/testMode.js';
 import { validateC2S } from '../shared/protocol.js';
 import { Lobby } from '../server/lobby.js';
+import { syntheticResult } from '../server/match/fields.js';
+import { compactResult } from '../server/sim/spec.js';
 import { SessionRegistry } from '../server/net.js';
 import { wireOptions, MatchProxy } from '../server/match/host/proxy.js';
 import {
@@ -387,6 +389,7 @@ import { TEST_JOURNAL_CAP } from '../server/match/testTrace.js';
 import { FakeBattle } from './match/fakeBattle.js';
 import { TEST_COMMANDS, TEST_RATE_COUNT, guardTestMessage } from '../shared/testMode.js';
 import { readFileSync } from 'node:fs';
+import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../public/js/ui/testContentIds.js';
 import {
   matchClock,
   newestFirst,
@@ -405,6 +408,39 @@ import {
   remOf,
   writeDockPos,
 } from '../public/js/ui/testDock.js';
+
+test('test dock resolves visible plugin character names to their chess IDs', () => {
+  const options = testChessOptions(
+    {
+      chess_x_roster_a: { name: '卡芙卡', visible: true, isGolden: false },
+      chess_x_roster_b: { name: '卡芙卡', visible: false, isGolden: true },
+      chess_char_hidden_a: { name: '原版角色', visible: false, isGolden: false },
+      chess_x_hidden_a: { name: '隐藏角色', visible: false, isGolden: false },
+      chess_x_hidden_b: { name: '隐藏角色', visible: false, isGolden: true },
+      chess_char_vanilla_a: { name: '原版可见', visible: true, isGolden: false },
+      chess_char_vanilla_b: { name: '原版可见', visible: true, isGolden: true },
+    },
+    (name) => (name === '卡芙卡' ? 'Kafka' : name),
+  );
+  assert.deepEqual(options, [
+    { id: 'chess_x_roster_a', name: 'Kafka', sourceName: '卡芙卡', isGolden: false },
+    { id: 'chess_x_roster_b', name: 'Kafka', sourceName: '卡芙卡', isGolden: true },
+    { id: 'chess_char_vanilla_a', name: '原版可见', sourceName: '原版可见', isGolden: false },
+    { id: 'chess_char_vanilla_b', name: '原版可见', sourceName: '原版可见', isGolden: true },
+  ]);
+  assert.match(testChessOptionLabel(options[1], '精锐'), /卡芙卡 · 精锐/);
+  assert.equal(resolveTestChessId(testChessOptionLabel(options[1]), options), 'chess_x_roster_b');
+  assert.equal(resolveTestChessId(testChessOptionLabel(options[3], 'Elite'), options), 'chess_char_vanilla_b');
+  assert.equal(resolveTestChessId('chess_x_roster_a', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId('卡芙卡', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId('Kafka', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId(' chess_x_roster_a ', options), 'chess_x_roster_a');
+  assert.equal(resolveTestChessId('原版角色', options), '原版角色');
+  assert.equal(
+    resolveTestChessId('卡芙卡', [...options, { id: 'other', name: 'Kafka', sourceName: '卡芙卡', isGolden: false }]),
+    '卡芙卡',
+  );
+});
 
 function fixture(t, opts = {}) {
   const h = makeMatch({ mode: 'solo', test: true, ...opts });
@@ -549,6 +585,378 @@ test('round and phase commands cancel stale callbacks; timers hold, advance once
   h.sched.runUntil(() => h.m.phase !== 'ROUND_START');
   ok(h.cmd('timers', { on: false }));
   error(h.cmd('phase', { name: 'advance' }), 'WRONG_PHASE');
+});
+
+for (const clientCombat of [false, true])
+  test(`winRound settles a normal round and advances in ${clientCombat ? 'client' : 'server'} combat`, (t) => {
+    const h = fixture(t, { clientCombat });
+    const lp = h.p.lp;
+    error(h.cmd('winRound', { round: 2 }), 'BAD_MSG');
+    assert.equal(h.m.phase, 'PREP');
+    ok(h.cmd('winRound'));
+    assert.equal(h.m.phase, 'COMBAT');
+    assert.equal(h.m.testLog.at(-1).cmd, 'winRound');
+    assert.equal(h.m.testLog.at(-1).ok, true);
+    assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+    assert.equal(h.p.lp, lp);
+    assert.equal(h.p.stats.perfectRounds, 1);
+    assert.ok(h.run(() => h.m.round === 2 && h.m.phase === 'PREP'));
+    assert.equal(h.m.errorCount, 0);
+  });
+
+test('winRound clears a boss round through the normal victory result', (t) => {
+  const h = fixture(t);
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  ok(h.cmd('winRound'));
+  assert.equal(h.m.bossPool.hp, 0);
+  assert.ok(h.run(() => h.m.ended || h.m.phase === 'ROUND_START'));
+  if (h.m.ended) assert.equal(h.m.outcome.victory, true);
+  else assert.equal(h.m.round, h.m.gd.hiddenRound);
+  assert.equal(h.m.errorCount, 0);
+});
+
+test('winRound clears client-run Final Assault and Hidden Core battles', (t) => {
+  const final = fixture(t, { clientCombat: true });
+  ok(final.cmd('round', { round: final.m.gd.bossRound }));
+  assert.ok(final.run(() => final.m.phase === 'PREP'));
+  ok(final.cmd('phase', { name: 'combat' }));
+  assert.equal(final.m.phase, 'FINAL_ASSAULT');
+  ok(final.cmd('winRound'));
+  assert.ok(final.run(() => final.m.ended || final.m.phase === 'ROUND_START'));
+  if (final.m.ended) assert.equal(final.m.outcome.victory, true);
+  else assert.equal(final.m.round, final.m.gd.hiddenRound);
+
+  const hidden = fixture(t, { clientCombat: true });
+  ok(hidden.cmd('round', { round: hidden.m.gd.hiddenRound }));
+  assert.ok(hidden.run(() => hidden.m.phase === 'PREP'));
+  ok(hidden.cmd('phase', { name: 'combat' }));
+  assert.equal(hidden.m.phase, 'HIDDEN_CORE');
+  assert.ok(hidden.m.fields.some((f) => f.cc && f.mode === 'client'));
+  ok(hidden.cmd('winRound'));
+  assert.ok(hidden.sent.some(([, msg]) => msg.t === 'b.end' && msg.reason === 'cleared'));
+  assert.ok(hidden.run(() => hidden.m.ended));
+  assert.equal(hidden.m.outcome.victory, true);
+  assert.equal(hidden.m.outcome.hiddenCleared, true);
+});
+
+test('a round jump clears stale Final Assault state before another test win', (t) => {
+  const h = fixture(t, { clientCombat: true });
+  h.m._finalEnding = 'cleared';
+  ok(h.cmd('round', { round: 2 }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  assert.equal(h.m._finalEnding, null);
+  h.m._finalEnding = 'cleared';
+  ok(h.cmd('winRound'));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+});
+
+test('winRound keeps a completed client field result while clearing another live field', (t) => {
+  const h = fixture(t, { clientCombat: true });
+  const completed = { kind: 'normal', players: ['p_0'], done: true, live: false, result: { killed: 7 } };
+  const live = { kind: 'normal', players: ['p_0'], done: false, live: true, cc: false };
+  h.m.phase = 'COMBAT';
+  h.m.fields = [completed, live];
+  let seen;
+  h.m._finishCombat = (resultFor) => {
+    seen = [resultFor(completed), resultFor(live)];
+  };
+  ok(h.cmd('winRound'));
+  assert.equal(seen[0], completed.result);
+  assert.equal(seen[0].killed, 7);
+  assert.equal(seen[1].synthetic, false);
+});
+
+test('winRound preserves a completed legacy server field beside a live co-op field', (t) => {
+  const h = fixture(t, {
+    mode: 'coop',
+    humans: 2,
+    fake: true,
+    instant: false,
+    script: (battle) => ({
+      duration: battle.players.includes('p_0') ? 0.5 : 30,
+      coins: { p_0: 4 },
+      damage: { p_0: 12 },
+    }),
+  });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const completed = h.m.fields.find((f) => f.players.includes('p_0'));
+  const other = h.m.fields.find((f) => f.players.includes('p_1'));
+  assert.ok(h.run(() => !completed.live));
+  assert.equal(other.live, true);
+  const real = completed.battle.result().perPlayer.p_0;
+  ok(h.cmd('winRound'));
+  assert.deepEqual(h.m.lastResults.get('p_0'), real);
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.ps('p_0').stats.dmgDealt, real.damageDealt);
+  assert.equal(h.ps('p_0').pendingFunds, real.coins);
+  assert.equal(h.m.publicView().settleLosses.p_0, 0);
+});
+
+test('winRound preserves a validated client result beside a live co-op field', (t) => {
+  const h = fixture(t, {
+    mode: 'coop',
+    humans: 2,
+    clientCombat: true,
+    clients: false,
+    fake: true,
+    instant: false,
+    script: (battle) => ({
+      duration: battle.players.includes('p_0') ? 0.5 : 30,
+      damage: { p_0: 12 },
+    }),
+  });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const completed = h.m.fields.find((f) => f.players.includes('p_0'));
+  const other = h.m.fields.find((f) => f.players.includes('p_1'));
+  const battle = h.m._specBattle(completed.spec);
+  while (!battle.finished) battle.step();
+  assert.deepEqual(
+    h.m.handle('p_0', { t: 'b.result', battleId: completed.battleId, result: compactResult(battle.result()) }),
+    { ok: true },
+  );
+  assert.equal(completed.done, true, h.logs.warn.join('\n'));
+  assert.equal(completed.resultSource, 'client');
+  assert.equal(other.live, true);
+  const real = completed.result.perPlayer.p_0;
+  ok(h.cmd('winRound'));
+  assert.deepEqual(h.m.lastResults.get('p_0'), real);
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.ps('p_0').stats.dmgDealt, real.damageDealt);
+  assert.equal(h.ps('p_0').pendingFunds, real.coins);
+});
+
+test('winRound preserves a headless result awaiting its field-clock release', (t) => {
+  const h = fixture(t, {
+    mode: 'coop',
+    humans: 2,
+    clientCombat: true,
+    clients: false,
+    fake: true,
+    instant: false,
+    script: () => ({ duration: 2, coins: { p_0: 7 }, damage: { p_0: 19 } }),
+  });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const field = h.m.fields.find((f) => f.players.includes('p_0'));
+  h.m._runOnServer(field, 'test');
+  assert.ok(field.result);
+  assert.equal(field.done, false);
+  assert.equal(field.live, true);
+  const real = field.result.perPlayer.p_0;
+  ok(h.cmd('winRound'));
+  assert.deepEqual(h.m.lastResults.get('p_0'), real);
+  assert.equal(field.done, true);
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.ps('p_0').pendingFunds, real.coins);
+  assert.equal(h.ps('p_0').stats.dmgDealt, real.damageDealt);
+});
+
+test('settlement publishes the exact LP charge for a naturally completed normal battle', (t) => {
+  const h = fixture(t, { fake: true, script: () => ({ duration: 0.5, leaks: { p_0: 2 } }) });
+  const before = h.p.lp;
+  ok(h.cmd('phase', { name: 'combat' }));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.p.lp, before - 2);
+  assert.equal(h.m.publicView().settleLosses.p_0, 2);
+});
+
+test('a failed normal field does not earn a perfect round or bounty on test victory', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  const card = DATA.choices.cards.bounty.find((choice) => choice.payout === 'perfect' && h.m.gd.enemy(choice.enemyKey));
+  h.m.addBounty(h.p, { ...card, rounds: 2, multiRound: false });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const field = h.m.fields[0];
+  field.result = syntheticResult(field.players);
+  ok(h.cmd('winRound'));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.p.stats.perfectRounds, 0);
+  assert.equal(h.p.pendingFunds, 0);
+});
+
+test('winRound sends the final boss pool before ending a client field', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  ok(h.cmd('phase', { name: 'combat' }));
+  const order = [];
+  h.onBroadcast.push((msg) => {
+    if (msg.t === 'b.pool') order.push(msg);
+  });
+  h.onSend.push((_, msg) => {
+    if (msg.t === 'b.end') order.push(msg);
+  });
+  ok(h.cmd('winRound'));
+  assert.equal(order[0]?.t, 'b.pool');
+  assert.equal(order[0]?.hp, 0);
+  assert.equal(order[1]?.t, 'b.end');
+});
+
+test('normal boss ending also sends a terminal pool packet before b.end', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  ok(h.cmd('phase', { name: 'combat' }));
+  const order = [];
+  h.onBroadcast.push((msg) => {
+    if (msg.t === 'b.pool') order.push(msg);
+  });
+  h.onSend.push((_, msg) => {
+    if (msg.t === 'b.end') order.push(msg);
+  });
+  h.m.bossPool.hp = 0;
+  h.m._endFinal('cleared');
+  assert.equal(order[0]?.t, 'b.pool');
+  assert.equal(order[0]?.hp, 0);
+  assert.equal(order[1]?.t, 'b.end');
+});
+
+test('winRound keeps failed boss results synthetic and withholds perfect bounties', (t) => {
+  const h = fixture(t, { clientCombat: true, clients: false, fake: true, instant: false });
+  ok(h.cmd('round', { round: h.m.gd.bossRound }));
+  assert.ok(h.run(() => h.m.phase === 'PREP'));
+  const card = DATA.choices.cards.bounty.find((choice) => choice.payout === 'perfect' && h.m.gd.enemy(choice.enemyKey));
+  h.m.addBounty(h.p, { ...card, rounds: 2, multiRound: false });
+  ok(h.cmd('phase', { name: 'combat' }));
+  const field = h.m.fields[0];
+  field.result = syntheticResult(field.players);
+  const funds = h.p.pendingFunds;
+  ok(h.cmd('winRound'));
+  assert.equal(field.result.synthetic, true);
+  assert.equal(h.p.pendingFunds, funds);
+});
+
+test('winRound preserves a validated Boss result held for the damage budget', (t) => {
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'HARD',
+    humans: 2,
+    seed: 9122,
+    fake: true,
+    test: true,
+    clientCombat: true,
+    instant: false,
+    perPlayer: { p_0: { mute: true } },
+    script: (battle) => (battle.kind === 'boss' ? { bossDps: 0 } : { duration: 2 }),
+  }).start();
+  t.after(() => h.m.dispose());
+  h.autoHumans();
+  h.drive(() => h.m.phase === 'FINAL_ASSAULT');
+  const m = h.m;
+  const field = m.fields[0];
+  assert.equal(field.authority, 'p_0');
+  const player = h.ps('p_0');
+  const card = DATA.choices.cards.bounty.find((choice) => choice.payout === 'perfect' && m.gd.enemy(choice.enemyKey));
+  m.addBounty(player, { ...card, rounds: 2, multiRound: false });
+  const pending = player.pendingFunds;
+  const beforeDamage = player.stats.dmgDealt;
+  h.sched.advance(500);
+  const max = m.bossPool.maxHp;
+  const gt = m._fieldElapsed(field);
+  const by = { [field.players[0]]: max * 0.6, [field.players[1]]: max * 0.4 + 5 };
+  assert.deepEqual(
+    m.handle('p_0', {
+      t: 'b.progress',
+      battleId: field.battleId,
+      gt,
+      killed: 0,
+      total: 0,
+      bossDmg: max + 5,
+      by,
+      leaks: 0,
+    }),
+    { ok: true },
+  );
+  const result = {
+    reason: 'cleared',
+    time: gt,
+    killed: 0,
+    total: 0,
+    errors: 0,
+    perPlayer: Object.fromEntries(
+      field.players.map((pid) => [
+        pid,
+        {
+          killed: 0,
+          total: 0,
+          leaked: [],
+          perfect: true,
+          layerGains: {},
+          coins: 0,
+          damageDealt: by[pid],
+          bossDamage: by[pid],
+          healingDone: 0,
+          deaths: 0,
+          unitsEnd: [],
+          unitStats: [],
+        },
+      ]),
+    ),
+  };
+  assert.deepEqual(m.handle('p_0', { t: 'b.result', battleId: field.battleId, result }), { ok: true });
+  assert.ok(field.heldResult, 'the validated result is waiting for the damage budget');
+  assert.equal(field.done, false);
+  assert.deepEqual(m.handle('p_0', { t: 'g.test', cmd: 'winRound', args: {} }), { ok: true });
+  assert.equal(field.resultSource, 'client');
+  assert.equal(field.result, field.heldResult);
+  assert.equal(field.done, true);
+  assert.ok(player.stats.dmgDealt > beforeDamage);
+  assert.equal(player.pendingFunds, pending + card.coin);
+});
+
+test('winRound ends an active client battle and refuses an already settled round', (t) => {
+  const h = fixture(t, { clientCombat: true });
+  ok(h.cmd('phase', { name: 'combat' }));
+  assert.equal(h.m.phase, 'COMBAT');
+  assert.ok(h.m.fields.some((f) => f.live));
+  ok(h.cmd('winRound'));
+  error(h.cmd('winRound'), 'WRONG_PHASE');
+  assert.ok(h.sent.some(([, msg]) => msg.t === 'b.end' && msg.reason === 'cleared'));
+  assert.ok(h.run(() => h.m.phase === 'SETTLE'));
+  assert.equal(h.m.errorCount, 0);
+});
+
+test('winRound clears Unite without charging leakers, preserving their earlier battle record', (t) => {
+  const h = fixture(t, { mode: 'coop', humans: 2 });
+  const leaker = h.ps('p_0');
+  const helper = h.ps('p_1');
+  const before = leaker.lp;
+  h.m.phase = 'UNITE';
+  h.m.lastResults = new Map([
+    [leaker.playerId, { leaked: [{}, {}], perfect: false, killed: 3, coins: 0, layerGains: {} }],
+    [helper.playerId, { leaked: [], perfect: true, killed: 1, coins: 0, layerGains: {} }],
+  ]);
+  h.m.unitePlan = { leakers: [leaker], helpers: [helper], notReentered: new Map([[leaker.playerId, 1]]) };
+  h.m.fields = [
+    { fieldId: 'already-settled', kind: 'normal', players: [leaker.playerId], done: true, live: false, result: {} },
+    { fieldId: 'u', kind: 'unite', players: [helper.playerId], live: true },
+  ];
+  error(h.cmd('winRound', {}, helper.playerId), 'NOT_HOST');
+  assert.equal(h.m.phase, 'UNITE');
+  ok(h.cmd('winRound'));
+  assert.equal(h.m.phase, 'SETTLE');
+  assert.equal(leaker.lp, before);
+  assert.equal(leaker.stats.leaks, 2);
+  assert.equal(leaker.stats.kills, 3);
+  assert.equal(h.m.uniteResultView.losses[leaker.playerId], 0);
+});
+
+test('winRound cannot turn an existing failed Unite report into a successful defence', (t) => {
+  const h = fixture(t, { mode: 'coop', humans: 2 });
+  const leaker = h.ps('p_0');
+  const helper = h.ps('p_1');
+  const before = leaker.lp;
+  h.m.phase = 'UNITE';
+  h.m.lastResults = new Map([
+    [leaker.playerId, { leaked: [{ counted: true }], perfect: false, coins: 0, layerGains: {} }],
+    [helper.playerId, { leaked: [], perfect: true, coins: 0, layerGains: {} }],
+  ]);
+  h.m.unitePlan = { leakers: [leaker], helpers: [helper], notReentered: new Map([[leaker.playerId, 1]]) };
+  const result = syntheticResult([helper.playerId]);
+  h.m.fields = [{ fieldId: 'u', kind: 'unite', players: [helper.playerId], live: true, result }];
+  ok(h.cmd('winRound'));
+  assert.equal(result.synthetic, true);
+  assert.equal(leaker.lp, before - 1);
+  assert.equal(h.m.publicView().settleLosses[leaker.playerId], 1);
 });
 
 test('a live battle refuses timer commands and keeps its deadline', (t) => {
@@ -910,6 +1318,7 @@ test('strict catalogue rejects every malformed command before mutation, includin
     hp: { value: 1 },
     teamLp: { value: 1 },
     round: { round: 1 },
+    winRound: {},
     phase: { name: 'prep' },
     shop: { slots: [{ kind: 'chess', id: 'x' }] },
     timers: { on: false },

@@ -68,7 +68,7 @@
       ]
     },
     "metaTrigger": {
-      "enum": ["roundStart", "income", "buy", "sell", "refresh", "merge", "levelUp", "battleResult"]
+      "enum": ["roundStart", "prepEnd", "income", "buy", "sell", "refresh", "merge", "levelUp", "battleResult"]
     },
     "metaAction": { "enum": ["funds", "layers", "gainItem"] },
     "valueOp": {

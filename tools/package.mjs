@@ -224,6 +224,16 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/express-rail/README.md',
   'modules/bonds/express-rail/bond.json',
 ].map((file) => `plugins/currency-protocol/${file}`);
+const CURRENCY_ROSTER_TEST_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'roster.json',
+  'data/operator.json',
+  'data/bonds.json',
+  'data/hide-original.json',
+  'i18n/en.json',
+].map((file) => `plugins/currency-roster-test/${file}`);
 /** Only these repository-owned plugin resources ship. Plugin media is distributed separately. */
 export const isPluginResource = (rel) =>
   rel === 'plugins/README.md' ||
@@ -237,7 +247,8 @@ export const isPluginResource = (rel) =>
   HYSILENS_FILES.includes(rel) ||
   MYDEI_FILES.includes(rel) ||
   HSR_SUPPORT_FILES.includes(rel) ||
-  CURRENCY_PROTOCOL_FILES.includes(rel);
+  CURRENCY_PROTOCOL_FILES.includes(rel) ||
+  CURRENCY_ROSTER_TEST_FILES.includes(rel);
 /** Research tables read at run time: server/sim/nodeData.js (the Node sim's fallback) and tools/fetch-assets.mjs. */
 export const RUNTIME_RESEARCH = [
   'sources/arknights/03-operators.json',
@@ -293,6 +304,7 @@ export const PLAYER_MARKDOWN = [
   ...MYDEI_FILES,
   ...HSR_SUPPORT_FILES,
   ...CURRENCY_PROTOCOL_FILES,
+  ...CURRENCY_ROSTER_TEST_FILES,
   'plugins/README.md',
   'plugins/AGENTS.md',
 ].filter((f) => f.endsWith('.md'));
