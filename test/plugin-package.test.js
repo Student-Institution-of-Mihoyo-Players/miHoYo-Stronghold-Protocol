@@ -89,8 +89,8 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/guard/bond.json',
   'plugins/currency-protocol/modules/bonds/roster-bonds.json',
   'plugins/currency-protocol/modules/bonds/follow-up/bond.json',
-  'plugins/currency-protocol/modules/bonds/express-rail/README.md',
-  'plugins/currency-protocol/modules/bonds/express-rail/bond.json',
+  'plugins/currency-protocol/modules/bonds/trailblaze-silver-rail/README.md',
+  'plugins/currency-protocol/modules/bonds/trailblaze-silver-rail/bond.json',
 ];
 const PRIVATE = [
   'plugins/mine/plugin.json',

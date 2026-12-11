@@ -219,8 +219,8 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/follow-up/bond.json',
   'modules/bonds/grand-restaurant/bond.json',
   'modules/bonds/counter/bond.json',
-  'modules/bonds/express-rail/README.md',
-  'modules/bonds/express-rail/bond.json',
+  'modules/bonds/trailblaze-silver-rail/README.md',
+  'modules/bonds/trailblaze-silver-rail/bond.json',
 ].map((file) => `plugins/currency-protocol/${file}`);
 const CURRENCY_ROSTER_TEST_FILES = [
   'README.md',

@@ -6,7 +6,7 @@
       "id": "bond_x_currency_protocol_express_rail",
       "value": {
         "name": "开拓银轨",
-        "desc": "临时测试羁绊：供三月七角色插件引用。后续由货币协议正式羁绊设计替换。",
+        "desc": "开拓银轨（开发中）：当前仅展示羁绊归属，界域定锚与列车效果尚未启用。",
         "thresholds": [2],
         "countMode": "BOARD",
         "isCore": false,
