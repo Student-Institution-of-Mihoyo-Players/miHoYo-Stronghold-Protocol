@@ -661,6 +661,84 @@ test('winRound keeps a completed client field result while clearing another live
   assert.equal(seen[1].synthetic, true);
 });
 
+test('winRound preserves a validated Boss result held for the damage budget', (t) => {
+  const h = makeMatch({
+    mode: 'coop',
+    difficulty: 'HARD',
+    humans: 2,
+    seed: 9122,
+    fake: true,
+    test: true,
+    clientCombat: true,
+    instant: false,
+    perPlayer: { p_0: { mute: true } },
+    script: (battle) => (battle.kind === 'boss' ? { bossDps: 0 } : { duration: 2 }),
+  }).start();
+  t.after(() => h.m.dispose());
+  h.autoHumans();
+  h.drive(() => h.m.phase === 'FINAL_ASSAULT');
+  const m = h.m;
+  const field = m.fields[0];
+  assert.equal(field.authority, 'p_0');
+  const player = h.ps('p_0');
+  const card = DATA.choices.cards.bounty.find((choice) => choice.payout === 'perfect' && m.gd.enemy(choice.enemyKey));
+  m.addBounty(player, { ...card, rounds: 2, multiRound: false });
+  const pending = player.pendingFunds;
+  const beforeDamage = player.stats.dmgDealt;
+  h.sched.advance(500);
+  const max = m.bossPool.maxHp;
+  const gt = m._fieldElapsed(field);
+  const by = { [field.players[0]]: max * 0.6, [field.players[1]]: max * 0.4 + 5 };
+  assert.deepEqual(
+    m.handle('p_0', {
+      t: 'b.progress',
+      battleId: field.battleId,
+      gt,
+      killed: 0,
+      total: 0,
+      bossDmg: max + 5,
+      by,
+      leaks: 0,
+    }),
+    { ok: true },
+  );
+  const result = {
+    reason: 'cleared',
+    time: gt,
+    killed: 0,
+    total: 0,
+    errors: 0,
+    perPlayer: Object.fromEntries(
+      field.players.map((pid) => [
+        pid,
+        {
+          killed: 0,
+          total: 0,
+          leaked: [],
+          perfect: true,
+          layerGains: {},
+          coins: 0,
+          damageDealt: by[pid],
+          bossDamage: by[pid],
+          healingDone: 0,
+          deaths: 0,
+          unitsEnd: [],
+          unitStats: [],
+        },
+      ]),
+    ),
+  };
+  assert.deepEqual(m.handle('p_0', { t: 'b.result', battleId: field.battleId, result }), { ok: true });
+  assert.ok(field.heldResult, 'the validated result is waiting for the damage budget');
+  assert.equal(field.done, false);
+  assert.deepEqual(m.handle('p_0', { t: 'g.test', cmd: 'winRound', args: {} }), { ok: true });
+  assert.equal(field.resultSource, 'client');
+  assert.equal(field.result, field.heldResult);
+  assert.equal(field.done, true);
+  assert.ok(player.stats.dmgDealt > beforeDamage);
+  assert.equal(player.pendingFunds, pending + card.coin);
+});
+
 test('winRound ends an active client battle and refuses an already settled round', (t) => {
   const h = fixture(t, { clientCombat: true });
   ok(h.cmd('phase', { name: 'combat' }));

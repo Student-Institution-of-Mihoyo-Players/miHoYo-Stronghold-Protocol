@@ -66,6 +66,7 @@ const REQUIRED = [
   'plugins/currency-roster-test/data/operator.json',
   'plugins/currency-roster-test/data/bonds.json',
   'plugins/currency-roster-test/data/hide-original.json',
+  'plugins/currency-roster-test/i18n/en.json',
   'plugins/hsr-aglaea/README.md',
   'plugins/hsr-aglaea/plugin.json',
   'plugins/hsr-aglaea/plugin.lock.json',

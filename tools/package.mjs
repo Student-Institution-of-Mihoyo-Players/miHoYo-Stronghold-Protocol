@@ -230,6 +230,7 @@ const CURRENCY_ROSTER_TEST_FILES = [
   'data/operator.json',
   'data/bonds.json',
   'data/hide-original.json',
+  'i18n/en.json',
 ].map((file) => `plugins/currency-roster-test/${file}`);
 /** Only these repository-owned plugin resources ship. Plugin media is distributed separately. */
 export const isPluginResource = (rel) =>

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../../server/data.js';
 import { fixture } from '../helpers/contentFixtures.js';
-import { buildContentSet } from '../../server/plugins/contentSet.js';
+import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { GameData } from '../../server/match/gamedata.js';
 import { makeMatch, DATA } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
@@ -13,6 +13,7 @@ import { setGameData } from '../../server/sim/content/support/index.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { makeBattle } from '../helpers/battleHarness.js';
 import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
+import { createDataStore } from '../../public/js/data.js';
 
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
 
@@ -99,6 +100,34 @@ test('the design roster is the only visible shop roster in its test version', (t
     };
     assert.deepEqual(walk(data[file]), [], `${file} still grants an original roster character`);
   }
+});
+
+test('English content keeps both original character names and the roster garden threshold', async (t) => {
+  const set = composed(t, ['hsr-hysilens']);
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { chess: set.data.chess, bonds: set.data.bonds },
+    langs: ['en'],
+    overlay: async () => JSON.parse(files.get('i18n/en.json').body.toString('utf8')),
+  });
+  await store.setLocale('en');
+  const options = testChessOptions(store.get('chess'), (name) => store.localeName(name), store.getRaw('chess'));
+  const hysilens = options.filter((option) => option.sourceName === '海瑟音' && !option.isGolden);
+  assert.equal(hysilens.length, 2);
+  assert.ok(hysilens.every((option) => option.name === 'Hysilens'));
+  assert.equal(resolveTestChessId('海瑟音', options), '海瑟音', 'the two original-name matches are ambiguous');
+  for (const option of hysilens) {
+    assert.match(testChessOptionLabel(option), /海瑟音/);
+    assert.equal(resolveTestChessId(testChessOptionLabel(option), options), option.id);
+  }
+  assert.match(store.get('bonds').bond_x_currency_protocol_chimera_garden.desc, /At 5 members/);
+  assert.doesNotMatch(store.get('bonds').bond_x_currency_protocol_chimera_garden.desc, /At 6 members/);
+  const dependencyEnglish = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'plugins/currency-protocol/i18n/en.json'), 'utf8'),
+  );
+  assert.match(dependencyEnglish.files.bonds.bond_x_currency_protocol_chimera_garden.desc, /At 6 members/);
 });
 
 test('test console grants a plugin character and fires its gain template', (t) => {

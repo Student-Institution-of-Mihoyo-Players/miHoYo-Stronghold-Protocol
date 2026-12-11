@@ -334,7 +334,14 @@ export class MatchTestCommands {
     const results = new Map(
       this.fields.map((f) => {
         if (f.done && f.result) return [f, f.result];
-        const result = syntheticResult(f.players, { bossBy: f.bossBy });
+        const heldBossResult =
+          (phase === PHASE.FINAL_ASSAULT || phase === PHASE.HIDDEN_CORE) && f.cc ? f.heldResult : null;
+        if (heldBossResult) {
+          // The validated client result is waiting only for the boss damage budget. Keep its stats and source.
+          this._bossResultDamage(f, heldBossResult);
+          f.resultSource = 'client';
+        }
+        const result = heldBossResult || syntheticResult(f.players, { bossBy: f.bossBy });
         if (f.cc) {
           // Late client reports for the skipped battle must not settle it a second time.
           f.done = true;

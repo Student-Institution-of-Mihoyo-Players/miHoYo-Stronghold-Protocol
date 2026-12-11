@@ -208,7 +208,8 @@ export function TestConsole() {
     (x) => x?.kind === 'chess',
   );
   const tokenIds = cmd === 'token' ? ownedTokenIds(owned) : null;
-  const chessOptions = cmd === 'chess' ? testChessOptions(data.get('chess'), (name) => data.localeName(name)) : [];
+  const chessOptions =
+    cmd === 'chess' ? testChessOptions(data.get('chess'), (name) => data.localeName(name), data.getRaw('chess')) : [];
   const choices = tokenIds
     ? tokenIds.map((key) => [key, (data.get('tokens') || {})[key] || {}])
     : cmd === 'chess'
