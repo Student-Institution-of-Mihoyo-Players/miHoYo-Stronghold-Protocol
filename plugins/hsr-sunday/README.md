@@ -2,6 +2,16 @@
 
 Enable `currency-protocol` and `hsr-sunday` in the room. Sunday is a tier-2 ranged Supporter with one block in both forms. His faction bonds are Trailblaze Silver Rail (`开拓银轨`) and Phantasmoon Games (`幻月游戏`), and his style bond is Energy (`能量`).
 
+## Running
+
+Script plugins need the server owner's explicit opt-in:
+
+```bash
+SP_PLUGIN_SCRIPTS=sandbox npm start
+```
+
+Without it the plugin panel lists every script plugin (Sunday and Aglaea) as unavailable. `SP_PLUGIN_SCRIPTS=trusted` also works on a local listening address when this plugin's `plugin.lock.json` SHA-256 is pinned in `plugins/config.json` under `trusted`; a public address needs `sandbox`.
+
 ## Prep Trait (整备能力)
 
 `<进入备战期时>` (`SERVER_PREP_START` / `SERVER_ADD_BOND_POSITION`): While Sunday is deployed on the board at the start of Prep, every active bond of Sunday and of the ally one tile ahead of his facing gains `+1` layer.

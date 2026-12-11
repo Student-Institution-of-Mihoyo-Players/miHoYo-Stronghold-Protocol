@@ -40,6 +40,7 @@ import {
   pluginTagText,
   pluginMicro,
   companionCosmeticHints,
+  installedStatusText,
 } from '../../public/js/ui/pluginPanel.js';
 import { visualHashOf, writesHashOf, VISUAL_HASH_VERSION } from '../../shared/plugins/visual.js';
 import { sha256Hex } from '../../shared/sha256.js';
@@ -710,6 +711,24 @@ describe('the 插件 panel (ui/pluginPanel.js) and the room screen', () => {
     assert.equal(pluginTagText(room({ plugins: [] })), '原版');
     assert.deepEqual([sizeText(2048), sizeText(3 * 1048576), sizeText(NaN)], ['2 KB', '3.0 MB', '']);
     assert.equal(pluginMicro({ id: 'a', version: '1.0.0', artBytes: 4096 }), 'a · v1.0.0 · 4 KB');
+  });
+
+  test('the installed list names why a plugin is unavailable, not the game version', () => {
+    assert.equal(installedStatusText({ status: 'loaded' }), '可以使用');
+    assert.equal(
+      installedStatusText({ status: 'disabled', disabled: { code: ERR.PLUGIN_SCRIPTS_DISABLED } }),
+      '服主没有启用脚本插件',
+    );
+    assert.equal(
+      installedStatusText({ status: 'disabled', disabled: { code: ERR.PLUGIN_TRUST_PIN } }),
+      '插件的锁文件或文件内容与服主钉住的哈希不符',
+    );
+    assert.equal(
+      installedStatusText({ status: 'disabled', disabled: { code: ERR.PLUGIN_TRUST_PUBLIC } }),
+      '公网监听默认禁止受信任插件',
+    );
+    assert.equal(installedStatusText({ status: 'skipped' }), '本版本不支持');
+    assert.equal(installedStatusText({ status: 'disabled', disabled: { code: 'OTHER' } }), '本版本不支持');
   });
 
   test('a vanilla page loads none of the panel, the asset store or what composes a set at start (the import graph of main.js)', () => {

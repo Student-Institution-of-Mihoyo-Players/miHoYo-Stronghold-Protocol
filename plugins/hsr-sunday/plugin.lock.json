@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "535123cbbb9c1d6cb46c4237e9a99a7b1f177a1c06a278a5b427127e925de84f",
-      "bytes": 4118
+      "sha256": "5e6d5b679c36b6ac83a1bc6d4581a2987142b5151e4e9564f0a50ebe2058cfec",
+      "bytes": 4527
     },
     "assets/art/sunday/avatar.png": {
       "sha256": "f20b06e4531b8f537278f0f7ef27826dbc181b3509015721d1b041ac40fbef01",
