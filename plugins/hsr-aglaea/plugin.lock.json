@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "45300925f48c272a37547dc869b88d9ccde7c3728b9e73f5a26e915a23c32e3c",
-      "bytes": 2974
+      "sha256": "5adac023f31899a8ccd412052f32f33b7334b0f33868dea03bc6dfa36250b9d2",
+      "bytes": 3088
     },
     "assets/art/aglaea/avatar.png": {
       "sha256": "6930f984632e211c31e944021c00e1e4a5339939387aa89067ac18645bcf316b",
@@ -61,8 +61,8 @@
       "bytes": 2196
     },
     "data/token.json": {
-      "sha256": "26393e888020d9f8e0c8b407e4fc709d072a86f6cb941e39b757ee1f029aac24",
-      "bytes": 1503
+      "sha256": "921f54f2d0f92150ed6d5746f8d04c990831cd4688edd834ab42b6f284376661",
+      "bytes": 2603
     },
     "data/trait.json": {
       "sha256": "f50b522ef9e069238e541fd40b8c0804d117b2ca6cc6ea77a9fd8e387670f237",
@@ -73,8 +73,8 @@
       "bytes": 5841
     },
     "i18n/en.json": {
-      "sha256": "634a8f9982389a64806b0a0c4415c792ab7396828510ba19eb6c80b7202dbcf1",
-      "bytes": 6842
+      "sha256": "0d4847f96a731d58a5486f5e0ffc9f1876f82d90b89788c49cde0d8a7c30e87b",
+      "bytes": 8171
     },
     "plugin.json": {
       "sha256": "dbcd8cf38ef7db3136cd20648361d4b61c7ebdd2843f86d7bcb97bf6ffeec97e",
