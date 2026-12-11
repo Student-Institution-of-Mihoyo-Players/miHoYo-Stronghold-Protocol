@@ -1,5 +1,5 @@
 // Shared DATA.md reference checks, extracted verbatim from build-data (DESIGN §32.5).
-import { statusKey, standInRecord, unitForm } from '../standIn.js';
+import { statusKey, standInRecord } from '../standIn.js';
 /** Recursively find non-finite numbers (NaN/Infinity would silently become null in JSON). */
 function findNonFinite(obj, path, out) {
   if (typeof obj === 'number') {

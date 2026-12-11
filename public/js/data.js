@@ -645,7 +645,7 @@ export function localAsset(group, name) {
 
 /**
  * Candidate URLs, best first, of art that both the local client and the public mirror have — the 36 battle emotes and
- * the 19 玩法说明 pages (GitHub issue #42: a server without the client showed default emote icons): the local-client
+ * the 18 玩法说明 pages (GitHub issue #42: a server without the client showed default emote icons): the local-client
  * entry (`localAsset(group, name)`), then the copy tools/fetch-assets.mjs downloads, which data/assets.json lists under
  * the same group and name as `ui['<group>/<name>']` (tools/assets/plan.mjs UI_EXTRAS). Empty when neither manifest
  * lists it (callers draw their own fallback); a caller skips a URL that fails to load and tries the next. Load both

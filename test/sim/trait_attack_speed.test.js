@@ -452,3 +452,29 @@ test('覆盖锁定: 全数据 266 个棋子 × 全部模组选择里，被引擎
     '水月 ISW-A is in the list',
   );
 });
+
+test('覆盖锁定（补位）: 每个补位干员都不被引擎接管', () => {
+  // 0.2.2 maintainer addition to PR #293: the battle also fields 补位 stand-ins (getChess(id, { standIn: true })).
+  // None may gain the engine rule: their lines are either absent or owned by their kits (黑键 / 维伊 MSC-Y, 赤刃明霄陈
+  // AFT, 重岳 / 贝洛内 FGT-Y, 止颂 DRE-Y → 'kit').
+  const applied = [];
+  const reasons = {};
+  let standIn = 0;
+  for (const id of ds.chessIds()) {
+    let d;
+    try {
+      d = ds.getChess(id, { standIn: true });
+    } catch {
+      d = null;
+    }
+    if (!d) continue;
+    standIn++;
+    const r = traitAttackSpeedRule(d);
+    if (!r) continue;
+    if (r.condition) applied.push(`${id}|${d.charId}`);
+    reasons[r.reason] = (reasons[r.reason] ?? 0) + 1;
+  }
+  assert.ok(standIn > 100, `every stand-in was scanned (${standIn})`);
+  assert.deepEqual(applied, [], 'no stand-in gains the engine rule');
+  assert.deepEqual(reasons, {}, 'no stand-in carries a trait attack-speed line');
+});

@@ -593,6 +593,9 @@
 .brief .brief-banned__grid .uthumb {
   --ut: 1.2rem;
 }
+.brief .brief-banned > .t-dim {
+  margin: 0.2rem 0.4rem 0.26rem 0.78rem;
+}
 
 /* 已就绪 x/N over the bracketed pips, 准备就绪 */
 .brief__foot {

@@ -2,7 +2,7 @@
 export function testChessOptions(chess, localize = (name) => name, rawChess = chess) {
   return Object.entries(chess ?? {})
     .filter(([id, rec]) => {
-      if (!rec || rec.isDiy || rec.isHidden) return false;
+      if (!rec || rec.isHidden) return false;
       if (!rec.isGolden) return rec.visible;
       // Elite forms are not shop-visible, but the test console can grant them directly.
       return id.endsWith('_b') && chess[id.replace(/_b$/, '_a')]?.visible === true;

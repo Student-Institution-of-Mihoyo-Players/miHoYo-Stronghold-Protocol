@@ -293,7 +293,7 @@ export function BondPopup({
       : (entry?.tier ?? bondTier(count, th, b.maxCount));
   const active = !modeOff && (entry ? !!entry.active : tier > 0);
   const getChess = (id) => data.lookup('chess', id);
-  const members = bondMembers(b, priv, banned, getChess, (id) => data.lookup('items', id), getChess, morphMode);
+  const members = bondMembers(b, priv, banned, getChess, (id) => data.lookup('items', id), morphMode);
   // 补位: the stand-in a row shows
   const rawChess = (id) => data.lookup('chess', id);
   const siOf = (mb) => memberStandIn(priv, rawChess(mb.id), data.get('backups'), rawChess);

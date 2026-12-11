@@ -24,7 +24,7 @@ import { bannedPerBond, disabledBondSets, briefingBondTip } from './gameLogic.js
 import { bondIconUrl } from './assetUrls.js';
 import { data, localAsset } from '../data.js';
 import { BOND_GROUP_HINT, REGULATION_BOND_LEGEND, REGULATION_LEGEND_CHIP } from './gameLogic/bonds.js';
-import { t, dn, N_ } from '../../../shared/i18n.js';
+import { t, N_ } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 

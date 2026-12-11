@@ -594,7 +594,7 @@ function useDragScroll() {
  * The deck: one group per tier present in `list` (a tall marker, then the cards flowing in two rows). A vertical wheel
  * scrolls it sideways; `onTier` reports the tier group at the left edge (the bottom bar).
  */
-function DeckView({ m, list, getChess, st, selId, quick, onPick, onChange, onOps, deckRef, drawer, onTier, filtered }) {
+function DeckView({ m, list, getChess, st, selId, quick, onPick, onChange, onOps, deckRef, drawer, onTier }) {
   const groups = DECK_TIERS.map((tier) => ({ tier, items: list.filter((c) => c.tier === tier) })).filter(
     (g) => g.items.length,
   );
@@ -1275,7 +1275,7 @@ function LoadoutScreen({ st }) {
             : deck
               ? html`<main class="lo-deckwrap">
         <${DeckView} m=${m} list=${list} getChess=${getChess} st=${st} selId=${selId} quick=${quick} onPick=${pick} onChange=${quickChange} onOps=${setOpsOf}
-          deckRef=${deckRef} drawer=${drawer && !!base} onTier=${setActiveTier} filtered=${nFilters > 0} />
+          deckRef=${deckRef} drawer=${drawer && !!base} onTier=${setActiveTier} />
         ${
           drawer && base
             ? html`<div class="lo-drawer" data-testid="loadout-drawer">

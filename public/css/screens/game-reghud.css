@@ -600,6 +600,10 @@
   left: 0.04rem;
   top: 0.4rem;
 }
+.scard.scard--reg .scard__standin,
+.scard.scard--reg .scard__mergetag {
+  top: 0.4rem;
+}
 
 /* Character card: coin badge on top, portrait, 收起. No 「目前资金」 label. The plate (`--reg-char`) is drawn on the card's
    box; a pack whose plate is a cut-out puts its backdrop under it (`--reg-char-back*`, ui/regHud.js regChromeStyle: 可露希尔's

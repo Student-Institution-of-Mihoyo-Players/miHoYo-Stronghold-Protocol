@@ -2012,6 +2012,16 @@
 .lo-io__file {
   display: none;
 }
+
+/* Per-operator voice, a browser-local preference in roster details. */
+.lo-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.14rem 0;
+  font-size: calc(0.18 * var(--t));
+}
 .lo-voice > small {
   flex-basis: 100%;
   color: var(--text-dim);
@@ -3104,6 +3114,9 @@
   .lo-top--deck {
     grid-template-columns: max-content minmax(0, 1fr);
   }
+  .lo-bbar__tier > span:not(.lo-bbar__roman) {
+    display: none;
+  }
 }
 @media (max-height: 520px) {
   .lo-deck {
@@ -3190,4 +3203,19 @@
 }
 .lo--deck .lo-bbar {
   animation: lo-tr-rise 420ms var(--tr-ease) 380ms backwards;
+}
+.lo--deck .own {
+  animation: lo-tr-fade 300ms ease-out 150ms backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo--deck .lo__bg,
+  .lo--deck .lo-top,
+  .lo--deck .lo-top__center,
+  .lo--deck .lo-top__right,
+  .lo--deck .lo-note,
+  .lo--deck .lo-tgroup,
+  .lo--deck .lo-bbar,
+  .lo--deck .own {
+    animation: none;
+  }
 }

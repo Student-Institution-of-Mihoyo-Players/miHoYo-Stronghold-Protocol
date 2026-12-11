@@ -116,7 +116,7 @@ export class MatchSetupVote {
     this.bannedChess = bans.banned;
     this.pool = pool;
     this._botPath = null;
-    for (const [i, ps] of this.order.entries()) {
+    for (const ps of this.order) {
       ps.invalidateDeployMap();
       ps.infoReady = ps.botControlled;
     }

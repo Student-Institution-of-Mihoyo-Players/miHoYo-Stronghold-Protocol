@@ -2,10 +2,10 @@
 // Chrome). Opt-in: SP_E2E=1 node --test test/ui/loadout-cards.e2e.test.js
 //
 // Desktop 1920×1080: the overlay opens in the list (the default) → 卡片视图 → tier groups of cards behind the official
-// tier tags (or the CSS marker) with the 甄选干员 cards closing tiers 5 / 6, the choice kept across a reopen → a card opens
+// tier tags (or the CSS marker), the choice kept across a reopen → a card opens
 // the detail in the drawer, the same card again closes it → 快速配置: S1 on 隐现's card is stored like the list's quick
-// choice → Esc peels back 快速配置, the drawer, then the overlay → a tier jump scrolls the deck → leaving the tab (the
-// 甄选干员 card, 干员持有) closes 快速配置 and the drawer, so one Esc there closes the overlay → ⓘ 卡片视图说明 → 筛选 → 列表
+// choice → Esc peels back 快速配置, the drawer, then the overlay → a tier jump scrolls the deck → leaving the tab
+// (干员持有) closes 快速配置 and the drawer, so one Esc there closes the overlay → ⓘ 卡片视图说明 → 筛选 → 列表
 // goes back; a locked loadout said once, in the bottom bar (not again in the top bar, its sync chip or the drawer). Phone
 // 844×390 (touch): the cards, the drawer over them, a locked loadout said in the bottom bar (with 快速配置 too). The list at 844×390 keeps its own opening: lo-in, no 转场, nothing replayed by the detail toggle.
 // Every page must finish with zero console errors / page errors / failed requests. Screenshots: test/e2e/out/loadout-cards-*.png

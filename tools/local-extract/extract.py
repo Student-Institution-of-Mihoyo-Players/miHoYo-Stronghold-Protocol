@@ -34,7 +34,7 @@ aklz4.py registers a decoder for it. This script pulls the art the web sources l
     DXT5nm in an older bundle: AG = XY, R = 1) and metallic/gloss with the smoothness in A; the board renderer needs
     an RGB normal map (Z rebuilt) and a roughness map in G (1 − smoothness; metalness B = 0), written next to the
     source as <name>_rgb.png / _rough.png
-  - WebP copies of the board textures every player downloads with the 3D board (WEBP) and of the 19 guidebook pages
+  - WebP copies of the board textures every player downloads with the 3D board (WEBP) and of the 18 guidebook pages
     (GUIDE_WEBP_*), written next to their PNGs; the manifest lists the copy
   - the official battlefield scenes (scenes.py SCENES: one prebuilt scene per 卫戍协议 battlefield) → scene/<stageId>/
     scene.json + scene.bin + lightmap pages and scene/tex/ (the materials' albedo textures). The scene bundles ship
@@ -376,7 +376,7 @@ WEBP_OPTIONS = {
     'lossless': {'lossless': True, 'quality': 100, 'method': 6, 'exact': True},
 }
 
-# The 19 玩法说明 pages (output subdir guide: 1024², opaque) get a WebP copy too — every page PNG of the group, each a
+# The 18 玩法说明 pages (output subdir guide: 1024², opaque) get a WebP copy too — every page PNG of the group, each a
 # 1.2–1.5 MB download whenever a player opens the guide (public/js/ui/guide.js shows the local page first and preloads
 # the next one). Lossy quality 90, the maintainer's choice of 2026-10-12 after a side-by-side comparison at 2× (DESIGN
 # §31.1, historical history/0.2.6.md): 25.6 MB of PNG → 4.2 MB on the CN client's pages (lossless would be 17.4 MB);

@@ -1,3 +1,23 @@
+/* ==========================================================================================
+   screens/loadout-astral.css — 干员调配 (Operator Loadout: the list, the detail, 干员持有 and the card view) in the
+   built-in look (Astral: Currency Wars; docs/UI-STYLE.md §4). Drawn from Currency Wars' data screens side by side
+   (reference/currency-wars/, gitignored: curr_7 Character Index, curr_5 Strategy, curr_8 store cards, curr_11 the
+   equipment card), in their shapes, not only their colours:
+   - the screen stands on the sky; its header is white type over one full-width hairline, the tabs Strategy's dark rounded
+     track with the chosen one the light pill (Hot Strategies), the actions bare white links (Enter Strategy Code);
+   - the filters are the Character Index's cost tabs: no boxes, a row on a hairline, the chosen one lit and underlined; a
+     tier keeps its colour as its underline;
+   - a row is a Strategy row: a near-black slab with a grey rim, the chosen one rimmed white; the portrait round in a ring
+     of its tier's colour (Currency Wars rings its characters by cost); a choice among values is the white-rimmed pill
+     (the Hot ▾ sort);
+   - the detail is the Character Index's right column: the name on a band of its tier's colour (Firefly's cost band), the
+     class and alliances dark chips with a light rim, each section a small caption over a hairline (Recommended Equipment),
+     a skill a dark box rimmed white when chosen, the few choices the dark track with the light cell.
+   The layout is Stronghold Protocol's: every control keeps its box (test/ui/loadout-astral.browser.test.js measures them
+   with the layer off and on). It steps aside for an official-art theme (html[data-sp-official]). Loaded after
+   menus-astral.css (the shapes of lobby-astral.css) and before devices.css and ui-theme.css.
+   ========================================================================================== */
+
 /* ---- the screen: the sky ------------------------------------------------------------------------------------------- */
 /* (on the screen's own backdrop layer, which covers it: .lo__bg) */
 html:not([data-sp-official]) .lo__bg {

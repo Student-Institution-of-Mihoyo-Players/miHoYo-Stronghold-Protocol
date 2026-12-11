@@ -189,18 +189,9 @@ export function harmonyMembers(priv, getChess = () => null) {
  * @param {Set<string>|string[]} [banned] banned base chess ids
  * @param {(id:string)=>any} [getChess]
  * @param {(id:string)=>any} [getItem] items.json lookup (the 变形同构体 pairings)
- * @param {((p: any) => any)|null} [pieceRecord] the record of one of the pieces (default: getChess(p.id))
  * @param {'official'|'plus'} [mode] morphPairing (default official)
  */
-export function bondMembers(
-  bond,
-  priv,
-  banned = [],
-  getChess = () => null,
-  getItem = () => null,
-  pieceRecord = null,
-  mode = 'official',
-) {
+export function bondMembers(bond, priv, banned = [], getChess = () => null, getItem = () => null, mode = 'official') {
   const bannedSet = banned instanceof Set ? banned : new Set(Array.isArray(banned) ? banned : []);
   // visibleMembers is the drawn list whenever it is an array, including [] (a bond whose only
   // catalogue members are hidden). members still names those hidden ids for grants. Missing

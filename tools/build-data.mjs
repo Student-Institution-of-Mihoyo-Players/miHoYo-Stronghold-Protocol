@@ -239,7 +239,6 @@ const {
   mergeTalentChanges,
   classifyAttack,
   hasE2Art,
-  rarityOf,
   statusCmp,
   buildUnitHead,
   buildUnitForm,
