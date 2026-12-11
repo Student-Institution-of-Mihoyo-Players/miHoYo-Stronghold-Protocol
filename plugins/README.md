@@ -21,7 +21,8 @@ folders (manifest, file types, sizes, paths, JSON).
   SES inside browser Workers and restricted server children, without a trusted pin or per-player consent; public
   listeners are allowed. Native `trusted` execution needs review, a lock pin in `config.json` and each player's consent;
   public/wildcard listeners or a public reverse proxy require `trusted-force` (PLUGINS.md §13);
-- the game bundles ship this readme, AGENTS.md, the templates in `_template/`, and the March 7th plugin definitions.
+- the game bundles ship this readme, AGENTS.md, the templates in `_template/`, and the first-party plugin definitions,
+  including `currency-roster-test` for the 60-character design roster.
   Locally installed plugins stay outside Git and game bundles.
 
 Keep a plugin's runtime media in its own folder and use plugin-relative paths in its manifest. For the directory

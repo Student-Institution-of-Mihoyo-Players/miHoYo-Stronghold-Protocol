@@ -587,10 +587,9 @@ function MatchScreen() {
     uniteLeft: leaker ? uniteRemaining(localLeft, meP?.uniteLeft) : null,
   });
   lpBaseRef.current = liveLpNow.base;
-  // what this round's battle cost me, kept while it runs for the result box and the 战斗结束 sound at SETTLE (GitHub
-  // #235, PR #112 by @Convey123): by then the settlement has landed (Match.flush sends m.private before the SETTLE
-  // m.public) and the live count reads 0. A per-round MAXIMUM — leaks only grow within a round, and a frame that lands
-  // after the settlement must not wipe a real count — and only for a player in the round (a spectator seat or an
+  // Provisional leaks while the battle runs. The result box and sound prefer the server's final settleLosses;
+  // this count is a fallback for older servers. A per-round MAXIMUM keeps delayed combat frames from erasing a
+  // real count — and only for a player in the round (a spectator seat or an
   // eliminated player fights nothing and gets no box, ui/gameLogic/phases.js battleResultBox). `unite`: a 联防 ran.
   const roundLossRef = useRef(null);
   if (isCombatPhase(phase) && alive) {
@@ -1252,19 +1251,17 @@ function MatchScreen() {
     else if (phase === PHASE.HIDDEN_CORE) audio.sfx('bossRoundSecret');
     else if (phase === PHASE.SP_DRAFT) audio.sfx('draft');
     else if (phase === PHASE.SETTLE) {
-      // the official 战斗结束 sound and result box (GitHub #235, PR #112 by @Convey123; ui/gameLogic/phases.js): the LP this
-      // round cost ME — after a 联防 the authority's own charge (m.public.uniteResult.losses: a leaker pays for the
-      // survivors, not for its own battle's leaks), else the own battle's as kept while it ran (roundLossRef)
+      // The server's final LP charge decides both feedback channels; the combat count covers older servers.
       const kept = roundLossRef.current;
       roundLossRef.current = null;
       const cost = kept && kept.round === pub?.round ? kept : null;
-      const sfx = battleOverSfx(cost, pub?.uniteResult?.losses?.[myId]);
+      const settledLoss = pub?.settleLosses?.[myId];
+      const sfx = battleOverSfx(cost, settledLoss);
       if (sfx) audio.sfx(sfx);
-      const box = uniteResultBox(pub?.uniteResult, myId) || battleResultBox(cost);
+      const box = pub?.uniteResult ? uniteResultBox(pub.uniteResult, myId) : battleResultBox(cost, settledLoss);
       resultSeq.current += 1;
-      // the charge the red box names (the 规程 pack's round_result writes it in its own tag): the 联防's, else the own battle's
-      const unitedLoss = Number(pub?.uniteResult?.losses?.[myId]);
-      const loss = Number.isFinite(unitedLoss) ? Math.max(0, Math.trunc(unitedLoss)) : ownRoundLoss(cost);
+      // The settlement's charge is authoritative even when a live field showed provisional leaks.
+      const loss = Number.isFinite(settledLoss) ? Math.max(0, Math.trunc(settledLoss)) : ownRoundLoss(cost);
       if (box)
         setResultBox({ ...box, perfect: box.tone === 'mint', loss, key: `result:${pub?.round}:${resultSeq.current}` });
     }

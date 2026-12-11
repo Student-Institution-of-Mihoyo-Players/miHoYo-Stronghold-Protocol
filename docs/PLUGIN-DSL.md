@@ -29,6 +29,8 @@ Disallowed keys: `loop`, `while`, `for`, `code`, `js`, `eval`, `external`, `scri
 
 ## 2. Triggers
 
+Operator-owned prep traits can use `meta.on` with `prepEnd` for `<休整期结束时>` effects. It dispatches through the match's `onPrepEnd` hook. A prep trait that adds layers to its own active bonds declares one `bondActive` condition and one literal bond ID per bond; `selfActive` applies to battle layer actions only.
+
 `always`, `deploy`, `battleStart`, `attack`, `hitDealt`, `hitTaken`, `kill`, `allyDeath`, `skillStart`, `skillEnd`, `every`, `hpBelow` (`[ASSUMED]` engine mappings: `always` runs at install if alive else once on first `deploy`; `hitDealt`/`hitTaken` ignore `dsl`-tagged hits to avoid self-recursion; `every` requires `seconds >= 1/30`; `hpBelow` arms per drop below threshold). `cooldown` (seconds) resets on redeploy (`deploySeq`); defeated units only run `battleStart`, `allyDeath`, and `deploy`. Conditions run first; `chance` rolls last on `battle.rng` (missed rolls spend 0 budget).
 
 `damageDealt` runs on the engine's `damageApplied` hook after positive damage settles on a surviving enemy. Fully blocked, cancelled, or zero-damage hits, HP loss, lethal hits, and damage tagged `dsl` are excluded. Settlement checks the final damage amount before special HP rules, so the hook can fire even if those rules remove zero HP. Use the `damageType` condition to match the final damage type (`phys`, `arts`, `true`, or `elemental`).
@@ -62,7 +64,7 @@ Action budgets count executions (1 per action node regardless of AoE hits) so ou
 
 ## 6. Prep Effects (`meta`)
 
-Each `meta.on` entry supports `when`: `roundStart`, `income`, `buy`, `sell`, `refresh`, `merge`, `levelUp`, `battleResult`; `do`: `funds` (`setIncome: true` `[ASSUMED]` overrides `ev.income >= 0`), `layers`, `gainItem`. `meta.key` must be `effect:<pluginId>:<local>` (enforced by `registerDslMeta`; never overrides `band:` / `global:`). Combat-only conditions (`selfHpBelow`, `enemiesInRange`, `skillActive`, `targetHas`) reject cleanly with `PLUGIN_DSL_CONDITION`. Lee income benchmark compares directly via `compileDslMeta`.
+Each `meta.on` entry supports `when`: `roundStart`, `prepEnd`, `income`, `buy`, `sell`, `refresh`, `merge`, `levelUp`, `battleResult`; `do`: `funds` (`setIncome: true` `[ASSUMED]` overrides `ev.income >= 0`), `layers`, `gainItem`. `meta.key` must be `effect:<pluginId>:<local>` (enforced by `registerDslMeta`; never overrides `band:` / `global:`). Combat-only conditions (`selfHpBelow`, `enemiesInRange`, `skillActive`, `targetHas`) reject cleanly with `PLUGIN_DSL_CONDITION`. Lee income benchmark compares directly via `compileDslMeta`.
 
 ## 7. OfficialParity Examples
 
@@ -95,5 +97,5 @@ New gameplay plugin characters should each declare a trait. For a layer-based pl
 ] } }
 ```
 
-- **Prep Triggers**: `gain` (per obtained copy; not Promotion output), `deploy` (Bench/temp-Bench -> board only), plus `roundStart`, `buy`, `sell` (fires once per sold piece's form `[ASSUMED]`), `merge`, `levelUp`, `battleResult` (once per held character prioritizing Elite). Suzuran / _SERVER_GAIN_ respects forced-trigger Investor multipliers cleanly (`gainItem.count`: `1..64` `[ASSUMED]`).
+- **Prep Triggers**: `gain` (per obtained copy; not Promotion output), `deploy` (Bench/temp-Bench -> board only), plus `roundStart`, `prepEnd`, `buy`, `sell` (fires once per sold piece's form `[ASSUMED]`), `merge`, `levelUp`, `battleResult` (once per held character prioritizing Elite). Suzuran / _SERVER_GAIN_ respects forced-trigger Investor multipliers cleanly (`gainItem.count`: `1..64` `[ASSUMED]`).
 - **`elementBurst` & Per-Battle Caps**: supports `element` (`neural`, `erosion`, `burn`, `apoptosis`, `necrosis`), `targetOnField`, `selfOnField`, and `layers.bond: "selfActive"` with `maxPerBattle` (`1..1000000` `[ASSUMED]`; Thief/Theresa bonus stacks outside node cap, capped globally at `999`). `[ASSUMED]` Battles deploying units with stack-granting combat Traits simulate server-side from `BattleSpec` even when `SP_VERIFY=off`. Cross-plugin references validate against sibling plugin folders via `check --strict`.

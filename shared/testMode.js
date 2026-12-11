@@ -31,6 +31,7 @@ export const TEST_COMMANDS = Object.freeze([
   'hp',
   'teamLp',
   'round',
+  'winRound',
   'phase',
   'shop',
   'timers',
@@ -227,6 +228,7 @@ export function parseTestArgs(cmd, args) {
       }
       return { args: out };
     }
+    case 'winRound':
     case 'level': {
       const r = exact(args, []);
       if (r.error) return r;

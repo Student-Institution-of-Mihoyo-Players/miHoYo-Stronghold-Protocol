@@ -248,6 +248,8 @@ describe('phases', () => {
     assert.equal(battleOverSfx(cost({})), 'battleOverNormal');
     // the cap bounds it like settlement's charge (14 leaks with cap 10 is still a loss)
     assert.equal(battleOverSfx(cost({ leaks: 14, cap: 10 })), 'battleOverReduce');
+    assert.equal(battleOverSfx(cost({ leaks: 3 }), 0), 'battleOverNormal', 'settled zero overrides provisional leaks');
+    assert.equal(battleOverSfx(cost({ leaks: 0 }), 2), 'battleOverReduce', 'settled loss overrides a stale local zero');
     assert.equal(
       battleOverSfx(cost({ leaks: 14, cap: undefined })),
       'battleOverReduce',
@@ -359,6 +361,9 @@ describe('phases', () => {
     assert.equal(battleResultBox({ leaks: 14, cap: 10 }).sub, '生命值减少 −10');
     assert.equal(battleResultBox({ leaks: 14 }).sub, '生命值减少 −10', 'no cap known → the official 10');
     assert.equal(battleResultBox({ leaks: 2, cap: 5 }).sub, '生命值减少 −2');
+    assert.deepEqual(battleResultBox({ leaks: 3, cap: 10 }, 0), roundResultBox(0));
+    assert.deepEqual(battleResultBox({ leaks: 0, cap: 10 }, 2), roundResultBox(2));
+    assert.equal(battleResultBox(null, 2), null, 'a reconnect without a seen battle gets no result box');
     assert.equal(battleResultBox(null), null);
     assert.equal(battleResultBox({}), null, 'no battle seen this round (a spectator, a reconnect) → no box');
   });

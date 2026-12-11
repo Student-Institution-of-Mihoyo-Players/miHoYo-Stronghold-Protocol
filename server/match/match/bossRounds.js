@@ -47,6 +47,7 @@ const BOSS_LP_PER_GS = 1;
 
 export class MatchBoss {
   startFinalAssault(hidden) {
+    this._finalEnding = null;
     const alive = this.alivePlayers();
     if (!alive.length) {
       this.finish({ victory: false, reason: 'eliminated' });
@@ -216,7 +217,6 @@ export class MatchBoss {
         boss: { poolHp: pool.hp, poolMax: pool.maxHp },
       }),
     );
-    this._finalEnding = null;
     this._bossStartAt = this.sched.now();
     this.watchers.clear();
     if (!recs.some((f) => this._authorityFor(f))) {
@@ -489,7 +489,7 @@ export class MatchBoss {
   _endFinal(reason) {
     if (this._finalEnding) return;
     this._finalEnding = reason;
-    this._broadcastPool(true);
+    this._broadcastPool(true, true);
     for (const f of this.fields) {
       if (!f.cc || f.done) continue;
       if (f.mode === 'server' && f.battle) {
@@ -531,11 +531,16 @@ export class MatchBoss {
     for (const f of this.fields) if (f.cc && !f.done && (f.mode === 'server' || f.heldResult)) this._fieldDone(f);
   }
 
-  /** b.pool { hp, max, teamLp, acked } to everyone (≤ 4 Hz; `force` skips the dedupe, never the rate). */
-  _broadcastPool(force) {
+  /** b.pool { hp, max, teamLp, acked } to everyone (≤ 4 Hz except the terminal packet). */
+  _broadcastPool(force, terminal = false) {
     if (!this.bossPool || this.disposed) return;
+    // The terminal packet must precede b.end; _finishFinal cancels pending pool refreshes.
+    if (terminal && this._poolTimer) {
+      this.cancel(this._poolTimer);
+      this._poolTimer = null;
+    }
     const now = this.sched.now();
-    if (now - this._lastPoolAt < POOL_MIN_GAP_MS) {
+    if (!terminal && now - this._lastPoolAt < POOL_MIN_GAP_MS) {
       if (!this._poolTimer) {
         this._poolTimer = this.later(Math.max(1, POOL_MIN_GAP_MS - (now - this._lastPoolAt)), () => {
           this._poolTimer = null;

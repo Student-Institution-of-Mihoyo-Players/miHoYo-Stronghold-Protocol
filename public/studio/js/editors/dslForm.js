@@ -23,6 +23,7 @@ const WORDS = {
   hpBelow: N_('生命跌破阈值时'),
   always: N_('首次上场时'),
   roundStart: N_('回合开始时'),
+  prepEnd: N_('休整期结束时'),
   income: N_('获得收入时'),
   buy: N_('购买时'),
   sell: N_('出售时'),
@@ -77,7 +78,7 @@ const BATTLE_TRIGGERS = [
   'every',
   'hpBelow',
 ];
-const META_TRIGGERS = ['roundStart', 'income', 'buy', 'sell', 'refresh', 'merge', 'levelUp', 'battleResult'];
+const META_TRIGGERS = ['roundStart', 'prepEnd', 'income', 'buy', 'sell', 'refresh', 'merge', 'levelUp', 'battleResult'];
 const TARGETS = [
   'self',
   'target',
@@ -355,7 +356,7 @@ function Actions({ value = [], onChange, source, meta = false, trait = false, lo
 export function DslRules({ value = [], onChange, source, meta = false, trait = false, localBond = null }) {
   return html`<div>${value.map((rule, i) => {
     const change = (patch) => onChange(changedAt(value, i, { ...rule, ...patch }));
-    return html`<fieldset class="st-dsl-rule"><${Select} label=${t('触发器')} value=${rule.when} options=${labels(meta ? (trait ? ['gain', 'deploy', 'roundStart', 'buy', 'sell', 'merge', 'levelUp', 'battleResult'] : META_TRIGGERS) : [...BATTLE_TRIGGERS, trait ? 'elementBurst' : 'damageDealt'])} onChange=${(when) => change({ when, ...(when === 'every' ? { seconds: 1 } : when === 'hpBelow' ? { below: 0.5 } : {}) })} />
+    return html`<fieldset class="st-dsl-rule"><${Select} label=${t('触发器')} value=${rule.when} options=${labels(meta ? (trait ? ['gain', 'deploy', 'roundStart', 'prepEnd', 'buy', 'sell', 'merge', 'levelUp', 'battleResult'] : META_TRIGGERS) : [...BATTLE_TRIGGERS, trait ? 'elementBurst' : 'damageDealt'])} onChange=${(when) => change({ when, ...(when === 'every' ? { seconds: 1 } : when === 'hpBelow' ? { below: 0.5 } : {}) })} />
       ${rule.when === 'every' ? html`<${NumberField} label=${t('间隔（秒）')} value=${rule.seconds} min=${1 / 30} onChange=${(seconds) => change({ seconds })} />` : null}
       ${rule.when === 'hpBelow' ? html`<${NumberField} label=${t('生命比例')} value=${rule.below} min=${0.001} max=${1} onChange=${(below) => change({ below })} />` : null}
       ${!meta ? html`<${NumberField} label=${t('冷却（秒）')} value=${rule.cooldown || 0} min=${0} onChange=${(cooldown) => change({ cooldown })} />` : null}

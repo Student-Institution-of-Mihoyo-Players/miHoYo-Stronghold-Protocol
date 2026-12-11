@@ -51,6 +51,7 @@ import {
   TEST_RATE_WINDOW_MS,
 } from '../../../shared/testMode.js';
 import { OK, fail } from './common.js';
+import { syntheticResult } from '../fields.js';
 
 const BLOCKED = new Set([PHASE.LOBBY, PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE, PHASE.RESULT]);
 
@@ -166,6 +167,8 @@ export class MatchTestCommands {
         return this._testTeamLp(args.value);
       case 'round':
         return this._testRound(ps, args.round);
+      case 'winRound':
+        return this._testWinRound();
       case 'phase':
         return this._testPhase(args.name);
       case 'shop':
@@ -307,6 +310,93 @@ export class MatchTestCommands {
       if (hidden > 0 && hidden !== this.gd.bossRound && this.round === hidden && this.teamLp == null)
         this._openTeamLp();
     });
+    return OK;
+  }
+
+  /** [ASSUMED] A test win clears the current battle without inventing kills, damage or field drops. */
+  _testWinRound() {
+    const phases = [PHASE.PREP, PHASE.COMBAT, PHASE.UNITE, PHASE.FINAL_ASSAULT, PHASE.HIDDEN_CORE];
+    if (!phases.includes(this.phase)) return fail(ERR.WRONG_PHASE);
+    if ((this.phase === PHASE.FINAL_ASSAULT || this.phase === PHASE.HIDDEN_CORE) && this._finalEnding)
+      return fail(ERR.WRONG_PHASE);
+    if (this.phase === PHASE.PREP) this.prepDeadline();
+    if (!this.fields.some((f) => f.live)) return fail(ERR.WRONG_PHASE);
+    const phase = this.phase;
+    const bossPhase = phase === PHASE.FINAL_ASSAULT || phase === PHASE.HIDDEN_CORE;
+    const uniteField = phase === PHASE.UNITE ? this.fields.find((f) => f?.kind === 'unite') : null;
+    if (phase === PHASE.UNITE && (!this.unitePlan || !uniteField)) return fail(ERR.WRONG_PHASE);
+    const runner = this.runner;
+    const intentional = new Set();
+    if (bossPhase) {
+      this.bossPool.hp = 0;
+      this._finalEnding = 'cleared';
+      if (this.fields.some((f) => f.cc)) this._broadcastPool(true, true);
+    }
+    for (const f of this.fields) {
+      if (!f.cc || !f.live) continue;
+      for (const pid of this._humansShowing(f))
+        this.sendTo(pid, { t: 'b.end', battleId: f.battleId, fieldId: f.fieldId, reason: 'cleared' });
+    }
+    const results = new Map(
+      this.fields.map((f) => {
+        // Headless results can be complete while their field clock is still waiting to release them.
+        if (f.result) {
+          if (f.cc) {
+            f.done = true;
+            f.live = false;
+            if (f.progress) f.progress.done = true;
+          }
+          return [f, f.result];
+        }
+        const heldBossResult = bossPhase && f.cc ? f.heldResult : null;
+        if (heldBossResult) {
+          // The validated client result is waiting only for the boss damage budget. Keep its stats and source.
+          this._bossResultDamage(f, heldBossResult);
+          f.resultSource = 'client';
+        }
+        let finishedResult = null;
+        if (!heldBossResult && f.battle?.finished) {
+          if (runner) finishedResult = runner.resultOf(f);
+          else {
+            try {
+              finishedResult = f.battle.result();
+            } catch (e) {
+              this.reportError(`field ${f.fieldId} result`, e);
+            }
+          }
+        }
+        const validFinished = finishedResult?.perPlayer ? finishedResult : null;
+        const result = heldBossResult || validFinished || syntheticResult(f.players, { bossBy: f.bossBy });
+        if (!heldBossResult && !f.battle?.finished && f.live && !f.done) intentional.add(f);
+        if (f.cc) {
+          // Late client reports for the skipped battle must not settle it a second time.
+          f.done = true;
+          f.live = false;
+          f.result = result;
+          f.progress.done = true;
+        }
+        return [f, result];
+      }),
+    );
+    runner?.stop();
+    this.runner = null;
+    if (phase === PHASE.COMBAT) {
+      this._finishCombat((f) => {
+        const result = results.get(f);
+        return intentional.has(f) ? { ...result, synthetic: false } : result;
+      });
+    } else if (phase === PHASE.UNITE) {
+      // A successful 联防 saves every leaker; the earlier personal-battle statistics still settle.
+      const plan = { ...this.unitePlan, notReentered: new Map() };
+      const result = results.get(uniteField);
+      this.settle(plan, intentional.has(uniteField) ? { ...result, synthetic: false } : result);
+    } else {
+      // An intentional test win is perfect (no leaks), like the normal-round shortcut.
+      this._finishFinal(phase === PHASE.HIDDEN_CORE, (f) => {
+        const result = results.get(f);
+        return intentional.has(f) ? { ...result, synthetic: false } : result;
+      });
+    }
     return OK;
   }
 

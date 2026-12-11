@@ -1626,8 +1626,8 @@ export const PLUGIN_ERRORS = Object.freeze({
     zh: '不认识的触发器（{where}）：{detail}',
     en: 'An unknown trigger ({where}): {detail}',
     fix: {
-      zh: '战斗里用 always、deploy、battleStart、attack、hitDealt、hitTaken、kill、allyDeath、skillStart、skillEnd、every、hpBelow；备战用 roundStart、income、buy、sell、refresh、merge、levelUp、battleResult。',
-      en: 'In battle: always, deploy, battleStart, attack, hitDealt, hitTaken, kill, allyDeath, skillStart, skillEnd, every, hpBelow; in prep: roundStart, income, buy, sell, refresh, merge, levelUp, battleResult.',
+      zh: '战斗里用 always、deploy、battleStart、attack、hitDealt、hitTaken、kill、allyDeath、skillStart、skillEnd、every、hpBelow；备战用 roundStart、prepEnd、income、buy、sell、refresh、merge、levelUp、battleResult。',
+      en: 'In battle: always, deploy, battleStart, attack, hitDealt, hitTaken, kill, allyDeath, skillStart, skillEnd, every, hpBelow; in prep: roundStart, prepEnd, income, buy, sell, refresh, merge, levelUp, battleResult.',
     },
   },
   PLUGIN_DSL_CONDITION: {

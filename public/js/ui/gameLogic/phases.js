@@ -183,10 +183,9 @@ export function ownRoundLoss(cost) {
  * when the round cost the viewer LP, `battleOverNoReduce` when a 联防 ran and the viewer was charged nothing,
  * `battleOverNormal` otherwise; null when this round's battle was never seen. The client data names the three but not
  * their triggers: the mapping is [ASSUMED] (PR #112; the owner's review called the three sounds right).
- * The loss is the authority's per-player charge when a 联防 resolved (`uniteLoss`, m.public.uniteResult.losses — a
- * leaker whose enemies the helpers stopped paid 0), else the own battle's (`ownRoundLoss`).
+ * The server's settled per-player charge takes precedence over the provisional own battle count.
  * @param {{ leaks?: number, cap?: number, unite?: boolean } | null | undefined} cost
- * @param {number|null} [uniteLoss]
+ * @param {number|null} [uniteLoss] the server's settled charge, also used without 联防
  * @returns {'battleOverReduce'|'battleOverNoReduce'|'battleOverNormal'|null}
  */
 export function battleOverSfx(cost, uniteLoss = null) {
@@ -246,12 +245,13 @@ export function uniteResultBox(res, selfId) {
 }
 
 /**
- * The result box of a round without 联防: the own battle's cost as kept while it ran (`ownRoundLoss`; the live pending
- * value is 0 again by the time SETTLE renders). null without a battle seen this round.
+ * The result box of a round without 联防: the settled LP charge, falling back to the battle's provisional count
+ * for older servers. null without a battle seen this round.
  * @param {{ leaks?: number, cap?: number } | null | undefined} cost
  */
-export function battleResultBox(cost) {
-  const loss = ownRoundLoss(cost);
+export function battleResultBox(cost, settledLoss = null) {
+  if (!cost) return null;
+  const loss = Number.isFinite(settledLoss) ? Math.max(0, Math.trunc(settledLoss)) : ownRoundLoss(cost);
   return loss == null ? null : roundResultBox(loss);
 }
 
