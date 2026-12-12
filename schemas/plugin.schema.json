@@ -74,9 +74,9 @@
     },
     "api": {
       "type": "integer",
-      "minimum": 1,
-      "maximum": 2,
-      "description": "The plugin API level (this game: 1–2)."
+      "minimum": 3,
+      "maximum": 3,
+      "description": "The plugin API level (this game: 3)."
     },
     "class": {
       "enum": ["lang", "cosmetic", "content", "script", "ui", "trusted"],
@@ -1916,11 +1916,11 @@
             "required": ["data"]
           },
           {
-            "description": "API 2 operator files may consume this permission in their trait or kit DSL; plugin check validates the referenced records.",
+            "description": "API 3 operator files may consume this permission in their trait or kit DSL; plugin check validates the referenced records.",
             "required": ["api", "operators"],
             "properties": {
               "api": {
-                "const": 2
+                "const": 3
               }
             }
           }
@@ -1975,11 +1975,11 @@
             "required": ["dsl"]
           },
           {
-            "description": "API 2 operator files may consume this permission in their trait or kit DSL; plugin check validates the referenced records.",
+            "description": "API 3 operator files may consume this permission in their trait or kit DSL; plugin check validates the referenced records.",
             "required": ["api", "operators"],
             "properties": {
               "api": {
-                "const": 2
+                "const": 3
               }
             }
           }

@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "currency-roster-test",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -25,7 +25,7 @@
       "bytes": 325
     },
     "plugin.json": {
-      "sha256": "4576025b8458742c00d478a51fdd507e80f7e81baa93f6456c221ededa695730",
+      "sha256": "5b33a5d0381e9d5dd3f68eb132bee5ea5cd0cd1ae02c6e9589809313cdda4ac2",
       "bytes": 587
     },
     "roster.json": {

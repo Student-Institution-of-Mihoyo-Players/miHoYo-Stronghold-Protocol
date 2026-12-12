@@ -6,9 +6,9 @@
     "zh": "远程术士，演奏时多次对敌人施加持续物理伤害。",
     "en": "A ranged caster whose violin repeatedly applies physical damage over time."
   },
-  "version": "1.0.5",
+  "version": "1.0.6",
   "app": ">=0.4.0 <0.5.0",
-  "api": 2,
+  "api": 3,
   "class": "content",
   "scope": ["room"],
   "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],

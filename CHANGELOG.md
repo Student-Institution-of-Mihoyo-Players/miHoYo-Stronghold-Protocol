@@ -1,5 +1,10 @@
 ## Unreleased
 
+## Unreleased
+
+- Plugin API 3 removes DIY operator records and borrowed DIY kit aliases. Plugin API 1 and 2 manifests must be migrated before loading. See the API 3 migration section in `docs/PLUGINS.md`.
+- Regulation bots use ordinary rosters after DIY removal, changing full-match results.
+
 - The March 7th plugin's art, Spine model, effects and Chinese battle voices ship in a separate release ZIP. Run `npm run setup` to install them.
 
 ## 0.4.0 — 2026-11-15

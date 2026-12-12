@@ -222,7 +222,7 @@ export const cosmetic = (extra = {}) => ({
   name: { zh: '测试外观', en: 'Test skin' },
   version: '1.0.0',
   app: '*',
-  api: 1,
+  api: 3,
   class: 'cosmetic',
   scope: ['room', 'personal'],
   permissions: ['assets.override'],

@@ -67,6 +67,23 @@ test('kitRef survives a single-skill shop record and a file-stem alias resolves'
   checkInvariants(h.b);
 });
 
+test('removed DIY kit aliases are rejected and the documented shop key loads', (t) => {
+  const f = fixture(t);
+  const op = guard();
+  op.kit = { ref: 'char_136_hsguma' };
+  f.put('data-demo', { operators: ['op.json'] }, { 'op.json': [op] });
+  const rejected = buildContentSet({ registry: f.registry, ids: ['data-demo'] });
+  assert.ok(rejected.problems.length, 'the removed character alias must not silently use a generic kit');
+  op.kit = { ref: 'chess_char_4_17_a' };
+  const { set } = setFor(t, { operators: [op] });
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    units: [{ chessId: 'chess_x_data_demo_guard_a', row: 10, col: 5 }],
+  });
+  h.step();
+  assert.ok(!h.allies()[0].kit.generic);
+});
+
 test('JSON SkillSpec and permanent talent mods work on plugin chess units', (t) => {
   const op = guard();
   op.kit = { spec: { kind: 'passive', mods: { atkPct: 0.5 }, attack: { dmgType: 'arts', hits: 2 } } };

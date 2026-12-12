@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-hysilens",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -45,7 +45,7 @@
       "bytes": 2395
     },
     "plugin.json": {
-      "sha256": "8dc32bde8455484d5ca67b38dd16bcfe07a1223496bde02acda2262b6ae32d81",
+      "sha256": "cb8f254fd278eab919ef7b942483c367be1c9f4d63dad4aa21d2315da584a3d7",
       "bytes": 1679
     },
     "voice/basic-attack.mp3": {

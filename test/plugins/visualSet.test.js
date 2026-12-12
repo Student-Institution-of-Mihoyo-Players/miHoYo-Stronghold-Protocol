@@ -111,7 +111,7 @@ function exampleRoot() {
       manifest: 2,
       version: '1.0.0',
       app: '*',
-      api: 1,
+      api: 3,
       class: 'content',
       permissions: ['data.patch'],
       data: ['d.json'],

@@ -10,6 +10,9 @@ test/*
 !test/helpers/
 test/helpers/*
 !test/helpers/battleHarness.js
+!test/fixtures/
+test/fixtures/*
+!test/fixtures/operator-kits-data.json
 plugins/*
 !plugins/README.md
 !plugins/AGENTS.md

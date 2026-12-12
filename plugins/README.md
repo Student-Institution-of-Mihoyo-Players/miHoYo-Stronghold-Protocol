@@ -49,7 +49,7 @@ is the operator's https download allowlist (PLUGINS.md §17); it is not a room-p
   "name": { "zh": "马拉松模式", "en": "Marathon" },
   "version": "0.1.0",
   "app": ">=0.4.0 <0.5.0",
-  "api": 1,
+  "api": 3,
   "class": "content",
   "scope": ["room"],
   "authors": ["your name"],

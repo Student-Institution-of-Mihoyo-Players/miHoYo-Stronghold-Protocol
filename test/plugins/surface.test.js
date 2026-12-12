@@ -23,13 +23,7 @@ import { PLUGIN_ERRORS } from '../../shared/plugins/errors.js';
 import { CATALOG_ENTRY_FIELDS, CATALOG_FIELDS } from '../../shared/plugins/catalog.js';
 import { SDK_ID, SDK_MEMBERS } from '../../shared/plugins/sdk.js';
 import * as sdk from '../../shared/plugins/sdk.js';
-import {
-  SURFACE_MARKERS,
-  SURFACE_SINCE,
-  SURFACE_SINCE_NEXT,
-  buildSurface,
-  uncoveredSdkExports,
-} from '../../shared/plugins/surface.js';
+import { SURFACE_MARKERS, SURFACE_SINCE, buildSurface, uncoveredSdkExports } from '../../shared/plugins/surface.js';
 import { STUDIO_ROUTES } from '../../server/studio/index.js';
 import * as vocab from '../../server/sim/content/dsl/vocab.js';
 import { pluginFxSurface } from '../../public/js/render/vfx/pluginFormat.js';
@@ -154,7 +148,7 @@ test('the document table and buildSurface are the same rows', () => {
   ]) {
     assert.equal(rows.find((r) => r.name === name).since, '0.3.1', name);
   }
-  assert.deepEqual(PLUGIN_API, { current: 2, min: 1 });
+  assert.deepEqual(PLUGIN_API, { current: 3, min: 3 });
   for (const r of rows) assert.doesNotMatch(r.since, /-dev$/, `${r.name}: since names a release`);
   assert.ok(
     rows.some((r) => r.since === SURFACE_SINCE),
@@ -296,7 +290,7 @@ test('STUDIO_ROUTES and the routes api() dispatches are the same set', () => {
   assert.deepEqual(discovered, [...STUDIO_ROUTES].sort());
   assert.ok(discovered.includes('POST /studio/api/catalog'));
   assert.ok(discovered.includes('POST /studio/api/catalog/install'));
-  assert.equal(PLUGIN_API.current, 2);
+  assert.equal(PLUGIN_API.current, 3);
   const disabled = src.replace("route === 'targets'", 'false');
   assert.equal(studioRoutesFromApi(disabled).includes('GET /studio/api/targets'), false);
   const method = src.replace("route === 'authors' && method === 'POST'", "route === 'authors' && method === 'GET'");

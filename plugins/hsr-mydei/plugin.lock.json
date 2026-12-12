@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-mydei",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -41,7 +41,7 @@
       "bytes": 2511
     },
     "plugin.json": {
-      "sha256": "4f46ec5686a83dc960fb12c0b23e07cc1c77889ca6a7e6313e8dbea626530595",
+      "sha256": "1e0f9e13929d663f55f50398010c3332dc9dbe9c085bb04c3f37289375a5a4bb",
       "bytes": 1520
     },
     "voice/attack.mp3": {

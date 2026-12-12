@@ -22,7 +22,7 @@ function pluginZip(id, extra = {}) {
     id,
     version: '1.0.0',
     app: '*',
-    api: 1,
+    api: 3,
     class: 'cosmetic',
     scope: ['room', 'personal'],
     permissions: ['assets.override'],

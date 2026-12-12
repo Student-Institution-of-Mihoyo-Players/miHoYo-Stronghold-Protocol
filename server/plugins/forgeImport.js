@@ -1,3 +1,4 @@
+import { PLUGIN_API } from '../../shared/constants.js';
 // server/plugins/forgeImport.js — import a Forge workshop pack as one or more of our plugins (DESIGN §32.12,
 // (i18n-ignore-file: the import report and its reasons are author-facing and bilingual by design, 中文 · English — as
 // shared/plugins/errors.js; never player UI)
@@ -4488,7 +4489,7 @@ function manifestCommon(id, meta, extra) {
     name: { zh: meta.packName, en: meta.packName },
     version: meta.version,
     app: APP_RANGE,
-    api: 1,
+    api: PLUGIN_API.current,
     sourceLang: 'zh',
     ...extra,
   };

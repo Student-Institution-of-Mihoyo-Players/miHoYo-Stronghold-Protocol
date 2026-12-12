@@ -10,7 +10,6 @@
 import { readPluginFolder } from '../plugins/registry.js';
 import { operatorTraitPermissions } from '../plugins/operatorTraits.js';
 import fs from 'node:fs';
-import { PLUGIN_API } from '../../shared/constants.js';
 import {
   PLUGIN_CLASSES,
   PLUGIN_MANIFEST,
@@ -256,10 +255,6 @@ export const FIXES = {
   setApp(p) {
     p.manifest.app = appRangeNow();
     return `app ${p.manifest.app}`;
-  },
-  setApi(p) {
-    p.manifest.api = PLUGIN_API.current;
-    return `api ${PLUGIN_API.current}`;
   },
   setScope(p) {
     p.manifest.scope = [...(PLUGIN_CLASSES[p.manifest.class]?.defaultScope || ['room', 'personal'])];

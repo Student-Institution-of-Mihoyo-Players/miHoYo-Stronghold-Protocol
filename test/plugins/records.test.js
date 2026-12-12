@@ -61,6 +61,8 @@ test('record expansion errors are coded and atomic', () => {
   for (const [r, want] of [
     [{ ...guard(), charId: 'char_x_another_guard' }, 'PLUGIN_RECORD_ID'],
     [{ ...guard(), as: 'unknown' }, 'PLUGIN_RECORD_TYPE'],
+    [{ ...guard(), as: 'both' }, 'PLUGIN_RECORD_TYPE'],
+    [{ ...guard(), as: 'diy' }, 'PLUGIN_RECORD_TYPE'],
     [{ ...guard(), skills: [{ ...guard().skills[0], default: false }] }, 'PLUGIN_RECORD_SKILLS'],
     [{ file: 'modes', id: 'mode_x_data_demo_bad', base: 'missing' }, 'PLUGIN_DATA_REFERENCE'],
   ]) {

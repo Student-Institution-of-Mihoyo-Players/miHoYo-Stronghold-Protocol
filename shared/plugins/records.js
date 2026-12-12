@@ -1,6 +1,6 @@
 // Compact records → the existing DATA.md shapes (DESIGN §32.5). No official record is replaced here.
 import { RECORD_SCHEMA, OPERATOR_ART_SCHEMA, OPERATOR_ORIGIN_SCHEMA } from './recordsSchema.js';
-import { composeUnitRecord, statusKey } from '../standIn.js';
+import { composeUnitRecord } from '../standIn.js';
 import { clone, object, own, problem, jsonProblems, mergeData, recordId, namespace, RECORD_MAPS } from './dataUtils.js';
 import { validateSkillSpec, matchesSchema, MODS_SCHEMA } from './skillSpec.js';
 
@@ -406,6 +406,8 @@ export function expandRecords(data, records, { pluginId = null, validateDsl = nu
   const out = clone(data);
   for (const [i, r] of records.entries()) {
     try {
+      if (r?.op === 1 && (r.as === 'both' || r.as === 'diy'))
+        fail('PLUGIN_RECORD_TYPE', `records[${i}].as`, 'API 3 removed DIY records; migrate shop forms to as: chess');
       const metadata = operatorMetadataProblems(r, pluginId, out);
       if (metadata.length) {
         problems.push(...metadata);

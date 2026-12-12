@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-cipher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -41,7 +41,7 @@
       "bytes": 4307
     },
     "plugin.json": {
-      "sha256": "6a468fab94c951a6a849205d6177055d8540943a8611cf4fbbfd7f6f1852c761",
+      "sha256": "558fc113eeb6a26f31427e53d07f8750521dc9d74823f4db3fc0764204545b88",
       "bytes": 4835
     },
     "voice/cn/005dcre3c75i66p18l9mxw92j2fp406.mp3": {

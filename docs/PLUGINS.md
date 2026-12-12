@@ -117,7 +117,7 @@ classes and the content sets running at once — §11 and `docs/DEPLOY.md`.
   "name": { "zh": "马拉松模式", "en": "Marathon" },
   "version": "0.1.0",
   "app": ">=0.4.0 <0.5.0",
-  "api": 1,
+  "api": 3,
   "class": "content",
   "scope": ["room"],
   "authors": ["…"],
@@ -139,7 +139,7 @@ classes and the content sets running at once — §11 and `docs/DEPLOY.md`.
 | `version`                                                                             | semver, required                                                                                                                                                                                                                                                                                                                                                                             |
 | `versions`                                                                            | optional, non-empty array of unique official ids from `shared/versions.js`; gameplay plugins default to `["act2autochess"]` when absent; cosmetic plugins still apply to every version                                                                                                                                                                                                       |
 | `app`                                                                                 | the game versions it is made for — `>=0.4.0 <0.5.0`, `0.4.x`, `^0.4.0` … (a pre-release counts as its release); required but for `lang`. Outside it: `compatible: false` and a warning (P1 refuses a gameplay plugin by default). 0.4.x also runs plugins made for the 0.3 line (`>=0.3.0 <0.4.0`, `0.3.x`, `^0.3.1` …): 0.4 kept the 0.3 plugin surface and only added `versions` (§37.231) |
-| `api`                                                                                 | the plugin API level, within `shared/constants.js` `PLUGIN_API` (`{ current: 2, min: 1 }`); required but for `lang`. A manifest that uses a part of level 2 (today `offers`, §10b) states `"api": 2`                                                                                                                                                                                         |
+| `api`                                                                                 | the plugin API level, within `shared/constants.js` `PLUGIN_API` (`{ current: 3, min: 3 }`); required except for `lang`. Explicitly declared levels 1 and 2 are rejected.                                                                                                                                                                                                                     |
 | `class`                                                                               | §2; every part the manifest names must belong to it                                                                                                                                                                                                                                                                                                                                          |
 | `scope`                                                                               | `room` (the host's choice for the whole room), `personal` (the player's own setting), `server` (trusted code only), as the class allows — `cosmetic`: room and/or personal; `content`, `script`: room; `ui`, `lang`: personal; `trusted`: server or room                                                                                                                                     |
 | `authors`, `credits`, `license`, `homepage` (http/https), `sourceLang` (default `zh`) | free text                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -336,10 +336,54 @@ server (`SP_PLUGIN_SCRIPTS`): sandbox with a valid lock says `(loaded)`; disable
 says `(disabled)`.
 
 `--root <dir>` points it at another checkout or an unpacked release. Full and lite releases ship this CLI, its
-runtime dependencies, schemas, templates, author documentation and `test/helpers/battleHarness.js`. The harness
-imports only shipped server/shared modules. SES and Acorn are production dependencies; packaging runs
+runtime dependencies, schemas, templates, author documentation, `test/helpers/battleHarness.js`, and its
+`test/fixtures/operator-kits-data.json` fixture. The harness imports only shipped server/shared modules. SES and Acorn are production dependencies; packaging runs
 `npm ci --omit=dev`, whose postinstall writes `public/vendor/ses.umd.js` and `public/vendor/acorn.mjs` before zipping.
 Plugin-specific `golden` / `simcheck` commands and `--plugins` for the balance tools are not implemented.
+
+## Plugin API 3 migration
+
+API 3 removes the DIY roster. Plugins declaring API 1 or 2 are rejected until the author reviews and migrates them. Change `as: "both"` operator records to `as: "chess"` to keep their shop forms. A DIY-only record needs a shop tier, bonds and normal and elite forms before it can become a chess record. Remove records that should not appear in the shop. Review every `kit.ref` with `node tools/plugin.mjs check <id> --strict`; removed DIY-only character aliases need a supported official kit key or an explicit implementation. Repack the plugin after migration. API 3 also applies to cosmetic, UI and script plugins, whose authors should review their interfaces before changing the version.
+
+The following removed DIY character aliases previously borrowed shop kits. The listed shop keys are available as `kit.ref` values. A shop kit may expose fewer skills than the old composite alias. Check each skill and implement missing behavior explicitly. For `char_1026_gvial2`, the tier 4 kit authored S1 and S3 and the tier 5 kit authored S2.
+
+| Removed alias      | Shop kit key                              |
+| ------------------ | ----------------------------------------- |
+| `char_136_hsguma`  | `chess_char_4_17_a`                       |
+| `char_172_svrash`  | `chess_char_4_22_a`                       |
+| `char_213_mostma`  | `chess_char_4_02_a`                       |
+| `char_245_cello`   | `chess_char_6_09_a`                       |
+| `char_291_aglina`  | `chess_char_5_20_a`                       |
+| `char_332_archet`  | `chess_char_3_21_a`                       |
+| `char_391_rosmon`  | `chess_char_6_12_a`                       |
+| `char_420_flamtl`  | `chess_char_4_19_a`                       |
+| `char_423_blemsh`  | `chess_char_3_12_a`                       |
+| `char_426_billro`  | `chess_char_4_24_a`                       |
+| `char_427_vigil`   | `chess_char_3_19_a`                       |
+| `char_430_fartth`  | `chess_char_4_20_a`                       |
+| `char_1014_nearl2` | `chess_char_6_17_a`                       |
+| `char_1020_reed2`  | `chess_char_6_08_a`                       |
+| `char_1026_gvial2` | `chess_char_4_23_a` / `chess_char_5_18_a` |
+| `char_1038_whitw2` | `chess_char_6_18_a`                       |
+| `char_1045_svash2` | `chess_char_5_14_a`                       |
+| `char_1046_sbell2` | `chess_char_6_02_a`                       |
+| `char_1047_halo2`  | `chess_char_6_16_a`                       |
+| `char_2015_dusk`   | `chess_char_5_12_a`                       |
+| `char_4010_etlchi` | `chess_char_5_06_a`                       |
+| `char_4039_horn`   | `chess_char_5_08_a`                       |
+| `char_4064_mlynar` | `chess_char_5_19_a`                       |
+| `char_4082_qiubai` | `chess_char_6_15_a`                       |
+| `char_4146_nymph`  | `chess_char_5_22_a`                       |
+| `char_103_angel`   | `chess_char_3_01_a`                       |
+| `char_222_bpipe`   | `chess_char_4_07_a`                       |
+| `char_311_mudrok`  | `chess_char_4_18_a`                       |
+| `char_1028_texas2` | `chess_char_4_16_a`                       |
+| `char_1032_excu2`  | `chess_char_5_01_a`                       |
+| `char_1033_swire2` | `chess_char_3_04_a`                       |
+| `char_1041_angel2` | `chess_char_6_13_a`                       |
+| `char_4056_titi`   | `chess_char_5_02_a`                       |
+| `char_4087_ines`   | `chess_char_4_04_a`                       |
+| `char_4194_rmixer` | `chess_char_4_01_a`                       |
 
 ## 9. Cosmetic plugins (P1a)
 
@@ -736,7 +780,7 @@ Since 0.3.1, a content plugin can carry only `rules`, with no data files or perm
 
 ```json
 { "manifest": 2, "id": "prep-rules", "name": "Prep rules", "version": "1.0.0",
-  "app": ">=0.4.0 <0.5.0", "api": 1, "class": "content", "scope": ["room"],
+  "app": ">=0.4.0 <0.5.0", "api": 3, "class": "content", "scope": ["room"],
   "rules": { "prepLoadout": "prep", "unequip": "allow" } }
 ```
 
@@ -1105,10 +1149,10 @@ are served from memory with `Cache-Control: immutable` while a room holds the se
 
 ## 10b. Offers — interaction windows
 
-Plugin API 2 (`current: 2`, `min: 1`): PR #682 by **@DuolaCCCCat**, issue #681, completed for 0.3.1.
+Offers were introduced in plugin API 2: PR #682 by **@DuolaCCCCat**, issue #681, completed for 0.3.1.
 The `offers` manifest part names JSON files and requires permission `offers` (`content`, `script`, `trusted`).
-No plugin scripts run to open, draw, refresh or apply a window. Old API 1 manifests without this part still load.
-The manifest schema checks JSON paths, allowed classes, API 2, the required permission and its corresponding part;
+No plugin scripts run to open, draw, refresh or apply a window. API 3 is required for current plugins.
+The manifest schema checks JSON paths, allowed classes, API 3, the required permission and its corresponding part;
 the shipped example is validated against both the schema and the manifest reader.
 
 A complete, art-free example is [offers-demo](examples/offers-demo/plugin.json), with
@@ -1174,7 +1218,7 @@ blocking windows delay their continuation. Test-console hidden-round jumps initi
 round-start continuation, so subsequent hidden-boss losses use the same pool as an immediate jump.
 Unrenderable/empty payloads never hold a phase. These draw, fallback,
 quorum, numeric/text limits and unsupported-source choices are **[ASSUMED]** remake API policy, not official rules.
-The maintainer's #681 decisions bind declaration-only, API 2/min 1, `g.offer`, caps, zero-length behavior and native UI.
+The maintainer's #681 decisions bind declaration-only, `g.offer`, caps, zero-length behavior and native UI.
 
 **Native UI and protocol.** The match screen supplies the popup; a UI plugin is not required. It shows each slot's
 name/icon/description, two-tap or Enter confirmation, per-slot refresh count, countdown, and co-op waiting state.
@@ -1891,7 +1935,7 @@ lacks). The table below is generated from it (`node tools/plugin.mjs errors --wr
 | The plugin is not listed (skipped); the start log and check say why | `PLUGIN_VERSIONS` | The supported official versions "versions" are invalid | Use a non-empty array of distinct official version ids; omission limits gameplay plugins to act2autochess. |
 | The plugin is not listed (skipped); the start log and check say why | `PLUGIN_APP` | The game versions the plugin is made for, "app", are missing or not a range | Write a range such as ">=0.4.0 <0.5.0" (this game is {app}). (the studio fixes it in one click) |
 | The plugin works, with a note in the check | `PLUGIN_APP_MISMATCH` | The plugin is made for the game {range}; this server is {app} | A cosmetic plugin still works (a reminder only). Once it is checked with this version, widen "app" to include {app}. (the studio fixes it in one click) |
-| The plugin is not listed (skipped); the start log and check say why | `PLUGIN_API` | The plugin API level "api" is missing, not an integer, or not supported | Write "api": {current} (this game supports {min}–{current}). (the studio fixes it in one click) |
+| The plugin is not listed (skipped); the start log and check say why | `PLUGIN_API` | The plugin API level "api" is missing, not an integer, or not supported | Write "api": {current} (this game supports {min}–{current}). |
 | The plugin is not listed (skipped); the start log and check say why | `PLUGIN_SCOPE` | "scope" is not one this class allows | A cosmetic plugin has ["room", "personal"]: room — the host switches it on for the whole room; personal — a player for themself in 设置. (the studio fixes it in one click) |
 | The plugin works, with a note in the check | `PLUGIN_HOMEPAGE` | "homepage" is not an http(s) address and is ignored | Write a full address such as https://example.com/my-plugin, or remove it. |
 | The plugin is not listed (skipped); the start log and check say why | `PLUGIN_DEPS` | A dependency (requires / optional / conflicts) is not right: {where} | Write { "<plugin id>": "<version range>" }, e.g. { "base-skin": ">=1.0.0" }; never the plugin itself, never one both required and in conflict, at most 32. |

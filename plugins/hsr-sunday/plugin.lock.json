@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-sunday",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -57,7 +57,7 @@
       "bytes": 4673
     },
     "plugin.json": {
-      "sha256": "4e80197b5dd5e48d53ffb40950b63e46dfcdb6239e8a2d3c60553a29af6b3848",
+      "sha256": "1acf2d96e77b887558a6ed2c25b7c7873ec2acde36fcf667ba14e7f44b846c25",
       "bytes": 2213
     },
     "sim/index.js": {

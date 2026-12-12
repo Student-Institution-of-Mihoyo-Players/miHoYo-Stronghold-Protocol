@@ -13,6 +13,7 @@ const ENV = { ...process.env, SP_PACKAGE_SCAN_USER: '0' };
 const REQUIRED = [
   'tools/plugin.mjs',
   'test/helpers/battleHarness.js',
+  'test/fixtures/operator-kits-data.json',
   'schemas/plugin.schema.json',
   'schemas/overlay.schema.json',
   'schemas/records.schema.json',
@@ -221,6 +222,19 @@ test(
       return r.stdout;
     };
     run(['tools/vendor.mjs']);
+    run([
+      '--input-type=module',
+      '-e',
+      `
+      import assert from 'node:assert/strict';
+      import { makeBattle, operatorFixture, operatorKitData } from './test/helpers/battleHarness.js';
+      assert.ok(operatorKitData().units.char_2023_ling);
+      const operator = operatorFixture('char_2023_ling');
+      const battle = makeBattle({ units: [{ operator, row: 10, col: 5 }] });
+      battle.step(1);
+      assert.ok(battle.unit(operator.chessId));
+      `,
+    ]);
     const pkg = JSON.parse(fs.readFileSync(path.join(stage, 'package.json')));
     assert.equal(pkg.dependencies.ses, '2.3.0');
     assert.equal(pkg.dependencies.acorn, '8.18.0');
@@ -333,7 +347,12 @@ test('Docker copies real production dependencies and separate author resources w
       );
     }
   }
-  for (const file of ['tools/plugin.mjs', 'test/helpers/battleHarness.js', 'schemas'])
+  for (const file of [
+    'tools/plugin.mjs',
+    'test/helpers/battleHarness.js',
+    'test/fixtures/operator-kits-data.json',
+    'schemas',
+  ])
     assert.ok(docker.includes(`COPY --from=build /app/${file} ./${file}`), file);
   for (const rule of [
     'node_modules',
@@ -346,6 +365,9 @@ test('Docker copies real production dependencies and separate author resources w
     '!test/helpers/',
     'test/helpers/*',
     '!test/helpers/battleHarness.js',
+    '!test/fixtures/',
+    'test/fixtures/*',
+    '!test/fixtures/operator-kits-data.json',
     'handoff',
     'pv',
     '3，9，11回合情况',

@@ -252,7 +252,7 @@ test('the part is read off a plugin folder like every other part, and a bad wind
     name: { zh: '窗口', en: 'Windows' },
     version: '1.0.0',
     app: '*',
-    api: 2,
+    api: 3,
     class: 'content',
     scope: ['room'],
     permissions: ['offers'],
@@ -298,7 +298,7 @@ test('the part belongs to the data classes and needs the offers permission (mani
   assert.deepEqual(PERMISSIONS.offers, ['content', 'script', 'trusted']);
   assert.ok(MANIFEST_FIELDS.includes('offers'));
   const ctx = (id) => ({ id, app: '0.3.0' });
-  const base = { manifest: 2, version: '1.0.0', app: '*', api: 2, scope: ['room'], offers: ['o.json'] };
+  const base = { manifest: 2, version: '1.0.0', app: '*', api: 3, scope: ['room'], offers: ['o.json'] };
   const missing = readPluginManifest({ ...base, class: 'content', permissions: [] }, ctx('demo'));
   assert.ok(missing.problems.some((p) => /PLUGIN_PERMISSION|offers/.test(p)));
   const cosmetic = readPluginManifest({ ...base, class: 'cosmetic', permissions: ['offers'] }, ctx('demo'));
@@ -310,7 +310,7 @@ test('the part belongs to the data classes and needs the offers permission (mani
 
 test('the schema names the part and the level, and the frozen API table carries the new names', () => {
   const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/plugin.schema.json'), 'utf8'));
-  assert.equal(schema.properties.api.maximum, 2);
+  assert.equal(schema.properties.api.maximum, 3);
   const api = fs.readFileSync(path.join(ROOT, 'docs/PLUGIN-API.md'), 'utf8');
   for (const row of [
     'manifest.field.offers',
@@ -333,7 +333,7 @@ function offerFolder(t, { apply = { funds: 3 }, cards, data, operators } = {}) {
     manifest: 2,
     id: 'demo',
     version: '1.0.0',
-    api: 2,
+    api: 3,
     app: '*',
     class: 'content',
     scope: ['room'],
@@ -501,23 +501,19 @@ test('offers accept chess declared under manifest.parts.operators and still reje
   assert.ok(missing.issues.some((i) => i.code === 'PLUGIN_OFFER_REFERENCE'));
 });
 
-test('offers require API 2; existing API 1 manifests still load without offers', (t) => {
+test('API 1 and 2 plugins are rejected whether or not they use offers', (t) => {
   const dir = offerFolder(t),
     file = path.join(dir, 'plugin.json'),
     m = JSON.parse(fs.readFileSync(file));
-  m.api = 1;
-  put(dir, 'plugin.json', m);
-  assert.ok(readPluginFolder(dir).issues.some((i) => i.code === 'PLUGIN_API'));
-  delete m.offers;
-  m.permissions = [];
-  put(dir, 'plugin.json', m);
-  const read = readPluginFolder(dir);
-  assert.deepEqual(read.problems, []);
-  assert.deepEqual(
-    Object.keys(read.plugin.content.files),
-    ['plugin.json'],
-    'unused offer files never enter old plugin identity',
-  );
+  for (const api of [1, 2]) {
+    m.api = api;
+    put(dir, 'plugin.json', m);
+    assert.ok(readPluginFolder(dir).issues.some((i) => i.code === 'PLUGIN_API'));
+    const withoutOffers = { ...m, permissions: [] };
+    delete withoutOffers.offers;
+    put(dir, 'plugin.json', withoutOffers);
+    assert.ok(readPluginFolder(dir).issues.some((i) => i.code === 'PLUGIN_API'));
+  }
 });
 
 test('unknown chess ids are not grantable offer references', (t) => {

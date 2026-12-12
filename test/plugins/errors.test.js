@@ -179,7 +179,7 @@ test('a value whose text cannot be made (an object with a "toString" key, a list
   // JSON.parse gives such objects; String() of one throws — the checks name them as short JSON, as the text always did
   for (const bad of [{ toString: '' }, [{ toString: 'x' }], { valueOf: 1, toString: 2 }]) {
     const r = readPluginManifest(
-      { manifest: 2, class: 'cosmetic', version: '1.0.0', app: '*', api: 1, permissions: [bad], assets: {} },
+      { manifest: 2, class: 'cosmetic', version: '1.0.0', app: '*', api: 3, permissions: [bad], assets: {} },
       { id: 'me', api: PLUGIN_API },
     );
     assert.equal(r.manifest, null);
@@ -230,18 +230,18 @@ function brokenIssues() {
       theme: { a: 'url(http://x)' },
       i18n: { xx_bad: 'q.txt' },
     },
-    { manifest: 2, class: 'cosmetic', version: '1.0.0', app: '*', api: 1, id: 'other' },
-    { manifest: 2, class: 'cosmetic', version: '1.0.0', api: 1, assets: {} },
+    { manifest: 2, class: 'cosmetic', version: '1.0.0', app: '*', api: 3, id: 'other' },
+    { manifest: 2, class: 'cosmetic', version: '1.0.0', api: 3, assets: {} },
     {
       manifest: 2,
       class: 'cosmetic',
       version: '1.0.0',
       app: '>=9.0.0',
-      api: 1,
+      api: 3,
       permissions: ['assets.override'],
       assets: {},
     },
-    { manifest: 2, class: 'cosmetic', version: '1.0.0', app: '*', api: 1, assets: { chars: {} } },
+    { manifest: 2, class: 'cosmetic', version: '1.0.0', app: '*', api: 3, assets: { chars: {} } },
   ];
   for (const m of manifests) take(readPluginManifest(m, { id: 'me', api: PLUGIN_API }));
   const vanilla = {

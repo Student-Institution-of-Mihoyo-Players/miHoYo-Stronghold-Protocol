@@ -42,7 +42,7 @@ describe("a room's content set in the browser (P1c)", { skip: !ENABLED && 'set S
           name: { zh: '盟约数值', en: 'Bond numbers' },
           version: '1.0.0',
           app: '*',
-          api: 1,
+          api: 3,
           class: 'content',
           scope: ['room'],
           authors: ['e2e'],

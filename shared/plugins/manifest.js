@@ -1249,6 +1249,9 @@ export function readPluginManifest(raw, ctx) {
     used.add(need);
     if (k === 'sim' || k === 'meta') used.add('mode.code');
   }
+  if (parts.operators) {
+    for (const p of ['dsl', 'data.patch']) if (permissions.includes(p)) used.add(p);
+  }
   for (const p of permissions)
     if (!used.has(p))
       list.warning(

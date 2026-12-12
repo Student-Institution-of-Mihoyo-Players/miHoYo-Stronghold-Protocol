@@ -165,7 +165,7 @@ test('room.create frees the sole-held old room set for default plugins at maxSet
           manifest: 2,
           version: '1.0.0',
           app: '*',
-          api: 1,
+          api: 3,
           class: 'content',
           scope: ['room'],
           permissions: ['data.patch'],

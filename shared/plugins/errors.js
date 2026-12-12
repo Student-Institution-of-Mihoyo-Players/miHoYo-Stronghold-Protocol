@@ -527,7 +527,6 @@ export const PLUGIN_ERRORS = Object.freeze({
   PLUGIN_API: {
     level: 'problem',
     doc: D.manifest,
-    autofix: 'setApi',
     zh: '插件接口级别 "api" 没写、不是整数，或者本游戏不支持',
     en: 'The plugin API level "api" is missing, not an integer, or not supported',
     fix: {

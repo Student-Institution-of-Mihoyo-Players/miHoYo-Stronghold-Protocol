@@ -29,7 +29,7 @@ test(
         name: { zh: '规程测试数据', en: 'Regulation test data' },
         version: '1.0.0',
         app: '*',
-        api: 1,
+        api: 3,
         class: 'content',
         scope: ['room'],
         permissions: ['data.patch'],

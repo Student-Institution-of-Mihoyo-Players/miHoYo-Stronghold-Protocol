@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-hyacine",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -61,7 +61,7 @@
       "bytes": 3982
     },
     "plugin.json": {
-      "sha256": "45f9480c8dad0098f3b593e07055b06eb57e1161aec71b1160c66091049d59ab",
+      "sha256": "a702a994e97e6f06ffe7f01ae421818870b035e62e268b71b6caa28b277f95ea",
       "bytes": 5741
     },
     "voice/cn/05c27h39slak3pxsn7j4x9h0spwjewu.mp3": {

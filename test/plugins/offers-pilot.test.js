@@ -30,7 +30,7 @@ const PILOT = {
     name: { zh: '窗口试点', en: 'Window pilot' },
     version: '1.0.0',
     app: '>=0.3.0 <0.4.0',
-    api: 2,
+    api: 3,
     class: 'content',
     scope: ['room'],
     permissions: ['offers'],

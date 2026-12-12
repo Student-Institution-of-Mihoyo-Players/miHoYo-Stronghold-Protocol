@@ -21,7 +21,7 @@ export function fixture(t) {
       name: id,
       version: '1.0.0',
       app: '>=0.3.0 <0.4.0',
-      api: 1,
+      api: 3,
       class: 'content',
       scope: ['room'],
       permissions: ['data.patch', 'data.add'],

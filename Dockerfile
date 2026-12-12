@@ -35,6 +35,7 @@ COPY public ./public
 COPY plugins ./plugin-resources
 COPY schemas ./schemas
 COPY test/helpers/battleHarness.js ./test/helpers/battleHarness.js
+COPY test/fixtures/operator-kits-data.json ./test/fixtures/operator-kits-data.json
 COPY docs/PLUGIN*.md docs/PROTOCOL.md docs/RENDER.md docs/VFX-FORMAT.md docs/plugin-catalog.example.json ./docs/
 COPY docs/ASSETS.md docs/BOT_STRATEGIES.md docs/DEPLOY.md docs/I18N.md docs/PLAYING.md docs/SKINS.md ./docs/
 COPY sources/arknights ./sources/arknights
@@ -66,6 +67,7 @@ COPY --from=build /app/public ./public
 COPY --from=build /app/tools/assets ./tools/assets
 COPY --from=build /app/tools/plugin.mjs ./tools/plugin.mjs
 COPY --from=build /app/test/helpers/battleHarness.js ./test/helpers/battleHarness.js
+COPY --from=build /app/test/fixtures/operator-kits-data.json ./test/fixtures/operator-kits-data.json
 COPY --from=build /app/schemas ./schemas
 COPY --from=build /app/docs/PLUGIN*.md /app/docs/PROTOCOL.md /app/docs/RENDER.md /app/docs/VFX-FORMAT.md /app/docs/plugin-catalog.example.json ./docs/
 COPY --from=build /app/docs/ASSETS.md /app/docs/BOT_STRATEGIES.md /app/docs/DEPLOY.md /app/docs/I18N.md /app/docs/PLAYING.md /app/docs/SKINS.md ./docs/

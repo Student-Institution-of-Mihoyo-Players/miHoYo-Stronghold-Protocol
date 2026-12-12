@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-anaxa-test",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -49,7 +49,7 @@
       "bytes": 633
     },
     "plugin.json": {
-      "sha256": "a595456dbc5f200b1344035b711e35ade5406ac5c16d93cc02728b1204a74d2b",
+      "sha256": "b368bd0a9587f46a41303b28c8c3a20e46e28abbb4711e62b847eb840e92d06e",
       "bytes": 1415
     },
     "voice/attack-01.ogg": {

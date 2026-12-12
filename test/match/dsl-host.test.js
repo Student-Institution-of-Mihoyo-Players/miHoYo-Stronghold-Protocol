@@ -23,7 +23,7 @@ const content = (extra = {}) => ({
   manifest: 2,
   version: '1.0.0',
   app: '*',
-  api: 1,
+  api: 3,
   class: 'content',
   scope: ['room'],
   permissions: ['data.patch', 'data.add'],

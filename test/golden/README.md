@@ -10,6 +10,12 @@ through.
 - `test/golden/<family>.json` hold the digests (`roster`, `bonds`, `fields`, `matches`, `standins`).
 - `test/golden.test.js` recomputes them and compares. On a mismatch it prints the scenario, the field and old → new.
 
+## Regulation baseline from PR #28
+
+On Node 24, `roster-057` and `boss-boss_17-solo` match the stored Regulation golden at `12e98a1c`, the parent of PR #28. At `7e629f25` and `816a3c83` both computed digests differ from that older golden. Computing those two scenarios in isolated copies and comparing the complete scenario digests shows that the results at `7e629f25`, `816a3c83`, and PR #48 head `54e6b697` are identical. The two digest updates therefore capture drift already present after PR #28, independently of DIY removal. Reproduce with `node tools/golden.mjs --version act3autochess@V3_1 --family roster,fields --only roster-057,boss-boss_17-solo` in each checkout.
+
+The 12 retained Regulation match scenarios in PR #48 were also checked independently. In an isolated copy of `816a3c83`, disabling only `synthesizeBotRoster` in `server/match/match/phases.js` makes every one of their complete digests identical to the corresponding digest at `54e6b697`, including both stand-in coverage scenarios. The unmodified `7e629f25` and `816a3c83` runs already differ from their stored `coop2-NORMAL-14-standins` golden in `players.h_0.stats.dmgDealt` (3432478 to 3435171). Removing DIY bot rosters is an intentional match behavior change. The other four versions delete the two DIY-only match scenarios without moving their retained match digests.
+
 ## The corpus
 
 | family | what runs |

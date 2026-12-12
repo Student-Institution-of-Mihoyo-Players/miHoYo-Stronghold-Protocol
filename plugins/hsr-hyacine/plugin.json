@@ -5,9 +5,9 @@
     "zh": "星穹铁道 · 风堇",
     "en": "HSR · Hyacine"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "app": ">=0.4.0 <0.5.0",
-  "api": 2,
+  "api": 3,
   "class": "content",
   "scope": ["room"],
   "permissions": ["data.add", "assets.add"],

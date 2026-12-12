@@ -317,7 +317,7 @@ test('trusted client diagnostics request .js; UI client diagnostics still reques
     id: 'client',
     version: '1.0.0',
     app: '*',
-    api: 1,
+    api: 3,
     class: 'trusted',
     scope: ['room'],
     permissions: ['trusted.page'],

@@ -65,7 +65,7 @@ const uiManifest = (extra = {}) => ({
   description: { zh: '只读的伤害合计' },
   version: '1.0.0',
   app: '*',
-  api: 1,
+  api: 3,
   class: 'ui',
   scope: ['personal'],
   permissions: ['ui.frame'],

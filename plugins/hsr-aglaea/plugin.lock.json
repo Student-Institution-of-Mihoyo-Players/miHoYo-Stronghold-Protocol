@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-aglaea",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -77,7 +77,7 @@
       "bytes": 8171
     },
     "plugin.json": {
-      "sha256": "dbcd8cf38ef7db3136cd20648361d4b61c7ebdd2843f86d7bcb97bf6ffeec97e",
+      "sha256": "02178929de117fbb71ba993e7f75f6996040fb08a95699ac6bd46b5dca311596",
       "bytes": 3546
     },
     "sim/index.js": {

@@ -35,7 +35,7 @@
 // retired by 0.2.0, or files of an old mapping) never ships even when this machine still has it. FULL_ZIP_JP_VOICE (below)
 // decides whether the full zip carries the Japanese voice dub too (default: yes), FULL_ZIP_OPTIONAL_VOICE the English,
 // Korean and own-language dubs (default: yes, so the 0.3.0 full zip ships them; about +180 MB, measured after download).
-// Left out: test/ except test/helpers/battleHarness.js, the maintainer tools (build-data, golden, botbench, i18n, check-imports, this file …),
+// Left out: test/ except the author harness and its fixture, the maintainer tools (build-data, golden, botbench, i18n, check-imports, this file …),
 // scripts/make-windows-bundle.mjs, source references (ARCHITECTURE, SIM, META …), public/dev/, handoff/,
 // .github/, types/, lint / editor / Docker files (Docker builds from a git clone).
 // Also left out, by the maintainer's decision of 2026-10-23 (§35.66): the external-AI / LLM integration. The explicit
@@ -164,8 +164,8 @@ export const PLAYER_DOCS = [
 ];
 /** Player doc folders that ship whole: the theme guide's example pack, importable from the install (§37.234). */
 export const PLAYER_DOC_DIRS = ['docs/examples/ui-theme-demo/'];
-/** The author harness has no test-only dependencies; the rest of test/ stays out. */
-export const AUTHOR_TEST_FILES = ['test/helpers/battleHarness.js'];
+/** The author harness and its operator fixture data; the rest of test/ stays out. */
+export const AUTHOR_TEST_FILES = ['test/helpers/battleHarness.js', 'test/fixtures/operator-kits-data.json'];
 const MARCH7_FILES = [
   MARCH7_LOCK,
   ...['README.md', 'plugin.json', 'data/operator.json'].map((file) => `plugins/hsr-march-test/${file}`),

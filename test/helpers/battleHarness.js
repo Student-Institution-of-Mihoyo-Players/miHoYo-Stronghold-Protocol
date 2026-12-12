@@ -48,7 +48,7 @@ import { Battle } from '../../server/sim/Battle.js';
 import { DataSource, getDefaultSource, spawnsFromTemplate } from '../../server/sim/simdata.js';
 import { TICK } from '../../server/sim/constants.js';
 import { standInRecord, composeUnitRecord, unitForm, statusKey } from '../../shared/standIn.js';
-import { atPotential } from '../../shared/potential.js';
+import { atPotential, isPotential, POTENTIAL_DEFAULT } from '../../shared/potential.js';
 
 export const ALL_HOOKS = Object.freeze([
   'battleStart',
@@ -326,7 +326,7 @@ export function operatorFixture(
   const form = atPotential(baseForm, potential);
   const skill = Number.isInteger(skillIndex) ? skillIndex : (form.skills?.[0]?.index ?? 0);
   const mod = moduleId ?? uniEquipId ?? null;
-  const id = `${charId}~${key}~${skill}~${mod ?? 'none'}`;
+  const id = JSON.stringify([charId, tier, key, skill, mod, isPotential(potential) ? potential : POTENTIAL_DEFAULT]);
   const rec = composeUnitRecord(
     {
       chessId: id,
@@ -370,10 +370,23 @@ function operatorDefs(units) {
   for (const u of units ?? []) {
     const defs = u?.operator?.defs;
     if (!defs) continue;
-    Object.assign((chess ??= {}), defs.chess);
+    chess ??= {};
+    for (const [id, record] of Object.entries(defs.chess ?? {})) {
+      if (Object.hasOwn(chess, id) && JSON.stringify(chess[id]) !== JSON.stringify(record))
+        throw new Error(`operatorDefs: conflicting chess record ${id}`);
+      chess[id] = record;
+    }
     for (const [tokenId, tok] of Object.entries(defs.tokens ?? {})) {
       tokens ??= {};
       const prev = tokens[tokenId];
+      for (const [owner, variant] of Object.entries(tok.variants ?? {})) {
+        if (
+          prev?.variants &&
+          Object.hasOwn(prev.variants, owner) &&
+          JSON.stringify(prev.variants[owner]) !== JSON.stringify(variant)
+        )
+          throw new Error(`operatorDefs: conflicting token ${tokenId} for ${owner}`);
+      }
       tokens[tokenId] = prev
         ? {
             ...prev,
@@ -417,6 +430,20 @@ export function makeBattle(opts = {}) {
   const allUnits = opts.players ? opts.players.flatMap((p) => p.units ?? []) : (opts.units ?? []);
   const custom = opts.data ? null : standInDefs(allUnits);
   const operators = opts.data ? null : operatorDefs(allUnits);
+  for (const [id, record] of Object.entries(operators?.chess ?? {})) {
+    for (const supplied of [opts.defs?.chess, custom]) {
+      if (supplied && Object.hasOwn(supplied, id) && JSON.stringify(supplied[id]) !== JSON.stringify(record))
+        throw new Error(`operatorDefs: conflicting chess record ${id}`);
+    }
+  }
+  for (const [id, token] of Object.entries(operators?.tokens ?? {})) {
+    if (
+      opts.defs?.tokens &&
+      Object.hasOwn(opts.defs.tokens, id) &&
+      JSON.stringify(opts.defs.tokens[id]) !== JSON.stringify(token)
+    )
+      throw new Error(`operatorDefs: conflicting token record ${id}`);
+  }
   const data =
     opts.data ??
     buildData(

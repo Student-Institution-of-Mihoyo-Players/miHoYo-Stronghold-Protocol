@@ -76,7 +76,7 @@ function harness(t, f, policyConfig = {}) {
 }
 
 test('manifest versions validate, catalogue preserves the declaration, absence is permanently act2-only', (t) => {
-  const base = { manifest: 2, id: 'demo', version: '1.0.0', app: '*', api: 1, class: 'content' };
+  const base = { manifest: 2, id: 'demo', version: '1.0.0', app: '*', api: 3, class: 'content' };
   for (const value of [[], null, REG, ['unknown'], [REG, REG], [4]]) {
     const r = readPluginManifest({ ...base, versions: value }, { id: 'demo' });
     assert.equal(r.manifest, null);

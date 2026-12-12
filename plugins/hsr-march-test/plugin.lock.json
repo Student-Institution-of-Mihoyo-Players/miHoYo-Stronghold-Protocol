@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "hsr-march-test",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -45,7 +45,7 @@
       "bytes": 54596
     },
     "plugin.json": {
-      "sha256": "4b548bb45a61ee378774fd743ce0c5ba43b64864bf7d38c4fb4b1fbc85998185",
+      "sha256": "30d763bd75d685321e84a92c3eb8713b807cf914fc9ca180242bd576fc3a984e",
       "bytes": 2379
     },
     "voice/VO_ZH_Archive_March_7th_1.ogg": {

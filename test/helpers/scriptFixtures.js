@@ -28,7 +28,7 @@ export function scriptFixture(t, { mode = 'trusted', host = '127.0.0.1', log } =
       id,
       version: '1.0.0',
       app: '*',
-      api: 1,
+      api: 3,
       class: 'script',
       scope: ['room'],
       permissions: ['sim.code'],

@@ -44,7 +44,7 @@ const marathon = () => ({
   name: { zh: '马拉松模式', en: 'Marathon' },
   version: '0.1.0',
   app: '>=0.3.0 <0.4.0',
-  api: 1,
+  api: 3,
   class: 'content',
   scope: ['room'],
   authors: ['A', 'B'],
@@ -71,7 +71,7 @@ test('manifest 2: a content plugin, normalised', () => {
   assert.deepEqual(m.names, { zh: '马拉松模式', en: 'Marathon' });
   assert.equal(m.version, '0.1.0');
   assert.equal(m.compatible, true);
-  assert.equal(m.api, 1);
+  assert.equal(m.api, 3);
   assert.deepEqual(m.scope, ['room']);
   assert.deepEqual(m.settings, { refresh: { type: 'integer', default: 1, min: 0, max: 3, label: { zh: '刷新价格' } } });
   assert.deepEqual(Object.keys(m.parts), ['data', 'operators', 'modes', 'i18n']);
@@ -92,7 +92,7 @@ test("manifest 2: defaults — the class's scope, priority 0, sourceLang zh, a p
     name: '德克萨斯配色',
     version: '1.0.0',
     app: '0.3.x',
-    api: 1,
+    api: 3,
     class: 'cosmetic',
     permissions: ['assets.override'],
     assets: {
@@ -178,6 +178,8 @@ test('manifest 2: what keeps a plugin out', () => {
     [{ ...marathon(), app: undefined }, /no "app"/],
     [{ ...marathon(), app: 'soon' }, /"app": "soon" is not a version range/],
     [{ ...marathon(), api: undefined }, /no "api"/],
+    [{ ...marathon(), api: 1 }, /"api": 1 is not supported/],
+    [{ ...marathon(), api: 2 }, /"api": 2 is not supported/],
     [{ ...marathon(), api: PLUGIN_API.current + 1 }, /"api": \d+ is not supported/],
     [{ ...marathon(), api: 1.5 }, /"api": 1\.5 is not an integer/],
     [{ ...marathon(), scope: ['personal'] }, /a content plugin's scope is "room"/],
@@ -317,7 +319,7 @@ test('manifest 2: warnings never keep a plugin out', () => {
   assert.match(w, /the permission "assets\.add" is declared but nothing in the manifest uses it/);
   assert.equal(r.manifest.homepage, '');
   assert.match(
-    warningsOf({ manifest: 2, version: '1.0.0', app: '*', api: 1, class: 'cosmetic' }, 'empty'),
+    warningsOf({ manifest: 2, version: '1.0.0', app: '*', api: 3, class: 'cosmetic' }, 'empty'),
     /carries nothing a cosmetic plugin is made of/,
   );
 });
@@ -329,7 +331,7 @@ test('manifest 2: inline assets name art, models, audio or fonts; a theme never 
         manifest: 2,
         version: '1.0.0',
         app: '*',
-        api: 1,
+        api: 3,
         class: 'cosmetic',
         permissions: ['assets.override', 'theme'],
         ...extra,
@@ -371,7 +373,7 @@ test('manifest 2: inline assets name art, models, audio or fonts; a theme never 
       manifest: 2,
       version: '1.0.0',
       app: '*',
-      api: 1,
+      api: 3,
       class: 'script',
       permissions: ['sim.code'],
       entry: { sim: 'sim/index.js', meta: 'meta/index.js' },
@@ -384,7 +386,7 @@ test('manifest 2: inline assets name art, models, audio or fonts; a theme never 
       manifest: 2,
       version: '1.0.0',
       app: '*',
-      api: 1,
+      api: 3,
       class: 'ui',
       permissions: ['ui.frame'],
       entry: { client: 'ui/index.js' },
@@ -397,7 +399,7 @@ test('manifest 2: inline assets name art, models, audio or fonts; a theme never 
       manifest: 2,
       version: '1.0.0',
       app: '*',
-      api: 1,
+      api: 3,
       class: 'trusted',
       permissions: ['trusted.server'],
       entry: { server: 'server/index.js' },
@@ -611,7 +613,7 @@ test('files: types by class, documents, sizes, links, counts and the paths a man
       manifest: 2,
       version: '1.0.0',
       app: '*',
-      api: 1,
+      api: 3,
       class: 'cosmetic',
       permissions: ['assets.override'],
       assets: 'assets.json',
@@ -636,7 +638,7 @@ test('files: types by class, documents, sizes, links, counts and the paths a man
       manifest: 2,
       version: '1.0.0',
       app: '*',
-      api: 1,
+      api: 3,
       class: 'ui',
       permissions: ['ui.frame'],
       entry: { client: 'ui/index.html' },
