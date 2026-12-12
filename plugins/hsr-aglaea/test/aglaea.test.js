@@ -5,11 +5,13 @@ import { chessRec, enemyRec, makeBattle } from '../../../test/helpers/battleHarn
 
 const options = { skip: !process.env.SP_PLUGIN_TEST_SET && 'use tools/plugin.mjs test hsr-aglaea' };
 const chess = 'chess_x_hsr_aglaea_one_';
+const tokenId = 'token_x_hsr_aglaea_garmentmaker';
 const dummy = 'enemy_thread_dummy';
+const garmentmaker = (ownerUid, row, col, dir = 'RIGHT') => ({ kind: 'token', tokenId, ownerUid, row, col, dir });
 
 function arena(second = false) {
-  const units = [{ uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }];
-  if (second) units.push({ uid: 'elite', chessId: chess + 'b', row: 11, col: 5 });
+  const units = [garmentmaker('normal', 10, 6), { uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }];
+  if (second) units.push({ uid: 'elite', chessId: chess + 'b', row: 11, col: 5 }, garmentmaker('elite', 11, 6));
   const h = makeBattle({
     units,
     defs: {
@@ -149,15 +151,17 @@ test('four Garmentmakers keep fighting through a full two-player Unite wave', op
     playerId: 'p' + seat,
     seat,
     colOffset: 8 * seat,
-    units: [4, 7].flatMap((col) =>
-      [9, 10, 11, 12].map((row) => ({
-        kind: 'chess',
-        uid: [seat, row, col].join('-'),
-        row,
-        col,
-        chessId: col === 4 && row <= 10 ? chess + 'a' : guard,
-      })),
-    ),
+    units: [4, 7]
+      .flatMap((col) =>
+        [9, 10, 11, 12].map((row) => ({
+          kind: 'chess',
+          uid: [seat, row, col].join('-'),
+          row,
+          col,
+          chessId: col === 4 && row <= 10 ? chess + 'a' : guard,
+        })),
+      )
+      .concat([9, 10].map((row) => garmentmaker([seat, row, 4].join('-'), row, 5))),
   }));
   const h = makeBattle({
     kind: 'unite',
@@ -170,7 +174,9 @@ test('four Garmentmakers keep fighting through a full two-player Unite wave', op
   });
   h.step();
   for (const p of players) {
-    for (const u of p.units) h.spawn(dummy, { pos: [u.row, u.col + p.colOffset + 1] });
+    for (const u of p.units.filter((u) => u.kind === 'chess')) {
+      h.spawn(dummy, { pos: [u.row, u.col + p.colOffset + 1] });
+    }
   }
   h.run(170);
   const sprites = h.allies().filter((u) => u.kind === 'token');
@@ -190,7 +196,7 @@ test(
     h.b.retreat(first, { permanent: true });
     h.run(4);
     assert.equal(state.sprite, null);
-    h.spawn(dummy, { pos: [11, 5] });
+    h.spawn(dummy, { pos: [11, 6] });
     h.runUntil(() => u.skill.active, 12);
     const second = state.sprite;
     assert.ok(second.alive && second.id !== first.id);
@@ -203,21 +209,20 @@ test(
 );
 
 test(
-  'zero sprite ATK debuffs keep owner ATK scaling, out-of-rect summon tiles are skipped, and joint strike emits strike cast before atk',
+  'zero sprite ATK debuffs keep owner ATK scaling on the chosen diagonal, and joint strike emits strike cast before atk',
   options,
   () => {
     const h = makeBattle({
       rect: { r0: 9, r1: 12, c0: 2, c1: 5 },
-      units: [{ uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }],
+      units: [{ uid: 'normal', chessId: chess + 'a', row: 10, col: 5 }, garmentmaker('normal', 11, 4, 'UP')],
       defs: { enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 0, speed: 0, atk: 0 }) } },
     });
     h.step();
     const u = h.unit('normal'),
       state = u.mem.aglaea,
       g = state.sprite;
-    assert.ok(g?.alive, 'skips out-of-rect col 6 and picks an in-rect tile instead');
-    assert.ok(g.tileC <= 5);
-    const e = h.spawn(dummy, { pos: [g.tileR, g.tileC] });
+    assert.deepEqual([g.tileR, g.tileC, g.dir], [11, 4, 'UP']);
+    const e = h.spawn(dummy, { pos: [10, 4] });
     h.step(); // refresh the target index used to check Garmentmaker’s reach
     h.b.addBuff(g, { key: 'atk-zero', mods: { atkMul: 0 } });
     assert.equal(g.s.atk, 0);
@@ -241,23 +246,27 @@ test(
   },
 );
 
-test('an occupied cross retries once a tile opens, and a pending pair expires with its thread', options, () => {
+test('a defeated sprite returns to the chosen tile only on a cast while free', options, () => {
   const h = arena(),
     u = h.unit('normal'),
     state = u.mem.aglaea;
-  h.b.retreat(u);
-  const devices = [
-    [10, 6],
-    [11, 5],
-    [9, 5],
-    [10, 4],
-  ].map(([r, c]) => h.b.spawnDevice('crate', r, c));
-  assert.ok(h.b.redeploy(u, { free: true }));
-  h.run(1.1);
+  h.b.kill(state.sprite);
+  const crate = h.b.spawnDevice('crate', 10, 6);
+  assert.ok(u.skill.activate('test', { free: true }));
   assert.equal(state.sprite, null);
-  h.b.retreat(devices[1], { permanent: true });
+  assert.equal(h.b.unitAt(10, 6), crate);
+  u.skill.end('test');
+  h.b.retreat(crate, { permanent: true });
   h.run(1);
-  assert.deepEqual([state.sprite.tileR, state.sprite.tileC], [11, 5]);
+  assert.equal(state.sprite, null, 'freeing the tile does not summon it between casts');
+  assert.ok(u.skill.activate('test', { free: true }));
+  assert.deepEqual([state.sprite.tileR, state.sprite.tileC], [10, 6]);
+});
+
+test('a pending pair expires with its thread', options, () => {
+  const h = arena(),
+    u = h.unit('normal'),
+    state = u.mem.aglaea;
   const e = h.spawn(dummy, { pos: [10, 5] });
   h.runUntil(() => u.skill.active, 14);
   for (let i = 0; i < 3; i++) h.b.forceAttack(u, [e]);
@@ -288,7 +297,7 @@ test('locked model, artwork, skill effect and four voice banks resolve', options
   const model = lock.spine[spine.front.skel];
   assert.deepEqual(model.hits.Attack, [0.2]);
   assert.ok(model.anims.idle && model.anims.skill.loop && model.anims.die && model.bounds.height > 0);
-  const summon = assets.chars.char_x_hsr_aglaea_garmentmaker.spine.front;
+  const { spine: summon } = assets.tokens[tokenId];
   const puppet = lock.spine[summon.skel];
   assert.deepEqual(puppet.hits.Attack, [0.2]);
   assert.deepEqual(puppet.hits.Skill_1_Loop, [0.22]);
