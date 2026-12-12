@@ -84,15 +84,21 @@ Use `scripts/capture.mjs` first for repeatable matrix screenshots. When you need
    agent-browser --session ui-qa-after close
    ```
 
-3. **Verify zero lingering processes** after every QA session:
+3. **Verify zero lingering processes** after every QA session (Bash; PowerShell equivalent below):
 
    ```bash
    ps -eo pid,ppid,command | grep -E "agent-browser|Chrome for Testing|server/index\.js" | grep -v grep || true
    ```
 
+   ```powershell
+   Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'agent-browser|Chrome for Testing|server/index\.js' } | Select-Object ProcessId, CommandLine
+   ```
+
 ## 5. Temporary `origin/main` Worktree Pattern
 
-When capturing `before` manually (outside `capture.mjs`), mirror `.gitignore`'s symlink rules:
+When capturing `before` manually (outside `capture.mjs`), mirror `.gitignore`'s symlink rules. The recipe below is
+Bash-only (`ln -s`); on Windows/PowerShell prefer `capture.mjs --before origin/main`, which creates the worktree,
+symlinks, and cleanup cross-platform:
 
 ```bash
 git worktree add --detach .work/ui-qa-before origin/main

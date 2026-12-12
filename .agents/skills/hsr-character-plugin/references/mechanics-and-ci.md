@@ -116,10 +116,18 @@ Complete every step of [docs/PLUGINS.md#plugin-release-checklist](../../../../do
 Unit tests do not catch UI cropping mismatches or browser worker routing regressions (e.g., default `act3autochess@V3_1`
 with script plugins).
 
-1. Start the local server:
+1. Start the local server (Bash):
+
    ```bash
    HOST=127.0.0.1 PORT=3000 SP_TEST_MODE=1 SP_PLUGIN_SCRIPTS=sandbox npm start
    ```
+
+   PowerShell equivalent:
+
+   ```powershell
+   $env:HOST='127.0.0.1'; $env:PORT='3000'; $env:SP_TEST_MODE='1'; $env:SP_PLUGIN_SCRIPTS='sandbox'; npm start
+   ```
+
 2. Using headless Chrome (or `agent-browser` / Puppeteer), open the game on the default version (`act3autochess@V3_1`),
    enable `currency-protocol` + `hsr-<char>` in a solo room, and verify:
    - **Visual framing**: capture and inspect `avatar` (Loadout), `portrait` (1:2 Shop Card), and `illust` (Room Card +
@@ -132,7 +140,8 @@ with script plugins).
 
 ## 6. Verification Command Bundle & PR Hygiene
 
-Run before finishing (all targeted checks, without repeating full `npm run ci` locally unless debugging a failure):
+Run before finishing (all targeted checks, without repeating full `npm run ci` locally unless debugging a failure).
+Every line is an independent command, so the bundle also runs under PowerShell — execute them one by one:
 
 ```bash
 node tools/plugin.mjs pack <id>

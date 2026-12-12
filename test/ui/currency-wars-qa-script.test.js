@@ -28,17 +28,42 @@ test('currency-wars-ui-qa skill files exist with expected frontmatter and sectio
   assert.match(skillMd, /Route B/);
   assert.match(skillMd, /--mute-audio/);
   assert.match(skillMd, /gh pr edit/);
+  assert.match(skillMd, /2\.99\.0/);
   assert.ok(existsSync(path.join(SKILL_DIR, 'references/screen-matrix.md')));
   assert.ok(existsSync(path.join(SKILL_DIR, 'references/visual-audit-checklist.md')));
   assert.ok(existsSync(path.join(SKILL_DIR, 'scripts/capture.mjs')));
 });
 
 test('parseViewport infers mobile flag from compact phone sizes and honors explicit suffixes', () => {
-  assert.deepEqual(parseViewport('1280x720'), { width: 1280, height: 720, mobile: false, label: '1280x720' });
-  assert.deepEqual(parseViewport('844x390'), { width: 844, height: 390, mobile: true, label: '844x390' });
-  assert.deepEqual(parseViewport('1024x600:mobile'), { width: 1024, height: 600, mobile: true, label: '1024x600' });
-  assert.deepEqual(parseViewport('844x390:desktop'), { width: 844, height: 390, mobile: false, label: '844x390' });
+  assert.deepEqual(parseViewport('1280x720'), { width: 1280, height: 720, mobile: false, label: '1280x720-desktop' });
+  assert.deepEqual(parseViewport('844x390'), { width: 844, height: 390, mobile: true, label: '844x390-mobile' });
+  assert.deepEqual(parseViewport('1024x600:mobile'), {
+    width: 1024,
+    height: 600,
+    mobile: true,
+    label: '1024x600-mobile',
+  });
+  assert.deepEqual(parseViewport('844x390:desktop'), {
+    width: 844,
+    height: 390,
+    mobile: false,
+    label: '844x390-desktop',
+  });
   assert.throws(() => parseViewport('wide'), /Invalid viewport/);
+});
+
+test('parseViewport keeps same-size mobile/desktop labels (and shot filenames) distinct', () => {
+  const mobile = parseViewport('844x390:mobile');
+  const desktop = parseViewport('844x390:desktop');
+  assert.notEqual(mobile.label, desktop.label);
+  const base = { screen: 'prep', theme: 'astral', lang: 'en', textSize: 'md', noAssets: false };
+  assert.notEqual(
+    shotFilename({ ...base, viewport: mobile.label }),
+    shotFilename({ ...base, viewport: desktop.label }),
+  );
+  const parsed = parseArgs(['--viewports', '844x390:mobile,844x390:desktop']);
+  assert.equal(parsed.parsedViewports.length, 2);
+  assert.notEqual(parsed.parsedViewports[0].label, parsed.parsedViewports[1].label);
 });
 
 test('parseArgs validates flags, themes, text sizes, and built-in/custom screens', () => {
@@ -145,10 +170,10 @@ test('buildSummaryMarkdown formats side-by-side before/after table and findings'
     theme: 'astral',
     lang: 'en',
     textSize: 'md',
-    viewport: '1280x720',
+    viewport: '1280x720-desktop',
     noAssets: false,
   });
-  assert.equal(file, 'prep__astral__en__md__1280x720.png');
+  assert.equal(file, 'prep__astral__en__md__1280x720-desktop.png');
   const md = buildSummaryMarkdown({
     createdAt: '2026-12-10T00:00:00.000Z',
     headSha: 'abc1234',
@@ -161,6 +186,8 @@ test('buildSummaryMarkdown formats side-by-side before/after table and findings'
       textSizes: ['md'],
       viewports: ['1280x720'],
       noAssets: false,
+      checkOverflow: true,
+      checkBoxes: [],
     },
     shots: [
       {
@@ -169,9 +196,10 @@ test('buildSummaryMarkdown formats side-by-side before/after table and findings'
         theme: 'astral',
         lang: 'en',
         textSize: 'md',
-        viewport: '1280x720',
+        viewport: '1280x720-desktop',
         file,
         errors: [],
+        checksRun: { overflow: true, boxes: false },
       },
       {
         side: 'after',
@@ -179,19 +207,93 @@ test('buildSummaryMarkdown formats side-by-side before/after table and findings'
         theme: 'astral',
         lang: 'en',
         textSize: 'md',
-        viewport: '1280x720',
+        viewport: '1280x720-desktop',
         file,
         errors: [],
         overflows: ['button.sbtn "Back" scrollW=140 > clientW=120'],
         boxDiffs: [],
+        checksRun: { overflow: true, boxes: false },
       },
     ],
   });
   assert.match(md, /\| Case \| Before \| After \| Checks \|/);
-  assert.match(md, /!\[before\]\(\.\/before\/prep__astral__en__md__1280x720\.png\)/);
-  assert.match(md, /!\[after\]\(\.\/after\/prep__astral__en__md__1280x720\.png\)/);
-  assert.match(md, /1 issue\(s\)/);
+  assert.match(md, /!\[before\]\(\.\/before\/prep__astral__en__md__1280x720-desktop\.png\)/);
+  assert.match(md, /!\[after\]\(\.\/after\/prep__astral__en__md__1280x720-desktop\.png\)/);
+  assert.match(md, /overflow: 1 issue\(s\)/);
+  assert.match(md, /boxes not checked/);
   assert.match(md, /overflow: button\.sbtn/);
+});
+
+test('buildSummaryMarkdown reports disabled checks as not checked instead of OK', () => {
+  const off = buildSummaryMarkdown({
+    createdAt: '2026-12-10T00:00:00.000Z',
+    headSha: 'abc1234',
+    beforeRef: null,
+    beforeSha: null,
+    options: {
+      screens: ['prep'],
+      themes: ['astral', 'classic'],
+      langs: ['en'],
+      textSizes: ['md'],
+      viewports: ['1280x720'],
+      noAssets: false,
+      checkOverflow: false,
+      checkBoxes: [],
+    },
+    shots: [
+      {
+        side: 'after',
+        screen: 'prep',
+        theme: 'astral',
+        lang: 'en',
+        textSize: 'md',
+        viewport: '1280x720-desktop',
+        file: 'prep__astral__en__md__1280x720-desktop.png',
+        errors: [],
+        overflows: [],
+        boxDiffs: [],
+        checksRun: { overflow: false, boxes: false },
+      },
+    ],
+  });
+  assert.match(off, /overflow not checked/);
+  assert.match(off, /boxes not checked/);
+  assert.match(off, /overflow not checked \(pass --check-overflow\)/);
+  assert.doesNotMatch(off, /zero detected overflow/);
+  assert.doesNotMatch(off, /\| OK \|/);
+
+  const on = buildSummaryMarkdown({
+    createdAt: '2026-12-10T00:00:00.000Z',
+    headSha: 'abc1234',
+    beforeRef: null,
+    beforeSha: null,
+    options: {
+      screens: ['prep'],
+      themes: ['classic'],
+      langs: ['en'],
+      textSizes: ['md'],
+      viewports: ['1280x720'],
+      noAssets: false,
+      checkOverflow: false,
+      checkBoxes: ['.shopbar'],
+    },
+    shots: [
+      {
+        side: 'after',
+        screen: 'prep',
+        theme: 'classic',
+        lang: 'en',
+        textSize: 'md',
+        viewport: '1280x720-desktop',
+        file: 'prep__classic__en__md__1280x720-desktop.png',
+        errors: [],
+        overflows: [],
+        boxDiffs: [],
+        checksRun: { overflow: false, boxes: false },
+      },
+    ],
+  });
+  assert.match(on, /boxes n\/a \(astral only\)/);
 });
 
 test('capture.mjs --help exits cleanly with usage instructions', () => {

@@ -77,8 +77,9 @@ through shape tokens, screens through the shared components.
 - **Screenshots in UI PRs.** Every PR that changes what players see carries before (`main`) and after screenshots in
   the PR description itself, at the same viewport and screens. A comment in chat is not enough, because reviewers
   can't see it. Where a preset is affected, add the Classic look too.
-  - Upload with `gh pr edit <n> --body-file pr.md --attach ./after/x.png …` (gh ≥ 2.103). It rewrites
-    each image reference to `./after/x.png` in the body file to the uploaded asset. `gh pr create` does not take `--attach`.
+  - Upload with `gh pr edit <n> --body-file pr.md --attach ./after/x.png …` (gh ≥ 2.99.0; `--attach` also works on
+    `gh pr create` and `gh pr comment`). It rewrites each image reference to `./after/x.png` in the body file to the
+    uploaded asset.
   - If uploading is impossible, give the maintainer the local paths.
   - Never commit screenshots, or reference images of other games.
   - When a PR's look changes after review, replace its after images in the body; don't leave the old ones there.

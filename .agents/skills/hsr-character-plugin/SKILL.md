@@ -136,9 +136,12 @@ Choose the **lowest** tier that faithfully implements the approved character des
      - `node --test test/plugins/<char>.test.js test/plugin-media-guard.test.js test/plugin-package.test.js test/ci-shards.test.js`
      - `node --test test/docs-consistency.test.js test/docs-paths.test.js`
      - `npm run format:check && npx eslint <touched files> && npm run typecheck && node tools/i18n.mjs check --all --strict`
+       (Bash / PowerShell 7+; under Windows PowerShell 5.1 run the four commands one by one)
      - If `server/sim/` was touched: `npm run golden` (must have 0 unintended diffs).
    - **Real Chrome Visual & Runtime Smoke Check**:
-     - Start local server (`HOST=127.0.0.1 PORT=3000 SP_TEST_MODE=1 SP_PLUGIN_SCRIPTS=sandbox npm start`), enable
+     - Start local server (Bash: `HOST=127.0.0.1 PORT=3000 SP_TEST_MODE=1 SP_PLUGIN_SCRIPTS=sandbox npm start`;
+       PowerShell: `$env:HOST='127.0.0.1'; $env:PORT='3000'; $env:SP_TEST_MODE='1'; $env:SP_PLUGIN_SCRIPTS='sandbox'; npm start`),
+       enable
        `currency-protocol` + `<id>` on default `act3autochess@V3_1`, and inspect screenshots/traces verifying:
        1. `avatar` (Loadout), `portrait` (1:2 Shop Card), and `illust` (Room Card + Detail Card) framing;
        2. Combat actually spawns waves with zero console/SES errors, skills/summons/FX trigger properly.

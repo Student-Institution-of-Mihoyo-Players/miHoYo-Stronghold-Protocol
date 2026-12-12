@@ -66,14 +66,14 @@ Follow `AGENTS.md` strictly when preparing or uploading screenshots (only after 
 
 ### A. Uploading Before/After Screenshots to Your Own PR Body
 
-1. **Check `gh` version first** (`gh pr edit --attach` requires `gh >= 2.103`; `gh pr create` does **not** support
-   `--attach`):
+1. **Check `gh` version first** (the repeatable `--attach` flag requires `gh >= 2.99.0` and works with `gh pr create`,
+   `gh pr edit`, and `gh pr comment`; up to 50 files per invocation):
 
    ```bash
    gh --version
    ```
 
-   - If `gh < 2.103`, tell the user `gh` needs an upgrade (e.g. `brew upgrade gh`) and provide the exact local paths
+   - If `gh < 2.99.0`, tell the user `gh` needs an upgrade (e.g. `brew upgrade gh`) and provide the exact local paths
      under `.work/ui-qa/<run-id>/` instead of committing screenshots.
 
 2. **Prepare the PR body file** (e.g. `.work/ui-qa/<run-id>/pr-body.md`) referencing local relative paths like
@@ -82,7 +82,7 @@ Follow `AGENTS.md` strictly when preparing or uploading screenshots (only after 
    ```markdown
    | Screen | Before (`main`) | After (Astral) | After (Classic) |
    | --- | --- | --- | --- |
-   | Prep HUD (`1280×720`, `en`) | ![before](./.work/ui-qa/<run>/before/prep__astral__en__md__1280x720.png) | ![after](./.work/ui-qa/<run>/after/prep__astral__en__md__1280x720.png) | ![classic](./.work/ui-qa/<run>/after/prep__classic__en__md__1280x720.png) |
+   | Prep HUD (`1280×720`, `en`) | ![before](./.work/ui-qa/<run>/before/prep__astral__en__md__1280x720-desktop.png) | ![after](./.work/ui-qa/<run>/after/prep__astral__en__md__1280x720-desktop.png) | ![classic](./.work/ui-qa/<run>/after/prep__classic__en__md__1280x720-desktop.png) |
    ```
 
 3. **Upload and rewrite references atomically**:
@@ -90,9 +90,17 @@ Follow `AGENTS.md` strictly when preparing or uploading screenshots (only after 
    ```bash
    gh pr edit <PR_NUMBER> \
      --body-file .work/ui-qa/<run-id>/pr-body.md \
-     --attach ./.work/ui-qa/<run-id>/before/prep__astral__en__md__1280x720.png \
-     --attach ./.work/ui-qa/<run-id>/after/prep__astral__en__md__1280x720.png \
-     --attach ./.work/ui-qa/<run-id>/after/prep__classic__en__md__1280x720.png
+     --attach ./.work/ui-qa/<run-id>/before/prep__astral__en__md__1280x720-desktop.png \
+     --attach ./.work/ui-qa/<run-id>/after/prep__astral__en__md__1280x720-desktop.png \
+     --attach ./.work/ui-qa/<run-id>/after/prep__classic__en__md__1280x720-desktop.png
+   ```
+
+   `--attach` is available at PR creation too, so first-time UI PRs can carry before/after screenshots from the start:
+
+   ```bash
+   gh pr create --title "<type>: <summary>" --body-file ./.work/ui-qa/<run-id>/pr-body.md \
+     --attach ./.work/ui-qa/<run-id>/before/prep__astral__en__md__1280x720-desktop.png \
+     --attach ./.work/ui-qa/<run-id>/after/prep__astral__en__md__1280x720-desktop.png
    ```
 
 4. **Revising screenshots after review**:
@@ -101,7 +109,8 @@ Follow `AGENTS.md` strictly when preparing or uploading screenshots (only after 
 
 ### B. Attaching Evidence Images to a PR Review (Route B)
 
-- `gh pr edit --attach` edits a PR's description body, **not** review comments.
+- `gh pr edit --attach` edits a PR's description body; `gh pr comment --attach` posts a session comment with
+  attachments. Neither attaches to inline review comments.
 - Present findings and local PNG paths under `.work/ui-qa/<run-id>/` to the user for approval first.
 - If the user asks to upload screenshots into a GitHub review body:
   - Either use the user's already-authenticated browser session on GitHub's PR review UI to upload attachments into

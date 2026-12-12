@@ -23,6 +23,10 @@ detailed references on demand instead of guessing:
 - Reusable muted-Chrome capture & before/after worktree script:
   [scripts/capture.mjs](./scripts/capture.mjs)
 
+> **Shell convention**: commands are written in Bash syntax. PowerShell equivalents are given inline where a command
+> does not port (command substitution, `VAR=value` prefixes, `\` line continuations). `&&` chains require Bash or
+> PowerShell 7+ (run them one by one under Windows PowerShell 5.1).
+
 ## 1. Workflow Router
 
 ### Route A — UI Authoring & PR Before/After QA
@@ -37,8 +41,15 @@ Use when you are implementing or revising UI/CSS/component changes on a branch.
      controls side by side.
 2. **Run static CSS/token guards first** (fast failure before launching Chrome):
    - `node --test test/ui/theme-tokens.test.js`
-   - Run every test that reads a stylesheet:
+   - Run every test that reads a stylesheet (Bash):
      `node --test $(grep -rlE "public/css|css/screens|components\.css|theme\.css|ui-theme\.css|devices\.css" test | grep -v e2e)`
+   - PowerShell equivalent:
+     ```powershell
+     node --test (Get-ChildItem test -Recurse -File |
+       Where-Object { $_.FullName -notmatch 'e2e' } |
+       Select-String -List -Pattern 'public/css|css/screens|components\.css|theme\.css|ui-theme\.css|devices\.css' |
+       ForEach-Object Path)
+     ```
    - Run the screen's dedicated Astral unit test (if any), e.g. `test/ui/room-settle-astral.test.js`,
      `test/ui/loadout-astral.test.js`, `test/ui/menus-astral.test.js`, `test/ui/lobby-astral.test.js`,
      `test/ui/hud-astral.test.js`, `test/ui/prematch-astral.test.js`.
@@ -52,7 +63,8 @@ Use when you are implementing or revising UI/CSS/component changes on a branch.
      `read_file`. Never rely on exit codes alone.
    - Verify zero console/page errors, zero clipped/overlapping labels, readable contrast in both Astral and Classic, and
      clean official-art gating.
-5. **Run relevant `RENDER_E2E=1` browser test suite(s)** and deliver local artifacts (Section 5).
+5. **Run relevant `RENDER_E2E=1` browser test suite(s)** and deliver local artifacts (Section 5). PowerShell form:
+   `$env:RENDER_E2E='1'; node --test test/ui/<suite>.browser.test.js; Remove-Item Env:RENDER_E2E`.
 
 ### Route B — UI PR Visual Audit & Review
 
@@ -63,7 +75,9 @@ Use when reviewing someone else's UI/restyle PR (for example, Astral screen laye
      (`html:not([data-sp-official])` gate, `@supports` around `color-mix()`, `variantCollisions`, direct-child scoping
      against modal leaks, no `--text-dim` over translucent sky, no `!important` or `@keyframes`).
 2. **Run targeted static + real-Chrome browser suites**:
-   - Run the PR's Astral tests (`node --test ...`) and its `RENDER_E2E=1` browser suite when Chrome is installed.
+   - Run the PR's Astral tests (`node --test ...`) and its `RENDER_E2E=1` browser suite (PowerShell:
+     `$env:RENDER_E2E='1'; node --test test/ui/<suite>.browser.test.js; Remove-Item Env:RENDER_E2E`) when Chrome is
+     installed.
    - Run [scripts/capture.mjs](./scripts/capture.mjs) across the Tiered QA Matrix (always including **English `en`** —
      the repo's first-visit default — plus **Classic** and **mobile `844×390`**, expanding to `ko`/`ja` + `xl`,
      `official`, and `--no-assets` where relevant).
@@ -90,7 +104,8 @@ touches the matching risk surface:
 
 ## 3. Automated Capture Script (`scripts/capture.mjs`)
 
-Run from the repository root (reuses the repo's `puppeteer-core` with zero extra dependencies):
+Run from the repository root (reuses the repo's `puppeteer-core` with zero extra dependencies). The blocks below use
+Bash line continuations (`\`); in PowerShell replace `\` with a backtick or write each invocation on one line:
 
 ```bash
 # Paired before (origin/main) vs after on UI Kit and Prep HUD (Astral + Classic, en + zh, desktop + phone)
@@ -150,12 +165,14 @@ For custom interactive flows (hover states, drag-and-drop, nested dialogs, multi
 - **Local-first GitHub boundary**: Do **not** edit PR descriptions or post GitHub reviews automatically. Show local
   findings and screenshots first, then wait for explicit user approval.
 - **PR screenshot upload contract** (when approved):
-  - Check `gh --version` first — `gh pr edit <n> --body-file <file> --attach <png> ...` requires `gh >= 2.103` (and
-    `gh pr create` does **not** accept `--attach`).
+  - Check `gh --version` first — the repeatable `--attach` flag requires `gh >= 2.99.0` and works with `gh pr create`,
+    `gh pr edit`, and `gh pr comment` (plus the `gh issue` equivalents). Local path references in the body (written as
+    `./before/x.png`) are rewritten to the uploaded asset URLs; up to 50 files per invocation; `./x.png#caption` sets
+    the alt text.
   - When updating a PR's visuals after review, replace the old `after` image references in the PR body instead of
     leaving stale screenshots behind.
-  - If `gh < 2.103`, or when attaching evidence to someone else's PR review comments, warn that `gh` needs an upgrade
-    (or note that `gh pr edit --attach` targets PR bodies only), provide exact local PNG paths, or use a user-approved
+  - If `gh < 2.99.0`, warn that `gh` needs an upgrade and provide exact local PNG paths. Inline review comments still
+    cannot take attachments — evidence goes in a `gh pr comment --attach` session comment or a user-approved
     authenticated browser upload.
 
 ## 5. Verification Gate & Delivery Contract
@@ -164,11 +181,14 @@ Before reporting a UI QA pass complete:
 
 1. **Static & contract checks** (run for any touched UI/CSS/doc files):
    - `node --test test/ui/theme-tokens.test.js`
-   - `node --test $(grep -rlE "public/css|css/screens|components\.css|theme\.css|ui-theme\.css|devices\.css" test | grep -v e2e)`
+   - Every stylesheet-reading test (Bash form; PowerShell form in Route A step 2):
+     `node --test $(grep -rlE "public/css|css/screens|components\.css|theme\.css|ui-theme\.css|devices\.css" test | grep -v e2e)`
    - `npm run format:check && npx eslint <touched files> && npm run typecheck && node tools/i18n.mjs check --all --strict`
+     (Bash / PowerShell 7+; under Windows PowerShell 5.1 run the four commands one by one)
    - `node --test test/docs-consistency.test.js test/docs-paths.test.js`
 2. **Real-Chrome verification**:
-   - Run relevant `RENDER_E2E=1 node --test test/ui/<suite>.browser.test.js` (when Chrome is present).
+   - Run relevant `RENDER_E2E=1 node --test test/ui/<suite>.browser.test.js` (when Chrome is present; PowerShell:
+     `$env:RENDER_E2E='1'; node --test test/ui/<suite>.browser.test.js; Remove-Item Env:RENDER_E2E`).
    - Run `scripts/capture.mjs` for the affected screens and inspect the resulting PNGs directly.
    - Confirm `git status` is clean of untracked screenshots/worktrees and no background `node` / `agent-browser` /
      headless Chrome processes remain.
