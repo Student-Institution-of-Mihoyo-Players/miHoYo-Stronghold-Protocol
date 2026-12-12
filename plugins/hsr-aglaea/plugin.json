@@ -5,14 +5,14 @@
     "en": "HSR · Aglaea",
     "zh": "星穹铁道 · 阿格莱雅"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "app": ">=0.4.0 <0.5.0",
   "api": 2,
   "class": "script",
   "scope": ["room"],
   "id": "hsr-aglaea",
   "permissions": ["sim.code", "data.add", "assets.add"],
-  "data": ["data/trait.json"],
+  "data": ["data/trait.json", "data/token.json"],
   "operators": ["data/operator.json"],
   "entry": {
     "sim": "sim/index.js"
@@ -37,15 +37,15 @@
             "textures": ["assets/spine/aglaea/1402.png", "assets/spine/aglaea/rapier.png"]
           }
         }
-      },
-      "char_x_hsr_aglaea_garmentmaker": {
+      }
+    },
+    "tokens": {
+      "token_x_hsr_aglaea_garmentmaker": {
         "avatar": "assets/spine/garmentmaker/avatar.png",
         "spine": {
-          "front": {
-            "skel": "assets/spine/garmentmaker/puppet.skel",
-            "atlas": "assets/spine/garmentmaker/puppet.atlas",
-            "textures": ["assets/spine/garmentmaker/puppet.png"]
-          }
+          "skel": "assets/spine/garmentmaker/puppet.skel",
+          "atlas": "assets/spine/garmentmaker/puppet.atlas",
+          "textures": ["assets/spine/garmentmaker/puppet.png"]
         }
       }
     },

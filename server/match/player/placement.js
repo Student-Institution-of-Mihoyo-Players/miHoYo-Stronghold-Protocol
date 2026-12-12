@@ -78,7 +78,7 @@ export class PlayerPlacement {
    * Where piece may stand on (r, c): the deploy map of its position class (board.js canPlace) and, for a summon whose
    * text reads "只能部署在召唤者攻击范围内" (tokens.json `ownerRange`: 伺夜's 狼群, 缪尔赛思's 流形, Mon3tr's 重构体), a tile of
    * its owner's attack range (summonRange); for one marked `ownerRangeOutside` (凯尔希·思衡托's 战术锚点), a tile outside it
-   * (summonExcluded). Jessica's shield instead uses the fixed four-adjacent-tile grid (shared/summonPlacement.js).
+   * (summonExcluded). Jessica's shield and Garmentmaker use fixed grids (shared/summonPlacement.js).
    * `owner` = the owner's position after the move being checked ({ key, piece, dir }: a summon swapped
    * with its own owner).
    */
@@ -164,8 +164,8 @@ export class PlayerPlacement {
       gone = [],
       backOut = [],
       goneOut = [],
-      backAdjacent = [],
-      goneAdjacent = [];
+      fixed = new Map();
+    let total = 0;
     for (const [k, p] of [...this.board]) {
       if (p.kind !== 'token') continue;
       const range = this.summonRange(p);
@@ -174,18 +174,15 @@ export class PlayerPlacement {
       if (!inside && (!range || range.has(k))) continue;
       this.board.delete(k);
       const ok = this._returnToken(p, null, { allowTemp: true });
-      const returned = inside
-        ? ok
-          ? backOut
-          : goneOut
-        : summonPlacementGrid(p.id)
-          ? ok
-            ? backAdjacent
-            : goneAdjacent
-          : ok
-            ? back
-            : gone;
-      returned.push(this.gd.token(p.id)?.name || p.id);
+      const name = this.gd.token(p.id)?.name || p.id;
+      const grid = summonPlacementGrid(p.id);
+      if (inside) (ok ? backOut : goneOut).push(name);
+      else if (grid) {
+        if (!fixed.has(grid.length)) fixed.set(grid.length, { returned: [], lost: [] });
+        const { returned, lost } = fixed.get(grid.length);
+        (ok ? returned : lost).push(name);
+      } else (ok ? back : gone).push(name);
+      total++;
     }
     if (back.length)
       this.m.toast(this, 'warn', msg('{names}只能部署在召唤者攻击范围内，已退回整备区', { names: back.map(dn) }));
@@ -204,15 +201,27 @@ export class PlayerPlacement {
         'warn',
         msg('{names}只能部署在召唤者攻击范围外，整备区已满，下回合返还', { names: goneOut.map(dn) }),
       );
-    if (backAdjacent.length)
-      this.m.toast(this, 'warn', msg('{names}只能部署在召唤者相邻四格，已退回整备区', { names: backAdjacent.map(dn) }));
-    if (goneAdjacent.length)
-      this.m.toast(
-        this,
-        'warn',
-        msg('{names}只能部署在召唤者相邻四格，整备区已满，下回合返还', { names: goneAdjacent.map(dn) }),
-      );
-    return back.length + gone.length + backOut.length + goneOut.length + backAdjacent.length + goneAdjacent.length;
+    for (const [count, { returned, lost }] of fixed) {
+      if (returned.length)
+        this.m.toast(
+          this,
+          'warn',
+          msg('{names}只能部署在召唤者周围的指定{count}格，已退回整备区', {
+            names: returned.map(dn),
+            count,
+          }),
+        );
+      if (lost.length)
+        this.m.toast(
+          this,
+          'warn',
+          msg('{names}只能部署在召唤者周围的指定{count}格，整备区已满，下回合返还', {
+            names: lost.map(dn),
+            count,
+          }),
+        );
+    }
+    return total;
   }
 
   /**

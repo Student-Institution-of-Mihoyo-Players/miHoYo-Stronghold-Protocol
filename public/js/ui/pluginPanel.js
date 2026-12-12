@@ -25,7 +25,7 @@
 // here. Texts go through t() (docs/I18N.md).
 
 import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
-import { APP_VERSION } from '../../../shared/constants.js';
+import { APP_VERSION, ERR_TEXT } from '../../../shared/constants.js';
 import { html, Modal, Button, Icon } from './components.js';
 import { PluginSettings, settingsSelection } from './pluginSettings.js';
 import { toastError } from './toasts.js';
@@ -375,6 +375,16 @@ const CLASS_NAMES = {
   lang: N_('语言'),
 };
 
+/**
+ * The installed list's status line: loaded, or why the catalogue disabled it (a script plugin without the server
+ * owner's opt-in, an unmatched trust pin …). A skipped plugin keeps the generic line; the server log names its problems.
+ */
+export function installedStatusText(p) {
+  if (!p || p.status === 'loaded') return t('可以使用');
+  if (p.disabled?.code && Object.hasOwn(ERR_TEXT, p.disabled.code)) return t(ERR_TEXT[p.disabled.code]);
+  return t('本版本不支持');
+}
+
 /** The title screen's list of a server's unofficial plugins (see the header): the catalogue, fetched when it opens. */
 export function InstalledPlugins({ open, onClose }) {
   const cat = useStore((s) => s, Object.is, catalog);
@@ -395,7 +405,7 @@ export function InstalledPlugins({ open, onClose }) {
             <div class="plugrow__name"><b>${pluginName(p)}</b>${p.version ? html`<span class="num t-dim">v${p.version}</span>` : null}
               <span class="plugrow__badge">${p.execution === 'sandbox' ? t('脚本（沙箱）') : CLASS_NAMES[p.class] ? t(CLASS_NAMES[p.class]) : t('插件')}</span><span class="plugrow__badge is-unofficial">${t('非官方')}</span></div>
             <div class="plugrow__meta t-dim">
-              <span>${p.status === 'loaded' ? t('可以使用') : t('本版本不支持')}</span>
+              <span>${installedStatusText(p)}</span>
               ${Array.isArray(p.authors) && p.authors.length ? html`<span>${t('作者 {names}', { names: p.authors.join(', ') })}</span>` : null}
             </div>
           </div>

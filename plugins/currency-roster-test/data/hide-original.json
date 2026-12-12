@@ -2736,6 +2736,27 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_phantasmoon_games",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_phantasmoon_games",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_express_rail",
       "path": [
         "thresholds"
@@ -2919,6 +2940,27 @@
       "op": "set",
       "file": "bonds",
       "id": "bond_x_currency_protocol_counter",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_energy",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_energy",
       "path": [
         "activeCount"
       ],

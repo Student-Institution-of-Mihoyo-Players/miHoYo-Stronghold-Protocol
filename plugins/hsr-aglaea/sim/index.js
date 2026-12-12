@@ -1,16 +1,6 @@
-import { targeting } from 'sp:sdk@1';
-
 const TOKEN = 'token_x_hsr_aglaea_garmentmaker';
 const SPEED = 'plugin:hsr-aglaea:weave-speed';
 const THREAD = 'plugin:hsr-aglaea:thread';
-const PLUS = [
-  [0, 0],
-  [0, 1],
-  [1, 0],
-  [0, -1],
-  [-1, 0],
-];
-const FORWARD = { RIGHT: [0, 1], UP: [1, 0], LEFT: [0, -1], DOWN: [-1, 0] };
 
 function resetPair(state) {
   state.pair = 0;
@@ -89,74 +79,34 @@ function spriteKit(owner, state) {
   };
 }
 
-function adjacentTiles(battle, unit) {
-  const [dr, dc] = FORWARD[unit.dir];
-  const out = [];
-  for (const [r, c] of [
-    [dr, dc],
-    [dc, -dr],
-    [-dc, dr],
-    [-dr, -dc],
-  ]) {
-    const row = unit.tileR + r,
-      col = unit.tileC + c;
-    if (
-      !battle.grid.inRect(row, col) ||
-      battle.isReservedTile(row, col) ||
-      !battle.grid.canStand(row, col, { ranged: false })
-    )
-      continue;
-    out.push({ row, col });
-  }
-  return out;
+function spriteStats(owner) {
+  return { maxHp: owner.s.maxHp * 0.45, def: owner.s.def * 0.6, atk: owner.s.atk * 0.35 };
 }
 
-function summon(battle, unit) {
-  const state = unit.mem.aglaea;
-  if (!unit.alive || state.sprite?.alive || state.retry) return;
-  const targets = battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile);
-  const candidates = adjacentTiles(battle, unit).map(({ row, col }) => {
-    const foes = battle.unitsInGrid({ x: col, y: row, dir: unit.dir, side: 'ally' }, PLUS);
-    return { row, col, shared: foes.some((e) => targets.includes(e)) };
+function linkSprite(battle, owner, sprite) {
+  battle.fx('sandChainsCharged', { x: owner.x, y: owner.y, from: owner.id, to: sprite.id });
+}
+
+function returnTile(battle, state) {
+  const { prepared } = state;
+  if (!prepared?.deploySeq || state.sprite?.alive) return null;
+  // [ASSUMED] A defeated sprite only returns to the tile and facing its player chose in prep.
+  const { homeR: row, homeC: col } = prepared;
+  return !battle.isReservedTile(row, col) && battle.grid.canStand(row, col, { ranged: false }) ? [row, col] : null;
+}
+
+function resummon(battle, owner) {
+  const state = owner.mem.aglaea;
+  const tile = returnTile(battle, state);
+  if (!owner.alive || !tile) return;
+  const sprite = battle.spawnToken(owner, TOKEN, ...tile, {
+    dir: state.prepared.dir,
+    stats: spriteStats(owner),
+    kit: spriteKit(owner, state),
   });
-  const tile = candidates.find((t) => t.shared) || candidates[0];
-  if (tile) {
-    state.sprite = battle.spawnToken(unit, TOKEN, tile.row, tile.col, {
-      def: {
-        name: '衣匠 · Garmentmaker',
-        position: 'MELEE',
-        rangeGrid: PLUS,
-        attackKind: 'melee',
-        canHitFly: false,
-        spine: 'char_x_hsr_aglaea_garmentmaker',
-        avatar: 'char_x_hsr_aglaea_garmentmaker',
-        stats: {
-          maxHp: unit.s.maxHp * 0.45,
-          def: unit.s.def * 0.6,
-          atk: unit.s.atk * 0.35,
-          blockCnt: 0,
-          bat: 1.2,
-          aspd: 100,
-        },
-      },
-      kit: spriteKit(unit, state),
-    });
-  }
-  if (state.sprite) {
-    battle.fx('sandChainsCharged', { x: unit.x, y: unit.y, from: unit.id, to: state.sprite.id });
-  } else {
-    const ticket = {};
-    state.retry = ticket;
-    battle.after(
-      1,
-      () => {
-        if (state.retry !== ticket) return;
-        state.retry = null;
-        summon(battle, unit);
-      },
-      { owner: unit },
-    );
-  }
+  if (!sprite) return;
+  state.sprite = sprite;
+  linkSprite(battle, owner, sprite);
 }
 
 export default function setup(sp) {
@@ -166,7 +116,7 @@ export default function setup(sp) {
       kind: 'duration',
       allyTargets: false,
       onStart({ battle, unit }) {
-        summon(battle, unit);
+        resummon(battle, unit);
         battle.addBuff(unit, { key: SPEED, mods: { aspd: 6 * unit.mem.aglaea.speedStacks.count } });
       },
       onEnd({ battle, unit }) {
@@ -176,42 +126,52 @@ export default function setup(sp) {
     },
     install(battle, unit) {
       const speedStacks = { id: 'garmentmaker-speed', count: 0, max: 4 };
-      const state = (unit.mem.aglaea = { sprite: null, target: null, retry: null, speedStacks, lastAttack: 0 });
+      const prepared = battle.allyUnits.find((u) => u.kind === 'token' && u.defId === TOKEN && u.ownerUnit === unit);
+      const state = (unit.mem.aglaea = { prepared, sprite: null, target: null, speedStacks, lastAttack: 0 });
       unit.mem.traitStacks = [speedStacks];
       resetPair(state);
-      unit.skill.addTriggerRange(() => {
-        if (state.sprite?.alive) return [state.sprite];
-        const keys = [];
-        for (const { row, col } of adjacentTiles(battle, unit)) {
-          for (const k of targeting.absoluteRangeKeys(PLUS, row, col, unit.dir)) {
-            if (!keys.includes(k)) keys.push(k);
-          }
-        }
-        return keys.length ? [{ keys, profile: { canHitFly: false } }] : [];
-      });
-      battle.on(
-        'deploy',
-        ({ unit: arrived, move }) => {
-          if (arrived.id === unit.id && !move) summon(battle, unit);
-        },
-        { owner: unit },
-      );
       battle.on(
         'death',
         ({ unit: departed }) => {
-          if (departed === state.target || departed.id === unit.id) {
+          if (departed === state.target || departed === unit) {
             state.target = null;
             resetPair(state);
           }
-          if (departed.id === unit.id) {
-            state.retry = null;
-            if (state.sprite?.alive) battle.retreat(state.sprite, { permanent: true });
-          }
-          if (departed.id === state.sprite?.id) {
+          if (departed === unit && state.sprite?.alive) battle.retreat(state.sprite, { permanent: true });
+          if (departed === state.sprite) {
             state.sprite = null;
             speedStacks.count = 0;
             resetPair(state);
             battle.removeBuff(unit, SPEED);
+          }
+        },
+        { owner: unit },
+      );
+      if (!prepared) return;
+      battle._setupUnit(prepared, spriteKit(unit, state));
+      unit.skill.addTriggerRange(() => {
+        if (state.sprite?.alive) return [state.sprite];
+        // The prepared piece retains the cross, facing and range keys of its last deployment.
+        return returnTile(battle, state) ? [{ keys: prepared.rangeKeys, profile: prepared.profile }] : [];
+      });
+      battle.on(
+        'deploy',
+        ({ unit: arrived, initial, move }) => {
+          if (move) return;
+          if (arrived === unit) {
+            if (initial) {
+              Object.assign(prepared.base, spriteStats(unit));
+              prepared.markDirty();
+            } else {
+              resummon(battle, unit);
+            }
+          } else if (arrived === prepared && initial) {
+            if (!unit.alive) {
+              battle.retreat(prepared, { permanent: true });
+              return;
+            }
+            state.sprite = prepared;
+            linkSprite(battle, unit, prepared);
           }
         },
         { owner: unit },

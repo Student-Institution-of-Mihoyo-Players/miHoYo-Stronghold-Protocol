@@ -9,8 +9,20 @@ const ADJACENT = Object.freeze(
     [-1, 0],
   ].map((p) => Object.freeze(p)),
 );
+const SURROUNDING = Object.freeze([
+  ...ADJACENT,
+  ...[
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ].map((p) => Object.freeze(p)),
+]);
 
 /** @returns {ReadonlyArray<ReadonlyArray<number>> | null} A fixed placement grid, or null to use the token's flags. */
 export function summonPlacementGrid(tokenId) {
-  return tokenId === 'token_10032_jesca2_jckshd' ? ADJACENT : null;
+  if (tokenId === 'token_10032_jesca2_jckshd') return ADJACENT;
+  // [ASSUMED] #44 proposes a 3×3 area around Aglaea, excluding the center occupied by Aglaea.
+  if (tokenId === 'token_x_hsr_aglaea_garmentmaker') return SURROUNDING;
+  return null;
 }

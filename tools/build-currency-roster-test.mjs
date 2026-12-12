@@ -21,7 +21,6 @@ for (const file of existingManifest.data) {
 
 const newSlugs = {
   仙舟舰队: 'xianzhou_fleet',
-  幻月游戏: 'phantom_moon',
   星间旅人: 'stellar_travelers',
   千星商会: 'ten_thousand_stars',
   云上五骁: 'high_cloud_five',
@@ -30,7 +29,6 @@ const newSlugs = {
   少女乐队: 'girls_band',
   击破: 'break',
   欢愉: 'elation',
-  能量: 'energy',
 };
 const bondIds = new Map(
   source.bonds.map(({ name }) => [name, existingBonds.get(name) ?? `bond_x_currency_roster_test_${newSlugs[name]}`]),
@@ -199,7 +197,7 @@ const bondEntries = source.bonds
       weight: 0,
     },
   }));
-assert.equal(bondEntries.length, 11);
+assert.equal(bondEntries.length, 9);
 write('bonds.json', { records: 1, entries: bondEntries });
 
 const chess = JSON.parse(readFileSync(path.join(root, 'data/versions/act3autochess-v3_1/chess.json'), 'utf8'));

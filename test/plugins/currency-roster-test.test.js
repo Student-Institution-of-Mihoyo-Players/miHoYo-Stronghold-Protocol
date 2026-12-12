@@ -31,9 +31,11 @@ test('generated roster files match the source without rewriting them', () => {
 function composed(t, extraIds = []) {
   const f = fixture(t);
   const ids = ['currency-protocol', 'currency-roster-test', ...extraIds];
+  let hasScript = false;
   for (const id of ids) {
     const dir = path.join(ROOT, 'plugins', id);
     const { assets: _assets, ...manifest } = JSON.parse(fs.readFileSync(path.join(dir, 'plugin.json'), 'utf8'));
+    if (manifest.class === 'script') hasScript = true;
     manifest.permissions = manifest.permissions.filter((permission) => permission !== 'assets.add');
     const files = [
       ...(manifest.data ?? []),
@@ -47,7 +49,7 @@ function composed(t, extraIds = []) {
     registry: f.registry,
     ids,
     version: 'act3autochess@V3_1',
-    checkDataOnly: extraIds.includes('hsr-aglaea'),
+    checkDataOnly: hasScript,
   });
   assert.deepEqual(set.problems, []);
   return set;

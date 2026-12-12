@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "files": {
     "assets/bonds/beast-garden.png": {
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",

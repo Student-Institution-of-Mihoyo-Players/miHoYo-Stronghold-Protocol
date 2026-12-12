@@ -1,0 +1,77 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-sunday",
+  "name": {
+    "zh": "星穹铁道 · 星期日",
+    "en": "HSR · Sunday"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 2,
+  "class": "script",
+  "scope": ["room"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.8"
+  },
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_sunday_one": {
+        "avatar": "assets/art/sunday/avatar.png",
+        "portrait": "assets/art/sunday/portrait.png",
+        "illust": "assets/art/sunday/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/sunday/sunday.skel",
+            "atlas": "assets/spine/sunday/sunday.atlas",
+            "textures": ["assets/spine/sunday/sunday.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_sunday_benison": "assets/art/sunday/skill.png"
+    },
+    "fx": {
+      "flipbooks": {
+        "paper_projectile": {
+          "image": "fx/paper-projectile.png",
+          "frames": 1,
+          "cols": 1,
+          "fps": 24,
+          "scale": 0.55,
+          "blend": "normal"
+        },
+        "paper_doll": {
+          "image": "fx/paper-doll.png",
+          "frames": 4,
+          "cols": 4,
+          "fps": 6,
+          "scale": 1.1,
+          "blend": "add"
+        }
+      },
+      "bind": {
+        "char_x_hsr_sunday_one": {
+          "0": {
+            "projectile": "paper_projectile"
+          }
+        }
+      }
+    }
+  },
+  "description": {
+    "zh": "伤害加成、能量辅助。开启技能停止攻击并持续强化范围内友军伤害与能量回复；整备期提升自身与身前一格角色已激活羁绊层数。",
+    "en": "Damage-amplifying Energy supporter. Suspends attacks during skill to boost nearby allies' damage and SP recovery, and raises active bond layers for himself and the ally ahead each prep phase."
+  }
+}
