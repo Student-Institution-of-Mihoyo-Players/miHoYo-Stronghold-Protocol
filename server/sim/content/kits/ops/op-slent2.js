@@ -93,7 +93,7 @@ const X4 = Object.freeze([
   [-1, 0],
   [-1, 1],
 ]);
-/** 【莱茵生命】 (character_table groupId "rhine": every member, so a operator kit counts too). */
+/** 【莱茵生命】 (character_table groupId "rhine": every member, so an operator kit counts too). */
 export const RHINE = Object.freeze(
   new Set([
     'char_128_plosis',

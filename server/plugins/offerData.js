@@ -7,7 +7,7 @@ const refs = { item: ['items', 'item_x'], chess: ['chess', 'chess_x'], layers: [
 export function offerReferenceProblems(offers, manifest, documents, official = getData(), composed = null) {
   const declared = new Map(Object.values(refs).map(([table]) => [table, new Set()]));
   const add = (table, id) => declared.get(table)?.add(id);
-  for (const part of ['data'])
+  for (const part of ['data', 'operators'])
     for (const rel of manifest.parts[part]?.files ?? []) {
       const doc = documents[rel];
       if (part === 'data' && doc?.patch === 1) {

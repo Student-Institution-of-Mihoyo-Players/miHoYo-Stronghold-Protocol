@@ -325,7 +325,7 @@ test('the schema names the part and the level, and the frozen API table carries 
   assert.match(doc, /^## 10b\. Offers/m);
 });
 
-function offerFolder(t, { apply = { funds: 3 }, cards, data } = {}) {
+function offerFolder(t, { apply = { funds: 3 }, cards, data, operators } = {}) {
   const parent = tmpdir('checked'),
     dir = path.join(parent, 'demo');
   t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
@@ -337,9 +337,10 @@ function offerFolder(t, { apply = { funds: 3 }, cards, data } = {}) {
     app: '*',
     class: 'content',
     scope: ['room'],
-    permissions: ['offers', ...(data ? ['data.add'] : [])],
+    permissions: ['offers', ...(data || operators ? ['data.add'] : [])],
     offers: ['offers/early-pick.json'],
     ...(data ? { data: ['data.json'] } : {}),
+    ...(operators ? { operators: ['operators/op.json'] } : {}),
   });
   put(dir, 'offers/early-pick.json', window({ apply }));
   put(
@@ -348,6 +349,7 @@ function offerFolder(t, { apply = { funds: 3 }, cards, data } = {}) {
     cards || ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, desc: 'Grant', icon: 'funds' })),
   );
   if (data) put(dir, 'data.json', data);
+  if (operators) put(dir, 'operators/op.json', operators);
   return dir;
 }
 
@@ -446,6 +448,57 @@ test('official references and actual own records are accepted; foreign effects o
     apply: { item: 'item_x_other_token' },
   }));
   assert.ok(readPluginFolder(offerFolder(t, { cards })).issues.some((i) => i.code === 'PLUGIN_OFFER_REFERENCE'));
+});
+
+test('offers accept chess declared under manifest.parts.operators and still reject undeclared ones', (t) => {
+  const operators = {
+    op: 1,
+    charId: 'char_x_demo_guard',
+    name: '演示守卫',
+    profession: 'TANK',
+    subProfessionId: 'protector',
+    position: 'MELEE',
+    rarity: 4,
+    as: 'chess',
+    chess: { tier: 1, bonds: ['deputShip'] },
+    forms: {
+      normal: {
+        stats: { maxHp: 2000, atk: 200, def: 250, bat: 1.2, blockCnt: 3 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
+      elite: {
+        stats: { maxHp: 3000, atk: 300, def: 400, bat: 1.2, blockCnt: 3 },
+        rangeGrid: [
+          [0, 0],
+          [0, 1],
+        ],
+      },
+    },
+    skills: [
+      {
+        skillId: 'skx_demo_guard_1',
+        name: '守御',
+        duration: 10,
+        spCost: 20,
+        initSp: 20,
+        bb: { max_hp: 0.4, def: 0.5 },
+        default: true,
+      },
+    ],
+    trait: { desc: '阻挡三个敌人' },
+    kit: { ref: 'chess_char_1_02_a' },
+    art: { ref: 'char_199_yak' },
+  };
+  for (const chess of ['chess_x_demo_guard_a', 'chess_x_demo_guard_b']) {
+    const r = readPluginFolder(offerFolder(t, { apply: { chess }, operators }));
+    assert.deepEqual(r.problems, [], chess);
+  }
+  const missing = readPluginFolder(offerFolder(t, { apply: { chess: 'chess_x_demo_missing_a' }, operators }));
+  assert.equal(missing.plugin, null);
+  assert.ok(missing.issues.some((i) => i.code === 'PLUGIN_OFFER_REFERENCE'));
 });
 
 test('offers require API 2; existing API 1 manifests still load without offers', (t) => {

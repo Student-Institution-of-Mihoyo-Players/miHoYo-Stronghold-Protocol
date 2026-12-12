@@ -256,6 +256,48 @@ test('a lit core bond never loses a member, in solo groups and co-op draws (owne
   }
 });
 
+test('pick rebuilds stock; shop, promotion rewards, named pools and direct grants respect exclusion', (t) => {
+  const custom = structuredClone(data);
+  const h = make(t, { data: custom, modeId: 'mode_single_12', seed: 22 }),
+    m = h.m,
+    ps = h.ps('p_0');
+  h.start();
+  pick(m, 0);
+  const banned = m.bannedChess[0];
+  assert.ok(banned);
+  assert.equal(ps.acquireChess(banned), null);
+  assert.equal(ps.acquireChess(m.gd.goldenIdOf(banned), { fromPool: false }), null);
+  const ctx = makeCtx(m, ps, { key: 'test' }, 'onRoundStart', {});
+  assert.equal(ctx.grantChess(banned, { requirePool: false }), null);
+  assert.equal(ctx.offerChess([banned]), false);
+  assert.equal(ps.offers.length, 0);
+  custom.choices.pools.test_named = { kind: 'chess', items: [banned] };
+  custom.choices.pools.test_weighted = { kind: 'chess', weighted: [[banned, 100]] };
+  assert.equal(m.rollPool('test_named'), null);
+  assert.equal(m.rollPool('test_weighted'), null);
+  for (const id of Object.keys(m.gd.choices.pools || {})) {
+    for (let n = 0; n < 3; n++) {
+      const result = m.rollPool(id);
+      if (result?.kind === 'chess') assert.equal(excluded(m.gd, m.gd.chess(result.id), offOf(m)), false, id);
+    }
+  }
+  h.toPrep(1, { band: 'band_fund' });
+  for (let n = 0; n < 8; n++) {
+    ps.rollShop();
+    for (const s of ps.shop.slots) if (s?.kind === 'chess') assert.equal(m.chessExcluded(ps.gd.chess(s.id)), false);
+  }
+  assert.equal(ctx.setShopSlot(0, { kind: 'chess', id: banned }), false);
+  const normal = [...m.pool.entries.keys()].find((id) => m.gd.goldenIdOf(id));
+  for (let n = 0; n < 3; n++) assert.ok(ps.acquireChess(normal));
+  assert.ok(ps.offers.length, 'a merge opens a promotion reward');
+  const held = ps.allChess()[0];
+  assert.equal(ps.transformChess(held, banned), null);
+  assert.equal(ps.find(held.uid).piece, held, 'a refused transform keeps its carrier');
+  for (const offer of ps.offers)
+    for (const s of offer.slots) if (s.kind === 'chess') assert.equal(m.chessExcluded(ps.gd.chess(s.id)), false);
+  h.invariants();
+});
+
 test('reroll resets the pick, draws fresh groups, rebuilds stock and rejects the previous revision', (t) => {
   const h = make(t, { seed: 61 }).start(),
     m = h.m;

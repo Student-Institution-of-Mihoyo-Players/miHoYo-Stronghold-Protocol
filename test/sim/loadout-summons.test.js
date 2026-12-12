@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { DataSource, getDefaultSource, hasGeneratedData } from '../../server/sim/simdata.js';
 import { Battle } from '../../server/sim/Battle.js';
 import { buildBattleSpec, createBattleFromSpec, resultDigest, jsonClone } from '../../server/sim/spec.js';
-import { makeBattle } from '../helpers/battleHarness.js';
+import { makeBattle, operatorFixture } from '../helpers/battleHarness.js';
 
 const skip = !hasGeneratedData() && 'no generated data (run node tools/build-data.mjs)';
 const ds = getDefaultSource();
@@ -434,4 +434,21 @@ test("dollkeeper: the substitute token is looked up with the unit's own loadout"
   assert.equal(call[2], u.def.loadout, "with the owner's loadout");
   assert.equal(call[2].skillIndex, 0);
   assert.equal(call[2].moduleId, 'none');
+});
+
+test('operatorFixture merges token variants when two units share a tokenId', () => {
+  const normal = operatorFixture('char_400_weedy', { tier: 5, elite: false, skillIndex: 0 });
+  const elite = operatorFixture('char_400_weedy', { tier: 5, elite: true, skillIndex: 0 });
+  const h = makeBattle({
+    units: [
+      { uid: 1, row: 10, col: 3, operator: normal },
+      { uid: 2, row: 11, col: 3, operator: elite },
+    ],
+  });
+  const tokenId = 'token_10009_weedy_cannon';
+  const raw = h.b.data.raw.tokens[tokenId];
+  assert.deepEqual(raw.owners, [normal.chessId, elite.chessId]);
+  assert.ok(raw.variants[normal.chessId]);
+  assert.ok(raw.variants[elite.chessId]);
+  assert.notDeepEqual(h.b.data.getToken(tokenId, normal.chessId), h.b.data.getToken(tokenId, elite.chessId));
 });

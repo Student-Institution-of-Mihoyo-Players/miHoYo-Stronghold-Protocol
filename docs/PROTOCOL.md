@@ -180,7 +180,7 @@ for byte what they were; everything below appears only in a room whose host swit
   request of a room — and every other request of a room whose match runs in a match host — is answered in order, on the
   room's own queue (`server/lobby.js` serial; `server/net.js` answers a Promise when it settles);
 - S→C `room.state.content` = `{ cs, vanilla: false, plugins: [{ id, version, class: 'content' | 'cosmetic', hash, auto?
-}], warnings, bytes, dataBytes, vs?, modes?, modeId?, kittedExtra? }`: `cs` the content set's own (its manifest
+}], warnings, bytes, dataBytes, vs?, modes?, modeId? }`: `cs` the content set's own (its manifest
   below); `vs` when cosmetic plugins, or a content plugin's own art, are on too; `dataBytes` the bytes a member downloads
   beyond the vanilla files; `modes: [{ id, name, roomMode: 'solo' | 'coop', difficulty }]` the modes its plugins add;
   `modeId` the one the host chose (the match's mode); `warnings` add `{ code: 'app', params: { id, app } }` for a gameplay plugin the server owner lets

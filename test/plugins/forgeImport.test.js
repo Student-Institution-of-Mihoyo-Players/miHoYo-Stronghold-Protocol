@@ -1432,6 +1432,9 @@ test('chess.json pairs become compact records; a legacy DIY piece and unknown ch
         ...pairOf('rose_ace', {
           both: { charId: 'char_102_texas', chessType: 'DIY', visible: false, rarity: 6, tier: 6, name: '玫瑰王牌' },
         }),
+        ...pairOf('rose_legacy_diy', {
+          both: { charId: 'char_102_texas', isDiy: true, visible: false, rarity: 6, tier: 6, name: '旧版自选' },
+        }),
         ...pairOf('rose_ghost', { both: { charId: 'char_rose_nobody', name: '玫瑰幽灵' } }),
       }),
     },
@@ -1442,8 +1445,10 @@ test('chess.json pairs become compact records; a legacy DIY piece and unknown ch
     const ops = opsOf(path.join(parent, 'rose-chess'));
     const piece = ops.find((o) => o.charId === 'char_x_rose_chess_rose_pair');
     const ace = ops.find((o) => o.charId === 'char_x_rose_chess_rose_ace');
+    const legacyDiy = ops.find((o) => o.charId === 'char_x_rose_chess_rose_legacy_diy');
     assert.equal(ops.length, 1, JSON.stringify(ops.map((o) => o.charId)));
     assert.equal(ace, undefined);
+    assert.equal(legacyDiy, undefined);
     assert.equal(piece.as, 'chess');
     assert.deepEqual(piece.chess, {
       tier: 2,
@@ -1488,7 +1493,9 @@ test('chess.json pairs become compact records; a legacy DIY piece and unknown ch
     }
     assert.equal(got.markdown.includes('skills.index'), false);
     assert.equal(got.report.partial, true);
-    assert.equal(got.report.dropped.operators, 2);
+    assert.equal(got.report.dropped.operators, 3);
+    assert.ok(got.report.skipped.some((s) => s.path === 'chess:chess_rose_ace_a'));
+    assert.ok(got.report.skipped.some((s) => s.path === 'chess:chess_rose_legacy_diy_a'));
     assert.ok(got.report.assumed.some((a) => a.what === 'chess-preset'));
     const check = await quiet(['check', path.join(parent, 'rose-chess'), '--strict', '--root', ROOT]);
     assert.equal(check.code, 0, check.out);
@@ -1500,6 +1507,8 @@ test('chess.json pairs become compact records; a legacy DIY piece and unknown ch
     assert.equal(set.data.chess.chess_x_rose_chess_rose_pair_a.skill.spType, 'INCREASE_WHEN_ATTACK');
     assert.equal(set.data.chess.chess_x_rose_chess_rose_ace_a, undefined);
     assert.equal(set.data.chess.chess_x_rose_chess_rose_ace_b, undefined);
+    assert.equal(set.data.chess.chess_x_rose_chess_rose_legacy_diy_a, undefined);
+    assert.equal(set.data.chess.chess_x_rose_chess_rose_legacy_diy_b, undefined);
   } finally {
     fs.rmSync(parent, { recursive: true, force: true });
   }
@@ -2696,12 +2705,12 @@ test('P9: dropped records map distinct chess/item ids to art keys, while retaine
           version: '1.0.0',
           license: 'CC0-1.0',
           content: [kind],
-          art: { chars: { char_112_siege: { avatar: 'icon.png' } } },
+          art: { chars: { char_107_liskam: { avatar: 'icon.png' } } },
         },
         {
           'chess.json': JSON.stringify({
-            ...pairOf('target', { both: { charId: 'char_112_siege', name: '' } }),
-            ...pairOf('valid_target', { both: { charId: 'char_112_siege' } }),
+            ...pairOf('target', { both: { charId: 'char_107_liskam', name: '' } }),
+            ...pairOf('valid_target', { both: { charId: 'char_107_liskam' } }),
           }),
           'icon.png': PNG,
         },
@@ -2713,6 +2722,10 @@ test('P9: dropped records map distinct chess/item ids to art keys, while retaine
       });
       assert.equal(mixed.ok, true, mixed.markdown);
       assert.equal(mixed.report.cosmeticBare, undefined, mixed.markdown);
+      assert.ok(
+        mixed.report.products.some((p) => p.class === 'content'),
+        mixed.markdown,
+      );
       fs.writeFileSync(
         path.join(pack, 'chess.json'),
         JSON.stringify(pairOf('target', { both: { charId: 'char_102_texas', name: '' } })),
@@ -2749,9 +2762,9 @@ test('P9: dropped records map distinct chess/item ids to art keys, while retaine
       version: '1.0.0',
       license: 'CC0-1.0',
       content: ['chess'],
-      art: { chars: { char_112_siege: { avatar: 'icon.png' } } },
+      art: { chars: { char_107_liskam: { avatar: 'icon.png' } } },
     },
-    { 'chess.json': JSON.stringify(pairOf('target_kept', { both: { charId: 'char_112_siege' } })), 'icon.png': PNG },
+    { 'chess.json': JSON.stringify(pairOf('target_kept', { both: { charId: 'char_107_liskam' } })), 'icon.png': PNG },
   );
   const got = await importForge(kept, { ...forgeOpts(parent), out: path.join(parent, 'target-kept') });
   assert.equal(got.ok, true, got.markdown);

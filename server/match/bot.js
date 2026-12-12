@@ -3092,7 +3092,7 @@ export function levelUp(m, ps, { spare = false, policy = null } = {}) {
       continue;
     }
     const r = m.round;
-    // §37.38: never past L6 (BOT_MAX_LEVEL)
+    // §37.38: never past L5 (BOT_MAX_LEVEL)
     if (ps.shop.level >= BOT_MAX_LEVEL) return;
     const target = LEVEL_TARGET[Math.min(LEVEL_TARGET.length - 1, r)];
     const nextTarget = LEVEL_TARGET[Math.min(LEVEL_TARGET.length - 1, r + 1)];

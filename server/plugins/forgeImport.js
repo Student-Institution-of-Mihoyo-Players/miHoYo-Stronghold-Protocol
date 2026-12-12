@@ -3177,7 +3177,7 @@ export function planForgeImport(
       return;
     }
     const position = positionOf(normal.position, profession);
-    if (normal.chessType === 'DIY') {
+    if (normal.chessType === 'DIY' || normal.isDiy === true) {
       skip(
         label,
         '旧版自选编队已移除：这类棋子不再导入。',

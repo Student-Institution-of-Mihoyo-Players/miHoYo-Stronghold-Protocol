@@ -1,4 +1,4 @@
-// server/sim/content/kits/shared/summoner.js — the 召唤师 (summoner) branch in 卫戍: the summon deck the operator kit kits of 麦哲伦
+// server/sim/content/kits/shared/summoner.js — the 召唤师 (summoner) branch in 卫戍: the summon deck the operator kits of 麦哲伦
 // (ops/op-mgllan.js), 令 (ops/op-ling.js) and 电弧 (ops/op-radian.js) share — the holding (持有), the return of a placed piece
 // that left the field, recalls (回收), the summons vanishing with their owner, and the skills that cast on an enemy in a
 // summon's area (summonTriggerArea: the owner's larger-range rule, 2026-10-06). Kit contract and rules: ../README.md.

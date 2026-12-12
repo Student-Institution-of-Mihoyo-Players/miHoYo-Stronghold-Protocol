@@ -164,7 +164,7 @@ const EXPECT = Object.freeze({
     meta: DEFAULT_META,
     cells: ['chess_item_5_08_e_a'],
   },
-  // 规程·序列Ⅰ: every shop operator has its kit, 15 distinct charIds have none
+  // 规程·序列Ⅰ: every shop operator has its kit (pending: 0)
   'data/versions/act3autochess-v3_1': {
     kits: { own: 3, tier: 66, op: 74, pending: 0 },
     standIns: { kitted: 112, generic: 22 },

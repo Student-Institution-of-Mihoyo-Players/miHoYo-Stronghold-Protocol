@@ -359,7 +359,7 @@ volumes:
 | Official battlefield scenes (11 battlefields, 9 sand-themed; `--scenes` on source/lite)                           | Procedural metallic tiles on 3D board                          |
 | Selected official HUD icons & frames (comms/emote frames, pause/replace/loadout/leak UI, module icons)            | Clean styled substitutes                                       |
 | Heated / Blaze Originium Slug models                                                                              | Tinted standard slugs                                          |
-| 39 summon models (Custom Squad summons + Catherine's Crawling Shield / SilverAsh Tempest Eye)                     | Diamond summon portraits                                       |
+| 40 summon models (operator-kit summons + Catherine's Crawling Shield / SilverAsh Tempest Eye)                     | Diamond summon portraits                                       |
 | Official Battle VFX (`0.3.0`, `extract.py --only fx --fx-set used`, ~8,800 files / ~190 MB, `data/local-fx.json`) | Built-in WebGL effects; Official VFX toggle hidden in Settings |
 
 **Headless Servers**: copy `public/assets/local/`, `data/local-assets.json`, and `data/local-fx.json` from the **exact matching version** of the Full Bundle (`npm run doctor` validates groups and counts automatically). Note that Emotes (`6 × 6`) and the 18-page Guide tutorial images download from public mirrors via `node tools/setup.mjs` (no local client required); to add only the `0.2.0` summon models (`spine/token/<id>`) to an earlier extract, run `tools/local-extract/extract.py --only spine/token` in `.venv-extract`.

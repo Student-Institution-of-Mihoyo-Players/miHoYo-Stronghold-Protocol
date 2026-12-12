@@ -371,7 +371,18 @@ function operatorDefs(units) {
     const defs = u?.operator?.defs;
     if (!defs) continue;
     Object.assign((chess ??= {}), defs.chess);
-    Object.assign((tokens ??= {}), defs.tokens);
+    for (const [tokenId, tok] of Object.entries(defs.tokens ?? {})) {
+      tokens ??= {};
+      const prev = tokens[tokenId];
+      tokens[tokenId] = prev
+        ? {
+            ...prev,
+            ...tok,
+            owners: [...new Set([...(prev.owners ?? []), ...(tok.owners ?? [])])],
+            variants: { ...(prev.variants ?? {}), ...(tok.variants ?? {}) },
+          }
+        : tok;
+    }
   }
   return chess || tokens ? { chess: chess ?? {}, tokens: tokens ?? {} } : null;
 }

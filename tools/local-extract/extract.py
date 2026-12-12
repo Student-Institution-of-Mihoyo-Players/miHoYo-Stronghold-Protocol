@@ -312,8 +312,8 @@ ENEMY_ART = 'refs/arts/enm_art_*.ab'
 ENEMY_SPINE_SUB = 'spine/enemy'
 
 # Token (summon) battle Spine models that no community dump carries: fexli/ArknightsResource has most of the operator-kit
-# summons (data/backups.json `tokens`) only as skin variants or not at all, so tools/fetch-assets.mjs reports "missing
-# skel" for them and the client drew the avatar diamond. Every token of data/tokens.json and data/backups.json whose
+# summons (test/fixtures/operator-kits-data.json `tokens`) only as skin variants or not at all, so tools/fetch-assets.mjs reports "missing
+# skel" for them and the client drew the avatar diamond. Every token of data/tokens.json and test/fixtures/operator-kits-data.json whose
 # battle prefab draws a Spine model and that has no web model (audited 2026-10-06 against both local installs). Read from
 # the battle token packs (dyn/battle/prefabs/[uc]tokens/<id>.prefab): the SkeletonDataAsset of the prefab's Spine
 # renderer — of a directional token (FaceSwitcher with Front / Back / Down renderers, each its own skeleton under the
