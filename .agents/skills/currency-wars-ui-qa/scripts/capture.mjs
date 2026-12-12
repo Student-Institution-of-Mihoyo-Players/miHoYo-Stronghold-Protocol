@@ -152,7 +152,7 @@ Options:
   --themes <csv>           astral, classic, official (default: astral,classic)
   --langs <csv>            Locale codes such as en,zh,ko,ja,zh-TW (default: en,zh)
   --text-sizes <csv>       sm, md, lg, xl (default: md)
-  --viewports <csv>        WxH or WxH:mobile (default: 1280x720,844x390)
+  --viewports <csv>        WxH[:mobile|:desktop] (default: 1280x720,844x390; emulation mode is part of shot filenames)
   --before <git-ref>       Also capture matching "before" screenshots from a temporary detached git worktree
   --render <mode>          Override game-mock render mode: engine or fallback
   --version <id>           Lobby version pref for live app screens (default: act3autochess@V3_1)
@@ -175,7 +175,7 @@ function splitCsv(raw) {
     .filter(Boolean);
 }
 
-/** Parse WxH[:mobile] viewport specification. */
+/** Parse WxH[:mobile|:desktop] viewport specification. The label always carries the resolved emulation mode so same-size mobile/desktop captures never collide on disk. */
 export function parseViewport(spec) {
   const m = /^(\d+)x(\d+)(?::(mobile|desktop))?$/i.exec(String(spec).trim());
   if (!m) throw new Error(`Invalid viewport "${spec}" (expected WxH or WxH:mobile)`);
@@ -185,8 +185,8 @@ export function parseViewport(spec) {
     throw new Error(`Viewport out of supported range: ${spec}`);
   }
   const tag = m[3]?.toLowerCase();
-  const mobile = tag ? tag === 'mobile' : width <= 900 && height <= 500;
-  return { width, height, mobile, label: `${width}x${height}` };
+  const isMobile = tag ? tag === 'mobile' : width <= 900 && height <= 500;
+  return { width, height, mobile: isMobile, label: `${width}x${height}-${isMobile ? 'mobile' : 'desktop'}` };
 }
 
 /** Sanitize a screen name for safe filenames. */
@@ -392,6 +392,32 @@ export function symlinksForWorktree(rootDir, worktreeDir, entries = WORKTREE_SYM
 
 /** Render a concise Markdown QA report and side-by-side comparison table. */
 export function buildSummaryMarkdown(manifest) {
+  const overflowEnabled = Boolean(manifest.options.checkOverflow);
+  const boxSelectors = manifest.options.checkBoxes || [];
+
+  function shotChecksCell(shot) {
+    if (!shot) return '—';
+    const parts = [];
+    const errCount = shot.errors?.length || 0;
+    parts.push(errCount ? `${errCount} error(s)` : 'errors OK');
+    const overflowRun = shot.checksRun ? shot.checksRun.overflow : overflowEnabled;
+    if (!overflowRun) {
+      parts.push('overflow not checked');
+    } else {
+      const n = shot.overflows?.length || 0;
+      parts.push(n ? `overflow: ${n} issue(s)` : 'overflow OK');
+    }
+    if (!boxSelectors.length) {
+      parts.push('boxes not checked');
+    } else if (shot.checksRun ? !shot.checksRun.boxes : shot.theme !== 'astral') {
+      parts.push('boxes n/a (astral only)');
+    } else {
+      const n = shot.boxDiffs?.length || 0;
+      parts.push(n ? `boxes: ${n} issue(s)` : 'boxes OK');
+    }
+    return parts.join(' · ');
+  }
+
   const lines = [
     '# Currency Wars UI Visual QA Report',
     '',
@@ -399,6 +425,7 @@ export function buildSummaryMarkdown(manifest) {
     `- **Head Commit**: \`${manifest.headSha}\``,
     `- **Before Ref**: ${manifest.beforeRef ? `\`${manifest.beforeRef}\` (\`${manifest.beforeSha}\`)` : 'None (after-only capture)'}`,
     `- **Matrix**: screens=\`${manifest.options.screens.join(',')}\` · themes=\`${manifest.options.themes.join(',')}\` · langs=\`${manifest.options.langs.join(',')}\` · textSizes=\`${manifest.options.textSizes.join(',')}\` · viewports=\`${manifest.options.viewports.join(',')}\`${manifest.options.noAssets ? ' · `no-assets=404`' : ''}`,
+    `- **Checks**: console/page errors=always · overflow=${overflowEnabled ? 'enabled' : 'not checked'} · box drift=${boxSelectors.length ? `\`${boxSelectors.join(',')}\` (astral theme only)` : 'not checked'}`,
     '',
     '## Screenshots',
     '',
@@ -418,10 +445,7 @@ export function buildSummaryMarkdown(manifest) {
       const label = `\`${meta.screen}\` · ${meta.theme} · \`${meta.lang}\` · ${meta.textSize} · ${meta.viewport}`;
       const beforeCell = pair.before ? `![before](./before/${file})` : '—';
       const afterCell = pair.after ? `![after](./after/${file})` : '—';
-      const issueCount =
-        (pair.after?.errors?.length || 0) + (pair.after?.overflows?.length || 0) + (pair.after?.boxDiffs?.length || 0);
-      const status = issueCount === 0 ? 'OK' : `${issueCount} issue(s)`;
-      lines.push(`| ${label} | ${beforeCell} | ${afterCell} | ${status} |`);
+      lines.push(`| ${label} | ${beforeCell} | ${afterCell} | ${shotChecksCell(pair.after)} |`);
     }
   } else {
     lines.push('| Case | Capture | Checks |');
@@ -429,9 +453,7 @@ export function buildSummaryMarkdown(manifest) {
     for (const [file, pair] of byKey) {
       const meta = pair.after;
       const label = `\`${meta.screen}\` · ${meta.theme} · \`${meta.lang}\` · ${meta.textSize} · ${meta.viewport}`;
-      const issueCount = (meta.errors?.length || 0) + (meta.overflows?.length || 0) + (meta.boxDiffs?.length || 0);
-      const status = issueCount === 0 ? 'OK' : `${issueCount} issue(s)`;
-      lines.push(`| ${label} | ![after](./after/${file}) | ${status} |`);
+      lines.push(`| ${label} | ![after](./after/${file}) | ${shotChecksCell(meta)} |`);
     }
   }
 
@@ -446,7 +468,14 @@ export function buildSummaryMarkdown(manifest) {
   if (findings.length) {
     lines.push(...findings);
   } else {
-    lines.push('None (zero console/page errors, zero detected overflow/box issues).');
+    const parts = ['zero console/page errors'];
+    parts.push(overflowEnabled ? 'zero overflow issues' : 'overflow not checked (pass --check-overflow)');
+    parts.push(
+      boxSelectors.length
+        ? 'zero box-drift issues on astral captures'
+        : 'box drift not checked (pass --check-boxes <selectors>)',
+    );
+    lines.push(`None for enabled checks (${parts.join('; ')}).`);
   }
   lines.push('');
   return lines.join('\n');
@@ -793,7 +822,8 @@ async function captureOne({ browser, baseUrl, target, theme, lang, textSize, vie
 
     const overflows = opts.checkOverflow ? await runOverflowCheck(page) : [];
     let boxDiffs = [];
-    if (opts.checkBoxes.length && theme === 'astral') {
+    const boxesRun = opts.checkBoxes.length > 0 && theme === 'astral';
+    if (boxesRun) {
       await applyLookInPage(page, 'official');
       const offBoxes = await measureBoxes(page, opts.checkBoxes);
       await applyLookInPage(page, 'astral');
@@ -804,7 +834,7 @@ async function captureOne({ browser, baseUrl, target, theme, lang, textSize, vie
     const fullPage = opts.fullPage !== null ? opts.fullPage : Boolean(target.fullPageDefault);
     await page.screenshot({ path: outFile, fullPage });
 
-    return { errors, overflows, boxDiffs };
+    return { errors, overflows, boxDiffs, checksRun: { overflow: Boolean(opts.checkOverflow), boxes: boxesRun } };
   } finally {
     await ctx.close().catch(() => {});
   }
