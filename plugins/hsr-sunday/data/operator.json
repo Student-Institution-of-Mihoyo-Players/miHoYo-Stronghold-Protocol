@@ -1,0 +1,107 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_sunday_one",
+  "name": "星期日",
+  "profession": "SUPPORT",
+  "subProfessionId": "ritualist",
+  "subProfessionName": "辅助",
+  "position": "RANGED",
+  "dmgType": "arts",
+  "attackKind": "ranged",
+  "projectile": "bolt",
+  "canHitFly": true,
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": [
+      "bond_x_currency_protocol_express_rail",
+      "bond_x_currency_protocol_phantasmoon_games",
+      "bond_x_currency_protocol_energy"
+    ],
+    "garrisonIds": ["garrison_x_hsr_sunday_prep_layers"]
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1350,
+        "atk": 430,
+        "def": 100,
+        "res": 15,
+        "aspd": 100,
+        "bat": 1.6,
+        "cost": 13,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1750,
+        "atk": 540,
+        "def": 125,
+        "res": 20,
+        "aspd": 100,
+        "bat": 1.6,
+        "cost": 13,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_sunday_benison",
+      "name": "纸与仪典的恩赐",
+      "desc": "停止攻击，召唤纸人，持续为攻击范围内的其他角色提供增益，令其造成的伤害+15%，且每秒回复1点能量。技能不改变攻击范围，持续7秒，结束后冷却7秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 7,
+      "spCost": 14,
+      "initSp": 7,
+      "bb": {
+        "dmg_bonus": 0.15,
+        "sp_per_sec": 1,
+        "end_cooldown": 7,
+        "thorns_ratio": 0.5,
+        "thorns_duration": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "飞出一只纸人，对单体造成100%攻击力的法术伤害。天赋：列车撞击敌人后，对其施加5秒【荆棘】状态，使其每秒受到星期日50%攻击力×该秒位移距离（米）的法术伤害。"
+  },
+  "kit": "generic",
+  "art": {
+    "assets": {
+      "voice": "char_x_hsr_sunday_one"
+    }
+  }
+}

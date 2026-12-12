@@ -532,6 +532,7 @@
     "test/plugins/script-sandbox-integration.test.js": 16791,
     "test/plugins/script.test.js": 6709,
     "test/plugins/sdk-hooks-settlement.test.js": 58,
+    "test/plugins/sunday.test.js": 1200,
     "test/plugins/sdkGeometry.test.js": 9,
     "test/plugins/surface.test.js": 23,
     "test/plugins/textNumber.test.js": 23,

@@ -196,6 +196,15 @@ const AGLAEA_FILES = [
 const MYDEI_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json'].map(
   (file) => `plugins/hsr-mydei/${file}`,
 );
+const SUNDAY_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'data/trait.json',
+  'sim/index.js',
+  'i18n/en.json',
+].map((file) => `plugins/hsr-sunday/${file}`);
 const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap((id) =>
   [
     'README.md',
@@ -221,6 +230,8 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/follow-up/bond.json',
   'modules/bonds/grand-restaurant/bond.json',
   'modules/bonds/counter/bond.json',
+  'modules/bonds/phantasmoon-games/bond.json',
+  'modules/bonds/energy/bond.json',
   'modules/bonds/express-rail/README.md',
   'modules/bonds/express-rail/bond.json',
 ].map((file) => `plugins/currency-protocol/${file}`);
@@ -246,6 +257,7 @@ export const isPluginResource = (rel) =>
   WELT_FILES.includes(rel) ||
   HYSILENS_FILES.includes(rel) ||
   MYDEI_FILES.includes(rel) ||
+  SUNDAY_FILES.includes(rel) ||
   HSR_SUPPORT_FILES.includes(rel) ||
   CURRENCY_PROTOCOL_FILES.includes(rel) ||
   CURRENCY_ROSTER_TEST_FILES.includes(rel);
@@ -302,6 +314,7 @@ export const PLAYER_MARKDOWN = [
   ...WELT_FILES,
   ...HYSILENS_FILES,
   ...MYDEI_FILES,
+  ...SUNDAY_FILES,
   ...HSR_SUPPORT_FILES,
   ...CURRENCY_PROTOCOL_FILES,
   ...CURRENCY_ROSTER_TEST_FILES,

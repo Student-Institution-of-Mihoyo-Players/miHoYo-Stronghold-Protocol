@@ -1,0 +1,24 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_sunday_prep_layers",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND_POSITION",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<进入备战期时>使自身和身前一格角色已激活的羁绊层数+1。",
+        "descRaw": "<进入备战期时>使自身和身前一格角色已激活的羁绊层数<@ba.vup>+1</>。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {
+          "dir": "front",
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}
