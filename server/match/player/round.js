@@ -11,6 +11,11 @@ import { equippedItemProgress } from '../itemProgress.js';
 import { syncCommand, commandBattleInput, keepsFunds } from '../bandCommands.js';
 import { computeBonds, bondSnapshot, activatedLayers, bondsWithGains } from '../bondsMeta.js';
 import { gardenBattleInput, syncGardens } from '../beastGarden.js';
+import {
+  SPACE_ANCHOR_DEFAULT,
+  TRAILBLAZE_SILVER_RAIL_BOND,
+  spaceAnchorLane,
+} from '../../../shared/trailblazeSilverRail.js';
 
 export class PlayerRound {
   startRound(r) {
@@ -90,6 +95,9 @@ export class PlayerRound {
     // the states the last recompute stored: the change since then is reported once (_reportActiveBonds)
     const before = this.bonds;
     this.bonds = computeBonds(this.gd, this);
+    const rail = this.bonds[TRAILBLAZE_SILVER_RAIL_BOND];
+    if (rail?.active && rail.count >= 3) this.spaceAnchor ||= { ...SPACE_ANCHOR_DEFAULT };
+    else this.spaceAnchor = null;
     syncGardens(this);
     syncCommand(this);
     this.dirty();
@@ -206,6 +214,9 @@ export class PlayerRound {
       side,
       colOffset,
       units,
+      ...(spaceAnchorLane(this.spaceAnchor) && this.bonds[TRAILBLAZE_SILVER_RAIL_BOND]?.active
+        ? { spaceAnchors: [{ ...this.spaceAnchor }] }
+        : {}),
       ...commandBattleInput(this, units),
       bonds: bondSnapshot(reached ? this.bondsView() : this.bonds),
       ...(chimeras.length ? { chimeras } : {}),

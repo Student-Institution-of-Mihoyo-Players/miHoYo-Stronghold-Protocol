@@ -91,8 +91,8 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/guard/bond.json',
   'plugins/currency-protocol/modules/bonds/roster-bonds.json',
   'plugins/currency-protocol/modules/bonds/follow-up/bond.json',
-  'plugins/currency-protocol/modules/bonds/express-rail/README.md',
-  'plugins/currency-protocol/modules/bonds/express-rail/bond.json',
+  'plugins/currency-protocol/modules/bonds/trailblaze-silver-rail/README.md',
+  'plugins/currency-protocol/modules/bonds/trailblaze-silver-rail/bond.json',
 ];
 const PRIVATE = [
   'plugins/mine/plugin.json',
@@ -135,6 +135,7 @@ const PRIVATE = [
   'plugins/currency-protocol/assets/bonds/counter.png',
   'plugins/currency-protocol/assets/bonds/beast-garden.png',
   'plugins/currency-protocol/assets/bonds/trailblaze-silver-rail.png',
+  'plugins/currency-protocol/assets/ui/space-anchor-256.png',
 ];
 
 test('full and lite include author resources, refuse even tracked private plugins and all other tests', () => {

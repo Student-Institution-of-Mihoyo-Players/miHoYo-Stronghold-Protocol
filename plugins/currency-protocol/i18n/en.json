@@ -12,7 +12,8 @@
         "desc": "Members apply damage over time with their skills."
       },
       "bond_x_currency_protocol_express_rail": {
-        "name": "Trailblaze Silver Rail"
+        "name": "Trailblaze Silver Rail",
+        "desc": "3 members: deploy a free Space Anchor and adjust its position and facing during preparation. The train travels along its full marked row or column. 5 members: members gain Attack after the train crosses. Train combat effects are in development."
       },
       "bond_x_currency_protocol_area_attack": {
         "name": "Area Attack",

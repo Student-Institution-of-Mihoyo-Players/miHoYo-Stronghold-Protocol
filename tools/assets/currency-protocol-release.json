@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "files": {
     "assets/bonds/beast-garden.png": {
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",
@@ -33,6 +33,10 @@
     "assets/chimeras/shuoguaihua/walk-03.png": {
       "sha256": "9e72a3378e1b1de930f88eeea2842a058a7b6769d5743124ea096818ead2b6ee",
       "bytes": 761060
+    },
+    "assets/ui/space-anchor-256.png": {
+      "sha256": "2cdb1a3ff958f411dbbde8958d6ccf1dca2c56a8238a76d0bb9bd7e359ad251a",
+      "bytes": 29702
     }
   }
 }

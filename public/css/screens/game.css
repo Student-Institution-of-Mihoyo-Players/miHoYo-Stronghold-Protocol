@@ -48,6 +48,48 @@
 .gm__field canvas {
   display: block;
 }
+.gm-space-anchor {
+  position: fixed;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transform: translate(-50%, -65%);
+  border: 2px solid var(--accent-500);
+  border-radius: 50%;
+  background: rgb(var(--bg-0-rgb) / 0.7);
+  box-shadow: 0 0 0.2rem rgb(var(--accent-glow-rgb) / 0.6);
+  color: var(--text-hi);
+  cursor: grab;
+  touch-action: none;
+}
+.gm-space-anchor:active {
+  cursor: grabbing;
+}
+.gm-space-anchor:focus-visible {
+  outline: 2px solid var(--text-hi);
+  outline-offset: 3px;
+}
+.gm-space-anchor__art,
+.gm-space-anchor__art img,
+.gm-space-anchor__art .bglyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.gm-space-anchor__dir {
+  position: absolute;
+  bottom: -0.12rem;
+  left: 50%;
+  width: 0.18rem;
+  height: 0.18rem;
+  margin-left: -0.09rem;
+  background: var(--accent-500);
+  clip-path: polygon(0 20%, 70% 20%, 70% 0, 100% 50%, 70% 100%, 70% 80%, 0 80%);
+  pointer-events: none;
+}
 .gm__vignette {
   position: absolute;
   inset: 0;

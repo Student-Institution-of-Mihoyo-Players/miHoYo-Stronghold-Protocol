@@ -56,6 +56,8 @@ export class MatchIntents {
       // dir: the deploy wheel's facing (DESIGN §3; absent ⇒ PlayerState reads to.dir, then RIGHT)
       case 'g.move':
         return ps.move(msg.uid, msg.to, msg.dir);
+      case 'g.spaceAnchor':
+        return ps.placeSpaceAnchor(msg.row, msg.col, msg.dir);
       case 'g.equip':
         return ps.equip(msg.itemUid, msg.targetUid, msg.replaceUid ?? null);
       case 'g.art':

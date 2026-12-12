@@ -86,6 +86,8 @@ import { ATTR_LABEL, moduleBadge, fullTraitText } from './loadoutModel.js';
 import { t, tc, N_, getLang } from '../../../shared/i18n.js';
 import { morphSlotPolicy } from '../../../shared/plugins/rules.js';
 import { audio } from '../audio.js';
+import { spaceAnchorLane, TRAILBLAZE_SILVER_RAIL_BOND } from '../../../shared/trailblazeSilverRail.js';
+import { GEO } from '../../../shared/constants.js';
 import { tokenVariantFor } from './gameLogic/loadout.js';
 import { useSettings } from './settings.js';
 import { usePrefabPack } from './prefab/view.js';
@@ -1060,6 +1062,30 @@ function DeviceDetail({ device, snapHp = null, live = null }) {
     ${Array.isArray(device.facts) && device.facts.length ? html`<${Section} title=${t('这一格')}><p class="dtext">${device.facts.join(' · ')}</p><//>` : null}`;
 }
 
+function SpaceAnchorDetail({ anchor }) {
+  const lane = spaceAnchorLane(anchor);
+  const name = data.lookup('bonds', TRAILBLAZE_SILVER_RAIL_BOND)?.name || t('开拓银轨');
+  const art = data.get('assets')?.ui?.['space-anchor'];
+  const direction = {
+    UP: t('向上'),
+    RIGHT: t('向右'),
+    DOWN: t('向下'),
+    LEFT: t('向左'),
+  }[anchor.dir];
+  return html`<div class="dhead">
+    <div class="dhead__icon">${art ? html`<img src=${art} alt="" />` : html`<${BondGlyph} bondId=${TRAILBLAZE_SILVER_RAIL_BOND} />`}</div>
+    <div class="dhead__info">
+      <div class="dhead__chips"><span class="dtag-kind">${name}</span></div>
+      <h3 class="dhead__name">${t('界域定锚')}</h3>
+    </div>
+  </div>
+  <${Section} title=${t('列车路线')}>
+    <p class="dtext">${lane?.axis === 'row' ? t('第 {n} 行', { n: lane.index - GEO.FIELD.r0 + 1 }) : t('第 {n} 列', { n: lane.index - GEO.FIELD.c0 + 1 })} · ${direction}</p>
+    <p class="dtext">${t('列车将沿标记的整行或整列行驶。')}</p>
+    <p class="dtext">${t('休整时拖动定锚，可调整位置与朝向。')}</p>
+  <//>`;
+}
+
 /**
  * Resolve what a detail target shows.
  * @param {{ kind:'piece'|'chess'|'item'|'enemy'|'unit'|'token'|'terrain'|'device', id?:string, uid?:number, unit?:any, count?:number }} target
@@ -1073,6 +1099,8 @@ function DeviceDetail({ device, snapHp = null, live = null }) {
  */
 export function resolveDetail(target, pieces, { priv = null, backups = data.get('backups') } = {}) {
   if (!target) return null;
+  if (target.kind === 'spaceAnchor')
+    return priv?.spaceAnchor ? { type: 'spaceAnchor', anchor: priv.spaceAnchor } : null;
   if (target.kind === 'chimera')
     return target.chimera && typeof target.chimera === 'object' ? { type: 'chimera', chimera: target.chimera } : null;
   // a special terrain tile (issue #184): the screen resolved the stage's own numbers already (gameLogic.terrainInfo)
@@ -1368,6 +1396,7 @@ export function DetailPanel({
       ${detail.type === 'token' ? html`<${TokenDetail} token=${detail.token} piece=${detail.piece} ownerId=${detail.ownerId ?? null} skin=${detail.skin ?? null} snapHp=${snapHp} live=${liveNow} />` : null}
       ${detail.type === 'terrain' ? html`<${TerrainDetail} terrain=${detail.terrain} />` : null}
       ${detail.type === 'device' ? html`<${DeviceDetail} device=${detail.device} snapHp=${snapHp} live=${liveNow} />` : null}
+      ${detail.type === 'spaceAnchor' ? html`<${SpaceAnchorDetail} anchor=${detail.anchor} />` : null}
     </div>
   </aside>`;
 }

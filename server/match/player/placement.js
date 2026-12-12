@@ -22,8 +22,22 @@ import { attackRangeGrid, loadoutRecord, resolveRecordLoadout } from '../../../s
 import { summonPlacementGrid } from '../../../shared/summonPlacement.js';
 import { duplicatePluginDeployment } from '../../../shared/pluginDeployment.js';
 import { OK, fail, TEMP_SIZE } from './common.js';
+import { spaceAnchorLane, TRAILBLAZE_SILVER_RAIL_BOND } from '../../../shared/trailblazeSilverRail.js';
 
 export class PlayerPlacement {
+  /** Reposition the free marker during preparation. It overlaps pieces and uses no deployment slot. */
+  placeSpaceAnchor(row, col, dir) {
+    const g = this._gate();
+    if (g) return g;
+    const anchor = { row, col, dir };
+    if (!spaceAnchorLane(anchor)) return fail(ERR.BAD_TILE);
+    const rail = this.bonds[TRAILBLAZE_SILVER_RAIL_BOND];
+    if (!rail?.active || rail.count < 3 || !this.spaceAnchor) return fail(ERR.BAD_TARGET);
+    this.spaceAnchor = anchor;
+    this.dirty();
+    return OK;
+  }
+
   /**
    * g.move {uid, to, dir?}. Pieces: chess / token between board, hand and temp; items only within the hand. `dir`
    * (UP|RIGHT|DOWN|LEFT, absent ⇒ RIGHT; `to.dir` is read when the top-level one is absent) is the facing of a piece
