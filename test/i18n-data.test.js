@@ -373,11 +373,11 @@ test('data.js setLocale: without an overlay the texts stay Chinese (no throw, no
   }
 });
 
-test("build-i18n ja: a text written like the Chinese is the client's own when every Han character of it appears in the client's translated texts (炎, 速射手), untranslated otherwise (甄选干员)", () => {
+test("build-i18n ja: a text written like the Chinese is the client's own when every Han character of it appears in the client's translated texts (炎, 速射手), untranslated otherwise (测试干员)", () => {
   // the JP client writes 炎 / 不屈 / 助力 / 速射手 exactly like the Chinese; 'same' dropped them, and the ja chain fell back
   // to the English names (Yan / Resilient / Aid) in a Japanese interface
-  const zh = [{ a: { name: '炎', sub: '速射手', diy: '甄选干员', tip: '火焰射手出现' } }];
-  const ja = [{ a: { name: '炎', sub: '速射手', diy: '甄选干员', tip: '炎の速射手が出現' } }];
+  const zh = [{ a: { name: '炎', sub: '速射手', label: '测试干员', tip: '火焰射手出现' } }];
+  const ja = [{ a: { name: '炎', sub: '速射手', label: '测试干员', tip: '炎の速射手が出現' } }];
   const chars = nativeCharset(zh, ja);
   assert.deepEqual(
     [...chars].sort(),
@@ -387,7 +387,7 @@ test("build-i18n ja: a text written like the Chinese is the client's own when ev
   const ut = untranslatedTest('ja', chars);
   assert.equal(ut('炎', '炎'), false, "炎: every character is the client's own");
   assert.equal(ut('速射手', '速射手'), false);
-  assert.equal(ut('甄选干员', '甄选干员'), true, "甄选干员: 甄 / 选 / 干 / 员 never appear in the client's own texts");
+  assert.equal(ut('测试干员', '测试干员'), true, "测试干员: 测 / 试 / 干 / 员 never appear in the client's own texts");
   assert.equal(ut('W', 'W'), false, 'no Han character: as it stands');
   assert.equal(ut('火焰射手出现', '炎の速射手が出現'), false, 'a different text is a translation');
   // the other modes are unchanged: en / ko drop any target text with Chinese characters, zh-TW drops the Chinese itself

@@ -10,16 +10,15 @@
 // Inputs are the research JSONs (sources/arknights/03, 05, 07), the official
 // audio_data.json and Ark-Models' models_data.json.
 //
-// Scope (research 07 §1, DESIGN §0): all 138 pool charIds (incl. backup
-// operators), the 自选 owned-6★ picks of data/backups.json (`extraOperators`:
-// research 07 does not list them — their URLs follow its patterns) and their
-// summons, the module type icons of every module the data offers
+// Scope (research 07 §1, DESIGN §0): all 138 pool charIds (incl. backup operators), the 补位 stand-ins of
+// data/backups.json (`extraOperators`: research 07 does not list them — their URLs follow its patterns), the module type
+// icons of every module the data offers
 // (`moduleTypes`), the 20 pool tokens, every enemy that can appear in an
 // act2autochess match (07 enemy list ∪ act1autochess wave/boss levels used by
 // act2 modes ∪ bosses ∪ their summons ∪ enemy units spawned by operator kits),
 // the 23 bonds, 59 shop items, 40 bands,
 // default-skill icons, profession icons, autochess UI sprites (the 36 battle
-// emotes and the 19 玩法说明 pages included: UI_EXTRAS), BGM and SFX.
+// emotes and the 18 玩法说明 pages included: UI_EXTRAS), BGM and SFX.
 
 import { RAW, joinUrl, safeName, urlBase, urlDir } from './sources.mjs';
 import { kindOf } from './formats.mjs';
@@ -88,12 +87,12 @@ const LOADING_USED = new Set(['loading_ac_core', 'loading_ac_prototype', 'loadin
 const PROFESSIONS = ['caster', 'medic', 'pioneer', 'sniper', 'special', 'support', 'tank', 'warrior'];
 
 /**
- * The 19 official 玩法说明 (tutorial) pages, in the reading order of public/js/ui/guide.js GUIDE_CHAPTERS (a test keeps
- * the two identical): 基础规则 home 1–9, 调度手册 shop 1–6, 进阶图鉴 handbook 1–4.
+ * The 18 official 玩法说明 (tutorial) pages, in the reading order of public/js/ui/guide.js GUIDE_CHAPTERS (a test keeps
+ * the two identical): 基础规则 home 1–9, 调度手册 shop 1–5, 进阶图鉴 handbook 1–4.
  */
 export const GUIDE_PAGES = Object.freeze([
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `autochess_home_${i}`),
-  ...[1, 2, 3, 4, 5, 6].map((i) => `autochess_shop_${i}`),
+  ...[1, 2, 3, 4, 5].map((i) => `autochess_shop_${i}`),
   ...[1, 2, 3, 4].map((i) => `autochess_handbook_${i}`),
 ]);
 
@@ -102,7 +101,7 @@ export const GUIDE_PAGES = Object.freeze([
  * The last two blocks are art that used to come from the local client only (tools/local-extract, DESIGN §13) and that
  * the mirror carries too (GitHub issue #42: a server without the client showed default emote icons): the 36 battle
  * emotes (shared/constants.js EMOTE_CATALOG; the bundle ui/emoticon/theme/[uc]<themeId>.ab → its icon/<picId>.png) and
- * the 19 玩法说明 pages (arts/guidebookpages/[pack]autochess.ab, 1024² like the local copies: displayed at 16:9). Their
+ * the 18 玩法说明 pages (arts/guidebookpages/[pack]autochess.ab, 1024² like the local copies: displayed at 16:9). Their
  * manifest keys are the data/local-assets.json group and name — ui['emoticon/<dir>/<picId>'], ui['guide/<key>'] — so
  * the client looks both up by the same names (public/js/data.js artUrls: the local file first, then this copy).
  */
@@ -302,7 +301,7 @@ function walkKeys(node, add) {
 }
 
 /**
- * A research-07-shaped operator record of a character research 07 does not list (the 自选 owned-6★ picks): every URL
+ * A research-07-shaped operator record of a character research 07 does not list (a 补位 stand-in): every URL
  * from the patterns of 07-assets.json `meta.patterns` — avatar / portrait (E0–E1 and E2), the default-skin battle Spine
  * Front / Back, the skill icons, the sub-profession icon. No expected byte counts (the downloader validates the files);
  * a file the mirrors lack is a miss the client falls back from (the E2 art to the E0–E1 one, a missing Back to Front).
@@ -485,10 +484,10 @@ export function collectEnemyIds({ assets07, enemies05, maps05, ops03 }) {
  *   models (tools/assets/local-token-spines.json): each planned token listed gets `spineLocal` = { group:
  *   'spine/token/<id>', ...meta } beside its web `spine`, if any (most have none: the client drew the avatar)
  * @param {Record<string, any>} [p.extraOperators] charId → { subProfessionId, nationId, skills: [{ index, skillId, iconId }] }
- *   of characters research 07 does not list (the 自选 owned-6★ picks, data/backups.json `units`): planned like the pool
+ *   of characters research 07 does not list (the 补位 stand-ins, data/backups.json `units`): planned like the pool
  *   operators from patternOperator
  * @param {string[]} [p.moduleTypes] module type icon ids (`typeIcon`, e.g. 'sol-x') → manifest `modules[typeIcon]`, the
- *   official type icon (arts/ui/uniequiptype) the 干员调配 / 自选 module tiles draw when the local-client art lacks it
+ *   official type icon (arts/ui/uniequiptype) the 干员调配 module tiles draw when the local-client art lacks it
  * @param {Array<{name:string,rel:string,urls:string[],kind:string}>} [p.statsTemplate] official statistics UI assets
  * @param {Map<string, {modes:{name:string}[], skillMode:Map<string, number|null>}>|null} [p.charModes]
  *   from {@link charModesFromIndex} (the local fx index). Absent: skill attack slots stay on the filename letter.
@@ -1059,7 +1058,7 @@ export function buildPlan({
   const voiceTree = (lang, dirOf = null) => {
     const tree = {};
     for (const [charId, slots] of voiceSlotsByChar) {
-      if (!chars[charId]) continue; // only the operators this game can field (`chars`: the 138 pool charIds and the 自选 picks)
+      if (!chars[charId]) continue; // only the operators this game can field (`chars`: the 138 pool charIds and the stand-ins)
       const dir = dirOf ? dirOf(charId) : null;
       if (dirOf && !dir) continue;
       const v = {};

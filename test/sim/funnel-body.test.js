@@ -2,7 +2,7 @@
 // Controlled Battle inputs; the production Match / browser reproduction is recorded separately.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { hitCount } from '../../server/sim/content/enemies/helpers.js';
 import { bodyInKeys } from '../../server/sim/body.js';
 import { DRONE_TAG } from '../../server/sim/content/kits/ops/chess_char_3_20-kjera.js';
@@ -14,8 +14,7 @@ const ordinary = ['2_10', '3_13', '3_20', '4_03', '6_18'].flatMap((id) =>
 const glow = [5, 6].flatMap((slot) =>
   [false, true].flatMap((elite) =>
     (elite ? [null, 'uniequip_002_gdglow', 'uniequip_003_gdglow'] : [null]).map((uniEquipId) => ({
-      diy: { slot, charId: 'char_377_gdglow', skillIndex: 2, uniEquipId },
-      elite,
+      operator: operatorFixture('char_377_gdglow', { tier: slot, elite, skillIndex: 2, moduleId: uniEquipId }),
     })),
   ),
 );

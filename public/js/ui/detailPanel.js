@@ -39,7 +39,7 @@ import { itemText, garrisonText } from './showTags.js';
 import { BondTimers } from './bondTimers.js';
 import { useEffect, useMemo } from '../../vendor/hooks.module.js';
 import { html, Icon, TierChip, MicroLabel, Button, confirmDialog, useTicker } from './components.js';
-import { OperatorImage, Img, RichText, UnitThumb, BondGlyph, GIcon, diyToken, TokenAvatar } from './gameComponents.js';
+import { OperatorImage, Img, RichText, UnitThumb, BondGlyph, GIcon, TokenAvatar } from './gameComponents.js';
 import {
   attackInterval,
   rangeGridBox,
@@ -58,11 +58,6 @@ import {
   standInLabel,
   standInTip,
   standInForText,
-  ownDiyRecord,
-  ownDiyPick,
-  diyRecordFor,
-  pickGetter,
-  unitPick,
   unitCultivation,
 } from './gameLogic.js';
 import {
@@ -611,7 +606,6 @@ export function ChessDetail({
   unitItems = null,
   unitItemProgress = null,
   standIn = null,
-  diy = null,
   cultOpts = null,
   morphMode = 'official',
   onUnequip = null,
@@ -620,11 +614,7 @@ export function ChessDetail({
 }) {
   const m = data.get('assets');
   const hp = hpOf(live, snapHp);
-  // 0.2.0 自选编队: `chess` is then the composed 自选 record (the operator, the slot's tier / price); its skill and module are
-  // the pick's — the lookups resolve the slot's ids to the same pick (shared/diy.js), so the loadout reads them as defaults
-  const getChess = diy
-    ? pickGetter((id) => data.lookup('chess', id), diy, { chess: data.get('chess'), backups: data.get('backups') })
-    : (id) => data.lookup('chess', id);
+  const getChess = (id) => data.lookup('chess', id);
   // 0.2.0 补位: a chess fielded as its stand-in shows the stand-in — portrait, name, class, 特性, stats, range, skill,
   // talents, module (its backup selection, no loadout) — under a small 「替补」 tag, with the replaced operator's name
   // where the English name usually is (「银灰的替补」, [ASSUMED] placement); the chess's tier, bonds, 特质 and sell price
@@ -676,7 +666,6 @@ export function ChessDetail({
           ${golden ? html`<span class="dtag-elite">${t('精锐')}</span>` : null}
           ${piece?.kind === 'token' ? html`<span class="dtag-token">${t('召唤物')}</span>` : null}
           ${si ? html`<span class="dtag-standin" data-standin=${si.charId} title=${standInTip(si, c.name)}>${standInLabel(si)}</span>` : null}
-          ${diy ? html`<span class="dtag-diy" data-diy=${c.charId || ''} title=${t('自选编队：所选技能与模组，没有特质，盟约按所属阵营分配')}>${t('自选')}</span>` : null}
         </div>
         <h3 class="dhead__name">${si ? si.name : c.name}</h3>
         ${si ? html`<span class="dhead__for" data-for=${c.chessId}>${standInForText(c.name)}</span>` : html`<span class="dhead__en">${c.appellation || ''}</span>`}
@@ -1067,9 +1056,7 @@ function DeviceDetail({ device, snapHp = null, live = null }) {
  * @param {{ priv?: any, backups?: any }} [opts] 0.2.0 补位: the player's own pieces and cards of a chess in
  *   m.private.standIns — a unit carrying `standInFor`, and a teammate's bond popup row that says it (`target.standInFor`)
  *   — resolve with `standIn` (the composed stand-in record the card shows: portrait, name, body, with the chess's
- *   bonds and 特质); 0.2.0 自选编队: the player's own pieces and cards of a DIY slot it filled (m.private.diy) — and a
- *   unit carrying `diy`, and a teammate's bond popup 自选 row that hands its unit's pick on (`target.diy`, 0.2.1) —
- *   resolve to the composed 自选 record (`chess`, the operator) with `diy` = the pick
+ *   bonds and 特质)
  */
 export function resolveDetail(target, pieces, { priv = null, backups = data.get('backups') } = {}) {
   if (!target) return null;
@@ -1087,12 +1074,6 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
       : null;
   }
   const ownSi = (c) => ownStandIn(c, priv, backups);
-  const dd = { chess: data.get('chess'), backups };
-  /** the own card of chess `c`: its 自选 record and pick when the player filled that DIY slot */
-  const ownDiy = (c) => {
-    const rec = c ? ownDiyRecord(c, priv, dd) : null;
-    return rec ? { chess: rec, diy: ownDiyPick(priv, c) } : null;
-  };
   const appearance = {
     ownerId:
       target.kind === 'unit'
@@ -1109,12 +1090,10 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
       return it ? { type: 'item', item: it, piece: p } : null;
     }
     if (p.kind === 'token') {
-      const t = data.lookup('tokens', p.id) || diyToken(p.id);
+      const t = data.lookup('tokens', p.id);
       return t ? { type: 'token', token: t, piece: p, ownerId: tokenOwnerId(p, pieces), skin: p.skin || null } : null;
     }
     const c = data.lookup('chess', p.id);
-    const d = ownDiy(c);
-    if (d) return { type: 'chess', ...appearance, chess: d.chess, piece: p, standIn: null, diy: d.diy };
     return c ? { type: 'chess', ...appearance, chess: c, piece: p, standIn: ownSi(c) } : null;
   }
   if (target.kind === 'chess') {
@@ -1125,9 +1104,6 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
     // do not read the viewer's 补位 list: a teammate's row shows the stand-in only when its unit says it is one —
     // `target.standInFor`, from UnitInfo through ui/watchBonds.js ownerBoard)
     const foreign = !!target.foreign || (target.owner != null && !!priv && target.owner !== priv.playerId);
-    // (a teammate's 自选 row hands its unit's pick on, `target.diy`: their operator, not the empty 甄选干员 slot — 0.2.1)
-    const mate = foreign && c && target.diy && typeof target.diy === 'object' ? diyRecordFor(c, target.diy, dd) : null;
-    const d = mate ? { chess: mate, diy: target.diy } : foreign ? null : ownDiy(c);
     // `tap`: which card tap opened it (game.js numbers every shop / reward card it opens) — selectVoiceKey
     const tap = target.tap != null ? { tap: target.tap } : null;
     // 0.2.2: a teammate's member card reads its unit's 潜能 / 练度 when the row hands it on (`target.cultivation`), else
@@ -1137,18 +1113,6 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
         ? { cultivation: target.cultivation }
         : { ops: null }
       : null;
-    if (d)
-      return {
-        type: 'chess',
-        ...appearance,
-        chess: d.chess,
-        hint: target.hint || null,
-        standIn: null,
-        diy: d.diy,
-        ...(items.length ? { unitItems: items } : {}),
-        ...(cv ? { cultOpts: cv } : {}),
-        ...tap,
-      };
     const si = !c
       ? null
       : foreign
@@ -1178,7 +1142,7 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
     return en ? { type: 'enemy', enemy: en, count: target.count } : null;
   }
   if (target.kind === 'token') {
-    const t = data.lookup('tokens', target.id) || diyToken(target.id);
+    const t = data.lookup('tokens', target.id);
     return t ? { type: 'token', token: t } : null;
   }
   if (target.kind === 'unit') {
@@ -1199,28 +1163,12 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
     let si = null;
     if (c && typeof u.standInFor === 'string' && u.standInFor) si = standInOf(c, backups);
     else if (c && own?.piece) si = ownSi(c);
-    // 0.2.0 自选编队: a unit says itself which operator fills its DIY slot (UnitInfo diy); an own piece's unit follows
-    // m.private.diy like the piece
-    const pick = c && u.diy && typeof u.diy === 'object' ? unitPick(u) : own?.piece ? ownDiyPick(priv, c) : null;
-    const dr = pick ? diyRecordFor(c, pick, dd) : null;
     // 0.2.2: another player's unit says its 潜能 / 练度 itself (UnitInfo potential / cultivate); an own piece's unit follows
     // m.private.ops (the panel's `cultOpts`)
     const cv = {
       ...(own?.piece ? {} : { cultOpts: { cultivation: unitCultivation(u) } }),
       unitItemProgress: u.itemProgress,
     };
-    if (dr)
-      return {
-        type: 'chess',
-        ...appearance,
-        chess: dr,
-        piece: own?.piece || null,
-        unitId: u.id,
-        unitItems: Array.isArray(u.items) ? u.items : null,
-        standIn: null,
-        diy: pick,
-        ...cv,
-      };
     if (c)
       return {
         type: 'chess',
@@ -1232,7 +1180,7 @@ export function resolveDetail(target, pieces, { priv = null, backups = data.get(
         standIn: si,
         ...cv,
       };
-    const t = data.lookup('tokens', u.defId) || diyToken(u.defId);
+    const t = data.lookup('tokens', u.defId);
     if (t)
       return {
         type: 'token',
@@ -1308,7 +1256,7 @@ export function DetailPanel({
   // so the key carries what identifies it (its chess record, its piece / battle unit id, the card tap: selectVoiceKey)
   const selectKey = voice && detail?.type === 'chess' ? selectVoiceKey(detail) : null;
   // 0.2.0 补位: a chess fielded as its stand-in is spoken for by the stand-in (the operator on the field, whose model, name
-  // and battle lines the card and audio.js show), never by the operator it replaces; a 自选 record is already the pick's
+  // and battle lines the card and audio.js show), never by the operator it replaces
   const selectChar =
     voice && detail?.type === 'chess'
       ? detail.standIn?.assets?.voice ||
@@ -1359,7 +1307,7 @@ export function DetailPanel({
         detail.type === 'chess'
           ? html`<${ChessDetail} chess=${detail.chess} ownerId=${detail.ownerId} skin=${detail.skin} piece=${detail.piece} snapHp=${snapHp} editable=${editable} onSell=${sellIt}
         bonds=${bonds} offBonds=${offBonds} loadout=${loadout} onBond=${onBond} live=${liveNow} traitStacks=${traitStacks?.()} hint=${detail.hint || null} unitItems=${detail.unitItems || null} unitItemProgress=${detail.unitItemProgress || null}
-        standIn=${detail.standIn || null} diy=${detail.diy || null} cultOpts=${detail.cultOpts || { ops }} morphMode=${morphMode} onUnequip=${onUnequip} />`
+        standIn=${detail.standIn || null} cultOpts=${detail.cultOpts || { ops }} morphMode=${morphMode} onUnequip=${onUnequip} />`
           : null
       }
       ${detail.type === 'item' ? html`<${ItemDetail} item=${detail.item} progress=${detail.progress || detail.piece?.progress} piece=${detail.piece} editable=${editable} onDestroy=${destroyIt} offBonds=${offBonds} morphMode=${morphMode} unequipAllowed=${unequipAllowed} />` : null}

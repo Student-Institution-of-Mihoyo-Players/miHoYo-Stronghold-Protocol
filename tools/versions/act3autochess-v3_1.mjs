@@ -76,5 +76,5 @@ export default Object.freeze({
     rules: Object.freeze({ equipHand: true, bondDraw: 'regulation' }),
   }),
   // 155 shop chess (310 records) and 465 effects against 下半's 133 / 361: 6.4 MB built, so the limit is 7 MB, not 6
-  expect: Object.freeze({ bonds: 26, bands: 61, visibleNonDiy: 141, triggerDeviations: 'present', maxMB: 7 }),
+  expect: Object.freeze({ bonds: 26, bands: 61, visibleChess: 141, triggerDeviations: 'present', maxMB: 7 }),
 });

@@ -166,7 +166,6 @@ export function bgmKeyFor(route, pub, combatTrack = null) {
   switch (phase) {
     case PHASE.INFO_CHECK:
     case PHASE.BAND_DRAFT:
-    case PHASE.CUSTOM_CHECK:
     case PHASE.BATTLE_CHECK:
     case PHASE.RESULT:
     case PHASE.LOBBY:
@@ -1786,7 +1785,7 @@ export class AudioManager {
   }
 
   /**
-   * 试听 (the per-operator dropdown): one line of `charId` in `lang`, outside a battle — roster and DIY details are
+   * 试听 (the per-operator dropdown): one line of `charId` in `lang`, outside a battle — roster and detail views are
    * no battle, so it skips VoiceGate's cooldowns and takes the voice channel over from whatever is on air.
    * An omitted `lang` (跟随全局, or a saved choice this server does not have) uses voiceLangFor. An explicit lang
    * plays that tree, with the Chinese file of the same name when the line is missing.

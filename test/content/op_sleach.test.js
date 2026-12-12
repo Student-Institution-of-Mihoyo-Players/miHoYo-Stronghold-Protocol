@@ -1,16 +1,14 @@
-// test/content/op_sleach.test.js — the 自选 operator kit of 琴柳 (char_479_sleach, 6★ 执旗手; kit
-// server/sim/content/kits/ops/op-sleach.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in every
+// test/content/op_sleach.test.js — the operator kit of 琴柳 (char_479_sleach, 6★ 执旗手; kit
+// server/sim/content/kits/ops/op-sleach.js), fielded through operatorFixture in every
 // form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, BEA-X 牧人的歌 or
-// BEA-Y “友谊万岁” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json; the fidelity checklist
+// BEA-Y “友谊万岁” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture; the fidelity checklist
 // of kits/README.md item by item.
 // Run: node --test test/content/op_sleach.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import {
   FLAG_FLIGHT,
   FLAG_ALLY,
@@ -20,12 +18,9 @@ import {
   CAMOU_KEY,
 } from '../../server/sim/content/kits/ops/op-sleach.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const SL = 'char_479_sleach';
 const FORMS = BACKUPS.units[SL].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const BX = 'uniequip_002_sleach',
   BY = 'uniequip_003_sleach';
 const S1 = 'skcom_assist_cost[3]',
@@ -78,7 +73,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'deploy', 'death', 'attack'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: SL, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(SL, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -91,7 +86,7 @@ function done(h) {
 }
 const dpOf = (h) => h.b.players[0].dp;
 
-test("琴柳 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 1-1, 执旗手 (blocks 1, melee physical, ground-only), ground-targetable, 维多利亚; the three triggers SP_FULL (the 执旗手 row)", () => {
+test("琴柳 in every operator form: her kit (all three skills authored), the form's stats + module attributes, 1-1, 执旗手 (blocks 1, melee physical, ground-only), ground-targetable, 维多利亚; the three triggers SP_FULL (the 执旗手 row)", () => {
   assert.equal(OPERATOR_KITS[SL], KITS[SL]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -101,8 +96,8 @@ test("琴柳 in every 自选 form: her kit (all three skills authored), the form
         m = elite ? modOf(tier, mod) : null,
         sk = form.skills[skill];
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [SL, SLOT[tier], sk.skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [SL, sk.skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -149,16 +144,6 @@ test("琴柳 in every 自选 form: her kit (all three skills authored), the form
       { maxHp: 150, def: 45 },
       { maxHp: 200, def: 70 },
     ],
-  );
-});
-
-test('a 自选 pick: 琴柳 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(SL));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(SL), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: SL, skillIndex: 2, uniEquipId: BY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: SL, skillIndex: 2, uniEquipId: BY } } },
   );
 });
 

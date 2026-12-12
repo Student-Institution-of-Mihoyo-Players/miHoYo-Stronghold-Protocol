@@ -1,6 +1,5 @@
 // Operator-owned prep DSL; no process-wide registration and no author-supplied effect key.
 import { compileDslMeta } from './dslMeta.js';
-import { diyRecordOf } from '../../shared/diy.js';
 import { pieceBonds } from './bondsMeta.js';
 const compiled = new WeakMap(),
   tables = new WeakMap();
@@ -24,8 +23,7 @@ export function operatorTraitLayerAllowance(player, gd) {
   for (const u of player.units ?? []) {
     if (u.kind === 'token') continue;
     const base = gd.chess(u.chessId);
-    const rec =
-      u.standIn === true ? gd.standIn?.(u.chessId) : u.diy && base?.isDiy ? diyRecordOf(base, u.diy, gd.raw) : base;
+    const rec = u.standIn === true ? gd.standIn?.(u.chessId) : base;
     if (!rec) continue;
     const ownBonds = pieceBonds(
       { chess: () => rec, item: (id) => gd.item(id), bond: (id) => gd.bond(id) },

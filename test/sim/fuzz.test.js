@@ -13,7 +13,7 @@ const quiet = { error() {}, warn() {}, info() {} };
 function pools() {
   const chess = ds.chessIds().filter((id) => {
     const r = ds.rawChess(id);
-    return r && r.stats && !r.isDiy && r.chessType !== 'DIY' && r.visible !== false && !r.isHidden;
+    return r && r.stats && r.visible !== false && !r.isHidden;
   });
   const stages = ds.stageIds().filter((id) => {
     const s = ds.getStage(id);

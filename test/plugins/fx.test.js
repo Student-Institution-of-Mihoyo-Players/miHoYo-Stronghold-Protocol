@@ -43,7 +43,7 @@ test('official effect format and optional expansion preserve legacy records', ()
   const next = expandFxRecords(base, [r], opts);
   assert.deepEqual(next.problems, []);
   assert.deepEqual(next.data.chess.chess_x_data_demo_guard_a.fx, r.fx);
-  assert.deepEqual(next.data.backups.units[r.charId].fx, r.fx);
+  assert.equal(next.data.backups.units[r.charId], undefined);
   r.fx.unit = '../bad';
   assert.equal(expandFxRecords(base, [r], opts).data, base);
 });

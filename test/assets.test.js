@@ -17,9 +17,17 @@ import { normalizeAtlas, atlasInfo, parseAtlas } from '../tools/assets/atlas.mjs
 import { pngSize, isCompletePng, isMp3, validate } from '../tools/assets/formats.mjs';
 import { encodeWoff2, decodeWoff2Tables, readSfnt, uintBase128 } from '../tools/assets/woff2.mjs';
 import { assetToPath, pickUnitSfx, indexAudio, nativeVoiceDirs } from '../tools/assets/audio.mjs';
-import { tidyVoiceTrees } from '../tools/fetch-assets.mjs';
+import { tidyVoiceTrees, dataExtras, orphanFiles, parseArgs } from '../tools/fetch-assets.mjs';
+import { Downloader } from '../tools/assets/downloader.mjs';
 import { mirrorUrl, safeName, encodePath } from '../tools/assets/sources.mjs';
-import { collectEnemyIds, skillIndicesByChar, buildPlan, GUIDE_PAGES, UI_EXTRAS } from '../tools/assets/plan.mjs';
+import {
+  collectEnemyIds,
+  skillIndicesByChar,
+  buildPlan,
+  patternOperator,
+  GUIDE_PAGES,
+  UI_EXTRAS,
+} from '../tools/assets/plan.mjs';
 import { resolveTemplate, collectLeaves } from '../tools/assets/manifest.mjs';
 import { spineEntry } from '../public/js/assets.js';
 import { EMOTE_CATALOG, emoteArtGroup } from '../shared/constants.js';
@@ -1120,7 +1128,7 @@ describe('downloader (fake network)', () => {
 
 // ---------------------------------------------------------------------------
 // GitHub issue #42: a source deploy on a server without the Arknights client had no public/assets/local, so the battle
-// emotes showed default icons and 玩法说明 showed text tips. The public mirror has both (checked 2026-10-03: all 55
+// emotes showed default icons and 玩法说明 showed text tips. The public mirror has both (checked 2026-10-03: all
 // URLs answer 200 on raw.githubusercontent.com and on jsDelivr, same pictures and sizes as the local extraction), so the
 // plan downloads them like any other UI sprite, keyed by the data/local-assets.json group and name.
 describe('emotes and 玩法说明 pages from the public mirror (GitHub issue #42)', () => {
@@ -1128,7 +1136,7 @@ describe('emotes and 玩法说明 pages from the public mirror (GitHub issue #42
   const plan = () =>
     buildPlan({ assets07: {}, ops03: {}, enemies05: {}, maps05: {}, audio: indexAudio({}), modelsData: {} }).template;
 
-  test('the plan fetches the 36 battle emotes and the 19 guide pages from ArknightsAssets2 cn, keyed like the local art', () => {
+  test('the plan fetches the 36 battle emotes and the 18 guide pages from ArknightsAssets2 cn, keyed like the local art', () => {
     const ui = plan().ui;
     assert.equal(EMOTE_CATALOG.length, 36);
     for (const e of EMOTE_CATALOG) {
@@ -1155,7 +1163,7 @@ describe('emotes and 玩法说明 pages from the public mirror (GitHub issue #42
       'same picId, two themes',
     );
     assert.deepEqual(GUIDE_PAGES.slice(0, 2), ['autochess_home_1', 'autochess_home_2']);
-    assert.equal(GUIDE_PAGES.length, 19);
+    assert.equal(GUIDE_PAGES.length, 18);
     for (const k of GUIDE_PAGES) {
       assert.deepEqual(
         ui[`guide/${k}`]?.alts,
@@ -1195,7 +1203,7 @@ describe('emotes and 玩法说明 pages from the public mirror (GitHub issue #42
     assert.deepEqual(r.misses, ['ui.emoticon/slug/pic_bye_battle']);
   });
 
-  test('the committed data/assets.json lists all 55, so setup on an install made before them downloads them', () => {
+  test('the committed data/assets.json lists all 54, so setup on an install made before them downloads them', () => {
     // tools/setup.mjs runs fetch-assets when data/assets.json lists a file that is not on disk (checkAssets)
     const m = readJson('data/assets.json');
     for (const e of EMOTE_CATALOG)
@@ -1257,7 +1265,7 @@ describe('generated manifest data/assets.json', () => {
 
   test('every visible chess operator has avatar, portrait and a Front Spine', { skip }, () => {
     const ops = readJson('sources/arknights/03-operators.json');
-    const ids = new Set(ops.chess.filter((c) => !c.isHidden && c.chessType !== 'DIY' && c.charId).map((c) => c.charId));
+    const ids = new Set(ops.chess.filter((c) => !c.isHidden && c.charId).map((c) => c.charId));
     assert.ok(ids.size >= 100);
     for (const id of ids) {
       const c = manifest.chars[id];
@@ -1419,5 +1427,185 @@ describe('generated manifest data/assets.json', () => {
 
   test('font stylesheet exists on disk', { skip }, () => {
     assert.ok(manifest.fonts.css && existsSync(join(PUBLIC, manifest.fonts.css)));
+  });
+
+  test('every stand-in unit and module type icon is listed in data/assets.json (and on disk when public/assets is here)', () => {
+    const backups = readJson('data/backups.json');
+    const chess = readJson('data/chess.json');
+    const onDisk = (u) => !haveAssets || existsSync(join(PUBLIC, u));
+    for (const [id, u] of Object.entries(backups.units)) {
+      const c = manifest.chars[id];
+      assert.ok(c && c.avatar && c.portrait && c.spine?.front?.skel, `${id}: art`);
+      for (const p of [c.avatar, c.portrait, c.spine.front.skel, c.spine.front.atlas, ...c.spine.front.textures])
+        assert.ok(onDisk(p), `${id}: ${p} on disk`);
+      for (const f of Object.values(u.forms || {}))
+        for (const s of f.skills || [])
+          assert.ok(
+            manifest.skills[manifest.skillsById[s.skillId]] || manifest.skills[s.iconId],
+            `${id}: skill icon ${s.skillId}`,
+          );
+    }
+    for (const typeIcon of dataExtras(backups, chess).moduleTypes)
+      assert.ok(manifest.modules[typeIcon] && onDisk(manifest.modules[typeIcon]), `module type icon ${typeIcon}`);
+    assert.equal(manifest.stats.modules, Object.keys(manifest.modules).length);
+  });
+});
+
+// ---------------------------------------------------------------------------
+describe('dataExtras, patternOperator, module type icons, and --add-only', () => {
+  const YUAN = 'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/';
+  const FEXLI = 'https://raw.githubusercontent.com/fexli/ArknightsResource/main/';
+
+  test('dataExtras: every backups.json unit (skills by index, once) and the type icon of every module of chess.json and backups.json', () => {
+    const backups = readJson('data/backups.json');
+    const chess = readJson('data/chess.json');
+    const x = dataExtras(backups, chess);
+    assert.deepEqual(Object.keys(x.extraOperators), Object.keys(backups.units));
+    assert.deepEqual(x.extraOperators.char_600_cpione, {
+      name: '预备干员-先锋',
+      subProfessionId: 'pioneer',
+      nationId: null,
+      skills: [
+        { index: 0, skillId: 'skcom_charge_cost[1]', iconId: 'skcom_charge_cost[1]' },
+        { index: 1, skillId: 'skcom_charge_cost[2]', iconId: 'skcom_charge_cost[2]' },
+        { index: 2, skillId: 'skcom_charge_cost[3]', iconId: 'skcom_charge_cost[3]' },
+      ],
+    });
+    const types = new Set();
+    for (const c of Object.values(chess)) for (const m of c.modules || []) if (m.typeIcon) types.add(m.typeIcon);
+    for (const u of Object.values(backups.units))
+      for (const f of Object.values(u.forms)) for (const m of f.modules || []) if (m.typeIcon) types.add(m.typeIcon);
+    assert.deepEqual(x.moduleTypes, [...types].sort());
+    assert.ok(x.moduleTypes.includes('sol-x') && x.moduleTypes.includes('dec-x'));
+    assert.deepEqual(dataExtras(null, null), { extraOperators: {}, moduleTypes: [] });
+  });
+
+  test('patternOperator / buildPlan: an operator research 07 lacks gets the 07 URL patterns; known operators keep their research record; module type icons become `modules`', () => {
+    const backups = readJson('data/backups.json');
+    const chess = readJson('data/chess.json');
+    const o = patternOperator('char_600_cpione', dataExtras(backups, chess).extraOperators.char_600_cpione);
+    assert.deepEqual(
+      [o.avatar.e0e1.url, o.avatar.e2.url, o.portrait.e0e1.url, o.portrait.e2.url],
+      [
+        `${YUAN}avatar/char_600_cpione.png`,
+        `${YUAN}avatar/char_600_cpione_2.png`,
+        `${YUAN}portrait/char_600_cpione_1.png`,
+        `${YUAN}portrait/char_600_cpione_2.png`,
+      ],
+    );
+    assert.equal(o.battleSpine.front.skel, `${FEXLI}spine/char_600_cpione/char_600_cpione/Front/char_600_cpione.skel`);
+    assert.equal(o.battleSpine.back.png, `${FEXLI}spine/char_600_cpione/char_600_cpione/Back/char_600_cpione.png`);
+    assert.equal(
+      o.skills[0].icon.url,
+      `${YUAN}skill/skill_icon_skcom_charge_cost%5B1%5D.png`,
+      'brackets percent-encoded',
+    );
+    assert.match(o.subProfessionIcon, /arts\/ui\/subprofessionicon\/sub_pioneer_icon\.png$/);
+    const known = { name: 'x', avatar: { e0e1: { url: 'https://example.invalid/known.png' } }, skills: [] };
+    const t = buildPlan({
+      assets07: { operators: { char_609_acguad: known } },
+      ops03: {},
+      enemies05: {},
+      maps05: {},
+      audio: indexAudio({}),
+      modelsData: {},
+      extraOperators: {
+        char_600_cpione: dataExtras(backups, chess).extraOperators.char_600_cpione,
+        char_609_acguad: { skills: [] },
+        'bad id': {},
+      },
+      moduleTypes: ['sol-x', 'sol-x', 'bad/type'],
+    });
+    const c = t.template.chars.char_600_cpione;
+    assert.deepEqual(
+      [c.avatar.alts[0].rel, c.avatarE2.alts[0].rel, c.portrait.alts[0].rel, c.portraitE2.alts[0].rel],
+      [
+        'char/avatar/char_600_cpione.png',
+        'char/avatar/char_600_cpione_2.png',
+        'char/portrait/char_600_cpione_1.png',
+        'char/portrait/char_600_cpione_2.png',
+      ],
+    );
+    assert.deepEqual(c.spine, {
+      front: { model: 'op:char_600_cpione:front' },
+      back: { model: 'op:char_600_cpione:back' },
+    });
+    assert.deepEqual(t.models.get('op:char_600_cpione:front').skillIndices, [0, 1, 2], 'a Spine clip per skill index');
+    for (const id of ['skcom_charge_cost[1]', 'skcom_charge_cost[2]', 'skcom_charge_cost[3]'])
+      assert.ok(t.template.skills[id] && t.template.skillsById[id] === id, id);
+    assert.equal(
+      t.template.chars.char_609_acguad.avatar.alts[0].urls[0],
+      'https://example.invalid/known.png',
+      'research 07 wins for an operator it lists',
+    );
+    assert.equal(t.template.chars['bad id'], undefined);
+    assert.deepEqual(Object.keys(t.template.modules), ['sol-x']);
+    assert.match(t.template.modules['sol-x'].alts[0].urls[0], /arts\/ui\/uniequiptype\/sol-x\.png$/);
+    assert.equal(t.template.prof.sub.pioneer.alts[0].rel, 'prof/sub/pioneer.png');
+  });
+
+  test("module type icons: one lower-case file per type, so the official 'dec-X' (uniequip_003_aglina) and 'dec-x' share one; --prune keeps a file whose name differs only in case", () => {
+    const t = buildPlan({
+      assets07: {},
+      ops03: {},
+      enemies05: {},
+      maps05: {},
+      audio: indexAudio({}),
+      modelsData: {},
+      moduleTypes: ['dec-X', 'dec-x', 'WAH-Y'],
+    });
+    const rel = (k) => t.template.modules[k].alts[0].rel;
+    assert.deepEqual(
+      [rel('dec-X'), rel('dec-x'), rel('WAH-Y')],
+      ['module/dec-x.png', 'module/dec-x.png', 'module/wah-y.png'],
+    );
+    assert.match(
+      t.template.modules['dec-X'].alts[0].urls[0],
+      /uniequiptype\/dec-X\.png$/,
+      'the upstream name keeps its case first',
+    );
+    const m = readJson('data/assets.json');
+    assert.equal(m.modules['dec-X'], m.modules['dec-x']);
+    const byCase = new Map();
+    const walk = (v) => {
+      if (typeof v === 'string' && v.startsWith('/assets/')) {
+        const k = v.toLowerCase();
+        assert.ok(
+          !byCase.has(k) || byCase.get(k) === v,
+          `${v} and ${byCase.get(k)} differ only in case: one file on Windows / macOS`,
+        );
+        byCase.set(k, v);
+      } else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
+    };
+    walk(m);
+    assert.deepEqual(
+      orphanFiles(
+        ['module/WAH-Y.png', 'module/old.png', 'local/x.png', 'char/a.png'],
+        new Set(['module/wah-y.png', 'char/a.png']),
+      ),
+      ['module/old.png'],
+    );
+  });
+
+  test('--add-only: parsed, refused with --prune / --force; its downloader keeps every existing file and records what it wrote', async () => {
+    assert.equal(parseArgs(['--add-only']).addOnly, true);
+    assert.equal(parseArgs([]).addOnly, false);
+    assert.throws(() => parseArgs(['--add-only', '--prune']), /never deletes or rewrites/);
+    assert.throws(() => parseArgs(['--add-only', '--force']), /never deletes or rewrites/);
+    const dl = new Downloader({
+      root: join(ROOT, 'data'),
+      ledgerPath: join(ROOT, '.cache', 'test-never-written.json'),
+      keepExisting: true,
+      force: true,
+      log() {},
+    });
+    assert.equal(dl.force, false, '--force never applies');
+    assert.equal(
+      await dl.existingSize({ rel: 'chess.json', urls: [], kind: 'png', bytes: 1 }),
+      readFileSync(join(ROOT, 'data', 'chess.json')).length,
+      'an existing file is kept whatever its size / kind',
+    );
+    assert.equal(await dl.existingSize({ rel: 'no-such-file.png', urls: [], kind: 'png' }), -1);
+    assert.deepEqual([...dl.written], []);
   });
 });

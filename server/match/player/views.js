@@ -25,15 +25,14 @@ export class PlayerViews {
     if (!p || p.kind !== 'token' || p.ownerUid == null) return null;
     const owner = this.find(p.ownerUid)?.piece;
     if (!owner || owner.kind !== 'chess') return null;
-    // Match battleInput: a 自选 owner wears its pick's outfit; otherwise resolve the effective body, stand-in included.
-    const pick = this.diyPickOf(owner.id);
-    return this.skinFor(this.gd.chess(owner.id), pick ? pick.charId : null);
+    // Match battleInput: resolve the effective body, stand-in included.
+    return this.skinFor(this.gd.chess(owner.id));
   }
 
   pieceView(p, rc = null) {
     const rec = p.kind === 'item' ? this.gd.item(p.id) : p.kind === 'token' ? this.gd.token(p.id) : this.gd.chess(p.id);
-    // 皮肤 (docs/SKINS.md): skinFor resolves the effective body, including stand-ins and 自选 picks, on every surface;
-    // a summon wears its owner's outfit (tokenSkin).
+    // 皮肤 (docs/SKINS.md): skinFor resolves the effective body, including stand-ins, on every surface; a summon wears
+    // its owner's outfit (tokenSkin).
     const skinId = p.kind === 'chess' ? this.skinFor(rec) : p.kind === 'token' ? this.tokenSkin(p) : null;
     const v = {
       uid: p.uid,
@@ -226,15 +225,6 @@ export class PlayerViews {
       // at the match start; [] = every operator owned) — the client shows these as their stand-ins (cards, pieces, the
       // detail card, with a small 「替补」 mark)
       standIns: this.standIns,
-      // 0.2.0 自选编队: this player's 自选 picks in this match ({ [slotBaseId]: { charId, skillIndex, uniEquipId } } — the seat's
-      // when the match started; {} = none) — the client composes the operator's record for its own cards and pieces
-      // (shared/diy.js diyRecord); `diyBanned`: the slotted slots out of the shop this match (every bond of the operator
-      // switched off)
-      diy: this.diy,
-      diyBanned: this.diyBanned,
-      // 选择自编: omitted on a season without the step, so those private views stay byte-identical.
-      // null = not confirmed yet; an array (possibly empty) is the confirmation.
-      ...(this.m.gd.diyBringLimits ? { diyBring: this.diyBring != null ? [...this.diyBring] : null } : {}),
       // 最终攻势 / 隐秘核心 prep (community report of 2026-10-06, item 51): `{ playerId, side, units }` — the pair partner's
       // board pieces as UnitInfo on its half of the boss field (mirrored on the right half, as the battle places them);
       // the own prep view draws them beside the own half, read-only. Absent otherwise.

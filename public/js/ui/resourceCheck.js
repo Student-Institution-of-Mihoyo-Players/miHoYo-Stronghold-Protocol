@@ -43,14 +43,10 @@ export function ResourceCheckPanel() {
     setBusy(false);
   };
   const names = new Map(
-    [
-      ...data.list('chess'),
-      ...Object.values(data.get('backups')?.units || {}),
-      ...Object.entries(data.get('backups')?.diy?.operators || {}).map(([charId, operator]) => ({
-        ...operator,
-        charId,
-      })),
-    ].map((operator) => [operator.charId, operator.name]),
+    [...data.list('chess'), ...Object.values(data.get('backups')?.units || {})].map((operator) => [
+      operator.charId,
+      operator.name,
+    ]),
   );
   return html`<section class="resource-check" data-testid="resource-check-panel">
     <p>${t('资源完整条件：语音外的资源全部就绪，且每个有语音的干员至少有一种完整配音。')}</p>

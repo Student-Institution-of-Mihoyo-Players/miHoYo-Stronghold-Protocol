@@ -10,10 +10,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { COLS } from '../../server/sim/constants.js';
 
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e9, speed: 0, mass: 0, ...o });
 const ENEMIES = { enemy_dummy: dummy('enemy_dummy'), enemy_fly: dummy('enemy_fly', { motion: 'FLY' }) };
 const MG = 'char_248_mgllan',
@@ -39,7 +38,7 @@ function field(charId, skill, pieces = [], { tier = 6, elite = true } = {}) {
     hooks: ['skillStart', 'skillEnd', 'death'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId, skillIndex: skill, uniEquipId: null }, elite, row: 9, col: 2 },
+      { uid: 1, operator: operatorFixture(charId, { tier, elite, skillIndex: skill }), row: 9, col: 2 },
       ...pieces.map(([tokenId, r, c], i) => ({
         uid: 10 + i,
         kind: 'token',

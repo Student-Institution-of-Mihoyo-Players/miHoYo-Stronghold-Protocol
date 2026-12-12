@@ -32,7 +32,7 @@ export default {
       });
     const ops = [];
     for (const charId of o.members) {
-      const members = Object.values(data.chess).filter((c) => c.charId === charId && !c.isDiy);
+      const members = Object.values(data.chess).filter((c) => c.charId === charId);
       if (!members.length) throw new StudioError('PLUGIN_DATA_REFERENCE', 400, { where: 'members', detail: charId });
       for (const c of members) ops.push({ op: 'append', file: 'chess', id: c.chessId, path: ['bonds'], value: [bid] });
     }

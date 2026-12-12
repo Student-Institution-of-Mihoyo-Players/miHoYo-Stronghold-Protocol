@@ -29,15 +29,12 @@ import { DATA, makeMatch, checkInvariants } from './harness.js';
 
 const gd = new GameData(DATA, 'mode_multi_hard');
 
-test('client result names DIY and stand-in operators from the authoritative lineup, never the client or empty slot (#469)', () => {
-  const ordinary = Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && gd.standIn(c.chessId));
+test('client result names ordinary and stand-in operators from the authoritative lineup, never the client (#469)', () => {
+  const ordinary = Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && !gd.standIn(c.chessId));
+  const stand = Object.values(DATA.chess).find((c) => c.visible && !c.isGolden && gd.standIn(c.chessId));
   const cases = [
-    {
-      chessId: 'chess_char_6_diy1_a',
-      diy: { charId: 'char_4231_clemnt', skillIndex: 2, uniEquipId: null },
-      expected: '克莱门莎',
-    },
-    { chessId: ordinary.chessId, standIn: true, expected: gd.standIn(ordinary.chessId).name },
+    { chessId: ordinary.chessId, expected: ordinary.name },
+    { chessId: stand.chessId, standIn: true, expected: gd.standIn(stand.chessId).name },
   ];
   for (const { expected, ...unit } of cases) {
     const spec = buildBattleSpec({

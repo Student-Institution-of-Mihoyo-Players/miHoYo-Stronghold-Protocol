@@ -1,4 +1,4 @@
-// Local listening preference, shared by roster and DIY details; deliberately absent from room.loadout.
+// Local listening preference, shared by roster and operator details; deliberately absent from room.loadout.
 // Options are the dubs this server actually has for this operator (data/assets.json audio trees), plus 跟随全局.
 // A saved choice whose tree is absent stays in the list, marked unavailable; playback falls back in voiceLangFor.
 import { html } from './components.js';

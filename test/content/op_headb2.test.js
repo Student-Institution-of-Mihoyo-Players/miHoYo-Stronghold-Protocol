@@ -1,24 +1,19 @@
-// test/content/op_headb2.test.js — the 自选 operator kit of 怒潮凛冬 (char_1051_headb2, 6★ 撼地者; kit
-// server/sim/content/kits/ops/op-headb2.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in every
+// test/content/op_headb2.test.js — the operator kit of 怒潮凛冬 (char_1051_headb2, 6★ 撼地者; kit
+// server/sim/content/kits/ops/op-headb2.js), fielded through operatorFixture in every
 // form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or HAM-X 迟到的勋章 at
-// stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form of that slot status); the
+// stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form of that slot status); the
 // fidelity checklist of kits/README.md item by item. The 高台 of 汹涌怒火 are HIGH tiles of the field rect: the tests put
 // forbidden blocks ('#') next to the lane of the flat stage.
 // Run: node --test test/content/op_headb2.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const ZIMA = 'char_1051_headb2';
 const FORMS = BACKUPS.units[ZIMA].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const HAMX = 'uniequip_002_headb2';
 const S1 = 'skchr_headb2_1',
   S2 = 'skchr_headb2_2',
@@ -62,7 +57,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'spGain', 'attack'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: ZIMA, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(ZIMA, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -84,7 +79,7 @@ function done(h) {
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 const t0Of = (u) => u.def.raw.talents.find((t) => t.index === 0).bb;
 
-test("怒潮凛冬 in every 自选 form: her operator kit (all three skills authored), the form's stats + HAM-X attributes, 1-1, blocks 2, melee physical ground-only with the 撼地者 splash, no bond, no 特质", () => {
+test("怒潮凛冬 in every operator form: her operator kit (all three skills authored), the form's stats + HAM-X attributes, 1-1, blocks 2, melee physical ground-only with the 撼地者 splash, no bond, no 特质", () => {
   assert.equal(OPERATOR_KITS[ZIMA], KITS[ZIMA]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -93,8 +88,8 @@ test("怒潮凛冬 in every 自选 form: her operator kit (all three skills auth
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [ZIMA, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [ZIMA, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -139,16 +134,6 @@ test("怒潮凛冬 in every 自选 form: her operator kit (all three skills auth
       { maxHp: 250, atk: 63, def: 21 },
       { maxHp: 380, atk: 83, def: 30 },
     ],
-  );
-});
-
-test('a 自选 pick: 怒潮凛冬 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(ZIMA));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(ZIMA), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: ZIMA, skillIndex: 2, uniEquipId: HAMX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: ZIMA, skillIndex: 2, uniEquipId: HAMX } } },
   );
 });
 

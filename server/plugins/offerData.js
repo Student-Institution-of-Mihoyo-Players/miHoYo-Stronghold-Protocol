@@ -18,10 +18,8 @@ export function offerReferenceProblems(offers, manifest, documents, official = g
           if (r.op === 1) {
             const stem = r.chess?.id ?? r.charId?.replace(/^char_x_/, 'chess_x_');
             const normal = r.chess?.ids?.normal ?? stem?.replace(/_[ab]$/, '') + '_a';
-            if (r.as !== 'diy') {
-              add('chess', normal);
-              add('chess', r.chess?.ids?.elite ?? normal.replace(/_a$/, '_b'));
-            }
+            add('chess', normal);
+            add('chess', r.chess?.ids?.elite ?? normal.replace(/_a$/, '_b'));
           } else add(r.file, r.id);
         }
     }
@@ -35,15 +33,12 @@ export function offerReferenceProblems(offers, manifest, documents, official = g
       const allowed =
         Object.hasOwn(official[table] || {}, id) ||
         (recordId(id, manifest.id, prefix) && declared.get(table).has(id) && manifest.permissions.includes('data.add'));
-      const record = (composed || official)[table]?.[id];
-      // A static grant cannot bind an official DIY placeholder to a player's loadout.
-      const unresolved = kind === 'chess' && record?.isDiy && !record.diyFor;
-      if (!allowed || unresolved || (composed && !Object.hasOwn(composed[table] || {}, id))) {
+      if (!allowed || (composed && !Object.hasOwn(composed[table] || {}, id))) {
         problems.push(
           problem(
             'PLUGIN_OFFER_REFERENCE',
             `${o.rel}.apply`,
-            `${table}.${id} must exist in official data or this plugin's own room records and cannot be an unresolved DIY slot`,
+            `${table}.${id} must exist in official data or this plugin's own room records`,
           ),
         );
       }

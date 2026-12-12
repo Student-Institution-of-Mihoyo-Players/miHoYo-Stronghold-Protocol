@@ -328,7 +328,7 @@ export class Client {
   /**
    * `lobbyVersion`: the version this browser's lobby starts on (`sp.pref.lobby.version`, written before the first load
    * while the browser has none: a version picked in the page survives its reloads). Default: DEFAULT_VERSION, 第二期下半
-   * — the suites were written on 盟约 (its difficulty names, the 4-slot 自选编队, no 选择自编 step); since 2026-11-09 a
+   * — the suites were written on 盟约 (its difficulty names); since 2026-11-09 a
    * fresh browser's lobby starts on 规程 (LOBBY_DEFAULT_VERSION), which `null` keeps (the browser's own choice).
    */
   constructor(puppeteer, base, label, { w = 1920, h = 1080, prefix = 'coop', lobbyVersion = DEFAULT_VERSION } = {}) {

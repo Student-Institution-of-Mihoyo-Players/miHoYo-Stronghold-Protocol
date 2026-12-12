@@ -7,8 +7,6 @@
 //     players: [{ playerId, seat, name, isBot, alive, lp, bandId, roundsPassed?,
 //                 title: 'comment_1' | { id, name? } | null,
 //                 lineup: [{ id /* chessId, golden id if elite */, golden?, tier?, items?: [itemId],
-//                            diy? /* 0.2.0 自选编队: a DIY slot's pick { charId, skillIndex, uniEquipId } — the card
-//                                    draws the operator (gameLogic diyRecordFor) */,
 //                            standInFor? /* 0.2.0 补位: the replaced operator's charId — the card draws the stand-in
 //                                           with a small 「替补」 mark (gameLogic standInOf; the owner's recall, 2026-10-06) */ }],
 //                 bonds?: [{ bondId, layers, active }],
@@ -27,7 +25,7 @@ import {
   LpTower,
   Sprite,
 } from '../ui/gameComponents.js';
-import { normalizeResult, fmtNum, diyRecordFor, cardStandIn, standInForText } from '../ui/gameLogic.js';
+import { normalizeResult, fmtNum, cardStandIn, standInForText } from '../ui/gameLogic.js';
 import { data } from '../data.js';
 import { enemyIconUrl, titleIconUrl, uiUrl } from '../ui/assetUrls.js';
 import { audio } from '../audio.js';
@@ -75,15 +73,13 @@ export function resultBonds(bonds, bondRec = () => null) {
 }
 
 /**
- * One unit of a final lineup: a 自选 piece draws its operator; a 补位 piece (`standInFor`) its stand-in, with the small
- * 「替补」 mark — the title names the chess it fielded for.
+ * One unit of a final lineup: a 补位 piece (`standInFor`) draws its stand-in, with the small 「替补」 mark — the title
+ * names the chess it fielded for.
  */
 export function LineupThumb({ u, gd, ownerId }) {
   const chess = u.kind === 'token' ? null : gd.chess(u.id);
-  const dr =
-    u.diy && chess ? diyRecordFor(chess, u.diy, { chess: data.get('chess'), backups: data.get('backups') }) : null;
-  const si = !dr && chess ? cardStandIn(chess, { unit: u, backups: gd.backups }) : null;
-  return html`<${UnitThumb} kind=${u.kind === 'token' ? 'token' : 'chess'} id=${u.id} ownerId=${ownerId} skin=${u.skin} golden=${!!u.golden} tier=${u.tier} size="sm" rec=${dr || si}
+  const si = chess ? cardStandIn(chess, { unit: u, backups: gd.backups }) : null;
+  return html`<${UnitThumb} kind=${u.kind === 'token' ? 'token' : 'chess'} id=${u.id} ownerId=${ownerId} skin=${u.skin} golden=${!!u.golden} tier=${u.tier} size="sm" rec=${si}
     title=${si ? t('{name}（{note}）', { name: si.name, note: standInForText(chess.name) }) : undefined} />`;
 }
 

@@ -1,9 +1,8 @@
-// server/sim/content/kits/ops/op-cqbw.js — W (char_113_cqbw) 自选 operator kit: 6★ 炮手 (狙击), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait, both modules (ART-X “佣兵的行囊”, ART-Y “刺棱钝刃”) at
-// every form, and the kit of her summon “此面向敌” (token_10008_cqbw_box). Kit contract and the 自选 rules: ../README.md
-// ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-cqbw.js — W (char_113_cqbw) operator kit: 6★ 炮手 (狙击), a generic operator kit; every skill, both talents, the trait, both modules (ART-X “佣兵的行囊”, ART-Y “刺棱钝刃”) at
+// every form, and the kit of her summon “此面向敌” (token_10008_cqbw_box). Kit contract and the kit rules: ../README.md
+// ("How to add an operator kit").
 //
-// Forms (data/backups.json units.char_113_cqbw, the DIY slot statuses): normal = E2 Lv1, skills at rank 4, no module;
+// Forms (test/fixtures/operator-kits-data.json units.char_113_cqbw, the frozen forms): normal = E2 Lv1, skills at rank 4, no module;
 // elite = E2 Lv60, rank 7, the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05.
 // Full potential (the owner's decision of 2026-10-07). Sources: character_table / skill_table / battle_equip_table and the token record
 // (zh_CN, as built into backups.json); PRTS W, 此面向敌 and 溅射半径一览 (the 备注 quoted below); the client's skill prefabs

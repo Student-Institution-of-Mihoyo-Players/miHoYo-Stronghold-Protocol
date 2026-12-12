@@ -1,23 +1,18 @@
-// test/content/op_heyak.test.js — the 自选 operator kit of 霍尔海雅 (char_4027_heyak, 6★ 中坚术师; kit
-// server/sim/content/kits/ops/op-heyak.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_heyak.test.js — the operator kit of 霍尔海雅 (char_4027_heyak, 6★ 中坚术师; kit
+// server/sim/content/kits/ops/op-heyak.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, CCR-X
 // “图书馆”, CCR-Y “羽蛇的时间博物馆” or ISW-A “霍尔海雅特限证章” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from
-// data/backups.json (the form of that slot status); the fidelity checklist of kits/README.md item by item.
+// the operator-kit fixture (the form of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_heyak.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const ID = 'char_4027_heyak';
 const FORMS = BACKUPS.units[ID].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const CCRX = 'uniequip_002_heyak',
   CCRY = 'uniequip_003_heyak',
   ISWA = 'uniequip_004_heyak';
@@ -38,7 +33,7 @@ const ENEMIES = {
   enemy_elite: dummy('enemy_elite', { rank: 'ELITE' }),
   enemy_boss: dummy('enemy_boss', { rank: 'BOSS' }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -67,7 +62,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'spGain'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: ID, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(ID, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
     setup,
@@ -90,7 +85,7 @@ const t0Of = (tier, elite, mod) => {
   return [t.bb.atk_scale, t.bb.silence];
 };
 
-test("霍尔海雅 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 3-1 range, ranged arts that hits air, block 1, 1.6 s, 空 bonds, no 特质", () => {
+test("霍尔海雅 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, 3-1 range, ranged arts that hits air, block 1, 1.6 s, 空 bonds, no 特质", () => {
   assert.equal(OPERATOR_KITS[ID], KITS[ID]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -99,8 +94,8 @@ test("霍尔海雅 in every 自选 form: her operator kit (all three skills auth
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [ID, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [ID, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -159,22 +154,6 @@ test("霍尔海雅 in every 自选 form: her operator kit (all three skills auth
       { maxHp: 100, atk: 55 },
       { maxHp: 130, atk: 80 },
     ],
-  );
-});
-
-test('a 自选 pick: 霍尔海雅 is offered at tiers 5 and 6 and a roster with her passes validateDiyPicks (ISW-A, a 集成战略 module, is refused)', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(ID));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(ID), `tier ${t}`);
-  assert.equal(
-    validateDiyPicks({ [SLOT[6]]: { charId: ID, skillIndex: 2, uniEquipId: ISWA } }, { data, kitted: KITTED_CHARS })
-      .error,
-    'BAD_TARGET',
-    'a 集成战略 module (ISW-A) is not a 自选 choice (shared/diy.js, W5K)',
-  );
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: ID, skillIndex: 2, uniEquipId: CCRX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: ID, skillIndex: 2, uniEquipId: CCRX } } },
   );
 });
 

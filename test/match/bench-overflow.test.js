@@ -33,7 +33,7 @@ const fill = (ps, n) =>
 test('forty granted operators survive; selling refills the five visible slots in order and purchases stay blocked', (t) => {
   const { m, ps } = prep(t);
   const ids = Object.values(DATA.chess)
-    .filter((c) => c.visible && !c.isGolden && !c.isDiy && m.pool.has(c.chessId))
+    .filter((c) => c.visible && !c.isGolden && m.pool.has(c.chessId))
     .slice(0, 40)
     .map((c) => c.chessId);
   assert.equal(ids.length, 40);

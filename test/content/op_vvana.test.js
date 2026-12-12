@@ -1,24 +1,19 @@
-// test/content/op_vvana.test.js — the 自选 operator kit of 薇薇安娜 (char_4098_vvana, 6★ 术战者; kit
-// server/sim/content/kits/ops/op-vvana.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in every
+// test/content/op_vvana.test.js — the operator kit of 薇薇安娜 (char_4098_vvana, 6★ 术战者; kit
+// server/sim/content/kits/ops/op-vvana.js), fielded through operatorFixture in every
 // form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, AFT-D 目不能及之处 or
-// AFT-Y “最后一行” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form of that slot
+// AFT-Y “最后一行” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form of that slot
 // status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_vvana.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { sortEnemyTargets } from '../../server/sim/targeting.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const VVANA = 'char_4098_vvana';
 const FORMS = BACKUPS.units[VVANA].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const AFTD = 'uniequip_002_vvana',
   AFTY = 'uniequip_003_vvana';
 const S1 = 'skchr_vvana_1',
@@ -47,7 +42,7 @@ const ENEMIES = {
   enemy_brute: enemyRec({ key: 'enemy_brute', hp: 1e9, speed: 0.6, mass: 0, atk: 500, bat: 1 }),
   enemy_shooter: dummy('enemy_shooter', { atk: 300, range: 3, bat: 1 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -65,7 +60,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, row = 10, col =
     hooks: ['damaged', 'hit', 'block', 'skillStart', 'skillEnd', 'statusApplied'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: VVANA, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(VVANA, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -89,7 +84,7 @@ function done(h) {
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 const keysOf = (u, grid) => grid.map(([dr, dc]) => (u.tileR + dr) * 21 + u.tileC + dc).sort((a, b) => a - b);
 
-test("薇薇安娜 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 1, melee arts ground-only, 卡西米尔, no 特质", () => {
+test("薇薇安娜 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 1, melee arts ground-only, 卡西米尔, no 特质", () => {
   assert.equal(OPERATOR_KITS[VVANA], KITS[VVANA]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -98,8 +93,8 @@ test("薇薇安娜 in every 自选 form: her operator kit (all three skills auth
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [VVANA, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [VVANA, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -141,16 +136,6 @@ test("薇薇安娜 in every 自选 form: her operator kit (all three skills auth
       { maxHp: 240, atk: 30, def: 30 },
       { maxHp: 300, atk: 45, def: 45 },
     ],
-  );
-});
-
-test('a 自选 pick: 薇薇安娜 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(VVANA));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(VVANA), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: VVANA, skillIndex: 2, uniEquipId: AFTY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: VVANA, skillIndex: 2, uniEquipId: AFTY } } },
   );
 });
 

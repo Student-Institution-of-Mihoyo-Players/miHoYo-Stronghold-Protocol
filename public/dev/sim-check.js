@@ -63,7 +63,6 @@ try {
     ['bonds', '盟约'],
     ['fields', '首领战场与联防'],
     ['standins', '补位'],
-    ['diy', '自选'],
   ];
   if (reference.made?.version !== APP_VERSION) throw new Error('参考游戏版本已过期，请重新生成。');
   mountCheck(app, {

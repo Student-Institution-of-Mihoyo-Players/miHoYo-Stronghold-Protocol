@@ -44,8 +44,6 @@ export function addFxReplay(result, registry, selected, data, files, { staged = 
     const file = info.side === 'enemy' ? 'enemies' : info.kind === 'token' ? 'tokens' : 'chess';
     const r = data[file]?.[info.defId];
     if (r) records[file][info.defId] = r;
-    if (info.diy?.charId && data.backups?.units?.[info.diy.charId])
-      records.backups.units[info.diy.charId] = data.backups.units[info.diy.charId];
   }
   if (
     Object.keys(fx).length ||

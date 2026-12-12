@@ -1,8 +1,8 @@
-// server/sim/content/kits/ops/op-zumama.js — 森蚺 (char_416_zumama) 自选 operator kit: 6★ 决战者 (重装), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and all three modules at every form.
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-zumama.js — 森蚺 (char_416_zumama) operator kit: 6★ 决战者 (重装), an owned-6★ pick of
+// the frozen operator kit forms; every skill, both talents, the trait and all three modules at every form.
+// Kit contract: ../README.md ("How to add an operator kit").
 //
-// Forms (data/backups.json units.char_416_zumama, the DIY slot statuses): normal = E2 Lv1, skills at rank 4, no module;
+// Forms (test/fixtures/operator-kits-data.json units.char_416_zumama, the frozen forms): normal = E2 Lv1, skills at rank 4, no module;
 // elite = E2 Lv60, rank 7, the picked module at stage 1 (tier 5) or 3 (tier 6). Full potential (the owner's decision of 2026-10-07).
 // Sources: character_table / skill_table / battle_equip_table (zh_CN, as built into backups.json); PRTS 森蚺 (勇冠三军 备注
 // "天赋具有0.1秒的检测周期；高于一半的效果实为在计算伤害时提升本次伤害的攻击力倍率"; S2 备注 "造成的晕眩效果无视目标可选性，持续

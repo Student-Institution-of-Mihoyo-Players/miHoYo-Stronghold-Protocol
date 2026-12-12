@@ -1,26 +1,28 @@
-// test/content/op_slent2.test.js — the 自选 operator kit of 淬羽赫默 (char_1031_slent2, 6★ 护佑者; kit
+// test/content/op_slent2.test.js — the operator kit of 淬羽赫默 (char_1031_slent2, 6★ 护佑者; kit
 // server/sim/content/kits/ops/op-slent2.js) and of her summon 夜灯 (token_10029_slent2_protrb), fielded the production way
-// (a DIY slot + its `diy` pick, simdata getDiy; the 夜灯 as the placed hand piece of her player) in every form: tiers 5 / 6,
+// (operatorFixture; the 夜灯 as the placed hand piece of her player) in every form: tiers 5 / 6,
 // normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, BLS-X “难得清醒” or BLS-Y “可控动量”
-// at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_slent2.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import {
+  makeBattle,
+  enemyRec,
+  chessRec,
+  checkInvariants,
+  operatorKitData,
+  operatorFixture,
+} from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { holdsUndying } from '../../server/sim/content/items/battle.js';
 import { shelterOf, RHINE } from '../../server/sim/content/kits/ops/op-slent2.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const ID = 'char_1031_slent2';
 const LAMP = 'token_10029_slent2_protrb';
 const FORMS = BACKUPS.units[ID].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const X = 'uniequip_002_slent2',
   Y = 'uniequip_003_slent2';
 const S1 = 'skchr_slent2_1',
@@ -66,7 +68,12 @@ function field({
   seed = 5,
   flags = {},
 } = {}) {
-  const op = { uid: 1, diy: { slot: SLOT[tier], charId: ID, skillIndex: skill, uniEquipId: mod }, elite, row, col };
+  const op = {
+    uid: 1,
+    operator: operatorFixture(ID, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+    row,
+    col,
+  };
   const piece = lamp ? [{ uid: 9, kind: 'token', tokenId: LAMP, ownerUid: 1, row: lamp[0], col: lamp[1] }] : [];
   const h = makeBattle({
     defs: { enemies: ENEMIES, chess: { test_rhine_a: RHINE_REC, test_plain_a: PLAIN_REC } },
@@ -88,7 +95,7 @@ function done(h) {
 const ally = (uid, row, col, id = 'test_plain_a') => ({ uid, chessId: id, row, col });
 const protectOf = (a) => a.findBuff('protect')?.data?.value ?? 0;
 
-test("淬羽赫默 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, y-6, 护佑者 (ranged arts, hits air, blocks 1; BLS-Y 2 targets), the data DEFAULT triggers, ground-targetable, 空构 bond, no 特质", () => {
+test("淬羽赫默 in every operator form: her kit (all three skills authored), the form's stats + module attributes, y-6, 护佑者 (ranged arts, hits air, blocks 1; BLS-Y 2 targets), the data DEFAULT triggers, ground-targetable, 空构 bond, no 特质", () => {
   assert.equal(OPERATOR_KITS[ID], KITS[ID]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -97,8 +104,8 @@ test("淬羽赫默 in every 自选 form: her kit (all three skills authored), th
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [ID, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [ID, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       // BLS-X stage 3 gives her (a 莱茵生命 operator in her own range) max HP +10 % ×2
@@ -139,16 +146,6 @@ test("淬羽赫默 in every 自选 form: her kit (all three skills authored), th
       { maxHp: 150, atk: 40 },
       { maxHp: 200, atk: 62 },
     ],
-  );
-});
-
-test('a 自选 pick: 淬羽赫默 is offered at tiers 5 and 6 and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(ID));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(ID), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: ID, skillIndex: 2, uniEquipId: Y } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: ID, skillIndex: 2, uniEquipId: Y } } },
   );
 });
 

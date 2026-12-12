@@ -150,11 +150,7 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
         check('shop roll', () => {
           const base = gd.baseIdOf(s.id);
           if (t > ps.shop.level) fail(`${ps.playerId}: rolled tier ${t} at shop level ${ps.shop.level}`);
-          // (a slotted 自选 piece comes from the player's own stock, 0.2.0 player/diy.js — once the 调度中心 is at its level)
-          const diy = ps.diyStock && ps.diyStock.has(base) ? ps.diyStock.entries.get(base) : null;
-          if (!m.pool.has(base) && !diy) fail(`${ps.playerId}: rolled ${s.id} outside the match pool (banned/hidden)`);
-          if (diy && ps.shop.level < diy.shopLevel)
-            fail(`${ps.playerId}: rolled 自选 ${s.id} at shop level ${ps.shop.level} < ${diy.shopLevel}`);
+          if (!m.pool.has(base)) fail(`${ps.playerId}: rolled ${s.id} outside the match pool (banned/hidden)`);
           if (s.basePrice !== gd.chessPrice(s.id))
             fail(`${ps.playerId}: ${s.id} basePrice ${s.basePrice} != ${gd.chessPrice(s.id)}`);
         });
@@ -374,19 +370,6 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
         expectDeadline(BAND_TURN_SECONDS, 'BAND_DRAFT turn');
       }
     });
-    return r;
-  });
-  wrap(m, 'enterCustomCheck', function (orig) {
-    const r = orig();
-    runInvariants();
-    // everyone already confirmed (bots): maybeEnd cleared the deadline while the phase is still CUSTOM_CHECK
-    if (m.phase === PHASE.CUSTOM_CHECK && m.soloUntimed) {
-      check('diy bring', () => {
-        if (m.deadline) fail('untimed 选择自编 is timed');
-      });
-    } else if (m.phase === PHASE.CUSTOM_CHECK && m.deadline) {
-      expectDeadline(gd.customCheckSeconds(), 'CUSTOM_CHECK');
-    }
     return r;
   });
   wrap(m, 'enterBattleCheck', function (orig) {

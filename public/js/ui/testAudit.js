@@ -49,8 +49,6 @@ export function explainTestDetail(detail) {
       return t('这个盟约不能在本模式使用');
     case 'chessUnknown':
       return t('当前对局没有这个干员');
-    case 'chessDiy':
-      return t('这个自选干员槽位还没有填入干员');
     case 'bondChoice':
       return t('请先选择本局盟约分组');
     case 'chessBanned':

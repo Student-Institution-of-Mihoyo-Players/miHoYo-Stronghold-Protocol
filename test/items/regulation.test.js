@@ -11,7 +11,6 @@ import { makeMatch, give, giveItem } from '../match/harness.js';
 import { install as installItems, installItem } from '../../server/sim/content/items/battle.js';
 import { createBotPrepSteps } from '../../server/match/bot.js';
 import { beginCommandPrep } from '../../server/match/bandCommands.js';
-import { KITTED_CHARS } from '../../server/sim/content/kits/index.js';
 
 const QUIET = { warn() {}, error() {}, info() {} };
 const V3 = getVersionData('act3autochess@V3_1', { log: QUIET });
@@ -1009,17 +1008,6 @@ test('prep: passbook, dice, documents, dolls, letter, identity, pager, beacon, m
     assert.deepEqual(equip(giveItem(m, ps, A('5_02')), t), OK);
     assert.equal(ps.find(t.uid), null);
     assert.equal(ps.offers[0].slots.length, bb(A('5_02'), 'equip_tier_recr_gift').refresh_cnt);
-  });
-  withPrep(21, ({ ps, m, equip }) => {
-    assert.equal(ps.setDiy({ chess_char_5_diy1_a: { charId: 'char_601_cguard' } }, { kitted: KITTED_CHARS }), true);
-    const diy = give(m, ps, 'chess_char_5_diy1_a', 'hand');
-    assert.ok(ps.gd.chess(diy.id).diyFor);
-    const beacon = giveItem(m, ps, A('5_02'));
-    const res = equip(beacon, diy);
-    assert.equal(res.error, 'BAD_TARGET');
-    assert.equal(res.detail, 'diy');
-    assert.ok(ps.find(beacon.uid));
-    assert.ok(ps.find(diy.uid));
   });
   withPrep(22, ({ m, ps, equip }) => {
     const a = give(m, ps, XIA, 'board', [10, 5]);

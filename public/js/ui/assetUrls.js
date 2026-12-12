@@ -11,7 +11,7 @@ import { localAsset } from '../data.js';
 const str = (v) => (typeof v === 'string' && v ? v : null);
 const obj = (v) => (v && typeof v === 'object' ? v : null);
 
-/** Skin pictures belong to the effective operator, never the original chess of a stand-in / DIY slot. */
+/** Skin pictures belong to the effective operator, never the original chess of a stand-in. */
 function skinPicture(m, chess, skinId, field) {
   if (!skinId) return null;
   const id = chess?.charId || str(chess?.assets?.[field])?.replace(/_[12]$/, '');

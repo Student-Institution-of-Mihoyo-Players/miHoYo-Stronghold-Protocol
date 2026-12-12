@@ -1,28 +1,23 @@
-// test/content/op_oxi.test.js — the 自选 operator kit of 塔露拉 (char_4247_oxi, 6★ 本源近卫; kit
-// server/sim/content/kits/ops/op-oxi.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_oxi.test.js — the operator kit of 塔露拉 (char_4247_oxi, 6★ 本源近卫; kit
+// server/sim/content/kits/ops/op-oxi.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4) and elite (E2 Lv60, rank 7; she has no module). Every number is
-// read back from data/backups.json (the form of that slot status, at the potential asked for); the fidelity checklist
+// read back from the operator-kit fixture (the form of that slot status, at the potential asked for); the fidelity checklist
 // of kits/README.md item by item.
 // Run: node --test test/content/op_oxi.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { holdProtect } from '../../server/sim/content/kits/shared/tier1.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
 import { atPotential } from '../../shared/potential.js';
 import { COLS } from '../../server/sim/constants.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const OXI = 'char_4247_oxi';
 const FORMS = BACKUPS.units[OXI].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SKILLS = ['skchr_oxi_1', 'skchr_oxi_2', 'skchr_oxi_3'];
-/** Every 自选 form: [tier, elite] (no module exists). */
+/** Every operator form: [tier, elite] (no module exists). */
 const FORMS_ALL = [
   [5, false],
   [6, false],
@@ -67,8 +62,7 @@ function field({
     units: [
       {
         uid: 1,
-        diy: { slot: SLOT[tier], charId: OXI, skillIndex: skill },
-        elite,
+        operator: operatorFixture(OXI, { tier, elite, skillIndex: skill, moduleId: null, potential }),
         ...(potential ? { potential } : null),
         row,
         col,
@@ -104,7 +98,7 @@ function inTick(h, fn) {
 const tagged = (h, tag) => h.hooksOf('damaged').filter((c) => c.dmg?.tags?.includes(tag));
 const rageOf = (u) => u.mem.oxiRage?.n ?? 0;
 
-test("塔露拉 in every 自选 form: her operator kit (all three skills authored), the form's stats, 1-1, blocks 2, melee ground-only arts, the triggers and SP of the data", () => {
+test("塔露拉 in every operator form: her operator kit (all three skills authored), the form's stats, 1-1, blocks 2, melee ground-only arts, the triggers and SP of the data", () => {
   assert.equal(OPERATOR_KITS[OXI], KITS[OXI]);
   for (const f of FORMS_ALL) {
     const [tier, elite] = f;
@@ -113,8 +107,8 @@ test("塔露拉 in every 自选 form: her operator kit (all three skills authore
       const form = formOf(tier, elite),
         sk = form.skills[skill];
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [OXI, SLOT[tier], SKILLS[skill], false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [OXI, SKILLS[skill], false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -149,16 +143,6 @@ test("塔露拉 in every 自选 form: her operator kit (all three skills authore
       skillOf(6, true, 2).duration,
     ],
     [778, 866, 5, 36],
-  );
-});
-
-test('a 自选 pick: 塔露拉 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(OXI));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(OXI), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: OXI, skillIndex: 2, uniEquipId: null } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: OXI, skillIndex: 2, uniEquipId: null } } },
   );
 });
 
@@ -956,7 +940,12 @@ test('S3: a 簇火 in flight when she leaves the field still explodes (the cache
 });
 
 test("S3: only one 塔露拉 channels at a time — another's volleys fail until the first one's skill ended; the 簇火 in flight outlive the skill", () => {
-  const second = { uid: 2, diy: { slot: SLOT[5], charId: OXI, skillIndex: 2 }, elite: true, row: 12, col: 5 };
+  const second = {
+    uid: 2,
+    operator: operatorFixture(OXI, { tier: 5, elite: true, skillIndex: 2, moduleId: null }),
+    row: 12,
+    col: 5,
+  };
   const { h, u } = field({ skill: 2, others: [second] });
   const v = h.unit(2);
   assert.equal(v.def.charId, OXI);

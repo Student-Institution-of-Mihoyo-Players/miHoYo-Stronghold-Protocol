@@ -32,15 +32,13 @@ const NORMAL_ATTACK_SKILLS = {
  * OnAttack (manifest hits.Skill_2 = [0.5]) and cannot be distinguished by the no-event heuristic.
  */
 export function skillAttackMode(index, { info = null, rec = null, skillIndex } = {}) {
-  const charId = info?.diy?.charId || info?.spine || rec?.charId;
+  const charId = info?.spine || rec?.charId;
   if (!charId || info?.form) return null;
   const slot = Number.isInteger(skillIndex)
     ? skillIndex
-    : Number.isInteger(info?.diy?.skillIndex)
-      ? info.diy.skillIndex
-      : Number.isInteger(info?.skillIndex)
-        ? info.skillIndex
-        : skillRecordOf(rec)?.index;
+    : Number.isInteger(info?.skillIndex)
+      ? info.skillIndex
+      : skillRecordOf(rec)?.index;
   const verified = NORMAL_ATTACK_SKILLS[charId]?.[slot];
   if (verified) {
     const srec = skillRecordOf(rec, slot);

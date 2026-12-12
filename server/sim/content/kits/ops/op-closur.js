@@ -1,7 +1,6 @@
-// server/sim/content/kits/ops/op-closur.js — 可露希尔 (char_4228_closur) 自选 operator kit: 6★ 战术家 (先锋), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill, both talents, the trait, the module TAC-X 给自己的小奖杯 at every form, and the
-// kit of her 援军 指挥中心 (token_10066_closur_ourbase). Kit contract and the 自选 rules: ../README.md ("How to add an operator
-// (自选)").
+// server/sim/content/kits/ops/op-closur.js — 可露希尔 (char_4228_closur) operator kit: 6★ 战术家 (先锋), an owned-6★ pick of
+// the frozen operator kit forms; every skill, both talents, the trait, the module TAC-X 给自己的小奖杯 at every form, and the
+// kit of her 援军 指挥中心 (token_10066_closur_ourbase). Kit contract and the kit rules: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4228_closur): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7, the
 // module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07). Sources:

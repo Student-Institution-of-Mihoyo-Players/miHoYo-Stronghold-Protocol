@@ -1,24 +1,18 @@
-// test/content/op_wisdel.test.js — the 自选 operator kit of 维什戴尔 (char_1035_wisdel, 6★ 投掷手; kit
-// server/sim/content/kits/ops/op-wisdel.js) and of her summon “魂灵之影” (token_10035_wisdel_wward), fielded the production
-// way (a DIY slot + its `diy` pick, simdata getDiy) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module)
+// test/content/op_wisdel.test.js — the operator kit of 维什戴尔 (char_1035_wisdel, 6★ 投掷手; kit
+// server/sim/content/kits/ops/op-wisdel.js) and of her summon “魂灵之影” (token_10035_wisdel_wward), fielded through operatorFixture in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module)
 // and elite (E2 Lv60, rank 7) with no module or BOM-X “‘祖宗发射器’” at stage 1 (tier 5) / 3 (tier 6). Every number is read
-// back from data/backups.json (the form of that slot status); the fidelity checklist of kits/README.md.
+// back from the operator-kit fixture (the form of that slot status); the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_wisdel.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const WD = 'char_1035_wisdel';
 const SHADOW = 'token_10035_wisdel_wward';
 const FORMS = BACKUPS.units[WD].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const BOM = 'uniequip_002_wisdel';
 const S1 = 'skchr_wisdel_1',
   S2 = 'skchr_wisdel_2',
@@ -49,7 +43,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, row = 10, col =
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'death', 'deploy', 'heal'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: WD, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(WD, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -69,7 +63,7 @@ const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${
 const t0Of = (tier, elite, mod) =>
   elite && mod === BOM && tier === 6 ? modOf(6, BOM).talentChanges[0].bb : formOf(tier, elite).talents[0].bb;
 
-test("维什戴尔 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 3-9, 投掷手 (ground-only 0.9 splash, never air), blocks 1, the data triggers, a 魂灵之影 beside her at once; offered as a pick", () => {
+test("维什戴尔 in every operator form: her kit (all three skills authored), the form's stats + module attributes, 3-9, 投掷手 (ground-only 0.9 splash, never air), blocks 1, the data triggers, a 魂灵之影 beside her at once; offered as a pick", () => {
   assert.equal(OPERATOR_KITS[WD], KITS[WD]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -78,8 +72,8 @@ test("维什戴尔 in every 自选 form: her kit (all three skills authored), th
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [WD, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [WD, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -145,12 +139,6 @@ test("维什戴尔 in every 自选 form: her kit (all three skills authored), th
       { atk: 45, aspd: 5 },
       { atk: 65, aspd: 7 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(WD) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(WD)));
-  assert.equal(
-    validateDiyPicks({ [SLOT[6]]: { charId: WD, skillIndex: 2, uniEquipId: BOM } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 
@@ -316,7 +304,9 @@ test('user #557 (PR #558 by IceCodeNew): Given a bottom-row boss lineup, When th
     for (const side of ['L', 'R'])
       for (const free of [false, true]) {
         // Board (9, 7) becomes field (2, 7)/(2, 13). Row 1 is the temporary bench, inside BOSS_RECT.
-        const units = [{ uid: 1, chessId: SLOT[5], diy: { charId: WD, skillIndex: 2 }, row: 9, col: 7, dir: 'DOWN' }];
+        const units = [
+          { uid: 1, operator: operatorFixture(WD, { tier: 5, skillIndex: 2 }), row: 9, col: 7, dir: 'DOWN' },
+        ];
         for (let col = 5; col <= 9; col++) {
           if (col === 7 || (free && col === 8)) continue;
           units.push({ uid: col, chessId: 'chess_char_1_01_a', row: 9, col });
@@ -355,7 +345,7 @@ test("#557: a shadow may stand on the teammate's half of a pair field (Battle.on
     for (const side of ['L', 'R'])
       for (const pair of [false, true]) {
         const units = [
-          { uid: 1, chessId: SLOT[6], diy: { charId: WD, skillIndex: 0 }, row: 10, col: 8, dir: 'RIGHT' },
+          { uid: 1, operator: operatorFixture(WD, { tier: 6, skillIndex: 0 }), row: 10, col: 8, dir: 'RIGHT' },
           ...[
             [9, 8],
             [11, 8],

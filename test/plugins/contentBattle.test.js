@@ -51,13 +51,13 @@ test('kitRef normal and elite use official behavior with plugin blackboards', (t
     checkInvariants(h.b);
   }
 });
-test('kitRef survives a one-skill DIY pick and a file-stem alias resolves', (t) => {
+test('kitRef survives a single-skill shop record and a file-stem alias resolves', (t) => {
   const op = guard();
   op.kit = { ref: 'chess_char_1_02-yak' };
   const { set } = setFor(t, { operators: [op] });
   const h = makeBattle({
     data: new DataSource(set.data),
-    units: [{ diy: { slot: 5, charId: op.charId, skillIndex: 0 }, row: 10, col: 5 }],
+    units: [{ chessId: 'chess_x_data_demo_guard_a', row: 10, col: 5 }],
   });
   h.step();
   const u = h.allies()[0];
@@ -67,15 +67,13 @@ test('kitRef survives a one-skill DIY pick and a file-stem alias resolves', (t) 
   checkInvariants(h.b);
 });
 
-test('JSON SkillSpec and permanent talent mods work on shop and DIY units', (t) => {
+test('JSON SkillSpec and permanent talent mods work on plugin chess units', (t) => {
   const op = guard();
   op.kit = { spec: { kind: 'passive', mods: { atkPct: 0.5 }, attack: { dmgType: 'arts', hits: 2 } } };
   op.talentMods = { defFlat: 25 };
   const { set } = setFor(t, { operators: [op] });
-  for (const units of [
-    [{ chessId: 'chess_x_data_demo_guard_a', row: 10, col: 5 }],
-    [{ diy: { slot: 5, charId: op.charId, skillIndex: 0 }, row: 10, col: 5 }],
-  ]) {
+  {
+    const units = [{ chessId: 'chess_x_data_demo_guard_a', row: 10, col: 5 }];
     const h = makeBattle({ data: new DataSource(set.data), units });
     h.step();
     const u = h.allies()[0];

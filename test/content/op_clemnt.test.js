@@ -1,14 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS } from '../../server/sim/content/kits/index.js';
-import { diyPool } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
 import { performAttack, effectiveProfile } from '../../server/sim/ai.js';
 const C = 'char_4231_clemnt';
-const data = Object.fromEntries(
-  ['chess', 'backups'].map((f) => [f, JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url)))]),
-);
 const approx = (a, b, label = '') =>
   assert.ok(Math.abs(a - b) < 1e-5 * Math.max(1, Math.abs(b)), `${label}: ${a} != ${b}`);
 const enemy = (key, opts = {}) => enemyRec({ key, hp: 1e8, atk: 0, speed: 0, ...opts });
@@ -41,7 +35,15 @@ function field({
     flags,
     hooks: ['damaged', 'attack', 'elementBurst', 'ammoUsed'],
     captureNoisy: true,
-    units: [{ uid: 1, diy: { slot: tier, charId: C, skillIndex: skill }, elite, potential, row, col, dir }],
+    units: [
+      {
+        uid: 1,
+        operator: operatorFixture(C, { tier, elite, skillIndex: skill, potential }),
+        row,
+        col,
+        dir,
+      },
+    ],
   });
   h.step();
   return { h, u: h.unit(1) };
@@ -97,9 +99,7 @@ test('风暴潮 auto-cast rejects distant/hidden/sleeping flyers and waits throu
 });
 
 test('克莱门莎 is selectable with authored skills in both slots, every form and potential', () => {
-  assert.ok(KITTED_CHARS.includes(C));
   for (const tier of [5, 6]) {
-    assert.ok(diyPool(tier, { data, kitted: KITTED_CHARS }).includes(C));
     for (const elite of [false, true])
       for (const skill of [0, 1, 2])
         for (const potential of [1, 6]) {
@@ -409,7 +409,7 @@ test("与海为敌 keeps a bombed tile locked for the S3 blackboard's projectile
     const { h, u } = field({ tier, skill: 2 });
     start(u);
     const life = u.skill.bb.projectile_life_time;
-    const form = data.backups.units[C].forms[tier === 6 ? '2/60/7/3' : '2/60/7/1'];
+    const form = operatorKitData().units[C].forms[tier === 6 ? '2/60/7/3' : '2/60/7/1'];
     assert.equal(life, form.skills.find((s) => s.skillId === 'skchr_clemnt_3').bb.projectile_life_time);
     // out of her attack range (no erosion of her own builds up there); a marked enemy is bombed wherever it stands
     const [a, b, c] = [0, 1, 2].map(() => h.spawn('dummy', { pos: [9, 16] }));

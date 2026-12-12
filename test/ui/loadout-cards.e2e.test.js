@@ -2,10 +2,10 @@
 // Chrome). Opt-in: SP_E2E=1 node --test test/ui/loadout-cards.e2e.test.js
 //
 // Desktop 1920×1080: the overlay opens in the list (the default) → 卡片视图 → tier groups of cards behind the official
-// tier tags (or the CSS marker) with the 甄选干员 cards closing tiers 5 / 6, the choice kept across a reopen → a card opens
+// tier tags (or the CSS marker), the choice kept across a reopen → a card opens
 // the detail in the drawer, the same card again closes it → 快速配置: S1 on 隐现's card is stored like the list's quick
-// choice → Esc peels back 快速配置, the drawer, then the overlay → a tier jump scrolls the deck → leaving the tab (the
-// 甄选干员 card, 干员持有) closes 快速配置 and the drawer, so one Esc there closes the overlay → ⓘ 卡片视图说明 → 筛选 → 列表
+// choice → Esc peels back 快速配置, the drawer, then the overlay → a tier jump scrolls the deck → leaving the tab
+// (干员持有) closes 快速配置 and the drawer, so one Esc there closes the overlay → ⓘ 卡片视图说明 → 筛选 → 列表
 // goes back; a locked loadout said once, in the bottom bar (not again in the top bar, its sync chip or the drawer). Phone
 // 844×390 (touch): the cards, the drawer over them, a locked loadout said in the bottom bar (with 快速配置 too). The list at 844×390 keeps its own opening: lo-in, no 转场, nothing replayed by the detail toggle.
 // Every page must finish with zero console errors / page errors / failed requests. Screenshots: test/e2e/out/loadout-cards-*.png
@@ -251,7 +251,6 @@ describe(
         const deck = await page.evaluate(() => ({
           cards: document.querySelectorAll('.lo-op[data-chess]').length,
           groups: [...document.querySelectorAll('.lo-tgroup')].map((g) => Number(g.dataset.tier)),
-          diy: [...document.querySelectorAll('.lo-op--diy')].map((d) => Number(d.dataset.diyTier)),
           rows: new Set(
             [...document.querySelectorAll('.lo-tgroup[data-tier="1"] .lo-op')].map((c) =>
               Math.round(c.getBoundingClientRect().top),
@@ -274,7 +273,6 @@ describe(
         }));
         assert.equal(deck.cards, 112, 'every visible chess as a card');
         assert.deepEqual(deck.groups, [1, 2, 3, 4, 5, 6]);
-        assert.deepEqual(deck.diy, [5, 6], 'the 甄选干员 cards close tiers 5 and 6');
         assert.equal(deck.rows, 2, 'a tier group flows in two rows');
         assert.ok(deck.scrolls, 'the deck scrolls sideways');
         assert.equal(deck.bar, 6);
@@ -387,15 +385,11 @@ describe(
           timeout: 5000,
         });
 
-        // leaving the tab closes the card view's layers: 快速配置 → the 甄选干员 card (自选编队) → back: no 快速配置 columns
+        // leaving 快速配置 closes its columns
         await clickSel(page, '[data-testid="loadout-quick"]');
         await page.waitForSelector('.lo-op__quick', { visible: true });
-        await page.click('.lo-op--diy[data-diy-tier="6"]');
-        await page.waitForFunction(() => document.querySelector('.lo-top__title')?.textContent.trim() === '自选编队', {
-          timeout: 5000,
-        });
-        await page.click('.lo-back');
-        await page.waitForSelector('[data-testid="loadout-quick"]', { visible: true });
+        await escape(page);
+        await page.waitForSelector('.lo-op__quick', { hidden: true });
         assert.equal(await page.$('.lo-op__quick'), null, '快速配置 did not come back stale');
         // the drawer open → 干员持有 → ONE Esc closes the overlay (no hidden layer swallows it)
         await page.click(`.lo-op[data-chess="${INSIDE}"] .lo-op__pick`);
@@ -478,10 +472,9 @@ describe(
         await clickSel(page, '[data-testid="loadout-filter"]');
         await page.waitForSelector('.lo-pop--filter .lo-search input', { visible: true });
         await page.type('.lo-pop--filter .lo-search input', '隐现');
-        await page.waitForFunction(
-          () => document.querySelectorAll('.lo-op[data-chess]').length === 1 && !document.querySelector('.lo-op--diy'),
-          { timeout: 5000 },
-        );
+        await page.waitForFunction(() => document.querySelectorAll('.lo-op[data-chess]').length === 1, {
+          timeout: 5000,
+        });
         await clickSel(page, '[data-testid="loadout-view-list"]');
         await page.waitForSelector('.lo .lo-card', { visible: true });
         assert.equal(await page.evaluate(() => localStorage.getItem('sp.pref.loadout.view')), '"list"');

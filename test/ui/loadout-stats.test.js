@@ -342,7 +342,7 @@ test('place in the detail: after the skills, before the modules; the first .lo-s
   const stats = detail.search(/<\$\{LoadoutStats\}\s+base=\$\{chess\}/);
   const mods = detail.indexOf('<${ModuleSection}');
   assert.ok(skills > 0 && stats > skills && mods > stats, 'skills (and their level toggle) → 局内数值 → modules');
-  // the toggle and the cards render inside the 技能 section (its own module since the 自选编队 picker draws the same one);
+  // the toggle and the cards render inside the 技能 section (its own module);
   // the toggle comes first there, so it is still the screen's first .lo-seg (the e2e clicks `.lo-seg button:nth-child(2)`)
   const skillSection = sections.slice(
     sections.indexOf('export function SkillSection('),

@@ -27,7 +27,7 @@ import {
   BondGlyph,
   BandIcon,
 } from '../ui/gameComponents.js';
-import { normalizeResult, diyRecordFor, cardStandIn, standInForText } from '../ui/gameLogic.js';
+import { normalizeResult, cardStandIn, standInForText } from '../ui/gameLogic.js';
 import { data } from '../data.js';
 import { itemIconUrl, enemyIconUrl, titleIconUrl } from '../ui/assetUrls.js';
 import { store, useStore, emptyMatch } from '../store.js';
@@ -441,13 +441,11 @@ function Rays({ lose }) {
   </div>`;
 }
 
-/** One unit of a lineup as the cards draw it (自选 pick / 补位 stand-in resolved as on the report's thumbnails). */
+/** One unit of a lineup as the cards draw it (a 补位 stand-in resolved as on the report's thumbnails). */
 function unitView(u, gd) {
   const chess = u.kind === 'token' ? null : gd.chess(u.id);
-  const dr =
-    u.diy && chess ? diyRecordFor(chess, u.diy, { chess: data.get('chess'), backups: data.get('backups') }) : null;
-  const si = !dr && chess ? cardStandIn(chess, { unit: u, backups: gd.backups }) : null;
-  const rec = dr || si || chess;
+  const si = chess ? cardStandIn(chess, { unit: u, backups: gd.backups }) : null;
+  const rec = si || chess;
   const tier = Math.max(0, Math.min(6, Number(u.tier) || Number(rec?.tier) || 0));
   return {
     rec,

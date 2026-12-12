@@ -14,8 +14,8 @@
 //   hold(cs) / release(cs)                 a room uses the set (never dropped while held)
 //   file(cs16, rel)                        what /cs/<cs16>/… serves: index.json (the set's manifest) and its data and
 //                                          translation files — a held set's, or one of the last MAX_KEPT [ASSUMED 8]
-//   dataOf(cs) / kittedOf(cs) / modesOf(cs) the merged data (the lobby checks a member's loadout and 自选 picks against
-//                                          it), the operators a 自选 slot may field, the modes its plugins add
+//   dataOf(cs) / modesOf(cs)               the merged data (the lobby checks a member's loadout against it) and the modes
+//                                          its plugins add
 //   dataBytes(cs)                          the served bytes of every data file of the set — exactly the bytes the
 //                                          builder hashed — which a match host checks against the set's hash
 //                                          input and parses (server/match/host/entry.js)
@@ -43,7 +43,7 @@ const MEMO_MAX = 32;
  * @typedef {{ cs: string, plugins: { id: string, version: string, hash: string }[], modes: object[], data: Record<string, any>,
  *   hashInput: { app: string, sim: string, data: Record<string, string>, plugins: object[], settings: object,
  *     i18n?: Record<string, string> },
- *   kitted: string[] | null, warnings: { code: string, params: object }[],
+ *   warnings: { code: string, params: object }[],
  *   served: Map<string, { body: Buffer, sha256: string, bytes: number }>, dataBytes: number }} ContentSet
  */
 
@@ -216,7 +216,6 @@ export function createContentSets({
       data: built.data,
       hashInput,
       modes: pluginModes(built.modes, built.baseData || versions?.data(version) || vanillaData),
-      kitted: Array.isArray(built.kitted) ? built.kitted : null,
       warnings: (Array.isArray(built.warnings) ? built.warnings : []).map((w) =>
         w && w.code === 'PLUGIN_PATCH_OVERRIDE'
           ? { code: 'override', params: { path: `data:${w.path}`, plugins: Array.isArray(w.plugins) ? w.plugins : [] } }
@@ -329,8 +328,6 @@ export function createContentSets({
     get: byCs,
     /** Its merged data (the lobby's checks), or null. @param {string} cs */
     dataOf: (cs) => byCs(cs)?.data || null,
-    /** The operators a 自选 slot may field in it (null = the vanilla list). @param {string} cs */
-    kittedOf: (cs) => byCs(cs)?.kitted || null,
     /** The modes its plugins add. @param {string} cs */
     modesOf: (cs) => byCs(cs)?.modes || [],
     /**

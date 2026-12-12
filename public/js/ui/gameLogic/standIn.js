@@ -37,7 +37,7 @@ const CACHE = new WeakMap();
 
 /**
  * The composed 补位 record of a chess record (shared/standIn.js standInRecord: the chess's identity, the stand-in's
- * body; `standInFor` = the replaced charId), cached per data object; null for a PRESET / 自选 chess or missing data.
+ * body; `standInFor` = the replaced charId), cached per data object; null for a PRESET chess or missing data.
  * A composed record is its own stand-in (a lookup that already hands out stand-in records stays idempotent).
  * @param {any} chess data/chess.json record @param {any} backups data/backups.json
  */

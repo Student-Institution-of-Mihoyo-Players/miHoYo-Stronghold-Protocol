@@ -76,7 +76,7 @@
     ],
     "upcoming": [{ "enemyKey": "foe", "count": 4, "fly": true, "gate": "upper", "t": 3 }],
     "boss": { "id": "boss", "round": 4 },
-    "availability": { "disabledBonds": [], "bannedChess": [], "diyBanned": [] },
+    "availability": { "disabledBonds": [], "bannedChess": [] },
     "actions": [{ "id": "a1", "intent": { "t": "g.reward", "idx": 0 }, "text": "support" }],
     "feedback": { "events": [], "through": 0, "lastBattle": null, "acceptedPlan": null }
   },

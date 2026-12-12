@@ -90,8 +90,8 @@ describe('local-client art fallbacks', () => {
     );
     assert.equal(
       GUIDE_CHAPTERS.reduce((n, c) => n + c.pages.length, 0),
-      19,
-      'the 19 official tutorial pages',
+      18,
+      'the 18 official tutorial pages',
     );
     assert.equal(tierChipUrl(3), '/assets/local/ui/battle/img_chess_level_3.png');
     assert.equal(tierChipUrl(4), null, 'CSS fallback');
@@ -127,7 +127,7 @@ describe('local-client art fallbacks', () => {
   });
 
   test(
-    'the real manifest (when extracted) lists all 36 emotes and all 19 guide pages',
+    'the real manifest (when extracted) lists all 36 emotes and all 18 guide pages',
     { skip: !safeRead() && 'no data/local-assets.json' },
     () => {
       const real = JSON.parse(safeRead());
@@ -136,7 +136,7 @@ describe('local-client art fallbacks', () => {
         assert.ok(entry, `emote ${id}`);
         assert.equal(entry.path, emoteArtPath(id));
       }
-      assert.equal(Object.keys(real.groups.guide || {}).length, 19);
+      assert.equal(Object.keys(real.groups.guide || {}).length, 18);
     },
   );
 });
@@ -200,7 +200,7 @@ describe('emotes and 玩法说明 pages: local art first, then the mirror copy (
     assert.equal(nextArtUrl(null), null);
   });
 
-  test('no local client (a source deploy on a server, issue #42): every emote and all 19 pages come from the committed data/assets.json', async () => {
+  test('no local client (a source deploy on a server, issue #42): every emote and all 18 pages come from the committed data/assets.json', async () => {
     mode = 'empty';
     assetsDoc = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
     const { data } = await import('../../public/js/data.js');

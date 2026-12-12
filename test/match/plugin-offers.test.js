@@ -515,7 +515,7 @@ const exhaustItem = (h, id) => {
 };
 
 for (const [kind, id] of [
-  ['chess', 'chess_char_5_diy1_a'],
+  ['chess', 'chess_char_9_99_a'],
   ['item', 'chess_item_1_01_e_a'],
 ]) {
   test(`unavailable ${kind} stays unpicked and another option remains selectable`, () => {
@@ -555,7 +555,7 @@ test('timeout, bots and majority skip unavailable slots in order, or close with 
   for (const onTimeout of ['auto', 'bot', 'skip'])
     for (const allUnavailable of [false, true]) {
       const offer = stockOffer({ item: 'chess_item_1_01_e_a' }, { onTimeout });
-      if (allUnavailable) offer.cards[1].effect = { chess: 'chess_char_5_diy1_a' };
+      if (allUnavailable) offer.cards[1].effect = { chess: 'chess_char_9_99_a' };
       const h = matchWith([offer], { fake: true, bots: 0 });
       exhaustItem(h, 'chess_item_1_01_e_a');
       h.m.openOfferWindow('prep', 3);
@@ -572,7 +572,7 @@ test('timeout, bots and majority skip unavailable slots in order, or close with 
       h.m.dispose();
     }
   for (const bots of [0, 2]) {
-    const h = matchWith([stockOffer({ chess: 'chess_char_5_diy1_a' }, { quorum: 'majority' })], {
+    const h = matchWith([stockOffer({ chess: 'chess_char_9_99_a' }, { quorum: 'majority' })], {
       fake: true,
       humans: 3,
       bots,

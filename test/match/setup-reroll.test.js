@@ -66,10 +66,7 @@ test('four humans must agree; rerolls the entire official setup and stock, prese
   const players = [...m.order];
   const rngs = [m.rngSetup, m.rngShop, m.rngDraft, m.rngWaves, m.rngBots, m.rngMeta].map((r) => [r, r.state()]);
   const p0 = h.ps('p_0');
-  assert.equal(p0.setDiy({ chess_char_5_diy1_a: { charId: 'char_017_huang', skillIndex: 0 } }), true);
-  p0.initDiyStock(new Set([...m.disabledBonds, ...m.staticInactiveBonds]));
-  const settings = [p0.loadout, p0.standIns, p0.diy];
-  const stock = p0.diyStock;
+  const settings = [p0.loadout, p0.standIns];
   m.handle('p_1', { t: 'g.infoReady' });
   h.sched.advance(500);
   assert.deepEqual(m.requestSetupReroll('p_0', 0), { ok: true });
@@ -100,16 +97,7 @@ test('four humans must agree; rerolls the entire official setup and stock, prese
   assert.equal(m.stage, m.gd.stage(m.stageId));
   assert.notEqual(m.pool, pool);
   assert.deepEqual(m.order, players);
-  assert.deepEqual([p0.loadout, p0.standIns, p0.diy], settings);
-  assert.equal(p0.diy, settings[2]);
-  assert.notEqual(p0.diyStock, stock);
-  const off = new Set([...bans.drawn, ...bans.staticOff]);
-  const diy = p0.gd.chess('chess_char_5_diy1_a');
-  assert.equal(
-    p0.diyBanned.includes(diy.chessId),
-    diy.bonds.every((b) => off.has(b)),
-  );
-  assert.equal(p0.diyStock.has(diy.chessId), !p0.diyBanned.includes(diy.chessId));
+  assert.deepEqual([p0.loadout, p0.standIns], settings);
   for (const [r, state] of rngs) assert.equal(r.state(), state);
   for (const id of m.gd.visibleChess) assert.equal(m.pool.has(id), !bans.banned.includes(id));
   assert.ok(m.order.every((p) => !p.infoReady));
@@ -242,31 +230,25 @@ test('autoplay humans still explicitly consent; dispose stops a paused vote and 
   assert.equal(m.setupRevision, 0);
 });
 
-test('failed DIY stock preparation leaves every opening field and player stock intact', (t) => {
+test('failed setup preparation leaves every opening field and player stock intact', (t) => {
   const h = makeMatch({ humans: 2, difficulty: 'HARD' }).start();
   t.after(() => h.m.dispose());
   const m = h.m,
     before = snapshot(m),
     pool = m.pool,
     stage = m.stage;
-  const stocks = m.order.map((ps) => ps.diyStock),
-    banned = m.order.map((ps) => ps.diyBanned);
   h.sched.advance(1000);
   const remaining = m.deadline - h.sched.now();
   m.requestSetupReroll('p_0', 0);
-  const original = h.ps('p_1').buildDiyStock;
-  h.ps('p_1').buildDiyStock = () => {
-    throw Error('stock preparation failed');
+  const original = m.gd.bans;
+  m.gd.bans = () => {
+    throw Error('setup preparation failed');
   };
   assert.equal(approve(m, 'p_1').error, ERR.INTERNAL);
-  h.ps('p_1').buildDiyStock = original;
+  m.gd.bans = original;
   assert.deepEqual(snapshot(m), before);
   assert.equal(m.pool, pool);
   assert.equal(m.stage, stage);
-  for (const [i, ps] of m.order.entries()) {
-    assert.equal(ps.diyStock, stocks[i]);
-    assert.equal(ps.diyBanned, banned[i]);
-  }
   assert.equal(m.setupRevision, 0);
   assert.equal(m.setupVote, null);
   assert.equal(m.deadline - h.sched.now(), remaining);

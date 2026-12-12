@@ -32,10 +32,7 @@ function twoOperators() {
   const chess = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/chess.json'), 'utf8'));
   const assets = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
   const list = Object.values(chess.chess || chess)
-    .filter(
-      (c) =>
-        c && !c.isGolden && !c.isDiy && c.visible !== false && !c.isHidden && (!c.baseId || c.baseId === c.chessId),
-    )
+    .filter((c) => c && !c.isGolden && c.visible !== false && !c.isHidden && (!c.baseId || c.baseId === c.chessId))
     .map((c) => [c, c.assets?.avatar || c.charId])
     .filter(([, id]) => typeof id === 'string' && !id.endsWith('_2') && assets.chars?.[id]?.avatar);
   return [list[0], list[1]];

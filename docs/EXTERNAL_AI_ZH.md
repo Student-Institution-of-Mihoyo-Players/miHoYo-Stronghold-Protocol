@@ -123,7 +123,7 @@ PowerShell 用 `$env:SP_BOT_STRATEGY = 'external'` 的形式逐个设置同名�
 经济仍按官方数据及项目已核实的规则：没有经验值系统；升级价每回合减一；通常不继承剩余资金，
 不要套用其他自走棋的通用利息。坎诺特的 `aceffect_band_34 / coin_carry_over` 是满 5 资金加 1、
 利息上限 1。商店按等级允许的剩余副本数加权，不是固定各阶概率表。知识包提供初始卡池各级占比，
-明确标注未扣除随机禁用、购买和自选库存，绝不发送实际隐藏库存。来源：本地官方
+明确标注未扣除随机禁用和购买，绝不发送实际隐藏库存。来源：本地官方
 `activity_table.json` 的 `autoChessData` 与 `activity.AUTOCHESS_SEASON.act2autochess`、干员／技能／
 敌人表，以及 [数据说明](DATA.md)；这次没有改动玩法规则。
 

@@ -522,9 +522,7 @@ export const VERSION_CACHE = 2;
 /**
  * The content set as this page has it (header "The room's content set", "Official versions"): `cs` (null: the original
  * content), `kind` 'plugins' (a room's gameplay plugins) | 'version' (another official version, `version` its id) | null,
- * `status` 'idle' | 'loading' | 'ready' | 'failed', `loaded` / `total` bytes of its files, `error` (why it failed),
- * `kitted` (the operators its plugins add to a 自选 slot's list — room.state.content.kittedExtra; null: none, the server's
- * list alone).
+ * `status` 'idle' | 'loading' | 'ready' | 'failed', `loaded` / `total` bytes of its files, `error` (why it failed).
  */
 export const contentSet = createStore({
   cs: null,
@@ -534,7 +532,6 @@ export const contentSet = createStore({
   loaded: 0,
   total: 0,
   error: null,
-  kitted: null,
 });
 /** The checked set the page holds: { cs, index, values: Map<name, JSON>, bounds, version? } (the runner's data), or null. */
 let held = null;
@@ -943,7 +940,7 @@ export function installContentSet({
         if (telling === cs) telling = null;
       });
   };
-  const idle = { cs: null, kind: null, version: null, status: 'idle', loaded: 0, total: 0, error: null, kitted: null };
+  const idle = { cs: null, kind: null, version: null, status: 'idle', loaded: 0, total: 0, error: null };
   const drop = () => {
     req++;
     if (held) {
@@ -962,7 +959,7 @@ export function installContentSet({
     while (versionCache.size > VERSION_CACHE) versionCache.delete(versionCache.keys().next().value);
     // (a version's index carries no translations: its files take only the Chinese texts until M3 — data.js versionFiles)
     data.setContent({ id: set.cs, values: set.values, overlay: null, langs: [] });
-    contentSet.set({ cs: set.cs, kind: 'version', version: set.version, status: 'ready', error: null, kitted: null });
+    contentSet.set({ cs: set.cs, kind: 'version', version: set.version, status: 'ready', error: null });
     settleWaiting(set.cs);
     tell(set.cs, true);
   };
@@ -975,7 +972,7 @@ export function installContentSet({
       showVersion(cached);
       return;
     }
-    contentSet.set({ cs, kind: 'version', version, status: 'loading', loaded: 0, total: 0, error: null, kitted: null });
+    contentSet.set({ cs, kind: 'version', version, status: 'loading', loaded: 0, total: 0, error: null });
     loadVersionSet(cs, version, {
       fetch: doFetch,
       retryDelays,
@@ -1022,7 +1019,6 @@ export function installContentSet({
       loaded: 0,
       total: 0,
       error: null,
-      kitted: null,
     });
     loadContentSet(cs, {
       consent,
@@ -1056,13 +1052,7 @@ export function installContentSet({
             ? fetchChecked(i18n[lang].url, i18n[lang], { fetch: doFetch, retryDelays, wait })
             : Promise.resolve(null);
         data.setContent({ id: cs, values: set.values, overlay, langs: Object.keys(i18n) });
-        const extra = store.get()?.room?.content?.kittedExtra;
-        contentSet.set({
-          status: 'ready',
-          version: set.version || null,
-          error: null,
-          kitted: Array.isArray(extra) ? extra.filter((x) => typeof x === 'string').slice(0, 200) : null,
-        });
+        contentSet.set({ status: 'ready', version: set.version || null, error: null });
         settleWaiting(cs);
         if (set.canSim || !store.get()?.room?.seats?.some((s) => s?.playerId === store.get()?.me?.playerId))
           tell(cs, true);

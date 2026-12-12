@@ -395,7 +395,7 @@ test('成就统计 window (screens/stats.js AchievementDialog): the project Moda
   assert.match(dlg, /peekStatsRecords\(\)/);
   assert.match(dlg, /openStats\(/);
   assert.doesNotMatch(dlg, /loadStats\(/);
-  // the lineup's portraits, 自选 units and gear: nothing on the lobby path loads chess / items / backups
+  // the lineup's portraits and gear: nothing on the lobby path loads chess / items / backups
   assert.match(dlg, /useData\('config', 'bands', 'bonds', 'assets', 'chess', 'items', 'backups'\)/);
   // no gameplay-plugin match in the peak or the strategy marks (checklist §二.6), like the tallies (aggregateStats)
   assert.match(dlg, /achievementRecords\(records\)/);

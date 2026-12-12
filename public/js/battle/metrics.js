@@ -31,7 +31,7 @@ export function trackCombat(battle) {
         defId: u.defId,
         name: u.name,
         kind: u.kind,
-        // B6: retain the effective body just like snapshot.unitInfo; defId alone is the original chess / DIY slot.
+        // B6: retain the effective body just like snapshot.unitInfo; defId alone is the original chess id.
         picture: {
           charId: u.def?.charId,
           isGolden: !!u.def?.golden,

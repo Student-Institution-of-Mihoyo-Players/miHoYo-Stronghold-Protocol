@@ -476,7 +476,7 @@ html:not([data-sp-official]) .shopbar--reg:not([data-reg-theme]) .scard.scard--r
   top: 0.36rem;
   border-radius: 0.03rem;
 }
-html:not([data-sp-official]) .shopbar--reg:not([data-reg-theme]) .scard.scard--reg :is(.scard__standin, .scard__diy) {
+html:not([data-sp-official]) .shopbar--reg:not([data-reg-theme]) .scard.scard--reg .scard__standin {
   top: 0.56rem;
   border-radius: 0 0.03rem 0.03rem 0;
 }

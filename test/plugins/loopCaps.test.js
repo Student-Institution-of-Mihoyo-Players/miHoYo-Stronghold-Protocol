@@ -23,6 +23,7 @@ import { resolveHit } from '../../server/sim/ai.js';
 import { normalizeChess } from '../../server/sim/simdata.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { fixture, bondPatch } from '../helpers/contentFixtures.js';
+import { operatorKitData } from '../helpers/battleHarness.js';
 
 const BOMB = '10000000000000000';
 const NINES = '9'.repeat(400);
@@ -40,31 +41,23 @@ function setDesc(record, skillId, text) {
 
 test('description counts stay finite and official phrases are unchanged', () => {
   getData();
-  assert.equal(officialTextMax('burst'), 9);
-  assert.equal(officialTextMax('attack-times'), 15);
-  assert.equal(officialTextMax('steal'), 2);
+  assert.equal(officialTextMax('burst'), 5);
+  assert.equal(officialTextMax('attack-times'), 10);
+  assert.equal(officialTextMax('steal'), null);
   assert.equal(officialTextMax('combo'), 10);
   assert.equal(officialTextMax('chain-attack'), 2);
   assert.equal(textCount('9连发', /(\d+)连发/, 1, 'burst'), 9);
   assert.equal(textCount('两连击', /(\d+|[一二两三四五六七八九十])连击/, 2, 'combo'), 2);
-  assert.equal(textCount(`${BOMB}连发`, /(\d+)连发/, 1, 'burst'), dataBound(9));
-  assert.equal(textCount(`${NINES}连发`, /(\d+)连发/, 1, 'burst'), dataBound(9));
+  assert.equal(textCount(`${BOMB}连发`, /(\d+)连发/, 1, 'burst'), dataBound(officialTextMax('burst')));
+  assert.equal(textCount(`${NINES}连发`, /(\d+)连发/, 1, 'burst'), dataBound(officialTextMax('burst')));
   assert.equal(textFinite('持续120秒', /持续(\d+(?:\.\d+)?)秒/, 25), 120);
   assert.equal(textFinite('伤害降低80%', /伤害降低(\d+)%/, 0), 80);
 });
 
 test('霍尔海雅 S2 1e16 连发 fills a capped target list', async () => {
   const heyak = (await import('../../server/sim/content/kits/ops/op-heyak.js')).default;
-  const form = structuredClone(getData().backups.units.char_4027_heyak.forms['2/1/4/0']);
+  const form = structuredClone(operatorKitData().units.char_4027_heyak.forms['2/1/4/0']);
   setDesc(form, 'skchr_heyak_2', `${BOMB}连发`);
-  const problems = boundProblems({
-    op: 'set',
-    file: 'backups',
-    id: 'units',
-    path: ['char_4027_heyak', 'forms', '2/1/4/0', 'skills', 1, 'desc'],
-    value: `${BOMB}连发`,
-  });
-  assert.equal(problems.length, 0);
   const kit = heyak.char_4027_heyak({}, form);
   const hooks = [];
   const foe = { id: 'e' };
@@ -103,26 +96,10 @@ test('霍尔海雅 S2 1e16 连发 fills a capped target list', async () => {
 
 test('阿 爆发剂 1e16 攻击次数 with zero damage finishes', async () => {
   const haak = (await import('../../server/sim/content/kits/ops/op-haak.js')).default;
-  const form = structuredClone(getData().backups.units.char_225_haak.forms['2/1/4/0']);
+  const form = structuredClone(operatorKitData().units.char_225_haak.forms['2/1/4/0']);
   setDesc(form, 'skchr_haak_2', `攻击${BOMB}次`);
   const skill = form.skills.find((s) => s.skillId === 'skchr_haak_2');
   skill.bb = { ...skill.bb, damage: 0 };
-  const descProblems = boundProblems({
-    op: 'set',
-    file: 'backups',
-    id: 'units',
-    path: ['char_225_haak', 'forms', '2/1/4/0', 'skills', 1, 'desc'],
-    value: `攻击${BOMB}次`,
-  });
-  const dmgProblems = boundProblems({
-    op: 'set',
-    file: 'backups',
-    id: 'units',
-    path: ['char_225_haak', 'forms', '2/1/4/0', 'skills', 1, 'bb', 'damage'],
-    value: 0,
-  });
-  assert.equal(descProblems.length, 0);
-  assert.equal(dmgProblems.length, 0);
   const kit = haak.char_225_haak({}, form);
   const unit = {
     id: 'u',
@@ -173,20 +150,10 @@ test('阿 爆发剂 1e16 攻击次数 with zero damage finishes', async () => {
 
 test('娜仁图亚 偷取触发 1e16 次 finishes', async () => {
   const narant = (await import('../../server/sim/content/kits/ops/op-narant.js')).default;
-  const form = structuredClone(getData().backups.units.char_4138_narant.forms['2/1/4/0']);
+  const form = structuredClone(operatorKitData().units.char_4138_narant.forms['2/1/4/0']);
   form.talents[0].desc = `偷取触发${BOMB}次`;
   form.talents[0].bb['attack@steal_atk_max'] = 1e12;
   form.talents[0].bb['attack@steal_def_max'] = 1e12;
-  assert.equal(
-    boundProblems({
-      op: 'set',
-      file: 'backups',
-      id: 'units',
-      path: ['char_4138_narant', 'forms', '2/1/4/0', 'talents', 0, 'desc'],
-      value: `偷取触发${BOMB}次`,
-    }).length,
-    0,
-  );
   const kit = narant.char_4138_narant({}, form);
   const hooks = [];
   const battle = {
@@ -362,42 +329,14 @@ test('tiny positive step keys are PLUGIN_DATA_BOUND and the named loops still fi
   assert.equal(jedi.length, 1, JSON.stringify(jedi));
   assert.equal(jedi[0].code, 'PLUGIN_DATA_BOUND');
   assert.match(jedi[0].message, /低于最小步长/);
-  const nastiIv = boundProblems({
-    op: 'set',
-    file: 'backups',
-    id: 'units',
-    path: ['char_4212_nasti', 'forms', '2/1/4/0', 'skills', 1, 'bb', 'attack@nasti_s2[update_shield].interval'],
-    value: 1e-18,
-  });
-  assert.equal(nastiIv.length, 1);
-  assert.match(nastiIv[0].message, /低于最小步长/);
-  const duration = boundProblems({
-    op: 'set',
-    file: 'backups',
-    id: 'units',
-    path: ['char_4212_nasti', 'forms', '2/1/4/0', 'skills', 1, 'duration'],
-    value: 1e9,
-  });
+  const svash = (path, value) => boundProblems({ op: 'set', file: 'chess', id: 'chess_char_5_14_a', path, value });
+  const interval = svash(['skills', 2, 'bb', 'svash2_s_3[cost].interval'], 1e-18);
+  assert.equal(interval.length, 1);
+  assert.match(interval[0].message, /低于最小步长/);
+  const duration = svash(['skills', 2, 'duration'], 1e9);
   assert.equal(duration.length, 0, JSON.stringify(duration));
-  for (const key of ['interval', 'cost']) {
-    const hit = boundProblems({
-      op: 'set',
-      file: 'backups',
-      id: 'units',
-      path: ['char_362_saga', 'forms', '2/1/4/0', 'skills', 2, 'bb', key],
-      value: 1e-18,
-    });
-    assert.equal(hit.length, 1, key);
-    assert.match(hit[0].message, /低于最小步长/);
-  }
-  for (const key of ['closur_s_2[add_cost_period].cost', 'closur_s_2[add_cost_period].interval']) {
-    const hit = boundProblems({
-      op: 'set',
-      file: 'backups',
-      id: 'units',
-      path: ['char_4228_closur', 'forms', '2/1/4/0', 'skills', 1, 'bb', key],
-      value: 1e-18,
-    });
+  for (const key of ['svash2_s_3[cost].interval', 'svash2_s_3[cost].cost']) {
+    const hit = svash(['skills', 2, 'bb', key], 1e-18);
     assert.equal(hit.length, 1, key);
     assert.match(hit[0].message, /低于最小步长/);
   }
@@ -423,7 +362,7 @@ test('tiny positive step keys are PLUGIN_DATA_BOUND and the named loops still fi
   assert.ok(Date.now() - tBleed < 1000, `jedi ${Date.now() - tBleed}ms`);
 
   const nasti = (await import('../../server/sim/content/kits/ops/op-nasti.js')).default;
-  const nastiForm = structuredClone(getData().backups.units.char_4212_nasti.forms['2/1/4/0']);
+  const nastiForm = structuredClone(operatorKitData().units.char_4212_nasti.forms['2/1/4/0']);
   const kit = nasti.char_4212_nasti({}, nastiForm);
   const unit = { id: 'u', alive: true, deployed: true, mem: {}, s: { maxHp: 1000 } };
   let pulses = 0;
@@ -456,7 +395,7 @@ test('tiny positive step keys are PLUGIN_DATA_BOUND and the named loops still fi
   assert.ok(Date.now() - tTiny < 1000, `nasti tiny ${Date.now() - tTiny}ms`);
 
   const sagaMod = (await import('../../server/sim/content/kits/ops/op-saga.js')).default;
-  const sagaForm = structuredClone(getData().backups.units.char_362_saga.forms['2/1/4/0']);
+  const sagaForm = structuredClone(operatorKitData().units.char_362_saga.forms['2/1/4/0']);
   sagaForm.skills[2].bb.interval = 1e-18;
   sagaForm.skills[2].bb.cost = 1e-18;
   sagaForm.skills[2].bb.value = 1e6;
@@ -477,7 +416,7 @@ test('tiny positive step keys are PLUGIN_DATA_BOUND and the named loops still fi
   assert.ok(Date.now() - tSaga < 1000, `saga ${Date.now() - tSaga}ms`);
 
   const closurMod = (await import('../../server/sim/content/kits/ops/op-closur.js')).default;
-  const closurForm = structuredClone(getData().backups.units.char_4228_closur.forms['2/1/4/0']);
+  const closurForm = structuredClone(operatorKitData().units.char_4228_closur.forms['2/1/4/0']);
   closurForm.skills[1].bb['closur_s_2[add_cost_period].cost'] = 1e-18;
   closurForm.skills[1].bb['closur_s_2[add_cost_period].interval'] = 1e-18;
   closurForm.skills[1].bb.cost_period = 1e6;

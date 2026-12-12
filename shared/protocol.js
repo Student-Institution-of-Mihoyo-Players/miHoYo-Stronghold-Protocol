@@ -11,7 +11,6 @@ import {
   REHEARSAL_MAX_CANDIDATES,
 } from './constants.js';
 import { isDroppableChess } from './standIn.js';
-import { diySlotIds, validateDiyPicks } from './diy.js';
 import {
   cultivatedStats,
   isPotential,
@@ -169,7 +168,7 @@ export function isBattleResult(v) {
  * the player's per-operator 潜能 and 练度 (shared/potential.js; absent / missing = 潜能 6, 精英2 Lv.60 — the owner's
  * decision of 2026-10-08). Structural limits below; the semantic checks against the game data — known visible chess,
  * legal skill index for the normal AND the elite status, legal module of the elite (`checkLoadout`); an operator of the
- * 干员调配 roster or the 自选 owned pool (`checkLoadoutOps`) — are used by the server (lobby, match) and by the client to
+ * 干员调配 roster (`checkLoadoutOps`) — are used by the server (lobby, match) and by the client to
  * sanitise a stored loadout before sending.
  */
 export const LOADOUT_LIMITS = Object.freeze({ entries: 160, skillIndex: 9, ops: 256 });
@@ -253,14 +252,7 @@ export function checkLoadout(entries, getChess) {
   for (const id of Object.keys(entries)) {
     const e = entries[id];
     const base = typeof getChess === 'function' ? getChess(id) : null;
-    if (
-      !base ||
-      base.isGolden ||
-      base.visible === false ||
-      base.isHidden ||
-      base.isDiy ||
-      (base.baseId && base.baseId !== id)
-    ) {
+    if (!base || base.isGolden || base.visible === false || base.isHidden || (base.baseId && base.baseId !== id)) {
       return { error: 'BAD_TARGET', detail: `unknown chess ${id}` };
     }
     const golden = base.goldenId ? getChess(base.goldenId) || null : null;
@@ -311,20 +303,17 @@ export const isLoadoutOps = (v) => isMap(v, LOADOUT_LIMITS.ops, isId, isOpsEntry
 
 /**
  * The operators a player sets a potential / 练度 for (0.2.2): the charIds of the 干员调配 roster — the visible normal chess
- * (checkLoadout's targets; a hidden chess shares its visible twin's charId: 锡人, 耶拉 …) — and the owned 6★ 自选 picks
- * (data/backups.json `diy.ownedPool`). A PRESET (特许) operator the player does not own is set by hand (潜能 1, 未精英化:
- * the official 「未持有的特许按1潜」 and +0 %); a 补位 stand-in or a prototype pick takes neither.
+ * (checkLoadout's targets; a hidden chess shares its visible twin's charId: 锡人, 耶拉 …). A PRESET (特许) operator the player
+ * does not own is set by hand (潜能 1, 未精英化: the official 「未持有的特许按1潜」 and +0 %); a 补位 stand-in takes neither.
  * @param {Record<string, any>|null|undefined} chess data/chess.json
- * @param {any} [backups] data/backups.json
  * @returns {Set<string>}
  */
-export function cultivationCharIds(chess, backups = null) {
+export function cultivationCharIds(chess) {
   const out = new Set();
   for (const c of Object.values(chess && typeof chess === 'object' ? chess : {})) {
     if (
       c &&
       !c.isGolden &&
-      !c.isDiy &&
       c.visible !== false &&
       !c.isHidden &&
       (!c.baseId || c.baseId === c.chessId) &&
@@ -332,7 +321,6 @@ export function cultivationCharIds(chess, backups = null) {
     )
       out.add(c.charId);
   }
-  for (const id of Array.isArray(backups?.diy?.ownedPool) ? backups.diy.ownedPool : []) if (isId(id)) out.add(id);
   return out;
 }
 
@@ -394,7 +382,7 @@ export function checkLoadoutOps(ops, isOperator, changesWithPotential = null) {
 
 /**
  * `room.skins { skins }`: `skins` = `{ [charId]: skinId }` — which appearance each operator wears, one entry per
- * OPERATOR, so it covers the normal chess, its elite and a 自选 slot fielding the same operator (the skin catalogue of
+ * OPERATOR, so it covers the normal chess, its elite and a stand-in fielding the same operator (the skin catalogue of
  * the composed asset manifest is grouped per operator too: `chars[charId].skins`, docs/PLUGINS.md §9).
  *
  * A skin comes from an enabled cosmetic plugin's overlay (one the server's owner installed, switched on by each player
@@ -433,8 +421,8 @@ export const isSkinSelection = (v) => isMap(v, SKIN_LIMITS.entries, isCharId, is
 
 const SKIN_OPS = new WeakMap();
 /**
- * The operators a room's content has, as charIds: every chess record (hidden and golden share the base charId), the
- * stand-in bodies (`backups.units`), and the 自选 picks (`diy.ownedPool`, `diy.operators`). Not chess ids.
+ * The operators a room's content has, as charIds: every chess record (hidden and golden share the base charId) and the
+ * stand-in bodies (`backups.units`). Not chess ids.
  * @param {{ chess?: Record<string, any>, backups?: any }|null|undefined} data
  * @returns {Set<string>}
  */
@@ -448,10 +436,6 @@ export function operatorCharIds(data) {
   const backups = data.backups && typeof data.backups === 'object' ? data.backups : null;
   const units = backups?.units && typeof backups.units === 'object' ? backups.units : null;
   if (units) for (const id of Object.keys(units)) if (isCharId(id)) ids.add(id);
-  const diy = backups?.diy && typeof backups.diy === 'object' ? backups.diy : null;
-  if (Array.isArray(diy?.ownedPool)) for (const id of diy.ownedPool) if (isCharId(id)) ids.add(id);
-  const ops = diy?.operators && typeof diy.operators === 'object' ? diy.operators : null;
-  if (ops) for (const id of Object.keys(ops)) if (isCharId(id)) ids.add(id);
   SKIN_OPS.set(data, ids);
   return ids;
 }
@@ -485,7 +469,7 @@ export function checkSkinSelection(skins, hasOperator) {
  * per-browser setting next to 干员调配; default: every operator owned ⇒ []). Such a chess keeps its identity (name,
  * bonds, 特质, tier, price, merge) and fights as its official stand-in (shared/standIn.js standInRecord). Structural
  * limit below; the semantic check (`checkNotOwned`) is LENIENT, unlike checkLoadout: an id that is not a droppable chess
- * (unknown, elite, PRESET / 自选, a stale id of another build) is dropped, never the whole list.
+ * (unknown, elite, PRESET, a stale id of another build) is dropped, never the whole list.
  */
 export const OWNERSHIP_LIMITS = Object.freeze({ notOwned: 160 });
 /** Structural check of `room.ownership.notOwned`: an array of ≤ 160 ids. */
@@ -508,53 +492,6 @@ export function checkNotOwned(list, getChess) {
   }
   const notOwned = [...keep].sort();
   return { ok: true, notOwned, dropped: list.length - notOwned.length };
-}
-
-// ---- 自选编队 (0.2.0 DIY): room.diy { picks } ------------------------------------------------------------------------
-
-/**
- * `room.diy { picks }`: the player's 自选编队 — `{ [slotBaseId]: { charId, skillIndex?, uniEquipId? } | null }` for the
- * DIY slots (data/backups.json `diy.slots`: 盟约 is two at tier 5 and two at tier 6; 规程 is six at each. shared/diy.js).
- * An out-of-match setting like 干员持有: stored per session / seat, a match takes the picks its seat had at its start.
- * Structural limit below (12: the 规程 roster); the semantic check (`checkDiyPicks`) is LENIENT, like checkNotOwned: an
- * illegal pick — not a pick of the slot's tier, an operator without a kit, a prototype off its locked skill, an unknown
- * skill / module, the same operator twice in a tier, an owned operator in a second slot, an unknown slot — is dropped,
- * never the whole roster; only malformed input is BAD_MSG.
- */
-export const DIY_LIMITS = Object.freeze({ slots: 12 });
-const isDiyPickWire = (p) =>
-  p === null ||
-  (isPlain(p) && isId(p.charId) && nullable((v) => isInt(v, 0, 9))(p.skillIndex) && nullable(isId)(p.uniEquipId));
-/** Structural check of `room.diy.picks`: a map of ≤ 12 slot ids → a pick `{ charId, skillIndex?, uniEquipId? }` or null. */
-export const isDiyPicks = (v) => isMap(v, DIY_LIMITS.slots, isId, isDiyPickWire);
-
-/**
- * Semantic check + normalisation of a 自选 roster against the game data (`{ chess, backups }` or a sim DataSource) and
- * the kit registry (`kitted`: server/sim/content/kits/index.js KITTED_CHARS — an operator without a kit is never fielded):
- * the slots are taken in data order (tier 5, then tier 6), and each pick is kept when the roster so far plus it still
- * passes shared/diy.js validateDiyPicks — so the result always passes it, and of two picks that clash (one owned operator
- * in two slots, one operator twice in a tier) the first slot keeps it. Kept picks are complete
- * (`{ charId, skillIndex, uniEquipId }`: a prototype's locked selection, uniEquipId null = no module).
- * @param {any} picks `room.diy.picks`
- * @param {{ data: any, kitted?: Iterable<string>|((id: string) => boolean)|null }} opts
- * @returns {{ ok: true, picks: Record<string, { charId: string, skillIndex: number, uniEquipId: string|null }>, dropped: number }
- *   | { error: 'BAD_MSG', detail: string }}
- */
-export function checkDiyPicks(picks, { data, kitted = null } = { data: null }) {
-  if (!isDiyPicks(picks)) return { error: 'BAD_MSG', detail: 'bad 自选 picks' };
-  const slots = diySlotIds(data);
-  /** @type {Record<string, { charId: string, skillIndex: number, uniEquipId: string|null }>} */
-  const kept = {};
-  let dropped = 0;
-  for (const id of Object.keys(picks)) if (picks[id] != null && !slots.includes(id)) dropped++;
-  for (const slotId of slots) {
-    const pick = Object.hasOwn(picks, slotId) ? picks[slotId] : null;
-    if (pick == null) continue;
-    const res = validateDiyPicks({ ...kept, [slotId]: pick }, { data, kitted });
-    if ('ok' in res) kept[slotId] = res.picks[slotId];
-    else dropped++;
-  }
-  return { ok: true, picks: kept, dropped };
 }
 
 // ---- unit stats (user playtest #4 item 7): m.unitStats units and the browser battle's live stats ---------------------
@@ -720,9 +657,6 @@ export const C2S = {
   // operator ownership (干员持有, 0.2.0 补位): stored per session / seat; a match takes the list its seat had when it
   // started (an out-of-match setting — during a match it is stored for the next one: ROOM_STARTED)
   'room.ownership': { notOwned: isNotOwnedList },
-  // 自选编队 (0.2.0 DIY): the player's DIY slot picks; stored per session / seat like room.ownership (a match takes the
-  // picks its seat had when it started; during a match they are stored for the next one: ROOM_STARTED)
-  'room.diy': { picks: isDiyPicks },
   // spectator seats (remake feature, community report #26; MAX_SPECTATORS): take one of a co-op room's spectator seats —
   // in its lobby or while its match runs — never a player seat; the host frees one by playerId (the spectator gets
   // room.closed { reason: 'kicked' }). room.leave / g.leave leave a spectator seat like a player seat.
@@ -763,8 +697,6 @@ export const C2S = {
   'g.infoReady': { setupRevision: (v) => isInt(v, 0, 2 ** 31), $optional: ['setupRevision'] },
   'g.rerollVote': { voteId: (v) => isInt(v, 1, 2 ** 31), agree: isBool },
   'g.band': { bandId: isId },
-  // 规程 选择自编: the slots this match brings (0–2 per tier). Shape only; the match re-checks caps, bans and the roster.
-  'g.diyBring': { slots: (v) => isList(v, DIY_LIMITS.slots, isId) },
   'g.command': {
     effectId: isId,
     target: (v) =>

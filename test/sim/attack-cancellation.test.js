@@ -1,7 +1,7 @@
 // PRTS 逻各斯 / 游戏数据基础: cancellation immunity preserves attempts and partial barrier reduction.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { dealDamage, cancelDamage } from '../../server/sim/attack.js';
 
 function fixture() {
@@ -222,7 +222,9 @@ for (const kind of ['count', 'full', 'partial', 'special-hp']) {
   test(`Logos S1 native cancellation mask works through ${kind} and preserves its single survivor attempt`, () => {
     const h = makeBattle({
       autoFinish: false,
-      units: [{ uid: 'logos', diy: { slot: 6, charId: 'char_4133_logos', skillIndex: 0 }, row: 10, col: 5 }],
+      units: [
+        { uid: 'logos', operator: operatorFixture('char_4133_logos', { tier: 6, skillIndex: 0 }), row: 10, col: 5 },
+      ],
       defs: { enemies: { enemy_probe: enemyRec({ key: 'enemy_probe', hp: 1000, speed: 0, atk: 0, def: 0, res: 0 }) } },
     });
     h.step();
@@ -277,7 +279,7 @@ for (const charId of ['char_4138_narant', 'char_1502_crosly', 'char_4132_ascln']
         units: [
           {
             uid: 'operator',
-            diy: { slot: 6, charId, skillIndex: charId === 'char_4132_ascln' ? 2 : 0 },
+            operator: operatorFixture(charId, { tier: 6, skillIndex: charId === 'char_4132_ascln' ? 2 : 0 }),
             row: 10,
             col: 5,
           },

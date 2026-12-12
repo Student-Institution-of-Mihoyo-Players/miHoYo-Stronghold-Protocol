@@ -1,4 +1,4 @@
-// The roster / DIY voice dropdown lists only the dubs this server has, names an own-language dub from the
+// The roster voice dropdown lists only the dubs this server has, names an own-language dub from the
 // official voiceLangType, and still shows a saved choice whose tree is absent.
 // Run: node --test test/ui/operator-voice.test.js
 

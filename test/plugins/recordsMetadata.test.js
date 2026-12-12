@@ -11,7 +11,6 @@ import { rosterOf } from '../../public/js/ui/loadoutModel.js';
 import { chessAvatarUrl, chessPortraitUrl } from '../../public/js/ui/assetUrls.js';
 import { mergeProgress } from '../../public/js/ui/gameLogic/shop.js';
 import { bondMembers } from '../../public/js/ui/gameLogic/bonds.js';
-import { diyRecord } from '../../shared/diy.js';
 const base = getData(),
   pluginId = 'data-demo';
 const ids = { normal: 'chess_x_data_demo_seed_b', elite: 'chess_x_data_demo_bloom' };
@@ -38,18 +37,11 @@ test('hidden explicit pairs remain addressable, absent from shop, handbook and r
   assert.equal(chessPortraitUrl({ chars: { custom_portrait: { portrait: '/custom.png' } } }, a), '/custom.png');
   assert.ok(!new GameData(r.data).visibleChess.includes(ids.normal));
   assert.ok(!rosterOf(Object.values(r.data.chess)).some((c) => c.chessId === ids.normal));
-  assert.ok(!r.data.backups.diy.ownedPool.includes(op.charId));
   for (const bond of op.chess.bonds) assert.ok(!r.data.bonds[bond].visibleMembers.includes(ids.normal));
   assert.equal(
     mergeProgress({ hand: [{ kind: 'chess', id: ids.normal }] }, ids.normal, (id) => r.data.chess[id]).copies,
     1,
   );
-  assert.equal(diyRecord('chess_char_5_diy1_a', { charId: op.charId }, { data: r.data }), null);
-  op.chess.hidden = false;
-  const visible = expandRecords(base, [op], { pluginId });
-  const d = diyRecord('chess_char_5_diy1_a', { charId: op.charId, skillIndex: 0 }, { elite: true, data: visible.data });
-  assert.equal(d.assets.spine, 'custom_model');
-  assert.equal(d.assets.voice, 'custom_voice');
 });
 
 test('a hidden pair bonded to a bond with no visible members is not drawn', () => {

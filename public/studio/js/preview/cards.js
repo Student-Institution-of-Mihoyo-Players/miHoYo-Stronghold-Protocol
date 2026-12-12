@@ -47,7 +47,7 @@ export function CardPreview({ target, version }) {
       data.list('chess').find((c) => c && c.charId === target.key) ||
       null;
     if (!chess) {
-      // an operator without a shop chess (补位 / 自选): its pictures as they are
+      // an operator without a shop chess (a 补位 stand-in): its pictures as they are
       return html`<div class="st-cards">
         <${Pair} label=${t('头像')} testid="pair-avatar" left=${html`<${Pic} src=${getPath(m, ['chars', target.key, 'avatar'])} />`} right=${html`<${Pic} src=${getPath(m, ['chars', `${target.key}${PLUGIN_SUFFIX}`, 'avatar'])} />`} />
         <${Pair} label=${t('立绘')} testid="pair-portrait" left=${html`<${Pic} src=${getPath(m, ['chars', target.key, 'portrait'])} />`} right=${html`<${Pic} src=${getPath(m, ['chars', `${target.key}${PLUGIN_SUFFIX}`, 'portrait'])} />`} />

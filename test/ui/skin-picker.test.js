@@ -1,4 +1,4 @@
-// test/ui/skin-picker.test.js — the 皮肤 section of 干员调配 / 自选编队 (docs/SKINS.md, public/js/ui/skins.js +
+// test/ui/skin-picker.test.js — the 皮肤 section of 干员调配 (docs/SKINS.md, public/js/ui/skins.js +
 // ui/skinPicker.js), against a COMPOSED asset manifest: the rows one operator offers, the display rules that decide
 // whether the section exists at all and what art each tile draws, and the markup of the enlarged preview.
 //
@@ -28,7 +28,7 @@ import {
 import { SkinPreview } from '../../public/js/ui/skinPicker.js';
 
 const OPERATOR = 'char_498_inside';
-const OTHER = 'char_003_kalts';
+const OTHER = 'char_102_texas';
 const ILLUSTR_ONLY = 'char_4058_pepe';
 const SKIN = 'char_498_inside@kitchen#2';
 const SKIN2 = 'char_498_inside@winter#1';
@@ -42,13 +42,10 @@ test('the normative picker order keeps the 0.3.1 cultivation section immediately
   const docs = readFileSync(new URL('../../docs/SKINS.md', import.meta.url), 'utf8');
   assert.match(docs, /潜能与练度 immediately follows 皮肤/);
   assert.doesNotMatch(docs, /with 潜能与练度 last/);
-  // both screens draw the roster's shared CultivationSection — the 自选编队 picker no longer inlines the 0.3.1 detail
-  // block — so 潜能与练度 immediately follows 皮肤 in each of them
-  for (const file of ['loadout', 'diy']) {
-    const src = readFileSync(new URL(`../../public/js/screens/${file}.js`, import.meta.url), 'utf8');
-    const skin = src.indexOf('<${SkinSection}');
-    assert.ok(skin >= 0 && src.indexOf('<${CultivationSection}', skin) > skin, `${file}.js: 皮肤 then 潜能与练度`);
-  }
+  // the roster draws its shared CultivationSection, so 潜能与练度 immediately follows 皮肤
+  const src = readFileSync(new URL('../../public/js/screens/loadout.js', import.meta.url), 'utf8');
+  const skin = src.indexOf('<${SkinSection}');
+  assert.ok(skin >= 0 && src.indexOf('<${CultivationSection}', skin) > skin, 'loadout.js: 皮肤 then 潜能与练度');
 });
 
 /**
@@ -261,11 +258,11 @@ describe('皮肤 picker: the choice', () => {
   });
 
   test('clearSkin drops one entry and leaves the others; the live store is what chosenSkin reads by default', () => {
-    setSkins({ [OPERATOR]: SKIN, [OTHER]: 'char_003_kalts@boc#6' });
+    setSkins({ [OPERATOR]: SKIN, [OTHER]: 'char_102_texas@boc#6' });
     assert.equal(chosenSkin(OPERATOR), SKIN);
     clearSkin(OPERATOR);
     assert.equal(chosenSkin(OPERATOR), null);
-    assert.equal(skinsStore.get().skins[OTHER], 'char_003_kalts@boc#6', 'the other operator is untouched');
+    assert.equal(skinsStore.get().skins[OTHER], 'char_102_texas@boc#6', 'the other operator is untouched');
     setSkin(OPERATOR, SKIN);
     assert.equal(chosenSkin(OPERATOR), SKIN);
     setSkins({});

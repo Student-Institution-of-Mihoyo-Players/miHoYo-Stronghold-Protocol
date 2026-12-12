@@ -71,7 +71,7 @@ export function presentationUnion(sets) {
   const modules = new Set();
   for (const d of sets) {
     for (const [id, rec] of Object.entries(d.enemies || {})) enemies[id] ??= rec;
-    for (const [id, rec] of Object.entries({ ...d.backups?.tokens, ...d.tokens })) tokens[id] ??= rec;
+    for (const [id, rec] of Object.entries(d.tokens || {})) tokens[id] ??= rec;
     for (const [id, rec] of Object.entries(d.bands || {})) bands[id] ??= rec;
     for (const [id, rec] of Object.entries(d.bonds || {})) bonds[id] ??= rec;
     for (const rec of Object.values(d.items || {})) if (rec.iconId) items[rec.iconId] ??= rec;

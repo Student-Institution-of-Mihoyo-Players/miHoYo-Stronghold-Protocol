@@ -1,7 +1,7 @@
-// server/sim/content/kits/ops/op-aglna2.js — 予愿安洁莉娜 (char_1015_aglna2) 自选 operator kit: 6★ 巡空者 (特种), an
-// owned-6★ pick of the tier-5 and tier-6 自选 slots (no module); every skill, both talents, the trait at every form, and
-// the kit of her S3 marker “一会儿见！” (token_10071_aglna2_agairp). Kit contract and the 自选 rules: ../README.md ("How
-// to add an operator (自选)").
+// server/sim/content/kits/ops/op-aglna2.js — 予愿安洁莉娜 (char_1015_aglna2) operator kit: 6★ 巡空者 (特种), an
+// owned-6★ pick of the frozen operator kit forms (no module); every skill, both talents, the trait at every form, and
+// the kit of her S3 marker “一会儿见！” (token_10071_aglna2_agairp). Kit contract and the kit rules: ../README.md ("How
+// to add an operator (operator kit)").
 //
 // Forms (data/backups.json units.char_1015_aglna2): normal = E2 Lv1, skills at rank 4; elite = E2 Lv60, rank 7 — the
 // owner's decision of 2026-10-05; she has no module. Full potential (the owner's decision of 2026-10-07). Sources: character_table /

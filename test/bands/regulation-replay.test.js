@@ -46,8 +46,6 @@ test('regulation command journal replays seeded use, targeted marks, refusal and
   ok({ t: 'g.infoReady' });
   scheduler.runUntil(() => m.phase === 'BAND_DRAFT');
   ok({ t: 'g.test', cmd: 'strategy', args: { id: 'band_fund' } });
-  assert.ok(scheduler.runUntil(() => m.phase === 'CUSTOM_CHECK'));
-  ok({ t: 'g.diyBring', slots: [] });
   assert.ok(scheduler.runUntil(() => m.phase === 'PREP'));
   ok({ t: 'g.test', cmd: 'timers', args: { on: false } });
   const ps = m.players.get('p');
@@ -55,7 +53,7 @@ test('regulation command journal replays seeded use, targeted marks, refusal and
   assert.ok(m.handle('p', { t: 'g.command', effectId: ps.command.currentEffectId, target: {} }).error);
   ok({ t: 'g.test', cmd: 'strategy', args: { id: 'band_survive' } });
   ok({ t: 'g.test', cmd: 'funds', args: { amount: 10 } });
-  const id = Object.values(data.chess).find((c) => !c.isGolden && !c.isDiy && c.tier === 2).chessId;
+  const id = Object.values(data.chess).find((c) => !c.isGolden && c.tier === 2).chessId;
   ok({ t: 'g.test', cmd: 'chess', args: { id } });
   const uid = ps.privateView().command.targets[0].uid;
   ok({ t: 'g.command', effectId: ps.command.currentEffectId, target: { uid } });
@@ -110,8 +108,6 @@ test('a placed treasure survives journal replay and the reconnect snapshot', (t)
   ok({ t: 'g.infoReady' });
   scheduler.runUntil(() => m.phase === 'BAND_DRAFT');
   ok({ t: 'g.test', cmd: 'strategy', args: { id: 'band_treasure' } });
-  assert.ok(scheduler.runUntil(() => m.phase === 'CUSTOM_CHECK'));
-  ok({ t: 'g.diyBring', slots: [] });
   assert.ok(scheduler.runUntil(() => m.phase === 'PREP'));
   ok({ t: 'g.test', cmd: 'timers', args: { on: false } });
   ok({ t: 'g.test', cmd: 'funds', args: { amount: 10 } });

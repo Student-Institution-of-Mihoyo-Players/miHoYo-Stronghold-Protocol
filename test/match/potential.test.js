@@ -1,9 +1,8 @@
 // test/match/potential.test.js — the player's 潜能 / 练度 on the server (0.2.2, the owner's decision of 2026-10-08:
 // 「调配干员里自己设置吧，默认满潜满加成」): room.loadout `ops` (shared/protocol.js checkLoadoutOps) → seats[].ops →
 // PlayerState.ops (re-checked, frozen; bots none) → every owned operator's PlayerBattleInput entry states `potential` /
-// `cultivate` (defaults 6 / 3 — also an old loadout without ops), never a 补位 stand-in or a prototype 自选 pick; the
-// 自选 summons' hand count follows the owner's potential; m.private.ops; the scouting units; Match.setLoadout takes
-// them in INFO_CHECK only.
+// `cultivate` (defaults 6 / 3 — also an old loadout without ops), never a 补位 stand-in; m.private.ops; the scouting
+// units; Match.setLoadout takes them in INFO_CHECK only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ERR, PHASE } from '../../shared/constants.js';
@@ -26,12 +25,9 @@ const VENDLA_CHAR = chess(VENDLA).charId;
 const GRANI = Object.values(DATA.chess).find(
   (c) => c.chessType === 'NORMAL' && !c.isGolden && c.visible && c.backup?.charId && c.backup.charId !== c.charId,
 );
-const T6A = 'chess_char_6_diy1_a';
-const T5A = 'chess_char_5_diy1_a';
-const KALTS = 'char_003_kalts';
-const WANG = 'char_2027_wang';
 const SHARP = 'char_609_acguad';
-const IDS = cultivationCharIds(DATA.chess, DATA.backups);
+const OTHER_CHAR = chess('chess_char_1_02_a').charId;
+const IDS = cultivationCharIds(DATA.chess);
 
 function place(ps, chessId, row, col) {
   const p = ps.newPiece('chess', chessId);
@@ -63,16 +59,19 @@ test('room.loadout ops: structure (≤ 256 charIds → { potential 1–6?, culti
     Array.from({ length: LOADOUT_LIMITS.ops + 1 }, (_, i) => [`char_${i}`, { potential: 1 }]),
   );
   assert.ok(!isLoadoutOps(many));
-  // the operators one may set: the 112-chess roster's charIds (hidden twins share them) and the 71 owned 自选 picks
-  assert.ok(IDS.has(VENDLA_CHAR) && IDS.has(KALTS) && IDS.has(WANG));
+  // the operators one may set: the 112-chess roster's charIds (hidden twins share them)
+  assert.ok(IDS.has(VENDLA_CHAR) && IDS.has(OTHER_CHAR));
   assert.ok(!IDS.has(SHARP) && !IDS.has(GRANI.backup.charId), 'a prototype / stand-in character is no setting');
-  assert.ok(IDS.size >= 180 && IDS.size <= 200, `${IDS.size}`);
+  assert.equal(IDS.size, 112);
   const has = (id) => IDS.has(id);
   assert.deepEqual(checkLoadoutOps(undefined, has), { ok: true, ops: {} });
-  assert.deepEqual(checkLoadoutOps({ [VENDLA_CHAR]: { potential: 2 }, [KALTS]: { potential: 6, cultivate: 3 } }, has), {
-    ok: true,
-    ops: { [VENDLA_CHAR]: { potential: 2, cultivate: 3 } },
-  });
+  assert.deepEqual(
+    checkLoadoutOps({ [VENDLA_CHAR]: { potential: 2 }, [OTHER_CHAR]: { potential: 6, cultivate: 3 } }, has),
+    {
+      ok: true,
+      ops: { [VENDLA_CHAR]: { potential: 2, cultivate: 3 } },
+    },
+  );
   assert.equal(checkLoadoutOps({ [SHARP]: { potential: 2 } }, has).error, 'BAD_TARGET');
   assert.equal(checkLoadoutOps({ [VENDLA_CHAR]: { potential: 9 } }, has).error, 'BAD_MSG');
 });
@@ -166,48 +165,6 @@ test("battle input: every owned operator states 潜能 / 练度 — the human's 
     ],
     [undefined, 3],
   );
-  m.dispose();
-});
-
-test("自选: an owned pick states its operator's settings, a prototype neither; 望's 棋子 hand count follows her potential", () => {
-  const ops = { [KALTS]: { potential: 2, cultivate: 1 }, [WANG]: { potential: 2 } };
-  const seats = [
-    {
-      seat: 0,
-      playerId: 'p_0',
-      name: 'P0',
-      isBot: false,
-      connected: true,
-      ops,
-      diy: {
-        [T6A]: { charId: KALTS, skillIndex: 0 },
-        [T5A]: { charId: SHARP },
-        chess_char_6_diy2_a: { charId: WANG, skillIndex: 0 },
-      },
-    },
-  ];
-  const h = makeMatch({ mode: 'solo', seats, seed: 7 }).start();
-  const m = h.m;
-  const p0 = h.ps('p_0');
-  h.toPrep(1);
-  for (const p of [...p0.board.values()]) p0.returnCopies(p);
-  p0.board.clear();
-  place(p0, T6A, 10, 3);
-  place(p0, T5A, 10, 5);
-  const units = p0.battleInput().units;
-  const k = units.find((u) => u.chessId === T6A);
-  const s = units.find((u) => u.chessId === T5A);
-  assert.deepEqual([k.diy.charId, k.potential, k.cultivate], [KALTS, 2, 1]);
-  assert.deepEqual([s.diy.charId, 'potential' in s, 'cultivate' in s], [SHARP, false, false]);
-  // 望 (潜能 2): 6 棋子 to the hand, not 7
-  const lo = p0.loadoutFor(p0.gd.chess('chess_char_6_diy2_a'));
-  assert.equal(lo.potential, 2);
-  assert.deepEqual(p0.gd.placeableTokens('chess_char_6_diy2_a', lo), [
-    { tokenId: 'token_10064_wang_stone1', count: 6 },
-  ]);
-  assert.deepEqual(p0.gd.placeableTokens('chess_char_6_diy2_a', { ...lo, potential: 6 }), [
-    { tokenId: 'token_10064_wang_stone1', count: 7 },
-  ]);
   m.dispose();
 });
 

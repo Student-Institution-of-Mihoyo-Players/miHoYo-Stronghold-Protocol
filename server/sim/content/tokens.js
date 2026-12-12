@@ -189,7 +189,7 @@ function withLoadout(v, lo) {
 }
 
 /**
- * The owner's own variant of a token record (chess id, else its normal `_a` sibling; a 自选 piece's: its owner form,
+ * The owner's own variant of a token record (chess id, else its normal `_a` sibling; a composed operator's: its owner form,
  * `def.tokenOwner`) with its loadout; null if none.
  */
 function ownVariant(raw, owner) {
@@ -197,7 +197,7 @@ function ownVariant(raw, owner) {
   const oid = owner?.def?.tokenOwner ?? owner?.defId;
   if (!vs || typeof vs !== 'object' || !oid) return null;
   const v = vs[oid] ?? vs[String(oid).replace(/_b$/, '_a')] ?? null;
-  // at the owner's potential (0.2.2: a 自选 summon's deploy limit / count, the talents — shared/potential.js)
+  // at the owner's potential (0.2.2: a summon's deploy limit / count, the talents — shared/potential.js)
   return v ? withLoadout(atPotential(v, owner.def?.loadout?.potential), owner.def?.loadout) : null;
 }
 
@@ -247,7 +247,7 @@ function untargetable(battle, unit) {
 
 /**
  * Countdown summons — the summons that "不会受到攻击" and leave after a fixed time: 赫默's 医疗探机 (10 s, skcom_withdraw),
- * 巫恋's 诅咒娃娃 (15 s, its skill), 浊心斯卡蒂's 斯卡蒂的海嗣 (talent 远古血亲 25 / 30 s) and, among the 自选 operators, 温蒂's
+ * 巫恋's 诅咒娃娃 (15 s, its skill), 浊心斯卡蒂's 斯卡蒂的海嗣 (talent 远古血亲 25 / 30 s) and, among the operator kits, 温蒂's
  * 工程蓄水炮 (20 s), 莱伊's 沙地兽 (25 s), 鸿雪's “打字机” (25 s) and 酒神's 本能的召唤 (10 s). Community report of 2026-10-06
  * (the official mode): they take no outside damage — 活性源石 included —, no operator heals them and their bar runs down
  * like a timer, the summon leaving when it is empty. PRTS / client data: 海嗣 and 沙地兽 hold 无敌 + 禁疗 (PRTS 海嗣 备注

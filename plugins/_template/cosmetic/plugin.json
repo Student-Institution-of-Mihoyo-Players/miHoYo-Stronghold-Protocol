@@ -21,10 +21,10 @@
       "char_102_texas": {
         "avatar": "media/sample.png",
         "portrait": {
-          "ref": "char_112_siege"
+          "ref": "char_107_liskam"
         },
         "spine": {
-          "ref": "char_112_siege"
+          "ref": "char_107_liskam"
         }
       }
     },

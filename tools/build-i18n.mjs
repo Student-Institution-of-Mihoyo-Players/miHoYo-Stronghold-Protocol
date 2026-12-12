@@ -909,11 +909,7 @@ export function buildOverlay({ zh, en, data, fallback = {}, corrections = {}, so
       if (ov) out[id] = ov;
       for (const l of leaves) {
         // record-level names (and the stand-ins' operator names): what server messages name
-        const top =
-          l.path.length === 1 ||
-          (file === 'backups' &&
-            ((id === 'units' && l.path.length === 2) ||
-              (id === 'diy' && l.path[0] === 'operators' && l.path.length === 3)));
+        const top = l.path.length === 1 || (file === 'backups' && id === 'units' && l.path.length === 2);
         if (!top || !NAME_KEYS.has(l.key) || untranslated(l.zh, l.en)) continue;
         const prio = NAME_PRIORITY.indexOf(file);
         const list = nameVotes.get(l.zh) || [];

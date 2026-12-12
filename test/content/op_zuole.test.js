@@ -1,24 +1,19 @@
-// test/content/op_zuole.test.js — the 自选 operator kit of 左乐 (char_4121_zuole, 6★ 武者; kit
-// server/sim/content/kits/ops/op-zuole.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_zuole.test.js — the operator kit of 左乐 (char_4121_zuole, 6★ 武者; kit
+// server/sim/content/kits/ops/op-zuole.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, SBL-X
-// “岂苦夜长” or SBL-Y “秉烛人的记录” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json
+// “岂苦夜长” or SBL-Y “秉烛人的记录” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture
 // (the form of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_zuole.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { deploymentOf } from '../../server/sim/content/items/battle.js';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const ZUOLE = 'char_4121_zuole';
 const FORMS = BACKUPS.units[ZUOLE].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SBLX = 'uniequip_002_zuole',
   SBLY = 'uniequip_003_zuole';
 const S1 = 'skchr_zuole_1',
@@ -35,7 +30,7 @@ const ENEMIES = {
   enemy_fly: dummy('enemy_fly', { motion: 'FLY' }),
   enemy_walk: enemyRec({ key: 'enemy_walk', hp: 1e9, speed: 0.6, mass: 0 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -54,7 +49,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 2, row = 10, col =
     hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied', 'fatal'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: ZUOLE, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(ZUOLE, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -70,7 +65,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("左乐 in every 自选 form: his operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 1, melee ground-only, 炎, no 特质; 武者: no heal from others, 70 HP per enemy hit", () => {
+test("左乐 in every operator form: his operator kit (all three skills authored), the form's stats + module attributes, 1-1 range, blocks 1, melee ground-only, 炎, no 特质; 武者: no heal from others, 70 HP per enemy hit", () => {
   assert.equal(OPERATOR_KITS[ZUOLE], KITS[ZUOLE]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -79,8 +74,8 @@ test("左乐 in every 自选 form: his operator kit (all three skills authored),
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [ZUOLE, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [ZUOLE, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -133,16 +128,6 @@ test("左乐 in every 自选 form: his operator kit (all three skills authored),
       { maxHp: 300, atk: 60 },
       { maxHp: 380, atk: 84 },
     ],
-  );
-});
-
-test('a 自选 pick: 左乐 is offered at tiers 5 and 6 (he has a kit) and a roster with him passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(ZUOLE));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(ZUOLE), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: ZUOLE, skillIndex: 1, uniEquipId: SBLX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: ZUOLE, skillIndex: 1, uniEquipId: SBLX } } },
   );
 });
 

@@ -1,25 +1,20 @@
-// test/content/op_bgsnow.test.js — the 自选 operator kit of 鸿雪 (char_4055_bgsnow, 6★ 重射手; kit
+// test/content/op_bgsnow.test.js — the operator kit of 鸿雪 (char_4055_bgsnow, 6★ 重射手; kit
 // server/sim/content/kits/ops/op-bgsnow.js) and of her summon “打字机” (token_10026_bgsnow_subbow), fielded the production
-// way (a DIY slot + its `diy` pick, simdata getDiy; the typewriter as the placed hand piece of her player) in every form:
+// way (operatorFixture; the typewriter as the placed hand piece of her player) in every form:
 // tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, ARC-Y “打字机色带” or
-// ARC-X “仪式感” at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// ARC-X “仪式感” at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_bgsnow.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const SNOW = 'char_4055_bgsnow';
 const TOK = 'token_10026_bgsnow_subbow';
 const FORMS = BACKUPS.units[SNOW].forms;
 const TOKREC = BACKUPS.tokens[TOK];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const Y = 'uniequip_002_bgsnow',
   X = 'uniequip_003_bgsnow';
 const S1 = 'skchr_bgsnow_1',
@@ -55,8 +50,7 @@ function field({
 } = {}) {
   const op = {
     uid: 1,
-    diy: { slot: SLOT[tier], charId: SNOW, skillIndex: skill, uniEquipId: mod },
-    elite,
+    operator: operatorFixture(SNOW, { tier, elite, skillIndex: skill, moduleId: mod }),
     row: 10,
     col: 5,
   };
@@ -81,7 +75,7 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test("鸿雪 in every 自选 form: her kit, the form's stats + module attributes, 3-6, ranged physical, hits air, blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
+test("鸿雪 in every operator form: her kit, the form's stats + module attributes, 3-6, ranged physical, hits air, blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
   assert.equal(OPERATOR_KITS[SNOW], KITS[SNOW]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -90,8 +84,8 @@ test("鸿雪 in every 自选 form: her kit, the form's stats + module attributes
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [SNOW, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [SNOW, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -127,14 +121,6 @@ test("鸿雪 in every 自选 form: her kit, the form's stats + module attributes
       { atk: 80, def: 10, respawnTime: -25 },
       { atk: 120, def: 16, respawnTime: -25 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(
-    KITTED_CHARS.includes(SNOW) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(SNOW)),
-  );
-  assert.equal(
-    validateDiyPicks({ [SLOT[5]]: { charId: SNOW, skillIndex: 1, uniEquipId: X } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 

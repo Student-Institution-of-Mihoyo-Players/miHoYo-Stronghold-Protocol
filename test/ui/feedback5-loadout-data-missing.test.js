@@ -1,8 +1,8 @@
 // GitHub #173 「网页版游戏文件未加载」: the page runs but its game data never arrives (every /data/*.json request fails —
 // a blocked request, a proxy, a server without its data folder). useData counts a file that failed ('missing') as
 // settled like a loaded one, so 干员调配 drew an empty roster (「没有符合条件的干员」) and the 导入 of a loadout said the data
-// had no loadout usable in this version; the 干员持有 / 自选编队 imports, sanitised against the absent data, stored an
-// empty list over the saved one. Now the tab says that the game data did not load (which files, what to try) and every
+// had no loadout usable in this version; the 干员持有 import, sanitised against the absent data, stored an empty list
+// over the saved one. Now the tab says that the game data did not load (which files, what to try) and every
 // import is refused with the same words, before anything is parsed or applied — the saved settings stay as they are.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ const { data } = await import('../../public/js/data.js');
 const { missingGameData, importRefusal, DataMissing } = await import('../../public/js/screens/loadout.js');
 const { setLang, setMessages } = await import('../../shared/i18n.js');
 
-const TABS = ['loadout', 'ownership', 'diy'];
+const TABS = ['loadout', 'ownership'];
 const statusOf =
   (map, dflt = 'ready') =>
   (name) =>
@@ -50,10 +50,9 @@ const textOf = (v) =>
 test('a data file that never arrived is settled like a loaded one: the tab names the files it cannot work without', async () => {
   await data.loadAll('chess', 'bonds', 'assets', 'local', 'backups'); // the screen's useData(...) files
   for (const name of ['chess', 'bonds', 'assets', 'local', 'backups']) assert.equal(data.status(name), 'missing', name);
-  // (default: the browser store) chess.json for every tab, backups.json too for 自选编队 (its slots and picks' forms)
+  // (default: the browser store) chess.json for every tab
   assert.deepEqual(missingGameData('loadout'), ['chess']);
   assert.deepEqual(missingGameData('ownership'), ['chess']);
-  assert.deepEqual(missingGameData('diy'), ['chess', 'backups']);
   for (const tab of TABS) {
     assert.deepEqual(missingGameData(tab, statusOf({})), [], `${tab}: loaded`);
     assert.deepEqual(
@@ -68,7 +67,7 @@ test('a data file that never arrived is settled like a loaded one: the tab names
   const noBackups = statusOf({ backups: 'missing' });
   assert.deepEqual(
     TABS.map((tab) => missingGameData(tab, noBackups)),
-    [[], [], ['backups']],
+    [[], []],
   );
 });
 
@@ -83,7 +82,6 @@ test('every import is refused while the files load or when the game data did not
   const noBackups = statusOf({ backups: 'missing' });
   assert.equal(importRefusal('loadout', true, noBackups), null);
   assert.equal(importRefusal('ownership', true, noBackups), null);
-  assert.deepEqual(importRefusal('diy', true, noBackups), { text: NOT_LOADED, tone: 'error' });
 });
 
 test('the screen: the import asks importRefusal before parsing or applying anything; a tab without its data shows DataMissing', () => {
@@ -97,19 +95,12 @@ test('the screen: the import asks importRefusal before parsing or applying anyth
     body.slice(guard),
     /^const refused = importRefusal\(io\.kind, ready\);\s*if \(refused\) \{\s*toast\(refused\.text, refused\.tone\);\s*return;\s*\}/,
   );
-  for (const call of [
-    'parseDiyImport(',
-    'applyDiyImport(',
-    'parseOwnershipImport(',
-    'applyOwnershipImport(',
-    'parseImport(',
-    'applyLoadoutEntries(',
-  ]) {
+  for (const call of ['parseOwnershipImport(', 'applyOwnershipImport(', 'parseImport(', 'applyLoadoutEntries(']) {
     assert.ok(body.indexOf(call) > guard, `${call} only after the guard`);
   }
   assert.ok(!/if \(!ready\)/.test(body), 'one guard for both cases');
   assert.match(src, /const lost = ready \? missingGameData\(tab\) : \[\];/);
-  assert.match(src, /:\s*lost\.length\s*\?\s*html`<\$\{DataMissing\} files=\$\{lost\} \/>`\s*:\s*tab === 'diy'/);
+  assert.match(src, /:\s*lost\.length\s*\?\s*html`<\$\{DataMissing\} files=\$\{lost\} \/>`\s*:\s*tab === 'ownership'/);
 });
 
 test('the message names the files and what to try, in Chinese and in English', () => {

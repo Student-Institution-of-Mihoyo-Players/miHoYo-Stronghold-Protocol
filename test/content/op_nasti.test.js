@@ -1,28 +1,22 @@
-// test/content/op_nasti.test.js — the 自选 operator kit of 娜斯提 (char_4212_nasti, 6★ 工匠; kit
+// test/content/op_nasti.test.js — the operator kit of 娜斯提 (char_4212_nasti, 6★ 工匠; kit
 // server/sim/content/kits/ops/op-nasti.js) and of her <支援装置> “质检专员” (token_10059_nasti_nstdef), “监工专员”
-// (token_10060_nasti_nstchr) and “应急承重小组” (token_10061_nasti_nstbld: the 小工程师 and its 高台), fielded the production way (a
-// DIY slot + its `diy` pick; the devices as the placed hand pieces of her player) in every form: tiers 5 / 6, normal (E2 Lv1,
+// (token_10060_nasti_nstchr) and “应急承重小组” (token_10061_nasti_nstbld: the 小工程师 and its 高台), fielded through operatorFixture (the devices as the placed hand pieces of her player) in every form: tiers 5 / 6, normal (E2 Lv1,
 // skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or CRA-X 工程师们 at stage 1 (tier 5) / 3 (tier 6). Numbers
-// from data/backups.json; the fidelity checklist of kits/README.md.
+// from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_nasti.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const NASTI = 'char_4212_nasti';
 const DEF = 'token_10059_nasti_nstdef',
   CHR = 'token_10060_nasti_nstchr',
   BLD = 'token_10061_nasti_nstbld';
 const TOK = [DEF, CHR, BLD];
 const FORMS = BACKUPS.units[NASTI].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const X = 'uniequip_002_nasti';
 const S1 = 'skchr_nasti_1',
   S2 = 'skchr_nasti_2',
@@ -70,7 +64,13 @@ function field({
   dp = 99,
 } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: NASTI, skillIndex: skill, uniEquipId: mod }, elite, row, col, dir },
+    {
+      uid: 1,
+      operator: operatorFixture(NASTI, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+      row,
+      col,
+      dir,
+    },
     ...pieces.map(([r, c, d], i) => ({
       uid: 10 + i,
       kind: 'token',
@@ -108,7 +108,7 @@ function done(h) {
 }
 const protectOf = (a) => a.findBuff('protect')?.mods ?? null;
 
-test('娜斯提 in every 自选 form: her kit (all three skills authored), stats + module attributes, 1-1, blocks 2, melee physical ground-only, 协防 (no faction bond), no 特质, the data triggers; offered as a pick', () => {
+test('娜斯提 in every operator form: her kit (all three skills authored), stats + module attributes, 1-1, blocks 2, melee physical ground-only, 协防 (no faction bond), no 特质, the data triggers; offered as a pick', () => {
   assert.equal(OPERATOR_KITS[NASTI], KITS[NASTI]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -117,8 +117,8 @@ test('娜斯提 in every 自选 form: her kit (all three skills authored), stats
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [NASTI, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [NASTI, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -152,13 +152,6 @@ test('娜斯提 in every 自选 form: her kit (all three skills authored), stats
       { maxHp: 78, atk: 26, def: 25 },
       { maxHp: 145, atk: 40, def: 45 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(NASTI));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(NASTI), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: NASTI, skillIndex: 1, uniEquipId: X } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: NASTI, skillIndex: 1, uniEquipId: X } } },
   );
 });
 

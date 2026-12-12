@@ -1,23 +1,18 @@
-// test/content/op_thumpy.test.js — the 自选 operator kit of 珊比 (char_4235_thumpy, 6★ 本源铁卫; kit
-// server/sim/content/kits/ops/op-thumpy.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_thumpy.test.js — the operator kit of 珊比 (char_4235_thumpy, 6★ 本源铁卫; kit
+// server/sim/content/kits/ops/op-thumpy.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or PRP-X
-// 出发的勇气 at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form of that slot
+// 出发的勇气 at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form of that slot
 // status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_thumpy.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const THUMPY = 'char_4235_thumpy';
 const FORMS = BACKUPS.units[THUMPY].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const PRPX = 'uniequip_002_thumpy';
 const S1 = 'skchr_thumpy_1',
   S2 = 'skchr_thumpy_2',
@@ -37,7 +32,7 @@ const ENEMIES = {
   enemy_m5: dummy('enemy_m5', { mass: 5 }),
   enemy_shooter: dummy('enemy_shooter', { atk: 300, bat: 1, range: 3 }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, PRPX].map((m) => [t, true, m]))];
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 const K = (r, c) => r * 21 + c;
@@ -64,7 +59,13 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'elementBurst'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: THUMPY, skillIndex: skill, uniEquipId: mod }, elite, row, col, dir },
+      {
+        uid: 1,
+        operator: operatorFixture(THUMPY, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+        row,
+        col,
+        dir,
+      },
       ...others,
     ],
   });
@@ -79,7 +80,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("珊比 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, range 0-1 (her own tile), blocks 3, physical melee ground-only, no 特质", () => {
+test("珊比 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, range 0-1 (her own tile), blocks 3, physical melee ground-only, no 特质", () => {
   assert.equal(OPERATOR_KITS[THUMPY], KITS[THUMPY]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -88,8 +89,8 @@ test("珊比 in every 自选 form: her operator kit (all three skills authored),
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [THUMPY, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [THUMPY, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -105,7 +106,7 @@ test("珊比 in every 自选 form: her operator kit (all three skills authored),
       assert.deepEqual(u.liveRangeGrid, [[0, 0]], `${label(f)}: 0-1`);
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds],
-        [BACKUPS.diy.operators[THUMPY].bonds, []],
+        [BACKUPS.units[THUMPY].bonds, []],
         `${label(f)}: bonds / 特质`,
       );
       assert.ok(
@@ -132,19 +133,6 @@ test("珊比 in every 自选 form: her operator kit (all three skills authored),
       { maxHp: 250, atk: 50 },
       { maxHp: 450, atk: 80 },
     ],
-  );
-});
-
-test('a 自选 pick: 珊比 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(THUMPY));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(THUMPY), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks(
-      { [SLOT[5]]: { charId: THUMPY, skillIndex: 1, uniEquipId: PRPX } },
-      { data, kitted: KITTED_CHARS },
-    ),
-    { ok: true, picks: { [SLOT[5]]: { charId: THUMPY, skillIndex: 1, uniEquipId: PRPX } } },
   );
 });
 

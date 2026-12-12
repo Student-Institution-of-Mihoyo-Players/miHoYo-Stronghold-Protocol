@@ -1,7 +1,7 @@
 // Native buff_template_data at ArknightsGameResource 9bf2396 + PRTS: separate injury, gauge applying and output success.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, chessRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 function fixture(kind) {
   const ids = { philae: ['chess_char_3_06_a', 1], rmixer: ['chess_char_4_01_a', 2], yu: ['chess_char_6_03_a', 2] };
@@ -165,7 +165,9 @@ for (const actor of ['operator', 'enemy']) {
 test('Logos source calculation marks a base attack, target calculation affects precomputed arts, and resolved damage skips both', () => {
   const h = makeBattle({
     autoFinish: false,
-    units: [{ uid: 'logos', diy: { slot: 6, charId: 'char_4133_logos', skillIndex: 0 }, row: 10, col: 5 }],
+    units: [
+      { uid: 'logos', operator: operatorFixture('char_4133_logos', { tier: 6, skillIndex: 0 }), row: 10, col: 5 },
+    ],
     defs: { enemies: { enemy_probe: enemyRec({ key: 'enemy_probe', hp: 100000, def: 0, res: 0, speed: 0, atk: 0 }) } },
   });
   h.step();
@@ -191,7 +193,7 @@ test('weakness and actual calculation share Logos target addition, without specu
     autoFinish: false,
     units: [
       { uid: 'weak', chessId: 'weak', row: 10, col: 4 },
-      { uid: 'logos', diy: { slot: 6, charId: 'char_4133_logos', skillIndex: 0 }, row: 10, col: 5 },
+      { uid: 'logos', operator: operatorFixture('char_4133_logos', { tier: 6, skillIndex: 0 }), row: 10, col: 5 },
     ],
     defs: {
       chess: { weak },

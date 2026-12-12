@@ -277,24 +277,6 @@
 .brief-banned__grid .uthumb {
   --ut: 0.6rem;
 }
-/* 0.2.0: the player's own 自选 pieces out of the shop this match (ui/matchInfo.js DiyBannedLine; m.private.diyBanned) */
-.brief-banned__diy {
-  margin: 0.1rem 0 0;
-  font-size: calc(0.14 * var(--t));
-  line-height: 1.5;
-  color: var(--text-dim, var(--text-md));
-}
-.diybanned__tag {
-  display: inline-block;
-  margin-right: 0.06rem;
-  padding: 0.01rem 0.06rem;
-  font-size: calc(0.12 * var(--t));
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  background: var(--accent-500);
-  color: var(--text-on-accent);
-  vertical-align: 0.01rem;
-}
 
 /* ---- briefing: one column of sections ---- */
 /* a match with gameplay plugins (DESIGN §32.6): the unofficial mark under the step header */
@@ -611,8 +593,7 @@
 .brief .brief-banned__grid .uthumb {
   --ut: 1.2rem;
 }
-.brief .brief-banned > .t-dim,
-.brief .brief-banned__diy {
+.brief .brief-banned > .t-dim {
   margin: 0.2rem 0.4rem 0.26rem 0.78rem;
 }
 

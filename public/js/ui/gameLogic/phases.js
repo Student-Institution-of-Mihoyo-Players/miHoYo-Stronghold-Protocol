@@ -15,13 +15,12 @@ const PREP_PHASES = new Set([PHASE.PREP, PHASE.SP_DRAFT, PHASE.ROUND_START]);
 /**
  * Which screen family a phase belongs to.
  * @param {string} phase
- * @returns {'loading'|'briefing'|'draft'|'diy'|'boot'|'prep'|'combat'|'settle'|'result'}
+ * @returns {'loading'|'briefing'|'draft'|'boot'|'prep'|'combat'|'settle'|'result'}
  */
 export function phaseMode(phase) {
   if (!phase) return 'loading';
   if (phase === PHASE.INFO_CHECK) return 'briefing';
   if (phase === PHASE.BAND_DRAFT) return 'draft';
-  if (phase === PHASE.CUSTOM_CHECK) return 'diy';
   if (phase === PHASE.BATTLE_CHECK) return 'boot';
   if (phase === PHASE.RESULT) return 'result';
   if (phase === PHASE.SETTLE) return 'settle';
@@ -41,14 +40,14 @@ export const isCombatPhase = (phase) => COMBAT_PHASES.has(phase);
 export const showDeadPill = (alive, phase) => !alive && !COMBAT_PHASES.has(phase) && phase !== PHASE.SETTLE;
 export const isBossPhase = (phase) => phase === PHASE.FINAL_ASSAULT || phase === PHASE.HIDDEN_CORE;
 
-/** Pregame enter steps except 协议启动. No list → the two covenant steps. @param {any} config */
+/** Pregame enter steps: 确认本局信息 and 选择策略 (never 协议启动 or an unknown legacy step). @param {any} config */
 export function pregameSteps(config) {
   const steps = config?.timers?.enterSteps;
   if (!Array.isArray(steps) || !steps.length) return ['INFO_CHECK', 'BAND_CHECK'];
-  return steps.map((s) => s && s.step).filter((s) => s && s !== 'BATTLE_CHECK');
+  return steps.map((s) => s && s.step).filter((s) => s === 'INFO_CHECK' || s === 'BAND_CHECK');
 }
 
-/** How many pregame steps the header counts (规程 3, 盟约 2). @param {any} config */
+/** How many pregame steps the header counts (2). @param {any} config */
 export function pregameStepCount(config) {
   return pregameSteps(config).length || 2;
 }
@@ -341,11 +340,6 @@ export function phaseTotalSeconds(pub, config, myId = null) {
   switch (pub.phase) {
     case PHASE.INFO_CHECK:
       return num(timers.infoCheck) ?? 25;
-    case PHASE.CUSTOM_CHECK: {
-      const steps = Array.isArray(timers.enterSteps) ? timers.enterSteps : [];
-      const step = steps.find((s) => s && s.step === 'CUSTOM_CHECK');
-      return num(step?.time) ?? 30;
-    }
     // one countdown: the current turn's (m.public.draft.turnSeconds = Match.BAND_TURN_SECONDS; user playtest #4 item 4)
     case PHASE.BAND_DRAFT:
       return num(pub.draft?.turnSeconds) ?? num(timers.bandTurn) ?? 30;

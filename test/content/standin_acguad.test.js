@@ -114,7 +114,7 @@ test('Sharp talents: 隐匿刀刃 ATK + / physical dodge (DRE-X level 3 on 佩�
   }
 });
 
-test('Sharp S1 快刀 (no chess names it — a 自选 slot may): ATK +25 % / +40 % for 30 s, attack@prob1 (20 %) of the attacks are double hits; cast by its data rule once an enemy is on its 1-1 range', () => {
+test('Sharp S1 快刀 (no chess names it — an operator kit may): ATK +25 % / +40 % for 30 s, attack@prob1 (20 %) of the attacks are double hits; cast by its data rule once an enemy is on its 1-1 range', () => {
   for (const id of ['chess_char_3_18_a', 'chess_char_3_18_b']) {
     const sk = skillOf(id, 0);
     const h = battle([{ chessId: id, row: 10, col: 4, standIn: { skillIndex: 0 } }]);

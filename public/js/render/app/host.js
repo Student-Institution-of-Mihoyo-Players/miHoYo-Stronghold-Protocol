@@ -2,7 +2,6 @@
 
 import { createAssets, assets as defaultAssets } from '../../assets.js';
 import { standInRecord } from '../../../../shared/standIn.js';
-import { diyRecordOf } from '../../../../shared/diy.js';
 
 /** Wait for optional assets, or stop waiting when this view is cancelled. Shared loads keep running. */
 function withTimeout(p, ms, signal) {
@@ -66,44 +65,14 @@ function makeData(src) {
     standIns.set(c, { backups: b, rec });
     return rec;
   };
-  // 0.2.0 自选编队: the composed 自选 record of a DIY slot filled with a pick (shared/diy.js over chess.json + backups.json)
-  const diys = new Map();
-  const chessMap = () => {
-    try {
-      return (src && typeof src.get === 'function' ? src.get('chess') : src && src.chess) || null;
-    } catch {
-      return null;
-    }
-  };
-  const diy = (id, pick) => {
-    const c = look('chess', id);
-    const b = backups();
-    if (!c || !c.isDiy || !b || !pick || typeof pick.charId !== 'string') return null;
-    const chess = chessMap();
-    const key = `${id}|${pick.charId}|${pick.skillIndex ?? ''}|${pick.uniEquipId ?? ''}`;
-    const cached = diys.get(key);
-    if (cached?.chess === chess && cached?.backups === b) return cached.rec;
-    let rec;
-    try {
-      rec = diyRecordOf(c, pick, { chess, backups: b });
-    } catch {
-      rec = null;
-    }
-    if (rec && b.units?.[pick.charId]?.fx) rec = { ...rec, fx: b.units[pick.charId].fx };
-    diys.set(key, { chess, backups: b, rec });
-    return rec;
-  };
   return {
-    // (a 自选 operator's summons are data/backups.json tokens, 0.2.0)
     chess: (id) => look('chess', id),
-    token: (id) =>
-      look('tokens', id) || (backups()?.tokens && Object.hasOwn(backups().tokens, id) ? backups().tokens[id] : null),
+    token: (id) => look('tokens', id),
     item: (id) => look('items', id),
     enemy: (id) => look('enemies', id),
     stage: (id) => look('stages', id),
     bond: (id) => look('bonds', id),
     standIn,
-    diy,
   };
 }
 

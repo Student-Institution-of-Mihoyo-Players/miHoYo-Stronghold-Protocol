@@ -33,7 +33,7 @@ import { textCount } from '../../../shared/plugins/textNumber.js';
 //   范围内存在地面敌人时攻击速度+8                    空弦 3_21_b (MAR-Y)             → shared/tier3.js groundAspd
 //                                                    能天使 3_01_b (MAR-Y) 同理      → ops/chess_char_3_01-angel.js
 //   攻击范围内存在受到元素损伤的友方单位时攻击速度+8  纯烬艾雅法拉 6_20_b (WDM-Y)     → ops/chess_char_6_20-agoat2.js
-//   拥有已储存的攻击能量时，攻击速度+30               黑键 / 维伊 (自选, MSC-Y)  → ops/op-ebnhlz.js / ops/op-veen.js
+//   拥有已储存的攻击能量时，攻击速度+30               黑键 / 维伊 (operator kits, MSC-Y)  → ops/op-ebnhlz.js / ops/op-veen.js
 // Generalising one of those means deleting the kit implementation in the same change; until then this file refuses them
 // (`condition: null`), which is also what keeps them bit-for-bit unchanged.
 //
@@ -47,8 +47,8 @@ import { textCount } from '../../../shared/plugins/textNumber.js';
 //     of the trait blackboard — 圣约送葬人 REA-Y does (`uniequip_003_excu2` `talentChanges[0].bb.attack_speed`), while
 //     隐德来希 REA-Y carries it straight on `trait.bb`. Both routes are read (see `attackSpeedSources`).
 //
-// 自选 picks (shared/diy.js) are scanned too: 黑键 / 维伊 MSC-Y 「拥有已储存的攻击能量时，攻击速度+30」 rides a hidden
-// module talent like 圣约送葬人's, and their 自选 kits own it (ops/op-ebnhlz.js, ops/op-veen.js — refused as 'kit').
+// The operator kits are scanned too: 黑键 / 维伊 MSC-Y 「拥有已储存的攻击能量时，攻击速度+30」 rides a hidden
+// module talent like 圣约送葬人's, and their operator kits own it (ops/op-ebnhlz.js, ops/op-veen.js — refused as 'kit').
 //
 // Tests: test/sim/trait_attack_speed.test.js. PR #293 by @LimitlessHPPK (0.2.2); wired from battle/players.js _setupUnit.
 
@@ -97,7 +97,7 @@ const KIT_OWNED = [
   /生命值高于\s*\d+(?:\.\d+)?\s*%/, // FGT-Y — 山 5_17_b
   /存在地面敌人/, // MAR-Y — 空弦 3_21_b / 能天使 3_01_b (shared/tier3.js groundAspd)
   /受到元素损伤的友方单位/, // WDM-Y — 纯烬艾雅法拉 6_20_b
-  /拥有已储存的攻击能量时/, // MSC-Y — 黑键 / 维伊 (自选 picks; ops/op-ebnhlz.js, ops/op-veen.js)
+  /拥有已储存的攻击能量时/, // MSC-Y — 黑键 / 维伊 (operator kits; ops/op-ebnhlz.js, ops/op-veen.js)
 ];
 
 /**

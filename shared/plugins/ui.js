@@ -17,10 +17,10 @@
 //     (the same text is still delivered, so the toast host can merge it)
 //   * one slot per plugin; the protocol table grants one plugin per slot at a time (at most 8 mounted). When several
 //     ask for the same slot, the match shows tabs and displays one (public/js/ui/pluginFrame.js). Slots are the four UI_SLOT_IDS
-//   * the private subset is the allowlist in subsetPrivate (never loadout, ops, diy, effects, tokens, other hands)
+//   * the private subset is the allowlist in subsetPrivate (never loadout, ops, effects, tokens, other hands)
 //   * the public subset is the allowlist in subsetPublic
 //   * [ASSUMED] a Forge panel also receives, still read-only: `result` (the settle allowlist in subsetResult; no lineup,
-//     diy or seed), `net` (connection status; the latency field is `rtt`, never `ping`, because that key is a client
+//     seed), `net` (connection status; the latency field is `rtt`, never `ping`, because that key is a client
 //     intent) at most once a second after the first change, and `state.room` (seats, null holes kept, plus plugin ids).
 //     `welcome` may add version, lang, plugins and scalar prefs. None of these is a match intent, and a frame still
 //     cannot send one.
@@ -390,7 +390,7 @@ const cardOf = (c) => {
 };
 
 /**
- * What a plugin may see of the player's own `m.private`. [ASSUMED] allowlist. Dropped on purpose: loadout, ops, diy,
+ * What a plugin may see of the player's own `m.private`. [ASSUMED] allowlist. Dropped on purpose: loadout, ops,
  * effects, nextEnemies, personalChoice, rewardOffer, tokens, anything that is not the player's own view.
  * @param {unknown} priv
  */
@@ -429,7 +429,7 @@ const EVENT_KEYS = ['t', 'type', 'kind', 'amount', 'dmg', 'damage', 'sourceId', 
  * Numeric slots of a sim tuple. server/sim/attack/health.js writes `['dmg', target.id, amount, kind]` and
  * `['heal', target.id, amount]` — the first number is the unit id, not the HP. `atk` has no amount
  * (source id, target id, kind). Anything not listed keeps the tag only: a `spawn` payload is a
- * unitInfo object and can carry loadout / diy, so it is never copied.
+ * unitInfo object and can carry loadout, so it is never copied.
  * @type {Record<string, Record<number, string>>}
  */
 const TUPLE_FIELDS = {
@@ -671,7 +671,7 @@ export function subsetRoom(room) {
 }
 
 /**
- * Settle stats the result screen already shows. Lineup, diy, seed and the hidden-boss id are not copied.
+ * Settle stats the result screen already shows. Lineup, seed and the hidden-boss id are not copied.
  * Numbers stay exact (plainClone's caps would cut a damage total).
  * @param {unknown} result
  */

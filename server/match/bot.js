@@ -140,7 +140,6 @@ import { attackRangeGrid, loadoutRecord, resolveRecordLoadout } from '../../shar
 import { cultivateMul } from '../../shared/potential.js';
 import { morphSlotPolicy, ruleOption } from '../../shared/plugins/rules.js';
 import { duplicatePluginDeployment } from '../../shared/pluginDeployment.js';
-import { chessIsDiy, itemForbidsDiy } from '../../shared/itemRules.js';
 
 /**
  * Drive a step generator (planLayoutSteps, createRehearsalSteps, arrangeSteps, botPrepBeginSteps …) to its end in one
@@ -223,12 +222,6 @@ const COOP_BENCH_BUDGET = 4;
  */
 const LEVEL_TARGET = [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5];
 const BOT_MAX_LEVEL = 5;
-/**
- * AI 托管 of a human with 自选 picks (0.2.0; bots field none): the buy score of one of the player's own slotted pieces —
- * the operator the player chose to field (follow-up #13: under AI 托管 they were rarely bought) — and the 调度中心 is
- * levelled one round earlier for the step that opens a slotted tier (levelUp).
- */
-export const DIY_PIECE_BONUS = 12;
 const TIER_POWER = [0, 10, 12.5, 15, 18, 21.5, 25];
 /** Prep-side 特质 that keep adding bond layers every round / every refresh (a player's main layer engine). */
 const RECURRING_TRAIT_EVENTS = new Set(['SERVER_PREP_START', 'SERVER_PREP_FIN', 'SERVER_REFRESH_SHOP']);
@@ -667,7 +660,7 @@ function tacticScore(m, ps, card) {
 // ---------------------------------------------------------------------------------------------------
 // evaluation helpers
 
-// a player's record of a chess id (its data view: a human's slotted 自选 slots are its operators, 0.2.0 player/diy.js)
+// a player's record of a chess id
 const chessRec = (m, id, ps = null) => (ps?.gd || m.gd).chess(id);
 const isHealer = (c) => !!c && (c.dmgType === 'heal' || c.attackKind === 'heal');
 // the record's own position: a 钩索师 / 推击手 is a MELEE blocker like any other (a 高台 does not block)
@@ -1558,15 +1551,12 @@ function buyScore(m, ps, id, ctx) {
             : -3;
   if (c.attackKind === 'none' && !isHealer(c)) s -= 4;
   if (ctx.model && !isHealer(c)) s += ARMOR_WEIGHT * 0.6 * (armorFit(ctx.model, c) - 0.6);
-  // the player's own 自选 piece (a slotted slot: its composed record carries diyFor) — AI 托管 of a human with picks
-  if (c.diyFor) s += DIY_PIECE_BONUS;
   // [ASSUMED] A soft cooperation weight, not an official rule or a reserved card: leave shared chess to the living
   // teammates whose opening strategy or main core bond needs its faction (teammateBonds) — 18 for tiers 5–6 (PR #407),
   // 12 for tiers 1–4 (#121: a 歌利亚 bot hoarded a 潘格尼尼 player's low-tier <拉特兰>) — unless the own opening strategy
   // needs that bond too. Humans and bots count equally; one penalty however many teammates; an own merge (MERGE_HIT)
   // or a missing blocker / healer still outweighs it.
-  if (!c.isGolden && !c.diyFor && m.pool.has(base) && c.bonds.some((b) => ctx.mateBonds?.has(b)))
-    s -= c.tier >= 5 ? 18 : 12;
+  if (!c.isGolden && m.pool.has(base) && c.bonds.some((b) => ctx.mateBonds?.has(b))) s -= c.tier >= 5 ? 18 : 12;
   return s + (ctx.policy?.buyBonus(m, ps, id, ctx) || 0);
 }
 
@@ -1964,10 +1954,7 @@ export function rangeRec(ps, rec) {
 export function effDps(model, rec) {
   if (!rec) return 0;
   if (!model || !Array.isArray(model.armor) || !model.armor.length) return dpsOf(rec);
-  // (a 自选 record — one DIY slot id, each player's own operator — is cached per operator and skill)
-  const id = rec.diyFor
-    ? `${rec.chessId}@${rec.charId}#${rec.skill?.index ?? ''}`
-    : rec.chessId || rec.tokenId || rec.id || rec.name;
+  const id = rec.chessId || rec.tokenId || rec.id || rec.name;
   const cache = model.dps instanceof Map ? model.dps : null;
   if (cache && cache.has(id)) return cache.get(id);
   let v = 0;
@@ -3074,14 +3061,6 @@ function planLevel(m, ps) {
   return level == null ? null : Math.min(level, BOT_MAX_LEVEL);
 }
 
-/** Whether level `lv` of the 调度中心 opens one of the player's slotted 自选 pieces with copies left (player/diy.js). */
-export function diyOpensAt(ps, lv) {
-  const st = ps.diyStock;
-  if (!st || !st.entries || !st.entries.size) return false;
-  for (const e of st.entries.values()) if (e.shopLevel === lv && e.left > 0) return true;
-  return false;
-}
-
 /** The 调度中心 level-ups of a bot's prep (exported for tests). */
 export function levelUp(m, ps, { spare = false, policy = null } = {}) {
   const gd = ps?.gd || m.gd;
@@ -3113,16 +3092,14 @@ export function levelUp(m, ps, { spare = false, policy = null } = {}) {
       continue;
     }
     const r = m.round;
-    // §37.38: never past BOT_MAX_LEVEL — except toward a human's own 自选 slots of the next level (AI 托管)
-    if (ps.shop.level >= BOT_MAX_LEVEL && !diyOpensAt(ps, ps.shop.level + 1)) return;
+    // §37.38: never past L5 (BOT_MAX_LEVEL)
+    if (ps.shop.level >= BOT_MAX_LEVEL) return;
     const target = LEVEL_TARGET[Math.min(LEVEL_TARGET.length - 1, r)];
     const nextTarget = LEVEL_TARGET[Math.min(LEVEL_TARGET.length - 1, r + 1)];
     // early levels only once the board is full (units first); later a 6-unit core is enough
     const boardReady = ps.allChess().length >= (r <= 4 ? ps.deployCap : Math.min(ps.deployCap, 6));
     let want = price === 0;
     if (!want && ps.shop.level < target && (boardReady || r >= 6)) want = true;
-    // a human's 自选 slots of the next level (AI 托管): that step one round earlier (DIY_PIECE_BONUS)
-    if (!want && boardReady && ps.shop.level < nextTarget && diyOpensAt(ps, ps.shop.level + 1)) want = true;
     if (!want && ps.shop.level < nextTarget && price <= 2 && boardReady) want = true;
     if (!want && spare && ps.funds >= price + 1 + fundsReserve(m, ps) && ps.shop.level < nextTarget + 1 && boardReady)
       want = true;
@@ -3621,7 +3598,6 @@ export function* planSpendSteps(m, ps) {
     if (planTargetBuy(m, ps)) continue;
     // Official draws require remaining eligible stock. Use effective prices, including free/discounted operators.
     const eligible = [...m.pool.entries].filter(([, e]) => e.left > 0 && e.tier <= ps.shop.level).map(([id]) => id);
-    eligible.push(...(ps.diyRollEntries() || []).map(([id]) => id));
     if (!canFreezeSearch(m, ps, eligible) || !tryDo(() => ps.refresh())) return;
     takeOffers(m, ps);
   }
@@ -5143,7 +5119,7 @@ function eliteItem(m, ps, id) {
       for (const [base, k] of copyCounts(m, ps)) {
         if (k + 1 < mergeNeed(m, base) || gd.tierOf(base) < ELITE_ITEM_TIER) continue;
         if (itemEffect(rec) === 'use_equip_reward_same_tier') return true;
-        if ((typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool).left(base) > 0) return true;
+        if (m.pool.left(base) > 0) return true;
       }
       return false;
     default:
@@ -5342,12 +5318,9 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
   const planned = usePlan ? advisorPlan(m, ps)?.items : null;
   if (planContains(m, planned?.keep, item.id)) return null;
   const equip = planned?.equip?.find((e) => e.id === item.id);
-  const forbidsDiy = itemForbidsDiy(rec);
-  const diyCarrier = (p) => chessIsDiy(chessRec(m, p.id, ps));
   const preferred =
     equip && ps.allChess().find((p) => gd.baseIdOf(equip.target) === gd.baseIdOf(p.id) && slotFree(m, ps, p, rec));
-  // a plan that names a 自选 carrier for 信标 (or any item the text forbids) falls through to someone else
-  if (preferred && !(forbidsDiy && diyCarrier(preferred))) return preferred;
+  if (preferred) return preferred;
   const raw = itemEffect(rec);
   const key = EFFECT_ALIAS[raw] || raw;
   const value = new Map();
@@ -5355,8 +5328,8 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
     if (!value.has(p.uid)) value.set(p.uid, pieceValue(m, ps, p, ctx));
     return value.get(p.uid);
   };
-  const deployed = [...ps.board.values()].filter((p) => p.kind === 'chess' && !(forbidsDiy && diyCarrier(p)));
-  const owned = forbidsDiy ? ps.allChess().filter((p) => !diyCarrier(p)) : ps.allChess();
+  const deployed = [...ps.board.values()].filter((p) => p.kind === 'chess');
+  const owned = ps.allChess();
   const normal = (p) => !gd.isGolden(p.id);
   const byVal = (list, dir = -1) => list.slice().sort((a, b) => dir * (val(a) - val(b)) || a.uid - b.uid);
   // [ASSUMED] a 规程 effect that reads bonds[0] scores that bond, not every bond the carrier has.
@@ -5389,8 +5362,7 @@ export function itemTarget(m, ps, item, ctx = context(m, ps), usePlan = true) {
       const counts = copyCounts(m, ps);
       const sameTier = raw === 'use_equip_reward_same_tier';
       const live = (base) => {
-        const pool = typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool;
-        return pool.left(base) > 0 || !pool.has(base);
+        return m.pool.left(base) > 0 || !m.pool.has(base);
       };
       const dead = (p) => !sameTier && (counts.get(gd.baseIdOf(p.id)) || 0) >= 2 && !live(gd.baseIdOf(p.id));
       const pair = owned

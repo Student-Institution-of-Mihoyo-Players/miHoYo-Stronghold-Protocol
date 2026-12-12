@@ -131,10 +131,10 @@ test('docs and messages say what falls back without the local art and how a serv
   assert.match(s6, /--only spine\/token/);
   const { localGaps } = await import('../tools/setup.mjs');
   assert.equal(localGaps({ enemySpines: true, tokenSpines: true }), '');
-  assert.equal(localGaps({ enemySpines: true, tokenSpines: false }), '，缺少新版的自选召唤物模型');
+  assert.equal(localGaps({ enemySpines: true, tokenSpines: false }), '，缺少新版的特殊召唤物模型');
   assert.equal(
     localGaps({ enemySpines: false, tokenSpines: false }),
-    '，缺少新版的灼热/炽焰源石虫模型和自选召唤物模型',
+    '，缺少新版的灼热/炽焰源石虫模型和特殊召唤物模型',
   );
   const setupSrc = read('tools/setup.mjs');
   assert.match(setupSrc, /localGaps\(local/);

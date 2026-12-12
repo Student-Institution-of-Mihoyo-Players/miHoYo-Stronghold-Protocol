@@ -37,10 +37,10 @@ Three properties are load-bearing:
   (`char_102_texas_epoque_7`) [ASSUMED: docs/PLUGINS.md §9]. Whatever writes a skin and whatever wears it must agree on
   that exact string.
 - **The choice is keyed by OPERATOR (charId), not by chess.** `chars[<charId>].skins` is the manifest's own grouping, so
-  one entry covers an operator's normal piece, its elite (the merge) and a 自选 slot fielding it. The renderer agrees:
+  one entry covers an operator's normal piece and its elite (the merge). The renderer agrees:
   a unit's skin resolves through `d.spine ?? d.charId ?? u.defId` (server/sim/snapshot.js), i.e. the charId.
   Every owner/scout board, hand, temp and battle input resolves the **effective body** with `PlayerState.fieldRecord`:
-  a stand-in uses `backup.charId`, a 自选 slot its pick. Official source:
+  a stand-in uses `backup.charId`. Official source:
   `activity_table.activity.AUTOCHESS_SEASON.act2autochess.charShopChessDatas` `backupCharId` (for example
   `chess_char_3_01_a`: `char_103_angel` → `char_603_csnipe`). [ASSUMED] Skin choices follow that body too, so an original
   operator's selected outfit never dresses its stand-in; the official table specifies bodies, not this cosmetic UI.
@@ -57,8 +57,7 @@ operator's outfits, not as a second choice:
 - **The plugin writes the summon's appearances under the owner's skin key**: `tokens[<tokenId>].skins[<skinId>]`, a skin
   record (docs/PLUGINS.md §9). The key is the operator skin the player wears, so one token serves two owners' outfits.
 - **Every surface publishes the summon's `skin` as its owner's choice**: prep board, hand and 临时整备区
-  (`pieceView` / `_prepBoardUnits`) resolve it through the owner piece, passing a 自选 owner's picked `charId` to
-  `skinFor` just as `battleInput` does; the sim copies the owner unit's `skin` at
+  (`pieceView` / `_prepBoardUnits`) resolve it through the owner piece, just as `battleInput` does; the sim copies the owner unit's `skin` at
   creation (including the late owner link), and `UnitInfo.ownerCharId` lets a running battle re-read the public choice
   like an operator body.
 - **A missing skin or model falls back**: `spineEntry` / `tokenAvatarUrl` / `unitPictureUrl` use the summon's own
@@ -74,7 +73,7 @@ a rule and `Battle.result()` is unchanged (`test/skins.test.js`).
 
 The maintainer's 2026-10-18 **option A** makes a `skins` record with pictures but no Spine wearable.
 The picker labels it 「仅更换头像与立绘」. Its owner's avatars and portraits change, including loadout (the list
-and the 卡片视图) / DIY, shop / reward cards, detail panels, bond members, thumbnails, settlement / result rows, combat metrics and the DOM fallback field.
+and the 卡片视图), shop / reward cards, detail panels, bond members, thumbnails, settlement / result rows, combat metrics and the DOM fallback field.
 Battle Spine keeps the effective operator's default Front / Back. Missing image fields independently use the
 operator's existing normal / elite fallbacks; removing the plugin restores defaults without erasing the saved choice.
 Model outfits retain their model resolution and picture fallbacks. A replacement directly on `chars[charId]`
@@ -94,7 +93,7 @@ An illustration never substitutes for an in-game avatar.
 「显示其他玩家的皮肤」 switch. A local picker reads the browser's choice; an explicit owner reads that seat's public
 map, or its unit's skin when the seat is unavailable, never the viewer's map. Unowned catalogue/statistics art stays
 unowned. `OperatorImage` subscribes to choices, visibility and the composed manifest, so open cards refresh on changes.
-Effective stand-in / DIY bodies are resolved before that lookup, preserving §34.23 and #686.
+Effective stand-in bodies are resolved before that lookup, preserving §34.23 and #686.
 The strategy draft's name cards (`screens/bandDraft.js` artOf: each doctor's 名片干员 art, as on the room's seat cards)
 follow the seat cards' rule below (`seatCardSkin`), reading the match's `m.public.players[].skins` for the others.
 
@@ -155,11 +154,8 @@ choice, not a rule established by the official tables.
 
 ## The picker: two display rules
 
-In 干员调配 (`screens/loadout.js Detail`) and in the 自选编队 picker's detail (`screens/diy.js DiyPickerView`), the 皮肤
-section sits under the operator's name. 潜能与练度 immediately follows 皮肤 wherever cultivation is offered.
-The order is 皮肤 → 潜能与练度 → 特质 → 技能 → 局内数值 → 模组 in 干员调配, and 皮肤 → 潜能与练度 → 技能 →
-局内数值 → 模组 in 自选编队: the picker draws the roster's own sections in the roster's order (a prototype pick omits
-cultivation, so 皮肤 is followed by its locked 技能 and 模组).
+In 干员调配 (`screens/loadout.js Detail`), the 皮肤 section sits under the operator's name. 潜能与练度 immediately follows 皮肤 wherever cultivation is offered.
+The order is 皮肤 → 潜能与练度 → 特质 → 技能 → 局内数值 → 模组.
 [ASSUMED] This is the existing remake panel order; official tables do not prescribe a skin picker layout.
 
 1. **The section is GLOBAL: every operator shows it, or none does.** The one question `SkinSection` asks is
@@ -218,12 +214,12 @@ exists) gets no section rather than an empty grid.
 | `public/js/render/app.js`                                                                | `pieceInfo` token branch, `skinOf`                                                                                   | carry the piece's `skin`; a token re-reads its owner's current outfit like an operator body                                                                                                                                                                                                                                             |
 | `shared/protocol.js`                                                                     | `C2S`                                                                                                                | `'room.skins'` — and **no** `'room.skin.install'`                                                                                                                                                                                                                                                                                       |
 | `server/net.js`                                                                          | `HEAVY_TYPES`, `Session` ctor                                                                                        | `'room.skins'`; `session.skins`                                                                                                                                                                                                                                                                                                         |
-| `server/lobby.js`                                                                        | after `freezeDiy`, `onMessage`, after `diy()`, `humanSeat`, `seatSettings`, `startMatch`, `Room.toState`             | `freezeSkins` (charId + skinId, drop operators the room lacks; a bad map is BAD_MSG and does not clear), `case 'room.skins'`, `seats[].skins` in `room.state` (0.3.2 decision 4, broadcast by `skins()` when a waiting room's map changed), `skins()` — **no phase gate**, unlike the loadout — and the selection riding into the match |
+| `server/lobby.js`                                                                        | `onMessage`, `humanSeat`, `seatSettings`, `startMatch`, `Room.toState`                                               | `freezeSkins` (charId + skinId, drop operators the room lacks; a bad map is BAD_MSG and does not clear), `case 'room.skins'`, `seats[].skins` in `room.state` (0.3.2 decision 4, broadcast by `skins()` when a waiting room's map changed), `skins()` — **no phase gate**, unlike the loadout — and the selection riding into the match |
 | `server/match/PlayerState.js`                                                            | ctor                                                                                                                 | `this.skins = Object.freeze({})` + `setSkins(seat.skins)`                                                                                                                                                                                                                                                                               |
 | `server/match/player/basics.js`                                                          | after `setLoadout`                                                                                                   | `skinCharIdOf` / `skinFor` / `setSkins` (bots refused; a bad map refused whole, unknown operators dropped)                                                                                                                                                                                                                              |
 | `server/match/match/platform.js`                                                         | after `setLoadout`                                                                                                   | `setSkins(playerId, skins)` — any phase, `markPrivate()` (owner, prep scouts, boss partner) and `markPublic()`                                                                                                                                                                                                                          |
 | `server/match/match/views.js`                                                            | `publicView().players[]`, `_prepBoardUnits`, the scouted bench                                                       | `skins` (omitted when empty), and `skin` on every unit the player owns                                                                                                                                                                                                                                                                  |
-| `server/match/player/round.js`                                                           | `battleInput`                                                                                                        | the unit's `skin`, from the player's own selection and the piece's operator (a 自选 slot follows its pick)                                                                                                                                                                                                                              |
+| `server/match/player/round.js`                                                           | `battleInput`                                                                                                        | the unit's `skin`, from the player's own selection and the piece's operator                                                                                                                                                                                                                                                             |
 | `server/match/player/views.js`                                                           | `pieceView`                                                                                                          | `skin` on the prep board / hand / temp views                                                                                                                                                                                                                                                                                            |
 | `server/sim/units.js`, `server/sim/battle/players.js`, `server/sim/snapshot.js`          | `Unit`, `_createAllyFromInput` / `_makeAlly`, `unitInfo`                                                             | carried to the client; `skin: u.skin ?? undefined`, so a piece without one adds no key to the wire                                                                                                                                                                                                                                      |
 | `public/js/assets.js`                                                                    | `portraitUrl` / `illustUrl` (new) / `spineEntry` / `hasBackSpine` / `unitPictureUrl` / `skinsOf` / `skinHasModel`    | every helper takes `opts.skin` (the skinId) and falls back to the operator's own art                                                                                                                                                                                                                                                    |
@@ -256,8 +252,7 @@ exists) gets no section rather than an empty grid.
   and `PlayerState.setSkins` all require a plain object, a charId key (`isCharId`: official `char_<digits>_<token>` or
   a plugin `char_x_…`, never a chess id) and a skinId value (`isSkinId`). An array, a null-prototype object, one bad
   key or value, or more than 256 entries [ASSUMED] is BAD_MSG and does **not** clear a choice already stored. A charId
-  the room's content does not have (`operatorCharIds`: chess records, `backups.units`, `diy.ownedPool`,
-  `diy.operators`) is dropped and the rest kept, so the stored map is at most that operator count. An unknown skinId
+  the room's content does not have (`operatorCharIds`: chess records and `backups.units`) is dropped and the rest kept, so the stored map is at most that operator count. An unknown skinId
   of an operator the room does have still draws the default model (`spineEntry`).
 - **The client never sends more than the wire accepts.** `SKIN_LIMITS.entries` (256 [ASSUMED]) is applied in
   `public/js/ui/skins.js parseStoredSkins`, the one place a stored selection is read — the store's initial state, every
@@ -286,6 +281,3 @@ exists) gets no section rather than an empty grid.
 - **The studio does not list skins.** It finds an operator, an enemy or an interface picture by its official name
   (`server/studio/targets.js`), so a skin key is copied from the installation's manifest or written in the stem form.
 - **No skin effects and no operator voices** (a separate piece of work; docs/ASSETS.md).
-- **A 自选 slot's own record has `charId: null`**, so it wears its **pick's** operator's skin — the slot has no body of
-  its own. The picker offers the appearance while picking that operator, and the choice is kept per operator, so
-  changing the slot's operator changes the appearance with it.

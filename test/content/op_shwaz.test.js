@@ -1,23 +1,18 @@
-// test/content/op_shwaz.test.js — the 自选 operator kit of 黑 (char_340_shwaz, 6★ 重射手; kit
-// server/sim/content/kits/ops/op-shwaz.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_shwaz.test.js — the operator kit of 黑 (char_340_shwaz, 6★ 重射手; kit
+// server/sim/content/kits/ops/op-shwaz.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, ARC-X
-// “定制弩配件套装” or ARC-Y “老剃刀” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the
+// “定制弩配件套装” or ARC-Y “老剃刀” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the
 // form of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_shwaz.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const SHWAZ = 'char_340_shwaz';
 const FORMS = BACKUPS.units[SHWAZ].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const X = 'uniequip_002_shwaz',
   Y = 'uniequip_003_shwaz';
 const S1 = 'skchr_shwaz_1',
@@ -33,7 +28,7 @@ const approx = (a, b, msg, eps = 1e-6) =>
   assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${msg}: ${a} vs ${b}`);
 const dummy = (key, o = {}) => enemyRec({ key, hp: 1e9, speed: 0, mass: 0, ...o });
 const ENEMIES = { enemy_dummy: dummy('enemy_dummy'), enemy_fly: dummy('enemy_fly', { motion: 'FLY' }) };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, X, Y].map((m) => [t, true, m]))];
 /** 破甲箭头 of a form: the base talent, upgraded by ARC-Y's NAMED change only (stage 3: 170 % / −25 %). */
 const pierce = (tier, elite, mod) => ({
@@ -67,7 +62,12 @@ function field({
       ? { players }
       : {
           units: [
-            { uid: 1, diy: { slot: SLOT[tier], charId: SHWAZ, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+            {
+              uid: 1,
+              operator: operatorFixture(SHWAZ, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+              row,
+              col,
+            },
             ...others,
           ],
         }),
@@ -82,7 +82,7 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test("黑 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 3-6, ranged physical, hits air, blocks 1, ground-targetable, data triggers", () => {
+test("黑 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, 3-6, ranged physical, hits air, blocks 1, ground-targetable, data triggers", () => {
   assert.equal(OPERATOR_KITS[SHWAZ], KITS[SHWAZ]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -91,8 +91,8 @@ test("黑 in every 自选 form: her operator kit (all three skills authored), th
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [SHWAZ, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [SHWAZ, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -136,16 +136,6 @@ test("黑 in every 自选 form: her operator kit (all three skills authored), th
       { atk: 80, def: 10 },
       { atk: 120, def: 16 },
     ],
-  );
-});
-
-test('a 自选 pick: 黑 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(SHWAZ));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(SHWAZ), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: SHWAZ, skillIndex: 2, uniEquipId: Y } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: SHWAZ, skillIndex: 2, uniEquipId: Y } } },
   );
 });
 
@@ -378,8 +368,7 @@ test('T2 交叉火力: with another 【狙击】 operator on the field every sni
             {
               uid: 1,
               kind: 'chess',
-              chessId: tier === 6 ? 'chess_char_6_diy1_b' : 'chess_char_5_diy1_b',
-              diy: { charId: SHWAZ, skillIndex: 0, uniEquipId: mod },
+              operator: operatorFixture(SHWAZ, { tier, elite: true, skillIndex: 0, moduleId: mod }),
               row: 10,
               col: 5,
             },
@@ -470,8 +459,7 @@ test('ARC-Y 老剃刀 trait: an enemy on her straight line ahead takes ×105 % a
     units: [
       {
         uid: 1,
-        diy: { slot: 6, charId: SHWAZ, skillIndex: 0, uniEquipId: Y },
-        elite: true,
+        operator: operatorFixture(SHWAZ, { tier: 6, elite: true, skillIndex: 0, moduleId: Y }),
         row: 10,
         col: 5,
         dir: 'UP',

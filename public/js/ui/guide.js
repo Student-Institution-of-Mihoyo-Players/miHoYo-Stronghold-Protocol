@@ -1,4 +1,4 @@
-// 玩法说明 (How to play): viewer for the 19 official tutorial pages of the mode: guide/autochess_{home 1–9, shop 1–6,
+// 玩法说明 (How to play): viewer for the 18 official tutorial pages of the mode: guide/autochess_{home 1–9, shop 1–5,
 // handbook 1–4} from the local-client art (DESIGN §13: data/local-assets.json) when it is there, else the copies setup
 // downloads from the public mirror (data/assets.json → ui['guide/<key>']; GitHub issue #42) — data.js artUrls; a page
 // whose picture fails to load tries its next URL. The pages are stored squashed to 1024² (both copies) and are
@@ -53,7 +53,6 @@ export const GUIDE_CHAPTERS = [
       ['autochess_shop_3', N_('加成情况')],
       ['autochess_shop_4', N_('卫戍能力')],
       ['autochess_shop_5', N_('盟约')],
-      ['autochess_shop_6', N_('助战及自选编队')],
     ],
   },
   {

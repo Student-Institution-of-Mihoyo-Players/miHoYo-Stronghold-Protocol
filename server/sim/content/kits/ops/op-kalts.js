@@ -1,7 +1,6 @@
-// server/sim/content/kits/ops/op-kalts.js — 凯尔希 (char_003_kalts) 自选 operator kit: 6★ 医师 (医疗), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait and her modules (PHY-X Mon2tr, PHY-Y 医者, ISW-A 凯尔希特限
+// server/sim/content/kits/ops/op-kalts.js — 凯尔希 (char_003_kalts) operator kit: 6★ 医师 (医疗), a generic operator kit; every skill, both talents, the trait and her modules (PHY-X Mon2tr, PHY-Y 医者, ISW-A 凯尔希特限
 // 证章) at every form, and the kit of her summon Mon3tr (token_10002_kalts_mon3tr) — its block, its attacks and her skills
-// acting through it. Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// acting through it. Kit contract: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_003_kalts): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's
@@ -62,7 +61,7 @@ const S2 = 'skchr_kalts_2';
 const S3 = 'skchr_kalts_3';
 /** Her summon Mon3tr (talent Mon3tr). */
 export const MON3TR = 'token_10002_kalts_mon3tr';
-/** The operator Mon3tr (an owned 自选 pick): in T1's heal order when she wears no module (PRTS 备注). */
+/** The operator Mon3tr (an owned operator kit): in T1's heal order when she wears no module (PRTS 备注). */
 const OP_MON3TR = 'char_4179_monstr';
 const PHY_X = 'uniequip_002_kalts';
 const PHY_Y = 'uniequip_003_kalts';

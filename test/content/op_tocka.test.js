@@ -1,28 +1,30 @@
-// test/content/op_tocka.test.js — the 自选 operator kit of 冻河 (char_4244_tocka, 6★ 游击手; kit
-// server/sim/content/kits/ops/op-tocka.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_tocka.test.js — the operator kit of 冻河 (char_4244_tocka, 6★ 游击手; kit
+// server/sim/content/kits/ops/op-tocka.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4) and elite (E2 Lv60, rank 7; no module exists). Every number is
-// read back from data/backups.json (the form of that slot status, the talents at the unit's potential); the fidelity
+// read back from the operator-kit fixture (the form of that slot status, the talents at the unit's potential); the fidelity
 // checklist of kits/README.md item by item: the three skills and their trigger effects, both talents, range, anti-air,
 // damage typing, statuses, the auto-cast rules.
 // Run: node --test test/content/op_tocka.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool } from '../../shared/diy.js';
+import {
+  makeBattle,
+  chessRec,
+  enemyRec,
+  checkInvariants,
+  operatorKitData,
+  operatorFixture,
+} from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const T = 'char_4244_tocka';
 const FORMS = BACKUPS.units[T].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const S1 = 'skchr_tocka_1',
   S2 = 'skchr_tocka_2',
   S3 = 'skchr_tocka_3';
-/** Every 自选 form: [tier, elite] (she has no module). */
+/** Every operator form: [tier, elite] (she has no module). */
 const FORMS_ALL = [
   [5, false],
   [6, false],
@@ -94,9 +96,7 @@ function field({
     units: [
       {
         uid: 1,
-        diy: { slot: SLOT[tier], charId: T, skillIndex: skill },
-        elite,
-        ...(potential ? { potential } : {}),
+        operator: operatorFixture(T, { tier, elite, skillIndex: skill, moduleId: null, potential }),
         row,
         col,
       },
@@ -123,11 +123,8 @@ function castNow(h, u, n) {
 }
 const stunsOn = (h, e) => h.hooksOf('statusApplied').filter((c) => c.status === 'stun' && c.target === e);
 
-test("冻河 in every 自选 form: her operator kit (all three skills authored), the form's stats, range 3-18, ranged physical arrows that reach air units, the data's SP; a legal pick at tiers 5 and 6", () => {
+test("冻河 in every operator form: her operator kit (all three skills authored), the form's stats, range 3-18, ranged physical arrows that reach air units, the data's SP; a legal pick at tiers 5 and 6", () => {
   assert.equal(OPERATOR_KITS[T], KITS[T]);
-  assert.ok(KITTED_CHARS.includes(T));
-  const data = { chess: CHESS, backups: BACKUPS };
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(T), `tier ${t}`);
   for (const f of FORMS_ALL) {
     const [tier, elite] = f;
     const form = formOf(tier, elite);
@@ -135,8 +132,8 @@ test("冻河 in every 自选 form: her operator kit (all three skills authored),
       const { h, u } = field({ tier, elite, skill });
       const rec = form.skills[skill];
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [T, SLOT[tier], rec.skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [T, rec.skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -633,7 +630,14 @@ test("S2 effect: its holder opening its skill fires it at once (T1: her `sp` SP)
     tier: 5,
     elite: false,
     skill: 1,
-    extra: [{ uid: 2, diy: { slot: SLOT[6], charId: T, skillIndex: 1 }, elite: true, row: 12, col: 4 }],
+    extra: [
+      {
+        uid: 2,
+        operator: operatorFixture(T, { tier: 6, elite: true, skillIndex: 1, moduleId: null }),
+        row: 12,
+        col: 4,
+      },
+    ],
     others: [{ uid: 3, chessId: 'ally_m', row: 11, col: 6 }],
   });
   const [t1, t2, m2] = [two.u, two.h.unit(2), two.h.unit(3)];

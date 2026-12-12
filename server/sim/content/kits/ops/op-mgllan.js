@@ -1,7 +1,7 @@
-// server/sim/content/kits/ops/op-mgllan.js — 麦哲伦 (char_248_mgllan) 自选 operator kit: 6★ 召唤师 (辅助), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and both modules (SUM-X 专业无人机操作模块, SUM-Y
+// server/sim/content/kits/ops/op-mgllan.js — 麦哲伦 (char_248_mgllan) operator kit: 6★ 召唤师 (辅助), an owned-6★ pick of
+// the frozen operator kit forms; every skill, both talents, the trait and both modules (SUM-X 专业无人机操作模块, SUM-Y
 // 教学用龙腾无人机) at every form, and the kits of her drones 龙腾.F / 龙腾.L / 龙腾.A (token_10005_mgllan_drone1 / 2 / 3).
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)"); the summon deck: ../shared/summoner.js.
+// Kit contract and the kit rules: ../README.md ("How to add an operator kit"); the summon deck: ../shared/summoner.js.
 //
 // Forms (data/backups.json units.char_248_mgllan): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's

@@ -88,16 +88,16 @@ function visibleCounts(gd, ps) {
   return out;
 }
 
-function stockOf(m, ps, base) {
-  return typeof ps.poolOf === 'function' ? ps.poolOf(base) : m.pool;
+function stockOf(m) {
+  return m.pool;
 }
 
-function stockLeft(m, ps, base) {
-  return Math.max(0, stockOf(m, ps, base)?.left(base) || 0);
+function stockLeft(m, base) {
+  return Math.max(0, stockOf(m)?.left(base) || 0);
 }
 
-function obtainable(m, ps, base, held, visible) {
-  return held.elites.has(base) || held.normal.has(base) || visible.has(base) || stockLeft(m, ps, base) > 0;
+function obtainable(m, base, held, visible) {
+  return held.elites.has(base) || held.normal.has(base) || visible.has(base) || stockLeft(m, base) > 0;
 }
 
 function thresholds(gd, bond) {
@@ -120,7 +120,7 @@ function makePlan(m, ps, previous = null) {
   const deployed = computeBonds(gd, ps);
   const active = (bond) =>
     !inactive(m, gd, bond) &&
-    (index.byBond.get(bond) || []).filter((base) => obtainable(m, ps, base, held, visible)).length >=
+    (index.byBond.get(bond) || []).filter((base) => obtainable(m, base, held, visible)).length >=
       thresholds(gd, bond)[0];
   const allCore = CORE.every(active);
   let framework = allCore ? 'primary' : 'fallback';
@@ -165,7 +165,7 @@ function makePlan(m, ps, previous = null) {
         score += held.elites.has(base) ? 8 : held.normal.has(base) ? 4 : 0;
         if ((held.normal.get(base) || 0) >= 2) score += 3;
         if (visible.has(base)) score += 2;
-        if (gd.tierOf(base) <= Math.max(2, ps.shop.level) && stockLeft(m, ps, base) > 0) score += 0.1;
+        if (gd.tierOf(base) <= Math.max(2, ps.shop.level) && stockLeft(m, base) > 0) score += 0.1;
       }
       if (score > best || (score === best && bond === IOLETA_PARAMS.fallbackTie)) {
         best = score;
@@ -180,7 +180,7 @@ function makePlan(m, ps, previous = null) {
   }
   const targets = [];
   const add = (base, bond, elite, stage = gd.tierOf(base)) => {
-    if (!goals[bond] || !gd.chess(base) || !obtainable(m, ps, base, held, visible)) return;
+    if (!goals[bond] || !gd.chess(base) || !obtainable(m, base, held, visible)) return;
     const existing = targets.find((t) => t.base === base);
     if (existing) {
       if (elite) {
@@ -211,10 +211,10 @@ function makePlan(m, ps, previous = null) {
   add(o.bough, 'steadShip', false);
   // [ASSUMED] Search until the elite, rather than merely the first copy, bounded
   // by exitL3Round. Disabled 坚守 removes both the turtle and Skadi from this plan.
-  const turtle = obtainable(m, ps, o.cuora, held, visible) ? o.cuora : o.skadi;
+  const turtle = obtainable(m, o.cuora, held, visible) ? o.cuora : o.skadi;
   add(turtle, 'steadShip', true, 3);
   if (fallback) {
-    const candidates = (index.byBond.get(fallback) || []).filter((base) => obtainable(m, ps, base, held, visible));
+    const candidates = (index.byBond.get(fallback) || []).filter((base) => obtainable(m, base, held, visible));
     const priority = (base) =>
       (held.elites.has(base) ? 100 : 0) +
       (held.normal.get(base) || 0) * 12 +
@@ -255,10 +255,10 @@ export function ioletaCore(m, ps, id) {
   return !!target?.elite && target.stage <= ps.shop.level;
 }
 
-function canFinish(m, ps, target, held, visible) {
+function canFinish(m, target, held, visible) {
   if (held.elites.has(target.base)) return true;
   const need = target.copies - (held.normal.get(target.base) || 0);
-  return need <= stockLeft(m, ps, target.base) + (visible.get(target.base) || 0);
+  return need <= stockLeft(m, target.base) + (visible.get(target.base) || 0);
 }
 
 /** Only obtainable, unfinished targets at the current shop level justify rerolls. */
@@ -274,7 +274,7 @@ export function ioletaSearchTargets(m, ps) {
       !inactive(m, gd, t.bond) &&
       !held.elites.has(t.base) &&
       (held.normal.get(t.base) || 0) < t.copies &&
-      canFinish(m, ps, t, held, visible),
+      canFinish(m, t, held, visible),
   );
 }
 
@@ -292,7 +292,7 @@ export function ioletaBuyBonus(m, ps, id, ctx = {}) {
   let score = rec.isGolden ? IOLETA_ELITE_VALUE : 0;
   if (target && !inactive(m, gd, target.bond) && !held.elites.has(base)) {
     if (rec.isGolden) score += target.elite ? IOLETA_PARAMS.coreMerge : IOLETA_PARAMS.singleFirst;
-    else if (target.elite && canFinish(m, ps, target, held, visibleCounts(gd, ps)))
+    else if (target.elite && canFinish(m, target, held, visibleCounts(gd, ps)))
       score += n + 1 >= target.copies ? IOLETA_PARAMS.coreMerge : n ? IOLETA_PARAMS.corePair : IOLETA_PARAMS.coreFirst;
     else if (!target.elite && !n) score += IOLETA_PARAMS.singleFirst;
   }
@@ -323,7 +323,7 @@ export function ioletaCanLevel(m, ps) {
     visible = visibleCounts(gd, ps);
   const stage = ps.shop.level;
   const targets = plan.targets.filter(
-    (t) => t.elite && t.stage === stage && !inactive(m, gd, t.bond) && canFinish(m, ps, t, held, visible),
+    (t) => t.elite && t.stage === stage && !inactive(m, gd, t.bond) && canFinish(m, t, held, visible),
   );
   const missing = targets.filter((t) => !held.elites.has(t.base)).length;
   if (stage === 1)

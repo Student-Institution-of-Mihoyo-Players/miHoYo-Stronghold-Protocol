@@ -1007,7 +1007,6 @@ test('audit rows use one number, the actor name, a clock and the translated reas
   assert.match(explainTestDetail('timers'), /作战进行中不能开关计时/);
   assert.match(explainTestDetail('bond'), /盟约/);
   assert.equal(explainTestDetail('chessUnknown'), '当前对局没有这个干员');
-  assert.equal(explainTestDetail('chessDiy'), '这个自选干员槽位还没有填入干员');
   assert.equal(explainTestDetail('bondChoice'), '请先选择本局盟约分组');
   assert.equal(explainTestDetail('chessBanned'), '这个干员所属盟约在本局已被禁用');
   assert.equal(explainTestDetail(''), '');
@@ -1424,25 +1423,6 @@ test('test results cannot enter local records via result, quit, import, merge or
   assert.equal(writes.length, 1);
 });
 
-test('DIY grants resolve the host configured view and no other player owner UID is accepted', (t) => {
-  const id = 'chess_char_5_diy1_a';
-  const h = fixture(t, {
-    mode: 'coop',
-    seats: [
-      { seat: 0, playerId: 'p_0', name: 'P0', connected: true, diy: { [id]: { charId: 'char_601_cguard' } } },
-      { seat: 1, playerId: 'p_1', name: 'P1', connected: true },
-    ],
-  });
-  ok(h.cmd('chess', { id }));
-  assert.ok([...h.p.hand, ...h.p.temp].some((p) => p?.id === id));
-  const other = h.ps('p_1').acquireChess('chess_char_3_19_a');
-  const tokenId = h
-    .ps('p_1')
-    .gd.placeableTokens(other.id, h.ps('p_1').loadoutFor(h.ps('p_1').gd.chess(other.id)))[0].tokenId;
-  error(h.cmd('token', { id: tokenId, ownerUid: other.uid }), 'BAD_TARGET');
-  assert.equal(h.ps('p_1').hand.filter(Boolean).length > 0, true);
-});
-
 test('audit memory/public tails are bounded, while every attempt is sent to the server journal', (t) => {
   const h = fixture(t);
   const audits = [];
@@ -1835,19 +1815,12 @@ for (const botRehearsal of [0, 1])
     assert.equal(copy.errorCount, 0);
   });
 
-test('g.test chess reports distinct refusal details for unknown, unassigned DIY, unpicked bond group, and banned chess', (t) => {
+test('g.test chess reports distinct refusal details for unknown, unpicked bond group, and banned chess', (t) => {
   const h = fixture(t);
   const unknown = h.cmd('chess', { id: 'chess_does_not_exist' });
   assert.equal(unknown.error, 'BAD_TARGET');
   assert.equal(unknown.detail, 'chessUnknown');
   assert.equal(testRefusalText({ code: unknown.error, detail: unknown.detail }), '当前对局没有这个干员');
-
-  const diyId = Object.values(DATA.chess).find((c) => c.isDiy && !c.diyFor)?.chessId;
-  assert.ok(diyId);
-  const diy = h.cmd('chess', { id: diyId });
-  assert.equal(diy.error, 'BAD_TARGET');
-  assert.equal(diy.detail, 'chessDiy');
-  assert.equal(testRefusalText({ code: diy.error, detail: diy.detail }), '这个自选干员槽位还没有填入干员');
 
   const regData = getVersionData('act3autochess@V3_1');
   const reg = makeMatch({
@@ -1861,7 +1834,7 @@ test('g.test chess reports distinct refusal details for unknown, unassigned DIY,
   });
   t.after(() => reg.m.dispose());
   reg.start();
-  const validId = Object.values(regData.chess).find((c) => !c.isDiy && !c.isGolden)?.chessId;
+  const validId = Object.values(regData.chess).find((c) => !c.isGolden)?.chessId;
   assert.ok(validId);
   assert.equal(reg.m.bondChoice?.picked, null);
   const beforePick = reg.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id: validId } });

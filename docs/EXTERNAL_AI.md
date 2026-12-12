@@ -435,7 +435,7 @@ Sources: local official `activity_table.json` (`autoChessData`, `activity.AUTOCH
 no EXP; base upgrade costs from the selected mode, −1 per round; normally funds expire. `band_cannot`'s
 `aceffect_band_34` / `coin_carry_over` has capital 5, interest 1, max 1. Shop odds are **copy-weighted**, not a
 fixed tier table: per-level eligibility/slot counts and pristine-catalogue tier shares are given, explicitly
-before random bans, purchases and DIY stock. The formula is included; hidden live pool counts are never sent.
+before random bans and purchases. The formula is included; hidden live pool counts are never sent.
 These game rules are unchanged. Plugin descriptions/rules may differ from the vanilla summary.
 
 **Official versions (0.3.2, DESIGN §35.23).** A server may offer earlier official versions (docs/DEPLOY.md §11). A match

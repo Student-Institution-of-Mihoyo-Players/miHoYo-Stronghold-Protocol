@@ -1,5 +1,4 @@
 // Server-side compact additions. The browser consumes composed DATA.md records, so vanilla code bytes stay intact.
-import { createHash } from 'node:crypto';
 import { expandRecords } from '../../shared/plugins/records.js';
 import { clone, object, recordId, problem, jsonProblems, mergeData } from '../../shared/plugins/dataUtils.js';
 import { validateData } from '../../shared/plugins/validate.js';
@@ -228,7 +227,7 @@ export function expandGameplayRecords(data, records, opts) {
             }
             for (const c of Object.values(out.chess))
               if (c.charId === r.charId && c.isGolden === (which === 'elite')) c[field] = clone(value);
-            // DIY forms can use several economy statuses. Match the normal/elite form by equipLevel.
+            // Forms can use several economy statuses. Match the normal/elite form by equipLevel.
             for (const f of Object.values(out.backups?.units?.[r.charId]?.forms ?? {}))
               if (f.status.equipLevel > 0 === (which === 'elite')) f[field] = clone(value);
           }
@@ -387,47 +386,4 @@ export function validateGameplayData(data, options = {}) {
   if (!admitted.size) return problems;
   const remaining = problems.filter((p) => p.code !== 'PLUGIN_DATA_BOUND' || !admitted.has(p.path));
   return remaining.length ? remaining : validateData(checked, options);
-}
-
-/** DIY summons live in backups.tokens with variants per training status (DATA §18), not the shop token table. */
-export function reconcilePluginTokens(data) {
-  const units = Object.values(data.backups?.units ?? {}).filter(
-    (u) => u.charId.startsWith('char_x_') && Object.values(u.forms ?? {}).some((f) => f.tokens?.length),
-  );
-  if (!units.length) return data;
-  const out = clone(data);
-  for (const u of units)
-    for (const [status, original] of Object.entries(u.forms))
-      for (const id of original.tokens ?? []) {
-        const token = out.tokens[id];
-        if (!token) continue;
-        // [ASSUMED] Distinct ids keep a token usable by both a shop piece and a DIY unit. The full id is retained in variants.
-        const prefix = u.charId.replace(/^char_x_/, 'token_x_').slice(0, 35);
-        const alias = `${prefix}_diy_${createHash('sha256').update(`${u.charId}\0${id}`).digest('hex').slice(0, 24)}`;
-        if (!out.backups.tokens[alias]) out.backups.tokens[alias] = { ...clone(token), tokenId: alias, variants: {} };
-        const candidates = Object.entries(token.variants ?? {}).filter(([key]) => key.endsWith(`@${status}`));
-        const chessId =
-          original.chessId ??
-          Object.values(out.chess).find((c) => c.charId === u.charId && c.isGolden === original.status?.equipLevel > 0)
-            ?.chessId;
-        // [ASSUMED] A unique status variant wins. With no status match, use this form's chess variant, then the complete base.
-        // Ambiguous status variants still fall back to the base rather than choosing another owner's stats.
-        const variant =
-          candidates.length === 1
-            ? candidates[0][1]
-            : candidates.length === 0
-              ? (token.variants?.[chessId] ?? token)
-              : token;
-        out.backups.tokens[alias].variants[`${u.charId}@${status}`] = {
-          ...clone(variant),
-          tokenId: alias,
-          sources: variant.sources ?? ['skill'],
-        };
-        const form = out.backups.units[u.charId].forms[status];
-        form.tokens = form.tokens.map((t) => (t === id ? alias : t));
-        form.displayTokens = (form.displayTokens ?? []).map((t) => (t === id ? alias : t));
-        for (const s of form.skills) if (s.overrideTokenKey === id) s.overrideTokenKey = alias;
-        for (const t of form.talents) if (t.tokenKey === id) t.tokenKey = alias;
-      }
-  return out;
 }

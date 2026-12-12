@@ -191,7 +191,6 @@ function bondModel() {
     ]),
     stateOf: () => null,
     sets: { drawn: new Set(), off: new Set() },
-    diyBanned: [],
   };
 }
 

@@ -195,7 +195,7 @@ export function compactTeam(team) {
 export function bondPanel(d, pack, bondId) {
   const bond = (pack.bonds || []).find((b) => b.id === bondId);
   if (!bond) return null;
-  const banned = new Set([...(d.availability?.bannedChess || []), ...(d.availability?.diyBanned || [])]);
+  const banned = new Set(d.availability?.bannedChess || []);
   const catalogue = new Map((pack.operators || []).map((o) => [o.id, o]));
   const owned = new Map();
   for (const p of [...(d.board || []), ...(d.bench || []), ...(d.overflow || [])]) {
@@ -306,7 +306,7 @@ export function compactDigest(d, pack, { previousPlan = null } = {}) {
   // its other members, so it stays in the list, marked `drawn`. Older hosts send no drawnBonds: every listed bond is off.
   const drawn = new Set(d.availability?.drawnBonds || []);
   const disabled = new Set((d.availability?.disabledBonds || []).filter((id) => !drawn.has(id)));
-  const banned = new Set([...(d.availability?.bannedChess || []), ...(d.availability?.diyBanned || [])]);
+  const banned = new Set(d.availability?.bannedChess || []);
   const pool = pack.operators.filter(
     (p) => p.poolEligible && !p.elite && p.tier <= d.economy?.level && !banned.has(p.id) && !banned.has(p.baseId),
   );

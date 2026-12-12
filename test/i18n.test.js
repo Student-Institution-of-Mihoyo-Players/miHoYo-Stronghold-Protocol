@@ -307,9 +307,9 @@ test('tools/i18n.mjs: a computed msgid is not extracted; its Chinese literals ar
     assert.ok(line > 0, `${f}: ${marker}`);
     return (await scanSource(src, f)).msgids.filter((m) => m.line >= line && m.line <= line + span).map((m) => m.msgid);
   };
-  assert.deepEqual(await nearLine('public/js/screens/loadout.js', "t('导出自选编队')", 1), [
-    '导出自选编队',
-    '导入自选编队',
+  assert.deepEqual(await nearLine('public/js/screens/loadout.js', "t('导出')", 0), [
+    '导出干员持有（可复制或下载）',
+    '导出',
   ]);
   assert.deepEqual(await nearLine('public/js/ui/pluginPanel.js', 't(CLASS_NAMES[p.class])', 1), [
     '脚本（沙箱）',
@@ -382,8 +382,8 @@ test('tools/i18n.mjs: msgids of template literals name their params; the codemod
   // developer text is not UI text: an error result's detail, a logger call, a file marked i18n-ignore-file
   const dev = await scanSource(
     [
-      "export const a = (x) => ({ error: 'BAD_TARGET', detail: `不是自选格子 ${x ? '甲' : '乙'}` });",
-      "export function b(ev, log) { ev.detail = '已经是精锐'; log.warn(`[match] 自选 被忽略`); this.m.log?.info?.('信息'); return '界面文字'; }",
+      "export const a = (x) => ({ error: 'BAD_TARGET', detail: `不是整备格子 ${x ? '甲' : '乙'}` });",
+      "export function b(ev, log) { ev.detail = '已经是精锐'; log.warn(`[match] 操作 被忽略`); this.m.log?.info?.('信息'); return '界面文字'; }",
     ].join('\n'),
     'x.js',
   );

@@ -15,7 +15,7 @@ export function rulesTrial(m, ps, scene, declared) {
     ps.shop.level = 1;
     ps.shop.freeRefreshes = 12;
     const members = Object.values(m.data.chess).filter(
-      (c) => !c.isGolden && !c.isDiy && c.visible && c.bonds.includes('victoriaShip'),
+      (c) => !c.isGolden && c.visible && c.bonds.includes('victoriaShip'),
     );
     const slots = members.slice(0, m.data.bonds.victoriaShip.thresholds[0]).map((c, i) => {
       const at = `11,${3 + i}`;

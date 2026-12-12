@@ -7,14 +7,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { COLS } from '../../server/sim/constants.js';
 
 const CRAB = 'token_10027_ironmn_pile3';
 const iron = (skillIndex) => ({
   uid: 2,
-  diy: { slot: 6, charId: 'char_4072_ironmn', skillIndex },
-  elite: true,
+  operator: operatorFixture('char_4072_ironmn', { tier: 6, elite: true, skillIndex }),
   row: 12,
   col: 9,
   dir: 'RIGHT',

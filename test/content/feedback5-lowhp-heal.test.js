@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
 const WALL = chessRec({ id: 't_wall', stats: { maxHp: 1e6, atk: 0, def: 0 }, skill: null });
 
@@ -39,8 +39,12 @@ test('LE (heal_scale_up[hpratio][LE]): 华法琳 (tier 4 and 5) and 闪灵 PHY-X
   }
   const shining = {
     uid: 1,
-    diy: { slot: 6, charId: 'char_147_shining', skillIndex: 0, uniEquipId: 'uniequip_003_shining' },
-    elite: true,
+    operator: operatorFixture('char_147_shining', {
+      tier: 6,
+      elite: true,
+      skillIndex: 0,
+      moduleId: 'uniequip_003_shining',
+    }),
     row: 10,
     col: 5,
   };

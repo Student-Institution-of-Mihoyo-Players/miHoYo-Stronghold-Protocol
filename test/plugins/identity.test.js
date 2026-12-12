@@ -344,7 +344,6 @@ describe('the wire: welcome, room.state, the match, /healthz, /cs/, BattleSpec, 
     clients.push(c);
     const w = await c.hello('Amiya');
     assert.deepEqual(w.content, { vanilla: srv.content.cs });
-    assert.ok(Array.isArray(w.diyKitted), 'welcome keeps diyKitted');
     const r = await c.request({ t: 'room.create', mode: 'solo', difficulty: 'FUNNY' });
     assert.equal(r.t, 'ok', JSON.stringify(r));
     const state = await c.waitFor('room.state', (s) => s.mode === 'solo');

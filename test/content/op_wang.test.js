@@ -1,28 +1,22 @@
-// test/content/op_wang.test.js — the 自选 operator kit of 望 (char_2027_wang, 6★ 陷阱师; kit
+// test/content/op_wang.test.js — the operator kit of 望 (char_2027_wang, 6★ 陷阱师; kit
 // server/sim/content/kits/ops/op-wang.js) and of her summon 棋子 (token_10064_wang_stone1) with its 跟子, fielded the
-// production way (a DIY slot + its `diy` pick, simdata getDiy; the 棋子 as placed hand pieces of her player) in every form:
+// production way (operatorFixture; the 棋子 as placed hand pieces of her player) in every form:
 // tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or TRP-X 兽形棋盒 at stage
-// 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
+// 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_wang.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks, diyRecord } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { STONE } from '../../server/sim/content/kits/ops/op-wang.js';
 import { getData } from '../../server/data.js';
 import { GameData } from '../../server/match/gamedata.js';
-import { diyGameData } from '../../server/match/player/diy.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const WANG = 'char_2027_wang';
 const FORMS = BACKUPS.units[WANG].forms;
 const TOKREC = BACKUPS.tokens[STONE];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const X = 'uniequip_002_wang';
 const S1 = 'skchr_wang_1',
   S2 = 'skchr_wang_2',
@@ -64,7 +58,12 @@ function field({
   dp = 100,
   others = [],
 } = {}) {
-  const op = { uid: 1, diy: { slot: SLOT[tier], charId: WANG, skillIndex: skill, uniEquipId: mod }, elite, row, col };
+  const op = {
+    uid: 1,
+    operator: operatorFixture(WANG, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+    row,
+    col,
+  };
   const pieces = stones.map(([r, c], i) => ({
     uid: 2 + i,
     kind: 'token',
@@ -102,7 +101,7 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test("望 in every 自选 form: her kit, stats + module attributes, 3-3, blocks 1, ranged physical hitting air, ground-targetable, 炎, no 特质; S1 / S2 SP_FULL, S3 the data's ACTIVE_RANGE; her 棋子: untargetable, no attack, the variant's cost / redeploy time and skill", () => {
+test("望 in every operator form: her kit, stats + module attributes, 3-3, blocks 1, ranged physical hitting air, ground-targetable, 炎, no 特质; S1 / S2 SP_FULL, S3 the data's ACTIVE_RANGE; her 棋子: untargetable, no attack, the variant's cost / redeploy time and skill", () => {
   assert.equal(OPERATOR_KITS[WANG], KITS[WANG]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -111,8 +110,8 @@ test("望 in every 自选 form: her kit, stats + module attributes, 3-3, blocks 
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [WANG, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [WANG, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -164,12 +163,6 @@ test("望 in every 自选 form: her kit, stats + module attributes, 3-3, blocks 
       { maxHp: 100, atk: 36 },
       { maxHp: 150, atk: 60 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(WANG), `tier ${t}`);
-  assert.equal(
-    validateDiyPicks({ [SLOT[6]]: { charId: WANG, skillIndex: 2, uniEquipId: X } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 
@@ -790,8 +783,7 @@ test('S3 天下劫: the overflow 跟子 take her range by the 铸子 order (S3 �
 });
 
 test('the hand: deploying her in prep brings 7 棋子 (TRP-X "可同时部署的陷阱数量提升": 8) — the match\'s data view reads the module variant\'s deploy limit', () => {
-  const gd = new GameData(getData({ log: { warn() {}, error() {}, info() {} } }), 'mode_multi_hard');
-  const data = { chess: CHESS, backups: BACKUPS };
+  const base = getData({ log: { warn() {}, error() {}, info() {} } });
   for (const [tier, elite, mod, n] of [
     [5, false, null, 7],
     [6, false, null, 7],
@@ -800,11 +792,17 @@ test('the hand: deploying her in prep brings 7 棋子 (TRP-X "可同时部署的
     [5, true, X, 8],
     [6, true, X, 8],
   ]) {
-    const slot = elite ? SLOT[tier].replace(/_a$/, '_b') : SLOT[tier];
-    const rec = diyRecord(SLOT[tier], { charId: WANG, skillIndex: 1, uniEquipId: mod }, { elite, data });
-    const view = diyGameData(gd, new Map([[slot, rec]]));
+    const fx = operatorFixture(WANG, { tier, elite, skillIndex: 1, moduleId: elite ? mod : null });
+    const gd = new GameData(
+      {
+        ...base,
+        chess: { ...base.chess, ...fx.defs.chess },
+        tokens: { ...base.tokens, ...fx.defs.tokens },
+      },
+      'mode_multi_hard',
+    );
     assert.deepEqual(
-      view.placeableTokens(slot, { skillIndex: 1, moduleId: elite ? mod : null }),
+      gd.placeableTokens(fx.chessId, { skillIndex: 1, moduleId: elite ? mod : null }),
       [{ tokenId: STONE, count: n }],
       `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`,
     );
@@ -814,8 +812,7 @@ test('the hand: deploying her in prep brings 7 棋子 (TRP-X "可同时部署的
 test('the 棋子 is a 装置 (PRTS 实体类型): 活性源石 does not act on it — 战场#04 (11, 6) — while an operator on its neighbour 活性源石 tile takes the effect (community report 2026-11-14 「望的棋子会被烫死」, §37.205)', () => {
   const op = {
     uid: 1,
-    diy: { slot: SLOT[6], charId: WANG, skillIndex: 0, uniEquipId: null },
-    elite: true,
+    operator: operatorFixture(WANG, { tier: 6, elite: true, skillIndex: 0, moduleId: null }),
     row: 12,
     col: 2,
   };

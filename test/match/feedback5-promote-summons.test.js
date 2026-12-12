@@ -1,13 +1,14 @@
-// Promote in place (升华 / 博士投影: PlayerState.promote) of a 自选 summoner standing on the board tops its summon stacks up
+// Promote in place (升华 / 博士投影: PlayerState.promote) of a summoner standing on the board tops its summon stacks up
 // to the ELITE's deploy limit, like an elite merged onto a tile (_mergeChess → grantTokensFor). 0.2.0 review round 17:
 // 麦哲伦 with SUM-Y fields 3 drones as a normal piece and 4 as an elite; the promote used to leave the hand at 3.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { getData } from '../../server/data.js';
 import { hasGeneratedData } from '../../server/sim/simdata.js';
+import { operatorFixture } from '../helpers/battleHarness.js';
 import { makeMatch, legalTileFor } from './harness.js';
 
 const REAL = { skip: !hasGeneratedData() && 'needs the generated data (npm run build-data)' };
-const T6B = 'chess_char_6_diy2_a';
 const MGLLAN = 'char_248_mgllan';
 const SUM_Y = 'uniequip_003_mgllan';
 
@@ -19,24 +20,51 @@ function summonsOf(ps, uid) {
   return n;
 }
 
-test("a promoted 自选 summoner on the board gets the elite's summon count (麦哲伦 SUM-Y: 3 → 4 drones)", REAL, () => {
-  const seats = [
-    {
-      seat: 0,
-      playerId: 'p_0',
-      name: 'P0',
-      isBot: false,
-      connected: true,
-      diy: { [T6B]: { charId: MGLLAN, skillIndex: 0, uniEquipId: SUM_Y } },
-    },
-  ];
-  const h = makeMatch({ mode: 'solo', seats, seed: 21 }).start();
+/** A match data set with one normal/elite pair composed from the operator fixture, plus the pair's summons. */
+function summonerData() {
+  const data = structuredClone(getData());
+  const normal = operatorFixture(MGLLAN, { tier: 6, elite: false, skillIndex: 0 });
+  const elite = operatorFixture(MGLLAN, { tier: 6, elite: true, skillIndex: 0, moduleId: SUM_Y });
+  const pair = { normalId: normal.chessId, goldenId: elite.chessId, charId: MGLLAN };
+  const identity = (f, golden) => ({
+    ...f.record,
+    baseId: pair.normalId,
+    goldenId: pair.goldenId,
+    isGolden: golden,
+    visible: true,
+    isHidden: false,
+    chessType: 'PRESET',
+    identifier: 9900,
+    shopSortId: 9900,
+    price: 5,
+    sellPrice: 1,
+    upgradeNum: golden ? 0 : 3,
+    upgradeChessId: golden ? null : pair.goldenId,
+    backup: { charId: MGLLAN, tmplId: null, skillIndex: 0, uniEquipId: null, potRank: 0 },
+  });
+  data.chess[pair.normalId] = identity(normal, false);
+  data.chess[pair.goldenId] = identity(elite, true);
+  for (const tokenId of new Set([...Object.keys(normal.defs.tokens), ...Object.keys(elite.defs.tokens)])) {
+    const a = normal.defs.tokens[tokenId],
+      b = elite.defs.tokens[tokenId];
+    data.tokens[tokenId] = {
+      ...(a ?? b),
+      ...(b ?? a),
+      owners: [...new Set([...(a?.owners ?? []), ...(b?.owners ?? [])])],
+      variants: { ...(a?.variants ?? {}), ...(b?.variants ?? {}) },
+    };
+  }
+  return { data, ...pair };
+}
+
+test("a promoted summoner on the board gets the elite's summon count (麦哲伦 SUM-Y: 3 → 4 drones)", REAL, () => {
+  const { data, normalId } = summonerData();
+  const h = makeMatch({ data, mode: 'solo', seed: 21 }).start();
   try {
     h.toPrep(1);
     const ps = h.ps('p_0');
-    ps.initDiyStock(new Set());
-    const piece = ps.acquireChess(T6B, { source: 'buy' });
-    assert.ok(piece, 'the 自选 麦哲伦 was gained');
+    const piece = ps.acquireChess(normalId, { source: 'buy' });
+    assert.ok(piece, 'the summoner was gained');
     const tile = legalTileFor(h.m, ps, piece.id);
     assert.deepEqual(
       h.m.handle('p_0', {

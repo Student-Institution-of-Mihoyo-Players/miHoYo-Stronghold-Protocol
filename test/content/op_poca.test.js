@@ -1,23 +1,18 @@
-// test/content/op_poca.test.js — the 自选 operator kit of 早露 (char_197_poca, 6★ 攻城手; kit
-// server/sim/content/kits/ops/op-poca.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in every
+// test/content/op_poca.test.js — the operator kit of 早露 (char_197_poca, 6★ 攻城手; kit
+// server/sim/content/kits/ops/op-poca.js), fielded through operatorFixture in every
 // form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, SIE-X
-// 攻城器械训练装置 or SIE-Y “心” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form
+// 攻城器械训练装置 or SIE-Y “心” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form
 // of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_poca.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const POCA = 'char_197_poca';
 const FORMS = BACKUPS.units[POCA].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SIEX = 'uniequip_002_poca',
   SIEY = 'uniequip_003_poca';
 const S1 = 'skcom_atk_up[3]',
@@ -38,7 +33,7 @@ const ENEMIES = {
   enemy_fly: dummy('enemy_fly', { mass: 1, motion: 'FLY' }),
   enemy_hfly: dummy('enemy_hfly', { mass: 4, motion: 'FLY' }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [
   [5, false, null],
   [6, false, null],
@@ -58,7 +53,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, row = 10, col =
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: POCA, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(POCA, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -73,7 +68,7 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test("早露 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, 4-3 range without her tile, ranged physical arrows that hit air, heaviest first, block 1, no 特质", () => {
+test("早露 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, 4-3 range without her tile, ranged physical arrows that hit air, heaviest first, block 1, no 特质", () => {
   assert.equal(OPERATOR_KITS[POCA], KITS[POCA]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -82,8 +77,8 @@ test("早露 in every 自选 form: her operator kit (all three skills authored),
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [POCA, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [POCA, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -115,7 +110,7 @@ test("早露 in every 自选 form: her operator kit (all three skills authored),
       );
       assert.deepEqual(
         [u.def.bonds, u.def.raw.garrisonIds],
-        [BACKUPS.diy.operators[POCA].bonds, []],
+        [BACKUPS.units[POCA].bonds, []],
         `${label(f)}: bonds / 特质`,
       );
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: ground enemies target her`);
@@ -141,16 +136,6 @@ test("早露 in every 自选 form: her operator kit (all three skills authored),
       { atk: 70, def: 20 },
       { atk: 100, def: 30 },
     ],
-  );
-});
-
-test('a 自选 pick: 早露 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(POCA));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(POCA), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[5]]: { charId: POCA, skillIndex: 2, uniEquipId: SIEY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[5]]: { charId: POCA, skillIndex: 2, uniEquipId: SIEY } } },
   );
 });
 
@@ -414,7 +399,7 @@ test('T2 学生楷模: every 【乌萨斯学生自治团】 operator of her team
   const others = [
     { uid: 2, chessId: 'chess_char_1_10_a', row: 12, col: 3, skillIndex: 1 },
     { uid: 3, chessId: 'chess_char_1_10_b', row: 12, col: 5, skillIndex: 1 },
-    { uid: 4, diy: { slot: 'chess_char_6_diy2_a', charId: 'char_1051_headb2', skillIndex: 0 }, row: 11, col: 8 },
+    { uid: 4, operator: operatorFixture('char_1051_headb2', { tier: 6, skillIndex: 0 }), row: 11, col: 8 },
     { uid: 5, chessId: 'chess_char_1_02_a', row: 12, col: 7 },
   ];
   const { h, u } = field({ tier: 6, elite: true, mod: SIEY, skill: 0, others });

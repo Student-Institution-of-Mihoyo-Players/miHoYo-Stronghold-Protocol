@@ -110,11 +110,7 @@ export class FunnelFx {
         const plan = this._plan(key);
         if (plan) {
           const rec = this._record(info);
-          const si = Number.isInteger(info.diy?.skillIndex)
-            ? info.diy.skillIndex
-            : Number.isInteger(info.skillIndex)
-              ? info.skillIndex
-              : undefined;
+          const si = Number.isInteger(info.skillIndex) ? info.skillIndex : undefined;
           const srec = skillRecordOf(rec, si);
           U = {
             id,

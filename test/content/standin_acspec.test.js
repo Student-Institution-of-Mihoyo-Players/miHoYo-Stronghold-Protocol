@@ -193,7 +193,7 @@ test("Misery EXE-X (山 精锐): ATK +10 % while no ally stands on the four tile
   assert.equal(run(true, null, 'chess_char_5_17_a'), false, 'normal chess');
 });
 
-test('Misery S1 物理的服从 (no chess names it — a 自选 slot may): for 10 s from every deployment, physical dodge 45 % / 60 % and the talent-1 chance 25 %', () => {
+test('Misery S1 物理的服从 (no chess names it — an operator kit may): for 10 s from every deployment, physical dodge 45 % / 60 % and the talent-1 chance 25 %', () => {
   for (const id of ['chess_char_4_16_a', 'chess_char_4_16_b']) {
     const sk = formOf(id).skills[0],
       bb = sk.bb;

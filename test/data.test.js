@@ -114,13 +114,12 @@ test('numbers: every stats/bb/enemyScale object holds only finite numbers (no nu
   assert.deepEqual(bad.slice(0, 10), [], `${bad.length} bad numeric fields`);
 });
 
-test('chess: 266 records, 112 visible non-DIY (16/17/19/22/19/19 per tier)', () => {
-  assert.equal(Object.keys(chess).length, 266);
+test('chess: 258 records, 112 visible (16/17/19/22/19/19 per tier)', () => {
+  assert.equal(Object.keys(chess).length, 258);
   assert.equal(visible.length, 112);
   const perTier = {};
   for (const c of visible) perTier[c.tier] = (perTier[c.tier] || 0) + 1;
   assert.deepEqual(perTier, { 1: 16, 2: 17, 3: 19, 4: 22, 5: 19, 6: 19 });
-  assert.equal(normalChess.filter((c) => c.isDiy).length, 4);
   assert.equal(normalChess.filter((c) => c.isHidden).length, 17);
 });
 
@@ -140,7 +139,7 @@ test('chess: ids, golden pairs and references resolve', () => {
   assert.equal(chess.chess_char_2_11_a.upgradeNum, 2, '风丸 merges with 2 copies');
 });
 
-test('chess: every non-DIY chess has stats, range, classification and a resolvable skill', () => {
+test('chess: every chess has stats, range, classification and a resolvable skill', () => {
   const statKeys = [
     'maxHp',
     'atk',
@@ -157,10 +156,6 @@ test('chess: every non-DIY chess has stats, range, classification and a resolvab
     'massLevel',
   ];
   for (const c of Object.values(chess)) {
-    if (c.isDiy) {
-      assert.equal(c.visible, false);
-      continue;
-    }
     assertStatsFinite(c.stats, c.chessId, statKeys);
     assert.ok(c.stats.maxHp > 0 && c.stats.bat > 0 && c.stats.aspd > 0, `${c.chessId}: positive stats`);
     assert.ok(Array.isArray(c.rangeGrid) && c.rangeGrid.every(isPair), `${c.chessId}: rangeGrid`);
@@ -556,10 +551,6 @@ test('chess/tokens: talent tokens resolve and every token variant says where it 
 
 test('chess: skills[] = every skill unlocked at the status, at the chess skill level; exactly one default = skill', () => {
   for (const c of Object.values(chess)) {
-    if (c.isDiy) {
-      assert.equal(c.skills, undefined, `${c.chessId}: DIY has no skills`);
-      continue;
-    }
     assert.ok(Array.isArray(c.skills) && c.skills.length >= 1 && c.skills.length <= 3, `${c.chessId}: skills`);
     const idx = c.skills.map((s) => s.index);
     assert.deepEqual(
@@ -788,7 +779,6 @@ test('chess: golden modules[] (+ statsBase/traitBase/talentsBase) compose back t
   ];
   let nMods = 0;
   for (const c of Object.values(chess)) {
-    if (c.isDiy) continue;
     if (!c.isGolden || !(c.status.equipLevel > 0)) {
       for (const k of ['modules', 'statsBase', 'traitBase', 'talentsBase'])
         assert.equal(c[k], undefined, `${c.chessId}: normal chess has no ${k}`);
@@ -1144,7 +1134,7 @@ test(
     let n = 0;
     for (const [id, cd] of Object.entries(act.charChessDataDict)) {
       const c = chess[id];
-      if (!c || c.isDiy) continue;
+      if (!c) continue;
       const shop = act.charShopChessDatas[act.chessNormalIdLookupDict[id] || id];
       const P = CT[shop.charId].phases[PH[cd.status.evolvePhase]];
       const k0 = P.attributesKeyFrames[0],

@@ -792,14 +792,14 @@ async function openGuide(c, openSel, shotName) {
   });
   assert.ok(Math.abs(r - 16 / 9) < 0.02, `guide pages display at 16:9 (${r.toFixed(3)})`);
   const pages = await c.page.$$eval('.guide__dot', (els) => els.length);
-  assert.equal(pages, 19, 'the guide has the 19 official tutorial pages');
+  assert.equal(pages, 18, 'the guide has the 18 official tutorial pages');
   await sleep(300);
   await c.shot(shotName);
   await c.click('.guide__next');
   await c.page.keyboard.press('ArrowRight');
   await sleep(200);
   const at = await c.page.$eval('.guide__count', (e) => e.textContent);
-  assert.ok(/^3\s*\/\s*19/.test(at.trim()), `guide paged to 3/19 (${at})`);
+  assert.ok(/^3\s*\/\s*18/.test(at.trim()), `guide paged to 3/18 (${at})`);
   await c.page.keyboard.press('Escape');
   await c.page.waitForFunction(() => !document.querySelector('.guide'), { timeout: 4000 });
   return true;

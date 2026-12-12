@@ -27,8 +27,6 @@ import { getData } from '../../server/data.js';
 import { FIELD, canPlace, placeClass, positionClass, tileKey } from '../../server/match/board.js';
 import { FakeBattle } from './fakeBattle.js';
 import { GEO } from '../../shared/constants.js';
-import { diySlot, diySlotIds } from '../../shared/diy.js';
-import { defaultDiyBring } from '../../shared/diyBring.js';
 import { collectViolations } from '../../server/match/invariants.js';
 import { attachSimClients } from './simClient.js';
 import { morphSlotPolicy, ruleOption } from '../../shared/plugins/rules.js';
@@ -146,9 +144,6 @@ export function makeMatch(o = {}) {
     cs: o.cs,
     vs: o.vs,
     requireCs: o.requireCs,
-    // a modded room's 自选 list (Match.diyKitted). Omitted unless the test passes one, so a vanilla harness match
-    // still has no kitted key.
-    ...(o.kitted !== undefined ? { kitted: o.kitted } : {}),
     ...(o.rules !== undefined ? { rules: o.rules } : {}),
   });
   const m = h.m;
@@ -218,22 +213,6 @@ export function makeMatch(o = {}) {
         if (m.phase === 'INFO_CHECK' && !ps.infoReady) m.handle(ps.playerId, { t: 'g.infoReady' });
         if (m.phase === 'BAND_DRAFT' && m.draftTurn() === ps.playerId)
           m.handle(ps.playerId, { t: 'g.band', bandId: band });
-        if (m.phase === 'CUSTOM_CHECK' && ps.diyBring == null) {
-          const bundle = m.gd.raw;
-          const off = new Set([...m.disabledBonds, ...m.staticInactiveBonds]);
-          const banned = [];
-          for (const slotId of Object.keys(ps.diy || {})) {
-            const rec = ps._diyRecords.get(slotId);
-            if (rec && m.gd.bondsExclude(rec, off)) banned.push(slotId);
-          }
-          const slots = defaultDiyBring(diySlotIds(bundle), {
-            roster: ps.diy || {},
-            banned,
-            limits: m.gd.diyBringLimits,
-            tierOf: (id) => diySlot(id, bundle)?.tier ?? null,
-          });
-          m.handle(ps.playerId, { t: 'g.diyBring', slots });
-        }
         if (m.phase === 'SP_DRAFT' && m.spTurn() === ps.playerId) {
           const idx = m.sp.cards.map((c) => c.idx).find((k) => m.sp.taken[k] == null);
           if (idx != null) m.handle(ps.playerId, { t: 'g.choice', idx });
@@ -288,7 +267,6 @@ function legacyInvariants(m) {
       assert.ok(ps.hand.every((x) => x == null) && ps.temp.every((x) => x == null), 'eliminated player keeps nothing');
     }
     const chessUids = new Set();
-    const diyHeld = new Map();
     const all = [...ps.board.values(), ...ps.hand.filter(Boolean), ...ps.temp.filter(Boolean)];
     for (const p of all) if (p.kind === 'chess') chessUids.add(p.uid);
     let deployed = 0;
@@ -296,7 +274,7 @@ function legacyInvariants(m) {
     for (const [k, p] of ps.board) {
       const [r, c] = k.split(',').map(Number);
       assert.ok(r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1, `piece outside the board ${k}`);
-      const pgd = ps.gd || m.gd; // the player's data view (0.2.0 自选: its summons are data/backups.json tokens)
+      const pgd = ps.gd || m.gd;
       const rec = p.kind === 'token' ? pgd.token(p.id) : pgd.chess(p.id);
       assert.ok(rec, `unknown board piece ${p.id}`);
       const cls = p.kind === 'chess' ? placeClass(ps, rec) : positionClass(rec);
@@ -323,9 +301,7 @@ function legacyInvariants(m) {
         }
         assert.ok(Number.isInteger(p.poolCopies) && p.poolCopies >= 0);
         const base = m.gd.baseIdOf(p.id);
-        // a 自选 piece's copies are its player's own stock (0.2.0, server/match/player/diy.js)
-        const tally = ps.diyStock && ps.diyStock.has(base) ? diyHeld : held;
-        tally.set(base, (tally.get(base) || 0) + p.poolCopies);
+        held.set(base, (held.get(base) || 0) + p.poolCopies);
       } else if (p.kind === 'item') {
         assert.ok(m.gd.item(p.id), `unknown item ${p.id}`);
       } else if (p.kind === 'token') {
@@ -344,13 +320,6 @@ function legacyInvariants(m) {
       const need = m.gd.mergeCount(b);
       if (need > 1 && m.gd.goldenIdOf(b))
         assert.ok(n < need, `${ps.playerId} owns ${n} copies of ${b} (merge ${need})`);
-    }
-    for (const [base, e] of ps.diyStock ? ps.diyStock.entries : []) {
-      assert.equal(
-        e.left + (diyHeld.get(base) || 0),
-        e.cap,
-        `${ps.playerId} 自选 stock ${base}: left ${e.left} + held ${diyHeld.get(base) || 0} != cap ${e.cap}`,
-      );
     }
   }
   for (const [base, e] of pool.entries) {

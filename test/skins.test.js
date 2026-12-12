@@ -10,7 +10,7 @@
 //   * the choice is PUBLIC: it travels in `m.public` for teammates, and only the lobby seat that sent it changes.
 //   * the OWN pieces draw it BEFORE the first battle: the own prep board / hand / 临时整备区 read `piece.skin` (render/app.js
 //     pieceInfo) and rebuild a piece whose appearance changed. The renderer itself needs a canvas and a GPU (the browser
-//     suites), so that rule is pinned on its source, the way test/ui/standin-ui.test.js and test/ui/diy-ui.test.js pin
+//     suites), so that rule is pinned on its source, the way test/ui/standin-ui.test.js pins
 //     pieceInfo's other reads — a regression there is silent: the board simply draws the default model.
 //   * the client never sends more than the wire accepts (SKIN_LIMITS.entries): the server refuses an over-long selection
 //     as a WHOLE (BAD_MSG), so the cap is applied where the selection is read, not where it is shown.
@@ -51,9 +51,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** A real operator of the mode's roster, and one of its official skin keys. */
 const OPERATOR = 'char_498_inside';
-const OTHER = 'char_003_kalts';
+const OTHER = 'char_102_texas';
 const SKIN = 'char_498_inside@kitchen#2';
-const SKIN_OTHER = 'char_003_kalts@boc#6';
+const SKIN_OTHER = 'char_102_texas@boc#6';
 
 /** A composed manifest as the browser sees one: the installation's art with one cosmetic plugin's skins laid over it. */
 const MANIFEST = {
@@ -402,61 +402,6 @@ describe('皮肤: the lobby seat and the match', () => {
     assert.equal(ps.pieceView(tok).skin, undefined);
   });
 
-  test('a 自选 owner gives its summon the same outfit on the board, hand, temp, scout and battle', (t) => {
-    const slot = 'chess_char_6_diy1_a';
-    const charId = 'char_250_phatom';
-    const selected = `${charId}@sale#4`;
-    const h = makeMatch({
-      mode: 'solo',
-      seats: [
-        {
-          seat: 0,
-          playerId: 'p_0',
-          name: 'P0',
-          connected: true,
-          diy: { [slot]: { charId, skillIndex: 2, uniEquipId: null } },
-          skins: { [charId]: selected },
-        },
-      ],
-    });
-    t.after(() => h.m.dispose());
-    const ps = h.ps('p_0');
-    assert.equal(ps.diyPickOf(slot)?.charId, charId, 'the real seat selection reaches the owner');
-    const owner = ps.newPiece('chess', slot);
-    const token = ps.newPiece('token', 'token_10007_phatom_twin', { ownerUid: owner.uid });
-    assert.ok(ps.gd.token(token.id), 'the summon resolves from the backup operator data');
-    ps.board.set('10,4', owner);
-    ps.board.set('10,5', token);
-    const input = ps.battleInput();
-    assert.equal(input.units.find((u) => u.uid === owner.uid).skin, selected);
-    const sim = new Battle({ fieldId: 'test', data: DATA, players: [input], spawns: [] });
-    sim.start();
-    const info = sim.fieldMeta().units.find((u) => u.uid === token.uid);
-    assert.equal(info.skin, selected);
-    assert.equal(info.ownerCharId, charId);
-
-    // Resolve the owner in each storage area, including when neither piece is on the board.
-    for (const area of ['board', 'hand', 'temp']) {
-      ps.board.clear();
-      ps.hand.fill(null);
-      ps.temp.fill(null);
-      if (area === 'board') {
-        ps.board.set('10,4', owner);
-        ps.board.set('10,5', token);
-      } else {
-        ps[area][0] = owner;
-        ps[area][1] = token;
-      }
-      for (const skin of [selected, null]) {
-        assert.equal(h.m.setSkins('p_0', skin ? { [charId]: skin } : {}).ok, true);
-        const priv = ps.privateView()[area].find((p) => p?.uid === token.uid);
-        const scout = h.m.prepFieldMeta(ps).units.find((u) => u.uid === token.uid);
-        assert.equal(priv.skin, skin || undefined, `${area}: own summon follows the pick`);
-        assert.equal(scout.skin, skin || undefined, `${area}: scout follows the same pick`);
-      }
-    }
-  });
-
   test("a summon listed before its owner still takes the owner's outfit, and the skin never reaches Battle.result", () => {
     const units = (skin) => [
       { kind: 'token', tokenId: 'token_10006_vodfox_doll', uid: 't1', row: 9, col: 1, ownerUid: 'u1' },
@@ -492,7 +437,7 @@ describe('皮肤: the lobby seat and the match', () => {
     });
     const ps = h.ps('p_0');
     // the base chess and its elite form are the SAME operator: one entry covers both, which is the whole reason the key
-    // is a charId (data/chess.json: assets.spine === charId for 258 of the 266 records)
+    // is a charId (data/chess.json: assets.spine === charId for all 258 records)
     const base = ps.newPiece('chess', 'chess_char_1_01_a');
     const golden = ps.newPiece('chess', 'chess_char_1_01_b');
     assert.equal(DATA.chess['chess_char_1_01_a'].charId, OPERATOR);
@@ -501,10 +446,6 @@ describe('皮肤: the lobby seat and the match', () => {
     assert.equal(ps.pieceView(golden).skin, SKIN, 'the elite keeps the appearance chosen before the merge');
     for (const u of ps.battleInput({ side: 'L' }).units)
       assert.equal(u.skin, SKIN, 'battleInput carries it into the sim');
-    // a 自选 slot's own record has no charId; its piece wears its PICK's operator (server/match/player/round.js)
-    const slot = ps.newPiece('chess', 'chess_char_6_diy1_a');
-    assert.equal(DATA.chess['chess_char_6_diy1_a'].charId, null);
-    assert.ok(!ps.pieceView(slot).skin, 'without a pick there is no operator, so no skin');
   });
 
   test('the sim puts the skin on UnitInfo (unit → snapshot) and drops the key when there is none', () => {
@@ -645,7 +586,7 @@ describe('皮肤: the client resolves the appearance (assets.js)', () => {
 describe('皮肤: the own prep view carries the choice (render/app.js)', () => {
   /**
    * The renderer's source: the prep view needs a canvas, a GPU and PIXI, so its rules are pinned on the text the way
-   * test/ui/standin-ui.test.js and test/ui/diy-ui.test.js pin pieceInfo's other reads. The extracted body is one
+   * test/ui/standin-ui.test.js pins pieceInfo's other reads. The extracted body is one
    * top-level function of the factory (its signature up to the line that closes it at function indentation), so an
    * assertion cannot be satisfied by some other function of a 2200-line file.
    */

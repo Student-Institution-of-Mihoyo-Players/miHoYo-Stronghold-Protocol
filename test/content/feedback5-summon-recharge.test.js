@@ -7,9 +7,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 
-/** The owner (uid 1, a tier-5 自选 piece) and its placed summon (uid 2). */
+/** The owner (uid 1, a tier-5 operator-kit piece) and its placed summon (uid 2). */
 function field(charId, tokenId) {
   const h = makeBattle({
     timeLimit: 900,
@@ -17,7 +17,7 @@ function field(charId, tokenId) {
     seed: 5,
     flags: { dpInit: 99, dpPerSec: 0, dpMax: 999 },
     units: [
-      { uid: 1, diy: { slot: 'chess_char_5_diy1_a', charId, skillIndex: 0 }, row: 10, col: 2 },
+      { uid: 1, operator: operatorFixture(charId, { tier: 5, skillIndex: 0 }), row: 10, col: 2 },
       { uid: 2, kind: 'token', tokenId, ownerUid: 1, row: 10, col: 4 },
     ],
   });

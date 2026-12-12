@@ -321,7 +321,7 @@ export function checkAssets() {
  * the 玩法说明 pages are not in the list: step 5 downloads them from the public mirror with the other assets (GitHub
  * issue #42). Shown by setup and doctor.
  */
-export const LOCAL_ART_FALLBACK = '3D 棋盘改用 2D，部分官方界面图标、灼热/炽焰源石虫模型和多数自选召唤物模型用替代样式';
+export const LOCAL_ART_FALLBACK = '3D 棋盘改用 2D，部分官方界面图标、灼热/炽焰源石虫模型和多数特殊召唤物模型用替代样式';
 /** Where a machine without the client gets the local art (docs/DEPLOY.md §6「本地客户端素材」); shown by doctor (setup's row,
  * printed on every start by scripts/launch.mjs, only points to that section). */
 export const LOCAL_ART_COPY_HINT =
@@ -548,7 +548,7 @@ export function localGaps(local, opt = {}) {
   }
   const gaps = [];
   if (local && !local.enemySpines) gaps.push('灼热/炽焰源石虫模型');
-  if (local && !local.tokenSpines) gaps.push('自选召唤物模型');
+  if (local && !local.tokenSpines) gaps.push('特殊召唤物模型');
   if (local && local.scenes === false) gaps.push('各战场官方场景');
   return gaps.length ? `，缺少新版的${gaps.join('和')}` : '';
 }

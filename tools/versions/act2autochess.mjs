@@ -17,5 +17,5 @@ export default Object.freeze({
   research: null, // sources/arknights/
   tables: 'default', // stock / shopDraft / tacticDraft / bountyDrafts as measured on 下半
   config: Object.freeze({ hiddenCore: Object.freeze({ single: 350, multi: 1200 }) }), // no rules: no config.version
-  expect: Object.freeze({ bonds: 23, bands: 40, visibleNonDiy: 112, triggerDeviations: 'default' }),
+  expect: Object.freeze({ bonds: 23, bands: 40, visibleChess: 112, triggerDeviations: 'default' }),
 });

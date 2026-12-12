@@ -94,12 +94,6 @@ for (const version of VERSIONS.filter((v) => v.dir))
         await images(c, '.lo img');
         await shot(c, `${name}-ownership`);
         await c.click('.lo-back');
-        await c.page.$eval('.lo-op--diy[data-diy-tier="6"]', (e) =>
-          e.scrollIntoView({ block: 'center', inline: 'center' }),
-        );
-        await c.click('.lo-op--diy[data-diy-tier="6"]');
-        await images(c, '.lo img');
-        await shot(c, `${name}-diy`);
         await close(c, '.lo');
         await c.createCoop();
         await c.click('[data-testid="seat-card-pick"]');

@@ -101,11 +101,11 @@ test('only the marked carrier copy bypasses tier; regular recruits, paging and s
   const last = calls.at(-1);
   assert.equal(last.maxTier, 2, 'do not remove the level gate from normal candidates');
   assert.deepEqual(
-    last.extra.filter(([, e]) => e.tierExempt).map(([id]) => id),
+    last.tierExempt.filter(([, e]) => e.tierExempt).map(([id]) => id),
     [NORMAL],
   );
   assert.equal(
-    last.extra.find(([id]) => id === NORMAL)[1].tier,
+    last.tierExempt.find(([id]) => id === NORMAL)[1].tier,
     5,
     'keep the actual tier instead of disguising the special copy as tier II',
   );
@@ -119,10 +119,10 @@ test('only the marked carrier copy bypasses tier; regular recruits, paging and s
     NORMAL,
   );
   ctx.rollChess({ maxTier: 2 });
-  assert.ok(!(calls.at(-1).extra || []).some(([id]) => id === NORMAL));
+  assert.ok(!(calls.at(-1).tierExempt || []).some(([id]) => id === NORMAL));
   ctx.rollChess({ maxTier: 2, tierExemptChess: ['chess_char_3_23_a'] });
   assert.ok(
-    !(calls.at(-1).extra || []).some(([, e]) => e.tierExempt),
+    !(calls.at(-1).tierExempt || []).some(([, e]) => e.tierExempt),
     'unmarked hidden operators do not inherit this exception',
   );
   const candidate = [...m.pool.entries.keys()].find(
@@ -139,7 +139,7 @@ test('only the marked carrier copy bypasses tier; regular recruits, paging and s
   equip(giveItem(m, ps, 'chess_item_4_01_e_a'), target);
   assert.ok(calls.length > 0);
   assert.ok(
-    calls.every((o) => o.maxTier === 2 && !(o.extra || []).some(([, e]) => e.tierExempt)),
+    calls.every((o) => o.maxTier === 2 && !(o.tierExempt || []).some(([, e]) => e.tierExempt)),
     'paging does not opt into the communicator exception',
   );
 });

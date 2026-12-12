@@ -22,8 +22,7 @@
 // aceffect_char_1 … 4 — 未精英化 / 精英阶段1 / 精英阶段2 / 精英阶段2-60级 — whose `char_attribute_mul` buff multiplies ATK /
 // DEF / max HP (×1 / ×1.05 ATK, DEF / ×1.1 ATK, ×1.05 DEF, HP / ×1.1 all three): a multiplier of its own (the sim's Πmul),
 // never summed with the 直接乘算 bonuses (PRTS 盟约记录 「…均为直接乘算，与自持有干员的属性加成独立」). Only an owned operator
-// of the same name has it — initial, elite and 自选 forms alike; a 补位 stand-in and a prototype 自选 pick have neither
-// potential nor 练度 (`cultivationOf`).
+// of the same name has it — initial and elite forms alike; a 补位 stand-in has neither potential nor 练度 (`cultivationOf`).
 
 /** Potential bounds (潜能 1–6) and the default (full potential, the data's own). */
 export const POTENTIAL_MIN = 1;
@@ -210,14 +209,13 @@ export function cultivatedStats(stats, mul) {
 /**
  * The potential / 练度 a player's piece of record `rec` fights at, from the player's per-operator settings `ops`
  * (`{ [charId]: { potential?, cultivate? } }`; a missing entry or field is the default — 潜能 6, 精英阶段2-60级), or null
- * when it has neither: a 补位 stand-in (`standInFor`) or a prototype 自选 pick (`diyProto`) — another character than
- * the operator the player owns.
- * @param {any} rec a chess record or a composed 自选 / stand-in record
+ * when it has neither: a 补位 stand-in (`standInFor`) — another character than the operator the player owns.
+ * @param {any} rec a chess record or a composed stand-in record
  * @param {Record<string, { potential?: number, cultivate?: number }> | null | undefined} ops
  * @returns {{ potential: number, cultivate: number } | null}
  */
 export function cultivationOf(rec, ops) {
-  if (!isObj(rec) || rec.standInFor || rec.diyProto || typeof rec.charId !== 'string' || !rec.charId) return null;
+  if (!isObj(rec) || rec.standInFor || typeof rec.charId !== 'string' || !rec.charId) return null;
   const e = own(ops, rec.charId) && isObj(ops[rec.charId]) ? ops[rec.charId] : null;
   return {
     potential: e && isPotential(e.potential) ? e.potential : POTENTIAL_DEFAULT,

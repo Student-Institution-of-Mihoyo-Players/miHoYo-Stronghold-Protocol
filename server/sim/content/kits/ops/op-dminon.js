@@ -1,6 +1,5 @@
-// server/sim/content/kits/ops/op-dminon.js — 国度 (char_4246_dminon) 自选 operator kit: 6★ 伏击客 (特种), an owned-6★ pick
-// of the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and the module AMB-X “空瓶罐们” at every form.
-// Kit contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-dminon.js — 国度 (char_4246_dminon) operator kit: 6★ 伏击客 (特种), a generic operator kit; every skill, both talents, the trait and the module AMB-X “空瓶罐们” at every form.
+// Kit contract: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4246_dminon): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // AMB-X at stage 1 (tier 5: its stats and trait addition) or 3 (tier 6: also 实质坍缩 −20 / 20 %) — the owner's decision

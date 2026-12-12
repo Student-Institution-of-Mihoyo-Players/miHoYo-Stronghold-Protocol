@@ -1,26 +1,20 @@
-// test/content/op_jesca2.test.js — the 自选 operator kit of 涤火杰西卡 (char_1034_jesca2, 6★ 哨戒铁卫; kit
-// server/sim/content/kits/ops/op-jesca2.js) and her summon 机动盾牌 (token_10032_jesca2_jckshd), fielded the production way (a
-// DIY slot + its `diy` pick; the shield as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4,
+// test/content/op_jesca2.test.js — the operator kit of 涤火杰西卡 (char_1034_jesca2, 6★ 哨戒铁卫; kit
+// server/sim/content/kits/ops/op-jesca2.js) and her summon 机动盾牌 (token_10032_jesca2_jckshd), fielded through operatorFixture (the shield as a token piece of hers) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4,
 // no module) and elite (E2 Lv60, rank 7) with no module, SPT-X “私家英雄” or SPT-Y 未曾风化 at stage 1 (tier 5) / 3 (tier 6).
-// Every number is read back from data/backups.json (the form of that slot status, the token's variant); the fidelity
+// Every number is read back from the operator-kit fixture (the form of that slot status, the token's variant); the fidelity
 // checklist of kits/README.md item by item.
 // Run: node --test test/content/op_jesca2.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const JESCA = 'char_1034_jesca2';
 const SHIELD = 'token_10032_jesca2_jckshd';
 const FORMS = BACKUPS.units[JESCA].forms;
 const TOKEN = BACKUPS.tokens[SHIELD];
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const SPTX = 'uniequip_002_jesca2',
   SPTY = 'uniequip_003_jesca2';
 const S1 = 'skchr_jesca2_1',
@@ -76,7 +70,12 @@ function field({
   dp = 99,
 } = {}) {
   const units = [
-    { uid: 1, diy: { slot: SLOT[tier], charId: JESCA, skillIndex: skill, uniEquipId: mod }, elite, row: 10, col: 4 },
+    {
+      uid: 1,
+      operator: operatorFixture(JESCA, { tier: tier, elite, skillIndex: skill, moduleId: mod }),
+      row: 10,
+      col: 4,
+    },
   ];
   if (shield) units.push({ uid: 2, kind: 'token', tokenId: SHIELD, ownerUid: 1, row: shield.row, col: shield.col });
   const h = makeBattle({
@@ -98,7 +97,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("涤火杰西卡 in every 自选 form: her operator kit (all three skills authored), stats + module attributes, 2-2 (SPT-Y: +1), blocks 3, ranged physical, hits air, 维多利亚, no 特质; her 机动盾牌 piece: the form's token stats, 禁疗, taunt 1, no attack, blocks 2", () => {
+test("涤火杰西卡 in every operator form: her operator kit (all three skills authored), stats + module attributes, 2-2 (SPT-Y: +1), blocks 3, ranged physical, hits air, 维多利亚, no 特质; her 机动盾牌 piece: the form's token stats, 禁疗, taunt 1, no attack, blocks 2", () => {
   assert.equal(OPERATOR_KITS[JESCA], KITS[JESCA]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -107,8 +106,8 @@ test("涤火杰西卡 in every 自选 form: her operator kit (all three skills a
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [JESCA, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [JESCA, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -181,16 +180,6 @@ test("涤火杰西卡 in every 自选 form: her operator kit (all three skills a
       tokenTalent(5, true, SPTX).duration,
     ],
     [3041, 3545, 3925, 788, 60, 50],
-  );
-});
-
-test('a 自选 pick: 涤火杰西卡 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(JESCA));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(JESCA), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: JESCA, skillIndex: 2, uniEquipId: SPTY } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: JESCA, skillIndex: 2, uniEquipId: SPTY } } },
   );
 });
 

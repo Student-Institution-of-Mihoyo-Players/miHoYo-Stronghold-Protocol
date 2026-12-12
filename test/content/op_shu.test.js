@@ -1,24 +1,26 @@
-// test/content/op_shu.test.js — the 自选 operator kit of 黍 (char_2025_shu, 6★ 守护者; kit
-// server/sim/content/kits/ops/op-shu.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_shu.test.js — the operator kit of 黍 (char_2025_shu, 6★ 守护者; kit
+// server/sim/content/kits/ops/op-shu.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module or GUA-X
-// “钦天司时” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from data/backups.json (the form of that slot
+// “钦天司时” at stage 1 (tier 5) / 3 (tier 6). Every number is read back from the operator-kit fixture (the form of that slot
 // status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_shu.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import {
+  makeBattle,
+  enemyRec,
+  chessRec,
+  checkInvariants,
+  operatorKitData,
+  operatorFixture,
+} from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { COLS } from '../../server/sim/constants.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const SHU = 'char_2025_shu';
 const FORMS = BACKUPS.units[SHU].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const GUAX = 'uniequip_002_shu';
 const S1 = 'skchr_shu_1',
   S2 = 'skchr_shu_2',
@@ -58,7 +60,7 @@ const ALLIES = {
     skill: { skillId: 'sk_t_sp', spType: 'INCREASE_WHEN_ATTACK', spCost: 99, initSp: 0, duration: 5 },
   }),
 };
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, GUAX].map((m) => [t, true, m]))];
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
@@ -84,7 +86,7 @@ function field({
     hooks: ['damaged', 'heal', 'skillStart', 'skillEnd', 'statusApplied', 'attack'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: SHU, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(SHU, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -102,7 +104,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 
-test("黍 in every 自选 form: her operator kit (all three skills authored), the form's stats + module attributes, range 0-1, blocks 3, melee ground-only, 炎, no 特质; triggers (S3: TRY_SEARCH_ALLY_SKILL → SKILL_RANGE + allies on x-2)", () => {
+test("黍 in every operator form: her operator kit (all three skills authored), the form's stats + module attributes, range 0-1, blocks 3, melee ground-only, 炎, no 特质; triggers (S3: TRY_SEARCH_ALLY_SKILL → SKILL_RANGE + allies on x-2)", () => {
   assert.equal(OPERATOR_KITS[SHU], KITS[SHU]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -111,8 +113,8 @@ test("黍 in every 自选 form: her operator kit (all three skills authored), th
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [SHU, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [SHU, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -177,16 +179,6 @@ test("黍 in every 自选 form: her operator kit (all three skills authored), th
       { maxHp: 160, atk: 30, def: 30 },
       { maxHp: 270, atk: 50, def: 50 },
     ],
-  );
-});
-
-test('a 自选 pick: 黍 is offered at tiers 5 and 6 (she has a kit) and a roster with her passes validateDiyPicks', () => {
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(SHU));
-  for (const t of [5, 6]) assert.ok(diyPool(t, { data, kitted: KITTED_CHARS }).includes(SHU), `tier ${t}`);
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: SHU, skillIndex: 2, uniEquipId: GUAX } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: SHU, skillIndex: 2, uniEquipId: GUAX } } },
   );
 });
 
@@ -592,10 +584,15 @@ test('T2 天有四时: with her deployed, 3 professions on the field ⇒ every o
       }
       done(h);
     }
-    // four 【岁】: 黍, 重岳 (自选), 夕, 余 — and an operator whose SP comes only from gifts
+    // four 【岁】: 黍, 重岳 (operator), 夕, 余 — and an operator whose SP comes only from gifts
     {
       const others = [
-        { uid: 2, diy: { slot: 6, charId: 'char_2024_chyue', skillIndex: 0 }, row: 12, col: 3 },
+        {
+          uid: 2,
+          operator: operatorFixture('char_2024_chyue', { tier: 6, skillIndex: 0, moduleId: null }),
+          row: 12,
+          col: 3,
+        },
         { uid: 3, chessId: 'chess_char_5_12_a', row: 9, col: 3 },
         { uid: 4, chessId: 'chess_char_6_03_a', row: 11, col: 3 },
         { uid: 5, chessId: 't_sp', row: 12, col: 8 },

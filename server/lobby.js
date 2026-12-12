@@ -78,7 +78,7 @@
 //     match.setLoadout(playerId, loadout), which accepts it only during INFO_CHECK (the 干员调配 entry of the briefing)
 //     and refuses it afterwards (WRONG_PHASE: the match's loadout is locked, the stored one applies to the next match).
 //     ▸ Its `ops` (0.2.2: the per-operator 潜能 / 练度, shared/protocol.js checkLoadoutOps — an operator of the 干员调配
-//     roster or the 自选 owned pool, strict like the entries) travel with it: session.ops / seat.ops / seats[].ops and
+//     roster, strict like the entries) travel with it: session.ops / seat.ops / seats[].ops and
 //     match.setLoadout(playerId, loadout, ops); a message without `ops` sets none (every operator 潜能 6, 精英2 Lv.60).
 //   * Operator ownership (干员持有, 0.2.0 补位, owner's decision 2026-10-05): room.ownership { notOwned } — the base chess
 //     ids the player marked as not owned — is checked leniently (shared/protocol.js checkNotOwned: anything that is not
@@ -87,16 +87,6 @@
 //     every operator) and keeps it for its whole length: the setting is out of match ("局外设置，下一局生效"), so while
 //     the room's match runs a new list is only stored for the next match (ROOM_STARTED 'stored for the next match',
 //     never handed to the match). A spectator's list stays on its session.
-//   * 自选编队 (0.2.0 DIY, the owner's decisions of 2026-10-05): room.diy { picks } — the player's picks for the four DIY
-//     slots ({ [slotBaseId]: { charId, skillIndex?, uniEquipId? } | null }) — is checked leniently (shared/protocol.js
-//     checkDiyPicks against the game data and the kit registry, server/sim/content/kits/index.js KITTED_CHARS: an
-//     illegal pick — an operator without a kit, another tier's prototype, a prototype off its locked skill, a second slot
-//     of one owned operator, the same operator twice in a tier, an unknown slot / skill / module — is dropped, never the
-//     whole roster; only malformed picks are BAD_MSG) and stored on the session and the seat exactly like the
-//     not-owned list: the match receives seats[].diy when it starts (bots: none — they field no 自选 piece [ASSUMED]),
-//     and a change while it runs is stored for the next match (ROOM_STARTED 'stored for the next match'). Every
-//     `welcome` carries `diyKitted` (welcomeInfo): the operators a DIY slot may field, so the client's picker offers
-//     exactly what the server accepts.
 //   * 干员皮肤 (docs/SKINS.md): room.skins { skins } — `{ [charId]: skinId }`, the appearance each operator wears — is
 //     a plain map of charIds to skinIds, at most SKIN_LIMITS.entries (256 [ASSUMED]); a bad shape is BAD_MSG and does
 //     not clear the stored choice. A charId the room's content does not have is dropped (shared/protocol.js
@@ -113,7 +103,7 @@
 //     player id (ui/seatArt.js seatOperator), which the server does not compute.
 //   * 名片干员 (PR #643 split 6): room.card { charId } — the operator whose portrait fills the player's seat card in the
 //     waiting room, '' for none — is kept only when it is a visible charId of the room's chess.json (another id, a hidden
-//     preset, a stand-in body or a 自选-only operator: BAD_MSG, the stored one stays). Stored on the session (it follows the player into
+//     preset or a stand-in body: BAD_MSG, the stored one stays). Stored on the session (it follows the player into
 //     the next room) and the seat; the room's members see it as room.state seats[].card (human seats with a card only,
 //     so a room without one sends what it sent before). Checked again when the player takes a seat (humanSeat): a card
 //     the room's content does not have (a plugin operator picked in a room with gameplay plugins) is left off that seat
@@ -172,10 +162,10 @@
 //     SP_MATCH_HOST=worker: hosts.create — the match is a MatchProxy whose answers are Promises), with opts.cs = the set's cs, opts.requireCs (a b.result naming another
 //     content is refused) and opts.vs; ▸ every message and event of such a room is handled in order, one at a time, on
 //     the room's own queue (serial): a request waits for the previous one's answer. A vanilla room never queues — its
-//     match is in this process and answers at once, exactly as before. A loadout, 干员持有 list or 自选 roster stored while
+//     match is in this process and answers at once, exactly as before. A loadout or 干员持有 list stored while
 //     the player was in a room of another content is filtered to the room's data when its match starts (an id the set
-//     does not know is dropped, the rest kept — design study §6.9), and room.loadout / room.ownership / room.diy are
-//     checked against the room's own data (and its 自选 list). When the worker stops (a crash, the watchdog), the match
+//     does not know is dropped, the rest kept — design study §6.9), and room.loadout / room.ownership are
+//     checked against the room's own data. When the worker stops (a crash, the watchdog), the match
 //     ends with summary.reason 'plugin-crash' | 'plugin-hang' | 'plugin-start' and the room is back in its lobby.
 //   * Spectator seats (community report #26, owner's decision 2026-10-04 — a remake feature, the official room has none):
 //     room.spectate { code } takes one of a co-op room's MAX_SPECTATORS (2) spectator seats, in its lobby or while its
@@ -184,8 +174,8 @@
 //     {empty} for its spectators). It receives room.state (`spectators: [{ playerId, name, connected }]`) and every match
 //     broadcast (m.public, m.ticker, m.emote, b.pool — public data); the match registers it (opts.spectators /
 //     addSpectator) and shows it fields like an eliminated player (b.start watch / m.field), never an m.private. It may
-//     only g.watch (the heavy bucket, like every watcher), g.leave / room.leave, and room.loadout / room.ownership /
-//     room.diy (stored for its session, never handed to the match); anything else → SPECTATOR (▸ emotes too). Host: room.removeSpectator { playerId } any
+//     only g.watch (the heavy bucket, like every watcher), g.leave / room.leave, and room.loadout / room.ownership
+//     (stored for its session, never handed to the match); anything else → SPECTATOR (▸ emotes too). Host: room.removeSpectator { playerId } any
 //     time → room.closed {kicked} to it. A spectator in a LOBBY room may take a free player seat with room.join of the same
 //     code. Before a match a player may switch to a free spectator seat if another connected human remains (a
 //     disconnected seat does not count — NOT_READY 'at least one player must remain seated', so the host is never handed
@@ -226,11 +216,11 @@
 //     The switch (applyVersion): room.version, the difficulty lowered as at create, the content the version's base with
 //     the room's cosmetic plugins applied again (none when they do not resolve there), every member's page loading it
 //     again, the other humans un-readied, the WHOLE result replay dropped (its frames name the old version's chess ids),
-//     every human seat's loadout / 潜能 / 干员持有 / 自选 cleared (the pages send them again) and a seat card the version
+//     every human seat's loadout / 潜能 / 干员持有 cleared (the pages send them again) and a seat card the version
 //     lacks dropped. ▸ A setting sent in such a room before its page reported the room's content ready is kept unverified
 //     (the version's chess ids are reused with other operators: chess_char_1_02 is 角峰 in 第二期, 讯使 in 第一期) — a
 //     version room's match then drops that loadout's skill / module choices and that 干员持有 list whole, while 潜能 /
-//     练度 and 自选 (keyed by charId) are checked again against the version's data (seatSettings); a setting checked for
+//     练度 (keyed by charId) are checked again against the version's data (seatSettings); a setting checked for
 //     another content keeps only the ids whose operator (charId) is the same in both data sets.
 
 import { aiTakeover, resetAiTakeover, reconcileAiTakeover, afterReconcile } from './aiTakeover.js';
@@ -241,7 +231,6 @@ import {
   checkLoadoutOps,
   cultivationCharIds,
   checkNotOwned,
-  checkDiyPicks,
   charPotentialChanges,
   checkSkinSelection,
   operatorCharIds,
@@ -249,10 +238,8 @@ import {
 import { encode, isErrCode, sendRaw, sendSession } from './net.js';
 import { getData as defaultGetData, lookup } from './data.js';
 import { Match as DefaultMatch } from './match/Match.js';
-import { KITTED_CHARS } from './sim/content/kits/index.js';
 import { PeerRelay } from './peerRelay.js';
 
-const VANILLA_KITTED = new Set(KITTED_CHARS);
 import { isContentHash } from '../shared/plugins/identity.js';
 import { ruleOption } from '../shared/plugins/rules.js';
 import { msg, wireMessage } from '../shared/i18n.js';
@@ -305,15 +292,14 @@ const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
  * @typedef {{ seat: number, playerId: string, name: string, isBot: boolean, ready: boolean,
  *             connected: boolean, left: boolean, loadout?: Record<string, { skill: number, module: string|null }> | null,
  *             ops?: Readonly<Record<string, { potential: number, cultivate: number }>> | null,
- *             notOwned?: readonly string[] | null, diy?: Readonly<Record<string, DiyLoadout>> | null,
+ *             notOwned?: readonly string[] | null,
  *             skins?: Readonly<Record<string, string>> | null,
  *             card?: string | null,
  *             content?: 'ready' | 'failed' | null, contentGen?: number, loadoutCs?: string | null, notOwnedCs?: string | null,
- *             diyCs?: string | null, consentCs?: string | null }} Seat
+ *             consentCs?: string | null }} Seat
  *   content: a room with gameplay plugins — whether the player's page loaded and checked its content (header "Gameplay
  *   plugins"; null = still loading); contentGen: counts the seat's disconnects (a queued room.contentReady of an earlier
- *   page no longer counts); loadoutCs / notOwnedCs / diyCs: the content its settings were checked for
- * @typedef {{ charId: string, skillIndex: number, uniEquipId: string|null }} DiyLoadout
+ *   page no longer counts); loadoutCs / notOwnedCs: the content its settings were checked for
  */
 
 /** Deep-frozen copy of a checked loadout (shared by the session, the seat and the match's PlayerState). */
@@ -338,15 +324,14 @@ function opsCharIds(data) {
   if (!data || typeof data !== 'object') return new Set();
   let ids = OPS_IDS.get(data);
   if (!ids) {
-    ids = cultivationCharIds(data.chess, data.backups);
+    ids = cultivationCharIds(data.chess);
     OPS_IDS.set(data, ids);
   }
   return ids;
 }
 
-/** The operator charIds a seat card may show (room.card's whitelist, the client's picker list): the visible, non-自选
- * chess records (no hidden preset) plus the 自选编队 pool (`backups.diy.ownedPool` — operators outside the chess pool with
- * no chess record of their own; a seat card shows their portrait like any other, the roster rules of the room unchanged). */
+/** The operator charIds a seat card may show (room.card's whitelist, the client's picker list): the visible chess
+ * records (no hidden preset). */
 const CARD_IDS = new WeakMap();
 function cardCharIds(data) {
   if (!data || typeof data !== 'object') return new Set();
@@ -356,22 +341,9 @@ function cardCharIds(data) {
   const chess = data.chess && typeof data.chess === 'object' ? data.chess : null;
   if (chess)
     for (const c of Object.values(chess))
-      if (c && !c.isDiy && c.visible !== false && typeof c.charId === 'string') ids.add(c.charId);
-  const pool =
-    data.backups && typeof data.backups === 'object' && data.backups.diy && typeof data.backups.diy === 'object'
-      ? data.backups.diy.ownedPool
-      : null;
-  if (Array.isArray(pool)) for (const id of pool) if (typeof id === 'string' && id) ids.add(id);
+      if (c && c.visible !== false && typeof c.charId === 'string') ids.add(c.charId);
   CARD_IDS.set(data, ids);
   return ids;
-}
-
-/** Deep-frozen copy of checked 自选 picks (shared by the session, the seat and the match's PlayerState). */
-function freezeDiy(picks) {
-  const out = {};
-  for (const [id, p] of Object.entries(picks || {}))
-    out[id] = Object.freeze({ charId: p.charId, skillIndex: p.skillIndex, uniEquipId: p.uniEquipId ?? null });
-  return Object.freeze(out);
 }
 
 /**
@@ -607,7 +579,7 @@ export class Lobby {
    *   plugins?: { resolve: (ids: string[], opts?: { scope?: 'room' | 'personal', settings?: object, replacing?: object | null, version?: string }) => any,
    *     hold?: (vs: string) => void, release?: (vs: string) => void, holdContent?: (cs: string) => void,
    *     releaseContent?: (cs: string) => void, onContentStale?: (fn: (cs: string, ids: string[]) => void) => () => void, onStale?: (fn: (vs: string, ids: string[]) => void) => () => void,
-   *     unofficial?: () => number, hasNotices?: () => boolean, defaults?: () => string[], defaultsFor?: (version: string) => { ids: string[], skipped: string[] }, dataOf?: (cs: string) => any, kittedOf?: (cs: string) => any,
+   *     unofficial?: () => number, hasNotices?: () => boolean, defaults?: () => string[], defaultsFor?: (version: string) => { ids: string[], skipped: string[] }, dataOf?: (cs: string) => any,
    *     contentInUse?: () => number } | null,
    *   hosts?: { create: (cs: string, opts: object) => any, stats?: () => object } | null,
    *   versions?: ReturnType<typeof import('./versions.js').createVersionSets> | null,
@@ -1010,8 +982,6 @@ export class Lobby {
         return this.loadout(session, msg);
       case 'room.ownership':
         return this.ownership(session, msg);
-      case 'room.diy':
-        return this.diy(session, msg);
       case 'room.skins':
         return this.skins(session, msg);
       case 'room.card':
@@ -1547,14 +1517,9 @@ export class Lobby {
         r && isErrCode(r.error) ? r.error : ERR.INTERNAL,
         r && typeof r.detail === 'string' ? r.detail.slice(0, 200) : undefined,
       );
-    const { cs, vs, plugins: list, warnings, bytes, dataBytes, modes, kitted, trusted, execution, rules } = r.set;
+    const { cs, vs, plugins: list, warnings, bytes, dataBytes, modes, trusted, execution, rules } = r.set;
     const modded = isContentHash(cs) && cs !== base.cs;
     const frozen = (a) => Object.freeze((Array.isArray(a) ? a : []).map((p) => Object.freeze({ ...p })));
-    // the operators its plugins add to a 自选 slot's list (welcome.diyKitted holds the server's own): the pages' pickers
-    const extra =
-      modded && Array.isArray(kitted)
-        ? kitted.filter((id) => typeof id === 'string' && !VANILLA_KITTED.has(id)).slice(0, 200)
-        : [];
     return {
       content: Object.freeze({
         cs: modded ? cs : base.cs,
@@ -1570,7 +1535,6 @@ export class Lobby {
           ? {
               dataBytes: Number(dataBytes) || 0,
               modes: frozen(modes),
-              ...(extra.length ? { kittedExtra: Object.freeze(extra) } : {}),
             }
           : {}),
         ...(rules ? { rules } : {}),
@@ -1985,10 +1949,8 @@ export class Lobby {
       s.loadout = null;
       s.ops = null;
       s.notOwned = null;
-      s.diy = null;
       s.loadoutCs = null;
       s.notOwnedCs = null;
-      s.diyCs = null;
       if (s.card && !operators.has(s.card)) s.card = null;
     }
     this.log.info(`[lobby] ${room.code} version → ${version} (${how})`);
@@ -2174,29 +2136,6 @@ export class Lobby {
   }
 
   /**
-   * room.diy (0.2.0 自选编队): keep the legal picks (checkDiyPicks against the data and KITTED_CHARS — the room's own in a
-   * room with gameplay plugins), store them on the session and the seat (see the header). A running match never takes
-   * them: it keeps the picks its seat had at its start.
-   */
-  diy(session, { picks }) {
-    const room = this.roomOf(session);
-    const res = checkDiyPicks(picks, { data: this.dataFor(room), kitted: this.kittedFor(room) });
-    if (!res || !('ok' in res)) return fail(ERR.BAD_MSG, res && res.detail);
-    const kept = freezeDiy(res.picks);
-    const cs = this.settingsCs(room, session.playerId);
-    session.diy = kept;
-    session.diyCs = cs;
-    if (!room) return OK;
-    const seat = room.seatOf(session.playerId);
-    if (seat) {
-      seat.diy = kept;
-      seat.diyCs = cs;
-    }
-    if (room.match && seat) return fail(ERR.ROOM_STARTED, 'stored for the next match');
-    return OK;
-  }
-
-  /**
    * room.skins (docs/SKINS.md): store the appearances this player chose for their operators, on the session and the
    * seat, and hand them to a running match. A waiting room is shown a changed map (room.state seats[].skins: its seat
    * cards wear them — header 干员皮肤).
@@ -2270,19 +2209,6 @@ export class Lobby {
     return this.safeData();
   }
 
-  /** The operators a 自选 slot may field in a room (its content set's list, else the vanilla one). @param {Room | null} room */
-  kittedFor(room) {
-    if (room?.modded) {
-      try {
-        const k = this.plugins?.kittedOf?.(room.content.cs);
-        if (Array.isArray(k)) return k;
-      } catch (e) {
-        this.log.error(`[lobby] ${room.code} content 自选 list failed`, e);
-      }
-    }
-    return KITTED_CHARS;
-  }
-
   /**
    * The content a setting stored now is checked for: the room's cs, else (outside a room) the server's default version's
    * — the vanilla one unless the server's default is another version. @param {Room | null} room
@@ -2292,7 +2218,7 @@ export class Lobby {
   }
 
   /**
-   * The stamp of a setting a player sends now (loadout / ownership / diy): csOf(room) — but in a room whose pages must
+   * The stamp of a setting a player sends now (loadout / ownership): csOf(room) — but in a room whose pages must
    * load its content (needsContent) only once the sender's page reported that content ready; before, UNVERIFIED_CS: the
    * page may still show another version's data, whose chess ids name other operators (header "Official versions").
    * A player who switches to a spectator seat keeps that report on the spectator record (becomeSpectator), so a setting
@@ -2340,7 +2266,6 @@ export class Lobby {
     let loadout = s.loadout || null;
     let ops = s.ops || null;
     let notOwned = s.notOwned || null;
-    let diy = s.diy || null;
     const chess = (id) => lookup('chess', id, data);
     /** the chess ids of `from` whose operator is the room data's too (null `from`: every id) */
     const sameOperator = (from, id) =>
@@ -2383,10 +2308,6 @@ export class Lobby {
           : null;
       notOwned = r && !r.error ? Object.freeze(r.notOwned.slice()) : null;
     }
-    if (diy && other(s.diyCs)) {
-      const r = checkDiyPicks({ ...diy }, { data, kitted: this.kittedFor(room) });
-      diy = r && 'ok' in r ? freezeDiy(r.picks) : null;
-    }
     // 干员皮肤 (docs/SKINS.md): the skinId lives in a cosmetic overlay, not the content set, but the KEY is an operator
     // of this room. A charId the content does not have is dropped; a map that is no longer a plain charId→skinId
     // selection is left off the seat rather than handed to the match.
@@ -2396,16 +2317,15 @@ export class Lobby {
       const res = checkSkinSelection(s.skins, (id) => ids.has(id));
       if (res.ok) skins = Object.freeze({ ...res.skins });
     }
-    return { loadout, ops, notOwned, diy, skins };
+    return { loadout, ops, notOwned, skins };
   }
 
   /**
-   * Extra fields of every `welcome` (net.js): the operators a 自选 slot may field (shared/diy.js `kitted`) and the
-   * server's content identity (header "Content identity").
+   * Extra fields of every `welcome` (net.js): the server's content identity (header "Content identity").
    */
   welcomeInfo() {
     let info;
-    if (!this.vanilla) info = { diyKitted: KITTED_CHARS };
+    if (!this.vanilla) info = {};
     else {
       let n;
       try {
@@ -2413,10 +2333,7 @@ export class Lobby {
       } catch {
         n = 0;
       }
-      info = {
-        diyKitted: KITTED_CHARS,
-        content: n > 0 ? { vanilla: this.vanilla.cs, plugins: n } : { vanilla: this.vanilla.cs },
-      };
+      info = { content: n > 0 ? { vanilla: this.vanilla.cs, plugins: n } : { vanilla: this.vanilla.cs } };
       // Catalogue metadata, never part of a room or match; omitted when no loaded plugin publishes a notice.
       if (this.plugins?.hasNotices?.()) info.content.notices = true;
     }
@@ -2468,8 +2385,6 @@ export class Lobby {
         ops: own ? own.ops : null,
         // 0.2.0 补位: the chess the human marked as not owned (bots own every operator)
         notOwned: own ? own.notOwned : null,
-        // 0.2.0 自选编队: the human's checked DIY picks (bots field no 自选 piece [ASSUMED])
-        diy: own ? own.diy : null,
         // 干员皮肤 (docs/SKINS.md): the appearances the human wears, keyed by operator charId (bots always default)
         skins: own ? own.skins : null,
       };
@@ -2521,9 +2436,6 @@ export class Lobby {
         ...(versioned ? { version: room.version } : {}),
         // 「不限时」 (header): only while the room's flag is on, so a default match's opts keep their keys
         ...(room.mode === 'solo' && room.soloUnlimited === true ? { soloUnlimited: true } : {}),
-        // The list the lobby just checked the picks with (kittedFor). Vanilla rooms omit it: setDiy stays on
-        // KITTED_CHARS, and the worker payload / test journal of a normal match do not grow a key.
-        ...(modded ? { kitted: this.kittedFor(room) } : {}),
         ...(room.content?.rules ? { rules: room.content.rules } : {}),
         data,
         log: this.log,
@@ -2888,7 +2800,6 @@ export class Lobby {
       loadout: session.loadout || null,
       ops: session.ops || null,
       notOwned: session.notOwned || null,
-      diy: session.diy || null,
       // 干员皮肤 (docs/SKINS.md): the appearances this player wears, keyed by operator charId (PUBLIC: the match
       // publishes them to teammates)
       skins: session.skins || null,
@@ -2897,7 +2808,6 @@ export class Lobby {
       // the content each was checked for (header "Gameplay plugins": filtered at the match start when it is another)
       loadoutCs: session.loadoutCs ?? null,
       notOwnedCs: session.notOwnedCs ?? null,
-      diyCs: session.diyCs ?? null,
     };
   }
 

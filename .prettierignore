@@ -30,6 +30,7 @@ schemas/records.schema.json
 schemas/operator-trait.schema.json
 plugins/**/plugin.lock.json
 public/i18n/*.json
+test/fixtures/operator-kits-data.json
 
 # Currency Protocol 0.1.7 inputs pinned by its release lock. Remove these exceptions when repacking with its complete media.
 /plugins/currency-protocol/modules/bonds/area-attack/bond.json

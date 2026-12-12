@@ -15,11 +15,10 @@ import { validateSkillSpec, matchesSchema } from '../../shared/plugins/skillSpec
 import { FX_RECORDS_SCHEMA } from '../../server/plugins/fxRecords.js';
 import { TRAIT_RECORDS_SCHEMA as RECORDS_SCHEMA } from '../../server/plugins/traitSchema.js';
 import { guard } from '../helpers/contentFixtures.js';
-import { diyRecord } from '../../shared/diy.js';
 import { meleeOnHighGround } from '../../shared/highGround.js';
 const base = getData(),
   context = { pluginId: 'data-demo' };
-test('complete normal/elite pair and all DIY forms; behavior survives production DIY composition', () => {
+test('complete normal/elite pair; behavior stays on both chess records', () => {
   const r = expandRecords(base, [guard()], context);
   assert.deepEqual(r.problems, []);
   assert.deepEqual(validateData(r.data), []);
@@ -27,12 +26,7 @@ test('complete normal/elite pair and all DIY forms; behavior survives production
     const c = r.data.chess[`chess_x_data_demo_guard_${elite ? 'b' : 'a'}`];
     assert.equal(c.stats.maxHp, elite ? 3000 : 2000);
     assert.equal(c.skill.skillId, c.skills.find((s) => s.isDefault).skillId);
-    const d = diyRecord(
-      'chess_char_5_diy1_a',
-      { charId: 'char_x_data_demo_guard', skillIndex: 0 },
-      { elite, data: r.data },
-    );
-    assert.equal(d.kitRef, 'chess_char_1_02_a');
+    assert.equal(c.kitRef, 'chess_char_1_02_a');
   }
   assert.ok(!base.chess.chess_x_data_demo_guard_a);
 });
@@ -316,9 +310,9 @@ test('official tables pass the systematic bound; a 1e9 blackboard or loop field 
   const hits = (op) => bound(op).filter((p) => p.code === 'PLUGIN_DATA_BOUND');
   const zuole = {
     op: 'set',
-    file: 'backups',
-    id: 'units',
-    path: ['char_4121_zuole', 'forms', '2/1/4/0', 'skills', 2, 'bb', 'times'],
+    file: 'chess',
+    id: 'chess_char_3_01_a',
+    path: ['skills', 0, 'bb', 'times'],
     value: 1e9,
   };
   const acpion = {
@@ -368,7 +362,7 @@ test('official tables pass the systematic bound; a 1e9 blackboard or loop field 
   assert.match(unknown[0].message, /上限 64/);
 });
 
-test('a MELEE compact form copies placeOnRanged onto the chess and the 自选 form', () => {
+test('a MELEE compact form copies placeOnRanged onto both chess records', () => {
   const hook = (over = {}) => ({
     op: 1,
     charId: 'char_x_data_demo_hook',
@@ -377,7 +371,7 @@ test('a MELEE compact form copies placeOnRanged onto the chess and the 自选 fo
     subProfessionId: 'hookmaster',
     position: 'MELEE',
     rarity: 6,
-    as: 'both',
+    as: 'chess',
     chess: { tier: 1, bonds: ['deputShip'] },
     trait: { desc: 'Can be deployed on Ranged Tiles' },
     forms: {
@@ -413,18 +407,6 @@ test('a MELEE compact form copies placeOnRanged onto the chess and the 自选 fo
     assert.equal(c.placeOnRanged, true, c.chessId);
     assert.equal(meleeOnHighGround(c), true, c.chessId);
   }
-  const unit = flagged.backups.units.char_x_data_demo_hook;
-  const formKeys = Object.keys(unit.forms);
-  assert.equal(formKeys.length, 3);
-  for (const key of formKeys) assert.equal(unit.forms[key].placeOnRanged, true, key);
-  const diy = diyRecord(
-    'chess_char_5_diy1_a',
-    { charId: 'char_x_data_demo_hook', skillIndex: 0 },
-    { elite: true, data: flagged },
-  );
-  assert.equal(diy.placeOnRanged, true);
-  assert.equal(meleeOnHighGround(diy), true);
-  assert.equal(diy.position, 'MELEE');
   assert.deepEqual(validateData(flagged), []);
 
   const shopOnly = expanded(
@@ -435,7 +417,6 @@ test('a MELEE compact form copies placeOnRanged onto the chess and the 自选 fo
     }),
   );
   for (const c of pair(shopOnly, 'shop')) assert.equal(c.placeOnRanged, true, c.chessId);
-  assert.equal(shopOnly.backups.units.char_x_data_demo_shop, undefined);
 
   const line = hook({
     charId: 'char_x_data_demo_line',
@@ -475,7 +456,6 @@ test('a MELEE compact form copies placeOnRanged onto the chess and the 自选 fo
     assert.equal(c.placeOnRanged, undefined, c.chessId);
     assert.equal(meleeOnHighGround(c), false, c.chessId);
   }
-  assert.equal(far.backups.units.char_x_data_demo_far.forms['2/1/4/0'].placeOnRanged, undefined);
 
   const odd = hook({ charId: 'char_x_data_demo_odd', skills: [{ skillId: 'skx_data_demo_odd_1', default: true }] });
   odd.forms.normal.placeOnRanged = false;

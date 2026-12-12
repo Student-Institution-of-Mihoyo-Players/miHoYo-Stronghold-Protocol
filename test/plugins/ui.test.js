@@ -269,7 +269,7 @@ describe('the postMessage contract', () => {
       loadout: { secret: true },
       ops: [1],
       token: 'no',
-      diy: { a: 1 },
+      extra: { a: 1 },
       effects: ['x'],
       nextEnemies: [1],
       personalChoice: 'hidden',
@@ -279,7 +279,7 @@ describe('the postMessage contract', () => {
     assert.equal(priv.loadout, undefined);
     assert.equal(priv.ops, undefined);
     assert.equal(priv.token, undefined);
-    assert.equal(priv.diy, undefined);
+    assert.equal(priv.extra, undefined);
     assert.equal(priv.effects, undefined);
     assert.equal(priv.nextEnemies, undefined);
     assert.equal(priv.personalChoice, undefined);
@@ -317,7 +317,7 @@ describe('the postMessage contract', () => {
     assert.equal(atk.amount, undefined);
     assert.equal(atk.sourceId, 3);
     assert.equal(atk.targetId, 9);
-    const spawn = sanitizeEvent(['spawn', { id: 1, defId: 'a', loadout: { secret: 1 }, diy: { a: 1 } }]);
+    const spawn = sanitizeEvent(['spawn', { id: 1, defId: 'a', loadout: { secret: 1 }, extra: { a: 1 } }]);
     assert.deepEqual(spawn, { t: 'spawn' });
     assert.equal(JSON.stringify(spawn).includes('loadout'), false);
     const units = battlePayload({
@@ -640,7 +640,7 @@ describe('forge panel feeds', () => {
     assert.equal(subsetRoom({ code: 'SECRET' }), null);
   });
 
-  test('a settle payload keeps exact damage and drops lineup, diy and seed', () => {
+  test('a settle payload keeps exact damage and drops lineup and seed', () => {
     const result = subsetResult({
       t: 'm.result',
       seed: 9,
@@ -652,7 +652,7 @@ describe('forge panel feeds', () => {
           playerId: 'p',
           name: 'A',
           seat: 0,
-          lineup: [{ diy: { charId: 'x' } }],
+          lineup: [{ secret: 'x' }],
           stats: { dmgDealt: 123456, bossDamage: 7, kills: 3, gold: 40, secret: 1 },
         },
       ],

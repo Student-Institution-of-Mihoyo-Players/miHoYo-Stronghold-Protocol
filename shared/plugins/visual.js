@@ -21,7 +21,7 @@
 //   audio.sfx.units[id]      { attack, hit, skill, die, born: audio, skills / attacks / hits: { <index>: audio } }
 // A skin's key (under `chars[charId].skins`, and under `tokens[id].skins` for a summon's appearance, keyed by the
 // operator skin that brings it) is the installation's own skin id — where its manifest has one, e.g.
-// char_003_kalts@boc#6, else a name the plugin introduces (whatever wears a skin and the plugin have to agree on that
+// char_102_texas@boc#6, else a name the plugin introduces (whatever wears a skin and the plugin have to agree on that
 // key) — wider than an entry key by '@' '#' '+', narrower by '/', and at most 64 characters where an entry key takes 128,
 // never a name of Object.prototype; a key shaped like an entry key (the stem form
 // char_102_texas_epoque_7) is taken too, for an installation that has no skin id for it [ASSUMED]. One operator's record

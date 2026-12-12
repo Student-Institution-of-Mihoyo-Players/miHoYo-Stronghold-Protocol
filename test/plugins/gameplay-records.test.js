@@ -1,11 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getData } from '../../server/data.js';
-import {
-  expandGameplayRecords,
-  reconcilePluginTokens,
-  validateGameplayData,
-} from '../../server/plugins/gameplayRecords.js';
+import { expandGameplayRecords, validateGameplayData } from '../../server/plugins/gameplayRecords.js';
 import { expandRecords } from '../../shared/plugins/records.js';
 import { validateData } from '../../shared/plugins/validate.js';
 import { buildContentSet } from '../../server/plugins/contentSet.js';
@@ -218,10 +214,9 @@ test('member DSL talents apply battle buffs only while the plugin bond is active
   }
 });
 
-test('DIY token references receive independent, complete variants without altering the shop record', (t) => {
+test('form tokens and tags reach the plugin chess pair without altering the token record', (t) => {
   const f = fixture(t),
     op = guard();
-  op.as = 'both';
   op.kit = 'generic';
   const tokenId = 'token_x_data_demo_helper',
     source = structuredClone(Object.values(base.tokens)[0]);
@@ -238,48 +233,12 @@ test('DIY token references receive independent, complete variants without alteri
   const set = buildContentSet({ registry: f.registry, ids: ['data-demo'] });
   assert.deepEqual(set.problems, []);
   assert.ok(new GameData(set.data, 'mode_single_normal').token(tokenId));
-  assert.deepEqual(set.data.chess.chess_x_data_demo_guard_a.tokens, [tokenId]);
-  assert.deepEqual(set.data.chess.chess_x_data_demo_guard_a.tags, ['DPS']);
-  for (const [status, form] of Object.entries(set.data.backups.units[op.charId].forms)) {
-    assert.notEqual(form.tokens[0], tokenId);
-    assert.ok(set.data.backups.tokens[form.tokens[0]].variants[`${op.charId}@${status}`]);
+  for (const side of ['a', 'b']) {
+    assert.deepEqual(set.data.chess[`chess_x_data_demo_guard_${side}`].tokens, [tokenId]);
+    assert.deepEqual(set.data.chess[`chess_x_data_demo_guard_${side}`].tags, ['DPS']);
   }
-});
-
-test('DIY token aliases select the matching normal/elite chess variant', (t) => {
-  const f = fixture(t),
-    op = guard();
-  op.kit = 'generic';
-  const tokenId = 'token_x_data_demo_helper',
-    source = structuredClone(Object.values(base.tokens)[0]);
-  source.tokenId = tokenId;
-  source.stats.atk = 85;
-  const variant = structuredClone(source);
-  delete variant.variants;
-  source.variants = Object.fromEntries(
-    [false, true].map((golden) => [
-      `chess_x_data_demo_guard_${golden ? 'b' : 'a'}`,
-      { ...structuredClone(variant), sources: ['skill'], stats: { ...source.stats, atk: golden ? 114 : 95 } },
-    ]),
-  );
-  for (const form of Object.values(op.forms)) form.tokens = [tokenId];
-  f.put(
-    'data-demo',
-    { data: ['r.json'], operators: ['o.json'] },
-    {
-      'r.json': { records: 1, entries: [{ file: 'tokens', id: tokenId, value: source }] },
-      'o.json': op,
-    },
-  );
-  const set = buildContentSet({ registry: f.registry, ids: ['data-demo'] });
-  assert.deepEqual(set.problems, []);
   assert.deepEqual(set.data.tokens[tokenId], source);
-  for (const [status, form] of Object.entries(set.data.backups.units[op.charId].forms)) {
-    const alias = form.tokens[0],
-      variant = set.data.backups.tokens[alias].variants[`${op.charId}@${status}`];
-    assert.equal(variant.stats.atk, form.status.equipLevel > 0 ? 114 : 95);
-    assert.deepEqual(variant.sources, ['skill']);
-  }
+  assert.equal(set.data.backups.units.char_x_data_demo_guard, undefined);
 });
 
 test('custom skill admission retains general limits, step bounds and known zero-valued official keys', () => {
@@ -314,51 +273,4 @@ test('custom skill admission retains general limits, step bounds and known zero-
   const mismatch = expanded({ heal: 65 });
   mismatch.chess.chess_x_data_demo_guard_a.skill.bb = { heal: 80 };
   assert.ok(validateGameplayData(mismatch, { vanilla }).length);
-});
-
-test('DIY token status variants keep precedence and ambiguous or missing variants retain the base', () => {
-  const charId = 'char_x_data_demo_guard',
-    tokenId = 'token_x_data_demo_helper',
-    status = '1/1/1/1',
-    chessId = 'chess_x_data_demo_guard_b';
-  const run = (variants) => {
-    const token = { tokenId, stats: { atk: 85 }, sources: ['skill'], variants };
-    const data = {
-      tokens: { [tokenId]: token },
-      chess: {},
-      backups: {
-        tokens: {},
-        units: {
-          [charId]: {
-            charId,
-            forms: {
-              [status]: {
-                chessId,
-                tokens: [tokenId],
-                displayTokens: [tokenId],
-                skills: [{ overrideTokenKey: tokenId }],
-                talents: [{ tokenKey: tokenId }],
-              },
-            },
-          },
-        },
-      },
-    };
-    const out = reconcilePluginTokens(data),
-      form = out.backups.units[charId].forms[status],
-      alias = form.tokens[0];
-    assert.notEqual(alias, tokenId);
-    assert.deepEqual(form.displayTokens, [alias]);
-    assert.equal(form.skills[0].overrideTokenKey, alias);
-    assert.equal(form.talents[0].tokenKey, alias);
-    assert.deepEqual(data.tokens[tokenId], token);
-    assert.deepEqual(data.backups.tokens, {});
-    return out.backups.tokens[alias].variants[`${charId}@${status}`].stats.atk;
-  };
-  const chess = { stats: { atk: 114 }, sources: ['skill'] },
-    trained = { stats: { atk: 130 }, sources: ['skill'] };
-  assert.equal(run({ [chessId]: chess }), 114);
-  assert.equal(run({ [chessId]: chess, [`owner@${status}`]: trained }), 130);
-  assert.equal(run({ [chessId]: chess, [`owner@${status}`]: trained, [`other@${status}`]: trained }), 85);
-  assert.equal(run({ chess_someone_else_b: chess }), 85);
 });

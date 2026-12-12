@@ -1,24 +1,19 @@
-// test/content/op_chen2.test.js — the 自选 operator kit of 假日威龙陈 (char_1013_chen2, 6★ 散射手; kit
-// server/sim/content/kits/ops/op-chen2.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_chen2.test.js — the operator kit of 假日威龙陈 (char_1013_chen2, 6★ 散射手; kit
+// server/sim/content/kits/ops/op-chen2.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, RPR-X
-// 沙滩战斗套装 or RPR-Y 假期的最后一天 at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist
+// 沙滩战斗套装 or RPR-Y 假期的最后一天 at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity checklist
 // of kits/README.md item by item.
 // Run: node --test test/content/op_chen2.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { spareChance, waterOn, holidayLines, slimeOf, slimeKey } from '../../server/sim/content/kits/ops/op-chen2.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const CHEN = 'char_1013_chen2';
 const FORMS = BACKUPS.units[CHEN].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const RX = 'uniequip_002_chen2',
   RY = 'uniequip_003_chen2';
 const S1 = 'skchr_chen2_1',
@@ -64,7 +59,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'ammoUsed', 'attack', 'statusApplied'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: CHEN, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(CHEN, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -85,7 +80,7 @@ function cast(h, u, max = 5) {
   );
 }
 
-test("假日威龙陈 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes (RPR-Y: cost −8), 2-5, 散射手 (every enemy in range, air too, ×1.5 / RPR-X ×1.6 on her front row), blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
+test("假日威龙陈 in every operator form: her kit (all three skills authored), the form's stats + module attributes (RPR-Y: cost −8), 2-5, 散射手 (every enemy in range, air too, ×1.5 / RPR-X ×1.6 on her front row), blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
   assert.equal(OPERATOR_KITS[CHEN], KITS[CHEN]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -94,8 +89,8 @@ test("假日威龙陈 in every 自选 form: her kit (all three skills authored),
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [CHEN, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [CHEN, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -157,14 +152,6 @@ test("假日威龙陈 in every 自选 form: her kit (all three skills authored),
       { cost: -8, maxHp: 135, atk: 55 },
       { cost: -8, maxHp: 180, atk: 100 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(
-    KITTED_CHARS.includes(CHEN) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(CHEN)),
-  );
-  assert.equal(
-    validateDiyPicks({ [SLOT[6]]: { charId: CHEN, skillIndex: 2, uniEquipId: RY } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 
@@ -369,8 +356,8 @@ test('slime (S2 / S3): each attack slimes the tiles of her attack range (2-5; S3
     seed: 3,
     flags: { dpPerSec: 0 },
     units: [
-      { uid: 1, diy: { slot: 5, charId: CHEN, skillIndex: 1 }, row: 10, col: 4 },
-      { uid: 2, diy: { slot: 6, charId: CHEN, skillIndex: 1 }, row: 11, col: 4 },
+      { uid: 1, operator: operatorFixture(CHEN, { tier: 5, skillIndex: 1, moduleId: null }), row: 10, col: 4 },
+      { uid: 2, operator: operatorFixture(CHEN, { tier: 6, skillIndex: 1, moduleId: null }), row: 11, col: 4 },
     ],
   });
   h.step();
@@ -571,8 +558,18 @@ test("T1 节约风气 on others while she is on the field: another 【狙击】 
     seed: 3,
     flags: { dpPerSec: 0 },
     units: [
-      { uid: 1, diy: { slot: 6, charId: CHEN, skillIndex: 0, uniEquipId: RX }, elite: true, row: 10, col: 4 },
-      { uid: 2, diy: { slot: 5, charId: CHEN, skillIndex: 0, uniEquipId: null }, elite: false, row: 11, col: 4 },
+      {
+        uid: 1,
+        operator: operatorFixture(CHEN, { tier: 6, elite: true, skillIndex: 0, moduleId: RX }),
+        row: 10,
+        col: 4,
+      },
+      {
+        uid: 2,
+        operator: operatorFixture(CHEN, { tier: 5, elite: false, skillIndex: 0, moduleId: null }),
+        row: 11,
+        col: 4,
+      },
       { uid: 3, chessId: 'chess_char_5_03_a', row: 12, col: 3 },
     ],
   });
@@ -604,7 +601,9 @@ test('T2 假日余韵: ASPD +8 (no level of the mode has the water TAG); RPR-Y s
       elite,
       mod,
       skill: 2,
-      others: [{ uid: 2, diy: { slot: 5, charId: CHEN, skillIndex: 0 }, row: 12, col: 4 }],
+      others: [
+        { uid: 2, operator: operatorFixture(CHEN, { tier: 5, skillIndex: 0, moduleId: null }), row: 12, col: 4 },
+      ],
     });
     const mate = h.unit(2);
     approx(u.s.aspd, 100 + (elite ? (modOf(tier, mod)?.attr.aspd ?? 0) : 0) + (y3 ? 12 : 8), `${label(f)}: ASPD`);

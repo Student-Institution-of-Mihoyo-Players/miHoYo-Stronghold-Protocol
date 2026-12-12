@@ -1,10 +1,8 @@
-// test/backups.test.js — the data of 补位 (stand-ins) and 自选 (DIY slots): chess.json `backup` and data/backups.json
-// (docs/DATA.md §18; tools/build-data.mjs buildBackups; shared/standIn.js, shared/diy.js). These tests pin the data the
-// gameplay reads: the 133 base chess and their types, the 17 stand-in characters and their forms, every NORMAL chess
-// resolving to its stand-in, the 4 DIY slots, the legal picks (the 75 owned 6★ with their forms and summons, the
-// prototypes and their locked selections) and the faction bonds.
-// With the official-data cache (the files the default build reads, test/helpers/defaultGamedata.js) the backup fields,
-// the stand-in numbers and the bond derivation are re-derived from the raw tables.
+// test/backups.test.js — the data of 补位 (stand-ins): chess.json `backup` and data/backups.json (docs/DATA.md §18;
+// tools/build-data.mjs buildBackups; shared/standIn.js). These tests pin the data the gameplay reads: the 129 base chess
+// and their types, the 17 stand-in characters and their forms, and every NORMAL chess resolving to its stand-in.
+// With the official-data cache (the files the default build reads, test/helpers/defaultGamedata.js) the backup fields and
+// the stand-in numbers are re-derived from the raw tables.
 // Run: node --test test/backups.test.js
 
 import { test } from 'node:test';
@@ -13,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { standInRecord, composeUnitRecord, unitForm, statusKey, IDENTITY_FIELDS } from '../shared/standIn.js';
-import { diyRecordOf, lockedSelection } from '../shared/diy.js';
 import { composeStats, composeTalents, resolveLoadout, loadoutRecord, normalizeChess } from '../server/sim/simdata.js';
 import { hasDefaultGamedata, readDefaultGamedata } from './helpers/defaultGamedata.js';
 
@@ -55,9 +52,9 @@ const RESERVES = [
   'char_607_cspec',
 ];
 
-test('chess: 133 base chess — 74 PRESET / 55 NORMAL / 4 DIY — and every record keeps the five official backup fields', () => {
-  assert.equal(base.length, 133);
-  assert.deepEqual([ofType('PRESET').length, ofType('NORMAL').length, ofType('DIY').length], [74, 55, 4]);
+test('chess: 129 base chess — 74 PRESET / 55 NORMAL — and every record keeps the five official backup fields', () => {
+  assert.equal(base.length, 129);
+  assert.deepEqual([ofType('PRESET').length, ofType('NORMAL').length], [74, 55]);
   for (const c of all) {
     assert.deepEqual(
       Object.keys(c.backup),
@@ -77,8 +74,6 @@ test('chess: 133 base chess — 74 PRESET / 55 NORMAL / 4 DIY — and every reco
     );
     assert.ok(c.tier >= 3, `${c.chessId}: no NORMAL chess below tier 3`);
   }
-  for (const c of ofType('DIY'))
-    assert.deepEqual(c.backup, { charId: null, tmplId: null, skillIndex: 0, uniEquipId: null, potRank: 0 });
   // the only stored potential above 0: 宴 and 野鬃, both PRESET (their own backup)
   assert.deepEqual(
     base.filter((c) => c.backup.potRank !== 0).map((c) => c.chessId),
@@ -132,11 +127,7 @@ const STAT_KEYS = [
 test('backups: the 17 stand-in characters, each with a form for every status it fights at', () => {
   const ids = Object.keys(backups.units).filter((id) => backups.units[id].standsIn.length);
   assert.deepEqual(ids, [...RESERVES, ...ELITES]);
-  assert.deepEqual(
-    Object.keys(backups.units),
-    [...RESERVES, ...ELITES, ...backups.diy.ownedPool],
-    'the stand-ins, then the owned 6★ picks',
-  );
+  assert.deepEqual(Object.keys(backups.units), [...RESERVES, ...ELITES], 'only the stand-ins');
   assert.deepEqual(
     [...new Set(ofType('NORMAL').map((c) => c.backup.charId))].sort(),
     [...ids].sort(),
@@ -273,7 +264,7 @@ test('backups: every NORMAL chess (both forms) resolves to its stand-in with the
   }
   assert.equal(n, 110);
   for (const c of all.filter((x) => x.chessType !== 'NORMAL'))
-    assert.equal(standInRecord(c, backups), null, `${c.chessId}: PRESET / DIY have no stand-in`);
+    assert.equal(standInRecord(c, backups), null, `${c.chessId}: PRESET has no stand-in`);
   // spot checks (zh_CN client data): 妮芙 → Stormeye S3 旋臂 + MAR-X; 莫斯提马 (T4) → Stormeye S2 without a module even
   // on the elite; 琳琅诗怀雅 → 预备干员-医疗 S3; 维娜·维多利亚 → 领主·Sharp S1 with LOR-X Lv3
   const s = (id) => standInRecord(chess[id], backups);
@@ -367,329 +358,6 @@ test(
       n++;
     }
     assert.equal(n, 110);
-  },
-);
-
-test('DIY: four slots (tiers 5, 5, 6, 6) — price 4, sell 1, TIER_6, no 特质, no bonds; listed from the matching shop level', () => {
-  const slots = backups.diy.slots;
-  assert.deepEqual(Object.keys(slots), [
-    'chess_char_5_diy1_a',
-    'chess_char_5_diy2_a',
-    'chess_char_6_diy1_a',
-    'chess_char_6_diy2_a',
-  ]);
-  for (const [id, s] of Object.entries(slots)) {
-    assert.equal(s.goldenId, id.replace(/_a$/, '_b'));
-    assert.equal(s.shopLevel, s.tier, `${id}: enters the shop at the shop level of its tier`);
-    assert.equal(s.requirement, 'TIER_6');
-    for (const c of [chess[id], chess[s.goldenId]]) {
-      assert.deepEqual(
-        [c.isDiy, c.chessType, c.tier, c.price, c.sellPrice, c.diyRequirement, c.visible],
-        [true, 'DIY', s.tier, 4, 1, 'TIER_6', false],
-        c.chessId,
-      );
-      assert.deepEqual([c.bonds, c.garrisonIds, c.charId, c.upgradeNum], [[], [], null, c.isGolden ? 0 : 3], c.chessId);
-    }
-    assert.deepEqual(chess[s.goldenId].status, {
-      phase: 2,
-      level: 60,
-      skillLevel: 7,
-      equipLevel: s.tier === 6 ? 3 : 1,
-    });
-  }
-});
-
-test('DIY: prototype picks — the 9 elites at tiers 5 and 6, six 4★ reserves (no 先锋 / 特种) at tier 5 only', () => {
-  const { prototypes } = backups.diy;
-  assert.deepEqual(prototypes['6'], ELITES);
-  assert.deepEqual(prototypes['5'], [
-    ...RESERVES.filter((id) => !['char_600_cpione', 'char_607_cspec'].includes(id)),
-    ...ELITES,
-  ]);
-  assert.equal(prototypes['5'].length, 15);
-  // every pick composes in every slot form — at its locked selection (diy.locked: "技能携带规则与系统补位时一致"; shared/diy.js
-  // diyRecordOf, which replaced standIn.js's prototype-only diyRecord in 0.2.0) — with the derived bonds (协防干员: no
-  // prototype has a faction) and no 特质
-  const data = { chess, backups };
-  for (const [id, s] of Object.entries(backups.diy.slots)) {
-    for (const slot of [chess[id], chess[s.goldenId]]) {
-      for (const p of prototypes[s.tier]) {
-        const form = unitForm(backups, p, slot.status);
-        assert.ok(form, `${slot.chessId} ${p}: form`);
-        const lk = lockedSelection(data, s.tier, p);
-        const r = diyRecordOf(slot, { charId: p }, data);
-        assert.ok(r && r.skill.index === lk.skillIndex && r.charId === p, `${slot.chessId} ${p}`);
-        assert.deepEqual([r.bonds, r.garrisonIds, r.price, r.tier], [['emptyShip'], [], 4, s.tier]);
-        if (slot.status.equipLevel > 0 && lk.uniEquipId)
-          assert.equal(r.module.active, true, `${slot.chessId} ${p}: module`);
-      }
-    }
-  }
-  assert.equal(
-    diyRecordOf(chess.chess_char_6_diy1_a, { charId: 'char_601_cguard' }, data),
-    null,
-    'a reserve is not a tier-6 pick',
-  );
-  assert.equal(
-    diyRecordOf(chess.chess_char_5_diy1_a, { charId: 'char_600_cpione' }, data),
-    null,
-    '预备干员-先锋 is not a pick',
-  );
-  assert.equal(diyRecordOf(chess.chess_char_5_01_a, { charId: 'char_608_acpion' }, data), null, 'not a DIY slot');
-});
-
-test('DIY: the 75 owned 6★ picks — a form at every slot status with all three skills, every module at stage 1 and 3, their summons', () => {
-  const { ownedPool } = backups.diy;
-  assert.equal(ownedPool.length, 75);
-  let summoners = 0;
-  for (const id of ownedPool) {
-    const u = backups.units[id];
-    assert.ok(u, `${id}: unit`);
-    assert.deepEqual([u.charId, u.rarity, u.isNotObtainable, u.standsIn], [id, 6, false, []], `${id}: identity`);
-    assert.ok(u.name && u.profession && u.subProfessionId && u.subProfessionName && u.position, `${id}: identity`);
-    assert.ok(
-      u.assets.avatar === id &&
-        u.assets.spine === id &&
-        u.assets.avatarGolden === `${id}_2` &&
-        u.assets.portraitGolden === `${id}_2`,
-      `${id}: assets (E2 art on the elite form)`,
-    );
-    assert.deepEqual(Object.keys(u.forms), ['2/1/4/0', '2/60/7/1', '2/60/7/3'], `${id}: forms`);
-    const advanced = Object.keys(u.moduleNames).filter((m) => u.moduleNames[m].typeName !== 'ORIGINAL');
-    let summons = false;
-    for (const [key, f] of Object.entries(u.forms)) {
-      const label = `${id}@${key}`;
-      for (const k of STAT_KEYS) assert.ok(isFiniteNum(f.stats[k]), `${label}: stats.${k}`);
-      assert.ok(
-        f.stats.maxHp > 0 && f.stats.bat > 0 && Array.isArray(f.rangeGrid) && f.rangeGrid.length > 0,
-        `${label}: stats / range`,
-      );
-      assert.ok(
-        typeof f.trait?.desc === 'string' && f.trait.desc.length > 0 && Array.isArray(f.talents),
-        `${label}: trait / talents`,
-      );
-      assert.deepEqual(
-        f.skills.map((s) => [s.index, s.level]),
-        [0, 1, 2].map((i) => [i, f.status.skillLevel]),
-        `${label}: every skill at the slot's skill rank`,
-      );
-      for (const s of f.skills)
-        assert.ok(
-          typeof s.trigger?.rule === 'string' && !('isDefault' in s),
-          `${label} ${s.skillId}: trigger, no selection`,
-        );
-      if (f.status.equipLevel === 0) assert.equal(f.modules, undefined, `${label}: no module phase on the normal form`);
-      else
-        assert.deepEqual(
-          f.modules.map((m) => [m.uniEquipId, m.level]),
-          advanced.map((m) => [m, f.status.equipLevel]),
-          `${label}: every module at the stage`,
-        );
-      for (const t of f.tokens) {
-        summons = true;
-        const rec = backups.tokens[t];
-        assert.ok(rec && rec.kind === 'summon' && rec.owners.includes(`${id}@${key}`), `${label}: summon ${t}`);
-        const v = rec.variants[`${id}@${key}`];
-        assert.ok(v.stats && v.skill !== undefined && Array.isArray(v.sources), `${label}: ${t} variant`);
-        assert.deepEqual(Object.keys(v.bySkill || {}).map(Number), [1, 2], `${label}: ${t} per other skill`);
-        if (f.status.equipLevel > 0 && f.modules.length)
-          assert.deepEqual(
-            Object.keys(v.byModule),
-            f.modules.map((m) => m.uniEquipId),
-            `${label}: ${t} per module`,
-          );
-      }
-    }
-    if (summons) summoners++;
-  }
-  assert.equal(summoners, 27, 'owned picks with summons');
-  for (const [id, rec] of Object.entries(backups.tokens)) {
-    assert.deepEqual(Object.keys(rec.variants), rec.owners, `${id}: owners = variant keys`);
-    for (const o of rec.owners)
-      assert.ok(/^char_\w+@\d+\/\d+\/\d+\/\d+$/.test(o) && ownedPool.includes(o.split('@')[0]), `${id}: owner ${o}`);
-  }
-  // spot checks (zh_CN client data): 推进之王 E2 Lv60 = 2046 HP / 484 ATK (+ 攻击力+25 at full potential: 509; cost 2 lower),
-  // SOL-X stage 1 ATK +60 DEF +40 and its trait, stage 3 the 万兽之王 change; 令 S1 / S2 / S3 summon 清平 / 逍遥 / 弦惊
-  const siege = backups.units.char_112_siege.forms;
-  assert.deepEqual([siege['2/60/7/1'].stats.maxHp, siege['2/60/7/1'].stats.atk], [2046, 509]);
-  const solx1 = siege['2/60/7/1'].modules.find((m) => m.typeName === 'SOL-X');
-  assert.deepEqual(
-    [solx1.attr, solx1.traitOverride.bb, solx1.talentChanges],
-    [{ atk: 60, def: 40 }, { atk: 0.08, def: 0.08 }, []],
-  );
-  assert.deepEqual(
-    siege['2/60/7/3'].modules.find((m) => m.typeName === 'SOL-X').talentChanges.map((t) => [t.talentIndex, t.bb]),
-    [[0, { atk: 0.08, def: 0.08 }]],
-  );
-  const ling = backups.units.char_2023_ling.forms['2/60/7/3'];
-  assert.deepEqual(
-    ling.skills.map((s) => s.overrideTokenKey),
-    ['token_10020_ling_soul1', 'token_10020_ling_soul2', 'token_10020_ling_soul3'],
-  );
-  const soul3 = backups.tokens.token_10020_ling_soul3.variants['char_2023_ling@2/60/7/3'];
-  assert.deepEqual(
-    [soul3.sources, soul3.bySkill['2'].sources],
-    [['display'], ['skill', 'display']],
-    '弦惊: made by S3 only',
-  );
-});
-
-test('DIY: prototype picks carry the skill / module of their 补位 rows at the slot tier (预备干员-医疗: S3, assumed)', () => {
-  const { locked, prototypes } = backups.diy;
-  assert.deepEqual(Object.keys(locked), ['5', '6']);
-  for (const tier of ['5', '6']) {
-    assert.deepEqual(Object.keys(locked[tier]), prototypes[tier], `tier ${tier}: one locked selection per prototype`);
-    for (const [id, l] of Object.entries(locked[tier])) {
-      const rows = ofType('NORMAL')
-        .filter((c) => c.tier === Number(tier) && c.backup.charId === id)
-        .map((c) => c.chessId)
-        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
-      assert.deepEqual(l.from, rows, `${id}@${tier}: from its 补位 rows`);
-      if (rows.length)
-        assert.deepEqual(
-          [l.skillIndex, l.uniEquipId],
-          [chess[rows[0]].backup.skillIndex, chess[rows[0]].backup.uniEquipId],
-          `${id}@${tier}`,
-        );
-    }
-  }
-  // the 6★ elites: S3 with their own module at both tiers; 领主·Sharp: S1; the reserves: S3 without a module
-  for (const id of ELITES)
-    for (const tier of ['5', '6']) {
-      assert.deepEqual(
-        [locked[tier][id].skillIndex, locked[tier][id].uniEquipId],
-        [id === 'char_617_sharp2' ? 0 : 2, `uniequip_002_${id.replace(/^char_\d+_/, '')}`],
-        `${id}@${tier}`,
-      );
-    }
-  for (const id of prototypes['5'].filter((x) => RESERVES.includes(x)))
-    assert.deepEqual([locked['5'][id].skillIndex, locked['5'][id].uniEquipId], [2, null], id);
-  assert.deepEqual(
-    locked['5'].char_605_cmedic,
-    { skillIndex: 2, uniEquipId: null, from: [] },
-    '预备干员-医疗 has no tier-5 补位 row: S3 [ASSUMED]',
-  );
-});
-
-test('DIY: the owned-6★ pool and the faction → bond rule (mainPower + every subPower vs powerIdList, else 协防干员)', () => {
-  const { ownedPool, operators, prototypes } = backups.diy;
-  const roster = new Set(base.map((c) => c.charId).filter(Boolean));
-  assert.equal(ownedPool.length, 75);
-  for (const id of ownedPool) {
-    assert.ok(!roster.has(id), `${id}: a roster operator is never a pick`);
-    assert.deepEqual([operators[id].rarity, operators[id].obtainable], [6, true], id);
-  }
-  assert.deepEqual(
-    Object.keys(operators).sort(),
-    [...new Set([...ownedPool, ...prototypes['5'], ...prototypes['6']])].sort(),
-  );
-  const core = Object.values(bonds).filter((b) => b.isCore && b.powerIdList.length);
-  assert.equal(core.length, 8);
-  for (const [id, o] of Object.entries(operators)) {
-    const hit = core.filter((b) => b.powerIdList.some((p) => o.powers.includes(p))).map((b) => b.bondId);
-    assert.deepEqual(o.bonds, hit.length ? hit : [config.economy.fallbackBondId], `${id}: bonds from powers`);
-  }
-  // (冻河, 国度 and 塔露拉 — CN 2.7.91, 乌萨斯 — meet no core bond of 下半: 协防干员)
-  const tally = {};
-  for (const id of ownedPool) {
-    const k = operators[id].bonds.join('+');
-    tally[k] = (tally[k] || 0) + 1;
-  }
-  assert.deepEqual(tally, {
-    emptyShip: 41,
-    yanShip: 14,
-    victoriaShip: 8,
-    sargonShip: 4,
-    siracusaShip: 4,
-    lateranoShip: 1,
-    kazimierzShip: 1,
-    egirShip: 1,
-    'yanShip+victoriaShip': 1,
-  });
-  // the collab operators are out of the data and the pool (the owner's decision of 2026-10-05: copyright)
-  assert.deepEqual(
-    backups.diy.excluded.map((id) => [id, backups.units[id], operators[id]]),
-    [
-      'char_456_ash',
-      'char_1029_yato2',
-      'char_1048_orchd2',
-      'char_4123_ela',
-      'char_4141_marcil',
-      'char_4182_oblvns',
-      'char_4217_makoto',
-    ].map((id) => [id, undefined, undefined]),
-    '灰烬, 麒麟R夜刀, 焰狐龙梓兰 (MH05: a 联动寻访, by its display number), 艾拉, 玛露西尔, 丰川祥子, 结城理',
-  );
-  assert.deepEqual(
-    operators.char_017_huang.bonds,
-    ['yanShip', 'victoriaShip'],
-    '煌: 炎 + 维多利亚 from her subPower (mainPower rhodes / elite)',
-  );
-  for (const id of [...prototypes['5'], ...prototypes['6']])
-    assert.deepEqual(operators[id].bonds, ['emptyShip'], `${id}: no faction`);
-});
-
-test(
-  'DIY: powers and the owned pool re-derived from character_table',
-  { skip: !HAS_CACHE && 'no .cache/gamedata' },
-  () => {
-    const CT = raw('character_table');
-    const act = raw('activity_table').activity.AUTOCHESS_SEASON.act2autochess;
-    const roster = new Set(
-      Object.values(act.charShopChessDatas)
-        .map((r) => r.charId)
-        .filter(Boolean),
-    );
-    const collab = (c) =>
-      [c.mainPower, ...(c.subPower || [])].some((p) =>
-        ['rainbow', 'action4', 'mujica', 'sees', 'laios'].includes(p?.teamId),
-      ) || /^(?:MH|RS|AM|PS|DD)\d/.test(c.displayNumber || '');
-    const legal = Object.entries(CT).filter(
-      ([id, c]) =>
-        id.startsWith('char_') &&
-        c.rarity === 'TIER_6' &&
-        !['TOKEN', 'TRAP'].includes(c.profession) &&
-        !c.isNotObtainable &&
-        !roster.has(id),
-    );
-    assert.equal(legal.length, 82, "the excel's 82 obtainable 6★ outside the chess pool");
-    assert.deepEqual(
-      [...backups.diy.ownedPool].sort(),
-      legal
-        .filter(([, c]) => !collab(c))
-        .map(([id]) => id)
-        .sort(),
-    );
-    assert.deepEqual(
-      [...backups.diy.excluded].sort(),
-      legal
-        .filter(([, c]) => collab(c))
-        .map(([id]) => id)
-        .sort(),
-    );
-    for (const [id, o] of Object.entries(backups.diy.operators)) {
-      const c = CT[id];
-      const want = [
-        ...new Set(
-          [c.mainPower, ...(c.subPower || [])].flatMap((p) => [p?.nationId, p?.groupId, p?.teamId]).filter(Boolean),
-        ),
-      ];
-      assert.deepEqual(o.powers, want, `${id}: powers`);
-    }
-    // eight owned picks get their core bond from a subPower only (鸿雪, 真言, 假日威龙陈, 弑君者, 予愿安洁莉娜, 涤火杰西卡, 薇薇安娜, 煌;
-    // the ninth of the excel, 结城理, is a collab)
-    const coreOf = (powers) =>
-      Object.values(bonds)
-        .filter((b) => b.isCore && b.powerIdList.some((p) => powers.includes(p)))
-        .map((b) => b.bondId);
-    const subOnly = backups.diy.ownedPool.filter((id) => {
-      const m = CT[id].mainPower;
-      return (
-        coreOf([m?.nationId, m?.groupId, m?.teamId].filter(Boolean)).join() !==
-        coreOf(backups.diy.operators[id].powers).join()
-      );
-    });
-    assert.equal(subOnly.length, 8);
   },
 );
 

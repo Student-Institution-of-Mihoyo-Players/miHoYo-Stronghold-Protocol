@@ -1,24 +1,19 @@
-// test/content/op_ascln.test.js — the 自选 operator kit of 阿斯卡纶 (char_4132_ascln, 6★ 伏击客; kit
-// server/sim/content/kits/ops/op-ascln.js), fielded the production way (a DIY slot + its `diy` pick, simdata getDiy) in
+// test/content/op_ascln.test.js — the operator kit of 阿斯卡纶 (char_4132_ascln, 6★ 伏击客; kit
+// server/sim/content/kits/ops/op-ascln.js), fielded through operatorFixture in
 // every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and elite (E2 Lv60, rank 7) with no module, AMB-X
-// “无形，无情” or AMB-Y “阿斯卡纶的眼睛” at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity
+// “无形，无情” or AMB-Y “阿斯卡纶的眼睛” at stage 1 (tier 5) / 3 (tier 6). Numbers from the operator-kit fixture; the fidelity
 // checklist of kits/README.md.
 // Run: node --test test/content/op_ascln.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 import { dreadKey, DREAD_TAG } from '../../server/sim/content/kits/ops/op-ascln.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const ASC = 'char_4132_ascln';
 const FORMS = BACKUPS.units[ASC].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const AX = 'uniequip_002_ascln',
   AY = 'uniequip_003_ascln';
 const S1 = 'skchr_ascln_1',
@@ -55,7 +50,7 @@ function field({ tier = 5, elite = false, mod = null, skill = 0, row = 10, col =
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'death', 'attack', 'heal', 'dodge'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: ASC, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(ASC, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -74,7 +69,7 @@ function noSkill(h, u) {
   h.b.addBuff(u, { key: 'test:noSp', flags: { noSp: true } });
 }
 
-test("阿斯卡纶 in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, y-1, 伏击客 (melee, every enemy in range, ground only, 50 % / AMB-Y 65 % dodge, taunt level −1 — not −2), blocks 0, the data triggers; offered as a pick", () => {
+test("阿斯卡纶 in every operator form: her kit (all three skills authored), the form's stats + module attributes, y-1, 伏击客 (melee, every enemy in range, ground only, 50 % / AMB-Y 65 % dodge, taunt level −1 — not −2), blocks 0, the data triggers; offered as a pick", () => {
   assert.equal(OPERATOR_KITS[ASC], KITS[ASC]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -83,8 +78,8 @@ test("阿斯卡纶 in every 自选 form: her kit (all three skills authored), th
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [ASC, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [ASC, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -133,14 +128,6 @@ test("阿斯卡纶 in every 自选 form: her kit (all three skills authored), th
       { atk: 55, def: 25 },
       { atk: 80, def: 60 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(
-    KITTED_CHARS.includes(ASC) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(ASC)),
-  );
-  assert.equal(
-    validateDiyPicks({ [SLOT[6]]: { charId: ASC, skillIndex: 2, uniEquipId: AX } }, { data, kitted: KITTED_CHARS }).ok,
-    true,
   );
 });
 
@@ -469,8 +456,18 @@ test('AMB-X “无形，无情”: every enemy of her range (air too) moves ×0.
     seed: 3,
     flags: { dpPerSec: 0 },
     units: [
-      { uid: 1, diy: { slot: 5, charId: ASC, skillIndex: 1, uniEquipId: AX }, elite: true, row: 10, col: 5 },
-      { uid: 2, diy: { slot: 6, charId: ASC, skillIndex: 1, uniEquipId: AX }, elite: true, row: 11, col: 5 },
+      {
+        uid: 1,
+        operator: operatorFixture(ASC, { tier: 5, elite: true, skillIndex: 1, moduleId: AX }),
+        row: 10,
+        col: 5,
+      },
+      {
+        uid: 2,
+        operator: operatorFixture(ASC, { tier: 6, elite: true, skillIndex: 1, moduleId: AX }),
+        row: 11,
+        col: 5,
+      },
     ],
   });
   h.step();

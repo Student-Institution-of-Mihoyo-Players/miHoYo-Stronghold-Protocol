@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 const GUARDIANS = [
   { chessId: 'chess_char_5_11_b', skillIndex: 0 },
-  { diy: { slot: 6, charId: 'char_2025_shu', skillIndex: 0 }, elite: true },
+  { operator: operatorFixture('char_2025_shu', { tier: 6, elite: true, skillIndex: 0 }) },
 ];
 function guardian(entry) {
   const h = makeBattle({
@@ -96,7 +96,14 @@ for (const motion of ['WALK', 'FLY']) {
     const h = makeBattle({
       autoFinish: false,
       defs: { enemies: { target: enemyRec({ key: 'target', motion, hp: 1e8, atk: 0, speed: 0 }) } },
-      units: [{ uid: 1, diy: { slot: 6, charId: 'char_1052_kalts2', skillIndex: 1 }, elite: true, row: 10, col: 4 }],
+      units: [
+        {
+          uid: 1,
+          operator: operatorFixture('char_1052_kalts2', { tier: 6, elite: true, skillIndex: 1 }),
+          row: 10,
+          col: 4,
+        },
+      ],
     });
     h.step();
     const u = h.unit(1);

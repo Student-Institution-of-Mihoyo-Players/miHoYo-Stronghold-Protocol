@@ -438,15 +438,6 @@
   background: #a9c3d8;
   color: #0b1520;
 }
-/* 0.2.0 自选编队 / 补位: the card of a 自选 piece, of a chess fielded as its stand-in (ui/detailPanel.js ChessDetail) */
-.dtag-diy {
-  font-size: calc(0.13 * var(--t));
-  font-weight: 700;
-  padding: 0.01rem 0.08rem;
-  letter-spacing: 0.08em;
-  background: var(--accent-500);
-  color: var(--text-on-accent);
-}
 .dtag-standin {
   font-size: calc(0.13 * var(--t));
   font-weight: 700;
@@ -1472,11 +1463,6 @@ button.bpop__member:hover {
   color: #141414;
   background: var(--gold-2);
 }
-/* a 自选 pick all of whose bonds are off this match (m.private.diyBanned): its 「自选」 tag moves down to the portrait's
-   bottom corner (the 替补 mark's place), clear of the red ✕ and the tier chip */
-.bpop__member.is-banned .bpop__diy {
-  top: 0.42rem;
-}
 .dbonds--top .dbond.is-granted {
   border-style: dashed;
 }
@@ -1905,21 +1891,6 @@ button.bpop__harmony:hover {
   padding: 0;
   background: none;
   border: 0;
-}
-/* 0.2.0: the player's own 自选 pieces out of the shop this match (ui/matchInfo.js DiyBannedLine) */
-.idiybanned {
-  margin: 0.08rem 0 0;
-  font-size: calc(0.13 * var(--t));
-  line-height: 1.5;
-}
-.idiybanned .diybanned__tag {
-  display: inline-block;
-  margin-right: 0.05rem;
-  padding: 0 0.05rem;
-  font-size: calc(0.11 * var(--t));
-  font-weight: 700;
-  background: var(--accent-500);
-  color: var(--text-on-accent);
 }
 
 /* ---- 机变 overlay ---- */
@@ -3042,10 +3013,6 @@ button.bpop__harmony:hover {
 }
 .sitag--board {
   background: #c2e3ff;
-}
-.sitag--diy {
-  background: var(--accent-500);
-  color: var(--text-on-accent);
 }
 .gm.is-dragging .sitags {
   display: none;

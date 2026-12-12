@@ -1,5 +1,5 @@
 // Shared DATA.md reference checks, extracted verbatim from build-data (DESIGN §32.5).
-import { statusKey, standInRecord, unitForm } from '../standIn.js';
+import { statusKey, standInRecord } from '../standIn.js';
 /** Recursively find non-finite numbers (NaN/Infinity would silently become null in JSON). */
 function findNonFinite(obj, path, out) {
   if (typeof obj === 'number') {
@@ -14,7 +14,7 @@ function findNonFinite(obj, path, out) {
   for (const [k, v] of Object.entries(obj)) findNonFinite(v, `${path}.${k}`, out);
 }
 
-export function validateReferences(f, { officialOwnedSkills = true } = {}) {
+export function validateReferences(f) {
   const errors = [];
   const err = (m) => errors.push(m);
   const {
@@ -48,7 +48,6 @@ export function validateReferences(f, { officialOwnedSkills = true } = {}) {
     for (const t of c.talents || [])
       if (t.tokenKey && !c.tokens.includes(t.tokenKey))
         err(`chess ${c.chessId}: talent token ${t.tokenKey} not in tokens`);
-    if (c.isDiy) continue;
     if (!c.stats) err(`chess ${c.chessId}: no stats`);
     if (!c.skill) err(`chess ${c.chessId}: no resolvable skill`);
     if (!Array.isArray(c.rangeGrid)) err(`chess ${c.chessId}: no range grid`);
@@ -75,15 +74,13 @@ export function validateReferences(f, { officialOwnedSkills = true } = {}) {
     if (c.placeOnRanged === true && c.position !== 'MELEE')
       err(`chess ${c.chessId}: placeOnRanged on a non-MELEE record`);
   }
-  // 补位 / 自选 (data/backups.json, DATA.md §18): a PRESET chess is its own backup; every NORMAL chess (both forms)
-  // composes into its stand-in (shared/standIn.js standInRecord) with the chess's skill and module; every DIY slot is a
-  // DIY chess and every prototype pick of its tier has a form for both slot statuses; derived bonds exist
+  // 补位 (data/backups.json, DATA.md §18): a PRESET chess is its own backup; every NORMAL chess (both forms) composes
+  // into its stand-in (shared/standIn.js standInRecord) with the chess's skill and module.
   if (backups) {
     for (const c of Object.values(chess)) {
       const b = c.backup;
       if (c.chessType === 'PRESET' && b?.charId !== c.charId)
         err(`chess ${c.chessId}: a PRESET chess's backup must be itself`);
-      if (c.chessType === 'DIY' && b?.charId !== null) err(`chess ${c.chessId}: a DIY slot has no backup`);
       if (c.chessType !== 'NORMAL') continue;
       const r = standInRecord(c, backups);
       if (!r) {
@@ -99,56 +96,6 @@ export function validateReferences(f, { officialOwnedSkills = true } = {}) {
       if (r.tokens.length)
         err(`chess ${c.chessId}: stand-in ${b.charId} summons ${r.tokens.join(', ')} (no tokens.json variant)`);
     }
-    for (const [id, s] of Object.entries(backups.diy.slots)) {
-      const slot = chess[id],
-        golden = chess[s.goldenId];
-      if (!slot?.isDiy || slot.isGolden || slot.tier !== s.tier || !golden?.isDiy) {
-        err(`DIY slot ${id}: not a DIY chess pair of tier ${s.tier}`);
-        continue;
-      }
-      if (!backups.diy.prototypes[s.tier]?.length) err(`DIY slot ${id}: no prototype picks`);
-      for (const p of backups.diy.prototypes[s.tier] || []) {
-        for (const rec of [slot, golden])
-          if (!unitForm(backups, p, rec.status))
-            err(`DIY slot ${rec.chessId}: prototype ${p} has no form ${statusKey(rec.status)}`);
-        // the locked selection exists at both slot forms (the module at the elite's stage)
-        const lk = backups.diy.locked?.[s.tier]?.[p];
-        if (!lk) {
-          err(`DIY slot ${id}: prototype ${p} has no locked selection`);
-          continue;
-        }
-        for (const rec of [slot, golden]) {
-          const f = unitForm(backups, p, rec.status);
-          if (f && !f.skills.some((x) => x.index === lk.skillIndex))
-            err(`DIY slot ${rec.chessId}: prototype ${p} has no skill ${lk.skillIndex} at ${statusKey(rec.status)}`);
-          if (f && lk.uniEquipId && rec.status.equipLevel > 0 && !f.modules.some((m) => m.uniEquipId === lk.uniEquipId))
-            err(`DIY slot ${rec.chessId}: prototype ${p} has no module ${lk.uniEquipId} at ${statusKey(rec.status)}`);
-        }
-      }
-      // every owned pick: a form at both slot statuses with every skill, and at the elite every module of the character
-      for (const p of backups.diy.ownedPool) {
-        const u = backups.units[p];
-        for (const rec of [slot, golden]) {
-          const f = unitForm(backups, p, rec.status);
-          if (!f) {
-            err(`DIY slot ${rec.chessId}: owned pick ${p} has no form ${statusKey(rec.status)}`);
-            continue;
-          }
-          if (officialOwnedSkills && f.skills.length !== 3)
-            err(`DIY slot ${rec.chessId}: owned pick ${p} has ${f.skills.length} skills at ${statusKey(rec.status)}`);
-          const ids = Object.keys(u.moduleNames).filter((m) => u.moduleNames[m].typeName !== 'ORIGINAL');
-          if (rec.status.equipLevel > 0 && JSON.stringify(f.modules.map((m) => m.uniEquipId)) !== JSON.stringify(ids))
-            err(`DIY slot ${rec.chessId}: owned pick ${p} modules ${f.modules.map((m) => m.uniEquipId)} ≠ ${ids}`);
-          for (const t of f.tokens)
-            if (!backups.tokens?.[t]?.variants?.[`${p}@${statusKey(rec.status)}`])
-              err(`DIY pick ${p}@${statusKey(rec.status)}: summon ${t} has no variant in backups.json tokens`);
-        }
-      }
-    }
-    for (const [id, o] of Object.entries(backups.diy.operators))
-      for (const b of o.bonds) if (!bonds[b]) err(`DIY pick ${id}: bond ${b} missing`);
-    for (const id of Object.keys(backups.tokens || {}))
-      if (tokens[id]) err(`backups.json token ${id} is also a tokens.json record`);
   }
   for (const b of Object.values(bonds)) {
     for (const m of b.members) if (!chess[m]) err(`bond ${b.bondId}: member ${m} missing`);
@@ -416,7 +363,7 @@ function checkData(data, { kitExists = null, vanilla = null, owners = null, vali
       b.upgradeChessId != null
     )
       bad(id, 'inconsistent normal/elite pair', 'PLUGIN_DATA_PAIR');
-    if (!c.isDiy) checkSkills(c, `chess.${id}`, true, `chess.${id}`);
+    checkSkills(c, `chess.${id}`, true, `chess.${id}`);
   }
   for (const [id, u] of Object.entries(data.backups.units ?? {})) {
     if (!object(u?.forms)) {
@@ -469,9 +416,6 @@ function checkData(data, { kitExists = null, vanilla = null, owners = null, vali
     !object(data.config.modes) ||
     !object(data.config.economy) ||
     !object(data.config.unite?.templates) ||
-    !object(data.backups.diy?.slots) ||
-    !object(data.backups.diy?.operators) ||
-    !Array.isArray(data.backups.diy?.ownedPool) ||
     !object(data.factions.entries) ||
     !object(data.choices.pools) ||
     !Array.isArray(data.choices.cards?.bounty)
@@ -508,8 +452,7 @@ function checkData(data, { kitExists = null, vanilla = null, owners = null, vali
   if (vanilla) appendOfficialBounds(data, vanilla, bad);
   if (problems.length) return problems;
   try {
-    for (const message of validateReferences(data, { officialOwnedSkills: false }))
-      bad('data', message, 'PLUGIN_DATA_REFERENCE');
+    for (const message of validateReferences(data)) bad('data', message, 'PLUGIN_DATA_REFERENCE');
   } catch (e) {
     bad('data', `malformed nested data: ${e.message}`, 'PLUGIN_DATA_REQUIRED');
   }

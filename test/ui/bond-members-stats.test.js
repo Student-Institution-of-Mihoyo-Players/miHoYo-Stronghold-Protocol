@@ -18,7 +18,6 @@ test('alliance members retain distinct tiers, exclude unavailable variants and s
     member('duplicate', { charId: 'early' }),
     member('gold', { isGolden: true }),
     member('hidden', { isHidden: true }),
-    member('diy', { isDiy: true }),
     member('unavailable', { visible: false }),
     member('other', { bonds: ['yanShip'] }),
   ];

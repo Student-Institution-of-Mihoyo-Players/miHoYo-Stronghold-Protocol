@@ -18,7 +18,6 @@
 //   use_equip_recruit_new_char_and_give_char_to_player_most_bond {refresh_cnt} 信标 destroy target, offer N same-tier
 //                                                                                chess, gift the original (an elite stays
 //                                                                                elite) next prep, sender eliminated or not.
-//                                                                                A 自选 carrier is refused (无法装备给自编干员).
 //   sell_char_count_gain_equip_owner_bond {count}         商业包装方案           every `count` sells → same-bond chess
 //   char_chess_transformation_equip                       突变细胞               after battle: holder destroyed, its equipment
 //                                                                                (the cell included — not consumed) back to
@@ -31,7 +30,6 @@
 import { getData } from '../data.js';
 import { itemKey } from './gamedata.js';
 import { msg, dn } from '../../shared/i18n.js';
-import { chessIsDiy } from '../../shared/itemRules.js';
 
 const int = (v, d = 0) => (Number.isFinite(v) ? Math.trunc(v) : d);
 
@@ -222,13 +220,6 @@ const ITEM_HANDLERS = {
     onEquip(ctx, ev) {
       const target = ctx.piece(ev.target.uid);
       if (!target) return;
-      // Official text ends 「无法装备给自编干员」. Refuse before the carrier is destroyed (the equip gate does this
-      // first; this is the same backstop as the act1 and 规程 beacon keys).
-      if (chessIsDiy(ctx.chessRecord(target.id))) {
-        ev.error = 'BAD_TARGET';
-        ev.detail = 'diy';
-        return;
-      }
       const tier = ctx.gd.tierOf(target.id);
       const n = Math.max(1, int(paramsOf(ctx, ev.item).refresh_cnt, 2));
       const bonds = ctx.pieceBonds(target.uid);
@@ -283,11 +274,6 @@ const ITEM_HANDLERS = {
     onEquip(ctx, ev) {
       const target = ctx.piece(ev.target.uid);
       if (!target) return;
-      if (chessIsDiy(ctx.chessRecord(target.id))) {
-        ev.error = 'BAD_TARGET';
-        ev.detail = 'diy';
-        return;
-      }
       const bonds = ctx.pieceBonds(target.uid);
       const to = mostBondMate(ctx, bonds, 1);
       ctx.destroyPiece(target.uid);
@@ -416,16 +402,11 @@ const ITEM_HANDLERS = {
     },
   },
   // 信标 (规程 key). Same text as the 盟约 beacon: destroy the carrier, offer refresh_cnt same-tier operators (pick
-  // choice_cnt), gift the original next prep. A 自选 carrier is refused — its slot cannot move to a teammate.
+  // choice_cnt), gift the original next prep.
   equip_tier_recr_gift: {
     onEquip(ctx, ev) {
       const target = ctx.piece(ev.target.uid);
       if (!target) return;
-      if (chessIsDiy(ctx.chessRecord(target.id))) {
-        ev.error = 'BAD_TARGET';
-        ev.detail = 'diy';
-        return;
-      }
       const tier = ctx.gd.tierOf(target.id);
       const p = paramsOf(ctx, ev.item);
       const n = Math.max(1, int(p.refresh_cnt, 2));

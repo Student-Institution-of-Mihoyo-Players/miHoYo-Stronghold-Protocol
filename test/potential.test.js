@@ -39,6 +39,7 @@ const load = (name) => JSON.parse(readFileSync(join(DATA, `${name}.json`), 'utf8
 const chess = load('chess');
 const tokens = load('tokens');
 const backups = load('backups');
+const OPERATOR_DATA = JSON.parse(readFileSync(join(ROOT, 'test', 'fixtures', 'operator-kits-data.json'), 'utf8'));
 const effects = load('effects');
 const raw = (f) => readDefaultGamedata(`excel/${f}.json`);
 const talent = (rec, name) => rec.talents.find((t) => t.name === name);
@@ -83,7 +84,7 @@ test('刺玫 at every potential: 潜能1 ATK 413 / cost 17 / 70 s and 土壤基�
 test('a resolved record carries no annotation; the full record minus them is what 0.2.1 shipped (the stats and talents of 潜能6)', () => {
   let n = 0;
   for (const c of Object.values(chess)) {
-    if (c.isDiy || !c.charId) continue;
+    if (!c.charId) continue;
     for (let p = 1; p <= 5; p++) {
       const r = atPotential(c, p);
       assert.notEqual(r, c);
@@ -101,7 +102,7 @@ test('a resolved record carries no annotation; the full record minus them is wha
 });
 
 test(
-  'every chess and 自选 form at every potential: the raw keyframes plus the potential steps up to it (character_table)',
+  'every chess and stand-in form at every potential: the raw keyframes plus the potential steps up to it (character_table)',
   { skip: !HAS_CACHE && 'no .cache/gamedata' },
   () => {
     const CT = raw('character_table');
@@ -146,7 +147,7 @@ test(
     };
     let n = 0;
     for (const c of Object.values(chess)) {
-      if (c.isDiy || !c.charId) continue;
+      if (!c.charId) continue;
       for (let rank = 0; rank <= FULL_RANK; rank++) {
         const r = atRank(c, rank);
         check(c.chessId, c.charId, c.status, r.statsBase ?? r.stats, rank);
@@ -162,7 +163,7 @@ test(
         forms++;
       }
     }
-    assert.equal(forms, 268);
+    assert.equal(forms, 43);
   },
 );
 
@@ -207,7 +208,7 @@ test(
       }
     };
     for (const c of Object.values(chess)) {
-      if (c.isDiy || !c.charId) continue;
+      if (!c.charId) continue;
       checkList(c.chessId, c.charId, c.status, c.talentsBase ?? c.talents);
     }
     for (const [charId, u] of Object.entries(backups.units))
@@ -218,20 +219,20 @@ test(
 );
 
 test("summons follow their owner's potential: Mon3tr 不毁重构 3 s / 1200 below 潜能5, 望's 棋子 6 deployed / 7 held below 潜能3, “小自在” 15 层", () => {
-  const mon = backups.tokens.token_10002_kalts_mon3tr.variants['char_003_kalts@2/1/4/0'];
+  const mon = OPERATOR_DATA.tokens.token_10002_kalts_mon3tr.variants['char_003_kalts@2/1/4/0'];
   assert.deepEqual([atPotential(mon, 4).talents[1].bb.stun, atPotential(mon, 4).talents[1].bb.value], [3, 1200]);
   assert.deepEqual([atPotential(mon, 5).talents[1].bb.stun, atPotential(mon, 5).talents[1].bb.value], [3.5, 1400]);
-  const stone = backups.tokens.token_10064_wang_stone1.variants['char_2027_wang@2/1/4/0'];
+  const stone = OPERATOR_DATA.tokens.token_10064_wang_stone1.variants['char_2027_wang@2/1/4/0'];
   assert.deepEqual([atPotential(stone, 2).stats.deployLimit, atPotential(stone, 2).stats.deckStack], [6, 7]);
   assert.deepEqual([atPotential(stone, 3).stats.deployLimit, atPotential(stone, 3).stats.deckStack], [7, 8]);
-  const tvar = backups.tokens.token_10064_wang_stone1.variants['char_2027_wang@2/60/7/1'];
+  const tvar = OPERATOR_DATA.tokens.token_10064_wang_stone1.variants['char_2027_wang@2/60/7/1'];
   assert.equal(atPotential(tvar, 1).byModule.uniequip_002_wang.stats.deployLimit, 7, 'TRP-X: 6 + 1 below 潜能3');
   assert.equal(tvar.byModule.uniequip_002_wang.stats.deployLimit, 8);
   // tokens.json: 夕's “小自在” 化境 18 → 15 层 below 潜能5
   const dusk = tokens.token_10015_dusk_drgn.variants.chess_char_5_12_a;
   assert.deepEqual([atPotential(dusk, 4).talents[0].bb.max_stack_cnt, dusk.talents[0].bb.max_stack_cnt], [15, 18]);
   // the owner's own talent text follows too (望's kit reads 「最多拥有N枚」 from it)
-  assert.match(atPotential(backups.units.char_2027_wang.forms['2/60/7/1'], 1).talents[0].desc, /最多拥有7枚/);
+  assert.match(atPotential(OPERATOR_DATA.units.char_2027_wang.forms['2/60/7/1'], 1).talents[0].desc, /最多拥有7枚/);
 });
 
 test(
@@ -257,7 +258,7 @@ test(
   },
 );
 
-test('练度 helpers: the four tiers, the default, the products, who has neither (补位 / 原型 自选)', () => {
+test('练度 helpers: the four tiers, the default, the products, who has neither (补位)', () => {
   assert.deepEqual(
     [0, 1, 2, 3].map((n) => cultivateMul(effects, n)),
     [
@@ -293,5 +294,4 @@ test('练度 helpers: the four tiers, the default, the products, who has neither
     'a bad value is the default',
   );
   assert.equal(cultivationOf({ ...v, standInFor: 'char_x' }, null), null, '补位');
-  assert.equal(cultivationOf({ ...v, diyProto: true }, null), null, '原型 自选');
 });

@@ -485,7 +485,6 @@ export async function createFieldView(host, options = {}) {
     let penList = null;
     let ownPen = null; // the own m.private.nextEnemies (fallback composition of a scouted teammate's pen)
     let standInList = []; // the own m.private.standIns (0.2.0 补位): pieces of these chess draw the stand-in
-    let diyPicks = {}; // the own m.private.diy (0.2.0 自选编队): pieces of these DIY slots draw the operator
     let camBeforePen = null; // { kind, opts } the camera the pen returns to
     let leader = null; // { key, view, stand, area } the round leader standing on the boss field in the prep (setLeader)
     let leaderHidden = true; // shown only by the boss-field prep camera (leaderShown)
@@ -514,10 +513,7 @@ export async function createFieldView(host, options = {}) {
         const rec =
           info.side === 'enemy'
             ? data.enemy(info.defId)
-            : (info.standInFor && data.standIn(info.defId)) ||
-              (info.diy && data.diy(info.defId, info.diy)) ||
-              data.chess(info.defId) ||
-              data.token(info.defId);
+            : (info.standInFor && data.standIn(info.defId)) || data.chess(info.defId) || data.token(info.defId);
         return rec;
       },
       crowded: () => views.size > 90,
@@ -558,11 +554,7 @@ export async function createFieldView(host, options = {}) {
       loadLevel: () => loadLevel,
       fieldRect: () => (mode === 'battle' && battleMeta ? battleMeta.rect : null),
       subProfOf: (defId, info = null) =>
-        (
-          (info && info.standInFor && data.standIn(defId)) ||
-          (info && info.diy && data.diy(defId, info.diy)) ||
-          data.chess(defId)
-        )?.subProfessionId || null,
+        ((info && info.standInFor && data.standIn(defId)) || data.chess(defId))?.subProfessionId || null,
       view: (id) => views.get(id) || null,
       screenSize: size,
       fieldTop: () => {
@@ -588,12 +580,11 @@ export async function createFieldView(host, options = {}) {
     layers.vfxOver.addChild(ofx.over);
     const wiring = new FxWiring(ofx, {
       speed: projSpeed,
-      // the index unit of a battle unit: the drawn operator (a stand-in's, a 自选 pick's), the chess' operator, the enemy / token
+      // the index unit of a battle unit: the drawn operator (a stand-in's), the chess' operator, the enemy / token
       unitKey: (info) => {
         if (!info) return null;
-        const c =
-          info.side === 'ally' && info.kind === 'op' && !info.standInFor && !info.diy ? data.chess(info.defId) : null;
-        return [info.diy?.charId, info.spine, c?.charId, info.defId].filter(Boolean);
+        const c = info.side === 'ally' && info.kind === 'op' && !info.standInFor ? data.chess(info.defId) : null;
+        return [info.spine, c?.charId, info.defId].filter(Boolean);
       },
       // the unit's data record (its skill: render/vfx/skills.js resolves the official skill and its plan from it)
       record: (info) => (info ? ctx.lookupDef(info) : null),
@@ -1156,10 +1147,7 @@ export async function createFieldView(host, options = {}) {
       // 0.2.0 补位: a piece of a chess the player does not own (m.private.standIns) is its stand-in's model, in the hand,
       // the 临时整备区 and on the board alike (the owner's recall of the official mode, 2026-10-06)
       const si = chess && standInList.includes(chess.baseId || chess.chessId) ? data.standIn(piece.id) : null;
-      // 0.2.0 自选编队: a DIY slot the player filled is its operator, on the board and on the bench alike
-      const pick = chess && chess.isDiy ? diyPicks[chess.baseId || chess.chessId] : null;
-      const dr = pick ? data.diy(piece.id, pick) : null;
-      const rec = si || dr || chess;
+      const rec = si || chess;
       return {
         kind: 'op',
         side: 'ally',
@@ -1175,9 +1163,6 @@ export async function createFieldView(host, options = {}) {
         // board already saw the skin: the own pieces are all this player's, so no 设置「显示其他玩家的皮肤」 applies here.
         skin: piece.skin || null,
         ...(si ? { standInFor: si.standInFor } : null),
-        ...(dr
-          ? { diy: { charId: pick.charId, skillIndex: pick.skillIndex ?? null, uniEquipId: pick.uniEquipId ?? null } }
-          : null),
       };
     }
 
@@ -1241,7 +1226,6 @@ export async function createFieldView(host, options = {}) {
       }
       prepChimeras.setState(src.shop?.gardens, lowTiles, roamTiles.length ? roamTiles : lowTiles);
       standInList = Array.isArray(src.standIns) ? src.standIns.filter((x) => typeof x === 'string') : [];
-      diyPicks = src.diy && typeof src.diy === 'object' ? src.diy : {};
       ownPen = Array.isArray(src.nextEnemies) ? src.nextEnemies : null;
       setPenList(ownPen);
       addList(src.hand, 'hand');
@@ -1277,7 +1261,7 @@ export async function createFieldView(host, options = {}) {
         const key = 'p:' + e.uid;
         e.key = key;
         const info = pieceInfo(e.piece, e.area);
-        // (the model is part of it: a piece whose body changes — a merge, an own 补位 / 自选 setting arriving — is rebuilt)
+        // (the model is part of it: a piece whose body changes — a merge, an own 补位 setting arriving — is rebuilt)
         // 皮肤 (docs/SKINS.md): the appearance belongs to the model too — a view already up keeps the model its info named
         // when it was built (render/units.js `_modelEntry` reads it once) — so a changed skin rebuilds the piece. It is
         // appended after the template rather than folded into it because that exact line is pinned verbatim by
@@ -2235,10 +2219,10 @@ export async function createFieldView(host, options = {}) {
      */
     const skinOf = (info, myId, otherSkins) => {
       // Keep the received choice intact across settings changes. A running battle's metadata may predate room.skins;
-      // [ASSUMED] the latest public choice wins for operator bodies (including stand-ins / DIY), purely in this view.
+      // [ASSUMED] the latest public choice wins for operator bodies (including stand-ins), purely in this view.
       let skin = info.sourceSkin === undefined ? info.skin : info.sourceSkin;
       if (info.kind === 'op' && playerSkins.has(info.ownerId)) {
-        skin = playerSkins.get(info.ownerId)[info.diy?.charId || info.spine] || null;
+        skin = playerSkins.get(info.ownerId)[info.spine] || null;
       } else if (info.kind === 'token' && info.ownerCharId && playerSkins.has(info.ownerId)) {
         // 召唤物皮肤 (docs/SKINS.md): a summon wears the outfit of the operator that owns it, so the owner's current choice
         // is read the same live way; no choice (the owner wears the default) draws the summon's own model.

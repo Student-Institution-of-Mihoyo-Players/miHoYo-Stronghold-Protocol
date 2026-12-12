@@ -12,7 +12,7 @@ export default {
     const o = { ...gameplayDefaults('trait', id), ...(target ? { charId: target.key } : {}), ...options };
     // [ASSUMED] This standalone template requires a playable official chess record, so trial works immediately.
     // Backup-only operators need an operator plugin first; a trait declaration alone does not add a chess pair.
-    if (!Object.values(data.chess).some((c) => c.charId === o.charId && !c.isGolden && !c.isDiy))
+    if (!Object.values(data.chess).some((c) => c.charId === o.charId && !c.isGolden))
       throw new StudioError('PLUGIN_DATA_REFERENCE', 400, {
         where: 'charId',
         detail: 'existing playable operator required',

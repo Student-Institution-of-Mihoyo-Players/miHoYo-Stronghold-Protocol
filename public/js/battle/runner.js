@@ -62,10 +62,10 @@
 //                           0.1.0). Read-only: it takes the stats the sim computed last (`unit._s`) and the range grid it
 //                           keeps, and never makes the unit recompute them, so looking never changes the battle's floats.
 //   battleRunner.unitIdOf(uid, ownerId, fieldId?) → the id of an own board piece's unit in that battle | null
-//   battleRunner.ownerOps(ownerId, fieldId?) → [{ kind: 'op', ownerId, defId, items?, standInFor?, diy? }] that player's
+//   battleRunner.ownerOps(ownerId, fieldId?) → [{ kind: 'op', ownerId, defId, items?, standInFor? }] that player's
 //                           operators in the battle on screen with their equipment (a teammate's bond popup: the members in
 //                           play, DESIGN §20.15, 变形同构体 wearers included; a 补位 stand-in names the replaced charId,
-//                           a 自选 operator carries its pick like UnitInfo) | []
+//                           a stand-in carries `standInFor`) | []
 //
 // Content sets (DESIGN §32.6 and §32.11 — cs checks preserved across both hosts): a b.start whose spec names a
 // content set (`spec.cs`) other than the one this page holds — the original content's (welcome.content.vanilla) or the
@@ -1341,8 +1341,7 @@ export function createBattleRunner(deps) {
         const resetMetrics =
           (!pub && lastPhase != null) ||
           round < lastRound ||
-          (pub?.phase !== lastPhase &&
-            ['LOBBY', 'INFO_CHECK', 'BAND_DRAFT', 'CUSTOM_CHECK', 'BATTLE_CHECK'].includes(pub?.phase));
+          (pub?.phase !== lastPhase && ['LOBBY', 'INFO_CHECK', 'BAND_DRAFT', 'BATTLE_CHECK'].includes(pub?.phase));
         if (resetMetrics) forgetCombat();
         lastRound = round;
         // solo pause (DESIGN §14): the local battle clocks follow m.public.paused
@@ -1352,17 +1351,9 @@ export function createBattleRunner(deps) {
         lastPhase = phase;
         if (
           !phase ||
-          [
-            'PREP',
-            'ROUND_START',
-            'SP_DRAFT',
-            'RESULT',
-            'LOBBY',
-            'INFO_CHECK',
-            'BAND_DRAFT',
-            'CUSTOM_CHECK',
-            'BATTLE_CHECK',
-          ].includes(phase)
+          ['PREP', 'ROUND_START', 'SP_DRAFT', 'RESULT', 'LOBBY', 'INFO_CHECK', 'BAND_DRAFT', 'BATTLE_CHECK'].includes(
+            phase,
+          )
         ) {
           if (entries.size || pending.size) clear({ keepMetrics: !resetMetrics });
         }

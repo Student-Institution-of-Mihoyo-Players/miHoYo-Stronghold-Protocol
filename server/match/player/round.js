@@ -2,7 +2,7 @@
 // coins, the shop, summon stacks topped up), endPrep, eliminate (every copy back to the pool), recompute (legality,
 // out-of-range summons, temp pieces into free hand slots, bonds; onActiveBonds when the set of active bonds changed),
 // the bond views — and battleInput (the player's PlayerBattleInput: board units with their loadout, their 补位 mark or
-// their 自选 pick, carried 联防 state, the reached layers).
+// carried 联防 state, the reached layers).
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
@@ -155,12 +155,7 @@ export class PlayerRound {
         };
         const progress = equippedItemProgress(this, piece);
         if (progress) u.itemProgress = progress;
-        const pick = this.diyPickOf(piece.id);
-        if (pick) {
-          // 0.2.0 自选编队: a slotted DIY slot fights as its pick (sim getChess(id, { diy }): the operator's body, the pick's
-          // skill and module — no loadout fields, docs/SIM.md §12)
-          u.diy = { charId: pick.charId, skillIndex: pick.skillIndex, uniEquipId: pick.uniEquipId };
-        } else if (this.fieldsStandIn(piece.id)) {
+        if (this.fieldsStandIn(piece.id)) {
           // 0.2.0 补位: a chess this player does not own fights as its stand-in (sim getChess(id, { standIn: true }): the
           // backup skill / module — no loadout fields, docs/SIM.md §12)
           u.standIn = true;
@@ -170,17 +165,16 @@ export class PlayerRound {
           u.skillIndex = lo.skillIndex;
           u.moduleId = lo.moduleId;
         }
-        // 0.2.2: the potential / 练度 of an operator the player owns (the chess as itself, an owned 自选 pick — the player's
-        // 干员调配 settings, 潜能 6 / 精英2 Lv.60 by default and for bots; never a stand-in's nor a prototype pick's)
+        // 0.2.2: the potential / 练度 of an operator the player owns (the chess as itself — the player's 干员调配 settings,
+        // 潜能 6 / 精英2 Lv.60 by default and for bots; never a stand-in's)
         const cv = u.standIn ? null : this.cultivationFor(this.gd.chess(piece.id));
         if (cv) {
           u.potential = cv.potential;
           u.cultivate = cv.cultivate;
         }
         // 皮肤 (docs/SKINS.md): the appearance this player wears for the operator the piece fields, carried into the sim
-        // so it reaches Unit.skin and the snapshot every client draws from. A 自选 slot's own record has no charId (its
-        // appearance is the PICK's operator), so the pick's operator decides the key first.
-        const skinId = this.skinFor(this.gd.chess(piece.id), pick ? pick.charId : null);
+        // so it reaches Unit.skin and the snapshot every client draws from.
+        const skinId = this.skinFor(this.gd.chess(piece.id));
         if (skinId) u.skin = skinId;
         if (carry && carry.has(piece.uid)) u.carryState = carry.get(piece.uid);
         units.push(u);
@@ -268,10 +262,7 @@ function regulationBench(ps) {
     };
     const progress = equippedItemProgress(ps, piece);
     if (progress) u.itemProgress = progress;
-    const pick = ps.diyPickOf(piece.id);
-    if (pick) {
-      u.diy = { charId: pick.charId, skillIndex: pick.skillIndex, uniEquipId: pick.uniEquipId };
-    } else if (ps.fieldsStandIn(piece.id)) {
+    if (ps.fieldsStandIn(piece.id)) {
       u.standIn = true;
     } else {
       const lo = ps.loadoutFor(rec);
@@ -283,7 +274,7 @@ function regulationBench(ps) {
       u.potential = cv.potential;
       u.cultivate = cv.cultivate;
     }
-    const skinId = ps.skinFor(rec, pick ? pick.charId : null);
+    const skinId = ps.skinFor(rec);
     if (skinId) u.skin = skinId;
     bench.push(u);
   }

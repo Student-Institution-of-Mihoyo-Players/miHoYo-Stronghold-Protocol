@@ -3090,7 +3090,7 @@ def game_data(root):
     for cid, u in (backups.get('units') or {}).items():
         if cid not in chars:
             chars.append(cid)
-        for form in ((u or {}).get('forms') or {}).values():     # the 补位 / 自选 forms' skills (skcom_* among them)
+        for form in ((u or {}).get('forms') or {}).values():     # the 补位 / operator-kit forms' skills (skcom_* among them)
             for s in (form or {}).get('skills') or []:
                 if isinstance(s, dict) and (s.get('prefabId') or s.get('skillId')):
                     skills.setdefault(cid, set()).add(s.get('prefabId') or s.get('skillId'))

@@ -1,7 +1,6 @@
-// server/sim/content/kits/ops/op-monstr.js — Mon3tr (char_4179_monstr) 自选 operator kit: 6★ 链愈师 (医疗), an owned-6★ pick of
-// the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and her module (XAH-X 记忆存档) at every form, and the
-// kit of her summon 重构体 (token_10050_monstr_prosts). Kit contract and the 自选 rules: ../README.md ("How to add an operator
-// (自选)").
+// server/sim/content/kits/ops/op-monstr.js — Mon3tr (char_4179_monstr) operator kit: 6★ 链愈师 (医疗), an owned-6★ pick of
+// the frozen operator kit forms; every skill, both talents, the trait and her module (XAH-X 记忆存档) at every form, and the
+// kit of her summon 重构体 (token_10050_monstr_prosts). Kit contract and the kit rules: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4179_monstr): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // XAH-X at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).

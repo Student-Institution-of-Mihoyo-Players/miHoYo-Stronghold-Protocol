@@ -57,12 +57,6 @@ export function useGameData() {
   return useMemo(() => makeLookups(ready), [ready, data.locale(), data.contentId()]);
 }
 
-/** A 自选 operator's summon record (data/backups.json `tokens`, 0.2.0), or null. */
-export function diyToken(id) {
-  const t = typeof id === 'string' ? data.get('backups')?.tokens : null;
-  return t && Object.hasOwn(t, id) ? t[id] : null;
-}
-
 /** Non-hook lookups (for event handlers). */
 export function makeLookups(ready = true) {
   return {
@@ -76,8 +70,7 @@ export function makeLookups(ready = true) {
     enemy: (k) => data.lookup('enemies', k),
     boss: (id) => data.lookup('bosses', id),
     stage: (id) => data.lookup('stages', id),
-    // (a 自选 operator's summons are data/backups.json tokens — 0.2.0, the hand piece of a placeable one)
-    token: (id) => data.lookup('tokens', id) || diyToken(id),
+    token: (id) => data.lookup('tokens', id),
     effect: (id) => data.lookup('effects', id),
     garrison: (id) => data.lookup('garrisons', id),
     factions: data.get('factions'),
@@ -98,7 +91,7 @@ export function Img({ src, class: cls, alt = '', fallback = null, style }) {
 }
 
 /** Owner-aware operator pictures, with live selection / settings updates even on an already open card.
- * `ownerId` omitted = local picker; null = unowned catalogue art. Callers resolve stand-ins / DIY first.
+ * `ownerId` omitted = local picker; null = unowned catalogue art. Callers resolve stand-ins first.
  * B6, maintainer option A (2026-10-18); docs/SKINS.md and §35.4. Model outfits retain their models.
  */
 export function OperatorImage({
@@ -190,7 +183,7 @@ export const isGoldenPiece = (piece, chess) =>
  * Square unit thumbnail for a piece / chess / item / token / enemy: art + tier chip + elite frame.
  * @param {{ kind?: 'chess'|'item'|'token'|'enemy', id: string, golden?: boolean, size?: 'xs'|'sm'|'md'|'lg', tier?: number,
  *   showTier?: boolean, class?: string, dim?: boolean, badge?: any, title?: string, rec?: any, ownerId?: string|null, skin?: string|null }} props
- *   `rec`: the chess record to draw instead of the data's (a 自选 piece's composed record — 0.2.0, gameLogic/diy.js; a
+ *   `rec`: the chess record to draw instead of the data's (a composed stand-in record; a
  *   补位 stand-in's — gameLogic/standIn.js: drawn with a small 「替补」 mark in the corner)
  */
 /** The summon outfit this viewer may see (#876; round-54 audit): read without hooks — thumbnails and the detail head are

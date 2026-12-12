@@ -1,7 +1,6 @@
 import { AiTakeoverPanel } from '../ui/aiTakeover.js';
 // Game screen — every in-match screen, dispatched by m.public.phase (DESIGN §10):
 //   INFO_CHECK → Briefing (screens/briefing.js), BAND_DRAFT → Band draft (screens/bandDraft.js),
-//   CUSTOM_CHECK → 选择自编 (screens/diyCheck.js),
 //   RESULT / m.result → the settlement flow (screens/settle.js), everything else → MatchScreen below.
 //
 // MatchScreen = full-screen field view (render engine per DESIGN §9, DOM fallback when it can't load)
@@ -213,7 +212,6 @@ import {
   readyPrompt,
   readyShopFold,
   ownerBandId,
-  ownDiyRecord,
   ownStandIn,
   roundStartReplay,
   heldDraftPub,
@@ -222,7 +220,6 @@ import { toast } from '../ui/toasts.js';
 import { LoadoutButton } from './loadout.js';
 import { BriefingScreen } from './briefing.js';
 import { BandDraftScreen } from './bandDraft.js';
-import { DiyCheckScreen } from './diyCheck.js';
 import { ResultScreen } from './settle.js';
 import { ProtocolBoot, preloadBootArt, bootArtReady, BOOT_LEAVE_MS } from '../ui/protocolBoot.js';
 import { net } from '../net.js';
@@ -317,8 +314,7 @@ export function GameScreen() {
   }, [gd.ready]);
   // 已选定策略 (PR #643, the event's draft end, video 7:36–7:44): once the draft is over the screen stays DRAFT_HOLD_MS on
   // 策略选择完成 · 正在进入模拟… with the pick, from the last draft snapshot (m.public.draft is gone after BAND_DRAFT),
-  // then 协议启动！ — both inside BATTLE_CHECK's official 3 s (see DRAFT_HOLD_MS). The hold is only into 协议启动, not
-  // into 选择自编. Decided while rendering, so the match screen mounts once; none with reduced motion or into a result.
+  // then 协议启动！ — both inside BATTLE_CHECK's official 3 s (see DRAFT_HOLD_MS). Decided while rendering, so the match screen mounts once; none with reduced motion or into a result.
   const liveMode = pub ? phaseMode(pub.phase) : null;
   const lastDraft = useRef(null);
   const hold = useRef(null); // { until, pub } while the draft screen is held
@@ -353,7 +349,6 @@ export function GameScreen() {
   let body;
   if (hasResult || mode === 'result') body = html`<${ResultScreen} />`;
   else if (mode === 'briefing') body = html`<${BriefingScreen} />`;
-  else if (mode === 'diy') body = html`<${DiyCheckScreen} />`;
   else if (mode === 'draft' || held) body = html`<${BandDraftScreen} held=${held} />`;
   else body = html`<${MatchScreen} />`;
   return html`${body}
@@ -609,12 +604,8 @@ function MatchScreen() {
   // the field the own pieces are deployed on: the own board, or the player's half of the boss field in a boss round's
   // prep (user playtest #5 item 7: legality and the legal-tile highlights read THOSE tiles, like the server)
   const deployField = deployFieldOf(pub, myId);
-  // the own pieces' records: a DIY slot the player filled is its 自选 operator (0.2.0, m.private.diy — position, range,
-  // name; gameLogic/diy.js), every other chess its data record
-  const ownChess = (id) => {
-    const c = gd.chess(id);
-    return ownDiyRecord(c, live.current.priv, { chess: data.get('chess'), backups: data.get('backups') }) || c;
-  };
+  // the own pieces' records: every chess its data record
+  const ownChess = (id) => gd.chess(id);
   // what the own pieces show (names and art of the facing wheel, the underframe, the equip-replace dialog): a chess the
   // player does not own is its stand-in (0.2.0 补位 — the owner's recall of the official mode, 2026-10-06); rules keep
   // ownChess (the composed record carries the chess's identity anyway)
@@ -632,10 +623,7 @@ function MatchScreen() {
         editable,
         field: deployField,
         config: data.get('config'),
-        getChess: (id) => {
-          const c = gd.chess(id);
-          return ownDiyRecord(c, priv, { chess: data.get('chess'), backups: data.get('backups') }) || c;
-        },
+        getChess: gd.chess,
         getToken: gd.token,
         getItem: gd.item,
         getEffect: gd.effect,
@@ -1072,7 +1060,7 @@ function MatchScreen() {
         // the speaker comes from THIS battle's own field (`mine.unitsEnd`), not from the field on screen: watching a
         // teammate used to make THEIR operator say the viewer's line (review on #73). unitsEnd names chess ids: the
         // record the own piece shows gives the operator whose voice bank speaks — a 补位 piece's stand-in (its own
-        // voice, like its 选中 line) and a filled 自选 slot's operator (ownShown), else the chess record's charId
+        // voice, like its 选中 line) and a stand-in's body (ownShown), else the chess record's charId
         const charId = resultSpeaker(
           mine,
           Math.random,
@@ -2651,7 +2639,7 @@ function MatchScreen() {
       ready=${phase === PHASE.PREP && !!priv?.ready} />`
         : null
     }
-    ${showPrep && view && viewKind !== 'loading' && priv && !pen ? html`<${StandInTags} view=${view} priv=${priv} getChess=${gd.chess} backups=${gd.backups} diyData=${{ chess: data.get('chess'), backups: data.get('backups') }} />` : null}
+    ${showPrep && view && viewKind !== 'loading' && priv && !pen ? html`<${StandInTags} view=${view} priv=${priv} getChess=${gd.chess} backups=${gd.backups} />` : null}
 
     <div class=${cx('gm__hud', hudIn && `is-${hudIn}`)} ref=${hudElRef}>
       <${TopBar} pub=${pub} priv=${priv} conn=${conn} hud=${hud} total=${total} drawer=${drawer}
@@ -2797,7 +2785,7 @@ function MatchScreen() {
           ? html`<${bondOpen?.from === 'info' ? MatchBondDialog : BondPopup} bondId=${bondPop.bondId} entry=${bondPop.entry} priv=${bondPop.priv} banned=${pub?.bannedChess || []} owner=${bondPop.name} ownerId=${bondPop.ownerId}
         off=${offBonds.has(bondPop.bondId)} coreAbsent=${regulationCoreAbsent(bondInfo, bondPop.bondId)} morphMode=${morphMode}
         place=${bpPlace} over=${!!resolved && bpPlace === dSide}
-        onClose=${() => setBondOpen(null)} onMember=${(id, items, standInFor, diy) => {
+        onClose=${() => setBondOpen(null)} onMember=${(id, items, standInFor) => {
           if (bondOpen?.from === 'info') {
             setBondOpen(null);
             setDrawer(null);
@@ -2808,7 +2796,6 @@ function MatchScreen() {
             owner: bondPop.ownerId,
             items: items || null,
             standInFor: standInFor || null,
-            diy: diy || null,
           });
         }} />`
           : null

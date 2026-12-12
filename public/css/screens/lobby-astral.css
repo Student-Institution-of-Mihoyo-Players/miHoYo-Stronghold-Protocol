@@ -608,8 +608,8 @@ html:not([data-sp-official]) .title-login .btn--xl:disabled::after {
     linear-gradient(rgb(var(--accent-400-rgb) / 0.4), rgb(var(--accent-400-rgb) / 0.4)) border-box;
 }
 
-/* the loadout plate's counts (adjusted / substitutes / DIY): square chips like the plates around them, not round pills —
-   the count on paper (the plate's one light accent), the two labelled counts navy with a rim; a size smaller and tighter,
+/* the loadout plate's counts (adjusted / substitutes): square chips like the plates around them, not round pills —
+   the count on paper (the plate's one light accent), the labelled count navy with a rim; a size smaller and tighter,
    so a long label keeps its line beside them */
 html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__n,
 html:not([data-sp-official]) .lobby-hub .hub-plate .lo-entry__own {
@@ -737,7 +737,7 @@ html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
 @media (max-height: 520px) {
   html:not([data-sp-official]) .lobby-hub .hub-plate.hub-plate--loadout {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-rows: auto auto;
     column-gap: 0.08rem;
     row-gap: 0;
@@ -765,9 +765,6 @@ html:not([data-sp-official]) .lobby-hub .hub-entry.hub-entry {
     grid-column: 4;
     grid-row: 2;
     margin-top: 3px;
-  }
-  html:not([data-sp-official]) .lobby-hub .hub-plate--loadout > .lo-entry__diy {
-    grid-column: 5;
   }
 }
 

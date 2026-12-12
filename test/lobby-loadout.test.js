@@ -147,7 +147,7 @@ describe('room.loadout (lobby, stub match)', () => {
 
   test('潜能 / 练度 (ops, 0.2.2): strict validation, defaults dropped, stored per session and seat beside the loadout; a message without ops sets none', async () => {
     const VENDLA = C('chess_char_1_06_a').charId; // a 特许 operator of the roster
-    const KALTS = 'char_003_kalts'; // an owned-6★ 自选 pick
+    const KALTS = 'char_1012_skadi2'; // a visible roster operator
     const a = await pool.player('Ops');
     await err(a, { t: 'room.loadout', entries: {}, ops: [] }, ERR.BAD_MSG);
     await err(a, { t: 'room.loadout', entries: {}, ops: { [VENDLA]: {} } }, ERR.BAD_MSG);

@@ -8,8 +8,8 @@
 //           range_table of dcc057f6, 2025-09-04) and the level files (levels/activities/act1autochess/* equal those of
 //           23c99d5d, the V1_2 update)
 //   enemy   ee2cabff (2025-12-05 17:15): enemy_handbook_table and enemy_database, the last change inside the season
-// V1_2 opened on 11-25 with 23c99d5d; the 12-05 commit added 莎草's module, 娜斯提 to the owned 自选 pool, the ray / Mon3tr
-// 自选 modules and 10 bond texts (DATA.md pins row), and changed three battle templates the build does not read. A split
+// V1_2 opened on 11-25 with 23c99d5d; the 12-05 commit added 莎草's module, 娜斯提 to the then-owned self-select pool, the ray / Mon3tr
+// modules and 10 bond texts (DATA.md pins row), and changed three battle templates the build does not read. A split
 // at 12-05 is open for the maintainer (DESIGN §35.22).
 // M2 reads these rules and the per-version research. Other missing research still falls back to 第二期 [ASSUMED];
 // the later measured draft/stock tables remain excluded. See historical history/0.3.2.md §35.22.7.
@@ -47,5 +47,5 @@ export default Object.freeze({
     }),
     rules: Object.freeze({ deployOrder: 'rowBottomUp', soloTimed: true, benchEquip: false, bossMirrorShare: false }),
   }),
-  expect: Object.freeze({ bonds: 18, bands: 30, visibleNonDiy: 95, triggerDeviations: 'none' }),
+  expect: Object.freeze({ bonds: 18, bands: 30, visibleChess: 95, triggerDeviations: 'none' }),
 });

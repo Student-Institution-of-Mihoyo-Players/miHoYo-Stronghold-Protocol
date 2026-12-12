@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec, operatorKitData } from '../helpers/battleHarness.js';
 import { branchSpawn } from '../../server/sim/content/bosses.js';
 import { MAX_ALIVE_ENEMIES } from '../../server/sim/constants.js';
 import {
@@ -189,7 +189,8 @@ test('named operator, band, hammer, 黑云 and warden loops stop at the official
   assert.ok(shockCap >= 64 && shockCap < 1000);
   assert.ok(ammoCap >= 64 && ammoCap < 1000);
 
-  const form = (id) => structuredClone(getData().backups.units[id].forms['2/1/4/0']);
+  const frozen = operatorKitData().units;
+  const form = (id) => structuredClone((frozen[id] ?? getData().backups.units[id]).forms['2/1/4/0']);
   const zuoleForm = form('char_4121_zuole');
   zuoleForm.skills[2].bb.times = 1e9;
   let slashes = 0;

@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const M = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
 const TEXAS = 'char_102_texas'; // 背面没有 Skill clip，正面有（剑雨）
 const TEXAS_ALT = 'char_1028_texas2'; // S1 是攻击三连、S2 / S3 有自己的 Skill clip
-const CHEN = 'char_010_chen'; // 背面有自己的 Skill clip
+const CHEN = 'char_107_liskam'; // 背面有自己的 Skill clip
 const ASHLOK = 'char_431_ashlok'; // 背面只有 Skill_Loop_Up / Skill_Idle_Up
 const EXCU = 'char_279_excu'; // 背面有 Skill_Up_Begin/Loop/End
 
@@ -134,7 +134,7 @@ describe('开技能转正面', () => {
     await settle();
   });
 
-  test('背面有自己的技能动作的干员不转正面（陈 / 灰烬 / excu）', async () => {
+  test('背面有自己的技能动作的干员不转正面（雷蛇 / 灰烬 / excu）', async () => {
     for (const id of [CHEN, ASHLOK, EXCU]) {
       const v = await op(id, 'UP');
       assert.equal(v._wantsBack(), true, id);

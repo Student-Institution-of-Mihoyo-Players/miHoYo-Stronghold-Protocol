@@ -1,6 +1,5 @@
-// server/sim/content/kits/ops/op-haruka.js — 遥 (char_4202_haruka) 自选 operator kit: 6★ 护佑者 (辅助), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait and her module (BLS-Y 迟来的纪念) at every form. Kit
-// contract and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-haruka.js — 遥 (char_4202_haruka) operator kit: 6★ 护佑者 (辅助), a generic operator kit; every skill, both talents, the trait and her module (BLS-Y 迟来的纪念) at every form. Kit
+// contract and the kit rules: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4202_haruka): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7, the
 // picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).

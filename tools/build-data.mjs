@@ -50,7 +50,6 @@ import { statusKey, composeUnitRecord } from '../shared/standIn.js';
 import { FULL_RANK, atRank, stripPotential } from '../shared/potential.js';
 import { createOfficialUnitBuilders } from '../server/plugins/officialUnitBuilder.js';
 import { DEFAULT_VERSION, VERSIONS } from '../shared/versions.js';
-import { itemTextForbidsDiy } from '../shared/itemRules.js';
 import { loadProfile, pinnedShaOf, tableSpecError, TABLE_NAMES } from './versions/profiles.mjs';
 import { applyAdapters } from './versions/adapters.mjs';
 import { normalizeMirror, sourceOfProfile } from './versions/sources.mjs';
@@ -240,7 +239,6 @@ const {
   mergeTalentChanges,
   classifyAttack,
   hasE2Art,
-  rarityOf,
   statusCmp,
   buildUnitHead,
   buildUnitForm,
@@ -531,7 +529,7 @@ function buildChess(ctx) {
   const { act, charTable, uniequip, battleEquip } = ctx;
   const out = {};
   const tokenOwners = new Map();
-  const diyIds = new Set(Object.keys(act.diyChessDict || {}));
+  const slotChessIds = new Set(Object.keys(act.diyChessDict || {}));
   const priceTable = act.shopCharChessInfoData;
 
   for (const chessId of Object.keys(act.charChessDataDict).sort(naturalCmp)) {
@@ -548,7 +546,8 @@ function buildChess(ctx) {
     const phase = phaseIdx(status.evolvePhase);
     const level = status.charLevel || 1;
     const priceRow = (priceTable[String(tier)] || []).find((p) => !!p.isGolden === isGolden) || {};
-    const isDiy = shop.chessType === 'DIY' || diyIds.has(baseId);
+    // The retired self-select slots are no longer part of the mode: skip them instead of writing an empty record.
+    if (shop.chessType === 'DIY' || slotChessIds.has(baseId)) continue;
     const rec = {
       chessId,
       baseId,
@@ -557,8 +556,7 @@ function buildChess(ctx) {
       tier,
       identifier: cd.identifier,
       isHidden: !!shop.isHidden,
-      isDiy,
-      visible: !shop.isHidden && !isDiy,
+      visible: !shop.isHidden,
       chessType: shop.chessType,
       // the official stand-in fields of the shop row, verbatim (both forms; data/backups.json, shared/standIn.js)
       backup: {
@@ -606,12 +604,6 @@ function buildChess(ctx) {
       module: null,
       assets: null,
     };
-    if (isDiy) {
-      rec.name = '甄选干员';
-      rec.diyRequirement = act.diyChessDict?.[baseId] || null;
-      out[chessId] = rec;
-      continue;
-    }
     const char = charTable[shop.charId];
     if (!char) {
       warn(`chess ${chessId}: char ${shop.charId} missing from character_table`);
@@ -862,58 +854,17 @@ function buildChess(ctx) {
   return { chess: out, tokenOwners };
 }
 
-// ===== backups (补位 stand-ins, 自选 DIY slots) ===================================================
+// ===== backups (补位 stand-ins) ===================================================================
 
 /**
- * 自选 picks beyond the 6★ the slot requirement names (diyChessDict says only TIER_6): PRTS 「卫戍协议：盟约
- * 下半/PRTS盟约记录」 干员数据库 "可选干员范围为除所有预设干员以外的玩家拥有的六星干员、所有六星原型干员，第5阶可额外从6名四星
- * 原型干员（先锋、特种职业除外）中选取" — per slot tier, the extra prototype rarity and the professions left out.
- */
-const DIY_EXTRA_PROTOTYPES = Object.freeze({
-  5: Object.freeze({ rarity: 4, excludedProfessions: Object.freeze(['PIONEER', 'SPECIAL']) }),
-});
-
-/**
- * 自选 owned picks left out of the data and the pool by the owner's decision of 2026-10-05: the collab operators
- * (copyright) — every 6★ whose `mainPower` or a `subPower` names one of these 联动 teams: rainbow (灰烬, 艾拉), action4
- * (麒麟R夜刀), mujica (丰川祥子), sees (结城理), laios (玛露西尔). The excel does not exclude them (research 0.2.0 §2.2).
- */
-const DIY_EXCLUDED_TEAMS = Object.freeze(['rainbow', 'action4', 'mujica', 'sees', 'laios']);
-/**
- * …and every 6★ of a 联动寻访, by the prefix of its character_table `displayNumber` (the collab series: MH Monster Hunter —
- * 麒麟R夜刀 MH02, 焰狐龙梓兰 MH05, whose team reserve6 names no collab —, RS Rainbow Six, AM Ave Mujica, PS Persona, DD
- * Dungeon Meshi); every other prefix in the pool is a faction (LM, NM, RE, RL, …).
- */
-const DIY_EXCLUDED_NUMBER_PREFIXES = Object.freeze(['MH', 'RS', 'AM', 'PS', 'DD']);
-
-/**
- * The skill a prototype carries in a 自选 slot when no 补位 row of the slot's tier names it (only 预备干员-医疗 at tier 5:
- * it stands in at tier 3 only). PRTS 卫戍协议 says the prototypes' "技能携带规则与系统补位时一致"; [ASSUMED] (the owner's
- * decision of 2026-10-05) the selection of its 补位 rows at that tier, and for this one S3 — every other 4★ reserve's
- * tier-5 row — with no module.
- */
-const DIY_PROTOTYPE_FALLBACK_SKILL = 2;
-
-/**
- * data/backups.json (DATA.md §18; DESIGN 0.2.0 draft): the data of 补位 and 自选.
- * - `units`: every character a 补位 or 自选 piece fields, with a form for every status it fights at. First the 17
- *   原型干员 a NORMAL chess names as `backup.charId` (预备干员 char_600–607, the 6★ 罗德岛特派高级资深干员 char_608–615 and
- *   领主·Sharp char_617) at the statuses of the chess it stands in for (normal and elite) and of the DIY slots it may fill;
- *   then every owned-6★ pick (`diy.ownedPool`) at the DIY slot statuses — E2 Lv1 skill rank 4 without a module, E2 Lv60
- *   rank 7 with every module at stage 1 (tier 5) and at stage 3 (tier 6). No unit for a PRESET chess (特许: always the
- *   real operator; its backup is itself) or a DIY slot (no backup).
- * - `tokens`: the summons of the owned picks (buildDiyTokens: tokens.json records whose `variants` are keyed by owner
- *   form, `<charId>@<statusKey>`).
- * - `diy`: the slots (tier, elite id, the shop level that lists them, the rarity requirement), the prototype picks per
- *   slot tier (DIY_EXTRA_PROTOTYPES) and the skill / module each carries there (`locked`: its 补位 rows' selection at
- *   that tier — "技能携带规则与系统补位时一致"), the owned-6★ pool (obtainable, not a roster operator: no chess names it,
- *   hidden chess included — "不可甄选加入已在名单中的固定干员" — and not a collab, DIY_EXCLUDED_TEAMS: `excluded`) and, for
- *   every pick, its faction ids (`mainPower` and every `subPower`: "依据其「所属势力」「隐藏势力」等属性决定其盟约") and the
- *   core bonds whose `powerIdList` meets them, else `constData.fallbackBondId` (协防干员) — PRTS 「卫戍协议」
- *   "甄选加入的干员会根据其实际阵营所属分配核心盟约，若没有可匹配的则改为分配协防干员盟约".
+ * data/backups.json (DATA.md §18): the 补位 stand-in data.
+ * - `units`: every 原型干员 a NORMAL chess names as `backup.charId` (预备干员 char_600–607, the 6★ 罗德岛特派高级资深干员
+ *   char_608–615 and 领主·Sharp char_617), with a form for every status the chess it stands in for fights at. No unit for
+ *   a PRESET chess (特许: always the real operator; its backup is itself).
+ * @returns {{ units: Record<string, any> }}
  */
 function buildBackups(ctx, chess) {
-  const { act, ac, charTable } = ctx;
+  const { charTable } = ctx;
   const need = new Map(); // charId → Map(statusKey → status)
   const addNeed = (charId, st) => {
     if (!need.has(charId)) need.set(charId, new Map());
@@ -935,98 +886,8 @@ function buildBackups(ctx, chess) {
   }
   const standInIds = [...standsIn.keys()].sort(naturalCmp);
 
-  const shopLevelOf = {};
-  for (const d of Object.values(act.shopLevelDisplayDataDict || {}))
-    for (const id of d.charChessDiySlotIdList || []) shopLevelOf[id] = d.shopLevel;
-  const slots = {};
-  const prototypes = {};
-  const locked = {};
-  const requirements = new Set();
-  const diyStatuses = new Map(); // statusKey → status of every DIY slot record (both forms)
-  for (const s of Object.values(chess)
-    .filter((c) => c.isDiy && !c.isGolden)
-    .sort((x, y) => naturalCmp(x.chessId, y.chessId))) {
-    const golden = chess[s.goldenId];
-    if (!golden) continue;
-    requirements.add(s.diyRequirement);
-    slots[s.chessId] = {
-      tier: s.tier,
-      goldenId: s.goldenId,
-      shopLevel: shopLevelOf[s.chessId] ?? null,
-      requirement: s.diyRequirement,
-    };
-    for (const rec of [s, golden]) diyStatuses.set(statusKey(rec.status), rec.status);
-    const extra = DIY_EXTRA_PROTOTYPES[s.tier];
-    const picks = standInIds.filter((id) => {
-      const ch = charTable[id];
-      return (
-        ch.rarity === s.diyRequirement ||
-        (!!extra && rarityOf(ch) === extra.rarity && !extra.excludedProfessions.includes(ch.profession))
-      );
-    });
-    if (prototypes[s.tier] && JSON.stringify(prototypes[s.tier]) !== JSON.stringify(picks))
-      warn(`DIY tier ${s.tier}: slots disagree on the prototype picks`);
-    prototypes[s.tier] = picks;
-    for (const id of picks) {
-      addNeed(id, s.status);
-      addNeed(id, golden.status);
-    }
-    // the skill / module a prototype carries in a slot of this tier: its 补位 rows' (the NORMAL base chess of the tier
-    // whose backup it is), else DIY_PROTOTYPE_FALLBACK_SKILL without a module [ASSUMED]
-    locked[s.tier] = {};
-    for (const id of picks) {
-      const rows = Object.values(chess)
-        .filter((c) => c.chessType === 'NORMAL' && !c.isGolden && c.tier === s.tier && c.backup?.charId === id)
-        .sort((x, y) => naturalCmp(x.chessId, y.chessId));
-      const kinds = new Set(rows.map((c) => `${c.backup.skillIndex}|${c.backup.uniEquipId ?? ''}`));
-      if (kinds.size > 1)
-        warn(
-          `DIY tier ${s.tier} prototype ${id}: its 补位 rows carry different selections (${[...kinds].join(', ')}); the first row's is used`,
-        );
-      locked[s.tier][id] = rows.length
-        ? {
-            skillIndex: rows[0].backup.skillIndex,
-            uniEquipId: rows[0].backup.uniEquipId ?? null,
-            from: rows.map((c) => c.chessId),
-          }
-        : { skillIndex: DIY_PROTOTYPE_FALLBACK_SKILL, uniEquipId: null, from: [] };
-    }
-  }
-
-  const roster = new Set(
-    Object.values(act.charShopChessDatas)
-      .map((r) => r.charId)
-      .filter(Boolean),
-  );
-  const teamsOf = (ch) =>
-    [ch.mainPower?.teamId ?? ch.teamId, ...(ch.subPower || []).map((p) => p?.teamId)].filter(Boolean);
-  const excludedTeams = new Set(DIY_EXCLUDED_TEAMS);
-  const legal6 = Object.keys(charTable)
-    .filter((id) => {
-      const ch = charTable[id];
-      return (
-        id.startsWith('char_') &&
-        requirements.has(ch.rarity) &&
-        ch.profession !== 'TOKEN' &&
-        ch.profession !== 'TRAP' &&
-        !ch.isNotObtainable &&
-        !roster.has(id)
-      );
-    })
-    .sort(naturalCmp);
-  const collabNumber = (ch) =>
-    DIY_EXCLUDED_NUMBER_PREFIXES.some((p) => new RegExp(`^${p}\\d`).test(ch.displayNumber || ''));
-  const excluded = legal6.filter(
-    (id) => teamsOf(charTable[id]).some((t) => excludedTeams.has(t)) || collabNumber(charTable[id]),
-  );
-  for (const t of DIY_EXCLUDED_TEAMS)
-    if (!excluded.some((id) => teamsOf(charTable[id]).includes(t)))
-      warn(`DIY_EXCLUDED_TEAMS: no owned-6★ pick of team ${t}`);
-  const ownedPool = legal6.filter((id) => !excluded.includes(id));
-  for (const id of ownedPool) for (const st of diyStatuses.values()) addNeed(id, st);
-
   const units = {};
-  for (const id of [...standInIds, ...ownedPool]) {
+  for (const id of standInIds) {
     const unit = buildUnitHead(ctx, id);
     unit.standsIn = (standsIn.get(id) || []).sort(naturalCmp);
     unit.forms = {};
@@ -1040,37 +901,8 @@ function buildBackups(ctx, chess) {
     }
     units[id] = unit;
   }
-  for (const id of need.keys()) if (!units[id]) warn(`unit ${id}: needed but neither a stand-in nor an owned pick`);
-  const tokens = buildDiyTokens(ctx, units, ownedPool);
-
-  // the season's own core bonds: autoChessData lists every season's (规程's still has 拉特兰 lateranoShip, which
-  // act3autochess does not load), and a pick whose faction has none here falls back to 协防干员
-  const coreBonds = Object.values(ac.bondInfoDict || {}).filter(
-    (b) => b.isPower && (b.powerIdList || []).length && act.bondInfoDict?.[b.bondId],
-  );
-  const fallback = act.constData.fallbackBondId;
-  const operators = {};
-  for (const id of [...new Set([...ownedPool, ...Object.values(prototypes).flat()])].sort(naturalCmp)) {
-    const ch = charTable[id];
-    const powers = [];
-    for (const p of [
-      ch.mainPower ?? { nationId: ch.nationId, groupId: ch.groupId, teamId: ch.teamId },
-      ...(ch.subPower || []),
-    ]) {
-      for (const k of ['nationId', 'groupId', 'teamId']) if (p?.[k] && !powers.includes(p[k])) powers.push(p[k]);
-    }
-    const hit = coreBonds.filter((b) => b.powerIdList.some((x) => powers.includes(x))).map((b) => b.bondId);
-    operators[id] = {
-      name: ch.name,
-      rarity: rarityOf(ch),
-      profession: ch.profession,
-      subProfessionId: ch.subProfessionId,
-      obtainable: !ch.isNotObtainable,
-      powers,
-      bonds: hit.length ? hit : [fallback],
-    };
-  }
-  return { units, tokens, diy: { slots, prototypes, locked, ownedPool, excluded, operators } };
+  for (const id of need.keys()) if (!units[id]) warn(`unit ${id}: needed but not a stand-in`);
+  return { units };
 }
 
 /**
@@ -1138,7 +970,7 @@ const TOKEN_DECK_KEYS = Object.freeze(['max_deploy_count', 'max_deck_stack_cnt']
  * phase / level as moduleTalentChanges) replaces the base candidate of the same prefabKey key by key (mergeTalentChanges:
  * what it does not restate stays) — matched by prefabKey, not talentIndex (夜莺's RIN-Y stage 3 part names talentIndex 0
  * for her 幻影's talent 1). The hand count of a placeable summon is this deploy limit (PRTS 卫戍协议/帮助 "根据召唤物部署数量
- * 上限（非初始持有量），发送等量召唤物至手牌区"; gamedata / player/diy.js placeableTokens).
+ * 上限（非初始持有量），发送等量召唤物至手牌区"; the match's summon placement).
  * @returns {Record<string, number>} the non-zero additions by blackboard key
  */
 function tokenTalentDeckBonus(char, phase, level, moduleTokenParts, modPhase, modLevel, potRank = 0) {
@@ -1284,12 +1116,10 @@ const TOKEN_ABNORMAL = Object.freeze({
  * 部署位置 "全部位", 备注 "游戏内召唤物信息与实际不符（显示为仅部署在近战位）" (character_table: MELEE). The record's `position`
  * (the prep's placement class, board.js positionClass) takes this value.
  */
-const TOKEN_POSITION_CORRECTIONS = Object.freeze({
-  token_10064_wang_stone1: 'ALL', // 棋子
-});
+const TOKEN_POSITION_CORRECTIONS = Object.freeze({});
 
 /**
- * The tokens.json record of a summon (buildTokens; the 自选 picks' summons, buildDiyTokens) from its per-owner
+ * The tokens.json record of a summon (buildTokens) from its per-owner
  * `variants` (key → variant; `owners` = the keys, in order; the defaults are the first owner's variant).
  * Hand cards placed during the prep phase (`placeable`) are the MANUALLY DEPLOYABLE summons (PRTS 卫戍协议/帮助
  * §战斗部署: "如果部署的干员拥有可手动部署的附属召唤物，则该召唤物会立刻加入手牌区"; user playtest #6): the shop
@@ -1362,110 +1192,6 @@ function summonRecord(ctx, tokenId, char, variants, produced, ownerTexts = []) {
     variants,
     assets: { avatar: tokenId, spine: tokenId },
   };
-}
-
-/**
- * The summons of the 自选 owned picks (data/backups.json `tokens`, DATA.md §18): one summonRecord per token whose
- * `variants` are keyed by the owner FORM, `<charId>@<statusKey>` (shared/diy.js diyTokenOwner), never by a chess id — a
- * DIY piece is a slot, and two players may fill the same slot with different operators. A variant is the token at the
- * owner's status (the owner's phase / level / skill level, as for a chess owner) for the owner's FIRST skill and no
- * module; `bySkill[i]` the token skill, count and sources under each other skill, `byModule[id]` the module token
- * attributes / trait / talents under each module of the form — the chess variant shape (DESIGN §16), applied with the
- * pick as the owner's loadout (simdata getToken, content/tokens.js withLoadout). `count` / `sources` come from the
- * owner's no-module talents and the selected skill, as buildChess's `tokenUse`.
- * @param {object} units backups `units`
- * @param {string[]} owned the owned-6★ picks (their forms are the DIY slot statuses)
- */
-function buildDiyTokens(ctx, units, owned) {
-  const { charTable, battleEquip } = ctx;
-  const owners = new Map(); // tokenId → [{ key, variant, produced }]
-  const makes = (list) => list.includes('talent') || list.includes('skill');
-  for (const charId of owned) {
-    for (const [key, form] of Object.entries(units[charId]?.forms || {})) {
-      if (!form.tokens.length) continue;
-      const { phase, level, skillLevel, equipLevel } = form.status;
-      /** token id → its sources under `skill` (buildChess tokenUse), and the count a talent / the skill sends */
-      const tokenUse = (skill) => {
-        const skTok = skill?.overrideTokenKey || null;
-        const use = new Map();
-        const add = (id, src) => {
-          if (!use.has(id)) use.set(id, new Set());
-          use.get(id).add(src);
-        };
-        for (const id of form.displayTokens) add(id, 'display');
-        if (skTok) add(skTok, 'skill');
-        for (const t of form.talents) if (t.tokenKey) add(t.tokenKey, 'talent');
-        const count = (id) => {
-          const tal = form.talents.find((t) => t.tokenKey === id && typeof t.bb.cnt === 'number');
-          const skillCnt = skTok === id ? skill?.bb?.cnt : undefined;
-          return tal ? tal.bb.cnt : typeof skillCnt === 'number' ? skillCnt : null;
-        };
-        const sources = (id) => ['talent', 'skill', 'display'].filter((x) => use.get(id)?.has(x));
-        return { count, sources };
-      };
-      const [first, ...alts] = form.skills;
-      for (const tokenId of form.tokens) {
-        const tchar = charTable[tokenId];
-        const label = `token ${tokenId}@${charId}@${key}`;
-        const at = (o) =>
-          tokenVariant(ctx, tokenId, tchar, {
-            phase,
-            level,
-            skillIndex: first.index,
-            skillLevel,
-            modulePhase: null,
-            moduleTokenParts: [],
-            label,
-            potRank: ctx.potRank,
-            ...o,
-          });
-        const u0 = tokenUse(first);
-        const v = { ...at({}), count: u0.count(tokenId), sources: u0.sources(tokenId) };
-        let produced = makes(v.sources);
-        if (alts.length) {
-          v.bySkill = {};
-          for (const s of alts) {
-            const u = tokenUse(s);
-            v.bySkill[s.index] = {
-              skill: at({ skillIndex: s.index }).skill,
-              count: u.count(tokenId),
-              sources: u.sources(tokenId),
-            };
-            produced = produced || makes(v.bySkill[s.index].sources);
-          }
-        }
-        if (equipLevel > 0 && form.modules?.length) {
-          v.byModule = {};
-          for (const m of form.modules) {
-            const ph = battleEquip[m.uniEquipId]?.phases?.find((p) => p.equipLevel === equipLevel) || null;
-            const tv = at({ modulePhase: ph, moduleTokenParts: splitModuleParts(ph).token });
-            v.byModule[m.uniEquipId] = {
-              stats: tv.stats,
-              immunities: tv.immunities,
-              trait: tv.trait,
-              talents: tv.talents,
-            };
-          }
-        }
-        if (!owners.has(tokenId)) owners.set(tokenId, []);
-        const texts = form.talents.filter((t) => t.tokenKey === tokenId).map((t) => t.desc || '');
-        owners.get(tokenId).push({ key: `${charId}@${key}`, variant: v, produced, texts });
-      }
-    }
-  }
-  const out = {};
-  for (const tokenId of [...owners.keys()].sort(naturalCmp)) {
-    const list = owners.get(tokenId);
-    out[tokenId] = summonRecord(
-      ctx,
-      tokenId,
-      charTable[tokenId],
-      Object.fromEntries(list.map((o) => [o.key, o.variant])),
-      list.some((o) => o.produced),
-      list.flatMap((o) => o.texts),
-    );
-  }
-  return out;
 }
 
 /**
@@ -2000,8 +1726,6 @@ function buildItems(ctx, effects) {
       effectName: eff?.name || null,
       desc: eff?.desc || null,
       descRaw: eff?.descRaw || null,
-      // Official text 「无法装备给自编/自选干员」. Emitted only when the sentence is present, so other items stay identical.
-      ...(itemTextForbidsDiy(eff?.desc, eff?.descRaw) ? { noDiy: true } : null),
       buffs: (eff?.buffs || []).map((b) => ({ key: b.key, countType: b.countType, bb: b.bb, bbStr: b.bbStr })),
       params: eff?.params || {},
       category: ri?.category || null,
@@ -4862,18 +4586,6 @@ function buildConfig(ctx, waves, stages, bands, chess, items) {
   const trophies = ctx.research.core?.trophiesPerClear;
   const steps = Array.isArray(ac.enterStepList) ? ac.enterStepList : Object.values(ac.enterStepList || {});
   const step = (t) => steps.find((x) => x.stepType === t);
-  // 规程 constData.diyCharLimitForLevels ({"5":2,"6":2}): how many 自选 of each shop tier a match may bring.
-  // Absent on the 盟约 seasons, so the key is omitted and those matches keep stocking every legal lobby slot.
-  const diyBringRaw = act.constData?.diyCharLimitForLevels;
-  const diyBringLimits =
-    diyBringRaw && typeof diyBringRaw === 'object' && !Array.isArray(diyBringRaw)
-      ? Object.fromEntries(
-          Object.entries(diyBringRaw)
-            .filter(([k, v]) => /^[0-9]+$/.test(String(k)) && Number.isInteger(v) && v >= 0)
-            .map(([k, v]) => [String(Number(k)), v]),
-        )
-      : null;
-  const diyBringField = diyBringLimits && Object.keys(diyBringLimits).length ? { diyBringLimits } : null;
   return {
     season: PROFILE.season,
     seasonName: '卫戍协议：盟约',
@@ -4982,7 +4694,6 @@ function buildConfig(ctx, waves, stages, bands, chess, items) {
       movableBossPerAlivePlayerSide: true,
       layerGainsEnabled: false,
     },
-    ...(diyBringField || {}),
     timers: {
       infoCheck: step('INFO_CHECK')?.time ?? 25,
       infoCheckHint: step('INFO_CHECK')?.hintTime ?? 5,
@@ -4999,9 +4710,10 @@ function buildConfig(ctx, waves, stages, bands, chess, items) {
       chatCd: ac.constData?.chatCD ?? 1,
       chatBubble: ac.constData?.chatTime ?? 3,
       broadcastDelay: ac.constData?.broadcastBeginDelay ?? 1,
-      enterSteps: (Array.isArray(ac.enterStepList) ? ac.enterStepList : Object.values(ac.enterStepList || {})).map(
-        (s) => ({ step: s.stepType, time: s.time, hint: s.hintTime, title: s.title }),
-      ),
+      enterSteps: (Array.isArray(ac.enterStepList) ? ac.enterStepList : Object.values(ac.enterStepList || {}))
+        // the retired self-select confirmation step is not part of the mode any more
+        .filter((s) => s.stepType !== 'CUSTOM_CHECK')
+        .map((s) => ({ step: s.stepType, time: s.time, hint: s.hintTime, title: s.title })),
     },
     bans: {
       ...(PROFILE.config.bans
@@ -5023,7 +4735,7 @@ function buildConfig(ctx, waves, stages, bands, chess, items) {
       rule:
         PROFILE.config.rules?.bondDraw === 'regulation'
           ? 'solo chooses one of two shuffled core groups; multi greys floor(n/2) cores; banned iff any core is off OR all add-ons are off; add-on counts from recordings (终极 / 规程等级20 5 of 16, 规程等级1 / 极速 2 of 10), the other modes [ASSUMED] alike'
-          : 'banned iff every bond of a visible non-DIY chess is in (drawn set D ∪ mode.inactiveBondIds); core = isCore bonds, addon = other bonds with weight > 0; uniform draw',
+          : 'banned iff every bond of a visible chess is in (drawn set D ∪ mode.inactiveBondIds); core = isCore bonds, addon = other bonds with weight > 0; uniform draw',
     },
     bandDraft: { skipsPerPlayer: 1, order: 'random', duplicatesAllowed: true, timeoutBandId: 'band_bldsk' },
     titles: Object.values(act.playerTitleDataDict || {}).map((t) => ({
@@ -5220,10 +4932,7 @@ function attachPotential(passes) {
       unit.forms[key] = withPotentialData(vals, `unit ${charId}@${key}`, errors);
     }
   }
-  for (const [file, pick] of [
-    ['tokens', (p) => p.tokens],
-    ['backups tokens', (p) => p.backups.tokens],
-  ]) {
+  for (const [file, pick] of [['tokens', (p) => p.tokens]]) {
     for (const [tokenId, rec] of Object.entries(pick(full))) {
       for (const owner of Object.keys(rec.variants || {})) {
         const vals = passes.map((p) => pick(p)[tokenId]?.variants?.[owner]);
@@ -5262,16 +4971,14 @@ function validateAll(f) {
   const { chess, bonds, bands, items, tokens, backups, stages } = f;
   for (const id of PROFILE.recruitTierExempt || []) {
     const rec = chess[id];
-    if (!rec?.isHidden || rec.isGolden || rec.isDiy || rec.baseId !== id)
-      err(`invalid special recruitment base chess: ${id}`);
+    if (!rec?.isHidden || rec.isGolden || rec.baseId !== id) err(`invalid special recruitment base chess: ${id}`);
   }
   const visible = Object.values(chess).filter((c) => !c.isGolden && c.visible);
   // the version's expected counts (its profile, tools/versions/<slug>.mjs)
   const want = PROFILE.expect;
   if (Object.keys(bonds).length !== want.bonds) err(`expected ${want.bonds} bonds, got ${Object.keys(bonds).length}`);
   if (Object.keys(bands).length !== want.bands) err(`expected ${want.bands} bands, got ${Object.keys(bands).length}`);
-  if (visible.length !== want.visibleNonDiy)
-    err(`expected ${want.visibleNonDiy} visible non-DIY chess, got ${visible.length}`);
+  if (visible.length !== want.visibleChess) err(`expected ${want.visibleChess} visible chess, got ${visible.length}`);
   // the deliberate trigger deviations (DESIGN §21.29, §22.10) still override an official TAKE_DAMAGE row, on the normal
   // chess and its elite alike (a DEFAULT one may resolve to the owner's ACTIVE_RANGE on top: 深巡 S2). A version without
   // the TANK row ('none': 上半) has no TAKE_DAMAGE row at all, so no deviation can apply there; 'present' (下半 V2_1)
@@ -5365,16 +5072,14 @@ function validateAll(f) {
         );
     }
   }
-  // the token tables are keyed by token id: a listed token this version does not build is an error in the default only
-  // (a 自选 pick's summon such as 夜莺's 幻影 is built into backups.json `tokens`, not tokens.json)
+  // the token tables are keyed by token id: a listed token this version does not build is an error in the default only,
+  // except 夜莺's 幻影 — 规程 builds her token (夜莺 is a shop chess there), the default season has no token row for it.
   for (const [id, fl] of Object.entries(TOKEN_ABNORMAL)) {
-    if (!tokens[id] && !backups?.tokens?.[id]) {
-      if (IS_DEFAULT) err(`TOKEN_ABNORMAL: ${id} is not a token`);
-    }
+    if (!tokens[id] && IS_DEFAULT && id !== 'token_10003_cgbird_bird') err(`TOKEN_ABNORMAL: ${id} is not a token`);
     for (const f of fl) if (f !== 'healFree' && f !== 'isolated') err(`TOKEN_ABNORMAL: ${id}: unknown effect ${f}`);
   }
   for (const [id, pos] of Object.entries(TOKEN_POSITION_CORRECTIONS)) {
-    const t = tokens[id] ?? backups?.tokens?.[id];
+    const t = tokens[id];
     if (!t && !IS_DEFAULT) continue;
     if (!t || t.kind !== 'summon') err(`TOKEN_POSITION_CORRECTIONS: ${id} is not a summon`);
     else if (t.position !== pos || !['MELEE', 'RANGED', 'ALL'].includes(pos))
@@ -5502,8 +5207,6 @@ async function main() {
       factionEntries: Object.keys(factions.entries).length,
       backupUnits: Object.keys(backups.units).length,
       backupForms: Object.values(backups.units).reduce((n, u) => n + Object.keys(u.forms).length, 0),
-      backupTokens: Object.keys(backups.tokens).length,
-      diyOwnedPicks: backups.diy.ownedPool.length,
     },
     sizes,
     totalBytes: total,

@@ -1,8 +1,7 @@
-// server/sim/content/kits/ops/op-nasti.js — 娜斯提 (char_4212_nasti) 自选 operator kit: 6★ 工匠 (辅助), an owned-6★ pick of the
-// tier-5 and tier-6 自选 slots; every skill, both talents, the trait, the module CRA-X 工程师们 at every form, and the kits of her
+// server/sim/content/kits/ops/op-nasti.js — 娜斯提 (char_4212_nasti) operator kit: 6★ 工匠 (辅助), a generic operator kit; every skill, both talents, the trait, the module CRA-X 工程师们 at every form, and the kits of her
 // three <支援装置>: “质检专员” (token_10059_nasti_nstdef, S1), “监工专员” (token_10060_nasti_nstchr, S2) and “应急承重小组”
-// (token_10061_nasti_nstbld, S3: the 小工程师 and the 高台 it builds). Kit contract and the 自选 rules: ../README.md ("How to
-// add an operator (自选)"). The device stock / return / leave-with-the-owner rules are 白铁's (op-ironmn.js), shared.
+// (token_10061_nasti_nstbld, S3: the 小工程师 and the 高台 it builds). Kit contract and the kit rules: ../README.md ("How to
+// add an operator (operator kit)"). The device stock / return / leave-with-the-owner rules are 白铁's (op-ironmn.js), shared.
 //
 // Forms (data/backups.json units.char_4212_nasti): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7, the
 // module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's decision of 2026-10-07).

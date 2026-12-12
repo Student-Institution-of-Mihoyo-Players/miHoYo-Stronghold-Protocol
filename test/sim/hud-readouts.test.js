@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { unitInfo, unitTuple, mysticView } from '../../server/sim/snapshot.js';
 import { getDefaultSource } from '../../server/sim/simdata.js';
 
@@ -302,8 +302,7 @@ test("a 秘术师 whose kit keeps a store of its own (维伊's 转置能量) rep
     units: [
       {
         uid: 1,
-        diy: { slot: 'chess_char_5_diy1_a', charId: VEEN, skillIndex: 0, uniEquipId: null },
-        elite: false,
+        operator: operatorFixture(VEEN, { tier: 5, skillIndex: 0 }),
         row: 10,
         col: 5,
       },

@@ -1,6 +1,6 @@
 // test/content/feedback5-protect.test.js — 庇护 is one effect per unit whoever grants it (gamedata_const ba.protect / PRTS 术语
-// 庇护 "受到的物理和法术伤害降低相应比例（同名效果取最高）"): the older kits — 宴, 余, 缪尔赛思 (chess), 赫拉格, 左乐, 赫德雷 (自选) —
-// hold it through the shared key the other 自选 kits use (kits/shared/tier1.js PROTECT / holdProtect → battle.applyStrongest),
+// 庇护 "受到的物理和法术伤害降低相应比例（同名效果取最高）"): the older kits — 宴, 余, 缪尔赛思 (chess), 赫拉格, 左乐, 赫德雷 (operator kits) —
+// hold it through the shared key the other operator kits use (kits/shared/tier1.js PROTECT / holdProtect → battle.applyStrongest),
 // so the strongest value applies instead of a product of every source. 遥's bubbles keep their own key (the client's
 // damage_resistance[bonus], which multiplies with the common damage_resistance[inf]).
 // Run: node --test test/content/feedback5-protect.test.js
@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
+import { makeBattle, enemyRec, checkInvariants, operatorFixture } from '../helpers/battleHarness.js';
 import { PROTECT, holdProtect } from '../../server/sim/content/kits/shared/tier1.js';
 import { getDefaultSource } from '../../server/sim/simdata.js';
 
@@ -93,8 +93,12 @@ test("余 (blocking), 缪尔赛思's melee copies, 赫拉格 / 左乐 (SBL-X, be
     defs: { enemies: { e: enemyRec({ key: 'e', hp: 1e9, speed: 0 }) } },
     units: [
       {
-        diy: { slot: 5, charId: 'char_188_helage', skillIndex: 0, uniEquipId: 'uniequip_002_helage' },
-        elite: true,
+        operator: operatorFixture('char_188_helage', {
+          tier: 5,
+          elite: true,
+          skillIndex: 0,
+          moduleId: 'uniequip_002_helage',
+        }),
         row: 10,
         col: 5,
       },

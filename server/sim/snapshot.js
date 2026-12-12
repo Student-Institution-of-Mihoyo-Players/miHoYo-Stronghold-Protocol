@@ -3,9 +3,9 @@
 // b.snap  = { fieldId, t, units: [[id, x, y, hp, maxHp, sp, spMax, flags, anim]], dp, killed, total, resolved }
 //   (hp of a countdown summon — unit.countdown, content/tokens.js startCountdown — is maxHp × the share of its life left)
 // UnitInfo = { id, kind, side, ownerId, defId, name, tier, golden, spine, avatar, x, y, facing, dir, maxHp, motion?, boss?, uid?,
-//   form?, skillIndex?, ammoSkill?, moduleId?, items?, standInFor?, diy?, skin? }  (ammoSkill = an ally whose skill is an ammo
+//   form?, skillIndex?, ammoSkill?, moduleId?, items?, standInFor?, skin? }  (ammoSkill = an ally whose skill is an ammo
 //   magazine: the HP bar shows its rounds as cells, b.snap `ammo`; standInFor = the replaced operator's charId of a 补位
-//   stand-in; diy = a 自选 piece's pick { charId, skillIndex, uniEquipId } — defId is its slot, spine / avatar the operator's;
+//   stand-in;
 //   skin = the owning player's chosen skinId, docs/SKINS.md — the client draws that appearance instead of the operator's,
 //   falling back to the default model when it is not installed;
 //   form = the unit's current model form — an enemy's, content/enemies/helpers.js setForm:
@@ -52,10 +52,7 @@ export function unitInfo(u) {
     skin: u.skin ?? undefined,
     // 召唤物皮肤 (docs/SKINS.md): the owner operator's charId, so a client can re-read the live public choice; display
     // only, absent for a non-token.
-    ownerCharId:
-      u.kind === 'token' && u.ownerUnit
-        ? u.ownerUnit.def?.loadout?.diy?.charId || u.ownerUnit.def?.charId || undefined
-        : undefined,
+    ownerCharId: u.kind === 'token' && u.ownerUnit ? u.ownerUnit.def?.charId || undefined : undefined,
     avatar: d.avatar ?? d.charId ?? u.defId,
     ...(d.voice ? { voice: d.voice } : {}),
     x: r2(u.x),
@@ -84,10 +81,8 @@ export function unitInfo(u) {
     // 补位: the replaced operator's charId when the chess fights as its stand-in (spine / avatar are the stand-in's; the
     // detail card composes the stand-in record, shared/standIn.js standInRecord)
     standInFor: u.side === 'ally' && u.kind === 'op' && typeof d.standInFor === 'string' ? d.standInFor : undefined,
-    // 自选: the pick of a DIY slot's piece (the detail card composes its record, shared/diy.js diyRecord)
-    diy: u.side === 'ally' && u.kind === 'op' && d.diyFor && d.loadout?.diy ? { ...d.loadout.diy } : undefined,
     // 0.2.2: an ally operator's potential below 6 and its 练度 tier (a teammate's unit shows ITS owner's numbers; absent:
-    // full potential, no 练度 — a stand-in, a prototype 自选 pick)
+    // full potential, no 练度 — a stand-in)
     potential:
       u.side === 'ally' && u.kind === 'op' && d.loadout?.potentialIsDefault === false ? d.loadout.potential : undefined,
     cultivate: u.side === 'ally' && u.kind === 'op' && Number.isInteger(u.cultivate) ? u.cultivate : undefined,

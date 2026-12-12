@@ -1,5 +1,5 @@
-// test/local-token-models.test.js — the token (summon) models only the local client has (0.2.0): 40 summon overlays — most of the
-// 自选 picks' (data/backups.json `tokens`), 凯瑟琳's 爬行号·防护单元 and 凛御银灰's 风雪之眼 — have no battle Spine in
+// test/local-token-models.test.js — the token (summon) models only the local client has (0.2.0): 40 summon overlays — the operator
+// kits' summons (test/fixtures/operator-kits-data.json `tokens`), 凯瑟琳's 爬行号·防护单元 and 凛御银灰's 风雪之眼 — have no battle Spine in
 // any community dump (fetch-assets reported "missing skel"), so the client drew their avatar diamond. Their official
 // skeletons come from the battle token packs of the local client (tools/local-extract/extract.py TOKEN_SPINES →
 // public/assets/local/spine/token/<id>/, optional and git-ignored) and are an OVERLAY like the enemy models of
@@ -64,7 +64,7 @@ function localManifest(ids, drop = null) {
   return { version: 1, source: 'local-client', groups };
 }
 
-describe('the 自选 summon models from the local client are an optional overlay', () => {
+describe('the operator-kit summon models from the local client are an optional overlay', () => {
   test('the committed metadata: the TOKEN_SPINES of extract.py, each a skeleton + same-stem atlas + pages, its roles on its own clips', () => {
     assert.equal(IDS.length, 42);
     if (TOKEN_SPINES)
@@ -155,7 +155,7 @@ describe('the 自选 summon models from the local client are an optional overlay
     }
     assert.ok(!collectLeaves(p.template).some((l) => /spineLocal/.test(l.path)), 'the overlay is no file to download');
     assert.ok(
-      p.notes.includes('token_10002_kalts_mon3tr: official Spine from the local client when extracted (spineLocal)'),
+      p.notes.includes('token_10003_cgbird_bird: official Spine from the local client when extracted (spineLocal)'),
     );
   });
 
@@ -171,8 +171,11 @@ describe('the 自选 summon models from the local client are an optional overlay
     const withLocal = Object.keys(MANIFEST.tokens)
       .filter((id) => MANIFEST.tokens[id].spineLocal)
       .sort();
-    assert.deepEqual(withLocal, IDS);
-    for (const id of IDS) {
+    // The retired operator kits' summons left the manifest with their kits; the local overlay keeps only the
+    // summons the built data still carries (plus the regular chess summons).
+    const ids = IDS.filter((id) => MANIFEST.tokens[id]);
+    assert.deepEqual(withLocal, ids);
+    for (const id of ids) {
       assert.deepEqual(
         MANIFEST.tokens[id].spineLocal,
         { group: `spine/token/${id}`, ...COMMITTED[id] },
@@ -243,7 +246,8 @@ describe('the 自选 summon models from the local client are an optional overlay
 describe('client: the official summon model only when data/local-assets.json lists it', () => {
   test('assets.js spineEntry: every file listed → the official model; anything missing → none (the diamond); web models unchanged', () => {
     const local = localManifest(IDS);
-    for (const id of IDS) {
+    const ids = IDS.filter((id) => MANIFEST.tokens[id]);
+    for (const id of ids) {
       const m = COMMITTED[id];
       const e = spineEntry(MANIFEST, id, { local });
       assert.equal(e.skel, `/assets/local/spine/token/${id}/${m.skel}`);
@@ -275,11 +279,11 @@ describe('client: the official summon model only when data/local-assets.json lis
     );
     const store = createAssets({ manifest: MANIFEST, localManifest: local });
     assert.equal(
-      store.spineEntry('token_10002_kalts_mon3tr').skel,
-      '/assets/local/spine/token/token_10002_kalts_mon3tr/token_10002_kalts_mon3tr.skel',
+      store.spineEntry('token_10003_cgbird_bird').skel,
+      '/assets/local/spine/token/token_10003_cgbird_bird/token_10003_cgbird_bird.skel',
     );
     assert.equal(
-      createAssets({ manifest: MANIFEST }).spineEntry('token_10002_kalts_mon3tr'),
+      createAssets({ manifest: MANIFEST }).spineEntry('token_10003_cgbird_bird'),
       null,
       'before / without local(): the diamond',
     );
@@ -325,12 +329,12 @@ describe('client: the official summon model only when data/local-assets.json lis
           release: (e) => released.push(e.skel),
         },
       });
-      const id = 'token_10051_radian_tower1';
+      const id = 'token_10003_cgbird_bird';
       const ok = new UnitView(fakeViewCtx(fake.P, { assets: store(() => false), cam }), info(id));
       await tick();
       await tick();
       assert.equal(ok.actor?.entry.skel, `/assets/local/spine/token/${id}/${COMMITTED[id].skel}`, 'the official model');
-      assert.equal(ok.actor.entry.anims.idle, 'C_Skill1_Idle', 'with the mapped clips');
+      assert.equal(ok.actor.entry.anims.idle, 'Idle', 'with the mapped clips');
       asked.length = 0;
       const bad = new UnitView(fakeViewCtx(fake.P, { assets: store(() => true), cam }), info(id));
       await tick();

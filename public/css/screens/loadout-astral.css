@@ -1,5 +1,5 @@
 /* ==========================================================================================
-   screens/loadout-astral.css — 干员调配 (Operator Loadout: the list, the detail, 干员持有, 自选编队 and the card view) in the
+   screens/loadout-astral.css — 干员调配 (Operator Loadout: the list, the detail, 干员持有 and the card view) in the
    built-in look (Astral: Currency Wars; docs/UI-STYLE.md §4). Drawn from Currency Wars' data screens side by side
    (reference/currency-wars/, gitignored: curr_7 Character Index, curr_5 Strategy, curr_8 store cards, curr_11 the
    equipment card), in their shapes, not only their colours:
@@ -468,7 +468,7 @@ html:not([data-sp-official]) .lo-dhead__name {
   letter-spacing: 0.02em;
 }
 
-/* ---- 干员持有 and 自选编队: the tier's caption Currency Wars' band (「5-Cost Character [0/9]」, curr_7); a row a dark slab
+/* ---- 干员持有: the tier's caption Currency Wars' band (「5-Cost Character [0/9]」, curr_7); a row a dark slab
    with its operator round in its tier's ring; an empty slot the dark empty card frame (curr_12 / Apply Strategy) ------ */
 html:not([data-sp-official]) .own-tier__head {
   background: linear-gradient(
@@ -522,65 +522,6 @@ html:not([data-sp-official]) .own-card.is-off {
 }
 html:not([data-sp-official]) .own-card.is-off .own-card__state {
   color: var(--info);
-}
-/* 自选编队 */
-html:not([data-sp-official]) .diy-slot {
-  background: rgb(var(--bg-0-rgb) / 0.62);
-  border-color: var(--rim);
-  border-left-color: var(--tc, var(--rim));
-}
-html:not([data-sp-official]) .diy-slot.is-empty {
-  border-style: solid;
-  border-color: var(--rim-hi);
-  border-left-color: var(--tc, var(--rim-hi));
-  background: rgb(var(--bg-0-rgb) / 0.45);
-  box-shadow:
-    inset 0 0 0 0.05rem rgb(var(--bg-0-rgb) / 0.35),
-    inset 0 0 0 calc(0.05rem + 1px) var(--rim);
-}
-html:not([data-sp-official]) .diy-slot__fill:hover {
-  background: rgb(var(--paper-rgb) / 0.06);
-}
-html:not([data-sp-official]) .diy-slot__plus {
-  border-color: var(--rim-hi);
-  color: var(--text-hi);
-  background: rgb(var(--bg-1-rgb) / 0.8);
-}
-html:not([data-sp-official]) .diy-slot__fill small,
-html:not([data-sp-official]) .diy-slot__label,
-html:not([data-sp-official]) .diy-slot__class {
-  color: var(--text-lo);
-}
-html:not([data-sp-official]) .diy-slot__art {
-  border-color: var(--rim-hi);
-  background: rgb(var(--bg-2-rgb) / 0.9);
-}
-html:not([data-sp-official]) .diy-slot__micon--none {
-  border-color: var(--rim-hi);
-}
-html:not([data-sp-official]) .diy-tag {
-  border-radius: 0;
-}
-html:not([data-sp-official]) .diy-tag--own {
-  color: var(--text-on-paper);
-  background: var(--paper);
-}
-html:not([data-sp-official]) .diy-pick {
-  background: var(--accent-800);
-  background: var(--astral-sky);
-}
-html:not([data-sp-official]) .diy-pick__note {
-  color: var(--text-lo);
-}
-html:not([data-sp-official]) .diy-pick__x {
-  border-color: var(--rim-hi);
-  color: var(--text-hi);
-  background: rgb(var(--bg-0-rgb) / 0.6);
-}
-html:not([data-sp-official]) .diy-opt.is-sel {
-  border-color: var(--paper);
-  border-left-color: var(--paper);
-  background: rgb(var(--bg-1-rgb) / 0.82);
 }
 html:not([data-sp-official]) .own-tier__head .t-dim {
   color: var(--text-lo);
@@ -663,18 +604,6 @@ html:not([data-sp-official]) .lo-op__pot i.is-on {
 html:not([data-sp-official]) .lo-op__quick {
   background: rgb(var(--bg-0-rgb) / 0.86);
   border-color: var(--rim);
-}
-html:not([data-sp-official]) .lo-op--diy {
-  background: rgb(var(--bg-0-rgb) / 0.5);
-  border-color: var(--rim-hi);
-}
-html:not([data-sp-official]) .lo-op--diy:hover {
-  background: rgb(var(--bg-0-rgb) / 0.65);
-  border-color: var(--tc);
-}
-html:not([data-sp-official]) .lo-diy__frame {
-  border-left-color: var(--rim-hi);
-  border-right-color: var(--rim-hi);
 }
 /* the tier column: the drawn marker (the event's sprite is the official look's: screens/loadout.js TierMark), a dark slab */
 html:not([data-sp-official]) .lo-tmark__css {
@@ -773,11 +702,6 @@ html:not([data-sp-official]) .lo-bbar__tier.is-on {
 html:not([data-sp-official]) .lo-bbar__roman {
   border-radius: 0;
 }
-html:not([data-sp-official]) .lo-bbar__diy {
-  border-radius: 0;
-  color: var(--text-hi);
-  background: rgb(var(--bg-1-rgb) / 0.9);
-}
 html:not([data-sp-official]) .lo-confirm .icon {
   background: var(--bg-1);
 }
@@ -807,7 +731,4 @@ html:not([data-sp-official]) .lo-note.is-locked .icon {
 html:not([data-sp-official]) .lo-mod.is-on {
   background: rgb(var(--gold-2-rgb) / 0.14);
   border-color: rgb(var(--gold-2-rgb) / 0.75);
-}
-html:not([data-sp-official]) .diy-slot.is-bad {
-  border-color: rgb(var(--amber-rgb) / 0.55);
 }

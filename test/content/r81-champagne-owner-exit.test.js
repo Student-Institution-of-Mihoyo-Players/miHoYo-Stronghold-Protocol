@@ -1,15 +1,13 @@
 // test/content/r81-champagne-owner-exit.test.js — 琳琅诗怀雅's 香槟炸弹 leaves with her.
 // D2 (禁疗, no HP loss, never gone because of its HP) stays. There is no owner-exit field on the token, so the
 // bomb uses the kit path 诅咒娃娃 / 乌尔比安's marker use: `expired` on the owner's `death`. Both creation paths
-// (her bombKit, including the 自选 / 规程 borrow, and the token kit). A bomb placed in the same tick as that death
+// (her bombKit, including the 规程 borrow, and the token kit). A bomb placed in the same tick as that death
 // leaves too. Another player's bomb stays.
 // Run: node --test test/content/r81-champagne-owner-exit.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { getVersionData } from '../../server/data.js';
-import { DataSource } from '../../server/sim/simdata.js';
 import { FORCED_EXIT } from '../../server/sim/constants.js';
 
 const TRAP = 'token_10031_swire2_gdtrap';
@@ -222,28 +220,4 @@ test('香槟炸弹 (token kit): an already placed bomb leaves when she retreats,
   assert.equal(live.removeReason, 'expired');
   assert.ok(standing.unit(1).alive, 'she was still standing');
   checkInvariants(standing.b);
-});
-
-test('香槟炸弹 (规程 自选): her borrowed kit takes the bomb with her', () => {
-  const data = new DataSource(getVersionData('act3autochess@V3_1'));
-  const h = makeBattle({
-    data,
-    flat: { rows: { 9: '##ERRrrRrrSrrrrrrrS##', 10: '##hrrRrrrrfrrrrrrrf##', 11: '##hrrRrrrrfrrrrrrrf##' } },
-    timeLimit: 30,
-    autoFinish: false,
-    units: [{ uid: 1, diy: { slot: 5, charId: 'char_1033_swire2', skillIndex: 1 }, row: 9, col: 5 }],
-  });
-  h.step();
-  const sw = h.unit(1);
-  assert.equal(sw.def.charId, 'char_1033_swire2');
-  assert.equal(sw.skill.id, 'skchr_swire2_2');
-  sw.mem.coins = 1;
-  assert.ok(
-    h.runUntil(() => h.b.allyUnits.some((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw), 6),
-    'the 规程 form threw a bomb',
-  );
-  const bomb = h.b.allyUnits.find((t) => t.alive && t.defId === TRAP && t.ownerUnit === sw);
-  h.b.kill(sw);
-  left(bomb);
-  checkInvariants(h.b);
 });

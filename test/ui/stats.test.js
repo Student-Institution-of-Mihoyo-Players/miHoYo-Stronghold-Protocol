@@ -240,25 +240,15 @@ describe('local stats: record building', () => {
     assert.deepEqual(self.bonds, [{ bondId: 'steadShip', layers: 12, active: true }]);
   });
 
-  test('a 自选 pick and a 补位 stand-in survive in the lineup, or the replayed card would draw the plain operator', () => {
+  test('a 补位 stand-in survives in the lineup, or the replayed card would draw the plain operator', () => {
     const res = baseResult();
     res.players[0].lineup = [
-      {
-        id: 'chess_diy_a',
-        golden: true,
-        tier: 5,
-        row: 1,
-        col: 1,
-        items: [],
-        diy: { charId: 'char_112_siege', skillIndex: 2, uniEquipId: 'uniequip_002_siege', extra: 'x' },
-      },
       { id: 'chess_x', golden: false, tier: 1, items: [], standInFor: 'char_002_amiya' },
       { id: 'tok_1', kind: 'token', golden: false, tier: 0, items: [] },
     ];
     const back = buildRecord(res, { myId: 'p1', now: 1 }).players[0].lineup;
-    assert.deepEqual(back[0].diy, { charId: 'char_112_siege', skillIndex: 2, uniEquipId: 'uniequip_002_siege' });
-    assert.equal(back[1].standInFor, 'char_002_amiya');
-    assert.equal(back[2].kind, 'token');
+    assert.equal(back[0].standInFor, 'char_002_amiya');
+    assert.equal(back[1].kind, 'token');
   });
 
   test('a spectator seat copy (my id not among players) records nothing; so do player-less error results', () => {

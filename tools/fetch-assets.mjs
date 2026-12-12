@@ -40,11 +40,9 @@
 // dropped or kept differently either way, and a run whose files are all present
 // produces the same manifest byte for byte.
 //
-// Beyond research 07's ids the plan covers what data/*.json adds: spawnable
-// enemies / tokens (data/enemies.json, data/tokens.json), the 自选 owned-6★ picks
-// of data/backups.json `units` (art from 07's URL patterns) and their summons
-// (`tokens`), and the module type icons of every module in data/chess.json /
-// data/backups.json (manifest `modules`).
+// Beyond research 07's ids the plan covers what data/*.json adds: spawnable enemies / tokens (data/enemies.json,
+// data/tokens.json), the 补位 stand-ins of data/backups.json `units` (art from 07's URL patterns), and the module type
+// icons of every module in data/chess.json / data/backups.json (manifest `modules`).
 //
 // --add-only: for a checkout whose public/assets / public/fonts are shared with
 // another one (a git worktree): download only the files missing on disk, never
@@ -240,8 +238,7 @@ export function resolveProxyPrefix(source, offline = false, value = process.env.
 /**
  * What data/backups.json and data/chess.json add to the asset plan: `extraOperators` — every unit of backups.json
  * (`{ name, subProfessionId, nationId, skills: [{ index, skillId, iconId }] }`; buildPlan plans those research 07 lacks,
- * the 自选 owned-6★ picks), `tokenIds` — the summons of the 自选 picks (backups.json `tokens`), `moduleTypes` — the type
- * icon of every module a chess or a unit form offers.
+ * the 补位 stand-ins) and `moduleTypes` — the type icon of every module a chess or a unit form offers.
  * @param {any} backups data/backups.json (or null)
  * @param {any} chess data/chess.json (or null)
  */
@@ -265,7 +262,7 @@ export function dataExtras(backups, chess) {
   }
   for (const c of Object.values(chess || {}))
     for (const m of c?.modules || []) if (m.typeIcon) moduleTypes.add(m.typeIcon);
-  return { extraOperators, tokenIds: Object.keys(backups?.tokens || {}).sort(), moduleTypes: [...moduleTypes].sort() };
+  return { extraOperators, moduleTypes: [...moduleTypes].sort() };
 }
 
 /**

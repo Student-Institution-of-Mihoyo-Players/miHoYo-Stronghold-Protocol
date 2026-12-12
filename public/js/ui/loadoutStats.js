@@ -1,4 +1,4 @@
-// Shared operator stat preview used by roster loadout and DIY selection.
+// Shared operator stat preview used by the roster loadout.
 import { html, MicroLabel } from './components.js';
 import { RichText } from './gameComponents.js';
 import { chessStatsBlock, traitText, chessTalents } from './detailPanel.js';

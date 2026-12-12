@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { VERSIONS, versionSlug } from '../shared/versions.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const families = ['roster', 'bonds', 'fields', 'matches', 'standins', 'diy'];
+const families = ['roster', 'bonds', 'fields', 'matches', 'standins'];
 
 /** Run `golden --list` with stdout and stderr on files. A file write finishes before process.exit. */
 function spawnGoldenList(versionId) {
@@ -59,8 +59,7 @@ for (const version of VERSIONS.filter((v) => v.dir)) {
       }
     }
     // The child's stdout is a file, not a pipe: a file write is synchronous, so process.exit cannot drop
-    // the tail the way a POSIX pipe did on Ubuntu's Node 22 (act2autochess@V2_1 stopped at diy-103). The
-    // child loads only that version's tracked data directory.
+    // the tail the way a POSIX pipe did on Ubuntu's Node 22. The child loads only that version's tracked data directory.
     const list = spawnGoldenList(version.id);
     assert.equal(list.status, 0, list.error?.message || list.stderr);
     assert.equal(list.signal, null);

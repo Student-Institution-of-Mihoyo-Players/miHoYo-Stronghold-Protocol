@@ -239,7 +239,7 @@ test('real battle: 余 S2 casts once the walker steps onto its x-1, before anyth
 test("real battle: 深巡 S1 and every other MANUAL 重装 skill still wait for a hit (TAKE_DAMAGE); 瑕光 S3 is the kit's DEFAULT", () => {
   let n = 0;
   for (const c of Object.values(CHESS)) {
-    if (c.profession !== 'TANK' || c.isDiy) continue;
+    if (c.profession !== 'TANK') continue;
     for (const s of c.skills) {
       if (s.skillType !== 'MANUAL' || s.trigger.rule !== 'TAKE_DAMAGE') continue;
       if (isKitDefault(c, s.skillId)) continue; // 瑕光 S3: the kit's trigger: 'DEFAULT' (KIT_DEFAULT above)

@@ -728,21 +728,6 @@
   opacity: 0.9;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
-/* 0.2.0 自选编队: a DIY slot the player filled — the card is its operator, only in this player's shop (ui/shopBar.js) */
-.scard__diy {
-  position: absolute;
-  z-index: 3;
-  left: 0;
-  top: 0.38rem;
-  font-size: 0.12rem;
-  font-weight: 700;
-  padding: 0.01rem 0.06rem;
-  background: var(--accent-500);
-  color: var(--text-on-accent);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-}
 .scard:not(.is-disabled):not(.scard--sold):hover {
   transform: translateY(-0.08rem);
   border-color: var(--accent-400);

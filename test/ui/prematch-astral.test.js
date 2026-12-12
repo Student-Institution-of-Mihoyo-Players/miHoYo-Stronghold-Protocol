@@ -79,13 +79,10 @@ test('only captions that say nothing are hidden: each one is a fixed English str
     [],
   );
   // StepHeader's micro line: a literal at every call site
-  const calls = [
-    'screens/bandDraft.js',
-    'screens/briefing.js',
-    'screens/diyCheck.js',
-    'ui/regulationBriefing.js',
-  ].flatMap((f) => [...read(`public/js/${f}`).matchAll(/<\$\{StepHeader\}[\s\S]*?micro=("[^"]*"|\$\{[^}]*\})/g)]);
-  assert.equal(calls.length, 4, 'finds every StepHeader call');
+  const calls = ['screens/bandDraft.js', 'screens/briefing.js', 'ui/regulationBriefing.js'].flatMap((f) => [
+    ...read(`public/js/${f}`).matchAll(/<\$\{StepHeader\}[\s\S]*?micro=("[^"]*"|\$\{[^}]*\})/g),
+  ]);
+  assert.equal(calls.length, 3, 'finds every StepHeader call');
   for (const [, v] of calls) assert.match(v, /^"[A-Z /]+"$/, `StepHeader micro ${v} is a fixed caption`);
   // the briefing heads' micro lines: literals; the counts beside them are their own elements and stay
   for (const f of ['public/js/ui/matchInfo.js', 'public/js/ui/matchEnemies.js']) {

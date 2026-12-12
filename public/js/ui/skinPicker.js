@@ -1,6 +1,6 @@
 // 皮肤选择器 (docs/SKINS.md) — the 皮肤 section of the 干员调配 screen's detail panel.
 //
-// Self-contained on purpose: screens/loadout.js and screens/diy.js only import this and drop
+// Self-contained on purpose: screens/loadout.js only imports this and drops
 // `<${SkinSection} charId=… />` into their detail body, so upstream rewriting one of those screens (they are the two
 // files most likely to change) costs one line rather than a merge conflict over a whole panel.
 //
@@ -72,16 +72,16 @@ export function SkinPreview({ art = null, name = '' }) {
 }
 
 /**
- * 皮肤 section for one operator of the panel being shown (`screens/loadout.js` 干员调配 or `screens/diy.js` 自选编队).
+ * 皮肤 section for one operator of the panel being shown (`screens/loadout.js` 干员调配).
  *
  * Whether it exists is decided GLOBALLY, not for the operator passed in: `hasAnySkinChoices()` (see the header and
  * docs/SKINS.md). Once it does exist this operator gets its 默认 tile and whatever wear-able skins the manifest has for
  * it — one tile for an operator without a skin, which is the intended reading, not a bug.
  *
  * Keyed by the OPERATOR id (`chess.charId`), not by a chess id: `chars[<charId>].skins` is the manifest's own grouping,
- * and one operator's normal, elite and 自选 pieces are the same operator, so one entry covers all three (the server's
+ * and one operator's normal and elite pieces are the same operator, so one entry covers both (the server's
  * `ps.skins[charId]` agrees — server/match/match/views.js `skinFor`). That is also why the panel needs nothing but the
- * charId: a 自选 slot passes the operator its pick fields.
+ * charId: the caller passes the operator whose record it shows.
  * @param {{ charId: string }} props
  */
 export function SkinSection({ charId }) {

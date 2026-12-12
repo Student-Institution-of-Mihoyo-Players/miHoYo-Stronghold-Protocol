@@ -23,9 +23,7 @@
 // module type of an elite card, with its official type icon when the local-client art has it). A chess the player does
 // not own (0.2.0 补位, m.private.standIns) shows its stand-in — portrait, name, class and its backup skill, the one that
 // fights — with the chess's bonds, tier and price and a small ice 「替补」 mark (the owner's recall of the official mode,
-// 2026-10-06; the replaced operator's name is in the mark's title and on the detail card the first tap opens). A 自选
-// piece (0.2.0, m.private.diy — a DIY slot the player filled, only ever in its own shop) shows the operator — name,
-// portrait, class, the bonds of its factions, the pick's skill and module — with a mint 「自选」 badge.
+// 2026-10-06; the replaced operator's name is in the mark's title and on the detail card the first tap opens).
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Icon, HexBadge, TierChip, Tooltip, MicroLabel, Fragment } from './components.js';
@@ -43,8 +41,6 @@ import {
   standInLabel,
   standInTip,
   standInForText,
-  ownDiyRecord,
-  diyGetter,
 } from './gameLogic.js';
 import {
   itemIconUrl,
@@ -208,13 +204,10 @@ export function ChessCard({
   backing = null,
 }) {
   const c0 = data.lookup('chess', slot.id);
-  // 0.2.0 自选编队: a DIY slot the player filled is its operator (shared/diy.js, the pick of m.private.diy)
-  const diyData = { chess: data.get('chess'), backups: data.get('backups') };
-  const dr = c0 ? ownDiyRecord(c0, priv, diyData) : null;
   // 0.2.0 补位: the player's not-owned chess shows its stand-in (art, name, class, its backup skill); the composed record
-  // keeps the chess's identity — tier, bonds, price (a DIY slot is never droppable: one or the other)
-  const si = c0 && !dr ? ownStandIn(c0, priv, data.get('backups')) : null;
-  const c = dr || si || c0;
+  // keeps the chess's identity — tier, bonds, price
+  const si = c0 ? ownStandIn(c0, priv, data.get('backups')) : null;
+  const c = si || c0;
   const m = data.get('assets');
   const tier = c?.tier ?? 1;
   const prog = mergeProgress(priv, slot.id, (id) => data.lookup('chess', id));
@@ -235,7 +228,7 @@ export function ChessCard({
   const lo = si
     ? standInLoadout(si, LOOKUPS.getChess, data.get('backups'))
     : c
-      ? chessLoadout(c, priv?.loadout, dr ? diyGetter(LOOKUPS.getChess, priv, diyData) : LOOKUPS.getChess, {
+      ? chessLoadout(c, priv?.loadout, LOOKUPS.getChess, {
           ops: priv?.ops ?? null,
           effects: data.get('effects'),
         })
@@ -269,7 +262,6 @@ export function ChessCard({
           : null
       }
       ${si ? html`<span class="scard__standin" data-standin=${si.charId} data-for=${c0.chessId} title=${standInTip(si, c0.name)}>${standInLabel(si)}</span>` : null}
-      ${dr ? html`<span class="scard__diy" data-diy=${dr.charId} title=${t('自选编队：{name}（只在你的商店出现）', { name: dr.name })}>${t('自选')}</span>` : null}
       ${lo?.skill ? html`<${SkillBadge} chess=${c} lo=${lo} standIn=${!!si} />` : null}
       ${
         face
@@ -318,7 +310,6 @@ export function ChessCard({
       }
     </span>
     ${si ? html`<span class="scard__standin" data-standin=${si.charId} data-for=${c0.chessId} title=${standInTip(si, c0.name)}>${standInLabel(si)}</span>` : null}
-    ${dr ? html`<span class="scard__diy" data-diy=${dr.charId} title=${t('自选编队：{name}（只在你的商店出现）', { name: dr.name })}>${t('自选')}</span>` : null}
     <span class="scard__body">
       ${lo?.skill ? html`<${SkillBadge} chess=${c} lo=${lo} standIn=${!!si} />` : null}
       <span class="scard__name">${c?.name || slot.id}</span>

@@ -27,7 +27,7 @@ export function RecordPicker({ kind, value, onChange, label, table = null, local
   const pick = (target) => {
     const variants = ['item', 'chess'].includes(kind)
       ? Object.values(records).filter((r) =>
-          kind === 'item' ? r.iconId === target.key || r.id === target.key : r.charId === target.key && !r.isDiy,
+          kind === 'item' ? r.iconId === target.key || r.id === target.key : r.charId === target.key,
         )
       : [];
     setForms(

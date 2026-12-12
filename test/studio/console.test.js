@@ -11,7 +11,6 @@ import { buildConsoleScenario, consoleOptions } from '../../server/studio/consol
 import { createStudio } from '../../server/studio/index.js';
 import { newScenario, emptyPlayer, parseScenario, SCENARIO_BYTES } from '../../shared/studio/scenario.js';
 import { GameData } from '../../server/match/gamedata.js';
-import { diyGameData } from '../../server/match/player/diy.js';
 import { createRng } from '../../server/sim/rng.js';
 import { buildNormalWave, setupMatchWaves } from '../../server/match/waves.js';
 import { DataSource, setSimData } from '../../server/sim/simdata.js';
@@ -28,7 +27,6 @@ import {
 import {
   deviceOptionName,
   devicePos,
-  lockedModuleLabel,
   modeOptionLabel,
   moduleOptionName,
   moduleOptions,
@@ -230,7 +228,7 @@ test('equipment, elite skill, module, cultivation and carry state survive the sp
 
 test('all ordinary/elite chess and selectable skills can build on a legal tile', () => {
   const map = build(newScenario()).maps[0];
-  for (const rec of Object.values(raw.chess).filter((c) => !c.isDiy))
+  for (const rec of Object.values(raw.chess))
     for (const skill of rec.skills || [rec.skill]) {
       const s = newScenario();
       const tile = map.find((v) => v.type === 'melee');
@@ -281,9 +279,9 @@ test('bond tiers/layers, band and gated battle choices are explicit', () => {
   reject(bad, 'choices');
 });
 
-test('summon stock uses match rules for all regular/elite owners and DIY modules', () => {
+test('summon stock uses match rules for all regular/elite owners', () => {
   const gd = new GameData(raw);
-  for (const rec of Object.values(raw.chess).filter((c) => !c.isDiy && c.tokens?.length)) {
+  for (const rec of Object.values(raw.chess).filter((c) => c.tokens?.length)) {
     const s = newScenario();
     s.players[0].units = [op(rec.chessId)];
     assert.deepEqual(
@@ -292,31 +290,10 @@ test('summon stock uses match rules for all regular/elite owners and DIY modules
       rec.chessId,
     );
   }
-  const s = newScenario(),
-    u = {
-      ...op('chess_char_6_diy1_a'),
-      diy: { charId: 'char_248_mgllan', skillIndex: 0, uniEquipId: null },
-      potential: 3,
-    };
-  s.players[0].units = [u];
-  const def = ds.getChess(u.chessId, u);
-  assert.ok(def);
-  const expected = diyGameData(gd, new Map([[u.chessId, def.raw]])).placeableTokens(u.chessId, def.loadout);
-  assert.ok(expected.length);
-  assert.deepEqual(
-    build(s).tokens[0].map(({ tokenId, count }) => ({ tokenId, count })),
-    expected,
-  );
 });
 
-test('DIY and stand-in identity, condition facts and unsupported loadout fields', () => {
+test('stand-in identity, condition facts and unsupported loadout fields', () => {
   const s = newScenario();
-  s.players[0].units = [{ ...op('chess_char_5_diy1_a'), diy: { charId: 'char_601_cguard' } }];
-  let b = createBattleFromSpec(build(s).spec, ds, { quiet: true });
-  b.start();
-  assert.equal(b.allyUnits.find((u) => u.uid === 1).def.charId, 'char_601_cguard');
-  s.players[0].units[0].cultivate = 1;
-  reject(s, 'unit.diy');
   s.players[0].units = [{ ...op('chess_char_3_01_a'), standIn: true }];
   s.players[0].facts = {
     shopLevel: 6,
@@ -330,7 +307,7 @@ test('DIY and stand-in identity, condition facts and unsupported loadout fields'
   assert.equal(spec.players[0].contentInfo.funds, 50);
   assert.deepEqual(spec.players[0].contentInfo.roundStats, { refreshes: 5 });
   assert.deepEqual(spec.players[0].contentInfo.matchBands, ['band_amiya']);
-  b = createBattleFromSpec(spec, ds, { quiet: true });
+  const b = createBattleFromSpec(spec, ds, { quiet: true });
   b.start();
   assert.equal(b.allyUnits.find((u) => u.uid === 1).def.standInFor, raw.chess.chess_char_3_01_a.charId);
   s.players[0].units[0].potential = 6;
@@ -503,17 +480,11 @@ test('device, module, token and route labels, and a named scenario error', () =>
     { uniEquipId: 'mod', typeName: 'X', name: '模组' },
   ];
   assert.deepEqual(
-    moduleOptions(mods, true, 'isw').map((m) => m.uniEquipId),
+    moduleOptions(mods).map((m) => m.uniEquipId),
     ['isw', 'mod'],
   );
-  assert.deepEqual(
-    moduleOptions(mods, true, null).map((m) => m.uniEquipId),
-    ['mod'],
-  );
-  assert.equal(moduleOptions([], true, 'fixed')[0].uniEquipId, 'fixed');
-  assert.equal(moduleOptions([], true, 'fixed')[0].name, 'fixed');
-  const named = moduleOptions([], true, 'uniequip_002_acpion', '郁金香证章')[0];
-  assert.equal(named.uniEquipId, 'uniequip_002_acpion');
+  assert.equal(moduleOptions([{ name: 'no id' }]).length, 0);
+  const named = { uniEquipId: 'uniequip_002_acpion', name: '郁金香证章' };
   assert.equal(moduleOptionName(named), '郁金香证章');
   assert.equal(
     moduleOptionName({ uniEquipId: 'uniequip_002_acpion', name: 'uniequip_002_acpion' }),
@@ -540,13 +511,11 @@ test('device, module, token and route labels, and a named scenario error', () =>
   assert.match(text, /这个格子不能部署该单位/);
 });
 
-test('mode, skill and device labels and a locked module name follow the data overlay', () => {
+test('mode, skill and device labels follow the data overlay', () => {
   const editor = readFileSync(new URL('../../public/studio/js/console/editor.js', import.meta.url), 'utf8');
   for (const needle of [
     "data.get('config')",
-    "data.get('backups')",
     "data.lookup('stages'",
-    'lockedModuleLabel',
     'modeOptionLabel',
     'skillOptionName',
     'deviceOptionName',
@@ -556,7 +525,6 @@ test('mode, skill and device labels and a locked module name follow the data ove
   const config = JSON.parse(readFileSync(new URL('../../data/config.json', import.meta.url), 'utf8'));
   const chess = JSON.parse(readFileSync(new URL('../../data/chess.json', import.meta.url), 'utf8'));
   const stages = JSON.parse(readFileSync(new URL('../../data/stages.json', import.meta.url), 'utf8'));
-  const backups = JSON.parse(readFileSync(new URL('../../data/backups.json', import.meta.url), 'utf8'));
   const zhMode = config.modes.mode_single_normal.name;
   const zhSkill = chess.chess_char_1_01_a.skills.find((s) => s.index === 0).name;
   const zhEye = stages.act1autochess_m01.devices.find((d) => d.key === 'trap_1104_aclasert').name;
@@ -566,9 +534,9 @@ test('mode, skill and device labels and a locked module name follow the data ove
   assert.equal(zhEye.includes('双眼皮'), true);
   assert.equal(zhCrate, '阻隔工事');
   const expect = {
-    en: ['Perilous Simulation', "'Don't Invite Trouble'", "'Double Lids'", 'Barricade', "Tulip's Badge"],
-    ja: ['逆境', '「トラブル回避」', '「ダブルリッズ」', 'バリケード', 'チューリップの記章'],
-    ko: ['험지 시뮬레이션', "'트러블 차단'", "'쌍꺼풀'", '차단 공사', '튤립의 배지'],
+    en: ['Perilous Simulation', "'Don't Invite Trouble'", "'Double Lids'", 'Barricade'],
+    ja: ['逆境', '「トラブル回避」', '「ダブルリッズ」', 'バリケード'],
+    ko: ['험지 시뮬레이션', "'트러블 차단'", "'쌍꺼풀'", '차단 공사'],
   };
   for (const [lang, want] of Object.entries(expect)) {
     const ov = JSON.parse(readFileSync(new URL(`../../data/i18n/${lang}.json`, import.meta.url), 'utf8'));
@@ -577,15 +545,10 @@ test('mode, skill and device labels and a locked module name follow the data ove
     const devs = applyFileOverlay(stages, ov.files.stages).value.act1autochess_m01.devices;
     const eye = devs.find((d) => d.key === 'trap_1104_aclasert');
     const crate = devs.find((d) => d.role === 'crate');
-    const locBackups = applyFileOverlay(backups, ov.files.backups).value;
-    const mod = lockedModuleLabel(locBackups, 'char_608_acpion', 'uniequip_002_acpion');
     assert.equal(modeOptionLabel(mode, 'mode_single_normal'), `${want[0]} · mode_single_normal`);
     assert.equal(skillOptionName(skill), `S1 · ${want[1]}`);
     assert.equal(deviceOptionName(eye).startsWith(`${want[2]} · `), true);
     assert.equal(deviceOptionName(crate).startsWith(`${want[3]} · `), true);
-    assert.equal(mod, want[4]);
-    assert.equal(mod.includes('uniequip_'), false);
-    assert.equal(moduleOptionName(moduleOptions([], true, 'uniequip_002_acpion', mod)[0]), want[4]);
   }
 });
 

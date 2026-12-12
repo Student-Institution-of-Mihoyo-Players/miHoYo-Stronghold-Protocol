@@ -6,7 +6,7 @@ import { renderInfo } from '../../public/js/render/app/info.js';
 import { isHealingRange, rangeStyle, HEAL_RANGE_COLOR } from '../../public/js/ui/rangeStyle.js';
 import { rangeTiles } from '../../public/js/ui/facing.js';
 import { unitStatsEntry } from '../../shared/protocol.js';
-import { makeBattle } from '../helpers/battleHarness.js';
+import { makeBattle, operatorFixture } from '../helpers/battleHarness.js';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), 'utf8'));
 const chess = read('chess'),
@@ -26,7 +26,7 @@ test('user Given Jessica inspected beside her shield When it expires Then her op
   const h = makeBattle({
     autoFinish: false,
     units: [
-      { uid: 1, diy: { slot: 'chess_char_5_diy1_a', charId: 'char_1034_jesca2', skillIndex: 0 }, row: 10, col: 4 },
+      { uid: 1, operator: operatorFixture('char_1034_jesca2', { skillIndex: 0 }), row: 10, col: 4 },
       { uid: 2, kind: 'token', tokenId: 'token_10032_jesca2_jckshd', ownerUid: 1, row: 11, col: 4 },
     ],
   });
@@ -35,7 +35,7 @@ test('user Given Jessica inspected beside her shield When it expires Then her op
   const unit = h.b.fieldMeta().units.find((v) => v.id === u.id);
   const input = {
     target: { kind: 'unit', unit },
-    detail: { type: 'chess', chess: u.def.raw, diy: true },
+    detail: { type: 'chess', chess: u.def.raw },
     getChess,
     field: {},
   };

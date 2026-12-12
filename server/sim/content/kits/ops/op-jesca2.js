@@ -1,7 +1,7 @@
-// server/sim/content/kits/ops/op-jesca2.js — 涤火杰西卡 (char_1034_jesca2) 自选 operator kit: 6★ 哨戒铁卫 (重装), an owned-6★
-// pick of the tier-5 and tier-6 自选 slots; every skill, both talents, the trait and both modules (SPT-X “私家英雄”, SPT-Y
-// 未曾风化) at every form, and the kit of her summon 机动盾牌 (token_10032_jesca2_jckshd). Kit contract and the 自选 rules:
-// ../README.md ("How to add an operator (自选)").
+// server/sim/content/kits/ops/op-jesca2.js — 涤火杰西卡 (char_1034_jesca2) operator kit: 6★ 哨戒铁卫 (重装), an owned-6★
+// pick of the frozen operator kit forms; every skill, both talents, the trait and both modules (SPT-X “私家英雄”, SPT-Y
+// 未曾风化) at every form, and the kit of her summon 机动盾牌 (token_10032_jesca2_jckshd). Kit contract and the kit rules:
+// ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_1034_jesca2): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's

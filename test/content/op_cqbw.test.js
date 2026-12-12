@@ -1,24 +1,18 @@
-// test/content/op_cqbw.test.js — the 自选 operator kit of W (char_113_cqbw, 6★ 炮手; kit
-// server/sim/content/kits/ops/op-cqbw.js) and of her summon “此面向敌” (token_10008_cqbw_box), fielded the production way (a
-// DIY slot + its `diy` pick, simdata getDiy) in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and
+// test/content/op_cqbw.test.js — the operator kit of W (char_113_cqbw, 6★ 炮手; kit
+// server/sim/content/kits/ops/op-cqbw.js) and of her summon “此面向敌” (token_10008_cqbw_box), fielded through operatorFixture in every form: tiers 5 / 6, normal (E2 Lv1, skill rank 4, no module) and
 // elite (E2 Lv60, rank 7) with no module, ART-X “佣兵的行囊” or ART-Y “刺棱钝刃” at stage 1 (tier 5) / 3 (tier 6). Every
-// number is read back from data/backups.json (the form of that slot status); the fidelity checklist of kits/README.md.
+// number is read back from the operator-kit fixture (the form of that slot status); the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_cqbw.test.js
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
-import { KITTED_CHARS, OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
-import { diyPool, validateDiyPicks } from '../../shared/diy.js';
+import { makeBattle, enemyRec, checkInvariants, operatorKitData, operatorFixture } from '../helpers/battleHarness.js';
+import { OPERATOR_KITS, KITS } from '../../server/sim/content/kits/index.js';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../../data/${f}.json`, import.meta.url), 'utf8'));
-const CHESS = load('chess');
-const BACKUPS = load('backups');
+const BACKUPS = operatorKitData();
 const W = 'char_113_cqbw';
 const MINE = 'token_10008_cqbw_box';
 const FORMS = BACKUPS.units[W].forms;
-const SLOT = { 5: 'chess_char_5_diy1_a', 6: 'chess_char_6_diy1_a' };
 const X = 'uniequip_002_cqbw',
   Y = 'uniequip_003_cqbw';
 const S1 = 'skchr_cqbw_1',
@@ -45,7 +39,7 @@ const ENEMIES = {
   enemy_weak: dummy('enemy_weak', { hp: 100 }),
 };
 for (const hp of [2e8, 3e8, 4e8, 5e8]) ENEMIES[`enemy_hp${hp / 1e8}`] = dummy(`enemy_hp${hp / 1e8}`, { hp });
-/** Every 自选 form: [tier, elite, module]. */
+/** Every operator form: [tier, elite, module]. */
 const FORMS_ALL = [[5, false, null], [6, false, null], ...[5, 6].flatMap((t) => [null, X, Y].map((m) => [t, true, m]))];
 /** Flat-stage rows with W's 3-10 at (10, 4) left without a free deployable tile, or with only (9, 5) and (11, 8). */
 const NO_TILE = { 9: '##ErfffffrSrrrrrrrS##', 10: '##hrrffffrfrrrrrrrf##', 11: '##hrfffffrfrrrrrrrf##' };
@@ -73,7 +67,7 @@ function field({
     hooks: ['damaged', 'skillStart', 'skillEnd', 'statusApplied', 'death', 'deploy', 'spGain', 'dodge'],
     captureNoisy: true,
     units: [
-      { uid: 1, diy: { slot: SLOT[tier], charId: W, skillIndex: skill, uniEquipId: mod }, elite, row, col },
+      { uid: 1, operator: operatorFixture(W, { tier: tier, elite, skillIndex: skill, moduleId: mod }), row, col },
       ...others,
     ],
   });
@@ -89,7 +83,7 @@ function done(h) {
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
 
-test("W in every 自选 form: her kit (all three skills authored), the form's stats + module attributes, 3-10, ranged physical 炮手 (splash 1.0), hits air, blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
+test("W in every operator form: her kit (all three skills authored), the form's stats + module attributes, 3-10, ranged physical 炮手 (splash 1.0), hits air, blocks 1, ground-targetable, the data triggers; offered as a pick", () => {
   assert.equal(OPERATOR_KITS[W], KITS[W]);
   for (const f of FORMS_ALL) {
     const [tier, elite, mod] = f;
@@ -98,8 +92,8 @@ test("W in every 自选 form: her kit (all three skills authored), the form's st
       const form = formOf(tier, elite),
         m = elite ? modOf(tier, mod) : null;
       assert.deepEqual(
-        [u.def.charId, u.def.diyFor, u.skill.id, !!u.kit.generic, u.kit.skillSource],
-        [W, SLOT[tier], form.skills[skill].skillId, false, 'skills'],
+        [u.def.charId, u.skill.id, !!u.kit.generic, u.kit.skillSource],
+        [W, form.skills[skill].skillId, false, 'skills'],
         label(f),
       );
       assert.deepEqual(
@@ -155,12 +149,6 @@ test("W in every 自选 form: her kit (all three skills authored), the form's st
       { maxHp: 160, atk: 45 },
       { maxHp: 200, atk: 85 },
     ],
-  );
-  const data = { chess: CHESS, backups: BACKUPS };
-  assert.ok(KITTED_CHARS.includes(W) && [5, 6].every((t) => diyPool(t, { data, kitted: KITTED_CHARS }).includes(W)));
-  assert.deepEqual(
-    validateDiyPicks({ [SLOT[6]]: { charId: W, skillIndex: 1, uniEquipId: X } }, { data, kitted: KITTED_CHARS }),
-    { ok: true, picks: { [SLOT[6]]: { charId: W, skillIndex: 1, uniEquipId: X } } },
   );
 });
 
@@ -573,8 +561,8 @@ test('T2 落井下石: a stunned enemy in her range takes ×1.21 physical damage
     seed: 1,
     flags: { dpPerSec: 0, dpMax: 999 },
     units: [
-      { uid: 1, diy: { slot: 5, charId: W, skillIndex: 2 }, row: 10, col: 4 },
-      { uid: 2, diy: { slot: 6, charId: W, skillIndex: 2, uniEquipId: X }, elite: true, row: 11, col: 4 },
+      { uid: 1, operator: operatorFixture(W, { tier: 5, skillIndex: 2, moduleId: null }), row: 10, col: 4 },
+      { uid: 2, operator: operatorFixture(W, { tier: 6, elite: true, skillIndex: 2, moduleId: X }), row: 11, col: 4 },
     ],
   });
   h.step();

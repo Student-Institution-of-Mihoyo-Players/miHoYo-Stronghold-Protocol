@@ -1,7 +1,6 @@
-// server/sim/content/kits/ops/op-ebnhlz.js — 黑键 (char_4046_ebnhlz) 自选 operator kit: 6★ 秘术师 (术师), an owned-6★ pick
-// of the tier-5 and tier-6 自选 slots; every skill, both talents, the trait, the three modules (MSC-X 源石骰子收纳盒, MSC-Y
+// server/sim/content/kits/ops/op-ebnhlz.js — 黑键 (char_4046_ebnhlz) operator kit: 6★ 秘术师 (术师), a generic operator kit; every skill, both talents, the trait, the three modules (MSC-X 源石骰子收纳盒, MSC-Y
 // “乐理阐释者”, MSC-Δ 朽坏传承) at every form, and the kit of his S2 summon 旧日残影 (token_10024_ebnhlz_rcube). Kit contract
-// and the 自选 rules: ../README.md ("How to add an operator (自选)").
+// and the kit rules: ../README.md ("How to add an operator kit").
 //
 // Forms (data/backups.json units.char_4046_ebnhlz): normal = E2 Lv1, skills at rank 4, no module; elite = E2 Lv60, rank 7,
 // the picked module at stage 1 (tier 5) or 3 (tier 6) — the owner's decision of 2026-10-05. Full potential (the owner's

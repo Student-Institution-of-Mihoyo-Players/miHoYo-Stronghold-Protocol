@@ -23,8 +23,7 @@ server/match/
   PlayerState.js   per-player economy / shop / hand / board / items / bonds / LP + every prep intent handler — the class:
                    constructor + method install
   player/          PlayerState's methods by concern: basics, pieces, acquire (gains, merges), economy (funds, layers,
-                   the shop), placement (g.move), items, prep, round (lifecycle, battleInput), views, diy (自选编队: the
-                   picks, the player's data view, the DIY stock); common.js
+                   the shop), placement (g.move), items, prep, round (lifecycle, battleInput), views; common.js
   gamedata.js      typed, defaulted view of data/*.json (config tunables with research defaults) + the balance layer
                    (data/tuning.json, §3.1)
   pool.js          SharedPool (copies per base chess, across players), per-match bans, copy-weighted rolls
@@ -269,13 +268,13 @@ fields' `startAt` / `lastProgressAt` and the boss start by the paused time and r
 MULTI greys half the available cores immediately. `Match.bondChoice` is settled by `pickBondGroup` during INFO_CHECK.
 `g.bondGroup { idx, setupRevision }` refuses stale revisions, non-integer/out-of-range indices, repeated choices,
 spectators, co-op, reroll votes and other phases. It responds with the ordinary intent acknowledgement.
-The choice rebuilds the provisional shared pool and every player's 自选 stock; no shop or chess acquisition runs
+The choice rebuilds the provisional shared pool; no shop or chess acquisition runs
 while the choice is pending. `enterBandDraft` resolves an unchosen group to index 0 [ASSUMED]. Bots prefer their
 plan's/strategy's core, otherwise index 0. `completeSetupReroll` draws new groups and clears the choice.
 `m.public` adds `bondDraw: 'regulation'` and, for SINGLE, `bondChoice`; neither key is sent for covenant data.
 Reconnect uses the same snapshot, and test-input replay records the choice as an ordinary `handle` call.
 `GameData.bondsExclude` implements the regulation rule (all of an operator's core bonds grey; all its add-ons only
-without a core bond — a lit core never loses a member) for both preset and 自选 operators;
+without a core bond — a lit core never loses a member) for every operator;
 `Match.chessExcluded` also gates named grants/rewards and transformations. Bots use the resulting pool availability.
 Counts, evidence and assumptions are in [design/match.md §6.5](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/design/match.md#65-waves-wavesjs).
 The [official 初雪 counterexample](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/regulation-core-ban-video-20261114.md), with [timestamped observations](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/regulation-core-ban-video-20261114.json), confirms that a lit add-on cannot retain an operator whose core is grey.
@@ -879,29 +878,6 @@ Any `choice:` handler whose EffectRef reuses its own key must guard like this (o
   frozen). Unfrozen slots are cleared at combat start. Slot positions are stable (frozen slots keep their index).
 - **Pool**: copies 12/14/18/16/8/5 (缪尔赛思 4); a normal piece holds 1 copy, an elite 3; displays never reserve copies;
   selling, temp resolution and elimination return exactly what a piece holds (`left + held = cap` always).
-- **自选编队 (0.2.0, `player/diy.js`; research 0.2.0 §2, the owner's decisions of 2026-10-05)**: a human's `seat.diy`
-  picks (room.diy, checked again against the match's data and kits) are fixed for the match; bots field no lobby roster [ASSUMED] (规程 gives an empty bot a deterministic capped roster at 选择自编).
-  The player's `ps.gd` is then a view of the match's GameData whose `chess(id)` of a slotted slot (normal and elite) is
-  the composed 自选 record (shared/diy.js `diyRecord`): every rule that reads a record through `ps.gd` — bonds
-  (bondsMeta: BOARD / BOARD_AND_DECK distinct pieces, 煌's 炎 + 维多利亚, 绝技 elites), 特质 / meta effects (`makeCtx`
-  hands handlers the player's view), placement and summon ranges, the AI 托管 evaluation (bot.js), names in toasts and
-  tickers — sees the operator; a player without picks keeps the match's GameData itself. Each slotted piece that this match keeps (every legal lobby slot, or only the 选择自编 confirmation when `diyBringLimits` is set) has its own
-  stock (`ps.diyStock`: `poolCopies` of the slot's tier, 8 / 5 [ASSUMED], doubled in co-op by `coopPoolMultiplier` like
-  the shared pool — 16 / 10, GitHub #650, DESIGN §32.14.31; none — `diyBanned` — when every bond of it is off this
-  covenant match, or in regulation all its core bonds are off (all its add-ons for a piece without a core); `initDiyStock` once the bans are drawn); `poolOf(baseId)` routes its copy accounting (buy, reward
-  picks, merges, promotions, sells, temp, elimination; `invariants.js` checks `left + held = cap` per player). The
-  shop's chess slots roll it with the shared pool (`pool.roll({ extra: diyRollEntries() })`, copy-weighted like any
-  chess of its tier) once the 调度中心 reaches the slot's `shopLevel` (5 / 6). The promotion reward's temporary refresh
-  (`pushRewardOffer` with no explicit ids) draws the same stock through `diyStockEntries()` under the reward tier
-  `min(shopLevel + 1, 6)`, so a tier-5 自选 piece can appear when the 调度中心 reaches 4 and a tier-6 piece when it
-  reaches 5 — one shop level before the ordinary shop, and not guaranteed. 卫戍协议/帮助 干员晋升 names one refresh one
-  tier above the 调度中心 and no separate pool; the owner decided on 2026-10-12 that the refresh includes 自选 of that
-  tier (0.2.0 had [ASSUMED] the shop-level gate for the reward too, DESIGN §25; §30.23 reverses it). An effect, reward
-  pool or 机变 card that grants the player a random operator draws its stock too
-  (effectsMeta `rollChess` / `rollPool`, the 驰援 fallback in choices.js: `ps.diyStockEntries()` — the roll's own tier
-  rules, no 调度中心 gate, bonds through the player's view; 「自选干员放入后模拟中的补给池随机范围也将被相应扩大」, 0.2.0), and
-  信标 never sends one to a teammate [ASSUMED]. `battleInput` carries `diy` (the pick); `m.private.diy` / `diyBanned`; `prepFieldMeta` and
-  `m.result` lineups carry the pick (`diy`) so other players' cards compose the operator.
 - **Hand**: 10 slots filled right→left, plus an expandable temp queue for passive overflow (merge results, grants, returned equipment); only its first 5 slots are displayed, with later pieces queued in arrival order;
   a full hand refuses every buy and reward pick — also one whose copy would complete a merge at once (PRTS
   卫戍协议/帮助 §手牌区 "例如招募/购入等通常情况下会增加手牌的操作"; GitHub #82) — and withdrawals unless the withdrawn
@@ -1327,7 +1303,7 @@ revives, leaks and deaths without an attributable allied killer add no credit.
 
 - `triggerGarrisons` includes `source.copiedFrom` for copied effects. Only Ptilopsis copying Yu/Gladiia at SERVER_PREP_START skips the three-in-row prerequisite, as confirmed by the original-game recording; Saria and other copies keep existing conditions.
 - Jessica's placeable shield uses `shared/summonPlacement.js` for the four orthogonal neighbors, independent of her selected skill, facing or module. Client preview and server moves/swaps use the same grid.
-- Client result statistics resolve DIY and stand-in names from the authoritative BattleSpec. A client cannot replace those names.
+- Client result statistics resolve stand-in names from the authoritative BattleSpec. A client cannot replace those names.
 
 ### Shared inventory after 0.2.3 (DESIGN §29.8)
 
@@ -1344,7 +1320,7 @@ otherwise the item stays normal and the charge remains. A random grant is still 
 use the same availability. Those cards are not already-shown shop or reward cards, so they stay stock-limited.
 Non-shop effect-only equipment is unlimited.
 
-Operator capacities use measured single-player exceptions and twice those counts in co-op; DIY remains private.
+Operator capacities use measured single-player exceptions and twice those counts in co-op.
 `take(..., { overdraw: true })` records full occupation, including authorized acquisitions beyond capacity.
 Already displayed operator shop offers remain purchasable after exhaustion (路标月报#2 2:50–2:57, #498);
 operator reward offers follow the same rule by the owner's 2026-10-11 decision. Future rolls still use available stock.
@@ -1396,7 +1372,7 @@ overflow queue. Unchanged loadouts and other owners never replenish spent cards.
 
 ### Declarative operator traits (0.3.1, #671)
 
-`server/match/operatorTraits.js` compiles operator-owned `meta.on` through the existing prep DSL and dispatches through the existing context helpers. It requires no registry key. [ASSUMED] Gain is per acquired copy, deploy is hand/temp-to-board, and other hooks run once per still-owned character for that player (elite preferred, bench/temp included). Self-sale uses the removed piece and sold form once even for its final copy. SERVER_GAIN discovery/forced dispatch exposes custom gain separately, preserving the forced investor multiplier without another acquisition. The acquisition primitive covers bots, rewards, DIY and test grants; merge output does not acquire another copy. See [PLUGIN-DSL §10](PLUGIN-DSL.md#10-operator-traits-031-671) for events, item bounds and explicit official-trait replacement.
+`server/match/operatorTraits.js` compiles operator-owned `meta.on` through the existing prep DSL and dispatches through the existing context helpers. It requires no registry key. [ASSUMED] Gain is per acquired copy, deploy is hand/temp-to-board, and other hooks run once per still-owned character for that player (elite preferred, bench/temp included). Self-sale uses the removed piece and sold form once even for its final copy. SERVER_GAIN discovery/forced dispatch exposes custom gain separately, preserving the forced investor multiplier without another acquisition. The acquisition primitive covers bots, rewards and test grants; merge output does not acquire another copy. See [PLUGIN-DSL §10](PLUGIN-DSL.md#10-operator-traits-031-671) for events, item bounds and explicit official-trait replacement.
 
 ### Plugin offer hooks (0.3.1)
 

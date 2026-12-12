@@ -1,35 +1,31 @@
-// Operator loadout + ownership + 自选编队 + 干员皮肤 state and server sync (DESIGN §16; 干员持有 — 0.2.0 补位; 自选编队 —
-// 0.2.0 DIY; 干员皮肤 — docs/SKINS.md).
+// Operator loadout + ownership + 干员皮肤 state and server sync (DESIGN §16; 干员持有 — 0.2.0 补位; 干员皮肤 —
+// docs/SKINS.md).
 //
 // `loadoutStore` holds the per-browser loadout (`entries`, persisted in localStorage through store.js savePref), the
-// per-browser not-owned list of the 干员持有 tab (`notOwned`, likewise), the 自选编队 picks (`diy`, likewise; with
-// `diyKitted` = the operators the server lets a DIY slot field, from every `welcome`) and the overlay's screen state
-// (open / origin / tab / selection / filters). `installLoadoutSync()` / `installOwnershipSync()` / `installDiySync()` /
-// `installSkinsSync()` / `installCardSync()` (called once by main.js) keep the server's copies current — one sync engine
-// (installPrefSync), five settings (the fifth, room.card — the 名片干员 of ui/seatArt.js —, is described at
+// per-browser not-owned list of the 干员持有 tab (`notOwned`, likewise) and the overlay's screen state
+// (open / origin / tab / selection / filters). `installLoadoutSync()` / `installOwnershipSync()` / `installSkinsSync()` /
+// `installCardSync()` (called once by main.js) keep the server's copies current — one sync engine
+// (installPrefSync), four settings (the fourth, room.card — the 名片干员 of ui/seatArt.js —, is described at
 // installCardSync): after every `welcome` (new or resumed
 // session — the server keeps them on the session and on the seat, so joining a room needs no resend) and after every
 // edit (debounced; a pending edit goes out at once when the overlay closes), they send `room.loadout { entries, ops }`
 // (sanitised against the loaded data/chess.json: ui/loadoutModel.js sanitizeEntries — a stale entry is dropped, never
 // the whole loadout; `ops` = the per-operator 潜能 / 练度 of 0.2.2, sanitizeOps against chess.json + backups.json), `room.ownership { notOwned }` (sent as stored: the server keeps the droppable chess and drops
-// the rest, so no data is needed), `room.diy { picks }` (sent as stored, structurally clean: the server keeps the
-// legal picks) and `room.skins { skins }` (ui/skins.js' own store; sent as stored, since an appearance lives in a
+// the rest, so no data is needed) and `room.skins { skins }` (ui/skins.js' own store; sent as stored, since an appearance lives in a
 // cosmetic plugin's overlay and can only fail to resolve — and unlike the three above it is accepted in ANY phase, so a
 // match takes it at once). Replies: RATE → retried later; WRONG_PHASE / ROOM_STARTED → the running match keeps what it
-// took (the loadout locks when INFO_CHECK ends; the ownership and the 自选 picks never change during a match) — stored
-// for the next match, not an error for the player; anything else is logged. `sync` / `ownSync` / `diySync` /
-// `skinsSync` ∈ 'idle' | 'pending' | 'sending' | 'synced' | 'locked' | 'error' are mirrored into the store for the
+// took (the loadout locks when INFO_CHECK ends; the ownership never changes during a match) — stored
+// for the next match, not an error for the player; anything else is logged. `sync` / `ownSync` / `skinsSync` ∈ 'idle' | 'pending' | 'sending' | 'synced' | 'locked' | 'error' are mirrored into the store for the
 // screen's status line.
 // A room with gameplay plugins (DESIGN §32.6): data.js then shows the room's content set, so what goes out is checked
 // against the room's data (its operators too); the stored settings keep every entry — one the room does not know is
 // only left out of what is sent, never deleted. Whenever the room's content set arrives or goes (content.js contentSet)
-// the three settings are sent again, and the 自选 picker's list (`diyKitted`) is the set's own (else welcome's).
+// the settings are sent again.
 // Official versions (DESIGN §35.23, M1): the loadout and the 干员持有 list are stored by operator (charId: `byChar`,
 // `notOwnedChars` — every version reuses chess ids for other operators) and shown as views by the chess ids of the data
 // on screen (`entries`, `notOwned`: refreshViews, rebuilt whenever that data changes — installSettingsViews); an edit is
 // written back through the map of the view it was made on (setEntries / setNotOwned `base`). A v1 store is migrated
-// through 第二期下半's chess.json (migrateSettings; nothing is sent before). The 自选 picks are the version's own
-// (diyModel.js diyPrefKey). Every sync waits for the data the server checks against (canSendSettings): never while the
+// through 第二期下半's chess.json (migrateSettings; nothing is sent before). Every sync waits for the data the server checks against (canSendSettings): never while the
 // page's content loads, in a room once the room's content is on the page, outside a room only on the server's default
 // version (第二期下半's own files unless welcome.versions names another default);
 // a room entered after the lobby could not send them sends them then (not at every room entry: the server keeps the
@@ -67,7 +63,6 @@ import {
   notOwnedView,
   rebaseChars,
 } from './ownershipModel.js';
-import { parseStoredDiy, toStoredDiy, cleanPicks, sanitizeDiyPicks, diyPrefKey } from './diyModel.js';
 import { skinsStore, SKINS_KEY, SKINS_SYNC_KEY, parseStoredSkins } from './skins.js';
 import { cardStore, CARD_KEY, CARD_SYNC_KEY, cardOperators } from './seatArt.js';
 import { needsContent, serverDefaultVersion } from '../versions.js';
@@ -105,19 +100,11 @@ function readStoredOps() {
     return {};
   }
 }
-function readStoredDiy(version = DEFAULT_VERSION) {
-  try {
-    return parseStoredDiy(loadPref(diyPrefKey(version), null));
-  } catch {
-    return {};
-  }
-}
 
 /**
  * Loadout + ownership + screen state (separate from the app store: it must survive room / match resets). By operator
  * (DESIGN §35.23): `byChar` / `notOwnedChars` are the stored settings (null while a v1 store waits for its migration);
- * `entries` / `notOwned` are their views by the chess ids of the data on screen (what the screens and the sync read);
- * `diy` is the picks of the version on screen (`diyVersion`).
+ * `entries` / `notOwned` are their views by the chess ids of the data on screen (what the screens and the sync read).
  */
 export const loadoutStore = createStore({
   entries: legacyEntries || {},
@@ -125,17 +112,13 @@ export const loadoutStore = createStore({
   ops: readStoredOps(), // 0.2.2 潜能 / 练度: { [charId]: { potential?, cultivate? } } ({} = every operator 潜能 6, 精英2 Lv.60)
   notOwned: legacyNotOwned || [], // 干员持有: base chess ids marked 未持有 (sorted; [] = every operator owned) — the view
   notOwnedChars: legacyNotOwned ? null : parseStoredOwnershipChars(storedOwnership),
-  diy: readStoredDiy(), // 自选编队: { [slotBaseId]: { charId, skillIndex?, uniEquipId? } } ({} = every slot empty)
-  diyVersion: DEFAULT_VERSION,
-  diyKitted: null, // the operators a DIY slot may field (welcome.diyKitted; null before the first welcome)
   open: false,
   from: null, // 'lobby' | 'room' | 'briefing' | 'prep'
-  tab: 'loadout', // 'loadout' (干员调配) | 'ownership' (干员持有) | 'diy' (自选编队)
+  tab: 'loadout', // 'loadout' (干员调配) | 'ownership' (干员持有)
   sel: null, // selected base chess id
   filters: { tier: null, prof: null, bond: null, query: '', changedOnly: false },
   sync: 'idle',
   ownSync: 'idle',
-  diySync: 'idle',
 });
 
 // ---- by operator: views, migration (DESIGN §35.23) --------------------------------------------------------------------
@@ -153,8 +136,8 @@ export function shownCharMap() {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Rebuild the views for the data on screen (`entries` / `notOwned` from byChar / notOwnedChars, `diy` from the version's
- * own key) — whenever the shown data changes (installSettingsViews) and before a send (the sync's prepare).
+ * Rebuild the views for the data on screen (`entries` / `notOwned` from byChar / notOwnedChars) — whenever the shown
+ * data changes (installSettingsViews) and before a send (the sync's prepare).
  * @param {{ target?: typeof loadoutStore }} [opts]
  */
 export function refreshViews({ target = loadoutStore } = {}) {
@@ -170,11 +153,6 @@ export function refreshViews({ target = loadoutStore } = {}) {
     const view = notOwnedView(s.notOwnedChars, map);
     if (!same(view, s.notOwned)) patch.notOwned = view;
     viewMaps.set(patch.notOwned || s.notOwned, map);
-  }
-  const version = pageVersion();
-  if (version !== s.diyVersion) {
-    patch.diy = readStoredDiy(version);
-    patch.diyVersion = version;
   }
   if (Object.keys(patch).length) target.set(patch);
 }
@@ -431,34 +409,9 @@ export function applyOwnershipImport(list, lookup) {
   return { applied: clean.length, dropped: Math.max(0, asked - clean.length) };
 }
 
-/** Replace the stored 自选编队 picks of the version on screen (its own key: diyModel.js diyPrefKey; the sync picks the change up). */
-export function setDiyPicks(picks) {
-  const next = cleanPicks(picks);
-  try {
-    savePref(diyPrefKey(loadoutStore.get().diyVersion), toStoredDiy(next));
-  } catch {
-    /* private mode: the session keeps it */
-  }
-  loadoutStore.set({ diy: next });
-}
-
-/**
- * Apply an imported roster (parseDiyImport(...).picks), sanitised against the loaded data and the kit list (the picks
- * the server would keep), persisted and synced like an edit. An empty roster is a valid import (= every slot empty).
- * @param {Record<string, any>} picks @param {any} data `{ chess, backups }` @param {Iterable<string>|null} kitted
- * @returns {{ applied: number, dropped: number }}
- */
-export function applyDiyImport(picks, data, kitted) {
-  const asked = Object.keys(cleanPicks(picks)).length;
-  const clean = sanitizeDiyPicks(picks, data, kitted);
-  setDiyPicks(clean);
-  const applied = Object.keys(clean).length;
-  return { applied, dropped: Math.max(0, asked - applied) };
-}
-
 /**
  * Open the 干员调配 overlay. @param {'lobby'|'room'|'briefing'|'prep'} from @param {string|null} [sel]
- * @param {'loadout'|'ownership'|'diy'|null} [tab] the tab to show (default: the last one)
+ * @param {'loadout'|'ownership'|null} [tab] the tab to show (default: the last one)
  */
 export function openLoadout(from = 'lobby', sel = null, tab = null) {
   data.load('chess');
@@ -474,7 +427,7 @@ export function openLoadout(from = 'lobby', sel = null, tab = null) {
     from,
     ...(sel ? { sel } : {}),
     ...(from === 'prep' ? { tab: 'loadout', sync: 'idle' } : {}),
-    ...(tab === 'loadout' || tab === 'ownership' || tab === 'diy' ? { tab } : {}),
+    ...(tab === 'loadout' || tab === 'ownership' ? { tab } : {}),
   });
 }
 export const closeLoadout = () => loadoutStore.set({ open: false });
@@ -745,8 +698,8 @@ export function installLoadoutSync({
   const ready = getChessReady || (() => data.load('chess'));
   const readyBackups = getBackupsReady || (() => data.load('backups'));
   const lookup = lookupChess || ((id) => data.lookup('chess', id));
-  // the operators a 潜能 / 练度 may name (shared/protocol.js cultivationCharIds: the roster + the 自选 owned pool)
-  const opIds = operatorIds || (() => cultivationCharIds(data.get('chess'), data.get('backups')));
+  // the operators a 潜能 / 练度 may name (shared/protocol.js cultivationCharIds: the roster)
+  const opIds = operatorIds || (() => cultivationCharIds(data.get('chess')));
   return installPrefSync({
     net,
     timers,
@@ -920,32 +873,27 @@ export function installSkinsSync({
  * Wire the 名片干员 sync once (PR #643 split 6, ui/seatArt.js): `room.card { charId }` after every welcome, every pick
  * and whenever the room's content set arrives or goes — the server keeps it on the session, so it follows the player
  * into every room (server/lobby.js card / humanSeat), and the room sees it as room.state seats[].card. The list is the
- * room's picker's (ui/seatArt.js cardOperators): the visible chess operators plus the room version's 自选编队 pool (#877).
+ * room's picker's (ui/seatArt.js cardOperators): the visible chess operators.
  * A pick the data shown now does not list (a plugin operator, the room left) goes out as '' (默认), as one's own card
  * draws it; the pref
  * keeps it. The engine retries RATE / TIMEOUT / OFFLINE (review fix of PR #813: the room's own effect gave up after
  * them, so teammates kept the old card); BAD_MSG is final ('error', logged).
  * @param {{ net: any, timers?: { setTimeout: Function, clearTimeout: Function }, target?: ReturnType<typeof createStore>,
- *   getChessReady?: () => Promise<any>, getBackupsReady?: () => Promise<any>, listChess?: () => any[],
- *   listBackups?: () => any, notify?: (text: string) => void, content?: any }} deps
+ *   getChessReady?: () => Promise<any>, listChess?: () => any[], notify?: (text: string) => void, content?: any }} deps
  */
 export function installCardSync({
   net,
   timers,
   target = cardStore,
   getChessReady,
-  getBackupsReady,
   listChess,
-  listBackups,
   notify,
   content = appContentSet,
   app = store,
   gate = null,
 } = {}) {
   const ready = getChessReady || (() => data.load('chess'));
-  const readyBackups = getBackupsReady || (() => data.load('backups'));
   const list = listChess || (() => data.list('chess'));
-  const backupsOf = listBackups || (() => data.get('backups'));
   return installPrefSync({
     net,
     timers,
@@ -965,78 +913,7 @@ export function installCardSync({
       const want = target.get()[CARD_KEY];
       if (!want) return { charId: '' };
       if ((await ready()) == null) return null;
-      // a chess operator needs nothing more: the common pick goes out before backups.json is asked for
-      if (cardOperators(list()).some((c) => c.charId === want)) return { charId: want };
-      // 自选编队 operator (#877): no chess record of its own, listed only through backups.diy.ownedPool — the same list
-      // the room's picker draws (cardOperators(chess, backups)), so a pool pick goes out as itself, never as 默认
-      if ((await readyBackups()) == null) return null;
-      return { charId: cardOperators(list(), backupsOf()).some((c) => c.charId === want) ? want : '' };
+      return { charId: cardOperators(list()).some((c) => c.charId === want) ? want : '' };
     },
   });
-}
-
-/**
- * Wire the 自选编队 sync once (0.2.0 DIY): `room.diy { picks }` after every welcome and edit. The picks go as stored
- * (structurally clean); the server keeps the legal ones. During a match the server stores them for the next one
- * (ROOM_STARTED → 'locked'): the setting is out of match. Every `welcome` also brings the operators a DIY slot may field
- * (`diyKitted`, the picker's list).
- * @param {{ net: any, timers?: { setTimeout: Function, clearTimeout: Function }, target?: ReturnType<typeof createStore>,
- *   notify?: (text: string) => void }} deps
- */
-export function installDiySync({
-  net,
-  timers,
-  target = loadoutStore,
-  notify,
-  content = appContentSet,
-  app = store,
-  gate = null,
-} = {}) {
-  // the picker's list: welcome's, and the operators the room's content set adds while it plays one (DESIGN §32.6)
-  let welcomeList = null;
-  let joined = { base: null, extra: null, list: null };
-  const pickList = () => {
-    const extra = content?.get().status === 'ready' ? content.get().kitted : null;
-    if (!welcomeList || !Array.isArray(extra) || !extra.length) return welcomeList;
-    if (joined.base !== welcomeList || joined.extra !== extra)
-      joined = { base: welcomeList, extra, list: [...new Set([...welcomeList, ...extra])] };
-    return joined.list;
-  };
-  const offKit = net.on('welcome', (msg) => {
-    welcomeList = msg && Array.isArray(msg.diyKitted) ? msg.diyKitted.filter((x) => typeof x === 'string') : null;
-    target.set({ diyKitted: pickList() });
-  });
-  const offKitContent = content
-    ? content.subscribe(() => {
-        const l = pickList();
-        if (l !== target.get().diyKitted) target.set({ diyKitted: l });
-      })
-    : null;
-  const sync = installPrefSync({
-    net,
-    timers,
-    target,
-    notify,
-    content,
-    app,
-    gate,
-    key: 'diy',
-    stateKey: 'diySync',
-    msgType: 'room.diy',
-    field: 'picks',
-    tag: 'diy',
-    lockedText: N_('自选编队是局外设置，修改将在下一局生效'),
-    async prepare() {
-      if (target === loadoutStore) refreshViews(); // the picks of the version on screen
-      return cleanPicks(target.get().diy);
-    },
-  });
-  return {
-    flush: sync.flush,
-    dispose() {
-      offKit?.();
-      offKitContent?.();
-      sync.dispose();
-    },
-  };
 }

@@ -26,7 +26,6 @@ import { readFileSync } from 'node:fs';
 import { pickModeAttacks, pickModeHits, skillModeLetter } from '../tools/assets/audio.mjs';
 
 const P = (f) => `player/${f.startsWith('p_imp') ? 'p_imp' : 'p_atk'}/${f}.mp3`;
-const CHEN3 = 'char_1050_chen3';
 const manifest = JSON.parse(readFileSync(new URL('../data/assets.json', import.meta.url), 'utf8'));
 
 /** 赤刃明霄陈's own banks, exactly as excel/audio_data.json lists them. */
@@ -61,16 +60,6 @@ test("pickModeHits: only ON_ABILITY_HIT banks, and a mode without one keeps the 
   assert.deepEqual(pickModeAttacks(leizi), { d: [P('p_atk_lzxqlkl_d1')], s: [P('p_atk_lzxqlkl_s')] });
   assert.deepEqual(pickModeHits(new Map()), {});
   assert.deepEqual(pickModeHits(undefined), {});
-});
-
-test('the committed manifest: her S3 swing and impact are the `_s` pair, her normal pair is untouched', () => {
-  const u = manifest.audio.sfx.units[CHEN3];
-  assert.equal(u.attack, '/assets/audio/sfx/player/p_atk/p_atk_hljdswd_n.mp3', '普通攻击的挥砍');
-  assert.equal(u.hit, '/assets/audio/sfx/player/p_imp/p_imp_hljdswd_n.mp3', '普通攻击的命中');
-  assert.equal(u.attacks?.['2'], '/assets/audio/sfx/player/p_atk/p_atk_hljdswd_s.mp3', 'S3 的挥砍');
-  assert.equal(u.hits?.['2'], '/assets/audio/sfx/player/p_imp/p_imp_hljdswd_s.mp3', 'S3 的斩击（命中）');
-  assert.equal(u.attacks?.['0'], '/assets/audio/sfx/player/p_atk/p_atk_hljdfswd_d.mp3', '技能1 的挥砍');
-  assert.equal(u.hits?.['0'], '/assets/audio/sfx/player/p_imp/p_imp_hljdrfswd_d.mp3', '技能1 的命中');
 });
 
 test("every manifest hits entry is a mode impact: a skill-mode file, or the mode's own plain `_n` file (#679)", () => {

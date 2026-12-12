@@ -10,12 +10,7 @@ import { pluginSupportsVersion } from '../../shared/plugins/manifest.js';
 import { manifestTextWithoutNotices } from '../../shared/plugins/notices.js';
 import { resolvePluginOrder } from '../../shared/plugins/order.js';
 import { applyPatches, normalizeSettings } from '../../shared/plugins/patch.js';
-import {
-  expandGameplayRecords,
-  reconcilePluginBonds,
-  reconcilePluginTokens,
-  validateGameplayData,
-} from './gameplayRecords.js';
+import { expandGameplayRecords, reconcilePluginBonds, validateGameplayData } from './gameplayRecords.js';
 import { expandTraitRecords, operatorTraitPatchProblems } from './operatorTraits.js';
 import { expandFxRecords } from './fxRecords.js';
 import {
@@ -30,7 +25,6 @@ import {
 import { buildRecordOverlay, walkOverlay, getPath, applyRecordOverlay } from '../../shared/i18nData.js';
 import { computeGroundPaths, computeDeployTiles } from '../sim/groundPaths.js';
 import { officialKit } from '../sim/content/index.js';
-import { KITTED_CHARS } from '../sim/content/kits/index.js';
 import { officialBoundsOf, rememberOfficialBounds } from '../../shared/plugins/officialBounds.js';
 import { browserScriptSources } from '../../shared/plugins/scriptLoad.js';
 import { preflightScripts } from './scriptPreflight.js';
@@ -85,14 +79,12 @@ const maps = (data) => ({
   bonds: data.bonds,
   modes: data.config?.modes,
   units: data.backups?.units,
-  operators: data.backups?.diy?.operators,
 });
 const prefixes = {
   ...Object.fromEntries(Object.entries(RECORD_MAPS).map(([k, v]) => [k, v[0]])),
   bonds: 'bond_x',
   modes: 'mode_x',
   units: 'char_x',
-  operators: 'char_x',
 };
 /** All map replacements are checked too, so a root merge cannot bypass addition/dependency/deletion rules. */
 function writesAllowed(before, after, plugin, owners) {
@@ -430,7 +422,7 @@ function composeContentSet({ registry, ids = [], checkDataOnly = false, version 
     data.dsl = table;
   }
   if (plugins.length) {
-    data = reconcilePluginTokens(reconcilePluginBonds(data));
+    data = reconcilePluginBonds(data);
     for (const p of plugins)
       if (p.offers?.length)
         problems.push(...offerReferenceProblems(p.offers, p.manifest, p.content.documents, base.data, data));
@@ -598,7 +590,6 @@ function composeContentSet({ registry, ids = [], checkDataOnly = false, version 
     index,
     settings,
     bounds: boundsSnap,
-    kitted: [...KITTED_CHARS, ...Object.keys(data.backups.units).filter((id) => !own(base.data.backups.units, id))],
     // PLUGIN API v2 (docs/PLUGINS.md §10b): the interaction windows the set declares, tagged with their plugin. Data
     // only and already checked by the registry; a set without one omits the field, so nothing downstream changes.
     ...(offers.length ? { offers } : {}),

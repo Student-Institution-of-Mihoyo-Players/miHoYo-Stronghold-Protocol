@@ -238,8 +238,8 @@ function normalizePlayerRow(raw, quit = false) {
     .filter(isObj)
     .slice(0, MAX_LINEUP)
     .map((u) => {
-      // ids only — the tile position (row/col) is replay detail, not a statistic; items kept (配发装备统计); a 自选
-      // pick and a 补位 stand-in kept too, or the replayed card would draw the plain operator
+      // ids only — the tile position (row/col) is replay detail, not a statistic; items kept (配发装备统计); a 补位
+      // stand-in kept too, or the replayed card would draw the plain operator
       const e = {
         id: str(u.id) || '',
         golden: bool(u.golden),
@@ -250,13 +250,6 @@ function normalizePlayerRow(raw, quit = false) {
           .map((i) => i.slice(0, 64)),
       };
       if (u.kind === 'token') e.kind = 'token';
-      if (isObj(u.diy) && str(u.diy.charId)) {
-        e.diy = {
-          charId: str(u.diy.charId),
-          skillIndex: Number.isInteger(u.diy.skillIndex) ? u.diy.skillIndex : 0,
-          uniEquipId: str(u.diy.uniEquipId),
-        };
-      }
       if (str(u.standInFor)) e.standInFor = str(u.standInFor);
       return e;
     })
@@ -1145,7 +1138,7 @@ export function bondMemberChess(chess, bondId) {
   const seen = new Set();
   return (Array.isArray(chess) ? chess : [])
     .filter((c) => {
-      if (!c || c.isGolden || c.isHidden || c.isDiy || c.visible === false || !c.bonds?.includes(bondId)) return false;
+      if (!c || c.isGolden || c.isHidden || c.visible === false || !c.bonds?.includes(bondId)) return false;
       const key = `${c.charId}#${c.tier}`;
       if (seen.has(key)) return false;
       seen.add(key);

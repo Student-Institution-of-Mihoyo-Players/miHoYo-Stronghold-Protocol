@@ -15,7 +15,8 @@
 // The 机密商店 is in test/match/feedback1-secret-shop.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { hasDefaultGamedata, readDefaultGamedata } from '../helpers/defaultGamedata.js';
 import { PHASE } from '../../shared/constants.js';
 import { DATA, makeMatch } from './harness.js';
 import { FakeBattle } from './fakeBattle.js';
@@ -116,12 +117,11 @@ test('#2 screenshots → data: every card read is one act2autochess (下半) eff
   assert.equal(resolve(['悬赏·持续I', '萨卡兹枯朽战士', 1, 2]), 'enemyeffect_20_1', 'not 萨卡兹枯朽战士组长 (13_4)');
   assert.equal(CARD.get('enemyeffect_18_1').enemyKey, 'enemy_10094_crstf');
   assert.equal(CARD.get('enemyeffect_12_4').enemyKey, 'enemy_1148_dssbr');
-  const p = new URL('../../.cache/gamedata/excel/activity_table.json', import.meta.url);
-  if (!existsSync(p)) {
-    t.diagnostic('no .cache/gamedata: the season cross-check is skipped');
+  if (!hasDefaultGamedata('excel/activity_table.json')) {
+    t.diagnostic('no cached season tables: the season cross-check is skipped');
     return;
   }
-  const act = JSON.parse(readFileSync(p, 'utf8')).activity.AUTOCHESS_SEASON;
+  const act = readDefaultGamedata('excel/activity_table.json').activity.AUTOCHESS_SEASON;
   for (const id of seen) {
     const bb = act.act2autochess.effectBuffInfoDataDict[id][0].blackboard.find((x) => x.key === 'enemy_id').valueStr;
     assert.equal(CARD.get(id).enemyKey, bb, `${id}: the card's enemy is the effect's enemy_id`);
@@ -369,10 +369,9 @@ test('#2 R11 (22 matches: 悬赏决策 14, 机密商店 4, 战术决策 4, 道�
   assert.equal(H.pick, 'slot');
   // the data's block order, which does NOT settle which events R11 fires: bounty_hunter_1..7 after bossInitial_1..6;
   // 8..15 after artifact_paid_4 / 5 and right before the 绝境 / 终极-only hardbuff_select (read by blocks, R11 = 8..15)
-  const p = new URL('../../.cache/gamedata/excel/activity_table.json', import.meta.url);
-  if (existsSync(p)) {
+  if (hasDefaultGamedata('excel/activity_table.json')) {
     const keys = Object.keys(
-      JSON.parse(readFileSync(p, 'utf8')).activity.AUTOCHESS_SEASON.act2autochess.effectChoiceInfoDict,
+      readDefaultGamedata('excel/activity_table.json').activity.AUTOCHESS_SEASON.act2autochess.effectChoiceInfoDict,
     );
     const at = (k) => keys.indexOf(k);
     assert.equal(at('bounty_hunter_1'), at('bossInitial_6') + 1, 'bounty_hunter_1..7 right after the R9 events');

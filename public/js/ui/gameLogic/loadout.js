@@ -30,9 +30,8 @@ export function tokenVariantFor(token, ownerId = null) {
  * `modules[]`) and with older data (only the default `skill` / `module`).
  * 0.2.2: the record (stats, talents) is at the operator's 潜能 and its stats carry the 练度 multiplier — the player's
  * settings (`opts.ops`: m.private.ops / the 干员调配 store; missing = 潜能 6, 精英2 Lv.60), or a unit's own
- * (`opts.cultivation`: a teammate's UnitInfo — null = none); a 补位 stand-in / prototype 自选 record has neither
- * (shared/potential.js cultivationOf). The 练度 needs `opts.effects` (data/effects.json). A composed 自选 record is
- * already at its potential (gameLogic/diy.js: the pick's `potential`).
+ * (`opts.cultivation`: a teammate's UnitInfo — null = none); a 补位 stand-in record has neither
+ * (shared/potential.js cultivationOf). The 练度 needs `opts.effects` (data/effects.json).
  * @param {any} chess the chess record (normal or elite)
  * @param {any} loadout m.private.loadout `{ [baseChessId]: { skill, module } }` (entries equal to the defaults may be
  *   missing); null → defaults
@@ -118,13 +117,13 @@ export function chessLoadout(chess, loadout, getChess = () => null, opts = {}) {
 
 /**
  * The 潜能 / 练度 of a card's record (chessLoadout `opts`): the unit's own (`cultivation`, null = none) or the player's
- * settings (`ops`, shared/potential.js cultivationOf — null for a stand-in / prototype 自选 record).
+ * settings (`ops`, shared/potential.js cultivationOf — null for a stand-in record).
  * @returns {{ potential: number, cultivate: number|null } | null}
  */
 function cultivationFor(chess, opts) {
   if (opts && opts.cultivation !== undefined) {
     const c = opts.cultivation;
-    if (!isObj(c) || !isObj(chess) || chess.standInFor || chess.diyProto) return null;
+    if (!isObj(c) || !isObj(chess) || chess.standInFor) return null;
     return {
       potential: isPotential(c.potential) ? c.potential : 6,
       cultivate: isCultivate(c.cultivate) ? c.cultivate : null,
@@ -135,7 +134,7 @@ function cultivationFor(chess, opts) {
 
 /**
  * The 潜能 / 练度 a battle / scouting unit fights at (UnitInfo `potential` — below 6 only — and `cultivate`, 0.2.2): for
- * chessLoadout `opts.cultivation`; null when the unit has neither (a stand-in, a prototype 自选 piece, a raw unit).
+ * chessLoadout `opts.cultivation`; null when the unit has neither (a stand-in, a raw unit).
  * @param {any} unit UnitInfo
  */
 export function unitCultivation(unit) {
