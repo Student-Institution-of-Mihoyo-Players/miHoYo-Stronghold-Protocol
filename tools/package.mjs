@@ -187,6 +187,8 @@ const AGLAEA_FILES = [
   'plugin.json',
   'plugin.lock.json',
   'data/operator.json',
+  'data/token.json',
+  'data/trait.json',
   'sim/index.js',
   'i18n/en.json',
   'test/aglaea.test.js',

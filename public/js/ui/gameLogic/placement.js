@@ -471,11 +471,13 @@ export function canPlace(ctx, uid, target) {
         ? { row: src.row, col: src.col, piece: occ.piece }
         : null;
     const range = summonRange(ctx, piece, ownerSwap);
-    if (range && !range.has(tileKey(row, col)))
+    if (range && !range.has(tileKey(row, col))) {
+      const grid = summonPlacementGrid(piece.id);
       return no(
         'BAD_TILE',
-        summonPlacementGrid(piece.id) ? t('只能部署在召唤者相邻四格') : t('只能部署在召唤者攻击范围内'),
+        grid ? t('只能部署在召唤者周围的指定{count}格', { count: grid.length }) : t('只能部署在召唤者攻击范围内'),
       );
+    }
     const out = summonExcluded(ctx, piece, ownerSwap);
     if (out && out.has(tileKey(row, col))) return no('BAD_TILE', t('只能部署在召唤者攻击范围外'));
     if (src.area === 'board') {
