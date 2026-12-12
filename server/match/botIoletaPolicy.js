@@ -88,12 +88,12 @@ function visibleCounts(gd, ps) {
   return out;
 }
 
-function stockOf(m, base) {
+function stockOf(m) {
   return m.pool;
 }
 
 function stockLeft(m, base) {
-  return Math.max(0, stockOf(m, base)?.left(base) || 0);
+  return Math.max(0, stockOf(m)?.left(base) || 0);
 }
 
 function obtainable(m, base, held, visible) {
@@ -323,7 +323,7 @@ export function ioletaCanLevel(m, ps) {
     visible = visibleCounts(gd, ps);
   const stage = ps.shop.level;
   const targets = plan.targets.filter(
-    (t) => t.elite && t.stage === stage && !inactive(m, gd, t.bond) && canFinish(m, ps, t, held, visible),
+    (t) => t.elite && t.stage === stage && !inactive(m, gd, t.bond) && canFinish(m, t, held, visible),
   );
   const missing = targets.filter((t) => !held.elites.has(t.base)).length;
   if (stage === 1)
