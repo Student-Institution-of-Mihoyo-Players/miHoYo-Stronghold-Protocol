@@ -70,7 +70,7 @@
       "type": "string",
       "maxLength": 60,
       "pattern": "^\\s*(?:\\*|x|(?:\\^|~|>=|<=|>|<|=)?v?\\d+(?:\\.(?:\\d+|[xX*]))?(?:\\.(?:\\d+|[xX*]))?)(?:\\s+(?:\\*|x|(?:\\^|~|>=|<=|>|<|=)?v?\\d+(?:\\.(?:\\d+|[xX*]))?(?:\\.(?:\\d+|[xX*]))?))*(?:\\s*\\|\\|\\s*(?:\\*|x|(?:\\^|~|>=|<=|>|<|=)?v?\\d+(?:\\.(?:\\d+|[xX*]))?(?:\\.(?:\\d+|[xX*]))?)(?:\\s+(?:\\*|x|(?:\\^|~|>=|<=|>|<|=)?v?\\d+(?:\\.(?:\\d+|[xX*]))?(?:\\.(?:\\d+|[xX*]))?))*)*\\s*$",
-      "description": "The game versions it is made for: \">=0.4.0 <0.5.0\", \"0.4.x\", \"^0.4.0\" … (0.4.x also runs plugins made for 0.3.x)"
+      "description": "The game versions it is made for: \">=0.4.0 <0.5.0\", \"0.4.x\", \"^0.4.0\" … (0.4.x also accepts the 0.3.x app range; API compatibility is checked separately)"
     },
     "api": {
       "type": "integer",

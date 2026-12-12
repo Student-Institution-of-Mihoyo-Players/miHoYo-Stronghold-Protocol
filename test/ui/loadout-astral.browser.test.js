@@ -409,6 +409,7 @@ describe("the data screens' layers in headless Chrome", { skip }, () => {
             const on = await strip(page);
             const at = `${lang} ${size} ${name}`;
             assert.equal(on.widths.length, off.widths.length, `${at}: reads the strip`);
+            assert.equal(on.widths.length, name === 'list' ? 2 : 4, `${at}: all remaining tabs are measured`);
             assert.ok(
               [off.clearL, off.clearR, on.clearL, on.clearR].every(Number.isFinite),
               `${at}: reads the header's two sides`,
@@ -424,7 +425,7 @@ describe("the data screens' layers in headless Chrome", { skip }, () => {
           }
         }
       }
-      assert.equal(seen, 42); // 干员调配's three tabs and 统计数据's four, in three languages at two sizes
+      assert.equal(seen, 36); // 干员调配's two tabs and 统计数据's four, in three languages at two sizes
       assert.ok(Math.max(...grown) <= 8, `a tab grows a few px at most: ${Math.max(...grown)}`);
       assert.deepEqual(problems, []);
     });
