@@ -594,7 +594,10 @@ describe(
           );
         assert.ok(await page.$('.lo-minfo__title .lo-minfo__icon'), "the selected module's info shows its icon too");
       } else {
-        for (const t of tiles) assert.equal(t.letter, t.type.slice(-1), JSON.stringify(t));
+        for (const t of tiles) {
+          if (t.src) assert.match(t.src, new RegExp(`^/assets/(?:~[0-9a-f]{16}/)?module/${t.type}\\.png$`, 'i'));
+          else assert.equal(t.letter, t.type.slice(-1), JSON.stringify(t));
+        }
       }
       await page.hover('.lo-mod[data-module]:not(.is-on):not(.lo-mod--none)');
       await page.screenshot({ path: path.join(OUT, 'module-icons.png') });
