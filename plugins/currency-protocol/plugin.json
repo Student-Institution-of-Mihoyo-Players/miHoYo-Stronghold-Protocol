@@ -5,7 +5,7 @@
     "zh": "货币协议",
     "en": "Currency Protocol"
   },
-  "version": "0.1.10",
+  "version": "0.1.11",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -25,8 +25,29 @@
     "assets.add"
   ],
   "assets": {
+    "audio": {
+      "sfx": {
+        "battle": {
+          "silverRailApproach": "assets/audio/silver-rail-approach.ogg",
+          "silverRailImpact": "assets/audio/silver-rail-impact.ogg"
+        }
+      }
+    },
     "ui": {
       "space-anchor": "assets/ui/space-anchor-256.png",
+      "silver-rail-engine": "assets/ui/silver-rail-engine.png",
+      "silver-rail-car-one": "assets/ui/silver-rail-car-one.png",
+      "silver-rail-car-two": "assets/ui/silver-rail-car-two.png",
+      "silver-rail-engine-up": "assets/ui/silver-rail-engine-up.png",
+      "silver-rail-middle-up": "assets/ui/silver-rail-middle-up.png",
+      "silver-rail-tail-up": "assets/ui/silver-rail-tail-up.png",
+      "silver-rail-engine-down": "assets/ui/silver-rail-engine-down.png",
+      "silver-rail-middle-down": "assets/ui/silver-rail-middle-down.png",
+      "silver-rail-tail-down": "assets/ui/silver-rail-tail-down.png",
+      "silver-rail-gangway": "assets/ui/silver-rail-gangway.png",
+      "silver-rail-smoke-top": "assets/ui/silver-rail-smoke-top.png",
+      "silver-rail-smoke-plume": "assets/ui/silver-rail-smoke-plume.png",
+      "silver-rail-smoke-blue": "assets/ui/silver-rail-smoke-blue.png",
       "chimera/shuoguaihua/0": "assets/chimeras/shuoguaihua/walk-00.png",
       "chimera/shuoguaihua/1": "assets/chimeras/shuoguaihua/walk-01.png",
       "chimera/shuoguaihua/2": "assets/chimeras/shuoguaihua/walk-02.png",

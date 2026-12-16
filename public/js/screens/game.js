@@ -2942,7 +2942,7 @@ function MatchScreen() {
     ${
       anchorFacing && view && spaceAnchor
         ? html`<${FacingWheel} key=${`anchor:${anchorFacing.row},${anchorFacing.col}`}
-      view=${view} row=${anchorFacing.row} col=${anchorFacing.col} grid=${null} name=${t('界域定锚')}
+      view=${view} row=${anchorFacing.row} col=${anchorFacing.col} grid=${null} anchorRoute=${true} name=${t('界域定锚')}
       onPreview=${(dir) => setAnchorFacing((f) => (f && f.dir !== (dir || spaceAnchor.dir) ? { ...f, dir: dir || spaceAnchor.dir } : f))}
       onCommit=${async (dir) => {
         const f = anchorFacing;

@@ -60,11 +60,13 @@ export function refreshCurrencyProtocolReleaseLock(root) {
   const lock = json(plainPath(root, `${PLUGIN}/plugin.lock.json`));
   if (lock.id !== ID || lock.version !== manifest.version)
     throw new Error('Pack currency-protocol before refreshing its media lock');
-  const media = new Set(
-    Object.values(manifest.assets ?? {})
-      .flatMap((group) => Object.values(group ?? {}))
-      .filter((name) => typeof name === 'string' && name.startsWith('assets/')),
-  );
+  const media = new Set();
+  function collect(value) {
+    if (typeof value === 'string' && value.startsWith('assets/')) media.add(value);
+    else if (value && typeof value === 'object' && !Object.hasOwn(value, 'ref'))
+      for (const child of Object.values(value)) collect(child);
+  }
+  collect(manifest.assets);
   if (!media.size) throw new Error('No local Currency Protocol media is declared in plugin.json');
   const files = Object.fromEntries(Object.entries(lock.files || {}).filter(([name]) => media.has(name)));
   if (Object.keys(files).length !== media.size)
@@ -99,7 +101,7 @@ export function setupCurrencyProtocol(root, { archive, check = false } = {}) {
     throw new Error('Currency Protocol media ZIP is larger than its locked limit');
   const zip = fs.readFileSync(archive);
   const entries = archiveEntries(zip, media);
-  const missing = entries.filter(({ name, data }) => {
+  const missing = entries.filter(({ name }) => {
     const file = plainPath(root, `${PLUGIN}/${name}`);
     return !fs.existsSync(file) || !matches(fs.readFileSync(file), media.files.get(name));
   });

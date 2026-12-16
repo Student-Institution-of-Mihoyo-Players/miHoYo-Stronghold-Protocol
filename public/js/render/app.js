@@ -192,6 +192,7 @@ import {
   flightView,
 } from './app/view.js';
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
+import { createSilverRailVisual } from './silverRail.js';
 import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
 import { t, getLang } from '../../../shared/i18n.js';
 
@@ -540,6 +541,16 @@ export async function createFieldView(host, options = {}) {
       anim: layers.anim,
     });
     setupCleanup.push(() => tiles.destroy());
+    const silverRail = createSilverRailVisual(P, layers.fxAdd, tiles, opts.data?.get?.('assets')?.ui, layers.vfxOver);
+    setupCleanup.push(() => silverRail.destroy());
+    const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+    function setRailShake(offset) {
+      // Only the board and its actors move. Screen overlays and the HUD stay fixed.
+      const { x = 0, y = 0 } = (!reduceMotion?.matches && offset) || {};
+      if (world.x === x && world.y === y) return;
+      world.position.set(x, y);
+      if (board3dCanvas) board3dCanvas.style.transform = x || y ? `translate(${x}px, ${y}px)` : '';
+    }
     const fx = new FxSystem({
       P,
       layers,
@@ -1499,6 +1510,8 @@ export async function createFieldView(host, options = {}) {
 
     function enterPrepMode() {
       mode = 'prep';
+      setRailShake(null);
+      silverRail.clear();
       chimeras.sync([]);
       prepChimeras.clear();
       held.clear();
@@ -1753,7 +1766,8 @@ export async function createFieldView(host, options = {}) {
       isOverCanvas: (cx, cy) => {
         try {
           const el = document.elementFromPoint(cx, cy);
-          return !el || el === canvas;
+          // The Space Anchor is only a marker: a dragged piece can still land on the tile beneath it.
+          return !el || el === canvas || !!el.closest?.('.gm-space-anchor');
         } catch {
           return true;
         }
@@ -2159,6 +2173,8 @@ export async function createFieldView(host, options = {}) {
       infos.clear();
       gone.clear();
       interp.reset();
+      setRailShake(null);
+      silverRail.clear();
       fx.clear();
       ofx.clear();
       wiring.clear();
@@ -2516,6 +2532,19 @@ export async function createFieldView(host, options = {}) {
           break;
         }
         case 'fx': {
+          if (e[1] === 'silverRailApproach') {
+            silverRail.approach(e[4]);
+            break;
+          }
+          if (e[1] === 'silverRailImpact') {
+            silverRail.impact(now);
+            ctx.audio?.silverRailImpact?.();
+            break;
+          }
+          if (e[1] === 'silverRailTrain') {
+            silverRail.depart(e[4], now);
+            break;
+          }
           if (e[1] === 'chimeraSpeech') {
             chimeras.speak(
               e[4]?.lines ? chimeraSpeechLine(e[4].lines, getLang(), e[4].index) : e[4]?.text,
@@ -2825,8 +2854,19 @@ export async function createFieldView(host, options = {}) {
         if (mode === 'battle') {
           const renderT = interp.update(now / 1000);
           if (Number.isFinite(renderT)) {
+            if (!presentation.ended)
+              ctx.audio?.syncSilverRail?.(renderT, interp.defaultRate, interp.meta?.silverRailDepartures);
             processEvents(renderT);
             const justEnded = presentation.update(renderT, interp.newestT, dt);
+            const rate = interp.defaultRate;
+            const shake = silverRail.update(
+              renderT + presentation.tail * rate,
+              cam,
+              interp.meta?.silverRailTracks,
+              rate,
+              vp,
+            );
+            setRailShake(presentation.ended ? null : shake);
             syncBattle(renderT);
             if (!presentation.ended) windUpAttacks(renderT);
             // the official effects run on the battle clock (render time of the snapshots: 1× / 2×, still while paused); the
@@ -2854,6 +2894,7 @@ export async function createFieldView(host, options = {}) {
             }
             // [ASSUMED] Bound long-lived one-shots to two presentation seconds after completion.
             if (presentation.ended && presentation.tail >= 2) {
+              ctx.audio?.stopSilverRail?.();
               ofx.clear();
               pluginFx.clear();
               fx.clear();
@@ -3245,6 +3286,7 @@ export async function createFieldView(host, options = {}) {
       destroy() {
         if (destroyed) return;
         destroyed = true;
+        ctx.audio?.stopSilverRail?.();
         try {
           ro?.disconnect();
         } catch {
@@ -3268,6 +3310,7 @@ export async function createFieldView(host, options = {}) {
         for (const k of [...views.keys()]) dropView(k);
         clearPen();
         holdScene(false); // no scene any more: the quiet budget may free the skeletons (lobby / room / result)
+        silverRail.destroy();
         try {
           fx.destroy();
         } catch {

@@ -193,31 +193,40 @@ test('March 7th release media installs from a matching attachment and repairs fr
   assert.equal(packageMarch7(root), output);
 });
 
-test('Currency Protocol packages the declared icon even when the old icon is still installed', async (t) => {
+test('Currency Protocol packages nested battle audio and the current icon, omitting obsolete files', async (t) => {
   const { root, put } = await fixture(t, 'file');
   const dir = 'plugins/currency-protocol';
   const previous = 'assets/bonds/chimera-garden.png';
   const current = 'assets/bonds/beast-garden.png';
+  const sound = 'assets/audio/silver-rail-approach.ogg';
   const data = Buffer.from('bond icon');
   const pin = { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') };
 
   put(
     `${dir}/plugin.json`,
-    JSON.stringify({ version: '0.1.0', assets: { bonds: { bond_x_currency_protocol_chimera_garden: current } } }),
+    JSON.stringify({
+      version: '0.1.0',
+      assets: {
+        bonds: { bond_x_currency_protocol_chimera_garden: current },
+        audio: { sfx: { battle: { silverRailApproach: sound } } },
+      },
+    }),
   );
   put(
     `${dir}/plugin.lock.json`,
-    JSON.stringify({ id: 'currency-protocol', version: '0.1.0', files: { [previous]: pin, [current]: pin } }),
+    JSON.stringify({
+      id: 'currency-protocol',
+      version: '0.1.0',
+      files: { [previous]: pin, [current]: pin, [sound]: pin },
+    }),
   );
   put(`${dir}/${previous}`, data);
   put(`${dir}/${current}`, data);
+  put(`${dir}/${sound}`, data);
 
   refreshCurrencyProtocolReleaseLock(root);
   const entries = readPluginZip(fs.readFileSync(packageCurrencyProtocol(root)), { maxBytes: 65536, maxFiles: 2 });
-  assert.deepEqual(
-    entries.map(({ name }) => name),
-    [current],
-  );
+  assert.deepEqual(entries.map(({ name }) => name).sort(), [sound, current]);
 });
 
 test('unified plugin-assets discovers all first-party locked-media plugins in the repository', () => {

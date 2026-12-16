@@ -445,6 +445,52 @@ describe('client range preview = sim range (every rangeGrid of chess / tokens / 
   });
 });
 
+test('Space Anchor previews span the entire battle lane and follow screen direction', async () => {
+  const { anchorRoutePolys } = await import('../../public/js/ui/facingWheel.js');
+  const seen = [];
+  const view = {
+    tileScreen(row, col) {
+      seen.push([row, col]);
+      return {
+        x: 50,
+        y: 50,
+        s: 100,
+        poly: [
+          [0, 0],
+          [100, 0],
+          [100, 100],
+          [0, 100],
+        ],
+      };
+    },
+  };
+  for (const [dir, tip] of Object.entries({
+    LEFT: '64.0,50.0',
+    RIGHT: '36.0,50.0',
+    UP: '50.0,64.0',
+    DOWN: '50.0,36.0',
+  })) {
+    seen.length = 0;
+    const cells = anchorRoutePolys(view, 10, 6, dir);
+    const horizontal = dir === 'LEFT' || dir === 'RIGHT';
+    assert.deepEqual(
+      seen,
+      horizontal ? Array.from({ length: 11 }, (_, i) => [10, i]) : [9, 10, 11, 12].map((r) => [r, 6]),
+    );
+    assert.equal(cells.length, seen.length);
+    assert.ok(cells.every((c) => c.arrows.split(' ')[1] === 'L' + tip && c.arrows.split('M').length === 3));
+  }
+  assert.deepEqual(anchorRoutePolys(view, 10, 6, null), []);
+  view.prepField = () => ({ kind: 'bossPrep', mirror: true });
+  assert.equal(anchorRoutePolys(view, 10, 6, 'LEFT').length, 21);
+  seen.length = 0;
+  assert.equal(anchorRoutePolys(view, 10, 6, 'DOWN').length, 6);
+  assert.deepEqual(
+    seen.map(([r]) => r),
+    [7, 8, 9, 10, 11, 12],
+  );
+});
+
 describe('wheel stripes go under the units on the 3D board (review regression)', () => {
   test('stripeMount: between the 3D canvas and the Pixi canvas only when the 3D board is on; stripePolys offsets', async () => {
     const { stripeMount, stripePolys } = await import('../../public/js/ui/facingWheel.js');

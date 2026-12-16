@@ -130,6 +130,14 @@ export class BattleEvents {
       // `killed` above counts every counted knock-out (runtime splits / summons too) and may exceed `total`.
       resolved: this.resolved,
     };
+    if (this.silverRailSchedule)
+      snap.silverRailDepartures = [...new Set(this.silverRailSchedule.map(({ next }) => next).filter(Number.isFinite))];
+    if (this.silverRailTracks?.size)
+      snap.silverRailTracks = [...this.silverRailTracks.values()].map(({ row, col, directions }) => [
+        row,
+        col,
+        directions,
+      ]);
     if (this.chimeraAgents?.length) {
       this._chimeraVisualSent ??= new Map();
       snap.chimeras = this.chimeraAgents

@@ -90,6 +90,7 @@ import { mediaUrl } from './media.js';
 import { unhashedUrl } from '../../shared/assetPaths.js';
 
 const MAX_VOICES = 8;
+const RAIL_WHISTLE_LEAD = 2.1; // Playback seconds before the front of the engine enters.
 // [ASSUMED] Remake anti-spam intervals, retained at high game speeds; not official audio pool parameters (#680).
 const UNIT_COOLDOWN_MS = 160;
 const URL_GAP_MS = 45;
@@ -715,6 +716,7 @@ export class AudioManager {
     this.poolRequests = new Set(); // decoding / delayed requests; no playing slots reserved
     this.poolLoads = new Map(); // url → coalesced decode requests (one subscriber per URL, even across fields)
     this.poolFieldToken = 0;
+    this.rail = null;
     // prep landings (deployCue): their own voices — a full pool hands the oldest one's voice to the newest (_playLanding);
     // no per-file gap (one landing per piece, the cap bounds the overlap), the per-piece cooldown of the battle sounds
     this.landLimiter = new SfxLimiter({ maxVoices: LAND_VOICES, maxPerUrl: LAND_VOICES, urlGapMs: 0 });
@@ -1661,9 +1663,83 @@ export class AudioManager {
 
   /** End the field's sounds, including operator lines and prep landings still loading. UI/BGM/bond cues are separate. */
   stopFieldSounds() {
+    this.stopSilverRail();
     this.stopPoolSounds();
     this._stopVoice();
     for (const voice of [...this.landVoices]) this._stopLanding(voice);
+  }
+
+  // The approved take changes from whistle to rolling wheels at 2.333 s. Keep its original
+  // pitch at any battle speed, with the last 0.233 s of the whistle over the entering engine.
+  syncSilverRail(time, speed, departures) {
+    if (!this.ctx || !Number.isFinite(time) || !(speed > 0)) return;
+    if (!this.rail) {
+      // An empty schedule means a train is on the field. A late viewer can still hear its first hit.
+      if (departures == null) return;
+      const bank = this.getManifest()?.audio?.sfx?.battle;
+      if (!bank?.silverRailApproach && !bank?.silverRailImpact) return;
+      this.rail = { time: null, paused: false, sounded: new Set(), voices: new Set(), lastImpact: null };
+      this.preload([bank.silverRailApproach, bank.silverRailImpact]);
+    }
+    const rail = this.rail;
+    const paused = time === rail.time;
+    if (paused !== rail.paused) {
+      rail.paused = paused;
+      for (const voice of rail.voices) voice.playbackRate.value = paused ? 0 : 1;
+    }
+    rail.time = time;
+    for (const at of rail.sounded) if (at < time) rail.sounded.delete(at);
+    for (const at of departures ?? []) {
+      const remaining = (at - time) / speed;
+      if (!Number.isFinite(remaining) || remaining < 0 || remaining > RAIL_WHISTLE_LEAD || rail.sounded.has(at))
+        continue;
+      rail.sounded.add(at);
+      this._railCue('silverRailApproach', 0.65, at, speed);
+    }
+  }
+
+  silverRailImpact() {
+    // Coincident hits from parallel trains share one onset to avoid summing identical peaks.
+    if (!this.rail || this.rail.lastImpact === this.rail.time) return;
+    this.rail.lastImpact = this.rail.time;
+    this._railCue('silverRailImpact', 0.75);
+  }
+
+  async _railCue(name, volume, departure = null, speed = 1) {
+    const rail = this.rail;
+    if (!rail || this.volumes.muted || this.volumes.sfx <= 0) return;
+    const ctx = this.ctx;
+    try {
+      const url = this.getManifest()?.audio?.sfx?.battle?.[name];
+      if (!ctx || typeof url !== 'string') return;
+      const buf = await this._buffer(url);
+      if (!buf || this.rail !== rail || this.ctx !== ctx || this.volumes.muted || this.volumes.sfx <= 0) return;
+      // A late field entry or slow decode should join the take in progress.
+      const offset = departure == null ? 0 : RAIL_WHISTLE_LEAD - (departure - rail.time) / speed;
+      if (offset >= buf.duration) return;
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = volume;
+      src.buffer = buf;
+      src.playbackRate.value = rail.paused ? 0 : 1;
+      src.connect(gain);
+      gain.connect(this.sfxGain);
+      src.onended = () => {
+        rail.voices.delete(src);
+        src.disconnect();
+        gain.disconnect();
+      };
+      src.start(ctx.currentTime, Math.max(0, offset));
+      rail.voices.add(src);
+    } catch (err) {
+      this._warn('silverRail', err);
+    }
+  }
+
+  stopSilverRail() {
+    const rail = this.rail;
+    this.rail = null;
+    if (rail) for (const voice of rail.voices) voice.stop();
   }
 
   /**

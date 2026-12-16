@@ -2774,6 +2774,22 @@ button.bpop__harmony:hover {
   overflow: visible;
   pointer-events: none;
 }
+.fwheel__route polygon {
+  fill: rgba(132, 210, 255, 0.36);
+  stroke: rgba(151, 228, 255, 0.6);
+  stroke-width: 1px;
+}
+.fwheel__route path {
+  fill: none;
+  stroke: #32baff;
+  stroke-width: clamp(3px, 0.085rem, 7px);
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #094989);
+}
+.fwheel__route ~ .fwheel__dia .fwheel__chev.is-on path {
+  fill: #65d8ff;
+  filter: drop-shadow(0 0 3px #0074dc);
+}
 .fwheel__dia {
   position: absolute;
   transform: translate(-50%, -50%);

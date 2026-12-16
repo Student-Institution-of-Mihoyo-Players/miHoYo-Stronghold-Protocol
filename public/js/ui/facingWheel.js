@@ -40,6 +40,8 @@ import { facingSwallows, facingEnter } from './gameLogic.js';
 import { rangeStyle } from './rangeStyle.js';
 import { settingsStore } from './settings.js';
 import { t } from '../../../shared/i18n.js';
+import { GEO } from '../../../shared/constants.js';
+import { BOSS_ROW_SHIFT } from '../render/prepfield.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const rawOf = (view) => (view && view.raw) || view || null;
@@ -235,12 +237,60 @@ function Chevron({ dir, on }) {
   </g>`;
 }
 
+// Tile corners are in screen order even on a mirrored board. Orient the two
+// chevrons in that space and leave board-coordinate conversion to tileScreen.
+export function anchorRoutePolys(view, row, col, dir) {
+  if (!DIRS.includes(dir)) return [];
+  const boss = rawOf(view)?.prepField?.()?.kind === 'bossPrep';
+  const rect = boss ? GEO.BOSS_RECT : GEO.NORMAL_RECT;
+  const horizontal = dir === 'RIGHT' || dir === 'LEFT';
+  const start = horizontal ? rect.c0 : rect.r0 - (boss ? BOSS_ROW_SHIFT : 0);
+  const count = horizontal ? rect.c1 - rect.c0 + 1 : rect.r1 - rect.r0 + 1;
+  const result = [];
+  for (let i = start; i < start + count; i++) {
+    const poly = tileScreen(view, horizontal ? row : i, horizontal ? i : col)?.poly;
+    if (poly?.length !== 4) continue;
+    const [tl, tr, br, bl] = poly;
+    const point = (u, v) => {
+      const x = dir === 'RIGHT' ? u : dir === 'LEFT' ? 1 - u : v;
+      const y = dir === 'DOWN' ? u : dir === 'UP' ? 1 - u : v;
+      return [0, 1]
+        .map((k) => ((tl[k] * (1 - x) + tr[k] * x) * (1 - y) + (bl[k] * (1 - x) + br[k] * x) * y).toFixed(1))
+        .join(',');
+    };
+    const arrows = [0.25, 0.75]
+      .map((u) => `M${point(u - 0.11, 0.27)} L${point(u + 0.11, 0.5)} L${point(u - 0.11, 0.73)}`)
+      .join(' ');
+    result.push({ tile: poly.map((p) => p.join(',')).join(' '), arrows });
+  }
+  return result;
+}
+
+function AnchorRoute({ view, row, col, dir }) {
+  const cells = anchorRoutePolys(view, row, col, dir);
+  return html`<svg class="fwheel__stripes fwheel__route" aria-hidden="true">
+    ${cells.map((c) => html`<polygon points=${c.tile} />`)}
+    <path d=${cells.map((c) => c.arrows).join(' ')} />
+  </svg>`;
+}
+
 /**
  * The direction wheel overlay.
  * @param {{ view: any, row: number, col: number, grid: Array<[number, number]>|null, healing?: boolean, name?: string,
- *   onPreview?: (dir: string|null) => void, onCommit: (dir: string) => void, onCancel: () => void }} props
+ *   anchorRoute?: boolean, onPreview?: (dir: string|null) => void, onCommit: (dir: string) => void, onCancel: () => void }} props
  */
-export function FacingWheel({ view, row, col, grid, healing = false, name = '', onPreview, onCommit, onCancel }) {
+export function FacingWheel({
+  view,
+  row,
+  col,
+  grid,
+  healing = false,
+  name = '',
+  anchorRoute = false,
+  onPreview,
+  onCommit,
+  onCancel,
+}) {
   const g = useTileScreen(view, row, col);
   const [dir, setDir] = useState(null);
   const [drag, setDrag] = useState(null); // { id } while a pointer is down
@@ -365,6 +415,8 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
   }, []);
 
   const outside = !!drag && !!dir;
+  // The opposite wheel chevron would contradict the arrows behind the anchor.
+  const opposite = anchorRoute && dir ? DIRS[(DIRS.indexOf(dir) + 2) % DIRS.length] : null;
   const box = half * 2;
   return html`<div ref=${rootRef} tabIndex="-1" class=${cx('fwheel', drag && 'is-pressed', dir && `is-${dir.toLowerCase()}`)} role="dialog" aria-label=${name ? t('选择「{name}」的朝向', { name }) : t('选择朝向')}
       onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerCancel=${onPointerCancel}
@@ -372,7 +424,8 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
         e.preventDefault();
         onCancel();
       }}>
-    ${g ? html`<${Stripes} healing=${healing} tiles=${tiles} view=${view} row=${row} col=${col} />` : null}
+    ${g && anchorRoute && dir ? html`<${AnchorRoute} view=${view} row=${row} col=${col} dir=${dir} />` : null}
+    ${g && !anchorRoute ? html`<${Stripes} healing=${healing} tiles=${tiles} view=${view} row=${row} col=${col} />` : null}
     ${
       g
         ? html`<div class="fwheel__dia" style=${`left:${g.x}px;top:${g.y}px;width:${box}px;height:${box}px`}>
@@ -383,7 +436,7 @@ export function FacingWheel({ view, row, col, grid, healing = false, name = '', 
         <path class=${cx('fwheel__quad', dir === 'DOWN' && 'is-on')} d="M0 100 L-50 50 L0 0 L50 50 Z" />
         <path class=${cx('fwheel__quad', dir === 'LEFT' && 'is-on')} d="M-100 0 L-50 -50 L0 0 L-50 50 Z" />
         <path class="fwheel__inner" d=${`M0 ${(-DEAD_ZONE_TILES / 1.5) * 100} L${(DEAD_ZONE_TILES / 1.5) * 100} 0 L0 ${(DEAD_ZONE_TILES / 1.5) * 100} L${(-DEAD_ZONE_TILES / 1.5) * 100} 0 Z`} />
-        ${DIRS.map((d) => html`<${Chevron} key=${d} dir=${d} on=${dir === d} />`)}
+        ${DIRS.filter((d) => d !== opposite).map((d) => html`<${Chevron} key=${d} dir=${d} on=${dir === d} />`)}
       </svg>
       <button type="button" class="fwheel__cancel" onPointerDown=${(e) => e.stopPropagation()}
         onClick=${(e) => {

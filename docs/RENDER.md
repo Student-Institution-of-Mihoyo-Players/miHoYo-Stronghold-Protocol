@@ -6,6 +6,57 @@ The section numbers match the original technical references.
 
 ## 9. Client rendering contract (public/js/render)
 
+**Trailblaze Silver Rail.** `silverRailTrain` FX events contain the field-axis lane, direction, entry and exit
+coordinates, game-time duration and total `carCount`. The duration is the lane length divided by 5.5 tiles
+per game second. The renderer honors recorded durations for replays. `render/silverRail.js` assembles one engine, `carCount - 2`
+copies of carriage one and one final carriage two. Each leading edge follows the previous one by 9.7 tiles.
+Horizontal trains travel at a fixed reference scale through the lane midpoint. Rightward travel mirrors the
+left-facing source art horizontally. Columns use the six orthographic `silver-rail-{engine,middle,tail}-{up,down}`
+PNGs. Packs with `silver-rail-gangway` use 768 × 3168 arched coaches and a downward engine at 240 px per tile.
+The 730 × 1572 upward engine has baked perspective, removed through its mesh UVs. Project all roofs on a
+shared plane at height 1.65. Draw a gangway between each pair, above the far car and below the near car.
+Earlier packs retain 384 × 1440 column art at 84% width. The lamp and wheel smoke follow the
+same projection. Before departure the column beam originates beyond the viewport edge. Draw the near car
+last and alternate smoke between both wheel lines. Missing direction sets fall back to rotated
+side art. Horizontal sprites are 1200×384 orthographic
+renders of the same model at 32° elevation. The rail is at y 304 and the lamp at (105, 95). Each frame spans
+ten tiles at 120 pixels per tile. The renderer and simulation share the
+same vehicle spacing. Hits still cover a single row or column. The images are plugin UI
+assets (`silver-rail-engine`, `silver-rail-car-one`, `silver-rail-car-two`) distributed through the plugin media ZIP.
+The three `silver-rail-smoke-*` sprites are extracted individually from the supplied `AR AstralExpress.png`: the
+horizontal white cloud, the tall pale plume, and the narrow blue plume retain their original colors, outlines and
+proportions. The entrance burst emits six puffs at the engine wheels and two per carriage. The engine and
+carriages then emit independently at intervals of 0.15–0.30 game seconds. The engine favors larger pale plumes,
+the carriages favor low white trails, and both mix in blue wisps. The broad pale plume follows the train's
+orientation so it dips near the wheel and curls up at the rear. Bursts, puffs and trails start on the lower
+wheel face or just below the rim, 0.29–0.44 tiles below the engine baseline and 0.26–0.40 below a carriage's.
+Along the train, the tip varies by up to 0.11 tiles from the engine wheel centre or 0.08 from a carriage wheel.
+Each puff starts at 80–125% scale. Its narrow tip points within 8° of travel.
+The wider end expands rearward as the puff drifts back at 75–130% of normal speed and fades over 0.8–1.5 seconds.
+Travel puffs vary in opacity from 32–86% at the engine and 32–78% at the carriages. Wheels crossing the
+field also emit trails every 0.24–0.38 game seconds. These use the same three images, aligned by their tips
+and stretched along the wake to 1.8–3.3 times their length over 0.2 game seconds. Consecutive trails switch
+between faint (22–34%), medium (50–64%) and dense (82–98%) opacity ranges independently of length.
+They fade over 1.15–1.85 game seconds. The renderer samples these properties once per puff, independently
+of the battle simulation.
+Each `silverRailApproach` previews a lane. A warm additive headlight starts one real second before entry,
+reaches full intensity over 0.15 seconds and follows the gold lamp housing when `silverRailTrain` arrives. The beam,
+entry jolt, rolling vibration and first-contact jolt follow the playback clock. The strongest active shake
+drives the Pixi world and optional 3D board together, leaving screen overlays fixed. It fades as the tail
+leaves. The system reduced-motion preference disables the shake.
+The field preloads the plugin's `audio.sfx.battle` sounds when a Silver Rail schedule appears. The continuous
+`silverRailApproach` clip starts 2.1 real seconds before entry. Its whistle transitions into rolling wheels at
+2.333 seconds without restarting at the engine event. The first `silverRailImpact` event per train plays over it.
+Simultaneous departures share a whistle and impacts in the same frame share a sound. Both clips follow field
+pauses and use the SFX volume.
+`b.snap.silverRailTracks` contains permanent `[row, col, directions]` ground tiles. Each distinct train direction
+drives a reverse stream of gold and blue starlight with drifting sparks along both edges. Dust density
+varies in waves spaced five tiles apart. Each matching train brightens the tiles it covers, and the glow
+fades over 1.6 game seconds after its tail passes. Overlapping passes use the strongest glow. The renderer samples
+the battle clock on each tile's actual surface, including raised blocks. Older snapshots without directions
+retain the blue `silverRail` highlight alone. Clearing a selection restores this
+group from the current snapshot. The sim owns all collision and ground effects, so a dropped cosmetic event never changes combat.
+
 **Roaming Chimeras.** `b.snap.chimeras` contains `[key, ownerId, visual, x, y, moving, headingX, headingY]` tuples. The renderer
 interpolates their world coordinates independently of unit tuples and displays frame sprites from the plugin UI
 asset keys `<visual.spriteKey>/0` through `<visual.frames - 1>` at the declared cycle and dimensions. Bodies use the same foot-depth ordering as units, with a small offset behind

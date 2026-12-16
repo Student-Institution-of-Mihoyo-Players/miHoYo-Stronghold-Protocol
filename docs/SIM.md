@@ -7,6 +7,32 @@ the profession defaults and the test harness. Everything here is deterministic: 
 and the only floating-point functions are correctly rounded ones (`detmath.js` below), so a battle gives the same bits in
 every browser and on the server.
 
+**Trailblaze Silver Rail (Currency Protocol).** `content/trailblazeSilverRail.js` installs one battle-clock
+schedule per player with an active three-member bond and a valid `spaceAnchors` input. The schedule dispatches
+all anchors together after a cooldown of `25 / (1 + 0.002 × layers)` game seconds. The first cooldown starts
+at battle start. Subsequent cooldowns start when the last carriage of every train in that player's group
+has cleared its lane. Layers are read when the cooldown starts and again at departure for combat effects. Each distinct
+base character deployed at battle start contributes one vehicle, including the engine in the total. The engine
+travels at 5.5 tiles per game second in every direction, dealing `4000 + 10 × layers` physical damage, stunning for one
+second and pushing two tiles. Every carriage follows 9.7 tiles behind the preceding vehicle, reaches the same
+position `9.7 / 5.5` seconds later and deals only
+20% of the engine's base damage. After enemy movement each tick, the vehicle covering a tile's centre
+hits any enemy occupying that tile, including late arrivals. Each vehicle can hit each enemy once per pass.
+The arriving vehicle owns the overlapping coupler [ASSUMED]. The final carriage covers its full ten tiles,
+so collisions remain active until the tail clears the lane.
+
+[ASSUMED] Each vehicle checks the Space Anchor's tile against the owner's active Sunday skill ranges at impact.
+Only the strongest Benison applies. The train keeps a null damage source. After the engine hits a surviving enemy,
+it emits `hsr:trainImpact` with `{ enemy, ownerId }` before displacement so Thorns counts the knockback.
+Carriages deal damage without refreshing Thorns.
+Snapshots expose the next departure times for client audio. Each anchor sends one `silverRailApproach` FX
+ahead of departure for the headlight, without advancing the collision schedule. A train emits one `silverRailImpact` FX at its
+first occupied enemy tile, independently of the per-vehicle damage checks.
+When the front of the engine exits, all bond members get a ten-second Attack buff. At five members the
+lane also becomes persistent Silver Rail ground. The ground affects enemies only while their hit area occupies
+one of its tiles. `b.snapshot().silverRailTracks` reports those tiles for display; `silverRailTrain` FX events
+carry the direction, start/end coordinates, duration and vehicle count. Pam King's shop unlock and additional anchor are pending.
+
 A match test room (DESIGN §34.8) does not change this engine. `g.test` is a match input applied before a battle
 starts or between battles; shared boss HP/team LP and phase timers can also change during boss battles. Operator HP, SP and positions inside a running battle are sim state and are not test
 commands. `server/match/testReplay.js` replays test-only `[test-input ROOM]` JSON entries (init options, platform calls, actual timer order, and the step count of a sliced callback) with the same data/build and optional registry. Replay stops a sliced callback at that count and does not read the wall clock again. A journal that hit the 4096-line cap is not replayable. No journal is loaded through the network. Test results have no awards or local records. The studio battle sandbox builds one BattleSpec and runs it here; it does not write server match state.

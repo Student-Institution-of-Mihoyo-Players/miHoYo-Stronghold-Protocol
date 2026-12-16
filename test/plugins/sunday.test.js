@@ -529,4 +529,68 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     assert.equal(refreshHits.length, 7, 'refreshing Thorns extends duration cleanly without losing displacement');
     assert.deepEqual(h.b.errors, []);
   }
+
+  // Real Silver Rail vehicles, with two distinct stand-ins completing Sunday's bond.
+  const ids = ['rail_one', 'rail_two'];
+  const chess = Object.fromEntries(
+    ids.map((id) => [
+      id,
+      {
+        ...testAllyRecord(),
+        chessId: id,
+        charId: id,
+        baseId: id,
+        bonds: [BOND_EXPRESS],
+      },
+    ]),
+  );
+  for (const [departure, anchorCol, expected] of [
+    [1, 5, [4500, 900, 900]],
+    [8, 5, [5175, 1035, 1035]],
+    [8, 7, [4500, 900, 900]],
+    [12, 5, [5175, 900, 900]],
+  ]) {
+    const units = [CHESS_PREFIX + 'a', ...ids].map((chessId, i) => ({
+      uid: 'rail' + i,
+      chessId,
+      row: 10,
+      col: 4 + i,
+      dir: 'RIGHT',
+    }));
+    if (departure === 8) units.push({ uid: 'extra', chessId: CHESS_PREFIX + 'b', row: 9, col: 4, dir: 'RIGHT' });
+    const h = makeBattle({
+      data: new DataSource({ chess }, data),
+      stage: rangedStage,
+      autoFinish: false,
+      players: [
+        {
+          playerId: 'p1',
+          side: 'L',
+          units,
+          bonds: { [BOND_EXPRESS]: { count: 3, tier: 1, active: true, layers: 50 } },
+          spaceAnchors: [{ row: 9, col: anchorCol, dir: 'RIGHT' }],
+        },
+      ],
+    });
+    h.step();
+    h.b.silverRailSchedule[0].next = departure;
+    const enemy = h.spawn(DUMMY_STILL, { pos: [9, 5] });
+    const hits = [],
+      thorns = [];
+    h.b.on('damageApplied', (c) => {
+      if (c.target !== enemy) return;
+      if (c.dmg.tags?.includes('bond:trailblazeSilverRail')) hits.push(c.hpRemoved);
+      if (c.dmg.tags?.includes('thorns')) thorns.push(c.hpRemoved);
+    });
+    h.runUntil(() => hits.length > 0, departure + 2);
+    assert.ok(enemy.findBuff('plugin:hsr-sunday:thorns'));
+    h.step(30 * 5 + 2);
+    assert.deepEqual(hits, expected);
+    assert.ok(
+      thorns.some((d) => d > 0),
+      'engine knockback counts as movement for Thorns',
+    );
+    assert.equal(enemy.findBuff('plugin:hsr-sunday:thorns'), null, 'carriages do not refresh Thorns');
+    assert.deepEqual(h.b.errors, []);
+  }
 });

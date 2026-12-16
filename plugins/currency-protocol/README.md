@@ -16,7 +16,8 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
 - `assets/bonds/beast-garden.png`: Beast Garden icon (local, Git-ignored runtime media).
 - `assets/bonds/trailblaze-silver-rail.png`: Trailblaze Silver Rail icon (local, Git-ignored runtime media).
-- `assets/ui/space-anchor-256.png`: transparent Space Anchor board marker, cut down from the user-provided screenshot without regenerating its design (local, Git-ignored runtime media).
+- `assets/ui/space-anchor-256.png`: transparent Space Anchor board marker extracted at 2.05 s from the user-provided video. Only the image floats. The facing arrow and pointer target stay fixed.
+- `assets/ui/silver-rail-gangway.png`: shared connector for the arched up/down train modules. Horizontal trains use their original side views.
 
 Hysilens uses Beast Garden and the Damage over Time style bond. [ASSUMED] The style is displayed with one deployed member and has no additional team bonus.
 

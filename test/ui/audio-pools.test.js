@@ -39,8 +39,9 @@ function fixture(t) {
         disconnect() {
           this.disconnected++;
         },
-        start(at) {
+        start(at, offset) {
           this.at = at;
+          this.offset = offset;
         },
         stop() {
           this.stopped++;
@@ -78,6 +79,69 @@ function fixture(t) {
     },
   };
 }
+
+function railFixture(t) {
+  const f = fixture(t);
+  const battle = { silverRailApproach: 'pass.ogg', silverRailImpact: 'hit.ogg' };
+  f.a.getManifest = () => ({ audio: { sfx: { battle } } });
+  f.a._buffer = async (url) => ({ duration: 5.253, url });
+  return f;
+}
+
+test('the continuous whistle starts 2.1 real seconds early at both battle speeds and pauses with the field', async (t) => {
+  const { a, sources } = railFixture(t);
+  for (const speed of [1, 2]) {
+    a.setFieldUnits([]);
+    const n = sources.length;
+    a.syncSilverRail(25 - 2.2 * speed, speed, [25]);
+    await flush();
+    assert.equal(sources.length, n);
+    const time = 25 - 2.09 * speed;
+    a.syncSilverRail(time, speed, [25, 25]);
+    await flush();
+    assert.equal(sources.length, n + 1);
+    assert.equal(sources[n].buffer.url, 'pass.ogg');
+    assert.ok(Math.abs(sources[n].offset - 0.01) < 1e-6);
+    assert.equal(sources[n].playbackRate.value, 1);
+    a.syncSilverRail(time, speed, [25]);
+    assert.equal(sources[n].playbackRate.value, 0);
+    a.syncSilverRail(25, speed, []);
+    assert.equal(sources[n].playbackRate.value, 1);
+    a.silverRailImpact();
+    a.silverRailImpact();
+    await flush();
+    assert.equal(sources.length, n + 2);
+    assert.equal(sources[n + 1].buffer.url, 'hit.ogg');
+    a.stopFieldSounds();
+    assert.ok(sources.every((s) => s.stopped === 1));
+  }
+});
+
+test('joining mid-pass permits an impact without cueing another whistle', async (t) => {
+  const { a, sources } = railFixture(t);
+  a.syncSilverRail(27, 2, []);
+  a.silverRailImpact();
+  await flush();
+  assert.deepEqual(
+    sources.map((s) => s.buffer.url),
+    ['hit.ogg'],
+  );
+});
+
+test('muted and obsolete Silver Rail cues cannot start', async (t) => {
+  const { a, sources } = railFixture(t);
+  a.volumes.muted = true;
+  a.syncSilverRail(21, 2, [25]);
+  a.silverRailImpact();
+  await flush();
+  assert.equal(sources.length, 0);
+  a.volumes.muted = false;
+  a.syncSilverRail(46, 2, [50]);
+  a.silverRailImpact();
+  a.setFieldUnits([]);
+  await flush();
+  assert.equal(sources.length, 0);
+});
 
 test('popOldest stops the oldest instance, admits the newest and releases exactly once', async (t) => {
   const f = fixture(t);

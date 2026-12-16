@@ -54,11 +54,9 @@
   display: grid;
   place-items: center;
   padding: 0;
-  transform: translate(-50%, -65%);
-  border: 2px solid var(--accent-500);
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.7);
-  box-shadow: 0 0 0.2rem rgb(var(--accent-glow-rgb) / 0.6);
+  transform: translate(-50%, -100%);
+  border: 0;
+  background: transparent;
   color: var(--text-hi);
   cursor: grab;
   touch-action: none;
@@ -78,6 +76,23 @@
   height: 100%;
   object-fit: contain;
   pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gm-space-anchor__art img {
+    animation: space-anchor-float 3.2s ease-in-out infinite;
+  }
+  .gm-space-anchor:active .gm-space-anchor__art img {
+    animation-play-state: paused;
+  }
+}
+@keyframes space-anchor-float {
+  0%,
+  100% {
+    transform: translateY(1.6%);
+  }
+  50% {
+    transform: translateY(-1.6%);
+  }
 }
 .gm-space-anchor__dir {
   position: absolute;

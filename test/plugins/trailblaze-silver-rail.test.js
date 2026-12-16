@@ -60,6 +60,10 @@ test('Space Anchor activates at three members, overlaps a unit, persists and sup
   assert.equal(ps.privateView().spaceAnchor, undefined);
   assert.equal(ps.battleInput().spaceAnchors, undefined);
   assert.equal(h.m.handle('p_0', move).error, 'BAD_TARGET');
+  ps.bondCountBonus[TRAILBLAZE_SILVER_RAIL_BOND] = 1;
+  ps.recompute();
+  assert.equal(ps.spaceAnchor, null, 'a count bonus cannot replace a third deployed character');
+  delete ps.bondCountBonus[TRAILBLAZE_SILVER_RAIL_BOND];
   ps.board.set('9,5', members[2]);
   ps.recompute();
   assert.deepEqual(ps.spaceAnchor, SPACE_ANCHOR_DEFAULT, 'reactivation gives one free anchor');

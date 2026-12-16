@@ -96,7 +96,9 @@ export class PlayerRound {
     const before = this.bonds;
     this.bonds = computeBonds(this.gd, this);
     const rail = this.bonds[TRAILBLAZE_SILVER_RAIL_BOND];
-    if (rail?.active && rail.count >= 3) this.spaceAnchor ||= { ...SPACE_ANCHOR_DEFAULT };
+    // Only distinct board members supply vehicles. A virtual count bonus cannot supply an anchor.
+    const railBonus = this.bondCountBonus[TRAILBLAZE_SILVER_RAIL_BOND] ?? 0;
+    if (rail?.active && rail.count - railBonus >= 3) this.spaceAnchor ||= { ...SPACE_ANCHOR_DEFAULT };
     else this.spaceAnchor = null;
     syncGardens(this);
     syncCommand(this);
