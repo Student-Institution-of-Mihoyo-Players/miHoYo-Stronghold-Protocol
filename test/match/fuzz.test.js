@@ -58,6 +58,8 @@ function randomIntent(rng, m, ps) {
       return { t, uid: uid() };
     case 'g.move':
       return { t, uid: uid(), to: to() };
+    case 'g.spaceAnchor':
+      return { t, row: 9 + rng.int(4), col: 2 + rng.int(9), dir: rng.pick(['UP', 'DOWN', 'LEFT', 'RIGHT']) };
     case 'g.equip':
       return { t, itemUid: uid(), targetUid: uid() };
     case 'g.unequip':
