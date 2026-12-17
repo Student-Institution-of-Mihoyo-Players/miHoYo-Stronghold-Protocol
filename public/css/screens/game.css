@@ -58,7 +58,7 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px #05091c);
+  filter: drop-shadow(0 2px 3px var(--bg-0));
 }
 .gm-rail-clock img {
   position: absolute;
@@ -74,14 +74,14 @@
   height: 0.54rem;
   padding: 0.045rem 0.09rem;
   box-sizing: border-box;
-  background: linear-gradient(#171c2c, #070910);
-  border: 1px solid #ba9763;
+  background: linear-gradient(var(--bg-1), var(--bg-0));
+  border: 1px solid rgb(var(--gold-rgb) / 0.7);
   border-radius: 0.06rem;
-  fill: #ffcf69;
-  box-shadow: 0 0 0.08rem #080915;
+  fill: var(--gold);
+  box-shadow: 0 0 0.08rem var(--bg-0);
 }
 .gm-rail-clock svg g {
-  filter: drop-shadow(0 0 1px #ff9d33);
+  filter: drop-shadow(0 0 1px var(--amber));
 }
 .gm-space-anchor {
   position: fixed;
