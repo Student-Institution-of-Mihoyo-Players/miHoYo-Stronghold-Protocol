@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -104,6 +104,10 @@
       "sha256": "aece1e38e07e7c0af6377ad92046c8831006c7bb5b28b793cef1604026716c63",
       "bytes": 50827
     },
+    "assets/ui/starskiff-jade.png": {
+      "sha256": "35ec98134763af5b020300d8752823f4e00113c44a669c83dbd318673b6afa4b",
+      "bytes": 1385812
+    },
     "assets/ui/trailblaze-path.png": {
       "sha256": "6f67dab847f5680f9011102069b028be470434d79dd3e5e3e59f3a8728c9c85d",
       "bytes": 59983
@@ -165,8 +169,8 @@
       "bytes": 982
     },
     "plugin.json": {
-      "sha256": "7397ec96eb7af8cb57ead6979318d482cc7c68f167e33de137905d5dec33fce4",
-      "bytes": 3158
+      "sha256": "b11a5573e32c327c5610c1e74ce60e2d3c2883a5f7e4dce5155ae79f05bd0201",
+      "bytes": 3214
     }
   },
   "spine": {}

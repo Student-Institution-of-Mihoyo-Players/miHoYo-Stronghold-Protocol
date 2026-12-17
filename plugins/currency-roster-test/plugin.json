@@ -10,17 +10,15 @@
   "api": 3,
   "class": "content",
   "versions": ["act3autochess@V3_1"],
-  "requires": { "currency-protocol": "^0.1.8" },
+  "requires": { "currency-protocol": "^0.1.16" },
   "scope": [
     "room"
   ],
   "permissions": [
     "data.add",
     "data.patch",
-    "assets.add",
     "dsl"
   ],
-  "assets": { "ui": { "starskiff-jade": "assets/ui/starskiff-jade.png" } },
   "data": ["data/bonds.json", "data/hide-original.json"],
   "i18n": { "en": "i18n/en.json" },
   "operators": [

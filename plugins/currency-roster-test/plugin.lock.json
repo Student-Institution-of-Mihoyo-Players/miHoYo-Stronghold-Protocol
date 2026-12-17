@@ -5,12 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "7d5a32193edf0b70dafde7452068f495eee3e26f571507f7f675ed19d3c88e8a",
-      "bytes": 3728
-    },
-    "assets/ui/starskiff-jade.png": {
-      "sha256": "35ec98134763af5b020300d8752823f4e00113c44a669c83dbd318673b6afa4b",
-      "bytes": 1385812
+      "sha256": "213d5635514e86f64aaf324217054ec504872dd5b6ff12a0ff9276e2bc1f27af",
+      "bytes": 3854
     },
     "data/bonds.json": {
       "sha256": "21381e83c375c931551762cf8ea46db056312ce57b74179bb0509d527aa6cc4e",
@@ -33,8 +29,8 @@
       "bytes": 12596
     },
     "plugin.json": {
-      "sha256": "21d537acfb2a38879b51b613cffe9f03807bba37415c808fabbe9c5c5029ec38",
-      "bytes": 681
+      "sha256": "3ec0448bc6d9caf3da5eb21d115dff4b7b5e21c06059c6536c1e8c8602caf720",
+      "bytes": 588
     },
     "roster.json": {
       "sha256": "6c02d8f56b9b82585699d8ddc7a121c9924f9f7f7438edae5c8bcbd5fbad6388",
