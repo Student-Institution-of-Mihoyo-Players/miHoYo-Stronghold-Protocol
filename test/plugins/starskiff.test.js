@@ -53,6 +53,8 @@ test('thirty-layer supply milestones pay once', () => {
   assert.equal(count(), before);
   ps.addLayers(FLEET, 1);
   assert.equal(count(), before + 1);
+  ps.addLayers(FLEET, 60);
+  assert.equal(count(), before + 3);
   ps.recompute();
-  assert.equal(count(), before + 1);
+  assert.equal(count(), before + 3);
 });

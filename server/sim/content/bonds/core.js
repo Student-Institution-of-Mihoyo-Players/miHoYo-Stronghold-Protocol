@@ -928,7 +928,8 @@ export function registerMeta(registry) {
     if (!ctx.bondActive(FLEET)) return;
     const key = 'fleet:supplies';
     const due = Math.floor(ctx.layers(FLEET) / 30);
-    while (ctx.counter(key) < due) {
+    // Match payHammers' per-dispatch limit. Recheck paid milestones after each grant in case a hook re-enters.
+    for (let guard = 0; guard < 100 && ctx.counter(key) < due; guard++) {
       const id = ctx.rollItem({ tier: 1 });
       if (!id) break;
       ctx.setCounter(key, ctx.counter(key) + 1);

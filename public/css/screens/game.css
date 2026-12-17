@@ -135,6 +135,7 @@
     aspect-ratio: 1;
     border-radius: 50%;
     mask-image: radial-gradient(transparent 14%, black 39%, transparent 70%);
+    -webkit-backdrop-filter: url(#skiff-refraction) blur(0.55px);
     backdrop-filter: url(#skiff-refraction) blur(0.55px);
     animation: skiff-air 1.1s linear both paused;
     animation-delay: calc(-1 * var(--skiff-ms, 0ms));
