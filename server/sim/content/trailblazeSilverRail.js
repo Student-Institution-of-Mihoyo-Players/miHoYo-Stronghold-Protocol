@@ -57,7 +57,7 @@ function routeFx(battle, kind, lane, at, carCount) {
 }
 
 // [ASSUMED] The anchor represents the train for Sunday's range aura. Check at
-// impact, using the strongest active Benison, without attributing kills to Sunday.
+// impact, using the strongest active Benison independently of damage credit.
 function benisonMultiplier(battle, train) {
   let best = 0;
   for (const unit of battle.allyUnits) {
@@ -92,6 +92,7 @@ function hitCoveredTiles(battle, train, distance) {
       }
       battle.dealDamage({
         source: null,
+        credit: train.schedule.credit,
         target: enemy,
         amount: trainDamage(train.layers) * (car === 0 ? 1 : 0.2) * benisonMultiplier(battle, train),
         type: 'phys',
@@ -163,8 +164,16 @@ export function install(battle) {
     // Snapshot the deployed lineup, excluding reserves, virtual bond bonuses and duplicate forms.
     const members = bondMembers(battle, player.playerId, BOND).filter((u) => u.commandReserveFor == null);
     const carCount = new Set(members.map(baseChessId)).size;
+    // As with Siracusa, the first eligible member carries the bond's credit for
+    // this player, even if that member later leaves the field.
     if (carCount >= 3)
-      states.push({ playerId: player.playerId, lanes, carCount, next: trainInterval(bond.layers ?? 0) });
+      states.push({
+        playerId: player.playerId,
+        credit: members[0],
+        lanes,
+        carCount,
+        next: trainInterval(bond.layers ?? 0),
+      });
   }
   if (!states.length) return;
   const trains = [];

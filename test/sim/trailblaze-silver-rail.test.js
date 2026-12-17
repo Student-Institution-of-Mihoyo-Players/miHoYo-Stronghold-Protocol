@@ -84,6 +84,47 @@ test('only distinct deployed members supply vehicles, with a minimum of three', 
   }
 });
 
+test('unite credits engine and carriage kills to the train owner without giving the hits a source', () => {
+  const ids = ['rail_a', 'rail_b', 'rail_c'];
+  const h = makeBattle({
+    kind: 'unite',
+    defs: {
+      chess: Object.fromEntries(ids.map((id) => [id, chessRec({ id, bonds: [BOND], stats: { atk: 0 }, skill: null })])),
+      enemies: {
+        small: enemyRec({ key: 'small', hp: 1000, speed: 0, def: 0 }),
+        large: enemyRec({ key: 'large', hp: 6000, speed: 0, def: 0 }),
+      },
+    },
+    players: [
+      { playerId: 'p1', side: 'L', units: [{ uid: 1, chessId: ids[0], row: 12, col: 3 }] },
+      {
+        playerId: 'p2',
+        side: 'L',
+        colOffset: 8,
+        units: ids.map((chessId, i) => ({ uid: i + 2, chessId, row: 12, col: 3 + i })),
+        bonds: { [BOND]: { count: 3, active: true, tier: 1, layers: 50 } },
+        spaceAnchors: [{ row: 10, col: 6, dir: 'RIGHT' }],
+      },
+    ],
+    enemies: ['small', 'large'].map((key) => ({ key, pos: [10, 5], ownerId: 'p1' })),
+    autoFinish: false,
+    content: 'none',
+    extraContent: [install],
+  });
+  const hits = [];
+  h.battle.on('damageApplied', ({ dmg, source, credit, hpRemoved }) => {
+    if (dmg.tags?.includes('bond:trailblazeSilverRail')) hits.push([source?.id ?? null, credit?.ownerId, hpRemoved]);
+  });
+  h.run(32);
+  assert.deepEqual(
+    hits,
+    [1000, 4500, 900, 600].map((amount) => [null, 'p2', amount]),
+  );
+  const { p1, p2 } = h.result().perPlayer;
+  assert.deepEqual([p1.damageDealt, p1.creditedKills], [0, 0]);
+  assert.deepEqual([p2.damageDealt, p2.creditedKills], [7000, 2]);
+});
+
 test('the engine controls once and each carriage deals its own damage without further control', () => {
   const h = fixture();
   h.step();

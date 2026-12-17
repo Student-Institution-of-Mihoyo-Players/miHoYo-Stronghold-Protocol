@@ -22,7 +22,9 @@ The arriving vehicle owns the overlapping coupler [ASSUMED]. The final carriage 
 so collisions remain active until the tail clears the lane.
 
 [ASSUMED] Each vehicle checks the Space Anchor's tile against the owner's active Sunday skill ranges at impact.
-Only the strongest Benison applies. The train keeps a null damage source. After the engine hits a surviving enemy,
+Only the strongest Benison applies. Engine and carriage hits keep a null damage source. The first non-reserve
+Silver Rail operator in the owner's starting lineup receives damage and kill credit for that player's trains.
+After the engine hits a surviving enemy,
 it emits `hsr:trainImpact` with `{ enemy, ownerId }` before displacement so Thorns counts the knockback.
 Carriages deal damage without refreshing Thorns.
 Snapshots expose the next departure times for client audio. Each anchor sends one `silverRailApproach` FX
