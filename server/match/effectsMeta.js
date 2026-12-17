@@ -350,6 +350,7 @@ export class EffectDispatcher {
       if (hook !== 'onEquip' && hook !== 'onArt' && hook !== 'onDestroy') {
         const pairs = [];
         for (const holder of ownedChess(ps)) for (const it of holder.items || []) pairs.push([holder, it]);
+        for (const it of ps.starskiff?.items ?? []) pairs.push([ps.starskiff, it]);
         for (const [holder, it] of pairs) {
           const key = `item:${itemKey(this.m.gd.item(it.id)?.effectRef ?? it.id)}`;
           const h = reg.get(key);
@@ -582,6 +583,7 @@ function refreshPieces(ps) {
 /** Dispatch step 5: is `it` still equipped on `holder`, and `holder` still an owned chess of `ps`? */
 function stillEquipped(ps, holder, it) {
   if (!Array.isArray(holder.items) || !holder.items.includes(it)) return false;
+  if (holder === ps.starskiff) return true;
   const loc = ps.find(holder.uid);
   return !!loc && loc.piece === holder;
 }

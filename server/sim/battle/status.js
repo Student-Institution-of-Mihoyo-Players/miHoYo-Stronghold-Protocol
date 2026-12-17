@@ -93,8 +93,8 @@ export class BattleStatus {
     if (callRemove && b.onRemove) this._safe(() => b.onRemove({ battle: this, unit, buff: b }), 'buff.onRemove', unit);
   }
 
-  _tickBuffs(dt) {
-    const units = this.units;
+  _tickBuffs(dt, units = this.units) {
+    if (units === this.units && this.starskiffs) this._tickBuffs(dt, this.starskiffs);
     // Snapshot of a unit's buffs (a handler may add / remove them): a buffer per nesting level, refilled per unit and
     // emptied afterwards — `u.buffs.slice()` was an array per buffed unit per tick (a hundred a tick in a crowded wave).
     const bufs = this._buffScratch ?? (this._buffScratch = []);

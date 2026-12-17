@@ -10,6 +10,7 @@ import { boardTileOf, fieldTile } from './camera.js';
 import { deployedRecord, fieldsStandIn, standInOf } from './standIn.js';
 import { t } from '../../../../shared/i18n.js';
 import { morphSlotPolicy } from '../../../../shared/plugins/rules.js';
+import { DOCK } from '../../../../shared/starskiff.js';
 import { equipmentCapacity } from '../../../../shared/itemRules.js';
 import { duplicatePluginDeployment } from '../../../../shared/pluginDeployment.js';
 
@@ -584,7 +585,14 @@ export function equipMerges(ctx, uid, itemMergeCount = 2) {
 export function boardTargets(ctx, uid) {
   const legal = [];
   const illegal = [];
-  if (!ctx?.pieces?.get(uid)) return { legal, illegal };
+  const entry = ctx?.pieces?.get(uid);
+  if (!entry) return { legal, illegal };
+  // The dock is an equipment target outside the deployable field. Keep normal placement unchanged.
+  const ship = ctx.priv?.starskiff;
+  if (ctx.editable && ship && ship.items.length < ship.cap && entry.piece.kind === 'item') {
+    const item = ctx.getItem(entry.piece.id);
+    if (item?.itemType === 'EQUIP' && !item.kind?.startsWith('consume_on_equip')) legal.push([DOCK.row, DOCK.col]);
+  }
   for (let r = GEO.FIELD.r0; r <= GEO.FIELD.r1; r++) {
     for (let c = GEO.FIELD.c0; c <= GEO.FIELD.c1; c++) {
       const k = tileKey(r, c);

@@ -826,3 +826,54 @@ test('screen cleanup stops playing field sounds once while UI and prep bond feed
   assert.equal(f.a.voiceGate.playing?.slot, 'select');
   assert.equal(f.a.landLimiter.active, 1, 'late end callbacks leave the next landing alone');
 });
+
+test('Starskiff cues follow battle speed, pause, mute, and field teardown', (t) => {
+  const { a, sources } = fixture(t);
+  a.ctx.createBuffer = (_, length, rate) => {
+    const data = new Float32Array(length);
+    return { duration: length / rate, getChannelData: () => data };
+  };
+  a.volumes.muted = true;
+  a.skiffCue('skiffLock', 5);
+  assert.equal(sources.length, 0);
+  a.volumes.muted = false;
+  a.skiffCue('skiffLock', 5, 2);
+  a.skiffCue('skiffLock', 5, 2);
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].buffer.duration, 0.25);
+  a.syncSkiffSounds(5);
+  a.syncSkiffSounds(5);
+  assert.equal(sources[0].playbackRate.value, 0);
+  a.syncSkiffSounds(5.1);
+  assert.equal(sources[0].playbackRate.value, 1);
+  a.skiffCue('skiffLaser', 5.5, 2);
+  assert.equal(sources[0].stopped, 1);
+  assert.equal(sources[1].buffer.duration, 0.54);
+  const beam = sources[1].buffer.getChannelData(0);
+  assert.ok(
+    beam.slice(13230, 15435).some((v) => Math.abs(v) > 0.25),
+    'beam still resonates after 300 ms',
+  );
+  a.skiffCue('skiffLaunch', 6, 2);
+  assert.equal(sources[2].buffer.duration, 0.88);
+  a.syncSkiffSounds(5.5);
+  a.syncSkiffSounds(5.5);
+  assert.equal(sources[2].playbackRate.value, 1);
+  assert.notEqual(sources[2].buffer, sources[1].buffer);
+  for (const src of sources) {
+    const data = src.buffer.getChannelData(0);
+    assert.ok(data.every((v) => Number.isFinite(v) && Math.abs(v) < 1));
+    assert.ok(data.some((v) => Math.abs(v) > 0.08));
+    if (src === sources[0]) {
+      const peak = (part) => Math.max(...part.map(Math.abs));
+      assert.ok(peak(data.slice(0, 220)) < 0.01, 'soft first 5 ms');
+      assert.ok(peak(data) > 0.1 && peak(data) < 0.16);
+      assert.ok(peak(data.slice(8820)) < 0.001, 'fades before the laser');
+    }
+  }
+  a.stopFieldSounds();
+  assert.equal(sources[1].stopped, 1);
+  a.skiffCue('skiffLock', 6, 1);
+  assert.equal(sources[2].stopped, 1);
+  assert.equal(sources[3].buffer.duration, 0.5);
+});

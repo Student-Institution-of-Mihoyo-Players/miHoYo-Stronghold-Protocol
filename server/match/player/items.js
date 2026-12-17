@@ -38,6 +38,31 @@ export class PlayerItems {
       return fail(ERR.BAD_TARGET);
     const rec = this.gd.item(iloc.piece.id);
     if (!rec || rec.itemType !== 'EQUIP') return fail(ERR.BAD_TARGET, 'not equipment');
+    // The dock is not a chess piece: never expose it to sell, move or morph intents.
+    const ship = this.starskiff;
+    if (ship && ship.uid === targetUid) {
+      if (rec.kind?.startsWith('consume_on_equip')) return fail(ERR.BAD_TARGET);
+      const full = ship.items.length >= ship.cap;
+      const index = ship.items.findIndex((it) => it.uid === replaceUid);
+      if (full ? index < 0 : replaceUid != null) return fail(ERR.BAD_TARGET);
+      this._detach(iloc);
+      if (full) {
+        const [old] = ship.items.splice(index, 1);
+        this.m.dispatchItem(this, old, ship, 'onDestroy', { item: old, holder: ship, reason: 'replace' });
+        this.releaseItemStock(old);
+      }
+      ship.items.push(iloc.piece);
+      this.stats.itemsEquipped++;
+      this.m.dispatchItem(this, iloc.piece, ship, 'onEquip', {
+        item: iloc.piece,
+        target: ship,
+        golden: !!rec.isGolden,
+        consumed: false,
+      });
+      this.checkItemMerges();
+      this.recompute();
+      return OK;
+    }
     const tloc = this.find(targetUid);
     if (!tloc || tloc.piece.kind !== 'chess' || tloc.area === 'equipped') return fail(ERR.BAD_TARGET);
     if (this.gd.config.version?.rules?.benchEquip === false && tloc.area !== 'board') return fail(ERR.BAD_TARGET);

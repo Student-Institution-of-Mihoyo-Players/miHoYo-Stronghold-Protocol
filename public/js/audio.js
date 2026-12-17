@@ -86,6 +86,7 @@ import { sanitizeVoiceOverrides, voiceLangFor, VOICE_LANGS, VOICE_TREES, VOICE_P
 export { VOICE_TREES } from './voicePrefs.js';
 import { downloadVoiceLanguages, voiceDownloadStore } from './voiceDownloads.js';
 import { PHASE } from '../../shared/constants.js';
+import { skiffSamples, SKIFF_GAIN, SKIFF_HZ } from './starskiffAudio.js';
 import { mediaUrl } from './media.js';
 import { unhashedUrl } from '../../shared/assetPaths.js';
 
@@ -717,6 +718,8 @@ export class AudioManager {
     this.poolLoads = new Map(); // url → coalesced decode requests (one subscriber per URL, even across fields)
     this.poolFieldToken = 0;
     this.rail = null;
+    this.skiffBuffers = new Map();
+    this.skiffVoices = new Map();
     // prep landings (deployCue): their own voices — a full pool hands the oldest one's voice to the newest (_playLanding);
     // no per-file gap (one landing per piece, the cap bounds the overlap), the per-piece cooldown of the battle sounds
     this.landLimiter = new SfxLimiter({ maxVoices: LAND_VOICES, maxPerUrl: LAND_VOICES, urlGapMs: 0 });
@@ -1664,9 +1667,59 @@ export class AudioManager {
   /** End the field's sounds, including operator lines and prep landings still loading. UI/BGM/bond cues are separate. */
   stopFieldSounds() {
     this.stopSilverRail();
+    for (const { src } of this.skiffVoices.values()) src.stop();
+    this.skiffVoices.clear();
+    this.skiffTime = null;
     this.stopPoolSounds();
     this._stopVoice();
     for (const voice of [...this.landVoices]) this._stopLanding(voice);
+  }
+
+  syncSkiffSounds(time) {
+    const paused = this.skiffTime === time;
+    this.skiffTime = time;
+    for (const [kind, { src }] of this.skiffVoices) {
+      // Takeoff follows the real-time camera animation.
+      if (kind === 'skiffLaunch') continue;
+      const rate = paused ? 0 : 1;
+      if (src.playbackRate.value !== rate) src.playbackRate.value = rate;
+    }
+  }
+
+  skiffCue(kind, time, speed = 1) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxGain || this.volumes.muted || this.volumes.sfx <= 0) return;
+    const impact = kind === 'skiffLaser';
+    const previous = this.skiffVoices.get(kind);
+    if (previous && previous.time === time) return;
+    try {
+      const rate = kind !== 'skiffLock' ? 1 : Math.min(4, Math.max(0.5, Math.round(speed * 4) / 4));
+      const key = kind + ':' + rate;
+      let buffer = this.skiffBuffers.get(key);
+      if (!buffer) {
+        const samples = skiffSamples(kind, rate);
+        buffer = ctx.createBuffer(1, samples.length, SKIFF_HZ);
+        buffer.getChannelData(0).set(samples);
+        this.skiffBuffers.set(key, buffer);
+      }
+      if (impact) this.skiffVoices.get('skiffLock')?.src.stop();
+      previous?.src.stop();
+      const src = ctx.createBufferSource(),
+        gain = ctx.createGain();
+      src.buffer = buffer;
+      gain.gain.value = SKIFF_GAIN[kind];
+      src.connect(gain);
+      gain.connect(this.sfxGain);
+      src.onended = () => {
+        if (this.skiffVoices.get(kind)?.src === src) this.skiffVoices.delete(kind);
+        src.disconnect();
+        gain.disconnect();
+      };
+      src.start(ctx.currentTime);
+      this.skiffVoices.set(kind, { src, time });
+    } catch (err) {
+      this._warn('starskiff', err);
+    }
   }
 
   // The approved take changes from whistle to rolling wheels at 2.333 s. Keep its original

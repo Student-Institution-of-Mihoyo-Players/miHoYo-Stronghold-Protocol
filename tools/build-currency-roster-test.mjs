@@ -184,12 +184,12 @@ write('operator.json', operators);
 
 const bondEntries = source.bonds
   .filter(({ name }) => !existingBonds.has(name))
-  .map(({ name, thresholds }) => ({
+  .map(({ name, thresholds, desc }) => ({
     file: 'bonds',
     id: bondIds.get(name),
     value: {
       name,
-      desc: '测试盟约；效果尚在设计。',
+      desc: desc ?? '测试盟约；效果尚在设计。',
       thresholds,
       activeCount: thresholds[0],
       countMode: 'BOARD',

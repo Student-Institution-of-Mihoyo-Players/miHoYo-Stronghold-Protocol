@@ -5,6 +5,7 @@ import { computeBonds } from './bondsMeta.js';
 export function previewPlayer(ps, board = ps.board) {
   const copy = Object.create(ps);
   copy.board = structuredClone(board);
+  copy.starskiff = structuredClone(ps.starskiff);
   const deployed = new Set([...copy.board.values()].map((p) => p.uid));
   copy.hand = structuredClone(ps.hand.map((p) => (p && deployed.has(p.uid) ? null : p)));
   copy.temp = structuredClone(ps.temp.map((p) => (p && deployed.has(p.uid) ? null : p)));

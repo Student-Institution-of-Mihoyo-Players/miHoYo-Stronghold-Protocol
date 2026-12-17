@@ -38,6 +38,7 @@ import { isPotential } from '../../../shared/potential.js';
 import { RECORD_MAPS } from '../../../shared/plugins/dataUtils.js';
 import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
+import { install as installStarskiff } from './starskiff.js';
 import { install as installTrailblazeSilverRail } from './trailblazeSilverRail.js';
 
 // Content files are loaded with guarded dynamic imports: a module that fails to load (syntax error, throwing
@@ -453,6 +454,11 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
       installTrailblazeSilverRail(battle);
     } catch (e) {
       battle._handlerError('content:trailblazeSilverRail', null, e);
+    }
+    try {
+      installStarskiff(battle);
+    } catch (e) {
+      battle._handlerError('content:starskiff', null, e);
     }
     for (const [name, mod] of MODULES) {
       if (typeof mod.install !== 'function') continue;

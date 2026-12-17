@@ -921,7 +921,22 @@ const HAMMER_HOOKS = Object.freeze([
   'onMerge',
 ]);
 
+import { FLEET } from '../../../../shared/starskiff.js';
+
 export function registerMeta(registry) {
+  function supply(ctx) {
+    if (!ctx.bondActive(FLEET)) return;
+    const key = 'fleet:supplies';
+    const due = Math.floor(ctx.layers(FLEET) / 30);
+    while (ctx.counter(key) < due) {
+      const id = ctx.rollItem({ tier: 1 });
+      if (!id) break;
+      ctx.setCounter(key, ctx.counter(key) + 1);
+      ctx.grantItem(id, { source: 'bond:' + FLEET });
+    }
+  }
+  registry.bond(FLEET, { onActiveBonds: supply, onLayers: supply, onPrepStart: supply });
+
   const prev = typeof registry.get === 'function' ? registry.get('bond:victoriaShip') : null;
   const handler = { ...(prev || {}) };
   for (const hook of HAMMER_HOOKS) {

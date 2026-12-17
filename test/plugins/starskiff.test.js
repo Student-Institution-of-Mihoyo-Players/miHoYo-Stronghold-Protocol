@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DATA, makeMatch, give, giveItem, chessOfTier } from '../match/harness.js';
+import { FLEET } from '../../shared/starskiff.js';
+
+function prep() {
+  const ids = chessOfTier(1, (c) => c.position === 'MELEE' && !c.tokens?.length).slice(0, 5);
+  const chess = { ...DATA.chess };
+  for (const id of ids) chess[id] = { ...chess[id], bonds: [FLEET] };
+  const bond = JSON.parse(readFileSync(new URL('../../plugins/currency-roster-test/data/bonds.json', import.meta.url)))
+    .entries[0].value;
+  const h = makeMatch({ mode: 'solo', fake: true, data: { ...DATA, chess, bonds: { ...DATA.bonds, [FLEET]: bond } } });
+  h.start().toPrep(1);
+  const ps = h.ps('p_0');
+  const add = (i) => give(h.m, ps, ids[i], 'board', [9, 3 + i]);
+  for (let i = 0; i < 3; i++) add(i);
+  return { ps, h, add };
+}
+test('dock capacity follows active tier and returns equipped items without occupying the board', () => {
+  const { ps, h, add } = prep();
+  assert.equal(ps.privateView().starskiff.cap, 3);
+  assert.equal(ps.deployCount, 3);
+  const items = Object.keys(DATA.items)
+    .filter((id) => DATA.items[id].kind === 'passive' && !DATA.items[id].isGolden)
+    .slice(0, 4)
+    .map((id) => giveItem(h.m, ps, id));
+  const equip = (i) => h.m.handle('p_0', { t: 'g.equip', targetUid: ps.starskiff.uid, itemUid: items[i].uid });
+  for (let i = 0; i < 3; i++) assert.equal(equip(i).ok, true);
+  assert.ok(!equip(3).ok);
+  add(3);
+  add(4);
+  assert.equal(equip(3).ok, true);
+  assert.deepEqual(
+    ps.battleInput().starskiff.items,
+    items.map((it) => it.id),
+  );
+  ps.board.delete('9,7');
+  ps.recompute();
+  assert.equal(ps.starskiff.items.length, 3);
+  assert.equal(ps.find(items[3].uid).area, 'hand');
+  ps.board.delete('9,6');
+  ps.board.delete('9,5');
+  ps.recompute();
+  assert.equal(ps.starskiff, null);
+  assert.ok(items.every((it) => ps.find(it.uid).area === 'hand'));
+});
+test('thirty-layer supply milestones pay once', () => {
+  const { ps } = prep();
+  const count = () => ps.hand.filter((it) => it?.kind === 'item').length;
+  const before = count();
+  ps.addLayers(FLEET, 29);
+  assert.equal(count(), before);
+  ps.addLayers(FLEET, 1);
+  assert.equal(count(), before + 1);
+  ps.recompute();
+  assert.equal(count(), before + 1);
+});

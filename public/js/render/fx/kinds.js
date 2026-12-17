@@ -12,6 +12,9 @@ export const FX_KINDS = Object.freeze({
   silverRailApproach: { a: 'none', c: 0xffffff },
   silverRailTrain: { a: 'none', c: 0xffffff },
   silverRailImpact: { a: 'none', c: 0xffffff },
+  // Custom lock and beam in render/starskiff.js.
+  skiffLock: { a: 'none', c: 0xffce65 },
+  skiffLaser: { a: 'none', c: 0x70ffed },
   // blasts
   // [ASSUMED] Clementia's S3 uses the shared blast placeholder until her official effect is ported.
   blast: { a: 'blast', c: 0xffb35c },

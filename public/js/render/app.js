@@ -192,6 +192,7 @@ import {
   flightView,
 } from './app/view.js';
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
+import { createSkiffFx } from './starskiff.js';
 import { createSilverRailVisual } from './silverRail.js';
 import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
 import { t, getLang } from '../../../shared/i18n.js';
@@ -541,6 +542,7 @@ export async function createFieldView(host, options = {}) {
       anim: layers.anim,
     });
     setupCleanup.push(() => tiles.destroy());
+    const skiffFx = createSkiffFx(P, layers.vfxOver);
     const silverRail = createSilverRailVisual(P, layers.fxAdd, tiles, opts.data?.get?.('assets')?.ui, layers.vfxOver);
     setupCleanup.push(() => silverRail.destroy());
     const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -1511,6 +1513,7 @@ export async function createFieldView(host, options = {}) {
     function enterPrepMode() {
       mode = 'prep';
       setRailShake(null);
+      skiffFx.clear();
       silverRail.clear();
       chimeras.sync([]);
       prepChimeras.clear();
@@ -2174,6 +2177,7 @@ export async function createFieldView(host, options = {}) {
       gone.clear();
       interp.reset();
       setRailShake(null);
+      skiffFx.clear();
       silverRail.clear();
       fx.clear();
       ofx.clear();
@@ -2532,6 +2536,11 @@ export async function createFieldView(host, options = {}) {
           break;
         }
         case 'fx': {
+          if (e[1] === 'skiffLaser' || e[1] === 'skiffLock') {
+            skiffFx.add(e, now);
+            ctx.audio?.skiffCue?.(e[1], now, interp.defaultRate);
+            break;
+          }
           if (e[1] === 'silverRailApproach') {
             silverRail.approach(e[4]);
             break;
@@ -2856,7 +2865,9 @@ export async function createFieldView(host, options = {}) {
           if (Number.isFinite(renderT)) {
             if (!presentation.ended)
               ctx.audio?.syncSilverRail?.(renderT, interp.defaultRate, interp.meta?.silverRailDepartures);
+            ctx.audio?.syncSkiffSounds?.(renderT);
             processEvents(renderT);
+            skiffFx.update(renderT, cam, reduceMotion?.matches);
             const justEnded = presentation.update(renderT, interp.newestT, dt);
             const rate = interp.defaultRate;
             const shake = silverRail.update(

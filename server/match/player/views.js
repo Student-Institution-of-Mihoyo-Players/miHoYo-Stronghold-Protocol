@@ -204,6 +204,15 @@ export class PlayerViews {
       ),
       ...(this.equipHand ? { stashCount: this.tempPieces().length } : {}),
       board,
+      ...(this.starskiff
+        ? {
+            starskiff: {
+              uid: this.starskiff.uid,
+              cap: this.starskiff.cap,
+              items: this.starskiff.items.map(({ uid, id }) => ({ uid, id })),
+            },
+          }
+        : {}),
       ...(this.spaceAnchor ? { spaceAnchor: { ...this.spaceAnchor } } : {}),
       // The stage's 外勤医疗 reserve medic is present during prep, but is not a draggable board piece.
       prepMapChars: this.m.prepMapChars(this),

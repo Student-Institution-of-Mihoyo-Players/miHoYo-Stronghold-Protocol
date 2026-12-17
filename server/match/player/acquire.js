@@ -34,6 +34,12 @@ export function carrySellPrice(elite, copies, table) {
 }
 
 export class PlayerAcquire {
+  equipmentHolders() {
+    const holders = this.allChess();
+    if (this.starskiff) holders.push(this.starskiff);
+    return holders;
+  }
+
   /** Normal copies of a base chess currently owned (board/hand/temp). */
   countCopies(baseId) {
     let n = 0;
@@ -308,7 +314,7 @@ export class PlayerAcquire {
     for (let i = 0; i < this.hand.length; i++)
       if (this.hand[i] && this.hand[i].kind === 'item' && this.hand[i].id === id)
         out.push({ piece: this.hand[i], area: 'hand', idx: i });
-    for (const holder of this.allChess())
+    for (const holder of this.equipmentHolders())
       for (const it of holder.items || []) if (it.id === id) out.push({ piece: it, area: 'equipped', holder });
     return out;
   }
@@ -458,7 +464,7 @@ export class PlayerAcquire {
     };
     for (const p of this.hand) clear(p);
     for (const p of this.temp) clear(p);
-    for (const holder of this.allChess()) for (const it of holder.items || []) clear(it);
+    for (const holder of this.equipmentHolders()) for (const it of holder.items || []) clear(it);
   }
 
   /**
@@ -476,7 +482,7 @@ export class PlayerAcquire {
     };
     for (const p of this.temp) take(p);
     for (const p of this.hand) take(p);
-    for (const holder of this.allChess()) for (const it of holder.items || []) take(it);
+    for (const holder of this.equipmentHolders()) for (const it of holder.items || []) take(it);
     for (const piece of pending) {
       if (!piece.pendingFusion || piece.deferMerge) continue;
       const rec = this.gd.item(piece.id);
@@ -538,7 +544,8 @@ export class PlayerAcquire {
     if (releaseDeferred) this._clearDeferredItemMarks();
     // Bound the work by the actual inventory, including hidden overflow and equipped items.
     // A fixed twenty-merge limit left large batches of deferred prep-end rewards unmerged.
-    const limit = this.hand.length + this.temp.length + this.allChess().reduce((n, p) => n + (p.items || []).length, 0);
+    const limit =
+      this.hand.length + this.temp.length + this.equipmentHolders().reduce((n, p) => n + (p.items || []).length, 0);
     for (let guard = 0; guard < limit; guard++) {
       if (this._fusePending()) continue;
       const counts = new Map();
@@ -547,7 +554,7 @@ export class PlayerAcquire {
       };
       for (const p of this.hand) scan(p);
       for (const p of this.temp) scan(p);
-      for (const holder of this.allChess()) for (const it of holder.items || []) scan(it);
+      for (const holder of this.equipmentHolders()) for (const it of holder.items || []) scan(it);
       let did = false;
       for (const [id, n] of counts) {
         const rec = this.gd.item(id);

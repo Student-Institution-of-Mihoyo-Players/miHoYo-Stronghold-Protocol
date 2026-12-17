@@ -1,16 +1,20 @@
 {
   "lock": 1,
   "id": "currency-roster-test",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "0e308c4d98ba742fca68a66582b0f7d7018769ebc0619fd107b58e1f27b58ce4",
-      "bytes": 3334
+      "sha256": "7d5a32193edf0b70dafde7452068f495eee3e26f571507f7f675ed19d3c88e8a",
+      "bytes": 3728
+    },
+    "assets/ui/starskiff-jade.png": {
+      "sha256": "35ec98134763af5b020300d8752823f4e00113c44a669c83dbd318673b6afa4b",
+      "bytes": 1385812
     },
     "data/bonds.json": {
-      "sha256": "15ae3127a9c999857baad547804c7ecf9dc42d0fbee48c5a751cd2fb6913ba2d",
-      "bytes": 3315
+      "sha256": "21381e83c375c931551762cf8ea46db056312ce57b74179bb0509d527aa6cc4e",
+      "bytes": 3723
     },
     "data/hide-original.json": {
       "sha256": "bb54a412fa18024730532fc3ec6937751e1d32660f6aeb16066062dc8b80bd65",
@@ -21,16 +25,20 @@
       "bytes": 160004
     },
     "i18n/en.json": {
-      "sha256": "e66e2f8b0f095f3ab34be10cebe28fccb30c9aaa64a448c1c94f410b4850c38c",
-      "bytes": 325
+      "sha256": "13df44bcffc390eb274de9e2a5fc3f6f5c1f507ef636c7422d4682abeb4ab8ff",
+      "bytes": 924
+    },
+    "modules/bonds/xianzhou-fleet/README.md": {
+      "sha256": "f3e20293e06335bbe3fc33e44e336b1a28aa1d000e5a38fdfafd8ca9a0c41083",
+      "bytes": 12596
     },
     "plugin.json": {
-      "sha256": "5b33a5d0381e9d5dd3f68eb132bee5ea5cd0cd1ae02c6e9589809313cdda4ac2",
-      "bytes": 587
+      "sha256": "21d537acfb2a38879b51b613cffe9f03807bba37415c808fabbe9c5c5029ec38",
+      "bytes": 681
     },
     "roster.json": {
-      "sha256": "8320d90b612f3e124529379bab79b7d2e0354394cb28dc3e5055ea868ffc256a",
-      "bytes": 18707
+      "sha256": "6c02d8f56b9b82585699d8ddc7a121c9924f9f7f7438edae5c8bcbd5fbad6388",
+      "bytes": 19169
     }
   },
   "spine": {}

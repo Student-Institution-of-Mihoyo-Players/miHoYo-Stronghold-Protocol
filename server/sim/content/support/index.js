@@ -322,7 +322,8 @@ export function unitBonds(u) {
   })) {
     if (!out.includes(b)) out.push(b);
   }
-  const bonds = Object.freeze(out);
+  const excluded = u.def?.excludedBonds;
+  const bonds = Object.freeze(excluded ? out.filter((id) => !excluded.includes(id)) : out);
   BONDS.set(u, { key, bonds });
   return bonds;
 }
@@ -333,6 +334,7 @@ export function unitBonds(u) {
  * active themselves).
  */
 export function isMember(battle, u, bondId) {
+  if (u?.def?.excludedBonds?.includes(bondId)) return false;
   const own = unitBonds(u);
   if (own.includes(bondId)) return true;
   return isCoreBond(bondId) && own.includes('maniShip') && bondActive(battle, u.ownerId, 'maniShip');

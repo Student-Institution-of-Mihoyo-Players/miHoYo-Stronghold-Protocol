@@ -83,6 +83,255 @@
 .gm-rail-clock svg g {
   filter: drop-shadow(0 0 1px var(--amber));
 }
+.gm-skiff {
+  position: fixed;
+  z-index: 2;
+  transform: translate(-50%, -60%);
+  pointer-events: none;
+}
+.gm-skiff-body {
+  position: relative;
+}
+.gm-skiff-body::before {
+  content: '';
+  position: absolute;
+  left: 9%;
+  top: 77%;
+  width: 82%;
+  height: 25%;
+  background: radial-gradient(ellipse, rgb(var(--bg-0-rgb) / 0.62), transparent 70%);
+  transform: rotate(-7deg);
+}
+.gm-skiff-optics {
+  position: absolute;
+}
+.gm-skiff-wave,
+.gm-skiff-air {
+  display: none;
+}
+.gm-skiff-flight > img {
+  transform: scaleX(-1);
+  aspect-ratio: 1672/941;
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.gm-skiff-jet {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The paused effects use the same clock as the hull, including at low FPS. */
+  .gm-skiff.is-launching .gm-skiff-body::before {
+    animation: skiff-shadow 1.1s linear both paused;
+    animation-delay: calc(-1 * var(--skiff-ms, 0ms));
+  }
+  .gm-skiff.is-launching .gm-skiff-air {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    left: 32%;
+    top: 66%;
+    width: 40%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    mask-image: radial-gradient(transparent 14%, black 39%, transparent 70%);
+    backdrop-filter: url(#skiff-refraction) blur(0.55px);
+    animation: skiff-air 1.1s linear both paused;
+    animation-delay: calc(-1 * var(--skiff-ms, 0ms));
+  }
+  .gm-skiff.is-launching .gm-skiff-wave {
+    display: block;
+    position: absolute;
+    left: 32%;
+    top: 77%;
+    width: 95%;
+    aspect-ratio: 2.1;
+    border: 2px solid var(--accent-glow);
+    box-shadow:
+      0 0 10px var(--accent-glow),
+      inset 0 0 8px var(--accent-glow);
+    border-radius: 50%;
+    animation: skiff-wave 1.1s ease-out both paused;
+    animation-delay: calc(-1 * var(--skiff-ms, 0ms));
+  }
+  .gm-skiff-wave::after {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+  }
+  .gm-skiff.is-launching .gm-skiff-jet {
+    display: block;
+    position: absolute;
+    /* The mirrored ring is at (32%,66%) of the sprite. */
+    left: 32%;
+    top: 66%;
+    opacity: 0;
+    overflow: visible;
+    filter: drop-shadow(0 0 5px var(--accent-glow));
+  }
+  .gm-skiff.is-launching .gm-skiff-flight::after {
+    content: '';
+    position: absolute;
+    left: 32%;
+    top: 66%;
+    width: 19%;
+    aspect-ratio: 1;
+    z-index: 2;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      var(--action) 10%,
+      var(--accent-glow) 23%,
+      rgb(var(--accent-glow-rgb) / 0.5) 42%,
+      transparent 70%
+    );
+    animation: skiff-ignite 1.1s ease-out both paused;
+    animation-delay: calc(-1 * var(--skiff-ms, 0ms));
+  }
+  .gm-skiff-sparks {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 18 41 4 32;
+    animation: skiff-ember 1.1s ease-in both paused;
+    animation-delay: calc(-1 * var(--skiff-ms, 0ms));
+  }
+}
+@keyframes skiff-shadow {
+  0% {
+    transform: rotate(-7deg);
+    opacity: 0.88;
+  }
+  20% {
+    transform: rotate(-7deg) scale(1.08);
+    opacity: 1;
+  }
+  61%,
+  100% {
+    transform: translateX(56%) scale(0.24);
+    opacity: 0;
+  }
+}
+@keyframes skiff-wave {
+  0%,
+  19% {
+    transform: translate(-50%, -50%) scale(0.12);
+    opacity: 0;
+  }
+  24% {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0.82;
+  }
+  59%,
+  100% {
+    transform: translate(-50%, -50%) scale(1.85);
+    opacity: 0;
+  }
+}
+@keyframes skiff-air {
+  0%,
+  13% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, -50%) scale(1.3);
+    opacity: 0.88;
+  }
+  42% {
+    transform: translate(-58%, -41%) scale(0.95);
+    opacity: 0.62;
+  }
+  76%,
+  100% {
+    transform: translate(-67%, -35%) scale(1.45);
+    opacity: 0;
+  }
+}
+@keyframes skiff-ignite {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  21% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 1;
+  }
+  34%,
+  75% {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes skiff-ember {
+  to {
+    stroke-dashoffset: -380;
+  }
+}
+.gm-skiff-flight {
+  position: relative;
+  display: block;
+  width: 100%;
+  transform-origin: 32% 66%;
+  animation: skiff-hover 3.2s ease-in-out infinite;
+}
+@keyframes skiff-hover {
+  0%,
+  100% {
+    transform: translateY(3%);
+  }
+  50% {
+    transform: translateY(-6%);
+  }
+}
+.gm-skiff-slots {
+  width: 91%;
+  margin-inline: auto;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.gm-skiff-slots button {
+  width: 21%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  background: var(--bg-0);
+  border: 1px solid var(--text-hi);
+  color: var(--text-hi);
+}
+.gm-skiff-slots button:not(:disabled) {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.gm-skiff-slots button > * {
+  width: 100%;
+  height: 100%;
+}
+.gm-skiff.is-launching .gm-skiff-slots {
+  visibility: hidden;
+}
+.gm-skiff.is-launching .gm-skiff-flight {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-skiff-flight {
+    animation: none;
+  }
+  .gm-skiff.is-launching {
+    visibility: hidden;
+  }
+}
+
 .gm-space-anchor {
   position: fixed;
   z-index: 2;

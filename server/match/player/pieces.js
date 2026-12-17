@@ -126,6 +126,8 @@ export class PlayerPieces {
    */
   find(uid) {
     if (!Number.isInteger(uid)) return null;
+    for (const it of this.starskiff?.items ?? [])
+      if (it.uid === uid) return { piece: it, area: 'equipped', holder: this.starskiff };
     for (let i = 0; i < this.hand.length; i++) {
       const p = this.hand[i];
       if (!p) continue;
