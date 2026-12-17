@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.11",
+  "version": "0.1.14",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -161,7 +161,7 @@
       "bytes": 1143
     },
     "plugin.json": {
-      "sha256": "7d1b2e06295ee00e2e7a203c98c64ae3081f742252cdd51d031b45194af56574",
+      "sha256": "00ca1f216a055b3df59dd9478742ab2f171fbf85b41147de29ce527e11b08212",
       "bytes": 3100
     }
   },
