@@ -1,0 +1,4 @@
+interface:
+  display_name: 'HSR Bond Plugin'
+  short_description: 'Design, implement and verify Currency Protocol bonds'
+  default_prompt: 'Use $hsr-bond-plugin to implement or refine a Currency Protocol bond.'
