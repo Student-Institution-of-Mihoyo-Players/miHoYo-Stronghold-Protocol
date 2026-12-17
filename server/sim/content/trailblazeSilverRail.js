@@ -4,6 +4,7 @@ import {
   TRAILBLAZE_SILVER_RAIL_BOND as BOND,
   TRAIN_CAR_STEP,
   TRAIN_TILES_PER_SECOND,
+  trainInterval,
   trainLength,
 } from '../../../shared/trailblazeSilverRail.js';
 import { baseChessId, bondMembers, bondState, directMods } from './support/index.js';
@@ -16,7 +17,7 @@ const RAIL_BUFF = 'bond:trailblazeSilverRail:ground';
 // Board row 0 is the bottom row: UP increases row, DOWN decreases it (sim/dir.js).
 const vectors = { UP: [0, 1], RIGHT: [1, 0], DOWN: [0, -1], LEFT: [-1, 0] };
 
-export const trainInterval = (layers) => 25 / (1 + 0.002 * Math.max(0, layers));
+export { trainInterval };
 export const trainDamage = (layers) => 4000 + 10 * Math.max(0, layers);
 // [ASSUMED] The design's 0.5 and 0.1 per layer mean percentage points.
 export const silverRailTaken = (layers) => 0.1 + 0.005 * Math.max(0, layers);

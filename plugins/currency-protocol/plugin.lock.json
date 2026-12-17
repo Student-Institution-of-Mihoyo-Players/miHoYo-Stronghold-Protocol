@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "6c5efb1298fdb88bc91269b7521bfa4ed02a5fcbdd0423a1788a618c0f03ddf1",
-      "bytes": 3538
+      "sha256": "78afb6f78ec984b8af034913fd9699e84c4b00aa9dcc0011821cde3af01a5815",
+      "bytes": 3756
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -104,9 +104,13 @@
       "sha256": "aece1e38e07e7c0af6377ad92046c8831006c7bb5b28b793cef1604026716c63",
       "bytes": 50827
     },
+    "assets/ui/trailblaze-path.png": {
+      "sha256": "6f67dab847f5680f9011102069b028be470434d79dd3e5e3e59f3a8728c9c85d",
+      "bytes": 59983
+    },
     "i18n/en.json": {
-      "sha256": "9364171f360eb8de8a9bf7b4b990390ea0f1e6f69d7d4137025e4f4369eb0fbb",
-      "bytes": 2990
+      "sha256": "db57aa2673dcfa0e4e7b392c11f58711006630b2cf9d82a0e1a02d913002d503",
+      "bytes": 2830
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -157,12 +161,12 @@
       "bytes": 15066
     },
     "modules/bonds/trailblaze-silver-rail/bond.json": {
-      "sha256": "2b5eac49793beeef8ab0f6252206ae0ac33d80e2373cc595e011505e06803880",
-      "bytes": 1143
+      "sha256": "f8f21c17c5e0d208fadacb9ec83ad975e2e7a688eba8389e8766f37ac886e707",
+      "bytes": 982
     },
     "plugin.json": {
-      "sha256": "00ca1f216a055b3df59dd9478742ab2f171fbf85b41147de29ce527e11b08212",
-      "bytes": 3100
+      "sha256": "7397ec96eb7af8cb57ead6979318d482cc7c68f167e33de137905d5dec33fce4",
+      "bytes": 3158
     }
   },
   "spine": {}

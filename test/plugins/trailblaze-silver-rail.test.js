@@ -9,7 +9,21 @@ import {
   TRAILBLAZE_SILVER_RAIL_BOND,
   spaceAnchorLane,
 } from '../../shared/trailblazeSilverRail.js';
-import { spaceAnchorTileAt } from '../../public/js/ui/spaceAnchor.js';
+import { railSeconds, spaceAnchorTileAt } from '../../public/js/ui/spaceAnchor.js';
+
+test('departure clock follows active prep layers and only the selected player in a shared battle', () => {
+  const bond = { bondId: TRAILBLAZE_SILVER_RAIL_BOND, active: true, layers: 50 };
+  assert.equal(railSeconds([bond], null, 'p1'), 23);
+  assert.equal(railSeconds([{ ...bond, active: false }], null, 'p1'), null);
+  const clocks = [
+    ['p1', 0],
+    ['p2', 17],
+  ];
+  assert.equal(railSeconds(null, clocks, 'p1'), 0);
+  assert.equal(railSeconds(null, clocks, 'p2'), 17);
+  assert.equal(railSeconds(null, clocks, 'p3'), null);
+  assert.equal(railSeconds(null, undefined, 'p1'), null);
+});
 
 const record = JSON.parse(
   readFileSync(

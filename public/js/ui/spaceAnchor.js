@@ -6,7 +6,43 @@ import { html } from './components.js';
 import { BondGlyph } from './gameComponents.js';
 import { tileScreen, useTileScreen } from './facingWheel.js';
 import { data } from '../data.js';
-import { TRAILBLAZE_SILVER_RAIL_BOND } from '../../../shared/trailblazeSilverRail.js';
+import { trainInterval, TRAILBLAZE_SILVER_RAIL_BOND } from '../../../shared/trailblazeSilverRail.js';
+
+// Seven segments clockwise from the top edge, with the middle bar last.
+const SEGMENTS = [
+  'M2 1h10l-1.5 1.5h-7z',
+  'M13 2v9l-1.5-1.5v-6z',
+  'M13 13v9l-1.5-1.5v-6z',
+  'M2 23h10l-1.5-1.5h-7z',
+  'M1 13v9l1.5-1.5v-6z',
+  'M1 2v9l1.5-1.5v-6z',
+  'M2 12l1-1h8l1 1-1 1H3z',
+];
+const DIGITS = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+
+function digit(n, x) {
+  return html`<g transform=${'translate(' + x + ' 0)'}>${SEGMENTS.map((d, i) => html`<path d=${d} opacity=${DIGITS[n] & (1 << i) ? 1 : 0.1} />`)}</g>`;
+}
+
+export function railSeconds(prep, clocks, playerId) {
+  if (prep) {
+    const rail = prep.find((b) => b.bondId === TRAILBLAZE_SILVER_RAIL_BOND && b.active);
+    return rail ? Math.ceil(trainInterval(rail.layers ?? 0)) : null;
+  }
+  return clocks?.find(([id]) => id === playerId)?.[1] ?? null;
+}
+
+export function RailClock({ prep, clocks, playerId }) {
+  const seconds = railSeconds(prep, clocks, playerId);
+  if (seconds == null) return null;
+  const emblem = data.get('assets')?.ui?.['trailblaze-path'];
+  return html`<div class="gm-rail-clock" role="timer" aria-label=${seconds ? t('列车发车倒计时：{n} 秒', { n: seconds }) : t('列车行驶中')}>
+    ${emblem && html`<img src=${emblem} alt="" />`}
+    <svg viewBox="0 0 32 24" aria-hidden="true">
+      ${seconds ? [digit(Math.floor(seconds / 10), 1), digit(seconds % 10, 17)] : html`<path d="M3 5h5l7 7-7 7H3l7-7zm13 0h5l7 7-7 7h-5l7-7z" />`}
+    </svg>
+  </div>`;
+}
 
 const DIR_DEGREES = { UP: -90, RIGHT: 0, DOWN: 90, LEFT: 180 };
 const TARGET_STYLE = Object.freeze({ group: 'spaceAnchorTarget', color: 0xffffff, fill: 0.22, line: 1 });

@@ -13,6 +13,8 @@ For Trailblaze Silver Rail, `g.spaceAnchor {row,col,dir}` moves the free Space A
 
 Each `silverRailTrain` departure FX carries `carCount`, the number of vehicles including the engine (default 3 for older events). The `dur` field measures the time for a vehicle's front to cross the lane. The sim checks hits until the tail clears the lane and publishes `b.snap.silverRailTracks` tiles when the front of a five-member engine exits.
 Each lane also sends a cosmetic `silverRailApproach` FX about 2.5 game seconds before departure. It shares the departure payload, with `at` set to the scheduled entry time. The actual train event supplies the tick-aligned start time and works independently if the preview is absent.
+The optional `b.snap.silverRailClocks` list contains `[playerId, seconds]` for each active schedule. Positive seconds round up to the next departure. Zero means a train is crossing. Inactive players have no entry.
+
 The optional `b.snap.silverRailDepartures` array lists distinct upcoming departure times in battle seconds. The client uses these times to cue the whistle. Each player contributes a time only while the cooldown is running. It restarts once all of that player's trains have cleared their lanes. The array is empty during transit if no other player has a pending departure, and omitted when no schedule exists.
 Each train emits `['fx', 'silverRailImpact', col, row, {}]` once on its first contact with an enemy, including a first contact by a carriage. A complete miss emits no impact.
 

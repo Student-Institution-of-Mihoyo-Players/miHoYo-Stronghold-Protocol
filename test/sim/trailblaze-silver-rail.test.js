@@ -75,6 +75,7 @@ test('only distinct deployed members supply vehicles, with a minimum of three', 
     [7, 7],
   ]) {
     const h = fixture(count, 0, undefined, undefined, false, distinct);
+    assert.deepEqual(h.snapshot().silverRailClocks, distinct < 3 ? undefined : [['p1', 25]]);
     h.run(26);
     const trains = h.events.filter((e) => e[1] === 'silverRailTrain');
     assert.deepEqual(
@@ -319,10 +320,13 @@ test('a missed train stays silent on impact and concurrent anchors share one upc
     { row: 11, col: 6, dir: 'LEFT' },
   ]);
   h.run(20);
+  assert.deepEqual(h.snapshot().silverRailClocks, [['p1', 5]]);
   assert.deepEqual(h.battle.snapshot().silverRailDepartures, [25]);
   h.run(12);
+  assert.deepEqual(h.snapshot().silverRailClocks, [['p1', 0]]);
   assert.deepEqual(h.battle.snapshot().silverRailDepartures, []);
   h.run(1);
+  assert.deepEqual(h.snapshot().silverRailClocks, [['p1', 25]]);
   const next = 50 + (11 + 29.4) / 5.5;
   const times = h.battle.snapshot().silverRailDepartures;
   assert.equal(times.length, 1);

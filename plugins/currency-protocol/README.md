@@ -16,6 +16,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
 - `assets/bonds/beast-garden.png`: Beast Garden icon (local, Git-ignored runtime media).
 - `assets/bonds/trailblaze-silver-rail.png`: Trailblaze Silver Rail icon (local, Git-ignored runtime media).
+- `assets/ui/trailblaze-path.png`: Trailblaze emblem behind the seven-segment departure clock. Prep shows the projected first interval. Combat uses the player’s battle clock and shows chevrons until the tail clears.
 - `assets/ui/space-anchor-256.png`: transparent Space Anchor board marker extracted at 2.05 s from the user-provided video. Only the image floats. The facing arrow and pointer target stay fixed.
 - `assets/ui/silver-rail-gangway.png`: shared connector for the arched up/down train modules. Horizontal trains use their original side views.
 

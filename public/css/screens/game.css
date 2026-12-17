@@ -48,6 +48,41 @@
 .gm__field canvas {
   display: block;
 }
+.gm-rail-clock {
+  position: absolute;
+  top: 0.95rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.42rem;
+  height: 1.42rem;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #05091c);
+}
+.gm-rail-clock img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  opacity: 0.82;
+}
+.gm-rail-clock svg {
+  position: relative;
+  align-self: end;
+  top: 0.08rem;
+  width: 0.82rem;
+  height: 0.54rem;
+  padding: 0.045rem 0.09rem;
+  box-sizing: border-box;
+  background: linear-gradient(#171c2c, #070910);
+  border: 1px solid #ba9763;
+  border-radius: 0.06rem;
+  fill: #ffcf69;
+  box-shadow: 0 0 0.08rem #080915;
+}
+.gm-rail-clock svg g {
+  filter: drop-shadow(0 0 1px #ff9d33);
+}
 .gm-space-anchor {
   position: fixed;
   z-index: 2;

@@ -137,7 +137,7 @@ import { openGuide } from '../ui/guide.js';
 import { actions, onRefreshBusy } from '../ui/gameActions.js';
 import { isHealingRange, rangeStyle } from '../ui/rangeStyle.js';
 import { FacingWheel, holdPiece, setPieceDir, syncPieceDirs, showRange, useTileScreen } from '../ui/facingWheel.js';
-import { SpaceAnchorMarker } from '../ui/spaceAnchor.js';
+import { SpaceAnchorMarker, RailClock } from '../ui/spaceAnchor.js';
 import { Underframe, underframeRect, TempRowNotice } from '../ui/underframe.js';
 import { StandInTags } from './game/standInTags.js';
 import {
@@ -2681,6 +2681,9 @@ function MatchScreen() {
         live=${liveLpNow} spectator=${spectator}
         spectators=${specFacts.list} myId=${myId} isHost=${specFacts.isHost} onRemoveSpectator=${removeSpectator} room=${modRoom}
         held=${hudIn === 'wait'} />
+      <${RailClock} prep=${showPrep && !pen && spaceAnchor ? priv?.bonds : null}
+        clocks=${combat && field?.fieldId === hud?.fieldId ? hud?.railClocks : null}
+        playerId=${scoutPid ?? myId} />
 
       <div class=${cx('gm__bonds', pfBondRings && 'gm__bonds--pf')} style=${pfBondRings || null}>
         <button type="button" class="bonds-toggle" aria-expanded=${!bondsCollapsed} aria-controls="match-bond-strip"
