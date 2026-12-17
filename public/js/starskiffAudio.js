@@ -37,8 +37,8 @@ export function skiffSamples(kind, speed = 1) {
       const length = Math.min(0.22, duration);
       const z = Math.min(1, t / length);
       const phase = 165 * t + 14 * length * (1 - Math.exp(-5 * z));
-      const attack = Math.sin(Math.min(1, z / 0.16) * Math.PI / 2) ** 2;
-      const fade = Math.cos(z * Math.PI / 2) ** 3;
+      const attack = Math.sin((Math.min(1, z / 0.16) * Math.PI) / 2) ** 2;
+      const fade = Math.cos((z * Math.PI) / 2) ** 3;
       v = 0.14 * attack * fade * (sine(phase) + 0.22 * sine(2 * phase) + 0.06 * sine(3 * phase));
     } else {
       // A heavy resonant hum. Slightly offset harmonics beat under the sustained beam.
