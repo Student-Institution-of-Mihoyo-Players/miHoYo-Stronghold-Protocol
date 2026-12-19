@@ -108,7 +108,13 @@ export class PlayerRound {
     if (cap && !this.starskiff) this.starskiff = this.newPiece('starskiff', FLEET, { items: [] });
     if (this.starskiff) {
       this.starskiff.cap = cap;
-      for (const it of this.starskiff.items.splice(cap)) this.stow(it, { allowTemp: true });
+      const policy = this._slotPolicy();
+      let used = 0;
+      this.starskiff.items = this.starskiff.items.filter((it) => {
+        if (cap && (!policy.occupies(it) || ++used <= policy.slotCap(cap))) return true;
+        this.stow(it, { allowTemp: true });
+        return false;
+      });
       if (!cap) this.starskiff = null;
     }
     syncGardens(this);

@@ -4,7 +4,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FLEET, DOCK } from '../../shared/starskiff.js';
-import { placementContext, boardTargets } from '../../public/js/ui/gameLogic/placement.js';
+import {
+  dockRequest,
+  equipDock,
+  dockSlots,
+  replacementValid,
+  placementContext,
+  boardTargets,
+} from '../../public/js/ui/gameLogic/placement.js';
 import { fillShowTags } from '../../public/js/ui/showTags.js';
 import { richTextPlain } from '../../public/js/ui/richText.js';
 
@@ -159,4 +166,28 @@ test('launch sound starts once at ignition, not on the initial dip', (t) => {
   next(now + 1100);
   assert.equal(starts, 1);
   cleanup();
+});
+
+test('full dock keeps the replacement prompt open and protects the free Morph', async () => {
+  const item = { uid: 8, kind: 'item', id: 'gear' };
+  const ship = { uid: 9, cap: 3, items: [1, 2, 3, 4].map((uid) => ({ uid, id: uid === 1 ? 'morph' : 'gear' })) };
+  const ctx = placementContext({
+    editable: true,
+    priv: { starskiff: ship, hand: [item] },
+    morphMode: 'plus',
+    getItem: (id) => ({ itemType: 'EQUIP', canGiveBond: id === 'morph' }),
+  });
+  assert.equal(dockSlots(ctx).length, 4);
+  const r = dockRequest(ctx, item, '星槎');
+  assert.deepEqual(
+    r.options.map((it) => it.uid),
+    [2, 3, 4],
+  );
+  assert.ok(replacementValid(ctx, r));
+  const sent = [];
+  await equipDock(r, async (req) => req.options[1].uid, { equip: (...args) => sent.push(args) });
+  assert.deepEqual(sent, [[8, 9, 3]]);
+  ship.items.pop();
+  assert.ok(!replacementValid(ctx, r));
+  assert.ok(!dockRequest(ctx, { ...item, id: 'morph' }, '星槎'));
 });

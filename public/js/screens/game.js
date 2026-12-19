@@ -96,6 +96,7 @@ import {
   useTicker,
 } from '../ui/components.js';
 import { launchSkiff } from '../ui/starskiffFlight.js';
+import { dockSlots, dockRequest, equipDock, replacementValid } from '../ui/gameLogic/placement.js';
 import { DOCK } from '../../../shared/starskiff.js';
 import { useGameData, GIcon, UnitThumb } from '../ui/gameComponents.js';
 import { useFieldView } from '../ui/fieldHost.js';
@@ -1848,23 +1849,8 @@ function MatchScreen() {
           )
             return;
           ptr.ship = true;
-          if (ship.items.length < ship.cap || rec.kind?.startsWith('consume_on_equip')) {
-            void actions.equip(item.uid, ship.uid);
-            return;
-          }
-          const describe = (it) => ({ ...it, name: gd.item(it.id)?.name || it.id });
-          void openReplaceRef
-            .current({
-              targetUid: ship.uid,
-              targetName: t('星槎'),
-              targetId: 'starskiff',
-              capacity: ship.cap,
-              item: describe(item),
-              options: ship.items.map(describe),
-            })
-            .then((uid) => {
-              if (Number.isInteger(uid)) void actions.equip(item.uid, ship.uid, uid);
-            });
+          const request = dockRequest(live.current.placeCtx, item, t('星槎'));
+          void equipDock(request, openReplaceRef.current, actions);
         };
         window.addEventListener('pointerup', onUp, { passive: true, capture: true });
         moveOff = () => window.removeEventListener('pointerup', onUp, { capture: true });
@@ -2014,15 +2000,7 @@ function MatchScreen() {
   // the dialog closes (nothing sent) when editing stops or its operator / item / equipped items changed meanwhile
   useEffect(() => {
     if (!replace) return;
-    const r = replace.request;
-    const target = placeCtx.pieces.get(r.targetUid)?.piece;
-    const items = Array.isArray(target?.items) ? target.items : [];
-    const still =
-      editable &&
-      !!target &&
-      !!placeCtx.pieces.get(r.item.uid) &&
-      r.options.every((o) => items.some((x) => x && x.uid === o.uid));
-    if (!still) closeReplace(null);
+    if (!replacementValid(placeCtx, replace.request)) closeReplace(null);
   }, [replace, placeCtx, editable]);
   useEffect(
     () => () => {
@@ -2728,7 +2706,7 @@ function MatchScreen() {
           </svg>
         </div>
         ${html`<div class="gm-skiff-slots">
-        ${Array.from({ length: priv.starskiff.cap }, (_, i) => {
+        ${Array.from({ length: dockSlots(placeCtx).length }, (_, i) => {
           const it = priv.starskiff.items[i];
           return html`<button type="button" key=${i} disabled=${!it || !editable || !unequipAllow}
            title=${it ? gd.item(it.id)?.name : t('星槎')} onClick=${() => it && actions.unequip(it.uid)}>

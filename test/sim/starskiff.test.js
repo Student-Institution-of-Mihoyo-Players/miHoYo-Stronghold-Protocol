@@ -4,7 +4,7 @@ import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 import { getVersionData } from '../../server/data.js';
 import { gameData, setGameData, isMember, unitBonds } from '../../server/sim/content/support/index.js';
 import { FLEET } from '../../shared/starskiff.js';
-function fixture(count, layers, items = [], carrier = false) {
+function fixture(count, layers, items = [], carrier = false, morphPairing, hp = 100000) {
   const units = Array.from({ length: count }, (_, i) => ({
     chessId: 'fleet' + i,
     uid: i + 1,
@@ -19,7 +19,7 @@ function fixture(count, layers, items = [], carrier = false) {
     ]),
   );
   return makeBattle({
-    defs: { chess, enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, speed: 0, res: 0 }) } },
+    defs: { chess, enemies: { dummy: enemyRec({ key: 'dummy', hp, speed: 0, res: 0 }) } },
     players: [
       {
         playerId: 'p1',
@@ -34,6 +34,7 @@ function fixture(count, layers, items = [], carrier = false) {
       [11, 7],
       [11, 8],
     ].map((pos) => ({ key: 'dummy', pos })),
+    morphPairing,
     autoFinish: false,
     verbose: true,
   });
@@ -162,4 +163,26 @@ test('redeployment and SP effects do not shorten the laser cycle, but attack spe
     if (id === '3_12') assert.equal(ship.atk, 600);
     if (id === '2_01') assert.equal(ship.maxHp, 700);
   }
+});
+
+test('ship equipment kills and damage count toward fleet statistics', (t) => {
+  const prev = gameData();
+  t.after(() => setGameData(prev));
+  setGameData(getVersionData('act3autochess@V3_1'));
+  const h = fixture(3, 0, ['chess_item_3_14_e_a'], false, undefined, 1100);
+  h.run(6);
+  const pp = h.b._buildResult().perPlayer.p1;
+  assert.equal(pp.creditedKills, 2);
+  assert.equal(pp.damageDealt, 2200);
+  assert.equal(
+    pp.unitStats.reduce((n, u) => n + u.dmg, 0),
+    2200,
+  );
+  assert.ok(h.hooks.damaged.length > 2);
+  assert.ok(h.hooks.damaged.every((e) => e.source === h.b.starskiffs[0]));
+});
+
+test('plus keeps the Morph and all three regular items in combat', () => {
+  const items = ['chess_item_6_09_e_a', 'chess_item_1_01_e_a', 'chess_item_1_02_e_a', 'chess_item_1_03_e_a'];
+  assert.deepEqual(fixture(3, 0, items, false, 'plus').b.starskiffs[0].items, items);
 });

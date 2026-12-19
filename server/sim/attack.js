@@ -40,7 +40,7 @@ function context(request, type = 'phys') {
   )
     throw new TypeError('Unknown damage cancellation reason');
   const source = request.source ?? null;
-  const credit = request.credit === undefined ? source : request.credit;
+  const credit = request.credit === undefined ? (source?.damageCredit ?? source) : request.credit;
   const dmg = makeDamageInfo({
     ...request,
     type: request.type ?? type,

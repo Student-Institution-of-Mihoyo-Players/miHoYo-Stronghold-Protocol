@@ -42,9 +42,11 @@ export class PlayerItems {
     const ship = this.starskiff;
     if (ship && ship.uid === targetUid) {
       if (rec.kind?.startsWith('consume_on_equip')) return fail(ERR.BAD_TARGET);
-      const full = ship.items.length >= ship.cap;
+      const policy = this._slotPolicy();
+      if (!policy.accepts(ship.items, rec)) return fail(ERR.BAD_TARGET);
+      const full = policy.occupies(rec) && policy.slotsUsed(ship.items) >= policy.slotCap(ship.cap);
       const index = ship.items.findIndex((it) => it.uid === replaceUid);
-      if (full ? index < 0 : replaceUid != null) return fail(ERR.BAD_TARGET);
+      if (full ? index < 0 || !policy.occupies(ship.items[index]) : replaceUid != null) return fail(ERR.BAD_TARGET);
       this._detach(iloc);
       if (full) {
         const [old] = ship.items.splice(index, 1);

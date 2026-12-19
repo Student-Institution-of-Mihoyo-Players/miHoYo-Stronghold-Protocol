@@ -8,7 +8,7 @@ export function legacyDamage(battle, source, target, damage, opts = {}) {
   if (!target || !target.alive || target.removed || target.hidden || !target.deployed) return 0;
   const dmg = damage && damage._norm ? damage : makeDamageInfo(damage);
   if (source == null && opts.credit !== undefined) dmg.sourceless = true;
-  const credit = opts.credit === undefined ? source : opts.credit;
+  const credit = opts.credit === undefined ? (source?.damageCredit ?? source) : opts.credit;
   return resolveDamage(battle, { source: dmg.sourceless ? null : source, credit, target, dmg });
 }
 

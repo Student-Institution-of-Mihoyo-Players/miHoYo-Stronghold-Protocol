@@ -522,6 +522,7 @@ export function makeBattle(opts = {}) {
   const captured = Object.create(null);
   const userSetup = opts.setup;
   const battle = new Battle({
+    morphPairing: opts.morphPairing,
     seed: opts.seed ?? 1,
     kind,
     modeId: opts.modeId ?? 'mode_multi_normal',

@@ -1,9 +1,10 @@
+import { morphSlotPolicy } from '../../../shared/plugins/rules.js';
 import { FLEET, capacity, BASE_ATK, INTERVAL, LOCK_TIME, fleetAttack, laserDamage } from '../../../shared/starskiff.js';
 import { canTargetEnemy } from '../targeting.js';
 import { Unit } from '../units.js';
 import { roundHalfEven } from '../detmath.js';
 import { bodyOnTile } from '../body.js';
-import { bondState, bondMembers, directMods } from './support/index.js';
+import { itemRecord, bondState, bondMembers, directMods } from './support/index.js';
 import { installItem, PRIO_UNDYING_HELD } from './items/battle.js';
 
 export function install(battle) {
@@ -25,7 +26,13 @@ export function install(battle) {
       base: { atk: BASE_ATK, bat: INTERVAL, maxHp: 1000 },
     });
     ship.player = player;
-    ship.items = (player.input?.starskiff?.items ?? []).slice(0, cap);
+    const policy = morphSlotPolicy(player.morphPairing, (id) => !!itemRecord(id)?.canGiveBond);
+    ship.items = [];
+    for (const id of player.input?.starskiff?.items ?? []) {
+      if (!policy.accepts(ship.items, id)) continue;
+      if (policy.occupies(id) && policy.slotsUsed(ship.items) >= policy.slotCap(cap)) continue;
+      ship.items.push(id);
+    }
     ship.deployed = true;
     ship.deployedAt = 0;
     (battle.starskiffs ??= []).push(ship);
@@ -39,6 +46,8 @@ export function install(battle) {
     );
     for (const id of ship.items) installItem(battle, ship, id);
     const members = bondMembers(battle, pid, FLEET).filter((u) => u.commandReserveFor == null);
+    // Equipment procs retain the detached ship as source but share the laser’s statistics owner.
+    ship.damageCredit = members[0] ?? ship;
     if (cap === 4) {
       const count = player.units
         .filter((u) => u.kind === 'op' && u.commandReserveFor == null)
@@ -74,7 +83,7 @@ export function install(battle) {
           if (target.alive)
             battle.dealDamage({
               source: ship,
-              credit: members[0] ?? ship,
+              credit: ship.damageCredit,
               target,
               amount,
               type: 'arts',
