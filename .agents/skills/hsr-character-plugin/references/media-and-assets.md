@@ -22,14 +22,14 @@ Keep raw downloaded source archives and intermediate conversion files out of `pl
 
 ### Source Policy
 
-- Download the character's official splash art PNG directly from Honkai: Star Rail BWIKI:
-  `https://wiki.biligame.com/sr/<角色名>` (typically a `2048×2048` transparent RGBA PNG).
-- **Never** use AI image generation or chibi/Q-version placeholders for official art slots.
-- **Never** tell the user you are "generating official art" — explicitly describe the step as downloading official BWIKI
-  splash art and cropping/resizing it for game containers.
-- Publicly available BWIKI splash art and Fandom Wiki voice clips stored in Git-ignored plugin folders and distributed
-  via `-assets.zip` comply with repository policy (which prohibits committing game media to Git or bundling copyrighted
-  official Arknights extracted files).
+- Check the supplied files and existing plugin slots first. Use the character's
+  [BWIKI](https://wiki.biligame.com/sr/) entry as a reference for the correct form and costume.
+  Verify the source and scope of permitted use before importing art or audio. Public availability or a
+  Git ignore rule alone does not establish permission. Use supplied source material or permitted originals.
+- For official art slots use the matching supplied splash image. Inspect transparency and subject bounds
+  before cropping. Never fill an empty slot with AI-generated art, a chibi sprite or another form.
+- Track the source, target and status per slot. Preserve existing valid files during a partial update.
+  An unfilled slot stays undeclared. Avoid dangling paths, silent language substitutions or invented URLs.
 
 ### Exact Framing Rules (Learned from In-Game CSS Containers)
 
@@ -61,7 +61,7 @@ possible).
 
 ### When No Spine Source Exists
 
-- Ask the user for the character's Spine files before substituting anything.
+- Request the character's Spine files during intake if questions are allowed. Otherwise report the gap.
 - Only if the user approves prototyping without Spine, borrow a fitting official model via `{ "ref": "<charId>" }` in
   `plugin.json` and document it as `[ASSUMED]`.
 
@@ -74,7 +74,7 @@ possible).
 
 ## 4. Four-Language Voices (Default Policy)
 
-By default, search for and populate all four voice banks from the **Honkai: Star Rail Fandom Wiki**:
+Check all four banks. Use the **Honkai: Star Rail Fandom Wiki** indexes to identify the correct lines and language. Import only permitted source files and confirm the audio plays in the target slot.
 
 - Voice-over pages:
   - English (`voiceEn`): `https://honkai-star-rail.fandom.com/wiki/<Character>/Voice-Overs`
@@ -100,20 +100,22 @@ By default, search for and populate all four voice banks from the **Honkai: Star
 - Optional: track a readable `voice-catalog.json` inside `plugins/<id>/` (like `hsr-cipher` / `hsr-hyacine`) and include
   it in `tools/package.mjs` and `test/plugin-package.test.js` if added.
 
-### Anti-Bot / Cloudflare Fallback (Manual User Download)
+### Unavailable sources and completion report
 
-- **Never** attempt to solve or bypass CAPTCHAs, Cloudflare challenges, or anti-bot protections.
-- If automated fetching from Fandom is blocked by anti-bot software (HTTP 403, challenge page, or refused media fetch),
-  stop scraping and compile a clean, actionable download list for the user:
-  1. Group links by language (`CN` / `EN` / `KR` / `JP`) and combat slot (`select`, `place`, `start`, `faceEnemy`,
-     `attack`, `skill1`, `die`, `resultThree`/`resultFour`).
-  2. Provide each exact Fandom `File:VO_<LANG>_<Character>_<Line>.ogg` page URL (and the direct audio download URL if
-     already resolved), alongside the expected local filename / target folder under `plugins/<id>/voice/{cn,en,kr,jp}/`
-     (or a local installer script command accepting the user's downloaded folder).
-  3. Ask the user to download the files manually in their browser; once they confirm the local directory, map the files
-     in `plugin.json`, re-run `node tools/plugin.mjs pack <id>`, and rebuild `-assets.zip`.
+- Stop at access restrictions, CAPTCHA, Cloudflare or HTTP 403. Never attempt bypasses. Group verified source links
+  by language and slot with the intended plugin-relative target path. If only an index is accessible, label it
+  as an index. Distinguish an unavailable source from a missing user file. Do not guess direct URLs.
+- Check the manifest and lock with [check-plugin-impact.mjs](../scripts/check-plugin-impact.mjs). It lists
+  absent locked files, declared image slots and missing core voice slots for compact operators. Check any custom
+  keys, referenced assets, summon rig, animation cues, flipbooks and audio playback separately.
+- Report avatar, portrait, illustration, rig, required clips, FX, each voice language and any separate companion.
+  Use **verified**, **partial** (list gaps), **temporary** (state substitution), **missing**, **unverified** or
+  **not applicable**. A declared path proves neither the crop nor playback. Distinguish an intentional optional
+  omission from a failed release requirement. Resume from the affected slots when new files arrive.
 
 ## 5. Locking, Packaging & Round-Trip Verification
+
+Complete all README, catalog, manifest, localization and formatting edits before packing. Repeat the sequence after any locked input changes. For data-only plugins skip media ZIP steps.
 
 1. **Refresh lockfile** (never edit `plugin.lock.json` by hand):
    ```bash

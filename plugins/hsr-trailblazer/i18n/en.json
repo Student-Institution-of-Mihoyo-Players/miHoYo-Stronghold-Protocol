@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_trailblazer_one_a": {
+        "name": "Trailblazer",
+        "subProfessionName": "Guard",
+        "skill": {
+          "name": "I Said Elation! Are You Deaf?",
+          "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
+          "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+        },
+        "skills": [
+          {
+            "name": "I Said Elation! Are You Deaf?",
+            "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
+            "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile.",
+          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile."
+        }
+      },
+      "chess_x_hsr_trailblazer_one_b": {
+        "name": "Trailblazer",
+        "subProfessionName": "Guard",
+        "skill": {
+          "name": "I Said Elation! Are You Deaf?",
+          "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
+          "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+        },
+        "skills": [
+          {
+            "name": "I Said Elation! Are You Deaf?",
+            "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
+            "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile.",
+          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_trailblazer_layers": {
+        "eventTypeDesc": "Combat",
+        "desc": "<During battle> Each Express departure or Aha Instant adds 1 layer to each active bond of the Trailblazer, up to 10 per round.",
+        "descRaw": "<During battle> Each Express departure or Aha Instant adds 1 layer to each active bond of the Trailblazer, up to 10 per round."
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_imbibitor_lunae_styles",
+      "value": {
+        "effectKey": "act1autochess_gar_eff_attrByBond",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<备战期部署时>选择反击、连击、召唤或守护之一加入。自身所有羁绊临时获得20层，下场时移除。",
+        "descRaw": "<备战期部署时>选择反击、连击、召唤或守护之一加入。自身所有羁绊临时获得20层，下场时移除。",
+        "bb": {
+          "deploy_layers": 20
+        },
+        "bbStr": {
+          "deploy_bonds": "bond_x_currency_protocol_counter,bond_x_currency_protocol_combo,bond_x_currency_protocol_summon,bond_x_currency_protocol_guard"
+        }
+      }
+    }
+  ]
+}

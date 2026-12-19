@@ -24,7 +24,7 @@ test('generated roster files match the source without rewriting them', () => {
       cwd: ROOT,
       encoding: 'utf8',
     }),
-    /Built 60 operators/,
+    /Built 58 operators/,
   );
 });
 
@@ -60,8 +60,8 @@ test('the design roster is the only visible shop roster in its test version', (t
   const gd = new GameData(data);
   const visible = gd.visibleChess.map((id) => gd.chess(id));
   const consoleOptions = testChessOptions(data.chess);
-  assert.equal(visible.length, 60);
-  assert.equal(consoleOptions.length, 120);
+  assert.equal(visible.length, 58);
+  assert.equal(consoleOptions.length, 116);
   assert.equal(Object.values(data.chess).filter((c) => c.chessId?.startsWith('chess_char_') && c.visible).length, 0);
   assert.equal(new Set(roster.characters.map((c) => c.id)).size, roster.characters.length);
   const operators = JSON.parse(
@@ -72,8 +72,22 @@ test('the design roster is the only visible shop roster in its test version', (t
     2: '<获得时>所属的盟约层数+1。',
     3: '<释放技能时>所属的已激活盟约层数+1。',
   };
+  const standalone = roster.characters.filter((c) => c.standalonePlugin);
+  assert.deepEqual(
+    standalone.map((c) => [c.id, c.standalonePlugin]),
+    [
+      ['003', 'hsr-imbibitor-lunae'],
+      ['034', 'hsr-trailblazer'],
+    ],
+  );
   for (const character of roster.characters) {
     const operator = operators.find((entry) => entry.charId === `char_x_currency_roster_test_${character.id}`);
+    if (character.standalonePlugin) {
+      assert.equal(operator, undefined);
+      for (const suffix of ['a', 'b'])
+        assert.equal(data.chess[`chess_x_currency_roster_test_${character.id}_${suffix}`], undefined);
+      continue;
+    }
     assert.equal(operator?.name, character.name);
     assert.equal(operator?.trait.desc, templateDescriptions[character.template]);
     assert.equal(operator?.chess.tier, character.cost);
@@ -116,7 +130,7 @@ test('the design roster is the only visible shop roster in its test version', (t
   assert.ok(visible.every((c) => c.charId.startsWith('char_x_currency_roster_test_')));
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((cost) => visible.filter((c) => c.tier === cost).length),
-    [13, 13, 12, 12, 10],
+    [13, 13, 11, 12, 9],
   );
   assert.equal(visible.find((c) => c.name === '灵砂').tier, 2);
   for (const c of visible) {
@@ -125,7 +139,10 @@ test('the design roster is the only visible shop roster in its test version', (t
   }
   for (const bond of roster.bonds) {
     const members = visible.filter((c) => c.bonds.some((id) => data.bonds[id].name === bond.name));
-    assert.deepEqual(members.map((c) => c.name).sort(), [...bond.members].sort());
+    assert.deepEqual(
+      members.map((c) => c.name).sort(),
+      bond.members.filter((name) => !standalone.some((c) => c.name === name)).sort(),
+    );
     const record = Object.values(data.bonds).find((entry) => entry.name === bond.name);
     assert.deepEqual(record.thresholds, bond.thresholds);
     assert.equal(record.activeCount, bond.thresholds[0]);
@@ -281,6 +298,36 @@ test('test console distinguishes same-name roster and individual plugin forms', 
   for (const id of ['chess_x_hsr_evernight_test_evernight_a', 'chess_x_hsr_evernight_test_evernight_b']) {
     assert.deepEqual(h.m.handle('p_0', { t: 'g.test', cmd: 'chess', args: { id } }), { ok: true });
     assert.ok(ps.allChess().some((piece) => piece.id === id));
+  }
+});
+
+test('the Rail pair restores 60 shop operators with only the standalone normal and elite forms', (t) => {
+  const { data } = composed(t, ['hsr-trailblazer', 'hsr-imbibitor-lunae']);
+  const gd = new GameData(data);
+  const shop = gd.visibleChess.map((id) => gd.chess(id));
+  const options = testChessOptions(data.chess);
+  assert.equal(shop.length, 60);
+  assert.equal(options.length, 120);
+  assert.deepEqual(
+    [1, 2, 3, 4, 5].map((cost) => shop.filter((c) => c.tier === cost).length),
+    [13, 13, 12, 12, 10],
+  );
+  for (const [name, base] of [
+    ['开拓者', 'chess_x_hsr_trailblazer_one'],
+    ['丹恒·饮月', 'chess_x_hsr_imbibitor_lunae_one'],
+  ]) {
+    const matches = (c) => c.name.replace('•', '·') === name;
+    assert.deepEqual(
+      shop.filter(matches).map((c) => c.chessId),
+      [base + '_a'],
+    );
+    assert.deepEqual(
+      options
+        .filter((o) => matches(data.chess[o.id]))
+        .map((o) => o.id)
+        .sort(),
+      [base + '_a', base + '_b'],
+    );
   }
 });
 

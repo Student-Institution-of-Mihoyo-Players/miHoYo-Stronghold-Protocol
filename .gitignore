@@ -135,7 +135,17 @@ plugins/hsr-hyacine/.*
 plugins/hsr-hyacine/assets/
 plugins/hsr-hyacine/voice/
 !plugins/hsr-sunday/
+!plugins/hsr-trailblazer/
 plugins/hsr-sunday/.*
+plugins/hsr-trailblazer/.*
 plugins/hsr-sunday/assets/
+plugins/hsr-trailblazer/assets/
 plugins/hsr-sunday/fx/
+plugins/hsr-trailblazer/fx/
 plugins/hsr-sunday/voice/
+plugins/hsr-trailblazer/voice/
+!plugins/hsr-imbibitor-lunae/
+plugins/hsr-imbibitor-lunae/.*
+plugins/hsr-imbibitor-lunae/assets/
+plugins/hsr-imbibitor-lunae/fx/
+plugins/hsr-imbibitor-lunae/voice/

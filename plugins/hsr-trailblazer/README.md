@@ -1,0 +1,36 @@
+# HSR · Trailblazer (开拓者)
+
+Enable `currency-protocol` and `hsr-trailblazer` with `SP_PLUGIN_SCRIPTS=sandbox npm start`.
+Use the Studio URL printed by the server and choose Trailblazer → Try a battle → Run comparison.
+In a solo room, deploy the tier-3 Guard facing a lane. Both forms block three enemies.
+
+[Design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx) → 开拓银轨 → 开拓者.
+Basic hits deal 50% ATK with full splash within 0.5 tiles. The instant wave costs 15 SP
+(5 initial, natural recovery, 5s cooldown) and hits every ground enemy in the next three
+tiles for 100% ATK, pushing each 3 tiles along the facing. Walls and displacement immunity still apply.
+A train impact in attack range adds 50% ATK as Elation damage and one tile of knockback.
+Every departure or Aha Instant adds one layer per active personal bond, capped at ten per bond per battle.
+
+## Prototype choices
+
+- [ASSUMED] Normal HP/ATK/DEF are 2600/520/260 and elite values are 3400/680/340.
+  Both use the Fighter branch, 0 RES, 1.3s attack interval, 16 DP, physical damage and identical skill scaling.
+- Space Anchors supply one `hsr:trainDeparture` per player per launch and `hsr:trainImpact` for collisions.
+  Without a valid anchor there are no train effects.
+- An active Elation bond emits `hsr:ahaMoment` every 30s after first damage contact.
+  Elation damage currently carries the `elation` tag on physical hits. The 10s window tags member damage.
+- The battle script handles the layer grant. The garrison record supplies the localized combat trait text.
+
+## Local media
+
+Rebuild the supplied male PlanetFes rig with
+`python3 local-art/trailblazer-spine-3.8/build-media.py <source-directory>`,
+then run `node tools/plugin.mjs pack hsr-trailblazer` and
+`npm run package:plugin-assets -- hsr-trailblazer`.
+Install the matching ZIP with `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path-to-zip>`.
+The rig uses the 3.8 JSON export and original texture. [ASSUMED] The Attack hit is at 0.28s.
+The supplied Caelus (Elation) WebP provides the face crop, shop portrait and room illustration.
+Run `node local-art/rail-cards/build-media.mjs <webp-directory>` before packing to rebuild the cards
+for both Rail plugins from the four supplied files. The archive does not include voice banks.
+
+Run `node --test test/plugins/trailblazer.test.js` for the media-free combat and sandbox checks.

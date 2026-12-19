@@ -1,0 +1,19 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_trailblazer_layers",
+      "value": {
+        "effectKey": "act1autochess_gar_eff_attrByBond",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>每次星穹列车发车或阿哈时刻触发后，使自身已激活的羁绊层数+1（每回合至多10层）。",
+        "descRaw": "<战斗中>每次星穹列车发车或阿哈时刻触发后，使自身已激活的羁绊层数+1（每回合至多10层）。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

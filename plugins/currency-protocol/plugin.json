@@ -72,6 +72,8 @@
     "modules/bonds/counter/bond.json",
     "modules/bonds/phantasmoon-games/bond.json",
     "modules/bonds/energy/bond.json",
+    "modules/bonds/elation/bond.json",
+    "modules/bonds/high-cloud-quintet/bond.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {

@@ -1,0 +1,17 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_high_cloud_quintet",
+      "value": {
+        "name": "云上五骁",
+        "desc": "阵营羁绊，按在场成员人数计数。",
+        "thresholds": [2, 5],
+        "countMode": "BOARD",
+        "isCore": false,
+        "weight": 0
+      }
+    }
+  ]
+}

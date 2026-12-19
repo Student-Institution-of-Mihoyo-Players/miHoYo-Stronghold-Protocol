@@ -2778,6 +2778,27 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_high_cloud_quintet",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_high_cloud_quintet",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_dreamweave",
       "path": [
         "thresholds"
@@ -2923,6 +2944,27 @@
         "activeCount"
       ],
       "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_elation",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_elation",
+      "path": [
+        "activeCount"
+      ],
+      "value": 3
     },
     {
       "op": "set",

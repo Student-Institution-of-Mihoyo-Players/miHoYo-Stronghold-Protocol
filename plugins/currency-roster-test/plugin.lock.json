@@ -1,36 +1,36 @@
 {
   "lock": 1,
   "id": "currency-roster-test",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "0e308c4d98ba742fca68a66582b0f7d7018769ebc0619fd107b58e1f27b58ce4",
-      "bytes": 3334
+      "sha256": "041e1f64866024d4bbaa7538d1ddfdb94e25a4877853473673b3c6e5b35c591e",
+      "bytes": 3609
     },
     "data/bonds.json": {
-      "sha256": "15ae3127a9c999857baad547804c7ecf9dc42d0fbee48c5a751cd2fb6913ba2d",
-      "bytes": 3315
+      "sha256": "ec22f9beea50b760992ac2ad29c2f8de1693cecc7ba47d53244a9a96e9b33989",
+      "bytes": 2591
     },
     "data/hide-original.json": {
-      "sha256": "bb54a412fa18024730532fc3ec6937751e1d32660f6aeb16066062dc8b80bd65",
-      "bytes": 53511
+      "sha256": "73eb2487e88a05164ce580d9635514c4414a148517be1b0c2e306e229c1f2eb2",
+      "bytes": 54257
     },
     "data/operator.json": {
-      "sha256": "4f6f3a9ab2f728ab3af49f2fc245ed235e2e2b3c37b3eb2d8bda39482d7ee13e",
-      "bytes": 160004
+      "sha256": "b5957720e3c0b750d1d8676f4e0e4777bb565ad2aa282fae63fb2ff0f02558ae",
+      "bytes": 154844
     },
     "i18n/en.json": {
       "sha256": "e66e2f8b0f095f3ab34be10cebe28fccb30c9aaa64a448c1c94f410b4850c38c",
       "bytes": 325
     },
     "plugin.json": {
-      "sha256": "5b33a5d0381e9d5dd3f68eb132bee5ea5cd0cd1ae02c6e9589809313cdda4ac2",
-      "bytes": 587
+      "sha256": "f2eef3f578e029156bdf05aee0e8d639bb2551214ecc06a2677e8392ecf5c6cf",
+      "bytes": 588
     },
     "roster.json": {
-      "sha256": "8320d90b612f3e124529379bab79b7d2e0354394cb28dc3e5055ea868ffc256a",
-      "bytes": 18707
+      "sha256": "fdaa81f6e011248562f1e01b0863f460d7698228e4c6162b742ead766c7edd0f",
+      "bytes": 18801
     }
   },
   "spine": {}

@@ -6,6 +6,7 @@
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
+import { deploymentBonds } from '../../../shared/pluginDeployment.js';
 import { boardOrder, pieceDir } from '../board.js';
 import { equippedItemProgress } from '../itemProgress.js';
 import { syncCommand, commandBattleInput, keepsFunds } from '../bandCommands.js';
@@ -92,6 +93,19 @@ export class PlayerRound {
     this._liftOutOfRange();
     // a free regular hand slot pulls a temp piece in (PRTS 卫戍协议/帮助 §手牌区 "常规手牌区出现空位时自动移入")
     this._fillHandFromTemp();
+    // Swaps, forced withdrawals and ordinary bench moves all end a deployment.
+    for (const piece of [...this.hand, ...this.temp]) if (piece?.deployBond) delete piece.deployBond;
+    // A reverse bench swap or automatic placement bypasses the facing wheel.
+    for (const p of this.board.values()) {
+      if (p.kind !== 'chess') continue;
+      const offer = deploymentBonds(
+        this.gd.chess(p.id),
+        (id) => this.gd.garrison(id),
+        (id) => this.gd.bond(id),
+      );
+      if (offer && !offer.choices.includes(p.deployBond)) p.deployBond = offer.choices[0];
+      else if (!offer && p.deployBond) delete p.deployBond;
+    }
     // the states the last recompute stored: the change since then is reported once (_reportActiveBonds)
     const before = this.bonds;
     this.bonds = computeBonds(this.gd, this);
@@ -163,6 +177,7 @@ export class PlayerRound {
           dir: pieceDir(piece),
           items: (piece.items || []).map((i) => i.id),
         };
+        if (piece.deployBond) u.deployBond = piece.deployBond;
         const progress = equippedItemProgress(this, piece);
         if (progress) u.itemProgress = progress;
         if (this.fieldsStandIn(piece.id)) {

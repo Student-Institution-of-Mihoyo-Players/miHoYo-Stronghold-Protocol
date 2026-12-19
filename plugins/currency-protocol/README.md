@@ -11,6 +11,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 ## Current module
 
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
+- `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The Trailblazer script provides its combat trigger.
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.
 - `modules/bonds/follow-up/` and `modules/bonds/guard/`: March’s Follow-Up and Guard styles. [ASSUMED] Each displays at one deployed member with no additional team bonus.
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
@@ -31,3 +32,6 @@ Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the
 Run `npm run package:currency-protocol` (or `npm run package:plugin-assets -- currency-protocol`) to write the icons ZIP to `.cache/plugin-assets/`. Install a received ZIP with hash verification via `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <ZIP>`.
 
 Each player may deploy one copy of each plugin-created character, including characters supplied by other plugins. Normal and elite forms count as the same character.
+
+The High-Cloud Quintet (云上五骁) uses the 2/5 board thresholds from the design roster.
+Imbibitor Lunae uses this faction alongside Trailblaze Silver Rail and a style selected at deployment.

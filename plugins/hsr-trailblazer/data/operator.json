@@ -1,0 +1,79 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_trailblazer_one",
+  "name": "开拓者",
+  "profession": "WARRIOR",
+  "subProfessionId": "fighter",
+  "subProfessionName": "近卫",
+  "position": "MELEE",
+  "dmgType": "phys",
+  "attackKind": "melee",
+  "canHitFly": false,
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": ["bond_x_currency_protocol_express_rail", "bond_x_currency_protocol_elation"],
+    "garrisonIds": ["garrison_x_hsr_trailblazer_layers"]
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2600,
+        "atk": 520,
+        "def": 260,
+        "res": 0,
+        "aspd": 100,
+        "bat": 1.3,
+        "cost": 16,
+        "blockCnt": 3
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 3400,
+        "atk": 680,
+        "def": 340,
+        "res": 0,
+        "aspd": 100,
+        "bat": 1.3,
+        "cost": 16,
+        "blockCnt": 3
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_trailblazer_wave",
+      "name": "我说欢愉，你耳朵聋吗？",
+      "desc": "向前发射光波，对前方直线三格内所有地面敌人造成100%攻击力的物理伤害，并击退3格。冷却5秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 15,
+      "initSp": 5,
+      "rangeGrid": [
+        [0, 1],
+        [0, 2],
+        [0, 3]
+      ],
+      "bb": {
+        "atk_scale": 1,
+        "end_cooldown": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "普攻造成50%攻击力的物理伤害，半径0.5格内溅射100%伤害。列车撞击攻击范围内的敌人后，额外造成50%攻击力的欢愉伤害并击退1格。"
+  },
+  "kit": "generic"
+}

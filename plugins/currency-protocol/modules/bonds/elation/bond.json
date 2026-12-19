@@ -1,0 +1,17 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_elation",
+      "value": {
+        "name": "欢愉",
+        "desc": "启用开拓者插件并激活羁绊后，接敌后每30秒触发阿哈时刻。",
+        "thresholds": [3, 5],
+        "countMode": "BOARD",
+        "isCore": false,
+        "weight": 0
+      }
+    }
+  ]
+}

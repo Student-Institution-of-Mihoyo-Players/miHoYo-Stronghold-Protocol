@@ -58,6 +58,14 @@
       "bond_x_currency_protocol_energy": {
         "name": "Energy",
         "desc": "Style bond. Members restore SP or focus on energy-driven skills."
+      },
+      "bond_x_currency_protocol_elation": {
+        "name": "Elation",
+        "desc": "With Trailblazer enabled, Aha Instant triggers every 30s after contact with enemies."
+      },
+      "bond_x_currency_protocol_high_cloud_quintet": {
+        "name": "High-Cloud Quintet",
+        "desc": "Faction bond counting deployed members."
       }
     }
   }

@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "78afb6f78ec984b8af034913fd9699e84c4b00aa9dcc0011821cde3af01a5815",
-      "bytes": 3756
+      "sha256": "9abb913bba345cd849242b103ddea93665398a69c454b5d6c31ada24d55cf9dc",
+      "bytes": 4075
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -109,8 +109,8 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "db57aa2673dcfa0e4e7b392c11f58711006630b2cf9d82a0e1a02d913002d503",
-      "bytes": 2830
+      "sha256": "c72783a2bb0715c172a060f1a09c2097ca3bfbf77286d15bd16800f2b41d668d",
+      "bytes": 3173
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -132,6 +132,10 @@
       "sha256": "381153b497f0f68e0d9b283450a48884a22f162d6577a9c8ba8c77ae95463117",
       "bytes": 364
     },
+    "modules/bonds/elation/bond.json": {
+      "sha256": "70a82a80338187a00159be2d940a2885312bbb439100a3989ce99dffe55beb27",
+      "bytes": 378
+    },
     "modules/bonds/energy/bond.json": {
       "sha256": "29a32c8acc06a0e1eef669f91eafc9af7c4e17f7ce9295a7f32f08520f81ec45",
       "bytes": 363
@@ -147,6 +151,10 @@
     "modules/bonds/guard/bond.json": {
       "sha256": "26551b836cebfaec85348ae2bf2420dd97138486d39bba4dc5dd16c02cf0cc6a",
       "bytes": 334
+    },
+    "modules/bonds/high-cloud-quintet/bond.json": {
+      "sha256": "5b81f88fa99e4aab4da703ced63ac63310620057d7f8fd47902a59ff4f90147a",
+      "bytes": 360
     },
     "modules/bonds/phantasmoon-games/bond.json": {
       "sha256": "2a9bb66ca7a5dfb27cd85b912edeef8746184ced2d1192df37f7f690cc29af0d",
@@ -165,8 +173,8 @@
       "bytes": 982
     },
     "plugin.json": {
-      "sha256": "7397ec96eb7af8cb57ead6979318d482cc7c68f167e33de137905d5dec33fce4",
-      "bytes": 3158
+      "sha256": "23354fe63d7896eb40adfce78cac883f8d741fe860ffec4614c21d7a83a8542c",
+      "bytes": 3247
     }
   },
   "spine": {}

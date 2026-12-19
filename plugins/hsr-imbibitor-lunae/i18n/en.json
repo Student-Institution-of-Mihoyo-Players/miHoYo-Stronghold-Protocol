@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_imbibitor_lunae_one_a": {
+        "name": "Dan Heng • Imbibitor Lunae",
+        "subProfessionName": "Core Caster",
+        "skill": {
+          "name": "Azure's Aqua Ablutes All",
+          "desc": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s.",
+          "descRaw": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s."
+        },
+        "skills": [
+          {
+            "name": "Azure's Aqua Ablutes All",
+            "desc": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s.",
+            "descRaw": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed.",
+          "descRaw": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed."
+        }
+      },
+      "chess_x_hsr_imbibitor_lunae_one_b": {
+        "name": "Dan Heng • Imbibitor Lunae",
+        "subProfessionName": "Core Caster",
+        "skill": {
+          "name": "Azure's Aqua Ablutes All",
+          "desc": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s.",
+          "descRaw": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s."
+        },
+        "skills": [
+          {
+            "name": "Azure's Aqua Ablutes All",
+            "desc": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s.",
+            "descRaw": "Summons a water dragon to deal 300% ATK as Arts damage to all enemies in range. Cooldown 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed.",
+          "descRaw": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed."
+        }
+      }
+    },
+    "tokens": {
+      "token_x_hsr_imbibitor_lunae_terrae": {
+        "name": "Dan Heng • Permansor Terrae",
+        "desc": "Deploy on any available ground tile. Blocks 5 and cannot attack. When damaged, deals 20% of Imbibitor Lunae’s ATK as True damage to the attacker."
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_imbibitor_lunae_styles": {
+        "eventTypeDesc": "Combat",
+        "desc": "<On deployment during Prep> Join Counter, Combo, Summon or Guard. All personal bonds gain 20 temporary layers until withdrawn.",
+        "descRaw": "<On deployment during Prep> Join Counter, Combo, Summon or Guard. All personal bonds gain 20 temporary layers until withdrawn."
+      }
+    }
+  }
+}
