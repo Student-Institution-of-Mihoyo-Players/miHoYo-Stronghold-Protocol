@@ -23,12 +23,10 @@ const newSlugs = {
   仙舟舰队: 'xianzhou_fleet',
   星间旅人: 'stellar_travelers',
   千星商会: 'ten_thousand_stars',
-  云上五骁: 'high_cloud_five',
   星核猎手: 'stellaron_hunters',
   小小巨人: 'little_giants',
   少女乐队: 'girls_band',
   击破: 'break',
-  欢愉: 'elation',
 };
 const bondIds = new Map(
   source.bonds.map(({ name }) => [name, existingBonds.get(name) ?? `bond_x_currency_roster_test_${newSlugs[name]}`]),
@@ -91,7 +89,11 @@ const write = (name, doc) => {
   else writeFileSync(file, expected);
 };
 
-const operators = source.characters.map((c) => {
+// Keep the full workbook above for membership checks. Standalone kits own both
+// forms and must never receive a second shop entry or a placeholder reward.
+const templates = source.characters.filter((c) => !c.standalonePlugin);
+assert.equal(templates.length, 58);
+const operators = templates.map((c) => {
   const id = c.id;
   const [profession, subProfessionId, position] = jobs[c.profession.split('+')[0]] ?? [];
   assert.ok(profession, c.name);
@@ -197,7 +199,7 @@ const bondEntries = source.bonds
       weight: 0,
     },
   }));
-assert.equal(bondEntries.length, 9);
+assert.deepEqual(new Set(bondEntries.map((entry) => entry.value.name)), new Set(Object.keys(newSlugs)));
 write('bonds.json', { records: 1, entries: bondEntries });
 
 const chess = JSON.parse(readFileSync(path.join(root, 'data/versions/act3autochess-v3_1/chess.json'), 'utf8'));

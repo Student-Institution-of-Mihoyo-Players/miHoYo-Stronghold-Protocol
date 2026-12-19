@@ -196,6 +196,25 @@ const AGLAEA_FILES = [
 const MYDEI_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json'].map(
   (file) => `plugins/hsr-mydei/${file}`,
 );
+const TRAILBLAZER_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'data/trait.json',
+  'sim/index.js',
+  'i18n/en.json',
+].map((file) => `plugins/hsr-trailblazer/${file}`);
+const IMBIBITOR_LUNAE_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'data/trait.json',
+  'data/token.json',
+  'sim/index.js',
+  'i18n/en.json',
+].map((file) => `plugins/hsr-imbibitor-lunae/${file}`);
 const SUNDAY_FILES = [
   'README.md',
   'plugin.json',
@@ -232,6 +251,8 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/counter/bond.json',
   'modules/bonds/phantasmoon-games/bond.json',
   'modules/bonds/energy/bond.json',
+  'modules/bonds/elation/bond.json',
+  'modules/bonds/high-cloud-quintet/bond.json',
   'modules/bonds/trailblaze-silver-rail/README.md',
   'modules/bonds/trailblaze-silver-rail/bond.json',
 ].map((file) => `plugins/currency-protocol/${file}`);
@@ -258,6 +279,8 @@ export const isPluginResource = (rel) =>
   HYSILENS_FILES.includes(rel) ||
   MYDEI_FILES.includes(rel) ||
   SUNDAY_FILES.includes(rel) ||
+  TRAILBLAZER_FILES.includes(rel) ||
+  IMBIBITOR_LUNAE_FILES.includes(rel) ||
   HSR_SUPPORT_FILES.includes(rel) ||
   CURRENCY_PROTOCOL_FILES.includes(rel) ||
   CURRENCY_ROSTER_TEST_FILES.includes(rel);
@@ -315,6 +338,8 @@ export const PLAYER_MARKDOWN = [
   ...HYSILENS_FILES,
   ...MYDEI_FILES,
   ...SUNDAY_FILES,
+  ...TRAILBLAZER_FILES,
+  ...IMBIBITOR_LUNAE_FILES,
   ...HSR_SUPPORT_FILES,
   ...CURRENCY_PROTOCOL_FILES,
   ...CURRENCY_ROSTER_TEST_FILES,

@@ -382,12 +382,15 @@ test('multiple anchors depart together and a column anchor moves and pushes upwa
     { row: 10, col: 6, dir: 'UP' },
   ];
   const h = fixture(3, 50, anchors, [10, 6]);
+  const owners = [];
+  h.b.on('hsr:trainDeparture', ({ ownerId }) => owners.push(ownerId));
   h.step();
   const enemy = h.battle.enemies[0];
   const hp = enemy.hp;
   h.run(27);
   const departures = h.events.filter((e) => e[0] === 'fx' && e[1] === 'silverRailTrain');
   assert.equal(departures.length, 2);
+  assert.deepEqual(owners, ['p1'], 'synchronized anchors share one departure event');
   assert.deepEqual(
     departures.map((e) => e[4].dir),
     ['RIGHT', 'UP'],

@@ -36,6 +36,7 @@ export class PlayerViews {
     const skinId = p.kind === 'chess' ? this.skinFor(rec) : p.kind === 'token' ? this.tokenSkin(p) : null;
     const v = {
       uid: p.uid,
+      ...(p.deployBond ? { deployBond: p.deployBond } : {}),
       kind: p.kind,
       id: p.id,
       golden: !!(rec && rec.isGolden),

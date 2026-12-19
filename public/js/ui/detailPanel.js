@@ -650,6 +650,7 @@ export function ChessDetail({
   const carried = piece ? items : Array.isArray(unitItems) ? unitItems : [];
   const getItem = (id) => data.lookup('items', id);
   const bondIds = pieceBondIds(c, carried, getItem, morphMode);
+  if (piece?.deployBond && !bondIds.includes(piece.deployBond)) bondIds.push(piece.deployBond);
   const slotPolicy = morphSlotPolicy(
     morphMode === 'plus' ? 'plus' : 'official',
     (it) => !!getItem(typeof it === 'string' ? it : it?.id)?.canGiveBond,

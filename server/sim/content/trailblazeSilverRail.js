@@ -197,6 +197,7 @@ export function install(battle) {
       state.next = null;
       state.announced = false;
       state.remaining = state.lanes.length;
+      battle.emit('hsr:trainDeparture', { ownerId: state.playerId, source: state.credit });
       for (const lane of state.lanes) {
         const train = {
           ...lane,

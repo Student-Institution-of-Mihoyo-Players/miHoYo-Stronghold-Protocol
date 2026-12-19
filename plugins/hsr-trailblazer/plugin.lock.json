@@ -1,0 +1,130 @@
+{
+  "lock": 1,
+  "id": "hsr-trailblazer",
+  "version": "1.0.1",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "e6ba2cc4f4ac88e8b57be021f943194209614a48ccdc4290e2ec5350e30c8116",
+      "bytes": 2414
+    },
+    "assets/art/trailblazer/avatar.png": {
+      "sha256": "fe13f40cad9b3273ee0377d1c7c86c0ce0ed9506e5e3a7d2d9acf9d986cf8566",
+      "bytes": 116118
+    },
+    "assets/art/trailblazer/illust.png": {
+      "sha256": "9d753e7a2a3745605c9b7685760696e34f34d905ce300110a326955e2b3cd63d",
+      "bytes": 1596465
+    },
+    "assets/art/trailblazer/portrait.png": {
+      "sha256": "570247d50ed5b5c928df0121521b13af46e618609dc0b901d69e3ac1ee42ad45",
+      "bytes": 545869
+    },
+    "assets/spine/trailblazer/trailblazer.atlas": {
+      "sha256": "d6e3ab927ddd87ec80e35f3e82d04868f5fa64af92320bf5095fdc404341e122",
+      "bytes": 5230
+    },
+    "assets/spine/trailblazer/trailblazer.png": {
+      "sha256": "4021c41e5815132f5c40894d0326c1b00ec8a0c076d532c6eb7baea40a226411",
+      "bytes": 1261613
+    },
+    "assets/spine/trailblazer/trailblazer.skel": {
+      "sha256": "34a5e052e570ab2a0f84caf3a1ce233145fc8e973bf41c9dadebb962e3de58e3",
+      "bytes": 143248
+    },
+    "data/operator.json": {
+      "sha256": "0f0e00645051dc40c857813c6abe9152f615b8e006a4bb87804cd1a7feae4565",
+      "bytes": 1839
+    },
+    "data/trait.json": {
+      "sha256": "3df49d3588c4553ae659524add3b846737e55af2237999ff3c41b6e93e65f4ae",
+      "bytes": 657
+    },
+    "i18n/en.json": {
+      "sha256": "918ebd2ec0211d59a4322faa225b185524251edf4f1780df6eb2ba8610fd62bb",
+      "bytes": 3259
+    },
+    "plugin.json": {
+      "sha256": "592d8f12cd22226afb3caf7b4f4d937309a288a9319de62a1688fcb6292e59ba",
+      "bytes": 1376
+    },
+    "sim/index.js": {
+      "sha256": "4a0d4c0775f686bdd534e9ba97d4b3a016a41228feb35733778d146455421392",
+      "bytes": 3942
+    }
+  },
+  "spine": {
+    "assets/spine/trailblazer/trailblazer.skel": {
+      "sha256": "34a5e052e570ab2a0f84caf3a1ce233145fc8e973bf41c9dadebb962e3de58e3",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2.667,
+        "Start": 0.36,
+        "Attack": 0.56,
+        "Skill_1_Begin": 0.32,
+        "Skill_1_Loop": 0.32,
+        "Skill_1_End": 0.3,
+        "Skill_1": 0.62,
+        "Die": 0.55
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -157,
+        "y": 0,
+        "width": 278,
+        "height": 410
+      }
+    }
+  }
+}

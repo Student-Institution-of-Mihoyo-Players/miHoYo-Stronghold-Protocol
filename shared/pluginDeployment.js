@@ -16,3 +16,19 @@ export function duplicatePluginDeployment(rules, incoming, board, getChess, outg
     [...board].some((piece) => piece.uid !== outgoingUid && pluginDeploymentKey(rules, piece, getChess) === key)
   );
 }
+
+// An operator-owned garrison may offer one extra membership at placement. Keep
+// the order identical in the wheel, the authoritative move and the bot default.
+export function deploymentBonds(chess, getGarrison, getBond) {
+  for (const id of chess?.garrisonIds ?? []) {
+    const g = getGarrison(id);
+    const raw = g?.bbStr?.deploy_bonds;
+    if (typeof raw !== 'string') continue;
+    const choices = [
+      ...new Set(raw.split(',').filter((b) => b.startsWith('bond_x_') && !chess.bonds.includes(b) && getBond(b))),
+    ].slice(0, 4);
+    const layers = g.bb?.deploy_layers;
+    if (choices.length) return { choices, layers: Number.isInteger(layers) && layers > 0 ? Math.min(999, layers) : 0 };
+  }
+  return null;
+}

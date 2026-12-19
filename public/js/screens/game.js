@@ -83,6 +83,7 @@ import { AiTakeoverPanel } from '../ui/aiTakeover.js';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { PHASE, GEO } from '../../../shared/constants.js';
+import { deploymentBonds } from '../../../shared/pluginDeployment.js';
 import { ruleOption } from '../../../shared/plugins/rules.js';
 import {
   html,
@@ -91,6 +92,7 @@ import {
   ResultDialog,
   Icon,
   Button,
+  Modal,
   confirmDialog,
   closeAllDialogs,
   useTicker,
@@ -1808,6 +1810,10 @@ function MatchScreen() {
         piece,
         row: t.row,
         col: t.col,
+        offer:
+          entry.area !== 'board' && piece.kind === 'chess'
+            ? deploymentBonds(rec, (id) => data.lookup('garrisons', id), gd.bond)
+            : null,
         grid: previewGrid(lookups, piece),
         healing: isHealingRange(previewRecord(lookups, piece)),
         name: rec?.name || '',
@@ -2109,16 +2115,24 @@ function MatchScreen() {
     [view],
   );
   const commitFacing = useCallback(
-    async (dir) => {
+    async (dir, deployBond) => {
       const f = live.current.facing;
       if (!f) return;
+      if (f.offer && !deployBond) {
+        setFacing({ ...f, chosenDir: dir });
+        return;
+      }
       setFacing(null);
       const intent = facingIntent(f.piece, { row: f.row, col: f.col }, dir);
       heldRef.current.set(f.uid, { row: f.row, col: f.col, t: Date.now() });
       const ok =
         intent.t === 'g.art'
           ? await actions.art(intent.fields.itemUid, intent.fields.row, intent.fields.col, intent.fields.dir)
-          : await actions.move(intent.fields.uid, intent.fields.to, intent.fields.dir);
+          : await actions.move(
+              intent.fields.uid,
+              deployBond ? { ...intent.fields.to, deployBond } : intent.fields.to,
+              intent.fields.dir,
+            );
       if (!ok) {
         if (f.piece.kind !== 'item') setPieceDir(view, f.uid, pieceDir(f.piece));
         releaseHold(f.uid);
@@ -3001,10 +3015,14 @@ function MatchScreen() {
     }
 
     ${
-      facing && view
-        ? html`<${FacingWheel} key=${`${facing.uid}:${facing.row},${facing.col}`} view=${view} row=${facing.row} col=${facing.col}
+      facing?.chosenDir
+        ? html`<${Modal} open=${true} title=${facing.name} onClose=${cancelFacing}>
+        ${facing.offer.choices.map((id) => html`<${Button} key=${id} onClick=${() => commitFacing(facing.chosenDir, id)}>${gd.bond(id).name}<//>`)}
+      <//>`
+        : facing && view
+          ? html`<${FacingWheel} key=${`${facing.uid}:${facing.row},${facing.col}`} view=${view} row=${facing.row} col=${facing.col}
       grid=${facing.grid} healing=${facing.healing} name=${facing.name} onPreview=${previewFacing} onCommit=${commitFacing} onCancel=${cancelFacing} />`
-        : null
+          : null
     }
     ${
       anchorFacing && view && spaceAnchor

@@ -2619,3 +2619,15 @@ not inferred from effect names or prose: this API does not automatically transla
 Studio aggregate writes and staged candidates read `plugin.json` before applying the class ceiling. Replacing the manifest
 uses the incoming class; invalid JSON or an unknown class receives the 200 MB default, and a missing manifest retains the
 512 MB outer ceiling until its class is known. These are [ASSUMED] authoring limits, not game rules (§37.17).
+
+### Optional bond on deployment
+
+A plugin operator can use one of its garrisons to declare a comma-separated list of up to
+four extra plugin bond IDs in `bbStr.deploy_bonds` and a positive integer in `bb.deploy_layers`.
+The deployment wheel offers existing bonds in declaration order, excluding duplicates and
+the piece's permanent bonds. A board-bound `g.move` from the bench may supply `to.deployBond`.
+The match rejects unlisted IDs and defaults to the first option for automatic deployment.
+Reorientation and moves between tiles keep the selection. The selected ID travels in the
+piece view and the battle input as `deployBond`. Each personal bond gets the layer overlay
+while deployed, subject to the normal cap. Withdrawals remove it without modifying earned layers.
+See [Imbibitor Lunae](../plugins/hsr-imbibitor-lunae/README.md) for a working example.

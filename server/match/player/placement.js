@@ -20,7 +20,7 @@ import {
 } from '../board.js';
 import { attackRangeGrid, loadoutRecord, resolveRecordLoadout } from '../../../shared/loadoutRecord.js';
 import { summonPlacementGrid } from '../../../shared/summonPlacement.js';
-import { duplicatePluginDeployment } from '../../../shared/pluginDeployment.js';
+import { deploymentBonds, duplicatePluginDeployment } from '../../../shared/pluginDeployment.js';
 import { OK, fail, TEMP_SIZE } from './common.js';
 import { spaceAnchorLane, TRAILBLAZE_SILVER_RAIL_BOND } from '../../../shared/trailblazeSilverRail.js';
 
@@ -52,11 +52,12 @@ export class PlayerPlacement {
     const piece = loc.piece;
     if (to.area === 'board') {
       if (piece.kind === 'item') return fail(ERR.BAD_TARGET, 'items are equipped, not placed');
+      if (to.deployBond !== undefined && (loc.area === 'board' || piece.kind !== 'chess')) return fail(ERR.BAD_TARGET);
       const d = parseDir(dir !== undefined ? dir : to.dir);
       if (!d) return fail(ERR.BAD_TARGET, 'bad dir');
       return piece.kind === 'token'
         ? this._moveTokenToBoard(loc, to.row, to.col, d)
-        : this._moveChessToBoard(loc, to.row, to.col, d);
+        : this._moveChessToBoard(loc, to.row, to.col, d, to.deployBond);
     }
     if (to.area === 'hand') {
       if (this.equipHand && piece.kind === 'item') return fail(ERR.BAD_TILE);
@@ -256,7 +257,7 @@ export class PlayerPlacement {
     return needSlot.size <= (this.equipHand ? this.hand : [...this.hand, ...this.temp]).filter((p) => p == null).length;
   }
 
-  _moveChessToBoard(loc, r, c, dir = 'RIGHT') {
+  _moveChessToBoard(loc, r, c, dir = 'RIGHT', selected = undefined) {
     const piece = loc.piece;
     if (!inField(r, c) || !this._legal(piece, r, c)) return fail(ERR.BAD_TILE);
     const key = tileKey(r, c);
@@ -281,6 +282,12 @@ export class PlayerPlacement {
       this.recompute();
       return OK;
     }
+    const offer = deploymentBonds(
+      this.gd.chess(piece.id),
+      (id) => this.gd.garrison(id),
+      (id) => this.gd.bond(id),
+    );
+    if (selected !== undefined && !offer?.choices.includes(selected)) return fail(ERR.BAD_TARGET);
     // hand/temp → board: a chess swap reuses the source slot, even with a full bench (round53).
     if (duplicatePluginDeployment(this.m.rules, piece, this.board.values(), (id) => this.gd.chess(id), occ?.uid))
       return fail(ERR.DUPLICATE_DEPLOYMENT);
@@ -299,6 +306,7 @@ export class PlayerPlacement {
     }
     piece.dir = dir;
     this.board.set(key, piece);
+    if (offer) piece.deployBond = selected ?? offer.choices[0];
     this.grantTokensFor(piece);
     this.recompute();
     if (hasTraitFor(this.gd, this.gd.chess(piece.id)?.charId)) this.m.dispatch(this, 'onTraitDeploy', { piece });

@@ -289,135 +289,6 @@
   },
   {
     "op": 1,
-    "charId": "char_x_currency_roster_test_003",
-    "name": "丹恒•饮月",
-    "profession": "CASTER",
-    "subProfessionId": "mystic",
-    "position": "RANGED",
-    "rarity": 6,
-    "as": "chess",
-    "chess": {
-      "tier": 5,
-      "bonds": [
-        "bond_x_currency_protocol_express_rail",
-        "bond_x_currency_roster_test_high_cloud_five"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2850,
-          "atk": 430,
-          "def": 300,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 4560,
-          "atk": 688,
-          "def": 480,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_003_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
     "charId": "char_x_currency_roster_test_004",
     "name": "雪衣",
     "profession": "PIONEER",
@@ -1093,7 +964,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_roster_test_elation"
+        "bond_x_currency_protocol_elation"
       ]
     },
     "forms": {
@@ -1484,7 +1355,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_high_cloud_five",
+        "bond_x_currency_protocol_high_cloud_quintet",
         "bond_x_currency_protocol_counter"
       ]
     },
@@ -1566,7 +1437,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_high_cloud_five",
+                    "bond": "bond_x_currency_protocol_high_cloud_quintet",
                     "amount": 1
                   }
                 },
@@ -2723,7 +2594,7 @@
       "tier": 4,
       "bonds": [
         "bond_x_currency_roster_test_ten_thousand_stars",
-        "bond_x_currency_roster_test_elation"
+        "bond_x_currency_protocol_elation"
       ]
     },
     "forms": {
@@ -2816,12 +2687,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_elation"
+                "bondActive": "bond_x_currency_protocol_elation"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_elation",
+                    "bond": "bond_x_currency_protocol_elation",
                     "amount": 1
                   }
                 }
@@ -3268,7 +3139,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_high_cloud_five",
+        "bond_x_currency_protocol_high_cloud_quintet",
         "bond_x_currency_protocol_combo"
       ]
     },
@@ -3350,7 +3221,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_high_cloud_five",
+                    "bond": "bond_x_currency_protocol_high_cloud_quintet",
                     "amount": 1
                   }
                 },
@@ -4205,7 +4076,7 @@
       "tier": 3,
       "bonds": [
         "bond_x_currency_roster_test_ten_thousand_stars",
-        "bond_x_currency_roster_test_elation"
+        "bond_x_currency_protocol_elation"
       ]
     },
     "forms": {
@@ -4335,7 +4206,7 @@
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
         "bond_x_currency_roster_test_stellaron_hunters",
-        "bond_x_currency_roster_test_elation"
+        "bond_x_currency_protocol_elation"
       ]
     },
     "forms": {
@@ -4450,148 +4321,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_elation"
+                "bondActive": "bond_x_currency_protocol_elation"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_034",
-    "name": "开拓者",
-    "profession": "WARRIOR",
-    "subProfessionId": "centurion",
-    "position": "MELEE",
-    "rarity": 4,
-    "as": "chess",
-    "chess": {
-      "tier": 3,
-      "bonds": [
-        "bond_x_currency_protocol_express_rail",
-        "bond_x_currency_roster_test_stellaron_hunters",
-        "bond_x_currency_roster_test_elation"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2350,
-          "atk": 330,
-          "def": 240,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3760,
-          "atk": 528,
-          "def": 384,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_034_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_stellaron_hunters",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_elation",
+                    "bond": "bond_x_currency_protocol_elation",
                     "amount": 1
                   }
                 }
@@ -4762,7 +4497,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_high_cloud_five",
+        "bond_x_currency_protocol_high_cloud_quintet",
         "bond_x_currency_protocol_combo",
         "bond_x_currency_protocol_healing"
       ]
@@ -4851,12 +4586,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_high_cloud_five"
+                "bondActive": "bond_x_currency_protocol_high_cloud_quintet"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_high_cloud_five",
+                    "bond": "bond_x_currency_protocol_high_cloud_quintet",
                     "amount": 1
                   }
                 }
@@ -5067,7 +4802,7 @@
       "bonds": [
         "bond_x_currency_roster_test_little_giants",
         "bond_x_currency_protocol_dreamweave",
-        "bond_x_currency_roster_test_elation"
+        "bond_x_currency_protocol_elation"
       ]
     },
     "forms": {
@@ -5182,12 +4917,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_elation"
+                "bondActive": "bond_x_currency_protocol_elation"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_elation",
+                    "bond": "bond_x_currency_protocol_elation",
                     "amount": 1
                   }
                 }
@@ -6573,7 +6308,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_high_cloud_five",
+        "bond_x_currency_protocol_high_cloud_quintet",
         "bond_x_currency_protocol_summon"
       ]
     },
@@ -7974,7 +7709,7 @@
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
         "bond_x_currency_roster_test_girls_band",
-        "bond_x_currency_roster_test_elation"
+        "bond_x_currency_protocol_elation"
       ]
     },
     "forms": {
@@ -8067,7 +7802,7 @@
                 },
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_elation",
+                    "bond": "bond_x_currency_protocol_elation",
                     "amount": 1
                   }
                 }

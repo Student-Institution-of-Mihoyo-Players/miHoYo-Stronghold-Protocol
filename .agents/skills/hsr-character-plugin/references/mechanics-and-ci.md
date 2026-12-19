@@ -17,7 +17,7 @@ Detailed engineering runbook for [SKILL.md](../SKILL.md). References:
 - **Versions & Dependencies**:
   - Always include all official versions in `plugin.json`:
     `"versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"]`.
-  - Depend on `"requires": { "currency-protocol": "^0.1.x" }`.
+  - Pin the compatible minimum Currency Protocol version providing the referenced bonds. See [shared bonds](shared-bonds.md).
   - Put shared faction/style bond definitions inside `plugins/currency-protocol/modules/bonds/<bond>/bond.json` (and
     register them in `plugins/currency-protocol/plugin.json`, `i18n/en.json`, `tools/package.mjs`, and
     `test/plugin-package.test.js`), **not** duplicated inside individual character plugins.
@@ -51,7 +51,7 @@ Detailed engineering runbook for [SKILL.md](../SKILL.md). References:
 
 ### Tier 3 — Approved Core Engine Extension or Built-in Kit
 
-- **Do not edit `server/sim/` or `public/js/` without explicit user approval.**
+- Check the current task for explicit approval before core simulation or UI changes. Reuse approval already given for the applicable scope. If missing, describe the specific gap and continue independent plugin work.
 - Before editing `server/sim/`, read [server/sim/AGENTS.md](../../../../server/sim/AGENTS.md) and
   [docs/SIM.md#4-damage--heal-pipeline](../../../../docs/SIM.md#4-damage--heal-pipeline).
 - Run `npm run golden` after any core simulation edit and confirm zero unintended golden moves.
@@ -113,8 +113,29 @@ Complete every step of [docs/PLUGINS.md#plugin-release-checklist](../../../../do
 
 ## 5. Real Chrome Verification & Studio Smoke Test
 
-Unit tests do not catch UI cropping mismatches or browser worker routing regressions (e.g., default `act3autochess@V3_1`
-with script plugins).
+Run [browser-smoke.mjs](../scripts/browser-smoke.mjs) from the checkout root. Set `CHROME_PATH` if necessary.
+It starts a temporary loopback server in sandbox mode, records errors and screenshots in a unique ignored
+`.work/hsr-smoke/` directory and closes its browser and server. Use real installed plugins with local media.
+
+```bash
+node .agents/skills/hsr-character-plugin/scripts/browser-smoke.mjs hsr-aglaea
+node .agents/skills/hsr-character-plugin/scripts/browser-smoke.mjs --room hsr-trailblazer hsr-imbibitor-lunae
+```
+
+- The default checks each plugin separately in Studio against a dummy and a wave. It checks the selected
+  operator, frames, wave spawns, replay canvases and errors. Compare attack, skill, FX and damage observations
+  in `report.json` against expectations. A support can legitimately deal zero damage.
+- `--room` loads all listed plugins together on the default test version. It uses the first compact operator
+  per plugin, normal form, and a solo test shop. Use a small group within the starting deployment cap.
+  It selects each available room card, captures loadout, shop and detail views, exercises the last offered style
+  via the facing wheel, deploys the first available hand token per owner and checks for the requested units
+  and an enemy in battle metadata. Scripted rooms must use a Worker. Inspect screenshots, console results and
+  the card availability flags. A fallback card is not evidence of a correctly cropped portrait.
+  Check `combat.renderer` and the actual scene. DOM fallback leaves Spine and effects unverified.
+  A joint launch does not prove thresholds,
+  event counts or timing. Assert those in a battle fixture. For other forms, scripted companions,
+  interactions and exact visual timing, inspect the relevant screens directly.
+- Manual verification or fallback when a test fixture does not fit the kit:
 
 1. Start the local server (Bash):
 
@@ -133,28 +154,31 @@ with script plugins).
    - **Visual framing**: capture and inspect `avatar` (Loadout), `portrait` (1:2 Shop Card), and `illust` (Room Card +
      Detail Card).
    - **Combat runtime**: enter `COMBAT`, confirm enemy waves spawn (`spawnCount > 0`), the character and any summon
-     deploy and attack, skill/FX trigger without console or SES errors.
+     deploy and act according to their kit (including non-attacking blockers), skill/FX trigger without console or SES errors.
 3. Also verify `/studio/` Trial Battle (single operator vs dummy) when iterating on Spine clips or FX.
 4. If Chrome is unavailable in the current environment, state that clearly, inspect the cropped PNG files directly, and
    give the user the exact `/studio/` and room test commands.
 
 ## 6. Verification Command Bundle & PR Hygiene
 
-Run before finishing (all targeted checks, without repeating full `npm run ci` locally unless debugging a failure).
-Every line is an independent command, so the bundle also runs under PowerShell — execute them one by one:
+After [packing](media-and-assets.md#5-locking-packaging--round-trip-verification), run the helper from
+the root, passing all affected IDs. Use `--author` only for reviewed local author tests and `--media` to
+package and hash-install the named plugins' locked media via the repository tools. Both options are explicit.
 
 ```bash
-node tools/plugin.mjs pack <id>
-node tools/plugin.mjs check <id> --strict
-npm run package:plugin-assets -- <id>
-npm run setup -- --no-assets --no-local --no-scenes --plugin-assets .cache/plugin-assets/<id>-<ver>-assets.zip
-node --test test/plugins/<char>.test.js test/plugin-media-guard.test.js test/plugin-package.test.js test/ci-shards.test.js
-node --test test/docs-consistency.test.js test/docs-paths.test.js
+node .agents/skills/hsr-character-plugin/scripts/verify-plugin.mjs --author --media hsr-aglaea
 npm run format:check
 npx eslint <touched js/mjs files>
 npm run typecheck
 node tools/i18n.mjs check --all --strict
 ```
+
+The helper checks roster drift when relevant, runs matching media-free suites, release and media guards, shard
+and docs tests, then verifies strict plugin checks. It does not rewrite source or refresh locks. Use `--base <ref>`
+for earlier commits. Review detected tests and add repeatable `--test test/path.test.js` arguments for uncovered
+areas such as match placement, protocol and UI. Missing installed media must be restored before strict verification.
+A successful test run alone does not confirm media completeness. Keep full CI on GitHub unless investigating a
+failure. Follow the Tier 3 golden rule for simulation edits.
 
 When the user asks to commit/push/PR:
 

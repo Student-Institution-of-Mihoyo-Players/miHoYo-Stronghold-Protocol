@@ -411,7 +411,8 @@
         "召唤",
         "守护"
       ],
-      "id": "003"
+      "id": "003",
+      "standalonePlugin": "hsr-imbibitor-lunae"
     },
     {
       "name": "雪衣",
@@ -759,7 +760,8 @@
         "欢愉"
       ],
       "template": 2,
-      "id": "034"
+      "id": "034",
+      "standalonePlugin": "hsr-trailblazer"
     },
     {
       "name": "娜塔莎",

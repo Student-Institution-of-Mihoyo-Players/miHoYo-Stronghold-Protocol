@@ -1,0 +1,86 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-imbibitor-lunae",
+  "name": {
+    "zh": "星穹铁道 · 丹恒·饮月",
+    "en": "HSR · Dan Heng • Imbibitor Lunae"
+  },
+  "version": "1.0.1",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.11"
+  },
+  "data": ["data/trait.json", "data/token.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_imbibitor_lunae_one": {
+        "avatar": "assets/art/imbibitor-lunae/avatar.png",
+        "portrait": "assets/art/imbibitor-lunae/portrait.png",
+        "illust": "assets/art/imbibitor-lunae/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/imbibitor-lunae/1213.skel",
+            "atlas": "assets/spine/imbibitor-lunae/1213.atlas",
+            "textures": ["assets/spine/imbibitor-lunae/1213.png"]
+          }
+        }
+      }
+    },
+    "tokens": {
+      "token_x_hsr_imbibitor_lunae_terrae": {
+        "avatar": "assets/art/terrae/avatar.png",
+        "spine": {
+          "skel": "assets/spine/imbibitor-lunae/terrae.skel",
+          "atlas": "assets/spine/imbibitor-lunae/terrae.atlas",
+          "textures": ["assets/spine/imbibitor-lunae/1213.png"]
+        }
+      }
+    },
+    "fx": {
+      "flipbooks": {
+        "dragon": {
+          "image": "fx/dragon.png",
+          "frames": 16,
+          "cols": 4,
+          "fps": 24,
+          "scale": 2.7,
+          "blend": "normal"
+        },
+        "bolt": {
+          "image": "fx/bolt.png",
+          "frames": 8,
+          "cols": 4,
+          "fps": 24,
+          "scale": 0.7,
+          "blend": "add",
+          "orientToFlight": true
+        }
+      },
+      "bind": {
+        "char_x_hsr_imbibitor_lunae_one": {
+          "0": {
+            "skillStart": "dragon",
+            "projectile": "bolt"
+          }
+        }
+      }
+    }
+  },
+  "description": {
+    "zh": "高台术士。部署时选择流派，与丹恒·腾荒协同作战。",
+    "en": "Ranged Caster with a choice of style bond and a deployable companion."
+  }
+}

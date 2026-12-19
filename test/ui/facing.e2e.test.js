@@ -109,6 +109,37 @@ describe(
       return { page, state, moves, sent, errors, ready, piece, tile, open, preview, active, tabUntil, isOpen, closed };
     }
 
+    test('a deployment style waits for confirmation and preserves the facing', async (t) => {
+      const h = await setup(t);
+      const choices = await h.page.evaluate(async (id) => {
+        const { data } = await import('/js/data.js');
+        const ids = ['counter', 'combo', 'summon', 'guard'].map((s) => 'bond_x_test_' + s);
+        const lookup = data.lookup.bind(data);
+        data.lookup = (file, key) => {
+          if (file === 'bonds' && ids.includes(key)) return { name: key.split('_').at(-1) };
+          if (file === 'garrisons' && key === 'test_style')
+            return { bbStr: { deploy_bonds: ids.join(',') }, bb: { deploy_layers: 20 } };
+          const record = lookup(file, key);
+          return file === 'chess' && key === id ? { ...record, garrisonIds: ['test_style'] } : record;
+        };
+        return ids;
+      }, h.piece.id);
+      await h.open();
+      await h.preview('ArrowRight');
+      await h.page.keyboard.press('Enter');
+      await h.page.waitForSelector('.modal__body button', { timeout: 4000 });
+      assert.equal((await h.moves()).length, 0);
+      const buttons = await h.page.$$('.modal__body button');
+      assert.equal(buttons.length, 4);
+      await buttons[2].click();
+      await h.page.waitForFunction(() => globalThis.__MOCK__.S().requests.some(([type]) => type === 'g.move'));
+      const moves = await h.moves();
+      assert.equal(moves.length, 1);
+      assert.equal(moves[0][1].to.deployBond, choices[2]);
+      assert.equal(moves[0][1].dir, 'RIGHT');
+      assert.deepEqual(h.errors, []);
+    });
+
     test('the wheel takes the focus: arrows + Enter confirm once in all four directions', async (t) => {
       const h = await setup(t);
       for (const dir of ['UP', 'RIGHT', 'DOWN', 'LEFT']) {

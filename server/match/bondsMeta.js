@@ -23,6 +23,7 @@
 // `tier` = number of thresholds reached (downward: 1 when active); `active = tier ≥ 1`.
 // Layers (`ps.layers[bondId]`) persist the whole match; they are reported for every bond but only matter while active.
 
+import { deploymentBonds } from '../../shared/pluginDeployment.js';
 import { layerGainRoom } from '../../shared/constants.js';
 import { grantedBondsByMorph, ruleOption } from '../../shared/plugins/rules.js';
 
@@ -32,13 +33,14 @@ export const DEPUTY_BOND = 'deputShip';
 /**
  * Bonds of a chess piece: own bonds ∪ bonds granted by 变形同构体 pairings.
  * @param {import('./gamedata.js').GameData} gd
- * @param {{ id: string, items?: Array<{ id: string }> }} piece
+ * @param {{ id: string, deployBond?:string, items?: Array<{ id: string }> }} piece
  * @param {Record<string, string>|null} [rules] the room's rule switches; omitted keeps the official pairing
  * @returns {string[]}
  */
 export function pieceBonds(gd, piece, rules = null) {
   const c = gd.chess(piece.id);
   const out = c && Array.isArray(c.bonds) ? c.bonds.slice() : [];
+  if (piece.deployBond && !out.includes(piece.deployBond)) out.push(piece.deployBond);
   const items = Array.isArray(piece.items) ? piece.items : [];
   const mode = ruleOption(rules, 'morphPairing');
   for (const b of grantedBondsByMorph(items, (id) => gd.item(id), { mode, bondOk: (id) => !!gd.bond(id) })) {
@@ -55,6 +57,7 @@ function membership(gd, ps) {
   const boardChess = [];
   for (const p of ps.board.values()) if (p && p.kind === 'chess') boardChess.push(p);
   const handChess = ps.hand.filter((p) => p && p.kind === 'chess');
+  const temporary = new Map();
   const onBoard = new Map();
   const onBoardVariant = new Map();
   const inHand = new Map();
@@ -66,7 +69,15 @@ function membership(gd, ps) {
   for (const p of boardChess) {
     const base = gd.baseIdOf(p.id);
     const golden = gd.isGolden(p.id);
+    const grant = p.deployBond
+      ? deploymentBonds(
+          gd.chess(p.id),
+          (id) => gd.garrison(id),
+          (id) => gd.bond(id),
+        )
+      : null;
     for (const b of pieceBonds(gd, p, ps.m?.rules)) {
+      if (grant?.layers) temporary.set(b, (temporary.get(b) ?? 0) + grant.layers);
       add(onBoard, b, base);
       add(onBoardVariant, b, `${base}|${golden ? 1 : 0}`);
     }
@@ -75,7 +86,13 @@ function membership(gd, ps) {
     const base = gd.baseIdOf(p.id);
     for (const b of pieceBonds(gd, p, ps.m?.rules)) add(inHand, b, base);
   }
-  return { onBoard, onBoardVariant, inHand, goldenOnBoard: boardChess.filter((p) => gd.isGolden(p.id)).length };
+  return {
+    temporary,
+    onBoard,
+    onBoardVariant,
+    inHand,
+    goldenOnBoard: boardChess.filter((p) => gd.isGolden(p.id)).length,
+  };
 }
 
 /** A bond's member count by its counting mode (before 调和's +1), with the effects' per-bond count bonus. */
@@ -111,7 +128,11 @@ export function computeBonds(gd, ps) {
 
   /** @type {Record<string, { count: number, active: boolean, tier: number, layers: number, harmony?: number }>} */
   const out = {};
-  const layersOf = (id) => layersIn(ps, id);
+  // Overlay temporary layers on the snapshot. Never send them to persistent gain hooks.
+  const layersOf = (id) => {
+    const stored = layersIn(ps, id);
+    return stored + layerGainRoom(stored, mem.temporary.get(id) ?? 0);
+  };
   const bonus = ps.bondCountBonus || {};
   const bonusOf = (id) => (Number.isInteger(bonus[id]) ? bonus[id] : 0);
 

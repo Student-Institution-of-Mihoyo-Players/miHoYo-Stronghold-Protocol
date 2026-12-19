@@ -145,6 +145,8 @@ export class PlayerAcquire {
       .filter((l) => l.key && !this.board.has(l.key))
       .map((l) => ({ key: l.key, dir: pieceDir(l.piece) }));
     const toTile = (t) => {
+      const selected = consumed.find((l) => l.key === t.key)?.piece.deployBond;
+      if (selected) elite.deployBond = selected;
       elite.dir = parseDir(t.dir) || 'RIGHT';
       this.board.set(t.key, elite);
       return 'board';
