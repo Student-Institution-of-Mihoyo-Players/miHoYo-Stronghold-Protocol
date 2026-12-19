@@ -1,0 +1,90 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-castorice",
+  "name": {
+    "zh": "星穹铁道 · 遐蝶",
+    "en": "HSR · Castorice"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.13"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json", "data/token.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "三阶高台术师，友方损血积累【新蕊】，消耗队友生命召唤死龙·玻吕刻斯助战。",
+    "en": "A tier-3 Ranged Caster who gathers Newbud when allies lose HP and drains ally HP to summon Pollux in battle."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_castorice_one": {
+        "avatar": "assets/art/castorice/avatar.png",
+        "portrait": "assets/art/castorice/portrait.png",
+        "illust": "assets/art/castorice/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/castorice/castorice.skel",
+            "atlas": "assets/spine/castorice/castorice.atlas",
+            "textures": ["assets/spine/castorice/castorice.png"]
+          }
+        }
+      }
+    },
+    "tokens": {
+      "token_x_hsr_castorice_pollux": {
+        "avatar": "assets/art/pollux/avatar.png",
+        "spine": {
+          "skel": "assets/spine/pollux/pollux.skel",
+          "atlas": "assets/spine/pollux/pollux.atlas",
+          "textures": ["assets/spine/pollux/pollux.png"]
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_castorice_doom_shriek": "assets/art/castorice/skill.png"
+    },
+    "fx": {
+      "flipbooks": {
+        "nether_orb": {
+          "image": "fx/nether-orb.png",
+          "frames": 1,
+          "cols": 1,
+          "fps": 24,
+          "scale": 0.65,
+          "blend": "add",
+          "orientToFlight": true,
+          "flightSpeed": 5.5,
+          "launchOffset": 0.45
+        },
+        "nether_breath": {
+          "image": "fx/nether-breath.png",
+          "frames": 6,
+          "cols": 6,
+          "fps": 14,
+          "scale": 1.35,
+          "blend": "add"
+        }
+      },
+      "bind": {
+        "char_x_hsr_castorice_one": {
+          "0": {
+            "projectile": "nether_orb"
+          }
+        }
+      }
+    }
+  }
+}

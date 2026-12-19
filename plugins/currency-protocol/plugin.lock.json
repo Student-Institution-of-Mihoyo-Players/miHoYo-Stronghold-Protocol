@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "9abb913bba345cd849242b103ddea93665398a69c454b5d6c31ada24d55cf9dc",
-      "bytes": 4075
+      "sha256": "1edcd919405e4b48008b6208d97bb70995bd9ff017adc90d1507248c9be4452b",
+      "bytes": 4315
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -113,8 +113,8 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "c72783a2bb0715c172a060f1a09c2097ca3bfbf77286d15bd16800f2b41d668d",
-      "bytes": 3173
+      "sha256": "65cb75b2e699fae599482b1d846c2dc24d3f60ae9254c00744052850f6226161",
+      "bytes": 4057
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -127,6 +127,10 @@
     "modules/bonds/beast-garden/bond.json": {
       "sha256": "2bf0c816efee44a8ea951dd700d53be108d4b5aa3799ebfc3b4bb93629c6f532",
       "bytes": 2887
+    },
+    "modules/bonds/break/bond.json": {
+      "sha256": "b90d62d7053b3216b8f4ff7f4dcc16276568642e76452c3ffd841d4299676fbb",
+      "bytes": 341
     },
     "modules/bonds/counter/bond.json": {
       "sha256": "3b24239701376faefdd1e18976e995f1c3e58fdec60bab03dedc2a91c92dd2ef",
@@ -168,6 +172,10 @@
       "sha256": "b0ab317d8ea92e0a0005b2ce489d4163a7a3165ce1e3bab5bf85f7e36698f784",
       "bytes": 1218
     },
+    "modules/bonds/stellar-travelers/bond.json": {
+      "sha256": "5adf9c457bd7d94256540ed5325d9b41b6d2fe43859f2ed02673a1041c1f22a6",
+      "bytes": 358
+    },
     "modules/bonds/trailblaze-silver-rail/README.md": {
       "sha256": "ac543fd7ec5745e05792e9c815151e10a91230fd6a9bba3ac8ecc244bb9cb033",
       "bytes": 15066
@@ -176,9 +184,13 @@
       "sha256": "f8f21c17c5e0d208fadacb9ec83ad975e2e7a688eba8389e8766f37ac886e707",
       "bytes": 982
     },
+    "modules/bonds/xianzhou-fleet/bond.json": {
+      "sha256": "28d06c3d338d658ca68d74ec4c345c5889843a0c6e1ad76a804f3607d43e7469",
+      "bytes": 781
+    },
     "plugin.json": {
-      "sha256": "8272fbc8486be5eaf3702c6cc5162c0a4ebd35132b460b8f048fa20ce7e5e596",
-      "bytes": 3303
+      "sha256": "31787b8a88b436918ba91a18625ca85b3fa275a918157934436d1860c15f868a",
+      "bytes": 3435
     }
   },
   "spine": {}

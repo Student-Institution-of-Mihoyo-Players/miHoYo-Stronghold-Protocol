@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "files": {
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",

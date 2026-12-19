@@ -1,0 +1,80 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-black-swan",
+  "name": {
+    "zh": "星穹铁道 · 黑天鹅",
+    "en": "HSR · Black Swan"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.13"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "高台术师，普攻施加脆弱，技能在范围内展开奥术法阵造成持续法术伤害。",
+    "en": "A ranged Caster whose basic attacks inflict Vulnerability and whose skill lays an Arcane Circle that deals sustained Arts DoT."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_black_swan_one": {
+        "avatar": "assets/art/black-swan/avatar.png",
+        "portrait": "assets/art/black-swan/portrait.png",
+        "illust": "assets/art/black-swan/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/black-swan/black-swan.skel",
+            "atlas": "assets/spine/black-swan/black-swan.atlas",
+            "textures": ["assets/spine/black-swan/black-swan.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_black_swan_bliss": "assets/art/black-swan/skill.png"
+    },
+    "fx": {
+      "flipbooks": {
+        "tarot_projectile": {
+          "image": "fx/tarot-projectile.png",
+          "frames": 1,
+          "cols": 1,
+          "fps": 24,
+          "scale": 0.6,
+          "blend": "normal",
+          "orientToFlight": true,
+          "flightSpeed": 6,
+          "launchOffset": 0.45
+        },
+        "arcana_circle": {
+          "image": "fx/arcana-circle.png",
+          "frames": 6,
+          "cols": 6,
+          "fps": 12,
+          "scale": 1.25,
+          "blend": "add"
+        }
+      },
+      "bind": {
+        "char_x_hsr_black_swan_one": {
+          "0": {
+            "projectile": "tarot_projectile"
+          }
+        }
+      }
+    }
+  }
+}

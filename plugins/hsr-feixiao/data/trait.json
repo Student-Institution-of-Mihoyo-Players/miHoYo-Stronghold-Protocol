@@ -1,0 +1,21 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_feixiao_equip_bat",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>自身每携带1个装备，攻击间隔-20%。",
+        "descRaw": "<战斗中>自身每携带1个装备，攻击间隔<@ba.vup>-20%</>。",
+        "bb": {
+          "equip_bat_pct": -0.2
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

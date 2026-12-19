@@ -1,0 +1,17 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_break",
+      "value": {
+        "name": "击破",
+        "desc": "流派羁绊，按在场成员人数计数。",
+        "thresholds": [3, 5],
+        "countMode": "BOARD",
+        "isCore": false,
+        "weight": 0
+      }
+    }
+  ]
+}

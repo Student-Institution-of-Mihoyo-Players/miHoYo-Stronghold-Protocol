@@ -1,0 +1,92 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_black_swan_one",
+  "name": "黑天鹅",
+  "profession": "CASTER",
+  "subProfessionId": "corecaster",
+  "subProfessionName": "中坚术师",
+  "position": "RANGED",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": ["bond_x_currency_protocol_damage_over_time", "bond_x_currency_protocol_dreamweave"],
+    "garrisonIds": ["garrison_x_hsr_black_swan_gain_layers"]
+  },
+  "dmgType": "arts",
+  "attackKind": "ranged",
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1150,
+        "atk": 360,
+        "def": 85,
+        "res": 15,
+        "aspd": 100,
+        "bat": 1.6,
+        "cost": 11,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1500,
+        "atk": 470,
+        "def": 110,
+        "res": 20,
+        "aspd": 100,
+        "bat": 1.6,
+        "cost": 11,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_black_swan_bliss",
+      "name": "失坠，伪神的黄昏",
+      "desc": "对范围内的敌人施加奥术法阵，各自施加100%攻击力的持续伤害，持续5秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 24,
+      "initSp": 14,
+      "bb": {
+        "dot_ratio": 1,
+        "dot_duration": 5,
+        "vuln_pct": 0.2,
+        "vuln_duration": 3,
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "飞出一张塔罗牌，对敌人造成100%攻击力的伤害。天赋：普通攻击后，对目标施加持续3秒的20%脆弱状态。"
+  },
+  "kit": "generic"
+}

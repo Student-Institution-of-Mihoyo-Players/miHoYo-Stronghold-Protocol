@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_castorice_one_a": {
+        "name": "Castorice",
+        "subProfessionName": "Core Caster",
+        "skill": {
+          "name": "Doomshriek, Bell of Resurgence",
+          "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
+          "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+        },
+        "skills": [
+          {
+            "name": "Doomshriek, Bell of Resurgence",
+            "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
+            "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+          }
+        ],
+        "trait": {
+          "desc": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "descRaw": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "stacks": {
+            "newbud": "Newbud: {count}/{max}"
+          }
+        }
+      },
+      "chess_x_hsr_castorice_one_b": {
+        "name": "Castorice",
+        "subProfessionName": "Core Caster",
+        "skill": {
+          "name": "Doomshriek, Bell of Resurgence",
+          "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
+          "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+        },
+        "skills": [
+          {
+            "name": "Doomshriek, Bell of Resurgence",
+            "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
+            "descRaw": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure."
+          }
+        ],
+        "trait": {
+          "desc": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "descRaw": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "stacks": {
+            "newbud": "Newbud: {count}/{max}"
+          }
+        },
+        "traitBase": {
+          "desc": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "descRaw": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "stacks": {
+            "newbud": "Newbud: {count}/{max}"
+          }
+        }
+      }
+    },
+    "tokens": {
+      "token_x_hsr_castorice_pollux": {
+        "name": "Dead Dragon: Pollux",
+        "desc": "Netherwing dragon summoned by Castorice. Blocks melee enemies and triggers an Arts explosion and ally heal when defeated.",
+        "variants": {
+          "chess_x_hsr_castorice_one_a": {
+            "talents": [
+              {
+                "name": "Nether Breath",
+                "desc": "Melee Arts attacks. On defeat, deals 140% ATK Arts damage to nearby enemies and heals nearby allies for 15% Max HP."
+              }
+            ]
+          },
+          "chess_x_hsr_castorice_one_b": {
+            "talents": [
+              {
+                "name": "Nether Breath",
+                "desc": "Melee Arts attacks. On defeat, deals 140% ATK Arts damage to nearby enemies and heals nearby allies for 15% Max HP."
+              }
+            ]
+          }
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_castorice_gain_self": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Own bonds gain +4 layers.",
+        "descRaw": "<On acquisition> Own bonds gain +4 layers."
+      },
+      "garrison_x_hsr_castorice_gain_top": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Your highest-layer active bond gains +4 layers.",
+        "descRaw": "<On acquisition> Your highest-layer active bond gains +4 layers."
+      }
+    }
+  }
+}
