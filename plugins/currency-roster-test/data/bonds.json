@@ -3,38 +3,6 @@
   "entries": [
     {
       "file": "bonds",
-      "id": "bond_x_currency_roster_test_xianzhou_fleet",
-      "value": {
-        "name": "仙舟舰队",
-        "desc": "<3人口>部署「星槎」，可携带至多3件装备。开战后，「星槎」升空，定期锁定场上生命值上限最高的敌人，发射激光对锁定格内的所有敌人造成法术伤害，伤害随层数提高。\n<每30层>获得1件随机基础装备。\n<5人口>「星槎」可额外携带1件装备。「星槎」和携带装备的【仙舟舰队】成员攻击力提高，场上每有1件装备，攻击力额外提高。",
-        "thresholds": [
-          3,
-          5
-        ],
-        "activeCount": 3,
-        "countMode": "BOARD",
-        "isCore": false,
-        "weight": 0
-      }
-    },
-    {
-      "file": "bonds",
-      "id": "bond_x_currency_roster_test_stellar_travelers",
-      "value": {
-        "name": "星间旅人",
-        "desc": "测试盟约；效果尚在设计。",
-        "thresholds": [
-          2,
-          3
-        ],
-        "activeCount": 2,
-        "countMode": "BOARD",
-        "isCore": false,
-        "weight": 0
-      }
-    },
-    {
-      "file": "bonds",
       "id": "bond_x_currency_roster_test_ten_thousand_stars",
       "value": {
         "name": "千星商会",
@@ -91,22 +59,6 @@
           4
         ],
         "activeCount": 1,
-        "countMode": "BOARD",
-        "isCore": false,
-        "weight": 0
-      }
-    },
-    {
-      "file": "bonds",
-      "id": "bond_x_currency_roster_test_break",
-      "value": {
-        "name": "击破",
-        "desc": "测试盟约；效果尚在设计。",
-        "thresholds": [
-          3,
-          5
-        ],
-        "activeCount": 3,
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

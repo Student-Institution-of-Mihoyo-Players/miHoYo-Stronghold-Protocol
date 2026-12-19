@@ -1,4 +1,4 @@
-export const FLEET = 'bond_x_currency_roster_test_xianzhou_fleet';
+export const FLEET = 'bond_x_currency_protocol_xianzhou_fleet';
 export const DOCK = { row: 8, col: 2 }; // Immediately below objective (9,2), outside deployment.
 export const capacity = (b) => (b?.active && b.count >= 3 ? (b.count >= 5 ? 4 : 3) : 0);
 // [ASSUMED] Temporary balance values, in simulation seconds.

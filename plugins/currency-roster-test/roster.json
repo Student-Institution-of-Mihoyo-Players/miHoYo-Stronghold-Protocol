@@ -681,7 +681,8 @@
         "追击"
       ],
       "template": 1,
-      "id": "027"
+      "id": "027",
+      "standalonePlugin": "hsr-feixiao"
     },
     {
       "name": "乱破",
@@ -725,7 +726,8 @@
         "召唤"
       ],
       "template": 1,
-      "id": "031"
+      "id": "031",
+      "standalonePlugin": "hsr-castorice"
     },
     {
       "name": "爻光",
@@ -992,7 +994,8 @@
         "持续伤害"
       ],
       "template": 2,
-      "id": "054"
+      "id": "054",
+      "standalonePlugin": "hsr-black-swan"
     },
     {
       "name": "波提欧",

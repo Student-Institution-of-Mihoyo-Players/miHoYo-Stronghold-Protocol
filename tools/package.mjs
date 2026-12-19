@@ -224,6 +224,18 @@ const SUNDAY_FILES = [
   'sim/index.js',
   'i18n/en.json',
 ].map((file) => `plugins/hsr-sunday/${file}`);
+const HSR_NEW_CHARACTER_FILES = ['hsr-black-swan', 'hsr-feixiao', 'hsr-castorice', 'hsr-ruan-mei'].flatMap((id) =>
+  [
+    'README.md',
+    'plugin.json',
+    'plugin.lock.json',
+    'data/operator.json',
+    'data/trait.json',
+    'sim/index.js',
+    'i18n/en.json',
+    ...(id === 'hsr-castorice' ? ['data/token.json'] : []),
+  ].map((file) => `plugins/${id}/${file}`),
+);
 const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap((id) =>
   [
     'README.md',
@@ -247,6 +259,9 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/guard/bond.json',
   'modules/bonds/roster-bonds.json',
   'modules/bonds/follow-up/bond.json',
+  'modules/bonds/xianzhou-fleet/bond.json',
+  'modules/bonds/stellar-travelers/bond.json',
+  'modules/bonds/break/bond.json',
   'modules/bonds/grand-restaurant/bond.json',
   'modules/bonds/counter/bond.json',
   'modules/bonds/phantasmoon-games/bond.json',
@@ -281,6 +296,7 @@ export const isPluginResource = (rel) =>
   SUNDAY_FILES.includes(rel) ||
   TRAILBLAZER_FILES.includes(rel) ||
   IMBIBITOR_LUNAE_FILES.includes(rel) ||
+  HSR_NEW_CHARACTER_FILES.includes(rel) ||
   HSR_SUPPORT_FILES.includes(rel) ||
   CURRENCY_PROTOCOL_FILES.includes(rel) ||
   CURRENCY_ROSTER_TEST_FILES.includes(rel);
@@ -340,6 +356,7 @@ export const PLAYER_MARKDOWN = [
   ...SUNDAY_FILES,
   ...TRAILBLAZER_FILES,
   ...IMBIBITOR_LUNAE_FILES,
+  ...HSR_NEW_CHARACTER_FILES,
   ...HSR_SUPPORT_FILES,
   ...CURRENCY_PROTOCOL_FILES,
   ...CURRENCY_ROSTER_TEST_FILES,

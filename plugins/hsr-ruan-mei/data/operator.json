@@ -1,0 +1,98 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_ruan_mei_one",
+  "name": "阮·梅",
+  "profession": "SUPPORT",
+  "subProfessionId": "slower",
+  "subProfessionName": "凝滞师",
+  "position": "RANGED",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_stellar_travelers", "bond_x_currency_protocol_break"],
+    "garrisonIds": ["garrison_x_hsr_ruan_mei_break_aura"]
+  },
+  "dmgType": "arts",
+  "attackKind": "ranged",
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1650,
+        "atk": 460,
+        "def": 135,
+        "res": 25,
+        "aspd": 100,
+        "bat": 1.9,
+        "cost": 17,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2150,
+        "atk": 590,
+        "def": 175,
+        "res": 30,
+        "aspd": 100,
+        "bat": 1.9,
+        "cost": 17,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_ruan_mei_petals",
+      "name": "摇花缎水，沾衣不摘",
+      "desc": "展开结界持续10秒：范围内友方无视敌人25%防御力与法术抗性；结界内敌人首次受到伤害时触发【残梅绽】，使其停滞（移动速度降低35%）、易伤20%持续3秒，并受到120%攻击力的法术伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 10,
+      "spCost": 26,
+      "initSp": 14,
+      "bb": {
+        "aura_aspd": 12,
+        "aura_dmg": 0.12,
+        "pen_pct": 0.25,
+        "slow_mul": 0.65,
+        "vuln_pct": 0.2,
+        "burst_ratio": 1.2,
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "掷出梅花弦音对敌人造成法术伤害并附带短暂减速；在场时我方全员攻击速度+12、伤害+12%（同类效果取最高值）。"
+  },
+  "kit": "generic"
+}

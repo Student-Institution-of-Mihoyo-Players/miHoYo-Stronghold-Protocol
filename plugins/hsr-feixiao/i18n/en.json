@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_feixiao_one_a": {
+        "name": "Feixiao",
+        "subProfessionName": "Lord",
+        "skill": {
+          "name": "Terrasplit",
+          "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
+          "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+        },
+        "skills": [
+          {
+            "name": "Terrasplit",
+            "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
+            "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "descRaw": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "stacks": {
+            "feihuang": "Flying Aureus: {count} stacks"
+          }
+        }
+      },
+      "chess_x_hsr_feixiao_one_b": {
+        "name": "Feixiao",
+        "subProfessionName": "Lord",
+        "skill": {
+          "name": "Terrasplit",
+          "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
+          "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+        },
+        "skills": [
+          {
+            "name": "Terrasplit",
+            "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
+            "descRaw": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "descRaw": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "stacks": {
+            "feihuang": "Flying Aureus: {count} stacks"
+          }
+        },
+        "traitBase": {
+          "desc": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "descRaw": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "stacks": {
+            "feihuang": "Flying Aureus: {count} stacks"
+          }
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_feixiao_equip_bat": {
+        "eventTypeDesc": "In Battle",
+        "desc": "<In battle> Reduces attack interval by 20% for each equipment item carried.",
+        "descRaw": "<In battle> Reduces attack interval by 20% for each equipment item carried."
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_black_swan_one_a": {
+        "name": "Black Swan",
+        "subProfessionName": "Core Caster",
+        "skill": {
+          "name": "Bliss of Otherworld's Embrace",
+          "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
+          "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+        },
+        "skills": [
+          {
+            "name": "Bliss of Otherworld's Embrace",
+            "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
+            "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s.",
+          "descRaw": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s."
+        }
+      },
+      "chess_x_hsr_black_swan_one_b": {
+        "name": "Black Swan",
+        "subProfessionName": "Core Caster",
+        "skill": {
+          "name": "Bliss of Otherworld's Embrace",
+          "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
+          "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+        },
+        "skills": [
+          {
+            "name": "Bliss of Otherworld's Embrace",
+            "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
+            "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+          }
+        ],
+        "trait": {
+          "desc": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s.",
+          "descRaw": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s."
+        },
+        "traitBase": {
+          "desc": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s.",
+          "descRaw": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_black_swan_gain_layers": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Own bonds gain +2 layers.",
+        "descRaw": "<On acquisition> Own bonds gain +2 layers."
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_castorice_one",
+  "name": "遐蝶",
+  "profession": "CASTER",
+  "subProfessionId": "corecaster",
+  "subProfessionName": "中坚术师",
+  "position": "RANGED",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": ["bond_x_currency_protocol_grand_restaurant", "bond_x_currency_protocol_summon"],
+    "garrisonIds": ["garrison_x_hsr_castorice_gain_self", "garrison_x_hsr_castorice_gain_top"]
+  },
+  "dmgType": "arts",
+  "attackKind": "ranged",
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2400,
+        "atk": 520,
+        "def": 130,
+        "res": 20,
+        "aspd": 100,
+        "bat": 1.6,
+        "cost": 16,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 3100,
+        "atk": 670,
+        "def": 170,
+        "res": 25,
+        "aspd": 100,
+        "bat": 1.6,
+        "cost": 16,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    }
+  },
+  "traitBase": {
+    "desc": "释放冥蝶光球对敌人造成100%攻击力的法术伤害。天赋：同阵营友方损失生命时，遐蝶获得【新蕊】并回复能量。",
+    "stacks": {
+      "newbud": "当前【新蕊】：{count}/{max}"
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_castorice_doom_shriek",
+      "name": "亡喉咆哮，苏生之铃",
+      "desc": "消耗在场友方干员15%当前生命值（至少保留1点），召唤死龙·玻吕刻斯协同作战并喷吐冥息造成范围法术伤害；若死龙已在场则使其恢复至满生命。死龙退场时造成范围法术爆发并治疗周围友方。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 20,
+      "initSp": 10,
+      "bb": {
+        "drain_pct": 0.15,
+        "breath_ratio": 1.8,
+        "deathburst_ratio": 1.4,
+        "death_heal_pct": 0.15,
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "kit": "generic"
+}

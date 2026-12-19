@@ -8,8 +8,10 @@ During development, keep each character in a separate content plugin so differen
 
 Do not move character records or art into this plugin yet. After the roster and systems are stable, consolidate the character records and their media into this integration plugin for the intended single-plugin player experience. Preserve character IDs and bond IDs during that packaging step.
 
-## Current module
+## Current modules
 
+- `modules/bonds/xianzhou-fleet/`: Xianzhou Fleet (仙舟舰队) and the Starskiff shared by Feixiao and roster members.
+- `modules/bonds/stellar-travelers/` and `modules/bonds/break/`: Stellar Travelers (星间旅人) and Break (击破).
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
 - `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The Trailblazer script provides its combat trigger.
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.

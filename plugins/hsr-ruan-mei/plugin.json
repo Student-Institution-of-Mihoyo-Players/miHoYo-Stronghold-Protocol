@@ -1,0 +1,80 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-ruan-mei",
+  "name": {
+    "zh": "星穹铁道 · 阮·梅",
+    "en": "HSR · Ruan Mei"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.13"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "四阶凝滞师辅助，为全队提供攻速与增伤光环，技能结界内赋予穿透并触发残梅绽停滞。",
+    "en": "A tier-4 Slow Supporter who grants a teamwide ASPD and damage aura, and unfolds a field granting DEF/RES ignore and Thanatoplum Rebloom."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_ruan_mei_one": {
+        "avatar": "assets/art/ruan-mei/avatar.png",
+        "portrait": "assets/art/ruan-mei/portrait.png",
+        "illust": "assets/art/ruan-mei/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/ruan-mei/ruan-mei.skel",
+            "atlas": "assets/spine/ruan-mei/ruan-mei.atlas",
+            "textures": ["assets/spine/ruan-mei/ruan-mei.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_ruan_mei_petals": "assets/art/ruan-mei/skill.png"
+    },
+    "fx": {
+      "flipbooks": {
+        "plum_projectile": {
+          "image": "fx/plum-projectile.png",
+          "frames": 1,
+          "cols": 1,
+          "fps": 24,
+          "scale": 0.6,
+          "blend": "add",
+          "orientToFlight": true,
+          "flightSpeed": 5.5,
+          "launchOffset": 0.45
+        },
+        "plum_field": {
+          "image": "fx/plum-field.png",
+          "frames": 6,
+          "cols": 6,
+          "fps": 12,
+          "scale": 1.3,
+          "blend": "add"
+        }
+      },
+      "bind": {
+        "char_x_hsr_ruan_mei_one": {
+          "0": {
+            "projectile": "plum_projectile"
+          }
+        }
+      }
+    }
+  }
+}
