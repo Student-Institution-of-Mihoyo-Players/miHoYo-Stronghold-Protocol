@@ -20,7 +20,7 @@
     "dsl"
   ],
   "data": ["data/bonds.json", "data/hide-original.json"],
-  "i18n": { "en": "i18n/en.json" },
+  "i18n": { "en": "i18n/en.json", "ja": "i18n/ja.json", "ko": "i18n/ko.json", "zh-TW": "i18n/zh-TW.json" },
   "operators": [
     "data/operator.json"
   ]
