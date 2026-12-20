@@ -14,25 +14,12 @@
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "script",
-  "scope": [
-    "room"
-  ],
-  "versions": [
-    "act2autochess",
-    "act2autochess@V2_1",
-    "act1autochess",
-    "act1autochess@V1_1",
-    "act3autochess@V3_1"
-  ],
+  "scope": ["room"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "requires": {
     "currency-protocol": "^0.1.17"
   },
-  "permissions": [
-    "data.add",
-    "assets.add",
-    "dsl",
-    "sim.code"
-  ],
+  "permissions": ["data.add", "assets.add", "dsl", "sim.code"],
   "assets": {
     "skills": {
       "skx_hsr_guinaifen_show": "assets/art/skill.png"
@@ -46,9 +33,7 @@
           "front": {
             "skel": "assets/spine/1210.skel",
             "atlas": "assets/spine/1210.atlas",
-            "textures": [
-              "assets/spine/1210.png"
-            ]
+            "textures": ["assets/spine/1210.png"]
           }
         }
       }
@@ -86,123 +71,46 @@
     "audio": {
       "voice": {
         "char_x_hsr_guinaifen_one": {
-          "select": [
-            "voice/cn/buy-1.ogg",
-            "voice/cn/buy-2.ogg",
-            "voice/cn/select.ogg"
-          ],
-          "place": [
-            "voice/cn/place-1.ogg",
-            "voice/cn/place-2.ogg"
-          ],
-          "start": [
-            "voice/cn/start.ogg"
-          ],
-          "faceEnemy": [
-            "voice/cn/face-enemy.ogg"
-          ],
-          "attack": [
-            "voice/cn/attack-1.ogg",
-            "voice/cn/attack-2.ogg"
-          ],
-          "skill1": [
-            "voice/cn/skill-1.ogg",
-            "voice/cn/skill-2.ogg"
-          ],
-          "die": [
-            "voice/cn/die.ogg"
-          ],
-          "resultThree": [
-            "voice/cn/win-1.ogg",
-            "voice/cn/win-2.ogg"
-          ],
-          "resultFour": [
-            "voice/cn/win-1.ogg",
-            "voice/cn/win-2.ogg"
-          ]
+          "select": ["voice/cn/buy-1.ogg", "voice/cn/buy-2.ogg", "voice/cn/select.ogg"],
+          "place": ["voice/cn/place-1.ogg", "voice/cn/place-2.ogg"],
+          "start": ["voice/cn/start.ogg"],
+          "faceEnemy": ["voice/cn/face-enemy.ogg"],
+          "attack": ["voice/cn/attack-1.ogg", "voice/cn/attack-2.ogg"],
+          "skill1": ["voice/cn/skill-1.ogg", "voice/cn/skill-2.ogg"],
+          "die": ["voice/cn/die.ogg"],
+          "resultThree": ["voice/cn/win-1.ogg", "voice/cn/win-2.ogg"],
+          "resultFour": ["voice/cn/win-1.ogg", "voice/cn/win-2.ogg"]
         }
       },
       "voiceJp": {
         "char_x_hsr_guinaifen_one": {
-          "select": [
-            "voice/jp/buy-1.ogg",
-            "voice/jp/buy-2.ogg",
-            "voice/jp/select.ogg"
-          ],
-          "place": [
-            "voice/jp/place-1.ogg",
-            "voice/jp/place-2.ogg"
-          ],
-          "start": [
-            "voice/jp/start.ogg"
-          ],
-          "faceEnemy": [
-            "voice/jp/face-enemy.ogg"
-          ],
-          "attack": [
-            "voice/jp/attack-1.ogg",
-            "voice/jp/attack-2.ogg"
-          ],
-          "skill1": [
-            "voice/jp/skill-1.ogg",
-            "voice/jp/skill-2.ogg"
-          ],
-          "die": [
-            "voice/jp/die.ogg"
-          ],
-          "resultThree": [
-            "voice/jp/win-1.ogg",
-            "voice/jp/win-2.ogg"
-          ],
-          "resultFour": [
-            "voice/jp/win-1.ogg",
-            "voice/jp/win-2.ogg"
-          ]
+          "select": ["voice/jp/buy-1.ogg", "voice/jp/buy-2.ogg", "voice/jp/select.ogg"],
+          "place": ["voice/jp/place-1.ogg", "voice/jp/place-2.ogg"],
+          "start": ["voice/jp/start.ogg"],
+          "faceEnemy": ["voice/jp/face-enemy.ogg"],
+          "attack": ["voice/jp/attack-1.ogg", "voice/jp/attack-2.ogg"],
+          "skill1": ["voice/jp/skill-1.ogg", "voice/jp/skill-2.ogg"],
+          "die": ["voice/jp/die.ogg"],
+          "resultThree": ["voice/jp/win-1.ogg", "voice/jp/win-2.ogg"],
+          "resultFour": ["voice/jp/win-1.ogg", "voice/jp/win-2.ogg"]
         }
       },
       "voiceEn": {
         "char_x_hsr_guinaifen_one": {
-          "select": [
-            "voice/en/buy-1.ogg",
-            "voice/en/buy-2.ogg",
-            "voice/en/select.ogg"
-          ],
-          "place": [
-            "voice/en/place-1.ogg",
-            "voice/en/place-2.ogg"
-          ],
-          "start": [
-            "voice/en/start.ogg"
-          ],
-          "faceEnemy": [
-            "voice/en/face-enemy.ogg"
-          ],
-          "attack": [
-            "voice/en/attack-1.ogg",
-            "voice/en/attack-2.ogg"
-          ],
-          "skill1": [
-            "voice/en/skill-1.ogg",
-            "voice/en/skill-2.ogg"
-          ],
-          "die": [
-            "voice/en/die.ogg"
-          ],
-          "resultThree": [
-            "voice/en/win-1.ogg",
-            "voice/en/win-2.ogg"
-          ],
-          "resultFour": [
-            "voice/en/win-1.ogg",
-            "voice/en/win-2.ogg"
-          ]
+          "select": ["voice/en/buy-1.ogg", "voice/en/buy-2.ogg", "voice/en/select.ogg"],
+          "place": ["voice/en/place-1.ogg", "voice/en/place-2.ogg"],
+          "start": ["voice/en/start.ogg"],
+          "faceEnemy": ["voice/en/face-enemy.ogg"],
+          "attack": ["voice/en/attack-1.ogg", "voice/en/attack-2.ogg"],
+          "skill1": ["voice/en/skill-1.ogg", "voice/en/skill-2.ogg"],
+          "die": ["voice/en/die.ogg"],
+          "resultThree": ["voice/en/win-1.ogg", "voice/en/win-2.ogg"],
+          "resultFour": ["voice/en/win-1.ogg", "voice/en/win-2.ogg"]
         }
       }
     }
   },
-  "operators": [
-    "data/operator.json"
-  ],
+  "operators": ["data/operator.json"],
   "i18n": {
     "en": "i18n/en.json"
   },

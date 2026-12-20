@@ -86,6 +86,7 @@ Check all four banks. Use the **Honkai: Star Rail Fandom Wiki** indexes to ident
   `KO`). When accessible, direct audio URLs can be resolved via Fandom's MediaWiki API
   (`https://honkai-star-rail.fandom.com/api.php?action=query&titles=File:...&prop=imageinfo&iiprop=url|size|mime&format=json`,
   as in `local-art/evernight-spine-3.8/download-voices.ps1`).
+
 ### Shared playback rules for HSR characters
 
 Use `hsr-evernight-test` as the default voice template. Configure existing slots in the plugin manifest. Keep character-specific playback logic out of the client and simulation.
