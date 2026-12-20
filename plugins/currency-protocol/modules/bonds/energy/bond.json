@@ -6,8 +6,8 @@
       "id": "bond_x_currency_protocol_energy",
       "value": {
         "name": "能量",
-        "desc": "流派羁绊：成员提供能量回复或围绕能量释放技能。",
-        "thresholds": [1],
+        "desc": "<2人口>【能量】成员的技能结束时，随机返还本次技能消耗的部分能量，返还比例上限随层数提高。额外技能不触发。\n<40层>战斗开始时，己方场上所有角色额外施放1次技能。\n<3人口>返还能量的效果扩展至己方场上所有角色。",
+        "thresholds": [2, 3],
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

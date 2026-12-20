@@ -1,0 +1,150 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chessRec, makeBattle, checkInvariants } from '../helpers/battleHarness.js';
+
+const ENERGY = 'bond_x_currency_protocol_energy';
+const bonds = (tier, layers) => ({ [ENERGY]: { count: tier + 1, active: tier > 0, tier, layers } });
+
+function field(tier, layers, options = {}) {
+  const chess = {};
+  const kits = {};
+  const units = ['member', 'other', 'ally'].map((id, i) => {
+    chess[id] = chessRec({ id, bonds: i < 2 ? [ENERGY] : [], skill: { spCost: 20, initSp: 5 } });
+    kits[id] = () => ({ skill: { kind: 'instant', trigger: 'NEVER', spType: 'none', ...options[id] } });
+    return { chessId: id, row: 10, col: i + 3 };
+  });
+  const h = makeBattle({ defs: { chess }, kits, units, bonds: bonds(tier, layers) });
+  h.b.start();
+  assert.deepEqual(h.b.errors, []);
+  return h;
+}
+
+test('Energy opens every deployed operator skill once at 40 layers, only while active', () => {
+  for (const [tier, layers, expected] of [
+    [0, 40, 0],
+    [1, 39, 0],
+    [1, 40, 1],
+    [2, 999, 1],
+  ]) {
+    const h = field(tier, layers);
+    h.b.addLayers('p1', ENERGY, 1);
+    h.step();
+    for (const u of h.b.allyUnits) {
+      assert.equal(u.skill.activations, expected, u.defId);
+      assert.equal(u.skill.spTotal, 5);
+    }
+    checkInvariants(h.b);
+  }
+});
+
+test('Energy leaves passive skills and existing deployment casts alone', () => {
+  const h = field(1, 40, {
+    member: { kind: 'passive' },
+    other: { activateOnDeploy: true, spCost: 0 },
+    ally: { kind: 'duration', duration: 1 },
+  });
+  assert.equal(h.unit('member').skill.activations, 0);
+  assert.equal(h.unit('other').skill.activations, 1);
+  assert.ok(h.unit('ally').skill.active);
+  h.run(1.1);
+  assert.equal(h.unit('ally').skill.active, false);
+  checkInvariants(h.b);
+});
+
+function cast(skill) {
+  skill.setSpTotal(skill.spCost);
+  assert.ok(skill.activate('test'));
+}
+
+test('Energy refunds a seeded fraction of one charge to members at two, everyone at three', () => {
+  for (const [tier, layers, limit] of [
+    [0, 10, 0],
+    [1, 0, 0.2],
+    [2, 40, 0.34],
+    [2, 999, 1],
+  ]) {
+    const h = field(tier, layers);
+    const rolls = h.b.rng.clone();
+    for (const id of ['ally', 'member', 'other']) {
+      const skill = h.unit(id).skill;
+      const eligible = tier > 0 && (tier === 2 || id !== 'ally');
+      cast(skill);
+      const expected = eligible ? 20 * limit * rolls() : 0;
+      assert.ok(Math.abs(skill.spTotal - expected) < 1e-9, id);
+      assert.equal(h.b.rng.state(), rolls.state(), 'one roll per eligible skill end');
+    }
+    checkInvariants(h.b);
+  }
+});
+
+test('Energy reads live layers and the modified SP cost at skill end, respecting the SP lock and cooldown', () => {
+  const h = field(1, 39, { member: { kind: 'duration', duration: 1, endCooldown: 7 } });
+  const { skill } = h.unit('member');
+  cast(skill);
+  assert.equal(skill.spTotal, 0);
+  h.b.addLayers('p1', ENERGY, 1);
+  skill.spCostMul = 0.5;
+  const expected = h.b.rng.clone()() * 10 * 0.34;
+  h.run(1);
+  assert.ok(Math.abs(skill.spTotal - expected) < 1e-9);
+  assert.equal(h.unit('ally').skill.activations, 0, 'crossing 40 mid-battle grants no opening');
+  skill.gainSp(10, 'talent');
+  assert.equal(skill.activate(), false, 'a refund cannot bypass the cooldown');
+  h.b.addBuff(h.unit('other'), { key: 'lock', flags: { noSp: true } });
+  cast(h.unit('other').skill);
+  assert.equal(h.unit('other').skill.spTotal, 0);
+  checkInvariants(h.b);
+});
+
+test('Extra casts, withdrawn attacks and deaths never roll a refund or suppress the next normal refund', () => {
+  const h = field(2, 10, { member: { kind: 'duration', duration: 1 }, other: { attack: {} } });
+  const skill = h.unit('member').skill;
+  const before = h.b.rng.state();
+  assert.ok(skill.activate('bonus', { free: true }));
+  h.run(1);
+  assert.equal(skill.spTotal, 5);
+  cast(h.unit('other').skill);
+  h.unit('other').skill.end('withdrawn');
+  assert.equal(h.b.rng.state(), before);
+  cast(skill);
+  h.run(1);
+  assert.ok(skill.spTotal > 0);
+  cast(skill);
+  h.b.retreat(h.unit('member'));
+  assert.equal(skill.spTotal, 0);
+  checkInvariants(h.b);
+});
+
+test('Energy uses the owner in a shared field, skipping carried-down operators and reserves', () => {
+  const id = 'helper';
+  const unit = { chessId: id, row: 10, col: 3 };
+  const h = makeBattle({
+    kind: 'unite',
+    defs: { chess: { [id]: chessRec({ id, skill: { spCost: 20 } }) } },
+    kits: { [id]: () => ({ skill: { kind: 'instant', trigger: 'NEVER' } }) },
+    players: [
+      {
+        playerId: 'p1',
+        bonds: bonds(2, 40),
+        units: [
+          { ...unit, uid: 1, carryState: { sp: 7 } },
+          { ...unit, uid: 2, col: 4, carryState: { down: true } },
+        ],
+        commandReserves: [{ ...unit, uid: 3, col: 5, commandReserveFor: 1 }],
+      },
+      { playerId: 'p2', units: [{ ...unit, uid: 4 }], colOffset: 8 },
+    ],
+  });
+  h.b.start();
+  assert.equal(h.unit(1).skill.spTotal, 7);
+  assert.deepEqual(
+    [1, 2, 3, 4].map((uid) => h.unit(uid).skill.activations),
+    [1, 0, 0, 0],
+  );
+  cast(h.unit(4).skill);
+  assert.equal(h.unit(4).skill.spTotal, 0);
+  cast(h.unit(1).skill);
+  assert.ok(h.unit(1).skill.spTotal > 0);
+  assert.deepEqual(h.b.errors, []);
+  checkInvariants(h.b);
+});

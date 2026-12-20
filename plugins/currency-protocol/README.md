@@ -38,7 +38,15 @@ The 21 December design update specifies thresholds of 2, 3 and 5. The shared bon
 
 Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
 
-Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) and Energy (a combat style bond). [ASSUMED] Phantasmoon Games (thresholds 2/3/4) and Energy (threshold 1) currently track deployed members without additional team bonuses.
+Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) and Energy (a combat style bond). [ASSUMED] Phantasmoon Games (thresholds 2/3/4) currently tracks deployed members without additional team bonuses.
+
+### Energy (能量)
+
+The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs20fb4714) lists 星期日, 绯英, 知更鸟·晴歌, 姬子·启行 and 藿藿. Two distinct deployed members activate Energy. Each member recovers a random fraction of their skill's SP cost when it ends. At three members the refund extends to the whole squad. Operators earn layers through their own traits.
+
+At 40 layers, even at the two-member tier, the squad activates its skills once at battle start. Crossing 40 during combat does not trigger another opening. [ASSUMED] This free cast preserves starting SP and skips skills that already activated on deployment. The [roster workbook](https://docs.google.com/spreadsheets/d/1oAxuy8g87s_nw8ooxBD2AmjiHlkugRjj/edit) excludes extra casts from refunds. On shared fields each player's squad resolves independently.
+
+[ASSUMED] The current test cap is `min(100%, 20% + 0.35% × layers)`. A 20 SP skill at 40 layers can recover up to 6.8 SP. See [the simulation reference](../../docs/SIM.md) for timing.
 
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 

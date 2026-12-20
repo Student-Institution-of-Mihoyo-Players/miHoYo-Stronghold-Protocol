@@ -157,10 +157,12 @@ test('Sunday composes media-free with shared bonds, translates i18n, and execute
   assert.equal(sandboxSet.data.bonds[BOND_EXPRESS]?.name, '开拓银轨');
   assert.equal(sandboxSet.data.bonds[BOND_PHANTASMOON]?.name, '幻月游戏');
   assert.equal(sandboxSet.data.bonds[BOND_ENERGY]?.name, '能量');
+  assert.deepEqual(sandboxSet.data.bonds[BOND_ENERGY].thresholds, [2, 3]);
 
   const enOverlay = JSON.parse(contentSetFiles(sandboxSet).get('i18n/en.json').body.toString('utf8'));
   assert.equal(enOverlay.files.bonds[BOND_PHANTASMOON]?.name, 'Phantasmoon Games');
   assert.equal(enOverlay.files.bonds[BOND_ENERGY]?.name, 'Energy');
+  assert.match(enOverlay.files.bonds[BOND_ENERGY].desc, /^<2 members>.*\n<40 layers>.*\n<3 members>/);
   assert.match(enOverlay.files.garrisons[GARRISON_ID]?.desc, /At start of Prep.*one tile ahead.*gain \+1 layer/);
 
   for (const suffix of ['a', 'b']) {

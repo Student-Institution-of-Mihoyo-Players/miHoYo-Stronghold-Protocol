@@ -310,7 +310,11 @@ test('Trailblazer and Imbibitor Lunae share one Rail departure per team', async 
     },
     new DataSource(built.data),
   );
-  for (const anchored of [false, true]) {
+  for (const [anchored, energy] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ]) {
     const h = makeBattle({
       data,
       players: [
@@ -322,12 +326,19 @@ test('Trailblazer and Imbibitor Lunae share one Rail departure per team', async 
             { uid: 2, chessId: 'chess_x_hsr_trailblazer_one_a', row: 11, col: 4, dir: 'RIGHT' },
             { uid: 3, chessId: 'rail_ally', row: 12, col: 4, dir: 'RIGHT' },
           ],
-          bonds: { [BOND_EXPRESS]: { count: 3, active: true, tier: 1, layers: 20 } },
+          bonds: {
+            [BOND_EXPRESS]: { count: 3, active: true, tier: 1, layers: 20 },
+            ...(energy && { bond_x_currency_protocol_energy: { count: 3, active: true, tier: 2, layers: 20 } }),
+          },
           spaceAnchors: anchored ? [9, 10].map((row) => ({ row, col: 5, dir: 'RIGHT' })) : [],
         },
       ],
     });
     const departures = [];
+    const refunds = [];
+    h.b.on('spGain', ({ unit, reason }) => {
+      if (unit.uid === 1 && reason === 'bond') refunds.push(unit.skill.activations);
+    });
     h.b.on('hsr:trainDeparture', () => departures.push(h.b.time));
     h.spawn(dummy, { pos: [10, 7] });
     h.step(755);
@@ -336,5 +347,6 @@ test('Trailblazer and Imbibitor Lunae share one Rail departure per team', async 
     if (anchored) assert.ok(departures[0] < 25, 'layers shorten the shared countdown');
     assert.equal(h.b.getPlayer('p1').bonds[BOND_EXPRESS].layers, anchored ? 21 : 20);
     assert.equal(h.unit(1).skill.activations, anchored ? 2 : 1);
+    assert.deepEqual(refunds, energy ? [1] : [], 'only the regular cast gets an Energy refund');
   }
 });

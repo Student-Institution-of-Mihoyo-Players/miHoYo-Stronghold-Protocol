@@ -7,6 +7,13 @@ the profession defaults and the test harness. Everything here is deterministic: 
 and the only floating-point functions are correctly rounded ones (`detmath.js` below), so a battle gives the same bits in
 every browser and on the server.
 
+**Energy (Currency Protocol).** `content/bonds/energy.js` handles each owner's active Energy bond. At two members
+it refunds members, and at three it refunds all that player's deployed operators. On `skillEnd`, one seeded roll
+multiplies the current cost of one charge by the refund limit at the live layer count. The result goes through
+`gainSp(amount, 'bond')`, including normal SP locks and charge caps. Free casts, withdrawn attacks, deaths, summons
+and command reserves do not roll. At 40 layers the `battleStart` hook grants one free activation per eligible
+operator, including nonmembers. [ASSUMED] This preserves initial SP and skips skills already cast on deployment.
+
 **Trailblaze Silver Rail (Currency Protocol).** `content/trailblazeSilverRail.js` installs one battle-clock
 schedule per player with an active three-member bond and a valid `spaceAnchors` input. The schedule dispatches
 all anchors together after a cooldown of `25 / (1 + 0.002 × layers)` game seconds. The first cooldown starts
@@ -1277,6 +1284,8 @@ flag alters movement or 失衡.
   end bursts use the skill's stats and range), then they are removed (kept when onEnd re-activated the skill), then
   `skillEnd` fires. `onAttack` ctx carries `noAmmo` (set it to true: this attack spends no bullet, no `ammoUsed` — 流明's
   free heals).
+- `skill.freeCast` records the last successful activation's `free` option through `skillEnd`. It resets on redeployment.
+  This distinguishes an extra cast from a normal cast even when both end with the same reason.
 - Runtime helpers on `unit.skill`: `activate(reason, {free})`, `end(reason)`, `stop()`, `addAmmo(n)`, `extend(s)`,
   `addCharge(n)`, `gainSp(n, reason)`, `addTriggerRange(fn, { attackOnly?: boolean })`, `setTrigger(rule, grid)` (a kit's own rule change mid-battle —
   薇薇安娜 S3's ACTIVE_RANGE on 3-2 after its first cast; 0.2.0); fields `sp, spCost (= floor(base×spCostMul + spCostFlat)), spCostMul, charges,
