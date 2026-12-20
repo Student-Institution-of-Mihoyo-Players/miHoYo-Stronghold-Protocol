@@ -8,8 +8,9 @@ function prep(rules) {
   const ids = chessOfTier(1, (c) => c.position === 'MELEE' && !c.tokens?.length).slice(0, 5);
   const chess = { ...DATA.chess };
   for (const id of ids) chess[id] = { ...chess[id], bonds: [FLEET] };
-  const bond = JSON.parse(readFileSync(new URL('../../plugins/currency-roster-test/data/bonds.json', import.meta.url)))
-    .entries[0].value;
+  const bond = JSON.parse(
+    readFileSync(new URL('../../plugins/currency-protocol/modules/bonds/xianzhou-fleet/bond.json', import.meta.url)),
+  ).entries[0].value;
   const h = makeMatch({
     rules,
     mode: 'solo',

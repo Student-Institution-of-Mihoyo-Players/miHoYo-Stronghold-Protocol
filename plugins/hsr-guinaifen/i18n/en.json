@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_guinaifen_one_a": {
+        "name": "Guinaifen",
+        "subProfessionName": "Artilleryman",
+        "trait": {
+          "desc": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s.",
+          "descRaw": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s."
+        },
+        "skill": {
+          "name": "A Show for the House",
+          "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+          "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+        },
+        "skills": [
+          {
+            "name": "A Show for the House",
+            "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+            "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+          }
+        ]
+      },
+      "chess_x_hsr_guinaifen_one_b": {
+        "name": "Guinaifen",
+        "subProfessionName": "Artilleryman",
+        "trait": {
+          "desc": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s.",
+          "descRaw": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s."
+        },
+        "skill": {
+          "name": "A Show for the House",
+          "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+          "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+        },
+        "skills": [
+          {
+            "name": "A Show for the House",
+            "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+            "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+          }
+        ]
+      }
+    }
+  }
+}

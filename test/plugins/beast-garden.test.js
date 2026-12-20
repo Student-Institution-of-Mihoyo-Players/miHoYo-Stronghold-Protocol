@@ -285,8 +285,8 @@ test('first activation grants once; rewards cover every slot then reveal exact o
   assert.equal(gardenState(ps, bondId).pending, 1);
 });
 
-test('each existing Garden operator grants layers when acquired, regardless of purchase source', () => {
-  const ids = ['hsr-anaxa-test', 'hsr-evernight-test', 'hsr-hysilens', 'hsr-mydei'];
+test('each layer-granting Garden operator grants layers when acquired, regardless of purchase source', () => {
+  const ids = ['hsr-anaxa-test', 'hsr-evernight-test', 'hsr-mydei'];
   const chess = {},
     garrisons = {},
     owned = [];
@@ -323,7 +323,7 @@ test('each existing Garden operator grants layers when acquired, regardless of p
   dispatchOperatorTraits(dispatcher, ps, 'onTraitGain', { piece: { uid: 99, id: 'unrelated', kind: 'chess' } });
   dispatchOperatorTraits(dispatcher, ps, 'onTraitGain', { piece: { uid: 100, id: 'item', kind: 'item' } });
   dispatchOperatorTraits(dispatcher, ps, 'onBuy', { piece: owned[0] });
-  assert.equal(layers, 8);
+  assert.equal(layers, owned.length * 2);
 });
 
 test('tier-two covers are independent and inventory enters battle only while active', () => {

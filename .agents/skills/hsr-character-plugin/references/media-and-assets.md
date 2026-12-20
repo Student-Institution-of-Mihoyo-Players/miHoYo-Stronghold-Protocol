@@ -86,9 +86,18 @@ Check all four banks. Use the **Honkai: Star Rail Fandom Wiki** indexes to ident
   `KO`). When accessible, direct audio URLs can be resolved via Fandom's MediaWiki API
   (`https://honkai-star-rail.fandom.com/api.php?action=query&titles=File:...&prop=imageinfo&iiprop=url|size|mime&format=json`,
   as in `local-art/evernight-spine-3.8/download-voices.ps1`).
+### Shared playback rules for HSR characters
+
+Use `hsr-evernight-test` as the default voice template. Configure existing slots in the plugin manifest. Keep character-specific playback logic out of the client and simulation.
+
+- Shop card, bench and field selection share `select`. Put purchase-themed lines there. Successful purchases and promotions have no extra character cue. Reserve unused lines outside the active bank.
+- Use the existing battle scheduler for `start`, `place`, `faceEnemy`, `die` and settlement. Victory lines belong in `resultThree` and `resultFour`.
+- Each hostile basic attack outside an active skill requests `attack`. Skill activation requests `skill1` for the first skill. Do not add a probability roll or trigger on splash, damage ticks or individual targets. Supply arrays for uniform random selection.
+- The audio engine owns playback limits. Currently attack and skill have separate 10-second cooldowns per unit, priorities 50 and 70 respectively, and a shared 1.2-second battle voice gap. Requests may be suppressed or preempted. Verify against `public/js/audio.js` when these rules change.
+
 - Manifest containers: `assets.audio.voice` (CN), `voiceEn` (EN), `voiceKr` (KR), `voiceJp` (JP) under `<charId>`.
 - Core slots to fill (each accepts a single path or an array of `.ogg` / `.mp3` paths):
-  - `select` (turn start / standby)
+  - `select` (shop card, bench or field selection)
   - `place` (added to team / deploy)
   - `start` (battle start)
   - `faceEnemy` (danger / strong enemy warning)

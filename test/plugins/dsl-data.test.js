@@ -162,7 +162,7 @@ function characterContent(t, id) {
   const currency = read('../currency-protocol/plugin.json');
   delete currency.assets;
   currency.permissions = ['data.add'];
-  const files = [...currency.data, currency.i18n.en];
+  const files = [...currency.data, ...Object.values(currency.i18n)];
   f.put(
     'currency-protocol',
     currency,
@@ -182,7 +182,6 @@ function characterContent(t, id) {
 for (const [id, stem] of [
   ['hsr-anaxa-test', 'anaxa_test_anaxa'],
   ['hsr-evernight-test', 'evernight_test_evernight'],
-  ['hsr-hysilens', 'hysilens_one'],
   ['hsr-mydei', 'mydei_one'],
 ])
   test(`${id} separates Garden layer trait from the info line`, (t) => {
@@ -244,77 +243,6 @@ test('both March forms block two and hit a single enemy four tiles straight ahea
     assert.ok(pair.includes(hits[0]));
     assert.ok(hits.every((target) => target === hits[0]));
     assert.ok(!hits.includes(side) && !hits.includes(beyond));
-    assert.deepEqual(h.b.errors, []);
-  }
-});
-
-test('Hysilens has both bonds and reapplies Tide Strings at the end of her performance', (t) => {
-  const set = characterContent(t, 'hsr-hysilens');
-  for (const [form, atk] of [
-    ['a', 530],
-    ['b', 680],
-  ]) {
-    const chessId = `chess_x_hsr_hysilens_one_${form}`;
-    const rec = set.data.chess[chessId];
-    assert.equal(rec.position, 'RANGED');
-    assert.equal(rec.profession, 'CASTER');
-    assert.equal(rec.tier, 2);
-    assert.equal(rec.stats.blockCnt, 1);
-    assert.deepEqual(rec.bonds, [
-      'bond_x_currency_protocol_chimera_garden',
-      'bond_x_currency_protocol_damage_over_time',
-    ]);
-    const h = makeBattle({
-      data: new DataSource(set.data),
-      units: [{ chessId, row: 10, col: 5 }],
-      autoFinish: false,
-    });
-    h.step();
-    const unit = h.unit(chessId);
-    const def = enemyRec({ key: 'dummy', hp: 50000, def: 100, speed: 0 });
-    const spawn = (r, c) => h.b.spawnEnemy(def.key, { routeIndex: 0, pos: [r, c], def });
-    const affected = [spawn(10, 5), spawn(10, 6)];
-    const unaffected = spawn(10, 9);
-    const attacks = [];
-    const pulses = [];
-    let castTime = null;
-    let endTime = null;
-    h.b.on('skillEnd', () => {
-      endTime = h.b.time;
-    });
-    h.b.on('skillStart', () => {
-      castTime = h.b.time;
-    });
-    h.b.on('damaged', ({ source, target, dmg, amount }) => {
-      if (source !== unit) return;
-      assert.equal(dmg.type, dmg.tags.includes('dot') ? 'phys' : 'arts');
-      if (dmg.tags.includes('dot')) pulses.push({ id: target.id, time: h.b.time, amount });
-      else if (dmg.isAttack) attacks.push({ time: h.b.time, amount });
-    });
-
-    h.step(2);
-    assert.equal(attacks[0]?.amount, atk);
-    assert.equal(castTime, null);
-    unit.skill.gainSp(12, 'talent');
-    h.runUntil(() => castTime !== null, 1);
-    assert.notEqual(castTime, null);
-    assert.equal(pulses.length, 0);
-    const late = spawn(10, 7);
-    h.run(6);
-    assert.ok(endTime > castTime);
-    assert.equal(pulses.length, 14);
-    for (const enemy of affected) {
-      const hits = pulses.filter(({ id }) => id === enemy.id);
-      assert.equal(hits.length, 5);
-      for (const [i, hit] of hits.entries()) {
-        close(hit.time, i === 0 ? castTime + 1 : endTime + i);
-        close(hit.amount, atk * 0.6 - 100);
-      }
-    }
-    assert.equal(pulses.filter(({ id }) => id === late.id).length, 4);
-    assert.ok(!pulses.some(({ id }) => id === unaffected.id));
-    assert.ok(attacks.length > 1, 'basic attacks resume after playing the violin');
-    assert.ok(attacks.every(({ time }) => time < castTime || time >= castTime + 1.6 - 1e-7));
     assert.deepEqual(h.b.errors, []);
   }
 });

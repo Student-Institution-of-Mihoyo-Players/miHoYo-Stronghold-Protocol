@@ -35,9 +35,8 @@ test('dock glows only for usable gear with a free slot during prep', () => {
 });
 
 test('fleet thresholds survive localized popup formatting', () => {
-  const read = (name) =>
-    JSON.parse(readFileSync(new URL('../../plugins/currency-roster-test/' + name, import.meta.url)));
-  const zh = read('data/bonds.json').entries.find((e) => e.id === FLEET).value;
+  const read = (name) => JSON.parse(readFileSync(new URL('../../plugins/currency-protocol/' + name, import.meta.url)));
+  const zh = read('modules/bonds/xianzhou-fleet/bond.json').entries.find((e) => e.id === FLEET).value;
   const en = read('i18n/en.json').files.bonds[FLEET];
   for (const [record, labels] of [
     [zh, ['<3人口>', '<每30层>', '<5人口>']],

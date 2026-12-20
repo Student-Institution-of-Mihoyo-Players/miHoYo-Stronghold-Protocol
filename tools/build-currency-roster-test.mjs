@@ -20,8 +20,6 @@ for (const file of existingManifest.data) {
 }
 
 const newSlugs = {
-  仙舟舰队: 'xianzhou_fleet',
-  星间旅人: 'stellar_travelers',
   千星商会: 'ten_thousand_stars',
   星核猎手: 'stellaron_hunters',
   小小巨人: 'little_giants',

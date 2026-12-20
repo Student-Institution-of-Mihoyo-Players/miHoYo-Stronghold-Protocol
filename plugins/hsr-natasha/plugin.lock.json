@@ -1,0 +1,127 @@
+{
+  "lock": 1,
+  "id": "hsr-natasha",
+  "version": "1.0.7",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "48abc92d5f552a92f1cc188937cbefa22da8153152b7aa3ab9c3f284c2b50f08",
+      "bytes": 1449
+    },
+    "assets/art/natasha/avatar.png": {
+      "sha256": "76f7b164704fcc31ce9827d01248fe9db85dd35ec3d10084c8aa9044088da8ac",
+      "bytes": 139178
+    },
+    "assets/art/natasha/illust.webp": {
+      "sha256": "8e381fa520421f7b412dcf111c2bdf838ce8a748a21afe0ce54510d9f1d7e420",
+      "bytes": 59126
+    },
+    "assets/art/natasha/portrait.png": {
+      "sha256": "7944a57272ac5d4b87667fb5f885229e7a947c36be3ab26e2cac06b4d2d41604",
+      "bytes": 501490
+    },
+    "assets/art/skill.png": {
+      "sha256": "3a04e5bd4aa684f871229a28dac86bd65fee590dc7cfbe85ed2f7e0d9df3a199",
+      "bytes": 16529
+    },
+    "assets/spine/natasha/1105.atlas": {
+      "sha256": "b6cc1b422801911d1f2f202285a7ce12b568a00b4551fe545613c9e7fe38a269",
+      "bytes": 1947
+    },
+    "assets/spine/natasha/1105.png": {
+      "sha256": "d5164b648f5930d2fbf1b4528e8cf3ddc39b2c570845b786a045791369897890",
+      "bytes": 1519961
+    },
+    "assets/spine/natasha/1105.skel": {
+      "sha256": "674430530b645d83fa5f498320d501d36c6ce43820a7f31d12b4a5101f9e0db0",
+      "bytes": 4441
+    },
+    "data/operator.json": {
+      "sha256": "f9598cb46b51a5a71ee06a62ed36e22e39e7b49f56411244c7fe982eb7aaee34",
+      "bytes": 3415
+    },
+    "fx/candy.png": {
+      "sha256": "621e3b92886ac84dbc7ae5b97fdad24a7d83fd6bc6e40a038987b4d280c8d227",
+      "bytes": 234168
+    },
+    "fx/shell.png": {
+      "sha256": "94c1ec8e772ac3a0b432290a5b7beb4dc5d8205213e6140c964977e3a1a3f3ba",
+      "bytes": 183028
+    },
+    "i18n/en.json": {
+      "sha256": "aca3fc17e983f0e3a3547dcd827a16e8f056de023a246c588306ab5a68d66aaa",
+      "bytes": 2571
+    },
+    "plugin.json": {
+      "sha256": "cde0c4688ab460a50b667a651945693724ac9ff5a4e06111acf94913bb40bec9",
+      "bytes": 2021
+    },
+    "sim/index.js": {
+      "sha256": "f5d5cf7fcafb0f3bac4f0c2ab919b081d3a6169a59dddc63908553d1af3e42f5",
+      "bytes": 3300
+    }
+  },
+  "spine": {
+    "assets/spine/natasha/1105.skel": {
+      "sha256": "674430530b645d83fa5f498320d501d36c6ce43820a7f31d12b4a5101f9e0db0",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Idle",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": null,
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.6,
+        "AimRange": 0.7,
+        "Aim": 0.32,
+        "Attack": 0.6,
+        "Skill": 1.45
+      },
+      "events": [],
+      "hits": {},
+      "bounds": {
+        "x": -145,
+        "y": 0,
+        "width": 341.62,
+        "height": 387.15
+      }
+    }
+  }
+}

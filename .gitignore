@@ -65,6 +65,16 @@ plugins/hsr-evernight-test/.*
 plugins/hsr-evernight-test/assets/
 plugins/hsr-evernight-test/fx/
 plugins/hsr-evernight-test/voice/
+!plugins/hsr-natasha/
+plugins/hsr-natasha/assets/
+plugins/hsr-natasha/fx/
+plugins/hsr-natasha/voice/
+plugins/hsr-natasha/.*
+!plugins/hsr-guinaifen/
+plugins/hsr-guinaifen/.*
+plugins/hsr-guinaifen/assets/
+plugins/hsr-guinaifen/fx/
+plugins/hsr-guinaifen/voice/
 !plugins/hsr-hysilens/
 plugins/hsr-hysilens/.*
 plugins/hsr-hysilens/assets/

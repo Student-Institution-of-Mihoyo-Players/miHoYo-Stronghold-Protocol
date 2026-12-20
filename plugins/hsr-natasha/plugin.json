@@ -1,0 +1,77 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-natasha",
+  "name": {
+    "zh": "星穹铁道 · 娜塔莎",
+    "en": "HSR · Natasha"
+  },
+  "description": {
+    "zh": "普通攻击治疗友军，持续伤害强化下一次治疗。",
+    "en": "A Medic whose next Basic ATK heals more after DoT is triggered."
+  },
+  "version": "1.0.7",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "requires": {
+    "currency-protocol": "^0.1.17"
+  },
+  "permissions": ["data.add", "assets.add", "dsl", "sim.code"],
+  "assets": {
+    "chars": {
+      "char_x_hsr_natasha_one": {
+        "avatar": "assets/art/natasha/avatar.png",
+        "portrait": "assets/art/natasha/portrait.png",
+        "illust": "assets/art/natasha/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/natasha/1105.skel",
+            "atlas": "assets/spine/natasha/1105.atlas",
+            "textures": ["assets/spine/natasha/1105.png"]
+          }
+        }
+      }
+    },
+    "fx": {
+      "flipbooks": {
+        "shell": {
+          "image": "fx/shell.png",
+          "frames": 16,
+          "cols": 4,
+          "fps": 30,
+          "anchor": [0.25, 0.88],
+          "scale": 1.6,
+          "launchBone": "Muzzle",
+          "chargeTime": 0.7
+        },
+        "candy": {
+          "image": "fx/candy.png",
+          "frames": 20,
+          "cols": 5,
+          "fps": 30,
+          "anchor": [0.5, 0.87],
+          "scale": 1.45
+        }
+      },
+      "bind": {
+        "char_x_hsr_natasha_one": {
+          "0": { "skillStart": "shell" },
+          "skx_hsr_natasha_gift": { "skillStart": "shell" }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_natasha_gift": "assets/art/skill.png"
+    }
+  },
+  "operators": ["data/operator.json"],
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "entry": {
+    "sim": "sim/index.js"
+  }
+}

@@ -3,13 +3,18 @@
   "lang": "en",
   "files": {
     "bonds": {
+      "bond_x_currency_protocol_stellar_travelers": {"name":"Stellar Travelers","desc":"Test bond. Effect in development."},
+      "bond_x_currency_protocol_xianzhou_fleet": {
+        "name": "Xianzhou Fleet",
+        "desc": "<3 members> Deploy a Starskiff that can carry up to 3 items. At battle start, it takes off and periodically locks onto the enemy with the highest Max HP. Its laser deals Arts DMG to all enemies on the targeted tile. DMG increases with each layer.\n<Every 30 layers> Gain 1 random piece of basic equipment.\n<5 members> The Starskiff can carry 1 additional item. The Starskiff and equipped Xianzhou Fleet members gain ATK. Each item equipped on the field further increases this bonus."
+      },
       "bond_x_currency_protocol_chimera_garden": {
         "name": "Beast Garden",
         "desc": "At 3 members, choose one free Chimera on first activation and every 40 Beast Garden layers. At 6 members, each shop slot has a 10% chance to offer a free Chimera on refresh."
       },
       "bond_x_currency_protocol_damage_over_time": {
-        "name": "Damage over Time",
-        "desc": "Members apply damage over time with their skills."
+        "name": "DoT",
+        "desc": "<2 members> After a DoT member uses a Skill, each DoT currently affecting enemies within that member’s attack range immediately deals a percentage of its original DMG once. This percentage increases with Bond stacks.\n<3 members> Each DoT on an enemy increases DMG taken by 4% and reduces movement speed by 4%, up to 10 DoTs. Repeated applications by the same character count separately.\n<5 members> When DoT is inflicted, its duration increases by 2s."
       },
       "bond_x_currency_protocol_express_rail": {
         "name": "Trailblaze Silver Rail",

@@ -38,6 +38,7 @@ import { isPotential } from '../../../shared/potential.js';
 import { RECORD_MAPS } from '../../../shared/plugins/dataUtils.js';
 import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
+import { install as installDamageOverTime } from './damageOverTime.js';
 import { install as installStarskiff } from './starskiff.js';
 import { install as installTrailblazeSilverRail } from './trailblazeSilverRail.js';
 
@@ -448,6 +449,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     }
   }
   if (mode === 'full') {
+    installDamageOverTime(battle);
     installChimeras(battle);
     installExtensions(battle);
     try {

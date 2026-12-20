@@ -1384,6 +1384,60 @@ describe('Spine Aim / AttackAim capability (generic, not character-hardcoded)', 
     };
   }
 
+  test('AimRange holds between heals, respects skill priority and expires on missing updates', async () => {
+    const assets = spineStore(
+      { Idle: 2, AimRange: 0.7, Attack: 0.6, Skill: 1.45 },
+      { idle: 'Idle', attack: { loop: 'Attack' }, skill: { loop: 'Skill' } },
+    );
+    const ally = { alive: true, x: 5, y: 13, isEnemy: false };
+    const ctx = fakeViewCtx(fake.P, { assets, cam });
+    const v = new UnitView(
+      ctx,
+      {
+        id: 31,
+        side: 'ally',
+        kind: 'chess',
+        defId: 'demo',
+        spine: 'demo',
+        dir: 'UP',
+        x: 5,
+        y: 12,
+        maxHp: 1000,
+      },
+      {},
+    );
+    const sync = (t) => v.sync({ x: 5, y: 12, hp: 1000, maxHp: 1000, flags: 0, anim: 0 }, t);
+    try {
+      await tick();
+      await tick();
+      sync(0);
+      assert.equal(v.actor.current, 'Idle');
+      v.setRangeAim(true, 0.1);
+      sync(0.1);
+      assert.equal(v.actor.current, 'AimRange');
+      v.onAttack(ally, 1, 'heal');
+      v.setRangeAim(true, 7.5);
+      sync(8);
+      v.actor.update(2);
+      assert.equal(v.actor.current, 'AimRange');
+      v.setSkill(true);
+      v.setSkill(false);
+      v.onAttack(ally, 9, 'heal');
+      assert.equal(v.actor.current, 'Skill');
+      v.setRangeAim(false, 9.2);
+      sync(9.2);
+      v.actor.update(2);
+      assert.equal(v.actor.current, 'Idle');
+      v.setRangeAim(true, 10);
+      sync(10);
+      assert.equal(v.actor.current, 'AimRange');
+      sync(11.6);
+      assert.equal(v.actor.current, 'Idle');
+    } finally {
+      v.destroy();
+    }
+  });
+
   test('any skeleton with Aim holds aimed base between shots, uses AttackAim on follow-ups, and resets cleanly', async () => {
     const assets = spineStore(
       { Idle: 2, Aim: 2, Attack: 0.72, AttackAim: 0.72 },

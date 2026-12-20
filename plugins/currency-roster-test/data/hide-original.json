@@ -2715,6 +2715,27 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_xianzhou_fleet",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        3,
+        5
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_xianzhou_fleet",
+      "path": [
+        "activeCount"
+      ],
+      "value": 3
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_chimera_garden",
       "path": [
         "thresholds"
@@ -2749,6 +2770,27 @@
       "op": "set",
       "file": "bonds",
       "id": "bond_x_currency_protocol_phantasmoon_games",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_stellar_travelers",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_stellar_travelers",
       "path": [
         "activeCount"
       ],

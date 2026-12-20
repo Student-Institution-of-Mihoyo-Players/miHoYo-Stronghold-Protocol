@@ -159,7 +159,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_roster_test_stellar_travelers",
+        "bond_x_currency_protocol_stellar_travelers",
         "bond_x_currency_protocol_counter"
       ]
     },
@@ -239,12 +239,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_stellar_travelers"
+                "bondActive": "bond_x_currency_protocol_stellar_travelers"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellar_travelers",
+                    "bond": "bond_x_currency_protocol_stellar_travelers",
                     "amount": 1
                   }
                 }
@@ -299,7 +299,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_roster_test_xianzhou_fleet",
+        "bond_x_currency_protocol_xianzhou_fleet",
         "bond_x_currency_protocol_follow_up",
         "bond_x_currency_roster_test_break"
       ]
@@ -1484,7 +1484,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_xianzhou_fleet",
+        "bond_x_currency_protocol_xianzhou_fleet",
         "bond_x_currency_protocol_combo"
       ]
     },
@@ -1574,7 +1574,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_xianzhou_fleet",
+                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
                     "amount": 1
                   }
                 },
@@ -2733,7 +2733,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_stellar_travelers",
+        "bond_x_currency_protocol_stellar_travelers",
         "bond_x_currency_protocol_follow_up",
         "bond_x_currency_protocol_guard"
       ]
@@ -2814,12 +2814,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_stellar_travelers"
+                "bondActive": "bond_x_currency_protocol_stellar_travelers"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellar_travelers",
+                    "bond": "bond_x_currency_protocol_stellar_travelers",
                     "amount": 1
                   }
                 }
@@ -2888,7 +2888,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_stellar_travelers",
+        "bond_x_currency_protocol_stellar_travelers",
         "bond_x_currency_protocol_healing"
       ]
     },
@@ -3268,7 +3268,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_xianzhou_fleet",
+        "bond_x_currency_protocol_xianzhou_fleet",
         "bond_x_currency_protocol_damage_over_time"
       ]
     },
@@ -3397,7 +3397,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_xianzhou_fleet",
+        "bond_x_currency_protocol_xianzhou_fleet",
         "bond_x_currency_protocol_follow_up"
       ]
     },
@@ -3477,12 +3477,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_xianzhou_fleet"
+                "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_xianzhou_fleet",
+                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
                     "amount": 1
                   }
                 }
@@ -4367,7 +4367,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_stellar_travelers",
+        "bond_x_currency_protocol_stellar_travelers",
         "bond_x_currency_protocol_damage_over_time",
         "bond_x_currency_protocol_healing"
       ]
@@ -4660,7 +4660,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_xianzhou_fleet",
+        "bond_x_currency_protocol_xianzhou_fleet",
         "bond_x_currency_protocol_counter"
       ]
     },
@@ -4740,12 +4740,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_xianzhou_fleet"
+                "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_xianzhou_fleet",
+                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
                     "amount": 1
                   }
                 }
@@ -5365,7 +5365,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_stellar_travelers",
+        "bond_x_currency_protocol_stellar_travelers",
         "bond_x_currency_protocol_area_attack"
       ]
     },
@@ -5453,12 +5453,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_stellar_travelers"
+                "bondActive": "bond_x_currency_protocol_stellar_travelers"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellar_travelers",
+                    "bond": "bond_x_currency_protocol_stellar_travelers",
                     "amount": 1
                   }
                 }
@@ -6429,7 +6429,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_xianzhou_fleet",
+        "bond_x_currency_protocol_xianzhou_fleet",
         "bond_x_currency_protocol_damage_over_time"
       ]
     },
@@ -6517,12 +6517,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_xianzhou_fleet"
+                "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_xianzhou_fleet",
+                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
                     "amount": 1
                   }
                 }
@@ -6577,7 +6577,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_xianzhou_fleet",
+        "bond_x_currency_protocol_xianzhou_fleet",
         "bond_x_currency_protocol_area_attack",
         "bond_x_currency_roster_test_break",
         "bond_x_currency_protocol_healing"
@@ -6669,7 +6669,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_xianzhou_fleet",
+                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
                     "amount": 1
                   }
                 },
@@ -6883,7 +6883,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_stellar_travelers",
+        "bond_x_currency_protocol_stellar_travelers",
         "bond_x_currency_roster_test_break"
       ]
     },
@@ -7149,7 +7149,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_stellar_travelers",
+        "bond_x_currency_protocol_stellar_travelers",
         "bond_x_currency_roster_test_break"
       ]
     },
@@ -7239,7 +7239,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellar_travelers",
+                    "bond": "bond_x_currency_protocol_stellar_travelers",
                     "amount": 1
                   }
                 },

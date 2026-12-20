@@ -2342,6 +2342,7 @@ export async function createFieldView(host, options = {}) {
       v._seen = false;
       v._born = performance.now();
       views.set(id, v);
+      if (info.side === 'ally' && !battleMeta?.prep) pluginFx.preloadSkill(v);
       return v;
     }
 
@@ -2476,7 +2477,7 @@ export async function createFieldView(host, options = {}) {
         // the skill's official effects (render/vfx/skillfx.js: start / range / loop on, end off) stand for the procedural
         // activation burst and aura when the official layer shows the skill
         case 'skill': {
-          const v = views.get(e[1]);
+          const v = views.get(e[1]) || battleView(e[1]);
           if (v) {
             const custom = pluginFx.skill(v, !!e[2]);
             v.setSkill?.(!!e[2]);
@@ -2536,6 +2537,10 @@ export async function createFieldView(host, options = {}) {
           break;
         }
         case 'fx': {
+          if (e[1] === 'plugin' && typeof e[4]?.aimRange === 'boolean') {
+            views.get(e[4].id)?.setRangeAim?.(e[4].aimRange, now);
+            break;
+          }
           if (e[1] === 'skiffLaser' || e[1] === 'skiffLock') {
             skiffFx.add(e, now);
             ctx.audio?.skiffCue?.(e[1], now, interp.defaultRate);

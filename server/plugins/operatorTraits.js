@@ -149,6 +149,7 @@ export function validateTraitSpec(spec, pluginId, data = null) {
       if (!object(entry) || !TRAIT_EVENTS.includes(entry.when))
         fail('trait.meta.when', 'unknown operator event', 'PLUGIN_DSL_TRIGGER');
       walk(entry.if);
+      const battleResult = entry.when === 'battleResult';
       entry.when = 'roundStart';
       for (const action of entry.do ?? []) {
         if (action?.layers?.maxPerBattle !== undefined || action?.layers?.bond === 'selfActive')
@@ -161,6 +162,21 @@ export function validateTraitSpec(spec, pluginId, data = null) {
           if (b.count !== undefined && (!Number.isInteger(b.count) || b.count < 1 || b.count > 64))
             fail('gainItem.count', 'integer 1..64 required', 'PLUGIN_DSL_NUMBER');
           delete b.count;
+        }
+        if (action?.layers?.bond === 'highestActivePerPair') {
+          if (
+            !battleResult ||
+            !Number.isInteger(action.layers.amount) ||
+            action.layers.amount < 1 ||
+            action.layers.amount > 1000000
+          )
+            fail(
+              'meta.layers',
+              'highestActivePerPair requires battleResult and a positive integer amount',
+              'PLUGIN_DSL_ACTION',
+            );
+          // Validate the remaining fields below without looking up a dynamic target as a literal bond.
+          continue;
         }
         walk(action);
       }

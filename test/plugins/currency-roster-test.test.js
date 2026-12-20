@@ -1,3 +1,5 @@
+import { packPlugin } from '../../server/plugins/pack.js';
+import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,7 +30,7 @@ test('generated roster files match the source without rewriting them', () => {
   );
 });
 
-function composed(t, extraIds = []) {
+function composed(t, extraIds = [], withOverlay = false) {
   const f = fixture(t);
   const ids = ['currency-protocol', 'currency-roster-test', ...extraIds];
   let hasScript = false;
@@ -43,13 +45,30 @@ function composed(t, extraIds = []) {
       ...Object.values(manifest.i18n ?? {}),
       ...Object.values(manifest.entry ?? {}),
     ];
-    f.put(id, manifest, Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(dir, file), 'utf8')])));
+    const pluginDir = f.put(
+      id,
+      manifest,
+      Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(dir, file), 'utf8')])),
+    );
+    if (withOverlay && manifest.class === 'script') assert.ok(packPlugin(pluginDir).wrote);
   }
+  // Data-only composition omits the translation files needed by the locale test.
+  const registry = withOverlay
+    ? createPluginRegistry(
+        {
+          publicDir: path.join(f.dir, 'public'),
+          packsDir: path.join(f.dir, 'packs'),
+          pluginsDir: path.join(f.dir, 'plugins'),
+          dataDir: path.join(ROOT, 'data'),
+        },
+        { scriptMode: 'sandbox', scriptHost: '127.0.0.1' },
+      )
+    : f.registry;
   const set = buildContentSet({
-    registry: f.registry,
+    registry,
     ids,
     version: 'act3autochess@V3_1',
-    checkDataOnly: hasScript,
+    checkDataOnly: hasScript && !withOverlay,
   });
   assert.deepEqual(set.problems, []);
   return set;
@@ -202,7 +221,7 @@ test('an inactive roster bond does not gain a prep-end trait layer', (t) => {
 });
 
 test('English content keeps both original character names and the roster garden threshold', async (t) => {
-  const set = composed(t, ['hsr-hysilens']);
+  const set = composed(t, ['hsr-hysilens'], true);
   const files = contentSetFiles(set);
   const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
   store.setContent({

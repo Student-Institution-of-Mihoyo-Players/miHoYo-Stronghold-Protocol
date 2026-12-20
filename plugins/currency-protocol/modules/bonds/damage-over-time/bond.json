@@ -6,11 +6,12 @@
       "id": "bond_x_currency_protocol_damage_over_time",
       "value": {
         "name": "持续伤害",
-        "desc": "流派羁绊：成员的技能可施加持续伤害。",
-        "thresholds": [1],
+        "desc": "<2人口>【持续伤害】队员释放技能后，立即触发其攻击范围内所有敌人身上的每个持续伤害效果各1次，造成原伤害一定比例的伤害，比例随羁绊层数提高。\n<3人口>敌人每承受1个持续伤害效果，受到的伤害提高4%，移动速度降低4%，最多计入10个。同一角色多次施加的效果分别计数。\n<5人口>施加持续伤害时，持续时间延长2秒。",
+        "thresholds": [2, 3, 5],
         "countMode": "BOARD",
         "isCore": false,
-        "weight": 0
+        "weight": 0,
+        "activeCount": 2
       }
     }
   ]

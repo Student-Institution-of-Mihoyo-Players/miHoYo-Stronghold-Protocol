@@ -9,27 +9,27 @@
       "bytes": 4032
     },
     "data/bonds.json": {
-      "sha256": "ffde376593334b21ae7e4f78d3fa6184f7e5fd292d570a6f74e0b6b72fc6edc3",
-      "bytes": 2999
+      "sha256": "8b22570fa8627abbf51cfcd0eba4e199b9d9cf35154ae1b23835c216550b093f",
+      "bytes": 1852
     },
     "data/hide-original.json": {
-      "sha256": "73eb2487e88a05164ce580d9635514c4414a148517be1b0c2e306e229c1f2eb2",
-      "bytes": 54257
+      "sha256": "204b11adc73566c29dd0add1e1ec73cb66a0010ae310a3d673e71aa20a5ac6b2",
+      "bytes": 55015
     },
     "data/operator.json": {
-      "sha256": "b5957720e3c0b750d1d8676f4e0e4777bb565ad2aa282fae63fb2ff0f02558ae",
-      "bytes": 154844
+      "sha256": "8007ea5dcd426d5c9a47e5501937f7f28ba566a33f2ffe933e188d917454fc89",
+      "bytes": 154757
     },
     "i18n/en.json": {
-      "sha256": "13df44bcffc390eb274de9e2a5fc3f6f5c1f507ef636c7422d4682abeb4ab8ff",
-      "bytes": 924
+      "sha256": "e66e2f8b0f095f3ab34be10cebe28fccb30c9aaa64a448c1c94f410b4850c38c",
+      "bytes": 325
     },
     "modules/bonds/xianzhou-fleet/README.md": {
-      "sha256": "f3e20293e06335bbe3fc33e44e336b1a28aa1d000e5a38fdfafd8ca9a0c41083",
-      "bytes": 12596
+      "sha256": "93bbb1a5714ef8cee5d2400555d14100dacc5a8d102822cceafa13749a57fd71",
+      "bytes": 12593
     },
     "plugin.json": {
-      "sha256": "0be300a08c31f4d86d1e14f5678c1e17bb3c7bc17be9b60ee13ba107c73f8b68",
+      "sha256": "efe6d8a6f4cc3089e59adb5f085dfff87672efc2a4da95d890ca38328b11a726",
       "bytes": 588
     },
     "roster.json": {

@@ -1,0 +1,301 @@
+{
+  "lock": 1,
+  "id": "hsr-guinaifen",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "98cd764a3aab2de5d4df8cea3ca1d156f29985afef22b15002c841c8125f4bd9",
+      "bytes": 3202
+    },
+    "assets/art/avatar.png": {
+      "sha256": "12e3cb44e9e8c158c7299bd60e4fd18dfb190201ae87f9b4f915b5d469517842",
+      "bytes": 37310
+    },
+    "assets/art/portrait.webp": {
+      "sha256": "317541b8ea3a026833ce23766759d8713796d7e72e872b75ab11484dec77d332",
+      "bytes": 72310
+    },
+    "assets/art/skill.png": {
+      "sha256": "e469fdc838476190f8c3a036763c9ce332c5efd00c5c38794ba5c1c94ad92354",
+      "bytes": 15439
+    },
+    "assets/spine/1210.atlas": {
+      "sha256": "ba5d414cdb52bdb8cfac1e8dbe3bd5e516a054b385caa8328d3c4d6244a92365",
+      "bytes": 3544
+    },
+    "assets/spine/1210.png": {
+      "sha256": "5654a0363877ce1975325c978d956ede3290e0c77e63515fa21c3c3f1f248ca1",
+      "bytes": 384161
+    },
+    "assets/spine/1210.skel": {
+      "sha256": "3e660d4f659e1d042876fd1672b66ffe454944e58da7b36adcafc752d9aa2ee2",
+      "bytes": 99061
+    },
+    "data/operator.json": {
+      "sha256": "f02ba731cbfa0fd2c8fb0bc54563dc48f93090e0378850df578f8975d4f8e67f",
+      "bytes": 4333
+    },
+    "fx/burst.png": {
+      "sha256": "bd3981618673119e6de80d574a2c1f7cc80d4a7729c13e11fcabcffbe668e9dc",
+      "bytes": 247203
+    },
+    "fx/cracker.png": {
+      "sha256": "aae95b0ef2aa6b3f9000e208a21dc4c25f566219ea441a6146b2b2b56355ceff",
+      "bytes": 24013
+    },
+    "i18n/en.json": {
+      "sha256": "f9929911fe20d1e8cbc84a5a651bb986aa09790ea5a699ca906465a0367b7280",
+      "bytes": 2709
+    },
+    "plugin.json": {
+      "sha256": "0bdc38d3b398ba0582cc6de537f99baa4e6b14aa6a3d19cb0acdf6f735ea19cf",
+      "bytes": 4962
+    },
+    "sim/index.js": {
+      "sha256": "9ccea9344e80f9b059592410dec5b854dcb48c2cbde147ba2bd02410864c26de",
+      "bytes": 1090
+    },
+    "voice/cn/attack-1.ogg": {
+      "sha256": "3f3feda6a4f82a682da5bd414e7e0fed7661ca2772537c48f4198d4faa0b1776",
+      "bytes": 38772
+    },
+    "voice/cn/attack-2.ogg": {
+      "sha256": "8c6227732bf0f6a61141bef37449d669ecb14606150fc906f7b03e591a83a839",
+      "bytes": 37297
+    },
+    "voice/cn/buy-1.ogg": {
+      "sha256": "6e86ef73e28264c5781a4bb0b069c0b81fbfc14a4e9debad62776a0f4b2f8a95",
+      "bytes": 51086
+    },
+    "voice/cn/buy-2.ogg": {
+      "sha256": "f4b3becfd9534330f6b2f722fe114bb9e6214178ad31a6ea52070704438e84f7",
+      "bytes": 45074
+    },
+    "voice/cn/die.ogg": {
+      "sha256": "c529a95a7aba300e2bd201efaef88041f06deb4a49ca7815962a53aec81e7ceb",
+      "bytes": 60722
+    },
+    "voice/cn/face-enemy.ogg": {
+      "sha256": "e30414c10423297c943daec9f5fdb7e589aa26125e7ce799cb7093091e674b8f",
+      "bytes": 128489
+    },
+    "voice/cn/place-1.ogg": {
+      "sha256": "190343802524eebbe27f1ba4df08cde5fb45a747eee0478017d8d49ecf7ef2f2",
+      "bytes": 33822
+    },
+    "voice/cn/place-2.ogg": {
+      "sha256": "935b2d1343449d657c474732cf3028170d6530c54eedffa4392713c8fdf93411",
+      "bytes": 56069
+    },
+    "voice/cn/select.ogg": {
+      "sha256": "820cbef8713588607b27e3b49ab77da9e34beb92408ccc6d6bdf2e8883f0f9ae",
+      "bytes": 63427
+    },
+    "voice/cn/skill-1.ogg": {
+      "sha256": "9d101c1da7cd29a61750225c83513a9c8254d3c3cad44ab87a8e64d81acbce24",
+      "bytes": 59220
+    },
+    "voice/cn/skill-2.ogg": {
+      "sha256": "7d8c72d34516ca92b0ebb26e0fdbdb82e566461fc1efb708d9588bcb86215c60",
+      "bytes": 109448
+    },
+    "voice/cn/start.ogg": {
+      "sha256": "89daa42eeec7ef91556936b16707dff26e30b78e14f1ae66392d958426f318a8",
+      "bytes": 55436
+    },
+    "voice/cn/win-1.ogg": {
+      "sha256": "4b37ea7675e9d40ac3e5af4bc6bbf84adcc943a4c81a19190d0aee866339c859",
+      "bytes": 71400
+    },
+    "voice/cn/win-2.ogg": {
+      "sha256": "1be73e5de274ecf20660cb5ec59e62f023bb8d29867f3b6e6b2bf12474aa1832",
+      "bytes": 63540
+    },
+    "voice/en/attack-1.ogg": {
+      "sha256": "cbff8f9be311ecff022801a349f1d9093f585b7dcd449f9a69e05345c420cbe1",
+      "bytes": 48123
+    },
+    "voice/en/attack-2.ogg": {
+      "sha256": "6e46cf28d6f8f3589c108d2fd51ac448d0c065e2758e76b54fbf4a99878837ff",
+      "bytes": 51578
+    },
+    "voice/en/buy-1.ogg": {
+      "sha256": "1b8a4d2c7fdb59f22c823b9bf05c641c9e81197e53070e1db43c4c9aa26c2809",
+      "bytes": 50254
+    },
+    "voice/en/buy-2.ogg": {
+      "sha256": "4db87718abd77f12bbf47eea5a061e1dec95fbb21688240e457d07342edb8790",
+      "bytes": 53470
+    },
+    "voice/en/die.ogg": {
+      "sha256": "57851e91f9ff15b1f86afb991f3a2533b786fff92c580668f00388f83620e03b",
+      "bytes": 68778
+    },
+    "voice/en/face-enemy.ogg": {
+      "sha256": "f79f4e65ba74a972aae0a4e531e0c7e027d3947b8fe5e5855f608677797865b6",
+      "bytes": 61711
+    },
+    "voice/en/place-1.ogg": {
+      "sha256": "c94a18276a8f396deaaf91d5312bfccd2a5b9130f68eed5205189f21ee287741",
+      "bytes": 36311
+    },
+    "voice/en/place-2.ogg": {
+      "sha256": "b3ca5b52269937e613e2b7316954a39cc7d7cc5a0d6fe38f5ca2d4f3e446bd87",
+      "bytes": 37800
+    },
+    "voice/en/select.ogg": {
+      "sha256": "fec805fccb27024b1544bc4a4456c612d47b129dc47f49e28f2ecf004dc08cd4",
+      "bytes": 63788
+    },
+    "voice/en/skill-1.ogg": {
+      "sha256": "fc46681a5990a55742ef57b4200b0ffd2bfbe5dfe42db9847238628b24c1cb89",
+      "bytes": 52958
+    },
+    "voice/en/skill-2.ogg": {
+      "sha256": "c3dec615b5a7cc17fb71abfddf16644f6141e6c7a9cc2f05e483e31ee6b91a29",
+      "bytes": 118596
+    },
+    "voice/en/start.ogg": {
+      "sha256": "d2c50797f5cd1529123d544b1856ae2fb934f7064b8b3aad912fa3f2de3c32a7",
+      "bytes": 67702
+    },
+    "voice/en/win-1.ogg": {
+      "sha256": "c64c962c7d3e47715b83a4df70a4ee6c83a46078c01db9dfe6115cfd1ab0c2ef",
+      "bytes": 88067
+    },
+    "voice/en/win-2.ogg": {
+      "sha256": "d7d0fc9941cd08cb9323d734fb78baf06eaf8f9d3007c0cfd3f564ff5475d310",
+      "bytes": 65294
+    },
+    "voice/jp/attack-1.ogg": {
+      "sha256": "987ea7c9e0dd45d03b59b06c38002e95b1380f6c6c2c2516f7ce083be3feabf6",
+      "bytes": 46262
+    },
+    "voice/jp/attack-2.ogg": {
+      "sha256": "9ce8da4ffad8576a801a95ff0752d6f0103d569dc7d7b1bcc4b719c4f203f340",
+      "bytes": 39759
+    },
+    "voice/jp/buy-1.ogg": {
+      "sha256": "060ba0054521d9447fa95ca20857c68a10df6b50a0066af734a7583808ae9f32",
+      "bytes": 61292
+    },
+    "voice/jp/buy-2.ogg": {
+      "sha256": "0fee547262187909cfa6e331319f4fb0b5dd4b2bd39c06e5c92fb295a4137a9e",
+      "bytes": 63551
+    },
+    "voice/jp/die.ogg": {
+      "sha256": "73990b4cbe3c440e7eafe23147a847900c376f5c195e1d80e70ab494d3626bbc",
+      "bytes": 64787
+    },
+    "voice/jp/face-enemy.ogg": {
+      "sha256": "fdf3cc5cf9a1cd6ce255427e0dd089ab91b57adde813e7d38ba59091588dc4f2",
+      "bytes": 87822
+    },
+    "voice/jp/place-1.ogg": {
+      "sha256": "e729f4b9571bd7c1b40d46bfba0a873eb5afc2d2935a0a9540e70d149b48fb49",
+      "bytes": 40164
+    },
+    "voice/jp/place-2.ogg": {
+      "sha256": "5311ad17e2316a6a759b09842180dd0539e9f8d378673467e4c096dcf07d8477",
+      "bytes": 68068
+    },
+    "voice/jp/select.ogg": {
+      "sha256": "cdd57b9ba3a899582fdc08640667cba4fb6d60cefe54daebef95d337f9739325",
+      "bytes": 96215
+    },
+    "voice/jp/skill-1.ogg": {
+      "sha256": "b85c6d8357f96220b2328db0f09f22524eccfb9f4a8d773da5f27690aba51628",
+      "bytes": 60392
+    },
+    "voice/jp/skill-2.ogg": {
+      "sha256": "2defae7b01361f3c41d2513bc6e0e5b33a21bdbe183134d911ecb820cbfe4f9c",
+      "bytes": 118315
+    },
+    "voice/jp/start.ogg": {
+      "sha256": "2954d60220809acdb125e4a5eb715d18305a319916cd29ae4cd74c69f53f3524",
+      "bytes": 45808
+    },
+    "voice/jp/win-1.ogg": {
+      "sha256": "657788f3fa843b89a9ee9f02d1bfa4472a1f53a95a0663f1790e4316bba2ba46",
+      "bytes": 53088
+    },
+    "voice/jp/win-2.ogg": {
+      "sha256": "7355c9d2aba570da6ebd37c1d90001c308b5b525c5bb145de9416372df52c24e",
+      "bytes": 77635
+    },
+    "voice-catalog.json": {
+      "sha256": "babf60625d703b974d57abf40b0626360fdcaf735237f0d713527716546bec6d",
+      "bytes": 1476
+    }
+  },
+  "spine": {
+    "assets/spine/1210.skel": {
+      "sha256": "3e660d4f659e1d042876fd1672b66ffe454944e58da7b36adcafc752d9aa2ee2",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "Attack": 0.7,
+        "Skill": 0.8,
+        "Start": 0.38,
+        "Die": 0.48
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.32
+        ]
+      },
+      "bounds": {
+        "x": -190,
+        "y": -65,
+        "width": 390,
+        "height": 440
+      }
+    }
+  }
+}

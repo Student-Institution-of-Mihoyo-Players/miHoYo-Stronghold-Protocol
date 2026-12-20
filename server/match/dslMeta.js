@@ -90,6 +90,20 @@ function runPrep(node, ctx, ev, env) {
   if (node.layers && typeof node.layers === 'object') {
     const n = Math.trunc(resolveValue(node.layers.amount, env, null));
     if (n !== 0 && typeof node.layers.bond === 'string' && typeof ctx.addLayers === 'function') {
+      if (node.layers.bond === 'highestActivePerPair') {
+        const alive = new Set((ev?.result?.unitsEnd ?? []).filter((u) => u.alive).map((u) => u.uid));
+        const pairs = Math.floor(
+          ctx.board().filter((piece) => piece.kind === 'chess' && alive.has(piece.uid)).length / 2,
+        );
+        if (!pairs) return;
+        const bonds = ctx.bonds();
+        let best = null;
+        for (const id of Object.keys(bonds).sort()) {
+          if (bonds[id].active && (best === null || (bonds[id].layers ?? 0) > (bonds[best].layers ?? 0))) best = id;
+        }
+        if (best !== null) ctx.addLayers(best, pairs * n, { requireActive: true, reason: 'plugin:' + env.pluginId });
+        return;
+      }
       ctx.addLayers(node.layers.bond, n, { reason: 'plugin:' + env.pluginId });
     }
     return;
