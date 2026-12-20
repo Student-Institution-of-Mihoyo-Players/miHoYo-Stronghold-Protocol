@@ -13,7 +13,7 @@
   "scope": ["room"],
   "permissions": ["sim.code", "data.add", "assets.add"],
   "requires": {
-    "currency-protocol": "^0.1.13"
+    "currency-protocol": "^0.1.17"
   },
   "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "data": ["data/trait.json"],
