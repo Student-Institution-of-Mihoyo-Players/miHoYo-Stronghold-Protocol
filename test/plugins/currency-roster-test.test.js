@@ -408,3 +408,28 @@ test('skill template grants only active bonds when the placeholder skill starts'
   assert.ok(player.bonds[active].layers > 1);
   assert.deepEqual(h.b.errors, []);
 });
+
+test('Toughness follows a single deployed Break member in the composed roster', (t) => {
+  const { data } = composed(t);
+  const piece = (name, uid, col) => ({
+    chessId: Object.values(data.chess).find((c) => c.name === name && !c.isGolden).chessId,
+    uid,
+    row: 10,
+    col,
+  });
+  const h = makeBattle({
+    data: new DataSource(data),
+    units: [piece('景元', 1, 3), piece('流萤', 2, 5)],
+    autoFinish: false,
+  });
+  h.step();
+  h.spawn('enemy_1422_lrsldr', { pos: [10, 7], tag: 'boss' });
+  const boss = h.b.enemies.find((e) => e.isBoss);
+  assert.ok(boss);
+  assert.deepEqual(
+    h.b.snapshot().toughness.find((row) => row[0] === boss.id),
+    [boss.id, 2000, 2000],
+  );
+  h.b.retreat(h.unit(2), { reason: 'test' });
+  assert.equal(h.b.snapshot().toughness, undefined);
+});

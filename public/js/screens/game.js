@@ -2323,6 +2323,13 @@ function MatchScreen() {
     playerSettings.bondTimers && battleDetail
       ? () => selectedBondTimers(detailSnapRef.current, field.fieldId, detailUnitId)
       : null;
+  const toughness =
+    battleDetail && resolved?.type === 'enemy' && detailUnitId != null
+      ? () => {
+          const snap = detailSnapRef.current;
+          return snap?.fieldId === field.fieldId ? snap.toughness?.find((row) => row[0] === detailUnitId) : null;
+        }
+      : null;
   const stackLabels = (resolved?.standIn || resolved?.chess)?.trait?.stacks;
   const traitStacks =
     battleDetail && resolved?.type === 'chess' && detailUnitId != null && stackLabels && typeof stackLabels === 'object'
@@ -2920,7 +2927,7 @@ function MatchScreen() {
               setSel(null);
             }}
         claimable=${showShop && editable && resolved.type === 'chimera'}
-        bonds=${detailBonds} offBonds=${offBonds} loadout=${detailLoadout} ops=${priv?.ops ?? null} side=${dSide} shopOpen=${shopOpen} live=${liveStats} bondTimers=${bondTimers} traitStacks=${traitStacks} voice=${true}
+        bonds=${detailBonds} offBonds=${offBonds} loadout=${detailLoadout} ops=${priv?.ops ?? null} side=${dSide} shopOpen=${shopOpen} live=${liveStats} bondTimers=${bondTimers} traitStacks=${traitStacks} toughness=${toughness} voice=${true}
         morphMode=${morphMode} unequipAllowed=${unequipAllow}
         onUnequip=${editable && unequipAllow ? (itemUid) => actions.unequip(itemUid) : null}
         onBond=${(id) => openBond(id, detailOwner, 'detail')} />`

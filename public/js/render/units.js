@@ -811,6 +811,7 @@ export class UnitView {
     this._faceHold = 0; // how long a cast keeps the Front model round after its flag (game s; _skillFacesFront)
     this._far = false; // small on screen (adaptive LOD, with hysteresis)
     this.isEnemy = info.side === 'enemy';
+    this.toughness = null;
     this.isBoss = !!info.boss;
     // a leader drawn one way only, and its boss HUD beside the model (FIXED_FACING / BOSS_HUD_DX, GitHub #648)
     this.fixedFacing = (this.isEnemy && FIXED_FACING[info.defId]) || 0;
@@ -1540,6 +1541,7 @@ export class UnitView {
     this.spMax = s.spMax;
     this.ammo = s.ammo || null;
     this.wolves = s.wolves || null;
+    this.toughness = this.isEnemy ? (s.toughness ?? null) : null;
     this.neg = s.neg > 0 ? Math.min(1, s.neg) : 0;
     this.motes = s.motes && s.motes.n > 0 ? s.motes : null;
     this.coins = s.coins || null;
@@ -2540,7 +2542,8 @@ export class UnitView {
     const prep = this.prep;
     const showBars = !prep && this.alive && this.info.kind !== 'item';
     const damaged = this.hp < this.maxHp - 0.5;
-    const showHp = showBars && (!this.isEnemy || damaged || this.isBoss) && !NO_HP_BAR.has(this.info.defId);
+    const showHp =
+      showBars && (!this.isEnemy || damaged || this.isBoss || !!this.toughness) && !NO_HP_BAR.has(this.info.defId);
     const bw = clamp(s * (this.isBoss ? UNIT.bossBarWidth : UNIT.barWidth), 24, this.isBoss ? 260 : 96);
     const bh = clamp(s * (this.isBoss ? 0.12 : 0.075), 3, this.isBoss ? 12 : 7);
     // a knocked-down operator's HUD is its redeploy ring alone, drawn at full strength over the greyed model
@@ -2581,6 +2584,24 @@ export class UnitView {
       this.shieldBar.position.set(x0, cy - bh / 2 - 1);
       this.shieldBar.width = bw;
       this.shieldBar.height = Math.max(1.5, bh * 0.35);
+    }
+    // Keep the shield directly against HP. Build the upper row only on Break fields.
+    if (showHp && this.toughness) {
+      this.toughnessBg ??= bar(this.P, this.hud, COLORS.hpBack, 0.95);
+      this.toughnessFill ??= bar(this.P, this.hud, COLORS.toughness);
+      const [left, max] = this.toughness;
+      const height = Math.max(2, bh * 0.5);
+      const top = cy - (shielded ? bh / 2 + 1 : 0) - height - 2;
+      this.toughnessBg.visible = true;
+      this.toughnessBg.position.set(x0 - 1, top - 1);
+      this.toughnessBg.width = bw + 2;
+      this.toughnessBg.height = height + 2;
+      this.toughnessFill.visible = left > 0;
+      this.toughnessFill.position.set(x0, top);
+      this.toughnessFill.width = bw * (left / max);
+      this.toughnessFill.height = height;
+    } else if (this.toughnessBg) {
+      this.toughnessBg.visible = this.toughnessFill.visible = false;
     }
     // SP — or, while an ammo skill runs, its magazine: yellow cells, one per round, emptying from the right (b.snap `ammo`;
     // the SP bar's own fraction, ammoLeft / ammoMax, is the same width). Without an `ammo` row the bar is the plain SP bar.

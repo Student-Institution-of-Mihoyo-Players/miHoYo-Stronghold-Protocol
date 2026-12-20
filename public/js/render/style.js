@@ -77,6 +77,7 @@ export const COLORS = Object.freeze({
   hpBoss: 0xff2d55,
   hpGhost: 0xfff0c8,
   hpBack: 0x0c0f0e,
+  toughness: 0xfffdf5,
   // the red bar of a negative-HP pool (斩业星熊's 我执, b.snap `neg`) — the same red as an enemy's HP
   hpNeg: 0xff4b3e,
   sp: 0x6fd3ff,
