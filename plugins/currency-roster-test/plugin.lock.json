@@ -8,9 +8,13 @@
       "sha256": "9f09b80105d76af91d665d8525ba421cb767563f6fcb2645cc4a4c6824723d99",
       "bytes": 4032
     },
+    "assets/bonds/break.webp": {
+      "sha256": "88a5b903aee8f0723b5cf978593dfbe1fcff3cf213b74a8c392a1c8806ad5d87",
+      "bytes": 1622
+    },
     "data/bonds.json": {
-      "sha256": "c38b9cf69f2aa5d4d4e5b2a39ce689ca03d4bd1b78758ae93362004d75d1016a",
-      "bytes": 3300
+      "sha256": "79d5a671db92a71647bcf293819cd50bcb0b190c0a84a16a98f26c4e5cc32ae3",
+      "bytes": 3273
     },
     "data/hide-original.json": {
       "sha256": "73eb2487e88a05164ce580d9635514c4414a148517be1b0c2e306e229c1f2eb2",
@@ -21,32 +25,32 @@
       "bytes": 154844
     },
     "i18n/en.json": {
-      "sha256": "1e55700e465ed32b35a801103d45281c103c6efb36a2e3b67584b91f9fbcfe57",
-      "bytes": 1426
+      "sha256": "7b08cdf61fee1afb60c12d0fd32f0303ab62fc4636f8fbf291202ce998058f56",
+      "bytes": 1379
     },
     "i18n/ja.json": {
-      "sha256": "32c7018be4b147001f6d84b1eba9e32429217fabd1fec001b0bf876cd827b37f",
-      "bytes": 626
+      "sha256": "0ae25e13449f010952be0ede68ae04c5f5be7a73c1fa79f9cd3c68b8b43ab3bc",
+      "bytes": 596
     },
     "i18n/ko.json": {
-      "sha256": "71936f0eb03d75e824cf31b1bd2daa9ce56f51476c660a2dacfa5f9d08f9d6c4",
-      "bytes": 676
+      "sha256": "7e1ffab445fa4635926b6cafb26e55e9380168adf4b5d95bfb598e4fc06aeced",
+      "bytes": 628
     },
     "i18n/zh-TW.json": {
-      "sha256": "d7a6b26ea827db4e5713b7dd30705a05de40ab9a7735361215c6275f173e651c",
-      "bytes": 512
+      "sha256": "168ec189b455055f6be1c91d9524d63a7369d256cb656d69d213ec19e3488c1b",
+      "bytes": 485
     },
     "modules/bonds/xianzhou-fleet/README.md": {
       "sha256": "f3e20293e06335bbe3fc33e44e336b1a28aa1d000e5a38fdfafd8ca9a0c41083",
       "bytes": 12596
     },
     "plugin.json": {
-      "sha256": "e5067c90f104cae3c107a74bf05be1c169e7891fe5753d9991b03541e28a2fa1",
-      "bytes": 660
+      "sha256": "835348292c9e254121ebb0618ac77a3434f1e8750d4751b0e6180cd9c5eccb94",
+      "bytes": 771
     },
     "roster.json": {
-      "sha256": "661324e58a99b253071a5a873ab70d0e5f998f89ef4e957f45bb8d85493d4480",
-      "bytes": 19618
+      "sha256": "a191ea43010a9db44cc18be88e168ef428bd84d3b8608600b404f4e0751ede49",
+      "bytes": 19591
     }
   },
   "spine": {}

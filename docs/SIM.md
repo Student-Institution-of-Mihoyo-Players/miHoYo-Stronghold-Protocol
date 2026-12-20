@@ -2054,3 +2054,9 @@ open normally. Ordinary cosmetic callbacks do not receive this flag. Regulation'
 remaining route and position at death, uses this flag for positive delays and spawns zero-delay replacements
 immediately. See the [source record](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.md) and
 [captured spawn data](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.json).
+
+### Currency Protocol Break (v0.2)
+
+The test roster applies Toughness Reduction once per basic attack per target on a successful damage hit. Healing, skill hits and follow-on damage do not count. Xueyi reduces 20, Rappa 5, and Firefly, The Dahlia, Fugue and Boothill 10. No active tier is required for the initial Break.
+The source owner's active Break bond grants all friendly reductions +50% efficiency, +35% Break DMG plus 1% per layer, and 50%/100% Super Break at 3/5 members.
+Only the hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Subsequent reductions during recovery convert to Super Break at 5 times theoretical reduction times the tier multiplier. Both use (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery restores 200 per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.

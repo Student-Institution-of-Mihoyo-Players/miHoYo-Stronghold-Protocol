@@ -12,6 +12,7 @@ import { officialModeId } from '../../shared/versions.js';
 import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { DataSource } from '../../server/sim/simdata.js';
+import { reduceToughness } from '../../server/sim/content/hsr/break.js';
 import { makeBattle } from '../helpers/battleHarness.js';
 import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
 import { createDataStore } from '../../public/js/data.js';
@@ -432,4 +433,73 @@ test('Toughness follows a single deployed Break member in the composed roster', 
   );
   h.b.retreat(h.unit(2), { reason: 'test' });
   assert.equal(h.b.snapshot().toughness, undefined);
+});
+
+test('Break roster: natural hits, shared reductions, v0.2 payouts and timed recovery', (t) => {
+  const { data } = composed(t);
+  const names = ['流萤', '雪衣', '乱破', '大丽花', '灵砂', '忘归人', '波提欧', '景元'];
+  const h = makeBattle({
+    data: new DataSource(data),
+    autoFinish: false,
+    timeLimit: 60,
+    units: names.map((name, i) => ({
+      chessId: Object.values(data.chess).find((c) => c.name === name && !c.isGolden).chessId,
+      uid: i + 1,
+      row: 10,
+      col: i + 1,
+    })),
+  });
+  h.step();
+  const b = h.b;
+  const op = h.unit(1);
+  const spawn = (tag) =>
+    h.spawn('enemy_1422_lrsldr', { pos: [1, 1], tag, mods: { hpMul: 1000, speedMul: 0, atkMul: 0 } });
+  const enemy = spawn();
+  const id = 'bond_x_currency_roster_test_break';
+  const bonds = b.getPlayer(op.ownerId).bonds;
+  const hit = (u, target, attackId = 0) =>
+    b.dealDamage(u, target, { amount: 1, type: 'true', isAttack: true, attackId });
+  bonds[id] = { active: false, tier: 0, layers: 30 };
+  for (const [i, amount] of [10, 20, 5, 10, 0, 10, 10, 0].entries()) {
+    const before = enemy.toughness;
+    hit(h.unit(i + 1), enemy);
+    assert.equal(before - enemy.toughness, amount, names[i]);
+  }
+  assert.equal(b.forceAttack(op, [enemy]), true);
+  assert.equal(enemy.toughness, 925);
+  b.dealDamage(op, enemy, { amount: 10, type: 'arts', isAttack: true, isSkill: true });
+  assert.equal(enemy.toughness, 925);
+  bonds[id] = { active: true, tier: 1, layers: 0 };
+  hit(op, enemy, 501);
+  hit(op, enemy, 501);
+  assert.equal(enemy.toughness, 910);
+  enemy.toughness = 1;
+  const start = enemy.hp;
+  hit(op, enemy);
+  assert.equal(start - enemy.hp, 4051);
+  assert.equal(enemy.toughness, 0);
+  assert.ok(enemy.s.flags.stun);
+  const near = (v, w) => assert.ok(Math.abs(v - w) < 1e-6, v + ' vs ' + w);
+  near(reduceToughness(b, op, enemy, 10), 50.625);
+  h.step(61);
+  assert.ok(!enemy.s.flags.stun);
+  near(enemy.toughness, (200 * 61) / 30);
+  h.step(89);
+  assert.equal(enemy.toughness, 1000);
+  assert.equal(enemy.toughnessRecovering, false);
+  const boss = spawn('boss');
+  bonds[id] = { active: true, tier: 2, layers: 30 };
+  const bonus = { effect: 100, efficiency: 1.5, superBreak: 0.5 };
+  boss.toughness = 90;
+  const credit = op.stats.dmg;
+  near(reduceToughness(b, op, boss, 30, bonus), 9900);
+  near(reduceToughness(b, op, boss, 30, bonus), 2227.5);
+  near(op.stats.dmg - credit, 12127.5);
+  b.addBuff(boss, { key: 'breakTest', duration: 1, mods: { dmgTakenMul: 1.1, physTakenMul: 2, artsTakenMul: 2 } });
+  near(reduceToughness(b, op, boss, 30, bonus), 2450.25);
+  h.step(299);
+  assert.ok(boss.toughnessRecovering);
+  h.step();
+  assert.equal(boss.toughness, 2000);
+  assert.equal(boss.toughnessRecovering, false);
 });
