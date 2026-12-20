@@ -12,14 +12,14 @@
         },
         "skill": {
           "name": "A Show for the House",
-          "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
-          "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+          "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+          "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
         },
         "skills": [
           {
             "name": "A Show for the House",
-            "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
-            "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+            "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+            "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
           }
         ]
       },
@@ -32,14 +32,14 @@
         },
         "skill": {
           "name": "A Show for the House",
-          "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
-          "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+          "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+          "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
         },
         "skills": [
           {
             "name": "A Show for the House",
-            "desc": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
-            "descRaw": "Basic ATKs inflict DoT only on the primary target for 2s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+            "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+            "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
           }
         ]
       }

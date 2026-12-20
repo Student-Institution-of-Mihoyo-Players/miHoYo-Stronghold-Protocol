@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "98cd764a3aab2de5d4df8cea3ca1d156f29985afef22b15002c841c8125f4bd9",
-      "bytes": 3202
+      "sha256": "faeab818ae0e2fdc0d65d2e199a6c79aeef4d6d03767fe44206b1b1d7b0cd49f",
+      "bytes": 3475
     },
     "assets/art/avatar.png": {
       "sha256": "12e3cb44e9e8c158c7299bd60e4fd18dfb190201ae87f9b4f915b5d469517842",
@@ -33,8 +33,8 @@
       "bytes": 99061
     },
     "data/operator.json": {
-      "sha256": "f02ba731cbfa0fd2c8fb0bc54563dc48f93090e0378850df578f8975d4f8e67f",
-      "bytes": 4333
+      "sha256": "6e8c2151c2ec96a35f521f3df5ce994aa66b1d0d8e83368e79d41db16f025d88",
+      "bytes": 4335
     },
     "fx/burst.png": {
       "sha256": "bd3981618673119e6de80d574a2c1f7cc80d4a7729c13e11fcabcffbe668e9dc",
@@ -45,16 +45,16 @@
       "bytes": 24013
     },
     "i18n/en.json": {
-      "sha256": "f9929911fe20d1e8cbc84a5a651bb986aa09790ea5a699ca906465a0367b7280",
+      "sha256": "576e556bea962c91116d210c74673deabd997d009aabb56048a06018458b8b53",
       "bytes": 2709
     },
     "plugin.json": {
-      "sha256": "0bdc38d3b398ba0582cc6de537f99baa4e6b14aa6a3d19cb0acdf6f735ea19cf",
-      "bytes": 4962
+      "sha256": "7aff1f086bc95ee741d0fb807b1b43e4a44c4931d5a3c7919cb9910591963a54",
+      "bytes": 4985
     },
     "sim/index.js": {
-      "sha256": "9ccea9344e80f9b059592410dec5b854dcb48c2cbde147ba2bd02410864c26de",
-      "bytes": 1090
+      "sha256": "d9ca214f71f0bce106488e7090ade41c78b80b7bdc845d1239bc4f2386430bb2",
+      "bytes": 1870
     },
     "voice/cn/attack-1.ogg": {
       "sha256": "3f3feda6a4f82a682da5bd414e7e0fed7661ca2772537c48f4198d4faa0b1776",

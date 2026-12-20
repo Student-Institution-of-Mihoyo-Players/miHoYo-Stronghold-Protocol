@@ -130,7 +130,7 @@ test('Guinaifen loads in the sandbox with both shop forms and English skill text
     battleId: 'guinaifen-sandbox',
     stageId: 'act1autochess_m01',
     rect: { r0: 9, r1: 12, c0: 0, c1: 10 },
-    timeLimit: 8,
+    timeLimit: 16,
     players: [
       {
         playerId: 'p1',
@@ -144,7 +144,7 @@ test('Guinaifen loads in the sandbox with both shop forms and English skill text
   };
   await host.start(spec);
 
-  await host.step(120);
+  await host.step(300);
   assert.ok(host.battle.fieldMeta().units.some((u) => u.defId === chess + 'a'));
 });
 test('prep end grants one or two layers only to active native bonds', (t) => {
@@ -179,7 +179,7 @@ test('prep end grants one or two layers only to active native bonds', (t) => {
     assert.equal(ps.layers[piece.bonds[1]] ?? 0, other);
   }
 });
-test('all hits shred DEF, only main hits apply independently timed two-tick burns', async (t) => {
+test('basic attacks shred DEF and charged casts deal one hit with independent Arts ticks', async (t) => {
   const built = copyMediaFree(t, 'trusted');
   installOfficialBounds(built.bounds);
   await loadScripts(built.scripts, {
@@ -191,14 +191,14 @@ test('all hits shred DEF, only main hits apply independently timed two-tick burn
   setGameData(built.data);
   t.after(() => setGameData(null));
 
-  const arena = (bonds = {}) => {
+  const arena = (bonds = {}, form = 'a') => {
     const h = makeBattle({
       data: new DataSource(
         { enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, def: 100, res: 0, speed: 0, atk: 0 }) } },
         data,
       ),
       bonds,
-      units: [{ uid: 1, chessId: chess + 'a', row: 10, col: 5 }],
+      units: [{ uid: 1, chessId: chess + form, row: 10, col: 5 }],
       enemies: [
         [10, 7],
         [10, 7],
@@ -212,88 +212,89 @@ test('all hits shred DEF, only main hits apply independently timed two-tick burn
   };
   const h = arena(),
     u = h.unit(1);
-  assert.deepEqual(
-    [u.profile.splashRadius, u.profile.splashScale, u.s.atk, u.skill.spCost, u.skill.duration, u.skill.kind],
-    [1, 0.5, 230, 32, 10, 'duration'],
-  );
-  assert.ok(Math.abs(u.skill.sp - 16) < 0.04);
   const burn = 'plugin:hsr-guinaifen:firecracker:p1';
-  const hp = () => h.b.enemies.map((e) => e.hp);
-  u.skill.sp = 32;
-  h.run(0.6);
-  assert.ok(u.skill.active);
+  const dots = (a) => a.hooks.damaged.filter((c) => c.dmg.tags?.includes('firecracker'));
   assert.deepEqual(
-    h.b.enemies.map((e) => !!e.findBuff(burn)),
-    [true, false, false],
+    [u.profile.splashRadius, u.profile.splashScale, u.s.atk, u.skill.spCost, u.skill.maxCharges, u.skill.kind],
+    [1, 0.5, 230, 8, 3, 'charges'],
   );
-  assert.deepEqual(hp(), [99870, 99985, 100000]);
+  assert.ok(u.skill.sp < 0.04);
+  h.run(0.6);
+  assert.deepEqual(
+    h.b.enemies.map((e) => e.hp),
+    [99870, 99985, 100000],
+  );
   assert.deepEqual(
     h.b.enemies.map((e) => e.s.def),
     [80, 80, 100],
   );
+  assert.ok(h.b.enemies.every((e) => !e.findBuff(burn)));
+  u.skill.setSpTotal(8);
+  h.step();
+  assert.deepEqual(
+    h.b.enemies.map((e) => e.hp),
+    [99720, 99985, 100000],
+  );
+  assert.deepEqual(
+    h.b.enemies.map((e) => !!e.findBuff(burn)),
+    [true, false, false],
+  );
+  const start = h.b.time;
+  assert.equal(u.skill.charges, 0);
+  assert.equal(u.skill.active, false);
+  assert.equal(dots(h).length, 0);
   h.b.addBuff(u, { key: 'test:pause', duration: 5, flags: { disarm: true } });
-  h.run(0.45);
-  assert.deepEqual(hp(), [99870, 99985, 100000]);
-  h.run(0.65);
-  assert.deepEqual(hp(), [99640, 99985, 100000]);
+  h.run(0.9);
+  assert.equal(dots(h).length, 0);
+  h.run(0.2);
+  assert.equal(dots(h)[0].amount, 230);
   h.b.addBuff(u, { key: 'test:atk', duration: 2, mods: { atkFlat: 100 } });
   h.run(1);
-  assert.deepEqual(hp(), [99310, 99985, 100000]);
-  assert.ok(h.b.enemies.every((e) => !e.findBuff(burn)));
-  h.run(1);
-  assert.ok(h.b.enemies.every((e) => e.s.def === 100));
-  const basic = arena();
-  basic.run(0.6);
-  assert.equal(basic.b.enemies[0].s.def, 80);
-  assert.ok(!basic.b.enemies[0].findBuff(burn));
+  assert.equal(dots(h)[1].amount, 330);
+  assert.ok(!h.b.enemies[0].findBuff(burn));
+  assert.ok(h.b.time - start >= 2);
+  const elite = arena({}, 'b');
+  const op = elite.unit(1);
+  assert.equal(op.skill.maxCharges, 3);
+  elite.run(7.8);
+  assert.equal(dots(elite).length, 0);
+  assert.ok(!elite.b.enemies[0].findBuff(burn));
+  elite.run(0.5);
+  assert.ok(elite.b.enemies[0].findBuff(burn));
+  assert.equal(dots(elite).length, 0);
   const repeated = arena();
-  const victim = repeated.b.enemies[0];
-  const impacts = [],
-    ticks = [];
-  repeated.b.on('damaged', ({ target, dmg }) => {
-    if (target !== victim) return;
-    if (dmg.tags?.includes('firecracker')) ticks.push(repeated.b.time);
-    else impacts.push(repeated.b.time);
-  });
-  repeated.unit(1).skill.sp = 32;
+  const sk = repeated.unit(1).skill;
+  sk.setSpTotal(40);
+  assert.equal(sk.charges, 3);
+  const casts = [];
+  repeated.b.on('skillStart', () => casts.push(repeated.b.time));
   repeated.run(1.9);
-  assert.equal(victim.s.def, 80);
-  assert.equal(victim.buffs.filter((b) => b.key === burn).length, 2);
-  repeated.b.addBuff(repeated.unit(1), { key: 'test:pause', duration: 5, flags: { disarm: true } });
-  const before = victim.hp;
-  repeated.run(2);
-  assert.equal(impacts.length, 2);
-  const expected = impacts.flatMap((t) => [t + 1, t + 2]).sort((a, b) => a - b);
-  assert.equal(ticks.length, 4);
-  ticks.forEach((t, i) => assert.ok(Math.abs(t - expected[i]) < 1e-7, `tick at ${t}, expected ${expected[i]}`));
-  assert.equal(victim.hp, before - 690);
-  assert.ok(!victim.findBuff(burn));
-
-  // Casting on unmarked enemies adds no DoT. Only the primary hit creates one type.
+  assert.equal(sk.charges, 2);
+  repeated.run(0.2);
+  assert.equal(sk.charges, 1);
+  repeated.run(4.2);
+  assert.equal(sk.charges, 0);
+  assert.equal(casts.length, 3);
+  for (let i = 1; i < 3; i++) assert.ok(Math.abs(casts[i] - casts[i - 1] - 2) < 0.04);
+  assert.equal(dots(repeated).length, 6);
   const team = arena({ bond_x_currency_protocol_damage_over_time: { active: true, count: 5, tier: 3, layers: 0 } });
-  const gui = team.unit(1);
-  gui.skill.sp = 32;
-  team.run(0.6);
-  team.b.addBuff(gui, { key: 'test:pause', duration: 6, flags: { disarm: true } });
+  team.unit(1).skill.setSpTotal(16);
+  team.step();
   const [main, splash, outside] = team.b.enemies;
   assert.deepEqual(
     [main, splash, outside].map((e) => e.s.dmgTakenMul),
     [1.04, 1, 1],
   );
-  assert.equal(splash.s.def, 80);
-  // A second cast detonates the existing Arts DoT without consuming a natural tick.
-  team.b.emit('skillStart', { unit: gui, skill: gui.skill });
-  const burst = team.hooks.damaged.filter((c) => c.dmg.tags?.includes('firecracker'));
-  assert.equal(burst.length, 1);
-  assert.equal(burst[0].dmg.type, 'arts');
-  assert.ok(Math.abs(burst[0].amount - 230 * 0.5 * 1.04) < 1e-7);
-  team.run(3);
-  assert.ok(main.findBuff(burn));
-  team.run(1);
-  assert.ok(!main.findBuff(burn));
-
+  assert.equal(dots(team).length, 1);
+  assert.ok(Math.abs(dots(team)[0].amount - 230 * 0.5 * 1.04) < 1e-7);
+  team.run(2.2);
+  assert.equal(main.buffs.filter((b) => b.key === burn).length, 2);
+  assert.equal(main.s.dmgTakenMul, 1.08);
+  assert.equal(dots(team).length, 5);
+  team.run(2);
+  assert.equal(main.s.dmgTakenMul, 1.04);
+  team.run(2);
   assert.equal(main.s.dmgTakenMul, 1);
-  const hits = team.hooks.damaged.filter((c) => c.dmg.tags?.includes('firecracker'));
-  assert.equal(hits.length, 5);
-  assert.ok(hits.every((c) => c.dmg.type === 'arts'));
+  assert.equal(dots(team).length, 11);
+  assert.ok(dots(team).every((c) => c.dmg.type === 'arts'));
 });

@@ -7,8 +7,8 @@
     "en": "HSR · Guinaifen"
   },
   "description": {
-    "zh": "鞭炮溅射降低防御，技能期间对主目标施加持续伤害。",
-    "en": "Firecrackers shred DEF in an area and inflict DoT on the primary target during her skill."
+    "zh": "鞭炮溅射降低防御，充能技能对主目标造成伤害并施加持续伤害。",
+    "en": "Basic ATKs reduce DEF in an area. Her Skill stores up to 3 charges and inflicts DoT on one enemy."
   },
   "version": "1.0.0",
   "app": ">=0.4.0 <0.5.0",

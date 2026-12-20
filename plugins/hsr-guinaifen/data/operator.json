@@ -152,12 +152,12 @@
     {
       "skillId": "skx_hsr_guinaifen_show",
       "name": "给您来段看家戏",
-      "desc": "普通攻击仅对主目标施加持续伤害，持续2秒，每秒造成攻击力100%的伤害。每次施加独立计时，互不覆盖。",
-      "duration": 10,
-      "initSp": 16,
-      "spCost": 32,
+      "desc": "对主目标造成攻击力100%的物理伤害，并施加持续伤害，持续2秒，每秒造成攻击力100%的伤害。最多储存3次。",
+      "maxChargeTime": 3,
+      "initSp": 0,
+      "spCost": 8,
       "spType": "INCREASE_WITH_TIME",
-      "skillType": "MANUAL",
+      "skillType": "AUTO",
       "default": true
     }
   ],
