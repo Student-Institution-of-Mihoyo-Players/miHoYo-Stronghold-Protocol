@@ -24,7 +24,6 @@ const newSlugs = {
   星核猎手: 'stellaron_hunters',
   小小巨人: 'little_giants',
   少女乐队: 'girls_band',
-  击破: 'break',
 };
 const bondIds = new Map(
   source.bonds.map(({ name }) => [name, existingBonds.get(name) ?? `bond_x_currency_roster_test_${newSlugs[name]}`]),
@@ -90,7 +89,7 @@ const write = (name, doc) => {
 // Keep the full workbook above for membership checks. Standalone kits own both
 // forms and must never receive a second shop entry or a placeholder reward.
 const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 58);
+assert.equal(templates.length, 55);
 const operators = templates.map((c) => {
   const id = c.id;
   const [profession, subProfessionId, position] = jobs[c.profession.split('+')[0]] ?? [];

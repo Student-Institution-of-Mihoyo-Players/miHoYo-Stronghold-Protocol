@@ -10,7 +10,7 @@ function prep(rules) {
   for (const id of ids) chess[id] = { ...chess[id], bonds: [FLEET] };
   const bond = JSON.parse(
     readFileSync(new URL('../../plugins/currency-protocol/modules/bonds/xianzhou-fleet/bond.json', import.meta.url)),
-  ).entries[0].value;
+  ).entries.find((entry) => entry.id === FLEET).value;
   const h = makeMatch({
     rules,
     mode: 'solo',

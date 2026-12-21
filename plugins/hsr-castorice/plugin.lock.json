@@ -1,0 +1,207 @@
+{
+  "lock": 1,
+  "id": "hsr-castorice",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "6ee6027f9ae98046623a6b6753e40a5fe6bc047fb80a020a370d2be7e2f41d65",
+      "bytes": 1928
+    },
+    "assets/art/castorice/avatar.png": {
+      "sha256": "7b265f4ebebe8caf851256058e38e7b1959c6138603ba01df97da7cb15b58238",
+      "bytes": 154477
+    },
+    "assets/art/castorice/illust.png": {
+      "sha256": "1858712cd0248530dd6da523b97ed176c78a5c6ae2894de95710cd5741361976",
+      "bytes": 1662144
+    },
+    "assets/art/castorice/portrait.png": {
+      "sha256": "c3ad2ee5401c43fc15d97b351e8c48a3af65a2de40731bd4e225e57f1a7dd2a9",
+      "bytes": 596353
+    },
+    "assets/art/castorice/skill.png": {
+      "sha256": "48f26592b50008ccb06064950ec7ba9ae1dd3355b7415195f445b97927194bb7",
+      "bytes": 18942
+    },
+    "assets/art/pollux/avatar.png": {
+      "sha256": "c1c2a1bb3b25bd7c157591c3dd71ac40122b3f46611e3f3f5c35cd5e7765d238",
+      "bytes": 136682
+    },
+    "assets/spine/castorice/castorice.atlas": {
+      "sha256": "49e2284b4bead5ce0273800fedde7f66710d6e6a5ac3b87c0b62412aa99f896d",
+      "bytes": 1517
+    },
+    "assets/spine/castorice/castorice.png": {
+      "sha256": "45cc5e6fb84d863abcffc11a4e7576fdbad607ac2352a8f5442c847d1255c666",
+      "bytes": 495489
+    },
+    "assets/spine/castorice/castorice.skel": {
+      "sha256": "348aa6f3508696dcbb79b8b9189053b54d076d50cdd07dd67beb5b0b70654550",
+      "bytes": 83687
+    },
+    "assets/spine/pollux/pollux.atlas": {
+      "sha256": "bd352c08b4f015827f7e07b4193a0c50bd89b2694648ee416996b6244a50b9b9",
+      "bytes": 854
+    },
+    "assets/spine/pollux/pollux.png": {
+      "sha256": "30f311b0f5ae2470fa3ac787f8b0075546e02bf2d38122663a5ebd38a5afbc74",
+      "bytes": 21675
+    },
+    "assets/spine/pollux/pollux.skel": {
+      "sha256": "28b43b2c4734d0cc1cf4912eb988762671ebd0ef89df698cc8f88a591525f303",
+      "bytes": 2323
+    },
+    "data/operator.json": {
+      "sha256": "df4bafc76d312cc341a60750d753d5898ad99f07dca5daf02c91d9062e26941f",
+      "bytes": 2327
+    },
+    "data/token.json": {
+      "sha256": "d89a8977f63d06db88a91ef51968dc1a3fbf185ddc62516c11ec79e2b4910cf2",
+      "bytes": 2044
+    },
+    "data/trait.json": {
+      "sha256": "4745f1320a383d9397853b9061b3f4ada65b95c50c18206e95a1f595f8053d8e",
+      "bytes": 1149
+    },
+    "fx/nether-breath.png": {
+      "sha256": "7a7a8835fc42d588164f0881c8eab8f41a676e705ee1e7a4edd059f53156641b",
+      "bytes": 126720
+    },
+    "fx/nether-orb.png": {
+      "sha256": "a063dd8422103346d9f4a235247a2430a3ea6368d750918696778462c9d9b9dd",
+      "bytes": 965
+    },
+    "i18n/en.json": {
+      "sha256": "d671cae20c285fe8db8bac118791794278283b667885b9e6989a9147dea302e8",
+      "bytes": 5634
+    },
+    "plugin.json": {
+      "sha256": "315efed1fefc3e7df5b39e2be10b5b10d35f7914bc73bbe3922427779b198f92",
+      "bytes": 2527
+    },
+    "sim/index.js": {
+      "sha256": "e21cc9323f4701d9115cd66a7476101c885e839715ea40c74697daf0b0b13b53",
+      "bytes": 6711
+    }
+  },
+  "spine": {
+    "assets/spine/castorice/castorice.skel": {
+      "sha256": "348aa6f3508696dcbb79b8b9189053b54d076d50cdd07dd67beb5b0b70654550",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 8,
+        "Start": 0.5,
+        "Attack": 0.72,
+        "Skill_1_Begin": 0.35,
+        "Skill_1_Loop": 1,
+        "Skill_1_End": 0.35,
+        "Die": 0.55
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -165,
+        "y": -5,
+        "width": 310,
+        "height": 430
+      }
+    },
+    "assets/spine/pollux/pollux.skel": {
+      "sha256": "28b43b2c4734d0cc1cf4912eb988762671ebd0ef89df698cc8f88a591525f303",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null
+      },
+      "animations": {
+        "Idle": 2.4,
+        "Start": 0.6,
+        "Attack": 0.72,
+        "Skill_1_Begin": 0.35,
+        "Skill_1_Loop": 1,
+        "Skill_1_End": 0.35,
+        "Die": 0.65
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -240,
+        "y": -10,
+        "width": 460,
+        "height": 400
+      }
+    }
+  }
+}

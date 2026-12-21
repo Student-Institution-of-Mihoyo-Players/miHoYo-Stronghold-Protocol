@@ -142,20 +142,16 @@ test('five effects from two characters detonate and count separately; fast hits 
   assert.equal(hits().length, 15);
   assert.equal(target.s.dmgTakenMul, 1);
 });
-test('PR 52 Arcana marker is detonated and hands off exactly two bonus ticks after its last script pulse', () => {
+test('non-default ratios scale detonations and all seven ticks equally', () => {
   const { h, b, target, cast } = example(5);
   const source = h.unit('swan');
   b.addBuff(source, { key: 'test', mods: { atkFlat: 100 } });
-  const key = 'plugin:hsr-black-swan:arcana';
-  b.addBuff(target, { key, source, duration: 5.1, tags: ['plugin:hsr-black-swan', 'arcana', 'dot'] });
+  b.applyDot(target, { source, key: 'ratio', atkRatio: 0.5, ticks: 5, type: 'arts' });
   cast();
-  assert.equal(target.hp, 99948);
-  h.step(151);
-  b.removeBuff(target, key);
-  const before = target.hp;
-  h.step(61);
-  assert.equal(before - target.hp, 208);
-  assert.ok(!target.findBuff(key));
+  assert.equal(target.hp, 99974);
+  h.step(211);
+  assert.equal(target.hp, 99974 - 7 * 52);
+  assert.ok(!target.findBuff('ratio'));
 });
 
 test('blocked enemies outside range detonate once, including overlaps', () => {

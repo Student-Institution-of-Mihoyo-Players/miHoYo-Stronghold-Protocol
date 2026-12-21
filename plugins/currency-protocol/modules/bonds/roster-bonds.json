@@ -1,7 +1,6 @@
 {
   "records": 1,
   "entries": [
-    {"file":"bonds","id":"bond_x_currency_protocol_stellar_travelers","value":{"name":"星间旅人","desc":"测试盟约；效果尚在设计。","thresholds":[2,3],"activeCount":2,"countMode":"BOARD","isCore":false,"weight":0}},
     {
       "file": "bonds",
       "id": "bond_x_currency_protocol_summon",

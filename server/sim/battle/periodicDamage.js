@@ -3,10 +3,6 @@
 const maxTicks = 600;
 const maxEffects = 256;
 const pulses = new WeakMap();
-export function registerPulse(buff, pulse) {
-  pulses.set(buff, pulse);
-}
-
 export function applyDot(
   battle,
   target,
@@ -83,7 +79,7 @@ export function applyDot(
       if (tick > count) battle.removeBuff(target, buff);
     },
   });
-  if (effect) registerPulse(effect, pulse);
+  if (effect) pulses.set(effect, pulse);
   return effect;
 }
 

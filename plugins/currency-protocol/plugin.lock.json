@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "4b44ad49202e6be93103347ccb04cf13ef40e982abf8170dd48e11292fdd12cc",
-      "bytes": 6224
+      "sha256": "9023d2029efdfb6f7fb9d0ee287736fd8133c0ca17703a59ba92f1bb096c9662",
+      "bytes": 6519
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -117,8 +117,8 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "f2577b7eeec29447a179dcf4340a11cf4920bc13c40539727c870add88be852f",
-      "bytes": 4314
+      "sha256": "045c9cc868ee0dfbec47b8ff041b70c90addfca3dad6d141e62dab111b13f214",
+      "bytes": 4450
     },
     "i18n/ja.json": {
       "sha256": "ffef067d2470023eb6d9a67a2d6bd978ab0a21d135759109a4ab9cb04ba396ad",
@@ -143,6 +143,10 @@
     "modules/bonds/beast-garden/bond.json": {
       "sha256": "2bf0c816efee44a8ea951dd700d53be108d4b5aa3799ebfc3b4bb93629c6f532",
       "bytes": 2887
+    },
+    "modules/bonds/break/bond.json": {
+      "sha256": "b90d62d7053b3216b8f4ff7f4dcc16276568642e76452c3ffd841d4299676fbb",
+      "bytes": 341
     },
     "modules/bonds/counter/bond.json": {
       "sha256": "3b24239701376faefdd1e18976e995f1c3e58fdec60bab03dedc2a91c92dd2ef",
@@ -181,8 +185,12 @@
       "bytes": 361
     },
     "modules/bonds/roster-bonds.json": {
-      "sha256": "9d4b1cf1992f78330e9624b3a00043dc2d3c1a9b56e339f60caddf05c2eed8a1",
-      "bytes": 1449
+      "sha256": "b0ab317d8ea92e0a0005b2ce489d4163a7a3165ce1e3bab5bf85f7e36698f784",
+      "bytes": 1218
+    },
+    "modules/bonds/stellar-travelers/bond.json": {
+      "sha256": "5adf9c457bd7d94256540ed5325d9b41b6d2fe43859f2ed02673a1041c1f22a6",
+      "bytes": 358
     },
     "modules/bonds/trailblaze-silver-rail/README.md": {
       "sha256": "ac543fd7ec5745e05792e9c815151e10a91230fd6a9bba3ac8ecc244bb9cb033",
@@ -193,12 +201,12 @@
       "bytes": 982
     },
     "modules/bonds/xianzhou-fleet/bond.json": {
-      "sha256": "adf4f3a24054b7c341e58c7e92d4df4411b7605f4aaf03a49ffafcfba011a64f",
+      "sha256": "28d06c3d338d658ca68d74ec4c345c5889843a0c6e1ad76a804f3607d43e7469",
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "5c735ebcb35ebc73d0ea2f8daf63182e9e3091cc40e9b47e11b4584a63cf80f8",
-      "bytes": 3521
+      "sha256": "785ce61ae842032839485b4b9f452d8e6674d8948b09f21663420b50209ba64c",
+      "bytes": 3607
     }
   },
   "spine": {}

@@ -64,7 +64,6 @@
     }
   },
   "data": [
-    "modules/bonds/xianzhou-fleet/bond.json",
     "modules/bonds/beast-garden/bond.json",
     "modules/bonds/trailblaze-silver-rail/bond.json",
     "modules/bonds/damage-over-time/bond.json",
@@ -77,6 +76,9 @@
     "modules/bonds/energy/bond.json",
     "modules/bonds/elation/bond.json",
     "modules/bonds/high-cloud-quintet/bond.json",
+    "modules/bonds/xianzhou-fleet/bond.json",
+    "modules/bonds/stellar-travelers/bond.json",
+    "modules/bonds/break/bond.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {
