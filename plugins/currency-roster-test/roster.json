@@ -262,7 +262,6 @@
     },
     {
       "name": "击破",
-      "desc": "场上有击破角色时，显示敌方韧性条。\n<3人口>全场友方角色击破效率提高50%，击破伤害提高35%，每层额外提高1%。对已处于弱点击破状态的敌人削韧时，根据本次攻击的削韧值造成50%的超击破伤害。\n<5人口>超击破伤害倍率提高至100%。",
       "category": "流派",
       "thresholds": [
         3,
@@ -682,7 +681,8 @@
         "追击"
       ],
       "template": 1,
-      "id": "027"
+      "id": "027",
+      "standalonePlugin": "hsr-feixiao"
     },
     {
       "name": "乱破",
@@ -726,7 +726,8 @@
         "召唤"
       ],
       "template": 1,
-      "id": "031"
+      "id": "031",
+      "standalonePlugin": "hsr-castorice"
     },
     {
       "name": "爻光",
@@ -993,7 +994,8 @@
         "持续伤害"
       ],
       "template": 2,
-      "id": "054"
+      "id": "054",
+      "standalonePlugin": "hsr-black-swan"
     },
     {
       "name": "波提欧",

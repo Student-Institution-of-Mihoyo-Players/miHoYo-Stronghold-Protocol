@@ -25,7 +25,7 @@ test('generated roster files match the source without rewriting them', () => {
       cwd: ROOT,
       encoding: 'utf8',
     }),
-    /Built 58 operators/,
+    /Built 55 operators/,
   );
 });
 
@@ -61,8 +61,8 @@ test('the design roster is the only visible shop roster in its test version', (t
   const gd = new GameData(data);
   const visible = gd.visibleChess.map((id) => gd.chess(id));
   const consoleOptions = testChessOptions(data.chess);
-  assert.equal(visible.length, 58);
-  assert.equal(consoleOptions.length, 116);
+  assert.equal(visible.length, 55);
+  assert.equal(consoleOptions.length, 110);
   assert.equal(Object.values(data.chess).filter((c) => c.chessId?.startsWith('chess_char_') && c.visible).length, 0);
   assert.equal(new Set(roster.characters.map((c) => c.id)).size, roster.characters.length);
   const operators = JSON.parse(
@@ -78,7 +78,10 @@ test('the design roster is the only visible shop roster in its test version', (t
     standalone.map((c) => [c.id, c.standalonePlugin]),
     [
       ['003', 'hsr-imbibitor-lunae'],
+      ['027', 'hsr-feixiao'],
+      ['031', 'hsr-castorice'],
       ['034', 'hsr-trailblazer'],
+      ['054', 'hsr-black-swan'],
     ],
   );
   for (const character of roster.characters) {
@@ -131,7 +134,7 @@ test('the design roster is the only visible shop roster in its test version', (t
   assert.ok(visible.every((c) => c.charId.startsWith('char_x_currency_roster_test_')));
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((cost) => visible.filter((c) => c.tier === cost).length),
-    [13, 13, 11, 12, 9],
+    [12, 13, 9, 12, 9],
   );
   assert.equal(visible.find((c) => c.name === '灵砂').tier, 2);
   for (const c of visible) {
@@ -302,8 +305,14 @@ test('test console distinguishes same-name roster and individual plugin forms', 
   }
 });
 
-test('the Rail pair restores 60 shop operators with only the standalone normal and elite forms', (t) => {
-  const { data } = composed(t, ['hsr-trailblazer', 'hsr-imbibitor-lunae']);
+test('the five standalone plugins restore 60 shop operators with only the standalone normal and elite forms', (t) => {
+  const { data } = composed(t, [
+    'hsr-trailblazer',
+    'hsr-imbibitor-lunae',
+    'hsr-feixiao',
+    'hsr-castorice',
+    'hsr-black-swan',
+  ]);
   const gd = new GameData(data);
   const shop = gd.visibleChess.map((id) => gd.chess(id));
   const options = testChessOptions(data.chess);
@@ -314,6 +323,9 @@ test('the Rail pair restores 60 shop operators with only the standalone normal a
     [13, 13, 12, 12, 10],
   );
   for (const [name, base] of [
+    ['飞霄', 'chess_x_hsr_feixiao_one'],
+    ['遐蝶', 'chess_x_hsr_castorice_one'],
+    ['黑天鹅', 'chess_x_hsr_black_swan_one'],
     ['开拓者', 'chess_x_hsr_trailblazer_one'],
     ['丹恒·饮月', 'chess_x_hsr_imbibitor_lunae_one'],
   ]) {
@@ -455,7 +467,7 @@ test('Break roster: natural hits, shared reductions, v0.2 payouts and timed reco
   const spawn = (tag) =>
     h.spawn('enemy_1422_lrsldr', { pos: [1, 1], tag, mods: { hpMul: 1000, speedMul: 0, atkMul: 0 } });
   const enemy = spawn();
-  const id = 'bond_x_currency_roster_test_break';
+  const id = 'bond_x_currency_protocol_break';
   const bonds = b.getPlayer(op.ownerId).bonds;
   const hit = (u, target, attackId = 0) =>
     b.dealDamage(u, target, { amount: 1, type: 'true', isAttack: true, attackId });

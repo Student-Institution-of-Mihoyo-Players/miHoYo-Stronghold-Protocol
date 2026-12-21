@@ -1,0 +1,62 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-feixiao",
+  "name": {
+    "zh": "星穹铁道 · 飞霄",
+    "en": "HSR · Feixiao"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.17"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "地面近卫，随携带装备缩短攻击间隔，积攒【飞黄】释放六段强化打击。",
+    "en": "A melee Guard whose attack interval drops per equipped item and who gathers Flying Aureus stacks to unleash six empowered strikes."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_feixiao_one": {
+        "avatar": "assets/art/feixiao/avatar.png",
+        "portrait": "assets/art/feixiao/portrait.png",
+        "illust": "assets/art/feixiao/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/feixiao/feixiao.skel",
+            "atlas": "assets/spine/feixiao/feixiao.atlas",
+            "textures": ["assets/spine/feixiao/feixiao.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_feixiao_terrasplit": "assets/art/feixiao/skill.png"
+    },
+    "fx": {
+      "flipbooks": {
+        "wind_slash": {
+          "image": "fx/wind-slash.png",
+          "frames": 6,
+          "cols": 6,
+          "fps": 20,
+          "scale": 1.15,
+          "blend": "add"
+        }
+      }
+    }
+  }
+}

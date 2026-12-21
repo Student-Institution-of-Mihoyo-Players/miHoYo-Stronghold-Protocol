@@ -1,0 +1,17 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_break",
+      "value": {
+        "name": "击破",
+        "desc": "场上有击破角色时，显示敌方韧性条。\n<3人口>全场友方角色击破效率提高50%，击破伤害提高35%，每层额外提高1%。对已处于弱点击破状态的敌人削韧时，根据本次攻击的削韧值造成50%的超击破伤害。\n<5人口>超击破伤害倍率提高至100%。",
+        "thresholds": [3, 5],
+        "countMode": "BOARD",
+        "isCore": false,
+        "weight": 0
+      }
+    }
+  ]
+}

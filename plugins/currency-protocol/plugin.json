@@ -5,7 +5,7 @@
     "zh": "货币协议",
     "en": "Currency Protocol"
   },
-  "version": "0.1.16",
+  "version": "0.1.18",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -56,6 +56,7 @@
       "chimera/shuoguaihua/3": "assets/chimeras/shuoguaihua/walk-03.png"
     },
     "bonds": {
+      "bond_x_currency_protocol_break": "assets/bonds/break.webp",
       "bond_x_currency_protocol_chimera_garden": "assets/bonds/beast-garden.png",
       "bond_x_currency_protocol_express_rail": "assets/bonds/trailblaze-silver-rail.png",
       "bond_x_currency_protocol_grand_restaurant": "assets/bonds/golden-hotel.png",
@@ -75,10 +76,16 @@
     "modules/bonds/energy/bond.json",
     "modules/bonds/elation/bond.json",
     "modules/bonds/high-cloud-quintet/bond.json",
+    "modules/bonds/xianzhou-fleet/bond.json",
+    "modules/bonds/stellar-travelers/bond.json",
+    "modules/bonds/break/bond.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {
-    "en": "i18n/en.json"
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
   },
   "description": {
     "zh": "货币协议整合插件；首个羁绊模块为奇兽花园。",

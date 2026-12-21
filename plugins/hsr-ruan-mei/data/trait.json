@@ -1,0 +1,22 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_ruan_mei_break_aura",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>在场时，我方全员攻击速度+12，造成的伤害+12%（同类效果取最高值）。",
+        "descRaw": "<战斗中>在场时，我方全员攻击速度<@ba.vup>+12</>，造成的伤害<@ba.vup>+12%</>（同类效果取最高值）。",
+        "bb": {
+          "aura_aspd": 12,
+          "aura_dmg": 0.12
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

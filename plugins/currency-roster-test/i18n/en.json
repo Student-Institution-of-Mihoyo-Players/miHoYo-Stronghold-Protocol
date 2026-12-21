@@ -3,16 +3,8 @@
   "lang": "en",
   "files": {
     "bonds": {
-      "bond_x_currency_roster_test_xianzhou_fleet": {
-        "name": "Xianzhou Fleet",
-        "desc": "<3 members> Deploy a Starskiff that can carry up to 3 items. At battle start, it takes off and periodically locks onto the enemy with the highest Max HP. Its laser deals Arts DMG to all enemies on the targeted tile. DMG increases with each layer.\n<Every 30 layers> Gain 1 random piece of basic equipment.\n<5 members> The Starskiff can carry 1 additional item. The Starskiff and equipped Xianzhou Fleet members gain ATK. Each item equipped on the field further increases this bonus."
-      },
       "bond_x_currency_protocol_chimera_garden": {
         "desc": "At 3 members, choose one free Chimera on first activation and every 40 Beast Garden layers. At 5 members, each shop slot has a 10% chance to offer a free Chimera on refresh."
-      },
-      "bond_x_currency_roster_test_break": {
-        "name": "Break",
-        "desc": "Deploy a Break character to show enemy Toughness bars.\n<3 members> All allies gain 50% Weakness Break Efficiency and 35% Break DMG, plus 1% Break DMG per stack. Against Weakness Broken enemies, attacks that reduce Toughness deal 50% Super Break DMG based on the attack’s Toughness Reduction.\n<5 members> The Super Break DMG multiplier increases to 100%."
       }
     }
   }

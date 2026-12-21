@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_ruan_mei_one_a": {
+        "name": "Ruan Mei",
+        "subProfessionName": "Decel Binder",
+        "skill": {
+          "name": "Petals to Stream, Repose in Repartee",
+          "desc": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage.",
+          "descRaw": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage."
+        },
+        "skills": [
+          {
+            "name": "Petals to Stream, Repose in Repartee",
+            "desc": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage.",
+            "descRaw": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage."
+          }
+        ],
+        "trait": {
+          "desc": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority).",
+          "descRaw": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority)."
+        }
+      },
+      "chess_x_hsr_ruan_mei_one_b": {
+        "name": "Ruan Mei",
+        "subProfessionName": "Decel Binder",
+        "skill": {
+          "name": "Petals to Stream, Repose in Repartee",
+          "desc": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage.",
+          "descRaw": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage."
+        },
+        "skills": [
+          {
+            "name": "Petals to Stream, Repose in Repartee",
+            "desc": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage.",
+            "descRaw": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage."
+          }
+        ],
+        "trait": {
+          "desc": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority).",
+          "descRaw": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority)."
+        },
+        "traitBase": {
+          "desc": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority).",
+          "descRaw": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority)."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_ruan_mei_break_aura": {
+        "eventTypeDesc": "In Battle",
+        "desc": "<In battle> While deployed, grants all allies +12 ASPD and +12% damage dealt (strongest source takes priority).",
+        "descRaw": "<In battle> While deployed, grants all allies +12 ASPD and +12% damage dealt (strongest source takes priority)."
+      }
+    }
+  }
+}

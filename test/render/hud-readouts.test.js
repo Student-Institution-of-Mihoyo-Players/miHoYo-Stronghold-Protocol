@@ -730,7 +730,7 @@ test('one fielded Break operator reveals independent enemy Toughness until retre
     enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
   });
   const op = h.unit(1);
-  op.def = { ...op.def, bonds: ['bond_x_currency_roster_test_break'] };
+  op.def = { ...op.def, bonds: ['bond_x_currency_protocol_break'] };
   h.run(0.2);
   const enemy = h.b.enemies[0];
   assert.deepEqual(h.b.snapshot().toughness, [[enemy.id, 1000, 1000]]);

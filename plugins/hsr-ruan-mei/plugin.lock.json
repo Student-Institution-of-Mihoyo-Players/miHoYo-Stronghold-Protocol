@@ -1,0 +1,157 @@
+{
+  "lock": 1,
+  "id": "hsr-ruan-mei",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "39a75c9d172dc84283ce6394ab71cf51d0bb735bced5b200edd377dc2e6f55a3",
+      "bytes": 1783
+    },
+    "assets/art/ruan-mei/avatar.png": {
+      "sha256": "173b068343f9b9ce0fef2b07f8bf495f67be57e3ebd11b7bd9a9142b4d4804fb",
+      "bytes": 137483
+    },
+    "assets/art/ruan-mei/illust.png": {
+      "sha256": "823e29c454821f6b1f4610251ac1d34cc49cdc715e34428b67e71de00ef611fc",
+      "bytes": 1257021
+    },
+    "assets/art/ruan-mei/portrait.png": {
+      "sha256": "8e48e4d289557ba6ca1748812a7bd76430cfffdb7cec9d8099164b52bd779979",
+      "bytes": 474631
+    },
+    "assets/art/ruan-mei/skill.png": {
+      "sha256": "919cfb7b47e6cfbd81a06de4724ee6cfd3a0fe3a50b24350e7f34017f12c5091",
+      "bytes": 17965
+    },
+    "assets/spine/ruan-mei/ruan-mei.atlas": {
+      "sha256": "7b40f5a1156116ed0a73808a98d82438389085602a1f5d758e16e1c26c7fb882",
+      "bytes": 7528
+    },
+    "assets/spine/ruan-mei/ruan-mei.png": {
+      "sha256": "a3a388e2c0cd4a8a94a50e3ec4965be608f5e8b0382e6b25dc2426f5c297c757",
+      "bytes": 2662432
+    },
+    "assets/spine/ruan-mei/ruan-mei.skel": {
+      "sha256": "bed201bf52a10889809a44a12f8a570f036d7ca0b87eb2d9ef35341524e9531d",
+      "bytes": 727533
+    },
+    "data/operator.json": {
+      "sha256": "b3d0143ac22e3b918683112d586092ad6fa72610e82292a2005ec03f92d941c8",
+      "bytes": 2302
+    },
+    "data/trait.json": {
+      "sha256": "9e2402e0942074a9f7779a86013e7946f68cb2abd60ad71c692ff5d818af351a",
+      "bytes": 675
+    },
+    "fx/plum-field.png": {
+      "sha256": "f0c69159157b3cd4b03d1cb95a0cbdc64a7d304373b58a9246a204dba97eb37c",
+      "bytes": 18475
+    },
+    "fx/plum-projectile.png": {
+      "sha256": "9e2c32d04297fd89e0620cd7b3481807a288fc62376c25181829611049710477",
+      "bytes": 895
+    },
+    "i18n/en.json": {
+      "sha256": "02081d2f94c2ada7ce4f584a6662a3bb7a4a7bf01b1e8849f346f20fae6e904a",
+      "bytes": 4705
+    },
+    "plugin.json": {
+      "sha256": "0f5b9f56c97f740a7daa839c7cbb75ace7615363042ce7ac85f2703d6f7bd1ff",
+      "bytes": 2220
+    },
+    "sim/index.js": {
+      "sha256": "43f763ebd69f346fce43964a744200aa5f6d18b27b843e4c67b588c23dc34f7f",
+      "bytes": 10592
+    }
+  },
+  "spine": {
+    "assets/spine/ruan-mei/ruan-mei.skel": {
+      "sha256": "bed201bf52a10889809a44a12f8a570f036d7ca0b87eb2d9ef35341524e9531d",
+      "anims": {
+        "idle": "Move_Stand_Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": {
+          "begin": null,
+          "loop": "Move_Sit_Idle",
+          "end": null
+        },
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Face_EyesClosed": 2,
+        "Face_Happy": 2,
+        "Face_Questioning": 2,
+        "Face_Speechless": 2,
+        "Hand_Blowing": 2,
+        "Hand_Claping": 2.4,
+        "Hand_DrinkTea": 4.033,
+        "Hand_Point": 2.433,
+        "Hand_Shrug": 2.333,
+        "Move_Sit_Idle": 3.333,
+        "Move_Sit_Mirror_Idle": 3.333,
+        "Move_Stand_Idle": 3.333,
+        "Move_Stand_Mirror_Idle": 3.333,
+        "Start": 0.55,
+        "Attack": 0.62,
+        "Skill_1_Begin": 0.4,
+        "Skill_1_Loop": 2,
+        "Skill_1_End": 0.42,
+        "Die": 0.55
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -153.871,
+        "y": -0.892,
+        "width": 265.763,
+        "height": 417.935
+      }
+    }
+  }
+}

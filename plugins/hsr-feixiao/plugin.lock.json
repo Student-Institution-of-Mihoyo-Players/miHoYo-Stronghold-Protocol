@@ -1,0 +1,154 @@
+{
+  "lock": 1,
+  "id": "hsr-feixiao",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "52c4d84a505ce27b2184a95e719cad032813895e06ea6131dbee2329f516f9a2",
+      "bytes": 1480
+    },
+    "assets/art/feixiao/avatar.png": {
+      "sha256": "7f0e0a64fd37c3ce0c2a22055bce3f68eece8989ec1038254cac89e39f7b83b6",
+      "bytes": 157646
+    },
+    "assets/art/feixiao/illust.png": {
+      "sha256": "c3a00f13acfb8e7e95068f14fa3efade0203d1f8b2ce884f4c2b3b76d79f9676",
+      "bytes": 1538533
+    },
+    "assets/art/feixiao/portrait.png": {
+      "sha256": "39166a4d143b4a0b6cce564629bbdf35ff6dc8420ec08bd028f401f456c67705",
+      "bytes": 559355
+    },
+    "assets/art/feixiao/skill.png": {
+      "sha256": "315a7eaf6050c35a516c68edcd2404cb66c8e5d49939214713dd160c9d5da16e",
+      "bytes": 18531
+    },
+    "assets/spine/feixiao/feixiao.atlas": {
+      "sha256": "09bf5983766552bb395d454d8977d62eff5756a404976bf0155fc101bfd8c4b9",
+      "bytes": 10480
+    },
+    "assets/spine/feixiao/feixiao.png": {
+      "sha256": "d74fdabdb9eabed6bca9db55edb66d2f6283310fc1c87aa2c4bbf4a336601f71",
+      "bytes": 3109854
+    },
+    "assets/spine/feixiao/feixiao.skel": {
+      "sha256": "bae5bf3d4ab4a7e7630d1109f4385efa302a14ca245cec7f2555c676f34d80ea",
+      "bytes": 567039
+    },
+    "data/operator.json": {
+      "sha256": "70b8cda3a68c39837b570302c406d924d32009ab190e279b21d82f7984cf8cfc",
+      "bytes": 2231
+    },
+    "data/trait.json": {
+      "sha256": "d87df51ffaaf2d7cd649d5693f3e46cf624b6002847eb1f2f3383c0129b1026e",
+      "bytes": 545
+    },
+    "fx/wind-slash.png": {
+      "sha256": "1274a8ee5e9e602d8dc24f1c5909d4dc7d53c6684488b8e1f898674ed6cbd38d",
+      "bytes": 4155
+    },
+    "i18n/en.json": {
+      "sha256": "109c52a924b0f3d1c0b750f0bcb62efd1090a7727210d050a2436af2e6b98360",
+      "bytes": 4380
+    },
+    "plugin.json": {
+      "sha256": "5f9527f45d24a1aa1f0dd02f6eb1d8cc151055c82d3809576b88a16075477dfb",
+      "bytes": 1742
+    },
+    "sim/index.js": {
+      "sha256": "867eda8e5c0fe02262f465addf6bff708ab108f84ffc1d96e486771457eea99b",
+      "bytes": 3782
+    }
+  },
+  "spine": {
+    "assets/spine/feixiao/feixiao.skel": {
+      "sha256": "bae5bf3d4ab4a7e7630d1109f4385efa302a14ca245cec7f2555c676f34d80ea",
+      "anims": {
+        "idle": "Move_Stand_Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": {
+          "begin": null,
+          "loop": "Move_Sit_Idle",
+          "end": null
+        },
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Face_Confident": 2.433,
+        "Face_EyesClosed": 2,
+        "Face_Questioning": 2,
+        "Face_Smile": 2,
+        "Face_Wink": 2,
+        "Hand_Claping": 2.333,
+        "Hand_Drink": 3.8,
+        "Hand_Shrug": 2.267,
+        "Hand_TakePhoto": 4.467,
+        "Hand_Wave": 2,
+        "Move_Sit_Idle": 4,
+        "Move_Sit_Mirror_Idle": 4,
+        "Move_Stand_Idle": 4,
+        "Move_Stand_Mirror_Idle": 4,
+        "Start": 0.52,
+        "Attack": 0.6,
+        "Skill_1_Begin": 0.36,
+        "Skill_1_Loop": 0.8,
+        "Skill_1_End": 0.4,
+        "Die": 0.55
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -152.87,
+        "y": 0.026,
+        "width": 285.817,
+        "height": 419.687
+      }
+    }
+  }
+}

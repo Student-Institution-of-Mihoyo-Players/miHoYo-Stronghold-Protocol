@@ -1,0 +1,23 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_black_swan_gain_layers",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "单次叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<获得时>使自身羁绊层数+2。",
+        "descRaw": "<获得时>使自身羁绊层数<@ba.vup>+2</>。",
+        "bb": {
+          "count": 2
+        },
+        "bbStr": {
+          "bond": "bond_x_currency_protocol_damage_over_time,bond_x_currency_protocol_dreamweave"
+        }
+      }
+    }
+  ]
+}
