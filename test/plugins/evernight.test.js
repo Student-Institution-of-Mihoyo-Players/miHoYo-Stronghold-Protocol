@@ -115,8 +115,8 @@ test('Evernight uses a preplaced blocking jellyfish deployable', (t) => {
   });
   h.step();
   const owner = h.unit('evernight');
-  assert.equal(owner.def.attackKind, 'ranged');
-  assert.equal(owner.def.projectile, 'orb');
+  assert.equal(owner.def.attackKind, 'melee');
+  assert.equal(owner.def.projectile, 'none');
   const clusters = h.allies().filter((u) => u.defId === tokenId);
   assert.equal(clusters.length, 1);
   assert.equal(clusters[0].ownerUnit, owner);

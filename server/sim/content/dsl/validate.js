@@ -86,6 +86,7 @@ const TARGET_KEYS = new Set([
   'rangeExtend',
   'noRangeExtend',
   'showOwnRange',
+  'canHitFly',
   'allInRange',
 ]);
 const ATTACK_KEYS = new Set(['atkScale', 'splashRadius', 'maxTargets', 'dmgType', 'noAttack', 'onHitStatus']);
@@ -254,6 +255,8 @@ function walkTargeting(tg, path, fail) {
   if (tg.rangeGrid != null && tg.rangeGrid !== 'skill' && tg.rangeGrid !== 'own' && !Array.isArray(tg.rangeGrid)) {
     fail('PLUGIN_DSL_SKILL', `${path}.rangeGrid`, 'rangeGrid 只能是 "skill"、"own" 或偏移数组');
   }
+  if (tg.canHitFly != null && typeof tg.canHitFly !== 'boolean')
+    fail('PLUGIN_DSL_SKILL', `${path}.canHitFly`, 'canHitFly 必须是布尔值');
   if (tg.maxTargets != null) walkValue(tg.maxTargets, `${path}.maxTargets`, fail);
   if (tg.rangeExtend != null) walkValue(tg.rangeExtend, `${path}.rangeExtend`, fail);
 }

@@ -1,7 +1,20 @@
 import { bodyInKeys, bodyInRange } from '../../body.js';
-import { canTargetEnemy, sortEnemyTargets } from '../../targeting.js';
+import { absoluteRangeKeys, canTargetEnemy, sortEnemyTargets } from '../../targeting.js';
 import { strongestSourceBuff } from './strongestAura.js';
 
+// Patron retains its original search area independently of the new melee basic attack.
+const PATRON_GRID = [
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [-1, 0],
+  [-1, 1],
+  [-1, 2],
+  [1, 0],
+  [1, 1],
+  [1, 2],
+];
 const PATRON_MARK = strongestSourceBuff('cipher:patronMark', {
   visible: true,
   mods: (v) => ({ physTakenMul: 1 + v, artsTakenMul: 1 + v }),
@@ -11,16 +24,15 @@ const PATRON_MARK = strongestSourceBuff('cipher:patronMark', {
 function liveEnemiesInRange(battle, unit) {
   if (!unit.alive || !unit.deployed) return [];
   if (battle.rangeChanged(unit)) battle.refreshRange(unit);
-  const keySet = unit.rangeKeySet || (unit.rangeKeys ? new Set(unit.rangeKeys) : null);
-  if (!keySet || !keySet.size) return [];
+  const keySet = new Set(absoluteRangeKeys(PATRON_GRID, unit.tileR, unit.tileC, unit.dir, unit.s.baseRangeExtend || 0));
   const tiles = !!(unit.profile && unit.profile.rangeTiles);
-  const profile = { canHitFly: true, groundOnly: false, ...(unit.profile || null) };
+  const profile = { canHitFly: true };
   const list = [];
   for (const e of battle.enemies) {
     if (!canTargetEnemy(unit, e, profile)) continue;
     if (tiles ? bodyInKeys(e, keySet) : bodyInRange(e, keySet)) list.push(e);
   }
-  return sortEnemyTargets(battle, unit, list, profile.priority ?? null);
+  return sortEnemyTargets(battle, unit, list, null);
 }
 
 export function cipherKit(bb) {
@@ -46,7 +58,6 @@ export function cipherKit(bb) {
     return patron;
   }
   return {
-    trait: { splashRadius: 1, splashScale: 0.5 },
     install(battle, unit) {
       battle.on(
         'deploy',
@@ -84,7 +95,8 @@ export function cipherKit(bb) {
     },
     skill: {
       kind: 'instant',
-      trigger: { rule: 'SEARCH' },
+      trigger: { rule: 'CUSTOM_RANGE', grid: PATRON_GRID },
+      allyTargets: false,
       onStart({ battle, unit }) {
         const main = select(battle, unit);
         if (!main) return;

@@ -274,10 +274,9 @@ test('Feixiao equipment interval trait, Flying Aureus talent, and Terrasplit amm
     h.step(2);
     const empowered = hitAmounts[0];
     const postSkill = hitAmounts[hitAmounts.length - 1];
-    // Feixiao (Lord Guard) deals 80% ATK on non-blocked ranged attacks, scaled by (2 + 0.02 * consumed) during Terrasplit.
-    const rangedFactor = 0.8;
-    const expectedEmpowered = 590 * rangedFactor * (2 + 0.02 * consumed);
-    const expectedPost = 590 * rangedFactor;
+    // No Lord distance penalty, including on Terrasplit's empowered attacks.
+    const expectedEmpowered = 590 * (2 + 0.02 * consumed);
+    const expectedPost = 590;
     assert.ok(
       Math.abs(empowered - expectedEmpowered) < 2,
       `Empowered strike expected ~${expectedEmpowered} (${2 + 0.02 * consumed}x), got ${empowered}`,
