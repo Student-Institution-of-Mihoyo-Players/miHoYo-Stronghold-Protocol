@@ -205,6 +205,7 @@ export function normalizeChess(rec) {
     tier: num(rec.tier, 1),
     rarity: num(rec.rarity, 4),
     profession: String(rec.profession ?? 'WARRIOR').toUpperCase(),
+    ...(rec.basicCombat ? { basicCombat: rec.basicCombat } : {}),
     subProf: rec.subProfessionId ?? rec.subProfession ?? rec.subProf ?? null,
     position: String(rec.position ?? 'MELEE').toUpperCase(),
     bonds: [...(rec.bondIds ?? rec.bonds ?? [])],

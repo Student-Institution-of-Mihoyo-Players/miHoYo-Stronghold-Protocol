@@ -24,7 +24,7 @@ export const MODS_SCHEMA = shape(Object.fromEntries(MOD_KEYS.map((k) => [k, sign
 const flags = shape(Object.fromEntries(FLAG_KEYS.map((k) => [k, bool])));
 /** The skill trigger rules the engine implements (server/sim/skills.js); tools/bb-audit.mjs lists a version's others. */
 export const TRIGGER_RULES = Object.freeze(
-  'DEFAULT SKILL_RANGE ACTIVE_RANGE TAKE_DAMAGE SP_FULL ALWAYS CUSTOM_RANGE SEARCH MLYSS_WTRMAN GDGLOW_SKILL_2 AUTO_STOP NEVER MANUAL'.split(
+  'DEFAULT SKILL_RANGE ACTIVE_RANGE TAKE_DAMAGE SP_FULL ALWAYS CUSTOM_RANGE SINGLE_ENEMY SEARCH MLYSS_WTRMAN GDGLOW_SKILL_2 AUTO_STOP NEVER MANUAL'.split(
     ' ',
   ),
 );
@@ -53,7 +53,7 @@ export const SKILL_SPEC_SCHEMA = shape(
       rangeGrid: GRID_SCHEMA,
       rangeExtend: { type: 'integer', minimum: 0, maximum: 64 },
       priority: enums(
-        'default fly ranged lowDef highDef lowestHp highestHp lowestHpRatio highestAtk boss elite notBurst ground heaviest nearest farthest',
+        'default fly ranged lowDef highDef lowestHp highestHp highestMaxHp lowestHpRatio highestAtk boss elite notBurst ground heaviest nearest farthest',
       ),
       allInRange: bool,
       canHitFly: bool,

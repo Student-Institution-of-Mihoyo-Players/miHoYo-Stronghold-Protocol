@@ -952,11 +952,12 @@ const PRIORITY_ALIASES = {
  * @returns {object} mutable profile
  */
 export function resolveProfile(def, kitTrait = null) {
-  const prof = PROFESSION_DEFAULTS[def.profession] || PROFESSION_DEFAULTS.WARRIOR;
-  const sub = (def.subProf && SUB[def.subProf]) || {};
+  const basic = def.basicCombat;
+  const prof = basic || PROFESSION_DEFAULTS[def.profession] || PROFESSION_DEFAULTS.WARRIOR;
+  const sub = (!basic && def.subProf && SUB[def.subProf]) || {};
   const tb = def.traitBb || {};
   const p = {
-    sub: def.subProf || null,
+    sub: basic ? null : def.subProf || null,
     attack: 'melee',
     dmgType: 'phys',
     projectile: 'none',
@@ -980,7 +981,7 @@ export function resolveProfile(def, kitTrait = null) {
     ...sub,
     tb,
   };
-  const tune = def.subProf && TUNE[def.subProf];
+  const tune = !basic && def.subProf && TUNE[def.subProf];
   if (tune) Object.assign(p, tune(tb, def, p));
   // data-provided fields (build-data parsed them from trait text) take precedence over table defaults,
   // except for 'none' (no normal attack: phalanx/librator/bard) and 'heal' kinds whose attack shape stays table-defined.

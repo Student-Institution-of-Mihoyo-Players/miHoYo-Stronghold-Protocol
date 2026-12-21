@@ -52,12 +52,20 @@
 //   also carries `noAmmo` (set it to true: this attack spends no ammo). onEnd runs while the skill's mods / range are
 //   still applied (`active` is already false); they are removed right after it (unless onEnd re-activated the skill).
 
-import { absoluteRangeKeys, canTargetEnemy } from './targeting.js';
+import { absoluteRangeKeys, canTargetEnemy, sortEnemyTargets } from './targeting.js';
 import { AUTO_OP_COOLDOWN, COLS, ROWS } from './constants.js';
 import { boundedCount } from '../../shared/plugins/limits.js';
 import { fieldCap } from '../../shared/plugins/officialBounds.js';
 
-const TICK_RULES = new Set(['SP_FULL', 'SEARCH', 'CUSTOM_RANGE', 'SKILL_RANGE', 'ACTIVE_RANGE', 'GDGLOW_SKILL_2']);
+const TICK_RULES = new Set([
+  'SP_FULL',
+  'SINGLE_ENEMY',
+  'SEARCH',
+  'CUSTOM_RANGE',
+  'SKILL_RANGE',
+  'ACTIVE_RANGE',
+  'GDGLOW_SKILL_2',
+]);
 /** True when a SkillSpec `targeting` changes the unit's range while the skill runs (Battle._refreshRange). */
 const changesRange = (tg) => !!(tg && (tg.rangeGrid || tg.rangeExtend || tg.noRangeExtend));
 /** Enemies that satisfy a content trigger range (any targetable enemy, flyers included). */
@@ -104,7 +112,12 @@ export class SkillRuntime {
     if (this.rule === 'ALWAYS') this.rule = 'SP_FULL';
     if (this.rule === 'MANUAL') this.rule = 'NEVER';
     if (this.rule.startsWith('CUSTOM_RANGE')) this.rule = 'CUSTOM_RANGE';
-    this.triggerGrid = trig.grid ?? trig.rangeGrid ?? d.trigger?.grid ?? null;
+    this.triggerGrid =
+      trig.grid ??
+      trig.rangeGrid ??
+      (this.rule === 'SINGLE_ENEMY' ? s.targeting?.rangeGrid : null) ??
+      d.trigger?.grid ??
+      null;
     // kit options: an injured, healable ally of the trigger grid with an HP ratio of at most `hpAtMost` (SKILL_RANGE:
     // instead of an enemy; DEFAULT: a heal target at the normal attack cadence)
     this.triggerAllies = !!trig.allies;
@@ -534,7 +547,7 @@ export class SkillRuntime {
   _tickRuleSatisfied() {
     const b = this.battle;
     const u = this.unit;
-    if (this.rule === 'SP_FULL') return true;
+    if (this.rule === 'SINGLE_ENEMY' || this.rule === 'SP_FULL') return true;
     // SEARCH: an enemy inside the initial attack range, every tick (librators / phalanxes and 安洁莉娜 do not attack
     // while the skill is off, so DEFAULT's "about to attack" never comes)
     if (this.rule === 'SEARCH') return this._defaultCondition();
@@ -622,6 +635,24 @@ export class SkillRuntime {
     }
   }
 
+  // Resolve once at cast time, before consuming SP. Explicit targeting overrides attack history.
+  _singleEnemy() {
+    const u = this.unit;
+    if (this.battle.rangeChanged(u)) this.battle._refreshRange(u);
+    const override = this.spec.targeting;
+    const profile = override?.canHitFly == null ? u.profile : { ...u.profile, canHitFly: override.canHitFly };
+    const keys = this.triggerGrid ? this._triggerKeys() : u.rangeKeys;
+    const enemies = this.battle.enemiesInKeys(keys, u, profile);
+    if (!this.triggerGrid && !profile.strictAttackRange && u.blocking.length) {
+      for (const enemy of this.battle.blockedTargets(u, profile)) if (!enemies.includes(enemy)) enemies.push(enemy);
+    }
+    if (!override?.priority && u.mem.basicTargetId != null) {
+      const previous = enemies.find((e) => e.id === u.mem.basicTargetId);
+      if (previous) return previous;
+    }
+    return sortEnemyTargets(this.battle, u, enemies, override?.priority ?? profile.priority)[0];
+  }
+
   /** Activate now (consumes one charge). Returns true on success. */
   activate(reason = 'manual', { free = false } = {}) {
     if (this.noSkill || this.kind === 'passive') return false;
@@ -629,6 +660,8 @@ export class SkillRuntime {
     if (this.active && this.isTimed) return false;
     const u = this.unit;
     if (!u.alive || !u.deployed) return false;
+    const target = this.rule === 'SINGLE_ENEMY' ? this._singleEnemy() : null;
+    if (this.rule === 'SINGLE_ENEMY' && !target) return false;
     if (!free) {
       const wasFull = this.charges >= this.maxCharges;
       this.charges--;
@@ -658,7 +691,7 @@ export class SkillRuntime {
     }
     b._ev(['skill', u.id, 1]);
     u.skillAnimUntil = b.time + SKILL_ANIM_WINDOW;
-    this._call('onStart', { reason });
+    this._call('onStart', target ? { reason, target } : { reason });
     if (b._hooks.skillStart) b.emit('skillStart', { unit: u, skill: this, reason });
     // bullets added in skillStart (拉特兰's ×(1.05 + 0.015 × layers), 逃犯引渡手续, talents): the bar's full mark
     // (community report #35: the extra bullets sat above a full bar until fewer than the base count were left)

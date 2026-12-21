@@ -71,6 +71,7 @@ function compileTargeting(tg, env) {
   if (tg.rangeExtend != null) out.rangeExtend = resolveValue(tg.rangeExtend, env, null);
   if (tg.noRangeExtend) out.noRangeExtend = true;
   if (tg.showOwnRange) out.showOwnRange = true;
+  if (typeof tg.canHitFly === 'boolean') out.canHitFly = tg.canHitFly;
   if (tg.allInRange) out.allInRange = true;
   return Object.keys(out).length ? out : null;
 }

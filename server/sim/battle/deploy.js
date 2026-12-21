@@ -55,6 +55,7 @@ export class BattleDeploy {
     u.tileC = C0;
     u.blocking = [];
     u.deploySeq = ++this._deploySeq;
+    if (u.mem.basicTargetId != null) delete u.mem.basicTargetId;
     // A prepared map character is instantiated after the board deployment but keeps an earlier target order.
     // Its deploySeq remains the identity of this actual deployment for scheduled effects and redeploy checks.
     u.aggroSeq = preBattleAggroSeq ?? u.deploySeq;
@@ -134,6 +135,7 @@ export class BattleDeploy {
     unit.alive = false;
     unit.removeReason = reason;
     unit.deployed = false;
+    if (unit.mem.basicTargetId != null) delete unit.mem.basicTargetId;
     unit.deathAt = this.time;
     // while the removal bookkeeping runs, a skill onEnd handler must not redeploy the unit (it would come back
     // alive but without its tile in _occ, its buffs wiped and a respawn timer pending) — redeploy from `death` instead
