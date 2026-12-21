@@ -26,13 +26,13 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 ## DoT · 持续伤害
 
-The 17 December design archive specifies thresholds of 2, 3 and 5. The shared bond uses `bond_x_currency_protocol_damage_over_time`. Guinaifen and Hysilens supply character effects. The Fleet definition also lives in this plugin so standalone characters do not need the test roster.
+The 21 December design update specifies thresholds of 2, 3 and 5. The shared bond uses `bond_x_currency_protocol_damage_over_time`. Guinaifen and Hysilens supply character effects. The Fleet definition also lives in this plugin so standalone characters do not need the test roster.
 
-- At 2, after a Damage Over Time member casts a Skill, trigger each active DoT on every enemy in the caster's attack range or blocked by the caster once. The Bond applies no DoT of its own. [ASSUMED] The extra hit uses `0.5 + 0.01 × layers` of one tick before mitigation. It preserves the original source, damage type, tick schedule and duration.
-- At 3, each active application adds 4% DMG taken and reduces movement speed by 4%. Repeated applications by one character count separately. Only the first 10 count for these modifiers, while detonation triggers all of them. The debuff applies once in joint defense.
-- At 5, when the player's team inflicts DoT, extend its duration by 2s. A three-second DoT ticks at seconds 1 through 5. Use `battle.applyDot` for new scripts. Interval damage in the DSL uses the same clock. Black Swan uses the same clock with her configured ratio and duration.
+- At 2, after a Damage Over Time member casts a Skill, trigger each active DoT on every enemy in the caster's attack range or blocked by the caster once. The Bond applies no DoT of its own. The extra hit uses `1 + 0.01 × layers` of one tick before mitigation. It preserves the original source, damage type, tick schedule and duration.
+- At 3, each active application adds `2% + 0.02% × layers` DMG taken and reduces movement speed by 4%. Repeated applications by one character count separately. Only the first 10 count for these modifiers, while detonation triggers all of them. [ASSUMED] Joint defense uses the highest eligible layer count once.
+- At 5, when the player's team inflicts DoT, extend its duration by 2s. A three-second DoT ticks at seconds 1 through 5. Use `battle.applyDot` for new scripts. Interval damage in the DSL uses the same clock. On defeat, remaining ticks transfer to the nearest enemy within one tile without resetting their clocks or extending again. [ASSUMED] Transfer follows the source team and breaks distance ties by spawn order. A cast can detonate each instance only once.
 
-2 人口时，仅【持续伤害】队员释放技能后引爆攻击范围内及自身阻挡的敌人已有的全部持续伤害，羁绊本身不施加持续伤害。引爆倍率暂定为单跳伤害的 50% 加每层 1 个百分点，不消耗跳数，也不重置计时。3 人口时，每次施加独立计数，桂乃芬 3 次、黑天鹅 2 次合计增伤 20%、减速 20%。最多计入 10 个，引爆数量不限。5 人口时，施加时延长 2 秒，桂乃芬和海瑟音的持续伤害均从 2 跳延长至 4 跳。
+2 人口引爆倍率为单跳伤害的 100% + 1% × 层数。3 人口每个实例增伤 2% + 0.02% × 层数，减速固定 4%，最多计入 10 个。5 人口新施加的效果延长 2 秒。敌人倒下时，剩余效果转移到 1 格内最近的敌人，保留原来源、剩余跳数和下一跳时间。
 
 Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
 

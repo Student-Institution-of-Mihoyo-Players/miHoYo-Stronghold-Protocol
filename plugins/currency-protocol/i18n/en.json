@@ -9,7 +9,7 @@
       },
       "bond_x_currency_protocol_damage_over_time": {
         "name": "DoT",
-        "desc": "<2 members> After a DoT member uses a Skill, each DoT currently affecting enemies within that member’s attack range immediately deals a percentage of its original DMG once. This percentage increases with Bond stacks.\n<3 members> Each DoT on an enemy increases DMG taken by 4% and reduces movement speed by 4%, up to 10 DoTs. Repeated applications by the same character count separately.\n<5 members> When DoT is inflicted, its duration increases by 2s."
+        "desc": "<2 members> After a DoT member uses a Skill, each DoT on enemies in their Attack Range or blocked by them immediately deals 100% of its original DMG once. This percentage increases with Bond stacks.\n<3 members> Each DoT increases DMG taken by 2% (increases with Bond stacks) and reduces movement speed by 4%. Each application counts separately, up to 10.\n<5 members> Extends newly inflicted DoTs by 2s. When an enemy is defeated, its remaining DoTs transfer to the nearest enemy within 1 tile."
       },
       "bond_x_currency_protocol_express_rail": {
         "name": "Trailblaze Silver Rail",

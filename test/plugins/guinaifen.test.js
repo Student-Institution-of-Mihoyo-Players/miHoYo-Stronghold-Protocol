@@ -284,16 +284,16 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   const [main, splash, outside] = team.b.enemies;
   assert.deepEqual(
     [main, splash, outside].map((e) => e.s.dmgTakenMul),
-    [1.04, 1, 1],
+    [1.02, 1, 1],
   );
   assert.equal(dots(team).length, 1);
-  assert.ok(Math.abs(dots(team)[0].amount - 230 * 0.5 * 1.04) < 1e-7);
+  assert.ok(Math.abs(dots(team)[0].amount - 230 * 1.02) < 1e-7);
   team.run(2.2);
   assert.equal(main.buffs.filter((b) => b.key === burn).length, 2);
-  assert.equal(main.s.dmgTakenMul, 1.08);
+  assert.equal(main.s.dmgTakenMul, 1.04);
   assert.equal(dots(team).length, 5);
   team.run(2);
-  assert.equal(main.s.dmgTakenMul, 1.04);
+  assert.equal(main.s.dmgTakenMul, 1.02);
   team.run(2);
   assert.equal(main.s.dmgTakenMul, 1);
   assert.equal(dots(team).length, 11);

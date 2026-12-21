@@ -1,10 +1,10 @@
 import { bondLayers, bondState, isMember } from './support/index.js';
-import { detonateDots } from '../battle/periodicDamage.js';
+import { bodyDist } from '../body.js';
+import { detonateDots, transferDots } from '../battle/periodicDamage.js';
 
 export const DOT_BOND = 'bond_x_currency_protocol_damage_over_time';
 const exposure = 'bond:damage-over-time:exposure';
-// [ASSUMED] 50% of one tick plus one percentage point per layer.
-const detonation = (layers) => 0.5 + 0.01 * layers;
+const detonation = (layers) => 1 + 0.01 * layers;
 
 function members(battle, owner) {
   const state = bondState(battle, owner, DOT_BOND);
@@ -14,20 +14,46 @@ function members(battle, owner) {
 export function install(battle) {
   const teams = battle.players.map((p) => members(battle, p.playerId));
   if (!teams.some((n) => n >= 2)) return;
-  const expose = teams.some((n) => n >= 3);
+  // [ASSUMED] One shared debuff in joint defense. Use the strongest eligible team, never sum teams.
+  const owners = battle.players.filter((p) => members(battle, p.playerId) >= 3);
+  const layers = () => owners.reduce((best, p) => Math.max(best, bondLayers(battle, p.playerId, DOT_BOND)), 0);
+  let current = layers();
   battle.dotExtension = (source) => (members(battle, source.ownerId) >= 5 ? 2 : 0);
   battle.onDotChange = (target) => {
     if (target.side !== 'enemy') return;
-    if (!expose || !target.alive) return;
+    if (!owners.length || !target.alive) return;
     // Repeated applications from the same character count separately until they expire.
     let count = 0;
     for (const buff of target.buffs) {
       if (buff.tags.includes('dot') && ++count === 10) break;
     }
-    const fraction = count * 0.04;
+    const fraction = count * (0.02 + layers() * 0.0002);
     if (!fraction) battle.removeBuff(target, exposure);
-    else battle.addBuff(target, { key: exposure, mods: { dmgTakenMul: 1 + fraction, moveMul: 1 - fraction } });
+    else battle.addBuff(target, { key: exposure, mods: { dmgTakenMul: 1 + fraction, moveMul: 1 - count * 0.04 } });
   };
+  if (owners.length)
+    battle.on('tick', () => {
+      const next = layers();
+      if (current === next) return;
+      current = next;
+      for (const enemy of battle.enemies) if (enemy.alive && enemy.findBuff(exposure)) battle.onDotChange(enemy);
+    });
+  if (teams.some((n) => n >= 5))
+    battle.on('death', ({ unit, reason }) => {
+      if (reason !== 'killed' || unit.side !== 'enemy' || !unit.buffs.some((b) => b.tags.includes('dot'))) return;
+      // [ASSUMED] Resolve distance ties in spawn order and transfer only effects from an eligible team.
+      let nearest = null,
+        distance = Infinity;
+      for (const enemy of battle.foesInRadius(unit.x, unit.y, 1)) {
+        if (!enemy.deployed || enemy.s.flags.sleep || enemy.hp <= 0) continue;
+        const d = bodyDist(enemy, unit.x, unit.y);
+        if (d < distance || (d === distance && enemy.spawnSeq < nearest.spawnSeq)) {
+          nearest = enemy;
+          distance = d;
+        }
+      }
+      if (nearest) transferDots(battle, unit, nearest, (source) => members(battle, source.ownerId) >= 5);
+    });
   battle.on('skillStart', ({ unit }) => {
     if (unit.kind !== 'op' || unit.side !== 'ally' || !unit.deployed || members(battle, unit.ownerId) < 2) return;
     if (!isMember(battle, unit, DOT_BOND)) return;
@@ -35,6 +61,6 @@ export function install(battle) {
     const profile = { canHitFly: true };
     const targets = new Set(battle.enemiesInKeys(unit.rangeKeys, unit, profile));
     for (const target of battle.blockedTargets(unit, profile)) targets.add(target);
-    for (const target of targets) detonateDots(target, scale);
+    detonateDots(targets, scale);
   });
 }

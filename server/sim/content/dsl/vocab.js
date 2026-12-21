@@ -492,8 +492,6 @@ function doDamage(body, target, rt) {
     const { battle, pluginId, skill } = rt;
     battle.applyDot(target, {
       key: `dsl:${pluginId}:dot:${src.id}:${skill?.id ?? ''}`,
-      // Existing interval kits (Tide Strings) explicitly refresh on reapplication.
-      refresh: 'replace',
       source: src,
       amount,
       type: body.type || 'phys',
