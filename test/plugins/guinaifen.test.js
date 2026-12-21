@@ -263,6 +263,15 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   elite.run(0.5);
   assert.ok(elite.b.enemies[0].findBuff(burn));
   assert.equal(dots(elite).length, 0);
+  const inherited = arena();
+  const shooter = inherited.unit(1);
+  const [first, other] = inherited.b.enemies;
+  assert.equal(shooter.mem.basicTargetId, first.id);
+  inherited.b.addBuff(other, { key: 'test:taunt', duration: 5, mods: { taunt: 10 } });
+  shooter.skill.setSpTotal(8);
+  inherited.step();
+  assert.ok(first.findBuff(burn));
+  assert.ok(!other.findBuff(burn));
   const repeated = arena();
   const sk = repeated.unit(1).skill;
   sk.setSpTotal(40);
