@@ -31,13 +31,14 @@ export const TRAIT_SURFACE = Object.freeze(
     'dsl.condition.selfOnField',
     'dsl.layers.maxPerBattle',
     'dsl.layers.selfActive',
+    'dsl.layers.highestActivePerPair',
     'dsl.gainItem.count',
     ...TRAIT_EVENTS.map((e) => `dsl.trait.meta.${e}`),
   ].map((name) => ({
     name,
     group: 'trait',
     stability: 'stable',
-    since: name === 'dsl.trait.meta.prepEnd' ? '0.4.0' : '0.3.1',
+    since: name === 'dsl.trait.meta.prepEnd' || name === 'dsl.layers.highestActivePerPair' ? '0.4.0' : '0.3.1',
     anchor: 'server/plugins/operatorTraits.js#TRAIT_SURFACE',
   })),
 );

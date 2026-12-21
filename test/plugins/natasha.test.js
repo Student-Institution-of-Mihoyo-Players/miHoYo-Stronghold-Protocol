@@ -287,20 +287,42 @@ test('both forms aim only for injured healable allies in range and automatically
 
 test('candy and DoT affect all enemies in range only, stacking the next heal', async (t) => {
   const data = await natashaData(t);
-  const h = makeBattle({
-    data: new DataSource(
-      { enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, res: 0, speed: 0, atk: 0 }) } },
-      data,
-    ),
-    units: [{ uid: 1, chessId: chess + 'a', row: 10, col: 5 }],
-    enemies: [
-      [10, 6],
-      [10, 9],
-      [10, 7],
-    ].map((pos) => ({ key: 'dummy', pos })),
-    verbose: true,
-    autoFinish: false,
-  });
+  const arena = () =>
+    makeBattle({
+      data: new DataSource(
+        { enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, res: 0, speed: 0, atk: 0 }) } },
+        data,
+      ),
+      units: [{ uid: 1, chessId: chess + 'a', row: 10, col: 5 }],
+      enemies: [
+        [10, 6],
+        [10, 9],
+        [10, 7],
+      ].map((pos) => ({ key: 'dummy', pos })),
+      verbose: true,
+      autoFinish: false,
+    });
+  for (const reason of ['dead', 'redeployed', 'hidden']) {
+    const check = arena();
+    check.step();
+    const medic = check.unit(1);
+    medic.skill.setSpTotal(30);
+    check.run(0.2);
+    assert.ok(check.eventsOf('skill').some((e) => e[1] === medic.id && e[2]));
+    if (reason === 'dead') medic.alive = false;
+    if (reason === 'redeployed') medic.deploySeq++;
+    if (reason === 'hidden') check.b.enemies[0].hidden = true;
+    check.run(1.6);
+    assert.ok(!check.b.enemies[0].findBuff('plugin:hsr-natasha:gift'));
+    const candy = check.eventsOf('fx').filter((e) => e[4]?.skill === 'plugin:hsr-natasha:candy');
+    assert.deepEqual(
+      candy.map((e) => e[2]),
+      reason === 'hidden' ? [7] : [],
+    );
+    if (reason === 'hidden')
+      assert.ok(check.b.enemies[2].findBuff('plugin:hsr-natasha:gift').tags.includes('plugin:hsr-natasha'));
+  }
+  const h = arena();
   h.step();
   const u = h.unit(1);
   assert.equal(u.profile.dmgType, 'heal');

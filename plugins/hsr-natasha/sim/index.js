@@ -1,13 +1,5 @@
-// Range keys use the shared 21-column battlefield stride.
-const columns = 21;
-
 export default function setup(sp) {
-  // A walking enemy retains its spawn tileR/tileC. Use the current board coordinates.
-  const tileOf = (target) => {
-    const row = sp.math.roundHalfEven(target.y);
-    const col = sp.math.roundHalfEven(target.x);
-    return col < 0 || col >= columns ? -1 : row * columns + col;
-  };
+  const targets = (battle, unit) => battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true });
   sp.kits.register('char_x_hsr_natasha_one', () => {
     let stacks = 0;
     return {
@@ -27,14 +19,14 @@ export default function setup(sp) {
         allyTargets: false,
         endCooldown: 10,
         onStart({ battle, unit }) {
-          // Recheck the live range on landing because enemies may move during the drop.
-          const inRange = (target) => target.alive && target.deployed && unit.rangeKeySet.has(tileOf(target));
+          const seq = unit.deploySeq;
+          const current = () => unit.alive && unit.deployed && unit.deploySeq === seq;
           const rain = (at) => battle.fx('plugin', { x: at.x, y: at.y, skill: 'plugin:hsr-natasha:candy' });
           battle.after(1.03, () => {
             const tiles = new Set();
-            for (const target of battle.enemies) {
-              if (!inRange(target)) continue;
-              const tile = tileOf(target);
+            if (!current()) return;
+            for (const target of targets(battle, unit)) {
+              const tile = sp.math.roundHalfEven(target.y) + ':' + sp.math.roundHalfEven(target.x);
               if (tiles.has(tile)) continue;
               tiles.add(tile);
               rain(target);
@@ -42,8 +34,8 @@ export default function setup(sp) {
             if (!tiles.size) rain(unit);
           });
           battle.after(1.4, () => {
-            for (const target of battle.enemies) {
-              if (!inRange(target)) continue;
+            if (!current()) return;
+            for (const target of targets(battle, unit)) {
               battle.applyDot(target, {
                 source: unit,
                 key: 'plugin:hsr-natasha:gift',
@@ -74,7 +66,7 @@ export default function setup(sp) {
         battle.on('damaged', ({ target, dmg, amount }) => {
           if (!unit.alive || !unit.deployed || target.side !== 'enemy' || !(amount > 0) || !dmg?.tags?.includes('dot'))
             return;
-          if (unit.rangeKeySet.has(tileOf(target))) stacks++;
+          if (targets(battle, unit).includes(target)) stacks++;
         });
         battle.on('deploy', ({ unit: deployed }) => {
           if (deployed === unit) {

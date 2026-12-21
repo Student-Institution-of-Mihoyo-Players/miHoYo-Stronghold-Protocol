@@ -1,4 +1,7 @@
 // A periodic effect owns its clock. A detonation reads the same payload without advancing that clock.
+// [ASSUMED] Public script limits, including extensions and distinct keys.
+const maxTicks = 600;
+const maxEffects = 256;
 const pulses = new WeakMap();
 export function registerPulse(buff, pulse) {
   pulses.set(buff, pulse);
@@ -26,14 +29,17 @@ export function applyDot(
   if (
     !source ||
     !target?.alive ||
-    !(interval > 0) ||
+    !(interval >= battle.dt) ||
     !Number.isFinite(interval) ||
     !Number.isSafeInteger(ticks) ||
-    ticks < 1
+    ticks < 1 ||
+    ticks > maxTicks
   )
     return null;
   const bonus = extend ? (battle.dotExtension?.(source) ?? 0) : 0;
   const count = ticks + Math.floor(bonus / interval + 1e-9);
+  if (count > maxTicks || !Number.isFinite(count * interval)) return null;
+  if (target.buffs.filter((buff) => pulses.has(buff)).length >= maxEffects) return null;
   const start = battle.time;
   const labels = tags.includes('dot') ? tags : [...tags, 'dot'];
   let lastAtk = initialAtk ?? source.s.atk;
@@ -66,7 +72,7 @@ export function applyDot(
     visible: true,
     // Keep one visible key per source, but expire each application by object identity.
     refresh,
-    maxStacks: refresh === 'independent' ? Infinity : 1,
+    maxStacks: refresh === 'independent' ? maxEffects : 1,
     // The buff pass can include the application frame. Remove immediately after the last paid tick.
     duration: count * interval + battle.dt,
     onTick({ buff }) {

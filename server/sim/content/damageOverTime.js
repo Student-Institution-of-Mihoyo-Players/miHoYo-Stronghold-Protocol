@@ -11,6 +11,7 @@ function members(battle, owner) {
   return state?.active ? (state.count ?? [0, 2, 3, 5][state.tier] ?? 0) : 0;
 }
 
+// TODO(#52): migrate Black Swan to applyDot using its own dot_ratio, then remove this legacy adapter.
 // PR #52's Arcana script owns the first five ticks. Reuse its marker for detonations and
 // hand the two bonus ticks to the shared clock only on the script's final removal.
 function trackArcana(battle, target, buff) {
@@ -76,8 +77,9 @@ export function install(battle) {
     if (unit.kind !== 'op' || unit.side !== 'ally' || !unit.deployed || members(battle, unit.ownerId) < 2) return;
     if (!isMember(battle, unit, DOT_BOND)) return;
     const scale = detonation(bondLayers(battle, unit.ownerId, DOT_BOND));
-    for (const target of battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true })) {
-      detonateDots(target, scale);
-    }
+    const profile = { canHitFly: true };
+    const targets = new Set(battle.enemiesInKeys(unit.rangeKeys, unit, profile));
+    for (const target of battle.blockedTargets(unit, profile)) targets.add(target);
+    for (const target of targets) detonateDots(target, scale);
   });
 }

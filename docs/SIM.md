@@ -2054,3 +2054,7 @@ open normally. Ordinary cosmetic callbacks do not receive this flag. Regulation'
 remaining route and position at death, uses this flag for positive delays and spawns zero-delay replacements
 immediately. See the [source record](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.md) and
 [captured spawn data](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.json).
+
+### Periodic damage with battle.applyDot
+
+`battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.

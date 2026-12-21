@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { chessRec, enemyRec, makeBattle } from '../helpers/battleHarness.js';
 import { DOT_BOND } from '../../server/sim/content/damageOverTime.js';
 
+import { registerKit, EXTENSIONS } from '../../server/sim/content/extensions.js';
+import { budgetDisabled } from '../../server/sim/content/dsl/budget.js';
+
 function example(count, layers = 0) {
   const ids = ['gui', 'swan', 'other'];
   const h = makeBattle({
@@ -153,4 +156,36 @@ test('PR 52 Arcana marker is detonated and hands off exactly two bonus ticks aft
   h.step(61);
   assert.equal(before - target.hp, 208);
   assert.ok(!target.findBuff(key));
+});
+
+test('blocked enemies outside range detonate once, including overlaps', () => {
+  const { b, caster, target, far, cast } = example(2);
+  for (const enemy of [target, far]) {
+    b.applyDot(enemy, { source: caster, key: 'blocked', amount: 100, ticks: 2 });
+    enemy.blockedBy = caster;
+    caster.blocking.push(enemy);
+  }
+  cast();
+  assert.deepEqual([target.hp, far.hp], [99950, 99950]);
+});
+test('applyDot tracks script ownership and enforces action, tick and concurrency limits', () => {
+  const { b, caster, target } = example(2);
+  const spec = { source: caster, key: 'limit', amount: 1, ticks: 1 };
+  const id = 'test-dot-guard';
+  let first;
+  registerKit({ id, budget: 5 }, id, () => ({
+    install(battle) {
+      for (let i = 0; i < 50; i++) {
+        const buff = battle.applyDot(target, spec);
+        if (i === 0) first = buff.tags.slice();
+      }
+    },
+  }));
+  EXTENSIONS[id]().install(b, caster);
+  assert.ok(first.includes('plugin:' + id));
+  assert.ok(budgetDisabled(b, id));
+  assert.ok(!target.buffs.some((x) => x.tags.includes('plugin:' + id)));
+  assert.equal(b.applyDot(target, { ...spec, ticks: 601 }), null);
+  for (let i = 0; i < 256; i++) assert.ok(b.applyDot(target, { ...spec, key: 'k' + i }));
+  assert.equal(b.applyDot(target, spec), null);
 });

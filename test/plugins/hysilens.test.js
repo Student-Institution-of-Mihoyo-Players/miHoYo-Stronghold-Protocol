@@ -190,6 +190,31 @@ test('Hysilens reduces incoming damage once and rolls independent DoTs only duri
   });
   setGameData(built.data);
   t.after(() => setGameData(null));
+  for (const [suffix, atk] of [
+    ['a', 280],
+    ['b', 448],
+  ]) {
+    const duel = makeBattle({
+      data: new DataSource(
+        { enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, def: 0, res: 0, speed: 0, atk: 0 }) } },
+        new DataSource(built.data),
+      ),
+      units: [{ uid: 1, chessId: chess + suffix, row: 10, col: 5 }],
+      enemies: [{ key: 'dummy', pos: [10, 7] }],
+      verbose: true,
+    });
+    duel.step();
+    const op = duel.unit(1);
+    assert.equal(op.profile.canHitFly, false);
+    assert.ok(op.rangeKeySet.has(10 * 21 + 5));
+    duel.run(1);
+    assert.equal(100000 - duel.b.enemies[0].hp, atk);
+    duel.b.enemies[0].motion = 'FLY';
+    op.skill.setSpTotal(22);
+    duel.run(2);
+    assert.equal(op.skill.active, false);
+    assert.equal(100000 - duel.b.enemies[0].hp, atk);
+  }
   const h = makeBattle({
     data: new DataSource(
       { enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, def: 300, res: 20, speed: 0, atk: 0 }) } },
@@ -220,6 +245,14 @@ test('Hysilens reduces incoming damage once and rolls independent DoTs only duri
       h.b.rng = original;
     }
   };
+  const rng = h.b.rng;
+  h.b.rng = () => 0;
+  try {
+    h.b.dealHPLose({ source: e, target: u, amount: 1 });
+  } finally {
+    h.b.rng = rng;
+  }
+  assert.equal(dots().length, 0);
   assert.equal(roll(0.5), 100);
   assert.equal(dots().length, 0);
   assert.equal(roll(0.49), 100);

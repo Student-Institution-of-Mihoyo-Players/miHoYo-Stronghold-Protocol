@@ -255,6 +255,7 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   assert.ok(h.b.time - start >= 2);
   const elite = arena({}, 'b');
   const op = elite.unit(1);
+  assert.ok(op.rangeKeySet.has(10 * 21 + 5) && u.rangeKeySet.has(10 * 21 + 5));
   assert.equal(op.skill.maxCharges, 3);
   elite.run(7.8);
   assert.equal(dots(elite).length, 0);

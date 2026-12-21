@@ -598,6 +598,7 @@ replacement. No route or frozen plugin grammar member is added; the stable surfa
 | `dsl.condition.selfOnField` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.layers.maxPerBattle` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.layers.selfActive` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
+| `dsl.layers.highestActivePerPair` | stable | 0.4.0 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.gainItem.count` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.trait.meta.gain` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
 | `dsl.trait.meta.deploy` | stable | 0.3.1 | `server/plugins/operatorTraits.js#TRAIT_SURFACE` |
@@ -637,3 +638,11 @@ Studio authoring note (0.3.1, §34.30): `theme`, `notices`, `fx` and `skins` are
 routes and the stable theme/notices/operator.fx/overlay.fx/overlay.chars.skins contracts above. Form draft options
 are studio metadata, excluded from packed plugins. This adds no stable API member or route; surface.stable.json
 therefore remains unchanged. See PLUGIN-GUIDE.md for the fields, bounds, previews and trial workflow.
+
+### Periodic damage with battle.applyDot
+
+`battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.
+
+### Battle result layer grants
+
+Use `{"layers":{"bond":"highestActivePerPair","amount":1}}` only on `battleResult` with a positive integer amount. Each pair of surviving board chess pieces grants that amount to one active bond with the most layers. Ties use ascending bond ID. No active bond or no complete pair grants nothing.

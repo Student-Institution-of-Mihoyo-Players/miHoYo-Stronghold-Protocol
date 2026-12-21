@@ -1,5 +1,7 @@
 # 仙舟舰队 · Xianzhou Fleet
 
+此处保留测试阵容的装备速查，供房间测试者查阅。实际羁绊定义由 [主插件](../../../../currency-protocol/modules/bonds/xianzhou-fleet/bond.json) 维护。
+
 羁绊 ID 为 `bond_x_currency_protocol_xianzhou_fleet`。3 人时部署「星槎」，可携带 3 件装备。5 人时解锁第 4 个装备槽。
 
 ## 星槎装备速查

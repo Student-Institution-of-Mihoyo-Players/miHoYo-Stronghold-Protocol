@@ -99,3 +99,7 @@ New gameplay plugin characters should each declare a trait. For a layer-based pl
 
 - **Prep Triggers**: `gain` (per obtained copy; not Promotion output), `deploy` (Bench/temp-Bench -> board only), plus `roundStart`, `prepEnd`, `buy`, `sell` (fires once per sold piece's form `[ASSUMED]`), `merge`, `levelUp`, `battleResult` (once per held character prioritizing Elite). Suzuran / _SERVER_GAIN_ respects forced-trigger Investor multipliers cleanly (`gainItem.count`: `1..64` `[ASSUMED]`).
 - **`elementBurst` & Per-Battle Caps**: supports `element` (`neural`, `erosion`, `burn`, `apoptosis`, `necrosis`), `targetOnField`, `selfOnField`, and `layers.bond: "selfActive"` with `maxPerBattle` (`1..1000000` `[ASSUMED]`; Thief/Theresa bonus stacks outside node cap, capped globally at `999`). `[ASSUMED]` Battles deploying units with stack-granting combat Traits simulate server-side from `BattleSpec` even when `SP_VERIFY=off`. Cross-plugin references validate against sibling plugin folders via `check --strict`.
+
+### Battle result layer grants
+
+Use `{"layers":{"bond":"highestActivePerPair","amount":1}}` only on `battleResult` with a positive integer amount. Each pair of surviving board chess pieces grants that amount to one active bond with the most layers. Ties use ascending bond ID. No active bond or no complete pair grants nothing.

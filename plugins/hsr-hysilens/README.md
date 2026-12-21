@@ -1,9 +1,9 @@
 # HSR · Hysilens
 
-Enable sandbox scripts, currency-protocol and hsr-hysilens. The 17 December 2026 design archive places this tier-2 Beast Garden / Damage Over Time Guard on ground tiles with 2 block and a 3-wide, 2-deep forward range.
+Enable sandbox scripts, currency-protocol and hsr-hysilens. The 17 December 2026 design archive places this tier-2 Beast Garden / Damage Over Time Guard on ground tiles with 2 block and her own tile plus a 3-wide, 2-deep forward range.
 
 - On acquisition, obtain 1 Alliance Coin (2 for elite). Two normal coins auto-merge into one golden coin. Equipping a normal coin grants 1 Fund and a golden coin grants 2 Funds. The two act1 versions use the same ID for a shield, so the manifest only lists versions with the coin.
-- A saber strike deals 100% ATK. Incoming damage from enemies already affected by any DoT is reduced by 10% once, even outside the Skill.
+- Lord is a ground-only template here. Basic attacks, Skill activation and retaliation exclude airborne enemies. A saber strike deals 100% ATK on every tile, overriding the default ranged penalty. HP loss cannot trigger retaliation. Incoming damage from enemies already affected by any DoT is reduced by 10% once, even outside the Skill.
 - Maelstrom Rhapsody (绝海回涛，噬魂舞曲) starts at 10/22 SP with automatic recovery. For 10s each damaging enemy hit has a 50% chance to inflict a separate DoT on that attacker. Each ticks for 50% ATK at +1s and +2s. Five members add two ticks. Detonation triggers each application. At three members, each active application counts separately, even from the same attacker. End cooldown is 10s.
 - [ASSUMED] Physical basic attacks and Arts DoT, Lord subclass, 13 deployment cost and automatic cast with an enemy in range. Temporary roster tier-2 HP/ATK/DEF are 2100/280/210 and 3360/448/336 with a 1.2s interval.
 

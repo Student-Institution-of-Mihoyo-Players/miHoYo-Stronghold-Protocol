@@ -2,6 +2,7 @@ const tag = 'plugin:hsr-hysilens:maelstrom';
 
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_hysilens_one', () => ({
+    trait: { rangedScale: 1, canHitFly: false },
     skill: {
       kind: 'duration',
       trigger: 'SEARCH',
@@ -16,7 +17,7 @@ export default function setup(sp) {
         if (hit.target !== unit || hit.source?.side !== 'enemy') return;
         if (hit.source.buffs.some((buff) => buff.tags.includes('dot'))) hit.amount *= 0.9;
       });
-      battle.on('damaged', ({ source, target, amount }) => {
+      battle.on('damageApplied', ({ source, target, amount }) => {
         if (
           target !== unit ||
           !(amount > 0) ||
@@ -24,6 +25,7 @@ export default function setup(sp) {
           source?.side !== 'enemy' ||
           !source.alive ||
           !source.deployed ||
+          source.isFlying ||
           battle.rng() >= 0.5
         )
           return;

@@ -2024,6 +2024,10 @@
     "anchor": "server/plugins/operatorTraits.js#TRAIT_SURFACE"
   },
   {
+    "name": "dsl.layers.highestActivePerPair",
+    "anchor": "server/plugins/operatorTraits.js#TRAIT_SURFACE"
+  },
+  {
     "name": "dsl.gainItem.count",
     "anchor": "server/plugins/operatorTraits.js#TRAIT_SURFACE"
   },

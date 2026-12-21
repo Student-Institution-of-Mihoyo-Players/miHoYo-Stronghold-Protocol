@@ -91,6 +91,7 @@ function runPrep(node, ctx, ev, env) {
     const n = Math.trunc(resolveValue(node.layers.amount, env, null));
     if (n !== 0 && typeof node.layers.bond === 'string' && typeof ctx.addLayers === 'function') {
       if (node.layers.bond === 'highestActivePerPair') {
+        if (typeof ctx.board !== 'function' || typeof ctx.bonds !== 'function') return;
         const alive = new Set((ev?.result?.unitsEnd ?? []).filter((u) => u.alive).map((u) => u.uid));
         const pairs = Math.floor(
           ctx.board().filter((piece) => piece.kind === 'chess' && alive.has(piece.uid)).length / 2,
