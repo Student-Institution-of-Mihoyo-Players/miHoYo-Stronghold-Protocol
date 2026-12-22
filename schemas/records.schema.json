@@ -2416,6 +2416,53 @@
               "type": "string",
               "minLength": 1
             },
+            "deploymentOverride": {
+              "enum": [
+                "MELEE",
+                "RANGED"
+              ]
+            },
+            "basicCombat": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "atkScale": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "splashRadius": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "splashScale": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "maxTargets": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "healScale": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "healMaxHpRatio": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "healRadius": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "secondaryHeal": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "noAttack": {
+                  "type": "boolean"
+                }
+              }
+            },
             "projectile": {
               "type": "string",
               "minLength": 1
@@ -5225,6 +5272,53 @@
               "attackKind": {
                 "type": "string",
                 "minLength": 1
+              },
+              "deploymentOverride": {
+                "enum": [
+                  "MELEE",
+                  "RANGED"
+                ]
+              },
+              "basicCombat": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "atkScale": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "splashRadius": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "splashScale": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "maxTargets": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "healScale": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "healMaxHpRatio": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "healRadius": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "secondaryHeal": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "noAttack": {
+                    "type": "boolean"
+                  }
+                }
               },
               "projectile": {
                 "type": "string",
@@ -8049,6 +8143,53 @@
                   "attackKind": {
                     "type": "string",
                     "minLength": 1
+                  },
+                  "deploymentOverride": {
+                    "enum": [
+                      "MELEE",
+                      "RANGED"
+                    ]
+                  },
+                  "basicCombat": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "atkScale": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "splashRadius": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "splashScale": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "maxTargets": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "healScale": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "healMaxHpRatio": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "healRadius": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "secondaryHeal": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "noAttack": {
+                        "type": "boolean"
+                      }
+                    }
                   },
                   "projectile": {
                     "type": "string",

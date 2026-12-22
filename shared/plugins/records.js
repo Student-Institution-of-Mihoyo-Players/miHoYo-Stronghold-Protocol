@@ -1,5 +1,6 @@
 // Compact records → the existing DATA.md shapes (DESIGN §32.5). No official record is replaced here.
-import { deploymentForAttack, hsrCombat } from './hsrCombat.js';
+import { hsrCombat } from './hsrCombat.js';
+import { testRosterCombat } from './testRosterCombat.js';
 import { RECORD_SCHEMA, OPERATOR_ART_SCHEMA, OPERATOR_ORIGIN_SCHEMA } from './recordsSchema.js';
 import { composeUnitRecord } from '../standIn.js';
 import { clone, object, own, problem, jsonProblems, mergeData, recordId, namespace, RECORD_MAPS } from './dataUtils.js';
@@ -138,8 +139,8 @@ function operator(data, r, pluginId, validateDsl) {
   if (!object(r.forms?.normal) || !object(r.forms?.elite))
     fail('PLUGIN_RECORD_TYPE', r.charId, 'normal and elite forms required');
   const b = behavior(r.kit, r.talentMods, pluginId, validateDsl);
+  const roster = pluginId === 'currency-roster-test' ? testRosterCombat(r.charId) : null;
   // [ASSUMED] A borrowed voice uses the bank ID, including that bank's browser voice preference.
-  const combat = hsrCombat(pluginId, r);
   const art = r.art?.ref ?? r.charId;
   const unit = {
     charId: r.charId,
@@ -204,10 +205,11 @@ function operator(data, r, pluginId, validateDsl) {
         isDefault,
       };
     });
+    const combat = roster || pluginId.startsWith('hsr-') ? hsrCombat(r, f, roster) : null;
     const dmgType =
+      combat?.dmgType ??
       f.dmgType ??
       r.dmgType ??
-      combat?.dmgType ??
       (r.profession === 'MEDIC' ? 'heal' : r.profession === 'CASTER' ? 'arts' : 'phys');
     const attackKind =
       combat?.kind ??
@@ -217,24 +219,23 @@ function operator(data, r, pluginId, validateDsl) {
     // [ASSUMED] A compact MELEE form may set placeOnRanged: true without 「可以放置于远程位」.
     // composeUnitRecord copies that boolean onto the shop chess (GitHub #676).
     // Any other value, and the flag on a RANGED operator, is not stored.
-    const position = combat ? (combat.position ?? deploymentForAttack(attackKind, r.position)) : r.position;
+    const position = combat?.position ?? r.position;
     const placeOnRanged = position === 'MELEE' && f.placeOnRanged === true;
     return {
       status,
       position,
-      stats: { ...stats, ...f.stats, ...(combat?.block != null ? { blockCnt: combat.block } : {}) },
+      basicCombat: combat?.basic,
+      stats: { ...stats, ...f.stats, ...(roster?.block != null ? { blockCnt: roster.block } : {}) },
       immunities: {},
       rangeId: null,
-      rangeGrid: combat?.rangeGrid ?? f.rangeGrid,
+      rangeGrid: roster?.rangeGrid ?? f.rangeGrid,
       dmgType,
       attackKind,
       projectile:
         (combat?.kind === 'melee' ? 'none' : r.projectile) ??
         (attackKind === 'melee' ? 'none' : dmgType === 'heal' ? 'orb' : dmgType === 'arts' ? 'bolt' : 'arrow'),
-      canHitFly: combat?.kind
-        ? attackKind === 'ranged'
-        : (r.canHitFly ?? (attackKind === 'ranged' && (combat != null || r.subProfessionId !== 'fortress'))),
-      targetPriority: r.targetPriority ?? (combat && attackKind === 'ranged' ? 'fly' : null),
+      canHitFly: combat?.canHitFly ?? r.canHitFly ?? (attackKind === 'ranged' && r.subProfessionId !== 'fortress'),
+      targetPriority: combat?.priority ?? r.targetPriority ?? null,
       trait: text(f.traitBase ?? (f.trait?.dsl === undefined ? f.trait : null) ?? r.traitBase ?? r.trait),
       talents: (f.talents ?? r.talents ?? []).map((t, index) => ({
         index,
@@ -301,7 +302,7 @@ function operator(data, r, pluginId, validateDsl) {
         status,
       };
       data.chess[id] = composeUnitRecord(identity, { ...unit, position: f.position }, f, { skillIndex });
-      if (combat) data.chess[id].basicCombat = { ...combat.basic };
+      if (f.basicCombat) data.chess[id].basicCombat = { ...f.basicCombat };
       delete data.chess[id].skill.isDefault;
     }
     for (const id of c.bonds) {

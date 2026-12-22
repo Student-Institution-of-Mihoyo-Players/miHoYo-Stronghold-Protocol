@@ -5,6 +5,9 @@
   "profession": "WARRIOR",
   "subProfessionId": "lord",
   "position": "MELEE",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "deploymentOverride": "MELEE",
   "rarity": 4,
   "as": "chess",
   "chess": {
@@ -28,9 +31,7 @@
       "rangeGrid": [
         [0, 0],
         [0, 1],
-        [0, 2],
-        [0, 3],
-        [0, 4]
+        [0, 2]
       ]
     },
     "elite": {
@@ -45,9 +46,7 @@
       "rangeGrid": [
         [0, 0],
         [0, 1],
-        [0, 2],
-        [0, 3],
-        [0, 4]
+        [0, 2]
       ],
       "skills": [
         {
@@ -124,7 +123,6 @@
       "voice": "char_x_hsr_march_test_one"
     }
   },
-  "attackKind": "ranged",
   "trait": {
     "desc": "阻挡／中近距离输出。释放飞剑对范围内一个敌人造成物理伤害。 / Blocks enemies and launches a sword at one target for physical damage."
   }

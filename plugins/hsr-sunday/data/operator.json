@@ -6,10 +6,9 @@
   "subProfessionId": "ritualist",
   "subProfessionName": "辅助",
   "position": "RANGED",
-  "dmgType": "arts",
   "attackKind": "ranged",
+  "dmgType": "arts",
   "projectile": "bolt",
-  "canHitFly": true,
   "rarity": 5,
   "as": "chess",
   "chess": {
@@ -34,12 +33,12 @@
         "blockCnt": 1
       },
       "rangeGrid": [
+        [0, 0],
         [-1, -1],
         [-1, 0],
         [-1, 1],
         [-1, 2],
         [0, -1],
-        [0, 0],
         [0, 1],
         [0, 2],
         [1, -1],
@@ -60,12 +59,12 @@
         "blockCnt": 1
       },
       "rangeGrid": [
+        [0, 0],
         [-1, -1],
         [-1, 0],
         [-1, 1],
         [-1, 2],
         [0, -1],
-        [0, 0],
         [0, 1],
         [0, 2],
         [1, -1],

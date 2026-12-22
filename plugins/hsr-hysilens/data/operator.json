@@ -11,14 +11,14 @@
   "subProfessionId": "lord",
   "subProfessionName": "领主",
   "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
   "rarity": 5,
   "as": "chess",
   "chess": {
     "tier": 2,
     "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_damage_over_time"]
   },
-  "dmgType": "phys",
-  "attackKind": "melee",
   "forms": {
     "normal": {
       "stats": {
@@ -32,10 +32,10 @@
       "rangeGrid": [
         [0, 0],
         [-1, 1],
-        [0, 1],
-        [1, 1],
         [-1, 2],
+        [0, 1],
         [0, 2],
+        [1, 1],
         [1, 2]
       ],
       "trait": {
@@ -75,10 +75,10 @@
       "rangeGrid": [
         [0, 0],
         [-1, 1],
-        [0, 1],
-        [1, 1],
         [-1, 2],
+        [0, 1],
         [0, 2],
+        [1, 1],
         [1, 2]
       ],
       "trait": {

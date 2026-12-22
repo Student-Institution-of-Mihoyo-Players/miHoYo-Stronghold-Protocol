@@ -5,6 +5,8 @@
   "profession": "PIONEER",
   "subProfessionId": "charger",
   "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
   "rarity": 5,
   "as": "chess",
   "chess": {
@@ -22,11 +24,19 @@
         "aspd": 100,
         "bat": 0.9,
         "cost": 11,
-        "blockCnt": 1
+        "blockCnt": 2
       },
       "rangeGrid": [
         [0, 0],
-        [0, 1]
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2]
       ],
       "tokens": ["token_x_hsr_aglaea_garmentmaker"]
     },
@@ -39,11 +49,19 @@
         "aspd": 100,
         "bat": 0.9,
         "cost": 11,
-        "blockCnt": 1
+        "blockCnt": 2
       },
       "rangeGrid": [
         [0, 0],
-        [0, 1]
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2]
       ],
       "tokens": ["token_x_hsr_aglaea_garmentmaker"]
     }

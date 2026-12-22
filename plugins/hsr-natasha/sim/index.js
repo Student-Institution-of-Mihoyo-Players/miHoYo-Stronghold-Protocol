@@ -4,10 +4,9 @@ export default function setup(sp) {
     let stacks = 0;
     return {
       trait: {
-        healScale: 0.5,
         beforeAttack(battle, unit, ctx) {
           if (ctx.isSkill || !ctx.profile.heal) return;
-          ctx.profile.healScale = (5 + stacks) / 10;
+          ctx.profile.healScale = unit.def.basicCombat.healScale * (1 + stacks * 0.2);
           stacks = 0;
         },
       },

@@ -2,7 +2,6 @@ const tag = 'plugin:hsr-hysilens:maelstrom';
 
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_hysilens_one', () => ({
-    trait: { rangedScale: 1, canHitFly: false },
     skill: {
       kind: 'duration',
       trigger: 'SEARCH',

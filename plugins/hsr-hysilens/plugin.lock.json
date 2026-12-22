@@ -37,7 +37,7 @@
       "bytes": 27398
     },
     "data/operator.json": {
-      "sha256": "eff9e3b42772c1135695dd826c810f91814b77d294712b82260f7603f61bb259",
+      "sha256": "5cc95cddde01e43c6c88dff2110d01310a61ed1f9fbb3ab860091444fe8013f4",
       "bytes": 2944
     },
     "i18n/en.json": {
@@ -49,8 +49,8 @@
       "bytes": 1771
     },
     "sim/index.js": {
-      "sha256": "c717dd0b29f0e5076e8eb55ad5c355f5a60df29e0563fb12e3d382508b0790a1",
-      "bytes": 1229
+      "sha256": "78ba7a7baeeadaf1405518faf2c176a8b0e73fc13bc413b92705628de567782e",
+      "bytes": 1180
     },
     "voice/basic-attack.mp3": {
       "sha256": "2c061f86fe67c5553e6fb5d70ed6deefa591f7710609e836fb5e56b5e03b2000",

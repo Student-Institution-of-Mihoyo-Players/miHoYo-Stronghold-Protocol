@@ -38,7 +38,7 @@ function cast({ battle, unit, target }) {
 
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_guinaifen_one', () => ({
-    trait: { splashRadius: 1, splashScale: 0.5, onEachHit },
+    trait: { onEachHit },
     skill: {
       kind: 'charges',
       trigger: 'SINGLE_ENEMY',
