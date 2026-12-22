@@ -31,6 +31,7 @@ function entry(id, kind, block, grid, basic = {}, placementOverride) {
 }
 const melee = (id, ...args) => entry(id, 'melee', ...args);
 const ranged = (id, ...args) => entry(id, 'ranged', ...args);
+/** @param {(typeof medic | typeof wind) & { healRadius?: number, secondaryHeal?: number }} [basic] */
 const heal = (id, block, grid, basic = medic) => entry(id, 'heal', block, grid, basic);
 
 ranged('001', 0, cone); // 卡芙卡
