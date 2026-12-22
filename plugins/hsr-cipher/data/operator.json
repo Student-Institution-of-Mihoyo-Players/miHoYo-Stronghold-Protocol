@@ -5,7 +5,14 @@
   "profession": "CASTER",
   "subProfessionId": "corecaster",
   "subProfessionName": "中坚术师",
-  "position": "RANGED",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "arts",
+  "basicCombat": {
+    "atkScale": 0.5,
+    "splashRadius": 1,
+    "splashScale": 1
+  },
   "rarity": 5,
   "as": "chess",
   "chess": {
@@ -21,20 +28,9 @@
         "res": 10,
         "bat": 1.65,
         "cost": 18,
-        "blockCnt": 1
+        "blockCnt": 2
       },
-      "rangeGrid": [
-        [0, 0],
-        [0, 1],
-        [0, 2],
-        [0, 3],
-        [-1, 0],
-        [-1, 1],
-        [-1, 2],
-        [1, 0],
-        [1, 1],
-        [1, 2]
-      ]
+      "rangeGrid": [[0, 0]]
     },
     "elite": {
       "stats": {
@@ -44,20 +40,9 @@
         "res": 10,
         "bat": 1.65,
         "cost": 18,
-        "blockCnt": 1
+        "blockCnt": 2
       },
-      "rangeGrid": [
-        [0, 0],
-        [0, 1],
-        [0, 2],
-        [0, 3],
-        [-1, 0],
-        [-1, 1],
-        [-1, 2],
-        [1, 0],
-        [1, 1],
-        [1, 2]
-      ],
+      "rangeGrid": [[0, 0]],
       "skills": [
         {
           "skillId": "skx_hsr_cipher_ultimate",

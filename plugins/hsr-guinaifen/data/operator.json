@@ -2,19 +2,27 @@
   "op": 1,
   "charId": "char_x_hsr_guinaifen_one",
   "name": "桂乃芬",
-  "art": { "assets": { "voice": "char_x_hsr_guinaifen_one" } },
+  "art": {
+    "assets": {
+      "voice": "char_x_hsr_guinaifen_one"
+    }
+  },
   "profession": "SNIPER",
   "subProfessionId": "aoesniper",
   "subProfessionName": "炮手",
   "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "basicCombat": {
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
   "rarity": 2,
   "as": "chess",
   "chess": {
     "tier": 1,
     "bonds": ["bond_x_currency_protocol_xianzhou_fleet", "bond_x_currency_protocol_damage_over_time"]
   },
-  "dmgType": "phys",
-  "attackKind": "ranged",
   "forms": {
     "normal": {
       "stats": {
@@ -27,17 +35,17 @@
       },
       "rangeGrid": [
         [0, 0],
-        [0, 1],
-        [0, 2],
+        [-1, 0],
         [-1, 1],
         [-1, 2],
-        [1, 2],
-        [1, 1],
         [-1, 3],
+        [0, 1],
+        [0, 2],
         [0, 3],
-        [1, 3],
         [1, 0],
-        [-1, 0]
+        [1, 1],
+        [1, 2],
+        [1, 3]
       ],
       "trait": {
         "desc": "<休整期结束时>自身所属的已激活羁绊层数+1。",
@@ -92,17 +100,17 @@
       },
       "rangeGrid": [
         [0, 0],
-        [0, 1],
-        [0, 2],
+        [-1, 0],
         [-1, 1],
         [-1, 2],
-        [1, 2],
-        [1, 1],
         [-1, 3],
+        [0, 1],
+        [0, 2],
         [0, 3],
-        [1, 3],
         [1, 0],
-        [-1, 0]
+        [1, 1],
+        [1, 2],
+        [1, 3]
       ],
       "trait": {
         "desc": "<休整期结束时>自身所属的已激活羁绊层数+2。",

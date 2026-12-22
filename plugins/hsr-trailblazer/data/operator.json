@@ -6,9 +6,13 @@
   "subProfessionId": "fighter",
   "subProfessionName": "近卫",
   "position": "MELEE",
-  "dmgType": "phys",
   "attackKind": "melee",
-  "canHitFly": false,
+  "dmgType": "phys",
+  "basicCombat": {
+    "atkScale": 0.5,
+    "splashRadius": 0.5,
+    "splashScale": 1
+  },
   "rarity": 5,
   "as": "chess",
   "chess": {

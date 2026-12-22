@@ -18,11 +18,16 @@ not just the page title or a search snippet. Do not send private files, cookies 
 
 ## Build a compact working spec
 
+Use the [HSR combat rules](../../../../docs/HSR-COMBAT.md) for defaults. Record explicit exceptions and
+put attackKind, dmgType, both rangeGrid and blockCnt values, and any basicCombat or deploymentOverride
+directly in the plugin's operator JSON. Keep static values out of script traits. Never add standalone
+characters to shared defaults or the temporary test roster table. Do not request a vanilla profession or subclass as a design decision.
+
 Keep one row per form or summon. Record only the fields relevant to the task.
 
 | Area     | Fields to resolve                                                                                  |
 | -------- | -------------------------------------------------------------------------------------------------- |
-| Identity | Character, tier, normal and elite differences, profession, subclass, placement, block, role        |
+| Identity | Character, tier, normal and elite differences, melee/ranged type, placement, block, role           |
 | Bonds    | Factions, fixed or chosen styles, counts, thresholds, layer recipients, caps, duration, removal    |
 | Combat   | HP, ATK, DEF, RES, interval, cost, attack grid, targeting, damage type and multipliers             |
 | Skills   | Initial SP, recovery, cost, trigger, cooldown, targets, duration, extra casts and resource effects |

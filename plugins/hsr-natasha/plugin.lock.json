@@ -37,8 +37,8 @@
       "bytes": 4441
     },
     "data/operator.json": {
-      "sha256": "f9598cb46b51a5a71ee06a62ed36e22e39e7b49f56411244c7fe982eb7aaee34",
-      "bytes": 3415
+      "sha256": "952e11161dd07a9404830309647ed891e27375d71a54c8aed85b767a708c5c52",
+      "bytes": 3505
     },
     "fx/candy.png": {
       "sha256": "621e3b92886ac84dbc7ae5b97fdad24a7d83fd6bc6e40a038987b4d280c8d227",
@@ -57,8 +57,8 @@
       "bytes": 2021
     },
     "sim/index.js": {
-      "sha256": "3a16726b69ff9fe27c69fb4925768f367c174068a9540100dc36cc382ad83816",
-      "bytes": 3013
+      "sha256": "47fac9c23e8f8cd5c5126931f156028ccf7d9d7b9e2965d452d262e12603ee09",
+      "bytes": 3023
     }
   },
   "spine": {

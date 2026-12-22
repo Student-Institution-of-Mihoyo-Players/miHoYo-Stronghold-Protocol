@@ -475,3 +475,47 @@ test('a MELEE compact form copies placeOnRanged onto both chess records', () => 
   assert.equal(elite.placeOnRanged, true);
   assert.equal(meleeOnHighGround(elite), true);
 });
+
+test('standalone HSR forms take their own grid, block, deployment and basic attack values', () => {
+  // Use a character also in the test roster to catch overrides tied to character identity.
+  const record = JSON.parse(
+    fs.readFileSync(new URL('../../plugins/hsr-cipher/data/operator.json', import.meta.url), 'utf8'),
+  );
+  record.chess.bonds = [Object.keys(base.bonds)[0]];
+  record.attackKind = 'ranged';
+  record.forms.normal.rangeGrid = [
+    [0, 0],
+    [1, 0],
+  ];
+  record.forms.elite.rangeGrid = [
+    [0, 0],
+    [0, 3],
+  ];
+  record.forms.elite.stats.blockCnt = 4;
+  record.basicCombat = { splashRadius: 2, splashScale: 0.25 };
+  const expand = () => expandRecords(base, [record], { pluginId: 'hsr-cipher', validateDsl });
+  const { problems, data } = expand();
+  assert.deepEqual(problems, []);
+  for (const [suffix, form] of [
+    ['a', 'normal'],
+    ['b', 'elite'],
+  ]) {
+    const rec = data.chess['chess_x_hsr_cipher_one_' + suffix];
+    assert.deepEqual(rec.rangeGrid, record.forms[form].rangeGrid);
+    assert.equal(rec.stats.blockCnt, record.forms[form].stats.blockCnt);
+    assert.deepEqual(rec.basicCombat, record.basicCombat);
+    assert.equal(rec.position, 'RANGED');
+    assert.equal(rec.canHitFly, true);
+    assert.equal(rec.targetPriority, 'fly');
+  }
+  record.deploymentOverride = 'MELEE';
+  record.canHitFly = false;
+  const changed = expand().data.chess.chess_x_hsr_cipher_one_a;
+  assert.equal(changed.position, 'MELEE');
+  assert.equal(changed.targetPriority, null);
+  assert.equal(changed.attackKind, 'ranged');
+  record.basicCombat.splashScale = -1;
+  assert.ok(expand().problems.length);
+  record.basicCombat = { unknown: true };
+  assert.ok(expand().problems.length);
+});

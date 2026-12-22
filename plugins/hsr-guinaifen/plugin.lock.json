@@ -33,8 +33,8 @@
       "bytes": 99061
     },
     "data/operator.json": {
-      "sha256": "132bc93d806c3689e1ebadecdb78d52de5fef81f5480d1d89021134152b10b19",
-      "bytes": 4367
+      "sha256": "84f4c3ae94ec41b6deccd58f026cb975df8e6d6fa1025b719ad4449388a26ce2",
+      "bytes": 4453
     },
     "fx/burst.png": {
       "sha256": "bd3981618673119e6de80d574a2c1f7cc80d4a7729c13e11fcabcffbe668e9dc",
@@ -53,8 +53,8 @@
       "bytes": 3997
     },
     "sim/index.js": {
-      "sha256": "84ef67f9f652fdd84c530e768fef6ef2b70ee0918570d3077d244420c3d94aee",
-      "bytes": 1278
+      "sha256": "1490258110ed0cfa9a1ad8e0a41f6e58a863126c723a9adbaf1939ab3332c491",
+      "bytes": 1243
     },
     "voice/cn/attack-1.ogg": {
       "sha256": "3f3feda6a4f82a682da5bd414e7e0fed7661ca2772537c48f4198d4faa0b1776",

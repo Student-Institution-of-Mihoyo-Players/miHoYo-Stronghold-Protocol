@@ -1,10 +1,25 @@
 # HSR character combat rules
 
-The [combat table](../shared/plugins/hsrCombat.js) applies the 21 December character archive to
-existing HSR packages at record expansion, including both forms and test roster aliases. It leaves
-their package files, vanilla operators and summons intact. Change a migrated character's table entry
-when changing its deployment, basic attack or grid. The original JSON may still show legacy values.
-Slots, bonds and equipment retain the original profession labels for compatibility.
+## Authoring a standalone character
+
+Edit the compact operator JSON listed in the plugin manifest's `operators` array. The
+[shared defaults](../shared/plugins/hsrCombat.js) contain no character IDs. The
+[temporary roster table](../shared/plugins/testRosterCombat.js) only applies to
+`currency-roster-test`. When retiring that plugin, remove the table and its lookup in
+`shared/plugins/records.js`. Standalone character packages need no migration.
+
+- Declare `attackKind` (melee, ranged, heal or none) and `dmgType` on the operator. A form can
+  override these fields. Always supply `position` for compatibility. Keep it consistent with the
+  intended deployment. Use `deploymentOverride` (MELEE or RANGED) only for explicit exceptions.
+- Set `forms.normal.stats.blockCnt`, `forms.elite.stats.blockCnt` and each form's `rangeGrid`
+  directly. Include [0, 0] unless the design explicitly requires a blind spot.
+- For exceptions use `canHitFly`, `targetPriority` or `basicCombat`. The latter accepts
+  `atkScale`, `maxTargets`, `splashRadius`, `splashScale`, `healScale`, `healMaxHpRatio`,
+  `healRadius`, `secondaryHeal` and `noAttack`. Set `noAttack: true` for a non-attacking unit.
+  Splash and secondary healing are relative to the primary amount. Keep only dynamic effects in
+  scripts. Avoid duplicating static values in kit traits, which take precedence at runtime.
+- Preserve profession labels for the current package format and equipment. No branch traits
+  are applied to these operators. Pack and validate both forms after editing the source.
 
 ## Basic attacks
 
@@ -85,8 +100,7 @@ Natasha targets injured allies, including herself. Guinaifen's splash is an expl
 
 Source: [羁绊角色档案](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx), 21 December snapshot.
 The scope covers deployment, block count, basic targeting, attack grids, multipliers and splash.
-The roster generator continues to produce the old metadata. The combat table takes effect when
-operators are composed for play. No new active skill or talent is supplied for a placeholder.
+Only the temporary test roster still receives a table override. No new active skill or talent is supplied for a placeholder.
 
 - March 7th, Aventurine and Cerydra deploy on the ground but use ranged attacks. Jade uses a melee
   attack from a high tile. High-tile deployment also allows ground tiles under the usual board rules.
@@ -110,7 +124,6 @@ operators are composed for play. No new active skill or talent is supplied for a
 | Aglaea     | Share speed stacks and trigger follow-ups                     | Redeploy or accelerate Garmentmaker                                                                     |
 | Black Swan | Apply DoT                                                     | Also deal an initial direct hit                                                                         |
 | Anaxa      | Unfinished skill left alone                                   | Single-target hit and three bounces                                                                     |
-| Hysilens   | Base branch still has the performance skill                   | Incoming damage during the skill can apply DoT to the attacker. Implementation belongs to PR #56.       |
+| Hysilens   | Uses the incoming-damage trigger from PR #56                  | Incoming damage during the skill can apply DoT to the attacker. Implementation belongs to PR #56.       |
 
-PR #56 also owns Guinaifen and Natasha. Its Guinaifen script has a private selector. Apply the
-integration change switching that script to SINGLE_ENEMY after the branches are combined.
+PR #56 also owns Guinaifen and Natasha. The integration branch uses SINGLE_ENEMY for Guinaifen.

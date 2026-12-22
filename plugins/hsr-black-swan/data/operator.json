@@ -6,6 +6,8 @@
   "subProfessionId": "corecaster",
   "subProfessionName": "中坚术师",
   "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
   "rarity": 5,
   "as": "chess",
   "chess": {
@@ -13,8 +15,6 @@
     "bonds": ["bond_x_currency_protocol_damage_over_time", "bond_x_currency_protocol_dreamweave"],
     "garrisonIds": ["garrison_x_hsr_black_swan_gain_layers"]
   },
-  "dmgType": "arts",
-  "attackKind": "ranged",
   "forms": {
     "normal": {
       "stats": {

@@ -33,8 +33,8 @@
       "bytes": 143248
     },
     "data/operator.json": {
-      "sha256": "0f0e00645051dc40c857813c6abe9152f615b8e006a4bb87804cd1a7feae4565",
-      "bytes": 1839
+      "sha256": "9753ff27fe1acff563dfbc7846137c6b905f85ce577637f5d80a35b225064e3d",
+      "bytes": 1908
     },
     "data/trait.json": {
       "sha256": "3df49d3588c4553ae659524add3b846737e55af2237999ff3c41b6e93e65f4ae",
@@ -49,8 +49,8 @@
       "bytes": 1376
     },
     "sim/index.js": {
-      "sha256": "4a0d4c0775f686bdd534e9ba97d4b3a016a41228feb35733778d146455421392",
-      "bytes": 3942
+      "sha256": "8cccddfc2ca3cea081ec09f1d9b13619a0af880f13f7b36b6859dfc8d113f6e0",
+      "bytes": 3877
     }
   },
   "spine": {
