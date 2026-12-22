@@ -8,10 +8,14 @@ Slots, bonds and equipment retain the original profession labels for compatibili
 
 ## Basic attacks
 
-| Type   | Default placement | Eligible enemies | Priority among eligible targets |
-| ------ | ----------------- | ---------------- | ------------------------------- |
-| Melee  | Ground            | Ground only      | Standard targeting              |
-| Ranged | High tile         | Air and ground   | Air first, then ground          |
+| Type   | Default placement   | Eligible enemies | Priority among eligible targets |
+| ------ | ------------------- | ---------------- | ------------------------------- |
+| Melee  | Ground              | Ground only      | Standard targeting              |
+| Ranged | Ground or high tile | Air and ground   | Air first, then ground          |
+
+Attack kind determines deployment by default. Healing uses ranged placement. Units without a basic
+attack use their configured placement. Only supply a placement override for an explicit exception.
+Deployment never grants air targeting or changes damage.
 
 Apply range, visibility and other eligibility checks before ranking targets. Use normal targeting within
 each priority group. An ineligible flyer must never prevent a ground attack. Air priority applies to

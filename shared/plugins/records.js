@@ -1,5 +1,5 @@
 // Compact records → the existing DATA.md shapes (DESIGN §32.5). No official record is replaced here.
-import { hsrCombat } from './hsrCombat.js';
+import { deploymentForAttack, hsrCombat } from './hsrCombat.js';
 import { RECORD_SCHEMA, OPERATOR_ART_SCHEMA, OPERATOR_ORIGIN_SCHEMA } from './recordsSchema.js';
 import { composeUnitRecord } from '../standIn.js';
 import { clone, object, own, problem, jsonProblems, mergeData, recordId, namespace, RECORD_MAPS } from './dataUtils.js';
@@ -149,7 +149,7 @@ function operator(data, r, pluginId, validateDsl) {
     profession: r.profession,
     subProfessionId: r.subProfessionId,
     subProfessionName: r.subProfessionName ?? '',
-    position: combat?.position ?? r.position,
+    position: r.position,
     nationId: r.nationId ?? null,
     isNotObtainable: false,
     assets: {
@@ -217,9 +217,11 @@ function operator(data, r, pluginId, validateDsl) {
     // [ASSUMED] A compact MELEE form may set placeOnRanged: true without 「可以放置于远程位」.
     // composeUnitRecord copies that boolean onto the shop chess (GitHub #676).
     // Any other value, and the flag on a RANGED operator, is not stored.
-    const placeOnRanged = unit.position === 'MELEE' && f.placeOnRanged === true;
+    const position = combat ? (combat.position ?? deploymentForAttack(attackKind, r.position)) : r.position;
+    const placeOnRanged = position === 'MELEE' && f.placeOnRanged === true;
     return {
       status,
+      position,
       stats: { ...stats, ...f.stats, ...(combat?.block != null ? { blockCnt: combat.block } : {}) },
       immunities: {},
       rangeId: null,
@@ -298,7 +300,7 @@ function operator(data, r, pluginId, validateDsl) {
         upgradeChessId: golden ? null : goldenId,
         status,
       };
-      data.chess[id] = composeUnitRecord(identity, unit, f, { skillIndex });
+      data.chess[id] = composeUnitRecord(identity, { ...unit, position: f.position }, f, { skillIndex });
       if (combat) data.chess[id].basicCombat = { ...combat.basic };
       delete data.chess[id].skill.isDefault;
     }

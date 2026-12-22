@@ -13,6 +13,8 @@ import { makeMatch, DATA } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
 import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
+import { canPlace, positionClass } from '../../server/match/board.js';
+import { deploymentForAttack } from '../../shared/plugins/hsrCombat.js';
 import { resolveProfile } from '../../server/sim/professions.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { makeBattle } from '../helpers/battleHarness.js';
@@ -20,6 +22,13 @@ import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../.
 import { createDataStore } from '../../public/js/data.js';
 
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
+
+test('HSR attack kind takes precedence over legacy deployment metadata', () => {
+  assert.equal(deploymentForAttack('ranged', 'MELEE'), 'RANGED');
+  assert.equal(deploymentForAttack('heal', 'MELEE'), 'RANGED');
+  assert.equal(deploymentForAttack('melee', 'RANGED'), 'MELEE');
+  assert.equal(deploymentForAttack('none', 'MELEE'), 'MELEE');
+});
 
 test('generated roster files match the source without rewriting them', () => {
   assert.match(
@@ -86,6 +95,14 @@ test('the design roster is the only visible shop roster in its test version', (t
   for (const rec of Object.values(data.chess).filter((c) => c.charId?.startsWith('char_x_currency_roster_test_'))) {
     const def = source.getChess(rec.chessId);
     const profile = resolveProfile(def);
+    const groundOnly =
+      ['三月七·存护', '砂金', '刻律德菈'].includes(rec.name) || (def.attackKind === 'melee' && rec.name !== '翡翠');
+    const tiles = new Map([
+      ['10,4', 'melee'],
+      ['10,5', 'ranged'],
+    ]);
+    assert.equal(canPlace(tiles, positionClass(rec), 10, 4), true, rec.name);
+    assert.equal(canPlace(tiles, positionClass(rec), 10, 5), !groundOnly, rec.name);
     assert.equal(profile.sub, null, rec.name);
     assert.ok(
       def.rangeGrid.some(([r, c]) => r === 0 && c === 0),
