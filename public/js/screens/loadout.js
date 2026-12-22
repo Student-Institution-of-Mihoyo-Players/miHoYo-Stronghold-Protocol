@@ -32,6 +32,7 @@
 // screenshot or video of the event screen offline): the card frame and its colours, the two-row flow, the bottom tier
 // bar, the 快速配置 columns and the 转场 timings (css/screens/loadout.css).
 
+import { hasCombatRole, combatLabel, placementLabel, attackLabel, damageLabel } from '../ui/combatLabels.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { useOfficialLook } from '../ui/officialLook.js';
 import {
@@ -330,9 +331,13 @@ function Detail({
           ${changed ? html`<span class="lo-badge lo-badge--changed">${t('已调整')}</span>` : html`<span class="lo-badge lo-badge--plain">${t('默认配置')}</span>`}</div>
         <h2 class="lo-dhead__name">${chess.name}</h2>
         <span class="lo-dhead__en">${chess.appellation || ''}</span>
-        <span class="lo-dhead__class">
-          <${Img} src=${profGlyphUrl(m, chess.profession)} class="lo-dhead__prof lo-profglyph" />${t(PROF_NAME[chess.profession] || '')}
-          <i class="lo-sep"></i><${Img} src=${subProfIconUrl(m, chess)} class="lo-dhead__prof" />${chess.subProfessionName || ''}
+        <span class=${cx('lo-dhead__class', hasCombatRole(chess) && 'lo-dhead__class--combat')}>
+          ${
+            hasCombatRole(chess)
+              ? html`<${Icon} name=${chess.attackKind} />${combatLabel(chess)}<i class="lo-sep"></i><span>${placementLabel(chess)}</span>`
+              : html`<${Img} src=${profGlyphUrl(m, chess.profession)} class="lo-dhead__prof lo-profglyph" />${t(PROF_NAME[chess.profession] || '')}
+          <i class="lo-sep"></i><${Img} src=${subProfIconUrl(m, chess)} class="lo-dhead__prof" />${chess.subProfessionName || ''}`
+          }
         </span>
         <span class="lo-dhead__bonds">${(chess.bonds || []).map(
           (b) => html`<span key=${b} class="lo-bond">
@@ -382,8 +387,25 @@ function Detail({
 // ---- filters -------------------------------------------------------------------------------------------------------------
 
 /** The roster's filters; `onDeck` (the list view): a button at the end that switches to the 卡片视图. */
-function Filters({ m, filters, onFilters, bonds, onDeck = null }) {
+export function Filters({ m, roster, filters, onFilters, bonds, onDeck = null }) {
   const set = (patch) => onFilters({ ...filters, ...patch });
+  const hsr = roster.some(hasCombatRole);
+  const original = roster.some((c) => !hasCombatRole(c));
+  function selectRole(key, value) {
+    const patch = { prof: null, [key]: value };
+    if (value === 'heal' || value === 'none') patch.damage = null;
+    if (key === 'damage' && value && ['heal', 'none'].includes(filters.attack)) patch.attack = null;
+    set(patch);
+  }
+  const choices = (key, label, values, describe) => html`<div class="lo-chips" role="group" aria-label=${label}>
+    <span class="lo-select__k">${label}</span>
+    ${[null, ...values].map((value) => {
+      const active = !filters.prof && (filters[key] ?? null) === value;
+      return html`<button type="button" key=${value || 'all'} class=${cx('lo-chip', active && 'is-on')} aria-pressed=${active}
+        onClick=${() => selectRole(key, active ? null : value)}>
+        ${value && key === 'attack' ? html`<${Icon} name=${value} />` : null}${value ? describe(value) : t('全部')}</button>`;
+    })}
+  </div>`;
   return html`<div class="lo-filters">
     <div class="lo-frow">
       <div class="lo-chips" role="group" aria-label=${t('阶级')}>
@@ -395,11 +417,14 @@ function Filters({ m, filters, onFilters, bonds, onDeck = null }) {
           aria-pressed=${filters.tier === tier ? 'true' : 'false'} title=${t('{tier}阶', { tier })} onClick=${() => set({ tier: filters.tier === tier ? null : tier })}><span class="num">${ROMAN[tier]}</span></button>`,
         )}
       </div>
-      <${TextField} size="sm" icon="search" value=${filters.query} placeholder=${t('搜索干员 / 职业 / 盟约')} class="lo-search"
+      <${TextField} size="sm" icon="search" value=${filters.query} placeholder=${hsr ? t('搜索干员 / 攻击方式 / 盟约') : t('搜索干员 / 职业 / 盟约')} class="lo-search"
         onInput=${(v) => set({ query: String(v).slice(0, 24) })} />
     </div>
     <div class="lo-frow">
-      <${ProfFilter} m=${m} prof=${filters.prof} onProf=${(prof) => set({ prof })} />
+      ${hsr ? choices('attack', t('攻击方式'), ['melee', 'ranged', 'heal', 'none'], attackLabel) : null}
+      ${hsr ? choices('damage', t('伤害类型'), ['phys', 'arts'], damageLabel) : null}
+      ${original && hsr ? html`<span class="lo-select__k">${t('原版职业')}</span>` : null}
+      ${original ? html`<${ProfFilter} m=${m} prof=${filters.prof} onProf=${(prof) => set({ prof, attack: null, damage: null })} />` : null}
       <label class="lo-select">
         <span class="lo-select__k">${t('盟约')}</span>
         <${ComboBox} label=${t('按盟约筛选')} value=${filters.bond || ''}
@@ -478,7 +503,7 @@ export function DeckCard({
         <span class="lo-op__art">
           <${OperatorImage} m=${m} chess=${chess} portrait avatarFallback fallback=${html`<span class="lo-op__glyph">${[...(chess.name || '?')][0]}</span>`} />
         </span>
-        <${Img} src=${subProfIconUrl(m, chess)} class="lo-op__sub" />
+        ${hasCombatRole(chess) ? html`<${Icon} name=${chess.attackKind} title=${combatLabel(chess)} class="lo-op__sub" />` : html`<${Img} src=${subProfIconUrl(m, chess)} class="lo-op__sub" />`}
         ${notOwned ? html`<span class="lo-op__ribbon" title=${t('未持有（干员持有）：由替补干员上场')}>${t('替补')}</span>` : null}
         <span class="lo-op__kit">
           <span class="lo-op__slot"><${SkillIcon} m=${m} rec=${skRec} index=${choice.skill} size="q" /></span>
@@ -690,10 +715,10 @@ const DECK_HELP = Object.freeze([
     N_('「筛选」按阶级、职业、盟约、名字查找，或切换回列表视图；「更多」里导出 / 导入调配、全部恢复默认。'),
   ],
 ]);
-export function DeckHelp({ onClose }) {
+export function DeckHelp({ onClose, combat = false }) {
   return html`<${Modal} open=${true} onClose=${onClose} title=${t('卡片视图说明')} micro="CARD VIEW"
       actions=${html`<${Button} variant="primary" onClick=${onClose}>${t('知道了')}<//>`}>
-    <dl class="lo-help">${DECK_HELP.map(([k, v]) => html`<${Fragment} key=${k}><dt>${t(k)}</dt><dd>${t(v)}</dd><//>`)}</dl>
+    <dl class="lo-help">${DECK_HELP.map(([k, v]) => html`<${Fragment} key=${k}><dt>${t(k)}</dt><dd>${combat && k === DECK_HELP.at(-1)[0] ? t('按攻击方式和伤害类型筛选插件角色。「更多」可导入、导出或重置调配。') : t(v)}</dd><//>`)}</dl>
   <//>`;
 }
 
@@ -785,6 +810,15 @@ function LoadoutScreen({ st }) {
           (a.bondOrder ?? 0) - (b.bondOrder ?? 0) ||
           String(a.name).localeCompare(String(b.name), 'zh'),
       );
+  }, [ready, roster]);
+  useEffect(() => {
+    if (!ready || !roster.length) return;
+    const { filters } = loadoutStore.get();
+    if (
+      (filters.prof && roster.every(hasCombatRole)) ||
+      ((filters.attack || filters.damage) && !roster.some(hasCombatRole))
+    )
+      loadoutStore.set({ filters: { ...filters, prof: null, attack: null, damage: null } });
   }, [ready, roster]);
   const list = filterRoster(roster, st.filters, st.entries, getChess, getBond, st.ops, potentialEditable);
   const selId =
@@ -1091,11 +1125,22 @@ function LoadoutScreen({ st }) {
     setActiveTier(tier);
   };
   const nFilters =
-    ['tier', 'prof', 'bond', 'changedOnly'].filter((k) => !!st.filters?.[k]).length +
+    ['tier', 'prof', 'attack', 'damage', 'bond', 'changedOnly'].filter((k) => !!st.filters?.[k]).length +
     (String(st.filters?.query || '').trim() ? 1 : 0);
   const tierCounts = Object.fromEntries(DECK_TIERS.map((tier) => [tier, list.filter((c) => c.tier === tier).length]));
   const clearFilters = () =>
-    loadoutStore.set({ filters: { ...st.filters, tier: null, prof: null, bond: null, query: '', changedOnly: false } });
+    loadoutStore.set({
+      filters: {
+        ...st.filters,
+        tier: null,
+        prof: null,
+        attack: null,
+        damage: null,
+        bond: null,
+        query: '',
+        changedOnly: false,
+      },
+    });
 
   const [syncText, syncCls] =
     tab === 'ownership' ? OWN_SYNC_TEXT[st.ownSync] || OWN_SYNC_TEXT.idle : SYNC_TEXT[st.sync] || SYNC_TEXT.idle;
@@ -1193,7 +1238,7 @@ function LoadoutScreen({ st }) {
             ${
               menu === 'filter'
                 ? html`<div class="lo-pop lo-pop--filter">
-              <${Filters} m=${m} filters=${st.filters} bonds=${bonds} onFilters=${(filters) => loadoutStore.set({ filters })} />
+              <${Filters} roster=${roster} m=${m} filters=${st.filters} bonds=${bonds} onFilters=${(filters) => loadoutStore.set({ filters })} />
               <div class="lo-pop__row">
                 <span class="lo-pop__k">${t('显示方式')}</span>
                 <div class="lo-seg" role="tablist">
@@ -1289,7 +1334,7 @@ function LoadoutScreen({ st }) {
         locked=${locked ? lockedText : null} />`
               : html`<main class=${cx('lo-body', narrowDetail && 'is-detail')}>
       <section class="lo-roster">
-        <${Filters} m=${m} filters=${st.filters} bonds=${bonds} onFilters=${(filters) => loadoutStore.set({ filters })} onDeck=${() => setView('deck')} />
+        <${Filters} roster=${roster} m=${m} filters=${st.filters} bonds=${bonds} onFilters=${(filters) => loadoutStore.set({ filters })} onDeck=${() => setView('deck')} />
         <div class="lo-list" ref=${gridRef}>
           <${RosterHead} />
           <div class="lo-list__rows" role="list" aria-label=${t('干员列表')}>
@@ -1314,7 +1359,7 @@ function LoadoutScreen({ st }) {
     </main>`
     }
   </div>
-  ${help ? html`<${DeckHelp} onClose=${() => setHelp(false)} />` : null}
+  ${help ? html`<${DeckHelp} combat=${roster.some(hasCombatRole)} onClose=${() => setHelp(false)} />` : null}
   ${
     io
       ? html`<${Modal} open=${true} onClose=${() => setIo(null)}

@@ -9,6 +9,7 @@
 // player's own pieces). The list lives in ui/loadoutSync.js (localStorage + room.ownership); the model is
 // ui/ownershipModel.js. Styles: css/screens/loadout.css (own-*).
 
+import { hasCombatRole, combatLabel } from '../ui/combatLabels.js';
 import { useMemo, useState } from '../../vendor/hooks.module.js';
 import { html, TierChip, Icon } from '../ui/components.js';
 import { OperatorImage } from '../ui/gameComponents.js';
@@ -40,7 +41,7 @@ export function OwnCard({ m, chess, backups, owned, onToggle }) {
       <span class="own-card__ava"><${OperatorImage} m=${m} chess=${chess} fallback=${html`<b>${[...(chess.name || '?')][0]}</b>`} /></span>
       <span class="own-card__txt">
         <b class="own-card__name">${chess.name}</b>
-        <small>${t(PROF_NAME[chess.profession] || '')}${chess.subProfessionName ? ` · ${chess.subProfessionName}` : ''}</small>
+        <small>${hasCombatRole(chess) ? combatLabel(chess) : html`${t(PROF_NAME[chess.profession] || '')}${chess.subProfessionName ? ` · ${chess.subProfessionName}` : ''}`}</small>
       </span>
     </span>
     <span class="own-card__arrow" aria-hidden="true"><${Icon} name="chevronRight" /></span>

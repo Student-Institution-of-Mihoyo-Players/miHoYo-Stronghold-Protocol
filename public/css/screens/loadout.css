@@ -1019,6 +1019,9 @@
   font-size: max(0.15rem, 10px);
   color: var(--text-md);
 }
+.lo-dhead__class--combat {
+  flex-wrap: wrap;
+}
 .lo-dhead__prof {
   width: max(0.2rem, 13px);
   height: max(0.2rem, 13px);

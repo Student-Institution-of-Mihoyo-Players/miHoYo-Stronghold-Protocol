@@ -5,6 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { getData } from '../../server/data.js';
+import { attackRangeGrid } from '../../shared/loadoutRecord.js';
+import { rotateOffset } from '../../public/js/ui/facing.js';
+import { testRosterCombat } from '../../shared/plugins/testRosterCombat.js';
 import { expandRecords } from '../../shared/plugins/records.js';
 import { validateData, validateReferences } from '../../shared/plugins/validate.js';
 import { validateDsl } from '../../server/sim/content/dsl/validate.js';
@@ -482,6 +485,24 @@ test('standalone HSR forms take their own grid, block, deployment and basic atta
     fs.readFileSync(new URL('../../plugins/hsr-cipher/data/operator.json', import.meta.url), 'utf8'),
   );
   record.chess.bonds = [Object.keys(base.bonds)[0]];
+  const grid = [
+    [0, 0],
+    [0, 1],
+  ];
+  assert.deepEqual(testRosterCombat('char_x_currency_roster_test_030').rangeGrid, grid);
+  const initial = expandRecords(base, [record], { pluginId: 'hsr-cipher', validateDsl });
+  assert.deepEqual(initial.problems, []);
+  for (const suffix of ['a', 'b']) {
+    const rec = initial.data.chess['chess_x_hsr_cipher_one_' + suffix];
+    assert.deepEqual(rec.rangeGrid, grid);
+    assert.deepEqual(attackRangeGrid(rec), grid);
+    for (const [dir, ahead] of Object.entries({ RIGHT: [0, 1], LEFT: [0, -1], UP: [1, 0], DOWN: [-1, 0] })) {
+      assert.deepEqual(
+        attackRangeGrid(rec).map(([r, c]) => rotateOffset(r, c, dir)),
+        [[0, 0], ahead],
+      );
+    }
+  }
   record.attackKind = 'ranged';
   record.forms.normal.rangeGrid = [
     [0, 0],
