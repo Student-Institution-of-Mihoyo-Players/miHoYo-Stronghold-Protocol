@@ -26,7 +26,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 ## DoT · 持续伤害
 
-The 21 December design update specifies thresholds of 2, 3 and 5. The shared bond uses `bond_x_currency_protocol_damage_over_time`. Guinaifen and Hysilens supply character effects. The Fleet definition also lives in this plugin so standalone characters do not need the test roster.
+The 21 December design update specifies thresholds of 2, 3 and 5. The shared bond uses `bond_x_currency_protocol_damage_over_time`. Black Swan, Guinaifen, Hysilens and Natasha apply their own periodic damage effects. The Fleet definition also lives in this plugin so standalone characters do not need the test roster.
 
 - At 2, after a Damage Over Time member casts a Skill, trigger each active DoT on every enemy in the caster's attack range or blocked by the caster once. The Bond applies no DoT of its own. The extra hit uses `1 + 0.01 × layers` of one tick before mitigation. It preserves the original source, damage type, tick schedule and duration.
 - At 3, each active application adds `2% + 0.02% × layers` DMG taken and reduces movement speed by 4%. Repeated applications by one character count separately. Only the first 10 count for these modifiers, while detonation triggers all of them. [ASSUMED] Joint defense uses the highest eligible layer count once.

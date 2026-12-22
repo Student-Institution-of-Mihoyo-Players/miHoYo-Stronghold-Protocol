@@ -18,7 +18,8 @@ export function install(battle) {
   const owners = battle.players.filter((p) => members(battle, p.playerId) >= 3);
   const layers = () => owners.reduce((best, p) => Math.max(best, bondLayers(battle, p.playerId, DOT_BOND)), 0);
   let current = layers();
-  battle.dotExtension = (source) => (members(battle, source.ownerId) >= 5 ? 2 : 0);
+  const eligible = (source) => source?.side === 'ally' && members(battle, source.ownerId) >= 5;
+  battle.dotExtension = (source, target) => (target.side === 'enemy' && eligible(source) ? 2 : 0);
   battle.onDotChange = (target) => {
     if (target.side !== 'enemy') return;
     if (!owners.length || !target.alive) return;
@@ -52,7 +53,7 @@ export function install(battle) {
           distance = d;
         }
       }
-      if (nearest) transferDots(battle, unit, nearest, (source) => members(battle, source.ownerId) >= 5);
+      if (nearest) transferDots(battle, unit, nearest, eligible);
     });
   battle.on('skillStart', ({ unit }) => {
     if (unit.kind !== 'op' || unit.side !== 'ally' || !unit.deployed || members(battle, unit.ownerId) < 2) return;

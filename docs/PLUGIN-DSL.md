@@ -56,7 +56,7 @@ Every action delegates directly to built-in engine helpers: `buff` (`addBuff`, a
 multiples of the interval (1/30–30 seconds) after application, for a total of `times` hits (1–8, default 1).
 Each hit lands on the first simulation tick at or after its due time and uses the amount calculated on
 application, applies the target's mitigation, and bypasses dodge by default. The buff stays on the target as it moves
-out of range, and reapplication from the same source and skill refreshes it. `then` runs when the buff is applied.
+out of range, and each application from the same source and skill keeps its own clock and remaining ticks. `then` runs when the buff is applied.
 
 ## 5. Budgets & Reentrancy
 

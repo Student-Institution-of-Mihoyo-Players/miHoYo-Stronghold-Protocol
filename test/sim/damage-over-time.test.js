@@ -265,3 +265,37 @@ test('no transfer below five members, outside one tile, on leak or after the fin
     assert.ok(!far.findBuff('fire'));
   }
 });
+
+test('invalid DoTs cannot create exposure or slow', () => {
+  const { b, caster, target } = example(3);
+  const spec = { source: caster, key: 'test', ticks: 2, amount: 100 };
+  const before = [target.s.dmgTakenMul, target.s.moveMul];
+  for (const bad of [
+    null,
+    undefined,
+    42,
+    ...[0, -1, NaN, Infinity].flatMap((v) => [
+      { ...spec, amount: v },
+      { ...spec, atkRatio: v },
+    ]),
+    ...['', ' ', undefined, 42].map((key) => ({ ...spec, key })),
+  ])
+    assert.equal(b.applyDot(target, bad), null);
+  assert.ok(!target.buffs.some((v) => v.tags.includes('dot')));
+  assert.deepEqual([target.s.dmgTakenMul, target.s.moveMul], before);
+});
+
+test('five members extend and transfer only allied DoTs on enemies sharing the player ID', () => {
+  const { b, caster, target, far } = example(5, 0, [
+    [10, 7],
+    [10, 8],
+  ]);
+  assert.equal(far.ownerId, caster.ownerId);
+  const apply = (source, victim, key) => b.applyDot(victim, { source, key, ticks: 2, amount: 100 });
+  for (const dot of [apply(far, caster, 'enemy'), apply(caster, caster, 'self'), apply(far, target, 'hostile')])
+    assert.ok(Math.abs(dot.duration - 2 - b.dt) < 1e-6);
+  assert.ok(Math.abs(apply(caster, target, 'friendly').duration - 4 - b.dt) < 1e-6);
+  b.kill(target, caster);
+  assert.ok(far.findBuff('friendly'));
+  assert.ok(!far.findBuff('hostile'));
+});

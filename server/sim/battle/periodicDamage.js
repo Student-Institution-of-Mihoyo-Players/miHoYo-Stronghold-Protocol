@@ -3,10 +3,9 @@
 const maxTicks = 600;
 const maxEffects = 256;
 const pulses = new WeakMap();
-export function applyDot(
-  battle,
-  target,
-  {
+export function applyDot(battle, target, spec) {
+  if (!spec || typeof spec !== 'object') return null;
+  const {
     key,
     source,
     type = 'phys',
@@ -20,9 +19,14 @@ export function applyDot(
     canDodge = false,
     extend = true,
     refresh = 'independent',
-  },
-) {
+  } = spec;
+  const payload = atkRatio ?? amount;
   if (
+    typeof key !== 'string' ||
+    !key.trim() ||
+    !Number.isFinite(payload) ||
+    payload <= 0 ||
+    !Array.isArray(tags) ||
     !source ||
     !target?.alive ||
     !(interval >= battle.dt) ||
@@ -32,7 +36,7 @@ export function applyDot(
     ticks > maxTicks
   )
     return null;
-  const bonus = extend ? (battle.dotExtension?.(source) ?? 0) : 0;
+  const bonus = extend ? (battle.dotExtension?.(source, target) ?? 0) : 0;
   const count = ticks + Math.floor(bonus / interval + 1e-9);
   if (count > maxTicks || !Number.isFinite(count * interval)) return null;
   if (target.buffs.filter((buff) => pulses.has(buff)).length >= maxEffects) return null;
