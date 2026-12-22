@@ -772,3 +772,45 @@ test('a value expression stops at 64 nodes or 64 levels', () => {
   assert.equal(mixed.problems[0].code, 'PLUGIN_DSL_VALUE');
   assert.ok(mixed.problems.some((p) => p.zh.includes('取值对象恰好一个运算')));
 });
+
+function intervalBattle(cutoff) {
+  const id = 'dsl_periodic';
+  const damage = { damage: { target: 'self', amount: 20, interval: 1, times: cutoff ? 5 : 2 } };
+  const spec = {
+    dsl: 1,
+    pluginId: 'dotclock',
+    ...(cutoff ? { budget: 2 } : {}),
+    talents: [
+      { when: 'battleStart', do: [damage] },
+      cutoff
+        ? { when: 'every', seconds: TICK, do: [{ dp: { amount: 1 } }] }
+        : { when: 'every', seconds: 1.5, do: [damage] },
+    ],
+  };
+  return makeBattle({
+    content: 'generic',
+    autoFinish: false,
+    units: [{ chessId: id, row: 10, col: 5 }],
+    defs: { chess: { [id]: chessRec({ id, profession: 'WARRIOR' }) } },
+    kits: { [id]: kitOfSpec(spec) },
+  });
+}
+test('DSL budget cutoff removes pending interval damage', () => {
+  const h = intervalBattle(true);
+  const u = h.unit('dsl_periodic');
+  h.step(5);
+  assert.ok(h.b.errors.some((e) => String(e.message).includes('action budget 2 exceeded')));
+  assert.ok(!u.buffs.some((v) => v.tags.includes('dot')));
+  const hp = u.hp;
+  h.step(155);
+  assert.equal(u.hp, hp);
+});
+test('DSL interval reapplication by the same source keeps both clocks', () => {
+  const h = intervalBattle(false),
+    hits = [];
+  h.b.on('damaged', ({ dmg }) => {
+    if (dmg.tags.includes('dot')) hits.push(h.b.tickCount);
+  });
+  h.step(106);
+  assert.deepEqual(hits, [30, 60, 75, 105]);
+});

@@ -490,6 +490,7 @@ function doDamage(body, target, rt) {
     const times = body.times ?? 1;
     if (!tags.includes('dot')) tags.push('dot');
     const { battle, pluginId, skill } = rt;
+    if (!tags.includes('plugin:' + pluginId)) tags.push('plugin:' + pluginId);
     battle.applyDot(target, {
       key: `dsl:${pluginId}:dot:${src.id}:${skill?.id ?? ''}`,
       source: src,
