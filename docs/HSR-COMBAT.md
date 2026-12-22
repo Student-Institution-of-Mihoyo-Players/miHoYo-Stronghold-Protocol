@@ -21,6 +21,14 @@ Edit the compact operator JSON listed in the plugin manifest's `operators` array
 - Preserve profession labels for the current package format and equipment. No branch traits
   are applied to these operators. Pack and validate both forms after editing the source.
 
+## Display and filtering
+
+The UI uses the expanded chess record's `basicCombat` object to identify HSR operators, including
+the test roster. Keep the empty object for standard attacks. Loadout search, ownership, shop cards
+and details use attack mode and damage type. Placement and air targeting are independent of those labels.
+Mixed rosters keep the original class filter for vanilla operators only. Healing and non-attacking units have separate
+attack filters. Selecting either clears the damage filter and vice versa. Legacy classes remain available for equipment rules.
+
 ## Basic attacks
 
 | Type   | Default placement   | Eligible enemies | Priority among eligible targets |
@@ -105,8 +113,9 @@ Only the temporary test roster still receives a table override. No new active sk
 - March 7th, Aventurine and Cerydra deploy on the ground but use ranged attacks. Jade uses a melee
   attack from a high tile. High-tile deployment also allows ground tiles under the usual board rules.
 - An archive count of zero still includes the operator's own tile. The range diagram's origin is
-  always included. A dash in the block field keeps the existing value (Natasha, Welt, The Herta,
-  Silver Wolf LV.999). Ruan Mei had no matching directory entry and retains her recorded form data.
+  always included. Natasha, Welt, The Herta and Silver Wolf LV.999 use a provisional block count
+  of 0 in both forms until the design specifies a value.
+  Ruan Mei had no matching directory entry and retains her recorded form data.
 - [ASSUMED] Hyacine's 10% heal uses her own maximum HP. Healing splash uses the primary heal amount
   times the listed splash ratio. Existing damage types and provisional panel values are retained.
 - The basic change does not implement new secondary systems such as Toughness reduction. Existing

@@ -25,6 +25,7 @@
 // fights — with the chess's bonds, tier and price and a small ice 「替补」 mark (the owner's recall of the official mode,
 // 2026-10-06; the replaced operator's name is in the mark's title and on the detail card the first tap opens).
 
+import { hasCombatRole, combatLabel } from './combatLabels.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Icon, HexBadge, TierChip, Tooltip, MicroLabel, Fragment } from './components.js';
 import { OperatorImage, Img, BondGlyph, CoinGlyph, GIcon, RichText } from './gameComponents.js';
@@ -267,13 +268,17 @@ export function ChessCard({
         face
           ? html`<span class="scard__namebar" style=${face.namebar}>
         <span class="scard__plate">
-          <${Img} src=${profMarkUrl(m, c?.profession)} class="scard__prof" fallback=${html`<span class="scard__prof is-pending" aria-hidden="true"></span>`}
-            style=${face.profession.style} />
+          ${
+            hasCombatRole(c)
+              ? html`<${Icon} name=${c.attackKind} title=${combatLabel(c)} class="scard__prof" style=${face?.profession.style} />`
+              : html`<${Img} src=${profMarkUrl(m, c?.profession)} class="scard__prof" fallback=${html`<span class="scard__prof is-pending" aria-hidden="true"></span>`}
+            style=${face.profession.style} />`
+          }
           <span class="scard__name" style=${{ ...face.name.style, color: face.name.color, fontSize: `${face.name.fontSize}rem` }}><span class="scard__nametxt">${c?.name || slot.id}</span></span>
         </span>
       </span>`
           : html`<span class="scard__namebar"><span class="scard__plate">
-        <${Img} src=${profMarkUrl(m, c?.profession)} class="scard__prof" fallback=${html`<span class="scard__prof is-pending" aria-hidden="true"></span>`} />
+        ${hasCombatRole(c) ? html`<${Icon} name=${c.attackKind} title=${combatLabel(c)} class="scard__prof" style=${face?.profession.style} />` : html`<${Img} src=${profMarkUrl(m, c?.profession)} class="scard__prof" fallback=${html`<span class="scard__prof is-pending" aria-hidden="true"></span>`} />`}
         <span class="scard__name">${c?.name || slot.id}</span>
       </span></span>`
       }
@@ -321,8 +326,12 @@ export function ChessCard({
         })}
       </span>
       <span class="scard__class">
-        <${Img} src=${profIconUrl(m, c?.profession)} class="scard__prof" />
-        <span>${c?.subProfessionName || ''}</span>
+        ${
+          hasCombatRole(c)
+            ? html`<${Icon} name=${c.attackKind} class="scard__prof" /><span>${combatLabel(c)}</span>`
+            : html`<${Img} src=${profIconUrl(m, c?.profession)} class="scard__prof" />
+        <span>${c?.subProfessionName || ''}</span>`
+        }
       </span>
     </span>
     ${repeatFx}

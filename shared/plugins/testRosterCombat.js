@@ -18,7 +18,7 @@ const full = { ...blast, splashScale: 1 };
 const medic = { healScale: 0.5 };
 const wind = { healMaxHpRatio: 0.1 };
 
-// Roster suffix, attack kind, block (null keeps the provisional stat),
+// Roster suffix, attack kind, block count,
 // attack grid, exceptional basic behavior. Only exceptions specify placement.
 const artsDefaults = new Set(['005', '026', '030', '042', '047']);
 const roster = new Map();
@@ -62,24 +62,24 @@ ranged('026', 1, wide); // 椒丘
 melee('027', 2, arc); // 飞霄
 melee('028', 0, 'xxx/xox/xxx', blast); // 乱破
 ranged('029', 1, cross); // 大丽花
-melee('030', 2, 'o', full); // 赛飞儿
+melee('030', 2, front, full); // 赛飞儿
 melee('031', 2, arc); // 遐蝶
 entry('032', 'none', 1, cross, { noAttack: true }, 'RANGED'); // 爻光
-ranged('033', null, 'xxx-/xxxx/oxxx/xxxx/xxx-'); // 银狼LV.999
+ranged('033', 0, 'xxx-/xxxx/oxxx/xxxx/xxx-'); // 银狼LV.999
 melee('034', 3, front, { ...full, splashRadius: 0.5 }); // 开拓者
-heal('035', null, large); // 娜塔莎
+heal('035', 0, large); // 娜塔莎
 heal('036', 1, centered); // 白露
 melee('037', 2, 'o'); // 云璃
 melee('038', 2, '-x-/oxx/-x-'); // 花火
 ranged('039', 1, cross); // 知更鸟
 melee('040', 2, arc); // 流萤
 ranged('041', 1, centered); // 星期日
-ranged('042', null, long, splash); // 大黑塔
+ranged('042', 0, long, splash); // 大黑塔
 melee('043', 2, front, blast); // 万敌
 melee('044', 2, wings); // 海瑟音
 melee('045', 2, '-x/ox/-x'); // 绯英
 ranged('046', 1, large); // 知更鸟•晴歌
-ranged('047', null, box, blast); // 瓦尔特
+ranged('047', 0, box, blast); // 瓦尔特
 ranged('048', 1, 'xxx/oxx/xxx'); // 托帕&账账
 melee('049', 2, front); // 景元
 ranged('050', 1, wide, splash); // 桂乃芬

@@ -1,6 +1,6 @@
 # HSR · Cipher
 
-Enable Currency Protocol 0.1.6 or later and this plugin in the room. Both forms are tier 3 ranged Casters with one block. Arts attacks splash for 50% damage within one tile.
+Enable Currency Protocol 0.1.6 or later and this plugin in the room. Both forms are tier 3 melee operators with two block. They target their own tile and the tile directly ahead. Basic attacks deal Arts damage at 50% ATK and splash for the same damage within one tile.
 
 The highest-Max-HP enemy in range becomes the Patron, taking 15% more Physical and Arts damage. Record 12% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger. (elite values). The normal and elite skill descriptions give the values for each form. [ASSUMED] Base stats and deployment costs are prototype balance values.
 

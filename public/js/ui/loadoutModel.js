@@ -22,6 +22,7 @@
 // build ignores (v === 2) and an older build on the same origin (a rollback, builds side by side) still reads, so its
 // 干员调配 does not look reset.
 
+import { combatLabel, hasCombatRole, matchesRole } from './combatLabels.js';
 import {
   loadoutOptions,
   checkLoadout,
@@ -569,7 +570,7 @@ function opsVisibleChange(ops, charId, potentialCounts) {
 /**
  * Apply the screen's filters.
  * @param {any[]} roster rosterOf(...)
- * @param {{ tier?: number|null, prof?: string|null, bond?: string|null, query?: string, changedOnly?: boolean }} f
+ * @param {{ tier?: number|null, prof?: string|null, attack?: string|null, damage?: string|null, bond?: string|null, query?: string, changedOnly?: boolean }} f
  * @param {Record<string, any>} entries stored loadout (for changedOnly)
  * @param {(id: string) => any} getChess
  * @param {(id: string) => any} [getBond] bond lookup (the search also matches bond names)
@@ -591,7 +592,7 @@ export function filterRoster(
     .toLowerCase();
   return roster.filter((c) => {
     if (f.tier && c.tier !== f.tier) return false;
-    if (f.prof && c.profession !== f.prof) return false;
+    if (!matchesRole(c, f)) return false;
     if (f.bond && !(Array.isArray(c.bonds) && c.bonds.includes(f.bond))) return false;
     if (f.changedOnly) {
       const golden = c.goldenId ? getChess(c.goldenId) : null;
@@ -602,8 +603,7 @@ export function filterRoster(
       const hay = [
         c.name,
         c.appellation,
-        c.subProfessionName,
-        t(PROF_NAME[c.profession]),
+        ...(hasCombatRole(c) ? [combatLabel(c)] : [c.subProfessionName, t(PROF_NAME[c.profession])]),
         ...(c.bonds || []).map((b) => getBond(b)?.name),
       ]
         .filter(Boolean)

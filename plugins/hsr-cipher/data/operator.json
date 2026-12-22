@@ -30,7 +30,10 @@
         "cost": 18,
         "blockCnt": 2
       },
-      "rangeGrid": [[0, 0]]
+      "rangeGrid": [
+        [0, 0],
+        [0, 1]
+      ]
     },
     "elite": {
       "stats": {
@@ -42,7 +45,10 @@
         "cost": 18,
         "blockCnt": 2
       },
-      "rangeGrid": [[0, 0]],
+      "rangeGrid": [
+        [0, 0],
+        [0, 1]
+      ],
       "skills": [
         {
           "skillId": "skx_hsr_cipher_ultimate",

@@ -27,7 +27,7 @@
         "res": 10,
         "bat": 1.65,
         "cost": 13,
-        "blockCnt": 1
+        "blockCnt": 0
       },
       "rangeGrid": [
         [0, 0],
@@ -50,7 +50,7 @@
         "res": 10,
         "bat": 1.65,
         "cost": 13,
-        "blockCnt": 1
+        "blockCnt": 0
       },
       "rangeGrid": [
         [0, 0],
