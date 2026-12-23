@@ -60,7 +60,7 @@
       },
       "bond_x_currency_protocol_energy": {
         "name": "Energy",
-        "desc": "Style bond. Members restore SP or focus on energy-driven skills."
+        "desc": "<2 members>At skill end, Energy members regain a random share of SP spent on cast. The cap rises with layers. Energy Regeneration Rate has no effect. Extra casts refund nothing.\n<40 layers>At battle start, all deployed allies gain full SP.\n<3 members>Refunds extend to all deployed allies."
       },
       "bond_x_currency_protocol_elation": {
         "name": "Elation",
@@ -80,7 +80,8 @@
       },
       "bond_x_currency_protocol_break": {
         "name": "Break",
-        "desc": "Style bond. Counts deployed members."
+        "desc": "Deploy a Break character to show enemy Toughness bars. When enemy Toughness reaches zero, the enemy becomes Weakness Broken and recovers 20% of its maximum Toughness per second. Toughness is not reduced while Weakness Broken.\n<3 members> Deployed Break characters gain 50% Weakness Break Efficiency (plus 0.2% per stack) and 35% Break DMG (plus 0.8% per stack). Reducing the Toughness of a Weakness Broken enemy deals 100% Super Break DMG.\n<5 members> The Super Break DMG multiplier increases to 150%. Reducing the Toughness of an enemy that is not Weakness Broken also deals 50% Super Break DMG. Each instance of attack damage from non-Break characters (basic or skill attacks, excluding damage over time and true damage) also has 5 base Toughness Reduction and can trigger Super Break DMG.",
+        "effectDesc": "With 3 or more Break members: Break characters gain +{0:0.0%} Weakness Break Efficiency and +{1:0.0%} Break DMG. Inactive below 3 members."
       }
     }
   }

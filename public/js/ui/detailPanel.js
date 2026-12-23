@@ -824,7 +824,7 @@ export function ItemDetail({
     ${piece && editable ? html`<div class="dactions"><${Button} variant="danger" onClick=${() => onDestroy(piece, item)}>${t('销毁道具')}<//></div>` : null}`;
 }
 
-function EnemyDetail({ enemy, snapHp, count, live = null }) {
+function EnemyDetail({ enemy, snapHp, count, live = null, toughness = null }) {
   const m = data.get('assets');
   const s = enemy.stats || {};
   const types = Array.isArray(enemy.acTypes) ? enemy.acTypes : enemy.acType ? [enemy.acType] : [];
@@ -871,6 +871,7 @@ function EnemyDetail({ enemy, snapHp, count, live = null }) {
       <${Stat} k=${t('移动速度')} ...${st.moveSpeed} />
       <${Stat} k=${t('攻击间隔')} ...${st.interval} />
       <${Stat} k=${t('攻击范围')} v=${s.rangeRadius > 0 ? s.rangeRadius : t('近战')} />
+      ${toughness ? html`<${Stat} k=${t('韧性')} v=${toughness[1] + ' / ' + toughness[2]} />` : null}
       <${Stat} k=${t('目标价值')} v=${s.lpr ?? 1} />
     </div>
     ${imm.length ? html`<p class="dhint"><${Icon} name="shield" />${t('免疫：{list}', { list: imm })}</p>` : null}
@@ -1255,6 +1256,7 @@ export function selectVoiceKey(detail) {
  *   live: the unit's live stats (unitStatsEntry + src 'battle' | 'prep') — an object, or a getter the panel re-reads 4×
  *   a second (the battle's own sim, battle/runner.js unitStats); null ⇒ the record's numbers
  *   bondTimers: optional getter of the selected unit’s snapshot readouts (#746), sampled with live stats.
+ *   toughness: optional getter of the selected enemy's [id, current, maximum] row.
  *   traitStacks: optional getter of the selected operator's combat stack readouts.
  *   voice: whether the panel may speak — 选中干员 (audio.voice 'select') when it opens on an operator the player tapped:
  *   a piece on the field or in the hand, a shop / reward card, a bond member. The game screen passes true in every phase
@@ -1279,13 +1281,14 @@ export function DetailPanel({
   live = null,
   bondTimers = null,
   traitStacks = null,
+  toughness = null,
   voice = false,
   morphMode = 'official',
   onUnequip = null,
   unequipAllowed = false,
 }) {
   const getter = typeof live === 'function' ? live : null;
-  useTicker(detail && (getter || bondTimers || traitStacks) ? 250 : 0);
+  useTicker(detail && (getter || bondTimers || traitStacks || toughness) ? 250 : 0);
   // 选中干员 voice (audio.voice 'select'): once per opened operator — the panel stays mounted while the target changes,
   // so the key carries what identifies it (its chess record, its piece / battle unit id, the card tap: selectVoiceKey)
   const selectKey = voice && detail?.type === 'chess' ? selectVoiceKey(detail) : null;
@@ -1346,7 +1349,7 @@ export function DetailPanel({
       }
       ${detail.type === 'item' ? html`<${ItemDetail} item=${detail.item} progress=${detail.progress || detail.piece?.progress} piece=${detail.piece} editable=${editable} onDestroy=${destroyIt} offBonds=${offBonds} morphMode=${morphMode} unequipAllowed=${unequipAllowed} />` : null}
       ${detail.type === 'chimera' ? html`<${ChimeraDetail} chimera=${detail.chimera} claimable=${claimable} />` : null}
-      ${detail.type === 'enemy' ? html`<${EnemyDetail} enemy=${detail.enemy} snapHp=${snapHp} count=${detail.count} live=${liveNow} />` : null}
+      ${detail.type === 'enemy' ? html`<${EnemyDetail} enemy=${detail.enemy} snapHp=${snapHp} count=${detail.count} live=${liveNow} toughness=${toughness?.()} />` : null}
       ${detail.type === 'token' ? html`<${TokenDetail} token=${detail.token} piece=${detail.piece} ownerId=${detail.ownerId ?? null} skin=${detail.skin ?? null} snapHp=${snapHp} live=${liveNow} />` : null}
       ${detail.type === 'terrain' ? html`<${TerrainDetail} terrain=${detail.terrain} />` : null}
       ${detail.type === 'device' ? html`<${DeviceDetail} device=${detail.device} snapHp=${snapHp} live=${liveNow} />` : null}

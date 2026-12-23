@@ -56,13 +56,15 @@
       "chimera/shuoguaihua/3": "assets/chimeras/shuoguaihua/walk-03.png"
     },
     "bonds": {
+      "bond_x_currency_protocol_break": "assets/bonds/break.webp",
       "bond_x_currency_protocol_healing": "assets/bonds/healing.webp",
       "bond_x_currency_protocol_combo": "assets/bonds/combo.webp",
       "bond_x_currency_protocol_chimera_garden": "assets/bonds/beast-garden.png",
       "bond_x_currency_protocol_express_rail": "assets/bonds/trailblaze-silver-rail.png",
       "bond_x_currency_protocol_grand_restaurant": "assets/bonds/golden-hotel.png",
       "bond_x_currency_protocol_damage_over_time": "assets/bonds/damage-over-time.png",
-      "bond_x_currency_protocol_counter": "assets/bonds/counter.png"
+      "bond_x_currency_protocol_counter": "assets/bonds/counter.png",
+      "bond_x_currency_protocol_energy": "assets/bonds/energy.png"
     }
   },
   "data": [

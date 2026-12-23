@@ -152,6 +152,7 @@ export function normalizeSnapshot(snap) {
   }
   const ammo = countList(snap.ammo, units),
     wolves = countList(snap.wolves, units),
+    toughness = countList(snap.toughness, units),
     coins = countList(snap.coins, units);
   const energy = countList(snap.energy, units),
     charges = countList(snap.charges, units);
@@ -232,6 +233,7 @@ export function normalizeSnapshot(snap) {
     down,
     ammo,
     wolves,
+    toughness,
     coins,
     energy,
     charges,
@@ -566,6 +568,7 @@ export class SnapshotBuffer {
           elDur: 0,
           ammo: null,
           wolves: null,
+          toughness: null,
           neg: 0,
           motes: null,
           face: null,
@@ -641,6 +644,7 @@ export class SnapshotBuffer {
       // the HP-bar readouts come with the older snapshot, like flags (whole rounds step with the skill flag)
       o.ammo = A.ammo ? A.ammo.get(id) || null : null;
       o.wolves = A.wolves ? A.wolves.get(id) || null : null;
+      o.toughness = A.toughness?.get(id) ?? null;
       o.coins = A.coins?.get(id) ?? null;
       o.energy = A.energy?.get(id) ?? null;
       o.charges = A.charges?.get(id) ?? null;

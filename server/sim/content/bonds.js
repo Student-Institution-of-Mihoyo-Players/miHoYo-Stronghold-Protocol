@@ -1,9 +1,9 @@
 // server/sim/content/bonds.js — the 23 bonds (盟约), battle side + prep side (DESIGN §7, research 02).
 //
-// Entry point imported by content/index.js. The work is split into two submodules that each export
-// install(battle) / registerMeta(registry):
+// Entry point imported by content/index.js. Each part exports install(battle) and optionally registerMeta(registry):
 //   bonds/core.js    8 core bonds  炎 萨尔贡 维多利亚 谢拉格 拉特兰 阿戈尔 叙拉古 卡西米尔
 //   bonds/addon.js   15 add-on bonds 精准 迅捷 灵巧 奥术 坚守 助力 远见 奇迹 投资人 突袭 不屈 调和 协防干员 独行 绝技
+//   bonds/energy.js  Currency Protocol 能量
 // plus support/meta.js (shared prep→battle `contentInfo`). Parts are loaded with guarded dynamic imports and run in
 // isolation: one failing part never disables the others (the first error is re-thrown afterwards so
 // content/index.js records it in battle.errors / the server log).
@@ -20,14 +20,16 @@ async function load(path) {
   }
 }
 
-const [core, addon, supportMeta] = await Promise.all([
+const [core, addon, energy, supportMeta] = await Promise.all([
   load('./bonds/core.js'),
   load('./bonds/addon.js'),
+  load('./bonds/energy.js'),
   load('./support/meta.js'),
 ]);
 const PARTS = Object.freeze([
   ['bonds/core', core],
   ['bonds/addon', addon],
+  ['bonds/energy', energy],
 ]);
 
 function runAll(fnName, arg, pre = null) {

@@ -277,6 +277,9 @@ export class BattleSpawns {
         this._syncBossHp(e);
       }
     }
+    // Toughness is per enemy, independent of both the shared HP pool and elemental injury.
+    e.toughnessMax = e.isBoss || e.def?.rank === 'BOSS' ? 2000 : 1000;
+    e.toughness = e.toughnessMax;
     e.hp = e.bossPool ? e.hp : e.s.maxHp;
     this.units.push(e);
     this.enemies.push(e);

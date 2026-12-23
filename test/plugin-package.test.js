@@ -220,6 +220,7 @@ const PRIVATE = [
   'plugins/hsr-ruan-mei/fx/plum-field.png',
   'plugins/currency-protocol/assets/bonds/golden-hotel.png',
   'plugins/currency-protocol/assets/bonds/counter.png',
+  'plugins/currency-protocol/assets/bonds/energy.png',
   'plugins/currency-protocol/assets/bonds/healing.webp',
   'plugins/currency-protocol/assets/bonds/beast-garden.png',
   'plugins/currency-protocol/assets/bonds/trailblaze-silver-rail.png',

@@ -139,6 +139,7 @@ export class SkillRuntime {
     this.ammoLeft = 0;
     this.ammoMax = 0; // ammo kind: the most bullets this activation held (snapshot's draining bar)
     this.pending = false; // instant/charges: next attack uses spec.attack
+    this.spSpent = 0; // cost of the last successful activation, retained through skillEnd
     this.activations = 0;
     this.lastStart = -Infinity;
     this._buffKey = `skill:${unit.id}`;
@@ -306,6 +307,7 @@ export class SkillRuntime {
   reset(carry = null) {
     this.active = false;
     this.pending = false;
+    this.spSpent = 0;
     this.timeLeft = 0;
     this.ammoLeft = 0;
     this.ammoMax = 0;
@@ -674,6 +676,7 @@ export class SkillRuntime {
     if (!u.alive || !u.deployed) return false;
     const target = this.rule === 'SINGLE_ENEMY' ? this._singleEnemy() : null;
     if (this.rule === 'SINGLE_ENEMY' && !target) return false;
+    this.spSpent = free || extra ? 0 : this.spCost;
     if (!free && !extra) {
       const wasFull = this.charges >= this.maxCharges;
       this.charges--;
