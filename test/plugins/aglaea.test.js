@@ -167,7 +167,7 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   for (const suffix of ['a', 'b']) {
     const ownerId = chess + suffix;
     const zhTalents = token.variants[ownerId].talents.map((t) => `${t.name} ${t.desc}`).join(' ');
-    assert.match(zhTalents, /自身攻击力100%的物理伤害/);
+    assert.match(zhTalents, /可以攻击空中的单位。每次攻击造成100%攻击力的伤害。/);
     assert.match(zhTalents, /攻速\+40/);
     assert.match(zhTalents, /另一方攻击力50%的真实伤害/);
     const card = textOf(TokenDetail({ token, piece: { kind: 'token', id: tokenId, ownerUid: 1 }, ownerId }));

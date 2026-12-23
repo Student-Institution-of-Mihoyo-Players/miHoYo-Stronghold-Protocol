@@ -64,7 +64,7 @@
             "talents": [
               {
                 "name": "Golden Weave",
-                "desc": "Cannot be targeted. Can attack aerial enemies. Deals Physical damage equal to 100% of its own ATK."
+                "desc": "Can attack airborne enemies. Each attack deals damage equal to 100% of its own ATK."
               },
               {
                 "name": "Joint Strike",
@@ -76,7 +76,7 @@
             "talents": [
               {
                 "name": "Golden Weave",
-                "desc": "Cannot be targeted. Can attack aerial enemies. Deals Physical damage equal to 100% of its own ATK."
+                "desc": "Can attack airborne enemies. Each attack deals damage equal to 100% of its own ATK."
               },
               {
                 "name": "Joint Strike",
