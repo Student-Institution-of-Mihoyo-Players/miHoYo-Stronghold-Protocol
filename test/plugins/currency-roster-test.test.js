@@ -223,7 +223,7 @@ test('the design roster is the only visible shop roster in its test version', (t
   }
 });
 
-test('Energy counts distinct board members and opens the squad skills from a match snapshot', (t) => {
+test('Energy counts distinct board members and fills squad SP from a match snapshot', (t) => {
   const set = composed(t);
   const energy = 'bond_x_currency_protocol_energy';
   const h = makeMatch({
@@ -258,8 +258,12 @@ test('Energy counts distinct board members and opens the squad skills from a mat
   assert.deepEqual(battle.b.errors, []);
   assert.deepEqual(
     battle.b.allyUnits.map((u) => u.skill.activations),
-    [1, 1, 1],
+    [0, 0, 0],
   );
+  for (const { skill } of battle.b.allyUnits) {
+    assert.ok(skill.spCost > 0);
+    assert.equal(skill.spTotal, skill.spCost * skill.maxCharges);
+  }
   const feiying = deploy('045_a');
   assert.equal(ps.bonds[energy].tier, 2);
   ps.board.delete(feiying);

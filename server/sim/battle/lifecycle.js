@@ -84,6 +84,8 @@ export class BattleLifecycle {
       if (u.kind !== 'op' || u.alive || u.removed || u.removeReason !== FORCED_EXIT) continue;
       u.respawnAt = u.deathAt + Math.max(0, u.base.respawnTime * u.persist.redeployMul * u.s.redeployMul);
     }
+    // Opening effects that depend on restored HP or SP must run after joint-defense carry.
+    this.emit('battleReady', {});
   }
 
   step() {

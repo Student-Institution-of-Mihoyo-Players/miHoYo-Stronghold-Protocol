@@ -19,19 +19,19 @@ function field(tier, layers, options = {}) {
   return h;
 }
 
-test('Energy opens every deployed operator skill once at 40 layers, only while active', () => {
+test('Active Energy fills all deployed operators at 40 layers without forcing a cast', () => {
   for (const [tier, layers, expected] of [
-    [0, 40, 0],
-    [1, 39, 0],
-    [1, 40, 1],
-    [2, 999, 1],
+    [0, 40, 5],
+    [1, 39, 5],
+    [1, 40, 20],
+    [2, 999, 20],
   ]) {
     const h = field(tier, layers);
     h.b.addLayers('p1', ENERGY, 1);
     h.step();
     for (const u of h.b.allyUnits) {
-      assert.equal(u.skill.activations, expected, u.defId);
-      assert.equal(u.skill.spTotal, 5);
+      assert.equal(u.skill.activations, 0, u.defId);
+      assert.equal(u.skill.spTotal, expected, u.defId);
     }
     checkInvariants(h.b);
   }
@@ -41,13 +41,31 @@ test('Energy leaves passive skills and existing deployment casts alone', () => {
   const h = field(1, 40, {
     member: { kind: 'passive' },
     other: { activateOnDeploy: true, spCost: 0 },
-    ally: { kind: 'duration', duration: 1 },
+    ally: { kind: 'duration', duration: 1, trigger: 'SP_FULL' },
   });
   assert.equal(h.unit('member').skill.activations, 0);
   assert.equal(h.unit('other').skill.activations, 1);
-  assert.ok(h.unit('ally').skill.active);
+  const { skill } = h.unit('ally');
+  assert.equal(skill.active, false);
+  assert.equal(skill.spTotal, 20);
+  h.step();
+  assert.ok(skill.active);
+  assert.equal(skill.spSpent, 20);
   h.run(1.1);
   assert.equal(h.unit('ally').skill.active, false);
+  checkInvariants(h.b);
+});
+
+test('Energy fills every charge once and the first normal cast earns its refund', () => {
+  const h = field(1, 40, { member: { charges: 3, initSp: 25 } });
+  const { skill } = h.unit('member');
+  assert.equal(skill.spTotal, 60);
+  assert.equal(skill.charges, 3);
+  const expected = 40 + 20 * 0.18 * h.b.rng.clone()();
+  assert.ok(skill.activate());
+  h.b.addLayers('p1', ENERGY, 1);
+  h.step();
+  assert.ok(Math.abs(skill.spTotal - expected) < 1e-9);
   checkInvariants(h.b);
 });
 
@@ -95,7 +113,7 @@ test('Energy uses SP spent at activation and live layers at skill end despite co
     const expected = h.b.rng.clone()() * 20 * start * 0.18;
     h.run(1);
     assert.ok(Math.abs(skill.spTotal - expected) < 1e-9);
-    assert.equal(h.unit('ally').skill.activations, 0, 'crossing 40 mid-battle grants no opening');
+    assert.equal(h.unit('ally').skill.spTotal, 5, 'crossing 40 mid-battle grants no SP');
     checkInvariants(h.b);
   }
 });
@@ -135,9 +153,12 @@ test('Extra casts, withdrawn attacks and deaths never roll a refund or suppress 
   const h = field(2, 10, { member: { kind: 'duration', duration: 1 }, other: { attack: {} } });
   const skill = h.unit('member').skill;
   const before = h.b.rng.state();
-  assert.ok(skill.activate('bonus', { free: true }));
-  h.run(1);
-  assert.equal(skill.spTotal, 5);
+  for (const options of [{ free: true }, { extra: true }]) {
+    assert.ok(skill.activate('bonus', options));
+    h.run(1);
+    assert.equal(skill.spTotal, 5);
+    assert.equal(h.b.rng.state(), before);
+  }
   cast(h.unit('other').skill);
   h.unit('other').skill.end('withdrawn');
   assert.equal(h.b.rng.state(), before);
@@ -171,10 +192,13 @@ test('Energy uses the owner in a shared field, skipping carried-down operators a
     ],
   });
   h.b.start();
-  assert.equal(h.unit(1).skill.spTotal, 7);
+  assert.deepEqual(
+    [1, 2, 3, 4].map((uid) => h.unit(uid).skill.spTotal),
+    [20, 0, 0, 0],
+  );
   assert.deepEqual(
     [1, 2, 3, 4].map((uid) => h.unit(uid).skill.activations),
-    [1, 0, 0, 0],
+    [0, 0, 0, 0],
   );
   cast(h.unit(4).skill);
   assert.equal(h.unit(4).skill.spTotal, 0);

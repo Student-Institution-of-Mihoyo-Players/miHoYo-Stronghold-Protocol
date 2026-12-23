@@ -13,8 +13,9 @@ multiplies the SP spent at activation by `10% + 0.2% × layers` using the layer 
 [ASSUMED] The refund cannot exceed the amount spent. Energy Regeneration Rate modifies time-based
 recovery only and does not scale this refund. The result goes through
 `gainSp(amount, 'bond')`, including normal SP locks and charge caps. Free casts, withdrawn attacks, deaths, summons
-and command reserves do not roll. At 40 layers the `battleStart` hook grants one free activation per eligible
-operator, including nonmembers. [ASSUMED] This preserves initial SP and skips skills already cast on deployment.
+and command reserves do not roll. At 40 or more layers, `battleReady` fills the missing SP of the owner's deployed
+operators, including nonmembers, through the same gain path. [ASSUMED] Full SP includes all charges.
+Normal triggers, costs and refunds apply. Reaching 40 layers during combat does not grant SP.
 
 **Trailblaze Silver Rail (Currency Protocol).** `content/trailblazeSilverRail.js` installs one battle-clock
 schedule per player with an active three-member bond and a valid `spaceAnchors` input. The schedule dispatches
@@ -1089,6 +1090,7 @@ registration order. `battle.off(handle)` / `battle.off(name, fn)` / `battle.offO
 | name | ctx | notes |
 | --- | --- | --- |
 | `battleStart` | `{}` | after the initial deployment |
+| `battleReady` | `{}` | once after opening effects and joint-defense carry restoration, before the first step |
 | `deploy` | `{ unit, initial, move? }` | ops/tokens (initial & redeploy), enemies (`initial:false`), devices; `move: true` = a 【移动】 (`moveRedeploy`: 乌尔比安 S3 — no exit before it, the unit keeps its buffs) |
 | `tick` | `{ dt }` | end of every tick |
 | `beforeAttack` | `{ attacker, targets, isSkill, profile }` | allies **and** enemies; replace/filter `ctx.targets` |
@@ -1293,7 +1295,7 @@ flag alters movement or 失衡.
   `skillEnd` fires. `onAttack` ctx carries `noAmmo` (set it to true: this attack spends no bullet, no `ammoUsed` — 流明's
   free heals).
 - `skill.spSpent` records the cost of one charge at successful activation, before skill modifiers and start hooks.
-  It stays fixed through `skillEnd`, is zero for free casts and resets to zero on redeployment.
+  It stays fixed through `skillEnd`, is zero for free and extra casts and resets to zero on redeployment.
 - Runtime helpers on `unit.skill`: `activate(reason, {free})`, `end(reason)`, `stop()`, `addAmmo(n)`, `extend(s)`,
   `addCharge(n)`, `gainSp(n, reason)`, `addTriggerRange(fn, { attackOnly?: boolean })`, `setTrigger(rule, grid)` (a kit's own rule change mid-battle —
   薇薇安娜 S3's ACTIVE_RANGE on 3-2 after its first cast; 0.2.0); fields `sp, spCost (= floor(base×spCostMul + spCostFlat)), spCostMul, charges,

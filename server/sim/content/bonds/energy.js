@@ -12,13 +12,14 @@ export function install(battle) {
   const active = battle.players.filter((p) => bondActive(battle, p.playerId, ENERGY));
   if (!active.length) return;
 
-  battle.on('battleStart', () => {
+  battle.on('battleReady', () => {
     for (const { playerId } of active) {
       if (bondLayers(battle, playerId, ENERGY) < 40) continue;
       for (const unit of playerOps(battle, playerId, { fieldOnly: true })) {
-        // [ASSUMED] The opening cast retains initial SP and never repeats a deployment cast.
-        if (unit.commandReserveFor == null && unit.skill?.activations === 0)
-          unit.skill.activate('energy', { free: true });
+        const { skill } = unit;
+        if (unit.commandReserveFor != null || !skill) continue;
+        // [ASSUMED] Full SP includes all charges. Normal skill triggers decide when to spend it.
+        skill.gainSp(skill.maxCharges * skill.spCost - skill.spTotal, 'bond');
       }
     }
   });

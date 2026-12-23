@@ -57,7 +57,7 @@
       },
       "bond_x_currency_protocol_energy": {
         "name": "Energy",
-        "desc": "<2 members>At skill end, Energy members regain a random share of SP spent on cast. The cap rises with layers. Energy Regeneration Rate has no effect. Extra casts refund nothing.\n<40 layers>At battle start, all deployed allies cast once for free.\n<3 members>Refunds extend to all deployed allies."
+        "desc": "<2 members>At skill end, Energy members regain a random share of SP spent on cast. The cap rises with layers. Energy Regeneration Rate has no effect. Extra casts refund nothing.\n<40 layers>At battle start, all deployed allies gain full SP.\n<3 members>Refunds extend to all deployed allies."
       },
       "bond_x_currency_protocol_elation": {
         "name": "Elation",
