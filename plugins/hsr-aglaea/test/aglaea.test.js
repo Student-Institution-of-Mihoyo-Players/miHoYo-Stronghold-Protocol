@@ -30,11 +30,11 @@ test('both shop forms use the approved stats, ground attacks, bonds and default 
     [h.unit('normal'), 1820, 465, 295],
     [h.unit('elite'), 2250, 565, 345],
   ]) {
-    assert.deepEqual([u.def.tier, u.def.profession, u.def.subProf], [5, 'PIONEER', 'charger']);
+    assert.deepEqual([u.def.tier, u.def.profession, u.def.subProf], [5, null, null]);
     assert.deepEqual(u.def.bonds, ['bond_x_currency_protocol_chimera_garden', 'bond_x_currency_protocol_combo']);
     assert.deepEqual(
       [u.base.maxHp, u.base.atk, u.base.def, u.base.cost, u.base.blockCnt, u.s.interval],
-      [hp, atk, def, 11, 1, 0.9],
+      [hp, atk, def, 11, 2, 0.9],
     );
     assert.deepEqual(
       [u.profile.attack, u.profile.canHitFly, u.skill.kind, u.skill.duration],
@@ -76,7 +76,7 @@ test(
     assert.equal(u.player.dp, dp);
     other.hp = 1;
     h.b.forceAttack(u, [other]);
-    assert.equal(u.player.dp, dp + 1);
+    assert.equal(u.player.dp, dp);
   },
 );
 

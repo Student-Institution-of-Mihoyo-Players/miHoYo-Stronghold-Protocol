@@ -1,4 +1,6 @@
 // Compact records → the existing DATA.md shapes (DESIGN §32.5). No official record is replaced here.
+import { hsrCombat } from './hsrCombat.js';
+import { testRosterCombat } from './testRosterCombat.js';
 import { RECORD_SCHEMA, OPERATOR_ART_SCHEMA, OPERATOR_ORIGIN_SCHEMA } from './recordsSchema.js';
 import { composeUnitRecord } from '../standIn.js';
 import { clone, object, own, problem, jsonProblems, mergeData, recordId, namespace, RECORD_MAPS } from './dataUtils.js';
@@ -120,23 +122,31 @@ function behavior(kit, talentMods, pluginId, validateDsl) {
 }
 
 function operator(data, r, pluginId, validateDsl) {
+  const combatRole = pluginId === 'currency-roster-test' || pluginId.startsWith('hsr-');
   if (r.op !== 1 || !recordId(r.charId, pluginId, 'char_x'))
     fail('PLUGIN_RECORD_ID', 'charId', 'namespaced charId required');
   if (
     r.as !== 'chess' ||
     typeof r.name !== 'string' ||
     !r.name ||
-    !['PIONEER', 'WARRIOR', 'TANK', 'SNIPER', 'CASTER', 'MEDIC', 'SUPPORT', 'SPECIAL'].includes(r.profession) ||
+    (!combatRole && (!own(r, 'profession') || !own(r, 'subProfessionId'))) ||
+    (own(r, 'profession') &&
+      !['PIONEER', 'WARRIOR', 'TANK', 'SNIPER', 'CASTER', 'MEDIC', 'SUPPORT', 'SPECIAL'].includes(r.profession)) ||
     !['MELEE', 'RANGED'].includes(r.position) ||
-    typeof r.subProfessionId !== 'string' ||
+    (own(r, 'subProfessionId') && typeof r.subProfessionId !== 'string') ||
     !Number.isInteger(r.rarity) ||
     r.rarity < 1 ||
     r.rarity > 6
   )
-    fail('PLUGIN_RECORD_TYPE', r.charId, 'operator identity, profession, position, rarity and as are required');
+    fail(
+      'PLUGIN_RECORD_TYPE',
+      r.charId,
+      'check operator identity, position, rarity and as. Non-HSR operators outside the test roster require profession and subProfessionId',
+    );
   if (!object(r.forms?.normal) || !object(r.forms?.elite))
     fail('PLUGIN_RECORD_TYPE', r.charId, 'normal and elite forms required');
   const b = behavior(r.kit, r.talentMods, pluginId, validateDsl);
+  const roster = pluginId === 'currency-roster-test' ? testRosterCombat(r.charId) : null;
   // [ASSUMED] A borrowed voice uses the bank ID, including that bank's browser voice preference.
   const art = r.art?.ref ?? r.charId;
   const unit = {
@@ -144,9 +154,9 @@ function operator(data, r, pluginId, validateDsl) {
     name: r.name,
     appellation: r.appellation ?? r.name,
     rarity: r.rarity,
-    profession: r.profession,
-    subProfessionId: r.subProfessionId,
-    subProfessionName: r.subProfessionName ?? '',
+    profession: combatRole ? null : r.profession,
+    subProfessionId: combatRole ? null : r.subProfessionId,
+    subProfessionName: combatRole ? '' : (r.subProfessionName ?? ''),
     position: r.position,
     nationId: r.nationId ?? null,
     isNotObtainable: false,
@@ -156,7 +166,7 @@ function operator(data, r, pluginId, validateDsl) {
       portrait: art,
       portraitGolden: art,
       spine: art,
-      subProfIcon: `sub_${r.subProfessionId}_icon`,
+      subProfIcon: combatRole ? null : `sub_${r.subProfessionId}_icon`,
       ...(r.art?.ref ? { voice: r.art.ref } : {}),
       ...r.art?.assets,
     },
@@ -202,27 +212,37 @@ function operator(data, r, pluginId, validateDsl) {
         isDefault,
       };
     });
+    const combat = combatRole ? hsrCombat(r, f, roster) : null;
     const dmgType =
-      f.dmgType ?? r.dmgType ?? (r.profession === 'MEDIC' ? 'heal' : r.profession === 'CASTER' ? 'arts' : 'phys');
+      combat?.dmgType ??
+      f.dmgType ??
+      r.dmgType ??
+      (r.profession === 'MEDIC' ? 'heal' : r.profession === 'CASTER' ? 'arts' : 'phys');
     const attackKind =
-      f.attackKind ?? r.attackKind ?? (dmgType === 'heal' ? 'heal' : r.position === 'RANGED' ? 'ranged' : 'melee');
+      combat?.kind ??
+      f.attackKind ??
+      r.attackKind ??
+      (dmgType === 'heal' ? 'heal' : r.position === 'RANGED' ? 'ranged' : 'melee');
     // [ASSUMED] A compact MELEE form may set placeOnRanged: true without 「可以放置于远程位」.
     // composeUnitRecord copies that boolean onto the shop chess (GitHub #676).
     // Any other value, and the flag on a RANGED operator, is not stored.
-    const placeOnRanged = r.position === 'MELEE' && f.placeOnRanged === true;
+    const position = combat?.position ?? r.position;
+    const placeOnRanged = position === 'MELEE' && f.placeOnRanged === true;
     return {
       status,
-      stats: { ...stats, ...f.stats },
+      position,
+      basicCombat: combat?.basic,
+      stats: { ...stats, ...f.stats, ...(roster?.block != null ? { blockCnt: roster.block } : {}) },
       immunities: {},
       rangeId: null,
-      rangeGrid: f.rangeGrid,
+      rangeGrid: roster?.rangeGrid ?? f.rangeGrid,
       dmgType,
       attackKind,
       projectile:
-        r.projectile ??
+        (combat?.kind === 'melee' ? 'none' : r.projectile) ??
         (attackKind === 'melee' ? 'none' : dmgType === 'heal' ? 'orb' : dmgType === 'arts' ? 'bolt' : 'arrow'),
-      canHitFly: r.canHitFly ?? (attackKind === 'ranged' && r.subProfessionId !== 'fortress'),
-      targetPriority: r.targetPriority ?? null,
+      canHitFly: combat?.canHitFly ?? r.canHitFly ?? (attackKind === 'ranged' && r.subProfessionId !== 'fortress'),
+      targetPriority: combat?.priority ?? r.targetPriority ?? null,
       trait: text(f.traitBase ?? (f.trait?.dsl === undefined ? f.trait : null) ?? r.traitBase ?? r.trait),
       talents: (f.talents ?? r.talents ?? []).map((t, index) => ({
         index,
@@ -288,7 +308,8 @@ function operator(data, r, pluginId, validateDsl) {
         upgradeChessId: golden ? null : goldenId,
         status,
       };
-      data.chess[id] = composeUnitRecord(identity, unit, f, { skillIndex });
+      data.chess[id] = composeUnitRecord(identity, { ...unit, position: f.position }, f, { skillIndex });
+      if (f.basicCombat) data.chess[id].basicCombat = { ...f.basicCombat };
       delete data.chess[id].skill.isDefault;
     }
     for (const id of c.bonds) {

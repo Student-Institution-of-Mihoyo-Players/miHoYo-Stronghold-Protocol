@@ -218,6 +218,7 @@ const PRIORITY_FNS = {
   ranged: (e) => (e.base.rangeRadius > 0 && e.def?.applyWay !== 'MELEE' ? 0 : 1),
   lowestHp: (e) => e.hp,
   highestHp: (e) => -e.hp,
+  highestMaxHp: (e) => -e.maxHp,
   lowestHpRatio: (e) => e.hpRatio,
   highestAtk: (e) => -e.s.atk,
   boss: (e) => (e.isBoss ? 0 : 1),
@@ -233,10 +234,10 @@ const PRIORITY_FNS = {
 /**
  * Sort candidate enemies for an attacker (in place) and return them: the enemies it blocks first (the user's rule after
  * playtest #6, "阻挡了就一定要能打到", for every blocker — DESIGN §20.3), then the special priority, taunt, the remaining
- * route, the spawn order. One exception, the owner's decision of 2026-10-08 (GitHub #220 by TsangAsuna, #205): the 速射手 air priority
+ * route, the spawn order. For air priority, the owner's decision of 2026-10-08 (GitHub #220 by TsangAsuna, #205): the 速射手 air priority
  * (trait 优先攻击空中单位 — priority 'fly', a skill's too) comes before its own blocked enemy, so a 速狙 on a melee tile
- * blocking a ground enemy shoots the flyer in its range (PRTS 索敌的概念 「阻挡（近战限定）→特殊优先级→…」); every other
- * priority keeps the blocked enemy first.
+ * blocking a ground enemy shoots the flyer in its range (PRTS 索敌的概念 「阻挡（近战限定）→特殊优先级→…」). The explicit highestMaxHp skill selector
+ * likewise ranks maximum HP before blocking. Other priorities keep the blocked enemy first.
  * @param {object} attacker ally unit
  * @param {object[]} cands enemies
  * @param {string|null} priority profile/skill priority key
@@ -246,7 +247,7 @@ export function sortEnemyTargets(battle, attacker, cands, priority) {
   const pf = priority
     ? PRIORITY_FNS[priority] || (priority === 'nearest' || priority === 'farthest' ? null : null)
     : null;
-  const airFirst = priority === 'fly';
+  const priorityFirst = priority === 'fly' || priority === 'highestMaxHp';
   const ax = attacker.x,
     ay = attacker.y;
   const keyed = cands.map((e) => ({
@@ -257,7 +258,9 @@ export function sortEnemyTargets(battle, attacker, cands, priority) {
     d: battle.remainingDistance(e),
     s: e.spawnSeq,
   }));
-  keyed.sort((a, b) => (airFirst ? a.p - b.p : 0) || a.b - b.b || a.p - b.p || a.t - b.t || a.d - b.d || a.s - b.s);
+  keyed.sort(
+    (a, b) => (priorityFirst ? a.p - b.p : 0) || a.b - b.b || a.p - b.p || a.t - b.t || a.d - b.d || a.s - b.s,
+  );
   for (let i = 0; i < keyed.length; i++) cands[i] = keyed[i].e;
   return cands;
 }
@@ -289,4 +292,9 @@ export function aggroCmp(a, b) {
     tb = b.s.taunt || 0;
   if (ta !== tb) return tb - ta;
   return (b.aggroSeq || b.deploySeq) - (a.aggroSeq || a.deploySeq);
+}
+
+/** Shared by pre-cast targeting and the running skill. */
+export function skillRangeExtend(unit, targeting) {
+  return (targeting?.noRangeExtend ? 0 : unit.s.rangeExtend) + (targeting?.rangeExtend || 0);
 }

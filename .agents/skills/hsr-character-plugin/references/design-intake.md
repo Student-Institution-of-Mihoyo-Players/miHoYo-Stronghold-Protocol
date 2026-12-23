@@ -18,11 +18,16 @@ not just the page title or a search snippet. Do not send private files, cookies 
 
 ## Build a compact working spec
 
+Use the [HSR combat rules](../../../../docs/HSR-COMBAT.md) for defaults. Record explicit exceptions and
+put attackKind, dmgType, both rangeGrid and blockCnt values, and any basicCombat or deploymentOverride
+directly in the plugin's operator JSON. Keep static values out of script traits. Never add standalone
+characters to shared defaults or the temporary test roster table. Do not request a vanilla profession or subclass as a design decision.
+
 Keep one row per form or summon. Record only the fields relevant to the task.
 
 | Area     | Fields to resolve                                                                                  |
 | -------- | -------------------------------------------------------------------------------------------------- |
-| Identity | Character, tier, normal and elite differences, profession, subclass, placement, block, role        |
+| Identity | Character, tier, normal and elite differences, melee/ranged type, placement, block, role           |
 | Bonds    | Factions, fixed or chosen styles, counts, thresholds, layer recipients, caps, duration, removal    |
 | Combat   | HP, ATK, DEF, RES, interval, cost, attack grid, targeting, damage type and multipliers             |
 | Skills   | Initial SP, recovery, cost, trigger, cooldown, targets, duration, extra casts and resource effects |
@@ -42,3 +47,16 @@ Do not silently convert missing stats to zero or copy a previous character's per
 - For example, permission to use temporary base stats allows documented prototype numbers. Permission to add
   generic combat mechanisms covers the described gap within that task. Check if the SDK already supports it.
   The next character inherits neither permission automatically.
+
+### Combat intake checklist
+
+- Record melee, ranged, heal or none. For offensive attacks record damage type separately. Collect
+  interval, block count and range for normal and elite forms. Mark unchanged values explicitly.
+- Default to single hits at full power, own-tile coverage and no distance falloff. Melee deploys on
+  ground and targets ground. Ranged deploys on ground or high tiles and prioritizes eligible flyers.
+  Healing uses ranged placement. For non-attacking units record placement explicitly.
+- Ask about exceptions only when the design needs them. Record target count, splash radius and ratio,
+  healing basis, blind spots, air eligibility, priority, timing and duration as applicable.
+- For direct single-enemy casts, document any priority overriding the last eligible basic target.
+  Specify whether custom areas scale with range bonuses. Distinguish permanent and temporary effects.
+  Record any special equipment or bond eligibility directly.

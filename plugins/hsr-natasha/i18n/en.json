@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_natasha_one_a": {
+        "name": "Natasha",
+        "trait": {
+          "desc": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks.",
+          "descRaw": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks."
+        },
+        "skill": {
+          "name": "Gift of Rebirth",
+          "desc": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+          "descRaw": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+        },
+        "skills": [
+          {
+            "name": "Gift of Rebirth",
+            "desc": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+            "descRaw": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+          }
+        ]
+      },
+      "chess_x_hsr_natasha_one_b": {
+        "name": "Natasha",
+        "trait": {
+          "desc": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks.",
+          "descRaw": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks."
+        },
+        "skill": {
+          "name": "Gift of Rebirth",
+          "desc": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+          "descRaw": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+        },
+        "skills": [
+          {
+            "name": "Gift of Rebirth",
+            "desc": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently.",
+            "descRaw": "Inflicts DoT on all enemies within Attack Range for 5s, dealing DMG equal to 100% of ATK every second. Each application expires independently."
+          }
+        ]
+      }
+    }
+  }
+}

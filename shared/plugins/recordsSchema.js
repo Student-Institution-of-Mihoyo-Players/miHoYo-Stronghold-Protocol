@@ -40,18 +40,7 @@ export const RECORD_SCHEMA = {
   anyOf: [
     {
       type: 'object',
-      required: [
-        'op',
-        'charId',
-        'name',
-        'profession',
-        'subProfessionId',
-        'position',
-        'rarity',
-        'as',
-        'forms',
-        'skills',
-      ],
+      required: ['op', 'charId', 'name', 'position', 'rarity', 'as', 'forms', 'skills'],
       additionalProperties: false,
       properties: {
         op: { enum: [1] },
@@ -126,6 +115,22 @@ export const RECORD_SCHEMA = {
         powers: ids,
         dmgType: str,
         attackKind: str,
+        deploymentOverride: { enum: ['MELEE', 'RANGED'] },
+        basicCombat: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            atkScale: { type: 'number', minimum: 0 },
+            splashRadius: { type: 'number', minimum: 0 },
+            splashScale: { type: 'number', minimum: 0 },
+            maxTargets: { type: 'integer', minimum: 1 },
+            healScale: { type: 'number', minimum: 0 },
+            healMaxHpRatio: { type: 'number', minimum: 0 },
+            healRadius: { type: 'number', minimum: 0 },
+            secondaryHeal: { type: 'number', minimum: 0 },
+            noAttack: { type: 'boolean' },
+          },
+        },
         projectile: str,
         canHitFly: { type: 'boolean' },
         targetPriority: str,

@@ -1,0 +1,172 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_guinaifen_one",
+  "name": "桂乃芬",
+  "art": {
+    "assets": {
+      "voice": "char_x_hsr_guinaifen_one"
+    }
+  },
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "basicCombat": {
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
+  "rarity": 2,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": ["bond_x_currency_protocol_xianzhou_fleet", "bond_x_currency_protocol_damage_over_time"]
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1850,
+        "atk": 230,
+        "def": 180,
+        "bat": 1.2,
+        "cost": 10,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ],
+      "trait": {
+        "desc": "<休整期结束时>自身所属的已激活羁绊层数+1。",
+        "translations": {
+          "en": "<At the end of preparation> Each of Guinaifen’s active bonds gains 1 layer."
+        },
+        "dsl": {
+          "dsl": 1,
+          "meta": {
+            "on": [
+              {
+                "when": "prepEnd",
+                "if": {
+                  "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
+                },
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_xianzhou_fleet",
+                      "amount": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "when": "prepEnd",
+                "if": {
+                  "bondActive": "bond_x_currency_protocol_damage_over_time"
+                },
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_damage_over_time",
+                      "amount": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2960,
+        "atk": 368,
+        "def": 288,
+        "bat": 1.2,
+        "cost": 10,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ],
+      "trait": {
+        "desc": "<休整期结束时>自身所属的已激活羁绊层数+2。",
+        "translations": {
+          "en": "<At the end of preparation> Each of Guinaifen’s active bonds gains 2 layers."
+        },
+        "dsl": {
+          "dsl": 1,
+          "meta": {
+            "on": [
+              {
+                "when": "prepEnd",
+                "if": {
+                  "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
+                },
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_xianzhou_fleet",
+                      "amount": 2
+                    }
+                  }
+                ]
+              },
+              {
+                "when": "prepEnd",
+                "if": {
+                  "bondActive": "bond_x_currency_protocol_damage_over_time"
+                },
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_damage_over_time",
+                      "amount": 2
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "traitBase": {
+    "desc": "掷出鞭炮，对目标造成攻击力100%的物理伤害，对其周围1格内的其他敌人造成50%的溅射伤害。所有命中的敌人防御力降低20%，持续3秒。"
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_guinaifen_show",
+      "name": "给您来段看家戏",
+      "desc": "对主目标造成攻击力100%的物理伤害，并施加持续伤害，持续2秒，每秒造成攻击力100%的伤害。最多储存3次。",
+      "maxChargeTime": 3,
+      "initSp": 0,
+      "spCost": 8,
+      "spType": "INCREASE_WITH_TIME",
+      "skillType": "AUTO",
+      "default": true
+    }
+  ],
+  "kit": "generic"
+}

@@ -5,41 +5,39 @@
     "chess": {
       "chess_x_hsr_hysilens_one_a": {
         "name": "Hysilens",
-        "subProfessionName": "Core Caster",
         "trait": {
-          "desc": "Attacks one enemy for Arts damage.",
-          "descRaw": "Attacks one enemy for Arts damage."
+          "desc": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT.",
+          "descRaw": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT."
         },
         "skill": {
-          "name": "Tide Strings",
-          "desc": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect.",
-          "descRaw": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect."
+          "name": "Maelstrom Rhapsody",
+          "desc": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently.",
+          "descRaw": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently."
         },
         "skills": [
           {
-            "name": "Tide Strings",
-            "desc": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect.",
-            "descRaw": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect."
+            "name": "Maelstrom Rhapsody",
+            "desc": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently.",
+            "descRaw": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently."
           }
         ]
       },
       "chess_x_hsr_hysilens_one_b": {
         "name": "Hysilens",
-        "subProfessionName": "Core Caster",
         "trait": {
-          "desc": "Attacks one enemy for Arts damage.",
-          "descRaw": "Attacks one enemy for Arts damage."
+          "desc": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT.",
+          "descRaw": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT."
         },
         "skill": {
-          "name": "Tide Strings",
-          "desc": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect.",
-          "descRaw": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect."
+          "name": "Maelstrom Rhapsody",
+          "desc": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently.",
+          "descRaw": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently."
         },
         "skills": [
           {
-            "name": "Tide Strings",
-            "desc": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect.",
-            "descRaw": "At the start and end of the performance, enemies in range take physical damage equal to 60% of ATK every second for 4 seconds. Reapplication refreshes the effect."
+            "name": "Maelstrom Rhapsody",
+            "desc": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently.",
+            "descRaw": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently."
           }
         ]
       }

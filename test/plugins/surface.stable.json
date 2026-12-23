@@ -368,6 +368,14 @@
     "anchor": "shared/plugins/recordsSchema.js#RECORD_SCHEMA"
   },
   {
+    "name": "record.operator.deploymentOverride",
+    "anchor": "shared/plugins/recordsSchema.js#RECORD_SCHEMA"
+  },
+  {
+    "name": "record.operator.basicCombat",
+    "anchor": "shared/plugins/recordsSchema.js#RECORD_SCHEMA"
+  },
+  {
     "name": "record.operator.projectile",
     "anchor": "shared/plugins/recordsSchema.js#RECORD_SCHEMA"
   },
@@ -2021,6 +2029,10 @@
   },
   {
     "name": "dsl.layers.selfActive",
+    "anchor": "server/plugins/operatorTraits.js#TRAIT_SURFACE"
+  },
+  {
+    "name": "dsl.layers.highestActivePerPair",
     "anchor": "server/plugins/operatorTraits.js#TRAIT_SURFACE"
   },
   {

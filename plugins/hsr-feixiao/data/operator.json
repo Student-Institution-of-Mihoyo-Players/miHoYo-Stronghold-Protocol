@@ -2,10 +2,9 @@
   "op": 1,
   "charId": "char_x_hsr_feixiao_one",
   "name": "飞霄",
-  "profession": "WARRIOR",
-  "subProfessionId": "lord",
-  "subProfessionName": "领主",
   "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
   "rarity": 6,
   "as": "chess",
   "chess": {
@@ -13,8 +12,6 @@
     "bonds": ["bond_x_currency_protocol_follow_up", "bond_x_currency_protocol_xianzhou_fleet"],
     "garrisonIds": ["garrison_x_hsr_feixiao_equip_bat"]
   },
-  "dmgType": "phys",
-  "attackKind": "melee",
   "forms": {
     "normal": {
       "stats": {

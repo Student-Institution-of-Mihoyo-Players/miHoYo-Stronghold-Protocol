@@ -2,10 +2,14 @@
   "op": 1,
   "charId": "char_x_hsr_anaxa_test_anaxa",
   "name": "那刻夏",
-  "art": { "assets": { "voice": "char_x_hsr_anaxa_test_anaxa" } },
-  "profession": "SNIPER",
-  "subProfessionId": "fastshot",
+  "art": {
+    "assets": {
+      "voice": "char_x_hsr_anaxa_test_anaxa"
+    }
+  },
   "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
   "rarity": 5,
   "as": "chess",
   "chess": {
@@ -24,14 +28,17 @@
       },
       "rangeGrid": [
         [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
         [0, 1],
         [0, 2],
+        [0, 3],
         [1, 0],
         [1, 1],
         [1, 2],
-        [-1, 0],
-        [-1, 1],
-        [-1, 2]
+        [1, 3]
       ]
     },
     "elite": {
@@ -45,30 +52,47 @@
       },
       "rangeGrid": [
         [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
         [0, 1],
         [0, 2],
+        [0, 3],
         [1, 0],
         [1, 1],
         [1, 2],
-        [-1, 0],
-        [-1, 1],
-        [-1, 2]
+        [1, 3]
       ]
     }
   },
   "trait": {
     "desc": "<获得时>【奇兽花园】层数+2",
-    "translations": { "en": "<On acquisition> Beast Garden layers +2" },
+    "translations": {
+      "en": "<On acquisition> Beast Garden layers +2"
+    },
     "dsl": {
       "dsl": 1,
       "meta": {
         "on": [
-          { "when": "gain", "do": [{ "layers": { "bond": "bond_x_currency_protocol_chimera_garden", "amount": 2 } }] }
+          {
+            "when": "gain",
+            "do": [
+              {
+                "layers": {
+                  "bond": "bond_x_currency_protocol_chimera_garden",
+                  "amount": 2
+                }
+              }
+            ]
+          }
         ]
       }
     }
   },
-  "traitBase": { "desc": "连击输出定位；多段攻击效果待设计。" },
+  "traitBase": {
+    "desc": "连击输出定位；多段攻击效果待设计。"
+  },
   "skills": [
     {
       "skillId": "skx_hsr_anaxa_test_basic",

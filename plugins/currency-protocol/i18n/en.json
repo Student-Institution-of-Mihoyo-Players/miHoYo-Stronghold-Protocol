@@ -8,8 +8,8 @@
         "desc": "At 3 members, choose one free Chimera on first activation and every 40 Beast Garden layers. At 6 members, each shop slot has a 10% chance to offer a free Chimera on refresh."
       },
       "bond_x_currency_protocol_damage_over_time": {
-        "name": "Damage over Time",
-        "desc": "Members apply damage over time with their skills."
+        "name": "DoT",
+        "desc": "<2 members> After a DoT member uses a Skill, each DoT on enemies in their Attack Range or blocked by them immediately deals 100% of its original DMG once. This percentage increases with Bond stacks.\n<3 members> Each DoT increases DMG taken by 2% (increases with Bond stacks) and reduces movement speed by 4%. Each application counts separately, up to 10.\n<5 members> Extends newly inflicted DoTs by 2s. When an enemy is defeated, its remaining DoTs transfer to the nearest enemy within 1 tile."
       },
       "bond_x_currency_protocol_express_rail": {
         "name": "Trailblaze Silver Rail",

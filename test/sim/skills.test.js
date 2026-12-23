@@ -705,3 +705,145 @@ test('a deploy-time passive fires the skill animation window; a deploy-timed ski
   );
   assert.equal(tx.skill.ready, false, 'one charge per deployment');
 });
+
+function singleEnemyBattle({ ready = true, targeting, trigger = 'SINGLE_ENEMY' } = {}) {
+  const casts = [];
+  const rec = chessRec({
+    id: 't_hsr',
+    profession: 'SNIPER',
+    subProf: 'lord',
+    attackKind: 'ranged',
+    projectile: 'arrow',
+    targetPriority: 'fly',
+    rangeGrid: [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+    ],
+  });
+  rec.basicCombat = {};
+  const h = makeBattle({
+    defs: {
+      chess: { t_hsr: rec },
+      enemies: {
+        ground: enemyRec({ key: 'ground', speed: 0 }),
+        air: enemyRec({ key: 'air', speed: 0, motion: 'FLY' }),
+      },
+    },
+    units: [{ chessId: 't_hsr', row: 10, col: 4 }],
+    kits: {
+      t_hsr: () => ({
+        skill: {
+          kind: 'instant',
+          trigger,
+          targeting,
+          spCost: 5,
+          initSp: ready ? 5 : 0,
+          spType: 'none',
+          onStart({ target }) {
+            casts.push(target.id);
+          },
+        },
+      }),
+    },
+  });
+  h.b.start();
+  const u = h.unit('t_hsr');
+  return { h, u, casts };
+}
+
+for (const rangeGrid of [undefined, [[0, 3]]]) {
+  test(
+    'SINGLE_ENEMY combines unit and skill range before casting ' +
+      (rangeGrid ? 'on a custom grid' : 'on the basic grid'),
+    () => {
+      const { h, u, casts } = singleEnemyBattle({ targeting: { rangeGrid, rangeExtend: 1 } });
+      u.atkCd = 4;
+      const enemy = h.spawn('ground', { pos: [10, 9] });
+      h.step();
+      assert.equal(u.skill.sp, 5);
+      h.b.addBuff(u, { key: 'module', mods: { rangeExtend: 1 }, persist: true });
+      h.step();
+      assert.deepEqual(casts, [enemy.id]);
+    },
+  );
+}
+
+test('SINGLE_ENEMY noRangeExtend ignores unit bonuses but keeps skill extension', () => {
+  const { h, u, casts } = singleEnemyBattle({ targeting: { noRangeExtend: true, rangeExtend: 1 } });
+  u.atkCd = 4;
+  h.b.addBuff(u, { key: 'module', mods: { rangeExtend: 2 }, persist: true });
+  h.spawn('ground', { pos: [10, 9] });
+  h.step();
+  assert.equal(u.skill.sp, 5);
+  const enemy = h.spawn('ground', { pos: [10, 8] });
+  h.step();
+  assert.deepEqual(casts, [enemy.id]);
+});
+
+test('SINGLE_ENEMY waits without spending SP and casts before the first basic during attack cooldown', () => {
+  const { h, u, casts } = singleEnemyBattle();
+  u.atkCd = 4;
+  h.step();
+  assert.equal(u.skill.sp, 5);
+  assert.equal(u.skill.activations, 0);
+  const target = h.spawn('ground', { pos: [10, 5] });
+  h.step();
+  assert.deepEqual(casts, [target.id]);
+  assert.equal(u.stats.attacks, 0);
+  assert.equal(u.skill.sp, 0);
+  assert.equal(u.mem.basicTargetId, undefined);
+});
+
+test('SINGLE_ENEMY keeps a valid attack target until the next basic reselects air', () => {
+  const { h, u, casts } = singleEnemyBattle({ ready: false });
+  const ground = h.spawn('ground', { pos: [10, 5] });
+  h.run(0.2);
+  assert.equal(u.mem.basicTargetId, ground.id);
+  const flyer = h.spawn('air', { pos: [10, 6] });
+  h.step();
+  assert.ok(flyer.isFlying);
+  assert.ok(u.skill.activate('manual', { free: true }));
+  assert.deepEqual(casts, [ground.id]);
+  u.atkCd = 0;
+  h.step();
+  assert.equal(u.mem.basicTargetId, flyer.id);
+  assert.ok(u.skill.activate('manual', { free: true }));
+  assert.deepEqual(casts, [ground.id, flyer.id]);
+  h.b.retreat(u);
+  assert.equal(u.mem.basicTargetId, undefined);
+  assert.ok(h.b.redeploy(u, { free: true }));
+  assert.equal(u.mem.basicTargetId, undefined);
+});
+
+test('SINGLE_ENEMY rejects stale history and honors explicit skill priority', () => {
+  for (const mode of ['dead', 'departed', 'hidden', 'stealth', 'override', 'range']) {
+    const { h, u, casts } = singleEnemyBattle({
+      ready: false,
+      targeting: mode === 'override' ? { priority: 'fly' } : undefined,
+      trigger: mode === 'range' ? { rule: 'SINGLE_ENEMY', grid: [[0, 2]] } : 'SINGLE_ENEMY',
+    });
+    const ground = h.spawn('ground', { pos: [10, 5] });
+    h.run(0.2);
+    const flyer = h.spawn('air', { pos: [10, 6] });
+    h.step();
+    if (mode === 'dead') ground.alive = false;
+    if (mode === 'stealth') ground.s.flags.stealth = true;
+    if (mode === 'departed') ground.deployed = false;
+    if (mode === 'hidden') ground.hidden = true;
+    assert.ok(u.skill.activate('manual', { free: true }));
+    assert.deepEqual(casts, [flyer.id], mode);
+  }
+});
+
+test('SINGLE_ENEMY highestMaxHp overrides history and ranks by capacity even when injured', () => {
+  const { h, u, casts } = singleEnemyBattle({ ready: false, targeting: { priority: 'highestMaxHp' } });
+  h.spawn('ground', { pos: [10, 5] });
+  h.run(0.2);
+  const tank = h.spawn('ground', { pos: [10, 6], mods: { hpMul: 3 } });
+  h.step();
+  tank.hp = 1;
+  assert.ok(u.skill.activate('manual', { free: true }));
+  assert.deepEqual(casts, [tank.id]);
+});

@@ -42,6 +42,13 @@ const cx = (...parts) => parts.flat().filter(Boolean).join(' ');
 
 /** 24×24 glyph paths (original, simple geometric shapes). `eo` = even-odd fill rule. */
 export const ICONS = {
+  none: { d: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM7 11h10v2H7z', eo: true },
+  melee: { d: 'M22 2l-2 7-9 8 2 2-2 2-4-4-4 4-1-1 4-4-4-4 2-2 3 3 8-9z' },
+  ranged: {
+    d: 'M11 1h2v3a8 8 0 0 1 7 7h3v2h-3a8 8 0 0 1-7 7v3h-2v-3a8 8 0 0 1-7-7H1v-2h3a8 8 0 0 1 7-7zm1 5a6 6 0 1 0 0 12 6 6 0 1 0 0-12zm0 3a3 3 0 1 1 0 6 3 3 0 1 1 0-6z',
+    eo: true,
+  },
+  heal: { d: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z' },
   check: { d: 'M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z' },
   close: { d: 'M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z' },
   exit: { d: 'M20 3H10v2h8v14h-8v2h10zM8.4 7.4 7 6l-6 6 6 6 1.4-1.4L4.8 13H15v-2H4.8z' },
@@ -130,12 +137,12 @@ export const ICONS = {
 
 /**
  * Inline SVG icon.
- * @param {{ name: keyof typeof ICONS, size?: string, class?: string, title?: string }} props
+ * @param {{ name: keyof typeof ICONS, size?: string, class?: string, title?: string, style?: any }} props
  */
-export function Icon({ name, size, class: cls, title }) {
+export function Icon({ name, size, class: cls, title, style }) {
   const ic = ICONS[name];
   if (!ic) return null;
-  return html`<svg class=${cx('icon', cls)} viewBox="0 0 24 24" width=${size || '1em'} height=${size || '1em'}
+  return html`<svg style=${style} class=${cx('icon', cls)} viewBox="0 0 24 24" width=${size || '1em'} height=${size || '1em'}
     aria-hidden=${title ? undefined : 'true'} role=${title ? 'img' : undefined} focusable="false">
     ${title ? html`<title>${title}</title>` : null}
     <path d=${ic.d} fill-rule=${ic.eo ? 'evenodd' : undefined} />

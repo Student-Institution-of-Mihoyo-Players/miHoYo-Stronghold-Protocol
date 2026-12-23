@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_guinaifen_one_a": {
+        "name": "Guinaifen",
+        "trait": {
+          "desc": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s.",
+          "descRaw": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s."
+        },
+        "skill": {
+          "name": "A Show for the House",
+          "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+          "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
+        },
+        "skills": [
+          {
+            "name": "A Show for the House",
+            "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+            "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
+          }
+        ]
+      },
+      "chess_x_hsr_guinaifen_one_b": {
+        "name": "Guinaifen",
+        "trait": {
+          "desc": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s.",
+          "descRaw": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s."
+        },
+        "skill": {
+          "name": "A Show for the House",
+          "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+          "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
+        },
+        "skills": [
+          {
+            "name": "A Show for the House",
+            "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
+            "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
+          }
+        ]
+      }
+    }
+  }
+}

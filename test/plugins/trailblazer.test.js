@@ -99,7 +99,8 @@ test('Trailblazer composes media-free with shared bonds, translates i18n, and ex
     const rec = sandboxSet.data.chess[CHESS_PREFIX + suffix];
     assert.equal(rec.tier, 3);
     assert.equal(rec.stats.blockCnt, 3);
-    assert.equal(rec.profession, 'WARRIOR');
+    assert.equal(rec.profession, null);
+    assert.ok(rec.basicCombat);
     assert.deepEqual(rec.bonds, [BOND_EXPRESS, ELATION]);
     assert.equal(en.files.chess[CHESS_PREFIX + suffix].name, 'Trailblazer');
   }

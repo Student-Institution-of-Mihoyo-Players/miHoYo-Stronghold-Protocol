@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_black_swan_one_a": {
         "name": "Black Swan",
-        "subProfessionName": "Core Caster",
         "skill": {
           "name": "Bliss of Otherworld's Embrace",
           "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_black_swan_one_b": {
         "name": "Black Swan",
-        "subProfessionName": "Core Caster",
         "skill": {
           "name": "Bliss of Otherworld's Embrace",
           "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",

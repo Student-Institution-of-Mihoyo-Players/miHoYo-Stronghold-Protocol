@@ -755,6 +755,7 @@ export class SpineActor {
   }
 
   _baseName() {
+    if (this.base === 'aim' && this.has('AimRange')) return 'AimRange';
     if (this.base === 'aim' && this.has('Aim')) return 'Aim';
     if (this.base === 'move') {
       const mv = this.roles.move;
@@ -843,6 +844,7 @@ export class SpineActor {
    * false when it is still too early (call again next frame) or there is nothing to wind up.
    */
   windUp(interval, lead, once = false) {
+    if (this._holdingCast()) return false;
     if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change' || !(lead >= 0))
       return false;
     const clip = this._attackClip();
@@ -872,11 +874,18 @@ export class SpineActor {
     return true;
   }
 
+  _holdingCast() {
+    return (
+      this.mode === 'skillBegin' && this.skillClipOnce && this.has('AimRange') && this.clock < this.skillBeginUntil
+    );
+  }
+
   /**
    * An attack happened now. `interval` = seconds between attacks (game time already scaled to real); `once` = a one-off
    * cast (no rhythm): the clip plays once at its own speed from its strike frame, then the resting state.
    */
   attack(interval, once = false) {
+    if (this._holdingCast()) return;
     if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change') return; // a form change plays out
     if (!once) this.interval = clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
     const clip = this._attackClip();

@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_hyacine_one_a": {
         "name": "Hyacine",
-        "subProfessionName": "Medic",
         "trait": {
           "desc": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile.",
           "descRaw": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile."
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_hyacine_one_b": {
         "name": "Hyacine",
-        "subProfessionName": "Medic",
         "trait": {
           "desc": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile.",
           "descRaw": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile."

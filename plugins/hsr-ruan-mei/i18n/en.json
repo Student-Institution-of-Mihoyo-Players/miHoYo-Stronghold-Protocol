@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_ruan_mei_one_a": {
         "name": "Ruan Mei",
-        "subProfessionName": "Decel Binder",
         "skill": {
           "name": "Petals to Stream, Repose in Repartee",
           "desc": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage.",
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_ruan_mei_one_b": {
         "name": "Ruan Mei",
-        "subProfessionName": "Decel Binder",
         "skill": {
           "name": "Petals to Stream, Repose in Repartee",
           "desc": "Deploys a field for 10s: allies in range ignore 25% of enemies' DEF and RES; the first time an enemy in the field takes damage, triggers Thanatoplum Rebloom, slowing them by 35% and inflicting 20% Vulnerability for 3s while dealing 120% ATK Arts damage.",

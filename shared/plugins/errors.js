@@ -1397,8 +1397,8 @@ export const PLUGIN_ERRORS = Object.freeze({
     zh: '紧凑记录的写法不对（{where}）：{detail}',
     en: 'A compact record is not written the right way ({where}): {detail}',
     fix: {
-      zh: '干员要写 charId、名字、职业、位置、稀有度（1–6）；kit 只能选一种来源：generic、ref（借官方 kit）、dsl 或一份 JSON 技能规格。',
-      en: 'An operator has a charId, a name, a profession, a position and a rarity (1–6); its kit has exactly one source: generic, ref (an official kit), dsl or a JSON SkillSpec.',
+      zh: '干员要写 charId、名字、位置、稀有度（1–6）。非 HSR 和测试名单的干员还需职业与分支。kit 只能选一种来源：generic、ref（借官方 kit）、dsl 或一份 JSON 技能规格。',
+      en: 'An operator has a charId, a name, a position and a rarity (1–6). Outside HSR and the test roster, include profession and subclass. The kit has exactly one source: generic, ref (an official kit), dsl or a JSON SkillSpec.',
     },
   },
   PLUGIN_RECORD_SKILLS: {

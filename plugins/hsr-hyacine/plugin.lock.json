@@ -49,16 +49,16 @@
       "bytes": 186
     },
     "data/operator.json": {
-      "sha256": "5ee3ab1414dea47bbb7b4a3de0ea1092f7f028a97a8b9b012dcc3ec464ce30cb",
-      "bytes": 2895
+      "sha256": "c478c38a931bcb5d80680cda019b6bb61a35610db264609a90be766a3da8aa1e",
+      "bytes": 3036
     },
     "data/token.json": {
       "sha256": "47160828ce5e59d8ddcb52c7f8213294092ee4e482ad5981dadc64c4af9e0ae6",
       "bytes": 663
     },
     "i18n/en.json": {
-      "sha256": "8c8ea232583ac474f609f847f05780f3f176087547d9170260a780a995eb0c7b",
-      "bytes": 3982
+      "sha256": "3e8252c5008faa94dd7f26e761d97ad91fd4f94ae395ddfaf8ca92a4d205c960",
+      "bytes": 3906
     },
     "plugin.json": {
       "sha256": "a702a994e97e6f06ffe7f01ae421818870b035e62e268b71b6caa28b277f95ea",

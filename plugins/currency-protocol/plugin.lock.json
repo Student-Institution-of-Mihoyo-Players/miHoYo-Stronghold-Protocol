@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "1edcd919405e4b48008b6208d97bb70995bd9ff017adc90d1507248c9be4452b",
-      "bytes": 4315
+      "sha256": "045a43041a562347e73b3668206082adc6f86c491d46081836a7100870fe6fe5",
+      "bytes": 6552
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -121,20 +121,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "c3f251007375909fda5cb9dd429bf55a1e36098dbb71fae24e3108f6dc9102a9",
-      "bytes": 4378
+      "sha256": "7a1cab6215f2c0b0ef1e04640b0bb7d34dc7fd92b75bb87f14e253e982829435",
+      "bytes": 4811
     },
     "i18n/ja.json": {
-      "sha256": "5e9d196f2f2441332e934014d7b00c783f8be1947437f56d0b3eaf7e9d4bd0b8",
-      "bytes": 593
+      "sha256": "8a09b3c0ebf2f4475d675e6692a2a36cc90e974b0651689a8f49efdf8d550c90",
+      "bytes": 1444
     },
     "i18n/ko.json": {
-      "sha256": "24f0f0ed21e240648a2de965ef5b90981774b8e467964147ed4b84d232898399",
-      "bytes": 625
+      "sha256": "3336b14280750f7880845e1aa1d9a5ed56ce80adcade38cb03c6adca64579b24",
+      "bytes": 1413
     },
     "i18n/zh-TW.json": {
-      "sha256": "78619354bbff5f49b13db8429380a148bdb5f7e24674b3edf8437234f7087dc8",
-      "bytes": 482
+      "sha256": "cf813963b8b67d1247061b01e767e7fc53944e8da161caf180c9f0df1b4d2a87",
+      "bytes": 1111
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -157,8 +157,8 @@
       "bytes": 386
     },
     "modules/bonds/damage-over-time/bond.json": {
-      "sha256": "381153b497f0f68e0d9b283450a48884a22f162d6577a9c8ba8c77ae95463117",
-      "bytes": 364
+      "sha256": "25bed72044e85ce166f78be84e7be524e80be44640ebfb13136f2ec1f2ebce7c",
+      "bytes": 858
     },
     "modules/bonds/elation/bond.json": {
       "sha256": "70a82a80338187a00159be2d940a2885312bbb439100a3989ce99dffe55beb27",
@@ -209,8 +209,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "327f6d71ed643b519c0c77d424f1cc1b128f9b935d1e867c7143f9dd787db97d",
-      "bytes": 3586
+      "sha256": "fb0bc1364d63c74c89f7b6f847e9f80109e180fba883897dae5a0c1fe6b13abc",
+      "bytes": 3674
     }
   },
   "spine": {}

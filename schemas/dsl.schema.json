@@ -655,6 +655,7 @@
         "rangeExtend": { "$ref": "#/definitions/value" },
         "noRangeExtend": { "type": "boolean" },
         "showOwnRange": { "type": "boolean" },
+        "canHitFly": { "type": "boolean" },
         "allInRange": { "type": "boolean" }
       }
     },

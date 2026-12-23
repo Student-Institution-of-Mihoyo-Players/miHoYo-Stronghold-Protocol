@@ -331,6 +331,9 @@ export function performAttack(b, u, prof, targets, opts = null) {
     if (!targets.length || !u.alive) return;
     if (Number.isInteger(ctx.strikeSlot) && ctx.strikeSlot >= 0) strikeSlot = ctx.strikeSlot;
   }
+  if (!isSkill && targets[0]?.side === 'enemy' && (u.def?.basicCombat || u.skill?.rule === 'SINGLE_ENEMY')) {
+    u.mem.basicTargetId = targets[0].id;
+  }
   u.lastAttackAt = b.time;
   u.stats.attacks++;
   const attackId = ++b._attackSeq; // every damage instance of this attack (all targets, splash, chain) carries it
@@ -672,11 +675,17 @@ function doHeal(b, u, prof, t) {
   const atk = u.s.atk;
   const scale = (prof.atkScale ?? 1) * (prof.healScale ?? 1) * u.s.atkScaleMul;
   const h = prof.heal || { mode: 'single' };
-  let amount = atk * scale;
+  let amount = (prof.healMaxHpRatio ? u.s.maxHp * prof.healMaxHpRatio : atk) * scale;
   if (h.farMul && Math.max(Math.abs(t.tileR - u.tileR), Math.abs(t.tileC - u.tileC)) > (h.nearDist ?? 2))
     amount *= h.farMul;
   if (h.elementHealRatio) b.healElement({ target: t, amount: atk * h.elementHealRatio });
   b.heal(u, t, amount);
+  if (prof.healRadius > 0) {
+    for (const ally of b.alliesInRadius(t.x, t.y, prof.healRadius, u.ownerId)) {
+      if (ally !== t && ally.hp < ally.s.maxHp && !ally.profile?.noHeal && !ally.s.flags.noHeal)
+        b.heal(u, ally, amount * prof.secondaryHeal);
+    }
+  }
   if (h.mode === 'chain') {
     const seen = new Set([t.id]);
     let prev = t;

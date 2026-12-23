@@ -167,7 +167,8 @@ test('Sunday composes media-free with shared bonds, translates i18n, and execute
     const rec = sandboxSet.data.chess[CHESS_PREFIX + suffix];
     assert.equal(rec.tier, 2);
     assert.equal(rec.position, 'RANGED');
-    assert.equal(rec.profession, 'SUPPORT');
+    assert.equal(rec.profession, null);
+    assert.ok(rec.basicCombat);
     assert.equal(rec.stats.blockCnt, 1);
     assert.equal(rec.rangeGrid.length, 12);
     assert.deepEqual(rec.bonds, [BOND_EXPRESS, BOND_PHANTASMOON, BOND_ENERGY]);

@@ -2060,3 +2060,7 @@ immediately. See the [source record](https://github.com/Student-Institution-of-M
 The test roster applies Toughness Reduction once per basic attack per target on a successful damage hit. Healing, skill hits and follow-on damage do not count. Xueyi reduces 20, Rappa 5, and Firefly, The Dahlia, Fugue and Boothill 10. No active tier is required for the initial Break.
 The source owner's active Break bond grants all friendly reductions +50% efficiency, +35% Break DMG plus 1% per layer, and 50%/100% Super Break at 3/5 members.
 Only the hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Subsequent reductions during recovery convert to Super Break at 5 times theoretical reduction times the tier multiplier. Both use (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery restores 200 per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
+
+### Periodic damage with battle.applyDot
+
+`battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Provide a nonblank string key and a finite positive atkRatio (or a finite positive amount when atkRatio is absent or null). Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.

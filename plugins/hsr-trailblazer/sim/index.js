@@ -53,7 +53,6 @@ function installElation(battle) {
 export default function setup(sp) {
   sp.content.register({ install: installElation });
   sp.kits.register('char_x_hsr_trailblazer_one', (bb) => ({
-    trait: { atkScale: 0.5, splashRadius: 0.5, splashScale: 1 },
     skill: {
       kind: 'instant',
       trigger: 'SP_FULL',

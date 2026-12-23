@@ -103,7 +103,8 @@ test('Imbibitor Lunae composes media-free with shared bonds, translates i18n, an
     const rec = sandboxSet.data.chess[CHESS_PREFIX + suffix];
     assert.equal(rec.tier, 5);
     assert.equal(rec.stats.blockCnt, 1);
-    assert.equal(rec.profession, 'CASTER');
+    assert.equal(rec.profession, null);
+    assert.ok(rec.basicCombat);
     assert.deepEqual(rec.bonds, [BOND_EXPRESS, CLOUD]);
     assert.equal(en.files.chess[CHESS_PREFIX + suffix].name, 'Dan Heng • Imbibitor Lunae');
   }

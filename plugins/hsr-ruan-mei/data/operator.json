@@ -2,10 +2,9 @@
   "op": 1,
   "charId": "char_x_hsr_ruan_mei_one",
   "name": "阮·梅",
-  "profession": "SUPPORT",
-  "subProfessionId": "slower",
-  "subProfessionName": "凝滞师",
   "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
   "rarity": 6,
   "as": "chess",
   "chess": {
@@ -13,8 +12,6 @@
     "bonds": ["bond_x_currency_protocol_stellar_travelers", "bond_x_currency_protocol_break"],
     "garrisonIds": ["garrison_x_hsr_ruan_mei_break_aura"]
   },
-  "dmgType": "arts",
-  "attackKind": "ranged",
   "forms": {
     "normal": {
       "stats": {

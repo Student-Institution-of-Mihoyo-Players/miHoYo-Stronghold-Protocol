@@ -7,9 +7,14 @@ import { COLD_FREEZE_DURATION, LEVITATE_HALF_WEIGHT, RESIST_DEFAULT } from '../c
 import { makeBuff, STATUS, RESIST_STATUSES } from '../buffs.js';
 import { palsyBuff } from '../attack.js';
 import { evadesGround } from '../targeting.js';
+import { applyDot } from './periodicDamage.js';
 import { stampFear } from '../fear.js';
 
 export class BattleStatus {
+  applyDot(target, spec) {
+    return applyDot(this, target, spec);
+  }
+
   addBuff(unit, b) {
     if (!unit || (!unit.alive && !b.allowDead)) return null;
     const buff = makeBuff(b);
@@ -45,6 +50,7 @@ export class BattleStatus {
           return old;
         default:
           list[idx] = buff;
+          if (this.onDotChange && (old.tags.includes('dot') || buff.tags.includes('dot'))) this.onDotChange(unit, buff);
           unit.markDirty();
           return buff;
       }
@@ -57,6 +63,7 @@ export class BattleStatus {
       }
     }
     list.push(buff);
+    if (this.onDotChange && buff.tags.includes('dot')) this.onDotChange(unit, buff);
     unit.markDirty();
     if (buff.visible || buff.status) {
       const key = buff.status ?? buff.key;
@@ -85,6 +92,7 @@ export class BattleStatus {
     const b = unit.buffs[i];
     if (!b) return;
     unit.buffs.splice(i, 1);
+    if (this.onDotChange && b.tags.includes('dot')) this.onDotChange(unit);
     unit.markDirty();
     if (b.visible || b.status) {
       const key = b.status ?? b.key;

@@ -1,5 +1,12 @@
 {
   "韧性": "Toughness",
+  "按攻击方式和伤害类型筛选插件角色。「更多」可导入、导出或重置调配。": "Filter plugin Operators by attack mode and damage type. Use More to import, export or reset your loadout.",
+  "攻击方式": "Attack mode",
+  "仅地面": "Ground only",
+  "可对空": "Targets air",
+  "不可对空": "Ground targets only",
+  "搜索干员 / 攻击方式 / 盟约": "Search Operators / attack mode / bonds",
+  "原版职业": "Original classes",
   "星槎": "Starskiff",
   "列车发车倒计时：{n} 秒": "Train departs in {n} seconds",
   "列车行驶中": "Train in transit",

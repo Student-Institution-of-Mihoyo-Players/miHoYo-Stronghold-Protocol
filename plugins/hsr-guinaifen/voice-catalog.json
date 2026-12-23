@@ -1,0 +1,51 @@
+{
+  "source": "https://honkai-star-rail.fandom.com/wiki/Guinaifen/Voice-Overs/Chinese",
+  "slots": {
+    "select": {
+      "buy-1": "有钱的捧个钱场。",
+      "buy-2": "没钱的下次一定！",
+      "select": "手脚灵活，头脑聪明~"
+    },
+    "place": {
+      "place-1": "先暖个场！",
+      "place-2": "哎呦，您可别放水。"
+    },
+    "start": {
+      "start": "慌什么，来的都是客！"
+    },
+    "faceEnemy": {
+      "face-enemy": "呃，前面那位，非得去惹它吗？"
+    },
+    "attack": {
+      "attack-1": "恭喜发财！",
+      "attack-2": "花开富贵！"
+    },
+    "skill1": {
+      "skill-1": "瞧一瞧看一看了哎！",
+      "skill-2": "机会难得，给您拜个早年吧！"
+    },
+    "die": {
+      "die": "哎呀，演砸了…"
+    },
+    "resultThree": {
+      "win-1": "恭喜贺喜，上上喜咯！",
+      "win-2": "本次演出大获成功！"
+    }
+  },
+  "clipNames": {
+    "buy-1": "Turn_Begins_01",
+    "buy-2": "Turn_Begins_02",
+    "select": "Successful_Puzzle-Solving_01",
+    "place-1": "Technique_01",
+    "place-2": "Battle_Begins_-_Weakness_Break_01",
+    "start": "Battle_Begins_-_Danger_Alert_01",
+    "face-enemy": "Enemy_Target_Found_01",
+    "attack-1": "Basic_ATK_01",
+    "attack-2": "Skill_01",
+    "skill-1": "Ultimate_-_Activate_01",
+    "skill-2": "Ultimate_-_Unleash_01",
+    "die": "Downed_01",
+    "win-1": "Precious_Treasure_Opening_01",
+    "win-2": "Battle_Won_01"
+  }
+}

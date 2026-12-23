@@ -179,9 +179,31 @@ const EVERNIGHT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/o
 const WELT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'operators/hsr_welt.json'].map(
   (file) => `plugins/hsr-welt/${file}`,
 );
-const HYSILENS_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json'].map(
-  (file) => `plugins/hsr-hysilens/${file}`,
-);
+const HYSILENS_FILES = [
+  'sim/index.js',
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'i18n/en.json',
+].map((file) => `plugins/hsr-hysilens/${file}`);
+const NATASHA_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'i18n/en.json',
+  'sim/index.js',
+].map((file) => 'plugins/hsr-natasha/' + file);
+const GUINAIFEN_FILES = [
+  'voice-catalog.json',
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'i18n/en.json',
+  'sim/index.js',
+].map((file) => `plugins/hsr-guinaifen/${file}`);
 const AGLAEA_FILES = [
   'README.md',
   'plugin.json',
@@ -252,6 +274,9 @@ const CURRENCY_PROTOCOL_FILES = [
   'plugin.json',
   'plugin.lock.json',
   'i18n/en.json',
+  'i18n/ja.json',
+  'i18n/ko.json',
+  'i18n/zh-TW.json',
   'modules/bonds/beast-garden/README.md',
   'modules/bonds/beast-garden/bond.json',
   'modules/bonds/damage-over-time/bond.json',
@@ -276,6 +301,7 @@ const CURRENCY_ROSTER_TEST_FILES = [
   'plugin.json',
   'plugin.lock.json',
   'roster.json',
+  'modules/bonds/xianzhou-fleet/README.md',
   'data/operator.json',
   'data/bonds.json',
   'data/hide-original.json',
@@ -289,6 +315,8 @@ export const isPluginResource = (rel) =>
   MARCH7_FILES.includes(rel) ||
   ANAXA_FILES.includes(rel) ||
   EVERNIGHT_FILES.includes(rel) ||
+  NATASHA_FILES.includes(rel) ||
+  GUINAIFEN_FILES.includes(rel) ||
   AGLAEA_FILES.includes(rel) ||
   WELT_FILES.includes(rel) ||
   HYSILENS_FILES.includes(rel) ||
@@ -349,6 +377,8 @@ export const PLAYER_MARKDOWN = [
   ...MARCH7_FILES,
   ...ANAXA_FILES,
   ...EVERNIGHT_FILES,
+  ...NATASHA_FILES,
+  ...GUINAIFEN_FILES,
   ...AGLAEA_FILES,
   ...WELT_FILES,
   ...HYSILENS_FILES,

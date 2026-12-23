@@ -116,7 +116,7 @@ export const loadoutStore = createStore({
   from: null, // 'lobby' | 'room' | 'briefing' | 'prep'
   tab: 'loadout', // 'loadout' (干员调配) | 'ownership' (干员持有)
   sel: null, // selected base chess id
-  filters: { tier: null, prof: null, bond: null, query: '', changedOnly: false },
+  filters: { tier: null, prof: null, attack: null, damage: null, bond: null, query: '', changedOnly: false },
   sync: 'idle',
   ownSync: 'idle',
 });

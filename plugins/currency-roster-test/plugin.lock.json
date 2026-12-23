@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "a55906d36426dc0621035f649b55f6ebc35a2c8118a11cf9f1606ba261989313",
-      "bytes": 4094
+      "sha256": "6f4a9424247c4f87aee5382980d7a3955a241e8119429c44aa14d862d9e35377",
+      "bytes": 3982
     },
     "data/bonds.json": {
       "sha256": "643b88960e8a9aa8618bf023a29d78a9a6374d96ce16929726161d162f147e79",
@@ -17,16 +17,16 @@
       "bytes": 55373
     },
     "data/operator.json": {
-      "sha256": "99f7a510095fff980fca9fee0039caebea304c9d56634b8c5c576ece976a92f3",
-      "bytes": 146461
+      "sha256": "0558e7488a92b2cdf247078b051990b493340fab2548625ff12af0e1c8f93176",
+      "bytes": 142982
     },
     "i18n/en.json": {
       "sha256": "e66e2f8b0f095f3ab34be10cebe28fccb30c9aaa64a448c1c94f410b4850c38c",
       "bytes": 325
     },
     "modules/bonds/xianzhou-fleet/README.md": {
-      "sha256": "93bbb1a5714ef8cee5d2400555d14100dacc5a8d102822cceafa13749a57fd71",
-      "bytes": 12593
+      "sha256": "3c5648a5e9c74aeba278d3a1b98388d2713fa5b796b4ce07501e0d4880437643",
+      "bytes": 12777
     },
     "plugin.json": {
       "sha256": "e5ff2291209f90024d280d14b582ff120de8c0a68e058a396aea1e3158d87654",

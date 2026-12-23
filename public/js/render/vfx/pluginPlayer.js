@@ -48,6 +48,23 @@ export class PluginFxPlayer {
       all = this.catalog.bindings[rec?.charId];
     return all?.[String(idx)] || all?.[sk?.skillId] || {};
   }
+  _texture(url) {
+    let base = this.textures.get(url);
+    if (!base) {
+      base = this.P.BaseTexture.from(url);
+      this.textures.set(url, base);
+    }
+    return base;
+  }
+  preloadSkill(v) {
+    if (!this.enabled()) return;
+    this.refresh();
+    const key = this.binding(v).skillStart;
+    const start = this.catalog.books.get(key);
+    if (!start?.launchBone) return;
+    // Short launches can finish before a cold texture request returns, especially at 2x.
+    this._texture(start.url);
+  }
   play(
     key,
     at,
@@ -77,11 +94,7 @@ export class PluginFxPlayer {
       handle: null,
     };
     if (b) {
-      let base = this.textures.get(b.url);
-      if (!base) {
-        base = this.P.BaseTexture.from(b.url);
-        this.textures.set(b.url, base);
-      }
+      const base = this._texture(b.url);
       e.texture = new this.P.Texture(base);
       e.sprite = new this.P.Sprite(e.texture);
       e.sprite.anchor.set(...(b.anchor || [0.5, 0.5]));
@@ -112,6 +125,12 @@ export class PluginFxPlayer {
     this.loops.delete(id);
     if (!on) return !!this.phase(v, 'skillEnd');
     const start = this.phase(v, 'skillStart');
+    if (start?.b?.launchBone) {
+      start.launchBone = start.b.launchBone;
+      start.charge = start.b.chargeTime ?? 0;
+      start.end += start.charge;
+      start.mirror = v.modelFlip?.() < 0;
+    }
     const e = this.phase(v, 'skillLoop', v, { loop: true });
     if (e) this.loops.set(id, e);
     return !!(start || e);
@@ -206,11 +225,21 @@ export class PluginFxPlayer {
         e.done?.();
         continue;
       }
-      const age = this.time - e.start;
+      let age = this.time - e.start;
       if (e.launchBone && !e.launchLocked) {
         const p = launchPoint(e.owner, e.launchBone);
-        if (p) e.pos = p; // follow the animated umbrella while charging
+        if (p) {
+          if (!e.flight) p.z += 0.4; // stationary flipbooks have only one visual height offset
+          e.pos = p;
+        }
         if (age >= e.charge) e.launchLocked = true;
+      }
+      if (e.launchBone && !e.flight) {
+        age -= e.charge;
+        if (age < 0) {
+          e.sprite.visible = false;
+          continue;
+        }
       }
       let pos = e.loop && e.owner ? e.owner : e.pos;
       if (e.flight && e.target) {
@@ -243,6 +272,7 @@ export class PluginFxPlayer {
       const chargeScale = charging ? 0.55 + (0.45 * age) / e.charge : 1;
       e.sprite.width = p.s * (e.b.scale ?? 1) * chargeScale;
       e.sprite.height = (e.sprite.width * h) / w;
+      if (e.mirror) e.sprite.scale.x = -Math.abs(e.sprite.scale.x);
       e.sprite.alpha = charging ? 0.65 + (0.35 * age) / e.charge : 1;
       if (e.flight && e.target && e.b.orientToFlight) {
         const start = this.cam().project(e.pos.x, e.pos.y, (e.pos.z || 0) + 0.4);

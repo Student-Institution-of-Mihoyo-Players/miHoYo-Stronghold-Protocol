@@ -1,19 +1,24 @@
 {
   "$schema": "../../schemas/plugin.schema.json",
   "manifest": 2,
-  "name": { "zh": "星穹铁道 · 海瑟音", "en": "HSR · Hysilens" },
-  "description": {
-    "zh": "远程术士，演奏时多次对敌人施加持续物理伤害。",
-    "en": "A ranged caster whose violin repeatedly applies physical damage over time."
+  "name": {
+    "zh": "星穹铁道 · 海瑟音",
+    "en": "HSR · Hysilens"
   },
-  "version": "1.0.6",
+  "description": {
+    "zh": "阻挡两名敌人的近卫，技能期间受击有概率对攻击者施加持续伤害。",
+    "en": "A Guard who blocks 2 enemies and can inflict DoT on attackers during her Skill."
+  },
+  "version": "1.1.0",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
-  "class": "content",
+  "class": "script",
   "scope": ["room"],
-  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
-  "requires": { "currency-protocol": "^0.1.1" },
-  "permissions": ["data.add", "assets.add", "dsl"],
+  "versions": ["act2autochess", "act2autochess@V2_1", "act3autochess@V3_1"],
+  "requires": {
+    "currency-protocol": "^0.1.17"
+  },
+  "permissions": ["data.add", "assets.add", "dsl", "sim.code"],
   "assets": {
     "chars": {
       "char_x_hsr_hysilens_one": {
@@ -44,5 +49,11 @@
     }
   },
   "operators": ["data/operator.json"],
-  "i18n": { "en": "i18n/en.json" }
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "id": "hsr-hysilens",
+  "entry": {
+    "sim": "sim/index.js"
+  }
 }

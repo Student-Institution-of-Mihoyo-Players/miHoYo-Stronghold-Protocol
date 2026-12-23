@@ -17,13 +17,22 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.
 - `modules/bonds/follow-up/` and `modules/bonds/guard/`: March’s Follow-Up and Guard styles. [ASSUMED] Each displays at one deployed member with no additional team bonus.
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
+- `assets/bonds/damage-over-time.png`: DoT icon (local, Git-ignored runtime media).
 - `assets/bonds/beast-garden.png`: Beast Garden icon (local, Git-ignored runtime media).
 - `assets/bonds/trailblaze-silver-rail.png`: Trailblaze Silver Rail icon (local, Git-ignored runtime media).
 - `assets/ui/trailblaze-path.png`: Trailblaze emblem behind the seven-segment departure clock. Prep shows the projected first interval. Combat uses the player’s battle clock and shows chevrons until the tail clears.
 - `assets/ui/space-anchor-256.png`: transparent Space Anchor board marker extracted at 2.05 s from the user-provided video. Only the image floats. The facing arrow and pointer target stay fixed.
 - `assets/ui/silver-rail-gangway.png`: shared connector for the arched up/down train modules. Horizontal trains use their original side views.
 
-Hysilens uses Beast Garden and the Damage over Time style bond. [ASSUMED] The style is displayed with one deployed member and has no additional team bonus.
+## DoT · 持续伤害
+
+The 21 December design update specifies thresholds of 2, 3 and 5. The shared bond uses `bond_x_currency_protocol_damage_over_time`. Black Swan, Guinaifen, Hysilens and Natasha apply their own periodic damage effects. The Fleet definition also lives in this plugin so standalone characters do not need the test roster.
+
+- At 2, after a Damage Over Time member casts a Skill, trigger each active DoT on every enemy in the caster's attack range or blocked by the caster once. The Bond applies no DoT of its own. The extra hit uses `1 + 0.01 × layers` of one tick before mitigation. It preserves the original source, damage type, tick schedule and duration.
+- At 3, each active application adds `2% + 0.02% × layers` DMG taken and reduces movement speed by 4%. Repeated applications by one character count separately. Only the first 10 count for these modifiers, while detonation triggers all of them. [ASSUMED] Joint defense uses the highest eligible layer count once.
+- At 5, when the player's team inflicts DoT, extend its duration by 2s. A three-second DoT ticks at seconds 1 through 5. Use `battle.applyDot` for new scripts. Interval damage in the DSL uses the same clock. On defeat, remaining ticks transfer to the nearest enemy within one tile without resetting their clocks or extending again. [ASSUMED] Transfer follows the source team and breaks distance ties by spawn order. A cast can detonate each instance only once.
+
+2 人口引爆倍率为单跳伤害的 100% + 1% × 层数。3 人口每个实例增伤 2% + 0.02% × 层数，减速固定 4%，最多计入 10 个。5 人口新施加的效果延长 2 秒。敌人倒下时，剩余效果转移到 1 格内最近的敌人，保留原来源、剩余跳数和下一跳时间。
 
 Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
 
@@ -37,3 +46,11 @@ Each player may deploy one copy of each plugin-created character, including char
 
 The High-Cloud Quintet (云上五骁) uses the 2/5 board thresholds from the design roster.
 Imbibitor Lunae uses this faction alongside Trailblaze Silver Rail and a style selected at deployment.
+
+## 角色语音待办
+
+后续以风堇、赛飞儿为参考，补齐中、日、英、韩配音及选中、部署、开战、首次接敌、普攻、技能、倒下、胜利八类事件。
+
+- 那刻夏、海瑟音、三月七、万敌、瓦尔特缺日英韩配音，长夜月缺日韩配音，桂乃芬缺韩语配音。
+- 那刻夏缺开战、首次接敌和胜利。阿格莱雅、瓦尔特缺首次接敌。万敌缺首次接敌和胜利。海瑟音、三月七缺胜利。
+- 漏怪胜利和失败语音可参考长夜月，另行评估。

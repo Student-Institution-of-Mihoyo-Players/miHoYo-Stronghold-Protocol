@@ -122,9 +122,10 @@ test('Castorice composes media-free with Pollux, translates i18n, pins Spine 3.8
   for (const suffix of ['a', 'b']) {
     const rec = sandboxSet.data.chess[CHESS_PREFIX + suffix];
     assert.equal(rec.tier, 3);
-    assert.equal(rec.position, 'RANGED');
-    assert.equal(rec.profession, 'CASTER');
-    assert.equal(rec.stats.blockCnt, 1);
+    assert.equal(rec.position, 'MELEE');
+    assert.equal(rec.profession, null);
+    assert.ok(rec.basicCombat);
+    assert.equal(rec.stats.blockCnt, 2);
     assert.deepEqual(rec.bonds, [BOND_RESTAURANT, BOND_SUMMON]);
     assert.deepEqual(rec.garrisonIds, [GARRISON_SELF, GARRISON_TOP]);
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.name, 'Castorice');

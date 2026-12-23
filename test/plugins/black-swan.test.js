@@ -117,7 +117,8 @@ test('Black Swan composes media-free, translates i18n, pins Spine lock, and runs
     const rec = sandboxSet.data.chess[CHESS_PREFIX + suffix];
     assert.equal(rec.tier, 1);
     assert.equal(rec.position, 'RANGED');
-    assert.equal(rec.profession, 'CASTER');
+    assert.equal(rec.profession, null);
+    assert.ok(rec.basicCombat);
     assert.equal(rec.stats.blockCnt, 1);
     assert.equal(rec.rangeGrid.length, 10);
     assert.deepEqual(rec.bonds, [BOND_DOT, BOND_DREAMWEAVE]);

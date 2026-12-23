@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "hsr-hysilens",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "98891d947b90e3e5cecf4032cc74fdc0d2411c0485d34b3c1a15c50dbe214eda",
-      "bytes": 3702
+      "sha256": "2f587ee3714da349edc33e1039f8789040567e5aa6eabb8f465c57d62eed009c",
+      "bytes": 4878
     },
     "assets/art/hysilens/avatar.png": {
       "sha256": "3282e1c701dc692013a7484c6c3af8a64fcf9dc9fe0efcb14d9f38678cebae27",
@@ -37,16 +37,20 @@
       "bytes": 27398
     },
     "data/operator.json": {
-      "sha256": "c9db852e4968b9fadf18c019de7dc9a36eebc139834ce69b394403a473c30de0",
-      "bytes": 2876
+      "sha256": "7ab9eff3524ecbc570b7c0d2d12112159c7d0aa5b0c6fdb79ecdaacb730fac58",
+      "bytes": 2855
     },
     "i18n/en.json": {
-      "sha256": "1edf53ecc423dc0eea852a6e648d652448d39c54d9b6c1a3a8c55096f48a9c77",
-      "bytes": 2395
+      "sha256": "0df53fd649c1e075b7e9c5b1b1979ef0c2fcd3c671b0d6bb9fa42f3be615aa0d",
+      "bytes": 2751
     },
     "plugin.json": {
-      "sha256": "cb8f254fd278eab919ef7b942483c367be1c9f4d63dad4aa21d2315da584a3d7",
-      "bytes": 1679
+      "sha256": "2620b4570928cf3c9ba5be78f162c27d3cc3d3663c64fcb140bc475b03a18c37",
+      "bytes": 1771
+    },
+    "sim/index.js": {
+      "sha256": "78ba7a7baeeadaf1405518faf2c176a8b0e73fc13bc413b92705628de567782e",
+      "bytes": 1180
     },
     "voice/basic-attack.mp3": {
       "sha256": "2c061f86fe67c5553e6fb5d70ed6deefa591f7710609e836fb5e56b5e03b2000",

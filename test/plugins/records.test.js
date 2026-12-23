@@ -5,6 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { getData } from '../../server/data.js';
+import { attackRangeGrid } from '../../shared/loadoutRecord.js';
+import { rotateOffset } from '../../public/js/ui/facing.js';
+import { testRosterCombat } from '../../shared/plugins/testRosterCombat.js';
 import { expandRecords } from '../../shared/plugins/records.js';
 import { validateData, validateReferences } from '../../shared/plugins/validate.js';
 import { validateDsl } from '../../server/sim/content/dsl/validate.js';
@@ -398,6 +401,10 @@ test('a MELEE compact form copies placeOnRanged onto both chess records', () => 
     kit: 'generic',
     ...over,
   });
+  const unclassified = hook();
+  delete unclassified.profession;
+  delete unclassified.subProfessionId;
+  assert.ok(expandRecords(base, [unclassified], context).problems.length);
   const expanded = (record) => {
     const r = expandRecords(base, [record], context);
     assert.deepEqual(r.problems, [], JSON.stringify(r.problems));
@@ -474,4 +481,75 @@ test('a MELEE compact form copies placeOnRanged onto both chess records', () => 
   assert.equal(meleeOnHighGround(normal), false);
   assert.equal(elite.placeOnRanged, true);
   assert.equal(meleeOnHighGround(elite), true);
+});
+
+test('standalone HSR forms take their own grid, block, deployment and basic attack values', () => {
+  // Use a character also in the test roster to catch overrides tied to character identity.
+  const record = JSON.parse(
+    fs.readFileSync(new URL('../../plugins/hsr-cipher/data/operator.json', import.meta.url), 'utf8'),
+  );
+  record.chess.bonds = [Object.keys(base.bonds)[0]];
+  const grid = [
+    [0, 0],
+    [0, 1],
+  ];
+  assert.deepEqual(testRosterCombat('char_x_currency_roster_test_030').rangeGrid, grid);
+  const initial = expandRecords(base, [record], { pluginId: 'hsr-cipher', validateDsl });
+  assert.deepEqual(initial.problems, []);
+  const legacy = expandRecords(base, [{ ...record, profession: 'CASTER', subProfessionId: 'corecaster' }], {
+    pluginId: 'hsr-cipher',
+    validateDsl,
+  });
+  assert.deepEqual(legacy.problems, []);
+  for (const suffix of ['a', 'b']) {
+    const rec = initial.data.chess['chess_x_hsr_cipher_one_' + suffix];
+    assert.deepEqual(legacy.data.chess[rec.chessId], rec);
+    assert.equal(rec.profession, null);
+    assert.equal(rec.subProfessionId, null);
+    assert.ok(rec.basicCombat);
+    assert.deepEqual(rec.rangeGrid, grid);
+    assert.deepEqual(attackRangeGrid(rec), grid);
+    for (const [dir, ahead] of Object.entries({ RIGHT: [0, 1], LEFT: [0, -1], UP: [1, 0], DOWN: [-1, 0] })) {
+      assert.deepEqual(
+        attackRangeGrid(rec).map(([r, c]) => rotateOffset(r, c, dir)),
+        [[0, 0], ahead],
+      );
+    }
+  }
+  record.attackKind = 'ranged';
+  record.forms.normal.rangeGrid = [
+    [0, 0],
+    [1, 0],
+  ];
+  record.forms.elite.rangeGrid = [
+    [0, 0],
+    [0, 3],
+  ];
+  record.forms.elite.stats.blockCnt = 4;
+  record.basicCombat = { splashRadius: 2, splashScale: 0.25 };
+  const expand = () => expandRecords(base, [record], { pluginId: 'hsr-cipher', validateDsl });
+  const { problems, data } = expand();
+  assert.deepEqual(problems, []);
+  for (const [suffix, form] of [
+    ['a', 'normal'],
+    ['b', 'elite'],
+  ]) {
+    const rec = data.chess['chess_x_hsr_cipher_one_' + suffix];
+    assert.deepEqual(rec.rangeGrid, record.forms[form].rangeGrid);
+    assert.equal(rec.stats.blockCnt, record.forms[form].stats.blockCnt);
+    assert.deepEqual(rec.basicCombat, record.basicCombat);
+    assert.equal(rec.position, 'RANGED');
+    assert.equal(rec.canHitFly, true);
+    assert.equal(rec.targetPriority, 'fly');
+  }
+  record.deploymentOverride = 'MELEE';
+  record.canHitFly = false;
+  const changed = expand().data.chess.chess_x_hsr_cipher_one_a;
+  assert.equal(changed.position, 'MELEE');
+  assert.equal(changed.targetPriority, null);
+  assert.equal(changed.attackKind, 'ranged');
+  record.basicCombat.splashScale = -1;
+  assert.ok(expand().problems.length);
+  record.basicCombat = { unknown: true };
+  assert.ok(expand().problems.length);
 });

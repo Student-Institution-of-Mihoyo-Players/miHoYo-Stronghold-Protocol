@@ -34,6 +34,7 @@
 // The stats block (chessStatsBlock), the 特性 text (traitText) and the talent list (chessTalents) are exported: the 干员调配
 // screen's 局内数值 section draws the same ones for the chosen skill / module, without a live entry (GitHub issue #64).
 
+import { hasCombatRole, combatLabel, placementLabel } from './combatLabels.js';
 import { progressLabel } from '../itemProgress.js';
 import { itemText, garrisonText } from './showTags.js';
 import { BondTimers } from './bondTimers.js';
@@ -673,12 +674,16 @@ export function ChessDetail({
         <h3 class="dhead__name">${si ? si.name : c.name}</h3>
         ${si ? html`<span class="dhead__for" data-for=${c.chessId}>${standInForText(c.name)}</span>` : html`<span class="dhead__en">${c.appellation || ''}</span>`}
         <div class="dhead__class">
-          <${Img} src=${profIconUrl(m, body.profession)} class="dhead__prof" />
+          ${
+            hasCombatRole(body)
+              ? html`<${Icon} name=${body.attackKind} /><span>${combatLabel(body)}</span><span class="dhead__pos">${placementLabel(body)}</span>`
+              : html`<${Img} src=${profIconUrl(m, body.profession)} class="dhead__prof" />
           <span>${t(PROF_NAME[body.profession]) || body.profession || ''}</span>
           <i class="sep"></i>
           <${Img} src=${subProfIconUrl(m, body)} class="dhead__sub" />
           <span>${body.subProfessionName || ''}</span>
-          <span class="dhead__pos">${body.position === 'MELEE' ? t('近战位') : t('远程位')}</span>
+          <span class="dhead__pos">${body.position === 'MELEE' ? t('近战位') : t('远程位')}</span>`
+          }
         </div>
         ${hp ? html`<div class="dhp"><i style=${`width:${Math.max(0, Math.min(100, (hp.hp / Math.max(1, hp.max)) * 100))}%`}></i><span class="num">${fmtNum(hp.hp)} / ${fmtNum(hp.max)}</span></div>` : null}
         <${BondChips} bondIds=${bondIds} bonds=${bonds} off=${offBonds} onBond=${onBond} granted=${grantedIds} />

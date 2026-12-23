@@ -893,6 +893,7 @@ export class UnitView {
     this.lastAtk = -1;
     this.atkSeen = false;
     this.aimTarget = null;
+    this.rangeAimUntil = 0;
     // `atkKnown`: the interval came from the sim (the spawn info's atkInterval or a 'rate' event), so a measured gap must
     // not overwrite it 鈥?a pause (a stop, a stun, a redeploy) is not a slower attack rhythm (render/attackRate.js).
     this.atkKnown = Number.isFinite(Number(info.atkInterval)) && Number(info.atkInterval) > 0;
@@ -1495,9 +1496,15 @@ export class UnitView {
 
   // ---- state input ---------------------------------------------------------------------------------------
 
+  setRangeAim(on, now) {
+    // The kit renews this once per second. Expire a lost "off" event on the battle clock.
+    this.rangeAimUntil = on ? now + 1.5 : 0;
+  }
+
   _baseFromAnim() {
     if (this.anim === ANIM.STUN || this.flags & (UF.STUNNED | UF.FROZEN | UF.SLEEP)) return 'stun';
     if (this.anim === ANIM.MOVE) return 'move';
+    if (this.actor?.has?.('AimRange')) return this.gameT < this.rangeAimUntil ? 'aim' : 'idle';
     // Attack events carry the target; models with an Aim clip hold their aimed pose between shots,
     // then return to idle once the target falls or firing pauses.
     if (
@@ -1964,6 +1971,7 @@ export class UnitView {
   respawn(info) {
     if (info) this.info = info;
     this.aimTarget = null;
+    this.rangeAimUntil = 0;
     this.rateSeen = false;
     this.atkSeen = false;
     this.atkKnown = Number.isFinite(Number(this.info && this.info.atkInterval)) && Number(this.info.atkInterval) > 0;
@@ -2186,6 +2194,7 @@ export class UnitView {
     if (!this.alive) return;
     this._pendingDeployElapsed = null;
     this.aimTarget = null;
+    this.rangeAimUntil = 0;
     this.alive = false;
     this._modelDirty = true;
     this._dieForm = this._formSpec();
@@ -3086,6 +3095,7 @@ export class UnitView {
       }
       if (!anims.die && a.has('Die')) out.set('Die', false);
       if (a.has('Aim')) out.set('Aim', false);
+      if (a.has('AimRange')) out.set('AimRange', false);
       if (a.has('AttackAim')) out.set('AttackAim', false);
     }
     this._clipsOf = a;
@@ -3358,6 +3368,7 @@ export class UnitView {
     if (this.destroyed) return;
     this.destroyed = true;
     this.aimTarget = null;
+    this.rangeAimUntil = 0;
     if (this.moteRing) {
       this.moteRing.destroy();
       this.moteRing = null;

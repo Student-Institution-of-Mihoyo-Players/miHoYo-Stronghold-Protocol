@@ -5,6 +5,13 @@
   "profession": "CASTER",
   "subProfessionId": "corecaster",
   "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
+  "basicCombat": {
+    "atkScale": 0.5,
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
   "rarity": 4,
   "as": "chess",
   "chess": {
@@ -20,19 +27,19 @@
         "res": 10,
         "bat": 1.65,
         "cost": 13,
-        "blockCnt": 1
+        "blockCnt": 0
       },
       "rangeGrid": [
         [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
         [0, 1],
         [0, 2],
         [0, 3],
-        [-1, 0],
-        [-1, 1],
-        [-1, 2],
-        [1, 0],
         [1, 1],
-        [1, 2]
+        [1, 2],
+        [1, 3]
       ]
     },
     "elite": {
@@ -43,19 +50,19 @@
         "res": 10,
         "bat": 1.65,
         "cost": 13,
-        "blockCnt": 1
+        "blockCnt": 0
       },
       "rangeGrid": [
         [0, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
         [0, 1],
         [0, 2],
         [0, 3],
-        [-1, 0],
-        [-1, 1],
-        [-1, 2],
-        [1, 0],
         [1, 1],
-        [1, 2]
+        [1, 2],
+        [1, 3]
       ]
     }
   },
@@ -104,10 +111,6 @@
           ]
         },
         "endCooldown": 5
-      },
-      "trait": {
-        "splashRadius": 1,
-        "splashScale": 0.5
       }
     }
   },

@@ -10,6 +10,7 @@ const ACTIONS = new Set([
   'removeStatus',
   'applyStrongest',
   'addBuff',
+  'applyDot',
   'removeBuff',
   'spawnToken',
   'spawnEnemy',
@@ -83,8 +84,10 @@ function scriptGuard(pluginId, limit) {
             args[1] = (...a) => invoke(fn, battle, args[2]?.owner, undefined, a);
           }
           if (ACTIONS.has(k) && !charge(battle, args[0]?.kind ? args[0] : null, pluginId, limit)) throw STOP;
+          if (k === 'addBuff' || k === 'applyDot') {
+            args[1] = { ...args[1], tags: [...new Set([...(args[1]?.tags || []), 'plugin:' + pluginId])] };
+          }
           if (k === 'addBuff') {
-            args[1] = { ...args[1], tags: [...(args[1]?.tags || []), 'plugin:' + pluginId] };
             for (const name of ['onTick', 'onExpire', 'onRemove'])
               if (typeof args[1][name] === 'function') args[1][name] = wrap(args[1][name]);
           }

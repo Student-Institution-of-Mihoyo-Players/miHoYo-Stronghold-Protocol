@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_cipher_one_a": {
         "name": "Cipher",
-        "subProfessionName": "Core Caster",
         "trait": {
           "desc": "Arts attacks splash for 50% damage within one tile.",
           "descRaw": "Arts attacks splash for 50% damage within one tile."
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_cipher_one_b": {
         "name": "Cipher",
-        "subProfessionName": "Core Caster",
         "trait": {
           "desc": "Arts attacks splash for 50% damage within one tile.",
           "descRaw": "Arts attacks splash for 50% damage within one tile."

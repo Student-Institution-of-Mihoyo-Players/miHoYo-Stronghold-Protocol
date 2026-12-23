@@ -1,0 +1,143 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_natasha_one",
+  "name": "娜塔莎",
+  "position": "RANGED",
+  "attackKind": "heal",
+  "dmgType": "heal",
+  "basicCombat": {
+    "healScale": 0.5
+  },
+  "rarity": 3,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": [
+      "bond_x_currency_protocol_stellar_travelers",
+      "bond_x_currency_protocol_damage_over_time",
+      "bond_x_currency_protocol_healing"
+    ]
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2100,
+        "atk": 280,
+        "def": 210,
+        "bat": 1.2,
+        "blockCnt": 0,
+        "cost": 13
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1]
+      ],
+      "trait": {
+        "desc": "<战斗结束时>每有2名角色存活，层数最高的一个已激活羁绊层数+1。",
+        "translations": {
+          "en": "<At the end of battle> For every 2 surviving characters, the active bond with the most layers gains 1 layer."
+        },
+        "dsl": {
+          "dsl": 1,
+          "meta": {
+            "on": [
+              {
+                "when": "battleResult",
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "highestActivePerPair",
+                      "amount": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 3360,
+        "atk": 448,
+        "def": 336,
+        "bat": 1.2,
+        "blockCnt": 0,
+        "cost": 13
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1]
+      ],
+      "trait": {
+        "desc": "<战斗结束时>每有2名角色存活，层数最高的一个已激活羁绊层数+2。",
+        "translations": {
+          "en": "<At the end of battle> For every 2 surviving characters, the active bond with the most layers gains 2 layers."
+        },
+        "dsl": {
+          "dsl": 1,
+          "meta": {
+            "on": [
+              {
+                "when": "battleResult",
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "highestActivePerPair",
+                      "amount": 2
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "traitBase": {
+    "desc": "投射药丸，为一名友方恢复相当于攻击力50%的生命值。攻击范围内的敌人触发持续伤害时，下一次普通攻击的治疗量提高20%，可叠加。"
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_natasha_gift",
+      "name": "新生之礼",
+      "desc": "对攻击范围内的所有敌人施加持续伤害，持续5秒，每秒造成攻击力100%的伤害。每次施加独立计时，互不覆盖。",
+      "initSp": 20,
+      "spCost": 30,
+      "spType": "INCREASE_WITH_TIME",
+      "skillType": "AUTO",
+      "default": true
+    }
+  ],
+  "kit": "generic"
+}
