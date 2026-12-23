@@ -2,9 +2,9 @@
 
 Aglaea is a ground-only, two-block melee unit. Her single-target thrust deals 100% physical damage every 1.1s and flashes a short golden cut on impact.
 
-Deploy Garmentmaker on an adjacent ground tile in preparation. It cannot be targeted and attacks ground or aerial enemies every 1.2s using its own ATK. Either partner’s damaging attack adds 50% of the other’s current ATK as True damage.
+Deploy Garmentmaker on an adjacent ground tile in preparation. It cannot be targeted and attacks ground or aerial enemies every 1.2s using its own ATK. Either partner’s damaging attack adds 50% of the other’s current ATK as True damage. The extra hit uses normal damage settlement, including shields that absorb True damage.
 
-Aglaea starts at 12/35 SP, gains 1 SP per attack and 0.01 SP/s (elite 0.02 SP/s) per active personal bond layer. Her instant skill has a 2s cooldown. Each cast, including Combo repeats, either returns a missing summon to its free original tile or grants it another 40 ASPD and hits one enemy in Aglaea’s range for their combined ATK. Speed stacks reset on departure.
+Aglaea starts at 12/35 SP, gains 1 SP per attack and 0.01 SP/s (elite 0.02 SP/s) per active personal bond layer. Recovery multipliers scale only the bonus, not a default natural recovery rate. Her instant skill has a 2s cooldown. Each cast, including Combo repeats, either returns a missing summon to its free original tile or grants it another 40 ASPD and hits one enemy in Aglaea’s range for their combined ATK. Speed stacks reset on departure.
 
 ## Media and testing
 

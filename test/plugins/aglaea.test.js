@@ -247,21 +247,63 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t
 
   setGameData(built.data);
   t.after(() => setGameData(null));
+  await t.test('partner True hits consume a True-only shield without another attack', () => {
+    const fight = arena(data),
+      owner = fight.unit('normal'),
+      sprite = owner.mem.aglaea.sprite,
+      enemy = fight.spawn(dummy, { pos: [10, 6] });
+    fight.step();
+    for (const [attacker, partner] of [
+      [owner, sprite],
+      [sprite, owner],
+    ]) {
+      const hp = enemy.hp;
+      fight.b.addBuff(enemy, { key: 'test:true-shield', shield: 500, shieldType: 'true', refresh: 'replace' });
+      fight.b.forceAttack(attacker, [enemy]);
+      assert.ok(Math.abs(hp - enemy.hp - attacker.s.atk) < 1e-8);
+      assert.equal(enemy.findBuff('test:true-shield').shield, 500 - partner.s.atk * 0.5);
+    }
+    const hp = enemy.hp;
+    fight.b.addBuff(enemy, { key: 'test:true-shield', shield: 500, shieldType: 'true', refresh: 'replace' });
+    assert.ok(owner.skill.activate('test', { free: true }));
+    assert.ok(Math.abs(hp - enemy.hp - owner.s.atk - sprite.s.atk) < 1e-8);
+    assert.equal(enemy.findBuff('test:true-shield').shield, 500 - sprite.s.atk * 0.5);
+    assert.deepEqual(fight.b.errors, []);
+  });
+  await t.test('the Originium aura scales only the attack-recovery bonus for both forms', () => {
+    const fight = makeBattle({
+      data,
+      stageId: 'act1autochess_m04',
+      units: [
+        { uid: 'normal', chessId: chess + 'a', row: 10, col: 5 },
+        { uid: 'elite', chessId: chess + 'b', row: 10, col: 7 },
+      ],
+      bonds: { [garden]: bond(10) },
+      autoFinish: false,
+    });
+    fight.step();
+    const copies = [fight.unit('normal'), fight.unit('elite')];
+    for (const u of copies) u.atkCd = 100;
+    const chimera = fight.spawn('enemy_1425_lrcmra', { pos: [10, 6] });
+    fight.b.applyStatus(chimera, 'stun', { duration: 60 });
+    fight.run(0.5);
+    for (const u of copies) assert.ok(u.findBuff('ab:originium'), 'real aura debuff is active: ' + u.uid);
+    const sp = copies.map((u) => u.skill.sp);
+    fight.run(0.6);
+    for (const [i, u] of copies.entries()) {
+      assert.ok(Math.abs(u.skill.sp - sp[i] - 0.02 * (i + 1)) < 1e-8);
+    }
+    assert.deepEqual(fight.b.errors, []);
+  });
   const h = arena(data, true, { [garden]: bond(3), [combo]: bond(2), yanShip: bond(50) });
   const normal = h.unit('normal'),
     elite = h.unit('elite'),
     g = normal.mem.aglaea.sprite;
   const copies = [normal, elite];
-  assert.deepEqual(
-    copies.map((u) => u.s.spRecovery),
-    [1.05, 1.1],
-  );
+  copies.forEach((u, i) => assert.ok(Math.abs(u.s.spRecovery - 0.05 * (i + 1)) < 1e-8));
   assert.equal(h.b.addLayers('p1', garden, 2), 2);
   h.step(2);
-  assert.deepEqual(
-    copies.map((u) => u.s.spRecovery),
-    [1.07, 1 + 7 * 0.02],
-  );
+  copies.forEach((u, i) => assert.ok(Math.abs(u.s.spRecovery - 0.07 * (i + 1)) < 1e-8));
   const initialSp = copies.map((u) => u.skill.sp);
   h.step(30);
   copies.forEach((u, i) => assert.ok(Math.abs(u.skill.sp - initialSp[i] - 0.07 * (i + 1)) < 1e-8));
@@ -289,8 +331,11 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t
   });
   assert.equal(other.b.addLayers('p2', garden, 5), 1);
   other.step(2);
-  assert.equal(other.unit(chess + 'b').s.spRecovery, 1 + 999 * 0.02, 'gain is clamped before computing recovery');
-  assert.equal(other.unit(chess + 'a').s.spRecovery, 1, 'inactive layers and another player’s gains are excluded');
+  assert.ok(
+    Math.abs(other.unit(chess + 'b').s.spRecovery - 999 * 0.02) < 1e-8,
+    'gain is clamped before computing recovery',
+  );
+  assert.equal(other.unit(chess + 'a').s.spRecovery, 0, 'inactive layers and another player’s gains are excluded');
   assert.ok(g?.alive && g.kind === 'token');
   assert.deepEqual([g.tileR, g.tileC, g.base.blockCnt, g.base.maxHp, g.base.def], [10, 6, 0, 1500, 200]);
   assert.equal(elite.mem.aglaea.sprite.ownerUnit, elite);
@@ -344,7 +389,7 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t
   h.b.retreat(g, { permanent: true });
   h.b.retreat(normal);
   assert.ok(h.b.redeploy(normal, { free: true }));
-  assert.equal(normal.s.spRecovery, 1.07, 'redeploy keeps the settled rate exactly once');
+  assert.ok(Math.abs(normal.s.spRecovery - 0.07) < 1e-8, 'redeploy keeps the settled rate exactly once');
   const re = normal.mem.aglaea.sprite;
   assert.ok(re?.alive);
   h.b.retreat(re, { permanent: true });

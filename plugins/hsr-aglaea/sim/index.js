@@ -4,8 +4,8 @@ const SPEED = 'plugin:hsr-aglaea:weave-speed';
 function echo(battle, source, target, partner, dealt) {
   if (!(dealt > 0) || !partner?.alive || !target.alive || target.side !== 'enemy' || target.s.flags.invulnerable)
     return;
-  // Bypass shields and damage modifiers without generating another attack.
-  battle.dealHPLose({ source, target, type: 'true', amount: partner.s.atk * 0.5 });
+  // True damage bypasses DEF/RES, but still runs injury effects such as shields.
+  battle.dealDamage({ source, target, type: 'true', amount: partner.s.atk * 0.5 });
 }
 
 function spriteKit(owner) {
@@ -85,10 +85,13 @@ export default function setup(sp) {
           if (arrived !== unit || move) return;
           battle.addBuff(unit, {
             key: 'plugin:hsr-aglaea:recovery',
+            refresh: 'replace',
+            // Remove the default baseline before the engine applies recovery multipliers.
+            mods: { spRecoveryFlat: -unit.base.spRecovery },
             interval: 1,
             onTick() {
-              if (unit.alive && unit.deployed && !unit.hidden && unit.s.spRecovery > 1)
-                unit.skill.gainSp(unit.s.spRecovery - 1, 'time');
+              if (unit.alive && unit.deployed && !unit.hidden && unit.s.spRecovery > 0)
+                unit.skill.gainSp(unit.s.spRecovery, 'time');
             },
           });
         },
