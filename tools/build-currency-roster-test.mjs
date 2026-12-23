@@ -38,11 +38,6 @@ assert.deepEqual(
   [1, 2, 3, 4, 5].map((cost) => source.characters.filter((c) => c.cost === cost).length),
   [13, 13, 12, 12, 10],
 );
-for (const cost of [1, 2, 3, 4, 5])
-  assert.deepEqual(
-    new Set(source.characters.filter((c) => c.cost === cost).map((c) => c.template)),
-    new Set([1, 2, 3]),
-  );
 for (const bond of source.bonds) {
   assert.ok(bondIds.get(bond.name));
   assert.deepEqual(
@@ -53,14 +48,6 @@ for (const bond of source.bonds) {
     [...bond.members].sort(),
     bond.name,
   );
-  assert.deepEqual(
-    new Set(bond.members.map((name) => source.characters.find((c) => c.name === name).template)),
-    new Set([1, 2, 3]),
-  );
-  for (const cost of [1, 2, 3, 4, 5]) {
-    const pair = source.characters.filter((c) => c.cost === cost && c.bonds.includes(bond.name));
-    if (pair.length === 2) assert.notEqual(pair[0].template, pair[1].template, `${bond.name} cost ${cost}`);
-  }
 }
 
 const positions = {
@@ -72,11 +59,6 @@ const positions = {
   医疗: 'RANGED',
   辅助: 'RANGED',
   特种: 'MELEE',
-};
-const text = {
-  1: '<休整期结束时>所属的已激活盟约层数+1。',
-  2: '<获得时>所属的盟约层数+1。',
-  3: '<释放技能时>所属的已激活盟约层数+1。',
 };
 const check = process.argv.includes('--check');
 const write = (name, doc) => {
@@ -95,21 +77,10 @@ const operators = templates.map((c) => {
   const position = positions[c.profession.split('+')[0]];
   assert.ok(position, c.name);
   const bonds = c.bonds.map((name) => bondIds.get(name));
-  const traitDsl =
-    c.template === 1
-      ? {
-          dsl: 1,
-          meta: {
-            on: bonds.map((bond) => ({
-              when: 'prepEnd',
-              if: { bondActive: bond },
-              do: [{ layers: { bond, amount: 1 } }],
-            })),
-          },
-        }
-      : c.template === 2
-        ? { dsl: 1, meta: { on: [{ when: 'gain', do: bonds.map((bond) => ({ layers: { bond, amount: 1 } })) }] } }
-        : { dsl: 1, talents: [{ when: 'skillStart', do: [{ layers: { bond: 'selfActive', amount: 1 } }] }] };
+  const trait = (elite) => ({
+    desc: c.traitDesc.replace(/\{([^}]+)\}/g, elite ? '' : '$1').replace(/\[([^\]]+)\]/g, elite ? '$1' : ''),
+    dsl: { dsl: 1, meta: { on: [] } },
+  });
   const hp = 1600 + c.cost * 250;
   const atk = 180 + c.cost * 50;
   const def = 150 + c.cost * 30;
@@ -138,10 +109,12 @@ const operators = templates.map((c) => {
     chess: { tier: c.cost, bonds },
     forms: {
       normal: {
+        trait: trait(false),
         stats: { maxHp: hp, atk, def, bat: 1.2, blockCnt: position === 'MELEE' ? 2 : 0 },
         rangeGrid,
       },
       elite: {
+        trait: trait(true),
         stats: {
           maxHp: Math.round(hp * 1.6),
           atk: Math.round(atk * 1.6),
@@ -156,17 +129,13 @@ const operators = templates.map((c) => {
       {
         skillId: `skx_currency_roster_test_${id}_1`,
         name: '测试技能',
-        desc: '触发测试特质。',
+        desc: '自动释放测试技能。',
         skillType: 'AUTO',
         spCost: 20,
         initSp: 0,
         default: true,
       },
     ],
-    trait: {
-      desc: c.traitDesc ?? text[c.template],
-      dsl: traitDsl,
-    },
     kit: {
       dsl: {
         dsl: 1,
@@ -179,6 +148,62 @@ const operators = templates.map((c) => {
 });
 write('operator.json', operators);
 
+const rosterDescriptions = {
+  幻月游戏: '整备区成员也计入人数。【2名】每累计10层获得1资金。【3名】进入备战期时每名成员使本羁绊+1层。',
+  星间旅人: '【2名】备战期结束时所有已激活羁绊各+2层。【3名】获得旅人标记，携带者额外触发一次备战期结束特质。',
+  千星商会:
+    '整备区成员也计入人数。【2名】每次角色精锐化获得1次免费刷新。主动刷新后有概率返还一次免费刷新，概率随层数提高。【3名】场上每名精锐使场上精锐攻击和生命提高，商会成员多获得50%加成。',
+  星核猎手:
+    '【2名】进入备战期获得1张悬赏。【3名】再获得1张，有概率为特殊悬赏。装备时消耗并从3个任务中选择1个。特殊悬赏完美作战时奖励基础装备或本局全队属性加成。',
+  少女乐队:
+    '仅上场恰好1名或4名时激活。【1名】进入备战期时，已激活的最高层羁绊+2层。【4名】战斗中将其他已激活羁绊临时补至乐队层数。',
+};
+const rosterItems = [
+  ['mark', '旅人标记', '星间旅人达到3人时，携带者额外触发一次备战期结束特质。', 'trap_1124_acarm124'],
+  [
+    'invite',
+    '羁绊聘请书',
+    '装备时消耗，从携带者所属羁绊中免费招募1名不高于当前本数的角色，最多3选1。',
+    'trap_1075_acarm075',
+  ],
+  ['bounty', '星核悬赏', '装备时消耗。选择一个战术特训加入下场战斗，完美作战时获得资金。', 'trap_1115_acarm115'],
+  [
+    'elite_bounty',
+    '特殊悬赏',
+    '装备时消耗。选择一名小首领加入下场战斗，完美作战时获得随机一阶装备、全队攻击力或生命值加成。',
+    'trap_1142_acarm142',
+  ],
+].map(([key, name, desc, iconId]) => {
+  const id = 'item_x_currency_roster_test_' + key;
+  return {
+    file: 'items',
+    id,
+    value: {
+      effectId: id.replace('item_x_', 'effect_x_'),
+      baseId: id,
+      name,
+      desc,
+      descRaw: desc,
+      iconId,
+      itemType: 'EQUIP',
+      tier: 1,
+      price: 0,
+      hideInShop: true,
+      shopExcluded: true,
+      isGolden: false,
+      mergeable: false,
+      kind: key === 'mark' ? 'equip' : 'consume_on_equip',
+      buffs: [
+        {
+          key: 'env_gbuff_new_with_verify',
+          countType: 'NONE',
+          bb: { attack_speed: 0 },
+          bbStr: { key: 'attr_common_global_buff' },
+        },
+      ],
+    },
+  };
+});
 const bondEntries = source.bonds
   .filter(({ name }) => !existingBonds.has(name))
   .map(({ name, thresholds, desc }) => ({
@@ -186,16 +211,27 @@ const bondEntries = source.bonds
     id: bondIds.get(name),
     value: {
       name,
-      desc: desc ?? '测试盟约；效果尚在设计。',
+      desc: rosterDescriptions[name] ?? desc ?? '测试盟约；效果尚在设计。',
       thresholds,
       activeCount: thresholds[0],
-      countMode: 'BOARD',
+      countMode: ['幻月游戏', '千星商会'].includes(name) ? 'BOARD_AND_DECK' : 'BOARD',
       isCore: false,
       weight: 0,
     },
   }));
 assert.deepEqual(new Set(bondEntries.map((entry) => entry.value.name)), new Set(Object.keys(newSlugs)));
-write('bonds.json', { records: 1, entries: bondEntries });
+write('bonds.json', {
+  records: 1,
+  entries: [
+    ...bondEntries,
+    ...rosterItems.map(({ value: v }) => ({
+      file: 'effects',
+      id: v.effectId,
+      value: { name: v.name, desc: v.desc, buffs: [], params: {} },
+    })),
+    ...rosterItems,
+  ],
+});
 
 const chess = JSON.parse(readFileSync(path.join(root, 'data/versions/act3autochess-v3_1/chess.json'), 'utf8'));
 const hide = Object.entries(chess)
@@ -236,7 +272,11 @@ const thresholds = source.bonds
     { op: 'set', file: 'bonds', id: bondIds.get(name), path: ['activeCount'], value: thresholds[0] },
   ]);
 // These strategies still grant a piece, but their original descriptions promised abilities of the replaced characters.
-const descriptionPatches = [];
+const descriptionPatches = Object.entries({
+  countMode: 'BOARD_AND_DECK',
+  countsHand: true,
+  desc: '整备区成员也计入人数。【3名】获得时特质额外触发一次，每50层获得一张羁绊聘请书。',
+}).map(([key, value]) => ({ op: 'set', file: 'bonds', id: bondIds.get('黄金大饭店'), path: [key], value }));
 for (const [id, title] of [
   ['band_mech', '暴躁铁皮'],
   ['band_pith', '优等生'],
@@ -250,6 +290,12 @@ for (const [id, title] of [
     descriptionPatches.push({ op: 'set', file: 'bands', path: [id, 'skills', 0, field], value });
   }
 }
+for (const name of ['幻月游戏', '星间旅人']) {
+  const fields = { desc: rosterDescriptions[name] };
+  if (name === '幻月游戏') Object.assign(fields, { countMode: 'BOARD_AND_DECK', countsHand: true });
+  for (const [key, value] of Object.entries(fields))
+    descriptionPatches.push({ op: 'set', file: 'bonds', id: bondIds.get(name), path: [key], value });
+}
 const gardenDescription = existingBondDescriptions.get('奇兽花园');
 assert.match(gardenDescription, /【6名】/);
 descriptionPatches.push({
@@ -257,7 +303,7 @@ descriptionPatches.push({
   file: 'bonds',
   id: bondIds.get('奇兽花园'),
   path: ['desc'],
-  value: gardenDescription.replace('【6名】', '【5名】'),
+  value: gardenDescription.replace('【6名】', '【5名】') + '激活后购买队员+2层。5人时领取商店随机刷出的奇美拉也+2层。',
 });
 write('hide-original.json', { patch: 1, ops: [...hide, ...fixedGrants, ...thresholds, ...descriptionPatches] });
 console.log(

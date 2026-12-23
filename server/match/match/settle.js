@@ -1,3 +1,4 @@
+import { paySpecialBounty } from '../rosterBonds.js';
 // server/match/match/settle.js — Match methods: SETTLE (the LP loss — a leaker's 联防 survivors —, stats, bounty coins,
 // the IN_BATTLE layer gains clamped by layerGainRoom, CHAR_DAMAGE tickers, eliminations, the 联防 outcome the SETTLE
 // view carries) and RESULT (finish: m.result to every human still here, onEnd).
@@ -79,7 +80,10 @@ export class MatchSettle {
       ps.creditedKills += creditedKillsOf(r) + creditedKillsOf(up);
       // perfect-payout bounties (战术特训): own phase perfect
       for (const b of ps.bounties)
-        if (b.card.payout === 'perfect' && !r.synthetic && counted === 0 && r.perfect !== false) coins += b.card.coin;
+        if (b.card.payout === 'perfect' && !r.synthetic && counted === 0 && r.perfect !== false) {
+          if (b.card.rosterReward) paySpecialBounty(ps, b.card.rosterReward);
+          else coins += b.card.coin;
+        }
       if (coins > 0) {
         ps.pendingFunds += coins;
         ps.stats.fundsGained += coins;
@@ -94,6 +98,11 @@ export class MatchSettle {
         const add = layerGainRoom(before, Math.floor(n));
         if (!(add > 0)) continue;
         ps.layers[bondId] = before + add;
+        if (ps.trialHistory) {
+          const row = ps.trialHistory.at(-1);
+          row.layers += add;
+          row.combat += add;
+        }
         this.dispatch(ps, 'onLayers', { bondId, from: before, to: ps.layers[bondId], reason: 'battle' });
       }
       this._charDamageTickers(ps, r);
@@ -118,6 +127,7 @@ export class MatchSettle {
         delete ps.tempLayers;
       }
       ps.recompute();
+      if (ps.trialHistory) ps.trialHistory.at(-1).done = true;
     }
     this.eliminateBroken();
     this.fields = [];

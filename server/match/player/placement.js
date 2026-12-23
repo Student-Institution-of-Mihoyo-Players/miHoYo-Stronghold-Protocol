@@ -55,6 +55,32 @@ export class PlayerPlacement {
       if (to.deployBond !== undefined && (loc.area === 'board' || piece.kind !== 'chess')) return fail(ERR.BAD_TARGET);
       const d = parseDir(dir !== undefined ? dir : to.dir);
       if (!d) return fail(ERR.BAD_TARGET, 'bad dir');
+      if (piece.kind === 'chess' && to.fuelFor != null) {
+        const target = this.board.get(tileKey(to.row, to.col));
+        if (
+          !target ||
+          target.kind !== 'chess' ||
+          target === piece ||
+          target.uid !== to.fuelFor ||
+          this.gd.chess(target.id)?.charId !== 'char_x_currency_roster_test_007'
+        )
+          return fail(ERR.BAD_TARGET);
+        const st = this.gd.chess(piece.id).stats;
+        const rate = this.gd.isGolden(target.id) ? 0.2 : 0.1;
+        const buffs = (target.rosterFuel ??= { atkFlat: 0, hpFlat: 0, defFlat: 0, blockCnt: 0 });
+        buffs.atkFlat += st.atk * rate;
+        buffs.hpFlat += st.maxHp * rate * 0.5;
+        buffs.defFlat += st.def * rate * 0.3;
+        buffs.blockCnt += st.blockCnt * rate;
+        this._detach(loc);
+        this.removeTokensOf(piece.uid);
+        for (const item of piece.items ?? []) this.stow(item, { allowTemp: true });
+        piece.items = [];
+        this.returnCopies(piece);
+        this.checkItemMerges();
+        this.recompute();
+        return OK;
+      }
       return piece.kind === 'token'
         ? this._moveTokenToBoard(loc, to.row, to.col, d)
         : this._moveChessToBoard(loc, to.row, to.col, d, to.deployBond);

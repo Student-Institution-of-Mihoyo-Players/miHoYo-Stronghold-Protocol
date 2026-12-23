@@ -1,3 +1,4 @@
+import { rosterEvent } from './rosterTraits.js';
 // Operator-owned prep DSL; no process-wide registration and no author-supplied effect key.
 import { compileDslMeta } from './dslMeta.js';
 import { pieceBonds } from './bondsMeta.js';
@@ -46,7 +47,11 @@ export function operatorTraitLayerAllowance(player, gd) {
 // [ASSUMED] Derive these fields on the server, including bosses; no client cap proves a burst happened.
 export const requiresTraitLayerAuthority = (spec, gd) =>
   spec?.flags?.layerGainsEnabled !== false &&
-  (spec?.players ?? []).some((p) => operatorTraitLayerAllowance(p, gd).size > 0);
+  (spec?.players ?? []).some(
+    (p) =>
+      operatorTraitLayerAllowance(p, gd).size > 0 ||
+      p.units?.some((u) => gd.chess(u.chessId)?.charId?.startsWith('char_x_currency_roster_test_')),
+  );
 
 const EVENTS = {
   onTraitGain: 'gain',
@@ -109,9 +114,11 @@ export function operatorTraitHandler(tr, hook) {
 }
 
 export function dispatchOperatorTraits(dispatcher, ps, hook, ev) {
-  if (!EVENTS[hook] || !ps.alive) return;
+  if (!ps.alive) return;
   const table = traitsOf(ps.gd);
   if (!table.length) return;
+  if (table.some((g) => g.operatorTrait.pluginId === 'currency-roster-test')) rosterEvent(ps, hook, ev);
+  if (!EVENTS[hook]) return;
   // [ASSUMED] Gain/deploy concern only that copy. Other hooks run once per owned character;
   // an elite copy takes precedence. A self-sale uses the removed copy's form once. Bench/temp count as owned.
   const pieces = hook === 'onTraitGain' || hook === 'onTraitDeploy' ? [ev.piece] : ps.allChess();
@@ -129,7 +136,7 @@ export function dispatchOperatorTraits(dispatcher, ps, hook, ev) {
   for (const g of table) {
     const tr = g.operatorTrait,
       holder = holders.get(tr.charId);
-    if (!holder || tr.elite !== !!holder.rec.isGolden) continue;
+    if (tr.pluginId === 'currency-roster-test' || !holder || tr.elite !== !!holder.rec.isGolden) continue;
     const key = `trait:${g.garrisonId}`;
     dispatcher._call(
       ps,

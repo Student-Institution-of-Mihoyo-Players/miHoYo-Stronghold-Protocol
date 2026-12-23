@@ -1,3 +1,4 @@
+import { onPromotion } from '../rosterBonds.js';
 // server/match/player/acquire.js — PlayerState methods: gains and merges — copy counts, acquireChess (hand, overflow
 // temp queue) and the chess merge (3 copies → the elite, on a consumed deployed copy's tile or in the hand;
 // the reward offer), promotion, transformation (突变细胞: a destroy, then a gain), item upgrades, reward / item offers,
@@ -134,6 +135,13 @@ export class PlayerAcquire {
     // decision of 2026-10-06; pieceRoundCount). Only the sale price carries over (carrySellPrice).
     copies += this.m.pool.take(baseId, Math.max(0, this.gd.goldenCopies - copies), { overdraw: true });
     const elite = this.newPiece('chess', goldenId, { poolCopies: copies });
+    for (const { piece } of consumed) {
+      if (piece.rosterFuel) {
+        elite.rosterFuel ??= {};
+        for (const [key, value] of Object.entries(piece.rosterFuel))
+          elite.rosterFuel[key] = (elite.rosterFuel[key] ?? 0) + value;
+      }
+    }
     carrySellPrice(
       elite,
       consumed.map((l) => l.piece),
@@ -186,6 +194,7 @@ export class PlayerAcquire {
     piece.poolCopies = (piece.poolCopies || 0) + this.m.pool.take(base, extra, { overdraw: true });
     piece.id = goldenId;
     this.recompute();
+    onPromotion(this);
     // an elite on the board tops its summon stacks up to the elite's deploy limit, like an elite merged onto a tile
     // (_mergeChess → grantTokensFor): 麦哲伦 / 令 3 → 4, 望 6 → 7 with their modules (0.2.0 review round 17)
     if ([...this.board.values()].includes(piece)) this.grantTokensFor(piece);
@@ -389,6 +398,7 @@ export class PlayerAcquire {
     }
     if (fusion) piece = this._fuseItem(piece, fusion);
     this.recompute();
+    this.round.rosterItem = true;
     if (!silent) this.m.dispatch(this, 'onGain', { piece, kind: 'item', source });
     return piece;
   }

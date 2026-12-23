@@ -1,3 +1,4 @@
+import { TrialPanel } from './trialPanel.js';
 // Host test console (DESIGN §34.8 phase 2). Shown only when m.public.test is true and the viewer is the
 // room host. Commands go out as g.test; the server applies them. The studio battle sandbox is a different
 // page and does not touch this match.
@@ -106,6 +107,7 @@ export function TestConsole() {
   const myId = useStore((s) => s.me.playerId);
   const hostId = useStore((s) => s.room && s.room.hostId);
   const [open, setOpenState] = useState(storedOpen);
+  const [trialEdits, setTrialEdits] = useState({});
   const [cmd, setCmd] = useState('funds');
   const [amount, setAmount] = useState('0');
   const [id, setId] = useState('');
@@ -184,6 +186,7 @@ export function TestConsole() {
         return;
       }
       if (typing) {
+        if (el?.closest?.('.trial-tools')) return;
         if (e.key === 'Enter' && dock.current && dock.current.contains(el) && el.tagName !== 'TEXTAREA') {
           e.preventDefault();
           e.stopPropagation();
@@ -337,6 +340,7 @@ export function TestConsole() {
         <button type="button" onClick=${() => send('phase', { name: 'combat' })}>${t('开始作战')}</button>
         <button type="button" onClick=${() => send('winRound')}>${t('赢得当前回合')}</button>
       </div>
+      <${TrialPanel} pub=${pub} mine=${mine} send=${send} edits=${trialEdits} setEdits=${setTrialEdits}/>
       <label class="testconsole__field">${t('测试指令')}
         <select value=${cmd} onChange=${(e) => setCmd(e.target.value)}>
           <option value="funds">${t('资金')}</option>

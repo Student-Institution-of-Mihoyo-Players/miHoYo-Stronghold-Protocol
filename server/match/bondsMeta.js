@@ -197,6 +197,7 @@ export function thresholdsOf(bond) {
 /** Tier for a member count (downward bonds: 1 while 1 ≤ count ≤ maxCount). */
 export function tierFor(bond, count) {
   const th = thresholdsOf(bond);
+  if (bond.bondId === 'bond_x_currency_roster_test_girls_band') return th.indexOf(count) + 1;
   if (bond.thresholdTemplate === 'count_threshold_downward') {
     const max = Number.isFinite(bond.maxCount) ? bond.maxCount : th[0];
     return count >= th[0] && count <= max ? 1 : 0;

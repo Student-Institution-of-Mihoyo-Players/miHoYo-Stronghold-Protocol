@@ -1,3 +1,4 @@
+import { useRosterItem } from '../rosterBonds.js';
 // server/match/player/items.js — PlayerState methods: items — g.equip (default 2 slots; per-form equipSlotNum overrides;
 // consume-on-equip items), g.art (Arts on a tile, rotated by the facing), g.destroy (hand / temp items; equipped
 // ones are locked) and g.unequip (DESIGN §34.15, only when the room's unequip rule is allow).
@@ -72,6 +73,8 @@ export class PlayerItems {
     const target = tloc.piece;
     if (replaceUid != null && !(Number.isInteger(replaceUid) && (target.items || []).some((x) => x.uid === replaceUid)))
       return fail(ERR.BAD_TARGET, 'replace: not equipped on the target');
+    const handled = useRosterItem(this, iloc, target);
+    if (handled) return handled;
     const policy = this._slotPolicy();
     // [ASSUMED] a second 变形同构体 is refused before anything moves. Official accepts() is always true.
     if (!policy.accepts(target.items || [], rec)) return fail(ERR.BAD_TARGET, 'morph already equipped');

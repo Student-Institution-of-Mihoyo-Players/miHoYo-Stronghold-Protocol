@@ -6,12 +6,13 @@
       "id": "bond_x_currency_roster_test_ten_thousand_stars",
       "value": {
         "name": "千星商会",
-        "desc": "测试盟约；效果尚在设计。",
+        "desc": "整备区成员也计入人数。【2名】每次角色精锐化获得1次免费刷新。主动刷新后有概率返还一次免费刷新，概率随层数提高。【3名】场上每名精锐使场上精锐攻击和生命提高，商会成员多获得50%加成。",
         "thresholds": [
-          2
+          2,
+          3
         ],
         "activeCount": 2,
-        "countMode": "BOARD",
+        "countMode": "BOARD_AND_DECK",
         "isCore": false,
         "weight": 0
       }
@@ -21,7 +22,7 @@
       "id": "bond_x_currency_roster_test_stellaron_hunters",
       "value": {
         "name": "星核猎手",
-        "desc": "测试盟约；效果尚在设计。",
+        "desc": "【2名】进入备战期获得1张悬赏。【3名】再获得1张，有概率为特殊悬赏。装备时消耗并从3个任务中选择1个。特殊悬赏完美作战时奖励基础装备或本局全队属性加成。",
         "thresholds": [
           2,
           3
@@ -53,7 +54,7 @@
       "id": "bond_x_currency_roster_test_girls_band",
       "value": {
         "name": "少女乐队",
-        "desc": "测试盟约；效果尚在设计。",
+        "desc": "仅上场恰好1名或4名时激活。【1名】进入备战期时，已激活的最高层羁绊+2层。【4名】战斗中将其他已激活羁绊临时补至乐队层数。",
         "thresholds": [
           1,
           4
@@ -62,6 +63,174 @@
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0
+      }
+    },
+    {
+      "file": "effects",
+      "id": "effect_x_currency_roster_test_mark",
+      "value": {
+        "name": "旅人标记",
+        "desc": "星间旅人达到3人时，携带者额外触发一次备战期结束特质。",
+        "buffs": [],
+        "params": {}
+      }
+    },
+    {
+      "file": "effects",
+      "id": "effect_x_currency_roster_test_invite",
+      "value": {
+        "name": "羁绊聘请书",
+        "desc": "装备时消耗，从携带者所属羁绊中免费招募1名不高于当前本数的角色，最多3选1。",
+        "buffs": [],
+        "params": {}
+      }
+    },
+    {
+      "file": "effects",
+      "id": "effect_x_currency_roster_test_bounty",
+      "value": {
+        "name": "星核悬赏",
+        "desc": "装备时消耗。选择一个战术特训加入下场战斗，完美作战时获得资金。",
+        "buffs": [],
+        "params": {}
+      }
+    },
+    {
+      "file": "effects",
+      "id": "effect_x_currency_roster_test_elite_bounty",
+      "value": {
+        "name": "特殊悬赏",
+        "desc": "装备时消耗。选择一名小首领加入下场战斗，完美作战时获得随机一阶装备、全队攻击力或生命值加成。",
+        "buffs": [],
+        "params": {}
+      }
+    },
+    {
+      "file": "items",
+      "id": "item_x_currency_roster_test_mark",
+      "value": {
+        "effectId": "effect_x_currency_roster_test_mark",
+        "baseId": "item_x_currency_roster_test_mark",
+        "name": "旅人标记",
+        "desc": "星间旅人达到3人时，携带者额外触发一次备战期结束特质。",
+        "descRaw": "星间旅人达到3人时，携带者额外触发一次备战期结束特质。",
+        "iconId": "trap_1124_acarm124",
+        "itemType": "EQUIP",
+        "tier": 1,
+        "price": 0,
+        "hideInShop": true,
+        "shopExcluded": true,
+        "isGolden": false,
+        "mergeable": false,
+        "kind": "equip",
+        "buffs": [
+          {
+            "key": "env_gbuff_new_with_verify",
+            "countType": "NONE",
+            "bb": {
+              "attack_speed": 0
+            },
+            "bbStr": {
+              "key": "attr_common_global_buff"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "file": "items",
+      "id": "item_x_currency_roster_test_invite",
+      "value": {
+        "effectId": "effect_x_currency_roster_test_invite",
+        "baseId": "item_x_currency_roster_test_invite",
+        "name": "羁绊聘请书",
+        "desc": "装备时消耗，从携带者所属羁绊中免费招募1名不高于当前本数的角色，最多3选1。",
+        "descRaw": "装备时消耗，从携带者所属羁绊中免费招募1名不高于当前本数的角色，最多3选1。",
+        "iconId": "trap_1075_acarm075",
+        "itemType": "EQUIP",
+        "tier": 1,
+        "price": 0,
+        "hideInShop": true,
+        "shopExcluded": true,
+        "isGolden": false,
+        "mergeable": false,
+        "kind": "consume_on_equip",
+        "buffs": [
+          {
+            "key": "env_gbuff_new_with_verify",
+            "countType": "NONE",
+            "bb": {
+              "attack_speed": 0
+            },
+            "bbStr": {
+              "key": "attr_common_global_buff"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "file": "items",
+      "id": "item_x_currency_roster_test_bounty",
+      "value": {
+        "effectId": "effect_x_currency_roster_test_bounty",
+        "baseId": "item_x_currency_roster_test_bounty",
+        "name": "星核悬赏",
+        "desc": "装备时消耗。选择一个战术特训加入下场战斗，完美作战时获得资金。",
+        "descRaw": "装备时消耗。选择一个战术特训加入下场战斗，完美作战时获得资金。",
+        "iconId": "trap_1115_acarm115",
+        "itemType": "EQUIP",
+        "tier": 1,
+        "price": 0,
+        "hideInShop": true,
+        "shopExcluded": true,
+        "isGolden": false,
+        "mergeable": false,
+        "kind": "consume_on_equip",
+        "buffs": [
+          {
+            "key": "env_gbuff_new_with_verify",
+            "countType": "NONE",
+            "bb": {
+              "attack_speed": 0
+            },
+            "bbStr": {
+              "key": "attr_common_global_buff"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "file": "items",
+      "id": "item_x_currency_roster_test_elite_bounty",
+      "value": {
+        "effectId": "effect_x_currency_roster_test_elite_bounty",
+        "baseId": "item_x_currency_roster_test_elite_bounty",
+        "name": "特殊悬赏",
+        "desc": "装备时消耗。选择一名小首领加入下场战斗，完美作战时获得随机一阶装备、全队攻击力或生命值加成。",
+        "descRaw": "装备时消耗。选择一名小首领加入下场战斗，完美作战时获得随机一阶装备、全队攻击力或生命值加成。",
+        "iconId": "trap_1142_acarm142",
+        "itemType": "EQUIP",
+        "tier": 1,
+        "price": 0,
+        "hideInShop": true,
+        "shopExcluded": true,
+        "isGolden": false,
+        "mergeable": false,
+        "kind": "consume_on_equip",
+        "buffs": [
+          {
+            "key": "env_gbuff_new_with_verify",
+            "countType": "NONE",
+            "bb": {
+              "attack_speed": 0
+            },
+            "bbStr": {
+              "key": "attr_common_global_buff"
+            }
+          }
+        ]
       }
     }
   ]

@@ -25,6 +25,7 @@ export class PlayerEconomy {
     const before = this.funds;
     this.funds = Math.max(0, this.funds + v);
     if (v > 0) this.stats.fundsGained += v;
+    if (v > 0 && reason !== 'test' && this.trialHistory) this.trialHistory.at(-1).income += v;
     this.dirty();
     return this.funds - before;
   }
@@ -57,6 +58,7 @@ export class PlayerEconomy {
     const add = layerGainRoom(before, Math.floor(n));
     if (add <= 0) return 0;
     this.layers[bondId] = before + add;
+    if (reason !== 'test' && this.trialHistory) this.trialHistory.at(-1).layers += add;
     this.recompute();
     // A live prep gain, not a view delta: reconnects and combat-result backfill must not replay the cue.
     if ([PHASE.ROUND_START, PHASE.SP_DRAFT, PHASE.PREP].includes(this.m.phase)) {
@@ -294,6 +296,7 @@ export class PlayerEconomy {
     this.rollShop({ keepFrozen: false });
     this.stats.refreshes++;
     this.round.refreshes++;
+    if (this.trialHistory) this.trialHistory.at(-1).refreshes++;
     this.m.dispatch(this, 'onRefresh', { slots: this.shop.slots, free, price });
     this._afterSpend(price, 'refresh');
     this.dirty();

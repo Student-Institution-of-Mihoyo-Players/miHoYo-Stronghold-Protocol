@@ -32,6 +32,7 @@ export function drawGardenOverlays(ps, { rolled = false } = {}) {
   for (const { bondId, config } of gardenEntries(ps.gd)) {
     const state = gardenState(ps, bondId);
     const count = ps.shop.slots.length;
+    if (rolled && state.giftSlots) state.giftSlots = [];
     if (rolled && (ps.bonds[bondId]?.tier ?? 0) >= (config.overlayTier ?? 2)) {
       state.rollOverlays = Array.from({ length: count }, () =>
         ps.m.rngShop.chance(config.overlayChance ?? 0) ? pickSpecies(config, ps.m.rngShop) : null,
@@ -89,6 +90,12 @@ export function claimGarden(ps, bondId, slot) {
   if (!entry || !state || !Number.isInteger(slot) || slot < 0 || slot >= ps.shop.slots.length) return false;
   const id = state.overlays[slot];
   if (!id || !entry.config.species.some((s) => s.id === id)) return false;
+  const purchased =
+    bondId === 'bond_x_currency_protocol_chimera_garden' &&
+    !state.giftSlots?.[slot] &&
+    state.pending === 0 &&
+    ps.bonds[bondId]?.tier >= 2 &&
+    ps.gd.bond?.('bond_x_currency_roster_test_girls_band');
   state.inventory[id] = (state.inventory[id] ?? 0) + 1;
   if (state.pending > 0) {
     state.pending--;
@@ -97,7 +104,9 @@ export function claimGarden(ps, bondId, slot) {
   } else {
     state.overlays[slot] = null;
     state.rollOverlays[slot] = null;
+    if (state.giftSlots) state.giftSlots[slot] = false;
   }
+  if (purchased) ps.addLayers(bondId, 2, { reason: 'gardenPurchase' });
   ps.dirty();
   return true;
 }
@@ -106,6 +115,7 @@ export function claimGarden(ps, bondId, slot) {
 export function resizeGardenOverlays(ps, oldChess, newChess, oldCount, count) {
   for (const { bondId, config } of gardenEntries(ps.gd)) {
     const state = gardenState(ps, bondId);
+    if (state.giftSlots) state.giftSlots.splice(oldChess, 0, ...Array(newChess - oldChess).fill(false));
     for (const name of ['overlays', 'rollOverlays']) {
       const before = state[name];
       state[name] = [...before.slice(0, oldChess), ...Array(newChess - oldChess).fill(null), ...before.slice(oldChess)];
@@ -128,6 +138,7 @@ export function clearGardenRollOverlays(ps) {
     for (let i = 0; i < state.rollOverlays.length; i++) {
       if (ps.shop.slots[i]) continue;
       state.rollOverlays[i] = null;
+      if (state.giftSlots) state.giftSlots[i] = false;
       if (!state.pending) state.overlays[i] = null;
     }
   }

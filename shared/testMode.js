@@ -228,7 +228,27 @@ export function parseTestArgs(cmd, args) {
       }
       return { args: out };
     }
-    case 'winRound':
+    case 'winRound': {
+      const r = exact(args, ['trial', 'trialRound']);
+      if (r.error) return r;
+      if (!Object.keys(r.args).length) return { args: {} };
+      const { trial, trialRound } = r.args;
+      if (!Array.isArray(trial) || trial.length > TEST_ARG_ARRAY || !isInt(trialRound, 1, TEST_ROUND_MAX))
+        return { error: 'BAD_MSG' };
+      const seen = new Set();
+      for (const row of trial) {
+        if (exact(row, ['uid', 'kills', 'skills', 'special', 'alive']).error) return { error: 'BAD_MSG' };
+        if (
+          !isInt(row.uid, 1, 2 ** 31) ||
+          seen.has(row.uid) ||
+          typeof row.alive !== 'boolean' ||
+          ![row.kills, row.skills, row.special].every((x) => isInt(x, 0, 999))
+        )
+          return { error: 'BAD_TARGET' };
+        seen.add(row.uid);
+      }
+      return { args: { trialRound, trial: trial.map((x) => ({ ...x })) } };
+    }
     case 'level': {
       const r = exact(args, []);
       if (r.error) return r;

@@ -184,7 +184,7 @@ export function shopBlockReason(kind, { priv, editable, slot, config = null } = 
   if (priv.alive === false) return t('你已被淘汰');
   if (kind === 'ready') {
     if (priv.commandDraft) return t('请先完成指令选择');
-    if (priv.personalChoice) return t('请先完成教鞭选择');
+    if (priv.personalChoice) return priv.personalChoice.title || t('请先完成教鞭选择');
     return priv.canReady === false
       ? config?.version?.rules?.equipHand === true
         ? t('暂存 {count} 个单位：{rule}', {

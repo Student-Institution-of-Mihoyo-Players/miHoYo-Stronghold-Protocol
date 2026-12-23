@@ -15,6 +15,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>【持续伤害】羁绊每叠加5层，使技能的触发倍率提高1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -46,6 +55,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>【持续伤害】羁绊每叠加5层，使技能的触发倍率提高2%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -81,51 +99,13 @@
       {
         "skillId": "skx_currency_roster_test_001_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_roster_test_stellaron_hunters"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_stellaron_hunters",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_damage_over_time"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_damage_over_time",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -156,11 +136,20 @@
       "tier": 5,
       "bonds": [
         "bond_x_currency_protocol_stellar_travelers",
-        "bond_x_currency_protocol_counter"
+        "bond_x_currency_roster_test_little_giants"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>若自身所在行至少有3名角色，随机获得1名当前人数最多羁绊的角色（不高于当前调度中心等级）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -188,6 +177,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>随机获得1名当前人数最多羁绊的角色（不高于当前调度中心等级）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -219,51 +217,13 @@
       {
         "skillId": "skx_currency_roster_test_002_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_stellar_travelers"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_stellar_travelers",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_counter"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_counter",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -300,6 +260,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>自身羁绊每叠加5层，使受自身技能效果影响的角色受到的伤害+1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -327,6 +296,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>自身羁绊每叠加5层，使受自身技能效果影响的角色受到的伤害+2%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -358,32 +336,13 @@
       {
         "skillId": "skx_currency_roster_test_004_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -419,6 +378,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>购买的首位角色不会消耗资金，并为其和自身已激活的羁绊层数+5。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -450,6 +418,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>购买的首位角色不会消耗资金，并为其和自身已激活的羁绊层数+10。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -485,40 +462,13 @@
       {
         "skillId": "skx_currency_roster_test_005_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_area_attack",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -554,6 +504,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>自身羁绊每叠加1层，能量自然回复速度+0.01/s。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -581,6 +540,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>自身羁绊每叠加1层，能量自然回复速度+0.02/s。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -612,51 +580,13 @@
       {
         "skillId": "skx_currency_roster_test_006_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_chimera_garden"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_combo"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_combo",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -692,6 +622,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "备战期时，可以将队友拖动给白厄，以转化为【薪火】提高白厄属性。增益为战斗内的10%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -719,6 +658,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "备战期时，可以将队友拖动给白厄，以转化为【薪火】提高白厄属性。增益为战斗内的20%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -750,40 +698,13 @@
       {
         "skillId": "skx_currency_roster_test_007_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_grand_restaurant",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_guard",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -813,12 +734,20 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_protocol_follow_up"
+        "bond_x_currency_protocol_phantasmoon_games"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>身前一格角色每击杀一名角色，使其已激活的羁绊层数+2（每回合至多+32层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -850,6 +779,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>身前一格角色每击杀一名角色，使其已激活的羁绊层数+4（每回合至多+64层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -885,40 +823,13 @@
       {
         "skillId": "skx_currency_roster_test_008_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -953,6 +864,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>获得一次特殊刷新，刷新后商店所有格出现【欢愉神迹】，有概率出现特殊【欢愉神迹】。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -984,6 +904,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>获得一次特殊刷新，刷新后商店所有格出现【欢愉神迹】，至少出现1个特殊【欢愉神迹】。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -1019,32 +948,13 @@
       {
         "skillId": "skx_currency_roster_test_009_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -1079,6 +989,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>获得1个【列车改装组件】。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2850,
           "atk": 430,
@@ -1110,6 +1029,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>获得2个【列车改装组件】。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4560,
           "atk": 688,
@@ -1145,37 +1073,13 @@
       {
         "skillId": "skx_currency_roster_test_010_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_express_rail"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -1212,6 +1116,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>身前一格角色提升羁绊层数时，每次提升的层数额外+1（不受叠层上限影响）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -1243,6 +1156,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>身前一格角色提升羁绊层数时，每次提升的层数额外+2（不受叠层上限影响）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -1278,32 +1200,13 @@
       {
         "skillId": "skx_currency_roster_test_011_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -1334,11 +1237,20 @@
       "tier": 4,
       "bonds": [
         "bond_x_currency_protocol_high_cloud_quintet",
-        "bond_x_currency_protocol_counter"
+        "bond_x_currency_roster_test_stellaron_hunters"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加3层，该角色攻击力+1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -1366,6 +1278,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加2层，该角色攻击力+1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -1397,40 +1318,13 @@
       {
         "skillId": "skx_currency_roster_test_012_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_high_cloud_quintet",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_counter",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -1466,6 +1360,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>周围4格内的角色每释放1次技能，使自身已激活的羁绊层数+1，若其有装备则额外叠加1层（每回合至多叠加16层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -1497,6 +1400,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>周围4格内的角色每释放1次技能，使自身已激活的羁绊层数+2，若其有装备则额外叠加2层（每回合至多叠加32层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -1532,40 +1444,13 @@
       {
         "skillId": "skx_currency_roster_test_013_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_combo",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -1602,6 +1487,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗结束时>每有一名存活的我方角色，使其已激活的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -1633,6 +1527,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗结束时>每有一名存活的我方角色，使其已激活的羁绊层数+4。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -1668,65 +1571,13 @@
       {
         "skillId": "skx_currency_roster_test_014_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_roster_test_little_giants"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_energy"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_energy",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_healing"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_healing",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -1762,6 +1613,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>每击杀1名敌人，使自身已激活的羁绊层数+1（每回合至多叠加16层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -1789,6 +1649,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>每击杀1名敌人，使自身已激活的羁绊层数+2（每回合至多叠加32层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -1820,51 +1689,13 @@
       {
         "skillId": "skx_currency_roster_test_015_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_dreamweave"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_dreamweave",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_area_attack"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_area_attack",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -1900,6 +1731,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>周围4格内的角色叠层上限+7。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -1931,6 +1771,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>周围4格内的角色叠层上限+14。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -1966,40 +1815,13 @@
       {
         "skillId": "skx_currency_roster_test_016_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2036,6 +1858,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>令商店1处空位出现随机奇美拉。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -2067,6 +1898,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>令商店2处空位各出现随机奇美拉。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -2102,46 +1942,13 @@
       {
         "skillId": "skx_currency_roster_test_017_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_summon",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_healing",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2177,6 +1984,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>额外触发身前1格角色<获得时>的特质。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -2208,6 +2024,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>额外触发身前2格角色<获得时>的特质。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -2243,32 +2068,13 @@
       {
         "skillId": "skx_currency_roster_test_018_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2305,6 +2111,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>获得1个【简易装备箱】。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -2332,6 +2147,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>获得2个【简易装备箱】。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -2363,32 +2187,13 @@
       {
         "skillId": "skx_currency_roster_test_019_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2424,6 +2229,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>自身羁绊每叠加2层，攻击速度+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -2455,6 +2269,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>自身羁绊每叠加1层，攻击速度+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -2490,40 +2313,13 @@
       {
         "skillId": "skx_currency_roster_test_020_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_energy",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2559,6 +2355,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>此回合每刷新过1次，使已激活的【欢愉】羁绊层数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -2586,6 +2391,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>此回合每刷新过1次，使已激活的【欢愉】羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -2617,51 +2431,13 @@
       {
         "skillId": "skx_currency_roster_test_021_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_roster_test_ten_thousand_stars"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_elation"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2698,6 +2474,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>此回合每花费2资金，使当前已激活且层数最高的羁绊层数+1（每回合至多叠加16层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2600,
           "atk": 380,
@@ -2725,6 +2510,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>此回合每花费1资金，使当前已激活且层数最高的羁绊层数+1（每回合至多叠加16层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 4160,
           "atk": 608,
@@ -2756,65 +2550,13 @@
       {
         "skillId": "skx_currency_roster_test_022_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_stellar_travelers"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_stellar_travelers",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_follow_up"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_guard"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_guard",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2850,6 +2592,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗开始时>使身前一格角色获得特质“<开启技能时>使自身已激活的羁绊层数+1（每回合至多叠加6层）”。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -2881,6 +2632,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗开始时>使身前一格角色获得特质“<开启技能时>使自身已激活的羁绊层数+2（每回合至多叠加12层）”。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -2916,32 +2676,13 @@
       {
         "skillId": "skx_currency_roster_test_023_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -2972,12 +2713,20 @@
       "tier": 3,
       "bonds": [
         "bond_x_currency_roster_test_little_giants",
-        "bond_x_currency_protocol_counter",
         "bond_x_currency_protocol_guard"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>使自身和身后一格角色已激活的羁绊层数+3。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3005,6 +2754,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>使自身和身后一格角色已激活的羁绊层数+6。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3036,32 +2794,13 @@
       {
         "skillId": "skx_currency_roster_test_024_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -3097,6 +2836,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加3层，该角色生命值+1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3124,6 +2872,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加2层，该角色生命值+1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3155,40 +2912,13 @@
       {
         "skillId": "skx_currency_roster_test_025_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_high_cloud_quintet",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_combo",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -3224,6 +2954,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>场上每有1名携带装备的角色，使自身已激活的羁绊层数+2（每回合至多叠加8层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3255,6 +2994,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>场上每有1名携带装备的角色，使自身已激活的羁绊层数+4（每回合至多叠加16层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3290,32 +3038,13 @@
       {
         "skillId": "skx_currency_roster_test_026_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -3351,6 +3080,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<售出时>随机获得一名当前人数最多羁绊的角色（不高于当前调度中心等级；无法获得自身）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3378,6 +3116,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<售出时>随机获得一名当前人数最多羁绊的角色（不高于当前调度中心等级；无法获得自身）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3409,51 +3156,13 @@
       {
         "skillId": "skx_currency_roster_test_028_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_roster_test_girls_band"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_girls_band",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_break"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_break",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -3489,6 +3198,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>范围内每有一名敌方单位被击破，使自身已激活的羁绊层数+1（每回合至多叠加8层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3520,6 +3238,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>范围内每有一名敌方单位被击破，使自身已激活的羁绊层数+2（每回合至多叠加16层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3555,32 +3282,13 @@
       {
         "skillId": "skx_currency_roster_test_029_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -3616,6 +3324,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>获得1枚“羁绊之币”（若已激活【奇兽花园】，自身在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3647,6 +3364,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>获得2枚“羁绊之币”（若已激活【奇兽花园】，自身在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3682,32 +3408,13 @@
       {
         "skillId": "skx_currency_roster_test_030_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -3743,6 +3450,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>获得2次免费刷新。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3774,6 +3490,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>获得2次免费刷新（自身在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3809,32 +3534,13 @@
       {
         "skillId": "skx_currency_roster_test_032_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -3871,6 +3577,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<精锐化时>额外获得一次角色选择机会。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2350,
           "atk": 330,
@@ -3902,6 +3617,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<精锐化时>额外获得一次角色选择机会。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3760,
           "atk": 528,
@@ -3937,65 +3661,13 @@
       {
         "skillId": "skx_currency_roster_test_033_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_phantasmoon_games"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_roster_test_stellaron_hunters"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_stellaron_hunters",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_elation"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -4032,6 +3704,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>每有2名角色存活，使当前已激活且层数最多的羁绊层数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -4063,6 +3744,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>每有2名角色存活，使当前已激活且层数最多的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -4098,32 +3788,13 @@
       {
         "skillId": "skx_currency_roster_test_035_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -4160,6 +3831,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加3层，该角色生命值+1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -4191,6 +3871,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加2层，该角色生命值+1%。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -4226,65 +3915,13 @@
       {
         "skillId": "skx_currency_roster_test_036_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_high_cloud_quintet"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_high_cloud_quintet",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_combo"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_combo",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_healing"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_healing",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -4315,11 +3952,20 @@
       "tier": 2,
       "bonds": [
         "bond_x_currency_protocol_xianzhou_fleet",
-        "bond_x_currency_protocol_counter"
+        "bond_x_currency_protocol_guard"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>获得1件随机基础装备。\n<战斗中>每持有1件装备，使阻挡数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -4347,6 +3993,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>获得2件随机基础装备。\n<战斗中>每持有1件装备，使阻挡数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -4378,51 +4033,13 @@
       {
         "skillId": "skx_currency_roster_test_037_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_counter"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_counter",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -4459,6 +4076,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>使自身已激活的羁绊层数+4。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -4490,6 +4116,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>使自身已激活的羁绊层数+8。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -4525,65 +4160,13 @@
       {
         "skillId": "skx_currency_roster_test_038_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_roster_test_little_giants"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_dreamweave"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_dreamweave",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_elation"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -4619,6 +4202,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>使当前已激活且层数最多的羁绊层数+2（自身在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -4650,6 +4242,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>使当前已激活且层数最多的羁绊层数+4（自身在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -4685,40 +4286,13 @@
       {
         "skillId": "skx_currency_roster_test_039_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_girls_band",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -4754,6 +4328,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>每击破一名敌方单位，对自身造成20%攻击力的生命恢复，使自身已激活的羁绊层数+1（每回合至多叠加4层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -4781,6 +4364,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>每击破一名敌方单位，对自身造成30%攻击力的生命恢复，使自身已激活的羁绊层数+2（每回合至多叠加8层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -4812,32 +4404,13 @@
       {
         "skillId": "skx_currency_roster_test_040_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -4874,6 +4447,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<进入备战期时>使自身和身前一格角色已激活的羁绊层数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -4905,6 +4487,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<进入备战期时>使自身和身前一格角色已激活的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -4940,46 +4531,13 @@
       {
         "skillId": "skx_currency_roster_test_041_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_energy",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5015,6 +4573,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>每开启一次技能，使自身已激活的羁绊层数+2（每回合至多4层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -5046,6 +4613,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>每开启一次技能，使自身已激活的羁绊层数+4（每回合至多8层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -5081,51 +4657,13 @@
       {
         "skillId": "skx_currency_roster_test_042_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_stellar_travelers"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_stellar_travelers",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_area_attack"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_area_attack",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5157,11 +4695,20 @@
       "bonds": [
         "bond_x_currency_protocol_chimera_garden",
         "bond_x_currency_protocol_grand_restaurant",
-        "bond_x_currency_protocol_counter"
+        "bond_x_currency_protocol_follow_up"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>使此回合下1次触发其他角色<获得时>特质时，额外触发一次。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -5189,6 +4736,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>使此回合下1次触发其他角色<获得时>特质时，额外触发一次。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -5220,32 +4776,13 @@
       {
         "skillId": "skx_currency_roster_test_043_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5281,6 +4818,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>获得1枚“羁绊之币”。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -5308,6 +4854,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>获得2枚“羁绊之币”。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -5339,40 +4894,13 @@
       {
         "skillId": "skx_currency_roster_test_044_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_damage_over_time",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5403,11 +4931,21 @@
       "tier": 2,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_protocol_energy"
+        "bond_x_currency_protocol_energy",
+        "bond_x_currency_protocol_area_attack"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "购买价格为1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -5435,6 +4973,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "购买价格为1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -5466,51 +5013,13 @@
       {
         "skillId": "skx_currency_roster_test_045_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_phantasmoon_games"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_energy"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_energy",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5547,6 +5056,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<刷新时>若为本回合首次主动刷新，使当前已激活且层数最多的羁绊层数+2（此角色在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -5578,6 +5096,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<刷新时>若为本回合首次主动刷新，使当前已激活且层数最多的羁绊层数+4（此角色在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -5613,32 +5140,13 @@
       {
         "skillId": "skx_currency_roster_test_046_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5674,6 +5182,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>每开启一次技能，使自身已激活的羁绊层数+1（每回合至多1层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -5705,6 +5222,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>每开启一次技能，使自身已激活的羁绊层数+2（每回合至多2层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -5740,40 +5266,13 @@
       {
         "skillId": "skx_currency_roster_test_047_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_area_attack",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5809,6 +5308,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<精锐化时>获得2资金，使自身羁绊层数+4。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -5840,6 +5348,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<精锐化时>获得2资金，使自身羁绊层数+4。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -5875,40 +5392,13 @@
       {
         "skillId": "skx_currency_roster_test_048_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_summon",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -5944,6 +5434,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加3层，该角色攻击速度+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -5971,6 +5470,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>【云上五骁】每叠加2层，该角色攻击速度+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -6002,32 +5510,13 @@
       {
         "skillId": "skx_currency_roster_test_049_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -6063,6 +5552,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>使自身已激活的羁绊层数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -6094,6 +5592,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>使自身已激活的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -6129,51 +5636,13 @@
       {
         "skillId": "skx_currency_roster_test_050_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_damage_over_time"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_damage_over_time",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -6204,13 +5673,21 @@
       "tier": 2,
       "bonds": [
         "bond_x_currency_protocol_xianzhou_fleet",
-        "bond_x_currency_protocol_area_attack",
         "bond_x_currency_protocol_break",
         "bond_x_currency_protocol_healing"
       ]
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>若此回合获得过装备，则使自身已激活的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2100,
           "atk": 280,
@@ -6242,6 +5719,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>若此回合获得过装备，则使所有已激活的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 3360,
           "atk": 448,
@@ -6277,52 +5763,13 @@
       {
         "skillId": "skx_currency_roster_test_051_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_area_attack",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_break",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_healing",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -6359,6 +5806,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>使自身已激活的羁绊层数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -6386,6 +5842,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>使自身已激活的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -6417,65 +5882,13 @@
       {
         "skillId": "skx_currency_roster_test_052_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_express_rail"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_follow_up"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_guard"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_guard",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -6511,6 +5924,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<售出时>下回合额外获得1资金。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -6542,6 +5964,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<售出时>下回合额外获得2资金。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -6577,32 +6008,13 @@
       {
         "skillId": "skx_currency_roster_test_053_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -6638,6 +6050,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<战斗中>处于【绝命对峙】状态的目标被击破或倒下时，使自身已激活的羁绊层数+1（每回合至多叠加1层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -6669,6 +6090,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<战斗中>处于【绝命对峙】状态的目标被击破或倒下时，使自身已激活的羁绊层数+2（每回合至多叠加2层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -6704,40 +6134,13 @@
       {
         "skillId": "skx_currency_roster_test_055_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_stellar_travelers",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_break",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -6773,6 +6176,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>使自身羁绊层数+1（每次触发使层数+1，至多4层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -6804,6 +6216,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>使自身羁绊层数+1（每次触发使层数+1，至多8层）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -6839,40 +6260,13 @@
       {
         "skillId": "skx_currency_roster_test_056_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_combo",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -6908,6 +6302,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>使自身已激活的羁绊层数+1。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -6939,6 +6342,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>使自身已激活的羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -6974,32 +6386,13 @@
       {
         "skillId": "skx_currency_roster_test_057_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -7036,6 +6429,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>使自身羁绊层数+2。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -7063,6 +6465,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>使自身羁绊层数+4。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -7094,65 +6505,13 @@
       {
         "skillId": "skx_currency_roster_test_058_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_chimera_garden"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_dreamweave"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_dreamweave",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_summon"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_summon",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -7189,6 +6548,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<备战期结束时>使当前已激活且层数最多的羁绊层数+1（该角色在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -7216,6 +6584,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<备战期结束时>使当前已激活且层数最多的羁绊层数+2（该角色在整备区也生效）。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -7247,46 +6624,13 @@
       {
         "skillId": "skx_currency_roster_test_059_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_roster_test_girls_band",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,
@@ -7323,6 +6667,15 @@
     },
     "forms": {
       "normal": {
+        "trait": {
+          "desc": "<获得时>获得1次免费刷新。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 1850,
           "atk": 230,
@@ -7350,6 +6703,15 @@
         ]
       },
       "elite": {
+        "trait": {
+          "desc": "<获得时>获得2次免费刷新。",
+          "dsl": {
+            "dsl": 1,
+            "meta": {
+              "on": []
+            }
+          }
+        },
         "stats": {
           "maxHp": 2960,
           "atk": 368,
@@ -7381,32 +6743,13 @@
       {
         "skillId": "skx_currency_roster_test_060_1",
         "name": "测试技能",
-        "desc": "触发测试特质。",
+        "desc": "自动释放测试技能。",
         "skillType": "AUTO",
         "spCost": 20,
         "initSp": 0,
         "default": true
       }
     ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
     "kit": {
       "dsl": {
         "dsl": 1,

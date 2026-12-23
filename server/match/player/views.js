@@ -73,6 +73,29 @@ export class PlayerViews {
   effectsView() {
     const out = [];
     const band = this.bandId ? this.gd.band(this.bandId) : null;
+    if (this.rosterBountyBonus)
+      out.push({
+        id: 'rosterBountyBonus',
+        name: '特殊悬赏',
+        desc: '本局全队攻击力 +' + this.rosterBountyBonus.atk + '%，生命值 +' + this.rosterBountyBonus.hp + '%。',
+        iconKind: 'choice',
+      });
+    if (this.trainComponents)
+      out.push({
+        id: 'rosterTrain',
+        name: '列车改装组件',
+        counter: this.trainComponents,
+        desc: '已累计，等待列车改装系统接入。',
+        iconKind: 'choice',
+      });
+    if (this.rosterMiracles?.length)
+      out.push({
+        id: 'rosterMiracle',
+        name: '欢愉神迹特殊刷新',
+        counter: this.rosterMiracles.length,
+        desc: '已累计，等待神迹商品池接入。',
+        iconKind: 'choice',
+      });
     const legacyBand = () => ({
       id: band.effectId || band.bandId,
       name: band.effectName || band.name,
@@ -149,6 +172,9 @@ export class PlayerViews {
     const bossMate = typeof this.m.bossMateView === 'function' ? this.m.bossMateView(this) : null;
     return {
       t: 'm.private',
+      ...(this.trialHistory
+        ? { trialHistory: this.trialHistory.map((x) => ({ ...x })), trialRows: this.trialRows ?? [] }
+        : {}),
       playerId: this.playerId,
       ...(Number.isInteger(this.aiTakeoverRound) ? { aiTakeoverRound: this.aiTakeoverRound } : {}),
       seat: this.seat,
@@ -169,6 +195,12 @@ export class PlayerViews {
             id: this.personalChoice.id,
             round: this.personalChoice.round,
             sourceItemId: this.personalChoice.sourceItemId,
+            ...(this.personalChoice.sourceItemId?.startsWith?.('item_x_currency_roster_test_')
+              ? {
+                  title: this.gd.item(this.personalChoice.sourceItemId)?.name,
+                  description: this.gd.item(this.personalChoice.sourceItemId)?.desc,
+                }
+              : {}),
             cards: this.personalChoice.cards.map((c) => bountyCard(this.gd, c)),
           }
         : null,

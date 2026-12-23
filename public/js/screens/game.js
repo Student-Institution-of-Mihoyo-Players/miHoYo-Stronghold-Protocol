@@ -2124,6 +2124,18 @@ function MatchScreen() {
       }
       setFacing(null);
       const intent = facingIntent(f.piece, { row: f.row, col: f.col }, dir);
+      if (f.piece.kind === 'chess') {
+        const field = live.current.priv?.board ?? [];
+        const target = field.find((p) => p.row === f.row && p.col === f.col);
+        if (
+          target?.kind === 'chess' &&
+          target.uid !== f.uid &&
+          data.lookup('chess', target.id)?.charId === 'char_x_currency_roster_test_007'
+        ) {
+          if (window.confirm('将这名队友转化为白厄的薪火？角色会消失，装备返还。取消则按原规则换位。'))
+            intent.fields.to.fuelFor = target.uid;
+        }
+      }
       heldRef.current.set(f.uid, { row: f.row, col: f.col, t: Date.now() });
       const ok =
         intent.t === 'g.art'

@@ -5186,3 +5186,129 @@
   padding: 0.16rem;
   border: 1px solid #7fffc966;
 }
+
+/* Test-room battle inputs and per-round comparison. */
+.trial-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.05rem;
+  min-width: 0;
+}
+.trial-box {
+  box-sizing: border-box;
+  width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid #ffffff26;
+  background: #111923;
+  padding: 0.06rem;
+  min-width: 0;
+}
+.trial-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #eac36a;
+  padding: 0.03rem;
+}
+.trial-grid,
+.trial-bars,
+.trial-kpis,
+.trial-tabs {
+  display: grid;
+  gap: 0.04rem;
+  align-items: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.trial-grid {
+  grid-template-columns: minmax(0, 1fr) repeat(3, 16%) 13%;
+  font-size: 0.91em;
+  margin: 0.06rem 0;
+}
+.trial-name {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trial-grid input[type='number'] {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  color: white;
+  background: #233445;
+  border: 1px solid #657786;
+  padding: 0.025rem 0;
+  font: inherit;
+  appearance: textfield;
+}
+.trial-grid input::-webkit-inner-spin-button,
+.trial-grid input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+.trial-grid input[type='checkbox'] {
+  margin: auto;
+  accent-color: #58dbbf;
+}
+.trial-tools :disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.trial-note {
+  font-size: 0.84em;
+  line-height: 1.45;
+  color: #bccad5;
+  margin: 0.06rem 0;
+}
+.trial-tabs {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 0.06rem;
+}
+.trial-tabs button {
+  color: #dae4ee;
+  background: #233445;
+  cursor: pointer;
+  border: 0;
+  padding: 0.04rem 0;
+  font: inherit;
+}
+.trial-tabs button[aria-pressed='true'] {
+  background: #58dbbf;
+  color: #102321;
+}
+.trial-kpis {
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 0.84em;
+}
+.trial-kpis b {
+  display: block;
+  font-size: 1.45em;
+  color: #58dbbf;
+}
+.trial-chart {
+  max-height: 30vh;
+  overflow: auto;
+}
+.trial-bars {
+  grid-template-columns: 15% repeat(3, 1fr);
+  font-size: 0.9em;
+  margin: 0.03rem 0;
+}
+.trial-bars:first-child {
+  position: sticky;
+  top: 0;
+  background: #111923;
+  z-index: 1;
+}
+.trial-bar {
+  position: relative;
+  background: #ffffff0a;
+}
+.trial-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  opacity: 0.44;
+}
+.trial-bar strong {
+  position: relative;
+}

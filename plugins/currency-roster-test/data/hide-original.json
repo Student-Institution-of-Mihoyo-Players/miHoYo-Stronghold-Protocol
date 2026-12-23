@@ -2826,6 +2826,7 @@
       ],
       "value": [
         2,
+        3,
         5
       ]
     },
@@ -2931,6 +2932,7 @@
         "thresholds"
       ],
       "value": [
+        2,
         3,
         5
       ]
@@ -2942,7 +2944,7 @@
       "path": [
         "activeCount"
       ],
-      "value": 3
+      "value": 2
     },
     {
       "op": "set",
@@ -3115,6 +3117,33 @@
     },
     {
       "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_grand_restaurant",
+      "path": [
+        "countMode"
+      ],
+      "value": "BOARD_AND_DECK"
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_grand_restaurant",
+      "path": [
+        "countsHand"
+      ],
+      "value": true
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_grand_restaurant",
+      "path": [
+        "desc"
+      ],
+      "value": "整备区成员也计入人数。【3名】获得时特质额外触发一次，每50层获得一张羁绊聘请书。"
+    },
+    {
+      "op": "set",
       "file": "bands",
       "path": [
         "band_mech",
@@ -3192,6 +3221,42 @@
         "descRaw"
       ],
       "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。"
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_phantasmoon_games",
+      "path": [
+        "desc"
+      ],
+      "value": "整备区成员也计入人数。【2名】每累计10层获得1资金。【3名】进入备战期时每名成员使本羁绊+1层。"
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_phantasmoon_games",
+      "path": [
+        "countMode"
+      ],
+      "value": "BOARD_AND_DECK"
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_phantasmoon_games",
+      "path": [
+        "countsHand"
+      ],
+      "value": true
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_stellar_travelers",
+      "path": [
+        "desc"
+      ],
+      "value": "【2名】备战期结束时所有已激活羁绊各+2层。【3名】获得旅人标记，携带者额外触发一次备战期结束特质。"
     },
     {
       "op": "set",
@@ -3200,7 +3265,7 @@
       "path": [
         "desc"
       ],
-      "value": "【3名】首次激活和奇兽花园每累计40层时，在普通商店免费选择1只奇美拉。【5名】普通商店刷新时每个卡位有10%概率出现免费奇美拉。"
+      "value": "【3名】首次激活和奇兽花园每累计40层时，在普通商店免费选择1只奇美拉。【5名】普通商店刷新时每个卡位有10%概率出现免费奇美拉。激活后购买队员+2层。5人时领取商店随机刷出的奇美拉也+2层。"
     }
   ]
 }

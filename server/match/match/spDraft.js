@@ -224,6 +224,7 @@ export class MatchSpDraft {
         payout: card.payout === 'perfect' ? 'perfect' : 'kill',
         rounds,
         multiRound: isMultiRoundBounty(card),
+        ...(card.rosterReward ? { rosterReward: card.rosterReward } : {}),
         enemyKey: card.enemyKey,
         count: Math.max(1, Math.min(20, Number.isInteger(card.count) ? card.count : 1)),
       },
