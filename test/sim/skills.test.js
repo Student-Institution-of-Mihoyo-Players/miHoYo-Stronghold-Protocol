@@ -753,6 +753,35 @@ function singleEnemyBattle({ ready = true, targeting, trigger = 'SINGLE_ENEMY' }
   return { h, u, casts };
 }
 
+for (const rangeGrid of [undefined, [[0, 3]]]) {
+  test(
+    'SINGLE_ENEMY combines unit and skill range before casting ' +
+      (rangeGrid ? 'on a custom grid' : 'on the basic grid'),
+    () => {
+      const { h, u, casts } = singleEnemyBattle({ targeting: { rangeGrid, rangeExtend: 1 } });
+      u.atkCd = 4;
+      const enemy = h.spawn('ground', { pos: [10, 9] });
+      h.step();
+      assert.equal(u.skill.sp, 5);
+      h.b.addBuff(u, { key: 'module', mods: { rangeExtend: 1 }, persist: true });
+      h.step();
+      assert.deepEqual(casts, [enemy.id]);
+    },
+  );
+}
+
+test('SINGLE_ENEMY noRangeExtend ignores unit bonuses but keeps skill extension', () => {
+  const { h, u, casts } = singleEnemyBattle({ targeting: { noRangeExtend: true, rangeExtend: 1 } });
+  u.atkCd = 4;
+  h.b.addBuff(u, { key: 'module', mods: { rangeExtend: 2 }, persist: true });
+  h.spawn('ground', { pos: [10, 9] });
+  h.step();
+  assert.equal(u.skill.sp, 5);
+  const enemy = h.spawn('ground', { pos: [10, 8] });
+  h.step();
+  assert.deepEqual(casts, [enemy.id]);
+});
+
 test('SINGLE_ENEMY waits without spending SP and casts before the first basic during attack cooldown', () => {
   const { h, u, casts } = singleEnemyBattle();
   u.atkCd = 4;

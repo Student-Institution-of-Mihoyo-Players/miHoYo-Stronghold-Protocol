@@ -985,6 +985,26 @@ test('a DSL literal that reaches kit setup is a content fault, not a fight', () 
   assert.ok(bad.result().errors > 0);
 });
 
+test('Cipher casts at the permanent extended edge of the Patron grid', (t) => {
+  const set = characterContent(t, 'hsr-cipher');
+  const id = 'chess_x_hsr_cipher_one_b';
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
+    units: [{ chessId: id, row: 10, col: 5, dir: 'RIGHT' }],
+  });
+  h.b.start();
+  const unit = h.unit(id);
+  unit.atkCd = 20;
+  h.spawn('dummy', { pos: [10, 9], routeIndex: 0, def: enemyRec({ key: 'dummy', hp: 50000, speed: 0 }) });
+  unit.skill.gainSp(18, 'talent');
+  h.step();
+  assert.equal(unit.skill.activations, 0);
+  h.b.addBuff(unit, { key: 'module', mods: { rangeExtend: 1 }, persist: true });
+  h.step();
+  assert.equal(unit.skill.activations, 1);
+});
+
 test('Cipher banks actual allied HP damage and divides one payout among the Patron and neighbors', (t) => {
   const set = characterContent(t, 'hsr-cipher');
   for (const elite of [false, true]) {
