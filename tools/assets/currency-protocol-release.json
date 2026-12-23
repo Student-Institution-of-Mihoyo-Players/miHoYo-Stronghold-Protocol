@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "files": {
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -25,6 +25,10 @@
     "assets/bonds/damage-over-time.png": {
       "sha256": "4b72dab5639157e3477613ec5e799ae2039a05fc87e6b4bd83ed6434adcd7fad",
       "bytes": 10225
+    },
+    "assets/bonds/energy.png": {
+      "sha256": "6eb2f5b8f18f43c61ac5f92407e69b791396d8647acad9b963d62138c6723535",
+      "bytes": 10471
     },
     "assets/bonds/golden-hotel.png": {
       "sha256": "23f1cc1a07f79bc806cb48677f200cdd592dfb5e6eacda9741985770287980f7",

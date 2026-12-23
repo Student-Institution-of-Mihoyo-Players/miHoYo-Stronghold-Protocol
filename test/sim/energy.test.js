@@ -59,8 +59,10 @@ function cast(skill) {
 test('Energy refunds a seeded fraction of one charge to members at two, everyone at three', () => {
   for (const [tier, layers, limit] of [
     [0, 10, 0],
-    [1, 0, 0.2],
-    [2, 40, 0.34],
+    [1, 0, 0.1],
+    [2, 40, 0.18],
+    [2, 100, 0.3],
+    [2, 200, 0.5],
     [2, 999, 1],
   ]) {
     const h = field(tier, layers);
@@ -77,18 +79,51 @@ test('Energy refunds a seeded fraction of one charge to members at two, everyone
   }
 });
 
-test('Energy reads live layers and the modified SP cost at skill end, respecting the SP lock and cooldown', () => {
+test('Energy uses SP spent at activation and live layers at skill end despite cost changes', () => {
+  for (const [start, end] of [
+    [1, 2],
+    [1, 0.5],
+    [0.5, 1],
+  ]) {
+    const h = field(1, 39, { member: { kind: 'duration', duration: 1 } });
+    const { skill } = h.unit('member');
+    skill.spCostMul = start;
+    cast(skill);
+    assert.equal(skill.spTotal, 0);
+    h.b.addLayers('p1', ENERGY, 1);
+    skill.spCostMul = end;
+    const expected = h.b.rng.clone()() * 20 * start * 0.18;
+    h.run(1);
+    assert.ok(Math.abs(skill.spTotal - expected) < 1e-9);
+    assert.equal(h.unit('ally').skill.activations, 0, 'crossing 40 mid-battle grants no opening');
+    checkInvariants(h.b);
+  }
+});
+
+test('Energy refunds are independent of Energy Regeneration Rate', () => {
+  const refunds = [0.5, 1, 2].map((rate) => {
+    const h = field(1, 20, { member: { spType: 'time' } });
+    const unit = h.unit('member');
+    const base = unit.s.spRecovery;
+    assert.ok(base > 0);
+    h.b.addBuff(unit, { key: 'rate', mods: { spRecoveryMul: rate } });
+    assert.equal(unit.s.spRecovery, base * rate);
+    cast(unit.skill);
+    checkInvariants(h.b);
+    return unit.skill.spTotal;
+  });
+  assert.ok(refunds[0] > 0);
+  assert.deepEqual(refunds, [refunds[0], refunds[0], refunds[0]]);
+});
+
+test('Energy respects the SP lock and cooldown', () => {
   const h = field(1, 39, { member: { kind: 'duration', duration: 1, endCooldown: 7 } });
   const { skill } = h.unit('member');
   cast(skill);
-  assert.equal(skill.spTotal, 0);
-  h.b.addLayers('p1', ENERGY, 1);
-  skill.spCostMul = 0.5;
-  const expected = h.b.rng.clone()() * 10 * 0.34;
   h.run(1);
-  assert.ok(Math.abs(skill.spTotal - expected) < 1e-9);
-  assert.equal(h.unit('ally').skill.activations, 0, 'crossing 40 mid-battle grants no opening');
-  skill.gainSp(10, 'talent');
+  assert.ok(skill.spTotal > 0);
+  skill.gainSp(20, 'talent');
+  assert.equal(skill.charges, 1);
   assert.equal(skill.activate(), false, 'a refund cannot bypass the cooldown');
   h.b.addBuff(h.unit('other'), { key: 'lock', flags: { noSp: true } });
   cast(h.unit('other').skill);

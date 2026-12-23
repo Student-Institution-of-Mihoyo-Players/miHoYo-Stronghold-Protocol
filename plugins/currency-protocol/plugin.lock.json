@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "7e89d90b66def57cb6f9fbf5b898757fcec13790b2a948ed88f13d91f2003589",
-      "bytes": 7743
+      "sha256": "284a1f65028da67065fa46843af5c5320c056198e9a014086a61415068b2fbb1",
+      "bytes": 7930
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -35,6 +35,10 @@
     "assets/bonds/damage-over-time.png": {
       "sha256": "4b72dab5639157e3477613ec5e799ae2039a05fc87e6b4bd83ed6434adcd7fad",
       "bytes": 10225
+    },
+    "assets/bonds/energy.png": {
+      "sha256": "6eb2f5b8f18f43c61ac5f92407e69b791396d8647acad9b963d62138c6723535",
+      "bytes": 10471
     },
     "assets/bonds/golden-hotel.png": {
       "sha256": "23f1cc1a07f79bc806cb48677f200cdd592dfb5e6eacda9741985770287980f7",
@@ -125,20 +129,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "ebfffdc582ae5f1adecb59b7d2abc1f16784051181e4d14d1e88b522929ec6cb",
-      "bytes": 6171
+      "sha256": "cd6fe1a5d60c8200f88a244270cd505d5cbce23e85e761984f429019faead8c4",
+      "bytes": 6145
     },
     "i18n/ja.json": {
-      "sha256": "b021bb8c1b346216ca3675a1c0cd0c0e5d9ce6f6cd51ab89ce7e29011acffa49",
-      "bytes": 2844
+      "sha256": "9897ebda9f821bab3ba09f1e7e4dafde3fdd78879b319ff39c20d2154552f2d1",
+      "bytes": 3388
     },
     "i18n/ko.json": {
-      "sha256": "1d491c5967d60f83398ff3c040074b1f083e10c650789b7dbd665123fc4540b3",
-      "bytes": 2823
+      "sha256": "c97d587361da410ba18afd4fbd376acb76ec35a9a59031e1a4404d882370be0b",
+      "bytes": 3425
     },
     "i18n/zh-TW.json": {
-      "sha256": "7b9a1db0665e8e7c39a2b36e68290f1965f502abf9708c9160fea349f6c59e80",
-      "bytes": 2231
+      "sha256": "45486092428ce28df810909512655e632a13e3e000be69e3f8fa2c43bd3b8b6e",
+      "bytes": 2679
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -169,8 +173,8 @@
       "bytes": 378
     },
     "modules/bonds/energy/bond.json": {
-      "sha256": "7f8c4be739bc7aa2d121be3e9bed2f6c17e61f2bb51b299d1953f723bb9cbbf7",
-      "bytes": 597
+      "sha256": "c6abaf951a73995d0cb9c6c8af083afb959066428ea13f28b6c8dafe6609a858",
+      "bytes": 648
     },
     "modules/bonds/follow-up/bond.json": {
       "sha256": "8984e120fd640c001e0c443bc1d10632c9f2da59465cf40736e90d2d3274657d",
@@ -213,8 +217,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "b6a8fd23cff2ae7136a74a78d0f109aeb8f5476432a843a6d36c2c5d2b6ea8d4",
-      "bytes": 3741
+      "sha256": "46e56cfa7ac12f95847b282dfc02cd963bf9984d6800498f450a6866fb7bf2d3",
+      "bytes": 3809
     }
   },
   "spine": {}

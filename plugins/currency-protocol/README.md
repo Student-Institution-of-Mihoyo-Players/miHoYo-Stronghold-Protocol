@@ -46,7 +46,7 @@ The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs20fb47
 
 At 40 layers, even at the two-member tier, the squad activates its skills once at battle start. Crossing 40 during combat does not trigger another opening. [ASSUMED] This free cast preserves starting SP and skips skills that already activated on deployment. The [roster workbook](https://docs.google.com/spreadsheets/d/1oAxuy8g87s_nw8ooxBD2AmjiHlkugRjj/edit) excludes extra casts from refunds. On shared fields each player's squad resolves independently.
 
-[ASSUMED] The current test cap is `min(100%, 20% + 0.35% × layers)`. A 20 SP skill at 40 layers can recover up to 6.8 SP. See [the simulation reference](../../docs/SIM.md) for timing.
+The refund uses the SP spent at activation and a random percentage up to `10% + 0.2% × layers` at skill end. Energy Regeneration Rate does not affect it. At 40 layers a cast that spent 20 SP can recover up to 3.6 SP, even if the cost changes during the skill. [ASSUMED] The refund cannot exceed the SP spent. See [the simulation reference](../../docs/SIM.md) for timing.
 
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 

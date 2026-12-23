@@ -3,9 +3,9 @@ import { bondActive, bondLayers, bondTier, isMember, onField, playerOps } from '
 
 const ENERGY = 'bond_x_currency_protocol_energy';
 
-// [ASSUMED] Test balance for X, the maximum fraction of one charge refunded.
+// [ASSUMED] Even at extreme layer counts, refund at most the SP spent.
 function refundLimit(layers) {
-  return Math.min(1, 0.2 + 0.0035 * layers);
+  return Math.min(1, 0.1 + 0.002 * layers);
 }
 
 export function install(battle) {
@@ -25,10 +25,10 @@ export function install(battle) {
 
   battle.on('skillEnd', ({ unit, skill, reason }) => {
     if (unit.kind !== 'op' || !onField(unit) || unit.commandReserveFor != null) return;
-    if (reason === 'death' || reason === 'withdrawn' || skill.freeCast || !(skill.spCost > 0)) return;
+    if (reason === 'death' || reason === 'withdrawn' || !(skill.spSpent > 0)) return;
     const tier = bondTier(battle, unit.ownerId, ENERGY);
     if (!tier || (tier === 1 && !isMember(battle, unit, ENERGY))) return;
     const limit = refundLimit(bondLayers(battle, unit.ownerId, ENERGY));
-    skill.gainSp(skill.spCost * limit * battle.rng(), 'bond');
+    skill.gainSp(skill.spSpent * limit * battle.rng(), 'bond');
   });
 }
