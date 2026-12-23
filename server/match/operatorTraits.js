@@ -78,6 +78,29 @@ export function operatorTraitHandler(tr, hook) {
           : [action],
       ),
     }));
+  // Track acquisitions per player and character, across forms and sales.
+  const cap = Math.max(0, ...on.map((entry) => entry.gainLayerCap ?? 0));
+  if (cap) {
+    const handlers = Array.from({ length: cap }, (_, i) => {
+      const entries = on.map(({ gainLayerCap, ...entry }) =>
+        gainLayerCap
+          ? {
+              ...entry,
+              do: entry.do.map(({ layers }) => ({ layers: { ...layers, amount: Math.min(i + 1, gainLayerCap) } })),
+            }
+          : entry,
+      );
+      return compileDslMeta({ dsl: 1, meta: { on: entries } }, { pluginId: tr.pluginId }).onRoundStart;
+    });
+    const result = {
+      [hook]: (ctx, ev) => {
+        const count = ctx.incCounter('gainLayers:' + tr.pluginId + ':' + tr.charId);
+        handlers[Math.min(count, cap) - 1](ctx, ev);
+      },
+    };
+    map.set(hook, result);
+    return result;
+  }
   const result = on.length
     ? { [hook]: compileDslMeta({ dsl: 1, meta: { on } }, { pluginId: tr.pluginId }).onRoundStart }
     : {};

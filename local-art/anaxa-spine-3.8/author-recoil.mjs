@@ -11,11 +11,18 @@ rig.skeleton.spine = '3.8.99';
 
 const hand = 'ZS1';
 const props = {
-  'anaxa-pistol': { x: 16, y: 10, width: 47, height: 30 },
-  'anaxa-muzzle': { x: 49, y: 16, width: 26, height: 25 },
+  'anaxa-pistol': { x: 26, y: 7, width: 78, height: 26 },
+  'anaxa-muzzle': { x: 76, y: 11, width: 26, height: 25 },
 };
 for (const [name, region] of Object.entries(props)) {
-  rig.slots.push({ name, bone: hand });
+  const slot = { name, bone: hand };
+  if (name === 'anaxa-pistol')
+    rig.slots.splice(
+      rig.slots.findIndex((s) => s.bone === hand),
+      0,
+      slot,
+    );
+  else rig.slots.push(slot);
   rig.skins[0].attachments[name] = { [name]: region };
 }
 
@@ -65,4 +72,66 @@ rig.animations = {
     events: [{ time: time(release), name: 'OnAttack' }],
   },
 };
+// The instant skill needs an independent one-shot role even when skillEnd fires on the same tick.
+const skill = structuredClone(rig.animations.Attack);
+// Draw back, steady the barrel, then extend the wrist into the shot.
+const fire = 13;
+for (const [name, track] of Object.entries(skill.bones)) {
+  const [start, lift, aim, shot, ...tail] = track.rotate;
+  const pull = { 'ZS-DB': -12, 'ZS-XB': 23, ZS1: 3, bone3: -3, bone4: -2, 'YS-DB': -2, 'YS-XB': 3 }[name];
+  track.rotate = [
+    start,
+    lift,
+    { ...aim, time: time(6), angle: aim.angle + pull * 0.6 },
+    { ...aim, time: time(10), angle: aim.angle + pull },
+    { ...shot, time: time(fire) },
+    ...tail.map((k) => ({ ...k, time: k.time + time(fire - release) })),
+  ];
+}
+skill.events[0].time = time(fire);
+skill.slots['anaxa-pistol'].attachment[2].time = time(25);
+skill.slots['anaxa-muzzle'].attachment[1].time = time(fire);
+skill.slots['anaxa-muzzle'].attachment[2].time = time(fire + 3);
+
+// Animate the light relative to the wrist so recoil and mirroring carry the effects.
+function light(name, path, x, y, size, begin, end, keys) {
+  rig.bones.push({ name, parent: hand, x, y });
+  rig.slots.push({ name, bone: name });
+  rig.skins[0].attachments[name] = { [name]: { path, width: size, height: size } };
+  skill.slots[name] = { attachment: [{ name: null }, { time: time(begin), name }, { time: time(end), name: null }] };
+  skill.bones[name] = {
+    scale: keys.map(([f, s]) => ({ time: time(f), x: s, y: s })),
+    translate: keys.map(([f, , dx, dy]) => ({ time: time(f), x: dx, y: dy })),
+    rotate: keys.map(([f, , , , angle]) => ({ time: time(f), angle })),
+  };
+}
+light('anaxa-focus', 'anaxa-ring', 27, 10, 36, 5, 15, [
+  [5, 1.25, 0, 0, 0],
+  [10, 0.85, 0, 0, 48],
+  [13, 0.45, 0, 0, 96],
+  [15, 0.01, 0, 0, 120],
+]);
+light('anaxa-core', 'anaxa-star', 27, 10, 18, 5, 14, [
+  [5, 0.05, 0, 0, 0],
+  [10, 0.8, 0, 0, 25],
+  [12, 1.15, 0, 0, 45],
+  [14, 0.01, 37, 0, 90],
+]);
+light('anaxa-flare', 'anaxa-star', 67, 11, 43, 13, 18, [
+  [13, 1, 0, 0, 0],
+  [15, 0.65, 1, 0, 30],
+  [18, 0.01, 3, 0, 50],
+]);
+for (const [i, dx, dy] of [
+  [0, 16, 19],
+  [1, 23, -13],
+  [2, -4, 24],
+]) {
+  light('anaxa-spark-' + i, 'anaxa-star', 66, 11, 10, 13, 19, [
+    [13, 0.3, 0, 0, 0],
+    [15, 1, dx * 0.65, dy * 0.65, 30],
+    [19, 0.01, dx, dy, 70],
+  ]);
+}
+rig.animations.Skill_1 = skill;
 writeFileSync(output, JSON.stringify(rig));

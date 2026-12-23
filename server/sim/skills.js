@@ -666,15 +666,15 @@ export class SkillRuntime {
   }
 
   /** Activate now (consumes one charge). Returns true on success. */
-  activate(reason = 'manual', { free = false } = {}) {
+  activate(reason = 'manual', { extra = false, free = false } = {}) {
     if (this.noSkill || this.kind === 'passive') return false;
-    if (this.battle.time < this.cooldownUntil - 1e-9 || (!free && !this.ready)) return false;
+    if (!extra && (this.battle.time < this.cooldownUntil - 1e-9 || (!free && !this.ready))) return false;
     if (this.active && this.isTimed) return false;
     const u = this.unit;
     if (!u.alive || !u.deployed) return false;
     const target = this.rule === 'SINGLE_ENEMY' ? this._singleEnemy() : null;
     if (this.rule === 'SINGLE_ENEMY' && !target) return false;
-    if (!free) {
+    if (!free && !extra) {
       const wasFull = this.charges >= this.maxCharges;
       this.charges--;
       if (this.maxCharges === 1 || wasFull) this.sp = 0;
@@ -704,7 +704,7 @@ export class SkillRuntime {
     b._ev(['skill', u.id, 1]);
     u.skillAnimUntil = b.time + SKILL_ANIM_WINDOW;
     this._call('onStart', target ? { reason, target } : { reason });
-    if (b._hooks.skillStart) b.emit('skillStart', { unit: u, skill: this, reason });
+    if (b._hooks.skillStart) b.emit('skillStart', { unit: u, skill: this, reason, extra });
     // bullets added in skillStart (拉特兰's ×(1.05 + 0.015 × layers), 逃犯引渡手续, talents): the bar's full mark
     // (community report #35: the extra bullets sat above a full bar until fewer than the base count were left)
     if (this.active && this.ammoLeft > this.ammoMax) this.ammoMax = this.ammoLeft;

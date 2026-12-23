@@ -19,10 +19,10 @@
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 1600,
-        "atk": 260,
-        "def": 90,
-        "bat": 1.2,
+        "maxHp": 1050,
+        "atk": 400,
+        "def": 70,
+        "bat": 1.7,
         "cost": 10,
         "blockCnt": 1
       },
@@ -43,10 +43,10 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 2000,
-        "atk": 330,
-        "def": 120,
-        "bat": 1.2,
+        "maxHp": 1323,
+        "atk": 504,
+        "def": 88,
+        "bat": 1.7,
         "cost": 10,
         "blockCnt": 1
       },
@@ -67,9 +67,9 @@
     }
   },
   "trait": {
-    "desc": "<获得时>【奇兽花园】层数+2",
+    "desc": "<获得时>自身所属羁绊各+1层，每次获得时增加的层数再+1，最多每次各+4层。",
     "translations": {
-      "en": "<On acquisition> Beast Garden layers +2"
+      "en": "<On acquisition> Grant each of his bonds 1 layer. Each subsequent acquisition grants 1 more, up to 4 per bond."
     },
     "dsl": {
       "dsl": 1,
@@ -77,11 +77,18 @@
         "on": [
           {
             "when": "gain",
+            "gainLayerCap": 4,
             "do": [
               {
                 "layers": {
                   "bond": "bond_x_currency_protocol_chimera_garden",
-                  "amount": 2
+                  "amount": 1
+                }
+              },
+              {
+                "layers": {
+                  "bond": "bond_x_currency_protocol_combo",
+                  "amount": 1
                 }
               }
             ]
@@ -91,17 +98,22 @@
     }
   },
   "traitBase": {
-    "desc": "连击输出定位；多段攻击效果待设计。"
+    "desc": "普攻使用佩枪对单体造成攻击力100%的物理伤害。攻击范围内的我方角色（包括自身）开启技能时，有50%概率对范围内所有敌人施加1层麻痹。"
   },
   "skills": [
     {
       "skillId": "skx_hsr_anaxa_test_basic",
-      "name": "连击射击（占位）",
-      "desc": "进行连续攻击；命中段数与倍率待设计",
-      "default": true
+      "name": "分形，驱逐虚知",
+      "desc": "对单体造成攻击力50%的物理伤害，并在攻击范围内弹射3次。每次弹射使技能伤害提高5%，持续至下次普攻。冷却4秒。",
+      "default": true,
+      "skillType": "AUTO",
+      "spType": "INCREASE_WHEN_ATTACK",
+      "duration": 0,
+      "spCost": 6,
+      "initSp": 0
     }
   ],
   "kit": {
-    "ref": "chess_char_1_01_a"
+    "ref": "char_x_hsr_anaxa_test_anaxa"
   }
 }

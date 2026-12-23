@@ -1,86 +1,40 @@
 const TOKEN = 'token_x_hsr_aglaea_garmentmaker';
 const SPEED = 'plugin:hsr-aglaea:weave-speed';
-const THREAD = 'plugin:hsr-aglaea:thread';
 
-function resetPair(state) {
-  state.pair = 0;
-  state.ready = false;
+function echo(battle, source, target, partner, dealt) {
+  if (!(dealt > 0) || !partner?.alive || !target.alive || target.side !== 'enemy' || target.s.flags.invulnerable)
+    return;
+  // True damage bypasses DEF/RES, but still runs injury effects such as shields.
+  battle.dealDamage({ source, target, type: 'true', amount: partner.s.atk * 0.5 });
 }
 
-function markedInReach(battle, sprite, target) {
-  return target && battle.enemiesInKeys(sprite.rangeKeys, sprite, sprite.profile).includes(target);
-}
-
-function weave(battle, unit, target, hit) {
-  const state = unit.mem.aglaea;
-  if (!unit.alive || hit.kind !== 'main' || state.lastAttack === hit.attackId) return;
-  state.lastAttack = hit.attackId;
-  if (hit.dealt <= 0 || !target.alive || target.side !== 'enemy') return;
-  const continuing = state.target === target;
-  if (!continuing) {
-    resetPair(state);
-    battle.fx('sandChainsCharged', { x: target.x, y: target.y, from: unit.id, to: target.id });
-  }
-  state.target = target;
-  battle.addBuff(unit, {
-    key: THREAD,
-    duration: 3,
-    onExpire() {
-      state.target = null;
-      resetPair(state);
-    },
-  });
-  if (!continuing || !unit.skill.active || !state.sprite?.alive || state.ready) return;
-  if (++state.pair === 2) {
-    state.ready = !!markedInReach(battle, state.sprite, target);
-    state.pair = 0;
-  }
-}
-
-function spriteKit(owner, state) {
-  let markedAtStart = null;
+function spriteKit(owner) {
   return {
     trait: {
-      beforeAttack(battle, sprite, ctx) {
-        const marked = markedInReach(battle, sprite, state.target);
-        markedAtStart = state.target?.id;
-        if (marked) ctx.targets = [state.target];
-        const joint = marked && state.ready && owner.skill.active;
-        ctx.profile.dmgType = joint ? 'arts' : 'phys';
-        ctx.profile.atk = owner.s.atk;
-        ctx.profile.atkScale = joint ? 0.6 : 0.35;
-        if (joint) {
-          ctx.strikeSlot = 0;
-          resetPair(state);
-          battle.fx('plugin', {
-            x: state.target.x,
-            y: state.target.y,
-            id: state.target.id,
-            skill: 'plugin:hsr-aglaea:garmentmaker',
-          });
-        }
-      },
-      onEachHit(battle, sprite, victim, hit) {
-        const stacks = state.speedStacks;
-        if (
-          hit.kind !== 'main' ||
-          hit.dealt <= 0 ||
-          !sprite.alive ||
-          markedAtStart !== victim.id ||
-          stacks.count >= stacks.max
-        )
-          return;
-        stacks.count++;
-        const boost = { key: SPEED, mods: { aspd: stacks.count * 6 } };
-        battle.addBuff(sprite, boost);
-        if (owner.skill.active) battle.addBuff(owner, boost);
+      onEachHit(battle, sprite, target, hit) {
+        echo(battle, sprite, target, owner, hit.dealt);
       },
     },
   };
 }
 
-function spriteStats(owner) {
-  return { maxHp: owner.s.maxHp * 0.45, def: owner.s.def * 0.6, atk: owner.s.atk * 0.35 };
+function cast({ battle, unit, target }) {
+  const state = unit.mem.aglaea;
+  if (!state.sprite?.alive) return resummon(battle, unit);
+  const sprite = state.sprite;
+  state.speedStacks.count++;
+  battle.addBuff(sprite, { key: SPEED, refresh: 'replace', mods: { aspd: 40 * state.speedStacks.count } });
+  sprite.skillAnimUntil = battle.time + 0.55;
+  battle.fx('plugin', { x: target.x, y: target.y, id: target.id, skill: 'plugin:hsr-aglaea:garmentmaker' });
+  const dealt = battle.dealDamage({
+    source: unit,
+    target,
+    type: 'phys',
+    amount: unit.s.atk + sprite.s.atk,
+    isSkill: true,
+    tags: ['skill', 'plugin:hsr-aglaea'],
+  });
+  echo(battle, unit, target, sprite, dealt);
 }
 
 function linkSprite(battle, owner, sprite) {
@@ -101,8 +55,8 @@ function resummon(battle, owner) {
   if (!owner.alive || !tile) return;
   const sprite = battle.spawnToken(owner, TOKEN, ...tile, {
     dir: state.prepared.dir,
-    stats: spriteStats(owner),
-    kit: spriteKit(owner, state),
+    stats: state.prepared.base,
+    kit: spriteKit(owner),
   });
   if (!sprite) return;
   state.sprite = sprite;
@@ -111,58 +65,57 @@ function resummon(battle, owner) {
 
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_aglaea_one', () => ({
-    trait: { onEachHit: weave },
-    skill: {
-      kind: 'duration',
-      allyTargets: false,
-      onStart({ battle, unit }) {
-        resummon(battle, unit);
-        battle.addBuff(unit, { key: SPEED, mods: { aspd: 6 * unit.mem.aglaea.speedStacks.count } });
-      },
-      onEnd({ battle, unit }) {
-        resetPair(unit.mem.aglaea);
-        battle.removeBuff(unit, SPEED);
+    trait: {
+      onEachHit(battle, unit, target, hit) {
+        if (hit.kind === 'main' && !hit.isSkill)
+          battle.fx('plugin', { x: target.x, y: target.y, id: target.id, skill: 'plugin:hsr-aglaea:thrust' });
+        echo(battle, unit, target, unit.mem.aglaea.sprite, hit.dealt);
       },
     },
+    skill: { kind: 'instant', trigger: 'SINGLE_ENEMY', allyTargets: false, endCooldown: 2, onStart: cast },
     install(battle, unit) {
-      const speedStacks = { id: 'garmentmaker-speed', count: 0, max: 4 };
+      const speedStacks = { id: 'garmentmaker-speed', count: 0, max: Number.MAX_SAFE_INTEGER };
       const prepared = battle.allyUnits.find((u) => u.kind === 'token' && u.defId === TOKEN && u.ownerUnit === unit);
-      const state = (unit.mem.aglaea = { prepared, sprite: null, target: null, speedStacks, lastAttack: 0 });
+      const state = (unit.mem.aglaea = { prepared, sprite: null, speedStacks });
       unit.mem.traitStacks = [speedStacks];
-      resetPair(state);
+      // Attack recovery has no base regeneration. Keep the bonus from her own active bonds.
+      battle.on(
+        'deploy',
+        ({ unit: arrived, move }) => {
+          if (arrived !== unit || move) return;
+          battle.addBuff(unit, {
+            key: 'plugin:hsr-aglaea:recovery',
+            refresh: 'replace',
+            // Remove the default baseline before the engine applies recovery multipliers.
+            mods: { spRecoveryFlat: -unit.base.spRecovery },
+            interval: 1,
+            onTick() {
+              if (unit.alive && unit.deployed && !unit.hidden && unit.s.spRecovery > 0)
+                unit.skill.gainSp(unit.s.spRecovery, 'time');
+            },
+          });
+        },
+        { owner: unit },
+      );
       battle.on(
         'death',
         ({ unit: departed }) => {
-          if (departed === state.target || departed === unit) {
-            state.target = null;
-            resetPair(state);
-          }
           if (departed === unit && state.sprite?.alive) battle.retreat(state.sprite, { permanent: true });
           if (departed === state.sprite) {
             state.sprite = null;
             speedStacks.count = 0;
-            resetPair(state);
-            battle.removeBuff(unit, SPEED);
           }
         },
         { owner: unit },
       );
       if (!prepared) return;
-      battle._setupUnit(prepared, spriteKit(unit, state));
-      unit.skill.addTriggerRange(() => {
-        if (state.sprite?.alive) return [state.sprite];
-        // The prepared piece retains the cross, facing and range keys of its last deployment.
-        return returnTile(battle, state) ? [{ keys: prepared.rangeKeys, profile: prepared.profile }] : [];
-      });
+      battle._setupUnit(prepared, spriteKit(unit));
       battle.on(
         'deploy',
         ({ unit: arrived, initial, move }) => {
           if (move) return;
           if (arrived === unit) {
-            if (initial) {
-              Object.assign(prepared.base, spriteStats(unit));
-              prepared.markDirty();
-            } else {
+            if (!initial) {
               resummon(battle, unit);
             }
           } else if (arrived === prepared && initial) {

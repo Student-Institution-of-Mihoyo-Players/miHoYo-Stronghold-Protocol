@@ -1,13 +1,15 @@
 param(
   [Parameter(Mandatory)] [string] $Source,
-  [Parameter(Mandatory)] [string] $Illustration
+  [string] $Illustration,
+  [Parameter(Mandatory)] [string] $Pistol,
+  [Parameter(Mandatory)] [string] $SkillIcon
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $sourceDir = (Resolve-Path -LiteralPath $Source).Path
-$image = (Resolve-Path -LiteralPath $Illustration).Path
+if ($Illustration) { $image = (Resolve-Path -LiteralPath $Illustration).Path }
 $pluginDir = Join-Path $repo 'plugins/hsr-anaxa-test'
 $spineDir = Join-Path $pluginDir 'assets/spine/anaxa'
 $artDir = Join-Path $pluginDir 'assets/art/anaxa'
@@ -21,6 +23,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not build the attack timeline.' }
 node (Join-Path $PSScriptRoot 'export-skeleton.mjs') $authored $skel
 if ($LASTEXITCODE -ne 0) { throw 'Could not encode the Spine skeleton.' }
 
+if ($Illustration) {
 # The original 1000 × 1000 composition places Anaxa right of center.
 # Keep separate crops for small square icons, shop cards and large illustrations.
 $artwork = [Drawing.Image]::FromFile($image)
@@ -51,21 +54,26 @@ try {
 }
 finally { $artwork.Dispose() }
 
+}
 Copy-Item -LiteralPath (Join-Path $sourceDir '1405.png') -Destination (Join-Path $spineDir '1405.png') -Force
 $atlas = [IO.File]::ReadAllText((Join-Path $sourceDir '1405.atlas')).TrimEnd()
 $props = @'
 anaxa-fx.png
-size:152,64
+size:368,96
 filter:Linear,Linear
 anaxa-pistol
-bounds:2,2,94,60
+bounds:2,2,180,60
 anaxa-muzzle
-bounds:98,2,52,50
+bounds:186,2,52,50
+anaxa-ring
+bounds:242,2,88,88
+anaxa-star
+bounds:332,2,34,34
 '@
 [IO.File]::WriteAllText((Join-Path $spineDir 'anaxa.atlas'), "$atlas`n`n$props`n")
 
-# Draw an original, neutral prop and its muzzle flash on a separate transparent atlas page.
-$bitmap = [Drawing.Bitmap]::new(152, 64, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+Copy-Item -LiteralPath $SkillIcon -Destination (Join-Path $artDir 'skill.png') -Force
+$bitmap = [Drawing.Bitmap]::new(368, 96, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $graphics = [Drawing.Graphics]::FromImage($bitmap)
 function Paint-Polygon([string] $Color, [int[]] $XY) {
   $points = [Drawing.Point[]]@(
@@ -79,14 +87,28 @@ function Paint-Polygon([string] $Color, [int[]] $XY) {
 }
 try {
   $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
-  Paint-Polygon '#13202d' @(6,16,19,7,89,7,95,13,95,27,61,29,56,42,33,42,27,60,10,60,7,54,17,31,6,28)
-  Paint-Polygon '#43586b' @(10,16,21,11,88,11,91,15,91,23,14,25,10,24)
-  Paint-Polygon '#88a9b9' @(21,11,88,11,90,15,17,16)
-  Paint-Polygon '#26384b' @(21,33,33,35,24,55,13,55)
-  Paint-Polygon '#76d5c6' @(66,17,84,16,83,20,65,21)
-  Paint-Polygon '#142632' @(43,28,58,28,53,38,43,38)
+  $gun = [Drawing.Image]::FromFile((Resolve-Path -LiteralPath $Pistol).Path)
+  try {
+    $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $graphics.DrawImage($gun, 2, 2, 180, 60)
+  } finally { $gun.Dispose() }
+  $graphics.TranslateTransform(88, 0)
   Paint-Polygon '#5bddc6' @(99,24,112,16,123,5,128,19,148,15,138,26,149,32,129,34,123,49,113,37)
   Paint-Polygon '#e9fff5' @(100,24,117,20,123,12,125,23,141,25,125,29,121,40,115,32)
+  $graphics.ResetTransform()
+  $ring = [Drawing.Pen]::new([Drawing.Color]::FromArgb(218,90,255,217), 3)
+  $gold = [Drawing.Pen]::new([Drawing.Color]::FromArgb(240,255,224,147), 2)
+  try {
+    foreach ($a in @(0,90,180,270)) {
+      $graphics.DrawArc($ring,249,9,74,74,$a+8,74)
+      $graphics.DrawArc($gold,255,15,62,62,$a+22,46)
+    }
+    $graphics.DrawEllipse($ring,265,25,42,42)
+  } finally { $ring.Dispose(); $gold.Dispose() }
+  Paint-Polygon '#ffdf87' @(286,3,290,10,286,17,282,10)
+  Paint-Polygon '#ffdf87' @(286,75,290,82,286,89,282,82)
+  Paint-Polygon '#56fadb' @(349,2,353,15,365,19,353,23,349,36,345,23,333,19,345,15)
+  Paint-Polygon '#fff7d6' @(349,6,351,17,362,19,351,21,349,32,347,21,336,19,347,17)
   $bitmap.Save((Join-Path $spineDir 'anaxa-fx.png'), [Drawing.Imaging.ImageFormat]::Png)
 }
 finally {

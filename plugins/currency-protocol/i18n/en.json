@@ -45,7 +45,7 @@
       },
       "bond_x_currency_protocol_combo": {
         "name": "Combo",
-        "desc": "Combo bond."
+        "desc": "<2 members> When a Combo member casts a non-extra Skill, gain 20 Combo Rate stacks plus 1 per Combo Bond stack. After each Skill, each stack grants a 1% chance to cast it again without spending Energy or checking cooldown. Success removes 50% of Combo Rate stacks. Failure clears them.\n<3 members> Whenever a deployed ally casts a Skill, all Combo members and their summons gain 4% ATK, stacking up to 20 times. Lose 1 stack every 5s.\n<5 members> The Combo Rate stack reduction from <2 members> changes to 40%."
       },
       "bond_x_currency_protocol_healing": {
         "name": "Healing",

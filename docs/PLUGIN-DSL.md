@@ -103,3 +103,4 @@ New gameplay plugin characters should each declare a trait. For a layer-based pl
 ### Battle result layer grants
 
 Use `{"layers":{"bond":"highestActivePerPair","amount":1}}` only on `battleResult` with a positive integer amount. Each pair of surviving board chess pieces grants that amount to one active bond with the most layers. Ties use ascending bond ID. No active bond or no complete pair grants nothing.
+An unconditional operator gain entry may specify `gainLayerCap` (1–64) with only single-layer grants. Each acquisition of the character increases the grant by one per bond up to that cap. The per-player count survives sales and is shared by both forms.

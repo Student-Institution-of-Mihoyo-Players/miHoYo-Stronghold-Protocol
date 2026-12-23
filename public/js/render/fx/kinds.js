@@ -181,6 +181,7 @@ export const FX_KINDS = Object.freeze({
   bulletClear: { a: 'wave', c: 0xd8b0ff },
   logosLexicon: { a: 'mark', c: 0xc9a2ff },
   logosExecute: { a: 'strike', c: 0xb07dff },
+  anaxaShot: { a: 'anaxaShot', c: 0x5bddc6 },
   mantraArc: { a: 'bolt', c: 0xc77dff },
   mantraGrant: { a: 'mark', c: 0xc77dff },
   mantraGate: { a: 'reticle', c: 0xc77dff },

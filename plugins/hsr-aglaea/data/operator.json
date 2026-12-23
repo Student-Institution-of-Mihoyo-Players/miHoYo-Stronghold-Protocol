@@ -10,17 +10,20 @@
   "chess": {
     "tier": 5,
     "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_combo"],
-    "garrisonIds": ["garrison_x_hsr_aglaea_bond_recovery"]
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_aglaea_bond_recovery"],
+      "golden": ["garrison_x_hsr_aglaea_bond_recovery_elite"]
+    }
   },
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 1820,
-        "atk": 465,
-        "def": 295,
+        "maxHp": 1900,
+        "atk": 280,
+        "def": 200,
         "res": 0,
         "aspd": 100,
-        "bat": 0.9,
+        "bat": 1.1,
         "cost": 11,
         "blockCnt": 2
       },
@@ -40,12 +43,12 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 2250,
-        "atk": 565,
-        "def": 345,
+        "maxHp": 2375,
+        "atk": 350,
+        "def": 250,
         "res": 0,
         "aspd": 100,
-        "bat": 0.9,
+        "bat": 1.1,
         "cost": 11,
         "blockCnt": 2
       },
@@ -67,20 +70,20 @@
   "skills": [
     {
       "skillId": "skx_hsr_aglaea_thousandfold",
-      "name": "至高之姿",
-      "desc": "持续8秒，共享衣匠的攻速层数。对同一金线目标每完成两次有效主击，若衣匠可触及目标，它的下一次普攻改为造成主人攻击力60%的法术伤害。已部署的衣匠退场后，若原部署格可用，则在原格重新召唤。",
-      "duration": 8,
-      "spCost": 16,
-      "initSp": 8,
-      "spType": "INCREASE_WITH_TIME",
-      "skillType": "MANUAL",
+      "name": "高举吧，升华的名讳",
+      "desc": "若衣匠不在场，则在原部署格重新部署衣匠。否则衣匠攻速+40（可叠加），对单个敌人造成阿格莱雅和衣匠各100%攻击力之和的物理伤害。冷却2秒。",
+      "duration": 0,
+      "spCost": 35,
+      "initSp": 12,
+      "spType": "INCREASE_WHEN_ATTACK",
+      "skillType": "AUTO",
       "default": true
     }
   ],
   "traitBase": {
-    "desc": "备战时部署阿格莱雅，获得一枚可手动部署到周围八格地面的衣匠。阿格莱雅的有效主击为一个目标挂上3秒金线。衣匠独立近战攻击，造成主人攻击力35%的物理伤害，优先攻击可触及的金线目标。衣匠命中金线目标并扣血时，自身攻速+6，最多4层。",
+    "desc": "以孤锋近战刺击单个敌人，造成自身攻击力100%的物理伤害。备战时可在自身周围八格部署一名衣匠。阿格莱雅与衣匠任一方造成攻击伤害后，额外对该目标造成另一方攻击力50%的真实伤害。",
     "stacks": {
-      "garmentmaker-speed": "衣匠攻速：{count}/{max} 层"
+      "garmentmaker-speed": "衣匠攻速：{count} 层"
     }
   },
   "kit": "generic",

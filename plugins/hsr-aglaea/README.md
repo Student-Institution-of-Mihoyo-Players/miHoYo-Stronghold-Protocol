@@ -1,12 +1,10 @@
-# Aglaea · Golden Thread
+# Aglaea and Garmentmaker
 
-Aglaea is a tier-5 melee unit with two blocks, Beast Garden and Combo. Enable Currency Protocol and Aglaea in a room on a server started with `HOST=127.0.0.1 PORT=3000 SP_TEST_MODE=1 SP_PLUGIN_SCRIPTS=sandbox npm start`. The script implements the character in both her normal and elite forms.
+Aglaea is a ground-only, two-block melee unit. Her single-target thrust deals 100% physical damage every 1.1s and flashes a short golden cut on impact.
 
-During battle, each layer of Aglaea’s own active bonds adds 0.01 SP/s to her natural recovery. This includes layers already held at battle start. Garmentmaker tracks its own attack speed separately.
+Deploy Garmentmaker on an adjacent ground tile in preparation. It cannot be targeted and attacks ground or aerial enemies every 1.2s using its own ATK. Either partner’s damaging attack adds 50% of the other’s current ATK as True damage. The extra hit uses normal damage settlement, including shields that absorb True damage.
 
-When you place Aglaea in preparation, one targetable, zero-block Garmentmaker goes to the bench. Place it manually on an open ground tile in the eight squares around her, including diagonals. If you leave it on the bench, it does not join the battle. Select Garmentmaker to see its own details: its talent section lists the 35% owner-ATK attack, the +6 ASPD stacks (up to four) and the 60% Arts joint strike. It attacks independently every 1.2 seconds at 35% of Aglaea’s ATK. Aglaea marks one enemy for three seconds. Garmentmaker prioritizes that enemy in reach and gains +6 ASPD on each damaging strike against it, up to four stacks.
-
-Supreme Stance starts at 8/16 SP and lasts eight seconds. Aglaea inherits Garmentmaker’s speed bonus. Every two damaging primary hits on the same threaded enemy can prime one joint strike. Garmentmaker spends its next normal swing dealing 60% of Aglaea’s ATK as Arts damage. A broken thread or the end of the stance cancels the pair. A defeated sprite returns when Aglaea casts and its original tile is available. Both leave when Aglaea retreats; if she redeploys, her previously fielded sprite can return to its original tile as well.
+Aglaea starts at 12/35 SP, gains 1 SP per attack and 0.01 SP/s (elite 0.02 SP/s) per active personal bond layer. Recovery multipliers scale only the bonus, not a default natural recovery rate. Her instant skill has a 2s cooldown. Each cast, including Combo repeats, either returns a missing summon to its free original tile or grants it another 40 ASPD and hits one enemy in Aglaea’s range for their combined ATK. Speed stacks reset on departure.
 
 ## Media and testing
 

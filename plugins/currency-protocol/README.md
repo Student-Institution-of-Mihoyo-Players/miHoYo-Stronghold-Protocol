@@ -10,6 +10,8 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 ## Current modules
 
+- Combo (连击) uses the 2/3/5 member thresholds in roster-bonds.json and assets/bonds/combo.webp. At 5 members, successful repeats remove 40% of Combo Rate stacks.
+
 - `modules/bonds/xianzhou-fleet/`: Xianzhou Fleet (仙舟舰队) and the Starskiff shared by Feixiao and roster members.
 - `modules/bonds/stellar-travelers/` and `modules/bonds/break/`: Stellar Travelers (星间旅人) and Break (击破).
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
