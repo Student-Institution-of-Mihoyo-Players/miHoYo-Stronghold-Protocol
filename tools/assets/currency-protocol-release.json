@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "files": {
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -13,6 +13,10 @@
     "assets/bonds/beast-garden.png": {
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",
       "bytes": 5678
+    },
+    "assets/bonds/combo.webp": {
+      "sha256": "162b10d7c8ebdd08f014f42bf34877bebde1f98a0490608eddc92635ed55245f",
+      "bytes": 1474
     },
     "assets/bonds/counter.png": {
       "sha256": "b3c375d0466d144c3bdbb7bb14b18e2d21ee4e712aa231f5cdc6f96943b7220e",

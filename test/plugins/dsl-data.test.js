@@ -192,7 +192,12 @@ for (const [id, stem] of [
       const chess = set.data.chess[chessId];
       const garrison = chess.garrisonIds.map((key) => set.data.garrisons[key]).find((g) => g?.operatorTrait);
       assert.ok(garrison);
-      assert.equal(garrison.desc, '<获得时>【奇兽花园】层数+2');
+      assert.equal(
+        garrison.desc,
+        id === 'hsr-anaxa-test'
+          ? '<获得时>自身所属羁绊各+1层，每次获得时增加的层数再+1，最多每次各+4层。'
+          : '<获得时>【奇兽花园】层数+2',
+      );
       assert.equal(garrison.eventTypeDesc, '单次叠加');
       assert.equal(garrison.eventTypeIcon, 'icon_bond');
       assert.doesNotMatch(garrison.desc, /攻击|水母|定位|战技/);
@@ -1751,4 +1756,29 @@ test('Cipher multiplayer authority handover preserves Patron damage while anothe
   close(serverPool.hp, basePool.hp);
   assert.deepEqual(takeoverB1.errors, []);
   assert.deepEqual(liveB2.errors, []);
+});
+test('Anaxa content binds both forms to the four-hit physical skill', (t) => {
+  const set = characterContent(t, 'hsr-anaxa-test');
+  for (const [form, atk] of [
+    ['a', 400],
+    ['b', 504],
+  ]) {
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      units: [{ uid: 'a', chessId: 'chess_x_hsr_anaxa_test_anaxa_' + form, row: 10, col: 5, dir: 'RIGHT' }],
+      defs: { enemies: { dummy: enemyRec({ key: 'dummy', hp: 99999, def: 0, atk: 0, speed: 0 }) } },
+      enemies: [{ key: 'dummy', pos: [10, 7] }],
+    });
+    h.step();
+    const a = h.unit('a');
+    assert.equal(a.s.atk, atk);
+    assert.equal(a.skill.spCost, 6);
+    assert.equal(a.skill.spType, 'attack');
+    let hits = 0;
+    h.b.on('damageApplied', (c) => {
+      if (c.source === a && c.dmg.isSkill) hits++;
+    });
+    assert.ok(a.skill.activate('manual', { free: true }));
+    assert.equal(hits, 4);
+  }
 });

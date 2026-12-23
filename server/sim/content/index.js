@@ -27,6 +27,7 @@
 //   are resolved by Battle (getToken(id, owner.defId, owner.def.loadout)), not here.
 // registerAllMeta(registry) — calls each domain module's registerMeta(registry) (prep side, server boot).
 
+import { anaxaKit } from './hsr/anaxa.js';
 import { cipherKit } from './hsr/cipher.js';
 import { hyacineKit } from './hsr/hyacine.js';
 import { genericKit, genericTalents } from './generic.js';
@@ -38,6 +39,7 @@ import { isPotential } from '../../../shared/potential.js';
 import { RECORD_MAPS } from '../../../shared/plugins/dataUtils.js';
 import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
+import { install as installCombo } from './combo.js';
 import { install as installDamageOverTime } from './damageOverTime.js';
 import { install as installStarskiff } from './starskiff.js';
 import { installHealing } from './hsr/healing.js';
@@ -150,6 +152,7 @@ function registeredKit(def, reg) {
 
 /** Official kit key or file stem; no path supplied by a plugin is ever imported. */
 export function officialKit(ref) {
+  if (ref === 'char_x_hsr_anaxa_test_anaxa') return anaxaKit;
   if (ref === 'char_x_hsr_cipher_one') return cipherKit;
   if (ref === 'char_x_hsr_hyacine_one') return hyacineKit;
   if (Object.hasOwn(KITS, ref)) return KITS[ref];
@@ -450,6 +453,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     }
   }
   if (mode === 'full') {
+    installCombo(battle);
     installDamageOverTime(battle);
     installHealing(battle);
     installChimeras(battle);

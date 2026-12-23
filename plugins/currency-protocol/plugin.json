@@ -5,7 +5,7 @@
     "zh": "货币协议",
     "en": "Currency Protocol"
   },
-  "version": "0.1.17",
+  "version": "0.1.18",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -56,6 +56,7 @@
       "chimera/shuoguaihua/3": "assets/chimeras/shuoguaihua/walk-03.png"
     },
     "bonds": {
+      "bond_x_currency_protocol_combo": "assets/bonds/combo.webp",
       "bond_x_currency_protocol_chimera_garden": "assets/bonds/beast-garden.png",
       "bond_x_currency_protocol_express_rail": "assets/bonds/trailblaze-silver-rail.png",
       "bond_x_currency_protocol_grand_restaurant": "assets/bonds/golden-hotel.png",

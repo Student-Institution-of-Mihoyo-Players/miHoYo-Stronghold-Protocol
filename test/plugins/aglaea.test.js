@@ -1,3 +1,4 @@
+import { matchesRole } from '../../public/js/ui/combatLabels.js';
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -124,13 +125,17 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   const enOverlay = JSON.parse(contentSetFiles(sandboxSet).get('i18n/en.json').body.toString('utf8'));
   for (const suffix of ['a', 'b']) {
     const record = sandboxSet.data.chess[chess + suffix];
+    assert.ok(matchesRole(record, { attack: 'melee', damage: 'phys' }));
+    assert.ok(!matchesRole(record, { prof: 'WARRIOR' }));
+    assert.equal(record.subProfessionId, null);
     const [traitId] = record.garrisonIds;
-    assert.match(sandboxSet.data.garrisons[traitId].desc, /羁绊.*自然回复速度\+0\.01/);
-    assert.match(enOverlay.files.garrisons[traitId].desc, /natural SP recovery by 0\.01/);
+    const rate = suffix === 'a' ? 0.01 : 0.02;
+    assert.equal(sandboxSet.data.garrisons[traitId].bb.sp_recovery_per_sec, rate);
+    assert.ok(enOverlay.files.garrisons[traitId].desc.includes(String(rate)));
     assert.match(record.trait.desc, /衣匠/);
     assert.equal(
       enOverlay.files.chess[chess + suffix]?.trait?.stacks?.['garmentmaker-speed'],
-      'Garmentmaker ASPD: {count}/{max} stacks',
+      'Garmentmaker ASPD: {count} stacks',
     );
   }
   const loaded = await loadContentSet(sandboxSet.cs, { fetch: makeFetch(sandboxSet), retryDelays: [] });
@@ -162,21 +167,21 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
   for (const suffix of ['a', 'b']) {
     const ownerId = chess + suffix;
     const zhTalents = token.variants[ownerId].talents.map((t) => `${t.name} ${t.desc}`).join(' ');
-    assert.match(zhTalents, /主人攻击力35%的物理伤害/);
-    assert.match(zhTalents, /攻速\+6，最多4层/);
-    assert.match(zhTalents, /主人攻击力60%的法术伤害/);
+    assert.match(zhTalents, /可以攻击空中的单位。每次攻击造成100%攻击力的伤害。/);
+    assert.match(zhTalents, /攻速\+40/);
+    assert.match(zhTalents, /另一方攻击力50%的真实伤害/);
     const card = textOf(TokenDetail({ token, piece: { kind: 'token', id: tokenId, ownerUid: 1 }, ownerId }));
     assert.match(card, /织金/);
     assert.match(card, /合击/);
-    assert.match(card, /35%/);
-    assert.match(card, /\+6/);
-    assert.match(card, /60%/);
+    assert.match(card, /100%/);
+    assert.match(card, /\+40/);
+    assert.match(card, /50%/);
     const enTalents = enOverlay.files.tokens[tokenId].variants[ownerId].talents
       .map((t) => `${t.name} ${t.desc}`)
       .join(' ');
-    assert.match(enTalents, /35% of Aglaea's ATK/);
-    assert.match(enTalents, /\+6 ASPD, up to four stacks/);
-    assert.match(enTalents, /60% of Aglaea's ATK/);
+    assert.match(enTalents, /100% of its own ATK/);
+    assert.match(enTalents, /\+40 ASPD/);
+    assert.match(enTalents, /50% of the other’s ATK/);
   }
 
   const host = new WorkerSimHost({
@@ -225,9 +230,9 @@ test('Aglaea plugin composes media-free, translates stack labels, and executes i
     [[2, 4, 10]],
   );
   assert.equal(snap.traitStacks?.length, 1);
-  assert.deepEqual(snap.traitStacks[0].slice(1), ['garmentmaker-speed', 0, 4]);
+  assert.deepEqual(snap.traitStacks[0].slice(1), ['garmentmaker-speed', 0, Number.MAX_SAFE_INTEGER]);
   const owner = snap.units.find((row) => row[0] === snap.traitStacks[0][0]);
-  assert.equal(owner[5], 10, 'one second at 2 SP/s from 8 initial SP');
+  assert.equal(owner[5], 14, '12 initial SP plus one attack at 1.1s interval and one SP from bonds');
   assert.ok(snap.units.some((row) => row[0] === sprites[0].id && row[3] > 0));
 });
 
@@ -242,18 +247,66 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t
 
   setGameData(built.data);
   t.after(() => setGameData(null));
+  await t.test('partner True hits consume a True-only shield without another attack', () => {
+    const fight = arena(data),
+      owner = fight.unit('normal'),
+      sprite = owner.mem.aglaea.sprite,
+      enemy = fight.spawn(dummy, { pos: [10, 6] });
+    fight.step();
+    for (const [attacker, partner] of [
+      [owner, sprite],
+      [sprite, owner],
+    ]) {
+      const hp = enemy.hp;
+      fight.b.addBuff(enemy, { key: 'test:true-shield', shield: 500, shieldType: 'true', refresh: 'replace' });
+      fight.b.forceAttack(attacker, [enemy]);
+      assert.ok(Math.abs(hp - enemy.hp - attacker.s.atk) < 1e-8);
+      assert.equal(enemy.findBuff('test:true-shield').shield, 500 - partner.s.atk * 0.5);
+    }
+    const hp = enemy.hp;
+    fight.b.addBuff(enemy, { key: 'test:true-shield', shield: 500, shieldType: 'true', refresh: 'replace' });
+    assert.ok(owner.skill.activate('test', { free: true }));
+    assert.ok(Math.abs(hp - enemy.hp - owner.s.atk - sprite.s.atk) < 1e-8);
+    assert.equal(enemy.findBuff('test:true-shield').shield, 500 - sprite.s.atk * 0.5);
+    assert.deepEqual(fight.b.errors, []);
+  });
+  await t.test('the Originium aura scales only the attack-recovery bonus for both forms', () => {
+    const fight = makeBattle({
+      data,
+      stageId: 'act1autochess_m04',
+      units: [
+        { uid: 'normal', chessId: chess + 'a', row: 10, col: 5 },
+        { uid: 'elite', chessId: chess + 'b', row: 10, col: 7 },
+      ],
+      bonds: { [garden]: bond(10) },
+      autoFinish: false,
+    });
+    fight.step();
+    const copies = [fight.unit('normal'), fight.unit('elite')];
+    for (const u of copies) u.atkCd = 100;
+    const chimera = fight.spawn('enemy_1425_lrcmra', { pos: [10, 6] });
+    fight.b.applyStatus(chimera, 'stun', { duration: 60 });
+    fight.run(0.5);
+    for (const u of copies) assert.ok(u.findBuff('ab:originium'), 'real aura debuff is active: ' + u.uid);
+    const sp = copies.map((u) => u.skill.sp);
+    fight.run(0.6);
+    for (const [i, u] of copies.entries()) {
+      assert.ok(Math.abs(u.skill.sp - sp[i] - 0.02 * (i + 1)) < 1e-8);
+    }
+    assert.deepEqual(fight.b.errors, []);
+  });
   const h = arena(data, true, { [garden]: bond(3), [combo]: bond(2), yanShip: bond(50) });
   const normal = h.unit('normal'),
     elite = h.unit('elite'),
     g = normal.mem.aglaea.sprite;
   const copies = [normal, elite];
-  for (const unit of copies) assert.equal(unit.s.spRecovery, 1.05);
+  copies.forEach((u, i) => assert.ok(Math.abs(u.s.spRecovery - 0.05 * (i + 1)) < 1e-8));
   assert.equal(h.b.addLayers('p1', garden, 2), 2);
   h.step(2);
-  for (const unit of copies) assert.equal(unit.s.spRecovery, 1.07);
+  copies.forEach((u, i) => assert.ok(Math.abs(u.s.spRecovery - 0.07 * (i + 1)) < 1e-8));
   const initialSp = copies.map((u) => u.skill.sp);
   h.step(30);
-  copies.forEach((u, i) => assert.ok(Math.abs(u.skill.sp - initialSp[i] - 1.07) < 1e-8));
+  copies.forEach((u, i) => assert.ok(Math.abs(u.skill.sp - initialSp[i] - 0.07 * (i + 1)) < 1e-8));
   h.b.addBuff(normal, { key: 'test:noSp', flags: { noSp: true } });
   const held = normal.skill.sp;
   h.step(3);
@@ -278,61 +331,72 @@ test('Aglaea and Garmentmaker mechanics run in CI without local media', async (t
   });
   assert.equal(other.b.addLayers('p2', garden, 5), 1);
   other.step(2);
-  assert.equal(other.unit(chess + 'b').s.spRecovery, 1 + 999 * 0.01, 'gain is clamped before computing recovery');
-  assert.equal(other.unit(chess + 'a').s.spRecovery, 1, 'inactive layers and another player’s gains are excluded');
+  assert.ok(
+    Math.abs(other.unit(chess + 'b').s.spRecovery - 999 * 0.02) < 1e-8,
+    'gain is clamped before computing recovery',
+  );
+  assert.equal(other.unit(chess + 'a').s.spRecovery, 0, 'inactive layers and another player’s gains are excluded');
   assert.ok(g?.alive && g.kind === 'token');
-  assert.deepEqual([g.tileR, g.tileC, g.base.blockCnt, g.base.maxHp, g.base.def], [10, 6, 0, 819, 177]);
+  assert.deepEqual([g.tileR, g.tileC, g.base.blockCnt, g.base.maxHp, g.base.def], [10, 6, 0, 1500, 200]);
   assert.equal(elite.mem.aglaea.sprite.ownerUnit, elite);
-  assert.equal(elite.mem.aglaea.sprite.base.maxHp, 1012.5);
-  assert.equal(normal.def.raw.trait.stacks['garmentmaker-speed'], '衣匠攻速：{count}/{max} 层');
-  assert.equal(elite.base.atk, 565);
+  assert.equal(elite.mem.aglaea.sprite.base.maxHp, 1800);
+  assert.equal(normal.def.raw.trait.stacks['garmentmaker-speed'], '衣匠攻速：{count} 层');
+  assert.equal(elite.base.atk, 350);
 
   const e = h.spawn(dummy, { pos: [10, 6] });
   h.runUntil(() => g.stats.attacks > 0 && normal.stats.attacks > 0, 3);
-  h.b.addBuff(g, { key: 'atk-zero', mods: { atkMul: 0 } });
-  const hp0 = e.hp;
-  h.b.forceAttack(g, [e]);
-  assert.ok(Math.abs(hp0 - e.hp - 465 * 0.35) < 1, 'owner ATK scales normal strike even at zero summon ATK');
-  h.b.removeBuff(g, 'atk-zero');
 
-  for (let i = 0; i < 4; i++) h.b.forceAttack(g, [e]);
-  assert.deepEqual([g.s.aspd, normal.s.aspd, normal.s.spRecovery], [124, 100, 1.07]);
-  assert.deepEqual(h.b.snapshot().traitStacks, [
-    [normal.id, 'garmentmaker-speed', 4, 4],
-    [elite.id, 'garmentmaker-speed', 0, 4],
-  ]);
+  assert.equal(g.profile.canHitFly, true);
+  assert.ok(g.s.flags.untargetable);
+  const team = arena(data, false, { [combo]: { active: true, tier: 2, count: 3, layers: 80 } });
+  const caster = team.unit('normal'),
+    companion = caster.mem.aglaea.sprite;
+  team.spawn(dummy, { pos: [10, 6] });
+  team.step();
+  team.b.rng = () => 0.55;
+  assert.ok(caster.skill.activate('manual', { free: true }));
+  team.step(5);
+  assert.equal(caster.skill.activations, 2);
+  for (const member of [caster, companion]) assert.ok(Math.abs(member.s.atk - member.base.atk * 1.08) < 0.01);
 
-  h.runUntil(() => normal.skill.active, 12);
-  assert.equal(normal.s.aspd, 124);
-  const castingSp = normal.skill.sp;
-  h.step();
-  assert.equal(normal.skill.sp, castingSp);
-  h.b.forceAttack(normal, [e]);
-  h.b.forceAttack(normal, [e]);
-  assert.ok(normal.mem.aglaea.ready);
-  h.b.drainEvents();
-  const hits = [];
-  h.b.on('damageApplied', (c) => {
-    if (c.source === g) hits.push([c.dmg.type, c.hpRemoved]);
-  });
-  h.b.forceAttack(g, [e]);
-  const evs = h.b.drainEvents();
-  const castIdx = evs.findIndex((ev) => ev[0] === 'cast' && ev[1] === g.id && ev[2] === 0 && ev[3] === 'strike');
-  const atkIdx = evs.findIndex((ev) => ev[0] === 'atk' && ev[1] === g.id);
-  assert.ok(castIdx >= 0 && atkIdx > castIdx);
-  assert.equal(hits[0][0], 'arts');
-  assert.ok(Math.abs(hits[0][1] - 465 * 0.6 * 0.8) < 1);
-
+  assert.equal(normal.skill.spType, 'attack');
+  for (const [attacker, partner] of [
+    [normal, g],
+    [g, normal],
+  ]) {
+    const hp = e.hp;
+    h.b.drainEvents();
+    h.b.forceAttack(attacker, [e]);
+    assert.equal(JSON.stringify(h.b.drainEvents()).includes('plugin:hsr-aglaea:thrust'), attacker === normal);
+    assert.ok(Math.abs(hp - e.hp - attacker.s.atk - partner.s.atk * 0.5) < 1);
+  }
+  h.b.players[0].bonds[combo].layers = 80;
+  h.b.rng = () => 0.55;
+  normal.skill.gainSp(35);
+  const hp = e.hp;
+  assert.ok(normal.skill.activate('manual'));
+  assert.equal(hp - e.hp, normal.s.atk + 1.5 * g.s.atk);
+  assert.equal(g.s.aspd, 140);
+  h.step(5);
+  assert.equal(normal.skill.activations, 2);
+  assert.equal(g.s.aspd, 180);
+  assert.equal(normal.s.aspd, 100);
+  assert.equal(elite.mem.aglaea.sprite.s.aspd, 100);
+  assert.ok(normal.skill.sp < 2);
+  assert.ok(!normal.skill.activate('manual', { free: true }));
+  h.b.players[0].bonds[combo].layers = 2;
+  h.step(2);
   h.b.retreat(g, { permanent: true });
   h.b.retreat(normal);
   assert.ok(h.b.redeploy(normal, { free: true }));
-  assert.equal(normal.s.spRecovery, 1.07, 'redeploy keeps the settled rate exactly once');
+  assert.ok(Math.abs(normal.s.spRecovery - 0.07) < 1e-8, 'redeploy keeps the settled rate exactly once');
   const re = normal.mem.aglaea.sprite;
   assert.ok(re?.alive);
   h.b.retreat(re, { permanent: true });
   h.spawn(dummy, { pos: [9, 6] });
-  h.runUntil(() => normal.skill.active, 16);
-  assert.ok(normal.mem.aglaea.sprite?.alive, 'resummons when enemy threatens adjacent summon cross');
+  normal.skill.gainSp(35);
+  h.runUntil(() => normal.mem.aglaea.sprite?.alive, 4);
+  assert.ok(normal.mem.aglaea.sprite?.alive, 'resummons on the original tile');
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -379,7 +443,7 @@ test('prep grants exactly one Garmentmaker with all eight tiles occupied and hon
   assert.equal(move(piece.uid, board(11, 4)).error, 'BAD_TILE');
   const noSprite = makeBattle({ data: new DataSource(built.data), players: [ps.battleInput()] });
   noSprite.step();
-  assert.ok(noSprite.unit(chess + 'b').skill.activate('test', { free: true }));
+  assert.ok(!noSprite.unit(chess + 'b').skill.activate('test', { free: true }));
   assert.ok(!noSprite.allies().some((u) => u.defId === tokenId));
 
   ps.commandMarks = ps.commandMarks.filter(({ row, col }) => row !== 11 || col !== 4);
