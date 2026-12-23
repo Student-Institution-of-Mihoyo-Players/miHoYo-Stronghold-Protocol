@@ -2055,11 +2055,13 @@ remaining route and position at death, uses this flag for positive delays and sp
 immediately. See the [source record](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.md) and
 [captured spawn data](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.json).
 
-### Currency Protocol Break (v0.2)
+### Currency Protocol Break
 
-The test roster applies Toughness Reduction once per basic attack per target on a successful damage hit. Healing, skill hits and follow-on damage do not count. Xueyi reduces 20, Rappa 5, and Firefly, The Dahlia, Fugue and Boothill 10. No active tier is required for the initial Break.
-The source owner's active Break bond grants all friendly reductions +50% efficiency, +35% Break DMG plus 1% per layer, and 50%/100% Super Break at 3/5 members.
-Only the hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Subsequent reductions during recovery convert to Super Break at 5 times theoretical reduction times the tier multiplier. Both use (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery restores 200 per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
+The test roster applies listed native Toughness Reduction once per basic attack per target on a successful damage hit: Xueyi reduces 20, Rappa 5, and Firefly, The Dahlia, Fugue and Boothill 10. Healing and follow-on damage do not count. Character-specific skill mechanics remain separate from this test-roster implementation. No active tier is required for the initial Break.
+
+At three members, the source owner's active Break bond grants deployed Break members +50% Weakness Break Efficiency plus 0.2 percentage points per layer, and +35% Break DMG plus 0.8 percentage points per layer. Weakness Broken targets take 100% Super Break DMG. At five members, the multiplier against Weakness Broken targets is 150%, and reducing a target that was not Weakness Broken also deals 50% Super Break DMG. At that tier, non-Break characters gain a base Toughness Reduction of 5 on each instance of eligible attack damage, including skill attack damage but excluding damage over time and true damage. These attacks can trigger Super Break but do not receive the member-only efficiency or damage bonuses.
+
+The hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Super Break uses 5 times theoretical reduction times the applicable multiplier; both damage types scale with (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery prevents further Toughness loss and restores 20% of maximum Toughness per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
 
 ### Periodic damage with battle.applyDot
 

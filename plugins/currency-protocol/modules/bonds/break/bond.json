@@ -6,7 +6,18 @@
       "id": "bond_x_currency_protocol_break",
       "value": {
         "name": "击破",
-        "desc": "场上有击破角色时，显示敌方韧性条。\n<3人口>全场友方角色击破效率提高50%，击破伤害提高35%，每层额外提高1%。对已处于弱点击破状态的敌人削韧时，根据本次攻击的削韧值造成50%的超击破伤害。\n<5人口>超击破伤害倍率提高至100%。",
+        "desc": "场上有击破角色时，显示敌方韧性条。敌方韧性归零后进入弱点击破状态，每秒恢复20%的韧性上限，期间不再扣减韧性。\n<3人口>场上【击破】角色的击破效率提高50%（每层额外提高0.2%），造成的击破伤害提高35%（每层额外提高0.8%）。对处于弱点击破状态的敌人削韧时，造成100%的超击破伤害。\n<5人口>超击破伤害倍率提高至150%，且对未处于弱点击破状态的敌人削韧时，也能造成50%的超击破伤害。非【击破】角色每次造成攻击伤害（普攻或技能攻击，不含持续伤害和真实伤害）时，也能造成基础为5点的削韧，并可触发超击破伤害。",
+        "effectDesc": "3名及以上时：【击破】角色击破效率 +{0:0.0%}，击破伤害 +{1:0.0%}。未满3名时不生效。",
+        "effectDescParams": [
+          { "index": 0, "format": "0.0%", "base": "base_break_efficiency", "perStack": "break_efficiency_per_stack" },
+          { "index": 1, "format": "0.0%", "base": "base_break_dmg", "perStack": "break_dmg_per_stack" }
+        ],
+        "bb": {
+          "base_break_efficiency": 0.5,
+          "break_efficiency_per_stack": 0.002,
+          "base_break_dmg": 0.35,
+          "break_dmg_per_stack": 0.008
+        },
         "thresholds": [3, 5],
         "countMode": "BOARD",
         "isCore": false,

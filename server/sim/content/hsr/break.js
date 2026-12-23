@@ -1,9 +1,17 @@
-// Currency Protocol v0.2. Percentages are fractions, except Break Effect (points).
+// Percentages are fractions, except Break Effect (points).
 import { bondState, unitBonds } from '../support/index.js';
 
 const ids = ['bond_x_currency_roster_test_break', 'bond_x_currency_protocol_break'];
 export function hasBreak(unit) {
   return unit.kind === 'op' && unitBonds(unit).some((id) => ids.includes(id));
+}
+
+function activeBreak(battle, source) {
+  for (const id of ids) {
+    const state = bondState(battle, source.ownerId, id);
+    if (state?.active) return { state, bb: battle.data.raw.bonds?.[id]?.bb };
+  }
+  return null;
 }
 
 // Use stable roster IDs, never localized display names. Healing basics do not reduce Toughness.
@@ -16,8 +24,22 @@ const basics = new Map([
   ['char_x_currency_roster_test_055', 10], // Boothill
 ]);
 
-// Kits may supply their own base reduction and additive bonuses. Only the attacking
-// player's active bond is used, including attacks by allies outside the bond.
+// Attribute kills and stats without inheriting attack hooks, crit or outgoing multipliers.
+function payout(battle, source, target, amount, tag) {
+  if (!(amount > 0) || (target.bossPool?.hp ?? target.hp) <= 0) return 0;
+  return battle.dealDamage({
+    source: null,
+    credit: source,
+    target,
+    amount,
+    type: 'true',
+    calculation: 'resolved',
+    noSp: true,
+    tags: [tag],
+  });
+}
+
+// Kits can supply extra reduction, efficiency, Break Effect and Super Break on broken targets.
 export function reduceToughness(battle, source, target, base, bonuses = {}) {
   if (
     !(base > 0) ||
@@ -31,54 +53,65 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
     (target.bossPool?.hp ?? target.hp) <= 0
   )
     return 0;
-  const bond = ids.map((id) => bondState(battle, source.ownerId, id)).find((b) => b?.active);
-  const efficiency = (bond ? 0.5 : 0) + (bonuses.efficiency ?? 0);
+  const bond = activeBreak(battle, source);
+  const member = bond && hasBreak(source);
+  const five = bond?.state.tier >= 2;
+  const layers = bond?.state.layers ?? 0;
+  // Use the tooltip's data parameters; the old roster alias may lack them.
+  const bb = bond?.bb;
+  const efficiency =
+    (member ? (bb?.base_break_efficiency ?? 0.5) + (bb?.break_efficiency_per_stack ?? 0.002) * layers : 0) +
+    (bonuses.efficiency ?? 0);
   const reduction = base * Math.max(0, 1 + efficiency);
   if (!(reduction > 0)) return 0;
-  const broken = target.toughnessRecovering;
-  let amount;
-  if (broken) {
-    const scale = (bond ? (bond.tier >= 2 ? 1 : 0.5) : 0) + (bonuses.superBreak ?? 0);
-    amount = 5 * reduction * scale;
-  } else {
-    target.toughness = Math.max(0, target.toughness - reduction);
-    if (target.toughness > 0) return 0;
-    // Spend the whole hit on the initial Break. Overflow cannot cause a second hit.
+  const bonus =
+    (member ? (bb?.base_break_dmg ?? 0.35) + (bb?.break_dmg_per_stack ?? 0.008) * layers : 0) + (bonuses.damage ?? 0);
+  const multiplier = (1 + (bonuses.effect ?? 0) / 100) * (1 + bonus);
+  const superBase = 5 * reduction * multiplier;
+  if (target.toughnessRecovering) {
+    const scale = (five ? 1.5 : member ? 1 : 0) + (bonuses.superBreak ?? 0);
+    return payout(battle, source, target, superBase * scale, 'hsr:superBreak');
+  }
+
+  // Use the pre-hit state: a crossing hit can Break once plus the five-member 50% rider,
+  // never the 150% broken-target payout. Excess reduction is not a second hit.
+  target.toughness = Math.max(0, target.toughness - reduction);
+  let dealt = 0;
+  if (target.toughness === 0) {
     target.toughnessRecovering = true;
     battle.applyStatus(target, 'stun', { source, duration: 2, force: true, resistApplied: true });
-    amount = 3000;
+    dealt = payout(battle, source, target, 3000 * multiplier, 'hsr:break');
   }
-  const bonus = (bond ? 0.35 + (bond.layers ?? 0) * 0.01 : 0) + (bonuses.damage ?? 0);
-  amount *= (1 + (bonuses.effect ?? 0) / 100) * (1 + bonus);
-  if (!(amount > 0)) return 0;
-  // Attribute kills and stats without inheriting attack hooks, crit or outgoing multipliers.
-  return battle.dealDamage({
-    source: null,
-    credit: source,
-    target,
-    amount,
-    type: 'true',
-    calculation: 'resolved',
-    noSp: true,
-    tags: [broken ? 'hsr:superBreak' : 'hsr:break'],
-  });
+  if (five) dealt += payout(battle, source, target, superBase * 0.5, 'hsr:superBreak');
+  return dealt;
 }
 
 export function installBreak(battle) {
   if (!battle.allyUnits.some(hasBreak)) return;
   battle.on('damageApplied', ({ source, target, dmg }) => {
-    if (!source || !dmg.isAttack || dmg.isSkill || target.side !== 'enemy') return;
-    const base = basics.get(source.def?.charId);
-    if (!base || !hasBreak(source)) return;
-    // Multi-hit basics spend their listed reduction once per target.
-    if (dmg.attackId && target.mem.breakAttack === dmg.attackId) return;
-    if (dmg.attackId) target.mem.breakAttack = dmg.attackId;
-    reduceToughness(battle, source, target, base);
+    if (source?.kind !== 'op' || source.side !== 'ally' || target.side !== 'enemy') return;
+    if (hasBreak(source)) {
+      const base = basics.get(source.def?.charId);
+      if (!base || !dmg.isAttack || dmg.isSkill) return;
+      // Members' listed natural basic reduction is once per target per attack.
+      if (dmg.attackId && target.mem.breakAttack === dmg.attackId) return;
+      if (dmg.attackId) target.mem.breakAttack = dmg.attackId;
+      reduceToughness(battle, source, target, base);
+    } else if (
+      (dmg.isAttack || dmg.isSkill) &&
+      dmg.type !== 'true' &&
+      dmg.attackType !== 'BUFF' &&
+      !dmg.tags?.some((tag) => tag === 'dot' || tag === 'periodic') &&
+      activeBreak(battle, source)?.state.tier >= 2
+    ) {
+      // Unlike roster basics, this rider is per damaging hit, including direct skill hits.
+      reduceToughness(battle, source, target, 5);
+    }
   });
   battle.on('tick', ({ dt }) => {
     for (const enemy of battle.enemies) {
       if (!enemy.alive || !enemy.toughnessRecovering) continue;
-      enemy.toughness += 200 * dt;
+      enemy.toughness += enemy.toughnessMax * 0.2 * dt;
       if (enemy.toughness >= enemy.toughnessMax - 1e-8) {
         enemy.toughness = enemy.toughnessMax;
         enemy.toughnessRecovering = false;
