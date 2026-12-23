@@ -165,6 +165,8 @@ replacement. No route or frozen plugin grammar member is added; the stable surfa
 | `record.operator.powers` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
 | `record.operator.dmgType` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
 | `record.operator.attackKind` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
+| `record.operator.deploymentOverride` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
+| `record.operator.basicCombat` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
 | `record.operator.projectile` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
 | `record.operator.canHitFly` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
 | `record.operator.targetPriority` | stable | 0.3.0 | `shared/plugins/recordsSchema.js#RECORD_SCHEMA` |
