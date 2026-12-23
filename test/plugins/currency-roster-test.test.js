@@ -21,7 +21,8 @@ import { DataSource } from '../../server/sim/simdata.js';
 import { makeBattle, chessRec } from '../helpers/battleHarness.js';
 import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
 import { createDataStore } from '../../public/js/data.js';
-import { formatBondEffect } from '../../public/js/ui/richText.js';
+import { formatBondEffect, parseRichText, richTextPlain } from '../../public/js/ui/richText.js';
+import { fillShowTags } from '../../public/js/ui/showTags.js';
 
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
 
@@ -527,25 +528,48 @@ test('Healing bond composes the six roster members, standalone members and local
   store.setContent({
     id: set.cs,
     values: { bonds: set.data.bonds },
-    langs: ['en'],
-    overlay: async () => JSON.parse(files.get('i18n/en.json').body.toString('utf8')),
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
   });
-  function check() {
+  for (const [lang, name, labels] of [
+    ['zh', '治疗', ['<2人口>', '<3人口>']],
+    ['en', 'Healing', ['<2 Members>', '<3 Members>']],
+    ['ja', '治癒', ['<2人>', '<3人>']],
+    ['ko', '치유', ['<2명>', '<3명>']],
+    ['zh-TW', '治療', ['<2人口>', '<3人口>']],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
     const bond = store.get('bonds')[id];
+    assert.equal(bond.name, name);
+    function checkRich(text, plain, highlights) {
+      const display = fillShowTags(text, []);
+      // RichText uses parseRichText to preserve literal ASCII angle labels, line breaks, and styled spans.
+      const segs = parseRichText(display);
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('autochess.dgreen')).map((s) => s.text),
+        labels,
+      );
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('ba.vup')).map((s) => s.text),
+        highlights,
+      );
+      assert.equal(segs.filter((s) => s.br).length, 1);
+      const lines = richTextPlain(display).split('\n');
+      assert.equal(lines.length, 2);
+      for (const [i, label] of labels.entries()) assert.ok(lines[i].startsWith(label), lines[i]);
+      assert.equal(richTextPlain(display), plain);
+    }
+    checkRich(bond.descRaw, bond.desc, ['25%', '1.2%', '16%', '0.12%']);
     for (const [layers, hp, heal] of [
       [0, '25.0%', '16.00%'],
       [1, '26.2%', '16.12%'],
       [30, '61.0%', '19.60%'],
     ]) {
       const text = formatBondEffect(bond, layers);
-      assert.ok(text.includes(hp) && text.includes(heal), text);
       assert.doesNotMatch(text, /\{\d+[:}]/);
+      checkRich(text, formatBondEffect({ ...bond, effectDescRaw: undefined }, layers), [hp, heal]);
     }
-    return bond;
   }
-  assert.equal(check().name, '\u6cbb\u7597');
-  await store.setLocale('en');
-  assert.equal(check().name, 'Healing');
 });
 
 test('Healing bond: two-member HP bonus and three-member per-source healing on the actual field', (t) => {

@@ -1,7 +1,7 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
@@ -35,6 +35,10 @@
     "assets/bonds/golden-hotel.png": {
       "sha256": "23f1cc1a07f79bc806cb48677f200cdd592dfb5e6eacda9741985770287980f7",
       "bytes": 7311
+    },
+    "assets/bonds/healing.webp": {
+      "sha256": "394aa6ce094eea14861c93f3900609fbaa62fb6fab232182c73cf4f6fabadbfd",
+      "bytes": 110
     },
     "assets/bonds/trailblaze-silver-rail.png": {
       "sha256": "2eb95a70851ecf76e77da88779f52b1756823ad8a27dda80266a5f21898392fc",
@@ -121,20 +125,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "2de3b5c8ee36bc229e2f9da67103bbac7c0c1dc50319d22caef5878924e7314a",
-      "bytes": 5452
+      "sha256": "57681d3b8faa6b9cc2a1491385e78bc8abfede54129b80c600dcbaabe2a02280",
+      "bytes": 6036
     },
     "i18n/ja.json": {
-      "sha256": "c045a38ec18518e3789fd424d332fac264fa18248d06b3aaa09a93d097c3436f",
-      "bytes": 2263
+      "sha256": "239784fd75dc14fddea010a4c7de77631268f43d7ae7dd15527c7fe96ca9dc5f",
+      "bytes": 2928
     },
     "i18n/ko.json": {
-      "sha256": "3e3fd32a550b1bdd8833fc56e8157db8dcc1dd37c1e331345e6d0201923df42f",
-      "bytes": 2242
+      "sha256": "0dc0db17f75e2649db062774104dd58ae99332d3224f0f6bb92462dba11a9c45",
+      "bytes": 2907
     },
     "i18n/zh-TW.json": {
-      "sha256": "8ad89b2282db88cc5e95c43fbe878bb8996fedf7967539f53a50e648276cea41",
-      "bytes": 1838
+      "sha256": "f613871f9eb170e0fc2f58c59700cc79771c0811227345336604a0c3dc9544be",
+      "bytes": 2415
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -181,12 +185,12 @@
       "bytes": 334
     },
     "modules/bonds/healing/README.md": {
-      "sha256": "e627d1e16f072ace04e978861ebca578646c17c11ebaee1281ef0410a559da10",
-      "bytes": 1633
+      "sha256": "6a17d37bbfc498e7edf0fc1e649333e1898060213210bd0fa8672b04e46cc489",
+      "bytes": 1638
     },
     "modules/bonds/healing/bond.json": {
-      "sha256": "08fe9cca37c30c28615e1b365a7fa34230b621306a3debe45d19f36bac384a62",
-      "bytes": 1281
+      "sha256": "42355f6b5dbcfa003e9c30e554fe19b1f32537d9cc36f4cec62361c5a749cbce",
+      "bytes": 1858
     },
     "modules/bonds/high-cloud-quintet/bond.json": {
       "sha256": "5b81f88fa99e4aab4da703ced63ac63310620057d7f8fd47902a59ff4f90147a",
@@ -217,8 +221,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "c2d59c8d00e952c92e7f13a90222bbd9c0216ec0024cc8c980dbd29b08b2a371",
-      "bytes": 3713
+      "sha256": "f493302c7cfff588f7c9c8a05d31fda034d7fa9d03439d9289002c8bab348b7f",
+      "bytes": 3784
     }
   },
   "spine": {}

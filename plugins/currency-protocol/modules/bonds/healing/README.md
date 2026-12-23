@@ -14,4 +14,4 @@ Members: Lingsha (灵砂), Natasha (娜塔莎), Bailu (白露), Luocha (罗刹),
 
 ## Presentation and packaging
 
-The standard bond glyph text fallback is used until dedicated art is provided; no new media is required. The module and this README are included in the Currency Protocol game package. The shared plugin definition and translations are hash-locked as usual, without a new media archive.
+The bond card, team strip and shop use the supplied 80 × 80 transparent white cross at `assets/bonds/healing.webp`. The original WebP bytes ship in the separately hash-locked Currency Protocol media ZIP, not in Git. The module, its translations and this README ship with the game package.

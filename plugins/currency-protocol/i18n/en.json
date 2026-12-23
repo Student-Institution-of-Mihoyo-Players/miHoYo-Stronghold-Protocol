@@ -49,8 +49,10 @@
       },
       "bond_x_currency_protocol_healing": {
         "name": "Healing",
-        "desc": "<2 members> All of your deployed characters gain 25% max HP (plus 1.2% per stack).\n<3 members> Each Healing character restores HP to all allied units within their own range every second, equal to 16% of the Healing character's ATK (plus 0.12% per stack).",
-        "effectDesc": "With 2 or more Healing members: your deployed characters gain +{0:0.0%} max HP. With 3 or more: each Healing character restores {1:0.00%} of their ATK as HP to all allied units in range every second."
+        "desc": "<2 Members> All of your deployed characters gain 25% Max HP (plus 1.2% per stack).\n<3 Members> Each Healing character restores HP to all allied units within their own range every second, equal to 16% of their ATK (plus 0.12% per stack).",
+        "effectDesc": "<2 Members> Your deployed characters gain +{0:0.0%} Max HP.\n<3 Members> Each Healing character restores {1:0.00%} of their ATK as HP to all allied units in range every second.",
+        "descRaw": "<@autochess.dgreen><2 Members></> All of your deployed characters gain <@ba.vup>25%</> Max HP (plus <@ba.vup>1.2%</> per stack).\n<@autochess.dgreen><3 Members></> Each Healing character restores HP to all allied units within their own range every second, equal to <@ba.vup>16%</> of their ATK (plus <@ba.vup>0.12%</> per stack).",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></> Your deployed characters gain +<@ba.vup>{0:0.0%}</> Max HP.\n<@autochess.dgreen><3 Members></> Each Healing character restores <@ba.vup>{1:0.00%}</> of their ATK as HP to all allied units in range every second."
       },
       "bond_x_currency_protocol_phantasmoon_games": {
         "name": "Phantasmoon Games",

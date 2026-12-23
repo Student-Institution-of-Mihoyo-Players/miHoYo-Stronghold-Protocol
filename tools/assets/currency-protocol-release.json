@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "files": {
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -29,6 +29,10 @@
     "assets/bonds/golden-hotel.png": {
       "sha256": "23f1cc1a07f79bc806cb48677f200cdd592dfb5e6eacda9741985770287980f7",
       "bytes": 7311
+    },
+    "assets/bonds/healing.webp": {
+      "sha256": "394aa6ce094eea14861c93f3900609fbaa62fb6fab232182c73cf4f6fabadbfd",
+      "bytes": 110
     },
     "assets/bonds/trailblaze-silver-rail.png": {
       "sha256": "2eb95a70851ecf76e77da88779f52b1756823ad8a27dda80266a5f21898392fc",
