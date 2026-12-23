@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "currency-protocol",
-  "version": "0.1.19",
+  "version": "0.1.18",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "0c6d3991cf5b0f69f684dc642bf0e6590d7a921a0e49abb8fab6ac402dee8987",
-      "bytes": 7997
+      "sha256": "26625a7bf0a9a5bbf0f1a439f851f6b7420c5e50402a9c56be44573b94a9fcc7",
+      "bytes": 8245
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -217,7 +217,7 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "46e56cfa7ac12f95847b282dfc02cd963bf9984d6800498f450a6866fb7bf2d3",
+      "sha256": "ee0d295630a0503f025541f799afc68d9837fa08889f299ad2e95f7e7c20f5df",
       "bytes": 3809
     }
   },
