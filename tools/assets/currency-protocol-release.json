@@ -113,6 +113,10 @@
     "assets/ui/trailblaze-path.png": {
       "sha256": "6f67dab847f5680f9011102069b028be470434d79dd3e5e3e59f3a8728c9c85d",
       "bytes": 59983
+    },
+    "assets/bonds/break.webp": {
+      "sha256": "88a5b903aee8f0723b5cf978593dfbe1fcff3cf213b74a8c392a1c8806ad5d87",
+      "bytes": 1622
     }
   }
 }

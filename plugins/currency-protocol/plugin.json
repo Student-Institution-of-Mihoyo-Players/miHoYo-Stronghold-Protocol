@@ -56,6 +56,7 @@
       "chimera/shuoguaihua/3": "assets/chimeras/shuoguaihua/walk-03.png"
     },
     "bonds": {
+      "bond_x_currency_protocol_break": "assets/bonds/break.webp",
       "bond_x_currency_protocol_combo": "assets/bonds/combo.webp",
       "bond_x_currency_protocol_chimera_garden": "assets/bonds/beast-garden.png",
       "bond_x_currency_protocol_express_rail": "assets/bonds/trailblaze-silver-rail.png",

@@ -401,7 +401,7 @@ describe('7: the detail card shows live stats against the base', () => {
     const panel = read('public/js/ui/detailPanel.js');
     assert.match(
       panel,
-      /useTicker\(detail && \(getter \|\| bondTimers \|\| traitStacks\) \? 250 : 0\)/,
+      /useTicker\(detail && \(getter \|\| bondTimers \|\| traitStacks \|\| toughness\) \? 250 : 0\)/,
       'all live detail getters are re-read 4× a second',
     );
     // an own board piece's card opened in prep and left open into the battle turns live (its unit found by uid)

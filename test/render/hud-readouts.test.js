@@ -15,7 +15,7 @@ import { presetCamera } from '../../public/js/render/projection.js';
 import { SnapshotBuffer, normalizeSnapshot } from '../../public/js/render/interp.js';
 import { renderInfo } from '../../public/js/render/app/info.js';
 import { UF } from '../../shared/constants.js';
-import { makeBattle, enemyRec } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 import { unitInfo } from '../../server/sim/snapshot.js';
 
 let fake, FX, UnitView, COLORS, AMMO_BAR, WOLF_PIPS;
@@ -720,4 +720,59 @@ describe('the chain: sim → snapshot → SnapshotBuffer → UnitView', () => {
     assert.equal(lit(), 2);
     v.destroy();
   });
+});
+
+test('one fielded Break operator reveals independent enemy Toughness until retreat', () => {
+  const h = makeBattle({
+    autoFinish: false,
+    defs: {
+      chess: { break_op: chessRec({ id: 'break_op', bonds: ['bond_x_currency_protocol_break'] }) },
+      enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e7, speed: 0 }) },
+    },
+    units: [{ uid: 1, chessId: 'break_op', row: 10, col: 3 }],
+    enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
+  });
+  const op = h.unit(1);
+  h.run(0.2);
+  const enemy = h.b.enemies[0];
+  assert.deepEqual(h.b.snapshot().toughness, [[enemy.id, 1000, 1000]]);
+  enemy.toughness = 0;
+  assert.deepEqual(h.b.snapshot().toughness, [[enemy.id, 0, 1000]]);
+  h.b.retreat(op, { reason: 'test' });
+  assert.equal(h.b.snapshot().toughness, undefined);
+});
+
+test('enemy Toughness shares the HP width, clears with the snapshot and stays above shields', () => {
+  const v = view({ side: 'enemy', kind: 'enemy' });
+  const b = new SnapshotBuffer();
+  try {
+    for (const [t, left] of [
+      [0, null],
+      [1, 1000],
+      [2, 0],
+      [3, null],
+    ]) {
+      b.push({
+        t,
+        units: [tuple(1, 1000, { flags: UF.SHIELD | UF.STUNNED })],
+        toughness: left == null ? undefined : [[1, left, 2000]],
+      });
+      v.sync(b.sample(t).get(1), t);
+      v.update(0.02, cam(), t);
+      assert.equal(!!v.toughnessBg?.visible, left != null);
+      assert.equal(v.hpFill.visible, left != null);
+      assert.equal(!!v.toughnessFill?.visible, left > 0);
+      if (left != null) {
+        const stun = v.icons.find((icon) => icon.visible);
+        assert.ok(stun);
+        assert.ok(stun.y + stun.height / 2 < v.toughnessBg.y - v.toughnessBg.height / 2);
+      }
+      if (left > 0) {
+        assert.equal(v.toughnessFill.width, v.hpFill.width / 2);
+        assert.ok(v.toughnessFill.y + v.toughnessFill.height < v.shieldBar.y);
+      }
+    }
+  } finally {
+    v.destroy();
+  }
 });

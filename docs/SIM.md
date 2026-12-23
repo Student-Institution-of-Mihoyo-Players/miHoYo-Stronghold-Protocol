@@ -2055,6 +2055,14 @@ remaining route and position at death, uses this flag for positive delays and sp
 immediately. See the [source record](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.md) and
 [captured spawn data](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.json).
 
+### Currency Protocol Break
+
+The test roster applies listed native Toughness Reduction once per basic attack per target on a successful damage hit: Xueyi reduces 20, Rappa 5, and Firefly, The Dahlia, Fugue and Boothill 10. Healing and follow-on damage do not count. Character-specific skill mechanics remain separate from this test-roster implementation. No active tier is required for the initial Break.
+
+At three members, the source owner's active Break bond grants deployed Break members +50% Weakness Break Efficiency plus 0.2 percentage points per layer, and +35% Break DMG plus 0.8 percentage points per layer. Weakness Broken targets take 100% Super Break DMG. At five members, the multiplier against Weakness Broken targets is 150%, and reducing a target that was not Weakness Broken also deals 50% Super Break DMG. At that tier, non-Break characters gain a base Toughness Reduction of 5 on each instance of eligible attack damage, including skill attack damage but excluding damage over time and true damage. These attacks can trigger Super Break but do not receive the member-only efficiency or damage bonuses.
+
+The hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Super Break uses 5 times theoretical reduction times the applicable multiplier; both damage types scale with (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery prevents further Toughness loss and restores 20% of maximum Toughness per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
+
 ### Periodic damage with battle.applyDot
 
 `battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Provide a nonblank string key and a finite positive atkRatio (or a finite positive amount when atkRatio is absent or null). Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.

@@ -3,6 +3,7 @@
 // Installed on Battle.prototype by server/sim/Battle.js (a method container: never instantiated; `this` is the battle).
 
 import { bondTimerView } from '../content/bonds/timers.js';
+import { hasBreak } from '../content/hsr/break.js';
 import { EVENT_BUFFER_CAP } from '../constants.js';
 import { elementView } from '../attack.js';
 import {
@@ -198,6 +199,8 @@ export class BattleEvents {
       stand = null,
       standCut = null,
       face = null;
+    // One deployed member is enough, even below the 3/5 activation thresholds.
+    const showToughness = this.allyUnits.some((u) => u.alive && u.deployed && hasBreak(u));
     let listed = null; // the ids in snap.units, built for the first enemy with a cut to report
     for (const u of this.units) {
       if (u.side === 'enemy' && u.atkStandCutAt >= 0) {
@@ -206,6 +209,13 @@ export class BattleEvents {
           (standCut || (standCut = [])).push([u.id, cutAt]);
       }
       if (!u.alive || !u.deployed || u.hidden) continue;
+      if (showToughness && u.side === 'enemy' && u.toughnessMax > 0) {
+        (snap.toughness ||= []).push([
+          u.id,
+          Math.ceil(Math.max(0, Math.min(u.toughness, u.toughnessMax))),
+          u.toughnessMax,
+        ]);
+      }
       if (u.mem.publishFacing) (face || (face = [])).push([u.id, u.facing]);
       const until = Math.round(u.atkStandUntil * 1000) / 1000;
       if (u.side === 'enemy' && !u.s.flags.fear && !u.s.flags.stun && Number.isFinite(until) && until > snap.t) {

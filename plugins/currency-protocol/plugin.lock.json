@@ -20,6 +20,10 @@
       "sha256": "3dcf169bcd2d1a3410b75f492bacb19fab865689b2dcd1a09ea7a461697d6b3b",
       "bytes": 5678
     },
+    "assets/bonds/break.webp": {
+      "sha256": "88a5b903aee8f0723b5cf978593dfbe1fcff3cf213b74a8c392a1c8806ad5d87",
+      "bytes": 1622
+    },
     "assets/bonds/combo.webp": {
       "sha256": "162b10d7c8ebdd08f014f42bf34877bebde1f98a0490608eddc92635ed55245f",
       "bytes": 1474
@@ -121,20 +125,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "9ef748da83e2e5b841ed8dc10b64830bc473b2edbb73bc81db5526c30a319175",
-      "bytes": 4991
+      "sha256": "e77c9680c0dadb277352b93e73953ebbc9c80d5e3c8b51b63392a6ff80ac0a54",
+      "bytes": 5912
     },
     "i18n/ja.json": {
-      "sha256": "deb4ed2938da581b7498b0b275d438ac695b730d46b3b1a1d810ea47bd633c15",
-      "bytes": 1638
+      "sha256": "b021bb8c1b346216ca3675a1c0cd0c0e5d9ce6f6cd51ab89ce7e29011acffa49",
+      "bytes": 2844
     },
     "i18n/ko.json": {
-      "sha256": "779d86c6d95003c8043219d71f232d81f388fb490c35931a04e8fde6d6a93817",
-      "bytes": 1615
+      "sha256": "1d491c5967d60f83398ff3c040074b1f083e10c650789b7dbd665123fc4540b3",
+      "bytes": 2823
     },
     "i18n/zh-TW.json": {
-      "sha256": "eb8fb810d24873aece8a65bb28499fd20347899e615ee31ee3cf07507fd0fb52",
-      "bytes": 1283
+      "sha256": "7b9a1db0665e8e7c39a2b36e68290f1965f502abf9708c9160fea349f6c59e80",
+      "bytes": 2231
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -149,8 +153,8 @@
       "bytes": 2887
     },
     "modules/bonds/break/bond.json": {
-      "sha256": "b90d62d7053b3216b8f4ff7f4dcc16276568642e76452c3ffd841d4299676fbb",
-      "bytes": 341
+      "sha256": "0fb334635ac8f607f6e2936585a4cb36da0208c5a98933a1eedebaa249c60962",
+      "bytes": 1593
     },
     "modules/bonds/counter/bond.json": {
       "sha256": "3b24239701376faefdd1e18976e995f1c3e58fdec60bab03dedc2a91c92dd2ef",
@@ -209,8 +213,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "3c56627fa6ce0c86e9dc0e68bfbc07c370a8e8046d0158f47c675b258ff38710",
-      "bytes": 3674
+      "sha256": "b6a8fd23cff2ae7136a74a78d0f109aeb8f5476432a843a6d36c2c5d2b6ea8d4",
+      "bytes": 3741
     }
   },
   "spine": {}
