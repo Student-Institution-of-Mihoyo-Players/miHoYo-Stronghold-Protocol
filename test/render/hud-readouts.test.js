@@ -754,7 +754,7 @@ test('enemy Toughness shares the HP width, clears with the snapshot and stays ab
     ]) {
       b.push({
         t,
-        units: [tuple(1, 1000, { flags: UF.SHIELD })],
+        units: [tuple(1, 1000, { flags: UF.SHIELD | UF.STUNNED })],
         toughness: left == null ? undefined : [[1, left, 2000]],
       });
       v.sync(b.sample(t).get(1), t);
@@ -762,6 +762,11 @@ test('enemy Toughness shares the HP width, clears with the snapshot and stays ab
       assert.equal(!!v.toughnessBg?.visible, left != null);
       assert.equal(v.hpFill.visible, left != null);
       assert.equal(!!v.toughnessFill?.visible, left > 0);
+      if (left != null) {
+        const stun = v.icons.find((icon) => icon.visible);
+        assert.ok(stun);
+        assert.ok(stun.y + stun.height / 2 < v.toughnessBg.y - v.toughnessBg.height / 2);
+      }
       if (left > 0) {
         assert.equal(v.toughnessFill.width, v.hpFill.width / 2);
         assert.ok(v.toughnessFill.y + v.toughnessFill.height < v.shieldBar.y);

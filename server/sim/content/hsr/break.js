@@ -1,6 +1,7 @@
 // Percentages are fractions, except Break Effect (points).
 import { bondState, unitBonds } from '../support/index.js';
 
+const TOUGHNESS_EPSILON = 1e-8;
 const ids = ['bond_x_currency_roster_test_break', 'bond_x_currency_protocol_break'];
 export function hasBreak(unit) {
   return unit.kind === 'op' && unitBonds(unit).some((id) => ids.includes(id));
@@ -75,7 +76,8 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
 
   // Use the pre-hit state: a crossing hit can Break once plus the five-member 50% rider,
   // never the 150% broken-target payout. Excess reduction is not a second hit.
-  target.toughness = Math.max(0, target.toughness - reduction);
+  const remaining = target.toughness - reduction;
+  target.toughness = remaining <= TOUGHNESS_EPSILON ? 0 : remaining;
   let dealt = 0;
   if (target.toughness === 0) {
     target.toughnessRecovering = true;
@@ -112,7 +114,7 @@ export function installBreak(battle) {
     for (const enemy of battle.enemies) {
       if (!enemy.alive || !enemy.toughnessRecovering) continue;
       enemy.toughness += enemy.toughnessMax * 0.2 * dt;
-      if (enemy.toughness >= enemy.toughnessMax - 1e-8) {
+      if (enemy.toughness >= enemy.toughnessMax - TOUGHNESS_EPSILON) {
         enemy.toughness = enemy.toughnessMax;
         enemy.toughnessRecovering = false;
       }

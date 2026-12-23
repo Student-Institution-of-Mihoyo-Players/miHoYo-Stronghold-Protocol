@@ -640,6 +640,23 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   assert.equal(enemy.toughness, 1000);
   assert.equal(enemy.toughnessRecovering, false);
 
+  // Xueyi and non-members reach exactly 1000 despite fractional reductions.
+  bonds[id] = { active: true, tier: 2, layers: 20 };
+  const mixed = spawn();
+  for (let i = 0; i < 25; i++) hit(h.unit(2), mixed);
+  for (let i = 0; i < 45; i++) hit(outsider, mixed);
+  near(mixed.toughness, 5);
+  assert.ok(extras.every(({ tag }) => tag === 'hsr:superBreak'));
+  extras.length = 0;
+  hit(outsider, mixed);
+  assert.equal(mixed.toughness, 0);
+  assert.ok(mixed.s.flags.stun);
+  assert.equal(mixed.toughnessRecovering, true);
+  expectExtras(outsider, [
+    ['break', 3000],
+    ['superBreak', 12.5],
+  ]);
+
   // Five members: unbroken Super Break is 50% and every eligible outsider damage instance reduces by 5.
   const boss = spawn('boss');
   bonds[id] = { active: true, tier: 2, layers: 30 };

@@ -2653,7 +2653,11 @@ export class UnitView {
     // status icons row above the bars
     const icons = this._iconKeys();
     const isz = clamp(s * 0.26, 12, 26);
-    const iy = cy - bh / 2 - isz / 2 - 3;
+    let barTop = cy - bh / 2;
+    if (showHp) barTop = this.hpBg.y - this.hpBg.height / 2;
+    if (shielded) barTop = Math.min(barTop, this.shieldBar.y - this.shieldBar.height / 2);
+    if (this.toughnessBg?.visible) barTop = Math.min(barTop, this.toughnessBg.y - this.toughnessBg.height / 2);
+    const iy = barTop - isz / 2 - 3;
     for (let i = 0; i < this.icons.length; i++) {
       const ic = this.icons[i];
       const key = icons[i];
