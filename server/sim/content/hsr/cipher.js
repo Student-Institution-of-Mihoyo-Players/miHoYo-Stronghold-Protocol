@@ -95,7 +95,7 @@ export function cipherKit(bb) {
     },
     skill: {
       kind: 'instant',
-      trigger: { rule: 'CUSTOM_RANGE', grid: PATRON_GRID },
+      trigger: { rule: 'CUSTOM_RANGE', grid: PATRON_GRID, extendCustomRange: true },
       allyTargets: false,
       onStart({ battle, unit }) {
         const main = select(battle, unit);

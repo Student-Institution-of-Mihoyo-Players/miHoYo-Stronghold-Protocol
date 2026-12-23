@@ -651,4 +651,11 @@ Use `{"layers":{"bond":"highestActivePerPair","amount":1}}` only on `battleResul
 
 ## HSR combat roles
 
-For compact `hsr-*` and `currency-roster-test` operators, omit `profession`, `subProfessionId` and `subProfessionName`. Set `attackKind`, `dmgType`, `position` and `canHitFly` to describe combat and placement. Legacy class fields are accepted but ignored for these operators. Other compact plugins still require profession and subclass IDs.
+For compact `hsr-*` and `currency-roster-test` operators, omit `profession`, `subProfessionId` and `subProfessionName`. Declare `attackKind`, `dmgType` and `position`. Set `canHitFly` when overriding the default.
+Valid legacy class values are ignored for these operators. Other compact operator plugins still require
+`profession` and `subProfessionId`.
+
+See [operator fields and JSON example](HSR-COMBAT.md#example-operator-fields) and
+[range at cast time](HSR-COMBAT.md#range-at-cast-time). The compact input may omit `basicCombat`.
+Expansion supplies an object even for standard attacks. Preserve it when consuming expanded records.
+Use explicit gameplay criteria for new equipment and bonds. HSR records have no legacy class to match.

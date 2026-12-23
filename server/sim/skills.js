@@ -52,7 +52,7 @@
 //   also carries `noAmmo` (set it to true: this attack spends no ammo). onEnd runs while the skill's mods / range are
 //   still applied (`active` is already false); they are removed right after it (unless onEnd re-activated the skill).
 
-import { absoluteRangeKeys, canTargetEnemy, sortEnemyTargets } from './targeting.js';
+import { absoluteRangeKeys, skillRangeExtend, canTargetEnemy, sortEnemyTargets } from './targeting.js';
 import { AUTO_OP_COOLDOWN, COLS, ROWS } from './constants.js';
 import { boundedCount } from '../../shared/plugins/limits.js';
 import { fieldCap } from '../../shared/plugins/officialBounds.js';
@@ -120,6 +120,7 @@ export class SkillRuntime {
       null;
     // kit options: an injured, healable ally of the trigger grid with an HP ratio of at most `hpAtMost` (SKILL_RANGE:
     // instead of an enemy; DEFAULT: a heal target at the normal attack cadence)
+    this.extendCustomRange = !!trig.extendCustomRange;
     this.triggerAllies = !!trig.allies;
     this.triggerEnemies = !!trig.enemies; // mixed attack/heal skills may also open for a selectable enemy
     this.triggerHpAtMost = Number.isFinite(+trig.hpAtMost) && +trig.hpAtMost > 0 ? +trig.hpAtMost : 1;
@@ -520,10 +521,21 @@ export class SkillRuntime {
   _triggerKeys() {
     const u = this.unit;
     const tile = u.tileR * COLS + u.tileC;
-    const ext = this.rule === 'ACTIVE_RANGE' && !this.spec.targeting?.noRangeExtend ? u.s.baseRangeExtend || 0 : 0;
+    // SINGLE_ENEMY previews the running skill. Custom grids stay fixed unless explicitly linked to permanent range.
+    let ext = 0;
+    if (this.rule === 'SINGLE_ENEMY') ext = skillRangeExtend(u, this.spec.targeting);
+    else if (
+      (this.rule === 'ACTIVE_RANGE' || (this.rule === 'CUSTOM_RANGE' && this.extendCustomRange)) &&
+      !this.spec.targeting?.noRangeExtend
+    )
+      ext = u.s.baseRangeExtend || 0;
     if (!this._trigKeys || this._trigTile !== tile || this._trigDir !== u.dir || this._trigExt !== ext) {
-      this._trigKeys = absoluteRangeKeys(this.triggerGrid, u.tileR, u.tileC, u.dir, ext);
+      this._trigKeys = absoluteRangeKeys(this.triggerGrid || u.rangeGrid || [[0, 0]], u.tileR, u.tileC, u.dir, ext);
       this._trigSet = new Set(this._trigKeys);
+      if (!this.triggerGrid && u.extraRangeKeys) {
+        for (const key of u.extraRangeKeys) this._trigSet.add(key);
+        this._trigKeys = [...this._trigSet];
+      }
       this._trigTile = tile;
       this._trigDir = u.dir;
       this._trigExt = ext;
@@ -641,7 +653,7 @@ export class SkillRuntime {
     if (this.battle.rangeChanged(u)) this.battle._refreshRange(u);
     const override = this.spec.targeting;
     const profile = override?.canHitFly == null ? u.profile : { ...u.profile, canHitFly: override.canHitFly };
-    const keys = this.triggerGrid ? this._triggerKeys() : u.rangeKeys;
+    const keys = this.triggerGrid || changesRange(override) ? this._triggerKeys() : u.rangeKeys;
     const enemies = this.battle.enemiesInKeys(keys, u, profile);
     if (!this.triggerGrid && !profile.strictAttackRange && u.blocking.length) {
       for (const enemy of this.battle.blockedTargets(u, profile)) if (!enemies.includes(enemy)) enemies.push(enemy);

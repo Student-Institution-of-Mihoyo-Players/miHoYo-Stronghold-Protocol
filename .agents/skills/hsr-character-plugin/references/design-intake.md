@@ -47,3 +47,16 @@ Do not silently convert missing stats to zero or copy a previous character's per
 - For example, permission to use temporary base stats allows documented prototype numbers. Permission to add
   generic combat mechanisms covers the described gap within that task. Check if the SDK already supports it.
   The next character inherits neither permission automatically.
+
+### Combat intake checklist
+
+- Record melee, ranged, heal or none. For offensive attacks record damage type separately. Collect
+  interval, block count and range for normal and elite forms. Mark unchanged values explicitly.
+- Default to single hits at full power, own-tile coverage and no distance falloff. Melee deploys on
+  ground and targets ground. Ranged deploys on ground or high tiles and prioritizes eligible flyers.
+  Healing uses ranged placement. For non-attacking units record placement explicitly.
+- Ask about exceptions only when the design needs them. Record target count, splash radius and ratio,
+  healing basis, blind spots, air eligibility, priority, timing and duration as applicable.
+- For direct single-enemy casts, document any priority overriding the last eligible basic target.
+  Specify whether custom areas scale with range bonuses. Distinguish permanent and temporary effects.
+  Record any special equipment or bond eligibility directly.

@@ -293,3 +293,8 @@ export function aggroCmp(a, b) {
   if (ta !== tb) return tb - ta;
   return (b.aggroSeq || b.deploySeq) - (a.aggroSeq || a.deploySeq);
 }
+
+/** Shared by pre-cast targeting and the running skill. */
+export function skillRangeExtend(unit, targeting) {
+  return (targeting?.noRangeExtend ? 0 : unit.s.rangeExtend) + (targeting?.rangeExtend || 0);
+}
