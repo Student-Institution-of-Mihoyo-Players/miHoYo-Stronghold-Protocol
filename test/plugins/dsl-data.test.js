@@ -162,7 +162,7 @@ function characterContent(t, id) {
   const currency = read('../currency-protocol/plugin.json');
   delete currency.assets;
   currency.permissions = ['data.add'];
-  const files = [...currency.data, currency.i18n.en];
+  const files = [...currency.data, ...Object.values(currency.i18n)];
   f.put(
     'currency-protocol',
     currency,

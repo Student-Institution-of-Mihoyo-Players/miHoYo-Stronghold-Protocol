@@ -15,7 +15,7 @@ import { presetCamera } from '../../public/js/render/projection.js';
 import { SnapshotBuffer, normalizeSnapshot } from '../../public/js/render/interp.js';
 import { renderInfo } from '../../public/js/render/app/info.js';
 import { UF } from '../../shared/constants.js';
-import { makeBattle, enemyRec } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 import { unitInfo } from '../../server/sim/snapshot.js';
 
 let fake, FX, UnitView, COLORS, AMMO_BAR, WOLF_PIPS;
@@ -725,12 +725,14 @@ describe('the chain: sim → snapshot → SnapshotBuffer → UnitView', () => {
 test('one fielded Break operator reveals independent enemy Toughness until retreat', () => {
   const h = makeBattle({
     autoFinish: false,
-    defs: { enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e7, speed: 0 }) } },
-    units: [{ uid: 1, chessId: 'chess_char_1_01_a', row: 10, col: 3 }],
+    defs: {
+      chess: { break_op: chessRec({ id: 'break_op', bonds: ['bond_x_currency_protocol_break'] }) },
+      enemies: { enemy_dummy: enemyRec({ key: 'enemy_dummy', hp: 1e7, speed: 0 }) },
+    },
+    units: [{ uid: 1, chessId: 'break_op', row: 10, col: 3 }],
     enemies: [{ key: 'enemy_dummy', pos: [10, 5] }],
   });
   const op = h.unit(1);
-  op.def = { ...op.def, bonds: ['bond_x_currency_protocol_break'] };
   h.run(0.2);
   const enemy = h.b.enemies[0];
   assert.deepEqual(h.b.snapshot().toughness, [[enemy.id, 1000, 1000]]);
