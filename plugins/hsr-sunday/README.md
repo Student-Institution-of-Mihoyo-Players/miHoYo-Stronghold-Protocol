@@ -27,7 +27,7 @@ Without it the plugin panel lists every script plugin (Sunday and Aglaea) as una
 - Prototype tier-2 Supporter base stats: normal `1350 HP / 430 ATK / 100 DEF / 15 RES / 1.6s BAT / 13 cost`, elite `1750 HP / 540 ATK / 125 DEF / 20 RES / 1.6s BAT / 13 cost`; trait, skill, and talent multipliers stay equal across forms until elite scaling is finalized.
 - Basic attacks and `【荆棘】` deal Arts damage; `1` battlefield tile equals `1` meter for displacement damage.
 - The skill triggers automatically at full SP (`AUTO` / `SP_FULL`), pauses re-casting for `7s` after ending (`endCooldown: 7`), grants `+1` SP/s directly via `giveSp`, and summons the paper doll as a visual effect rather than an independent unit.
-- `Phantasmoon Games` (`thresholds: [2, 3, 4]`, faction) and `Energy` (`thresholds: [1]`, style) are placeholder board-count bonds in `currency-protocol` until their full bond effects are designed.
+- `Phantasmoon Games` (`thresholds: [2, 3, 4]`, faction) is a placeholder board-count bond. The shared [Energy](../currency-protocol/README.md) style activates at two deployed members, so Sunday alone cannot earn its Prep layer.
 - Because the Trailblaze Silver Rail train mechanic is not yet implemented in `currency-protocol`, `hsr-sunday` exposes standard battle hooks (`hsr:trainImpact` and train-tagged `damageApplied`) ready for integration and directly tested in CI.
 
 ## Media & Installation

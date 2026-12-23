@@ -26,6 +26,10 @@
       "sha256": "4b72dab5639157e3477613ec5e799ae2039a05fc87e6b4bd83ed6434adcd7fad",
       "bytes": 10225
     },
+    "assets/bonds/energy.png": {
+      "sha256": "6eb2f5b8f18f43c61ac5f92407e69b791396d8647acad9b963d62138c6723535",
+      "bytes": 10471
+    },
     "assets/bonds/golden-hotel.png": {
       "sha256": "23f1cc1a07f79bc806cb48677f200cdd592dfb5e6eacda9741985770287980f7",
       "bytes": 7311

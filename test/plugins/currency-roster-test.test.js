@@ -9,7 +9,7 @@ import { ROOT } from '../../server/data.js';
 import { fixture } from '../helpers/contentFixtures.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { GameData } from '../../server/match/gamedata.js';
-import { makeMatch, DATA } from '../match/harness.js';
+import { makeMatch, DATA, give, legalTileFor } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
 import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
@@ -221,6 +221,56 @@ test('the design roster is the only visible shop roster in its test version', (t
     };
     assert.deepEqual(walk(data[file]), [], `${file} still grants an original roster character`);
   }
+});
+
+test('Energy counts distinct board members and fills squad SP from a match snapshot', (t) => {
+  const set = composed(t);
+  const energy = 'bond_x_currency_protocol_energy';
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const deploy = (id) => {
+    const chess = 'chess_x_currency_roster_test_' + id;
+    const tile = legalTileFor(h.m, ps, chess);
+    give(h.m, ps, chess, 'board', tile);
+    return tile.join(',');
+  };
+  ps.layers[energy] = 40;
+  deploy('041_a'); // Sunday
+  const duplicate = deploy('041_b');
+  give(h.m, ps, 'chess_x_currency_roster_test_020_a', 'hand');
+  assert.equal(ps.bonds[energy].tier, 0);
+  ps.board.delete(duplicate);
+  const huohuo = deploy('014_a');
+  deploy('001_a'); // Kafka, outside Energy
+  assert.equal(ps.bonds[energy].tier, 1);
+  const input = ps.battleInput();
+  const battle = makeBattle({ data: new DataSource(set.data), players: [input] });
+  battle.b.start();
+  assert.deepEqual(battle.b.errors, []);
+  assert.deepEqual(
+    battle.b.allyUnits.map((u) => u.skill.activations),
+    [0, 0, 0],
+  );
+  for (const { skill } of battle.b.allyUnits) {
+    assert.ok(skill.spCost > 0);
+    assert.equal(skill.spTotal, skill.spCost * skill.maxCharges);
+  }
+  const feiying = deploy('045_a');
+  assert.equal(ps.bonds[energy].tier, 2);
+  ps.board.delete(feiying);
+  ps.board.delete(huohuo);
+  ps.recompute();
+  assert.equal(ps.bonds[energy].active, false);
+  assert.equal(ps.bonds[energy].layers, 40);
 });
 
 test('both redirected first-round strategy grants award test roster pieces', (t) => {
