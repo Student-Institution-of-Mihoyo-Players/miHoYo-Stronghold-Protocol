@@ -2058,3 +2058,7 @@ immediately. See the [source record](https://github.com/Student-Institution-of-M
 ### Periodic damage with battle.applyDot
 
 `battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Provide a nonblank string key and a finite positive atkRatio (or a finite positive amount when atkRatio is absent or null). Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.
+
+### Extra skill casts
+
+Use `skill.activate(reason, { extra: true })` for a repeat that ignores cooldown and spends no charge or SP. Target and deployment checks still apply. The `skillStart` event reports `extra` so repeat casts can grant team ATK without refreshing personal Combo chance. Normal casts read the owner's live Combo bond layers. Repeats never consume those layers.

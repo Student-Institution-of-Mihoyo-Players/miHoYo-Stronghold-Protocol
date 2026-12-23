@@ -2,28 +2,28 @@
 
 Standalone character development plugin. It depends on the shared `currency-protocol` plugin and declares support for the five game versions currently registered in `shared/versions.js`.
 
-## Prototype record
+## Combat
 
-- Tier 1 Sniper, block count 1; belongs to Beast Garden (奇兽花园) and Combo (连击).
-- Stats, cost, range, attack interval and the basic attack skill values are placeholders. The record temporarily references the official fastshot kit; replace it when the multi-hit design is specified.
-- The record field `skills` carries a placeholder description; it does not implement multiple hit events.
+[Design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#c-ci007fb476b). Tier 1 ranged physical attacker with one block. Basic ATKs recover 1 of 6 SP. The instant skill fires once and bounces three times with a 4s cooldown. Each bounce adds 5% of base skill damage, retained through Combo repeats until the next basic attack. Both forms use the same kit.
+
+[ASSUMED] Prefer a different in-range enemy in query order and repeat on a lone survivor. Roll Palsy once per allied cast for the whole area. Each acquisition grants 1, 2, 3, then 4 layers to both Beast Garden and Combo, capped at 4 per acquisition.
 
 ## Art and Spine
 
-The battle sprite uses the supplied seated anniversary rig. `Attack` raises an original pistol, flashes at the `OnAttack` frame (frame 6 at 30 fps), kicks the shoulder, elbow and wrist upward, and settles back to the seated pose. The original idle and emotes are retained.
+The battle sprite uses the supplied seated anniversary rig. `Attack` raises the supplied design adapted as a chibi pistol, flashes at the `OnAttack` frame (frame 6 at 30 fps), kicks the shoulder, elbow and wrist upward, and settles back to the seated pose. Skill_1 uses the same hand anchor and a 13-frame wind-up, a contracting emerald ring and a three-frame flash. The wind-up is visual only and does not delay instant skill damage. The original idle and emotes are retained.
 
 The build crops the supplied square illustration into three assets. `avatar.png` is the square head icon for operator loadout. `shop-portrait.png` is a head and shoulders crop for the shop. `illustration.png` keeps the full figure centered for character details and the room card.
 
 To rebuild the local media, run this from a source checkout with PowerShell:
 
 ```powershell
-& ./local-art/anaxa-spine-3.8/build-media.ps1 -Source '<1405_那刻夏 folder>' -Illustration '<supplied PNG>'
+& ./local-art/anaxa-spine-3.8/build-media.ps1 -Source '<1405_那刻夏 folder>' -Illustration '<supplied PNG>' -Pistol '<transparent side-view PNG>' -SkillIcon '<SkillIcon_1405_BP.png>'
 node tools/plugin.mjs pack hsr-anaxa-test
 ```
 
 The build reads the original through its supplied 3.8 JSON conversion and writes the editable attack rig to `.cache/anaxa-work/anaxa.json`. The binary, atlas pages and illustration live under this plugin's Git-ignored `assets/`.
 
-The full and lite game releases include the plugin definition. Install the separate `hsr-anaxa-test-1.0.2-assets.zip` with SHA-256 verification from the project root using `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path-to-zip>` (or pass a directory containing multiple `*-assets.zip` files). Package the media ZIP with `npm run package:plugin-assets -- hsr-anaxa-test`.
+The full and lite game releases include the plugin definition. Install the separate `hsr-anaxa-test-1.1.1-assets.zip` with SHA-256 verification from the project root using `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path-to-zip>` (or pass a directory containing multiple `*-assets.zip` files). Package the media ZIP with `npm run package:plugin-assets -- hsr-anaxa-test`.
 
 Run `node tools/plugin.mjs check hsr-anaxa-test --strict`, `node tools/plugin.mjs pack hsr-anaxa-test` and `node tools/plugin.mjs test hsr-anaxa-test` while iterating. See `docs/PLUGINS.md` and `docs/PLUGIN-GUIDE.md`.
 

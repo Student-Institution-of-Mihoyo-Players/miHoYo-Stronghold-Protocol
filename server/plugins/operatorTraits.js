@@ -150,6 +150,24 @@ export function validateTraitSpec(spec, pluginId, data = null) {
       if (!object(entry) || !TRAIT_EVENTS.includes(entry.when))
         fail('trait.meta.when', 'unknown operator event', 'PLUGIN_DSL_TRIGGER');
       walk(entry.if);
+      if (entry.gainLayerCap !== undefined) {
+        if (
+          entry.when !== 'gain' ||
+          entry.if !== undefined ||
+          !Number.isInteger(entry.gainLayerCap) ||
+          entry.gainLayerCap < 1 ||
+          entry.gainLayerCap > 64 ||
+          !Array.isArray(entry.do) ||
+          !entry.do.length ||
+          entry.do.some((a) => a?.layers?.amount !== 1)
+        )
+          fail(
+            'trait.meta.gainLayerCap',
+            'requires unconditional gain of single layers and cap 1..64',
+            'PLUGIN_DSL_ACTION',
+          );
+        delete entry.gainLayerCap;
+      }
       const battleResult = entry.when === 'battleResult';
       entry.when = 'roundStart';
       for (const action of entry.do ?? []) {

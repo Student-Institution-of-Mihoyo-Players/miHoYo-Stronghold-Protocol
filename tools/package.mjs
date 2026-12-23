@@ -170,7 +170,7 @@ const MARCH7_FILES = [
   MARCH7_LOCK,
   ...['README.md', 'plugin.json', 'data/operator.json'].map((file) => `plugins/hsr-march-test/${file}`),
 ];
-const ANAXA_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json'].map(
+const ANAXA_FILES = ['i18n/en.json', 'README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json'].map(
   (file) => `plugins/hsr-anaxa-test/${file}`,
 );
 const EVERNIGHT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'data/token.json'].map(

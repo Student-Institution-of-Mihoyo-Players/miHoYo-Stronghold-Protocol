@@ -111,6 +111,14 @@
           "fps": 24,
           "blend": "add",
           "scale": 1.15
+        },
+        "thrust": {
+          "image": "fx/garmentmaker.png",
+          "frames": 6,
+          "cols": 6,
+          "fps": 36,
+          "blend": "add",
+          "scale": 0.72
         }
       }
     }

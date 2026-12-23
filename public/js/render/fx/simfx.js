@@ -81,6 +81,14 @@ export class FxSim {
     const p = chest(at.v);
     const s = p.s;
     switch (spec.a) {
+      case 'anaxaShot': {
+        const hop = clamp(num(ex.bounce, 0), 0, 3);
+        const a = this._viewOf(ex.from) || { x: num(ex.startX, x), y: num(ex.startY, y) };
+        const b = this._viewOf(ex.to) || { x, y };
+        this.beamList.push({ a, b, hop, t: -(13 / 30 + hop * 0.16) / ts, dur: 0.34 / ts, speed: ts });
+        if (this.beamList.length > 40) this.beamList.shift();
+        return;
+      }
       case 'blast': {
         if (r >= 12) {
           this.flashScreen(col, 0.5);

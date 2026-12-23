@@ -11,6 +11,62 @@ const FLAME_TAIL = 0.2,
 
 const FLAME_TINTS = Object.freeze([0xffd27a, 0xffa94d, 0xff8a3d, 0xff5a2a]);
 
+// One moving crystal per segment. The impact can linger while the next bounce travels.
+export function drawAnaxaShot(g, x, y, tx, ty, s, t) {
+  if (t < 0 || t >= 0.34) return;
+  const teal = 0x50ffe0,
+    gold = 0xffdc83;
+  const u = Math.min(1, t / 0.16),
+    dx = tx - x,
+    dy = ty - y;
+  const len = Math.hypot(dx, dy),
+    c = len ? dx / len : 1,
+    sn = len ? dy / len : 0;
+  const px = x + u * dx,
+    py = y + u * dy;
+  const k = Math.min(1, (0.34 - t) / 0.18);
+  g.lineStyle(0);
+  for (const [r, a] of [
+    [0.32, 0.1],
+    [0.22, 0.25],
+    [0.13, 0.65],
+  ])
+    g.beginFill(teal, a * k)
+      .drawCircle(px, py, s * r * k)
+      .endFill();
+  if (u < 1) {
+    const tail = Math.min(len * u, s * 0.86);
+    for (const offset of [-1, 0, 1]) {
+      g.lineStyle(s * (offset ? 0.018 : 0.082), offset ? gold : teal, 0.8);
+      g.moveTo(px, py).lineTo(px - c * tail - sn * offset * s * 0.09, py - sn * tail + c * offset * s * 0.09);
+    }
+    g.lineStyle(s * 0.024, gold)
+      .beginFill(0xf5ffff)
+      .drawPolygon([
+        px + c * s * 0.24,
+        py + sn * s * 0.24,
+        px - sn * s * 0.105,
+        py + c * s * 0.105,
+        px - c * s * 0.24,
+        py - sn * s * 0.24,
+        px + sn * s * 0.105,
+        py - c * s * 0.105,
+      ])
+      .endFill();
+  } else {
+    g.lineStyle(s * 0.025, teal, k).drawCircle(tx, ty, s * (0.14 + 0.36 * (1 - k)));
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + 0.2,
+        v = Math.cos(a) * s,
+        w = Math.sin(a) * s,
+        r = 0.1 + 0.43 * (1 - k);
+      g.lineStyle(s * 0.035, i % 2 ? gold : 0xffffff, k)
+        .moveTo(tx + r * v, ty + r * w)
+        .lineTo(tx + (r + 0.2 * k) * v, ty + (r + 0.2 * k) * w);
+    }
+  }
+  g.lineStyle(0);
+}
 export class FxBeams {
   /** A beam from view `a` to view `b`; `chain`: a bounce, `a` is the previous target (it leaves from its chest). */
   _beam(a, b, color, dur = 0.22, jitter = 1, chain = false) {
@@ -37,6 +93,14 @@ export class FxBeams {
     for (const bm of this.beamList) {
       bm.t += dt;
       if (bm.t >= bm.dur || !bm.a || !bm.b) continue;
+      if (bm.hop !== undefined) {
+        this._bodyPt(bm.a, bm.hop ? SHOT_HEIGHT.aim : SHOT_HEIGHT.launch, p);
+        this._bodyPt(bm.b, SHOT_HEIGHT.aim, q);
+        const offset = bm.hop ? 0 : Math.sign(q.x - p.x) * p.s * 0.42;
+        drawAnaxaShot(g, p.x + offset, p.y, q.x, q.y, p.s, bm.t * bm.speed);
+        this.beamList[w++] = bm;
+        continue;
+      }
       // a chain bounce leaves the previous target where the shot met it (its chest), a beam leaves the shooter's hands
       this._bodyPt(bm.a, bm.chain ? SHOT_HEIGHT.aim : SHOT_HEIGHT.launch, p);
       const px = p.x,

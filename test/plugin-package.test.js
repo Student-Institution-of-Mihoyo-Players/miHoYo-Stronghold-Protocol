@@ -37,6 +37,7 @@ const REQUIRED = [
   'plugins/hsr-anaxa-test/plugin.lock.json',
   'plugins/hsr-anaxa-test/README.md',
   'plugins/hsr-anaxa-test/data/operator.json',
+  'plugins/hsr-anaxa-test/i18n/en.json',
   'plugins/hsr-evernight-test/plugin.json',
   'plugins/hsr-evernight-test/plugin.lock.json',
   'plugins/hsr-evernight-test/README.md',
