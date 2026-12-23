@@ -83,4 +83,20 @@ checks passed. For partial work give the specific missing evidence or input. Do 
 
 ## HSR combat roles
 
-For compact `hsr-*` and `currency-roster-test` operators, omit `profession`, `subProfessionId` and `subProfessionName`. Set `attackKind`, `dmgType`, `position` and `canHitFly` to describe combat and placement. Legacy class fields are accepted but ignored for these operators. Other compact plugins still require profession and subclass IDs.
+For compact `hsr-*` and `currency-roster-test` operators, omit `profession`, `subProfessionId` and `subProfessionName`. Declare `attackKind`, `dmgType` and `position`. Set `canHitFly` when overriding the default.
+Valid legacy class values are ignored for these operators. Other compact operator plugins still require
+`profession` and `subProfessionId`.
+
+Use the [combat reference](../../../docs/HSR-COMBAT.md) and its JSON example before authoring.
+Check the following when creating or migrating an operator.
+
+1. Store standalone values in the operator file. Keep character IDs out of shared defaults and new
+   standalone characters out of the temporary roster table. Check both forms for block count, interval,
+   range including the origin unless explicitly excluded, and deployment.
+2. Check ordinary single hits at near and far range, mixed air/ground targeting and explicit exceptions.
+   Preserve `basicCombat` in expanded data. Never infer bond or equipment eligibility from a legacy class.
+3. For `SINGLE_ENEMY`, test a full-SP deployment, lost targets, attack cooldown and the extended range
+   boundary. Test `noRangeExtend` separately if used. Keep fixed custom areas fixed unless the design
+   explicitly scales them. Verify skill effects expire and normal attacks resume as designed.
+4. Validate both forms, deployment previews and filters alongside a vanilla operator. Report design
+   gaps and any untested cases. Keep deferred skill redesigns separate from combat migrations.

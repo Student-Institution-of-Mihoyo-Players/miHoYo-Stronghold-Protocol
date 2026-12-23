@@ -18,8 +18,36 @@ Edit the compact operator JSON listed in the plugin manifest's `operators` array
   `healRadius`, `secondaryHeal` and `noAttack`. Set `noAttack: true` for a non-attacking unit.
   Splash and secondary healing are relative to the primary amount. Keep only dynamic effects in
   scripts. Avoid duplicating static values in kit traits, which take precedence at runtime.
-- Preserve profession labels for the current package format and equipment. No branch traits
-  are applied to these operators. Pack and validate both forms after editing the source.
+- For compact `hsr-*` and `currency-roster-test` operators, omit `profession`, `subProfessionId`
+  and `subProfessionName`. Existing valid values are ignored. Expanded records have null profession,
+  subclass ID and subclass icon, and an empty subclass name. Other compact operator plugins still
+  require the profession and subclass ID. Vanilla operators retain their class rules.
+- Pack and validate both forms. Keep new equipment and bond eligibility independent of legacy classes.
+  A class-only equipment check cannot infer an HSR role from these empty fields.
+
+### Example operator fields
+
+Merge this fragment into a standalone compact operator alongside its identity, art, chess data and forms.
+The [full Guinaifen record](../plugins/hsr-guinaifen/data/operator.json) also shows the two forms.
+
+```json
+{
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "basicCombat": {
+    "splashRadius": 1,
+    "splashScale": 0.5
+  }
+}
+```
+
+This physical ranged attack can hit flyers and prioritizes them by default. Secondary targets within
+one tile take 50% of the primary attack amount before their own mitigation. For an ordinary single hit
+use `basicCombat: {}`. A form's `attackKind` and `dmgType` override operator defaults. Configure
+`canHitFly` and `targetPriority` at operator level for exceptions. Set `position` even when deployment
+follows the attack kind. Only `deploymentOverride` overrides that default for melee, ranged and healing.
+For `none`, specify the intended position and set `basicCombat.noAttack` to true.
 
 ## Display and filtering
 
@@ -27,7 +55,7 @@ The UI uses the expanded chess record's `basicCombat` object to identify HSR ope
 the test roster. Keep the empty object for standard attacks. Loadout search, ownership, shop cards
 and details use attack mode and damage type. Placement and air targeting are independent of those labels.
 Mixed rosters keep the original class filter for vanilla operators only. Healing and non-attacking units have separate
-attack filters. Selecting either clears the damage filter and vice versa. Legacy classes remain available for equipment rules.
+attack filters. Selecting either clears the damage filter and vice versa.
 
 ## Basic attacks
 
@@ -75,6 +103,17 @@ Use `trigger: 'SINGLE_ENEMY'` for a direct single-enemy cast. The script receive
 search area or set `targeting.priority` (e.g. `highestMaxHp`) to bypass attack history.
 Keep area, healing, reaction, ammo and self-buff skills on their own trigger rules.
 
+### Range at cast time
+
+For `SINGLE_ENEMY`, use the trigger grid if supplied, then `targeting.rangeGrid`, then the unit grid.
+Apply the current unit extension plus `targeting.rangeExtend`. With `targeting.noRangeExtend` only
+the skill extension applies. For example, a three-tile line with +1 from equipment and +1 from the
+skill reaches tile five, or tile four if the skill ignores equipment. This leaves basic range unchanged.
+
+`CUSTOM_RANGE` grids stay fixed by default. Cipher sets `trigger.extendCustomRange` to true so the cast
+check includes the same permanent extension as the Patron search. Temporary bonuses do not expand
+that grid. Test targets on the last eligible tile and one tile beyond it, before and after a range buff.
+
 ## Character exceptions
 
 Document each exception in the character design and player-facing text. Specify its targets, trigger
@@ -91,9 +130,11 @@ Natasha targets injured allies, including herself. Guinaifen's splash is an expl
 
 ## Migration checks
 
-- Treat any required legacy profession or subclass as compatibility metadata. Audit inherited behavior
-  in both forms before switching templates. Do not derive new equipment or bond eligibility from those
-  labels. Replacement equipment is separate work.
+- Load both forms without legacy fields. Check the expanded `basicCombat` object, deployment, attack
+  filters and range preview. Verify a mixed roster still exposes vanilla class filters for vanilla units.
+- Before retiring the test roster, compare each replacement's two forms against the approved design.
+  Remove the roster generator and its table lookup with the temporary plugin. Keep standalone records
+  and the shared defaults independent of the roster.
 - Test a mixed air/ground wave, only ground targets, an out-of-range flyer and a melee unit facing only
   flyers. Verify single-target hits, equal power at near and far range, own-tile coverage and skill expiry.
 - Deploy with full skill points both with and without an eligible enemy. Verify a cast before the first
@@ -135,4 +176,4 @@ Only the temporary test roster still receives a table override. No new active sk
 | Anaxa      | Unfinished skill left alone                                   | Single-target hit and three bounces                                                                     |
 | Hysilens   | Uses the incoming-damage trigger from PR #56                  | Incoming damage during the skill can apply DoT to the attacker. Implementation belongs to PR #56.       |
 
-PR #56 also owns Guinaifen and Natasha. The integration branch uses SINGLE_ENEMY for Guinaifen.
+PR #56 introduced the Guinaifen and Natasha changes. Guinaifen uses `SINGLE_ENEMY` for her skill.
