@@ -153,6 +153,8 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/xianzhou-fleet/bond.json',
   'plugins/currency-protocol/modules/bonds/stellar-travelers/bond.json',
   'plugins/currency-protocol/modules/bonds/break/bond.json',
+  'plugins/currency-protocol/modules/bonds/healing/bond.json',
+  'plugins/currency-protocol/modules/bonds/healing/README.md',
 ];
 const PRIVATE = [
   'plugins/mine/plugin.json',

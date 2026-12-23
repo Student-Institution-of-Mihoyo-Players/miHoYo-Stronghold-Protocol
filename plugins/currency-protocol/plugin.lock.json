@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "045a43041a562347e73b3668206082adc6f86c491d46081836a7100870fe6fe5",
-      "bytes": 6552
+      "sha256": "dbb6a7d4ca8c740be39c8042a40a81f18e5cdb9e6e16592e5e797d63a0c4cce8",
+      "bytes": 6688
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -117,20 +117,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "00458a6fccbb95d880088b70222460d59ac1add0a4e2432d8f0b549c25038162",
-      "bytes": 4490
+      "sha256": "a5c3f078da62826415e6c0450af8e92caf1d707ee308db83a9dd36e66f315274",
+      "bytes": 4951
     },
     "i18n/ja.json": {
-      "sha256": "0d6d9d2c242903a742667ebd9b85bad7b585b1e6cad65a3336e6eafbb7ed35e9",
-      "bytes": 924
+      "sha256": "d63cbc60fcd4beb014f8d0261bbd4acc82d06f4a722731782973bb3c480a7247",
+      "bytes": 1549
     },
     "i18n/ko.json": {
-      "sha256": "d818defec84662ac0bdbf3dd3076559e9cd869d0bcefae3f58fb9bc242e89ec1",
-      "bytes": 861
+      "sha256": "a9f009167374b42752ea6556cd74e480d09675a6cd40644a4b67dd347d3b8255",
+      "bytes": 1488
     },
     "i18n/zh-TW.json": {
-      "sha256": "90c430f1f9f40394a715332601f0ed46eb0fa633ecc28aa6ef92b7088274b2e8",
-      "bytes": 705
+      "sha256": "9d84b79495c68ac28031ea8af12096631197feda94bc8803c8636f591d1f8ec5",
+      "bytes": 1260
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -176,6 +176,14 @@
       "sha256": "26551b836cebfaec85348ae2bf2420dd97138486d39bba4dc5dd16c02cf0cc6a",
       "bytes": 334
     },
+    "modules/bonds/healing/README.md": {
+      "sha256": "e627d1e16f072ace04e978861ebca578646c17c11ebaee1281ef0410a559da10",
+      "bytes": 1633
+    },
+    "modules/bonds/healing/bond.json": {
+      "sha256": "08fe9cca37c30c28615e1b365a7fa34230b621306a3debe45d19f36bac384a62",
+      "bytes": 1281
+    },
     "modules/bonds/high-cloud-quintet/bond.json": {
       "sha256": "5b81f88fa99e4aab4da703ced63ac63310620057d7f8fd47902a59ff4f90147a",
       "bytes": 360
@@ -185,8 +193,8 @@
       "bytes": 361
     },
     "modules/bonds/roster-bonds.json": {
-      "sha256": "b0ab317d8ea92e0a0005b2ce489d4163a7a3165ce1e3bab5bf85f7e36698f784",
-      "bytes": 1218
+      "sha256": "3cada2adddce0283a841c25b23a08d022c215915ed998082d67003497ad637e0",
+      "bytes": 926
     },
     "modules/bonds/stellar-travelers/bond.json": {
       "sha256": "5adf9c457bd7d94256540ed5325d9b41b6d2fe43859f2ed02673a1041c1f22a6",
@@ -205,8 +213,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "785ce61ae842032839485b4b9f452d8e6674d8948b09f21663420b50209ba64c",
-      "bytes": 3607
+      "sha256": "6ce7dfe65214a45bed3fccf12ea51ccc1687825496469622b2635014d4ead4bb",
+      "bytes": 3646
     }
   },
   "spine": {}

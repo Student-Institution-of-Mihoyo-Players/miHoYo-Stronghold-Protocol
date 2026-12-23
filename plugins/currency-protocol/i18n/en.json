@@ -49,7 +49,8 @@
       },
       "bond_x_currency_protocol_healing": {
         "name": "Healing",
-        "desc": "Healing style bond."
+        "desc": "<2 members> All of your deployed characters gain 25% max HP (plus 1.2% per stack).\n<3 members> Each Healing character restores HP to all allied units within their own range every second, equal to 16% of the Healing character's ATK (plus 0.12% per stack).",
+        "effectDesc": "With 2 or more Healing members: your deployed characters gain +{0:0.0%} max HP. With 3 or more: each Healing character restores {1:0.00%} of their ATK as HP to all allied units in range every second."
       },
       "bond_x_currency_protocol_phantasmoon_games": {
         "name": "Phantasmoon Games",

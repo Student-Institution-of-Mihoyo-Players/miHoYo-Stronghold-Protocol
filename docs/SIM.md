@@ -2055,6 +2055,10 @@ remaining route and position at death, uses this flag for positive delays and sp
 immediately. See the [source record](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.md) and
 [captured spawn data](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/research/sarkaz-death-spawns-20261113.json).
 
+### Currency Protocol: Healing
+
+The [Healing style](../plugins/currency-protocol/modules/bonds/healing/README.md) takes its thresholds and layer-scaled values from the shared plugin. The two-member maximum HP bonus applies to the activating player's deployed characters, not summons. The three-member pulse uses each Healing member's current ATK and facing-dependent range every game second. In joint defense it can heal eligible allied units from either team, including targetable summons. Each pulse uses the ordinary attributed healing pipeline; it is not a basic attack, a skill cast, or a regeneration stat.
+
 ### Periodic damage with battle.applyDot
 
 `battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Provide a nonblank string key and a finite positive atkRatio (or a finite positive amount when atkRatio is absent or null). Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.
