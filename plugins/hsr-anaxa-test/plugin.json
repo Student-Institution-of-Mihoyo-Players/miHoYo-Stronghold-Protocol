@@ -12,7 +12,7 @@
   "scope": ["room"],
   "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "requires": {
-    "currency-protocol": "^0.1.5"
+    "currency-protocol": "^0.1.18"
   },
   "permissions": ["data.add", "dsl", "assets.add"],
   "assets": {
