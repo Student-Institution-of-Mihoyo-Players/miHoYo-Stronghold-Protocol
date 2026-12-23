@@ -2,8 +2,6 @@
   "op": 1,
   "charId": "char_x_hsr_march_test_one",
   "name": "三月七 / March 7th",
-  "profession": "WARRIOR",
-  "subProfessionId": "lord",
   "position": "MELEE",
   "attackKind": "ranged",
   "dmgType": "phys",

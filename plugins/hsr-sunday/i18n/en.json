@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_sunday_one_a": {
         "name": "Sunday",
-        "subProfessionName": "Supporter",
         "skill": {
           "name": "Benison of Paper and Rites",
           "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_sunday_one_b": {
         "name": "Sunday",
-        "subProfessionName": "Supporter",
         "skill": {
           "name": "Benison of Paper and Rites",
           "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",

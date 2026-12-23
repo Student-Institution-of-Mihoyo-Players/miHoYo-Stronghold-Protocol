@@ -7,9 +7,6 @@
       "voice": "char_x_hsr_hysilens_one"
     }
   },
-  "profession": "WARRIOR",
-  "subProfessionId": "lord",
-  "subProfessionName": "领主",
   "position": "MELEE",
   "attackKind": "melee",
   "dmgType": "phys",

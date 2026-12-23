@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_natasha_one_a": {
         "name": "Natasha",
-        "subProfessionName": "Medic",
         "trait": {
           "desc": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks.",
           "descRaw": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks."
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_natasha_one_b": {
         "name": "Natasha",
-        "subProfessionName": "Medic",
         "trait": {
           "desc": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks.",
           "descRaw": "Heals one ally for 50% of ATK. When an enemy in range takes DoT, the next Basic ATK heals 20% more. This effect stacks."

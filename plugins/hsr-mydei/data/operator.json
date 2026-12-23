@@ -7,9 +7,6 @@
       "voice": "char_x_hsr_mydei_one"
     }
   },
-  "profession": "WARRIOR",
-  "subProfessionId": "fearless",
-  "subProfessionName": "狂战士",
   "position": "MELEE",
   "attackKind": "melee",
   "dmgType": "phys",

@@ -33,8 +33,8 @@
       "bytes": 99061
     },
     "data/operator.json": {
-      "sha256": "84f4c3ae94ec41b6deccd58f026cb975df8e6d6fa1025b719ad4449388a26ce2",
-      "bytes": 4453
+      "sha256": "5bb26246e956a204dd29d3756f8a1717617e79e233383924d8e64f0fefcc1c7a",
+      "bytes": 4360
     },
     "fx/burst.png": {
       "sha256": "bd3981618673119e6de80d574a2c1f7cc80d4a7729c13e11fcabcffbe668e9dc",
@@ -45,8 +45,8 @@
       "bytes": 24013
     },
     "i18n/en.json": {
-      "sha256": "576e556bea962c91116d210c74673deabd997d009aabb56048a06018458b8b53",
-      "bytes": 2709
+      "sha256": "521276f5b2ab00cd08f5be056f015085805ad22a0349e62df9b43c4c097634ba",
+      "bytes": 2619
     },
     "plugin.json": {
       "sha256": "b79f6a8c34411b4cff247869799d32092389498de83d373fed41c345b86445d9",

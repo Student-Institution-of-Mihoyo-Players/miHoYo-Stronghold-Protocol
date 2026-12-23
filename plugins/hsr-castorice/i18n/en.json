@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_castorice_one_a": {
         "name": "Castorice",
-        "subProfessionName": "Core Caster",
         "skill": {
           "name": "Doomshriek, Bell of Resurgence",
           "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",
@@ -28,7 +27,6 @@
       },
       "chess_x_hsr_castorice_one_b": {
         "name": "Castorice",
-        "subProfessionName": "Core Caster",
         "skill": {
           "name": "Doomshriek, Bell of Resurgence",
           "desc": "Drains 15% current HP from deployed friendly operators (leaving at least 1 HP) to summon Pollux and unleash Nether Breath for AoE Arts damage; heals Pollux to full if already on the field. Pollux deals AoE Arts damage and heals nearby allies on departure.",

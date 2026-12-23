@@ -648,3 +648,7 @@ therefore remains unchanged. See PLUGIN-GUIDE.md for the fields, bounds, preview
 ### Battle result layer grants
 
 Use `{"layers":{"bond":"highestActivePerPair","amount":1}}` only on `battleResult` with a positive integer amount. Each pair of surviving board chess pieces grants that amount to one active bond with the most layers. Ties use ascending bond ID. No active bond or no complete pair grants nothing.
+
+## HSR combat roles
+
+For compact `hsr-*` and `currency-roster-test` operators, omit `profession`, `subProfessionId` and `subProfessionName`. Set `attackKind`, `dmgType`, `position` and `canHitFly` to describe combat and placement. Legacy class fields are accepted but ignored for these operators. Other compact plugins still require profession and subclass IDs.

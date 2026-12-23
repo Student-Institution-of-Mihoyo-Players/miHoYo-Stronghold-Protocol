@@ -114,7 +114,8 @@ test('Feixiao composes media-free, translates i18n, pins Spine lock, and runs in
     const rec = sandboxSet.data.chess[CHESS_PREFIX + suffix];
     assert.equal(rec.tier, 3);
     assert.equal(rec.position, 'MELEE');
-    assert.equal(rec.profession, 'WARRIOR');
+    assert.equal(rec.profession, null);
+    assert.ok(rec.basicCombat);
     assert.equal(rec.stats.blockCnt, 2);
     assert.equal(rec.rangeGrid.length, 10);
     assert.deepEqual(rec.bonds, [BOND_FOLLOW, BOND_XIANZHOU]);

@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_mydei_one_a": {
         "name": "Mydei",
-        "subProfessionName": "Berserker",
         "trait": {
           "desc": "Melee attacks hit one ground enemy. Using his skill consumes HP.",
           "descRaw": "Melee attacks hit one ground enemy. Using his skill consumes HP."
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_mydei_one_b": {
         "name": "Mydei",
-        "subProfessionName": "Berserker",
         "trait": {
           "desc": "Melee attacks hit one ground enemy. Using his skill consumes HP.",
           "descRaw": "Melee attacks hit one ground enemy. Using his skill consumes HP."

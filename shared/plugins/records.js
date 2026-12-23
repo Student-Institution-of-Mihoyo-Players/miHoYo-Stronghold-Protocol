@@ -122,20 +122,27 @@ function behavior(kit, talentMods, pluginId, validateDsl) {
 }
 
 function operator(data, r, pluginId, validateDsl) {
+  const combatRole = pluginId === 'currency-roster-test' || pluginId.startsWith('hsr-');
   if (r.op !== 1 || !recordId(r.charId, pluginId, 'char_x'))
     fail('PLUGIN_RECORD_ID', 'charId', 'namespaced charId required');
   if (
     r.as !== 'chess' ||
     typeof r.name !== 'string' ||
     !r.name ||
-    !['PIONEER', 'WARRIOR', 'TANK', 'SNIPER', 'CASTER', 'MEDIC', 'SUPPORT', 'SPECIAL'].includes(r.profession) ||
+    (!combatRole && (!own(r, 'profession') || !own(r, 'subProfessionId'))) ||
+    (own(r, 'profession') &&
+      !['PIONEER', 'WARRIOR', 'TANK', 'SNIPER', 'CASTER', 'MEDIC', 'SUPPORT', 'SPECIAL'].includes(r.profession)) ||
     !['MELEE', 'RANGED'].includes(r.position) ||
-    typeof r.subProfessionId !== 'string' ||
+    (own(r, 'subProfessionId') && typeof r.subProfessionId !== 'string') ||
     !Number.isInteger(r.rarity) ||
     r.rarity < 1 ||
     r.rarity > 6
   )
-    fail('PLUGIN_RECORD_TYPE', r.charId, 'operator identity, profession, position, rarity and as are required');
+    fail(
+      'PLUGIN_RECORD_TYPE',
+      r.charId,
+      'check operator identity, position, rarity and as. Non-HSR operators outside the test roster require profession and subProfessionId',
+    );
   if (!object(r.forms?.normal) || !object(r.forms?.elite))
     fail('PLUGIN_RECORD_TYPE', r.charId, 'normal and elite forms required');
   const b = behavior(r.kit, r.talentMods, pluginId, validateDsl);
@@ -147,9 +154,9 @@ function operator(data, r, pluginId, validateDsl) {
     name: r.name,
     appellation: r.appellation ?? r.name,
     rarity: r.rarity,
-    profession: r.profession,
-    subProfessionId: r.subProfessionId,
-    subProfessionName: r.subProfessionName ?? '',
+    profession: combatRole ? null : r.profession,
+    subProfessionId: combatRole ? null : r.subProfessionId,
+    subProfessionName: combatRole ? '' : (r.subProfessionName ?? ''),
     position: r.position,
     nationId: r.nationId ?? null,
     isNotObtainable: false,
@@ -159,7 +166,7 @@ function operator(data, r, pluginId, validateDsl) {
       portrait: art,
       portraitGolden: art,
       spine: art,
-      subProfIcon: `sub_${r.subProfessionId}_icon`,
+      subProfIcon: combatRole ? null : `sub_${r.subProfessionId}_icon`,
       ...(r.art?.ref ? { voice: r.art.ref } : {}),
       ...r.art?.assets,
     },
@@ -205,7 +212,7 @@ function operator(data, r, pluginId, validateDsl) {
         isDefault,
       };
     });
-    const combat = roster || pluginId.startsWith('hsr-') ? hsrCombat(r, f, roster) : null;
+    const combat = combatRole ? hsrCombat(r, f, roster) : null;
     const dmgType =
       combat?.dmgType ??
       f.dmgType ??

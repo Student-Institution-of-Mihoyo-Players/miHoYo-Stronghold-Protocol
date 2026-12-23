@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "5adac023f31899a8ccd412052f32f33b7334b0f33868dea03bc6dfa36250b9d2",
-      "bytes": 3088
+      "sha256": "faca67f0112fd5c2963a9c8a6354564d308f2d0931c4a7fc052182dec289478e",
+      "bytes": 3048
     },
     "assets/art/aglaea/avatar.png": {
       "sha256": "6930f984632e211c31e944021c00e1e4a5339939387aa89067ac18645bcf316b",
@@ -57,8 +57,8 @@
       "bytes": 2891
     },
     "data/operator.json": {
-      "sha256": "3049aeca782c6991ca93e65bd00e7d289fe7a2a5a2161955dbc188bdad4df6d0",
-      "bytes": 2504
+      "sha256": "cda6819a537be4d4779ac3f4a33d5f82f126b69e9dccd279e8c45f62c2dab029",
+      "bytes": 2387
     },
     "data/token.json": {
       "sha256": "921f54f2d0f92150ed6d5746f8d04c990831cd4688edd834ab42b6f284376661",
@@ -73,8 +73,8 @@
       "bytes": 5841
     },
     "i18n/en.json": {
-      "sha256": "0d4847f96a731d58a5486f5e0ffc9f1876f82d90b89788c49cde0d8a7c30e87b",
-      "bytes": 8171
+      "sha256": "00a4689ed7fd7c03cc3ae343714d56466698616e8fd677c571794adb91f296d7",
+      "bytes": 7947
     },
     "plugin.json": {
       "sha256": "02178929de117fbb71ba993e7f75f6996040fb08a95699ac6bd46b5dca311596",
@@ -85,8 +85,8 @@
       "bytes": 6084
     },
     "test/aglaea.test.js": {
-      "sha256": "571ddd8e3157a7b2413cc7e176374d0936f27ad064a7c65ef69a2efb687958c8",
-      "bytes": 12165
+      "sha256": "333260f1a8c616bf764e9b3646d48312a57a0a148e4fba692b14b2fe1589a5a4",
+      "bytes": 12151
     },
     "voice/cn/attack.mp3": {
       "sha256": "dc639e173cd40e9e10fb52a6b37758e6da8187ac8a242b7edc1beb9cb348ced7",

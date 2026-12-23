@@ -2,8 +2,6 @@
   "op": 1,
   "charId": "char_x_hsr_evernight_test_evernight",
   "name": "长夜月",
-  "profession": "SPECIAL",
-  "subProfessionId": "dollkeeper",
   "position": "MELEE",
   "attackKind": "melee",
   "dmgType": "arts",

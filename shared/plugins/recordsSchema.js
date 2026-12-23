@@ -40,18 +40,7 @@ export const RECORD_SCHEMA = {
   anyOf: [
     {
       type: 'object',
-      required: [
-        'op',
-        'charId',
-        'name',
-        'profession',
-        'subProfessionId',
-        'position',
-        'rarity',
-        'as',
-        'forms',
-        'skills',
-      ],
+      required: ['op', 'charId', 'name', 'position', 'rarity', 'as', 'forms', 'skills'],
       additionalProperties: false,
       properties: {
         op: { enum: [1] },

@@ -7,8 +7,6 @@
       "voice": "char_x_hsr_anaxa_test_anaxa"
     }
   },
-  "profession": "SNIPER",
-  "subProfessionId": "fastshot",
   "position": "RANGED",
   "attackKind": "ranged",
   "dmgType": "phys",

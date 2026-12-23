@@ -80,3 +80,7 @@ checks passed. For partial work give the specific missing evidence or input. Do 
 - When the user asks to commit/push/open a PR, follow the repository branch naming convention in `AGENTS.md`, use
   [.github/pull_request_template.md](../../../.github/pull_request_template.md), separate local vs GitHub Actions results
   with the head commit SHA, and attach before/after screenshots for visual changes.
+
+## HSR combat roles
+
+For compact `hsr-*` and `currency-roster-test` operators, omit `profession`, `subProfessionId` and `subProfessionName`. Set `attackKind`, `dmgType`, `position` and `canHitFly` to describe combat and placement. Legacy class fields are accepted but ignored for these operators. Other compact plugins still require profession and subclass IDs.

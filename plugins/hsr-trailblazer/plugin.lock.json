@@ -33,16 +33,16 @@
       "bytes": 143248
     },
     "data/operator.json": {
-      "sha256": "9753ff27fe1acff563dfbc7846137c6b905f85ce577637f5d80a35b225064e3d",
-      "bytes": 1908
+      "sha256": "8d10b28fc32e8dcb25e3a0fc4ff4010d691921b29d000d52934ae026b30dd409",
+      "bytes": 1816
     },
     "data/trait.json": {
       "sha256": "3df49d3588c4553ae659524add3b846737e55af2237999ff3c41b6e93e65f4ae",
       "bytes": 657
     },
     "i18n/en.json": {
-      "sha256": "918ebd2ec0211d59a4322faa225b185524251edf4f1780df6eb2ba8610fd62bb",
-      "bytes": 3259
+      "sha256": "078d51b40cc0da1d9d9846627b64fe1c5526915b191eeb719168652ea79996cf",
+      "bytes": 3183
     },
     "plugin.json": {
       "sha256": "592d8f12cd22226afb3caf7b4f4d937309a288a9319de62a1688fcb6292e59ba",

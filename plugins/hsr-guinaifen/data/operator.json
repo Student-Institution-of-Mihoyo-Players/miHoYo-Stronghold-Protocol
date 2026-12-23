@@ -7,9 +7,6 @@
       "voice": "char_x_hsr_guinaifen_one"
     }
   },
-  "profession": "SNIPER",
-  "subProfessionId": "aoesniper",
-  "subProfessionName": "炮手",
   "position": "RANGED",
   "attackKind": "ranged",
   "dmgType": "phys",

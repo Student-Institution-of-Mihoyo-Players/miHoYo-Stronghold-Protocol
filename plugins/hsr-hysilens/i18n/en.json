@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_hysilens_one_a": {
         "name": "Hysilens",
-        "subProfessionName": "Lord",
         "trait": {
           "desc": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT.",
           "descRaw": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT."
@@ -25,7 +24,6 @@
       },
       "chess_x_hsr_hysilens_one_b": {
         "name": "Hysilens",
-        "subProfessionName": "Lord",
         "trait": {
           "desc": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT.",
           "descRaw": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT."

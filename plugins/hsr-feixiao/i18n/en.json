@@ -5,7 +5,6 @@
     "chess": {
       "chess_x_hsr_feixiao_one_a": {
         "name": "Feixiao",
-        "subProfessionName": "Lord",
         "skill": {
           "name": "Terrasplit",
           "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",
@@ -28,7 +27,6 @@
       },
       "chess_x_hsr_feixiao_one_b": {
         "name": "Feixiao",
-        "subProfessionName": "Lord",
         "skill": {
           "name": "Terrasplit",
           "desc": "Consumes all Flying Aureus stacks and gains 6 empowered basic attacks, ending once all charges are spent. Empowered basic attacks deal +100% damage, plus an additional +2% per stack consumed.",

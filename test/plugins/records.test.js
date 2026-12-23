@@ -401,6 +401,10 @@ test('a MELEE compact form copies placeOnRanged onto both chess records', () => 
     kit: 'generic',
     ...over,
   });
+  const unclassified = hook();
+  delete unclassified.profession;
+  delete unclassified.subProfessionId;
+  assert.ok(expandRecords(base, [unclassified], context).problems.length);
   const expanded = (record) => {
     const r = expandRecords(base, [record], context);
     assert.deepEqual(r.problems, [], JSON.stringify(r.problems));
@@ -492,8 +496,17 @@ test('standalone HSR forms take their own grid, block, deployment and basic atta
   assert.deepEqual(testRosterCombat('char_x_currency_roster_test_030').rangeGrid, grid);
   const initial = expandRecords(base, [record], { pluginId: 'hsr-cipher', validateDsl });
   assert.deepEqual(initial.problems, []);
+  const legacy = expandRecords(base, [{ ...record, profession: 'CASTER', subProfessionId: 'corecaster' }], {
+    pluginId: 'hsr-cipher',
+    validateDsl,
+  });
+  assert.deepEqual(legacy.problems, []);
   for (const suffix of ['a', 'b']) {
     const rec = initial.data.chess['chess_x_hsr_cipher_one_' + suffix];
+    assert.deepEqual(legacy.data.chess[rec.chessId], rec);
+    assert.equal(rec.profession, null);
+    assert.equal(rec.subProfessionId, null);
+    assert.ok(rec.basicCombat);
     assert.deepEqual(rec.rangeGrid, grid);
     assert.deepEqual(attackRangeGrid(rec), grid);
     for (const [dir, ahead] of Object.entries({ RIGHT: [0, 1], LEFT: [0, -1], UP: [1, 0], DOWN: [-1, 0] })) {

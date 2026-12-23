@@ -63,15 +63,15 @@ for (const bond of source.bonds) {
   }
 }
 
-const jobs = {
-  先锋: ['PIONEER', 'charger', 'MELEE'],
-  近卫: ['WARRIOR', 'centurion', 'MELEE'],
-  重装: ['TANK', 'unyield', 'MELEE'],
-  狙击: ['SNIPER', 'fastshot', 'RANGED'],
-  术士: ['CASTER', 'mystic', 'RANGED'],
-  医疗: ['MEDIC', 'wandermedic', 'RANGED'],
-  辅助: ['SUPPORT', 'blessing', 'RANGED'],
-  特种: ['SPECIAL', 'executor', 'MELEE'],
+const positions = {
+  先锋: 'MELEE',
+  近卫: 'MELEE',
+  重装: 'MELEE',
+  狙击: 'RANGED',
+  术士: 'RANGED',
+  医疗: 'RANGED',
+  辅助: 'RANGED',
+  特种: 'MELEE',
 };
 const text = {
   1: '<休整期结束时>所属的已激活盟约层数+1。',
@@ -92,8 +92,8 @@ const templates = source.characters.filter((c) => !c.standalonePlugin);
 assert.equal(templates.length, 55);
 const operators = templates.map((c) => {
   const id = c.id;
-  const [profession, subProfessionId, position] = jobs[c.profession.split('+')[0]] ?? [];
-  assert.ok(profession, c.name);
+  const position = positions[c.profession.split('+')[0]];
+  assert.ok(position, c.name);
   const bonds = c.bonds.map((name) => bondIds.get(name));
   const traitDsl =
     c.template === 1
@@ -132,8 +132,6 @@ const operators = templates.map((c) => {
     op: 1,
     charId: `char_x_currency_roster_test_${id}`,
     name: c.name,
-    profession,
-    subProfessionId,
     position,
     rarity: Math.min(6, c.cost + 1),
     as: 'chess',
