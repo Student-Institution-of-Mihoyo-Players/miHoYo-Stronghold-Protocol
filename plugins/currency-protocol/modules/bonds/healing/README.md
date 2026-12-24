@@ -1,12 +1,12 @@
-# Healing (治疗)
+# Heal (治疗)
 
-The shared Currency Protocol plugin owns the stable ID `bond_x_currency_protocol_healing`. Character contributors keep their Healing membership in their own character records. No duplicate bond record is needed in the test roster.
+The shared Currency Protocol plugin owns the stable ID `bond_x_currency_protocol_healing`. Character contributors keep their Heal membership in their own character records. No duplicate bond record is needed in the test roster.
 
 ## Design
 
-- Healing is a style bond with board thresholds of 2 and 3 members.
+- Heal is a style bond with board thresholds of 2 and 3 members.
 - At 2 members, all deployed characters owned by the player (not summons or another player’s characters) gain maximum HP by `25% + 1.2 percentage points × layers`.
-- At 3 members, each deployed Healing character restores HP to all healable allied units in its own range once per game second, including summons and another player’s units during joint defense. The amount per recipient is the healer's current ATK multiplied by `16% + 0.12 percentage points × layers`.
+- At 3 members, each deployed Heal character restores HP to all healable allied units in its own range once per game second, including summons and another player’s units during joint defense. The amount per recipient is the healer's current ATK multiplied by `16% + 0.12 percentage points × layers`.
 - At 30 layers, the two values are 61% maximum HP and 19.60% ATK as healing per second.
 - The bond record's blackboard supplies both layer-scaling values to the combat implementation and the existing current-effect tooltip. The regular description explains the two activation tiers.
 

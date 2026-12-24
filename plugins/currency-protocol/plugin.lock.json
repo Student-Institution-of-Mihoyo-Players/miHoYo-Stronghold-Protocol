@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "b3dd6b6529752e7a783ba1c6b807ee7e4e77463ba956f41d98e1dd32a4d63896",
-      "bytes": 8427
+      "sha256": "b715ae7b3c1f3558be4d8541e9a73eb926a178aaf9c68ef60b4beb4d1c3d729c",
+      "bytes": 8421
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -133,8 +133,8 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "273af337c2e91b48a4123fc098f963188145cf20cfe81ff38c1a8f183538f9e9",
-      "bytes": 7184
+      "sha256": "faa942c22ebd27778e9ad19fe10ca80e633d44737dda5a55b00c6542ec3be26e",
+      "bytes": 7169
     },
     "i18n/ja.json": {
       "sha256": "9c509757b7c8f17232f33e3483309f3ffb7bdcb679b68e7cd532b2a6643d163b",
@@ -193,8 +193,8 @@
       "bytes": 334
     },
     "modules/bonds/healing/README.md": {
-      "sha256": "6a17d37bbfc498e7edf0fc1e649333e1898060213210bd0fa8672b04e46cc489",
-      "bytes": 1638
+      "sha256": "7da002119e3ee6b985b29e8e1ca4395d8ddcd654f31048dbd47f1179e4fe2c7d",
+      "bytes": 1626
     },
     "modules/bonds/healing/bond.json": {
       "sha256": "42355f6b5dbcfa003e9c30e554fe19b1f32537d9cc36f4cec62361c5a749cbce",

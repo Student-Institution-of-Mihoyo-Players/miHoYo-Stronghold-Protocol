@@ -536,7 +536,7 @@ test('skill template grants only active bonds when the placeholder skill starts'
   assert.deepEqual(h.b.errors, []);
 });
 
-test('Healing bond composes the six roster members, standalone members and localized layer tooltip', async (t) => {
+test('Heal bond composes the six roster members, standalone members and localized layer tooltip', async (t) => {
   const id = 'bond_x_currency_protocol_healing';
   const set = composed(t, ['hsr-hyacine', 'hsr-natasha'], true);
   const records = Object.values(set.data.chess);
@@ -584,7 +584,7 @@ test('Healing bond composes the six roster members, standalone members and local
   });
   for (const [lang, name, labels] of [
     ['zh', '治疗', ['<2人口>', '<3人口>']],
-    ['en', 'Healing', ['<2 Members>', '<3 Members>']],
+    ['en', 'Heal', ['<2 Members>', '<3 Members>']],
     ['ja', '治癒', ['<2人>', '<3人>']],
     ['ko', '치유', ['<2명>', '<3명>']],
     ['zh-TW', '治療', ['<2人口>', '<3人口>']],
@@ -592,6 +592,10 @@ test('Healing bond composes the six roster members, standalone members and local
     assert.equal(await store.setLocale(lang), lang);
     const bond = store.get('bonds')[id];
     assert.equal(bond.name, name);
+    for (const field of ['desc', 'descRaw', 'effectDesc', 'effectDescRaw']) {
+      assert.ok(bond[field].includes(name), field + ': ' + name);
+      if (lang === 'en') assert.doesNotMatch(bond[field], /\bHealing\b/);
+    }
     function checkRich(text, plain, highlights) {
       const display = fillShowTags(text, []);
       // RichText uses parseRichText to preserve literal ASCII angle labels, line breaks, and styled spans.
@@ -623,7 +627,7 @@ test('Healing bond composes the six roster members, standalone members and local
   }
 });
 
-test('Healing bond: two-member HP bonus and three-member per-source healing on the actual field', (t) => {
+test('Heal bond: two-member HP bonus and three-member per-source healing on the actual field', (t) => {
   const { data } = composed(t);
   const id = 'bond_x_currency_protocol_healing';
   const close = (actual, expected, message) =>
