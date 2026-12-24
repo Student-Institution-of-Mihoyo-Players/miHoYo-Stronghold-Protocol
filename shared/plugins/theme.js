@@ -60,6 +60,8 @@ export const THEME_TOKENS = Object.freeze({
   '--red-a20': 'colour',
   '--info': 'colour',
   '--info-a20': 'colour',
+  '--ko-cyan': 'colour',
+  '--ko-fill': 'colour',
   '--info-900': 'colour',
   '--text-hi': 'colour',
   '--text-md': 'colour',
