@@ -209,6 +209,12 @@ export class BattleEvents {
           (standCut || (standCut = [])).push([u.id, cutAt]);
       }
       if (!u.alive || !u.deployed || u.hidden) continue;
+      // Sparse fractions keep fractional KO and work for both normal and pooled HP.
+      if (u.side === 'enemy' && u.mem.followUpKo > 0 && u.s.maxHp > 0) {
+        const fraction = Math.min(1, u.mem.followUpKo / u.s.maxHp);
+        (snap.ko ||= []).push([u.id, fraction]);
+        if (snap.boss && u.bossPool === this.sharedBoss) snap.boss.ko = fraction;
+      }
       if (showToughness && u.side === 'enemy' && u.toughnessMax > 0) {
         (snap.toughness ||= []).push([
           u.id,

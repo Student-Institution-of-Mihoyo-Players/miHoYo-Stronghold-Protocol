@@ -45,12 +45,11 @@ export function installFollowUp(battle) {
   battle.on('tick', refresh);
 
   // KO belongs to the enemy. A later hit from any source can finish it.
-  const ko = new WeakMap();
   battle.on('damageApplied', ({ source, credit, target, dmg, hpRemoved }) => {
     if (target.side !== 'enemy' || !target.alive) return;
     const hp = target.bossPool?.hp ?? target.hp;
     if (hp <= 0) return;
-    let total = ko.get(target) ?? 0;
+    let total = target.mem.followUpKo ?? 0;
     if (source?.kind === 'op' && source.side === 'ally' && attackDamage(dmg) && isMember(battle, source, ID)) {
       const tier = bondTier(battle, source.ownerId, ID);
       if (tier >= 2) {
@@ -58,13 +57,15 @@ export function installFollowUp(battle) {
         // [ASSUMED] Use actual HP removed. Boss reduction applies to the entire gain.
         const gain = base + (tier >= 3 ? hpRemoved * bb.damage_ratio : 0);
         total += target.isBoss || target.bossPool || target.def?.rank === 'BOSS' ? gain * bb.boss_ratio : gain;
-        ko.set(target, total);
+        target.mem.followUpKo = total;
       }
     }
     if (hpRemoved > 0 && hp + 1e-9 < total) {
-      ko.delete(target);
+      delete target.mem.followUpKo;
+      const { x, y, id } = target;
       // Use HP loss to settle shared boss pools and kill credit without triggering another attack.
       battle.dealHPLose({ source, credit, target, amount: hp, noHitLimit: true, tags: ['followUp:execute'] });
+      if (!target.alive) battle.fx('followUpKo', { id, x, y });
     }
   });
 }

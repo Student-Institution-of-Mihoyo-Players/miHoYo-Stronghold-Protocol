@@ -81,6 +81,7 @@
 // screen rect for tooltips and overlays (view.pieceScreenRect). A dragged (lifted) item plate is drawn centred on its
 // ground point, i.e. on the pointer (render/app.js).
 
+import { updateKoBar } from './fx/followUp.js';
 import { progressLabel } from '../itemProgress.js';
 import { MoteRing } from './motes.js';
 import { UF, ANIM } from '../../../shared/constants.js';
@@ -811,6 +812,7 @@ export class UnitView {
     this._faceHold = 0; // how long a cast keeps the Front model round after its flag (game s; _skillFacesFront)
     this._far = false; // small on screen (adaptive LOD, with hysteresis)
     this.isEnemy = info.side === 'enemy';
+    this.ko = this.koFlash = 0;
     this.toughness = null;
     this.isBoss = !!info.boss;
     // a leader drawn one way only, and its boss HUD beside the model (FIXED_FACING / BOSS_HUD_DX, GitHub #648)
@@ -1548,6 +1550,9 @@ export class UnitView {
     this.spMax = s.spMax;
     this.ammo = s.ammo || null;
     this.wolves = s.wolves || null;
+    const ko = this.isEnemy ? s.ko || 0 : 0;
+    if (ko > this.ko) this.koFlash = 0.16;
+    this.ko = ko;
     this.toughness = this.isEnemy ? (s.toughness ?? null) : null;
     this.neg = s.neg > 0 ? Math.min(1, s.neg) : 0;
     this.motes = s.motes && s.motes.n > 0 ? s.motes : null;
@@ -2552,7 +2557,9 @@ export class UnitView {
     const showBars = !prep && this.alive && this.info.kind !== 'item';
     const damaged = this.hp < this.maxHp - 0.5;
     const showHp =
-      showBars && (!this.isEnemy || damaged || this.isBoss || !!this.toughness) && !NO_HP_BAR.has(this.info.defId);
+      showBars &&
+      (!this.isEnemy || damaged || this.isBoss || this.ko > 0 || !!this.toughness) &&
+      !NO_HP_BAR.has(this.info.defId);
     const bw = clamp(s * (this.isBoss ? UNIT.bossBarWidth : UNIT.barWidth), 24, this.isBoss ? 260 : 96);
     const bh = clamp(s * (this.isBoss ? 0.12 : 0.075), 3, this.isBoss ? 12 : 7);
     // a knocked-down operator's HUD is its redeploy ring alone, drawn at full strength over the greyed model
@@ -2579,6 +2586,7 @@ export class UnitView {
       this.hpFill.height = bh;
       if (!this.isEnemy) this.hpFill.tint = k < 0.3 ? COLORS.hpAllyLow : COLORS.hpAlly;
     }
+    if (this.ko || this.koFill) updateKoBar(this, bar, showHp, x0, cy, bw, bh, dt, t);
     // 业火 我执: her HP sits on the 1-HP floor and the damage past it fills a pool — the red bar over the drained green one
     const neg = showHp ? this.neg : 0;
     this.negFill.visible = neg > 0;

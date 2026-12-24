@@ -11,6 +11,7 @@ import { FxLocks } from './locks.js';
 import { FxNumbers } from './numbers.js';
 import { FxRings } from './rings.js';
 import { FxArrivals } from './arrivals.js';
+import { KoBursts } from './followUp.js';
 import { FxSim } from './simfx.js';
 import { FxZones } from './zones.js';
 import { BlackHoles } from './blackHole.js';
@@ -51,6 +52,7 @@ export class FxSystem {
     ctx.layers.fxAdd.addChild(this.beams);
     this.beamList = [];
     this.flames = []; // fire jets (炎佑 祛恶之焰) { src, tgt, x, y, z, r, col, t, end, disc, edge, … }
+    this.koBursts = new KoBursts(ctx);
     this.nums = [];
     this._numPools = new Map(); // bitmap font → free number records
     this.auras = new Map(); // unit id → { sprite, ring, t }
@@ -104,6 +106,7 @@ export class FxSystem {
     this.auras.clear();
     for (const p of this.pops) p.c.destroy({ children: true });
     this.pops.length = 0;
+    this.koBursts.clear();
     this.beamList.length = 0;
     this.beams.clear();
     for (const F of this.flames) this._freeFlame(F);
@@ -131,6 +134,7 @@ export class FxSystem {
     this._updateBeams(dt);
     this._updateFlames(dt);
     this._updateNums(dt);
+    this.koBursts.update(dt);
     this._updateRings(dt);
     this._updateAuras(dt);
     this._updatePops(dt);

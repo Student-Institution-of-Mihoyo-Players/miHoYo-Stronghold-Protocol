@@ -959,11 +959,21 @@ test('Follow-Up aura and KO use the active owner, actual hits and the finishing 
   hit(a, enemy, 5);
   hit(c, enemy, 5, { isAttack: false, isSkill: true });
   assert.equal(enemy.hp, 212);
+  assert.deepEqual(b.snapshot().ko, [[enemy.id, 212 / enemy.s.maxHp]]);
+  const executions = () => h.eventsOf('fx').filter((e) => e[1] === 'followUpKo');
+  assert.equal(executions().length, 0);
   assert.ok(enemy.alive);
   const kills = [];
   b.on('kill', ({ victim, killer }) => kills.push([victim.id, killer.id]));
   hit(otherOp, enemy, 1, { type: 'true' });
   assert.deepEqual(kills, [[enemy.id, otherOp.id]]);
+  assert.equal(b.snapshot().ko, undefined);
+  assert.deepEqual(
+    executions().map((e) => e[4].id),
+    [enemy.id],
+  );
+  hit(otherOp, low, 500);
+  assert.equal(executions().length, 1);
   const boss = spawn(54, 'boss');
   hit(a, boss, 1);
   assert.equal(boss.hp, 53);

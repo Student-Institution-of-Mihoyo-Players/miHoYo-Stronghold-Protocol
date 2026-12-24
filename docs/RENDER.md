@@ -57,6 +57,12 @@ the battle clock on each tile's actual surface, including raised blocks. Older s
 retain the blue `silverRail` highlight alone. Clearing a selection restores this
 group from the current snapshot. The sim owns all collision and ground effects, so a dropped cosmetic event never changes combat.
 
+**Follow-Up KO.** The optional `b.snap.ko` field contains `[enemyId, fraction]` pairs. The gold overlay
+uses KO divided by maximum HP and ends at the remaining HP fill. The shared boss capsule reads
+`b.snap.boss.ko`. Omitted values clear the markers. The simulation emits `followUpKo` only after
+a successful execution. Its world coordinates anchor the crossed slashes and K.O. lettering even
+after the target view disappears. The renderer never infers a kill from the displayed fraction.
+
 **Roaming Chimeras.** `b.snap.chimeras` contains `[key, ownerId, visual, x, y, moving, headingX, headingY]` tuples. The renderer
 interpolates their world coordinates independently of unit tuples and displays frame sprites from the plugin UI
 asset keys `<visual.spriteKey>/0` through `<visual.frames - 1>` at the declared cycle and dimensions. Bodies use the same foot-depth ordering as units, with a small offset behind

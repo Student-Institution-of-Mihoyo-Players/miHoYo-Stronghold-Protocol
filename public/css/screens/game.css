@@ -1620,6 +1620,13 @@
   box-shadow: 0 0 0.1rem rgba(255, 110, 40, 0.8);
   transition: width 300ms var(--ease-out);
 }
+.bossbar__ko {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--gold);
+  border-right: 2px solid var(--text-hi);
+  box-shadow: 1px 0 4px var(--gold);
+}
 .bossbar__txt {
   position: absolute;
   inset: 0;

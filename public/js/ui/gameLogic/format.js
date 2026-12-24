@@ -32,6 +32,7 @@ export function snapHud(snap) {
   let boss = null;
   if (isObj(snap.boss) && Number.isFinite(snap.boss.hp))
     boss = { hp: snap.boss.hp, max: n(snap.boss.max) ?? n(snap.boss.maxHp) };
+  if (boss && n(snap.boss.ko) > 0) boss.ko = Math.min(1, snap.boss.ko);
   const killed = n(snap.killed);
   return {
     killed,
