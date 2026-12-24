@@ -68,6 +68,7 @@ import {
   directMods,
   bodyInRadius,
 } from '../support/index.js';
+import { CONTROL_STATUSES as CC } from '../../buffs.js';
 import { bodyInRange } from '../../body.js';
 import { mitigate, hasHp, periodicDamage, isHpLoss, damageAttackType } from '../../attack.js';
 import { hypot } from '../../detmath.js';
@@ -1620,9 +1621,6 @@ const BY_EFFECT = {
   },
 };
 
-/** 浓缩嗅盐 "免疫晕眩、冻结等特殊状态" — research 04 §4 list (stun/freeze/sleep/levitate/palsy). 寒冷 is a debuff, not a
- * control state: it still applies, but the freeze of a second 寒冷 is itself a `freeze` status and is cancelled. */
-const CC = new Set(['stun', 'freeze', 'sleep', 'levitate', 'palsy']);
 const SHIELD_KEY = 'item:shield_drone';
 
 /**

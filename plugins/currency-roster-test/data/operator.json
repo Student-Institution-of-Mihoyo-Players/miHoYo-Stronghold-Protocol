@@ -4315,7 +4315,7 @@
       "tier": 2,
       "bonds": [
         "bond_x_currency_protocol_xianzhou_fleet",
-        "bond_x_currency_protocol_counter"
+        "bond_x_currency_protocol_guard"
       ]
     },
     "forms": {
@@ -4408,12 +4408,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_protocol_counter"
+                "bondActive": "bond_x_currency_protocol_guard"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_protocol_counter",
+                    "bond": "bond_x_currency_protocol_guard",
                     "amount": 1
                   }
                 }

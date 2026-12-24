@@ -51,8 +51,8 @@
     "garrisons": {
       "garrison_x_hsr_imbibitor_lunae_styles": {
         "eventTypeDesc": "Combat",
-        "desc": "<On deployment during Prep> Join Counter, Combo, Summon or Guard. All personal bonds gain 20 temporary layers until withdrawn.",
-        "descRaw": "<On deployment during Prep> Join Counter, Combo, Summon or Guard. All personal bonds gain 20 temporary layers until withdrawn."
+        "desc": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn.",
+        "descRaw": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn."
       }
     }
   }

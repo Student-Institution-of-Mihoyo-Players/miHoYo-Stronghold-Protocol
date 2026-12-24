@@ -24,8 +24,11 @@
         "desc": "Follow-Up style bond."
       },
       "bond_x_currency_protocol_guard": {
-        "name": "Guard",
-        "desc": "Guard style bond."
+        "name": "Defender",
+        "desc": "<2 Members>All allied characters on the field gain 25% DEF (+1.2% per layer).\n<3 Members>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for 2s (+0.01s per layer).",
+        "descRaw": "<@autochess.dgreen><2 Members></>All allied characters on the field gain <@ba.vup>25%</> DEF (+<@ba.vup>1.2%</> per layer).\n<@autochess.dgreen><3 Members></>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for <@ba.vup>2</>s (+<@ba.vup>0.01</>s per layer).",
+        "effectDesc": "<2 Members>All allied characters on the field gain {0:0.0%} DEF.\n<3 Members>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for {1:0.00}s.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></>All allied characters on the field gain <@ba.vup>{0:0.0%}</> DEF.\n<@autochess.dgreen><3 Members></>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for <@ba.vup>{1:0.00}</>s."
       },
       "bond_x_currency_protocol_grand_restaurant": {
         "name": "The Grand Restaurant",

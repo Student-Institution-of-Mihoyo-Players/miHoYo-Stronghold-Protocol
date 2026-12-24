@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { ROOT } from '../../server/data.js';
 import { fixture } from '../helpers/contentFixtures.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
+import { computeBonds } from '../../server/match/bondsMeta.js';
 import { GameData } from '../../server/match/gamedata.js';
 import { makeMatch, DATA, give, legalTileFor } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
@@ -18,10 +19,11 @@ import { deploymentForAttack } from '../../shared/plugins/hsrCombat.js';
 import { resolveProfile } from '../../server/sim/professions.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { reduceToughness } from '../../server/sim/content/hsr/break.js';
-import { makeBattle } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec } from '../helpers/battleHarness.js';
 import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
+import { formatBondEffect, parseRichText, richTextPlain } from '../../public/js/ui/richText.js';
+import { fillShowTags } from '../../public/js/ui/showTags.js';
 import { createDataStore } from '../../public/js/data.js';
-import { formatBondEffect } from '../../public/js/ui/richText.js';
 
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
 
@@ -808,4 +810,148 @@ test('roster heals use the designed base, splash ratio and ally eligibility', (t
     assert.equal(immune.hp, immune.maxHp / 2);
     assert.deepEqual(h.b.errors, []);
   }
+});
+
+test('Defender bond composes the six roster members and localized layer tooltip', async (t) => {
+  const id = 'bond_x_currency_protocol_guard';
+  const set = composed(t, [], true);
+  const records = Object.values(set.data.chess);
+  const members = records.filter(
+    (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
+  );
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['007', '022', '024', '037', '052', '060']);
+  assert.deepEqual(set.data.bonds[id].thresholds, [2, 3]);
+  // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
+  const gd = new GameData(set.data, 'mode_multi_normal');
+  const [a, b, c] = members;
+  assert.ok(a.goldenId && set.data.chess[a.goldenId]);
+  const count = (boardIds, benchIds = []) => {
+    let uid = 1;
+    const piece = (id) => ({ uid: uid++, kind: 'chess', id, items: [] });
+    return computeBonds(gd, {
+      board: new Map(boardIds.map((id, i) => [`10,${i + 2}`, piece(id)])),
+      hand: benchIds.map(piece),
+      layers: { [id]: 30 },
+    })[id];
+  };
+  assert.deepEqual(count([a.chessId], [b.chessId, c.chessId]), { count: 1, active: false, tier: 0, layers: 30 });
+  assert.deepEqual(count([a.chessId, a.goldenId, a.chessId, b.chessId], [c.chessId]), {
+    count: 2,
+    active: true,
+    tier: 1,
+    layers: 30,
+  });
+  assert.deepEqual(count([a.chessId, b.chessId, c.chessId]), { count: 3, active: true, tier: 2, layers: 30 });
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: set.data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, name, labels] of [
+    ['zh', '守护', ['<2人口>', '<3人口>']],
+    ['en', 'Defender', ['<2 Members>', '<3 Members>']],
+    ['ja', '守護', ['<2人>', '<3人>']],
+    ['ko', '수호', ['<2명>', '<3명>']],
+    ['zh-TW', '守護', ['<2人口>', '<3人口>']],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.equal(bond.name, name);
+    function checkRich(text, plain, highlights) {
+      const display = fillShowTags(text, []);
+      // RichText uses parseRichText to preserve literal ASCII angle labels, line breaks, and styled spans.
+      const segs = parseRichText(display);
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('autochess.dgreen')).map((s) => s.text),
+        labels,
+      );
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('ba.vup')).map((s) => s.text),
+        highlights,
+      );
+      assert.equal(segs.filter((s) => s.br).length, 1);
+      const lines = richTextPlain(display).split('\n');
+      assert.equal(lines.length, 2);
+      for (const [i, label] of labels.entries()) assert.ok(lines[i].startsWith(label), lines[i]);
+      assert.equal(richTextPlain(display), plain);
+    }
+    checkRich(bond.descRaw, bond.desc, ['25%', '1.2%', '2', '0.01']);
+    for (const [layers, def, duration] of [
+      [0, '25.0%', '2.00'],
+      [1, '26.2%', '2.01'],
+      [30, '61.0%', '2.30'],
+    ]) {
+      const text = formatBondEffect(bond, layers);
+      assert.doesNotMatch(text, /\{\d+[:}]/);
+      checkRich(text, formatBondEffect({ ...bond, effectDescRaw: undefined }, layers), [def, duration]);
+    }
+  }
+});
+
+test('Defender shares field DEF but redeploys each own character only on their first knock-out', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_guard';
+  const outsider = chessRec({ id: 'outsider', stats: { maxHp: 1000, def: 100, cost: 0 }, skill: null });
+  const source = new DataSource({ ...data, chess: { ...data.chess, outsider } });
+  const unit = (uid) => ({ chessId: 'outsider', uid, row: 10, col: uid + 3 });
+  function field(tier, layers) {
+    const h = makeBattle({
+      data: source,
+      autoFinish: false,
+      players: [
+        {
+          playerId: 'own',
+          side: 'L',
+          seat: 0,
+          bonds: { [id]: { active: tier > 0, tier, layers, count: tier + 1 } },
+          units: [unit(1), unit(2)],
+        },
+        { playerId: 'partner', side: 'R', seat: 1, bonds: {}, units: [unit(3)] },
+      ],
+    });
+    h.step();
+    return h;
+  }
+  for (const [tier, def] of [
+    [0, 100],
+    [1, 125],
+  ]) {
+    const h = field(tier, 0);
+    assert.equal(h.unit(1).s.def, def);
+    h.b.kill(h.unit(1));
+    assert.equal(h.unit(1).alive, false);
+  }
+  const h = field(2, 0);
+  h.b.players[0].bonds[id].layers = 30;
+  h.step();
+  const [a, b, partner] = [1, 2, 3].map((uid) => h.unit(uid));
+  for (const u of [a, b, partner]) assert.ok(Math.abs(u.s.def - 161) < 1e-6, u.s.def);
+  h.b.kill(partner);
+  assert.equal(partner.alive, false);
+  h.b.retreat(b);
+  assert.equal(b.alive, false);
+  assert.ok(h.b.redeploy(b, { free: true }));
+  for (const u of [a, b]) {
+    const seq = u.deploySeq;
+    h.b.kill(u);
+    assert.ok(u.deploySeq > seq);
+    assert.equal(u.hp, 1000);
+    assert.ok(u.s.flags.invulnerable);
+    h.b.dealDamage({ target: u, source: null, type: 'true', amount: 100 });
+    assert.equal(u.hp, 1000);
+    for (const key of ['stun', 'freeze', 'sleep', 'levitate', 'palsy'])
+      assert.equal(h.b.applyStatus(u, key, { duration: 1 }), false);
+    assert.ok(h.b.applyStatus(u, 'cold', { duration: 1 }));
+  }
+  h.run(2.2);
+  assert.ok(a.s.flags.invulnerable);
+  h.run(0.2);
+  assert.ok(!a.s.flags.invulnerable);
+  assert.ok(h.b.applyStatus(a, 'stun', { duration: 1 }));
+  h.b.kill(a);
+  assert.equal(a.alive, false);
+  assert.deepEqual(h.b.errors, []);
 });
