@@ -148,6 +148,7 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/area-attack/bond.json',
   'plugins/currency-protocol/modules/bonds/guard/bond.json',
   'plugins/currency-protocol/modules/bonds/roster-bonds.json',
+  'plugins/currency-protocol/modules/bonds/follow-up/README.md',
   'plugins/currency-protocol/modules/bonds/follow-up/bond.json',
   'plugins/currency-protocol/modules/bonds/trailblaze-silver-rail/README.md',
   'plugins/currency-protocol/modules/bonds/trailblaze-silver-rail/bond.json',

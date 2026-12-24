@@ -21,7 +21,10 @@
       },
       "bond_x_currency_protocol_follow_up": {
         "name": "Follow-Up",
-        "desc": "Follow-Up style bond."
+        "desc": "<2 Members>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain 10 (+0.8 per layer) ATK SPD.\n<3 Members>Each Basic ATK or Skill hit by a Follow-Up character adds 100 (+0.2 per layer) KO to the target, halved against bosses. DoT and True DMG add no KO. When damage drops an enemy below its KO in HP, the damage source executes it.\n<5 Members>Each qualifying hit by a Follow-Up character adds extra KO equal to 10% of the damage dealt.",
+        "descRaw": "<@autochess.dgreen><2 Members></>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain <@ba.vup>10</> (+<@ba.vup>0.8</> per layer) ATK SPD.\n<@autochess.dgreen><3 Members></>Each Basic ATK or Skill hit by a Follow-Up character adds <@ba.vup>100</> (+<@ba.vup>0.2</> per layer) KO to the target, halved against bosses. DoT and True DMG add no KO. When damage drops an enemy below its KO in HP, the damage source executes it.\n<@autochess.dgreen><5 Members></>Each qualifying hit by a Follow-Up character adds extra KO equal to <@ba.vup>10%</> of the damage dealt.",
+        "effectDesc": "<2 Members>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain {0:0.0} ATK SPD.\n<3 Members>Each qualifying hit by a Follow-Up character adds {1:0.0} KO, halved against bosses.\n<5 Members>Each qualifying hit by a Follow-Up character adds extra KO equal to 10% of the damage dealt.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain <@ba.vup>{0:0.0}</> ATK SPD.\n<@autochess.dgreen><3 Members></>Each qualifying hit by a Follow-Up character adds <@ba.vup>{1:0.0}</> KO, halved against bosses.\n<@autochess.dgreen><5 Members></>Each qualifying hit by a Follow-Up character adds extra KO equal to <@ba.vup>10%</> of the damage dealt."
       },
       "bond_x_currency_protocol_guard": {
         "name": "Guard",

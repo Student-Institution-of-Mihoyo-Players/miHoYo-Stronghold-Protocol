@@ -813,8 +813,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_protocol_follow_up"
+        "bond_x_currency_protocol_phantasmoon_games"
       ]
     },
     "forms": {
@@ -904,12 +903,6 @@
                 {
                   "layers": {
                     "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
                     "amount": 1
                   }
                 }
@@ -5157,7 +5150,7 @@
       "bonds": [
         "bond_x_currency_protocol_chimera_garden",
         "bond_x_currency_protocol_grand_restaurant",
-        "bond_x_currency_protocol_counter"
+        "bond_x_currency_protocol_follow_up"
       ]
     },
     "forms": {

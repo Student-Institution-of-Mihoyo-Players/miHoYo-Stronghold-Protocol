@@ -643,7 +643,7 @@ export function freezeDef(d) {
 }
 
 /**
- * A DataSource resolves ids to normalised defs. `raw` is `{ chess, enemies, tokens, stages, waves, backups? }`
+ * A DataSource resolves ids to normalised defs. `raw` is `{ chess, enemies, tokens, stages, waves, bonds?, backups? }`
  * (`backups` = data/backups.json `{ units }`, the 补位 stand-ins: getChess(id, { standIn: true })).
  */
 export class DataSource {
@@ -655,6 +655,7 @@ export class DataSource {
       stages: asMap(unwrap(raw.stages, 'stages'), 'id') ?? {},
       waves: asMap(unwrap(raw.waves, 'waves'), 'id') ?? {},
       backups: raw.backups && typeof raw.backups === 'object' && raw.backups.units ? raw.backups : null,
+      bonds: raw.bonds && typeof raw.bonds === 'object' ? raw.bonds : null,
       effects: raw.effects && typeof raw.effects === 'object' ? raw.effects : null,
       config: raw.config ?? null,
     };
