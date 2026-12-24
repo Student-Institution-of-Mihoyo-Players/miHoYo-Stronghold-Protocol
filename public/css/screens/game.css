@@ -1623,9 +1623,11 @@
 .bossbar__ko {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--gold);
+  background:
+    radial-gradient(circle, var(--ko-cyan) 1px, transparent 1.5px) left center / 7px 100%,
+    var(--ko-fill);
   border-right: 2px solid var(--text-hi);
-  box-shadow: 1px 0 4px var(--gold);
+  box-shadow: 1px 0 4px var(--ko-cyan);
 }
 .bossbar__txt {
   position: absolute;

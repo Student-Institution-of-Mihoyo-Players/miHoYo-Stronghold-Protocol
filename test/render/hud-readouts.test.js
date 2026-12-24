@@ -629,6 +629,7 @@ describe('combat effects for KO executions and ammo skills', () => {
       fx.simFx('followUpKo', 5, 10, { id: 82 });
       fx.update(0.12);
       const burst = fx.koBursts.active[0];
+      assert.ok(burst.diamond.alpha > 0);
       assert.ok(burst.label.alpha > 0 && burst.first.alpha > 0 && burst.second.alpha > 0);
       fx.update(0.35);
       assert.equal(fx.koBursts.active.length, 0);
@@ -762,7 +763,7 @@ test('one fielded Break operator reveals independent enemy Toughness until retre
   assert.equal(h.b.snapshot().toughness, undefined);
 });
 
-test('KO is a clipped gold overlay on enemy and boss HP and clears on missing or invalid snapshots', () => {
+test('KO is a clipped cyan overlay on enemy and boss HP and clears on missing or invalid snapshots', () => {
   for (const boss of [false, true]) {
     const v = view({ side: 'enemy', kind: 'enemy', boss });
     const b = new SnapshotBuffer();
@@ -783,7 +784,12 @@ test('KO is a clipped gold overlay on enemy and boss HP and clears on missing or
         v.sync(b.sample(t).get(1), t);
         v.update(0.02, cam(), t);
         assert.equal(!!v.koLine?.visible, !!ratio);
+        assert.equal(!!v.koGrid?.visible, !!ratio);
+        assert.equal(!!v.koMarker?.visible, !!ratio);
         if (!ratio) continue;
+        assert.equal(v.koFill.tint, COLORS.koFill);
+        assert.equal(v.koMarker.x, v.hpFill.x + v.koFill.width);
+        assert.ok(v.koMarker.y < v.toughnessBg.y);
         assert.equal(v.koFill.x, v.hpFill.x);
         assert.equal(v.koFill.y, v.hpFill.y);
         assert.ok(Math.abs(v.koFill.width - v.hpFill.width * Math.min(1, ratio / 0.4)) < 1e-5);

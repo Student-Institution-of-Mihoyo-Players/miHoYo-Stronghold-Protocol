@@ -57,7 +57,7 @@ the battle clock on each tile's actual surface, including raised blocks. Older s
 retain the blue `silverRail` highlight alone. Clearing a selection restores this
 group from the current snapshot. The sim owns all collision and ground effects, so a dropped cosmetic event never changes combat.
 
-**Follow-Up KO.** The optional `b.snap.ko` field contains `[enemyId, fraction]` pairs. The gold overlay
+**Follow-Up KO.** The optional `b.snap.ko` field contains `[enemyId, fraction]` pairs. The ice-blue dotted overlay
 uses KO divided by maximum HP and ends at the remaining HP fill. The shared boss capsule reads
 `b.snap.boss.ko`. Omitted values clear the markers. The simulation emits `followUpKo` only after
 a successful execution. Its world coordinates anchor the crossed slashes and K.O. lettering even

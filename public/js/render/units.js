@@ -2586,7 +2586,6 @@ export class UnitView {
       this.hpFill.height = bh;
       if (!this.isEnemy) this.hpFill.tint = k < 0.3 ? COLORS.hpAllyLow : COLORS.hpAlly;
     }
-    if (this.ko || this.koFill) updateKoBar(this, bar, showHp, x0, cy, bw, bh, dt, t);
     // 业火 我执: her HP sits on the 1-HP floor and the damage past it fills a pool — the red bar over the drained green one
     const neg = showHp ? this.neg : 0;
     this.negFill.visible = neg > 0;
@@ -2665,6 +2664,7 @@ export class UnitView {
     if (showHp) barTop = this.hpBg.y - this.hpBg.height / 2;
     if (shielded) barTop = Math.min(barTop, this.shieldBar.y - this.shieldBar.height / 2);
     if (this.toughnessBg?.visible) barTop = Math.min(barTop, this.toughnessBg.y - this.toughnessBg.height / 2);
+    if (this.ko || this.koFill) barTop = updateKoBar(this, bar, showHp, x0, cy, bw, bh, dt, t, barTop);
     const iy = barTop - isz / 2 - 3;
     for (let i = 0; i < this.icons.length; i++) {
       const ic = this.icons[i];
