@@ -19,7 +19,7 @@ import { deploymentForAttack } from '../../shared/plugins/hsrCombat.js';
 import { resolveProfile } from '../../server/sim/professions.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { reduceToughness } from '../../server/sim/content/hsr/break.js';
-import { makeBattle, chessRec } from '../helpers/battleHarness.js';
+import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
 import { formatBondEffect, parseRichText, richTextPlain } from '../../public/js/ui/richText.js';
 import { fillShowTags } from '../../public/js/ui/showTags.js';
@@ -954,4 +954,115 @@ test('Defender shares field DEF but redeploys each own character only on their f
   h.b.kill(a);
   assert.equal(a.alive, false);
   assert.deepEqual(h.b.errors, []);
+
+  // An existing higher-priority revival still receives Defender protection without another redeploy.
+  const prior = field(2, 0);
+  const saved = prior.unit(1);
+  let deploys = 0;
+  prior.b.on('deploy', ({ unit }) => {
+    if (unit === saved) deploys++;
+  });
+  prior.b.on(
+    'death',
+    ({ unit }) => {
+      if (unit === saved) prior.b.redeploy(unit, { free: true });
+    },
+    { priority: 11, once: true },
+  );
+  prior.b.kill(saved);
+  assert.equal(saved.alive, true);
+  assert.equal(deploys, 1);
+  assert.ok(saved.s.flags.invulnerable);
+  prior.b.kill(saved);
+  assert.equal(saved.alive, false);
+  assert.equal(deploys, 1);
+  assert.deepEqual(prior.b.errors, []);
+});
+
+test('Defender reads its tiers through an enemy-only or partial-bond DataSource overlay', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_guard';
+  const outsider = chessRec({ id: 'outsider', stats: { maxHp: 1000, def: 100, cost: 0 }, skill: null });
+  const fallback = new DataSource({ ...data, chess: { ...data.chess, outsider } });
+  for (const overlay of [{ enemies: { dummy: enemyRec({ key: 'dummy' }) } }, { bonds: { unrelated: {} } }]) {
+    const h = makeBattle({
+      data: new DataSource(overlay, fallback),
+      autoFinish: false,
+      bonds: { [id]: { active: true, tier: 2, layers: 30, count: 3 } },
+      units: [{ chessId: 'outsider', row: 10, col: 5 }],
+    });
+    h.b.start();
+    const unit = h.unit('outsider');
+    assert.ok(Math.abs(unit.s.def - 161) < 1e-6);
+    h.b.kill(unit);
+    assert.equal(unit.alive, true);
+    assert.ok(unit.s.flags.invulnerable);
+    h.run(2.2);
+    assert.ok(unit.s.flags.invulnerable);
+    h.run(0.2);
+    assert.ok(!unit.s.flags.invulnerable);
+    h.b.kill(unit);
+    assert.equal(unit.alive, false);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('Defender redeploys Hyacine only after Little Ica has been retired', (t) => {
+  const { data } = composed(t, ['hsr-hyacine']);
+  const id = 'bond_x_currency_protocol_guard';
+  for (const elite of [false, true]) {
+    const chessId = 'chess_x_hsr_hyacine_one_' + (elite ? 'b' : 'a');
+    const h = makeBattle({
+      data: new DataSource(data),
+      autoFinish: false,
+      bonds: { [id]: { active: true, tier: 2, layers: 30, count: 3 } },
+      units: [
+        { chessId, row: 10, col: 5, dir: 'RIGHT' },
+        { chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6, dir: 'RIGHT' },
+      ],
+    });
+    h.b.start();
+    const hyacine = h.unit(chessId);
+    const ally = h.unit('chess_x_currency_roster_test_007_a');
+    const foe = h.spawn('dummy', {
+      pos: [10, 9],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp: 50000, speed: 0, atk: 0 }),
+    });
+    const companions = () =>
+      h.b.allyUnits.filter((u) => u.ownerUnit === hyacine && u.defId === 'token_x_hsr_hyacine_ica' && u.alive);
+    const [oldIca] = companions();
+    assert.ok(oldIca);
+    assert.equal(companions().length, 1);
+
+    const time = h.b.time;
+    let deploys = 0;
+    h.b.on('deploy', ({ unit }) => {
+      if (unit === hyacine) deploys++;
+    });
+    h.b.kill(hyacine, foe);
+    assert.equal(h.b.time, time);
+    assert.equal(deploys, 1);
+    assert.equal(hyacine.alive, true);
+    assert.ok(hyacine.s.flags.invulnerable);
+    assert.equal(oldIca.alive, false);
+    assert.equal(companions().length, 1);
+    const [newIca] = companions();
+    assert.notEqual(newIca, oldIca);
+
+    // Observe the actual damage settlement and Little Ica's rescue, not a hand-fired hook.
+    const hp = ally.hp;
+    const rescue = hyacine.maxHp * (elite ? 0.05 : 0.04);
+    h.b.dealDamage({ source: foe, target: ally, amount: 400, type: 'true' });
+    assert.ok(Math.abs(ally.hp - (hp - 400 + rescue)) < 1e-6);
+    hyacine.atkCd = 100;
+    ally.atkCd = 100;
+    h.run(2.4);
+    assert.ok(!hyacine.s.flags.invulnerable);
+    h.b.kill(hyacine, foe);
+    assert.equal(hyacine.alive, false);
+    assert.equal(newIca.alive, false);
+    assert.equal(companions().length, 0);
+    assert.deepEqual(h.b.errors, []);
+  }
 });

@@ -6,7 +6,8 @@ const DEF = 'bond:defender:def';
 const PROTECTION = 'bond:defender:protection';
 
 export function installDefender(battle) {
-  const bb = battle.data.raw?.bonds?.[ID]?.bb;
+  const record = battle.data.rawBond ? battle.data.rawBond(ID) : battle.data.raw?.bonds?.[ID];
+  const bb = record?.bb;
   if (!bb) return;
   const owners = battle.players.filter((p) => p.bonds?.[ID]);
   if (!owners.length) return;
@@ -47,7 +48,8 @@ export function installDefender(battle) {
       battle.addBuff(unit, { key: PROTECTION, duration, flags: { invulnerable: true } });
       fxOn(battle, 'revive', unit, 'bond:defender', 'redeploy');
     },
-    { priority: 10 },
+    // Finish the previous deployment's death cleanup (including companion retirement) before redeploying.
+    { priority: -10 },
   );
   battle.on('beforeStatus', (event) => {
     if (CONTROL_STATUSES.has(event.status) && event.target.findBuff(PROTECTION)) event.cancel = true;

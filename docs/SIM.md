@@ -1948,6 +1948,8 @@ rangeRadius, moveSpeed, massLevel, lpr, motion, applyWay, dmgType, immune, taunt
 epDamageResistance, hpRecoveryPerSec, notCountInTotal, hitArea (huge units only, §2; else null), staticBody (静态刚体:
 never displaced, §6), tags, abilities, skills, talent, raw`. Tokens use `variants[ownerChessId]` (owner-level stats).
 `skcom_withdraw` token skills are ignored.
+Bond records are read through `DataSource.rawBond(id)`: look up that ID in the current source, then follow its fallback
+chain; an absent ID returns null. Partial battle overrides (for example, enemies only) must not hide inherited bonds.
 Operator loadouts (DESIGN §16, DATA.md §2.2 / §14): `getChess(id, { skillIndex, moduleId })` = the def with the selected
 skill (`def.skill`, its bb / SP / trigger) and, for elites, the module's stats / trait / talents; `def.loadout` = the
 resolved loadout `{ skillIndex, moduleId, potential, skillIsDefault, moduleIsDefault, potentialIsDefault, isDefault }`
