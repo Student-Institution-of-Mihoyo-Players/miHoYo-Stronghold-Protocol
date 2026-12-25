@@ -281,6 +281,7 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/beast-garden/bond.json',
   'modules/bonds/damage-over-time/bond.json',
   'modules/bonds/area-attack/bond.json',
+  'modules/bonds/area-attack/README.md',
   'modules/bonds/guard/bond.json',
   'modules/bonds/roster-bonds.json',
   'modules/bonds/follow-up/bond.json',

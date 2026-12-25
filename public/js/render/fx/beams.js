@@ -67,6 +67,111 @@ export function drawAnaxaShot(g, x, y, tx, ty, s, t) {
   }
   g.lineStyle(0);
 }
+
+function spark(g, x, y, r, color, alpha) {
+  g.lineStyle(0);
+  for (const scale of [2, 1.35, 0.8])
+    g.beginFill(color, alpha * 0.19)
+      .drawCircle(x, y, r * scale)
+      .endFill();
+  const d = r * 0.18;
+  g.beginFill(0xffeeff, alpha)
+    .drawPolygon([
+      x - r,
+      y,
+      x - d,
+      y - d,
+      x,
+      y - r * 1.35,
+      x + d,
+      y - d,
+      x + r,
+      y,
+      x + d,
+      y + d,
+      x,
+      y + r * 1.35,
+      x - d,
+      y + d,
+    ])
+    .endFill();
+}
+
+// One short arc per successful spread. Screen-space lift keeps overlapping enemies legible.
+function drawSpread(g, p, q, bm, light) {
+  const { t, flight, color, strength } = bm;
+  const s = (p.s + q.s) * 0.5,
+    dx = q.x - p.x,
+    dy = q.y - p.y;
+  const lift = Math.min(s * 0.94, s * 0.39 + Math.hypot(dx, dy) * 0.13);
+  const u = (t - 0.045) / flight,
+    k = (t - 0.045 - flight) / 0.22;
+  if (t < 0.21) spark(g, p.x, p.y, s * 0.17, color, 1 - t / 0.21);
+  if (u <= 0) return;
+  if (u < 1.62) {
+    const start = Math.max(0, u - 0.62),
+      end = Math.min(1, u),
+      fade = Math.min(1, (1.62 - u) * 1.62);
+    const steps = light ? 6 : 12;
+    for (let i = 0; i <= steps; i++) {
+      const f = start + ((end - start) * i) / steps;
+      const x = p.x + dx * f,
+        y = p.y + dy * f - 4 * lift * f * (1 - f);
+      if (i) {
+        const weight = i / steps;
+        g.lineStyle(Math.max(1, s * 0.083 * weight), 0x802bff, 0.48 * weight * fade).lineTo(x, y);
+      } else g.moveTo(x, y);
+    }
+    g.lineStyle(Math.max(1, s * 0.021), 0xf2caff, 0.95 * fade);
+    for (let i = 0; i <= steps; i++) {
+      const f = start + ((end - start) * i) / steps;
+      const x = p.x + dx * f,
+        y = p.y + dy * f - 4 * lift * f * (1 - f);
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
+    g.lineStyle(0);
+    if (!light)
+      for (let i = 1; i <= 15; i++) {
+        const f = u - i * 0.04;
+        if (f <= 0 || f >= 1) continue;
+        const y = p.y + dy * f - 4 * lift * f * (1 - f) + Math.sin(45 * i + 32 * t) * s * (0.035 + i * 0.009);
+        g.beginFill(0xce93ff, (1 - i / 16) * fade)
+          .drawCircle(p.x + dx * f, y, s * (0.009 + (i % 3) * 0.006))
+          .endFill();
+      }
+    if (u < 1) spark(g, p.x + dx * u, p.y + dy * u - 4 * lift * u * (1 - u), s * 0.135, color, 1);
+  }
+  if (k < 0 || k >= 1) return;
+  const r = q.s * (0.085 + (0.48 + strength * 0.035) * Math.sqrt(k)),
+    alpha = 1 - k;
+  g.lineStyle(q.s * 0.072, color, (0.38 + strength * 0.07) * alpha).drawCircle(q.x, q.y, r);
+  g.lineStyle(Math.max(1, q.s * 0.018), 0xffceff, alpha).drawCircle(q.x, q.y, r);
+  if (!light) g.lineStyle(1, color, alpha).drawCircle(q.x, q.y, r * 0.74);
+  spark(g, q.x, q.y, q.s * 0.24 * alpha, color, alpha);
+  const count = light ? 5 : 10 + strength * 3;
+  for (let i = 0; i < count; i++) {
+    const angle = i * 2.4,
+      x = Math.cos(angle),
+      y = Math.sin(angle),
+      d = r * (0.65 + (i % 5) * 0.18);
+    const size = q.s * 0.06 * alpha,
+      a = q.x + d * x,
+      b = q.y + d * y;
+    g.beginFill(i % 2 ? color : 0xffddff, alpha)
+      .drawPolygon([
+        a - size * x,
+        b - size * y,
+        a - size * y * 0.32,
+        b + size * x * 0.32,
+        a + size * x,
+        b + size * y,
+        a + size * y * 0.32,
+        b - size * x * 0.32,
+      ])
+      .endFill();
+  }
+}
 export class FxBeams {
   /** A beam from view `a` to view `b`; `chain`: a bounce, `a` is the previous target (it leaves from its chest). */
   _beam(a, b, color, dur = 0.22, jitter = 1, chain = false) {
@@ -93,6 +198,13 @@ export class FxBeams {
     for (const bm of this.beamList) {
       bm.t += dt;
       if (bm.t >= bm.dur || !bm.a || !bm.b) continue;
+      if (bm.flight !== undefined) {
+        this._bodyPt(bm.a, SHOT_HEIGHT.aim, p);
+        this._bodyPt(bm.b, SHOT_HEIGHT.aim, q);
+        drawSpread(g, p, q, bm, this.quality === 'low' || this.load > 0);
+        this.beamList[w++] = bm;
+        continue;
+      }
       if (bm.hop !== undefined) {
         this._bodyPt(bm.a, bm.hop ? SHOT_HEIGHT.aim : SHOT_HEIGHT.launch, p);
         this._bodyPt(bm.b, SHOT_HEIGHT.aim, q);

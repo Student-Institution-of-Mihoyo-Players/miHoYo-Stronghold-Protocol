@@ -591,3 +591,40 @@ describe('fx placement, quality, melee, skill', () => {
     fx.destroy();
   });
 });
+
+test('AoE ATK follows the recipient, survives missing replay views and caps repeated spreads', () => {
+  const a = unit(1, 1, 2),
+    b = unit(2, 2, 2);
+  const { fx, map } = makeFx({ views: [a, b] });
+  const fire = (n) => fx.simFx('areaAttackSpread', 2, 2, { id: 2, from: 1, startX: 1, startY: 2, n });
+  fire(2);
+  const arc = fx.beamList[0];
+  a.x = 3;
+  b.x = 2.5;
+  assert.equal(arc.a.x, 1);
+  assert.equal(arc.b.x, 2.5);
+  assert.equal(arc.strength, 2);
+  let rings = 0;
+  fx.beams.drawCircle = function () {
+    rings++;
+    return this;
+  };
+  run(fx, 0.15);
+  assert.ok(rings > 0);
+  rings = 0;
+  run(fx, 0.2);
+  assert.ok(rings > 0);
+  run(fx, 0.2);
+  assert.equal(fx.beamList.length, 0);
+  map.clear();
+  for (let i = 0; i < 60; i++) fire(100);
+  assert.equal(fx.beamList.length, 40);
+  assert.equal(fx.beamList[0].strength, 5);
+  assert.equal(fx.beamList[0].b.x, 2);
+  run(fx, 0.5);
+  assert.equal(fx.beamList.length, 0);
+  fire(0);
+  fx.clear();
+  assert.equal(fx.beamList.length, 0);
+  fx.destroy();
+});

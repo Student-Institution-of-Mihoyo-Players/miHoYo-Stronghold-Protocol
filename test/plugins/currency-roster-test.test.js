@@ -809,3 +809,116 @@ test('roster heals use the designed base, splash ratio and ally eligibility', (t
     assert.deepEqual(h.b.errors, []);
   }
 });
+
+test('AoE ATK spreads one debuff, keeps DoT clocks independent and pays fixed True DMG', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_area_attack';
+  const h = makeBattle({
+    data: new DataSource(data),
+    autoFinish: false,
+    bonds: { [id]: { active: true, tier: 3, count: 5, layers: 30 } },
+    units: ['椒丘', '景元'].map((name, i) => ({
+      chessId: Object.values(data.chess).find((c) => c.name === name && !c.isGolden).chessId,
+      uid: i + 1,
+      row: 10,
+      col: i + 1,
+    })),
+  });
+  h.step();
+  const b = h.b,
+    op = h.unit(1),
+    other = h.unit(2);
+  const spawn = (col, tag) =>
+    h.spawn('enemy_1422_lrsldr', { pos: [1, col], tag, mods: { hpMul: 1000, speedMul: 0, atkMul: 0 } });
+  const a = spawn(1),
+    near = spawn(2),
+    boss = spawn(8, 'boss');
+  const state = b.getPlayer(op.ownerId).bonds[id];
+  assert.ok(Math.abs(other.findBuff('bond:areaAttack:atk').mods.atkPct - 0.41) < 1e-8);
+  const hit = (u = op, extra = {}) => b.dealDamage(u, a, { amount: 10, type: 'arts', isAttack: true, ...extra });
+  const payouts = [];
+  b.on('damageApplied', ({ dmg, credit, hpRemoved }) => {
+    if (dmg.tags.includes('hsr:areaAttack')) {
+      assert.equal(credit, op);
+      payouts.push(hpRemoved);
+    }
+  });
+  const spreadKeys = [];
+  b.on('debuffApplied', ({ buff, spread }) => {
+    if (spread) spreadKeys.push(buff.key);
+  });
+  const applied = [];
+  b.on('statusApplied', (c) => applied.push(c.target));
+  const chance = b.rng.chance.bind(b.rng);
+  let roll = false;
+  b.rng.chance = (p) => (p === 0.2 ? roll : chance(p));
+  b.applyStatus(a, 'slow', { source: other, duration: 8, value: 0.65 });
+  assert.equal(a.findBuff('slow').timeLeft, 10);
+  a.findBuff('slow').timeLeft = 6;
+  b.applyStatus(near, 'slow', { source: other, duration: 2 });
+  b.addBuff(boss, { key: 'shield', shield: 1000, shieldHits: 2 });
+  b.addBuff(boss, { key: 'mark', source: other, duration: 8, mods: { dmgTakenMul: 2 } });
+  b.addBuff(boss, { key: 'neutral', source: other, duration: 8, debuff: false });
+  assert.equal(boss.findBuff('neutral').timeLeft, 8);
+  assert.equal(boss.findBuff('mark').timeLeft, 10);
+  hit();
+  roll = true;
+  hit(other);
+  hit(op, { type: 'true' });
+  hit(op, { tags: ['dot'], isSkill: true });
+  assert.deepEqual(payouts, []);
+  hit();
+  assert.equal(applied.at(-1), boss);
+  assert.equal(boss.findBuff('slow').timeLeft, 6);
+  assert.equal(boss.findBuff('slow').data.value, 0.65);
+  assert.equal(boss.findBuff('shield').shieldHits, 2);
+  assert.deepEqual(payouts, [420]);
+  const spreads = () => b._evq.filter((e) => e[0] === 'fx' && e[1] === 'areaAttackSpread');
+  assert.equal(spreads().length, 1);
+  assert.deepEqual(spreads()[0][4], { id: boss.id, from: a.id, startX: a.x, startY: a.y, n: 2 });
+  b.removeBuff(a, 'slow');
+  boss.isBoss = false;
+  boss.def = { ...boss.def, rank: 'NORMAL' };
+  b.addBuff(a, { key: 'custom', source: other, duration: 4, mods: { aspd: -10 } });
+  hit(op, { isSkill: true, isAttack: false });
+  assert.equal(near.findBuff('custom').timeLeft, 5);
+  b.removeBuff(a, 'custom');
+  const dot = b.applyDot(a, { key: 'burn', source: other, ticks: 4, interval: 1, amount: 20 });
+  assert.ok(Math.abs(dot.timeLeft - 5 - b.dt) < 1e-8);
+  b.time += 1;
+  b._tickBuffs(1, [a]);
+  hit();
+  const copy = near.findBuff('burn');
+  assert.ok(copy && copy !== dot);
+  assert.ok(Math.abs(copy.timeLeft - dot.timeLeft) < 1e-8);
+  const ticks = [];
+  b.on('damageApplied', ({ target, dmg }) => {
+    if (dmg.tags.includes('dot')) ticks.push(target.id);
+  });
+  for (let i = 0; i < 4; i++) {
+    b.time += 1;
+    b._tickBuffs(1, [a, near]);
+  }
+  assert.deepEqual(ticks, Array(4).fill([a.id, near.id]).flat());
+  assert.ok(!a.findBuff('burn') && !near.findBuff('burn'));
+  state.tier = 2;
+  b.applyStatus(a, 'stun', { duration: 4 });
+  assert.equal(a.findBuff('stun').timeLeft, 4);
+  hit();
+  assert.equal(payouts.at(-1), 360);
+  state.tier = 1;
+  hit();
+  assert.equal(payouts.length, 4);
+  assert.deepEqual(spreadKeys, ['slow', 'custom', 'burn', 'stun']);
+  state.tier = 3;
+  b.removeBuff(a, 'stun');
+  b.addBuff(a, { key: 'notNegative', source: op, tags: ['notDebuff'], duration: 4 });
+  hit();
+  assert.equal(payouts.length, 4);
+  b.applyStatus(a, 'stun', { source: other, duration: 4 });
+  near.def = { ...near.def, immune: new Set(['stun']) };
+  hit();
+  assert.equal(spreads().length, 4);
+  assert.equal(spreads().at(-1)[4].n, 0);
+  assert.equal(payouts.length, 4);
+});

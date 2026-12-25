@@ -42,6 +42,12 @@ export function resolveDamage(battle, ctx) {
     ts = target.s; // handlers may have changed the target's buffs (fragile, invulnerable, dodge…): never use stale stats
     if (ts.flags.invulnerable || sleepBlocks(target, hs, dmg)) return 0;
   }
+  // Fixed True DMG bypasses modifiers and barriers but still respects prevention and HP guards.
+  if (ctx.fixedTrue) {
+    const amount = dmg.amount;
+    if (!(amount > 0) || !Number.isFinite(amount) || leaderHitCancelled(battle, target, amount)) return 0;
+    return applyDamage(battle, ctx, amount, amount);
+  }
   // PRTS 伤害分类: precomputed damage omits the source calculation event; resolved damage omits calculation.
   // Target-side pre-calculation effects remain part of computing a precomputed ATK input (e.g. Logos's mark).
   if (dmg.calculation !== 'resolved') {

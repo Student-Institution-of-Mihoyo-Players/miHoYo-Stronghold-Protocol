@@ -1016,6 +1016,8 @@ stages; gauge intake has its own pipeline.
 
 Final HP handling includes special-HP mapping, `fatal` prevention, statistics, `hpChanged` for nonzero HP loss,
 `modifierApplied`/`damageApplied` for positive ordinary damage, legacy `damaged`, hurt-SP and death handling.
+
+AoE ATK uses `fixedTrue: true` with a true damage request. After target and hit checks, this bypasses ordinary calculation, damage modifiers and barriers. Leader hit cancellation, HP guards, transfers and attribution still apply. See the [AoE ATK rules](../plugins/currency-protocol/modules/bonds/area-attack/README.md) for debuff application and spread timing.
 `amount` and `hpRemoved` are different quantities: a positive damage instance can remove zero HP under special
 HP rules. During boss-field server takeover (`CreditPool.applyDamage`), `hpRemoved`, gameplay damage/HP-loss return values (`dealDamage`, `dealHPLose`), and gameplay damage accounting
 (`damageApplied`, `hpChanged`, `modifierApplied`, `onApplied`, `credit.stats.dmg`, `damageDealt`, `taken`) reflect the

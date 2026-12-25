@@ -37,13 +37,16 @@ export function applyDot(battle, target, spec) {
   )
     return null;
   const bonus = extend ? (battle.dotExtension?.(source, target) ?? 0) : 0;
-  const count = ticks + Math.floor(bonus / interval + 1e-9);
-  if (count > maxTicks || !Number.isFinite(count * interval)) return null;
+  const base = ticks + Math.floor(bonus / interval + 1e-9);
+  const extended = battle.areaAttack?.extend(target, { source, key, tags: ['dot'] });
+  const span = Math.min(maxTicks, base * (extended ? 1.25 : 1));
+  const count = Math.floor(span + 1e-9);
+  if (base > maxTicks || !Number.isFinite(span * interval)) return null;
   if (target.buffs.filter((buff) => pulses.has(buff)).length >= maxEffects) return null;
   const start = battle.time;
   const labels = tags.includes('dot') ? tags : [...tags, 'dot'];
   let lastAtk = initialAtk ?? source.s.atk;
-  let tick = 1;
+
   const snapshot = () => {
     if (source.alive && source.deployed) lastAtk = source.s.atk;
   };
@@ -65,7 +68,7 @@ export function applyDot(battle, target, spec) {
       tags: labels.slice(),
     });
   }
-  function attach(victim, mode) {
+  function attach(victim, mode, tick = 1, spread = false) {
     const effect = battle.addBuff(victim, {
       key,
       source,
@@ -75,26 +78,36 @@ export function applyDot(battle, target, spec) {
       refresh: mode,
       maxStacks: mode === 'independent' ? maxEffects : 1,
       // The buff pass can include the application frame. Remove immediately after the last paid tick.
-      duration: Math.max(0, start + count * interval - battle.time) + battle.dt,
+      durationResolved: true,
+      spread,
+      duration: Math.max(0, start + span * interval - battle.time) + battle.dt,
       onTick({ buff }) {
         snapshot();
-        if (battle.time + 1e-9 < start + tick * interval) return;
+        if (tick > count || battle.time + 1e-9 < start + tick * interval) return;
         tick++;
         pulse(victim, 1);
-        if (tick > count) battle.removeBuff(victim, buff);
+        if (tick > count && count === span) battle.removeBuff(victim, buff);
       },
     });
     if (effect)
       pulses.set(effect, {
         pulse,
-        transfer(to) {
+        transfer(to, spread = false) {
           // A lethal natural tick has already advanced the clock. Never replay it or renew the duration.
-          if (tick <= count) return attach(to, 'independent');
+          if (tick <= count || battle.time < start + span * interval) return attach(to, 'independent', tick, spread);
         },
       });
     return effect;
   }
   return attach(target, refresh);
+}
+
+// An independent cursor keeps the original deadline and never replays paid ticks.
+export function spreadDot(buff, to) {
+  const clock = pulses.get(buff);
+  if (!clock) return null;
+  if (to.buffs.filter((b) => pulses.has(b)).length >= maxEffects) return false;
+  return !!clock.transfer(to, true);
 }
 
 export function transferDots(battle, from, to, eligible) {

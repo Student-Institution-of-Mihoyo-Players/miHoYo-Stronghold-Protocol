@@ -18,6 +18,18 @@ export class BattleStatus {
   addBuff(unit, b) {
     if (!unit || (!unit.alive && !b.allowDead)) return null;
     const buff = makeBuff(b);
+    const result = this._insertBuff(unit, buff, b.durationResolved);
+    if (result && !buff.status && this._hooks.debuffApplied && this.areaAttack?.isDebuff(unit, buff)) {
+      this.emit('debuffApplied', { source: buff.source, target: unit, buff: result, spread: !!b.spread });
+    }
+    return result;
+  }
+
+  _insertBuff(unit, buff, durationResolved) {
+    if (this.areaAttack && !buff.status && !durationResolved && this.areaAttack.extend(unit, buff)) {
+      buff.duration *= 1.25;
+      buff.timeLeft = buff.duration;
+    }
     const list = unit.buffs;
     let idx = -1;
     for (let i = 0; i < list.length; i++)
@@ -206,6 +218,7 @@ export class BattleStatus {
     // units already levitated — a hovering 近地悬浮 enemy is WALK in its data, so it can be levitated (no 浮空强化 in this mode)
     if (key === 'levitate' && ((target.motion === 'FLY' && !target.s.flags.groundbind) || target.s.flags.levitate))
       return false;
+    if (!opts.durationResolved && this.areaAttack?.extend(target, { status: key, source: src })) duration *= 1.25;
     if (this._hooks.beforeStatus) {
       const c = this.emit('beforeStatus', {
         source: opts.source ?? null,
@@ -221,12 +234,17 @@ export class BattleStatus {
       else if (Number.isFinite(d) && d <= 0) return false;
       value = c.value;
     }
-    if (RESIST_STATUSES.has(key) && !opts.resistApplied) {
+    if (RESIST_STATUSES.has(key) && !opts.resistApplied && !opts.durationResolved) {
       const rv = this.resistOf(target);
       if (rv > 0) duration *= 1 - rv;
     }
     // 浮空 / 缚地 (ba.levitate, ba.groundbind): "对重量大于3的单位持续时间减半"
-    if ((key === 'levitate' || key === 'groundbind') && target.s.massLevel > LEVITATE_HALF_WEIGHT) duration /= 2;
+    if (
+      !opts.durationResolved &&
+      (key === 'levitate' || key === 'groundbind') &&
+      target.s.massLevel > LEVITATE_HALF_WEIGHT
+    )
+      duration /= 2;
     if (!(duration > 0)) return false;
     if (key === 'cold' && target.findBuff('cold') && !(immune && immune.has('frozen'))) {
       // PRTS 术语释义 寒冷: 友方寒冷 pairs into 冻结, 「持续时间取双方之中最高」. `duration` is this cold after 抵抗;
@@ -242,7 +260,7 @@ export class BattleStatus {
         duration: freezeFor,
         source: opts.source,
         force: opts.force,
-        ...(spans.length ? { resistApplied: true } : {}),
+        ...(spans.length ? { durationResolved: true } : {}),
       });
       if (!target.alive) return false;
       // 友方寒冷 — every cold on an enemy: the operators', summons', items', the 谢拉格 wind's — "始终需要两两一对产生友方冻结"
@@ -293,6 +311,9 @@ export class BattleStatus {
     const f = tpl.flags;
     if (f && target.side === 'enemy' && (f.levitate || f.unblockable || f.fear || f.sleep)) this._unblock(target);
     if (f && target.side === 'ally' && f.noBlock) this.releaseBlocked(target);
+    if (this._hooks.debuffApplied && this.areaAttack?.isDebuff(target, { status: key, source })) {
+      this.emit('debuffApplied', { source, target, buff: target.findBuff(key), spread: !!opts.spread });
+    }
     if (this._hooks.statusApplied)
       this.emit('statusApplied', { source, target, status: key, duration, value, entered });
     return true;
@@ -347,7 +368,8 @@ export class BattleStatus {
   applyStrongest(target, key, { duration, value, mods, source = null } = {}) {
     if (!target || !target.alive || !(Number(duration) > 0) || !Number.isFinite(value) || typeof mods !== 'function')
       return false;
-    this._applyValuedStatus(target, key, { mods, valued: value, plain: true }, Number(duration), value, source);
+    const scale = this.areaAttack?.extend(target, { key, source, mods: mods(value) }) ? 1.25 : 1;
+    this._applyValuedStatus(target, key, { mods, valued: value, plain: true }, Number(duration) * scale, value, source);
     return true;
   }
 
@@ -378,6 +400,7 @@ export class BattleStatus {
       return { ...kept, tail: after(tail.tail, kept.until) };
     };
     const make = (v, dur, tail, s = null) => ({
+      durationResolved: true,
       ...(tpl.buff || null), // extra buff fields of the status (抵抗: the 麻痹 decay tick)
       key,
       duration: dur,
