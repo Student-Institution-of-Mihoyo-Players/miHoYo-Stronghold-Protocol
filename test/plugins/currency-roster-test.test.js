@@ -806,21 +806,29 @@ test('Heal bond: two-member HP bonus and three-member per-source healing on the 
   const actualHealerRec = Object.values(data.chess).find(
     (c) => c.charId === 'char_x_currency_roster_test_051' && !c.isGolden,
   );
-  const real = makeBattle({
-    data: new DataSource(data),
-    autoFinish: false,
-    units: [unit(actualHealerRec.chessId, 1, 10, 4)],
-    bonds: { [id]: { count: 3, active: true, tier: 2, layers: 1 } },
-  });
-  real.step();
-  const source = real.unit(1);
-  source.atkCd = 999;
-  assert.ok(real.b.alliesInGrid(source).includes(source));
-  source.hp = 1;
-  const rate = source.s.atk * 0.1612;
-  real.step(29);
-  close(source.hp, 1 + rate);
-  close(source.stats.heal, rate);
+  for (const [sourceData, layers, maxHp, healRatio] of [
+    [new DataSource(data), 1, 2650.2, 0.1612],
+    [new DataSource({ enemies: {} }, new DataSource(data)), 0, 2625, 0.16],
+  ]) {
+    const real = makeBattle({
+      data: sourceData,
+      autoFinish: false,
+      units: [unit(actualHealerRec.chessId, 1, 10, 4)],
+      bonds: { [id]: { count: 3, active: true, tier: 2, layers } },
+    });
+    real.step();
+    assert.equal(real.unit(1).base.maxHp, 2100);
+    const source = real.unit(1);
+    close(source.s.maxHp, maxHp);
+    source.atkCd = 999;
+    assert.ok(real.b.alliesInGrid(source).includes(source));
+    source.hp = 1;
+    const rate = source.s.atk * healRatio;
+    real.step(29);
+    close(source.hp, 1 + rate);
+    close(source.stats.heal, rate);
+    assert.deepEqual(real.b.errors, []);
+  }
 });
 
 test('Break tooltip renders layer-specific bonuses in both original and English content', async (t) => {

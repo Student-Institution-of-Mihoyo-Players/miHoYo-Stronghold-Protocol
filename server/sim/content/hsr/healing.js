@@ -6,7 +6,8 @@ const ID = 'bond_x_currency_protocol_healing';
 const HP_BUFF = 'bond:hsr:healing:maxHp';
 
 export function installHealing(battle) {
-  const bb = battle.data.raw?.bonds?.[ID]?.bb;
+  const record = battle.data.rawBond ? battle.data.rawBond(ID) : battle.data.raw?.bonds?.[ID];
+  const bb = record?.bb;
   if (!bb) return;
   for (const player of battle.players) {
     if (!player.bonds?.[ID]) continue;
