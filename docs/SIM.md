@@ -1020,7 +1020,10 @@ Final HP handling includes special-HP mapping, `fatal` prevention, statistics, `
 HP rules. During boss-field server takeover (`CreditPool.applyDamage`), `hpRemoved`, gameplay damage/HP-loss return values (`dealDamage`, `dealHPLose`), and gameplay damage accounting
 (`damageApplied`, `hpChanged`, `modifierApplied`, `onApplied`, `credit.stats.dmg`, `damageDealt`, `taken`) reflect the
 hit's actual gameplay HP removal (acknowledged replay slice plus newly credited pool drop), while shared-pool credit
-(`SharedBossPool.damage`, `bossDamage`, `leaderHits`) records only the newly credited drop past `acked`. The client's damage number shows `amount`, and its red mark compares that final damage — after barriers,
+(`SharedBossPool.damage`, `bossDamage`, `leaderHits`) records only the newly credited drop past `acked`. The settlement
+result also exposes `liveHpRemoved`, the actual HP decrease excluding the acknowledged slice, equal to `hpRemoved`
+outside replay. Use it to trigger new effects that act on the live shared pool, not to change replay gameplay accounting.
+The client's damage number shows `amount`, and its red mark compares that final damage — after barriers,
 fixed reductions and `hpDamage` — with the expected damage (`attack/hit.js officialDamageMark`; PRTS 作战机制 「伤害红字」:
 the expected damage leaves out 屏障吸收 and the other 后置增益, the number is the final damage, which can differ from the
 HP change); a yellow MISS uses the amount left at the dodging effect's position. `onApplied` runs after successful settlement and fatal/kill processing; a fully absorbed/cancelled hit
@@ -1948,6 +1951,8 @@ rangeRadius, moveSpeed, massLevel, lpr, motion, applyWay, dmgType, immune, taunt
 epDamageResistance, hpRecoveryPerSec, notCountInTotal, hitArea (huge units only, §2; else null), staticBody (静态刚体:
 never displaced, §6), tags, abilities, skills, talent, raw`. Tokens use `variants[ownerChessId]` (owner-level stats).
 `skcom_withdraw` token skills are ignored.
+Bond records are read through `DataSource.rawBond(id)`: look up that ID in the current source, then follow its fallback
+chain; an absent ID returns null. Partial battle overrides (for example, enemies only) must not hide inherited bonds.
 Operator loadouts (DESIGN §16, DATA.md §2.2 / §14): `getChess(id, { skillIndex, moduleId })` = the def with the selected
 skill (`def.skill`, its bb / SP / trigger) and, for elites, the module's stats / trait / talents; `def.loadout` = the
 resolved loadout `{ skillIndex, moduleId, potential, skillIsDefault, moduleIsDefault, potentialIsDefault, isDefault }`

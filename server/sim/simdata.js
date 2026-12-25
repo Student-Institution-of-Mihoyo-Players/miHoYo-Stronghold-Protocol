@@ -692,6 +692,12 @@ export class DataSource {
   rawBackups() {
     return this.raw.backups ?? (typeof this.fallback?.rawBackups === 'function' ? this.fallback.rawBackups() : null);
   }
+  /** A data/bonds.json record of this source or its fallback, or null. */
+  rawBond(id) {
+    const own = this.raw.bonds && Object.prototype.hasOwnProperty.call(this.raw.bonds, id) ? this.raw.bonds[id] : null;
+    if (own != null) return own;
+    return this.fallback?.rawBond?.(id) ?? null;
+  }
   /** A data/effects.json record of this source, its fallback, or the default game data (Node / the injected data). */
   rawEffect(id) {
     const own =

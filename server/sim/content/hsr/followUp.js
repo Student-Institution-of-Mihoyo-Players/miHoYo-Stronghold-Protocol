@@ -13,7 +13,8 @@ function attackDamage(dmg) {
 }
 
 export function installFollowUp(battle) {
-  const bb = battle.data.raw?.bonds?.[ID]?.bb;
+  const record = battle.data.rawBond ? battle.data.rawBond(ID) : battle.data.raw?.bonds?.[ID];
+  const bb = record?.bb;
   if (!bb || !battle.players.some((p) => p.bonds?.[ID])) return;
 
   // [ASSUMED] Overlapping auras grant the strongest bonus once, including in joint defense.
@@ -45,7 +46,8 @@ export function installFollowUp(battle) {
   battle.on('tick', refresh);
 
   // KO belongs to the enemy. A later hit from any source can finish it.
-  battle.on('damageApplied', ({ source, credit, target, dmg, hpRemoved }) => {
+  const executing = new WeakSet();
+  battle.on('damageApplied', ({ source, credit, target, dmg, hpRemoved, liveHpRemoved }) => {
     if (target.side !== 'enemy' || !target.alive) return;
     const hp = target.bossPool?.hp ?? target.hp;
     if (hp <= 0) return;
@@ -60,12 +62,27 @@ export function installFollowUp(battle) {
         target.mem.followUpKo = total;
       }
     }
-    if (hpRemoved > 0 && hp + 1e-9 < total) {
-      delete target.mem.followUpKo;
+    // Replayed hits rebuild KO but cannot trigger an execution against the live pool until they credit new HP loss.
+    if (liveHpRemoved > 0 && hp + 1e-9 < total && !executing.has(target)) {
       const { x, y, id } = target;
-      // Use HP loss to settle shared boss pools and kill credit without triggering another attack.
-      battle.dealHPLose({ source, credit, target, amount: hp, noHitLimit: true, tags: ['followUp:execute'] });
-      if (!target.alive) battle.fx('followUpKo', { id, x, y });
+      executing.add(target);
+      try {
+        // Use HP loss to settle shared boss pools and kill credit without triggering another attack.
+        const removed = battle.dealHPLose({
+          source,
+          credit,
+          target,
+          amount: hp,
+          noHitLimit: true,
+          tags: ['followUp:execute'],
+        });
+        if (removed > 0 && !target.alive) {
+          delete target.mem.followUpKo;
+          battle.fx('followUpKo', { id, x, y });
+        }
+      } finally {
+        executing.delete(target);
+      }
     }
   });
 }

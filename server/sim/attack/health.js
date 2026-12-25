@@ -133,7 +133,7 @@ export function applyHpDecrease(battle, ctx, amount, mark) {
     if (mark === 'r') ev.push('r');
     battle._ev(ev);
   }
-  const result = { source, credit, target, dmg, kind, amount, hpRemoved };
+  const result = { source, credit, target, dmg, kind, amount, hpRemoved, liveHpRemoved: dealt };
   if (hpRemoved > 0 && battle._hooks.hpChanged) battle.emit('hpChanged', { ...result, delta: -hpRemoved });
   if (kind === 'damage' && amount > 0 && battle._hooks.modifierApplied) battle.emit('modifierApplied', { ...result });
   if (kind === 'damage' && amount > 0 && battle._hooks.damageApplied) battle.emit('damageApplied', result);
