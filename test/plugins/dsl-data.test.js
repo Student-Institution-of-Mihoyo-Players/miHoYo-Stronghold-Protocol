@@ -1782,3 +1782,194 @@ test('Anaxa content binds both forms to the four-hit physical skill', (t) => {
     assert.equal(hits, 4);
   }
 });
+
+test('AoE ATK Cipher mark copies stay linked to the actual Patron, including chained copies', (t) => {
+  const set = characterContent(t, 'hsr-cipher');
+  const bond = 'bond_x_currency_protocol_area_attack';
+  for (const leave of ['retreat', 'kill', 'retarget']) {
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      autoFinish: false,
+      bonds: { [bond]: { active: true, tier: 3, count: 5, layers: 0 } },
+      units: [{ chessId: 'chess_x_hsr_cipher_one_b', uid: 1, row: 10, col: 5, dir: 'RIGHT' }],
+    });
+    h.b.start();
+    const b = h.b,
+      cipher = h.unit(1);
+    cipher.atkCd = 100;
+    const spawn = (col, hp) =>
+      h.spawn('dummy', {
+        pos: [10, col],
+        routeIndex: 0,
+        def: enemyRec({ key: 'dummy', hp, def: 0, res: 0, speed: 0 }),
+      });
+    const patron = spawn(7, 50000),
+      copy = spawn(8, 10000),
+      chain = spawn(9, 10000);
+    h.step();
+    assert.equal(patron.findBuff('cipher:patronMark')?.timeLeft, Infinity);
+    const chance = b.rng.chance.bind(b.rng);
+    b.rng.chance = (p) => p === 0.2 || chance(p);
+    b.rng.pick = (values) => values[0];
+    const hit = (target) => b.dealDamage({ source: cipher, target, amount: 100, type: 'arts', isAttack: true });
+    const patronDmg = hit(patron);
+    assert.equal(copy.findBuff('cipher:patronMark')?.timeLeft, Infinity);
+    close(copy.s.artsTakenMul, 1.15);
+    hit(copy);
+    assert.equal(chain.findBuff('cipher:patronMark')?.timeLeft, Infinity);
+    close(chain.s.physTakenMul, 1.15);
+    const payout = [];
+    b.on('damageApplied', (c) => {
+      if (c.dmg.type === 'true' && !c.dmg.tags.includes('hsr:areaAttack')) payout.push(c.hpRemoved);
+    });
+    cipher.skill.gainSp(18, 'talent');
+    h.step();
+    close(
+      payout.reduce((a, n) => a + n, 0),
+      patronDmg * 0.12,
+    );
+    if (leave === 'retarget') {
+      const newPatron = spawn(6, 90000);
+      h.step();
+      assert.ok(newPatron.findBuff('cipher:patronMark'));
+    } else b[leave](cipher);
+    assert.equal(patron.findBuff('cipher:patronMark'), null, leave);
+    assert.equal(copy.findBuff('cipher:patronMark'), null, leave);
+    assert.equal(chain.findBuff('cipher:patronMark'), null, leave);
+    close(copy.s.artsTakenMul, 1);
+    assert.deepEqual(b.errors, []);
+  }
+});
+
+test('AoE ATK strongest debuff copy preserves recipient precedence and original expiry and source', (t) => {
+  const set = characterContent(t, 'hsr-cipher');
+  const bond = 'bond_x_currency_protocol_area_attack';
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
+    bonds: { [bond]: { active: true, tier: 3, count: 5, layers: 0 } },
+    units: [
+      { chessId: 'chess_x_hsr_cipher_one_a', uid: 1, row: 10, col: 5, dir: 'RIGHT' },
+      { chessId: 'chess_x_hsr_cipher_one_b', uid: 2, row: 11, col: 5, dir: 'RIGHT' },
+    ],
+  });
+  h.b.start();
+  const b = h.b,
+    weak = h.unit(1),
+    strong = h.unit(2);
+  weak.atkCd = strong.atkCd = 100;
+  const spawn = (col) =>
+    h.spawn('dummy', {
+      pos: [10, col],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp: 100000, def: 0, res: 0, speed: 0 }),
+    });
+  const a = spawn(7),
+    recipient = spawn(8);
+  h.step();
+  const key = 'cipher:weak';
+  const place = (target, source, value, duration) =>
+    b.applyStrongest(target, key, {
+      source,
+      value,
+      duration,
+      mods: (v) => ({ dmgDealtMul: 1 - v }),
+    });
+  const chance = b.rng.chance.bind(b.rng);
+  b.rng.chance = (p) => p === 0.2 || chance(p);
+  b.rng.pick = (values) => (Array.isArray(values[0]) ? values.find(([id]) => id === key) : values[0]);
+  const hit = () => b.dealDamage({ source: weak, target: a, amount: 10, type: 'arts', isAttack: true });
+  const clear = () => {
+    b.removeBuff(a, key);
+    b.removeBuff(recipient, key);
+  };
+  const tick = (n) => {
+    b.time += n;
+    b._tickBuffs(n, [a, recipient]);
+  };
+  const spreads = [];
+  b.on('debuffApplied', (c) => {
+    if (c.spread && c.buff.key === key) spreads.push(c);
+  });
+  place(a, weak, 0.1, 0.8);
+  place(recipient, strong, 0.3, 4.8);
+  hit();
+  close(recipient.s.dmgDealtMul, 0.7);
+  close(recipient.findBuff(key).timeLeft, 6);
+  assert.equal(spreads.length, 1);
+  assert.equal(recipient.findBuff(key).source, strong);
+  clear();
+  place(a, strong, 0.3, 0.8);
+  place(recipient, weak, 0.1, 4.8);
+  hit();
+  close(recipient.s.dmgDealtMul, 0.7);
+  close(recipient.findBuff(key).timeLeft, 1);
+  assert.equal(recipient.findBuff(key).source, strong);
+  tick(1);
+  close(recipient.s.dmgDealtMul, 0.9);
+  close(recipient.findBuff(key).timeLeft, 5);
+  assert.equal(recipient.findBuff(key).source, weak);
+  tick(5);
+  assert.equal(recipient.findBuff(key), null);
+  clear();
+  place(a, weak, 0.1, 4);
+  place(recipient, weak, 0.1, 2);
+  hit();
+  close(recipient.findBuff(key).timeLeft, 5);
+  clear();
+  place(a, weak, 0.1, 6);
+  place(a, strong, 0.3, 0.8);
+  hit();
+  tick(1);
+  assert.ok(a.findBuff(key));
+  assert.equal(recipient.findBuff(key), null);
+  assert.deepEqual(b.errors, []);
+});
+
+test('AoE ATK Cipher linked copies take strongest source and clean up on root death and source retreat', (t) => {
+  const set = characterContent(t, 'hsr-cipher');
+  const bond = 'bond_x_currency_protocol_area_attack';
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
+    bonds: { [bond]: { active: true, tier: 3, count: 5, layers: 0 } },
+    units: [
+      { chessId: 'chess_x_hsr_cipher_one_a', uid: 1, row: 10, col: 5, dir: 'RIGHT' },
+      { chessId: 'chess_x_hsr_cipher_one_b', uid: 2, row: 11, col: 5, dir: 'RIGHT' },
+    ],
+  });
+  h.b.start();
+  const b = h.b,
+    normal = h.unit(1),
+    elite = h.unit(2);
+  normal.atkCd = elite.atkCd = 100;
+  const spawn = (row, col, hp) =>
+    h.spawn('dummy', {
+      pos: [row, col],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp, def: 0, res: 0, speed: 0 }),
+    });
+  const normalRoot = spawn(9, 7, 50000),
+    eliteRoot = spawn(12, 7, 80000),
+    copy = spawn(10, 9, 10000);
+  copy.isBoss = true;
+  h.step();
+  assert.equal(normalRoot.findBuff('cipher:patronMark').source, normal);
+  assert.equal(eliteRoot.findBuff('cipher:patronMark').source, elite);
+  const chance = b.rng.chance.bind(b.rng);
+  b.rng.chance = (p) => p === 0.2 || chance(p);
+  b.rng.pick = (values) => (values.includes(copy) ? copy : values[0]);
+  const hit = (source, target) => b.dealDamage({ source, target, amount: 100, type: 'arts', isAttack: true });
+  hit(normal, normalRoot);
+  close(copy.s.artsTakenMul, 1.1);
+  hit(elite, eliteRoot);
+  close(copy.s.artsTakenMul, 1.15);
+  assert.equal(copy.buffs.filter((buf) => buf.key === 'cipher:patronMark').length, 1);
+  b.retreat(elite);
+  close(copy.s.artsTakenMul, 1.1);
+  assert.equal(copy.findBuff('cipher:patronMark').source, normal);
+  b.kill(normalRoot);
+  assert.equal(copy.findBuff('cipher:patronMark'), null);
+  close(copy.s.artsTakenMul, 1);
+  assert.deepEqual(b.errors, []);
+});

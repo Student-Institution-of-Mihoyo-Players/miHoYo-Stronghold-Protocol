@@ -786,7 +786,7 @@ further copy `item:<id>#n`), so two advanced 源石溶剂 on one operator give A
 ## 3. Buffs, mods, statuses
 
 `battle.addBuff(unit, { key, duration=Infinity, refresh='replace'|'extend'|'stack'|'independent'|'keep', stacks, maxStacks,
-mods, flags, onTick(ctx), interval, onExpire(ctx), onRemove(ctx), tags, shield, shieldHits, shieldType, keepEmptyShield,
+mods, flags, onTick(ctx), interval, onExpire(ctx), onRemove(ctx), onSpread(ctx), spreadable, tags, shield, shieldHits, shieldType, keepEmptyShield,
 damageReduction, reductionGroup, injury(event), observeInjury(event), injuryPriority, persist, visible, data, allowDead })`
 
 - `replace`: new instance replaces the old; `extend`: keep the longer remaining time, take the new mods; `stack`: +stacks
@@ -1016,6 +1016,20 @@ stages; gauge intake has its own pipeline.
 
 Final HP handling includes special-HP mapping, `fatal` prevention, statistics, `hpChanged` for nonzero HP loss,
 `modifierApplied`/`damageApplied` for positive ordinary damage, legacy `damaged`, hurt-SP and death handling.
+
+AoE ATK spreading reuses effect-specific application. Buffs with target-local state may implement
+`onSpread({ battle, unit, target, buff })` (return true on successful application), where `unit` is the original enemy.
+The handler must register new target-specific state and preserve the source and remaining duration, using
+`durationResolved: true, spread: true` when applying the copy. Plain strongest effects use `applyStrongest` with these
+same options to preserve the recipient's strongest value and expiry chain; the origin's dormant tail is not copied.
+
+[ASSUMED] Effects marked `spreadable: false` or legacy callback-bearing buffs without a target-specific handler still
+count as negative effects for the five-member payout, but are not eligible for generic spread. This prevents legacy
+custom callbacks that close over the originating target (e.g. mixed-roster Arknights effects) from leaking state across
+targets. Catalogue statuses, engine DoTs and current HSR effects use their normal application paths.
+
+Cipher mark copies link to the original Patron assignment and clear with it; the original ledger remains exclusive to
+the designated Patron. Sunday's copied Thorns starts a separate movement window without inheriting accumulated distance.
 
 AoE ATK uses `fixedTrue: true` with a true damage request. After target and hit checks, this bypasses ordinary calculation, damage modifiers and barriers. Leader hit cancellation, HP guards, transfers and attribution still apply. See the [AoE ATK rules](../plugins/currency-protocol/modules/bonds/area-attack/README.md) for debuff application and spread timing.
 `amount` and `hpRemoved` are different quantities: a positive damage instance can remove zero HP under special

@@ -102,6 +102,8 @@ export function applyDot(battle, target, spec) {
   return attach(target, refresh);
 }
 
+export const hasSpreadDot = (buff) => pulses.has(buff);
+
 // An independent cursor keeps the original deadline and never replays paid ticks.
 export function spreadDot(buff, to) {
   const clock = pulses.get(buff);

@@ -17,6 +17,7 @@ const PATRON_GRID = [
 ];
 const PATRON_MARK = strongestSourceBuff('cipher:patronMark', {
   visible: true,
+  spreadLinked: true,
   mods: (v) => ({ physTakenMul: 1 + v, artsTakenMul: 1 + v }),
 });
 
@@ -79,7 +80,7 @@ export function cipherKit(bb) {
         'death',
         ({ unit: departed }) => {
           if (departed === unit || departed === patron) select(battle, unit);
-          else PATRON_MARK.drop(departed, unit);
+          else PATRON_MARK.drop(battle, departed, unit);
         },
         { owner: unit },
       );

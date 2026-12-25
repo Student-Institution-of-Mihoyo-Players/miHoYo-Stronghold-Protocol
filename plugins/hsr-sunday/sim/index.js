@@ -176,26 +176,38 @@ function applyThorns(battle, sunday, enemy) {
   const state = sunday.mem.sunday;
   if (!state || !sunday.alive || !sunday.deployed) return;
   if (!enemy || !enemy.alive || !enemy.deployed || enemy.side !== 'enemy') return;
+  return putThorns(battle, enemy, {
+    source: sunday,
+    snapshotAtk: sunday.s.atk,
+    ratio: state.thornsRatio,
+    duration: state.thornsDur,
+  });
+}
+
+function putThorns(battle, enemy, { source, snapshotAtk, ratio, duration, spread = false }) {
+  if (!enemy?.alive || !enemy.deployed || enemy.side !== 'enemy') return false;
   ensureThornsTick(battle);
   const bState = stateOf(battle);
   let entry = bState.thorns.get(enemy);
   if (entry) {
     // Preserve accumulated movement in the current 1-second window and keep the strongest Sunday source.
     entry.expiring = false;
-    if (!entry.source.alive || sunday.s.atk >= entry.snapshotAtk) {
-      entry.source = sunday;
-      entry.snapshotAtk = sunday.s.atk;
+    if (!entry.source.alive || snapshotAtk >= entry.snapshotAtk) {
+      entry.source = source;
+      entry.snapshotAtk = snapshotAtk;
     }
-    if (state.thornsRatio > entry.ratio) entry.ratio = state.thornsRatio;
+    if (ratio > entry.ratio) entry.ratio = ratio;
+    // Spreading an already-applied copy must not shorten a longer recipient effect.
+    if (spread) duration = Math.max(duration, enemy.findBuff(THORNS_BUFF_KEY)?.timeLeft ?? 0);
   } else {
     entry = {
       lastX: enemy.x,
       lastY: enemy.y,
       dist: 0,
       secAcc: 0,
-      source: sunday,
-      snapshotAtk: sunday.s.atk,
-      ratio: state.thornsRatio,
+      source,
+      snapshotAtk,
+      ratio,
       seq: 0,
       expiring: false,
     };
@@ -203,13 +215,24 @@ function applyThorns(battle, sunday, enemy) {
   }
   const mySeq = ++bState.buffSeq;
   entry.seq = mySeq;
-  battle.addBuff(enemy, {
+  const added = battle.addBuff(enemy, {
     key: THORNS_BUFF_KEY,
     source: entry.source,
-    duration: state.thornsDur,
+    duration,
+    durationResolved: spread,
+    spread,
     refresh: 'replace',
     visible: true,
     tags: ['plugin:hsr-sunday', 'thorns'],
+    onSpread({ battle, target, buff }) {
+      return putThorns(battle, target, {
+        source: entry.source,
+        snapshotAtk: entry.source.alive ? entry.source.s.atk : entry.snapshotAtk,
+        ratio: entry.ratio,
+        duration: buff.timeLeft,
+        spread: true,
+      });
+    },
     onExpire() {
       // Allow the final tick's post-movement handler to settle the 5th second cleanly before cleanup.
       if (entry.seq === mySeq) entry.expiring = true;
@@ -218,6 +241,7 @@ function applyThorns(battle, sunday, enemy) {
       if (entry.seq === mySeq) bState.thorns.delete(enemy);
     },
   });
+  return !!added;
 }
 
 export default function setup(sp) {

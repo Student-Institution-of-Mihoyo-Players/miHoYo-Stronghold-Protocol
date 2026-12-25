@@ -1,7 +1,7 @@
 // server/sim/buffs.js — Buff model, mod keys, status catalogue and immunities (DESIGN §5.3).
 //
 // Buff = { key, source, duration (s, Infinity), timeLeft, stacks, maxStacks, refresh, mods, flags, onTick,
-//          interval, onExpire, onRemove, tags[], shield, shieldHits, persist, status, visible }
+//          interval, onExpire, onRemove, onSpread, tags[], shield, shieldHits, persist, status, visible }
 // refresh: 'replace' (default: new instance replaces the old one), 'extend' (keep the longer remaining time,
 // take the new mods), 'stack' (stacks+1 up to maxStacks, timer reset), 'independent' (separate instances with
 // their own timers, at most maxStacks alive — the oldest is dropped), 'keep' (ignore when already present).
@@ -265,6 +265,8 @@ export function makeBuff(b) {
     _acc: 0,
     onExpire: b.onExpire ?? null,
     onRemove: b.onRemove ?? null,
+    onSpread: b.onSpread ?? null,
+    spreadable: b.spreadable !== false,
     injury: b.injury ?? null,
     observeInjury: b.observeInjury ?? null,
     damageReduction: b.damageReduction ?? null,

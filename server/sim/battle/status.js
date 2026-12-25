@@ -363,13 +363,30 @@ export class BattleStatus {
    * same-named buffs (PRTS 作战机制 "同名buff的默认叠加策略buff只能表现出一个"). Returns true when applied.
    * @param {object} target
    * @param {string} key
-   * @param {{ duration: number, value: number, mods: (v: number) => object, source?: object|null }} opts
+   * @param {{ duration: number, value: number, mods: (v: number) => object, source?: object|null, durationResolved?: boolean, spread?: boolean }} opts
    */
-  applyStrongest(target, key, { duration, value, mods, source = null } = {}) {
+  applyStrongest(target, key, { duration, value, mods, source = null, durationResolved = false, spread = false } = {}) {
     if (!target || !target.alive || !(Number(duration) > 0) || !Number.isFinite(value) || typeof mods !== 'function')
       return false;
-    const scale = this.areaAttack?.extend(target, { key, source, mods: mods(value) }) ? 1.25 : 1;
-    this._applyValuedStatus(target, key, { mods, valued: value, plain: true }, Number(duration) * scale, value, source);
+    const scale = !durationResolved && this.areaAttack?.extend(target, { key, source, mods: mods(value) }) ? 1.25 : 1;
+    const before = spread ? target.findBuff(key) : null;
+    this._applyValuedStatus(
+      target,
+      key,
+      { mods, valued: value, plain: true, spread },
+      Number(duration) * scale,
+      value,
+      source,
+    );
+    // A weaker or equal application can leave the current instance in place.
+    if (
+      spread &&
+      before &&
+      before === target.findBuff(key) &&
+      this._hooks.debuffApplied &&
+      this.areaAttack?.isDebuff(target, before)
+    )
+      this.emit('debuffApplied', { source, target, buff: before, spread: true });
     return true;
   }
 
@@ -399,26 +416,49 @@ export class BattleStatus {
       const kept = incoming.until > tail.until ? incoming : tail;
       return { ...kept, tail: after(tail.tail, kept.until) };
     };
-    const make = (v, dur, tail, s = null) => ({
+    const make = (v, dur, tail, s = null, src = source, modFn = tpl.mods, spread = false) => ({
       durationResolved: true,
       ...(tpl.buff || null), // extra buff fields of the status (抵抗: the 麻痹 decay tick)
       key,
       duration: dur,
       refresh: 'replace',
-      mods: tpl.mods(v),
+      mods: modFn(v),
       flags: tpl.flags || null,
       status: tpl.plain ? null : key,
       visible: !tpl.plain,
-      source,
-      data: entry(v, s, { tail }),
+      source: src,
+      spread,
+      data: entry(v, s, { tail, ...(tpl.plain ? { modFn } : null) }),
+      onSpread: tpl.plain
+        ? ({ battle, target, buff }) =>
+            battle.applyStrongest(target, key, {
+              source: buff.source,
+              duration: buff.timeLeft,
+              value: buff.data.value,
+              mods: buff.data.modFn,
+              durationResolved: true,
+              spread: true,
+            })
+        : null,
       onExpire: ({ battle, unit, buff }) => {
         const t = after(buff.data.tail, battle.time + 1e-6);
-        if (t && unit.alive) battle.addBuff(unit, make(t.value, t.until - battle.time, t.tail || null, t.stackAs));
+        if (t && unit.alive)
+          battle.addBuff(
+            unit,
+            make(
+              t.value,
+              t.until - battle.time,
+              t.tail || null,
+              t.stackAs,
+              tpl.plain ? t.source : source,
+              t.modFn ?? tpl.mods,
+            ),
+          );
       },
     });
     const old = target.buffs.find((b) => b.key === key && (tpl.plain || b.status === key));
     if (!old) {
-      this.addBuff(target, make(value, duration, null, as));
+      this.addBuff(target, make(value, duration, null, as, source, tpl.mods, tpl.spread));
       return;
     }
     const oldV = old.data && Number.isFinite(old.data.value) ? old.data.value : tpl.valued;
@@ -428,12 +468,26 @@ export class BattleStatus {
     const oldTail = old.data && old.data.tail;
     if (strength(value, as) > strength(oldV, oldAs) + 1e-12) {
       // Stronger: take over now, retaining every old effect that can still become active afterwards.
-      const tail = after(entry(oldV, oldAs, { until: oldEnd, tail: oldTail }), newEnd);
-      this.addBuff(target, make(value, duration, tail, as));
+      const tail = after(
+        entry(oldV, oldAs, {
+          until: oldEnd,
+          tail: oldTail,
+          ...(tpl.plain ? { source: old.source, modFn: old.data.modFn ?? tpl.mods } : null),
+        }),
+        newEnd,
+      );
+      this.addBuff(target, make(value, duration, tail, as, source, tpl.mods, tpl.spread));
     } else if (strength(value, as) < strength(oldV, oldAs) - 1e-12) {
       // Weaker: insert among the waiting effects instead of replacing the one with the latest expiry.
       if (newEnd > oldEnd)
-        old.data = { ...old.data, value: oldV, tail: insertTail(oldTail, entry(value, as, { until: newEnd })) };
+        old.data = {
+          ...old.data,
+          value: oldV,
+          tail: insertTail(
+            oldTail,
+            entry(value, as, { until: newEnd, ...(tpl.plain ? { source, modFn: tpl.mods } : null) }),
+          ),
+        };
     } else if (duration > old.timeLeft) {
       old.timeLeft = duration;
       old.duration = Math.max(old.duration, duration);

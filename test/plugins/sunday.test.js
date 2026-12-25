@@ -549,6 +549,76 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     assert.deepEqual(h.b.errors, []);
   }
 
+  // AoE ATK must reapply the real Thorns talent to the recipient, not copy its callbacks.
+  {
+    const bond = 'bond_x_currency_protocol_area_attack';
+    const bondedData = new DataSource({ chess: { [ALLY_TEST]: { ...testAllyRecord(), bonds: [bond] } } }, data);
+    const h = makeBattle({
+      data: bondedData,
+      stage: rangedStage,
+      autoFinish: false,
+      bonds: { [bond]: { active: true, tier: 3, count: 5, layers: 0 } },
+      units: [
+        { uid: 'sun', chessId: CHESS_PREFIX + 'a', row: 10, col: 2, dir: 'RIGHT' },
+        { uid: 'attacker', chessId: ALLY_TEST, row: 10, col: 3, dir: 'RIGHT' },
+      ],
+    });
+    h.step();
+    const b = h.b,
+      sun = h.unit('sun'),
+      attacker = h.unit('attacker');
+    sun.atkCd = attacker.atkCd = 100;
+    const a = h.spawn(DUMMY_WALK, {
+      route: [
+        [12, 9],
+        [12, 2],
+      ],
+    });
+    const recipient = h.spawn(DUMMY_WALK, {
+      route: [
+        [12, 8],
+        [12, 2],
+      ],
+    });
+    const key = 'plugin:hsr-sunday:thorns';
+    b.emit('hsr:trainImpact', { enemy: a, ownerId: 'p1' });
+    const chance = b.rng.chance.bind(b.rng);
+    b.rng.chance = (p) => p === 0.2 || chance(p);
+    b.rng.pick = (values) => values[0];
+    b.dealDamage({ source: attacker, target: a, amount: 10, type: 'phys', isAttack: true });
+    assert.equal(a.findBuff(key).timeLeft, 6.25);
+    assert.equal(
+      recipient.findBuff(key)?.timeLeft,
+      6.25,
+      'copy retains duration instead of receiving the 25% boost again',
+    );
+    const hits = new Map([
+      [a, []],
+      [recipient, []],
+    ]);
+    b.on('damageApplied', (c) => {
+      if (c.dmg.tags.includes('thorns')) hits.get(c.target)?.push(c.hpRemoved);
+    });
+    h.step(30);
+    for (const target of [a, recipient]) {
+      assert.equal(hits.get(target).length, 1, 'both moving enemies independently settle Thorns');
+      assert.ok(hits.get(target)[0] > 0);
+    }
+    b.removeBuff(recipient, key);
+    h.step(30);
+    assert.equal(hits.get(recipient).length, 1, 'cleansing recipient stops only its Thorns');
+    assert.equal(hits.get(a).length, 2, 'original tracker survives recipient cleanse');
+    b.dealDamage({ source: attacker, target: a, amount: 10, type: 'phys', isAttack: true });
+    assert.ok(recipient.findBuff(key));
+    b.removeBuff(a, key);
+    h.step(30);
+    assert.equal(hits.get(a).length, 2);
+    assert.equal(hits.get(recipient).length, 2, 'copy survives cleansing original enemy');
+    h.step(30 * 5);
+    assert.equal(recipient.findBuff(key), null);
+    assert.deepEqual(b.errors, []);
+  }
+
   // Real Silver Rail vehicles, with two distinct stand-ins completing Sunday's bond.
   const ids = ['rail_one', 'rail_two'];
   const chess = Object.fromEntries(

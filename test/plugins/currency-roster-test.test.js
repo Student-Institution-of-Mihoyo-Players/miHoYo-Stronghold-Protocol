@@ -921,4 +921,9 @@ test('AoE ATK spreads one debuff, keeps DoT clocks independent and pays fixed Tr
   assert.equal(spreads().length, 4);
   assert.equal(spreads().at(-1)[4].n, 0);
   assert.equal(payouts.length, 4);
+  b.removeBuff(a, 'stun');
+  b.addBuff(a, { key: 'unsafeStateful', source: op, duration: 4, onRemove() {} });
+  hit();
+  assert.equal(near.findBuff('unsafeStateful'), null);
+  assert.equal(payouts.length, 4, 'a callback-bearing effect without a target-specific handler cannot spread');
 });

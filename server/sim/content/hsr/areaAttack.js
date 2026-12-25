@@ -1,7 +1,7 @@
 import { bondLayers, bondTier, isMember, onField } from '../support/index.js';
 import { STATUS } from '../../buffs.js';
 import { bodyDist } from '../../body.js';
-import { spreadDot } from '../../battle/periodicDamage.js';
+import { hasSpreadDot, spreadDot } from '../../battle/periodicDamage.js';
 
 const id = 'bond_x_currency_protocol_area_attack';
 const aura = 'bond:areaAttack:atk';
@@ -62,18 +62,30 @@ function debuff(b) {
   );
 }
 
+// Unregistered callback-bearing effects may close over the old unit. Count them for
+// payout, but require an explicit target-specific spread handler before copying them.
+function canSpread(buff) {
+  if (!buff.spreadable) return false;
+  return (
+    buff.status ||
+    hasSpreadDot(buff) ||
+    buff.onSpread ||
+    !(buff.onTick || buff.onExpire || buff.onRemove || buff.injury || buff.observeInjury)
+  );
+}
+
 // One roll per kind, even when the same DoT has multiple independent timers.
-function effects(unit) {
+function effects(unit, spreadable = false) {
   const kinds = new Map();
   for (const buff of unit.buffs) {
-    if (!(buff.timeLeft > 0) || !debuff(buff)) continue;
+    if (!(buff.timeLeft > 0) || !debuff(buff) || (spreadable && !canSpread(buff))) continue;
     const key = buff.status ?? buff.key;
     if (!kinds.has(key)) kinds.set(key, buff);
   }
   return kinds;
 }
 
-function spread(battle, target, buff) {
+function spread(battle, from, target, buff) {
   const source = buff.source;
   if (buff.status) {
     const point = buff.data.attract;
@@ -89,6 +101,7 @@ function spread(battle, target, buff) {
   }
   const periodic = spreadDot(buff, target);
   if (periodic !== null) return periodic;
+  if (buff.onSpread) return !!buff.onSpread({ battle, unit: from, target, buff });
   const copy = battle.addBuff(target, {
     ...buff,
     duration: buff.timeLeft,
@@ -99,7 +112,6 @@ function spread(battle, target, buff) {
     flags: buff.flags && { ...buff.flags },
     tags: [...buff.tags],
   });
-  if (copy && buff.onTick) copy._acc = buff._acc;
   return !!copy;
 }
 
@@ -142,7 +154,7 @@ export function installAreaAttack(battle) {
       return;
     const tier = bondTier(battle, source.ownerId, id);
     if (tier < 2 || !isMember(battle, source, id)) return;
-    const kinds = effects(target);
+    const kinds = effects(target, true);
     if (!kinds.size || !battle.rng.chance(0.2)) return;
     const [key, buff] = battle.rng.pick([...kinds]);
     const fresh = [],
@@ -160,7 +172,7 @@ export function installAreaAttack(battle) {
     }
     if (!fresh.length && !others.length) return;
     const to = battle.rng.pick(fresh.length ? fresh : others);
-    if (!spread(battle, to, buff) || !to.alive) return;
+    if (!spread(battle, target, to, buff) || !to.alive) return;
     const kindsOnRecipient = tier >= 3 ? effects(to).size : 0;
     battle.fx('areaAttackSpread', {
       x: to.x,
