@@ -203,12 +203,12 @@ test('Aha repeats every 30 seconds from first contact, even with repeated hits',
   assert.deepEqual(moments, []);
   hit();
   h.run(29);
-  assert.deepEqual(moments, [[59, 'p1', 10]]);
+  assert.deepEqual(moments, [[59, 'p1', 14]]);
   hit();
   h.run(30);
   assert.deepEqual(moments, [
-    [59, 'p1', 10],
-    [89, 'p1', 10],
+    [59, 'p1', 14],
+    [89, 'p1', 14.01],
   ]);
 });
 

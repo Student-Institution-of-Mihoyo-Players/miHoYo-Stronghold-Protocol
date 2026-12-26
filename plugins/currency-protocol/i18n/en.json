@@ -70,7 +70,7 @@
       },
       "bond_x_currency_protocol_elation": {
         "name": "Elation",
-        "desc": "With Trailblazer enabled, Aha Instant triggers every 30s after contact with enemies."
+        "desc": "<3 members>Every 30s after first contact, Aha Instant converts damage dealt by 【Elation】 characters into Elation DMG for 14s. Duration and base DMG (800) increase with bond layers.\nWhen 【Elation】 characters gain Energy, the team gains equal Punchline. Elation DMG increases with Punchline and doubles at 300. Aha Instant consumes all Punchline when it ends. Each shop refresh has a 25% chance to offer 1 Elation Miracle.\n<5 members>Stronger Elation Miracles can appear. Retain 50% of Punchline when Aha Instant ends."
       },
       "bond_x_currency_protocol_high_cloud_quintet": {
         "name": "High-Cloud Quintet",

@@ -1423,3 +1423,11 @@ returns each one and restores its old id if the return fails. UID, metadata and 
 the original item. See [the match rule and footage](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/design/match.md#stainless-upgraded-equipment-return).
 
 When the plugin character deployment rule is enabled, each player can deploy one copy per plugin character. A swap that replaces that copy is allowed. A conflicting deployment is rejected before the board or bench changes.
+
+### Elation shop
+
+[Design](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs18fb4712) · [Miracle catalog](https://docs.google.com/spreadsheets/d/1oAxuy8g87s_nw8ooxBD2AmjiHlkugRjj/edit?gid=1532490602#gid=1532490602)
+
+Each ordinary refresh has a single 25% chance to place a weighted offer on one character slot. Five members unlock the additional grade. Gaining Aha grants one free special refresh. The next manual refresh covers all slots, includes the Aha grade and preserves any existing free refreshes. Catnap and Deep Sleep grant 2 and 5 LP respectively, even above starting LP. Buying a cover leaves the card underneath available, except when the Miracle explicitly rerolls the shop. Rewards without their exact item definitions stay out of the draw. The catalog keeps their cost and weight.
+
+[ASSUMED] Frozen offers count toward the next roll. A Miracle takes precedence over a Chimera on the same slot. Base DMG and layer purchases last the match. Next-battle rewards settle once against the owner's perfect result. Temporary equipment upgrades affect only the battle input.

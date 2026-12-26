@@ -21,6 +21,7 @@ export const AI_ACTIONS = Object.freeze({
   prep: [
     'g.buy',
     'g.chimera',
+    'g.miracle',
     'g.sell',
     'g.move',
     'g.refresh',

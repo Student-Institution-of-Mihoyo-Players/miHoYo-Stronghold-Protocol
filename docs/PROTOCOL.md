@@ -555,3 +555,7 @@ change no gameplay state and are absent from headless/golden observation. See [Â
 A hand or temporary chess piece with a deployment choice may send `to.deployBond` on its initial board move. The server checks the ID against the operator's garrison choices before moving either piece. Omitting the field selects the first option. Board moves retain the choice and benching clears it. The battle input carries the chosen ID on the chess unit.
 
 With the plugin character deployment rule enabled, `g.move` returns `DUPLICATE_DEPLOYMENT` when a move would deploy another copy of a plugin character already on that playerâ€™s board.
+
+### Elation Miracle
+
+An optional `shop.slots[i].miracle` holds a cover with name, description, cost, grade and serial. Send `g.miracle {slot, serial}` during prep. A stale serial or insufficient funds leaves the offer untouched. Ordinary purchases are refused until the cover is removed. The private shop includes `miracleLog` when Elation is active or an effect is pending. Entries carry the purchase serial, card text and status (`done`, `expired`, `purchase`, `rebate`, `refresh`, `battle` or `perfect`). Refresh effects include the remaining count. The next prep retains only unresolved entries.

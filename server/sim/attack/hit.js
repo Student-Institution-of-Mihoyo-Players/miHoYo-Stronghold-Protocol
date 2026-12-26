@@ -48,6 +48,13 @@ export function resolveDamage(battle, ctx) {
     if (!(amount > 0) || !Number.isFinite(amount) || leaderHitCancelled(battle, target, amount)) return 0;
     return applyDamage(battle, ctx, amount, amount);
   }
+  // Elation replaces the outgoing value, keeping target prevention and shields.
+  const elation = battle.elation?.damage(source, target, dmg);
+  if (elation != null) {
+    dmg.amount = elation;
+    dmg.calculation = 'resolved';
+    dmg.mul = 1;
+  }
   // PRTS 伤害分类: precomputed damage omits the source calculation event; resolved damage omits calculation.
   // Target-side pre-calculation effects remain part of computing a precomputed ATK input (e.g. Logos's mark).
   if (dmg.calculation !== 'resolved') {
@@ -110,6 +117,7 @@ export function resolveDamage(battle, ctx) {
     if (dmg.cancel || !target.alive || !target.deployed) return 0;
     ts = target.s;
   }
+  if (elation != null && final > 0) final = elation;
   const estimate = estimateTargetDamage(final, type, ts);
   // 限伤 cancels the whole hit. [ASSUMED] Its position relative to native injury effects is unverified; use one
   // pre-injury check for every shield kind (research 12 S43), preserving earlier attack/hit/gauge effects.

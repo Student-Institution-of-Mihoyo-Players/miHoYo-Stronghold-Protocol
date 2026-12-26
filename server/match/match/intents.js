@@ -4,6 +4,7 @@
 // and dropped).
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { buyMiracle } from '../elation.js';
 import { unitStatsEntry } from '../../../shared/protocol.js';
 import { PHASE, ERR, EMOTES, EMOTE_COOLDOWN_MS, GEO } from '../../../shared/constants.js';
 import { deriveSeed } from '../../sim/rng.js';
@@ -37,6 +38,8 @@ export class MatchIntents {
         return this.bandFocus(ps, msg.bandId ?? null);
       case 'g.buy':
         return ps.buy(msg.slot);
+      case 'g.miracle':
+        return buyMiracle(ps, msg.slot, msg.serial);
       case 'g.chimera':
         return ps.claimChimera(msg.bondId, msg.slot);
       case 'g.command':

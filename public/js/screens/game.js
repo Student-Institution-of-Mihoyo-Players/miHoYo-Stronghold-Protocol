@@ -2808,7 +2808,7 @@ function MatchScreen() {
         showShop
           ? html`<${ShopBar} priv=${priv} editable=${editable} collapsed=${barCollapsed} refreshBusy=${refreshBusy} onCollapse=${setCollapsed}
         barRef=${barRef} offBonds=${offBonds}
-        onBuy=${buy} onChimera=${(bondId, slot) => actions.chimera(bondId, slot)} onLevel=${() => actions.levelUp()} onRefresh=${() => actions.refresh()} onFreeze=${() => actions.freeze()}
+        onBuy=${buy} onMiracle=${(slot, serial) => actions.miracle(slot, serial)} onChimera=${(bondId, slot) => actions.chimera(bondId, slot)} onLevel=${() => actions.levelUp()} onRefresh=${() => actions.refresh()} onFreeze=${() => actions.freeze()}
         onDetail=${(id, kind, hint) =>
           setDetail(
             kind === 'chimera'

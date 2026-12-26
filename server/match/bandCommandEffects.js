@@ -224,7 +224,8 @@ export const commandPassive = {
       if (m.healPlayerId) {
         const other = ps.m.players.get(m.healPlayerId);
         if (other?.alive) {
-          other.lp = Math.min(ps.gd.startLp(other.bandId), other.lp + m.heal);
+          // A capped heal must not erase bonus LP from Miracles.
+          other.lp = Math.max(other.lp, Math.min(ps.gd.startLp(other.bandId), other.lp + m.heal));
           other.dirty();
           ps.m.markPublic();
         }

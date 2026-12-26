@@ -3,6 +3,7 @@
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
+import { miracleView, miracleLogView } from '../elation.js';
 import { itemProgress } from '../itemProgress.js';
 import { itemShowTags, garrisonShowTags } from '../showTags.js';
 import { PHASE } from '../../../shared/constants.js';
@@ -137,7 +138,15 @@ export class PlayerViews {
   privateView() {
     const slots = this.shop.slots.map((s) =>
       s
-        ? { kind: s.kind, id: s.id, price: this.priceOf(s), basePrice: s.basePrice, sold: !!s.sold, frozen: !!s.frozen }
+        ? {
+            ...(s.miracle ? { miracle: miracleView(s) } : {}),
+            kind: s.kind,
+            id: s.id,
+            price: this.priceOf(s),
+            basePrice: s.basePrice,
+            sold: !!s.sold,
+            frozen: !!s.frozen,
+          }
         : null,
     );
     const gardens = gardenView(this);
@@ -173,6 +182,7 @@ export class PlayerViews {
           }
         : null,
       shop: {
+        ...miracleLogView(this),
         level: this.shop.level,
         maxLevel: this.gd.maxShopLevel,
         upgradePrice: this.shop.level >= this.gd.maxShopLevel ? 0 : this.shop.upgradePrice,

@@ -1,6 +1,7 @@
 import { packPlugin } from '../../server/plugins/pack.js';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { test } from 'node:test';
+import { settleElation, startMiracleLog } from '../../server/match/elation.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -158,7 +159,13 @@ test('the design roster is the only visible shop roster in its test version', (t
       continue;
     }
     assert.equal(operator?.name, character.name);
-    assert.equal(operator?.trait.desc, templateDescriptions[character.template]);
+    if (character.name === '星神阿哈') {
+      assert.match(
+        operator?.trait.desc,
+        /^<获得时>获得1次免费特殊刷新。下次手动刷新商店时，所有格子均出现「欢愉神迹」/,
+      );
+      assert.ok(operator.trait.desc.endsWith(templateDescriptions[character.template]));
+    } else assert.equal(operator?.trait.desc, templateDescriptions[character.template]);
     assert.equal(operator?.chess.tier, character.cost);
     assert.deepEqual(
       operator?.chess.bonds.map((id) => data.bonds[id].name),
@@ -1106,6 +1113,237 @@ test('roster heals use the designed base, splash ratio and ally eligibility', (t
     assert.equal(immune.hp, immune.maxHp / 2);
     assert.deepEqual(h.b.errors, []);
   }
+});
+
+test('Elation rolls at most one paid cover, protects the underlying shop and reserves special rolls for Aha', (t) => {
+  const set = composed(t);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+
+  const id = 'bond_x_currency_protocol_elation';
+  const activate = (tier) => (ps.bonds[id] = { active: true, tier, count: tier === 1 ? 3 : 5, layers: 0 });
+  const covers = () => ps.privateView().shop.slots.filter((s) => s?.miracle);
+  let hit = false;
+  const chance = t.mock.method(ps.m.rngShop, 'chance', (probability) => {
+    assert.equal(probability, 0.25);
+    return hit;
+  });
+  const log = () => ps.privateView().shop.miracleLog;
+  const roll = () => {
+    const before = chance.mock.callCount();
+    ps.rollShop();
+    assert.equal(chance.mock.callCount(), before + 1);
+    assert.equal(covers().length, Number(hit));
+  };
+  activate(1);
+  assert.deepEqual(log(), []);
+  roll();
+  hit = true;
+  for (let n = 0; n < 30; n++) {
+    roll();
+    assert.equal(covers().length, 1);
+    assert.equal(covers()[0].miracle.grade, 3);
+    assert.ok(!covers()[0].miracle.items);
+  }
+  activate(2);
+  const grades = new Set();
+  for (let n = 0; n < 50; n++) {
+    roll();
+    grades.add(covers()[0].miracle.grade);
+  }
+  assert.deepEqual([...grades].sort(), [3, 5]);
+  const slot = ps.shop.slots.findIndex((s) => s?.miracle);
+  const original = ps.shop.slots[slot],
+    serial = original.miracle.serial;
+  original.miracle.id = 'treat';
+  const buy = () => h.m.handle('p_0', { t: 'g.miracle', slot, serial });
+  ps.funds = 1;
+  assert.ok(ps.buy(slot).error);
+  assert.ok(buy().error);
+  assert.equal(ps.funds, 1);
+  assert.deepEqual(log(), []);
+  ps.funds = 2;
+  assert.deepEqual(buy(), { ok: true });
+  assert.equal(ps.funds, 4);
+  assert.equal(ps.shop.slots[slot], original);
+  assert.ok(!original.sold && !original.miracle);
+  assert.ok(buy().error);
+  assert.equal(ps.funds, 4);
+  hit = false;
+  const aha = ps.gd.visibleChess.find((cid) => ps.gd.chess(cid).name === '星神阿哈');
+  assert.ok(aha);
+  ps.shop.freeRefreshes = 0;
+  ps.acquireChess(aha);
+  assert.equal(ps.shop.freeRefreshes, 1);
+  assert.equal(ps.privateView().shop.refreshPrice, 0);
+  ps.funds = 0;
+  assert.ok(ps.refresh().ok);
+  assert.equal(ps.funds, 0);
+  assert.equal(ps.elation.special, 0);
+  assert.equal(ps.shop.freeRefreshes, 0);
+  assert.equal(ps.privateView().shop.refreshPrice, ps.gd.refreshPrice);
+  ps.funds = 5;
+  assert.equal(covers().length, ps.shop.slots.length);
+  for (const [index, card, gain] of [
+    [0, 'rest', 2],
+    [1, 'sleep', 5],
+  ]) {
+    ps.lp = 28;
+    const offer = ps.shop.slots[index].miracle;
+    offer.id = card;
+    const intent = { t: 'g.miracle', slot: index, serial: offer.serial };
+    assert.ok(h.m.handle('p_0', intent).ok);
+    assert.equal(ps.privateView().lp, 28 + gain);
+    assert.equal(h.m.publicView().players[0].lp, 28 + gain);
+    assert.ok(h.m.handle('p_0', intent).error);
+    assert.equal(ps.lp, 28 + gain);
+  }
+  ps.shop.freeRefreshes = 1;
+  ps.acquireChess(aha);
+  assert.equal(ps.shop.freeRefreshes, 2);
+  ps.funds = 5;
+  assert.ok(ps.refresh().ok);
+  assert.equal(ps.funds, 5);
+  assert.equal(ps.shop.freeRefreshes, 1);
+  assert.equal(covers().length, ps.shop.slots.length);
+  assert.equal(ps.elation.special, 0);
+  activate(1);
+  assert.deepEqual(
+    log().map((r) => r.id),
+    ['treat', 'rest', 'sleep'],
+  );
+  const purchase = (index, card) => {
+    const offer = ps.shop.slots[index].miracle;
+    offer.id = card;
+    assert.ok(h.m.handle('p_0', { t: 'g.miracle', slot: index, serial: offer.serial }).ok);
+  };
+  ps.funds = 30;
+  purchase(0, 'champagne');
+  purchase(1, 'strike');
+  purchase(2, 'twin');
+  purchase(3, 'rebate');
+  delete ps.bonds[id];
+  assert.deepEqual(
+    log()
+      .slice(-4)
+      .map((r) => r.status),
+    ['perfect', 'battle', 'purchase', 'rebate'],
+  );
+  assert.equal(log().at(-4).description, '若完美通关下场战斗，获得3金币。');
+  assert.ok(ps.buy(2).ok);
+  assert.equal(log().at(-2).status, 'done');
+  ps.rollShop();
+  assert.equal(log().at(-1).status, 'expired');
+  assert.equal(settleElation(ps, true), 3);
+  delete ps.bonds[id];
+  assert.equal(log(), undefined);
+  activate(1);
+  assert.equal(log().at(-4).status, 'done');
+  startMiracleLog(ps);
+  assert.deepEqual(log(), []);
+  ps.elation.previous = [aha];
+  hit = true;
+  ps.rollShop();
+  purchase(
+    ps.shop.slots.findIndex((s) => s?.miracle),
+    'encore',
+  );
+  delete ps.bonds[id];
+  assert.equal(log()[0].remaining, 2);
+  startMiracleLog(ps);
+  ps.rollShop();
+  assert.equal(log()[0].remaining, 1);
+  ps.rollShop();
+  assert.equal(log(), undefined);
+  activate(1);
+  assert.equal(log()[0].status, 'done');
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Elation converts damage from live shared SP, ignores defenses and boosts but pays shields', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_elation';
+  const h = makeBattle({
+    data: new DataSource(data),
+    autoFinish: false,
+    bonds: { [id]: { active: true, tier: 2, layers: 30, count: 5 } },
+    units: ['火花', '花火', '景元'].map((name, i) => ({
+      chessId: Object.values(data.chess).find((c) => c.name === name && !c.isGolden).chessId,
+      uid: i + 1,
+      row: 10,
+      col: i + 1,
+    })),
+  });
+  h.step();
+  const b = h.b,
+    team = b.elation.teams.get('p1');
+  const a = h.unit(1),
+    other = h.unit(2),
+    outsider = h.unit(3);
+  const target = h.spawn('enemy_1422_lrsldr', { pos: [1, 1], mods: { hpMul: 1000, speedMul: 0, atkMul: 0 } });
+  a.skill.setSpTotal(0);
+  team.points = 0;
+  a.skill.gainSp(10, 'talent');
+  outsider.skill.gainSp(10, 'talent');
+  assert.equal(team.points, 10);
+  b.emit('hsr:ahaMoment', { ownerId: a.ownerId, duration: 14.3 });
+  b.addBuff(other, { key: 'boost', mods: { dmgDealtMul: 3 } });
+  b.addBuff(target, { key: 'barrier', shield: 100, mods: { defFlat: 5000, resFlat: 90, dmgTakenMul: 2 } });
+  const hit = (type) => b.dealDamage({ source: other, target, type, amount: 5, isAttack: true });
+  assert.ok(Math.abs(hit('phys') - ((830 * 33) / 31 - 100)) < 1e-6);
+  a.skill.gainSp(1, 'talent');
+  assert.ok(Math.abs(hit('arts') - (830 * 333) / 311) < 1e-6);
+  b.emit('hsr:ahaMoment', { ownerId: a.ownerId, duration: 1 });
+  assert.equal(team.points, 5.5);
+  team.points = 300;
+  assert.equal(hit('arts'), 1660);
+  team.points = 300000;
+  const high = hit('phys');
+  assert.ok(high > 2488 && high < 2490);
+  team.tier = 1;
+  b.time += 1.1;
+  hit('phys');
+  assert.equal(team.points, 0);
+  assert.deepEqual(b.errors, []);
+});
+
+test('Elation battle miracles apply on deployment and normal enemy spawn', (t) => {
+  const { data } = composed(t);
+  const chessId = Object.values(data.chess).find((c) => c.name === '火花' && !c.isGolden).chessId;
+  const run = (elation) => {
+    const h = makeBattle({
+      data: new DataSource(data),
+      autoFinish: false,
+      players: [
+        {
+          playerId: 'p1',
+          seat: 0,
+          side: 'L',
+          colOffset: 0,
+          units: [{ chessId, uid: 1, row: 10, col: 1 }],
+          bonds: {},
+          elation,
+        },
+      ],
+    });
+    h.step();
+    const enemy = h.spawn('enemy_1422_lrsldr', { pos: [1, 1] });
+    assert.deepEqual(h.b.errors, []);
+    return [h.unit(1).s.dmgDealtMul, h.unit(1).s.dmgTakenMul, enemy.s.maxHp, enemy.hp];
+  };
+  const base = run(undefined);
+  const modified = run({ transfer: 1, guard: 1, strike: 1 });
+  for (const [i, ratio] of [1.05, 0.95 * 0.9, 0.9, 0.9].entries())
+    assert.ok(Math.abs(modified[i] - base[i] * ratio) < 1e-6, JSON.stringify({ base, modified, i }));
 });
 
 test('AoE ATK spreads one debuff, keeps DoT clocks independent and pays fixed True DMG', (t) => {

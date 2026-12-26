@@ -41,6 +41,7 @@ import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
 import { installFollowUp } from './hsr/followUp.js';
 import { installBreak } from './hsr/break.js';
+import { installElation } from './hsr/elation.js';
 import { installDefender } from './hsr/defender.js';
 import { install as installCombo } from './combo.js';
 import { installAreaAttack } from './hsr/areaAttack.js';
@@ -460,6 +461,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     installFollowUp(battle);
     installBreak(battle);
     installCombo(battle);
+    installElation(battle);
     installDefender(battle);
     installDamageOverTime(battle);
     installAreaAttack(battle);

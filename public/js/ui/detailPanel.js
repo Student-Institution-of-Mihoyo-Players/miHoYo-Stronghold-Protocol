@@ -313,7 +313,7 @@ function ChimeraDetail({ chimera, claimable = false }) {
     <div class="dhead dhead--chimera">
       <div class="dhead__art dhead__art--chimera"><${Img} src=${chimera.visual?.spriteKey ? uiUrl(data.get('assets'), `${chimera.visual.spriteKey}/0`) : null} /></div>
       <div class="dhead__info">
-        <div class="dhead__chips"><span class="dtag-kind">${t('奇美拉')}</span></div>
+        <div class="dhead__chips"><span class="dtag-kind">${chimera.miracleLabel || t('奇美拉')}${chimera.cost ? ' · ◆ ' + chimera.cost : ''}</span></div>
         <h3 class="dhead__name">${name}</h3>
         ${chimera.nameEn && !en ? html`<span class="dhead__en">${chimera.nameEn}</span>` : null}
       </div>
@@ -327,7 +327,7 @@ function ChimeraDetail({ chimera, claimable = false }) {
         : null
     }
     ${description ? html`<${Section} title=${t('技能')} micro="SKILL"><p class="dtext">${description}</p><//>` : null}
-    ${claimable ? html`<p class="dhint"><${Icon} name="info" />${t('再次点击商店卡片领取')}</p>` : null}`;
+    ${claimable && !chimera.miracleLabel ? html`<p class="dhint"><${Icon} name="info" />${t('再次点击商店卡片领取')}</p>` : null}`;
 }
 
 const isOffIn = (off, bondId) => !!(off && typeof off.has === 'function' && off.has(bondId));

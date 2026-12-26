@@ -72,6 +72,8 @@ import {
 } from './regHud.js';
 import { usePrefabPack } from './prefab/view.js';
 import { t, getLang } from '../../../shared/i18n.js';
+import { miracleText } from './miracleText.js';
+import { ELATION } from '../../../shared/elation.js';
 import { itemText } from './showTags.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -173,6 +175,20 @@ export function mergeHint(priv, chessId) {
  * per-slot flags). The 冻结 button and the bar's frame keep following the toggle alone.
  */
 export const slotFrozen = (slot, toggle = false) => !!slot?.frozen || !!toggle;
+
+function MiracleFace({ name, description, cost }) {
+  const ui = data.get('assets')?.ui;
+  const english = /^(en|ko)/.test(getLang());
+  const dense = description.length > (english ? 76 : 35);
+  return html`<span class=${cx('miracle', english && 'miracle--en', dense && 'miracle--dense')}>
+    ${ui?.['elation-miracle'] && html`<img class="miracle__art" src=${ui['elation-miracle']} alt="" draggable="false" />`}
+    <span class="miracle__effect">${description}</span>
+    <span class="miracle__bar">
+      <strong class=${name.length > (english ? 14 : 6) ? 'is-long' : ''}>${name}</strong>
+      <span class="miracle__price">${ui?.['elation-coin'] ? html`<img src=${ui['elation-coin']} alt="" draggable="false" />` : '◆'}${cost}</span>
+    </span>
+  </span>`;
+}
 
 /** The armed (first-tapped) card's confirm strip: 确认购买 / 确认选择, or 无法购买 + why. */
 function ArmedTag({ reason, free }) {
@@ -741,6 +757,58 @@ function useRegFit(clusterRef, on) {
   }, [on]);
 }
 
+function MiracleLog({ rows }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const outside = (e) => {
+      if (!root.current?.contains(e.target)) setOpen(false);
+    };
+    const escape = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('pointerdown', outside, true);
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  const title = t('欢愉神迹记录');
+  const labels = {
+    done: t('已生效'),
+    expired: t('已失效'),
+    purchase: t('待购买角色'),
+    rebate: t('生效中'),
+    battle: t('待下场战斗'),
+    perfect: t('待完胜结算'),
+  };
+  return html`<div class="miracle-log" ref=${root}>
+    <button class="miracle-log__toggle" type="button" title=${title} aria-label=${title} aria-expanded=${open}
+      onClick=${() => setOpen((v) => !v)}><${BondGlyph} bondId=${ELATION} mask=${true} />
+      ${rows.length ? html`<b>${rows.length}</b>` : null}
+    </button>
+    ${
+      open &&
+      html`<section class="miracle-log__panel" aria-label=${title}>
+      <header>${title}<button type="button" aria-label=${t('关闭')} onClick=${() => setOpen(false)}><${Icon} name="close" /></button></header>
+      <div class="miracle-log__list">
+        ${!rows.length && html`<p>${t('本次整备尚未购买神迹')}</p>`}
+        ${rows.map((row) => {
+          const { name, description } = miracleText(row);
+          return html`<article key=${row.serial}>
+          <div><strong>${name}</strong>
+          <span data-state=${row.status}>${row.status === 'refresh' ? t('剩余 {count} 次刷新', { count: row.remaining }) : labels[row.status]}</span></div>
+          <p>${description}</p>
+        </article>`;
+        })}
+      </div>
+    </section>`
+    }
+  </div>`;
+}
+
 function ChimeraStock({ garden }) {
   const [expanded, setExpanded] = useState(false);
   const holdings = Object.entries(garden.inventory || {}).filter(([, count]) => Number.isInteger(count) && count > 0);
@@ -775,6 +843,7 @@ export function ShopBar({
   refreshBusy = false,
   onCollapse,
   onBuy,
+  onMiracle,
   onChimera,
   onLevel,
   onRefresh,
@@ -826,12 +895,20 @@ export function ShopBar({
   const gardens = Array.isArray(shop.gardens) ? shop.gardens : [];
   const chimeraName = (s) => (getLang().startsWith('en') ? s.nameEn || s.name : s.name);
   const chimeraDescription = (s) => (getLang().startsWith('en') ? s.descriptionEn || s.description : s.description);
-  const chimeraAt = (i) => gardens.map((g) => ({ garden: g, card: g.overlays?.[i] })).find((x) => x.card);
-  const chimeraKey = (i, x) => armKey('g', i, { id: `${x.garden.bondId}:${x.card.id}` });
+  const miracleLabel = t('欢愉神迹');
+  const chimeraAt = (i) =>
+    slots[i]?.miracle
+      ? {
+          garden: { bondId: 'elation' },
+          card: { ...slots[i].miracle, ...miracleText(slots[i].miracle), miracleLabel },
+        }
+      : gardens.map((g) => ({ garden: g, card: g.overlays?.[i] })).find((x) => x.card);
+  const chimeraKey = (i, x) =>
+    armKey('g', i, { id: `${x.garden.bondId}:${x.card.id}${x.card.serial ? ':' + x.card.serial : ''}` });
   const chimeraCard = (
     i,
     x,
-  ) => html`<button type="button" class=${cx('scard', 'scard--chimera', armed === chimeraKey(i, x) && 'is-armed')} key=${`chimera:${x.garden.bondId}:${i}`} data-shop-slot=${i}
+  ) => html`<button type="button" class=${cx('scard', x.card.miracleLabel ? 'scard--miracle' : 'scard--chimera', armed === chimeraKey(i, x) && 'is-armed')} key=${`chimera:${x.garden.bondId}:${i}`} data-shop-slot=${i}
     onClick=${() => {
       const key = chimeraKey(i, x);
       if (armed !== key || !editable) {
@@ -839,13 +916,20 @@ export function ShopBar({
         onDetail(x.card, 'chimera');
         return;
       }
+      if (x.card.cost > funds) return;
       setArmed(null);
       onDetailClose?.();
-      onChimera?.(x.garden.bondId, i);
+      if (x.card.miracleLabel) onMiracle?.(i, x.card.serial);
+      else onChimera?.(x.garden.bondId, i);
     }} title=${chimeraDescription(x.card)}>
+    ${
+      x.card.miracleLabel
+        ? html`<${MiracleFace} name=${chimeraName(x.card)} description=${chimeraDescription(x.card)} cost=${x.card.cost} />`
+        : html`<${Fragment}>
     <${Img} src=${x.card.visual?.spriteKey ? uiUrl(data.get('assets'), `${x.card.visual.spriteKey}/0`) : null} class="scard__art" />
-    <span class="scard__free">${t('免费')}</span><strong>${chimeraName(x.card)}</strong><small>${t('奇美拉')}</small>
-    ${armed === chimeraKey(i, x) ? html`<${ArmedTag} free=${true} />` : null}
+    <span class="scard__free">${x.card.cost ? '◆ ' + x.card.cost : t('免费')}</span><strong>${chimeraName(x.card)}</strong><small>${t('奇美拉')}</small></${Fragment}>`
+    }
+    ${armed === chimeraKey(i, x) ? html`<${ArmedTag} reason=${x.card.cost > funds ? t('资金不足') : null} free=${!x.card.cost} />` : null}
   </button>`;
   // Empty slots have no kind: layout identifies empty equipment positions after an upgrade. Existing cards
   // always use their own kind, including a special refresh that changes the types of the advertised slots.
@@ -936,10 +1020,11 @@ export function ShopBar({
     return html`<${Fragment}><${ShopBackdrop} model=${backdrop} /><section class=${cx('shopbar', 'shopbar--reg', frozen && 'is-frozen', !editable && 'is-locked', showReward && 'has-reward', armed && 'has-armed')} style=${regChromeStyle(chrome)}
         data-reg-theme=${regChromeTheme(groups, settings?.uiTheme) || undefined} ref=${barRef} aria-label=${t('调度中心')}>
       <div class="shopbar__cluster" ref=${clusterRef}>
-        <div class="shopbar__tools">
+        <div class=${cx('shopbar__tools', shop.miracleLog && 'shopbar__tools--miracles')}>
           ${gardens.map((g) => html`<${ChimeraStock} garden=${g} key=${g.bondId} />`)}
           <span class="shopbar__remain">${t('剩余可放置角色：')}<b class=${cx('num', remaining === 0 && 't-orange')}>${remaining}</b></span>
-          <button type="button" class=${cx('toolbtn', 'toolbtn--ice', frozen && 'is-on')} disabled=${!!frzReason} onClick=${onFreeze}
+          ${shop.miracleLog && html`<${MiracleLog} rows=${shop.miracleLog} />`}
+      <button type="button" class=${cx('toolbtn', 'toolbtn--ice', frozen && 'is-on')} disabled=${!!frzReason} onClick=${onFreeze}
             title=${frzReason || (frozen ? t('解冻商店 · {key}', { key: hk.freeze }) : t('冻结商店（下回合保留） · {key}', { key: hk.freeze }))}>
             <${Img} src=${uiUrl(data.get('assets'), frozen ? 'shopPanel/frozen_icon2' : 'shopPanel/frozen_icon')} class="toolbtn__img" fallback=${html`<${Icon} name="snow" />`} />
             <span class="toolbtn__lbl">${frozen ? t('解冻') : t('冻结')}</span><kbd>${hk.freeze}</kbd>
@@ -1019,9 +1104,10 @@ export function ShopBar({
   }
 
   return html`<${Fragment}><${ShopBackdrop} model=${backdrop} /><section class=${cx('shopbar', frozen && 'is-frozen', !editable && 'is-locked', showReward && 'has-reward', armed && 'has-armed')} ref=${barRef} aria-label=${t('调度中心')}>
-    <div class="shopbar__tools">
+    <div class=${cx('shopbar__tools', shop.miracleLog && 'shopbar__tools--miracles')}>
       ${gardens.map((g) => html`<${ChimeraStock} garden=${g} key=${g.bondId} />`)}
       <span class="shopbar__remain">${t('剩余可放置角色：')}<b class=${cx('num', remaining === 0 && 't-orange')}>${remaining}</b></span>
+      ${shop.miracleLog && html`<${MiracleLog} rows=${shop.miracleLog} />`}
       <button type="button" class=${cx('toolbtn', 'toolbtn--ice', frozen && 'is-on')} disabled=${!!frzReason} onClick=${onFreeze}
         title=${frzReason || (frozen ? t('解冻商店 · {key}', { key: hk.freeze }) : t('冻结商店（下回合保留） · {key}', { key: hk.freeze }))}>
         <${Img} src=${uiUrl(data.get('assets'), frozen ? 'shopPanel/frozen_icon2' : 'shopPanel/frozen_icon')} class="toolbtn__img" fallback=${html`<${Icon} name="snow" />`} />

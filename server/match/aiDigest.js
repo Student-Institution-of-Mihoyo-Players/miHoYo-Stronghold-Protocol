@@ -151,11 +151,16 @@ export function aiDigest(m, ps, kind, pub, own, pack = null) {
     const covered = new Set();
     for (const garden of own.shop.gardens || [])
       garden.overlays.forEach((card, slot) => {
-        if (!card) return;
+        if (!card || own.shop.slots[slot]?.miracle) return;
         covered.add(slot);
         add({ t: 'g.chimera', bondId: garden.bondId, slot }, `claim Chimera ${card.name} from slot ${slot}`);
       });
     own.shop.slots.forEach((s, slot) => {
+      if (s?.miracle) {
+        const { serial, cost, name } = s.miracle;
+        if (cost <= own.funds) add({ t: 'g.miracle', slot, serial }, 'buy ' + name + ' for ' + cost + ' gold');
+        return;
+      }
       if (s && !covered.has(slot) && !s.sold && s.price <= own.funds && ps.handSlot(s.kind) >= 0)
         add({ t: 'g.buy', slot }, `buy shop slot ${slot} (${named(s.id).nameZh}, ${s.price} gold)`);
     });

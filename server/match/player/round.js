@@ -6,6 +6,7 @@
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
+import { startMiracleLog, prepareElation, elationInput } from '../elation.js';
 import { deploymentBonds } from '../../../shared/pluginDeployment.js';
 import { boardOrder, pieceDir } from '../board.js';
 import { equippedItemProgress } from '../itemProgress.js';
@@ -22,6 +23,7 @@ import { FLEET, capacity } from '../../../shared/starskiff.js';
 
 export class PlayerRound {
   startRound(r) {
+    startMiracleLog(this);
     this.round = { refreshes: 0, buys: 0, sells: 0, spent: 0, gainedChess: 0, arts: 0 };
     this.pendingLayerGains = null; // settled (or lapsed) at the last SETTLE
     if (r > 1) this.shop.upgradePrice = Math.max(0, this.shop.upgradePrice - 1);
@@ -55,6 +57,7 @@ export class PlayerRound {
     for (const uid of [...this._tempDue.keys()])
       if (!this.temp.some((p) => p && p.uid === uid)) this._tempDue.delete(uid);
     // (queued reward offers stay: they last until picked, startRound)
+    prepareElation(this);
     this.clearUnfrozenShop();
     if (!keepsFunds(this)) this.funds = 0;
     this.ready = true;
@@ -246,6 +249,7 @@ export class PlayerRound {
         ? { spaceAnchors: [{ ...this.spaceAnchor }] }
         : {}),
       ...(this.starskiff ? { starskiff: { items: this.starskiff.items.map((it) => it.id) } } : {}),
+      ...elationInput(this, units),
       ...commandBattleInput(this, units),
       bonds: bondSnapshot(reached ? this.bondsView() : this.bonds),
       ...(chimeras.length ? { chimeras } : {}),
