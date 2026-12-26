@@ -1836,3 +1836,137 @@ test('Follow-Up replay only executes after crossing the acknowledged shared boss
   assert.equal(h.result().perPlayer.p1.damageDealt, 1000);
   assert.deepEqual(h.b.errors, []);
 });
+
+test('Little Giants counts six roster characters, excludes duplicates and shows live bonuses', async (t) => {
+  const set = composed(t),
+    id = 'bond_x_currency_protocol_little_giants';
+  const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
+  assert.deepEqual(members.map((x) => x.name).sort(), ['克拉拉', '花火', '刻律德菈', '符玄', '藿藿', '缇宝'].sort());
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: set.data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, name, labels] of [
+    ['zh', '小小巨人', ['<2人口>', '<3人口>']],
+    ['en', 'Little Giants', ['<2 Members>', '<3 Members>']],
+    ['ja', '小さな巨人', ['<2人>', '<3人>']],
+    ['ko', '작은 거인', ['<2명>', '<3명>']],
+    ['zh-TW', '小小巨人', ['<2人口>', '<3人口>']],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.equal(bond.name, name);
+    assert.equal(richTextPlain(bond.descRaw), bond.desc);
+    assert.deepEqual(
+      parseRichText(bond.effectDescRaw)
+        .filter((s) => s.cls?.includes('autochess.dgreen'))
+        .map((s) => s.text),
+      labels,
+    );
+    for (const [layers, dmg, protect] of [
+      [0, '20.0%', '15.0%'],
+      [30, '32.0%', '18.0%'],
+      [400, '180.0%', '50.0%'],
+    ]) {
+      const text = richTextPlain(formatBondEffect(bond, layers));
+      assert.ok(text.includes(dmg) && text.includes(protect), text);
+    }
+  }
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const deploy = (id) => {
+    const chess = 'chess_x_currency_roster_test_' + id;
+    const tile = legalTileFor(h.m, ps, chess);
+    give(h.m, ps, chess, 'board', tile);
+    return tile.join(',');
+  };
+
+  deploy('002_a');
+  deploy('002_b');
+  assert.equal(ps.bonds[id].tier, 0);
+  deploy('038_a');
+  assert.equal(ps.bonds[id].tier, 1);
+  deploy('057_a');
+  assert.equal(ps.bonds[id].tier, 2);
+});
+
+test('Little Giants expands diagonally, overlaps once, respects stronger Shelter and expires', (t) => {
+  const { data } = composed(t),
+    id = 'bond_x_currency_protocol_little_giants';
+  const units = [
+    [10, 3],
+    [10, 5],
+    [10, 4],
+    [9, 4],
+    [10, 7],
+  ];
+  const h = makeBattle({
+    data: new DataSource(data),
+    autoFinish: false,
+    bonds: { [id]: { active: true, tier: 1, count: 2, layers: 0 } },
+    units: units.map(([row, col], i) => ({
+      row,
+      col,
+      uid: i + 1,
+      chessId: 'chess_x_currency_roster_test_' + (['002', '038'][i] ?? '020') + '_a',
+    })),
+  });
+  h.b.recordEvents = true;
+  h.step();
+  const b = h.b,
+    a = h.unit(1),
+    other = h.unit(2),
+    target = h.unit(3),
+    diagonal = h.unit(4);
+  function check(u, dmg, protect) {
+    for (const [k, v] of Object.entries({ dmgDealtMul: 1 + dmg, physTakenMul: 1 - protect, artsTakenMul: 1 - protect }))
+      assert.ok(Math.abs(u.s[k] - v) < 1e-6, k + ' ' + u.s[k] + ' vs ' + v);
+  }
+  const gains = () =>
+    h
+      .eventsOf('fx')
+      .filter((e) => e[1] === 'littleGiantsGain')
+      .map((e) => e[4].id);
+  assert.deepEqual(gains(), [target.id]);
+  check(a, 0, 0);
+  check(target, 0.2, 0.15);
+  check(diagonal, 0, 0);
+  const state = b.getPlayer('p1').bonds[id];
+  state.tier = 2;
+  state.layers = 30;
+  h.step();
+  check(target, 0.32, 0.18);
+  check(diagonal, 0.32, 0.18);
+  check(h.unit(5), 0, 0);
+  b.applyStrongest(target, 'protect', {
+    duration: 0.3,
+    value: 0.4,
+    mods: (v) => ({ physTakenMul: 1 - v, artsTakenMul: 1 - v }),
+  });
+  h.step();
+  check(target, 0.32, 0.4);
+  h.run(0.5);
+  check(target, 0.32, 0.18);
+  state.layers = 400;
+  h.step();
+  check(target, 1.8, 0.5);
+  assert.deepEqual(gains(), [target.id, diagonal.id]);
+  b.kill(a);
+  b.kill(other);
+  h.run(0.3);
+  check(target, 0, 0);
+  assert.deepEqual(b.errors, []);
+});

@@ -1,0 +1,43 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_little_giants",
+      "value": {
+        "name": "小小巨人",
+        "desc": "<2人口>【小小巨人】队员周围4格的友方角色造成的伤害提高20%（每层额外提高0.4%），获得15%（每层额外提高0.1%，最高50%）「庇护」。同类加成仅取最高值。\n<3人口>范围扩大至周围8格。",
+        "descRaw": "<@autochess.dgreen><2人口></>【小小巨人】队员周围4格的友方角色造成的伤害提高<@ba.vup>20%</>（每层额外提高<@ba.vup>0.4%</>），获得<@ba.vup>15%</>（每层额外提高<@ba.vup>0.1%</>，最高<@ba.vup>50%</>）「庇护」。同类加成仅取最高值。\n<@autochess.dgreen><3人口></>范围扩大至周围8格。",
+        "effectDesc": "<2人口>【小小巨人】队员周围4格的友方角色造成的伤害提高{0:0.0%}，获得{1:0.0%}「庇护」。同类加成仅取最高值。\n<3人口>范围扩大至周围8格。",
+        "effectDescRaw": "<@autochess.dgreen><2人口></>【小小巨人】队员周围4格的友方角色造成的伤害提高<@ba.vup>{0:0.0%}</>，获得<@ba.vup>{1:0.0%}</>「庇护」。同类加成仅取最高值。\n<@autochess.dgreen><3人口></>范围扩大至周围8格。",
+        "effectDescParams": [
+          {
+            "index": 0,
+            "format": "0.0%",
+            "base": "damage_base",
+            "perStack": "damage_per_stack"
+          },
+          {
+            "index": 1,
+            "format": "0.0%",
+            "base": "protect_base",
+            "perStack": "protect_per_stack",
+            "max": 0.5
+          }
+        ],
+        "bb": {
+          "damage_base": 0.2,
+          "damage_per_stack": 0.004,
+          "protect_base": 0.15,
+          "protect_per_stack": 0.001,
+          "protect_max": 0.5
+        },
+        "thresholds": [2, 3],
+        "activeCount": 2,
+        "countMode": "BOARD",
+        "isCore": false,
+        "weight": 0
+      }
+    }
+  ]
+}

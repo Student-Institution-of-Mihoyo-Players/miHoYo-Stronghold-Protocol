@@ -9,16 +9,16 @@
       "bytes": 3982
     },
     "data/bonds.json": {
-      "sha256": "643b88960e8a9aa8618bf023a29d78a9a6374d96ce16929726161d162f147e79",
-      "bytes": 1499
+      "sha256": "14d886d9efdc6078ee033120866279f9a2d0e2ead2942caaef1ff440d28105a8",
+      "bytes": 1132
     },
     "data/hide-original.json": {
-      "sha256": "22802e5c7c885b41f2f63dd0ba0036297fe80bee1cd6e19278b2bc3176f2d67c",
-      "bytes": 55384
+      "sha256": "1c9e3db184adc09cba606117e3ac69b62eb8cae87464f4bb02572b198c6bab83",
+      "bytes": 55758
     },
     "data/operator.json": {
-      "sha256": "9664467bf1781c20e5d11384249febc9eaf75e98edabd0b9ca03bc1904af8372",
-      "bytes": 142996
+      "sha256": "d2b05a6f4a7f29cfcb34d37454e44844c2e790ceee51d944efe6660ab7a12962",
+      "bytes": 143414
     },
     "i18n/en.json": {
       "sha256": "e66e2f8b0f095f3ab34be10cebe28fccb30c9aaa64a448c1c94f410b4850c38c",
@@ -33,8 +33,8 @@
       "bytes": 588
     },
     "roster.json": {
-      "sha256": "5681f0144161ea71340bcbd8a93df64bf984e2e5648d39d919bb2f107d6b9760",
-      "bytes": 19363
+      "sha256": "b54a3dcf17e8275a2a069357beb6f8f631bd8833a0509525720be162ebf1f52d",
+      "bytes": 19408
     }
   },
   "spine": {}

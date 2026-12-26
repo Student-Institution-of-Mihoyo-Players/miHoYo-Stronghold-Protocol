@@ -22,7 +22,6 @@ for (const file of existingManifest.data) {
 const newSlugs = {
   千星商会: 'ten_thousand_stars',
   星核猎手: 'stellaron_hunters',
-  小小巨人: 'little_giants',
   少女乐队: 'girls_band',
 };
 const bondIds = new Map(

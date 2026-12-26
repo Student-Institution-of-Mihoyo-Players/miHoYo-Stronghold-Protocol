@@ -26,6 +26,13 @@
         "effectDesc": "<2 Members>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain {0:0.0} ATK SPD.\n<3 Members>Each qualifying hit by a Follow-Up character adds {1:0.0} KO, halved against bosses.\n<5 Members>Each qualifying hit by a Follow-Up character adds extra KO equal to 10% of the damage dealt.",
         "effectDescRaw": "<@autochess.dgreen><2 Members></>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain <@ba.vup>{0:0.0}</> ATK SPD.\n<@autochess.dgreen><3 Members></>Each qualifying hit by a Follow-Up character adds <@ba.vup>{1:0.0}</> KO, halved against bosses.\n<@autochess.dgreen><5 Members></>Each qualifying hit by a Follow-Up character adds extra KO equal to <@ba.vup>10%</> of the damage dealt."
       },
+      "bond_x_currency_protocol_little_giants": {
+        "name": "Little Giants",
+        "desc": "<2 Members>Allied characters orthogonally adjacent to 【Little Giants】 members deal 20% (+0.4% per layer) more DMG and gain 15% (+0.1% per layer, up to 50%) Shelter. Only the strongest bonus of each kind applies.\n<3 Members>Also affects diagonally adjacent characters.",
+        "descRaw": "<@autochess.dgreen><2 Members></>Allied characters orthogonally adjacent to 【Little Giants】 members deal <@ba.vup>20%</> (+<@ba.vup>0.4%</> per layer) more DMG and gain <@ba.vup>15%</> (+<@ba.vup>0.1%</> per layer, up to <@ba.vup>50%</>) Shelter. Only the strongest bonus of each kind applies.\n<@autochess.dgreen><3 Members></>Also affects diagonally adjacent characters.",
+        "effectDesc": "<2 Members>Allied characters orthogonally adjacent to 【Little Giants】 members deal {0:0.0%} more DMG and gain {1:0.0%} Shelter. Only the strongest bonus of each kind applies.\n<3 Members>Also affects diagonally adjacent characters.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></>Allied characters orthogonally adjacent to 【Little Giants】 members deal <@ba.vup>{0:0.0%}</> more DMG and gain <@ba.vup>{1:0.0%}</> Shelter. Only the strongest bonus of each kind applies.\n<@autochess.dgreen><3 Members></>Also affects diagonally adjacent characters."
+      },
       "bond_x_currency_protocol_guard": {
         "name": "Defender",
         "desc": "<2 Members>All allied characters on the field gain 25% DEF (+1.2% per layer).\n<3 Members>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for 2s (+0.01s per layer).",

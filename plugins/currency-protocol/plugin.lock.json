@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "f459f359e3916ce614406a1d1eaebcfb861c0db5a4154cbff1f4ef23c94812f0",
-      "bytes": 8554
+      "sha256": "735624cf82951a128b51eb1e525a23e8823944c100d9bd487a7277adeebbc4e4",
+      "bytes": 8708
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -133,20 +133,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "b67dd235e77a9d29e7615e6d9ac418932122f91b936c3b10ca3b3392669427fb",
-      "bytes": 10799
+      "sha256": "0b36d40299cc4c753d3f5adcf43accc2b5ee3c14034a91174bb0027a217b7505",
+      "bytes": 12174
     },
     "i18n/ja.json": {
-      "sha256": "34a1cb3529f1e787fa704495ab37c84b79e923de5dd2ecea82ed8b85af532233",
-      "bytes": 9205
+      "sha256": "9eba498204f2460c2479bd092b6d6aed736ca7083d357ae27b5748b727c5655d",
+      "bytes": 10708
     },
     "i18n/ko.json": {
-      "sha256": "243da66427f1904bb42054b41e71d9a6c42b6040bab782a464b6c359aa6b76dc",
-      "bytes": 9146
+      "sha256": "8b1e6bfef072af39d31e2a53525564a595e9a01e7aecae0aae584a0cfa82d66c",
+      "bytes": 10663
     },
     "i18n/zh-TW.json": {
-      "sha256": "a02e8dfd870b99bd8fc049181ef362ba1e8ce8bef143373053972431ef7794a7",
-      "bytes": 7573
+      "sha256": "713d6f9cf384f51d217a889802ae98d9afd3660ed70a1a0a4e27f7008bf9421a",
+      "bytes": 8801
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -216,6 +216,14 @@
       "sha256": "5b81f88fa99e4aab4da703ced63ac63310620057d7f8fd47902a59ff4f90147a",
       "bytes": 360
     },
+    "modules/bonds/little-giants/README.md": {
+      "sha256": "996e101ac98794929e07a306b709e601335daaa8c3c87136f223c9f998d3b75d",
+      "bytes": 1259
+    },
+    "modules/bonds/little-giants/bond.json": {
+      "sha256": "7fccd5059085b6653cd87cbed633ea886e4b43b1ce3b7d96dc19ee5f88cb05ee",
+      "bytes": 2027
+    },
     "modules/bonds/phantasmoon-games/bond.json": {
       "sha256": "2a9bb66ca7a5dfb27cd85b912edeef8746184ced2d1192df37f7f690cc29af0d",
       "bytes": 361
@@ -241,8 +249,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "8fafd0382b6ded590fa4ac4079ac00388b67a93fd841567e8c77948ff74d2870",
-      "bytes": 3919
+      "sha256": "9221d7eb11a7f3e2c33bbef77e163a9bc97a6539a2eadc42a34e49df9d9e97d0",
+      "bytes": 3964
     }
   },
   "spine": {}

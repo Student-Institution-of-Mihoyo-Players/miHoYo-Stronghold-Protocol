@@ -259,7 +259,7 @@ import { spTurnCueKey } from '../ui/gameLogic/phases.js';
 import { HUD_HZ_MS, MERGE_HL, SEL_RANGE, cx } from './game/marks.js';
 import { keepEarly, audioEarly } from './game/early.js';
 import { MatchEnded, PausedOverlay } from './game/overlays.js';
-import { inspectRange } from './game/range.js';
+import { inspectRange, GIANT_HIGHLIGHT } from './game/range.js';
 import { t, tParts } from '../../../shared/i18n.js';
 import { buyVoiceTrigger, themeViewSnap } from '../../../shared/uiTheme.js';
 import { noteThemeBuy, noteThemeView, themePack } from '../uiTheme.js';
@@ -2633,6 +2633,14 @@ function MatchScreen() {
     }
     return priv?.loadout ?? null; // own pieces, shop / reward / bond-member cards
   })();
+  // the card's bond chips — and the popup a chip opens: a battle / scouted unit's OWNER's bonds (yours, or that
+  // teammate's — m.public + live layers), your own piece's yours, a popup member card the popup's player; shop / reward
+  // cards read the strip's (ui/watchBonds.js detailBondOwner)
+  const detailOwner = detailBondOwner(detailTarget, { pub, myId, stripOwnerId: strip.ownerId });
+  const detailBonds =
+    detailOwner === strip.ownerId
+      ? stripBonds
+      : playerBonds({ pub, priv, myId, ownerId: detailOwner, live: liveLayers });
   // the open detail card's unit draws its attack range on the field (screens/game/range.js inspectRange, GitHub PR #281):
   // an own board piece or read-only prepared map character in prep; in battle or on a scouted board an ally
   // operator / summon on the field — the range it fights with now (the live stats' `range` and `dir`, the snapshot's
@@ -2642,6 +2650,7 @@ function MatchScreen() {
     !drag && !facing && !pen
       ? inspectRange({
           target: detailTarget,
+          bonds: detailBonds,
           detail: resolved,
           pieces: placeCtx.pieces,
           showPrep,
@@ -2664,16 +2673,12 @@ function MatchScreen() {
       cardRange?.dir,
       rangeStyle(SEL_RANGE, cardRange?.healing),
     );
-    return () => showRange(view, null, 0, 0, null, SEL_RANGE);
+    if (cardRange?.giants) view.highlightTiles(cardRange.giants, GIANT_HIGHLIGHT);
+    return () => {
+      showRange(view, null, 0, 0, null, SEL_RANGE);
+      if (cardRange?.giants) view.highlightTiles([], GIANT_HIGHLIGHT);
+    };
   }, [view, cardRangeKey, showPrep, field]);
-  // the card's bond chips — and the popup a chip opens: a battle / scouted unit's OWNER's bonds (yours, or that
-  // teammate's — m.public + live layers), your own piece's yours, a popup member card the popup's player; shop / reward
-  // cards read the strip's (ui/watchBonds.js detailBondOwner)
-  const detailOwner = detailBondOwner(detailTarget, { pub, myId, stripOwnerId: strip.ownerId });
-  const detailBonds =
-    detailOwner === strip.ownerId
-      ? stripBonds
-      : playerBonds({ pub, priv, myId, ownerId: detailOwner, live: liveLayers });
   // bonds this mode never activates (标准: 10 of 23, 奥术 among them) — shown 本局禁用 on cards, chips and the popup.
   // A greyed regulation core uses another sentence (its operators cannot appear); covenant add-ons keep `off`.
   const offBonds = modeOffBonds(getMode(pub?.modeId));
