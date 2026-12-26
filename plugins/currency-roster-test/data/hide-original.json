@@ -2931,6 +2931,7 @@
         "thresholds"
       ],
       "value": [
+        2,
         3,
         5
       ]
@@ -2942,7 +2943,7 @@
       "path": [
         "activeCount"
       ],
-      "value": 3
+      "value": 2
     },
     {
       "op": "set",

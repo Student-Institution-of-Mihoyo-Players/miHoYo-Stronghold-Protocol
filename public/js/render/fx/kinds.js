@@ -15,6 +15,7 @@ export const FX_KINDS = Object.freeze({
   // Custom lock and beam in render/starskiff.js.
   skiffLock: { a: 'none', c: 0xffce65 },
   skiffLaser: { a: 'none', c: 0x70ffed },
+  followUpKo: { a: 'followUpKo', c: 0x38e8ff },
   // blasts
   // [ASSUMED] Clementia's S3 uses the shared blast placeholder until her official effect is ported.
   blast: { a: 'blast', c: 0xffb35c },
@@ -181,6 +182,7 @@ export const FX_KINDS = Object.freeze({
   bulletClear: { a: 'wave', c: 0xd8b0ff },
   logosLexicon: { a: 'mark', c: 0xc9a2ff },
   logosExecute: { a: 'strike', c: 0xb07dff },
+  areaAttackSpread: { a: 'areaAttackSpread', c: 0xb55aff },
   anaxaShot: { a: 'anaxaShot', c: 0x5bddc6 },
   mantraArc: { a: 'bolt', c: 0xc77dff },
   mantraGrant: { a: 'mark', c: 0xc77dff },

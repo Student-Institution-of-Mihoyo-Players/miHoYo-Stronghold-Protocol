@@ -26,14 +26,15 @@ import { FLEET } from '../../shared/starskiff.js';
 const chess = 'chess_x_hsr_guinaifen_one_';
 after(() => resetExtensions());
 
-function copyMediaFree(t, scriptMode = 'trusted') {
+function copyMediaFree(t, scriptMode = 'trusted', extra = []) {
+  const ids = ['currency-protocol', 'hsr-guinaifen', ...extra];
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-guinaifen-ci-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const pluginsDir = path.join(dir, 'plugins');
   fs.mkdirSync(pluginsDir, { recursive: true });
   const pins = {};
 
-  for (const id of ['currency-protocol', 'hsr-guinaifen']) {
+  for (const id of ids) {
     const src = path.join(ROOT, 'plugins', id);
     const dst = path.join(pluginsDir, id);
     fs.mkdirSync(dst, { recursive: true });
@@ -76,7 +77,7 @@ function copyMediaFree(t, scriptMode = 'trusted') {
   const built = buildContentSet({
     registry,
     version: 'act3autochess@V3_1',
-    ids: ['currency-protocol', 'hsr-guinaifen'],
+    ids,
   });
   assert.deepEqual(built.problems, []);
   return built;
@@ -307,4 +308,95 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   assert.equal(main.s.dmgTakenMul, 1);
   assert.equal(dots(team).length, 11);
   assert.ok(dots(team).every((c) => c.dmg.type === 'arts'));
+});
+
+test('AoE ATK spreads Welt slow and independently ticks Black Swan, Guinaifen, Hysilens and Natasha DoTs', async (t) => {
+  const built = copyMediaFree(t, 'trusted', ['hsr-welt', 'hsr-black-swan', 'hsr-natasha', 'hsr-hysilens']);
+  installOfficialBounds(built.bounds);
+  await loadScripts(built.scripts, {
+    hashInput: built.index,
+    sdkUrl: pathToFileURL(path.join(ROOT, 'shared/plugins/sdk.js')).href,
+  });
+  setGameData(built.data);
+  t.after(() => setGameData(null));
+  const data = new DataSource(
+    { enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, res: 0, speed: 0, atk: 0 }) } },
+    new DataSource(built.data),
+  );
+  const welt = 'chess_x_hsr_welt_caster_a';
+  const arena = (caster) => {
+    const h = makeBattle({
+      data,
+      autoFinish: false,
+      bonds: { bond_x_currency_protocol_area_attack: { active: true, tier: 3, count: 5, layers: 0 } },
+      units: [
+        { uid: 1, chessId: caster, row: 10, col: 5, dir: 'RIGHT' },
+        ...(caster === welt ? [] : [{ uid: 2, chessId: welt, row: 10, col: 2, dir: 'RIGHT' }]),
+      ],
+      enemies: [{ key: 'dummy', pos: [10, 7] }],
+    });
+    h.step();
+    const b = h.b,
+      unit = h.unit(1),
+      member = h.unit(caster === welt ? 1 : 2);
+    const chance = b.rng.chance.bind(b.rng);
+    b.rng.chance = (p) => p === 0.2 || chance(p);
+    const hit = (target) => b.dealDamage({ source: member, target, amount: 20, type: 'arts', isAttack: true });
+    return { h, b, unit, hit, first: b.enemies[0] };
+  };
+  {
+    const { h, b, unit, hit } = arena(welt);
+    const edge = h.spawn('dummy', { pos: [10, 8] });
+    const outside = h.spawn('dummy', { pos: [10, 9] });
+    unit.skill.gainSp(20, 'talent');
+    assert.ok(h.runUntil(() => edge.findBuff('slow'), 2));
+    assert.ok(!outside.findBuff('slow'));
+    hit(edge);
+    const slow = outside.findBuff('slow');
+    assert.equal(slow?.data.value, 0.45);
+    assert.equal(slow.timeLeft, edge.findBuff('slow').timeLeft);
+    assert.equal(b.snapshot().blackHoles.length, 1);
+    assert.deepEqual(b.errors, []);
+  }
+  const hysilens = 'chess_x_hsr_hysilens_one_a';
+  for (const [caster, key, count] of [
+    [hysilens, 'plugin:hsr-hysilens:maelstrom:p1', 2],
+    ['chess_x_hsr_natasha_one_a', 'plugin:hsr-natasha:gift', 6],
+    ['chess_x_hsr_black_swan_one_a', 'plugin:hsr-black-swan:arcana', 6],
+    [chess + 'a', 'plugin:hsr-guinaifen:firecracker:p1', 2],
+  ]) {
+    const { h, b, unit, hit, first } = arena(caster);
+    unit.skill.setSpTotal(unit.skill.spCost);
+    if (caster === hysilens) {
+      assert.ok(h.runUntil(() => unit.skill.active, 2));
+      for (let i = 0; i < 24 && !first.findBuff(key); i++)
+        b.dealDamage({ source: first, target: unit, type: 'phys', amount: 310, canDodge: false });
+    }
+    assert.ok(
+      h.runUntil(() => first.findBuff(key), 2),
+      key,
+    );
+    b.addBuff(unit, { key: 'test:pause', flags: { disarm: true }, duration: 10 });
+    h.run(1.1);
+    const second = h.spawn('dummy', { pos: [10, 8] });
+    const original = first.findBuff(key);
+    // Isolate the skill effect from any basic attack already in flight.
+    for (const buff of first.buffs.slice()) if (buff.source === unit && buff !== original) b.removeBuff(first, buff);
+    hit(first);
+    const copy = second.findBuff(key);
+    assert.ok(copy, key);
+    assert.equal(copy.source, unit);
+    assert.ok(Math.abs(copy.timeLeft - original.timeLeft) <= b.dt + 1e-8);
+    const ticks = [];
+    b.on('damageApplied', ({ credit, target, dmg, hpRemoved }) => {
+      if (dmg.tags.includes('dot')) ticks.push([target.id, credit?.id, b.time, hpRemoved]);
+    });
+    h.run(count + 0.4);
+    const paid = (target) => ticks.filter((row) => row[0] === target.id).map((row) => row.slice(1));
+    assert.equal(paid(first).length, count - 1);
+    assert.deepEqual(paid(second), paid(first));
+    assert.ok(paid(second).every(([id]) => id === unit.id));
+    assert.ok(!first.findBuff(key) && !second.findBuff(key));
+    assert.deepEqual(b.errors, []);
+  }
 });

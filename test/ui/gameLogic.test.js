@@ -1165,6 +1165,7 @@ describe('enemies, HUD, stats', () => {
       boss: null,
     });
     assert.deepEqual(snapHud({ boss: { hp: 50, max: 200 } }).boss, { hp: 50, max: 200 });
+    assert.equal(snapHud({ boss: { hp: 50, max: 200, ko: 0.15 } }).boss.ko, 0.15);
     assert.equal(snapHud(null), null);
     assert.equal(bossFrac({ hp: 50, max: 200 }), 0.25);
     assert.equal(bossFrac({ hp: 500, max: 200 }), 1);

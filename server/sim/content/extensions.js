@@ -88,7 +88,7 @@ function scriptGuard(pluginId, limit) {
             args[1] = { ...args[1], tags: [...new Set([...(args[1]?.tags || []), 'plugin:' + pluginId])] };
           }
           if (k === 'addBuff') {
-            for (const name of ['onTick', 'onExpire', 'onRemove'])
+            for (const name of ['onTick', 'onExpire', 'onRemove', 'onSpread'])
               if (typeof args[1][name] === 'function') args[1][name] = wrap(args[1][name]);
           }
           if (k === 'addProjectile' && typeof args[0]?.onHit === 'function') {

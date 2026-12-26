@@ -9,6 +9,7 @@
  * @typedef {Omit<DamageInfo, 'type'|'sourceless'|'cancel'|'missed'|'atkScale'> & {
  * source?: Unit|null, credit?: Unit|null, target: Unit,
  * type?: 'phys'|'arts'|'true'|'elemental',
+ * fixedTrue?: boolean,
  * calculation?: 'base'|'precomputed'|'resolved', dodgeMode?: 'normal'|'ignore'|'uncancellable',
  * onApplied?: (result: AppliedDamage) => void
  * }} DamageRequest
@@ -24,6 +25,7 @@
  * @property {'damage'} kind
  * @property {number} amount
  * @property {number} hpRemoved
+ * @property {number} liveHpRemoved Actual HP decrease excluding acknowledged boss-pool replay damage.
  */
 
 /**

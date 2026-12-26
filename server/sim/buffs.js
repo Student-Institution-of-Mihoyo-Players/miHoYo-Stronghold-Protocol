@@ -1,7 +1,7 @@
 // server/sim/buffs.js — Buff model, mod keys, status catalogue and immunities (DESIGN §5.3).
 //
 // Buff = { key, source, duration (s, Infinity), timeLeft, stacks, maxStacks, refresh, mods, flags, onTick,
-//          interval, onExpire, onRemove, tags[], shield, shieldHits, persist, status, visible }
+//          interval, onExpire, onRemove, onSpread, tags[], shield, shieldHits, persist, status, visible }
 // refresh: 'replace' (default: new instance replaces the old one), 'extend' (keep the longer remaining time,
 // take the new mods), 'stack' (stacks+1 up to maxStacks, timer reset), 'independent' (separate instances with
 // their own timers, at most maxStacks alive — the oldest is dropped), 'keep' (ignore when already present).
@@ -121,6 +121,10 @@ export const FLAG_KEYS = Object.freeze([
   // 生命流失免疫: blocks Battle.dealHPLose / loseHp (attached companions that cannot die independently)
   'noHpLoss',
 ]);
+
+/** 浓缩嗅盐 "免疫晕眩、冻结等特殊状态" — research 04 §4 list (stun/freeze/sleep/levitate/palsy). 寒冷 is a debuff, not a
+ * control state: it still applies, but the freeze of a second 寒冷 is itself a `freeze` status and is cancelled. */
+export const CONTROL_STATUSES = new Set(['stun', 'freeze', 'sleep', 'levitate', 'palsy']);
 
 /**
  * Status catalogue: key → template. `value` semantics per status are documented inline. Effects follow the official
@@ -265,12 +269,14 @@ export function makeBuff(b) {
     _acc: 0,
     onExpire: b.onExpire ?? null,
     onRemove: b.onRemove ?? null,
+    onSpread: b.onSpread ?? null,
+    spreadable: b.spreadable !== false,
     injury: b.injury ?? null,
     observeInjury: b.observeInjury ?? null,
     damageReduction: b.damageReduction ?? null,
     // PRTS 伤害减免: reductions of one name keep only the strongest (attack/effects.js); the name, when not the key
     reductionGroup: b.reductionGroup ?? null,
-    tags: b.tags ?? [],
+    tags: b.debuff === false ? [...(b.tags ?? []), 'notDebuff'] : (b.tags ?? []),
     shield: b.shield ?? (b.mods && b.mods.shield) ?? 0,
     shieldHits: b.shieldHits ?? 0,
     // Some native barriers (Penance) retain their acquisition position while empty and may refill later.

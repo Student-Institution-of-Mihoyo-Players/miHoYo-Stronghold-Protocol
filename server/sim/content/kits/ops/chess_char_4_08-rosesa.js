@@ -80,6 +80,7 @@ export default withDefaults({
             const src = c.source;
             battle.addBuff(c.target, {
               key: 'rosesa:dot',
+              source: src,
               refresh: 'independent',
               maxStacks: 1000,
               duration: fin + 1e-6,

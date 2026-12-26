@@ -589,7 +589,7 @@ describe('UnitView: the 我执 pool as the red bar', () => {
   });
 });
 
-describe('an ammo skill has no standing aura', () => {
+describe('combat effects for KO executions and ammo skills', () => {
   const unit = (id, info) => ({
     id,
     x: 3,
@@ -622,6 +622,27 @@ describe('an ammo skill has no standing aura', () => {
       fieldTop: () => 120,
     });
   };
+
+  test('Follow-Up execution outlives its victim, expires and releases pooled graphics on reset', () => {
+    const fx = makeFx([]);
+    try {
+      fx.simFx('followUpKo', 5, 10, { id: 82 });
+      fx.update(0.12);
+      const burst = fx.koBursts.active[0];
+      assert.ok(burst.diamond.alpha > 0);
+      assert.ok(burst.label.alpha > 0 && burst.first.alpha > 0 && burst.second.alpha > 0);
+      fx.update(0.35);
+      assert.equal(fx.koBursts.active.length, 0);
+      assert.equal(fx.koBursts.free[0], burst);
+      for (let i = 0; i < 20; i++) fx.simFx('followUpKo', 5, 10, { id: i });
+      assert.equal(fx.koBursts.active.length, 12);
+      fx.clear();
+      assert.equal(fx.koBursts.active.length, 0);
+      assert.equal(fx.koBursts.free.length, 0);
+    } finally {
+      fx.destroy();
+    }
+  });
 
   test('UnitInfo.ammoSkill: the activation burst plays, the ground glow and hex do not (a plain skill keeps both)', () => {
     const magazine = unit(1, { defId: 'char_x', ammoSkill: true }),
@@ -740,6 +761,44 @@ test('one fielded Break operator reveals independent enemy Toughness until retre
   assert.deepEqual(h.b.snapshot().toughness, [[enemy.id, 0, 1000]]);
   h.b.retreat(op, { reason: 'test' });
   assert.equal(h.b.snapshot().toughness, undefined);
+});
+
+test('KO is a clipped cyan overlay on enemy and boss HP and clears on missing or invalid snapshots', () => {
+  for (const boss of [false, true]) {
+    const v = view({ side: 'enemy', kind: 'enemy', boss });
+    const b = new SnapshotBuffer();
+    try {
+      for (const [t, ratio] of [
+        [0, undefined],
+        [1, 0.25],
+        [2, 0.5],
+        [3, NaN],
+        [4, undefined],
+      ]) {
+        b.push({
+          t,
+          units: [tuple(1, 400)],
+          ko: ratio === undefined ? undefined : [[1, ratio]],
+          toughness: [[1, 50, 100]],
+        });
+        v.sync(b.sample(t).get(1), t);
+        v.update(0.02, cam(), t);
+        assert.equal(!!v.koLine?.visible, !!ratio);
+        assert.equal(!!v.koGrid?.visible, !!ratio);
+        assert.equal(!!v.koMarker?.visible, !!ratio);
+        if (!ratio) continue;
+        assert.equal(v.koFill.tint, COLORS.koFill);
+        assert.equal(v.koMarker.x, v.hpFill.x + v.koFill.width);
+        assert.ok(v.koMarker.y < v.toughnessBg.y);
+        assert.equal(v.koFill.x, v.hpFill.x);
+        assert.equal(v.koFill.y, v.hpFill.y);
+        assert.ok(Math.abs(v.koFill.width - v.hpFill.width * Math.min(1, ratio / 0.4)) < 1e-5);
+        assert.ok(v.toughnessFill.y < v.koFill.y);
+      }
+    } finally {
+      v.destroy();
+    }
+  }
 });
 
 test('enemy Toughness shares the HP width, clears with the snapshot and stays above shields', () => {

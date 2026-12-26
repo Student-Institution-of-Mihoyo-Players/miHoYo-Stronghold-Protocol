@@ -81,6 +81,22 @@ export class FxSim {
     const p = chest(at.v);
     const s = p.s;
     switch (spec.a) {
+      case 'areaAttackSpread': {
+        const sx = num(ex.startX, at.x),
+          sy = num(ex.startY, at.y);
+        const origin = this._where(sx, sy, { id: ex.from });
+        const flight = 0.185 + 0.06 * clamp((Math.hypot(at.x - sx, at.y - sy) - 1) / 4, 0, 1);
+        const strength = clamp(Math.floor(num(ex.n, 0)), 0, 5);
+        // Keep the start fixed at the hit. Track the recipient until it leaves the field.
+        const a = { x: origin.x, y: origin.y, z: origin.z, _headTiles: origin.v?._headTiles };
+        const b = at.v || at;
+        this.beamList.push({ a, b, flight, strength, color: col, t: 0, dur: 0.045 + flight + 0.22 });
+        if (this.beamList.length > 40) this.beamList.shift();
+        return;
+      }
+      case 'followUpKo':
+        this.koBursts.add(at.x, at.y, at.z, at.v?._headTiles || 1.2, !!at.v?.isBoss);
+        return;
       case 'anaxaShot': {
         const hop = clamp(num(ex.bounce, 0), 0, 3);
         const a = this._viewOf(ex.from) || { x: num(ex.startX, x), y: num(ex.startY, y) };

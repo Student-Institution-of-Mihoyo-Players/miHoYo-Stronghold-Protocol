@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "f840b90e7c02b303500f67c92b23e222a62f3c88677260d8f3eb8bd03707f522",
-      "bytes": 3336
+      "sha256": "6c1d8a252851ce1fd9b7ebcfc5ffa254adf90c940c2c2c50c54fe54b2c33b87e",
+      "bytes": 3332
     },
     "assets/art/welt/avatar.png": {
       "sha256": "682d710d08743f9a841ff2af99b2ff1661b81b6a2856e05a70f78c69c8b98115",

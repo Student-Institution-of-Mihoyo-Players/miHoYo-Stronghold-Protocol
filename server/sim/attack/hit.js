@@ -42,6 +42,12 @@ export function resolveDamage(battle, ctx) {
     ts = target.s; // handlers may have changed the target's buffs (fragile, invulnerable, dodge…): never use stale stats
     if (ts.flags.invulnerable || sleepBlocks(target, hs, dmg)) return 0;
   }
+  // Fixed True DMG bypasses modifiers and barriers but still respects prevention and HP guards.
+  if (ctx.fixedTrue) {
+    const amount = dmg.amount;
+    if (!(amount > 0) || !Number.isFinite(amount) || leaderHitCancelled(battle, target, amount)) return 0;
+    return applyDamage(battle, ctx, amount, amount);
+  }
   // Elation replaces the outgoing value, keeping target prevention and shields.
   const elation = battle.elation?.damage(source, target, dmg);
   if (elation != null) {

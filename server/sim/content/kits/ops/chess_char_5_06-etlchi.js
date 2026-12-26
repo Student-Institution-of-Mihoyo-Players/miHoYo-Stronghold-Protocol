@@ -165,6 +165,7 @@ export default {
                 if (dot > 0) {
                   battle.addBuff(e, {
                     key: `etlchi:dot:${unit.id}`,
+                    source: unit,
                     duration: dotDur,
                     interval: iv,
                     refresh: 'extend',

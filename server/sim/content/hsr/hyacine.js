@@ -83,7 +83,7 @@ export function hyacineKit(bb) {
             if (ica?.alive) battle.retreat(ica, { permanent: true, reason: 'expired' });
           } else if (affected.has(departed)) {
             affected.delete(departed);
-            AFTER_RAIN.drop(departed, unit);
+            AFTER_RAIN.drop(battle, departed, unit);
           }
         },
         { owner: unit },

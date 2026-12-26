@@ -57,6 +57,12 @@ the battle clock on each tile's actual surface, including raised blocks. Older s
 retain the blue `silverRail` highlight alone. Clearing a selection restores this
 group from the current snapshot. The sim owns all collision and ground effects, so a dropped cosmetic event never changes combat.
 
+**Follow-Up KO.** The optional `b.snap.ko` field contains `[enemyId, fraction]` pairs. The ice-blue dotted overlay
+uses KO divided by maximum HP and ends at the remaining HP fill. The shared boss capsule reads
+`b.snap.boss.ko`. Omitted values clear the markers. The simulation emits `followUpKo` only after
+a successful execution. Its world coordinates anchor the crossed slashes and K.O. lettering even
+after the target view disappears. The renderer never infers a kill from the displayed fraction.
+
 **Roaming Chimeras.** `b.snap.chimeras` contains `[key, ownerId, visual, x, y, moving, headingX, headingY]` tuples. The renderer
 interpolates their world coordinates independently of unit tuples and displays frame sprites from the plugin UI
 asset keys `<visual.spriteKey>/0` through `<visual.frames - 1>` at the declared cycle and dimensions. Bodies use the same foot-depth ordering as units, with a small offset behind
@@ -1256,3 +1262,7 @@ capacity. Icons retain their existing size; rows have at most three items, centr
 four uses 2+2, five 3+2, six 3+3, with additional rows when needed. The bottom edge remains fixed and extra rows grow
 upward. Progress text clears the bottom row even at minimum icon size. [ASSUMED, presentation] This balanced layout
 is a remake UI choice, not a claim about official-game spacing. No equipment capacity or simulation rule changes.
+
+### AoE ATK spread
+
+A successful spread emits `areaAttackSpread` from the original enemy (`from`, `startX`, `startY`) to the recipient (`id`, event coordinates). The violet arc uses the shared beam pool, follows the recipient and falls back to recorded positions during replay. The five-member debuff count `n` brightens the impact up to five kinds. Low quality and adaptive load omit trail particles. Travel takes 185–245 ms. The effect never delays damage.
