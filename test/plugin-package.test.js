@@ -155,6 +155,8 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/xianzhou-fleet/bond.json',
   'plugins/currency-protocol/modules/bonds/stellar-travelers/bond.json',
   'plugins/currency-protocol/modules/bonds/break/bond.json',
+  'plugins/currency-protocol/modules/bonds/healing/bond.json',
+  'plugins/currency-protocol/modules/bonds/healing/README.md',
 ];
 const PRIVATE = [
   'plugins/mine/plugin.json',
@@ -219,9 +221,9 @@ const PRIVATE = [
   'plugins/hsr-ruan-mei/fx/plum-field.png',
   'plugins/currency-protocol/assets/bonds/golden-hotel.png',
   'plugins/currency-protocol/assets/bonds/break.webp',
-  'plugins/currency-protocol/assets/bonds/healing.webp',
   'plugins/currency-protocol/assets/bonds/counter.png',
   'plugins/currency-protocol/assets/bonds/energy.png',
+  'plugins/currency-protocol/assets/bonds/healing.webp',
   'plugins/currency-protocol/assets/bonds/beast-garden.png',
   'plugins/currency-protocol/assets/bonds/trailblaze-silver-rail.png',
   'plugins/currency-protocol/assets/ui/space-anchor-256.png',
