@@ -41,6 +41,7 @@ import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
 import { installFollowUp } from './hsr/followUp.js';
 import { installBreak } from './hsr/break.js';
+import { installDreamweave } from './hsr/dreamweave.js';
 import { installDefender } from './hsr/defender.js';
 import { install as installCombo } from './combo.js';
 import { installAreaAttack } from './hsr/areaAttack.js';
@@ -463,6 +464,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     installDefender(battle);
     installDamageOverTime(battle);
     installAreaAttack(battle);
+    installDreamweave(battle);
     installHealing(battle);
     installChimeras(battle);
     installExtensions(battle);

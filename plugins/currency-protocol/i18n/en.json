@@ -47,7 +47,10 @@
       },
       "bond_x_currency_protocol_dreamweave": {
         "name": "Dreamweave",
-        "desc": "Dreamweave bond."
+        "desc": "<2 Members> A Thread links each pair of living Dreamweave members in your squad. Linked members grant each other 20% of their own ATK (+0.1% per layer). Enemies touching a Thread move 20% slower. On contact and every second thereafter, each endpoint deals Arts DMG equal to 100% of its ATK.\n<5 Members> Linked members also grant each other 10% of their own ATK SPD.",
+        "descRaw": "<@autochess.dgreen><2 Members></> A Thread links each pair of living Dreamweave members in your squad. Linked members grant each other <@ba.vup>20%</> of their own ATK (+<@ba.vup>0.1%</> per layer). Enemies touching a Thread move <@ba.vup>20%</> slower. On contact and every second thereafter, each endpoint deals Arts DMG equal to <@ba.vup>100%</> of its ATK.\n<@autochess.dgreen><5 Members></> Linked members also grant each other <@ba.vup>10%</> of their own ATK SPD.",
+        "effectDesc": "<2 Members> Linked members grant each other {0:0.0%} of their own ATK.\n<5 Members> They also grant each other 10% of their own ATK SPD.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></> Linked members grant each other <@ba.vup>{0:0.0%}</> of their own ATK.\n<@autochess.dgreen><5 Members></> They also grant each other <@ba.vup>10%</> of their own ATK SPD."
       },
       "bond_x_currency_protocol_combo": {
         "name": "Combo",

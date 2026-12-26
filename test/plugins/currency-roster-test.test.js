@@ -1836,3 +1836,65 @@ test('Follow-Up replay only executes after crossing the acknowledged shared boss
   assert.equal(h.result().perPlayer.p1.damageDealt, 1000);
   assert.deepEqual(h.b.errors, []);
 });
+
+test('Dreamweave counts the five distinct board members through a match and localizes the live share', async (t) => {
+  const id = 'bond_x_currency_protocol_dreamweave';
+  const set = composed(t, ['hsr-black-swan'], true);
+  assert.equal(set.data.bonds[id].isCore, true);
+  const { data } = set;
+  const match = makeMatch({
+    data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => match.m.dispose());
+  match.toPrep(1, { band: match.m.gd.bandIds()[0] });
+  const ps = match.ps('p_0');
+  const members = Object.values(data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
+  assert.deepEqual(members.map((c) => c.name).sort(), ['长夜月', '黑天鹅', '花火', '大丽花', '黄泉'].sort());
+  const deploy = (chessId) => {
+    const tile = legalTileFor(match.m, ps, chessId);
+    give(match.m, ps, chessId, 'board', tile);
+    return tile.join(',');
+  };
+  deploy(members[0].chessId);
+  const duplicate = deploy(members[0].goldenId);
+  give(match.m, ps, members[1].chessId, 'hand');
+  assert.equal(ps.bonds[id].tier, 0);
+  ps.board.delete(duplicate);
+  for (const member of members.slice(1, 4)) {
+    deploy(member.chessId);
+    assert.equal(ps.bonds[id].tier, 1);
+  }
+  deploy(members[4].chessId);
+  assert.equal(ps.bonds[id].tier, 2);
+  const h = makeBattle({ data: new DataSource(data), players: [ps.battleInput()] });
+  h.step();
+  assert.deepEqual(h.b.errors, []);
+  assert.equal(h.snapshot().dreamweave.length, 10);
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, label] of [
+    ['zh', '人口'],
+    ['en', ' Members'],
+    ['ja', '人'],
+    ['ko', '명'],
+    ['zh-TW', '人口'],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.equal(richTextPlain(fillShowTags(bond.descRaw, [])), bond.desc);
+    const effect = richTextPlain(formatBondEffect(bond, 50));
+    assert.ok(effect.startsWith(`<2${label}>`) && effect.includes(`\n<5${label}>`), effect);
+    assert.match(effect, /25\.0%/);
+  }
+});

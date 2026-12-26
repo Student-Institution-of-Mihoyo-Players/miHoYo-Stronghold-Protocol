@@ -9,6 +9,9 @@ Sections 8 and 14 keep their original numbering so existing references to the pr
 
 ## 8. Network protocol (shared/protocol.js is normative)
 
+The optional `b.snap.dreamweave` list holds one `[unitIdA, unitIdB]` pair per active Thread in the field.
+The IDs reference the snapshot's unit tuples. An absent list means there are no Threads.
+
 For Trailblaze Silver Rail, `g.spaceAnchor {row,col,dir}` moves the free Space Anchor during preparation with at least three distinct deployed members. It may overlap a unit and uses no deployment slot. `m.private.spaceAnchor` reports its position and facing. PlayerBattleInput and BattleSpec carry `spaceAnchors: [{row,col,dir}]` for train traversal. Losing activation removes the marker immediately.
 
 Each `silverRailTrain` departure FX carries `carCount`, the number of vehicles including the engine (default 3 for older events). The `dur` field measures the time for a vehicle's front to cross the lane. The sim checks hits until the tail clears the lane and publishes `b.snap.silverRailTracks` tiles when the front of a five-member engine exits.

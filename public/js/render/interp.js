@@ -498,6 +498,10 @@ export class SnapshotBuffer {
     return s[ia < 0 ? 0 : ia].down || null;
   }
 
+  dreamweaveAt(time = this.renderT) {
+    return this.snaps[this._indexAt(time)]?.raw.dreamweave;
+  }
+
   /** Persistent black holes in the snapshot shown at this battle time. */
   blackHolesAt(time = this.renderT) {
     const i = this._indexAt(time);

@@ -21,6 +21,22 @@ const NO_MUL = Object.freeze({ atk: 1, def: 1, hp: 1 });
 /** Aggregates can overflow (huge stacked *Mul mods → Infinity) — fall back to `d` so no stat is ever non-finite. */
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
+function attackStats(b, cm, add, mul) {
+  // PRTS 游戏数据基础 属性基本公式 A_f = F_t[(A + D_p)(1 + D_t) + F_p]: `atkFinal` is the 最终加算 (FINAL_ADDITION) —
+  // added after the percentages, inside the Πmul (阿戈尔's devoured base ATK, DESIGN §24.7)
+  const atk = Math.max(
+    0,
+    fin(
+      ((b.atk + (add.atkFlat ?? 0)) * Math.max(0, 1 + (add.atkPct ?? 0)) + (add.atkFinal ?? 0)) *
+        (mul.atkMul ?? 1) *
+        cm.atk,
+      fin(b.atk, 0),
+    ),
+  );
+  const aspd = clamp(fin(b.aspd + (add.aspd ?? 0), 100), ASPD_MIN, ASPD_MAX);
+  return { atk, aspd };
+}
+
 export class Unit {
   /**
    * @param {object} init
@@ -180,6 +196,13 @@ export class Unit {
     return this.s.atk;
   }
 
+  /** Read a donor's live stats without feeding a shared buff back into itself. */
+  attackStatsWithout(key) {
+    if (!this.findBuff(key)) return this.s;
+    const { add, mul } = aggregateMods(this.buffs.filter((buff) => buff.key !== key));
+    return attackStats(this.base, this.cultMul || NO_MUL, add, mul);
+  }
+
   _recalc() {
     const prevMax = this._s ? this._s.maxHp : this.base.maxHp;
     const { add, mul, flags, shield, permRangeExtend } = aggregateMods(this.buffs);
@@ -189,21 +212,12 @@ export class Unit {
     const cm = this.cultMul || NO_MUL;
     const bHp = fin(b.maxHp, 1) > 0 ? fin(b.maxHp, 1) : 1;
     const maxHp = Math.max(1, fin((bHp + a('hpFlat')) * Math.max(0, 1 + a('hpPct')) * m('hpMul') * cm.hp, bHp));
-    // PRTS 游戏数据基础 属性基本公式 A_f = F_t[(A + D_p)(1 + D_t) + F_p]: `atkFinal` is the 最终加算 (FINAL_ADDITION) —
-    // added after the percentages, inside the Πmul (阿戈尔's devoured base ATK, DESIGN §24.7)
-    const atk = Math.max(
-      0,
-      fin(
-        ((b.atk + a('atkFlat')) * Math.max(0, 1 + a('atkPct')) + a('atkFinal')) * m('atkMul') * cm.atk,
-        fin(b.atk, 0),
-      ),
-    );
+    const { atk, aspd } = attackStats(b, cm, add, mul);
     const def = Math.max(
       0,
       fin((b.def + a('defFlat')) * Math.max(0, 1 + a('defPct')) * m('defMul') * cm.def, fin(b.def, 0)),
     );
     const res = clamp(fin((b.res + a('resFlat')) * m('resMul'), fin(b.res, 0)), 0, 100);
-    const aspd = clamp(fin(b.aspd + a('aspd'), 100), ASPD_MIN, ASPD_MAX);
     const bBat = fin(b.bat, 1) > 0 ? fin(b.bat, 1) : 1;
     const bat = fin(bBat * Math.max(0.1, 1 + a('batPct')), bBat);
     const s = {

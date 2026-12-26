@@ -193,6 +193,7 @@ import {
 } from './app/view.js';
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
 import { createSkiffFx } from './starskiff.js';
+import { drawDreamweave } from './dreamweave.js';
 import { createSilverRailVisual } from './silverRail.js';
 import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
 import { t, getLang } from '../../../shared/i18n.js';
@@ -542,6 +543,8 @@ export async function createFieldView(host, options = {}) {
       anim: layers.anim,
     });
     setupCleanup.push(() => tiles.destroy());
+    const threads = new P.Graphics();
+    layers.groundFx.addChild(threads);
     const skiffFx = createSkiffFx(P, layers.vfxOver);
     const silverRail = createSilverRailVisual(P, layers.fxAdd, tiles, opts.data?.get?.('assets')?.ui, layers.vfxOver);
     setupCleanup.push(() => silverRail.destroy());
@@ -1515,6 +1518,7 @@ export async function createFieldView(host, options = {}) {
       setRailShake(null);
       skiffFx.clear();
       silverRail.clear();
+      threads.clear();
       chimeras.sync([]);
       prepChimeras.clear();
       held.clear();
@@ -2179,6 +2183,7 @@ export async function createFieldView(host, options = {}) {
       setRailShake(null);
       skiffFx.clear();
       silverRail.clear();
+      threads.clear();
       fx.clear();
       ofx.clear();
       wiring.clear();
@@ -2697,6 +2702,7 @@ export async function createFieldView(host, options = {}) {
       slideAt = interp.nextSnapT(renderT);
       if (slideAt > renderT) interp.forEachUpcoming(renderT, slideAt, startSlide);
       interp.sample(renderT, sample);
+      drawDreamweave(threads, interp.dreamweaveAt(renderT), sample, cam, renderT, reduceMotion?.matches);
       chimeras.sync(interp.chimerasAt(renderT), renderT);
       for (const [id, s] of sample) {
         let v = views.get(id);
