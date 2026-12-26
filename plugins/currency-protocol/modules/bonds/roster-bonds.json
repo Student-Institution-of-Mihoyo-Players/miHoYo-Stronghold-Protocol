@@ -17,20 +17,6 @@
     },
     {
       "file": "bonds",
-      "id": "bond_x_currency_protocol_dreamweave",
-      "value": {
-        "name": "梦境交织",
-        "desc": "梦境交织羁绊。",
-        "thresholds": [
-          1
-        ],
-        "countMode": "BOARD",
-        "isCore": false,
-        "weight": 0
-      }
-    },
-    {
-      "file": "bonds",
       "id": "bond_x_currency_protocol_combo",
       "value": {
         "name": "连击",

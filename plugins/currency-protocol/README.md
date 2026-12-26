@@ -19,6 +19,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The Trailblazer script provides its combat trigger.
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.
 - [Follow-Up (追击)](modules/bonds/follow-up/README.md) grants adjacent ATK SPD at 2 members, accumulates KO at 3 and adds damage-based KO at 5.
+- [Dreamweave (梦境交织)](modules/bonds/dreamweave/README.md) links living members to share ATK and slow and damage enemies on contact. At five members they also share ATK SPD.
 - [Defender (守护)](modules/bonds/guard/README.md) grants allied DEF at 2 members and protects each squad character on their first knock-out at 3.
 - `modules/bonds/area-attack/`: [AoE ATK (群攻)](modules/bonds/area-attack/README.md) grants field ATK, spreads debuffs and extends their duration at 2/3/5 members.
 - `assets/bonds/damage-over-time.png`: DoT icon (local, Git-ignored runtime media).

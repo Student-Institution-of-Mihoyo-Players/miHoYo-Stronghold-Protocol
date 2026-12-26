@@ -131,6 +131,8 @@ export class BattleEvents {
       // `killed` above counts every counted knock-out (runtime splits / summons too) and may exceed `total`.
       resolved: this.resolved,
     };
+    if (this.dreamweaveLinks?.size)
+      snap.dreamweave = Array.from(this.dreamweaveLinks.values(), ({ a, b }) => [a.id, b.id]);
     if (this.silverRailSchedule) {
       snap.silverRailDepartures = [...new Set(this.silverRailSchedule.map(({ next }) => next).filter(Number.isFinite))];
       // The whistle merges simultaneous departures. The HUD needs each owner's own clock, even in transit.

@@ -7,6 +7,12 @@ the profession defaults and the test harness. Everything here is deterministic: 
 and the only floating-point functions are correctly rounded ones (`detmath.js` below), so a battle gives the same bits in
 every browser and on the server.
 
+**Dreamweave (Currency Protocol).** `content/hsr/dreamweave.js` maintains a link for each pair of a player's
+living, deployed members. `Unit.attackStatsWithout(key)` reads ATK and ATK SPD without the sharing buff.
+Each tick after movement, `bodyTouchesSegment` tests a finite segment against a circle or an offset rectangle.
+Each link tracks its own next hit time per enemy. Both endpoints deal separately credited buff damage.
+See the [Dreamweave rules](../plugins/currency-protocol/modules/bonds/dreamweave/README.md) for assumptions.
+
 **Energy (Currency Protocol).** `content/bonds/energy.js` handles each owner's active Energy bond. At two members
 it refunds members, and at three it refunds all that player's deployed operators. On `skillEnd`, one seeded roll
 multiplies the SP spent at activation by `10% + 0.2% × layers` using the layer count at skill end.
