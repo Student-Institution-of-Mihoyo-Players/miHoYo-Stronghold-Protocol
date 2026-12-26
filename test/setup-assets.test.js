@@ -193,6 +193,23 @@ test('March 7th release media installs from a matching attachment and repairs fr
   assert.equal(packageMarch7(root), output);
 });
 
+test('Healing binds the player-supplied icon to the same pin in the plugin and release', () => {
+  const read = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+  const dir = 'plugins/currency-protocol';
+  const manifest = read(`${dir}/plugin.json`);
+  const file = manifest.assets.bonds.bond_x_currency_protocol_healing;
+  assert.equal(file, 'assets/bonds/healing.webp');
+  const release = read('tools/assets/currency-protocol-release.json');
+  const plugin = read(`${dir}/plugin.lock.json`);
+  assert.equal(release.version, manifest.version);
+  assert.equal(plugin.version, manifest.version);
+  assert.deepEqual(release.files[file], {
+    sha256: '394aa6ce094eea14861c93f3900609fbaa62fb6fab232182c73cf4f6fabadbfd',
+    bytes: 110,
+  });
+  assert.deepEqual(plugin.files[file], release.files[file]);
+});
+
 test('Currency Protocol packages nested battle audio and the current icon, omitting obsolete files', async (t) => {
   const { root, put } = await fixture(t, 'file');
   const dir = 'plugins/currency-protocol';

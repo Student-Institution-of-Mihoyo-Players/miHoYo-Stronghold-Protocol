@@ -643,7 +643,7 @@ export function freezeDef(d) {
 }
 
 /**
- * A DataSource resolves ids to normalised defs. `raw` is `{ chess, enemies, tokens, stages, waves, backups? }`
+ * A DataSource resolves ids to normalised defs. `raw` is `{ chess, enemies, tokens, stages, waves, bonds?, backups? }`
  * (`backups` = data/backups.json `{ units }`, the 补位 stand-ins: getChess(id, { standIn: true })).
  */
 export class DataSource {
@@ -655,6 +655,7 @@ export class DataSource {
       stages: asMap(unwrap(raw.stages, 'stages'), 'id') ?? {},
       waves: asMap(unwrap(raw.waves, 'waves'), 'id') ?? {},
       backups: raw.backups && typeof raw.backups === 'object' && raw.backups.units ? raw.backups : null,
+      bonds: raw.bonds && typeof raw.bonds === 'object' ? raw.bonds : null,
       effects: raw.effects && typeof raw.effects === 'object' ? raw.effects : null,
       config: raw.config ?? null,
     };
@@ -690,6 +691,12 @@ export class DataSource {
   /** data/backups.json (`{ units }`) of this source or its fallback, or null. */
   rawBackups() {
     return this.raw.backups ?? (typeof this.fallback?.rawBackups === 'function' ? this.fallback.rawBackups() : null);
+  }
+  /** A data/bonds.json record of this source or its fallback, or null. */
+  rawBond(id) {
+    const own = this.raw.bonds && Object.prototype.hasOwnProperty.call(this.raw.bonds, id) ? this.raw.bonds[id] : null;
+    if (own != null) return own;
+    return this.fallback?.rawBond?.(id) ?? null;
   }
   /** A data/effects.json record of this source, its fallback, or the default game data (Node / the injected data). */
   rawEffect(id) {

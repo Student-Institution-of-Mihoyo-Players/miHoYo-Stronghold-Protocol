@@ -1948,6 +1948,8 @@ rangeRadius, moveSpeed, massLevel, lpr, motion, applyWay, dmgType, immune, taunt
 epDamageResistance, hpRecoveryPerSec, notCountInTotal, hitArea (huge units only, §2; else null), staticBody (静态刚体:
 never displaced, §6), tags, abilities, skills, talent, raw`. Tokens use `variants[ownerChessId]` (owner-level stats).
 `skcom_withdraw` token skills are ignored.
+Bond records are read through `DataSource.rawBond(id)`: look up that ID in the current source, then follow its fallback
+chain; an absent ID returns null. Partial battle overrides (for example, enemies only) must not hide inherited bonds.
 Operator loadouts (DESIGN §16, DATA.md §2.2 / §14): `getChess(id, { skillIndex, moduleId })` = the def with the selected
 skill (`def.skill`, its bb / SP / trigger) and, for elites, the module's stats / trait / talents; `def.loadout` = the
 resolved loadout `{ skillIndex, moduleId, potential, skillIsDefault, moduleIsDefault, potentialIsDefault, isDefault }`
@@ -2082,6 +2084,10 @@ The test roster applies listed native Toughness Reduction once per basic attack 
 At three members, the source owner's active Break bond grants deployed Break members +50% Weakness Break Efficiency plus 0.2 percentage points per layer, and +35% Break DMG plus 0.8 percentage points per layer. Weakness Broken targets take 100% Super Break DMG. At five members, the multiplier against Weakness Broken targets is 150%, and reducing a target that was not Weakness Broken also deals 50% Super Break DMG. At that tier, non-Break characters gain a base Toughness Reduction of 5 on each instance of eligible attack damage, including skill attack damage but excluding damage over time and true damage. These attacks can trigger Super Break but do not receive the member-only efficiency or damage bonuses.
 
 The hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Super Break uses 5 times theoretical reduction times the applicable multiplier; both damage types scale with (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery prevents further Toughness loss and restores 20% of maximum Toughness per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
+
+### Currency Protocol: Heal
+
+The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) takes its thresholds and layer-scaled values from the shared plugin. The two-member maximum HP bonus applies to the activating player's deployed characters, not summons. The three-member pulse uses each Heal member's current ATK and facing-dependent range every game second. In joint defense it can heal eligible allied units from either team, including targetable summons. Each pulse uses the ordinary attributed healing pipeline; it is not a basic attack, a skill cast, or a regeneration stat.
 
 ### Periodic damage with battle.applyDot
 
