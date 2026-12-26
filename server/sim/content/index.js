@@ -41,9 +41,11 @@ import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
 import { installFollowUp } from './hsr/followUp.js';
 import { installBreak } from './hsr/break.js';
+import { installDefender } from './hsr/defender.js';
 import { install as installCombo } from './combo.js';
 import { install as installDamageOverTime } from './damageOverTime.js';
 import { install as installStarskiff } from './starskiff.js';
+import { installHealing } from './hsr/healing.js';
 import { install as installTrailblazeSilverRail } from './trailblazeSilverRail.js';
 
 // Content files are loaded with guarded dynamic imports: a module that fails to load (syntax error, throwing
@@ -457,7 +459,9 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     installFollowUp(battle);
     installBreak(battle);
     installCombo(battle);
+    installDefender(battle);
     installDamageOverTime(battle);
+    installHealing(battle);
     installChimeras(battle);
     installExtensions(battle);
     try {

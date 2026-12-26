@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { ROOT } from '../../server/data.js';
 import { fixture } from '../helpers/contentFixtures.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
-import { computeBonds } from '../../server/match/bondsMeta.js';
 import { GameData } from '../../server/match/gamedata.js';
+import { computeBonds } from '../../server/match/bondsMeta.js';
 import { makeMatch, DATA, give, legalTileFor } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
 import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js';
@@ -22,9 +22,9 @@ import { CreditPool, SharedBossPool } from '../../server/match/finalAssault.js';
 import { reduceToughness } from '../../server/sim/content/hsr/break.js';
 import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
-import { createDataStore } from '../../public/js/data.js';
-import { fillShowTags } from '../../public/js/ui/showTags.js';
 import { formatBondEffect, parseRichText, richTextPlain } from '../../public/js/ui/richText.js';
+import { fillShowTags } from '../../public/js/ui/showTags.js';
+import { createDataStore } from '../../public/js/data.js';
 
 const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/roster.json'), 'utf8'));
 
@@ -537,6 +537,301 @@ test('skill template grants only active bonds when the placeholder skill starts'
   assert.deepEqual(h.b.errors, []);
 });
 
+test('Heal bond composes the six roster members, standalone members and localized layer tooltip', async (t) => {
+  const id = 'bond_x_currency_protocol_healing';
+  const set = composed(t, ['hsr-hyacine', 'hsr-natasha'], true);
+  const records = Object.values(set.data.chess);
+  const members = records.filter(
+    (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
+  );
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['014', '017', '023', '035', '036', '051']);
+  for (const prefix of ['char_x_hsr_hyacine', 'char_x_hsr_natasha']) {
+    const standalone = records.filter((c) => c.charId.startsWith(prefix));
+    assert.ok(standalone.length > 0);
+    assert.ok(
+      standalone.every((c) => c.bonds.includes(id)),
+      prefix,
+    );
+  }
+  assert.deepEqual(set.data.bonds[id].thresholds, [2, 3]);
+  // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
+  const gd = new GameData(set.data, 'mode_multi_normal');
+  const [a, b, c] = members;
+  assert.ok(a.goldenId && set.data.chess[a.goldenId]);
+  const count = (boardIds, benchIds = []) => {
+    let uid = 1;
+    const piece = (id) => ({ uid: uid++, kind: 'chess', id, items: [] });
+    return computeBonds(gd, {
+      board: new Map(boardIds.map((id, i) => [`10,${i + 2}`, piece(id)])),
+      hand: benchIds.map(piece),
+      layers: { [id]: 30 },
+    })[id];
+  };
+  assert.deepEqual(count([a.chessId], [b.chessId, c.chessId]), { count: 1, active: false, tier: 0, layers: 30 });
+  assert.deepEqual(count([a.chessId, a.goldenId, a.chessId, b.chessId], [c.chessId]), {
+    count: 2,
+    active: true,
+    tier: 1,
+    layers: 30,
+  });
+  assert.deepEqual(count([a.chessId, b.chessId, c.chessId]), { count: 3, active: true, tier: 2, layers: 30 });
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: set.data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, name, labels] of [
+    ['zh', '治疗', ['<2人口>', '<3人口>']],
+    ['en', 'Heal', ['<2 Members>', '<3 Members>']],
+    ['ja', '治癒', ['<2人>', '<3人>']],
+    ['ko', '치유', ['<2명>', '<3명>']],
+    ['zh-TW', '治療', ['<2人口>', '<3人口>']],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.equal(bond.name, name);
+    for (const field of ['desc', 'descRaw', 'effectDesc', 'effectDescRaw']) {
+      assert.ok(bond[field].includes(name), field + ': ' + name);
+      if (lang === 'en') assert.doesNotMatch(bond[field], /\bHealing\b/);
+    }
+    function checkRich(text, plain, highlights) {
+      const display = fillShowTags(text, []);
+      // RichText uses parseRichText to preserve literal ASCII angle labels, line breaks, and styled spans.
+      const segs = parseRichText(display);
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('autochess.dgreen')).map((s) => s.text),
+        labels,
+      );
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('ba.vup')).map((s) => s.text),
+        highlights,
+      );
+      assert.equal(segs.filter((s) => s.br).length, 1);
+      const lines = richTextPlain(display).split('\n');
+      assert.equal(lines.length, 2);
+      for (const [i, label] of labels.entries()) assert.ok(lines[i].startsWith(label), lines[i]);
+      assert.equal(richTextPlain(display), plain);
+    }
+    checkRich(bond.descRaw, bond.desc, ['25%', '1.2%', '16%', '0.12%']);
+    for (const [layers, hp, heal] of [
+      [0, '25.0%', '16.00%'],
+      [1, '26.2%', '16.12%'],
+      [30, '61.0%', '19.60%'],
+    ]) {
+      const text = formatBondEffect(bond, layers);
+      assert.doesNotMatch(text, /\{\d+[:}]/);
+      checkRich(text, formatBondEffect({ ...bond, effectDescRaw: undefined }, layers), [hp, heal]);
+    }
+  }
+});
+
+test('Heal bond: two-member HP bonus and three-member per-source healing on the actual field', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_healing';
+  const close = (actual, expected, message) =>
+    assert.ok(Math.abs(actual - expected) < 1e-6, message ?? actual + ' vs ' + expected);
+  const rec = (id, atk, rangeGrid, bonds = []) =>
+    chessRec({ id, bonds, rangeGrid, stats: { maxHp: 1000, atk, cost: 0 }, skill: null });
+  const extraChess = {
+    healer_a: rec(
+      'healer_a',
+      100,
+      [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 1],
+        [1, 1],
+        [1, 2],
+        [0, 3],
+      ],
+      [id],
+    ),
+    healer_b: rec(
+      'healer_b',
+      200,
+      [
+        [0, 0],
+        [0, -1],
+        [0, -2],
+        [-1, -1],
+        [1, -1],
+        [1, 0],
+        [0, 1],
+      ],
+      [id],
+    ),
+    healer_c: rec('healer_c', 300, [[0, 0]], [id]),
+    outsider: rec('outsider', 500, [
+      [0, 0],
+      [0, 1],
+      [0, -1],
+    ]),
+  };
+  const sourceData = new DataSource({ ...data, chess: { ...data.chess, ...extraChess } });
+  const unit = (chessId, uid, row, col) => ({ chessId, uid, row, col });
+  const nearUnits = [
+    unit('healer_a', 1, 10, 4),
+    unit('healer_b', 2, 10, 6),
+    unit('healer_c', 3, 9, 9),
+    unit('outsider', 4, 11, 5),
+    unit('outsider', 5, 10, 7),
+    unit('outsider', 6, 11, 6),
+    unit('outsider', 7, 12, 9),
+  ];
+  function field(tier, layers) {
+    return makeBattle({
+      data: sourceData,
+      autoFinish: false,
+      players: [
+        {
+          playerId: 'healing',
+          side: 'L',
+          seat: 0,
+          bonds: { [id]: { active: tier > 0, tier, layers, count: tier + 1 } },
+          units: nearUnits,
+        },
+        { playerId: 'partner', side: 'R', seat: 1, bonds: {}, units: [unit('outsider', 8, 10, 5)] },
+      ],
+    });
+  }
+  // Below threshold nothing changes. At the first active tier, every own operator gains HP,
+  // including units outside the healing members' range, but not the partner's operators.
+  for (const [tier, layers, hp] of [
+    [0, 30, 1000],
+    [1, 0, 1250],
+    [1, 30, 1610],
+  ]) {
+    const h = field(tier, layers);
+    h.step();
+    for (const n of [1, 2, 3, 4, 5, 6, 7])
+      close(
+        h.unit(n).s.maxHp,
+        hp,
+        JSON.stringify({
+          n,
+          hp,
+          actual: h.unit(n).s.maxHp,
+          deployed: h.unit(n).deployed,
+          alive: h.unit(n).alive,
+          rawBond: !!h.b.data.raw.bonds?.[id],
+          state: h.b.getPlayer('healing').bonds[id],
+          errors: h.b.errors,
+        }),
+      );
+    close(h.unit(8).s.maxHp, 1000);
+    h.unit(8).hp = 200;
+    h.step(60);
+    close(h.unit(8).hp, 200);
+    close(h.unit(1).stats.heal, 0);
+  }
+  const h = field(2, 30);
+  const b = h.b;
+  const a = h.unit(1),
+    second = h.unit(2),
+    third = h.unit(3);
+  const full = h.unit(4),
+    prohibited = h.unit(5),
+    isolated = h.unit(6);
+  const outOfRange = h.unit(7),
+    ally = h.unit(8);
+  const actual = [];
+  const attempts = [];
+  b.on('heal', ({ source, target }) => attempts.push({ source, target }));
+  b.on('hpChanged', (ctx) => {
+    if (ctx.kind === 'heal') actual.push(ctx);
+  });
+  h.step();
+  for (const x of [a, second, third, full, prohibited, isolated, outOfRange]) close(x.s.maxHp, 1610);
+  close(ally.s.maxHp, 1000);
+  const token = b.spawnToken(a, 'token_healing_test', 9, 5, {
+    def: { id: 'token_healing_test', stats: { maxHp: 500, atk: 0, cost: 0, blockCnt: 0 }, rangeGrid: [[0, 0]] },
+    kit: {},
+  });
+  assert.ok(token);
+  close(token.s.maxHp, 500);
+  b.addBuff(prohibited, { key: 'healing_test_forbidden', flags: { healFree: true }, duration: 100 });
+  b.addBuff(isolated, { key: 'healing_test_isolated', flags: { isolated: true }, duration: 100 });
+  for (const x of [a, second, prohibited, isolated, outOfRange, ally, token]) x.hp = 100;
+  // Current ATK, not base ATK, drives each heal.
+  b.addBuff(a, { key: 'healing_test_atk', mods: { atkPct: 0.5 }, duration: 100 });
+  const amtA = 150 * 0.196,
+    amtB = 200 * 0.196;
+  h.step(28);
+  assert.equal(actual.length, 0);
+  h.step();
+  for (const x of [a, second, ally, token]) close(x.hp, 100 + amtA + amtB, x.defId);
+  close(full.hp, full.s.maxHp);
+  for (const x of [prohibited, isolated, outOfRange]) close(x.hp, 100);
+  assert.ok(attempts.every(({ target }) => ![full, prohibited, isolated, outOfRange, third].includes(target)));
+  assert.equal(actual.length, 8);
+  assert.ok(actual.every(({ source, credit }) => source === credit && [a, second].includes(source)));
+  close(a.stats.heal, 4 * amtA);
+  close(second.stats.heal, 4 * amtB);
+  close(third.stats.heal, 0);
+  close(ally.stats.heal, 0);
+
+  // Mid-battle layers affect both the cap and each subsequent pulse, without turning cap changes into healing.
+  b.getPlayer('healing').bonds[id].layers = 0;
+  const sourceAHp = a.hp;
+  const beforeActual = actual.length;
+  h.step();
+  close(a.s.maxHp, 1250);
+  close(a.hp, (sourceAHp * 1250) / 1610);
+  assert.equal(actual.length, beforeActual);
+  close(ally.s.maxHp, 1000);
+  // A withdrawn member cannot emit pulses; redeploy starts a fresh one-second clock.
+  h.step(14);
+  b.retreat(a, { reason: 'test' });
+  h.step(15);
+  assert.equal(actual.filter((event) => event.source === a).length, 4);
+  assert.equal(!!a.deployed, false);
+  assert.ok(b.redeploy(a, { free: true }));
+  h.step(29);
+  assert.equal(actual.filter((event) => event.source === a).length, 4);
+  h.step();
+  assert.ok(actual.filter((event) => event.source === a).length > 4);
+  b.kill(second);
+  const afterDeath = actual.filter((event) => event.source === second).length;
+  h.step(60);
+  assert.equal(actual.filter((event) => event.source === second).length, afterDeath);
+  const result = h.result();
+  close(result.perPlayer.healing.healingDone, a.stats.heal + second.stats.heal + third.stats.heal);
+  close(result.perPlayer.partner.healingDone, 0);
+  assert.deepEqual(b.errors, []);
+
+  // A real composed roster member uses the same path without a synthetic ID.
+  const actualHealerRec = Object.values(data.chess).find(
+    (c) => c.charId === 'char_x_currency_roster_test_051' && !c.isGolden,
+  );
+  for (const [sourceData, layers, maxHp, healRatio] of [
+    [new DataSource(data), 1, 2650.2, 0.1612],
+    [new DataSource({ enemies: {} }, new DataSource(data)), 0, 2625, 0.16],
+  ]) {
+    const real = makeBattle({
+      data: sourceData,
+      autoFinish: false,
+      units: [unit(actualHealerRec.chessId, 1, 10, 4)],
+      bonds: { [id]: { count: 3, active: true, tier: 2, layers } },
+    });
+    real.step();
+    assert.equal(real.unit(1).base.maxHp, 2100);
+    const source = real.unit(1);
+    close(source.s.maxHp, maxHp);
+    source.atkCd = 999;
+    assert.ok(real.b.alliesInGrid(source).includes(source));
+    source.hp = 1;
+    const rate = source.s.atk * healRatio;
+    real.step(29);
+    close(source.hp, 1 + rate);
+    close(source.stats.heal, rate);
+    assert.deepEqual(real.b.errors, []);
+  }
+});
+
 test('Break tooltip renders layer-specific bonuses in both original and English content', async (t) => {
   const set = composed(t, [], true);
   const files = contentSetFiles(set);
@@ -812,6 +1107,329 @@ test('roster heals use the designed base, splash ratio and ally eligibility', (t
     assert.deepEqual(h.b.errors, []);
   }
 });
+
+test('Defender bond composes the six roster members and localized layer tooltip', async (t) => {
+  const id = 'bond_x_currency_protocol_guard';
+  const set = composed(t, [], true);
+  const records = Object.values(set.data.chess);
+  const members = records.filter(
+    (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
+  );
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['007', '022', '024', '037', '052', '060']);
+  assert.deepEqual(set.data.bonds[id].thresholds, [2, 3]);
+  // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
+  const gd = new GameData(set.data, 'mode_multi_normal');
+  const [a, b, c] = members;
+  assert.ok(a.goldenId && set.data.chess[a.goldenId]);
+  const count = (boardIds, benchIds = []) => {
+    let uid = 1;
+    const piece = (id) => ({ uid: uid++, kind: 'chess', id, items: [] });
+    return computeBonds(gd, {
+      board: new Map(boardIds.map((id, i) => [`10,${i + 2}`, piece(id)])),
+      hand: benchIds.map(piece),
+      layers: { [id]: 30 },
+    })[id];
+  };
+  assert.deepEqual(count([a.chessId], [b.chessId, c.chessId]), { count: 1, active: false, tier: 0, layers: 30 });
+  assert.deepEqual(count([a.chessId, a.goldenId, a.chessId, b.chessId], [c.chessId]), {
+    count: 2,
+    active: true,
+    tier: 1,
+    layers: 30,
+  });
+  assert.deepEqual(count([a.chessId, b.chessId, c.chessId]), { count: 3, active: true, tier: 2, layers: 30 });
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: set.data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, name, labels] of [
+    ['zh', '守护', ['<2人口>', '<3人口>']],
+    ['en', 'Defender', ['<2 Members>', '<3 Members>']],
+    ['ja', '守護', ['<2人>', '<3人>']],
+    ['ko', '수호', ['<2명>', '<3명>']],
+    ['zh-TW', '守護', ['<2人口>', '<3人口>']],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.equal(bond.name, name);
+    function checkRich(text, plain, highlights) {
+      const display = fillShowTags(text, []);
+      // RichText uses parseRichText to preserve literal ASCII angle labels, line breaks, and styled spans.
+      const segs = parseRichText(display);
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('autochess.dgreen')).map((s) => s.text),
+        labels,
+      );
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('ba.vup')).map((s) => s.text),
+        highlights,
+      );
+      assert.equal(segs.filter((s) => s.br).length, 1);
+      const lines = richTextPlain(display).split('\n');
+      assert.equal(lines.length, 2);
+      for (const [i, label] of labels.entries()) assert.ok(lines[i].startsWith(label), lines[i]);
+      assert.equal(richTextPlain(display), plain);
+    }
+    checkRich(bond.descRaw, bond.desc, ['25%', '1.2%', '2', '0.01']);
+    for (const [layers, def, duration] of [
+      [0, '25.0%', '2.00'],
+      [1, '26.2%', '2.01'],
+      [30, '61.0%', '2.30'],
+    ]) {
+      const text = formatBondEffect(bond, layers);
+      assert.doesNotMatch(text, /\{\d+[:}]/);
+      checkRich(text, formatBondEffect({ ...bond, effectDescRaw: undefined }, layers), [def, duration]);
+    }
+  }
+});
+
+test('Defender shares field DEF but redeploys each own character only on their first knock-out', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_guard';
+  const outsider = chessRec({ id: 'outsider', stats: { maxHp: 1000, def: 100, cost: 0 }, skill: null });
+  const source = new DataSource({ ...data, chess: { ...data.chess, outsider } });
+  const unit = (uid) => ({ chessId: 'outsider', uid, row: 10, col: uid + 3 });
+  function field(tier, layers) {
+    const h = makeBattle({
+      data: source,
+      autoFinish: false,
+      players: [
+        {
+          playerId: 'own',
+          side: 'L',
+          seat: 0,
+          bonds: { [id]: { active: tier > 0, tier, layers, count: tier + 1 } },
+          units: [unit(1), unit(2)],
+        },
+        { playerId: 'partner', side: 'R', seat: 1, bonds: {}, units: [unit(3)] },
+      ],
+    });
+    h.step();
+    return h;
+  }
+  for (const [tier, def] of [
+    [0, 100],
+    [1, 125],
+  ]) {
+    const h = field(tier, 0);
+    assert.equal(h.unit(1).s.def, def);
+    h.b.kill(h.unit(1));
+    assert.equal(h.unit(1).alive, false);
+  }
+  const h = field(2, 0);
+  h.b.players[0].bonds[id].layers = 30;
+  h.step();
+  const [a, b, partner] = [1, 2, 3].map((uid) => h.unit(uid));
+  for (const u of [a, b, partner]) assert.ok(Math.abs(u.s.def - 161) < 1e-6, u.s.def);
+  h.b.kill(partner);
+  assert.equal(partner.alive, false);
+  h.b.retreat(b);
+  assert.equal(b.alive, false);
+  assert.ok(h.b.redeploy(b, { free: true }));
+  for (const u of [a, b]) {
+    const seq = u.deploySeq;
+    h.b.kill(u);
+    assert.ok(u.deploySeq > seq);
+    assert.equal(u.hp, 1000);
+    assert.ok(u.s.flags.invulnerable);
+    h.b.dealDamage({ target: u, source: null, type: 'true', amount: 100 });
+    assert.equal(u.hp, 1000);
+    for (const key of ['stun', 'freeze', 'sleep', 'levitate', 'palsy'])
+      assert.equal(h.b.applyStatus(u, key, { duration: 1 }), false);
+    assert.ok(h.b.applyStatus(u, 'cold', { duration: 1 }));
+  }
+  h.run(2.2);
+  assert.ok(a.s.flags.invulnerable);
+  h.run(0.2);
+  assert.ok(!a.s.flags.invulnerable);
+  assert.ok(h.b.applyStatus(a, 'stun', { duration: 1 }));
+  h.b.kill(a);
+  assert.equal(a.alive, false);
+  assert.deepEqual(h.b.errors, []);
+
+  // An existing higher-priority revival still receives Defender protection without another redeploy.
+  const prior = field(2, 0);
+  const saved = prior.unit(1);
+  let deploys = 0;
+  prior.b.on('deploy', ({ unit }) => {
+    if (unit === saved) deploys++;
+  });
+  prior.b.on(
+    'death',
+    (event) => {
+      if (event.unit === saved && prior.b.redeploy(saved, { free: true })) event.revivedBy = 'prior';
+    },
+    { priority: 11, once: true },
+  );
+  prior.b.kill(saved);
+  assert.equal(saved.alive, true);
+  assert.equal(deploys, 1);
+  assert.ok(saved.s.flags.invulnerable);
+  assert.equal(prior.hooksOf('death').find((event) => event.unit === saved).revivedBy, 'prior');
+  prior.b.kill(saved);
+  assert.equal(saved.alive, false);
+  assert.equal(deploys, 1);
+  assert.deepEqual(prior.b.errors, []);
+});
+
+test('Defender reads its tiers through an enemy-only or partial-bond DataSource overlay', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_guard';
+  const outsider = chessRec({ id: 'outsider', stats: { maxHp: 1000, def: 100, cost: 0 }, skill: null });
+  const fallback = new DataSource({ ...data, chess: { ...data.chess, outsider } });
+  for (const overlay of [{ enemies: { dummy: enemyRec({ key: 'dummy' }) } }, { bonds: { unrelated: {} } }]) {
+    const h = makeBattle({
+      data: new DataSource(overlay, fallback),
+      autoFinish: false,
+      bonds: { [id]: { active: true, tier: 2, layers: 30, count: 3 } },
+      units: [{ chessId: 'outsider', row: 10, col: 5 }],
+    });
+    h.b.start();
+    const unit = h.unit('outsider');
+    assert.ok(Math.abs(unit.s.def - 161) < 1e-6);
+    h.b.kill(unit);
+    assert.equal(unit.alive, true);
+    assert.ok(unit.s.flags.invulnerable);
+    h.run(2.2);
+    assert.ok(unit.s.flags.invulnerable);
+    h.run(0.2);
+    assert.ok(!unit.s.flags.invulnerable);
+    h.b.kill(unit);
+    assert.equal(unit.alive, false);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('Defender redeploys Hyacine only after Little Ica has been retired', (t) => {
+  const { data } = composed(t, ['hsr-hyacine']);
+  const id = 'bond_x_currency_protocol_guard';
+  for (const elite of [false, true]) {
+    const chessId = 'chess_x_hsr_hyacine_one_' + (elite ? 'b' : 'a');
+    const h = makeBattle({
+      data: new DataSource(data),
+      autoFinish: false,
+      bonds: { [id]: { active: true, tier: 2, layers: 30, count: 3 } },
+      units: [
+        { chessId, row: 10, col: 5, dir: 'RIGHT' },
+        { chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6, dir: 'RIGHT' },
+      ],
+    });
+    h.b.start();
+    const hyacine = h.unit(chessId);
+    const ally = h.unit('chess_x_currency_roster_test_007_a');
+    const foe = h.spawn('dummy', {
+      pos: [10, 9],
+      routeIndex: 0,
+      def: enemyRec({ key: 'dummy', hp: 50000, speed: 0, atk: 0 }),
+    });
+    const companions = () =>
+      h.b.allyUnits.filter((u) => u.ownerUnit === hyacine && u.defId === 'token_x_hsr_hyacine_ica' && u.alive);
+    const [oldIca] = companions();
+    assert.ok(oldIca);
+    assert.equal(companions().length, 1);
+
+    const time = h.b.time;
+    let deploys = 0;
+    h.b.on('deploy', ({ unit }) => {
+      if (unit === hyacine) deploys++;
+    });
+    h.b.kill(hyacine, foe);
+    assert.equal(h.b.time, time);
+    assert.equal(deploys, 1);
+    assert.equal(hyacine.alive, true);
+    assert.ok(hyacine.s.flags.invulnerable);
+    assert.equal(oldIca.alive, false);
+    assert.equal(companions().length, 1);
+    const [newIca] = companions();
+    assert.notEqual(newIca, oldIca);
+
+    // Observe the actual damage settlement and Little Ica's rescue, not a hand-fired hook.
+    const hp = ally.hp;
+    const rescue = hyacine.maxHp * (elite ? 0.05 : 0.04);
+    h.b.dealDamage({ source: foe, target: ally, amount: 400, type: 'true' });
+    assert.ok(Math.abs(ally.hp - (hp - 400 + rescue)) < 1e-6);
+    hyacine.atkCd = 100;
+    ally.atkCd = 100;
+    h.run(2.4);
+    assert.ok(!hyacine.s.flags.invulnerable);
+    h.b.kill(hyacine, foe);
+    assert.equal(hyacine.alive, false);
+    assert.equal(newIca.alive, false);
+    assert.equal(companions().length, 0);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+for (const [swapBond, effectId] of [
+  ['kazimierzShip', 'bondeffect_kazimierz_2'],
+  ['egirShip', 'bondeffect_egir_2'],
+]) {
+  test(`Defender reserves the first knock-out before the V3 ${swapBond} bench swap`, (t) => {
+    const { data } = composed(t);
+    const defender = 'bond_x_currency_protocol_guard';
+    assert.ok(data.bonds[swapBond]);
+    if (swapBond === 'kazimierzShip') assert.equal(data.bonds[swapBond].effectId, effectId);
+    const pieces = Array.from({ length: 9 }, (_, i) =>
+      chessRec({
+        id: 'mixed_' + i,
+        bonds: [i < 6 ? swapBond : defender],
+        stats: { cost: 0 },
+        skill: null,
+      }),
+    );
+    const reserve = chessRec({ id: 'mixed_reserve', bonds: [swapBond], stats: { cost: 0 }, skill: null });
+    const source = {
+      ...data,
+      bonds: { ...data.bonds, [swapBond]: { ...data.bonds[swapBond], effectId } },
+      chess: { ...data.chess, ...Object.fromEntries([...pieces, reserve].map((p) => [p.chessId, p])) },
+    };
+    setGameData(source);
+    t.after(() => setGameData(null));
+    const h = makeBattle({
+      data: new DataSource(source),
+      autoFinish: false,
+      players: [
+        {
+          playerId: 'p1',
+          side: 'L',
+          seat: 0,
+          bonds: {
+            [defender]: { count: 3, active: true, tier: 2, layers: 30 },
+            [swapBond]: { count: 6, active: true, tier: 2, layers: 0 },
+          },
+          contentInfo: {
+            handPieces: [{ slot: 3, id: reserve.chessId, bonds: [swapBond], position: 'MELEE' }],
+          },
+          units: pieces.map((p, i) => ({ chessId: p.chessId, row: 10 + Math.floor(i / 6), col: 3 + (i % 6) })),
+        },
+      ],
+    });
+    h.b.start();
+    const u = h.unit(pieces[0].chessId);
+    assert.ok(u.alive && u.deployed);
+    const reserveOnField = () => h.b.allyUnits.some((a) => a.defId === reserve.chessId && a.alive);
+    const time = h.b.time;
+    h.b.kill(u);
+    assert.equal(h.b.time, time);
+    assert.ok(u.alive && u.deployed && !u.removed);
+    assert.ok(u.s.flags.invulnerable);
+    assert.equal(reserveOnField(), false);
+    const event = h.hooksOf('death').find((event) => event.unit === u);
+    assert.equal(event.revivedBy, 'defender');
+    assert.equal(event.revivePending, undefined);
+    h.run(2.4);
+    assert.ok(!u.s.flags.invulnerable);
+    h.b.kill(u);
+    assert.equal(u.alive, false);
+    assert.equal(u.removed, true);
+    assert.equal(reserveOnField(), true);
+    assert.deepEqual(h.b.errors, []);
+  });
+}
 
 test('Follow-Up counts seven members and localizes all three tiers', async (t) => {
   const id = 'bond_x_currency_protocol_follow_up';
