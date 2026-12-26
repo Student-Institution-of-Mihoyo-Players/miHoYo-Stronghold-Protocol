@@ -775,7 +775,6 @@ function MiracleLog({ rows }) {
       window.removeEventListener('keydown', escape);
     };
   }, [open]);
-  const lang = getLang();
   const title = t('欢愉神迹记录');
   const labels = {
     done: t('已生效'),
@@ -797,7 +796,7 @@ function MiracleLog({ rows }) {
       <div class="miracle-log__list">
         ${!rows.length && html`<p>${t('本次整备尚未购买神迹')}</p>`}
         ${rows.map((row) => {
-          const { name, description } = miracleText(row, lang);
+          const { name, description } = miracleText(row);
           return html`<article key=${row.serial}>
           <div><strong>${name}</strong>
           <span data-state=${row.status}>${row.status === 'refresh' ? t('剩余 {count} 次刷新', { count: row.remaining }) : labels[row.status]}</span></div>
@@ -896,13 +895,12 @@ export function ShopBar({
   const gardens = Array.isArray(shop.gardens) ? shop.gardens : [];
   const chimeraName = (s) => (getLang().startsWith('en') ? s.nameEn || s.name : s.name);
   const chimeraDescription = (s) => (getLang().startsWith('en') ? s.descriptionEn || s.description : s.description);
-  const miracleLabel =
-    { en: 'Elation Miracle', ja: '愉悦の奇跡', ko: '환락의 기적', 'zh-TW': '歡愉神蹟' }[getLang()] || '欢愉神迹';
+  const miracleLabel = t('欢愉神迹');
   const chimeraAt = (i) =>
     slots[i]?.miracle
       ? {
           garden: { bondId: 'elation' },
-          card: { ...slots[i].miracle, ...miracleText(slots[i].miracle, getLang()), miracleLabel },
+          card: { ...slots[i].miracle, ...miracleText(slots[i].miracle), miracleLabel },
         }
       : gardens.map((g) => ({ garden: g, card: g.overlays?.[i] })).find((x) => x.card);
   const chimeraKey = (i, x) =>
@@ -1022,7 +1020,7 @@ export function ShopBar({
     return html`<${Fragment}><${ShopBackdrop} model=${backdrop} /><section class=${cx('shopbar', 'shopbar--reg', frozen && 'is-frozen', !editable && 'is-locked', showReward && 'has-reward', armed && 'has-armed')} style=${regChromeStyle(chrome)}
         data-reg-theme=${regChromeTheme(groups, settings?.uiTheme) || undefined} ref=${barRef} aria-label=${t('调度中心')}>
       <div class="shopbar__cluster" ref=${clusterRef}>
-        <div class="shopbar__tools">
+        <div class=${cx('shopbar__tools', shop.miracleLog && 'shopbar__tools--miracles')}>
           ${gardens.map((g) => html`<${ChimeraStock} garden=${g} key=${g.bondId} />`)}
           <span class="shopbar__remain">${t('剩余可放置角色：')}<b class=${cx('num', remaining === 0 && 't-orange')}>${remaining}</b></span>
           ${shop.miracleLog && html`<${MiracleLog} rows=${shop.miracleLog} />`}
@@ -1106,7 +1104,7 @@ export function ShopBar({
   }
 
   return html`<${Fragment}><${ShopBackdrop} model=${backdrop} /><section class=${cx('shopbar', frozen && 'is-frozen', !editable && 'is-locked', showReward && 'has-reward', armed && 'has-armed')} ref=${barRef} aria-label=${t('调度中心')}>
-    <div class="shopbar__tools">
+    <div class=${cx('shopbar__tools', shop.miracleLog && 'shopbar__tools--miracles')}>
       ${gardens.map((g) => html`<${ChimeraStock} garden=${g} key=${g.bondId} />`)}
       <span class="shopbar__remain">${t('剩余可放置角色：')}<b class=${cx('num', remaining === 0 && 't-orange')}>${remaining}</b></span>
       ${shop.miracleLog && html`<${MiracleLog} rows=${shop.miracleLog} />`}
