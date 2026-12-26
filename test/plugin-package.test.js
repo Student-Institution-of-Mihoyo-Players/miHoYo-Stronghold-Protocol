@@ -146,6 +146,7 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/beast-garden/bond.json',
   'plugins/currency-protocol/modules/bonds/damage-over-time/bond.json',
   'plugins/currency-protocol/modules/bonds/area-attack/bond.json',
+  'plugins/currency-protocol/modules/bonds/area-attack/README.md',
   'plugins/currency-protocol/modules/bonds/guard/README.md',
   'plugins/currency-protocol/modules/bonds/guard/bond.json',
   'plugins/currency-protocol/modules/bonds/roster-bonds.json',

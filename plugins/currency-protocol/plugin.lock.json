@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "f4413039fef76d730d771fcd5fc8571dff6bc0d21eedf9a77338b501ebc3f62d",
-      "bytes": 8544
+      "sha256": "f459f359e3916ce614406a1d1eaebcfb861c0db5a4154cbff1f4ef23c94812f0",
+      "bytes": 8554
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -133,24 +133,28 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "22e77c163c33c1f45471923e244a43173663d8c9f54b2d63550f8c85d202a7ec",
-      "bytes": 10222
+      "sha256": "b67dd235e77a9d29e7615e6d9ac418932122f91b936c3b10ca3b3392669427fb",
+      "bytes": 10799
     },
     "i18n/ja.json": {
-      "sha256": "8c58304497ff038ebabaa38413eb53b6a5f5eef0854870f69dfa2c08bd4a043b",
-      "bytes": 8418
+      "sha256": "34a1cb3529f1e787fa704495ab37c84b79e923de5dd2ecea82ed8b85af532233",
+      "bytes": 9205
     },
     "i18n/ko.json": {
-      "sha256": "a87191b283f06eae8094568705df6619aededfb649cb7d39c035887849261ea9",
-      "bytes": 8306
+      "sha256": "243da66427f1904bb42054b41e71d9a6c42b6040bab782a464b6c359aa6b76dc",
+      "bytes": 9146
     },
     "i18n/zh-TW.json": {
-      "sha256": "d4ca97b00fc746c2b95ac5a99ccdc997a624ecc73269e2dc2c045ddd632961eb",
-      "bytes": 6888
+      "sha256": "a02e8dfd870b99bd8fc049181ef362ba1e8ce8bef143373053972431ef7794a7",
+      "bytes": 7573
+    },
+    "modules/bonds/area-attack/README.md": {
+      "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
+      "bytes": 2727
     },
     "modules/bonds/area-attack/bond.json": {
-      "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
-      "bytes": 373
+      "sha256": "5848437bf4da24d91e2f3fa47e1543bbe4272b03cc2e5b0377f5ed381f1f9979",
+      "bytes": 957
     },
     "modules/bonds/beast-garden/README.md": {
       "sha256": "4f1b54778d6e700fcf8c8abe99087a79af7db9d36048c6d887dc964f95481144",

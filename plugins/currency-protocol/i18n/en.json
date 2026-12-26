@@ -16,8 +16,8 @@
         "desc": "<3 members> Gain a Space Anchor. The Astral Express charges along its route after 25s. Layers shorten this timer, which starts at battle start and resets once all your trains leave.\nEach distinct deployed member adds one car, counting the engine. Each car hits each enemy once.\nThe engine deals 4000 + 10 × layers Physical DMG, stuns for 1s and knocks enemies forward 2 tiles. Carriages deal only 20% of the engine’s base DMG each.\nWhen the engine exits, Trailblaze Silver Rail members gain ATK for 10s.\n<100 layers> Gain Pam King and unlock him in the shop (pending).\n<5 members> The engine leaves a permanent Silver Rail on exit. Enemies on it take more damage and move more slowly. Both effects grow stronger with each layer."
       },
       "bond_x_currency_protocol_area_attack": {
-        "name": "Area Attack",
-        "desc": "Members can damage multiple enemies."
+        "name": "AoE ATK",
+        "desc": "<2 members>All deployed characters gain 20% ATK, increasing with bond layers.\n<3 members>When an 【AoE ATK】 character deals attack DMG, there is a 20% chance to spread 1 random debuff from the target to a random enemy within 1 tile and deal 300 True DMG to that enemy, increasing with bond layers. Prioritizes enemies without that debuff. Bosses can receive it at any distance. Spreading retains the remaining duration and triggers on-application effects.\n<5 members>Debuffs last 25% longer when applied. Spreading does not extend them again. Each distinct debuff on the recipient adds 30 True DMG to the spread."
       },
       "bond_x_currency_protocol_follow_up": {
         "name": "Follow-Up",

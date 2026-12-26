@@ -1262,3 +1262,7 @@ capacity. Icons retain their existing size; rows have at most three items, centr
 four uses 2+2, five 3+2, six 3+3, with additional rows when needed. The bottom edge remains fixed and extra rows grow
 upward. Progress text clears the bottom row even at minimum icon size. [ASSUMED, presentation] This balanced layout
 is a remake UI choice, not a claim about official-game spacing. No equipment capacity or simulation rule changes.
+
+### AoE ATK spread
+
+A successful spread emits `areaAttackSpread` from the original enemy (`from`, `startX`, `startY`) to the recipient (`id`, event coordinates). The violet arc uses the shared beam pool, follows the recipient and falls back to recorded positions during replay. The five-member debuff count `n` brightens the impact up to five kinds. Low quality and adaptive load omit trail particles. Travel takes 185–245 ms. The effect never delays damage.

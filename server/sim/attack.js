@@ -47,7 +47,14 @@ function context(request, type = 'phys') {
     attackType: request.attackType ?? 'NORMAL',
     sourceless: source == null,
   });
-  return { source, credit, target: request.target, dmg, onApplied: request.onApplied ?? null };
+  return {
+    source,
+    credit,
+    target: request.target,
+    dmg,
+    fixedTrue: request.type === 'true' && request.fixedTrue === true,
+    onApplied: request.onApplied ?? null,
+  };
 }
 
 /**
