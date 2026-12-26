@@ -81,6 +81,7 @@
 // screen rect for tooltips and overlays (view.pieceScreenRect). A dragged (lifted) item plate is drawn centred on its
 // ground point, i.e. on the pointer (render/app.js).
 
+import { updateGiantGain } from './fx/littleGiants.js';
 import { updateKoBar } from './fx/followUp.js';
 import { progressLabel } from '../itemProgress.js';
 import { MoteRing } from './motes.js';
@@ -2524,6 +2525,7 @@ export class UnitView {
     this.screen.top = by - headTiles * s;
     // the boss HUD `hudDx` tiles beside the model, where the official prefab puts it (BOSS_HUD_DX)
     const hx = this.hudDx ? cam.project(this.x + this.hudDx, this.y, this.z + this.hover + this.lift, HUD_P).x : bx;
+    if (this.giantGainAt != null) updateGiantGain(this, bx, by, s, t);
     this._updateHud(dt, s, hx, by - headTiles * s, alpha, t);
   }
 

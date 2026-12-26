@@ -156,7 +156,8 @@
       "tier": 5,
       "bonds": [
         "bond_x_currency_protocol_stellar_travelers",
-        "bond_x_currency_protocol_counter"
+        "bond_x_currency_protocol_counter",
+        "bond_x_currency_protocol_little_giants"
       ]
     },
     "forms": {
@@ -255,6 +256,20 @@
                 {
                   "layers": {
                     "bond": "bond_x_currency_protocol_counter",
+                    "amount": 1
+                  }
+                }
+              ]
+            },
+            {
+              "when": "prepEnd",
+              "if": {
+                "bondActive": "bond_x_currency_protocol_little_giants"
+              },
+              "do": [
+                {
+                  "layers": {
+                    "bond": "bond_x_currency_protocol_little_giants",
                     "amount": 1
                   }
                 }
@@ -1588,7 +1603,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_energy",
         "bond_x_currency_protocol_healing"
       ]
@@ -1677,12 +1692,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_little_giants"
+                "bondActive": "bond_x_currency_protocol_little_giants"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
+                    "bond": "bond_x_currency_protocol_little_giants",
                     "amount": 1
                   }
                 }
@@ -1887,7 +1902,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_follow_up"
       ]
     },
@@ -1977,7 +1992,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
+                    "bond": "bond_x_currency_protocol_little_giants",
                     "amount": 1
                   }
                 },
@@ -2964,7 +2979,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_counter",
         "bond_x_currency_protocol_guard"
       ]
@@ -4460,7 +4475,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_dreamweave",
         "bond_x_currency_protocol_elation"
       ]
@@ -4549,12 +4564,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_little_giants"
+                "bondActive": "bond_x_currency_protocol_little_giants"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
+                    "bond": "bond_x_currency_protocol_little_giants",
                     "amount": 1
                   }
                 }
@@ -6903,7 +6918,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_combo"
       ]
     },

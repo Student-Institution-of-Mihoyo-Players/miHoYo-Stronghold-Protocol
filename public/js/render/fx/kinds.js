@@ -15,6 +15,8 @@ export const FX_KINDS = Object.freeze({
   // Custom lock and beam in render/starskiff.js.
   skiffLock: { a: 'none', c: 0xffce65 },
   skiffLaser: { a: 'none', c: 0x70ffed },
+  // UnitView draws the shield and arrow at the recipient's feet.
+  littleGiantsGain: { a: 'none', c: 0x68f5c3 },
   followUpKo: { a: 'followUpKo', c: 0x38e8ff },
   // blasts
   // [ASSUMED] Clementia's S3 uses the shared blast placeholder until her official effect is ported.

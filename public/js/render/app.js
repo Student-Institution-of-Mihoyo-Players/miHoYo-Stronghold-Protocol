@@ -2537,6 +2537,11 @@ export async function createFieldView(host, options = {}) {
           break;
         }
         case 'fx': {
+          if (e[1] === 'littleGiantsGain') {
+            const v = battleView(e[4]?.id);
+            if (v && !reduceMotion?.matches) v.giantGainAt = now;
+            break;
+          }
           if (e[1] === 'plugin' && typeof e[4]?.aimRange === 'boolean') {
             views.get(e[4].id)?.setRangeAim?.(e[4].aimRange, now);
             break;

@@ -204,3 +204,26 @@ test('range colour follows normal healing, not the MEDIC profession or an incide
   assert.equal(isHealingRange(null), false);
   assert.equal(rangeStyle(orange, false), orange);
 });
+
+test('Little Giants shows a separate four or eight tile aura only for an active board member', () => {
+  const bondId = 'bond_x_currency_protocol_little_giants';
+  const piece = { kind: 'chess', id: 'chess_char_1_01_a', uid: 5, dir: 'LEFT' };
+  const data = {
+    target: { kind: 'piece', uid: 5 },
+    detail: { type: 'chess', chess: { ...chess[piece.id], bonds: [bondId] }, piece },
+    pieces: new Map([[5, { piece, area: 'board', row: 11, col: 3 }]]),
+    showPrep: true,
+    getChess,
+  };
+  const preview = (tier) => inspectRange({ ...data, bonds: [{ bondId, tier, active: tier > 0 }] });
+  assert.equal(preview(0).giants, undefined);
+  assert.deepEqual(preview(1).grid, preview(0).grid);
+  assert.equal(preview(1).giants.length, 4);
+  assert.ok(preview(1).giants.every(([r, c]) => Math.abs(r - 11) + Math.abs(c - 3) === 1));
+  assert.equal(preview(2).giants.length, 8);
+  assert.ok(preview(2).giants.every(([r, c]) => Math.max(Math.abs(r - 11), Math.abs(c - 3)) === 1));
+  data.pieces.get(5).row = 9;
+  assert.ok(preview(2).giants.every(([r]) => r !== 8));
+  data.pieces.get(5).area = 'hand';
+  assert.equal(preview(2), null);
+});

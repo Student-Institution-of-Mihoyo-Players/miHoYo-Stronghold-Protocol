@@ -4,11 +4,23 @@ import { attackRangeGrid } from '../../../../shared/loadoutRecord.js';
 import { chessLoadout, standInLoadout } from '../../ui/gameLogic.js';
 import { tokenVariantFor } from '../../ui/gameLogic/loadout.js';
 import { isHealingRange } from '../../ui/rangeStyle.js';
-import { normDir } from '../../ui/facing.js';
+import { GEO } from '../../../../shared/constants.js';
+import { normDir, rangeTiles } from '../../ui/facing.js';
+
+export const GIANT_HIGHLIGHT = Object.freeze({ group: 'littleGiants', color: 0x68f5c3, fill: 0.19, line: 0.94 });
+const GIANTS = 'bond_x_currency_protocol_little_giants';
+const cross = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+const ring = [...cross, [-1, -1], [-1, 1], [1, -1], [1, 1]];
 
 /** Resolve the inspected field unit without granting placement or sale actions. */
 export function inspectRange({
   target,
+  bonds = [],
   detail,
   pieces,
   showPrep = false,
@@ -48,5 +60,14 @@ export function inspectRange({
         ? standInLoadout(detail.standIn, getChess, backups)?.record || detail.standIn
         : chessLoadout(detail.chess, loadout, getChess)?.record || detail.chess;
   const grid = Array.isArray(live?.range) ? live.range : attackRangeGrid(record);
+  if (detail.type === 'chess' && record?.bonds?.includes(GIANTS) && !record.excludedBonds?.includes(GIANTS)) {
+    const active = bonds?.find((b) => b?.bondId === GIANTS && b.active);
+    if (active) {
+      const giants = rangeTiles(active.tier >= 2 ? ring : cross, row, col, 'RIGHT').filter(
+        ([r]) => r !== GEO.HAND_ROW && r !== GEO.TEMP_ROW,
+      );
+      return { grid, row, col, dir, healing: isHealingRange(record), giants };
+    }
+  }
   return grid?.length ? { grid, row, col, dir, healing: isHealingRange(record) } : null;
 }
