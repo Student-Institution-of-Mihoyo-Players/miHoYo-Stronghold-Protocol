@@ -17,8 +17,8 @@
       "bytes": 55373
     },
     "data/operator.json": {
-      "sha256": "0558e7488a92b2cdf247078b051990b493340fab2548625ff12af0e1c8f93176",
-      "bytes": 142982
+      "sha256": "f6c7dc36adaa10a95a2c93a74fa3bf9b48dda54f01cf6cfd92be77ec0e2e7e84",
+      "bytes": 142976
     },
     "i18n/en.json": {
       "sha256": "e66e2f8b0f095f3ab34be10cebe28fccb30c9aaa64a448c1c94f410b4850c38c",
@@ -33,7 +33,7 @@
       "bytes": 588
     },
     "roster.json": {
-      "sha256": "b6b6909ebc1e245a241867057bd8a9d6e385cd0352e1e81c55b4613bfdf2f492",
+      "sha256": "b3a9ae8472f1fd14165cdcd5eecf5be31f50eb27ed445d31a1e12777d38ed9e8",
       "bytes": 19391
     }
   },

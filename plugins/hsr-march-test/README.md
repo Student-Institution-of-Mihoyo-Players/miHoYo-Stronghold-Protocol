@@ -1,6 +1,6 @@
 # HSR - March 7th Test
 
-A first HSR shop character for all five official Stronghold Protocol versions listed in `plugin.json`. March is a tier-1 ground Guard (Lord) who blocks two enemies. Her flying sword hits one enemy on her tile or up to four tiles straight ahead. Frostguard shields the injured ally with the lowest remaining HP percentage in her attack range for 30% of her max HP in normal form and 40% in elite form, for up to six seconds. She has the Trailblaze Silver Rail (开拓银轨), Follow-Up (追击), and Guard (守护) bonds. [ASSUMED] The Lord branch supplies her ranged physical strike. Frostguard retains its existing behavior pending a skill specification.
+A first HSR shop character for all five official Stronghold Protocol versions listed in `plugin.json`. March is a tier-1 ground Guard (Lord) who blocks two enemies. Her flying sword hits one enemy on her tile or up to four tiles straight ahead. Frostguard shields the injured ally with the lowest remaining HP percentage in her attack range for 30% of her max HP in normal form and 40% in elite form, for up to six seconds. She has the Trailblaze Silver Rail (开拓银轨), Follow-Up (追击), and Defender (守护) bonds. [ASSUMED] The Lord branch supplies her ranged physical strike. Frostguard retains its existing behavior pending a skill specification.
 
 Ask the project developers for the matching March 7th assets ZIP. From the project root, run `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path-to-zip>` to verify and install the art, Spine model, effects, and Chinese battle voices.
 

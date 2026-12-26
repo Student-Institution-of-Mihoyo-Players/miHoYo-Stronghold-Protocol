@@ -40,6 +40,7 @@ import { RECORD_MAPS } from '../../../shared/plugins/dataUtils.js';
 import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
 import { installBreak } from './hsr/break.js';
+import { installDefender } from './hsr/defender.js';
 import { install as installCombo } from './combo.js';
 import { install as installDamageOverTime } from './damageOverTime.js';
 import { install as installStarskiff } from './starskiff.js';
@@ -456,6 +457,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
   if (mode === 'full') {
     installBreak(battle);
     installCombo(battle);
+    installDefender(battle);
     installDamageOverTime(battle);
     installHealing(battle);
     installChimeras(battle);

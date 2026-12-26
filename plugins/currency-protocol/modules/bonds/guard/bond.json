@@ -6,10 +6,35 @@
       "id": "bond_x_currency_protocol_guard",
       "value": {
         "name": "守护",
-        "desc": "守护流派羁绊。",
-        "thresholds": [
-          1
+        "desc": "<2人口>场上所有友方角色防御力提高25%（每层额外提高1.2%）。\n<3人口>每名小队角色每场战斗首次被击倒时，立即重新部署并获得无敌和控制类负面效果免疫，持续2秒（每层额外延长0.01秒）。",
+        "descRaw": "<@autochess.dgreen><2人口></>场上所有友方角色防御力提高<@ba.vup>25%</>（每层额外提高<@ba.vup>1.2%</>）。\n<@autochess.dgreen><3人口></>每名小队角色每场战斗首次被击倒时，立即重新部署并获得无敌和控制类负面效果免疫，持续<@ba.vup>2</>秒（每层额外延长<@ba.vup>0.01</>秒）。",
+        "effectDesc": "<2人口>场上所有友方角色防御力提高{0:0.0%}。\n<3人口>每名小队角色每场战斗首次被击倒时，立即重新部署并获得无敌和控制类负面效果免疫，持续{1:0.00}秒。",
+        "effectDescRaw": "<@autochess.dgreen><2人口></>场上所有友方角色防御力提高<@ba.vup>{0:0.0%}</>。\n<@autochess.dgreen><3人口></>每名小队角色每场战斗首次被击倒时，立即重新部署并获得无敌和控制类负面效果免疫，持续<@ba.vup>{1:0.00}</>秒。",
+        "effectDescParams": [
+          {
+            "index": 0,
+            "format": "0.0%",
+            "base": "base_def",
+            "perStack": "def_per_stack"
+          },
+          {
+            "index": 1,
+            "format": "0.00",
+            "base": "base_duration",
+            "perStack": "duration_per_stack"
+          }
         ],
+        "bb": {
+          "base_def": 0.25,
+          "def_per_stack": 0.012,
+          "base_duration": 2,
+          "duration_per_stack": 0.01
+        },
+        "thresholds": [
+          2,
+          3
+        ],
+        "activeCount": 2,
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

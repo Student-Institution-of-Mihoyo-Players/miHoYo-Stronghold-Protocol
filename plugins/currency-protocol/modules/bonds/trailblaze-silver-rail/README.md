@@ -43,14 +43,14 @@ Use the Trailblaze Silver Rail layer count `L` at cooldown start for the timer a
 
 ## Team roles from the initial design
 
-| Role             | Members                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
-| Layer generation | Welt, March 7th, Sunday, Trailblazer                                                           |
-| Blocking         | March 7th (3), Dan Heng (1 or 3), Pam King (2)                                                 |
-| Survival         | Pam King; another source is needed before his shop unlock                                      |
-| Early damage     | Welt                                                                                           |
-| Late damage      | Himeko, Dan Heng                                                                               |
-| Secondary bonds  | Energy (Sunday, Himeko), Combo (Dan Heng if selected), Guard (March 7th; Dan Heng if selected) |
+| Role             | Members                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| Layer generation | Welt, March 7th, Sunday, Trailblazer                                                              |
+| Blocking         | March 7th (3), Dan Heng (1 or 3), Pam King (2)                                                    |
+| Survival         | Pam King; another source is needed before his shop unlock                                         |
+| Early damage     | Welt                                                                                              |
+| Late damage      | Himeko, Dan Heng                                                                                  |
+| Secondary bonds  | Energy (Sunday, Himeko), Combo (Dan Heng if selected), Defender (March 7th; Dan Heng if selected) |
 
 ## Open design values and rules
 
