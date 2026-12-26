@@ -159,6 +159,8 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/break/bond.json',
   'plugins/currency-protocol/modules/bonds/healing/bond.json',
   'plugins/currency-protocol/modules/bonds/healing/README.md',
+  'plugins/currency-protocol/modules/bonds/summon/bond.json',
+  'plugins/currency-protocol/modules/bonds/summon/README.md',
 ];
 const PRIVATE = [
   'plugins/mine/plugin.json',

@@ -43,7 +43,10 @@
       },
       "bond_x_currency_protocol_summon": {
         "name": "Summon",
-        "desc": "Summon bond."
+        "desc": "<2 Members> Your summons gain 20% ATK and Max HP (plus 0.8% per stack).\n<3 Members> Each distinct ally that hits an enemy reduces its DMG dealt by 1% and DEF by 3%. Each enemy counts up to 6 attackers, plus 1 per 30 stacks.",
+        "effectDesc": "<2 Members> Your summons gain +{0:0.0%} ATK and Max HP.\n<3 Members> Each distinct ally that hits an enemy reduces its DMG dealt by 1% and DEF by 3%. Each enemy counts up to {1:0} attackers, plus 1 per 30 stacks.",
+        "descRaw": "<@autochess.dgreen><2 Members></> Your summons gain <@ba.vup>20%</> ATK and Max HP (plus <@ba.vup>0.8%</> per stack).\n<@autochess.dgreen><3 Members></> Each distinct ally that hits an enemy reduces its DMG dealt by <@ba.vup>1%</> and DEF by <@ba.vup>3%</>. Each enemy counts up to 6 attackers, plus 1 per 30 stacks.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></> Your summons gain +<@ba.vup>{0:0.0%}</> ATK and Max HP.\n<@autochess.dgreen><3 Members></> Each distinct ally that hits an enemy reduces its DMG dealt by <@ba.vup>1%</> and DEF by <@ba.vup>3%</>. Each enemy counts up to <@ba.vup>{1:0}</> attackers, plus 1 per 30 stacks."
       },
       "bond_x_currency_protocol_dreamweave": {
         "name": "Dreamweave",
