@@ -494,7 +494,7 @@ function installKazimierz2(battle, pid, effectId, members) {
     'death',
     (c) => {
       const u = c.unit;
-      if (!u || c.reason !== 'killed' || c.revivedBy || !ops.has(u) || u.alive || u.removed) return;
+      if (!u || c.reason !== 'killed' || c.revivedBy || c.revivePending || !ops.has(u) || u.alive || u.removed) return;
       if (!S.isGroundOp(u)) return;
       // 不屈 (priority 10) and 阿戈尔's free redeploy (11) run first. A unit still down is replaced from the bench.
       handSwitch(battle, u, 'kazimierzShip', { meleeOnly: true });
@@ -545,7 +545,7 @@ function installEgir2(battle, pid, effectId, members) {
     'death',
     (c) => {
       const u = c.unit;
-      if (!u || c.reason !== 'killed' || c.revivedBy || !ops.has(u) || u.alive || u.removed) return;
+      if (!u || c.reason !== 'killed' || c.revivedBy || c.revivePending || !ops.has(u) || u.alive || u.removed) return;
       handSwitch(battle, u, 'egirShip', { meleeOnly: false, cap, counter: 'egir2' });
     },
     { priority: 0 },

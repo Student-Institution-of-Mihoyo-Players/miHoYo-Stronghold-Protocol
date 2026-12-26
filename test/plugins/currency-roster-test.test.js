@@ -964,8 +964,8 @@ test('Defender shares field DEF but redeploys each own character only on their f
   });
   prior.b.on(
     'death',
-    ({ unit }) => {
-      if (unit === saved) prior.b.redeploy(unit, { free: true });
+    (event) => {
+      if (event.unit === saved && prior.b.redeploy(saved, { free: true })) event.revivedBy = 'prior';
     },
     { priority: 11, once: true },
   );
@@ -973,6 +973,7 @@ test('Defender shares field DEF but redeploys each own character only on their f
   assert.equal(saved.alive, true);
   assert.equal(deploys, 1);
   assert.ok(saved.s.flags.invulnerable);
+  assert.equal(prior.hooksOf('death').find((event) => event.unit === saved).revivedBy, 'prior');
   prior.b.kill(saved);
   assert.equal(saved.alive, false);
   assert.equal(deploys, 1);
@@ -1066,3 +1067,70 @@ test('Defender redeploys Hyacine only after Little Ica has been retired', (t) =>
     assert.deepEqual(h.b.errors, []);
   }
 });
+
+for (const [swapBond, effectId] of [
+  ['kazimierzShip', 'bondeffect_kazimierz_2'],
+  ['egirShip', 'bondeffect_egir_2'],
+]) {
+  test(`Defender reserves the first knock-out before the V3 ${swapBond} bench swap`, (t) => {
+    const { data } = composed(t);
+    const defender = 'bond_x_currency_protocol_guard';
+    assert.ok(data.bonds[swapBond]);
+    if (swapBond === 'kazimierzShip') assert.equal(data.bonds[swapBond].effectId, effectId);
+    const pieces = Array.from({ length: 9 }, (_, i) =>
+      chessRec({
+        id: 'mixed_' + i,
+        bonds: [i < 6 ? swapBond : defender],
+        stats: { cost: 0 },
+        skill: null,
+      }),
+    );
+    const reserve = chessRec({ id: 'mixed_reserve', bonds: [swapBond], stats: { cost: 0 }, skill: null });
+    const source = {
+      ...data,
+      bonds: { ...data.bonds, [swapBond]: { ...data.bonds[swapBond], effectId } },
+      chess: { ...data.chess, ...Object.fromEntries([...pieces, reserve].map((p) => [p.chessId, p])) },
+    };
+    setGameData(source);
+    t.after(() => setGameData(null));
+    const h = makeBattle({
+      data: new DataSource(source),
+      autoFinish: false,
+      players: [
+        {
+          playerId: 'p1',
+          side: 'L',
+          seat: 0,
+          bonds: {
+            [defender]: { count: 3, active: true, tier: 2, layers: 30 },
+            [swapBond]: { count: 6, active: true, tier: 2, layers: 0 },
+          },
+          contentInfo: {
+            handPieces: [{ slot: 3, id: reserve.chessId, bonds: [swapBond], position: 'MELEE' }],
+          },
+          units: pieces.map((p, i) => ({ chessId: p.chessId, row: 10 + Math.floor(i / 6), col: 3 + (i % 6) })),
+        },
+      ],
+    });
+    h.b.start();
+    const u = h.unit(pieces[0].chessId);
+    assert.ok(u.alive && u.deployed);
+    const reserveOnField = () => h.b.allyUnits.some((a) => a.defId === reserve.chessId && a.alive);
+    const time = h.b.time;
+    h.b.kill(u);
+    assert.equal(h.b.time, time);
+    assert.ok(u.alive && u.deployed && !u.removed);
+    assert.ok(u.s.flags.invulnerable);
+    assert.equal(reserveOnField(), false);
+    const event = h.hooksOf('death').find((event) => event.unit === u);
+    assert.equal(event.revivedBy, 'defender');
+    assert.equal(event.revivePending, undefined);
+    h.run(2.4);
+    assert.ok(!u.s.flags.invulnerable);
+    h.b.kill(u);
+    assert.equal(u.alive, false);
+    assert.equal(u.removed, true);
+    assert.equal(reserveOnField(), true);
+    assert.deepEqual(h.b.errors, []);
+  });
+}

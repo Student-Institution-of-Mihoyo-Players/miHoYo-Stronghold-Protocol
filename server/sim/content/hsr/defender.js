@@ -39,11 +39,27 @@ export function installDefender(battle) {
   const used = new Set();
   battle.on(
     'death',
-    ({ unit, reason }) => {
+    (event) => {
+      const { unit, reason } = event;
       if (reason !== 'killed' || unit.kind !== 'op' || unit.side !== 'ally' || used.has(unit)) return;
       if (bondTier(battle, unit.ownerId, ID) < 2) return;
       used.add(unit);
-      if (unit.removed || (!unit.alive && !battle.redeploy(unit, { free: true }))) return;
+      if (!unit.removed) event.revivePending = 'defender';
+    },
+    // Reserve before the priority-0 bench swaps, but after existing immediate revival handlers.
+    { priority: 9 },
+  );
+  battle.on(
+    'death',
+    (event) => {
+      if (event.revivePending !== 'defender') return;
+      delete event.revivePending;
+      const { unit } = event;
+      if (unit.removed) return;
+      if (!unit.alive) {
+        if (!battle.redeploy(unit, { free: true })) return;
+        event.revivedBy = 'defender';
+      }
       const duration = bb.base_duration + bb.duration_per_stack * bondLayers(battle, unit.ownerId, ID);
       battle.addBuff(unit, { key: PROTECTION, duration, flags: { invulnerable: true } });
       fxOn(battle, 'revive', unit, 'bond:defender', 'redeploy');
