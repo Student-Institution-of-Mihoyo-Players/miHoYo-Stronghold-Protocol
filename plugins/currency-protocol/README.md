@@ -15,10 +15,12 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/xianzhou-fleet/`: Xianzhou Fleet (仙舟舰队) and the Starskiff shared by Feixiao and roster members.
 - `modules/bonds/stellar-travelers/` and `modules/bonds/break/`: Stellar Travelers (星间旅人) and Break (击破).
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
-- `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The Trailblazer script provides its combat trigger.
+- `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The shared battle clock starts on first contact. Each ordinary shop refresh has a 25% chance to offer one Miracle above a character card.
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.
 - `modules/bonds/follow-up/` and `modules/bonds/guard/`: March’s Follow-Up and Guard styles. [ASSUMED] Each displays at one deployed member with no additional team bonus.
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
+- `assets/bonds/elation.png`: Elation bond and Miracle Log icon.
+- `assets/ui/elation-miracle.png` and `assets/ui/elation-coin.png`: text-free shop frame and price token extracted from the supplied Miracle card. The shop renders localized effects, titles and prices separately.
 - `assets/bonds/damage-over-time.png`: DoT icon (local, Git-ignored runtime media).
 - `assets/bonds/beast-garden.png`: Beast Garden icon (local, Git-ignored runtime media).
 - `assets/bonds/trailblaze-silver-rail.png`: Trailblaze Silver Rail icon (local, Git-ignored runtime media).

@@ -51,6 +51,8 @@ function randomIntent(rng, m, ps) {
       };
     case 'g.buy':
       return { t, slot: rng.int(16) };
+    case 'g.miracle':
+      return { t, slot: rng.int(16), serial: 1 + rng.int(100) };
     case 'g.chimera':
       return { t, bondId: rng.pick(Object.keys(DATA.bonds)), slot: rng.int(16) };
     case 'g.sell':

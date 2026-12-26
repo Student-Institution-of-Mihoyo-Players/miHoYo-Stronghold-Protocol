@@ -34,6 +34,8 @@
       }
     },
     "ui": {
+      "elation-miracle": "assets/ui/elation-miracle.png",
+      "elation-coin": "assets/ui/elation-coin.png",
       "starskiff-jade": "assets/ui/starskiff-jade.png",
       "space-anchor": "assets/ui/space-anchor-256.png",
       "trailblaze-path": "assets/ui/trailblaze-path.png",
@@ -56,6 +58,7 @@
       "chimera/shuoguaihua/3": "assets/chimeras/shuoguaihua/walk-03.png"
     },
     "bonds": {
+      "bond_x_currency_protocol_elation": "assets/bonds/elation.png",
       "bond_x_currency_protocol_break": "assets/bonds/break.webp",
       "bond_x_currency_protocol_combo": "assets/bonds/combo.webp",
       "bond_x_currency_protocol_chimera_garden": "assets/bonds/beast-garden.png",

@@ -1,4 +1,12 @@
 {
+  "欢愉神迹记录": "Elation Miracle Log",
+  "已生效": "Applied",
+  "已失效": "Expired",
+  "待购买角色": "Next purchase",
+  "待下场战斗": "Next battle",
+  "待完胜结算": "Perfect win pending",
+  "本次整备尚未购买神迹": "No Miracles purchased this prep.",
+  "剩余 {count} 次刷新": "Refreshes left: {count}",
   "韧性": "Toughness",
   "按攻击方式和伤害类型筛选插件角色。「更多」可导入、导出或重置调配。": "Filter plugin Operators by attack mode and damage type. Use More to import, export or reset your loadout.",
   "攻击方式": "Attack mode",

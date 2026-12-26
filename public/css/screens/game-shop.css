@@ -73,6 +73,119 @@
   align-items: center;
   gap: 0.06rem 0.12rem;
 }
+.shopbar__tools:has(.miracle-log) {
+  grid-template-columns: auto auto auto;
+}
+.miracle-log {
+  position: relative;
+  pointer-events: auto;
+  color: var(--text-hi);
+  font-size: 0.16rem;
+}
+.miracle-log__toggle,
+.miracle-log__panel header button {
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.miracle-log__toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0.49rem;
+  height: 0.49rem;
+  border: 1px solid #ffbbb0;
+  border-radius: 0.08rem;
+  background: linear-gradient(145deg, #b13750, #732239);
+  color: #fff3df;
+  cursor: pointer;
+  font-size: 0.28rem;
+}
+.miracle-log__toggle:is(:hover, [aria-expanded='true']) {
+  box-shadow: 0 0 0.12rem #ff899c99;
+  border-color: white;
+}
+.miracle-log__toggle .bglyph {
+  width: 0.32rem;
+  height: 0.32rem;
+  pointer-events: none;
+}
+.miracle-log__toggle b {
+  position: absolute;
+  top: -0.06rem;
+  right: -0.06rem;
+  min-width: 0.19rem;
+  border-radius: 1em;
+  font: 800 0.14rem/0.19rem var(--font-num, sans-serif);
+  color: #601d33;
+  background: #ffdfca;
+}
+.miracle-log__panel {
+  position: absolute;
+  bottom: calc(100% + 0.13rem);
+  right: -1.2rem;
+  z-index: 12;
+  width: min(4.15rem, 65vw);
+  border: 1px solid #e58f97;
+  background: #191621fa;
+  box-shadow: 0 0.12rem 0.32rem #0008;
+  text-align: left;
+  border-radius: 0.08rem;
+  overflow: hidden;
+}
+.miracle-log__panel header,
+.miracle-log article > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.08rem;
+}
+.miracle-log__panel header {
+  padding: 0.06rem 0.14rem;
+  background: linear-gradient(110deg, #8b283f, #462035);
+  color: white;
+  font-weight: 700;
+}
+.miracle-log__panel header button {
+  display: grid;
+  place-items: center;
+  width: 0.32rem;
+  height: 0.32rem;
+  color: inherit;
+  cursor: pointer;
+}
+.miracle-log__list {
+  max-height: min(3.5rem, 32vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.04rem 0.15rem;
+}
+.miracle-log article {
+  padding: 0.1rem 0;
+}
+.miracle-log article + article {
+  border-top: 1px solid #ffffff26;
+}
+.miracle-log strong {
+  color: #fff3ec;
+}
+.miracle-log p {
+  margin: 0.05rem 0;
+  color: #dedbe5;
+  line-height: 1.45;
+  font-size: 0.15rem;
+}
+.miracle-log [data-state] {
+  font-size: 0.14rem;
+  color: #ffce86;
+  flex-shrink: 0;
+}
+.miracle-log :is([data-state='done'], [data-state='rebate']) {
+  color: #86e4c1;
+}
+.miracle-log [data-state='expired'] {
+  color: #b6aab7;
+}
 .shopbar__remain {
   grid-column: 1 / -1;
   justify-self: end;
@@ -269,6 +382,81 @@
 }
 .scard--chimera small {
   font-size: 0.15rem;
+}
+
+/* Elation Miracle covers fit both the compact and full-height shops. */
+.scard.scard--miracle {
+  container-type: inline-size;
+  border: 1px solid #ffddd8;
+  background: #a33a49;
+}
+.miracle {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#a33a49, #bf748c 85%, #f16a70 85%);
+  color: white;
+  text-align: left;
+  font-weight: 700;
+  text-shadow:
+    0 1px 2px #600f23,
+    0 0 3px #72152a;
+}
+.miracle__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.miracle__effect {
+  position: absolute;
+  inset: 13% 6% 19%;
+  display: flex;
+  align-items: center;
+  text-wrap: balance;
+  font-size: 8.6cqw;
+  line-height: 1.34;
+  overflow-wrap: anywhere;
+}
+.miracle--dense .miracle__effect {
+  font-size: 7.5cqw;
+}
+.miracle--en .miracle__effect {
+  font-size: 7.9cqw;
+  line-height: 1.15;
+}
+.miracle--en.miracle--dense .miracle__effect {
+  font-size: 6.9cqw;
+}
+.miracle__bar {
+  position: absolute;
+  inset: 85% 4% 1%;
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+.miracle__bar strong {
+  flex: 1;
+  font-size: 10cqw;
+  line-height: 1;
+}
+.miracle__bar strong.is-long {
+  font-size: 8cqw;
+}
+.miracle--en .miracle__bar strong {
+  font-size: 8cqw;
+}
+.miracle--en .miracle__bar strong.is-long {
+  font-size: 6.8cqw;
+}
+.miracle__price {
+  display: flex;
+  align-items: center;
+  font: 800 13cqw/1 var(--font-num, sans-serif);
+  gap: 1cqw;
+}
+.miracle__price img {
+  width: 13cqw;
 }
 .shopbar.is-frozen .shopbar__row {
   border-color: rgb(var(--info-rgb) / 0.5);
