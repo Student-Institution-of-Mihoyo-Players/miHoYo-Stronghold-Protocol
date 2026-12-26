@@ -18,6 +18,7 @@ import { canPlace, positionClass } from '../../server/match/board.js';
 import { deploymentForAttack } from '../../shared/plugins/hsrCombat.js';
 import { resolveProfile } from '../../server/sim/professions.js';
 import { DataSource } from '../../server/sim/simdata.js';
+import { CreditPool, SharedBossPool } from '../../server/match/finalAssault.js';
 import { reduceToughness } from '../../server/sim/content/hsr/break.js';
 import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 import { resolveTestChessId, testChessOptionLabel, testChessOptions } from '../../public/js/ui/testContentIds.js';
@@ -1429,3 +1430,291 @@ for (const [swapBond, effectId] of [
     assert.deepEqual(h.b.errors, []);
   });
 }
+
+test('Follow-Up counts seven members and localizes all three tiers', async (t) => {
+  const id = 'bond_x_currency_protocol_follow_up';
+  const set = composed(t, ['hsr-feixiao'], true);
+  const records = Object.values(set.data.chess);
+  const members = records.filter(
+    (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
+  );
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['004', '016', '022', '039', '043', '052']);
+  assert.ok(records.some((c) => c.charId.startsWith('char_x_hsr_feixiao') && c.bonds.includes(id)));
+  assert.deepEqual(set.data.bonds[id].thresholds, [2, 3, 5]);
+  // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
+  const gd = new GameData(set.data, 'mode_multi_normal');
+  const [a, b, c] = members;
+  assert.ok(a.goldenId && set.data.chess[a.goldenId]);
+  const count = (boardIds, benchIds = []) => {
+    let uid = 1;
+    const piece = (id) => ({ uid: uid++, kind: 'chess', id, items: [] });
+    return computeBonds(gd, {
+      board: new Map(boardIds.map((id, i) => [`10,${i + 2}`, piece(id)])),
+      hand: benchIds.map(piece),
+      layers: { [id]: 30 },
+    })[id];
+  };
+  assert.deepEqual(count([a.chessId], [b.chessId, c.chessId]), { count: 1, active: false, tier: 0, layers: 30 });
+  assert.deepEqual(count([a.chessId, a.goldenId, a.chessId, b.chessId], [c.chessId]), {
+    count: 2,
+    active: true,
+    tier: 1,
+    layers: 30,
+  });
+  assert.deepEqual(count([a.chessId, b.chessId, c.chessId]), { count: 3, active: true, tier: 2, layers: 30 });
+  assert.equal(count(members.slice(0, 5).map((c) => c.chessId)).tier, 3);
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: set.data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, name, labels] of [
+    ['zh', '追击', ['<2人口>', '<3人口>', '<5人口>']],
+    ['en', 'Follow-Up', ['<2 Members>', '<3 Members>', '<5 Members>']],
+    ['ja', '追加攻撃', ['<2人>', '<3人>', '<5人>']],
+    ['ko', '추가 공격', ['<2명>', '<3명>', '<5명>']],
+    ['zh-TW', '追擊', ['<2人口>', '<3人口>', '<5人口>']],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.equal(bond.name, name);
+    function checkRich(text, plain, highlights) {
+      const display = fillShowTags(text, []);
+      // RichText uses parseRichText to preserve literal ASCII angle labels, line breaks, and styled spans.
+      const segs = parseRichText(display);
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('autochess.dgreen')).map((s) => s.text),
+        labels,
+      );
+      assert.deepEqual(
+        segs.filter((s) => s.cls?.includes('ba.vup')).map((s) => s.text),
+        highlights,
+      );
+      assert.equal(segs.filter((s) => s.br).length, 2);
+      const lines = richTextPlain(display).split('\n');
+      assert.equal(lines.length, 3);
+      for (const [i, label] of labels.entries()) assert.ok(lines[i].startsWith(label), lines[i]);
+      assert.equal(richTextPlain(display), plain);
+    }
+    checkRich(bond.descRaw, bond.desc, ['10', '0.8', '100', '0.2', '10%']);
+    for (const [layers, speed, ko] of [
+      [0, '10.0', '100.0'],
+      [1, '10.8', '100.2'],
+      [30, '34.0', '106.0'],
+    ]) {
+      const text = formatBondEffect(bond, layers);
+      assert.doesNotMatch(text, /\{\d+[:}]/);
+      checkRich(text, formatBondEffect({ ...bond, effectDescRaw: undefined }, layers), [speed, ko, '10%']);
+    }
+  }
+});
+
+test('Follow-Up aura and KO use the active owner, actual hits and the finishing damage source', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_follow_up';
+  const member = chessRec({ id: 'member', bonds: [id], stats: { cost: 0, aspd: 100 }, skill: null });
+  const other = chessRec({ id: 'other', stats: { cost: 0, aspd: 100 }, skill: null });
+  const target = enemyRec({ key: 'dummy', hp: 5000, speed: 0 });
+  const h = makeBattle({
+    data: new DataSource({
+      ...data,
+      chess: { ...data.chess, member, other },
+      enemies: { ...data.enemies, dummy: target },
+    }),
+    autoFinish: false,
+    players: [
+      {
+        playerId: 'own',
+        seat: 0,
+        side: 'L',
+        bonds: { [id]: { tier: 0, active: false, layers: 0 } },
+        units: [
+          { uid: 1, chessId: 'member', row: 10, col: 4 },
+          { uid: 2, chessId: 'other', row: 10, col: 5 },
+          { uid: 3, chessId: 'member', row: 10, col: 6 },
+          { uid: 4, chessId: 'other', row: 11, col: 5 },
+        ],
+      },
+      { playerId: 'partner', seat: 1, side: 'R', bonds: {}, units: [{ uid: 5, chessId: 'member', row: 9, col: 4 }] },
+    ],
+  });
+  h.step();
+  const b = h.b;
+  const [a, otherOp, c, diagonal, partner] = [1, 2, 3, 4, 5].map((n) => h.unit(n));
+  const state = b.getPlayer('own').bonds[id];
+  const spawn = (hp, tag) => {
+    const e = h.spawn('dummy', { pos: [1, 1], tag });
+    e.hp = hp;
+    return e;
+  };
+  const hit = (source, target, amount, opts = {}) =>
+    b.dealDamage({ source, target, type: 'arts', amount, isAttack: true, ...opts });
+  assert.equal(a.s.aspd, 100);
+  Object.assign(state, { active: true, tier: 1 });
+  h.step();
+  assert.deepEqual(
+    [a, otherOp, c, diagonal, partner].map((u) => u.s.aspd),
+    [110, 110, 110, 100, 110],
+  );
+  const low = spawn(80);
+  hit(a, low, 1);
+  assert.equal(low.hp, 79);
+  Object.assign(state, { layers: 30, tier: 2 });
+  h.step();
+  assert.equal(otherOp.s.aspd, 134);
+  const immune = spawn(100);
+  hit(otherOp, immune, 1);
+  hit(partner, immune, 1);
+  hit(a, immune, 1, { type: 'true' });
+  hit(a, immune, 1, { tags: ['dot'] });
+  hit(a, immune, 1, { tags: ['periodic'] });
+  hit(a, immune, 1, { attackType: 'BUFF' });
+  hit(a, immune, 1, { isAttack: false });
+  assert.equal(immune.hp, 93);
+  const enemy = spawn(222);
+  hit(a, enemy, 5);
+  hit(c, enemy, 5, { isAttack: false, isSkill: true });
+  assert.equal(enemy.hp, 212);
+  assert.deepEqual(b.snapshot().ko, [[enemy.id, 212 / enemy.s.maxHp]]);
+  const executions = () => h.eventsOf('fx').filter((e) => e[1] === 'followUpKo');
+  assert.equal(executions().length, 0);
+  assert.ok(enemy.alive);
+  const kills = [];
+  b.on('kill', ({ victim, killer }) => kills.push([victim.id, killer.id]));
+  hit(otherOp, enemy, 1, { type: 'true' });
+  assert.deepEqual(kills, [[enemy.id, otherOp.id]]);
+  assert.equal(b.snapshot().ko, undefined);
+  assert.deepEqual(
+    executions().map((e) => e[4].id),
+    [enemy.id],
+  );
+  hit(otherOp, low, 500);
+  assert.equal(executions().length, 1);
+  const boss = spawn(54, 'boss');
+  hit(a, boss, 1);
+  assert.equal(boss.hp, 53);
+  hit(otherOp, boss, 1);
+  assert.ok(!boss.alive);
+  state.tier = 3;
+  const strong = spawn(215);
+  hit(a, strong, 100);
+  assert.ok(!strong.alive);
+  const big = spawn(158, 'boss');
+  hit(a, big, 100);
+  assert.equal(big.hp, 58);
+  hit(otherOp, big, 1);
+  assert.ok(!big.alive);
+  b.retreat(a);
+  assert.equal(partner.s.aspd, 100);
+  assert.equal(otherOp.s.aspd, 134);
+  b.retreat(c);
+  assert.equal(otherOp.s.aspd, 100);
+  assert.deepEqual(b.errors, []);
+});
+
+function followUpReviewBattle(t, sharedBoss = null) {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_follow_up';
+  const member = chessRec({ id: 'member', bonds: [id], stats: { cost: 0, aspd: 100 }, skill: null });
+  const other = chessRec({ id: 'other', stats: { cost: 0, aspd: 100 }, skill: null });
+  const composedSource = new DataSource({ ...data, chess: { ...data.chess, member, other } });
+  const dummy = enemyRec({ key: 'dummy', hp: 1000, speed: 0 });
+  const row = sharedBoss ? 3 : 10;
+  const h = makeBattle({
+    kind: sharedBoss ? 'boss' : 'normal',
+    sharedBoss,
+    data: new DataSource({ enemies: { dummy } }, composedSource),
+    autoFinish: false,
+    bonds: { [id]: { active: true, tier: 2, layers: 0 } },
+    units: [
+      { uid: 1, chessId: 'member', row, col: 4 },
+      { uid: 2, chessId: 'other', row, col: 5 },
+    ],
+  });
+  h.step();
+  const a = h.unit(1);
+  const otherOp = h.unit(2);
+  const target = h.spawn('dummy', { pos: [row - 1, 8], ...(sharedBoss ? { tag: 'boss' } : {}) });
+  const hit = (source, amount, opts = {}) =>
+    h.b.dealDamage({ source, target, type: 'arts', amount, isAttack: true, ...opts });
+  const executions = () => h.eventsOf('fx').filter((e) => e[1] === 'followUpKo');
+  return { h, a, otherOp, target, hit, executions };
+}
+
+test('Follow-Up works through an enemies-only override and keeps KO if HP loss fails', (t) => {
+  const { h, a, otherOp, target, hit, executions } = followUpReviewBattle(t);
+  assert.equal(a.s.aspd, 110);
+  assert.equal(otherOp.s.aspd, 110);
+  target.hp = 101;
+  assert.equal(hit(a, 1), 1);
+  assert.equal(target.hp, 100);
+  assert.equal(target.mem.followUpKo, 100);
+  assert.equal(executions().length, 0, 'HP equal to KO does not execute');
+  h.b.addBuff(target, { key: 'immune:test', flags: { noHpLoss: true } });
+  hit(otherOp, 1);
+  assert.ok(target.alive);
+  assert.equal(target.hp, 99);
+  assert.equal(target.mem.followUpKo, 100);
+  assert.equal(executions().length, 0, 'failed execution emits no FX');
+  h.b.removeBuff(target, 'immune:test');
+  const kills = [];
+  h.b.on('kill', ({ victim, killer }) => kills.push([victim.id, killer.id]));
+  let prevented = false;
+  h.b.on('fatal', (ctx) => {
+    if (ctx.unit !== target || prevented) return;
+    prevented = true;
+    ctx.prevented = true;
+    target.hp = 10;
+  });
+  hit(otherOp, 1, { type: 'true' });
+  assert.ok(prevented);
+  assert.ok(target.alive);
+  assert.equal(target.hp, 10);
+  assert.equal(target.mem.followUpKo, 100);
+  assert.equal(executions().length, 0, 'fatal prevention retains KO and emits no FX');
+  assert.deepEqual(kills, []);
+  hit(otherOp, 1, { type: 'true' });
+  assert.equal(target.alive, false);
+  assert.equal(target.mem.followUpKo, undefined);
+  assert.deepEqual(kills, [[target.id, otherOp.id]]);
+  assert.equal(executions().length, 1);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Follow-Up replay only executes after crossing the acknowledged shared boss damage', (t) => {
+  const pool = new SharedBossPool(1000);
+  pool.damage('p1', 960);
+  const creditPool = new CreditPool(pool, { acked: 960 });
+  const { h, a, otherOp, target, hit, executions } = followUpReviewBattle(t, creditPool);
+  assert.equal(target.bossPool, creditPool);
+  assert.equal(pool.hp, 40);
+  const seen = [];
+  const kills = [];
+  h.b.on('damageApplied', ({ target: victim, hpRemoved, liveHpRemoved }) => {
+    if (victim === target) seen.push([hpRemoved, liveHpRemoved]);
+  });
+  h.b.on('kill', ({ victim, killer }) => kills.push([victim.id, killer.id]));
+  assert.equal(hit(a, 6), 6);
+  assert.equal(pool.hp, 40);
+  assert.ok(target.alive);
+  assert.equal(creditPool.cum, 6);
+  assert.equal(target.mem.followUpKo, 50);
+  assert.equal(executions().length, 0);
+  assert.equal(hit(otherOp, 955, { type: 'true' }), 955);
+  assert.deepEqual(seen, [
+    [6, 0],
+    [955, 1],
+  ]);
+  assert.equal(creditPool.cum, 1000);
+  assert.equal(pool.hp, 0);
+  assert.equal(target.alive, false);
+  assert.equal(target.mem.followUpKo, undefined);
+  assert.deepEqual(kills, [[target.id, otherOp.id]]);
+  assert.equal(executions().length, 1);
+  assert.equal(h.result().perPlayer.p1.bossDamage, 40);
+  assert.equal(h.result().perPlayer.p1.damageDealt, 1000);
+  assert.deepEqual(h.b.errors, []);
+});

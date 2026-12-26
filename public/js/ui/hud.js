@@ -154,6 +154,7 @@ export function PhaseCapsule({ pub, hud, miss = null }) {
       ${hud?.total != null ? html`<span class="capsule__kills num"><b>${hud.resolved ?? hud.killed ?? 0}</b>/${hud.total}</span>` : null}
       <div class="bossbar" title=${boss ? `${fmtNum(boss.hp)} / ${fmtNum(boss.max)}` : t('敌方领袖')}>
         <div class="bossbar__fill" style=${`width:${frac == null ? 100 : frac * 100}%`}></div>
+        ${boss?.ko > 0 ? html`<div class="bossbar__ko" style=${`width:${Math.min(boss.ko, frac ?? 1) * 100}%`}></div>` : null}
         <span class="bossbar__txt num">${frac == null ? t('敌方领袖') : bossPctText(frac)}</span>
       </div>
     </div>`;

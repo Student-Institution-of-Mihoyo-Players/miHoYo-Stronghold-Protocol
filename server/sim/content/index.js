@@ -39,6 +39,7 @@ import { isPotential } from '../../../shared/potential.js';
 import { RECORD_MAPS } from '../../../shared/plugins/dataUtils.js';
 import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
+import { installFollowUp } from './hsr/followUp.js';
 import { installBreak } from './hsr/break.js';
 import { installDefender } from './hsr/defender.js';
 import { install as installCombo } from './combo.js';
@@ -455,6 +456,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     }
   }
   if (mode === 'full') {
+    installFollowUp(battle);
     installBreak(battle);
     installCombo(battle);
     installDefender(battle);

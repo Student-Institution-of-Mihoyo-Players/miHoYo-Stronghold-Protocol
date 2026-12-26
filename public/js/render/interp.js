@@ -163,6 +163,13 @@ export function normalizeSnapshot(snap) {
       (layers || (layers = new Map())).set(e[0], e[1]);
     }
   }
+  let ko = null;
+  if (Array.isArray(snap.ko)) {
+    for (const e of snap.ko) {
+      if (!Array.isArray(e) || !units.has(e[0]) || !Number.isFinite(e[1]) || e[1] <= 0) continue;
+      (ko ??= new Map()).set(e[0], Math.min(1, e[1]));
+    }
+  }
   let neg = null;
   if (Array.isArray(snap.neg)) {
     for (const e of snap.neg) {
@@ -233,6 +240,7 @@ export function normalizeSnapshot(snap) {
     down,
     ammo,
     wolves,
+    ko,
     toughness,
     coins,
     energy,
@@ -568,6 +576,7 @@ export class SnapshotBuffer {
           elDur: 0,
           ammo: null,
           wolves: null,
+          ko: 0,
           toughness: null,
           neg: 0,
           motes: null,
@@ -644,6 +653,7 @@ export class SnapshotBuffer {
       // the HP-bar readouts come with the older snapshot, like flags (whole rounds step with the skill flag)
       o.ammo = A.ammo ? A.ammo.get(id) || null : null;
       o.wolves = A.wolves ? A.wolves.get(id) || null : null;
+      o.ko = A.ko?.get(id) ?? 0;
       o.toughness = A.toughness?.get(id) ?? null;
       o.coins = A.coins?.get(id) ?? null;
       o.energy = A.energy?.get(id) ?? null;

@@ -18,7 +18,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
 - `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The Trailblazer script provides its combat trigger.
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.
-- `modules/bonds/follow-up/`: March’s Follow-Up style. [ASSUMED] It displays at one deployed member with no additional team bonus.
+- [Follow-Up (追击)](modules/bonds/follow-up/README.md) grants adjacent ATK SPD at 2 members, accumulates KO at 3 and adds damage-based KO at 5.
 - [Defender (守护)](modules/bonds/guard/README.md) grants allied DEF at 2 members and protects each squad character on their first knock-out at 3.
 - `modules/bonds/area-attack/`: Area Attack (群攻), used by Welt. [ASSUMED] The style displays at one deployed member and grants no additional team bonus.
 - `assets/bonds/damage-over-time.png`: DoT icon (local, Git-ignored runtime media).

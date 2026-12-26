@@ -6,10 +6,38 @@
       "id": "bond_x_currency_protocol_follow_up",
       "value": {
         "name": "追击",
-        "desc": "追击流派羁绊。",
-        "thresholds": [
-          1
+        "desc": "<2人口>【追击】角色及其上下左右相邻的友方角色攻击速度提高10（每层额外提高0.8）。\n<3人口>【追击】角色每次普攻或技能攻击造成伤害时，为目标累积100（每层额外增加0.2）点「KO值」，首领获得量减半。持续伤害和真实伤害不累积「KO值」。敌人受伤后生命值低于「KO值」时，由本次伤害来源斩杀。\n<5人口>每次额外累积本次伤害值10%的「KO值」。",
+        "descRaw": "<@autochess.dgreen><2人口></>【追击】角色及其上下左右相邻的友方角色攻击速度提高<@ba.vup>10</>（每层额外提高<@ba.vup>0.8</>）。\n<@autochess.dgreen><3人口></>【追击】角色每次普攻或技能攻击造成伤害时，为目标累积<@ba.vup>100</>（每层额外增加<@ba.vup>0.2</>）点「KO值」，首领获得量减半。持续伤害和真实伤害不累积「KO值」。敌人受伤后生命值低于「KO值」时，由本次伤害来源斩杀。\n<@autochess.dgreen><5人口></>每次额外累积本次伤害值<@ba.vup>10%</>的「KO值」。",
+        "effectDesc": "<2人口>【追击】角色及其上下左右相邻的友方角色攻击速度提高{0:0.0}。\n<3人口>【追击】角色每次攻击累积{1:0.0}点「KO值」，首领获得量减半。\n<5人口>每次额外累积本次伤害值10%的「KO值」。",
+        "effectDescRaw": "<@autochess.dgreen><2人口></>【追击】角色及其上下左右相邻的友方角色攻击速度提高<@ba.vup>{0:0.0}</>。\n<@autochess.dgreen><3人口></>【追击】角色每次攻击累积<@ba.vup>{1:0.0}</>点「KO值」，首领获得量减半。\n<@autochess.dgreen><5人口></>每次额外累积本次伤害值<@ba.vup>10%</>的「KO值」。",
+        "effectDescParams": [
+          {
+            "index": 0,
+            "base": "base_aspd",
+            "perStack": "aspd_per_stack",
+            "format": "0.0"
+          },
+          {
+            "index": 1,
+            "base": "damage_value",
+            "perStack": "ko_per_stack",
+            "format": "0.0"
+          }
         ],
+        "bb": {
+          "base_aspd": 10,
+          "aspd_per_stack": 0.8,
+          "damage_value": 100,
+          "ko_per_stack": 0.2,
+          "boss_ratio": 0.5,
+          "damage_ratio": 0.1
+        },
+        "thresholds": [
+          2,
+          3,
+          5
+        ],
+        "activeCount": 2,
         "countMode": "BOARD",
         "isCore": false,
         "weight": 0

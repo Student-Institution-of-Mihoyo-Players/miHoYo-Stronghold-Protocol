@@ -117,7 +117,7 @@ test('Mydei pays HP once to strike his surrounding tiles in either form', (t) =>
     assert.equal(row.stats.blockCnt, 2);
     assert.deepEqual(
       row.bonds.map((id) => set.data.bonds[id].name),
-      ['奇兽花园', '黄金大饭店', '反击'],
+      ['奇兽花园', '黄金大饭店', '追击'],
     );
     assert.deepEqual(
       row.bonds.map((id) => set.data.bonds[id].isCore),

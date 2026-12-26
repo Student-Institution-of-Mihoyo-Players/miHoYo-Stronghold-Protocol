@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "2352bcce8c23223c0490754aac0f064aac184e4b0df8b5496933d69a46f2e5ba",
-      "bytes": 8530
+      "sha256": "f4413039fef76d730d771fcd5fc8571dff6bc0d21eedf9a77338b501ebc3f62d",
+      "bytes": 8544
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -133,20 +133,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "66a26f7ccd9965ee7d2c036e8453adfbe3a20b4a7de4882d55c5503c0089d36e",
-      "bytes": 8419
+      "sha256": "22e77c163c33c1f45471923e244a43173663d8c9f54b2d63550f8c85d202a7ec",
+      "bytes": 10222
     },
     "i18n/ja.json": {
-      "sha256": "6943b22c3befaa2500fc2145f95313a116b67bc1b42af46f90f7c794483edd58",
-      "bytes": 6216
+      "sha256": "8c58304497ff038ebabaa38413eb53b6a5f5eef0854870f69dfa2c08bd4a043b",
+      "bytes": 8418
     },
     "i18n/ko.json": {
-      "sha256": "0d93dffc62a63e0898bed0d3c334b97ba2d9990026cbc3f8753b5e812e37ad0d",
-      "bytes": 6093
+      "sha256": "a87191b283f06eae8094568705df6619aededfb649cb7d39c035887849261ea9",
+      "bytes": 8306
     },
     "i18n/zh-TW.json": {
-      "sha256": "6b86f70fb7440d14358fed1ea94478a16d765ab156879de4a4d7117178d0d488",
-      "bytes": 5042
+      "sha256": "d4ca97b00fc746c2b95ac5a99ccdc997a624ecc73269e2dc2c045ddd632961eb",
+      "bytes": 6888
     },
     "modules/bonds/area-attack/bond.json": {
       "sha256": "7e2e3437487b1f161fc2c8450942fff68629cc395b34cb977a4f8deb65e37a17",
@@ -180,9 +180,13 @@
       "sha256": "5ae085c6107b23f9d1735720f022b2ed8a675ad96b2ca32dc6db25e2f758043c",
       "bytes": 623
     },
+    "modules/bonds/follow-up/README.md": {
+      "sha256": "4cc05f65c406acac6c7f42751d45509931583eb4079462142a5907f83752516c",
+      "bytes": 1500
+    },
     "modules/bonds/follow-up/bond.json": {
-      "sha256": "8984e120fd640c001e0c443bc1d10632c9f2da59465cf40736e90d2d3274657d",
-      "bytes": 338
+      "sha256": "6d288e153f81c8f3ae796d586a09b52e0855658517a4f73b597403cc3c453c62",
+      "bytes": 2668
     },
     "modules/bonds/grand-restaurant/bond.json": {
       "sha256": "fa89442f8b8834ea8e38a7e506c40fcb6f7487eb1a566861d18ab08056194c58",

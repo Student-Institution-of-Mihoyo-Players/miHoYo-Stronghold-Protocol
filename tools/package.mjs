@@ -284,6 +284,7 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/guard/README.md',
   'modules/bonds/guard/bond.json',
   'modules/bonds/roster-bonds.json',
+  'modules/bonds/follow-up/README.md',
   'modules/bonds/follow-up/bond.json',
   'modules/bonds/xianzhou-fleet/bond.json',
   'modules/bonds/stellar-travelers/bond.json',
