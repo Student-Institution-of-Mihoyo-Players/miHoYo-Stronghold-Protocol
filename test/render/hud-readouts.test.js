@@ -835,3 +835,23 @@ test('enemy Toughness shares the HP width, clears with the snapshot and stays ab
     v.destroy();
   }
 });
+
+test('Summon badge follows distinct attacker counts below HP and disappears on omission', () => {
+  const v = view({ side: 'enemy', kind: 'enemy' });
+  const b = new SnapshotBuffer();
+  try {
+    for (const [t, n] of [1, 1, 6, null].entries()) {
+      b.push({ t, units: [tuple(1, 1000)], summonCounts: n ? [[1, n, 6]] : undefined });
+      v.sync(b.sample(t).get(1), t);
+      v.update(0.02, cam(), t);
+      assert.equal(v.summonBadge.visible, !!n);
+      if (n) {
+        assert.equal(v.summonLabel.text, n + '/6');
+        assert.ok(v.summonBadge.y > v.hpFill.y);
+        assert.equal(v.summonPulseAt, n === 1 ? 0 : 2);
+      }
+    }
+  } finally {
+    v.destroy();
+  }
+});

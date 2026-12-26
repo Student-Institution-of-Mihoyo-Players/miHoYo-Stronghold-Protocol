@@ -215,6 +215,7 @@ export class BattleEvents {
         (snap.ko ||= []).push([u.id, fraction]);
         if (snap.boss && u.bossPool === this.sharedBoss) snap.boss.ko = fraction;
       }
+      if (u.side === 'enemy' && u.mem?.summonCount) (snap.summonCounts ||= []).push([u.id, ...u.mem.summonCount]);
       if (showToughness && u.side === 'enemy' && u.toughnessMax > 0) {
         (snap.toughness ||= []).push([
           u.id,

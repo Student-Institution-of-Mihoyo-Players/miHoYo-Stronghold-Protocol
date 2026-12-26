@@ -82,6 +82,7 @@
 // ground point, i.e. on the pointer (render/app.js).
 
 import { updateKoBar } from './fx/followUp.js';
+import { updateSummonBadge, updateSummonEntry } from './fx/summon.js';
 import { progressLabel } from '../itemProgress.js';
 import { MoteRing } from './motes.js';
 import { UF, ANIM } from '../../../shared/constants.js';
@@ -1553,6 +1554,9 @@ export class UnitView {
     const ko = this.isEnemy ? s.ko || 0 : 0;
     if (ko > this.ko) this.koFlash = 0.16;
     this.ko = ko;
+    const counts = this.isEnemy ? s.summonCounts : null;
+    if (counts && counts[0] > (this.summonCounts?.[0] ?? 0)) this.summonPulseAt = t;
+    this.summonCounts = counts;
     this.toughness = this.isEnemy ? (s.toughness ?? null) : null;
     this.neg = s.neg > 0 ? Math.min(1, s.neg) : 0;
     this.motes = s.motes && s.motes.n > 0 ? s.motes : null;
@@ -2524,6 +2528,7 @@ export class UnitView {
     this.screen.top = by - headTiles * s;
     // the boss HUD `hudDx` tiles beside the model, where the official prefab puts it (BOSS_HUD_DX)
     const hx = this.hudDx ? cam.project(this.x + this.hudDx, this.y, this.z + this.hover + this.lift, HUD_P).x : bx;
+    if (this.summonEntryAt != null) updateSummonEntry(this, bx, by, s, t);
     this._updateHud(dt, s, hx, by - headTiles * s, alpha, t);
   }
 
@@ -2558,7 +2563,7 @@ export class UnitView {
     const damaged = this.hp < this.maxHp - 0.5;
     const showHp =
       showBars &&
-      (!this.isEnemy || damaged || this.isBoss || this.ko > 0 || !!this.toughness) &&
+      (!this.isEnemy || damaged || this.isBoss || this.ko > 0 || !!this.toughness || !!this.summonCounts) &&
       !NO_HP_BAR.has(this.info.defId);
     const bw = clamp(s * (this.isBoss ? UNIT.bossBarWidth : UNIT.barWidth), 24, this.isBoss ? 260 : 96);
     const bh = clamp(s * (this.isBoss ? 0.12 : 0.075), 3, this.isBoss ? 12 : 7);
@@ -2587,6 +2592,7 @@ export class UnitView {
       if (!this.isEnemy) this.hpFill.tint = k < 0.3 ? COLORS.hpAllyLow : COLORS.hpAlly;
     }
     // 业火 我执: her HP sits on the 1-HP floor and the damage past it fills a pool — the red bar over the drained green one
+    if (this.summonCounts || this.summonBadge) updateSummonBadge(this, showHp, x0 + bw / 2, cy + bh / 2 + 2, bw, t);
     const neg = showHp ? this.neg : 0;
     this.negFill.visible = neg > 0;
     if (neg > 0) {

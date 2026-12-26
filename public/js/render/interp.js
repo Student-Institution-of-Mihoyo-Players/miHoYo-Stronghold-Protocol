@@ -153,6 +153,7 @@ export function normalizeSnapshot(snap) {
   const ammo = countList(snap.ammo, units),
     wolves = countList(snap.wolves, units),
     toughness = countList(snap.toughness, units),
+    summonCounts = countList(snap.summonCounts, units),
     coins = countList(snap.coins, units);
   const energy = countList(snap.energy, units),
     charges = countList(snap.charges, units);
@@ -242,6 +243,7 @@ export function normalizeSnapshot(snap) {
     wolves,
     ko,
     toughness,
+    summonCounts,
     coins,
     energy,
     charges,
@@ -578,6 +580,7 @@ export class SnapshotBuffer {
           wolves: null,
           ko: 0,
           toughness: null,
+          summonCounts: null,
           neg: 0,
           motes: null,
           face: null,
@@ -655,6 +658,7 @@ export class SnapshotBuffer {
       o.wolves = A.wolves ? A.wolves.get(id) || null : null;
       o.ko = A.ko?.get(id) ?? 0;
       o.toughness = A.toughness?.get(id) ?? null;
+      o.summonCounts = A.summonCounts?.get(id) ?? null;
       o.coins = A.coins?.get(id) ?? null;
       o.energy = A.energy?.get(id) ?? null;
       o.charges = A.charges?.get(id) ?? null;

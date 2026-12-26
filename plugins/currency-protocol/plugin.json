@@ -84,6 +84,7 @@
     "modules/bonds/stellar-travelers/bond.json",
     "modules/bonds/break/bond.json",
     "modules/bonds/healing/bond.json",
+    "modules/bonds/summon/bond.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {

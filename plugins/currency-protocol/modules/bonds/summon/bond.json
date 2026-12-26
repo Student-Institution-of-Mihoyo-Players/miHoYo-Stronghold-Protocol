@@ -1,0 +1,38 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_summon",
+      "value": {
+        "name": "召唤",
+        "desc": "<2人口>己方召唤物的攻击力和生命上限提高20%（每层额外提高0.8%）。\n<3人口>每名不同的友方单位首次命中敌人后，使该敌人造成的伤害降低1%，防御力降低3%。每名敌人最多计入6名攻击者，每30层额外计入1名。",
+        "effectDesc": "<2人口>己方召唤物的攻击力和生命上限 +{0:0.0%}。\n<3人口>每名不同的友方单位首次命中敌人后，使该敌人造成的伤害降低1%，防御力降低3%。每名敌人最多计入{1:0}名攻击者，每30层额外计入1名。",
+        "descRaw": "<@autochess.dgreen><2人口></>己方召唤物的攻击力和生命上限提高<@ba.vup>20%</>（每层额外提高<@ba.vup>0.8%</>）。\n<@autochess.dgreen><3人口></>每名不同的友方单位首次命中敌人后，使该敌人造成的伤害降低<@ba.vup>1%</>，防御力降低<@ba.vup>3%</>。每名敌人最多计入6名攻击者，每30层额外计入1名。",
+        "effectDescRaw": "<@autochess.dgreen><2人口></>己方召唤物的攻击力和生命上限 +<@ba.vup>{0:0.0%}</>。\n<@autochess.dgreen><3人口></>每名不同的友方单位首次命中敌人后，使该敌人造成的伤害降低<@ba.vup>1%</>，防御力降低<@ba.vup>3%</>。每名敌人最多计入<@ba.vup>{1:0}</>名攻击者，每30层额外计入1名。",
+        "thresholds": [2, 3],
+        "countMode": "BOARD",
+        "isCore": false,
+        "weight": 0,
+        "activeCount": 2,
+        "bb": {
+          "base_bonus": 0.2,
+          "bonus_per_stack": 0.008,
+          "base_attackers": 6,
+          "stacks_per_attacker": 30,
+          "damage_down": 0.01,
+          "def_down": 0.03
+        },
+        "effectDescParams": [
+          {
+            "index": 0,
+            "format": "0.0%",
+            "base": "base_bonus",
+            "perStack": "bonus_per_stack"
+          },
+          { "index": 1, "format": "0", "base": "base_attackers", "stacksPerStep": "stacks_per_attacker" }
+        ]
+      }
+    }
+  ]
+}

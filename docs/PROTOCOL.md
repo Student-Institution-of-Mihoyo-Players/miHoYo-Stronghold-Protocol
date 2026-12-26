@@ -468,6 +468,8 @@ wall-clock countdown are required. `tools/golden.mjs` already excludes optional 
 [ASSUMED] Numeric HUD and rounding are presentation choices (maintainer decision 2026-10-18); effect semantics are
 from official `activity_table` bond descriptions and `server/sim/content/bonds/core.js` (SIM.md).
 
+Optional `summonCounts: [[unitId, distinctAttackers, limit]]` shows Summon weakening below enemy HP. Missing rows hide the counter. The cosmetic `summonEntry` FX identifies a newly deployed, boosted summon by `id`.
+
 Optional `toughness: [[unitId, current, maximum]]` supplies visible enemies' Toughness bars and detail stats while at least one living Break operator is deployed on this field. The display rounds current Toughness up (zero is valid). Missing rows hide the bar. Normal and elite enemies start at 1,000, bosses at 2,000, independent of elemental injury.
 
 Optional `traitStacks: [[unitId, stackId, count, max]]` supplies display-only counters for the selected operator's
