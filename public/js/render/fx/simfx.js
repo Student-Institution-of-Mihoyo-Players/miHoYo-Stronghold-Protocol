@@ -94,6 +94,9 @@ export class FxSim {
         if (this.beamList.length > 40) this.beamList.shift();
         return;
       }
+      case 'followUpKo':
+        this.koBursts.add(at.x, at.y, at.z, at.v?._headTiles || 1.2, !!at.v?.isBoss);
+        return;
       case 'anaxaShot': {
         const hop = clamp(num(ex.bounce, 0), 0, 3);
         const a = this._viewOf(ex.from) || { x: num(ex.startX, x), y: num(ex.startY, y) };

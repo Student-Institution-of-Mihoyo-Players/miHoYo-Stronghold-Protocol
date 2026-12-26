@@ -61,6 +61,8 @@ export const CLASSIC_TOKENS = Object.freeze({
   '--red-premium': '#ff5454',
   '--info': '#9fd4ff',
   '--info-900': '#14283a',
+  '--ko-cyan': '#38e8ff',
+  '--ko-fill': '#008fb7',
   '--text-hi': '#f2f2f2',
   '--text-md': '#c3cbc7',
   '--text-lo': '#8a948f',

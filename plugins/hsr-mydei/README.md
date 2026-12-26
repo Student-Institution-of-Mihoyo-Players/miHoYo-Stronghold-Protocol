@@ -1,6 +1,6 @@
 # HSR · Mydei (万敌)
 
-Enable `currency-protocol` and `hsr-mydei` in the room. Mydei is a tier-2 melee Guard with one block in both forms. His faction bonds are Beast Garden and The Grand Restaurant. Counter is his combat style bond.
+Enable `currency-protocol` and `hsr-mydei` in the room. Mydei is a tier-2 melee Guard with one block in both forms. His faction bonds are Beast Garden and The Grand Restaurant. Follow-Up is his combat style bond.
 
 ## Deaths are Legion, Regrets are None (万死无悔)
 
@@ -10,7 +10,7 @@ The original skill consumes 50% of current HP and scales its Imaginary damage se
 
 For reference, the original kit also includes the basic attack 踏破征途的誓言, the enhanced skills 弑王成王 and 弑神登神, the ultimate 诛天焚骨的王座, the talent 以血还血, and the technique 折戟臣服的监牢. [BWIKI character skills](https://wiki.biligame.com/sr/万敌)
 
-[ASSUMED] The real-time adaptation uses Arts for Imaginary damage, a 0.65-second cast, and tier-2 stats of 2,400/3,000 max HP for normal/elite. The shared bond plugin provides member counts and thresholds for The Grand Restaurant and Counter.
+[ASSUMED] The real-time adaptation uses Arts for Imaginary damage, a 0.65-second cast, and tier-2 stats of 2,400/3,000 max HP for normal/elite. The shared bond plugin provides member counts and thresholds for The Grand Restaurant and Follow-Up.
 
 ## Media and installation
 

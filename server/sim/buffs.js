@@ -122,6 +122,10 @@ export const FLAG_KEYS = Object.freeze([
   'noHpLoss',
 ]);
 
+/** 浓缩嗅盐 "免疫晕眩、冻结等特殊状态" — research 04 §4 list (stun/freeze/sleep/levitate/palsy). 寒冷 is a debuff, not a
+ * control state: it still applies, but the freeze of a second 寒冷 is itself a `freeze` status and is cancelled. */
+export const CONTROL_STATUSES = new Set(['stun', 'freeze', 'sleep', 'levitate', 'palsy']);
+
 /**
  * Status catalogue: key → template. `value` semantics per status are documented inline. Effects follow the official
  * term table (gamedata_const termDescriptionDict, ba.*). `valued: default` marks "同名效果取最高" statuses: a weaker

@@ -21,11 +21,17 @@
       },
       "bond_x_currency_protocol_follow_up": {
         "name": "Follow-Up",
-        "desc": "Follow-Up style bond."
+        "desc": "<2 Members>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain 10 (+0.8 per layer) ATK SPD.\n<3 Members>Each Basic ATK or Skill hit by a Follow-Up character adds 100 (+0.2 per layer) KO to the target, halved against bosses. DoT and True DMG add no KO. When damage drops an enemy below its KO in HP, the damage source executes it.\n<5 Members>Each qualifying hit by a Follow-Up character adds extra KO equal to 10% of the damage dealt.",
+        "descRaw": "<@autochess.dgreen><2 Members></>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain <@ba.vup>10</> (+<@ba.vup>0.8</> per layer) ATK SPD.\n<@autochess.dgreen><3 Members></>Each Basic ATK or Skill hit by a Follow-Up character adds <@ba.vup>100</> (+<@ba.vup>0.2</> per layer) KO to the target, halved against bosses. DoT and True DMG add no KO. When damage drops an enemy below its KO in HP, the damage source executes it.\n<@autochess.dgreen><5 Members></>Each qualifying hit by a Follow-Up character adds extra KO equal to <@ba.vup>10%</> of the damage dealt.",
+        "effectDesc": "<2 Members>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain {0:0.0} ATK SPD.\n<3 Members>Each qualifying hit by a Follow-Up character adds {1:0.0} KO, halved against bosses.\n<5 Members>Each qualifying hit by a Follow-Up character adds extra KO equal to 10% of the damage dealt.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain <@ba.vup>{0:0.0}</> ATK SPD.\n<@autochess.dgreen><3 Members></>Each qualifying hit by a Follow-Up character adds <@ba.vup>{1:0.0}</> KO, halved against bosses.\n<@autochess.dgreen><5 Members></>Each qualifying hit by a Follow-Up character adds extra KO equal to <@ba.vup>10%</> of the damage dealt."
       },
       "bond_x_currency_protocol_guard": {
-        "name": "Guard",
-        "desc": "Guard style bond."
+        "name": "Defender",
+        "desc": "<2 Members>All allied characters on the field gain 25% DEF (+1.2% per layer).\n<3 Members>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for 2s (+0.01s per layer).",
+        "descRaw": "<@autochess.dgreen><2 Members></>All allied characters on the field gain <@ba.vup>25%</> DEF (+<@ba.vup>1.2%</> per layer).\n<@autochess.dgreen><3 Members></>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for <@ba.vup>2</>s (+<@ba.vup>0.01</>s per layer).",
+        "effectDesc": "<2 Members>All allied characters on the field gain {0:0.0%} DEF.\n<3 Members>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for {1:0.00}s.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></>All allied characters on the field gain <@ba.vup>{0:0.0%}</> DEF.\n<@autochess.dgreen><3 Members></>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for <@ba.vup>{1:0.00}</>s."
       },
       "bond_x_currency_protocol_grand_restaurant": {
         "name": "The Grand Restaurant",
@@ -48,8 +54,11 @@
         "desc": "<2 members> When a Combo member casts a non-extra Skill, gain 20 Combo Rate stacks plus 1 per Combo Bond stack. After each Skill, each stack grants a 1% chance to cast it again without spending Energy or checking cooldown. Success removes 50% of Combo Rate stacks. Failure clears them.\n<3 members> Whenever a deployed ally casts a Skill, all Combo members and their summons gain 4% ATK, stacking up to 20 times. Lose 1 stack every 5s.\n<5 members> The Combo Rate stack reduction from <2 members> changes to 40%."
       },
       "bond_x_currency_protocol_healing": {
-        "name": "Healing",
-        "desc": "Healing style bond."
+        "name": "Heal",
+        "desc": "<2 Members> All of your deployed characters gain 25% Max HP (plus 1.2% per stack).\n<3 Members> Each Heal character restores HP to all allied units within their own range every second, equal to 16% of their ATK (plus 0.12% per stack).",
+        "effectDesc": "<2 Members> Your deployed characters gain +{0:0.0%} Max HP.\n<3 Members> Each Heal character restores {1:0.00%} of their ATK as HP to all allied units in range every second.",
+        "descRaw": "<@autochess.dgreen><2 Members></> All of your deployed characters gain <@ba.vup>25%</> Max HP (plus <@ba.vup>1.2%</> per stack).\n<@autochess.dgreen><3 Members></> Each Heal character restores HP to all allied units within their own range every second, equal to <@ba.vup>16%</> of their ATK (plus <@ba.vup>0.12%</> per stack).",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></> Your deployed characters gain +<@ba.vup>{0:0.0%}</> Max HP.\n<@autochess.dgreen><3 Members></> Each Heal character restores <@ba.vup>{1:0.00%}</> of their ATK as HP to all allied units in range every second."
       },
       "bond_x_currency_protocol_phantasmoon_games": {
         "name": "Phantasmoon Games",

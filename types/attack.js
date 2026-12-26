@@ -25,6 +25,7 @@
  * @property {'damage'} kind
  * @property {number} amount
  * @property {number} hpRemoved
+ * @property {number} liveHpRemoved Actual HP decrease excluding acknowledged boss-pool replay damage.
  */
 
 /**

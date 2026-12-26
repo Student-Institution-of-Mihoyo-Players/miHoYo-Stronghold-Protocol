@@ -31,6 +31,21 @@ const C = ds.raw.chess;
 /** A fresh browser-like DataSource (no research fallback, empty caches). */
 const freshDs = () => new DataSource(ds.raw, null);
 
+test('rawBond resolves each ID through partial DataSource overrides', () => {
+  const a = { bb: { value: 1 } };
+  const b = { bb: { value: 2 } };
+  const override = { bb: { value: 3 } };
+  const base = new DataSource({ bonds: { a, b } });
+  const partial = new DataSource({ bonds: { a: override } }, base);
+  const empty = new DataSource({ bonds: {} }, partial);
+  const enemiesOnly = new DataSource({ enemies: {} }, empty);
+  assert.equal(enemiesOnly.rawBond('a'), override);
+  assert.equal(enemiesOnly.rawBond('b'), b);
+  assert.equal(enemiesOnly.rawBond('missing'), null);
+  assert.equal(enemiesOnly.rawBond('toString'), null);
+  assert.equal(base.rawBond('a'), a);
+});
+
 const INSIDE = 'chess_char_1_01_a'; // 隐现 (T1, E1: S1–S2, default S2)
 const MLYSS = 'chess_char_6_11_b'; // 缪尔赛思 精锐 (S1–S3, default S3; modules 002 default / 003)
 const WTRMAN = 'token_10030_mlyss_wtrman';

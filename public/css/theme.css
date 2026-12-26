@@ -48,6 +48,8 @@
 
   /* status hues (gold is the currency) */
   --gold: #f5c84c;
+  --ko-cyan: #38e8ff;
+  --ko-fill: #008fb7;
   --gold-2: #e9b53f;
   --amber: #f6a329;
   --orange: #f0693a;
