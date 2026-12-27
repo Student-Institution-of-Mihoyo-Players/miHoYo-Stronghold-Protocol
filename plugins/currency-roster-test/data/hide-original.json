@@ -2862,6 +2862,27 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_girls_band",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        1,
+        4
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_girls_band",
+      "path": [
+        "activeCount"
+      ],
+      "value": 1
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_grand_restaurant",
       "path": [
         "thresholds"

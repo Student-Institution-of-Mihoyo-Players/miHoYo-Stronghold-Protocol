@@ -371,3 +371,24 @@ test('runner: a battle that disables gains (联防 / boss) publishes no live lay
   assert.deepEqual(r.store.get().match.battle.bondLayers, {});
   r.runner.dispose();
 });
+
+test('Girls Band shows temporary layers with gains disabled and clears them on entering prep', async (t) => {
+  const start = realStart();
+  start.spec.flags = { ...start.spec.flags, layerGainsEnabled: false };
+  const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+  const id = 'bond_x_currency_protocol_girls_band';
+  sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+  const other = Object.keys(sp.bonds)[0];
+  sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+  const r = rig();
+  t.after(() => r.runner.dispose());
+  r.net.emit('b.start', start);
+  await r.settle();
+  r.advance(100);
+  assert.equal(r.store.get().match.battle.bondLayers.p_0[other], 30);
+  assert.ok(r.store.get().match.battle.ensemble.p_0.includes(other));
+  assert.ok(!r.store.get().match.battle.ensemble.p_0.includes(id));
+  assert.equal(sp.bonds[other].layers, 7);
+  r.store.patch('match', { public: { phase: 'PREP' } });
+  assert.deepEqual(r.store.get().match.battle?.bondLayers ?? {}, {});
+});

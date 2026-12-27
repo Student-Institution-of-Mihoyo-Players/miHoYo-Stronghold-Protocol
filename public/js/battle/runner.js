@@ -52,7 +52,7 @@
 //   import { battleRunner } from './battle/runner.js'     (browser singleton wired to net.js + store.js; null in Node)
 //   battleRunner.on('snap' | 'ev' | 'field' | 'state', fn) → off
 //   battleRunner.state()  → { battleId, fieldId, kind, authoritative, watch, done, own, members, loading, paused, leaks,
-//                              uniteLeft, bondLayers } | null
+//                              uniteLeft, bondLayers, ensemble } | null
 //   battleRunner.stats()  → { ticks, stepMs, avgTickMs, maxFrameMs, catchups, errors, battles }
 //   battleRunner.unitStats(unitId, fieldId?) → the live stats of a unit of the battle on screen (shared/protocol.js
 //                           unitStatsEntry: current HP, effective max HP / ATK / DEF / RES / interval / block / move
@@ -451,6 +451,7 @@ export function createBattleRunner(deps) {
       paused: pausedAt != null,
       leaks: leakMap(),
       uniteLeft: uniteLeftMap(),
+      ensemble: e.battle?.ensemble,
       bondLayers: layerMap(),
     };
   }
@@ -515,11 +516,12 @@ export function createBattleRunner(deps) {
   /**
    * Re-read an entry's live bond layers (DESIGN §20.15): per player of its spec, the bonds whose layers in the battle's
    * live copy (Battle.addLayers, clamped at BOND_LAYER_CAP like the client's AddBondCount) exceed the spec's start
-   * count. Nothing to do when the battle disables gains (联防, boss rounds).
+   * count. Full Ensemble also raises the live copy in battles that disable persistent gains.
    */
   function noteLayers(e) {
     const b = e.battle;
-    if (!b || (b.flags && b.flags.layerGainsEnabled === false) || typeof b.getPlayer !== 'function') return;
+    if (!b || typeof b.getPlayer !== 'function') return;
+    if (b.flags?.layerGainsEnabled === false && !b.ensemble) return;
     let sum = 0;
     let live = null;
     for (const sp of Array.isArray(e.spec.players) ? e.spec.players : []) {

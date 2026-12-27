@@ -26,6 +26,13 @@
         "effectDesc": "<2 Members>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain {0:0.0} ATK SPD.\n<3 Members>Each qualifying hit by a Follow-Up character adds {1:0.0} KO, halved against bosses.\n<5 Members>Each qualifying hit by a Follow-Up character adds extra KO equal to 10% of the damage dealt.",
         "effectDescRaw": "<@autochess.dgreen><2 Members></>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain <@ba.vup>{0:0.0}</> ATK SPD.\n<@autochess.dgreen><3 Members></>Each qualifying hit by a Follow-Up character adds <@ba.vup>{1:0.0}</> KO, halved against bosses.\n<@autochess.dgreen><5 Members></>Each qualifying hit by a Follow-Up character adds extra KO equal to <@ba.vup>10%</> of the damage dealt."
       },
+      "bond_x_currency_protocol_girls_band": {
+        "name": "Girls Band",
+        "desc": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<1 Member>Solo: At the start of preparation, the active bond with the most layers gains 2 layers. Ties are broken at random.\n<4 Members>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle.",
+        "descRaw": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<@autochess.dgreen><1 Member></>Solo: At the start of preparation, the active bond with the most layers gains <@ba.vup>2</> layers. Ties are broken at random.\n<@autochess.dgreen><4 Members></>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle.",
+        "effectDesc": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<1 Member>Solo: At the start of preparation, the active bond with the most layers gains 2 layers. Ties are broken at random.\n<4 Members>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle.",
+        "effectDescRaw": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<@autochess.dgreen><1 Member></>Solo: At the start of preparation, the active bond with the most layers gains <@ba.vup>2</> layers. Ties are broken at random.\n<@autochess.dgreen><4 Members></>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle."
+      },
       "bond_x_currency_protocol_guard": {
         "name": "Defender",
         "desc": "<2 Members>All allied characters on the field gain 25% DEF (+1.2% per layer).\n<3 Members>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for 2s (+0.01s per layer).",

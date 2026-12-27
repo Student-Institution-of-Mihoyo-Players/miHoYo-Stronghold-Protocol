@@ -9,7 +9,7 @@ import { ROOT } from '../../server/data.js';
 import { fixture } from '../helpers/contentFixtures.js';
 import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
 import { GameData } from '../../server/match/gamedata.js';
-import { computeBonds } from '../../server/match/bondsMeta.js';
+import { applyGirlsBandSolo, computeBonds } from '../../server/match/bondsMeta.js';
 import { makeMatch, DATA, give, legalTileFor } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
 import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js';
@@ -1835,4 +1835,113 @@ test('Follow-Up replay only executes after crossing the acknowledged shared boss
   assert.equal(h.result().perPlayer.p1.bossDamage, 40);
   assert.equal(h.result().perPlayer.p1.damageDealt, 1000);
   assert.deepEqual(h.b.errors, []);
+});
+
+test('Girls Band only activates at one and four and raises lower active layers in the battle copy', (t) => {
+  const set = composed(t),
+    id = 'bond_x_currency_protocol_girls_band';
+  const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
+  assert.deepEqual(members.map((c) => c.name).sort(), ['火花', '知更鸟', '乱破', '希露瓦'].sort());
+  for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
+    const card = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'plugins/currency-protocol/i18n/' + lang + '.json'), 'utf8'),
+    ).files.bonds[id];
+    if (lang === 'en') assert.equal(card.name, 'Girls Band');
+    assert.equal(richTextPlain(card.descRaw), card.desc);
+    assert.equal(richTextPlain(card.effectDescRaw), card.effectDesc);
+  }
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const deploy = (id) => {
+    const chess = 'chess_x_currency_roster_test_' + id;
+    const tile = legalTileFor(h.m, ps, chess);
+    give(h.m, ps, chess, 'board', tile);
+    return tile.join(',');
+  };
+
+  ps.layers[id] = 30;
+  deploy('059_a');
+  assert.equal(ps.bonds[id].tier, 1);
+  const copy = deploy('059_b');
+  assert.equal(ps.bonds[id].tier, 1);
+  ps.board.delete(copy);
+  deploy('039_a');
+  assert.equal(ps.bonds[id].active, false);
+  deploy('028_a');
+  assert.equal(ps.bonds[id].active, false);
+  deploy('011_a');
+  assert.equal(ps.bonds[id].tier, 2);
+  const extra = (layers, active = true) => ({ layers, active, tier: active ? 1 : 0, count: active ? 2 : 1 });
+  Object.assign(ps.bonds, { weak: extra(7), high: extra(45), off: extra(3, false) });
+  const input = ps.battleInput();
+  const fight = makeBattle({ data: new DataSource(set.data), bonds: input.bonds, autoFinish: false });
+  fight.step();
+  const live = fight.b.getPlayer('p1').bonds;
+  assert.equal(live.weak.layers, 30);
+  assert.equal(live.high.layers, 45);
+  assert.equal(live.off.layers, 3);
+  assert.equal(input.bonds.weak.layers, 7);
+  fight.b.addLayers('p1', 'weak', 1);
+  assert.equal(live.weak.layers, 31);
+  assert.deepEqual({ ...fight.result().perPlayer.p1.layerGains }, { weak: 1 });
+  assert.equal(ps.bonds.weak.layers, 7);
+  assert.equal(ps.layers[id], 30);
+});
+test('Girls Band solo grants two layers once at prep start and uses match RNG for ties', (t) => {
+  const set = composed(t),
+    id = 'bond_x_currency_protocol_girls_band';
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const deploy = (id) => {
+    const chess = 'chess_x_currency_roster_test_' + id;
+    const tile = legalTileFor(h.m, ps, chess);
+    give(h.m, ps, chess, 'board', tile);
+    return tile.join(',');
+  };
+
+  deploy('059_a');
+  const before = ps.layers[id] ?? 0;
+  h.m.enterPrep();
+  assert.equal(ps.layers[id], before + 2);
+  assert.ok(
+    h.sent.some(
+      ([pid, msg]) => pid === 'p_0' && msg.t === 'm.layer' && msg.girlsBand && msg.bondId === id && msg.add === 2,
+    ),
+  );
+  ps.recompute();
+  assert.equal(ps.layers[id], before + 2);
+  const { bonds } = ps;
+  const other = Object.keys(bonds).find((k) => k !== id);
+  const random = h.m.rngMeta;
+  const realPick = random.pick.bind(random);
+  let draws = 0;
+  random.pick = (list) => {
+    draws++;
+    assert.deepEqual(new Set(list), new Set([id, other]));
+    return other;
+  };
+  bonds[other] = { active: true, count: 2, tier: 1, layers: bonds[id].layers };
+  const n = ps.layers[other] ?? 0;
+  applyGirlsBandSolo(ps);
+  random.pick = realPick;
+  assert.equal(draws, 1);
+  assert.equal(ps.layers[other], n + 2);
 });

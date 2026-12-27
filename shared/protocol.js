@@ -849,7 +849,7 @@ export const S2C = [
   'm.ticker',
   'm.emote',
   'm.result',
-  // m.layer { playerId, bondId, add } — own live prep layer gain; ephemeral, never replayed on resync.
+  // m.layer { playerId, bondId, add, girlsBand? } — own live prep layer gain; ephemeral, never replayed on resync.
   'm.layer',
   // m.unitStats { seq, round, units: [unitStatsEntry] } — the answer to g.unitStats (the requester only)
   'm.unitStats',

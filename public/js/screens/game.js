@@ -104,6 +104,7 @@ import { useGameData, GIcon, UnitThumb } from '../ui/gameComponents.js';
 import { useFieldView } from '../ui/fieldHost.js';
 import { sideLayout, watchHudLayout } from '../ui/hudLayout.js';
 import { TopBar, liveLp, ownLeaks, uniteRemaining, tempInfo, tempReadyReason } from '../ui/hud.js';
+import { useBandStage } from '../ui/useBandStage.js';
 import { BondStrip, BondPopup } from '../ui/bondStrip.js';
 import { TeamPanel } from '../ui/teamPanel.js';
 import { ShopBar } from '../ui/shopBar.js';
@@ -2546,6 +2547,17 @@ function MatchScreen() {
     ? watchedP?.name || players.find((p) => watching === p.fieldId)?.name || t('队友')
     : null;
   const stripBonds = strip.bonds;
+  const ensemble = useBandStage({
+    myId,
+    view,
+    prep: showPrep && phase === PHASE.PREP,
+    round: pub?.round,
+    strip,
+    pieces: placeCtx.pieces,
+    stripReady: !bondsCollapsed && !hudIn,
+    combat,
+    battle: battleState,
+  });
   // a popup opened from the strip or from 本局信息 closes when the strip changes hands (another teammate scouted /
   // a ‹ › half / back to the own bonds); one opened from a card's chip keeps its unit owner
   const stripOwnerRef = useRef(strip.ownerId);
@@ -2782,7 +2794,7 @@ function MatchScreen() {
             setBondsCollapsed(!bondsCollapsed);
           }}><${Icon} name=${bondsCollapsed ? 'chevronRight' : 'chevronLeft'} /></button>
         <div id="match-bond-strip" class="gm__bond-list" hidden=${bondsCollapsed}>
-          <${BondStrip} bonds=${stripBonds} layersDisabled=${layersDisabled} openId=${bondPop && bondPop.ownerId === strip.ownerId ? bondPop.bondId : null}
+          <${BondStrip} bonds=${stripBonds} ensemble=${ensemble} layersDisabled=${layersDisabled} openId=${bondPop && bondPop.ownerId === strip.ownerId ? bondPop.bondId : null}
             owner=${strip.name} onOpen=${(id) => openBond(id, strip.ownerId, 'strip')} />
         </div>
       </div>
