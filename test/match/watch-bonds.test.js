@@ -372,7 +372,35 @@ test('runner: a battle that disables gains (联防 / boss) publishes no live lay
   r.runner.dispose();
 });
 
-test('Girls Band shows temporary layers with gains disabled and clears them on entering prep', async (t) => {
+test('Girls Band removes only the opening boost on b.end and keeps real gains through SETTLE', async (t) => {
+  const start = realStart();
+  const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+  const [other, high] = Object.keys(sp.bonds);
+  const id = 'bond_x_currency_protocol_girls_band';
+  sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+  sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+  sp.bonds[high] = { count: 2, tier: 1, active: true, layers: 40 };
+  const r = rig();
+  t.after(() => r.runner.dispose());
+  r.net.emit('b.start', start);
+  await r.settle();
+  const e = r.runner._entries.get(start.battleId);
+  const layers = () => r.store.get().match.battle.bondLayers.p_0;
+  assert.equal(layers()[other], 30);
+  e.battle.addLayers('p_0', other, 1, 'test');
+  e.battle.addLayers('p_0', id, 2, 'test');
+  e.battle.addLayers('p_0', high, 3, 'test');
+  r.advance(100);
+  assert.equal(layers()[other], 31);
+  r.net.emit('b.end', { battleId: start.battleId, reason: 'forced' });
+  r.store.patch('match', { public: { phase: 'SETTLE' } });
+  assert.equal(e.result.perPlayer.p_0.layerGains[other], 1);
+  assert.equal(layers()[other], 8);
+  assert.equal(layers()[id], 32);
+  assert.equal(layers()[high], 43);
+});
+
+test('Girls Band clears temporary layers at battle end even with gains disabled', async (t) => {
   const start = realStart();
   start.spec.flags = { ...start.spec.flags, layerGainsEnabled: false };
   const sp = start.spec.players.find((p) => p.playerId === 'p_0');
@@ -389,6 +417,9 @@ test('Girls Band shows temporary layers with gains disabled and clears them on e
   assert.ok(r.store.get().match.battle.ensemble.p_0.includes(other));
   assert.ok(!r.store.get().match.battle.ensemble.p_0.includes(id));
   assert.equal(sp.bonds[other].layers, 7);
+  r.net.emit('b.end', { battleId: start.battleId, reason: 'forced' });
+  r.store.patch('match', { public: { phase: 'SETTLE' } });
+  assert.deepEqual(r.store.get().match.battle.bondLayers, {});
   r.store.patch('match', { public: { phase: 'PREP' } });
   assert.deepEqual(r.store.get().match.battle?.bondLayers ?? {}, {});
 });

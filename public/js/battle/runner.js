@@ -451,7 +451,7 @@ export function createBattleRunner(deps) {
       paused: pausedAt != null,
       leaks: leakMap(),
       uniteLeft: uniteLeftMap(),
-      ensemble: e.battle?.ensemble,
+      ensemble: e.done ? undefined : e.battle?.ensemble,
       bondLayers: layerMap(),
     };
   }
@@ -522,15 +522,20 @@ export function createBattleRunner(deps) {
     const b = e.battle;
     if (!b || typeof b.getPlayer !== 'function') return;
     if (b.flags?.layerGainsEnabled === false && !b.ensemble) return;
+    // Only the opening floor is temporary. The band's own layers can also grow during combat.
+    const finishedEnsemble = e.done && b.ensemble;
     let sum = 0;
     let live = null;
     for (const sp of Array.isArray(e.spec.players) ? e.spec.players : []) {
       const ps = sp && sp.playerId != null ? b.getPlayer(sp.playerId) : null;
       if (!ps || !ps.bonds || typeof ps.bonds !== 'object') continue;
       const start = sp.bonds && typeof sp.bonds === 'object' ? sp.bonds : {};
+      const raised = finishedEnsemble?.[sp.playerId];
       for (const id of Object.keys(ps.bonds)) {
-        const n = Number(ps.bonds[id] && ps.bonds[id].layers) || 0;
+        const current = Number(ps.bonds[id] && ps.bonds[id].layers) || 0;
         const from = Number(start[id] && start[id].layers) || 0;
+        const temporary = raised?.includes(id) ? start.bond_x_currency_protocol_girls_band.layers - from : 0;
+        const n = current - temporary;
         if (!(n > from)) continue;
         sum += n - from;
         if (!live) live = {};
@@ -538,7 +543,8 @@ export function createBattleRunner(deps) {
         live[sp.playerId][id] = n;
       }
     }
-    if (sum === e.layerSum) return;
+    // Final gains can offset the removed boost without changing the total.
+    if (!finishedEnsemble && sum === e.layerSum) return;
     e.layerSum = sum;
     e.live = live;
     leaksDirty = true;
@@ -864,6 +870,7 @@ export function createBattleRunner(deps) {
     e.failed = true;
     e.authoritative = false;
     e.done = true;
+    if (e.battle?.ensemble) noteLayers(e);
     e.host?.stop();
     if (parked && parked.host === e.host) parked = null;
     stats.errors++;

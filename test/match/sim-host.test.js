@@ -622,4 +622,13 @@ test('Girls Band: a Worker battle exposes temporary recipients to the HUD even w
   await runner.onStart({ battleId: 'probe', fieldId: 'n:p1', authoritative: true, own: true, spec });
   assert.deepEqual(runner.state()?.ensemble, { p1: ['low'] });
   assert.deepEqual(runner.state()?.bondLayers, { p1: { low: 30 } });
+  const finished = new Promise((resolve) => {
+    runner.on('state', (state) => {
+      if (state?.done) resolve(state);
+    });
+  });
+  runner.onEnd({ battleId: 'probe', reason: 'forced' });
+  const state = await finished;
+  assert.deepEqual(state.bondLayers, {});
+  assert.equal(state.ensemble, undefined);
 });
