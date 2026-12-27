@@ -2597,7 +2597,6 @@ export class UnitView {
       if (!this.isEnemy) this.hpFill.tint = k < 0.3 ? COLORS.hpAllyLow : COLORS.hpAlly;
     }
     // 业火 我执: her HP sits on the 1-HP floor and the damage past it fills a pool — the red bar over the drained green one
-    if (this.summonCounts || this.summonBadge) updateSummonBadge(this, showHp, x0 + bw / 2, cy + bh / 2 + 2, bw, t);
     const neg = showHp ? this.neg : 0;
     this.negFill.visible = neg > 0;
     if (neg > 0) {
@@ -2713,7 +2712,11 @@ export class UnitView {
       rowsTop + wolfH + coinH,
       s,
     );
-    this._updateElementBar(showBars && !!this.el, x0, bw, rowsTop + wolfH + coinH + energyH + 1, spH, s, t);
+    rowsTop += wolfH + coinH + energyH;
+    if (this.summonCounts || this.summonBadge) {
+      rowsTop += updateSummonBadge(this, showHp, x0 + bw / 2, rowsTop + 2, bw, t);
+    }
+    this._updateElementBar(showBars && !!this.el, x0, bw, rowsTop + 1, spH, s, t);
     this._updateDownRing(!prep && !!this.down && !this.alive, x, this.screen.y - DOWN_LOOK.height * s, s, t);
     // blocked marker at the feet (enemies held by a blocker)
     const blocked = !prep && this.alive && this.isEnemy && this.flags & UF.BLOCKED;

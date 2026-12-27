@@ -856,6 +856,49 @@ test('Summon badge follows distinct attacker counts below HP and disappears on o
   }
 });
 
+test('Summon badge reserves the element gauge row, expands to fit double digits and handles zero counts', () => {
+  const v = view({ side: 'enemy', kind: 'enemy' });
+  const el = { el: 'burn', elFill: 0.5, elUntil: 0, elDur: 0 };
+  try {
+    v.sync(sample({ ...el, hp: 800 }), 0);
+    v.update(0.02, cam(), 0);
+    const noBadge = v._elBar.bg.position.y;
+    v.sync(sample({ ...el, hp: 800, summonCounts: [0, 6] }), 1);
+    v.update(0.02, cam(), 1);
+    assert.equal(v.summonPulseAt, undefined);
+    assert.ok(Number.isFinite(v.summonBadge.scale.x));
+    const pill = v.summonBg;
+    let rect;
+    pill.drawRoundedRect = (...args) => {
+      rect = args;
+      return pill;
+    };
+    // Fake PIXI has no text rasterization; model measured Arial widths.
+    v.summonLabel.width = 17;
+    v.sync(sample({ ...el, hp: 800, summonCounts: [6, 6] }), 2);
+    v.update(0.02, cam(), 2);
+    assert.equal(rect[2], 44);
+    const scale = v.summonBadge.scale.y;
+    assert.ok(v._elBar.bg.position.y - v._elBar.bg.height / 2 >= v.summonBadge.y + 16 * scale);
+    assert.ok(v._elBar.bg.position.y > noBadge);
+
+    v.summonLabel.width = 31;
+    v.sync(sample({ ...el, hp: 800, summonCounts: [10, 10] }), 3);
+    v.update(0.02, cam(), 2.9); // slightly earlier render clock: clamp the pulse
+    assert.ok(v.summonBadge.scale.y <= scale + 1e-6);
+    assert.ok(rect[2] > 44);
+    assert.ok(v.summonLabel.x - 31 / 2 > v.summonGlyph.x - 7);
+    assert.ok(v.summonLabel.x + 31 / 2 < rect[0] + rect[2]);
+    assert.ok(v._elBar.bg.position.y - v._elBar.bg.height / 2 >= v.summonBadge.y + 16 * v.summonBadge.scale.y);
+    v.sync(sample({ ...el, hp: 800 }), 4);
+    v.update(0.02, cam(), 4);
+    assert.equal(v.summonBadge.visible, false);
+    assert.equal(v._elBar.bg.position.y, noBadge);
+  } finally {
+    v.destroy();
+  }
+});
+
 test('Summon entry and counter pulse use the field clock after nonzero prep time', () => {
   let clock = 10.03;
   const pet = view({ kind: 'token' }, { fieldClock: () => clock });

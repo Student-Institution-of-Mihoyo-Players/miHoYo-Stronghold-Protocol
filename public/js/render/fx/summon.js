@@ -32,7 +32,6 @@ export function updateSummonBadge(v, show, x, y, width, t) {
     const badge = (v.summonBadge = new P.Container());
     hud.addChild(badge);
     const bg = new P.Graphics();
-    bg.beginFill(0x0b1124, 0.93).drawRoundedRect(-22, 0, 44, 16, 6).endFill();
     const glyph = new P.Graphics();
     // A split fletching and a second chevron keep the downward direction clear at HUD size.
     glyph
@@ -43,22 +42,34 @@ export function updateSummonBadge(v, show, x, y, width, t) {
     const label = new P.Text('', { fontFamily: 'Arial', fontWeight: 'bold', fontSize: 12, fill: 0xffffff });
     label.resolution = 2;
     label.anchor.set(0.5);
-    label.position.set(6, 8);
+    label.position.set(8, 8);
     badge.addChild(bg, glyph, label);
+    v.summonBg = bg;
     v.summonLabel = label;
     v.summonGlyph = glyph;
   }
   const badge = v.summonBadge;
   badge.visible = true;
   const [n, max] = counts;
-  const pulse = Math.max(0, 1 - (t - v.summonPulseAt) / 0.23);
+  const pulse = v.summonPulseAt != null ? Math.min(1, Math.max(0, 1 - (t - v.summonPulseAt) / 0.23)) : 0;
   const color = n >= max ? 0xffcf63 : 0xa1eaff;
-  v.summonLabel.text = n + '/' + max;
+  const text = n + '/' + max;
+  if (v.summonLabel.text !== text) {
+    v.summonLabel.text = text;
+    // Reserve room for the glyph and padding independently of measured text width.
+    const pillWidth = Math.max(44, Math.ceil(v.summonLabel.width) + 26);
+    v.summonBg
+      .clear()
+      .beginFill(0x0b1124, 0.93)
+      .drawRoundedRect(-pillWidth / 2, 0, pillWidth, 16, 6)
+      .endFill();
+    v.summonGlyph.position.x = 22 - pillWidth / 2;
+  }
   v.summonGlyph.tint = v.summonLabel.tint = pulse > 0.65 ? 0xfff9e1 : color;
   const scale = Math.min(1.1, Math.max(0.78, width / 54));
   badge.scale.set(scale * (1 + 0.15 * pulse));
   badge.position.set(x, y);
-  return 19 * scale;
+  return 2 + 19 * scale;
 }
 
 export function updateSummonEntry(v, x, y, s, t) {

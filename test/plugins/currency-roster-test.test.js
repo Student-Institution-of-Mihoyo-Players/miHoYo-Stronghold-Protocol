@@ -2025,7 +2025,66 @@ test('Summon weakening spreads through AoE ATK and deduplicates overlapping atta
   assert.deepEqual(other.mem.summonCount, [3, 6]);
   assert.equal(other.s.dmgDealtMul, 0.97);
   assert.equal(other.findBuff('bond:hsr:summon:weaken').mods.defPct, -0.09);
+
+  // A higher-priority damageApplied listener may kill the victim before Summon runs.
+  const dead = spawn(3);
+  b.on(
+    'damageApplied',
+    ({ target }) => {
+      if (target === dead) b.kill(target);
+    },
+    { priority: 100 },
+  );
+  hit(1, dead);
+  assert.equal(dead.alive, false);
+  assert.equal(dead.mem.summonCount, undefined);
+  const old = other.findBuff('bond:hsr:summon:weaken');
+  assert.equal(old.onSpread({ battle: b, unit: other, target: dead, buff: old }), false);
+  assert.equal(dead.mem.summonCount, undefined);
+
+  const applications = [];
+  b.on('debuffApplied', (e) => {
+    if (e.buff.key === 'bond:hsr:summon:weaken') applications.push(e.target.id);
+  });
+  b.players[0].bonds.bond_x_currency_protocol_summon.layers = 30;
+  b.emit('tick', {});
+  assert.deepEqual(a.mem.summonCount, [2, 7]);
+  assert.deepEqual(other.mem.summonCount, [3, 7]);
+  assert.equal(other.findBuff('bond:hsr:summon:weaken'), old);
+  assert.deepEqual(applications, []);
+  assert.equal(dead.mem.summonCount, undefined);
   assert.deepEqual(b.errors, []);
+});
+
+test('Summon live cap is resolved once in all five locales', async (t) => {
+  const set = composed(t, [], true);
+  const id = 'bond_x_currency_protocol_summon';
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: set.data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get('i18n/' + lang + '.json').body.toString('utf8')),
+  });
+  for (const [lang, tail] of [
+    ['zh', '每30层'],
+    ['en', 'per 30 stacks'],
+    ['ja', '30層ごと'],
+    ['ko', '30중첩마다'],
+    ['zh-TW', '每30層'],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.ok(bond.desc.includes(tail));
+    assert.ok(bond.descRaw.includes(tail));
+    assert.ok(!bond.effectDesc.includes(tail));
+    assert.ok(!bond.effectDescRaw.includes(tail));
+    const effect = richTextPlain(formatBondEffect(bond, 60));
+    assert.match(effect, /68(?:[.]0)?%/);
+    assert.match(effect, /8/);
+    assert.ok(!effect.includes(tail));
+  }
 });
 
 test('Dreamweave counts the five distinct board members through a match and localizes the live share', async (t) => {

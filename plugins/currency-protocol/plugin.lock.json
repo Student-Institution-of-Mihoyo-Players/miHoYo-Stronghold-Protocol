@@ -133,20 +133,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "0066c185cdeffcc42e872064cfe0e5f3dddf51750c9dcaeccb5a14617b2c8cf1",
-      "bytes": 13159
+      "sha256": "6782a40fb2eea8ae120ce2b386a8e2943ab35abd9548c0f7ce7f6c1124e4df76",
+      "bytes": 13115
     },
     "i18n/ja.json": {
-      "sha256": "d13e5667f1f4e46dca378dd7ad8eb1b84f9081d26cc4df84609e56ca0d0fbb97",
-      "bytes": 12482
+      "sha256": "e779f34c8a28a4ad66f8a90527d75bf989a724da37ff30e094bcee6594ec4d23",
+      "bytes": 12410
     },
     "i18n/ko.json": {
-      "sha256": "a0917d0a2bd037230d53eadcd20f0dc4f8902a304bed7fd6d17e04a9410a8b9c",
-      "bytes": 12322
+      "sha256": "1c5dc5e3d1dbeb884f76d7ca092333a7602ea3182989c4f2887acc5a12abcdb2",
+      "bytes": 12236
     },
     "i18n/zh-TW.json": {
-      "sha256": "5fab2cfc48e2af935b47ca646e02134de56a9e91bbcdaa45ffd85ad05c3a71f5",
-      "bytes": 10295
+      "sha256": "093f34755b599a3c91f1d29b445eea5eaf6e40189aec8f4be79670283b24931a",
+      "bytes": 10241
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -241,8 +241,8 @@
       "bytes": 1393
     },
     "modules/bonds/summon/bond.json": {
-      "sha256": "9277f50efe81d2dfe64a41e71392f54a3530b746b03a684816969de504e65740",
-      "bytes": 2171
+      "sha256": "d5d2ba6c5cba6633ad30bde9b3a009c6dc56dd5594e3ca1dd1100a86cab1c45e",
+      "bytes": 2117
     },
     "modules/bonds/trailblaze-silver-rail/README.md": {
       "sha256": "5b453285d53fd0a777f32689d0610ec41e2a6ab80013c6c1bd6bf03caab4ab5c",

@@ -21,6 +21,7 @@ export function installSummon(battle) {
   }
   // AoE ATK transfers the attacker identities too, so later direct hits still deduplicate.
   function spreadWeaken({ unit, target }) {
+    if (!unit.alive || !target.alive) return false;
     const sources = targets.get(unit);
     if (!sources?.size) return false;
     const seen = targets.get(target) ?? new Set();
@@ -30,6 +31,7 @@ export function installSummon(battle) {
     return true;
   }
   function weaken(target, count, limit = cap, spread = false) {
+    if (!target.alive) return;
     target.mem.summonCount = [count, limit];
     battle.addBuff(target, {
       key: WEAKEN,
@@ -57,11 +59,17 @@ export function installSummon(battle) {
       if (bond.tier >= 2) limit = Math.max(limit, bb.base_attackers + Math.floor(layers / bb.stacks_per_attacker));
     }
     if (limit !== cap) {
-      for (const [target, seen] of targets) {
-        const count = Math.min(limit, seen.size);
-        weaken(target, count, limit);
-      }
       cap = limit;
+      for (const [target, seen] of targets) {
+        if (!target.alive) {
+          targets.delete(target);
+          continue;
+        }
+        const count = Math.min(limit, seen.size);
+        // Merely updating the displayed cap is not a new debuff application.
+        if (count === target.mem.summonCount?.[0]) target.mem.summonCount = [count, limit];
+        else weaken(target, count, limit);
+      }
     }
   }
   refresh();
@@ -74,7 +82,13 @@ export function installSummon(battle) {
   battle.on('tick', refresh);
   if (!cap) return;
   battle.on('damageApplied', ({ source, target, dmg }) => {
-    if (target.side !== 'enemy' || source?.side !== 'ally' || (source.kind !== 'op' && !summon(source))) return;
+    if (
+      !target.alive ||
+      target.side !== 'enemy' ||
+      source?.side !== 'ally' ||
+      (source.kind !== 'op' && !summon(source))
+    )
+      return;
     if (
       source.def?.excludedBonds?.includes(ID) ||
       (!dmg.isAttack && !dmg.isSkill) ||
