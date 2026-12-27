@@ -81,8 +81,8 @@
         "desc": "<3 members> Deploy a Starskiff that can carry up to 3 items. At battle start, it takes off and periodically locks onto the enemy with the highest Max HP. Its laser deals Arts DMG to all enemies on the targeted tile. DMG increases with each layer.\n<Every 30 layers> Gain 1 random piece of basic equipment.\n<5 members> The Starskiff can carry 1 additional item. The Starskiff and equipped Xianzhou Fleet members gain ATK. Each item equipped on the field further increases this bonus."
       },
       "bond_x_currency_protocol_stellar_travelers": {
-        "name": "Stellar Travelers",
-        "desc": "Faction bond. Counts deployed members."
+        "name": "Galactic Voyager",
+        "desc": "<2 Members>At the end of preparation, all active bonds gain 2 layers.\n<3 Members>All characters trigger their end-of-preparation traits 1 additional time."
       },
       "bond_x_currency_protocol_break": {
         "name": "Break",

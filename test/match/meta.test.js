@@ -314,3 +314,36 @@ test('choice:<id> handler overrides the family default, runs once, and other sou
   assert.ok(a.effects.some((e) => e.id === 'wealth'));
   m.dispose();
 });
+
+test('Galactic Voyager respects board-only traits and does not repeat global prep-end hooks', (t) => {
+  const reg = registerBuiltins(new MetaRegistry(), DATA);
+  const trait = Object.values(DATA.garrisons).find(
+    (g) =>
+      g.eventType === 'SERVER_PREP_FIN' &&
+      g.bbStr?.conditionkey === 'character_target_inboard' &&
+      g.owners.some((id) => DATA.chess[id]?.visible && !DATA.chess[id].isGolden),
+  );
+  let traits = 0,
+    globals = 0;
+  reg.global('prepEndCounter', {
+    onPrepEnd() {
+      globals++;
+    },
+  });
+  reg.garrison(trait.effectKey, {
+    onPrepEnd() {
+      traits++;
+    },
+  });
+  const { m, ps } = metaMatch(reg);
+  t.after(() => m.dispose());
+  const id = trait.owners.find((id) => DATA.chess[id]?.visible && !DATA.chess[id].isGolden);
+  const piece = give(m, ps, id);
+  ps.bonds.bond_x_currency_protocol_stellar_travelers = { active: true, tier: 2, count: 3, layers: 0 };
+  m.dispatch(ps, 'onPrepEnd', {});
+  assert.deepEqual([traits, globals], [0, 1]);
+  ps.hand[ps.hand.indexOf(piece)] = null;
+  ps.board.set('10,4', piece);
+  m.dispatch(ps, 'onPrepEnd', {});
+  assert.deepEqual([traits, globals], [2, 2]);
+});

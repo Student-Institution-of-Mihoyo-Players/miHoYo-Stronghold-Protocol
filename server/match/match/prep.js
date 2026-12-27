@@ -253,7 +253,12 @@ export class MatchPrep {
     this._cancelRehearsal();
     this.setDeadline(0);
     const alive = this.alivePlayers();
-    for (const ps of alive) this.dispatch(ps, 'onPrepEnd', { round: this.round });
+    for (const ps of alive) {
+      const cue = this.dispatch(ps, 'onPrepEnd', { round: this.round })?.voyager;
+      if (cue && (cue.gains.length || cue.uids.length)) {
+        this.sendTo(ps.playerId, { t: 'm.voyager', playerId: ps.playerId, gains: cue.gains, uids: cue.uids });
+      }
+    }
     for (const ps of alive) ps.endPrep();
     const r = this.round;
     if (r === this.gd.bossRound) {

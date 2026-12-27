@@ -268,10 +268,28 @@ export class EffectDispatcher {
         return;
       }
     } else ctx = makeCtx(this.m, ps, source, hook, ev);
+    // Both operator traits and native garrisons arrive here after normal eligibility checks.
+    // A copied or manually triggered effect is not another preparation deadline.
+    if (hook === 'onPrepEnd' && source.kind === 'garrison' && !source.trigger) {
+      const voyager = ps.bonds?.bond_x_currency_protocol_stellar_travelers;
+      if (voyager?.active && voyager.tier >= 2) repeat++;
+    }
     for (let i = 0; i < repeat; i++) {
       if (!this._allowScript(handler, hook)) break;
       try {
-        fn.call(handler, ctx, ev);
+        const triggered = fn.call(handler, ctx, ev);
+        // DSL handlers report false if none of their original conditions passed.
+        if (
+          i === 1 &&
+          hook === 'onPrepEnd' &&
+          ev.voyager &&
+          triggered !== false &&
+          source.kind === 'garrison' &&
+          !source.trigger
+        ) {
+          const uid = source.piece?.uid;
+          if (uid != null && !ev.voyager.uids.includes(uid)) ev.voyager.uids.push(uid);
+        }
       } catch (e) {
         this._report(key, hook, e);
       }

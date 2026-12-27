@@ -1836,3 +1836,82 @@ test('Follow-Up replay only executes after crossing the acknowledged shared boss
   assert.equal(h.result().perPlayer.p1.damageDealt, 1000);
   assert.deepEqual(h.b.errors, []);
 });
+
+test('Galactic Voyager grants active bonds once and repeats eligible prep-end traits across factions', (t) => {
+  const set = composed(t, [], true);
+  const id = 'bond_x_currency_protocol_stellar_travelers';
+  const br = 'bond_x_currency_protocol_break';
+  const guard = 'bond_x_currency_protocol_guard';
+  const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
+  assert.deepEqual(
+    members.map((c) => c.name).sort(),
+    ['忘归人', '波提欧', '娜塔莎', '大黑塔', '罗刹', '砂金', '克拉拉'].sort(),
+  );
+  const files = contentSetFiles(set);
+  for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
+    const bond = JSON.parse(files.get('i18n/' + lang + '.json').body.toString('utf8')).files.bonds[id];
+    assert.ok(bond.desc.includes('2') && bond.desc.includes('3'));
+    if (lang === 'en') assert.equal(bond.name, 'Galactic Voyager');
+  }
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const deploy = (suffix) => {
+    const chess = 'chess_x_currency_roster_test_' + suffix;
+    const tile = legalTileFor(h.m, ps, chess);
+    give(h.m, ps, chess, 'board', tile);
+    return tile.join(',');
+  };
+  const gains = () => {
+    const counts = () => [id, br, guard].map((key) => ps.layers[key] ?? 0);
+    const before = counts();
+    h.m.dispatch(ps, 'onPrepEnd', { round: h.m.round });
+    return counts().map((n, i) => n - before[i]);
+  };
+  deploy('053_a'); // Fugue
+  assert.deepEqual(gains(), [0, 0, 0]);
+  deploy('055_a'); // Boothill
+  deploy('028_a'); // Rappa has a prep-end trait, but is not a Voyager.
+  assert.equal(ps.bonds[id].tier, 1);
+  assert.deepEqual(gains(), [2, 3, 0]);
+  const tile = deploy('022_a'); // Aventurine
+  assert.equal(ps.bonds[id].tier, 2);
+  assert.deepEqual(gains(), [4, 4, 0]);
+  ps.layers[br] = 998;
+  ps.recompute();
+  assert.deepEqual(gains(), [4, 1, 0]);
+  ps.board.delete(tile);
+  ps.recompute();
+  assert.deepEqual(gains(), [2, 0, 0]);
+  deploy('022_a');
+  ps.layers[br] = 998;
+  ps.recompute();
+  const expected = Object.fromEntries(
+    Object.entries(ps.bonds)
+      .filter(([, b]) => b.active)
+      .map(([key]) => [key, key === br ? 1 : 2]),
+  );
+  h.m.endPrep();
+  const cues = h.sent.filter(([, msg]) => msg.t === 'm.voyager');
+  assert.equal(cues.length, 1);
+  const [[recipient, cue]] = cues;
+  assert.equal(recipient, ps.playerId);
+  assert.equal(cue.playerId, ps.playerId);
+  assert.deepEqual(Object.fromEntries(cue.gains.map((g) => [g.bondId, g.add])), expected);
+  assert.deepEqual(
+    cue.uids.sort(),
+    [...ps.board.values()]
+      .filter((p) => ['022_a', '028_a'].some((s) => p.id.endsWith(s)))
+      .map((p) => p.uid)
+      .sort(),
+  );
+  assert.equal(cue.uids.length, 2);
+});

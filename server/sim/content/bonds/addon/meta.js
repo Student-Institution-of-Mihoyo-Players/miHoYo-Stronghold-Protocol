@@ -166,6 +166,20 @@ export function registerMeta(registry) {
     },
   });
 
+  const voyager = 'bond_x_currency_protocol_stellar_travelers';
+  registry.bond(voyager, {
+    onPrepEnd(ctx, ev) {
+      if (!ctx.bondActive(voyager)) return;
+      ev.voyager = { gains: [], uids: [] };
+      // Snapshot the recipients before any layer milestones can change membership.
+      for (const [id, bond] of Object.entries(ctx.bonds())) {
+        if (!bond.active) continue;
+        const add = ctx.addLayers(id, 2, { requireActive: true, reason: 'bond:' + voyager });
+        if (add > 0) ev.voyager.gains.push({ bondId: id, add });
+      }
+    },
+  });
+
   registry.bond('deputShip', {
     onPrepEnd(ctx) {
       const me = ctx.bond('deputShip');
