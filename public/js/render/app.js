@@ -2539,7 +2539,7 @@ export async function createFieldView(host, options = {}) {
         case 'fx': {
           if (e[1] === 'littleGiantsGain') {
             const v = battleView(e[4]?.id);
-            if (v && !reduceMotion?.matches) v.giantGainAt = now;
+            if (v && !reduceMotion?.matches) v.giantGainAt = clock; // UnitView.update uses the field clock, including prep.
             break;
           }
           if (e[1] === 'plugin' && typeof e[4]?.aimRange === 'boolean') {

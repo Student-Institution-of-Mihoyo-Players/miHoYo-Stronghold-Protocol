@@ -483,6 +483,51 @@ describe('render engine in headless Chrome', { skip }, () => {
     assert.deepEqual(problems, []);
   });
 
+  test('Little Giants gain cue survives prep time and expires on the field clock', async () => {
+    const { page, problems } = await open('scene=prep&panel=0', 1280, 720);
+    const result = await page.evaluate(async () => {
+      const { createFieldView } = await import('/js/render/app.js');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0';
+      document.body.appendChild(host);
+      let time = 0;
+      const view = await createFieldView(host, { playbackTime: () => time });
+      const { ticker } = view.debug.app;
+      ticker.stop();
+      let tick = performance.now();
+      const frame = () => ticker.update((tick += 33));
+      try {
+        view.setPrep({ board: [], hand: [], temp: [] });
+        frame();
+        time = 10;
+        frame();
+        view.enterBattle({
+          fieldId: 'giants',
+          kind: 'normal',
+          rect: { r0: 9, r1: 12, c0: 0, c1: 10 },
+          units: [{ id: 1, kind: 'op', side: 'ally', x: 3, y: 10, facing: 1, maxHp: 100 }],
+        });
+        view.pushSnapshot({ gt: 0.03, units: [[1, 3, 10, 100, 100, 0, 0, 0, 0]] });
+        frame();
+        view.pushEvents({ gt: 0.03, ev: [['fx', 'littleGiantsGain', 3, 10, { id: 1 }]] });
+        frame();
+        const unit = view.debug.views.get(1);
+        time += 0.2;
+        frame();
+        const visible = unit.giantGain?.alpha > 0;
+        time += 0.7;
+        frame();
+        return { visible, cleared: unit.giantGain === null && unit.giantGainAt === null };
+      } finally {
+        view.destroy();
+        host.remove();
+      }
+    });
+    await page.close();
+    assert.deepEqual(result, { visible: true, cleared: true });
+    assert.deepEqual(problems, []);
+  });
+
   test('API survives junk input, calls in any order, and double destroy', async () => {
     const { page, problems } = await open('scene=prep&panel=0', 1280, 720);
     await wait(1000);
