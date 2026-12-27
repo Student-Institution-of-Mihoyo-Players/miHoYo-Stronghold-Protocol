@@ -5,7 +5,7 @@ const ID = 'bond_x_currency_protocol_dreamweave';
 const SHARE = 'bond:dreamweave:share';
 const SLOW = 'bond:dreamweave:slow';
 
-// [ASSUMED] Use current stats including other buffs, never another thread's contribution.
+// [ASSUMED] Apply shared ATK after the recipient's atkPct but before their ATK multipliers.
 function share(battle, unit, atkFinal, aspd) {
   const old = unit.findBuff(SHARE);
   if (!atkFinal && !aspd) {
@@ -39,6 +39,7 @@ export function installDreamweave(battle) {
           share(battle, unit, 0, 0);
           continue;
         }
+        // [ASSUMED] Include other buffs but exclude Dreamweave to prevent feedback.
         // Unit.s is replaced whenever any modifier changes.
         if (donors.get(unit)?.stats !== unit.s)
           donors.set(unit, { stats: unit.s, value: unit.attackStatsWithout(SHARE) });
@@ -55,6 +56,7 @@ export function installDreamweave(battle) {
           const b = members[j];
           const key = `${a.id}:${b.id}`;
           active.add(key);
+          // [ASSUMED] Redeployment rebuilds only the broken links, resetting their per-enemy cooldowns.
           if (!links.has(key)) links.set(key, { a, b, next: new WeakMap() });
         }
       }

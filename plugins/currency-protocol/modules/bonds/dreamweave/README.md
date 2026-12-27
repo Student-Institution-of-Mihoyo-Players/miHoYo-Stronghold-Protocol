@@ -21,6 +21,13 @@ The coefficients live in `bond.json`. The current-effect tooltip uses the same l
 [ASSUMED] Other buffs contribute to the shared stats. Dreamweave itself is excluded from donor stats to
 avoid feedback. Summons and command reserves cannot form links. Squads in joint defense form separate networks.
 
-[ASSUMED] The first contact hits immediately. Each pair has a one-second cooldown per enemy, even on brief re-entry.
-Crossing Threads deal independent damage and apply the slow only once. The slow ends on leaving the last
+[ASSUMED] The recipient adds shared ATK (`atkFinal`) after percentage bonuses (`atkPct`) and before ATK
+multipliers (`atkMul` and cultivation). For example, a recipient with 100 base ATK, +50% ATK and a 2×
+multiplier who receives 40 ATK ends up with (100 × 1.5 + 40) × 2 = 380 ATK. The share contributes 80 ATK.
+
+[ASSUMED] The first contact hits immediately. Each intact Thread keeps a one-second cooldown per enemy,
+even on brief re-entry. Redeploying a member resets the cooldowns of the rebuilt Threads. They can hit the
+same enemy again on the next tick, even within one second of the previous hit. Other Threads keep their timers.
+
+[ASSUMED] Crossing Threads deal independent damage and apply the slow only once. The slow ends on leaving the last
 Thread and cannot spread. A normal enemy uses its circular collider and a large enemy uses its full hit rectangle.

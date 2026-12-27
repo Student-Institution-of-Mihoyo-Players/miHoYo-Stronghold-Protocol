@@ -80,6 +80,16 @@ test('Dreamweave shares live stats without self-amplification, reconnecting afte
   assert.deepEqual(h.b.errors, []);
 });
 
+test('Dreamweave adds shared ATK after recipient percentages and before recipient multipliers', () => {
+  const h = fixture(2);
+  const recipient = h.unit(1);
+  h.b.addBuff(recipient, { key: 'external', mods: { atkPct: 0.5, atkMul: 2 } });
+  h.step(2);
+  assert.equal(recipient.s.atk, (100 * 1.5 + 200 * 0.2) * 2);
+  assert.equal(h.unit(2).s.atk, 200 + 300 * 0.2);
+  assert.deepEqual(h.b.errors, []);
+});
+
 test('Dreamweave deals two attributed hits on contact, rate limits re-entry and removes slow immediately', () => {
   const h = fixture(2);
   const enemy = h.target();
@@ -105,6 +115,24 @@ test('Dreamweave deals two attributed hits on contact, rate limits re-entry and 
   assert.equal(h.snapshot().dreamweave, undefined);
   h.run(1.5);
   assert.equal(h.hits.length, 4);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Redeployment resets only rebuilt Threads, allowing a second hit within one second', () => {
+  const h = fixture(4);
+  h.target(); // Threads 1–2 and 3–4 cross here.
+  h.step();
+  assert.deepEqual(h.hits.map(([uid]) => uid).sort(), [1, 2, 3, 4]);
+  const a = h.unit(1);
+  h.b.retreat(a);
+  assert.ok(h.b.redeploy(a, { free: true }));
+  assert.equal(h.hits.length, 4);
+  h.step();
+  assert.ok(h.b.time < 1);
+  assert.deepEqual(
+    h.hits.slice(4).map(([uid]) => uid),
+    [1, 2],
+  );
   assert.deepEqual(h.b.errors, []);
 });
 
