@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "05c375aa90bc05354f7ec0756256a05fda49c1da6c7e9de34794f1a211216454",
-      "bytes": 8800
+      "sha256": "3caabbf699bb50f51aaad450bd97e57096770756b22e291f94c739f8ed96f7c6",
+      "bytes": 9138
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "96e85344ce8b9c9fb014d9db973350fa79c1b119457097dbffa4f449f933213d",
-      "bytes": 11241
+      "sha256": "d8924e0f41f14278410cbc8ad3bc31ae96c5d3050b1e70835043c621841a89bb",
+      "bytes": 13557
     },
     "i18n/ja.json": {
-      "sha256": "9c8be68f72361bc1f4ed853d1b27cbb12f079b913119f14a5cf4766b9a1f3cab",
-      "bytes": 9975
+      "sha256": "8571448636367444a68857605727f5e44e2fbe524ecf87b55e7721cfa25f15d2",
+      "bytes": 13180
     },
     "i18n/ko.json": {
-      "sha256": "e05b98a9c2221624ec2d628575168248ad4244ac7a2e107f142de3e9dedf8b5d",
-      "bytes": 9915
+      "sha256": "6f0a9b40d387a9163fa9ba1674951b19e44f7aeb3375f5d36982d1e90195bba3",
+      "bytes": 13005
     },
     "i18n/zh-TW.json": {
-      "sha256": "b01f7b43e60b6dabee54f681340e1c84966aa0a6775cf1465ec53374582f3444",
-      "bytes": 8236
+      "sha256": "35fb951e7fa23c5969297a0630dc13040acdc275b62c5a1d4d904d37a3802568",
+      "bytes": 10904
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -187,6 +187,14 @@
     "modules/bonds/damage-over-time/bond.json": {
       "sha256": "25bed72044e85ce166f78be84e7be524e80be44640ebfb13136f2ec1f2ebce7c",
       "bytes": 858
+    },
+    "modules/bonds/dreamweave/README.md": {
+      "sha256": "c63505f7188fc09dcd9f1d5bd82a26360f880e99efb72d2db8b307cdfdf48c73",
+      "bytes": 2401
+    },
+    "modules/bonds/dreamweave/bond.json": {
+      "sha256": "e1193eca16eb76e2c4aedca544451493fa6d34e7d2ab022900592873d9f6bae4",
+      "bytes": 1881
     },
     "modules/bonds/elation/bond.json": {
       "sha256": "e030503fc9fb3ea6d9bd7d121509495f16f3d26ab3c5d751a0ac13dceb4e90f1",
@@ -233,12 +241,20 @@
       "bytes": 361
     },
     "modules/bonds/roster-bonds.json": {
-      "sha256": "5ba1f9a412ec702952fd5bf0a47aa8dfd658ab2f0aa07059db9a746e3058ca3b",
-      "bytes": 1445
+      "sha256": "3f589aa0ea931c51304f4f988e7f8c7641fc173434d8304e1101968111175ccb",
+      "bytes": 847
     },
     "modules/bonds/stellar-travelers/bond.json": {
       "sha256": "5adf9c457bd7d94256540ed5325d9b41b6d2fe43859f2ed02673a1041c1f22a6",
       "bytes": 358
+    },
+    "modules/bonds/summon/README.md": {
+      "sha256": "56f7438bd71386183448ac111238204e8c3f2d3e63703f1db9fdaf856c9ddef8",
+      "bytes": 1393
+    },
+    "modules/bonds/summon/bond.json": {
+      "sha256": "d5d2ba6c5cba6633ad30bde9b3a009c6dc56dd5594e3ca1dd1100a86cab1c45e",
+      "bytes": 2117
     },
     "modules/bonds/trailblaze-silver-rail/README.md": {
       "sha256": "5b453285d53fd0a777f32689d0610ec41e2a6ab80013c6c1bd6bf03caab4ab5c",
@@ -253,8 +269,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "5da2b721831fc5809e1459b18706a5fe447714e50ccadd6e6ecdad693200e2bc",
-      "bytes": 4099
+      "sha256": "4b63c005e3b4db206bd24ebb2f4e1889f1069886b2ee2f69700c2c7b447a64b6",
+      "bytes": 4179
     }
   },
   "spine": {}

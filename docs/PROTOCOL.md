@@ -9,6 +9,9 @@ Sections 8 and 14 keep their original numbering so existing references to the pr
 
 ## 8. Network protocol (shared/protocol.js is normative)
 
+The optional `b.snap.dreamweave` list holds one `[unitIdA, unitIdB]` pair per active Thread in the field.
+The IDs reference the snapshot's unit tuples. An absent list means there are no Threads.
+
 For Trailblaze Silver Rail, `g.spaceAnchor {row,col,dir}` moves the free Space Anchor during preparation with at least three distinct deployed members. It may overlap a unit and uses no deployment slot. `m.private.spaceAnchor` reports its position and facing. PlayerBattleInput and BattleSpec carry `spaceAnchors: [{row,col,dir}]` for train traversal. Losing activation removes the marker immediately.
 
 Each `silverRailTrain` departure FX carries `carCount`, the number of vehicles including the engine (default 3 for older events). The `dur` field measures the time for a vehicle's front to cross the lane. The sim checks hits until the tail clears the lane and publishes `b.snap.silverRailTracks` tiles when the front of a five-member engine exits.
@@ -467,6 +470,8 @@ The same snapshot travels through server combat, in-page combat and Worker packe
 wall-clock countdown are required. `tools/golden.mjs` already excludes optional display fields from its canon.
 [ASSUMED] Numeric HUD and rounding are presentation choices (maintainer decision 2026-10-18); effect semantics are
 from official `activity_table` bond descriptions and `server/sim/content/bonds/core.js` (SIM.md).
+
+Optional `summonCounts: [[unitId, distinctAttackers, limit]]` shows Summon weakening below enemy HP. Missing rows hide the counter. The cosmetic `summonEntry` FX identifies a newly deployed, boosted summon by `id`.
 
 Optional `toughness: [[unitId, current, maximum]]` supplies visible enemies' Toughness bars and detail stats while at least one living Break operator is deployed on this field. The display rounds current Toughness up (zero is valid). Missing rows hide the bar. Normal and elite enemies start at 1,000, bosses at 2,000, independent of elemental injury.
 

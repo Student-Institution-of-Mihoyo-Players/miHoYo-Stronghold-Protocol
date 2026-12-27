@@ -76,6 +76,7 @@
     "modules/bonds/damage-over-time/bond.json",
     "modules/bonds/area-attack/bond.json",
     "modules/bonds/follow-up/bond.json",
+    "modules/bonds/dreamweave/bond.json",
     "modules/bonds/guard/bond.json",
     "modules/bonds/grand-restaurant/bond.json",
     "modules/bonds/counter/bond.json",
@@ -87,6 +88,7 @@
     "modules/bonds/stellar-travelers/bond.json",
     "modules/bonds/break/bond.json",
     "modules/bonds/healing/bond.json",
+    "modules/bonds/summon/bond.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {

@@ -1,0 +1,36 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_dreamweave",
+      "value": {
+        "name": "梦境交织",
+        "desc": "<2人口>己方存活的【梦境交织】成员两两以「丝线」相连，互相提供自身20%的攻击力（每层额外提高0.1%）。敌人接触「丝线」时移动速度降低20%，并在接触时及此后每秒受到两端成员各自攻击力100%的法术伤害。\n<5人口>相连的成员额外互相提供自身10%的攻击速度。",
+        "descRaw": "<@autochess.dgreen><2人口></>己方存活的【梦境交织】成员两两以「丝线」相连，互相提供自身<@ba.vup>20%</>的攻击力（每层额外提高<@ba.vup>0.1%</>）。敌人接触「丝线」时移动速度降低<@ba.vup>20%</>，并在接触时及此后每秒受到两端成员各自攻击力<@ba.vup>100%</>的法术伤害。\n<@autochess.dgreen><5人口></>相连的成员额外互相提供自身<@ba.vup>10%</>的攻击速度。",
+        "effectDesc": "<2人口>相连的成员互相提供自身{0:0.0%}的攻击力。\n<5人口>额外互相提供自身10%的攻击速度。",
+        "effectDescRaw": "<@autochess.dgreen><2人口></>相连的成员互相提供自身<@ba.vup>{0:0.0%}</>的攻击力。\n<@autochess.dgreen><5人口></>额外互相提供自身<@ba.vup>10%</>的攻击速度。",
+        "effectDescParams": [
+          {
+            "index": 0,
+            "format": "0.0%",
+            "base": "base_atk",
+            "perStack": "atk_per_stack"
+          }
+        ],
+        "bb": {
+          "base_atk": 0.2,
+          "atk_per_stack": 0.001,
+          "aspd_ratio": 0.1,
+          "damage_scale": 1,
+          "slow": 0.2
+        },
+        "thresholds": [2, 5],
+        "activeCount": 2,
+        "countMode": "BOARD",
+        "isCore": true,
+        "weight": 0
+      }
+    }
+  ]
+}

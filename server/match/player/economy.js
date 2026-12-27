@@ -101,12 +101,19 @@ export class PlayerEconomy {
    */
   rollShop({ keepFrozen = false, manual = false } = {}) {
     if (this._consumeTestShop()) return;
-    const { chess: nChess, item: nItem } = this.gd.shopSlots(this.shop.level);
+    let { chess: nChess, item: nItem } = this.gd.shopSlots(this.shop.level);
     const old = this.shop.slots;
     const layout = this.shop.layout || { chess: old.length, item: 0 };
     const oldChess = old.slice(0, layout.chess);
     const oldItems = old.slice(layout.chess);
     const keep = (s, kind) => (keepFrozen && s && s.kind === kind && !s.sold && s.frozen ? { ...s } : null);
+    // Purple/Gold temporarily convert equipment slots to characters. Keep the frozen converted
+    // positions through round start; revert to the normal layout when they are rerolled.
+    for (let i = nChess; i < Math.min(oldChess.length, nChess + nItem); i++) {
+      if (!keep(oldChess[i], 'chess')) continue;
+      nItem -= i + 1 - nChess;
+      nChess = i + 1;
+    }
     // frozen slots keep their position; sold / empty / unfrozen positions are rerolled
     const slots = [];
     const fresh = new Set();

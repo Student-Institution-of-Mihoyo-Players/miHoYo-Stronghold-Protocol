@@ -10,6 +10,8 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 ## Current modules
 
+- [Summon (召唤)](modules/bonds/summon/README.md) boosts explicitly tagged summons at 2 members and weakens each enemy per distinct allied attacker at 3.
+
 - Combo (连击) uses the 2/3/5 member thresholds in roster-bonds.json and assets/bonds/combo.webp. At 5 members, successful repeats remove 40% of Combo Rate stacks.
 
 - `modules/bonds/xianzhou-fleet/`: Xianzhou Fleet (仙舟舰队) and the Starskiff shared by Feixiao and roster members.
@@ -19,6 +21,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The shared battle clock starts on first contact. Each ordinary shop refresh has a 25% chance to offer one Miracle above a character card.
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.
 - [Follow-Up (追击)](modules/bonds/follow-up/README.md) grants adjacent ATK SPD at 2 members, accumulates KO at 3 and adds damage-based KO at 5.
+- [Dreamweave (梦境交织)](modules/bonds/dreamweave/README.md) links living members to share ATK and slow and damage enemies on contact. At five members they also share ATK SPD.
 - [Defender (守护)](modules/bonds/guard/README.md) grants allied DEF at 2 members and protects each squad character on their first knock-out at 3.
 - `modules/bonds/area-attack/`: [AoE ATK (群攻)](modules/bonds/area-attack/README.md) grants field ATK, spreads debuffs and extends their duration at 2/3/5 members.
 - `assets/bonds/elation.png`: Elation bond and Miracle Log icon.

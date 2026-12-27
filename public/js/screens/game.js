@@ -2423,6 +2423,17 @@ function MatchScreen() {
         if (!card || !barRef.current?.contains(card)) return;
         const idx = Number(card.dataset.shopSlot);
         if (!Number.isInteger(idx) || idx < 0) return;
+        const slot = L.priv.shop?.slots?.[idx];
+        if (slot?.miracle) {
+          const reason = shopBlockReason('miracle', { priv: L.priv, editable: L.editable, slot });
+          if (reason) {
+            toast(reason, 'warn');
+            audio.sfx('error', { volume: 0.5 });
+            return;
+          }
+          await actions.miracle(idx, slot.miracle.serial);
+          return;
+        }
         if (card.classList.contains('scard--chimera')) {
           const garden = L.priv.shop?.gardens?.find((g) => g.overlays?.[idx]);
           if (garden) await actions.chimera(garden.bondId, idx);
@@ -2432,7 +2443,7 @@ function MatchScreen() {
           config: data.get('config'),
           priv: L.priv,
           editable: L.editable,
-          slot: L.priv.shop?.slots?.[idx],
+          slot,
         });
         if (reason) {
           toast(reason, 'warn');

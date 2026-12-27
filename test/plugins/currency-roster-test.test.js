@@ -1,7 +1,7 @@
 import { packPlugin } from '../../server/plugins/pack.js';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { test } from 'node:test';
-import { settleElation, startMiracleLog } from '../../server/match/elation.js';
+import { prepareElation, settleElation, startMiracleLog } from '../../server/match/elation.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1263,8 +1263,8 @@ test('Elation rolls at most one paid cover, protects the underlying shop and res
   for (const slot of ps.shop.slots) if (slot) slot.frozen = true;
   const pick = t.mock.method(ps.m.rngShop, 'pick');
   ps.rollShop({ keepFrozen: true });
-  assert.equal(pick.mock.calls.filter((c) => c.arguments[0] === ps.elation.encoreIds).length, 0);
-  assert.equal(ps.elation.encore, 2);
+  assert.equal(pick.mock.calls.filter((c) => c.arguments[0] === ps.elation.log[0].ids).length, 0);
+  assert.equal(ps.elation.log[0].remaining, 2);
   assert.equal(log()[0].remaining, 2);
   ps.rollShop();
   assert.ok(ps.shop.slots.some((s) => s?.id === aha));
@@ -1274,6 +1274,87 @@ test('Elation rolls at most one paid cover, protects the underlying shop and res
   activate(1);
   assert.equal(log()[0].status, 'done');
   assert.deepEqual(h.logs.error, []);
+});
+
+test('Elation preserves all frozen Purple and Gold characters, then restores the ordinary shop', (t) => {
+  const set = composed(t);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const normal = ps.gd.shopSlots(ps.shop.level);
+  assert.ok(normal.item > 0);
+  for (const [card, tier] of [
+    ['purple', 4],
+    ['gold', 5],
+  ]) {
+    ps.funds = 30;
+    ps.shop.slots[0].miracle = { id: card, serial: tier };
+    assert.ok(h.m.handle('p_0', { t: 'g.miracle', slot: 0, serial: tier }).ok);
+    assert.deepEqual(ps.shop.layout, { chess: normal.chess + normal.item, item: 0 });
+    assert.ok(ps.shop.slots.every((s) => s.kind === 'chess' && ps.gd.tierOf(s.id) === tier));
+    const before = ps.shop.slots.map((s) => s.id);
+    ps.shop.frozen = true;
+    for (const s of ps.shop.slots) s.frozen = true;
+    ps.endPrep();
+    ps.startRound(2);
+    assert.deepEqual(
+      ps.shop.slots.map((s) => s.id),
+      before,
+    );
+    assert.deepEqual(ps.shop.layout, { chess: normal.chess + normal.item, item: 0 });
+    assert.ok(ps.shop.slots.every((s) => s.kind === 'chess' && !s.frozen));
+    ps.rollShop({ manual: true });
+    assert.deepEqual(ps.shop.layout, normal);
+    assert.equal(ps.shop.slots[normal.chess]?.kind, 'item');
+  }
+});
+
+test('Elation Encore consumes each purchase using its own previous lineup', (t) => {
+  const set = composed(t);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  prepareElation(ps);
+  const [a, b] = ps.gd.visibleChess.filter((id) => !ps.gd.isGolden(id));
+  assert.notEqual(a, b);
+  const buy = (id, serial) => {
+    ps.funds = 30;
+    ps.elation.previous = [id];
+    ps.shop.slots[0].miracle = { id: 'encore', serial };
+    assert.ok(h.m.handle('p_0', { t: 'g.miracle', slot: 0, serial }).ok);
+  };
+  buy(a, 1);
+  ps.rollShop();
+  assert.equal(ps.shop.slots[0].id, a);
+  assert.equal(ps.elation.log[0].remaining, 1);
+  buy(b, 2);
+  startMiracleLog(ps);
+  ps.rollShop();
+  assert.equal(ps.shop.slots[0].id, a);
+  assert.equal(ps.elation.log[0].status, 'done');
+  assert.equal(ps.elation.log[1].remaining, 2);
+  ps.rollShop();
+  assert.equal(ps.shop.slots[0].id, b);
+  assert.equal(ps.elation.log[1].remaining, 1);
+  ps.rollShop();
+  assert.equal(ps.shop.slots[0].id, b);
+  assert.equal(ps.elation.log[1].status, 'done');
 });
 
 test('Elation converts damage from live shared SP, ignores defenses and boosts but pays shields', (t) => {
@@ -2090,4 +2171,316 @@ test('Follow-Up replay only executes after crossing the acknowledged shared boss
   assert.equal(h.result().perPlayer.p1.bossDamage, 40);
   assert.equal(h.result().perPlayer.p1.damageDealt, 1000);
   assert.deepEqual(h.b.errors, []);
+});
+
+test('Summon activates from distinct deployed members and only buffs declared summons', (t) => {
+  const set = composed(t);
+  const id = 'bond_x_currency_protocol_summon';
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const members = Object.values(set.data.chess).filter(
+    (c) => !c.isGolden && c.bonds?.includes(id) && c.charId.startsWith('char_x_currency_roster_test_'),
+  );
+  const deploy = ({ chessId }) => give(h.m, ps, chessId, 'board', legalTileFor(h.m, ps, chessId));
+  deploy(members[0]);
+  assert.equal(ps.bonds[id].tier, 0);
+  deploy(members[1]);
+  assert.equal(ps.bonds[id].tier, 1);
+  const input = ps.battleInput();
+  deploy(members[2]);
+  assert.equal(ps.bonds[id].tier, 2);
+  const field = makeBattle({ data: new DataSource(set.data), players: [input], autoFinish: false });
+  field.step();
+  const b = field.b,
+    owner = b.allyUnits[0];
+  const token = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/hsr-aglaea/data/token.json'), 'utf8')).entries[0]
+    .value;
+  const spawn = (def, col) =>
+    b.spawnToken(owner, token.tokenId, 10, col, { def, companion: true, position: { x: owner.x, y: owner.y } });
+  const sprite = spawn(token, 3),
+    device = spawn({ ...token, kind: 'device' }, 4),
+    unknown = spawn({ ...token, kind: undefined }, 5);
+  const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' vs ' + b);
+  const control = makeBattle({
+    data: new DataSource(set.data),
+    players: [{ ...input, bonds: { ...input.bonds, [id]: { active: false, tier: 0, count: 1, layers: 0 } } }],
+    autoFinish: false,
+  });
+  control.step();
+  const unbuffed = control.b.allyUnits[0];
+  close(owner.s.maxHp, unbuffed.s.maxHp);
+  close(owner.s.atk, unbuffed.s.atk);
+  const normal = control.b.spawnToken(unbuffed, token.tokenId, 10, 3, {
+    def: token,
+    companion: true,
+    position: { x: unbuffed.x, y: unbuffed.y },
+  });
+  close(normal.s.atk, 140);
+  close(normal.s.maxHp, 1500);
+  close(sprite.s.atk, 168);
+  close(sprite.s.maxHp, 1800);
+  close(sprite.hp, 1800);
+  close(device.s.maxHp, 1500);
+  close(unknown.s.atk, 140);
+  sprite.hp = 900;
+  b.getPlayer(owner.ownerId).bonds[id].layers = 30;
+  field.step();
+  close(sprite.s.maxHp, 2160);
+  close(sprite.hp, 1080);
+  close(sprite.s.atk, 201.6);
+  assert.match(richTextPlain(formatBondEffect(set.data.bonds[id], 60)), /68(?:\.0)?%.*8名/s);
+  assert.match(formatBondEffect(set.data.bonds[id], 30), /44(\.0)?%/);
+  assert.deepEqual(b.errors, []);
+});
+
+test('Summon counts distinct attackers per enemy, caps at 6 + floor(layers / 30) and excludes ship and train', (t) => {
+  const { data } = composed(t);
+  const id = 'bond_x_currency_protocol_summon';
+  const chessId = Object.values(data.chess).find((c) => c.name === '景元' && !c.isGolden).chessId;
+  const units = Array.from({ length: 7 }, (_, i) => ({ uid: i + 1, chessId, row: 10, col: i + 1 }));
+  const h = makeBattle({
+    data: new DataSource(data),
+    autoFinish: false,
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        side: 'L',
+        units: units.slice(0, 6),
+        bonds: {
+          [id]: { active: true, tier: 2, count: 3, layers: 29 },
+          bond_x_currency_protocol_xianzhou_fleet: { active: true, tier: 1, count: 3, layers: 0 },
+        },
+        starskiff: { items: [] },
+      },
+      { playerId: 'p2', seat: 1, side: 'R', units: units.slice(6), bonds: {} },
+    ],
+  });
+  h.step();
+  const b = h.b,
+    first = h.unit(1);
+  const spawn = () => h.spawn('enemy_1422_lrsldr', { pos: [1, 1], mods: { hpMul: 1000, defFlat: 100 } });
+  const target = spawn(),
+    other = spawn(),
+    base = target.s.def;
+  const hit = (source, extra = {}) =>
+    b.dealDamage({ source, target, type: 'true', amount: 10, isAttack: true, ...extra });
+  const check = (n) => {
+    assert.ok(Math.abs(target.s.def - base * (1 - 0.03 * n)) < 1e-6, target.s.def + ' vs ' + base + ' at ' + n);
+    assert.ok(Math.abs(target.s.dmgDealtMul - (1 - 0.01 * n)) < 1e-6);
+  };
+  const ship = b.starskiffs[0];
+  assert.equal(ship.s.atk, ship.base.atk);
+  hit(ship);
+  hit(null, { credit: first, tags: ['bond:trailblazeSilverRail'] });
+  hit(first, { tags: ['dot'] });
+  check(0);
+  hit(first);
+  hit(first);
+  check(1);
+  const def = { kind: 'summon', stats: { maxHp: 100, atk: 100 } };
+  const spawnPet = (u) => b.spawnToken(u, 'pet', 10, 1, { def, companion: true, position: { x: u.x, y: u.y } });
+  b.recordEvents = true;
+  const start = b._evq.length;
+  const pet = spawnPet(first),
+    allyPet = spawnPet(h.unit(7));
+  assert.deepEqual(
+    b._evq
+      .slice(start)
+      .filter((e) => e[1] === 'summonEntry')
+      .map((e) => e[4].id),
+    [pet.id],
+  );
+  assert.equal(allyPet.s.maxHp, 100);
+  hit(pet);
+  hit(pet);
+  check(2);
+  hit(spawnPet(first));
+  check(3);
+  hit(h.unit(7));
+  check(4);
+  for (let i = 2; i <= 6; i++) hit(h.unit(i));
+  check(6);
+  assert.equal(other.s.def, base);
+  b.getPlayer('p1').bonds[id].layers = 30;
+  h.step();
+  check(7);
+  assert.deepEqual(b.snapshot().summonCounts, [[target.id, 7, 7]]);
+  const counter = b.dealDamage({ source: target, target: first, type: 'true', amount: 100, isAttack: true });
+  assert.ok(Math.abs(counter - 93) < 1e-6);
+  const physical = b.dealDamage({ source: first, target, type: 'phys', amount: 1000, isAttack: true });
+  assert.ok(Math.abs(physical - (1000 - base * 0.79)) < 1e-6);
+  assert.deepEqual(b.errors, []);
+});
+
+test('Summon weakening spreads through AoE ATK and deduplicates overlapping attackers', (t) => {
+  const { data } = composed(t);
+  const h = makeBattle({
+    data: new DataSource(data),
+    autoFinish: false,
+    bonds: {
+      bond_x_currency_protocol_area_attack: { active: true, tier: 2, count: 3, layers: 0 },
+      bond_x_currency_protocol_summon: { active: true, tier: 2, count: 3, layers: 0 },
+    },
+    units: ['椒丘', '景元', '瓦尔特'].map((name, i) => ({
+      chessId: Object.values(data.chess).find((c) => c.name === name && !c.isGolden).chessId,
+      uid: i + 1,
+      row: 10,
+      col: i + 1,
+    })),
+  });
+  h.step();
+  const b = h.b;
+  const spawn = (col) => h.spawn('enemy_1422_lrsldr', { pos: [1, col], mods: { hpMul: 1000, defFlat: 100 } });
+  const a = spawn(1),
+    other = spawn(2);
+  const hit = (n, target, type = 'true') => b.dealDamage(h.unit(n), target, { amount: 100, type, isAttack: true });
+  hit(1, a);
+  hit(2, a);
+  hit(2, other);
+  hit(3, other);
+  const chance = b.rng.chance.bind(b.rng);
+  b.rng.chance = (p) => p === 0.2 || chance(p);
+  const spread = [];
+  b.on('debuffApplied', (e) => {
+    if (e.spread) spread.push(e.target.id);
+  });
+  hit(1, a, 'arts');
+  assert.deepEqual(spread, [other.id]);
+  hit(1, other);
+  assert.deepEqual(a.mem.summonCount, [2, 6]);
+  assert.deepEqual(other.mem.summonCount, [3, 6]);
+  assert.equal(other.s.dmgDealtMul, 0.97);
+  assert.equal(other.findBuff('bond:hsr:summon:weaken').mods.defPct, -0.09);
+
+  // A higher-priority damageApplied listener may kill the victim before Summon runs.
+  const dead = spawn(3);
+  b.on(
+    'damageApplied',
+    ({ target }) => {
+      if (target === dead) b.kill(target);
+    },
+    { priority: 100 },
+  );
+  hit(1, dead);
+  assert.equal(dead.alive, false);
+  assert.equal(dead.mem.summonCount, undefined);
+  const old = other.findBuff('bond:hsr:summon:weaken');
+  assert.equal(old.onSpread({ battle: b, unit: other, target: dead, buff: old }), false);
+  assert.equal(dead.mem.summonCount, undefined);
+
+  const applications = [];
+  b.on('debuffApplied', (e) => {
+    if (e.buff.key === 'bond:hsr:summon:weaken') applications.push(e.target.id);
+  });
+  b.players[0].bonds.bond_x_currency_protocol_summon.layers = 30;
+  b.emit('tick', {});
+  assert.deepEqual(a.mem.summonCount, [2, 7]);
+  assert.deepEqual(other.mem.summonCount, [3, 7]);
+  assert.equal(other.findBuff('bond:hsr:summon:weaken'), old);
+  assert.deepEqual(applications, []);
+  assert.equal(dead.mem.summonCount, undefined);
+  assert.deepEqual(b.errors, []);
+});
+
+test('Summon live cap is resolved once in all five locales', async (t) => {
+  const set = composed(t, [], true);
+  const id = 'bond_x_currency_protocol_summon';
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: set.data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get('i18n/' + lang + '.json').body.toString('utf8')),
+  });
+  for (const [lang, tail] of [
+    ['zh', '每30层'],
+    ['en', 'per 30 stacks'],
+    ['ja', '30層ごと'],
+    ['ko', '30중첩마다'],
+    ['zh-TW', '每30層'],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.ok(bond.desc.includes(tail));
+    assert.ok(bond.descRaw.includes(tail));
+    assert.ok(!bond.effectDesc.includes(tail));
+    assert.ok(!bond.effectDescRaw.includes(tail));
+    const effect = richTextPlain(formatBondEffect(bond, 60));
+    assert.match(effect, /68(?:[.]0)?%/);
+    assert.match(effect, /8/);
+    assert.ok(!effect.includes(tail));
+  }
+});
+
+test('Dreamweave counts the five distinct board members through a match and localizes the live share', async (t) => {
+  const id = 'bond_x_currency_protocol_dreamweave';
+  const set = composed(t, ['hsr-black-swan'], true);
+  assert.equal(set.data.bonds[id].isCore, true);
+  const { data } = set;
+  const match = makeMatch({
+    data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => match.m.dispose());
+  match.toPrep(1, { band: match.m.gd.bandIds()[0] });
+  const ps = match.ps('p_0');
+  const members = Object.values(data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
+  assert.deepEqual(members.map((c) => c.name).sort(), ['长夜月', '黑天鹅', '花火', '大丽花', '黄泉'].sort());
+  const deploy = (chessId) => {
+    const tile = legalTileFor(match.m, ps, chessId);
+    give(match.m, ps, chessId, 'board', tile);
+    return tile.join(',');
+  };
+  deploy(members[0].chessId);
+  const duplicate = deploy(members[0].goldenId);
+  give(match.m, ps, members[1].chessId, 'hand');
+  assert.equal(ps.bonds[id].tier, 0);
+  ps.board.delete(duplicate);
+  for (const member of members.slice(1, 4)) {
+    deploy(member.chessId);
+    assert.equal(ps.bonds[id].tier, 1);
+  }
+  deploy(members[4].chessId);
+  assert.equal(ps.bonds[id].tier, 2);
+  const h = makeBattle({ data: new DataSource(data), players: [ps.battleInput()] });
+  h.step();
+  assert.deepEqual(h.b.errors, []);
+  assert.equal(h.snapshot().dreamweave.length, 10);
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds: data.bonds },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, label] of [
+    ['zh', '人口'],
+    ['en', ' Members'],
+    ['ja', '人'],
+    ['ko', '명'],
+    ['zh-TW', '人口'],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[id];
+    assert.equal(richTextPlain(fillShowTags(bond.descRaw, [])), bond.desc);
+    const effect = richTextPlain(formatBondEffect(bond, 50));
+    assert.ok(effect.startsWith(`<2${label}>`) && effect.includes(`\n<5${label}>`), effect);
+    assert.match(effect, /25\.0%/);
+  }
 });

@@ -62,14 +62,13 @@ export function rollMiracles(ps, manual = false) {
   expireShopEffects(e);
   const special = manual && e.special > 0;
   if (special) e.special--;
-  if (e.encore > 0) {
+  const encore = e.log.find((row) => row.id === 'encore' && row.status === 'refresh');
+  if (encore) {
     const idx = slots.findIndex((s) => s?.kind === 'chess' && !s.frozen && !s.sold);
-    const id = idx >= 0 && rng.pick(e.encoreIds);
+    const id = idx >= 0 && rng.pick(encore.ids);
     if (id) {
       replaceSlot(ps, idx, id);
-      e.encore--;
-      const row = e.log.find((r) => r.status === 'refresh');
-      if (row && --row.remaining === 0) row.status = 'done';
+      if (--encore.remaining === 0) encore.status = 'done';
     }
   }
   if (!special && !bond?.active) return;
@@ -214,8 +213,6 @@ export function buyMiracle(ps, i, serial) {
         rollMiracles(ps);
         break;
       case 'encore':
-        e.encore = (e.encore ?? 0) + 2;
-        e.encoreIds = [...e.previous];
         break;
       case 'transfer':
         e.transfer++;
@@ -238,6 +235,7 @@ export function buyMiracle(ps, i, serial) {
   else if (id === 'encore') {
     row.status = 'refresh';
     row.remaining = 2;
+    row.ids = [...e.previous];
   } else if (id === 'champagne') row.status = 'perfect';
   else if (e.next[id]) row.status = 'battle';
   e.log.push(row);
