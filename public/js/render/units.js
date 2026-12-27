@@ -724,7 +724,7 @@ function bar(P, parent, color, alpha = 1) {
 /**
  * Shared context handed to every view by app.js (`audio`: the audio manager of public/js/audio.js — prep landings, land()).
  * @typedef {{ P: any, layers: { shadow: any, units: any, bars: any, groundFx: any },
- *   assets: any, audio?: any, cam: () => any, heightAt: (r:number,c:number)=>number, fx: any, time: () => number,
+ *   assets: any, audio?: any, cam: () => any, heightAt: (r:number,c:number)=>number, fx: any, time: () => number, fieldClock?: () => number,
  *   settings: { damageNumbers: boolean, quality: string, ammoEnergyCount?: boolean } }} ViewCtx
  */
 
@@ -1520,6 +1520,11 @@ export class UnitView {
     return 'idle';
   }
 
+  /** Summon visuals follow the field clock used by update(), which includes prep time. */
+  startSummonEntry(t) {
+    this.summonEntryAt = this.ctx.fieldClock?.() ?? t;
+  }
+
   /** Apply an interpolated sample (render/interp.js); `t` = the render clock's game time (ring countdowns). */
   sync(s, t) {
     if (!s) return;
@@ -1555,7 +1560,7 @@ export class UnitView {
     if (ko > this.ko) this.koFlash = 0.16;
     this.ko = ko;
     const counts = this.isEnemy ? s.summonCounts : null;
-    if (counts && counts[0] > (this.summonCounts?.[0] ?? 0)) this.summonPulseAt = t;
+    if (counts && counts[0] > (this.summonCounts?.[0] ?? 0)) this.summonPulseAt = this.ctx.fieldClock?.() ?? t;
     this.summonCounts = counts;
     this.toughness = this.isEnemy ? (s.toughness ?? null) : null;
     this.neg = s.neg > 0 ? Math.min(1, s.neg) : 0;

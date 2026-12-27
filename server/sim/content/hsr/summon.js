@@ -78,7 +78,8 @@ export function installSummon(battle) {
     if (
       source.def?.excludedBonds?.includes(ID) ||
       (!dmg.isAttack && !dmg.isSkill) ||
-      dmg.attackType === 'BUFF' ||
+      // BUFF can be direct skill damage (e.g. Pollux's Nether Breath); periodic effects carry dot/periodic tags.
+      (dmg.attackType === 'BUFF' && !dmg.isSkill) ||
       dmg.tags?.some((t) => t === 'dot' || t === 'periodic')
     )
       return;

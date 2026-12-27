@@ -855,3 +855,31 @@ test('Summon badge follows distinct attacker counts below HP and disappears on o
     v.destroy();
   }
 });
+
+test('Summon entry and counter pulse use the field clock after nonzero prep time', () => {
+  let clock = 10.03;
+  const pet = view({ kind: 'token' }, { fieldClock: () => clock });
+  const enemy = view({ side: 'enemy', kind: 'enemy' }, { fieldClock: () => clock });
+  try {
+    pet.startSummonEntry(0.03);
+    enemy.sync(sample({ summonCounts: [1, 6] }), 0.03);
+    pet.update(0.02, cam(), clock);
+    enemy.update(0.02, cam(), clock);
+    assert.ok(pet.summonEntry, 'first battle frame creates entry graphics even after prep');
+    assert.equal(pet.summonEntryAt, clock);
+    assert.equal(enemy.summonPulseAt, clock);
+    const pulseScale = enemy.summonBadge.scale.x;
+    clock += 0.25;
+    pet.update(0.02, cam(), clock);
+    enemy.update(0.02, cam(), clock);
+    assert.ok(pet.summonEntry);
+    assert.ok(enemy.summonBadge.scale.x < pulseScale, 'badge pulse decays on field time');
+    clock += 0.6;
+    pet.update(0.02, cam(), clock);
+    assert.equal(pet.summonEntry, null);
+    assert.equal(pet.summonEntryAt, null);
+  } finally {
+    pet.destroy();
+    enemy.destroy();
+  }
+});

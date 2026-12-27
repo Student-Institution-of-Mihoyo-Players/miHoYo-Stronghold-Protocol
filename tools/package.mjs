@@ -282,6 +282,8 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/damage-over-time/bond.json',
   'modules/bonds/area-attack/bond.json',
   'modules/bonds/area-attack/README.md',
+  'modules/bonds/dreamweave/README.md',
+  'modules/bonds/dreamweave/bond.json',
   'modules/bonds/guard/README.md',
   'modules/bonds/guard/bond.json',
   'modules/bonds/roster-bonds.json',
