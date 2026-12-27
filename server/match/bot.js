@@ -1057,8 +1057,7 @@ function layerRefresh(m, ps) {
   if (
     ps.shop.slots.some(
       (s) =>
-        s &&
-        !s.sold &&
+        isOpenOffer(s) &&
         s.kind === 'chess' &&
         ps.priceOf(s) <= ps.funds &&
         (ps.completesChessMerge(s.id) ||
@@ -1079,8 +1078,7 @@ function tradeOnce(m, ps, ctxOf) {
   if (
     !ps.shop.slots.some(
       (sl) =>
-        sl &&
-        !sl.sold &&
+        isOpenOffer(sl) &&
         sl.kind === 'chess' &&
         ps.priceOf(sl) <= ps.funds &&
         (engine > 0 || acquireLayers(m, ps, gd.chess(sl.id) || {}).size),
@@ -1097,7 +1095,7 @@ function tradeOnce(m, ps, ctxOf) {
   let best = -1;
   let bestV = 0;
   ps.shop.slots.forEach((sl, i) => {
-    if (!sl || sl.sold || sl.kind !== 'chess') return;
+    if (!isOpenOffer(sl) || sl.kind !== 'chess') return;
     const price = ps.priceOf(sl);
     const c = price <= ps.funds ? gd.chess(sl.id) : null;
     if (!c) return;
@@ -2992,8 +2990,7 @@ export function maybeFreeze(m, ps, policy = null) {
   if (
     ps.shop.slots.some(
       (s) =>
-        s &&
-        !s.sold &&
+        isOpenOffer(s) &&
         s.kind === 'chess' &&
         ps.priceOf(s) > ps.funds &&
         (ps.completesChessMerge(s.id) || planBuyTarget(m, ps, s.id)) &&
@@ -3010,6 +3007,10 @@ function advisorPrepState(m, ps) {
   if (ps._advisorBought?.round !== m.round)
     ps._advisorBought = { round: m.round, uids: new Set(), refreshStart: ps.stats.refreshes };
   return ps._advisorBought;
+}
+
+function isOpenOffer(slot) {
+  return slot && !slot.sold && !slot.miracle;
 }
 
 function buyOffer(m, ps, index) {
@@ -3046,7 +3047,7 @@ function canFreezeSearch(m, ps, eligible) {
   return eligible.some(
     (id) =>
       planBuyTarget(m, ps, id) &&
-      !ps.shop.slots.some((s) => s && !s.sold && s.kind === 'chess' && gd.baseIdOf(s.id) === gd.baseIdOf(id)) &&
+      !ps.shop.slots.some((s) => isOpenOffer(s) && s.kind === 'chess' && gd.baseIdOf(s.id) === gd.baseIdOf(id)) &&
       ps.priceOf({ kind: 'chess', id, basePrice: gd.chessPrice(id) }) > ps.funds - price,
   );
 }
@@ -3069,8 +3070,7 @@ export function levelUp(m, ps, { spare = false, policy = null } = {}) {
     if (
       ps.shop.slots.some(
         (s) =>
-          s &&
-          !s.sold &&
+          isOpenOffer(s) &&
           s.kind === 'chess' &&
           ps.priceOf(s) <= ps.funds &&
           ps.completesChessMerge(s.id) &&
@@ -3144,7 +3144,7 @@ export function spendDown(m, ps) {
     if (
       ps.shop.frozen ||
       ps.shop.slots.some(
-        (s) => s && !s.sold && s.kind === 'chess' && (ps.completesChessMerge(s.id) || planBuyTarget(m, ps, s.id)),
+        (s) => isOpenOffer(s) && s.kind === 'chess' && (ps.completesChessMerge(s.id) || planBuyTarget(m, ps, s.id)),
       )
     )
       return;
@@ -3200,7 +3200,7 @@ function pagerBuy(m, ps) {
   let bestT = -1;
   const cap = ps.funds - plannedLevelFunds(m, ps);
   ps.shop.slots.forEach((s, i) => {
-    if (!s || s.sold || s.kind !== 'chess' || ps.priceOf(s) > cap) return;
+    if (!isOpenOffer(s) || s.kind !== 'chess' || ps.priceOf(s) > cap) return;
     const c = chessRec(m, s.id, ps);
     if (!c || !(c.bonds || []).includes(h.bond) || h.owned.bases.has(gd.baseIdOf(s.id))) return;
     if (c.tier > bestT) {
@@ -3225,8 +3225,7 @@ function pagerShowsMissing(m, ps, h = pagerPlan(m, ps)) {
   const gd = ps.gd || m.gd;
   return ps.shop.slots.some(
     (s) =>
-      s &&
-      !s.sold &&
+      isOpenOffer(s) &&
       s.kind === 'chess' &&
       (chessRec(m, s.id, ps)?.bonds || []).includes(h.bond) &&
       !h.owned.bases.has(gd.baseIdOf(s.id)),
@@ -3326,8 +3325,7 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
       freeSlot(ps.hand) < 0 &&
       ps.shop.slots.some(
         (s) =>
-          s &&
-          !s.sold &&
+          isOpenOffer(s) &&
           s.kind === 'chess' &&
           ps.priceOf(s) <= ps.funds &&
           (ps.completesChessMerge(s.id) || (!mergesOnly && planBuyTarget(m, ps, s.id))),
@@ -3348,7 +3346,7 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
     const wantedSlots = new Set();
     let cur = null;
     ps.shop.slots.forEach((s, i) => {
-      if (!s || s.sold) return;
+      if (!isOpenOffer(s)) return;
       const price = ps.priceOf(s);
       if (price > ps.funds) return;
       let sc;
@@ -3517,7 +3515,7 @@ export function* buyLoopSteps(m, ps, { fillOnly = false, maxRefreshes = 0, polic
       // Manual g.refresh cancels freezing and replaces its cards. §37.71: save an unaffordable explicit plan target first.
       if (
         ps.shop.slots.some(
-          (s) => s && !s.sold && s.kind === 'chess' && planBuyTarget(m, ps, s.id) && ps.priceOf(s) > ps.funds,
+          (s) => isOpenOffer(s) && s.kind === 'chess' && planBuyTarget(m, ps, s.id) && ps.priceOf(s) > ps.funds,
         )
       ) {
         maybeFreeze(m, ps);
@@ -3568,7 +3566,7 @@ function planTargetBuy(m, ps) {
   if (freeSlot(ps.hand) < 0) return false;
   const reserve = fundsReserve(m, ps);
   const i = ps.shop.slots.findIndex(
-    (s) => s && !s.sold && s.kind === 'chess' && planBuyTarget(m, ps, s.id) && ps.priceOf(s) <= ps.funds - reserve,
+    (s) => isOpenOffer(s) && s.kind === 'chess' && planBuyTarget(m, ps, s.id) && ps.priceOf(s) <= ps.funds - reserve,
   );
   if (i < 0 || !buyOffer(m, ps, i)) return false;
   takeOffers(m, ps);
@@ -3584,8 +3582,7 @@ export function* planSpendSteps(m, ps) {
     if (guard) yield;
     const item = ps.shop.slots.findIndex(
       (s) =>
-        s &&
-        !s.sold &&
+        isOpenOffer(s) &&
         s.kind === 'item' &&
         planItemWanted(m, ps, s.id) &&
         ps.priceOf(s) <= ps.funds - reserve &&
@@ -5878,8 +5875,7 @@ function faItemHunt(m, ps) {
     if (ps.handSlot('item') < 0) break; // no room for the equipment this pass buys
     const i = ps.shop.slots.findIndex(
       (s) =>
-        s &&
-        !s.sold &&
+        isOpenOffer(s) &&
         s.kind === 'item' &&
         ps.priceOf(s) <= ps.funds - reserve &&
         !!faItemTarget(m, ps, gd.item(s.id), ctx, T),

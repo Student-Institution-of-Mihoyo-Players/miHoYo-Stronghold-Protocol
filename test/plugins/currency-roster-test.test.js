@@ -1260,7 +1260,14 @@ test('Elation rolls at most one paid cover, protects the underlying shop and res
   delete ps.bonds[id];
   assert.equal(log()[0].remaining, 2);
   startMiracleLog(ps);
+  for (const slot of ps.shop.slots) if (slot) slot.frozen = true;
+  const pick = t.mock.method(ps.m.rngShop, 'pick');
+  ps.rollShop({ keepFrozen: true });
+  assert.equal(pick.mock.calls.filter((c) => c.arguments[0] === ps.elation.encoreIds).length, 0);
+  assert.equal(ps.elation.encore, 2);
+  assert.equal(log()[0].remaining, 2);
   ps.rollShop();
+  assert.ok(ps.shop.slots.some((s) => s?.id === aha));
   assert.equal(log()[0].remaining, 1);
   ps.rollShop();
   assert.equal(log(), undefined);
@@ -1318,7 +1325,7 @@ test('Elation converts damage from live shared SP, ignores defenses and boosts b
 
 test('Elation battle miracles apply on deployment and normal enemy spawn', (t) => {
   const { data } = composed(t);
-  const chessId = Object.values(data.chess).find((c) => c.name === '火花' && !c.isGolden).chessId;
+  const chessId = Object.values(data.chess).find((c) => c.name === '三月七·存护' && !c.isGolden).chessId;
   const run = (elation) => {
     const h = makeBattle({
       data: new DataSource(data),
@@ -1338,10 +1345,20 @@ test('Elation battle miracles apply on deployment and normal enemy spawn', (t) =
     h.step();
     const enemy = h.spawn('enemy_1422_lrsldr', { pos: [1, 1] });
     assert.deepEqual(h.b.errors, []);
+    const unit = h.unit(1);
+    if (elation) {
+      assert.ok(unit.findBuff('elation:shield'));
+      const { dmgDealtMul, dmgTakenMul } = unit.s;
+      h.b.kill(unit);
+      assert.ok(h.b.redeploy(unit, { free: true }));
+      assert.equal(unit.s.dmgDealtMul, dmgDealtMul);
+      assert.equal(unit.s.dmgTakenMul, dmgTakenMul);
+      assert.ok(!unit.findBuff('elation:shield'));
+    }
     return [h.unit(1).s.dmgDealtMul, h.unit(1).s.dmgTakenMul, enemy.s.maxHp, enemy.hp];
   };
   const base = run(undefined);
-  const modified = run({ transfer: 1, guard: 1, strike: 1 });
+  const modified = run({ transfer: 1, guard: 1, strike: 1, shield: 1 });
   for (const [i, ratio] of [1.05, 0.95 * 0.9, 0.9, 0.9].entries())
     assert.ok(Math.abs(modified[i] - base[i] * ratio) < 1e-6, JSON.stringify({ base, modified, i }));
 });

@@ -21,15 +21,21 @@ function installMiracles(battle, pid, m) {
       });
       enemy.hp = enemy.s.maxHp * ratio;
     });
+  const applyModifiers = (u) => {
+    const ground = isGroundOp(u);
+    const dealt =
+      powi(1.05, m.transfer || 0) * powi(ground ? 0.5 : 1.5, m.high || 0) * powi(ground ? 1.5 : 1, m.low || 0);
+    const taken = powi(0.95, m.transfer || 0) * powi(0.9, m.guard || 0) * powi(ground ? 1.5 : 1, m.low || 0);
+    if (dealt !== 1 || taken !== 1)
+      battle.addBuff(u, { key: 'elation:modifiers', mods: { dmgDealtMul: dealt, dmgTakenMul: taken } });
+  };
+  battle.on('deploy', ({ unit, initial, move }) => {
+    if (!initial && !move && own(unit) && onField(unit)) applyModifiers(unit);
+  });
   battle.on('battleStart', () => {
     for (const u of squad()) {
-      const ground = isGroundOp(u);
-      const dealt =
-        powi(1.05, m.transfer || 0) * powi(ground ? 0.5 : 1.5, m.high || 0) * powi(ground ? 1.5 : 1, m.low || 0);
-      const taken = powi(0.95, m.transfer || 0) * powi(0.9, m.guard || 0) * powi(ground ? 1.5 : 1, m.low || 0);
-      if (dealt !== 1 || taken !== 1)
-        battle.addBuff(u, { key: 'elation:modifiers', mods: { dmgDealtMul: dealt, dmgTakenMul: taken } });
-      if (ground && m.shield) battle.addBuff(u, { key: 'elation:shield', shield: u.s.maxHp * 0.5 * m.shield });
+      applyModifiers(u);
+      if (isGroundOp(u) && m.shield) battle.addBuff(u, { key: 'elation:shield', shield: u.s.maxHp * 0.5 * m.shield });
     }
     if (m.cast)
       battle.after(5, () => {

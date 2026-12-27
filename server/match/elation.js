@@ -63,12 +63,14 @@ export function rollMiracles(ps, manual = false) {
   const special = manual && e.special > 0;
   if (special) e.special--;
   if (e.encore > 0) {
-    const idx = slots.findIndex((s) => s?.kind === 'chess' && !s.frozen);
-    const id = rng.pick(e.encoreIds);
-    if (idx >= 0 && id) replaceSlot(ps, idx, id);
-    e.encore--;
-    const row = e.log.find((r) => r.status === 'refresh');
-    if (row && --row.remaining === 0) row.status = 'done';
+    const idx = slots.findIndex((s) => s?.kind === 'chess' && !s.frozen && !s.sold);
+    const id = idx >= 0 && rng.pick(e.encoreIds);
+    if (id) {
+      replaceSlot(ps, idx, id);
+      e.encore--;
+      const row = e.log.find((r) => r.status === 'refresh');
+      if (row && --row.remaining === 0) row.status = 'done';
+    }
   }
   if (!special && !bond?.active) return;
   const pool = miracles.filter(
