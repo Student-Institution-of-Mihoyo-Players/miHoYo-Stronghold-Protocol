@@ -1,0 +1,583 @@
+// Sparxie, Sparkle, Kafka, Firefly, Blade, Aventurine, Yao Guang and Silver Wolf LV.999, composed without media.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { Worker } from 'node:worker_threads';
+import { ROOT } from '../../server/data.js';
+import { createPluginRegistry } from '../../server/plugins/registry.js';
+import { packPlugin } from '../../server/plugins/pack.js';
+import { nodeSha256 } from '../../server/plugins/identity.js';
+import { buildContentSet, contentSetFiles } from '../../server/plugins/contentSet.js';
+import { DataSource } from '../../server/sim/simdata.js';
+import { setGameData } from '../../server/sim/content/support/index.js';
+import { resetExtensions } from '../../server/sim/content/extensions.js';
+import { loadScripts } from '../../shared/plugins/scriptLoad.js';
+import { installOfficialBounds } from '../../shared/plugins/officialBounds.js';
+import { UF } from '../../shared/constants.js';
+import { officialModeId } from '../../shared/versions.js';
+import { loadContentSet } from '../../public/js/content.js';
+import { WorkerSimHost } from '../../public/js/battle/simHost.js';
+import { enemyRec, flatStage, makeBattle } from '../helpers/battleHarness.js';
+import { WORKER_LOAD_MS } from '../helpers/simHostFixture.js';
+import { give, legalTileFor, makeMatch } from '../match/harness.js';
+
+const B = (name) => `bond_x_currency_protocol_${name}`;
+const chess = (slug, form = 'a') => `chess_x_hsr_${slug.replaceAll('-', '_')}_one_${form}`;
+const CAST = {
+  sparxie: { tier: 1, position: 'RANGED', block: 1, bonds: ['elation', 'phantasmoon_games', 'girls_band'] },
+  sparkle: { tier: 2, position: 'MELEE', block: 2, bonds: ['elation', 'little_giants', 'dreamweave'] },
+  kafka: { tier: 5, position: 'RANGED', block: 0, bonds: ['stellaron_hunters', 'damage_over_time'] },
+  firefly: { tier: 2, position: 'MELEE', block: 2, bonds: ['break', 'stellaron_hunters'] },
+  blade: { tier: 4, position: 'MELEE', block: 5, bonds: ['high_cloud_quintet', 'stellaron_hunters'] },
+  aventurine: { tier: 4, position: 'MELEE', block: 4, bonds: ['stellar_travelers', 'follow_up', 'guard'] },
+  'yao-guang': { tier: 3, position: 'RANGED', block: 1, bonds: ['elation', 'ten_thousand_stars'] },
+  'silver-wolf-lv999': {
+    tier: 3,
+    position: 'RANGED',
+    block: 0,
+    bonds: ['elation', 'phantasmoon_games', 'stellaron_hunters'],
+  },
+};
+const IDS = ['currency-protocol', ...Object.keys(CAST).map((slug) => `hsr-${slug}`)];
+const WALL = 'enemy_party_wall';
+const ELITE = 'enemy_party_elite';
+const ARMORED = 'enemy_party_armored';
+const near = (a, b, message, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${message}: ${a} vs ${b}`);
+
+const temp = [];
+let built;
+let data;
+
+function compose(scriptMode) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-hsr-party-'));
+  temp.push(dir);
+  const pluginsDir = path.join(dir, 'plugins');
+  const pins = {};
+  for (const id of IDS) {
+    const src = path.join(ROOT, 'plugins', id);
+    const dst = path.join(pluginsDir, id);
+    fs.mkdirSync(dst, { recursive: true });
+    const manifest = JSON.parse(fs.readFileSync(path.join(src, 'plugin.json'), 'utf8'));
+    delete manifest.assets;
+    manifest.permissions = manifest.permissions.filter((p) => p !== 'assets.add');
+    for (const rel of new Set([
+      ...(manifest.data ?? []),
+      ...(manifest.operators ?? []),
+      ...Object.values(manifest.i18n ?? {}),
+      ...Object.values(manifest.entry ?? {}),
+    ])) {
+      fs.mkdirSync(path.dirname(path.join(dst, rel)), { recursive: true });
+      fs.copyFileSync(path.join(src, rel), path.join(dst, rel));
+    }
+    fs.writeFileSync(path.join(dst, 'plugin.json'), JSON.stringify(manifest));
+    if (manifest.class !== 'script') continue;
+    const packed = packPlugin(dst);
+    assert.ok(packed.wrote, JSON.stringify(packed.build));
+    pins[id] = nodeSha256(fs.readFileSync(path.join(dst, 'plugin.lock.json')));
+  }
+  if (scriptMode === 'trusted')
+    fs.writeFileSync(
+      path.join(pluginsDir, 'config.json'),
+      JSON.stringify({ trusted: pins, classes: { script: true } }),
+    );
+  const registry = createPluginRegistry(
+    {
+      publicDir: path.join(ROOT, 'public'),
+      dataDir: path.join(ROOT, 'data'),
+      packsDir: path.join(dir, 'packs'),
+      pluginsDir,
+    },
+    { scriptMode, scriptHost: '127.0.0.1' },
+  );
+  const set = buildContentSet({ registry, ids: IDS });
+  assert.deepEqual(set.problems, []);
+  return set;
+}
+
+before(async () => {
+  built = compose('trusted');
+  installOfficialBounds(built.bounds);
+  await loadScripts(built.scripts, {
+    hashInput: built.index,
+    sdkUrl: pathToFileURL(path.join(ROOT, 'shared/plugins/sdk.js')).href,
+  });
+  setGameData(built.data);
+  data = new DataSource(
+    {
+      enemies: {
+        [WALL]: enemyRec({ key: WALL, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0 }),
+        [ELITE]: { ...enemyRec({ key: ELITE, hp: 1e6, def: 0, res: 0, speed: 0, atk: 0 }), rank: 'ELITE' },
+        [ARMORED]: enemyRec({ key: ARMORED, hp: 1e6, def: 100, res: 0, speed: 0, atk: 0 }),
+      },
+    },
+    new DataSource(built.data),
+  );
+});
+
+after(() => {
+  setGameData(null);
+  resetExtensions();
+  for (const dir of temp) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+/** One player's battle. `units`: [uid, slug, row, col, form]. */
+function battle(units, bonds = {}, opts = {}) {
+  const h = makeBattle({
+    data,
+    stage: flatStage(),
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        units: units.map(([uid, slug, row, col, form = 'a']) => ({
+          kind: 'chess',
+          uid,
+          chessId: chess(slug, form),
+          row,
+          col,
+          dir: 'RIGHT',
+        })),
+        bonds,
+      },
+    ],
+    ...opts,
+  });
+  h.step();
+  return h;
+}
+
+function record(h, event, pick) {
+  const seen = [];
+  h.b.on(event, (ctx) => {
+    const value = pick(ctx);
+    if (value !== undefined) seen.push(value);
+  });
+  return seen;
+}
+
+test('all eight characters compose with their shared bonds, traits and English text', () => {
+  const en = JSON.parse(contentSetFiles(built).get('i18n/en.json').body.toString('utf8')).files;
+  for (const [slug, want] of Object.entries(CAST)) {
+    for (const form of ['a', 'b']) {
+      const rec = built.data.chess[chess(slug, form)];
+      assert.equal(rec.tier, want.tier, slug);
+      assert.equal(rec.position, want.position, slug);
+      assert.equal(rec.stats.blockCnt, want.block, slug);
+      assert.deepEqual(rec.bonds, want.bonds.map(B), slug);
+      assert.equal(rec.dmgType, 'phys', slug);
+      assert.ok(rec.basicCombat, slug);
+      assert.ok(en.chess[chess(slug, form)]?.skill.name, slug);
+      for (const id of rec.bonds) assert.ok(built.data.bonds[id], `${slug}: ${id}`);
+      for (const id of rec.garrisonIds) {
+        assert.ok(built.data.garrisons[id]?.desc, `${slug}: ${id}`);
+        assert.ok(en.garrisons[id]?.desc, `${slug}: ${id}`);
+      }
+    }
+  }
+  assert.deepEqual(built.data.bonds[B('girls_band')].thresholds, [1, 4]);
+  for (const name of ['ten_thousand_stars', 'stellaron_hunters', 'little_giants'])
+    assert.deepEqual(built.data.bonds[B(name)].thresholds, [2, 3]);
+});
+
+test('every kit loads and fights in the SES sandbox', async (t) => {
+  const set = compose('sandbox');
+  const served = contentSetFiles(set);
+  const loaded = await loadContentSet(set.cs, {
+    fetch: async (url) => {
+      const body = url.startsWith('/cs/')
+        ? served.get(url.split('/').slice(3).join('/'))?.body
+        : fs.readFileSync(path.join(ROOT, url.split('?')[0].replace(/^\//, '')));
+      return { ok: !!body, arrayBuffer: async () => new Uint8Array(body).buffer };
+    },
+    retryDelays: [],
+  });
+  assert.equal(loaded.canSim, true);
+  const host = new WorkerSimHost({
+    loadTimeoutMs: WORKER_LOAD_MS,
+    workerFactory: () => {
+      const worker = new Worker(new URL('../helpers/simWorkerNode.mjs', import.meta.url));
+      const port = { postMessage: (m) => worker.postMessage(m), terminate: () => worker.terminate() };
+      worker.on('message', (message) => port.onmessage?.({ data: message }));
+      worker.on('error', (e) => port.onerror?.(e));
+      return port;
+    },
+  });
+  t.after(() => host.stop());
+  await host.load(set.cs, {
+    cs: set.cs,
+    data: Object.fromEntries(loaded.values),
+    bounds: loaded.bounds,
+    scripts: loaded.scripts,
+    hashInput: set.index,
+  });
+  await host.start({
+    v: 1,
+    seed: 7,
+    kind: 'normal',
+    fieldId: 'n:p1',
+    battleId: 'party-sandbox',
+    stageId: 'act1autochess_m01',
+    rect: { r0: 9, r1: 12, c0: 0, c1: 10 },
+    timeLimit: 60,
+    players: [
+      {
+        playerId: 'p1',
+        seat: 0,
+        units: Object.keys(CAST).map((slug, i) => ({
+          kind: 'chess',
+          uid: i + 1,
+          chessId: chess(slug),
+          row: 9 + (i % 4),
+          col: 2 + 2 * Math.floor(i / 4),
+          dir: 'RIGHT',
+        })),
+        bonds: {},
+      },
+    ],
+    routes: [{ start: [9, 10], end: [9, 2], motion: 'WALK' }],
+    spawns: [{ time: 0, enemyKey: 'enemy_1001_bigbo', count: 6, interval: 1, routeIndex: 0 }],
+  });
+  const casts = new Set();
+  for (let i = 0; i < 40; i++) {
+    const { snap } = await host.step(30);
+    for (const row of snap.units) if (row[7] & UF.SKILL) casts.add(row[0]);
+  }
+  assert.ok(casts.size >= 2, 'timed skills start in the sandbox');
+});
+
+test('Sparxie gains 20 Punchline and hits everyone in range for 100% ATK', () => {
+  const h = battle([['s', 'sparxie', 10, 3]]);
+  const s = h.unit('s');
+  const enemies = [h.spawn(WALL, { pos: [10, 4] }), h.spawn(WALL, { pos: [11, 6] })];
+  const punchline = record(h, 'hsr:punchline', (c) => [c.ownerId, c.amount]);
+  const hits = record(h, 'damageApplied', (c) => (c.dmg.isSkill ? [c.target.id, c.hpRemoved] : undefined));
+  s.skill.gainSp(99, 'talent');
+  h.step(2);
+  assert.deepEqual(punchline, [['p1', 20]]);
+  assert.deepEqual(new Set(hits.map(([id]) => id)), new Set(enemies.map((e) => e.id)));
+  for (const [, amount] of hits) near(amount, s.s.atk, 'skill damage');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Sparkle speeds up covered Little Giants tiles and weakens enemies without attacking', () => {
+  const units = [
+    ['s', 'sparkle', 10, 3],
+    ['side', 'blade', 11, 3],
+    ['corner', 'firefly', 11, 4],
+  ];
+  const off = battle(units);
+  assert.equal(off.unit('side').s.aspd, 100, 'needs the active bond');
+  const two = battle(units, { [B('little_giants')]: { active: true, tier: 1, count: 2, layers: 0 } });
+  assert.equal(two.unit('side').s.aspd, 110);
+  assert.equal(two.unit('corner').s.aspd, 100);
+  const h = battle(units, { [B('little_giants')]: { active: true, tier: 2, count: 3, layers: 0 } });
+  assert.equal(h.unit('corner').s.aspd, 110);
+
+  const s = h.unit('s');
+  const enemy = h.spawn(ARMORED, { pos: [10, 5] });
+  const def = enemy.s.def;
+  const atk = s.s.atk;
+  const feared = record(h, 'statusApplied', (c) => (c.status === 'fear' ? 1 : undefined));
+  s.skill.gainSp(99, 'talent');
+  h.step(2);
+  const attacks = s.stats.attacks;
+  near(s.s.atk / atk, 1.5, 'ATK bonus', 0.01);
+  h.step(30 * 11);
+  assert.equal(s.stats.attacks, attacks, 'no attacks during the skill');
+  near(enemy.s.def, def * 0.8, 'DEF down', 1e-3);
+  assert.ok(feared.length <= 12);
+  h.b.kill(s, null);
+  assert.equal(h.unit('side').s.aspd, 100, 'the bonus leaves with her');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Kafka applies shock with basics and triggers it with a layer-scaled ratio', () => {
+  for (const [form, layers, scale] of [
+    ['a', 0, 1],
+    ['a', 12, 1.02],
+    ['b', 12, 1.04],
+  ]) {
+    const h = battle([['k', 'kafka', 10, 3, form]], { [B('damage_over_time')]: { active: false, tier: 0, layers } });
+    const k = h.unit('k');
+    const enemies = [4, 5, 6, 7].map((c) => h.spawn(WALL, { pos: [10, c] }));
+    const dots = record(h, 'damageApplied', (c) =>
+      c.dmg.tags?.includes('dot') || c.dmg.tags?.includes('shock') ? [c.target.id, c.hpRemoved] : undefined,
+    );
+    h.b.forceAttack(k, [enemies[0]]);
+    h.step(12);
+    dots.length = 0;
+    k.skill.gainSp(99, 'talent');
+    const before = enemies.map((e) => e.hp);
+    h.step(1);
+    assert.equal(enemies.filter((e, i) => e.hp < before[i]).length, 3, 'three targets');
+    // Her own first basic may already have landed beside the forced one. Each instance triggers once.
+    assert.ok(dots.length >= 1 && dots.every(([id]) => id === enemies[0].id));
+    for (const [, amount] of dots) near(amount, k.s.atk * 0.5 * scale, `trigger at ${layers} layers`, 0.01);
+    assert.equal(k.skill.maxCharges, 2);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('Firefly holds Sanctuary, breaks enemies, resists Stun and caps her layers', () => {
+  const bonds = {
+    [B('break')]: { active: true, tier: 0, count: 0, layers: 0 },
+    [B('stellaron_hunters')]: { active: true, tier: 1, count: 2, layers: 0 },
+  };
+  const h = battle([['f', 'firefly', 10, 3]], bonds);
+  const f = h.unit('f');
+  near(f.s.physTakenMul, 0.9, 'Sanctuary at full HP');
+  f.hp = f.s.maxHp * 0.75;
+  h.step(10);
+  near(f.s.physTakenMul, 0.84, 'two steps lost');
+  f.hp = 1;
+  h.step(10);
+  near(f.s.physTakenMul, 0.63, 'nine steps lost');
+  f.hp = f.s.maxHp;
+
+  const wall = h.spawn(WALL, { pos: [10, 4] });
+  const elite = h.spawn(ELITE, { pos: [10, 5] });
+  for (const e of [wall, elite]) e.toughnessMax = e.toughness = 1000;
+  const hp = f.hp;
+  f.skill.gainSp(99, 'talent');
+  h.step(2);
+  assert.equal(f.skill.active, true);
+  near(f.hp / hp, 0.7, 'HP cost', 0.02);
+  near(f.s.physTakenMul, 0.6, 'Sanctuary during the skill');
+  assert.equal(f.s.blockCnt, 3);
+  h.b.applyStatus(f, 'stun', { source: wall, duration: 3 });
+  assert.ok(!f.s.flags.stun && f.canAct !== false, 'immune to Stun');
+
+  let healed = 0;
+  h.b.on('heal', (c) => (healed += c.target === f ? (c.amount ?? 1) : 0));
+  for (let i = 0; i < 8; i++) {
+    for (const e of [wall, elite]) {
+      e.toughnessRecovering = false;
+      e.toughness = 1;
+    }
+    h.b.forceAttack(f, [wall, elite]);
+    h.step(4);
+  }
+  const player = h.b.getPlayer('p1');
+  assert.equal(player.bonds[B('stellaron_hunters')].layers, 4, 'normal cap');
+  assert.ok(healed > 0, 'heals on each Weakness Break');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Firefly reduces 10 Toughness per basic, 15 against elites, without the Break bond', () => {
+  for (const [key, per] of [
+    [WALL, 10],
+    [ELITE, 15],
+  ]) {
+    const h = battle([['f', 'firefly', 10, 3]]);
+    const f = h.unit('f');
+    const enemy = h.spawn(key, { pos: [10, 4] });
+    enemy.toughnessMax = enemy.toughness = 1000;
+    h.step(60);
+    assert.ok(f.stats.attacks >= 1);
+    const lost = 1000 - enemy.toughness;
+    assert.ok(lost > 0);
+    assert.equal(lost % per, 0);
+    assert.ok(lost / per <= f.stats.attacks);
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
+test('Blade scales with the Quintet and survives four lethal hits, never a fifth', () => {
+  const bonds = { [B('high_cloud_quintet')]: { active: true, tier: 1, count: 2, layers: 10 } };
+  const plain = battle([['b', 'blade', 10, 3]]).unit('b').s.atk;
+  near(battle([['b', 'blade', 10, 3]], bonds).unit('b').s.atk, plain * 1.03, 'normal ATK', 0.6);
+  const elitePlain = battle([['b', 'blade', 10, 3, 'b']]).unit('b').s.atk;
+  near(battle([['b', 'blade', 10, 3, 'b']], bonds).unit('b').s.atk, elitePlain * 1.05, 'elite ATK', 0.6);
+
+  const h = battle([['b', 'blade', 10, 3]]);
+  const b = h.unit('b');
+  const enemy = h.spawn(WALL, { pos: [10, 4] });
+  const casts = record(h, 'skillStart', (c) => (c.unit === b ? c.extra : undefined));
+  const strikes = record(h, 'damageApplied', (c) => (c.source === b && c.dmg.isSkill ? c.hpRemoved : undefined));
+  for (let i = 1; i <= 4; i++) {
+    h.b.dealDamage({ source: enemy, target: b, type: 'true', amount: 1e6 });
+    assert.equal(b.alive, true, `revival ${i}`);
+    near(b.hp, b.s.maxHp * 0.5, 'half HP');
+    assert.equal(b.s.blockCnt, 5 - i);
+    h.step(6);
+    near(b.hp, b.s.maxHp * 0.5 + 200, 'skill heal');
+  }
+  assert.deepEqual(casts, [true, true, true, true]);
+  assert.equal(strikes.length, 4);
+  near(strikes[0], b.s.maxHp, '100% Max HP');
+  h.b.dealDamage({ source: enemy, target: b, type: 'true', amount: 1e6 });
+  assert.equal(b.alive, false);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Aventurine stacks a decaying Shield from attack damage in range only', () => {
+  const h = battle([['a', 'aventurine', 10, 3]]);
+  const a = h.unit('a');
+  const shield = () => a.findBuff('plugin:hsr-aventurine:shield')?.shield ?? 0;
+  const inside = h.spawn(WALL, { pos: [10, 5] });
+  const outside = h.spawn(WALL, { pos: [12, 8] });
+  h.step();
+  const hit = (target, extra) => h.b.dealDamage({ source: a, target, type: 'phys', amount: 10, ...extra });
+  hit(outside, { isAttack: true });
+  hit(inside, { tags: ['dot'] });
+  hit(inside, { isAttack: true, type: 'true' });
+  assert.equal(shield(), 0);
+  hit(inside, { isAttack: true });
+  hit(inside, { isSkill: true });
+  near(shield(), a.s.def * 0.02, 'once per 0.1s');
+  for (let i = 0; i < 9; i++) {
+    h.step(4);
+    hit(inside, { isAttack: true });
+  }
+  assert.ok(shield() > 0);
+  h.step(30 * 3);
+  assert.ok(shield() < 50, 'the Shield decays');
+  const def = a.s.def;
+  a.skill.gainSp(99, 'talent');
+  h.step(2);
+  near(a.s.def, def * 2, 'DEF +100%');
+  assert.equal(a.s.blockCnt, 7);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Yao Guang never attacks, blesses Elation allies and strikes enemies during her skill', () => {
+  const h = battle([
+    ['y', 'yao-guang', 10, 4],
+    ['s', 'sparxie', 10, 5],
+    ['k', 'kafka', 11, 4],
+  ]);
+  const y = h.unit('y');
+  const key = 'plugin:hsr-yao-guang:elation-dmg';
+  h.runUntil(() => !!h.unit('s').findBuff(key), 5);
+  assert.ok(h.unit('s').findBuff(key), 'Sparxie is blessed');
+  assert.equal(h.unit('k').findBuff(key), null, 'Kafka is no Elation member');
+  const enemy = h.spawn(WALL, { pos: [9, 5] });
+  const deal = (tags) => {
+    const hp = enemy.hp;
+    h.b.dealDamage({ source: h.unit('s'), target: enemy, type: 'phys', amount: 100, isAttack: true, tags });
+    return hp - enemy.hp;
+  };
+  near(deal(['elation']), 130, 'Elation DMG +30%');
+  near(deal([]), 100, 'other damage unchanged');
+  const strikes = record(h, 'damageApplied', (c) => (c.source === y ? c.hpRemoved : undefined));
+  h.step(30);
+  assert.equal(strikes.length, 0);
+  y.skill.gainSp(99, 'talent');
+  h.step(30 * 11);
+  assert.ok(strikes.length > 0, 'eyes collide during the skill');
+  near(strikes[0], y.s.atk * 0.5, 'collision damage', 0.01);
+  assert.ok(enemy.s.dmgTakenMul > 1);
+  assert.equal(y.stats.attacks, 0);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Silver Wolf turns Punchline into SP, then into skill time and extra attacks', () => {
+  const h = battle([['w', 'silver-wolf-lv999', 10, 3]]);
+  const w = h.unit('w');
+  h.spawn(WALL, { pos: [10, 4] });
+  const sp = w.skill.sp;
+  h.b.emit('hsr:punchline', { ownerId: 'p2', amount: 20 });
+  assert.equal(w.skill.sp, sp, 'another player');
+  h.b.emit('hsr:punchline', { ownerId: 'p1', amount: 20 });
+  assert.equal(w.skill.sp, sp + 20);
+  w.skill.gainSp(99, 'talent');
+  h.step(2);
+  assert.equal(w.skill.active, true);
+  const hits = record(h, 'damageApplied', (c) => (c.source === w ? [c.hpRemoved, c.dmg.tags] : undefined));
+  const left = w.skill.timeLeft;
+  const attacks = w.stats.attacks;
+  h.b.emit('hsr:punchline', { ownerId: 'p1', amount: 25 });
+  near(w.skill.timeLeft, left + 2, 'two seconds longer');
+  assert.equal(w.stats.attacks, attacks + 2);
+  h.step(12);
+  near(hits[0][0], w.s.atk * 0.4, 'skill hit', 0.01);
+  assert.ok(hits[0][1].includes('elation'));
+  h.step(10);
+  hits.length = 0;
+  h.b.emit('hsr:ahaMoment', { ownerId: 'p1', duration: 10 });
+  h.b.forceAttack(w);
+  h.step(12);
+  near(hits.at(-1)[0], w.s.atk, 'Aha Instant', 0.01);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('a full-length battle with all eight stays inside the script budget', () => {
+  const h = battle(
+    Object.keys(CAST).map((slug, i) => [slug, slug, 9 + (i % 4), 3 + Math.floor(i / 4), 'b']),
+    { [B('elation')]: { active: true, tier: 1, count: 4, layers: 40 } },
+  );
+  for (const row of [9, 10, 11, 12]) h.spawn(WALL, { pos: [row, 5] });
+  for (let i = 0; i < 90; i++) {
+    h.b.emit('hsr:punchline', { ownerId: 'p1', amount: 5 });
+    h.step(30);
+  }
+  // Blade recovers SP from damage taken and these enemies deal none.
+  for (const slug of Object.keys(CAST).filter((id) => id !== 'blade'))
+    assert.ok(h.unit(slug).skill.activations > 0, `${slug} cast`);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('preparation traits: funds, layers, free refreshes and the extra promotion choice', (t) => {
+  const h = makeMatch({
+    data: built.data,
+    rules: built.rules,
+    mode: 'solo',
+    modeId: officialModeId(built.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const put = (slug, form) => {
+    const id = chess(slug, form);
+    give(h.m, ps, id, 'board', legalTileFor(h.m, ps, id));
+  };
+  // Girls Band activates with one member and is the only active bond.
+  put('sparxie');
+  const girls = B('girls_band');
+  assert.equal(ps.bonds[girls].active, true);
+  put('aventurine');
+  // Subtract what the match itself adds at prep end.
+  ps.round.spent = 0;
+  const idle = ps.layers[girls] ?? 0;
+  h.m.dispatch(ps, 'onPrepEnd', {});
+  const base = (ps.layers[girls] ?? 0) - idle;
+  ps.round.spent = 7;
+  const start = ps.layers[girls] ?? 0;
+  h.m.dispatch(ps, 'onPrepEnd', {});
+  assert.equal((ps.layers[girls] ?? 0) - start, base + 3, 'Aventurine: 7 funds / 2');
+  ps.round.spent = 999;
+  const mid = ps.layers[girls];
+  h.m.dispatch(ps, 'onPrepEnd', {});
+  assert.equal(ps.layers[girls] - mid, base + 16, 'capped at 16');
+
+  const free = () => ps.shop.freeRefreshes;
+  const refreshes = free();
+  put('yao-guang');
+  h.m.dispatch(ps, 'onPrepStart', {});
+  assert.equal(free() - refreshes, 2);
+  give(h.m, ps, chess('yao-guang', 'b'), 'hand');
+  h.m.dispatch(ps, 'onPrepStart', {});
+  assert.equal(free() - refreshes, 6, 'the elite also grants from the bench');
+
+  const own = [B('elation'), B('little_giants'), B('dreamweave')];
+  const held = own.map((id) => ps.layers[id] ?? 0);
+  const active = own.map((id) => !!ps.bonds[id]?.active);
+  ps.acquireChess(chess('sparkle'), { source: 'test' });
+  assert.deepEqual(
+    own.map((id, i) => (ps.layers[id] ?? 0) - held[i]),
+    active.map((on) => (on ? 4 : 0)),
+    'active bonds only',
+  );
+  assert.ok(active.includes(false));
+
+  const offers = ps.offers.length;
+  for (let i = 0; i < 3; i++) ps.acquireChess(chess('silver-wolf-lv999'), { source: 'test' });
+  assert.equal(ps.offers.length - offers, 2, 'the normal reward and one more');
+  for (let i = 0; i < 2; i++) ps.acquireChess(chess('sparxie'), { source: 'test' });
+  assert.equal(ps.offers.length - offers, 3, 'other merges give one');
+});

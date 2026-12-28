@@ -246,7 +246,20 @@ const SUNDAY_FILES = [
   'sim/index.js',
   'i18n/en.json',
 ].map((file) => `plugins/hsr-sunday/${file}`);
-const HSR_NEW_CHARACTER_FILES = ['hsr-black-swan', 'hsr-feixiao', 'hsr-castorice', 'hsr-ruan-mei'].flatMap((id) =>
+const HSR_NEW_CHARACTER_FILES = [
+  'hsr-black-swan',
+  'hsr-feixiao',
+  'hsr-castorice',
+  'hsr-ruan-mei',
+  'hsr-sparxie',
+  'hsr-sparkle',
+  'hsr-kafka',
+  'hsr-firefly',
+  'hsr-blade',
+  'hsr-aventurine',
+  'hsr-yao-guang',
+  'hsr-silver-wolf-lv999',
+].flatMap((id) =>
   [
     'README.md',
     'plugin.json',
@@ -256,6 +269,7 @@ const HSR_NEW_CHARACTER_FILES = ['hsr-black-swan', 'hsr-feixiao', 'hsr-castorice
     'sim/index.js',
     'i18n/en.json',
     ...(id === 'hsr-castorice' ? ['data/token.json'] : []),
+    ...(['hsr-aventurine', 'hsr-yao-guang', 'hsr-silver-wolf-lv999'].includes(id) ? ['meta/index.js'] : []),
   ].map((file) => `plugins/${id}/${file}`),
 );
 const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap((id) =>
@@ -299,6 +313,10 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/grand-restaurant/bond.json',
   'modules/bonds/counter/bond.json',
   'modules/bonds/phantasmoon-games/bond.json',
+  'modules/bonds/ten-thousand-stars/bond.json',
+  'modules/bonds/stellaron-hunters/bond.json',
+  'modules/bonds/little-giants/bond.json',
+  'modules/bonds/girls-band/bond.json',
   'modules/bonds/energy/bond.json',
   'modules/bonds/elation/bond.json',
   'modules/bonds/high-cloud-quintet/bond.json',
@@ -312,7 +330,6 @@ const CURRENCY_ROSTER_TEST_FILES = [
   'roster.json',
   'modules/bonds/xianzhou-fleet/README.md',
   'data/operator.json',
-  'data/bonds.json',
   'data/hide-original.json',
   'i18n/en.json',
 ].map((file) => `plugins/currency-roster-test/${file}`);

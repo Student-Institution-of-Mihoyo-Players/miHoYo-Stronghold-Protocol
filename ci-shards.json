@@ -529,6 +529,7 @@
     "test/plugins/feixiao.test.js": 3800,
     "test/plugins/castorice.test.js": 3800,
     "test/plugins/ruan-mei.test.js": 3800,
+    "test/plugins/hsr-party-characters.test.js": 12000,
     "test/plugins/sdkGeometry.test.js": 9,
     "test/plugins/surface.test.js": 23,
     "test/plugins/textNumber.test.js": 23,
