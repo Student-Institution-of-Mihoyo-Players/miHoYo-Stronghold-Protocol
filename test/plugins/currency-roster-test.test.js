@@ -1,5 +1,6 @@
 import { HUNTERS, BOUNTY, SPECIAL_BOUNTY, HUNT_REWARDS, isHunterTicket } from '../../shared/stellaronHunters.js';
 import { planUnite } from '../../server/match/unite.js';
+import { validateClientResult } from '../../server/match/fields.js';
 import { createRegistry } from '../../server/match/effectsMeta.js';
 import { normalizePersonalChoice, shopBlockReason } from '../../public/js/ui/gameLogic.js';
 import { packPlugin } from '../../server/plugins/pack.js';
@@ -2688,12 +2689,14 @@ test('Little Giants expands diagonally, overlaps once, respects stronger Shelter
   assert.deepEqual(b.errors, []);
 });
 
-function hunterRoom(t, mode = 'solo') {
+function hunterRoom(t, mode = 'solo', clientCombat = false) {
   const { data, rules } = composed(t);
   setGameData(data);
   t.after(() => setGameData(null));
   const h = makeMatch({
     registry: createRegistry(),
+    clientCombat,
+    headlessSliceMs: 8, // Attach deterministic kill/leak hooks before the first server slice.
     data,
     rules,
     mode,
@@ -2868,6 +2871,75 @@ test('Stellaron Hunters pay only the owner when a leaked target is killed in joi
   m.settle(plan, joint.result());
   assert.equal(ps.effects.filter((e) => e.key?.includes('protocol_hunt')).length, 1);
   assert.equal(h.ps('p_1').effects.filter((e) => e.key?.includes('protocol_hunt')).length, 0);
+});
+
+test('Stellaron Hunters in client combat settle equipment and stats once from server kills', (t) => {
+  const room = hunterRoom(t, 'solo', true);
+  const { m, ps, h, deploy } = room;
+  const carrier = deploy('012_a');
+  for (const reward of HUNT_REWARDS) takeSpecial(room, carrier, reward);
+  m.startCombat();
+  const [field] = m.fields;
+  assert.equal(field.mode, 'server');
+  assert.equal(h.lastTo(ps.playerId, 'b.start').authoritative, false);
+  field.battle.on('enemySpawn', ({ enemy }) => field.battle.kill(enemy));
+  h.runToPhase('SETTLE');
+  assert.equal(field.resultSource, 'server');
+  assert.equal(
+    validateClientResult(field.spec, field.result, { gd: m.gd }).reason,
+    'special bounties require server authority',
+  );
+  assert.equal(ps.bounties.length, 0);
+  assert.equal([...ps.hand, ...ps.temp].filter((p) => p?.kind === 'item' && m.gd.item(p.id).tier === 2).length, 1);
+  for (const id of HUNT_REWARDS.slice(1))
+    assert.equal(ps.effects.filter((e) => e.key === 'choice:' + id + '_buff').length, 1);
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Stellaron Hunters in client combat pay only the ticket owner after a joint-defense kill', (t) => {
+  const room = hunterRoom(t, 'coop', true);
+  const { m, ps, h, deploy } = room;
+  const carrier = deploy('012_a');
+  const [, atk, def] = HUNT_REWARDS;
+  takeSpecial(room, carrier, atk);
+  takeSpecial(room, carrier, def);
+  const helper = h.ps('p_1');
+  give(m, helper, carrier.id, 'board', legalTileFor(m, helper, carrier.id));
+  const regular = m.data.choices.cards.bounty.find((c) => c.payout === 'kill' && c.coin > 0 && m.gd.enemy(c.enemyKey));
+  m.addBounty(helper, regular);
+  m.startCombat();
+  const [own, other] = m.fields;
+  assert.equal(own.mode, 'server');
+  assert.equal(other.mode, 'client');
+  assert.ok(other.spec.spawns.some((s) => s.tag === 'bounty'));
+  own.battle.on('enemySpawn', ({ enemy }) => {
+    if (enemy.mods?.hunterReward) own.battle.leak(enemy);
+    else own.battle.kill(enemy);
+  });
+  const client = h.clients.get(helper.playerId);
+  assert.ok(h.run(() => client.battles.has(other.battleId)));
+  const { battle } = client.battles.get(other.battleId);
+  battle.on('enemySpawn', ({ enemy }) => battle.kill(enemy));
+  h.runToPhase('UNITE');
+  assert.equal(other.resultSource, 'client');
+  assert.equal(m.lastResults.get(ps.playerId).hunterBounties, undefined);
+  const [joint] = m.fields;
+  assert.equal(joint.mode, 'server');
+  assert.equal(h.lastTo(helper.playerId, 'b.start').authoritative, false);
+  joint.battle.on('enemySpawn', ({ enemy }) => {
+    if (enemy.mods?.hunterReward === def) joint.battle.leak(enemy);
+    else joint.battle.kill(enemy, joint.battle.allyUnits[0]);
+  });
+  h.runToPhase('SETTLE');
+  assert.equal(joint.resultSource, 'server');
+  assert.equal(joint.result.hunterBounties.length, 1);
+  assert.equal(ps.bounties.length, 0);
+  assert.deepEqual(
+    ps.effects.filter((e) => e.key?.includes('protocol_hunt')).map((e) => e.key),
+    ['choice:' + atk + '_buff'],
+  );
+  assert.equal(helper.effects.filter((e) => e.key?.includes('protocol_hunt')).length, 0);
+  assert.deepEqual(h.logs.error, []);
 });
 
 test('Stellaron Hunters show the five design members, ticket descriptions and special rewards in each locale', async (t) => {
