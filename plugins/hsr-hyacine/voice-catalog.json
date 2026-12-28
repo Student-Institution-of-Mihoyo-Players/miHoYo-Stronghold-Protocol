@@ -1,267 +1,9 @@
 {
-  "初次见面": {
-    "cn": "voice/cn/4y37q5ezxxx0c7kte0bf3xlqqvhe1ts.mp3",
-    "jp": "voice/jp/a3iwbc4rbcv3d8twpuxo077eptpfh8p.mp3",
-    "en": "voice/en/mz3g6ro736ktuo9d55k4c1kosflcdrj.mp3",
-    "kr": "voice/kr/nn39i81tw8y7nyla2w5gn7822h8d07k.mp3"
-  },
-  "问候": {
-    "cn": "voice/cn/2ncvfj7jynne4ocpx1kpcmef74bc0gb.mp3",
-    "jp": "voice/jp/eqhs42i7o2dlp598whz6sj5u9py4d8d.mp3",
-    "en": "voice/en/sivq34ptmhgzu97wf4fw6bw736n0nsi.mp3",
-    "kr": "voice/kr/67jdevgylvll8652tbuzdt6gq3bxp3t.mp3"
-  },
-  "道别": {
-    "cn": "voice/cn/mci6wcw9yg8f6po66a0m0fvgcudj0mm.mp3",
-    "jp": "voice/jp/4oabkbm9jsoyloc4dtj4ed3c6k8m6y7.mp3",
-    "en": "voice/en/ru27wgzy70gfesoi048ez3vdzpi0dec.mp3",
-    "kr": "voice/kr/ppu2kupp3fojlzzon9h2q9nb3lbcrm8.mp3"
-  },
-  "关于自己•身份": {
-    "cn": "voice/cn/3y34f3vfqb18qssgax37x8vci7o2dwm.mp3",
-    "jp": "voice/jp/2el5m8i8ryd2zkwlirmpvg04gqx9gef.mp3",
-    "en": "voice/en/idbvnf5ovulcq29ur8n0w9plopt5dwn.mp3",
-    "kr": "voice/kr/bqo32v5kbmuzmdulb2yg4z0bokub2hf.mp3"
-  },
-  "关于自己•翼兽": {
-    "cn": "voice/cn/t5lrp7xx0509utug9q8je3q44h905j9.mp3",
-    "jp": "voice/jp/lwtb68kfy4j4rn29ae2429pgat98apk.mp3",
-    "en": "voice/en/ql0g97mp6z4x3dvvx59vjoha20bz7ij.mp3",
-    "kr": "voice/kr/fh5n4sjmqogx666oubiy0p4utf3n7mt.mp3"
-  },
-  "闲谈•「话」疗": {
-    "cn": "voice/cn/b4yluyr671emphn677m5f0f3tloiz0w.mp3",
-    "jp": "voice/jp/80yz2xqrpboeq1b3jqp12buegg3o1rm.mp3",
-    "en": "voice/en/p461chqz8cph5g8uj7tu8qu7cmmh5x3.mp3",
-    "kr": "voice/kr/2r2p2x62axnss7c0ko6lf0mwggho8ud.mp3"
-  },
-  "闲谈•吸引": {
-    "cn": "voice/cn/2rzp2woq0ix4b189ll6ui6jf9sgbmp6.mp3",
-    "jp": "voice/jp/5fipgoi9e7d5im2t2az5d88tqoia32h.mp3",
-    "en": "voice/en/bduc1kz2ywkmzc94vpov4ppyaj8iylm.mp3",
-    "kr": "voice/kr/4kc6pctrz1sacl584fdcbhsl1xdrm40.mp3"
-  },
-  "爱好•观鸟": {
-    "cn": "voice/cn/nr6cm90obd1qxo3dtr6w3hw59ydfnjc.mp3",
-    "jp": "voice/jp/peaffx0wqve1kq14kjg3l4vk4ezkzxd.mp3",
-    "en": "voice/en/134rikbyd1kilnpvvy6cemk52vv2lw6.mp3",
-    "kr": "voice/kr/k7ejdldnk2glkau08dk780dcrr05965.mp3"
-  },
-  "爱好•回收旧物": {
-    "cn": "voice/cn/27oamhp2mvuy6w2cq58fpkb43xzprtr.mp3",
-    "jp": "voice/jp/g2t8pxqu9zzdndn1hie8ilk0p4xtpet.mp3",
-    "en": "voice/en/p7ex70wv567jvzpnkyrryzw9z9pizrs.mp3",
-    "kr": "voice/kr/fpuuaxnf597fmov1efxn7sifvavfshm.mp3"
-  },
-  "烦恼": {
-    "cn": "voice/cn/gaf7fwaycszala51lbrmmj09ygd0fc6.mp3",
-    "jp": "voice/jp/6w82kikdr597du17yfki10f8ef5axhm.mp3",
-    "en": "voice/en/hstq6zbfhs78khrxywhusr4opc43yok.mp3",
-    "kr": "voice/kr/b2shhphyaoxw1v31a23vbi7a4wpv2pa.mp3"
-  },
-  "分享": {
-    "cn": "voice/cn/r1tmqluw6ow1by4q2fximyun0c6j9p2.mp3",
-    "jp": "voice/jp/gdylg1b1v79h1qkqlxc7fs11byt1ff2.mp3",
-    "en": "voice/en/71gp0ee5f0ev6rcxt9cy9niz7rgxvq2.mp3",
-    "kr": "voice/kr/gld5yqscx7zwvzbs13yuqo8yxbpthjp.mp3"
-  },
-  "见闻": {
-    "cn": "voice/cn/2zq32j5ag2jrcwxfv8jmpgsc07uam73.mp3",
-    "jp": "voice/jp/kpe9hrs9g09y2gwe4a0tlme91r20oee.mp3",
-    "en": "voice/en/cjfl01nvikcw1d0oh9phkyb24uvtfc9.mp3",
-    "kr": "voice/kr/m8rsp2zqgelvibjc6gmk4s84x8ahwjo.mp3"
-  },
-  "关于开拓者": {
-    "cn": "voice/cn/hldl6mf7a9ovpqwnwi1qd48imo8e5ny.mp3",
-    "jp": "voice/jp/jbb9dqydhuslkvepndolkbzjrwgxo8j.mp3",
-    "en": "voice/en/sqw1zjydqsthnemvp4aa3unsy8c2bw1.mp3",
-    "kr": "voice/kr/kk5x4yes2367gkpukknqfagij5m7dst.mp3"
-  },
-  "关于丹恒": {
-    "cn": "voice/cn/cnbt99y6aby3pj9s04rapdf150ar7s4.mp3",
-    "jp": "voice/jp/ppwvfhqwzm29ihsh2a2gikb7gl9xsz8.mp3",
-    "en": "voice/en/7jj68w0wtcnhz7pifwg1075phxfzaio.mp3",
-    "kr": "voice/kr/9s1aahfw1mlh7o1p2rh35euabfz9i78.mp3"
-  },
-  "关于阿格莱雅": {
-    "cn": "voice/cn/pdarl7mwyyz385d6o25xsdj8n35az6p.mp3",
-    "jp": "voice/jp/fd4r6qqvs57ih2i1t9kpg2xhd4bs2kf.mp3",
-    "en": "voice/en/31eeo6wtqit4svxat1o186b48tra5au.mp3",
-    "kr": "voice/kr/58iin643i1f1s0tnbdyvflykw6de3lp.mp3"
-  },
-  "关于缇宝•缇安•缇宁": {
-    "cn": "voice/cn/jxut7z5icxsdllroqwexroudtsjpt9j.mp3",
-    "jp": "voice/jp/4dplqgg5c9hhz5gsgq9iqw12gczlfc6.mp3",
-    "en": "voice/en/qtd7lma0w8j6vpf1rs1xlxd736cty0l.mp3",
-    "kr": "voice/kr/csk0zn2vvpg1kkrqjjd7fwwur5zb6oz.mp3"
-  },
-  "关于遐蝶": {
-    "cn": "voice/cn/pb9woi3f6qkzlb4mo36dn07suptsqbq.mp3",
-    "jp": "voice/jp/r5yw55o72nij342rcfuwr2e0j8jjfcu.mp3",
-    "en": "voice/en/muieweeiclzfr7j1439hhr9gt40qhzf.mp3",
-    "kr": "voice/kr/enjw67gavbxe3l7zqrjmli0sbw4yd5b.mp3"
-  },
-  "关于那刻夏": {
-    "cn": "voice/cn/13twhn9g9p82rcy0x50yw0w813i7j59.mp3",
-    "jp": "voice/jp/g9v8ythfov9gz2bzj592rddce63worl.mp3",
-    "en": "voice/en/kpvtdd60uabkggvt098r81yu4r0cpg6.mp3",
-    "kr": "voice/kr/kgcedg6lwislwjpbytbxq2hwuw2j44b.mp3"
-  },
-  "关于白厄": {
-    "cn": "voice/cn/drkcopf1wjxwwhs6wyyh0btusrxoas3.mp3",
-    "jp": "voice/jp/ji91nky85xyy1wslzs2sourvt43zmqd.mp3",
-    "en": "voice/en/4is2tooyauw65zzob8u4uh1ya8hkle0.mp3",
-    "kr": "voice/kr/tv6q4hei9eaye26qjjuw2371s0exdeb.mp3"
-  },
-  "关于万敌": {
-    "cn": "voice/cn/qtiw59cw4b79hhjskfr3c6motcafzsr.mp3",
-    "jp": "voice/jp/ninf9avz6zm2ua6itjmhnqsyrzywrqa.mp3",
-    "en": "voice/en/2brwi2zmzztfgouydg4jnml107b0hmw.mp3",
-    "kr": "voice/kr/8lci08l5sl2v18zsr2y75vzxhfdioou.mp3"
-  },
-  "关于赛飞儿": {
-    "cn": "voice/cn/70svkuywfz31tom25ypbf234bgw3ri2.mp3",
-    "jp": "voice/jp/5rrgmnarhu0o8wk0gkokr2afkd0haou.mp3",
-    "en": "voice/en/onpuyypdf5e93l7ee476mvmd5xd81hf.mp3",
-    "kr": "voice/kr/2jbylps05haknh18gm95k9dlxogae7p.mp3"
-  },
-  "关于海瑟音": {
-    "cn": "voice/cn/dothrx9jen6bkdkfe7fbsyc5qvg0kty.mp3",
-    "jp": "voice/jp/tbf1cq9llrswu39na9jc3lg1o6flwlw.mp3",
-    "en": "voice/en/k9pohqj9ln3tuqvnfen67mjirrp2fv4.mp3",
-    "kr": "voice/kr/bqw9yas7noexwph4b8qmkekhdx0u25a.mp3"
-  },
-  "关于刻律德菈": {
-    "cn": "voice/cn/lxngive4g6rv3gmagsrklgh3u8y6xez.mp3",
-    "jp": "voice/jp/b2gnvf0zl9g6tw8q001lmq76rfwyulu.mp3",
-    "en": "voice/en/476uei34g6c1puitskp53ps5v4pxeaf.mp3",
-    "kr": "voice/kr/00grb7yol25dusx1ejkq84j5crf32vc.mp3"
-  },
-  "关于三月七": {
-    "cn": "voice/cn/a7xspxzapvt63s8ujizxjxg0k49w8y3.mp3",
-    "jp": "voice/jp/4u3k9l3ru0070wbgwnmqgkltbkn3oy4.mp3",
-    "en": "voice/en/82b5n9rkg30tjtuf17hvxf7cy4ya731.mp3",
-    "kr": "voice/kr/o57ijvm3ijdhf7syvxww1vxay2dgur3.mp3"
-  },
-  "关于昔涟": {
-    "cn": "voice/cn/loro2nobjvw8p7c8kb2kj820cil1dga.mp3",
-    "jp": "voice/jp/83614de3obpaqgof0z8mgl4z9qvjzkn.mp3",
-    "en": "voice/en/f63s49dlgnrhffq6nybx4zhpgrptuxk.mp3",
-    "kr": "voice/kr/el4mkzdo3d1aaypczwlt9egn24ngkxm.mp3"
-  },
-  "星魂激活": {
-    "cn": "voice/cn/i2b6pbx91t92fsq3liaeyj58zr93g7b.mp3",
-    "jp": "voice/jp/7oiud324bdx2n9gjvvzabajtoyc41ev.mp3",
-    "en": "voice/en/12ldklujac8maaumx3oz9wjfhzqb39g.mp3",
-    "kr": "voice/kr/frckceyqvv7w6uz629jf5qdei3xmmk6.mp3"
-  },
-  "角色晋阶": {
-    "cn": "voice/cn/3gcqr89q1rzq672oi7xid161a4jq1ab.mp3",
-    "jp": "voice/jp/rwp06filj3uel22xhkuw6vxbr05iooh.mp3",
-    "en": "voice/en/bvtv0jga2u3azvowu9z5bopeo43z15x.mp3",
-    "kr": "voice/kr/cpcw9hi7xyu74wem0ndxfr5r5qgh33b.mp3"
-  },
-  "角色满级": {
-    "cn": "voice/cn/4msp1gnsn1wi6cnzam225v89zivs4er.mp3",
-    "jp": "voice/jp/pybxk9vo84zim5lq6rjqnt9z3byms85.mp3",
-    "en": "voice/en/gnp7xcaikkjhax8wqo8hbyb205tfu8u.mp3",
-    "kr": "voice/kr/aypvairzxvht91x69ealt78ahqzihlo.mp3"
-  },
-  "行迹激活": {
-    "cn": "voice/cn/sfhm5sp1l4gyawn4sjbmai99q7gnbsq.mp3",
-    "jp": "voice/jp/qr2djid9za65n3wem3hv4l9vgwrtbit.mp3",
-    "en": "voice/en/8g7s8n3j41i3fecimowqmc9alvu4njm.mp3",
-    "kr": "voice/kr/7nas2zwy30rtc292tx677mdf8hgc5gs.mp3"
-  },
-  "队伍编成•开拓者": {
-    "cn": "voice/cn/aafc8i9qczjl8fumss8ln2s12awqrd7.mp3",
-    "jp": "voice/jp/83cz7i37jb5i2ri62dhgkmyjf3jiy20.mp3",
-    "en": "voice/en/1c9tvzbmsgisytpodgkepkobom0l3nx.mp3",
-    "kr": "voice/kr/9hzzyrw2r9gh2t70iz33f3kvxsg76d6.mp3"
-  },
-  "队伍编成•阿格莱雅": {
-    "cn": "voice/cn/po2ybiot6ylerhmyt5fabore87gw8od.mp3",
-    "jp": "voice/jp/q21325b87yti2k5igt4wu4tt01jw66s.mp3",
-    "en": "voice/en/myjz4x699psxc2gu57di51ac9gpl5hs.mp3",
-    "kr": "voice/kr/lnzeanv9fi8168upru9e9estf135dwo.mp3"
-  },
-  "队伍编成•遐蝶": {
-    "cn": "voice/cn/nmgo9zc2uagknacow1ovy2a4f378wei.mp3",
-    "jp": "voice/jp/0ju00fhgjj9voi7olcs24a1x294egdn.mp3",
-    "en": "voice/en/isjnq51gvp16trwbiw00psdw7a0wcqk.mp3",
-    "kr": "voice/kr/h1hwmvxubgbiq20hgueorq0m7z2sirz.mp3"
-  },
-  "队伍编成•缇宝": {
-    "cn": "voice/cn/e52ifegqs9uci8y7n9wzdw1y1fuwqzv.mp3",
-    "jp": "voice/jp/njde3nnvzp9bys6vzr1x71roeuijx1j.mp3",
-    "en": "voice/en/4yu1avc5qv8yqxtgkdyv0a81cx2i6ej.mp3",
-    "kr": "voice/kr/m12c8e02elxxmx95xm9sh8h8kbxx5d3.mp3"
-  },
-  "队伍编成•那刻夏": {
-    "cn": "voice/cn/ca4bgx5fgftodcf2u40s6zbupb9b9cm.mp3",
-    "jp": "voice/jp/8k6rceg6uoaivihktlyzs5fic849al3.mp3",
-    "en": "voice/en/bspjw0dauiy6w9ld24a50rp3wxuvgpf.mp3",
-    "kr": "voice/kr/a7acij01uzk50yww4v6dw9pfh0kk5r3.mp3"
-  },
-  "队伍编成•万敌": {
-    "cn": "voice/cn/ncyyw8xi9ta9griecahl74kgyazypqd.mp3",
-    "jp": "voice/jp/34tsbqk3hp55wyeywgeiwld2fgqzu0w.mp3",
-    "en": "voice/en/26ya4gvdd1c2snxd4nkot6y199k8fn9.mp3",
-    "kr": "voice/kr/ibugq3tzykbzgs0ij1rqmqrgt4ugdnr.mp3"
-  },
-  "队伍编成•赛飞儿": {
-    "cn": "voice/cn/8xzfzn0ltrlomyhwi4hu0eqa6bqo8sk.mp3",
-    "jp": "voice/jp/izh2pw6owrgnd0ucf2b9i2chah25lf4.mp3",
-    "en": "voice/en/jzln3bxwpezsbfobq7kywh3vsoid6um.mp3",
-    "kr": "voice/kr/i28tbzrjwwpcmy1duwc8qndobxb9hr9.mp3"
-  },
-  "队伍编成•白厄": {
-    "cn": "voice/cn/igyfz3pmjsrhy5wtmq6xbwk50mzugb7.mp3",
-    "jp": "voice/jp/3ud128hkmz4nbdnl780egogjuhhgkbr.mp3",
-    "en": "voice/en/hsr59gk2aucr6anplvkyb10p35sfdzk.mp3",
-    "kr": "voice/kr/o7hg5eg6z532eir9vugjjioacn5ir61.mp3"
-  },
-  "队伍编成•海瑟音": {
-    "cn": "voice/cn/ot69ukquzyzmf2xvb71mv4ql434mark.mp3",
-    "jp": "voice/jp/fnhj70ir8i22tgqm4c9f26e0xgdu8gt.mp3",
-    "en": "voice/en/91cnmcavhgt75hnotw49jnbyt1mhtok.mp3",
-    "kr": "voice/kr/jqszlu63w0rk8jqcm7894vofxtwbimh.mp3"
-  },
-  "队伍编成•刻律德菈": {
-    "cn": "voice/cn/05c27h39slak3pxsn7j4x9h0spwjewu.mp3",
-    "jp": "voice/jp/lhisratt7kbj77iyqminxb7kjoko8lj.mp3",
-    "en": "voice/en/plz8r38w6bcoplx7sp29if0uuauwjek.mp3",
-    "kr": "voice/kr/5r4b62rlff8wfqcf02vgekr6oengkdo.mp3"
-  },
-  "队伍编成•三月七": {
-    "cn": "voice/cn/fg9aohweggadfeg8f4d1m6l6ckx3zbo.mp3",
-    "jp": "voice/jp/s2d6tx5vkswa80lnwrs0mg6is0y8n29.mp3",
-    "en": "voice/en/gku6cjyg5xji2qbgzgrn0kc5rpcxf65.mp3",
-    "kr": "voice/kr/q7epf5jcvl8w784hx8dhvnawtguftou.mp3"
-  },
-  "队伍编成•丹恒•腾荒": {
-    "cn": "voice/cn/0gl0e0w8gfjpnvinetiewbxkonxxvj1.mp3",
-    "jp": "voice/jp/3m0svcddtrge1wr6nqibympdg7t6fon.mp3",
-    "en": "voice/en/qg50j48zh3cdf19gd3q2riszf796zqi.mp3",
-    "kr": "voice/kr/gat7qvfykzpt6lnt1necn615rpud9ip.mp3"
-  },
-  "队伍编成•昔涟": {
-    "cn": "voice/cn/0inqduitjdfbktgs44bzz9sn7zno3dn.mp3",
-    "jp": "voice/jp/9qci9gnnz3zgv9tavyqimypet9xj4vd.mp3",
-    "en": "voice/en/b5pjxkv4vjwwhoryxyyc0fly50m68gk.mp3",
-    "kr": "voice/kr/twf6ka6zv8rgcn8kn74bdpml1y3mlb2.mp3"
-  },
   "战斗开始•弱点击破": {
     "cn": "voice/cn/hjl3fqzcyqt4x9c8261t4q4ta440iuv.mp3",
     "jp": "voice/jp/sl7yogzrcox10y6wztw0g3aqzgjkzv4.mp3",
     "en": "voice/en/lscfc0iznyel2wma126ohhcvvsbcy4e.mp3",
     "kr": "voice/kr/0o4624z4wazp9lmvxg4f30os3n1pmaa.mp3"
-  },
-  "战斗开始•弱点击破(2x)": {
-    "cn": "voice/cn/gpuz0mb8cc45o5guuaa7dtkxbfqax4c.mp3",
-    "jp": "voice/jp/es9k7o3hmlzze3ht3fth53tfl9ti410.mp3",
-    "en": "voice/en/o68uma19ap8jjbsz938ab5nt63di4l1.mp3",
-    "kr": "voice/kr/9e0mgodts3cnohqdgzcavx5sgqbnerf.mp3"
   },
   "战斗开始•危险预警": {
     "cn": "voice/cn/kkoeitnz3pyh89c7gy45fg7pt4ixwwg.mp3",
@@ -269,41 +11,17 @@
     "en": "voice/en/3e9mfwxkzsabo9atz2na31dqmh1fadl.mp3",
     "kr": "voice/kr/f8qemg0r4vczq8byu99ljmkky5vdyii.mp3"
   },
-  "战斗开始•危险预警(2x)": {
-    "cn": "voice/cn/hbq963fx7l0jfd4tkq81q17dz84ky24.mp3",
-    "jp": "voice/jp/dcq7ot0tocnv5e5dx2erft9vmh24fjc.mp3",
-    "en": "voice/en/kd206z2h0dkcixb28nu7of7pojxfb7a.mp3",
-    "kr": "voice/kr/lu4bgkak7n7hbkxqvp89pgbk13hbo9m.mp3"
-  },
   "回合开始•一": {
     "cn": "voice/cn/fhnp0x3k8zjzmb0ij90bgrl7lpt8q14.mp3",
     "jp": "voice/jp/lrb5oabuhhkxqcnz833nogkhygz1zwc.mp3",
     "en": "voice/en/tnzf63bbx3lt5bvakzrk72zfbbevql5.mp3",
     "kr": "voice/kr/jroojup7lnxwjtdmkl9kf9gkqov6o9f.mp3"
   },
-  "回合开始•一(2x)": {
-    "cn": "voice/cn/tg0at6ipb20lz2s00rebyityvnao2wo.mp3",
-    "jp": "voice/jp/4v96zvzus6ferj1z8wx6p3s90huxn3h.mp3",
-    "en": "voice/en/b6dnghwbkosbm8vi1cd05mrr950nbct.mp3",
-    "kr": "voice/kr/s1y3ks6uh6fywivr6x4yrlkbv11zdw4.mp3"
-  },
   "回合开始•二": {
     "cn": "voice/cn/pbx3er5v8br7yre5dtqml72r0cmvmxq.mp3",
     "jp": "voice/jp/4tdxr7hf4lief9ovpra8uo4fesex2ud.mp3",
     "en": "voice/en/0kwoo1sllwctb266y399gawazr3vq40.mp3",
     "kr": "voice/kr/dcvbrfrhtgyc3t0faw6l8jafbmdgneu.mp3"
-  },
-  "回合开始•二(2x)": {
-    "cn": "voice/cn/mq7mr0sjvm4stj3cgfebm9hz1y9mzbt.mp3",
-    "jp": "voice/jp/rd5f4l3llzuhi0gll80ci7o84s3ah19.mp3",
-    "en": "voice/en/5vqigqne1xvp6tvohu36tpju87bhfm8.mp3",
-    "kr": "voice/kr/0404by6o48aedvizur51oly3fbebnye.mp3"
-  },
-  "回合待机": {
-    "cn": "voice/cn/9bxvfx55fkjymvfxtsu7qwazuv219jf.mp3",
-    "jp": "voice/jp/06ovjelq93jcr3bpnq4xchv6snu5ya0.mp3",
-    "en": "voice/en/pyg43j3mex4tw06s09n9smri92dhk5x.mp3",
-    "kr": "voice/kr/6bwqnhkk7h8dhnt3snc0g1pt8uf1mbt.mp3"
   },
   "普攻": {
     "cn": "voice/cn/e17yqgna2676cnol0amg4cs0u62e1bp.mp3",
@@ -317,35 +35,11 @@
     "en": "voice/en/2usy2n10zovx1ob6vvf82udgp9nsjr9.mp3",
     "kr": "voice/kr/5ekokhualsvdf0gugezce1qo12zbeuo.mp3"
   },
-  "战技•一(2x)": {
-    "cn": "voice/cn/eh8d2x9pvt3tnwm3iael5kjglooa3en.mp3",
-    "jp": "voice/jp/gp46vh31iqezunz5c4efcgpi9p1exhj.mp3",
-    "en": "voice/en/o6s6l63xbrb17h1m0n5wh7azek0hl8t.mp3",
-    "kr": "voice/kr/ss60rtm0ijlgy7q10xj44m22auk42te.mp3"
-  },
   "战技•二": {
     "cn": "voice/cn/csjc5xq6kc6kdbe2mlytxu8xck0dw4g.mp3",
     "jp": "voice/jp/8os9r3hrdrew0e47gqfao32mx7reiqk.mp3",
     "en": "voice/en/4n6cs70dw6bqa5xr43vm6i2gmw4qjdg.mp3",
     "kr": "voice/kr/f6gymafgpanlj287ro8000g15r3vjz8.mp3"
-  },
-  "战技•二(2x)": {
-    "cn": "voice/cn/1kx2luvwpz8kt1r3p9l1ydjvb6tdznh.mp3",
-    "jp": "voice/jp/bqj9nrcgfpaoih6oygj6y3k0z4nl44i.mp3",
-    "en": "voice/en/czilvkkzm3p2zo9mtkgbl7dgrsp5m6z.mp3",
-    "kr": "voice/kr/o17nbksfxv2kaz63v90we4espolauji.mp3"
-  },
-  "轻受击": {
-    "cn": "voice/cn/n9hdcoebgf38rp5irwcc6080d57wpit.mp3",
-    "jp": "voice/jp/lwiiz1jfq3n7b37493b6a8rh1cg0nql.mp3",
-    "en": "voice/en/99mw69n4a7mic9kqvpc5bg287zlo3pv.mp3",
-    "kr": "voice/kr/iqzb5y1fwikh3hlkfb4d0m6yx9ghtqn.mp3"
-  },
-  "重受击": {
-    "cn": "voice/cn/4rpbwphtdx7wvmj1yh7upuchqtunty9.mp3",
-    "jp": "voice/jp/59otgjotolm9f27x9s98o6eg6y97jvq.mp3",
-    "en": "voice/en/9lrm3l5j5b1oe4ym1xmlk8qmr1pgfro.mp3",
-    "kr": "voice/kr/0c2c8qal6xqu3cisi30jrecfryqak82.mp3"
   },
   "终结技•激活": {
     "cn": "voice/cn/31ckxngo66rwy3ye0mtu7c1z161859g.mp3",
@@ -377,154 +71,16 @@
     "en": "voice/en/kn7ef39e2oiyqlm9slht5611f950uz1.mp3",
     "kr": "voice/kr/96kwqy5n8ha6v6369plehpu49z23111.mp3"
   },
-  "回复生命": {
-    "cn": "voice/cn/gvhe17ptjy17u17qqaxadnhogtod50z.mp3",
-    "jp": "voice/jp/1cnft8gtoevuyml3k3mos70wou9jgpq.mp3",
-    "en": "voice/en/ouda66839ydkh1d8q2ogigcts2pzhap.mp3",
-    "kr": "voice/kr/mtb8c0p92retj6eykyopocbm47odgti.mp3"
-  },
-  "秘技": {
-    "cn": "voice/cn/cc27616jbz6kftru025dvd1cddwxzs6.mp3",
-    "jp": "voice/jp/8mc8ie79lnywk7mwca213hd5l1xm22y.mp3",
-    "en": "voice/en/a8bephgpvbp3uectjx1ihyd0tjih564.mp3",
-    "kr": "voice/kr/0s9kuc660h134ho2941ojneua1iq0wn.mp3"
-  },
   "战斗胜利": {
     "cn": "voice/cn/hnba59jf9okwyr6wmdmaxazkc4ap9ym.mp3",
     "jp": "voice/jp/i04m24zku44rcooya3nfk4rady4xyye.mp3",
     "en": "voice/en/4502c6fuuxwopb09ddrquys70z4a4hf.mp3",
     "kr": "voice/kr/sc8xi2egiq44eshz25kr95uurs5kqbx.mp3"
   },
-  "开启战利品•一": {
-    "cn": "voice/cn/t9rxwi166bim4lc58uf2lhgfwiulhk8.mp3",
-    "jp": "voice/jp/c4d7zprf4caz5tufa9xg00c7p0d1ry7.mp3",
-    "en": "voice/en/he1du2jctxs2jzgetkgo5o6cz5gjwc8.mp3",
-    "kr": "voice/kr/treasure-opening-01.ogg"
-  },
-  "开启战利品•二": {
-    "cn": "voice/cn/2xeazvwxtwh1b6s5ehrwyrbz36ftia4.mp3",
-    "jp": "voice/jp/czqfv9u8qgjlpdbh2fyslieq53jedrz.mp3",
-    "en": "voice/en/30oa2mic7dtyz3um8zlm8htg6ws9g0r.mp3",
-    "kr": "voice/kr/eq7tczyxteagr93nsrbl3jt15wv6us6.mp3"
-  },
-  "开启贵重战利品": {
-    "cn": "voice/cn/2eiphi961vu8hw8tck5rp3klh7weeog.mp3",
-    "jp": "voice/jp/9gplwxxgfi1nwmv8iay8d6wjac45nj3.mp3",
-    "en": "voice/en/ey6zllvw8r7i0fh8ow0kskl6w3pnor9.mp3",
-    "kr": "voice/kr/sn98i8hwk0ymwjaihf12k48wcf19tye.mp3"
-  },
-  "解谜成功•一": {
-    "cn": "voice/cn/nnqru88r95yj3gn7fxu6k1m2bld7e6z.mp3",
-    "jp": "voice/jp/6ojhz45tc84guxvpl2eho6xsnti13j4.mp3",
-    "en": "voice/en/4zoi96uaabyvqrvpjf3elzaq930j73d.mp3",
-    "kr": "voice/kr/532cpnzfrxhx068f2e2q3bs2z4drsse.mp3"
-  },
-  "解谜成功•二": {
-    "cn": "voice/cn/6x3dy2vvst78a84y1vz4g8hlzz3x443.mp3",
-    "jp": "voice/jp/edqxkbplz1xnm3vimzlx7m99w3ilsml.mp3",
-    "en": "voice/en/3ti29m5qwqfjfo8l3hq7fdgp659fmkx.mp3",
-    "kr": "voice/kr/iqrc7vpi2bkazl95d1a89foqlrnrsrs.mp3"
-  },
   "发现敌方目标": {
     "cn": "voice/cn/36h6ukjc875vu0lvmq55l2zplpjwu28.mp3",
     "jp": "voice/jp/l0up4z3a09u5e095stowenhnskashbn.mp3",
     "en": "voice/en/4r8qyner5wvq4mjylewtj5yh9y10pzg.mp3",
     "kr": "voice/kr/mb6ytuf69p1wajmw8ahxfat8imwm9eo.mp3"
-  },
-  "返回城镇": {
-    "cn": "voice/cn/j8mm36uo0qjl2kq844yclpxlsxhf1yz.mp3",
-    "jp": "voice/jp/6n06blasao8okzjlxnhkljh4jdt0uaw.mp3",
-    "en": "voice/en/1u2c23l2gqtsk4qe7ums6bioetxz4b6.mp3",
-    "kr": "voice/kr/qxzpc2nenpieco9gvsqqegq24ttxtfr.mp3"
-  },
-  "触发战斗（无文本1）": {
-    "cn": "voice/cn/jfj99e1d5fc8l6v31icqahhnidx9g2x.mp3",
-    "jp": "voice/jp/4gawz4pkfn2o8fo5z3wa5us2eb6xab3.mp3",
-    "en": "voice/en/gtsuj8ew02wre1p1drku913vm3majad.mp3",
-    "kr": "voice/kr/lgc4zt4j05r7jcxqdzss86krf70i5q2.mp3"
-  },
-  "触发战斗（无文本2）": {
-    "cn": "voice/cn/0bletvl12uaneww3e37t9g40o0pf2wi.mp3",
-    "jp": "voice/jp/507dlh9juzzt2h397kj9pjztl5x7eca.mp3",
-    "en": "voice/en/6zfu9stfnmehjube07fxsdzfe9cyndf.mp3",
-    "kr": "voice/kr/0kbb4h4a17c73cezn8o5baly53m53p3.mp3"
-  },
-  "触发战斗（无文本3）": {
-    "cn": "voice/cn/gfm4m3mp2tzixjqt5pz8vf2i8bfb2os.mp3",
-    "jp": "voice/jp/0jlizdpvfev1e204ul0vvcngbihu6z3.mp3",
-    "en": "voice/en/g7cyfonlr0x12vuzwihsicanp7f1zxv.mp3",
-    "kr": "voice/kr/lxz6i67pro27cu4pagl1zrs02evqd81.mp3"
-  },
-  "普攻（无文本1）": {
-    "cn": "voice/cn/rnqbttcu7amx1gxpumxeb5k4c1o0oex.mp3",
-    "jp": "voice/jp/8oy3dxpsvohn7z6qtlzy5tkhe36w8p6.mp3",
-    "en": "voice/en/f69vkpy00jv9bo7wj8korldpdend3oj.mp3",
-    "kr": "voice/kr/i6497dgd1qa4xmfkx9xnpevtiviy8iz.mp3"
-  },
-  "普攻（无文本2）": {
-    "cn": "voice/cn/qr8a9rfr584kryqb6zjcztxmuh3fqq8.mp3",
-    "jp": "voice/jp/n9cnpn34w66cu2yxxajqotf9zcb1yb4.mp3",
-    "en": "voice/en/real8pqy12kjsig45bl37wvl8amp1tc.mp3",
-    "kr": "voice/kr/7e-aoq70g6lka7fqye1v4u9mqxm3afvr8k.mp3"
-  },
-  "普攻（无文本3）": {
-    "cn": "voice/cn/dlo22xsu9fm262xqqusyq96u2du0drw.mp3",
-    "jp": "voice/jp/2xau0qj9x1txkt5x5mp2bcld0p0504k.mp3",
-    "en": "voice/en/h2crvy87jp90p3gdm22aj6twfdpb54u.mp3",
-    "kr": "voice/kr/ti2kbq0gzkahimqtaljlhc4f5l91ln5.mp3"
-  },
-  "普攻（无文本4）": {
-    "cn": "voice/cn/78lzs5r97bitif4ms0qtjdmraoba7sk.mp3",
-    "jp": "voice/jp/7f3glleomfm54q0yi355twc3koj8cja.mp3",
-    "en": "voice/en/071j0yye2jh1hdp7gifky40mjx32lz9.mp3",
-    "kr": "voice/kr/aoq70g6lka7fqye1v4u9mqxm3afvr8k.mp3"
-  },
-  "轻受击（无文本1）": {
-    "cn": "voice/cn/dzgv1ndsb3idfzrruq00k06gxh2ihzu.mp3",
-    "jp": "voice/jp/rgivv05ymfzzayao066e0zp8mxz7kvx.mp3",
-    "en": "voice/en/5rftvhhjs2xinl8j9adj13m71udby67.mp3",
-    "kr": "voice/kr/5n2ofgdionjjlwy6g6tag1z793r2k6w.mp3"
-  },
-  "轻受击（无文本2）": {
-    "cn": "voice/cn/0qdvlmky94l0xympdc1cij09vdv9oyq.mp3",
-    "jp": "voice/jp/hyhktqjcu3xecjzsejkyrbyt02nx840.mp3",
-    "en": "voice/en/2ai2otsmv4khhjghk4un93v7yh3hivm.mp3",
-    "kr": "voice/kr/op0n3yaafv8zlir5i0iwt14a8kc6gyx.mp3"
-  },
-  "轻受击（无文本3）": {
-    "cn": "voice/cn/opxk3rx01l4i270rpv01vl9yppum1ta.mp3",
-    "jp": "voice/jp/8q9fhfk23wrznuukd527ccrapmfvqsb.mp3",
-    "en": "voice/en/60xgf37yeotde7bdpi2youwodk40nqg.mp3",
-    "kr": "voice/kr/a6iyf5hzp9bds2jbspto9ilrlqzsso5.mp3"
-  },
-  "轻受击（无文本4）": {
-    "cn": "voice/cn/0vy79rui9rzxbluvcxy0j8fymi86l8q.mp3",
-    "jp": "voice/jp/dhu9rsddkwy6npblo2belv5t9ei2a9o.mp3",
-    "en": "voice/en/stdkkhkov52oz2os46ts7l7s6sy8725.mp3",
-    "kr": "voice/kr/eidg6cccbtjtpgjjmiygqghj6goffai.mp3"
-  },
-  "重受击（无文本1）": {
-    "cn": "voice/cn/gdt80vs958rktnapl4tvmktdevmyy0m.mp3",
-    "jp": "voice/jp/fk3na0ubzc0a3dyywcf82c9tlhr5c56.mp3",
-    "en": "voice/en/44u55l5f2tlnw91y3vmo2xe4lndug24.mp3",
-    "kr": "voice/kr/ez3f3gqsi9olsiqode0cr5sov3wqr8d.mp3"
-  },
-  "重受击（无文本2）": {
-    "cn": "voice/cn/mtq50f8ovyamb24qplpxxrbehblzfmb.mp3",
-    "jp": "voice/jp/7rejtv8vsau86wcgv7q74r1r78xxyml.mp3",
-    "en": "voice/en/tslja4jzh7np0mz27dsjvltd3j6oqe0.mp3",
-    "kr": "voice/kr/rfpwkwam9cd8h6cy2f60x374aix5tny.mp3"
-  },
-  "重受击（无文本3）": {
-    "cn": "voice/cn/6gnxmhdvv3yywyix2nt7tkhn5qbjseu.mp3",
-    "jp": "voice/jp/5hrbmqqrsqixyk0ljq3weno78r800la.mp3",
-    "en": "voice/en/lb9fu0luol2eyf2tjhl9pl8ucwebr5k.mp3",
-    "kr": "voice/kr/bt9n5ry7u62e5b8dpq204t3wyxjo7ej.mp3"
-  },
-  "重受击（无文本4）": {
-    "cn": "voice/cn/iwam5gpzdlgnsdfy3j2vuesh6jfy9ez.mp3",
-    "jp": "voice/jp/rv9j9thw3rj7pzskh7u9cg866yyiez3.mp3",
-    "en": "voice/en/0r27c6txgqwsfyphojsnsu8disnmsdp.mp3",
-    "kr": "voice/kr/89vbkjw0vianlpxq0yhp2nq2g4ai17n.mp3"
   }
 }
