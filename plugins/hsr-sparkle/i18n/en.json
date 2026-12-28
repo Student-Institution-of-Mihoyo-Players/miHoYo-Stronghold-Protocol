@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_sparkle_one_a": {
+        "name": "Sparkle",
+        "skill": {
+          "name": "Sleepwalking Fish",
+          "desc": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s.",
+          "descRaw": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s."
+        },
+        "skills": [
+          {
+            "name": "Sleepwalking Fish",
+            "desc": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s.",
+            "descRaw": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s."
+          }
+        ],
+        "trait": {
+          "desc": "Kicks an enemy for Physical damage equal to 100% ATK. Talent: Characters covered by the Little Giants bond gain +10 ASPD.",
+          "descRaw": "Kicks an enemy for Physical damage equal to 100% ATK. Talent: Characters covered by the Little Giants bond gain +10 ASPD."
+        }
+      },
+      "chess_x_hsr_sparkle_one_b": {
+        "name": "Sparkle",
+        "skill": {
+          "name": "Sleepwalking Fish",
+          "desc": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s.",
+          "descRaw": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s."
+        },
+        "skills": [
+          {
+            "name": "Sleepwalking Fish",
+            "desc": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s.",
+            "descRaw": "Stops attacking and gains +50% ATK. All enemies in range have -20% DEF and a 10% chance each second to be Feared for 1s."
+          }
+        ],
+        "trait": {
+          "desc": "Kicks an enemy for Physical damage equal to 100% ATK. Talent: Characters covered by the Little Giants bond gain +10 ASPD.",
+          "descRaw": "Kicks an enemy for Physical damage equal to 100% ATK. Talent: Characters covered by the Little Giants bond gain +10 ASPD."
+        },
+        "traitBase": {
+          "desc": "Kicks an enemy for Physical damage equal to 100% ATK. Talent: Characters covered by the Little Giants bond gain +10 ASPD.",
+          "descRaw": "Kicks an enemy for Physical damage equal to 100% ATK. Talent: Characters covered by the Little Giants bond gain +10 ASPD."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_sparkle_gain_layers": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Own active bonds gain +4 layers.",
+        "descRaw": "<On acquisition> Own active bonds gain <@ba.vup>+4</> layers."
+      },
+      "garrison_x_hsr_sparkle_gain_layers_elite": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Own active bonds gain +8 layers.",
+        "descRaw": "<On acquisition> Own active bonds gain <@ba.vup>+8</> layers."
+      }
+    }
+  }
+}

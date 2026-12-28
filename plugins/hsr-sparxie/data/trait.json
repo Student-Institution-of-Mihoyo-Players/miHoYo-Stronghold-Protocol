@@ -1,0 +1,37 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_sparxie_prep_layers",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND_ACTIVATED_MOST_LAYER",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>使当前已激活且层数最多的羁绊层数+1（该角色在备战席也生效）。",
+        "descRaw": "<整备期结束时>使当前已激活且层数最多的羁绊层数<@ba.vup>+1</>（该角色在备战席也生效）。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_sparxie_prep_layers_elite",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND_ACTIVATED_MOST_LAYER",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>使当前已激活且层数最多的羁绊层数+2（该角色在备战席也生效）。",
+        "descRaw": "<整备期结束时>使当前已激活且层数最多的羁绊层数<@ba.vup>+2</>（该角色在备战席也生效）。",
+        "bb": {
+          "count": 2
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

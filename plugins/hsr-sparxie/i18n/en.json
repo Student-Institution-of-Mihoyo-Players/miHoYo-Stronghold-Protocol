@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_sparxie_one_a": {
+        "name": "Sparxie",
+        "skill": {
+          "name": "Revelry of Many Selves, Keep the Cameras Rolling",
+          "desc": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range.",
+          "descRaw": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range."
+        },
+        "skills": [
+          {
+            "name": "Revelry of Many Selves, Keep the Cameras Rolling",
+            "desc": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range.",
+            "descRaw": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Punchline accumulation efficiency +100%.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Punchline accumulation efficiency +100%."
+        }
+      },
+      "chess_x_hsr_sparxie_one_b": {
+        "name": "Sparxie",
+        "skill": {
+          "name": "Revelry of Many Selves, Keep the Cameras Rolling",
+          "desc": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range.",
+          "descRaw": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range."
+        },
+        "skills": [
+          {
+            "name": "Revelry of Many Selves, Keep the Cameras Rolling",
+            "desc": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range.",
+            "descRaw": "Gains 10 Punchline and deals Physical damage equal to 100% ATK to all enemies in range."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Punchline accumulation efficiency +100%.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Punchline accumulation efficiency +100%."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Punchline accumulation efficiency +100%.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Punchline accumulation efficiency +100%."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_sparxie_prep_layers": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> The active bond with the most layers gains +1 layers. Also works on the bench.",
+        "descRaw": "<When prep ends> The active bond with the most layers gains <@ba.vup>+1</> layers. Also works on the bench."
+      },
+      "garrison_x_hsr_sparxie_prep_layers_elite": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> The active bond with the most layers gains +2 layers. Also works on the bench.",
+        "descRaw": "<When prep ends> The active bond with the most layers gains <@ba.vup>+2</> layers. Also works on the bench."
+      }
+    }
+  }
+}

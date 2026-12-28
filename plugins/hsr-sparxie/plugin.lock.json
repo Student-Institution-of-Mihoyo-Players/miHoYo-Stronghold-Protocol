@@ -1,0 +1,133 @@
+{
+  "lock": 1,
+  "id": "hsr-sparxie",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "639b6d11538f88572b3701146ac2db09e7d494a69a5e9e1ca6cd6c8696ed2436",
+      "bytes": 1735
+    },
+    "assets/art/sparxie/avatar.png": {
+      "sha256": "8ce951895d4406cbe0c6c25664b044e1f946c4233d9bf10eef8a7420249a0d0f",
+      "bytes": 125793
+    },
+    "assets/art/sparxie/illust.png": {
+      "sha256": "4ba43b6dc92f4279be3fa62ee2a207a1d111a323b044b442564a470f488f0864",
+      "bytes": 1473199
+    },
+    "assets/art/sparxie/portrait.png": {
+      "sha256": "b12f363f2b187f009d9413ce1ce857e12ae8cd0abb1076348aadb85d46717342",
+      "bytes": 428472
+    },
+    "assets/art/sparxie/skill.png": {
+      "sha256": "9e5a607f0f78f86dcdc5f46d9f2767d9eb05b6dceee2ddacd195f07274f9f7a8",
+      "bytes": 16335
+    },
+    "assets/spine/sparxie/sparxie.atlas": {
+      "sha256": "8198a2d28566531b3612316065ca57ae58718a5cea255a5e2c88e4bd084c1cd9",
+      "bytes": 3940
+    },
+    "assets/spine/sparxie/sparxie.png": {
+      "sha256": "bb26bd444ed835d5badda2c23f8ca756adbaf576b077f283e8ee33aff26f71c5",
+      "bytes": 693538
+    },
+    "assets/spine/sparxie/sparxie.skel": {
+      "sha256": "2a160600aa1c2eb75e1d9024708d0c20e59ac44a2409abf1524b8bb93298e4d5",
+      "bytes": 182313
+    },
+    "data/operator.json": {
+      "sha256": "8c029efb1dd29aca1624bd9674ef1bf521016e22fd6a347be393d0c692706d50",
+      "bytes": 1914
+    },
+    "data/trait.json": {
+      "sha256": "a88f5a4d03f67397eeaf483d5a85763a573c0bfe9a424d185408b5384c479596",
+      "bytes": 1316
+    },
+    "i18n/en.json": {
+      "sha256": "caad85ff692c8e70168a632199742cfdb7d63ec08ef836ff3cbfbc62859ccba2",
+      "bytes": 3030
+    },
+    "plugin.json": {
+      "sha256": "20b5660c12f7856725ab862157f2a1ea2ba378bb191a926a6ce4dc1485771bc8",
+      "bytes": 1433
+    },
+    "sim/index.js": {
+      "sha256": "d85e802c6f7b2eb5a407520cabfee729e96d589978d34ca5afb9a18e59d55ee3",
+      "bytes": 1128
+    }
+  },
+  "spine": {
+    "assets/spine/sparxie/sparxie.skel": {
+      "sha256": "2a160600aa1c2eb75e1d9024708d0c20e59ac44a2409abf1524b8bb93298e4d5",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.867,
+        "Start": 0.55,
+        "Attack": 0.62,
+        "Skill_1_Begin": 0.36,
+        "Skill_1_Loop": 2,
+        "Skill_1_End": 0.4,
+        "Die": 0.8
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -320.784,
+        "y": -8.556,
+        "width": 510.314,
+        "height": 501.471
+      }
+    }
+  }
+}

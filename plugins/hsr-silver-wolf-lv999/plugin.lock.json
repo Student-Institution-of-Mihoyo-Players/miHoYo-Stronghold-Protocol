@@ -1,0 +1,137 @@
+{
+  "lock": 1,
+  "id": "hsr-silver-wolf-lv999",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "a3f3f107a7efb06ad1684e5e1bed77b6c0485ac49aff2f8dbcf7cd717a150ad8",
+      "bytes": 1866
+    },
+    "assets/art/silver-wolf-lv999/avatar.png": {
+      "sha256": "722bab704d0d4f204f784c92cf943452b5a3913e2ba12d9ece091f916351c51c",
+      "bytes": 122598
+    },
+    "assets/art/silver-wolf-lv999/illust.png": {
+      "sha256": "149e269ae5fb425da293f68154fede39d0d40ca72af1834901cea20c0f5e5026",
+      "bytes": 1356973
+    },
+    "assets/art/silver-wolf-lv999/portrait.png": {
+      "sha256": "0f3b1837b2226cdd8d485c636dfbbe21d0c5dfc914e2754ead71172d85962c9f",
+      "bytes": 470951
+    },
+    "assets/art/silver-wolf-lv999/skill.png": {
+      "sha256": "adf892dc5a81bc08b88da2ecae9c7696035373b86348a89d9e2a885e49a4ea36",
+      "bytes": 12416
+    },
+    "assets/spine/silver-wolf-lv999/silver-wolf-lv999.atlas": {
+      "sha256": "d24e4e357b3a6dceb4dad0185bb6961221bcb9d9f5b3f25606017ba07678d841",
+      "bytes": 2171
+    },
+    "assets/spine/silver-wolf-lv999/silver-wolf-lv999.png": {
+      "sha256": "cbc22caf1417eff81815c293432b438d4df050f75a7efc2ea47fba4c8f867b36",
+      "bytes": 410120
+    },
+    "assets/spine/silver-wolf-lv999/silver-wolf-lv999.skel": {
+      "sha256": "08ef75fcfea40d117f249f0568c5b1d25852bc501c9bd3d935a7558f7194f4ff",
+      "bytes": 122248
+    },
+    "data/operator.json": {
+      "sha256": "1c8904ebe473877241efbd40bc3e25d28f246f9c572cd668f5d87932da24efdf",
+      "bytes": 2291
+    },
+    "data/trait.json": {
+      "sha256": "e12bab3fce731b8d74ec43d591257e2f9c6aa03867e3bcafd2019c18c81d81f6",
+      "bytes": 492
+    },
+    "i18n/en.json": {
+      "sha256": "b7de5dd63a348f89cb3af9220c7176e1a987f7fcd560da9a6d3162b689169b64",
+      "bytes": 3536
+    },
+    "meta/index.js": {
+      "sha256": "6e7b611fc691a93a2b24f615c5afbf63138e355e2386c5f6a4ff44ef01e35a24",
+      "bytes": 441
+    },
+    "plugin.json": {
+      "sha256": "d635fd232f44788253349bef4bf51536e23f5869da5e8a25768fa041eaa59026",
+      "bytes": 1628
+    },
+    "sim/index.js": {
+      "sha256": "7dad66515022549b3879d907e9580256bff355af1127a08e902e3228367d7188",
+      "bytes": 2127
+    }
+  },
+  "spine": {
+    "assets/spine/silver-wolf-lv999/silver-wolf-lv999.skel": {
+      "sha256": "08ef75fcfea40d117f249f0568c5b1d25852bc501c9bd3d935a7558f7194f4ff",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 5.333,
+        "Start": 0.55,
+        "Attack": 0.62,
+        "Skill_1_Begin": 0.36,
+        "Skill_1_Loop": 2,
+        "Skill_1_End": 0.4,
+        "Die": 0.8
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -137.923,
+        "y": -4.898,
+        "width": 322.974,
+        "height": 432.881
+      }
+    }
+  }
+}

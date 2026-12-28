@@ -1,0 +1,63 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-yao-guang",
+  "name": {
+    "zh": "星穹铁道 · 爻光",
+    "en": "HSR · Yao Guang"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "meta.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.20"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js",
+    "meta": "meta/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "不攻击的高台辅助角色，以巡猎之眼强化欢愉角色并削弱敌人。",
+    "en": "A support who does not attack. Her Hunting Eyes empower Elation allies and weaken enemies."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_yao_guang_one": {
+        "avatar": "assets/art/yao-guang/avatar.png",
+        "portrait": "assets/art/yao-guang/portrait.png",
+        "illust": "assets/art/yao-guang/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/yao-guang/yao-guang.skel",
+            "atlas": "assets/spine/yao-guang/yao-guang.atlas",
+            "textures": ["assets/spine/yao-guang/yao-guang.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_yao_guang_finery": "assets/art/yao-guang/skill.png"
+    },
+    "fx": {
+      "flipbooks": {
+        "hunt_eye": {
+          "image": "fx/hunt-eye.png",
+          "frames": 1,
+          "cols": 1,
+          "fps": 4,
+          "scale": 0.5,
+          "blend": "normal"
+        }
+      }
+    }
+  }
+}

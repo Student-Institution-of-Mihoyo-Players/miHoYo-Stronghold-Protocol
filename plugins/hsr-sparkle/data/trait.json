@@ -1,0 +1,41 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_sparkle_gain_layers",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "单次叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<获得时>使自身已激活的羁绊层数+4。",
+        "descRaw": "<获得时>使自身已激活的羁绊层数<@ba.vup>+4</>。",
+        "bb": {
+          "count": 4
+        },
+        "bbStr": {
+          "bond": "bond_x_currency_protocol_elation,bond_x_currency_protocol_little_giants,bond_x_currency_protocol_dreamweave"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_sparkle_gain_layers_elite",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "单次叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<获得时>使自身已激活的羁绊层数+8。",
+        "descRaw": "<获得时>使自身已激活的羁绊层数<@ba.vup>+8</>。",
+        "bb": {
+          "count": 8
+        },
+        "bbStr": {
+          "bond": "bond_x_currency_protocol_elation,bond_x_currency_protocol_little_giants,bond_x_currency_protocol_dreamweave"
+        }
+      }
+    }
+  ]
+}

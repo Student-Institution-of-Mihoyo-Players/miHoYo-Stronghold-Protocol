@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-sparxie",
+  "name": {
+    "zh": "星穹铁道 · 火花",
+    "en": "HSR · Sparxie"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.20"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "高台远程角色，技能积攒笑点并攻击范围内所有敌人。",
+    "en": "A ranged Elation character whose skill gains Punchline and hits every enemy in range."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_sparxie_one": {
+        "avatar": "assets/art/sparxie/avatar.png",
+        "portrait": "assets/art/sparxie/portrait.png",
+        "illust": "assets/art/sparxie/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/sparxie/sparxie.skel",
+            "atlas": "assets/spine/sparxie/sparxie.atlas",
+            "textures": ["assets/spine/sparxie/sparxie.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_sparxie_revelry": "assets/art/sparxie/skill.png"
+    }
+  }
+}

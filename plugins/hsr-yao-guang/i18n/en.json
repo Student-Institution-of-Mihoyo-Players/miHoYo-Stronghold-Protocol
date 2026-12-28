@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_yao_guang_one_a": {
+        "name": "Yao Guang",
+        "skill": {
+          "name": "Iron-Feathered Finery, All Six Lines Auspicious",
+          "desc": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s.",
+          "descRaw": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s."
+        },
+        "skills": [
+          {
+            "name": "Iron-Feathered Finery, All Six Lines Auspicious",
+            "desc": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s.",
+            "descRaw": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s."
+          }
+        ],
+        "trait": {
+          "desc": "Does not attack. Talent: 3 Hunting Eyes orbit her. An eye that touches an Elation character disappears and grants +30% Elation DMG for 6s, then returns after 6s. Characters with the effect are ignored.",
+          "descRaw": "Does not attack. Talent: 3 Hunting Eyes orbit her. An eye that touches an Elation character disappears and grants +30% Elation DMG for 6s, then returns after 6s. Characters with the effect are ignored."
+        }
+      },
+      "chess_x_hsr_yao_guang_one_b": {
+        "name": "Yao Guang",
+        "skill": {
+          "name": "Iron-Feathered Finery, All Six Lines Auspicious",
+          "desc": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s.",
+          "descRaw": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s."
+        },
+        "skills": [
+          {
+            "name": "Iron-Feathered Finery, All Six Lines Auspicious",
+            "desc": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s.",
+            "descRaw": "Range expands. A Hunting Eye that touches an enemy deals Physical damage equal to 50% ATK and raises the damage it takes by 10% for 6s. Each eye collides at most once every 0.5s."
+          }
+        ],
+        "trait": {
+          "desc": "Does not attack. Talent: 3 Hunting Eyes orbit her. An eye that touches an Elation character disappears and grants +30% Elation DMG for 6s, then returns after 6s. Characters with the effect are ignored.",
+          "descRaw": "Does not attack. Talent: 3 Hunting Eyes orbit her. An eye that touches an Elation character disappears and grants +30% Elation DMG for 6s, then returns after 6s. Characters with the effect are ignored."
+        },
+        "traitBase": {
+          "desc": "Does not attack. Talent: 3 Hunting Eyes orbit her. An eye that touches an Elation character disappears and grants +30% Elation DMG for 6s, then returns after 6s. Characters with the effect are ignored.",
+          "descRaw": "Does not attack. Talent: 3 Hunting Eyes orbit her. An eye that touches an Elation character disappears and grants +30% Elation DMG for 6s, then returns after 6s. Characters with the effect are ignored."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_yao_guang_refresh": {
+        "eventTypeDesc": "Prep",
+        "desc": "<When prep starts> Gain 2 free refreshes.",
+        "descRaw": "<When prep starts> Gain 2 free refreshes."
+      },
+      "garrison_x_hsr_yao_guang_refresh_elite": {
+        "eventTypeDesc": "Prep",
+        "desc": "<When prep starts> Gain 2 free refreshes. Also works on the bench.",
+        "descRaw": "<When prep starts> Gain 2 free refreshes. Also works on the bench."
+      }
+    }
+  }
+}

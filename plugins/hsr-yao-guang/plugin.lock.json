@@ -1,0 +1,141 @@
+{
+  "lock": 1,
+  "id": "hsr-yao-guang",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "c93a868006ba6f30c71d92ac18bc517411857292d2abc7d3d1a300c7a238efc9",
+      "bytes": 1880
+    },
+    "assets/art/yao-guang/avatar.png": {
+      "sha256": "0c873511e8ee94b391af81b06e81233f052cc7f7e8ba1acf11c5e3a4e8dc7963",
+      "bytes": 114256
+    },
+    "assets/art/yao-guang/illust.png": {
+      "sha256": "ba9a0a79fcce4fb486a09b9d6b9b3763251cb4a78c550256fdcd7b1f6a9adf8f",
+      "bytes": 1595973
+    },
+    "assets/art/yao-guang/portrait.png": {
+      "sha256": "ddddb2835c9c81064f63c46e443e6b6a6f93ce9c8f28b5d80039b6fda0388442",
+      "bytes": 445558
+    },
+    "assets/art/yao-guang/skill.png": {
+      "sha256": "5d639882e3fb7d9ed407c9bb26970767184fb8666ddc0590cb4e85223a261df2",
+      "bytes": 17717
+    },
+    "assets/spine/yao-guang/yao-guang.atlas": {
+      "sha256": "9f5d465461c2d26411f507c3a56a9b535ffa3bba8a8b292614fec1118da9bd18",
+      "bytes": 2623
+    },
+    "assets/spine/yao-guang/yao-guang.png": {
+      "sha256": "29ecf3b61d765f2c76173197abe3cf84e4daa7d756f15dda6ca7781176b3abae",
+      "bytes": 562933
+    },
+    "assets/spine/yao-guang/yao-guang.skel": {
+      "sha256": "f6c5f6501bffe07e7d6ada7ef496572a8e86d46b7cf2140990cff25622e12a51",
+      "bytes": 165920
+    },
+    "data/operator.json": {
+      "sha256": "729bd65671e9434464dcfbca10e76ebf712847bddc422b6cfa4270af21f92bd0",
+      "bytes": 2266
+    },
+    "data/trait.json": {
+      "sha256": "c51c84df4108466d26145cff54322bc1cb8ee45257d6d2ca9ffe80b41bb9ec08",
+      "bytes": 1100
+    },
+    "fx/hunt-eye.png": {
+      "sha256": "869a93127348592125f920579b40ddccdea6eeebb6db4fd89e6d0bfb5e11eebe",
+      "bytes": 18304
+    },
+    "i18n/en.json": {
+      "sha256": "30d53ec1326f5d8fc623ebc9432d59a911e0ce2c3ff2464ce3f4feb0dbffb0b9",
+      "bytes": 4230
+    },
+    "meta/index.js": {
+      "sha256": "8be91552eac00cfadd5aa59ce9ae7ce89176eaad846e67e61bc716e19825842a",
+      "bytes": 757
+    },
+    "plugin.json": {
+      "sha256": "4a6e28b4b1c4e45c5226faf1ba3c6f2c72a3b3cdb22c7b13a60df2eb1d86f15d",
+      "bytes": 1753
+    },
+    "sim/index.js": {
+      "sha256": "5109372c6ebc6473d28800a1b4fbcc2f91196b14bfbbe5beef9877d4b3506885",
+      "bytes": 4587
+    }
+  },
+  "spine": {
+    "assets/spine/yao-guang/yao-guang.skel": {
+      "sha256": "f6c5f6501bffe07e7d6ada7ef496572a8e86d46b7cf2140990cff25622e12a51",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2.667,
+        "Start": 0.55,
+        "Attack": 0.62,
+        "Skill_1_Begin": 0.36,
+        "Skill_1_Loop": 2,
+        "Skill_1_End": 0.4,
+        "Die": 0.8
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -139.854,
+        "y": -8.845,
+        "width": 348.719,
+        "height": 482.842
+      }
+    }
+  }
+}

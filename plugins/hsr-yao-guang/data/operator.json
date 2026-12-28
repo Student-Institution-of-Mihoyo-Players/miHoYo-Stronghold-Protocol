@@ -1,0 +1,99 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_yao_guang_one",
+  "name": "爻光",
+  "position": "RANGED",
+  "attackKind": "none",
+  "dmgType": "phys",
+  "basicCombat": {
+    "noAttack": true
+  },
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": ["bond_x_currency_protocol_elation", "bond_x_currency_protocol_ten_thousand_stars"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_yao_guang_refresh"],
+      "golden": ["garrison_x_hsr_yao_guang_refresh_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1300,
+        "atk": 320,
+        "def": 110,
+        "aspd": 100,
+        "bat": 2.0,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1670,
+        "atk": 390,
+        "def": 135,
+        "aspd": 100,
+        "bat": 2.0,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_yao_guang_finery",
+      "name": "霓裳铁羽，六爻皆吉",
+      "desc": "攻击范围扩大，【巡猎之眼】接触敌人时造成50%攻击力的物理伤害，并使其受到的伤害提高10%，持续6秒。每只眼每0.5秒至多碰撞1次。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 12,
+      "spCost": 36,
+      "initSp": 6,
+      "bb": {
+        "atk_scale": 0.5,
+        "vuln": 0.1,
+        "elation_dmg": 0.3,
+        "buff_duration": 6,
+        "eye_respawn": 6,
+        "hit_interval": 0.5,
+        "end_cooldown": 12
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "不攻击。天赋：3只【巡猎之眼】环绕自身，接触【欢愉】角色时消失，使其欢愉伤害+30%，持续6秒；6秒后重新出现。不会触碰已有该效果的角色。"
+  },
+  "kit": "generic"
+}

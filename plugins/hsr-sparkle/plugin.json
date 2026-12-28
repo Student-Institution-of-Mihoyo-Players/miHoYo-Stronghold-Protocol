@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-sparkle",
+  "name": {
+    "zh": "星穹铁道 · 花火",
+    "en": "HSR · Sparkle"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.20"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "地面近战角色，削弱并恐惧前方敌人，强化小小巨人。",
+    "en": "A melee character who weakens and frightens enemies ahead and speeds up Little Giants."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_sparkle_one": {
+        "avatar": "assets/art/sparkle/avatar.png",
+        "portrait": "assets/art/sparkle/portrait.png",
+        "illust": "assets/art/sparkle/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/sparkle/sparkle.skel",
+            "atlas": "assets/spine/sparkle/sparkle.atlas",
+            "textures": ["assets/spine/sparkle/sparkle.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_sparkle_sleepwalking_fish": "assets/art/sparkle/skill.png"
+    }
+  }
+}

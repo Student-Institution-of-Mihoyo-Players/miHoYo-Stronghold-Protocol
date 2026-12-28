@@ -1,0 +1,19 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_silver_wolf_lv999_promotion",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "<精英化时>额外获得一次角色选择机会。",
+        "descRaw": "<精英化时>额外获得一次角色选择机会。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

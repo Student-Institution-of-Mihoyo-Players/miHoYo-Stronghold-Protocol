@@ -1,0 +1,83 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_sparkle_one",
+  "name": "花火",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": [
+      "bond_x_currency_protocol_elation",
+      "bond_x_currency_protocol_little_giants",
+      "bond_x_currency_protocol_dreamweave"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_sparkle_gain_layers"],
+      "golden": ["garrison_x_hsr_sparkle_gain_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1950,
+        "atk": 400,
+        "def": 200,
+        "aspd": 100,
+        "bat": 1.3,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [-1, 1]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2500,
+        "atk": 500,
+        "def": 255,
+        "aspd": 100,
+        "bat": 1.3,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [-1, 1]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_sparkle_sleepwalking_fish",
+      "name": "梦游鱼",
+      "desc": "停止攻击，自身攻击力+50%，攻击范围内所有敌人防御力-20%，每秒有10%的概率陷入1秒的恐惧。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 12,
+      "spCost": 20,
+      "initSp": 8,
+      "bb": {
+        "atk": 0.5,
+        "def_down": 0.2,
+        "fear_chance": 0.1,
+        "fear_duration": 1,
+        "giant_aspd": 10,
+        "end_cooldown": 8
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "踢击敌人，造成100%攻击力的物理伤害。天赋：受【小小巨人】效果增益的角色攻击速度+10。"
+  },
+  "kit": "generic"
+}

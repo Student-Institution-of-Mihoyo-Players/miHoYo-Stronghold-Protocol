@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_silver_wolf_lv999_one_a": {
+        "name": "Silver Wolf LV.999",
+        "skill": {
+          "name": "Invincible Player, Start!",
+          "desc": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more.",
+          "descRaw": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more."
+        },
+        "skills": [
+          {
+            "name": "Invincible Player, Start!",
+            "desc": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more.",
+            "descRaw": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: When the team gains Punchline, she recovers the same amount of Energy.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: When the team gains Punchline, she recovers the same amount of Energy."
+        }
+      },
+      "chess_x_hsr_silver_wolf_lv999_one_b": {
+        "name": "Silver Wolf LV.999",
+        "skill": {
+          "name": "Invincible Player, Start!",
+          "desc": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more.",
+          "descRaw": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more."
+        },
+        "skills": [
+          {
+            "name": "Invincible Player, Start!",
+            "desc": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more.",
+            "descRaw": "Attack interval -40%. Each attack deals Elation DMG equal to 40% ATK, or 100% during Aha Instant. For every 10 Punchline the team gains, the duration extends by 1s and she attacks once more."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: When the team gains Punchline, she recovers the same amount of Energy.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: When the team gains Punchline, she recovers the same amount of Energy."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: When the team gains Punchline, she recovers the same amount of Energy.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: When the team gains Punchline, she recovers the same amount of Energy."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_silver_wolf_lv999_promotion": {
+        "eventTypeDesc": "Prep",
+        "desc": "<On promotion> Gain one extra character choice.",
+        "descRaw": "<On promotion> Gain one extra character choice."
+      }
+    }
+  }
+}
