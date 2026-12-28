@@ -88,7 +88,10 @@ export function installElation(battle) {
       const team = teams.get(source.ownerId);
       if (team.until && battle.time + 1e-9 >= team.until) finish(team);
       const tagged = dmg.tags.includes('elation');
-      if (!team.until && !tagged) return null;
+      // Skill-applied DoT can carry isSkill, but it is not a direct skill hit.
+      if (dmg.tags.some((tag) => tag === 'dot' || tag === 'periodic')) return null;
+      if (!tagged && (!team.until || (!dmg.isAttack && !dmg.isSkill) || (dmg.attackType === 'BUFF' && !dmg.isSkill)))
+        return null;
       if (!tagged) dmg.tags = [...dmg.tags, 'elation'];
       const points = team.points + (team.until ? team.shared : 0);
       return elationDamage(bondLayers(battle, source.ownerId, ELATION), team.bonus, points);

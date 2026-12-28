@@ -1394,6 +1394,18 @@ test('Elation converts damage from live shared SP, ignores defenses and boosts b
   assert.equal(team.points, 5.5);
   team.points = 300;
   assert.equal(hit('arts'), 1660);
+  assert.equal(b.dealDamage({ source: other, target, type: 'arts', amount: 5, isSkill: true }), 1660);
+  // These non-attack paths must retain normal damage calculations during Aha Instant.
+  for (const extra of [{ isSkill: true, tags: ['skill', 'dot'] }, { isAttack: true, tags: ['periodic'] }, {}]) {
+    const request = { source: other, target, type: 'arts', amount: 0.01, ...extra };
+    const until = team.until;
+    const during = b.dealDamage(request);
+    team.until = 0;
+    const outside = b.dealDamage(request);
+    team.until = until;
+    assert.ok(during < 1);
+    assert.equal(during, outside);
+  }
   team.points = 300000;
   const high = hit('phys');
   assert.ok(high > 2488 && high < 2490);
@@ -1401,6 +1413,7 @@ test('Elation converts damage from live shared SP, ignores defenses and boosts b
   b.time += 1.1;
   hit('phys');
   assert.equal(team.points, 0);
+  assert.equal(b.dealDamage({ source: other, target, type: 'arts', amount: 5, tags: ['elation'] }), 830);
   assert.deepEqual(b.errors, []);
 });
 
@@ -2483,4 +2496,56 @@ test('Dreamweave counts the five distinct board members through a match and loca
     assert.ok(effect.startsWith(`<2${label}>`) && effect.includes(`\n<5${label}>`), effect);
     assert.match(effect, /25\.0%/);
   }
+});
+
+test('Elation does not put new ordinary Miracles over frozen characters', (t) => {
+  const set = composed(t);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const id = 'bond_x_currency_protocol_elation';
+  const activate = () => (ps.bonds[id] = { active: true, tier: 1, count: 3, layers: 0 });
+  t.mock.method(ps.m.rngShop, 'chance', () => true);
+  const freeze = () => {
+    ps.shop.frozen = true;
+    for (const s of ps.shop.slots) if (s) s.frozen = true;
+  };
+  const covers = () => ps.shop.slots.flatMap((s, i) => (s?.miracle ? [i] : []));
+  freeze();
+  const before = ps.shop.slots.map((s) => s?.id);
+  ps.endPrep();
+  activate();
+  ps.startRound(2);
+  assert.deepEqual(
+    ps.shop.slots.map((s) => s?.id),
+    before,
+  );
+  assert.deepEqual(covers(), []);
+
+  // Existing covers on kept slots survive, without drawing another cover.
+  const first = ps.shop.slots.findIndex((s) => s?.kind === 'chess');
+  assert.ok(first >= 0);
+  ps.shop.slots[first].miracle = { id: 'treat', serial: 123 };
+  freeze();
+  activate();
+  ps.rollShop({ keepFrozen: true });
+  assert.deepEqual(covers(), [first]);
+  assert.deepEqual(ps.shop.slots[first].miracle, { id: 'treat', serial: 123 });
+
+  // With only one fresh character slot, the forced roll can only cover it.
+  delete ps.shop.slots[first].miracle;
+  const fresh = ps.shop.slots.findIndex((s, i) => i !== first && s?.kind === 'chess');
+  assert.ok(fresh >= 0);
+  freeze();
+  ps.shop.slots[fresh].frozen = false;
+  ps.rollShop({ keepFrozen: true });
+  assert.deepEqual(covers(), [fresh]);
 });

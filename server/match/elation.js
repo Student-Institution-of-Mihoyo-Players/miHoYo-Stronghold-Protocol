@@ -78,7 +78,9 @@ export function rollMiracles(ps, manual = false) {
   if (!pool.length) return;
   // A frozen cover already occupies this refresh's ordinary slot.
   if (!special && slots.some((s) => s?.miracle)) return;
-  const eligible = slots.map((s, i) => (s && (special || s.kind === 'chess') ? i : -1)).filter((i) => i >= 0);
+  const eligible = slots
+    .map((s, i) => (s && (special || (s.kind === 'chess' && !s.frozen && !s.sold)) ? i : -1))
+    .filter((i) => i >= 0);
   if (!eligible.length || (!special && !rng.chance(MIRACLE_CHANCE))) return;
   const clear = eligible.filter((i) => !Object.values(ps.gardens ?? {}).some((g) => g.overlays[i]));
   const targets = special ? eligible : [rng.pick(clear.length ? clear : eligible)];

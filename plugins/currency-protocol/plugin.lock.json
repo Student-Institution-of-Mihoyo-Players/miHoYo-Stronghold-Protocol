@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "d8924e0f41f14278410cbc8ad3bc31ae96c5d3050b1e70835043c621841a89bb",
-      "bytes": 13557
+      "sha256": "22209a9a56a77c1781182f6a102527598806b6c823e205c27113b035fe027a1b",
+      "bytes": 13698
     },
     "i18n/ja.json": {
-      "sha256": "8571448636367444a68857605727f5e44e2fbe524ecf87b55e7721cfa25f15d2",
-      "bytes": 13180
+      "sha256": "d50593f88db7bffa28e0d05ab1daf36888446e3ab12e291c4023c12caeee0319",
+      "bytes": 13381
     },
     "i18n/ko.json": {
-      "sha256": "6f0a9b40d387a9163fa9ba1674951b19e44f7aeb3375f5d36982d1e90195bba3",
-      "bytes": 13005
+      "sha256": "97ed9ea132fc5de97ec81d9352215cc71c0439529504b859ae819abe10b78c35",
+      "bytes": 13180
     },
     "i18n/zh-TW.json": {
-      "sha256": "35fb951e7fa23c5969297a0630dc13040acdc275b62c5a1d4d904d37a3802568",
-      "bytes": 10904
+      "sha256": "84270c7fbd047323f69cee81dc32479b49017996e1de8d2855bc6d52890a85b2",
+      "bytes": 11030
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -197,8 +197,8 @@
       "bytes": 1881
     },
     "modules/bonds/elation/bond.json": {
-      "sha256": "e030503fc9fb3ea6d9bd7d121509495f16f3d26ab3c5d751a0ac13dceb4e90f1",
-      "bytes": 889
+      "sha256": "5a9f2578305057a5490d71a07c00bb606996659c705d63daf7645e3d8ae6d8b6",
+      "bytes": 1015
     },
     "modules/bonds/energy/bond.json": {
       "sha256": "5ae085c6107b23f9d1735720f022b2ed8a675ad96b2ca32dc6db25e2f758043c",
