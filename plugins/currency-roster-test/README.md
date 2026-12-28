@@ -22,6 +22,6 @@ After changing `roster.json` in a source checkout, rebuild and verify:
 node tools/build-currency-roster-test.mjs
 node tools/build-currency-roster-test.mjs --check
 node tools/plugin.mjs check currency-roster-test --strict
-node --test test/plugins/currency-roster-test.test.js
+node --test test/plugins/currency-roster-core.test.js test/plugins/currency-roster-test.test.js
 node tools/plugin.mjs pack currency-roster-test --zip
 ```

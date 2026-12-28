@@ -53,7 +53,7 @@ node tools/plugin.mjs pack currency-protocol
 node tools/assets/currency-protocol.mjs --refresh-release-lock
 node tools/plugin.mjs pack currency-roster-test
 node tools/build-currency-roster-test.mjs --check
-node --test test/plugins/currency-roster-test.test.js test/plugin-media-guard.test.js
+node --test test/plugins/currency-roster-core.test.js test/plugins/currency-roster-test.test.js test/plugin-media-guard.test.js
 ```
 
 Skip unchanged packs. Repack individual characters whose locked inputs changed. Do not regenerate locks without

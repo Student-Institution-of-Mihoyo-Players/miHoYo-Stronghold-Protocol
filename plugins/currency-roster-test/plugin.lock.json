@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "8a38e9037c7724a38f31198d66ca015ea9c0337e57069a5d26884fb2357fb99d",
-      "bytes": 4150
+      "sha256": "56117c9934e31c4483c61a45264a48c8a6afe7850121496c7cdb61ed2e8597ff",
+      "bytes": 4192
     },
     "data/bonds.json": {
       "sha256": "ea25e8fb8ffb0f8cd5fc99b8f9d4a53fd6837e0014edf506ec79c39d4e6758cc",
