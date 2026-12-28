@@ -1,5 +1,6 @@
 // ui/gameLogic/draft.js — 机变 and band-draft normalisation. Re-exported from ../gameLogic.js.
 
+import { isHunterTicket, SPECIAL_BOUNTY } from '../../../../shared/stellaronHunters.js';
 import { isObj } from './shared.js';
 import { PHASE } from '../../../../shared/constants.js';
 import { t } from '../../../../shared/i18n.js';
@@ -113,11 +114,13 @@ export function normalizePersonalChoice(pub, priv, myId) {
     choice.round !== pub.round
   )
     return null;
+  const hunter = isHunterTicket(choice.sourceItemId);
   return {
+    hunter,
     ...normalizeSp({
       family: 'bounty',
-      name: t('教鞭 · 战术特训'),
-      desc: t('请选择一项战术特训'),
+      name: hunter ? (choice.sourceItemId === SPECIAL_BOUNTY ? t('特殊悬赏') : t('悬赏')) : t('教鞭 · 战术特训'),
+      desc: hunter ? t('选择一个目标加入下场战斗') : t('请选择一项战术特训'),
       cards: choice.cards,
       turn: myId,
       order: [myId],

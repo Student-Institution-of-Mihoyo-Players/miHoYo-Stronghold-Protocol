@@ -1,3 +1,8 @@
+import { HUNTERS, BOUNTY, SPECIAL_BOUNTY, HUNT_REWARDS, isHunterTicket } from '../../shared/stellaronHunters.js';
+import { planUnite } from '../../server/match/unite.js';
+import { validateClientResult } from '../../server/match/fields.js';
+import { createRegistry } from '../../server/match/effectsMeta.js';
+import { normalizePersonalChoice, shopBlockReason } from '../../public/js/ui/gameLogic.js';
 import { packPlugin } from '../../server/plugins/pack.js';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { test } from 'node:test';
@@ -2682,6 +2687,295 @@ test('Little Giants expands diagonally, overlaps once, respects stronger Shelter
   h.run(0.3);
   check(target, 0, 0);
   assert.deepEqual(b.errors, []);
+});
+
+function hunterRoom(t, mode = 'solo', clientCombat = false) {
+  const { data, rules } = composed(t);
+  setGameData(data);
+  t.after(() => setGameData(null));
+  const h = makeMatch({
+    registry: createRegistry(),
+    clientCombat,
+    headlessSliceMs: 8, // Attach deterministic kill/leak hooks before the first server slice.
+    data,
+    rules,
+    mode,
+    modeId: officialModeId(data.config, mode, 'NORMAL'),
+    humans: mode === 'solo' ? 1 : 2,
+    test: true,
+  }).start();
+  const m = h.m;
+  t.after(() => m.dispose());
+  h.toPrep(1, { band: m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const deploy = (id) => {
+    const chess = 'chess_x_currency_roster_test_' + id;
+    return give(m, ps, chess, 'board', legalTileFor(m, ps, chess));
+  };
+  const tickets = () => [...ps.hand, ...ps.temp].filter((p) => isHunterTicket(p?.id));
+  const equip = (item, target) => m.handle(ps.playerId, { t: 'g.equip', itemUid: item.uid, targetUid: target.uid });
+  const pick = (choice, idx) => m.handle(ps.playerId, { t: 'g.choice', choiceId: choice.id, idx });
+  return { m, ps, h, deploy, tickets, equip, pick };
+}
+
+test('Stellaron Hunters count distinct deployed members and grant consumables only at prep start', (t) => {
+  const { m, ps, deploy, tickets, equip, pick } = hunterRoom(t);
+  const carrier = deploy('012_a');
+  deploy('012_b');
+  give(m, ps, 'chess_x_currency_roster_test_001_a');
+  m.enterPrep();
+  assert.equal(ps.bonds[HUNTERS].count, 1);
+  assert.equal(tickets().length, 0);
+  deploy('040_a');
+  assert.equal(tickets().length, 0);
+  m.enterPrep();
+  assert.deepEqual(
+    tickets()
+      .map((p) => p.id)
+      .sort(),
+    [BOUNTY],
+  );
+  ps.recompute();
+  assert.equal(tickets().length, 1);
+  deploy('033_a');
+  const chance = m.rngMeta.chance;
+  m.rngMeta.chance = () => true;
+  m.enterPrep();
+  m.rngMeta.chance = chance;
+  assert.deepEqual(
+    tickets()
+      .map((p) => p.id)
+      .sort(),
+    [BOUNTY, BOUNTY, SPECIAL_BOUNTY],
+  );
+  const [first, other] = tickets().filter((item) => item.id === BOUNTY);
+  assert.equal(equip(first, carrier).ok, true);
+  assert.equal(ps.find(first.uid), null);
+  assert.equal(carrier.items.length, 0);
+  const priv = ps.privateView();
+  const choice = priv.personalChoice;
+  assert.equal(priv.canReady, false);
+  const sp = normalizePersonalChoice({ phase: 'PREP', round: m.round }, priv, ps.playerId);
+  assert.equal(sp.name, '悬赏');
+  assert.equal(shopBlockReason('ready', { priv, editable: true }), '请先完成悬赏选择');
+  assert.equal(new Set(choice.cards.map((c) => c.enemyKey)).size, 3);
+  assert.ok(choice.cards.every((c) => c.coin > 0 && m.gd.enemy(c.enemyKey).rank !== 'BOSS'));
+  assert.ok(!equip(other, carrier).ok);
+  assert.ok(ps.find(other.uid));
+  assert.ok(!pick(choice, 3).ok);
+  assert.equal(pick(choice, 1).ok, true);
+  assert.ok(!pick(choice, 1).ok);
+  assert.equal(ps.bounties.length, 1);
+  const b = m._normalBattle(ps);
+  const target = spawnBounty(b);
+  assert.equal(target.defId, choice.cards[1].enemyKey);
+  b.kill(target, b.allyUnits[0]);
+  b.forceEnd();
+  assert.equal(b.result().perPlayer.p_0.coins, choice.cards[1].coin);
+  assert.deepEqual(b.errors, []);
+  ps.board.clear();
+  ps.recompute();
+  m.enterPrep();
+  assert.deepEqual(
+    tickets()
+      .map((p) => p.id)
+      .sort(),
+    [BOUNTY, SPECIAL_BOUNTY],
+  );
+});
+
+function spawnBounty(b) {
+  b.start();
+  for (let i = 0; i < 900 && !b.finished; i++) {
+    b.step();
+    const target = b.enemies.find((e) => e.alive && e.mods?.bountyId);
+    if (target) return target;
+  }
+  assert.fail('no scheduled bounty appeared');
+}
+
+function takeSpecial(room, carrier, reward) {
+  const { ps, m, equip, pick } = room;
+  const item = ps.acquireItem(SPECIAL_BOUNTY);
+  assert.equal(equip(item, carrier).ok, true);
+  const priv = ps.privateView();
+  const choice = priv.personalChoice;
+  assert.equal(normalizePersonalChoice({ phase: 'PREP', round: m.round }, priv, ps.playerId).name, '特殊悬赏');
+  assert.equal(new Set(choice.cards.map((c) => c.enemyKey)).size, 3);
+  assert.ok(choice.cards.every((c) => c.coin === 0 && m.gd.enemy(c.enemyKey).rank === 'BOSS'));
+  assert.deepEqual(new Set(choice.cards.map((c) => c.id)), new Set(HUNT_REWARDS));
+  assert.equal(
+    pick(
+      choice,
+      choice.cards.findIndex((c) => c.id === reward),
+    ).ok,
+    true,
+  );
+}
+
+test('Stellaron Hunters settle actual special kills once and keep stats after deactivation', (t) => {
+  const room = hunterRoom(t);
+  const { m, ps, deploy } = room;
+  const carrier = deploy('040_a');
+  const before = m._normalBattle(ps);
+  before.start();
+  const { atk, def } = before.allyUnits[0].s;
+  for (const reward of [...HUNT_REWARDS, HUNT_REWARDS[1]]) takeSpecial(room, carrier, reward);
+  const b = m._normalBattle(ps);
+  b.start();
+  let killed = 0;
+  for (let i = 0; i < 900 && !b.finished && killed < 4; i++) {
+    b.step();
+    for (const e of b.enemies)
+      if (e.alive && e.mods?.hunterReward) {
+        b.kill(e, b.allyUnits[0]);
+        killed++;
+      }
+  }
+  b.forceEnd();
+  const result = b.result().perPlayer.p_0;
+  assert.equal(result.hunterBounties?.length, 4);
+  assert.equal(result.coins, 0);
+  assert.deepEqual(b.errors, []);
+  m.lastResults.set(ps.playerId, result);
+  m.settle(null, null);
+  assert.equal(ps.bounties.length, 0);
+  assert.equal([...ps.hand, ...ps.temp].filter((p) => p?.kind === 'item' && m.gd.item(p.id).tier === 2).length, 1);
+  assert.equal(ps.effects.filter((e) => e.key?.includes('protocol_hunt')).length, 3);
+  const after = m._normalBattle(ps);
+  after.start();
+  const stats = after.allyUnits[0].s;
+  assert.ok(Math.abs(stats.atk - atk * 1.1) < 1e-6, JSON.stringify([stats.atk, atk]));
+  assert.ok(Math.abs(stats.def - def * 1.05) < 1e-6, JSON.stringify([stats.def, def]));
+  assert.deepEqual(after.errors, []);
+});
+
+test('Stellaron Hunters pay only the owner when a leaked target is killed in joint defense', (t) => {
+  const room = hunterRoom(t, 'coop');
+  const { m, ps, h, deploy } = room;
+  takeSpecial(room, deploy('040_a'), HUNT_REWARDS[1]);
+  const b = m._normalBattle(ps);
+  const target = spawnBounty(b);
+  b.leak(target);
+  b.forceEnd();
+  const result = b.result().perPlayer.p_0;
+  assert.equal(result.hunterBounties, undefined);
+  m.lastResults.set('p_0', result);
+  m.lastResults.set('p_1', { perfect: true, leaked: [], unitsEnd: [] });
+  const plan = planUnite(m, m.lastResults);
+  const joint = m.newBattle(m._uniteOpts(plan, 60));
+  const escaped = spawnBounty(joint);
+  joint.kill(escaped);
+  joint.forceEnd();
+  assert.deepEqual(joint.errors, []);
+  m.settle(plan, joint.result());
+  assert.equal(ps.effects.filter((e) => e.key?.includes('protocol_hunt')).length, 1);
+  assert.equal(h.ps('p_1').effects.filter((e) => e.key?.includes('protocol_hunt')).length, 0);
+});
+
+test('Stellaron Hunters in client combat settle equipment and stats once from server kills', (t) => {
+  const room = hunterRoom(t, 'solo', true);
+  const { m, ps, h, deploy } = room;
+  const carrier = deploy('012_a');
+  for (const reward of HUNT_REWARDS) takeSpecial(room, carrier, reward);
+  m.startCombat();
+  const [field] = m.fields;
+  assert.equal(field.mode, 'server');
+  assert.equal(h.lastTo(ps.playerId, 'b.start').authoritative, false);
+  field.battle.on('enemySpawn', ({ enemy }) => field.battle.kill(enemy));
+  h.runToPhase('SETTLE');
+  assert.equal(field.resultSource, 'server');
+  assert.equal(
+    validateClientResult(field.spec, field.result, { gd: m.gd }).reason,
+    'special bounties require server authority',
+  );
+  assert.equal(ps.bounties.length, 0);
+  assert.equal([...ps.hand, ...ps.temp].filter((p) => p?.kind === 'item' && m.gd.item(p.id).tier === 2).length, 1);
+  for (const id of HUNT_REWARDS.slice(1))
+    assert.equal(ps.effects.filter((e) => e.key === 'choice:' + id + '_buff').length, 1);
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Stellaron Hunters in client combat pay only the ticket owner after a joint-defense kill', (t) => {
+  const room = hunterRoom(t, 'coop', true);
+  const { m, ps, h, deploy } = room;
+  const carrier = deploy('012_a');
+  const [, atk, def] = HUNT_REWARDS;
+  takeSpecial(room, carrier, atk);
+  takeSpecial(room, carrier, def);
+  const helper = h.ps('p_1');
+  give(m, helper, carrier.id, 'board', legalTileFor(m, helper, carrier.id));
+  const regular = m.data.choices.cards.bounty.find((c) => c.payout === 'kill' && c.coin > 0 && m.gd.enemy(c.enemyKey));
+  m.addBounty(helper, regular);
+  m.startCombat();
+  const [own, other] = m.fields;
+  assert.equal(own.mode, 'server');
+  assert.equal(other.mode, 'client');
+  assert.ok(other.spec.spawns.some((s) => s.tag === 'bounty'));
+  own.battle.on('enemySpawn', ({ enemy }) => {
+    if (enemy.mods?.hunterReward) own.battle.leak(enemy);
+    else own.battle.kill(enemy);
+  });
+  const client = h.clients.get(helper.playerId);
+  assert.ok(h.run(() => client.battles.has(other.battleId)));
+  const { battle } = client.battles.get(other.battleId);
+  battle.on('enemySpawn', ({ enemy }) => battle.kill(enemy));
+  h.runToPhase('UNITE');
+  assert.equal(other.resultSource, 'client');
+  assert.equal(m.lastResults.get(ps.playerId).hunterBounties, undefined);
+  const [joint] = m.fields;
+  assert.equal(joint.mode, 'server');
+  assert.equal(h.lastTo(helper.playerId, 'b.start').authoritative, false);
+  joint.battle.on('enemySpawn', ({ enemy }) => {
+    if (enemy.mods?.hunterReward === def) joint.battle.leak(enemy);
+    else joint.battle.kill(enemy, joint.battle.allyUnits[0]);
+  });
+  h.runToPhase('SETTLE');
+  assert.equal(joint.resultSource, 'server');
+  assert.equal(joint.result.hunterBounties.length, 1);
+  assert.equal(ps.bounties.length, 0);
+  assert.deepEqual(
+    ps.effects.filter((e) => e.key?.includes('protocol_hunt')).map((e) => e.key),
+    ['choice:' + atk + '_buff'],
+  );
+  assert.equal(helper.effects.filter((e) => e.key?.includes('protocol_hunt')).length, 0);
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Stellaron Hunters show the five design members, ticket descriptions and special rewards in each locale', async (t) => {
+  const set = composed(t, [], true);
+  const { bonds, items, effects, chess } = set.data;
+  const members = Object.values(chess).filter((c) => c.visible && !c.isGolden && c.bonds.includes(HUNTERS));
+  assert.deepEqual(new Set(members.map((c) => c.name)), new Set(['流萤', '银狼LV.999', '千冶•刃', '刃', '卡芙卡']));
+  assert.ok(!bonds.bond_x_currency_roster_test_stellaron_hunters);
+  const files = contentSetFiles(set);
+  const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
+  store.setContent({
+    id: set.cs,
+    values: { bonds, items, effects },
+    langs: ['en', 'ja', 'ko', 'zh-TW'],
+    overlay: async (lang) => JSON.parse(files.get(`i18n/${lang}.json`).body.toString('utf8')),
+  });
+  for (const [lang, name, ticket] of [
+    ['zh', '星核猎手', '特殊悬赏'],
+    ['en', 'Stellaron Hunters', 'Special Bounty'],
+    ['ja', '星核ハンター', '特別懸賞'],
+    ['ko', '스텔라론 헌터', '특별 현상 수배'],
+    ['zh-TW', '星核獵手', '特殊懸賞'],
+  ]) {
+    assert.equal(await store.setLocale(lang), lang);
+    const bond = store.get('bonds')[HUNTERS];
+    assert.equal(bond.name, name);
+    const display = fillShowTags(bond.desc, []);
+    assert.equal(richTextPlain(display), bond.desc);
+    assert.equal(parseRichText(display).filter((s) => s.br).length, 2);
+    assert.equal(store.get('items')[SPECIAL_BOUNTY].name, ticket);
+    for (const id of HUNT_REWARDS) {
+      const effect = store.get('effects')[id];
+      assert.equal(effect.name, ticket);
+      assert.match(effect.descRaw, /Ⅱ|II|5%/);
+    }
+  }
 });
 
 test('Girls Band only activates at one and four and raises lower active layers in the battle copy', (t) => {

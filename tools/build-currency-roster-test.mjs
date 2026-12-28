@@ -21,7 +21,6 @@ for (const file of existingManifest.data) {
 
 const newSlugs = {
   千星商会: 'ten_thousand_stars',
-  星核猎手: 'stellaron_hunters',
 };
 const bondIds = new Map(
   source.bonds.map(({ name }) => [name, existingBonds.get(name) ?? `bond_x_currency_roster_test_${newSlugs[name]}`]),

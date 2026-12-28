@@ -9,7 +9,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_damage_over_time"
       ]
     },
@@ -97,12 +97,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_stellaron_hunters"
+                "bondActive": "bond_x_currency_protocol_stellaron_hunters"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellaron_hunters",
+                    "bond": "bond_x_currency_protocol_stellaron_hunters",
                     "amount": 1
                   }
                 }
@@ -1342,6 +1342,7 @@
       "tier": 4,
       "bonds": [
         "bond_x_currency_protocol_high_cloud_quintet",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_counter"
       ]
     },
@@ -1424,6 +1425,12 @@
                 {
                   "layers": {
                     "bond": "bond_x_currency_protocol_high_cloud_quintet",
+                    "amount": 1
+                  }
+                },
+                {
+                  "layers": {
+                    "bond": "bond_x_currency_protocol_stellaron_hunters",
                     "amount": 1
                   }
                 },
@@ -2307,7 +2314,7 @@
       "tier": 4,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_area_attack"
       ]
     },
@@ -3888,7 +3895,7 @@
       "tier": 3,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_elation"
       ]
     },
@@ -3990,12 +3997,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_stellaron_hunters"
+                "bondActive": "bond_x_currency_protocol_stellaron_hunters"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellaron_hunters",
+                    "bond": "bond_x_currency_protocol_stellaron_hunters",
                     "amount": 1
                   }
                 }
@@ -4771,7 +4778,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_break"
       ]
     },
