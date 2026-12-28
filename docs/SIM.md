@@ -7,6 +7,12 @@ the profession defaults and the test harness. Everything here is deterministic: 
 and the only floating-point functions are correctly rounded ones (`detmath.js` below), so a battle gives the same bits in
 every browser and on the server.
 
+**Dreamweave (Currency Protocol).** `content/hsr/dreamweave.js` maintains a link for each pair of a player's
+living, deployed members. `Unit.attackStatsWithout(key)` reads ATK and ATK SPD without the sharing buff.
+Each tick after movement, `bodyTouchesSegment` tests a finite segment against a circle or an offset rectangle.
+Each link tracks its own next hit time per enemy. Both endpoints deal separately credited buff damage.
+See the [Dreamweave rules](../plugins/currency-protocol/modules/bonds/dreamweave/README.md) for assumptions.
+
 **Energy (Currency Protocol).** `content/bonds/energy.js` handles each owner's active Energy bond. At two members
 it refunds members, and at three it refunds all that player's deployed operators. On `skillEnd`, one seeded roll
 multiplies the SP spent at activation by `10% + 0.2% × layers` using the layer count at skill end.
@@ -2120,3 +2126,7 @@ The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) t
 ### Extra skill casts
 
 Use `skill.activate(reason, { extra: true })` for a repeat that ignores cooldown and spends no charge or SP. Target and deployment checks still apply. The `skillStart` event reports `extra` so repeat casts can grant team ATK without refreshing personal Combo chance. Normal casts read the owner's live Combo bond layers. Repeats never consume those layers.
+
+### Elation
+
+The shared bond emits `hsr:ahaMoment` every 30s from the first damaging contact per player. Each window lasts 14 + 0.01 × layers seconds (maximum 30). An early restart closes the previous window. Each member contributes actual positive SP gained after the cap, excluding initialization. The team keeps half at five members and zero otherwise. During the window each member's direct basic attack (including skill-enhanced basic attacks) or direct skill hit uses (800 + layers + purchased base bonuses) × (1 + 2 × P / (P + 300)), where P is [current Punchline](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#formulas), ignoring ATK, outgoing boosts, DEF and RES while preserving shields. DoT ticks (including skill-applied DoT) and other non-attack damage retain their normal values. Explicitly tagged Elation damage, such as Trailblazer's train impact, still uses the formula outside the window. Shared Punchline adds 50 only during that battle's windows. The Trailblazer listens for the event without starting a second clock.

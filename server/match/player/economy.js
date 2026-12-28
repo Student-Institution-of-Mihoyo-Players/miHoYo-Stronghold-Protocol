@@ -4,6 +4,7 @@
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
+import { rollMiracles, onCharacterBought } from '../elation.js';
 import { ERR, PHASE, layerGainRoom } from '../../../shared/constants.js';
 import { ruleOption } from '../../../shared/plugins/rules.js';
 import { freeSlot } from '../board.js';
@@ -98,14 +99,21 @@ export class PlayerEconomy {
    * Reroll the shop. keepFrozen → frozen unsold slots survive (round start); otherwise everything is rerolled
    * (manual refresh). Slot counts follow the current level.
    */
-  rollShop({ keepFrozen = false } = {}) {
+  rollShop({ keepFrozen = false, manual = false } = {}) {
     if (this._consumeTestShop()) return;
-    const { chess: nChess, item: nItem } = this.gd.shopSlots(this.shop.level);
+    let { chess: nChess, item: nItem } = this.gd.shopSlots(this.shop.level);
     const old = this.shop.slots;
     const layout = this.shop.layout || { chess: old.length, item: 0 };
     const oldChess = old.slice(0, layout.chess);
     const oldItems = old.slice(layout.chess);
     const keep = (s, kind) => (keepFrozen && s && s.kind === kind && !s.sold && s.frozen ? { ...s } : null);
+    // Purple/Gold temporarily convert equipment slots to characters. Keep the frozen converted
+    // positions through round start; revert to the normal layout when they are rerolled.
+    for (let i = nChess; i < Math.min(oldChess.length, nChess + nItem); i++) {
+      if (!keep(oldChess[i], 'chess')) continue;
+      nItem -= i + 1 - nChess;
+      nChess = i + 1;
+    }
     // frozen slots keep their position; sold / empty / unfrozen positions are rerolled
     const slots = [];
     const fresh = new Set();
@@ -122,6 +130,7 @@ export class PlayerEconomy {
     this.shop.layout = { chess: nChess, item: nItem };
     this._applyBondRefresh(fresh, nChess);
     drawGardenOverlays(this, { rolled: true });
+    rollMiracles(this, manual);
     for (const s of slots) if (s) s.frozen = this.shop.frozen;
     this.dirty();
   }
@@ -241,7 +250,7 @@ export class PlayerEconomy {
     if (gardenEntries(this.gd).some(({ bondId }) => this.gardens[bondId]?.overlays[slotIdx]))
       return fail(ERR.BAD_TARGET);
     const slot = this.shop.slots[slotIdx];
-    if (!slot) return fail(ERR.BAD_TARGET);
+    if (!slot || slot.miracle) return fail(ERR.BAD_TARGET);
     if (slot.sold) return fail(ERR.SOLD_OUT);
     const price = this.priceOf(slot);
     if (this.funds < price) return fail(ERR.NO_FUNDS);
@@ -257,6 +266,7 @@ export class PlayerEconomy {
       this.spend(price);
       slot.sold = true;
       piece = this.acquireChess(slot.id, { source: 'buy' });
+      if (piece) onCharacterBought(this, slot.id);
     } else {
       if (!this.gd.item(slot.id)) return fail(ERR.BAD_TARGET);
       // Already displayed equipment stays purchasable after stock runs out (#624, maintainer 2026-10-14).
@@ -277,6 +287,7 @@ export class PlayerEconomy {
   claimChimera(bondId, slot) {
     const g = this._gate();
     if (g) return g;
+    if (this.shop.slots[slot]?.miracle) return fail(ERR.BAD_TARGET);
     return claimGarden(this, bondId, slot) ? OK : fail(ERR.BAD_TARGET);
   }
 
@@ -291,7 +302,7 @@ export class PlayerEconomy {
     // A manual refresh cancels the freeze: the new cards are not frozen (official, the owner's play of 2026-10-14;
     // GitHub #584, DESIGN §32.14.7). A refresh that fails (funds, phase) returns above and leaves the freeze on.
     this.shop.frozen = false;
-    this.rollShop({ keepFrozen: false });
+    this.rollShop({ keepFrozen: false, manual: true });
     this.stats.refreshes++;
     this.round.refreshes++;
     this.m.dispatch(this, 'onRefresh', { slots: this.shop.slots, free, price });

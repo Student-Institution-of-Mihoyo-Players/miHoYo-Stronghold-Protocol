@@ -188,6 +188,7 @@ export function formatBondEffect(bond, layers = 0) {
     const chance = /prob/i.test(`${p.base}|${p.perStack}`);
     let v = chance ? Math.max(0, Math.min(1, base + per * L)) : base + per * L;
     // 规程's own cap of the number (effectDescParamDataDict descParamMax: 萨尔贡's 60 %, the chances' 100 %, §37.208)
+    if (Number(bb[p.stacksPerStep]) > 0) v = base + Math.floor(L / Number(bb[p.stacksPerStep]));
     if (Number(p.max) > 0) v = Math.min(v, Number(p.max));
     values[p.index] = v;
     formats[p.index] = p.format || '0';

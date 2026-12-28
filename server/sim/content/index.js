@@ -42,11 +42,14 @@ import { installChimeras } from './chimeras.js';
 import { installFollowUp } from './hsr/followUp.js';
 import { installBreak } from './hsr/break.js';
 import { installLittleGiants } from './hsr/littleGiants.js';
+import { installElation } from './hsr/elation.js';
+import { installDreamweave } from './hsr/dreamweave.js';
 import { installDefender } from './hsr/defender.js';
 import { install as installCombo } from './combo.js';
 import { installAreaAttack } from './hsr/areaAttack.js';
 import { install as installDamageOverTime } from './damageOverTime.js';
 import { install as installStarskiff } from './starskiff.js';
+import { installSummon } from './hsr/summon.js';
 import { installHealing } from './hsr/healing.js';
 import { install as installTrailblazeSilverRail } from './trailblazeSilverRail.js';
 
@@ -461,11 +464,14 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
     installFollowUp(battle);
     installBreak(battle);
     installCombo(battle);
+    installElation(battle);
     installDefender(battle);
     installLittleGiants(battle);
     installDamageOverTime(battle);
     installAreaAttack(battle);
+    installDreamweave(battle);
     installHealing(battle);
+    installSummon(battle);
     installChimeras(battle);
     installExtensions(battle);
     try {

@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "e6ba2cc4f4ac88e8b57be021f943194209614a48ccdc4290e2ec5350e30c8116",
-      "bytes": 2414
+      "sha256": "e629e7a28f5cd37febcde59380e07f3926e4c931a1b85fd634c6256d13e680c5",
+      "bytes": 2398
     },
     "assets/art/trailblazer/avatar.png": {
       "sha256": "fe13f40cad9b3273ee0377d1c7c86c0ce0ed9506e5e3a7d2d9acf9d986cf8566",
@@ -49,8 +49,8 @@
       "bytes": 1376
     },
     "sim/index.js": {
-      "sha256": "8cccddfc2ca3cea081ec09f1d9b13619a0af880f13f7b36b6859dfc8d113f6e0",
-      "bytes": 3877
+      "sha256": "07e8e2458551acc91791ce9034caf8c82975095496bec54f3ee6a703711831c4",
+      "bytes": 2488
     }
   },
   "spine": {
