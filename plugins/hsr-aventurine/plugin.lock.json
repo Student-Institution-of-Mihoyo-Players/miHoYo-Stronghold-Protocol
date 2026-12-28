@@ -1,0 +1,137 @@
+{
+  "lock": 1,
+  "id": "hsr-aventurine",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "0ed8a6cdb668bb50e74816c2c99295f739047e7759423892863847152e8718d7",
+      "bytes": 2005
+    },
+    "assets/art/aventurine/avatar.png": {
+      "sha256": "49cbff00567da25b9df0d9ff2eb107b0441e70b8e50f4293b63f267111983f1b",
+      "bytes": 109082
+    },
+    "assets/art/aventurine/illust.png": {
+      "sha256": "689ce0d6447b83ba597dc5f5ada7453f9db1bb303c24b075467403216fb7c358",
+      "bytes": 1428548
+    },
+    "assets/art/aventurine/portrait.png": {
+      "sha256": "a750ef706443435bf71859afd5b6a3c22c8594646d13d13014e11aec1eb13ebd",
+      "bytes": 428467
+    },
+    "assets/art/aventurine/skill.png": {
+      "sha256": "95e3ee0df562a3199dc9782a9fb6b4046f7f5b8f876b1c197ba45671dd05a884",
+      "bytes": 16190
+    },
+    "assets/spine/aventurine/aventurine.atlas": {
+      "sha256": "00932f6eccde9679a063a83e8419af832035fed103613e8070f9834f09de6fc3",
+      "bytes": 2575
+    },
+    "assets/spine/aventurine/aventurine.png": {
+      "sha256": "07457f7cf0eafafa084aa32ee4997e65e1b37afe584368d310d3f7e63ab4cea7",
+      "bytes": 502750
+    },
+    "assets/spine/aventurine/aventurine.skel": {
+      "sha256": "2effbcf81ca453834cd1d6a757a90d21954165c1bb433ffa72fb2c514d4f8c5a",
+      "bytes": 136887
+    },
+    "data/operator.json": {
+      "sha256": "48a43fd73aa4d20992c09586ca7e4d0b1d4d3c2238dd67dc0a771d6524e19055",
+      "bytes": 1783
+    },
+    "data/trait.json": {
+      "sha256": "f107e1614117a1d228453fc323501134364474c85f78fd16ee6327d4cf36816f",
+      "bytes": 1508
+    },
+    "i18n/en.json": {
+      "sha256": "4d5d9af867ded41a16f74f158e506ce23799eace2b5e9b53310847b1178682be",
+      "bytes": 3264
+    },
+    "meta/index.js": {
+      "sha256": "7a704f69a807d1eee046c80e1866ba4123b7191d8975982638f6edf7ce6afd76",
+      "bytes": 1074
+    },
+    "plugin.json": {
+      "sha256": "33e9eb51f6af6f4b27b44af19f0cfcdbcc18da5e75b144c14db9d51233d54844",
+      "bytes": 1521
+    },
+    "sim/index.js": {
+      "sha256": "9cb48c778cdd9f21c030538a11638bb058a10ff3e8532c138629d30107f25b89",
+      "bytes": 2080
+    }
+  },
+  "spine": {
+    "assets/spine/aventurine/aventurine.skel": {
+      "sha256": "2effbcf81ca453834cd1d6a757a90d21954165c1bb433ffa72fb2c514d4f8c5a",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3,
+        "Start": 0.55,
+        "Attack": 0.62,
+        "Skill_1_Begin": 0.36,
+        "Skill_1_Loop": 2,
+        "Skill_1_End": 0.4,
+        "Die": 0.8
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -150.025,
+        "y": -3.116,
+        "width": 288.154,
+        "height": 436.542
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_kafka_one_a": {
+        "name": "Kafka",
+        "skill": {
+          "name": "Moonlight Caresses Endlessly",
+          "desc": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges.",
+          "descRaw": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges."
+        },
+        "skills": [
+          {
+            "name": "Moonlight Caresses Endlessly",
+            "desc": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges.",
+            "descRaw": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Basic attacks inflict Damage over Time equal to 50% ATK for 2s.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Basic attacks inflict Damage over Time equal to 50% ATK for 2s."
+        }
+      },
+      "chess_x_hsr_kafka_one_b": {
+        "name": "Kafka",
+        "skill": {
+          "name": "Moonlight Caresses Endlessly",
+          "desc": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges.",
+          "descRaw": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges."
+        },
+        "skills": [
+          {
+            "name": "Moonlight Caresses Endlessly",
+            "desc": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges.",
+            "descRaw": "Deals Physical damage equal to 50% ATK to up to 3 enemies in range. Damage over Time on them immediately deals 100% of its original damage. Holds 2 charges."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Basic attacks inflict Damage over Time equal to 50% ATK for 2s.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Basic attacks inflict Damage over Time equal to 50% ATK for 2s."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Basic attacks inflict Damage over Time equal to 50% ATK for 2s.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Basic attacks inflict Damage over Time equal to 50% ATK for 2s."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_kafka_dot_ratio": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 5 Damage over Time layers, the skill triggers Damage over Time for an extra 1%.",
+        "descRaw": "<In battle> For every 5 Damage over Time layers, the skill triggers Damage over Time for an extra 1%."
+      },
+      "garrison_x_hsr_kafka_dot_ratio_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 5 Damage over Time layers, the skill triggers Damage over Time for an extra 2%.",
+        "descRaw": "<In battle> For every 5 Damage over Time layers, the skill triggers Damage over Time for an extra 2%."
+      }
+    }
+  }
+}

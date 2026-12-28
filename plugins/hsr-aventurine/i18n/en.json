@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_aventurine_one_a": {
+        "name": "Aventurine",
+        "skill": {
+          "name": "Cornerstone of Prosperity",
+          "desc": "DEF +100% and Block +3.",
+          "descRaw": "DEF +100% and Block +3."
+        },
+        "skills": [
+          {
+            "name": "Cornerstone of Prosperity",
+            "desc": "DEF +100% and Block +3.",
+            "descRaw": "DEF +100% and Block +3."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: When an enemy in range takes attack damage, gains a Shield equal to 2% DEF, at most once every 0.1s. The Shield loses 25% each second and disappears below 50.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: When an enemy in range takes attack damage, gains a Shield equal to 2% DEF, at most once every 0.1s. The Shield loses 25% each second and disappears below 50."
+        }
+      },
+      "chess_x_hsr_aventurine_one_b": {
+        "name": "Aventurine",
+        "skill": {
+          "name": "Cornerstone of Prosperity",
+          "desc": "DEF +100% and Block +3.",
+          "descRaw": "DEF +100% and Block +3."
+        },
+        "skills": [
+          {
+            "name": "Cornerstone of Prosperity",
+            "desc": "DEF +100% and Block +3.",
+            "descRaw": "DEF +100% and Block +3."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: When an enemy in range takes attack damage, gains a Shield equal to 2% DEF, at most once every 0.1s. The Shield loses 25% each second and disappears below 50.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: When an enemy in range takes attack damage, gains a Shield equal to 2% DEF, at most once every 0.1s. The Shield loses 25% each second and disappears below 50."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: When an enemy in range takes attack damage, gains a Shield equal to 2% DEF, at most once every 0.1s. The Shield loses 25% each second and disappears below 50.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: When an enemy in range takes attack damage, gains a Shield equal to 2% DEF, at most once every 0.1s. The Shield loses 25% each second and disappears below 50."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_aventurine_funds": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> For every 2 funds spent this round, the active bond with the most layers gains +1 layer (up to 16 per round).",
+        "descRaw": "<When prep ends> For every 2 funds spent this round, the active bond with the most layers gains <@ba.vup>+1</> layer (up to 16 per round)."
+      },
+      "garrison_x_hsr_aventurine_funds_elite": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> For every 1 funds spent this round, the active bond with the most layers gains +1 layer (up to 16 per round).",
+        "descRaw": "<When prep ends> For every 1 funds spent this round, the active bond with the most layers gains <@ba.vup>+1</> layer (up to 16 per round)."
+      }
+    }
+  }
+}

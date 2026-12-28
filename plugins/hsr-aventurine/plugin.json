@@ -1,0 +1,51 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-aventurine",
+  "name": {
+    "zh": "星穹铁道 · 砂金",
+    "en": "HSR · Aventurine"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "meta.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.20"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js",
+    "meta": "meta/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "可部署在地面的远程守护角色，依靠友方攻击积累护盾。",
+    "en": "A ranged Guard character for ground tiles who builds a Shield from allied attacks."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_aventurine_one": {
+        "avatar": "assets/art/aventurine/avatar.png",
+        "portrait": "assets/art/aventurine/portrait.png",
+        "illust": "assets/art/aventurine/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/aventurine/aventurine.skel",
+            "atlas": "assets/spine/aventurine/aventurine.atlas",
+            "textures": ["assets/spine/aventurine/aventurine.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_aventurine_cornerstone": "assets/art/aventurine/skill.png"
+    }
+  }
+}

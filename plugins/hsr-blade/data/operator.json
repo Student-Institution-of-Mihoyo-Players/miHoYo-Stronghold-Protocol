@@ -1,0 +1,77 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_blade_one",
+  "name": "刃",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_high_cloud_quintet", "bond_x_currency_protocol_stellaron_hunters"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_blade_quintet_atk"],
+      "golden": ["garrison_x_hsr_blade_quintet_atk_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2600,
+        "atk": 280,
+        "def": 300,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 5
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [-1, 1]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 3275,
+        "atk": 345,
+        "def": 375,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 5
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [-1, 1]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_blade_thousand_cuts",
+      "name": "大辟万死",
+      "desc": "对攻击范围内所有地面敌人造成100%生命上限的物理伤害，并回复自身200点生命值。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WHEN_TAKEN_DAMAGE",
+      "duration": 0,
+      "spCost": 25,
+      "initSp": 15,
+      "bb": {
+        "hp_scale": 1,
+        "heal": 200,
+        "revive_hp": 0.5,
+        "end_cooldown": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "对敌人造成100%攻击力的物理伤害。天赋：受到致命伤害时免于被击倒，生命值变为50%，额外释放一次技能，阻挡数-1。阻挡数降到1后不再触发。"
+  },
+  "kit": "generic"
+}

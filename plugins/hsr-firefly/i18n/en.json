@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_firefly_one_a": {
+        "name": "Firefly",
+        "skill": {
+          "name": "Total Combustion",
+          "desc": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG.",
+          "descRaw": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG."
+        },
+        "skills": [
+          {
+            "name": "Total Combustion",
+            "desc": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG.",
+            "descRaw": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Gains 10% Sanctuary, +3% per 10% HP lost, up to 40%. During the skill it counts as 40% and she is immune to Stun. Weakness Break Efficiency +50% against elites and bosses.",
+          "descRaw": "Deals Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Gains 10% Sanctuary, +3% per 10% HP lost, up to 40%. During the skill it counts as 40% and she is immune to Stun. Weakness Break Efficiency +50% against elites and bosses."
+        }
+      },
+      "chess_x_hsr_firefly_one_b": {
+        "name": "Firefly",
+        "skill": {
+          "name": "Total Combustion",
+          "desc": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG.",
+          "descRaw": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG."
+        },
+        "skills": [
+          {
+            "name": "Total Combustion",
+            "desc": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG.",
+            "descRaw": "Loses 30% of current HP. Attack interval -30%, Block +1 and can hit aerial units. Attacks 2 enemies at once for 50% ATK Physical damage and 25 Toughness Reduction. Weakness Broken enemies also take 50% Super Break DMG."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Gains 10% Sanctuary, +3% per 10% HP lost, up to 40%. During the skill it counts as 40% and she is immune to Stun. Weakness Break Efficiency +50% against elites and bosses.",
+          "descRaw": "Deals Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Gains 10% Sanctuary, +3% per 10% HP lost, up to 40%. During the skill it counts as 40% and she is immune to Stun. Weakness Break Efficiency +50% against elites and bosses."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Gains 10% Sanctuary, +3% per 10% HP lost, up to 40%. During the skill it counts as 40% and she is immune to Stun. Weakness Break Efficiency +50% against elites and bosses.",
+          "descRaw": "Deals Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Gains 10% Sanctuary, +3% per 10% HP lost, up to 40%. During the skill it counts as 40% and she is immune to Stun. Weakness Break Efficiency +50% against elites and bosses."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_firefly_break_layers": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time she Weakness Breaks an enemy, she heals herself for 20% ATK and her own active bonds gain +1 layers (up to 4 per round).",
+        "descRaw": "<In battle> Each time she Weakness Breaks an enemy, she heals herself for 20% ATK and her own active bonds gain <@ba.vup>+1</> layers (up to 4 per round)."
+      },
+      "garrison_x_hsr_firefly_break_layers_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time she Weakness Breaks an enemy, she heals herself for 30% ATK and her own active bonds gain +2 layers (up to 8 per round).",
+        "descRaw": "<In battle> Each time she Weakness Breaks an enemy, she heals herself for 30% ATK and her own active bonds gain <@ba.vup>+2</> layers (up to 8 per round)."
+      }
+    }
+  }
+}

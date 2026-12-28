@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-kafka",
+  "name": {
+    "zh": "星穹铁道 · 卡芙卡",
+    "en": "HSR · Kafka"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.20"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "高台远程角色，施加持续伤害并用技能立即触发。",
+    "en": "A ranged character who applies Damage over Time and triggers it at once with her skill."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_kafka_one": {
+        "avatar": "assets/art/kafka/avatar.png",
+        "portrait": "assets/art/kafka/portrait.png",
+        "illust": "assets/art/kafka/illust.png",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/kafka/kafka.skel",
+            "atlas": "assets/spine/kafka/kafka.atlas",
+            "textures": ["assets/spine/kafka/kafka.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_kafka_moonlight": "assets/art/kafka/skill.png"
+    }
+  }
+}

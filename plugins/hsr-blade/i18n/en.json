@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_blade_one_a": {
+        "name": "Blade",
+        "skill": {
+          "name": "Death by a Thousand Cuts",
+          "desc": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself.",
+          "descRaw": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself."
+        },
+        "skills": [
+          {
+            "name": "Death by a Thousand Cuts",
+            "desc": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself.",
+            "descRaw": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1."
+        }
+      },
+      "chess_x_hsr_blade_one_b": {
+        "name": "Blade",
+        "skill": {
+          "name": "Death by a Thousand Cuts",
+          "desc": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself.",
+          "descRaw": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself."
+        },
+        "skills": [
+          {
+            "name": "Death by a Thousand Cuts",
+            "desc": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself.",
+            "descRaw": "Deals Physical damage equal to 100% of his Max HP to all ground enemies in range and restores 200 HP to himself."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_blade_quintet_atk": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 3 High-Cloud Quintet layers, this character gains +1% ATK.",
+        "descRaw": "<In battle> For every 3 High-Cloud Quintet layers, this character gains <@ba.vup>+1%</> ATK."
+      },
+      "garrison_x_hsr_blade_quintet_atk_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 2 High-Cloud Quintet layers, this character gains +1% ATK.",
+        "descRaw": "<In battle> For every 2 High-Cloud Quintet layers, this character gains <@ba.vup>+1%</> ATK."
+      }
+    }
+  }
+}

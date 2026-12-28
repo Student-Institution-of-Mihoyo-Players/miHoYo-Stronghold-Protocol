@@ -1,0 +1,94 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_firefly_one",
+  "name": "流萤",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": ["bond_x_currency_protocol_break", "bond_x_currency_protocol_stellaron_hunters"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_firefly_break_layers"],
+      "golden": ["garrison_x_hsr_firefly_break_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1700,
+        "atk": 425,
+        "def": 270,
+        "aspd": 100,
+        "bat": 0.95,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2150,
+        "atk": 520,
+        "def": 340,
+        "aspd": 100,
+        "bat": 0.95,
+        "blockCnt": 2
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_firefly_total_combustion",
+      "name": "完全燃烧",
+      "desc": "失去30%当前生命值，攻击间隔-30%，阻挡数+1，可以攻击空中单位，同时攻击2名敌人，每次造成50%攻击力的物理伤害和25点削韧，对弱点击破状态的敌人额外造成50%的超击破伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 12,
+      "spCost": 20,
+      "initSp": 6,
+      "bb": {
+        "hp_cost": 0.3,
+        "base_attack_time": -0.3,
+        "block_cnt": 1,
+        "atk_scale": 0.5,
+        "skill_toughness": 25,
+        "super_break": 0.5,
+        "protect_base": 0.1,
+        "protect_step": 0.03,
+        "protect_max": 0.4,
+        "elite_efficiency": 0.5,
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "对敌人造成100%攻击力的物理伤害和10点削韧。天赋：获得10%庇护，每损失10%生命值额外+3%，至多40%；技能期间庇护视为40%且免疫晕眩。攻击精英和领袖敌人时击破效率+50%。"
+  },
+  "kit": "generic"
+}

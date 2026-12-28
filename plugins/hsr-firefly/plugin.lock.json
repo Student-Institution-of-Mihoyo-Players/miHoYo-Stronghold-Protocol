@@ -1,0 +1,133 @@
+{
+  "lock": 1,
+  "id": "hsr-firefly",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "0524e8b4fa795ed536e90892d747e6013efaca3e346f694e100c3e8450f49d53",
+      "bytes": 2246
+    },
+    "assets/art/firefly/avatar.png": {
+      "sha256": "c7add54cd844c5f50b0fc60a3465a6bfc0d40ea26aa340c12ec1b636d2040218",
+      "bytes": 132318
+    },
+    "assets/art/firefly/illust.png": {
+      "sha256": "b068b4e4ab2c9525e71fcbebf6ea5f87edfaa4bd4ce4f6f34c1c0b256861a693",
+      "bytes": 1263161
+    },
+    "assets/art/firefly/portrait.png": {
+      "sha256": "351a999c0b64a1817ea163b01335c7a9d09d55c935676e974cd058facd0d12ff",
+      "bytes": 536576
+    },
+    "assets/art/firefly/skill.png": {
+      "sha256": "fbafdd2d86f8cc28bbef4dfad1eb31e96bfec2a8069bf93605b412b20978c75a",
+      "bytes": 20726
+    },
+    "assets/spine/firefly/firefly.atlas": {
+      "sha256": "56e695de77bcf647ea31f62d6ea48be5ccbf87043e7adccacdc3661e2d8a4784",
+      "bytes": 2412
+    },
+    "assets/spine/firefly/firefly.png": {
+      "sha256": "87d38eb66cde496281ad442c36765fb1110e7cce4dd3a50f44953a6212cf83b7",
+      "bytes": 439711
+    },
+    "assets/spine/firefly/firefly.skel": {
+      "sha256": "470df96f75ac1bd27e5185874cf64dee157510eee100049f475c5bb0b453503f",
+      "bytes": 121414
+    },
+    "data/operator.json": {
+      "sha256": "ca83196343709eb257811525cf89f0738c56d6bfd9cc450a72e00e7e25357eea",
+      "bytes": 2330
+    },
+    "data/trait.json": {
+      "sha256": "822d756072906c967f0a6ebd0ebe3201a9cb732a6a5d55f20199ef50c8b588e5",
+      "bytes": 1370
+    },
+    "i18n/en.json": {
+      "sha256": "33e5b6d9257e7948c48b802ff5b6d976325edf5c7d4b3a8720bcb55e5a7777cb",
+      "bytes": 5082
+    },
+    "plugin.json": {
+      "sha256": "0d362a4766176a5d158d96573a3cb5dcce1627917810ad845ebd31422a1c0f1c",
+      "bytes": 1432
+    },
+    "sim/index.js": {
+      "sha256": "dac9507ba976a652795e07cfc48a14c9614fa78a97844aa42632ccb053d8c32e",
+      "bytes": 3442
+    }
+  },
+  "spine": {
+    "assets/spine/firefly/firefly.skel": {
+      "sha256": "470df96f75ac1bd27e5185874cf64dee157510eee100049f475c5bb0b453503f",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": "Skill_1_Begin",
+            "loop": "Skill_1_Loop",
+            "end": "Skill_1_End",
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "Start": 0.55,
+        "Attack": 0.62,
+        "Skill_1_Begin": 0.36,
+        "Skill_1_Loop": 2,
+        "Skill_1_End": 0.4,
+        "Die": 0.8
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.28
+        ]
+      },
+      "bounds": {
+        "x": -152.985,
+        "y": -2.935,
+        "width": 329.182,
+        "height": 411.205
+      }
+    }
+  }
+}

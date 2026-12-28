@@ -1,0 +1,112 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_kafka_one",
+  "name": "卡芙卡",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 5,
+    "bonds": ["bond_x_currency_protocol_stellaron_hunters", "bond_x_currency_protocol_damage_over_time"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_kafka_dot_ratio"],
+      "golden": ["garrison_x_hsr_kafka_dot_ratio_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1250,
+        "atk": 430,
+        "def": 110,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 0
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [-2, 0],
+        [-2, 1],
+        [-2, 2],
+        [2, 0],
+        [2, 1],
+        [2, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1560,
+        "atk": 530,
+        "def": 135,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 0
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [-2, 0],
+        [-2, 1],
+        [-2, 2],
+        [2, 0],
+        [2, 1],
+        [2, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_kafka_moonlight",
+      "name": "月光摩挲连绵",
+      "desc": "对攻击范围内至多3名敌人造成50%攻击力的物理伤害，并使目标当前承受的持续伤害立即产生相当于原伤害100%的伤害。可充能2次。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 10,
+      "initSp": 5,
+      "maxChargeTime": 2,
+      "bb": {
+        "max_targets": 3,
+        "atk_scale": 0.5,
+        "detonate_ratio": 1,
+        "charges": 2,
+        "dot_ratio": 0.5,
+        "dot_duration": 2,
+        "step_layers": 5,
+        "step_normal": 0.01,
+        "step_elite": 0.02,
+        "end_cooldown": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "对敌人造成100%攻击力的物理伤害。天赋：普通攻击命中后施加50%攻击力的持续伤害，持续2秒。"
+  },
+  "kit": "generic"
+}

@@ -1,0 +1,79 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_aventurine_one",
+  "name": "砂金",
+  "position": "MELEE",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "deploymentOverride": "MELEE",
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": [
+      "bond_x_currency_protocol_stellar_travelers",
+      "bond_x_currency_protocol_follow_up",
+      "bond_x_currency_protocol_guard"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_aventurine_funds"],
+      "golden": ["garrison_x_hsr_aventurine_funds_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 3300,
+        "atk": 330,
+        "def": 500,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 4
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 4250,
+        "atk": 400,
+        "def": 630,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 4
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_aventurine_cornerstone",
+      "name": "繁荣基石",
+      "desc": "防御力+100%，阻挡数+3。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 10,
+      "spCost": 27,
+      "initSp": 7,
+      "bb": {
+        "def": 1,
+        "block_cnt": 3,
+        "shield_def_ratio": 0.02,
+        "shield_interval": 0.1,
+        "end_cooldown": 7
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "对敌人造成100%攻击力的物理伤害。天赋：攻击范围内的敌人受到攻击伤害时，获得2%防御力的护盾，每0.1秒至多触发1次。护盾每秒衰减25%，低于50时消失。"
+  },
+  "kit": "generic"
+}

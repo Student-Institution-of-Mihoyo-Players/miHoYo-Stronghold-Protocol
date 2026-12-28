@@ -1,0 +1,43 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_aventurine_funds",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>此回合每花费2资金，使当前已激活且层数最高的羁绊层数+1（每回合至多叠加16层）。",
+        "descRaw": "<整备期结束时>此回合每花费2资金，使当前已激活且层数最高的羁绊层数<@ba.vup>+1</>（每回合至多叠加16层）。",
+        "bb": {
+          "count": 2,
+          "max": 16
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_aventurine_funds_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>此回合每花费1资金，使当前已激活且层数最高的羁绊层数+1（每回合至多叠加16层）。",
+        "descRaw": "<整备期结束时>此回合每花费1资金，使当前已激活且层数最高的羁绊层数<@ba.vup>+1</>（每回合至多叠加16层）。",
+        "bb": {
+          "count": 1,
+          "max": 16
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}
