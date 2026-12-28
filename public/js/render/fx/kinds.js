@@ -12,6 +12,9 @@ export const FX_KINDS = Object.freeze({
   silverRailApproach: { a: 'none', c: 0xffffff },
   silverRailTrain: { a: 'none', c: 0xffffff },
   silverRailImpact: { a: 'none', c: 0xffffff },
+  // The scene and per-unit charges are rendered by render/quintet.js.
+  quintetSynergy: { a: 'none', c: 0xffdd73 },
+  quintetSpent: { a: 'none', c: 0xffdd73 },
   // Custom lock and beam in render/starskiff.js.
   skiffLock: { a: 'none', c: 0xffce65 },
   skiffLaser: { a: 'none', c: 0x70ffed },
