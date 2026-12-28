@@ -1,4 +1,5 @@
 import { HUNTERS, BOUNTY, SPECIAL_BOUNTY, HUNT_REWARDS } from '../../../../shared/stellaronHunters.js';
+import { bondRecord, itemRecord } from '../support/index.js';
 
 // [ASSUMED] Only the extra ticket can upgrade. See the module README for provisional balance.
 const SPECIAL_CHANCE = 0.2;
@@ -78,6 +79,7 @@ function onBattleResult(ctx, { result, unite }) {
 }
 
 export function registerMeta(registry) {
+  if (!bondRecord(HUNTERS) || !itemRecord(BOUNTY) || !itemRecord(SPECIAL_BOUNTY)) return;
   registry.bond(HUNTERS, { onPrepStart, onBattleResult });
   registry.item(BOUNTY, { onEquip });
   registry.item(SPECIAL_BOUNTY, { onEquip });

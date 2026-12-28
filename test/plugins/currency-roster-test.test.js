@@ -1,5 +1,6 @@
 import { HUNTERS, BOUNTY, SPECIAL_BOUNTY, HUNT_REWARDS, isHunterTicket } from '../../shared/stellaronHunters.js';
 import { planUnite } from '../../server/match/unite.js';
+import { createRegistry } from '../../server/match/effectsMeta.js';
 import { normalizePersonalChoice, shopBlockReason } from '../../public/js/ui/gameLogic.js';
 import { packPlugin } from '../../server/plugins/pack.js';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
@@ -2692,6 +2693,7 @@ function hunterRoom(t, mode = 'solo') {
   setGameData(data);
   t.after(() => setGameData(null));
   const h = makeMatch({
+    registry: createRegistry(),
     data,
     rules,
     mode,
