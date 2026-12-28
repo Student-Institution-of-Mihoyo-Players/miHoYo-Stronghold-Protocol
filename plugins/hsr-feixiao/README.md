@@ -12,6 +12,8 @@ Standalone **Honkai: Star Rail · Feixiao** (`飞霄`) script plugin (`class: "s
 
 ## Local Media Setup
 
+The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`.
+
 Install verified plugin media bundles via:
 
 ```bash

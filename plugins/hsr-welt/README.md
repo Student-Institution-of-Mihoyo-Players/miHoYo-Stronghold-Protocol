@@ -10,7 +10,7 @@ Enable **Currency Protocol** and **HSR · Welt Yang** in the room's Plugins pane
 
 The battle model uses the supplied Spine 4.1 standing idle and a locally authored `Attack` clip. The `OnAttack` marker releases a yellow projectile with a row of glowing dots from the raised hand. Run `node local-art/welt-spine-4.1/build-attack.mjs <original-welt.skel>` from the repository root to rebuild the attack clip from the original rig.
 
-The character artwork (`assets/art/welt/avatar.png`, `portrait.png`, and `illust.png`) is cropped and scaled from Welt's official splash art on the [Honkai: Star Rail BWIKI](https://wiki.biligame.com/sr/%E7%93%A6%E5%B0%94%E7%89%B9).
+The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`.
 
 To restore the artwork, Spine model and Chinese voices to a clean checkout or release, install `hsr-welt-1.0.3-assets.zip` with SHA-256 verification from the project root using `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path-to-zip>` (or pass a directory containing multiple `*-assets.zip` files). Package the media ZIP with `npm run package:plugin-assets -- hsr-welt`. To install a complete standalone plugin ZIP, use `node tools/plugin.mjs install <path-to-zip>` with this fork's renderer and simulation changes present.
 

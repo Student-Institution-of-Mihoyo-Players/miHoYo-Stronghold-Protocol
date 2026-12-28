@@ -5,7 +5,7 @@
     "en": "HSR · Aglaea",
     "zh": "星穹铁道 · 阿格莱雅"
   },
-  "version": "1.2.1",
+  "version": "1.2.2",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "script",
@@ -29,7 +29,7 @@
       "char_x_hsr_aglaea_one": {
         "avatar": "assets/art/aglaea/avatar.png",
         "portrait": "assets/art/aglaea/portrait.png",
-        "illust": "assets/art/aglaea/illustration.png",
+        "illust": "assets/art/aglaea/illust.png",
         "spine": {
           "front": {
             "skel": "assets/spine/aglaea/1402.skel",

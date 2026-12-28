@@ -5,7 +5,7 @@
     "zh": "星穹铁道 · 赛飞儿",
     "en": "HSR · Cipher"
   },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -20,8 +20,8 @@
     "chars": {
       "char_x_hsr_cipher_one": {
         "avatar": "assets/art/cipher/avatar.png",
-        "illust": "assets/art/cipher/illustration.png",
-        "portrait": "assets/art/cipher/portrait.jpg",
+        "illust": "assets/art/cipher/illust.png",
+        "portrait": "assets/art/cipher/portrait.png",
         "spine": {
           "front": {
             "skel": "assets/spine/cipher/1406.skel",
@@ -100,6 +100,9 @@
           "resultThree": ["voice/jp/ppg4v275hd4ux0nltlvjo2lkw82mxj6.mp3"]
         }
       }
+    },
+    "skills": {
+      "skx_hsr_cipher_ultimate": "assets/art/cipher/skill.png"
     }
   },
   "i18n": {

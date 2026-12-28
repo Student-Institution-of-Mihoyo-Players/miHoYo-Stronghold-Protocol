@@ -14,7 +14,7 @@ For reference, the original kit also includes the basic attack 踏破征途的�
 
 ## Media and installation
 
-The model uses the 1404 archive's Spine 3.8 rig and idle with battle-specific punch, skill and downed animations. Rebuild it with `python3 local-art/mydei-spine-3.8/build-media.py <1404-archive.zip>`. The shop, avatar and detail screens use the portrait, icon and splash art from the [BWIKI character page](https://wiki.biligame.com/sr/万敌). [Download the splash art](https://patchwiki.biligame.com/images/sr/6/62/tqa52hs54f5ktkz1p2oaw0rlqghzr3s.png)
+The model uses the 1404 archive's Spine 3.8 rig and idle with battle-specific punch, skill and downed animations. Rebuild it with `python3 local-art/mydei-spine-3.8/build-media.py <1404-archive.zip>`. The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`.
 
 The character's Chinese battle lines play on these events. [BWIKI voice catalogue](https://wiki.biligame.com/sr/万敌/语音) · [Fandom Chinese voice-overs](https://honkai-star-rail.fandom.com/wiki/Mydei/Voice-Overs/Chinese)
 

@@ -1,24 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-cipher",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "f73854a5a9f2fbe0f8419cb614c47f5c454baabb31b83d990825dbb1c36c45e7",
-      "bytes": 1429
+      "sha256": "b9a21d5f8a1c4636d7c98ba334c26e8210b6280760ea806a0a5747f235b1274d",
+      "bytes": 1600
     },
     "assets/art/cipher/avatar.png": {
-      "sha256": "c7fc9e58fd787b1b1ac24481c6348ccd67e2772f3e4f475343f000882087e244",
-      "bytes": 68162
+      "sha256": "99a6483fbb7a2a904479e142fe897d7e4c10181518754a1f28d1b51747f1c9fe",
+      "bytes": 131358
     },
-    "assets/art/cipher/illustration.png": {
-      "sha256": "22767bdb3026aae0e836eb8073d70941dd52a987c0a15519600f7f6edeb723bb",
-      "bytes": 5173798
+    "assets/art/cipher/illust.png": {
+      "sha256": "a96526675407614cb90f8547cf01cc3ec6cfc50362da464790c9c9c8d3f42baf",
+      "bytes": 1545603
     },
-    "assets/art/cipher/portrait.jpg": {
-      "sha256": "6eb4952bee7080fa4fb06ee08a76e7137bbea9649afd67763d980336b8847c3d",
-      "bytes": 851462
+    "assets/art/cipher/portrait.png": {
+      "sha256": "f50ce14970767cf8ade7b14df0bb18e1f2e4f3295b027c50945d12df5199ddd3",
+      "bytes": 377812
+    },
+    "assets/art/cipher/skill.png": {
+      "sha256": "50acbb3ad2772846183318d8dc38791c2bab9b5e84e5c91c756884ec8c6ee819",
+      "bytes": 17042
     },
     "assets/spine/cipher/1406.atlas": {
       "sha256": "bc0a06b6d930b2eb6b25db63e8a97dec66f47ca7b9630f38e857b30d08393aad",
@@ -41,8 +45,8 @@
       "bytes": 4219
     },
     "plugin.json": {
-      "sha256": "1071046f3853cf329a0c97b354a825ca8e136b44a86727311f34b14d84623578",
-      "bytes": 4835
+      "sha256": "f05b8dd2b2d2dc3539868cefbe9fa77e2eeb50ceab569cb19c60a3dbf8af0206",
+      "bytes": 4915
     },
     "voice/cn/005dcre3c75i66p18l9mxw92j2fp406.mp3": {
       "sha256": "f610ba82725548a59abcc406aced37533f0e678ed031d1595eba44f0cd34f4c0",

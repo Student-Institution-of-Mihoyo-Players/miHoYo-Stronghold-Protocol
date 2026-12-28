@@ -9,7 +9,7 @@
     "zh": "阻挡两名敌人的近卫，技能期间受击有概率对攻击者施加持续伤害。",
     "en": "A Guard who blocks 2 enemies and can inflict DoT on attackers during her Skill."
   },
-  "version": "1.1.0",
+  "version": "1.1.1",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "script",
@@ -23,8 +23,8 @@
     "chars": {
       "char_x_hsr_hysilens_one": {
         "avatar": "assets/art/hysilens/avatar.png",
-        "portrait": "assets/art/hysilens/shop-portrait.png",
-        "illust": "assets/art/hysilens/illustration.png",
+        "portrait": "assets/art/hysilens/portrait.png",
+        "illust": "assets/art/hysilens/illust.png",
         "spine": {
           "front": {
             "skel": "assets/spine/hysilens/hysilens.skel",
@@ -46,6 +46,9 @@
           "skill1": ["voice/tide-strings-01.mp3", "voice/tide-strings-02.mp3"]
         }
       }
+    },
+    "skills": {
+      "skx_hsr_hysilens_maelstrom": "assets/art/hysilens/skill.png"
     }
   },
   "operators": ["data/operator.json"],

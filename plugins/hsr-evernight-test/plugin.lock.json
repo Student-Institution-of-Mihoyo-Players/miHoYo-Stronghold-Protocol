@@ -1,24 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-evernight-test",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "8cedbc1d8c8e337c8654271b53848c78c215c991792ee1f1a81fd71ed92dc7a5",
-      "bytes": 6015
+      "sha256": "4d18c201aa4820d6ba8995007b0d3c89e04b8f9d6417d13bef712abb61675efe",
+      "bytes": 5610
     },
     "assets/art/evernight/avatar.png": {
-      "sha256": "93b87b22ae5d622871eadb2fd85c7ad585fd5d7f0fcacfc11dbe06fbe16e7da5",
-      "bytes": 85912
+      "sha256": "b4da087c51b4294c9c2becfe582a63a0e76503eefcb2ee8fe9913849fd38cf93",
+      "bytes": 118114
     },
-    "assets/art/evernight/illustration.png": {
-      "sha256": "5eea29b516dce6956a8707e226f5d4cea1bb144bd6210451b0325a45de4d8a32",
-      "bytes": 1322890
+    "assets/art/evernight/illust.png": {
+      "sha256": "e7d21e35558e679d619fd118df6d07ac96d28bba81d156d198b827a58a27d1dd",
+      "bytes": 1369489
     },
-    "assets/art/evernight/shop-portrait.png": {
-      "sha256": "6bffd636d0ebb3350961d1e00ef6df586ffde22c302d6bcc3655f799acc273ef",
-      "bytes": 178817
+    "assets/art/evernight/portrait.png": {
+      "sha256": "7d68aefe422b48956d14d29e65ee6259d2aaab78ee4dfdec93d5c142baadcfc7",
+      "bytes": 409746
+    },
+    "assets/art/evernight/skill.png": {
+      "sha256": "d49f734224b5132878b1dcb6840e6769ec9bc5f44434ecdd3d21eeabbafcf09e",
+      "bytes": 17718
     },
     "assets/audio/evernight/cluster-attack.ogg": {
       "sha256": "09ddddbef14063b2ec59ef6499aa2189aad18adb7eb1f04ddc9467f997776088",
@@ -81,8 +85,8 @@
       "bytes": 833
     },
     "plugin.json": {
-      "sha256": "ab3e43b6c64a7a90b5e4ee2151f8e97464480a384fa679d2e4bdcc6a104eb35f",
-      "bytes": 3942
+      "sha256": "161424ec3788deb9b0d76bf75df143259a4fab08fa59c60868fac20908cc29b3",
+      "bytes": 4078
     },
     "voice/cn/attack-assist.ogg": {
       "sha256": "43dafa8ce4c903e9e989a0430106382eb1595931f75c2beb1c66d3451f21a1a6",

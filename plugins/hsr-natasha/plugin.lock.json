@@ -1,26 +1,26 @@
 {
   "lock": 1,
   "id": "hsr-natasha",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "654c6f2b4e36e509a2f3ce889fb97f39e0230a44089d1de2f739881e805b5eb3",
-      "bytes": 1808
+      "sha256": "82ccababc07fc7d68e4abc3dd6c3a151b0480b789d6d5d5bedc6fb6476ce66d2",
+      "bytes": 1912
     },
     "assets/art/natasha/avatar.png": {
-      "sha256": "76f7b164704fcc31ce9827d01248fe9db85dd35ec3d10084c8aa9044088da8ac",
-      "bytes": 139178
+      "sha256": "e8c05ff7ebc8e2b8085e9b7513b5d6066471918ff7a77357f5fbaf34033ddd94",
+      "bytes": 106875
     },
-    "assets/art/natasha/illust.webp": {
-      "sha256": "8e381fa520421f7b412dcf111c2bdf838ce8a748a21afe0ce54510d9f1d7e420",
-      "bytes": 59126
+    "assets/art/natasha/illust.png": {
+      "sha256": "bfcf4402a7c065e2c7df371e713831ffc64e6a8c3dd9806bc22cec1dd9fee806",
+      "bytes": 1227830
     },
     "assets/art/natasha/portrait.png": {
-      "sha256": "7944a57272ac5d4b87667fb5f885229e7a947c36be3ab26e2cac06b4d2d41604",
-      "bytes": 501490
+      "sha256": "dd2b71c418981a568dc75cf468cdc91d87fd0fc7936d0336fbb39639389eac70",
+      "bytes": 365517
     },
-    "assets/art/skill.png": {
+    "assets/art/natasha/skill.png": {
       "sha256": "3a04e5bd4aa684f871229a28dac86bd65fee590dc7cfbe85ed2f7e0d9df3a199",
       "bytes": 16529
     },
@@ -53,8 +53,8 @@
       "bytes": 2495
     },
     "plugin.json": {
-      "sha256": "cde0c4688ab460a50b667a651945693724ac9ff5a4e06111acf94913bb40bec9",
-      "bytes": 2021
+      "sha256": "0e9601924e9e766c50a4e8f661a59e5ac7224249e1509d84b8b10d68baa05078",
+      "bytes": 2072
     },
     "sim/index.js": {
       "sha256": "47fac9c23e8f8cd5c5126931f156028ccf7d9d7b9e2965d452d262e12603ee09",

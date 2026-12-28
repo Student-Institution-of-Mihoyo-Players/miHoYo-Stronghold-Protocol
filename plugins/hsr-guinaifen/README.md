@@ -8,7 +8,7 @@ Firecrackers deal 100% physical damage to the primary target and 50% to other ta
 
 桂乃芬为独立角色插件。启用脚本沙箱并选择本插件，测试阵容中的同名占位角色仍用于对照。普通和精英分别在休整期结束时为自身已激活的羁绊增加 1 和 2 层。鞭炮主目标与溅射目标均减防，普攻不施加持续伤害。技能初始技力为0，每8点技力充能一次，最多3次，冷却2秒。瞬发技能对主目标造成100%攻击力的物理伤害，再施加持续伤害，参与本次羁绊引爆。主目标在命中后第 1、2 秒各受到一次持续伤害。自然结算和引爆暂按法术伤害计算。每次施放施加的持续伤害独立计时，互不覆盖。引爆时逐个结算，3 人口时每次施加分别计数。
 
-The supplied archive provides the card art, avatar and skill icon. The supplied 1210 anniversary Spine rig provides the mesh and idle motion. Combat clips are authored on that skeleton. The manifest and lock reference 42 recordings across three languages. These files ship in the separate media archive and are absent from Git. Both forms cover their own tile.
+The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`. The supplied 1210 anniversary Spine rig provides the mesh and idle motion. Combat clips are authored on that skeleton. The manifest and lock reference 42 recordings across three languages. These files ship in the separate media archive and are absent from Git. Both forms cover their own tile.
 
 ## Chinese, Japanese and English voice selection
 

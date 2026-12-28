@@ -1,24 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-trailblazer",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "e629e7a28f5cd37febcde59380e07f3926e4c931a1b85fd634c6256d13e680c5",
-      "bytes": 2398
+      "sha256": "23e38dce45773e0597a475f8e9ebbad12a8d46ed2262b2915798520c90720a56",
+      "bytes": 2670
     },
     "assets/art/trailblazer/avatar.png": {
-      "sha256": "fe13f40cad9b3273ee0377d1c7c86c0ce0ed9506e5e3a7d2d9acf9d986cf8566",
-      "bytes": 116118
+      "sha256": "c2f8e096dfd3c0369d245487ef7bb4ba27cc95dfe2ab1d4afc9c642dbfeb84ef",
+      "bytes": 95969
     },
     "assets/art/trailblazer/illust.png": {
       "sha256": "9d753e7a2a3745605c9b7685760696e34f34d905ce300110a326955e2b3cd63d",
       "bytes": 1596465
     },
     "assets/art/trailblazer/portrait.png": {
-      "sha256": "570247d50ed5b5c928df0121521b13af46e618609dc0b901d69e3ac1ee42ad45",
-      "bytes": 545869
+      "sha256": "efb2638e27bfa5a11d2da712b40dfa0edd5bfad3172d7dfefcca933b36d6ebc0",
+      "bytes": 353559
+    },
+    "assets/art/trailblazer/skill.png": {
+      "sha256": "bd3c2b1da71b84b75e687739264d47f104d41c5b1a5ef2d4e777891404632e98",
+      "bytes": 16831
     },
     "assets/spine/trailblazer/trailblazer.atlas": {
       "sha256": "d6e3ab927ddd87ec80e35f3e82d04868f5fa64af92320bf5095fdc404341e122",
@@ -45,8 +49,8 @@
       "bytes": 3183
     },
     "plugin.json": {
-      "sha256": "592d8f12cd22226afb3caf7b4f4d937309a288a9319de62a1688fcb6292e59ba",
-      "bytes": 1376
+      "sha256": "31f37cb3b2b621f025cc651cd965dd0b4f0782db6f090355ae7db5c69b5459a2",
+      "bytes": 1468
     },
     "sim/index.js": {
       "sha256": "07e8e2458551acc91791ce9034caf8c82975095496bec54f3ee6a703711831c4",

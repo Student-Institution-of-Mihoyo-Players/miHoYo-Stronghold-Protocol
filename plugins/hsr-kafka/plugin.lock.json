@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "d1947e96e69bdc78711131892d13ca08ef3a67a3b0313db26c976eb4d6e464f3",
-      "bytes": 1963
+      "sha256": "ddb104421a14696dd9d4af1b9865cbb61fcf73e5b8d5b46183d912afc58dc109",
+      "bytes": 2187
     },
     "assets/art/kafka/avatar.png": {
       "sha256": "17169b5b59051b69a27cba750c7c6e86763f423ef1e26924d9ac1d56ff6abe71",

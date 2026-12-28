@@ -1,20 +1,24 @@
 {
   "lock": 1,
   "id": "hsr-guinaifen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "599b54399df6e069fa92ffa5699bf2c8d2ad150ea51448db107ef95025d0672b",
-      "bytes": 3834
+      "sha256": "09f3e708debe21d673f45ef1927378c30c780fe09cc55c2dbd597aa31e6a6c9c",
+      "bytes": 3973
     },
     "assets/art/avatar.png": {
-      "sha256": "12e3cb44e9e8c158c7299bd60e4fd18dfb190201ae87f9b4f915b5d469517842",
-      "bytes": 37310
+      "sha256": "bb35df9649f52b32050fe8aa2fa7b0f0fb825d6e7be5d1cbe46fffa6641a52b6",
+      "bytes": 129161
     },
-    "assets/art/portrait.webp": {
-      "sha256": "317541b8ea3a026833ce23766759d8713796d7e72e872b75ab11484dec77d332",
-      "bytes": 72310
+    "assets/art/illust.png": {
+      "sha256": "88f19542d75c9387da558104cf65397145741573f7f7cb36024908c7a38dd72d",
+      "bytes": 1297304
+    },
+    "assets/art/portrait.png": {
+      "sha256": "0eb437a94e53857a5a196d96cdd97f43926fa03be3c909f1860c6a596bcaf716",
+      "bytes": 429313
     },
     "assets/art/skill.png": {
       "sha256": "e469fdc838476190f8c3a036763c9ce332c5efd00c5c38794ba5c1c94ad92354",
@@ -49,8 +53,8 @@
       "bytes": 2619
     },
     "plugin.json": {
-      "sha256": "b79f6a8c34411b4cff247869799d32092389498de83d373fed41c345b86445d9",
-      "bytes": 3997
+      "sha256": "f40b8700e1821cf0737e990ff191850263d91febe45a52eadec7c42585751521",
+      "bytes": 3993
     },
     "sim/index.js": {
       "sha256": "1490258110ed0cfa9a1ad8e0a41f6e58a863126c723a9adbaf1939ab3332c491",

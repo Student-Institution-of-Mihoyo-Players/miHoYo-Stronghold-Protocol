@@ -5,7 +5,7 @@
     "zh": "星穹铁道 · 风堇",
     "en": "HSR · Hyacine"
   },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -20,7 +20,7 @@
     "chars": {
       "char_x_hsr_hyacine_one": {
         "avatar": "assets/art/hyacine/avatar.png",
-        "illust": "assets/art/hyacine/illustration.png",
+        "illust": "assets/art/hyacine/illust.png",
         "portrait": "assets/art/hyacine/portrait.png",
         "spine": {
           "front": {
@@ -126,6 +126,9 @@
           "textures": ["assets/spine/ica/ica.png"]
         }
       }
+    },
+    "skills": {
+      "skx_hsr_hyacine_ultimate": "assets/art/hyacine/skill.png"
     }
   },
   "i18n": {

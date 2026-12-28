@@ -14,6 +14,8 @@ Because Ruan Mei was not listed in the Currency Wars design archive, her full ki
 
 ## Local Media Setup
 
+The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`.
+
 Install verified plugin media bundles via:
 
 ```bash

@@ -1,24 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-welt",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "6c1d8a252851ce1fd9b7ebcfc5ffa254adf90c940c2c2c50c54fe54b2c33b87e",
-      "bytes": 3332
+      "sha256": "9042c21012bf5a761b22020bb090c86336bdd61fa541fb0e6ff1c591beb429e4",
+      "bytes": 3305
     },
     "assets/art/welt/avatar.png": {
-      "sha256": "682d710d08743f9a841ff2af99b2ff1661b81b6a2856e05a70f78c69c8b98115",
-      "bytes": 138487
+      "sha256": "c4bf4714e5fef67d917de77523b951775820994f1df460ec646ce70bbfb6df72",
+      "bytes": 102251
     },
     "assets/art/welt/illust.png": {
-      "sha256": "f71f1c06fa5623cc7dd88912ca40ffd6cbe4b2a94a0289deba8a273f11386f49",
-      "bytes": 1997965
+      "sha256": "cf815648ad6fd0804ce3402e34dc00490741681aaf01f0f8ec20fd7f067d0634",
+      "bytes": 1513873
     },
     "assets/art/welt/portrait.png": {
-      "sha256": "821b04e506bdbbcf8de4b0bd34f988bae62e8d16a91576eefa7f5fce8fe6050e",
-      "bytes": 522647
+      "sha256": "7469c9e5d8b1059a202399177a96ffd168675e735b44b6a2f77749a37a0c4b25",
+      "bytes": 373836
+    },
+    "assets/art/welt/skill.png": {
+      "sha256": "ef421fd31f0f683fd21d5c2958da1684b6de8b61aa2fa0fce4dc8e0c51a33fb1",
+      "bytes": 15161
     },
     "assets/spine/welt/welt.atlas": {
       "sha256": "dd6d880758b32e62d58005046efb256fab26ed9152f98e12d68642495c221a70",
@@ -37,8 +41,8 @@
       "bytes": 2733
     },
     "plugin.json": {
-      "sha256": "698381491a4255454ecf83ec860128e6ba695a69aa8a67b1211cc1c30061ff7f",
-      "bytes": 2002
+      "sha256": "a686ca73bf5fca8c020119a2d756ae64210af05ed9ea03a34b1f3d82d18a147e",
+      "bytes": 2087
     },
     "voice/VO_ZH_Welt_Basic_ATK_01.ogg": {
       "sha256": "8fb872bd9162f1a58d2e4469fe32e85aa76092c411826c69a0f39e6d6bf55876",

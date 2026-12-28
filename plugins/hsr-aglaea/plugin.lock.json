@@ -1,28 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-aglaea",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "4bea511bdaa2abba054aa51e0a8ddbd035eefb0e2790bb218bcb5cc8b1d8084c",
-      "bytes": 2305
+      "sha256": "a16372c1de3526e9a77b26b09eb57f26252d7fcb3fe331a1e84401425e1f56e6",
+      "bytes": 2364
     },
     "assets/art/aglaea/avatar.png": {
-      "sha256": "6930f984632e211c31e944021c00e1e4a5339939387aa89067ac18645bcf316b",
-      "bytes": 55922
+      "sha256": "22824576e34017eecfd786c151bc6f5bdb653205f88c10a1169608f102547879",
+      "bytes": 124926
     },
-    "assets/art/aglaea/illustration.png": {
-      "sha256": "99edc2e8b1bc955408f561490009040a7ae2fe01b6e5eb4ef05fe57ddbd6302c",
-      "bytes": 2382829
+    "assets/art/aglaea/illust.png": {
+      "sha256": "0cd988b22c2b83117974c930d999b6fef8bbfedc5241e285b8f6cb67b5e145c5",
+      "bytes": 1364632
     },
     "assets/art/aglaea/portrait.png": {
-      "sha256": "cfbc305a780668020759206e99f9a8b6bb1b319405d04a842008e49dbb53b343",
-      "bytes": 438687
+      "sha256": "302222e89cb4ca63c98632d0ab53865aa136ae3152f6f6cc405d0026c93615fb",
+      "bytes": 437531
     },
     "assets/art/aglaea/skill.png": {
-      "sha256": "8cac34e7d10f98921c620f83d28e8b581dfd775b7e81e9f2a17bc4d496ab7039",
-      "bytes": 14373
+      "sha256": "9e2a51a8910dfbf871adf4468f9f69988d015b3aa82e4927460d3d8da3ef64fe",
+      "bytes": 14647
     },
     "assets/spine/aglaea/1402.atlas": {
       "sha256": "7ed9bc6a8e942d917f606f76d0685c04601dbc248ca513e58d58bf7c02dcd091",
@@ -77,8 +77,8 @@
       "bytes": 6604
     },
     "plugin.json": {
-      "sha256": "cfdf11e238d595e67a17dbdb7d70c22efd3d8de81af483d30d44d7bcaf563545",
-      "bytes": 3734
+      "sha256": "1444475def00c2893b21a71e1bf937b9e23ec0156b07dfaf55d566de83777221",
+      "bytes": 3728
     },
     "sim/index.js": {
       "sha256": "3cd4571c86ad01eb4fa098397060ace1d010b62aa318e61850f1c4cb3b081f77",

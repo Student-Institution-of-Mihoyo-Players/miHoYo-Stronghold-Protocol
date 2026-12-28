@@ -1,28 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-black-swan",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "b339bec88475597e13b13531d6ae0d6abd24f6cd0eb15f8bf4e38ac35f956aa9",
-      "bytes": 1365
+      "sha256": "4452a755a43848ce94c4b0ad787680a50eec386297edfcbe5e83ecfaa239d8a1",
+      "bytes": 1572
     },
     "assets/art/black-swan/avatar.png": {
-      "sha256": "efcd088a474d4a8644e145c103587efcaa1145150844080e3ea6f011d1838736",
-      "bytes": 155995
+      "sha256": "9016fb2edffc0358b8fb5a82834a0eae418490496387ab1c19b4dd69749dc451",
+      "bytes": 121508
     },
     "assets/art/black-swan/illust.png": {
-      "sha256": "5693096e3de44a59898325abc3c9a00e83d18508dd83991fc1c471b2afd98e1a",
-      "bytes": 1136216
+      "sha256": "68ee04331f7a30c0513d7a257c50d264a907f14ea18ef78b7bb4d8a5b91dae45",
+      "bytes": 1219682
     },
     "assets/art/black-swan/portrait.png": {
-      "sha256": "4aa73e583c09bbd8692fd07f04a11607ba158de97a80d20bf855ecbbddf7fba4",
-      "bytes": 483870
+      "sha256": "2c76d4b378cbba4f35f8d64c0306a6405ea6015c3bc18ef301a7480521f60fb8",
+      "bytes": 441632
     },
     "assets/art/black-swan/skill.png": {
-      "sha256": "4591bd6e2cd154fb36321d488d8933ffa91416be5efe1c4b9620dc9ab8ac97a1",
-      "bytes": 18380
+      "sha256": "f5824cf323fc08a11f8386165f48aeebffebe69db3ebd80c5ac2c3da8d84ae21",
+      "bytes": 17956
     },
     "assets/spine/black-swan/black-swan.atlas": {
       "sha256": "e54a09b299de254f77c9145d3aafc600221888e803015906508ddc4a5d231432",
@@ -57,7 +57,7 @@
       "bytes": 2839
     },
     "plugin.json": {
-      "sha256": "e70aed8338fd0f5d31a010d730ca2c82f7a80e3af752aaa95f7f1c5bb6dcd2d4",
+      "sha256": "dd6558798354d33dec93c3e84fd0513e4731b6268023f7dd559304a98baa0c1f",
       "bytes": 2233
     },
     "sim/index.js": {

@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "505d7a4f1deda9791597a300075d4e8b1ca2217e58c7bc3d6e72343e6e70a3bf",
-      "bytes": 1667
+      "sha256": "e9c69496cecc3b19a13eff3e99f95eeb4d5f77905ee88491332db0edd007b5a4",
+      "bytes": 1891
     },
     "assets/art/sparkle/avatar.png": {
       "sha256": "80c8097de4cd4c7b255a5f6803c46d6615698d3b0c2a879b8b642467896cf68f",

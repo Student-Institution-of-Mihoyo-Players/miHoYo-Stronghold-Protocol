@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "044f9c3b66477e4e1358b25078e1a8f4ce6dd706f880a82adb961d81e8a8ff0e",
-      "bytes": 1740
+      "sha256": "4b93c64dd453bca271aa76d6de3c7a260fd0fe035403d0b899e826b88ff4e3bd",
+      "bytes": 1964
     },
     "assets/art/sparxie/avatar.png": {
       "sha256": "8ce951895d4406cbe0c6c25664b044e1f946c4233d9bf10eef8a7420249a0d0f",

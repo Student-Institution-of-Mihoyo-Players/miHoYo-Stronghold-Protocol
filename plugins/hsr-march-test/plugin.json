@@ -5,7 +5,7 @@
     "zh": "星穹铁道 · 三月七测试",
     "en": "HSR · March 7th Test"
   },
-  "version": "1.0.3",
+  "version": "1.0.4",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -67,6 +67,9 @@
           "die": "voice/VO_ZH_March_7th_Downed_01.ogg"
         }
       }
+    },
+    "skills": {
+      "skx_hsr_march_test_frostguard": "assets/art/march7/skill.png"
     }
   },
   "requires": {

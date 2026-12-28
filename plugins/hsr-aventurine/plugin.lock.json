@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "045f6b7ab00c0d1bff97719fdcbbbb5bf7cc458d7f0e256bb96080be85ded7ac",
-      "bytes": 2005
+      "sha256": "74c53da3c3e0d7f5204ccc87c9cafd1d61261a997fac9fd26f0dafa54745e4dc",
+      "bytes": 2229
     },
     "assets/art/aventurine/avatar.png": {
       "sha256": "49cbff00567da25b9df0d9ff2eb107b0441e70b8e50f4293b63f267111983f1b",

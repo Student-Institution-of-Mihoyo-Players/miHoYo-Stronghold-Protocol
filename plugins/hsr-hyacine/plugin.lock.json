@@ -1,28 +1,32 @@
 {
   "lock": 1,
   "id": "hsr-hyacine",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "52da13e8d38a1a082b1d67bea34353a6a9424ee7e6787170f462bc8e5b59b11c",
-      "bytes": 1303
+      "sha256": "1ead1f647954f1592c29d8a5ee8f56084b9a4f8029fd98f71153ab72cfa12ef3",
+      "bytes": 1474
     },
     "assets/art/hyacine/avatar.png": {
-      "sha256": "29b2b316d8d80ba8fdc18f1579741876c3dce64b4d381a60845bcc061105df30",
-      "bytes": 71198
+      "sha256": "fbaba3fd9cdc9adf70a52cd4530ea8ef2f2832419a83b16ec3134ffc4a8147f6",
+      "bytes": 133554
     },
     "assets/art/hyacine/ica.png": {
       "sha256": "300893958a9a5560e075eb16996ec2e3084de9f65436a02b51cf4507db4aa497",
       "bytes": 12949
     },
-    "assets/art/hyacine/illustration.png": {
-      "sha256": "dfc0db20ad76f1ab262513676c6cae6a3ea43eb13efd3dc61318fea92014847a",
-      "bytes": 4382115
+    "assets/art/hyacine/illust.png": {
+      "sha256": "3d4512ebb964fbfd5a2032531a47c7618f1ab2d9732bd7a3c562b6ea1ad602c5",
+      "bytes": 1434129
     },
     "assets/art/hyacine/portrait.png": {
-      "sha256": "a32dfad23260a936a742bda4b014faf908b2907ec52b226183207306be10814e",
-      "bytes": 3158997
+      "sha256": "3214381ee2129d72274ee46a103b1c2f25f8971b5f3d84672955a2c164b7c718",
+      "bytes": 488888
+    },
+    "assets/art/hyacine/skill.png": {
+      "sha256": "bd897582e8f13dacc7ed393f7b6be013adb2e36783e97b7152ab7dd9d676a1ca",
+      "bytes": 16916
     },
     "assets/spine/hyacine/1409.atlas": {
       "sha256": "4e0e540116010ec5d2691a445b0ea9523de920fcf4e63e15aa8c5dcd91df4298",
@@ -61,8 +65,8 @@
       "bytes": 3906
     },
     "plugin.json": {
-      "sha256": "22ae79641713e9906c985939b3a9bd7ca06f4c77024e486c2b58f5ab92ce9f30",
-      "bytes": 5741
+      "sha256": "a427838036654e25f25026ccf83158447abf03e1db9c840711379c2de497689c",
+      "bytes": 5823
     },
     "voice/cn/0b7u2thvq2mr1fiykn4e1xprkf6ib42.mp3": {
       "sha256": "fee0d52c6b4f39f10d21e683caa2bc3030575cc98cc507d068fe50e6d45332a5",

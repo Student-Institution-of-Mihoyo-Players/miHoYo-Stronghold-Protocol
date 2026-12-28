@@ -35,22 +35,22 @@ the owner's share while present. Other members keep their shares.
   sharing needed for the talent. It does not assign unspecified team HP or reflection scaling.
 - The supplied 1213 export contains idle and emotes. Combat clips use a 0.30s attack cue.
   The companion uses a jade-tinted echo of that rig until separate source art is available.
-  The supplied Imbibitor Lunae splash provides the shop and room art. Separate WebP icons
-  supply the operator and Terrae avatars. Voice banks are absent. See [BWIKI](https://wiki.biligame.com/sr/饮月) and the
+  The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`.
+  Terrae's avatar is his own thumbnail. Voice banks are absent. See [BWIKI](https://wiki.biligame.com/sr/饮月) and the
   [voice index](https://honkai-star-rail.fandom.com/wiki/Dan_Heng_•_Imbibitor_Lunae/Voice-Overs).
 
 ## Rebuild and verify
 
-From the repository root, pass the four supplied Rail WebPs to the shared card builder and run
+From the repository root, run
 
 ```bash
 python3 local-art/imbibitor-lunae-spine-3.8/build-media.py <1213.zip>
 node local-art/imbibitor-lunae-spine-3.8/build-effects.mjs
-node local-art/rail-cards/build-media.mjs <webp-directory>
+python3 local-art/hsr-media-tools/build-art.py <resources-dir> imbibitor-lunae
 node tools/plugin.mjs pack hsr-imbibitor-lunae
 node tools/plugin.mjs check hsr-imbibitor-lunae --strict
 npm run package:plugin-assets -- hsr-imbibitor-lunae
-npm run setup -- --no-assets --no-local --no-scenes --plugin-assets .cache/plugin-assets/hsr-imbibitor-lunae-1.0.1-assets.zip
+npm run setup -- --no-assets --no-local --no-scenes --plugin-assets .cache/plugin-assets/hsr-imbibitor-lunae-1.0.2-assets.zip
 node --test test/plugins/imbibitor-lunae.test.js
 ```
 

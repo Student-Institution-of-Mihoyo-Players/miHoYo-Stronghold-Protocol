@@ -5,7 +5,7 @@
     "zh": "星穹铁道 · 那刻夏",
     "en": "HSR · Anaxa"
   },
-  "version": "1.1.1",
+  "version": "1.1.2",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -19,8 +19,8 @@
     "chars": {
       "char_x_hsr_anaxa_test_anaxa": {
         "avatar": "assets/art/anaxa/avatar.png",
-        "portrait": "assets/art/anaxa/shop-portrait.png",
-        "illust": "assets/art/anaxa/illustration.png",
+        "portrait": "assets/art/anaxa/portrait.png",
+        "illust": "assets/art/anaxa/illust.png",
         "spine": {
           "front": {
             "skel": "assets/spine/anaxa/anaxa.skel",

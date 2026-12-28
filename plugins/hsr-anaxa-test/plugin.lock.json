@@ -1,24 +1,24 @@
 {
   "lock": 1,
   "id": "hsr-anaxa-test",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "00c194f362104f570217ca0208ac91211f6e46c0341933cc9673234764cca5ef",
-      "bytes": 3239
+      "sha256": "3d2272517b97f76f6e86b378671f9d3ffb37e0956318794d443ba42e0702cd66",
+      "bytes": 3266
     },
     "assets/art/anaxa/avatar.png": {
-      "sha256": "b695c7b0c60201557aa99b2e64e01dcdbe93ef527a1ff6ea717b9705513077d4",
-      "bytes": 93916
+      "sha256": "a0eac523a176bb0285bf5e2572e69f492c3ad24d9cc16b91be4deddc2213e7bc",
+      "bytes": 124947
     },
-    "assets/art/anaxa/illustration.png": {
-      "sha256": "8d97a1d3ad623961b07bb69891493793b35d9b4b15bb765c6a061e6f2488cdbe",
-      "bytes": 1187311
+    "assets/art/anaxa/illust.png": {
+      "sha256": "a815ba5aff20b0fd75e8c367ec5f595263a0825169744c179ef5315863bd2862",
+      "bytes": 1636884
     },
-    "assets/art/anaxa/shop-portrait.png": {
-      "sha256": "1b268f956c14682f13fcfdd2c4de4a99fcc5ff060b2a3b1a0042e65edbaf372d",
-      "bytes": 187490
+    "assets/art/anaxa/portrait.png": {
+      "sha256": "f18d87a2c050d6255f5b8cddbbe8bc56a39517879a2681d56a6adc10327ed398",
+      "bytes": 484658
     },
     "assets/art/anaxa/skill.png": {
       "sha256": "42a49024da8f693760e2b2c4aab0363f7500a3949e6e3353c046b5805e175249",
@@ -53,8 +53,8 @@
       "bytes": 2801
     },
     "plugin.json": {
-      "sha256": "67727ecfd832c1cb9fa81728dc36f6deb03988848566eb8051101a287f1b9d71",
-      "bytes": 1508
+      "sha256": "88c0be9144b910020f94f1a4b3b374addf15c256c4e85b628467b8fdfd74a819",
+      "bytes": 1497
     },
     "voice/attack-01.ogg": {
       "sha256": "8276bd6a0286d5ed158da685bbb0ef808f09525c38e85a032b802037dfe62b31",

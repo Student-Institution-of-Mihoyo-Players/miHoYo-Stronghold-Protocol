@@ -32,7 +32,7 @@ Without it the plugin panel lists every script plugin (Sunday and Aglaea) as una
 
 ## Media & Installation
 
-- Official character splash art (`avatar.png`, `portrait.png`, `illust.png`) and skill icon (`skill.png`) are downloaded from the Honkai: Star Rail BWIKI ([星期日](https://wiki.biligame.com/sr/%E6%98%9F%E6%9C%9F%E6%97%A5)) and cropped for game containers.
+- The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`.
 - The battle rig uses Sunday's Spine 4.1 chibi skeleton with locally authored `Start`, `Attack`, `Skill_1_Begin`, `Skill_1_Loop`, `Skill_1_End`, and `Die` clips plus `OnAttack` hit timing (`0.28s`) and custom paper-doll flipbooks (`node local-art/sunday-spine-4.1/build-media.mjs`).
 - Four-language battle voice banks (`voice`, `voiceEn`, `voiceKr`, `voiceJp`) are indexed from the Honkai: Star Rail Fandom Wiki ([Sunday/Voice-Overs](https://honkai-star-rail.fandom.com/wiki/Sunday/Voice-Overs)). Because Fandom's media CDN blocks automated downloads with HTTP 403, generate the download list with `node local-art/sunday-spine-4.1/download-voices.mjs --list`, download the `.ogg` clips in a browser, and import them with `node local-art/sunday-spine-4.1/download-voices.mjs --from <downloaded-folder>`.
 

@@ -1,18 +1,22 @@
 {
   "id": "hsr-march-test",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "files": {
     "assets/art/march7/avatar.png": {
-      "sha256": "e4389c78ed8523dcd47e4651498d07dec989cd274b25946d9c6b5519c57f0f33",
-      "bytes": 175368
+      "sha256": "e9af1fe5dc04ba0faf255ae9e17f33888b7416b2bb656ff59a5716d4240f9048",
+      "bytes": 127332
     },
     "assets/art/march7/illust.png": {
-      "sha256": "2ac8968bec26bd80687a06cfb84602d01f14d66ea38a100d16470072694133d6",
-      "bytes": 2032603
+      "sha256": "14c92e63147624205289ea24c5b29d124293284d0776c2543dd9926ffbb401ce",
+      "bytes": 1355128
     },
     "assets/art/march7/portrait.png": {
-      "sha256": "3171eb2c398809fb07c072f6e936732a0c79a7680c96c35f100f56e72d2ad4bc",
-      "bytes": 691564
+      "sha256": "fe33df19dd3b7e11a9877683ad6272f980744c09b36a847eef9f993fedd7a40f",
+      "bytes": 451176
+    },
+    "assets/art/march7/skill.png": {
+      "sha256": "13c38ea833da2b684916271e7adef6e143d54ebf44b7092ca052ccef4b4ab5df",
+      "bytes": 15933
     },
     "assets/spine/march7/march7.atlas": {
       "sha256": "8094645f74904e57be21f8ff86ff5e78a2183be967af09ff4cd11539feca4431",

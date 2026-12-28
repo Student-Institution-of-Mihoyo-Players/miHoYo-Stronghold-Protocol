@@ -21,7 +21,7 @@ Standalone character plugin for 银狼LV.999. It requires `currency-protocol` 0.
 
 ## Media
 
-Art, Spine and effects stay out of Git. `local-art/hsr-party-spine-4.2/` holds the scripts that build them. No voice lines are included. Install a received ZIP with:
+Art, Spine and effects stay out of Git. `local-art/hsr-party-spine-4.2/` holds the scripts that build the models and effects. The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`. No voice lines are included. Install a received ZIP with:
 
 ```bash
 npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <ZIP>

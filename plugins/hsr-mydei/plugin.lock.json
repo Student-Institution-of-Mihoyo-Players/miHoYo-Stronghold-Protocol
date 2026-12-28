@@ -1,24 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-mydei",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "82db247279af58fb6e413fefd7d74f539f1d1cfc03ff4c74453fb838883ed5ea",
-      "bytes": 4196
+      "sha256": "d48f23608036ab103fbe5e3d68e6d2d4dfa0c4e15d028fbcccd074e2851ffeb0",
+      "bytes": 4149
     },
     "assets/art/mydei/avatar.png": {
-      "sha256": "6a30629ed687531e2710305f5e89ac0d0124cfb816fa16dcfccf0ea9457e15be",
-      "bytes": 50640
+      "sha256": "34b22e5cdc42b433d76600b9ba88a166c4195a413bbfb73240d9a88cd8224061",
+      "bytes": 115649
     },
-    "assets/art/mydei/illustration.png": {
-      "sha256": "5d0387955178c9f85a0a515b767efe42ce52f7b8f3ac4e084331737ffaab600c",
-      "bytes": 4102982
+    "assets/art/mydei/illust.png": {
+      "sha256": "9f19bff44d948e6c27f6a9c2eeb7ae9e0cdd0309af324cabb075995ece38c0a1",
+      "bytes": 1532962
     },
     "assets/art/mydei/portrait.png": {
-      "sha256": "742894bed7f78a444a34162b08fd5624ab104198b119005845a819e07f1a7659",
-      "bytes": 59784
+      "sha256": "d00a645f36cc20fd806c3f0d8fcbdbf409be4af5bf0cb98bbfa5a9553441b37c",
+      "bytes": 395574
+    },
+    "assets/art/mydei/skill.png": {
+      "sha256": "8851e96324047aa6dadfb860b76e34bc7312efb67cd0b65f3129792dbdcf10d2",
+      "bytes": 17233
     },
     "assets/spine/mydei/1404.atlas": {
       "sha256": "11cd11ac523eaa2b96ca1817aed1e2393f41e8fa9783637484ea7f76d9e8e735",
@@ -41,8 +45,8 @@
       "bytes": 2427
     },
     "plugin.json": {
-      "sha256": "1e0f9e13929d663f55f50398010c3332dc9dbe9c085bb04c3f37289375a5a4bb",
-      "bytes": 1520
+      "sha256": "da9c8708ed65e62479aacb93f6d77423344fd7113532c226100dbc6e568e8344",
+      "bytes": 1607
     },
     "voice/attack.mp3": {
       "sha256": "9c8f0fe09814a1c2035ed73505e6ddfd65089624961d6537d2fa77f680487f16",

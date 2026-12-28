@@ -114,13 +114,21 @@ For new gameplay plugin characters, author an operator-owned **Trait** even if i
 
 ### Currency Protocol character art
 
-Give each new character three separate images under `assets/art/<character>/`. In the plugin manifest, map them under `assets.chars[<charId>]`.
+Every _Honkai: Star Rail_ character plugin uses the same four pictures from the same four source sets, so all characters look alike in the shop and in details. Put them under `assets/art/<character>/` and map the first three under `assets.chars[<charId>]` and the icon under `assets.skills[<skillId>]`.
 
-| Manifest field | Screen                                            | Framing                                                                                                   |
-| -------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `avatar`       | Operator Loadout (干员调配) and other small icons | Square head crop. Keep the face readable at small sizes.                                                  |
-| `portrait`     | Shop card                                         | Head and shoulders in a tall crop (for example, 180 × 360). Keep the head in the upper part of the image. |
-| `illust`       | Character details and room card                   | Larger illustration with the character centered. Check the room card's narrow crop in game.               |
+| File           | Manifest field | Source set          | Size       | Screen and framing                                                                                                             |
+| -------------- | -------------- | ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `avatar.png`   | `avatar`       | `cw_char_thumbnail` | 256 × 256  | Operator Loadout (干员调配) and small icons. The whole thumbnail, only resized.                                                |
+| `portrait.png` | `portrait`     | `hsr_avatar`        | 360 × 720  | Shop card. Full height and 256 of the 376 pixels of width, centered on head and shoulders.                                     |
+| `illust.png`   | `illust`       | `hsr_splash_art`    | 700 × 1200 | Character details and room card. A 7:12 crop centered on the character, with the face in the upper third and most of the body. |
+| `skill.png`    | skill icon     | `hsr_skill_icons`   | 128 × 128  | The icon the design archive (羁绊角色档案) shows for that skill, unchanged.                                                    |
+
+- Keep the transparent background. Do not add a frame, text or a backdrop.
+- Use the character's own form: outfit, path and, for the Trailblazer, the same person as the battle model.
+- If a source set has no picture of the form, keep a picture supplied by the character's author and note it in the plugin README. Do not substitute another form or a chibi.
+- A summon that is a character of its own (such as 丹恒•腾荒) takes its avatar from `cw_char_thumbnail` too.
+- Add the character to `local-art/hsr-media-tools/build-art.py` and run it: `python3 local-art/hsr-media-tools/build-art.py <resources dir> <slug>`. Run it after the character's own media script, because some older ones still write their own crops.
+- The pictures stay out of Git. After a change raise the plugin version, repack the lock and rebuild the assets ZIP.
 
 If existing characters only define `portrait`, details and room cards can use it as a fallback. Keep Currency Protocol character media in each character's separate assets ZIP.
 

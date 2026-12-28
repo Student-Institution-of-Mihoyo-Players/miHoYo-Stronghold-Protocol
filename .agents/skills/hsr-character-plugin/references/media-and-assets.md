@@ -20,6 +20,11 @@ Keep raw downloaded source archives and intermediate conversion files out of `pl
 
 ## 2. Official Splash Art & 3-Image Cropping
 
+The picture standard for all HSR characters (source set, size and framing of `avatar`, `portrait`, `illust` and the
+skill icon) is in
+[docs/PLUGIN-GUIDE.md](../../../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art). Build the pictures with
+`local-art/hsr-media-tools/build-art.py`. The rules below add detail and never replace that standard.
+
 ### Source Policy
 
 - Check the supplied files and existing plugin slots first. Use the character's
@@ -33,11 +38,11 @@ Keep raw downloaded source archives and intermediate conversion files out of `pl
 
 ### Exact Framing Rules (Learned from In-Game CSS Containers)
 
-| Manifest Field | Target Size                            | Ratio   | In-Game Container Behavior                                              | Cropping Rules                                                                                                                                                                                                              |
-| -------------- | -------------------------------------- | ------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `avatar`       | `256×256`                              | `1:1`   | Loadout & small icons                                                   | Tight square crop on face & headwear; readable at small sizes                                                                                                                                                               |
-| `portrait`     | `360×720`                              | `1:2`   | Shop card (`aspect-ratio: 1 / 2; object-fit: cover`)                    | Vertical head-and-shoulders / upper-body crop with head in the upper third; **never** supply a square headshot                                                                                                              |
-| `illust`       | `700×1200` (or centered vertical crop) | ~`7:12` | Room card (`object-fit: cover; object-position: 50% 12%`) & Detail card | **Center the horizontal crop on the character's body/face.** If the character sits off-center in the `2048×2048` canvas (e.g., Hysilens on the left), a blind full-canvas resize pushes the character out of the room card! |
+| Manifest Field | Target Size                            | Ratio   | In-Game Container Behavior                                              | Cropping Rules                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------- | ------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `avatar`       | `256×256`                              | `1:1`   | Loadout & small icons                                                   | The whole `cw_char_thumbnail` picture, resized                                                                                                                                                                                                     |
+| `portrait`     | `360×720`                              | `1:2`   | Shop card (`aspect-ratio: 1 / 2; object-fit: cover`)                    | From `hsr_avatar`: vertical head-and-shoulders crop with head in the upper third; **never** supply a square headshot                                                                                                                               |
+| `illust`       | `700×1200` (or centered vertical crop) | ~`7:12` | Room card (`object-fit: cover; object-position: 50% 12%`) & Detail card | From `hsr_splash_art`. **Center the horizontal crop on the character's body/face.** If the character sits off-center in the `2048×2048` canvas (e.g., Hysilens on the left), a blind full-canvas resize pushes the character out of the room card! |
 
 Always visually inspect all three output PNGs (and verify Shop Card + Room Card + Detail Card in Chrome whenever
 possible).

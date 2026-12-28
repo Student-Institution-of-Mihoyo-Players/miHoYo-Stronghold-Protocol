@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "61d6f4ced54e41ec4e84af833bfe9ec27ba590430926fc6482c8106bf1b0afd1",
-      "bytes": 2246
+      "sha256": "bedc85e72424a922abcf22618f807c29467c11541217c98207ff4172e22824e9",
+      "bytes": 2470
     },
     "assets/art/firefly/avatar.png": {
       "sha256": "c7add54cd844c5f50b0fc60a3465a6bfc0d40ea26aa340c12ec1b636d2040218",

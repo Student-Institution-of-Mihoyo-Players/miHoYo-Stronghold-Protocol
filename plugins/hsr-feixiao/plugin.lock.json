@@ -1,28 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-feixiao",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "52c4d84a505ce27b2184a95e719cad032813895e06ea6131dbee2329f516f9a2",
-      "bytes": 1480
+      "sha256": "2f5d17c879762b468b0f5b6bc33b3361300a4e9404f027e24cdb37bb62760764",
+      "bytes": 1687
     },
     "assets/art/feixiao/avatar.png": {
-      "sha256": "7f0e0a64fd37c3ce0c2a22055bce3f68eece8989ec1038254cac89e39f7b83b6",
-      "bytes": 157646
+      "sha256": "798aa5e9c215381760d882e3569d5fdd5ba211d8233f53fc4f94f2b340b2f5cf",
+      "bytes": 132904
     },
     "assets/art/feixiao/illust.png": {
-      "sha256": "c3a00f13acfb8e7e95068f14fa3efade0203d1f8b2ce884f4c2b3b76d79f9676",
-      "bytes": 1538533
+      "sha256": "d8da7efeced4329012cbfa23b7489153779d68db7492a4c5b7244a9782a561a4",
+      "bytes": 1584864
     },
     "assets/art/feixiao/portrait.png": {
-      "sha256": "39166a4d143b4a0b6cce564629bbdf35ff6dc8420ec08bd028f401f456c67705",
-      "bytes": 559355
+      "sha256": "cacaa055fd698939aa2e5e54bb9ad515102277a8551967d67da6b781190e21df",
+      "bytes": 564678
     },
     "assets/art/feixiao/skill.png": {
-      "sha256": "315a7eaf6050c35a516c68edcd2404cb66c8e5d49939214713dd160c9d5da16e",
-      "bytes": 18531
+      "sha256": "cabdb8c4291fb5e01de72e02f58c79274d7286cd92bc98ad173e4581bff5e8d2",
+      "bytes": 24969
     },
     "assets/spine/feixiao/feixiao.atlas": {
       "sha256": "09bf5983766552bb395d454d8977d62eff5756a404976bf0155fc101bfd8c4b9",
@@ -53,7 +53,7 @@
       "bytes": 4306
     },
     "plugin.json": {
-      "sha256": "5f9527f45d24a1aa1f0dd02f6eb1d8cc151055c82d3809576b88a16075477dfb",
+      "sha256": "253caaa070d3b78b179f1bcaf86de3b4fced69e088752bed077dcb1c3bd58bde",
       "bytes": 1742
     },
     "sim/index.js": {

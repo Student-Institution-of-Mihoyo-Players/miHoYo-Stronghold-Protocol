@@ -1,24 +1,28 @@
 {
   "lock": 1,
   "id": "hsr-hysilens",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "2f587ee3714da349edc33e1039f8789040567e5aa6eabb8f465c57d62eed009c",
-      "bytes": 4878
+      "sha256": "193f3f67c220c653ffd6693fb9ea6978cf185fadcb8337f08cf5503db8e9b1b6",
+      "bytes": 4663
     },
     "assets/art/hysilens/avatar.png": {
-      "sha256": "3282e1c701dc692013a7484c6c3af8a64fcf9dc9fe0efcb14d9f38678cebae27",
-      "bytes": 153831
+      "sha256": "49f71bfb62f53965b91291dfc9c5a912eec75777c7571af628fe756d428e7936",
+      "bytes": 117881
     },
-    "assets/art/hysilens/illustration.png": {
-      "sha256": "ea67ac98246b247e89d201c148bf317e19f033d742773960f24aaa459ef76536",
-      "bytes": 1399711
+    "assets/art/hysilens/illust.png": {
+      "sha256": "cdc593c8d0e21aba901267a7287b230493fc54602d756315d95964865b4b50be",
+      "bytes": 1377612
     },
-    "assets/art/hysilens/shop-portrait.png": {
-      "sha256": "cd9b9a736595a7789719a75d1e222c200c96a921ec3f12eb1425fab1671f754b",
-      "bytes": 569327
+    "assets/art/hysilens/portrait.png": {
+      "sha256": "0ba953ca9f5f6a3b5d7fcad42e3a14784e415c1c237aaaec1de6b8c86e06f370",
+      "bytes": 394274
+    },
+    "assets/art/hysilens/skill.png": {
+      "sha256": "f52be54ce8453480ca7e93f4fee079c1a5a25f5672f502d9e9472e97ab71ff77",
+      "bytes": 17238
     },
     "assets/spine/hysilens/1410.png": {
       "sha256": "c46c54acc6c5055306c6afd3e03ae8cdec112f8988645248d4794cb7f06b30b5",
@@ -45,8 +49,8 @@
       "bytes": 2751
     },
     "plugin.json": {
-      "sha256": "2620b4570928cf3c9ba5be78f162c27d3cc3d3663c64fcb140bc475b03a18c37",
-      "bytes": 1771
+      "sha256": "ab8bed5e92cb46a740bcca911e24e9221749e920fcbcc4bae068cb3e4a99f0b1",
+      "bytes": 1851
     },
     "sim/index.js": {
       "sha256": "78ba7a7baeeadaf1405518faf2c176a8b0e73fc13bc413b92705628de567782e",
