@@ -70,6 +70,22 @@
         "name": "Phantasmoon Games",
         "desc": "Faction bond. Counts deployed members."
       },
+      "bond_x_currency_protocol_ten_thousand_stars": {
+        "name": "Ten-Thousand Stars",
+        "desc": "Faction bond. Counts deployed members."
+      },
+      "bond_x_currency_protocol_stellaron_hunters": {
+        "name": "Stellaron Hunters",
+        "desc": "Faction bond. Counts deployed members."
+      },
+      "bond_x_currency_protocol_little_giants": {
+        "name": "Little Giants",
+        "desc": "Faction bond. Counts deployed members."
+      },
+      "bond_x_currency_protocol_girls_band": {
+        "name": "Girls Band",
+        "desc": "Faction bond. Counts deployed members."
+      },
       "bond_x_currency_protocol_energy": {
         "name": "Energy",
         "desc": "<2 members>At skill end, Energy members regain a random share of SP spent on cast. The cap rises with layers. Energy Regeneration Rate has no effect. Extra casts refund nothing.\n<40 layers>At battle start, all deployed allies gain full SP.\n<3 members>Refunds extend to all deployed allies."

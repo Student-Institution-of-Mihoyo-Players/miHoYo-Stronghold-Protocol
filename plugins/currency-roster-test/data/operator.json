@@ -9,7 +9,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_damage_over_time"
       ]
     },
@@ -97,12 +97,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_stellaron_hunters"
+                "bondActive": "bond_x_currency_protocol_stellaron_hunters"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellaron_hunters",
+                    "bond": "bond_x_currency_protocol_stellaron_hunters",
                     "amount": 1
                   }
                 }
@@ -413,7 +413,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_area_attack"
       ]
     },
@@ -503,7 +503,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
+                    "bond": "bond_x_currency_protocol_ten_thousand_stars",
                     "amount": 1
                   }
                 },
@@ -1198,7 +1198,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_girls_band",
+        "bond_x_currency_protocol_girls_band",
         "bond_x_currency_protocol_damage_over_time",
         "bond_x_currency_protocol_combo"
       ]
@@ -1588,7 +1588,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_energy",
         "bond_x_currency_protocol_healing"
       ]
@@ -1677,12 +1677,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_little_giants"
+                "bondActive": "bond_x_currency_protocol_little_giants"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
+                    "bond": "bond_x_currency_protocol_little_giants",
                     "amount": 1
                   }
                 }
@@ -1887,7 +1887,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_follow_up"
       ]
     },
@@ -1977,7 +1977,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
+                    "bond": "bond_x_currency_protocol_little_giants",
                     "amount": 1
                   }
                 },
@@ -2292,7 +2292,7 @@
       "tier": 4,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_area_attack"
       ]
     },
@@ -2546,7 +2546,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_elation"
       ]
     },
@@ -2626,12 +2626,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_ten_thousand_stars"
+                "bondActive": "bond_x_currency_protocol_ten_thousand_stars"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
+                    "bond": "bond_x_currency_protocol_ten_thousand_stars",
                     "amount": 1
                   }
                 }
@@ -2964,7 +2964,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_counter",
         "bond_x_currency_protocol_guard"
       ]
@@ -3353,7 +3353,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_girls_band",
+        "bond_x_currency_protocol_girls_band",
         "bond_x_currency_protocol_break"
       ]
     },
@@ -3433,12 +3433,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_girls_band"
+                "bondActive": "bond_x_currency_protocol_girls_band"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_girls_band",
+                    "bond": "bond_x_currency_protocol_girls_band",
                     "amount": 1
                   }
                 }
@@ -3745,7 +3745,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_elation"
       ]
     },
@@ -3873,7 +3873,7 @@
       "tier": 3,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_elation"
       ]
     },
@@ -3975,12 +3975,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_stellaron_hunters"
+                "bondActive": "bond_x_currency_protocol_stellaron_hunters"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_stellaron_hunters",
+                    "bond": "bond_x_currency_protocol_stellaron_hunters",
                     "amount": 1
                   }
                 }
@@ -4460,7 +4460,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_dreamweave",
         "bond_x_currency_protocol_elation"
       ]
@@ -4549,12 +4549,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_little_giants"
+                "bondActive": "bond_x_currency_protocol_little_giants"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_little_giants",
+                    "bond": "bond_x_currency_protocol_little_giants",
                     "amount": 1
                   }
                 }
@@ -4621,7 +4621,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_girls_band",
+        "bond_x_currency_protocol_girls_band",
         "bond_x_currency_protocol_follow_up"
       ]
     },
@@ -4711,7 +4711,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_girls_band",
+                    "bond": "bond_x_currency_protocol_girls_band",
                     "amount": 1
                   }
                 },
@@ -4756,7 +4756,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_stellaron_hunters",
+        "bond_x_currency_protocol_stellaron_hunters",
         "bond_x_currency_protocol_break"
       ]
     },
@@ -5548,7 +5548,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_summon",
         "bond_x_currency_protocol_energy"
       ]
@@ -5811,7 +5811,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_summon"
       ]
     },
@@ -5901,7 +5901,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
+                    "bond": "bond_x_currency_protocol_ten_thousand_stars",
                     "amount": 1
                   }
                 },
@@ -6903,7 +6903,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_little_giants",
+        "bond_x_currency_protocol_little_giants",
         "bond_x_currency_protocol_combo"
       ]
     },
@@ -7184,7 +7184,7 @@
       "tier": 1,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_roster_test_girls_band",
+        "bond_x_currency_protocol_girls_band",
         "bond_x_currency_protocol_elation"
       ]
     },
@@ -7272,7 +7272,7 @@
                 },
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_girls_band",
+                    "bond": "bond_x_currency_protocol_girls_band",
                     "amount": 1
                   }
                 },
@@ -7318,7 +7318,7 @@
       "tier": 1,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_guard"
       ]
     },

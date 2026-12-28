@@ -1,0 +1,17 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_girls_band",
+      "value": {
+        "name": "少女乐队",
+        "desc": "阵营羁绊，按在场成员人数计数。",
+        "thresholds": [1, 4],
+        "countMode": "BOARD",
+        "isCore": true,
+        "weight": 0
+      }
+    }
+  ]
+}

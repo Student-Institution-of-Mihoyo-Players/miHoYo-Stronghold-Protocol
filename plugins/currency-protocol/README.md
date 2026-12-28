@@ -16,6 +16,7 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 - `modules/bonds/xianzhou-fleet/`: Xianzhou Fleet (仙舟舰队) and the Starskiff shared by Feixiao and roster members.
 - `modules/bonds/stellar-travelers/` and `modules/bonds/break/`: Stellar Travelers (星间旅人) and Break (击破).
+- `modules/bonds/ten-thousand-stars/` (千星商会), `stellaron-hunters/` (星核猎手), `little-giants/` (小小巨人) and `girls-band/` (少女乐队): faction bonds. [ASSUMED] They count deployed members and hold layers. Their team effects are not implemented yet.
 - `modules/bonds/healing/`: Heal (治疗), a 2/3-member style bond with scaling maximum HP and healing within each healer’s range.
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
 - `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The Trailblazer script provides its combat trigger.
@@ -55,7 +56,7 @@ The refund uses the SP spent at activation and a random percentage up to `10% + 
 
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 
-The combined `currency-protocol-0.1.19-assets.zip` contains 31 locked media files, including the Combo, Break, Energy and Heal icons. Earlier archives with the same filename may omit one or more of these icons; verify the file hashes with the installer rather than relying on the filename.
+The combined `currency-protocol-0.1.20-assets.zip` contains 31 locked media files, including the Combo, Break, Energy and Heal icons. Earlier archives with the same filename may omit one or more of these icons; verify the file hashes with the installer rather than relying on the filename.
 
 Run `npm run package:currency-protocol` (or `npm run package:plugin-assets -- currency-protocol`) to write the icons ZIP to `.cache/plugin-assets/`. Install a received ZIP with hash verification via `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <ZIP>`.
 

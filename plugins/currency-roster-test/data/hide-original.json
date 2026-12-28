@@ -2820,6 +2820,26 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_ten_thousand_stars",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_ten_thousand_stars",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_high_cloud_quintet",
       "path": [
         "thresholds"
@@ -2833,6 +2853,48 @@
       "op": "set",
       "file": "bonds",
       "id": "bond_x_currency_protocol_high_cloud_quintet",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_stellaron_hunters",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_stellaron_hunters",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_little_giants",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_little_giants",
       "path": [
         "activeCount"
       ],
@@ -2858,6 +2920,27 @@
         "activeCount"
       ],
       "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_girls_band",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        1,
+        4
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_girls_band",
+      "path": [
+        "activeCount"
+      ],
+      "value": 1
     },
     {
       "op": "set",

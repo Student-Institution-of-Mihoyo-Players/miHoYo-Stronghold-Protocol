@@ -19,15 +19,8 @@ for (const file of existingManifest.data) {
     }
 }
 
-const newSlugs = {
-  千星商会: 'ten_thousand_stars',
-  星核猎手: 'stellaron_hunters',
-  小小巨人: 'little_giants',
-  少女乐队: 'girls_band',
-};
-const bondIds = new Map(
-  source.bonds.map(({ name }) => [name, existingBonds.get(name) ?? `bond_x_currency_roster_test_${newSlugs[name]}`]),
-);
+// Every roster bond now lives in Currency Protocol. A name without a shared definition fails the size check below.
+const bondIds = new Map(source.bonds.map(({ name }) => [name, existingBonds.get(name)]));
 assert.equal(source.characters.length, 60);
 assert.equal(source.bonds.length, 23);
 assert.equal(new Set(source.characters.map((c) => c.name)).size, 60);
@@ -179,23 +172,7 @@ const operators = templates.map((c) => {
 });
 write('operator.json', operators);
 
-const bondEntries = source.bonds
-  .filter(({ name }) => !existingBonds.has(name))
-  .map(({ name, thresholds, desc }) => ({
-    file: 'bonds',
-    id: bondIds.get(name),
-    value: {
-      name,
-      desc: desc ?? '测试盟约；效果尚在设计。',
-      thresholds,
-      activeCount: thresholds[0],
-      countMode: 'BOARD',
-      isCore: false,
-      weight: 0,
-    },
-  }));
-assert.deepEqual(new Set(bondEntries.map((entry) => entry.value.name)), new Set(Object.keys(newSlugs)));
-write('bonds.json', { records: 1, entries: bondEntries });
+for (const { name } of source.bonds) assert.ok(existingBonds.has(name), `${name} has no shared bond definition`);
 
 const chess = JSON.parse(readFileSync(path.join(root, 'data/versions/act3autochess-v3_1/chess.json'), 'utf8'));
 const hide = Object.entries(chess)
@@ -229,12 +206,10 @@ for (const file of ['bands', 'choices', 'effects']) {
   };
   visit(table);
 }
-const thresholds = source.bonds
-  .filter(({ name }) => existingBonds.has(name))
-  .flatMap(({ name, thresholds }) => [
-    { op: 'set', file: 'bonds', id: bondIds.get(name), path: ['thresholds'], value: thresholds },
-    { op: 'set', file: 'bonds', id: bondIds.get(name), path: ['activeCount'], value: thresholds[0] },
-  ]);
+const thresholds = source.bonds.flatMap(({ name, thresholds }) => [
+  { op: 'set', file: 'bonds', id: bondIds.get(name), path: ['thresholds'], value: thresholds },
+  { op: 'set', file: 'bonds', id: bondIds.get(name), path: ['activeCount'], value: thresholds[0] },
+]);
 // These strategies still grant a piece, but their original descriptions promised abilities of the replaced characters.
 const descriptionPatches = [];
 for (const [id, title] of [
@@ -261,5 +236,5 @@ descriptionPatches.push({
 });
 write('hide-original.json', { patch: 1, ops: [...hide, ...fixedGrants, ...thresholds, ...descriptionPatches] });
 console.log(
-  `Built ${operators.length} operators, ${bondEntries.length} test bonds, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length / 2} threshold updates.`,
+  `Built ${operators.length} operators, ${hide.length} original roster hides, ${fixedGrants.length} fixed grant redirects, ${thresholds.length / 2} threshold updates.`,
 );
