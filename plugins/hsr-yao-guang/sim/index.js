@@ -19,10 +19,16 @@ export default function setup(sp) {
     const respawn = kit.num(bb?.eye_respawn, 6);
     const hitGap = kit.num(bb?.hit_interval, 0.5);
 
-    /** Raise Elation DMG only. Runs after the bond has tagged the hit. */
+    /** Raise Elation DMG only. Ordinary damage is unchanged. */
     function listen(battle) {
       if (listening.has(battle)) return;
       listening.add(battle);
+      // The Elation bond replaces the damage with its own formula and reads this multiplier.
+      battle.on('hit', ({ source, dmg }) => {
+        const blessing = source?.findBuff?.(BLESSING);
+        if (blessing) dmg.elationMul = (dmg.elationMul ?? 1) * (1 + blessing.data.bonus);
+      });
+      // Without an active bond, tagged hits keep the ordinary calculation.
       battle.on(
         'damageCalculate',
         ({ source, dmg }) => {

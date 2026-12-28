@@ -13,7 +13,8 @@ Standalone character plugin for 银狼LV.999. It requires `currency-protocol` 0.
 
 - [ASSUMED] RES and deployment cost use the project defaults. The archive lists neither.
 - [ASSUMED] The Spine model is the ordinary Silver Wolf rig, used as a stand-in at the maintainer's request.
-- [ASSUMED] Elation damage during the skill is physical damage tagged `elation`. The Elation formula is not implemented.
+- [ASSUMED] Skill hits are tagged `elation`, so an active Elation bond replaces them with its fixed formula, which ignores ATK. The archive's 40% and 100% ATK multipliers therefore apply only without an active bond.
+- [ASSUMED] The shared Punchline pool is read every 0.2s. Energy recovered by the talent adds Punchline once and does not trigger the talent again.
 - [ASSUMED] Energy from Punchline applies outside the skill. During the skill, every 10 Punchline extends it by 1s and adds one attack.
 - [ASSUMED] Block is empty in the archive and set to 0.
 - [ASSUMED] The extra character choice is queued beside the normal promotion reward, only for merges.

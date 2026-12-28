@@ -123,6 +123,8 @@ after(() => {
   for (const dir of temp) fs.rmSync(dir, { recursive: true, force: true });
 });
 
+const ELATION_ON = { [B('elation')]: { active: true, tier: 1, count: 3, layers: 0 } };
+
 /** One player's battle. `units`: [uid, slug, row, col, form]. */
 function battle(units, bonds = {}, opts = {}) {
   const h = makeBattle({
@@ -234,7 +236,7 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
           col: 2 + 2 * Math.floor(i / 4),
           dir: 'RIGHT',
         })),
-        bonds: {},
+        bonds: ELATION_ON,
       },
     ],
     routes: [{ start: [9, 10], end: [9, 2], motion: 'WALK' }],
@@ -248,17 +250,30 @@ test('every kit loads and fights in the SES sandbox', async (t) => {
   assert.ok(casts.size >= 2, 'timed skills start in the sandbox');
 });
 
-test('Sparxie gains 20 Punchline and hits everyone in range for 100% ATK', () => {
-  const h = battle([['s', 'sparxie', 10, 3]]);
+test('Sparxie gains 20 Punchline per cast, doubles it from her Energy and hits everyone in range', () => {
+  const h = battle([['s', 'sparxie', 10, 3]], ELATION_ON);
   const s = h.unit('s');
-  const enemies = [h.spawn(WALL, { pos: [10, 4] }), h.spawn(WALL, { pos: [11, 6] })];
-  const punchline = record(h, 'hsr:punchline', (c) => [c.ownerId, c.amount]);
-  const hits = record(h, 'damageApplied', (c) => (c.dmg.isSkill ? [c.target.id, c.hpRemoved] : undefined));
+  const enemies = [h.spawn(WALL, { pos: [10, 4] }), h.spawn(WALL, { pos: [10, 5] })];
+  const team = h.b.elation.teams.get('p1');
+  h.step(7);
+  s.skill.setSpTotal(0);
+  h.step(7);
+  const before = [team.points, s.skill.spTotal];
+  h.step(30 * 4);
+  const energy = s.skill.spTotal - before[1];
+  assert.ok(energy > 0.5);
+  near(team.points - before[0], energy * 2, 'Energy counts twice', 0.25);
+  const hits = record(h, 'damageApplied', (c) => (c.source === s && c.dmg.isSkill ? c.hpRemoved : undefined));
+  s.skill.setSpTotal(0);
+  h.step(7);
+  const points = team.points;
   s.skill.gainSp(99, 'talent');
-  h.step(2);
-  assert.deepEqual(punchline, [['p1', 20]]);
-  assert.deepEqual(new Set(hits.map(([id]) => id)), new Set(enemies.map((e) => e.id)));
-  for (const [, amount] of hits) near(amount, s.s.atk, 'skill damage');
+  h.runUntil(() => hits.length > 0, 3);
+  h.step(7);
+  const pool = team.points - points;
+  assert.ok(pool >= 20 + s.skill.spCost && pool < 20 + s.skill.spCost * 2 + 2, `cast Punchline, got ${pool}`);
+  assert.equal(hits.length, enemies.length);
+  for (const hit of hits) near(hit, s.s.atk, 'skill hit', 0.01);
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -462,6 +477,23 @@ test('Yao Guang never attacks, blesses Elation allies and strikes enemies during
   };
   near(deal(['elation']), 130, 'Elation DMG +30%');
   near(deal([]), 100, 'other damage unchanged');
+  {
+    const e = battle(
+      [
+        ['y', 'yao-guang', 10, 4],
+        ['s', 'sparxie', 10, 5],
+      ],
+      ELATION_ON,
+    );
+    e.runUntil(() => !!e.unit('s').findBuff(key), 5);
+    e.b.elation.teams.get('p1').points = 0;
+    const target = e.spawn(WALL, { pos: [9, 5] });
+    const hit = { target, type: 'phys', amount: 100, isAttack: true, tags: ['elation'] };
+    near(e.b.dealDamage({ source: e.unit('s'), ...hit }), 1040, 'bond formula +30%');
+    e.b.removeBuff(e.unit('s'), key);
+    near(e.b.dealDamage({ source: e.unit('s'), ...hit }), 800, 'bond formula');
+    assert.deepEqual(e.b.errors, []);
+  }
   const strikes = record(h, 'damageApplied', (c) => (c.source === y ? c.hpRemoved : undefined));
   h.step(30);
   assert.equal(strikes.length, 0);
@@ -474,33 +506,45 @@ test('Yao Guang never attacks, blesses Elation allies and strikes enemies during
   assert.deepEqual(h.b.errors, []);
 });
 
-test('Silver Wolf turns Punchline into SP, then into skill time and extra attacks', () => {
-  const h = battle([['w', 'silver-wolf-lv999', 10, 3]]);
+test('Silver Wolf turns shared Punchline into SP, then into skill time and extra attacks', () => {
+  const h = battle([['w', 'silver-wolf-lv999', 10, 3]], ELATION_ON);
   const w = h.unit('w');
   h.spawn(WALL, { pos: [10, 4] });
-  const sp = w.skill.sp;
-  h.b.emit('hsr:punchline', { ownerId: 'p2', amount: 20 });
-  assert.equal(w.skill.sp, sp, 'another player');
-  h.b.emit('hsr:punchline', { ownerId: 'p1', amount: 20 });
-  assert.equal(w.skill.sp, sp + 20);
+  const team = h.b.elation.teams.get('p1');
+  h.step(7);
+  w.skill.setSpTotal(0);
+  team.points += 20;
+  h.step(7);
+  assert.ok(w.skill.sp >= 20 && w.skill.sp < 21.5, `SP ${w.skill.sp}`);
+  h.step(30);
+  assert.ok(w.skill.sp < 24, 'her own recovery does not feed itself');
   w.skill.gainSp(99, 'talent');
-  h.step(2);
+  h.step(8);
   assert.equal(w.skill.active, true);
   const hits = record(h, 'damageApplied', (c) => (c.source === w ? [c.hpRemoved, c.dmg.tags] : undefined));
   const left = w.skill.timeLeft;
+  const from = h.b.time;
   const attacks = w.stats.attacks;
-  h.b.emit('hsr:punchline', { ownerId: 'p1', amount: 25 });
-  near(w.skill.timeLeft, left + 2, 'two seconds longer');
-  assert.equal(w.stats.attacks, attacks + 2);
+  team.points += 25;
+  h.step(7);
+  near(w.skill.timeLeft, left + 2 - (h.b.time - from), 'two seconds longer', 0.05);
+  assert.ok(w.stats.attacks >= attacks + 2);
   h.step(12);
-  near(hits[0][0], w.s.atk * 0.4, 'skill hit', 0.01);
   assert.ok(hits[0][1].includes('elation'));
-  h.step(10);
-  hits.length = 0;
-  h.b.emit('hsr:ahaMoment', { ownerId: 'p1', duration: 10 });
+  assert.ok(hits[0][0] >= 800, 'the bond formula applies');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Silver Wolf keeps the 40% ATK skill hit without an active Elation bond', () => {
+  const h = battle([['w', 'silver-wolf-lv999', 10, 3]]);
+  const w = h.unit('w');
+  h.spawn(WALL, { pos: [10, 4] });
+  w.skill.gainSp(99, 'talent');
+  h.step(2);
+  const hits = record(h, 'damageApplied', (c) => (c.source === w ? c.hpRemoved : undefined));
   h.b.forceAttack(w);
   h.step(12);
-  near(hits.at(-1)[0], w.s.atk, 'Aha Instant', 0.01);
+  near(hits.at(-1), w.s.atk * 0.4, 'skill hit', 0.01);
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -511,7 +555,7 @@ test('a full-length battle with all eight stays inside the script budget', () =>
   );
   for (const row of [9, 10, 11, 12]) h.spawn(WALL, { pos: [row, 5] });
   for (let i = 0; i < 90; i++) {
-    h.b.emit('hsr:punchline', { ownerId: 'p1', amount: 5 });
+    h.b.elation.teams.get('p1').points += 5;
     h.step(30);
   }
   // Blade recovers SP from damage taken and these enemies deal none.

@@ -91,7 +91,10 @@ export function injuryEffects(
     if (!target.buffs.includes(buff)) continue;
     if (rest > 0 && !cancelled) {
       let consumed = false;
-      const mod = (key) => (Number.isFinite(buff.mods?.[key]) ? buff.mods[key] : 1);
+      const mod = (key) => {
+        const value = Number.isFinite(buff.mods?.[key]) ? buff.mods[key] : 1;
+        return value > 1 && battle.elation && context?.dmg?.tags?.includes('elation') ? 1 : value;
+      };
       const multiplier = (type === 'elemental' ? 1 : mod('dmgTakenMul')) * mod(takenKey);
       for (let i = 0; i < buff.stacks; i++) rest *= multiplier;
       if (!Number.isFinite(rest) || rest < 0) rest = 0;

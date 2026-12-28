@@ -13,7 +13,7 @@ Standalone character plugin for 火花. It requires `currency-protocol` 0.1.21 o
 ## Assumptions
 
 - [ASSUMED] RES and deployment cost use the project defaults. The archive lists neither.
-- [ASSUMED] Punchline has no shared pool yet. Her skill emits `hsr:punchline` with `{ ownerId, amount, source }`, 20 per cast after her +100% efficiency. Without a listener it has no effect.
+- [ASSUMED] Her +100% Punchline efficiency covers both the skill (20 per cast) and the Punchline from her own Energy. The Energy share is added every 0.2s. Punchline needs an active Elation bond.
 
 ## Media
 

@@ -203,13 +203,34 @@ test('Aha repeats every 30 seconds from first contact, even with repeated hits',
   assert.deepEqual(moments, []);
   hit();
   h.run(29);
-  assert.deepEqual(moments, [[59, 'p1', 10]]);
+  assert.deepEqual(moments, [[59, 'p1', 14]]);
   hit();
   h.run(30);
   assert.deepEqual(moments, [
-    [59, 'p1', 10],
-    [89, 'p1', 10],
+    [59, 'p1', 14],
+    [89, 'p1', 14.01],
   ]);
+});
+
+test('Aha Instant converts Trailblazer direct skill wave but not skill-applied DoT', async (t) => {
+  const field = await setupField(t);
+  const h = field();
+  const u = h.unit('tb');
+  const target = h.spawn('enemy_trailblazer', { pos: [10, 5] });
+  h.b.emit('hsr:ahaMoment', { ownerId: u.ownerId });
+  const hits = [];
+  h.b.on('damageApplied', ({ dmg, amount }) => hits.push({ tags: dmg.tags, amount }));
+  u.skill.gainSp(15);
+  h.step(2);
+  const wave = hits.find((hit) => hit.tags.includes('trailblazer_wave'));
+  assert.ok(wave?.tags.includes('elation'));
+  assert.ok(wave.amount >= 800);
+  h.b.applyDot(target, { source: u, key: 'test:skill-dot', amount: 0.01, type: 'true', ticks: 1 });
+  h.step(32);
+  const dot = hits.find((hit) => hit.tags.includes('dot'));
+  assert.ok(dot);
+  assert.ok(!dot.tags.includes('elation'));
+  assert.ok(dot.amount < 1);
 });
 
 test('Aha never triggers without contact', async (t) => {

@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "b3e1a94a7134317146135d3bf1fb69a2721f9317115928bb62a76cf401d85bea",
-      "bytes": 1880
+      "sha256": "f3fff4bcfbff7a5d812c18e18e4a4e2f442523d1b651bdc9418917be756842de",
+      "bytes": 1956
     },
     "assets/art/yao-guang/avatar.png": {
       "sha256": "0c873511e8ee94b391af81b06e81233f052cc7f7e8ba1acf11c5e3a4e8dc7963",
@@ -61,8 +61,8 @@
       "bytes": 1753
     },
     "sim/index.js": {
-      "sha256": "5109372c6ebc6473d28800a1b4fbcc2f91196b14bfbbe5beef9877d4b3506885",
-      "bytes": 4587
+      "sha256": "639dd59af988a7c3f2d76ec809210158a4863a57c32805c1f237f9002586e554",
+      "bytes": 4948
     }
   },
   "spine": {

@@ -200,6 +200,10 @@ export function shopBlockReason(kind, { priv, editable, slot, config = null } = 
   }
   const funds = Number(priv.funds) || 0;
   const shop = priv.shop || {};
+  if (kind === 'miracle') {
+    if (!slot?.miracle || slot.sold) return t('已售出');
+    return (Number(slot.miracle.cost) || 0) > funds ? t('资金不足') : null;
+  }
   if (kind === 'buy' || kind === 'reward') {
     if (!isObj(slot) || slot.sold) return kind === 'reward' ? t('已选择') : t('已售出');
     if ((Number(slot.price) || 0) > funds) return t('资金不足');

@@ -19,12 +19,14 @@ Do not move character records or art into this plugin yet. After the roster and 
 - `modules/bonds/ten-thousand-stars/` (千星商会), `stellaron-hunters/` (星核猎手), `little-giants/` (小小巨人) and `girls-band/` (少女乐队): faction bonds. [ASSUMED] They count deployed members and hold layers. Their team effects are not implemented yet.
 - `modules/bonds/healing/`: Heal (治疗), a 2/3-member style bond with scaling maximum HP and healing within each healer’s range.
 - `modules/bonds/beast-garden/`: Beast Garden (奇兽花园) bond definition and development notes.
-- `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The Trailblazer script provides its combat trigger.
+- `modules/bonds/elation/`: Elation (欢愉), a 3/5-member style bond. The shared battle clock starts on first contact. Each ordinary shop refresh has a 25% chance to offer one Miracle above a character card.
 - `modules/bonds/trailblaze-silver-rail/`: Trailblaze Silver Rail (开拓银轨) 3/5-member bond and Space Anchor placement, referenced by March 7th's character plugin. Train combat effects remain in development.
 - [Follow-Up (追击)](modules/bonds/follow-up/README.md) grants adjacent ATK SPD at 2 members, accumulates KO at 3 and adds damage-based KO at 5.
 - [Dreamweave (梦境交织)](modules/bonds/dreamweave/README.md) links living members to share ATK and slow and damage enemies on contact. At five members they also share ATK SPD.
 - [Defender (守护)](modules/bonds/guard/README.md) grants allied DEF at 2 members and protects each squad character on their first knock-out at 3.
 - `modules/bonds/area-attack/`: [AoE ATK (群攻)](modules/bonds/area-attack/README.md) grants field ATK, spreads debuffs and extends their duration at 2/3/5 members.
+- `assets/bonds/elation.png`: Elation bond and Miracle Log icon.
+- `assets/ui/elation-miracle.png` and `assets/ui/elation-coin.png`: text-free shop frame and price token extracted from the supplied Miracle card. The shop renders localized effects, titles and prices separately.
 - `assets/bonds/damage-over-time.png`: DoT icon (local, Git-ignored runtime media).
 - `assets/bonds/beast-garden.png`: Beast Garden icon (local, Git-ignored runtime media).
 - `assets/bonds/trailblaze-silver-rail.png`: Trailblaze Silver Rail icon (local, Git-ignored runtime media).
@@ -56,7 +58,7 @@ The refund uses the SP spent at activation and a random percentage up to `10% + 
 
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 
-The combined `currency-protocol-0.1.21-assets.zip` contains 31 locked media files, including the Combo, Break, Energy and Heal icons. Earlier archives with the same filename may omit one or more of these icons; verify the file hashes with the installer rather than relying on the filename.
+The combined `currency-protocol-0.1.21-assets.zip` contains 34 locked media files, the same media as version 0.1.20. That version added the Elation icon, Miracle card frame and coin to the 31 files in version 0.1.19.
 
 Run `npm run package:currency-protocol` (or `npm run package:plugin-assets -- currency-protocol`) to write the icons ZIP to `.cache/plugin-assets/`. Install a received ZIP with hash verification via `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <ZIP>`.
 

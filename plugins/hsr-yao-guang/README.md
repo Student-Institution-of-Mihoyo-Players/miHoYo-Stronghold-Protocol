@@ -15,7 +15,7 @@ Standalone character plugin for 爻光. It requires `currency-protocol` 0.1.21 o
 - [ASSUMED] RES and deployment cost use the project defaults. The archive lists neither.
 - [ASSUMED] The archive gives no orbit. Three evenly spaced eyes circle at 1.5 tiles (1.6 during the skill) once every four seconds.
 - [ASSUMED] Collision reach is 0.6 tiles, or 0.75 during the skill. The positions are checked every 0.2s.
-- [ASSUMED] The Elation DMG bonus multiplies hits tagged `elation`. It has no effect outside Elation damage.
+- [ASSUMED] The Elation DMG bonus multiplies the shared Elation formula (`dmg.elationMul`), or hits tagged `elation` when the bond is inactive. It has no effect outside Elation damage.
 
 ## Media
 

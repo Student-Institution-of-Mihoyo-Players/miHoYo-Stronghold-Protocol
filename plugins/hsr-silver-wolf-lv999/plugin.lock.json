@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "70836d47d0a937c985d79ec749ed250c45219a62d9211749f64ce993084a6b45",
-      "bytes": 1866
+      "sha256": "7773e816e37a2646563a5995727f126fff76e64b6856efb3b219db2ec291a96c",
+      "bytes": 2109
     },
     "assets/art/silver-wolf-lv999/avatar.png": {
       "sha256": "722bab704d0d4f204f784c92cf943452b5a3913e2ba12d9ece091f916351c51c",
@@ -57,8 +57,8 @@
       "bytes": 1628
     },
     "sim/index.js": {
-      "sha256": "7dad66515022549b3879d907e9580256bff355af1127a08e902e3228367d7188",
-      "bytes": 2127
+      "sha256": "ab2f8c240266fe76cd5baf46f5f2808032c3f8322feffdb38506b81e9dc37126",
+      "bytes": 2573
     }
   },
   "spine": {
