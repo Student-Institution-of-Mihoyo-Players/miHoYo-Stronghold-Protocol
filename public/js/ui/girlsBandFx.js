@@ -1,5 +1,18 @@
 // Stage and HUD choreography in viewport pixels. Times are in seconds.
 export const BAND = 'bond_x_currency_protocol_girls_band';
+const rosterRoles = { '059': 'drums', '039': 'mic', '028': 'bass', '011': 'guitar' };
+const namedRoles = {
+  '\u706b\u82b1': 'drums',
+  '\u77e5\u66f4\u9e1f': 'mic',
+  '\u4e71\u7834': 'bass',
+  '\u5e0c\u9732\u74e6': 'guitar',
+};
+
+/** Membership is content-driven; known performers keep their instruments across standalone plugins. */
+export function bandMemberRole(chess, id, rawName = chess?.name) {
+  if (!chess?.bonds?.includes(BAND)) return null;
+  return namedRoles[rawName] ?? rosterRoles[/^chess_x_currency_roster_test_(\d{3})_/.exec(id)?.[1]] ?? 'mic';
+}
 const colors = { drums: '#ff729f', mic: '#c8a2ff', bass: '#59f3cd', guitar: '#ffcf60' };
 const spectrum = [...Object.values(colors), '#74cfff'];
 const tau = Math.PI * 2;

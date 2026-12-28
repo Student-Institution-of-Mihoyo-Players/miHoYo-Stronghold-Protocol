@@ -405,11 +405,29 @@ export function createBattleRunner(deps) {
    * Live bond layers of every battle simulated here (DESIGN §20.15): { [playerId]: { [bondId]: n } } — only the bonds
    * whose layers grew in this round's battle, as absolute counts (the battle's live copy, ≤ BOND_LAYER_CAP).
    */
+  function activeEnsemble(e) {
+    const phase = store.get()?.match?.public?.phase;
+    return (
+      !loading &&
+      e === cur &&
+      !e.done &&
+      !e.battle?.finished &&
+      (!phase ||
+        (phase === 'COMBAT' && e.kind === 'normal') ||
+        (phase === 'UNITE' && e.kind === 'unite') ||
+        (phase === 'FINAL_ASSAULT' && e.kind === 'boss') ||
+        (phase === 'HIDDEN_CORE' && e.kind === 'hidden'))
+    );
+  }
+
   function layerMap() {
     const out = {};
     for (const e of entries.values()) {
       if (!e.live) continue;
       for (const [pid, m] of Object.entries(e.live)) out[pid] = { ...(out[pid] || {}), ...m };
+    }
+    if (cur && activeEnsemble(cur)) {
+      for (const [pid, m] of Object.entries(cur.temporaryLayers || {})) out[pid] = { ...(out[pid] || {}), ...m };
     }
     return out;
   }
@@ -451,7 +469,7 @@ export function createBattleRunner(deps) {
       paused: pausedAt != null,
       leaks: leakMap(),
       uniteLeft: uniteLeftMap(),
-      ensemble: e.done ? undefined : e.battle?.ensemble,
+      ensemble: activeEnsemble(e) ? e.battle?.ensemble : undefined,
       bondLayers: layerMap(),
     };
   }
@@ -522,31 +540,36 @@ export function createBattleRunner(deps) {
     const b = e.battle;
     if (!b || typeof b.getPlayer !== 'function') return;
     if (b.flags?.layerGainsEnabled === false && !b.ensemble) return;
-    // Only the opening floor is temporary. The band's own layers can also grow during combat.
-    const finishedEnsemble = e.done && b.ensemble;
+    // Keep real gains independent of capped visual counts: a capped temporary floor must not hide a real gain.
     let sum = 0;
+    let tempSum = 0;
     let live = null;
+    let temporaryLayers = null;
     for (const sp of Array.isArray(e.spec.players) ? e.spec.players : []) {
       const ps = sp && sp.playerId != null ? b.getPlayer(sp.playerId) : null;
       if (!ps || !ps.bonds || typeof ps.bonds !== 'object') continue;
       const start = sp.bonds && typeof sp.bonds === 'object' ? sp.bonds : {};
-      const raised = finishedEnsemble?.[sp.playerId];
       for (const id of Object.keys(ps.bonds)) {
         const current = Number(ps.bonds[id] && ps.bonds[id].layers) || 0;
         const from = Number(start[id] && start[id].layers) || 0;
-        const temporary = raised?.includes(id) ? start.bond_x_currency_protocol_girls_band.layers - from : 0;
-        const n = current - temporary;
-        if (!(n > from)) continue;
-        sum += n - from;
-        if (!live) live = {};
-        if (!live[sp.playerId]) live[sp.playerId] = {};
-        live[sp.playerId][id] = n;
+        const real = ps.ensembleRealLayers?.[id] ?? current;
+        if (real > from) {
+          sum += real - from;
+          live ??= {};
+          (live[sp.playerId] ??= {})[id] = real;
+        }
+        if (current > real) {
+          tempSum += current - real;
+          temporaryLayers ??= {};
+          (temporaryLayers[sp.playerId] ??= {})[id] = current;
+        }
       }
     }
-    // Final gains can offset the removed boost without changing the total.
-    if (!finishedEnsemble && sum === e.layerSum) return;
+    if (sum === e.layerSum && tempSum === e.tempLayerSum) return;
     e.layerSum = sum;
+    e.tempLayerSum = tempSum;
     e.live = live;
+    e.temporaryLayers = temporaryLayers;
     leaksDirty = true;
   }
 
@@ -1088,6 +1111,8 @@ export function createBattleRunner(deps) {
       // live bond layers grown in this battle { [playerId]: { [bondId]: n } } and their total gain (noteLayers)
       live: null,
       layerSum: 0,
+      tempLayerSum: 0,
+      temporaryLayers: null,
       // state-bearing events of the steps run while the tab was hidden (hold(); delivered by the next rendered frame;
       // heldAt = the game time each was drained at), and whether that backlog overflowed (the next frame re-enters the
       // view from the field meta); the event batches of the current sliced step (stepEntry)
@@ -1358,6 +1383,7 @@ export function createBattleRunner(deps) {
         const phase = pub ? pub.phase : null;
         if (phase === lastPhase && !resetMetrics) return;
         lastPhase = phase;
+        if (entries.size && (phase === 'UNITE' || phase === 'SETTLE')) publishState();
         if (
           !phase ||
           ['PREP', 'ROUND_START', 'SP_DRAFT', 'RESULT', 'LOBBY', 'INFO_CHECK', 'BAND_DRAFT', 'BATTLE_CHECK'].includes(

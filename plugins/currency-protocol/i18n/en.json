@@ -29,9 +29,7 @@
       "bond_x_currency_protocol_girls_band": {
         "name": "Girls Band",
         "desc": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<1 Member>Solo: At the start of preparation, the active bond with the most layers gains 2 layers. Ties are broken at random.\n<4 Members>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle.",
-        "descRaw": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<@autochess.dgreen><1 Member></>Solo: At the start of preparation, the active bond with the most layers gains <@ba.vup>2</> layers. Ties are broken at random.\n<@autochess.dgreen><4 Members></>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle.",
-        "effectDesc": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<1 Member>Solo: At the start of preparation, the active bond with the most layers gains 2 layers. Ties are broken at random.\n<4 Members>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle.",
-        "effectDescRaw": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<@autochess.dgreen><1 Member></>Solo: At the start of preparation, the active bond with the most layers gains <@ba.vup>2</> layers. Ties are broken at random.\n<@autochess.dgreen><4 Members></>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle."
+        "descRaw": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<@autochess.dgreen><1 Member></>Solo: At the start of preparation, the active bond with the most layers gains <@ba.vup>2</> layers. Ties are broken at random.\n<@autochess.dgreen><4 Members></>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle."
       },
       "bond_x_currency_protocol_little_giants": {
         "name": "Little Giants",

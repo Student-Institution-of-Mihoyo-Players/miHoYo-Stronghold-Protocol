@@ -34,7 +34,7 @@ export function applyGirlsBandSolo(ps) {
   const candidates = [];
   let best = -1;
   for (const [id, b] of Object.entries(ps.bonds)) {
-    if (!b.active || b.layers < best) continue;
+    if (!b.active || ps.gd?.bond(id)?.noStack || b.layers < best) continue;
     if (b.layers > best) {
       best = b.layers;
       candidates.length = 0;

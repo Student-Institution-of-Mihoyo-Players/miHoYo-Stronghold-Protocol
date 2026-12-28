@@ -423,3 +423,72 @@ test('Girls Band clears temporary layers at battle end even with gains disabled'
   r.store.patch('match', { public: { phase: 'PREP' } });
   assert.deepEqual(r.store.get().match.battle?.bondLayers ?? {}, {});
 });
+
+test('Girls Band near the cap preserves real gains, hooks and settlement count', async (t) => {
+  for (const floor of [997, 999]) {
+    const start = realStart();
+    const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+    const other = Object.keys(sp.bonds).find((k) => !DS.rawBond(k)?.noStack);
+    const id = 'bond_x_currency_protocol_girls_band';
+    sp.bonds[id] = { count: 4, tier: 2, active: true, layers: floor };
+    sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 10 };
+    const r = rig();
+    t.after(() => r.runner.dispose());
+    r.store.patch('match', { public: { phase: 'COMBAT' } });
+    r.net.emit('b.start', start);
+    await r.settle();
+    const e = r.runner._entries.get(start.battleId);
+    let hooks = 0;
+    e.battle.on('layerGain', (c) => {
+      if (c.bondId === other) hooks++;
+    });
+    assert.equal(e.battle.addLayers('p_0', other, 5, 'test'), 5);
+    assert.equal(hooks, 1);
+    assert.ok(e.battle.drainEvents().some((ev) => ev[0] === 'layer' && ev[2] === other && ev[3] === 5));
+    assert.equal(e.battle.getPlayer('p_0').bonds[other].layers, 999);
+    assert.equal(e.battle.getPlayer('p_0').ensembleRealLayers[other], 15);
+    r.advance(100);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 999);
+    r.net.emit('b.end', { battleId: start.battleId, reason: 'forced' });
+    r.store.patch('match', { public: { phase: 'SETTLE' } });
+    assert.equal(e.result.perPlayer.p_0.layerGains[other], 5);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 15);
+  }
+});
+
+test('Girls Band unfinished replicas lose only the temporary count on watch and phase changes', async (t) => {
+  const own = realStart();
+  const replica = JSON.parse(JSON.stringify(own));
+  replica.battleId += '-band-watch';
+  replica.authoritative = false;
+  replica.watch = true;
+  const sp = replica.spec.players.find((p) => p.playerId === 'p_0');
+  const other = Object.keys(sp.bonds).find((k) => !DS.rawBond(k)?.noStack);
+  const id = 'bond_x_currency_protocol_girls_band';
+  sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+  sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+  const r = rig();
+  t.after(() => r.runner.dispose());
+  r.store.patch('match', { public: { phase: 'COMBAT' } });
+  r.net.emit('b.start', own);
+  await r.settle();
+  r.net.emit('b.start', replica);
+  await r.settle();
+  const e = r.runner._entries.get(replica.battleId);
+  e.battle.addLayers('p_0', other, 1, 'test');
+  r.advance(100);
+  assert.equal(r.runner.state().bondLayers.p_0[other], 31);
+  r.net.emit('b.start', own);
+  await r.settle();
+  assert.equal(e.done, false);
+  assert.equal(r.runner.state().bondLayers.p_0[other], 8);
+  r.net.emit('b.start', replica);
+  await r.settle();
+  assert.equal(r.runner.state().bondLayers.p_0[other], 31);
+  r.store.patch('match', { public: { phase: 'UNITE' } });
+  assert.equal(e.done, false);
+  assert.equal(r.store.get().match.battle.bondLayers.p_0[other], 8);
+  assert.equal(r.runner.state().ensemble, undefined);
+  r.store.patch('match', { public: { phase: 'SETTLE' } });
+  assert.equal(r.store.get().match.battle.bondLayers.p_0[other], 8);
+});

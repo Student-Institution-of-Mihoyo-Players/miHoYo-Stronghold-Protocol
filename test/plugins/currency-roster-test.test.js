@@ -2695,7 +2695,8 @@ test('Girls Band only activates at one and four and raises lower active layers i
     ).files.bonds[id];
     if (lang === 'en') assert.equal(card.name, 'Girls Band');
     assert.equal(richTextPlain(card.descRaw), card.desc);
-    assert.equal(richTextPlain(card.effectDescRaw), card.effectDesc);
+    assert.equal(card.effectDesc, undefined);
+    assert.equal(card.effectDescRaw, undefined);
   }
   const h = makeMatch({
     data: set.data,
@@ -2728,7 +2729,9 @@ test('Girls Band only activates at one and four and raises lower active layers i
   deploy('011_a');
   assert.equal(ps.bonds[id].tier, 2);
   const extra = (layers, active = true) => ({ layers, active, tier: active ? 1 : 0, count: active ? 2 : 1 });
-  Object.assign(ps.bonds, { weak: extra(7), high: extra(45), off: extra(3, false) });
+  Object.assign(ps.bonds, { weak: extra(7), high: extra(45), off: extra(3, false), soloShip: extra(0) });
+  assert.equal(set.data.bonds.soloShip.noStack, true);
+  assert.equal(set.data.bonds[id].effectDesc, undefined);
   const input = ps.battleInput();
   const fight = makeBattle({ data: new DataSource(set.data), bonds: input.bonds, autoFinish: false });
   fight.step();
@@ -2736,6 +2739,8 @@ test('Girls Band only activates at one and four and raises lower active layers i
   assert.equal(live.weak.layers, 30);
   assert.equal(live.high.layers, 45);
   assert.equal(live.off.layers, 3);
+  assert.equal(live.soloShip.layers, 0);
+  assert.ok(!fight.b.ensemble.p1.includes('soloShip'));
   assert.equal(input.bonds.weak.layers, 7);
   fight.b.addLayers('p1', 'weak', 1);
   assert.equal(live.weak.layers, 31);
@@ -2776,7 +2781,9 @@ test('Girls Band solo grants two layers once at prep start and uses match RNG fo
   ps.recompute();
   assert.equal(ps.layers[id], before + 2);
   const { bonds } = ps;
-  const other = Object.keys(bonds).find((k) => k !== id);
+  const other = Object.keys(bonds).find((k) => k !== id && !ps.gd.bond(k)?.noStack);
+  bonds.soloShip = { active: true, count: 2, tier: 1, layers: bonds[id].layers + 1 };
+  const noStackBefore = ps.layers.soloShip ?? 0;
   const random = h.m.rngMeta;
   const realPick = random.pick.bind(random);
   let draws = 0;
@@ -2791,4 +2798,5 @@ test('Girls Band solo grants two layers once at prep start and uses match RNG fo
   random.pick = realPick;
   assert.equal(draws, 1);
   assert.equal(ps.layers[other], n + 2);
+  assert.equal(ps.layers.soloShip ?? 0, noStackBefore);
 });

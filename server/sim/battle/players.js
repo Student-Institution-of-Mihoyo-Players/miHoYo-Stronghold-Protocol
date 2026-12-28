@@ -32,6 +32,7 @@ export class BattlePlayers {
       dir: mirror ? 'LEFT' : 'RIGHT',
       half: mirror || (Number(p.colOffset) || 0) >= 8 ? 'R' : 'L',
       bonds: clone(p.bonds ?? {}),
+      ensembleRealLayers: {},
       bandId: p.bandId ?? null,
       playerEffects: clone(p.playerEffects ?? []),
       lpForBoss: p.lpForBoss ?? null,
@@ -47,7 +48,8 @@ export class BattlePlayers {
       const raised = [];
       (this.ensemble ??= {})[ps.playerId] = raised;
       for (const [id, bond] of Object.entries(ps.bonds)) {
-        if (bond?.active && (bond.layers ?? 0) < band.layers) {
+        if (bond?.active && !this.data?.rawBond?.(id)?.noStack && (bond.layers ?? 0) < band.layers) {
+          ps.ensembleRealLayers[id] = bond.layers ?? 0;
           bond.layers = band.layers;
           raised.push(id);
         }

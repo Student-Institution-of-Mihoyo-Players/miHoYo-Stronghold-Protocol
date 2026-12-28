@@ -580,3 +580,33 @@ test('docs: SIM / META / DATA state the 999 cap and the 300000 cancel', async ()
   assert.match(META, /BOSS_HIT_LIMIT/);
   assert.match(doc('docs/DATA.md'), /IsBossEnemy/);
 });
+
+test('Girls Band: a temporary cap does not consume the real cap room during layerGain hooks', () => {
+  const id = 'bond_x_currency_protocol_girls_band';
+  const h = layerBattle(
+    {
+      [id]: { count: 4, active: true, tier: 2, layers: 999 },
+      yanShip: { count: 3, active: true, tier: 1, layers: 997 },
+    },
+    {
+      setup: (b) =>
+        b.on('layerGain', (c) => {
+          c.n += 1;
+        }),
+    },
+  );
+  h.step();
+  const b = h.b;
+  assert.equal(b.getPlayer('P').bonds.yanShip.layers, 999);
+  assert.equal(b.addLayers('P', 'yanShip', 5, 'garrison'), 2);
+  const hooks = h.hooksOf('layerGain').length;
+  assert.equal(hooks, 1);
+  assert.equal(b.addLayers('P', 'yanShip', 1, 'garrison'), 0);
+  assert.equal(h.hooksOf('layerGain').length, hooks);
+  assert.deepEqual(
+    h.eventsOf('layer').map((e) => e[3]),
+    [2],
+  );
+  assert.equal(b.getPlayer('P').ensembleRealLayers.yanShip, 999);
+  assert.equal(h.result().perPlayer.P.layerGains.yanShip, 2);
+});

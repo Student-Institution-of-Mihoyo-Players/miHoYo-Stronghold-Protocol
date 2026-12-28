@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
 import { tileScreen } from './facingWheel.js';
-import { BAND, bandDuration, drawBand } from './girlsBandFx.js';
+import { BAND, bandDuration, drawBand, bandMemberRole } from './girlsBandFx.js';
 import { net } from '../net.js';
 
-const roles = { '059': 'drums', '039': 'mic', '028': 'bass', '011': 'guitar' };
+import { data } from '../data.js';
 
 function discs() {
   const strip = document.querySelector('#match-bond-strip .bstrip:not(.is-other)');
@@ -84,7 +84,8 @@ export function useBandStage({ myId, view, prep, round, strip, pieces, stripRead
       const members = [];
       for (const e of board.current.values()) {
         if (e.area !== 'board') continue;
-        const role = roles[/^chess_x_currency_roster_test_(\d{3})_/.exec(e.piece.id)?.[1]];
+        const id = e.piece.id;
+        const role = bandMemberRole(data.lookup('chess', id), id, data.lookupRaw('chess', id)?.name);
         if (!role) continue;
         const pos = tileScreen(view, e.row, e.col);
         if (pos) members.push({ ...pos, role });
