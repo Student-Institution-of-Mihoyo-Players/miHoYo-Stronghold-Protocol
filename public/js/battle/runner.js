@@ -406,7 +406,7 @@ export function createBattleRunner(deps) {
    * whose layers grew in this round's battle, as absolute counts (the battle's live copy, ≤ BOND_LAYER_CAP).
    */
   function activeEnsemble(e) {
-    const phase = store.get()?.match?.public?.phase;
+    const phase = store?.get?.()?.match?.public?.phase;
     return (
       !loading &&
       e === cur &&

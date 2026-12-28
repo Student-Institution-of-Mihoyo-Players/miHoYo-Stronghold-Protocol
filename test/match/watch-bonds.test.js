@@ -201,7 +201,7 @@ function gdOf() {
   return gd;
 }
 
-function rig() {
+function rig(store = createStore(initialState)) {
   let t = 1000;
   const frames = [];
   const handlers = new Map();
@@ -221,7 +221,6 @@ function rig() {
       return Promise.resolve({ t: 'ok' });
     },
   };
-  const store = createStore(initialState);
   const runner = createBattleRunner({
     net,
     store,
@@ -491,4 +490,22 @@ test('Girls Band unfinished replicas lose only the temporary count on watch and 
   assert.equal(r.runner.state().ensemble, undefined);
   r.store.patch('match', { public: { phase: 'SETTLE' } });
   assert.equal(r.store.get().match.battle.bondLayers.p_0[other], 8);
+});
+
+test('Girls Band runner supports no store or a patch-only store', async (t) => {
+  for (const store of [null, { patch() {} }]) {
+    const start = realStart();
+    const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+    const other = Object.keys(sp.bonds).find((k) => !DS.rawBond(k)?.noStack);
+    const id = 'bond_x_currency_protocol_girls_band';
+    sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+    sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+    const r = rig(store);
+    t.after(() => r.runner.dispose());
+    await r.runner.onStart(start);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 30);
+    assert.ok(r.runner.state().ensemble.p_0.includes(other));
+    r.advance(100);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 30);
+  }
 });
