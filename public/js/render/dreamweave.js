@@ -11,7 +11,7 @@ export function drawDreamweave(g, links, units, cam, time, reducedMotion) {
   for (const link of links) {
     if (!Array.isArray(link)) continue;
     const a = units.get(link[0]),
-      b = units.get(link[1]);
+      b = units.get(link[1]) ?? (link.length === 4 ? { x: link[2], y: link[3] } : null);
     if (!a || !b) continue;
     const p = cam.project(a.x, a.y, 0.08),
       q = cam.project(b.x, b.y, 0.08);

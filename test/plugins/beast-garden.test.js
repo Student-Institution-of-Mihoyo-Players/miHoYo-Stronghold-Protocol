@@ -315,6 +315,10 @@ test('each layer-granting Garden operator grants layers when acquired, regardles
               combo += amount;
               return;
             }
+            if (['bond_x_currency_protocol_summon', 'bond_x_currency_protocol_dreamweave'].includes(id)) {
+              assert.equal(amount, 2);
+              return;
+            }
             assert.equal(id, 'bond_x_currency_protocol_chimera_garden');
             layers += amount;
           },

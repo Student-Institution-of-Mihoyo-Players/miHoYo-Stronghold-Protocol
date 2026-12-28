@@ -1,14 +1,19 @@
 {
   "$schema": "../../schemas/plugin.schema.json",
   "manifest": 2,
-  "name": { "zh": "星穹铁道 · 长夜月", "en": "HSR · Evernight" },
+  "name": {
+    "zh": "星穹铁道 · 长夜月",
+    "en": "HSR · Evernight"
+  },
   "version": "0.1.1",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
   "scope": ["room"],
   "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
-  "requires": { "currency-protocol": "^0.1.5" },
+  "requires": {
+    "currency-protocol": "^0.1.5"
+  },
   "permissions": ["data.add", "dsl", "assets.add"],
   "assets": {
     "chars": {
@@ -94,15 +99,12 @@
           "launchBone": "evernight-umbrella-tip",
           "chargeTime": 0.2
         }
-      },
-      "bind": {
-        "char_x_hsr_evernight_test_evernight": {
-          "0": { "projectile": "jellyfish_projectile" }
-        }
       }
     }
   },
   "data": ["data/token.json"],
   "operators": ["data/operator.json"],
-  "i18n": { "en": "i18n/en.json" }
+  "i18n": {
+    "en": "i18n/en.json"
+  }
 }

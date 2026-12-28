@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "d85a288fb0dc62066a2adaf9d5145be31765e3dd8668e457dc3b22c4b0263310",
-      "bytes": 3299
+      "sha256": "6176f23d6c82fe5f396f65f63cd728fd939f237a75adb68206d937faa6e48654",
+      "bytes": 2745
     },
     "assets/art/march7/avatar.png": {
       "sha256": "e4389c78ed8523dcd47e4651498d07dec989cd274b25946d9c6b5519c57f0f33",
@@ -33,8 +33,8 @@
       "bytes": 281557
     },
     "data/operator.json": {
-      "sha256": "791a1f8ba3dca4d4acaa40ba7b17265da794ed629b2c59749afde4149918d876",
-      "bytes": 3077
+      "sha256": "765d2e7d1c849401d2ccf6d9d42980de4ce3add7b72138df25f71b422665e6be",
+      "bytes": 3258
     },
     "fx/flying-sword.png": {
       "sha256": "704cb8ae7696d0f24870fb1ed59255670df69b957771b2746b8a8568abce61a7",
@@ -44,9 +44,13 @@
       "sha256": "cc34b94bea9d3c0f43fc2bceb2ec5f18c1aa73596368cb9f8c7e39747af52cb8",
       "bytes": 54596
     },
+    "fx/ice-shard-v2.png": {
+      "sha256": "cc2312c32a239b520816f315863b993396e67d33d01819b33e90c55fd1a81fea",
+      "bytes": 32606
+    },
     "plugin.json": {
-      "sha256": "30d763bd75d685321e84a92c3eb8713b807cf914fc9ca180242bd576fc3a984e",
-      "bytes": 2379
+      "sha256": "593fc003745b67c5be11a19698cac9ec291e02c656f14f2fb28421bc547b767e",
+      "bytes": 2317
     },
     "voice/VO_ZH_Archive_March_7th_1.ogg": {
       "sha256": "6f6120134fdf2ee0086ed5c6f23bda5a5e67cf56b15702cae8c0e35736cbf6be",

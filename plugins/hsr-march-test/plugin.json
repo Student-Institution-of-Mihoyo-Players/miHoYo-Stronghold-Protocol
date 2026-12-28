@@ -49,7 +49,6 @@
       "bind": {
         "char_x_hsr_march_test_one": {
           "0": {
-            "projectile": "flying_sword",
             "hit": "ice_hit"
           }
         }
@@ -75,7 +74,7 @@
   "operators": ["data/operator.json"],
   "id": "hsr-march-test",
   "description": {
-    "zh": "地面阻挡与中近距离飞剑输出。",
-    "en": "Ground blocker with single-target flying swords."
+    "zh": "受击反击、寒冷与范围冻结。",
+    "en": "Counters, Cold and area Freeze."
   }
 }

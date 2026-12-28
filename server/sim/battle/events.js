@@ -144,7 +144,9 @@ export class BattleEvents {
       );
     }
     if (this.dreamweaveLinks?.size)
-      snap.dreamweave = Array.from(this.dreamweaveLinks.values(), ({ a, b }) => [a.id, b.id]);
+      snap.dreamweave = Array.from(this.dreamweaveLinks.values(), ({ a, b }) =>
+        b === a.mem.longNight && !b.alive ? [a.id, b.id, b.x, b.y] : [a.id, b.id],
+      );
     if (this.silverRailSchedule) {
       snap.silverRailDepartures = [...new Set(this.silverRailSchedule.map(({ next }) => next).filter(Number.isFinite))];
       // The whistle merges simultaneous departures. The HUD needs each owner's own clock, even in transit.

@@ -52,6 +52,12 @@ export function installDreamweave(battle) {
         const a = members[i];
         const { atk, aspd } = donors.get(a).value;
         share(battle, a, (totalAtk - atk) * ratio, tier >= 2 ? (totalSpeed - aspd) * bb.aspd_ratio : 0);
+        const token = a.mem.longNight;
+        if (token) {
+          const key = a.id + ':' + token.id;
+          active.add(key);
+          if (!links.has(key)) links.set(key, { a, b: token, next: new WeakMap() });
+        }
         for (let j = i + 1; j < members.length; j++) {
           const b = members[j];
           const key = `${a.id}:${b.id}`;
@@ -64,7 +70,7 @@ export function installDreamweave(battle) {
     for (const key of links.keys()) if (!active.has(key)) links.delete(key);
   }
 
-  function contact(now) {
+  function contact(now, dt) {
     for (const target of battle.enemies) {
       if (!target.alive) continue;
       let touching = false;
@@ -73,6 +79,9 @@ export function installDreamweave(battle) {
           if (!target.alive) break;
           if (!bodyTouchesSegment(target, a, b)) continue;
           touching = true;
+          const caster = a.mem.longNight ? a : b.mem.longNight ? b : null;
+          if (caster && now != null)
+            battle.applyStatus(target, 'fragile', { duration: dt, value: 0.2, source: caster });
           // [ASSUMED] Hit on contact. A brief exit cannot bypass this pair's one-second cooldown.
           if (now == null || now + 1e-9 < (next.get(target) ?? 0)) continue;
           next.set(target, now + 1);
@@ -107,6 +116,6 @@ export function installDreamweave(battle) {
   battle.on('battleReady', refresh);
   battle.on('tick', ({ dt }) => {
     refresh();
-    contact(battle.time + dt);
+    contact(battle.time + dt, dt * 2);
   });
 }

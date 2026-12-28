@@ -196,7 +196,9 @@ for (const [id, stem] of [
         garrison.desc,
         id === 'hsr-anaxa-test'
           ? '<获得时>自身所属羁绊各+1层，每次获得时增加的层数再+1，最多每次各+4层。'
-          : '<获得时>【奇兽花园】层数+2',
+          : id === 'hsr-evernight-test'
+            ? '<获得时>自身所属羁绊各+2层。'
+            : '<获得时>【奇兽花园】层数+2',
       );
       assert.equal(garrison.eventTypeDesc, '单次叠加');
       assert.equal(garrison.eventTypeIcon, 'icon_bond');
@@ -246,6 +248,24 @@ test('both March forms block two and hit a single enemy two tiles straight ahead
     assert.ok(pair.includes(hits[0]));
     assert.ok(hits.every((target) => target === hits[0]));
     assert.ok(!hits.includes(side) && !hits.includes(beyond));
+    assert.equal(march.skill.spCost, 25);
+    assert.equal(march.skill.sp, 7);
+    const random = h.b.rng;
+    h.b.rng = () => 0;
+    const hp = side.hp;
+    h.b.dealDamage({ source: side, target: march, type: 'true', amount: 100, isAttack: true });
+    h.b.rng = random;
+    assert.equal(march.skill.sp, 8);
+    assert.equal(hp - side.hp, march.s.atk * 0.2);
+    assert.ok(side.buffs.some((b) => b.status === 'cold'));
+    const before = pair.map((e) => e.hp);
+    march.skill.activate('test', { free: true });
+    for (const [i, e] of pair.entries()) {
+      assert.equal(before[i] - e.hp, march.s.atk * 0.5);
+      assert.ok(e.buffs.some((b) => b.status === 'freeze'));
+    }
+    assert.ok(!side.buffs.some((b) => b.status === 'freeze'));
+    assert.equal(beyond.hp, 10000);
     assert.deepEqual(h.b.errors, []);
   }
 });

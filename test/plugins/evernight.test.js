@@ -105,7 +105,7 @@ test('merging Evernight replaces the deployed normal form under the deployment r
   }
 });
 
-test('Evernight uses a preplaced blocking jellyfish deployable', (t) => {
+test('Evernight uses a preplaced nonblocking Long Night', (t) => {
   const h = makeBattle({
     data: composedData(t),
     units: [
@@ -121,19 +121,19 @@ test('Evernight uses a preplaced blocking jellyfish deployable', (t) => {
   assert.equal(clusters.length, 1);
   assert.equal(clusters[0].ownerUnit, owner);
   assert.equal(clusters[0].def.raw.kind, 'summon', 'placeable jellyfish remains eligible for a future Summon bond');
-  assert.equal(clusters[0].s.blockCnt, 2);
-  assert.equal(clusters[0].base.respawnTime, 40);
+  assert.equal(clusters[0].s.blockCnt, 0);
+  assert.equal(clusters[0].base.respawnTime, 10);
   assert.notDeepEqual([clusters[0].tileR, clusters[0].tileC], [owner.tileR, owner.tileC]);
   h.b.emit('deploy', { unit: owner });
   assert.equal(h.allies().filter((u) => u.defId === tokenId && u.alive).length, 1);
   h.b.kill(clusters[0]);
-  h.run(39.9);
+  h.run(9.8);
   assert.equal(clusters[0].alive, false);
   h.run(0.4);
-  assert.equal(clusters[0].alive, true, 'the deployable returns after its 40-second timer');
+  assert.equal(clusters[0].alive, true, 'the deployable returns after its 10-second timer');
 });
 
-test('skill heals and hastens only its own cluster', (t) => {
+test('skill banks time only for its own Long Night', (t) => {
   const h = makeBattle({
     data: composedData(t),
     units: [
@@ -149,40 +149,19 @@ test('skill heals and hastens only its own cluster', (t) => {
   const own = h.allies().find((u) => u.defId === tokenId && u.ownerUnit === a);
   const other = h.allies().find((u) => u.defId === tokenId && u.ownerUnit === b);
   assert.ok(own && other);
-  own.hp = own.s.maxHp / 2;
-  other.hp = other.s.maxHp / 2;
-  const ownBefore = own.s.aspd,
-    otherBefore = other.s.aspd,
-    otherHp = other.hp;
   a.skill.activate('test', { free: true });
-  assert.ok(own.hp > own.s.maxHp / 2);
-  assert.ok(own.s.aspd > ownBefore);
-  assert.equal(other.hp, otherHp);
-  assert.equal(other.s.aspd, otherBefore);
-  h.run(8.1);
-  assert.equal(own.s.aspd, ownBefore);
+  h.b.kill(own);
+  h.b.kill(other);
+  h.run(0.4);
+  assert.ok(own.alive);
+  assert.ok(!other.alive);
+  h.b.kill(own);
+  h.run(1);
+  assert.ok(!own.alive);
+  assert.deepEqual(h.b.errors, []);
 });
 
-test('Evernight AUTO skill activates at full SP even without an enemy', (t) => {
-  const h = makeBattle({
-    data: composedData(t),
-    units: [
-      { uid: 'evernight', chessId: id, row: 10, col: 5 },
-      { kind: 'token', tokenId, ownerUid: 'evernight', row: 10, col: 6 },
-    ],
-  });
-  h.step();
-  const owner = h.unit('evernight');
-  const cluster = h.allies().find((u) => u.defId === tokenId);
-  assert.equal(owner.skill.manual, false);
-  assert.equal(owner.skill.rule, 'SP_FULL');
-  cluster.hp = cluster.s.maxHp / 2;
-  h.run(21);
-  assert.ok(owner.skill.activations > 0, 'AUTO skill casts when its 20 SP is full');
-  assert.ok(cluster.hp > cluster.s.maxHp / 2);
-});
-
-test('jellyfish cluster attacks nearby enemies', (t) => {
+test('Long Night detonates on contact', (t) => {
   const data = new DataSource(
     {
       enemies: {
@@ -195,7 +174,7 @@ test('jellyfish cluster attacks nearby enemies', (t) => {
     data,
     units: [
       { uid: 'evernight', chessId: id, row: 10, col: 5 },
-      { kind: 'token', tokenId, ownerUid: 'evernight', row: 10, col: 6 },
+      { kind: 'token', tokenId, ownerUid: 'evernight', row: 10, col: 9 },
     ],
   });
   h.step();
@@ -203,6 +182,55 @@ test('jellyfish cluster attacks nearby enemies', (t) => {
   assert.ok(cluster);
   const enemy = h.spawn('enemy_evernight_probe', { pos: [cluster.tileR, cluster.tileC] });
   const hp = enemy.hp;
-  h.run(3);
+  h.run(0.15);
+  assert.equal(cluster.alive, false);
+  assert.equal(hp - enemy.hp, 815);
+  assert.deepEqual(h.b.errors, []);
   assert.ok(enemy.hp < hp, `cluster did not damage enemy: ${enemy.hp} >= ${hp}`);
+});
+
+test('Evernight keeps her Dreamweave thread and Fragile while Long Night is down', (t) => {
+  const h = makeBattle({
+    data: composedData(t),
+    bonds: { bond_x_currency_protocol_dreamweave: { active: true, count: 2, tier: 1, layers: 0 } },
+    units: [
+      { uid: 'evernight', chessId: id, row: 10, col: 5 },
+      { kind: 'token', tokenId, ownerUid: 'evernight', row: 10, col: 9 },
+    ],
+  });
+  h.step();
+  const token = h.allies().find((u) => u.defId === tokenId);
+  h.b.kill(token);
+  const dummy = enemyRec({ key: 'thread', hp: 10000, speed: 0 });
+  const target = h.b.spawnEnemy(dummy.key, { routeIndex: 0, pos: [10, 7], def: dummy });
+  h.run(0.2);
+  assert.equal(h.b.dreamweaveLinks.size, 1);
+  assert.deepEqual(h.snapshot().dreamweave[0].slice(2), [9, 10]);
+  assert.ok(target.buffs.some((b) => b.status === 'fragile' && b.mods.dmgTakenMul === 1.2));
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('automatic Good Night shortens a running timer and carries only excess into the next death', (t) => {
+  const h = makeBattle({
+    data: composedData(t),
+    units: [
+      { uid: 'evernight', chessId: id, row: 10, col: 5 },
+      { kind: 'token', tokenId, ownerUid: 'evernight', row: 10, col: 6 },
+    ],
+  });
+  h.step();
+  const token = h.allies().find((u) => u.defId === tokenId);
+  const owner = h.unit('evernight');
+  assert.equal(owner.skill.spCost, 14);
+  h.run(6);
+  h.b.kill(token);
+  h.run(4.5);
+  assert.ok(token.alive);
+  assert.equal(owner.skill.activations, 1);
+  h.b.kill(token);
+  h.run(5.5);
+  assert.ok(!token.alive);
+  h.run(1);
+  assert.ok(token.alive);
+  assert.deepEqual(h.b.errors, []);
 });

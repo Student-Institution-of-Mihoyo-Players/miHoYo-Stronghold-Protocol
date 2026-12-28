@@ -1,22 +1,10 @@
 # HSR · Evernight
 
-Evernight is a tier-1 melee Specialist with one block and the Beast Garden (奇兽花园) bond supplied by `currency-protocol`. She also belongs to Dreamweave (梦境交织) and Summon (召唤). Her normal attack uses an Arts projectile shaped like a small jellyfish. For projectile testing, the placeholder cross-shaped range reaches five tiles forward; its side coverage is unchanged.
+Evernight blocks two enemies and gains two layers on each bond when acquired. Enable Currency Protocol and Evernight. In preparation, Long Night appears in front if possible, otherwise in hand. It can be moved separately.
 
-Deploying Evernight during preparation places a separate jellyfish cluster on the first available tile directly in front of her. If that tile is unavailable, the cluster enters the hand. The cluster occupies one tile, blocks two enemies, and can be moved during preparation. Once combat begins, normal board locking applies. Its provisional redeploy time is 40 seconds. The engine records it as a `kind: summon` token, so it is identified as a summon even though it is deployed as a separate piece.
+Long Night cannot attack or block. Contact costs its full maximum HP and deals that amount to enemies on its tile. It returns in 10s. Good Night reduces the timer by 10s, banking unused seconds for later deaths (4 initial SP, 14 automatic SP, 4s cooldown). Active Dreamweave links Evernight to Long Night even while it is down. Her threads apply 20% Fragile.
 
-Jellyfish Shelter (水母庇护, provisional) activates automatically at 20 SP, starting from 0 SP. It restores 25% of the maximum HP of Evernight's own cluster and gives that cluster +30 attack speed for eight seconds. It does not need a target in range. At full HP, only the attack-speed effect is visible. Another Evernight's cluster is never affected. Stats, cost, attack interval, range, SP, healing, and attack-speed values are prototype numbers ([ASSUMED]). The single in-game profession field is Specialist; the cluster's melee damage represents the Guard part of the design.
-
-## Play
-
-Enable **Currency Protocol** and **HSR · Evernight** in the room's Plugins panel. Recruit Evernight from the tier-1 shop, place her during preparation, and move her cluster as needed before starting combat. To check the skill, let the cluster take damage and watch Evernight automatically heal and speed up her own cluster.
-
-The battle model uses the supplied third-anniversary `1413_长夜月` seated Spine rig. The first `Attack` raises her arm and marks the shot at 0.32 seconds. `Aim` holds the umbrella while a target remains; `AttackAim` adds a small arm and body movement for follow-up shots. When no target remains, she returns to seated idle and the umbrella is hidden. The umbrella follows the right-hand bone without gun-style recoil. `Skill` briefly raises it. The cluster uses one image and a single-root-bone bounce for its attack.
-
-The projectile charges at the `evernight-umbrella-tip` bone for 0.2 seconds, then flies at four tiles per second. If the rig has not loaded, the visual uses a fallback point 0.55 tiles in front of Evernight. Damage is still resolved by the combat simulation. The latest umbrella, projectile, and cluster source images are kept under `local-art/evernight-art/`; rebuild the runtime media from the repository root with `node local-art/evernight-spine-3.8/build-media.mjs`.
-
-The character artwork (`assets/art/evernight/avatar.png`, `shop-portrait.png`, and `illustration.png`) is cropped from the [Evernight illustration on the Honkai: Star Rail BWIKI](https://wiki.biligame.com/sr/%E9%95%BF%E5%A4%9C%E6%9C%88). The avatar focuses on her face, the shop portrait on her head and upper body, and the detail illustration keeps her centered without the source image's labels. The source image is stored locally at the Git-ignored `local-art/evernight-art/evernight-illustration-source.png`. Rebuild the three crops with `./local-art/evernight-spine-3.8/build-portraits.ps1` in PowerShell.
-
-To restore the Git-ignored artwork, Spine models, effects, and voices to a clean checkout, install `hsr-evernight-test-0.1.0-assets.zip` from the repository root with `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path-to-zip>`. Package the media ZIP with `npm run package:plugin-assets -- hsr-evernight-test`. After changing any media or this README, run `node tools/plugin.mjs pack hsr-evernight-test` to refresh `plugin.lock.json`.
+[ASSUMED] The zero-range summon hits its own tile for Arts damage.
 
 ## Chinese and English battle voices
 
@@ -24,7 +12,7 @@ The plugin uses the [Chinese](https://honkai-star-rail.fandom.com/wiki/Evernight
 
 Choose **Chinese** or **English** in the game's voice settings. The corresponding `audio.voice` or `audio.voiceEn` bank is selected automatically. Other languages fall back to Chinese for this character. Basic-attack speech uses the voice channel's ten-second per-unit cooldown. The downed line uses the language-aware `die` voice slot, which this fork adds to the battle audio manager. Reapply the plugin in a room that had it enabled before the audio update.
 
-Four short, locally synthesized placeholder effects play for umbrella firing, projectile impact, cluster attack, and Jellyfish Shelter. They use SFX volume independently of speech. Regenerate them with `node local-art/evernight-spine-3.8/build-sfx.mjs <path-to-ffmpeg>`. The Git-ignored `voice/cn/`, `voice/en/`, and `assets/audio/evernight/` files are included in the media ZIP. To fetch the voices again from the wiki's file API, run `./local-art/evernight-spine-3.8/download-voices.ps1` in PowerShell, then repack the plugin and media ZIP.
+Legacy test effects use SFX volume independently of speech. Regenerate them with `node local-art/evernight-spine-3.8/build-sfx.mjs <path-to-ffmpeg>`. The Git-ignored `voice/cn/`, `voice/en/`, and `assets/audio/evernight/` files are included in the media ZIP. To fetch the voices again from the wiki's file API, run `./local-art/evernight-spine-3.8/download-voices.ps1` in PowerShell, then repack the plugin and media ZIP.
 
 ## Verification
 

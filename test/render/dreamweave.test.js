@@ -65,6 +65,9 @@ test('Dreamweave follows the sampled thread endpoints on late join, pause, reduc
   assert.deepEqual(frame(9, true), frame(9.1, true));
   assert.deepEqual(frame(9.2), []);
   assert.deepEqual(lines, []);
+  // The dead summon is absent from the sample. Use the fixed tile carried by the link.
+  drawDreamweave(g, [[1, 2, 7, 10]], new Map([[1, { x: 3, y: 10 }]]), cam, 10, true);
+  assert.deepEqual(lines[0], [a.x, a.y, b.x, b.y]);
 });
 
 test('Quintet restores a banked sword from the sampled snapshot without replaying the sweep', () => {
