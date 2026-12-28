@@ -505,6 +505,12 @@ describe('prep shortcuts stay idle while spectating, eliminated, watching, or on
     const gate = key.indexOf('prepShortcutsSuspended');
     assert.ok(gate > 0, 'onKey calls prepShortcutsSuspended');
     assert.ok(gate < key.indexOf("act === 'buy'"), 'the gate is before a hovered buy');
+    const miracleRoute = key.indexOf('if (slot?.miracle)');
+    assert.ok(miracleRoute > gate && miracleRoute < key.indexOf("shopBlockReason('buy'"));
+    assert.match(
+      key.slice(miracleRoute, key.indexOf("shopBlockReason('buy'")),
+      /actions\.miracle\(idx, slot\.miracle\.serial\)/,
+    );
     assert.ok(gate < key.indexOf('L.canPause || L.paused'), 'the gate is before solo pause');
   });
 });

@@ -718,6 +718,7 @@ export const C2S = {
   // free (Match.timeoutBand); absent / null clears it
   'g.bandFocus': { bandId: nullable(isId), $optional: ['bandId'] },
   'g.buy': { slot: (v) => isInt(v, 0, 15) },
+  'g.miracle': { slot: (v) => isInt(v, 0, 15), serial: (v) => isInt(v, 1, 2147483647) },
   'g.chimera': { bondId: isId, slot: (v) => isInt(v, 0, 15) },
   'g.refresh': {},
   'g.freeze': {},

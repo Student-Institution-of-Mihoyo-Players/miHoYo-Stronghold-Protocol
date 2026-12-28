@@ -31,22 +31,6 @@
         "isCore": false,
         "weight": 0
       }
-    },
-    {
-      "file": "bonds",
-      "id": "bond_x_currency_roster_test_little_giants",
-      "value": {
-        "name": "小小巨人",
-        "desc": "测试盟约；效果尚在设计。",
-        "thresholds": [
-          2,
-          3
-        ],
-        "activeCount": 2,
-        "countMode": "BOARD",
-        "isCore": false,
-        "weight": 0
-      }
     }
   ]
 }
