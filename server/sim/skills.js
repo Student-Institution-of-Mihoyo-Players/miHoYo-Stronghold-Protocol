@@ -141,6 +141,7 @@ export class SkillRuntime {
     this.pending = false; // instant/charges: next attack uses spec.attack
     this.spSpent = 0; // cost of the last successful activation, retained through skillEnd
     this.activations = 0;
+    this.preserveCooldown = false;
     this.lastStart = -Infinity;
     this._buffKey = `skill:${unit.id}`;
     this._trigKeys = null;
@@ -677,7 +678,7 @@ export class SkillRuntime {
   }
 
   /** Activate now (consumes one charge). Returns true on success. */
-  activate(reason = 'manual', { extra = false, free = false } = {}) {
+  activate(reason = 'manual', { extra = false, free = false, preserveCooldown = false } = {}) {
     if (this.noSkill || this.kind === 'passive') return false;
     if (!extra && (this.battle.time < this.cooldownUntil - 1e-9 || (!free && !this.ready))) return false;
     if (this.active && this.isTimed) return false;
@@ -692,9 +693,11 @@ export class SkillRuntime {
       if (this.maxCharges === 1 || wasFull) this.sp = 0;
     }
     this.activations++;
+    // Timed skills and attack overrides may end on a later tick. Keep this choice with the cast.
+    this.preserveCooldown = preserveCooldown;
     this.lastStart = this.battle.time;
     const b = this.battle;
-    if (this.manual) this.opReadyAt = b.time + AUTO_OP_COOLDOWN;
+    if (!preserveCooldown && this.manual) this.opReadyAt = b.time + AUTO_OP_COOLDOWN;
     if (this.isTimed) {
       this.active = true;
       this.timeLeft =
@@ -728,7 +731,7 @@ export class SkillRuntime {
       // only: the cast is no attack, the unit's attacks / heals keep their own rhythm. [ASSUMED] one attack interval: PRTS
       // prints no 前后摇 for such casts. A cast made right before an attack (DEFAULT) is paced by those attacks already;
       // a cast onEnd opened again owns its own gap.
-      if (!this.active && !this.spec.attack && !this._beforeAttack && u.alive && u.s.interval > 0)
+      if (!preserveCooldown && !this.active && !this.spec.attack && !this._beforeAttack && u.alive && u.s.interval > 0)
         this.nextCastAt = b.time + u.s.interval;
     }
     return true;
@@ -778,7 +781,7 @@ export class SkillRuntime {
     this.ammoLeft = 0;
     this.ammoMax = 0;
     const n = this.activations;
-    if (this.spec.endCooldown > 0) this.cooldownUntil = b.time + this.spec.endCooldown;
+    if (!this.preserveCooldown && this.spec.endCooldown > 0) this.cooldownUntil = b.time + this.spec.endCooldown;
     this._call('onEnd', { reason });
     // onEnd started the next cast (耀骑士临光 S2 retreats on its duration end and 不屈 redeploys her inside that call; the
     // deploy-timed skill starts again, PR #109): that cast owns the mods and its events — a trailing skillEnd would make

@@ -29,10 +29,9 @@ export function install(battle) {
     const { skill, seq } = entry;
     if (deployed(unit) && unit.deploySeq === seq && unit.skill === skill) {
       if (!unit.canAct || unit.s.flags.silence || skill.pending || (skill.active && skill.isTimed)) return;
-      if (!skill.extraTargetSatisfied() || !skill.activate(SYNERGY, { extra: true })) return;
-      if (--entry.count === 0) pending.delete(unit);
-      battle.fx('quintetSpent', { at: battle.time, id: unit.id, count: entry.count });
-      if (entry.count > 0) battle.after(0, () => flush(unit));
+      if (!skill.extraTargetSatisfied() || !skill.activate(SYNERGY, { extra: true, preserveCooldown: true })) return;
+      pending.delete(unit);
+      battle.fx('quintetSpent', { at: battle.time, id: unit.id, count: 0 });
     } else pending.delete(unit);
   }
   // Targets can enter range without firing a skill event.
@@ -57,10 +56,9 @@ export function install(battle) {
         battle.addLayers(pid, ID, team.length, 'bond:highCloudQuintet', { source: unit });
       for (const u of team) {
         if (!u.skill || u.skill.noSkill || u.skill.kind === 'passive') continue;
-        const entry = pending.get(u);
-        if (entry && entry.seq === u.deploySeq && entry.skill === u.skill) entry.count++;
-        else pending.set(u, { skill: u.skill, seq: u.deploySeq, count: 1 });
-        rewards.push({ id: u.id, defId: u.defId, count: pending.get(u).count });
+        // One slot per member. A trigger refreshes the same slot even when no target is available.
+        pending.set(u, { skill: u.skill, seq: u.deploySeq });
+        rewards.push({ id: u.id, defId: u.defId, count: 1 });
         battle.after(0, () => flush(u));
       }
       battle.fx('quintetSynergy', { at: battle.time, members: rewards });

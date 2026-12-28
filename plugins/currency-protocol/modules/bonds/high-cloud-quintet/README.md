@@ -9,7 +9,8 @@ The stand-alone Imbibitor Lunae plugin supplies the last member.
 - **2 members** — [ASSUMED] The provisional outgoing DMG bonus is 20% plus 0.4 percentage points per live layer.
   Count successful member Skill starts per player. Every tenth start gives each deployed member one extra cast.
   Only casts from Five Knights Synergy are excluded. The extra cast ignores SP and cooldown requirements.
-  Each member banks extra casts independently until its Skill can start with its normal targeting requirements.
+  Each member can hold one unused cast. Further triggers cannot stack it while the member waits for a valid target.
+  A gold sword marks a pending cast. Spending it leaves the normal cooldown and next automatic cast time unchanged.
   Timed Skills and pending attacks finish first. Only successful starts spend a banked cast.
   Unused casts expire when that deployment or battle ends.
 - **3 members** — Each trigger also grants one layer per deployed member through the normal battle layer rules.

@@ -304,7 +304,7 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
   assert.equal(extras, 2);
   assert.deepEqual(low.b.errors, []);
 
-  // Queue two bonuses with no single-enemy target. A new deployment must not inherit them.
+  // Two triggers without a target bank one bonus. A new deployment must not inherit it.
   for (const redeployed of [false, true]) {
     const field = start();
     const [leader, waiting] = field.b.allyUnits;
@@ -320,7 +320,7 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
     const rewards = field.eventsOf('fx').filter((e) => e[1] === 'quintetSynergy');
     assert.deepEqual(
       rewards.map((e) => e[4].members.find((m) => m.id === waiting.id).count),
-      [1, 2],
+      [1, 1],
     );
     if (redeployed) waiting.deploySeq++;
     field.spawn('enemy_1422_lrsldr', {
@@ -328,11 +328,11 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
       mods: { hpMul: 1000, speedMul: 0, atkMul: 0 },
     });
     for (let i = 0; i < 5; i++) field.step();
-    assert.equal(released, redeployed ? 0 : 2);
+    assert.equal(released, redeployed ? 0 : 1);
     const spent = field.eventsOf('fx').filter((e) => e[1] === 'quintetSpent' && e[4].id === waiting.id);
     assert.deepEqual(
       spent.map((e) => e[4].count),
-      redeployed ? [] : [1, 0],
+      redeployed ? [] : [0],
     );
     assert.equal(field.b._pp('p_0').quintetCasts, 0);
     assert.deepEqual(field.b.errors, []);

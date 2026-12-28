@@ -77,23 +77,13 @@ export function createQuintetVisual(P, layer, views) {
       if (!m.root) {
         m.root = new P.Container();
         m.icon = new P.Graphics();
-        m.countText = new P.Text('', {
-          fontSize: 12,
-          fontWeight: 'bold',
-          fill: 0xffedaa,
-          stroke: 0x271805,
-          strokeThickness: 3,
-        });
-        m.countText.anchor.set(0, 0.5);
-        m.countText.x = 9;
-        m.root.addChild(m.icon, m.countText);
+        m.root.addChild(m.icon);
         v.hud.addChild(m.root);
       }
-      const { root, icon, countText } = m;
+      const { root, icon } = m;
       const pulse = Math.min(1, Math.max(0, age / 0.53));
-      root.position.set(v.hpBg.x - 22, v.hpBg.y - 5);
+      root.position.set(v.hpBg.x - 14, v.hpBg.y - 5);
       root.visible = v.hpBg.visible;
-      countText.text = m.count ? String(m.count) : '';
       icon.clear();
       if (m.count) {
         icon.lineStyle(1, 0xffdd84).beginFill(0x30243a, 0.95).drawCircle(0, 0, 9).endFill();

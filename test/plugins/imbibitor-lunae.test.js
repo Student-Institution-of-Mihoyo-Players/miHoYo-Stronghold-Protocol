@@ -185,6 +185,29 @@ test('Water bolts, extra train casts, Terrae retaliation and Counter sharing', a
     { enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 0, speed: 0, atk: 0 }) } },
     new DataSource(built.data),
   );
+  // The tenth Lunae cast starts his cooldown and immediately earns a free cast.
+  const quintet = 'bond_x_currency_protocol_high_cloud_quintet';
+  const field = makeBattle({
+    data,
+    units: [{ kind: 'chess', uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 4, dir: 'RIGHT' }],
+    bonds: { [quintet]: { count: 2, active: true, tier: 1, layers: 0 } },
+  });
+  field.step();
+  const skill = field.b.allyUnits[0].skill;
+  field.spawn(dummy, { pos: [10, 7] });
+  for (let i = 0; i < 10; i++) assert.ok(skill.activate('test', { extra: true }));
+  const regular = [skill.cooldownUntil, skill.nextCastAt];
+  assert.ok(regular.every((time) => time > field.b.time));
+  skill.gainSp(skill.spCost, 'bond');
+  field.b.allyUnits[0].s.flags.silence = true;
+  field.step();
+  field.b.allyUnits[0].s.flags.silence = false;
+  field.step();
+  field.step();
+  assert.equal(skill.activations, 11);
+  assert.deepEqual([skill.cooldownUntil, skill.nextCastAt], regular);
+  assert.deepEqual(field.b.errors, []);
+
   const counter = styles[0];
   const h = makeBattle({
     data,
