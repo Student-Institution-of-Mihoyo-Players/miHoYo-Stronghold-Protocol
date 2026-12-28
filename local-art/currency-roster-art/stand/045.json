@@ -1,0 +1,223 @@
+{
+  "source": "1505",
+  "ground": -342,
+  "center": -5,
+  "hips": [
+    [85, 90],
+    [-95, 90]
+  ],
+  "hide": ["ZDtui", "YDtui", "ZXtui", "YXtui", "Zjiao", "Yjiao", "qun", "qun1"],
+  "pose": {
+    "身体33": {
+      "rotation": 18
+    },
+    "身体34": {
+      "rotation": 22
+    }
+  },
+  "adjust": {
+    "Ahudiejie2": {
+      "pivot": [-170, 200],
+      "rotation": 25
+    }
+  },
+  "parts": [
+    {
+      "name": "back thigh",
+      "leg": "back",
+      "before": "YDbi",
+      "fill": "#c0a9ab",
+      "stroke": "#381038",
+      "width": 8,
+      "paint": [
+        [-135, 140],
+        [-50, 140],
+        [-46, 60],
+        [-56, -10],
+        [-138, -10],
+        [-146, 60]
+      ]
+    },
+    {
+      "from": "ZXtui",
+      "leg": "back",
+      "before": "YDbi",
+      "x": -35,
+      "y": -167,
+      "rotation": -14,
+      "scaleX": 0.85
+    },
+    {
+      "from": "Zjiao",
+      "leg": "back",
+      "before": "YDbi",
+      "x": -97,
+      "y": -238,
+      "rotation": -18,
+      "scale": 0.9
+    },
+    {
+      "name": "back toe cap over the drawn sole",
+      "leg": "back",
+      "before": "YDbi",
+      "fill": "#41374a",
+      "stroke": "#2a0f2c",
+      "width": 6,
+      "smooth": false,
+      "paint": [
+        [-67, -269],
+        [-39, -263],
+        [-13, -267],
+        [-8, -280],
+        [-6, -316],
+        [-9, -337],
+        [-77, -337],
+        [-83, -307],
+        [-81, -285]
+      ]
+    },
+    {
+      "name": "back platform",
+      "leg": "back",
+      "before": "YDbi",
+      "fill": "#a0183a",
+      "stroke": "#2a0f2c",
+      "width": 6,
+      "smooth": false,
+      "paint": [
+        [-82, -319],
+        [-8, -319],
+        [-9, -338],
+        [-77, -338]
+      ]
+    },
+    {
+      "name": "front thigh",
+      "leg": "front",
+      "before": "YDbi",
+      "fill": "#c0a9ab",
+      "stroke": "#381038",
+      "width": 8,
+      "paint": [
+        [40, 140],
+        [125, 140],
+        [136, 60],
+        [128, -10],
+        [46, -10],
+        [36, 60]
+      ]
+    },
+    {
+      "from": "ZXtui",
+      "leg": "front",
+      "before": "YDbi",
+      "x": 25,
+      "y": -167,
+      "rotation": 14,
+      "scaleX": -0.85
+    },
+    {
+      "from": "Zjiao",
+      "leg": "front",
+      "before": "YDbi",
+      "x": 87,
+      "y": -238,
+      "rotation": 18,
+      "scaleX": -0.9,
+      "scaleY": 0.9
+    },
+    {
+      "name": "front toe cap over the drawn sole",
+      "leg": "front",
+      "before": "YDbi",
+      "fill": "#41374a",
+      "stroke": "#2a0f2c",
+      "width": 6,
+      "smooth": false,
+      "paint": [
+        [57, -269],
+        [29, -263],
+        [3, -267],
+        [-2, -280],
+        [-4, -316],
+        [-1, -337],
+        [67, -337],
+        [73, -307],
+        [71, -285]
+      ]
+    },
+    {
+      "name": "front platform",
+      "leg": "front",
+      "before": "YDbi",
+      "fill": "#a0183a",
+      "stroke": "#2a0f2c",
+      "width": 6,
+      "smooth": false,
+      "paint": [
+        [72, -319],
+        [-2, -319],
+        [-1, -338],
+        [67, -338]
+      ]
+    },
+    {
+      "name": "skirt",
+      "before": "YDbi",
+      "fill": "#514961",
+      "stroke": "#2c1534",
+      "width": 9,
+      "smooth": false,
+      "paint": [
+        [-105, 240],
+        [100, 240],
+        [182, 5],
+        [140, -14],
+        [95, -4],
+        [45, -22],
+        [-5, -10],
+        [-55, -24],
+        [-105, -8],
+        [-150, -18],
+        [-190, 5]
+      ]
+    },
+    {
+      "name": "pleat shade 1",
+      "before": "YDbi",
+      "fill": "#3b333f",
+      "smooth": false,
+      "paint": [
+        [62, 200],
+        [140, -12],
+        [98, -4]
+      ]
+    },
+    {
+      "name": "pleat shade 2",
+      "before": "YDbi",
+      "fill": "#3b333f",
+      "smooth": false,
+      "paint": [
+        [22, 200],
+        [45, -20],
+        [-2, -10]
+      ]
+    },
+    {
+      "name": "pleat shade 3",
+      "before": "YDbi",
+      "fill": "#3b333f",
+      "smooth": false,
+      "paint": [
+        [-18, 200],
+        [-55, -22],
+        [-102, -8]
+      ]
+    }
+  ],
+  "bones": {
+    "torso": "身体",
+    "head": "身体22"
+  }
+}

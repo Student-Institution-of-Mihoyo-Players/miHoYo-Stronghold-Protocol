@@ -1,0 +1,94 @@
+{
+  "source": "1403",
+  "ground": -300,
+  "center": 75,
+  "hips": [
+    [150, 110],
+    [0, 110]
+  ],
+  "hide": ["1L leg", "1R leg", "1L leg2", "1R leg2", "1L leg2 shi", "1R leg2 shi"],
+  "parts": [
+    {
+      "from": "1L leg2 shi",
+      "leg": "back",
+      "before": "77body bo2",
+      "x": -100.0,
+      "y": -185.0,
+      "rotation": 20
+    },
+    {
+      "from": "1R leg2 shi",
+      "leg": "front",
+      "before": "77body bo2",
+      "x": 215.0,
+      "y": -190.0,
+      "rotation": -13
+    },
+    {
+      "name": "back thigh",
+      "leg": "back",
+      "before": "77body bo2",
+      "fill": "#fff1e9",
+      "stroke": "#5e1f1c",
+      "width": 9,
+      "paint": [
+        [-76, 150],
+        [70, 150],
+        [64, 22],
+        [54, -8],
+        [-76, -8],
+        [-68, 22]
+      ],
+      "smooth": false
+    },
+    {
+      "from": "1L leg2",
+      "leg": "back",
+      "before": "77body bo2",
+      "x": -10.1,
+      "y": -107.3,
+      "rotation": 24,
+      "clip": [
+        [-0.997, -0.381],
+        [2.387, 0.733],
+        [0.094, 4.543],
+        [-3.29, 3.428]
+      ]
+    },
+    {
+      "name": "front thigh",
+      "leg": "front",
+      "before": "77body bo2",
+      "fill": "#fff1e9",
+      "stroke": "#5e1f1c",
+      "width": 9,
+      "paint": [
+        [85, 150],
+        [215, 150],
+        [196, -25],
+        [198, -55],
+        [78, -55],
+        [64, -25]
+      ],
+      "smooth": false
+    },
+    {
+      "from": "1R leg2",
+      "leg": "front",
+      "before": "77body bo2",
+      "x": 128.6,
+      "y": -119.9,
+      "rotation": -13,
+      "clip": [
+        [-1.922, 0.556],
+        [2.718, -0.077],
+        [4.298, 3.971],
+        [-0.342, 4.605]
+      ]
+    }
+  ],
+  "bones": {
+    "torso": "body",
+    "head": "head"
+  }
+}

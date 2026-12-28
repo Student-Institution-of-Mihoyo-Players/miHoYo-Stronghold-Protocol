@@ -226,10 +226,12 @@ export function encode41(doc) {
   w.uint(clips.length);
   for (const [name, clip] of clips) {
     w.string(name);
-    for (const key of Object.keys(clip)) assert.ok(['slots', 'bones', 'events'].includes(key), `unsupported ${key}`);
+    for (const key of Object.keys(clip))
+      assert.ok(['slots', 'bones', 'events', 'deform'].includes(key), `unsupported ${key}`);
     const slots = Object.entries(clip.slots ?? {});
     const bones = Object.entries(clip.bones ?? {});
-    const count = [...slots, ...bones].reduce((n, [, t]) => n + Object.keys(t).length, 0);
+    const deform = Object.entries(clip.deform ?? {}); // slot -> attachment -> frames, default skin only
+    const count = [...slots, ...bones, ...deform].reduce((n, [, t]) => n + Object.keys(t).length, 0);
     w.uint(count + Number(!!clip.events?.length));
     w.uint(slots.length);
     for (const [slotName, timelines] of slots) {
@@ -271,7 +273,32 @@ export function encode41(doc) {
         });
       }
     }
-    for (let i = 0; i < 5; i++) w.uint(0); // IK, transform, path, deform, draw order
+    for (let i = 0; i < 3; i++) w.uint(0); // IK, transform, path
+    w.uint(Number(deform.length > 0));
+    if (deform.length) {
+      w.uint(0); // the default skin
+      w.uint(deform.length);
+      for (const [slotName, attachments] of deform) {
+        w.uint(at(slot, slotName));
+        w.uint(Object.keys(attachments).length);
+        for (const [key, frames] of Object.entries(attachments)) {
+          w.uint(ref(key));
+          w.byte(0);
+          w.uint(frames.length);
+          w.uint(beziers(frames, 1));
+          frames.forEach((f, i) => {
+            w.float(f.time ?? 0);
+            if (i) writeCurve(w, frames[i - 1].curve, 1);
+            const v = f.vertices ?? [];
+            w.uint(v.length);
+            if (!v.length) return;
+            w.uint(f.offset ?? 0);
+            w.float(...v);
+          });
+        }
+      }
+    }
+    w.uint(0); // draw order
     w.uint(clip.events?.length ?? 0);
     for (const e of clip.events ?? []) {
       w.float(e.time ?? 0);

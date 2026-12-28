@@ -1,0 +1,137 @@
+{
+  "source": "1217",
+  "ground": -400,
+  "center": 70,
+  "hips": [
+    [165, 90],
+    [15, 90]
+  ],
+  "hide": ["左大腿", "左小腿", "右大腿", "右小腿"],
+  "parts": [
+    {
+      "name": "front thigh",
+      "leg": "front",
+      "before": "左衣摆",
+      "fill": "#fff0e4",
+      "stroke": "#5b2a22",
+      "width": 9,
+      "paint": [
+        [92, 130],
+        [240, 130],
+        [238, 20],
+        [222, -110],
+        [212, -150],
+        [108, -150],
+        [102, -100],
+        [92, 10]
+      ]
+    },
+    {
+      "from": "左小腿",
+      "leg": "front",
+      "before": "左衣摆",
+      "x": 176,
+      "y": -190,
+      "rotation": -10,
+      "clip": [
+        [0, 0.2],
+        [1, 0.27],
+        [1, 1],
+        [0, 1]
+      ]
+    },
+    {
+      "name": "back thigh",
+      "leg": "back",
+      "before": "左衣摆",
+      "fill": "#fff0e4",
+      "stroke": "#5b2a22",
+      "width": 9,
+      "paint": [
+        [-62, 130],
+        [92, 130],
+        [90, 10],
+        [76, -100],
+        [70, -150],
+        [-36, -150],
+        [-42, -100],
+        [-60, 20]
+      ]
+    },
+    {
+      "from": "右小腿",
+      "leg": "back",
+      "before": "左衣摆",
+      "x": 0,
+      "y": -190,
+      "rotation": 6,
+      "clip": [
+        [0, 0.27],
+        [1, 0.2],
+        [1, 1],
+        [0, 1]
+      ]
+    },
+    {
+      "name": "front shorts",
+      "leg": "front",
+      "before": "左衣摆",
+      "fill": "#6d5550",
+      "stroke": "#2e1a1a",
+      "width": 9,
+      "smooth": false,
+      "paint": [
+        [70, 190],
+        [250, 190],
+        [256, 42],
+        [84, 34]
+      ]
+    },
+    {
+      "name": "back shorts",
+      "leg": "back",
+      "before": "左衣摆",
+      "fill": "#80655e",
+      "stroke": "#2e1a1a",
+      "width": 9,
+      "smooth": false,
+      "paint": [
+        [-70, 190],
+        [95, 190],
+        [98, 34],
+        [-78, 42]
+      ]
+    },
+    {
+      "name": "front hem",
+      "leg": "front",
+      "before": "左衣摆",
+      "fill": "#2c5a63",
+      "stroke": "#14262e",
+      "width": 9,
+      "smooth": false,
+      "paint": [
+        [82, 62],
+        [257, 70],
+        [258, 32],
+        [82, 24]
+      ]
+    },
+    {
+      "name": "back hem",
+      "leg": "back",
+      "before": "左衣摆",
+      "fill": "#2c5a63",
+      "stroke": "#14262e",
+      "width": 9,
+      "smooth": false,
+      "paint": [
+        [-80, 70],
+        [98, 62],
+        [98, 24],
+        [-81, 32]
+      ]
+    }
+  ],
+  "bones": { "torso": "bone3", "head": "bone6" }
+}

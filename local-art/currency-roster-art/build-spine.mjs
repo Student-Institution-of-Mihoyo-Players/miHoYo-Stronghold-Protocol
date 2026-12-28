@@ -213,8 +213,14 @@ export function build(rest, skill, name) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = path.resolve(process.argv[2] ?? path.join(ROOT, 'plugins/currency-roster-test/assets/spine'));
-  const names = readdirSync(dir).sort();
-  assert.equal(names.length, 35);
+  // Characters with a file in stand/ have a real model from build-stand.mjs.
+  const standing = new Set(
+    readdirSync(path.join(ROOT, 'local-art/currency-roster-art/stand')).map((f) => f.slice(0, 3)),
+  );
+  const names = readdirSync(dir)
+    .filter((name) => !standing.has(name))
+    .sort();
+  assert.equal(names.length, 12);
   for (const name of names) {
     const atlas = readFileSync(path.join(dir, name, `${name}.atlas`), 'utf8');
     const sizes = [...atlas.matchAll(/^bounds:\d+,\d+,(\d+),(\d+)$/gm)].map((m) => [+m[1], +m[2]]);
@@ -227,3 +233,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   console.log(`${names.length} sticker models`);
 }
+
+export { SKILL_TIME, add, inCubic, outBack, outBounce, outCubic, round, shake, tween, wave };

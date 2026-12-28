@@ -1,0 +1,99 @@
+{
+  "source": "1408",
+  "ground": -330,
+  "center": 65,
+  "hips": [
+    [135, 120],
+    [-20, 120]
+  ],
+  "hide": ["yibai-h", "YDT", "ZDT", "ZXT", "YXT", "yibai-y1", "yibai-y2"],
+  "parts": [
+    {
+      "name": "coat lining",
+      "before": "YDB",
+      "fill": "#4a3320",
+      "stroke": "#2a1826",
+      "width": 10,
+      "smooth": false,
+      "paint": [
+        [-90, 200],
+        [210, 200],
+        [250, -150],
+        [60, -185],
+        [-130, -150]
+      ]
+    },
+    {
+      "name": "right coat tail",
+      "from": "yibai-z",
+      "before": "YDB",
+      "x": 202,
+      "y": -17,
+      "rotation": -14,
+      "scaleX": -1,
+      "clip": [
+        [0.4, 0.26],
+        [1, 0.26],
+        [1, 1],
+        [0, 1],
+        [0, 0.4]
+      ]
+    },
+    {
+      "name": "back thigh",
+      "leg": "back",
+      "before": "YJJ2",
+      "fill": "#45425a",
+      "stroke": "#17131f",
+      "width": 10,
+      "smooth": false,
+      "paint": [
+        [-95.0, 222],
+        [55.0, 222],
+        [50.0, 0],
+        [-90.0, 0]
+      ]
+    },
+    {
+      "from": "ZXT",
+      "leg": "back",
+      "before": "YJJ2",
+      "x": 17,
+      "y": -154,
+      "rotation": -33
+    },
+    {
+      "name": "front thigh",
+      "leg": "front",
+      "before": "YJJ2",
+      "fill": "#504d66",
+      "stroke": "#17131f",
+      "width": 10,
+      "smooth": false,
+      "paint": [
+        [63.0, 222],
+        [213.0, 222],
+        [208.0, 0],
+        [68.0, 0]
+      ]
+    },
+    {
+      "from": "ZXT",
+      "leg": "front",
+      "before": "YJJ2",
+      "x": 175,
+      "y": -154,
+      "rotation": -33
+    }
+  ],
+  "bones": {
+    "torso": "bone3",
+    "head": "bone15"
+  },
+  "adjust": {
+    "yibai-z": {
+      "pivot": [-40, 190],
+      "rotation": 6
+    }
+  }
+}

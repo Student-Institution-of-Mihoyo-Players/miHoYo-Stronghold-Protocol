@@ -212,7 +212,7 @@ test('the design roster is the only visible shop roster in its test version', (t
     fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/plugin.lock.json'), 'utf8'),
   ).spine;
   for (const c of visible) {
-    // Star Rail pictures on cards and a sticker model on the board. Effects stay borrowed.
+    // Star Rail pictures on cards and a standing or sticker model on the board. Effects stay borrowed.
     assert.equal(c.assets.avatar, c.charId);
     assert.equal(c.assets.portrait, c.charId);
     for (const kind of ['avatar', 'portrait', 'illust'])
@@ -221,7 +221,7 @@ test('the design roster is the only visible shop roster in its test version', (t
     assert.equal(c.fx.unit, 'char_140_whitew');
     const skel = art[c.charId].spine.front.skel;
     assert.deepEqual(models[skel].hits, { Attack: [0.6], Skill: [0.567] }, 'hit frames of the borrowed effects');
-    // AimRange keeps attacks from cutting the skill clip, which shows a second sticker.
+    // AimRange keeps attacks from cutting the skill clip, which shows a second sticker or a held pose.
     for (const name of ['Idle', 'AimRange', 'Start', 'Attack', 'Skill', 'Die'])
       assert.ok(models[skel].animations[name] > 0, name);
     assert.equal(models[skel].animations.Skill, 2.5);

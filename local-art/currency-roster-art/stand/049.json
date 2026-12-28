@@ -1,0 +1,60 @@
+{
+  "source": "1204",
+  "ground": -330,
+  "center": 55,
+  "hips": [
+    [145, 130],
+    [-35, 130]
+  ],
+  "hide": ["大腿", "左小腿", "右小腿"],
+  "parts": [
+    {
+      "name": "trouser seat",
+      "before": "身体",
+      "fill": "#7d1a1a",
+      "stroke": "#2a0a0c",
+      "width": 10,
+      "smooth": true,
+      "paint": [
+        [-90, 220],
+        [200, 220],
+        [190, 90],
+        [55, 25],
+        [-80, 90]
+      ]
+    },
+    {
+      "from": "左小腿",
+      "leg": "back",
+      "before": "身体",
+      "x": -56,
+      "y": -81,
+      "rotation": -55
+    },
+    {
+      "from": "左小腿",
+      "leg": "front",
+      "before": "身体",
+      "x": 166,
+      "y": -81,
+      "rotation": 55,
+      "scaleX": -1
+    }
+  ],
+  "bones": {
+    "torso": "身体2",
+    "head": "身体4"
+  },
+  "adjust": {
+    "披风": {
+      "pivot": [55, 330],
+      "scaleX": 0.74,
+      "scaleY": 1.12
+    },
+    "裙摆": {
+      "pivot": [55, 200],
+      "scaleX": 0.68,
+      "scaleY": 1.1
+    }
+  }
+}

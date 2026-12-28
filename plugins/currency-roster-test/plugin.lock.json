@@ -1,12 +1,12 @@
 {
   "lock": 1,
   "id": "currency-roster-test",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "8a601bf916cd805e1096f0988ab06adaf89deb3510ccba2e37fcc50d9a552815",
-      "bytes": 5041
+      "sha256": "9b1b15451602f249fd0f53f3d0d670b9c7fb903825afbffe75e7e25d5763a4c6",
+      "bytes": 5594
     },
     "assets/art/002/avatar.webp": {
       "sha256": "0e5a9e1ad1c3cd22d055391f4d766694f31a205a6817ffa0125a205c21247a99",
@@ -453,40 +453,40 @@
       "bytes": 10822
     },
     "assets/spine/005/005.atlas": {
-      "sha256": "87445cd2594a666241bc20adb27a178d4a95625fdc7ffdf8b9fd6dac27266c89",
-      "bytes": 96
+      "sha256": "d9399dae4f45e0915552cb467dae8abd3cd052ec0583038eb7606126fbabb617",
+      "bytes": 2981
     },
     "assets/spine/005/005.png": {
-      "sha256": "ef86a7366c4d33297967bc4bb46e42d44a195453051d875514f89db7d18fd8e5",
-      "bytes": 167084
+      "sha256": "ec3481d39f910e7c8ad4fde598e7222a02871c07f6dec6cdec0bf39289725f71",
+      "bytes": 487986
     },
     "assets/spine/005/005.skel": {
-      "sha256": "f9c3f5d0281080eae2049322de01859a0430010acca1e9850ea399cf4d37eab8",
-      "bytes": 10822
+      "sha256": "ab8f3d04d45ae51e3bbdf916cf097646a3a179d6d7bf394c12ff8f635701c23f",
+      "bytes": 298324
     },
     "assets/spine/007/007.atlas": {
-      "sha256": "4a2476400984de6ade8e61c5b89af9bed58f7512f3c5501c3ffc510b16f89e5c",
-      "bytes": 96
+      "sha256": "597fb51e467bf4161d50e2a7d838c30bd1af88da1899122a5ac4cd59705ef892",
+      "bytes": 1753
     },
     "assets/spine/007/007.png": {
-      "sha256": "7a332958bb8d6c71f84c7a4ab9051a4b5bacdb8414af00d45801724f1800c710",
-      "bytes": 450196
+      "sha256": "96d641b590ac83eee6b69abb57ae387fc066362948d4bc729986143a840af8e7",
+      "bytes": 261948
     },
     "assets/spine/007/007.skel": {
-      "sha256": "a82f058843992e590a12795523d6f9095055d7ee95c7b0c1d6d7c352d8235e52",
-      "bytes": 10822
+      "sha256": "6b4c69339b86d5b77e5bcbd5f7bcbdc3ac6e0d5e536a01db074069688fa97a21",
+      "bytes": 274911
     },
     "assets/spine/008/008.atlas": {
-      "sha256": "0abb52a512236f81d6410deac217c767222a7d6bbbb6957c311b94e4150e0c35",
-      "bytes": 96
+      "sha256": "43ae4e5564f733e6b11d0314af5f6afa3f9f0fbd716f1c07792715c7bc3502d0",
+      "bytes": 2578
     },
     "assets/spine/008/008.png": {
-      "sha256": "e3f38f89c6fdfa081203dbd6b5682c94ec3b991b4f9abd303abf07d0729a9f92",
-      "bytes": 156123
+      "sha256": "00bb4017ed1aa19c8abb564262b338e72e8a43718ec0765dd056d66292cea439",
+      "bytes": 590040
     },
     "assets/spine/008/008.skel": {
-      "sha256": "ca9f3b08f6f62d75e5ac99b99dd4eeb0c4a28f1f9fbfc0ac652ce8c0e14ec14d",
-      "bytes": 10822
+      "sha256": "bcc83c5e98bebb68a0125dc5d9fbea08923b373676b42b9ad5de302714bfb068",
+      "bytes": 326314
     },
     "assets/spine/009/009.atlas": {
       "sha256": "e09540e72fc9852cef5e27aee27233be066e12709506e153ce35b89dde51e59b",
@@ -537,52 +537,52 @@
       "bytes": 10822
     },
     "assets/spine/014/014.atlas": {
-      "sha256": "f806958f93361803d0adaa4dcc2018c6645461a9b8d80694c723f5f71dca1d29",
-      "bytes": 96
+      "sha256": "c1bca800695560c65299d11ab65e7b42ebc9bfdb150f2f5c2ffb4bfd4b61207c",
+      "bytes": 3005
     },
     "assets/spine/014/014.png": {
-      "sha256": "34c7b269f9e38d52e30e3c05fc1d924278ffbd2e93ac21c81a14d116cc2930c7",
-      "bytes": 379454
+      "sha256": "5930c070339d350e455d98b553e17a9c8b6f4c05fd2f05540b163ae025d46831",
+      "bytes": 346024
     },
     "assets/spine/014/014.skel": {
-      "sha256": "80594a11d7421841800e88cbcf21d9c30ac4cfa7b4b1ed4bc97014666c492f15",
-      "bytes": 10822
+      "sha256": "91ea7f827c93e22c28bba7b34280cfc6f11b03b995006882c5ad67530934be19",
+      "bytes": 361720
     },
     "assets/spine/015/015.atlas": {
-      "sha256": "c0cd9ed1c89b2175f496c44b33d898b9f62e764c3353f143c7698dc7137165a3",
-      "bytes": 96
+      "sha256": "422e62d86d0202c22965f415c28955c73a6900600c5c2490d975d08243370f2f",
+      "bytes": 2487
     },
     "assets/spine/015/015.png": {
-      "sha256": "6efd1392c01b26fb792eea6c23609d81d7d5b9559957dfb9eecdcfb51267a81a",
-      "bytes": 155737
+      "sha256": "749aa237b3d38420231e4044df7069928092558f54bd682442dfcc4b72e401f8",
+      "bytes": 315494
     },
     "assets/spine/015/015.skel": {
-      "sha256": "bb617545d8ffdaef0894c81d678f7869a84a992c5af4d229829d23d0e912cf4c",
-      "bytes": 10822
+      "sha256": "e0cb194412bb0a4787b112d1588489e06b439b43ad7e9551f14b99b17cc85fbf",
+      "bytes": 344022
     },
     "assets/spine/016/016.atlas": {
-      "sha256": "2f20eab7d7628273cc9b757f71ab04f8ce2c1c2ef2ba23d19e9d114e195ce26c",
-      "bytes": 96
+      "sha256": "275524d2e5e1294ae8fadb9e84c8d6f8e9c628e08099a9eea0d17d23813ab2e9",
+      "bytes": 3146
     },
     "assets/spine/016/016.png": {
-      "sha256": "698453f276c53b70bad5ba7120711b93db994b3a96cb346958e05b2d4145521a",
-      "bytes": 476925
+      "sha256": "bb4478244449c4f78d9d745261e78424082501da3e2caae9aa4489a4648b10ec",
+      "bytes": 232074
     },
     "assets/spine/016/016.skel": {
-      "sha256": "40f22fcff09d761bb282ebede2d23fec276c35b3769829bf415237e650bc43b0",
-      "bytes": 10822
+      "sha256": "f5fb67ec6c64c869e2d9b8a0c3d8d710315be37d14a7c2448e2e29b22fcb7a27",
+      "bytes": 259180
     },
     "assets/spine/018/018.atlas": {
-      "sha256": "6d0b1b1a630caca8747c18dc2e4aa61450246c74295d42a37febc5d93ab5e473",
-      "bytes": 96
+      "sha256": "467ad874d8e23601276dd313faa77b42182ba0862672427f2f2c37a6f980a05e",
+      "bytes": 4053
     },
     "assets/spine/018/018.png": {
-      "sha256": "37fbae0c1646e4537d9fa1c1f042dee3c8a3a07d33495cc68ada514eb6a20c63",
-      "bytes": 180755
+      "sha256": "3dad61560b2b91bbaaf904abcd3a02d45e6b92d6e84cd41cc3986fde3ec36903",
+      "bytes": 574546
     },
     "assets/spine/018/018.skel": {
-      "sha256": "0f7c2565b3711868d4c0f236ccc7f5f97abd003d971807293b7ed46dd2e72ed2",
-      "bytes": 10822
+      "sha256": "9aef3e1aec610247b6661467c0ab587660744dafe0430927f40ff719fdccc1f6",
+      "bytes": 637251
     },
     "assets/spine/019/019.atlas": {
       "sha256": "4be5d73c1d5e50bf81f0c51c4f96d30acf2d9d032e1d94199212cce0bfe8aab1",
@@ -621,76 +621,76 @@
       "bytes": 10822
     },
     "assets/spine/023/023.atlas": {
-      "sha256": "d6d98857b034537ff14ee73700f844975a5ef7fe0bb9b80a08019d6052a99f44",
-      "bytes": 96
+      "sha256": "30a18e15914a83141354c465d3e32e62ef0f04960c61f2deed32cdbf930e65f2",
+      "bytes": 2099
     },
     "assets/spine/023/023.png": {
-      "sha256": "7789522cdba09957848d7bfe15c5c8971a2171f2aaeed30b3a0d8cac5b96619f",
-      "bytes": 151532
+      "sha256": "b9636afef156dfc07e663cbb02bdc8acf5dff91171f5c2fb73c6724789d1644e",
+      "bytes": 291968
     },
     "assets/spine/023/023.skel": {
-      "sha256": "ba3274b115671d8b629bfc4d904899397ca91f6515d1e7c24d1a95a1b161ca2a",
-      "bytes": 10822
+      "sha256": "57e8bbf8242f3b3a9c519d8e45e3b213a4e39d5ed99fe753b1b00e8f631da5c2",
+      "bytes": 232072
     },
     "assets/spine/024/024.atlas": {
-      "sha256": "a4eac6f40a11f433c475e351d985a3088c47d7d8ec5c3263e93fb6af44cc8e46",
-      "bytes": 96
+      "sha256": "cc9596b5a829224396b82eba2eca4e5b2c9dca66f6c74dcf4dea22b9699be1d0",
+      "bytes": 2345
     },
     "assets/spine/024/024.png": {
-      "sha256": "a2591a8514c3e65ae1900425356d291c3c6ca225f78bbd52044409ca6caa1ccc",
-      "bytes": 605609
+      "sha256": "49c89985d047bcce27c75c9b4a127fe6dcbb272e62c7927185d35cf1cab37c57",
+      "bytes": 310512
     },
     "assets/spine/024/024.skel": {
-      "sha256": "307982db09ab5089330bf47fe187957d587b61a03f2405488ec709aac9b86cf1",
-      "bytes": 10822
+      "sha256": "86d21072db96a6dea8e940ed08f05292b7db88f4725d418d52c0e3e4343c2245",
+      "bytes": 253908
     },
     "assets/spine/025/025.atlas": {
-      "sha256": "79e9380e4743ddb852f77e8f07eb01b54d900bcfc9303c4487bef4c94c1571ff",
-      "bytes": 96
+      "sha256": "4a81d574ac27c263255fbc4791420ce39a6921aabe765fb96c7db35fdcee7cad",
+      "bytes": 2352
     },
     "assets/spine/025/025.png": {
-      "sha256": "d2b79703d77850f8ebbbef70202882f3e94bc0a87127a18642bbfd674d69d6b5",
-      "bytes": 218117
+      "sha256": "ff70d0e37e948501a384fa19152d67852202629e911a5e2d87d81ea382efe8c4",
+      "bytes": 229487
     },
     "assets/spine/025/025.skel": {
-      "sha256": "9c607d0d1c779f5b62e212cd2f9c1198046f0200617067a67500cfdc72956aa0",
-      "bytes": 10822
+      "sha256": "730501b03291c2a896dc5549a72ee78278abc14ff5d6b4b43e799ca5175946bc",
+      "bytes": 185045
     },
     "assets/spine/026/026.atlas": {
-      "sha256": "e323e65cd598abb41d85fb5f2122d532247b83bb2d7fa1477a811889e8669948",
-      "bytes": 96
+      "sha256": "23b3f6eb5c4f0a16fce20ef2d3350387f4fc702a1029ff511f138e7f16375f2f",
+      "bytes": 2916
     },
     "assets/spine/026/026.png": {
-      "sha256": "0274f78d0c5d20bb77466291649a6debf9a9c35387ab4fdf092d28e20ea8c52d",
-      "bytes": 156569
+      "sha256": "132f93c3f05b1639d604501c9b582808550bd7582da67fc54a77ad46981cc8d0",
+      "bytes": 310967
     },
     "assets/spine/026/026.skel": {
-      "sha256": "1c852c192f9b3fc8bda8155fab90d7bc3dbed47fc991ec60458d02d629c993f4",
-      "bytes": 10822
+      "sha256": "128d770dc89df10365c1895c3a75d915f1dff440db231a7938fa080d990df6c9",
+      "bytes": 344642
     },
     "assets/spine/028/028.atlas": {
-      "sha256": "da37636c4a9fefa9d7af9c43e6336b49b7b8f625fbf2cadd837b9079750bbb99",
-      "bytes": 96
+      "sha256": "fcb66dc91828f89b85d67b04e0c8e13d9f674bb60873a16664420b39aaf25d58",
+      "bytes": 2166
     },
     "assets/spine/028/028.png": {
-      "sha256": "5a5317ffaa378092a593279d240c4fe76f5327b03748f2aec27ca841ca1ba8e5",
-      "bytes": 177874
+      "sha256": "6464b3cd66f5c683af7202c71a8b04fd459e47707b34883f9c8671a0d9f0465b",
+      "bytes": 245411
     },
     "assets/spine/028/028.skel": {
-      "sha256": "c4e87df42d601a073d47747bea6ef839955e9174d2437a92e75e656180d19819",
-      "bytes": 10822
+      "sha256": "049a1bdac6608cdbee670f2b1d93ff731cf1805961c072f92710843105928d83",
+      "bytes": 236434
     },
     "assets/spine/029/029.atlas": {
-      "sha256": "a2e3f404dcd7dec0f0628ba3f1c8dbf430b906864c0c54f5f6cae9ce775d7054",
-      "bytes": 96
+      "sha256": "e2242ee288293e19a9dca5341cb454a6764a6f18fcbdb4be63523fa3582bddf7",
+      "bytes": 4918
     },
     "assets/spine/029/029.png": {
-      "sha256": "518769ee0dc291dd761a222749fa14a1527d9ebbe8d66bf31838263daf4f4900",
-      "bytes": 160820
+      "sha256": "3d1c4665dafc9b1fdd2f0b94190868fc0bb7259ac5e015a8696f51cf13e2ff50",
+      "bytes": 586827
     },
     "assets/spine/029/029.skel": {
-      "sha256": "b103b142b4679e125b3f322b31f3b7376bb556183563b970646100b5ef8fe5e6",
-      "bytes": 10822
+      "sha256": "70ef453df735fff0968a52f3f4aac6a7e708ead6c06630c467e9be19489f40bd",
+      "bytes": 562690
     },
     "assets/spine/036/036.atlas": {
       "sha256": "e683ecde445402c09b8a4490dfa838b8790d2a416580017a3aa7b06a6eb6c5d5",
@@ -705,52 +705,52 @@
       "bytes": 10822
     },
     "assets/spine/037/037.atlas": {
-      "sha256": "2a363e8759551f63bb90bfddbf010048889cd2545e16eb559085490167df3263",
-      "bytes": 96
+      "sha256": "ddccabe0a9d56f498ff7d4975566e9afa30d2e38a8296d62cc9ebc5e6f26961a",
+      "bytes": 2685
     },
     "assets/spine/037/037.png": {
-      "sha256": "7a306a842345ee2c9b63f20a4c1da1080ea31d4bceae769bc668ddbe8d4a5e49",
-      "bytes": 158106
+      "sha256": "16bfa6373ce4b98bbe81b931ccf209f4df1bc8b4229decdb2afa227631af950f",
+      "bytes": 333011
     },
     "assets/spine/037/037.skel": {
-      "sha256": "3385609139619b0557516dc1b5faf17dcbde8a9d5826a3a7389320732865a01e",
-      "bytes": 10822
+      "sha256": "0ef2e027c653e27a667cf536b41ed44b3abc5e22f38f6bd2736d0d664da90963",
+      "bytes": 305979
     },
     "assets/spine/039/039.atlas": {
-      "sha256": "ff67a4fe810ff1ab7d5e54e01c8393eb84d9150eb18b82e4ebd592d33f71162f",
-      "bytes": 96
+      "sha256": "44b3133ba8c6f148363fb3943dc780671e0bf89f3b3c325533a3f1cdfc1f0fa4",
+      "bytes": 2854
     },
     "assets/spine/039/039.png": {
-      "sha256": "af9ae3f7b9d17c74363233374ee687958083e1095c70a2a84d566c894ad29acc",
-      "bytes": 491544
+      "sha256": "67ffc297bab791020697f65b53974bcd791d3de1afda5fb4014f427ae920b86d",
+      "bytes": 315447
     },
     "assets/spine/039/039.skel": {
-      "sha256": "f336f44d897121e2b7f5d628fcc8407d9c4f9cc8b40f7c3b8a7eb8d6a19ac2e9",
-      "bytes": 10822
+      "sha256": "8dcc42ee9db0e1664f7027e52ef650203c0b8de6f75e219cde24ff7833301e1a",
+      "bytes": 241767
     },
     "assets/spine/042/042.atlas": {
-      "sha256": "b3199ee651f8f33b7b2a2e765141f6567e3f97fe5de880eed0a35a536b37bca6",
-      "bytes": 96
+      "sha256": "1423e3281794c3b3e338227aec181754b5b484710f856c5d680ae7e1e4132e65",
+      "bytes": 3013
     },
     "assets/spine/042/042.png": {
-      "sha256": "67c9bb50d9cd7a2498810948ba0c442ff6758416bea8bb8dc2997733e89c2a12",
-      "bytes": 158844
+      "sha256": "a52b3f86acceda740e12ee9e5ec7d27daa357e59a1fdb09b413c6469c6516f1e",
+      "bytes": 460472
     },
     "assets/spine/042/042.skel": {
-      "sha256": "11ce22f8baf21cb7a7055b3767fa22d7d415c4ac75ed8665970ccfa592dc2b6e",
-      "bytes": 10822
+      "sha256": "d037d67f678c5e0b05d4413ddfdfb7ac79e013b5f0606e1b0be17d3558e02739",
+      "bytes": 395828
     },
     "assets/spine/045/045.atlas": {
-      "sha256": "b36302c63b5690e021006335cf06e126181cbe57c3499b84a2aec7aaa2e2011e",
-      "bytes": 96
+      "sha256": "ea7464fda221f9c8f85d863ba494eea8ae4c0f9f62ec6a076c24e9c14d3ff1fa",
+      "bytes": 3271
     },
     "assets/spine/045/045.png": {
-      "sha256": "875296b0e83bdb3627358b656eef0b3d3c954f91b2a43bdadd242e7b6fc768f0",
-      "bytes": 167734
+      "sha256": "f769ea431f4e7f4fcb55a7f271e55afc82780e0c72bea873655a1855482c24b6",
+      "bytes": 265365
     },
     "assets/spine/045/045.skel": {
-      "sha256": "6145f107cf4e7a4fea6bf02102f59511c09a4fc977b1cfc1307a3c1b1dc828f2",
-      "bytes": 10822
+      "sha256": "1b68f728754f7c303492ae5ae4ab23f250e1139ef1fa546bd3a9b1983a85df28",
+      "bytes": 332240
     },
     "assets/spine/046/046.atlas": {
       "sha256": "54f50e1eeca12e47c19094ff31f5e9c0c16e06711d9692f2deafcec91426ca20",
@@ -765,76 +765,76 @@
       "bytes": 10822
     },
     "assets/spine/048/048.atlas": {
-      "sha256": "86e2f0a390d8a4231732bcfa0065249455e5be0ef779d28020729ad60d60b6cd",
-      "bytes": 96
+      "sha256": "34c61bdc838966ae3da6263d4ab70380ef93a7aea8e47097bdbaa1de81a4066d",
+      "bytes": 3084
     },
     "assets/spine/048/048.png": {
-      "sha256": "80c358096ab026c949d98b43b25aa13ed6afc586f9eef10af4b57277aa654f59",
-      "bytes": 211562
+      "sha256": "3433f9fae52e1dbb538c00e2e4436eae52d32f2f18c02545cf31972e7f06f7e3",
+      "bytes": 276189
     },
     "assets/spine/048/048.skel": {
-      "sha256": "9ef6383c2b170dff26b247d114201c25ad8b043cbb6ca006c3c49c9bd0538bc0",
-      "bytes": 10822
+      "sha256": "a8adae602288de9c8609c9ffe92c05232b8b6f85dc895f67e533d07835a79d30",
+      "bytes": 257629
     },
     "assets/spine/049/049.atlas": {
-      "sha256": "30cbbd56ab2a17cb474ceebec3158d88ef27f4c5813b6f8342d3ba7de46606c1",
-      "bytes": 96
+      "sha256": "443a481f487724d9bf0b2d22af71f8d372408054f3124e21de81526accf58b5b",
+      "bytes": 1960
     },
     "assets/spine/049/049.png": {
-      "sha256": "25ce77644f867cab9b437402a09818a746872256e2518e3b6395ed2183d32345",
-      "bytes": 149822
+      "sha256": "8595c12a4f7a9e108edcd0968d0f93d3488729d93dcabce023715cbefd4882d2",
+      "bytes": 306990
     },
     "assets/spine/049/049.skel": {
-      "sha256": "6a3c5d8e9eb3604e8918572fb2d6bd2bf2ca9ea162aa469059cc2af0b69f8e43",
-      "bytes": 10822
+      "sha256": "f85ca2a2f60ab30776955b562b297dfe4d07810f61dd38ea5b9886c4a96742a9",
+      "bytes": 298659
     },
     "assets/spine/051/051.atlas": {
-      "sha256": "c2cf2309e5bf471c614df533716947c319adc15c92c42756f260537403520b05",
-      "bytes": 96
+      "sha256": "24b8b95ca939ab9a0c239c1570a26f849ea86c63c80ec71e1bcf6a11218a22ae",
+      "bytes": 2718
     },
     "assets/spine/051/051.png": {
-      "sha256": "503ad890d92762d2c419dc4e590de6d987a9ae7a7b7d4f84c080c16fa4a994b3",
-      "bytes": 157333
+      "sha256": "3744fe80913d8e5ab450037b842ec4b32d95c7b9de0f6df7e27acc948cb1854e",
+      "bytes": 289693
     },
     "assets/spine/051/051.skel": {
-      "sha256": "c102efce885abc53bc759797a56cc1bb927e11be1d48461c152c4657e7b4e59c",
-      "bytes": 10822
+      "sha256": "271316985545ffafab3678e8993c1f985590168a5ae64f0ef4b15cabdd4c04b7",
+      "bytes": 306914
     },
     "assets/spine/053/053.atlas": {
-      "sha256": "e74dad1083001e1ee7afab34bbb30a17d17d6a7dd549eb0fbfcd78ca025db3ab",
-      "bytes": 96
+      "sha256": "fc30c86337e21945e5b3d37391869a3e385d986a15e44bd84875ba12b18f4960",
+      "bytes": 3094
     },
     "assets/spine/053/053.png": {
-      "sha256": "a64206e6aea0cab1244c253c9cc7cb395fc0fdc49cadb35357b5b9496df71a66",
-      "bytes": 151286
+      "sha256": "cd7973ddfb7e1a891cbbb74f9d832e77e69963cbaab9b8e86763db4cdcf55c05",
+      "bytes": 339604
     },
     "assets/spine/053/053.skel": {
-      "sha256": "84e3746f4a5c9e20b2dbd13ccbb97669d097f5353bdb28634f579b3d3d41e3b2",
-      "bytes": 10822
+      "sha256": "2d0e5e824dd0ad350072ae62ead076a5e029f902088668c4a14a7b4692384915",
+      "bytes": 286816
     },
     "assets/spine/055/055.atlas": {
-      "sha256": "5c67e5235506f9f5efd2b359f785764bca06f72bf844d8296fbb538920b51bb5",
-      "bytes": 96
+      "sha256": "22abf3a5473cd43dce3047fe516a9074cfa4f31cf34496e74506a5dc6e48f6f5",
+      "bytes": 2329
     },
     "assets/spine/055/055.png": {
-      "sha256": "5b53419ec8369aa94a43e67836296948dd9bb3487e4de5dcaa076979ca7b8ef8",
-      "bytes": 462743
+      "sha256": "7e3b55ab140a43cd97c8c2bfe583306a27f498507d036e310152ff07fa076d1d",
+      "bytes": 256740
     },
     "assets/spine/055/055.skel": {
-      "sha256": "fd4e96a5e2dbe6118e6bc84d7e436035755fc2838a204e6b0c8ca23ab3dbfb5d",
-      "bytes": 10822
+      "sha256": "ba84b3977b593128ea9f079fe995853ff15abd4dff78dbf7b4c3ed64c61a57fe",
+      "bytes": 241572
     },
     "assets/spine/057/057.atlas": {
-      "sha256": "6844fa7bf93d572381b06a52a8035a4fccfd13269380d26bf30a182e6bbee362",
-      "bytes": 96
+      "sha256": "fa79dd3946a4aaa7d83e9325c7a6012b71f355090aa29622ae75da2d48dffc48",
+      "bytes": 6095
     },
     "assets/spine/057/057.png": {
-      "sha256": "5b0b2c00d2e9bbd2d574d4bfeda97d85dabd57304641ccb39bb2c90389c8a90d",
-      "bytes": 466219
+      "sha256": "91a8fdedc9aa3725c0a6d69685b699c9694c814d2b9043bf5519bd5282880008",
+      "bytes": 538405
     },
     "assets/spine/057/057.skel": {
-      "sha256": "403afe32782382b2c2bdbada78a7637ce8fbab1f2659ca5625e94af9f2530c42",
-      "bytes": 10822
+      "sha256": "738e012329d96530852981dcbeea711dc384b40f9948e4735cf338da60223b9f",
+      "bytes": 386362
     },
     "assets/spine/060/060.atlas": {
       "sha256": "ad6c92f2f16dcce99a8ffab543ac5d9bdb9981ac450bee96670f22dcb9b607f6",
@@ -865,7 +865,7 @@
       "bytes": 12777
     },
     "plugin.json": {
-      "sha256": "cd3df69945730d166718c988e3874a7dfd6eaa51964137dce8f7933d6103332c",
+      "sha256": "69bbb97213e01be832a2d91ced2b7f6d19b6bfefb612ff59edb1e74a30e422fd",
       "bytes": 19627
     },
     "roster.json": {
@@ -1017,7 +1017,7 @@
       }
     },
     "assets/spine/005/005.skel": {
-      "sha256": "f9c3f5d0281080eae2049322de01859a0430010acca1e9850ea399cf4d37eab8",
+      "sha256": "ab8f3d04d45ae51e3bbdf916cf097646a3a179d6d7bf394c12ff8f635701c23f",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -1062,8 +1062,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -1081,14 +1081,14 @@
         ]
       },
       "bounds": {
-        "x": -165,
+        "x": -212.73,
         "y": 0,
-        "width": 330,
-        "height": 323.238
+        "width": 407.528,
+        "height": 449.21
       }
     },
     "assets/spine/007/007.skel": {
-      "sha256": "a82f058843992e590a12795523d6f9095055d7ee95c7b0c1d6d7c352d8235e52",
+      "sha256": "6b4c69339b86d5b77e5bcbd5f7bcbdc3ac6e0d5e536a01db074069688fa97a21",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -1133,8 +1133,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -1152,14 +1152,14 @@
         ]
       },
       "bounds": {
-        "x": -146.861,
+        "x": -159.084,
         "y": 0,
-        "width": 293.721,
-        "height": 330
+        "width": 254.202,
+        "height": 386.4
       }
     },
     "assets/spine/008/008.skel": {
-      "sha256": "ca9f3b08f6f62d75e5ac99b99dd4eeb0c4a28f1f9fbfc0ac652ce8c0e14ec14d",
+      "sha256": "bcc83c5e98bebb68a0125dc5d9fbea08923b373676b42b9ad5de302714bfb068",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -1204,8 +1204,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -1223,10 +1223,10 @@
         ]
       },
       "bounds": {
-        "x": -154.939,
-        "y": 0,
-        "width": 309.878,
-        "height": 330
+        "x": -217.688,
+        "y": -1.589,
+        "width": 291.809,
+        "height": 394.595
       }
     },
     "assets/spine/009/009.skel": {
@@ -1514,7 +1514,7 @@
       }
     },
     "assets/spine/014/014.skel": {
-      "sha256": "80594a11d7421841800e88cbcf21d9c30ac4cfa7b4b1ed4bc97014666c492f15",
+      "sha256": "91ea7f827c93e22c28bba7b34280cfc6f11b03b995006882c5ad67530934be19",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -1559,8 +1559,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3,
+        "AimRange": 3,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -1578,14 +1578,14 @@
         ]
       },
       "bounds": {
-        "x": -165,
+        "x": -190.749,
         "y": 0,
-        "width": 330,
-        "height": 312.857
+        "width": 328.684,
+        "height": 410.368
       }
     },
     "assets/spine/015/015.skel": {
-      "sha256": "bb617545d8ffdaef0894c81d678f7869a84a992c5af4d229829d23d0e912cf4c",
+      "sha256": "e0cb194412bb0a4787b112d1588489e06b439b43ad7e9551f14b99b17cc85fbf",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -1630,8 +1630,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -1649,14 +1649,14 @@
         ]
       },
       "bounds": {
-        "x": -165,
+        "x": -161.48,
         "y": 0,
-        "width": 330,
-        "height": 328.648
+        "width": 277.151,
+        "height": 406.09
       }
     },
     "assets/spine/016/016.skel": {
-      "sha256": "40f22fcff09d761bb282ebede2d23fec276c35b3769829bf415237e650bc43b0",
+      "sha256": "f5fb67ec6c64c869e2d9b8a0c3d8d710315be37d14a7c2448e2e29b22fcb7a27",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -1701,8 +1701,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -1720,14 +1720,14 @@
         ]
       },
       "bounds": {
-        "x": -165,
+        "x": -191.484,
         "y": 0,
-        "width": 330,
-        "height": 329.24
+        "width": 303.559,
+        "height": 393.743
       }
     },
     "assets/spine/018/018.skel": {
-      "sha256": "0f7c2565b3711868d4c0f236ccc7f5f97abd003d971807293b7ed46dd2e72ed2",
+      "sha256": "9aef3e1aec610247b6661467c0ab587660744dafe0430927f40ff719fdccc1f6",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -1772,8 +1772,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -1791,10 +1791,10 @@
         ]
       },
       "bounds": {
-        "x": -156.919,
+        "x": -210.007,
         "y": 0,
-        "width": 313.837,
-        "height": 330
+        "width": 328.037,
+        "height": 458.109
       }
     },
     "assets/spine/019/019.skel": {
@@ -2011,7 +2011,7 @@
       }
     },
     "assets/spine/023/023.skel": {
-      "sha256": "ba3274b115671d8b629bfc4d904899397ca91f6515d1e7c24d1a95a1b161ca2a",
+      "sha256": "57e8bbf8242f3b3a9c519d8e45e3b213a4e39d5ed99fe753b1b00e8f631da5c2",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2056,8 +2056,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2075,14 +2075,14 @@
         ]
       },
       "bounds": {
-        "x": -165,
+        "x": -141.358,
         "y": 0,
-        "width": 330,
-        "height": 330
+        "width": 260.598,
+        "height": 371.571
       }
     },
     "assets/spine/024/024.skel": {
-      "sha256": "307982db09ab5089330bf47fe187957d587b61a03f2405488ec709aac9b86cf1",
+      "sha256": "86d21072db96a6dea8e940ed08f05292b7db88f4725d418d52c0e3e4343c2245",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2127,8 +2127,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.2,
+        "AimRange": 3.2,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2146,14 +2146,14 @@
         ]
       },
       "bounds": {
-        "x": -161.932,
+        "x": -164.885,
         "y": 0,
-        "width": 323.864,
-        "height": 330
+        "width": 265.702,
+        "height": 396.835
       }
     },
     "assets/spine/025/025.skel": {
-      "sha256": "9c607d0d1c779f5b62e212cd2f9c1198046f0200617067a67500cfdc72956aa0",
+      "sha256": "730501b03291c2a896dc5549a72ee78278abc14ff5d6b4b43e799ca5175946bc",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2198,8 +2198,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3,
+        "AimRange": 3,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2217,14 +2217,14 @@
         ]
       },
       "bounds": {
-        "x": -164.38,
+        "x": -177.512,
         "y": 0,
-        "width": 328.759,
-        "height": 330
+        "width": 258.695,
+        "height": 376.952
       }
     },
     "assets/spine/026/026.skel": {
-      "sha256": "1c852c192f9b3fc8bda8155fab90d7bc3dbed47fc991ec60458d02d629c993f4",
+      "sha256": "128d770dc89df10365c1895c3a75d915f1dff440db231a7938fa080d990df6c9",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2269,8 +2269,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2288,14 +2288,14 @@
         ]
       },
       "bounds": {
-        "x": -141.527,
+        "x": -162.332,
         "y": 0,
-        "width": 283.054,
-        "height": 330
+        "width": 268.001,
+        "height": 423.282
       }
     },
     "assets/spine/028/028.skel": {
-      "sha256": "c4e87df42d601a073d47747bea6ef839955e9174d2437a92e75e656180d19819",
+      "sha256": "049a1bdac6608cdbee670f2b1d93ff731cf1805961c072f92710843105928d83",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2340,8 +2340,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.567,
+        "AimRange": 3.567,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2359,14 +2359,14 @@
         ]
       },
       "bounds": {
-        "x": -155.294,
+        "x": -167.07,
         "y": 0,
-        "width": 310.588,
-        "height": 330
+        "width": 282.371,
+        "height": 460.578
       }
     },
     "assets/spine/029/029.skel": {
-      "sha256": "b103b142b4679e125b3f322b31f3b7376bb556183563b970646100b5ef8fe5e6",
+      "sha256": "70ef453df735fff0968a52f3f4aac6a7e708ead6c06630c467e9be19489f40bd",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2411,8 +2411,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2430,10 +2430,10 @@
         ]
       },
       "bounds": {
-        "x": -165,
+        "x": -237.382,
         "y": 0,
-        "width": 330,
-        "height": 302.28
+        "width": 422.117,
+        "height": 389.128
       }
     },
     "assets/spine/036/036.skel": {
@@ -2508,7 +2508,7 @@
       }
     },
     "assets/spine/037/037.skel": {
-      "sha256": "3385609139619b0557516dc1b5faf17dcbde8a9d5826a3a7389320732865a01e",
+      "sha256": "0ef2e027c653e27a667cf536b41ed44b3abc5e22f38f6bd2736d0d664da90963",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2553,8 +2553,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2572,14 +2572,14 @@
         ]
       },
       "bounds": {
-        "x": -154.857,
+        "x": -158.889,
         "y": 0,
-        "width": 309.713,
-        "height": 330
+        "width": 272.357,
+        "height": 445.631
       }
     },
     "assets/spine/039/039.skel": {
-      "sha256": "f336f44d897121e2b7f5d628fcc8407d9c4f9cc8b40f7c3b8a7eb8d6a19ac2e9",
+      "sha256": "8dcc42ee9db0e1664f7027e52ef650203c0b8de6f75e219cde24ff7833301e1a",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2624,8 +2624,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2643,14 +2643,14 @@
         ]
       },
       "bounds": {
-        "x": -165,
+        "x": -176.977,
         "y": 0,
-        "width": 330,
-        "height": 314.096
+        "width": 291.767,
+        "height": 437.589
       }
     },
     "assets/spine/042/042.skel": {
-      "sha256": "11ce22f8baf21cb7a7055b3767fa22d7d415c4ac75ed8665970ccfa592dc2b6e",
+      "sha256": "d037d67f678c5e0b05d4413ddfdfb7ac79e013b5f0606e1b0be17d3558e02739",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2695,8 +2695,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2714,14 +2714,14 @@
         ]
       },
       "bounds": {
-        "x": -151.363,
+        "x": -244.289,
         "y": 0,
-        "width": 302.727,
-        "height": 330
+        "width": 422.335,
+        "height": 481.925
       }
     },
     "assets/spine/045/045.skel": {
-      "sha256": "6145f107cf4e7a4fea6bf02102f59511c09a4fc977b1cfc1307a3c1b1dc828f2",
+      "sha256": "1b68f728754f7c303492ae5ae4ab23f250e1139ef1fa546bd3a9b1983a85df28",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2766,8 +2766,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2785,10 +2785,10 @@
         ]
       },
       "bounds": {
-        "x": -158.067,
-        "y": 0,
-        "width": 316.134,
-        "height": 330
+        "x": -160.908,
+        "y": -1.314,
+        "width": 276.232,
+        "height": 475.309
       }
     },
     "assets/spine/046/046.skel": {
@@ -2863,7 +2863,7 @@
       }
     },
     "assets/spine/048/048.skel": {
-      "sha256": "9ef6383c2b170dff26b247d114201c25ad8b043cbb6ca006c3c49c9bd0538bc0",
+      "sha256": "a8adae602288de9c8609c9ffe92c05232b8b6f85dc895f67e533d07835a79d30",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2908,8 +2908,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2927,14 +2927,14 @@
         ]
       },
       "bounds": {
-        "x": -156.63,
+        "x": -156.401,
         "y": 0,
-        "width": 313.261,
-        "height": 330
+        "width": 264.671,
+        "height": 377.819
       }
     },
     "assets/spine/049/049.skel": {
-      "sha256": "6a3c5d8e9eb3604e8918572fb2d6bd2bf2ca9ea162aa469059cc2af0b69f8e43",
+      "sha256": "f85ca2a2f60ab30776955b562b297dfe4d07810f61dd38ea5b9886c4a96742a9",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -2979,8 +2979,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -2998,14 +2998,14 @@
         ]
       },
       "bounds": {
-        "x": -154.423,
+        "x": -165.33,
         "y": 0,
-        "width": 308.846,
-        "height": 330
+        "width": 278.724,
+        "height": 404.802
       }
     },
     "assets/spine/051/051.skel": {
-      "sha256": "c102efce885abc53bc759797a56cc1bb927e11be1d48461c152c4657e7b4e59c",
+      "sha256": "271316985545ffafab3678e8993c1f985590168a5ae64f0ef4b15cabdd4c04b7",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -3050,8 +3050,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -3069,14 +3069,14 @@
         ]
       },
       "bounds": {
-        "x": -147.273,
+        "x": -181.227,
         "y": 0,
-        "width": 294.545,
-        "height": 330
+        "width": 260.89,
+        "height": 395.133
       }
     },
     "assets/spine/053/053.skel": {
-      "sha256": "84e3746f4a5c9e20b2dbd13ccbb97669d097f5353bdb28634f579b3d3d41e3b2",
+      "sha256": "2d0e5e824dd0ad350072ae62ead076a5e029f902088668c4a14a7b4692384915",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -3121,8 +3121,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 4,
+        "AimRange": 4,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -3140,14 +3140,14 @@
         ]
       },
       "bounds": {
-        "x": -140.146,
+        "x": -181.632,
         "y": 0,
-        "width": 280.293,
-        "height": 330
+        "width": 287.086,
+        "height": 453.684
       }
     },
     "assets/spine/055/055.skel": {
-      "sha256": "fd4e96a5e2dbe6118e6bc84d7e436035755fc2838a204e6b0c8ca23ab3dbfb5d",
+      "sha256": "ba84b3977b593128ea9f079fe995853ff15abd4dff78dbf7b4c3ed64c61a57fe",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -3192,8 +3192,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -3211,14 +3211,14 @@
         ]
       },
       "bounds": {
-        "x": -162.35,
+        "x": -210.908,
         "y": 0,
-        "width": 324.699,
-        "height": 330
+        "width": 347.243,
+        "height": 414.569
       }
     },
     "assets/spine/057/057.skel": {
-      "sha256": "403afe32782382b2c2bdbada78a7637ce8fbab1f2659ca5625e94af9f2530c42",
+      "sha256": "738e012329d96530852981dcbeea711dc384b40f9948e4735cf338da60223b9f",
       "anims": {
         "idle": "Idle",
         "deploy": "Start",
@@ -3263,8 +3263,8 @@
         }
       },
       "animations": {
-        "Idle": 2,
-        "AimRange": 2,
+        "Idle": 3.333,
+        "AimRange": 3.333,
         "Start": 0.833,
         "Attack": 1.333,
         "Skill": 2.5,
@@ -3282,10 +3282,10 @@
         ]
       },
       "bounds": {
-        "x": -159.768,
+        "x": -219.589,
         "y": 0,
-        "width": 319.535,
-        "height": 330
+        "width": 355.2,
+        "height": 530.644
       }
     },
     "assets/spine/060/060.skel": {

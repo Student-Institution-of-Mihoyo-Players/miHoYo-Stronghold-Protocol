@@ -1,0 +1,191 @@
+{
+  "source": "1112",
+  "ground": -398,
+  "center": 70,
+  "hips": [
+    [130, 140],
+    [-15, 140]
+  ],
+  "hide": ["YT-ZUO", "ZT-ZUO", "ZDT-ZUO", "XS-ZUO"],
+  "pose": {
+    "左臂4": {
+      "rotation": 50
+    }
+  },
+  "adjust": {
+    "T-HUDIEJ2": {
+      "leg": "back"
+    },
+    "T-HUDIEJ1": {
+      "leg": "back"
+    }
+  },
+  "bones": {
+    "torso": "身体2",
+    "head": "身体4"
+  },
+  "parts": [
+    {
+      "name": "back thigh",
+      "leg": "back",
+      "before": "SS-ZUO",
+      "fill": "#feeee5",
+      "stroke": "#5a2a1c",
+      "width": 9,
+      "paint": [
+        [-86, 190],
+        [60, 190],
+        [41, 64],
+        [16, -48],
+        [14, -66],
+        [-7, -86],
+        [-98, -86],
+        [-119, -66],
+        [-121, -48],
+        [-107, 64]
+      ]
+    },
+    {
+      "name": "back shin",
+      "from": "ZT-ZUO",
+      "leg": "back",
+      "before": "SS-ZUO",
+      "x": -22,
+      "y": -176,
+      "rotation": -15.2,
+      "clip": [
+        [-1.108, 0.597],
+        [1.76, -0.109],
+        [3.584, 2.867],
+        [0.716, 3.573]
+      ]
+    },
+    {
+      "name": "front thigh",
+      "leg": "front",
+      "before": "SS-ZUO",
+      "fill": "#feeee5",
+      "stroke": "#5a2a1c",
+      "width": 9,
+      "paint": [
+        [59, 190],
+        [205, 190],
+        [186, 64],
+        [161, -48],
+        [159, -66],
+        [138, -86],
+        [47, -86],
+        [26, -66],
+        [24, -48],
+        [38, 64]
+      ]
+    },
+    {
+      "name": "front shin",
+      "from": "ZT-ZUO",
+      "leg": "front",
+      "before": "SS-ZUO",
+      "x": 123,
+      "y": -176,
+      "rotation": -15.2,
+      "clip": [
+        [-1.108, 0.597],
+        [1.76, -0.109],
+        [3.584, 2.867],
+        [0.716, 3.573]
+      ]
+    },
+    {
+      "name": "boot cuff",
+      "leg": "front",
+      "before": "SS-ZUO",
+      "fill": "#a52938",
+      "stroke": "#34122a",
+      "width": 9,
+      "smooth": false,
+      "paint": [
+        [43, -50],
+        [188, -50],
+        [193, -138],
+        [116, -160],
+        [37, -138]
+      ]
+    },
+    {
+      "name": "cuff fold",
+      "leg": "front",
+      "before": "SS-ZUO",
+      "fill": "#7c1b2b",
+      "smooth": false,
+      "paint": [
+        [48, -55],
+        [183, -55],
+        [185, -76],
+        [116, -90],
+        [46, -76]
+      ]
+    },
+    {
+      "name": "cuff stud",
+      "leg": "front",
+      "before": "SS-ZUO",
+      "fill": "#c8a77a",
+      "stroke": "#34122a",
+      "width": 6,
+      "smooth": false,
+      "paint": [
+        [88, -98],
+        [101, -112],
+        [88, -126],
+        [75, -112]
+      ]
+    },
+    {
+      "name": "cuff stud",
+      "leg": "front",
+      "before": "SS-ZUO",
+      "fill": "#c8a77a",
+      "stroke": "#34122a",
+      "width": 6,
+      "smooth": false,
+      "paint": [
+        [144, -98],
+        [157, -112],
+        [144, -126],
+        [131, -112]
+      ]
+    },
+    {
+      "name": "leg ribbon",
+      "leg": "back",
+      "before": "SS-ZUO",
+      "fill": "#a52938",
+      "stroke": "#34122a",
+      "width": 7,
+      "smooth": false,
+      "paint": [
+        [-92, 86],
+        [49, 72],
+        [47, 50],
+        [-92, 64]
+      ]
+    },
+    {
+      "name": "shorts",
+      "before": "SS-ZUO",
+      "fill": "#38313f",
+      "stroke": "#23162a",
+      "width": 9,
+      "smooth": false,
+      "paint": [
+        [-95, 275],
+        [200, 275],
+        [210, 95],
+        [62, 86],
+        [55, 125],
+        [47, 86],
+        [-98, 100]
+      ]
+    }
+  ]
+}
