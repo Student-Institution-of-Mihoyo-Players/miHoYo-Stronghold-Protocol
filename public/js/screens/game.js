@@ -105,6 +105,7 @@ import { useFieldView } from '../ui/fieldHost.js';
 import { sideLayout, watchHudLayout } from '../ui/hudLayout.js';
 import { TopBar, liveLp, ownLeaks, uniteRemaining, tempInfo, tempReadyReason } from '../ui/hud.js';
 import { listenVoyager } from '../ui/voyagerStage.js';
+import { useBandStage } from '../ui/useBandStage.js';
 import { BondStrip, BondPopup } from '../ui/bondStrip.js';
 import { TeamPanel } from '../ui/teamPanel.js';
 import { ShopBar } from '../ui/shopBar.js';
@@ -260,7 +261,7 @@ import { spTurnCueKey } from '../ui/gameLogic/phases.js';
 import { HUD_HZ_MS, MERGE_HL, SEL_RANGE, cx } from './game/marks.js';
 import { keepEarly, audioEarly } from './game/early.js';
 import { MatchEnded, PausedOverlay } from './game/overlays.js';
-import { inspectRange } from './game/range.js';
+import { inspectRange, GIANT_HIGHLIGHT } from './game/range.js';
 import { t, tParts } from '../../../shared/i18n.js';
 import { buyVoiceTrigger, themeViewSnap } from '../../../shared/uiTheme.js';
 import { noteThemeBuy, noteThemeView, themePack } from '../uiTheme.js';
@@ -2173,6 +2174,7 @@ function MatchScreen() {
   // the selected piece: gone / not editable → deselect (its range tiles: the detail card's, cardRange below)
   const selEntry = sel ? placeCtx.pieces.get(sel.uid) || null : null;
   live.current.showPrep = showPrep;
+  live.current.renderMode = () => viewModeRef.current;
   useEffect(() => listenVoyager(net, live), []);
   useEffect(() => {
     if (sel && (!selEntry || !editable || !showPrep)) setSel(null);
@@ -2425,6 +2427,17 @@ function MatchScreen() {
         if (!card || !barRef.current?.contains(card)) return;
         const idx = Number(card.dataset.shopSlot);
         if (!Number.isInteger(idx) || idx < 0) return;
+        const slot = L.priv.shop?.slots?.[idx];
+        if (slot?.miracle) {
+          const reason = shopBlockReason('miracle', { priv: L.priv, editable: L.editable, slot });
+          if (reason) {
+            toast(reason, 'warn');
+            audio.sfx('error', { volume: 0.5 });
+            return;
+          }
+          await actions.miracle(idx, slot.miracle.serial);
+          return;
+        }
         if (card.classList.contains('scard--chimera')) {
           const garden = L.priv.shop?.gardens?.find((g) => g.overlays?.[idx]);
           if (garden) await actions.chimera(garden.bondId, idx);
@@ -2434,7 +2447,7 @@ function MatchScreen() {
           config: data.get('config'),
           priv: L.priv,
           editable: L.editable,
-          slot: L.priv.shop?.slots?.[idx],
+          slot,
         });
         if (reason) {
           toast(reason, 'warn');
@@ -2548,6 +2561,17 @@ function MatchScreen() {
     ? watchedP?.name || players.find((p) => watching === p.fieldId)?.name || t('队友')
     : null;
   const stripBonds = strip.bonds;
+  const ensemble = useBandStage({
+    myId,
+    view,
+    prep: showPrep && phase === PHASE.PREP,
+    round: pub?.round,
+    strip,
+    pieces: placeCtx.pieces,
+    stripReady: !bondsCollapsed && !hudIn,
+    combat,
+    battle: battleState,
+  });
   // a popup opened from the strip or from 本局信息 closes when the strip changes hands (another teammate scouted /
   // a ‹ › half / back to the own bonds); one opened from a card's chip keeps its unit owner
   const stripOwnerRef = useRef(strip.ownerId);
@@ -2635,6 +2659,14 @@ function MatchScreen() {
     }
     return priv?.loadout ?? null; // own pieces, shop / reward / bond-member cards
   })();
+  // the card's bond chips — and the popup a chip opens: a battle / scouted unit's OWNER's bonds (yours, or that
+  // teammate's — m.public + live layers), your own piece's yours, a popup member card the popup's player; shop / reward
+  // cards read the strip's (ui/watchBonds.js detailBondOwner)
+  const detailOwner = detailBondOwner(detailTarget, { pub, myId, stripOwnerId: strip.ownerId });
+  const detailBonds =
+    detailOwner === strip.ownerId
+      ? stripBonds
+      : playerBonds({ pub, priv, myId, ownerId: detailOwner, live: liveLayers });
   // the open detail card's unit draws its attack range on the field (screens/game/range.js inspectRange, GitHub PR #281):
   // an own board piece or read-only prepared map character in prep; in battle or on a scouted board an ally
   // operator / summon on the field — the range it fights with now (the live stats' `range` and `dir`, the snapshot's
@@ -2644,6 +2676,7 @@ function MatchScreen() {
     !drag && !facing && !pen
       ? inspectRange({
           target: detailTarget,
+          bonds: detailBonds,
           detail: resolved,
           pieces: placeCtx.pieces,
           showPrep,
@@ -2666,16 +2699,12 @@ function MatchScreen() {
       cardRange?.dir,
       rangeStyle(SEL_RANGE, cardRange?.healing),
     );
-    return () => showRange(view, null, 0, 0, null, SEL_RANGE);
+    if (cardRange?.giants) view.highlightTiles(cardRange.giants, GIANT_HIGHLIGHT);
+    return () => {
+      showRange(view, null, 0, 0, null, SEL_RANGE);
+      if (cardRange?.giants) view.highlightTiles([], GIANT_HIGHLIGHT);
+    };
   }, [view, cardRangeKey, showPrep, field]);
-  // the card's bond chips — and the popup a chip opens: a battle / scouted unit's OWNER's bonds (yours, or that
-  // teammate's — m.public + live layers), your own piece's yours, a popup member card the popup's player; shop / reward
-  // cards read the strip's (ui/watchBonds.js detailBondOwner)
-  const detailOwner = detailBondOwner(detailTarget, { pub, myId, stripOwnerId: strip.ownerId });
-  const detailBonds =
-    detailOwner === strip.ownerId
-      ? stripBonds
-      : playerBonds({ pub, priv, myId, ownerId: detailOwner, live: liveLayers });
   // bonds this mode never activates (标准: 10 of 23, 奥术 among them) — shown 本局禁用 on cards, chips and the popup.
   // A greyed regulation core uses another sentence (its operators cannot appear); covenant add-ons keep `off`.
   const offBonds = modeOffBonds(getMode(pub?.modeId));
@@ -2784,7 +2813,7 @@ function MatchScreen() {
             setBondsCollapsed(!bondsCollapsed);
           }}><${Icon} name=${bondsCollapsed ? 'chevronRight' : 'chevronLeft'} /></button>
         <div id="match-bond-strip" class="gm__bond-list" hidden=${bondsCollapsed}>
-          <${BondStrip} bonds=${stripBonds} layersDisabled=${layersDisabled} openId=${bondPop && bondPop.ownerId === strip.ownerId ? bondPop.bondId : null}
+          <${BondStrip} bonds=${stripBonds} ensemble=${ensemble} layersDisabled=${layersDisabled} openId=${bondPop && bondPop.ownerId === strip.ownerId ? bondPop.bondId : null}
             owner=${strip.name} onOpen=${(id) => openBond(id, strip.ownerId, 'strip')} />
         </div>
       </div>
@@ -2810,7 +2839,7 @@ function MatchScreen() {
         showShop
           ? html`<${ShopBar} priv=${priv} editable=${editable} collapsed=${barCollapsed} refreshBusy=${refreshBusy} onCollapse=${setCollapsed}
         barRef=${barRef} offBonds=${offBonds}
-        onBuy=${buy} onChimera=${(bondId, slot) => actions.chimera(bondId, slot)} onLevel=${() => actions.levelUp()} onRefresh=${() => actions.refresh()} onFreeze=${() => actions.freeze()}
+        onBuy=${buy} onMiracle=${(slot, serial) => actions.miracle(slot, serial)} onChimera=${(bondId, slot) => actions.chimera(bondId, slot)} onLevel=${() => actions.levelUp()} onRefresh=${() => actions.refresh()} onFreeze=${() => actions.freeze()}
         onDetail=${(id, kind, hint) =>
           setDetail(
             kind === 'chimera'

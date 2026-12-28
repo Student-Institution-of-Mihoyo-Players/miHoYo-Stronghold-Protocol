@@ -1,6 +1,5 @@
 import { kit } from 'sp:sdk@1';
 
-const ELATION = 'bond_x_currency_protocol_elation';
 const WAVE = [
   [0, 1],
   [0, 2],
@@ -8,50 +7,13 @@ const WAVE = [
 ];
 const GROUND = { groundOnly: true, canHitFly: false };
 const live = (u) => u.alive && u.deployed;
-const member = (u, id) => (u.def?.bonds ?? u.def?.raw?.bonds)?.includes(id);
 
 function push(battle, unit, target, tiles) {
   if (live(target))
     battle.displace(target, { x: unit.fwd[1], y: unit.fwd[0] }, tiles, { dur: 0.12 * tiles, keepFacing: true });
 }
 
-function installElation(battle) {
-  battle.on('battleStart', () => {
-    for (const player of battle.players) {
-      if (!player.bonds[ELATION]?.active) continue;
-      let timerStarted = false,
-        until = 0;
-      battle.on('hsr:ahaMoment', ({ ownerId, duration = 10 }) => {
-        if (ownerId === player.playerId) until = battle.time + duration;
-      });
-      battle.on('damageCalculate', ({ source, dmg }) => {
-        if (
-          battle.time < until &&
-          source?.ownerId === player.playerId &&
-          member(source, ELATION) &&
-          !dmg.tags.includes('elation')
-        )
-          dmg.tags = [...dmg.tags, 'elation'];
-      });
-      battle.on('damageApplied', ({ source, target }) => {
-        if (timerStarted) return;
-        if (
-          (source?.ownerId === player.playerId && target.side === 'enemy') ||
-          (target.ownerId === player.playerId && source?.side === 'enemy')
-        ) {
-          timerStarted = true;
-          battle.every(30, () => {
-            if (!player.bonds[ELATION]?.active) return;
-            battle.emit('hsr:ahaMoment', { ownerId: player.playerId, duration: 10 });
-          });
-        }
-      });
-    }
-  });
-}
-
 export default function setup(sp) {
-  sp.content.register({ install: installElation });
   sp.kits.register('char_x_hsr_trailblazer_one', (bb) => ({
     skill: {
       kind: 'instant',
@@ -98,7 +60,7 @@ export default function setup(sp) {
         (event) => {
           const target = event.enemy ?? event.target;
           if (!own(event) || !kit.enemiesInGrid(battle, unit, null, GROUND).includes(target)) return;
-          // [ASSUMED] Elation uses a tagged physical hit pending a damage formula.
+          // The shared bond resolves tagged damage while active.
           battle.dealDamage({
             source: unit,
             target,

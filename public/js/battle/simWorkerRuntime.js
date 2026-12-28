@@ -22,6 +22,8 @@ export function createSimWorker({ loadSim, prepareScripts = browserScripts } = {
         total: b.total,
         leakedCount: b.leakedCount,
         flags: b.flags,
+        // Always reset the HUD recipients when this Worker starts another round.
+        ensemble: b.ensemble ?? null,
         // A length marker, not enemy objects; runner's uniteLeftMark uses it.
         enemies: Array(b.enemies?.length || 0).fill(null),
         allyUnits: (b.allyUnits || []).map((u) => ({ id: u.id, uid: u.uid, ownerId: u.ownerId })),
@@ -32,7 +34,12 @@ export function createSimWorker({ loadSim, prepareScripts = browserScripts } = {
           (b.kind === 'boss' || b.kind === 'hidden') && typeof b.leaderHits === 'function' ? b.leaderHits() : null,
       },
       meta: b.fieldMeta(),
-      players: Object.fromEntries(pids.map((id) => [id, { bonds: b.getPlayer(id)?.bonds }])),
+      players: Object.fromEntries(
+        pids.map((id) => [
+          id,
+          { bonds: b.getPlayer(id)?.bonds, ensembleRealLayers: b.getPlayer(id)?.ensembleRealLayers },
+        ]),
+      ),
       ops: Object.fromEntries(pids.map((id) => [id, host.ownerOps(id)])),
       meter: { lp: host.meter.lp },
       progress: host.progress(),

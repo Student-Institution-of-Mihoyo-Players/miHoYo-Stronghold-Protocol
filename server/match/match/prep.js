@@ -6,6 +6,7 @@
 import { PHASE } from '../../../shared/constants.js';
 import { testSlice } from '../testTrace.js';
 import { DELAYS } from './common.js';
+import { applyGirlsBandSolo } from '../bondsMeta.js';
 import { beginCommandPrep } from '../bandCommands.js';
 
 /**
@@ -40,6 +41,7 @@ export class MatchPrep {
       // about to start. releaseDeferred is this call only: a scroll's equipDirect must still see the mark.
       ps.checkItemMerges({ releaseDeferred: true });
       ps.recompute();
+      applyGirlsBandSolo(ps);
       this.dispatch(ps, 'onPrepStart', { round: this.round });
       ps.recompute();
     }

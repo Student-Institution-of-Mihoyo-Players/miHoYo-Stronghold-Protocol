@@ -9,6 +9,9 @@ Sections 8 and 14 keep their original numbering so existing references to the pr
 
 ## 8. Network protocol (shared/protocol.js is normative)
 
+The optional `b.snap.dreamweave` list holds one `[unitIdA, unitIdB]` pair per active Thread in the field.
+The IDs reference the snapshot's unit tuples. An absent list means there are no Threads.
+
 For Trailblaze Silver Rail, `g.spaceAnchor {row,col,dir}` moves the free Space Anchor during preparation with at least three distinct deployed members. It may overlap a unit and uses no deployment slot. `m.private.spaceAnchor` reports its position and facing. PlayerBattleInput and BattleSpec carry `spaceAnchors: [{row,col,dir}]` for train traversal. Losing activation removes the marker immediately.
 
 Each `silverRailTrain` departure FX carries `carCount`, the number of vehicles including the engine (default 3 for older events). The `dur` field measures the time for a vehicle's front to cross the lane. The sim checks hits until the tail clears the lane and publishes `b.snap.silverRailTracks` tiles when the front of a five-member engine exits.
@@ -71,8 +74,8 @@ S→C:
 - `m.toast {kind, text}` · `m.ticker {text, id, type, priority, playerId}` (the strip plays the highest priority first, §21.10) · `m.emote {playerId, id}` · `m.result {...}`
 - A test match (DESIGN §34.8) adds `m.public.test: true`, `testActions` (successful `g.test` commands), `testTimers`, and `testLog` (the last 12 audit rows: seq, playerId, cmd, args, at, ok, code?, detail?). `m.result` adds `test: true` and `testActions`. `room.state` adds `test: true`. All of these keys are omitted on a normal room, so an old client ignores them and a normal snapshot does not grow. `g.test` is an input: re-sim applies the recorded platform calls and timer order (`server/match/testReplay.js`). It cannot name another player, another room, a file, or a plugin script.
 - `m.voyager {playerId, gains: [{bondId, add}], uids}` — owner-only Galactic Voyager cue at preparation end. Gains exclude capped overflow and unrelated traits. Each repeated character appears once. No replay on resync.
-- `m.layer {playerId, bondId, add}` — a positive prep layer gain, sent only to that player in ROUND_START / SP_DRAFT /
-  PREP for audio feedback. No replay on reconnect/resync and no settlement backfill; battle audio uses `layer` tuples
+- `m.layer {playerId, bondId, add, girlsBand?}` — a positive prep layer gain, sent only to that player in ROUND_START / SP_DRAFT /
+  PREP for feedback. Only Solo sets girlsBand to true to animate the actual recipient. No replay on reconnect/resync and no settlement backfill; battle audio uses `layer` tuples
   from the displayed field. Older clients can ignore this notification without changing gameplay.
 - `m.unitStats {seq, round, units: [unitStatsEntry]}` — the answer to `g.unitStats` (`seq` echoed): every own board operator / summon by uid with `{id, uid, defId, hp, alive, maxHp, atk, def, res, interval, blockCnt, moveSpeed, range?, base: {…same}}` and `dir?` (shared/protocol.js `unitStatsEntry`; `range` = an ally's live range grid, facing RIGHT, never a target-selection grid, §21.16; `dir` = the unit's facing now, UP|RIGHT|DOWN|LEFT — the snapshot tuples carry none and UnitInfo `dir` is the facing at send time — which the detail card's range overlay rotates by, GitHub PR #281) as its next battle starts (§18.5)
 
@@ -89,7 +92,7 @@ bump; clients without these controls keep their existing messages.
 
 ```js
 { playerId, seat, alive, lp, funds, bandId, ready, canReady /* false while a personal choice or temp overflow is pending */,
-  personalChoice: null | { id, round, sourceItemId, cards: [ { kind: 'bounty', id, name, desc, descRaw, ... } ] }, // recipient only, including reconnect; absent from public / scout views
+  personalChoice: null | { id, round, sourceItemId, cards: [ { kind: 'bounty', id, name, desc, descRaw, ... } ] }, // recipient only, including reconnect. Absent from public and scout views. sourceItemId distinguishes 教鞭 and both Stellaron Hunters tickets
   shop: { level, maxLevel: 6, upgradePrice, refreshPrice /* effective (0 when a free refresh is available) */, freeRefreshes,
           layout: { chess, item }, // actual slot counts, including empty slots; old saved frames may omit this (§36.1)
           frozen, slots: [ { kind: 'chess'|'item', id, price, basePrice, sold, frozen } | null ],  // slot.frozen: the 冻结 toggle copies onto every unsold slot, and 梓兰's 猎头顾问 freezes ONE card of an active refresh with the toggle off — every card draws its own flag (GitHub #354)
@@ -359,6 +362,7 @@ Deployment details: [DEPLOY.md](DEPLOY.md#26-p2p-public-state-relay-optional-off
 
 **Authority per field.**
 
+- The server always simulates fields with Stellaron Hunters Special Bounty targets, including joint-defense re-entry and boss fields. Clients display the battle with `authoritative: false`. Only the server's full result carries `hunterBounties` for settlement. Regular coin bounties keep the usual authority rules.
 - Normal field: the owning human's client is **authoritative** (if connected).
 - Unite field (联防) and boss/hidden pair fields: the lowest-seat **connected human** in that field is authoritative; every other human in (or watching) that field receives the same spec and simulates it locally **for display only**.
 - Bots, departed/disconnected players, fields with no connected human: the **server** simulates. Normal and 联防 fields headlessly (`fields.js HeadlessJob`, with a `[gt, killed, total, resolved(, left)]` progress timeline — `resolved`: the capsule's numerator on the field clock (the maintainer's review of PR #157: a bot field has no authority reporting `b.progress`), `left`: the 联防 leakers' enemies still standing, §20.6) in wall-clock slices of `headlessSliceMs` (8 ms) per callback on a real host — never one blocking run per field (3 bot fields ≈ 0.2–0.5 s of CPU at COMBAT start here, seconds on a mini PC); at once in virtual time; the result is released at the battle's natural end on the field clock (so round pacing and the teammates' progress look live). Boss fields in real time without snapshots (`HeadlessPacer`); when no field of a boss round has a connected human the whole round runs server-side as before (FieldRunner with streaming off).
@@ -469,6 +473,8 @@ wall-clock countdown are required. `tools/golden.mjs` already excludes optional 
 [ASSUMED] Numeric HUD and rounding are presentation choices (maintainer decision 2026-10-18); effect semantics are
 from official `activity_table` bond descriptions and `server/sim/content/bonds/core.js` (SIM.md).
 
+Optional `summonCounts: [[unitId, distinctAttackers, limit]]` shows Summon weakening below enemy HP. Missing rows hide the counter. The cosmetic `summonEntry` FX identifies a newly deployed, boosted summon by `id`.
+
 Optional `toughness: [[unitId, current, maximum]]` supplies visible enemies' Toughness bars and detail stats while at least one living Break operator is deployed on this field. The display rounds current Toughness up (zero is valid). Missing rows hide the bar. Normal and elite enemies start at 1,000, bosses at 2,000, independent of elemental injury.
 
 Optional `traitStacks: [[unitId, stackId, count, max]]` supplies display-only counters for the selected operator's
@@ -556,3 +562,7 @@ change no gameplay state and are absent from headless/golden observation. See [�
 A hand or temporary chess piece with a deployment choice may send `to.deployBond` on its initial board move. The server checks the ID against the operator's garrison choices before moving either piece. Omitting the field selects the first option. Board moves retain the choice and benching clears it. The battle input carries the chosen ID on the chess unit.
 
 With the plugin character deployment rule enabled, `g.move` returns `DUPLICATE_DEPLOYMENT` when a move would deploy another copy of a plugin character already on that player’s board.
+
+### Elation Miracle
+
+An optional `shop.slots[i].miracle` holds a cover with name, description, cost, grade and serial. Send `g.miracle {slot, serial}` during prep. A stale serial or insufficient funds leaves the offer untouched. Ordinary purchases are refused until the cover is removed. The private shop includes `miracleLog` when Elation is active or an effect is pending. Entries carry the purchase serial, card text and status (`done`, `expired`, `purchase`, `rebate`, `refresh`, `battle` or `perfect`). Refresh effects include the remaining count. The next prep retains only unresolved entries.

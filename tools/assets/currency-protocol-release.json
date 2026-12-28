@@ -1,6 +1,6 @@
 {
   "id": "currency-protocol",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "files": {
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -29,6 +29,10 @@
     "assets/bonds/damage-over-time.png": {
       "sha256": "4b72dab5639157e3477613ec5e799ae2039a05fc87e6b4bd83ed6434adcd7fad",
       "bytes": 10225
+    },
+    "assets/bonds/elation.png": {
+      "sha256": "716693204cf8b06014728e8224f6c62dbddfbc21479bd96b0b40cdb61241fa5b",
+      "bytes": 4587
     },
     "assets/bonds/energy.png": {
       "sha256": "6eb2f5b8f18f43c61ac5f92407e69b791396d8647acad9b963d62138c6723535",
@@ -61,6 +65,14 @@
     "assets/chimeras/shuoguaihua/walk-03.png": {
       "sha256": "9e72a3378e1b1de930f88eeea2842a058a7b6769d5743124ea096818ead2b6ee",
       "bytes": 761060
+    },
+    "assets/ui/elation-coin.png": {
+      "sha256": "614e043ec0bdd1d3ec5a3532d554eaee7df6fa37944c4ce7074a633783a38e8e",
+      "bytes": 12429
+    },
+    "assets/ui/elation-miracle.png": {
+      "sha256": "e46cd29c7b5eee72dacb1ee6e49b391d5275773e52c3547408508bb591ffad4f",
+      "bytes": 176177
     },
     "assets/ui/silver-rail-car-one.png": {
       "sha256": "3f7f53f2fc69700b3bd6511c62683b58624194bb0588a381661351a87fc26a45",

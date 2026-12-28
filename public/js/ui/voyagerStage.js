@@ -1,5 +1,6 @@
 import { pieceTile } from '../render/drag.js';
 import { tileScreen } from './facingWheel.js';
+import { deployFieldOf, fieldTile } from './gameLogic/camera.js';
 import { VOYAGER, chooseChart, drawVoyager, duration } from './voyagerFx.js';
 
 function badges(gains) {
@@ -42,7 +43,17 @@ function badges(gains) {
   return { from, targets, anchors, vertical, edge, width: innerWidth, height: innerHeight };
 }
 
-// Capture the prep layout before combat replaces it. Follow the camera through the transition.
+// Prep tileScreen already maps board coordinates onto the boss half. After enterBattle it expects field coordinates.
+export function voyagerActorScreen(view, piece, deployField, mode) {
+  if (mode !== 'prep' && (mode !== 'battle' || piece.area !== 'board')) return null;
+  const tile = pieceTile(piece);
+  if (!tile) return null;
+  const [row, col] = mode === 'battle' ? fieldTile(deployField, tile.row, tile.col) : [tile.row, tile.col];
+  const pos = tileScreen(view, row, col);
+  return pos ? { ...pos, y: pos.y - (pos.s || 64) * 1.05 } : null;
+}
+
+// Capture the prep layout and side before combat replaces them. Follow the camera through the transition.
 export function listenVoyager(net, live) {
   let stop;
   const off = net.on('m.voyager', (msg) => {
@@ -55,6 +66,7 @@ export function listenVoyager(net, live) {
       return;
     stop?.();
     const pieces = msg.uids.map((uid) => state.placeCtx.pieces.get(uid)).filter(Boolean);
+    const deployField = deployFieldOf(state.pub, state.myId);
     const chart = chooseChart();
     const gains = new Map(msg.gains.map((g) => [g.bondId, g.add]));
     const canvas = document.createElement('canvas');
@@ -69,7 +81,7 @@ export function listenVoyager(net, live) {
       canvas.remove();
     };
     function frame(now) {
-      const { view, watchingOther, myId, showPrep } = live.current;
+      const { view, watchingOther, myId, renderMode } = live.current;
       start ??= now;
       const t = (now - start) / 1000;
       if (t >= duration || watchingOther || myId !== msg.playerId) return stop();
@@ -83,10 +95,8 @@ export function listenVoyager(net, live) {
       }
       const actors = [];
       for (const p of pieces) {
-        if (!showPrep && p.area !== 'board') continue;
-        const tile = pieceTile(p);
-        const pos = tile && tileScreen(view, tile.row, tile.col);
-        if (pos) actors.push({ ...pos, y: pos.y - (pos.s || 64) * 1.05 });
+        const pos = voyagerActorScreen(view, p, deployField, renderMode());
+        if (pos) actors.push(pos);
       }
       c.clearRect(0, 0, innerWidth, innerHeight);
       drawVoyager(c, t, { ...badges(gains), actors, chart });

@@ -7,6 +7,12 @@ the profession defaults and the test harness. Everything here is deterministic: 
 and the only floating-point functions are correctly rounded ones (`detmath.js` below), so a battle gives the same bits in
 every browser and on the server.
 
+**Dreamweave (Currency Protocol).** `content/hsr/dreamweave.js` maintains a link for each pair of a player's
+living, deployed members. `Unit.attackStatsWithout(key)` reads ATK and ATK SPD without the sharing buff.
+Each tick after movement, `bodyTouchesSegment` tests a finite segment against a circle or an offset rectangle.
+Each link tracks its own next hit time per enemy. Both endpoints deal separately credited buff damage.
+See the [Dreamweave rules](../plugins/currency-protocol/modules/bonds/dreamweave/README.md) for assumptions.
+
 **Energy (Currency Protocol).** `content/bonds/energy.js` handles each owner's active Energy bond. At two members
 it refunds members, and at three it refunds all that player's deployed operators. On `skillEnd`, one seeded roll
 multiplies the SP spent at activation by `10% + 0.2% × layers` using the layer count at skill end.
@@ -306,6 +312,8 @@ A `bounty` pays `coins` once, when the enemy really dies (not a knock-out it sur
 `Battle._bountyPayee`: the player of the operator or summon that dealt the blow, if that player is in the battle; any
 other death (无来源 damage such as 活性源石, its own HP loss, another enemy, an ownerless unit) pays `ownerPlayerId` when
 that player is in the battle, else — 联防, where it is the leaker — the helper whose half the enemy fell on (0.2.0).
+
+Currency Protocol special bounties carry `mods.hunterReward` and `mods.bountyId` through joint-defense re-entry. On a scheduled target's final death, the server-run field reports `hunterBounties: [{id, owner, reward}]` on the owner's per-player result, or on the joint-defense result itself when the owner is absent. The field omits the list without a kill. The match grants rewards at settlement.
 
 Leader parts (`tag:'part'`) pass damage to their leader with `loseHp(leader, share, { source, from, sourceless: true })`
 (无来源, credited to the attacker's `bossDamage`): `PART_TRANSFER` 1 for 斩胄之剑 / 破胄之锤 (`BLADE_TRANSFER`, the same
@@ -1191,7 +1199,7 @@ logged error names the open frames (`chain: hit(enemy_x→chess_y) > damaged(che
 | `enemiesInKeys(keys, attacker, profile)`, `enemiesOnTiles(keys, attacker, profile)`, `blockedTargets(unit, profile)` | targetable enemies in the range of the tiles — a regular one by its 0.1 collider, each listed once (a `rangeTiles` attacker: by tile) —, or standing on them (`enemiesOnTiles`, the tile rule: the tile of the position; a huge one on its rectangle's tiles); the enemies a unit blocks — always selectable by it, a ranged operator on a melee tile included (§1.2 Blocking) |
 | `setAllyTarget(unit, on)`, `allyTargetsInKeys(keys, attacker)`, `isAllyTarget(unit)` | an **ally target**: an ally unit our attacks select like an enemy — 白铁's 铁钳号·原型机, a summon of the enemy camp ("可被我方干员攻击但不受伤害", PRTS; kits/ops/op-ironmn.js). The attack loop (ai.js `acquireTargets`) appends the registered ones standing on the attacker's range after every enemy (their 嘲讽等级 −2 puts them last: one target ⇒ an enemy first; all in range / more targets ⇒ them too) and ranged attacks fly to them; heals, skills that pick their own victims and enemies never select them (the kit gives it `untargetable` against enemies and cancels the damage it takes in its `hit` hook). A skill that acts on them counts the registered ones like enemies for its automatic start (skills.js `_allyTargetIn` / `allyTargetsOk`, every enemy condition of the trigger rules — the owner's rule of 2026-10-08): one that acts through the unit's own attacks, or whose kit flags `allyTargets: true` because its selectors take them too (`allyTargetsInKeys` / `allyTargetsInRadius`: 蕾缪安 S3's locks, 艾丽妮 S3, 陈 S2, 引星棘刺 S2); [ASSUMED] a skill that picks its victims among enemies only (or whose kit says `allyTargets: false`) is not opened by them and waits for an enemy. None registered ⇒ the loop is unchanged |
 | `allies(ownerId?)`, `aliveEnemies()`, `unitAt(r, c)`, `unitById(id)`, `tileInfo(r, c)`, `lowestHpAllyInRange(unit)` |  |
-| `addLayers(playerId, bondId, n, reason, {source})`, `addTempLayers(playerId, bondId, n)`, `addCoins(playerId, n)` | layers are a no-op when `flags.layerGainsEnabled` is false (unite/boss); a gain adds at most the room left under `BOND_LAYER_CAP` (999, shared/constants.js `layerGainRoom`: the client's `AddBondCount` min(L + n, 999)) on the live copy — or, without one, on the battle's own gains — and returns what it added (0 at the cap: no hook, no event). `addTempLayers` writes `perPlayer.tempLayerGains` only (规程; the field is omitted when empty; no `layerGain` hook) |
+| `addLayers(playerId, bondId, n, reason, {source})`, `addTempLayers(playerId, bondId, n)`, `addCoins(playerId, n)` | layers are a no-op when `flags.layerGainsEnabled` is false (unite/boss); a gain adds at most the room left under `BOND_LAYER_CAP` (999, shared/constants.js `layerGainRoom`: the client's `AddBondCount` min(L + n, 999)) on the real count (excluding temporary Girls Band Ensemble layers) — or, without a live copy, on the battle's own gains — and returns what it added (0 at the cap: no hook, no event). `addTempLayers` writes `perPlayer.tempLayerGains` only (规程; the field is omitted when empty; no `layerGain` hook) |
 | `getPlayer(playerId)` | `{ playerId, seat, side, colOffset, mirror, dir (default unit direction: RIGHT, mirrored side LEFT), facing (its sign), bonds (live copy, layers updated by addLayers), bandId, playerEffects, lpForBoss, dp, units }` |
 | `mapTile(ps, row, col, abs?)` / `mapDir(ps, dir, abs?)` | board → field tile / direction of a player (the FA right-side mirror) |
 | `onOwnBoard(ps, r, c)` | whether a field tile lies on the player's own board — GEO.FIELD (rows 9–12, cols 2–10) mapped onto this field: the 联防 right-hand helper's +8 columns, the boss field's rows 2–5 (never its hand / 临时整备区 rows 0–1), the mirrored right half; 乌尔比安's S3 【移动】 takes only such tiles (DESIGN §25.17.2) |
@@ -2120,3 +2128,7 @@ The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) t
 ### Extra skill casts
 
 Use `skill.activate(reason, { extra: true })` for a repeat that ignores cooldown and spends no charge or SP. Target and deployment checks still apply. The `skillStart` event reports `extra` so repeat casts can grant team ATK without refreshing personal Combo chance. Normal casts read the owner's live Combo bond layers. Repeats never consume those layers.
+
+### Elation
+
+The shared bond emits `hsr:ahaMoment` every 30s from the first damaging contact per player. Each window lasts 14 + 0.01 × layers seconds (maximum 30). An early restart closes the previous window. Each member contributes actual positive SP gained after the cap, excluding initialization. The team keeps half at five members and zero otherwise. During the window each member's direct basic attack (including skill-enhanced basic attacks) or direct skill hit uses (800 + layers + purchased base bonuses) × (1 + 2 × P / (P + 300)), where P is [current Punchline](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#formulas), ignoring ATK, outgoing boosts, DEF and RES while preserving shields. DoT ticks (including skill-applied DoT) and other non-attack damage retain their normal values. Explicitly tagged Elation damage, such as Trailblazer's train impact, still uses the formula outside the window. Shared Punchline adds 50 only during that battle's windows. The Trailblazer listens for the event without starting a second clock.

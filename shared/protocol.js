@@ -718,6 +718,7 @@ export const C2S = {
   // free (Match.timeoutBand); absent / null clears it
   'g.bandFocus': { bandId: nullable(isId), $optional: ['bandId'] },
   'g.buy': { slot: (v) => isInt(v, 0, 15) },
+  'g.miracle': { slot: (v) => isInt(v, 0, 15), serial: (v) => isInt(v, 1, 2147483647) },
   'g.chimera': { bondId: isId, slot: (v) => isInt(v, 0, 15) },
   'g.refresh': {},
   'g.freeze': {},
@@ -849,7 +850,7 @@ export const S2C = [
   'm.ticker',
   'm.emote',
   'm.result',
-  // m.layer { playerId, bondId, add } — own live prep layer gain; ephemeral, never replayed on resync.
+  // m.layer { playerId, bondId, add, girlsBand? } — own live prep layer gain; ephemeral, never replayed on resync.
   'm.layer',
   // Galactic Voyager's actual layer gains and repeated character traits, live owner only.
   'm.voyager',

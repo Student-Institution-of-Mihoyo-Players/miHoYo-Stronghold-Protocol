@@ -525,6 +525,17 @@ describe('shop', () => {
   });
   test('shopBlockReason', () => {
     const priv = privWith();
+    const covered = { kind: 'chess', price: 99, miracle: { cost: 0, serial: 12 } };
+    assert.equal(shopBlockReason('miracle', { priv: { ...priv, funds: 0 }, editable: true, slot: covered }), null);
+    assert.equal(
+      shopBlockReason('miracle', {
+        priv: { ...priv, funds: 0 },
+        editable: true,
+        slot: { ...covered, miracle: { cost: 1 } },
+      }),
+      '资金不足',
+    );
+    assert.equal(shopBlockReason('miracle', { priv, editable: true, slot: { ...covered, sold: true } }), '已售出');
     assert.equal(shopBlockReason('buy', { priv, editable: true, slot: { price: 3, sold: false } }), null);
     assert.equal(shopBlockReason('buy', { priv, editable: true, slot: { price: 30 } }), '资金不足');
     assert.equal(shopBlockReason('buy', { priv, editable: true, slot: { price: 1, sold: true } }), '已售出');

@@ -995,3 +995,15 @@ describe("§20.15 the popup of a card's bond chip: the UNIT owner's bond (a shar
     assert.deepEqual([pop2.self, pop2.name, pop2.entry.layers], [true, null, 12]);
   });
 });
+
+test('Girls Band stage selects actual members across roster and standalone records', async () => {
+  const { BAND, bandMemberRole } = await import('../../public/js/ui/girlsBandFx.js');
+  const member = { bonds: [BAND] };
+  assert.equal(bandMemberRole(member, 'chess_x_currency_roster_test_059_a'), 'drums');
+  assert.equal(bandMemberRole(member, 'chess_x_currency_roster_test_028_b'), 'bass');
+  assert.equal(bandMemberRole(member, 'chess_x_hsr_robin_a', '\u77e5\u66f4\u9e1f'), 'mic');
+  assert.equal(bandMemberRole(member, 'chess_x_hsr_serval_a', '\u5e0c\u9732\u74e6'), 'guitar');
+  assert.equal(bandMemberRole(member, 'chess_x_future_member_a'), 'mic');
+  assert.equal(bandMemberRole({ bonds: [] }, 'chess_x_currency_roster_test_059_a'), null);
+  assert.equal(bandMemberRole(null, 'chess_x_future_member_a'), null);
+});

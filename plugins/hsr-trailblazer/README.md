@@ -18,7 +18,7 @@ Every departure or Aha Instant adds one layer per active personal bond, capped a
 - Space Anchors supply one `hsr:trainDeparture` per player per launch and `hsr:trainImpact` for collisions.
   Without a valid anchor there are no train effects.
 - An active Elation bond emits `hsr:ahaMoment` every 30s after first damage contact.
-  Elation damage currently carries the `elation` tag on physical hits. The 10s window tags member damage.
+  The shared bond owns the clock and converts member damage for 14s plus 0.01s per layer.
 - The battle script handles the layer grant. The garrison record supplies the localized combat trait text.
 
 ## Local media

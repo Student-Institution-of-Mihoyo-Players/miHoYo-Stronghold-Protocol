@@ -57,6 +57,8 @@ Current weights come from four complete Windows / Node 22 per-file reports in fo
 
 In run 45998278378, the old 4-shard Ubuntu test steps took roughly 12, 16, 18, and 22 minutes, and full Golden took ~8 minutes on 1 worker. Three formerly serial multiplayer configs were split into separate files, and solo seed tests were split out from other long match tests; new files were weighted from that Ubuntu run's per-case durations, still running 20 seeds per config by default. Public-repo standard Ubuntu runners have 4 vCPUs; automatic CI uses 16 test shards plus a dedicated Golden job. Organization runner concurrency depends on your GitHub plan ([GitHub runner specs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) · [Actions concurrency limits](https://docs.github.com/en/actions/reference/limits)).
 
+The Currency roster integration suite was split into core/early-bond and later-bond files after the combined Girls Band and Stellaron Hunters suite exceeded the automatic CI job limit. The initial weights (110s and 167s) are rounded conservative sums of the successful Ubuntu/Node 22 case timings from PR runs 52296332549 and 52290586639, taking the slower duration for shared cases. Both files retain the original assertions and are assigned independently. Re-measure from the next complete reports.
+
 Adding new test files normally does not require re-weighting; once a file becomes noticeably slower, update weights from a CI report with file attribution:
 
 ```bash

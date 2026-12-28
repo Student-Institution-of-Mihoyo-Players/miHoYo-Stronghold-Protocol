@@ -63,6 +63,31 @@ export function hitRect(u) {
   return { x0: cx - a.w / 2, x1: cx + a.w / 2, y0: cy - a.h / 2, y1: cy + a.h / 2 };
 }
 
+/** A finite line segment against the normal circle or the full, offset hit rectangle. */
+export function bodyTouchesSegment(unit, a, b) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const rect = hitRect(unit);
+  if (rect) {
+    // Separating axes are the two coordinate axes and the segment normal.
+    if (
+      Math.max(a.x, b.x) < rect.x0 ||
+      Math.min(a.x, b.x) > rect.x1 ||
+      Math.max(a.y, b.y) < rect.y0 ||
+      Math.min(a.y, b.y) > rect.y1
+    )
+      return false;
+    const x = rect.x0 + rect.x1 - 2 * a.x,
+      y = rect.y0 + rect.y1 - 2 * a.y;
+    return Math.abs(dx * y - dy * x) <= Math.abs(dx) * unit.hitArea.h + Math.abs(dy) * unit.hitArea.w + 1e-9;
+  }
+  const lengthSq = dx * dx + dy * dy;
+  const t = lengthSq ? Math.max(0, Math.min(1, ((unit.x - a.x) * dx + (unit.y - a.y) * dy) / lengthSq)) : 0;
+  const x = unit.x - (a.x + t * dx),
+    y = unit.y - (a.y + t * dy);
+  return x * x + y * y <= ENEMY_COLLIDER_RADIUS * ENEMY_COLLIDER_RADIUS + 1e-9;
+}
+
 /** Tile key of a unit's position (-1 off the grid). */
 function posKey(u) {
   const r = roundHalfEven(u.y),

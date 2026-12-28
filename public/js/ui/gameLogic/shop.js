@@ -2,6 +2,7 @@
 // ../gameLogic.js.
 
 import { GEO } from '../../../../shared/constants.js';
+import { isHunterTicket } from '../../../../shared/stellaronHunters.js';
 import { isObj } from './shared.js';
 import { t, tName } from '../../../../shared/i18n.js';
 
@@ -184,7 +185,8 @@ export function shopBlockReason(kind, { priv, editable, slot, config = null } = 
   if (priv.alive === false) return t('你已被淘汰');
   if (kind === 'ready') {
     if (priv.commandDraft) return t('请先完成指令选择');
-    if (priv.personalChoice) return t('请先完成教鞭选择');
+    if (priv.personalChoice)
+      return isHunterTicket(priv.personalChoice.sourceItemId) ? t('请先完成悬赏选择') : t('请先完成教鞭选择');
     return priv.canReady === false
       ? config?.version?.rules?.equipHand === true
         ? t('暂存 {count} 个单位：{rule}', {
@@ -200,6 +202,10 @@ export function shopBlockReason(kind, { priv, editable, slot, config = null } = 
   }
   const funds = Number(priv.funds) || 0;
   const shop = priv.shop || {};
+  if (kind === 'miracle') {
+    if (!slot?.miracle || slot.sold) return t('已售出');
+    return (Number(slot.miracle.cost) || 0) > funds ? t('资金不足') : null;
+  }
   if (kind === 'buy' || kind === 'reward') {
     if (!isObj(slot) || slot.sold) return kind === 'reward' ? t('已选择') : t('已售出');
     if ((Number(slot.price) || 0) > funds) return t('资金不足');
