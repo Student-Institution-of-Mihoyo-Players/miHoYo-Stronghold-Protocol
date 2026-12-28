@@ -58,7 +58,7 @@ Run `npm run package:currency-protocol` (or `npm run package:plugin-assets -- cu
 
 Each player may deploy one copy of each plugin-created character, including characters supplied by other plugins. Normal and elite forms count as the same character.
 
-The High-Cloud Quintet (云上五骁) uses the 2/5 board thresholds from the design roster.
+The [High-Cloud Quintet (云上五骁)](modules/bonds/high-cloud-quintet/README.md) activates at 2, 3 and 5 deployed members.
 Imbibitor Lunae uses this faction alongside Trailblaze Silver Rail and a style selected at deployment.
 
 ## 角色语音待办

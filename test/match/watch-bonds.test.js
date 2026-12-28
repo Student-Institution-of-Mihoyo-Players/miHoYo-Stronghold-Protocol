@@ -371,3 +371,21 @@ test('runner: a battle that disables gains (联防 / boss) publishes no live lay
   assert.deepEqual(r.store.get().match.battle.bondLayers, {});
   r.runner.dispose();
 });
+
+test('runner: quintet counter publishes a reset even with layer gains disabled', async () => {
+  const start = realStart();
+  const r = rig();
+  r.net.emit('b.start', start);
+  await r.settle();
+  const { battle } = r.runner._entries.get(start.battleId);
+  battle.flags.layerGainsEnabled = false;
+  const bond = { quintetCasts: 9 };
+  battle.getPlayer('p_0').bonds.bond_x_currency_protocol_high_cloud_quintet = bond;
+  r.advance(40);
+  const before = r.store.get().match.battle.quintetCasts;
+  assert.equal(before.p_0, 9);
+  bond.quintetCasts = 0;
+  r.advance(40);
+  assert.equal(r.store.get().match.battle.quintetCasts.p_0, 0);
+  assert.equal(before.p_0, 9);
+});

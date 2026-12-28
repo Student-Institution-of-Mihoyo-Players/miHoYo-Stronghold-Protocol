@@ -247,6 +247,7 @@ export class PlayerRound {
         : {}),
       ...(this.starskiff ? { starskiff: { items: this.starskiff.items.map((it) => it.id) } } : {}),
       ...commandBattleInput(this, units),
+      ...(this.quintetCasts ? { quintetCasts: this.quintetCasts } : {}),
       bonds: bondSnapshot(reached ? this.bondsView() : this.bonds),
       ...(chimeras.length ? { chimeras } : {}),
       bandId: this.bandId,

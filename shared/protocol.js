@@ -114,6 +114,7 @@ const isPerPlayer = (p) =>
   isBool(p.perfect) &&
   isMap(p.layerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4)) &&
   // 规程: temporary layers converted at settle. Absent on every result that has none.
+  (p.quintetCasts === undefined || isInt(p.quintetCasts, 0, 9)) &&
   (p.tempLayerGains === undefined ||
     isMap(p.tempLayerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4))) &&
   isStat(p.coins) &&
@@ -933,4 +934,9 @@ export function fxForm(ev) {
   const x = ev[4];
   if (!x || typeof x !== 'object' || x.id == null || !Object.hasOwn(x, 'form')) return undefined;
   return typeof x.form === 'string' ? x.form : null;
+}
+
+// These effects carry persistent state. Preserve them when replaying missed battle events.
+export function isStateFx(ev) {
+  return fxForm(ev) !== undefined || (ev?.[0] === EV.FX && (ev[1] === 'quintetSynergy' || ev[1] === 'quintetSpent'));
 }

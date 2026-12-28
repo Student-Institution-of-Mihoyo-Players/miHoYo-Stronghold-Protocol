@@ -1,0 +1,135 @@
+import { createQuintetArt } from './fx/quintetArt.js';
+
+// Jing Yuan, Imbibitor Lunae, Blade, Jingliu, Bailu. Both sides of a chess piece use the same motif.
+const motifs = [
+  'currency_roster_test_049',
+  'hsr_imbibitor_lunae_one',
+  'currency_roster_test_012',
+  'currency_roster_test_025',
+  'currency_roster_test_036',
+];
+
+export function createQuintetVisual(P, layer, views) {
+  let canvas,
+    paint,
+    scene,
+    start = -Infinity,
+    frame = -1,
+    active;
+  const marks = new Map();
+  function remove(id) {
+    const mark = marks.get(id);
+    if (!mark) return;
+    if (mark.root && !mark.root.destroyed) mark.root.destroy({ children: true });
+    marks.delete(id);
+  }
+  function event(kind, data, now) {
+    if (kind === 'quintetSpent') {
+      const mark = marks.get(data.id) || {};
+      marks.set(data.id, { ...mark, count: data.count, spent: data.at ?? now });
+      return;
+    }
+    const members = data.members;
+    active = motifs.map((key) => members.some((u) => u.defId?.startsWith('chess_x_' + key + '_')));
+
+    start = data.at ?? now;
+    frame = -1;
+    for (const u of members) {
+      const mark = marks.get(u.id) || {};
+      mark.count = u.count;
+      marks.set(u.id, mark);
+    }
+  }
+  function update(now, vp, reduced) {
+    // 3.3 battle seconds give a 1.65 s sweep at the standard 2x match speed.
+    const duration = 3.3;
+    const seconds = now - start;
+    if (seconds >= 0 && seconds < duration && !reduced) {
+      if (!scene) {
+        canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 608;
+        paint = createQuintetArt(canvas.getContext('2d'));
+        scene = new P.Sprite(P.Texture.from(canvas));
+        scene.anchor.set(0.5);
+        scene.alpha = 0.86;
+        layer.addChild(scene);
+      }
+      scene.visible = true;
+      scene.position.set(vp.width * 0.5, vp.height * 0.45);
+      scene.scale.set(0.9 * Math.min(vp.width / 1080, vp.height / 608));
+      if (frame !== Math.floor(seconds * 30)) {
+        frame = Math.floor(seconds * 30);
+        const c = canvas.getContext('2d');
+        c.clearRect(0, 0, 1080, 608);
+        paint((seconds / duration) * 2.55, active);
+        scene.texture.baseTexture.update();
+      }
+    } else if (scene) scene.visible = false;
+    for (const [id, m] of marks) {
+      const age = now - (m.spent ?? -Infinity);
+      const v = views.get(id);
+      if (!v || v.destroyed || v.dying > 0 || v.down || (!m.count && age > 0.53)) {
+        remove(id);
+        continue;
+      }
+      if (!v.hud || !v.hpBg) continue;
+      if (!m.root) {
+        m.root = new P.Container();
+        m.icon = new P.Graphics();
+        m.countText = new P.Text('', {
+          fontSize: 12,
+          fontWeight: 'bold',
+          fill: 0xffedaa,
+          stroke: 0x271805,
+          strokeThickness: 3,
+        });
+        m.countText.anchor.set(0, 0.5);
+        m.countText.x = 9;
+        m.root.addChild(m.icon, m.countText);
+        v.hud.addChild(m.root);
+      }
+      const { root, icon, countText } = m;
+      const pulse = Math.min(1, Math.max(0, age / 0.53));
+      root.position.set(v.hpBg.x - 22, v.hpBg.y - 5);
+      root.visible = v.hpBg.visible;
+      countText.text = m.count ? String(m.count) : '';
+      icon.clear();
+      if (m.count) {
+        icon.lineStyle(1, 0xffdd84).beginFill(0x30243a, 0.95).drawCircle(0, 0, 9).endFill();
+      }
+      const rise = m.count || reduced ? 0 : -15 * pulse;
+      icon
+        .lineStyle(2, 0xffdd73)
+        .moveTo(-5, 5 + rise)
+        .lineTo(5, -5 + rise)
+        .moveTo(-5, -1 + rise)
+        .lineTo(1, 5 + rise);
+      icon
+        .lineStyle(1, 0xfffbe4)
+        .moveTo(-1, 1 + rise)
+        .lineTo(5, -6 + rise);
+      root.alpha = m.count ? 1 : 1 - pulse * pulse;
+      if (pulse < 1 && !reduced) {
+        icon.lineStyle(1.5, 0xffedac, 1 - pulse).drawCircle(0, rise, 8 + 14 * pulse);
+        for (let j = 0; j < 6; j++) {
+          const x = Math.cos((j * Math.PI) / 3),
+            y = Math.sin((j * Math.PI) / 3),
+            r = 7 + 18 * pulse;
+          icon.moveTo(x * r, y * r + rise).lineTo(x * (r + 5), y * (r + 5) + rise);
+        }
+      }
+    }
+  }
+  function clear() {
+    for (const id of marks.keys()) remove(id);
+    start = -Infinity;
+    if (scene) scene.visible = false;
+  }
+  function destroy() {
+    clear();
+    scene?.destroy({ texture: true, baseTexture: true });
+    scene = null;
+  }
+  return { event, update, remove, clear, destroy };
+}

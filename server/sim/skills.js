@@ -616,6 +616,14 @@ export class SkillRuntime {
     return !this.healSkill && this.triggerRanges.length > 0 && this._extraTriggerSatisfied();
   }
 
+  // Check targeting for queued bonus casts without requiring SP or a normal trigger event.
+  // SINGLE_ENEMY resolves the actual target once inside activate().
+  extraTargetSatisfied() {
+    if (TICK_RULES.has(this.rule)) return this._tickRuleSatisfied();
+    if (this.rule === 'TAKE_DAMAGE' || this.rule === 'NEVER') return true;
+    return this.triggerAllies ? this._allyTriggerSatisfied() : this._defaultCondition();
+  }
+
   /** Called by the attack loop right before a normal attack/heal. Returns true when the skill fired. */
   onAboutToAttack() {
     if (!this.ready || this.unit.s.flags.silence) return false;

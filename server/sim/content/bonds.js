@@ -20,16 +20,18 @@ async function load(path) {
   }
 }
 
-const [core, addon, energy, supportMeta] = await Promise.all([
+const [core, addon, energy, quintet, supportMeta] = await Promise.all([
   load('./bonds/core.js'),
   load('./bonds/addon.js'),
   load('./bonds/energy.js'),
+  load('./bonds/highCloudQuintet.js'),
   load('./support/meta.js'),
 ]);
 const PARTS = Object.freeze([
   ['bonds/core', core],
   ['bonds/addon', addon],
   ['bonds/energy', energy],
+  ['bonds/highCloudQuintet', quintet],
 ]);
 
 function runAll(fnName, arg, pre = null) {

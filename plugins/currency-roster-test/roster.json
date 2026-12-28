@@ -107,6 +107,7 @@
       "category": "阵营",
       "thresholds": [
         2,
+        3,
         5
       ],
       "members": [

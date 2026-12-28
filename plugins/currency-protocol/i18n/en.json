@@ -74,7 +74,7 @@
       },
       "bond_x_currency_protocol_high_cloud_quintet": {
         "name": "High-Cloud Quintet",
-        "desc": "Faction bond counting deployed members."
+        "desc": "<2 members> High-Cloud Quintet members deal 20% more DMG, plus 0.4% per layer. Every 10 Skills used collectively by High-Cloud Quintet members trigger Five Knights Synergy. Each deployed High-Cloud Quintet member uses their Skill once more. These extra Skills cost no Energy, ignore cooldowns, and do not count toward Five Knights Synergy. Progress carries over between battles.\n<3 members> Each time Five Knights Synergy triggers, gain 1 High-Cloud Quintet layer for each deployed High-Cloud Quintet member.\n<5 members> Allies within the Attack Range of any High-Cloud Quintet member also gain the DMG bonus. This effect does not stack."
       },
       "bond_x_currency_protocol_xianzhou_fleet": {
         "name": "Xianzhou Fleet",

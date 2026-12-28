@@ -298,6 +298,7 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/energy/bond.json',
   'modules/bonds/elation/bond.json',
   'modules/bonds/high-cloud-quintet/bond.json',
+  'modules/bonds/high-cloud-quintet/README.md',
   'modules/bonds/trailblaze-silver-rail/README.md',
   'modules/bonds/trailblaze-silver-rail/bond.json',
 ].map((file) => `plugins/currency-protocol/${file}`);

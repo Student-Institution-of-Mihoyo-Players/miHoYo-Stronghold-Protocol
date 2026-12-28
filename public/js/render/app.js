@@ -192,6 +192,7 @@ import {
   flightView,
 } from './app/view.js';
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
+import { createQuintetVisual } from './quintet.js';
 import { createSkiffFx } from './starskiff.js';
 import { createSilverRailVisual } from './silverRail.js';
 import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
@@ -542,6 +543,8 @@ export async function createFieldView(host, options = {}) {
       anim: layers.anim,
     });
     setupCleanup.push(() => tiles.destroy());
+    const quintet = createQuintetVisual(P, layers.vfxOver, views);
+    setupCleanup.push(() => quintet.destroy());
     const skiffFx = createSkiffFx(P, layers.vfxOver);
     const silverRail = createSilverRailVisual(P, layers.fxAdd, tiles, opts.data?.get?.('assets')?.ui, layers.vfxOver);
     setupCleanup.push(() => silverRail.destroy());
@@ -1514,6 +1517,7 @@ export async function createFieldView(host, options = {}) {
       mode = 'prep';
       setRailShake(null);
       skiffFx.clear();
+      quintet.clear();
       silverRail.clear();
       chimeras.sync([]);
       prepChimeras.clear();
@@ -2178,6 +2182,7 @@ export async function createFieldView(host, options = {}) {
       interp.reset();
       setRailShake(null);
       skiffFx.clear();
+      quintet.clear();
       silverRail.clear();
       fx.clear();
       ofx.clear();
@@ -2426,6 +2431,7 @@ export async function createFieldView(host, options = {}) {
         }
         case 'deploy': {
           gone.delete(e[1]);
+          quintet.remove(e[1]);
           const v = battleView(e[1]);
           if (v) {
             v.onDeploy?.();
@@ -2544,6 +2550,10 @@ export async function createFieldView(host, options = {}) {
           if (e[1] === 'skiffLaser' || e[1] === 'skiffLock') {
             skiffFx.add(e, now);
             ctx.audio?.skiffCue?.(e[1], now, interp.defaultRate);
+            break;
+          }
+          if (e[1] === 'quintetSynergy' || e[1] === 'quintetSpent') {
+            quintet.event(e[1], e[4], now);
             break;
           }
           if (e[1] === 'silverRailApproach') {
@@ -2875,6 +2885,7 @@ export async function createFieldView(host, options = {}) {
             skiffFx.update(renderT, cam, reduceMotion?.matches);
             const justEnded = presentation.update(renderT, interp.newestT, dt);
             const rate = interp.defaultRate;
+            quintet.update(renderT + presentation.tail * rate, vp, reduceMotion?.matches);
             const shake = silverRail.update(
               renderT + presentation.tail * rate,
               cam,
@@ -3326,6 +3337,7 @@ export async function createFieldView(host, options = {}) {
         for (const k of [...views.keys()]) dropView(k);
         clearPen();
         holdScene(false); // no scene any more: the quiet budget may free the skeletons (lobby / room / result)
+        quintet.destroy();
         silverRail.destroy();
         try {
           fx.destroy();

@@ -138,6 +138,7 @@ const REQUIRED = [
   'plugins/currency-protocol/modules/bonds/energy/bond.json',
   'plugins/currency-protocol/modules/bonds/elation/bond.json',
   'plugins/currency-protocol/modules/bonds/high-cloud-quintet/bond.json',
+  'plugins/currency-protocol/modules/bonds/high-cloud-quintet/README.md',
   'plugins/currency-protocol/i18n/en.json',
   'plugins/currency-protocol/i18n/ja.json',
   'plugins/currency-protocol/i18n/ko.json',
