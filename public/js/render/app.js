@@ -2543,6 +2543,11 @@ export async function createFieldView(host, options = {}) {
           break;
         }
         case 'fx': {
+          if (e[1] === 'littleGiantsGain') {
+            const v = battleView(e[4]?.id);
+            if (v && !reduceMotion?.matches) v.giantGainAt = clock; // UnitView.update uses the field clock, including prep.
+            break;
+          }
           if (e[1] === 'summonEntry') {
             const view = battleView(e[4]?.id);
             if (view && !reduceMotion?.matches) view.startSummonEntry?.(now);

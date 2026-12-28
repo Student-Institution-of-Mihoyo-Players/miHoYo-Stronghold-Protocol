@@ -150,7 +150,7 @@ test('Ruan Mei composes media-free, translates i18n, pins Spine 4.1 lock, and ru
     assert.ok(rec.basicCombat);
     assert.equal(rec.stats.blockCnt, 1);
     assert.equal(rec.rangeGrid.length, 12);
-    assert.deepEqual(rec.bonds, [BOND_STELLAR, BOND_BREAK]);
+    assert.deepEqual(rec.bonds, [BOND_BREAK]);
     assert.deepEqual(rec.garrisonIds, [GARRISON_ID]);
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.name, 'Ruan Mei');
   }

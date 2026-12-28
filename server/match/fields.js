@@ -36,6 +36,15 @@ import { layerGainRoom } from '../../shared/constants.js';
 import { uniteLeft } from '../sim/spec.js';
 import { requiresTraitLayerAuthority } from './operatorTraits.js';
 
+/** Keep field assignment and result validation in sync, even with SP_VERIFY=off. */
+export function serverAuthorityReason(spec, gd) {
+  if (requiresTraitLayerAuthority(spec, gd)) return 'trait layers require server authority';
+  // Only the full battle result records Special Bounty kills, including re-entry in joint defense.
+  if (spec?.spawns?.some((s) => s?.tag === 'bounty' && s.mods?.hunterReward))
+    return 'special bounties require server authority';
+  return null;
+}
+
 export const MAX_TICKS_PER_INTERVAL = 8;
 export const INTERVAL_MS = 1000 / 30;
 export const GAME_SPEED = 2;
@@ -980,7 +989,8 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
   try {
     if (!spec || !raw || typeof raw !== 'object' || !raw.perPlayer || typeof raw.perPlayer !== 'object')
       return bad('shape');
-    if (requiresTraitLayerAuthority(spec, gd)) return bad('trait layers require server authority');
+    const reason = serverAuthorityReason(spec, gd);
+    if (reason) return bad(reason);
     const B = specBounds(spec, gd);
     const bossLike = spec.kind === 'boss' || spec.kind === 'hidden';
     if (!['cleared', 'timeout', 'forced'].includes(raw.reason)) return bad('reason');

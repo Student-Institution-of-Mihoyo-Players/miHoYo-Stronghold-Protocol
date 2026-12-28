@@ -4,6 +4,7 @@
 // ask for — bounties (addBounty), item ids (rollItemId) and choices.json pools (rollPool).
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { isHunterTicket } from '../../../shared/stellaronHunters.js';
 import { PHASE, ERR } from '../../../shared/constants.js';
 import { generateDraft, applyCard, bountyBattles, isMultiRoundBounty, bountyCard } from '../choices.js';
 import { onPickCard } from '../botEmotes.js';
@@ -165,7 +166,11 @@ export class MatchSpDraft {
     if (this.phase !== PHASE.PREP) return fail(ERR.WRONG_PHASE);
     if (!ps.alive) return fail(ERR.ELIMINATED);
     if (ps.ready) return fail(ERR.WRONG_PHASE, 'ready');
-    if (ps.personalChoice) return fail(ERR.BAD_TARGET, '请先完成当前教鞭选择'); // i18n-ignore: developer error detail
+    if (ps.personalChoice)
+      return fail(
+        ERR.BAD_TARGET,
+        isHunterTicket(ps.personalChoice.sourceItemId) ? '请先完成悬赏选择' : '请先完成当前教鞭选择', // i18n-ignore: developer error detail
+      );
     if (!candidates.length) return fail(ERR.BAD_TARGET, '当前没有可用的战术特训'); // i18n-ignore: developer error detail
     const cards = this.rngMeta.shuffle(candidates.slice()).slice(0, PERSONAL_OFFER_SIZE);
     ps.personalChoice = { id: `${this.battlePrefix}.choice.${this.nextUid()}`, round: this.round, sourceItemId, cards };

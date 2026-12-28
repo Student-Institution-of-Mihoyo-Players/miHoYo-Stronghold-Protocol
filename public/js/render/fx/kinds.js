@@ -15,6 +15,8 @@ export const FX_KINDS = Object.freeze({
   // Custom lock and beam in render/starskiff.js.
   skiffLock: { a: 'none', c: 0xffce65 },
   skiffLaser: { a: 'none', c: 0x70ffed },
+  // UnitView draws the shield and arrow at the recipient's feet.
+  littleGiantsGain: { a: 'none', c: 0x68f5c3 },
   // UnitView draws the entry sparks in fx/summon.js so they follow the summon.
   summonEntry: { a: 'none', c: 0xffd278 },
   followUpKo: { a: 'followUpKo', c: 0x38e8ff },

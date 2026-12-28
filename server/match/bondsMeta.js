@@ -20,12 +20,31 @@
 //                    input never sees them); the views list the ones the player has members of as `off: true`
 //                    (offBondCounts → bondList: count only, never active, after the others) so the strip can say
 //                    本局禁用 (community reports 「投资人…不生效」 / 「…不会触发斯卡蒂与异德的突袭」, 0.1.3).
-// `tier` = number of thresholds reached (downward: 1 when active); `active = tier ≥ 1`.
+// Exact thresholds activate only the matching tier. Otherwise `tier` = number of thresholds reached (downward: 1 when active); `active = tier ≥ 1`.
 // Layers (`ps.layers[bondId]`) persist the whole match; they are reported for every bond but only matter while active.
 
 import { deploymentBonds } from '../../shared/pluginDeployment.js';
 import { layerGainRoom } from '../../shared/constants.js';
 import { grantedBondsByMorph, ruleOption } from '../../shared/plugins/rules.js';
+
+const GIRLS_BAND = 'bond_x_currency_protocol_girls_band';
+
+export function applyGirlsBandSolo(ps) {
+  if (ps.bonds[GIRLS_BAND]?.tier !== 1) return;
+  const candidates = [];
+  let best = -1;
+  for (const [id, b] of Object.entries(ps.bonds)) {
+    if (!b.active || ps.gd?.bond(id)?.noStack || b.layers < best) continue;
+    if (b.layers > best) {
+      best = b.layers;
+      candidates.length = 0;
+    }
+    candidates.push(id);
+  }
+  if (!candidates.length) return;
+  const winner = candidates.length === 1 ? candidates[0] : ps.m.rngMeta.pick(candidates);
+  ps.addLayers(winner, 2, { requireActive: true, reason: 'girlsBand' });
+}
 
 export const HARMONY_BOND = 'maniShip';
 export const DEPUTY_BOND = 'deputShip';
@@ -107,6 +126,8 @@ function rawCount(gd, id, mem, ps) {
   } else {
     count = (mem.onBoard.get(id) || new Set()).size;
   }
+  // [ASSUMED] Only distinct deployed performers count towards a solo or ensemble.
+  if (id === GIRLS_BAND) return count;
   const bonus = ps.bondCountBonus || {};
   return Math.max(0, count + (Number.isInteger(bonus[id]) ? bonus[id] : 0));
 }
@@ -197,6 +218,7 @@ export function thresholdsOf(bond) {
 /** Tier for a member count (downward bonds: 1 while 1 ≤ count ≤ maxCount). */
 export function tierFor(bond, count) {
   const th = thresholdsOf(bond);
+  if (bond.thresholdTemplate === 'count_threshold_exact') return th.indexOf(count) + 1;
   if (bond.thresholdTemplate === 'count_threshold_downward') {
     const max = Number.isFinite(bond.maxCount) ? bond.maxCount : th[0];
     return count >= th[0] && count <= max ? 1 : 0;

@@ -4,6 +4,7 @@
 // Installed on PlayerState.prototype by server/match/PlayerState.js (a method container: never instantiated; `this` is
 // the player state).
 
+import { isHunterTicket } from '../../../shared/stellaronHunters.js';
 import { ERR, PHASE } from '../../../shared/constants.js';
 import { freeSlot } from '../board.js';
 import { OK, fail } from './common.js';
@@ -77,7 +78,11 @@ export class PlayerPrep {
   setReady(on) {
     if (!this.alive) return fail(ERR.ELIMINATED);
     if (this.m.phase !== PHASE.PREP) return fail(ERR.WRONG_PHASE);
-    if (on && this.personalChoice) return fail(ERR.BAD_TARGET, '请先完成教鞭选择'); // i18n-ignore: developer error detail
+    if (on && this.personalChoice)
+      return fail(
+        ERR.BAD_TARGET,
+        isHunterTicket(this.personalChoice.sourceItemId) ? '请先完成悬赏选择' : '请先完成教鞭选择', // i18n-ignore: developer error detail
+      );
     if (on && this.commandDrafts?.length) return fail(ERR.BAD_TARGET, 'command choice pending');
     if (on && !this.tempEmpty) return fail(ERR.TEMP_NOT_EMPTY);
     if (this.ready === !!on) return OK;

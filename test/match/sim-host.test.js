@@ -595,3 +595,41 @@ test('gameplay plugin set on an official version (e.g. act3autochess@V3_1) still
   assert.equal(e.done, true);
   assert.ok(sent.some((m) => m.kind === 'b.result' && m.cs === set.cs));
 });
+
+test('Girls Band: a Worker battle exposes temporary recipients to the HUD even with gains disabled', async (t) => {
+  const set = fixtureSet();
+  const spec = { ...fixtureSpec(), cs: set.cs, flags: { layerGainsEnabled: false } };
+  spec.players[0].bonds = {
+    bond_x_currency_protocol_girls_band: { count: 4, tier: 2, active: true, layers: 30 },
+    low: { count: 2, tier: 1, active: true, layers: 5 },
+    high: { count: 2, tier: 1, active: true, layers: 40 },
+  };
+  const runner = createBattleRunner({
+    net: { on: () => () => {}, send() {}, request: () => Promise.resolve() },
+    store: createStore(initialState),
+    contentFor: async () => set,
+    simContent: () => set,
+    vanillaCs: () => 'b'.repeat(64),
+    createHost: (_, onFailure) => remote({ onFailure }),
+    raf: () => 1,
+    caf: () => {},
+    setInterval: () => 1,
+    clearInterval: () => {},
+    now: () => 1000,
+    doc: null,
+  });
+  t.after(() => runner.dispose());
+  await runner.onStart({ battleId: 'probe', fieldId: 'n:p1', authoritative: true, own: true, spec });
+  assert.deepEqual(runner.state()?.ensemble, { p1: ['low'] });
+  assert.deepEqual(runner._entries.get('probe').battle.getPlayer('p1').ensembleRealLayers, { low: 5 });
+  assert.deepEqual(runner.state()?.bondLayers, { p1: { low: 30 } });
+  const finished = new Promise((resolve) => {
+    runner.on('state', (state) => {
+      if (state?.done) resolve(state);
+    });
+  });
+  runner.onEnd({ battleId: 'probe', reason: 'forced' });
+  const state = await finished;
+  assert.deepEqual(state.bondLayers, {});
+  assert.equal(state.ensemble, undefined);
+});

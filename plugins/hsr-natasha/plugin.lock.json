@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "82ccababc07fc7d68e4abc3dd6c3a151b0480b789d6d5d5bedc6fb6476ce66d2",
-      "bytes": 1912
+      "sha256": "5270995c5e31c86460d038342a75b9e1f0f60364ae4b8287baeafa2d7aa42c06",
+      "bytes": 1921
     },
     "assets/art/natasha/avatar.png": {
       "sha256": "e8c05ff7ebc8e2b8085e9b7513b5d6066471918ff7a77357f5fbaf34033ddd94",

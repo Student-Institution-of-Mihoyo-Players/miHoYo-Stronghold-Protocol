@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "d18a82fc5dca0f8989231022c1f01417b56fdaa146f77d72904871632c36b0c6",
-      "bytes": 9454
+      "sha256": "7fb5c12f059f6a60273c5b080d4f84730971af47df9097fc529ba8bfc310f73b",
+      "bytes": 9839
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "dbb7627430ac75461afb9e8a0c8f6d30398868df0b43ffa126bddd22100954ae",
-      "bytes": 14306
+      "sha256": "c9fa50d7256006b8794f3a833571606691fe28576ece70556d611280756cedb8",
+      "bytes": 18756
     },
     "i18n/ja.json": {
-      "sha256": "d50593f88db7bffa28e0d05ab1daf36888446e3ab12e291c4023c12caeee0319",
-      "bytes": 13381
+      "sha256": "6530c79e1ad234c75239f678712e358819c72879436371e5083a2bcfd95fe1ed",
+      "bytes": 18922
     },
     "i18n/ko.json": {
-      "sha256": "97ed9ea132fc5de97ec81d9352215cc71c0439529504b859ae819abe10b78c35",
-      "bytes": 13180
+      "sha256": "6c0b7acad28ac7d740c8877b0700fe46ce69614dbe93d0d41103f86f85792f37",
+      "bytes": 18993
     },
     "i18n/zh-TW.json": {
-      "sha256": "84270c7fbd047323f69cee81dc32479b49017996e1de8d2855bc6d52890a85b2",
-      "bytes": 11030
+      "sha256": "0f70d0d1c9bfc941fe1c5fdd06d5c0f4f5467af1d6a255e49d054598733384fa",
+      "bytes": 15794
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -212,9 +212,13 @@
       "sha256": "6d288e153f81c8f3ae796d586a09b52e0855658517a4f73b597403cc3c453c62",
       "bytes": 2668
     },
+    "modules/bonds/girls-band/README.md": {
+      "sha256": "1dda6759b51fd32b520107cab4697cf68397a9e0a0f9b34c61dbf92661d6ee8b",
+      "bytes": 1110
+    },
     "modules/bonds/girls-band/bond.json": {
-      "sha256": "76a2e561d90c73800434a4aeb5fe088b144296aa4c9187d3761c1c8136c29c75",
-      "bytes": 351
+      "sha256": "d0f218c641426064b73679a72b2ecc434592c249604d5fe947b0a9a1501d70a5",
+      "bytes": 1132
     },
     "modules/bonds/grand-restaurant/bond.json": {
       "sha256": "fa89442f8b8834ea8e38a7e506c40fcb6f7487eb1a566861d18ab08056194c58",
@@ -240,9 +244,13 @@
       "sha256": "5b81f88fa99e4aab4da703ced63ac63310620057d7f8fd47902a59ff4f90147a",
       "bytes": 360
     },
+    "modules/bonds/little-giants/README.md": {
+      "sha256": "996e101ac98794929e07a306b709e601335daaa8c3c87136f223c9f998d3b75d",
+      "bytes": 1259
+    },
     "modules/bonds/little-giants/bond.json": {
-      "sha256": "f409a94cbf969093e94f72ad4daa03baebc70819167fc4b2e3b39f1d685393a3",
-      "bytes": 354
+      "sha256": "7fccd5059085b6653cd87cbed633ea886e4b43b1ce3b7d96dc19ee5f88cb05ee",
+      "bytes": 2027
     },
     "modules/bonds/phantasmoon-games/bond.json": {
       "sha256": "2a9bb66ca7a5dfb27cd85b912edeef8746184ced2d1192df37f7f690cc29af0d",
@@ -252,13 +260,25 @@
       "sha256": "3f589aa0ea931c51304f4f988e7f8c7641fc173434d8304e1101968111175ccb",
       "bytes": 847
     },
+    "modules/bonds/stellar-travelers/README.md": {
+      "sha256": "37782aafb6dec4c6c84d067d80c23e4fd6aa7a635f98d064849786280d340d10",
+      "bytes": 855
+    },
     "modules/bonds/stellar-travelers/bond.json": {
-      "sha256": "5adf9c457bd7d94256540ed5325d9b41b6d2fe43859f2ed02673a1041c1f22a6",
-      "bytes": 358
+      "sha256": "9485c5488093eef4c1dc78b9d2c117698c04cc94b6be94c01f342c2ac79a5abf",
+      "bytes": 491
+    },
+    "modules/bonds/stellaron-hunters/README.md": {
+      "sha256": "0b25ced8098884fb1fa7e83b1fe3d7560c5b49f12de58dba0f52f78a875bfcd4",
+      "bytes": 1894
     },
     "modules/bonds/stellaron-hunters/bond.json": {
-      "sha256": "861749c93c60580ce79f07bbb4566dc6ba52e05c16fd7e648d42f3043c6b82f4",
-      "bytes": 358
+      "sha256": "d38a1a9f59eb2b1669e30fb65d5018ccb2d799ee32e06d2e7128c9b94352b1be",
+      "bytes": 661
+    },
+    "modules/bonds/stellaron-hunters/bounties.json": {
+      "sha256": "539e08864f69745a5e0cc950afdce41159020fa955bd874d27fc33c358f0ace0",
+      "bytes": 4757
     },
     "modules/bonds/summon/README.md": {
       "sha256": "56f7438bd71386183448ac111238204e8c3f2d3e63703f1db9fdaf856c9ddef8",
@@ -285,8 +305,8 @@
       "bytes": 781
     },
     "plugin.json": {
-      "sha256": "cfcc302f82ab01539cee101033121a4e75ccc8f28d21d7b963a69410a7d4be69",
-      "bytes": 4365
+      "sha256": "c24f693735cc4657fc1524717858434958e04befbe4143ae6fb38e85d18060cb",
+      "bytes": 4418
     }
   },
   "spine": {}
