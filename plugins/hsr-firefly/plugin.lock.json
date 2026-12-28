@@ -5,7 +5,7 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "0524e8b4fa795ed536e90892d747e6013efaca3e346f694e100c3e8450f49d53",
+      "sha256": "61d6f4ced54e41ec4e84af833bfe9ec27ba590430926fc6482c8106bf1b0afd1",
       "bytes": 2246
     },
     "assets/art/firefly/avatar.png": {
@@ -49,7 +49,7 @@
       "bytes": 5082
     },
     "plugin.json": {
-      "sha256": "0d362a4766176a5d158d96573a3cb5dcce1627917810ad845ebd31422a1c0f1c",
+      "sha256": "a38b6ef8f8c8d257193722b0a97c0b0a3206cbd832995eff7ba75d549c4da7e6",
       "bytes": 1432
     },
     "sim/index.js": {

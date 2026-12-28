@@ -5,7 +5,7 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "3f966ceda0f0e6b9fd9c5d85cc98e2884535fcf48395901c40903a9f2324dd53",
+      "sha256": "ee0ae3bcf357fd9b8681f730e50cc27259b6d09eab5f9e2afa4691d8fe794cef",
       "bytes": 3979
     },
     "data/hide-original.json": {
@@ -25,7 +25,7 @@
       "bytes": 12777
     },
     "plugin.json": {
-      "sha256": "107a077ecdec22b68b36b23eeba385ee0021b694890456e705ad65980dcf1763",
+      "sha256": "cb5e21e2a1c18ce2802b1e7cb38a7cecd79a830300b503d6bfe64946657be72f",
       "bytes": 569
     },
     "roster.json": {

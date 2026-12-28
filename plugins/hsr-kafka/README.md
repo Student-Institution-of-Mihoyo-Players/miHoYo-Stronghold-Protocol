@@ -1,6 +1,6 @@
 # HSR · Kafka (`hsr-kafka`)
 
-Standalone character plugin for 卡芙卡. It requires `currency-protocol` 0.1.20 or later.
+Standalone character plugin for 卡芙卡. It requires `currency-protocol` 0.1.21 or later.
 
 ## Kit
 

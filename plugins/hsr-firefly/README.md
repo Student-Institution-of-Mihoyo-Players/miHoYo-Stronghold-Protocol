@@ -1,6 +1,6 @@
 # HSR · Firefly (`hsr-firefly`)
 
-Standalone character plugin for 流萤. It requires `currency-protocol` 0.1.20 or later.
+Standalone character plugin for 流萤. It requires `currency-protocol` 0.1.21 or later.
 
 ## Kit
 

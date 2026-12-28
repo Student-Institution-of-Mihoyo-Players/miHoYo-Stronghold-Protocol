@@ -5,7 +5,7 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "639b6d11538f88572b3701146ac2db09e7d494a69a5e9e1ca6cd6c8696ed2436",
+      "sha256": "c1ba3e781ac3c9ede8ad11963efb60400d495eedb0dbf9d3a32b48e1e22c96f3",
       "bytes": 1735
     },
     "assets/art/sparxie/avatar.png": {
@@ -49,7 +49,7 @@
       "bytes": 3030
     },
     "plugin.json": {
-      "sha256": "20b5660c12f7856725ab862157f2a1ea2ba378bb191a926a6ce4dc1485771bc8",
+      "sha256": "e391c38cf2b5b05e480cbbe94ac8128c2cc886c800009c9f9d96a66797dae177",
       "bytes": 1433
     },
     "sim/index.js": {

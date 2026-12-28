@@ -10,7 +10,7 @@
   "api": 3,
   "class": "content",
   "versions": ["act3autochess@V3_1"],
-  "requires": { "currency-protocol": "^0.1.20" },
+  "requires": { "currency-protocol": "^0.1.21" },
   "scope": [
     "room"
   ],

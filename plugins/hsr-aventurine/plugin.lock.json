@@ -5,7 +5,7 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "0ed8a6cdb668bb50e74816c2c99295f739047e7759423892863847152e8718d7",
+      "sha256": "045f6b7ab00c0d1bff97719fdcbbbb5bf7cc458d7f0e256bb96080be85ded7ac",
       "bytes": 2005
     },
     "assets/art/aventurine/avatar.png": {
@@ -53,7 +53,7 @@
       "bytes": 1074
     },
     "plugin.json": {
-      "sha256": "33e9eb51f6af6f4b27b44af19f0cfcdbcc18da5e75b144c14db9d51233d54844",
+      "sha256": "19fd81101fb0b8c6747c0e26c3818fc395852059ed0e19d2a968ab73f9fe8f0b",
       "bytes": 1521
     },
     "sim/index.js": {

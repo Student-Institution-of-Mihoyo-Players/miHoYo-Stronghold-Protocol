@@ -5,7 +5,7 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "cc0483c975fe2afd669c2c656dcf13ac7872fd7855c027f4be7ed0667463f58d",
+      "sha256": "d1947e96e69bdc78711131892d13ca08ef3a67a3b0313db26c976eb4d6e464f3",
       "bytes": 1963
     },
     "assets/art/kafka/avatar.png": {
@@ -49,7 +49,7 @@
       "bytes": 3618
     },
     "plugin.json": {
-      "sha256": "e8650fa62dee29e16b5ab679c12beab2aa48f6d09efd5a4da682ff042ae01ee5",
+      "sha256": "640c421b945788395ad35b861d89de290ffc7bf848916ac5a0e0de3629b09f3a",
       "bytes": 1406
     },
     "sim/index.js": {

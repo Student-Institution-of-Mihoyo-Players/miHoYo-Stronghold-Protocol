@@ -1,6 +1,6 @@
 # HSR · Sparkle (`hsr-sparkle`)
 
-Standalone character plugin for 花火. It requires `currency-protocol` 0.1.20 or later.
+Standalone character plugin for 花火. It requires `currency-protocol` 0.1.21 or later.
 
 ## Kit
 

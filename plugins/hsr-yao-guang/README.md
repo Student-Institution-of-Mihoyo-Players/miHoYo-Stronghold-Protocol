@@ -1,6 +1,6 @@
 # HSR · Yao Guang (`hsr-yao-guang`)
 
-Standalone character plugin for 爻光. It requires `currency-protocol` 0.1.20 or later.
+Standalone character plugin for 爻光. It requires `currency-protocol` 0.1.21 or later.
 
 ## Kit
 

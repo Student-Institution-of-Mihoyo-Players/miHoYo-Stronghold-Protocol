@@ -1,6 +1,6 @@
 # HSR · Silver Wolf LV.999 (`hsr-silver-wolf-lv999`)
 
-Standalone character plugin for 银狼LV.999. It requires `currency-protocol` 0.1.20 or later.
+Standalone character plugin for 银狼LV.999. It requires `currency-protocol` 0.1.21 or later.
 
 ## Kit
 

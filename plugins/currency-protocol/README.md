@@ -56,7 +56,7 @@ The refund uses the SP spent at activation and a random percentage up to `10% + 
 
 Run `node tools/plugin.mjs check currency-protocol --json` when iterating on the plugin manifest and data. Runtime media is kept out of Git and distributed separately under the project's plugin-media policy.
 
-The combined `currency-protocol-0.1.20-assets.zip` contains 31 locked media files, including the Combo, Break, Energy and Heal icons. Earlier archives with the same filename may omit one or more of these icons; verify the file hashes with the installer rather than relying on the filename.
+The combined `currency-protocol-0.1.21-assets.zip` contains 31 locked media files, including the Combo, Break, Energy and Heal icons. Earlier archives with the same filename may omit one or more of these icons; verify the file hashes with the installer rather than relying on the filename.
 
 Run `npm run package:currency-protocol` (or `npm run package:plugin-assets -- currency-protocol`) to write the icons ZIP to `.cache/plugin-assets/`. Install a received ZIP with hash verification via `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <ZIP>`.
 
