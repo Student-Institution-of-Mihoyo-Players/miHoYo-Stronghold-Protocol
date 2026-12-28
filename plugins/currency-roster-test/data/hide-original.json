@@ -2549,7 +2549,7 @@
         "bbStr",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_001_a"
+      "value": "chess_x_currency_roster_test_002_a"
     },
     {
       "op": "set",
@@ -2559,7 +2559,7 @@
         "params",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_001_a"
+      "value": "chess_x_currency_roster_test_002_a"
     },
     {
       "op": "set",
@@ -2573,7 +2573,7 @@
         "bbStr",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_001_a"
+      "value": "chess_x_currency_roster_test_002_a"
     },
     {
       "op": "set",
@@ -2631,7 +2631,7 @@
         "items",
         1
       ],
-      "value": "chess_x_currency_roster_test_047_a"
+      "value": "chess_x_currency_roster_test_048_a"
     },
     {
       "op": "set",
@@ -2654,7 +2654,7 @@
         0,
         0
       ],
-      "value": "chess_x_currency_roster_test_048_a"
+      "value": "chess_x_currency_roster_test_049_a"
     },
     {
       "op": "set",
@@ -2700,7 +2700,7 @@
         "bbStr",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_001_a"
+      "value": "chess_x_currency_roster_test_002_a"
     },
     {
       "op": "set",
@@ -2710,7 +2710,7 @@
         "params",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_001_a"
+      "value": "chess_x_currency_roster_test_002_a"
     },
     {
       "op": "set",

@@ -383,7 +383,8 @@
         "持续伤害"
       ],
       "template": 1,
-      "id": "001"
+      "id": "001",
+      "standalonePlugin": "hsr-kafka"
     },
     {
       "name": "克拉拉",
@@ -446,7 +447,8 @@
         "连击"
       ],
       "template": 1,
-      "id": "006"
+      "id": "006",
+      "standalonePlugin": "hsr-aglaea"
     },
     {
       "name": "白厄",
@@ -510,7 +512,8 @@
         "反击"
       ],
       "template": 2,
-      "id": "012"
+      "id": "012",
+      "standalonePlugin": "hsr-blade"
     },
     {
       "name": "寒鸦",
@@ -567,7 +570,8 @@
         "治疗"
       ],
       "template": 2,
-      "id": "017"
+      "id": "017",
+      "standalonePlugin": "hsr-hyacine"
     },
     {
       "name": "昔涟",
@@ -624,7 +628,8 @@
         "守护"
       ],
       "template": 1,
-      "id": "022"
+      "id": "022",
+      "standalonePlugin": "hsr-aventurine"
     },
     {
       "name": "罗刹",
@@ -715,7 +720,8 @@
         "群攻"
       ],
       "template": 3,
-      "id": "030"
+      "id": "030",
+      "standalonePlugin": "hsr-cipher"
     },
     {
       "name": "遐蝶",
@@ -738,7 +744,8 @@
         "欢愉"
       ],
       "template": 3,
-      "id": "032"
+      "id": "032",
+      "standalonePlugin": "hsr-yao-guang"
     },
     {
       "name": "银狼LV.999",
@@ -750,7 +757,8 @@
         "欢愉"
       ],
       "template": 1,
-      "id": "033"
+      "id": "033",
+      "standalonePlugin": "hsr-silver-wolf-lv999"
     },
     {
       "name": "开拓者",
@@ -775,7 +783,8 @@
         "治疗"
       ],
       "template": 3,
-      "id": "035"
+      "id": "035",
+      "standalonePlugin": "hsr-natasha"
     },
     {
       "name": "白露",
@@ -810,7 +819,8 @@
         "欢愉"
       ],
       "template": 1,
-      "id": "038"
+      "id": "038",
+      "standalonePlugin": "hsr-sparkle"
     },
     {
       "name": "知更鸟",
@@ -832,7 +842,8 @@
         "击破"
       ],
       "template": 3,
-      "id": "040"
+      "id": "040",
+      "standalonePlugin": "hsr-firefly"
     },
     {
       "name": "星期日",
@@ -844,7 +855,8 @@
         "能量"
       ],
       "template": 2,
-      "id": "041"
+      "id": "041",
+      "standalonePlugin": "hsr-sunday"
     },
     {
       "name": "大黑塔",
@@ -867,7 +879,8 @@
         "追击"
       ],
       "template": 3,
-      "id": "043"
+      "id": "043",
+      "standalonePlugin": "hsr-mydei"
     },
     {
       "name": "海瑟音",
@@ -878,7 +891,8 @@
         "持续伤害"
       ],
       "template": 2,
-      "id": "044"
+      "id": "044",
+      "standalonePlugin": "hsr-hysilens"
     },
     {
       "name": "绯英",
@@ -912,7 +926,8 @@
         "群攻"
       ],
       "template": 2,
-      "id": "047"
+      "id": "047",
+      "standalonePlugin": "hsr-welt"
     },
     {
       "name": "托帕&账账",
@@ -946,7 +961,8 @@
       ],
       "template": 1,
       "id": "050",
-      "traitDesc": "<休整期结束时>所属的已激活盟约层数+1。"
+      "traitDesc": "<休整期结束时>所属的已激活盟约层数+1。",
+      "standalonePlugin": "hsr-guinaifen"
     },
     {
       "name": "灵砂",
@@ -971,7 +987,8 @@
       ],
       "template": 1,
       "id": "052",
-      "traitDesc": "<休整期结束时>所属的已激活盟约层数+1。"
+      "traitDesc": "<休整期结束时>所属的已激活盟约层数+1。",
+      "standalonePlugin": "hsr-march-test"
     },
     {
       "name": "忘归人",
@@ -1016,7 +1033,8 @@
         "连击"
       ],
       "template": 2,
-      "id": "056"
+      "id": "056",
+      "standalonePlugin": "hsr-anaxa-test"
     },
     {
       "name": "刻律德菈",
@@ -1039,7 +1057,8 @@
         "召唤"
       ],
       "template": 1,
-      "id": "058"
+      "id": "058",
+      "standalonePlugin": "hsr-evernight-test"
     },
     {
       "name": "火花",
@@ -1051,7 +1070,8 @@
         "欢愉"
       ],
       "template": 2,
-      "id": "059"
+      "id": "059",
+      "standalonePlugin": "hsr-sparxie"
     },
     {
       "name": "真珠",

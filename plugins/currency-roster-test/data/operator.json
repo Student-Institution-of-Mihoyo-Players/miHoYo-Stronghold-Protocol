@@ -1,154 +1,8 @@
 [
   {
     "op": 1,
-    "charId": "char_x_currency_roster_test_001",
-    "name": "卡芙卡",
-    "position": "RANGED",
-    "rarity": 6,
-    "as": "chess",
-    "chess": {
-      "tier": 5,
-      "bonds": [
-        "bond_x_currency_protocol_stellaron_hunters",
-        "bond_x_currency_protocol_damage_over_time"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2850,
-          "atk": 430,
-          "def": 300,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 4560,
-          "atk": 688,
-          "def": 480,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_001_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_stellaron_hunters"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_stellaron_hunters",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_damage_over_time"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_damage_over_time",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
     "charId": "char_x_currency_roster_test_002",
-    "name": "克拉拉",
+    "name": "克拉拉[未实现]",
     "position": "MELEE",
     "rarity": 6,
     "as": "chess",
@@ -280,13 +134,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_002",
+        "avatarGolden": "char_x_currency_roster_test_002",
+        "portrait": "char_x_currency_roster_test_002",
+        "portraitGolden": "char_x_currency_roster_test_002",
+        "spine": "char_x_currency_roster_test_002"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_004",
-    "name": "雪衣",
+    "name": "雪衣[未实现]",
     "position": "MELEE",
     "rarity": 6,
     "as": "chess",
@@ -400,13 +264,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_004",
+        "avatarGolden": "char_x_currency_roster_test_004",
+        "portrait": "char_x_currency_roster_test_004",
+        "portraitGolden": "char_x_currency_roster_test_004",
+        "spine": "char_x_currency_roster_test_004"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_005",
-    "name": "翡翠",
+    "name": "翡翠[未实现]",
     "position": "RANGED",
     "rarity": 6,
     "as": "chess",
@@ -535,151 +409,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_006",
-    "name": "阿格莱雅",
-    "position": "MELEE",
-    "rarity": 6,
-    "as": "chess",
-    "chess": {
-      "tier": 5,
-      "bonds": [
-        "bond_x_currency_protocol_chimera_garden",
-        "bond_x_currency_protocol_combo"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2850,
-          "atk": 430,
-          "def": 300,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 4560,
-          "atk": 688,
-          "def": 480,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_005",
+        "avatarGolden": "char_x_currency_roster_test_005",
+        "portrait": "char_x_currency_roster_test_005",
+        "portraitGolden": "char_x_currency_roster_test_005",
+        "spine": "char_x_currency_roster_test_005"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_006_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_chimera_garden"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_combo"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_combo",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_007",
-    "name": "白厄",
+    "name": "白厄[未实现]",
     "position": "MELEE",
     "rarity": 6,
     "as": "chess",
@@ -800,13 +546,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_007",
+        "avatarGolden": "char_x_currency_roster_test_007",
+        "portrait": "char_x_currency_roster_test_007",
+        "portraitGolden": "char_x_currency_roster_test_007",
+        "spine": "char_x_currency_roster_test_007"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_008",
-    "name": "不死途",
+    "name": "不死途[未实现]",
     "position": "RANGED",
     "rarity": 6,
     "as": "chess",
@@ -928,13 +684,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_008",
+        "avatarGolden": "char_x_currency_roster_test_008",
+        "portrait": "char_x_currency_roster_test_008",
+        "portraitGolden": "char_x_currency_roster_test_008",
+        "spine": "char_x_currency_roster_test_008"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_009",
-    "name": "星神阿哈",
+    "name": "星神阿哈[未实现]",
     "position": "RANGED",
     "rarity": 6,
     "as": "chess",
@@ -1054,13 +820,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_009",
+        "avatarGolden": "char_x_currency_roster_test_009",
+        "portrait": "char_x_currency_roster_test_009",
+        "portraitGolden": "char_x_currency_roster_test_009",
+        "spine": "char_x_currency_roster_test_009"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_010",
-    "name": "帕姆王",
+    "name": "帕姆王[未实现]",
     "position": "RANGED",
     "rarity": 6,
     "as": "chess",
@@ -1185,13 +961,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_010",
+        "avatarGolden": "char_x_currency_roster_test_010",
+        "portrait": "char_x_currency_roster_test_010",
+        "portraitGolden": "char_x_currency_roster_test_010",
+        "spine": "char_x_currency_roster_test_010"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_011",
-    "name": "希露瓦",
+    "name": "希露瓦[未实现]",
     "position": "RANGED",
     "rarity": 5,
     "as": "chess",
@@ -1313,140 +1099,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_012",
-    "name": "刃",
-    "position": "MELEE",
-    "rarity": 5,
-    "as": "chess",
-    "chess": {
-      "tier": 4,
-      "bonds": [
-        "bond_x_currency_protocol_high_cloud_quintet",
-        "bond_x_currency_protocol_counter"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2600,
-          "atk": 380,
-          "def": 270,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 4160,
-          "atk": 608,
-          "def": 432,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_011",
+        "avatarGolden": "char_x_currency_roster_test_011",
+        "portrait": "char_x_currency_roster_test_011",
+        "portraitGolden": "char_x_currency_roster_test_011",
+        "spine": "char_x_currency_roster_test_011"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_012_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_high_cloud_quintet",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_counter",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_013",
-    "name": "寒鸦",
+    "name": "寒鸦[未实现]",
     "position": "RANGED",
     "rarity": 5,
     "as": "chess",
@@ -1575,13 +1244,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_013",
+        "avatarGolden": "char_x_currency_roster_test_013",
+        "portrait": "char_x_currency_roster_test_013",
+        "portraitGolden": "char_x_currency_roster_test_013",
+        "spine": "char_x_currency_roster_test_013"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_014",
-    "name": "藿藿",
+    "name": "藿藿[未实现]",
     "position": "RANGED",
     "rarity": 5,
     "as": "chess",
@@ -1736,13 +1415,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_014",
+        "avatarGolden": "char_x_currency_roster_test_014",
+        "portrait": "char_x_currency_roster_test_014",
+        "portraitGolden": "char_x_currency_roster_test_014",
+        "spine": "char_x_currency_roster_test_014"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_015",
-    "name": "黄泉",
+    "name": "黄泉[未实现]",
     "position": "MELEE",
     "rarity": 5,
     "as": "chess",
@@ -1874,13 +1563,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_015",
+        "avatarGolden": "char_x_currency_roster_test_015",
+        "portrait": "char_x_currency_roster_test_015",
+        "portraitGolden": "char_x_currency_roster_test_015",
+        "spine": "char_x_currency_roster_test_015"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_016",
-    "name": "缇宝",
+    "name": "缇宝[未实现]",
     "position": "RANGED",
     "rarity": 5,
     "as": "chess",
@@ -2009,155 +1708,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_017",
-    "name": "风堇",
-    "position": "RANGED",
-    "rarity": 5,
-    "as": "chess",
-    "chess": {
-      "tier": 4,
-      "bonds": [
-        "bond_x_currency_protocol_chimera_garden",
-        "bond_x_currency_protocol_summon",
-        "bond_x_currency_protocol_healing"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2600,
-          "atk": 380,
-          "def": 270,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 4160,
-          "atk": 608,
-          "def": 432,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_016",
+        "avatarGolden": "char_x_currency_roster_test_016",
+        "portrait": "char_x_currency_roster_test_016",
+        "portraitGolden": "char_x_currency_roster_test_016",
+        "spine": "char_x_currency_roster_test_016"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_017_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_summon",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_healing",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_018",
-    "name": "昔涟",
+    "name": "昔涟[未实现]",
     "position": "RANGED",
     "rarity": 5,
     "as": "chess",
@@ -2278,13 +1845,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_018",
+        "avatarGolden": "char_x_currency_roster_test_018",
+        "portrait": "char_x_currency_roster_test_018",
+        "portraitGolden": "char_x_currency_roster_test_018",
+        "spine": "char_x_currency_roster_test_018"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_019",
-    "name": "千冶•刃",
+    "name": "千冶•刃[未实现]",
     "position": "MELEE",
     "rarity": 5,
     "as": "chess",
@@ -2398,13 +1975,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_019",
+        "avatarGolden": "char_x_currency_roster_test_019",
+        "portrait": "char_x_currency_roster_test_019",
+        "portraitGolden": "char_x_currency_roster_test_019",
+        "spine": "char_x_currency_roster_test_019"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_020",
-    "name": "姬子•启行",
+    "name": "姬子•启行[未实现]",
     "position": "RANGED",
     "rarity": 5,
     "as": "chess",
@@ -2533,13 +2120,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_020",
+        "avatarGolden": "char_x_currency_roster_test_020",
+        "portrait": "char_x_currency_roster_test_020",
+        "portraitGolden": "char_x_currency_roster_test_020",
+        "spine": "char_x_currency_roster_test_020"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_021",
-    "name": "砂金•戏浪",
+    "name": "砂金•戏浪[未实现]",
     "position": "MELEE",
     "rarity": 5,
     "as": "chess",
@@ -2671,166 +2268,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_022",
-    "name": "砂金",
-    "position": "MELEE",
-    "rarity": 5,
-    "as": "chess",
-    "chess": {
-      "tier": 4,
-      "bonds": [
-        "bond_x_currency_protocol_stellar_travelers",
-        "bond_x_currency_protocol_follow_up",
-        "bond_x_currency_protocol_guard"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2600,
-          "atk": 380,
-          "def": 270,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 4160,
-          "atk": 608,
-          "def": 432,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_021",
+        "avatarGolden": "char_x_currency_roster_test_021",
+        "portrait": "char_x_currency_roster_test_021",
+        "portraitGolden": "char_x_currency_roster_test_021",
+        "spine": "char_x_currency_roster_test_021"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_022_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_stellar_travelers"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_stellar_travelers",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_follow_up"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_guard"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_guard",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_023",
-    "name": "罗刹",
+    "name": "罗刹[未实现]",
     "position": "RANGED",
     "rarity": 4,
     "as": "chess",
@@ -2951,13 +2405,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_023",
+        "avatarGolden": "char_x_currency_roster_test_023",
+        "portrait": "char_x_currency_roster_test_023",
+        "portraitGolden": "char_x_currency_roster_test_023",
+        "spine": "char_x_currency_roster_test_023"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_024",
-    "name": "符玄",
+    "name": "符玄[未实现]",
     "position": "MELEE",
     "rarity": 4,
     "as": "chess",
@@ -3071,13 +2535,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_024",
+        "avatarGolden": "char_x_currency_roster_test_024",
+        "portrait": "char_x_currency_roster_test_024",
+        "portraitGolden": "char_x_currency_roster_test_024",
+        "spine": "char_x_currency_roster_test_024"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_025",
-    "name": "镜流",
+    "name": "镜流[未实现]",
     "position": "MELEE",
     "rarity": 4,
     "as": "chess",
@@ -3198,13 +2672,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_025",
+        "avatarGolden": "char_x_currency_roster_test_025",
+        "portrait": "char_x_currency_roster_test_025",
+        "portraitGolden": "char_x_currency_roster_test_025",
+        "spine": "char_x_currency_roster_test_025"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_026",
-    "name": "椒丘",
+    "name": "椒丘[未实现]",
     "position": "RANGED",
     "rarity": 4,
     "as": "chess",
@@ -3340,13 +2824,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_026",
+        "avatarGolden": "char_x_currency_roster_test_026",
+        "portrait": "char_x_currency_roster_test_026",
+        "portraitGolden": "char_x_currency_roster_test_026",
+        "spine": "char_x_currency_roster_test_026"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_028",
-    "name": "乱破",
+    "name": "乱破[未实现]",
     "position": "MELEE",
     "rarity": 4,
     "as": "chess",
@@ -3478,13 +2972,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_028",
+        "avatarGolden": "char_x_currency_roster_test_028",
+        "portrait": "char_x_currency_roster_test_028",
+        "portraitGolden": "char_x_currency_roster_test_028",
+        "spine": "char_x_currency_roster_test_028"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_029",
-    "name": "大丽花",
+    "name": "大丽花[未实现]",
     "position": "RANGED",
     "rarity": 4,
     "as": "chess",
@@ -3605,556 +3109,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_030",
-    "name": "赛飞儿",
-    "position": "RANGED",
-    "rarity": 4,
-    "as": "chess",
-    "chess": {
-      "tier": 3,
-      "bonds": [
-        "bond_x_currency_protocol_chimera_garden",
-        "bond_x_currency_protocol_area_attack"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2350,
-          "atk": 330,
-          "def": 240,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3760,
-          "atk": 528,
-          "def": 384,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_029",
+        "avatarGolden": "char_x_currency_roster_test_029",
+        "portrait": "char_x_currency_roster_test_029",
+        "portraitGolden": "char_x_currency_roster_test_029",
+        "spine": "char_x_currency_roster_test_029"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_030_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_032",
-    "name": "爻光",
-    "position": "RANGED",
-    "rarity": 4,
-    "as": "chess",
-    "chess": {
-      "tier": 3,
-      "bonds": [
-        "bond_x_currency_protocol_ten_thousand_stars",
-        "bond_x_currency_protocol_elation"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2350,
-          "atk": 330,
-          "def": 240,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3760,
-          "atk": 528,
-          "def": 384,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_032_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_033",
-    "name": "银狼LV.999",
-    "position": "RANGED",
-    "rarity": 4,
-    "as": "chess",
-    "chess": {
-      "tier": 3,
-      "bonds": [
-        "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_protocol_stellaron_hunters",
-        "bond_x_currency_protocol_elation"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2350,
-          "atk": 330,
-          "def": 240,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3760,
-          "atk": 528,
-          "def": 384,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_033_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_phantasmoon_games"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_stellaron_hunters"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_stellaron_hunters",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_elation"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_035",
-    "name": "娜塔莎",
-    "position": "RANGED",
-    "rarity": 3,
-    "as": "chess",
-    "chess": {
-      "tier": 2,
-      "bonds": [
-        "bond_x_currency_protocol_stellar_travelers",
-        "bond_x_currency_protocol_damage_over_time",
-        "bond_x_currency_protocol_healing"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2100,
-          "atk": 280,
-          "def": 210,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3360,
-          "atk": 448,
-          "def": 336,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_035_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_036",
-    "name": "白露",
+    "name": "白露[未实现]",
     "position": "RANGED",
     "rarity": 3,
     "as": "chess",
@@ -4309,13 +3280,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_036",
+        "avatarGolden": "char_x_currency_roster_test_036",
+        "portrait": "char_x_currency_roster_test_036",
+        "portraitGolden": "char_x_currency_roster_test_036",
+        "spine": "char_x_currency_roster_test_036"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_037",
-    "name": "云璃",
+    "name": "云璃[未实现]",
     "position": "MELEE",
     "rarity": 3,
     "as": "chess",
@@ -4447,174 +3428,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_038",
-    "name": "花火",
-    "position": "RANGED",
-    "rarity": 3,
-    "as": "chess",
-    "chess": {
-      "tier": 2,
-      "bonds": [
-        "bond_x_currency_protocol_little_giants",
-        "bond_x_currency_protocol_dreamweave",
-        "bond_x_currency_protocol_elation"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2100,
-          "atk": 280,
-          "def": 210,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3360,
-          "atk": 448,
-          "def": 336,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_037",
+        "avatarGolden": "char_x_currency_roster_test_037",
+        "portrait": "char_x_currency_roster_test_037",
+        "portraitGolden": "char_x_currency_roster_test_037",
+        "spine": "char_x_currency_roster_test_037"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_038_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_little_giants"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_little_giants",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_dreamweave"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_dreamweave",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_elation"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_039",
-    "name": "知更鸟",
+    "name": "知更鸟[未实现]",
     "position": "RANGED",
     "rarity": 3,
     "as": "chess",
@@ -4743,274 +3573,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_040",
-    "name": "流萤",
-    "position": "MELEE",
-    "rarity": 3,
-    "as": "chess",
-    "chess": {
-      "tier": 2,
-      "bonds": [
-        "bond_x_currency_protocol_stellaron_hunters",
-        "bond_x_currency_protocol_break"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2100,
-          "atk": 280,
-          "def": 210,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3360,
-          "atk": 448,
-          "def": 336,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_039",
+        "avatarGolden": "char_x_currency_roster_test_039",
+        "portrait": "char_x_currency_roster_test_039",
+        "portraitGolden": "char_x_currency_roster_test_039",
+        "spine": "char_x_currency_roster_test_039"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_040_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_041",
-    "name": "星期日",
-    "position": "RANGED",
-    "rarity": 3,
-    "as": "chess",
-    "chess": {
-      "tier": 2,
-      "bonds": [
-        "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_protocol_express_rail",
-        "bond_x_currency_protocol_energy"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2100,
-          "atk": 280,
-          "def": 210,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3360,
-          "atk": 448,
-          "def": 336,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_041_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_energy",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_042",
-    "name": "大黑塔",
+    "name": "大黑塔[未实现]",
     "position": "RANGED",
     "rarity": 3,
     "as": "chess",
@@ -5150,260 +3729,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_043",
-    "name": "万敌",
-    "position": "MELEE",
-    "rarity": 3,
-    "as": "chess",
-    "chess": {
-      "tier": 2,
-      "bonds": [
-        "bond_x_currency_protocol_chimera_garden",
-        "bond_x_currency_protocol_grand_restaurant",
-        "bond_x_currency_protocol_follow_up"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2100,
-          "atk": 280,
-          "def": 210,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3360,
-          "atk": 448,
-          "def": 336,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_042",
+        "avatarGolden": "char_x_currency_roster_test_042",
+        "portrait": "char_x_currency_roster_test_042",
+        "portraitGolden": "char_x_currency_roster_test_042",
+        "spine": "char_x_currency_roster_test_042"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_043_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<释放技能时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "talents": [
-          {
-            "when": "skillStart",
-            "do": [
-              {
-                "layers": {
-                  "bond": "selfActive",
-                  "amount": 1
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_044",
-    "name": "海瑟音",
-    "position": "MELEE",
-    "rarity": 3,
-    "as": "chess",
-    "chess": {
-      "tier": 2,
-      "bonds": [
-        "bond_x_currency_protocol_chimera_garden",
-        "bond_x_currency_protocol_damage_over_time"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 2100,
-          "atk": 280,
-          "def": 210,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 3360,
-          "atk": 448,
-          "def": 336,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_044_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_damage_over_time",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_045",
-    "name": "绯英",
+    "name": "绯英[未实现]",
     "position": "MELEE",
     "rarity": 3,
     "as": "chess",
@@ -5535,13 +3877,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_045",
+        "avatarGolden": "char_x_currency_roster_test_045",
+        "portrait": "char_x_currency_roster_test_045",
+        "portraitGolden": "char_x_currency_roster_test_045",
+        "spine": "char_x_currency_roster_test_045"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_046",
-    "name": "知更鸟•晴歌",
+    "name": "知更鸟•晴歌[未实现]",
     "position": "RANGED",
     "rarity": 3,
     "as": "chess",
@@ -5663,148 +4015,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_047",
-    "name": "瓦尔特",
-    "position": "RANGED",
-    "rarity": 2,
-    "as": "chess",
-    "chess": {
-      "tier": 1,
-      "bonds": [
-        "bond_x_currency_protocol_express_rail",
-        "bond_x_currency_protocol_area_attack"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 1850,
-          "atk": 230,
-          "def": 180,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 2960,
-          "atk": 368,
-          "def": 288,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_046",
+        "avatarGolden": "char_x_currency_roster_test_046",
+        "portrait": "char_x_currency_roster_test_046",
+        "portraitGolden": "char_x_currency_roster_test_046",
+        "spine": "char_x_currency_roster_test_046"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_047_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_area_attack",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_048",
-    "name": "托帕&账账",
+    "name": "托帕&账账[未实现]",
     "position": "RANGED",
     "rarity": 2,
     "as": "chess",
@@ -5933,13 +4160,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_048",
+        "avatarGolden": "char_x_currency_roster_test_048",
+        "portrait": "char_x_currency_roster_test_048",
+        "portraitGolden": "char_x_currency_roster_test_048",
+        "spine": "char_x_currency_roster_test_048"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_049",
-    "name": "景元",
+    "name": "景元[未实现]",
     "position": "MELEE",
     "rarity": 2,
     "as": "chess",
@@ -6052,159 +4289,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_050",
-    "name": "桂乃芬",
-    "position": "RANGED",
-    "rarity": 2,
-    "as": "chess",
-    "chess": {
-      "tier": 1,
-      "bonds": [
-        "bond_x_currency_protocol_xianzhou_fleet",
-        "bond_x_currency_protocol_damage_over_time"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 1850,
-          "atk": 230,
-          "def": 180,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 2960,
-          "atk": 368,
-          "def": 288,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_049",
+        "avatarGolden": "char_x_currency_roster_test_049",
+        "portrait": "char_x_currency_roster_test_049",
+        "portraitGolden": "char_x_currency_roster_test_049",
+        "spine": "char_x_currency_roster_test_049"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_050_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_xianzhou_fleet"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_xianzhou_fleet",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_damage_over_time"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_damage_over_time",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_051",
-    "name": "灵砂",
+    "name": "灵砂[未实现]",
     "position": "RANGED",
     "rarity": 3,
     "as": "chess",
@@ -6340,166 +4441,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_052",
-    "name": "三月七·存护",
-    "position": "MELEE",
-    "rarity": 2,
-    "as": "chess",
-    "chess": {
-      "tier": 1,
-      "bonds": [
-        "bond_x_currency_protocol_express_rail",
-        "bond_x_currency_protocol_follow_up",
-        "bond_x_currency_protocol_guard"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 1850,
-          "atk": 230,
-          "def": 180,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 2960,
-          "atk": 368,
-          "def": 288,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_051",
+        "avatarGolden": "char_x_currency_roster_test_051",
+        "portrait": "char_x_currency_roster_test_051",
+        "portraitGolden": "char_x_currency_roster_test_051",
+        "spine": "char_x_currency_roster_test_051"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_052_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_express_rail"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_express_rail",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_follow_up"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_follow_up",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_guard"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_guard",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_053",
-    "name": "忘归人",
+    "name": "忘归人[未实现]",
     "position": "RANGED",
     "rarity": 2,
     "as": "chess",
@@ -6620,13 +4578,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_053",
+        "avatarGolden": "char_x_currency_roster_test_053",
+        "portrait": "char_x_currency_roster_test_053",
+        "portraitGolden": "char_x_currency_roster_test_053",
+        "spine": "char_x_currency_roster_test_053"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_055",
-    "name": "波提欧",
+    "name": "波提欧[未实现]",
     "position": "RANGED",
     "rarity": 2,
     "as": "chess",
@@ -6755,148 +4723,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_056",
-    "name": "那刻夏",
-    "position": "RANGED",
-    "rarity": 2,
-    "as": "chess",
-    "chess": {
-      "tier": 1,
-      "bonds": [
-        "bond_x_currency_protocol_chimera_garden",
-        "bond_x_currency_protocol_combo"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 1850,
-          "atk": 230,
-          "def": 180,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 2960,
-          "atk": 368,
-          "def": 288,
-          "bat": 1.2,
-          "blockCnt": 0
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            0,
-            2
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_055",
+        "avatarGolden": "char_x_currency_roster_test_055",
+        "portrait": "char_x_currency_roster_test_055",
+        "portraitGolden": "char_x_currency_roster_test_055",
+        "spine": "char_x_currency_roster_test_055"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_056_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_combo",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_057",
-    "name": "刻律德菈",
+    "name": "刻律德菈[未实现]",
     "position": "RANGED",
     "rarity": 2,
     "as": "chess",
@@ -7017,300 +4860,23 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_058",
-    "name": "长夜月",
-    "position": "MELEE",
-    "rarity": 2,
-    "as": "chess",
-    "chess": {
-      "tier": 1,
-      "bonds": [
-        "bond_x_currency_protocol_chimera_garden",
-        "bond_x_currency_protocol_dreamweave",
-        "bond_x_currency_protocol_summon"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 1850,
-          "atk": 230,
-          "def": 180,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 2960,
-          "atk": 368,
-          "def": 288,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_057",
+        "avatarGolden": "char_x_currency_roster_test_057",
+        "portrait": "char_x_currency_roster_test_057",
+        "portraitGolden": "char_x_currency_roster_test_057",
+        "spine": "char_x_currency_roster_test_057"
       }
     },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_058_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<休整期结束时>所属的已激活盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_chimera_garden"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_chimera_garden",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_dreamweave"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_dreamweave",
-                    "amount": 1
-                  }
-                }
-              ]
-            },
-            {
-              "when": "prepEnd",
-              "if": {
-                "bondActive": "bond_x_currency_protocol_summon"
-              },
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_summon",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
-    }
-  },
-  {
-    "op": 1,
-    "charId": "char_x_currency_roster_test_059",
-    "name": "火花",
-    "position": "MELEE",
-    "rarity": 2,
-    "as": "chess",
-    "chess": {
-      "tier": 1,
-      "bonds": [
-        "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_protocol_girls_band",
-        "bond_x_currency_protocol_elation"
-      ]
-    },
-    "forms": {
-      "normal": {
-        "stats": {
-          "maxHp": 1850,
-          "atk": 230,
-          "def": 180,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      },
-      "elite": {
-        "stats": {
-          "maxHp": 2960,
-          "atk": 368,
-          "def": 288,
-          "bat": 1.2,
-          "blockCnt": 2
-        },
-        "rangeGrid": [
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            -1,
-            0
-          ]
-        ]
-      }
-    },
-    "skills": [
-      {
-        "skillId": "skx_currency_roster_test_059_1",
-        "name": "测试技能",
-        "desc": "触发测试特质。",
-        "skillType": "AUTO",
-        "spCost": 20,
-        "initSp": 0,
-        "default": true
-      }
-    ],
-    "trait": {
-      "desc": "<获得时>所属的盟约层数+1。",
-      "dsl": {
-        "dsl": 1,
-        "meta": {
-          "on": [
-            {
-              "when": "gain",
-              "do": [
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_phantasmoon_games",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_girls_band",
-                    "amount": 1
-                  }
-                },
-                {
-                  "layers": {
-                    "bond": "bond_x_currency_protocol_elation",
-                    "amount": 1
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "kit": {
-      "dsl": {
-        "dsl": 1,
-        "pluginId": "currency-roster-test",
-        "skill": {
-          "kind": "instant",
-          "spCost": 20,
-          "initSp": 0,
-          "trigger": "SP_FULL",
-          "on": {
-            "start": []
-          }
-        }
-      }
-    },
-    "art": {
-      "ref": "char_140_whitew"
+    "fx": {
+      "unit": "char_140_whitew"
     }
   },
   {
     "op": 1,
     "charId": "char_x_currency_roster_test_060",
-    "name": "真珠",
+    "name": "真珠[未实现]",
     "position": "MELEE",
     "rarity": 2,
     "as": "chess",
@@ -7424,7 +4990,17 @@
       }
     },
     "art": {
-      "ref": "char_140_whitew"
+      "ref": "char_140_whitew",
+      "assets": {
+        "avatar": "char_x_currency_roster_test_060",
+        "avatarGolden": "char_x_currency_roster_test_060",
+        "portrait": "char_x_currency_roster_test_060",
+        "portraitGolden": "char_x_currency_roster_test_060",
+        "spine": "char_x_currency_roster_test_060"
+      }
+    },
+    "fx": {
+      "unit": "char_140_whitew"
     }
   }
 ]
