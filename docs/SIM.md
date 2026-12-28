@@ -313,6 +313,8 @@ A `bounty` pays `coins` once, when the enemy really dies (not a knock-out it sur
 other death (无来源 damage such as 活性源石, its own HP loss, another enemy, an ownerless unit) pays `ownerPlayerId` when
 that player is in the battle, else — 联防, where it is the leaker — the helper whose half the enemy fell on (0.2.0).
 
+Currency Protocol special bounties carry `mods.hunterReward` and `mods.bountyId` through joint-defense re-entry. On a scheduled target's final death, the server-run field reports `hunterBounties: [{id, owner, reward}]` on the owner's per-player result, or on the joint-defense result itself when the owner is absent. The field omits the list without a kill. The match grants rewards at settlement.
+
 Leader parts (`tag:'part'`) pass damage to their leader with `loseHp(leader, share, { source, from, sourceless: true })`
 (无来源, credited to the attacker's `bossDamage`): `PART_TRANSFER` 1 for 斩胄之剑 / 破胄之锤 (`BLADE_TRANSFER`, the same
 constant) and 碎铳之簧 (PRTS "受到伤害时令假想敌：胄/铳受到等量的无来源生命流失"; DESIGN §20.10, §20.13). Content may replace a part mid-battle: every 剑/锤 sortie (content/bosses.js `kitBlade`)

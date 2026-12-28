@@ -1,0 +1,151 @@
+{
+  "patch": 1,
+  "ops": [
+    {
+      "op": "add",
+      "file": "effects",
+      "id": "effect_x_currency_protocol_special_bounty",
+      "value": {
+        "effectId": "effect_x_currency_protocol_special_bounty",
+        "name": "特殊悬赏",
+        "buffs": []
+      }
+    },
+    {
+      "op": "add",
+      "file": "effects",
+      "id": "effect_x_currency_protocol_bounty",
+      "value": {
+        "effectId": "effect_x_currency_protocol_bounty",
+        "name": "悬赏",
+        "buffs": []
+      }
+    },
+    {
+      "op": "add",
+      "file": "effects",
+      "id": "effect_x_currency_protocol_hunt_equip",
+      "value": {
+        "effectId": "effect_x_currency_protocol_hunt_equip",
+        "name": "特殊悬赏",
+        "desc": "击败目标后，获得1件随机Ⅱ阶装备。",
+        "descRaw": "击败目标后，获得1件随机Ⅱ阶装备。",
+        "buffs": []
+      }
+    },
+    {
+      "op": "add",
+      "file": "effects",
+      "id": "effect_x_currency_protocol_hunt_atk",
+      "value": {
+        "effectId": "effect_x_currency_protocol_hunt_atk",
+        "name": "特殊悬赏",
+        "desc": "击败目标后，本局己方所有角色攻击力永久提高5%。",
+        "descRaw": "击败目标后，本局己方所有角色攻击力永久提高5%。",
+        "buffs": []
+      }
+    },
+    {
+      "op": "add",
+      "file": "effects",
+      "id": "effect_x_currency_protocol_hunt_def",
+      "value": {
+        "effectId": "effect_x_currency_protocol_hunt_def",
+        "name": "特殊悬赏",
+        "desc": "击败目标后，本局己方所有角色防御力永久提高5%。",
+        "descRaw": "击败目标后，本局己方所有角色防御力永久提高5%。",
+        "buffs": []
+      }
+    },
+    {
+      "op": "add",
+      "file": "effects",
+      "id": "effect_x_currency_protocol_hunt_atk_buff",
+      "value": {
+        "effectId": "effect_x_currency_protocol_hunt_atk_buff",
+        "name": "悬赏奖励·强攻",
+        "desc": "本局己方所有角色攻击力提高5%。",
+        "descRaw": "本局己方所有角色攻击力提高5%。",
+        "buffs": [
+          {
+            "key": "env_gbuff_new_with_verify",
+            "bb": {
+              "atk": 0.05
+            },
+            "bbStr": {
+              "key": "attr_common_global_buff"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "file": "effects",
+      "id": "effect_x_currency_protocol_hunt_def_buff",
+      "value": {
+        "effectId": "effect_x_currency_protocol_hunt_def_buff",
+        "name": "悬赏奖励·坚守",
+        "desc": "本局己方所有角色防御力提高5%。",
+        "descRaw": "本局己方所有角色防御力提高5%。",
+        "buffs": [
+          {
+            "key": "env_gbuff_new_with_verify",
+            "bb": {
+              "def": 0.05
+            },
+            "bbStr": {
+              "key": "attr_common_global_buff"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "file": "items",
+      "id": "item_x_currency_protocol_bounty",
+      "value": {
+        "id": "item_x_currency_protocol_bounty",
+        "baseId": "item_x_currency_protocol_bounty",
+        "name": "悬赏",
+        "desc": "<装备时>销毁，从3个目标中选择1个加入下场战斗。击败目标获得资金。",
+        "descRaw": "<装备时>销毁，从3个目标中选择1个加入下场战斗。击败目标获得资金。",
+        "iconId": "trap_1115_acarm115",
+        "itemType": "EQUIP",
+        "kind": "consume_on_equip",
+        "tier": 1,
+        "price": 0,
+        "hideInShop": true,
+        "shopExcluded": true,
+        "mergeable": false,
+        "isGolden": false,
+        "effectId": "effect_x_currency_protocol_bounty",
+        "buffs": []
+      }
+    },
+    {
+      "op": "add",
+      "file": "items",
+      "id": "item_x_currency_protocol_special_bounty",
+      "value": {
+        "id": "item_x_currency_protocol_special_bounty",
+        "baseId": "item_x_currency_protocol_special_bounty",
+        "name": "特殊悬赏",
+        "desc": "<装备时>销毁，从3名小型首领中选择1名加入下场战斗。击败目标获得对应的装备或本局永久属性加成。",
+        "descRaw": "<装备时>销毁，从3名小型首领中选择1名加入下场战斗。击败目标获得对应的装备或本局永久属性加成。",
+        "iconId": "trap_1070_acarm070",
+        "itemType": "EQUIP",
+        "kind": "consume_on_equip",
+        "tier": 3,
+        "price": 0,
+        "hideInShop": true,
+        "shopExcluded": true,
+        "mergeable": false,
+        "isGolden": false,
+        "effectId": "effect_x_currency_protocol_special_bounty",
+        "buffs": []
+      }
+    }
+  ]
+}

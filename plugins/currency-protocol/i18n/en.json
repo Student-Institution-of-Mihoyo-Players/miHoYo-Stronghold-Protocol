@@ -101,6 +101,49 @@
         "name": "Break",
         "desc": "Deploy a Break character to show enemy Toughness bars. When enemy Toughness reaches zero, the enemy becomes Weakness Broken and recovers 20% of its maximum Toughness per second. Toughness is not reduced while Weakness Broken.\n<3 members> Deployed Break characters gain 50% Weakness Break Efficiency (plus 0.2% per stack) and 35% Break DMG (plus 0.8% per stack). Reducing the Toughness of a Weakness Broken enemy deals 100% Super Break DMG.\n<5 members> The Super Break DMG multiplier increases to 150%. Reducing the Toughness of an enemy that is not Weakness Broken also deals 50% Super Break DMG. Each instance of attack damage from non-Break characters (basic or skill attacks, excluding damage over time and true damage) also has 5 base Toughness Reduction and can trigger Super Break DMG.",
         "effectDesc": "With 3 or more Break members: Break characters gain +{0:0.0%} Weakness Break Efficiency and +{1:0.0%} Break DMG. Inactive below 3 members."
+      },
+      "bond_x_currency_protocol_stellaron_hunters": {
+        "name": "Stellaron Hunters",
+        "desc": "<2 members> Gain 1 Bounty at the start of preparation.\n<3 members> Gain 1 extra Bounty, which may be a Special Bounty.\n<On equip> Consume the Bounty and choose 1 of 3 targets to join the next battle. Defeat a regular target for Funds or a special target (mini-boss) for equipment or a permanent stat boost for this match."
+      }
+    },
+    "items": {
+      "item_x_currency_protocol_bounty": {
+        "name": "Bounty",
+        "desc": "<On equip> Consume to choose 1 of 3 targets for the next battle. Defeat the target for Funds.",
+        "descRaw": "<On equip> Consume to choose 1 of 3 targets for the next battle. Defeat the target for Funds."
+      },
+      "item_x_currency_protocol_special_bounty": {
+        "name": "Special Bounty",
+        "desc": "<On equip> Consume to choose 1 of 3 mini-bosses for the next battle. Defeat the target for the listed equipment or stat boost.",
+        "descRaw": "<On equip> Consume to choose 1 of 3 mini-bosses for the next battle. Defeat the target for the listed equipment or stat boost."
+      }
+    },
+    "effects": {
+      "effect_x_currency_protocol_hunt_equip": {
+        "name": "Special Bounty",
+        "desc": "Defeat the target to gain 1 random Tier II equipment item.",
+        "descRaw": "Defeat the target to gain 1 random Tier II equipment item."
+      },
+      "effect_x_currency_protocol_hunt_atk": {
+        "name": "Special Bounty",
+        "desc": "Defeat the target to grant all your characters +5% ATK for the rest of the match.",
+        "descRaw": "Defeat the target to grant all your characters +5% ATK for the rest of the match."
+      },
+      "effect_x_currency_protocol_hunt_def": {
+        "name": "Special Bounty",
+        "desc": "Defeat the target to grant all your characters +5% DEF for the rest of the match.",
+        "descRaw": "Defeat the target to grant all your characters +5% DEF for the rest of the match."
+      },
+      "effect_x_currency_protocol_hunt_atk_buff": {
+        "name": "Bounty Reward · Assault",
+        "desc": "All your characters gain 5% ATK for the rest of the match.",
+        "descRaw": "All your characters gain 5% ATK for the rest of the match."
+      },
+      "effect_x_currency_protocol_hunt_def_buff": {
+        "name": "Bounty Reward · Fortitude",
+        "desc": "All your characters gain 5% DEF for the rest of the match.",
+        "descRaw": "All your characters gain 5% DEF for the rest of the match."
       }
     }
   }

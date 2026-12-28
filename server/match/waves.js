@@ -39,6 +39,7 @@
 
 import { createRng, deriveSeed } from '../sim/rng.js';
 import { PLUGIN_ACTION_UNITS } from '../../shared/plugins/limits.js';
+import { HUNT_REWARDS } from '../../shared/stellaronHunters.js';
 import { gateOf } from '../../shared/constants.js';
 
 const ACLOON = 'enemy_9012_acloon';
@@ -666,6 +667,7 @@ function bountyPlan(gd, round, wave, bounties, playerId, side) {
         preview: previewInfo(gd, c.enemyKey, routes[routeIndex], false, leader),
       };
       if (host) spec.actionIndex = host.index;
+      if (HUNT_REWARDS.includes(c.effectId)) spec.mods.hunterReward = c.effectId;
       if (c.payout !== 'perfect' && Number(c.coin) > 0)
         spec.bounty = { coins: Math.trunc(c.coin), ownerPlayerId: playerId };
       specs.push(spec);

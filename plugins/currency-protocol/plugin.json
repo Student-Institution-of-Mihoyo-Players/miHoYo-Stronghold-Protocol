@@ -90,6 +90,8 @@
     "modules/bonds/break/bond.json",
     "modules/bonds/healing/bond.json",
     "modules/bonds/summon/bond.json",
+    "modules/bonds/stellaron-hunters/bond.json",
+    "modules/bonds/stellaron-hunters/bounties.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {

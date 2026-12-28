@@ -69,6 +69,49 @@
         "descRaw": "<@autochess.dgreen><2人口></>己方存活的【夢境交織】成員兩兩以「絲線」相連，互相提供自身<@ba.vup>20%</>的攻擊力（每層額外提高<@ba.vup>0.1%</>）。敵人接觸「絲線」時移動速度降低<@ba.vup>20%</>，並在接觸時及此後每秒受到兩端成員各自攻擊力<@ba.vup>100%</>的法術傷害。\n<@autochess.dgreen><5人口></>相連的成員額外互相提供自身<@ba.vup>10%</>的攻擊速度。",
         "effectDesc": "<2人口>相連的成員互相提供自身{0:0.0%}的攻擊力。\n<5人口>額外互相提供自身10%的攻擊速度。",
         "effectDescRaw": "<@autochess.dgreen><2人口></>相連的成員互相提供自身<@ba.vup>{0:0.0%}</>的攻擊力。\n<@autochess.dgreen><5人口></>額外互相提供自身<@ba.vup>10%</>的攻擊速度。"
+      },
+      "bond_x_currency_protocol_stellaron_hunters": {
+        "name": "星核獵手",
+        "desc": "<2人口>整備期開始時，獲得1份「懸賞」。\n<3人口>額外獲得1份「懸賞」，有機率變為「特殊懸賞」。\n<裝備時>銷毀該懸賞，從3個目標中選擇1個加入下場戰鬥。擊敗普通目標獲得資金，擊敗特殊目標（小型首領）獲得裝備或本局永久屬性加成。"
+      }
+    },
+    "items": {
+      "item_x_currency_protocol_bounty": {
+        "name": "懸賞",
+        "desc": "<裝備時>銷毀，從3個目標中選擇1個加入下場戰鬥。擊敗目標獲得資金。",
+        "descRaw": "<裝備時>銷毀，從3個目標中選擇1個加入下場戰鬥。擊敗目標獲得資金。"
+      },
+      "item_x_currency_protocol_special_bounty": {
+        "name": "特殊懸賞",
+        "desc": "<裝備時>銷毀，從3名小型首領中選擇1名加入下場戰鬥。擊敗目標獲得對應的裝備或本局永久屬性加成。",
+        "descRaw": "<裝備時>銷毀，從3名小型首領中選擇1名加入下場戰鬥。擊敗目標獲得對應的裝備或本局永久屬性加成。"
+      }
+    },
+    "effects": {
+      "effect_x_currency_protocol_hunt_equip": {
+        "name": "特殊懸賞",
+        "desc": "擊敗目標後，獲得1件隨機Ⅱ階裝備。",
+        "descRaw": "擊敗目標後，獲得1件隨機Ⅱ階裝備。"
+      },
+      "effect_x_currency_protocol_hunt_atk": {
+        "name": "特殊懸賞",
+        "desc": "擊敗目標後，本局己方所有角色攻擊力永久提高5%。",
+        "descRaw": "擊敗目標後，本局己方所有角色攻擊力永久提高5%。"
+      },
+      "effect_x_currency_protocol_hunt_def": {
+        "name": "特殊懸賞",
+        "desc": "擊敗目標後，本局己方所有角色防禦力永久提高5%。",
+        "descRaw": "擊敗目標後，本局己方所有角色防禦力永久提高5%。"
+      },
+      "effect_x_currency_protocol_hunt_atk_buff": {
+        "name": "懸賞獎勵·強攻",
+        "desc": "本局己方所有角色攻擊力提高5%。",
+        "descRaw": "本局己方所有角色攻擊力提高5%。"
+      },
+      "effect_x_currency_protocol_hunt_def_buff": {
+        "name": "懸賞獎勵·堅守",
+        "desc": "本局己方所有角色防禦力提高5%。",
+        "descRaw": "本局己方所有角色防禦力提高5%。"
       }
     }
   }
