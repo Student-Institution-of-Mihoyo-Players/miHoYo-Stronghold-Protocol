@@ -12,6 +12,8 @@ function members(battle, owner) {
 }
 
 export function install(battle) {
+  // For character kits that trigger damage over time without the bond.
+  battle.detonateDots = (targets, scale = 1) => detonateDots(targets, scale);
   const teams = battle.players.map((p) => members(battle, p.playerId));
   if (!teams.some((n) => n >= 2)) return;
   // [ASSUMED] One shared debuff in joint defense. Use the strongest eligible team, never sum teams.

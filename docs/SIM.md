@@ -2123,6 +2123,8 @@ The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) t
 
 `battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Provide a nonblank string key and a finite positive atkRatio (or a finite positive amount when atkRatio is absent or null). Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.
 
+`battle.detonateDots(targets, scale = 1)` triggers every periodic effect on the targets at once for `scale` of its damage. `battle.reduceToughness(source, target, base, bonuses)` applies the Break rules, with optional `efficiency`, `damage`, `effect` and `superBreak` bonuses. Each costs one plugin action. Both reuse the rules behind the Damage over Time and Break bonds and work without the bond.
+
 ### Extra skill casts
 
 Use `skill.activate(reason, { extra: true })` for a repeat that ignores cooldown and spends no charge or SP. Target and deployment checks still apply. The `skillStart` event reports `extra` so repeat casts can grant team ATK without refreshing personal Combo chance. Normal casts read the owner's live Combo bond layers. Repeats never consume those layers.

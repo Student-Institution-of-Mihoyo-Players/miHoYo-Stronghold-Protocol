@@ -11,6 +11,8 @@ const ACTIONS = new Set([
   'applyStrongest',
   'addBuff',
   'applyDot',
+  'detonateDots',
+  'reduceToughness',
   'removeBuff',
   'spawnToken',
   'spawnEnemy',

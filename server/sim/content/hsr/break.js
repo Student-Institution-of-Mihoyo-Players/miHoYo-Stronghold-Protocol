@@ -89,6 +89,8 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
 }
 
 export function installBreak(battle) {
+  // Plugin kits cannot import this module. Same function and same rules, bound to the battle.
+  battle.reduceToughness = (source, target, base, bonuses) => reduceToughness(battle, source, target, base, bonuses);
   if (!battle.allyUnits.some(hasBreak)) return;
   battle.on('damageApplied', ({ source, target, dmg }) => {
     if (source?.kind !== 'op' || source.side !== 'ally' || target.side !== 'enemy') return;
