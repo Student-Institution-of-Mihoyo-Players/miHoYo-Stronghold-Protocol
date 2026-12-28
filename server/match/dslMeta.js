@@ -149,11 +149,14 @@ export function compileDslMeta(spec, opts = {}) {
   const handler = {};
   for (const [name, entries] of Object.entries(lists)) {
     handler[name] = (ctx, ev) => {
+      let triggered = false;
       for (const entry of entries) {
         if (!prepCond(entry.if, ctx, env)) continue;
         const actions = Array.isArray(entry.do) ? entry.do : [];
         for (const action of actions) runPrep(action, ctx, ev, env);
+        if (actions.length) triggered = true;
       }
+      return triggered;
     };
   }
   return handler;

@@ -2549,6 +2549,11 @@ export async function createFieldView(host, options = {}) {
           break;
         }
         case 'fx': {
+          if (e[1] === 'littleGiantsGain') {
+            const v = battleView(e[4]?.id);
+            if (v && !reduceMotion?.matches) v.giantGainAt = clock; // UnitView.update uses the field clock, including prep.
+            break;
+          }
           if (e[1] === 'summonEntry') {
             const view = battleView(e[4]?.id);
             if (view && !reduceMotion?.matches) view.startSummonEntry?.(now);
@@ -2897,7 +2902,6 @@ export async function createFieldView(host, options = {}) {
             skiffFx.update(renderT, cam, reduceMotion?.matches);
             const justEnded = presentation.update(renderT, interp.newestT, dt);
             const rate = interp.defaultRate;
-            quintet.update(renderT + presentation.tail * rate, vp, reduceMotion?.matches);
             const shake = silverRail.update(
               renderT + presentation.tail * rate,
               cam,
@@ -2907,6 +2911,8 @@ export async function createFieldView(host, options = {}) {
             );
             setRailShake(presentation.ended ? null : shake);
             syncBattle(renderT);
+            quintet.sync(interp.quintetPendingAt(renderT));
+            quintet.update(renderT + presentation.tail * rate, vp, reduceMotion?.matches);
             if (!presentation.ended) windUpAttacks(renderT);
             // the official effects run on the battle clock (render time of the snapshots: 1× / 2×, still while paused); the
             // skill effects' per-frame part reads the views' fresh sample (render/vfx/skillfx.js sync)

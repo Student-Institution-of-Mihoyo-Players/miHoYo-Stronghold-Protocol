@@ -851,8 +851,10 @@ export const S2C = [
   'm.ticker',
   'm.emote',
   'm.result',
-  // m.layer { playerId, bondId, add } — own live prep layer gain; ephemeral, never replayed on resync.
+  // m.layer { playerId, bondId, add, girlsBand? } — own live prep layer gain; ephemeral, never replayed on resync.
   'm.layer',
+  // Galactic Voyager's actual layer gains and repeated character traits, live owner only.
+  'm.voyager',
   // m.unitStats { seq, round, units: [unitStatsEntry] } — the answer to g.unitStats (the requester only)
   'm.unitStats',
   // client-side combat (DESIGN §14): b.start { battleId, fieldId, kind, spec, authoritative, startAt, serverNow, elapsed,
@@ -939,5 +941,6 @@ export function fxForm(ev) {
 
 // These effects carry persistent state. Preserve them when replaying missed battle events.
 export function isStateFx(ev) {
-  return fxForm(ev) !== undefined || (ev?.[0] === EV.FX && (ev[1] === 'quintetSynergy' || ev[1] === 'quintetSpent'));
+  // Quintet pending marks now come from the snapshot; old grant/spent animations must not replay.
+  return fxForm(ev) !== undefined;
 }

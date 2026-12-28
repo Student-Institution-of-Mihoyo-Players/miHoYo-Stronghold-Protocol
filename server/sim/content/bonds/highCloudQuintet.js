@@ -22,7 +22,7 @@ export function install(battle) {
   });
 
   // Wait for timed skills and pending attack overrides to finish. Keep its reward only for this deployment.
-  const pending = new Map();
+  const pending = (battle.quintetPending = new Map());
   function flush(unit) {
     const entry = pending.get(unit);
     if (!entry) return;

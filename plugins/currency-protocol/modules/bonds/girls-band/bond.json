@@ -1,0 +1,20 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_girls_band",
+      "value": {
+        "name": "少女乐队",
+        "desc": "仅上场恰好1名或4名【少女乐队】角色时激活。\n<1人口>独奏：整备期开始时，层数最高的已激活羁绊层数+2（并列时随机选择1个）。\n<4人口>大合奏：战斗开始时，层数低于【少女乐队】的已激活羁绊临时提升至与其相同的层数，持续至本场战斗结束。",
+        "descRaw": "仅上场恰好1名或4名【少女乐队】角色时激活。\n<@autochess.dgreen><1人口></>独奏：整备期开始时，层数最高的已激活羁绊层数<@ba.vup>+2</>（并列时随机选择1个）。\n<@autochess.dgreen><4人口></>大合奏：战斗开始时，层数低于【少女乐队】的已激活羁绊临时提升至与其相同的层数，持续至本场战斗结束。",
+        "thresholds": [1, 4],
+        "activeCount": 1,
+        "countMode": "BOARD",
+        "thresholdTemplate": "count_threshold_exact",
+        "isCore": false,
+        "weight": 0
+      }
+    }
+  ]
+}

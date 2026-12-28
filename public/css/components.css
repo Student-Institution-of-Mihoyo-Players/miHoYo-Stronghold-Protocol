@@ -686,6 +686,12 @@
 .bond.is-active .bond__glyph {
   color: var(--accent-900);
 }
+.bslot.is-ensemble .bond__count {
+  color: #ffc2e6;
+  text-shadow:
+    0 1px 3px #270e26,
+    0 0 7px #f252ab;
+}
 .bond__count {
   position: absolute;
   left: 50%;

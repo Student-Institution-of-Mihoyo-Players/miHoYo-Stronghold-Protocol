@@ -41,6 +41,7 @@ export function snapHud(snap) {
     dp: n(snap.dp),
     boss,
     ...(Array.isArray(snap.silverRailClocks) ? { railClocks: snap.silverRailClocks, fieldId: snap.fieldId } : {}),
+    ...(isObj(snap.quintetCasts) ? { quintetCasts: snap.quintetCasts, fieldId: snap.fieldId } : {}),
   };
 }
 

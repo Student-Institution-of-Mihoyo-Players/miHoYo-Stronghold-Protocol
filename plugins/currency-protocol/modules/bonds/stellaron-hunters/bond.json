@@ -1,0 +1,18 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_stellaron_hunters",
+      "value": {
+        "name": "星核猎手",
+        "desc": "<2人口>整备期开始时，获得1份「悬赏」。\n<3人口>额外获得1份「悬赏」，有概率变为「特殊悬赏」。\n<装备时>销毁该悬赏，从3个目标中选择1个加入下场战斗。击败普通目标获得资金，击败特殊目标（小型首领）获得装备或本局永久属性加成。",
+        "thresholds": [2, 3],
+        "activeCount": 2,
+        "countMode": "BOARD",
+        "isCore": true,
+        "weight": 0
+      }
+    }
+  ]
+}

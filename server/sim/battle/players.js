@@ -32,6 +32,7 @@ export class BattlePlayers {
       dir: mirror ? 'LEFT' : 'RIGHT',
       half: mirror || (Number(p.colOffset) || 0) >= 8 ? 'R' : 'L',
       bonds: clone(p.bonds ?? {}),
+      ensembleRealLayers: {},
       bandId: p.bandId ?? null,
       playerEffects: clone(p.playerEffects ?? []),
       lpForBoss: p.lpForBoss ?? null,
@@ -40,6 +41,20 @@ export class BattlePlayers {
       input: p,
     };
     if (this.opts.morphPairing === 'plus') ps.morphPairing = 'plus';
+    // Full Ensemble is a one-time floor on the live copy, before any kits read layers.
+    // The input remains the HUD baseline. Only real gains enter the result.
+    const band = ps.bonds.bond_x_currency_protocol_girls_band;
+    if (band?.active && band.tier === 2) {
+      const raised = [];
+      (this.ensemble ??= {})[ps.playerId] = raised;
+      for (const [id, bond] of Object.entries(ps.bonds)) {
+        if (bond?.active && !this.data?.rawBond?.(id)?.noStack && (bond.layers ?? 0) < band.layers) {
+          ps.ensembleRealLayers[id] = bond.layers ?? 0;
+          bond.layers = band.layers;
+          raised.push(id);
+        }
+      }
+    }
     this.players.push(ps);
     this._perPlayer[ps.playerId] = {
       // `killed` / `total` / `leaked` / `perfect` keep the official `counted` reading (DESIGN §5.1); `killedInTotal` /

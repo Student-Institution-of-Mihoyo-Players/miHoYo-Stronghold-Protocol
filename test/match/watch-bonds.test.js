@@ -20,7 +20,10 @@ import { createBattleRunner } from '../../public/js/battle/runner.js';
 import { createStore, initialState } from '../../public/js/store.js';
 import * as specMod from '../../server/sim/spec.js';
 import { DataSource } from '../../server/sim/simdata.js';
-import { DATA, makeMatch, checkInvariants } from './harness.js';
+import { DATA, makeMatch, checkInvariants, give, legalTileFor } from './harness.js';
+import { composed } from '../helpers/currencyRoster.js';
+import { officialModeId } from '../../shared/versions.js';
+import { snapHud } from '../../public/js/ui/gameLogic.js';
 import { FakeBattle } from './fakeBattle.js';
 
 const row = (h, pid) => h.m.publicView().players.find((p) => p.playerId === pid);
@@ -201,7 +204,7 @@ function gdOf() {
   return gd;
 }
 
-function rig() {
+function rig(store = createStore(initialState)) {
   let t = 1000;
   const frames = [];
   const handlers = new Map();
@@ -221,7 +224,6 @@ function rig() {
       return Promise.resolve({ t: 'ok' });
     },
   };
-  const store = createStore(initialState);
   const runner = createBattleRunner({
     net,
     store,
@@ -372,6 +374,145 @@ test('runner: a battle that disables gains (联防 / boss) publishes no live lay
   r.runner.dispose();
 });
 
+test('Girls Band removes only the opening boost on b.end and keeps real gains through SETTLE', async (t) => {
+  const start = realStart();
+  const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+  const [other, high] = Object.keys(sp.bonds);
+  const id = 'bond_x_currency_protocol_girls_band';
+  sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+  sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+  sp.bonds[high] = { count: 2, tier: 1, active: true, layers: 40 };
+  const r = rig();
+  t.after(() => r.runner.dispose());
+  r.net.emit('b.start', start);
+  await r.settle();
+  const e = r.runner._entries.get(start.battleId);
+  const layers = () => r.store.get().match.battle.bondLayers.p_0;
+  assert.equal(layers()[other], 30);
+  e.battle.addLayers('p_0', other, 1, 'test');
+  e.battle.addLayers('p_0', id, 2, 'test');
+  e.battle.addLayers('p_0', high, 3, 'test');
+  r.advance(100);
+  assert.equal(layers()[other], 31);
+  r.net.emit('b.end', { battleId: start.battleId, reason: 'forced' });
+  r.store.patch('match', { public: { phase: 'SETTLE' } });
+  assert.equal(e.result.perPlayer.p_0.layerGains[other], 1);
+  assert.equal(layers()[other], 8);
+  assert.equal(layers()[id], 32);
+  assert.equal(layers()[high], 43);
+});
+
+test('Girls Band clears temporary layers at battle end even with gains disabled', async (t) => {
+  const start = realStart();
+  start.spec.flags = { ...start.spec.flags, layerGainsEnabled: false };
+  const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+  const id = 'bond_x_currency_protocol_girls_band';
+  sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+  const other = Object.keys(sp.bonds)[0];
+  sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+  const r = rig();
+  t.after(() => r.runner.dispose());
+  r.net.emit('b.start', start);
+  await r.settle();
+  r.advance(100);
+  assert.equal(r.store.get().match.battle.bondLayers.p_0[other], 30);
+  assert.ok(r.store.get().match.battle.ensemble.p_0.includes(other));
+  assert.ok(!r.store.get().match.battle.ensemble.p_0.includes(id));
+  assert.equal(sp.bonds[other].layers, 7);
+  r.net.emit('b.end', { battleId: start.battleId, reason: 'forced' });
+  r.store.patch('match', { public: { phase: 'SETTLE' } });
+  assert.deepEqual(r.store.get().match.battle.bondLayers, {});
+  r.store.patch('match', { public: { phase: 'PREP' } });
+  assert.deepEqual(r.store.get().match.battle?.bondLayers ?? {}, {});
+});
+
+test('Girls Band near the cap preserves real gains, hooks and settlement count', async (t) => {
+  for (const floor of [997, 999]) {
+    const start = realStart();
+    const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+    const other = Object.keys(sp.bonds).find((k) => !DS.rawBond(k)?.noStack);
+    const id = 'bond_x_currency_protocol_girls_band';
+    sp.bonds[id] = { count: 4, tier: 2, active: true, layers: floor };
+    sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 10 };
+    const r = rig();
+    t.after(() => r.runner.dispose());
+    r.store.patch('match', { public: { phase: 'COMBAT' } });
+    r.net.emit('b.start', start);
+    await r.settle();
+    const e = r.runner._entries.get(start.battleId);
+    let hooks = 0;
+    e.battle.on('layerGain', (c) => {
+      if (c.bondId === other) hooks++;
+    });
+    assert.equal(e.battle.addLayers('p_0', other, 5, 'test'), 5);
+    assert.equal(hooks, 1);
+    assert.ok(e.battle.drainEvents().some((ev) => ev[0] === 'layer' && ev[2] === other && ev[3] === 5));
+    assert.equal(e.battle.getPlayer('p_0').bonds[other].layers, 999);
+    assert.equal(e.battle.getPlayer('p_0').ensembleRealLayers[other], 15);
+    r.advance(100);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 999);
+    r.net.emit('b.end', { battleId: start.battleId, reason: 'forced' });
+    r.store.patch('match', { public: { phase: 'SETTLE' } });
+    assert.equal(e.result.perPlayer.p_0.layerGains[other], 5);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 15);
+  }
+});
+
+test('Girls Band unfinished replicas lose only the temporary count on watch and phase changes', async (t) => {
+  const own = realStart();
+  const replica = JSON.parse(JSON.stringify(own));
+  replica.battleId += '-band-watch';
+  replica.authoritative = false;
+  replica.watch = true;
+  const sp = replica.spec.players.find((p) => p.playerId === 'p_0');
+  const other = Object.keys(sp.bonds).find((k) => !DS.rawBond(k)?.noStack);
+  const id = 'bond_x_currency_protocol_girls_band';
+  sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+  sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+  const r = rig();
+  t.after(() => r.runner.dispose());
+  r.store.patch('match', { public: { phase: 'COMBAT' } });
+  r.net.emit('b.start', own);
+  await r.settle();
+  r.net.emit('b.start', replica);
+  await r.settle();
+  const e = r.runner._entries.get(replica.battleId);
+  e.battle.addLayers('p_0', other, 1, 'test');
+  r.advance(100);
+  assert.equal(r.runner.state().bondLayers.p_0[other], 31);
+  r.net.emit('b.start', own);
+  await r.settle();
+  assert.equal(e.done, false);
+  assert.equal(r.runner.state().bondLayers.p_0[other], 8);
+  r.net.emit('b.start', replica);
+  await r.settle();
+  assert.equal(r.runner.state().bondLayers.p_0[other], 31);
+  r.store.patch('match', { public: { phase: 'UNITE' } });
+  assert.equal(e.done, false);
+  assert.equal(r.store.get().match.battle.bondLayers.p_0[other], 8);
+  assert.equal(r.runner.state().ensemble, undefined);
+  r.store.patch('match', { public: { phase: 'SETTLE' } });
+  assert.equal(r.store.get().match.battle.bondLayers.p_0[other], 8);
+});
+
+test('Girls Band runner supports no store or a patch-only store', async (t) => {
+  for (const store of [null, { patch() {} }]) {
+    const start = realStart();
+    const sp = start.spec.players.find((p) => p.playerId === 'p_0');
+    const other = Object.keys(sp.bonds).find((k) => !DS.rawBond(k)?.noStack);
+    const id = 'bond_x_currency_protocol_girls_band';
+    sp.bonds[id] = { count: 4, tier: 2, active: true, layers: 30 };
+    sp.bonds[other] = { count: 2, tier: 1, active: true, layers: 7 };
+    const r = rig(store);
+    t.after(() => r.runner.dispose());
+    await r.runner.onStart(start);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 30);
+    assert.ok(r.runner.state().ensemble.p_0.includes(other));
+    r.advance(100);
+    assert.equal(r.runner.state().bondLayers.p_0[other], 30);
+  }
+});
+
 test('runner: quintet counter publishes a reset even with layer gains disabled', async () => {
   const start = realStart();
   const r = rig();
@@ -388,4 +529,69 @@ test('runner: quintet counter publishes a reset even with layer gains disabled',
   r.advance(40);
   assert.equal(r.store.get().match.battle.quintetCasts.p_0, 0);
   assert.equal(before.p_0, 9);
+});
+
+test('server-run Quintet snapshots stream 9 to 0 and restore a silenced member on field re-entry', (t) => {
+  const set = composed(t);
+  const id = 'bond_x_currency_protocol_high_cloud_quintet';
+  const spectator = 's_quintet';
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'coop',
+    modeId: officialModeId(set.data.config, 'coop', 'NORMAL'),
+    humans: 2,
+    spectators: [spectator],
+    clientCombat: false,
+    instant: false,
+    test: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  for (const suffix of ['049', '036']) {
+    const chessId = 'chess_x_currency_roster_test_' + suffix + '_a';
+    give(h.m, ps, chessId, 'board', legalTileFor(h.m, ps, chessId));
+  }
+  assert.equal(ps.bonds[id].tier, 1);
+  assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT && h.m.fields.length === 2));
+  const battle = h.m.fields.find((f) => f.fieldId === 'n:p_0').battle;
+  h.sched.advance(100);
+  const leader = battle.allyUnits.find((u) => u.defId.endsWith('049_a'));
+  const waiting = battle.allyUnits.find((u) => u.defId.endsWith('036_a'));
+  assert.ok(leader?.deployed && waiting?.deployed);
+  battle.addBuff(waiting, { key: 'test:silence', flags: { silence: true } });
+  const capture = (pid) => h.lastTo(pid, 'b.snap');
+  const change = (n) => {
+    h.sched.advance(100);
+    for (const pid of ['p_0', spectator]) {
+      const frame = capture(pid);
+      assert.equal(frame.fieldId, 'n:p_0');
+      assert.equal(frame.quintetCasts.p_0, n);
+      assert.equal(snapHud(frame).quintetCasts.p_0, n);
+    }
+  };
+  change(0);
+  for (let i = 0; i < 9; i++) assert.ok(leader.skill.activate('manual', { extra: true }));
+  change(9);
+  const nine = capture(spectator);
+  assert.ok(leader.skill.activate('manual', { extra: true }));
+  change(0);
+  assert.equal(nine.quintetCasts.p_0, 9, 'old snapshots stay immutable');
+  assert.deepEqual(capture(spectator).quintetPending, [waiting.id]);
+  assert.equal(h.m.handle(spectator, { t: 'g.watch', fieldId: 'n:p_1' }).ok, true);
+  assert.equal(capture(spectator).fieldId, 'n:p_1');
+  assert.equal(capture(spectator).quintetPending, undefined);
+  assert.equal(h.m.handle(spectator, { t: 'g.watch', fieldId: 'n:p_0' }).ok, true);
+  assert.deepEqual(capture(spectator).quintetPending, [waiting.id], 'fresh snapshot restores the banked sword');
+  assert.equal(capture(spectator).quintetCasts.p_0, 0);
+  let released = 0;
+  battle.on('skillStart', ({ unit, reason }) => {
+    if (unit === waiting && reason === 'highCloudQuintet') released++;
+  });
+  battle.removeBuff(waiting, 'test:silence');
+  h.sched.advance(100);
+  assert.equal(released, 1);
+  assert.deepEqual(capture(spectator).quintetPending, []);
+  assert.deepEqual(battle.errors, []);
 });

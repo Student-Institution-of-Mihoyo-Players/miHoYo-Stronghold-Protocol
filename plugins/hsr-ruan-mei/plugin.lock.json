@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "39a75c9d172dc84283ce6394ab71cf51d0bb735bced5b200edd377dc2e6f55a3",
-      "bytes": 1783
+      "sha256": "8770122f2647f8340e837662f3ee55d23fa73e0aa29f0ff5546ff9b2565e7b8e",
+      "bytes": 1719
     },
     "assets/art/ruan-mei/avatar.png": {
       "sha256": "173b068343f9b9ce0fef2b07f8bf495f67be57e3ebd11b7bd9a9142b4d4804fb",
@@ -37,8 +37,8 @@
       "bytes": 727533
     },
     "data/operator.json": {
-      "sha256": "580585a36c7bf304aa1ba1cf52d70d8347e781cac519221984d62005a9377e46",
-      "bytes": 2208
+      "sha256": "1a6c57b18bef19d720f56fd9fa624f7703aad7882c05069f1e47c35f57a0d1fb",
+      "bytes": 2162
     },
     "data/trait.json": {
       "sha256": "9e2402e0942074a9f7779a86013e7946f68cb2abd60ad71c692ff5d818af351a",

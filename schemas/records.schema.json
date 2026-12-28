@@ -444,6 +444,9 @@
                               },
                               "enemies": {
                                 "type": "boolean"
+                              },
+                              "extraEnemyInRange": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -1250,6 +1253,9 @@
                                       "maximum": 1
                                     },
                                     "enemies": {
+                                      "type": "boolean"
+                                    },
+                                    "extraEnemyInRange": {
                                       "type": "boolean"
                                     }
                                   },
@@ -3299,6 +3305,9 @@
                                 },
                                 "enemies": {
                                   "type": "boolean"
+                                },
+                                "extraEnemyInRange": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -4105,6 +4114,9 @@
                                         "maximum": 1
                                       },
                                       "enemies": {
+                                        "type": "boolean"
+                                      },
+                                      "extraEnemyInRange": {
                                         "type": "boolean"
                                       }
                                     },
@@ -6168,6 +6180,9 @@
                                     },
                                     "enemies": {
                                       "type": "boolean"
+                                    },
+                                    "extraEnemyInRange": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
@@ -6974,6 +6989,9 @@
                                             "maximum": 1
                                           },
                                           "enemies": {
+                                            "type": "boolean"
+                                          },
+                                          "extraEnemyInRange": {
                                             "type": "boolean"
                                           }
                                         },

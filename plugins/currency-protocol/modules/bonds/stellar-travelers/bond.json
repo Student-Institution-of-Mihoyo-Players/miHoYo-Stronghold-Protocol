@@ -6,8 +6,9 @@
       "id": "bond_x_currency_protocol_stellar_travelers",
       "value": {
         "name": "星间旅人",
-        "desc": "阵营羁绊，按在场成员人数计数。",
+        "desc": "<2人口>整备期结束时，所有已激活羁绊的层数+2。\n<3人口>整备期结束时，所有角色的整备期结束特质额外触发1次。",
         "thresholds": [2, 3],
+        "activeCount": 2,
         "countMode": "BOARD",
         "isCore": true,
         "weight": 0

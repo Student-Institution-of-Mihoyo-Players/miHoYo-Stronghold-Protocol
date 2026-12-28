@@ -500,6 +500,11 @@ export class SnapshotBuffer {
     return s[ia < 0 ? 0 : ia].down || null;
   }
 
+  /** Banked casts on the same snapshot used to draw the units (including an empty list). */
+  quintetPendingAt(time = this.renderT) {
+    return this.snaps[Math.max(0, this._indexAt(time))]?.raw.quintetPending;
+  }
+
   dreamweaveAt(time = this.renderT) {
     return this.snaps[this._indexAt(time)]?.raw.dreamweave;
   }

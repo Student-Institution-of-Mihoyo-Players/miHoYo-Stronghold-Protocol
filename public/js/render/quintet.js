@@ -40,6 +40,22 @@ export function createQuintetVisual(P, layer, views) {
       marks.set(u.id, mark);
     }
   }
+  // Snapshots own the persistent marks. Restoring them never starts a synergy sweep or a spent pulse.
+  function sync(ids) {
+    if (!Array.isArray(ids)) return;
+    const pending = new Set(ids);
+    for (const [id, mark] of marks) {
+      if (mark.count && !pending.has(id)) remove(id);
+    }
+    for (const id of pending) {
+      const mark = marks.get(id) || {};
+      if (!mark.count) {
+        mark.count = 1;
+        delete mark.spent;
+      }
+      marks.set(id, mark);
+    }
+  }
   function update(now, vp, reduced) {
     // 3.3 battle seconds give a 1.65 s sweep at the standard 2x match speed.
     const duration = 3.3;
@@ -121,5 +137,5 @@ export function createQuintetVisual(P, layer, views) {
     scene?.destroy({ texture: true, baseTexture: true });
     scene = null;
   }
-  return { event, update, remove, clear, destroy };
+  return { event, sync, update, remove, clear, destroy };
 }

@@ -123,6 +123,7 @@ export class SkillRuntime {
     this.extendCustomRange = !!trig.extendCustomRange;
     this.triggerAllies = !!trig.allies;
     this.triggerEnemies = !!trig.enemies; // mixed attack/heal skills may also open for a selectable enemy
+    this.extraEnemyInRange = !!trig.extraEnemyInRange; // queued casts only: a targetable enemy in the current range
     this.triggerHpAtMost = Number.isFinite(+trig.hpAtMost) && +trig.hpAtMost > 0 ? +trig.hpAtMost : 1;
     this.healSkill = s.heal ?? (unit.profile && unit.profile.dmgType === 'heal' && !!unit.profile.heal);
     // the official skill strategies automate the manual 开启: only MANUAL skills wait for the operation cooldown
@@ -621,6 +622,11 @@ export class SkillRuntime {
   // Check targeting for queued bonus casts without requiring SP or a normal trigger event.
   // SINGLE_ENEMY resolves the actual target once inside activate().
   extraTargetSatisfied() {
+    if (this.extraEnemyInRange) {
+      const { battle: b, unit: u } = this;
+      if (b.rangeChanged(u)) b._refreshRange(u);
+      if (!b.enemiesInKeys(u.rangeKeys, u, TRIGGER_PROFILE).length) return false;
+    }
     if (TICK_RULES.has(this.rule)) return this._tickRuleSatisfied();
     if (this.rule === 'TAKE_DAMAGE' || this.rule === 'NEVER') return true;
     return this.triggerAllies ? this._allyTriggerSatisfied() : this._defaultCondition();

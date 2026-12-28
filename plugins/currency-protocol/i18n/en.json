@@ -26,6 +26,18 @@
         "effectDesc": "<2 Members>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain {0:0.0} ATK SPD.\n<3 Members>Each qualifying hit by a Follow-Up character adds {1:0.0} KO, halved against bosses.\n<5 Members>Each qualifying hit by a Follow-Up character adds extra KO equal to 10% of the damage dealt.",
         "effectDescRaw": "<@autochess.dgreen><2 Members></>Follow-Up characters and allies on the 4 orthogonally adjacent tiles gain <@ba.vup>{0:0.0}</> ATK SPD.\n<@autochess.dgreen><3 Members></>Each qualifying hit by a Follow-Up character adds <@ba.vup>{1:0.0}</> KO, halved against bosses.\n<@autochess.dgreen><5 Members></>Each qualifying hit by a Follow-Up character adds extra KO equal to <@ba.vup>10%</> of the damage dealt."
       },
+      "bond_x_currency_protocol_girls_band": {
+        "name": "Girls Band",
+        "desc": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<1 Member>Solo: At the start of preparation, the active bond with the most layers gains 2 layers. Ties are broken at random.\n<4 Members>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle.",
+        "descRaw": "Active only with exactly 1 or 4 【Girls Band】 characters deployed.\n<@autochess.dgreen><1 Member></>Solo: At the start of preparation, the active bond with the most layers gains <@ba.vup>2</> layers. Ties are broken at random.\n<@autochess.dgreen><4 Members></>Full Ensemble: At battle start, raise every active bond with fewer layers than 【Girls Band】 to its layer count for this battle."
+      },
+      "bond_x_currency_protocol_little_giants": {
+        "name": "Little Giants",
+        "desc": "<2 Members>Allied characters orthogonally adjacent to 【Little Giants】 members deal 20% (+0.4% per layer) more DMG and gain 15% (+0.1% per layer, up to 50%) Shelter. Only the strongest bonus of each kind applies.\n<3 Members>Also affects diagonally adjacent characters.",
+        "descRaw": "<@autochess.dgreen><2 Members></>Allied characters orthogonally adjacent to 【Little Giants】 members deal <@ba.vup>20%</> (+<@ba.vup>0.4%</> per layer) more DMG and gain <@ba.vup>15%</> (+<@ba.vup>0.1%</> per layer, up to <@ba.vup>50%</>) Shelter. Only the strongest bonus of each kind applies.\n<@autochess.dgreen><3 Members></>Also affects diagonally adjacent characters.",
+        "effectDesc": "<2 Members>Allied characters orthogonally adjacent to 【Little Giants】 members deal {0:0.0%} more DMG and gain {1:0.0%} Shelter. Only the strongest bonus of each kind applies.\n<3 Members>Also affects diagonally adjacent characters.",
+        "effectDescRaw": "<@autochess.dgreen><2 Members></>Allied characters orthogonally adjacent to 【Little Giants】 members deal <@ba.vup>{0:0.0%}</> more DMG and gain <@ba.vup>{1:0.0%}</> Shelter. Only the strongest bonus of each kind applies.\n<@autochess.dgreen><3 Members></>Also affects diagonally adjacent characters."
+      },
       "bond_x_currency_protocol_guard": {
         "name": "Defender",
         "desc": "<2 Members>All allied characters on the field gain 25% DEF (+1.2% per layer).\n<3 Members>The first time each squad character is knocked down per battle, they immediately redeploy and gain Invulnerability and immunity to Crowd Control debuffs for 2s (+0.01s per layer).",
@@ -87,13 +99,56 @@
         "desc": "<3 members> Deploy a Starskiff that can carry up to 3 items. At battle start, it takes off and periodically locks onto the enemy with the highest Max HP. Its laser deals Arts DMG to all enemies on the targeted tile. DMG increases with each layer.\n<Every 30 layers> Gain 1 random piece of basic equipment.\n<5 members> The Starskiff can carry 1 additional item. The Starskiff and equipped Xianzhou Fleet members gain ATK. Each item equipped on the field further increases this bonus."
       },
       "bond_x_currency_protocol_stellar_travelers": {
-        "name": "Stellar Travelers",
-        "desc": "Faction bond. Counts deployed members."
+        "name": "Galactic Voyager",
+        "desc": "<2 Members>At the end of preparation, all active bonds gain 2 layers.\n<3 Members>All characters trigger their end-of-preparation traits 1 additional time."
       },
       "bond_x_currency_protocol_break": {
         "name": "Break",
         "desc": "Deploy a Break character to show enemy Toughness bars. When enemy Toughness reaches zero, the enemy becomes Weakness Broken and recovers 20% of its maximum Toughness per second. Toughness is not reduced while Weakness Broken.\n<3 members> Deployed Break characters gain 50% Weakness Break Efficiency (plus 0.2% per stack) and 35% Break DMG (plus 0.8% per stack). Reducing the Toughness of a Weakness Broken enemy deals 100% Super Break DMG.\n<5 members> The Super Break DMG multiplier increases to 150%. Reducing the Toughness of an enemy that is not Weakness Broken also deals 50% Super Break DMG. Each instance of attack damage from non-Break characters (basic or skill attacks, excluding damage over time and true damage) also has 5 base Toughness Reduction and can trigger Super Break DMG.",
         "effectDesc": "With 3 or more Break members: Break characters gain +{0:0.0%} Weakness Break Efficiency and +{1:0.0%} Break DMG. Inactive below 3 members."
+      },
+      "bond_x_currency_protocol_stellaron_hunters": {
+        "name": "Stellaron Hunters",
+        "desc": "<2 members> Gain 1 Bounty at the start of preparation.\n<3 members> Gain 1 extra Bounty, which may be a Special Bounty.\n<On equip> Consume the Bounty and choose 1 of 3 targets to join the next battle. Defeat a regular target for Funds or a special target (mini-boss) for equipment or a permanent stat boost for this match."
+      }
+    },
+    "items": {
+      "item_x_currency_protocol_bounty": {
+        "name": "Bounty",
+        "desc": "<On equip> Consume to choose 1 of 3 targets for the next battle. Defeat the target for Funds.",
+        "descRaw": "<On equip> Consume to choose 1 of 3 targets for the next battle. Defeat the target for Funds."
+      },
+      "item_x_currency_protocol_special_bounty": {
+        "name": "Special Bounty",
+        "desc": "<On equip> Consume to choose 1 of 3 mini-bosses for the next battle. Defeat the target for the listed equipment or stat boost.",
+        "descRaw": "<On equip> Consume to choose 1 of 3 mini-bosses for the next battle. Defeat the target for the listed equipment or stat boost."
+      }
+    },
+    "effects": {
+      "effect_x_currency_protocol_hunt_equip": {
+        "name": "Special Bounty",
+        "desc": "Defeat the target to gain 1 random Tier II equipment item.",
+        "descRaw": "Defeat the target to gain 1 random Tier II equipment item."
+      },
+      "effect_x_currency_protocol_hunt_atk": {
+        "name": "Special Bounty",
+        "desc": "Defeat the target to grant all your characters +5% ATK for the rest of the match.",
+        "descRaw": "Defeat the target to grant all your characters +5% ATK for the rest of the match."
+      },
+      "effect_x_currency_protocol_hunt_def": {
+        "name": "Special Bounty",
+        "desc": "Defeat the target to grant all your characters +5% DEF for the rest of the match.",
+        "descRaw": "Defeat the target to grant all your characters +5% DEF for the rest of the match."
+      },
+      "effect_x_currency_protocol_hunt_atk_buff": {
+        "name": "Bounty Reward · Assault",
+        "desc": "All your characters gain 5% ATK for the rest of the match.",
+        "descRaw": "All your characters gain 5% ATK for the rest of the match."
+      },
+      "effect_x_currency_protocol_hunt_def_buff": {
+        "name": "Bounty Reward · Fortitude",
+        "desc": "All your characters gain 5% DEF for the rest of the match.",
+        "descRaw": "All your characters gain 5% DEF for the rest of the match."
       }
     }
   }

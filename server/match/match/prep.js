@@ -6,6 +6,7 @@
 import { PHASE } from '../../../shared/constants.js';
 import { testSlice } from '../testTrace.js';
 import { DELAYS } from './common.js';
+import { applyGirlsBandSolo } from '../bondsMeta.js';
 import { beginCommandPrep } from '../bandCommands.js';
 
 /**
@@ -40,6 +41,7 @@ export class MatchPrep {
       // about to start. releaseDeferred is this call only: a scroll's equipDirect must still see the mark.
       ps.checkItemMerges({ releaseDeferred: true });
       ps.recompute();
+      applyGirlsBandSolo(ps);
       this.dispatch(ps, 'onPrepStart', { round: this.round });
       ps.recompute();
     }
@@ -253,7 +255,12 @@ export class MatchPrep {
     this._cancelRehearsal();
     this.setDeadline(0);
     const alive = this.alivePlayers();
-    for (const ps of alive) this.dispatch(ps, 'onPrepEnd', { round: this.round });
+    for (const ps of alive) {
+      const cue = this.dispatch(ps, 'onPrepEnd', { round: this.round })?.voyager;
+      if (cue && (cue.gains.length || cue.uids.length)) {
+        this.sendTo(ps.playerId, { t: 'm.voyager', playerId: ps.playerId, gains: cue.gains, uids: cue.uids });
+      }
+    }
     for (const ps of alive) ps.endPrep();
     const r = this.round;
     if (r === this.gd.bossRound) {

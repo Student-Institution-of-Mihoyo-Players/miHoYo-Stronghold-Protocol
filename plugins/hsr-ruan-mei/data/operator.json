@@ -9,7 +9,7 @@
   "as": "chess",
   "chess": {
     "tier": 4,
-    "bonds": ["bond_x_currency_protocol_stellar_travelers", "bond_x_currency_protocol_break"],
+    "bonds": ["bond_x_currency_protocol_break"],
     "garrisonIds": ["garrison_x_hsr_ruan_mei_break_aura"]
   },
   "forms": {

@@ -76,6 +76,8 @@
     "modules/bonds/damage-over-time/bond.json",
     "modules/bonds/area-attack/bond.json",
     "modules/bonds/follow-up/bond.json",
+    "modules/bonds/girls-band/bond.json",
+    "modules/bonds/little-giants/bond.json",
     "modules/bonds/dreamweave/bond.json",
     "modules/bonds/guard/bond.json",
     "modules/bonds/grand-restaurant/bond.json",
@@ -89,6 +91,8 @@
     "modules/bonds/break/bond.json",
     "modules/bonds/healing/bond.json",
     "modules/bonds/summon/bond.json",
+    "modules/bonds/stellaron-hunters/bond.json",
+    "modules/bonds/stellaron-hunters/bounties.json",
     "modules/bonds/roster-bonds.json"
   ],
   "i18n": {

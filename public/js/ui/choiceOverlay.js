@@ -269,7 +269,7 @@ export function ChoiceView({
   // the official header (the event's 悬赏决策, video 9:59): 「悬赏决策 |」 with the description and the timing line stacked
   // beside the bar; on the right the player deciding (name over 正在决策…, an hourglass) or 当前轮到你决策, then the
   // countdown. The pick order lives on the team panel (✓ / ••• on the portraits, ui/teamPanel.js spMarks).
-  return html`<div class=${cx('spov', armed != null && 'has-armed', personal && 'spov--personal')} role="dialog" aria-label=${personal ? t('教鞭选择') : t('机变阶段')} onPointerDown=${onDown}>
+  return html`<div class=${cx('spov', armed != null && 'has-armed', personal && 'spov--personal')} role="dialog" aria-label=${personal ? (sp.hunter ? sp.name : t('教鞭选择')) : t('机变阶段')} onPointerDown=${onDown}>
     <div class="spov__veil" aria-hidden="true"></div>
     <div class="spov__inner">
       <header class="spov__head">
@@ -281,7 +281,7 @@ export function ChoiceView({
         <div class="spov__turn">
           ${
             personal
-              ? html`<span class="spov__turntxt is-mine">${t('从候选中选择一项战术特训')}</span>`
+              ? html`<span class="spov__turntxt is-mine">${sp.hunter ? t('选择一项') : t('从候选中选择一项战术特训')}</span>`
               : mine != null
                 ? html`<span class="spov__turntxt is-done"><${Icon} name="check" />${t('已完成选择')}</span>`
                 : myTurn

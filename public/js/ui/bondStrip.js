@@ -186,10 +186,10 @@ function BondScroller({ count, children }) {
 }
 
 /**
- * @param {{ bonds: any[], layersDisabled?: boolean, onOpen:(bondId:string)=>void, openId?: string|null,
+ * @param {{ bonds: any[], ensemble?:string[], layersDisabled?: boolean, onOpen:(bondId:string)=>void, openId?: string|null,
  *   owner?: string|null }} props — owner: the watched teammate's name (null = your own bonds)
  */
-export function BondStrip({ bonds, layersDisabled = false, onOpen, openId = null, owner = null }) {
+export function BondStrip({ bonds, ensemble = [], layersDisabled = false, onOpen, openId = null, owner = null }) {
   // A zero-count mapped row exists so the popup can resolve it. It is not a strip icon.
   const sorted = sortBonds(bonds, (id) => data.lookup('bonds', id)).filter((b) =>
     b.off ? b.count > 0 : b.active || b.count > 0 || b.layers > 0,
@@ -226,7 +226,7 @@ export function BondStrip({ bonds, layersDisabled = false, onOpen, openId = null
       const tier = b.effectId ? bondTier(b.count ?? 0, th, rec?.maxCount) : (b.tier ?? 0);
       return html`<div key=${b.bondId} role="listitem" data-bond=${b.bondId} data-harmony=${b.harmony > 0 ? b.harmony : null}
           data-metal=${!b.active || !tier ? null : tier >= Math.max(1, th.length) ? 'gold' : tier >= 2 ? 'silver' : 'bronze'}
-          class=${cx('bslot', b.active && 'is-active', openId === b.bondId && 'is-open')}>
+          class=${cx('bslot', b.active && 'is-active', ensemble.includes(b.bondId) && 'is-ensemble', openId === b.bondId && 'is-open')}>
         <${BondDisc} name=${rec?.name || b.bondId} icon=${bondIconUrl(m, b.bondId)} layers=${rec?.noStack ? undefined : (b.layers ?? 0)}
           tier=${tier} maxTier=${Math.max(1, th.length)} active=${!!b.active} size="sm" showName=${true}
           layersDisabled=${layersDisabled} onClick=${() => onOpen(b.bondId)}
@@ -331,7 +331,7 @@ export function BondPopup({
     </header>
     ${coreAbsent ? html`<p class="bpop__off" role="note">${briefingBondTip(b.name, 'off', 0, true)}</p>` : modeOff ? html`<p class="bpop__off" role="note">${t('本模式下该盟约不会激活（其干员仍可能因所属的其他盟约出现）')}</p>` : null}
     <div class="bpop__tiers">
-      ${th.map((n, i) => html`<span key=${i} class=${cx('bpop__tier', i < tier && 'is-on')}><b class="num">${n}</b><small>${b.maxCount != null ? t('名及以下') : tc('bond-threshold', '名')}</small></span>`)}
+      ${th.map((n, i) => html`<span key=${i} class=${cx('bpop__tier', (b.thresholdTemplate === 'count_threshold_exact' ? i + 1 === tier : i < tier) && 'is-on')}><b class="num">${n}</b><small>${b.maxCount != null ? t('名及以下') : tc('bond-threshold', '名')}</small></span>`)}
     </div>
     ${
       hasNow
