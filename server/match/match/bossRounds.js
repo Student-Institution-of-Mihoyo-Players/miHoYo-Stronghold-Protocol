@@ -5,6 +5,7 @@
 // RESULT.
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { settleElation } from '../elation.js';
 import { PHASE, GEO } from '../../../shared/constants.js';
 import { createRng, deriveSeed } from '../../sim/rng.js';
 import { creditedKillsOf } from '../../sim/spec.js';
@@ -579,6 +580,7 @@ export class MatchBoss {
    */
   _settleBossBounties(ps, pp, perfect) {
     let coins = Math.max(0, Math.trunc(Number(pp.coins) || 0));
+    coins += settleElation(ps, perfect);
     if (perfect) for (const b of ps.bounties) if (b.card.payout === 'perfect') coins += b.card.coin;
     if (coins > 0) {
       ps.pendingFunds += coins;

@@ -407,6 +407,7 @@ export class SkillRuntime {
       else this.sp = cost;
     }
     if (this.charges >= this.maxCharges) this.sp = cost;
+    if (reason !== 'init') b.elation?.gain(this.unit, this.spTotal - before);
     // #657: only extra recovery, after hooks, charge rollover and the cap; never the mutable spGain request.
     if (reason === 'bond' || reason === 'talent' || reason === 'skill') {
       b.resourceNumber?.(this.unit, 'sp', this.spTotal - before, reason);

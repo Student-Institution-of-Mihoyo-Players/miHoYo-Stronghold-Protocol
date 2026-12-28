@@ -194,6 +194,7 @@ import {
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
 import { createQuintetVisual } from './quintet.js';
 import { createSkiffFx } from './starskiff.js';
+import { drawDreamweave } from './dreamweave.js';
 import { createSilverRailVisual } from './silverRail.js';
 import { resolveAssets, makeData, withTimeout, QUALITY_RES, BOARD_RES, releaseGl } from './app/host.js';
 import { t, getLang } from '../../../shared/i18n.js';
@@ -510,6 +511,7 @@ export async function createFieldView(host, options = {}) {
       cam: () => cam,
       heightAt,
       animRate: () => (mode === 'battle' ? interp.rate : 1),
+      fieldClock: () => clock,
       timeScale: () => (opts.playbackTime ? 1 : mode === 'battle' ? interp.rate : 1),
       // (a chess fighting as its 补位 stand-in — `standInFor` — reads the stand-in's record: its attack interval)
       lookupDef: (info) => {
@@ -545,6 +547,8 @@ export async function createFieldView(host, options = {}) {
     setupCleanup.push(() => tiles.destroy());
     const quintet = createQuintetVisual(P, layers.vfxOver, views);
     setupCleanup.push(() => quintet.destroy());
+    const threads = new P.Graphics();
+    layers.groundFx.addChild(threads);
     const skiffFx = createSkiffFx(P, layers.vfxOver);
     const silverRail = createSilverRailVisual(P, layers.fxAdd, tiles, opts.data?.get?.('assets')?.ui, layers.vfxOver);
     setupCleanup.push(() => silverRail.destroy());
@@ -1519,6 +1523,7 @@ export async function createFieldView(host, options = {}) {
       skiffFx.clear();
       quintet.clear();
       silverRail.clear();
+      threads.clear();
       chimeras.sync([]);
       prepChimeras.clear();
       held.clear();
@@ -2184,6 +2189,7 @@ export async function createFieldView(host, options = {}) {
       skiffFx.clear();
       quintet.clear();
       silverRail.clear();
+      threads.clear();
       fx.clear();
       ofx.clear();
       wiring.clear();
@@ -2543,6 +2549,11 @@ export async function createFieldView(host, options = {}) {
           break;
         }
         case 'fx': {
+          if (e[1] === 'summonEntry') {
+            const view = battleView(e[4]?.id);
+            if (view && !reduceMotion?.matches) view.startSummonEntry?.(now);
+            break;
+          }
           if (e[1] === 'plugin' && typeof e[4]?.aimRange === 'boolean') {
             views.get(e[4].id)?.setRangeAim?.(e[4].aimRange, now);
             break;
@@ -2707,6 +2718,7 @@ export async function createFieldView(host, options = {}) {
       slideAt = interp.nextSnapT(renderT);
       if (slideAt > renderT) interp.forEachUpcoming(renderT, slideAt, startSlide);
       interp.sample(renderT, sample);
+      drawDreamweave(threads, interp.dreamweaveAt(renderT), sample, cam, renderT, reduceMotion?.matches);
       chimeras.sync(interp.chimerasAt(renderT), renderT);
       for (const [id, s] of sample) {
         let v = views.get(id);

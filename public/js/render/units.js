@@ -82,6 +82,7 @@
 // ground point, i.e. on the pointer (render/app.js).
 
 import { updateKoBar } from './fx/followUp.js';
+import { updateSummonBadge, updateSummonEntry } from './fx/summon.js';
 import { progressLabel } from '../itemProgress.js';
 import { MoteRing } from './motes.js';
 import { UF, ANIM } from '../../../shared/constants.js';
@@ -723,7 +724,7 @@ function bar(P, parent, color, alpha = 1) {
 /**
  * Shared context handed to every view by app.js (`audio`: the audio manager of public/js/audio.js — prep landings, land()).
  * @typedef {{ P: any, layers: { shadow: any, units: any, bars: any, groundFx: any },
- *   assets: any, audio?: any, cam: () => any, heightAt: (r:number,c:number)=>number, fx: any, time: () => number,
+ *   assets: any, audio?: any, cam: () => any, heightAt: (r:number,c:number)=>number, fx: any, time: () => number, fieldClock?: () => number,
  *   settings: { damageNumbers: boolean, quality: string, ammoEnergyCount?: boolean } }} ViewCtx
  */
 
@@ -1519,6 +1520,11 @@ export class UnitView {
     return 'idle';
   }
 
+  /** Summon visuals follow the field clock used by update(), which includes prep time. */
+  startSummonEntry(t) {
+    this.summonEntryAt = this.ctx.fieldClock?.() ?? t;
+  }
+
   /** Apply an interpolated sample (render/interp.js); `t` = the render clock's game time (ring countdowns). */
   sync(s, t) {
     if (!s) return;
@@ -1553,6 +1559,9 @@ export class UnitView {
     const ko = this.isEnemy ? s.ko || 0 : 0;
     if (ko > this.ko) this.koFlash = 0.16;
     this.ko = ko;
+    const counts = this.isEnemy ? s.summonCounts : null;
+    if (counts && counts[0] > (this.summonCounts?.[0] ?? 0)) this.summonPulseAt = this.ctx.fieldClock?.() ?? t;
+    this.summonCounts = counts;
     this.toughness = this.isEnemy ? (s.toughness ?? null) : null;
     this.neg = s.neg > 0 ? Math.min(1, s.neg) : 0;
     this.motes = s.motes && s.motes.n > 0 ? s.motes : null;
@@ -2524,6 +2533,7 @@ export class UnitView {
     this.screen.top = by - headTiles * s;
     // the boss HUD `hudDx` tiles beside the model, where the official prefab puts it (BOSS_HUD_DX)
     const hx = this.hudDx ? cam.project(this.x + this.hudDx, this.y, this.z + this.hover + this.lift, HUD_P).x : bx;
+    if (this.summonEntryAt != null) updateSummonEntry(this, bx, by, s, t);
     this._updateHud(dt, s, hx, by - headTiles * s, alpha, t);
   }
 
@@ -2558,7 +2568,7 @@ export class UnitView {
     const damaged = this.hp < this.maxHp - 0.5;
     const showHp =
       showBars &&
-      (!this.isEnemy || damaged || this.isBoss || this.ko > 0 || !!this.toughness) &&
+      (!this.isEnemy || damaged || this.isBoss || this.ko > 0 || !!this.toughness || !!this.summonCounts) &&
       !NO_HP_BAR.has(this.info.defId);
     const bw = clamp(s * (this.isBoss ? UNIT.bossBarWidth : UNIT.barWidth), 24, this.isBoss ? 260 : 96);
     const bh = clamp(s * (this.isBoss ? 0.12 : 0.075), 3, this.isBoss ? 12 : 7);
@@ -2702,7 +2712,11 @@ export class UnitView {
       rowsTop + wolfH + coinH,
       s,
     );
-    this._updateElementBar(showBars && !!this.el, x0, bw, rowsTop + wolfH + coinH + energyH + 1, spH, s, t);
+    rowsTop += wolfH + coinH + energyH;
+    if (this.summonCounts || this.summonBadge) {
+      rowsTop += updateSummonBadge(this, showHp, x0 + bw / 2, rowsTop + 2, bw, t);
+    }
+    this._updateElementBar(showBars && !!this.el, x0, bw, rowsTop + 1, spH, s, t);
     this._updateDownRing(!prep && !!this.down && !this.alive, x, this.screen.y - DOWN_LOOK.height * s, s, t);
     // blocked marker at the feet (enemies held by a blocker)
     const blocked = !prep && this.alive && this.isEnemy && this.flags & UF.BLOCKED;

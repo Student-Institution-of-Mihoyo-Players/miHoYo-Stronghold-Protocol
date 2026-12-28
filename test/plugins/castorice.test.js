@@ -278,3 +278,61 @@ test('Castorice accumulates Newbud on ally HP loss, drains non-lethally to summo
   assert.equal(pollux2.alive, false, 'Pollux retreats when Castorice dies');
   assert.deepEqual(h.b.errors, []);
 });
+
+test('Summon counts Pollux direct Nether Breath immediately and does not recount the first basic hit', async (t) => {
+  const built = copyMediaFree(t, 'trusted');
+  installOfficialBounds(built.bounds);
+  await loadScripts(built.scripts, {
+    hashInput: built.index,
+    sdkUrl: pathToFileURL(path.join(ROOT, 'shared/plugins/sdk.js')).href,
+  });
+  setGameData(built.data);
+  t.after(() => setGameData(null));
+  const h = makeBattle({
+    data: makeCastoriceData(new DataSource(built.data)),
+    units: [{ uid: 'cas', chessId: CHESS_PREFIX + 'a', row: 10, col: 2, dir: 'RIGHT' }],
+    bonds: { [BOND_SUMMON]: { active: true, tier: 2, count: 3, layers: 0 } },
+    autoFinish: false,
+  });
+  h.step();
+  const cas = h.unit('cas');
+  cas.atkCd = 100; // Isolate Pollux: Castorice must not add her own basic hit.
+  const enemy = h.spawn(DUMMY_STILL, { pos: [10, 3] });
+  const hits = [];
+  let countAtBreath, countAtFirstBasic;
+  h.b.on(
+    'damageApplied',
+    ({ source, target, dmg }) => {
+      if (source?.defId !== TOKEN_ID || target !== enemy) return;
+      hits.push(dmg);
+      if (dmg.tags?.includes('breath')) countAtBreath = target.mem.summonCount?.slice();
+      if (dmg.isAttack && countAtFirstBasic == null) countAtFirstBasic = target.mem.summonCount?.slice();
+    },
+    { priority: -100 },
+  );
+  cas.skill.gainSp(20, 'talent');
+  h.step(3);
+  const pollux = cas.mem.castorice.pollux;
+  assert.ok(pollux?.alive);
+  assert.ok(hits[0]?.isSkill && hits[0].attackType === 'BUFF' && hits[0].tags?.includes('breath'));
+  assert.deepEqual(countAtBreath, [1, 6], 'count updates during the Nether Breath damage event itself');
+  assert.deepEqual(enemy.mem.summonCount, [1, 6]);
+  if (!hits.some((dmg) => dmg.isAttack)) assert.equal(h.b.forceAttack(pollux, [enemy]), true);
+  assert.ok(hits.some((dmg) => dmg.isAttack));
+  assert.deepEqual(countAtFirstBasic, [1, 6], 'the first basic hit does not add Pollux twice');
+  assert.deepEqual(enemy.mem.summonCount, [1, 6]);
+  const other = h.spawn(DUMMY_STILL, { pos: [10, 4] });
+  h.b.dealDamage({
+    source: pollux,
+    target: other,
+    type: 'arts',
+    amount: 10,
+    attackType: 'BUFF',
+    isSkill: true,
+    tags: ['dot'],
+  });
+  assert.equal(other.mem.summonCount, undefined, 'periodic skill damage cannot add a count');
+  h.b.dealDamage({ source: pollux, target: other, type: 'arts', amount: 10, attackType: 'BUFF', isAttack: true });
+  assert.equal(other.mem.summonCount, undefined, 'generic BUFF damage cannot add a count');
+  assert.deepEqual(h.b.errors, []);
+});

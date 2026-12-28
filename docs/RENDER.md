@@ -6,6 +6,10 @@ The section numbers match the original technical references.
 
 ## 9. Client rendering contract (public/js/render)
 
+**Dreamweave.** `render/dreamweave.js` projects each pair from `b.snap.dreamweave` onto the ground effect
+layer using the two interpolated unit positions at render time. Glints follow the battle clock and stay
+still with reduced motion. A new snapshot without links clears the Threads.
+
 **Trailblaze Silver Rail.** `silverRailTrain` FX events contain the field-axis lane, direction, entry and exit
 coordinates, game-time duration and total `carCount`. The duration is the lane length divided by 5.5 tiles
 per game second. The renderer honors recorded durations for replays. `render/silverRail.js` assembles one engine, `carCount - 2`

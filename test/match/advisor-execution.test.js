@@ -51,6 +51,20 @@ function fillItems(m, ps, id = HAMMER, free = 0) {
   for (let n = ps.hand.filter((p) => !p).length - free; n > 0; n--) giveItem(m, ps, id);
 }
 
+test('buy loop skips a Miracle cover and buys the available copy', (t) => {
+  const { m, ps } = setup(t);
+  ps.funds = 18;
+  ps.shop.slots = [slot(ROSE), slot(ROSE)];
+  ps.shop.slots[0].miracle = { id: 'treat', serial: 1 };
+  const buy = t.mock.method(ps, 'buy');
+  run(buyLoopSteps(m, ps, { fillOnly: true }));
+  assert.deepEqual(
+    buy.mock.calls.map((c) => c.arguments[0]),
+    [1],
+  );
+  assert.ok(ps.shop.slots[1].sold);
+});
+
 test('R3: six funds reserve the three-cost level floor before fill purchases', (t) => {
   const { m, ps } = setup(t, { economy: { level: 2, maxRefreshes: 0 } });
   m.round = 3;
