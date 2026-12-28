@@ -1,6 +1,7 @@
-// Turn the roster stickers into one-picture Spine models moved by tween curves (shake, punch, bounce).
+// Turn the roster stickers into two-picture Spine models (resting and skill) moved by tween curves (shake, punch, bounce).
 // Usage: node local-art/currency-roster-art/build-spine.mjs [spine dir]   (run build-stickers.py first)
-// Clip names, lengths and hit frames equal the borrowed Lappland model, so attack effects keep their timing.
+// Hit frames equal the borrowed Lappland model, so attack effects keep their timing. The skill clip is longer: the
+// placeholder skill is instant, so the clip's length is how long the skill picture shows.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +11,9 @@ import { encode41 } from '../hsr-party-spine-4.2/spine42.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SIZE = 330; // longest side in skeleton units, battle rigs stand about 430 tall
+const SKILL_SIZE = 400; // the skill picture may be larger (weapons, symbols), up to this
 const FPS = 30;
+const SKILL_TIME = 2.5;
 
 const round = (v) => Math.round(v * 1e3) / 1e3;
 const inOut = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2);
@@ -64,8 +67,12 @@ const wave =
   (period, amplitude, phase = 0) =>
   (t) =>
     amplitude * Math.sin(2 * Math.PI * (t / period + phase));
+const idle = () => clip(2, { rotate: wave(2, 2.2), squash: wave(1, 0.022) });
 const ANIMATIONS = {
-  Idle: clip(2, { rotate: wave(2, 2.2), squash: wave(1, 0.022) }),
+  Idle: idle(),
+  // The client keeps a one-shot skill clip from being cut by attacks when the model has this clip. It is also the
+  // pose between heals, so it must look like Idle.
+  AimRange: idle(),
   Start: clip(0.833, {
     y: tween([
       [0, 320],
@@ -114,7 +121,7 @@ const ANIMATIONS = {
     0.6,
   ),
   Skill: clip(
-    1.333,
+    SKILL_TIME,
     {
       y: tween([
         [0, 0],
@@ -130,6 +137,7 @@ const ANIMATIONS = {
           [0.567, 0],
         ]),
         shake(0.567, 1.25, 12, 8),
+        shake(1.3, 2.3, 7, 3),
       ),
       squash: tween([
         [0, 0],
@@ -143,7 +151,9 @@ const ANIMATIONS = {
         [0, 1],
         [0.4, 1.12],
         [0.6, 1.16],
-        [1.1, 1],
+        [1.1, 1.08],
+        [2.2, 1.08],
+        [SKILL_TIME, 1],
       ]),
     },
     0.567,
@@ -169,16 +179,35 @@ const die = (w, h) =>
     ),
   });
 
-export function build(width, height, name) {
-  const k = SIZE / Math.max(width, height);
-  const [w, h] = [round(width * k), round(height * k)];
+/** `rest` and `skill` are [width, height] in texture pixels, at one common scale. */
+export function build(rest, skill, name) {
+  const k = SIZE / Math.max(...rest);
+  const [w, h] = rest.map((v) => round(v * k));
+  const [sw, sh] = skill.map((v) => round(v * Math.min(k, SKILL_SIZE / Math.max(...skill))));
+  const skillName = `${name}_skill`;
+  const animations = Object.fromEntries(
+    Object.entries({ ...ANIMATIONS, Die: die(w, h) }).map(([key, value]) => [
+      key,
+      { ...value, slots: { sticker: { attachment: [{ time: 0, name: key === 'Skill' ? skillName : name }] } } },
+    ]),
+  );
   return encode41({
     skeleton: { x: -w / 2, y: 0, width: w, height: h },
     bones: [{ name: 'root' }, { name: 'body', parent: 'root' }],
     slots: [{ name: 'sticker', bone: 'body', attachment: name }],
-    skins: [{ name: 'default', attachments: { sticker: { [name]: { y: h / 2, width: w, height: h } } } }],
+    skins: [
+      {
+        name: 'default',
+        attachments: {
+          sticker: {
+            [name]: { y: h / 2, width: w, height: h },
+            [skillName]: { y: sh / 2, width: sw, height: sh },
+          },
+        },
+      },
+    ],
     events: { OnAttack: {} },
-    animations: { ...ANIMATIONS, Die: die(w, h) },
+    animations,
   });
 }
 
@@ -187,17 +216,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const names = readdirSync(dir).sort();
   assert.equal(names.length, 35);
   for (const name of names) {
-    const png = readFileSync(path.join(dir, name, `${name}.png`));
-    const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
-    const bytes = build(width, height, name);
-    const info = parseSkel(bytes, new Set([name]));
+    const atlas = readFileSync(path.join(dir, name, `${name}.atlas`), 'utf8');
+    const sizes = [...atlas.matchAll(/^bounds:\d+,\d+,(\d+),(\d+)$/gm)].map((m) => [+m[1], +m[2]]);
+    assert.equal(sizes.length, 2, name);
+    const bytes = build(...sizes, name);
+    const info = parseSkel(bytes, new Set([name, `${name}_skill`]));
     assert.deepEqual(info.missingRegions, []);
     assert.deepEqual(info.hits, { Attack: [0.6], Skill: [0.567] });
     writeFileSync(path.join(dir, name, `${name}.skel`), bytes);
-    writeFileSync(
-      path.join(dir, name, `${name}.atlas`),
-      `${name}.png\nsize:${width},${height}\nfilter:Linear,Linear\n${name}\nbounds:0,0,${width},${height}\n`,
-    );
   }
   console.log(`${names.length} sticker models`);
 }

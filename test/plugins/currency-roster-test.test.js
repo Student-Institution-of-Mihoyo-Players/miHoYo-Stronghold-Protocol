@@ -221,7 +221,10 @@ test('the design roster is the only visible shop roster in its test version', (t
     assert.equal(c.fx.unit, 'char_140_whitew');
     const skel = art[c.charId].spine.front.skel;
     assert.deepEqual(models[skel].hits, { Attack: [0.6], Skill: [0.567] }, 'hit frames of the borrowed effects');
-    for (const name of ['Idle', 'Start', 'Attack', 'Skill', 'Die']) assert.ok(models[skel].animations[name] > 0, name);
+    // AimRange keeps attacks from cutting the skill clip, which shows a second sticker.
+    for (const name of ['Idle', 'AimRange', 'Start', 'Attack', 'Skill', 'Die'])
+      assert.ok(models[skel].animations[name] > 0, name);
+    assert.equal(models[skel].animations.Skill, 2.5);
   }
   for (const bond of roster.bonds) {
     const members = visible.filter((c) => c.bonds.some((id) => data.bonds[id].name === bond.name));
