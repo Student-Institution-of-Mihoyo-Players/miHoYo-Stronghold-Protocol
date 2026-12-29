@@ -123,6 +123,8 @@ export class SkillRuntime {
     this.extendCustomRange = !!trig.extendCustomRange;
     this.triggerAllies = !!trig.allies;
     this.triggerEnemies = !!trig.enemies; // mixed attack/heal skills may also open for a selectable enemy
+    this.triggerRangeOnly = !!trig.rangeOnly;
+    this.triggerCanHitFly = trig.canHitFly;
     this.extraEnemyInRange = !!trig.extraEnemyInRange; // queued casts only: a targetable enemy in the current range
     this.triggerHpAtMost = Number.isFinite(+trig.hpAtMost) && +trig.hpAtMost > 0 ? +trig.hpAtMost : 1;
     this.healSkill = s.heal ?? (unit.profile && unit.profile.dmgType === 'heal' && !!unit.profile.heal);
@@ -567,7 +569,13 @@ export class SkillRuntime {
     if (this.rule === 'SINGLE_ENEMY' || this.rule === 'SP_FULL') return true;
     // SEARCH: an enemy inside the initial attack range, every tick (librators / phalanxes and 安洁莉娜 do not attack
     // while the skill is off, so DEFAULT's "about to attack" never comes)
-    if (this.rule === 'SEARCH') return this._defaultCondition();
+    if (this.rule === 'SEARCH') {
+      if (!this.triggerRangeOnly) return this._defaultCondition();
+      if (b.rangeChanged(u)) b._refreshRange(u);
+      // Area skills can opt into the exact live grid, not the ordinary attack's blocked-target fallback.
+      const profile = this.triggerCanHitFly == null ? u.profile : { canHitFly: this.triggerCanHitFly };
+      return b.enemiesInKeys(u.rangeKeys, u, profile).length > 0 || this._allyTargetIn(u.rangeKeySet);
+    }
     // (CUSTOM_RANGE / SKILL_RANGE / GDGLOW_SKILL_2 / the DEFAULT condition: a registered ally target — 白铁's 铁钳号·原型机 —
     // counts like an enemy for a non-heal skill, `_allyTargetIn`)
     if (this.rule === 'CUSTOM_RANGE') {
@@ -690,6 +698,7 @@ export class SkillRuntime {
     if (this.active && this.isTimed) return false;
     const u = this.unit;
     if (!u.alive || !u.deployed) return false;
+    if (this.rule === 'SEARCH' && this.triggerRangeOnly && !this._tickRuleSatisfied()) return false;
     const target = this.rule === 'SINGLE_ENEMY' ? this._singleEnemy() : null;
     if (this.rule === 'SINGLE_ENEMY' && !target) return false;
     this.spSpent = free || extra ? 0 : this.spCost;

@@ -295,6 +295,43 @@ test('both March forms block two and hit a single enemy two tiles straight ahead
   }
 });
 
+test('March Ice Rain holds SP for the live grid and casts on an in-range flyer', (t) => {
+  const set = characterContent(t, 'hsr-march-test');
+  for (const form of ['a', 'b']) {
+    const chessId = 'chess_x_hsr_march_test_one_' + form;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      autoFinish: false,
+      units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+    });
+    h.step();
+    const march = h.unit(chessId);
+    march.atkCd = 10;
+    const dummy = enemyRec({ key: 'dummy', hp: 10000, atk: 0, def: 0, speed: 0 });
+    const rear = h.b.spawnEnemy(dummy.key, { routeIndex: 0, pos: [10, 4.35], def: dummy });
+    assert.ok(h.runUntil(() => rear.blockedBy === march, 1));
+    assert.equal(h.b.enemiesInKeys(march.rangeKeys, march, { canHitFly: true }).length, 0);
+    march.skill.setSpTotal(25);
+    const readyAt = march.skill.cooldownUntil;
+    h.run(0.2);
+    assert.equal(march.skill.spTotal, 25);
+    assert.equal(march.skill.activations, 0);
+    assert.equal(march.skill.cooldownUntil, readyAt);
+    assert.equal(march.skill.extraTargetSatisfied(), false);
+    assert.equal(march.skill.activate('test', { extra: true }), false);
+    const fly = enemyRec({ key: 'flyer', hp: 10000, def: 0, speed: 0, motion: 'FLY' });
+    const entrant = h.b.spawnEnemy(fly.key, { routeIndex: 0, pos: [10, 6], def: fly });
+    h.run(0.2);
+    assert.equal(march.skill.extraTargetSatisfied(), true);
+    assert.equal(march.skill.activations, 1);
+    assert.equal(march.skill.spTotal, 0);
+    assert.equal(10000 - entrant.hp, march.s.atk * 0.5);
+    assert.ok(entrant.buffs.some((b) => b.status === 'freeze'));
+    assert.ok(!rear.buffs.some((b) => b.status === 'freeze'));
+    assert.deepEqual(h.b.errors, []);
+  }
+});
+
 test('a data-plugin DSL operator fights the same battle on the server and in the browser loader', async (t) => {
   const f = fixture(t);
   f.put(
