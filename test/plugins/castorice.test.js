@@ -116,8 +116,8 @@ test('Castorice composes media-free with Pollux, translates i18n, pins Spine 3.8
 
   const enOverlay = JSON.parse(contentSetFiles(sandboxSet).get('i18n/en.json').body.toString('utf8'));
   assert.equal(enOverlay.files.tokens[TOKEN_ID]?.name, 'Dead Dragon: Pollux');
-  assert.match(enOverlay.files.garrisons[GARRISON_SELF]?.desc, /Own bonds gain \+4 layers/);
-  assert.match(enOverlay.files.garrisons[GARRISON_TOP]?.desc, /highest-layer active bond gains \+4 layers/);
+  assert.match(enOverlay.files.garrisons[GARRISON_SELF]?.desc, /Own bonds gain \+3 layers/);
+  assert.match(enOverlay.files.garrisons[GARRISON_TOP]?.desc, /highest-layer active bond gains \+3 layers/);
 
   for (const suffix of ['a', 'b']) {
     const rec = sandboxSet.data.chess[CHESS_PREFIX + suffix];
@@ -127,7 +127,10 @@ test('Castorice composes media-free with Pollux, translates i18n, pins Spine 3.8
     assert.ok(rec.basicCombat);
     assert.equal(rec.stats.blockCnt, 2);
     assert.deepEqual(rec.bonds, [BOND_RESTAURANT, BOND_SUMMON]);
-    assert.deepEqual(rec.garrisonIds, [GARRISON_SELF, GARRISON_TOP]);
+    assert.deepEqual(
+      rec.garrisonIds,
+      [GARRISON_SELF, GARRISON_TOP].map((id) => (suffix === 'b' ? id + '_elite' : id)),
+    );
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.name, 'Castorice');
   }
 
@@ -190,7 +193,7 @@ test('Castorice composes media-free with Pollux, translates i18n, pins Spine 3.8
   assert.ok(polluxRow, 'Castorice skill summons Pollux onto adjacent open melee tile in SES sandbox');
 });
 
-test('Castorice dual SERVER_GAIN traits add +4 to own bonds and +4 to highest active bond', (t) => {
+test('Castorice dual SERVER_GAIN traits add +3 to own bonds and +3 to highest active bond', (t) => {
   const built = copyMediaFree(t, 'trusted');
   const reg = createRegistry({ log: QUIET });
   const h = makeMatch({ mode: 'solo', seed: 42, data: built.data, registry: reg, fake: true }).start();
@@ -209,9 +212,9 @@ test('Castorice dual SERVER_GAIN traits add +4 to own bonds and +4 to highest ac
 
   const piece = give(h.m, ps, CHESS_PREFIX + 'a', 'hand');
   h.m.dispatcher.triggerGarrisons(ps, piece, 'SERVER_GAIN');
-  assert.equal(ps.layers[BOND_RESTAURANT], 4, '黄金大饭店 gains +4 layers');
-  assert.equal(ps.layers[BOND_SUMMON], 4, '召唤 gains +4 layers');
-  assert.equal(ps.layers[BOND_ENERGY], 14, 'highest active bond gains +4 layers');
+  assert.equal(ps.layers[BOND_RESTAURANT], 3, '黄金大饭店 gains +3 layers');
+  assert.equal(ps.layers[BOND_SUMMON], 3, '召唤 gains +3 layers');
+  assert.equal(ps.layers[BOND_ENERGY], 13, 'highest active bond gains +3 layers');
 });
 
 test('Castorice accumulates Newbud on ally HP loss, drains non-lethally to summon Pollux, heals/bursts/retreats cleanly', async (t) => {

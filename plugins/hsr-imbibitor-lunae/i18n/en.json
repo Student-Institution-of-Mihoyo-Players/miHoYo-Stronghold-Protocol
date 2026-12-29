@@ -18,9 +18,16 @@
           }
         ],
         "trait": {
-          "desc": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed.",
-          "descRaw": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed."
-        }
+          "desc": "Fire a water projectile for 100% ATK as Arts damage.",
+          "descRaw": "Fire a water projectile for 100% ATK as Arts damage."
+        },
+        "talents": [
+          {
+            "name": "Express Support",
+            "desc": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter.",
+            "descRaw": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter."
+          }
+        ]
       },
       "chess_x_hsr_imbibitor_lunae_one_b": {
         "name": "Dan Heng • Imbibitor Lunae",
@@ -37,9 +44,16 @@
           }
         ],
         "trait": {
-          "desc": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed.",
-          "descRaw": "Water bolts deal 100% ATK as Arts damage to one enemy. Each Express departure triggers a free skill cast. Dan Heng • Permansor Terrae takes his share of Counter damage while deployed."
-        }
+          "desc": "Fire a water projectile for 100% ATK as Arts damage.",
+          "descRaw": "Fire a water projectile for 100% ATK as Arts damage."
+        },
+        "talents": [
+          {
+            "name": "Express Support",
+            "desc": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter.",
+            "descRaw": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter."
+          }
+        ]
       }
     },
     "tokens": {
@@ -53,6 +67,11 @@
         "eventTypeDesc": "Combat",
         "desc": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn.",
         "descRaw": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn."
+      },
+      "garrison_x_hsr_imbibitor_lunae_styles_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 40 temporary layers until withdrawn.",
+        "descRaw": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 40 temporary layers until withdrawn."
       }
     }
   }

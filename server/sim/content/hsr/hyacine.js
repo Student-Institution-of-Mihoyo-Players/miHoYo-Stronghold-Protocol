@@ -20,6 +20,7 @@ const AFTER_RAIN = strongestSourceBuff('hyacine:afterRain', {
 
 export function hyacineKit(bb) {
   let ica = null;
+  let rescueReady = true;
   const cooldown = new WeakMap();
   const affected = new Set();
   function syncAura(battle, unit, allies) {
@@ -110,9 +111,31 @@ export function hyacineKit(bb) {
         { owner: unit },
       );
       battle.on(
+        'fatal',
+        (ev) => {
+          if (
+            !rescueReady ||
+            ev.prevented ||
+            !unit.alive ||
+            !unit.deployed ||
+            ev.unit.kind !== 'op' ||
+            ev.kind !== 'damage'
+          )
+            return;
+          const allies = battle.alliesInGrid(unit).filter((a) => a.kind === 'op');
+          if (!allies.includes(ev.unit)) return;
+          rescueReady = false;
+          ev.prevented = true;
+          ev.unit.hp = ev.before;
+          for (const target of allies) battle.heal({ source: unit, target, amount: target.s.maxHp * 0.5 });
+        },
+        { owner: unit, priority: -5 },
+      );
+      battle.on(
         'damageApplied',
         ({ source, credit, target, hpRemoved }) => {
           if (
+            !unit.skill.active ||
             !ica?.alive ||
             !unit.alive ||
             (source ?? credit)?.side !== 'enemy' ||
@@ -142,6 +165,7 @@ export function hyacineKit(bb) {
       heal: true,
       trigger: { rule: 'SEARCH' },
       onStart({ battle, unit }) {
+        rescueReady = true;
         const allies = battle.alliesInGrid(unit).filter((a) => a !== ica);
         syncAura(battle, unit, allies);
         for (const target of allies) battle.heal({ source: unit, target, amount: unit.maxHp * bb.burst });

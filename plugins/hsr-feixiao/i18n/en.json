@@ -18,12 +18,19 @@
           }
         ],
         "trait": {
-          "desc": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
-          "descRaw": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "desc": "Strike one enemy with an axe for 100% ATK.",
+          "descRaw": "Strike one enemy with an axe for 100% ATK.",
           "stacks": {
             "feihuang": "Flying Aureus: {count} stacks"
           }
-        }
+        },
+        "talents": [
+          {
+            "name": "Flying Aureus",
+            "desc": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage.",
+            "descRaw": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage."
+          }
+        ]
       },
       "chess_x_hsr_feixiao_one_b": {
         "name": "Feixiao",
@@ -40,8 +47,8 @@
           }
         ],
         "trait": {
-          "desc": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
-          "descRaw": "Strikes enemies with a battleaxe for 100% ATK Physical damage. Talent: Whenever an enemy within range takes non-True damage, Feixiao restores 0.5 SP and gains 1 stack of Flying Aureus, increasing skill damage.",
+          "desc": "Strike one enemy with an axe for 100% ATK.",
+          "descRaw": "Strike one enemy with an axe for 100% ATK.",
           "stacks": {
             "feihuang": "Flying Aureus: {count} stacks"
           }
@@ -52,7 +59,14 @@
           "stacks": {
             "feihuang": "Flying Aureus: {count} stacks"
           }
-        }
+        },
+        "talents": [
+          {
+            "name": "Flying Aureus",
+            "desc": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage.",
+            "descRaw": "Each non-True damage hit against enemies in range restores 0.5 energy and grants a stack of Flying Aureus, increasing skill damage."
+          }
+        ]
       }
     },
     "garrisons": {
@@ -60,6 +74,11 @@
         "eventTypeDesc": "In Battle",
         "desc": "<In battle> Reduces attack interval by 20% for each equipment item carried.",
         "descRaw": "<In battle> Reduces attack interval by 20% for each equipment item carried."
+      },
+      "garrison_x_hsr_feixiao_equip_bat_elite": {
+        "eventTypeDesc": "In Battle",
+        "desc": "<In battle> Reduces attack interval by 30% for each equipment item carried.",
+        "descRaw": "<In battle> Reduces attack interval by 30% for each equipment item carried."
       }
     }
   }

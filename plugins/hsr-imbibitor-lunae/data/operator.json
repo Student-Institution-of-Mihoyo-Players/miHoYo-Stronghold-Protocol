@@ -11,7 +11,10 @@
   "chess": {
     "tier": 5,
     "bonds": ["bond_x_currency_protocol_express_rail", "bond_x_currency_protocol_high_cloud_quintet"],
-    "garrisonIds": ["garrison_x_hsr_imbibitor_lunae_styles"]
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_imbibitor_lunae_styles"],
+      "golden": ["garrison_x_hsr_imbibitor_lunae_styles_elite"]
+    }
   },
   "forms": {
     "normal": {
@@ -93,7 +96,13 @@
     }
   ],
   "traitBase": {
-    "desc": "发射水弹，对单体造成100%攻击力的法术伤害。每次列车发车后立即额外释放一次技能。因【反击】分摊的伤害改由在场的丹恒·腾荒承担。"
+    "desc": "发射水弹，对单体造成100%攻击力的法术伤害。"
   },
-  "kit": "generic"
+  "kit": "generic",
+  "talents": [
+    {
+      "name": "列车协同",
+      "desc": "每次列车发车后立即额外释放一次技能。因【反击】分摊的伤害改由在场的丹恒·腾荒承担。"
+    }
+  ]
 }

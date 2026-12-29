@@ -18,9 +18,16 @@
           }
         ],
         "trait": {
-          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile.",
-          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile."
-        }
+          "desc": "Deal 50% ATK as Physical damage with full splash within half a tile.",
+          "descRaw": "Deal 50% ATK as Physical damage with full splash within half a tile."
+        },
+        "talents": [
+          {
+            "name": "Train Impact",
+            "desc": "When a train hits an enemy in attack range, deal 50% Elation damage and push it back one tile.",
+            "descRaw": "When a train hits an enemy in attack range, deal 50% Elation damage and push it back one tile."
+          }
+        ]
       },
       "chess_x_hsr_trailblazer_one_b": {
         "name": "Trailblazer",
@@ -37,9 +44,16 @@
           }
         ],
         "trait": {
-          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile.",
-          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile."
-        }
+          "desc": "Deal 50% ATK as Physical damage with full splash within half a tile.",
+          "descRaw": "Deal 50% ATK as Physical damage with full splash within half a tile."
+        },
+        "talents": [
+          {
+            "name": "Train Impact",
+            "desc": "When a train hits an enemy in attack range, deal 50% Elation damage and push it back one tile.",
+            "descRaw": "When a train hits an enemy in attack range, deal 50% Elation damage and push it back one tile."
+          }
+        ]
       }
     },
     "garrisons": {
@@ -47,6 +61,11 @@
         "eventTypeDesc": "Combat",
         "desc": "<During battle> Each Express departure or Aha Instant adds 1 layer to each active bond of the Trailblazer, up to 10 per round.",
         "descRaw": "<During battle> Each Express departure or Aha Instant adds 1 layer to each active bond of the Trailblazer, up to 10 per round."
+      },
+      "garrison_x_hsr_trailblazer_layers_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<During battle> Each Express departure or Aha Instant adds 2 layers to each active bond of the Trailblazer, up to 20 per round.",
+        "descRaw": "<During battle> Each Express departure or Aha Instant adds 2 layers to each active bond of the Trailblazer, up to 20 per round."
       }
     }
   }

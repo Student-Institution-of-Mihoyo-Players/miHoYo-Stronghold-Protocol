@@ -178,6 +178,26 @@ H.SERVER_ADD_BOND = {
   },
 };
 
+H.HSR_GARDEN_SLOTS = {
+  run(ctx) {
+    ctx.fillGardenSlots('bond_x_currency_protocol_chimera_garden', ctx.source.bb.count);
+  },
+};
+H.HSR_CIPHER_COINS = {
+  run(ctx) {
+    if (ctx.source.where !== 'board' && !ctx.bondActive('bond_x_currency_protocol_chimera_garden')) return;
+    // act1 reuses this item ID for a shield.
+    const id = 'chess_item_1_03_e_a';
+    if (ctx.isBondCoin(id)) for (let i = 0; i < Math.min(2, ctx.source.bb.count); i++) ctx.grantItem(id);
+  },
+};
+H.HSR_MYDEI_REPEAT = {
+  run(ctx) {
+    ctx.setCounter('mydei:round', ctx.round);
+    ctx.setCounter('mydei:pending', 1);
+  },
+};
+
 H.SERVER_ADD_BOND_CHESS_ALL = {
   run(ctx) {
     const { bb, garrison } = ctx.source;

@@ -1,7 +1,7 @@
 {
   "op": 1,
   "charId": "char_x_hsr_march_test_one",
-  "name": "三月七 / March 7th",
+  "name": "三月七",
   "position": "MELEE",
   "attackKind": "ranged",
   "dmgType": "phys",
@@ -45,7 +45,62 @@
         [0, 0],
         [0, 1],
         [0, 2]
-      ]
+      ],
+      "trait": {
+        "desc": "<整备期结束时>自身已激活的羁绊各+2层。",
+        "translations": {
+          "en": "At preparation end, gain 2 layers on each active bond."
+        },
+        "dsl": {
+          "dsl": 1,
+          "meta": {
+            "on": [
+              {
+                "when": "prepEnd",
+                "if": {
+                  "bondActive": "bond_x_currency_protocol_express_rail"
+                },
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_express_rail",
+                      "amount": 2
+                    }
+                  }
+                ]
+              },
+              {
+                "when": "prepEnd",
+                "if": {
+                  "bondActive": "bond_x_currency_protocol_follow_up"
+                },
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_follow_up",
+                      "amount": 2
+                    }
+                  }
+                ]
+              },
+              {
+                "when": "prepEnd",
+                "if": {
+                  "bondActive": "bond_x_currency_protocol_guard"
+                },
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_guard",
+                      "amount": 2
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "skills": [
@@ -132,6 +187,12 @@
   },
   "projectile": "arrow",
   "traitBase": {
-    "desc": "射箭造成100%攻击力的物理伤害。受伤后有20%概率对攻击者造成20%攻击力的物理伤害并施加3秒寒冷。"
-  }
+    "desc": "射箭造成100%攻击力的物理伤害。"
+  },
+  "talents": [
+    {
+      "name": "寒冷反击",
+      "desc": "受伤后有20%概率对攻击者造成20%攻击力的物理伤害并施加3秒寒冷。"
+    }
+  ]
 }

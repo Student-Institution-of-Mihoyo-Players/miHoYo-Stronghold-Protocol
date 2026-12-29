@@ -18,9 +18,16 @@
           }
         ],
         "trait": {
-          "desc": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority).",
-          "descRaw": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority)."
-        }
+          "desc": "Deal Arts damage and briefly slow the target.",
+          "descRaw": "Deal Arts damage and briefly slow the target."
+        },
+        "talents": [
+          {
+            "name": "Team Aura",
+            "desc": "While deployed, grant all allies +12 ASPD and +12% damage. Only the strongest equivalent bonus applies.",
+            "descRaw": "While deployed, grant all allies +12 ASPD and +12% damage. Only the strongest equivalent bonus applies."
+          }
+        ]
       },
       "chess_x_hsr_ruan_mei_one_b": {
         "name": "Ruan Mei",
@@ -37,13 +44,20 @@
           }
         ],
         "trait": {
-          "desc": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority).",
-          "descRaw": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority)."
+          "desc": "Deal Arts damage and briefly slow the target.",
+          "descRaw": "Deal Arts damage and briefly slow the target."
         },
         "traitBase": {
           "desc": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority).",
           "descRaw": "Launches plum-blossom notes dealing Arts damage with a brief slow. While on the field, grants all friendly units +12 ASPD and +12% damage dealt (highest effect of the same type takes priority)."
-        }
+        },
+        "talents": [
+          {
+            "name": "Team Aura",
+            "desc": "While deployed, grant all allies +12 ASPD and +12% damage. Only the strongest equivalent bonus applies.",
+            "descRaw": "While deployed, grant all allies +12 ASPD and +12% damage. Only the strongest equivalent bonus applies."
+          }
+        ]
       }
     },
     "garrisons": {

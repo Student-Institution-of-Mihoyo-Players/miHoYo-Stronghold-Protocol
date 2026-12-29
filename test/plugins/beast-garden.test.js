@@ -286,7 +286,7 @@ test('first activation grants once; rewards cover every slot then reveal exact o
 });
 
 test('each layer-granting Garden operator grants layers when acquired, regardless of purchase source', () => {
-  const ids = ['hsr-anaxa-test', 'hsr-evernight-test', 'hsr-mydei'];
+  const ids = ['hsr-anaxa-test', 'hsr-evernight-test'];
   const chess = {},
     garrisons = {},
     owned = [];
@@ -339,7 +339,7 @@ test('each layer-granting Garden operator grants layers when acquired, regardles
   for (const total of [3, 6, 10, 14]) {
     dispatchOperatorTraits(dispatcher, ps, 'onTraitGain', { piece: owned[0], source: 'grant' });
     assert.equal(combo, total);
-    assert.equal(layers, total + 4);
+    assert.equal(layers, total + 2);
   }
 });
 

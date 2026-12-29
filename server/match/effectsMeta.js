@@ -39,6 +39,7 @@
 // An eliminated player gets no dispatch, except the persistent effects whose handler sets `afterElimination: true`
 // (onRoundStart, EffectDispatcher.dispatchEliminated: 信标's gift — GitHub #86).
 
+import { fillEmptyGardenSlots } from './beastGarden.js';
 import { dispatchOperatorTraits, operatorTraitHandler } from './operatorTraits.js';
 import { itemKey } from './gamedata.js';
 import { boardOrder, parseKey, tileKey } from './board.js';
@@ -273,6 +274,17 @@ export class EffectDispatcher {
     if (hook === 'onPrepEnd' && source.kind === 'garrison' && !source.trigger) {
       const voyager = ps.bonds?.bond_x_currency_protocol_stellar_travelers;
       if (voyager?.active && voyager.tier >= 2) repeat++;
+    }
+    // Consume before running the handler so a nested grant cannot use the same bonus.
+    if (
+      (hook === 'onTraitGain' || hook === 'onGain') &&
+      source.kind === 'garrison' &&
+      source.garrison?.effectKey !== 'HSR_MYDEI_REPEAT' &&
+      ps.counters?.['mydei:pending'] &&
+      ps.counters['mydei:round'] === this.m.round
+    ) {
+      ps.counters['mydei:pending'] = 0;
+      repeat++;
     }
     for (let i = 0; i < repeat; i++) {
       if (!this._allowScript(handler, hook)) break;
@@ -880,6 +892,8 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       }
       return p ? view(p) : null;
     },
+    fillGardenSlots: (id, count) => fillEmptyGardenSlots(ps, id, count),
+    isBondCoin: (id) => gd.item(id)?.trapId === 'trap_1066_acarm066',
     grantItem: (itemId, opts = {}) => {
       if (!ps.alive || !gd.item(itemId)) return null;
       const p = ps.acquireItem(itemId, {

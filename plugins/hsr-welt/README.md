@@ -1,6 +1,8 @@
 # HSR · Welt Yang
 
-Welt is a tier-1 high-ground Core Caster with the Trailblaze Silver Rail and AoE ATK bonds. Both forms have the same ten-tile attack grid. Basic attacks deal full Arts damage to the target and 50% damage to all other enemies within one tile of it.
+Welt is a tier-1 high-ground Core Caster with the Trailblaze Silver Rail and AoE ATK bonds. Both forms have the same ten-tile attack grid. Basic attacks deal 50% ATK as Arts damage to the target and 50% damage to all other enemies within one tile of it.
+
+On skill activation, each of Welt’s active bonds gains one layer (two when elite), capped at that amount per round. Train impacts reduce weight by one, slow by 30% and reduce DEF by 10% for five seconds.
 
 Simulated Black Hole costs 20 SP, starts with 2 SP, and recovers SP automatically. The skill lasts ten seconds and keeps Welt's normal attack range. Its stationary field slows enemies within 1.5 tiles of the original target by 45%, including later arrivals. After the skill ends, a five-second cooldown prevents another cast even if his SP is full. [ASSUMED] The slow strength and radius follow the existing prototype.
 

@@ -37,8 +37,8 @@
       "bytes": 4441
     },
     "data/operator.json": {
-      "sha256": "aa72c6d4003340d70dc78b538ce839514fbf625af46e01eeeb3ea43cc843b30c",
-      "bytes": 3413
+      "sha256": "a1f28f04b4ddbd7d54c2548be0a3ade2b94bd9fab9c7782993a79d9e0657cf8a",
+      "bytes": 3492
     },
     "fx/candy.png": {
       "sha256": "621e3b92886ac84dbc7ae5b97fdad24a7d83fd6bc6e40a038987b4d280c8d227",
@@ -49,8 +49,8 @@
       "bytes": 183028
     },
     "i18n/en.json": {
-      "sha256": "45b454c59d95afbd5c325aa186a3b7d5e37bd918e3c13b3222071599b2171aeb",
-      "bytes": 2495
+      "sha256": "06255d465701547dc340c716ea926985a9ea8e8de87baa7ac5c29ba3baaf1cc1",
+      "bytes": 2795
     },
     "plugin.json": {
       "sha256": "cde0c4688ab460a50b667a651945693724ac9ff5a4e06111acf94913bb40bec9",

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_march_test_one_a": {
+        "trait": {
+          "desc": "Shoot an arrow for 100% ATK as Physical damage.",
+          "descRaw": "Shoot an arrow for 100% ATK as Physical damage."
+        },
+        "talents": [
+          {
+            "name": "Cold Counter",
+            "desc": "When damaged, have a 20% chance to deal 20% ATK as Physical damage to the attacker and inflict Cold for 3s.",
+            "descRaw": "When damaged, have a 20% chance to deal 20% ATK as Physical damage to the attacker and inflict Cold for 3s."
+          }
+        ],
+        "name": "March 7th",
+        "skill": {
+          "name": "Ice Rain",
+          "desc": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s.",
+          "descRaw": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s."
+        },
+        "skills": [
+          {
+            "name": "Ice Rain",
+            "desc": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s.",
+            "descRaw": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s."
+          }
+        ]
+      },
+      "chess_x_hsr_march_test_one_b": {
+        "trait": {
+          "desc": "Shoot an arrow for 100% ATK as Physical damage.",
+          "descRaw": "Shoot an arrow for 100% ATK as Physical damage."
+        },
+        "talents": [
+          {
+            "name": "Cold Counter",
+            "desc": "When damaged, have a 20% chance to deal 20% ATK as Physical damage to the attacker and inflict Cold for 3s.",
+            "descRaw": "When damaged, have a 20% chance to deal 20% ATK as Physical damage to the attacker and inflict Cold for 3s."
+          }
+        ],
+        "name": "March 7th",
+        "skill": {
+          "name": "Ice Rain",
+          "desc": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s.",
+          "descRaw": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s."
+        },
+        "skills": [
+          {
+            "name": "Ice Rain",
+            "desc": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s.",
+            "descRaw": "Deal 50% ATK as Physical damage to all enemies in range and Freeze them for 2s. Cooldown 7s."
+          }
+        ]
+      }
+    }
+  }
+}

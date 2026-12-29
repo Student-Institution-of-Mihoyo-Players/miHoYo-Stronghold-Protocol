@@ -27,6 +27,22 @@ function pickSpecies(config, rng) {
   return rng.weighted(species, (s) => s.weight ?? 1)?.id ?? null;
 }
 
+// Free single-slot covers use the same claim and refresh path as rolled Chimeras.
+export function fillEmptyGardenSlots(ps, bondId, amount) {
+  const config = ps.gd.bond(bondId)?.garden;
+  if (!config?.species?.length) return;
+  const state = gardenState(ps, bondId);
+  for (let i = 0; i < ps.shop.slots.length && amount > 0; i++) {
+    const slot = ps.shop.slots[i];
+    if ((slot && !slot.sold) || state.overlays[i] || state.rollOverlays[i]) continue;
+    const id = pickSpecies(config, ps.m.rngShop);
+    if (!id) break;
+    state.overlays[i] = state.rollOverlays[i] = id;
+    amount--;
+  }
+  ps.dirty();
+}
+
 /** Draw only the visible covers. The shop's underlying slots are never replaced. */
 export function drawGardenOverlays(ps, { rolled = false } = {}) {
   for (const { bondId, config } of gardenEntries(ps.gd)) {

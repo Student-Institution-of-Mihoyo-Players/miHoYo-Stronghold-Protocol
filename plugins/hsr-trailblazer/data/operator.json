@@ -15,7 +15,10 @@
   "chess": {
     "tier": 3,
     "bonds": ["bond_x_currency_protocol_express_rail", "bond_x_currency_protocol_elation"],
-    "garrisonIds": ["garrison_x_hsr_trailblazer_layers"]
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_trailblazer_layers"],
+      "golden": ["garrison_x_hsr_trailblazer_layers_elite"]
+    }
   },
   "forms": {
     "normal": {
@@ -74,7 +77,13 @@
     }
   ],
   "traitBase": {
-    "desc": "普攻造成50%攻击力的物理伤害，半径0.5格内溅射100%伤害。列车撞击攻击范围内的敌人后，额外造成50%攻击力的欢愉伤害并击退1格。"
+    "desc": "普攻造成50%攻击力的物理伤害，半径0.5格内溅射100%伤害。"
   },
-  "kit": "generic"
+  "kit": "generic",
+  "talents": [
+    {
+      "name": "列车撞击",
+      "desc": "列车撞击攻击范围内的敌人后，额外造成50%攻击力的欢愉伤害并击退1格。"
+    }
+  ]
 }

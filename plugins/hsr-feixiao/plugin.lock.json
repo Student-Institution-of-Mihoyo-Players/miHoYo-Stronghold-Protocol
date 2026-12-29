@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "52c4d84a505ce27b2184a95e719cad032813895e06ea6131dbee2329f516f9a2",
-      "bytes": 1480
+      "sha256": "13884f68f274ed212958004d492faf82f91f7ce654a674d66a79b71bac6d3229",
+      "bytes": 1513
     },
     "assets/art/feixiao/avatar.png": {
       "sha256": "7f0e0a64fd37c3ce0c2a22055bce3f68eece8989ec1038254cac89e39f7b83b6",
@@ -37,20 +37,20 @@
       "bytes": 567039
     },
     "data/operator.json": {
-      "sha256": "c0325d1872b7248cdaccdf5e8249a663d1bb8f58cf1071d15d79e93cbd2c98e7",
-      "bytes": 2142
+      "sha256": "30f4b53a5942a11e023b390afd583771af7380fa889e68166c2e3fc99992a9aa",
+      "bytes": 3011
     },
     "data/trait.json": {
-      "sha256": "d87df51ffaaf2d7cd649d5693f3e46cf624b6002847eb1f2f3383c0129b1026e",
-      "bytes": 545
+      "sha256": "649ea108425b57f7ac3aab321843d9a53ebeb6d7ea0ded7569b424c0d41b2d31",
+      "bytes": 1058
     },
     "fx/wind-slash.png": {
       "sha256": "1274a8ee5e9e602d8dc24f1c5909d4dc7d53c6684488b8e1f898674ed6cbd38d",
       "bytes": 4155
     },
     "i18n/en.json": {
-      "sha256": "ae025a0f575752cd49ff08b9ed6d53df754dd8d0f1db6e0dd5838e33049e09e5",
-      "bytes": 4306
+      "sha256": "f1bcb63bd6a939377d902aceb5139dee1ea635ad64c8a482d9c25c2440bc2a54",
+      "bytes": 4737
     },
     "plugin.json": {
       "sha256": "5f9527f45d24a1aa1f0dd02f6eb1d8cc151055c82d3809576b88a16075477dfb",

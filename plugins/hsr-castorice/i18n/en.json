@@ -18,12 +18,19 @@
           }
         ],
         "trait": {
-          "desc": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
-          "descRaw": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "desc": "Deal 100% ATK as Arts damage to one enemy.",
+          "descRaw": "Deal 100% ATK as Arts damage to one enemy.",
           "stacks": {
             "newbud": "Newbud: {count}/{max}"
           }
-        }
+        },
+        "talents": [
+          {
+            "name": "Newbud",
+            "desc": "When allies lose HP, gain Newbud and recover energy.",
+            "descRaw": "When allies lose HP, gain Newbud and recover energy."
+          }
+        ]
       },
       "chess_x_hsr_castorice_one_b": {
         "name": "Castorice",
@@ -40,8 +47,8 @@
           }
         ],
         "trait": {
-          "desc": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
-          "descRaw": "Launches a Netherwing orb dealing 100% ATK Arts damage. Talent: Whenever friendly allies lose HP, Castorice gains Newbud and restores SP.",
+          "desc": "Deal 100% ATK as Arts damage to one enemy.",
+          "descRaw": "Deal 100% ATK as Arts damage to one enemy.",
           "stacks": {
             "newbud": "Newbud: {count}/{max}"
           }
@@ -52,7 +59,14 @@
           "stacks": {
             "newbud": "Newbud: {count}/{max}"
           }
-        }
+        },
+        "talents": [
+          {
+            "name": "Newbud",
+            "desc": "When allies lose HP, gain Newbud and recover energy.",
+            "descRaw": "When allies lose HP, gain Newbud and recover energy."
+          }
+        ]
       }
     },
     "tokens": {
@@ -82,13 +96,23 @@
     "garrisons": {
       "garrison_x_hsr_castorice_gain_self": {
         "eventTypeDesc": "On Acquire",
-        "desc": "<On acquisition> Own bonds gain +4 layers.",
-        "descRaw": "<On acquisition> Own bonds gain +4 layers."
+        "desc": "<On acquisition> Own bonds gain +3 layers.",
+        "descRaw": "<On acquisition> Own bonds gain +3 layers."
       },
       "garrison_x_hsr_castorice_gain_top": {
         "eventTypeDesc": "On Acquire",
-        "desc": "<On acquisition> Your highest-layer active bond gains +4 layers.",
-        "descRaw": "<On acquisition> Your highest-layer active bond gains +4 layers."
+        "desc": "<On acquisition> Your highest-layer active bond gains +3 layers.",
+        "descRaw": "<On acquisition> Your highest-layer active bond gains +3 layers."
+      },
+      "garrison_x_hsr_castorice_gain_self_elite": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Own bonds gain +6 layers.",
+        "descRaw": "<On acquisition> Own bonds gain +6 layers."
+      },
+      "garrison_x_hsr_castorice_gain_top_elite": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Your highest-layer active bond gains +6 layers.",
+        "descRaw": "<On acquisition> Your highest-layer active bond gains +6 layers."
       }
     }
   }
