@@ -33,8 +33,8 @@
       "bytes": 134839
     },
     "data/operator.json": {
-      "sha256": "b65950ad087d080f977e7eab6d277df59b849e9a2b97443f9cb515e4c9bc4f1a",
-      "bytes": 5178
+      "sha256": "9e7af28f483dc993d58dfdcc300c0a24475759dcc96828ee5bcee9630f73e307",
+      "bytes": 4432
     },
     "data/trait.json": {
       "sha256": "3dc1e871877613d97d70b82de94fd282228e0041db2b16cc259eae843db0c54f",
@@ -45,8 +45,8 @@
       "bytes": 3927
     },
     "plugin.json": {
-      "sha256": "cd57d3be8c11997b2b45a9e3eab8d057e721f1e94f88fa852b45e545a95ec8be",
-      "bytes": 1679
+      "sha256": "120ccf749c33655eb62996ccef39333e12a31cb5af8eef69d0d9b5461f9a9c0a",
+      "bytes": 1551
     },
     "voice/attack.mp3": {
       "sha256": "9c8f0fe09814a1c2035ed73505e6ddfd65089624961d6537d2fa77f680487f16",

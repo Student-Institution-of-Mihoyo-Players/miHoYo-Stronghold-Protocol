@@ -25,12 +25,8 @@
       "bond_x_currency_protocol_follow_up"
     ],
     "garrisonIds": {
-      "normal": [
-        "garrison_x_hsr_mydei_normal"
-      ],
-      "golden": [
-        "garrison_x_hsr_mydei_elite"
-      ]
+      "normal": ["garrison_x_hsr_mydei_normal"],
+      "golden": ["garrison_x_hsr_mydei_elite"]
     }
   },
   "forms": {
@@ -44,14 +40,8 @@
         "blockCnt": 2
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ],
       "talents": [
         {
@@ -70,14 +60,8 @@
         "blockCnt": 2
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ],
       "talents": [
         {
@@ -100,82 +84,28 @@
       "spCost": 12,
       "initSp": 6,
       "rangeGrid": [
-        [
-          -1,
-          -1
-        ],
-        [
-          -1,
-          0
-        ],
-        [
-          -1,
-          1
-        ],
-        [
-          0,
-          -1
-        ],
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ],
-        [
-          1,
-          -1
-        ],
-        [
-          1,
-          0
-        ],
-        [
-          1,
-          1
-        ]
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [1, -1],
+        [1, 0],
+        [1, 1]
       ],
       "trigger": {
         "rule": "CUSTOM_RANGE",
         "customRangeGrid": [
-          [
-            -1,
-            -1
-          ],
-          [
-            -1,
-            0
-          ],
-          [
-            -1,
-            1
-          ],
-          [
-            0,
-            -1
-          ],
-          [
-            0,
-            0
-          ],
-          [
-            0,
-            1
-          ],
-          [
-            1,
-            -1
-          ],
-          [
-            1,
-            0
-          ],
-          [
-            1,
-            1
-          ]
+          [-1, -1],
+          [-1, 0],
+          [-1, 1],
+          [0, -1],
+          [0, 0],
+          [0, 1],
+          [1, -1],
+          [1, 0],
+          [1, 1]
         ]
       },
       "bb": {

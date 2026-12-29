@@ -33,8 +33,8 @@
       "bytes": 139208
     },
     "data/operator.json": {
-      "sha256": "ba900447bd75f1e5dc98a0d6df610eef486a8ffc6ee0b53a233c11b62aac3169",
-      "bytes": 3110
+      "sha256": "1299839d57ef8b00f7cd1967dd4ee7d48316c4e272aeb6b624f9616400b6a263",
+      "bytes": 2940
     },
     "data/trait.json": {
       "sha256": "6514ff4d7d41fa6afed05c497dcdc9546bc31b6e0c77ed116435f664653c1130",
@@ -45,8 +45,8 @@
       "bytes": 4221
     },
     "plugin.json": {
-      "sha256": "97cafeed5d4af1de4c4391245fde28d6e970338c2277e862b4edab93d83ff6d4",
-      "bytes": 5818
+      "sha256": "dbbded17a6d460be4e0ebc5d3fbe76bd978251cc6ff6d41be2f1665a77c42739",
+      "bytes": 4866
     },
     "voice/cn/005dcre3c75i66p18l9mxw92j2fp406.mp3": {
       "sha256": "f610ba82725548a59abcc406aced37533f0e678ed031d1595eba44f0cd34f4c0",

@@ -14,17 +14,10 @@
   "as": "chess",
   "chess": {
     "tier": 3,
-    "bonds": [
-      "bond_x_currency_protocol_chimera_garden",
-      "bond_x_currency_protocol_area_attack"
-    ],
+    "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_area_attack"],
     "garrisonIds": {
-      "normal": [
-        "garrison_x_hsr_cipher_normal"
-      ],
-      "golden": [
-        "garrison_x_hsr_cipher_elite"
-      ]
+      "normal": ["garrison_x_hsr_cipher_normal"],
+      "golden": ["garrison_x_hsr_cipher_elite"]
     }
   },
   "forms": {
@@ -39,14 +32,8 @@
         "blockCnt": 2
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ],
       "talents": [
         {
@@ -66,14 +53,8 @@
         "blockCnt": 2
       },
       "rangeGrid": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          1
-        ]
+        [0, 0],
+        [0, 1]
       ],
       "skills": [
         {
