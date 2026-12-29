@@ -2129,14 +2129,22 @@ test('Phantasmoon Games counts distinct characters on board and Bench for activa
   assert.equal(state().tier, 2);
   assert.equal(state().layers, 0, 'activation during preparation does not grant layers');
   start();
-  assert.equal(state().layers, 3, 'two actual members plus one virtual member grant 3 layers');
+  assert.equal(state().layers, 2, 'two actual members plus one virtual member activate tier 2 and grant 2 layers');
   delete ps.bondCountBonus[PHANTASMOON];
+  ps.bondCountBonus.maniShip = 1;
+  ps.recompute();
+  assert.equal(state().harmony, 1);
+  assert.equal(state().count, 3);
+  assert.equal(state().tier, 2);
+  start();
+  assert.equal(state().layers, 4, 'two actual members plus Harmony activate tier 2 and grant 2 layers');
+  delete ps.bondCountBonus.maniShip;
   ps.recompute();
   assert.equal(state().tier, 1);
   add('008_a');
   assert.equal(state().tier, 2);
-  assert.equal(state().layers, 3, 'reaching tier 2 during preparation does not grant layers');
-  ps.addLayers(PHANTASMOON, 4);
+  assert.equal(state().layers, 4, 'reaching tier 2 during preparation does not grant layers');
+  ps.addLayers(PHANTASMOON, 3);
   const funds = ps.funds;
   start();
   assert.equal(state().layers, 10);
@@ -2144,11 +2152,18 @@ test('Phantasmoon Games counts distinct characters on board and Bench for activa
   ps.recompute();
   assert.equal(state().layers, 10);
   add('019_a');
+  for (const slot of ps.hand) if (!slot) add('041_a');
+  const ashveil = ps.newPiece('chess', 'chess_x_currency_roster_test_045_a');
+  assert.equal(ps.stow(ashveil), 'temp');
   ps.bondCountBonus[PHANTASMOON] = 1;
   ps.recompute();
-  assert.equal(state().count, 5);
+  assert.equal(state().count, 5, 'four actual members plus one virtual member; temporary Bench excluded');
   start();
-  assert.equal(state().layers, 15, 'four actual members plus one virtual member grant 5 layers');
+  assert.equal(
+    state().layers,
+    14,
+    'four actual members on board and regular Bench grant 4 layers, excluding virtual bonuses and temporary Bench',
+  );
   assert.deepEqual(h.logs.error, []);
 });
 

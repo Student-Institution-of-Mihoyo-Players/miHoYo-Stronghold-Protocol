@@ -1353,7 +1353,7 @@ existing draw sequence.
 
 ### Plugin bond records (0.3.1)
 
-Phantasmoon Games uses `BOARD_AND_DECK` for activation. Its tier-two `onPrepStart` grants layers equal to the bond's computed member `count` (distinct board and regular hand base IDs carrying the bond, including equipment grants, plus virtual member bonuses). The shared `settleCoins` handler pays each 10-layer milestone once per player from persistent layers, including battle gains at SETTLE. The preparation deadline defers the award to the next income payment. See [Phantasmoon Games](../plugins/currency-protocol/README.md#phantasmoon-games-幻月游戏).
+Phantasmoon Games uses `BOARD_AND_DECK` for activation. Virtual member bonuses (including Harmony) contribute to activation and tier thresholds, while its tier-two `onPrepStart` counts only distinct actual board and regular hand base IDs carrying the bond (including equipment grants, excluding the temporary Bench and virtual member bonuses). The shared `settleCoins` handler pays each 10-layer milestone once per player from persistent layers, including battle gains at SETTLE. The preparation deadline defers the award to the next income payment. See [Phantasmoon Games](../plugins/currency-protocol/README.md#phantasmoon-games-幻月游戏).
 
 Namespaced plugin bonds use `GameData` and `computeBonds` unchanged: BOARD / BOARD_AND_DECK / BOARD_ALL_CHESS,
 core/extra classification and persistent capped layers. `data.dsl` prep specs can guard funds/layers/gainItem on

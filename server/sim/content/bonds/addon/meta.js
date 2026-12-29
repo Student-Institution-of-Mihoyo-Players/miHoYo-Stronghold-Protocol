@@ -173,9 +173,15 @@ export function registerMeta(registry) {
     ...settler(PHANTASMOON, payPhantasmoon),
     onPrepStart(ctx) {
       payPhantasmoon(ctx);
-      const bond = ctx.bond(PHANTASMOON);
-      if (!(bond?.tier >= 2)) return;
-      ctx.addLayers(PHANTASMOON, bond.count, { requireActive: true });
+      if (!(ctx.bond(PHANTASMOON)?.tier >= 2)) return;
+      // Count distinct actual members on the board and regular Bench (excluding temp Bench and virtual bonuses).
+      const members = new Set();
+      for (const piece of [...ctx.board(), ...ctx.hand()]) {
+        if (piece?.kind === 'chess' && ctx.pieceBonds(piece.uid).includes(PHANTASMOON)) {
+          members.add(ctx.gd.baseIdOf(piece.id));
+        }
+      }
+      ctx.addLayers(PHANTASMOON, members.size, { requireActive: true });
     },
   });
 
