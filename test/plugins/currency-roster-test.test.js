@@ -722,13 +722,18 @@ test('Defender redeploys Hyacine only after Little Ica has been retired', (t) =>
     const [newIca] = companions();
     assert.notEqual(newIca, oldIca);
 
-    // Observe the actual damage settlement and Little Ica's rescue, not a hand-fired hook.
+    // The replacement Little Ica only heals nonlethal hits during After Rain.
+    hyacine.atkCd = 100;
+    ally.atkCd = 100;
+    const before = ally.hp;
+    h.b.dealDamage({ source: foe, target: ally, amount: 400, type: 'true' });
+    assert.equal(ally.hp, before - 400);
+    hyacine.skill.gainSp(hyacine.skill.spCost, 'talent');
+    assert.ok(h.runUntil(() => hyacine.skill.active, 2));
     const hp = ally.hp;
     const rescue = hyacine.maxHp * (elite ? 0.05 : 0.04);
     h.b.dealDamage({ source: foe, target: ally, amount: 400, type: 'true' });
     assert.ok(Math.abs(ally.hp - (hp - 400 + rescue)) < 1e-6);
-    hyacine.atkCd = 100;
-    ally.atkCd = 100;
     h.run(2.4);
     assert.ok(!hyacine.s.flags.invulnerable);
     h.b.kill(hyacine, foe);

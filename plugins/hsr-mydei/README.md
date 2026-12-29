@@ -1,6 +1,8 @@
 # HSR · Mydei (万敌)
 
-Enable `currency-protocol` and `hsr-mydei` in the room. Mydei is a tier-2 melee Guard with one block in both forms. His faction bonds are Beast Garden and The Grand Restaurant. Follow-Up is his combat style bond.
+Enable `currency-protocol` and `hsr-mydei` in the room. Mydei is a tier-2 melee Guard with two block in both forms. His faction bonds are Beast Garden and The Grand Restaurant. Follow-Up is his combat style bond.
+
+On acquisition, repeat the next other character’s acquisition trait once this round. Every 200 HP lost or restored grants 1 SP and adds 10% to the next skill multiplier. The first three lethal hits set HP to 50% of maximum.
 
 ## Deaths are Legion, Regrets are None (万死无悔)
 

@@ -119,7 +119,7 @@ test('Feixiao composes media-free, translates i18n, pins Spine lock, and runs in
     assert.equal(rec.stats.blockCnt, 2);
     assert.equal(rec.rangeGrid.length, 10);
     assert.deepEqual(rec.bonds, [BOND_FOLLOW, BOND_XIANZHOU]);
-    assert.deepEqual(rec.garrisonIds, [GARRISON_ID]);
+    assert.deepEqual(rec.garrisonIds, [GARRISON_ID + (suffix === 'b' ? '_elite' : '')]);
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.name, 'Feixiao');
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.skill?.name, 'Terrasplit');
   }
@@ -197,11 +197,14 @@ test('Feixiao equipment interval trait, Flying Aureus talent, and Terrasplit amm
     const h = makeBattle({
       data,
       units: [
+        { uid: 'elite', chessId: CHESS_PREFIX + 'b', row: 9, col: 3, dir: 'RIGHT', items: ['item_1'] },
         { uid: 'fx0', chessId: CHESS_PREFIX + 'a', row: 10, col: 3, dir: 'RIGHT' },
         { uid: 'fx2', chessId: CHESS_PREFIX + 'a', row: 11, col: 3, dir: 'RIGHT', items: ['item_1', 'item_2'] },
       ],
     });
     h.step();
+    const elite = h.unit('elite');
+    assert.ok(Math.abs(elite.s.interval - elite.base.bat * 0.7) < 1e-6);
     const fx0 = h.unit('fx0');
     const fx2 = h.unit('fx2');
     assert.ok(Math.abs(fx0.s.interval - 1.3) < 1e-6, `0 items interval 1.3s (got ${fx0.s.interval})`);

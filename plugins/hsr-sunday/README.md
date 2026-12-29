@@ -14,7 +14,7 @@ Without it the plugin panel lists every script plugin (Sunday and Aglaea) as una
 
 ## Prep Trait (整备能力)
 
-`<进入备战期时>` (`SERVER_PREP_START` / `SERVER_ADD_BOND_POSITION`): While Sunday is deployed on the board at the start of Prep, every active bond of Sunday and of the ally one tile ahead of his facing gains `+1` layer.
+`<进入备战期时>` (`SERVER_PREP_START` / `SERVER_ADD_BOND_POSITION`): While Sunday is deployed on the board at the start of Prep, every active bond of Sunday and of the ally one tile ahead of his facing gains one layer (two for elite).
 
 Sunday also counts toward [Phantasmoon Games](../currency-protocol/README.md#phantasmoon-games-幻月游戏) while on the Bench. The bond activates at two members and grants its own preparation layers at three. Energy needs two deployed members.
 

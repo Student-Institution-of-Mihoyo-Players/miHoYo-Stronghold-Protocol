@@ -131,5 +131,5 @@
   "i18n": {
     "en": "i18n/en.json"
   },
-  "data": ["data/token.json"]
+  "data": ["data/token.json", "data/trait.json"]
 }

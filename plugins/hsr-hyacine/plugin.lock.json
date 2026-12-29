@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "3a46ba4358d5b19e997a20a1fe4db6b572872aa5d0bcc41842db78ac292f7801",
-      "bytes": 1511
+      "sha256": "00a03ac47ac96a40964cc9ed3453423bf5c3db6f86c5120fffc3ad8dd754fce1",
+      "bytes": 1781
     },
     "assets/art/hyacine/avatar.png": {
       "sha256": "29b2b316d8d80ba8fdc18f1579741876c3dce64b4d381a60845bcc061105df30",
@@ -49,20 +49,24 @@
       "bytes": 186
     },
     "data/operator.json": {
-      "sha256": "c478c38a931bcb5d80680cda019b6bb61a35610db264609a90be766a3da8aa1e",
-      "bytes": 3036
+      "sha256": "7e5015707b997a0e0d7238f53781f3bd53b35eec0d00c7c3b3220f3a382c8f26",
+      "bytes": 3673
     },
     "data/token.json": {
       "sha256": "47160828ce5e59d8ddcb52c7f8213294092ee4e482ad5981dadc64c4af9e0ae6",
       "bytes": 663
     },
+    "data/trait.json": {
+      "sha256": "26a6c92dd6668eccb761d4503f3cce5123e1e73e1feed9618eeff1f5420371e4",
+      "bytes": 1009
+    },
     "i18n/en.json": {
-      "sha256": "3e8252c5008faa94dd7f26e761d97ad91fd4f94ae395ddfaf8ca92a4d205c960",
-      "bytes": 3906
+      "sha256": "0a3b8f552d12f69a1b4ed718f3e82776b0c76e00a2a6a2a6a6696919444350c2",
+      "bytes": 5104
     },
     "plugin.json": {
-      "sha256": "a702a994e97e6f06ffe7f01ae421818870b035e62e268b71b6caa28b277f95ea",
-      "bytes": 5741
+      "sha256": "40b8ad20846c2810a138b5060e8b69dfb9a77a6d62edc1780f8eeccbd8977cc6",
+      "bytes": 5760
     },
     "voice/cn/05c27h39slak3pxsn7j4x9h0spwjewu.mp3": {
       "sha256": "db58394914b00847287c82ca7b482154b1dcb917fbd16248081244ffbbe8588f",

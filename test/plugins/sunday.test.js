@@ -192,7 +192,7 @@ test('Sunday composes media-free with shared bonds, translates i18n, and execute
     assert.equal(rec.stats.blockCnt, 1);
     assert.equal(rec.rangeGrid.length, 12);
     assert.deepEqual(rec.bonds, [BOND_EXPRESS, BOND_PHANTASMOON, BOND_ENERGY]);
-    assert.deepEqual(rec.garrisonIds, [GARRISON_ID]);
+    assert.deepEqual(rec.garrisonIds, [GARRISON_ID + (suffix === 'b' ? '_elite' : '')]);
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.name, 'Sunday');
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.skill?.name, 'Benison of Paper and Rites');
   }

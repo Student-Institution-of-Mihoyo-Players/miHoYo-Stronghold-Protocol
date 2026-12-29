@@ -27,6 +27,7 @@
 //   are resolved by Battle (getToken(id, owner.defId, owner.def.loadout)), not here.
 // registerAllMeta(registry) — calls each domain module's registerMeta(registry) (prep side, server boot).
 
+import { withCardTalents } from './hsr/cardTalents.js';
 import { marchKit } from './hsr/march.js';
 import { evernightKit } from './hsr/evernight.js';
 import { anaxaKit } from './hsr/anaxa.js';
@@ -203,7 +204,12 @@ export function kitOf(def, reg = KITS) {
     registeredKit(def, EXTENSIONS) ?? (def.charId?.startsWith('char_x_') ? EXTENSIONS[def.charId] : undefined);
   if (ext) return ext;
   const raw = def.raw || {};
-  if (raw.dsl != null) return (bb, chess, d) => bindDefaultSkill(compileDsl(raw.dsl, { bb, chess, def: d }), chess, d);
+  if (raw.dsl != null)
+    return (bb, chess, d) => {
+      const local = def.charId === 'char_x_hsr_mydei_one' ? { ...bb } : bb;
+      const kit = compileDsl(raw.dsl, { bb: local, chess, def: d });
+      return bindDefaultSkill(withCardTalents(kit, d ?? def, local), chess, d);
+    };
   if (raw.skillSpec != null)
     return (bb, chess, d) => {
       const spec = chess.skill?.skillSpec ?? raw.skillSpec;

@@ -5,8 +5,8 @@
     "chess": {
       "chess_x_hsr_anaxa_test_anaxa_a": {
         "trait": {
-          "desc": "Basic ATKs deal 100% ATK as Physical DMG. When an ally in range, including Anaxa, casts a skill, there is a 50% chance to inflict 1 Palsy stack on all enemies in range.",
-          "descRaw": "Basic ATKs deal 100% ATK as Physical DMG. When an ally in range, including Anaxa, casts a skill, there is a 50% chance to inflict 1 Palsy stack on all enemies in range."
+          "desc": "Fire at one enemy for 100% ATK as Physical damage.",
+          "descRaw": "Fire at one enemy for 100% ATK as Physical damage."
         },
         "name": "Anaxa",
         "skill": {
@@ -20,12 +20,19 @@
             "desc": "Deal 50% ATK as Physical DMG to one enemy and bounce 3 times within range. Each bounce increases Skill DMG by 5% until the next Basic ATK. Cooldown 4s.",
             "descRaw": "Deal 50% ATK as Physical DMG to one enemy and bounce 3 times within range. Each bounce increases Skill DMG by 5% until the next Basic ATK. Cooldown 4s."
           }
+        ],
+        "talents": [
+          {
+            "name": "Palsy",
+            "desc": "When an ally in range (including Anaxa) casts a skill, there is a 50% chance to apply one stack of Palsy to all enemies in range.",
+            "descRaw": "When an ally in range (including Anaxa) casts a skill, there is a 50% chance to apply one stack of Palsy to all enemies in range."
+          }
         ]
       },
       "chess_x_hsr_anaxa_test_anaxa_b": {
         "trait": {
-          "desc": "Basic ATKs deal 100% ATK as Physical DMG. When an ally in range, including Anaxa, casts a skill, there is a 50% chance to inflict 1 Palsy stack on all enemies in range.",
-          "descRaw": "Basic ATKs deal 100% ATK as Physical DMG. When an ally in range, including Anaxa, casts a skill, there is a 50% chance to inflict 1 Palsy stack on all enemies in range."
+          "desc": "Fire at one enemy for 100% ATK as Physical damage.",
+          "descRaw": "Fire at one enemy for 100% ATK as Physical damage."
         },
         "name": "Anaxa",
         "skill": {
@@ -38,6 +45,13 @@
             "name": "Fractal, Exiles Fallacy",
             "desc": "Deal 50% ATK as Physical DMG to one enemy and bounce 3 times within range. Each bounce increases Skill DMG by 5% until the next Basic ATK. Cooldown 4s.",
             "descRaw": "Deal 50% ATK as Physical DMG to one enemy and bounce 3 times within range. Each bounce increases Skill DMG by 5% until the next Basic ATK. Cooldown 4s."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Palsy",
+            "desc": "When an ally in range (including Anaxa) casts a skill, there is a 50% chance to apply one stack of Palsy to all enemies in range.",
+            "descRaw": "When an ally in range (including Anaxa) casts a skill, there is a 50% chance to apply one stack of Palsy to all enemies in range."
           }
         ]
       }

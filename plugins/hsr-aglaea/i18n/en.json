@@ -18,12 +18,19 @@
           }
         ],
         "trait": {
-          "desc": "Thrust at one enemy in melee, dealing Physical damage equal to 100% of ATK. Deploy one Garmentmaker on an adjacent ground tile during preparation. When either partner deals attack damage, deal additional True damage equal to 50% of the other’s ATK.",
-          "descRaw": "Thrust at one enemy in melee, dealing Physical damage equal to 100% of ATK. Deploy one Garmentmaker on an adjacent ground tile during preparation. When either partner deals attack damage, deal additional True damage equal to 50% of the other’s ATK.",
+          "desc": "Strike one enemy for 100% ATK as Physical damage. Deploy Garmentmaker on an adjacent tile during prep.",
+          "descRaw": "Strike one enemy for 100% ATK as Physical damage. Deploy Garmentmaker on an adjacent tile during prep.",
           "stacks": {
             "garmentmaker-speed": "Garmentmaker ASPD: {count} stacks"
           }
-        }
+        },
+        "talents": [
+          {
+            "name": "Joint Attack",
+            "desc": "When either partner deals attack damage, deal 50% of the other’s ATK as additional True damage.",
+            "descRaw": "When either partner deals attack damage, deal 50% of the other’s ATK as additional True damage."
+          }
+        ]
       },
       "chess_x_hsr_aglaea_one_b": {
         "name": "Aglaea",
@@ -40,8 +47,8 @@
           }
         ],
         "trait": {
-          "desc": "Thrust at one enemy in melee, dealing Physical damage equal to 100% of ATK. Deploy one Garmentmaker on an adjacent ground tile during preparation. When either partner deals attack damage, deal additional True damage equal to 50% of the other’s ATK.",
-          "descRaw": "Thrust at one enemy in melee, dealing Physical damage equal to 100% of ATK. Deploy one Garmentmaker on an adjacent ground tile during preparation. When either partner deals attack damage, deal additional True damage equal to 50% of the other’s ATK.",
+          "desc": "Strike one enemy for 100% ATK as Physical damage. Deploy Garmentmaker on an adjacent tile during prep.",
+          "descRaw": "Strike one enemy for 100% ATK as Physical damage. Deploy Garmentmaker on an adjacent tile during prep.",
           "stacks": {
             "garmentmaker-speed": "Garmentmaker ASPD: {count} stacks"
           }
@@ -52,7 +59,14 @@
           "stacks": {
             "garmentmaker-speed": "Garmentmaker ASPD: {count} stacks"
           }
-        }
+        },
+        "talents": [
+          {
+            "name": "Joint Attack",
+            "desc": "When either partner deals attack damage, deal 50% of the other’s ATK as additional True damage.",
+            "descRaw": "When either partner deals attack damage, deal 50% of the other’s ATK as additional True damage."
+          }
+        ]
       }
     },
     "tokens": {

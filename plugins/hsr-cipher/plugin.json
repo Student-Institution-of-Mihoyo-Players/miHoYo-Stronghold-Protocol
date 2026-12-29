@@ -104,5 +104,6 @@
   },
   "i18n": {
     "en": "i18n/en.json"
-  }
+  },
+  "data": ["data/trait.json"]
 }

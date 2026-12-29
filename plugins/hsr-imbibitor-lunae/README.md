@@ -8,7 +8,7 @@ The single-operator trial checks the water bolts and area skill. Use a solo room
 
 Deploy the tier-5 Caster, choose a facing and select Counter, Combo, Summon or Defender.
 Imbibitor Lunae also belongs to Trailblaze Silver Rail and the High-Cloud Quintet.
-Each of his bonds gains 20 temporary layers. Moving or rotating keeps the style, withdrawing
+Each of his bonds gains 20 temporary layers (40 for elite). Moving or rotating keeps the style, withdrawing
 removes the bonus, and deploying again offers a new choice. Deploy Dan Heng • Permansor Terrae
 (丹恒·腾荒) from the bench on any free legal ground tile. He blocks five, cannot attack and
 retaliates for 20% of the owner's current ATK as True damage after losing HP to an enemy.

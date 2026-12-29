@@ -9,7 +9,7 @@ Basic hits deal 50% ATK with full splash within 0.5 tiles. The instant wave cost
 (5 initial, natural recovery, 5s cooldown) and hits every ground enemy in the next three
 tiles for 100% ATK, pushing each 3 tiles along the facing. Walls and displacement immunity still apply.
 A train impact in attack range adds 50% ATK as Elation damage and one tile of knockback.
-Every departure or Aha Instant adds one layer per active personal bond, capped at ten per bond per battle.
+Every departure or Aha Instant adds one layer per active personal bond (two for elite), capped at ten per bond per battle (twenty for elite).
 
 ## Prototype choices
 

@@ -6,7 +6,7 @@ Standalone character development plugin. It depends on the shared `currency-prot
 
 [Design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#c-ci007fb476b). Tier 1 ranged physical attacker with one block. Basic ATKs recover 1 of 6 SP. The instant skill fires once and bounces three times with a 4s cooldown. Each bounce adds 5% of base skill damage, retained through Combo repeats until the next basic attack. Both forms use the same kit.
 
-[ASSUMED] Prefer a different in-range enemy in query order and repeat on a lone survivor. Roll Palsy once per allied cast for the whole area. Each acquisition grants 1, 2, 3, then 4 layers to both Beast Garden and Combo, capped at 4 per acquisition.
+[ASSUMED] Prefer a different in-range enemy in query order and repeat on a lone survivor. Roll Palsy once per allied cast for the whole area. Each acquisition grants one more layer to Beast Garden and Combo, starting at one and capped at four per acquisition (eight for elite).
 
 ## Art and Spine
 

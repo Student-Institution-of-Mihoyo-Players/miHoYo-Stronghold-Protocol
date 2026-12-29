@@ -76,5 +76,8 @@
   "description": {
     "zh": "受击反击、寒冷与范围冻结。",
     "en": "Counters, Cold and area Freeze."
+  },
+  "i18n": {
+    "en": "i18n/en.json"
   }
 }

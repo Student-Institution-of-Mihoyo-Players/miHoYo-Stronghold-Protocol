@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "1d953c23c0dbefcec0768652a49bdbc07a6b8ddffb4ab5b8256df088c5cfb459",
-      "bytes": 3671
+      "sha256": "7c6a9f29e91a5aa0c2fc1345838c70a0d9f5e95dce42bdd2559035aa3793c73a",
+      "bytes": 3686
     },
     "assets/art/imbibitor-lunae/avatar.png": {
       "sha256": "6a1a2ca69898881e02fc3b0ce933acd8c6ffe34fdce2485bed5385e02369814c",
@@ -45,16 +45,16 @@
       "bytes": 69889
     },
     "data/operator.json": {
-      "sha256": "bbcd0fc796b5156d3190d3d96f67ba1e72137589d695ebd8d5b9bd77cb3adbee",
-      "bytes": 2235
+      "sha256": "f91637f045dfa974a36c6a8bf1dc54a7b392871556af37949bc472de7a2c76ad",
+      "bytes": 2403
     },
     "data/token.json": {
       "sha256": "d5d7c9de4dda542c0f5a6273190602abf26dcb86adb6201764398be9de8b9261",
       "bytes": 1480
     },
     "data/trait.json": {
-      "sha256": "603f9666ca6135141295f07929b558a5676eb2a400a8354b8cefd8ac8f3545c7",
-      "bytes": 872
+      "sha256": "15075f54c6351dfd4d97ad64053d7398da730537a76406f571db08c698d53021",
+      "bytes": 1712
     },
     "fx/bolt.png": {
       "sha256": "ccd5c53923bfc21f6acc3cd9a34ce4804df7b4f2e43ac4db860fd58e89010e8b",
@@ -65,8 +65,8 @@
       "bytes": 448830
     },
     "i18n/en.json": {
-      "sha256": "1dc18cab2aa7d950004cfd4d6a4fff520361c67e7e07525a886a17faace82b73",
-      "bytes": 3163
+      "sha256": "2087ae9afbffce109387f2d10f18e77055376e7eda492e69b4158edab1ea104e",
+      "bytes": 3836
     },
     "plugin.json": {
       "sha256": "a34c2b2c0126fc0cf4bd8212434558978e34215ca28acbffb8129e47506357b8",

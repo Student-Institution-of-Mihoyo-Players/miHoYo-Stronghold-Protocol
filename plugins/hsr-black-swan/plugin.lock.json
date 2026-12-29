@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "b339bec88475597e13b13531d6ae0d6abd24f6cd0eb15f8bf4e38ac35f956aa9",
-      "bytes": 1365
+      "sha256": "1bd74afaa270a5089e7c4f761acc293ce280feb02612565026fd33457c33968f",
+      "bytes": 1379
     },
     "assets/art/black-swan/avatar.png": {
       "sha256": "efcd088a474d4a8644e145c103587efcaa1145150844080e3ea6f011d1838736",
@@ -37,12 +37,12 @@
       "bytes": 781340
     },
     "data/operator.json": {
-      "sha256": "329bb398acfaaf8a92a993859e3dfc5866d00cd5d07ec3a0aaf5b0619d5a8592",
-      "bytes": 1928
+      "sha256": "587241d5be65822cb418fbd30b1f25420862a1ff6e88fda873d99d4898554317",
+      "bytes": 2081
     },
     "data/trait.json": {
-      "sha256": "80e2bfa441d28e4da327d78814ac088d9c550094d7df26780c2450086312145a",
-      "bytes": 615
+      "sha256": "84bbc3f031a7b560a3040a453aef456ee2633d0445bcf1e4ceb303d4f83d3846",
+      "bytes": 1198
     },
     "fx/arcana-circle.png": {
       "sha256": "4d6494a80180874f917822356f5001b265c14a8fa56c71fcee356e8fcce01b7b",
@@ -53,8 +53,8 @@
       "bytes": 1186
     },
     "i18n/en.json": {
-      "sha256": "64633b1912f2fcf9ccf1f71d93f1b85c1054e0f0f69824168d99ac566e081b5e",
-      "bytes": 2839
+      "sha256": "4e47fedd346f182b03a1e70db18fd15719e53d7d41343b969116e79bafb80684",
+      "bytes": 3122
     },
     "plugin.json": {
       "sha256": "e70aed8338fd0f5d31a010d730ca2c82f7a80e3af752aaa95f7f1c5bb6dcd2d4",

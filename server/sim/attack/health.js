@@ -105,7 +105,7 @@ export function applyHpDecrease(battle, ctx, amount, mark) {
     if (target.hp <= 0) {
       target.hp = 0;
       if (battle._hooks.fatal) {
-        const fctx = { unit: target, source: hs, credit, dmg, amount, prevented: false };
+        const fctx = { unit: target, source: hs, credit, dmg, amount, before, kind, prevented: false };
         battle.emit('fatal', fctx);
         if (fctx.prevented && target.alive) {
           if (target.hp < 1) target.hp = Math.min(1, target.s.maxHp);

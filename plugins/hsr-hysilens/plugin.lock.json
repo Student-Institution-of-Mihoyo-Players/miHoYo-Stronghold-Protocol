@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "2f587ee3714da349edc33e1039f8789040567e5aa6eabb8f465c57d62eed009c",
-      "bytes": 4878
+      "sha256": "db0caedcd5c49cd655e9ba3c67c1380cccda7f594800b41e23901c27e0605fbd",
+      "bytes": 4908
     },
     "assets/art/hysilens/avatar.png": {
       "sha256": "3282e1c701dc692013a7484c6c3af8a64fcf9dc9fe0efcb14d9f38678cebae27",
@@ -37,12 +37,12 @@
       "bytes": 27398
     },
     "data/operator.json": {
-      "sha256": "7ab9eff3524ecbc570b7c0d2d12112159c7d0aa5b0c6fdb79ecdaacb730fac58",
-      "bytes": 2855
+      "sha256": "739ffc71c5333be09cc2b63b9ccdb251b8ab9b7008c71383ca7efa1cf02efc5b",
+      "bytes": 2932
     },
     "i18n/en.json": {
-      "sha256": "0df53fd649c1e075b7e9c5b1b1979ef0c2fcd3c671b0d6bb9fa42f3be615aa0d",
-      "bytes": 2751
+      "sha256": "865e5f99b464ba2911d49ed7d3544cbacd4355ab36e1ec732d56ab9f6e33296a",
+      "bytes": 3023
     },
     "plugin.json": {
       "sha256": "2620b4570928cf3c9ba5be78f162c27d3cc3d3663c64fcb140bc475b03a18c37",

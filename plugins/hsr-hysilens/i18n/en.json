@@ -6,8 +6,8 @@
       "chess_x_hsr_hysilens_one_a": {
         "name": "Hysilens",
         "trait": {
-          "desc": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT.",
-          "descRaw": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT."
+          "desc": "Strike one enemy for 100% ATK as Physical damage.",
+          "descRaw": "Strike one enemy for 100% ATK as Physical damage."
         },
         "skill": {
           "name": "Maelstrom Rhapsody",
@@ -20,13 +20,20 @@
             "desc": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently.",
             "descRaw": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently."
           }
+        ],
+        "talents": [
+          {
+            "name": "Damage Reduction",
+            "desc": "Take 10% less damage from enemies affected by damage over time.",
+            "descRaw": "Take 10% less damage from enemies affected by damage over time."
+          }
         ]
       },
       "chess_x_hsr_hysilens_one_b": {
         "name": "Hysilens",
         "trait": {
-          "desc": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT.",
-          "descRaw": "Deals Physical DMG equal to 100% of ATK to one enemy with her saber. Takes 10% less DMG from enemies affected by DoT."
+          "desc": "Strike one enemy for 100% ATK as Physical damage.",
+          "descRaw": "Strike one enemy for 100% ATK as Physical damage."
         },
         "skill": {
           "name": "Maelstrom Rhapsody",
@@ -38,6 +45,13 @@
             "name": "Maelstrom Rhapsody",
             "desc": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently.",
             "descRaw": "After taking DMG from an enemy, has a 50% chance to inflict DoT on the attacker for 2s, dealing DMG equal to 50% of ATK every second. Each application expires independently."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Damage Reduction",
+            "desc": "Take 10% less damage from enemies affected by damage over time.",
+            "descRaw": "Take 10% less damage from enemies affected by damage over time."
           }
         ]
       }

@@ -638,13 +638,13 @@ export function ChessDetail({
   // a chosen skill the manifest has no icon for (only the default skills' icons are fetched): its slot letter
   const skIcon = sk && lo && !lo.defaultSkill ? skillRecordIconUrl(m, sk, { empty: false }) : skillIconUrl(m, body);
   const skSlot = sk && Number.isInteger(sk.index) ? `S${sk.index + 1}` : null;
-  const nativeTrait = (c.garrisonIds ?? [])
+  const nativeTraits = (c.garrisonIds ?? [])
     .map((id) => data.lookup('garrisons', id))
-    .find((g) => g && !g.operatorTrait);
+    .filter((g) => g && !g.operatorTrait);
   const customTraits = Object.values(data.get('garrisons') ?? {}).filter(
     (g) => g.operatorTrait?.charId === body.charId && g.operatorTrait.elite === golden,
   );
-  const garrisons = [...(nativeTrait ? [nativeTrait] : []), ...customTraits];
+  const garrisons = [...nativeTraits, ...customTraits];
   const items = Array.isArray(piece?.items) ? piece.items : [];
   // the bonds the unit counts for: its own + a 变形同构体 pairing's (its piece's items; without one: `unitItems` — a
   // teammate's unit's UnitInfo items, a bond popup 同构 row's wearer's)

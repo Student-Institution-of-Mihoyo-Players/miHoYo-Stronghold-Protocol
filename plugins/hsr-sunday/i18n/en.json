@@ -18,9 +18,16 @@
           }
         ],
         "trait": {
-          "desc": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second.",
-          "descRaw": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second."
-        }
+          "desc": "Send a paper figure at one enemy for 100% ATK as Arts damage.",
+          "descRaw": "Send a paper figure at one enemy for 100% ATK as Arts damage."
+        },
+        "talents": [
+          {
+            "name": "Thorns",
+            "desc": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles.",
+            "descRaw": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles."
+          }
+        ]
       },
       "chess_x_hsr_sunday_one_b": {
         "name": "Sunday",
@@ -37,13 +44,20 @@
           }
         ],
         "trait": {
-          "desc": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second.",
-          "descRaw": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second."
+          "desc": "Send a paper figure at one enemy for 100% ATK as Arts damage.",
+          "descRaw": "Send a paper figure at one enemy for 100% ATK as Arts damage."
         },
         "traitBase": {
           "desc": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second.",
           "descRaw": "Launches a paper doll to deal 100% ATK Arts damage to a single enemy. Talent: After the train strikes an enemy, inflicts Thorns for 5s, dealing Arts damage every second equal to 50% of Sunday's ATK multiplied by the distance (in meters) the enemy moved during that second."
-        }
+        },
+        "talents": [
+          {
+            "name": "Thorns",
+            "desc": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles.",
+            "descRaw": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles."
+          }
+        ]
       }
     },
     "garrisons": {
@@ -51,6 +65,11 @@
         "eventTypeDesc": "Prep",
         "desc": "<At start of Prep> Active bonds of Sunday and the ally one tile ahead gain +1 layer.",
         "descRaw": "<At start of Prep> Active bonds of Sunday and the ally one tile ahead gain +1 layer."
+      },
+      "garrison_x_hsr_sunday_prep_layers_elite": {
+        "eventTypeDesc": "Prep",
+        "desc": "<At start of Prep> Active bonds of Sunday and the ally one tile ahead gain +2 layers.",
+        "descRaw": "<At start of Prep> Active bonds of Sunday and the ally one tile ahead gain +2 layers."
       }
     }
   }

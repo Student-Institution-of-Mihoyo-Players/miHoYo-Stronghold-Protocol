@@ -122,7 +122,7 @@ test('Black Swan composes media-free, translates i18n, pins Spine lock, and runs
     assert.equal(rec.stats.blockCnt, 1);
     assert.equal(rec.rangeGrid.length, 10);
     assert.deepEqual(rec.bonds, [BOND_DOT, BOND_DREAMWEAVE]);
-    assert.deepEqual(rec.garrisonIds, [GARRISON_ID]);
+    assert.deepEqual(rec.garrisonIds, [GARRISON_ID + (suffix === 'b' ? '_elite' : '')]);
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.name, 'Black Swan');
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.skill?.name, "Bliss of Otherworld's Embrace");
   }

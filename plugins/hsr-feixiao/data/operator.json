@@ -10,7 +10,10 @@
   "chess": {
     "tier": 3,
     "bonds": ["bond_x_currency_protocol_follow_up", "bond_x_currency_protocol_xianzhou_fleet"],
-    "garrisonIds": ["garrison_x_hsr_feixiao_equip_bat"]
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_feixiao_equip_bat"],
+      "golden": ["garrison_x_hsr_feixiao_equip_bat_elite"]
+    }
   },
   "forms": {
     "normal": {
@@ -59,11 +62,32 @@
         [1, 0],
         [1, 1],
         [1, 2]
+      ],
+      "skills": [
+        {
+          "skillId": "skx_hsr_feixiao_terrasplit",
+          "name": "凿破大荒",
+          "desc": "消耗所有【飞黄】，并获得6次强化普攻次数，消耗完后结束。强化普攻造成的伤害提高100%，每消耗1层【飞黄】额外使造成的伤害提高2%。",
+          "skillType": "AUTO",
+          "spType": "INCREASE_WHEN_ATTACK",
+          "duration": 0,
+          "spCost": 66,
+          "initSp": 26,
+          "bb": {
+            "ammo": 6,
+            "base_bonus": 1,
+            "stack_bonus": 0.02,
+            "sp_on_hit": 0.5,
+            "equip_bat_pct": -0.3,
+            "end_cooldown": 6
+          },
+          "default": true
+        }
       ]
     }
   },
   "traitBase": {
-    "desc": "使用斧子对敌人造成100%攻击力的伤害。天赋：范围内的敌人每受到1次非真实伤害，飞霄回复0.5点能量，并获得1层【飞黄】，使技能倍率提高。",
+    "desc": "使用斧子对敌人造成100%攻击力的伤害。",
     "stacks": {
       "feihuang": "当前【飞黄】：{count}层"
     }
@@ -89,5 +113,11 @@
       "default": true
     }
   ],
-  "kit": "generic"
+  "kit": "generic",
+  "talents": [
+    {
+      "name": "飞黄",
+      "desc": "范围内的敌人每受到1次非真实伤害，飞霄回复0.5点能量，并获得1层【飞黄】，使技能倍率提高。"
+    }
+  ]
 }

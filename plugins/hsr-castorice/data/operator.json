@@ -10,7 +10,10 @@
   "chess": {
     "tier": 3,
     "bonds": ["bond_x_currency_protocol_grand_restaurant", "bond_x_currency_protocol_summon"],
-    "garrisonIds": ["garrison_x_hsr_castorice_gain_self", "garrison_x_hsr_castorice_gain_top"]
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_castorice_gain_self", "garrison_x_hsr_castorice_gain_top"],
+      "golden": ["garrison_x_hsr_castorice_gain_self_elite", "garrison_x_hsr_castorice_gain_top_elite"]
+    }
   },
   "forms": {
     "normal": {
@@ -63,7 +66,7 @@
     }
   },
   "traitBase": {
-    "desc": "释放冥蝶光球对敌人造成100%攻击力的法术伤害。天赋：同阵营友方损失生命时，遐蝶获得【新蕊】并回复能量。",
+    "desc": "释放冥蝶光球对敌人造成100%攻击力的法术伤害。",
     "stacks": {
       "newbud": "当前【新蕊】：{count}/{max}"
     }
@@ -88,5 +91,11 @@
       "default": true
     }
   ],
-  "kit": "generic"
+  "kit": "generic",
+  "talents": [
+    {
+      "name": "新蕊",
+      "desc": "同阵营友方损失生命时，遐蝶获得【新蕊】并回复能量。"
+    }
+  ]
 }

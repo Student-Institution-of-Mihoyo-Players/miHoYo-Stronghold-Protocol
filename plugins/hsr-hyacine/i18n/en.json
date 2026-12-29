@@ -6,38 +6,52 @@
       "chess_x_hsr_hyacine_one_a": {
         "name": "Hyacine",
         "trait": {
-          "desc": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile.",
-          "descRaw": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile."
+          "desc": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile.",
+          "descRaw": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile."
         },
         "skill": {
           "name": "We Who Fly Into Twilight",
-          "desc": "When an ally in range survives enemy damage, Little Ica heals them for 4% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. Little Ica’s rescue also grants +20 ASPD for 4s during After Rain.",
-          "descRaw": "When an ally in range survives enemy damage, Little Ica heals them for 4% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. Little Ica’s rescue also grants +20 ASPD for 4s during After Rain."
+          "desc": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally.",
+          "descRaw": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally."
         },
         "skills": [
           {
             "name": "We Who Fly Into Twilight",
-            "desc": "When an ally in range survives enemy damage, Little Ica heals them for 4% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. Little Ica’s rescue also grants +20 ASPD for 4s during After Rain.",
-            "descRaw": "When an ally in range survives enemy damage, Little Ica heals them for 4% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. Little Ica’s rescue also grants +20 ASPD for 4s during After Rain."
+            "desc": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally.",
+            "descRaw": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Emergency Rescue",
+            "desc": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation.",
+            "descRaw": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation."
           }
         ]
       },
       "chess_x_hsr_hyacine_one_b": {
         "name": "Hyacine",
         "trait": {
-          "desc": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile.",
-          "descRaw": "Heal the injured ally with the lowest HP percentage. Little Ica follows Hyacine without occupying a tile."
+          "desc": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile.",
+          "descRaw": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile."
         },
         "skill": {
           "name": "We Who Fly Into Twilight",
-          "desc": "When an ally in range survives enemy damage, Little Ica heals them for 5% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. Little Ica’s rescue also grants +30 ASPD for 4s during After Rain.",
-          "descRaw": "When an ally in range survives enemy damage, Little Ica heals them for 5% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. Little Ica’s rescue also grants +30 ASPD for 4s during After Rain."
+          "desc": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally.",
+          "descRaw": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally."
         },
         "skills": [
           {
             "name": "We Who Fly Into Twilight",
-            "desc": "When an ally in range survives enemy damage, Little Ica heals them for 5% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. Little Ica’s rescue also grants +30 ASPD for 4s during After Rain.",
-            "descRaw": "When an ally in range survives enemy damage, Little Ica heals them for 5% of Hyacine’s Max HP, once per ally every 2s. After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. Little Ica’s rescue also grants +30 ASPD for 4s during After Rain."
+            "desc": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally.",
+            "descRaw": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Emergency Rescue",
+            "desc": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation.",
+            "descRaw": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation."
           }
         ]
       }
@@ -45,6 +59,18 @@
     "tokens": {
       "token_x_hsr_hyacine_ica": {
         "name": "Little Ica"
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_hyacine_normal": {
+        "eventTypeDesc": "Economy",
+        "desc": "On acquisition, fill up to 1 empty shop slot with random Chimeras.",
+        "descRaw": "On acquisition, fill up to 1 empty shop slot with random Chimeras."
+      },
+      "garrison_x_hsr_hyacine_elite": {
+        "eventTypeDesc": "Economy",
+        "desc": "On acquisition, fill up to 2 empty shop slots with random Chimeras.",
+        "descRaw": "On acquisition, fill up to 2 empty shop slots with random Chimeras."
       }
     }
   }

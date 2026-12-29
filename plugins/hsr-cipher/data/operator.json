@@ -14,7 +14,11 @@
   "as": "chess",
   "chess": {
     "tier": 3,
-    "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_area_attack"]
+    "bonds": ["bond_x_currency_protocol_chimera_garden", "bond_x_currency_protocol_area_attack"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_cipher_normal"],
+      "golden": ["garrison_x_hsr_cipher_elite"]
+    }
   },
   "forms": {
     "normal": {
@@ -30,6 +34,12 @@
       "rangeGrid": [
         [0, 0],
         [0, 1]
+      ],
+      "talents": [
+        {
+          "name": "伤害记录",
+          "desc": "记录攻击范围内所有敌人所受非真实伤害的10%。释放技能时，对主目标额外造成全部记录值的真实伤害并清空记录。"
+        }
       ]
     },
     "elite": {
@@ -50,7 +60,7 @@
         {
           "skillId": "skx_hsr_cipher_ultimate",
           "name": "猫咪怪盗，敬上！",
-          "desc": "射程内生命上限最高的敌人成为「老主顾」，受到的物理和法术伤害提高15%，记录全队对其实际造成的物理、法术生命损失的12%。施放时对主目标及周围1格敌人施加6秒虚弱，使其造成的伤害降低15%。将账本的25%结算给主目标，75%由所有命中者均分，造成真实伤害并清空账本。",
+          "desc": "射程内生命上限最高的敌人成为老主顾，受到的物理及法术伤害提高15%。施放时对主目标及周围1格敌人施加6秒虚弱，使其造成的伤害降低15%。",
           "skillType": "AUTO",
           "duration": 0,
           "spCost": 18,
@@ -58,9 +68,15 @@
           "bb": {
             "vulnerability": 0.15,
             "weak": 0.15,
-            "record": 0.12
+            "record": 0.1
           },
           "default": true
+        }
+      ],
+      "talents": [
+        {
+          "name": "伤害记录",
+          "desc": "记录攻击范围内所有敌人所受非真实伤害的10%。释放技能时，对主目标额外造成全部记录值的真实伤害并清空记录。"
         }
       ]
     }
@@ -77,7 +93,7 @@
     {
       "skillId": "skx_hsr_cipher_ultimate",
       "name": "猫咪怪盗，敬上！",
-      "desc": "射程内生命上限最高的敌人成为「老主顾」，受到的物理和法术伤害提高10%，记录全队对其实际造成的物理、法术生命损失的10%。施放时对主目标及周围1格敌人施加6秒虚弱，使其造成的伤害降低10%。将账本的25%结算给主目标，75%由所有命中者均分，造成真实伤害并清空账本。",
+      "desc": "射程内生命上限最高的敌人成为老主顾，受到的物理及法术伤害提高10%。施放时对主目标及周围1格敌人施加6秒虚弱，使其造成的伤害降低10%。",
       "skillType": "AUTO",
       "duration": 0,
       "spCost": 18,
@@ -91,6 +107,6 @@
     }
   ],
   "trait": {
-    "desc": "普攻造成法术伤害，并对周围1格内的其他敌人造成50%溅射伤害。"
+    "desc": "普攻造成50%攻击力的法术伤害，对周围1格内其他敌人造成等量溅射伤害。"
   }
 }

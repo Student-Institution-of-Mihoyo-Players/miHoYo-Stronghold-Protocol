@@ -139,3 +139,15 @@ test('a unit without items (enemies, summons, plain allies) still opens without 
     'no empty 装备 section',
   );
 });
+
+test('character cards preserve both native traits in order and a separate talent section', () => {
+  const ids = Object.keys(data.get('garrisons'))
+    .filter((id) => !data.lookup('garrisons', id).operatorTrait)
+    .slice(0, 2);
+  assert.equal(ids.length, 2);
+  const record = { ...chess[WEARER], garrisonIds: ids, talents: [{ name: '寒冷反击', desc: '施加寒冷。' }] };
+  const blocks = ChessDetail({ chess: record, piece: null, editable: false, bonds: [], loadout: null });
+  const traits = [...walk(blocks)].filter((v) => v.props?.garrison).map((v) => v.props.garrison.garrisonId);
+  assert.deepEqual(traits, ids);
+  assert.ok(blocks.some((b) => b?.key === 'talents'));
+});

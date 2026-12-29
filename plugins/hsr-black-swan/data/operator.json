@@ -10,7 +10,10 @@
   "chess": {
     "tier": 1,
     "bonds": ["bond_x_currency_protocol_damage_over_time", "bond_x_currency_protocol_dreamweave"],
-    "garrisonIds": ["garrison_x_hsr_black_swan_gain_layers"]
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_black_swan_gain_layers"],
+      "golden": ["garrison_x_hsr_black_swan_gain_layers_elite"]
+    }
   },
   "forms": {
     "normal": {
@@ -83,7 +86,13 @@
     }
   ],
   "traitBase": {
-    "desc": "飞出一张塔罗牌，对敌人造成100%攻击力的伤害。天赋：普通攻击后，对目标施加持续3秒的20%脆弱状态。"
+    "desc": "飞出一张塔罗牌，对敌人造成100%攻击力的伤害。"
   },
-  "kit": "generic"
+  "kit": "generic",
+  "talents": [
+    {
+      "name": "脆弱",
+      "desc": "普通攻击后，对目标施加持续3秒的20%脆弱状态。"
+    }
+  ]
 }

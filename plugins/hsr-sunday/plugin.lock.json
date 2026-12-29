@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "3781ac4e7c0c4f6fa099648ae92418b4b22e7f3ab8912ae8c6f72fa14c64f36a",
-      "bytes": 4576
+      "sha256": "b365481218d8d8f26ed70ca25b0587275293b77b8a1463895c51c149a620b7c5",
+      "bytes": 4591
     },
     "assets/art/sunday/avatar.png": {
       "sha256": "f20b06e4531b8f537278f0f7ef27826dbc181b3509015721d1b041ac40fbef01",
@@ -37,12 +37,12 @@
       "bytes": 609768
     },
     "data/operator.json": {
-      "sha256": "c441ccc5ed2bdcb8228a753876f2f9063149700d7c820a8f0399fea4c2e204ce",
-      "bytes": 2350
+      "sha256": "48e584d8a39cea8c27ccd6968cbb107318cc254b9da3f555065339d3b4ba85d1",
+      "bytes": 2499
     },
     "data/trait.json": {
-      "sha256": "f1f84c4e0acba9dea1445c62c03d58de1017a7312f4fde312dcb94f61238d137",
-      "bytes": 691
+      "sha256": "425901ceb3c1d4c1f220f7729cca8a79e504634e1fc57aec25506f9624c7d9f0",
+      "bytes": 1350
     },
     "fx/paper-doll.png": {
       "sha256": "f7bca73154e6bc283986e28868a6ad225d1d2eef16a14ac11e6af5ea338e780c",
@@ -53,8 +53,8 @@
       "bytes": 841
     },
     "i18n/en.json": {
-      "sha256": "e7e5c94e0548f73a95391c9b06ba606fe8a4de7649ebc629083d2f6aa0c1fa35",
-      "bytes": 4589
+      "sha256": "d6d46a2ab2bf69d855612707701d746dd9e4a0e36b1ede14a658a17df099d74f",
+      "bytes": 4774
     },
     "plugin.json": {
       "sha256": "1acf2d96e77b887558a6ed2c25b7c7873ec2acde36fcf667ba14e7f44b846c25",

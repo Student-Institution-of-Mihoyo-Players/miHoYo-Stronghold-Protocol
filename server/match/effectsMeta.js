@@ -39,6 +39,7 @@
 // An eliminated player gets no dispatch, except the persistent effects whose handler sets `afterElimination: true`
 // (onRoundStart, EffectDispatcher.dispatchEliminated: 信标's gift — GitHub #86).
 
+import { fillEmptyGardenSlots } from './beastGarden.js';
 import { dispatchOperatorTraits, operatorTraitHandler } from './operatorTraits.js';
 import { itemKey } from './gamedata.js';
 import { boardOrder, parseKey, tileKey } from './board.js';
@@ -251,7 +252,13 @@ export class EffectDispatcher {
     return !pluginId || charge(this.scriptBudget, null, pluginId);
   }
 
-  _call(ps, key, handler, hook, source, ev, repeat = 1) {
+  _takeMydeiRepeat(ps) {
+    if (!ps.counters?.['mydei:pending'] || ps.counters['mydei:round'] !== this.m.round) return false;
+    ps.counters['mydei:pending'] = 0;
+    return true;
+  }
+
+  _call(ps, key, handler, hook, source, ev, repeat = 1, gainGroup = null) {
     const fn =
       typeof handler[hook] === 'function'
         ? handler[hook]
@@ -274,8 +281,8 @@ export class EffectDispatcher {
       const voyager = ps.bonds?.bond_x_currency_protocol_stellar_travelers;
       if (voyager?.active && voyager.tier >= 2) repeat++;
     }
-    for (let i = 0; i < repeat; i++) {
-      if (!this._allowScript(handler, hook)) break;
+    const runOnce = (i) => {
+      if (!this._allowScript(handler, hook)) return false;
       try {
         const triggered = fn.call(handler, ctx, ev);
         // DSL handlers report false if none of their original conditions passed.
@@ -293,7 +300,22 @@ export class EffectDispatcher {
       } catch (e) {
         this._report(key, hook, e);
       }
+      return true;
+    };
+    // Consume before any part of the trait runs, so a nested gain cannot steal the bonus.
+    // Native traits can comprise multiple garrisons: replay the entire group in its original order.
+    // An operator-owned DSL trait already comprises all actions in one handler.
+    if (
+      (hook === 'onTraitGain' || hook === 'onGain') &&
+      source.kind === 'garrison' &&
+      source.garrison?.effectKey !== 'HSR_MYDEI_REPEAT'
+    ) {
+      if (gainGroup) {
+        gainGroup.repeat ??= this._takeMydeiRepeat(ps);
+        if (gainGroup.repeat) gainGroup.replay.push(() => runOnce(0));
+      } else if (this._takeMydeiRepeat(ps)) repeat++;
     }
+    for (let i = 0; i < repeat; i++) if (!runOnce(i)) break;
   }
 
   /** 获得时 multiplier from 投资人 (investShip): ×2 while active, ×3 at ≥ 100 layers (research 02 §3.17). */
@@ -435,6 +457,7 @@ export class EffectDispatcher {
     const run = (piece, where) => {
       const rec = gd.chess(piece.id);
       if (!rec || !Array.isArray(rec.garrisonIds)) return;
+      const gainGroup = hook === 'onGain' ? { repeat: undefined, replay: [] } : null;
       for (const gid of rec.garrisonIds) {
         const g = gd.garrison(gid);
         if (!g) continue;
@@ -451,8 +474,10 @@ export class EffectDispatcher {
           { kind: 'garrison', key, piece, garrisonId: gid, garrison: g, bb: g.bb || {}, bbStr: g.bbStr || {}, where },
           ev,
           repeat,
+          gainGroup,
         );
       }
+      for (const replay of gainGroup?.replay ?? []) replay();
     };
     if (hook === 'onGain' || hook === 'onSold') {
       if (ev && ev.piece && ev.piece.kind === 'chess') run(ev.piece, hook === 'onGain' ? 'gained' : 'sold');
@@ -493,6 +518,7 @@ export class EffectDispatcher {
     const rec = piece && piece.kind === 'chess' ? gd.chess(piece.id) : null;
     if (!hook || !rec || !Array.isArray(rec.garrisonIds) || this.depth >= MAX_DEPTH) return 0;
     const self = asPiece || piece;
+    const gainGroup = hook === 'onGain' ? { repeat: undefined, replay: [] } : null;
     let n = 0;
     this.depth++;
     try {
@@ -536,9 +562,11 @@ export class EffectDispatcher {
           },
           ev,
           repeat,
+          gainGroup,
         );
         n++;
       }
+      for (const replay of gainGroup?.replay ?? []) replay();
     } finally {
       this.depth--;
     }
@@ -880,6 +908,8 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
       }
       return p ? view(p) : null;
     },
+    fillGardenSlots: (id, count) => fillEmptyGardenSlots(ps, id, count),
+    isBondCoin: (id) => gd.item(id)?.trapId === 'trap_1066_acarm066',
     grantItem: (itemId, opts = {}) => {
       if (!ps.alive || !gd.item(itemId)) return null;
       const p = ps.acquireItem(itemId, {

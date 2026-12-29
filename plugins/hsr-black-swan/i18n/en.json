@@ -18,9 +18,16 @@
           }
         ],
         "trait": {
-          "desc": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s.",
-          "descRaw": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s."
-        }
+          "desc": "Throw a tarot card for 100% ATK.",
+          "descRaw": "Throw a tarot card for 100% ATK."
+        },
+        "talents": [
+          {
+            "name": "Fragile",
+            "desc": "Basic attacks inflict 20% Fragile for 3s.",
+            "descRaw": "Basic attacks inflict 20% Fragile for 3s."
+          }
+        ]
       },
       "chess_x_hsr_black_swan_one_b": {
         "name": "Black Swan",
@@ -37,13 +44,20 @@
           }
         ],
         "trait": {
-          "desc": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s.",
-          "descRaw": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s."
+          "desc": "Throw a tarot card for 100% ATK.",
+          "descRaw": "Throw a tarot card for 100% ATK."
         },
         "traitBase": {
           "desc": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s.",
           "descRaw": "Throws a tarot card dealing 100% ATK Arts damage. Talent: After a basic attack, inflicts 20% Vulnerability on the target for 3s."
-        }
+        },
+        "talents": [
+          {
+            "name": "Fragile",
+            "desc": "Basic attacks inflict 20% Fragile for 3s.",
+            "descRaw": "Basic attacks inflict 20% Fragile for 3s."
+          }
+        ]
       }
     },
     "garrisons": {
@@ -51,6 +65,11 @@
         "eventTypeDesc": "On Acquire",
         "desc": "<On acquisition> Own bonds gain +2 layers.",
         "descRaw": "<On acquisition> Own bonds gain +2 layers."
+      },
+      "garrison_x_hsr_black_swan_gain_layers_elite": {
+        "eventTypeDesc": "On Acquire",
+        "desc": "<On acquisition> Own bonds gain +4 layers.",
+        "descRaw": "<On acquisition> Own bonds gain +4 layers."
       }
     }
   }

@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "6ee6027f9ae98046623a6b6753e40a5fe6bc047fb80a020a370d2be7e2f41d65",
-      "bytes": 1928
+      "sha256": "04979e5160770bc543fb9c004351fe2597039afe157721589c67dcc7fb7d403f",
+      "bytes": 1956
     },
     "assets/art/castorice/avatar.png": {
       "sha256": "7b265f4ebebe8caf851256058e38e7b1959c6138603ba01df97da7cb15b58238",
@@ -53,16 +53,16 @@
       "bytes": 2323
     },
     "data/operator.json": {
-      "sha256": "2eaead479e14b4ec72675c985c6787369f6ba62b961673078caede76781773dd",
-      "bytes": 2225
+      "sha256": "7c5d715a7e701dd308d0f447b14de8e00192ed5829756a95afcd8f4937ecc096",
+      "bytes": 2418
     },
     "data/token.json": {
       "sha256": "d89a8977f63d06db88a91ef51968dc1a3fbf185ddc62516c11ec79e2b4910cf2",
       "bytes": 2044
     },
     "data/trait.json": {
-      "sha256": "4745f1320a383d9397853b9061b3f4ada65b95c50c18206e95a1f595f8053d8e",
-      "bytes": 1149
+      "sha256": "b236e43a3f5a0a43ea90e88f1fa0b22d0cf4755db1bea79b3c54662f3eca1049",
+      "bytes": 2272
     },
     "fx/nether-breath.png": {
       "sha256": "7a7a8835fc42d588164f0881c8eab8f41a676e705ee1e7a4edd059f53156641b",
@@ -73,8 +73,8 @@
       "bytes": 965
     },
     "i18n/en.json": {
-      "sha256": "0cd49f4c118d6776888582f88a746605106c88b63fe4c2cd7a3e118c5c664d8d",
-      "bytes": 5546
+      "sha256": "45837e617815dd67d25e29854fc9b94f47883008b63b8978ce8a6bfb38edc188",
+      "bytes": 6141
     },
     "plugin.json": {
       "sha256": "315efed1fefc3e7df5b39e2be10b5b10d35f7914bc73bbe3922427779b198f92",
