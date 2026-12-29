@@ -1592,7 +1592,7 @@ test('Little Giants expands diagonally, overlaps once, respects stronger Shelter
   assert.deepEqual(b.errors, []);
 });
 
-function guildRoom(t) {
+function guildRoom(t, band) {
   const set = composed(t, [], true);
   const h = makeMatch({
     data: set.data,
@@ -1602,7 +1602,7 @@ function guildRoom(t) {
     fake: true,
   }).start();
   t.after(() => h.m.dispose());
-  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  h.toPrep(1, { band: band ?? h.m.gd.bandIds()[0] });
   const ps = h.ps('p_0');
   const add = (suffix, where = 'hand') => {
     const id = 'chess_x_currency_roster_test_' + suffix;
@@ -1778,7 +1778,7 @@ test('Thousand Stars Guild checks post-recompute bond activation consistently fo
   }
 });
 
-test('Thousand Stars Guild scales ATK and HP with the owner’s deployed Elites through defeat and redeploy', (t) => {
+test('Thousand Stars Guild keeps each owner’s initial Elite bonus through defeat, withdrawal and redeployment', (t) => {
   const { set, ps, add } = guildRoom(t);
   add('048_b', 'board');
   add('001_b', 'board');
@@ -1819,38 +1819,50 @@ test('Thousand Stars Guild scales ATK and HP with the owner’s deployed Elites 
   check(normal, before.normal, 0);
   assert.equal(helper.findBuff(GUILD).mods.atkPct, 0.05 * 1.5);
   guild.hp = guild.s.maxHp / 2;
-  b.kill(other);
-  check(guild, before.guild, 0.075);
-  assert.ok(Math.abs(guild.hpRatio - 0.5) < 1e-6);
-  assert.ok(b.redeploy(other, { free: true }));
-  check(guild, before.guild, 0.15);
-  check(other, before.other, 0.1);
-  assert.ok(Math.abs(guild.hpRatio - 0.5) < 1e-6);
-  // [ASSUMED] Elite command reserves are excluded even after entering combat.
-  const withReserve = {
-    ...three,
-    commandReserves: [
-      {
-        uid: 999,
-        kind: 'chess',
-        chessId: 'chess_x_currency_roster_test_048_b',
-        row: 10,
-        col: 2,
-        dir: 'RIGHT',
-        commandReserveFor: guild.uid,
-      },
-    ],
-  };
-  const reserveBattle = makeBattle({ data: new DataSource(set.data), players: [withReserve] }).b;
-  reserveBattle.start();
-  const reserve = reserveBattle.allyUnits.find((u) => u.commandReserveFor === guild.uid);
-  const activeGuild = reserveBattle.allyUnits.find((u) => u.uid === guild.uid);
-  assert.ok(reserve && activeGuild);
-  reserve.deferDeploy = false;
-  assert.ok(reserveBattle.redeploy(reserve, { free: true }));
+  for (const action of ['kill', 'retreat']) {
+    b[action](other);
+    check(guild, before.guild, 0.15);
+    assert.ok(Math.abs(guild.hpRatio - 0.5) < 1e-6);
+    assert.ok(b.redeploy(other));
+    check(guild, before.guild, 0.15);
+    check(other, before.other, 0.1);
+    assert.ok(Math.abs(guild.hpRatio - 0.5) < 1e-6);
+  }
+  assert.deepEqual(b.errors, []);
+});
+
+test('Thousand Stars Guild counts an Elite command reserve once and buffs it only on entry', (t) => {
+  const { set, ps, add } = guildRoom(t, 'band_breakaway');
+  const marked = add('048_b', 'board');
+  const other = add('001_b', 'board');
+  add('060_a', 'board');
+  const bench = add('005_b');
+  ps.commandMarks = [{ id: 1, tag: 'eff_band22', uid: marked.uid, round: ps.m.round }];
+  const h = makeBattle({ data: new DataSource(set.data), players: [ps.battleInput()] });
+  const { b } = h;
+  b.start();
+  const guild = h.unit(marked.uid);
+  const ally = h.unit(other.uid);
+  const reserve = h.unit(bench.uid);
+  assert.equal(reserve.commandReserveFor, guild.uid);
+  assert.equal(reserve.deployed, false);
   assert.equal(reserve.findBuff(GUILD), null);
-  assert.ok(Math.abs(activeGuild.findBuff(GUILD).mods.atkPct - 0.15) < 1e-6);
-  assert.deepEqual(reserveBattle.errors, []);
+  const check = (unit, bonus) => {
+    const { atkPct, hpPct } = unit.findBuff(GUILD).mods;
+    assert.ok(Math.abs(atkPct - bonus) < 1e-6);
+    assert.ok(Math.abs(hpPct - bonus) < 1e-6);
+  };
+  check(guild, 0.225);
+  check(ally, 0.15);
+  b.dealDamage({ source: null, target: guild, amount: 10, type: 'true' });
+  assert.ok(guild.removed && reserve.deployed);
+  check(reserve, 0.225);
+  check(ally, 0.15);
+  b.kill(reserve);
+  check(ally, 0.15);
+  assert.ok(b.redeploy(reserve));
+  check(reserve, 0.225);
+  check(ally, 0.15);
   assert.deepEqual(b.errors, []);
 });
 

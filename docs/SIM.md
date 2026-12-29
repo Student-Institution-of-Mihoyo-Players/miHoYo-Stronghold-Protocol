@@ -2122,7 +2122,7 @@ The hit that empties Toughness causes the initial 3,000-base Break and 2 s stun 
 
 ### Currency Protocol: Thousand Stars Guild
 
-[Thousand Stars Guild](../plugins/currency-protocol/README.md#thousand-stars-guild-千星商会) at three members `[ASSUMED]` recalculates additive ATK and Max HP dynamically on Elite deployment and death, including withdrawal and redeployment (provisional 5% base per Elite, 1.5× for Guild Elites). Only the owner's living deployed Elite operators count and receive the bonus; `[ASSUMED]` command reserves (even after entering combat) and summons are excluded. The keyed buff preserves the HP ratio when its value changes.
+[Thousand Stars Guild](../plugins/currency-protocol/README.md#thousand-stars-guild-千星商会) at three members fixes each player's ATK and Max HP bonus when the battle installs its content. Count the player's starting Elite operators, including Elite command reserves, once. Summons and other Bench units do not count. Each Elite receives the keyed buff on deployment, so a reserve contributes immediately but receives the buff only on entry. Defeat and withdrawal leave the bonus unchanged for the rest of the team. Redeployment restores the same bonus without stacking it. Guild Elites receive 1.5× the base bonus. [ASSUMED] The plugin sets the base rate to 5% per Elite.
 
 ### Currency Protocol: Heal
 

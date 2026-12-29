@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "310ae5352f8890eb5b37e808cbfaaadf9e0d2c07b54cb132b955bbc10f7cb150",
-      "bytes": 12062
+      "sha256": "671496f6160ab34509932a0c930dc0300b6b44b68b1e278b552392628375a692",
+      "bytes": 11878
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "804f865f47c52bb30d8c792420050a1ee6b233a60df0b8b4b013171844c7f9f8",
-      "bytes": 19975
+      "sha256": "e91e623a04242798d371eccdea7fb923eea4c238e5777b254355bf1463c99fc2",
+      "bytes": 20013
     },
     "i18n/ja.json": {
-      "sha256": "c262c9b7bf9bf9c582be1d5143408f7c687f03121b285157c75c2827ab627f75",
-      "bytes": 20902
+      "sha256": "9cf81038f6069160fc5bd081f49cd4a525449a37b0b73507926efa14a33bffe4",
+      "bytes": 20977
     },
     "i18n/ko.json": {
-      "sha256": "6768f4802ab64475b76be095556e44f36f684cc0348c1652da5548e362dc4710",
-      "bytes": 20937
+      "sha256": "c72d6361a4eda2a948b8a7a5dc9bea3768245eba0c3cdde5f8facf2e43593116",
+      "bytes": 20994
     },
     "i18n/zh-TW.json": {
-      "sha256": "e8f868e53acb5d7c2393f490806f09a260f16b6a6f763700e7b3d8cff8ba39d0",
-      "bytes": 17391
+      "sha256": "d7ed61186b1d5a7694933aebe904f20bba6a02b134fbee14dce669f1e1251265",
+      "bytes": 17442
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -293,8 +293,8 @@
       "bytes": 2117
     },
     "modules/bonds/thousand-stars-guild/bond.json": {
-      "sha256": "881571c4a67b71b80f63597256319919c13088ba285cd1f17ffd67536c93ad93",
-      "bytes": 1073
+      "sha256": "f89f8006e33b8daf1023fb310fa3916283690229f71dbe861ddd29ee3ffedfd0",
+      "bytes": 1124
     },
     "modules/bonds/trailblaze-silver-rail/README.md": {
       "sha256": "5b453285d53fd0a777f32689d0610ec41e2a6ab80013c6c1bd6bf03caab4ab5c",

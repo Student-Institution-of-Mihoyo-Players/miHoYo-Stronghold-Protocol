@@ -62,9 +62,11 @@ The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs02fb47
 The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs05fb4705) lists 托帕&账账, 真珠, 知更鸟•晴歌, 爻光, 砂金•戏浪 and 翡翠. The shared ID is `bond_x_currency_protocol_ten_thousand_stars`. The roster uses the existing character traits for layers.
 
 - Two distinct members on the board or regular Bench activate the Guild. After each refresh, gain one free refresh with probability `min(100%, 20% + 0.4% × layers)`. Upgrading any character also grants one free refresh.
-- Three members unlock ATK and Max HP for deployed Elites. Guild Elites receive 1.5 times the bonus.
+- At three members, count each player's starting Elite operators once, including Elite command reserves. Summons and other Bench units do not count. Elites gain ATK and Max HP when they enter combat. Defeat, withdrawal and redeployment never change the count. Guild Elites receive 1.5 times the bonus.
 
-[ASSUMED] Normal and Elite copies count once for activation, and temporary Bench overflow does not count. Manual refreshes qualify even when free or when other free charges remain (the 200-layer self-sustaining loop is intentional). Upgrades include merges and direct promotions, checked against bond activation after recalculating the board and Bench. For the three-member effect, pending final design confirmation: (1) the provisional `bonus_per_elite` in [the bond record](modules/bonds/thousand-stars-guild/bond.json) is 5% for both ATK and Max HP (with two living Elites, a Guild Elite gains 15% and another Elite gains 10%); (2) the bonus recalculates dynamically as living deployed Elites enter, fall, withdraw, or redeploy rather than locking to the initial deployed lineup; and (3) summons and Elite command reserves are excluded from both counting and receiving the bonus, even after a command reserve enters combat. Each player's living deployed Elites are counted separately.
+[ASSUMED] Normal and Elite copies count once for activation, and temporary Bench overflow does not count. Manual refreshes qualify even when free or when other free charges remain (the 200-layer self-sustaining loop is intentional). Upgrades include merges and direct promotions, checked against bond activation after recalculating the board and Bench.
+
+[ASSUMED] The provisional `bonus_per_elite` in [the bond record](modules/bonds/thousand-stars-guild/bond.json) is 5% for both ATK and Max HP. With two starting Elites and one Elite command reserve, Guild Elites gain 22.5% and other Elites gain 15%.
 
 ### Energy (能量)
 
