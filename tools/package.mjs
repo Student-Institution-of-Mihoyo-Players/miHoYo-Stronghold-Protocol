@@ -307,6 +307,7 @@ const CURRENCY_PROTOCOL_FILES = [
   'modules/bonds/grand-restaurant/bond.json',
   'modules/bonds/counter/bond.json',
   'modules/bonds/phantasmoon-games/bond.json',
+  'modules/bonds/thousand-stars-guild/bond.json',
   'modules/bonds/energy/bond.json',
   'modules/bonds/elation/bond.json',
   'modules/bonds/high-cloud-quintet/bond.json',
@@ -321,7 +322,6 @@ const CURRENCY_ROSTER_TEST_FILES = [
   'roster.json',
   'modules/bonds/xianzhou-fleet/README.md',
   'data/operator.json',
-  'data/bonds.json',
   'data/hide-original.json',
   'i18n/en.json',
 ].map((file) => `plugins/currency-roster-test/${file}`);

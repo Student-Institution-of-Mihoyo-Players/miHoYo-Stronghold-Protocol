@@ -2820,6 +2820,27 @@
     {
       "op": "set",
       "file": "bonds",
+      "id": "bond_x_currency_protocol_ten_thousand_stars",
+      "path": [
+        "thresholds"
+      ],
+      "value": [
+        2,
+        3
+      ]
+    },
+    {
+      "op": "set",
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_ten_thousand_stars",
+      "path": [
+        "activeCount"
+      ],
+      "value": 2
+    },
+    {
+      "op": "set",
+      "file": "bonds",
       "id": "bond_x_currency_protocol_high_cloud_quintet",
       "path": [
         "thresholds"

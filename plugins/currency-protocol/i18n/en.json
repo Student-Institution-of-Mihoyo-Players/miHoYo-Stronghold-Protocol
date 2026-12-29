@@ -78,6 +78,11 @@
         "descRaw": "<@autochess.dgreen><2 Members></> All of your deployed characters gain <@ba.vup>25%</> Max HP (plus <@ba.vup>1.2%</> per stack).\n<@autochess.dgreen><3 Members></> Each Heal character restores HP to all allied units within their own range every second, equal to <@ba.vup>16%</> of their ATK (plus <@ba.vup>0.12%</> per stack).",
         "effectDescRaw": "<@autochess.dgreen><2 Members></> Your deployed characters gain +<@ba.vup>{0:0.0%}</> Max HP.\n<@autochess.dgreen><3 Members></> Each Heal character restores <@ba.vup>{1:0.00%}</> of their ATK as HP to all allied units in range every second."
       },
+      "bond_x_currency_protocol_ten_thousand_stars": {
+        "name": "Thousand Stars Guild",
+        "desc": "Guild members on the Bench count toward activation. Each character counts once.\n<2 members> Each manual shop refresh has a 20% chance to grant 1 free refresh, plus 0.4 percentage points per layer. Gain 1 free refresh whenever any character becomes Elite.\n<3 members> Each deployed Elite on your team grants all such Elites 5% ATK and Max HP. Elite Guild members receive 50% more of this bonus.",
+        "effectDesc": "<After refreshing> {0:0.0%} chance to gain 1 free refresh."
+      },
       "bond_x_currency_protocol_phantasmoon_games": {
         "name": "Phantasmoon Games",
         "desc": "Phantasmoon Games members on the Bench also count toward activation. Each character counts once.\n<Every 10 layers> Gain 1 Fund.\n<3 Members> At the start of preparation, Phantasmoon Games gains 1 layer per member."

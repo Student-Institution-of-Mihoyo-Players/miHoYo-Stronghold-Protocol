@@ -2120,6 +2120,10 @@ At three members, the source owner's active Break bond grants deployed Break mem
 
 The hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Super Break uses 5 times theoretical reduction times the applicable multiplier; both damage types scale with (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery prevents further Toughness loss and restores 20% of maximum Toughness per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
 
+### Currency Protocol: Thousand Stars Guild
+
+[Thousand Stars Guild](../plugins/currency-protocol/README.md#thousand-stars-guild-千星商会) at three members recalculates additive ATK and Max HP on Elite deployment and death, including withdrawal and redeployment. Only the owner's living deployed Elite operators count and receive the bonus. Command reserves and summons are excluded. The keyed buff preserves the HP ratio when its value changes.
+
 ### Currency Protocol: Heal
 
 The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) takes its thresholds and layer-scaled values from the shared plugin. The two-member maximum HP bonus applies to the activating player's deployed characters, not summons. The three-member pulse uses each Heal member's current ATK and facing-dependent range every game second. In joint defense it can heal eligible allied units from either team, including targetable summons. Each pulse uses the ordinary attributed healing pipeline; it is not a basic attack, a skill cast, or a regeneration stat.

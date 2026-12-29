@@ -428,7 +428,7 @@
     "chess": {
       "tier": 5,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_area_attack"
       ]
     },
@@ -518,7 +518,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
+                    "bond": "bond_x_currency_protocol_ten_thousand_stars",
                     "amount": 1
                   }
                 },
@@ -2568,7 +2568,7 @@
     "chess": {
       "tier": 4,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_elation"
       ]
     },
@@ -2648,12 +2648,12 @@
             {
               "when": "prepEnd",
               "if": {
-                "bondActive": "bond_x_currency_roster_test_ten_thousand_stars"
+                "bondActive": "bond_x_currency_protocol_ten_thousand_stars"
               },
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
+                    "bond": "bond_x_currency_protocol_ten_thousand_stars",
                     "amount": 1
                   }
                 }
@@ -3767,7 +3767,7 @@
     "chess": {
       "tier": 3,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_elation"
       ]
     },
@@ -5570,7 +5570,7 @@
     "chess": {
       "tier": 2,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_summon",
         "bond_x_currency_protocol_energy"
       ]
@@ -5833,7 +5833,7 @@
     "chess": {
       "tier": 1,
       "bonds": [
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_summon"
       ]
     },
@@ -5923,7 +5923,7 @@
               "do": [
                 {
                   "layers": {
-                    "bond": "bond_x_currency_roster_test_ten_thousand_stars",
+                    "bond": "bond_x_currency_protocol_ten_thousand_stars",
                     "amount": 1
                   }
                 },
@@ -7340,7 +7340,7 @@
       "tier": 1,
       "bonds": [
         "bond_x_currency_protocol_phantasmoon_games",
-        "bond_x_currency_roster_test_ten_thousand_stars",
+        "bond_x_currency_protocol_ten_thousand_stars",
         "bond_x_currency_protocol_guard"
       ]
     },
