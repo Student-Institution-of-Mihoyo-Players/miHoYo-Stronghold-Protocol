@@ -594,4 +594,16 @@ test('server-run Quintet snapshots stream 9 to 0 and restore a silenced member o
   assert.equal(released, 1);
   assert.deepEqual(capture(spectator).quintetPending, []);
   assert.deepEqual(battle.errors, []);
+
+  // Tier one has no layer gains; the owner must receive its new count during COMBAT_END, before settlement.
+  for (let i = 0; i < 4; i++) assert.ok(leader.skill.activate('manual', { extra: true }));
+  assert.equal(battle._pp('p_0').quintetCasts, 4);
+  assert.equal(entry(h.lastTo('p_0', 'm.private').bonds, id).quintetCasts, 0);
+  for (const f of h.m.fields) f.battle.forceEnd('forced');
+  assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT && h.m.lastResults.size === 2));
+  assert.deepEqual(h.m.lastResults.get('p_0').layerGains, {});
+  h.m.flush(true);
+  assert.equal(h.m.phase, PHASE.COMBAT);
+  assert.equal(entry(h.lastTo('p_0', 'm.private').bonds, id).quintetCasts, 4);
+  assert.equal(entry(row(h, 'p_0').bonds, id).quintetCasts, 4);
 });

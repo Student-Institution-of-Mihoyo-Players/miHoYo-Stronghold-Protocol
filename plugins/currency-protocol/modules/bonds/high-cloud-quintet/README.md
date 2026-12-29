@@ -20,4 +20,4 @@ The stand-alone Imbibitor Lunae plugin supplies the last member.
 The simulation stores the remainder (0–9) in the player's field result. Normal combat, allied defense and boss
 settlement feed it into the next battle. Inactive battles preserve progress. The counter is independent of layers.
 
-Run `node --test --test-name-pattern "High-Cloud" test/plugins/currency-roster-test.test.js` to check the match and battle integration.
+Run `node --test --test-name-pattern "High-Cloud" test/plugins/currency-roster-core.test.js` to check the match and battle integration.

@@ -80,7 +80,7 @@
       },
       "bond_x_currency_protocol_phantasmoon_games": {
         "name": "Phantasmoon Games",
-        "desc": "Faction bond. Counts deployed members."
+        "desc": "Phantasmoon Games members on the Bench also count toward activation. Each character counts once.\n<Every 10 layers> Gain 1 Fund.\n<3 Members> At the start of preparation, Phantasmoon Games gains 1 layer per member."
       },
       "bond_x_currency_protocol_energy": {
         "name": "Energy",

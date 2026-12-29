@@ -2076,3 +2076,137 @@ test('Galactic Voyager grants active bonds once and repeats eligible prep-end tr
   );
   assert.equal(cue.uids.length, 2);
 });
+
+const PHANTASMOON = 'bond_x_currency_protocol_phantasmoon_games';
+
+function phantasmoonRoom(t, script) {
+  const set = composed(t, [], true);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    fake: true,
+    script,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const add = (suffix, where = 'hand') => {
+    const id = 'chess_x_currency_roster_test_' + suffix;
+    return give(h.m, ps, id, where, where === 'board' ? legalTileFor(h.m, ps, id) : null);
+  };
+  return { set, h, ps, add };
+}
+
+test('Phantasmoon Games counts distinct characters on board and Bench for activation and preparation', (t) => {
+  const { set, h, ps, add } = phantasmoonRoom(t);
+  const card = set.data.bonds[PHANTASMOON];
+  assert.equal(card.countMode, 'BOARD_AND_DECK');
+  assert.deepEqual(card.thresholds, [2, 3]);
+  assert.match(card.desc, /备战席.*\n<每叠加10层>获得1点资金。\n<3人口>整备期开始时/);
+  const files = contentSetFiles(set);
+  for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
+    const { desc } = JSON.parse(files.get('i18n/' + lang + '.json').body).files.bonds[PHANTASMOON];
+    assert.match(desc, /\n<[^>]*10[^>]*>.*1.*\n<3[^>]*>.*1/);
+    if (lang === 'en') assert.match(desc, /\n<Every 10 layers> Gain 1 Fund\.\n<3 Members> /);
+    assert.equal(richTextPlain(fillShowTags(desc, [])), desc);
+  }
+  const state = () => ps.bonds[PHANTASMOON];
+  add('041_a');
+  add('041_b', 'board');
+  assert.equal(state().count, 1);
+  assert.equal(state().active, false);
+  add('060_a');
+  assert.equal(state().tier, 1);
+  assert.equal(ps.privateView().bonds.find((b) => b.bondId === PHANTASMOON).countsHand, true);
+  const start = () => h.m.dispatch(ps, 'onPrepStart', { round: h.m.round });
+  start();
+  assert.equal(state().layers, 0);
+  ps.bondCountBonus[PHANTASMOON] = 1;
+  ps.recompute();
+  assert.equal(state().count, 3);
+  assert.equal(state().tier, 2);
+  assert.equal(state().layers, 0, 'activation during preparation does not grant layers');
+  start();
+  assert.equal(state().layers, 2, 'two actual members plus one virtual member activate tier 2 and grant 2 layers');
+  delete ps.bondCountBonus[PHANTASMOON];
+  ps.bondCountBonus.maniShip = 1;
+  ps.recompute();
+  assert.equal(state().harmony, 1);
+  assert.equal(state().count, 3);
+  assert.equal(state().tier, 2);
+  start();
+  assert.equal(state().layers, 4, 'two actual members plus Harmony activate tier 2 and grant 2 layers');
+  delete ps.bondCountBonus.maniShip;
+  ps.recompute();
+  assert.equal(state().tier, 1);
+  add('008_a');
+  assert.equal(state().tier, 2);
+  assert.equal(state().layers, 4, 'reaching tier 2 during preparation does not grant layers');
+  ps.addLayers(PHANTASMOON, 3);
+  const funds = ps.funds;
+  start();
+  assert.equal(state().layers, 10);
+  assert.equal(ps.funds, funds + 1);
+  ps.recompute();
+  assert.equal(state().layers, 10);
+  add('019_a');
+  for (const slot of ps.hand) if (!slot) add('041_a');
+  const ashveil = ps.newPiece('chess', 'chess_x_currency_roster_test_045_a');
+  assert.equal(ps.stow(ashveil), 'temp');
+  ps.bondCountBonus[PHANTASMOON] = 1;
+  ps.recompute();
+  assert.equal(state().count, 5, 'four actual members plus one virtual member; temporary Bench excluded');
+  start();
+  assert.equal(
+    state().layers,
+    14,
+    'four actual members on board and regular Bench grant 4 layers, excluding virtual bonuses and temporary Bench',
+  );
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Phantasmoon Games pays each permanent milestone once, including catch-up and the cap', (t) => {
+  const { h, ps, add } = phantasmoonRoom(t);
+  for (const slot of ps.hand) if (!slot) add('041_a');
+  const pearl = ps.newPiece('chess', 'chess_x_currency_roster_test_060_a');
+  assert.equal(ps.stow(pearl), 'temp');
+  ps.recompute();
+  assert.equal(ps.bonds[PHANTASMOON].active, false);
+  const funds = ps.funds;
+  ps.addLayers(PHANTASMOON, 29);
+  assert.equal(ps.funds, funds);
+  ps.hand[0] = null;
+  ps.recompute();
+  assert.equal(ps.hand[0], pearl);
+  assert.equal(ps.bonds[PHANTASMOON].tier, 1, 'two distinct members entirely on the Bench');
+  assert.equal(ps.funds, funds + 2);
+  ps.addLayers(PHANTASMOON, 21);
+  assert.equal(ps.funds, funds + 5);
+  ps.hand[0] = null;
+  ps.recompute();
+  assert.equal(ps.bonds[PHANTASMOON].active, false);
+  add('060_a');
+  assert.equal(ps.funds, funds + 5);
+  assert.equal(ps.addLayers(PHANTASMOON, 1000), 949);
+  assert.equal(ps.addLayers(PHANTASMOON, 1), 0);
+  assert.equal(ps.funds, funds + 99);
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Phantasmoon Games keeps deadline and battle payouts through the next preparation', (t) => {
+  const { ps, h, add } = phantasmoonRoom(t, () => ({ layerGains: { p_0: { [PHANTASMOON]: 10 } } }));
+  add('041_a');
+  add('008_a');
+  add('045_a', 'board'); // Her prep-end trait crosses 10.
+  ps.addLayers(PHANTASMOON, 9);
+  h.m.endPrep();
+  assert.equal(ps.layers[PHANTASMOON], 10);
+  assert.equal(ps.pendingFunds, 1);
+  h.toPrep(2);
+  assert.equal(ps.layers[PHANTASMOON], 23);
+  assert.equal(ps.funds, h.m.gd.income(2) + 2);
+  assert.equal(ps.pendingFunds, 0);
+  assert.deepEqual(h.logs.error, []);
+});

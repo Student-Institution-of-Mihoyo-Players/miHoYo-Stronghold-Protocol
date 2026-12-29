@@ -17,6 +17,8 @@ export function createQuintetVisual(P, layer, views) {
     frame = -1,
     active;
   const marks = new Map();
+  // Keep live transition times even after a spent mark disappears, until a snapshot catches up.
+  const transitions = new Map();
   function remove(id) {
     const mark = marks.get(id);
     if (!mark) return;
@@ -24,30 +26,40 @@ export function createQuintetVisual(P, layer, views) {
     marks.delete(id);
   }
   function event(kind, data, now) {
+    const at = data.at ?? now;
+    // Snapshot time is rounded to milliseconds, while live events use raw battle time.
+    const snapshotTime = Math.round(at * 1000) / 1000;
     if (kind === 'quintetSpent') {
+      transitions.set(data.id, snapshotTime);
       const mark = marks.get(data.id) || {};
-      marks.set(data.id, { ...mark, count: data.count, spent: data.at ?? now });
+      marks.set(data.id, { ...mark, count: data.count, spent: at });
       return;
     }
     const members = data.members;
     active = motifs.map((key) => members.some((u) => u.defId?.startsWith('chess_x_' + key + '_')));
 
-    start = data.at ?? now;
+    start = at;
     frame = -1;
     for (const u of members) {
       const mark = marks.get(u.id) || {};
+      transitions.set(u.id, snapshotTime);
       mark.count = u.count;
+      delete mark.spent;
       marks.set(u.id, mark);
     }
   }
   // Snapshots own the persistent marks. Restoring them never starts a synergy sweep or a spent pulse.
-  function sync(ids) {
-    if (!Array.isArray(ids)) return;
+  function sync(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.ids)) return;
+    const { t, ids } = snapshot;
+    // A snapshot from before the last live transition must neither erase a grant nor resurrect a spend.
+    for (const [id, at] of transitions) if (t >= at) transitions.delete(id);
     const pending = new Set(ids);
     for (const [id, mark] of marks) {
-      if (mark.count && !pending.has(id)) remove(id);
+      if (!transitions.has(id) && mark.count && !pending.has(id)) remove(id);
     }
     for (const id of pending) {
+      if (transitions.has(id)) continue;
       const mark = marks.get(id) || {};
       if (!mark.count) {
         mark.count = 1;
@@ -129,6 +141,7 @@ export function createQuintetVisual(P, layer, views) {
   }
   function clear() {
     for (const id of marks.keys()) remove(id);
+    transitions.clear();
     start = -Infinity;
     if (scene) scene.visible = false;
   }

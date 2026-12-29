@@ -2801,7 +2801,7 @@ function MatchScreen() {
         clocks=${combat && field?.fieldId === hud?.fieldId ? hud?.railClocks : null}
         playerId=${scoutPid ?? myId} />
 
-      <${QuintetCounter} bonds=${stripBonds} quintetCasts=${
+      <${QuintetCounter} bonds=${pen ? null : stripBonds} quintetCasts=${
         combat || settleMode
           ? ((combat && field?.fieldId === hud?.fieldId ? hud?.quintetCasts?.[strip.ownerId] : undefined) ??
             (field?.fieldId === battleState?.fieldId ? battleState?.quintetCasts?.[strip.ownerId] : undefined))

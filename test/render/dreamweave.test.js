@@ -109,9 +109,9 @@ test('Quintet restores a banked sword from the sampled snapshot without replayin
   const buffer = new SnapshotBuffer();
   const units = [[unitId, 3, 10, 100, 100, 0, 0, 0, 0]];
   const vp = { width: 1280, height: 720 };
-  const draw = (time) => {
+  const draw = (time, reduced = false) => {
     quintet.sync(buffer.quintetPendingAt(time));
-    quintet.update(time, vp, false);
+    quintet.update(time, vp, reduced);
   };
   buffer.push({ t: 12, units, quintetPending: [unitId] }, 0);
   draw(12);
@@ -127,11 +127,40 @@ test('Quintet restores a banked sword from the sampled snapshot without replayin
   assert.notEqual(restored, first);
   assert.equal(restored.alpha, 1);
   assert.equal(layer.children.length, 0);
-  quintet.event('quintetSpent', { id: unitId, count: 0, at: 14.2 }, 14.2);
-  buffer.push({ t: 14.2, units, quintetPending: [] }, 0.1);
-  draw(14.2);
-  assert.equal(restored.destroyed, undefined, 'live spend preserves its short pulse');
+  const spent = 14 + 2 / 30;
+  quintet.event('quintetSpent', { id: unitId, count: 0, at: spent }, spent);
+  buffer.push({ t: 14.067, units, quintetPending: [] }, 0.1);
+  draw(14.0668);
+  draw(14.1);
+  assert.equal(restored.destroyed, undefined, 'live spend survives the older pending snapshot');
+  assert.ok(restored.alpha < 1 && restored.alpha > 0, 'the pulse animates after the clearing snapshot');
   draw(15);
   assert.ok(restored.destroyed);
+  // Dropped clearing snapshots must not resurrect the sword even after the pulse expires.
+  quintet.clear();
+  buffer.reset();
+  buffer.push({ t: 16, units, quintetPending: [unitId] }, 0);
+  draw(16);
+  const dropped = hud.children.at(-1);
+  quintet.event('quintetSpent', { id: unitId, count: 0, at: 16.2 }, 16.2);
+  draw(16.3);
+  assert.ok(dropped.alpha < 1);
+  draw(17);
+  assert.ok(dropped.destroyed);
+  const childCount = hud.children.length;
+  draw(17.1);
+  assert.equal(hud.children.length, childCount, 'an expired pulse is not resurrected from stale data');
+  buffer.push({ t: 17.2, units, quintetPending: [] }, 1);
+  draw(17.2);
+  // Conversely a grant should not vanish while the sampled snapshot still has no pending ID.
+  const granted = 18 + 2 / 30;
+  quintet.event('quintetSynergy', { members: [{ id: unitId, count: 1 }], at: granted }, granted);
+  draw(18.0668, true);
+  const fresh = hud.children.at(-1);
+  assert.notEqual(fresh, dropped);
+  assert.equal(fresh.alpha, 1);
+  buffer.push({ t: 18.067, units, quintetPending: [unitId] }, 1.1);
+  draw(18.1, true);
+  assert.equal(fresh.destroyed, undefined);
   assert.equal(layer.children.length, 0);
 });

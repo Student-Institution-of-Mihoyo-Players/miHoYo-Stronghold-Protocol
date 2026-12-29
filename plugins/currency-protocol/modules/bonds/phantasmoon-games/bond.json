@@ -6,9 +6,12 @@
       "id": "bond_x_currency_protocol_phantasmoon_games",
       "value": {
         "name": "幻月游戏",
-        "desc": "阵营羁绊，按在场成员人数计数。",
-        "thresholds": [2, 3, 4],
-        "countMode": "BOARD",
+        "desc": "备战席的【幻月游戏】队员也可用于激活羁绊。相同角色只计1次。\n<每叠加10层>获得1点资金。\n<3人口>整备期开始时，每有1名队员，【幻月游戏】层数+1。",
+        "thresholds": [2, 3],
+        "activeCount": 2,
+        "countMode": "BOARD_AND_DECK",
+        "buffs": [{ "key": "bond_layer_gain_coin", "bb": { "layer": 10, "count": 1 } }],
+        "layerMilestones": [{ "layer": 10, "mode": "every", "effect": "bond_layer_gain_coin" }],
         "isCore": true,
         "weight": 0
       }
