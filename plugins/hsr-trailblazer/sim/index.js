@@ -60,7 +60,7 @@ export default function setup(sp) {
         (event) => {
           const target = event.enemy ?? event.target;
           if (!own(event) || !kit.enemiesInGrid(battle, unit, null, GROUND).includes(target)) return;
-          // The shared bond resolves tagged damage while active.
+          // Tagged damage: the shared Elation formula reads 50% ATK as 50% of the Elation base.
           battle.dealDamage({
             source: unit,
             target,

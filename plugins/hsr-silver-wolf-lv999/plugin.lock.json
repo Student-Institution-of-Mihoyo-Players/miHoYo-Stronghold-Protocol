@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "1cec0b48e8e9f082e53c7886823fcbbb53b1d5b7d43d38f04e8ec793e3f264b9",
-      "bytes": 2389
+      "sha256": "ac10b06246ad41085939dcf399e40b2b3b584d80f72f265b5a3db1a3f87cd823",
+      "bytes": 2329
     },
     "assets/art/silver-wolf-lv999/avatar.png": {
       "sha256": "722bab704d0d4f204f784c92cf943452b5a3913e2ba12d9ece091f916351c51c",
@@ -37,28 +37,28 @@
       "bytes": 122248
     },
     "data/operator.json": {
-      "sha256": "1c8904ebe473877241efbd40bc3e25d28f246f9c572cd668f5d87932da24efdf",
-      "bytes": 2291
+      "sha256": "055cd1ba30d3cc8810acb055027df385a9bdcb4f98caeda3bd3460a4151125f7",
+      "bytes": 2318
     },
     "data/trait.json": {
       "sha256": "e12bab3fce731b8d74ec43d591257e2f9c6aa03867e3bcafd2019c18c81d81f6",
       "bytes": 492
     },
     "i18n/en.json": {
-      "sha256": "b7de5dd63a348f89cb3af9220c7176e1a987f7fcd560da9a6d3162b689169b64",
-      "bytes": 3536
+      "sha256": "fbc0d936164eff3bcaedc951a0c730ddc56d0e6d3c7ad5aacabf12cc0c10aabb",
+      "bytes": 3612
     },
     "i18n/ja.json": {
-      "sha256": "eeee1cfaae5518cf072183ec2221ef73890822874bd67f804d125010fe051a2c",
-      "bytes": 4266
+      "sha256": "39a8bbf4d0cd0208ace9d70172e83fae8a4eefbc6cc0fbf60cfae99547f32d27",
+      "bytes": 4554
     },
     "i18n/ko.json": {
-      "sha256": "bd3e927ac6d4b9bc51527189e2cee3c9ef001e35f071809a785c3c89d791cb20",
-      "bytes": 4275
+      "sha256": "76bda322c61137f082f3c028df717029a996b227947bc3c2ef1c8a077e158724",
+      "bytes": 4681
     },
     "i18n/zh-TW.json": {
-      "sha256": "4685b614c2a7b9c8efc71dbaa703fd7113561ff7ccd4f57a924c82b3504df1e0",
-      "bytes": 3441
+      "sha256": "905cbbb9b91995146c5928c1b89b96453e899060949807bc576755998e9f4e9b",
+      "bytes": 3609
     },
     "meta/index.js": {
       "sha256": "6e7b611fc691a93a2b24f615c5afbf63138e355e2386c5f6a4ff44ef01e35a24",
@@ -69,8 +69,8 @@
       "bytes": 1712
     },
     "sim/index.js": {
-      "sha256": "fa294edf20387498bca09ca87417c20b2adaf64a41f1d29456ddfc176a64b114",
-      "bytes": 2682
+      "sha256": "ac224ba659bca9d2644a559bb2c28b22d2e12af296ce6c341f2964adb3372a0e",
+      "bytes": 2736
     }
   },
   "spine": {

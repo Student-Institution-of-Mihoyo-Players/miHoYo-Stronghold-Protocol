@@ -557,7 +557,7 @@ test('Yao Guang never attacks, blesses Elation allies and strikes enemies during
     h.b.dealDamage({ source: h.unit('s'), target: enemy, type: 'phys', amount: 100, isAttack: true, tags });
     return hp - enemy.hp;
   };
-  near(deal(['elation']), 130, 'Elation DMG +30%');
+  near(deal(['elation']), 1040 * (100 / h.unit('s').s.atk), 'Elation DMG +30%, also without an active bond');
   near(deal([]), 100, 'other damage unchanged');
   {
     const e = battle(
@@ -570,7 +570,7 @@ test('Yao Guang never attacks, blesses Elation allies and strikes enemies during
     e.runUntil(() => !!e.unit('s').findBuff(key), 5);
     e.b.elation.teams.get('p1').points = 0;
     const target = e.spawn(WALL, { pos: [9, 5] });
-    const hit = { target, type: 'phys', amount: 100, isAttack: true, tags: ['elation'] };
+    const hit = { target, type: 'phys', amount: e.unit('s').s.atk, isAttack: true, tags: ['elation'] };
     near(e.b.dealDamage({ source: e.unit('s'), ...hit }), 1040, 'bond formula +30%');
     e.b.removeBuff(e.unit('s'), key);
     near(e.b.dealDamage({ source: e.unit('s'), ...hit }), 800, 'bond formula');
@@ -600,6 +600,7 @@ test('Silver Wolf turns shared Punchline into SP, then into skill time and extra
   assert.ok(w.skill.sp >= 20 && w.skill.sp < 21.5, `SP ${w.skill.sp}`);
   h.step(30);
   assert.ok(w.skill.sp < 24, 'her own recovery does not feed itself');
+  assert.ok(team.gained < 22, 'Energy from the talent generates no Punchline');
   w.skill.gainSp(99, 'talent');
   h.step(8);
   assert.equal(w.skill.active, true);
@@ -613,7 +614,6 @@ test('Silver Wolf turns shared Punchline into SP, then into skill time and extra
   assert.ok(w.stats.attacks >= attacks + 2);
   h.step(12);
   assert.ok(hits[0][1].includes('elation'));
-  assert.ok(hits[0][0] >= 800, 'the bond formula applies');
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -643,7 +643,36 @@ test('Silver Wolf keeps Punchline gains that the end of Aha Instant clears', () 
   assert.deepEqual(h.b.errors, []);
 });
 
-test('Silver Wolf keeps the 40% ATK skill hit without an active Elation bond', () => {
+test('Silver Wolf deals 40% Elation DMG, 100% in Aha Instant, and ATK damage only outside the skill', () => {
+  const h = battle([['w', 'silver-wolf-lv999', 10, 3]], ELATION_ON);
+  const w = h.unit('w');
+  const team = h.b.elation.teams.get('p1');
+  h.spawn(WALL, { pos: [10, 4] });
+  const hits = record(h, 'damageApplied', (c) => (c.source === w ? c.hpRemoved : undefined));
+  const strike = () => {
+    team.points = 0;
+    hits.length = 0;
+    h.b.forceAttack(w);
+    h.step(12);
+    return hits[0];
+  };
+  // Neither ATK nor ordinary boosts change Elation DMG.
+  h.b.addBuff(w, { key: 'test:boost', mods: { atkPct: 1, dmgDealtMul: 2 } });
+  const atk = w.s.atk;
+  near(strike(), atk * 2, 'basic attack', 0.01);
+  w.skill.gainSp(99, 'talent');
+  h.step(2);
+  assert.equal(w.skill.active, true);
+  // Hits of hers can add a little Punchline between the reset and the impact.
+  const skill = strike();
+  assert.ok(skill >= 320 && skill < 330, `skill hit ${skill}`);
+  h.b.emit('hsr:ahaMoment', { ownerId: 'p1', duration: 14 });
+  const aha = strike();
+  assert.ok(aha >= 800 && aha < 825, `Aha Instant hit ${aha}`);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Silver Wolf keeps 40% Elation DMG without an active Elation bond', () => {
   const h = battle([['w', 'silver-wolf-lv999', 10, 3]]);
   const w = h.unit('w');
   h.spawn(WALL, { pos: [10, 4] });
@@ -652,7 +681,7 @@ test('Silver Wolf keeps the 40% ATK skill hit without an active Elation bond', (
   const hits = record(h, 'damageApplied', (c) => (c.source === w ? c.hpRemoved : undefined));
   h.b.forceAttack(w);
   h.step(12);
-  near(hits.at(-1), w.s.atk * 0.4, 'skill hit', 0.01);
+  near(hits.at(-1), 320, 'skill hit', 0.01);
   assert.deepEqual(h.b.errors, []);
 });
 

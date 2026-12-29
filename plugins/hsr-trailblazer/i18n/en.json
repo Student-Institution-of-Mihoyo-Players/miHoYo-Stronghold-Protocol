@@ -18,8 +18,8 @@
           }
         ],
         "trait": {
-          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile.",
-          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile."
+          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% Elation DMG and push the target 1 more tile.",
+          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% Elation DMG and push the target 1 more tile."
         }
       },
       "chess_x_hsr_trailblazer_one_b": {
@@ -37,8 +37,8 @@
           }
         ],
         "trait": {
-          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile.",
-          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% ATK as Elation damage and push the target 1 more tile."
+          "desc": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% Elation DMG and push the target 1 more tile.",
+          "descRaw": "Basic attacks deal 50% ATK as Physical damage with full splash in a 0.5-tile radius. Train impacts within attack range deal an extra 50% Elation DMG and push the target 1 more tile."
         }
       }
     },

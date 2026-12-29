@@ -23,20 +23,11 @@ export default function setup(sp) {
     function listen(battle) {
       if (listening.has(battle)) return;
       listening.add(battle);
-      // The Elation bond replaces the damage with its own formula and reads this multiplier.
+      // The shared Elation formula reads this multiplier.
       battle.on('hit', ({ source, dmg }) => {
         const blessing = source?.findBuff?.(BLESSING);
         if (blessing) dmg.elationMul = (dmg.elationMul ?? 1) * (1 + blessing.data.bonus);
       });
-      // Without an active bond, tagged hits keep the ordinary calculation.
-      battle.on(
-        'damageCalculate',
-        ({ source, dmg }) => {
-          const blessing = dmg.tags?.includes('elation') ? source?.findBuff?.(BLESSING) : null;
-          if (blessing) dmg.amount *= 1 + blessing.data.bonus;
-        },
-        { priority: -100 },
-      );
     }
 
     function bless(battle, unit, x, y, reach) {

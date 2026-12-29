@@ -8,7 +8,7 @@ In a solo room, deploy the tier-3 Guard facing a lane. Both forms block three en
 Basic hits deal 50% ATK with full splash within 0.5 tiles. The instant wave costs 15 SP
 (5 initial, natural recovery, 5s cooldown) and hits every ground enemy in the next three
 tiles for 100% ATK, pushing each 3 tiles along the facing. Walls and displacement immunity still apply.
-A train impact in attack range adds 50% ATK as Elation damage and one tile of knockback.
+A train impact in attack range adds 50% Elation DMG (50% of the Elation base, also without an active bond) and one tile of knockback.
 Every departure or Aha Instant adds one layer per active personal bond, capped at ten per bond per battle.
 
 ## Prototype choices

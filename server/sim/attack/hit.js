@@ -35,6 +35,8 @@ export function resolveDamage(battle, ctx) {
   const hs = source;
   let ts = target.s;
   if (ts.flags.invulnerable || sleepBlocks(target, hs, dmg) || liftoffEvades(target, hs, dmg)) return 0;
+  // The hit's own multiplier, before any `hit` handler boosts the amount. Elation keeps it and swaps the base.
+  const scale = source ? (dmg.amount * dmg.mul) / source.s.atk : 1;
   if (battle._hooks.hit) {
     battle.emit('hit', { source: hs, target, dmg, credit });
     if (dmg.cancel || !target.alive || !target.deployed) return 0;
@@ -49,7 +51,7 @@ export function resolveDamage(battle, ctx) {
     return applyDamage(battle, ctx, amount, amount);
   }
   // Elation replaces the outgoing value, keeping target prevention and shields.
-  const elation = battle.elation?.damage(source, target, dmg);
+  const elation = battle.elation?.damage(source, target, dmg, scale);
   if (elation != null) {
     dmg.amount = elation;
     dmg.calculation = 'resolved';

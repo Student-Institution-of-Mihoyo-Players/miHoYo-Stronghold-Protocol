@@ -66,6 +66,8 @@
  * @property {number} [attackId] shared by every instance of one normal attack; 0 otherwise
  * @property {DamageInfo|null} [origin] immediate parent descriptor for carried damage; independent of source/credit
  * @property {Unit|null} [traitAlly]
+ * @property {number} [elationScale] multiplier of a hit stated in Elation DMG; default: amount x mul / source ATK
+ * @property {number} [elationMul] Elation DMG bonus, set by a `hit` handler
  */
 
 /**

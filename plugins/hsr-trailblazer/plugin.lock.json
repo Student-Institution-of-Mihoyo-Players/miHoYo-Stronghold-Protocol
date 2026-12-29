@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "23e38dce45773e0597a475f8e9ebbad12a8d46ed2262b2915798520c90720a56",
-      "bytes": 2670
+      "sha256": "d590a4dc742674028b6f182313c934d0559fe113c639b41de542596dd11a9ab7",
+      "bytes": 2715
     },
     "assets/art/trailblazer/avatar.png": {
       "sha256": "c2f8e096dfd3c0369d245487ef7bb4ba27cc95dfe2ab1d4afc9c642dbfeb84ef",
@@ -37,24 +37,24 @@
       "bytes": 143248
     },
     "data/operator.json": {
-      "sha256": "8d10b28fc32e8dcb25e3a0fc4ff4010d691921b29d000d52934ae026b30dd409",
-      "bytes": 1816
+      "sha256": "ebe5a78162b741152d138cb90c9759a87ea5a7c0a13cc76acd3a281120b642b2",
+      "bytes": 1804
     },
     "data/trait.json": {
       "sha256": "3df49d3588c4553ae659524add3b846737e55af2237999ff3c41b6e93e65f4ae",
       "bytes": 657
     },
     "i18n/en.json": {
-      "sha256": "078d51b40cc0da1d9d9846627b64fe1c5526915b191eeb719168652ea79996cf",
-      "bytes": 3183
+      "sha256": "a2179014ff74d4a33ac849bcf554dba2c4e5ffaf8f0ad2788040efe6a16b0c41",
+      "bytes": 3143
     },
     "plugin.json": {
       "sha256": "31f37cb3b2b621f025cc651cd965dd0b4f0782db6f090355ae7db5c69b5459a2",
       "bytes": 1468
     },
     "sim/index.js": {
-      "sha256": "07e8e2458551acc91791ce9034caf8c82975095496bec54f3ee6a703711831c4",
-      "bytes": 2488
+      "sha256": "0eb4ca08471922a08ec5638f84aa828e16959336177ab511bfe7188066716c06",
+      "bytes": 2519
     }
   },
   "spine": {

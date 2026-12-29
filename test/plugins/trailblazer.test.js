@@ -273,7 +273,7 @@ test('Wave, impact, splash and active bond layers', async (t) => {
   const close = spawn(5);
   h.step();
   h.b.emit('hsr:trainImpact', { ownerId: u.ownerId, enemy: close });
-  assert.equal(close.hp, 200000 - u.s.atk / 2);
+  assert.equal(close.hp, 200000 - 400, '50% of the Elation base, independent of ATK');
   assert.ok(Math.abs(close.x - 6) < 1e-5);
   const farHp = d.hp;
   h.b.emit('hsr:trainImpact', { ownerId: u.ownerId, enemy: d });

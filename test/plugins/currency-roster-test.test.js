@@ -278,7 +278,7 @@ test('Elation Encore consumes each purchase using its own previous lineup', (t) 
   assert.equal(ps.elation.log[1].status, 'done');
 });
 
-test('Elation converts damage from live shared SP, ignores defenses and boosts but pays shields', (t) => {
+test('Elation converts damage at its own multiplier from live shared SP, ignores defenses and boosts but pays shields', (t) => {
   const { data } = composed(t);
   const id = 'bond_x_currency_protocol_elation';
   const h = makeBattle({
@@ -307,7 +307,8 @@ test('Elation converts damage from live shared SP, ignores defenses and boosts b
   b.emit('hsr:ahaMoment', { ownerId: a.ownerId, duration: 14.3 });
   b.addBuff(other, { key: 'boost', mods: { dmgDealtMul: 3 } });
   b.addBuff(target, { key: 'barrier', shield: 100, mods: { defFlat: 5000, resFlat: 90, dmgTakenMul: 2 } });
-  const hit = (type) => b.dealDamage({ source: other, target, type, amount: 5, isAttack: true });
+  const atk = other.s.atk;
+  const hit = (type, scale = 1) => b.dealDamage({ source: other, target, type, amount: atk * scale, isAttack: true });
   assert.ok(Math.abs(hit('phys') - ((830 * 33) / 31 - 100)) < 1e-6);
   a.skill.gainSp(1, 'talent');
   assert.ok(Math.abs(hit('arts') - (830 * 333) / 311) < 1e-6);
@@ -315,7 +316,18 @@ test('Elation converts damage from live shared SP, ignores defenses and boosts b
   assert.equal(team.points, 5.5);
   team.points = 300;
   assert.equal(hit('arts'), 1660);
-  assert.equal(b.dealDamage({ source: other, target, type: 'arts', amount: 5, isSkill: true }), 1660);
+  assert.equal(b.dealDamage({ source: other, target, type: 'arts', amount: atk, isSkill: true }), 1660);
+  // 40% ATK becomes 40% of the Elation base, 250% ATK becomes 250%.
+  assert.ok(Math.abs(hit('phys', 0.4) - 664) < 1e-6);
+  assert.ok(Math.abs(hit('arts', 2.5) - 4150) < 1e-6);
+  // The instance's own scale counts (two 50% hits), a boost from a `hit` handler does not.
+  const half = { source: other, target, type: 'phys', amount: atk, mul: 0.5, isAttack: true };
+  assert.ok(Math.abs(b.dealDamage(half) - 830) < 1e-6);
+  b.on('hit', ({ dmg }) => {
+    if (dmg.tags.includes('test:boost')) dmg.amount *= 3;
+  });
+  const boosted = { source: other, target, type: 'phys', amount: atk, isAttack: true, tags: ['test:boost'] };
+  assert.ok(Math.abs(b.dealDamage(boosted) - 1660) < 1e-6);
   // These non-attack paths must retain normal damage calculations during Aha Instant.
   for (const extra of [{ isSkill: true, tags: ['skill', 'dot'] }, { isAttack: true, tags: ['periodic'] }, {}]) {
     const request = { source: other, target, type: 'arts', amount: 0.01, ...extra };
@@ -334,7 +346,7 @@ test('Elation converts damage from live shared SP, ignores defenses and boosts b
   b.time += 1.1;
   hit('phys');
   assert.equal(team.points, 0);
-  assert.equal(b.dealDamage({ source: other, target, type: 'arts', amount: 5, tags: ['elation'] }), 830);
+  assert.equal(b.dealDamage({ source: other, target, type: 'arts', amount: atk, tags: ['elation'] }), 830);
   assert.deepEqual(b.errors, []);
 });
 

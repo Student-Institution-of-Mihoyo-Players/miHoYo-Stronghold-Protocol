@@ -27,13 +27,13 @@ export default function setup(sp) {
         const state = { punchline: 0, seen: 0 };
         const team = () => battle.elation?.teams.get(unit.ownerId);
         unit.mem.silverWolf = state;
-        // Her hits during the skill are Elation DMG. An active bond applies its own formula to tagged hits.
+        // Her hits during the skill are Elation DMG with their own multiplier. ATK only counts outside the skill.
         battle.on(
           'hit',
           ({ source, dmg }) => {
             if (source !== unit || !unit.skill.active || !dmg.isAttack) return;
             if (!dmg.tags.includes('elation')) dmg.tags = [...dmg.tags, 'elation'];
-            if (team()?.until > battle.time) dmg.amount *= ahaScale / scale;
+            dmg.elationScale = team()?.until > battle.time ? ahaScale : scale;
           },
           { owner: unit },
         );
@@ -54,9 +54,11 @@ export default function setup(sp) {
             state.seen = pool.gained;
             if (!(amount > 0) || !unit.alive || !unit.deployed) return;
             if (!unit.skill.active) {
+              // Energy from this talent generates no Punchline.
+              const mul = unit.punchlineMul ?? 1;
+              unit.punchlineMul = 0;
               kit.giveSp(unit, amount, 'talent');
-              // The Energy she recovers here adds Punchline once and never feeds back into this talent.
-              state.seen = pool.gained;
+              unit.punchlineMul = mul;
               return;
             }
             state.punchline += amount;

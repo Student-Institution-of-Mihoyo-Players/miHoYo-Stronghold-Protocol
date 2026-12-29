@@ -90,6 +90,7 @@ export function makeDamageInfo(d = {}) {
     traitAlly: d.traitAlly ?? null,
     ...(d.origin != null ? { origin: d.origin } : {}),
     ...(d.dodgeMode != null ? { dodgeMode: d.dodgeMode } : {}),
+    ...(d.elationScale != null ? { elationScale: d.elationScale } : {}),
     ...(d.calculation != null ? { calculation: d.calculation } : {}),
     ...(d.ignoreCancelReasons != null ? { ignoreCancelReasons: [...d.ignoreCancelReasons] } : {}),
   };
