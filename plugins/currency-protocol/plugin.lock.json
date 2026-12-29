@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "dcf7673d7d0089d9a1384e65648c56af8e0a07294a35e2909470143bb55233dd",
-      "bytes": 11553
+      "sha256": "310ae5352f8890eb5b37e808cbfaaadf9e0d2c07b54cb132b955bbc10f7cb150",
+      "bytes": 12062
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -145,7 +145,7 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "d81d6f2b330187854568890e93cb2631383118f2212d722a582dd5ffcaf0df09",
+      "sha256": "804f865f47c52bb30d8c792420050a1ee6b233a60df0b8b4b013171844c7f9f8",
       "bytes": 19975
     },
     "i18n/ja.json": {

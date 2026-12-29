@@ -12,7 +12,8 @@ import { pieceDir, parseDir, mergeTile } from '../board.js';
 import { MAX_OFFER_SLOTS } from './common.js';
 import { onMerge } from '../botEmotes.js';
 
-// [ASSUMED] Both merging copies and promoting in place count as upgrades.
+// [ASSUMED] Both merging copies and promoting in place count as upgrades,
+// checked against bond activation after recomputing the board and Bench.
 // Receiving an already-Elite character does not.
 function rewardGuildPromotion(ps) {
   if (!ps.bonds.bond_x_currency_protocol_ten_thousand_stars?.active) return;
@@ -89,8 +90,8 @@ export class PlayerAcquire {
       if (!owned) return null;
     } else {
       this.stow(piece, { allowTemp: true, toTemp });
+      this.recompute();
     }
-    this.recompute();
     // [ASSUMED] Custom gain fires for the acquired copy, not the elite produced by a merge.
     // Silent setup acquisitions are still acquisitions; official gain behavior stays unchanged.
     gainAha(this, rec);
@@ -169,7 +170,6 @@ export class PlayerAcquire {
     // A deployed elite receives its summon stacks after the returned equipment.
     if (where === 'board') this.grantTokensFor(elite);
     this.stats.merges++;
-    rewardGuildPromotion(this);
     this.pushRewardOffer('merge');
     // (named as everyone sees the elite: a chess this player fields as its stand-in by the stand-in's name — 0.2.0 补位,
     // the owner's recall of the official mode, 2026-10-06 [ASSUMED for the ticker])
@@ -184,6 +184,8 @@ export class PlayerAcquire {
       area: where,
     });
     onMerge(this.m, this, { kind: 'chess' }); // AI bot says "害怕" on its 3rd chess merge of a round (enabled by default; SP_BOT_EMOTES=0 silences it)
+    this.recompute();
+    rewardGuildPromotion(this);
     return elite;
   }
 

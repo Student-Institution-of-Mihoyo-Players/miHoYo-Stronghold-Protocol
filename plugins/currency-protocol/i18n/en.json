@@ -80,7 +80,7 @@
       },
       "bond_x_currency_protocol_ten_thousand_stars": {
         "name": "Thousand Stars Guild",
-        "desc": "Guild members on the Bench count toward activation. Each character counts once.\n<2 members> Each manual shop refresh has a 20% chance to grant 1 free refresh, plus 0.4 percentage points per layer. Gain 1 free refresh whenever any character becomes Elite.\n<3 members> Each deployed Elite on your team grants all such Elites 5% ATK and Max HP. Elite Guild members receive 50% more of this bonus.",
+        "desc": "Guild members on the Bench count toward activation. Each character counts once.\n<2 Members> Each manual shop refresh has a 20% chance to grant 1 free refresh, plus 0.4 percentage points per layer. Gain 1 free refresh whenever any character becomes Elite.\n<3 Members> Each deployed Elite on your team grants all such Elites 5% ATK and Max HP. Elite Guild members receive 50% more of this bonus.",
         "effectDesc": "<After refreshing> {0:0.0%} chance to gain 1 free refresh."
       },
       "bond_x_currency_protocol_phantasmoon_games": {

@@ -21,8 +21,11 @@ export function install(battle) {
   const bb = battle.data.rawBond?.(ID)?.bb ?? battle.data.raw?.bonds?.[ID]?.bb;
   if (!bb || !battle.players.some((p) => bondTier(battle, p.playerId, ID) >= 2)) return;
 
-  // [ASSUMED] Count living deployed Elites per owner. The provisional 5% per
-  // Elite lives in the plugin. Replacing the buff preserves current HP ratio.
+  // [ASSUMED] Pending final design confirmation: (1) recalculate dynamically on
+  // living deployed Elites per owner (deploy/death/withdrawal/redeploy) rather
+  // than locking to the initial lineup, (2) exclude Elite command reserves even
+  // after they enter combat, and (3) use the provisional 5% base bonus per
+  // Elite from the plugin. Replacing the buff preserves current HP ratio.
   const refresh = ({ unit, move }) => {
     if (move || !eligible(unit) || bondTier(battle, unit.ownerId, ID) < 2) return;
     const elites = playerOps(battle, unit.ownerId, { fieldOnly: true }).filter(eligible);
