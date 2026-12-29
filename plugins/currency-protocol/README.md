@@ -53,9 +53,9 @@ Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) a
 
 ### Phantasmoon Games (幻月游戏)
 
-The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs02fb4702) lists 火花, 真珠, 星期日, 绯英, 银狼LV.999, 千冶•刃 and 不死途. Two distinct members on the board or regular Bench activate the bond. Every 10 persistent layers award 1 Fund. At three or more members, the bond also gains 1 layer per member at the start of preparation.
+The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs02fb4702) lists 火花, 真珠, 星期日, 绯英, 银狼LV.999, 千冶•刃 and 不死途. Two distinct members on the board or regular Bench (excluding the temporary Bench) activate the bond. Every 10 persistent layers award 1 Fund, with unpaid milestones from inactive periods paid once on activation. At three or more members, the bond also gains 1 layer per counted member (including virtual member bonuses) at the start of preparation.
 
-[ASSUMED] As with 远见, normal and elite copies count together, the temporary Bench is excluded, and unpaid milestones are granted once on activation. Virtual count bonuses can unlock tiers but do not grant layers. A milestone reached at the preparation deadline pays at the start of the next round.
+[ASSUMED] As with 远见, normal and elite copies count together, and a milestone reached at the preparation deadline pays at the start of the next round.
 
 ### Energy (能量)
 

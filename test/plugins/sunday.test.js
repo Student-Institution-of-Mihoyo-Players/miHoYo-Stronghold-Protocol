@@ -316,6 +316,26 @@ test('Sunday prep trait grants +1 layer to active bonds of self and front ally o
   assert.equal(ps.layers[BOND_PHANTASMOON], 10);
   assert.equal(ps.funds, funds + 1);
 
+  // At tier two via virtual count bonuses, Phantasmoon Games counts all 3 members alongside Sunday's trait (+1).
+  ps.bondCountBonus[BOND_PHANTASMOON] = 2;
+  ps.recompute();
+  assert.equal(ps.bonds[BOND_PHANTASMOON].count, 3);
+  assert.equal(ps.bonds[BOND_PHANTASMOON].tier, 2);
+  m.dispatch(ps, 'onPrepStart', { round: m.round });
+  assert.equal(ps.layers[BOND_PHANTASMOON], 14);
+
+  // Harmony (+1 to core bonds with a deployed member) also contributes to tier-two preparation layers.
+  ps.bondCountBonus[BOND_PHANTASMOON] = 1;
+  ps.bondCountBonus.maniShip = 1;
+  ps.recompute();
+  assert.equal(ps.bonds[BOND_PHANTASMOON].harmony, 1);
+  assert.equal(ps.bonds[BOND_PHANTASMOON].count, 3);
+  assert.equal(ps.bonds[BOND_PHANTASMOON].tier, 2);
+  m.dispatch(ps, 'onPrepStart', { round: m.round });
+  assert.equal(ps.layers[BOND_PHANTASMOON], 18);
+  delete ps.bondCountBonus.maniShip;
+  ps.recompute();
+
   // When Sunday is in hand instead of on board, SERVER_ADD_BOND_POSITION must not fire.
   ps.board.clear();
   ps.layers = {};

@@ -2109,6 +2109,7 @@ test('Phantasmoon Games counts distinct characters on board and Bench for activa
   for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
     const { desc } = JSON.parse(files.get('i18n/' + lang + '.json').body).files.bonds[PHANTASMOON];
     assert.match(desc, /\n<[^>]*10[^>]*>.*1.*\n<3[^>]*>.*1/);
+    if (lang === 'en') assert.match(desc, /\n<Every 10 layers> Gain 1 Fund\.\n<3 Members> /);
     assert.equal(richTextPlain(fillShowTags(desc, [])), desc);
   }
   const state = () => ps.bonds[PHANTASMOON];
@@ -2122,10 +2123,20 @@ test('Phantasmoon Games counts distinct characters on board and Bench for activa
   const start = () => h.m.dispatch(ps, 'onPrepStart', { round: h.m.round });
   start();
   assert.equal(state().layers, 0);
-  add('008_a');
+  ps.bondCountBonus[PHANTASMOON] = 1;
+  ps.recompute();
+  assert.equal(state().count, 3);
   assert.equal(state().tier, 2);
   assert.equal(state().layers, 0, 'activation during preparation does not grant layers');
-  ps.addLayers(PHANTASMOON, 7);
+  start();
+  assert.equal(state().layers, 3, 'two actual members plus one virtual member grant 3 layers');
+  delete ps.bondCountBonus[PHANTASMOON];
+  ps.recompute();
+  assert.equal(state().tier, 1);
+  add('008_a');
+  assert.equal(state().tier, 2);
+  assert.equal(state().layers, 3, 'reaching tier 2 during preparation does not grant layers');
+  ps.addLayers(PHANTASMOON, 4);
   const funds = ps.funds;
   start();
   assert.equal(state().layers, 10);
@@ -2137,7 +2148,7 @@ test('Phantasmoon Games counts distinct characters on board and Bench for activa
   ps.recompute();
   assert.equal(state().count, 5);
   start();
-  assert.equal(state().layers, 14, 'four actual members, one virtual');
+  assert.equal(state().layers, 15, 'four actual members plus one virtual member grant 5 layers');
   assert.deepEqual(h.logs.error, []);
 });
 

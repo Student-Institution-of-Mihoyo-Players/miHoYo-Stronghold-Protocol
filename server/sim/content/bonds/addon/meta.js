@@ -173,15 +173,9 @@ export function registerMeta(registry) {
     ...settler(PHANTASMOON, payPhantasmoon),
     onPrepStart(ctx) {
       payPhantasmoon(ctx);
-      if (!(ctx.bond(PHANTASMOON)?.tier >= 2)) return;
-      // [ASSUMED] Virtual count bonuses unlock tiers but do not supply actual teammates.
-      const members = new Set();
-      for (const piece of [...ctx.board(), ...ctx.hand()]) {
-        if (piece?.kind === 'chess' && ctx.pieceBonds(piece.uid).includes(PHANTASMOON)) {
-          members.add(ctx.gd.baseIdOf(piece.id));
-        }
-      }
-      ctx.addLayers(PHANTASMOON, members.size, { requireActive: true });
+      const bond = ctx.bond(PHANTASMOON);
+      if (!(bond?.tier >= 2)) return;
+      ctx.addLayers(PHANTASMOON, bond.count, { requireActive: true });
     },
   });
 
