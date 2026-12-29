@@ -156,6 +156,8 @@ test('Sunday composes media-free with shared bonds, translates i18n, and execute
   const sandboxSet = copyMediaFree(t, 'sandbox');
   assert.equal(sandboxSet.data.bonds[BOND_EXPRESS]?.name, '开拓银轨');
   assert.equal(sandboxSet.data.bonds[BOND_PHANTASMOON]?.name, '幻月游戏');
+  assert.deepEqual(sandboxSet.data.bonds[BOND_PHANTASMOON].thresholds, [2, 3]);
+  assert.equal(sandboxSet.data.bonds[BOND_PHANTASMOON].countsHand, true);
   assert.equal(sandboxSet.data.bonds[BOND_ENERGY]?.name, '能量');
   assert.deepEqual(sandboxSet.data.bonds[BOND_ENERGY].thresholds, [2, 3]);
 
@@ -306,13 +308,49 @@ test('Sunday prep trait grants +1 layer to active bonds of self and front ally o
   assert.equal(ps.layers[frontBond] || 0, 1, 'active bond of ally one tile ahead gains +1');
   assert.equal(ps.layers[behindBond] || 0, 0, 'ally behind does not gain layers');
 
-  // When Sunday is in hand instead of on board, SERVER_ADD_BOND_POSITION must not fire.
+  // At tier one the deployed Sunday supplies the layer, while the bond pays the milestone.
+  ps.bondCountBonus[BOND_PHANTASMOON] = 1;
+  ps.addLayers(BOND_PHANTASMOON, 9);
+  const funds = ps.funds;
+  m.dispatch(ps, 'onPrepStart', { round: m.round });
+  assert.equal(ps.layers[BOND_PHANTASMOON], 10);
+  assert.equal(ps.funds, funds + 1);
+
+  // At tier two via virtual count bonuses, Phantasmoon Games grants only 1 layer for deployed Sunday alongside Sunday's trait (+1).
+  ps.bondCountBonus[BOND_PHANTASMOON] = 2;
+  ps.recompute();
+  assert.equal(ps.bonds[BOND_PHANTASMOON].count, 3);
+  assert.equal(ps.bonds[BOND_PHANTASMOON].tier, 2);
+  m.dispatch(ps, 'onPrepStart', { round: m.round });
+  assert.equal(ps.layers[BOND_PHANTASMOON], 12);
+
+  // Harmony (+1 to core bonds with a deployed member) unlocks tier two without adding to preparation layer generation.
+  ps.bondCountBonus[BOND_PHANTASMOON] = 1;
+  ps.bondCountBonus.maniShip = 1;
+  ps.recompute();
+  assert.equal(ps.bonds[BOND_PHANTASMOON].harmony, 1);
+  assert.equal(ps.bonds[BOND_PHANTASMOON].count, 3);
+  assert.equal(ps.bonds[BOND_PHANTASMOON].tier, 2);
+  m.dispatch(ps, 'onPrepStart', { round: m.round });
+  assert.equal(ps.layers[BOND_PHANTASMOON], 14);
+  delete ps.bondCountBonus.maniShip;
+  ps.recompute();
+
+  // When Sunday is in hand instead of on board, SERVER_ADD_BOND_POSITION must not fire,
+  // while Sunday on the regular Bench still supplies 1 Phantasmoon Games layer at tier two.
   ps.board.clear();
   ps.layers = {};
   give(m, ps, CHESS_PREFIX + 'a', 'hand');
+  ps.bondCountBonus[BOND_PHANTASMOON] = 2;
   ps.recompute();
+  assert.equal(ps.bonds[BOND_PHANTASMOON].tier, 2);
   m.dispatch(ps, 'onPrepStart', { round: m.round });
   assert.equal(ps.layers[BOND_EXPRESS] || 0, 0, 'in-hand Sunday does not grant board-position layers');
+  assert.equal(
+    ps.layers[BOND_PHANTASMOON],
+    1,
+    'regular-Bench Sunday contributes 1 tier-two layer without virtual bonuses',
+  );
 });
 
 test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-copy, and Thorns talent', async (t) => {

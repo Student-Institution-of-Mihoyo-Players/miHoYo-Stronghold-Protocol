@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "2d3e8b8a8403832d8b224ca2dcdb26b0765bc2a0b58e8cae134ff47445667118",
-      "bytes": 2333
+      "sha256": "1cec0b48e8e9f082e53c7886823fcbbb53b1d5b7d43d38f04e8ec793e3f264b9",
+      "bytes": 2389
     },
     "assets/art/silver-wolf-lv999/avatar.png": {
       "sha256": "722bab704d0d4f204f784c92cf943452b5a3913e2ba12d9ece091f916351c51c",
@@ -48,17 +48,29 @@
       "sha256": "b7de5dd63a348f89cb3af9220c7176e1a987f7fcd560da9a6d3162b689169b64",
       "bytes": 3536
     },
+    "i18n/ja.json": {
+      "sha256": "eeee1cfaae5518cf072183ec2221ef73890822874bd67f804d125010fe051a2c",
+      "bytes": 4266
+    },
+    "i18n/ko.json": {
+      "sha256": "bd3e927ac6d4b9bc51527189e2cee3c9ef001e35f071809a785c3c89d791cb20",
+      "bytes": 4275
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "4685b614c2a7b9c8efc71dbaa703fd7113561ff7ccd4f57a924c82b3504df1e0",
+      "bytes": 3441
+    },
     "meta/index.js": {
       "sha256": "6e7b611fc691a93a2b24f615c5afbf63138e355e2386c5f6a4ff44ef01e35a24",
       "bytes": 441
     },
     "plugin.json": {
-      "sha256": "d052b0c02c5184b8484aa441a37741b3669781b52505a9ef2f6b1c895663bb6e",
-      "bytes": 1628
+      "sha256": "d8873182f7e68fe704b8b58273627a3faf2be1d7a5fb776c04622026f7565954",
+      "bytes": 1712
     },
     "sim/index.js": {
-      "sha256": "ab2f8c240266fe76cd5baf46f5f2808032c3f8322feffdb38506b81e9dc37126",
-      "bytes": 2573
+      "sha256": "fa294edf20387498bca09ca87417c20b2adaf64a41f1d29456ddfc176a64b114",
+      "bytes": 2682
     }
   },
   "spine": {

@@ -15,7 +15,7 @@ Standalone character plugin for 砂金. It requires `currency-protocol` 0.1.21 o
 - [ASSUMED] RES and deployment cost use the project defaults. The archive lists neither.
 - [ASSUMED] The Shield decay follows the archive's shield rule: -25% per second, gone below 50. There is no upper limit.
 - [ASSUMED] At 500 DEF one trigger gives 10 Shield, so slow teams rarely pass the 50 threshold at the first decay.
-- [ASSUMED] The trait works on the board only and counts funds spent in the round, including refreshes.
+- [ASSUMED] The trait works on the board only and counts funds spent in the round, including refreshes. Galactic Voyager repeats it at three members. All triggers of one copy share the 16 layers per round.
 
 ## Media
 

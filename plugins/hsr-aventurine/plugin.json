@@ -23,7 +23,10 @@
     "meta": "meta/index.js"
   },
   "i18n": {
-    "en": "i18n/en.json"
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
   },
   "description": {
     "zh": "可部署在地面的远程守护角色，依靠友方攻击积累护盾。",

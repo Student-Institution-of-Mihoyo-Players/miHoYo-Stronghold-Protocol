@@ -8,9 +8,11 @@ export function installLittleGiants(battle) {
   const bb = (battle.data.rawBond ? battle.data.rawBond(ID) : battle.data.raw?.bonds?.[ID])?.bb;
   if (!bb || !battle.players.some((p) => bondTier(battle, p.playerId, ID))) return;
   // [ASSUMED] Members cover allied characters across the shared field, excluding their own tile.
-  const covered = new Map();
+  let covered = new Map();
+  battle.littleGiants = { covers: (unit) => covered.has(unit) };
   function refresh() {
-    covered.clear();
+    const before = covered;
+    covered = new Map();
     for (const u of battle.allyUnits) {
       if (u.kind !== 'op' || !onField(u) || !isMember(battle, u, ID)) continue;
       const tier = bondTier(battle, u.ownerId, ID);
@@ -44,6 +46,8 @@ export function installLittleGiants(battle) {
         PROTECT_TICK_HOLD,
       );
     }
+    if (before.size !== covered.size || [...covered.keys()].some((unit) => !before.has(unit)))
+      battle.emit('hsr:littleGiants', {});
   }
   refresh();
   battle.on('deploy', refresh);

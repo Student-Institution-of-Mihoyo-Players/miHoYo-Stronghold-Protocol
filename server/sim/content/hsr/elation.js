@@ -69,7 +69,16 @@ export function installElation(battle) {
     if (m) installMiracles(battle, pid, m);
     const tier = bondTier(battle, pid, ELATION);
     if (!tier) continue;
-    const team = { points: 0, until: 0, started: false, tier, bonus: m?.bonus || 0, shared: 50 * (m?.joke || 0) };
+    // `points` is the live pool; `gained` counts every gain of the battle and never falls.
+    const team = {
+      points: 0,
+      gained: 0,
+      until: 0,
+      started: false,
+      tier,
+      bonus: m?.bonus || 0,
+      shared: 50 * (m?.joke || 0),
+    };
     teams.set(pid, team);
   }
   if (!teams.size) return;
@@ -80,8 +89,13 @@ export function installElation(battle) {
   };
   battle.elation = {
     teams,
+    /** Punchline from a member's SP or skill, scaled by the unit's own `punchlineMul` (Sparxie). */
     gain(unit, amount) {
-      if (amount > 0 && member(unit)) teams.get(unit.ownerId).points += amount;
+      if (!(amount > 0) || !member(unit)) return;
+      const team = teams.get(unit.ownerId);
+      const total = amount * (unit.punchlineMul ?? 1);
+      team.points += total;
+      team.gained += total;
     },
     damage(source, target, dmg) {
       if (target.side !== 'enemy' || !member(source) || !(dmg.amount > 0)) return null;

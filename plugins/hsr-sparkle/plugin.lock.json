@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "e9c69496cecc3b19a13eff3e99f95eeb4d5f77905ee88491332db0edd007b5a4",
-      "bytes": 1891
+      "sha256": "eeaca0a3ebabb927482052444d60564601e713cc152165b9d5a2ffc143d47113",
+      "bytes": 1879
     },
     "assets/art/sparkle/avatar.png": {
       "sha256": "80c8097de4cd4c7b255a5f6803c46d6615698d3b0c2a879b8b642467896cf68f",
@@ -48,13 +48,25 @@
       "sha256": "6662dea0364a0ce35d82dce4f48d9700538bc939e6bebb61c896cb4ceddac822",
       "bytes": 3180
     },
+    "i18n/ja.json": {
+      "sha256": "d49dff00815ec8f7c04a50d4a1e7d7eaf7d976541bd9501cbfeb78537abceed1",
+      "bytes": 3654
+    },
+    "i18n/ko.json": {
+      "sha256": "db7486cba5b5a6ee4117b952eed48923192a4469087b287b6d2dfd8c47336d27",
+      "bytes": 3736
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "80233d02997781f37922af0daff343120fb8e710a80580be4b70fa8f8c56d692",
+      "bytes": 3165
+    },
     "plugin.json": {
-      "sha256": "1d2713b29dd495b5a0889187b7ebc206619231ec6141448a6d30db121fd05737",
-      "bytes": 1444
+      "sha256": "d8b728ea5e83d04cc15da9a8266cbbe47a3ea274b4c515caaeae5cda0d2ee3d6",
+      "bytes": 1528
     },
     "sim/index.js": {
-      "sha256": "76a0af40a59f1382ca000f649bf3b6f0bd74235aa8376b01ae008400cc37e75c",
-      "bytes": 3388
+      "sha256": "bf334d66f09d87618412eadc6e7ff5dd752c1727fc03e12c44d3b972075af4a0",
+      "bytes": 2755
     }
   },
   "spine": {

@@ -13,7 +13,7 @@ Standalone character plugin for 花火. It requires `currency-protocol` 0.1.21 o
 ## Assumptions
 
 - [ASSUMED] RES and deployment cost use the project defaults. The archive lists neither.
-- [ASSUMED] The Little Giants team effect is not implemented. The covered area follows the archive: the four adjacent tiles, or all eight at three members. Several copies of Sparkle grant the ASPD once.
+- [ASSUMED] She uses the coverage of the shared Little Giants bond: joint-defence allies count, and any active provider on the field qualifies. Several copies of Sparkle grant the ASPD once.
 - [ASSUMED] The archive lists six skill cells including [0,3] but marks the range as unchanged. The skill uses those six cells.
 
 ## Media

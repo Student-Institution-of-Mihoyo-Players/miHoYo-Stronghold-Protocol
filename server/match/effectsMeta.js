@@ -78,6 +78,12 @@ export const HOOKS = Object.freeze([
 /** Non-hook members a handler object may carry. */
 const HANDLER_EXTRAS = new Set(['run', 'garrisonHooks']);
 
+/**
+ * Registry key of a 特质. A record without a vanilla effect (`NONE`) is looked up by its own id, so a plugin script can
+ * handle its own prep trait with the ordinary eligibility, copy and repeat rules.
+ */
+export const garrisonKey = (g, gid) => `garrison:${g.effectKey === 'NONE' ? gid : g.effectKey}`;
+
 /** Garrison eventType → dispatcher hook. */
 export const GARRISON_HOOK = Object.freeze({
   SERVER_GAIN: 'onGain',
@@ -438,7 +444,7 @@ export class EffectDispatcher {
       for (const gid of rec.garrisonIds) {
         const g = gd.garrison(gid);
         if (!g) continue;
-        const key = `garrison:${g.effectKey}`;
+        const key = garrisonKey(g, gid);
         const h = this.registry.get(key);
         if (!h || !this._garrisonHooks(h, g).includes(hook)) continue;
         if (where === 'hand' && g.bbStr && g.bbStr.conditionkey === 'character_target_inboard') continue;
@@ -499,7 +505,7 @@ export class EffectDispatcher {
       for (const gid of rec.garrisonIds) {
         const g = gd.garrison(gid);
         if (!g || g.eventType !== eventType) continue;
-        const key = `garrison:${g.effectKey}`;
+        const key = garrisonKey(g, gid);
         const h =
           g.operatorTrait && eventType === 'SERVER_GAIN'
             ? operatorTraitHandler(g.operatorTrait, hook)

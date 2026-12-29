@@ -48,9 +48,21 @@
       "sha256": "33e5b6d9257e7948c48b802ff5b6d976325edf5c7d4b3a8720bcb55e5a7777cb",
       "bytes": 5082
     },
+    "i18n/ja.json": {
+      "sha256": "c335737efa6f2a43ee5042b6788be92c048a2f315696154039666214138cb5ba",
+      "bytes": 6380
+    },
+    "i18n/ko.json": {
+      "sha256": "7743f3d8b8e916baafe11d2565a760dfa96f43cf64be028abb0f5fcac640cc99",
+      "bytes": 6428
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "fc736b53ab8e4bf408e5d00e3686645010b6911e0ca5d62045fb57be1016ee0e",
+      "bytes": 5263
+    },
     "plugin.json": {
-      "sha256": "a38b6ef8f8c8d257193722b0a97c0b0a3206cbd832995eff7ba75d549c4da7e6",
-      "bytes": 1432
+      "sha256": "7eb8c435995cbadae6543a692ebdf6eab1115e5aa2f14f9c4eb49600d63c0bfa",
+      "bytes": 1516
     },
     "sim/index.js": {
       "sha256": "dac9507ba976a652795e07cfc48a14c9614fa78a97844aa42632ccb053d8c32e",

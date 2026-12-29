@@ -52,13 +52,25 @@
       "sha256": "30d53ec1326f5d8fc623ebc9432d59a911e0ce2c3ff2464ce3f4feb0dbffb0b9",
       "bytes": 4230
     },
+    "i18n/ja.json": {
+      "sha256": "b914cf6e0af2f0d8443840c88702d0b8f1eab7f8139ebc52b077b7b6935cbe8c",
+      "bytes": 5150
+    },
+    "i18n/ko.json": {
+      "sha256": "a6dfb6750f8cc422fc0be49dd867cdd44340df4635d2e4f7077a2010620a2147",
+      "bytes": 5334
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "22f46b2976662ee21c9e1f91a9e3bf9a4c9ca6e826218c36214ba1ec908db25c",
+      "bytes": 4131
+    },
     "meta/index.js": {
       "sha256": "8be91552eac00cfadd5aa59ce9ae7ce89176eaad846e67e61bc716e19825842a",
       "bytes": 757
     },
     "plugin.json": {
-      "sha256": "5303506b85d8adbe65fe56b7451ddbf627f6ae75591c322dd339f486923ae089",
-      "bytes": 1753
+      "sha256": "3651df266cdb72bf8f431d748a66a73cdd06e5fba35888fe8b61c43b35647122",
+      "bytes": 1837
     },
     "sim/index.js": {
       "sha256": "639dd59af988a7c3f2d76ec809210158a4863a57c32805c1f237f9002586e554",

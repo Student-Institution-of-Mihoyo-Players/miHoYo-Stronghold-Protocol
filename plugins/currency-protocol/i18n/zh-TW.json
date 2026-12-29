@@ -3,6 +3,10 @@
   "lang": "zh-TW",
   "files": {
     "bonds": {
+      "bond_x_currency_protocol_phantasmoon_games": {
+        "name": "幻月遊戲",
+        "desc": "備戰席的【幻月遊戲】隊員也可用於啟動羈絆。相同角色只計1次。\n<每疊加10層>獲得1點資金。\n<3人口>整備期開始時，每有1名隊員，【幻月遊戲】層數+1。"
+      },
       "bond_x_currency_protocol_stellar_travelers": {
         "name": "星間旅人",
         "desc": "<2人口>整備期結束時，所有已啟動羈絆的層數+2。\n<3人口>整備期結束時，所有角色的整備期結束特質額外觸發1次。"
@@ -82,6 +86,10 @@
       "bond_x_currency_protocol_stellaron_hunters": {
         "name": "星核獵手",
         "desc": "<2人口>整備期開始時，獲得1份「懸賞」。\n<3人口>額外獲得1份「懸賞」，有機率變為「特殊懸賞」。\n<裝備時>銷毀該懸賞，從3個目標中選擇1個加入下場戰鬥。擊敗普通目標獲得資金，擊敗特殊目標（小型首領）獲得裝備或本局永久屬性加成。"
+      },
+      "bond_x_currency_protocol_ten_thousand_stars": {
+        "name": "千星商會",
+        "desc": "陣營羈絆，按在場成員人數計數。"
       }
     },
     "items": {

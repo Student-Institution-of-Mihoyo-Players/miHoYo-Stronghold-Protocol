@@ -23,7 +23,10 @@
     "meta": "meta/index.js"
   },
   "i18n": {
-    "en": "i18n/en.json"
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
   },
   "description": {
     "zh": "不攻击的高台辅助角色，以巡猎之眼强化欢愉角色并削弱敌人。",

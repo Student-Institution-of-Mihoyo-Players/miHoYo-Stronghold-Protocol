@@ -3,6 +3,10 @@
   "lang": "ja",
   "files": {
     "bonds": {
+      "bond_x_currency_protocol_phantasmoon_games": {
+        "name": "幻月のゲーム",
+        "desc": "控えの【幻月のゲーム】メンバーも発動人数に含まれる。同じキャラは1人として数える。\n<10層ごと>資金を1獲得する。\n<3人>準備フェーズ開始時、メンバー1人につき【幻月のゲーム】の層数+1。"
+      },
       "bond_x_currency_protocol_stellar_travelers": {
         "name": "星間の旅人",
         "desc": "<2人>準備フェーズ終了時、発動中のすべての絆の層数+2。\n<3人>全キャラの準備フェーズ終了時の特性がさらに1回発動する。"
@@ -82,6 +86,10 @@
       "bond_x_currency_protocol_stellaron_hunters": {
         "name": "星核ハンター",
         "desc": "<2人>準備フェーズ開始時に「懸賞」を1つ獲得する。\n<3人>さらに1つ獲得し、一定確率で「特別懸賞」になる。\n<装備時>懸賞を消費し、3体から1体を選んで次の戦闘に追加する。通常の標的を倒すと資金、特別な標的（中ボス）を倒すと装備または対局終了まで続く能力強化を獲得する。"
+      },
+      "bond_x_currency_protocol_ten_thousand_stars": {
+        "name": "千星商会",
+        "desc": "陣営の絆。配置中のメンバー数を数える。"
       }
     },
     "items": {

@@ -46,9 +46,11 @@ for (const bond of source.bonds) {
     [...bond.members].sort(),
     bond.name,
   );
-  assert.deepEqual(
-    new Set(bond.members.map((name) => source.characters.find((c) => c.name === name).template)),
-    new Set([1, 2, 3]),
+  // Two members (反击, which is being retired) cannot cover all three templates.
+  assert.equal(
+    new Set(bond.members.map((name) => source.characters.find((c) => c.name === name).template)).size,
+    Math.min(3, bond.members.length),
+    bond.name,
   );
   for (const cost of [1, 2, 3, 4, 5]) {
     const pair = source.characters.filter((c) => c.cost === cost && c.bonds.includes(bond.name));

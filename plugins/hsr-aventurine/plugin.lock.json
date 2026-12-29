@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "74c53da3c3e0d7f5204ccc87c9cafd1d61261a997fac9fd26f0dafa54745e4dc",
-      "bytes": 2229
+      "sha256": "46b91e4b46288f725c40cd9e8da9b54567bb505a3349f95280cce32078ff500f",
+      "bytes": 2331
     },
     "assets/art/aventurine/avatar.png": {
       "sha256": "49cbff00567da25b9df0d9ff2eb107b0441e70b8e50f4293b63f267111983f1b",
@@ -48,13 +48,25 @@
       "sha256": "4d5d9af867ded41a16f74f158e506ce23799eace2b5e9b53310847b1178682be",
       "bytes": 3264
     },
+    "i18n/ja.json": {
+      "sha256": "a0c03a9c0f3d94bc21a191f872de1ed3f4e060f5f65f7e2da1ce1234a181bfc9",
+      "bytes": 3924
+    },
+    "i18n/ko.json": {
+      "sha256": "05e1c22b533c50ca89f22fa18bd5a7570f1e3018967b1a5577156f084acdfcd7",
+      "bytes": 3914
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "379639b6769e55888474e278a11ead520df82dfa8ad9d936cfad3df7205fd404",
+      "bytes": 3275
+    },
     "meta/index.js": {
-      "sha256": "7a704f69a807d1eee046c80e1866ba4123b7191d8975982638f6edf7ce6afd76",
-      "bytes": 1074
+      "sha256": "270c17625d76e272c9576ca8f59227115a9c70a5004c327c1241d145b9ebbe69",
+      "bytes": 1164
     },
     "plugin.json": {
-      "sha256": "19fd81101fb0b8c6747c0e26c3818fc395852059ed0e19d2a968ab73f9fe8f0b",
-      "bytes": 1521
+      "sha256": "1572440ec8592a4fb73aef7488bd1d31b1be6aad8fce48414514f8773b1c5c69",
+      "bytes": 1605
     },
     "sim/index.js": {
       "sha256": "9cb48c778cdd9f21c030538a11638bb058a10ff3e8532c138629d30107f25b89",

@@ -27,6 +27,8 @@ import { msg, dn } from '../../../../../shared/i18n.js';
 const C_VISI_PAID = 'bondaddon:visi:paid';
 const C_VISI_DISC = 'bondaddon:visi:disc';
 const C_MIRA_PAID = 'bondaddon:mira:paid';
+const PHANTASMOON = 'bond_x_currency_protocol_phantasmoon_games';
+const C_PHANTASMOON_PAID = 'bondaddon:phantasmoon:paid';
 const C_PREP_ENDED = 'bondaddon:prepEndedRound';
 /** Hooks on which owed milestones are caught up (besides the bond's own onLayers): onActiveBonds when the bond lights up. */
 const SETTLE_HOOKS = Object.freeze([
@@ -163,6 +165,23 @@ export function registerMeta(registry) {
   registry.global('bondaddon_prepend', {
     onPrepEnd(ctx) {
       ctx.setCounter(C_PREP_ENDED, ctx.round);
+    },
+  });
+
+  const payPhantasmoon = (ctx) => settleCoins(ctx, PHANTASMOON, C_PHANTASMOON_PAID, '幻月游戏');
+  registry.bond(PHANTASMOON, {
+    ...settler(PHANTASMOON, payPhantasmoon),
+    onPrepStart(ctx) {
+      payPhantasmoon(ctx);
+      if (!(ctx.bond(PHANTASMOON)?.tier >= 2)) return;
+      // Count distinct actual members on the board and regular Bench (excluding temp Bench and virtual bonuses).
+      const members = new Set();
+      for (const piece of [...ctx.board(), ...ctx.hand()]) {
+        if (piece?.kind === 'chess' && ctx.pieceBonds(piece.uid).includes(PHANTASMOON)) {
+          members.add(ctx.gd.baseIdOf(piece.id));
+        }
+      }
+      ctx.addLayers(PHANTASMOON, members.size, { requireActive: true });
     },
   });
 

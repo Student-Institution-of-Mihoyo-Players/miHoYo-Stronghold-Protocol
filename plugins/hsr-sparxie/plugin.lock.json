@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "4b93c64dd453bca271aa76d6de3c7a260fd0fe035403d0b899e826b88ff4e3bd",
-      "bytes": 1964
+      "sha256": "17b1f01b61235afc4e6ebcc16a7f0b7994bb79eda25eb66baff8e2735a0067f8",
+      "bytes": 1984
     },
     "assets/art/sparxie/avatar.png": {
       "sha256": "8ce951895d4406cbe0c6c25664b044e1f946c4233d9bf10eef8a7420249a0d0f",
@@ -48,13 +48,25 @@
       "sha256": "caad85ff692c8e70168a632199742cfdb7d63ec08ef836ff3cbfbc62859ccba2",
       "bytes": 3030
     },
+    "i18n/ja.json": {
+      "sha256": "daa718eacb93b52ba4cfd72b64e40457a23534ffdfc6e41b8eaa54e8a5a4f988",
+      "bytes": 3558
+    },
+    "i18n/ko.json": {
+      "sha256": "d1602f58327fad54813ed5816df9ff7050d086f431503a6be89dfdd036fdd020",
+      "bytes": 3642
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "2cdc20791a5455b1b5750e0e235def27b9bacdc645261cc340a1dff9ddb1b896",
+      "bytes": 3075
+    },
     "plugin.json": {
-      "sha256": "e391c38cf2b5b05e480cbbe94ac8128c2cc886c800009c9f9d96a66797dae177",
-      "bytes": 1433
+      "sha256": "c21e797149f3cedf4446997fc46966bc6148914c6aa9cff282de6abf7ec7781d",
+      "bytes": 1517
     },
     "sim/index.js": {
-      "sha256": "e84d268c577074e20456e38cd0ae2461ca3ad99e4fa714abd863d778bbfefd8f",
-      "bytes": 1678
+      "sha256": "404df2aef0e93465c14ef9de6f7c996c623715b73429628cb0899948cc2c52ef",
+      "bytes": 1154
     }
   },
   "spine": {

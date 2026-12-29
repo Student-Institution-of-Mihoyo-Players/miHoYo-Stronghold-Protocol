@@ -42,6 +42,7 @@
 // Checks never throw into the match: an exception inside a check is itself recorded as a violation.
 
 import { keepsFunds } from './bandCommands.js';
+import { garrisonKey } from './effectsMeta.js';
 import { PHASE } from '../../shared/constants.js';
 import { collectViolations } from './invariants.js';
 import { mergeTile, pieceDir, canPlace, placeClass } from './board.js';
@@ -625,7 +626,7 @@ function hasSpendEffects(m, ps) {
     const rec = m.gd.chess(p.id);
     for (const gid of (rec && rec.garrisonIds) || []) {
       const g = m.gd.garrison(gid);
-      if (g && reg.get(`garrison:${g.effectKey}`)) return true;
+      if (g && reg.get(garrisonKey(g, gid))) return true;
     }
     for (const it of p.items || []) if (any(reg.get(`item:${String(it.id).replace(/_[ab]$/, '')}`))) return true;
   }

@@ -20,7 +20,7 @@ export default function setup(sp) {
         onStart({ battle, unit }) {
           // Only Punchline gained from here on counts towards extra time.
           unit.mem.silverWolf.punchline = 0;
-          unit.mem.silverWolf.seen = battle.elation?.teams.get(unit.ownerId)?.points ?? 0;
+          unit.mem.silverWolf.seen = battle.elation?.teams.get(unit.ownerId)?.gained ?? 0;
         },
       },
       install(battle, unit) {
@@ -40,7 +40,7 @@ export default function setup(sp) {
         battle.on(
           'deploy',
           (ctx) => {
-            if (ctx.unit === unit) state.seen = team()?.points ?? 0;
+            if (ctx.unit === unit) state.seen = team()?.gained ?? 0;
           },
           { owner: unit },
         );
@@ -49,13 +49,14 @@ export default function setup(sp) {
           () => {
             const pool = team();
             if (!pool) return;
-            const amount = pool.points - state.seen;
-            state.seen = pool.points;
+            // The running total, not the pool: Aha Instant empties the pool, and that must not hide a gain.
+            const amount = pool.gained - state.seen;
+            state.seen = pool.gained;
             if (!(amount > 0) || !unit.alive || !unit.deployed) return;
             if (!unit.skill.active) {
               kit.giveSp(unit, amount, 'talent');
               // The Energy she recovers here adds Punchline once and never feeds back into this talent.
-              state.seen = pool.points;
+              state.seen = pool.gained;
               return;
             }
             state.punchline += amount;

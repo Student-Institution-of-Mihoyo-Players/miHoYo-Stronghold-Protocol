@@ -51,12 +51,13 @@ const temp = [];
 let built;
 let data;
 
-function compose(scriptMode) {
+function compose(scriptMode, extraIds = [], version = undefined) {
+  const ids = [...IDS, ...extraIds];
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-hsr-party-'));
   temp.push(dir);
   const pluginsDir = path.join(dir, 'plugins');
   const pins = {};
-  for (const id of IDS) {
+  for (const id of ids) {
     const src = path.join(ROOT, 'plugins', id);
     const dst = path.join(pluginsDir, id);
     fs.mkdirSync(dst, { recursive: true });
@@ -92,7 +93,7 @@ function compose(scriptMode) {
     },
     { scriptMode, scriptHost: '127.0.0.1' },
   );
-  const set = buildContentSet({ registry, ids: IDS });
+  const set = buildContentSet({ registry, ids, version });
   assert.deepEqual(set.problems, []);
   return set;
 }
@@ -159,6 +160,34 @@ function record(h, event, pick) {
   });
   return seen;
 }
+
+test('the eight characters and Ten-Thousand Stars are translated into every language', () => {
+  const load = (lang) => JSON.parse(contentSetFiles(built).get(`i18n/${lang}.json`).body.toString('utf8')).files;
+  const english = load('en');
+  // "1" also counts units in some languages, so only the other values must agree.
+  const numbers = (text) =>
+    [...new Set(text.replace(/【.*?】/g, '').match(/\d+(\.\d+)?/g) ?? [])].filter((n) => n !== '1').sort();
+  for (const lang of ['ja', 'ko', 'zh-TW']) {
+    const files = load(lang);
+    const same = (a, b, label) => {
+      assert.ok(a, `${lang} ${label} is missing`);
+      assert.notEqual(a, b, `${lang} ${label} is untranslated`);
+      assert.deepEqual(numbers(a), numbers(b), `${lang} ${label} numbers`);
+    };
+    const bond = B('ten_thousand_stars');
+    assert.ok(files.bonds[bond].name !== english.bonds[bond].name && files.bonds[bond].desc);
+    for (const slug of Object.keys(CAST))
+      for (const form of ['a', 'b']) {
+        const id = chess(slug, form);
+        const [own, en] = [files.chess[id], english.chess[id]];
+        assert.ok(own?.name && own.skill.name, `${lang} ${id}`);
+        same(own.skill.desc, en.skill.desc, `${id} skill`);
+        same(own.trait.desc, en.trait.desc, `${id} talent`);
+        for (const gid of built.data.chess[id].garrisonIds)
+          same(files.garrisons[gid]?.desc, english.garrisons[gid].desc, gid);
+      }
+  }
+});
 
 test('all eight characters compose with their shared bonds, traits and English text', () => {
   const en = JSON.parse(contentSetFiles(built).get('i18n/en.json').body.toString('utf8')).files;
@@ -269,11 +298,26 @@ test('Sparxie gains 20 Punchline per cast, doubles it from her Energy and hits e
   const points = team.points;
   s.skill.gainSp(99, 'talent');
   h.runUntil(() => hits.length > 0, 3);
+  // Read in the tick of the cast: later ticks add Energy again.
+  near(team.points - points, 20 + s.skill.spCost * 2, 'cast Punchline');
   h.step(7);
-  const pool = team.points - points;
-  assert.ok(pool >= 20 + s.skill.spCost && pool < 20 + s.skill.spCost * 2 + 2, `cast Punchline, got ${pool}`);
   assert.equal(hits.length, enemies.length);
   for (const hit of hits) near(hit, s.s.atk, 'skill hit', 0.01);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Sparxie counts Energy that is gained and spent between two ticks', () => {
+  const h = battle([['s', 'sparxie', 10, 3]], ELATION_ON);
+  const s = h.unit('s');
+  const team = h.b.elation.teams.get('p1');
+  h.step(7);
+  for (let i = 0; i < 3; i++) {
+    s.skill.setSpTotal(0);
+    const before = team.points;
+    s.skill.gainSp(5, 'talent');
+    s.skill.setSpTotal(0);
+    near(team.points - before, 10, 'both shares arrive with the gain');
+  }
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -306,6 +350,44 @@ test('Sparkle speeds up covered Little Giants tiles and weakens enemies without 
   assert.ok(feared.length <= 12);
   h.b.kill(s, null);
   assert.equal(h.unit('side').s.aspd, 100, 'the bonus leaves with her');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Sparkle also speeds up joint-defence allies covered by the shared Little Giants bond', () => {
+  const player = (playerId, seat, units, bonds = {}) => ({
+    playerId,
+    seat,
+    units: units.map(([uid, slug, row, col]) => ({
+      kind: 'chess',
+      uid,
+      chessId: chess(slug),
+      row,
+      col,
+      dir: 'RIGHT',
+    })),
+    bonds,
+  });
+  const h = makeBattle({
+    data,
+    stage: flatStage(),
+    players: [
+      player('p1', 0, [['s', 'sparkle', 10, 3]], {
+        [B('little_giants')]: { active: true, tier: 1, count: 2, layers: 0 },
+      }),
+      player('p2', 1, [
+        ['near', 'blade', 11, 3],
+        ['far', 'firefly', 11, 5],
+      ]),
+    ],
+  });
+  h.step(2);
+  assert.equal(h.unit('near').ownerId, 'p2');
+  assert.ok(h.unit('near').findBuff('bond:littleGiants:damage'), 'the bond covers the ally');
+  assert.equal(h.unit('near').s.aspd, 110);
+  assert.equal(h.unit('far').s.aspd, 100);
+  h.b.kill(h.unit('s'), null);
+  h.step(2);
+  assert.equal(h.unit('near').s.aspd, 100);
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -513,7 +595,7 @@ test('Silver Wolf turns shared Punchline into SP, then into skill time and extra
   const team = h.b.elation.teams.get('p1');
   h.step(7);
   w.skill.setSpTotal(0);
-  team.points += 20;
+  h.b.elation.gain(w, 20);
   h.step(7);
   assert.ok(w.skill.sp >= 20 && w.skill.sp < 21.5, `SP ${w.skill.sp}`);
   h.step(30);
@@ -525,13 +607,39 @@ test('Silver Wolf turns shared Punchline into SP, then into skill time and extra
   const left = w.skill.timeLeft;
   const from = h.b.time;
   const attacks = w.stats.attacks;
-  team.points += 25;
+  h.b.elation.gain(w, 25);
   h.step(7);
   near(w.skill.timeLeft, left + 2 - (h.b.time - from), 'two seconds longer', 0.05);
   assert.ok(w.stats.attacks >= attacks + 2);
   h.step(12);
   assert.ok(hits[0][1].includes('elation'));
   assert.ok(hits[0][0] >= 800, 'the bond formula applies');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Silver Wolf keeps Punchline gains that the end of Aha Instant clears', () => {
+  const h = battle([['w', 'silver-wolf-lv999', 10, 3]], ELATION_ON);
+  const w = h.unit('w');
+  h.spawn(WALL, { pos: [10, 4] });
+  const team = h.b.elation.teams.get('p1');
+  const gainAndClear = (amount) => {
+    h.b.emit('hsr:ahaMoment', { ownerId: 'p1', duration: 0.05 });
+    h.b.elation.gain(w, amount);
+    h.step(3);
+    assert.ok(team.points < 1, 'the pool is cleared');
+    h.step(5);
+  };
+  h.step(7);
+  w.skill.setSpTotal(0);
+  gainAndClear(20);
+  assert.ok(w.skill.sp >= 20 && w.skill.sp < 21.5, `SP ${w.skill.sp}`);
+  w.skill.gainSp(99, 'talent');
+  h.step(8);
+  assert.equal(w.skill.active, true);
+  const left = w.skill.timeLeft;
+  const from = h.b.time;
+  gainAndClear(25);
+  near(w.skill.timeLeft, left + 2 - (h.b.time - from), 'two seconds longer', 0.05);
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -555,7 +663,7 @@ test('a full-length battle with all eight stays inside the script budget', () =>
   );
   for (const row of [9, 10, 11, 12]) h.spawn(WALL, { pos: [row, 5] });
   for (let i = 0; i < 90; i++) {
-    h.b.elation.teams.get('p1').points += 5;
+    h.b.elation.gain(h.unit('silver-wolf-lv999'), 5);
     h.step(30);
   }
   // Blade recovers SP from damage taken and these enemies deal none.
@@ -597,7 +705,7 @@ test('preparation traits: funds, layers, free refreshes and the extra promotion 
   ps.round.spent = 999;
   const mid = ps.layers[girls];
   h.m.dispatch(ps, 'onPrepEnd', {});
-  assert.equal(ps.layers[girls] - mid, base + 16, 'capped at 16');
+  assert.equal(ps.layers[girls] - mid, base + 13, 'capped at 16 for the whole round');
 
   const free = () => ps.shop.freeRefreshes;
   const refreshes = free();
@@ -624,4 +732,53 @@ test('preparation traits: funds, layers, free refreshes and the extra promotion 
   assert.equal(ps.offers.length - offers, 2, 'the normal reward and one more');
   for (let i = 0; i < 2; i++) ps.acquireChess(chess('sparxie'), { source: 'test' });
   assert.equal(ps.offers.length - offers, 3, 'other merges give one');
+});
+
+test('Galactic Voyager repeats the prep-end trait of Aventurine inside his round cap', (t) => {
+  // The roster test supplies the other Voyagers. The plugin scripts are loaded once for the whole file.
+  const { data, rules } = compose('trusted', ['currency-roster-test'], 'act3autochess@V3_1');
+  const id = B('stellar_travelers');
+  for (const [form, once] of [
+    ['a', 3],
+    ['b', 7],
+  ]) {
+    const h = makeMatch({
+      data,
+      rules,
+      mode: 'solo',
+      modeId: officialModeId(data.config, 'solo', 'NORMAL'),
+      test: true,
+      fake: true,
+    }).start();
+    t.after(() => h.m.dispose());
+    h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+    const ps = h.ps('p_0');
+    const put = (chessId) => give(h.m, ps, chessId, 'board', legalTileFor(h.m, ps, chessId));
+    const total = () => Object.values(ps.layers).reduce((sum, n) => sum + n, 0);
+    put(chess('aventurine', form));
+    const uid = [...ps.board.values()][0].uid;
+    const own = () => ps.find(uid).piece;
+    // Layers his trait adds at one deadline, without what the bond and the others add.
+    const gain = (spent) => {
+      const run = (n) => {
+        own().meta = {};
+        ps.round.spent = n;
+        const before = total();
+        const ev = { round: h.m.round, voyager: { uids: [] } };
+        h.m.dispatch(ps, 'onPrepEnd', ev);
+        return [total() - before, ev.voyager.uids.includes(uid)];
+      };
+      const [idle, quiet] = run(0);
+      assert.equal(quiet, false, 'nothing spent, no repeat to announce');
+      const [all, announced] = run(spent);
+      return [all - idle, announced];
+    };
+    put('chess_x_currency_roster_test_053_a'); // Fugue
+    assert.equal(ps.bonds[id].tier, 1);
+    assert.deepEqual(gain(7), [once, false], 'two members do not repeat');
+    put('chess_x_currency_roster_test_055_a'); // Boothill
+    assert.equal(ps.bonds[id].tier, 2);
+    assert.deepEqual(gain(7), [once * 2, true], 'three members repeat once');
+    assert.deepEqual(gain(999), [16, false], 'both triggers share the cap');
+  }
 });

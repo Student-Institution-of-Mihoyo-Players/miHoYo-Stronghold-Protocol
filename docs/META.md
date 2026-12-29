@@ -612,15 +612,16 @@ One handler object per key; a later `register` of the same key **replaces** the 
 the engine built-ins, so content always wins). Sugar: `registry.band(id, h)`, `.bond`, `.garrison`, `.item`,
 `.choice`, `.effect`, `.global`. A bare function registers `{ run: fn }`.
 
-| key                    | runs for                                                                                        | source (`ctx.source`)                                                |
-| ---------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `global:<name>`        | every player, every hook                                                                        | `{ kind:'global' }`                                                  |
-| `band:<bandId>`        | the band's owner                                                                                | `{ kind:'band', bandId, band }`                                      |
-| `bond:<bondId>`        | every player (active or not — check `ctx.bondActive`)                                           | `{ kind:'bond', bondId, bond: {count,active,tier,layers} }`          |
-| `garrison:<effectKey>` | owners of chess whose garrison has that `effectKey`, on its eventType hook only (§2.3)          | `{ kind:'garrison', piece, garrisonId, garrison, bb, bbStr, where }` |
-| `item:<itemKey>`       | items **equipped** on owned chess (every hook); the item itself for onEquip / onArt / onDestroy | `{ kind:'item', piece, holder, item }`                               |
-| `effect:<id>`          | EffectRefs in `ps.effects` whose `key` is this key                                              | `{ kind:'effect', ref }`                                             |
-| `choice:<effectId>`    | the picker (and teammates for team cards) when the card is applied                              | `{ kind:'choice', card }`                                            |
+| key                     | runs for                                                                                                                 | source (`ctx.source`)                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `global:<name>`         | every player, every hook                                                                                                 | `{ kind:'global' }`                                                  |
+| `band:<bandId>`         | the band's owner                                                                                                         | `{ kind:'band', bandId, band }`                                      |
+| `bond:<bondId>`         | every player (active or not — check `ctx.bondActive`)                                                                    | `{ kind:'bond', bondId, bond: {count,active,tier,layers} }`          |
+| `garrison:<effectKey>`  | owners of chess whose garrison has that `effectKey`, on its eventType hook only (§2.3)                                   | `{ kind:'garrison', piece, garrisonId, garrison, bb, bbStr, where }` |
+| `garrison:<garrisonId>` | owners of chess with that garrison when its `effectKey` is `NONE`: the way for a plugin script to run its own prep trait | as above                                                             |
+| `item:<itemKey>`        | items **equipped** on owned chess (every hook); the item itself for onEquip / onArt / onDestroy                          | `{ kind:'item', piece, holder, item }`                               |
+| `effect:<id>`           | EffectRefs in `ps.effects` whose `key` is this key                                                                       | `{ kind:'effect', ref }`                                             |
+| `choice:<effectId>`     | the picker (and teammates for team cards) when the card is applied                                                       | `{ kind:'choice', card }`                                            |
 
 `itemKey` = item id without `_a`/`_b` (`chess_item_1_03_e`); Arts have no suffix (`chess_item_6_02_m`).
 Normal and golden share the key: read `ctx.gd.item(ctx.source.piece.id).params` (or `ev.item`) for the numbers.
@@ -1352,6 +1353,8 @@ existing draw sequence.
 `server/testMode.js` gates immutable test rooms. `shared/testMode.js` validates the bounded command catalogue; `server/match/match/testCommands.js` invokes normal match/player primitives for the current host. Normal matches reject every `g.test` and omit all test metadata. Test rooms require join/watch acknowledgement, suppress awards and local records, and expose their audit tail. `server/match/testTrace.js` writes init/call/timer inputs to the server logger; `server/match/testReplay.js` re-simulates a complete journal with identical build/content. See [deployment](DEPLOY.md) and [playing](https://github.com/Student-Institution-of-Mihoyo-Players/Mihoyo-Stronghold-Protocol/blob/2327d818d8d9a126cb72225d9bba099e99e4bdcd/docs/PLAYING.md) for controls and assumptions.
 
 ### Plugin bond records (0.3.1)
+
+Phantasmoon Games uses `BOARD_AND_DECK` for activation. Virtual member bonuses (including Harmony) contribute to activation and tier thresholds, while its tier-two `onPrepStart` counts only distinct actual board and regular hand base IDs carrying the bond (including equipment grants, excluding the temporary Bench and virtual member bonuses). The shared `settleCoins` handler pays each 10-layer milestone once per player from persistent layers, including battle gains at SETTLE. The preparation deadline defers the award to the next income payment. See [Phantasmoon Games](../plugins/currency-protocol/README.md#phantasmoon-games-幻月游戏).
 
 Namespaced plugin bonds use `GameData` and `computeBonds` unchanged: BOARD / BOARD_AND_DECK / BOARD_ALL_CHESS,
 core/extra classification and persistent capped layers. `data.dsl` prep specs can guard funds/layers/gainItem on

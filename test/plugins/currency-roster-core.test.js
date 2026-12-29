@@ -421,6 +421,18 @@ test('the standalone plugins restore 60 shop operators with one entry per roster
     assert.equal(own[0].tier, cost, name);
     assert.ok(!shop.some((c) => c.name === shown(name)), name);
   }
+  // Complete bond membership of all 60, from the design roster to the composed shop.
+  const bondNames = (ids) => ids.map((id) => data.bonds[id].name).sort();
+  const membership = (chess) => bondNames(chess.bonds);
+  for (const { name, standalonePlugin, bonds } of roster.characters) {
+    const prefix = standalonePlugin && `char_x_${standalonePlugin.replaceAll('-', '_')}_`;
+    const own = shop.find((c) => (prefix ? c.charId.startsWith(prefix) : c.name === shown(name)));
+    assert.ok(own, name);
+    assert.deepEqual(membership(own), [...bonds].sort(), `${name} normal`);
+    assert.deepEqual(membership(data.chess[own.chessId.replace(/_a$/, '_b')]), [...bonds].sort(), `${name} elite`);
+  }
+  for (const { name, members } of roster.bonds)
+    assert.equal(shop.filter((c) => membership(c).includes(name)).length, members.length, name);
 });
 
 test('every compatible standalone character plugin has grantable normal and elite console choices', (t) => {

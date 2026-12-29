@@ -1,6 +1,5 @@
 import { kit } from 'sp:sdk@1';
 
-const LITTLE_GIANTS = 'bond_x_currency_protocol_little_giants';
 const SPEED_KEY = 'plugin:hsr-sparkle:giant-speed';
 const AREA = [
   [0, 0],
@@ -11,21 +10,6 @@ const AREA = [
   [1, 1],
 ];
 const live = (u) => u.alive && u.deployed && !u.hidden;
-const isGiant = (u) => !!(u.def?.bonds ?? u.def?.raw?.bonds)?.includes(LITTLE_GIANTS);
-
-/** Characters standing where the owner's active Little Giants bond reaches: four tiles, eight at tier two. */
-function giantTargets(battle, unit) {
-  const bond = battle.getPlayer(unit.ownerId)?.bonds?.[LITTLE_GIANTS];
-  if (!bond?.active) return new Set();
-  const team = battle.allyUnits.filter((u) => u.kind === 'op' && u.ownerId === unit.ownerId && live(u));
-  const giants = team.filter(isGiant);
-  const near = (a, b) => {
-    const dr = Math.abs(a.tileR - b.tileR);
-    const dc = Math.abs(a.tileC - b.tileC);
-    return bond.tier >= 2 ? Math.max(dr, dc) === 1 : dr + dc === 1;
-  };
-  return new Set(team.filter((u) => giants.some((g) => near(u, g))));
-}
 
 export default function setup(sp) {
   sp.kits.register('char_x_hsr_sparkle_one', (bb) => {
@@ -36,7 +20,7 @@ export default function setup(sp) {
 
     function syncSpeed(battle, unit) {
       const held = unit.mem.sparkleSpeed;
-      const next = live(unit) ? giantTargets(battle, unit) : new Set();
+      const next = new Set(live(unit) ? battle.allyUnits.filter((u) => battle.littleGiants?.covers(u)) : []);
       for (const u of held)
         if (!next.has(u)) {
           const buff = u.findBuff(SPEED_KEY);
@@ -75,11 +59,14 @@ export default function setup(sp) {
       },
       install(battle, unit) {
         unit.mem.sparkleSpeed = new Set();
-        battle.on('battleStart', () => syncSpeed(battle, unit), { owner: unit });
-        battle.on('deploy', ({ unit: u }) => u.side === 'ally' && syncSpeed(battle, unit), { owner: unit });
-        battle.on('death', ({ unit: u }) => u.side === 'ally' && syncSpeed(battle, unit), { owner: unit });
-        // Covers moves without a redeployment.
-        battle.every(1, () => syncSpeed(battle, unit), { owner: unit });
+        const sync = () => syncSpeed(battle, unit);
+        // The shared bond decides who is covered, joint-defence allies included, and reports each change.
+        battle.on('hsr:littleGiants', sync, { owner: unit });
+        battle.on('battleStart', sync, { owner: unit });
+        battle.on('deploy', ({ unit: u }) => u === unit && sync(), { owner: unit });
+        battle.on('death', ({ unit: u }) => u === unit && sync(), { owner: unit });
+        // Another Sparkle's bonus can end while the coverage stays.
+        battle.every(1, sync, { owner: unit });
       },
     };
   });

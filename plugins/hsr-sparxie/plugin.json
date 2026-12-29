@@ -22,7 +22,10 @@
     "sim": "sim/index.js"
   },
   "i18n": {
-    "en": "i18n/en.json"
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
   },
   "description": {
     "zh": "高台远程角色，技能积攒笑点并攻击范围内所有敌人。",
