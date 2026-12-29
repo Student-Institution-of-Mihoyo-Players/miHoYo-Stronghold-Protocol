@@ -106,7 +106,7 @@ import { sideLayout, watchHudLayout } from '../ui/hudLayout.js';
 import { TopBar, liveLp, ownLeaks, uniteRemaining, tempInfo, tempReadyReason } from '../ui/hud.js';
 import { listenVoyager } from '../ui/voyagerStage.js';
 import { useBandStage } from '../ui/useBandStage.js';
-import { BondStrip, BondPopup } from '../ui/bondStrip.js';
+import { BondStrip, BondPopup, QuintetCounter } from '../ui/bondStrip.js';
 import { TeamPanel } from '../ui/teamPanel.js';
 import { ShopBar } from '../ui/shopBar.js';
 import { regLook } from '../ui/regHud.js';
@@ -2801,6 +2801,12 @@ function MatchScreen() {
         clocks=${combat && field?.fieldId === hud?.fieldId ? hud?.railClocks : null}
         playerId=${scoutPid ?? myId} />
 
+      <${QuintetCounter} bonds=${pen ? null : stripBonds} quintetCasts=${
+        combat || settleMode
+          ? ((combat && field?.fieldId === hud?.fieldId ? hud?.quintetCasts?.[strip.ownerId] : undefined) ??
+            (field?.fieldId === battleState?.fieldId ? battleState?.quintetCasts?.[strip.ownerId] : undefined))
+          : null
+      } />
       <div class=${cx('gm__bonds', pfBondRings && 'gm__bonds--pf')} style=${pfBondRings || null}>
         <button type="button" class="bonds-toggle" aria-expanded=${!bondsCollapsed} aria-controls="match-bond-strip"
           aria-label=${bondsCollapsed ? t('展开盟约') : t('收起盟约')} title=${bondsCollapsed ? t('展开盟约') : t('收起盟约')}

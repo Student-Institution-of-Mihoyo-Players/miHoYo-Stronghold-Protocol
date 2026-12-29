@@ -27,6 +27,8 @@
 //   are resolved by Battle (getToken(id, owner.defId, owner.def.loadout)), not here.
 // registerAllMeta(registry) — calls each domain module's registerMeta(registry) (prep side, server boot).
 
+import { marchKit } from './hsr/march.js';
+import { evernightKit } from './hsr/evernight.js';
 import { anaxaKit } from './hsr/anaxa.js';
 import { cipherKit } from './hsr/cipher.js';
 import { hyacineKit } from './hsr/hyacine.js';
@@ -160,6 +162,8 @@ function registeredKit(def, reg) {
 
 /** Official kit key or file stem; no path supplied by a plugin is ever imported. */
 export function officialKit(ref) {
+  if (ref === 'char_x_hsr_march_test_one') return marchKit;
+  if (ref === 'char_x_hsr_evernight_test_evernight') return evernightKit;
   if (ref === 'char_x_hsr_anaxa_test_anaxa') return anaxaKit;
   if (ref === 'char_x_hsr_cipher_one') return cipherKit;
   if (ref === 'char_x_hsr_hyacine_one') return hyacineKit;

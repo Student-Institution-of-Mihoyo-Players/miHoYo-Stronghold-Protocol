@@ -375,3 +375,16 @@ export function BondPopup({
     </section>
   </div>`;
 }
+
+export function QuintetCounter({ bonds, quintetCasts }) {
+  const bond = bonds?.find((b) => b.active && b.bondId === 'bond_x_currency_protocol_high_cloud_quintet');
+  if (!bond) return null;
+  const n = quintetCasts ?? bond.quintetCasts ?? 0;
+  const name = data.lookup('bonds', bond.bondId)?.name || t('盟约');
+  return html`<div class="gm__quintet num" role="progressbar" aria-label=${name}
+    aria-valuemin="0" aria-valuemax="10" aria-valuenow=${n}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 2l-2 6L8 18l-3-3L16 4zM3 12l9 9M2 22l6-6" /></svg>
+    <span>${name}</span><strong>${n}/10</strong>
+    <i style=${{ width: n * 10 + '%' }}></i>
+  </div>`;
+}

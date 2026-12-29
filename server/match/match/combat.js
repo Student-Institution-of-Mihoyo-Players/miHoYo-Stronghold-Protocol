@@ -218,6 +218,10 @@ export class MatchCombat {
         );
         // the views show the layers the battle reached until settle() makes them persistent (DESIGN §20.15)
         const ps = this.players.get(pid);
+        if (ps && pp?.quintetCasts != null && ps.quintetCasts !== pp.quintetCasts) {
+          ps.quintetCasts = pp.quintetCasts;
+          ps.dirty();
+        }
         if (ps) reconcileCommandChests(ps, pp);
         const gains = pp && pp.layerGains && typeof pp.layerGains === 'object' ? pp.layerGains : null;
         if (ps && gains && Object.keys(gains).length) {

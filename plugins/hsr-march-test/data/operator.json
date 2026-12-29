@@ -19,10 +19,10 @@
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 1000,
-        "atk": 280,
-        "def": 120,
-        "bat": 1,
+        "maxHp": 1750,
+        "atk": 330,
+        "def": 190,
+        "bat": 1.6,
         "cost": 10,
         "blockCnt": 2
       },
@@ -34,10 +34,10 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 1250,
-        "atk": 370,
-        "def": 160,
-        "bat": 1,
+        "maxHp": 2250,
+        "atk": 410,
+        "def": 235,
+        "bat": 1.6,
         "cost": 10,
         "blockCnt": 2
       },
@@ -45,70 +45,24 @@
         [0, 0],
         [0, 1],
         [0, 2]
-      ],
-      "skills": [
-        {
-          "skillId": "skx_hsr_march_test_frostguard",
-          "name": "Frostguard",
-          "desc": "Automatically shields the injured ally with the lowest remaining HP percentage in range for {shield:0%} of March's max HP. The shield lasts up to 6 seconds.",
-          "skillType": "AUTO",
-          "spCost": 10,
-          "initSp": 5,
-          "bb": {
-            "shield": 0.4
-          },
-          "default": true
-        }
       ]
     }
   },
   "skills": [
     {
-      "skillId": "skx_hsr_march_test_frostguard",
-      "name": "Frostguard",
-      "desc": "Automatically shields the injured ally with the lowest remaining HP percentage in range for {shield:0%} of March's max HP. The shield lasts up to 6 seconds.",
+      "skillId": "skx_hsr_march_test_ice_rain",
+      "name": "冰刻箭雨之时",
+      "desc": "对攻击范围内所有敌人造成50%攻击力的物理伤害，冻结2秒。冷却7秒。",
       "skillType": "AUTO",
-      "spCost": 10,
-      "initSp": 5,
-      "bb": {
-        "shield": 0.3
-      },
+      "spType": "INCREASE_WHEN_TAKEN_DAMAGE",
+      "spCost": 25,
+      "initSp": 7,
+      "duration": 0,
       "default": true
     }
   ],
   "kit": {
-    "dsl": {
-      "dsl": 1,
-      "pluginId": "hsr-march-test",
-      "skill": {
-        "kind": "instant",
-        "trigger": {
-          "rule": "SKILL_RANGE",
-          "allies": true
-        },
-        "on": {
-          "start": [
-            {
-              "shield": {
-                "target": "lowestHpAlly",
-                "amount": {
-                  "mul": [
-                    {
-                      "bb": "shield"
-                    },
-                    {
-                      "stat": "maxHp",
-                      "of": "self"
-                    }
-                  ]
-                },
-                "duration": 6
-              }
-            }
-          ]
-        }
-      }
-    }
+    "ref": "char_x_hsr_march_test_one"
   },
   "art": {
     "ref": "char_126_shotst",
@@ -122,6 +76,62 @@
     }
   },
   "trait": {
-    "desc": "阻挡／中近距离输出。释放飞剑对范围内一个敌人造成物理伤害。 / Blocks enemies and launches a sword at one target for physical damage."
+    "desc": "<整备期结束时>自身已激活的羁绊各+1层。",
+    "translations": {
+      "en": "At preparation end, gain 1 layer on each active bond."
+    },
+    "dsl": {
+      "dsl": 1,
+      "meta": {
+        "on": [
+          {
+            "when": "prepEnd",
+            "if": {
+              "bondActive": "bond_x_currency_protocol_express_rail"
+            },
+            "do": [
+              {
+                "layers": {
+                  "bond": "bond_x_currency_protocol_express_rail",
+                  "amount": 1
+                }
+              }
+            ]
+          },
+          {
+            "when": "prepEnd",
+            "if": {
+              "bondActive": "bond_x_currency_protocol_follow_up"
+            },
+            "do": [
+              {
+                "layers": {
+                  "bond": "bond_x_currency_protocol_follow_up",
+                  "amount": 1
+                }
+              }
+            ]
+          },
+          {
+            "when": "prepEnd",
+            "if": {
+              "bondActive": "bond_x_currency_protocol_guard"
+            },
+            "do": [
+              {
+                "layers": {
+                  "bond": "bond_x_currency_protocol_guard",
+                  "amount": 1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "projectile": "arrow",
+  "traitBase": {
+    "desc": "射箭造成100%攻击力的物理伤害。受伤后有20%概率对攻击者造成20%攻击力的物理伤害并施加3秒寒冷。"
   }
 }

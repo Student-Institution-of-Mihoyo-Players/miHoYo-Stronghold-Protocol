@@ -231,6 +231,7 @@ export class PlayerViews {
       deployCount: this.deployCount,
       // + the mode-off bonds it has members of (`off: true`, the strip's grey 本局禁用 discs — bondsMeta.offBondCounts)
       bonds: bondList(this.gd, this.bondsView(), {
+        quintetCasts: this.quintetCasts,
         full: true,
         off: offBondCounts(this.gd, this),
         effectOverrides: commandBondOverrides(this),

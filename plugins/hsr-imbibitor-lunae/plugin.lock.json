@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "43d37b6c7cb8c10e74eff5a7907646689b0b6e5f371252a9f652123a14c74ab9",
-      "bytes": 3508
+      "sha256": "fdd11dae4152d8cdc08989b72ff3cc4c44433d44d99562df9765ed74e0e202b0",
+      "bytes": 3742
     },
     "assets/art/imbibitor-lunae/avatar.png": {
       "sha256": "22ce16fab260660c226648efe1982fc4a2e2869536cecda237491ab04f60aed9",
@@ -77,8 +77,8 @@
       "bytes": 2500
     },
     "sim/index.js": {
-      "sha256": "84fdb85d2837b2da59428fea538d3c6dc3b1f94e04a8b6024ad785eceac2341a",
-      "bytes": 4465
+      "sha256": "859fa35808463ab9a8226db48ce9c932b78fc58176c2780c34ca948209417059",
+      "bytes": 4500
     }
   },
   "spine": {

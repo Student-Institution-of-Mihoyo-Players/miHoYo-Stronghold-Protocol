@@ -12,6 +12,15 @@ import { pieceDir, parseDir, mergeTile } from '../board.js';
 import { MAX_OFFER_SLOTS } from './common.js';
 import { onMerge } from '../botEmotes.js';
 
+// [ASSUMED] Both merging copies and promoting in place count as upgrades,
+// checked against bond activation after recomputing the board and Bench.
+// Receiving an already-Elite character does not.
+function rewardGuildPromotion(ps) {
+  if (!ps.bonds.bond_x_currency_protocol_ten_thousand_stars?.active) return;
+  ps.shop.freeRefreshes++;
+  ps.dirty();
+}
+
 /**
  * 精英化 keeps the sale price (the owner, 2026-11-14: 「精英化应该继承售价的」, DESIGN §37.209): the elite takes the highest
  * effect-resolved price among the merged copies (meta.sellPrice, with that copy's sellBonus / sellFixed), when it is
@@ -81,8 +90,8 @@ export class PlayerAcquire {
       if (!owned) return null;
     } else {
       this.stow(piece, { allowTemp: true, toTemp });
+      this.recompute();
     }
-    this.recompute();
     // [ASSUMED] Custom gain fires for the acquired copy, not the elite produced by a merge.
     // Silent setup acquisitions are still acquisitions; official gain behavior stays unchanged.
     gainAha(this, rec);
@@ -175,6 +184,8 @@ export class PlayerAcquire {
       area: where,
     });
     onMerge(this.m, this, { kind: 'chess' }); // AI bot says "害怕" on its 3rd chess merge of a round (enabled by default; SP_BOT_EMOTES=0 silences it)
+    this.recompute();
+    rewardGuildPromotion(this);
     return elite;
   }
 
@@ -188,6 +199,7 @@ export class PlayerAcquire {
     piece.poolCopies = (piece.poolCopies || 0) + this.m.pool.take(base, extra, { overdraw: true });
     piece.id = goldenId;
     this.recompute();
+    rewardGuildPromotion(this);
     // an elite on the board tops its summon stacks up to the elite's deploy limit, like an elite merged onto a tile
     // (_mergeChess → grantTokensFor): 麦哲伦 / 令 3 → 4, 望 6 → 7 with their modules (0.2.0 review round 17)
     if ([...this.board.values()].includes(piece)) this.grantTokensFor(piece);

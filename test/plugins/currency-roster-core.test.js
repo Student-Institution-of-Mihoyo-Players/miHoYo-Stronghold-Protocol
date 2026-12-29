@@ -10,7 +10,9 @@ import { computeBonds } from '../../server/match/bondsMeta.js';
 import { makeMatch, DATA, give, legalTileFor } from '../match/harness.js';
 import { officialModeId } from '../../shared/versions.js';
 import { installOperatorTraits } from '../../public/js/battle/operatorTraits.js';
-import { setGameData } from '../../server/sim/content/support/index.js';
+import { setGameData, tileKey } from '../../server/sim/content/support/index.js';
+import { compactResult, resultDigest } from '../../server/sim/spec.js';
+import { validateClientResult } from '../../server/match/fields.js';
 import { canPlace, positionClass } from '../../server/match/board.js';
 import { deploymentForAttack } from '../../shared/plugins/hsrCombat.js';
 import { resolveProfile } from '../../server/sim/professions.js';
@@ -199,6 +201,178 @@ test('the design roster is the only visible shop roster in its test version', (t
     };
     assert.deepEqual(walk(data[file]), [], `${file} still grants an original roster character`);
   }
+});
+
+test('High-Cloud Quintet carries nine casts, rewards only deployed members and shares DMG once', (t) => {
+  const set = composed(t, ['hsr-imbibitor-lunae', 'hsr-blade'], true);
+  const id = 'bond_x_currency_protocol_high_cloud_quintet';
+  const en = JSON.parse(contentSetFiles(set).get('i18n/en.json').body.toString('utf8')).files.bonds[id];
+  assert.equal(en.name, 'High-Cloud Quintet');
+  assert.match(en.desc, /Five Knights Synergy/);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const deploy = (suffix) => {
+    const own = { '003': 'hsr_imbibitor_lunae_one', '012': 'hsr_blade_one' }[suffix];
+    const chess = 'chess_x_' + (own ?? 'currency_roster_test_' + suffix) + '_a';
+    give(h.m, ps, chess, 'board', legalTileFor(h.m, ps, chess));
+  };
+  const start = () => {
+    const input = ps.battleInput();
+    input.bonds[id].layers = 0;
+    const field = makeBattle({ data: new DataSource(set.data), players: [input] });
+    field.b.start();
+    assert.deepEqual(field.b.errors, []);
+    return field;
+  };
+  deploy('049');
+  deploy('036');
+  assert.equal(ps.bonds[id].tier, 1);
+  const first = start().b;
+  const caster = first.allyUnits[0];
+  for (let i = 0; i < 9; i++) assert.ok(caster.skill.activate('manual', { extra: true }));
+  const spec = { kind: 'normal', players: [ps.battleInput()], spawns: [], round: 1 };
+  const raw = compactResult(first.result());
+  assert.equal(raw.perPlayer.p_0.quintetCasts, 9);
+  const checked = validateClientResult(spec, raw);
+  assert.ok(checked.ok, JSON.stringify(checked));
+  const digest = resultDigest(raw);
+  raw.perPlayer.p_0.quintetCasts = 10;
+  assert.notEqual(resultDigest(raw), digest);
+  assert.equal(validateClientResult(spec, raw).ok, false);
+  h.m.phase = 'COMBAT';
+  h.m.fields = [{ players: ['p_0'] }];
+  h.m._finishCombat(() => checked.result);
+  assert.equal(ps.battleInput().quintetCasts, 9);
+  assert.equal(ps.privateView().bonds.find((b) => b.bondId === id).quintetCasts, 9);
+
+  // Replay this snapshot with only two members. The extra casts still fire but grant no layers.
+  const low = start();
+  assert.equal(low.b.getPlayer('p_0').bonds[id].quintetCasts, 9);
+  const live = low.b.allyUnits.find((u) => u.defId.endsWith('049_a'));
+  let extras = 0;
+  low.b.on('skillStart', ({ reason }) => {
+    if (reason === 'highCloudQuintet') extras++;
+  });
+  live.skill.gainSp(live.skill.spCost, 'bond');
+  assert.ok(live.skill.activate('manual'));
+  low.step();
+  assert.equal(low.b._pp('p_0').quintetCasts, 0);
+  assert.equal(low.b.getPlayer('p_0').bonds[id].quintetCasts, 0);
+  assert.equal(low.b.getPlayer('p_0').bonds[id].layers, 0);
+  assert.equal(extras, 2);
+  assert.deepEqual(low.b.errors, []);
+
+  // Two triggers without a target bank one bonus. A new deployment must not inherit it.
+  for (const redeployed of [false, true]) {
+    const field = start();
+    const [leader, waiting] = field.b.allyUnits;
+    waiting.skill.rule = 'SINGLE_ENEMY';
+    waiting.skill.cooldownUntil = 99;
+    let released = 0;
+    field.b.on('skillStart', ({ unit, reason }) => {
+      if (unit === waiting && reason === 'highCloudQuintet') released++;
+    });
+    for (let i = 0; i < 11; i++) assert.ok(leader.skill.activate('manual', { extra: true }));
+    field.step();
+    assert.equal(released, 0);
+    const rewards = field.eventsOf('fx').filter((e) => e[1] === 'quintetSynergy');
+    assert.deepEqual(
+      rewards.map((e) => e[4].members.find((m) => m.id === waiting.id).count),
+      [1, 1],
+    );
+    if (redeployed) waiting.deploySeq++;
+    field.spawn('enemy_1422_lrsldr', {
+      pos: [waiting.tileR - 1, waiting.tileC],
+      mods: { hpMul: 1000, speedMul: 0, atkMul: 0 },
+    });
+    for (let i = 0; i < 5; i++) field.step();
+    assert.equal(released, redeployed ? 0 : 1);
+    const spent = field.eventsOf('fx').filter((e) => e[1] === 'quintetSpent' && e[4].id === waiting.id);
+    assert.deepEqual(
+      spent.map((e) => e[4].count),
+      redeployed ? [] : [0],
+    );
+    assert.equal(field.b._pp('p_0').quintetCasts, 0);
+    assert.deepEqual(field.b.errors, []);
+  }
+
+  deploy('025');
+  assert.equal(ps.bonds[id].tier, 2);
+  const middle = start();
+  const jingliu = middle.b.allyUnits.find((u) => u.defId.endsWith('025_a'));
+  assert.ok(jingliu.skill.activate('manual', { extra: true }));
+  middle.step();
+  assert.equal(middle.b._pp('p_0').layerGains[id], 3);
+  assert.deepEqual(middle.b.errors, []);
+
+  deploy('012');
+  deploy('003');
+  deploy('010');
+  assert.equal(ps.bonds[id].tier, 3);
+  const second = start();
+  const b = second.b;
+  const outside = b.allyUnits.find((u) => u.defId.endsWith('010_a'));
+  const team = b.allyUnits.filter((u) => u !== outside && u.kind === 'op');
+  assert.equal(team.length, 5);
+  const trigger = team.find((u) => u.defId.endsWith('049_a'));
+  const casts = [];
+  b.on('skillStart', ({ unit, reason }) => {
+    if (reason === 'highCloudQuintet') casts.push(unit.id);
+  });
+  for (const u of team) {
+    u.skill.cooldownUntil = 99;
+    u.skill.gainSp(3, 'bond');
+  }
+  const energy = team.map((u) => u.skill.spTotal);
+  assert.ok(outside.skill.activate('manual', { extra: true }));
+  assert.equal(b._pp('p_0').quintetCasts, 9);
+  assert.ok(trigger.skill.activate('manual', { extra: true }));
+  second.step();
+  assert.deepEqual(b.errors, []);
+  assert.equal(b._pp('p_0').quintetCasts, 0);
+  assert.equal(b._pp('p_0').layerGains[id], 5);
+  const synergy = second.eventsOf('fx').find((e) => e[1] === 'quintetSynergy');
+  assert.equal(synergy[4].members.length, 5);
+  assert.ok(synergy[4].members.every((m) => m.count === 1 && m.defId === team.find((u) => u.id === m.id).defId));
+  const dragon = team.find((u) => u.defId.includes('imbibitor_lunae'));
+  // Both standalone skills need an enemy in range, so their extra casts wait.
+  const blade = team.find((u) => u.defId.includes('hsr_blade'));
+  assert.deepEqual(
+    casts.slice().sort(),
+    team
+      .filter((u) => u !== dragon && u !== blade)
+      .map((u) => u.id)
+      .sort(),
+  );
+  // Blade reaches his own tile and the tiles ahead, but not the one beside him.
+  for (const pos of [
+    [dragon.tileR - 1, dragon.tileC],
+    [blade.tileR, blade.tileC],
+  ])
+    second.spawn('enemy_1422_lrsldr', { pos, mods: { hpMul: 1000, speedMul: 0, atkMul: 0 } });
+  second.step();
+  second.step();
+  assert.deepEqual(casts.sort(), team.map((u) => u.id).sort());
+  assert.ok(team.every((u, i) => u.skill.spTotal >= energy[i]));
+  const foe = second.spawn('enemy_1422_lrsldr', { pos: [1, 1], mods: { hpMul: 1000, speedMul: 0 } });
+  const damage = (source) => b.dealDamage({ source, target: foe, type: 'true', amount: 100 });
+  for (const u of team) u.rangeKeySet = new Set([tileKey(outside), tileKey(trigger)]);
+  assert.equal(b.getPlayer('p_0').bonds[id].layers, 5);
+  assert.equal(damage(trigger), 122);
+  assert.equal(damage(outside), 122);
+  for (const u of team) u.rangeKeySet = new Set();
+  assert.equal(damage(outside), 100);
+
+  assert.deepEqual(b.errors, []);
 });
 
 test('Energy counts distinct board members and fills squad SP from a match snapshot', (t) => {

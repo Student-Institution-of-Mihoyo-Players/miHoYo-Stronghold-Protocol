@@ -86,7 +86,7 @@
 import { net as appNet } from '../net.js';
 import { store as appStore } from '../store.js';
 import { contentFor as appContentFor, simContent as appSimContent, contentSet as appContentSet } from '../content.js';
-import { fxForm } from '../../../shared/protocol.js';
+import { isStateFx } from '../../../shared/protocol.js';
 import { spectateEffects } from './observe.js';
 import { recordError, setBattleSource } from '../diag.js';
 import { loadBrowserSim } from './simLoader.js';
@@ -108,7 +108,7 @@ const STATE_EV = new Set(['spawn', 'die', 'deploy', 'status', 'skill', 'leak']);
  * The b.ev tuples a catch-up frame or the hidden-tab backlog keeps: the state-bearing kinds, and every fx that sets an
  * enemy's model form (shared/protocol.js fxForm — dropped, the view kept the old model: player report #5 after 0.1.0).
  */
-export const keepsState = (x) => Array.isArray(x) && (STATE_EV.has(x[0]) || fxForm(x) !== undefined);
+export const keepsState = (x) => Array.isArray(x) && (STATE_EV.has(x[0]) || isStateFx(x));
 /**
  * Hidden-tab backlog cap (tuples) of the battle on screen. Past it the backlog is compacted (compactHeld: only the last
  * 'status' per unit and status, the last 'skill' per unit — what the view ends up showing); only a backlog still past it
@@ -471,6 +471,7 @@ export function createBattleRunner(deps) {
       uniteLeft: uniteLeftMap(),
       ensemble: activeEnsemble(e) ? e.battle?.ensemble : undefined,
       bondLayers: layerMap(),
+      ...(e.quintetCasts && { quintetCasts: { ...e.quintetCasts } }),
     };
   }
 
@@ -493,6 +494,13 @@ export function createBattleRunner(deps) {
    */
   function noteLeaks(e) {
     noteLayers(e);
+    // Unlike layers, the cast counter wraps and advances even in layer-frozen battles.
+    for (const pid of e.members) {
+      const count = e.battle?.getPlayer?.(pid)?.bonds?.bond_x_currency_protocol_high_cloud_quintet?.quintetCasts;
+      if (count == null || e.quintetCasts?.[pid] === count) continue;
+      (e.quintetCasts ??= {})[pid] = count;
+      leaksDirty = true;
+    }
     if (e.kind === 'unite') {
       noteUniteLeft(e);
       return;

@@ -77,7 +77,7 @@ export default function setup(sp) {
   sp.kits.register(CHAR, (bb) => ({
     skill: {
       kind: 'instant',
-      trigger: 'SP_FULL',
+      trigger: { rule: 'SP_FULL', extraEnemyInRange: true },
       endCooldown: bb.end_cooldown,
       onStart({ battle, unit }) {
         const amount = unit.s.atk * bb.atk_scale;

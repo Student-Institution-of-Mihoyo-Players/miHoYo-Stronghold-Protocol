@@ -588,6 +588,31 @@ test('Yao Guang never attacks, blesses Elation allies and strikes enemies during
   assert.deepEqual(h.b.errors, []);
 });
 
+test('Blade banks the Five Knights Synergy cast until an enemy is in range and keeps his cooldown', () => {
+  const quintet = B('high_cloud_quintet');
+  const h = battle([['b', 'blade', 10, 3]], { [quintet]: { active: true, tier: 1, count: 2, layers: 0 } });
+  const u = h.unit('b');
+  const casts = record(h, 'skillStart', (c) => (c.unit === u ? c.reason : undefined));
+  for (let i = 0; i < 10; i++) {
+    u.skill.activate('test', { extra: true });
+    h.step(2);
+  }
+  assert.equal(h.b.getPlayer('p1').bonds[quintet].quintetCasts, 0, 'the tenth cast triggers the synergy');
+  h.step(30);
+  assert.equal(casts.length, 10, 'no enemy, so the extra cast waits');
+  u.skill.setSpTotal(0);
+  const ready = u.skill.cooldownUntil;
+  const hits = record(h, 'damageApplied', (c) => (c.dmg.tags.includes('plugin:hsr-blade') ? c.hpRemoved : undefined));
+  h.spawn(WALL, { pos: [10, 4] });
+  h.step(3);
+  assert.deepEqual(casts.slice(10), ['highCloudQuintet']);
+  near(hits[0], u.s.maxHp * 1.2, 'skill damage with the 20% bond bonus', 0.01);
+  assert.equal(u.skill.cooldownUntil, ready);
+  h.step(30);
+  assert.equal(casts.length, 11, 'spent once');
+  assert.deepEqual(h.b.errors, []);
+});
+
 test('Silver Wolf turns shared Punchline into SP, then into skill time and extra attacks', () => {
   const h = battle([['w', 'silver-wolf-lv999', 10, 3]], ELATION_ON);
   const w = h.unit('w');

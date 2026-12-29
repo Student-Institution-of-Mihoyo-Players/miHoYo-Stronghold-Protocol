@@ -19,7 +19,8 @@ The [character and summon records](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51Y
 开拓银轨 → 丹恒·饮月 → 丹恒·腾荒. The basic attack hits one target for 100% ATK.
 The skill deals 300% ATK to all enemies in the 3×5 attack grid, including airborne enemies.
 It starts with 5 of 20 SP, recovers naturally and has a 5s cooldown. A train departure
-immediately grants another cast. When Counter is selected and active, 40% of damage to
+immediately grants another cast. Five Knights Synergy also grants an extra cast, which waits for an enemy in range.
+When Counter is selected and active, 40% of damage to
 a non-Counter operator is shared among deployed Counter members. The companion takes
 the owner's share while present. Other members keep their shares.
 
@@ -28,8 +29,9 @@ the owner's share while present. Other members keep their shares.
 - The record leaves base stats blank. The Caster has 1800/2350 HP, 620/810 ATK, 150/195 DEF,
   20 RES, a 1.6s interval and 22 DP. Both forms deal Arts damage and block one.
   The companion has 3800/5000 HP, 420/560 DEF and 20 RES. He leaves with the owner.
-- The extra cast consumes neither SP nor the normal cooldown. Only a matching
-  `hsr:trainDeparture` from the shared Space Anchor schedule triggers it.
+- Extra casts consume neither SP nor the normal cooldown. A matching `hsr:trainDeparture` from the shared Space Anchor
+  schedule triggers an immediate extra cast; the High-Cloud Quintet's Five Knights Synergy queues at most one extra
+  cast, retained until a target is in range or the deployment ends.
   Counter transfers resolved damage and
   returns it to the owner when the companion is absent. This plugin implements the
   sharing needed for the talent. It does not assign unspecified team HP or reflection scaling.

@@ -149,6 +149,7 @@ export class MatchViews {
         // A 规程 replacement adds `effectId` and, when that bond has no members yet, a zero row the strip does not draw.
         bonds: ps.alive
           ? bondList(this.gd, ps.bondsView(), {
+              quintetCasts: ps.quintetCasts,
               off: offBondCounts(ps.gd || this.gd, ps),
               effectOverrides: commandBondOverrides(ps),
             })

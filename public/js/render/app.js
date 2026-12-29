@@ -192,6 +192,7 @@ import {
   flightView,
 } from './app/view.js';
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
+import { createQuintetVisual } from './quintet.js';
 import { createSkiffFx } from './starskiff.js';
 import { drawDreamweave } from './dreamweave.js';
 import { createSilverRailVisual } from './silverRail.js';
@@ -544,6 +545,8 @@ export async function createFieldView(host, options = {}) {
       anim: layers.anim,
     });
     setupCleanup.push(() => tiles.destroy());
+    const quintet = createQuintetVisual(P, layers.vfxOver, views);
+    setupCleanup.push(() => quintet.destroy());
     const threads = new P.Graphics();
     layers.groundFx.addChild(threads);
     const skiffFx = createSkiffFx(P, layers.vfxOver);
@@ -1518,6 +1521,7 @@ export async function createFieldView(host, options = {}) {
       mode = 'prep';
       setRailShake(null);
       skiffFx.clear();
+      quintet.clear();
       silverRail.clear();
       threads.clear();
       chimeras.sync([]);
@@ -2183,6 +2187,7 @@ export async function createFieldView(host, options = {}) {
       interp.reset();
       setRailShake(null);
       skiffFx.clear();
+      quintet.clear();
       silverRail.clear();
       threads.clear();
       fx.clear();
@@ -2432,6 +2437,7 @@ export async function createFieldView(host, options = {}) {
         }
         case 'deploy': {
           gone.delete(e[1]);
+          quintet.remove(e[1]);
           const v = battleView(e[1]);
           if (v) {
             v.onDeploy?.();
@@ -2560,6 +2566,10 @@ export async function createFieldView(host, options = {}) {
           if (e[1] === 'skiffLaser' || e[1] === 'skiffLock') {
             skiffFx.add(e, now);
             ctx.audio?.skiffCue?.(e[1], now, interp.defaultRate);
+            break;
+          }
+          if (e[1] === 'quintetSynergy' || e[1] === 'quintetSpent') {
+            quintet.event(e[1], e[4], now);
             break;
           }
           if (e[1] === 'silverRailApproach') {
@@ -2901,6 +2911,8 @@ export async function createFieldView(host, options = {}) {
             );
             setRailShake(presentation.ended ? null : shake);
             syncBattle(renderT);
+            quintet.sync(interp.quintetPendingAt(renderT));
+            quintet.update(renderT + presentation.tail * rate, vp, reduceMotion?.matches);
             if (!presentation.ended) windUpAttacks(renderT);
             // the official effects run on the battle clock (render time of the snapshots: 1× / 2×, still while paused); the
             // skill effects' per-frame part reads the views' fresh sample (render/vfx/skillfx.js sync)
@@ -3343,6 +3355,7 @@ export async function createFieldView(host, options = {}) {
         for (const k of [...views.keys()]) dropView(k);
         clearPen();
         holdScene(false); // no scene any more: the quiet budget may free the skeletons (lobby / room / result)
+        quintet.destroy();
         silverRail.destroy();
         try {
           fx.destroy();

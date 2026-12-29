@@ -73,6 +73,7 @@ export class MatchSettle {
       let coins = Math.max(0, Math.trunc(Number(r.coins) || 0));
       coins += settleElation(ps, !r.synthetic && r.perfect !== false && counted === 0);
       const up = uniteResult && uniteResult.perPlayer && uniteResult.perPlayer[ps.playerId];
+      if (up?.quintetCasts != null) ps.quintetCasts = up.quintetCasts;
       if (up) {
         coins += Math.max(0, Math.trunc(Number(up.coins) || 0));
         ps.stats.dmgDealt += Number(up.damageDealt) || 0;

@@ -20,7 +20,10 @@ import { createBattleRunner } from '../../public/js/battle/runner.js';
 import { createStore, initialState } from '../../public/js/store.js';
 import * as specMod from '../../server/sim/spec.js';
 import { DataSource } from '../../server/sim/simdata.js';
-import { DATA, makeMatch, checkInvariants } from './harness.js';
+import { DATA, makeMatch, checkInvariants, give, legalTileFor } from './harness.js';
+import { composed } from '../helpers/currencyRoster.js';
+import { officialModeId } from '../../shared/versions.js';
+import { snapHud } from '../../public/js/ui/gameLogic.js';
 import { FakeBattle } from './fakeBattle.js';
 
 const row = (h, pid) => h.m.publicView().players.find((p) => p.playerId === pid);
@@ -508,4 +511,99 @@ test('Girls Band runner supports no store or a patch-only store', async (t) => {
     r.advance(100);
     assert.equal(r.runner.state().bondLayers.p_0[other], 30);
   }
+});
+
+test('runner: quintet counter publishes a reset even with layer gains disabled', async () => {
+  const start = realStart();
+  const r = rig();
+  r.net.emit('b.start', start);
+  await r.settle();
+  const { battle } = r.runner._entries.get(start.battleId);
+  battle.flags.layerGainsEnabled = false;
+  const bond = { quintetCasts: 9 };
+  battle.getPlayer('p_0').bonds.bond_x_currency_protocol_high_cloud_quintet = bond;
+  r.advance(40);
+  const before = r.store.get().match.battle.quintetCasts;
+  assert.equal(before.p_0, 9);
+  bond.quintetCasts = 0;
+  r.advance(40);
+  assert.equal(r.store.get().match.battle.quintetCasts.p_0, 0);
+  assert.equal(before.p_0, 9);
+});
+
+test('server-run Quintet snapshots stream 9 to 0 and restore a silenced member on field re-entry', (t) => {
+  const set = composed(t);
+  const id = 'bond_x_currency_protocol_high_cloud_quintet';
+  const spectator = 's_quintet';
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'coop',
+    modeId: officialModeId(set.data.config, 'coop', 'NORMAL'),
+    humans: 2,
+    spectators: [spectator],
+    clientCombat: false,
+    instant: false,
+    test: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  for (const suffix of ['049', '036']) {
+    const chessId = 'chess_x_currency_roster_test_' + suffix + '_a';
+    give(h.m, ps, chessId, 'board', legalTileFor(h.m, ps, chessId));
+  }
+  assert.equal(ps.bonds[id].tier, 1);
+  assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT && h.m.fields.length === 2));
+  const battle = h.m.fields.find((f) => f.fieldId === 'n:p_0').battle;
+  h.sched.advance(100);
+  const leader = battle.allyUnits.find((u) => u.defId.endsWith('049_a'));
+  const waiting = battle.allyUnits.find((u) => u.defId.endsWith('036_a'));
+  assert.ok(leader?.deployed && waiting?.deployed);
+  battle.addBuff(waiting, { key: 'test:silence', flags: { silence: true } });
+  const capture = (pid) => h.lastTo(pid, 'b.snap');
+  const change = (n) => {
+    h.sched.advance(100);
+    for (const pid of ['p_0', spectator]) {
+      const frame = capture(pid);
+      assert.equal(frame.fieldId, 'n:p_0');
+      assert.equal(frame.quintetCasts.p_0, n);
+      assert.equal(snapHud(frame).quintetCasts.p_0, n);
+    }
+  };
+  change(0);
+  for (let i = 0; i < 9; i++) assert.ok(leader.skill.activate('manual', { extra: true }));
+  change(9);
+  const nine = capture(spectator);
+  assert.ok(leader.skill.activate('manual', { extra: true }));
+  change(0);
+  assert.equal(nine.quintetCasts.p_0, 9, 'old snapshots stay immutable');
+  assert.deepEqual(capture(spectator).quintetPending, [waiting.id]);
+  assert.equal(h.m.handle(spectator, { t: 'g.watch', fieldId: 'n:p_1' }).ok, true);
+  assert.equal(capture(spectator).fieldId, 'n:p_1');
+  assert.equal(capture(spectator).quintetPending, undefined);
+  assert.equal(h.m.handle(spectator, { t: 'g.watch', fieldId: 'n:p_0' }).ok, true);
+  assert.deepEqual(capture(spectator).quintetPending, [waiting.id], 'fresh snapshot restores the banked sword');
+  assert.equal(capture(spectator).quintetCasts.p_0, 0);
+  let released = 0;
+  battle.on('skillStart', ({ unit, reason }) => {
+    if (unit === waiting && reason === 'highCloudQuintet') released++;
+  });
+  battle.removeBuff(waiting, 'test:silence');
+  h.sched.advance(100);
+  assert.equal(released, 1);
+  assert.deepEqual(capture(spectator).quintetPending, []);
+  assert.deepEqual(battle.errors, []);
+
+  // Tier one has no layer gains; the owner must receive its new count during COMBAT_END, before settlement.
+  for (let i = 0; i < 4; i++) assert.ok(leader.skill.activate('manual', { extra: true }));
+  assert.equal(battle._pp('p_0').quintetCasts, 4);
+  assert.equal(entry(h.lastTo('p_0', 'm.private').bonds, id).quintetCasts, 0);
+  for (const f of h.m.fields) f.battle.forceEnd('forced');
+  assert.ok(h.drive(() => h.m.phase === PHASE.COMBAT && h.m.lastResults.size === 2));
+  assert.deepEqual(h.m.lastResults.get('p_0').layerGains, {});
+  h.m.flush(true);
+  assert.equal(h.m.phase, PHASE.COMBAT);
+  assert.equal(entry(h.lastTo('p_0', 'm.private').bonds, id).quintetCasts, 4);
+  assert.equal(entry(row(h, 'p_0').bonds, id).quintetCasts, 4);
 });

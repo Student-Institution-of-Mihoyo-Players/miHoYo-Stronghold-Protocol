@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "4d18c201aa4820d6ba8995007b0d3c89e04b8f9d6417d13bef712abb61675efe",
-      "bytes": 5610
+      "sha256": "eb7e2122b97f8cb7b81c66192a13b8c352cecf491fba901528821c8023870a33",
+      "bytes": 2879
     },
     "assets/art/evernight/avatar.png": {
       "sha256": "b4da087c51b4294c9c2becfe582a63a0e76503eefcb2ee8fe9913849fd38cf93",
@@ -69,24 +69,24 @@
       "bytes": 299
     },
     "data/operator.json": {
-      "sha256": "7fda6c899afc491e48bed920e07665da51cdd70aa6f10561ae3e9b691e222830",
-      "bytes": 3139
+      "sha256": "ec971f84f0559bf1e4aded1ebcd3d348e33bfca746695824bb49ccaa487c3648",
+      "bytes": 2695
     },
     "data/token.json": {
-      "sha256": "87499287518add27dbe3438d8250c7e9a04a39cce6d6e24eb8064d3b9fd794bb",
-      "bytes": 2044
+      "sha256": "07854a0d6fe9ae272588e49165913a2c84367e4f05d852b07449c48490083fd9",
+      "bytes": 2029
     },
     "fx/jellyfish-projectile.png": {
       "sha256": "bd915dbcd536963bc3b528137ec4efbdc224c2c8d997b5e363b60f211618c66d",
       "bytes": 599546
     },
     "i18n/en.json": {
-      "sha256": "21bf6d9c5d1216f9a9d88e87a3d3c56e005866ac2bf70e0dc944adbd25cc0a02",
-      "bytes": 833
+      "sha256": "e2853d4d00a88aacd24c68195b2dfbe973cd61d4aa27f02c95744ccd5fd5bba2",
+      "bytes": 789
     },
     "plugin.json": {
-      "sha256": "161424ec3788deb9b0d76bf75df143259a4fab08fa59c60868fac20908cc29b3",
-      "bytes": 4078
+      "sha256": "65f24b33de8c39197a586a33f3392898b6095fca555e3579b75910a5b4751519",
+      "bytes": 3911
     },
     "voice/cn/attack-assist.ogg": {
       "sha256": "43dafa8ce4c903e9e989a0430106382eb1595931f75c2beb1c66d3451f21a1a6",

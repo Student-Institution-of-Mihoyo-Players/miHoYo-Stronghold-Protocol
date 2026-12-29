@@ -1,0 +1,21 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "bonds",
+      "id": "bond_x_currency_protocol_ten_thousand_stars",
+      "value": {
+        "name": "千星商会",
+        "desc": "备战席的【千星商会】队员也计入激活人数，相同角色只计1次。\n<2人口>每次手动刷新商店后，有20%概率获得1次免费刷新，每层额外提高0.4个百分点。任意角色精锐化时，获得1次免费刷新。\n<3人口>按开战时的己方精锐人数（含指令预备角色）计算，每有1人，己方精锐角色上场时攻击力和生命上限提高5%。【千星商会】精锐角色获得的加成额外提高50%。",
+        "effectDesc": "<刷新后>有{0:0.0%}概率获得1次免费刷新。",
+        "effectDescParams": [{ "index": 0, "format": "0.0%", "base": "base_prob", "perStack": "prob_per_stack" }],
+        "bb": { "base_prob": 0.2, "prob_per_stack": 0.004, "bonus_per_elite": 0.05, "member_multiplier": 1.5 },
+        "thresholds": [2, 3],
+        "activeCount": 2,
+        "countMode": "BOARD_AND_DECK",
+        "isCore": true,
+        "weight": 0
+      }
+    }
+  ]
+}

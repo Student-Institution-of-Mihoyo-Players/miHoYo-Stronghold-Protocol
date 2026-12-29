@@ -1625,6 +1625,280 @@ test('Little Giants expands diagonally, overlaps once, respects stronger Shelter
   assert.deepEqual(b.errors, []);
 });
 
+function guildRoom(t, band) {
+  const set = composed(t, [], true);
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: band ?? h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const add = (suffix, where = 'hand') => {
+    const id = 'chess_x_currency_roster_test_' + suffix;
+    return give(h.m, ps, id, where, where === 'board' ? legalTileFor(h.m, ps, id) : null);
+  };
+  return { set, h, ps, add };
+}
+
+const GUILD = 'bond_x_currency_protocol_ten_thousand_stars';
+
+test('Thousand Stars Guild counts distinct Bench members and rolls on paid and free manual refreshes', (t) => {
+  const { set, h, ps, add } = guildRoom(t);
+  const bond = set.data.bonds[GUILD];
+  assert.deepEqual(bond.thresholds, [2, 3]);
+  assert.equal(bond.countMode, 'BOARD_AND_DECK');
+  const files = contentSetFiles(set);
+  for (const lang of ['zh', 'en', 'ja', 'ko', 'zh-TW']) {
+    const record = lang === 'zh' ? bond : JSON.parse(files.get('i18n/' + lang + '.json').body).files.bonds[GUILD];
+    assert.match(record.desc, /\n<2[^>]*>.*20%.*0\.4.*\n<3[^>]*>.*5%.*50%/);
+    if (lang === 'en') assert.match(record.desc, /\n<2 Members> .*\n<3 Members> /);
+    assert.equal(richTextPlain(fillShowTags(record.desc, [])), record.desc);
+    assert.match(formatBondEffect({ ...bond, ...record }, 50), /40\.0%/);
+    assert.match(formatBondEffect({ ...bond, ...record }, 999), /100\.0%/);
+  }
+
+  add('048_a');
+  add('048_b', 'board');
+  assert.equal(ps.bonds[GUILD].count, 1);
+  const roll = (value) => {
+    const original = h.m.rngMeta;
+    let calls = 0;
+    h.m.rngMeta = () => {
+      calls++;
+      return value;
+    };
+    try {
+      h.m.dispatch(ps, 'onRefresh', { slots: ps.shop.slots, price: 1, free: false });
+    } finally {
+      h.m.rngMeta = original;
+    }
+    return calls;
+  };
+  assert.equal(roll(0), 0);
+  const pearl = add('060_a');
+  assert.equal(ps.bonds[GUILD].tier, 1);
+  assert.equal(ps.privateView().bonds.find((b) => b.bondId === GUILD).countsHand, true);
+  assert.equal(roll(0.2), 1);
+  assert.equal(ps.shop.freeRefreshes, 0);
+  assert.equal(roll(0.199), 1);
+  assert.equal(ps.shop.freeRefreshes, 1);
+  ps.addLayers(GUILD, 50);
+  assert.equal(roll(0.399), 1);
+  assert.equal(roll(0.4), 1);
+  assert.equal(ps.shop.freeRefreshes, 2);
+  ps.addLayers(GUILD, 150);
+  ps.rollShop({ keepFrozen: false });
+  assert.equal(ps.shop.freeRefreshes, 2, 'automatic rolls do not qualify');
+  assert.ok(ps.refresh().ok);
+  assert.equal(ps.shop.freeRefreshes, 2, 'spend a free charge and regain one');
+  ps.shop.freeRefreshes = 0;
+  ps.funds = 0;
+  assert.equal(ps.refresh().error, 'NO_FUNDS');
+  assert.equal(ps.shop.freeRefreshes, 0);
+  ps.funds = ps.gd.refreshPrice;
+  assert.ok(ps.refresh().ok);
+  assert.equal(ps.funds, 0);
+  assert.equal(ps.shop.freeRefreshes, 1);
+  assert.ok(ps.sell(pearl.uid).ok);
+  assert.equal(ps.bonds[GUILD].active, false);
+  assert.ok(ps.refresh().ok);
+  assert.equal(ps.shop.freeRefreshes, 0);
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Thousand Stars Guild grants one refresh per character merge or promotion, never for an item or shop level', (t) => {
+  const { ps, h, add } = guildRoom(t);
+  const topaz = add('048_a');
+  assert.ok(ps.promote(topaz));
+  assert.equal(ps.shop.freeRefreshes, 0);
+  add('060_a');
+  add('005_b');
+  assert.equal(ps.bonds[GUILD].tier, 2);
+  h.m.dispatch(ps, 'onMerge', { kind: 'item' });
+  h.m.dispatch(ps, 'onLevelUp', { level: 2 });
+  assert.equal(ps.shop.freeRefreshes, 0);
+  const outsider = add('010_a', 'board');
+  assert.ok(ps.promote(outsider));
+  assert.equal(ps.promote(outsider), false);
+  assert.equal(ps.shop.freeRefreshes, 1);
+  const id = 'chess_x_currency_roster_test_046_a';
+  const need = ps.gd.mergeCount(id);
+  for (let i = 0; i < need; i++) assert.ok(ps.acquireChess(id));
+  assert.equal(ps.stats.merges, 1);
+  assert.equal(ps.shop.freeRefreshes, 2);
+  assert.deepEqual(h.logs.error, []);
+});
+
+test('Thousand Stars Guild checks post-recompute bond activation consistently for merges and promotions', (t) => {
+  // 1. Merge activates the bond by freeing a regular Bench slot for an overflow Guild member.
+  {
+    const { ps, h, add } = guildRoom(t);
+    add('048_a'); // Guild #1 on regular Bench
+    const mergeId = 'chess_x_currency_roster_test_002_a';
+    const need = ps.gd.mergeCount(mergeId);
+    for (let i = 0; i < need - 1; i++) add('002_a');
+    while (ps.hand.includes(null)) add('010_a');
+    const pearl = ps.newPiece('chess', 'chess_x_currency_roster_test_060_a');
+    assert.equal(ps.stow(pearl), 'temp');
+    ps.recompute();
+    assert.equal(ps.bonds[GUILD].active, false);
+    assert.ok(ps.acquireChess(mergeId));
+    assert.ok(ps.hand.includes(pearl), 'freed Bench slot pulls the Guild member out of temp overflow');
+    assert.equal(ps.bonds[GUILD].active, true);
+    assert.equal(ps.shop.freeRefreshes, 1);
+    assert.deepEqual(h.logs.error, []);
+  }
+
+  // 2. Merge deactivates the bond when the merged Guild Elite overflows to temp.
+  {
+    const { ps, h, add } = guildRoom(t);
+    add('048_a'); // Guild #1 on regular Bench
+    const pearlId = 'chess_x_currency_roster_test_060_a';
+    const tile = legalTileFor(h.m, ps, pearlId);
+    give(h.m, ps, pearlId, 'board', tile); // Guild #2 on board
+    while (ps.hand.includes(null)) add('010_a');
+    const extraCopies = ps.gd.mergeCount(pearlId) - 2;
+    for (let i = 0; i < extraCopies; i++) assert.equal(ps.stow(ps.newPiece('chess', pearlId)), 'temp');
+    ps.recompute();
+    assert.equal(ps.bonds[GUILD].active, true);
+    // Block the consumed board tile so the resulting Elite overflows into temp instead of staying on the board.
+    ps.commandMarks.push({ id: 'chest', enemyId: 'enemy_9038_achest', row: tile[0], col: tile[1], round: h.m.round });
+    assert.ok(ps.acquireChess(pearlId));
+    assert.equal(ps.bonds[GUILD].active, false);
+    assert.equal(ps.shop.freeRefreshes, 0);
+    assert.deepEqual(h.logs.error, []);
+  }
+
+  // 3. Promotion activates the bond after recompute pulls an overflow Guild member into regular Bench.
+  {
+    const { ps, h, add } = guildRoom(t);
+    add('048_a', 'board');
+    const outsider = add('010_a', 'board');
+    while (ps.hand.includes(null)) add('002_a');
+    const pearl = ps.newPiece('chess', 'chess_x_currency_roster_test_060_a');
+    assert.equal(ps.stow(pearl), 'temp');
+    ps.recompute();
+    assert.equal(ps.bonds[GUILD].active, false);
+    ps.hand[0] = null;
+    assert.ok(ps.promote(outsider));
+    assert.ok(ps.hand.includes(pearl));
+    assert.equal(ps.bonds[GUILD].active, true);
+    assert.equal(ps.shop.freeRefreshes, 1);
+    assert.deepEqual(h.logs.error, []);
+  }
+
+  // 4. Promotion deactivates the bond when recompute evicts a Guild member into full-Bench temp overflow.
+  {
+    const { ps, h, add } = guildRoom(t);
+    add('048_a', 'board');
+    const pearlId = 'chess_x_currency_roster_test_060_a';
+    const tile = legalTileFor(h.m, ps, pearlId);
+    give(h.m, ps, pearlId, 'board', tile);
+    const outsider = add('010_a', 'board');
+    while (ps.hand.includes(null)) add('002_a');
+    ps.recompute();
+    assert.equal(ps.bonds[GUILD].active, true);
+    ps.commandMarks.push({ id: 'chest', enemyId: 'enemy_9038_achest', row: tile[0], col: tile[1], round: h.m.round });
+    ps._legalityStale = true;
+    assert.ok(ps.promote(outsider));
+    assert.equal(ps.bonds[GUILD].active, false);
+    assert.equal(ps.shop.freeRefreshes, 0);
+    assert.deepEqual(h.logs.error, []);
+  }
+});
+
+test('Thousand Stars Guild keeps each owner’s initial Elite bonus through defeat, withdrawal and redeployment', (t) => {
+  const { set, ps, add } = guildRoom(t);
+  add('048_b', 'board');
+  add('010_b', 'board');
+  add('060_a', 'board');
+  const two = ps.battleInput();
+  add('005_b');
+  const three = ps.battleInput();
+  const run = (input) => {
+    const helper = {
+      playerId: 'helper',
+      seat: 1,
+      colOffset: 8,
+      units: [{ uid: 100, chessId: 'chess_x_currency_roster_test_048_b', row: 10, col: 4 }],
+      bonds: { [GUILD]: { active: true, tier: 2, count: 3, layers: 1 } },
+    };
+    const { b } = makeBattle({ kind: 'unite', data: new DataSource(set.data), players: [input, helper] });
+    b.start();
+    assert.deepEqual(b.errors, []);
+    const find = (id) => b.allyUnits.find((u) => u.ownerId === ps.playerId && u.def.id.endsWith(id));
+    return {
+      b,
+      guild: find('048_b'),
+      other: find('010_b'),
+      normal: find('060_a'),
+      helper: b.getPlayer('helper').units[0],
+    };
+  };
+  const before = run(two);
+  const { b, guild, other, normal, helper } = run(three);
+  const check = (unit, ref, extra) => {
+    // The two Elites also activate 绝技. Guild ATK adds to that percentage.
+    const atk = ref.base.atk * (ref.cultMul?.atk ?? 1);
+    assert.ok(Math.abs(unit.atk - ref.atk - atk * extra) < 1e-6);
+    assert.ok(Math.abs(unit.maxHp - ref.maxHp * (1 + extra)) < 1e-6);
+  };
+  check(guild, before.guild, 0.15);
+  check(other, before.other, 0.1);
+  check(normal, before.normal, 0);
+  assert.equal(helper.findBuff(GUILD).mods.atkPct, 0.05 * 1.5);
+  guild.hp = guild.s.maxHp / 2;
+  for (const action of ['kill', 'retreat']) {
+    b[action](other);
+    check(guild, before.guild, 0.15);
+    assert.ok(Math.abs(guild.hpRatio - 0.5) < 1e-6);
+    assert.ok(b.redeploy(other));
+    check(guild, before.guild, 0.15);
+    check(other, before.other, 0.1);
+    assert.ok(Math.abs(guild.hpRatio - 0.5) < 1e-6);
+  }
+  assert.deepEqual(b.errors, []);
+});
+
+test('Thousand Stars Guild counts an Elite command reserve once and buffs it only on entry', (t) => {
+  const { set, ps, add } = guildRoom(t, 'band_breakaway');
+  const marked = add('048_b', 'board');
+  const other = add('010_b', 'board');
+  add('060_a', 'board');
+  const bench = add('005_b');
+  ps.commandMarks = [{ id: 1, tag: 'eff_band22', uid: marked.uid, round: ps.m.round }];
+  const h = makeBattle({ data: new DataSource(set.data), players: [ps.battleInput()] });
+  const { b } = h;
+  b.start();
+  const guild = h.unit(marked.uid);
+  const ally = h.unit(other.uid);
+  const reserve = h.unit(bench.uid);
+  assert.equal(reserve.commandReserveFor, guild.uid);
+  assert.equal(reserve.deployed, false);
+  assert.equal(reserve.findBuff(GUILD), null);
+  const check = (unit, bonus) => {
+    const { atkPct, hpPct } = unit.findBuff(GUILD).mods;
+    assert.ok(Math.abs(atkPct - bonus) < 1e-6);
+    assert.ok(Math.abs(hpPct - bonus) < 1e-6);
+  };
+  check(guild, 0.225);
+  check(ally, 0.15);
+  b.dealDamage({ source: null, target: guild, amount: 10, type: 'true' });
+  assert.ok(guild.removed && reserve.deployed);
+  check(reserve, 0.225);
+  check(ally, 0.15);
+  b.kill(reserve);
+  check(ally, 0.15);
+  assert.ok(b.redeploy(reserve));
+  check(reserve, 0.225);
+  check(ally, 0.15);
+  assert.deepEqual(b.errors, []);
+});
+
 function hunterRoom(t, mode = 'solo', clientCombat = false) {
   const { data, rules } = composed(t, HUNTER_PLUGINS);
   setGameData(data);

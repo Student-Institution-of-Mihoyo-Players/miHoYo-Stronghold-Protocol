@@ -131,8 +131,22 @@ export class BattleEvents {
       // `killed` above counts every counted knock-out (runtime splits / summons too) and may exceed `total`.
       resolved: this.resolved,
     };
+    if (this.quintetPending) {
+      // Current field state, not historical FX: late viewers recover only casts still banked.
+      snap.quintetPending = [...this.quintetPending.entries()]
+        .filter(([u, entry]) => u.alive && u.deployed && u.deploySeq === entry.seq && u.skill === entry.skill)
+        .map(([u]) => u.id);
+      snap.quintetCasts = Object.fromEntries(
+        this.players.flatMap(({ playerId }) => {
+          const count = this.getPlayer(playerId)?.bonds?.bond_x_currency_protocol_high_cloud_quintet?.quintetCasts;
+          return count == null ? [] : [[playerId, count]];
+        }),
+      );
+    }
     if (this.dreamweaveLinks?.size)
-      snap.dreamweave = Array.from(this.dreamweaveLinks.values(), ({ a, b }) => [a.id, b.id]);
+      snap.dreamweave = Array.from(this.dreamweaveLinks.values(), ({ a, b }) =>
+        b === a.mem.longNight && !b.alive ? [a.id, b.id, b.x, b.y] : [a.id, b.id],
+      );
     if (this.silverRailSchedule) {
       snap.silverRailDepartures = [...new Set(this.silverRailSchedule.map(({ next }) => next).filter(Number.isFinite))];
       // The whistle merges simultaneous departures. The HUD needs each owner's own clock, even in transit.

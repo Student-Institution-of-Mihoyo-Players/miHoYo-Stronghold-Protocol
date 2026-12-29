@@ -123,6 +123,9 @@ export class SkillRuntime {
     this.extendCustomRange = !!trig.extendCustomRange;
     this.triggerAllies = !!trig.allies;
     this.triggerEnemies = !!trig.enemies; // mixed attack/heal skills may also open for a selectable enemy
+    this.triggerRangeOnly = !!trig.rangeOnly;
+    this.triggerCanHitFly = trig.canHitFly;
+    this.extraEnemyInRange = !!trig.extraEnemyInRange; // queued casts only: a targetable enemy in the current range
     this.triggerHpAtMost = Number.isFinite(+trig.hpAtMost) && +trig.hpAtMost > 0 ? +trig.hpAtMost : 1;
     this.healSkill = s.heal ?? (unit.profile && unit.profile.dmgType === 'heal' && !!unit.profile.heal);
     // the official skill strategies automate the manual 开启: only MANUAL skills wait for the operation cooldown
@@ -141,6 +144,7 @@ export class SkillRuntime {
     this.pending = false; // instant/charges: next attack uses spec.attack
     this.spSpent = 0; // cost of the last successful activation, retained through skillEnd
     this.activations = 0;
+    this.preserveCooldown = false;
     this.lastStart = -Infinity;
     this._buffKey = `skill:${unit.id}`;
     this._trigKeys = null;
@@ -565,7 +569,13 @@ export class SkillRuntime {
     if (this.rule === 'SINGLE_ENEMY' || this.rule === 'SP_FULL') return true;
     // SEARCH: an enemy inside the initial attack range, every tick (librators / phalanxes and 安洁莉娜 do not attack
     // while the skill is off, so DEFAULT's "about to attack" never comes)
-    if (this.rule === 'SEARCH') return this._defaultCondition();
+    if (this.rule === 'SEARCH') {
+      if (!this.triggerRangeOnly) return this._defaultCondition();
+      if (b.rangeChanged(u)) b._refreshRange(u);
+      // Area skills can opt into the exact live grid, not the ordinary attack's blocked-target fallback.
+      const profile = this.triggerCanHitFly == null ? u.profile : { canHitFly: this.triggerCanHitFly };
+      return b.enemiesInKeys(u.rangeKeys, u, profile).length > 0 || this._allyTargetIn(u.rangeKeySet);
+    }
     // (CUSTOM_RANGE / SKILL_RANGE / GDGLOW_SKILL_2 / the DEFAULT condition: a registered ally target — 白铁's 铁钳号·原型机 —
     // counts like an enemy for a non-heal skill, `_allyTargetIn`)
     if (this.rule === 'CUSTOM_RANGE') {
@@ -615,6 +625,19 @@ export class SkillRuntime {
     // "敌人被近战干员自身阻挡" satisfies the target condition of the basic strategy (a ranged blocker too: user playtest #6)
     if (!this.healSkill && u.blocking.length && b.blockedTargets(u, u.profile).length > 0) return true;
     return !this.healSkill && this.triggerRanges.length > 0 && this._extraTriggerSatisfied();
+  }
+
+  // Check targeting for queued bonus casts without requiring SP or a normal trigger event.
+  // SINGLE_ENEMY resolves the actual target once inside activate().
+  extraTargetSatisfied() {
+    if (this.extraEnemyInRange) {
+      const { battle: b, unit: u } = this;
+      if (b.rangeChanged(u)) b._refreshRange(u);
+      if (!b.enemiesInKeys(u.rangeKeys, u, TRIGGER_PROFILE).length) return false;
+    }
+    if (TICK_RULES.has(this.rule)) return this._tickRuleSatisfied();
+    if (this.rule === 'TAKE_DAMAGE' || this.rule === 'NEVER') return true;
+    return this.triggerAllies ? this._allyTriggerSatisfied() : this._defaultCondition();
   }
 
   /** Called by the attack loop right before a normal attack/heal. Returns true when the skill fired. */
@@ -669,12 +692,13 @@ export class SkillRuntime {
   }
 
   /** Activate now (consumes one charge). Returns true on success. */
-  activate(reason = 'manual', { extra = false, free = false } = {}) {
+  activate(reason = 'manual', { extra = false, free = false, preserveCooldown = false } = {}) {
     if (this.noSkill || this.kind === 'passive') return false;
     if (!extra && (this.battle.time < this.cooldownUntil - 1e-9 || (!free && !this.ready))) return false;
     if (this.active && this.isTimed) return false;
     const u = this.unit;
     if (!u.alive || !u.deployed) return false;
+    if (this.rule === 'SEARCH' && this.triggerRangeOnly && !this._tickRuleSatisfied()) return false;
     const target = this.rule === 'SINGLE_ENEMY' ? this._singleEnemy() : null;
     if (this.rule === 'SINGLE_ENEMY' && !target) return false;
     this.spSpent = free || extra ? 0 : this.spCost;
@@ -684,9 +708,11 @@ export class SkillRuntime {
       if (this.maxCharges === 1 || wasFull) this.sp = 0;
     }
     this.activations++;
+    // Timed skills and attack overrides may end on a later tick. Keep this choice with the cast.
+    this.preserveCooldown = preserveCooldown;
     this.lastStart = this.battle.time;
     const b = this.battle;
-    if (this.manual) this.opReadyAt = b.time + AUTO_OP_COOLDOWN;
+    if (!preserveCooldown && this.manual) this.opReadyAt = b.time + AUTO_OP_COOLDOWN;
     if (this.isTimed) {
       this.active = true;
       this.timeLeft =
@@ -720,7 +746,7 @@ export class SkillRuntime {
       // only: the cast is no attack, the unit's attacks / heals keep their own rhythm. [ASSUMED] one attack interval: PRTS
       // prints no 前后摇 for such casts. A cast made right before an attack (DEFAULT) is paced by those attacks already;
       // a cast onEnd opened again owns its own gap.
-      if (!this.active && !this.spec.attack && !this._beforeAttack && u.alive && u.s.interval > 0)
+      if (!preserveCooldown && !this.active && !this.spec.attack && !this._beforeAttack && u.alive && u.s.interval > 0)
         this.nextCastAt = b.time + u.s.interval;
     }
     return true;
@@ -770,7 +796,7 @@ export class SkillRuntime {
     this.ammoLeft = 0;
     this.ammoMax = 0;
     const n = this.activations;
-    if (this.spec.endCooldown > 0) this.cooldownUntil = b.time + this.spec.endCooldown;
+    if (!this.preserveCooldown && this.spec.endCooldown > 0) this.cooldownUntil = b.time + this.spec.endCooldown;
     this._call('onEnd', { reason });
     // onEnd started the next cast (耀骑士临光 S2 retreats on its duration end and 不屈 redeploys her inside that call; the
     // deploy-timed skill starts again, PR #109): that cast owns the mods and its events — a trailing skillEnd would make

@@ -905,7 +905,9 @@ export function specBounds(spec, gd = null) {
       defIds.add(reserve.chessId);
       if (gd) for (const id of summonsOf(gd, reserve.chessId)) defIds.add(id);
     }
-    players.set(p.playerId, { chess, all, names, defIds, bonds, startLayers, layerAllow, commandChests });
+    const quintet = 'bond_x_currency_protocol_high_cloud_quintet';
+    const quintetTier = p.bonds?.[quintet]?.tier || 0;
+    players.set(p.playerId, { quintetTier, chess, all, names, defIds, bonds, startLayers, layerAllow, commandChests });
   }
   const round = Number(spec && spec.round) || 0;
   return {
@@ -1023,6 +1025,11 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
       const p = raw.perPlayer[pid];
       if (!p || typeof p !== 'object') return bad('player');
       const own = B.players.get(pid);
+      if (
+        p.quintetCasts !== undefined &&
+        (!own?.quintetTier || !Number.isInteger(p.quintetCasts) || p.quintetCasts < 0 || p.quintetCasts > 9)
+      )
+        return bad('quintet casts');
       if (
         p.creditedKills !== undefined &&
         (!Number.isInteger(p.creditedKills) || p.creditedKills < 0 || p.creditedKills > 1e9)
@@ -1176,6 +1183,7 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
       }
       const stat = (v) => (finiteIn(v, 0, 1e13) ? v : 0);
       perPlayer[pid] = {
+        ...(p.quintetCasts !== undefined ? { quintetCasts: p.quintetCasts } : {}),
         killed: p.killed,
         total: p.total,
         leaked,

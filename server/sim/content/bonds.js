@@ -5,6 +5,7 @@
 //   bonds/addon.js   15 add-on bonds 精准 迅捷 灵巧 奥术 坚守 助力 远见 奇迹 投资人 突袭 不屈 调和 协防干员 独行 绝技
 //   bonds/stellaronHunters.js  Currency Protocol 星核猎手
 //   bonds/energy.js  Currency Protocol 能量
+//   bonds/thousandStarsGuild.js  Currency Protocol 千星商会
 // plus support/meta.js (shared prep→battle `contentInfo`). Parts are loaded with guarded dynamic imports and run in
 // isolation: one failing part never disables the others (the first error is re-thrown afterwards so
 // content/index.js records it in battle.errors / the server log).
@@ -21,11 +22,13 @@ async function load(path) {
   }
 }
 
-const [core, addon, energy, hunters, supportMeta] = await Promise.all([
+const [core, addon, energy, hunters, quintet, guild, supportMeta] = await Promise.all([
   load('./bonds/core.js'),
   load('./bonds/addon.js'),
   load('./bonds/energy.js'),
   load('./bonds/stellaronHunters.js'),
+  load('./bonds/highCloudQuintet.js'),
+  load('./bonds/thousandStarsGuild.js'),
   load('./support/meta.js'),
 ]);
 const PARTS = Object.freeze([
@@ -33,6 +36,8 @@ const PARTS = Object.freeze([
   ['bonds/addon', addon],
   ['bonds/energy', energy],
   ['bonds/stellaronHunters', hunters],
+  ['bonds/highCloudQuintet', quintet],
+  ['bonds/thousandStarsGuild', guild],
 ]);
 
 function runAll(fnName, arg, pre = null) {

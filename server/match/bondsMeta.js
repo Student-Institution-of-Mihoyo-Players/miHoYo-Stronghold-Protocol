@@ -248,7 +248,7 @@ export function activatedLayers(bonds) {
  * @param {ReturnType<typeof computeBonds>} bonds
  * @param {{ full?: boolean, off?: ReturnType<typeof offBondCounts>, effectOverrides?: Record<string, string> }} [opts] full → include thresholds/countsHand (m.private)
  */
-export function bondList(gd, bonds, { full = false, off = null, effectOverrides = null } = {}) {
+export function bondList(gd, bonds, { quintetCasts = 0, full = false, off = null, effectOverrides = null } = {}) {
   const overrides = effectOverrides && typeof effectOverrides === 'object' ? effectOverrides : {};
   const order = new Map(gd.bondIds.map((id, i) => [id, i]));
   const list = [];
@@ -271,6 +271,7 @@ export function bondList(gd, bonds, { full = false, off = null, effectOverrides 
   for (const [bondId, b] of Object.entries(bonds || {})) {
     if (!(b.count > 0 || b.layers > 0 || b.active)) continue;
     const e = { bondId, count: b.count, active: b.active, tier: b.tier, layers: b.layers };
+    if (b.active && bondId === 'bond_x_currency_protocol_high_cloud_quintet') e.quintetCasts = quintetCasts;
     if (b.harmony > 0) e.harmony = b.harmony;
     list.push(extras(e));
     listed.add(bondId);

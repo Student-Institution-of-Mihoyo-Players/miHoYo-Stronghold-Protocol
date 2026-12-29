@@ -361,8 +361,11 @@ test('screens/game.js buffers the form fx with the state-bearing events it repla
   const early = readFileSync(path.join(ROOT, 'public/js/screens/game/early.js'), 'utf8');
   assert.match(
     early,
-    /const keepEarly = \(e\) => Array\.isArray\(e\) && \(STATE_EV\.has\(e\[0\]\) \|\| fxForm\(e\) !== undefined\);/,
+    /const keepEarly = \(e\) => Array\.isArray\(e\) && \(STATE_EV\.has\(e\[0\]\) \|\| isStateFx\(e\)\);/,
   );
+  assert.equal(keepEarly(['fx', 'quintetSynergy', 0, 0, { members: [] }]), false);
+  assert.equal(keepEarly(['fx', 'quintetSpent', 0, 0, { id: 1, count: 0 }]), false);
+  assert.equal(keepEarly(['fx', 'spark', 0, 0, {}]), false);
   assert.match(src, /for \(const e of msg\.ev\) if \(keepEarly\(e\)\) buf\.push\(e\);/);
   // a new m.field for the field on screen buffers its frames until the enter effect re-enters it (enterBattle resets)
   assert.match(src, /if \(msg\.fieldId === lastFieldRef\.current\) \{?\s*reentryRef\.current = msg\.fieldId;/);

@@ -43,7 +43,7 @@ const {
   toggleBond,
   popupView,
 } = await import('../../public/js/ui/watchBonds.js');
-const { BondStrip, BondPopup } = await import('../../public/js/ui/bondStrip.js');
+const { BondStrip, BondPopup, QuintetCounter } = await import('../../public/js/ui/bondStrip.js');
 const { CombatHud } = await import('../../public/js/ui/combatHud.js');
 const { cameraLayers } = await import('../../public/js/battle/observe.js');
 const { BOND_LAYER_CAP } = await import('../../shared/constants.js');
@@ -722,6 +722,18 @@ describe('§20.15 the strip and the popup say whose bonds they show', () => {
     const r2 = [...walk(mine)].find((v) => hasClass(v, 'bstrip'));
     assert.ok(!hasClass(r2, 'is-other') && r2.props['data-owner'] == null);
     assert.ok(![...walk(mine)].some((v) => hasClass(v, 'bstrip__owner')));
+  });
+  test('quintet counter hides while inactive and prefers a live zero over stored progress', () => {
+    const id = 'bond_x_currency_protocol_high_cloud_quintet';
+    const badge = (active, quintetCasts) => {
+      const entry = { ...bond(id, active ? 2 : 1, 18, active ? 1 : 0), active, quintetCasts: 9 };
+      const strip = QuintetCounter({ bonds: [entry], quintetCasts });
+      return [...walk(strip)].find((v) => hasClass(v, 'gm__quintet'));
+    };
+    assert.equal(badge(false, 7), undefined);
+    assert.equal(badge(true).props['aria-valuenow'], 9);
+    assert.equal(badge(true, 0).props['aria-valuenow'], 0);
+    assert.match(textOf(badge(true, 4)), /4\s*\/10/);
   });
   test('a teammate without bonds: "name 尚未激活盟约" with the tag', () => {
     const v = BondStrip({ bonds: [], owner: 'AI·煌', onOpen() {} });

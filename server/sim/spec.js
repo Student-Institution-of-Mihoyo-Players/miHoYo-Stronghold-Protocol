@@ -415,6 +415,7 @@ export function resultDigest(result) {
         ]),
         ...(p.commandChests ? [p.commandChests.map((c) => [c.id, c.alive])] : []),
       ];
+      if (p.quintetCasts != null) row.push(['quintetCasts', p.quintetCasts]);
       // Optional. A result with no temporary layers keeps the same tuple length as before 规程.
       const tg = p.tempLayerGains && typeof p.tempLayerGains === 'object' ? p.tempLayerGains : null;
       if (tg && Object.keys(tg).length)
@@ -536,6 +537,7 @@ export function compactResult(res) {
     const resolved = Number.isFinite(p.resolved) ? Math.max(0, Math.min(total, Math.trunc(p.resolved))) : null;
     if (resolved != null) perPlayer[pid].resolved = resolved;
     // 规程 temporary layers. Omitted when empty so a default result stays the same shape.
+    if (p.quintetCasts != null) perPlayer[pid].quintetCasts = p.quintetCasts;
     const tempLayerGains = {};
     for (const [k, v] of Object.entries(p.tempLayerGains || {}).slice(0, 40)) {
       if (isKey(k) && fnum(v) > 0) tempLayerGains[k] = Math.min(1e4, Math.floor(fnum(v)));

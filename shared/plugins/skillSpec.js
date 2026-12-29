@@ -42,7 +42,19 @@ export const SKILL_SPEC_SCHEMA = shape(
     trigger: {
       anyOf: [
         rule,
-        shape({ rule, grid: GRID_SCHEMA, allies: bool, hpAtMost: { ...number, maximum: 1 }, enemies: bool }, ['rule']),
+        shape(
+          {
+            rule,
+            grid: GRID_SCHEMA,
+            allies: bool,
+            hpAtMost: { ...number, maximum: 1 },
+            enemies: bool,
+            extraEnemyInRange: bool,
+            rangeOnly: bool,
+            canHitFly: bool,
+          },
+          ['rule'],
+        ),
       ],
     },
     heal: bool,

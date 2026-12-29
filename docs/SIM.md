@@ -1506,7 +1506,7 @@ Element conventions of the kits (user playtest #5 #3; official term dictionary: 
   duration,              // s (duration kind; optional cap for ammo)
   ammo,                  // attacks (ammo kind)
   spCost, initSp, charges, spType: 'time'|'attack'|'hurt'|'none',   // optional overrides of the data values
-  trigger: 'DEFAULT' | { rule, grid, allies?, hpAtMost?, enemies? },     // optional override (allies / hpAtMost: an injured ally condition, §7.1)
+  trigger: 'DEFAULT' | { rule, grid, allies?, hpAtMost?, enemies?, extraEnemyInRange?, rangeOnly?, canHitFly? },     // optional override (allies / hpAtMost: an injured ally condition, §7.1)
   heal: bool,            // heal-type skill for the DEFAULT trigger (default: unit is a healer); trigger.enemies also permits enemies
   mods: { …mod keys },   // buff while active (instant: only during the pending attack)
   flags: { …flags },
@@ -1522,6 +1522,13 @@ Element conventions of the kits (user playtest #5 #3; official term dictionary: 
 }
 ctx = { battle, unit, skill, bb, target?, dealt?, heal?, targets?, dt?, reason?, x?, y? }
 ```
+
+`trigger.extraEnemyInRange: true` requires a targetable enemy (including airborne enemies) in the unit's current range
+for queued bonus casts. It does not alter the regular trigger rule, such as `SP_FULL`, or genuinely targetless skills.
+
+`SEARCH` with `trigger.rangeOnly: true` checks the unit's current attack grid without accepting blocked enemies outside it.
+`trigger.canHitFly` optionally overrides the trigger target profile (independent of the skill effect target profile); the
+same check applies to queued bonus casts. Without this opt-in, ordinary `SEARCH` is unchanged.
 
 ### 7.4 Generic kit (content/generic.js)
 
@@ -2116,6 +2123,10 @@ The test roster applies listed native Toughness Reduction once per basic attack 
 At three members, the source owner's active Break bond grants deployed Break members +50% Weakness Break Efficiency plus 0.2 percentage points per layer, and +35% Break DMG plus 0.8 percentage points per layer. Weakness Broken targets take 100% Super Break DMG. At five members, the multiplier against Weakness Broken targets is 150%, and reducing a target that was not Weakness Broken also deals 50% Super Break DMG. At that tier, non-Break characters gain a base Toughness Reduction of 5 on each instance of eligible attack damage, including skill attack damage but excluding damage over time and true damage. These attacks can trigger Super Break but do not receive the member-only efficiency or damage bonuses.
 
 The hit that empties Toughness causes the initial 3,000-base Break and 2 s stun (including bosses). Super Break uses 5 times theoretical reduction times the applicable multiplier; both damage types scale with (1 + Break Effect / 100) times (1 + Break DMG bonus), with target-side injury modifiers. Recovery prevents further Toughness loss and restores 20% of maximum Toughness per game second, independent of member visibility. See `server/sim/content/hsr/break.js`.
+
+### Currency Protocol: Thousand Stars Guild
+
+[Thousand Stars Guild](../plugins/currency-protocol/README.md#thousand-stars-guild-千星商会) at three members fixes each player's ATK and Max HP bonus when the battle installs its content. Count the player's starting Elite operators, including Elite command reserves, once. Summons and other Bench units do not count. Each Elite receives the keyed buff on deployment, so a reserve contributes immediately but receives the buff only on entry. Defeat and withdrawal leave the bonus unchanged for the rest of the team. Redeployment restores the same bonus without stacking it. Guild Elites receive 1.5× the base bonus. [ASSUMED] The plugin sets the base rate to 5% per Elite.
 
 ### Currency Protocol: Heal
 

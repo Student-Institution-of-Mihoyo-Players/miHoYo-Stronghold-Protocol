@@ -185,6 +185,66 @@ test('Water bolts, extra train casts, Terrae retaliation and Counter sharing', a
     { enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 0, speed: 0, atk: 0 }) } },
     new DataSource(built.data),
   );
+  // The tenth Lunae cast starts his cooldown and immediately earns a free cast.
+  const quintet = 'bond_x_currency_protocol_high_cloud_quintet';
+  const field = makeBattle({
+    data,
+    units: [{ kind: 'chess', uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 4, dir: 'RIGHT' }],
+    bonds: { [quintet]: { count: 2, active: true, tier: 1, layers: 0 } },
+  });
+  field.step();
+  const skill = field.b.allyUnits[0].skill;
+  field.spawn(dummy, { pos: [10, 7] });
+  for (let i = 0; i < 10; i++) assert.ok(skill.activate('test', { extra: true }));
+  const regular = [skill.cooldownUntil, skill.nextCastAt];
+  assert.ok(regular.every((time) => time > field.b.time));
+  skill.gainSp(skill.spCost, 'bond');
+  field.b.allyUnits[0].s.flags.silence = true;
+  field.step();
+  field.b.allyUnits[0].s.flags.silence = false;
+  field.step();
+  field.step();
+  assert.equal(skill.activations, 11);
+  assert.deepEqual([skill.cooldownUntil, skill.nextCastAt], regular);
+  assert.deepEqual(field.b.errors, []);
+
+  // A real script-loaded Deluge uses SP_FULL but needs an enemy in range for the queued cast only.
+  // Its targetless SP_FULL teammate can still consume the reward immediately.
+  const targetless = chessRec({ id: 'targetless', bonds: [quintet], stats: { spRecovery: 0 } });
+  const waitingField = makeBattle({
+    data: new DataSource({ chess: { targetless } }, data),
+    units: [
+      { kind: 'chess', uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 4, dir: 'RIGHT' },
+      { kind: 'chess', uid: 2, chessId: 'targetless', row: 12, col: 4, dir: 'RIGHT' },
+    ],
+    kits: { targetless: () => ({ skill: { kind: 'instant', trigger: 'SP_FULL', spCost: 100, initSp: 0 } }) },
+    bonds: { [quintet]: { count: 2, active: true, tier: 1, layers: 0 } },
+  });
+  waitingField.step();
+  const lunae = waitingField.unit(1),
+    leader = waitingField.unit(2);
+  const spent = (u) => waitingField.eventsOf('fx').filter((e) => e[1] === 'quintetSpent' && e[4].id === u.id);
+  for (let i = 0; i < 10; i++) assert.ok(leader.skill.activate('test', { extra: true }));
+  waitingField.step(2);
+  assert.equal(lunae.skill.activations, 0);
+  assert.equal(spent(lunae).length, 0);
+  assert.equal(leader.skill.activations, 11, 'a targetless skill still spends its reward');
+  assert.equal(spent(leader).length, 1);
+  waitingField.spawn(dummy, { pos: [9, 2] });
+  waitingField.step(2);
+  assert.equal(lunae.skill.activations, 0, 'an enemy outside the grid does not trigger Deluge');
+  assert.equal(spent(lunae).length, 0);
+  const victim = waitingField.spawn(dummy, { pos: [10, 7] });
+  const hpBefore = victim.hp;
+  waitingField.step(2);
+  assert.equal(lunae.skill.activations, 1);
+  assert.equal(spent(lunae).length, 1);
+  assert.ok(victim.hp < hpBefore, 'the queued Deluge actually hits the entering enemy');
+  waitingField.step(2);
+  assert.equal(spent(lunae).length, 1, 'the stored reward is not replayed');
+  assert.equal(waitingField.b._pp('p1').quintetCasts, 0);
+  assert.deepEqual(waitingField.b.errors, []);
+
   const counter = styles[0];
   const h = makeBattle({
     data,

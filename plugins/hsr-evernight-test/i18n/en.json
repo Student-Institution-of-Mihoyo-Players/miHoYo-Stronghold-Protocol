@@ -5,14 +5,14 @@
     "chess": {
       "chess_x_hsr_evernight_test_evernight_a": {
         "trait": {
-          "desc": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies.",
-          "descRaw": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies."
+          "desc": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact.",
+          "descRaw": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact."
         }
       },
       "chess_x_hsr_evernight_test_evernight_b": {
         "trait": {
-          "desc": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies.",
-          "descRaw": "In prep, Evernight's jellyfish cluster deploys in front of her when possible. It can move separately and block two enemies."
+          "desc": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact.",
+          "descRaw": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact."
         }
       }
     }

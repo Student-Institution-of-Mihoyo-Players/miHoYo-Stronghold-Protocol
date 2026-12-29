@@ -99,17 +99,10 @@
           "launchBone": "evernight-umbrella-tip",
           "chargeTime": 0.2
         }
-      },
-      "bind": {
-        "char_x_hsr_evernight_test_evernight": {
-          "0": {
-            "projectile": "jellyfish_projectile"
-          }
-        }
       }
     },
     "skills": {
-      "skx_hsr_evernight_test_jellyfish_care": "assets/art/evernight/skill.png"
+      "skx_hsr_evernight_test_goodnight": "assets/art/evernight/skill.png"
     }
   },
   "data": ["data/token.json"],

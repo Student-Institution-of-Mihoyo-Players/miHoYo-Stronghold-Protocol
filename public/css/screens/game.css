@@ -2098,6 +2098,47 @@
     0 1px 3px #000,
     0 0 6px #000;
 }
+.gm__quintet {
+  position: absolute;
+  top: 1.19rem;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 0.09rem;
+  padding: 0.055rem 0.15rem 0.075rem;
+  font-size: max(0.15rem, 11px);
+  line-height: 1.25;
+  white-space: nowrap;
+  border: 1px solid rgb(var(--gold-rgb) / 0.58);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--bg-0-rgb) / 0.86);
+  color: var(--text-hi);
+  overflow: hidden;
+}
+.gm-rail-clock + .gm__quintet {
+  top: 1.66rem;
+  left: calc(50% + 0.83rem);
+  transform: translateY(-50%);
+}
+.gm__quintet svg {
+  width: 1.15em;
+  height: 1.15em;
+  stroke: var(--gold);
+  fill: var(--gold);
+  stroke-width: 1.5;
+}
+.gm__quintet strong {
+  color: var(--gold);
+}
+.gm__quintet i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--gold);
+}
 .bslot__count {
   position: absolute;
   top: -0.04rem;

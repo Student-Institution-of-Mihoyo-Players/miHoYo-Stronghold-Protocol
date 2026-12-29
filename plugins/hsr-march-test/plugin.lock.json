@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "665bde3216a8a9336ead5fa564a3a72e6197725a11df4631be80212937a85f9b",
-      "bytes": 3463
+      "sha256": "c2c05a6a91577d7e25a6487ec1e77baeb2b3c1188179746f979531d295b990b2",
+      "bytes": 2951
     },
     "assets/art/march7/avatar.png": {
       "sha256": "e9af1fe5dc04ba0faf255ae9e17f33888b7416b2bb656ff59a5716d4240f9048",
@@ -37,8 +37,8 @@
       "bytes": 281557
     },
     "data/operator.json": {
-      "sha256": "791a1f8ba3dca4d4acaa40ba7b17265da794ed629b2c59749afde4149918d876",
-      "bytes": 3077
+      "sha256": "765d2e7d1c849401d2ccf6d9d42980de4ce3add7b72138df25f71b422665e6be",
+      "bytes": 3258
     },
     "fx/flying-sword.png": {
       "sha256": "704cb8ae7696d0f24870fb1ed59255670df69b957771b2746b8a8568abce61a7",
@@ -49,8 +49,8 @@
       "bytes": 54596
     },
     "plugin.json": {
-      "sha256": "b9dae9e453090caeba40a3fd2aaa01c36771faf27571df754c931a077e94f102",
-      "bytes": 2471
+      "sha256": "c3512ff8abd31e85d17ca438d1b50cdfc5337b13d5b4be772e57652a8d3869ad",
+      "bytes": 2407
     },
     "voice/VO_ZH_Archive_March_7th_1.ogg": {
       "sha256": "6f6120134fdf2ee0086ed5c6f23bda5a5e67cf56b15702cae8c0e35736cbf6be",
