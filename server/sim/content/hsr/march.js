@@ -28,7 +28,7 @@ export function marchKit() {
     },
     skill: {
       kind: 'instant',
-      trigger: 'SINGLE_ENEMY',
+      trigger: { rule: 'SEARCH', rangeOnly: true, canHitFly: true },
       allyTargets: false,
       endCooldown: 7,
       onStart({ battle, unit }) {
