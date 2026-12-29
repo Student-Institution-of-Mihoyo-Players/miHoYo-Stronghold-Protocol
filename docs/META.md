@@ -7,7 +7,8 @@ The [network protocol reference](PROTOCOL.md) documents the client and server me
 **Beast Garden (first-party content).** A bond record may declare `garden` with a cumulative layer reward threshold and a weighted
 `species` catalog. `server/match/beastGarden.js` keeps each player's Chimera inventory and temporary covers separate
 from `shop.slots`; `g.chimera {bondId, slot}` claims a visible cover without spending gold or buying the underlying
-card. The private shop view includes `gardens` only when a garden is installed. Active inventories enter the
+card. Bots and autoplay immediately claim both rolled covers and free single-slot covers from character traits.
+The private shop view includes `gardens` only when a garden is installed. Active inventories enter the
 `PlayerBattleInput.chimeras` list; inactive inventories stay with the player but do not enter battle. Each species'
 `battle` data selects cadence, movement, target side, area and effect. See the first-party
 `plugins/currency-protocol/modules/bonds/beast-garden/README.md` for its current values.

@@ -2075,6 +2075,51 @@ test('Mydei survives three lethal hits and gains energy from cumulative HP chang
   hit(u.maxHp);
   assert.equal(u.alive, false);
 });
+test('Mydei counts only net HP change from a lethal save, including upward saves', (t) => {
+  const set = characterContent(t, 'hsr-mydei');
+  for (const suffix of ['a', 'b']) {
+    const chessId = 'chess_x_hsr_mydei_one_' + suffix;
+    const castDamage = (hpOffset, extraHealing = 0) => {
+      const h = makeBattle({
+        data: new DataSource(set.data),
+        autoFinish: false,
+        units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+      });
+      h.b.start();
+      const u = h.unit(chessId);
+      const half = u.s.maxHp / 2;
+      u.hp = half + hpOffset;
+      u.skill.setSpTotal(0);
+      h.b.dealDamage({ target: u, type: 'true', amount: u.s.maxHp, noSp: true });
+      assert.ok(u.alive);
+      close(u.hp, half);
+      close(u.skill.spTotal, Math.floor(Math.abs(hpOffset) / 200));
+      if (extraHealing) h.b.heal({ source: u, target: u, amount: extraHealing });
+      const stacks = Math.floor((Math.abs(hpOffset) + extraHealing) / 200);
+      close(u.skill.spTotal, stacks);
+
+      const def = enemyRec({ key: 'dummy', hp: 50000, atk: 0, def: 0, res: 0, speed: 0 });
+      const enemy = h.b.spawnEnemy(def.key, { pos: [10, 6], routeIndex: 0, def });
+      const hits = [];
+      h.b.on('damageApplied', ({ source, target, dmg, amount }) => {
+        if (source === u && target === enemy && dmg.isSkill) hits.push(amount);
+      });
+      u.atkCd = 100;
+      u.skill.gainSp(u.skill.spCost, 'talent');
+      h.runUntil(() => hits.length > 0, 1);
+      assert.equal(u.skill.activations, 1);
+      assert.equal(hits.length, 1);
+      assert.deepEqual(h.b.errors, []);
+      return hits[0];
+    };
+
+    const base = castDamage(0); // A save at exactly half HP contributes no change.
+    close(castDamage(-1000), base * 1.5); // 200 -> 1200 HP on the normal form: five stacks.
+    close(castDamage(600), base * 1.3); // Existing hpChanged decrease must not be counted twice.
+    close(castDamage(-900, 100), base * 1.5); // Carry the remaining 100 into the next heal.
+  }
+});
+
 test('Hyacine prevents one lethal hit in range, heals the team and recharges on cast', (t) => {
   const set = characterContent(t, 'hsr-hyacine');
   const chessId = 'chess_x_hsr_hyacine_one_a',

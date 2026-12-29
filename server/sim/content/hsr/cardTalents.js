@@ -42,6 +42,15 @@ export function withCardTalents(kit, def, bb) {
     }
   };
   kit.install = (battle, unit) => {
+    const accumulateHpChange = (delta) => {
+      if (!unit.alive || !unit.deployed) return;
+      remainder += Math.abs(delta);
+      const n = Math.floor(remainder / 200);
+      if (!n) return;
+      remainder -= n * 200;
+      stacks += n;
+      unit.skill.gainSp(n, 'talent');
+    };
     battle.on(
       'fatal',
       (ev) => {
@@ -49,19 +58,16 @@ export function withCardTalents(kit, def, bb) {
         saves--;
         ev.prevented = true;
         unit.hp = unit.s.maxHp * 0.5;
+        // The damage pipeline only emits hpChanged for net HP loss after a fatal save.
+        // Credit net gains here; net losses are still counted by the normal hook below.
+        if (unit.hp > ev.before) accumulateHpChange(unit.hp - ev.before);
       },
       { owner: unit, priority: 10 },
     );
     battle.on(
       'hpChanged',
       ({ target, delta }) => {
-        if (target !== unit || !unit.alive || !unit.deployed) return;
-        remainder += Math.abs(delta);
-        const n = Math.floor(remainder / 200);
-        if (!n) return;
-        remainder -= n * 200;
-        stacks += n;
-        unit.skill.gainSp(n, 'talent');
+        if (target === unit) accumulateHpChange(delta);
       },
       { owner: unit },
     );
