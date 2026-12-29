@@ -700,6 +700,11 @@ registry.garrison('SERVER_ADD_BOND_METHOD', {
 });
 ```
 
+Mydei's acquisition trait reserves one extra trigger for the next other acquisition trait in the same round (both forms).
+When that trait has multiple native garrisons, the dispatcher replays the entire group once in its original order, after
+its regular triggers. The reservation is consumed before invoking the first eligible handler; nested acquisitions do not
+share it. This also applies when another effect manually triggers the character's acquisition garrisons.
+
 ### 2.4 The handler context (`ctx`)
 
 Reads: `playerId seat name round phase modeId difficulty isSolo isCoop data (frozen raw data) gd (GameData) rng`
