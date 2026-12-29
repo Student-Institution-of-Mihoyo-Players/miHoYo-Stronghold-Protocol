@@ -11,14 +11,14 @@
         },
         "skill": {
           "name": "Throne of Bones",
-          "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
-          "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
+          "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+          "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
         },
         "skills": [
           {
             "name": "Throne of Bones",
-            "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
-            "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
+            "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+            "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
           }
         ],
         "talents": [
@@ -37,14 +37,14 @@
         },
         "skill": {
           "name": "Throne of Bones",
-          "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
-          "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
+          "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+          "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
         },
         "skills": [
           {
             "name": "Throne of Bones",
-            "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
-            "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
+            "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+            "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
           }
         ],
         "talents": [

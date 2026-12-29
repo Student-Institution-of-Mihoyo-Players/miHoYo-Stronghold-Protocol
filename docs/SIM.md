@@ -1526,6 +1526,8 @@ ctx = { battle, unit, skill, bb, target?, dealt?, heal?, targets?, dt?, reason?,
 `trigger.extraEnemyInRange: true` requires a targetable enemy (including airborne enemies) in the unit's current range
 for queued bonus casts. It does not alter the regular trigger rule, such as `SP_FULL`, or genuinely targetless skills.
 
+Native kits using `SEARCH` may provide a synchronous `searchTrigger(ctx)` predicate for an exact effect footprint (e.g. a fixed circle). The predicate must return true to activate, including queued or direct casts. Otherwise SEARCH keeps its normal target selection.
+
 ### 7.4 Generic kit (content/generic.js)
 
 Kind: PASSIVE (or a free skill without duration/ammo) ⇒ passive; AMMO ⇒ ammo; duration > 0 ⇒ duration; duration < 0 ⇒

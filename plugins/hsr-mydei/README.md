@@ -6,7 +6,7 @@ On acquisition, repeat the next other character’s acquisition trait once this 
 
 ## Throne of Bones (诛天焚骨的王座)
 
-Mydei starts at 12/30 SP and gains SP when hit. He instantly deals 100% ATK as Physical damage to each enemy in his attack range and stuns them for three seconds. The skill has an eight-second cooldown and consumes all accumulated damage bonuses.
+Mydei starts at 12/30 SP and gains SP when hit. He auto-casts only when a ground enemy is in his attack range, instantly dealing 100% ATK as Physical damage to each enemy in that range (including flyers) and stunning them for three seconds. The skill has an eight-second cooldown and consumes all accumulated damage bonuses.
 
 For reference, the original kit also includes the basic attack 踏破征途的誓言, the enhanced skills 弑王成王 and 弑神登神, the ultimate 诛天焚骨的王座, the talent 以血还血, and the technique 折戟臣服的监牢. [BWIKI character skills](https://wiki.biligame.com/sr/万敌)
 

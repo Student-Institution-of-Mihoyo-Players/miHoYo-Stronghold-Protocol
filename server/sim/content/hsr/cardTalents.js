@@ -3,10 +3,16 @@ import { hypot } from '../../detmath.js';
 // Attach passive effects without replacing the plugins' declarative skill definitions.
 export function withCardTalents(kit, def, bb) {
   if (def.charId === 'char_x_hsr_welt_caster') {
-    kit.skill.onStart = ({ battle, unit }) => {
+    const fieldCenter = (unit) => {
       const [dr, dc] = unit.fwd;
-      const x = unit.x + 2 * dc,
-        y = unit.y + 2 * dr;
+      return [unit.x + 2 * dc, unit.y + 2 * dr];
+    };
+    kit.skill.searchTrigger = ({ battle, unit }) => {
+      const [x, y] = fieldCenter(unit);
+      return battle.foesInRadius(x, y, bb.radius).length > 0;
+    };
+    kit.skill.onStart = ({ battle, unit }) => {
+      const [x, y] = fieldCenter(unit);
       const duration = 5;
       battle.blackHoleFx(x, y, bb.radius, duration);
       // [ASSUMED] The archive leaves pull speed unspecified. Move one tile per second

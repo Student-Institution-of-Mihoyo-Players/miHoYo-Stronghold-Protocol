@@ -157,6 +157,52 @@ test('Mydei spends banked HP changes on one in-range strike with a three-second 
   }
 });
 
+test('Mydei waits for a ground enemy in his skill range but hits and stuns flyers too', (t) => {
+  const set = characterContent(t, 'hsr-mydei');
+  for (const suffix of ['a', 'b']) {
+    const chessId = 'chess_x_hsr_mydei_one_' + suffix;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+      autoFinish: false,
+    });
+    h.step();
+    const unit = h.unit(chessId);
+    unit.atkCd = 100;
+    const ground = enemyRec({ key: 'ground', hp: 50000, atk: 0, speed: 0 });
+    const air = enemyRec({ key: 'air', hp: 50000, atk: 0, speed: 0, motion: 'FLY' });
+    const spawn = (def, r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
+    const flyer = spawn(air, 10, 6);
+    assert.equal(flyer.isFlying, true);
+    unit.skill.gainSp(30, 'talent');
+    h.step(3);
+    assert.equal(unit.skill.activations, 0, 'a lone flyer must not trigger the skill');
+    assert.equal(unit.skill.spTotal, 30);
+    assert.ok(!flyer.findBuff('stun'));
+
+    const behind = spawn(ground, 10, 4.35);
+    h.step(3);
+    assert.equal(behind.blockedBy, unit, 'the ground enemy is blocked behind Mydei, outside his grid');
+    assert.equal(unit.skill.activations, 0, 'an out-of-range blocked ground enemy is not a valid trigger');
+    assert.equal(unit.skill.spTotal, 30);
+
+    const front = spawn(ground, 10, 6);
+    const hits = [];
+    h.b.on('damageApplied', ({ target, dmg, hpRemoved }) => {
+      if (dmg.isSkill) hits.push([target.id, hpRemoved]);
+    });
+    h.step(3);
+    assert.equal(unit.skill.activations, 1);
+    assert.equal(unit.skill.spTotal, 0);
+    assert.equal(hits.length, 2);
+    assert.ok(hits.some(([id, amount]) => id === flyer.id && amount === unit.s.atk));
+    assert.ok(hits.some(([id, amount]) => id === front.id && amount === unit.s.atk));
+    assert.ok(front.findBuff('stun'));
+    assert.ok(flyer.findBuff('stun'));
+    assert.ok(!behind.findBuff('stun'));
+  }
+});
+
 function characterContent(t, id, ...others) {
   const f = fixture(t);
   const source = new URL('../../plugins/' + id + '/', import.meta.url);
@@ -362,6 +408,49 @@ test('a data-plugin DSL operator fights the same battle on the server and in the
   assert.deepEqual(resultDigest(browser.result()), resultDigest(server.result()));
 });
 
+test('Welt waits for the exact gravity well footprint and covers the forward grid corners in either direction', (t) => {
+  const set = characterContent(t, 'hsr-welt');
+  for (const [form, dir, sign] of [
+    ['a', 'RIGHT', 1],
+    ['b', 'LEFT', -1],
+  ]) {
+    const chessId = 'chess_x_hsr_welt_caster_' + form;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      units: [{ chessId, row: 10, col: 5, dir }],
+      autoFinish: false,
+    });
+    h.step();
+    const unit = h.unit(chessId);
+    unit.atkCd = 100;
+    const def = enemyRec({ key: 'well-dummy', hp: 50000, atk: 0, speed: 0 });
+    const spawn = (r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
+    const ownTile = spawn(10, 5);
+    // A centre beyond the circle but in a corner of a forward attack tile is also not a cast target.
+    const tileEdge = spawn(11.4, 5 + sign * 1);
+    unit.skill.gainSp(20, 'talent');
+    h.step(3);
+    assert.equal(unit.skill.activations, 0);
+    assert.equal(unit.skill.spTotal, 20);
+    assert.equal(h.eventsOf('fx').filter((e) => e[1] === 'blackHole').length, 0);
+
+    const corner = spawn(11, 5 + sign * 1);
+    const pulses = [];
+    h.b.on('damageApplied', ({ target, dmg }) => {
+      if (dmg.tags.includes('welt:singularity')) pulses.push(target.id);
+    });
+    h.step(3);
+    assert.equal(unit.skill.activations, 1, 'the old 1.25-tile radius wrongly missed this corner');
+    const [event] = h.eventsOf('fx').filter((e) => e[1] === 'blackHole');
+    assert.deepEqual(event.slice(2, 5), [5 + sign * 2, 10, { radius: 1.5, dur: 5, persistent: true }]);
+    h.run(1.1);
+    assert.deepEqual(pulses, [corner.id]);
+    assert.ok(corner.findBuff('welt:gravityWell'));
+    assert.ok(!ownTile.findBuff('welt:gravityWell'));
+    assert.ok(!tileEdge.findBuff('welt:gravityWell'));
+  }
+});
+
 test('Welt deals ranged splash damage and creates a five-second gravity well with a five-second cooldown', (t) => {
   const set = characterContent(t, 'hsr-welt');
   const enemy = 'enemy_1007_slime';
@@ -436,9 +525,9 @@ test('Welt deals ranged splash damage and creates a five-second gravity well wit
     }
     close(x, unit.x + 2);
     close(y, unit.y);
-    assert.deepEqual(extra, { radius: 1.25, dur: 5, persistent: true });
+    assert.deepEqual(extra, { radius: 1.5, dur: 5, persistent: true });
     const [field] = h.battle.snapshot().blackHoles;
-    assert.deepEqual(field.slice(1, 4), [x, y, 1.25]);
+    assert.deepEqual(field.slice(1, 4), [x, y, 1.5]);
     close(field[5] - field[4], 5);
     const entrant = h.spawn(enemy, { pos: [10, 8], mods: { hpMul: 100, speedMul: 0 } });
     const pulses = [];

@@ -78,7 +78,7 @@
     {
       "skillId": "skx_hsr_mydei_deaths_are_legion",
       "name": "诛天焚骨的王座",
-      "desc": "对攻击范围内所有敌人造成100%攻击力的物理伤害，并施加3秒晕眩。冷却8秒。",
+      "desc": "攻击范围内有地面敌人时自动施放，对攻击范围内所有敌人（含飞行敌人）造成100%攻击力的物理伤害，并施加3秒晕眩。冷却8秒。",
       "skillType": "AUTO",
       "duration": 0,
       "spCost": 30,
@@ -97,7 +97,7 @@
       "pluginId": "hsr-mydei",
       "skill": {
         "kind": "instant",
-        "trigger": "SEARCH",
+        "trigger": { "rule": "SEARCH", "rangeOnly": true, "canHitFly": false },
         "on": {
           "start": [
             {
