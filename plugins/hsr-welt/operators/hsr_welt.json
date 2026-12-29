@@ -127,17 +127,17 @@
   "skills": [
     {
       "skillId": "skx_hsr_welt_singularity",
-      "name": "模拟黑洞",
-      "desc": "在目标处生成持续 10 秒的黑洞，半径 {radius} 格内的敌人移速降低 {slow:0%}。结束后冷却 5 秒。",
+      "name": "拟似黑洞",
+      "desc": "在身前2格生成直径2.5格的黑洞，持续5秒。持续牵引范围内敌人，每秒造成50%攻击力的法术伤害并施加失重。冷却5秒。",
       "skillType": "AUTO",
       "spCost": 20,
-      "initSp": 2,
+      "initSp": 10,
       "bb": {
-        "radius": 1.5,
-        "slow": 0.45
+        "radius": 1.25,
+        "ratio": 0.5
       },
       "default": true,
-      "duration": 10
+      "duration": 5
     }
   ],
   "kit": {
@@ -147,24 +147,6 @@
       "skill": {
         "kind": "duration",
         "trigger": "SEARCH",
-        "on": {
-          "start": [
-            {
-              "statusZone": {
-                "at": "firstEnemyInRange",
-                "key": "slow",
-                "radius": {
-                  "bb": "radius"
-                },
-                "duration": 10,
-                "value": {
-                  "bb": "slow"
-                },
-                "fx": "blackHole"
-              }
-            }
-          ]
-        },
         "endCooldown": 5
       }
     }

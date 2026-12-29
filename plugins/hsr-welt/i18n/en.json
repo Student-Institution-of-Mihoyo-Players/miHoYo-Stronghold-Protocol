@@ -11,14 +11,14 @@
         "name": "Welt Yang",
         "skill": {
           "name": "Simulated Black Hole",
-          "desc": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s.",
-          "descRaw": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s."
+          "desc": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+          "descRaw": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
         },
         "skills": [
           {
             "name": "Simulated Black Hole",
-            "desc": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s.",
-            "descRaw": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s."
+            "desc": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+            "descRaw": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
           }
         ],
         "talents": [
@@ -37,14 +37,14 @@
         "name": "Welt Yang",
         "skill": {
           "name": "Simulated Black Hole",
-          "desc": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s.",
-          "descRaw": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s."
+          "desc": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+          "descRaw": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
         },
         "skills": [
           {
             "name": "Simulated Black Hole",
-            "desc": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s.",
-            "descRaw": "Create a black hole for 10s, slowing enemies within 1.5 tiles by 45%. Cooldown 5s."
+            "desc": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+            "descRaw": "Create a black hole two tiles ahead for 5s. Pull enemies within 1.25 tiles toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
           }
         ],
         "talents": [

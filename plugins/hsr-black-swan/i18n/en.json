@@ -7,14 +7,14 @@
         "name": "Black Swan",
         "skill": {
           "name": "Bliss of Otherworld's Embrace",
-          "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
-          "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+          "desc": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s.",
+          "descRaw": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s."
         },
         "skills": [
           {
             "name": "Bliss of Otherworld's Embrace",
-            "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
-            "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+            "desc": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s.",
+            "descRaw": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s."
           }
         ],
         "trait": {
@@ -33,14 +33,14 @@
         "name": "Black Swan",
         "skill": {
           "name": "Bliss of Otherworld's Embrace",
-          "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
-          "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+          "desc": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s.",
+          "descRaw": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s."
         },
         "skills": [
           {
             "name": "Bliss of Otherworld's Embrace",
-            "desc": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s.",
-            "descRaw": "Casts an Arcane Circle over enemies in range, inflicting Damage over Time equal to 100% ATK for 5s."
+            "desc": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s.",
+            "descRaw": "Deal 100% ATK as Arts damage to each enemy in range, then deal 100% ATK as Arts damage every second for 5s."
           }
         ],
         "trait": {

@@ -51,6 +51,14 @@ export default function setup(sp) {
           unit.skillAnimUntil = Math.max(unit.skillAnimUntil ?? 0, battle.time + 0.8);
           battle.fx('plugin', { x: unit.x, y: unit.y, id: unit.id, skill: ARCANA_FX });
           for (const enemy of kit.enemiesInGrid(battle, unit, null)) {
+            battle.dealDamage({
+              source: unit,
+              target: enemy,
+              type: 'arts',
+              amount: unit.s.atk,
+              isSkill: true,
+              tags: ['arcanaImpact'],
+            });
             applyArcanaCircle(battle, unit, enemy, { ratio: dotRatio, ticks: dotTicks });
           }
         },

@@ -77,42 +77,18 @@
   "skills": [
     {
       "skillId": "skx_hsr_mydei_deaths_are_legion",
-      "name": "万死无悔",
-      "desc": "消耗当前生命值的{hp_cost:0%}（至少保留1点），对自身所在格及周围八格内的所有敌人造成相当于自身生命上限{ratio:0%}的法术伤害。",
-      "skillType": "MANUAL",
-      "duration": 0.65,
-      "spCost": 12,
-      "initSp": 6,
-      "rangeGrid": [
-        [-1, -1],
-        [-1, 0],
-        [-1, 1],
-        [0, -1],
-        [0, 0],
-        [0, 1],
-        [1, -1],
-        [1, 0],
-        [1, 1]
-      ],
-      "trigger": {
-        "rule": "CUSTOM_RANGE",
-        "customRangeGrid": [
-          [-1, -1],
-          [-1, 0],
-          [-1, 1],
-          [0, -1],
-          [0, 0],
-          [0, 1],
-          [1, -1],
-          [1, 0],
-          [1, 1]
-        ]
-      },
+      "name": "诛天焚骨的王座",
+      "desc": "对攻击范围内所有敌人造成100%攻击力的物理伤害，并施加3秒晕眩。冷却8秒。",
+      "skillType": "AUTO",
+      "duration": 0,
+      "spCost": 30,
+      "initSp": 12,
       "bb": {
-        "hp_cost": 0.5,
-        "ratio": 0.25
+        "ratio": 1,
+        "end_cooldown": 8
       },
-      "default": true
+      "default": true,
+      "spType": "INCREASE_WHEN_TAKEN_DAMAGE"
     }
   ],
   "kit": {
@@ -120,64 +96,32 @@
       "dsl": 1,
       "pluginId": "hsr-mydei",
       "skill": {
-        "kind": "duration",
-        "targeting": {
-          "rangeGrid": "skill"
-        },
-        "attack": {
-          "noAttack": true
-        },
+        "kind": "instant",
+        "trigger": "SEARCH",
         "on": {
           "start": [
             {
               "damage": {
-                "target": "self",
-                "lose": true,
-                "minRemain": 1,
-                "amount": {
-                  "min": [
-                    {
-                      "mul": [
-                        {
-                          "stat": "hp"
-                        },
-                        {
-                          "bb": "hp_cost"
-                        }
-                      ]
-                    },
-                    {
-                      "max": [
-                        0,
-                        {
-                          "sub": [
-                            {
-                              "stat": "hp"
-                            },
-                            1
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "damage": {
                 "target": "enemiesInRange",
-                "type": "arts",
+                "type": "phys",
                 "isSkill": true,
                 "amount": {
                   "mul": [
                     {
-                      "stat": "maxHp"
+                      "stat": "atk"
                     },
                     {
                       "bb": "ratio"
                     }
                   ]
                 }
+              }
+            },
+            {
+              "status": {
+                "target": "enemiesInRange",
+                "key": "stun",
+                "duration": 3
               }
             }
           ]

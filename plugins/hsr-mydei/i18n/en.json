@@ -10,15 +10,15 @@
           "descRaw": "Deal 50% ATK to a ground enemy. Splash 50% of that damage within one tile."
         },
         "skill": {
-          "name": "Deaths are Legion, Regrets are None",
-          "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-          "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+          "name": "Throne of Bones",
+          "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
+          "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
         },
         "skills": [
           {
-            "name": "Deaths are Legion, Regrets are None",
-            "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-            "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+            "name": "Throne of Bones",
+            "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
+            "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
           }
         ],
         "talents": [
@@ -36,15 +36,15 @@
           "descRaw": "Deal 50% ATK to a ground enemy. Splash 50% of that damage within one tile."
         },
         "skill": {
-          "name": "Deaths are Legion, Regrets are None",
-          "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-          "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+          "name": "Throne of Bones",
+          "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
+          "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
         },
         "skills": [
           {
-            "name": "Deaths are Legion, Regrets are None",
-            "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-            "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+            "name": "Throne of Bones",
+            "desc": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s.",
+            "descRaw": "Deal 100% ATK as Physical damage to all enemies in range and stun them for 3s. Cooldown 8s."
           }
         ],
         "talents": [
