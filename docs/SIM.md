@@ -1530,6 +1530,8 @@ for queued bonus casts. It does not alter the regular trigger rule, such as `SP_
 `trigger.canHitFly` optionally overrides the trigger target profile (independent of the skill effect target profile); the
 same check applies to queued bonus casts. Without this opt-in, ordinary `SEARCH` is unchanged.
 
+Native kits using `SEARCH` may provide a synchronous `searchTrigger(ctx)` predicate for an exact effect footprint (e.g. a fixed circle). The predicate must return true to activate, including queued or direct casts. Otherwise SEARCH keeps its normal target selection.
+
 ### 7.4 Generic kit (content/generic.js)
 
 Kind: PASSIVE (or a free skill without duration/ammo) ⇒ passive; AMMO ⇒ ammo; duration > 0 ⇒ duration; duration < 0 ⇒

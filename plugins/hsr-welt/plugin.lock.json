@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "e6b3fd61f075c7f4159f4a66b38c27692b62c7ad37cdefdda5a372dfc3fd1a05",
-      "bytes": 3545
+      "sha256": "9a84f8ec48bf5e2520bea4ed811e666bdea3eff52cab5ef5eccb01d971687311",
+      "bytes": 3669
     },
     "assets/art/welt/avatar.png": {
       "sha256": "682d710d08743f9a841ff2af99b2ff1661b81b6a2856e05a70f78c69c8b98115",
@@ -33,12 +33,12 @@
       "bytes": 161115
     },
     "i18n/en.json": {
-      "sha256": "1380b81101cf786ab0ffe2a1b385b85150dd2db9dfcaeb46dd9e57900a7da42f",
-      "bytes": 2427
+      "sha256": "b59a8abdea919baed809ce2a542246bcee1d458189a29d77474f2904669a2596",
+      "bytes": 3771
     },
     "operators/hsr_welt.json": {
-      "sha256": "9c4c467e29d8341fa20362c44483ebb4ea5cab5dc1fc9da6693db8e929759423",
-      "bytes": 4207
+      "sha256": "3b741131289d47b59b01a9ea9369a496090bbc3479639058f04cb98c22ca328b",
+      "bytes": 3861
     },
     "plugin.json": {
       "sha256": "7ea12fd1a51663dac54a2e1666e3936f7718fb93ee2586843808dd5d0c4346ab",

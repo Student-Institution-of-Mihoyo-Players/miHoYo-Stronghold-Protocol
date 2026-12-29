@@ -97,7 +97,7 @@ function melee(id, dsl) {
 
 const passive = { dsl: 1, skill: { kind: 'passive', mods: { atkPct: 0.5 } } };
 
-test('Mydei pays HP once to strike his surrounding tiles in either form', (t) => {
+test('Mydei spends banked HP changes on one in-range strike with a three-second stun', (t) => {
   const f = fixture(t);
   for (const id of ['currency-protocol', 'hsr-mydei']) {
     const root = new URL(`../../plugins/${id}/`, import.meta.url);
@@ -128,33 +128,78 @@ test('Mydei pays HP once to strike his surrounding tiles in either form', (t) =>
     const unit = h.unit(chessId);
     const def = enemyRec({ key: 'dummy', hp: 50000, atk: 0, res: 0, speed: 0 });
     const spawn = (r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
-    const far = spawn(10, 7);
-    unit.skill.gainSp(12, 'talent');
-    h.step(3);
-    assert.equal(unit.hp, unit.s.maxHp);
-    const affected = [spawn(10, 4), spawn(9, 4), spawn(11, 5)];
+    const far = spawn(10, 7),
+      front = spawn(10, 6),
+      behind = spawn(10, 4);
+    assert.equal(unit.skill.spType, 'hurt');
+    assert.equal(unit.skill.sp, 12);
+    assert.equal(unit.skill.spCost, 30);
     const hits = [];
-    h.b.on('damaged', ({ target, dmg, amount }) => {
-      if (dmg.isSkill && dmg.type === 'arts') hits.push([target.id, amount]);
+    h.b.on('damageApplied', ({ target, dmg, hpRemoved }) => {
+      if (dmg.isSkill) hits.push([target.id, hpRemoved]);
     });
-    unit.hp = unit.s.maxHp * 0.6;
-    h.runUntil(() => hits.length > 0, 1);
-    const expected = affected.map((e) => [e.id, unit.s.maxHp * 0.25]).sort();
-    assert.deepEqual(hits.sort(), expected);
-    assert.equal(unit.hp, unit.s.maxHp * 0.3);
-    assert.equal(far.hp, far.s.maxHp);
-    for (const hp of [1.5, 1]) {
-      h.run(3.1); // Wait for the board's automatic-operation cooldown.
-      unit.hp = hp;
-      hits.length = 0;
-      unit.skill.gainSp(12, 'talent');
-      h.runUntil(() => hits.length > 0, 1);
-      assert.equal(unit.hp, 1);
-      assert.deepEqual(
-        hits.sort(),
-        expected.map(([id, d]) => [id, d * (hp === 1.5 ? 1 + Math.floor((unit.s.maxHp * 0.3) / 200) * 0.1 : 1)]),
-      );
-    }
+    h.b.dealDamage({ source: front, target: unit, type: 'true', amount: 400 });
+    const hp = unit.hp;
+    assert.equal(unit.skill.sp, 15);
+    unit.skill.gainSp(30, 'talent');
+    h.step(3);
+    assert.equal(unit.hp, hp);
+    assert.deepEqual(hits, [[front.id, unit.s.atk * 1.2]]);
+    assert.ok(front.findBuff('stun'));
+    assert.ok(!behind.findBuff('stun') && !far.findBuff('stun'));
+    unit.skill.gainSp(30, 'talent');
+    h.run(3.1);
+    assert.ok(!front.findBuff('stun'));
+    h.run(4.6);
+    assert.equal(hits.length, 1);
+    h.run(0.5);
+    assert.deepEqual(hits[1], [front.id, unit.s.atk]);
+  }
+});
+
+test('Mydei waits for a ground enemy in his skill range but hits and stuns flyers too', (t) => {
+  const set = characterContent(t, 'hsr-mydei');
+  for (const suffix of ['a', 'b']) {
+    const chessId = 'chess_x_hsr_mydei_one_' + suffix;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+      autoFinish: false,
+    });
+    h.step();
+    const unit = h.unit(chessId);
+    unit.atkCd = 100;
+    const ground = enemyRec({ key: 'ground', hp: 50000, atk: 0, speed: 0 });
+    const air = enemyRec({ key: 'air', hp: 50000, atk: 0, speed: 0, motion: 'FLY' });
+    const spawn = (def, r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
+    const flyer = spawn(air, 10, 6);
+    assert.equal(flyer.isFlying, true);
+    unit.skill.gainSp(30, 'talent');
+    h.step(3);
+    assert.equal(unit.skill.activations, 0, 'a lone flyer must not trigger the skill');
+    assert.equal(unit.skill.spTotal, 30);
+    assert.ok(!flyer.findBuff('stun'));
+
+    const behind = spawn(ground, 10, 4.35);
+    h.step(3);
+    assert.equal(behind.blockedBy, unit, 'the ground enemy is blocked behind Mydei, outside his grid');
+    assert.equal(unit.skill.activations, 0, 'an out-of-range blocked ground enemy is not a valid trigger');
+    assert.equal(unit.skill.spTotal, 30);
+
+    const front = spawn(ground, 10, 6);
+    const hits = [];
+    h.b.on('damageApplied', ({ target, dmg, hpRemoved }) => {
+      if (dmg.isSkill) hits.push([target.id, hpRemoved]);
+    });
+    h.step(3);
+    assert.equal(unit.skill.activations, 1);
+    assert.equal(unit.skill.spTotal, 0);
+    assert.equal(hits.length, 2);
+    assert.ok(hits.some(([id, amount]) => id === flyer.id && amount === unit.s.atk));
+    assert.ok(hits.some(([id, amount]) => id === front.id && amount === unit.s.atk));
+    assert.ok(front.findBuff('stun'));
+    assert.ok(flyer.findBuff('stun'));
+    assert.ok(!behind.findBuff('stun'));
   }
 });
 
@@ -400,7 +445,50 @@ test('a data-plugin DSL operator fights the same battle on the server and in the
   assert.deepEqual(resultDigest(browser.result()), resultDigest(server.result()));
 });
 
-test('Welt deals ranged splash damage and creates a ten-second slow zone with a five-second cooldown', (t) => {
+test('Welt waits for the exact gravity well footprint and covers the forward grid corners in either direction', (t) => {
+  const set = characterContent(t, 'hsr-welt');
+  for (const [form, dir, sign] of [
+    ['a', 'RIGHT', 1],
+    ['b', 'LEFT', -1],
+  ]) {
+    const chessId = 'chess_x_hsr_welt_caster_' + form;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      units: [{ chessId, row: 10, col: 5, dir }],
+      autoFinish: false,
+    });
+    h.step();
+    const unit = h.unit(chessId);
+    unit.atkCd = 100;
+    const def = enemyRec({ key: 'well-dummy', hp: 50000, atk: 0, speed: 0 });
+    const spawn = (r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
+    const ownTile = spawn(10, 5);
+    // A centre beyond the circle but in a corner of a forward attack tile is also not a cast target.
+    const tileEdge = spawn(11.4, 5 + sign * 1);
+    unit.skill.gainSp(20, 'talent');
+    h.step(3);
+    assert.equal(unit.skill.activations, 0);
+    assert.equal(unit.skill.spTotal, 20);
+    assert.equal(h.eventsOf('fx').filter((e) => e[1] === 'blackHole').length, 0);
+
+    const corner = spawn(11, 5 + sign * 1);
+    const pulses = [];
+    h.b.on('damageApplied', ({ target, dmg }) => {
+      if (dmg.tags.includes('welt:singularity')) pulses.push(target.id);
+    });
+    h.step(3);
+    assert.equal(unit.skill.activations, 1, 'the old 1.25-tile radius wrongly missed this corner');
+    const [event] = h.eventsOf('fx').filter((e) => e[1] === 'blackHole');
+    assert.deepEqual(event.slice(2, 5), [5 + sign * 2, 10, { radius: 1.5, dur: 5, persistent: true }]);
+    h.run(1.1);
+    assert.deepEqual(pulses, [corner.id]);
+    assert.ok(corner.findBuff('welt:gravityWell'));
+    assert.ok(!ownTile.findBuff('welt:gravityWell'));
+    assert.ok(!tileEdge.findBuff('welt:gravityWell'));
+  }
+});
+
+test('Welt deals ranged splash damage and creates a five-second gravity well with a five-second cooldown', (t) => {
   const set = characterContent(t, 'hsr-welt');
   const enemy = 'enemy_1007_slime';
   const play = (form, departure, flying = false) => {
@@ -433,7 +521,7 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
     });
     const unit = h.unit(id);
     assert.equal(unit.skill.spCost, 20);
-    assert.equal(unit.skill.initSp, 2);
+    assert.equal(unit.skill.initSp, 10);
     assert.equal(unit.skill.spType, 'time');
     const neighbor = h.spawn(foe, { pos: [11, 7], mods: { hpMul: 100, speedMul: 0 } });
     const outside = h.spawn(foe, { pos: [12, 7], mods: { hpMul: 100, speedMul: 0 } });
@@ -463,7 +551,7 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
     close(secondary.amount, main.amount / 2);
     assert.ok(!hits.some((hit) => hit.target === outside));
     assert.ok(unit.skill.active);
-    close(unit.skill.duration, 10);
+    close(unit.skill.duration, 5);
     const [event] = h.eventsOf('fx').filter((e) => e[1] === 'blackHole');
     assert.ok(event);
     const [, , x, y, extra] = event;
@@ -472,33 +560,28 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
       assert.equal(target.isFlying, true);
       assert.ok(h.eventsOf('atk').some((e) => e[1] === unit.id && e[2] === target.id && e[3] === 'bolt'));
     }
-    close(target.x, x);
-    close(target.y, y);
-    assert.deepEqual(extra, { radius: 1.5, dur: 10, persistent: true });
-    assert.ok(target.findBuff('slow'));
+    close(x, unit.x + 2);
+    close(y, unit.y);
+    assert.deepEqual(extra, { radius: 1.5, dur: 5, persistent: true });
     const [field] = h.battle.snapshot().blackHoles;
     assert.deepEqual(field.slice(1, 4), [x, y, 1.5]);
-    close(field[5] - field[4], 10);
-
-    const entrant = h.spawn(enemy, { pos: [12, 7], mods: { hpMul: 100 } });
-    entrant.pauseUntil = Infinity;
-    const freeSpeed = entrant.s.moveSpeed;
-    assert.ok(!entrant.findBuff('slow'));
-    target.x = x + 2;
-    entrant.x = x;
-    entrant.y = y + 1;
+    close(field[5] - field[4], 5);
+    const entrant = h.spawn(enemy, { pos: [10, 8], mods: { hpMul: 100, speedMul: 0 } });
+    const pulses = [];
+    h.b.on('damageApplied', ({ target, dmg, amount }) => {
+      if (dmg.tags.includes('welt:singularity')) pulses.push([target.id, amount]);
+    });
     if (departure === 'death') h.battle.kill(unit);
     if (departure === 'retreat') h.battle.retreat(unit, { permanent: true });
-    h.run(0.24);
-    assert.ok(!target.findBuff('slow'), 'the field stays at the cast location when the original target leaves');
-    assert.ok(entrant.findBuff('slow'), 'a later entrant is slowed by the existing field');
-    close(entrant.s.moveSpeed, freeSpeed * 0.55);
-    assert.deepEqual(h.battle.snapshot().blackHoles, [field]);
-    h.run(10);
-    assert.ok(!entrant.findBuff('slow'), 'the slow expires when the field ends');
-    close(entrant.s.moveSpeed, freeSpeed);
+    h.run(0.4);
+    assert.ok(entrant.x < x + 1 && entrant.x >= x);
+    assert.equal(pulses.length, 0);
+    h.run(0.7);
+    assert.ok(entrant.findBuff('welt:gravityWell'));
+    h.run(4);
+    assert.equal(pulses.filter(([id]) => id === entrant.id).length, 5);
+    assert.ok(!pulses.some(([id]) => id === outside.id));
     assert.equal(h.battle.snapshot().blackHoles, undefined);
-    assert.ok(h.eventsOf('dmg').some((e) => e[3] === 'arts'));
     if (!departure) {
       assert.equal(unit.skill.active, false);
       unit.skill.gainSp(20, 'talent');
@@ -2103,8 +2186,9 @@ test('Mydei survives three lethal hits and gains energy from cumulative HP chang
     sp = u.skill.sp;
   const hit = (amount) => h.b.dealDamage({ target: u, type: 'true', amount });
   hit(100);
+  close(u.skill.sp, sp + 1); // SP from being hit
   h.b.heal({ source: u, target: u, amount: 100 });
-  close(u.skill.sp, sp + 1);
+  close(u.skill.sp, sp + 2); // 200 total HP change
   for (let i = 0; i < 3; i++) {
     hit(u.maxHp);
     close(u.hp, u.maxHp / 2);

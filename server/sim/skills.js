@@ -566,6 +566,9 @@ export class SkillRuntime {
   _tickRuleSatisfied() {
     const b = this.battle;
     const u = this.unit;
+    // Native area skills may supply their exact geometry instead of the ordinary attack grid.
+    if (this.rule === 'SEARCH' && typeof this.spec.searchTrigger === 'function')
+      return this._call('searchTrigger') === true;
     if (this.rule === 'SINGLE_ENEMY' || this.rule === 'SP_FULL') return true;
     // SEARCH: an enemy inside the initial attack range, every tick (librators / phalanxes and 安洁莉娜 do not attack
     // while the skill is off, so DEFAULT's "about to attack" never comes)
@@ -698,7 +701,12 @@ export class SkillRuntime {
     if (this.active && this.isTimed) return false;
     const u = this.unit;
     if (!u.alive || !u.deployed) return false;
-    if (this.rule === 'SEARCH' && this.triggerRangeOnly && !this._tickRuleSatisfied()) return false;
+    if (
+      this.rule === 'SEARCH' &&
+      (this.triggerRangeOnly || typeof this.spec.searchTrigger === 'function') &&
+      !this._tickRuleSatisfied()
+    )
+      return false;
     const target = this.rule === 'SINGLE_ENEMY' ? this._singleEnemy() : null;
     if (this.rule === 'SINGLE_ENEMY' && !target) return false;
     this.spSpent = free || extra ? 0 : this.spCost;

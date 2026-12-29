@@ -1,6 +1,51 @@
+import { hypot } from '../../detmath.js';
+
 // Attach passive effects without replacing the plugins' declarative skill definitions.
 export function withCardTalents(kit, def, bb) {
   if (def.charId === 'char_x_hsr_welt_caster') {
+    const fieldCenter = (unit) => {
+      const [dr, dc] = unit.fwd;
+      return [unit.x + 2 * dc, unit.y + 2 * dr];
+    };
+    kit.skill.searchTrigger = ({ battle, unit }) => {
+      const [x, y] = fieldCenter(unit);
+      return battle.foesInRadius(x, y, bb.radius).length > 0;
+    };
+    kit.skill.onStart = ({ battle, unit }) => {
+      const [x, y] = fieldCenter(unit);
+      const duration = 5;
+      battle.blackHoleFx(x, y, bb.radius, duration);
+      // [ASSUMED] The archive leaves pull speed unspecified. Move one tile per second
+      // in short steps, respecting displacement immunity, walls and the field center.
+      const stepsPerSecond = 10;
+      const interval = 1 / stepsPerSecond;
+      let step = 0;
+      const field = battle.every(interval, () => {
+        step++;
+        if (step >= duration * stepsPerSecond) field.cancel();
+        for (const target of battle.foesInRadius(x, y, bb.radius)) {
+          const dx = x - target.x,
+            dy = y - target.y;
+          battle.displace(target, { x: dx, y: dy }, Math.min(interval, hypot(dx, dy)), { keepFacing: true });
+          if (step % stepsPerSecond) continue;
+          battle.addBuff(target, {
+            key: 'welt:gravityWell',
+            source: unit,
+            duration: 1,
+            refresh: 'replace',
+            mods: { massFlat: -1 },
+          });
+          battle.dealDamage({
+            source: unit,
+            target,
+            type: 'arts',
+            amount: unit.s.atk * bb.ratio,
+            isSkill: true,
+            tags: ['welt:singularity'],
+          });
+        }
+      });
+    };
     kit.install = (battle, unit) => {
       battle.on(
         'hsr:trainImpact',
@@ -28,12 +73,13 @@ export function withCardTalents(kit, def, bb) {
   let saves = 3,
     remainder = 0,
     stacks = 0;
+  kit.skill.endCooldown = bb.end_cooldown;
   const start = kit.skill.onStart;
   const ratio = bb.ratio;
   kit.skill.onStart = (ctx) => {
     const spent = stacks;
     stacks = 0;
-    // Snapshot before the HP cost. Its own HP loss charges the next activation.
+    // HP changes during the cast charge the following activation.
     bb.ratio = ratio * (1 + spent * 0.1);
     try {
       return start(ctx);
