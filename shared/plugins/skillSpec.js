@@ -50,6 +50,8 @@ export const SKILL_SPEC_SCHEMA = shape(
             hpAtMost: { ...number, maximum: 1 },
             enemies: bool,
             extraEnemyInRange: bool,
+            rangeOnly: bool,
+            canHitFly: bool,
           },
           ['rule'],
         ),

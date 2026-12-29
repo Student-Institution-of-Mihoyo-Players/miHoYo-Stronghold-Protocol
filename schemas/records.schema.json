@@ -447,6 +447,12 @@
                               },
                               "extraEnemyInRange": {
                                 "type": "boolean"
+                              },
+                              "rangeOnly": {
+                                "type": "boolean"
+                              },
+                              "canHitFly": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -1256,6 +1262,12 @@
                                       "type": "boolean"
                                     },
                                     "extraEnemyInRange": {
+                                      "type": "boolean"
+                                    },
+                                    "rangeOnly": {
+                                      "type": "boolean"
+                                    },
+                                    "canHitFly": {
                                       "type": "boolean"
                                     }
                                   },
@@ -3308,6 +3320,12 @@
                                 },
                                 "extraEnemyInRange": {
                                   "type": "boolean"
+                                },
+                                "rangeOnly": {
+                                  "type": "boolean"
+                                },
+                                "canHitFly": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -4117,6 +4135,12 @@
                                         "type": "boolean"
                                       },
                                       "extraEnemyInRange": {
+                                        "type": "boolean"
+                                      },
+                                      "rangeOnly": {
+                                        "type": "boolean"
+                                      },
+                                      "canHitFly": {
                                         "type": "boolean"
                                       }
                                     },
@@ -6183,6 +6207,12 @@
                                     },
                                     "extraEnemyInRange": {
                                       "type": "boolean"
+                                    },
+                                    "rangeOnly": {
+                                      "type": "boolean"
+                                    },
+                                    "canHitFly": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
@@ -6992,6 +7022,12 @@
                                             "type": "boolean"
                                           },
                                           "extraEnemyInRange": {
+                                            "type": "boolean"
+                                          },
+                                          "rangeOnly": {
+                                            "type": "boolean"
+                                          },
+                                          "canHitFly": {
                                             "type": "boolean"
                                           }
                                         },

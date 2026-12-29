@@ -35,14 +35,15 @@ const QUIET = { warn() {}, error() {}, info() {} };
 
 after(() => resetExtensions());
 
-function copyMediaFree(t, scriptMode = 'trusted') {
+function copyMediaFree(t, scriptMode = 'trusted', ...others) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-castorice-ci-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const pluginsDir = path.join(dir, 'plugins');
   fs.mkdirSync(pluginsDir, { recursive: true });
   const pins = {};
 
-  for (const id of ['currency-protocol', PLUGIN_ID]) {
+  const ids = ['currency-protocol', PLUGIN_ID, ...others];
+  for (const id of ids) {
     const src = path.join(ROOT, 'plugins', id);
     const dst = path.join(pluginsDir, id);
     fs.mkdirSync(dst, { recursive: true });
@@ -82,7 +83,7 @@ function copyMediaFree(t, scriptMode = 'trusted') {
     },
     { scriptMode, scriptHost: '127.0.0.1' },
   );
-  const built = buildContentSet({ registry, ids: ['currency-protocol', PLUGIN_ID] });
+  const built = buildContentSet({ registry, ids });
   assert.deepEqual(built.problems, []);
   return built;
 }
@@ -215,6 +216,73 @@ test('Castorice dual SERVER_GAIN traits add +3 to own bonds and +3 to highest ac
   assert.equal(ps.layers[BOND_RESTAURANT], 3, '黄金大饭店 gains +3 layers');
   assert.equal(ps.layers[BOND_SUMMON], 3, '召唤 gains +3 layers');
   assert.equal(ps.layers[BOND_ENERGY], 13, 'highest active bond gains +3 layers');
+});
+
+test('Mydei repeats the complete Castorice acquisition trait in order in either form', (t) => {
+  const built = copyMediaFree(t, 'trusted', 'hsr-mydei', 'hsr-hyacine');
+  for (const [mydeiForm, form, manual] of [
+    ['a', 'a', false],
+    ['b', 'b', false],
+    ['b', 'b', true],
+  ]) {
+    const reg = createRegistry({ log: QUIET });
+    const h = makeMatch({ mode: 'solo', seed: 42, data: built.data, registry: reg, fake: true }).start().toPrep(1);
+    t.after(() => h.m.dispose());
+    const ps = h.ps('p_0');
+    for (const p of [...ps.board.values(), ...ps.hand.filter(Boolean)]) if (p.kind === 'chess') ps.returnCopies(p);
+    ps.board.clear();
+    ps.hand.fill(null);
+    ps.temp.fill(null);
+    ps.offers.length = 0;
+    const amount = form === 'a' ? 3 : 6;
+    const energy = amount + 2;
+    ps.layers = { [BOND_RESTAURANT]: 1, [BOND_ENERGY]: energy };
+    ps.bondCountBonus = { [BOND_RESTAURANT]: 10, [BOND_ENERGY]: 10 };
+    ps.recompute();
+    assert.ok(ps.bonds[BOND_ENERGY].active);
+    assert.ok(ps.bonds[BOND_RESTAURANT].active);
+
+    const mydei = ps.acquireChess('chess_x_hsr_mydei_one_' + mydeiForm, { fromPool: false });
+    assert.ok(mydei);
+    const trait = built.data.garrisons['garrison_x_hsr_mydei_' + (mydeiForm === 'a' ? 'normal' : 'elite')];
+    assert.equal(trait.bb.count, 1);
+    assert.equal(ps.counters['mydei:pending'], 1);
+
+    // Force a nested single-effect acquisition during the first native garrison.
+    // It must neither steal nor share the compound trait's reserved repeat.
+    let nestedPending = null;
+    if (!manual && form === 'a') {
+      const original = reg.get('garrison:SERVER_ADD_BOND');
+      for (const slot of ps.shop.slots.slice(0, 3)) slot.sold = true;
+      reg.garrison('SERVER_ADD_BOND', {
+        run(ctx, ev) {
+          original.run(ctx, ev);
+          if (ctx.source.garrisonId === GARRISON_SELF && nestedPending === null) {
+            nestedPending = ps.counters['mydei:pending'];
+            ps.acquireChess('chess_x_hsr_hyacine_one_a', { fromPool: false });
+          }
+        },
+      });
+    }
+
+    if (manual) {
+      const cas = give(h.m, ps, CHESS_PREFIX + form, 'hand');
+      assert.equal(h.m.dispatcher.triggerGarrisons(ps, cas, 'SERVER_GAIN'), 2);
+    } else assert.ok(ps.acquireChess(CHESS_PREFIX + form, { fromPool: false }));
+    assert.equal(ps.counters['mydei:pending'], 0);
+    // Self, top, self, top: Energy stays ahead of Restaurant. Self, self, top, top incorrectly picks Restaurant.
+    assert.equal(ps.layers[BOND_RESTAURANT], 1 + 2 * amount);
+    assert.equal(ps.layers[BOND_SUMMON], 2 * amount);
+    assert.equal(ps.layers[BOND_ENERGY], energy + 2 * amount);
+    if (!manual && form === 'a') {
+      assert.equal(nestedPending, 0);
+      assert.equal(ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length, 1);
+    }
+    assert.ok(ps.acquireChess(CHESS_PREFIX + form, { fromPool: false }));
+    assert.equal(ps.layers[BOND_RESTAURANT], 1 + 3 * amount);
+    assert.equal(ps.layers[BOND_SUMMON], 3 * amount);
+    assert.equal(ps.layers[BOND_ENERGY], energy + 3 * amount);
+  }
 });
 
 test('Castorice accumulates Newbud on ally HP loss, drains non-lethally to summon Pollux, heals/bursts/retreats cleanly', async (t) => {

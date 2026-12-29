@@ -40,7 +40,27 @@ export function fillEmptyGardenSlots(ps, bondId, amount) {
     state.overlays[i] = state.rollOverlays[i] = id;
     amount--;
   }
+  autoClaimGardenOverlays(ps);
   ps.dirty();
+}
+
+function autoClaimGardenOverlays(ps) {
+  if ((ps.isBot || ps.autoplay) && !ps._claimingChimeras) {
+    ps._claimingChimeras = true;
+    try {
+      for (const { bondId } of gardenEntries(ps.gd)) {
+        const state = gardenState(ps, bondId);
+        let limit = 128;
+        // loop-cap: at most 128 automatic claims for this bond.
+        while (limit-- > 0) {
+          const slot = state.overlays.findIndex(Boolean);
+          if (slot < 0 || !claimGarden(ps, bondId, slot)) break;
+        }
+      }
+    } finally {
+      ps._claimingChimeras = false;
+    }
+  }
 }
 
 /** Draw only the visible covers. The shop's underlying slots are never replaced. */
@@ -61,22 +81,7 @@ export function drawGardenOverlays(ps, { rolled = false } = {}) {
       state.overlays = [...state.rollOverlays];
     }
   }
-  if ((ps.isBot || ps.autoplay) && !ps._claimingChimeras) {
-    ps._claimingChimeras = true;
-    try {
-      for (const { bondId } of gardenEntries(ps.gd)) {
-        const state = gardenState(ps, bondId);
-        let limit = 128;
-        // loop-cap: at most 128 automatic claims for this bond.
-        while (limit-- > 0) {
-          const slot = state.overlays.findIndex(Boolean);
-          if (slot < 0 || !claimGarden(ps, bondId, slot)) break;
-        }
-      }
-    } finally {
-      ps._claimingChimeras = false;
-    }
-  }
+  autoClaimGardenOverlays(ps);
   ps.dirty();
 }
 

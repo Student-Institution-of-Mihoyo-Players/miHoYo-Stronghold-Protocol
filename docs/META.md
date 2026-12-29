@@ -7,7 +7,8 @@ The [network protocol reference](PROTOCOL.md) documents the client and server me
 **Beast Garden (first-party content).** A bond record may declare `garden` with a cumulative layer reward threshold and a weighted
 `species` catalog. `server/match/beastGarden.js` keeps each player's Chimera inventory and temporary covers separate
 from `shop.slots`; `g.chimera {bondId, slot}` claims a visible cover without spending gold or buying the underlying
-card. The private shop view includes `gardens` only when a garden is installed. Active inventories enter the
+card. Bots and autoplay immediately claim both rolled covers and free single-slot covers from character traits.
+The private shop view includes `gardens` only when a garden is installed. Active inventories enter the
 `PlayerBattleInput.chimeras` list; inactive inventories stay with the player but do not enter battle. Each species'
 `battle` data selects cadence, movement, target side, area and effect. See the first-party
 `plugins/currency-protocol/modules/bonds/beast-garden/README.md` for its current values.
@@ -699,6 +700,11 @@ registry.garrison('SERVER_ADD_BOND_METHOD', {
   },
 });
 ```
+
+Mydei's acquisition trait reserves one extra trigger for the next other acquisition trait in the same round (both forms).
+When that trait has multiple native garrisons, the dispatcher replays the entire group once in its original order, after
+its regular triggers. The reservation is consumed before invoking the first eligible handler; nested acquisitions do not
+share it. This also applies when another effect manually triggers the character's acquisition garrisons.
 
 ### 2.4 The handler context (`ctx`)
 
