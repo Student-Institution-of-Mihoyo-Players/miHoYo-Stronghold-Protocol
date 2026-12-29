@@ -1,46 +1,24 @@
 name: Feature request / 功能建议
-description: Suggest a change and show how it would help. / 说明想改进的功能和使用场景。
+description: Propose features or improvements. / 提出新功能或改进建议。
 title: '[Feature]: '
 labels: ['enhancement']
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Search [existing issues](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol/issues?q=is%3Aissue) first. One request per issue, in English or Chinese.
-        请先搜索已有 Issue。每条只提交一项建议，中英文均可。
-
-        [![main version](https://img.shields.io/github/package-json/v/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol/main?label=main)](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol/commits/main/) For reference only / 主分支版本只作对照
   - type: input
-    id: version
+    id: commit-sha
     attributes:
-      label: Game version or commit / 版本号或提交
-      description: |
-        Check the title screen or release filename. From source, run `git rev-parse --short HEAD`.
-        版本号可在标题画面角落或发布压缩包的文件名中找到。从源码运行时，请填写上述命令的输出。
-      placeholder: '0.4.0 / 6f23300e'
+      label: Commit SHA / 提交哈希
+      description: '`git rev-parse HEAD`'
     validations:
       required: true
   - type: textarea
-    id: problem
+    id: plugins
     attributes:
-      label: What are you trying to do? / 使用场景与困难
-      description: Where do you get stuck today? / 在哪个模式或操作环节遇到了困难？
-      placeholder: I have to play through each round to test later rounds. / 测试后期回合时，我得先打完前面每一轮。
+      label: Enabled plugins / 已启用的插件
     validations:
       required: true
   - type: textarea
-    id: requested-feature
+    id: features
     attributes:
-      label: Proposed change / 功能建议
-      description: Describe one change. You can attach a mockup or link a related issue. / 请描述一项改动，可附示意图或相关 Issue。
-      placeholder: Add a “Win round” button to test rooms. / 在测试房间添加“本轮获胜”按钮。
-    validations:
-      required: true
-  - type: textarea
-    id: expected-effect
-    attributes:
-      label: How would you check that it works? / 如何验证效果？
-      description: Give an example of an action and its visible result. / 举例说明执行什么操作后，应该看到什么结果。
-      placeholder: Clicking the button records a win and starts the next round. / 点击后本轮判定为胜利，进入下一轮。
+      label: Feature requests / 功能需求
     validations:
       required: true

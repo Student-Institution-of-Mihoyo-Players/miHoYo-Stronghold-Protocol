@@ -1,71 +1,24 @@
 name: Bug report / Bug 反馈
-description: Report a problem with the game, a bundled plugin or a tool. / 反馈游戏、内置插件或工具的问题。
+description: Report bugs and reproduction steps. / 反馈问题及复现步骤。
 title: '[Bug]: '
 labels: ['bug']
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Search [existing issues](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol/issues?q=is%3Aissue) first. One bug per issue, in English or Chinese.
-        请先搜索已有 Issue。每条只反馈一个问题，中英文均可。
-
-        [![main version](https://img.shields.io/github/package-json/v/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol/main?label=main)](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol/commits/main/) For reference only / 主分支版本只作对照
   - type: input
-    id: version
+    id: commit-sha
     attributes:
-      label: Game version or commit / 版本号或提交
-      description: |
-        Check the title screen or release filename. From source, run `git rev-parse --short HEAD`.
-        版本号可在标题画面角落或发布压缩包的文件名中找到。从源码运行时，请填写上述命令的输出。
-      placeholder: '0.4.0 / 6f23300e'
+      label: Commit SHA / 提交哈希
+      description: '`git rev-parse HEAD`'
     validations:
       required: true
-  - type: dropdown
+  - type: textarea
     id: plugins
     attributes:
-      label: Where did it happen? / 出错场景
-      options:
-        - Currency Protocol / 货币协议
-        - Base game without plugins / 原版（无插件）
-        - Cosmetic plugins only / 仅外观插件
-        - Other gameplay plugins / 其他玩法插件
-        - Setup or tools / 安装或工具
-        - Other or unsure / 其他或不确定
+      label: Enabled plugins / 已启用的插件
     validations:
       required: true
   - type: textarea
-    id: reproduce-steps
+    id: bugs
     attributes:
-      label: Steps to reproduce / 复现步骤
-      description: |
-        Include relevant plugins, characters or bonds. For tools, give the command and input.
-        请写明相关插件、角色或羁绊。工具问题请提供命令和输入。
-      placeholder: |
-        1. Start a Currency Protocol match. / 开始一局货币协议。
-        2. Reach prep without activating Beast Garden. / 在未激活奇兽花园时进入准备阶段。
-        3. Check the Chimera panel. / 查看奇美拉展示栏。
+      label: Bugs and reproduction steps / 问题描述与复现步骤
     validations:
       required: true
-  - type: textarea
-    id: what-happened
-    attributes:
-      label: What happened? / 实际结果
-      description: Attach screenshots or a recording here if helpful. / 可在此附上截图或录屏。
-      placeholder: The Chimera panel is visible. / 奇美拉展示栏仍然可见。
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: What did you expect? / 期望结果
-      description: For rule discrepancies, link the relevant spec if available. / 规则有出入时，可附上设计文档链接。
-      placeholder: The panel stays hidden until the bond activates. / 激活羁绊后才显示该栏。
-    validations:
-      required: true
-  - type: textarea
-    id: diagnostics
-    attributes:
-      label: Diagnostics or logs (optional) / 诊断信息或日志（选填）
-      description: |
-        Settings → Report a problem → Copy diagnostics. Paste the report or just the `content:` line. Remove private details first.
-        设置 → 问题反馈 → 复制诊断信息。请先删去隐私信息，再粘贴报告或仅粘贴 `content:` 这一行。
