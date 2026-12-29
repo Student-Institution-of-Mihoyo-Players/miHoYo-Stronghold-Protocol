@@ -3,6 +3,10 @@
   "lang": "zh-TW",
   "files": {
     "bonds": {
+      "bond_x_currency_protocol_phantasmoon_games": {
+        "name": "幻月遊戲",
+        "desc": "備戰席的【幻月遊戲】隊員也可用於啟動羈絆。相同角色只計1次。\n<每疊加10層>獲得1點資金。\n<3人口>整備期開始時，每有1名隊員，【幻月遊戲】層數+1。"
+      },
       "bond_x_currency_protocol_stellar_travelers": {
         "name": "星間旅人",
         "desc": "<2人口>整備期結束時，所有已啟動羈絆的層數+2。\n<3人口>整備期結束時，所有角色的整備期結束特質額外觸發1次。"

@@ -156,6 +156,8 @@ test('Sunday composes media-free with shared bonds, translates i18n, and execute
   const sandboxSet = copyMediaFree(t, 'sandbox');
   assert.equal(sandboxSet.data.bonds[BOND_EXPRESS]?.name, '开拓银轨');
   assert.equal(sandboxSet.data.bonds[BOND_PHANTASMOON]?.name, '幻月游戏');
+  assert.deepEqual(sandboxSet.data.bonds[BOND_PHANTASMOON].thresholds, [2, 3]);
+  assert.equal(sandboxSet.data.bonds[BOND_PHANTASMOON].countsHand, true);
   assert.equal(sandboxSet.data.bonds[BOND_ENERGY]?.name, '能量');
   assert.deepEqual(sandboxSet.data.bonds[BOND_ENERGY].thresholds, [2, 3]);
 
@@ -305,6 +307,14 @@ test('Sunday prep trait grants +1 layer to active bonds of self and front ally o
   assert.equal(ps.layers[BOND_PHANTASMOON] || 0, 0, 'inactive bond gains 0');
   assert.equal(ps.layers[frontBond] || 0, 1, 'active bond of ally one tile ahead gains +1');
   assert.equal(ps.layers[behindBond] || 0, 0, 'ally behind does not gain layers');
+
+  // At tier one the deployed Sunday supplies the layer, while the bond pays the milestone.
+  ps.bondCountBonus[BOND_PHANTASMOON] = 1;
+  ps.addLayers(BOND_PHANTASMOON, 9);
+  const funds = ps.funds;
+  m.dispatch(ps, 'onPrepStart', { round: m.round });
+  assert.equal(ps.layers[BOND_PHANTASMOON], 10);
+  assert.equal(ps.funds, funds + 1);
 
   // When Sunday is in hand instead of on board, SERVER_ADD_BOND_POSITION must not fire.
   ps.board.clear();

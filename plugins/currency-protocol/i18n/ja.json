@@ -3,6 +3,10 @@
   "lang": "ja",
   "files": {
     "bonds": {
+      "bond_x_currency_protocol_phantasmoon_games": {
+        "name": "幻月のゲーム",
+        "desc": "控えの【幻月のゲーム】メンバーも発動人数に含まれる。同じキャラは1人として数える。\n<10層ごと>資金を1獲得する。\n<3人>準備フェーズ開始時、メンバー1人につき【幻月のゲーム】の層数+1。"
+      },
       "bond_x_currency_protocol_stellar_travelers": {
         "name": "星間の旅人",
         "desc": "<2人>準備フェーズ終了時、発動中のすべての絆の層数+2。\n<3人>全キャラの準備フェーズ終了時の特性がさらに1回発動する。"

@@ -49,7 +49,13 @@ The 21 December design update specifies thresholds of 2, 3 and 5. The shared bon
 
 Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
 
-Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) and Energy (a combat style bond). [ASSUMED] Phantasmoon Games (thresholds 2/3/4) currently tracks deployed members without additional team bonuses.
+Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) and Energy (a combat style bond).
+
+### Phantasmoon Games (幻月游戏)
+
+The [design record](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51YKpUx#b-bs02fb4702) lists 火花, 真珠, 星期日, 绯英, 银狼LV.999, 千冶•刃 and 不死途. Two distinct members on the board or regular Bench activate the bond. Every 10 persistent layers award 1 Fund. At three or more members, the bond also gains 1 layer per member at the start of preparation.
+
+[ASSUMED] As with 远见, normal and elite copies count together, the temporary Bench is excluded, and unpaid milestones are granted once on activation. Virtual count bonuses can unlock tiers but do not grant layers. A milestone reached at the preparation deadline pays at the start of the next round.
 
 ### Energy (能量)
 

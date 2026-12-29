@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "c9b0b6913ee6ebd48054dd625b2a0493bb5b9ccfb92aec7596d4fef266a7d021",
-      "bytes": 9609
+      "sha256": "095d182118a126d9d6cb4e1a33318ab7b45d827ae2f69ce8b836f08860039c97",
+      "bytes": 10209
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "46102c7a589789af30ae9118b4b2ffe41629bc0d869ce14f691f92da8c12a5a0",
-      "bytes": 18597
+      "sha256": "e3d16297cf636b0fca16c62ed9854b246a58a6c64e843c2dfeb73bd9999bfb94",
+      "bytes": 18773
     },
     "i18n/ja.json": {
-      "sha256": "6530c79e1ad234c75239f678712e358819c72879436371e5083a2bcfd95fe1ed",
-      "bytes": 18922
+      "sha256": "7507641f1e7986937f32cd0c079eff3315b7678453ec4ccb0e2965f5b0196703",
+      "bytes": 19304
     },
     "i18n/ko.json": {
-      "sha256": "6c0b7acad28ac7d740c8877b0700fe46ce69614dbe93d0d41103f86f85792f37",
-      "bytes": 18993
+      "sha256": "794d54d1159d66587e95a1159dbd349f4acb3de17751ea94601170459c0892e0",
+      "bytes": 19372
     },
     "i18n/zh-TW.json": {
-      "sha256": "0f70d0d1c9bfc941fe1c5fdd06d5c0f4f5467af1d6a255e49d054598733384fa",
-      "bytes": 15794
+      "sha256": "3e889be6fcd8fc1d2276a459122286705e82d24c737af2fc96fa434be4ead2f9",
+      "bytes": 16113
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -253,8 +253,8 @@
       "bytes": 2027
     },
     "modules/bonds/phantasmoon-games/bond.json": {
-      "sha256": "2a9bb66ca7a5dfb27cd85b912edeef8746184ced2d1192df37f7f690cc29af0d",
-      "bytes": 361
+      "sha256": "89d8e4ee7d44fcdb7443041e48a7cf75d7a53a220c5410d7bc8583a138600dbf",
+      "bytes": 739
     },
     "modules/bonds/roster-bonds.json": {
       "sha256": "3f589aa0ea931c51304f4f988e7f8c7641fc173434d8304e1101968111175ccb",
