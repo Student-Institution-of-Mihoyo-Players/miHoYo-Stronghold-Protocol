@@ -26,6 +26,13 @@ for (const [file, detailsId] of [
     assert.match(body[0].attributes.label, /Commit SHA/);
     assert.match(body[0].attributes.description, /git rev-parse HEAD/);
     assert.match(body[1].attributes.label, /Enabled plugins/);
+    assert.match(body[1].attributes.placeholder, /None.*未启用.*None/);
+    if (detailsId === 'bugs') {
+      assert.match(body[2].attributes.description, /If available.*Settings → Report a problem → Copy diagnostics/);
+      assert.match(body[2].attributes.description, /如有条件.*设置 → 问题反馈 → 复制诊断信息/);
+    } else {
+      assert.doesNotMatch(src, /diagnostics|诊断信息/i);
+    }
     assert.doesNotMatch(src, /版本号|shields\.io|sganggs\/Stronghold-Protocol/i);
   });
 }

@@ -14,11 +14,15 @@ body:
     id: plugins
     attributes:
       label: Enabled plugins / 已启用的插件
+      placeholder: Enter None if no plugins are enabled. / 未启用任何插件时填写 None。
     validations:
       required: true
   - type: textarea
     id: bugs
     attributes:
       label: Bugs and reproduction steps / 问题描述与复现步骤
+      description: |
+        If available, paste diagnostics from Settings → Report a problem → Copy diagnostics.
+        如有条件，请附上「设置 → 问题反馈 → 复制诊断信息」中的内容。
     validations:
       required: true
