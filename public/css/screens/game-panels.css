@@ -1439,7 +1439,7 @@
 }
 .blayers__list li {
   display: grid;
-  grid-template-columns: max(0.4rem, 30px) minmax(0, 1fr) auto max(0.52rem, 42px);
+  grid-template-columns: max(0.4rem, 30px) minmax(0, 1fr) auto max(0.52rem, 32px, calc(42px * var(--sp-ui, 1)));
   column-gap: 0.1rem;
   align-items: center;
   font-size: max(calc(0.15 * var(--t)), 12px);
