@@ -21,15 +21,15 @@ Sunday also counts toward [Phantasmoon Games](../currency-protocol/README.md#pha
 ## Basic Attack, Skill & Talent
 
 - **Basic Attack**: Launches a paper doll at a single target within his 3×4 range (`dRow ∈ {-1, 0, 1}`, `dCol ∈ {-1, 0, 1, 2}`), dealing `100%` ATK Arts damage with no splash.
-- **Skill — Benison of Paper and Rites (`纸与仪典的恩赐`)**: Auto-trigger (`SP_FULL`), `14` SP cost, `7` initial SP, automatic SP recovery, `7s` duration, and `7s` post-skill cooldown (`endCooldown: 7`). While active, Sunday stops attacking, summons a paper doll visual, and continuously grants other allies inside his attack range `+15%` damage dealt (`dmgDealtMul: 1.15`, strongest source wins across multiple copies) and `+1` SP every second (`giveSp`).
-- **Talent — Thorns (`【荆棘】`)**: Whenever the Astral Express train strikes an enemy (via `damageApplied` with tags `express_rail_train` / `train_impact` / `hsr_train`, or the `hsr:trainImpact` battle event), inflicts `【荆棘】` for `5s`. Each second, affected enemies take Arts damage equal to `50%` of Sunday's ATK multiplied by the distance (in meters) they moved during that second.
+- **Skill — Benison of Paper and Rites (`纸与仪典的恩赐`)**: Instant auto-trigger (`SP_FULL`), `7` SP cost, `2` initial SP, automatic SP recovery and a `4s` cooldown (`endCooldown: 4`). Every allied unit in his attack range recovers `10%` of its maximum energy and deals `20%` more damage for `4s` (`dmgDealtMul: 1.2`). Several Sundays refresh one damage bonus instead of stacking it, while each cast restores energy. He keeps attacking.
+- **Talent — Thorns (`【荆棘】`)**: Whenever the Astral Express train strikes an enemy (via `damageApplied` with tags `express_rail_train` / `train_impact` / `hsr_train`, or the `hsr:trainImpact` battle event), inflicts `【荆棘】` for `5s`. Each second, affected enemies take True Damage equal to `50%` of Sunday's ATK multiplied by the tiles they moved during that second. It ignores every damage modifier and shield.
 
 ## `[ASSUMED]` Design Defaults
 
-- Prototype tier-2 Supporter base stats: normal `1350 HP / 430 ATK / 100 DEF / 15 RES / 1.6s BAT / 13 cost`, elite `1750 HP / 540 ATK / 125 DEF / 20 RES / 1.6s BAT / 13 cost`; trait, skill, and talent multipliers stay equal across forms until elite scaling is finalized.
-- Basic attacks and `【荆棘】` deal Arts damage; `1` battlefield tile equals `1` meter for displacement damage.
-- The skill triggers automatically at full SP (`AUTO` / `SP_FULL`), pauses re-casting for `7s` after ending (`endCooldown: 7`), grants `+1` SP/s directly via `giveSp`, and summons the paper doll as a visual effect rather than an independent unit.
-- Because the Trailblaze Silver Rail train mechanic is not yet implemented in `currency-protocol`, `hsr-sunday` exposes standard battle hooks (`hsr:trainImpact` and train-tagged `damageApplied`) ready for integration and directly tested in CI.
+- The panel follows the archive: normal `1180 HP / 340 ATK / 95 DEF / 1.7s BAT`, elite `1500 HP / 420 ATK / 120 DEF / 1.7s BAT`. `15` / `20` RES and `13` cost are assumed.
+- Basic attacks deal Arts damage.
+- "Allied units in range" includes Sunday himself, so he also recovers energy and gains the damage bonus. The paper doll is a visual effect rather than an independent unit.
+- While the `4s` bonus of a cast runs, a Trailblaze Silver Rail train whose Space Anchor lies in his attack range also deals `20%` more damage. Each vehicle checks this on impact.
 
 ## Media & Installation
 

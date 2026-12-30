@@ -71,7 +71,7 @@
     }
   },
   "description": {
-    "zh": "伤害加成、能量辅助。开启技能停止攻击并持续强化范围内友军伤害与能量回复；整备期提升自身与身前一格角色已激活羁绊层数。",
-    "en": "Damage-amplifying Energy supporter. Suspends attacks during skill to boost nearby allies' damage and SP recovery, and raises active bond layers for himself and the ally ahead each prep phase."
+    "zh": "伤害加成、能量辅助。技能为范围内友军回复能量并短时间提升伤害；整备期提升自身与身前一格角色已激活羁绊层数。",
+    "en": "Damage-amplifying Energy supporter. Restores energy to allies in range and briefly raises their damage, and raises active bond layers for himself and the ally ahead each prep phase."
   }
 }

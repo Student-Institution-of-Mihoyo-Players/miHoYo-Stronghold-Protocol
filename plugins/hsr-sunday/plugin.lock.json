@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "adaa7c7ff146451a0edd37ccf2dbfdfd841cf06e871d84f6e353790de947bdcb",
-      "bytes": 4540
+      "sha256": "8e1036c8fe39a84e1396cebc2bfc1125806750e65cd1afee21cc3988ced1e17b",
+      "bytes": 4232
     },
     "assets/art/sunday/avatar.png": {
       "sha256": "99117f5d67995a79c25c3c56afaa46992f90c02e70451675da0bd7f5d724ec61",
@@ -37,8 +37,8 @@
       "bytes": 609768
     },
     "data/operator.json": {
-      "sha256": "48e584d8a39cea8c27ccd6968cbb107318cc254b9da3f555065339d3b4ba85d1",
-      "bytes": 2499
+      "sha256": "a3ed7acc06c571507e09a4435a0c8e01e004720bd04e87223e40aa67e3bccc7c",
+      "bytes": 2426
     },
     "data/trait.json": {
       "sha256": "425901ceb3c1d4c1f220f7729cca8a79e504634e1fc57aec25506f9624c7d9f0",
@@ -53,16 +53,16 @@
       "bytes": 841
     },
     "i18n/en.json": {
-      "sha256": "d6d46a2ab2bf69d855612707701d746dd9e4a0e36b1ede14a658a17df099d74f",
-      "bytes": 4774
+      "sha256": "45c78ace268cc94dec4d2267f5d47f7e062f5b0a2779586df08e7cddf7335d43",
+      "bytes": 3838
     },
     "plugin.json": {
-      "sha256": "a0fa6fefab859e86612a92dc340d2c6a5996b1f7220b3af31d535505dc9e9bb5",
-      "bytes": 2213
+      "sha256": "01ce7a1afb1c29226401ff82764b7a7d095295fa4ec3bba7aee0651b646f92a7",
+      "bytes": 2188
     },
     "sim/index.js": {
-      "sha256": "51832d502565fd16f7f62c0e3e38a754cc88d647e4b3ac23bd290b0a2fe1abaf",
-      "bytes": 11499
+      "sha256": "584974d07d2b6e49231bde9c1ae59d7e7e19970ae30b13041929e5960793faab",
+      "bytes": 7432
     }
   },
   "spine": {

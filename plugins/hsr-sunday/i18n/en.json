@@ -7,14 +7,14 @@
         "name": "Sunday",
         "skill": {
           "name": "Benison of Paper and Rites",
-          "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
-          "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+          "desc": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown.",
+          "descRaw": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown."
         },
         "skills": [
           {
             "name": "Benison of Paper and Rites",
-            "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
-            "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+            "desc": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown.",
+            "descRaw": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown."
           }
         ],
         "trait": {
@@ -24,8 +24,8 @@
         "talents": [
           {
             "name": "Thorns",
-            "desc": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles.",
-            "descRaw": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles."
+            "desc": "Train hits apply Thorns for 5s. Each second, deal True Damage equal to 50% ATK times the tiles moved.",
+            "descRaw": "Train hits apply Thorns for 5s. Each second, deal True Damage equal to 50% ATK times the tiles moved."
           }
         ]
       },
@@ -33,14 +33,14 @@
         "name": "Sunday",
         "skill": {
           "name": "Benison of Paper and Rites",
-          "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
-          "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+          "desc": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown.",
+          "descRaw": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown."
         },
         "skills": [
           {
             "name": "Benison of Paper and Rites",
-            "desc": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending.",
-            "descRaw": "Stops attacking and summons a paper doll, continuously granting other allies in attack range +15% damage dealt and +1 SP per second. Does not change attack range. Lasts 7s with a 7s cooldown after ending."
+            "desc": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown.",
+            "descRaw": "Allied units in attack range recover 10% Energy and deal 20% more damage for 4s. 4s cooldown."
           }
         ],
         "trait": {
@@ -54,8 +54,8 @@
         "talents": [
           {
             "name": "Thorns",
-            "desc": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles.",
-            "descRaw": "Train hits apply Thorns for 5s. Each second, deal Arts damage equal to 50% ATK times the distance moved in tiles."
+            "desc": "Train hits apply Thorns for 5s. Each second, deal True Damage equal to 50% ATK times the tiles moved.",
+            "descRaw": "Train hits apply Thorns for 5s. Each second, deal True Damage equal to 50% ATK times the tiles moved."
           }
         ]
       }

@@ -97,7 +97,7 @@ test('Natasha loads in the sandbox with both shop forms and English skill text',
   const en = JSON.parse(contentSetFiles(sandboxSet).get('i18n/en.json').body.toString('utf8'));
   for (const suffix of ['a', 'b']) {
     assert.equal(en.files.chess[chess + suffix].skill.name, 'Gift of Rebirth');
-    assert.match(en.files.chess[chess + suffix].skill.desc, /all enemies within Attack Range/);
+    assert.match(en.files.chess[chess + suffix].skill.desc, /all enemies within the skill range/);
     assert.equal(sandboxSet.data.chess[chess + suffix].assets.spine, 'char_x_hsr_natasha_one');
   }
   const loaded = await loadContentSet(sandboxSet.cs, { fetch: makeFetch(sandboxSet), retryDelays: [] });
@@ -337,23 +337,63 @@ test('candy and DoT affect all enemies in range only, stacking the next heal', a
   const candy = h.eventsOf('fx').filter((e) => e[4]?.skill === 'plugin:hsr-natasha:candy');
   assert.deepEqual(candy.map((e) => e[2]).sort(), [6, 7]);
   h.run(2);
-  assert.deepEqual(hp(), [99440, 100000, 99440]);
-  u.hp -= 1000;
+  assert.deepEqual(hp(), [99320, 100000, 99320]);
+  u.hp -= 600;
   const start = u.hp;
   h.b.forceAttack(u, [u]);
-  assert.equal(u.hp - start, 252);
+  assert.equal(u.hp - start, 306);
   h.b.forceAttack(u, [u]);
-  assert.equal(u.hp - start, 392);
+  assert.equal(u.hp - start, 476);
   h.run(3);
-  assert.deepEqual(hp(), [98600, 100000, 98600]);
+  assert.deepEqual(hp(), [98300, 100000, 98300]);
   h.run(2.5);
-  assert.equal(hp()[0], 98600);
-  u.hp -= 1000;
+  assert.equal(hp()[0], 98300);
+  u.hp -= 600;
   h.b.forceAttack(u, [u]);
   const before = u.hp;
   h.b.applyDot(h.b.enemies[1], { key: 'outside', source: u, type: 'arts', ticks: 1, atkRatio: 1 });
   h.b.addBuff(u, { key: 'pause', duration: 2, flags: { disarm: true } });
   h.run(1.1);
   h.b.forceAttack(u, [u]);
-  assert.equal(u.hp - before, 140);
+  assert.equal(u.hp - before, 170);
+});
+
+test('the skill reaches five tiles beyond the attack range, where DoT does not strengthen the next heal', async (t) => {
+  const data = await natashaData(t);
+  for (const [pos, reached] of [
+    [[9, 3], true],
+    [[10, 3], true],
+    [[11, 3], true],
+    [[12, 4], true],
+    [[12, 3], false],
+    [[10, 2], false],
+  ]) {
+    const h = makeBattle({
+      data: new DataSource(
+        { enemies: { dummy: enemyRec({ key: 'dummy', hp: 100000, res: 0, speed: 0, atk: 0 }) } },
+        data,
+      ),
+      units: [{ uid: 1, chessId: chess + 'a', row: 10, col: 5 }],
+      enemies: [{ key: 'dummy', pos }],
+      verbose: true,
+      autoFinish: false,
+    });
+    h.step();
+    const u = h.unit(1);
+    const enemy = h.b.enemies[0];
+    assert.equal(h.b.enemiesInKeys(u.rangeKeys, u, { canHitFly: true }).length, 0, String(pos));
+    u.skill.setSpTotal(30);
+    h.run(3.2);
+    assert.equal(
+      h.eventsOf('skill').some((e) => e[1] === u.id && e[2]),
+      reached,
+      String(pos),
+    );
+    assert.equal(enemy.hp < 100000, reached, String(pos));
+    u.hp -= 600;
+    const before = u.hp;
+    h.b.forceAttack(u, [u]);
+    assert.equal(u.hp - before, 170, 'no bonus from an enemy outside the attack range');
+    assert.deepEqual(h.b.errors, []);
+  }
 });

@@ -169,8 +169,6 @@ Only the temporary test roster still receives a table override. No new active sk
 | Cipher     | Highest-max-HP Patron, previous search area and shared payout | Record non-true damage in range, single target in the eight surrounding tiles, Vulnerability and Weaken |
 | March 7th  | Shield the lowest HP injured ally                             | Area arrow rain and Freeze                                                                              |
 | Evernight  | Heal and speed up the jellyfish                               | Reduce the summon deployment timer and carry over excess                                                |
-| Mydei      | Pay HP and deal max-HP-based damage                           | Area ATK damage and a three-second stun                                                                 |
-| Sunday     | Stop attacking to provide continuous buffs and energy         | Immediate energy recovery and four-second damage buff                                                   |
 | Aglaea     | Share speed stacks and trigger follow-ups                     | Redeploy or accelerate Garmentmaker                                                                     |
 | Black Swan | Apply DoT                                                     | Also deal an initial direct hit                                                                         |
 | Anaxa      | Unfinished skill left alone                                   | Single-target hit and three bounces                                                                     |

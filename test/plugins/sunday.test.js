@@ -21,7 +21,6 @@ import { createRegistry } from '../../server/match/effectsMeta.js';
 import { makeMatch, give } from '../match/harness.js';
 import { enemyRec, flatStage, makeBattle } from '../helpers/battleHarness.js';
 import { WORKER_LOAD_MS } from '../helpers/simHostFixture.js';
-import { UF } from '../../shared/constants.js';
 
 const CHESS_PREFIX = 'chess_x_hsr_sunday_one_';
 const GARRISON_ID = 'garrison_x_hsr_sunday_prep_layers';
@@ -254,15 +253,15 @@ test('Sunday composes media-free with shared bonds, translates i18n, and execute
     spawns: [{ time: 0, enemyKey: 'enemy_1001_bigbo', count: 1, routeIndex: 0 }],
   };
   await host.start(spec);
-  // Start SP = 7, after 1s reaches 8 SP; after 7s (210 ticks) reaches 14 SP and activates Benison of Paper and Rites.
+  // Start SP = 2, after 1s reaches 3 SP; at 5s it reaches 7 SP and casts Benison of Paper and Rites.
   const { snap: atStart } = await host.step(30);
   const sundayStart = atStart.units.find((row) => Math.abs(row[1] - 3) < 0.2 && Math.abs(row[2] - 10) < 0.2);
   assert.ok(sundayStart, 'Sunday should be deployed at (row 10, col 3) in SES sandbox');
-  assert.ok(Math.abs(sundayStart[5] - 8) < 1e-6, `initSp=7 -> 8 SP after 1s, got ${sundayStart[5]}`);
+  assert.ok(Math.abs(sundayStart[5] - 3) < 1e-6, `initSp=2 -> 3 SP after 1s, got ${sundayStart[5]}`);
 
-  const { snap: inSkill } = await host.step(210);
-  const sundayActive = inSkill.units.find((row) => row[0] === sundayStart[0]);
-  assert.ok(sundayActive && (sundayActive[7] & UF.SKILL) !== 0, 'Sunday skill should be active in SES sandbox at t=8s');
+  await host.step(135);
+  const cast = host.battle.drainEvents().some((e) => e[0] === 'skill' && e[1] === sundayStart[0] && e[2] === 1);
+  assert.ok(cast, 'Sunday should cast in the SES sandbox by t=5.5s');
 });
 
 test('Sunday prep trait grants +1 layer to active bonds of self and front ally on Prep start', (t) => {
@@ -353,7 +352,7 @@ test('Sunday prep trait grants +1 layer to active bonds of self and front ally o
   );
 });
 
-test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-copy, and Thorns talent', async (t) => {
+test('Sunday basic attack, Benison of Paper and Rites, endCooldown, multi-copy, and Thorns talent', async (t) => {
   const built = copyMediaFree(t, 'trusted');
   installOfficialBounds(built.bounds);
   await loadScripts(built.scripts, {
@@ -382,7 +381,7 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     });
     h.step();
     const sun = h.unit('sun');
-    assert.equal(sun.base.atk, 430);
+    assert.equal(sun.base.atk, 340);
     const e1 = h.spawn(DUMMY_STILL, { pos: [9, 6] }); // +2 ahead, dRow=-1 (in range)
     const e2 = h.spawn(DUMMY_STILL, { pos: [9, 6] }); // stacked on same tile to verify 0 splash
     const e1Hits = [];
@@ -395,7 +394,7 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     h.step(15); // let ranged projectile land
     assert.ok(e1Hits.length >= 1, 'basic attack projectile landed');
     assert.equal(e1Hits[0][0], 'arts', 'basic attack deals Arts damage');
-    assert.ok(Math.abs(e1Hits[0][1] - 430 * 0.8) < 1e-6, `100% ATK Arts damage against 20 RES (got ${e1Hits[0][1]})`);
+    assert.ok(Math.abs(e1Hits[0][1] - 340 * 0.8) < 1e-6, `100% ATK Arts damage against 20 RES (got ${e1Hits[0][1]})`);
     assert.equal(e2Hits.length, 0, 'basic attack has zero splash');
 
     // Behind tile (col 3) is inside the 3x4 range grid.
@@ -406,8 +405,7 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     assert.deepEqual(h.b.errors, []);
   }
 
-  // 2) Skill: stops attacking, buffs ONLY other allies in range (+15% dmg, +1 SP/s x 7), enforces 7s endCooldown,
-  //    cleans up on retreat, and does not stack across multiple Sunday copies.
+  // 2) Skill: instantly restores 10% energy and grants +20% damage for 4s to every ally in range, Sunday included.
   {
     const h = makeBattle({
       data,
@@ -423,70 +421,61 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     const allyIn = h.unit('allyIn');
     const allyOut = h.unit('allyOut');
     const target = h.spawn(DUMMY_STILL, { pos: [9, 6] });
+    const boosted = (unit) => Math.abs(unit.s.dmgDealtMul - 1.2) < 1e-9;
+    const casts = [];
+    h.b.on('skillStart', ({ unit }) => {
+      if (unit === sunA) casts.push(h.b.time);
+    });
+    assert.deepEqual([sunA.skill.spCost, sunA.skill.duration], [7, 0]);
 
     const allyHits = [];
     h.b.on('damageApplied', (c) => {
       if (c.source === allyIn && c.target === target) allyHits.push(c.hpRemoved);
     });
-
-    // Before skill: allyIn deals base 200 physical damage per hit to 0-DEF dummy.
     h.b.forceAttack(allyIn, [target]);
     h.step(15);
+    assert.ok(Math.abs(allyHits[0] - 200) < 1e-6, `unbuffed ally deals 200 (got ${allyHits[0]})`);
+
+    // SP charged on attack: pause both allies so only Benison moves their energy.
+    for (const ally of [allyIn, allyOut]) h.b.addBuff(ally, { key: 'test:pause', flags: { disarm: true } });
+    h.step(15);
+    const spIn = allyIn.skill.sp;
+    const spOut = allyOut.skill.sp;
     assert.ok(
-      allyHits.length >= 1 && Math.abs(allyHits[0] - 200) < 1e-6,
-      `unbuffed ally deals 200 (got ${allyHits[0]})`,
+      h.runUntil(() => casts.length > 0, 6),
+      'casts from 2 SP after about 5s',
     );
+    assert.ok(Math.abs(casts[0] - 5) < 0.2, `first cast at about 5s (got ${casts[0]})`);
+    assert.equal(sunA.skill.active, false, 'the skill is instant');
+    assert.ok(boosted(allyIn) && boosted(sunA), 'allies in range, Sunday included, deal 20% more damage');
+    assert.equal(allyOut.s.dmgDealtMul, 1, 'ally outside range does not get the buff');
+    assert.ok(Math.abs(allyIn.skill.sp - spIn - 5) < 1e-9, '10% of a 50-energy skill');
+    assert.equal(allyOut.skill.sp, spOut);
 
-    // Run until Sunday reaches 14 SP and activates skill (~7s from initSp=7).
-    h.runUntil(() => sunA.skill.active, 8);
-    assert.equal(sunA.skill.active, true);
-    assert.equal(sunA.s.dmgDealtMul, 1, 'Sunday does not buff himself');
-    assert.ok(Math.abs(allyIn.s.dmgDealtMul - 1.15) < 1e-9, 'ally in range gets +15% dmgDealtMul');
-    assert.equal(allyOut.s.dmgDealtMul, 1, 'ally outside range does not get buff');
-
-    // Buffed ally deals +15% damage per hit (230 vs 0-DEF dummy).
     allyHits.length = 0;
     h.b.forceAttack(allyIn, [target]);
     h.step(15);
-    assert.ok(
-      allyHits.length >= 1 && Math.abs(allyHits[0] - 230) < 1e-6,
-      `buffed ally deals 230 (+15%) (got ${allyHits[0]})`,
-    );
+    assert.ok(Math.abs(allyHits[0] - 240) < 1e-6, `buffed ally deals 240 (got ${allyHits[0]})`);
 
-    // Sunday stops attacking during the 7s skill while allyIn receives 7 SP pulses (1/s) and allyOut gets 0.
-    let attacksDuringSkill = 0;
-    h.b.on('attack', ({ unit }) => {
-      if (unit === sunA && sunA.skill.active) attacksDuringSkill++;
-    });
-    const sunAttacksAtStart = sunA.stats.attacks;
-    const spInStart = allyIn.skill.sp;
-    const spOutStart = allyOut.skill.sp;
-    // Wait until skill finishes (7s = 210 ticks); check mid-skill too.
-    h.step(180); // 6s into the 7s skill
-    assert.equal(sunA.skill.active, true, 'skill still active at 6s');
-    assert.equal(sunA.stats.attacks, sunAttacksAtStart, 'zero basic attacks throughout the active skill');
-    h.runUntil(() => !sunA.skill.active, 3);
-    assert.equal(attacksDuringSkill, 0, 'Sunday never attacks while skill is active');
-    assert.equal(allyIn.skill.sp - spInStart, 7, 'ally in range gains +1 SP/s across full 7s skill (7 SP total)');
-    assert.equal(allyOut.skill.sp - spOutStart, 0, 'ally out of range gains 0 SP');
-    assert.equal(allyIn.s.dmgDealtMul, 1, 'damage buff clears when skill ends');
-
-    // 7s post-skill cooldown (endCooldown): filling SP immediately must NOT re-cast until 7s pass.
-    sunA.skill.gainSp(14, 'talent');
-    assert.equal(sunA.skill.charges, 1);
-    h.step(30 * 6); // 6s after skill end
-    assert.equal(sunA.skill.active, false, 'endCooldown prevents cast before 7s have elapsed');
-    h.step(35); // >7s after skill end
-    assert.equal(sunA.skill.active, true, 'skill casts once 7s endCooldown expires');
-
-    // Retreating Sunday mid-skill immediately strips the buff from allies.
-    assert.ok(Math.abs(allyIn.s.dmgDealtMul - 1.15) < 1e-9);
+    // He keeps attacking after the cast, and the buff runs out 4s after it.
+    const attacks = sunA.stats.attacks;
+    h.step(30 * 3);
+    assert.ok(boosted(allyIn), 'buff still running at 3.5s');
+    assert.ok(sunA.stats.attacks > attacks, 'the skill does not stop his attacks');
+    sunA.skill.setSpTotal(7);
+    h.step(10);
+    assert.equal(casts.length, 1, 'full energy waits for the 4s cooldown');
+    assert.ok(h.runUntil(() => casts.length > 1, 1));
+    assert.ok(Math.abs(casts[1] - casts[0] - 4) < 0.1, `casts again after 4s (got ${casts[1] - casts[0]})`);
     h.b.retreat(sunA);
-    assert.equal(allyIn.s.dmgDealtMul, 1, 'retreating Sunday clears buff immediately');
+    h.step(30 * 3);
+    assert.ok(boosted(allyIn), 'a granted buff outlives his retreat');
+    h.step(35);
+    assert.equal(allyIn.s.dmgDealtMul, 1, 'and still ends after 4s');
     assert.deepEqual(h.b.errors, []);
   }
 
-  // 3) Multi-copy non-stacking (normal + elite overlapping the same ally).
+  // 3) Two Sundays refresh one damage bonus, while each cast restores its own energy.
   {
     const h = makeBattle({
       data,
@@ -498,26 +487,20 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
       ],
     });
     h.step();
-    const sunA = h.unit('sunA');
-    const sunB = h.unit('sunB');
     const ally = h.unit('ally');
-    assert.equal(sunB.base.atk, 540, 'elite Sunday ATK');
-
-    h.runUntil(() => sunA.skill.active && sunB.skill.active, 8);
-    assert.ok(Math.abs(ally.s.dmgDealtMul - 1.15) < 1e-9, 'two Sundays do not stack dmgDealtMul');
-    const spBefore = ally.skill.sp;
-    h.step(30); // 1 second
-    assert.equal(ally.skill.sp - spBefore, 1, 'two overlapping Sundays grant +1 SP/s (non-stacking)');
-
-    // Retreating one Sunday leaves the second Sunday holding the buff cleanly.
-    h.b.retreat(sunA);
-    assert.ok(Math.abs(ally.s.dmgDealtMul - 1.15) < 1e-9, 'remaining Sunday keeps buff active');
-    h.b.retreat(sunB);
-    assert.equal(ally.s.dmgDealtMul, 1, 'buff clears once last Sunday leaves');
+    assert.equal(h.unit('sunB').base.atk, 420, 'elite Sunday ATK');
+    h.b.addBuff(ally, { key: 'test:pause', flags: { disarm: true } });
+    const before = ally.skill.sp;
+    const casts = new Set();
+    h.b.on('skillStart', ({ unit }) => casts.add(unit.uid));
+    assert.ok(h.runUntil(() => casts.has('sunA') && casts.has('sunB'), 8));
+    h.step();
+    assert.ok(Math.abs(ally.s.dmgDealtMul - 1.2) < 1e-9, 'two Sundays do not stack the damage bonus');
+    assert.ok(Math.abs(ally.skill.sp - before - 10) < 1e-9, 'each cast restores 10%');
     assert.deepEqual(h.b.errors, []);
   }
 
-  // 4) Talent【荆棘】: 5s displacement damage (50% ATK * meters moved/sec, Arts) on train impact.
+  // 4) Talent【荆棘】: 5s displacement damage (50% ATK * tiles moved/sec, true) on train impact.
   {
     const h = makeBattle({
       data,
@@ -542,7 +525,7 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     assert.equal(still.hp, stillHp, 'stationary enemy takes 0 Thorns displacement damage');
     assert.equal(still.findBuff('plugin:hsr-sunday:thorns'), null, 'Thorns expires after 5s');
 
-    // Walking enemy (speed = 1 tile/s, 20 RES) impacted via hsr:trainImpact takes 50% * 430 * 1 * 0.8 = 172/s for 5s.
+    // Walking enemy (speed = 1 tile/s, 20 RES) impacted via hsr:trainImpact takes 50% * 340 * 1 = 170 true damage/s for 5s.
     const walker = h.spawn(DUMMY_WALK, {
       route: [
         [12, 9],
@@ -557,11 +540,13 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     h.b.on('damageApplied', (c) => {
       if (c.target === walker && c.dmg?.tags?.includes('thorns')) thornHits.push(c.hpRemoved);
     });
+    // A damage reduction on the enemy must not lower Thorns either.
+    h.b.addBuff(walker, { key: 'test:guard', mods: { artsTakenMul: 0.5, dmgTakenMul: 0.5 } });
     h.b.emit('hsr:trainImpact', { enemy: walker, ownerId: 'p1' });
     assert.ok(walker.findBuff('plugin:hsr-sunday:thorns'), 'hsr:trainImpact inflicts Thorns');
     h.step(30 * 5 + 5);
     assert.equal(thornHits.length, 5, 'Thorns settles 5 times over 5 seconds');
-    const expectedPerSec = 430 * 0.5 * 1.0 * 0.8; // 172 Arts damage against 20 RES
+    const expectedPerSec = 340 * 0.5 * 1.0; // true damage ignores the 20 RES
     for (const dmg of thornHits) {
       assert.ok(Math.abs(dmg - expectedPerSec) < 2, `expected ~${expectedPerSec} Thorns dmg, got ${dmg}`);
     }
@@ -672,10 +657,11 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
     ]),
   );
   for (const [departure, anchorCol, expected] of [
-    [1, 5, [4500, 900, 900]],
-    [8, 5, [5175, 1035, 1035]],
-    [8, 7, [4500, 900, 900]],
-    [12, 5, [5175, 900, 900]],
+    // Benison runs from 5s to 9s and from 12s to 16s; each vehicle checks it on its own impact.
+    [1, 5, [4500, 900, 1080]],
+    [5, 5, [5400, 1080, 900]],
+    [5, 7, [4500, 900, 900]],
+    [10, 5, [4500, 1080, 1080]],
   ]) {
     const units = [CHESS_PREFIX + 'a', ...ids].map((chessId, i) => ({
       uid: 'rail' + i,
@@ -684,7 +670,7 @@ test('Sunday basic attack, Benison of Paper and Rites aura, endCooldown, multi-c
       col: 4 + i,
       dir: 'RIGHT',
     }));
-    if (departure === 8) units.push({ uid: 'extra', chessId: CHESS_PREFIX + 'b', row: 9, col: 4, dir: 'RIGHT' });
+    if (departure === 5) units.push({ uid: 'extra', chessId: CHESS_PREFIX + 'b', row: 9, col: 4, dir: 'RIGHT' });
     const h = makeBattle({
       data: new DataSource({ chess }, data),
       stage: rangedStage,

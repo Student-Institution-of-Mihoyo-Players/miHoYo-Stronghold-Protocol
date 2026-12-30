@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "5270995c5e31c86460d038342a75b9e1f0f60364ae4b8287baeafa2d7aa42c06",
-      "bytes": 1921
+      "sha256": "2182e845813554685dc683f19b44f4291274979103ad71d6fcac20a6ac71f21a",
+      "bytes": 2129
     },
     "assets/art/natasha/avatar.png": {
       "sha256": "e8c05ff7ebc8e2b8085e9b7513b5d6066471918ff7a77357f5fbaf34033ddd94",
@@ -37,8 +37,8 @@
       "bytes": 4441
     },
     "data/operator.json": {
-      "sha256": "a1f28f04b4ddbd7d54c2548be0a3ade2b94bd9fab9c7782993a79d9e0657cf8a",
-      "bytes": 3492
+      "sha256": "8255f1cd4c245e9b02aa3642020a28764c3a11c1a7627635a6d9c10654ad6cf0",
+      "bytes": 3486
     },
     "fx/candy.png": {
       "sha256": "621e3b92886ac84dbc7ae5b97fdad24a7d83fd6bc6e40a038987b4d280c8d227",
@@ -49,16 +49,16 @@
       "bytes": 183028
     },
     "i18n/en.json": {
-      "sha256": "06255d465701547dc340c716ea926985a9ea8e8de87baa7ac5c29ba3baaf1cc1",
-      "bytes": 2795
+      "sha256": "ac77459d079ca1093bd05e1e9b1b016446b3e4a7ebb7968cd9ca064991ed9b1d",
+      "bytes": 2819
     },
     "plugin.json": {
       "sha256": "0e9601924e9e766c50a4e8f661a59e5ac7224249e1509d84b8b10d68baa05078",
       "bytes": 2072
     },
     "sim/index.js": {
-      "sha256": "47fac9c23e8f8cd5c5126931f156028ccf7d9d7b9e2965d452d262e12603ee09",
-      "bytes": 3023
+      "sha256": "7e878148d49691b70285bb0c00dfd1d84e9b5bcae8f043fb2d49136a6f1f1657",
+      "bytes": 3694
     }
   },
   "spine": {

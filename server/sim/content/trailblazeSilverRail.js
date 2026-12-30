@@ -57,15 +57,15 @@ function routeFx(battle, kind, lane, at, carCount) {
   });
 }
 
-// [ASSUMED] The anchor represents the train for Sunday's range aura. Check at
-// impact, using the strongest active Benison independently of damage credit.
+// [ASSUMED] The anchor represents the train for Sunday's Benison. Check at impact,
+// using the strongest bonus still running independently of damage credit.
 function benisonMultiplier(battle, train) {
   let best = 0;
   for (const unit of battle.allyUnits) {
     if (unit.ownerId !== train.playerId || !unit.alive || !unit.deployed) continue;
-    if (!unit.skill?.active || unit.skill.id !== 'skx_hsr_sunday_benison') continue;
+    if (!(unit.mem.sunday?.benisonUntil > battle.time)) continue;
     if (!unit.rangeKeySet?.has(train.anchorKey)) continue;
-    best = Math.max(best, unit.mem.sunday?.dmgBonus ?? 0);
+    best = Math.max(best, unit.mem.sunday.dmgBonus ?? 0);
   }
   return 1 + best;
 }

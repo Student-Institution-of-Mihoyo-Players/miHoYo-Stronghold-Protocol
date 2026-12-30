@@ -12,7 +12,7 @@ Mydei starts at 12/30 SP and gains SP when hit. He auto-casts only when a ground
 
 For reference, the original kit also includes the basic attack 踏破征途的誓言, the enhanced skills 弑王成王 and 弑神登神, the ultimate 诛天焚骨的王座, the talent 以血还血, and the technique 折戟臣服的监牢. [BWIKI character skills](https://wiki.biligame.com/sr/万敌)
 
-[ASSUMED] The real-time adaptation uses Arts for Imaginary damage, a 0.65-second cast, and tier-2 stats of 2,400/3,000 max HP for normal/elite. The shared bond plugin provides member counts and thresholds for The Grand Restaurant and Follow-Up.
+Archive panel (normal / elite): 2500 / 3250 HP, 440 / 550 ATK, 280 / 350 DEF and a 1.2-second attack interval. [ASSUMED] Physical damage and 13 deployment cost. The shared bond plugin provides member counts and thresholds for The Grand Restaurant and Follow-Up.
 
 ## Media and installation
 

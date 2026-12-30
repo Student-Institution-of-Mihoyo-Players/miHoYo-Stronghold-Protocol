@@ -1,5 +1,23 @@
+import { targeting } from 'sp:sdk@1';
+
+// Gift of Rebirth reaches five tiles further than the basic attack.
+const SKILL_GRID = [
+  [0, 0],
+  ...[-1, 0, 1].map((col) => [-2, col]),
+  ...[-2, -1, 0, 1, 2].map((col) => [-1, col]),
+  ...[-2, -1, 1, 2].map((col) => [0, col]),
+  ...[-2, -1, 0, 1, 2].map((col) => [1, col]),
+  ...[-1, 0, 1].map((col) => [2, col]),
+];
+
 export default function setup(sp) {
   const targets = (battle, unit) => battle.enemiesInKeys(unit.rangeKeys, unit, { canHitFly: true });
+  const skillTargets = (battle, unit) =>
+    battle.enemiesInKeys(
+      targeting.absoluteRangeKeys(SKILL_GRID, unit.tileR, unit.tileC, unit.dir, unit.s.rangeExtend),
+      unit,
+      { canHitFly: true },
+    );
   sp.kits.register('char_x_hsr_natasha_one', () => {
     let stacks = 0;
     return {
@@ -14,6 +32,7 @@ export default function setup(sp) {
         kind: 'instant',
         // Offensive skill on a healer: injured allies must only trigger basic heals.
         trigger: 'SEARCH',
+        searchTrigger: ({ battle, unit }) => skillTargets(battle, unit).length > 0,
         heal: false,
         allyTargets: false,
         endCooldown: 10,
@@ -24,7 +43,7 @@ export default function setup(sp) {
           battle.after(1.03, () => {
             const tiles = new Set();
             if (!current()) return;
-            for (const target of targets(battle, unit)) {
+            for (const target of skillTargets(battle, unit)) {
               const tile = sp.math.roundHalfEven(target.y) + ':' + sp.math.roundHalfEven(target.x);
               if (tiles.has(tile)) continue;
               tiles.add(tile);
@@ -34,7 +53,7 @@ export default function setup(sp) {
           });
           battle.after(1.4, () => {
             if (!current()) return;
-            for (const target of targets(battle, unit)) {
+            for (const target of skillTargets(battle, unit)) {
               battle.applyDot(target, {
                 source: unit,
                 key: 'plugin:hsr-natasha:gift',

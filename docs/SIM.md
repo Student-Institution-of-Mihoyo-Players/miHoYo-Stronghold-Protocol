@@ -37,7 +37,7 @@ hits any enemy occupying that tile, including late arrivals. Each vehicle can hi
 The arriving vehicle owns the overlapping coupler [ASSUMED]. The final carriage covers its full ten tiles,
 so collisions remain active until the tail clears the lane.
 
-[ASSUMED] Each vehicle checks the Space Anchor's tile against the owner's active Sunday skill ranges at impact.
+[ASSUMED] Each vehicle checks at impact whether the Space Anchor's tile is in the attack range of one of the owner's Sundays whose Benison bonus (4s after a cast) is running.
 Only the strongest Benison applies. Engine and carriage hits keep a null damage source. The first non-reserve
 Silver Rail operator in the owner's starting lineup receives damage and kill credit for that player's trains.
 After the engine hits a surviving enemy,

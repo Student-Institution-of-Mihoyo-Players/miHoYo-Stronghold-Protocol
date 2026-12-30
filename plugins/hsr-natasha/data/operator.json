@@ -21,10 +21,10 @@
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 2100,
-        "atk": 280,
-        "def": 210,
-        "bat": 1.2,
+        "maxHp": 1150,
+        "atk": 340,
+        "def": 70,
+        "bat": 2,
         "blockCnt": 0,
         "cost": 13
       },
@@ -73,10 +73,10 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 3360,
-        "atk": 448,
-        "def": 336,
-        "bat": 1.2,
+        "maxHp": 1450,
+        "atk": 420,
+        "def": 90,
+        "bat": 2,
         "blockCnt": 0,
         "cost": 13
       },
@@ -131,7 +131,7 @@
     {
       "skillId": "skx_hsr_natasha_gift",
       "name": "新生之礼",
-      "desc": "对攻击范围内的所有敌人施加持续伤害，持续5秒，每秒造成攻击力100%的伤害。每次施加独立计时，互不覆盖。",
+      "desc": "对技能范围内的所有敌人施加持续伤害，持续5秒，每秒造成攻击力100%的伤害。每次施加独立计时，互不覆盖。",
       "initSp": 20,
       "spCost": 30,
       "spType": "INCREASE_WITH_TIME",

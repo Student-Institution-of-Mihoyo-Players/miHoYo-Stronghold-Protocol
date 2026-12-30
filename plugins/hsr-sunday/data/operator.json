@@ -23,12 +23,12 @@
   "forms": {
     "normal": {
       "stats": {
-        "maxHp": 1350,
-        "atk": 430,
-        "def": 100,
+        "maxHp": 1180,
+        "atk": 340,
+        "def": 95,
         "res": 15,
         "aspd": 100,
-        "bat": 1.6,
+        "bat": 1.7,
         "cost": 13,
         "blockCnt": 1
       },
@@ -49,12 +49,12 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 1750,
-        "atk": 540,
-        "def": 125,
+        "maxHp": 1500,
+        "atk": 420,
+        "def": 120,
         "res": 20,
         "aspd": 100,
-        "bat": 1.6,
+        "bat": 1.7,
         "cost": 13,
         "blockCnt": 1
       },
@@ -78,16 +78,17 @@
     {
       "skillId": "skx_hsr_sunday_benison",
       "name": "纸与仪典的恩赐",
-      "desc": "停止攻击，召唤纸人，持续为攻击范围内的其他角色提供增益，令其造成的伤害+15%，且每秒回复1点能量。技能不改变攻击范围，持续7秒，结束后冷却7秒。",
+      "desc": "令攻击范围内的友方单位回复10%能量，并使其造成的伤害增加20%，持续4秒。冷却4秒。",
       "skillType": "AUTO",
       "spType": "INCREASE_WITH_TIME",
-      "duration": 7,
-      "spCost": 14,
-      "initSp": 7,
+      "duration": 0,
+      "spCost": 7,
+      "initSp": 2,
       "bb": {
-        "dmg_bonus": 0.15,
-        "sp_per_sec": 1,
-        "end_cooldown": 7,
+        "dmg_bonus": 0.2,
+        "dmg_duration": 4,
+        "energy_ratio": 0.1,
+        "end_cooldown": 4,
         "thorns_ratio": 0.5,
         "thorns_duration": 5
       },
@@ -106,7 +107,7 @@
   "talents": [
     {
       "name": "荆棘",
-      "desc": "列车撞击敌人后，对其施加5秒【荆棘】状态，使其每秒受到星期日50%攻击力×该秒位移距离（米）的法术伤害。"
+      "desc": "列车撞击敌人后，对其施加5秒【荆棘】状态，使其每秒受到星期日50%攻击力×该秒移动格数的真实伤害。"
     }
   ]
 }

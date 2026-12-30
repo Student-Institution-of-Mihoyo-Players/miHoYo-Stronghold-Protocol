@@ -5,7 +5,8 @@ Enable sandbox scripts, currency-protocol and hsr-hysilens. The 17 December 2026
 - On acquisition, obtain 1 Bond Coin (the existing Alliance Coin item) (2 for elite). Two normal coins auto-merge into one golden coin. Equipping a normal coin grants 1 Fund and a golden coin grants 2 Funds. The two act1 versions use the same ID for a shield, so the manifest only lists versions with the coin.
 - Lord is a ground-only template here. Basic attacks, Skill activation and retaliation exclude airborne enemies. A saber strike deals 100% ATK on every tile, overriding the default ranged penalty. HP loss cannot trigger retaliation. Incoming damage from enemies already affected by any DoT is reduced by 10% once, even outside the Skill.
 - Maelstrom Rhapsody (绝海回涛，噬魂舞曲) starts at 10/22 SP with automatic recovery. For 10s each damaging enemy hit has a 50% chance to inflict a separate DoT on that attacker. Each ticks for 50% ATK at +1s and +2s. Five members add two ticks. Detonation triggers each application. At three members, each active application counts separately, even from the same attacker. End cooldown is 10s.
-- [ASSUMED] Physical basic attacks and Arts DoT, Lord subclass, 13 deployment cost and automatic cast with an enemy in range. Temporary roster tier-2 HP/ATK/DEF are 2100/280/210 and 3360/448/336 with a 1.2s interval.
+- [ASSUMED] Physical basic attacks and Arts DoT, Lord subclass, 13 deployment cost and automatic cast with an enemy in range.
+- Archive panel (normal / elite): 2300 / 2950 HP, 450 / 560 ATK, 250 / 310 DEF and a 1.3s attack interval.
 
 海瑟音为二费地面近卫，阻挡 2 名敌人。获得时发放 1 枚盟约之币，精英发放 2 枚。带有持续伤害的敌人对她造成的伤害降低 10%。技能期间每次受伤后独立判定，反击的持续伤害分别计时，互不覆盖。自然结算和引爆暂按法术伤害计算。
 

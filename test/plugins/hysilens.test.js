@@ -191,8 +191,8 @@ test('Hysilens reduces incoming damage once and rolls independent DoTs only duri
   setGameData(built.data);
   t.after(() => setGameData(null));
   for (const [suffix, atk] of [
-    ['a', 280],
-    ['b', 448],
+    ['a', 450],
+    ['b', 560],
   ]) {
     const duel = makeBattle({
       data: new DataSource(
@@ -228,7 +228,7 @@ test('Hysilens reduces incoming damage once and rolls independent DoTs only duri
   h.step();
   const u = h.unit(1),
     e = h.b.enemies[0];
-  const hit = () => h.b.dealDamage({ source: e, target: u, type: 'phys', amount: 310, canDodge: false });
+  const hit = () => h.b.dealDamage({ source: e, target: u, type: 'phys', amount: 350, canDodge: false });
   const dots = () => e.buffs.filter((b) => b.tags.includes('plugin:hsr-hysilens:maelstrom'));
   assert.equal(u.s.blockCnt, 2);
   assert.equal(hit(), 100);
@@ -270,7 +270,7 @@ test('Hysilens reduces incoming damage once and rolls independent DoTs only duri
   assert.ok(pulses.every((c) => c.dmg.type === 'arts'));
   assert.deepEqual(
     pulses.map((c) => c.amount),
-    [112, 112, 112, 112],
+    [180, 180, 180, 180],
   );
   assert.equal(dots().length, 0);
   assert.deepEqual(
