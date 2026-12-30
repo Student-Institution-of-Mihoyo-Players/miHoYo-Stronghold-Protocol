@@ -36,9 +36,9 @@
         [1, 2]
       ],
       "trait": {
-        "desc": "<获得时>获得1枚「盟约之币」。",
+        "desc": "<获得时>获得1枚「羁绊之币」。",
         "translations": {
-          "en": "<On acquisition> Obtain 1 Alliance Coin."
+          "en": "<On acquisition> Obtain 1 Bond Coin."
         },
         "dsl": {
           "dsl": 1,
@@ -79,9 +79,9 @@
         [1, 2]
       ],
       "trait": {
-        "desc": "<获得时>获得2枚「盟约之币」。",
+        "desc": "<获得时>获得2枚「羁绊之币」。",
         "translations": {
-          "en": "<On acquisition> Obtain 2 Alliance Coins."
+          "en": "<On acquisition> Obtain 2 Bond Coins."
         },
         "dsl": {
           "dsl": 1,
@@ -105,7 +105,7 @@
     }
   },
   "traitBase": {
-    "desc": "使用佩剑对一名敌人造成攻击力100%的物理伤害。受到带有持续伤害的敌人攻击时，受到的伤害降低10%。"
+    "desc": "使用佩剑对一名敌人造成攻击力100%的物理伤害。"
   },
   "skills": [
     {
@@ -120,5 +120,11 @@
       "default": true
     }
   ],
-  "kit": "generic"
+  "kit": "generic",
+  "talents": [
+    {
+      "name": "持续伤害减免",
+      "desc": "受到带有持续伤害的敌人攻击时，受到的伤害降低10%。"
+    }
+  ]
 }

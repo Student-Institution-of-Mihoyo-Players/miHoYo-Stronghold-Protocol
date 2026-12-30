@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "b9a21d5f8a1c4636d7c98ba334c26e8210b6280760ea806a0a5747f235b1274d",
-      "bytes": 1600
+      "sha256": "ff449935ee59ab87c630e031c53db57e63656cc57ed077615ab577ef1c3657ec",
+      "bytes": 1435
     },
     "assets/art/cipher/avatar.png": {
       "sha256": "99a6483fbb7a2a904479e142fe897d7e4c10181518754a1f28d1b51747f1c9fe",
@@ -37,16 +37,20 @@
       "bytes": 139208
     },
     "data/operator.json": {
-      "sha256": "ce17e5894e6b86327923d2be063f4e6c6448eb32fd9362e46453696b96ecb456",
-      "bytes": 2645
+      "sha256": "1299839d57ef8b00f7cd1967dd4ee7d48316c4e272aeb6b624f9616400b6a263",
+      "bytes": 2940
+    },
+    "data/trait.json": {
+      "sha256": "6514ff4d7d41fa6afed05c497dcdc9546bc31b6e0c77ed116435f664653c1130",
+      "bytes": 1163
     },
     "i18n/en.json": {
-      "sha256": "ad823eaaf11608fe4ff930df808543ea1a39400eef991ab746ee2b7c63adeecc",
-      "bytes": 4219
+      "sha256": "f172f63362cd4c3b3689eb6aaadc3ef3adb270deb2820daf07f9478e8ce46a29",
+      "bytes": 4221
     },
     "plugin.json": {
-      "sha256": "f05b8dd2b2d2dc3539868cefbe9fa77e2eeb50ceab569cb19c60a3dbf8af0206",
-      "bytes": 4915
+      "sha256": "e5593818b33dd463f09c0917bd186b84320bcc952081a273753cbdade8713ff8",
+      "bytes": 4946
     },
     "voice/cn/005dcre3c75i66p18l9mxw92j2fp406.mp3": {
       "sha256": "f610ba82725548a59abcc406aced37533f0e678ed031d1595eba44f0cd34f4c0",

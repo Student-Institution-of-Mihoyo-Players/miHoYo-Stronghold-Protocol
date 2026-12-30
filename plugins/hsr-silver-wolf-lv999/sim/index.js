@@ -1,7 +1,7 @@
 import { kit } from 'sp:sdk@1';
 
 const CHAR_ID = 'char_x_hsr_silver_wolf_lv999_one';
-const CHECK = 0.2;
+const ENERGY_INTERVAL = 0.2;
 
 export default function setup(sp) {
   sp.kits.register(CHAR_ID, (bb) => {
@@ -17,14 +17,13 @@ export default function setup(sp) {
         endCooldown: kit.num(bb?.end_cooldown, 9),
         mods: { batPct: kit.num(bb?.base_attack_time, -0.4) },
         attack: { atkScale: scale },
-        onStart({ battle, unit }) {
+        onStart({ unit }) {
           // Only Punchline gained from here on counts towards extra time.
           unit.mem.silverWolf.punchline = 0;
-          unit.mem.silverWolf.seen = battle.elation?.teams.get(unit.ownerId)?.gained ?? 0;
         },
       },
       install(battle, unit) {
-        const state = { punchline: 0, seen: 0 };
+        const state = { punchline: 0, energy: 0 };
         const team = () => battle.elation?.teams.get(unit.ownerId);
         unit.mem.silverWolf = state;
         // Her hits during the skill are Elation DMG with their own multiplier. ATK only counts outside the skill.
@@ -37,36 +36,37 @@ export default function setup(sp) {
           },
           { owner: unit },
         );
+        // The skill state at the moment of the gain decides what it does, so a gain just before the skill ends extends it.
         battle.on(
-          'deploy',
-          (ctx) => {
-            if (ctx.unit === unit) state.seen = team()?.gained ?? 0;
-          },
-          { owner: unit },
-        );
-        battle.every(
-          CHECK,
-          () => {
-            const pool = team();
-            if (!pool) return;
-            // The running total, not the pool: Aha Instant empties the pool, and that must not hide a gain.
-            const amount = pool.gained - state.seen;
-            state.seen = pool.gained;
-            if (!(amount > 0) || !unit.alive || !unit.deployed) return;
+          'hsr:punchlineGain',
+          ({ ownerId, amount }) => {
+            if (ownerId !== unit.ownerId || !unit.alive || !unit.deployed) return;
             if (!unit.skill.active) {
-              // Energy from this talent generates no Punchline.
-              const mul = unit.punchlineMul ?? 1;
-              unit.punchlineMul = 0;
-              kit.giveSp(unit, amount, 'talent');
-              unit.punchlineMul = mul;
+              state.energy += amount;
               return;
             }
             state.punchline += amount;
             while (state.punchline + 1e-9 >= step) {
               state.punchline -= step;
               unit.skill.extend(kit.num(bb?.extend, 1));
-              battle.forceAttack(unit);
+              // A gain can come from inside another hit: attack once that has settled.
+              battle.after(0, () => unit.skill.active && battle.forceAttack(unit), { owner: unit });
             }
+          },
+          { owner: unit },
+        );
+        // Natural recovery gains Punchline every tick. Pay the Energy in small sums, not one number per tick.
+        battle.every(
+          ENERGY_INTERVAL,
+          () => {
+            const amount = state.energy;
+            state.energy = 0;
+            if (!(amount > 0) || !unit.alive || !unit.deployed) return;
+            // Energy from this talent generates no Punchline.
+            const mul = unit.punchlineMul ?? 1;
+            unit.punchlineMul = 0;
+            kit.giveSp(unit, amount, 'talent');
+            unit.punchlineMul = mul;
           },
           { owner: unit },
         );

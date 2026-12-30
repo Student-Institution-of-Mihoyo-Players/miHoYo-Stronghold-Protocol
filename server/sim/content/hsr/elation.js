@@ -69,10 +69,8 @@ export function installElation(battle) {
     if (m) installMiracles(battle, pid, m);
     const tier = bondTier(battle, pid, ELATION);
     if (!tier) continue;
-    // `points` is the live pool; `gained` counts every gain of the battle and never falls.
     const team = {
       points: 0,
-      gained: 0,
       until: 0,
       started: false,
       tier,
@@ -88,13 +86,17 @@ export function installElation(battle) {
   };
   battle.elation = {
     teams,
-    /** Punchline from a member's SP or skill, scaled by the unit's own `punchlineMul` (Sparxie). */
+    /**
+     * Punchline from a member's SP or skill, scaled by the unit's own `punchlineMul` (Sparxie). Each gain emits
+     * `hsr:punchlineGain` at once, so a listener sees the battle as it was at that moment.
+     */
     gain(unit, amount) {
       const team = teams.get(unit?.ownerId);
       if (!team || !(amount > 0) || !member(unit)) return;
       const total = amount * (unit.punchlineMul ?? 1);
+      if (!(total > 0)) return;
       team.points += total;
-      team.gained += total;
+      battle.emit('hsr:punchlineGain', { ownerId: unit.ownerId, unit, amount: total });
     },
     /**
      * The Elation value of a hit, or null when it stays ordinary damage. `scale` is the hit's own multiplier: 40% ATK

@@ -1,12 +1,12 @@
 # HSR · Mydei (万敌)
 
-Enable `currency-protocol` and `hsr-mydei` in the room. Mydei is a tier-2 melee Guard with one block in both forms. His faction bonds are Beast Garden and The Grand Restaurant. Follow-Up is his combat style bond.
+Enable `currency-protocol` and `hsr-mydei` in the room. Mydei is a tier-2 melee Guard with two block in both forms. His faction bonds are Beast Garden and The Grand Restaurant. Follow-Up is his combat style bond.
 
-## Deaths are Legion, Regrets are None (万死无悔)
+On acquisition, repeat the next other character’s acquisition trait once this round. Every 200 HP lost or restored grants 1 SP and adds 10% to the next skill multiplier. The first three lethal hits set HP to 50% of maximum.
 
-With 12 SP and an enemy in reach, Mydei spends half his current HP, stopping at 1 HP. Each enemy on his tile or any of its eight neighbors takes Arts damage equal to 25% of his maximum HP. He starts with 6 SP. His basic attack strikes one ground enemy in melee range.
+## Throne of Bones (诛天焚骨的王座)
 
-The original skill consumes 50% of current HP and scales its Imaginary damage separately for a primary target and its neighbors. This Berserker adaptation uses the level-one adjacent-target multiplier uniformly around Mydei. [BWIKI skill reference](https://wiki.biligame.com/sr/万敌)
+Mydei starts at 12/30 SP and gains SP when hit. He auto-casts only when a ground enemy is in his attack range, instantly dealing 100% ATK as Physical damage to each enemy in that range (including flyers) and stunning them for three seconds. The skill has an eight-second cooldown and consumes all accumulated damage bonuses.
 
 For reference, the original kit also includes the basic attack 踏破征途的誓言, the enhanced skills 弑王成王 and 弑神登神, the ultimate 诛天焚骨的王座, the talent 以血还血, and the technique 折戟臣服的监牢. [BWIKI character skills](https://wiki.biligame.com/sr/万敌)
 

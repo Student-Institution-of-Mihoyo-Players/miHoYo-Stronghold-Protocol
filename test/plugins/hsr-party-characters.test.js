@@ -625,7 +625,7 @@ test('Silver Wolf turns shared Punchline into SP, then into skill time and extra
   assert.ok(w.skill.sp >= 20 && w.skill.sp < 21.5, `SP ${w.skill.sp}`);
   h.step(30);
   assert.ok(w.skill.sp < 24, 'her own recovery does not feed itself');
-  assert.ok(team.gained < 22, 'Energy from the talent generates no Punchline');
+  assert.ok(team.points < 22, 'Energy from the talent generates no Punchline');
   w.skill.gainSp(99, 'talent');
   h.step(8);
   assert.equal(w.skill.active, true);
@@ -665,6 +665,51 @@ test('Silver Wolf keeps Punchline gains that the end of Aha Instant clears', () 
   const from = h.b.time;
   gainAndClear(25);
   near(w.skill.timeLeft, left + 2 - (h.b.time - from), 'two seconds longer', 0.05);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('Silver Wolf applies each Punchline gain by her skill state at that moment', () => {
+  const h = battle(
+    [
+      ['w', 'silver-wolf-lv999', 10, 3],
+      ['s', 'sparxie', 11, 2],
+    ],
+    ELATION_ON,
+  );
+  const w = h.unit('w');
+  h.spawn(WALL, { pos: [10, 4] });
+  const gains = record(h, 'hsr:punchlineGain', (c) => [c.ownerId, c.unit, c.amount]);
+  h.step(7);
+  w.skill.gainSp(99, 'talent');
+  h.step(2);
+  assert.equal(w.skill.active, true);
+  // At every offset inside the old 0.2s polling window, 0.05s before the end.
+  for (let offset = 0; offset < 6; offset++) {
+    h.step(1);
+    w.skill.timeLeft = 0.05;
+    w.mem.silverWolf.punchline = 0;
+    const attacks = w.stats.attacks;
+    w.atkCd = 10;
+    gains.length = 0;
+    h.b.elation.gain(h.unit('s'), 5);
+    assert.deepEqual(gains[0], ['p1', h.unit('s'), 10], "the event carries Sparxie's doubled gain");
+    near(w.skill.timeLeft, 1.05, 'extended at once', 1e-6);
+    h.step(3);
+    assert.equal(w.skill.active, true, `offset ${offset}`);
+    assert.equal(w.stats.attacks, attacks + 1, 'one extra attack');
+  }
+  // Once the skill is over, the same gain is Energy, even if it arrives on the tick after the end.
+  w.skill.timeLeft = 0.01;
+  h.step(1);
+  assert.equal(w.skill.active, false);
+  w.skill.setSpTotal(0);
+  const team = h.b.elation.teams.get('p1');
+  const points = team.points;
+  h.b.elation.gain(w, 10);
+  assert.equal(w.skill.active, false);
+  h.step(7);
+  assert.ok(w.skill.sp >= 10 && w.skill.sp < 12, `SP ${w.skill.sp}`);
+  assert.ok(team.points - points < 12, 'that Energy generates no Punchline');
   assert.deepEqual(h.b.errors, []);
 });
 

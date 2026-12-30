@@ -5,15 +5,55 @@
     "chess": {
       "chess_x_hsr_evernight_test_evernight_a": {
         "trait": {
-          "desc": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact.",
-          "descRaw": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact."
-        }
+          "desc": "Strike with an umbrella for 100% ATK as Arts damage.",
+          "descRaw": "Strike with an umbrella for 100% ATK as Arts damage."
+        },
+        "talents": [
+          {
+            "name": "Dreamweave Threads",
+            "desc": "With Dreamweave active, the thread to Long Night persists through its death. Enemies touching Evernight’s threads suffer 20% Fragile.",
+            "descRaw": "With Dreamweave active, the thread to Long Night persists through its death. Enemies touching Evernight’s threads suffer 20% Fragile."
+          }
+        ],
+        "name": "Evernight",
+        "skill": {
+          "name": "Good Night",
+          "desc": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s.",
+          "descRaw": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s."
+        },
+        "skills": [
+          {
+            "name": "Good Night",
+            "desc": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s.",
+            "descRaw": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s."
+          }
+        ]
       },
       "chess_x_hsr_evernight_test_evernight_b": {
         "trait": {
-          "desc": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact.",
-          "descRaw": "With Dreamweave active, the thread to Long Night persists through its death and inflicts 20% Fragile on contact."
-        }
+          "desc": "Strike with an umbrella for 100% ATK as Arts damage.",
+          "descRaw": "Strike with an umbrella for 100% ATK as Arts damage."
+        },
+        "talents": [
+          {
+            "name": "Dreamweave Threads",
+            "desc": "With Dreamweave active, the thread to Long Night persists through its death. Enemies touching Evernight’s threads suffer 20% Fragile.",
+            "descRaw": "With Dreamweave active, the thread to Long Night persists through its death. Enemies touching Evernight’s threads suffer 20% Fragile."
+          }
+        ],
+        "name": "Evernight",
+        "skill": {
+          "name": "Good Night",
+          "desc": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s.",
+          "descRaw": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s."
+        },
+        "skills": [
+          {
+            "name": "Good Night",
+            "desc": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s.",
+            "descRaw": "Reduce Long Night’s redeployment timer by 10s. Unused time carries over. Cooldown 4s."
+          }
+        ]
       }
     }
   }

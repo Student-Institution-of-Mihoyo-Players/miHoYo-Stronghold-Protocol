@@ -310,7 +310,7 @@ test('basic attacks shred DEF and charged casts deal one hit with independent Ar
   assert.ok(dots(team).every((c) => c.dmg.type === 'arts'));
 });
 
-test('AoE ATK spreads Welt slow and independently ticks Black Swan, Guinaifen, Hysilens and Natasha DoTs', async (t) => {
+test('AoE ATK spreads Welt weightlessness and independently ticks Black Swan, Guinaifen, Hysilens and Natasha DoTs', async (t) => {
   const built = copyMediaFree(t, 'trusted', ['hsr-welt', 'hsr-black-swan', 'hsr-natasha', 'hsr-hysilens']);
   installOfficialBounds(built.bounds);
   await loadScripts(built.scripts, {
@@ -347,14 +347,15 @@ test('AoE ATK spreads Welt slow and independently ticks Black Swan, Guinaifen, H
   {
     const { h, b, unit, hit } = arena(welt);
     const edge = h.spawn('dummy', { pos: [10, 8] });
-    const outside = h.spawn('dummy', { pos: [10, 9] });
     unit.skill.gainSp(20, 'talent');
-    assert.ok(h.runUntil(() => edge.findBuff('slow'), 2));
-    assert.ok(!outside.findBuff('slow'));
+    const key = 'welt:gravityWell';
+    assert.ok(h.runUntil(() => edge.findBuff(key), 2));
+    const outside = h.spawn('dummy', { pos: [10, 8] });
+    assert.ok(!outside.findBuff(key));
     hit(edge);
-    const slow = outside.findBuff('slow');
-    assert.equal(slow?.data.value, 0.45);
-    assert.equal(slow.timeLeft, edge.findBuff('slow').timeLeft);
+    const copy = outside.findBuff(key);
+    assert.equal(copy?.mods.massFlat, -1);
+    assert.equal(copy.timeLeft, edge.findBuff(key).timeLeft);
     assert.equal(b.snapshot().blackHoles.length, 1);
     assert.deepEqual(b.errors, []);
   }

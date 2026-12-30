@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_welt_caster_a": {
+        "trait": {
+          "desc": "Deal 50% ATK as Arts damage. Splash 50% of that damage within one tile.",
+          "descRaw": "Deal 50% ATK as Arts damage. Splash 50% of that damage within one tile."
+        },
+        "name": "Welt Yang",
+        "skill": {
+          "name": "Simulated Black Hole",
+          "desc": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+          "descRaw": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
+        },
+        "skills": [
+          {
+            "name": "Simulated Black Hole",
+            "desc": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+            "descRaw": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Weightlessness",
+            "desc": "Train impacts inflict Weightlessness, 30% Slowdown and −10% DEF for 5s.",
+            "descRaw": "Train impacts inflict Weightlessness, 30% Slowdown and −10% DEF for 5s."
+          }
+        ]
+      },
+      "chess_x_hsr_welt_caster_b": {
+        "trait": {
+          "desc": "Deal 50% ATK as Arts damage. Splash 50% of that damage within one tile.",
+          "descRaw": "Deal 50% ATK as Arts damage. Splash 50% of that damage within one tile."
+        },
+        "name": "Welt Yang",
+        "skill": {
+          "name": "Simulated Black Hole",
+          "desc": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+          "descRaw": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
+        },
+        "skills": [
+          {
+            "name": "Simulated Black Hole",
+            "desc": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s.",
+            "descRaw": "When enemies are within a circle of radius 1.5 tiles centered two tiles ahead, create a black hole there for 5s. Pull enemies within the circle toward its center, dealing 50% ATK as Arts damage and inflicting Weightlessness every second. Cooldown 5s."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Weightlessness",
+            "desc": "Train impacts inflict Weightlessness, 30% Slowdown and −10% DEF for 5s.",
+            "descRaw": "Train impacts inflict Weightlessness, 30% Slowdown and −10% DEF for 5s."
+          }
+        ]
+      }
+    }
+  }
+}

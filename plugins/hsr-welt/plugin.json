@@ -57,5 +57,8 @@
   },
   "requires": {
     "currency-protocol": "^0.1.2"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
   }
 }

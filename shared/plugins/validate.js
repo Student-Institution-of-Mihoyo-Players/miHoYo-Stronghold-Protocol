@@ -464,10 +464,15 @@ function checkData(data, { kitExists = null, vanilla = null, owners = null, vali
           bad(`${file}.${id}`, 'effectRef must name an official record', 'PLUGIN_EFFECT_REF');
       }
   if (vanilla) {
+    const characterEffects = new Map([
+      ['HSR_MYDEI_REPEAT', /^garrison_x_hsr_mydei_(normal|elite)$/],
+      ['HSR_GARDEN_SLOTS', /^garrison_x_hsr_hyacine_(normal|elite)$/],
+      ['HSR_CIPHER_COINS', /^garrison_x_hsr_cipher_(normal|elite)$/],
+    ]);
     const garKeys = new Set(Object.values(vanilla.garrisons).map((g) => g.effectKey));
     const buffKeys = new Set(Object.values(vanilla.effects).flatMap((e) => (e.buffs ?? []).map((b) => b.key)));
     for (const [id, g] of Object.entries(data.garrisons))
-      if (!own(vanilla.garrisons, id) && !garKeys.has(g.effectKey))
+      if (!own(vanilla.garrisons, id) && !garKeys.has(g.effectKey) && !characterEffects.get(g.effectKey)?.test(id))
         bad(id, 'unknown garrison effectKey', 'PLUGIN_EFFECT_REF');
     for (const [id, e] of Object.entries(data.effects))
       if (!own(vanilla.effects, id)) {

@@ -15,7 +15,10 @@
       "bond_x_currency_protocol_phantasmoon_games",
       "bond_x_currency_protocol_energy"
     ],
-    "garrisonIds": ["garrison_x_hsr_sunday_prep_layers"]
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_sunday_prep_layers"],
+      "golden": ["garrison_x_hsr_sunday_prep_layers_elite"]
+    }
   },
   "forms": {
     "normal": {
@@ -92,12 +95,18 @@
     }
   ],
   "traitBase": {
-    "desc": "飞出一只纸人，对单体造成100%攻击力的法术伤害。天赋：列车撞击敌人后，对其施加5秒【荆棘】状态，使其每秒受到星期日50%攻击力×该秒位移距离（米）的法术伤害。"
+    "desc": "飞出一只纸人，对单体造成100%攻击力的法术伤害。"
   },
   "kit": "generic",
   "art": {
     "assets": {
       "voice": "char_x_hsr_sunday_one"
     }
-  }
+  },
+  "talents": [
+    {
+      "name": "荆棘",
+      "desc": "列车撞击敌人后，对其施加5秒【荆棘】状态，使其每秒受到星期日50%攻击力×该秒位移距离（米）的法术伤害。"
+    }
+  ]
 }

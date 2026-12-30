@@ -46,7 +46,53 @@
         [0, 0],
         [0, 1]
       ],
-      "tokens": ["token_x_hsr_evernight_test_jellyfish_cluster"]
+      "tokens": ["token_x_hsr_evernight_test_jellyfish_cluster"],
+      "trait": {
+        "desc": "<获得时>自身所属羁绊各+4层。",
+        "translations": {
+          "en": "On acquisition, gain 4 layers on each of her bonds."
+        },
+        "dsl": {
+          "dsl": 1,
+          "meta": {
+            "on": [
+              {
+                "when": "gain",
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_chimera_garden",
+                      "amount": 4
+                    }
+                  }
+                ]
+              },
+              {
+                "when": "gain",
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_summon",
+                      "amount": 4
+                    }
+                  }
+                ]
+              },
+              {
+                "when": "gain",
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_dreamweave",
+                      "amount": 4
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "trait": {
@@ -96,7 +142,7 @@
     }
   },
   "traitBase": {
-    "desc": "用雨伞戳击敌人。梦境交织激活时，与长夜的丝线在长夜倒下后仍保留，触碰丝线的敌人受到20%脆弱。"
+    "desc": "用雨伞戳击单个敌人，造成100%攻击力的法术伤害。"
   },
   "skills": [
     {
@@ -114,5 +160,11 @@
   "kit": {
     "ref": "char_x_hsr_evernight_test_evernight"
   },
-  "projectile": "none"
+  "projectile": "none",
+  "talents": [
+    {
+      "name": "梦境丝线",
+      "desc": "梦境交织激活时，与长夜的丝线在长夜倒下后仍保留，触碰丝线的敌人受到20%脆弱。"
+    }
+  ]
 }

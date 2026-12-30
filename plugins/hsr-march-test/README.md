@@ -1,6 +1,6 @@
 # HSR - March 7th Test
 
-March blocks two enemies and fires arrows up to two tiles ahead. Taking damage has a 20% chance to counter for 20% ATK and inflict Cold for 3s. Ice Rain deals 50% ATK to all enemies in range and freezes them for 2s (7 initial SP, 25 hit-recovery SP, 7s cooldown). Each active bond gains one layer at preparation end.
+March blocks two enemies and fires arrows up to two tiles ahead. Taking damage has a 20% chance to counter for 20% ATK and inflict Cold for 3s. Ice Rain deals 50% ATK to all enemies in range and freezes them for 2s (7 initial SP, 25 hit-recovery SP, 7s cooldown). At preparation end, each active bond gains one layer (two for elite).
 
 Ask the project developers for the matching March 7th assets ZIP. From the project root, run `npm run setup -- --no-assets --no-local --no-scenes --plugin-assets <path-to-zip>` to verify and install the art, Spine model, effects, and Chinese battle voices.
 

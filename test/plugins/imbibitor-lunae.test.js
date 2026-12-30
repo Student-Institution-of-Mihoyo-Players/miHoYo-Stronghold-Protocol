@@ -348,7 +348,7 @@ test('Prep validates four styles and removes only the temporary layers on withdr
   const elite = [...ps.board.values()].find((p) => p.id === CHESS_PREFIX + 'b');
   assert.ok(elite);
   assert.equal(elite.deployBond, styles[2]);
-  assert.equal(ps.bonds[styles[2]].layers, 20);
+  assert.equal(ps.bonds[styles[2]].layers, 40);
   assert.equal(ps.bonds[styles[0]].count, 0);
 });
 

@@ -5,6 +5,7 @@ import {
   claimGarden,
   clearGardenRollOverlays,
   drawGardenOverlays,
+  fillEmptyGardenSlots,
   gardenBattleInput,
   gardenState,
   gardenView,
@@ -286,7 +287,7 @@ test('first activation grants once; rewards cover every slot then reveal exact o
 });
 
 test('each layer-granting Garden operator grants layers when acquired, regardless of purchase source', () => {
-  const ids = ['hsr-anaxa-test', 'hsr-evernight-test', 'hsr-mydei'];
+  const ids = ['hsr-anaxa-test', 'hsr-evernight-test'];
   const chess = {},
     garrisons = {},
     owned = [];
@@ -339,7 +340,7 @@ test('each layer-granting Garden operator grants layers when acquired, regardles
   for (const total of [3, 6, 10, 14]) {
     dispatchOperatorTraits(dispatcher, ps, 'onTraitGain', { piece: owned[0], source: 'grant' });
     assert.equal(combo, total);
-    assert.equal(layers, total + 4);
+    assert.equal(layers, total + 2);
   }
 });
 
@@ -403,6 +404,32 @@ test('bots claim covers before their ordinary shop logic runs', () => {
   assert.equal(gardenState(ps, bondId).inventory.talker, 2);
   assert.deepEqual(gardenState(ps, bondId).overlays, [null, null]);
   assert.equal(ps.shop.slots, slots);
+});
+
+test('free Chimera covers are claimed automatically by bots and autoplay and survive refresh', () => {
+  for (const mode of ['isBot', 'autoplay', 'manual']) {
+    const ps = player();
+    ps[mode] = true;
+    ps.bonds[bondId] = { active: true, tier: 1 };
+    ps.shop.slots = [{ id: 'operator', sold: true }, null, { id: 'item' }];
+    const state = gardenState(ps, bondId);
+    fillEmptyGardenSlots(ps, bondId, 2);
+    if (mode === 'manual') {
+      assert.deepEqual(state.overlays, ['talker', 'talker']);
+      assert.deepEqual(state.inventory, {});
+      assert.equal(claimGarden(ps, bondId, 0), true);
+      assert.equal(claimGarden(ps, bondId, 1), true);
+    }
+    assert.equal(state.inventory.talker, 2);
+    assert.equal(state.overlays.some(Boolean), false);
+    assert.equal(state.rollOverlays.some(Boolean), false);
+    assert.equal(ps.shop.slots[0].sold, true);
+    assert.equal(ps.shop.slots[1], null);
+    assert.deepEqual(ps.shop.slots[2], { id: 'item' });
+    drawGardenOverlays(ps, { rolled: true });
+    assert.equal(state.inventory.talker, 2, 'the next tier-one refresh keeps the claimed companions');
+    assert.equal(state.overlays.some(Boolean), false);
+  }
 });
 
 test('battle companion crosses occupied tiles and applies a refreshable 3x3 buff', () => {

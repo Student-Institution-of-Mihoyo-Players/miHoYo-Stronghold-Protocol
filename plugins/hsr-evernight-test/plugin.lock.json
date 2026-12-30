@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "eb7e2122b97f8cb7b81c66192a13b8c352cecf491fba901528821c8023870a33",
-      "bytes": 2879
+      "sha256": "0f24763efcf39642898515206cb73642ab34597563ad739e45697072d4a64938",
+      "bytes": 2896
     },
     "assets/art/evernight/avatar.png": {
       "sha256": "b4da087c51b4294c9c2becfe582a63a0e76503eefcb2ee8fe9913849fd38cf93",
@@ -69,8 +69,8 @@
       "bytes": 299
     },
     "data/operator.json": {
-      "sha256": "ec971f84f0559bf1e4aded1ebcd3d348e33bfca746695824bb49ccaa487c3648",
-      "bytes": 2695
+      "sha256": "4a25cc30d561b6b24db71d1a2cce34fe23141569e1452b952c6c883be07f7807",
+      "bytes": 4034
     },
     "data/token.json": {
       "sha256": "07854a0d6fe9ae272588e49165913a2c84367e4f05d852b07449c48490083fd9",
@@ -81,8 +81,8 @@
       "bytes": 599546
     },
     "i18n/en.json": {
-      "sha256": "e2853d4d00a88aacd24c68195b2dfbe973cd61d4aa27f02c95744ccd5fd5bba2",
-      "bytes": 789
+      "sha256": "3c7754a58564518b3ae9602b97423dec56a8fdd07a5a763abcd8c94e617e80d0",
+      "bytes": 2633
     },
     "plugin.json": {
       "sha256": "65f24b33de8c39197a586a33f3392898b6095fca555e3579b75910a5b4751519",

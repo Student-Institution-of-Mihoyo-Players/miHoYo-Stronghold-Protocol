@@ -6,8 +6,8 @@ Standalone **Honkai: Star Rail · Castorice** (`遐蝶`) script plugin (`class: 
 
 - **Tier & Bonds**: Tier 3 `黄金大饭店` (`bond_x_currency_protocol_grand_restaurant`) + `召唤` (`bond_x_currency_protocol_summon`).
 - **Meta Traits (`SERVER_GAIN`)**:
-  - `<获得时>使自身羁绊层数+4。` (`SERVER_ADD_BOND`)
-  - `<获得时>使当前已激活且层数最多的羁绊层数+4。` (`SERVER_ADD_BOND_ACTIVATED_MOST_LAYER`)
+  - `<获得时>使自身羁绊层数+3（精英+6）。` (`SERVER_ADD_BOND`)
+  - `<获得时>使当前已激活且层数最多的羁绊层数+3（精英+6）。` (`SERVER_ADD_BOND_ACTIVATED_MOST_LAYER`)
 - **`[ASSUMED]` Combat Kit & Summon Prototype**:
   - **Profession & Stats**: Tier 3 Core Caster (`RANGED`, `arts`, `blockCnt: 1`, normal `maxHp: 2400, atk: 520, def: 130, res: 20, bat: 1.6, cost: 16`; elite `3100 / 670 / 170 / 25`).
   - **Talent**: When friendly deployed units lose HP, gains `Newbud` (`traitStacks: newbud`, cap `100`) and restores `0.5` SP.

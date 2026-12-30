@@ -97,7 +97,7 @@ function melee(id, dsl) {
 
 const passive = { dsl: 1, skill: { kind: 'passive', mods: { atkPct: 0.5 } } };
 
-test('Mydei pays HP once to strike his surrounding tiles in either form', (t) => {
+test('Mydei spends banked HP changes on one in-range strike with a three-second stun', (t) => {
   const f = fixture(t);
   for (const id of ['currency-protocol', 'hsr-mydei']) {
     const root = new URL(`../../plugins/${id}/`, import.meta.url);
@@ -128,34 +128,82 @@ test('Mydei pays HP once to strike his surrounding tiles in either form', (t) =>
     const unit = h.unit(chessId);
     const def = enemyRec({ key: 'dummy', hp: 50000, atk: 0, res: 0, speed: 0 });
     const spawn = (r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
-    const far = spawn(10, 7);
-    unit.skill.gainSp(12, 'talent');
-    h.step(3);
-    assert.equal(unit.hp, unit.s.maxHp);
-    const affected = [spawn(10, 4), spawn(9, 4), spawn(11, 5)];
+    const far = spawn(10, 7),
+      front = spawn(10, 6),
+      behind = spawn(10, 4);
+    assert.equal(unit.skill.spType, 'hurt');
+    assert.equal(unit.skill.sp, 12);
+    assert.equal(unit.skill.spCost, 30);
     const hits = [];
-    h.b.on('damaged', ({ target, dmg, amount }) => {
-      if (dmg.isSkill && dmg.type === 'arts') hits.push([target.id, amount]);
+    h.b.on('damageApplied', ({ target, dmg, hpRemoved }) => {
+      if (dmg.isSkill) hits.push([target.id, hpRemoved]);
     });
-    unit.hp = unit.s.maxHp * 0.6;
-    h.runUntil(() => hits.length > 0, 1);
-    const expected = affected.map((e) => [e.id, unit.s.maxHp * 0.25]).sort();
-    assert.deepEqual(hits.sort(), expected);
-    assert.equal(unit.hp, unit.s.maxHp * 0.3);
-    assert.equal(far.hp, far.s.maxHp);
-    for (const hp of [1.5, 1]) {
-      h.run(3.1); // Wait for the board's automatic-operation cooldown.
-      unit.hp = hp;
-      hits.length = 0;
-      unit.skill.gainSp(12, 'talent');
-      h.runUntil(() => hits.length > 0, 1);
-      assert.equal(unit.hp, 1);
-      assert.deepEqual(hits.sort(), expected);
-    }
+    h.b.dealDamage({ source: front, target: unit, type: 'true', amount: 400 });
+    const hp = unit.hp;
+    assert.equal(unit.skill.sp, 15);
+    unit.skill.gainSp(30, 'talent');
+    h.step(3);
+    assert.equal(unit.hp, hp);
+    assert.deepEqual(hits, [[front.id, unit.s.atk * 1.2]]);
+    assert.ok(front.findBuff('stun'));
+    assert.ok(!behind.findBuff('stun') && !far.findBuff('stun'));
+    unit.skill.gainSp(30, 'talent');
+    h.run(3.1);
+    assert.ok(!front.findBuff('stun'));
+    h.run(4.6);
+    assert.equal(hits.length, 1);
+    h.run(0.5);
+    assert.deepEqual(hits[1], [front.id, unit.s.atk]);
   }
 });
 
-function characterContent(t, id) {
+test('Mydei waits for a ground enemy in his skill range but hits and stuns flyers too', (t) => {
+  const set = characterContent(t, 'hsr-mydei');
+  for (const suffix of ['a', 'b']) {
+    const chessId = 'chess_x_hsr_mydei_one_' + suffix;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+      autoFinish: false,
+    });
+    h.step();
+    const unit = h.unit(chessId);
+    unit.atkCd = 100;
+    const ground = enemyRec({ key: 'ground', hp: 50000, atk: 0, speed: 0 });
+    const air = enemyRec({ key: 'air', hp: 50000, atk: 0, speed: 0, motion: 'FLY' });
+    const spawn = (def, r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
+    const flyer = spawn(air, 10, 6);
+    assert.equal(flyer.isFlying, true);
+    unit.skill.gainSp(30, 'talent');
+    h.step(3);
+    assert.equal(unit.skill.activations, 0, 'a lone flyer must not trigger the skill');
+    assert.equal(unit.skill.spTotal, 30);
+    assert.ok(!flyer.findBuff('stun'));
+
+    const behind = spawn(ground, 10, 4.35);
+    h.step(3);
+    assert.equal(behind.blockedBy, unit, 'the ground enemy is blocked behind Mydei, outside his grid');
+    assert.equal(unit.skill.activations, 0, 'an out-of-range blocked ground enemy is not a valid trigger');
+    assert.equal(unit.skill.spTotal, 30);
+
+    const front = spawn(ground, 10, 6);
+    const hits = [];
+    h.b.on('damageApplied', ({ target, dmg, hpRemoved }) => {
+      if (dmg.isSkill) hits.push([target.id, hpRemoved]);
+    });
+    h.step(3);
+    assert.equal(unit.skill.activations, 1);
+    assert.equal(unit.skill.spTotal, 0);
+    assert.equal(hits.length, 2);
+    assert.ok(hits.some(([id, amount]) => id === flyer.id && amount === unit.s.atk));
+    assert.ok(hits.some(([id, amount]) => id === front.id && amount === unit.s.atk));
+    assert.ok(front.findBuff('stun'));
+    assert.ok(flyer.findBuff('stun'));
+    assert.ok(!behind.findBuff('stun'));
+  }
+});
+
+function characterContent(t, id, ...others) {
   const f = fixture(t);
   const source = new URL('../../plugins/' + id + '/', import.meta.url);
   const read = (rel) => JSON.parse(fs.readFileSync(new URL(rel, source), 'utf8'));
@@ -173,7 +221,16 @@ function characterContent(t, id) {
   plugin.permissions = plugin.permissions.filter((p) => p !== 'assets.add');
   const docs = [...plugin.operators, ...(plugin.data ?? []), ...Object.values(plugin.i18n || {})];
   f.put(id, plugin, Object.fromEntries(docs.map((file) => [file, read(file)])));
-  const set = buildContentSet({ registry: f.registry, ids: ['currency-protocol', id] });
+
+  for (const other of others) {
+    const load = (file) => read('../' + other + '/' + file);
+    const manifest = load('plugin.json');
+    delete manifest.assets;
+    manifest.permissions = manifest.permissions.filter((p) => p !== 'assets.add');
+    const files = [...manifest.operators, ...(manifest.data ?? []), ...Object.values(manifest.i18n || {})];
+    f.put(other, manifest, Object.fromEntries(files.map((file) => [file, load(file)])));
+  }
+  const set = buildContentSet({ registry: f.registry, ids: ['currency-protocol', id, ...others] });
   assert.deepEqual(set.problems, []);
 
   return set;
@@ -182,7 +239,6 @@ function characterContent(t, id) {
 for (const [id, stem] of [
   ['hsr-anaxa-test', 'anaxa_test_anaxa'],
   ['hsr-evernight-test', 'evernight_test_evernight'],
-  ['hsr-mydei', 'mydei_one'],
 ])
   test(`${id} separates Garden layer trait from the info line`, (t) => {
     const set = characterContent(t, id);
@@ -192,13 +248,18 @@ for (const [id, stem] of [
       const chess = set.data.chess[chessId];
       const garrison = chess.garrisonIds.map((key) => set.data.garrisons[key]).find((g) => g?.operatorTrait);
       assert.ok(garrison);
+      if (id === 'hsr-evernight-test') {
+        assert.equal(chess.talents[0].name, '梦境丝线');
+        assert.match(chess.talents[0].desc, /20%脆弱/);
+        const actions = garrison.operatorTrait.spec.meta.on.flatMap((entry) => entry.do);
+        assert.equal(actions.length, 3);
+        for (const { layers } of actions) assert.equal(layers.amount, form === 'b' ? 4 : 2);
+      }
       assert.equal(
         garrison.desc,
         id === 'hsr-anaxa-test'
-          ? '<获得时>自身所属羁绊各+1层，每次获得时增加的层数再+1，最多每次各+4层。'
-          : id === 'hsr-evernight-test'
-            ? '<获得时>自身所属羁绊各+2层。'
-            : '<获得时>【奇兽花园】层数+2',
+          ? '<获得时>自身所属羁绊各+1层，每次获得时增加的层数再+1，最多每次各+' + (form === 'a' ? 4 : 8) + '层。'
+          : '<获得时>自身所属羁绊各+' + (form === 'a' ? 2 : 4) + '层。',
       );
       assert.equal(garrison.eventTypeDesc, '单次叠加');
       assert.equal(garrison.eventTypeIcon, 'icon_bond');
@@ -215,6 +276,15 @@ test('both March forms block two and hit a single enemy two tiles straight ahead
   for (const form of ['a', 'b']) {
     const chessId = 'chess_x_hsr_march_test_one_' + form;
     const rec = set.data.chess[chessId];
+    assert.equal(rec.name, '三月七');
+    assert.equal(rec.talents[0].name, '寒冷反击');
+    const trait = set.data.garrisons[rec.garrisonIds[0]].operatorTrait.spec;
+    assert.equal(trait.meta.on.length, 3);
+    for (const entry of trait.meta.on) {
+      assert.equal(entry.when, 'prepEnd');
+      assert.equal(entry.if.bondActive, entry.do[0].layers.bond);
+      assert.equal(entry.do[0].layers.amount, form === 'b' ? 2 : 1);
+    }
     assert.equal(rec.tier, 1);
     assert.equal(rec.position, 'MELEE');
     assert.equal(rec.stats.blockCnt, 2);
@@ -375,7 +445,50 @@ test('a data-plugin DSL operator fights the same battle on the server and in the
   assert.deepEqual(resultDigest(browser.result()), resultDigest(server.result()));
 });
 
-test('Welt deals ranged splash damage and creates a ten-second slow zone with a five-second cooldown', (t) => {
+test('Welt waits for the exact gravity well footprint and covers the forward grid corners in either direction', (t) => {
+  const set = characterContent(t, 'hsr-welt');
+  for (const [form, dir, sign] of [
+    ['a', 'RIGHT', 1],
+    ['b', 'LEFT', -1],
+  ]) {
+    const chessId = 'chess_x_hsr_welt_caster_' + form;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      units: [{ chessId, row: 10, col: 5, dir }],
+      autoFinish: false,
+    });
+    h.step();
+    const unit = h.unit(chessId);
+    unit.atkCd = 100;
+    const def = enemyRec({ key: 'well-dummy', hp: 50000, atk: 0, speed: 0 });
+    const spawn = (r, c) => h.b.spawnEnemy(def.key, { pos: [r, c], routeIndex: 0, def });
+    const ownTile = spawn(10, 5);
+    // A centre beyond the circle but in a corner of a forward attack tile is also not a cast target.
+    const tileEdge = spawn(11.4, 5 + sign * 1);
+    unit.skill.gainSp(20, 'talent');
+    h.step(3);
+    assert.equal(unit.skill.activations, 0);
+    assert.equal(unit.skill.spTotal, 20);
+    assert.equal(h.eventsOf('fx').filter((e) => e[1] === 'blackHole').length, 0);
+
+    const corner = spawn(11, 5 + sign * 1);
+    const pulses = [];
+    h.b.on('damageApplied', ({ target, dmg }) => {
+      if (dmg.tags.includes('welt:singularity')) pulses.push(target.id);
+    });
+    h.step(3);
+    assert.equal(unit.skill.activations, 1, 'the old 1.25-tile radius wrongly missed this corner');
+    const [event] = h.eventsOf('fx').filter((e) => e[1] === 'blackHole');
+    assert.deepEqual(event.slice(2, 5), [5 + sign * 2, 10, { radius: 1.5, dur: 5, persistent: true }]);
+    h.run(1.1);
+    assert.deepEqual(pulses, [corner.id]);
+    assert.ok(corner.findBuff('welt:gravityWell'));
+    assert.ok(!ownTile.findBuff('welt:gravityWell'));
+    assert.ok(!tileEdge.findBuff('welt:gravityWell'));
+  }
+});
+
+test('Welt deals ranged splash damage and creates a five-second gravity well with a five-second cooldown', (t) => {
   const set = characterContent(t, 'hsr-welt');
   const enemy = 'enemy_1007_slime';
   const play = (form, departure, flying = false) => {
@@ -396,7 +509,7 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
       [1, 2],
       [1, 3],
     ]);
-    assert.deepEqual(rec.talents, []);
+    assert.equal(rec.talents[0].name, '失重');
     const foe = flying ? 'enemy_1005_yokai' : enemy;
     const h = makeBattle({
       data: new DataSource(set.data),
@@ -408,7 +521,7 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
     });
     const unit = h.unit(id);
     assert.equal(unit.skill.spCost, 20);
-    assert.equal(unit.skill.initSp, 2);
+    assert.equal(unit.skill.initSp, 10);
     assert.equal(unit.skill.spType, 'time');
     const neighbor = h.spawn(foe, { pos: [11, 7], mods: { hpMul: 100, speedMul: 0 } });
     const outside = h.spawn(foe, { pos: [12, 7], mods: { hpMul: 100, speedMul: 0 } });
@@ -438,7 +551,7 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
     close(secondary.amount, main.amount / 2);
     assert.ok(!hits.some((hit) => hit.target === outside));
     assert.ok(unit.skill.active);
-    close(unit.skill.duration, 10);
+    close(unit.skill.duration, 5);
     const [event] = h.eventsOf('fx').filter((e) => e[1] === 'blackHole');
     assert.ok(event);
     const [, , x, y, extra] = event;
@@ -447,33 +560,28 @@ test('Welt deals ranged splash damage and creates a ten-second slow zone with a 
       assert.equal(target.isFlying, true);
       assert.ok(h.eventsOf('atk').some((e) => e[1] === unit.id && e[2] === target.id && e[3] === 'bolt'));
     }
-    close(target.x, x);
-    close(target.y, y);
-    assert.deepEqual(extra, { radius: 1.5, dur: 10, persistent: true });
-    assert.ok(target.findBuff('slow'));
+    close(x, unit.x + 2);
+    close(y, unit.y);
+    assert.deepEqual(extra, { radius: 1.5, dur: 5, persistent: true });
     const [field] = h.battle.snapshot().blackHoles;
     assert.deepEqual(field.slice(1, 4), [x, y, 1.5]);
-    close(field[5] - field[4], 10);
-
-    const entrant = h.spawn(enemy, { pos: [12, 7], mods: { hpMul: 100 } });
-    entrant.pauseUntil = Infinity;
-    const freeSpeed = entrant.s.moveSpeed;
-    assert.ok(!entrant.findBuff('slow'));
-    target.x = x + 2;
-    entrant.x = x;
-    entrant.y = y + 1;
+    close(field[5] - field[4], 5);
+    const entrant = h.spawn(enemy, { pos: [10, 8], mods: { hpMul: 100, speedMul: 0 } });
+    const pulses = [];
+    h.b.on('damageApplied', ({ target, dmg, amount }) => {
+      if (dmg.tags.includes('welt:singularity')) pulses.push([target.id, amount]);
+    });
     if (departure === 'death') h.battle.kill(unit);
     if (departure === 'retreat') h.battle.retreat(unit, { permanent: true });
-    h.run(0.24);
-    assert.ok(!target.findBuff('slow'), 'the field stays at the cast location when the original target leaves');
-    assert.ok(entrant.findBuff('slow'), 'a later entrant is slowed by the existing field');
-    close(entrant.s.moveSpeed, freeSpeed * 0.55);
-    assert.deepEqual(h.battle.snapshot().blackHoles, [field]);
-    h.run(10);
-    assert.ok(!entrant.findBuff('slow'), 'the slow expires when the field ends');
-    close(entrant.s.moveSpeed, freeSpeed);
+    h.run(0.4);
+    assert.ok(entrant.x < x + 1 && entrant.x >= x);
+    assert.equal(pulses.length, 0);
+    h.run(0.7);
+    assert.ok(entrant.findBuff('welt:gravityWell'));
+    h.run(4);
+    assert.equal(pulses.filter(([id]) => id === entrant.id).length, 5);
+    assert.ok(!pulses.some(([id]) => id === outside.id));
     assert.equal(h.battle.snapshot().blackHoles, undefined);
-    assert.ok(h.eventsOf('dmg').some((e) => e[3] === 'arts'));
     if (!departure) {
       assert.equal(unit.skill.active, false);
       unit.skill.gainSp(20, 'talent');
@@ -1067,7 +1175,7 @@ test('Cipher casts at the permanent extended edge of the Patron grid', (t) => {
   assert.equal(unit.skill.activations, 1);
 });
 
-test('Cipher banks actual allied HP damage and divides one payout among the Patron and neighbors', (t) => {
+test('Cipher banks in-range non-true damage and pays the ledger once', (t) => {
   const set = characterContent(t, 'hsr-cipher');
   for (const elite of [false, true]) {
     const id = 'chess_x_hsr_cipher_one_' + (elite ? 'b' : 'a');
@@ -1084,17 +1192,18 @@ test('Cipher banks actual allied HP damage and divides one payout among the Patr
         routeIndex: 0,
         def: enemyRec({ key: 'dummy', hp, res: 0, def: 0, speed: 0 }),
       });
-    const main = spawn(7, 50000),
-      neighbor = spawn(8, 10000);
+    const main = spawn(6, 50000),
+      neighbor = spawn(5, 10000);
     const hit = (target, amount, type) => h.b.dealDamage({ source: unit, target, type, amount });
     const multiplier = elite ? 1.15 : 1.1,
-      rate = elite ? 0.12 : 0.1;
+      rate = 0.1;
     unit.atkCd = 20;
     h.step();
     close(hit(main, 1000, 'arts'), 1000 * multiplier);
     close(hit(main, 1000, 'true'), 1000);
     close(hit(neighbor, 1000, 'arts'), 1000);
-    const ledger = 1000 * multiplier * rate;
+    hit(spawn(9, 10000), 1000, 'arts');
+    const ledger = 1000 * (multiplier + 1) * rate;
     const payout = [];
     h.b.on('damageApplied', (ctx) => {
       if (ctx.dmg.type === 'true') payout.push(ctx.hpRemoved);
@@ -1102,9 +1211,9 @@ test('Cipher banks actual allied HP damage and divides one payout among the Patr
     unit.skill.gainSp(18, 'talent');
     h.step();
     assert.equal(unit.skill.activations, 1);
-    assert.equal(payout.length, 2);
-    close(payout[0], ledger * 0.625);
-    close(payout[1], ledger * 0.375);
+    assert.equal(payout.length, 1);
+    close(payout[0], ledger);
+
     close(neighbor.s.dmgDealtMul, elite ? 0.85 : 0.9);
     // The finishing blow records the HP left. Its credit survives retargeting.
     main.hp = 100;
@@ -1112,8 +1221,8 @@ test('Cipher banks actual allied HP damage and divides one payout among the Patr
     assert.ok(neighbor.buffs.some((b) => b.key.includes('patronMark')));
     unit.skill.gainSp(18, 'talent');
     assert.ok(h.runUntil(() => unit.skill.activations === 2, 3));
-    assert.equal(payout.length, 3);
-    close(payout[2], 100 * rate);
+    assert.equal(payout.length, 2);
+    close(payout[1], 100 * rate);
     assert.deepEqual(h.b.errors, []);
   }
 });
@@ -1147,15 +1256,15 @@ test('Little Ica follows without taking a tile, heals per target, and After Rain
     const selfPaid = h.b.dealHPLose({ source: ally, target: ally, amount: 50 });
     close(ally.hp, ally.maxHp - selfPaid);
     h.b.heal({ source: unit, target: ally, amount: selfPaid });
-    const rescue = unit.maxHp * (elite ? 0.05 : 0.04);
+
     const base = ally.maxHp,
       speed = ally.s.aspd;
     hit(ally);
-    close(ally.hp, base - 550 + rescue);
+    close(ally.hp, base - 550);
     hit(ally);
-    close(ally.hp, base - 1100 + rescue);
+    close(ally.hp, base - 1100);
     hit(unit);
-    close(unit.hp, unit.maxHp - 550 + rescue);
+    close(unit.hp, unit.maxHp - 550);
     const before = ally.hp;
     unit.atkCd = 20;
     unit.skill.gainSp(24, 'talent');
@@ -1263,11 +1372,11 @@ test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool 
     cipher.atkCd = 100;
     const boss = b.spawnEnemy('enemy_1422_lrsldr', {
       tag: 'boss',
-      pos: [3, 7],
+      pos: [3, 6],
       def: enemyRec({ key: 'enemy_1422_lrsldr', hp: 100000, def: 0, res: 0, speed: 0, atk: 0 }),
     });
     const neighbor = b.spawnEnemy('dummy', {
-      pos: [3, 8],
+      pos: [3, 7],
       def: enemyRec({ key: 'dummy', hp: 50000, def: 0, res: 0, speed: 0, atk: 0 }),
     });
     const payouts = [];
@@ -1289,10 +1398,10 @@ test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool 
     cipher.skill.gainSp(18, 'talent');
     b.step();
     assert.equal(cipher.skill.activations, 1);
-    assert.equal(payouts.length, 2);
-    const expectedTotal = (acked + postRemoved) * 0.12;
-    close(payouts[0], expectedTotal * 0.625);
-    close(payouts[1], expectedTotal * 0.375);
+    assert.equal(payouts.length, 1);
+    const expectedTotal = (acked + postRemoved) * 0.1;
+    close(payouts[0], expectedTotal);
+
     assert.deepEqual(b.errors, []);
     return { b, acked, postRemoved, payouts, expectedTotal, neighborDamage: neighbor.stats.taken };
   };
@@ -1312,7 +1421,7 @@ test('Cipher reconstructs actual HP loss and payout after boss-field CreditPool 
 
   close(serverPool.hp, 100000 - uninterrupted.acked - uninterrupted.postRemoved - takeover.payouts[0]);
   close(takeover.payouts[0], uninterrupted.payouts[0]);
-  close(takeover.payouts[1], uninterrupted.payouts[1]);
+
   close(takeover.b.result().perPlayer.p1.bossDamage, uninterrupted.postRemoved + takeover.payouts[0]);
   close(takeover.b.result().perPlayer.p1.damageDealt, uninterrupted.b.result().perPlayer.p1.damageDealt);
   assert.equal(takeover.b.leaderHits().length, 1);
@@ -1382,8 +1491,8 @@ test('Cipher updates Patron live on hit before the next spatial index rebuild', 
   });
   unit.skill.gainSp(18, 'talent');
   h.step();
-  assert.equal(payouts.length, 3);
-  close(payouts[0], 1000 * 1.15 * 0.12 * (0.25 + 0.75 / 3));
+  assert.equal(payouts.length, 1);
+  close(payouts[0], 1000 * 1.15 * 0.1);
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -1425,9 +1534,9 @@ test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redepl
   // Rescues still work after lethal attempts against Little Ica.
   const baseIn = allyIn.maxHp;
   const baseOut = allyOut.maxHp;
-  const rescue = unit.maxHp * 0.05;
+
   h.b.dealDamage({ source: foe, target: allyIn, amount: 400, type: 'true' });
-  close(allyIn.hp, baseIn - 400 + rescue);
+  close(allyIn.hp, baseIn - 400);
 
   // Start After Rain, then force-retire Little Ica and check aura membership updates when allies leave/enter range.
   unit.skill.gainSp(24, 'talent');
@@ -1457,7 +1566,7 @@ test('Little Ica resists lethal ignoreSelect and HP-loss effects, Hyacine redepl
   h.run(2.1);
   const hpBeforeRescue = allyOut.hp;
   h.b.dealDamage({ source: foe, target: allyOut, amount: 200, type: 'true' });
-  close(allyOut.hp, hpBeforeRescue - 200 + rescue);
+  close(allyOut.hp, hpBeforeRescue - 200);
   unit.skill.gainSp(24, 'talent');
   h.step();
   close(allyOut.maxHp, baseOut * 1.2);
@@ -1672,7 +1781,7 @@ test('CreditPool straddling-acked hits return gameplay hpRemoved for dealDamage/
   const cipher = h.unit(21);
   cipher.atkCd = 100;
   const boss = h.spawn('dummy', {
-    pos: [3, 7],
+    pos: [3, 6],
     tag: 'boss',
     routeIndex: 0,
     def: enemyRec({ key: 'dummy', hp: 20000, def: 0, res: 0, speed: 0, atk: 0 }),
@@ -1698,12 +1807,12 @@ test('CreditPool straddling-acked hits return gameplay hpRemoved for dealDamage/
   close(h.b.result().perPlayer.p1.bossDamage, 440);
   close(cipher.stats.dmg, 940);
 
-  // Trigger Cipher's skill: Patron tally (230 + 460 = 690 from damageApplied) detonates for 12% * 690 = 82.8 true damage.
+  // Trigger Cipher's skill: Patron tally (230 + 460 = 690 from damageApplied) detonates for 10% * 690 = 69 true damage.
   cipher.skill.gainSp(18, 'talent');
   h.step();
   assert.equal(cipher.skill.activations, 1);
-  close(pool.hp, 19560 - 82.8);
-  close(h.b.result().perPlayer.p1.bossDamage, 440 + 82.8);
+  close(pool.hp, 19560 - 69);
+  close(h.b.result().perPlayer.p1.bossDamage, 440 + 69);
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -1860,9 +1969,9 @@ test('AoE ATK Cipher mark copies stay linked to the actual Patron, including cha
         routeIndex: 0,
         def: enemyRec({ key: 'dummy', hp, def: 0, res: 0, speed: 0 }),
       });
-    const patron = spawn(7, 50000),
-      copy = spawn(8, 10000),
-      chain = spawn(9, 10000);
+    const patron = spawn(6, 50000),
+      copy = spawn(7, 10000),
+      chain = spawn(8, 10000);
     h.step();
     assert.equal(patron.findBuff('cipher:patronMark')?.timeLeft, Infinity);
     const chance = b.rng.chance.bind(b.rng);
@@ -1883,7 +1992,7 @@ test('AoE ATK Cipher mark copies stay linked to the actual Patron, including cha
     h.step();
     close(
       payout.reduce((a, n) => a + n, 0),
-      patronDmg * 0.12,
+      patronDmg * 0.1,
     );
     if (leave === 'retarget') {
       const newPatron = spawn(6, 90000);
@@ -2029,4 +2138,172 @@ test('AoE ATK Cipher linked copies take strongest source and clean up on root de
   assert.equal(copy.findBuff('cipher:patronMark'), null);
   close(copy.s.artsTakenMul, 1);
   assert.deepEqual(b.errors, []);
+});
+
+test('Mydei repeats Hyacine once and Cipher grants coins on the board', async (t) => {
+  const set = characterContent(t, 'hsr-mydei', 'hsr-hyacine', 'hsr-cipher', 'hsr-welt');
+  const { makeMatch } = await import('../match/harness.js');
+  const h = makeMatch({ mode: 'solo', data: set.data, rules: set.rules }).start().toPrep(1);
+  t.after(() => h.m.dispose());
+  const ps = h.ps('p_0');
+  ps.board.clear();
+  ps.hand.fill(null);
+  ps.temp.fill(null);
+  ps.recompute();
+  const my = 'chess_x_hsr_mydei_one_a',
+    hy = 'chess_x_hsr_hyacine_one_a';
+  const get = (id) => ps.acquireChess(id, { fromPool: false });
+  for (const x of ps.shop.slots.slice(0, 3)) x.sold = true;
+  get(my);
+  assert.equal(ps.counters['mydei:pending'], 1);
+  const c = get('chess_x_hsr_cipher_one_a');
+  assert.equal(ps.counters['mydei:pending'], 1);
+  get(hy);
+  assert.equal(ps.counters['mydei:pending'], 0);
+  assert.equal(ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length, 2);
+  const coins = () => ps.hand.filter((x) => x?.id === 'chess_item_1_03_e_a').length;
+  h.m.dispatch(ps, 'onPrepStart', {});
+  assert.equal(coins(), 0);
+  ps.bonds.bond_x_currency_protocol_chimera_garden = { active: true, tier: 1 };
+  h.m.dispatch(ps, 'onPrepStart', {});
+  assert.equal(coins(), 1);
+  // Clear the first coin to avoid the automatic two-coin equipment merge.
+  ps.hand[ps.hand.findIndex((x) => x?.id === 'chess_item_1_03_e_a')] = null;
+  assert.ok(ps.move(c.uid, { area: 'board', row: 9, col: 3 }).ok);
+  h.m.dispatch(ps, 'onPrepStart', {});
+  assert.equal(coins(), 1);
+});
+test('Mydei survives three lethal hits and gains energy from cumulative HP changes', (t) => {
+  const set = characterContent(t, 'hsr-mydei');
+  const chessId = 'chess_x_hsr_mydei_one_a';
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
+    units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+  });
+  h.b.start();
+  const u = h.unit(chessId),
+    sp = u.skill.sp;
+  const hit = (amount) => h.b.dealDamage({ target: u, type: 'true', amount });
+  hit(100);
+  close(u.skill.sp, sp + 1); // SP from being hit
+  h.b.heal({ source: u, target: u, amount: 100 });
+  close(u.skill.sp, sp + 2); // 200 total HP change
+  for (let i = 0; i < 3; i++) {
+    hit(u.maxHp);
+    close(u.hp, u.maxHp / 2);
+  }
+  hit(u.maxHp);
+  assert.equal(u.alive, false);
+});
+test('Mydei counts only net HP change from a lethal save, including upward saves', (t) => {
+  const set = characterContent(t, 'hsr-mydei');
+  for (const suffix of ['a', 'b']) {
+    const chessId = 'chess_x_hsr_mydei_one_' + suffix;
+    const castDamage = (hpOffset, extraHealing = 0) => {
+      const h = makeBattle({
+        data: new DataSource(set.data),
+        autoFinish: false,
+        units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+      });
+      h.b.start();
+      const u = h.unit(chessId);
+      const half = u.s.maxHp / 2;
+      u.hp = half + hpOffset;
+      u.skill.setSpTotal(0);
+      h.b.dealDamage({ target: u, type: 'true', amount: u.s.maxHp, noSp: true });
+      assert.ok(u.alive);
+      close(u.hp, half);
+      close(u.skill.spTotal, Math.floor(Math.abs(hpOffset) / 200));
+      if (extraHealing) h.b.heal({ source: u, target: u, amount: extraHealing });
+      const stacks = Math.floor((Math.abs(hpOffset) + extraHealing) / 200);
+      close(u.skill.spTotal, stacks);
+
+      const def = enemyRec({ key: 'dummy', hp: 50000, atk: 0, def: 0, res: 0, speed: 0 });
+      const enemy = h.b.spawnEnemy(def.key, { pos: [10, 6], routeIndex: 0, def });
+      const hits = [];
+      h.b.on('damageApplied', ({ source, target, dmg, amount }) => {
+        if (source === u && target === enemy && dmg.isSkill) hits.push(amount);
+      });
+      u.atkCd = 100;
+      u.skill.gainSp(u.skill.spCost, 'talent');
+      h.runUntil(() => hits.length > 0, 1);
+      assert.equal(u.skill.activations, 1);
+      assert.equal(hits.length, 1);
+      assert.deepEqual(h.b.errors, []);
+      return hits[0];
+    };
+
+    const base = castDamage(0); // A save at exactly half HP contributes no change.
+    close(castDamage(-1000), base * 1.5); // 200 -> 1200 HP on the normal form: five stacks.
+    close(castDamage(600), base * 1.3); // Existing hpChanged decrease must not be counted twice.
+    close(castDamage(-900, 100), base * 1.5); // Carry the remaining 100 into the next heal.
+  }
+});
+
+test('Hyacine prevents one lethal hit in range, heals the team and recharges on cast', (t) => {
+  const set = characterContent(t, 'hsr-hyacine');
+  const chessId = 'chess_x_hsr_hyacine_one_a',
+    other = 'chess_char_1_02_a';
+  const h = makeBattle({
+    data: new DataSource(set.data),
+    autoFinish: false,
+    units: [
+      { chessId, row: 10, col: 5, dir: 'RIGHT' },
+      { chessId: other, row: 10, col: 6, dir: 'RIGHT' },
+    ],
+  });
+  h.b.start();
+  h.step();
+  const u = h.unit(chessId),
+    a = h.unit(other);
+  u.hp = u.maxHp / 4;
+  const hit = () => h.b.dealDamage({ target: a, type: 'true', amount: a.maxHp * 2 });
+  hit();
+  close(a.hp, a.maxHp);
+  close(u.hp, u.maxHp * 0.75);
+  u.skill.gainSp(24, 'talent');
+  h.step();
+  assert.equal(u.skill.activations, 1);
+  hit();
+  assert.ok(a.alive);
+  hit();
+  assert.equal(a.alive, false);
+});
+
+test('Welt skill starts cap active personal bonds in both forms', async (t) => {
+  const { installOperatorTraits } = await import('../../public/js/battle/operatorTraits.js');
+  const { DATA } = await import('../match/harness.js');
+  const set = characterContent(t, 'hsr-welt');
+  await installOperatorTraits(set.data);
+  setGameData(set.data);
+  t.after(async () => {
+    await installOperatorTraits(DATA);
+    setGameData(null);
+  });
+  for (const [form, cap] of [
+    ['a', 1],
+    ['b', 2],
+  ]) {
+    const chessId = 'chess_x_hsr_welt_caster_' + form;
+    const h = makeBattle({
+      data: new DataSource(set.data),
+      autoFinish: false,
+      units: [{ chessId, row: 10, col: 5, dir: 'RIGHT' }],
+    });
+    h.b.start();
+    h.step();
+    const unit = h.unit(chessId),
+      ps = h.b.getPlayer(unit.ownerId);
+    const neighbor = h.spawn('enemy_1007_slime', { pos: [11, 7], mods: { hpMul: 100, speedMul: 0 } });
+    h.b.emit('hsr:trainImpact', { enemy: neighbor, ownerId: unit.ownerId });
+    assert.equal(neighbor.findBuff('welt:gravity')?.timeLeft, 5);
+    assert.equal(neighbor.findBuff('slowdown')?.timeLeft, 5);
+    const [active, inactive] = set.data.chess[chessId].bonds;
+    ps.bonds[active] = { active: true, layers: 0 };
+    ps.bonds[inactive] = { active: false, layers: 0 };
+    for (let i = 0; i < 3; i++) h.b.emit('skillStart', { unit, skill: unit.skill });
+    assert.equal(ps.bonds[active].layers, cap);
+    assert.equal(ps.bonds[inactive].layers, 0);
+  }
 });

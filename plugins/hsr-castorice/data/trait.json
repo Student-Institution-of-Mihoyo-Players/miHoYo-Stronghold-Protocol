@@ -9,10 +9,10 @@
         "eventType": "SERVER_GAIN",
         "eventTypeDesc": "单次叠加",
         "eventTypeIcon": "icon_bond",
-        "desc": "<获得时>使自身羁绊层数+4。",
-        "descRaw": "<获得时>使自身羁绊层数<@ba.vup>+4</>。",
+        "desc": "<获得时>使自身羁绊层数+3。",
+        "descRaw": "<获得时>使自身羁绊层数<@ba.vup>+3</>。",
         "bb": {
-          "count": 4
+          "count": 3
         },
         "bbStr": {
           "bond": "bond_x_currency_protocol_grand_restaurant,bond_x_currency_protocol_summon"
@@ -27,10 +27,44 @@
         "eventType": "SERVER_GAIN",
         "eventTypeDesc": "单次叠加",
         "eventTypeIcon": "icon_bond",
-        "desc": "<获得时>使当前已激活且层数最多的羁绊层数+4。",
-        "descRaw": "<获得时>使当前已激活且层数最多的羁绊层数<@ba.vup>+4</>。",
+        "desc": "<获得时>使当前已激活且层数最多的羁绊层数+3。",
+        "descRaw": "<获得时>使当前已激活且层数最多的羁绊层数<@ba.vup>+3</>。",
         "bb": {
-          "count": 4
+          "count": 3
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_castorice_gain_self_elite",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "单次叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<获得时>使自身羁绊层数+6。",
+        "descRaw": "<获得时>使自身羁绊层数<@ba.vup>+6</>。",
+        "bb": {
+          "count": 6
+        },
+        "bbStr": {
+          "bond": "bond_x_currency_protocol_grand_restaurant,bond_x_currency_protocol_summon"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_castorice_gain_top_elite",
+      "value": {
+        "effectKey": "SERVER_ADD_BOND_ACTIVATED_MOST_LAYER",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "单次叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<获得时>使当前已激活且层数最多的羁绊层数+6。",
+        "descRaw": "<获得时>使当前已激活且层数最多的羁绊层数<@ba.vup>+6</>。",
+        "bb": {
+          "count": 6
         },
         "bbStr": {}
       }

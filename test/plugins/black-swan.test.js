@@ -122,7 +122,7 @@ test('Black Swan composes media-free, translates i18n, pins Spine lock, and runs
     assert.equal(rec.stats.blockCnt, 1);
     assert.equal(rec.rangeGrid.length, 10);
     assert.deepEqual(rec.bonds, [BOND_DOT, BOND_DREAMWEAVE]);
-    assert.deepEqual(rec.garrisonIds, [GARRISON_ID]);
+    assert.deepEqual(rec.garrisonIds, [GARRISON_ID + (suffix === 'b' ? '_elite' : '')]);
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.name, 'Black Swan');
     assert.equal(enOverlay.files.chess[CHESS_PREFIX + suffix]?.skill?.name, "Bliss of Otherworld's Embrace");
   }
@@ -246,8 +246,10 @@ test('Black Swan basic attack applies 3s 20% Vulnerability and skill deals 5s 10
   h.b.on('skillStart', ({ unit }) => {
     if (unit === bs) casts += 1;
   });
-  const dotHits = [];
+  const dotHits = [],
+    impacts = [];
   h.b.on('damageApplied', (c) => {
+    if (c.dmg?.tags?.includes('arcanaImpact')) impacts.push([c.target.id, c.hpRemoved]);
     if (c.target === eIn && c.dmg?.tags?.includes('arcana')) dotHits.push(c.hpRemoved);
   });
 
@@ -268,6 +270,7 @@ test('Black Swan basic attack applies 3s 20% Vulnerability and skill deals 5s 10
   bs.skill.gainSp(24, 'talent');
   h.step(5);
   assert.equal(casts, 1);
+  assert.deepEqual(impacts, [[eIn.id, 288]]);
   assert.ok(eIn.findBuff('plugin:hsr-black-swan:arcana'), 'in-range enemy receives Arcana DoT marker');
   assert.equal(eOut.findBuff('plugin:hsr-black-swan:arcana'), null, 'out-of-range enemy does not receive Arcana');
 

@@ -1,6 +1,6 @@
 # HSR · Evernight
 
-Evernight blocks two enemies and gains two layers on each bond when acquired. Enable Currency Protocol and Evernight. In preparation, Long Night appears in front if possible, otherwise in hand. It can be moved separately.
+Evernight blocks two enemies and gains two layers (four for elite) on each bond when acquired. Enable Currency Protocol and Evernight. In preparation, Long Night appears in front if possible, otherwise in hand. It can be moved separately.
 
 Long Night cannot attack or block. Contact costs its full maximum HP and deals that amount to enemies on its tile. It returns in 10s. Good Night reduces the timer by 10s, banking unused seconds for later deaths (4 initial SP, 14 automatic SP, 4s cooldown). Active Dreamweave links Evernight to Long Night even while it is down. Her threads apply 20% Fragile.
 

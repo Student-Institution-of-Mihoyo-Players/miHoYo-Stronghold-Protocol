@@ -1,0 +1,37 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_hyacine_normal",
+      "value": {
+        "effectKey": "HSR_GARDEN_SLOTS",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "经济",
+        "eventTypeIcon": "icon_money",
+        "desc": "<获得时>令商店1处空位各出现随机奇美拉。",
+        "descRaw": "<获得时>令商店1处空位各出现随机奇美拉。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_hyacine_elite",
+      "value": {
+        "effectKey": "HSR_GARDEN_SLOTS",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "经济",
+        "eventTypeIcon": "icon_money",
+        "desc": "<获得时>令商店2处空位各出现随机奇美拉。",
+        "descRaw": "<获得时>令商店2处空位各出现随机奇美拉。",
+        "bb": {
+          "count": 2
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

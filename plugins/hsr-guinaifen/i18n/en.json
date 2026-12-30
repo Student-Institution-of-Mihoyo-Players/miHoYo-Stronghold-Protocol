@@ -6,8 +6,8 @@
       "chess_x_hsr_guinaifen_one_a": {
         "name": "Guinaifen",
         "trait": {
-          "desc": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s.",
-          "descRaw": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s."
+          "desc": "Firecrackers deal 100% ATK as Physical damage and splash 50% of that damage within one tile.",
+          "descRaw": "Firecrackers deal 100% ATK as Physical damage and splash 50% of that damage within one tile."
         },
         "skill": {
           "name": "A Show for the House",
@@ -20,13 +20,20 @@
             "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
             "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
           }
+        ],
+        "talents": [
+          {
+            "name": "DEF Reduction",
+            "desc": "Basic attacks reduce the DEF of all enemies hit by 20% for 3s.",
+            "descRaw": "Basic attacks reduce the DEF of all enemies hit by 20% for 3s."
+          }
         ]
       },
       "chess_x_hsr_guinaifen_one_b": {
         "name": "Guinaifen",
         "trait": {
-          "desc": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s.",
-          "descRaw": "Throws a firecracker for 100% ATK as Physical DMG. Other enemies within 1 tile take 50% splash damage. Each enemy hit loses 20% DEF for 3s."
+          "desc": "Firecrackers deal 100% ATK as Physical damage and splash 50% of that damage within one tile.",
+          "descRaw": "Firecrackers deal 100% ATK as Physical damage and splash 50% of that damage within one tile."
         },
         "skill": {
           "name": "A Show for the House",
@@ -38,6 +45,13 @@
             "name": "A Show for the House",
             "desc": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges.",
             "descRaw": "Deals Physical DMG equal to 100% of ATK to the primary target and inflicts DoT equal to 100% of ATK every second for 2s. Stores up to 3 charges."
+          }
+        ],
+        "talents": [
+          {
+            "name": "DEF Reduction",
+            "desc": "Basic attacks reduce the DEF of all enemies hit by 20% for 3s.",
+            "descRaw": "Basic attacks reduce the DEF of all enemies hit by 20% for 3s."
           }
         ]
       }

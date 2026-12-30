@@ -1,0 +1,37 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_mydei_normal",
+      "value": {
+        "effectKey": "HSR_MYDEI_REPEAT",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "特殊",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<获得时>本回合下一次触发其他角色的获得特质时，额外触发一次。",
+        "descRaw": "<获得时>本回合下一次触发其他角色的获得特质时，额外触发一次。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_mydei_elite",
+      "value": {
+        "effectKey": "HSR_MYDEI_REPEAT",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "特殊",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<获得时>本回合下一次触发其他角色的获得特质时，额外触发一次。",
+        "descRaw": "<获得时>本回合下一次触发其他角色的获得特质时，额外触发一次。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

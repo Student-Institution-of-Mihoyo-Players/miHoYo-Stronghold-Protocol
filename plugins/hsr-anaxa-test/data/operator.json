@@ -63,7 +63,38 @@
         [1, 1],
         [1, 2],
         [1, 3]
-      ]
+      ],
+      "trait": {
+        "desc": "<获得时>自身所属羁绊各+1层，每次获得时增加的层数再+1，最多每次各+8层。",
+        "translations": {
+          "en": "<On acquisition> Grant each of his bonds 1 layer. Each subsequent acquisition grants 1 more, up to 8 per bond."
+        },
+        "dsl": {
+          "dsl": 1,
+          "meta": {
+            "on": [
+              {
+                "when": "gain",
+                "gainLayerCap": 8,
+                "do": [
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_chimera_garden",
+                      "amount": 1
+                    }
+                  },
+                  {
+                    "layers": {
+                      "bond": "bond_x_currency_protocol_combo",
+                      "amount": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "trait": {
@@ -98,7 +129,7 @@
     }
   },
   "traitBase": {
-    "desc": "普攻使用佩枪对单体造成攻击力100%的物理伤害。攻击范围内的我方角色（包括自身）开启技能时，有50%概率对范围内所有敌人施加1层麻痹。"
+    "desc": "普攻使用佩枪对单体造成攻击力100%的物理伤害。"
   },
   "skills": [
     {
@@ -115,5 +146,11 @@
   ],
   "kit": {
     "ref": "char_x_hsr_anaxa_test_anaxa"
-  }
+  },
+  "talents": [
+    {
+      "name": "麻痹",
+      "desc": "攻击范围内的我方角色（包括自身）开启技能时，有50%概率对范围内所有敌人施加1层麻痹。"
+    }
+  ]
 }

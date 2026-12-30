@@ -176,10 +176,10 @@ async function setupField(t) {
     { enemies: { [dummy]: enemyRec({ key: dummy, hp: 200000, def: 0, res: 0, speed: 0, atk: 0 }) } },
     new DataSource(built.data),
   );
-  return function field(active = true) {
+  return function field(active = true, form = 'a') {
     const h = makeBattle({
       data,
-      units: [{ uid: 'tb', chessId: CHESS_PREFIX + 'a', row: 10, col: 4, dir: 'RIGHT' }],
+      units: [{ uid: 'tb', chessId: CHESS_PREFIX + form, row: 10, col: 4, dir: 'RIGHT' }],
       timeLimit: 100,
       flags: { layerGainsEnabled: true },
       bonds: { [BOND_EXPRESS]: { active: true, layers: 0 }, [ELATION]: { active, layers: 0 } },
@@ -283,6 +283,9 @@ test('Wave, impact, splash and active bond layers', async (t) => {
   assert.equal(bonds[BOND_EXPRESS].layers, 0);
   for (let i = 0; i < 12; i++) h.b.emit(i % 2 ? 'hsr:trainDeparture' : 'hsr:ahaMoment', { ownerId: u.ownerId });
   assert.equal(bonds[BOND_EXPRESS].layers, 10);
+  const elite = field(true, 'b');
+  for (let i = 0; i < 12; i++) elite.b.emit('hsr:ahaMoment', { ownerId: elite.unit('tb').ownerId });
+  assert.equal(elite.b.getPlayer(elite.unit('tb').ownerId).bonds[ELATION].layers, 20);
   assert.equal(bonds[ELATION].layers, 0);
   const timed = field(),
     hero = timed.unit('tb');

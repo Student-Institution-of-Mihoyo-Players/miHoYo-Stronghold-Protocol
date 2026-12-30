@@ -86,8 +86,10 @@ export function cipherKit(bb) {
       );
       battle.on(
         'damageApplied',
-        ({ credit, target, dmg, hpRemoved }) => {
-          if (target === patron && credit?.side === 'ally' && (dmg.type === 'phys' || dmg.type === 'arts')) {
+        ({ target, dmg, hpRemoved }) => {
+          if (!unit.alive || !unit.deployed || target.side !== 'enemy' || dmg.type === 'true' || hpRemoved <= 0) return;
+          if (battle.rangeChanged(unit)) battle.refreshRange(unit);
+          if (bodyInRange(target, unit.rangeKeySet)) {
             ledger += bb.record * hpRemoved;
           }
         },
@@ -111,7 +113,7 @@ export function cipherKit(bb) {
             value: bb.weak,
             mods: (v) => ({ dmgDealtMul: 1 - v }),
           });
-          const amount = total * (0.75 / targets.length + (target === main ? 0.25 : 0));
+          const amount = target === main ? total : 0;
           if (amount > 0)
             battle.dealDamage({
               source: unit,

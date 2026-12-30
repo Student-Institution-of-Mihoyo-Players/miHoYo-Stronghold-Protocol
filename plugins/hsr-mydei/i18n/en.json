@@ -6,40 +6,66 @@
       "chess_x_hsr_mydei_one_a": {
         "name": "Mydei",
         "trait": {
-          "desc": "Melee attacks hit one ground enemy. Using his skill consumes HP.",
-          "descRaw": "Melee attacks hit one ground enemy. Using his skill consumes HP."
+          "desc": "Deal 50% ATK to a ground enemy. Splash 50% of that damage within one tile.",
+          "descRaw": "Deal 50% ATK to a ground enemy. Splash 50% of that damage within one tile."
         },
         "skill": {
-          "name": "Deaths are Legion, Regrets are None",
-          "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-          "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+          "name": "Throne of Bones",
+          "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+          "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
         },
         "skills": [
           {
-            "name": "Deaths are Legion, Regrets are None",
-            "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-            "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+            "name": "Throne of Bones",
+            "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+            "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Defiance",
+            "desc": "Every 200 HP gained or lost restores 1 energy and boosts the next skill by 10%, stacking. Survive the first three lethal hits at 50% Max HP.",
+            "descRaw": "Every 200 HP gained or lost restores 1 energy and boosts the next skill by 10%, stacking. Survive the first three lethal hits at 50% Max HP."
           }
         ]
       },
       "chess_x_hsr_mydei_one_b": {
         "name": "Mydei",
         "trait": {
-          "desc": "Melee attacks hit one ground enemy. Using his skill consumes HP.",
-          "descRaw": "Melee attacks hit one ground enemy. Using his skill consumes HP."
+          "desc": "Deal 50% ATK to a ground enemy. Splash 50% of that damage within one tile.",
+          "descRaw": "Deal 50% ATK to a ground enemy. Splash 50% of that damage within one tile."
         },
         "skill": {
-          "name": "Deaths are Legion, Regrets are None",
-          "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-          "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+          "name": "Throne of Bones",
+          "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+          "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
         },
         "skills": [
           {
-            "name": "Deaths are Legion, Regrets are None",
-            "desc": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles.",
-            "descRaw": "Consumes 50% of current HP, leaving at least 1 HP. Deals Arts damage equal to 25% of his Max HP to all enemies on his tile and the eight adjacent tiles."
+            "name": "Throne of Bones",
+            "desc": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s.",
+            "descRaw": "Auto-cast when a ground enemy is in range. Deal 100% ATK as Physical damage to all enemies in range, including flying enemies, and stun them for 3s. Cooldown 8s."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Defiance",
+            "desc": "Every 200 HP gained or lost restores 1 energy and boosts the next skill by 10%, stacking. Survive the first three lethal hits at 50% Max HP.",
+            "descRaw": "Every 200 HP gained or lost restores 1 energy and boosts the next skill by 10%, stacking. Survive the first three lethal hits at 50% Max HP."
           }
         ]
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_mydei_normal": {
+        "eventTypeDesc": "Special",
+        "desc": "On acquisition, repeat the next acquisition trait of another character once this round.",
+        "descRaw": "On acquisition, repeat the next acquisition trait of another character once this round."
+      },
+      "garrison_x_hsr_mydei_elite": {
+        "eventTypeDesc": "Special",
+        "desc": "On acquisition, repeat the next acquisition trait of another character once this round.",
+        "descRaw": "On acquisition, repeat the next acquisition trait of another character once this round."
       }
     }
   }

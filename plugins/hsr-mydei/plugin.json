@@ -53,5 +53,6 @@
     "skills": {
       "skx_hsr_mydei_deaths_are_legion": "assets/art/mydei/skill.png"
     }
-  }
+  },
+  "data": ["data/trait.json"]
 }

@@ -6,40 +6,66 @@
       "chess_x_hsr_cipher_one_a": {
         "name": "Cipher",
         "trait": {
-          "desc": "Arts attacks splash for 50% damage within one tile.",
-          "descRaw": "Arts attacks splash for 50% damage within one tile."
+          "desc": "Deal 50% ATK as Arts damage with full splash within one tile.",
+          "descRaw": "Deal 50% ATK as Arts damage with full splash within one tile."
         },
         "skill": {
           "name": "Yours Truly, Kitty Phantom Thief!",
-          "desc": "The highest-Max-HP enemy in range becomes the Patron, taking 10% more Physical and Arts damage. Record 10% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger.",
-          "descRaw": "The highest-Max-HP enemy in range becomes the Patron, taking 10% more Physical and Arts damage. Record 10% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger."
+          "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%.",
+          "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%."
         },
         "skills": [
           {
             "name": "Yours Truly, Kitty Phantom Thief!",
-            "desc": "The highest-Max-HP enemy in range becomes the Patron, taking 10% more Physical and Arts damage. Record 10% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger.",
-            "descRaw": "The highest-Max-HP enemy in range becomes the Patron, taking 10% more Physical and Arts damage. Record 10% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger."
+            "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%.",
+            "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 10% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 10%."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Damage Ledger",
+            "desc": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it.",
+            "descRaw": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it."
           }
         ]
       },
       "chess_x_hsr_cipher_one_b": {
         "name": "Cipher",
         "trait": {
-          "desc": "Arts attacks splash for 50% damage within one tile.",
-          "descRaw": "Arts attacks splash for 50% damage within one tile."
+          "desc": "Deal 50% ATK as Arts damage with full splash within one tile.",
+          "descRaw": "Deal 50% ATK as Arts damage with full splash within one tile."
         },
         "skill": {
           "name": "Yours Truly, Kitty Phantom Thief!",
-          "desc": "The highest-Max-HP enemy in range becomes the Patron, taking 15% more Physical and Arts damage. Record 12% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger.",
-          "descRaw": "The highest-Max-HP enemy in range becomes the Patron, taking 15% more Physical and Arts damage. Record 12% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger."
+          "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%.",
+          "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%."
         },
         "skills": [
           {
             "name": "Yours Truly, Kitty Phantom Thief!",
-            "desc": "The highest-Max-HP enemy in range becomes the Patron, taking 15% more Physical and Arts damage. Record 12% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger.",
-            "descRaw": "The highest-Max-HP enemy in range becomes the Patron, taking 15% more Physical and Arts damage. Record 12% of the HP actually lost to allied Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%. Pay 25% of the ledger to the Patron and divide the remaining 75% between all targets as True damage, then clear the ledger."
+            "desc": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%.",
+            "descRaw": "The highest-Max-HP enemy in skill range is the Patron and takes 15% more Physical and Arts damage. On cast, weaken the Patron and enemies within one tile for 6s, reducing their damage by 15%."
+          }
+        ],
+        "talents": [
+          {
+            "name": "Damage Ledger",
+            "desc": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it.",
+            "descRaw": "Record 10% of non-True damage taken by all enemies in attack range. Cash out the full ledger as True damage to the primary skill target, then clear it."
           }
         ]
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_cipher_normal": {
+        "eventTypeDesc": "Economy",
+        "desc": "At prep start, gain 1 Bond Coin. Also works on the bench with Beast Garden active.",
+        "descRaw": "At prep start, gain 1 Bond Coin. Also works on the bench with Beast Garden active."
+      },
+      "garrison_x_hsr_cipher_elite": {
+        "eventTypeDesc": "Economy",
+        "desc": "At prep start, gain 2 Bond Coins. Also works on the bench with Beast Garden active.",
+        "descRaw": "At prep start, gain 2 Bond Coins. Also works on the bench with Beast Garden active."
       }
     }
   }
