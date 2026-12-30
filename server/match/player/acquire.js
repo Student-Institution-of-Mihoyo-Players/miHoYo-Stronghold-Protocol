@@ -240,6 +240,8 @@ export class PlayerAcquire {
     // (the workshop names a recycle read point this codebase does not have).
     for (const it of items) this.stow(it, { allowTemp: true });
     this.checkItemMerges();
+    // Finish the destruction (including overflow refill) before snapshotting acquisition-time bond activation.
+    this.recompute();
     // The replacement follows the ordinary acquisition path.
     const np = this.acquireChess(newId, { source: 'transform' });
     this.recompute();

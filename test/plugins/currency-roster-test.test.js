@@ -119,6 +119,58 @@ test('The Grand Restaurant counts bench members and repeats only subsequent gain
   assert.equal(ps.counters['mydei:pending'], 2);
 });
 
+test('Grand Restaurant transformation snapshots membership after removing the carrier and filling the Bench', (t) => {
+  const set = composed(t, ['hsr-mydei']);
+  const id = 'bond_x_currency_protocol_grand_restaurant';
+  const targetBond = 'bond_x_currency_protocol_area_attack';
+  const chess = (n) => rosterChess(set.data, n + '_a');
+  for (const activates of [false, true]) {
+    for (const mydeiBonus of [false, true]) {
+      const h = makeMatch({
+        data: set.data,
+        rules: set.rules,
+        mode: 'solo',
+        modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+        test: true,
+        fake: true,
+      }).start();
+      t.after(() => h.m.dispose());
+      h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+      const ps = h.ps('p_0');
+      if (mydeiBonus) {
+        assert.ok(ps.acquireChess(chess('043'), { fromPool: false }));
+        assert.equal(ps.counters['mydei:pending'], 1);
+      } else give(h.m, ps, chess('043'));
+      give(h.m, ps, chess('018'));
+
+      let carrier;
+      if (activates) {
+        // Fill the regular Bench with non-members and put the third member in overflow.
+        carrier = give(h.m, ps, chess('002'));
+        for (let i = 0; i < ps.hand.length; i++) if (!ps.hand[i]) give(h.m, ps, chess('002'), 'hand', i);
+        const third = give(h.m, ps, chess('007'), 'temp', ps.temp.length);
+        assert.equal(ps.find(third.uid).area, 'temp');
+        assert.equal(ps.bonds[id].count, 2);
+        assert.equal(ps.bonds[id].active, false);
+        // The removed carrier frees a regular slot for the third member before the replacement is acquired.
+      } else {
+        carrier = give(h.m, ps, chess('007'));
+        assert.equal(ps.bonds[id].count, 3);
+        assert.equal(ps.bonds[id].active, true);
+      }
+
+      const before = ps.layers[targetBond] ?? 0;
+      const next = ps.transformChess(carrier, chess('005'));
+      assert.ok(next);
+      assert.equal(ps.find(carrier.uid), null);
+      assert.equal(ps.bonds[id].count, activates ? 3 : 2);
+      assert.equal(ps.bonds[id].active, activates);
+      assert.equal(ps.layers[targetBond], before + 1 + Number(activates) + Number(mydeiBonus));
+      if (mydeiBonus) assert.equal(ps.counters['mydei:pending'], 0);
+    }
+  }
+});
+
 test('Elation rolls at most one paid cover, protects the underlying shop and reserves special rolls for Aha', (t) => {
   const set = composed(t);
   const h = makeMatch({

@@ -706,6 +706,8 @@ Mydei's acquisition trait reserves one extra trigger for the next other acquisit
 When that trait has multiple native garrisons, the dispatcher replays the entire group once in its original order, after
 its regular triggers. The reservation is consumed before invoking the first eligible handler; nested acquisitions do not
 share it. This also applies when another effect manually triggers the character's acquisition garrisons.
+The Grand Restaurant checks activation before acquiring the new character; transformations recompute after destroying
+the original (and returning equipment and filling regular Bench slots) so the check sees the current membership.
 
 ### 2.4 The handler context (`ctx`)
 
