@@ -1,6 +1,18 @@
 // Operator-owned prep DSL; no process-wide registration and no author-supplied effect key.
 import { compileDslMeta } from './dslMeta.js';
 import { pieceBonds } from './bondsMeta.js';
+// Reserve before the first action, including for special traits handled outside the dispatcher.
+export function takeGainBonus(ps, gain) {
+  if (gain?.bonus != null) return gain.bonus;
+  const restaurant = gain?.restaurant ?? !!ps.bonds?.bond_x_currency_protocol_grand_restaurant?.active;
+  const counters = ps.counters;
+  const mydei = counters?.['mydei:pending'] > 0 && counters['mydei:round'] === ps.m.round;
+  if (mydei) counters['mydei:pending']--;
+  const bonus = Number(restaurant) + Number(mydei);
+  if (gain) gain.bonus = bonus;
+  return bonus;
+}
+
 const compiled = new WeakMap(),
   tables = new WeakMap();
 function traitsOf(gd) {

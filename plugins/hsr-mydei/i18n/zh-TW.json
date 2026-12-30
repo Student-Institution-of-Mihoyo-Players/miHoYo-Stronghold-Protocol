@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "lang": "zh-TW",
+  "files": {
+    "garrisons": {
+      "garrison_x_hsr_mydei_normal": {
+        "eventTypeDesc": "特殊",
+        "desc": "<獲得時>使此回合下1次觸發其他角色<獲得時>特質時，額外觸發一次。",
+        "descRaw": "<獲得時>使此回合下1次觸發其他角色<獲得時>特質時，額外觸發一次。"
+      },
+      "garrison_x_hsr_mydei_elite": {
+        "eventTypeDesc": "特殊",
+        "desc": "<獲得時>使此回合下1次觸發其他角色<獲得時>特質時，額外觸發一次。",
+        "descRaw": "<獲得時>使此回合下1次觸發其他角色<獲得時>特質時，額外觸發一次。"
+      }
+    }
+  }
+}

@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "182e5187341e4ec6956ed59d3e64f9eec3dbb627460a209153944f1142239074",
-      "bytes": 11923
+      "sha256": "6ff229bdfb9f58f7aac5e5f475dbbca3de8baeb40b4c83683f869a7e7a63c01d",
+      "bytes": 11960
     },
     "assets/audio/silver-rail-approach.ogg": {
       "sha256": "c9275a7692afd5244c26a47d19e38ad62b700f31cb162ad09b0db8e039359ce7",
@@ -145,20 +145,20 @@
       "bytes": 59983
     },
     "i18n/en.json": {
-      "sha256": "b292f3cea33693b477d4d195e00644418f3bba2161b24be0be05c7d66065277c",
-      "bytes": 20076
+      "sha256": "7653b858ab536bf291b34c2f9bee8a4aa8a42dabdd48e38bce3da9c38dab0605",
+      "bytes": 20269
     },
     "i18n/ja.json": {
-      "sha256": "46bc3fef812a143a40cebb3cf449b71881efd6e4522ece488c8950a975e0349a",
-      "bytes": 21037
+      "sha256": "d0e7b76fbeda746b4fad715a3d96c5737d9926f89806770c54f8daccda63e702",
+      "bytes": 21390
     },
     "i18n/ko.json": {
-      "sha256": "93591d71ae79717d0aefa29514b0a8565bff8bdc5c3a612fa1d16e40da855dd0",
-      "bytes": 21047
+      "sha256": "58deb790972f52bf5ee4613610e29b2b4b8a9142d712b532af3014f81256fe28",
+      "bytes": 21395
     },
     "i18n/zh-TW.json": {
-      "sha256": "65c45503849796a1af7ad5e37d2c2dbadb1c2b87210e2055a53d12db1cc69718",
-      "bytes": 17499
+      "sha256": "540285c18f87c7de98d55222ec32ea04640cc29cdfe700d32f6be9a8bee9102e",
+      "bytes": 17809
     },
     "modules/bonds/area-attack/README.md": {
       "sha256": "3b406157bfac795c93531f7c665ddc09d7e7101b8a0a4c22821d4ec85ce98f09",
@@ -220,9 +220,13 @@
       "sha256": "d0f218c641426064b73679a72b2ecc434592c249604d5fe947b0a9a1501d70a5",
       "bytes": 1132
     },
+    "modules/bonds/grand-restaurant/README.md": {
+      "sha256": "201ca7b599b6e0319f1b09d24acffeb9776122910a39aa7d9d685bf36f7e6e29",
+      "bytes": 2161
+    },
     "modules/bonds/grand-restaurant/bond.json": {
-      "sha256": "fa89442f8b8834ea8e38a7e506c40fcb6f7487eb1a566861d18ab08056194c58",
-      "bytes": 403
+      "sha256": "03d3526a87c9657b678c476a3ad87fc4ced7c0538f157b3974b1dd6623e0f1c1",
+      "bytes": 561
     },
     "modules/bonds/guard/README.md": {
       "sha256": "5bb1c72fcdbc0156e592316c363c39c48bf0c1f25beb5c6cf95caee9c610880a",

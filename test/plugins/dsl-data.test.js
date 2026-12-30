@@ -2158,9 +2158,13 @@ test('Mydei repeats Hyacine once and Cipher grants coins on the board', async (t
   assert.equal(ps.counters['mydei:pending'], 1);
   const c = get('chess_x_hsr_cipher_one_a');
   assert.equal(ps.counters['mydei:pending'], 1);
+  get(my);
+  assert.equal(ps.counters['mydei:pending'], 2, 'Mydei spends one and grants two');
+  get(hy);
+  assert.equal(ps.counters['mydei:pending'], 1);
+  assert.equal(ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length, 2);
   get(hy);
   assert.equal(ps.counters['mydei:pending'], 0);
-  assert.equal(ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length, 2);
   const coins = () => ps.hand.filter((x) => x?.id === 'chess_item_1_03_e_a').length;
   h.m.dispatch(ps, 'onPrepStart', {});
   assert.equal(coins(), 0);

@@ -47,7 +47,7 @@
       },
       "bond_x_currency_protocol_grand_restaurant": {
         "name": "The Grand Restaurant",
-        "desc": "Faction bond. Counts deployed members."
+        "desc": "<3 Members>Members of 【The Grand Restaurant】 on the bench also count toward activation.\nCharacters' <On Acquire> traits can trigger 1 additional time.\n<Every 50 stacks>Obtain 1 \"Bond Recruitment Letter\" (not yet available)."
       },
       "bond_x_currency_protocol_counter": {
         "name": "Counter",
