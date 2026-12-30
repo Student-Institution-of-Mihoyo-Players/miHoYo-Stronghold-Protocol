@@ -22,15 +22,17 @@ Open `http://localhost:3000` to play. For co-op, share the LAN address printed a
 
 ## Honkai: Star Rail Plugins
 
-The source checkout and game releases include the first-party plugin definitions (`currency-protocol`, `hsr-march-test`, `hsr-anaxa-test`, `hsr-hysilens`, `hsr-welt`). Ask the project developers (or check the matching Release) for the `<id>-<version>-assets.zip` media archives, then install them with SHA-256 verification using `--plugin-assets` (pass one ZIP, repeat `--plugin-assets` for multiple ZIPs, or pass a folder containing all downloaded `*-assets.zip` files):
+The source checkout and game releases include the first-party plugin definitions (`currency-protocol`, `hsr-march-test`, `hsr-anaxa-test`, `hsr-hysilens`, `hsr-welt`, and more) pinned by `assets.lock.json`. Download the single-ZIP asset bundle (`miHoYo-Stronghold-Protocol-assets.zip`) from the [plugin assets repository](https://github.com/Student-Institution-of-Mihoyo-Players/miHoYo-Stronghold-Protocol-assets/releases) (or individual `<id>-<version>-assets.zip` archives), then install with 5-layer SHA-256 verification using `--plugin-assets`:
 
 ```bash
-# Install a single plugin media ZIP (skipping base Arknights assets)
-npm run setup -- --no-assets --no-local --no-scenes --plugin-assets "./hsr-march-test-1.0.2-assets.zip"
+# Recommended: install all first-party plugin media from the single-ZIP bundle
+npm run setup -- --no-assets --no-local --no-scenes --plugin-assets "./miHoYo-Stronghold-Protocol-assets.zip"
 
-# Or install all matching *-assets.zip archives from one folder
+# Or auto-detect a bundle (or matching *-assets.zip archives) from a folder
 npm run setup -- --no-assets --no-local --no-scenes --plugin-assets "./plugin-zips"
 ```
+
+Developers syncing updated assets from the assets repository can run `npm run assets:pull -- --local` (or `--tag <tag>`) and verify local locks with `npm run assets:check`.
 
 As room host, open **Vanilla / Plugins**, enable **Currency Protocol** (`currency-protocol`) together with the character plugins you want to play, and apply before starting the match. [March 7th plugin guide](plugins/hsr-march-test/README.md) · [Plugin asset locations](docs/PLUGINS.md#plugin-asset-locations)
 
