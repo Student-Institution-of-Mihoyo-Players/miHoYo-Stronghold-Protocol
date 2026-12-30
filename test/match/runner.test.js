@@ -808,7 +808,7 @@ test('the combat meter stays off unless the setting asks, and turning it off det
   on.runner.dispose();
 });
 
-test('a Worker host never attaches the combat meter, even when the setting is on', async () => {
+test('the page never attaches the combat meter to a Worker battle, even when the setting is on', async () => {
   let hooked = 0;
   const battle = {
     finished: true,
@@ -874,7 +874,8 @@ test('settings expose 作战统计 off by default and the match hides the button
   assert.match(logic, /combatMetrics: false/);
   assert.match(settings, /label=\$\{t\('作战统计'\)\} micro="COMBAT STATS" value=\$\{s\.combatMetrics\}/);
   assert.match(game, /setCombatMetrics\(s\?\.combatMetrics === true\)/);
-  assert.match(game, /const showMetrics = metricsSetting && !modRoom && !spectator/);
+  // plugin rooms have the panel too: their Worker runs the meter (test/match/sim-host.test.js)
+  assert.match(game, /const showMetrics = metricsSetting && !spectator;/);
   assert.match(game, /data-ui-slot="hud\.right"/);
   const state = { me: {}, room: null, match: { public: null, battle: null }, connection: { status: 'online' } };
   const line = (s) =>
