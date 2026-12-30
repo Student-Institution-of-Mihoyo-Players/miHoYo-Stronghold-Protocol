@@ -108,4 +108,15 @@ test('the popup adds the running battle until the view carries it', () => {
   assert.deepEqual(of(view(5, { 'chess:a': 5 })), { 'chess:a': 8 });
   assert.deepEqual(of(view(8, { 'chess:a': 8 })), { 'chess:a': 8 });
   assert.deepEqual(ownLayerSources({ priv: null, bondId: 'yanShip' }), {});
+  const lent = (layers, row) =>
+    ownLayerSources({
+      priv: view(layers, row),
+      bondId: 'yanShip',
+      live: { yanShip: 100 },
+      liveTemps: { yanShip: 90 },
+      liveSources: {},
+    });
+  const temp = 'temp:bond_x_currency_protocol_girls_band';
+  assert.deepEqual(lent(10, { 'chess:a': 10 }), { 'chess:a': 10, [temp]: 90 }, 'lent layers are their own row');
+  assert.equal(isLayerSource(temp), false, 'and can never enter the book');
 });

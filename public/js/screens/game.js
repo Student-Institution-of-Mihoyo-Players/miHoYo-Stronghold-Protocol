@@ -2596,6 +2596,7 @@ function MatchScreen() {
     units: popOps,
     live: liveLayers,
     liveSources: battleState?.bondLayerSources,
+    liveTemps: battleState?.bondLayerTemps,
   });
   const openBond = (id, ownerId, from) => {
     setBondOpen((b) => toggleBond(b, id, ownerId, from));

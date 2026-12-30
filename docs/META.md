@@ -986,6 +986,9 @@ Any `choice:` handler whose EffectRef reuses its own key must guard like this (o
   `ctx.source`, so content needs no change; a direct `ps.addLayers` call passes `source`. In battle the gain's reason
   decides first (a strategy's or a bond's own effect), then its unit; a summon counts for its owner. [ASSUMED] An extra
   added by the `layerGain` hook counts for the source it was added to. No rule reads the book, and only its owner gets it.
+  An invalid entry in a client's `layerSources` is dropped, never a reason to refuse the result; only the size is limited.
+  Layers 少女乐队's Full Ensemble lends for one battle never enter the book: the popup lists them as a temporary source
+  while the battle runs (`ui/watchBonds.js ownLayerSources`).
 - **Waves**: waves.js header (stage/factions/boss per match, faction replacement per round with `k` copies, scaling by
   `enemyScale[r]` × the tuning layer §3.1, bounties, boss templates, 联防 routing). Bounties with battles left (every one
   that lasts more than one battle; an official multi-round card lasts two, §1.2) also spawn in the Final Assault /

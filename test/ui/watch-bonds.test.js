@@ -775,7 +775,7 @@ test('§20.15 wiring: the game screen feeds the strip, the popup and the detail 
   // the popup carries the player it was opened for: the strip's owner from the strip, the unit owner from a card's chip
   assert.match(
     src,
-    /const bondPop = popupView\(\{\s*open: bondOpen,\s*pub,\s*priv,\s*myId,\s*field,\s*units: popOps,\s*live: liveLayers,\s*liveSources: battleState\?\.bondLayerSources,\s*\}\)/,
+    /const bondPop = popupView\(\{\s*open: bondOpen,\s*pub,\s*priv,\s*myId,\s*field,\s*units: popOps,\s*live: liveLayers,\s*liveSources: battleState\?\.bondLayerSources,\s*liveTemps: battleState\?\.bondLayerTemps,\s*\}\)/,
   );
   assert.match(
     src,

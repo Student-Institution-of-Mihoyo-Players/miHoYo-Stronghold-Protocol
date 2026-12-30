@@ -7,7 +7,14 @@ import { BondGlyph, UnitThumb } from './gameComponents.js';
 import { data } from '../data.js';
 import { t, tc } from '../../../shared/i18n.js';
 
-const TABLES = { chess: 'chess', token: 'tokens', item: 'items', band: 'bands', bond: 'bonds', choice: 'choices' };
+const TABLES = { chess: 'chess', token: 'tokens', item: 'items', band: 'bands', bond: 'bonds', temp: 'bonds' };
+
+/** A 机变 card's id is its effect id (server/match/choices.js); choices.json keeps the cards by family. */
+const choiceName = (id, lookup) =>
+  lookup('effects', id)?.name ||
+  Object.values(data.get('choices')?.cards || {})
+    .flatMap((list) => (Array.isArray(list) ? list : []))
+    .find((card) => card?.effectId === id)?.name;
 const kindText = (kind) =>
   kind === 'chess'
     ? t('干员')
@@ -21,7 +28,9 @@ const kindText = (kind) =>
             ? t('盟约')
             : kind === 'choice'
               ? t('机变')
-              : '';
+              : kind === 'temp'
+                ? t('盟约（本场临时）')
+                : '';
 
 /**
  * Rows of the list, most layers first. The normal and elite form of one operator (or item) share a name and a row; what
@@ -39,7 +48,14 @@ export function layerSourceRows(parts, total, lookup = (table, id) => data.looku
     const at = key.indexOf(':');
     const kind = at < 0 ? key : key.slice(0, at);
     const id = at < 0 ? '' : key.slice(at + 1);
-    const name = kind === 'test' ? t('测试') : TABLES[kind] ? lookup(TABLES[kind], id)?.name : null;
+    const name =
+      kind === 'test'
+        ? t('测试')
+        : kind === 'choice'
+          ? choiceName(id, lookup)
+          : TABLES[kind]
+            ? lookup(TABLES[kind], id)?.name
+            : null;
     if (!name) {
       other += n;
       continue;
@@ -58,7 +74,7 @@ export function layerSourceRows(parts, total, lookup = (table, id) => data.looku
 const percent = (n, total) => (total > 0 ? Math.round((n / total) * 1000) / 10 : 0);
 
 function SourceIcon({ kind, id, name, ownerId }) {
-  if (kind === 'bond') return html`<${BondGlyph} bondId=${id} />`;
+  if (kind === 'bond' || kind === 'temp') return html`<${BondGlyph} bondId=${id} />`;
   if (kind === 'chess' || kind === 'token' || kind === 'item')
     return html`<${UnitThumb} kind=${kind} id=${id} ownerId=${ownerId} size="sm" showTier=${false} title=${name} />`;
   return html`<i class="blayers__dot" aria-hidden="true"></i>`;
