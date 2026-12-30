@@ -54,14 +54,14 @@ test('effective HP damage: mitigation, silent loss, overkill, shields, friendly 
 
 test('stop detaches the meter and keeps the rows already counted', () => {
   const { b, u, e, read } = rig();
-  const hooks = b._hooks.damaged.length;
+  const hooks = b._hooks.hpChanged.length;
   b.dealDamage(u, e, { amount: 100, type: 'true' });
   const damage = read().rows[0].damage;
   assert.ok(damage > 0);
   const wrapped = b.heal;
   read.stop();
   read.stop();
-  assert.equal(b._hooks.damaged?.length || 0, hooks - 1);
+  assert.equal(b._hooks.hpChanged?.length || 0, hooks - 1);
   assert.notEqual(b.heal, wrapped);
   assert.equal(Object.prototype.hasOwnProperty.call(b, 'heal'), false);
   b.dealDamage(u, e, { amount: 100, type: 'true' });
@@ -105,6 +105,28 @@ test('summons aggregate to their operator; nested damage is credited once to the
   assert.equal(read().rows.length, 1);
   assert.deepEqual(row.types, { phys: 5, arts: 10, true: 40, elemental: 0 });
   assert.equal(row.damage, token.stats.dmg + u.stats.dmg);
+});
+
+test('a settlement nested before `damaged` keeps its own HP and tags, dealt and taken', () => {
+  const { b, u, e, read } = rig();
+  let nested = false;
+  b.on('damageApplied', ({ target }) => {
+    if (nested) return;
+    nested = true;
+    if (target === e) b.dealHPLose({ source: u, target: e, amount: 70 });
+    else b.dealDamage(e, u, { amount: 25, type: 'true', tags: ['enemyAbility'] });
+  });
+  b.dealDamage(u, e, { amount: 30, type: 'true', isAttack: true });
+  nested = false;
+  b.dealDamage(e, u, { amount: 40, type: 'true', isAttack: true });
+  const row = read().rows[0];
+  assert.equal(row.damage, 100);
+  assert.equal(row.damage, u.stats.dmg);
+  assert.equal(row.split.damage.mechanic.true, 30);
+  assert.equal(row.split.damage.mechanic.hpLoss, 70);
+  assert.equal(row.taken, 65);
+  assert.equal(row.taken, u.stats.taken);
+  assert.equal(row.split.taken.reach.other, 25);
 });
 
 test('combat observation leaves the simulation result and rendered events identical', () => {

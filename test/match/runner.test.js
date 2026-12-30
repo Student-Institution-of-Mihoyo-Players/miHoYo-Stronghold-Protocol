@@ -762,9 +762,9 @@ test('the combat meter stays off unless the setting asks, and turning it off det
   assert.equal(eOff.combatMetrics, null, 'default off does not attach');
   assert.equal(typeof eOn.combatMetrics, 'function');
   assert.equal(
-    eOff.battle._hooks.damaged.length + 1,
-    eOn.battle._hooks.damaged.length,
-    'no damaged hook when the meter is off',
+    (eOff.battle._hooks.hpChanged?.length ?? 0) + 1,
+    eOn.battle._hooks.hpChanged.length,
+    'no hpChanged hook when the meter is off',
   );
   assert.equal(
     Object.prototype.hasOwnProperty.call(eOff.battle, 'heal'),
@@ -793,10 +793,14 @@ test('the combat meter stays off unless the setting asks, and turning it off det
   const seen = off.runner.combatMetrics().damage;
   assert.ok(live > 0, `operators dealt no damage by t=${eNext.battle.time}`);
   assert.ok(Math.abs(seen - live) < 1e-6, `meter ${seen} vs sim ${live}`);
-  const hooks = eNext.battle._hooks.damaged.length;
+  const hooks = eNext.battle._hooks.hpChanged.length;
   off.runner.setCombatMetrics(false);
   assert.equal(eNext.combatMetrics, null);
-  assert.equal(eNext.battle._hooks.damaged.length, hooks - 1, 'turning the meter off removes its damaged hook');
+  assert.equal(
+    eNext.battle._hooks.hpChanged?.length ?? 0,
+    hooks - 1,
+    'turning the meter off removes its hpChanged hook',
+  );
   assert.equal(Object.prototype.hasOwnProperty.call(eNext.battle, 'heal'), false, 'heal is restored');
   off.advance(2000, 50);
   assert.equal(off.runner.combatMetrics().damage, seen, 'damage stops accumulating once the meter is off');

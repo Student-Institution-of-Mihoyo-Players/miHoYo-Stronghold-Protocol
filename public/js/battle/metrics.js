@@ -114,22 +114,9 @@ function operatorOf(source) {
     : null;
 }
 
-/** Attach before the first tick, including silent catch-up. The simulation's own counters define effective HP loss. */
+/** Attach before the first tick, including silent catch-up. Each settlement's `hpRemoved` is its effective HP loss. */
 export function trackCombat(battle) {
   const rows = new Map();
-  const damageMarks = new WeakMap();
-  const takenMarks = new WeakMap();
-  for (const u of battle.allyUnits || []) {
-    damageMarks.set(u, positive(u.stats?.dmg));
-    takenMarks.set(u, positive(u.stats?.taken));
-  }
-  /** What `counter` of `unit` grew by since the last call. */
-  const growth = (marks, unit, counter) => {
-    const total = positive(unit.stats?.[counter]);
-    const delta = positive(total - (marks.get(unit) || 0));
-    marks.set(unit, total);
-    return delta;
-  };
   function rowOf(source) {
     const u = operatorOf(source);
     if (!u) return null;
@@ -156,32 +143,26 @@ export function trackCombat(battle) {
   const record = (into, parts, amount) => {
     for (const c of CATEGORY_IDS) into[c][parts[c]] += amount;
   };
-  // Runs before gameplay damaged handlers can cause nested damage. This also sees loseHp and silent DoT.
-  // Element gauge fill changes stats.elem, never stats.dmg, so it cannot inflate HP damage.
-  const onDamaged = (hit) => {
-    const { source, credit, target } = hit;
-    const src = credit || source;
-    let parts = null;
-    if (src?.side === 'ally') {
-      const delta = growth(damageMarks, src, 'dmg');
-      const row = delta ? rowOf(src) : null;
-      if (row) {
-        parts = classifyDamage(hit);
-        row.damage += delta;
-        record(row.split.damage, parts, delta);
-      }
+  // `hpChanged` carries the HP this one settlement removed, so a settlement nested in another's hooks (反击, a 追击
+  // execution) never takes the outer hit's HP. It also sees loseHp and silent DoT, and healing (a positive delta, not
+  // counted here). Element gauge fill removes no HP, so it cannot inflate damage.
+  const onHpChanged = ({ source, credit, target, dmg, hpRemoved, delta }) => {
+    const amount = delta < 0 ? positive(hpRemoved) : 0;
+    if (!amount) return;
+    const parts = classifyDamage({ source, credit, type: dmg?.type, dmg });
+    // the simulation's own rule (applyHpDecrease): damage to one's own side is nobody's damage dealt
+    const row = credit?.side === 'ally' && target.side !== 'ally' ? rowOf(credit) : null;
+    if (row) {
+      row.damage += amount;
+      record(row.split.damage, parts, amount);
     }
-    if (target?.side !== 'ally') return;
-    const delta = growth(takenMarks, target, 'taken');
-    if (!delta) return;
-    parts ??= classifyDamage(hit);
     // 生命损失不算伤害 (archive): a unit's own HP cost or drain is not damage it took.
-    const row = parts.mechanic === 'hpLoss' ? null : rowOf(target);
-    if (!row) return;
-    row.taken += delta;
-    record(row.split.taken, parts, delta);
+    const hurt = target.side === 'ally' && parts.mechanic !== 'hpLoss' ? rowOf(target) : null;
+    if (!hurt) return;
+    hurt.taken += amount;
+    record(hurt.split.taken, parts, amount);
   };
-  const damagedHook = battle.on('damaged', onDamaged, { priority: Number.MAX_VALUE });
+  const hpHook = battle.on('hpChanged', onHpChanged, { priority: Number.MAX_VALUE });
   // The heal hook is before mitigation/overheal. The return value is the actual restored HP, including silent regen.
   // battle.heal tells its two forms apart by the argument count, so the call is passed on exactly as it came.
   const heal = battle.heal;
@@ -213,7 +194,7 @@ export function trackCombat(battle) {
   read.stop = () => {
     if (stopped) return;
     stopped = true;
-    if (typeof battle.off === 'function') battle.off(damagedHook);
+    if (typeof battle.off === 'function') battle.off(hpHook);
     if (battle.heal !== wrappedHeal) return;
     const proto = Object.getPrototypeOf(battle);
     if (proto && proto.heal === heal) delete battle.heal;

@@ -1115,7 +1115,7 @@ No new route or gameplay rule is introduced.
 ### Combat metrics (作战统计) — ported from the xinhai-ai fork, opt-in
 
 设置 →「作战统计」 (`combatMetrics`, PR #618 by @robll-v1) defaults off, the same kind of decision as 显示弹药与能量数量: the
-official HUD has no such panel. Off, the corner button is not rendered and `trackCombat` is not called (no `damaged`
+official HUD has no such panel. Off, the corner button is not rendered and `trackCombat` is not called (no `hpChanged`
 hook, `battle.heal` is not wrapped), in the page or in a Worker. On, the corner's 作战统计 button (`gm__metrics`, `ui/combatMetrics.js`) opens a
 modeless panel over the running battle: the fight keeps playing behind it, ✕ / Esc closes it, and the next frame's
 prep keeps it usable.
@@ -1149,7 +1149,8 @@ flags and tags, so the simulation is unchanged:
   `isSkill` and the `skill` / `talent` / `dot` / `elation` tags correctly ([PLUGINS.md](PLUGINS.md)).
 
 `combatMetrics({ scope: 'battle' | 'match' | 'last', ownerId })` sits beside `currentBattle()` on the runner. A row is one
-operator: the effective HP the sim's own counters lost (mitigation, silent damage and DoTs included; overkill, element
+operator: the effective HP its hits removed, each settlement counted on its own `hpChanged` so a nested one (反击, a 追击
+execution) keeps its own tags (mitigation, silent damage and DoTs included; overkill, element
 gauge fill and friendly damage excluded), the HP a heal actually restored (overheal and shields excluded), the local
 battle seconds, and dps / hps / tps; the bar under the name is segmented by the chosen category and rows sort by the
 chosen view's number. Same-name operators merge per player (`combineCombat`), summons count toward their owner, and the panel
