@@ -1,0 +1,51 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_yunli_equipment",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "经济",
+        "eventTypeIcon": "icon_money",
+        "desc": "<获得时>获得1件随机基础装备。",
+        "descRaw": "<获得时>获得<@ba.vup>1件</>随机基础装备。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_yunli_equipment_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_GAIN",
+        "eventTypeDesc": "经济",
+        "eventTypeIcon": "icon_money",
+        "desc": "<获得时>获得2件随机基础装备。",
+        "descRaw": "<获得时>获得<@ba.vup>2件</>随机基础装备。",
+        "bb": {
+          "count": 2
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_yunli_block",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>每持有1件装备，使阻挡数+1。",
+        "descRaw": "<战斗中>每持有1件装备，使<@ba.vup>阻挡数+1</>。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

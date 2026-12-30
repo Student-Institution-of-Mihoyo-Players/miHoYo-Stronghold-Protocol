@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_the_herta_one_a": {
+        "name": "The Herta",
+        "skill": {
+          "name": "Told Ya! Magic Happens",
+          "desc": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies.",
+          "descRaw": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies."
+        },
+        "skills": [
+          {
+            "name": "Told Ya! Magic Happens",
+            "desc": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies.",
+            "descRaw": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies."
+          }
+        ],
+        "trait": {
+          "desc": "Swings her key, dealing Arts damage equal to 100% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: After an enemy in range takes attack damage, applies 1 stack of [Interpretation] to it and restores 0.5 SP to herself. The effect is doubled if The Herta dealt the damage. [Interpretation] is not a debuff, but the AoE ATK bond can spread it.",
+          "descRaw": "Swings her key, dealing Arts damage equal to 100% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: After an enemy in range takes attack damage, applies 1 stack of [Interpretation] to it and restores 0.5 SP to herself. The effect is doubled if The Herta dealt the damage. [Interpretation] is not a debuff, but the AoE ATK bond can spread it."
+        }
+      },
+      "chess_x_hsr_the_herta_one_b": {
+        "name": "The Herta",
+        "skill": {
+          "name": "Told Ya! Magic Happens",
+          "desc": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies.",
+          "descRaw": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies."
+        },
+        "skills": [
+          {
+            "name": "Told Ya! Magic Happens",
+            "desc": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies.",
+            "descRaw": "Enhances 4 basic attacks. Each hits up to 5 enemies in range for Arts damage equal to 100% ATK, with the multiplier +2% per stack of [Interpretation] on the target, then applies Cold for 4s. When the skill ends, resets the [Interpretation] stacks of all enemies."
+          }
+        ],
+        "trait": {
+          "desc": "Swings her key, dealing Arts damage equal to 100% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: After an enemy in range takes attack damage, applies 1 stack of [Interpretation] to it and restores 0.5 SP to herself. The effect is doubled if The Herta dealt the damage. [Interpretation] is not a debuff, but the AoE ATK bond can spread it.",
+          "descRaw": "Swings her key, dealing Arts damage equal to 100% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: After an enemy in range takes attack damage, applies 1 stack of [Interpretation] to it and restores 0.5 SP to herself. The effect is doubled if The Herta dealt the damage. [Interpretation] is not a debuff, but the AoE ATK bond can spread it."
+        },
+        "traitBase": {
+          "desc": "Swings her key, dealing Arts damage equal to 100% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: After an enemy in range takes attack damage, applies 1 stack of [Interpretation] to it and restores 0.5 SP to herself. The effect is doubled if The Herta dealt the damage. [Interpretation] is not a debuff, but the AoE ATK bond can spread it.",
+          "descRaw": "Swings her key, dealing Arts damage equal to 100% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: After an enemy in range takes attack damage, applies 1 stack of [Interpretation] to it and restores 0.5 SP to herself. The effect is doubled if The Herta dealt the damage. [Interpretation] is not a debuff, but the AoE ATK bond can spread it."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_the_herta_cast_layers": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time she activates her skill, her own active bonds gain +2 layers (up to 4 per round).",
+        "descRaw": "<In battle> Each time she activates her skill, her own active bonds gain <@ba.vup>+2</> layers (up to 4 per round)."
+      },
+      "garrison_x_hsr_the_herta_cast_layers_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time she activates her skill, her own active bonds gain +4 layers (up to 8 per round).",
+        "descRaw": "<In battle> Each time she activates her skill, her own active bonds gain <@ba.vup>+4</> layers (up to 8 per round)."
+      }
+    }
+  }
+}

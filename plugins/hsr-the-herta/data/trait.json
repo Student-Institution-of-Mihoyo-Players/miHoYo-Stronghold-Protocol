@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_the_herta_cast_layers",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>每开启一次技能，使自身已激活的羁绊层数+2（每回合至多4层）。",
+        "descRaw": "<战斗中>每开启一次技能，使自身已激活的羁绊层数<@ba.vup>+2</>（每回合至多4层）。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_the_herta_cast_layers_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>每开启一次技能，使自身已激活的羁绊层数+4（每回合至多8层）。",
+        "descRaw": "<战斗中>每开启一次技能，使自身已激活的羁绊层数<@ba.vup>+4</>（每回合至多8层）。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

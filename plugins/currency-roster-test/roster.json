@@ -799,7 +799,8 @@
         "治疗"
       ],
       "template": 1,
-      "id": "036"
+      "id": "036",
+      "standalonePlugin": "hsr-bailu"
     },
     {
       "name": "云璃",
@@ -810,7 +811,8 @@
         "守护"
       ],
       "template": 1,
-      "id": "037"
+      "id": "037",
+      "standalonePlugin": "hsr-yunli"
     },
     {
       "name": "花火",
@@ -834,7 +836,8 @@
         "追击"
       ],
       "template": 2,
-      "id": "039"
+      "id": "039",
+      "standalonePlugin": "hsr-robin"
     },
     {
       "name": "流萤",
@@ -870,7 +873,8 @@
         "群攻"
       ],
       "template": 1,
-      "id": "042"
+      "id": "042",
+      "standalonePlugin": "hsr-the-herta"
     },
     {
       "name": "万敌",
@@ -906,7 +910,8 @@
         "能量"
       ],
       "template": 1,
-      "id": "045"
+      "id": "045",
+      "standalonePlugin": "hsr-evanescia"
     },
     {
       "name": "知更鸟•晴歌",
@@ -918,7 +923,8 @@
         "能量"
       ],
       "template": 3,
-      "id": "046"
+      "id": "046",
+      "standalonePlugin": "hsr-summeretto-robin"
     },
     {
       "name": "瓦尔特",
@@ -977,7 +983,8 @@
         "治疗"
       ],
       "template": 2,
-      "id": "051"
+      "id": "051",
+      "standalonePlugin": "hsr-lingsha"
     },
     {
       "name": "三月七·存护",

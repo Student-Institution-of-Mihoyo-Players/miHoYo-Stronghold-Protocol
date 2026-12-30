@@ -1,0 +1,117 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_summeretto_robin_one",
+  "name": "知更鸟•晴歌",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
+  "projectile": "bolt",
+  "basicCombat": {},
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": [
+      "bond_x_currency_protocol_energy",
+      "bond_x_currency_protocol_summon",
+      "bond_x_currency_protocol_ten_thousand_stars"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_summeretto_robin_refresh"],
+      "golden": ["garrison_x_hsr_summeretto_robin_refresh_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1150,
+        "atk": 320,
+        "def": 95,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1]
+      ],
+      "tokens": ["token_x_hsr_summeretto_robin_musician"]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1480,
+        "atk": 395,
+        "def": 120,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1]
+      ],
+      "tokens": ["token_x_hsr_summeretto_robin_musician"]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_summeretto_robin_azure_rhapsody",
+      "name": "跃入这片蔚蓝狂想",
+      "desc": "停止攻击，每秒令范围内的友方角色回复0.5点能量，且每有1点气氛值，使攻击范围内的敌方单位防御力-0.1%。持续时间结束后，气氛值-50%。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 9,
+      "spCost": 20,
+      "initSp": 4,
+      "bb": {
+        "sp_per_sec": 0.5,
+        "def_per_stack": 0.001,
+        "stack_loss": 0.5,
+        "end_cooldown": 5,
+        "stack_attack": 1,
+        "stack_skill": 2,
+        "stack_per_second": 2,
+        "stack_count": 30,
+        "sp": 3,
+        "musician_max": 3,
+        "musician_speed": 0.3
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "用音符对敌方单体造成100%攻击力的法术伤害。天赋：范围内每有1名友方单位进行普通攻击/释放技能时，叠加1/2层气氛值，每名友方单位每秒至多以此法叠加2层。每叠加30层气氛值，回复3点能量，若场上的【晴空乐手】数量不足3名，则在所在格部署1名【晴空乐手】。",
+    "stacks": {
+      "ambience": "气氛值：{count} 层"
+    }
+  },
+  "kit": "generic"
+}

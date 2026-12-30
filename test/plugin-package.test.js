@@ -10,6 +10,15 @@ import { build, isRefused, plan, selectTracked, stageProblems } from '../tools/p
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ENV = { ...process.env, SP_PACKAGE_SCAN_USER: '0' };
+const HSR_META_SCRIPTS = new Set([
+  'hsr-aventurine',
+  'hsr-yao-guang',
+  'hsr-silver-wolf-lv999',
+  'hsr-lingsha',
+  'hsr-yunli',
+  'hsr-summeretto-robin',
+  'hsr-robin',
+]);
 const REQUIRED = [
   'tools/plugin.mjs',
   'test/helpers/battleHarness.js',
@@ -136,6 +145,13 @@ const REQUIRED = [
     'hsr-aventurine',
     'hsr-yao-guang',
     'hsr-silver-wolf-lv999',
+    'hsr-lingsha',
+    'hsr-yunli',
+    'hsr-evanescia',
+    'hsr-the-herta',
+    'hsr-summeretto-robin',
+    'hsr-bailu',
+    'hsr-robin',
   ].flatMap((id) =>
     [
       'README.md',
@@ -145,8 +161,8 @@ const REQUIRED = [
       'data/trait.json',
       'sim/index.js',
       'i18n/en.json',
-      ...(id === 'hsr-castorice' ? ['data/token.json'] : []),
-      ...(['hsr-aventurine', 'hsr-yao-guang', 'hsr-silver-wolf-lv999'].includes(id) ? ['meta/index.js'] : []),
+      ...(['hsr-castorice', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id) ? ['data/token.json'] : []),
+      ...(HSR_META_SCRIPTS.has(id) ? ['meta/index.js'] : []),
     ].map((file) => `plugins/${id}/${file}`),
   ),
   'plugins/currency-protocol/modules/bonds/grand-restaurant/bond.json',

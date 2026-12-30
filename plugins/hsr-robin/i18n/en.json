@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_robin_one_a": {
+        "name": "Robin",
+        "skill": {
+          "name": "Vox Harmonique, Opus Cosmique",
+          "desc": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK.",
+          "descRaw": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK."
+        },
+        "skills": [
+          {
+            "name": "Vox Harmonique, Opus Cosmique",
+            "desc": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK.",
+            "descRaw": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK."
+          }
+        ],
+        "trait": {
+          "desc": "Fires musical notes, dealing Physical damage equal to 100% ATK to one enemy. Talent: Characters in range gain +15 ATK Speed.",
+          "descRaw": "Fires musical notes, dealing Physical damage equal to 100% ATK to one enemy. Talent: Characters in range gain +15 ATK Speed."
+        }
+      },
+      "chess_x_hsr_robin_one_b": {
+        "name": "Robin",
+        "skill": {
+          "name": "Vox Harmonique, Opus Cosmique",
+          "desc": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK.",
+          "descRaw": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK."
+        },
+        "skills": [
+          {
+            "name": "Vox Harmonique, Opus Cosmique",
+            "desc": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK.",
+            "descRaw": "Stops attacking and Block becomes 0. Characters in range gain ATK +10%, and after they deal attack damage to an enemy, that enemy takes True DMG equal to 20% of Robin's ATK."
+          }
+        ],
+        "trait": {
+          "desc": "Fires musical notes, dealing Physical damage equal to 100% ATK to one enemy. Talent: Characters in range gain +15 ATK Speed.",
+          "descRaw": "Fires musical notes, dealing Physical damage equal to 100% ATK to one enemy. Talent: Characters in range gain +15 ATK Speed."
+        },
+        "traitBase": {
+          "desc": "Fires musical notes, dealing Physical damage equal to 100% ATK to one enemy. Talent: Characters in range gain +15 ATK Speed.",
+          "descRaw": "Fires musical notes, dealing Physical damage equal to 100% ATK to one enemy. Talent: Characters in range gain +15 ATK Speed."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_robin_top_bond": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> The active bond with the most layers gains +2 layers. Also works on the bench.",
+        "descRaw": "<When prep ends> The active bond with the most layers gains <@ba.vup>+2</> layers. Also works on the bench."
+      },
+      "garrison_x_hsr_robin_top_bond_elite": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> The active bond with the most layers gains +4 layers. Also works on the bench.",
+        "descRaw": "<When prep ends> The active bond with the most layers gains <@ba.vup>+4</> layers. Also works on the bench."
+      }
+    }
+  }
+}

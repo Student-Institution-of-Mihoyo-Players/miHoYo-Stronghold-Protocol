@@ -1,0 +1,41 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_lingsha_equipment",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>若此回合获得过装备，则使自身已激活的羁绊层数+2。",
+        "descRaw": "<整备期结束时>若此回合获得过装备，则使自身已激活的羁绊层数<@ba.vup>+2</>。",
+        "bb": {
+          "layer": 2
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_lingsha_equipment_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>若此回合获得过装备，则使所有已激活的羁绊层数+2。",
+        "descRaw": "<整备期结束时>若此回合获得过装备，则使所有已激活的羁绊层数<@ba.vup>+2</>。",
+        "bb": {
+          "layer": 2
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}

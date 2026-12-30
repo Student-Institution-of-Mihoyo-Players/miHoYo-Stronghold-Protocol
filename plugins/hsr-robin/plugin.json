@@ -1,0 +1,54 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-robin",
+  "name": {
+    "zh": "星穹铁道 · 知更鸟",
+    "en": "HSR · Robin"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "meta.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js",
+    "meta": "meta/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台远程辅助角色，为范围内的角色提高攻击速度与攻击力，并附加真实伤害。",
+    "en": "A ranged support for high ground tiles who raises ATK Speed and ATK in range and adds True DMG to allied hits."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_robin_one": {
+        "avatar": "assets/art/robin/avatar.webp",
+        "portrait": "assets/art/robin/portrait.webp",
+        "illust": "assets/art/robin/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/robin/robin.skel",
+            "atlas": "assets/spine/robin/robin.atlas",
+            "textures": ["assets/spine/robin/robin.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_robin_concerto": "assets/art/robin/skill.png"
+    }
+  }
+}

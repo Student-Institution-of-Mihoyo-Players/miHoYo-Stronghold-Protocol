@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-evanescia",
+  "name": {
+    "zh": "星穹铁道 · 绯英",
+    "en": "HSR · Evanescia"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "地面近战输出角色，队友消耗能量或小队失去笑点时回复自身能量，技能可充能3次。",
+    "en": "A melee DPS for ground tiles who recovers Energy when allies spend it or the squad loses Punchline. Her skill holds 3 charges."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_evanescia_one": {
+        "avatar": "assets/art/evanescia/avatar.webp",
+        "portrait": "assets/art/evanescia/portrait.webp",
+        "illust": "assets/art/evanescia/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/evanescia/evanescia.skel",
+            "atlas": "assets/spine/evanescia/evanescia.atlas",
+            "textures": ["assets/spine/evanescia/evanescia.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_evanescia_sword_song": "assets/art/evanescia/skill.png"
+    }
+  }
+}

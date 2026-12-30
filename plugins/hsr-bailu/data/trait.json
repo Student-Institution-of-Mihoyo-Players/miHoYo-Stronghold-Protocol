@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_bailu_quintet_hp",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>【云上五骁】每叠加3层，该角色生命值+1%。",
+        "descRaw": "<战斗中>【云上五骁】每叠加3层，该角色生命值<@ba.vup>+1%</>。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_bailu_quintet_hp_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>【云上五骁】每叠加2层，该角色生命值+1%。",
+        "descRaw": "<战斗中>【云上五骁】每叠加2层，该角色生命值<@ba.vup>+1%</>。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

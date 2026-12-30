@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-bailu",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "1069af62dcb4cb4bfc7c12db5a78f0194e976a3dad418063bea59d1fd428540e",
+      "bytes": 2781
+    },
+    "assets/art/bailu/avatar.webp": {
+      "sha256": "c11c11ff0fadf5628d31195f606341aac66d52b1905dc072f221587519f78777",
+      "bytes": 19932
+    },
+    "assets/art/bailu/illust.webp": {
+      "sha256": "791946b4471f2e15a5b8579fbd812187b75d0440970b87429d3729d1d0b05067",
+      "bytes": 95394
+    },
+    "assets/art/bailu/portrait.webp": {
+      "sha256": "c1c07d36e25b71c2e756df4479c124df72ebd2e14477e04adc7697919cd80598",
+      "bytes": 69170
+    },
+    "assets/art/bailu/skill.png": {
+      "sha256": "d5bb345148b3e67af28f7a9431b3fa66fc43a89217eb0b1ca8e7854b754d794b",
+      "bytes": 14640
+    },
+    "assets/spine/bailu/bailu.atlas": {
+      "sha256": "e8362b17dc9ae4cb627813c1ec0e2c78691a35f7b14c75f88fb46c79f7a4c53c",
+      "bytes": 98
+    },
+    "assets/spine/bailu/bailu.png": {
+      "sha256": "e892c490f2728cdb2a309fb2e0f97bdf1a3d1f043596bc9ef2db1e807b9ae5a9",
+      "bytes": 508954
+    },
+    "assets/spine/bailu/bailu.skel": {
+      "sha256": "0133e7111f569093834fb317b06d27adc4490fdf8bb1ec3786ee9324cc5b2adb",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "48b8a8548d07c0a9c615196d25a18957ffd620cf2724a82e3ca0f8436730b841",
+      "bytes": 2366
+    },
+    "data/trait.json": {
+      "sha256": "d8e67252af4d3a445fb6d693b25b5bdbbf2c9628cb45a671e6b7caaa46ea5df7",
+      "bytes": 1018
+    },
+    "i18n/en.json": {
+      "sha256": "f4229c27cdd529d90b81f89bf342a782470edb29ceb7422890d3b77db2549572",
+      "bytes": 4586
+    },
+    "i18n/ja.json": {
+      "sha256": "967412b440f2a6a4cef9778e30c9766039580b532ee0db4b46f0b0e8d11723a8",
+      "bytes": 5928
+    },
+    "i18n/ko.json": {
+      "sha256": "6e7278b6ec7668c493d022716762447776bbb774afef9ba75225045594cd249e",
+      "bytes": 5942
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "cdf6d99d8d41e139dbd285f18bc97b76e6481c91a0c3b0d67e2c41cbb125dddb",
+      "bytes": 4795
+    },
+    "plugin.json": {
+      "sha256": "7056705fb2ed968a6ffab714c387b7ccec39adb9730caba98eb58b153263a921",
+      "bytes": 1513
+    },
+    "sim/index.js": {
+      "sha256": "2ae116aa9e568a7f4d1610fa3569e5b684eec7ac8a2119a45dea15da484fdeb9",
+      "bytes": 3895
+    }
+  },
+  "spine": {
+    "assets/spine/bailu/bailu.skel": {
+      "sha256": "0133e7111f569093834fb317b06d27adc4490fdf8bb1ec3786ee9324cc5b2adb",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -165,
+        "y": 0,
+        "width": 330,
+        "height": 304.219
+      }
+    }
+  }
+}

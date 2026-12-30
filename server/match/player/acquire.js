@@ -386,6 +386,8 @@ export class PlayerAcquire {
       this.m.toast(this, 'warn', '装备库存不足，未获得该装备');
       return null;
     }
+    // Absent until the first one, so an untouched round keeps its plain shape. Lingsha's trait reads it.
+    if (rec.itemType === 'EQUIP') this.round.gainedEquips = (this.round.gainedEquips ?? 0) + 1;
     let piece = this.newPiece('item', itemId);
     // A prep-end grant may sit beside an identical copy until the next prep. The invariant counts only copies
     // without this mark, so the fight that is about to start is not reported as a missed merge.

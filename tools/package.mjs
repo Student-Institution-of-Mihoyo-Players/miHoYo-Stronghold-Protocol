@@ -254,6 +254,15 @@ const SUNDAY_FILES = [
   'sim/index.js',
   'i18n/en.json',
 ].map((file) => `plugins/hsr-sunday/${file}`);
+const HSR_META_SCRIPTS = new Set([
+  'hsr-aventurine',
+  'hsr-yao-guang',
+  'hsr-silver-wolf-lv999',
+  'hsr-lingsha',
+  'hsr-yunli',
+  'hsr-summeretto-robin',
+  'hsr-robin',
+]);
 const HSR_NEW_CHARACTER_FILES = [
   'hsr-black-swan',
   'hsr-feixiao',
@@ -267,6 +276,13 @@ const HSR_NEW_CHARACTER_FILES = [
   'hsr-aventurine',
   'hsr-yao-guang',
   'hsr-silver-wolf-lv999',
+  'hsr-lingsha',
+  'hsr-yunli',
+  'hsr-evanescia',
+  'hsr-the-herta',
+  'hsr-summeretto-robin',
+  'hsr-bailu',
+  'hsr-robin',
 ].flatMap((id) =>
   [
     'README.md',
@@ -276,8 +292,8 @@ const HSR_NEW_CHARACTER_FILES = [
     'data/trait.json',
     'sim/index.js',
     'i18n/en.json',
-    ...(id === 'hsr-castorice' ? ['data/token.json'] : []),
-    ...(['hsr-aventurine', 'hsr-yao-guang', 'hsr-silver-wolf-lv999'].includes(id) ? ['meta/index.js'] : []),
+    ...(['hsr-castorice', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id) ? ['data/token.json'] : []),
+    ...(HSR_META_SCRIPTS.has(id) ? ['meta/index.js'] : []),
   ].map((file) => `plugins/${id}/${file}`),
 );
 const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap((id) =>

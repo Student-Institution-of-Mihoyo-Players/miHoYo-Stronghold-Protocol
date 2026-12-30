@@ -1,0 +1,105 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_the_herta_one",
+  "name": "大黑塔",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
+  "projectile": "bolt",
+  "basicCombat": {
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": ["bond_x_currency_protocol_area_attack", "bond_x_currency_protocol_stellar_travelers"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_the_herta_cast_layers"],
+      "golden": ["garrison_x_hsr_the_herta_cast_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1150,
+        "atk": 400,
+        "def": 95,
+        "aspd": 100,
+        "bat": 2.2,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [-1, 4],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [1, 4]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1450,
+        "atk": 500,
+        "def": 115,
+        "aspd": 100,
+        "bat": 2.2,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [-1, 4],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [0, 4],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [1, 4]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_the_herta_told_ya_magic_happens",
+      "name": "早说了是魔法吧",
+      "desc": "强化4次普通攻击：对范围内至多5名敌人各自造成100%攻击力的法术伤害，其每有1层【解读】，倍率+2%，然后对其施加寒冷，持续4秒。技能结束后，重置所有敌人的【解读】层数。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 42,
+      "initSp": 24,
+      "bb": {
+        "ammo": 4,
+        "max_target": 5,
+        "atk_scale": 1,
+        "stack_scale": 0.02,
+        "cold_duration": 4,
+        "sp_on_hit": 0.5,
+        "end_cooldown": 12
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "挥动钥匙，对敌人造成100%攻击力的法术伤害，并对其周围1格内的敌人造成50%的溅射伤害。天赋：范围内的敌人受到攻击伤害后，对其施加1层【解读】，自身回复0.5点能量；若伤害来源为大黑塔，效果翻倍。【解读】不为负面效果，但可以通过【群攻】羁绊效果扩散。"
+  },
+  "kit": "generic"
+}

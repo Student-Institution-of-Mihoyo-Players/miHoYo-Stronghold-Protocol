@@ -74,11 +74,14 @@ function canSpread(buff) {
   );
 }
 
+// A neutral mark (The Herta's Decipher) opts in to spreading with this tag. It never counts as a debuff.
+const mark = (b) => !!b.tags?.includes('hsr:spreadableMark');
+
 // One roll per kind, even when the same DoT has multiple independent timers.
-function effects(unit, spreadable = false) {
+function effects(unit, { spreadable = false, marks = false } = {}) {
   const kinds = new Map();
   for (const buff of unit.buffs) {
-    if (!(buff.timeLeft > 0) || !debuff(buff) || (spreadable && !canSpread(buff))) continue;
+    if (!(buff.timeLeft > 0) || !(debuff(buff) || (marks && mark(buff))) || (spreadable && !canSpread(buff))) continue;
     const key = buff.status ?? buff.key;
     if (!kinds.has(key)) kinds.set(key, buff);
   }
@@ -154,7 +157,7 @@ export function installAreaAttack(battle) {
       return;
     const tier = bondTier(battle, source.ownerId, id);
     if (tier < 2 || !isMember(battle, source, id)) return;
-    const kinds = effects(target, true);
+    const kinds = effects(target, { spreadable: true, marks: true });
     if (!kinds.size || !battle.rng.chance(0.2)) return;
     const [key, buff] = battle.rng.pick([...kinds]);
     const fresh = [],
@@ -168,7 +171,7 @@ export function installAreaAttack(battle) {
         bodyDist(enemy, target.x, target.y) > 1 + 1e-9
       )
         continue;
-      (effects(enemy).has(key) ? others : fresh).push(enemy);
+      (effects(enemy, { marks: true }).has(key) ? others : fresh).push(enemy);
     }
     if (!fresh.length && !others.length) return;
     const to = battle.rng.pick(fresh.length ? fresh : others);

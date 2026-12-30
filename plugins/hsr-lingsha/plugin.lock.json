@@ -1,0 +1,157 @@
+{
+  "lock": 1,
+  "id": "hsr-lingsha",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "8b00577656bbc12c2cf67765399f7b842324946df62bb29d14eb5eda0de27ad3",
+      "bytes": 2869
+    },
+    "assets/art/lingsha/avatar.webp": {
+      "sha256": "8146a0ca0564c358b87b12cfb6029e504787642513cffee90a3295a563882472",
+      "bytes": 21030
+    },
+    "assets/art/lingsha/fuyuan.png": {
+      "sha256": "369ebbd4561b0da5f21eb2ecf87bb170d159a1396c0f5b8dbb6ff7b7eb4e9c29",
+      "bytes": 14045
+    },
+    "assets/art/lingsha/illust.webp": {
+      "sha256": "4bf00d0e92feeafbfadb3346bc77caa953fda536edeb9916f211b276b6a684f3",
+      "bytes": 164984
+    },
+    "assets/art/lingsha/portrait.webp": {
+      "sha256": "1a1aef639d9d4b19e501e94b25a6853da063ab53b58018d05320c09db05ccb49",
+      "bytes": 89408
+    },
+    "assets/art/lingsha/skill.png": {
+      "sha256": "87b2b35ec0d635f01638132bf597d14d004adf7ab2c1292d7edb4abe243c910d",
+      "bytes": 16631
+    },
+    "assets/spine/lingsha/lingsha.atlas": {
+      "sha256": "a7efaa23fee5c1a7b8628e3c53315302b6d976da307814be0dff5e2c76b4c986",
+      "bytes": 2722
+    },
+    "assets/spine/lingsha/lingsha.png": {
+      "sha256": "3744fe80913d8e5ab450037b842ec4b32d95c7b9de0f6df7e27acc948cb1854e",
+      "bytes": 289693
+    },
+    "assets/spine/lingsha/lingsha.skel": {
+      "sha256": "271316985545ffafab3678e8993c1f985590168a5ae64f0ef4b15cabdd4c04b7",
+      "bytes": 306914
+    },
+    "data/operator.json": {
+      "sha256": "b3aa8bf1c5bb419bdbfacd4f2398069026a24fb3a7400ae51dfd0feeb51e7ec7",
+      "bytes": 2397
+    },
+    "data/token.json": {
+      "sha256": "d8c5a67fa1698839d1db052e1f67d40260b408d7708397ba54bdff2b8bd48202",
+      "bytes": 1739
+    },
+    "data/trait.json": {
+      "sha256": "78a9dc6919a36bce12f05c6dc4d6b72c1031c1c3a34ef7a33644e68ad6686418",
+      "bytes": 1300
+    },
+    "i18n/en.json": {
+      "sha256": "c8212827736f8344eecbf3836d9f7c6a257d9fe300085688eab0827812a9a723",
+      "bytes": 5202
+    },
+    "i18n/ja.json": {
+      "sha256": "d00b172dc2bcf8ff23e9414e3cc885e5f00c1cccf9b8bb1cb523633c7c78671c",
+      "bytes": 5830
+    },
+    "i18n/ko.json": {
+      "sha256": "96db6d7ef099ed5af1a7d34e56c2f1d3fbdeaf44f29bc6a3d1a09dc290a98256",
+      "bytes": 5989
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "9af814d472018983f1ff186fe42b7fabe8e9bbcbcb09ec7a301fba1646b6e41e",
+      "bytes": 5074
+    },
+    "meta/index.js": {
+      "sha256": "b59b3e5daec3ecda67e12e88fa70cc2e8ebcf7455fbb17685cbbd8c3cee13c8f",
+      "bytes": 867
+    },
+    "plugin.json": {
+      "sha256": "b355a4e6686fce931dfc55272a1b3379bbb6d13554682fa3073bce4ae99b17e9",
+      "bytes": 1784
+    },
+    "sim/index.js": {
+      "sha256": "5f6cad28488923ded6cf45f3196cc98ae4d97dc83fbc5385c1c490b65472a6fb",
+      "bytes": 3247
+    }
+  },
+  "spine": {
+    "assets/spine/lingsha/lingsha.skel": {
+      "sha256": "271316985545ffafab3678e8993c1f985590168a5ae64f0ef4b15cabdd4c04b7",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.333,
+        "AimRange": 3.333,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -181.227,
+        "y": 0,
+        "width": 260.89,
+        "height": 395.133
+      }
+    }
+  }
+}

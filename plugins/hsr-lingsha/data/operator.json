@@ -1,0 +1,104 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_lingsha_one",
+  "name": "灵砂",
+  "position": "RANGED",
+  "attackKind": "heal",
+  "dmgType": "heal",
+  "basicCombat": {
+    "healScale": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": [
+      "bond_x_currency_protocol_break",
+      "bond_x_currency_protocol_healing",
+      "bond_x_currency_protocol_xianzhou_fleet"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_lingsha_equipment"],
+      "golden": ["garrison_x_hsr_lingsha_equipment_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1350,
+        "atk": 340,
+        "def": 120,
+        "aspd": 100,
+        "bat": 2.5,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [-1, -1],
+        [0, -1],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [-1, 1],
+        [-1, 0],
+        [-1, 2],
+        [0, 2],
+        [1, 2]
+      ],
+      "tokens": ["token_x_hsr_lingsha_fuyuan"]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1720,
+        "atk": 425,
+        "def": 150,
+        "aspd": 100,
+        "bat": 2.5,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [-1, -1],
+        [0, -1],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [-1, 1],
+        [-1, 0],
+        [-1, 2],
+        [0, 2],
+        [1, 2]
+      ],
+      "tokens": ["token_x_hsr_lingsha_fuyuan"]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_lingsha_mistscape",
+      "name": "幔亭缭霞",
+      "desc": "对范围内所有敌方单位造成100%攻击力的法术伤害和50点削韧，并立即触发一次天赋的恢复效果。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "spCost": 12,
+      "initSp": 6,
+      "bb": {
+        "atk_scale": 1,
+        "toughness": 50,
+        "heal_scale": 0.5,
+        "max_stack": 10,
+        "token_toughness": 10,
+        "end_cooldown": 4
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "对范围内的一名友方单位造成50%攻击力的生命恢复。天赋：范围内一名敌方单位受到削韧后，积攒1层【醇醉】；若层数大于10，则移除所有层，对范围内所有友方单位造成50%攻击力的生命恢复。",
+    "stacks": {
+      "mellow-drunk": "醇醉：{count} 层"
+    }
+  },
+  "kit": "generic"
+}

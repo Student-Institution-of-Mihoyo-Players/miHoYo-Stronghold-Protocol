@@ -1,0 +1,100 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_bailu_one",
+  "name": "白露",
+  "position": "RANGED",
+  "attackKind": "heal",
+  "dmgType": "heal",
+  "basicCombat": {
+    "healScale": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": [
+      "bond_x_currency_protocol_healing",
+      "bond_x_currency_protocol_combo",
+      "bond_x_currency_protocol_high_cloud_quintet"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_bailu_quintet_hp"],
+      "golden": ["garrison_x_hsr_bailu_quintet_hp_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1150,
+        "atk": 260,
+        "def": 80,
+        "aspd": 100,
+        "bat": 2,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1449,
+        "atk": 328,
+        "def": 101,
+        "aspd": 100,
+        "bat": 2,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_bailu_singing_among_clouds",
+      "name": "云吟乍涌坠珠露",
+      "desc": "对生命值比例最低的友方单体造成150%攻击力的生命恢复，并弹射2次，每次弹射治疗量-15%。获得治疗的友方获得【生息】。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 15,
+      "initSp": 5,
+      "bb": {
+        "heal_scale": 1.5,
+        "bounces": 2,
+        "falloff": 0.15,
+        "mark_reduction": 0.1,
+        "mark_heal": 0.5,
+        "end_cooldown": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "发射水弹，对友方单体造成50%攻击力的生命恢复，优先指定生命值比例较低的友方单体为目标。天赋：普通攻击和技能令友方单体获得【生息】。有【生息】的单体受到的伤害-10%，且受到伤害时，移除之，白露对其造成50%攻击力的生命恢复。"
+  },
+  "kit": "generic"
+}

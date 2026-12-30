@@ -1,0 +1,157 @@
+{
+  "lock": 1,
+  "id": "hsr-summeretto-robin",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "dfbbd2df26369c927e48d17a217e8199e21202b768abd76b72f7d672bcff635c",
+      "bytes": 4043
+    },
+    "assets/art/summeretto-robin/avatar.webp": {
+      "sha256": "787f8269fe543269cf2cd79345dcf8ec47116c1f140bd520aff04bb14ba1959e",
+      "bytes": 26908
+    },
+    "assets/art/summeretto-robin/illust.webp": {
+      "sha256": "12d1c5a9fd606b7e2f557e11c3f47214edb0e5eb420ee0388bb90b1fd8816f2c",
+      "bytes": 209900
+    },
+    "assets/art/summeretto-robin/musician.webp": {
+      "sha256": "bb378eb4178c5b9277bfcfaf3dcd163431820659e77295574fcfd36e7ea35b7b",
+      "bytes": 28688
+    },
+    "assets/art/summeretto-robin/portrait.webp": {
+      "sha256": "f4f853cb9f7e493210483a58a3aedba73b742806c3a392894d5e28efd2c2670c",
+      "bytes": 113386
+    },
+    "assets/art/summeretto-robin/skill.png": {
+      "sha256": "d0206ed326a993f96794475f1a8a540c86e0c70189b8861cfc1b66d70a66b75a",
+      "bytes": 16095
+    },
+    "assets/spine/summeretto-robin/summeretto-robin.atlas": {
+      "sha256": "b13fdf403cdf9b8e5156dd42ba037c1f7bd7fd83e1870a4d256b3ff508eca555",
+      "bytes": 109
+    },
+    "assets/spine/summeretto-robin/summeretto-robin.png": {
+      "sha256": "d0dfec76ff61d19c63d4d0245015c589e4620f2d5795b2dad968e45acca429d8",
+      "bytes": 147615
+    },
+    "assets/spine/summeretto-robin/summeretto-robin.skel": {
+      "sha256": "30fe6458e1e1a06e32a8f89486b8fd53d6fdc304301fd812064d51c2b9cc8817",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "1b15d1c66c2ddbf6fe99a9385a5893cffee8c9e5d71edcb1207efccf0e92a493",
+      "bytes": 2934
+    },
+    "data/token.json": {
+      "sha256": "84b9428ea9d61affc010d5cffed55100f5bd295d635c9c4981256729d7dd7db1",
+      "bytes": 1988
+    },
+    "data/trait.json": {
+      "sha256": "26f8d2d4ab03ae815e0507e86de970c4fc31ea36b4f9e567e922a6ddb28b46aa",
+      "bytes": 1392
+    },
+    "i18n/en.json": {
+      "sha256": "eec0a10278f2861502403e4ef6e33da6267c0290d35975e0138063ffacf174e3",
+      "bytes": 7011
+    },
+    "i18n/ja.json": {
+      "sha256": "29050731c12ddd5b362fba1a58d7c929ba2ae47b7beb9c404f2af0127b7e2b1f",
+      "bytes": 7487
+    },
+    "i18n/ko.json": {
+      "sha256": "3629b22f5114b773d40734ca0a8fc2c433addb2216907887e2bb50b9aee498a9",
+      "bytes": 7617
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "f83a12c9387cee72c81d96b5e4ef2593a5b1176fe7d716b04ecb4748072a5855",
+      "bytes": 6739
+    },
+    "meta/index.js": {
+      "sha256": "d5d51b4e790bc739ce2a45d83202f1ca6d07ae55fb1ea4688e4c03fc64c7d174",
+      "bytes": 1032
+    },
+    "plugin.json": {
+      "sha256": "2da3ed54afd06f57534043370c3f5cc37f18d2761674d96918f20241ebf595a6",
+      "bytes": 1937
+    },
+    "sim/index.js": {
+      "sha256": "4988704b17d0c868edb09f98d2256cf70d801c913da93786f4be12ee6b0da86e",
+      "bytes": 12160
+    }
+  },
+  "spine": {
+    "assets/spine/summeretto-robin/summeretto-robin.skel": {
+      "sha256": "30fe6458e1e1a06e32a8f89486b8fd53d6fdc304301fd812064d51c2b9cc8817",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -162.317,
+        "y": 0,
+        "width": 324.634,
+        "height": 330
+      }
+    }
+  }
+}

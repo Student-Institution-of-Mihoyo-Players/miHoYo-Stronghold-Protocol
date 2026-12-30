@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-the-herta",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "1279479e99b41327fbe1338b6b1a6cdb944c77fc35bd9da82b864debe36c9f2f",
+      "bytes": 3117
+    },
+    "assets/art/the-herta/avatar.webp": {
+      "sha256": "9554a621f451886f4337f3c794a6ade36ce4599bcd7d1b43a209b102eff262a3",
+      "bytes": 20256
+    },
+    "assets/art/the-herta/illust.webp": {
+      "sha256": "6f0c8178b6a0093111b4eb6064abbd8c300d4bbd23593002486319def3d528eb",
+      "bytes": 168002
+    },
+    "assets/art/the-herta/portrait.webp": {
+      "sha256": "1518d03b666121921359923a802d11859c9517563bde8b2a660bd0c836c351e3",
+      "bytes": 90844
+    },
+    "assets/art/the-herta/skill.png": {
+      "sha256": "6c03fbd73618175438760998f26005f62fb1b5d358c8ce6a9eca1183c5bedba2",
+      "bytes": 14941
+    },
+    "assets/spine/the-herta/the-herta.atlas": {
+      "sha256": "3e2aa067b69feda17b70397940a04003ea70b8ece2649c32024157be35a7e7eb",
+      "bytes": 3019
+    },
+    "assets/spine/the-herta/the-herta.png": {
+      "sha256": "a52b3f86acceda740e12ee9e5ec7d27daa357e59a1fdb09b413c6469c6516f1e",
+      "bytes": 460472
+    },
+    "assets/spine/the-herta/the-herta.skel": {
+      "sha256": "d037d67f678c5e0b05d4413ddfdfb7ac79e013b5f0606e1b0be17d3558e02739",
+      "bytes": 395828
+    },
+    "data/operator.json": {
+      "sha256": "30ea57676a5f7cc6e5a9706c073bdf52db3a4dc843bdfac20333719585bf4121",
+      "bytes": 2611
+    },
+    "data/trait.json": {
+      "sha256": "c09c2a9455dda9e2c8ab5d8f31b8e40725471bc0cd0a219d0697e2dabf8bee86",
+      "bytes": 1144
+    },
+    "i18n/en.json": {
+      "sha256": "7f09ce66e4bbb0d0af8d3cee1ddc5ff5e1b0868729456d79f4c1a60f5836ff5e",
+      "bytes": 6146
+    },
+    "i18n/ja.json": {
+      "sha256": "fb5b363b245db1e419a38a48fd532400854d3035414fd7e914d7a1ee4ba0bd07",
+      "bytes": 7274
+    },
+    "i18n/ko.json": {
+      "sha256": "1a469748a29929b729987b76e29555075404daa41d791878521bae9815f2f5ff",
+      "bytes": 7182
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "09e48b5dc9b7a2e9f6df79747683c25cc2064d9d3a7e2fcb6308b19b492c730f",
+      "bytes": 5737
+    },
+    "plugin.json": {
+      "sha256": "ab232c154f49a4c24fff192a546a59578b7b086fff5497d2d288fc726ea07a26",
+      "bytes": 1595
+    },
+    "sim/index.js": {
+      "sha256": "d6229dbb28d6796b3764ecaab104bc0edb5beb9621277ce0a1ed1ab6b2b9a6e7",
+      "bytes": 4426
+    }
+  },
+  "spine": {
+    "assets/spine/the-herta/the-herta.skel": {
+      "sha256": "d037d67f678c5e0b05d4413ddfdfb7ac79e013b5f0606e1b0be17d3558e02739",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -244.289,
+        "y": 0,
+        "width": 422.335,
+        "height": 481.925
+      }
+    }
+  }
+}

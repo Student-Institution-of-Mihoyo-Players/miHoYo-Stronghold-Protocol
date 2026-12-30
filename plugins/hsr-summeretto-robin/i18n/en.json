@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_summeretto_robin_one_a": {
+        "name": "Robin • Summeretto",
+        "skill": {
+          "name": "Leap Into This Azure Rhapsody",
+          "desc": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%.",
+          "descRaw": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%."
+        },
+        "skills": [
+          {
+            "name": "Leap Into This Azure Rhapsody",
+            "desc": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%.",
+            "descRaw": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "stacks": {
+            "ambience": "Ambience: {count} layers"
+          }
+        }
+      },
+      "chess_x_hsr_summeretto_robin_one_b": {
+        "name": "Robin • Summeretto",
+        "skill": {
+          "name": "Leap Into This Azure Rhapsody",
+          "desc": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%.",
+          "descRaw": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%."
+        },
+        "skills": [
+          {
+            "name": "Leap Into This Azure Rhapsody",
+            "desc": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%.",
+            "descRaw": "Stops attacking. Every second, allied characters in range restore 0.5 Energy. Each layer of Ambience reduces the DEF of enemies in range by 0.1%. When the duration ends, Ambience is reduced by 50%."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "stacks": {
+            "ambience": "Ambience: {count} layers"
+          }
+        },
+        "traitBase": {
+          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "stacks": {
+            "ambience": "Ambience: {count} layers"
+          }
+        }
+      }
+    },
+    "tokens": {
+      "token_x_hsr_summeretto_robin_musician": {
+        "name": "Clear Sky Musician",
+        "desc": "Roams within Robin's range, damaging and blocking enemies.",
+        "variants": {
+          "chess_x_hsr_summeretto_robin_one_a": {
+            "talents": [
+              {
+                "name": "Clear Sky Roaming",
+                "desc": "Each attack deals Arts damage equal to 100% of ATK and can hit aerial units. Blocks 1 ground enemy. Up to 3 can be present, and they leave with Robin."
+              }
+            ]
+          },
+          "chess_x_hsr_summeretto_robin_one_b": {
+            "talents": [
+              {
+                "name": "Clear Sky Roaming",
+                "desc": "Each attack deals Arts damage equal to 100% of ATK and can hit aerial units. Blocks 1 ground enemy. Up to 3 can be present, and they leave with Robin."
+              }
+            ]
+          }
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_summeretto_robin_refresh": {
+        "eventTypeDesc": "Stacking",
+        "desc": "<On refresh> On the first manual refresh this round, the active Bond with the most layers gains +2 layers (this character also takes effect on the bench).",
+        "descRaw": "<On refresh> On the first manual refresh this round, the active Bond with the most layers gains <@ba.vup>+2</> layers (this character also takes effect on the bench)."
+      },
+      "garrison_x_hsr_summeretto_robin_refresh_elite": {
+        "eventTypeDesc": "Stacking",
+        "desc": "<On refresh> On the first manual refresh this round, the active Bond with the most layers gains +4 layers (this character also takes effect on the bench).",
+        "descRaw": "<On refresh> On the first manual refresh this round, the active Bond with the most layers gains <@ba.vup>+4</> layers (this character also takes effect on the bench)."
+      }
+    }
+  }
+}

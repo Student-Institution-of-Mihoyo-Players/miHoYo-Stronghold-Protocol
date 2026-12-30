@@ -1,0 +1,149 @@
+{
+  "lock": 1,
+  "id": "hsr-robin",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "8bf36e7e24c5998ad448d876379b330a0d810e9bef1504cdcb90c4707bc54301",
+      "bytes": 3011
+    },
+    "assets/art/robin/avatar.webp": {
+      "sha256": "ecbe508db23614b16f02a31aecfdc937ba19ffc9de79c35bf7a26b4d17203cfd",
+      "bytes": 24238
+    },
+    "assets/art/robin/illust.webp": {
+      "sha256": "9c938cdbe349649aa3188d84f72394ab048dbb979eb7324487a6520570dcc379",
+      "bytes": 101088
+    },
+    "assets/art/robin/portrait.webp": {
+      "sha256": "adf729d03f0bd8941c5da4677ab326d1832885db47b75e51044b201ae919abda",
+      "bytes": 98672
+    },
+    "assets/art/robin/skill.png": {
+      "sha256": "9e632b8a076a05090dacc90781ef092c85a56257ee23b70bd284bef3bbe701e2",
+      "bytes": 15815
+    },
+    "assets/spine/robin/robin.atlas": {
+      "sha256": "11b3c5fe248e3d62fe953d7a2c5396d90381ca7afe7f3ee9b36cf1b824241ac5",
+      "bytes": 2856
+    },
+    "assets/spine/robin/robin.png": {
+      "sha256": "67ffc297bab791020697f65b53974bcd791d3de1afda5fb4014f427ae920b86d",
+      "bytes": 315447
+    },
+    "assets/spine/robin/robin.skel": {
+      "sha256": "8dcc42ee9db0e1664f7027e52ef650203c0b8de6f75e219cde24ff7833301e1a",
+      "bytes": 241767
+    },
+    "data/operator.json": {
+      "sha256": "46800dfc266d5105342ce31270ae053dfc7bb671ce4bb3d724d47f6d301692ed",
+      "bytes": 2039
+    },
+    "data/trait.json": {
+      "sha256": "40b872737818479ca1a51097fd48c195c8993c87f3f7bba8b4fda02f3d9e04b2",
+      "bytes": 1230
+    },
+    "i18n/en.json": {
+      "sha256": "2775eb79113e2dc21f0244d33cbb7aa29b3de14ed4cb4e4800868112a397ff47",
+      "bytes": 3834
+    },
+    "i18n/ja.json": {
+      "sha256": "fe54b0b16dd39c3a4d0e34132bba87ca1b18d606c84cc6467e8cc325d5754fdd",
+      "bytes": 4640
+    },
+    "i18n/ko.json": {
+      "sha256": "263bb2250b5d0d12f0572d4b054be1b8df90063c906f85a29dbf717328678cff",
+      "bytes": 4646
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "0508c7f8213279fededeaec9afed04fcbd283ba57b9dca9af66fba045957f7b2",
+      "bytes": 3719
+    },
+    "meta/index.js": {
+      "sha256": "c8deb2c642da52cd75164bc4c55f34a25438627ffe169dc35b14345a54e6e84f",
+      "bytes": 825
+    },
+    "plugin.json": {
+      "sha256": "1335a35f9939f3b7efaa9aaac466d9af93b7b12292e48cd6909f9d83cc77a0a5",
+      "bytes": 1596
+    },
+    "sim/index.js": {
+      "sha256": "e961ee25425d762201bd0b9003934bdf6fa03b740b92385f485d07433923b2a2",
+      "bytes": 4329
+    }
+  },
+  "spine": {
+    "assets/spine/robin/robin.skel": {
+      "sha256": "8dcc42ee9db0e1664f7027e52ef650203c0b8de6f75e219cde24ff7833301e1a",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -176.977,
+        "y": 0,
+        "width": 291.767,
+        "height": 437.589
+      }
+    }
+  }
+}

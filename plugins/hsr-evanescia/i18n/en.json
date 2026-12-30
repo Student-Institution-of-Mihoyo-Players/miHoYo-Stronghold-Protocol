@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_evanescia_one_a": {
+        "name": "Evanescia",
+        "skill": {
+          "name": "Sword Song • No Mercy for Gods or Demons",
+          "desc": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges.",
+          "descRaw": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges."
+        },
+        "skills": [
+          {
+            "name": "Sword Song • No Mercy for Gods or Demons",
+            "desc": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges.",
+            "descRaw": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Max Energy is treated as 60. When the friendly squad loses Punchline or an allied character loses Energy, she recovers Energy equal to 10% of the amount lost.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Max Energy is treated as 60. When the friendly squad loses Punchline or an allied character loses Energy, she recovers Energy equal to 10% of the amount lost."
+        }
+      },
+      "chess_x_hsr_evanescia_one_b": {
+        "name": "Evanescia",
+        "skill": {
+          "name": "Sword Song • No Mercy for Gods or Demons",
+          "desc": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges.",
+          "descRaw": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges."
+        },
+        "skills": [
+          {
+            "name": "Sword Song • No Mercy for Gods or Demons",
+            "desc": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges.",
+            "descRaw": "Deals Physical damage equal to 300% ATK to up to 3 enemies in range. Holds 3 charges."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Max Energy is treated as 60. When the friendly squad loses Punchline or an allied character loses Energy, she recovers Energy equal to 10% of the amount lost.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Max Energy is treated as 60. When the friendly squad loses Punchline or an allied character loses Energy, she recovers Energy equal to 10% of the amount lost."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Max Energy is treated as 60. When the friendly squad loses Punchline or an allied character loses Energy, she recovers Energy equal to 10% of the amount lost.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Max Energy is treated as 60. When the friendly squad loses Punchline or an allied character loses Energy, she recovers Energy equal to 10% of the amount lost."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_evanescia_price": {
+        "eventTypeDesc": "Preparation",
+        "desc": "Purchase price is 1.",
+        "descRaw": "Purchase price is <@ba.vup>1</>."
+      },
+      "garrison_x_hsr_evanescia_price_elite": {
+        "eventTypeDesc": "Preparation",
+        "desc": "Purchase price is 1.",
+        "descRaw": "Purchase price is <@ba.vup>1</>."
+      }
+    }
+  }
+}

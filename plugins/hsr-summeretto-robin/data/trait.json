@@ -1,0 +1,37 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_summeretto_robin_refresh",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_REFRESH_SHOP",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<刷新时>若为本回合首次主动刷新，使当前已激活且层数最多的羁绊层数+2（此角色在备战席也生效）。",
+        "descRaw": "<刷新时>若为本回合首次主动刷新，使当前已激活且层数最多的羁绊层数<@ba.vup>+2</>（此角色在备战席也生效）。",
+        "bb": {
+          "refresh_cnt": 1,
+          "layer": 2
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_summeretto_robin_refresh_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_REFRESH_SHOP",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<刷新时>若为本回合首次主动刷新，使当前已激活且层数最多的羁绊层数+4（此角色在备战席也生效）。",
+        "descRaw": "<刷新时>若为本回合首次主动刷新，使当前已激活且层数最多的羁绊层数<@ba.vup>+4</>（此角色在备战席也生效）。",
+        "bb": {
+          "refresh_cnt": 1,
+          "layer": 4
+        }
+      }
+    }
+  ]
+}

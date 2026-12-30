@@ -1,0 +1,93 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_robin_one",
+  "name": "知更鸟",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": ["bond_x_currency_protocol_follow_up", "bond_x_currency_protocol_girls_band"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_robin_top_bond"],
+      "golden": ["garrison_x_hsr_robin_top_bond_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1150,
+        "atk": 330,
+        "def": 95,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1480,
+        "atk": 405,
+        "def": 120,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-2, 0],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, -2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [2, 0]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_robin_concerto",
+      "name": "千音迭奏，群星赋格",
+      "desc": "停止攻击，阻挡数变为0，范围内的角色攻击力+10%，且对敌人造成攻击伤害后，对该敌人造成知更鸟20%攻击力的真实伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 20,
+      "spCost": 30,
+      "initSp": 10,
+      "bb": {
+        "attack_speed": 15,
+        "atk": 0.1,
+        "additional_atk_scale": 0.2,
+        "end_cooldown": 10
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "发射音符，对敌方单体造成100%攻击力的物理伤害。天赋：范围内的角色攻击速度+15。"
+  },
+  "kit": "generic"
+}

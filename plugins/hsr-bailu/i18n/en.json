@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_bailu_one_a": {
+        "name": "Bailu",
+        "skill": {
+          "name": "Singing Among Clouds",
+          "desc": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration.",
+          "descRaw": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration."
+        },
+        "skills": [
+          {
+            "name": "Singing Among Clouds",
+            "desc": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration.",
+            "descRaw": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration."
+          }
+        ],
+        "trait": {
+          "desc": "Fires a water bolt that heals one ally for 50% ATK, prioritizing the lowest HP percentage. Talent: Basic attacks and the skill grant Invigoration to the healed ally. The holder takes 10% less damage. When it takes damage, Invigoration is removed and Bailu heals it for 50% ATK.",
+          "descRaw": "Fires a water bolt that heals one ally for 50% ATK, prioritizing the lowest HP percentage. Talent: Basic attacks and the skill grant Invigoration to the healed ally. The holder takes 10% less damage. When it takes damage, Invigoration is removed and Bailu heals it for 50% ATK."
+        }
+      },
+      "chess_x_hsr_bailu_one_b": {
+        "name": "Bailu",
+        "skill": {
+          "name": "Singing Among Clouds",
+          "desc": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration.",
+          "descRaw": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration."
+        },
+        "skills": [
+          {
+            "name": "Singing Among Clouds",
+            "desc": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration.",
+            "descRaw": "Heals the ally with the lowest HP percentage for 150% ATK, then bounces 2 times. Each bounce heals 15% less than the previous one. Healed allies gain Invigoration."
+          }
+        ],
+        "trait": {
+          "desc": "Fires a water bolt that heals one ally for 50% ATK, prioritizing the lowest HP percentage. Talent: Basic attacks and the skill grant Invigoration to the healed ally. The holder takes 10% less damage. When it takes damage, Invigoration is removed and Bailu heals it for 50% ATK.",
+          "descRaw": "Fires a water bolt that heals one ally for 50% ATK, prioritizing the lowest HP percentage. Talent: Basic attacks and the skill grant Invigoration to the healed ally. The holder takes 10% less damage. When it takes damage, Invigoration is removed and Bailu heals it for 50% ATK."
+        },
+        "traitBase": {
+          "desc": "Fires a water bolt that heals one ally for 50% ATK, prioritizing the lowest HP percentage. Talent: Basic attacks and the skill grant Invigoration to the healed ally. The holder takes 10% less damage. When it takes damage, Invigoration is removed and Bailu heals it for 50% ATK.",
+          "descRaw": "Fires a water bolt that heals one ally for 50% ATK, prioritizing the lowest HP percentage. Talent: Basic attacks and the skill grant Invigoration to the healed ally. The holder takes 10% less damage. When it takes damage, Invigoration is removed and Bailu heals it for 50% ATK."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_bailu_quintet_hp": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 3 High-Cloud Quintet layers, this character gains +1% Max HP.",
+        "descRaw": "<In battle> For every 3 High-Cloud Quintet layers, this character gains <@ba.vup>+1%</> Max HP."
+      },
+      "garrison_x_hsr_bailu_quintet_hp_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> For every 2 High-Cloud Quintet layers, this character gains +1% Max HP.",
+        "descRaw": "<In battle> For every 2 High-Cloud Quintet layers, this character gains <@ba.vup>+1%</> Max HP."
+      }
+    }
+  }
+}

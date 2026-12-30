@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-bailu",
+  "name": {
+    "zh": "星穹铁道 · 白露",
+    "en": "HSR · Bailu"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台治疗角色，为队友附加减伤并在受击后回血的【生息】。",
+    "en": "A healer whose Invigoration softens the next hit on an ally and heals it afterwards."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_bailu_one": {
+        "avatar": "assets/art/bailu/avatar.webp",
+        "portrait": "assets/art/bailu/portrait.webp",
+        "illust": "assets/art/bailu/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/bailu/bailu.skel",
+            "atlas": "assets/spine/bailu/bailu.atlas",
+            "textures": ["assets/spine/bailu/bailu.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_bailu_singing_among_clouds": "assets/art/bailu/skill.png"
+    }
+  }
+}

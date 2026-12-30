@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_yunli_one_a": {
+        "name": "Yunli",
+        "skill": {
+          "name": "Earthbind, Etherbreak",
+          "desc": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s.",
+          "descRaw": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s."
+        },
+        "skills": [
+          {
+            "name": "Earthbind, Etherbreak",
+            "desc": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s.",
+            "descRaw": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s."
+          }
+        ],
+        "trait": {
+          "desc": "Swings Old Iron, dealing Physical damage equal to 100% ATK. Talent: Enemies are more likely to attack her.",
+          "descRaw": "Swings Old Iron, dealing Physical damage equal to 100% ATK. Talent: Enemies are more likely to attack her."
+        }
+      },
+      "chess_x_hsr_yunli_one_b": {
+        "name": "Yunli",
+        "skill": {
+          "name": "Earthbind, Etherbreak",
+          "desc": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s.",
+          "descRaw": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s."
+        },
+        "skills": [
+          {
+            "name": "Earthbind, Etherbreak",
+            "desc": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s.",
+            "descRaw": "Stops attacking and begins parrying, gaining 30% Sanctuary and recording 50% of the non-True DMG taken. When taking lethal damage, prevents it, becomes invincible for 1s and leaves the skill early. On leaving the skill, clears the recorded damage and hurls Old Iron, which spins 3 tiles along her deployed facing. Ground enemies on its path take Physical damage equal to 100% ATK and True DMG equal to 100% of the recorded damage, and are Stunned for 1s."
+          }
+        ],
+        "trait": {
+          "desc": "Swings Old Iron, dealing Physical damage equal to 100% ATK. Talent: Enemies are more likely to attack her.",
+          "descRaw": "Swings Old Iron, dealing Physical damage equal to 100% ATK. Talent: Enemies are more likely to attack her."
+        },
+        "traitBase": {
+          "desc": "Swings Old Iron, dealing Physical damage equal to 100% ATK. Talent: Enemies are more likely to attack her.",
+          "descRaw": "Swings Old Iron, dealing Physical damage equal to 100% ATK. Talent: Enemies are more likely to attack her."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_yunli_equipment": {
+        "eventTypeDesc": "Economy",
+        "desc": "<On acquisition> Gain 1 random basic item.",
+        "descRaw": "<On acquisition> Gain <@ba.vup>1</> random basic item."
+      },
+      "garrison_x_hsr_yunli_equipment_elite": {
+        "eventTypeDesc": "Economy",
+        "desc": "<On acquisition> Gain 2 random basic items.",
+        "descRaw": "<On acquisition> Gain <@ba.vup>2</> random basic items."
+      },
+      "garrison_x_hsr_yunli_block": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Block +1 for every 1 item held.",
+        "descRaw": "<In battle> <@ba.vup>Block +1</> for every 1 item held."
+      }
+    }
+  }
+}

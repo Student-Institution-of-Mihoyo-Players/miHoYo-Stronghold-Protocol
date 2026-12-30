@@ -1,0 +1,39 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_evanescia_price",
+      "value": {
+        "effectType": "SERVER_CHESS_PRICE",
+        "effectKey": "SERVER_CHESS_PRICE",
+        "eventType": "SERVER_PRICE",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "购买价格为1。",
+        "descRaw": "购买价格为<@ba.vup>1</>。",
+        "bb": {
+          "price": 2
+        },
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_evanescia_price_elite",
+      "value": {
+        "effectType": "SERVER_CHESS_PRICE",
+        "effectKey": "SERVER_CHESS_PRICE",
+        "eventType": "SERVER_PRICE",
+        "eventTypeDesc": "整备能力",
+        "eventTypeIcon": "icon_gold",
+        "desc": "购买价格为1。",
+        "descRaw": "购买价格为<@ba.vup>1</>。",
+        "bb": {
+          "price": 2
+        },
+        "bbStr": {}
+      }
+    }
+  ]
+}

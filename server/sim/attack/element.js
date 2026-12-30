@@ -255,8 +255,11 @@ function resolveBurst(battle, source, target, el, credit) {
         interval: 1,
         onTick: () => {
           const sk = target.skill;
-          if (sk && !sk.noSkill && sk.kind !== 'passive' && !(sk.active && sk.isTimed) && sk.spTotal > 0)
-            sk.setSpTotal(Math.max(0, sk.spTotal - c.spLossPerSec));
+          if (sk && !sk.noSkill && sk.kind !== 'passive' && !(sk.active && sk.isTimed) && sk.spTotal > 0) {
+            const before = sk.spTotal;
+            sk.setSpTotal(Math.max(0, before - c.spLossPerSec));
+            sk.lostSp?.(before - sk.spTotal, 'drain');
+          }
           hit(c.dps, c.dpsType, { noSp: true, attackType: 'BUFF', tags: [...tags, 'dot'] });
         },
       });

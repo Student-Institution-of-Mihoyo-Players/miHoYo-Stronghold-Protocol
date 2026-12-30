@@ -975,8 +975,10 @@ function kitMace(ab) {
           for (const u of areaAllies(b, e, e.x, e.y, cs.r)) {
             const sk = u.skill;
             if (sk && !sk.noSkill && sk.kind !== 'passive' && !sk.active && sk.spCost > 0) {
+              const before = sk.spTotal;
               sk.sp = 0;
               sk.charges = 0;
+              sk.lostSp?.(before, 'drain');
             } // 清空技力 (stored charges too)
             if (cs.dur > 0) b.applyStatus(u, 'disarm', { duration: cs.dur, source: e });
           }

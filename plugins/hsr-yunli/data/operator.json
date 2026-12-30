@@ -1,0 +1,70 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_yunli_one",
+  "name": "云璃",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 2,
+    "bonds": ["bond_x_currency_protocol_guard", "bond_x_currency_protocol_xianzhou_fleet"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_yunli_equipment", "garrison_x_hsr_yunli_block"],
+      "golden": ["garrison_x_hsr_yunli_equipment_elite", "garrison_x_hsr_yunli_block"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2800,
+        "atk": 350,
+        "def": 400,
+        "aspd": 100,
+        "bat": 1.1,
+        "blockCnt": 2,
+        "tauntLevel": 1
+      },
+      "rangeGrid": [[0, 0]]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 3550,
+        "atk": 440,
+        "def": 500,
+        "aspd": 100,
+        "bat": 1.1,
+        "blockCnt": 2,
+        "tauntLevel": 1
+      },
+      "rangeGrid": [[0, 0]]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_yunli_earthbind",
+      "name": "剑为地纪，刃惊天宗",
+      "desc": "停止攻击，开始招架，获得30%的庇护，并记录受到的非真实伤害量的50%；受到致命伤害时，防止之，获得1秒的无敌状态，并提前退出技能状态。退出技能时，清空记录的伤害，并抡出老铁，沿部署朝向旋转移动3格，对路径上的地面敌人造成100%攻击力的物理伤害，和等同于记录伤害100%的真实伤害，并对其施加1秒的晕眩。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WHEN_TAKEN_DAMAGE",
+      "duration": 5,
+      "spCost": 20,
+      "initSp": 10,
+      "bb": {
+        "protect": 0.3,
+        "record_ratio": 0.5,
+        "invincible": 1,
+        "atk_scale": 1,
+        "true_scale": 1,
+        "stun": 1,
+        "end_cooldown": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "抡起老铁，对敌方造成100%攻击力的物理伤害。天赋：自身更易受敌人攻击。"
+  },
+  "kit": "generic"
+}

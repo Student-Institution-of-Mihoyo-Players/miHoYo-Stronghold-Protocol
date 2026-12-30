@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-evanescia",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "08f14280b587e77a543d66bf584fa78e0561b64f549666ab79a28916d7285b54",
+      "bytes": 2279
+    },
+    "assets/art/evanescia/avatar.webp": {
+      "sha256": "8e89c24b4424c4275316bea6b170716e050257d1afa334a0bae9b09e20ac2838",
+      "bytes": 25432
+    },
+    "assets/art/evanescia/illust.webp": {
+      "sha256": "eb170f045cfeff1ace299f39c6bfbb096be5f3ecaf581e698ae2bca8b9fa1585",
+      "bytes": 169552
+    },
+    "assets/art/evanescia/portrait.webp": {
+      "sha256": "87b47117588d133901826dcc7684c5692927cfeba33d67ae60eb5576e8f4b483",
+      "bytes": 103510
+    },
+    "assets/art/evanescia/skill.png": {
+      "sha256": "eea0f93b5c4047a6e03ebe81d7780c5407591019de907e1a0d6ae7f0127b55b3",
+      "bytes": 16879
+    },
+    "assets/spine/evanescia/evanescia.atlas": {
+      "sha256": "fbcdcea2ae2b0a6158f430d95f2aae310ab7e1793e7e7a009fa27022dc465129",
+      "bytes": 3277
+    },
+    "assets/spine/evanescia/evanescia.png": {
+      "sha256": "f769ea431f4e7f4fcb55a7f271e55afc82780e0c72bea873655a1855482c24b6",
+      "bytes": 265365
+    },
+    "assets/spine/evanescia/evanescia.skel": {
+      "sha256": "1b68f728754f7c303492ae5ae4ab23f250e1139ef1fa546bd3a9b1983a85df28",
+      "bytes": 332240
+    },
+    "data/operator.json": {
+      "sha256": "4600e0a6fe38e33e14ee6a04d7a0a3d73005fe2492f3418d8b78bf49a5365e7b",
+      "bytes": 1751
+    },
+    "data/trait.json": {
+      "sha256": "aec17a8bcce12b788fd6526201183c1e59fd6dad763c37d8a29f00da8178dee0",
+      "bytes": 994
+    },
+    "i18n/en.json": {
+      "sha256": "f63c7c1ab2b070f6c0bad48c4e40883c4143dc4ce3bf6074062b27f3fef73ad5",
+      "bytes": 3402
+    },
+    "i18n/ja.json": {
+      "sha256": "f848f2f4d5fa341a6dd022c7436f089db72873978d79acd171892f6c56fe10e4",
+      "bytes": 3914
+    },
+    "i18n/ko.json": {
+      "sha256": "31946e7b15988a6035f5d436ee82b4f75856fbcf7ed96526467a2535d69dd272",
+      "bytes": 3976
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "6f8cf3f0f17cc72da02a212343b2a57d2fe83ad6515d91b3fe7f6d9b020a1d02",
+      "bytes": 3185
+    },
+    "plugin.json": {
+      "sha256": "72611805170559376b76778e47492d8167c902ae32aff49d125c9016d35f3273",
+      "bytes": 1632
+    },
+    "sim/index.js": {
+      "sha256": "bf65288521e2bc9fb2c710eb1875c893b9c8bfd6a0223ecfb8b7c547124fd158",
+      "bytes": 1905
+    }
+  },
+  "spine": {
+    "assets/spine/evanescia/evanescia.skel": {
+      "sha256": "1b68f728754f7c303492ae5ae4ab23f250e1139ef1fa546bd3a9b1983a85df28",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -160.908,
+        "y": -1.314,
+        "width": 276.232,
+        "height": 475.309
+      }
+    }
+  }
+}

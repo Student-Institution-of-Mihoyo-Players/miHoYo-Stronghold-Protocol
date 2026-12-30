@@ -78,6 +78,8 @@ export function reduceToughness(battle, source, target, base, bonuses = {}) {
   // never the 150% broken-target payout. Excess reduction is not a second hit.
   const remaining = target.toughness - reduction;
   target.toughness = remaining <= TOUGHNESS_EPSILON ? 0 : remaining;
+  // One event per reduction that landed. A broken enemy prevents the reduction, so it emits nothing.
+  battle.emit('hsr:toughnessReduced', { source, target, amount: reduction, broke: target.toughness === 0 });
   let dealt = 0;
   if (target.toughness === 0) {
     target.toughnessRecovering = true;

@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_lingsha_one_a": {
+        "name": "Lingsha",
+        "skill": {
+          "name": "Dripping Mistscape",
+          "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+          "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+        },
+        "skills": [
+          {
+            "name": "Dripping Mistscape",
+            "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+            "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+          }
+        ],
+        "trait": {
+          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "stacks": {
+            "mellow-drunk": "Mellow Drunk: {count} stacks"
+          }
+        }
+      },
+      "chess_x_hsr_lingsha_one_b": {
+        "name": "Lingsha",
+        "skill": {
+          "name": "Dripping Mistscape",
+          "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+          "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+        },
+        "skills": [
+          {
+            "name": "Dripping Mistscape",
+            "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+            "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+          }
+        ],
+        "trait": {
+          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "stacks": {
+            "mellow-drunk": "Mellow Drunk: {count} stacks"
+          }
+        },
+        "traitBase": {
+          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "stacks": {
+            "mellow-drunk": "Mellow Drunk: {count} stacks"
+          }
+        }
+      }
+    },
+    "tokens": {
+      "token_x_hsr_lingsha_fuyuan": {
+        "name": "Fuyuan",
+        "desc": "Can only be deployed during prep, on a ground tile in Lingsha's Attack Range. Attacks enemies on its own tile. Leaves when Lingsha does.",
+        "variants": {
+          "chess_x_hsr_lingsha_one_a": {
+            "talents": [
+              {
+                "name": "Toughness Reduction",
+                "desc": "Deals 10 Toughness Reduction when it deals damage."
+              }
+            ]
+          },
+          "chess_x_hsr_lingsha_one_b": {
+            "talents": [
+              {
+                "name": "Toughness Reduction",
+                "desc": "Deals 10 Toughness Reduction when it deals damage."
+              }
+            ]
+          }
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_lingsha_equipment": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> If equipment was obtained this round, her own active bonds gain +2 layers.",
+        "descRaw": "<When prep ends> If equipment was obtained this round, her own active bonds gain <@ba.vup>+2</> layers."
+      },
+      "garrison_x_hsr_lingsha_equipment_elite": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> If equipment was obtained this round, all active bonds gain +2 layers.",
+        "descRaw": "<When prep ends> If equipment was obtained this round, all active bonds gain <@ba.vup>+2</> layers."
+      }
+    }
+  }
+}

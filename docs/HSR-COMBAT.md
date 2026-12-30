@@ -154,8 +154,8 @@ Only the temporary test roster still receives a table override. No new active sk
 - March 7th, Aventurine and Cerydra deploy on the ground but use ranged attacks. Jade uses a melee
   attack from a high tile. High-tile deployment also allows ground tiles under the usual board rules.
 - An archive count of zero still includes the operator's own tile. The range diagram's origin is
-  always included. Natasha, Welt, The Herta and Silver Wolf LV.999 use a provisional block count
-  of 0 in both forms until the design specifies a value.
+  always included. Natasha, Welt and Silver Wolf LV.999 use a provisional block count of 0 in both
+  forms until the design specifies a value. [ASSUMED] The Herta uses 1, like the other ranged characters.
   Ruan Mei had no matching directory entry and retains her recorded form data.
 - [ASSUMED] Hyacine's 10% heal uses her own maximum HP. Healing splash uses the primary heal amount
   times the listed splash ratio. Existing damage types and provisional panel values are retained.
