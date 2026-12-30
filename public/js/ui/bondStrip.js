@@ -41,6 +41,7 @@ import {
   standInForText,
 } from './gameLogic.js';
 import { formatBondEffect } from './richText.js';
+import { LayerSources } from './bondLayers.js';
 import { bondEffectRecord } from './bondEffect.js';
 import { bondIconUrl } from './assetUrls.js';
 import { data } from '../data.js';
@@ -254,11 +255,13 @@ export function BondStrip({ bonds, ensemble = [], layersDisabled = false, onOpen
  *   through another lit bond, so the card does not take the `off` branch (that note is about a bond the mode never
  *   activates). It keeps the effect and the members, and says 「{name}：该核心盟约的干员无法出现，同属其他亮着的核心盟约的除外」.
  *   An add-on stays on `off`.
+ *   `sources` (watchBonds.js popupView): where the layers came from; the 叠层详情 button shows when it is given
  *   `entry.harmony` (the server's bond views: the +1 调和 added to `count`): 在场 n（含调和 +1） and the 调和 row
  */
 export function BondPopup({
   bondId,
   entry,
+  sources = null,
   priv,
   banned = [],
   onClose,
@@ -333,6 +336,7 @@ export function BondPopup({
     <div class="bpop__tiers">
       ${th.map((n, i) => html`<span key=${i} class=${cx('bpop__tier', (b.thresholdTemplate === 'count_threshold_exact' ? i + 1 === tier : i < tier) && 'is-on')}><b class="num">${n}</b><small>${b.maxCount != null ? t('名及以下') : tc('bond-threshold', '名')}</small></span>`)}
     </div>
+    ${sources && !b.noStack && !modeOff ? html`<${LayerSources} key=${bondId} parts=${sources} total=${layers} ownerId=${ownerId} />` : null}
     ${
       hasNow
         ? html`<section class="bpop__sec bpop__sec--now">

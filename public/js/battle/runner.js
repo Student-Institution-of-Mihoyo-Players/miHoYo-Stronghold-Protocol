@@ -432,6 +432,14 @@ export function createBattleRunner(deps) {
     return out;
   }
 
+  /** Which source gave the layers of layerMap(): { [playerId]: { [bondId]: { [sourceKey]: layers } } }. */
+  function layerSourceMap() {
+    const out = {};
+    for (const e of entries.values())
+      for (const [pid, m] of Object.entries(e.liveSources || {})) out[pid] = { ...(out[pid] || {}), ...m };
+    return out;
+  }
+
   /**
    * The 联防 field on screen (never an older round's kept entry, nor while a new battle is being prepared): each
    * leaker's enemies still standing { [playerId]: n } (absent = none left), else null.
@@ -453,6 +461,7 @@ export function createBattleRunner(deps) {
             leaks: leakMap(),
             uniteLeft: uniteLeftMap(),
             bondLayers: layerMap(),
+            bondLayerSources: layerSourceMap(),
           }
         : null;
     return {
@@ -471,6 +480,7 @@ export function createBattleRunner(deps) {
       uniteLeft: uniteLeftMap(),
       ensemble: activeEnsemble(e) ? e.battle?.ensemble : undefined,
       bondLayers: layerMap(),
+      bondLayerSources: layerSourceMap(),
       ...(e.quintetCasts && { quintetCasts: { ...e.quintetCasts } }),
     };
   }
@@ -552,6 +562,7 @@ export function createBattleRunner(deps) {
     let sum = 0;
     let tempSum = 0;
     let live = null;
+    let sources = null;
     let temporaryLayers = null;
     for (const sp of Array.isArray(e.spec.players) ? e.spec.players : []) {
       const ps = sp && sp.playerId != null ? b.getPlayer(sp.playerId) : null;
@@ -565,6 +576,8 @@ export function createBattleRunner(deps) {
           sum += real - from;
           live ??= {};
           (live[sp.playerId] ??= {})[id] = real;
+          const parts = ps.layerSources?.[id];
+          if (parts) ((sources ??= {})[sp.playerId] ??= {})[id] = { ...parts };
         }
         if (current > real) {
           tempSum += current - real;
@@ -577,6 +590,7 @@ export function createBattleRunner(deps) {
     e.layerSum = sum;
     e.tempLayerSum = tempSum;
     e.live = live;
+    e.liveSources = sources;
     e.temporaryLayers = temporaryLayers;
     leaksDirty = true;
   }

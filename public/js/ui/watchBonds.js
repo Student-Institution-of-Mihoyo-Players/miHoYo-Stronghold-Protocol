@@ -289,6 +289,21 @@ export function toggleBond(open, id, ownerId, from) {
 }
 
 /**
+ * Where the layers of your own bond came from, { [sourceKey]: layers } (shared/layerSources.js): the server's book, plus
+ * the running battle's gains as long as the view does not carry them yet (the rule of withLiveLayers). Only you get your
+ * book (m.private), so a teammate's popup has none.
+ * @param {{ priv?: any, bondId: string, live?: Record<string, number>|null,
+ *   liveSources?: Record<string, Record<string, number>>|null }} o
+ */
+export function ownLayerSources({ priv = null, bondId, live = null, liveSources = null }) {
+  const out = { ...(priv?.layerSources?.[bondId] || {}) };
+  const viewed = Number((priv?.bonds || []).find((b) => b?.bondId === bondId)?.layers) || 0;
+  if (Number(live?.[bondId]) > viewed)
+    for (const [key, n] of Object.entries(liveSources?.[bondId] || {})) out[key] = (out[key] ?? 0) + n;
+  return out;
+}
+
+/**
  * The bond popup's data, for the player it was opened for (never simply the strip's: a chip of the other half's unit
  * opens THAT player's bond): their entry with the live layers (as the strip and the chips show it), the member list's
  * board (your pieces, or their operators on the field on screen — ownerBoard) and their name (null for your own).
@@ -296,9 +311,19 @@ export function toggleBond(open, id, ownerId, from) {
  *   units?: any[]|null, live?: Record<string, Record<string, number>>|null }} o — units: the owner's operators in the
  *   battle on screen (battle/runner.js ownerOps; null outside client-side combat); live: the runner's bondLayers (null
  *   outside a battle)
- * @returns {{ bondId: string, ownerId: string, self: boolean, name: string|null, entry: any, priv: any }|null}
+ *   liveSources: the runner's bondLayerSources. `sources`: ownLayerSources of your own bond, null for a teammate's
+ * @returns {{ bondId: string, ownerId: string, self: boolean, name: string|null, entry: any, sources: Record<string, number>|null, priv: any }|null}
  */
-export function popupView({ open, pub, priv = null, myId, field = null, units = null, live = null }) {
+export function popupView({
+  open,
+  pub,
+  priv = null,
+  myId,
+  field = null,
+  units = null,
+  live = null,
+  liveSources = null,
+}) {
   if (!isObj(open) || typeof open.id !== 'string' || !open.id) return null;
   const ownerId = typeof open.ownerId === 'string' && open.ownerId ? open.ownerId : myId;
   const self = ownerId === myId;
@@ -309,6 +334,9 @@ export function popupView({ open, pub, priv = null, myId, field = null, units = 
     self,
     name: self ? null : nameOf(pub, ownerId),
     entry,
+    sources: self
+      ? ownLayerSources({ priv, bondId: open.id, live: live?.[myId], liveSources: liveSources?.[myId] })
+      : null,
     priv: self ? priv : ownerBoard(field, ownerId, units),
   };
 }

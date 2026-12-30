@@ -52,7 +52,12 @@ export function commandPlan(ps, skill, target, ctx) {
         return active.length
           ? {
               apply: () => {
-                for (const id of active) ps.addLayers(id, p.initial_count, { requireActive: true, reason: 'command' });
+                for (const id of active)
+                  ps.addLayers(id, p.initial_count, {
+                    requireActive: true,
+                    reason: 'command',
+                    source: `band:${ps.bandId}`,
+                  });
               },
             }
           : null;
@@ -113,7 +118,7 @@ export function commandPlan(ps, skill, target, ctx) {
         return {
           apply: () => {
             ps.sell(piece.uid);
-            for (const id of active) ps.addLayers(id, tier, { reason: 'command' });
+            for (const id of active) ps.addLayers(id, tier, { reason: 'command', source: `band:${ps.bandId}` });
           },
         };
       }

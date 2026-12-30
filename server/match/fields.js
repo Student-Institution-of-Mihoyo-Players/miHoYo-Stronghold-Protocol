@@ -33,6 +33,7 @@
 //   syntheticResult(players, progress)     stand-in when a boss field's client never reported
 import { TICK, SNAPSHOT_EVERY } from '../sim/constants.js';
 import { layerGainRoom } from '../../shared/constants.js';
+import { isLayerSource } from '../../shared/layerSources.js';
 import { uniteLeft } from '../sim/spec.js';
 import { requiresTraitLayerAuthority } from './operatorTraits.js';
 
@@ -1127,6 +1128,14 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
         if (n > 0 && own.bonds && !own.bonds.has(bondId)) return bad('layer bond');
         if (n > 0) layerGains[bondId] = n;
       }
+      // Display only, so a bad part is dropped, never a reason to refuse the result; the settle caps the sum at the gain.
+      const layerSources = {};
+      for (const bondId of Object.keys(layerGains)) {
+        const row = p.layerSources?.[bondId];
+        if (!row || typeof row !== 'object') continue;
+        const parts = Object.entries(row).filter(([key, v]) => isLayerSource(key) && finiteIn(v, 0, 1e4) && v > 0);
+        if (parts.length) layerSources[bondId] = Object.fromEntries(parts);
+      }
       // 规程 temporary layers: not the permanent allowance, and not required to be a bond the player started with.
       // The bond must exist. A positive amount is refused when the field disabled layer gains (联防 / boss).
       const tempLayerGains = {};
@@ -1209,6 +1218,7 @@ export function validateClientResult(spec, raw, { gd = null } = {}) {
           return bad('command chests');
         perPlayer[pid].commandChests = chests.map((c) => ({ id: c.id, alive: c.alive }));
       }
+      if (Object.keys(layerSources).length) perPlayer[pid].layerSources = layerSources;
       if (Object.keys(tempLayerGains).length) perPlayer[pid].tempLayerGains = tempLayerGains;
       // the HUD capsule's numerator: kept only when the client reported one (an absent value must stay absent — the
       // teammate UI then falls back to `killed`, never to a fabricated 0); clamped to the denominator

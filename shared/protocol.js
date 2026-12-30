@@ -19,6 +19,7 @@ import {
   CULTIVATE_DEFAULT,
   hasPotentialData,
 } from './potential.js';
+import { LAYER_SOURCES_MAX, isLayerSource } from './layerSources.js';
 import { isContentHash } from './plugins/identity.js';
 import { isPluginId } from './plugins/manifest.js';
 import { isTestCommand } from './testMode.js';
@@ -113,6 +114,11 @@ const isPerPlayer = (p) =>
   isList(p.leaked, RESULT_LIMITS.leaked, isLeak) &&
   isBool(p.perfect) &&
   isMap(p.layerGains, RESULT_LIMITS.layerGains, isId, (v) => isNum(v, 0, 1e4)) &&
+  // display only: which source gave those layers (shared/layerSources.js)
+  (p.layerSources === undefined ||
+    isMap(p.layerSources, RESULT_LIMITS.layerGains, isId, (row) =>
+      isMap(row, LAYER_SOURCES_MAX + 1, isLayerSource, (v) => isNum(v, 0, 1e4)),
+    )) &&
   // 规程: temporary layers converted at settle. Absent on every result that has none.
   (p.quintetCasts === undefined || isInt(p.quintetCasts, 0, 9)) &&
   (p.tempLayerGains === undefined ||
