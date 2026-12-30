@@ -549,7 +549,7 @@ test('server-run Quintet snapshots stream 9 to 0 and restore a silenced member o
   t.after(() => h.m.dispose());
   h.toPrep(1, { band: h.m.gd.bandIds()[0] });
   const ps = h.ps('p_0');
-  for (const suffix of ['049', '036']) {
+  for (const suffix of ['049', '025']) {
     const chessId = 'chess_x_currency_roster_test_' + suffix + '_a';
     give(h.m, ps, chessId, 'board', legalTileFor(h.m, ps, chessId));
   }
@@ -558,7 +558,7 @@ test('server-run Quintet snapshots stream 9 to 0 and restore a silenced member o
   const battle = h.m.fields.find((f) => f.fieldId === 'n:p_0').battle;
   h.sched.advance(100);
   const leader = battle.allyUnits.find((u) => u.defId.endsWith('049_a'));
-  const waiting = battle.allyUnits.find((u) => u.defId.endsWith('036_a'));
+  const waiting = battle.allyUnits.find((u) => u.defId.endsWith('025_a'));
   assert.ok(leader?.deployed && waiting?.deployed);
   battle.addBuff(waiting, { key: 'test:silence', flags: { silence: true } });
   const capture = (pid) => h.lastTo(pid, 'b.snap');
