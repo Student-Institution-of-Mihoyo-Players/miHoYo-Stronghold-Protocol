@@ -1,3 +1,4 @@
+import { trackCombat } from '../../public/js/battle/metrics.js';
 import { HUNTERS, BOUNTY, SPECIAL_BOUNTY, HUNT_REWARDS, isHunterTicket } from '../../shared/stellaronHunters.js';
 import { planUnite } from '../../server/match/unite.js';
 import { validateClientResult } from '../../server/match/fields.js';
@@ -1185,6 +1186,23 @@ function followUpReviewBattle(t, sharedBoss = null) {
   const executions = () => h.eventsOf('fx').filter((e) => e[1] === 'followUpKo');
   return { h, a, otherOp, target, hit, executions };
 }
+
+test('combat statistics: a Follow-Up execution is HP Loss and the hit that caused it stays Normal / Basic', (t) => {
+  const { h, a, target, hit, executions } = followUpReviewBattle(t);
+  const read = trackCombat(h.b);
+  target.hp = 100;
+  hit(a, 30);
+  assert.equal(executions().length, 1);
+  assert.equal(target.alive, false);
+  const row = read().rows.find((r) => r.uid === a.uid);
+  assert.equal(row.damage, 100);
+  assert.equal(row.damage, a.stats.dmg);
+  assert.equal(row.split.damage.mechanic.normal, 30);
+  assert.equal(row.split.damage.mechanic.hpLoss, 70);
+  assert.equal(row.split.damage.route.basic, 30);
+  assert.equal(row.split.damage.route.other, 70);
+  read.stop();
+});
 
 test('Follow-Up works through an enemies-only override and keeps KO if HP loss fails', (t) => {
   const { h, a, otherOp, target, hit, executions } = followUpReviewBattle(t);

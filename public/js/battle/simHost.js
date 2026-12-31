@@ -161,15 +161,19 @@ export class WorkerSimHost {
     this.events.push(...packet.ev);
     Object.assign(this.battle, packet.state);
     this.meter = packet.meter;
+    if (packet.combat && this.combat) this.combat.record = packet.combat;
     return packet;
   }
-  async start(spec) {
+  /** `combatMetrics` runs the 作战统计 meter in the Worker; combatReader() then reads its latest totals. */
+  async start(spec, { combatMetrics = false } = {}) {
     this.spec = spec;
     // A reused worker still has the previous battle's events and stat RPCs. Drop them after `start` returns so a
     // step that was already in flight cannot append onto the new battle, and ignore stat replies from the old one.
     this.statsGeneration = (this.statsGeneration || 0) + 1;
     this.statsPending.clear();
-    const packet = await this.rpc('start', [spec]);
+    const packet = await this.rpc('start', combatMetrics ? [spec, { combatMetrics: true }] : [spec]);
+    // One box per battle: a reader kept from the previous battle must not see this one's totals.
+    this.combat = combatMetrics ? { record: null } : null;
     this.events.length = 0;
     this.statsCache.clear();
     this.accept(packet);
@@ -177,6 +181,18 @@ export class WorkerSimHost {
   }
   async step(n, opts) {
     return this.accept(await this.rpc('step', [n, opts]));
+  }
+  /** The page-side twin of trackCombat's reader (metrics.js), or null when this battle has no meter. */
+  combatReader() {
+    const box = this.combat;
+    if (!box) return null;
+    const read = () => box.record || { seconds: 0, owners: [], rows: [] };
+    read.stop = () => {
+      if (this.combat !== box) return;
+      this.combat = null;
+      this.rpc('stopCombat').catch(() => {});
+    };
+    return read;
   }
   progress() {
     return this.packet.progress;

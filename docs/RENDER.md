@@ -1115,26 +1115,45 @@ No new route or gameplay rule is introduced.
 ### Combat metrics (作战统计) — ported from the xinhai-ai fork, opt-in
 
 设置 →「作战统计」 (`combatMetrics`, PR #618 by @robll-v1) defaults off, the same kind of decision as 显示弹药与能量数量: the
-official HUD has no such panel. Off, the corner button is not rendered and `trackCombat` is not called (no `damaged`
-hook, `battle.heal` is not wrapped). On, the corner's 作战统计 button (`gm__metrics`, `ui/combatMetrics.js`) opens a
+official HUD has no such panel. Off, the corner button is not rendered and `trackCombat` is not called (no `hpChanged`
+hook, `battle.heal` is not wrapped), in the page or in a Worker. On, the corner's 作战统计 button (`gm__metrics`, `ui/combatMetrics.js`) opens a
 modeless panel over the running battle: the fight keeps playing behind it, ✕ / Esc closes it, and the next frame's
 prep keeps it usable.
 
-`battle/metrics.js` (`trackCombat`) attaches in `prepare` only when the setting is on and the host is in-page.
-`screens/game.js` pushes the switch with `setCombatMetrics` (the runner does not import the settings store). A
-gameplay-plugin room (`room.content.vanilla === false`) simulates in a Worker: the page holds wire state only (time
-and ids, no `damaged` hook and no `heal`), so the meter is not attached and the button stays hidden. A cosmetic plugin
-keeps the vanilla content set and the in-page host, so the meter still runs, and so does a room of another official
-version (DESIGN §35.23: its set is data only and runs on the in-page host). A `hud.right` ui-slot is a separate node
-and is not gated by this setting. Turning the setting off mid-battle detaches the hook and restores `heal`. Turning it
-on does not backfill a battle already prepared ([ASSUMED]: the hooks would have missed damage already dealt); the next
-battle prepared after the switch is the first one counted.
+`battle/metrics.js` (`trackCombat`) attaches in `prepare` only when the setting is on. `screens/game.js` pushes the
+switch with `setCombatMetrics` (the runner does not import the settings store). A gameplay-plugin room simulates in a
+Worker: `WorkerSimHost.start(spec, { combatMetrics })` attaches the same meter beside the Battle in there
+(`simWorkerRuntime.js`), its totals travel in the packet's `combat` field at most every 0.25 s of battle time
+(`COMBAT_SNAPSHOT_SECONDS`, [ASSUMED]) and in the final packet, and `combatReader()` is the page-side reader. A `hud.right`
+ui-slot is a separate node and is not gated by this setting. Turning the setting off mid-battle detaches the hook and
+restores `heal`, in the Worker too. Turning it on does not backfill a battle already prepared ([ASSUMED]: the hooks
+would have missed damage already dealt); the next battle prepared after the switch is the first one counted. The
+wrapper passes `battle.heal` its arguments unchanged, because that method tells its two call forms apart by their count.
+
+The panel has three views: 伤害, 治疗 and 受击 (`damage` / `healing` / `taken`); the first line shows the view's total and its
+per-second rate. 受击 is the HP a unit really lost to damage: what shields absorbed is not in it, and neither is 生命流失
+(`dealHPLose`), which the design archive does not count as damage. 伤害 and 受击 are split by one of five categories
+(`DAMAGE_CATEGORIES`): the engine's damage type, and the damage tag categories of the design archive's formulas page, 途径
+(普攻 / 技能 / 天赋), 来源 (角色 / 召唤物 / 羁绊; 伤害 only), 攻击方式 (近战 / 远程) and 机制 (普通 / 持续 / 击破 / 超击破 / 欢愉 /
+真实, plus 生命流失 dealt to an enemy). 治疗 is split into heals and HP regeneration. `classifyDamage` reads the hit's existing
+flags and tags, so the simulation is unchanged:
+
+- A hit has one part per category and the rest is 其他, so the parts of every category add up to the row's total.
+- 类型 is the engine's calculation type. Its `true` only means "skips DEF and RES", and Break and Super Break use it, so it
+  is shown as 其他. True DMG proper is the 机制 part 真实: type `true` without a DoT, Break or Elation tag.
+- 途径 names kinds of attack damage. DoT, Break, Super Break and True DMG are none in the archive, so they are 其他 there.
+- 天赋 is only damage that a talent's text states outright, found by the hit's tag (`TALENT_TAGS`). Tag such a hit `talent`.
+- 攻击方式 is the hit's `applyWay`; an attack the engine left at its MELEE default takes the attacker's own (an operator's
+  position, an enemy's `applyWay`). A skill or effect hit without one is 其他.
+- Equipment and terrain have no tag in the archive and are 其他. A plugin hit is classified by the same flags, so set
+  `isSkill` and the `skill` / `talent` / `dot` / `elation` tags correctly ([PLUGINS.md](PLUGINS.md)).
 
 `combatMetrics({ scope: 'battle' | 'match' | 'last', ownerId })` sits beside `currentBattle()` on the runner. A row is one
-operator: the effective HP the sim's own counters lost (mitigation, silent damage and DoTs included; overkill, element
+operator: the effective HP its hits removed, each settlement counted on its own `hpChanged` so a nested one (反击, a 追击
+execution) keeps its own tags (mitigation, silent damage and DoTs included; overkill, element
 gauge fill and friendly damage excluded), the HP a heal actually restored (overheal and shields excluded), the local
-battle seconds, and dps / hps; the bar under the name is segmented by damage type (物理 / 法术 / 真实 / 元素) and rows
-sort by damage. Same-name operators merge per player (`combineCombat`), summons count toward their owner, and the panel
+battle seconds, and dps / hps / tps; the bar under the name is segmented by the chosen category and rows sort by the
+chosen view's number. Same-name operators merge per player (`combineCombat`), summons count toward their owner, and the panel
 passes `myId` — it shows the own player only. 本局累计 keeps the last snapshot of every locally simulated battle
 (evicted replicas included; a replayed battle replaces its snapshot, never adds a second) until the match really
 restarts (a new match / a rewound round); a new round's prep clears only 当前战斗. 上一场战斗 reads the most recent battle
@@ -1143,7 +1162,7 @@ rounds, a running battle is never 上一场 (it is 当前战斗), and a snapshot
 takes the latest slot again. With `ownerId`, snapshots whose `owners` do not list the player (a watched or evicted
 replica of someone else's field) are skipped instead of winning the order. Its snapshots share 本局累计's reset. Nothing here is sent to the server or
 enters b.progress / b.result, and a tracked battle's result and rendered events are byte-identical to an untracked one
-(test/match/combat-metrics.test.js, test/match/runner.test.js). Ported from [xinhai-ai/Stronghold-Protocol](https://github.com/xinhai-ai/Stronghold-Protocol)
+(test/match/combat-metrics.test.js, test/match/runner.test.js, test/match/sim-host.test.js). Ported from [xinhai-ai/Stronghold-Protocol](https://github.com/xinhai-ai/Stronghold-Protocol)
 (其公开部署分支，作者 @临夏俨然) with thanks.
 
 The card's own scale is the desktop one (12–16 px text, 340 px wide), which on a phone in landscape is out of the HUD's

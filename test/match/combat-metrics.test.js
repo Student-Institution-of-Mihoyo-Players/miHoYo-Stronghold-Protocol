@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trackCombat, combineCombat } from '../../public/js/battle/metrics.js';
+import { trackCombat, combineCombat, classifyDamage, DAMAGE_CATEGORIES } from '../../public/js/battle/metrics.js';
 import { Unit } from '../../server/sim/units.js';
 import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 
@@ -54,14 +54,14 @@ test('effective HP damage: mitigation, silent loss, overkill, shields, friendly 
 
 test('stop detaches the meter and keeps the rows already counted', () => {
   const { b, u, e, read } = rig();
-  const hooks = b._hooks.damaged.length;
+  const hooks = b._hooks.hpChanged.length;
   b.dealDamage(u, e, { amount: 100, type: 'true' });
   const damage = read().rows[0].damage;
   assert.ok(damage > 0);
   const wrapped = b.heal;
   read.stop();
   read.stop();
-  assert.equal(b._hooks.damaged?.length || 0, hooks - 1);
+  assert.equal(b._hooks.hpChanged?.length || 0, hooks - 1);
   assert.notEqual(b.heal, wrapped);
   assert.equal(Object.prototype.hasOwnProperty.call(b, 'heal'), false);
   b.dealDamage(u, e, { amount: 100, type: 'true' });
@@ -105,6 +105,28 @@ test('summons aggregate to their operator; nested damage is credited once to the
   assert.equal(read().rows.length, 1);
   assert.deepEqual(row.types, { phys: 5, arts: 10, true: 40, elemental: 0 });
   assert.equal(row.damage, token.stats.dmg + u.stats.dmg);
+});
+
+test('a settlement nested before `damaged` keeps its own HP and tags, dealt and taken', () => {
+  const { b, u, e, read } = rig();
+  let nested = false;
+  b.on('damageApplied', ({ target }) => {
+    if (nested) return;
+    nested = true;
+    if (target === e) b.dealHPLose({ source: u, target: e, amount: 70 });
+    else b.dealDamage(e, u, { amount: 25, type: 'true', tags: ['enemyAbility'] });
+  });
+  b.dealDamage(u, e, { amount: 30, type: 'true', isAttack: true });
+  nested = false;
+  b.dealDamage(e, u, { amount: 40, type: 'true', isAttack: true });
+  const row = read().rows[0];
+  assert.equal(row.damage, 100);
+  assert.equal(row.damage, u.stats.dmg);
+  assert.equal(row.split.damage.mechanic.true, 30);
+  assert.equal(row.split.damage.mechanic.hpLoss, 70);
+  assert.equal(row.taken, 65);
+  assert.equal(row.taken, u.stats.taken);
+  assert.equal(row.split.taken.reach.other, 25);
 });
 
 test('combat observation leaves the simulation result and rendered events identical', () => {
@@ -203,4 +225,82 @@ test('same-name copies combine damage types, healing and rates in both battle an
   assert.equal(match.rows[0].dps, 120);
   assert.equal(match.rows[0].hps, 24);
   assert.equal(battle.rows[0].damage, 400, 'grouping never changes individual snapshots');
+});
+
+const sum = (o) => Object.values(o).reduce((n, x) => n + x, 0);
+const near = (a, b, message) => assert.ok(Math.abs(a - b) < 1e-6, `${message}: ${a} vs ${b}`);
+
+test('archive tag categories: each hit has one part per category', () => {
+  const op = { side: 'ally', kind: 'op' };
+  const token = { side: 'ally', kind: 'token' };
+  const foe = { side: 'enemy', kind: 'enemy' };
+  const cut = (source, dmg, credit = source) => {
+    const c = classifyDamage({ source, credit, type: dmg.type ?? 'phys', dmg: { tags: [], ...dmg } });
+    return [c.route, c.origin, c.reach, c.mechanic].join(' ');
+  };
+  assert.equal(cut(op, { isAttack: true, applyWay: 'MELEE' }), 'basic character melee normal');
+  const archer = { ...op, def: { position: 'RANGED' } };
+  assert.equal(cut(archer, { isAttack: true, applyWay: 'MELEE' }), 'basic character ranged normal');
+  assert.equal(cut(op, { isAttack: true, isSkill: true, applyWay: 'RANGED' }), 'skill character ranged normal');
+  assert.equal(cut(op, { isSkill: true, tags: ['skill'] }), 'skill character other normal');
+  assert.equal(cut(op, { tags: ['talent'] }), 'talent character other normal');
+  // only a talent text that states damage makes 天赋 damage
+  assert.equal(cut(op, { tags: ['march:counter'] }), 'talent character other normal');
+  assert.equal(cut(op, { tags: ['elation', 'trailblazer_impact'] }), 'talent character other elation');
+  assert.equal(cut(token, { isSkill: true, tags: ['pollux', 'deathburst'] }), 'talent summon other normal');
+  assert.equal(cut(op, { tags: ['trait'] }), 'other character other normal');
+  assert.equal(cut(op, {}), 'other character other normal');
+  assert.equal(cut(token, { isAttack: true, applyWay: 'MELEE' }), 'basic summon melee normal');
+  assert.equal(cut(op, { tags: ['bond:dreamweave'] }), 'other bond other normal');
+  assert.equal(cut(op, { tags: ['item', 'item:bone'] }), 'other other other normal');
+  assert.equal(cut(foe, { isAttack: true, applyWay: 'RANGED' }), 'basic other ranged normal');
+  assert.equal(cut(foe, { tags: ['enemyAbility'] }), 'skill other other normal');
+  assert.equal(cut(null, { type: 'true', tags: ['terrain'] }), 'other other other true');
+  // DoT, Break and True DMG are no attack damage, so they have no route
+  assert.equal(cut(op, { isSkill: true, tags: ['skill', 'dot'] }), 'other character other dot');
+  assert.equal(cut(null, { type: 'true', tags: ['hsr:break'] }, op), 'other character other break');
+  assert.equal(cut(null, { type: 'true', tags: ['hsr:superBreak'] }, op), 'other character other superBreak');
+  assert.equal(cut(op, { type: 'true', isAttack: true, applyWay: 'MELEE' }), 'other character melee true');
+  assert.equal(cut(op, { isSkill: true, tags: ['skill', 'elation'] }), 'skill character other elation');
+  assert.equal(cut(op, { type: 'true', tags: ['hpLoss', 'skill'] }), 'other character other hpLoss');
+});
+
+test('every category adds up to the damage dealt and taken; HP loss is not damage taken', () => {
+  const { b, u, e, read } = rig();
+  b.dealDamage(u, e, { amount: 500, type: 'phys', isAttack: true });
+  b.dealDamage(u, e, { amount: 200, type: 'arts', isSkill: true, tags: ['skill'] });
+  b.dealDamage(u, e, { amount: 40, type: 'arts', tags: ['dot'] });
+  b.dealDamage({ source: null, credit: u, target: e, amount: 70, type: 'true', tags: ['hsr:break'] });
+  b.dealDamage(e, u, { amount: 120, type: 'true', isAttack: true });
+  b.dealDamage(e, u, { amount: 30, type: 'true', tags: ['enemyAbility'] });
+  b.loseHp(u, 200, { source: u });
+  const row = combineCombat([read()], u.ownerId).rows[0];
+  assert.equal(row.damage, u.stats.dmg);
+  assert.equal(row.taken, 150);
+  assert.equal(u.stats.taken, 350, 'the HP cost is on the unit but not in the panel');
+  for (const [id, parts] of Object.entries(DAMAGE_CATEGORIES)) {
+    assert.deepEqual(Object.keys(row.split.damage[id]), [...parts]);
+    near(sum(row.split.damage[id]), row.damage, `damage by ${id}`);
+    near(sum(row.split.taken[id]), row.taken, `taken by ${id}`);
+  }
+  assert.equal(row.split.damage.mechanic.break, 70);
+  assert.ok(row.split.damage.mechanic.dot > 0);
+  assert.equal(row.split.taken.origin.other, 150, 'an enemy is no 来源');
+  assert.equal(row.split.damage.type.true, 70, 'Break is of the engine type true…');
+  assert.equal(row.split.damage.mechanic.true, 0, '…and no True DMG');
+});
+
+test('the object form of heal still heals with the meter on, and is counted', () => {
+  const control = rig({ tracked: false });
+  const tracked = rig();
+  for (const { b, u } of [control, tracked]) {
+    u.hp -= 300;
+    assert.equal(b.heal({ source: u, target: u, amount: 100 }), 100);
+    assert.equal(b.heal({ source: u, target: u, amount: 50, mode: 'regen' }), 50);
+    assert.equal(b.heal({ source: u, target: u, amount: 20, mode: 'restore' }), 20);
+  }
+  assert.equal(tracked.u.hp, control.u.hp);
+  const row = tracked.read().rows[0];
+  assert.deepEqual(row.split.healing, { heal: 100, regen: 50 });
+  assert.equal(row.healing, tracked.u.stats.heal);
 });

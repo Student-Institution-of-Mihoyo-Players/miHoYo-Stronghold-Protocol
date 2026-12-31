@@ -762,9 +762,9 @@ test('the combat meter stays off unless the setting asks, and turning it off det
   assert.equal(eOff.combatMetrics, null, 'default off does not attach');
   assert.equal(typeof eOn.combatMetrics, 'function');
   assert.equal(
-    eOff.battle._hooks.damaged.length + 1,
-    eOn.battle._hooks.damaged.length,
-    'no damaged hook when the meter is off',
+    (eOff.battle._hooks.hpChanged?.length ?? 0) + 1,
+    eOn.battle._hooks.hpChanged.length,
+    'no hpChanged hook when the meter is off',
   );
   assert.equal(
     Object.prototype.hasOwnProperty.call(eOff.battle, 'heal'),
@@ -793,10 +793,14 @@ test('the combat meter stays off unless the setting asks, and turning it off det
   const seen = off.runner.combatMetrics().damage;
   assert.ok(live > 0, `operators dealt no damage by t=${eNext.battle.time}`);
   assert.ok(Math.abs(seen - live) < 1e-6, `meter ${seen} vs sim ${live}`);
-  const hooks = eNext.battle._hooks.damaged.length;
+  const hooks = eNext.battle._hooks.hpChanged.length;
   off.runner.setCombatMetrics(false);
   assert.equal(eNext.combatMetrics, null);
-  assert.equal(eNext.battle._hooks.damaged.length, hooks - 1, 'turning the meter off removes its damaged hook');
+  assert.equal(
+    eNext.battle._hooks.hpChanged?.length ?? 0,
+    hooks - 1,
+    'turning the meter off removes its hpChanged hook',
+  );
   assert.equal(Object.prototype.hasOwnProperty.call(eNext.battle, 'heal'), false, 'heal is restored');
   off.advance(2000, 50);
   assert.equal(off.runner.combatMetrics().damage, seen, 'damage stops accumulating once the meter is off');
@@ -808,7 +812,7 @@ test('the combat meter stays off unless the setting asks, and turning it off det
   on.runner.dispose();
 });
 
-test('a Worker host never attaches the combat meter, even when the setting is on', async () => {
+test('the page never attaches the combat meter to a Worker battle, even when the setting is on', async () => {
   let hooked = 0;
   const battle = {
     finished: true,
@@ -874,7 +878,8 @@ test('settings expose 作战统计 off by default and the match hides the button
   assert.match(logic, /combatMetrics: false/);
   assert.match(settings, /label=\$\{t\('作战统计'\)\} micro="COMBAT STATS" value=\$\{s\.combatMetrics\}/);
   assert.match(game, /setCombatMetrics\(s\?\.combatMetrics === true\)/);
-  assert.match(game, /const showMetrics = metricsSetting && !modRoom && !spectator/);
+  // plugin rooms have the panel too: their Worker runs the meter (test/match/sim-host.test.js)
+  assert.match(game, /const showMetrics = metricsSetting && !spectator;/);
   assert.match(game, /data-ui-slot="hud\.right"/);
   const state = { me: {}, room: null, match: { public: null, battle: null }, connection: { status: 'online' } };
   const line = (s) =>
