@@ -2597,8 +2597,8 @@ and no longer increase client allowances. Trait layers carry garrison provenance
 the official front-tile amplification. [ASSUMED] Node caps bound base grants; amplification is extra, with the final
 999-layer clamp unchanged. Burst cooldowns use the existing `1e-9` trigger tolerance. Stand-in battle traits follow the fighting body's charId [ASSUMED].
 
-Operator prep events: gain, deploy, roundStart, prepEnd, buy, sell, merge, levelUp, battleResult. [ASSUMED] Gain runs once
-for the acquired copy (including the normal copy completing a merge), never for the merge output or promotion. Deploy is a successful hand/temp-to-board placement. Other hooks run once
+Operator prep events: gain, deploy, roundStart, prepEnd, buy, sell, merge, levelUp, battleResult. Gain uses the final acquired form.
+A purchase, reward, selection or gift completing a merge triggers only the elite trait. In-place promotion does not trigger gain. Deploy is a successful hand/temp-to-board placement. Other hooks run once
 per owned character, elite preferred; bench/temp count, and levelUp is shop level. [ASSUMED] Self-sale runs once
 from the removed piece in its sold form, including its final copy; remaining copies of that character do not run again. Only that player's state is affected. `gainItem.count` defaults to 1, integer 1–64, with ordinary pool/storage/merge rules.
 Acquisition still runs custom gain once [ASSUMED]. Separately, SERVER_GAIN discovery and forced dispatch expose

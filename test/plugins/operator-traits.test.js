@@ -18,7 +18,8 @@ import { makeBattle } from '../helpers/battleHarness.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { elementBurst } from '../../server/sim/attack/element.js';
-import { makeMatch, legalTileFor, DATA } from '../match/harness.js';
+import { makeCtx } from '../../server/match/effectsMeta.js';
+import { makeMatch, giveItem, legalTileFor, DATA } from '../match/harness.js';
 
 const CHAR = 'char_4145_ulpia',
   ID = 'chess_char_5_05_a',
@@ -76,7 +77,7 @@ test('official traits add by default, explicit replacement and removal restore e
   assert.ok(replaced.data.garrisons[replaced.data.chess[ID].garrisonIds[0]].operatorTrait);
 });
 
-test('gain once per acquisition, normal merge-triggering copy grants one, direct elite grants two', (t) => {
+test('gain once per acquisition, both merged and direct elites use the elite trait', (t) => {
   const { set } = put(t, official(true));
   const h = makeMatch({ data: set.data, mode: 'solo', fake: true }).start();
   h.toPrep(1);
@@ -87,14 +88,58 @@ test('gain once per acquisition, normal merge-triggering copy grants one, direct
     if (opts?.source === 'plugin:data-demo') calls.push(id);
     return acquire(id, opts);
   };
-  for (const source of ['buy', 'reward', 'grant']) ps.acquireChess(ID, { source });
-  assert.equal(calls.length, 3);
+  for (const expected of [1, 2, 4]) {
+    ps.shop.slots[0] = { kind: 'chess', id: ID, basePrice: 0 };
+    assert.ok(ps.buy(0).ok);
+    assert.equal(calls.length, expected);
+  }
   assert.equal(ps.allChess().filter((p) => p.id === ID.replace('_a', '_b')).length, 1);
   ps.acquireChess(ID.replace('_a', '_b'), { source: 'grant' });
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
   ps.promote(ps.acquireChess(ID));
-  assert.equal(calls.length, 6, 'promotion is not another acquisition');
+  assert.equal(calls.length, 7, 'promotion is not another acquisition');
   assert.deepEqual(h.logs.error, []);
+});
+
+test('On Obtain uses the final form for reward picks, choices and character gifts, but not promotion items', (t) => {
+  const { set } = put(t, official(true));
+  const h = makeMatch({ data: set.data, mode: 'solo', fake: true }).start().toPrep(1);
+  t.after(() => h.m.dispose());
+  const ps = h.ps('p_0');
+  let grants = 0;
+  const acquire = ps.acquireItem.bind(ps);
+  ps.acquireItem = (id, opts) => {
+    if (opts?.source === 'plugin:data-demo') grants++;
+    return acquire(id, opts);
+  };
+  ps.offers.unshift({ source: 'merge', slots: [ID, ID, ID].map((id) => ({ kind: 'chess', id })) });
+  assert.ok(ps.pickReward(1).ok);
+  assert.equal(grants, 1);
+  ps.acquireChess(ID, { source: 'choice' });
+  assert.equal(grants, 2);
+  const ctx = makeCtx(h.m, ps, { kind: 'garrison', key: 'gift' }, 'onPrepStart');
+  assert.ok(ctx.grantChess(ID, { requirePool: false, toast: false }));
+  assert.equal(grants, 4);
+  const upgrade = (form) => {
+    const p = ps.acquireChess(ID);
+    ps.counters['mydei:round'] = h.m.round;
+    ps.counters['mydei:pending'] = 1;
+    const item = giveItem(h.m, ps, 'chess_item_5_06_e_' + form);
+    assert.ok(h.m.handle('p_0', { t: 'g.equip', itemUid: item.uid, targetUid: p.uid }).ok);
+    return p;
+  };
+  const now = upgrade('b');
+  assert.ok(ps.gd.isGolden(now.id));
+  assert.equal(grants, 5);
+  assert.equal(ps.counters['mydei:pending'], 1);
+  // The next acquired normal copy spends this stack before equipping the delayed upgrade.
+  const later = upgrade('a');
+  assert.ok(!ps.gd.isGolden(later.id));
+  assert.equal(grants, 7);
+  h.m.dispatch(ps, 'onRoundStart', {});
+  assert.ok(ps.gd.isGolden(later.id));
+  assert.equal(grants, 7);
+  assert.equal(ps.counters['mydei:pending'], 1);
 });
 
 test('prep ownership is player-local, once per character, elite wins, last sale stops it', (t) => {

@@ -79,6 +79,8 @@ export class PlayerAcquire {
   acquireChess(chessId, { source = 'grant', toTemp = false, fromPool = true, silent = false } = {}) {
     const rec = this.gd.chess(chessId);
     if (!rec || this.m.bondChoice?.picked === null || this.m.chessExcluded(rec)) return null;
+    // Snapshot before stowing or merging. The member completing the trio does not repeat its own trait.
+    const restaurant = !!this.bonds?.bond_x_currency_protocol_grand_restaurant?.active;
     const base = this.gd.baseIdOf(chessId);
     const need = rec.isGolden ? this.gd.goldenCopies : 1;
     const taken = fromPool ? this.m.pool.take(base, need, { overdraw: true }) : 0;
@@ -92,11 +94,14 @@ export class PlayerAcquire {
       this.stow(piece, { allowTemp: true, toTemp });
       this.recompute();
     }
-    // [ASSUMED] Custom gain fires for the acquired copy, not the elite produced by a merge.
-    // Silent setup acquisitions are still acquisitions; official gain behavior stays unchanged.
-    gainAha(this, rec);
-    if (hasTraitFor(this.gd, rec.charId)) this.m.dispatch(this, 'onTraitGain', { piece, kind: 'chess', source });
-    if (!silent) this.m.dispatch(this, 'onGain', { piece: owned, kind: 'chess', source });
+    // A purchase, reward or gift that completes a merge yields just the resulting elite.
+    // In-place promotions never enter this path. All parts of the acquisition share one Mydei spend.
+    const acquired = this.gd.chess(owned.id);
+    const traitGain = { restaurant, bonus: undefined };
+    gainAha(this, acquired, traitGain);
+    if (hasTraitFor(this.gd, acquired.charId))
+      this.m.dispatch(this, 'onTraitGain', { piece: owned, kind: 'chess', source, traitGain });
+    if (!silent) this.m.dispatch(this, 'onGain', { piece: owned, kind: 'chess', source, traitGain });
     this.recompute();
     return owned;
   }
@@ -235,6 +240,8 @@ export class PlayerAcquire {
     // (the workshop names a recycle read point this codebase does not have).
     for (const it of items) this.stow(it, { allowTemp: true });
     this.checkItemMerges();
+    // Finish the destruction (including overflow refill) before snapshotting acquisition-time bond activation.
+    this.recompute();
     // The replacement follows the ordinary acquisition path.
     const np = this.acquireChess(newId, { source: 'transform' });
     this.recompute();

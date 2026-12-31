@@ -215,9 +215,17 @@ const AGLAEA_FILES = [
   'i18n/en.json',
   'test/aglaea.test.js',
 ].map((file) => `plugins/hsr-aglaea/${file}`);
-const MYDEI_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'i18n/en.json'].map(
-  (file) => `plugins/hsr-mydei/${file}`,
-);
+const MYDEI_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'data/trait.json',
+  'i18n/en.json',
+  'i18n/ja.json',
+  'i18n/ko.json',
+  'i18n/zh-TW.json',
+].map((file) => `plugins/hsr-mydei/${file}`);
 const TRAILBLAZER_FILES = [
   'README.md',
   'plugin.json',

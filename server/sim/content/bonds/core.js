@@ -938,6 +938,16 @@ export function registerMeta(registry) {
   }
   registry.bond(FLEET, { onActiveBonds: supply, onLayers: supply, onPrepStart: supply });
 
+  const restaurant = 'bond_x_currency_protocol_grand_restaurant';
+  function recordLetters(ctx) {
+    if (!ctx.bondActive(restaurant)) return;
+    // No item exists yet. Only permanent layers earn letters. Keep the high-water mark across reactivation.
+    const due = Math.floor(ctx.layers(restaurant) / 50);
+    const key = 'grandRestaurant:pendingLetters';
+    if (due > ctx.counter(key)) ctx.setCounter(key, due);
+  }
+  registry.bond(restaurant, { onActiveBonds: recordLetters, onLayers: recordLetters, onPrepStart: recordLetters });
+
   const prev = typeof registry.get === 'function' ? registry.get('bond:victoriaShip') : null;
   const handler = { ...(prev || {}) };
   for (const hook of HAMMER_HOOKS) {

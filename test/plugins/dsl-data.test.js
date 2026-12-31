@@ -22,6 +22,7 @@ import * as enemiesMod from '../../server/sim/content/enemies.js';
 import * as bossesMod from '../../server/sim/content/bosses.js';
 import { getData, getVersionData } from '../../server/data.js';
 import { rememberOfficialBounds } from '../../shared/plugins/officialBounds.js';
+import { applyFileOverlay } from '../../shared/i18nData.js';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
 
@@ -235,6 +236,43 @@ function characterContent(t, id, ...others) {
 
   return set;
 }
+
+test('Mydei localizes the entire ordinary and elite detail card and acquisition trait', (t) => {
+  const set = characterContent(t, 'hsr-mydei');
+  const files = contentSetFiles(set);
+  for (const lang of ['ja', 'ko', 'zh-TW']) {
+    const overlay = JSON.parse(files.get(`i18n/${lang}.json`).body);
+    const chess = applyFileOverlay(set.data.chess, overlay.files.chess).value;
+    const garrisons = applyFileOverlay(set.data.garrisons, overlay.files.garrisons).value;
+    const expected = JSON.parse(
+      fs.readFileSync(new URL(`../../plugins/hsr-mydei/i18n/${lang}.json`, import.meta.url), 'utf8'),
+    ).files;
+    for (const [suffix, rank] of [
+      ['a', 'normal'],
+      ['b', 'elite'],
+    ]) {
+      const id = `chess_x_hsr_mydei_one_${suffix}`;
+      const row = chess[id];
+      const text = expected.chess[id];
+      assert.ok(text, `${lang}: missing ${id}`);
+      assert.equal(row.name, text.name);
+      for (const [actual, translated] of [
+        [row.trait, text.trait],
+        [row.skill, text.skill],
+        [row.skills[0], text.skills[0]],
+        [row.talents[0], text.talents[0]],
+      ]) {
+        if (translated.name) assert.equal(actual.name, translated.name);
+        assert.ok(translated.desc);
+        assert.equal(actual.desc, translated.desc);
+        assert.equal(actual.descRaw, translated.descRaw);
+      }
+      const trait = `garrison_x_hsr_mydei_${rank}`;
+      assert.equal(garrisons[trait].desc, expected.garrisons[trait].desc);
+      assert.equal(garrisons[trait].descRaw, expected.garrisons[trait].descRaw);
+    }
+  }
+});
 
 for (const [id, stem] of [
   ['hsr-anaxa-test', 'anaxa_test_anaxa'],
@@ -2158,9 +2196,13 @@ test('Mydei repeats Hyacine once and Cipher grants coins on the board', async (t
   assert.equal(ps.counters['mydei:pending'], 1);
   const c = get('chess_x_hsr_cipher_one_a');
   assert.equal(ps.counters['mydei:pending'], 1);
+  get(my);
+  assert.equal(ps.counters['mydei:pending'], 2, 'Mydei spends one and grants two');
+  get(hy);
+  assert.equal(ps.counters['mydei:pending'], 1);
+  assert.equal(ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length, 2);
   get(hy);
   assert.equal(ps.counters['mydei:pending'], 0);
-  assert.equal(ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length, 2);
   const coins = () => ps.hand.filter((x) => x?.id === 'chess_item_1_03_e_a').length;
   h.m.dispatch(ps, 'onPrepStart', {});
   assert.equal(coins(), 0);

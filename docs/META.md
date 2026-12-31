@@ -706,6 +706,8 @@ Mydei's acquisition trait reserves one extra trigger for the next other acquisit
 When that trait has multiple native garrisons, the dispatcher replays the entire group once in its original order, after
 its regular triggers. The reservation is consumed before invoking the first eligible handler; nested acquisitions do not
 share it. This also applies when another effect manually triggers the character's acquisition garrisons.
+The Grand Restaurant checks activation before acquiring the new character; transformations recompute after destroying
+the original (and returning equipment and filling regular Bench slots) so the check sees the current membership.
 
 ### 2.4 The handler context (`ctx`)
 
@@ -1385,7 +1387,7 @@ overflow queue. Unchanged loadouts and other owners never replenish spent cards.
 
 ### Declarative operator traits (0.3.1, #671)
 
-`server/match/operatorTraits.js` compiles operator-owned `meta.on` through the existing prep DSL and dispatches through the existing context helpers. It requires no registry key. [ASSUMED] Gain is per acquired copy, deploy is hand/temp-to-board, and other hooks run once per still-owned character for that player (elite preferred, bench/temp included). Self-sale uses the removed piece and sold form once even for its final copy. SERVER_GAIN discovery/forced dispatch exposes custom gain separately, preserving the forced investor multiplier without another acquisition. The acquisition primitive covers bots, rewards and test grants; merge output does not acquire another copy. See [PLUGIN-DSL §10](PLUGIN-DSL.md#10-operator-traits-031-671) for events, item bounds and explicit official-trait replacement.
+`server/match/operatorTraits.js` compiles operator-owned `meta.on` through the existing prep DSL and dispatches through the existing context helpers. It requires no registry key. Gain uses the acquired form, including the resulting elite when a purchase, reward, choice or gift completes a merge. In-place promotion does not trigger gain. [ASSUMED] Deploy is hand/temp-to-board, and other hooks run once per still-owned character for that player (elite preferred, bench/temp included). Self-sale uses the removed piece and sold form once even for its final copy. SERVER_GAIN discovery/forced dispatch exposes custom gain separately, preserving the forced investor multiplier without another acquisition. The acquisition primitive covers bots, rewards and test grants; merge output does not acquire another copy. See [PLUGIN-DSL §10](PLUGIN-DSL.md#10-operator-traits-031-671) for events, item bounds and explicit official-trait replacement.
 
 ### Plugin offer hooks (0.3.1)
 

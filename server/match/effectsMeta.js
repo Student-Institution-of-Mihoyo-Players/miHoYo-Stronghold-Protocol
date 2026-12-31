@@ -40,7 +40,7 @@
 // (onRoundStart, EffectDispatcher.dispatchEliminated: 信标's gift — GitHub #86).
 
 import { fillEmptyGardenSlots } from './beastGarden.js';
-import { dispatchOperatorTraits, operatorTraitHandler } from './operatorTraits.js';
+import { dispatchOperatorTraits, operatorTraitHandler, takeGainBonus } from './operatorTraits.js';
 import { itemKey } from './gamedata.js';
 import { boardOrder, parseKey, tileKey } from './board.js';
 import { pieceBonds as bondsOfPiece } from './bondsMeta.js';
@@ -98,6 +98,11 @@ export const GARRISON_HOOK = Object.freeze({
 
 const KEY_RE = /^(garrison|band|bond|item|choice|effect|global):[A-Za-z0-9_\-.:#]+$/;
 export const MAX_DEPTH = 6;
+
+function replayGainGroup(group) {
+  if (!group?.repeat) return;
+  for (let i = 0; i < group.repeat; i++) for (const replay of group.replay) replay();
+}
 
 export class MetaRegistry {
   constructor() {
@@ -258,12 +263,6 @@ export class EffectDispatcher {
     return !pluginId || charge(this.scriptBudget, null, pluginId);
   }
 
-  _takeMydeiRepeat(ps) {
-    if (!ps.counters?.['mydei:pending'] || ps.counters['mydei:round'] !== this.m.round) return false;
-    ps.counters['mydei:pending'] = 0;
-    return true;
-  }
-
   _call(ps, key, handler, hook, source, ev, repeat = 1, gainGroup = null) {
     const fn =
       typeof handler[hook] === 'function'
@@ -311,15 +310,11 @@ export class EffectDispatcher {
     // Consume before any part of the trait runs, so a nested gain cannot steal the bonus.
     // Native traits can comprise multiple garrisons: replay the entire group in its original order.
     // An operator-owned DSL trait already comprises all actions in one handler.
-    if (
-      (hook === 'onTraitGain' || hook === 'onGain') &&
-      source.kind === 'garrison' &&
-      source.garrison?.effectKey !== 'HSR_MYDEI_REPEAT'
-    ) {
+    if ((hook === 'onTraitGain' || hook === 'onGain') && source.kind === 'garrison') {
       if (gainGroup) {
-        gainGroup.repeat ??= this._takeMydeiRepeat(ps);
+        gainGroup.repeat ??= takeGainBonus(ps, ev.traitGain);
         if (gainGroup.repeat) gainGroup.replay.push(() => runOnce(0));
-      } else if (this._takeMydeiRepeat(ps)) repeat++;
+      } else repeat += takeGainBonus(ps, ev.traitGain);
     }
     for (let i = 0; i < repeat; i++) if (!runOnce(i)) break;
   }
@@ -483,7 +478,7 @@ export class EffectDispatcher {
           gainGroup,
         );
       }
-      for (const replay of gainGroup?.replay ?? []) replay();
+      replayGainGroup(gainGroup);
     };
     if (hook === 'onGain' || hook === 'onSold') {
       if (ev && ev.piece && ev.piece.kind === 'chess') run(ev.piece, hook === 'onGain' ? 'gained' : 'sold');
@@ -572,7 +567,7 @@ export class EffectDispatcher {
         );
         n++;
       }
-      for (const replay of gainGroup?.replay ?? []) replay();
+      replayGainGroup(gainGroup);
     } finally {
       this.depth--;
     }
