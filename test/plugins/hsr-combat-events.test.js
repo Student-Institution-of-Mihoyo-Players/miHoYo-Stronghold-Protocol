@@ -96,7 +96,7 @@ test('hsr:punchlineLoss reports the Punchline a closing window takes', (t) => {
 });
 
 test('a neutral mark tagged hsr:spreadableMark spreads but never counts as a debuff', (t) => {
-  const { h, b, spawn } = field(t, ['026', '015'], {
+  const { h, b, spawn } = field(t, ['005'], {
     [B('area_attack')]: { active: true, tier: 3, count: 5, layers: 0 },
   });
   const op = h.unit(1);
