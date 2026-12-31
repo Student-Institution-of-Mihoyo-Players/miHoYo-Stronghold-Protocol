@@ -7,6 +7,7 @@ import { InPageSimHost, WorkerSimHost } from '../../public/js/battle/simHost.js'
 import { loadBrowserSim } from '../../public/js/battle/simLoader.js';
 import { forkSandbox } from '../../server/match/host/childHost.js';
 import { createBattleRunner } from '../../public/js/battle/runner.js';
+import { trackCombat } from '../../public/js/battle/metrics.js';
 import { createStore, initialState } from '../../public/js/store.js';
 import { validateC2S } from '../../shared/protocol.js';
 import {
@@ -126,6 +127,46 @@ test('runner on a real Worker reports its simulated cs and cached detail stats; 
   assert.equal(runner.state(), null);
   runner.dispose();
   assert.equal(e.host.stopped, true);
+});
+
+test('a script-plugin Worker runs the combat meter: same totals as in the page, off means none', async (t) => {
+  // the kit heals through the object form of battle.heal, the one an argument-dropping wrapper breaks
+  const source =
+    "export default function setup(sp) { sp.kits.register('chess_char_1_01_a', () => ({ install(battle, unit) { " +
+    'battle.every(1, () => battle.heal({ source: unit, target: unit, amount: 50 })); } })); }';
+  const set = makeScriptSet(source);
+  const spec = { ...fixtureSpec(), cs: set.cs };
+  const finish = async (combatMetrics) => {
+    const host = remote();
+    t.after(() => host.stop());
+    await host.load(set.cs, set);
+    await host.start(spec, { combatMetrics });
+    const read = host.combatReader();
+    for (let i = 0; i < 60 && !host.battle.finished; i++) await host.step(30);
+    assert.equal(host.battle.finished, true);
+    return { host, read, result: host.compactResult() };
+  };
+  const on = await finish(true);
+  const off = await finish(false);
+  assert.equal(off.read, null);
+  assert.equal(off.host.packet.combat, null, 'nothing extra travels while the meter is off');
+  assert.deepEqual(on.result, off.result, 'the meter does not change the battle');
+
+  const page = local();
+  await page.load('plain', { ...fixtureSet(), cs: 'plain' });
+  page.start({ ...spec, cs: undefined });
+  const control = trackCombat(page.battle);
+  while (!page.battle.finished) page.step(30);
+  const record = on.read();
+  assert.deepEqual(record.owners, ['p1']);
+  assert.ok(record.rows[0].damage > 0);
+  assert.equal(record.rows[0].damage, control().rows[0].damage);
+  assert.deepEqual(record.rows[0].split.damage, control().rows[0].split.damage);
+
+  // the parked Worker starts another battle: the old reader keeps the old totals
+  await on.host.start(spec, { combatMetrics: true });
+  assert.deepEqual(on.read(), record);
+  assert.equal(on.host.combatReader()().rows[0].damage, 0);
 });
 
 test('WorkerSimHost.start drops the previous battle events and stats', async () => {

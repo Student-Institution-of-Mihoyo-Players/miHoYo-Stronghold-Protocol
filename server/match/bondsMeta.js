@@ -43,7 +43,7 @@ export function applyGirlsBandSolo(ps) {
   }
   if (!candidates.length) return;
   const winner = candidates.length === 1 ? candidates[0] : ps.m.rngMeta.pick(candidates);
-  ps.addLayers(winner, 2, { requireActive: true, reason: 'girlsBand' });
+  ps.addLayers(winner, 2, { requireActive: true, reason: 'girlsBand', source: `bond:${GIRLS_BAND}` });
 }
 
 export const HARMONY_BOND = 'maniShip';

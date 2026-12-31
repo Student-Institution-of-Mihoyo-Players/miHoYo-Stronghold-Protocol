@@ -228,7 +228,7 @@ export function buyMiracle(ps, i, serial) {
         break;
       case 'study':
       case 'grow':
-        ps.addLayers(ELATION, id === 'study' ? 5 : 15, { reason: 'elation' });
+        ps.addLayers(ELATION, id === 'study' ? 5 : 15, { reason: 'elation', source: `bond:${ELATION}` });
         break;
       default:
         e.next[id] = (e.next[id] ?? 0) + 1;

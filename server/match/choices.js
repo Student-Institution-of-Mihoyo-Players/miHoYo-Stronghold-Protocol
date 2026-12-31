@@ -571,7 +571,8 @@ function applyDefault(m, ps, card) {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean);
-        for (const bid of bonds) ps.addLayers(bid, count, { requireActive: false, reason: 'choice' });
+        for (const bid of bonds)
+          ps.addLayers(bid, count, { requireActive: false, reason: 'choice', source: `choice:${card.id}` });
         handled = true;
         break;
       }

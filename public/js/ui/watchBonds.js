@@ -23,6 +23,7 @@
 
 import { BOND_LAYER_CAP } from '../../../shared/constants.js';
 import { sidesOf, nameOf, cameraLayers } from '../battle/observe.js';
+import { BAND as GIRLS_BAND } from './girlsBandFx.js';
 
 const isObj = (v) => !!v && typeof v === 'object';
 const playersOf = (pub) => (Array.isArray(pub?.players) ? pub.players.filter(isObj) : []);
@@ -289,6 +290,27 @@ export function toggleBond(open, id, ownerId, from) {
 }
 
 /**
+ * Where the layers of your own bond came from, { [sourceKey]: layers } (shared/layerSources.js): the server's book, plus
+ * the running battle's gains as long as the view does not carry them yet (the rule of withLiveLayers). Only you get your
+ * book (m.private), so a teammate's popup has none. Layers Full Ensemble lends for the battle are the extra key
+ * `temp:<少女乐队>`: in this list only, never in the book, and gone with the battle.
+ * @param {{ priv?: any, bondId: string, live?: Record<string, number>|null,
+ *   liveSources?: Record<string, Record<string, number>>|null, liveTemps?: Record<string, number>|null }} o
+ */
+export function ownLayerSources({ priv = null, bondId, live = null, liveSources = null, liveTemps = null }) {
+  const out = { ...(priv?.layerSources?.[bondId] || {}) };
+  const viewed = Number((priv?.bonds || []).find((b) => b?.bondId === bondId)?.layers) || 0;
+  const shown = Number(live?.[bondId]) || 0;
+  const lent = Number(liveTemps?.[bondId]) || 0;
+  // the lent layers are no gain: only the battle's real count says whether the view already carries its gains
+  const real = shown - lent;
+  if (real > viewed) for (const [key, n] of Object.entries(liveSources?.[bondId] || {})) out[key] = (out[key] ?? 0) + n;
+  const temporary = lent > 0 ? shown - Math.max(viewed, real) : 0;
+  if (temporary > 0) out[`temp:${GIRLS_BAND}`] = temporary;
+  return out;
+}
+
+/**
  * The bond popup's data, for the player it was opened for (never simply the strip's: a chip of the other half's unit
  * opens THAT player's bond): their entry with the live layers (as the strip and the chips show it), the member list's
  * board (your pieces, or their operators on the field on screen — ownerBoard) and their name (null for your own).
@@ -296,9 +318,20 @@ export function toggleBond(open, id, ownerId, from) {
  *   units?: any[]|null, live?: Record<string, Record<string, number>>|null }} o — units: the owner's operators in the
  *   battle on screen (battle/runner.js ownerOps; null outside client-side combat); live: the runner's bondLayers (null
  *   outside a battle)
- * @returns {{ bondId: string, ownerId: string, self: boolean, name: string|null, entry: any, priv: any }|null}
+ *   liveSources / liveTemps: the runner's bondLayerSources / bondLayerTemps. `sources`: ownLayerSources of your own bond, null for a teammate's
+ * @returns {{ bondId: string, ownerId: string, self: boolean, name: string|null, entry: any, sources: Record<string, number>|null, priv: any }|null}
  */
-export function popupView({ open, pub, priv = null, myId, field = null, units = null, live = null }) {
+export function popupView({
+  open,
+  pub,
+  priv = null,
+  myId,
+  field = null,
+  units = null,
+  live = null,
+  liveSources = null,
+  liveTemps = null,
+}) {
   if (!isObj(open) || typeof open.id !== 'string' || !open.id) return null;
   const ownerId = typeof open.ownerId === 'string' && open.ownerId ? open.ownerId : myId;
   const self = ownerId === myId;
@@ -309,6 +342,15 @@ export function popupView({ open, pub, priv = null, myId, field = null, units = 
     self,
     name: self ? null : nameOf(pub, ownerId),
     entry,
+    sources: self
+      ? ownLayerSources({
+          priv,
+          bondId: open.id,
+          live: live?.[myId],
+          liveSources: liveSources?.[myId],
+          liveTemps: liveTemps?.[myId],
+        })
+      : null,
     priv: self ? priv : ownerBoard(field, ownerId, units),
   };
 }
