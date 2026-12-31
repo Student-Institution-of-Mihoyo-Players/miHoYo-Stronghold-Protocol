@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-fu-xuan",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "b1504c8e43206326dcc16d31f529fa7e7e35ec05993ef4cd5d3fb86a9583e511",
+      "bytes": 2982
+    },
+    "assets/art/fu-xuan/avatar.webp": {
+      "sha256": "822d628fe47d72f6fd1102b781468a15955389dd8d41e7bbfd61283fa9a23b39",
+      "bytes": 23460
+    },
+    "assets/art/fu-xuan/illust.webp": {
+      "sha256": "6445e6eaf2ecdd5665a0408c9d6039d8474e9e025a3b9e53c0b8d0d2b81894ee",
+      "bytes": 143900
+    },
+    "assets/art/fu-xuan/portrait.webp": {
+      "sha256": "917d49946a71695ab432642b50ba561513626aacfa5039eab38287488dc797d6",
+      "bytes": 104832
+    },
+    "assets/art/fu-xuan/skill.png": {
+      "sha256": "b748e9e844b7451c768b72a6102f8bbe640a2bdfca516c2e978862def4aff496",
+      "bytes": 20675
+    },
+    "assets/spine/fu-xuan/fu-xuan.atlas": {
+      "sha256": "4e89cfad6c3979b6f493e506378ef6c6f14724890995bd8420745f795854419d",
+      "bytes": 2349
+    },
+    "assets/spine/fu-xuan/fu-xuan.png": {
+      "sha256": "49c89985d047bcce27c75c9b4a127fe6dcbb272e62c7927185d35cf1cab37c57",
+      "bytes": 310512
+    },
+    "assets/spine/fu-xuan/fu-xuan.skel": {
+      "sha256": "86d21072db96a6dea8e940ed08f05292b7db88f4725d418d52c0e3e4343c2245",
+      "bytes": 253908
+    },
+    "data/operator.json": {
+      "sha256": "3d7ae525420bb9d1693f5dfdf71ce88b1ec178ee8ae25f70532497595cf21f9b",
+      "bytes": 1755
+    },
+    "data/trait.json": {
+      "sha256": "95bf0baa095165357ae5a3b65ba7f563b2bd8702954f0c3c007a14841a5f5740",
+      "bytes": 1342
+    },
+    "i18n/en.json": {
+      "sha256": "801baa28af79c2acf9e4dd10edebcfa305ad7c50a194096d50597c81ee6aa7d2",
+      "bytes": 4242
+    },
+    "i18n/ja.json": {
+      "sha256": "c82ca3de6335058d8243b07a93d2286b47d7e02a8217bf48da3ca00ceddf7cde",
+      "bytes": 5298
+    },
+    "i18n/ko.json": {
+      "sha256": "a8be57412eef98a13836a2e142dc98d216f9ba24f95f4dc7fd3884b35d72c802",
+      "bytes": 5062
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "56de5c46cf293920605cbc32cfb615e8fb7078499669fa358e3b6cafd7b2b9a4",
+      "bytes": 4197
+    },
+    "plugin.json": {
+      "sha256": "0659d4b6089a3cf7fdbf98adcd9eac11747e63062565af180d11b8528b504d9c",
+      "bytes": 1561
+    },
+    "sim/index.js": {
+      "sha256": "4a962f2373de796e27f2e3c8602db7c76e53580e814fe24303e8999f09c5cdca",
+      "bytes": 4576
+    }
+  },
+  "spine": {
+    "assets/spine/fu-xuan/fu-xuan.skel": {
+      "sha256": "86d21072db96a6dea8e940ed08f05292b7db88f4725d418d52c0e3e4343c2245",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.2,
+        "AimRange": 3.2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -164.885,
+        "y": 0,
+        "width": 265.702,
+        "height": 396.835
+      }
+    }
+  }
+}

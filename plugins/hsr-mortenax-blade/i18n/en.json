@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_mortenax_blade_one_a": {
+        "name": "Mortenax Blade",
+        "skill": {
+          "name": "Buried Beneath the Blade",
+          "desc": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%.",
+          "descRaw": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%."
+        },
+        "skills": [
+          {
+            "name": "Buried Beneath the Blade",
+            "desc": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%.",
+            "descRaw": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes enemies within range with his sword, dealing Physical damage equal to 50% ATK. Talent: Gains 20% Sanctuary and receives 20% more healing.",
+          "descRaw": "Strikes enemies within range with his sword, dealing Physical damage equal to 50% ATK. Talent: Gains 20% Sanctuary and receives 20% more healing."
+        }
+      },
+      "chess_x_hsr_mortenax_blade_one_b": {
+        "name": "Mortenax Blade",
+        "skill": {
+          "name": "Buried Beneath the Blade",
+          "desc": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%.",
+          "descRaw": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%."
+        },
+        "skills": [
+          {
+            "name": "Buried Beneath the Blade",
+            "desc": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%.",
+            "descRaw": "Removes all of his own debuffs and expands his attack range. Every second, he loses 200 HP, deals Physical damage equal to 50% ATK to all enemy units within range and reduces their DEF by 30% for 0.8s. When he suffers a lethal effect during the skill, he leaves the skill and his HP is set to 50%."
+          }
+        ],
+        "trait": {
+          "desc": "Strikes enemies within range with his sword, dealing Physical damage equal to 50% ATK. Talent: Gains 20% Sanctuary and receives 20% more healing.",
+          "descRaw": "Strikes enemies within range with his sword, dealing Physical damage equal to 50% ATK. Talent: Gains 20% Sanctuary and receives 20% more healing."
+        },
+        "traitBase": {
+          "desc": "Strikes enemies within range with his sword, dealing Physical damage equal to 50% ATK. Talent: Gains 20% Sanctuary and receives 20% more healing.",
+          "descRaw": "Strikes enemies within range with his sword, dealing Physical damage equal to 50% ATK. Talent: Gains 20% Sanctuary and receives 20% more healing."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_mortenax_blade_crate": {
+        "eventTypeDesc": "Economy",
+        "desc": "<At the start of the Preparation Phase> Gain 1 [Simple Equipment Crate].",
+        "descRaw": "<At the start of the Preparation Phase> Gain <@ba.vup>1</> [Simple Equipment Crate]."
+      },
+      "garrison_x_hsr_mortenax_blade_crate_elite": {
+        "eventTypeDesc": "Economy",
+        "desc": "<At the start of the Preparation Phase> Gain 2 [Simple Equipment Crate].",
+        "descRaw": "<At the start of the Preparation Phase> Gain <@ba.vup>2</> [Simple Equipment Crate]."
+      }
+    }
+  }
+}

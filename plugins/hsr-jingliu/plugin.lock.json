@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-jingliu",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "6daa56b391464c762bb816b89ae5ed8185b56dcabc6413619360875de78cfc5e",
+      "bytes": 2716
+    },
+    "assets/art/jingliu/avatar.webp": {
+      "sha256": "624ea87ae5ed0dc805a8486267cc3e21f08b2c7314acc23ed54143635ade2d67",
+      "bytes": 22676
+    },
+    "assets/art/jingliu/illust.webp": {
+      "sha256": "9bb58414b79c961c65726fbf13b51359583a3c125cead0178ec4b248af94025b",
+      "bytes": 129992
+    },
+    "assets/art/jingliu/portrait.webp": {
+      "sha256": "859e87e5e8b7552945a635ce717945446b667f87ba3b5dcc72a4da1c7024da87",
+      "bytes": 99604
+    },
+    "assets/art/jingliu/skill.png": {
+      "sha256": "4588a89a6bcf99d97c09a6bd8974f4be874f859fbbbaf78dcbcaf93d5833ab79",
+      "bytes": 23458
+    },
+    "assets/spine/jingliu/jingliu.atlas": {
+      "sha256": "4ab76b2bc1aacf17439b8c8b068e396ef778a14dae797dcef0ed222b7f686909",
+      "bytes": 2356
+    },
+    "assets/spine/jingliu/jingliu.png": {
+      "sha256": "ff70d0e37e948501a384fa19152d67852202629e911a5e2d87d81ea382efe8c4",
+      "bytes": 229487
+    },
+    "assets/spine/jingliu/jingliu.skel": {
+      "sha256": "730501b03291c2a896dc5549a72ee78278abc14ff5d6b4b43e799ca5175946bc",
+      "bytes": 185045
+    },
+    "data/operator.json": {
+      "sha256": "22a1a7c80179aa29d31c12cab5ac259f7359768759576a8bcaa014cc8c5ba693",
+      "bytes": 1812
+    },
+    "data/trait.json": {
+      "sha256": "227764ffcfb368f07ddafc6eeb914c7566045f5f66208809f74e0c8cc26fbb3b",
+      "bytes": 1128
+    },
+    "i18n/en.json": {
+      "sha256": "b15416c0dd20b7272ad48ed6659d94ce09f64ba3ed9e99357df1ed28abf618fa",
+      "bytes": 3632
+    },
+    "i18n/ja.json": {
+      "sha256": "c3b1e2670dbed6073cf9a25af0cb878c3966a77fe7055481fcccb18279c35020",
+      "bytes": 3908
+    },
+    "i18n/ko.json": {
+      "sha256": "9a1dd5e86edb7131ab8e9b5a54b9ec24efd9b0f8b3638fa189a84b294af94384",
+      "bytes": 3888
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "cba584b70d615d6987d8953c8d6ef15b2c90487666a635882c8a279c78b5b8d3",
+      "bytes": 3215
+    },
+    "plugin.json": {
+      "sha256": "3d9296c2c32a188e3c0ae8998407f46ae5944980e51d895fabdc9b1236743ed7",
+      "bytes": 1562
+    },
+    "sim/index.js": {
+      "sha256": "7dd253fbfc3a859d69e89147d708ebde6ada499c65df32c473b4df521bd64998",
+      "bytes": 3246
+    }
+  },
+  "spine": {
+    "assets/spine/jingliu/jingliu.skel": {
+      "sha256": "730501b03291c2a896dc5549a72ee78278abc14ff5d6b4b43e799ca5175946bc",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3,
+        "AimRange": 3,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -177.512,
+        "y": 0,
+        "width": 258.695,
+        "height": 376.952
+      }
+    }
+  }
+}

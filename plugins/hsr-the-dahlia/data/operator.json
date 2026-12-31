@@ -1,0 +1,99 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_the_dahlia_one",
+  "name": "大丽花",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "projectile": "bolt",
+  "basicCombat": {},
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": ["bond_x_currency_protocol_break", "bond_x_currency_protocol_dreamweave"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_the_dahlia_break_layers"],
+      "golden": ["garrison_x_hsr_the_dahlia_break_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1300,
+        "atk": 330,
+        "def": 95,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, -1],
+        [-1, 0],
+        [-1, -1],
+        [-2, 0],
+        [-1, 1],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [0, -2],
+        [1, -1],
+        [1, 0],
+        [2, 0]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1650,
+        "atk": 410,
+        "def": 120,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, -1],
+        [-1, 0],
+        [-1, -1],
+        [-2, 0],
+        [-1, 1],
+        [0, 1],
+        [0, 2],
+        [1, 1],
+        [0, -2],
+        [1, -1],
+        [1, 0],
+        [2, 0]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_the_dahlia_enkindled_betrayal",
+      "name": "舔舐…背叛伸出火舌",
+      "desc": "持续期间内，范围内友方单位的击破特攻+50，击破效率+50%。每隔5秒，大丽花额外对范围内一名敌方单位造成一次50%攻击力的物理伤害，并造成20点削韧。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 16,
+      "spCost": 15,
+      "initSp": 0,
+      "bb": {
+        "break_effect": 50,
+        "break_efficiency": 0.5,
+        "interval": 5,
+        "atk_scale": 0.5,
+        "skill_toughness": 20,
+        "basic_toughness": 10,
+        "broken_damage_taken": 0.1,
+        "end_cooldown": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "用蜡烛点燃敌人，造成100%攻击力的物理伤害，并造成10点削韧。天赋：范围内处于弱点击破状态的敌方单位受到的伤害+10%。"
+  },
+  "kit": "generic"
+}

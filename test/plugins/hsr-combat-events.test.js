@@ -153,3 +153,54 @@ test('equipment gained this round is counted for prep-end traits and starts agai
   ps.startRound(3);
   assert.equal(ps.round.gainedEquips, undefined);
 });
+
+test('a hsrBreak buff raises Break Efficiency and Break Effect of its holder, and different keys add up', (t) => {
+  const { h, b, spawn } = field(t, ['055'], { [B('break')]: { active: false, tier: 0, layers: 0 } });
+  const [source, target] = [h.unit(1), spawn(1)];
+  const seen = [];
+  b.on('hsr:toughnessReduced', (e) => seen.push(e.amount));
+  const grant = (key, data) => b.addBuff(source, { key, duration: 5, data: { hsrBreak: data } });
+  reduceToughness(b, source, target, 10);
+  grant('a', { effect: 50, efficiency: 0.5 });
+  reduceToughness(b, source, target, 10);
+  grant('b', { efficiency: 0.25 });
+  reduceToughness(b, source, target, 10);
+  assert.deepEqual(seen, [10, 15, 17.5]);
+  target.toughness = 1;
+  const boosted = reduceToughness(b, source, target, 10);
+  b.removeBuff(source, 'a');
+  const other = spawn(3);
+  other.toughness = 1;
+  const base = reduceToughness(b, source, other, 10);
+  assert.ok(base > 0 && Math.abs(boosted / base - 1.5) < 1e-9, `${boosted} / ${base}`);
+  assert.deepEqual(b.errors, []);
+});
+
+test('takeOver moves settled damage as True DMG, multiplies between takers and never shares True DMG', (t) => {
+  const { h, b, spawn } = field(t, ['055', '002', '007']);
+  const [victim, first, second] = [h.unit(1), h.unit(2), h.unit(3)];
+  const foe = spawn(8);
+  for (const u of [victim, first, second]) u.hp = u.s.maxHp;
+  const taken = [];
+  const hit = (type, amount = 400) => {
+    const before = [victim, first, second].map((u) => u.hp);
+    b.dealDamage({ source: foe, target: victim, amount, type, calculation: 'resolved' });
+    return [victim, first, second].map((u, i) => before[i] - u.hp);
+  };
+  const [alone] = hit('phys');
+  assert.ok(alone > 0);
+  b.on('hpDamage', (ctx) => {
+    if (ctx.target !== victim) return;
+    taken.push(b.takeOver(ctx, first, 0.4), b.takeOver(ctx, second, 0.5), b.takeOver(ctx, victim, 0.5));
+  });
+  const shared = hit('phys');
+  const near = (a, e) => assert.ok(Math.abs(a - e) < 1e-6, `${a} != ${e}`);
+  [0.3, 0.4, 0.3].forEach((share, i) => near(shared[i], alone * share));
+  assert.equal(taken[2], 0);
+  const direct = hit('true', 100);
+  assert.deepEqual(direct.slice(1), [0, 0]);
+  near(direct[0], 100);
+  b.addBuff(first, { key: 'test:cut', mods: { physTakenMul: 0.1 } });
+  near(hit('phys')[1], alone * 0.4);
+  assert.deepEqual(b.errors, []);
+});

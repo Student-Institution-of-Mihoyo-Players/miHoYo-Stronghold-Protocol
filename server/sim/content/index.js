@@ -44,6 +44,7 @@ import { isVersionData } from './support/index.js';
 import { installChimeras } from './chimeras.js';
 import { installFollowUp } from './hsr/followUp.js';
 import { installBreak } from './hsr/break.js';
+import { installTakeOver } from './hsr/takeOver.js';
 import { installLittleGiants } from './hsr/littleGiants.js';
 import { installElation } from './hsr/elation.js';
 import { installDreamweave } from './hsr/dreamweave.js';
@@ -473,6 +474,7 @@ export function installContent(battle, { mode = 'full', extra = null } = {}) {
   if (mode === 'full') {
     installFollowUp(battle);
     installBreak(battle);
+    installTakeOver(battle);
     installCombo(battle);
     installElation(battle);
     installDefender(battle);

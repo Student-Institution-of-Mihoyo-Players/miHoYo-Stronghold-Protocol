@@ -1,0 +1,81 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_jingliu_one",
+  "name": "镜流",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": ["bond_x_currency_protocol_combo", "bond_x_currency_protocol_high_cloud_quintet"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_jingliu_quintet_hp"],
+      "golden": ["garrison_x_hsr_jingliu_quintet_hp_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 2300,
+        "atk": 440,
+        "def": 230,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 3
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 1],
+        [1, 1],
+        [-1, 2],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 2898,
+        "atk": 554,
+        "def": 290,
+        "aspd": 100,
+        "bat": 1.4,
+        "blockCnt": 3
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 1],
+        [1, 1],
+        [-1, 2],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_jingliu_shine_of_truth",
+      "name": "古镜照神",
+      "desc": "对范围内的地面敌人造成50%生命值上限的物理伤害，并施加3秒的寒冷。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WHEN_TAKEN_DAMAGE",
+      "duration": 0,
+      "spCost": 24,
+      "initSp": 4,
+      "bb": {
+        "hp_scale": 0.5,
+        "cold_duration": 3,
+        "drain_ratio": 0.01,
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "使用剑造成100%攻击力的物理伤害。天赋：若自身生命值不等于上限，每秒汲取周围4格角色各1%当前生命值的生命。"
+  },
+  "kit": "generic"
+}

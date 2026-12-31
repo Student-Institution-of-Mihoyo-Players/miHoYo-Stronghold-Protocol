@@ -1,0 +1,96 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_jiaoqiu_one",
+  "name": "椒丘",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
+  "basicCombat": {},
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": [
+      "bond_x_currency_protocol_area_attack",
+      "bond_x_currency_protocol_damage_over_time",
+      "bond_x_currency_protocol_xianzhou_fleet"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_jiaoqiu_equipment"],
+      "golden": ["garrison_x_hsr_jiaoqiu_equipment_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1400,
+        "atk": 280,
+        "def": 130,
+        "aspd": 100,
+        "bat": 1.8,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1780,
+        "atk": 350,
+        "def": 160,
+        "aspd": 100,
+        "bat": 1.8,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_jiaoqiu_cauldron",
+      "name": "鼎阵妙法，奇正相生",
+      "desc": "开启时，对范围内所有敌方单位施加【烬煨】和50%攻击力的持续伤害，持续10秒；处于【烬煨】状态下的单位被友方单位施加负面效果时，椒丘对施加者造成20%攻击力的生命恢复。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "spCost": 22,
+      "initSp": 2,
+      "bb": {
+        "dot_ratio": 0.5,
+        "duration_sec": 10,
+        "heal_scale": 0.2,
+        "aspd_down": 20,
+        "end_cooldown": 10
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "令地下喷出火柱，对敌方单体造成100%攻击力的法术伤害。天赋：范围内的敌人，若有持续伤害，攻击速度-20%。"
+  },
+  "kit": "generic"
+}

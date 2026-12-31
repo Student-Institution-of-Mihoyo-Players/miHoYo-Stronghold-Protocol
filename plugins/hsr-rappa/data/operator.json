@@ -1,0 +1,94 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_rappa_one",
+  "name": "乱破",
+  "position": "MELEE",
+  "attackKind": "melee",
+  "dmgType": "phys",
+  "basicCombat": {
+    "atkScale": 0.5,
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 3,
+    "bonds": ["bond_x_currency_protocol_break", "bond_x_currency_protocol_girls_band"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_rappa_sold"],
+      "golden": ["garrison_x_hsr_rappa_sold"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1500,
+        "atk": 480,
+        "def": 200,
+        "aspd": 100,
+        "bat": 1.1,
+        "blockCnt": 0
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, -1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, 1],
+        [1, -1],
+        [1, 0],
+        [1, 1]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1900,
+        "atk": 600,
+        "def": 250,
+        "aspd": 100,
+        "bat": 1.1,
+        "blockCnt": 0
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, -1],
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [0, 1],
+        [1, -1],
+        [1, 0],
+        [1, 1]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_rappa_aishiteru",
+      "name": "忍道•极•爱死天流",
+      "desc": "强化普通攻击：将手里剑沿自身旋转一周，对范围内的敌人造成50%攻击力的物理伤害和50点削韧，并额外造成50%的超击破伤害，并施加1层麻痹。持续3次攻击。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "spCost": 30,
+      "initSp": 10,
+      "bb": {
+        "ammo": 3,
+        "atk_scale": 0.5,
+        "skill_toughness": 50,
+        "super_break": 0.5,
+        "palsy": 1,
+        "basic_toughness": 5,
+        "break_sp": 3,
+        "break_bonus": 0.1,
+        "end_cooldown": 10
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "操作手里剑，对敌方单位造成50%攻击力的物理伤害和5点削韧，对其周围1格内的敌人造成一半的伤害和同等削韧。天赋：范围内的敌方单位被击破时，回复3点能量（若技能已开启则改为在结束时回复），并使下一次开启技能时获得的强化普通攻击造成的伤害和削韧提高10%。"
+  },
+  "kit": "generic"
+}

@@ -27,7 +27,7 @@ for (const c of source.characters) assert.match(c.id, /^\d{3}$/, `${c.name} need
 assert.equal(new Set(source.bonds.map(({ name }) => existingBonds.get(name))).size, 23);
 assert.deepEqual(
   [1, 2, 3, 4, 5].map((cost) => source.characters.filter((c) => c.cost === cost).length),
-  [13, 13, 12, 12, 10],
+  [13, 13, 13, 11, 10],
 );
 for (const cost of [1, 2, 3, 4, 5])
   assert.deepEqual(
@@ -82,7 +82,7 @@ const write = (name, doc) => {
 // Keep the full workbook above for membership checks. Standalone kits own both
 // forms and must never receive a second shop entry or a placeholder reward.
 const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 28);
+assert.equal(templates.length, 21);
 const operators = templates.map((c) => {
   const id = c.id;
   const position = positions[c.profession.split('+')[0]];
@@ -191,7 +191,7 @@ const hide = Object.entries(chess)
   .map(([id]) => ({ op: 'set', file: 'chess', id, path: ['visible'], value: false }));
 assert.equal(hide.length, 282);
 // A few official strategy and choice rewards name an exact old chess ID instead of drawing from the shop.
-// Replace those fixed grants with test pieces of the same cost so this room does not award old roster members.
+// Replace those fixed grants with test pieces of the same cost, or a lower one, so this room does not award old roster members.
 const replacements = new Map();
 const nextByTier = new Map();
 const fixedGrants = [];
@@ -200,7 +200,9 @@ for (const file of ['bands', 'choices', 'effects']) {
   const visit = (value, path = []) => {
     if (typeof value === 'string' && /^chess_char_.*_a$/.test(value) && chess[value]) {
       if (!replacements.has(value)) {
-        const tier = chess[value].tier;
+        // Tiers 2 and 3 have no placeholder left: fall back to the next cheaper tier that has one, never a dearer one.
+        let tier = chess[value].tier;
+        while (tier > 1 && !operators.some((op) => op.chess.tier === tier)) tier--;
         const candidates = operators
           .filter((op) => op.chess.tier === tier)
           .sort((a, b) => a.charId.localeCompare(b.charId));
@@ -223,15 +225,15 @@ const thresholds = source.bonds.flatMap(({ name, thresholds }) => [
 ]);
 // These strategies still grant a piece, but their original descriptions promised abilities of the replaced characters.
 const descriptionPatches = [];
-for (const [id, title] of [
-  ['band_mech', '暴躁铁皮'],
-  ['band_pith', '优等生'],
+for (const [id, title, cost] of [
+  ['band_mech', '暴躁铁皮', '同费用'],
+  ['band_pith', '优等生', ''], // tier 3: replaced by a cheaper placeholder
 ]) {
   for (const field of ['desc', 'descRaw']) {
     const value =
       field === 'descRaw'
-        ? `【${title}】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。`
-        : `【${title}】\n被动效果：第1回合获得1名同费用测试干员。`;
+        ? `【${title}】\n<@autochess.dgreen>被动效果</>：第1回合获得1名${cost}测试干员。`
+        : `【${title}】\n被动效果：第1回合获得1名${cost}测试干员。`;
     descriptionPatches.push({ op: 'set', file: 'bands', path: [id, field], value });
     descriptionPatches.push({ op: 'set', file: 'bands', path: [id, 'skills', 0, field], value });
   }

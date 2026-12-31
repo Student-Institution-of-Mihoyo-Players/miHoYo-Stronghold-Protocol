@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_the_dahlia_one_a": {
+        "name": "The Dahlia",
+        "skill": {
+          "name": "Lick... Enkindled Betrayal",
+          "desc": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range.",
+          "descRaw": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range."
+        },
+        "skills": [
+          {
+            "name": "Lick... Enkindled Betrayal",
+            "desc": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range.",
+            "descRaw": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range."
+          }
+        ],
+        "trait": {
+          "desc": "Sets the enemy alight with a candle, dealing Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Weakness Broken enemies in range take 10% more damage.",
+          "descRaw": "Sets the enemy alight with a candle, dealing Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Weakness Broken enemies in range take 10% more damage."
+        }
+      },
+      "chess_x_hsr_the_dahlia_one_b": {
+        "name": "The Dahlia",
+        "skill": {
+          "name": "Lick... Enkindled Betrayal",
+          "desc": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range.",
+          "descRaw": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range."
+        },
+        "skills": [
+          {
+            "name": "Lick... Enkindled Betrayal",
+            "desc": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range.",
+            "descRaw": "For the duration, allied units in range gain +50 Break Effect and +50% Weakness Break Efficiency. Every 5s, The Dahlia also deals Physical damage equal to 50% ATK and 20 Toughness Reduction to one enemy in range."
+          }
+        ],
+        "trait": {
+          "desc": "Sets the enemy alight with a candle, dealing Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Weakness Broken enemies in range take 10% more damage.",
+          "descRaw": "Sets the enemy alight with a candle, dealing Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Weakness Broken enemies in range take 10% more damage."
+        },
+        "traitBase": {
+          "desc": "Sets the enemy alight with a candle, dealing Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Weakness Broken enemies in range take 10% more damage.",
+          "descRaw": "Sets the enemy alight with a candle, dealing Physical damage equal to 100% ATK and 10 Toughness Reduction. Talent: Weakness Broken enemies in range take 10% more damage."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_the_dahlia_break_layers": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time an enemy in range is Weakness Broken, her own active bonds gain +1 layers (up to 8 per round).",
+        "descRaw": "<In battle> Each time an enemy in range is Weakness Broken, her own active bonds gain <@ba.vup>+1</> layers (up to 8 per round)."
+      },
+      "garrison_x_hsr_the_dahlia_break_layers_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time an enemy in range is Weakness Broken, her own active bonds gain +2 layers (up to 16 per round).",
+        "descRaw": "<In battle> Each time an enemy in range is Weakness Broken, her own active bonds gain <@ba.vup>+2</> layers (up to 16 per round)."
+      }
+    }
+  }
+}

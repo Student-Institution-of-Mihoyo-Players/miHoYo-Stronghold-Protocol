@@ -323,7 +323,6 @@
         3
       ],
       "members": [
-        "符玄",
         "克拉拉"
       ]
     },
@@ -590,7 +589,7 @@
     },
     {
       "name": "千冶•刃",
-      "cost": 4,
+      "cost": 3,
       "profession": "近卫",
       "bonds": [
         "幻月游戏",
@@ -598,7 +597,8 @@
         "群攻"
       ],
       "template": 3,
-      "id": "019"
+      "id": "019",
+      "standalonePlugin": "hsr-mortenax-blade"
     },
     {
       "name": "姬子•启行",
@@ -644,7 +644,8 @@
         "治疗"
       ],
       "template": 3,
-      "id": "023"
+      "id": "023",
+      "standalonePlugin": "hsr-luocha"
     },
     {
       "name": "符玄",
@@ -652,11 +653,11 @@
       "profession": "重装",
       "bonds": [
         "小小巨人",
-        "反击",
         "守护"
       ],
       "template": 3,
-      "id": "024"
+      "id": "024",
+      "standalonePlugin": "hsr-fu-xuan"
     },
     {
       "name": "镜流",
@@ -667,7 +668,8 @@
         "连击"
       ],
       "template": 2,
-      "id": "025"
+      "id": "025",
+      "standalonePlugin": "hsr-jingliu"
     },
     {
       "name": "椒丘",
@@ -679,7 +681,8 @@
         "群攻"
       ],
       "template": 2,
-      "id": "026"
+      "id": "026",
+      "standalonePlugin": "hsr-jiaoqiu"
     },
     {
       "name": "飞霄",
@@ -702,7 +705,8 @@
         "击破"
       ],
       "template": 1,
-      "id": "028"
+      "id": "028",
+      "standalonePlugin": "hsr-rappa"
     },
     {
       "name": "大丽花",
@@ -713,7 +717,8 @@
         "击破"
       ],
       "template": 3,
-      "id": "029"
+      "id": "029",
+      "standalonePlugin": "hsr-the-dahlia"
     },
     {
       "name": "赛飞儿",

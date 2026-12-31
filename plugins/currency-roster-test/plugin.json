@@ -5,7 +5,7 @@
     "zh": "崩坏：卫戍协议 · 阵容测试",
     "en": "Currency Protocol Roster Test"
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "app": ">=0.4.0 <0.5.0",
   "api": 3,
   "class": "content",
@@ -217,20 +217,6 @@
           }
         }
       },
-      "char_x_currency_roster_test_019": {
-        "avatar": "assets/art/019/avatar.webp",
-        "portrait": "assets/art/019/portrait.webp",
-        "illust": "assets/art/019/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/019/019.skel",
-            "atlas": "assets/spine/019/019.atlas",
-            "textures": [
-              "assets/spine/019/019.png"
-            ]
-          }
-        }
-      },
       "char_x_currency_roster_test_020": {
         "avatar": "assets/art/020/avatar.webp",
         "portrait": "assets/art/020/portrait.webp",
@@ -255,90 +241,6 @@
             "atlas": "assets/spine/021/021.atlas",
             "textures": [
               "assets/spine/021/021.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_023": {
-        "avatar": "assets/art/023/avatar.webp",
-        "portrait": "assets/art/023/portrait.webp",
-        "illust": "assets/art/023/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/023/023.skel",
-            "atlas": "assets/spine/023/023.atlas",
-            "textures": [
-              "assets/spine/023/023.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_024": {
-        "avatar": "assets/art/024/avatar.webp",
-        "portrait": "assets/art/024/portrait.webp",
-        "illust": "assets/art/024/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/024/024.skel",
-            "atlas": "assets/spine/024/024.atlas",
-            "textures": [
-              "assets/spine/024/024.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_025": {
-        "avatar": "assets/art/025/avatar.webp",
-        "portrait": "assets/art/025/portrait.webp",
-        "illust": "assets/art/025/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/025/025.skel",
-            "atlas": "assets/spine/025/025.atlas",
-            "textures": [
-              "assets/spine/025/025.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_026": {
-        "avatar": "assets/art/026/avatar.webp",
-        "portrait": "assets/art/026/portrait.webp",
-        "illust": "assets/art/026/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/026/026.skel",
-            "atlas": "assets/spine/026/026.atlas",
-            "textures": [
-              "assets/spine/026/026.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_028": {
-        "avatar": "assets/art/028/avatar.webp",
-        "portrait": "assets/art/028/portrait.webp",
-        "illust": "assets/art/028/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/028/028.skel",
-            "atlas": "assets/spine/028/028.atlas",
-            "textures": [
-              "assets/spine/028/028.png"
-            ]
-          }
-        }
-      },
-      "char_x_currency_roster_test_029": {
-        "avatar": "assets/art/029/avatar.webp",
-        "portrait": "assets/art/029/portrait.webp",
-        "illust": "assets/art/029/illust.webp",
-        "spine": {
-          "front": {
-            "skel": "assets/spine/029/029.skel",
-            "atlas": "assets/spine/029/029.atlas",
-            "textures": [
-              "assets/spine/029/029.png"
             ]
           }
         }
@@ -470,31 +372,10 @@
           "char_x_currency_roster_test_018": {
             "ref": "char_140_whitew"
           },
-          "char_x_currency_roster_test_019": {
-            "ref": "char_140_whitew"
-          },
           "char_x_currency_roster_test_020": {
             "ref": "char_140_whitew"
           },
           "char_x_currency_roster_test_021": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_023": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_024": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_025": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_026": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_028": {
-            "ref": "char_140_whitew"
-          },
-          "char_x_currency_roster_test_029": {
             "ref": "char_140_whitew"
           },
           "char_x_currency_roster_test_048": {

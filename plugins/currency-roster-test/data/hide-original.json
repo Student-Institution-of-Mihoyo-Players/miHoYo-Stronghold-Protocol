@@ -2585,7 +2585,7 @@
         "bbStr",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_023_a"
+      "value": "chess_x_currency_roster_test_048_a"
     },
     {
       "op": "set",
@@ -2595,7 +2595,7 @@
         "params",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_023_a"
+      "value": "chess_x_currency_roster_test_048_a"
     },
     {
       "op": "set",
@@ -2609,7 +2609,7 @@
         "bbStr",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_023_a"
+      "value": "chess_x_currency_roster_test_048_a"
     },
     {
       "op": "set",
@@ -2620,7 +2620,7 @@
         "items",
         0
       ],
-      "value": "chess_x_currency_roster_test_024_a"
+      "value": "chess_x_currency_roster_test_049_a"
     },
     {
       "op": "set",
@@ -2631,7 +2631,7 @@
         "items",
         1
       ],
-      "value": "chess_x_currency_roster_test_048_a"
+      "value": "chess_x_currency_roster_test_053_a"
     },
     {
       "op": "set",
@@ -2642,7 +2642,7 @@
         "items",
         2
       ],
-      "value": "chess_x_currency_roster_test_025_a"
+      "value": "chess_x_currency_roster_test_055_a"
     },
     {
       "op": "set",
@@ -2654,7 +2654,7 @@
         0,
         0
       ],
-      "value": "chess_x_currency_roster_test_049_a"
+      "value": "chess_x_currency_roster_test_057_a"
     },
     {
       "op": "set",
@@ -2678,7 +2678,7 @@
         "bbStr",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_023_a"
+      "value": "chess_x_currency_roster_test_048_a"
     },
     {
       "op": "set",
@@ -2688,7 +2688,7 @@
         "params",
         "chess"
       ],
-      "value": "chess_x_currency_roster_test_023_a"
+      "value": "chess_x_currency_roster_test_048_a"
     },
     {
       "op": "set",
@@ -3246,7 +3246,7 @@
         "band_pith",
         "desc"
       ],
-      "value": "【优等生】\n被动效果：第1回合获得1名同费用测试干员。"
+      "value": "【优等生】\n被动效果：第1回合获得1名测试干员。"
     },
     {
       "op": "set",
@@ -3257,7 +3257,7 @@
         0,
         "desc"
       ],
-      "value": "【优等生】\n被动效果：第1回合获得1名同费用测试干员。"
+      "value": "【优等生】\n被动效果：第1回合获得1名测试干员。"
     },
     {
       "op": "set",
@@ -3266,7 +3266,7 @@
         "band_pith",
         "descRaw"
       ],
-      "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。"
+      "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名测试干员。"
     },
     {
       "op": "set",
@@ -3277,7 +3277,7 @@
         0,
         "descRaw"
       ],
-      "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名同费用测试干员。"
+      "value": "【优等生】\n<@autochess.dgreen>被动效果</>：第1回合获得1名测试干员。"
     },
     {
       "op": "set",

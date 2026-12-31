@@ -13,6 +13,7 @@ const ACTIONS = new Set([
   'applyDot',
   'detonateDots',
   'reduceToughness',
+  'takeOver',
   'removeBuff',
   'spawnToken',
   'spawnEnemy',

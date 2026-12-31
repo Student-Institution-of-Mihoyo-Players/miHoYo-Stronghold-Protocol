@@ -120,6 +120,15 @@ function spread(battle, from, target, buff) {
 
 export function installAreaAttack(battle) {
   const teams = battle.players.filter((p) => bondTier(battle, p.playerId, id));
+  // Also without the bond: `debuffApplied` listeners (Jiaoqiu) rely on this classification.
+  battle.areaAttack = {
+    isDebuff(target, buff) {
+      return target.side === 'enemy' && debuff(buff);
+    },
+    extend(target, buff) {
+      return teams.some((p) => bondTier(battle, p.playerId, id) >= 3) && this.isDebuff(target, buff);
+    },
+  };
   if (!teams.length) return;
   // [ASSUMED] Shared field bonuses never stack. The attacking player's tier controls spread.
   const refresh = () => {
@@ -136,14 +145,6 @@ export function installAreaAttack(battle) {
   battle.on('deploy', refresh);
   battle.on('tick', refresh);
   refresh();
-  battle.areaAttack = {
-    isDebuff(target, buff) {
-      return target.side === 'enemy' && debuff(buff);
-    },
-    extend(target, buff) {
-      return this.isDebuff(target, buff) && teams.some((p) => bondTier(battle, p.playerId, id) >= 3);
-    },
-  };
   battle.on('damageApplied', ({ source, target, dmg }) => {
     if (
       source?.kind !== 'op' ||

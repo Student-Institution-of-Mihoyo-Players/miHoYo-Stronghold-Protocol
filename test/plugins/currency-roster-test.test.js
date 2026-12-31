@@ -34,7 +34,7 @@ const rosterChess = (data, key) => {
   const prefix = `char_x_${own.replaceAll('-', '_')}_`;
   return Object.values(data.chess).find((c) => c.charId.startsWith(prefix) && c.chessId.endsWith(`_${suffix}`)).chessId;
 };
-const HUNTER_PLUGINS = ['hsr-kafka', 'hsr-blade', 'hsr-silver-wolf-lv999', 'hsr-firefly'];
+const HUNTER_PLUGINS = ['hsr-kafka', 'hsr-blade', 'hsr-silver-wolf-lv999', 'hsr-firefly', 'hsr-mortenax-blade'];
 
 test('The Grand Restaurant counts bench members and repeats only subsequent gains, banking letters once', (t) => {
   const set = composed(t, ['hsr-mydei', 'hsr-castorice'], true);
@@ -532,7 +532,7 @@ test('AoE ATK spreads one debuff, keeps DoT clocks independent and pays fixed Tr
     data: new DataSource(data),
     autoFinish: false,
     bonds: { [id]: { active: true, tier: 3, count: 5, layers: 30 } },
-    units: ['椒丘', '景元'].map((name, i) => ({
+    units: ['翡翠', '景元'].map((name, i) => ({
       chessId: Object.values(data.chess).find((c) => c.name === shown(name) && !c.isGolden).chessId,
       uid: i + 1,
       row: 10,
@@ -645,17 +645,19 @@ test('AoE ATK spreads one debuff, keeps DoT clocks independent and pays fixed Tr
 
 test('Defender bond composes the roster members and localized layer tooltip', async (t) => {
   const id = 'bond_x_currency_protocol_guard';
-  const set = composed(t, ['hsr-yunli'], true);
+  const set = composed(t, ['hsr-yunli', 'hsr-fu-xuan'], true);
   const records = Object.values(set.data.chess);
   const members = records.filter(
     (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
   );
-  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['007', '024', '060']);
-  assert.ok(records.some((c) => c.charId.startsWith('char_x_hsr_yunli_') && c.bonds.includes(id)));
+  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['007', '060']);
+  for (const name of ['yunli', 'fu_xuan'])
+    assert.ok(records.some((c) => c.charId.startsWith(`char_x_hsr_${name}_`) && c.bonds.includes(id)));
   assert.deepEqual(set.data.bonds[id].thresholds, [2, 3]);
   // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
   const gd = new GameData(set.data, 'mode_multi_normal');
-  const [a, b, c] = members;
+  const [a, b] = members;
+  const c = set.data.chess.chess_x_hsr_fu_xuan_one_a;
   assert.ok(a.goldenId && set.data.chess[a.goldenId]);
   const count = (boardIds, benchIds = []) => {
     let uid = 1;
@@ -1422,7 +1424,7 @@ test('Summon weakening spreads through AoE ATK and deduplicates overlapping atta
       bond_x_currency_protocol_area_attack: { active: true, tier: 2, count: 3, layers: 0 },
       bond_x_currency_protocol_summon: { active: true, tier: 2, count: 3, layers: 0 },
     },
-    units: ['椒丘', '景元', '忘归人'].map((name, i) => ({
+    units: ['翡翠', '景元', '忘归人'].map((name, i) => ({
       chessId: Object.values(data.chess).find((c) => c.name === shown(name) && !c.isGolden).chessId,
       uid: i + 1,
       row: 10,
@@ -1516,7 +1518,7 @@ test('Summon live cap is resolved once in all five locales', async (t) => {
 
 test('Dreamweave counts the five distinct board members through a match and localizes the live share', async (t) => {
   const id = 'bond_x_currency_protocol_dreamweave';
-  const set = composed(t, ['hsr-black-swan', 'hsr-evernight-test', 'hsr-sparkle'], true);
+  const set = composed(t, ['hsr-black-swan', 'hsr-evernight-test', 'hsr-sparkle', 'hsr-the-dahlia'], true);
   assert.equal(set.data.bonds[id].isCore, true);
   const { data } = set;
   const match = makeMatch({
@@ -1531,10 +1533,7 @@ test('Dreamweave counts the five distinct board members through a match and loca
   match.toPrep(1, { band: match.m.gd.bandIds()[0] });
   const ps = match.ps('p_0');
   const members = Object.values(data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
-  assert.deepEqual(
-    members.map((c) => c.name).sort(),
-    ['长夜月', '黑天鹅', '花火', shown('大丽花'), shown('黄泉')].sort(),
-  );
+  assert.deepEqual(members.map((c) => c.name).sort(), ['长夜月', '黑天鹅', '花火', '大丽花', shown('黄泉')].sort());
   const deploy = (chessId) => {
     const tile = legalTileFor(match.m, ps, chessId);
     give(match.m, ps, chessId, 'board', tile);
@@ -1554,7 +1553,10 @@ test('Dreamweave counts the five distinct board members through a match and loca
   const h = makeBattle({ data: new DataSource(data), players: [ps.battleInput()] });
   h.step();
   assert.deepEqual(h.b.errors, []);
-  assert.equal(h.snapshot().dreamweave.length, 10);
+  // Every pair of the five members. Evernight's summon may add a link of its own, depending on the tiles.
+  const ops = new Set(h.b.allyUnits.filter((u) => u.kind === 'op').map((u) => u.id));
+  assert.equal(ops.size, 5);
+  assert.equal(h.snapshot().dreamweave.filter((pair) => pair.every((unit) => ops.has(unit))).length, 10);
   const files = contentSetFiles(set);
   const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
   store.setContent({
@@ -1632,12 +1634,12 @@ test('Elation does not put new ordinary Miracles over frozen characters', (t) =>
 });
 
 test('Little Giants counts six roster characters, excludes duplicates and shows live bonuses', async (t) => {
-  const set = composed(t, ['hsr-sparkle'], true),
+  const set = composed(t, ['hsr-sparkle', 'hsr-fu-xuan'], true),
     id = 'bond_x_currency_protocol_little_giants';
   const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
   assert.deepEqual(
     members.map((x) => x.name).sort(),
-    ['花火', ...['克拉拉', '刻律德菈', '符玄', '藿藿', '缇宝'].map(shown)].sort(),
+    ['花火', '符玄', ...['克拉拉', '刻律德菈', '藿藿', '缇宝'].map(shown)].sort(),
   );
   const files = contentSetFiles(set);
   const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
@@ -2299,10 +2301,7 @@ test('Stellaron Hunters show the five design members, ticket descriptions and sp
   const set = composed(t, HUNTER_PLUGINS, true);
   const { bonds, items, effects, chess } = set.data;
   const members = Object.values(chess).filter((c) => c.visible && !c.isGolden && c.bonds.includes(HUNTERS));
-  assert.deepEqual(
-    new Set(members.map((c) => c.name)),
-    new Set(['流萤', '银狼LV.999', shown('千冶•刃'), '刃', '卡芙卡']),
-  );
+  assert.deepEqual(new Set(members.map((c) => c.name)), new Set(['流萤', '银狼LV.999', '千冶•刃', '刃', '卡芙卡']));
   assert.ok(!bonds.bond_x_currency_roster_test_stellaron_hunters);
   const files = contentSetFiles(set);
   const store = createDataStore({ fetch: async () => ({ ok: false }), retryDelays: [] });
@@ -2335,10 +2334,10 @@ test('Stellaron Hunters show the five design members, ticket descriptions and sp
 });
 
 test('Girls Band only activates at one and four and raises lower active layers in the battle copy', (t) => {
-  const set = composed(t, ['hsr-sparxie', 'hsr-robin']),
+  const set = composed(t, ['hsr-sparxie', 'hsr-robin', 'hsr-rappa']),
     id = 'bond_x_currency_protocol_girls_band';
   const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
-  assert.deepEqual(members.map((c) => c.name).sort(), ['火花', '知更鸟', ...['乱破', '希露瓦'].map(shown)].sort());
+  assert.deepEqual(members.map((c) => c.name).sort(), ['火花', '知更鸟', '乱破', shown('希露瓦')].sort());
   for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
     const card = JSON.parse(
       fs.readFileSync(path.join(ROOT, 'plugins/currency-protocol/i18n/' + lang + '.json'), 'utf8'),
@@ -2452,14 +2451,15 @@ test('Girls Band solo grants two layers once at prep start and uses match RNG fo
 });
 
 test('Galactic Voyager grants active bonds once and repeats eligible prep-end traits across factions', (t) => {
-  const set = composed(t, ['hsr-aventurine', 'hsr-natasha', 'hsr-the-herta'], true);
+  const set = composed(t, ['hsr-aventurine', 'hsr-natasha', 'hsr-the-herta', 'hsr-luocha', 'hsr-rappa'], true);
   const id = 'bond_x_currency_protocol_stellar_travelers';
   const br = 'bond_x_currency_protocol_break';
   const guard = 'bond_x_currency_protocol_guard';
+  const aoe = 'bond_x_currency_protocol_area_attack';
   const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
   assert.deepEqual(
     members.map((c) => c.name).sort(),
-    ['娜塔莎', '砂金', '大黑塔', ...['忘归人', '波提欧', '罗刹', '克拉拉'].map(shown)].sort(),
+    ['娜塔莎', '砂金', '大黑塔', '罗刹', ...['忘归人', '波提欧', '克拉拉'].map(shown)].sort(),
   );
   const files = contentSetFiles(set);
   for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
@@ -2485,33 +2485,35 @@ test('Galactic Voyager grants active bonds once and repeats eligible prep-end tr
     return tile.join(',');
   };
   const gains = () => {
-    const counts = () => [id, br, guard].map((key) => ps.layers[key] ?? 0);
+    const counts = () => [id, br, guard, aoe].map((key) => ps.layers[key] ?? 0);
     const before = counts();
     h.m.dispatch(ps, 'onPrepEnd', { round: h.m.round });
     return counts().map((n, i) => n - before[i]);
   };
   deploy('053_a'); // Fugue
-  assert.deepEqual(gains(), [0, 0, 0]);
+  assert.deepEqual(gains(), [0, 0, 0, 0]);
   deploy('055_a'); // Boothill
-  deploy('028_a'); // Rappa has a prep-end trait, but is not a Voyager.
+  deploy('028_a'); // Rappa: the third Break member, without a prep-end trait
+  deploy('005_a'); // Jade: the second AoE ATK member, without a prep-end trait
+  deploy('015_a'); // Acheron has a prep-end trait, but is not a Voyager.
   assert.equal(ps.bonds[id].tier, 1);
-  assert.deepEqual(gains(), [2, 3, 0]);
+  assert.deepEqual(gains(), [2, 2, 0, 3]);
   const tile = deploy('002_a'); // Clara
   assert.equal(ps.bonds[id].tier, 2);
-  assert.deepEqual(gains(), [4, 4, 0]);
-  ps.layers[br] = 998;
+  assert.deepEqual(gains(), [4, 2, 0, 4]);
+  ps.layers[aoe] = 998;
   ps.recompute();
-  assert.deepEqual(gains(), [4, 1, 0]);
+  assert.deepEqual(gains(), [4, 2, 0, 1]);
   ps.board.delete(tile);
   ps.recompute();
-  assert.deepEqual(gains(), [2, 0, 0]);
+  assert.deepEqual(gains(), [2, 2, 0, 0]);
   deploy('002_a');
-  ps.layers[br] = 998;
+  ps.layers[aoe] = 998;
   ps.recompute();
   const expected = Object.fromEntries(
     Object.entries(ps.bonds)
       .filter(([, b]) => b.active)
-      .map(([key]) => [key, key === br ? 1 : 2]),
+      .map(([key]) => [key, key === aoe ? 1 : 2]),
   );
   h.m.endPrep();
   const cues = h.sent.filter(([, msg]) => msg.t === 'm.voyager');
@@ -2523,7 +2525,7 @@ test('Galactic Voyager grants active bonds once and repeats eligible prep-end tr
   assert.deepEqual(
     cue.uids.sort(),
     [...ps.board.values()]
-      .filter((p) => ['002_a', '028_a'].some((s) => p.id === rosterChess(set.data, s)))
+      .filter((p) => ['002_a', '015_a'].some((s) => p.id === rosterChess(set.data, s)))
       .map((p) => p.uid)
       .sort(),
   );
@@ -2533,7 +2535,7 @@ test('Galactic Voyager grants active bonds once and repeats eligible prep-end tr
 const PHANTASMOON = 'bond_x_currency_protocol_phantasmoon_games';
 
 function phantasmoonRoom(t, script) {
-  const set = composed(t, ['hsr-sunday', 'hsr-evanescia'], true);
+  const set = composed(t, ['hsr-sunday', 'hsr-evanescia', 'hsr-mortenax-blade'], true);
   const h = makeMatch({
     data: set.data,
     rules: set.rules,

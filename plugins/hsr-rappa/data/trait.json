@@ -1,0 +1,19 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_rappa_sold",
+      "value": {
+        "effectKey": "SERVER_MOST_BOND",
+        "eventType": "SERVER_CHESS_SOLD",
+        "eventTypeDesc": "经济",
+        "eventTypeIcon": "icon_money",
+        "desc": "<售出时>随机获得一名当前人数最多羁绊的角色（不高于当前商店等级；无法获得自身）。",
+        "descRaw": "<售出时>随机获得<@ba.vup>一名</>当前人数最多羁绊的角色（不高于当前商店等级；无法获得自身）。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

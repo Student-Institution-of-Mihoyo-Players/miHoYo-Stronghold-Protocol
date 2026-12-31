@@ -1,0 +1,43 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_jiaoqiu_equipment",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期开始时>场上每有1名携带装备的角色，使自身已激活的羁绊层数+2（每回合至多叠加6层）。",
+        "descRaw": "<整备期开始时>场上每有1名携带装备的角色，使自身已激活的羁绊层数<@ba.vup>+2</>（每回合至多叠加6层）。",
+        "bb": {
+          "layer": 2,
+          "max": 6
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_jiaoqiu_equipment_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期开始时>场上每有1名携带装备的角色，使自身已激活的羁绊层数+4（每回合至多叠加12层）。",
+        "descRaw": "<整备期开始时>场上每有1名携带装备的角色，使自身已激活的羁绊层数<@ba.vup>+4</>（每回合至多叠加12层）。",
+        "bb": {
+          "layer": 4,
+          "max": 12
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}

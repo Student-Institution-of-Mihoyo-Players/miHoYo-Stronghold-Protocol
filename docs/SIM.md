@@ -2124,7 +2124,7 @@ immediately. See the [source record](https://github.com/Student-Institution-of-M
 
 ### Currency Protocol Break
 
-The test roster applies listed native Toughness Reduction once per basic attack per target on a successful damage hit: Xueyi reduces 20, Rappa 5, and Firefly, The Dahlia, Fugue and Boothill 10. Healing and follow-on damage do not count. Character-specific skill mechanics remain separate from this test-roster implementation. No active tier is required for the initial Break.
+The test roster applies listed native Toughness Reduction once per basic attack per target on a successful damage hit: Xueyi reduces 20, and Firefly, Fugue and Boothill 10. Healing and follow-on damage do not count. Character-specific skill mechanics remain separate from this test-roster implementation. No active tier is required for the initial Break.
 
 At three members, the source owner's active Break bond grants deployed Break members +50% Weakness Break Efficiency plus 0.2 percentage points per layer, and +35% Break DMG plus 0.8 percentage points per layer. Weakness Broken targets take 100% Super Break DMG. At five members, the multiplier against Weakness Broken targets is 150%, and reducing a target that was not Weakness Broken also deals 50% Super Break DMG. At that tier, non-Break characters gain a base Toughness Reduction of 5 on each instance of eligible attack damage, including skill attack damage but excluding damage over time and true damage. These attacks can trigger Super Break but do not receive the member-only efficiency or damage bonuses.
 
@@ -2143,6 +2143,12 @@ The [Heal style](../plugins/currency-protocol/modules/bonds/healing/README.md) t
 `battle.applyDot(target, { source, key, ticks, atkRatio, type: "arts" })` costs one plugin action and adds the plugin tag. Use `amount` instead of `atkRatio` for flat damage. Independent applications tick after each interval (default 1s, minimum one simulation frame). Detonation leaves the clock unchanged. Provide a nonblank string key and a finite positive atkRatio (or a finite positive amount when atkRatio is absent or null). Invalid requests return null. Limits are 600 ticks including extensions and 256 simultaneous periodic effects per target across keys.
 
 `battle.detonateDots(targets, scale = 1)` triggers every periodic effect on the targets at once for `scale` of its damage. `battle.reduceToughness(source, target, base, bonuses)` applies the Break rules, with optional `efficiency`, `damage`, `effect` and `superBreak` bonuses. Each reduction that lands emits `hsr:toughnessReduced` with `{ source, target, amount, broke }` (a broken enemy prevents it, so nothing fires). Each costs one plugin action. Both reuse the rules behind the Damage over Time and Break bonds and work without the bond.
+
+A buff with `data: { hsrBreak: { effect, efficiency } }` gives its holder Break Effect points and Break Efficiency (a fraction) for every Toughness reduction it causes. Values under different buff keys add up, on top of `bonuses`.
+
+### Taking damage over (代替承受)
+
+`battle.takeOver(ctx, unit, ratio)`, called from an `hpDamage` handler, moves that share of the settled damage to `unit` as True DMG with the same credit. The victim's mitigation and shields have already acted; the taker's shields and reductions do not. Several takers multiply in call order. True DMG, gauge fills and HP loss are never shared. It costs one plugin action and returns the amount taken. See `server/sim/content/hsr/takeOver.js`.
 
 ### Extra skill casts
 

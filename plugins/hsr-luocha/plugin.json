@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-luocha",
+  "name": {
+    "zh": "星穹铁道 · 罗刹",
+    "en": "HSR · Luocha"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台治疗角色，技能期间队友攻击后获得治疗，并在队友生命值低于50%时立即救治一次。",
+    "en": "A healer who restores allies as they attack and rescues one ally who drops below half HP."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_luocha_one": {
+        "avatar": "assets/art/luocha/avatar.webp",
+        "portrait": "assets/art/luocha/portrait.webp",
+        "illust": "assets/art/luocha/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/luocha/luocha.skel",
+            "atlas": "assets/spine/luocha/luocha.atlas",
+            "textures": ["assets/spine/luocha/luocha.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_luocha_abyss_flower": "assets/art/luocha/skill.png"
+    }
+  }
+}

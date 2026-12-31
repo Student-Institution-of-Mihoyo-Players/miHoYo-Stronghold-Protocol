@@ -1,0 +1,41 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_mortenax_blade_crate",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "经济",
+        "eventTypeIcon": "icon_money",
+        "desc": "<整备期开始时>获得1个【简易装备箱】。",
+        "descRaw": "<整备期开始时>获得<@ba.vup>1</>个【简易装备箱】。",
+        "bb": {
+          "count": 1
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_mortenax_blade_crate_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "SERVER_PREP_START",
+        "eventTypeDesc": "经济",
+        "eventTypeIcon": "icon_money",
+        "desc": "<整备期开始时>获得2个【简易装备箱】。",
+        "descRaw": "<整备期开始时>获得<@ba.vup>2</>个【简易装备箱】。",
+        "bb": {
+          "count": 2
+        },
+        "bbStr": {
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}

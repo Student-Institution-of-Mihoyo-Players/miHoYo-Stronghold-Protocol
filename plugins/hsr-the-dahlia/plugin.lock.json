@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-the-dahlia",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "8348eeb42d717ba026c5beabae655ac0b324616687edb92a3ef9148b7880e3e8",
+      "bytes": 2942
+    },
+    "assets/art/the-dahlia/avatar.webp": {
+      "sha256": "2d230b2f0623ed80435dac7531bdc6c8fedf57061580196c430e292d9abc2c3f",
+      "bytes": 20078
+    },
+    "assets/art/the-dahlia/illust.webp": {
+      "sha256": "4c4b589b92435e012ce1987b6415f7d62964685c9c25912d120eb5935dae31ff",
+      "bytes": 149176
+    },
+    "assets/art/the-dahlia/portrait.webp": {
+      "sha256": "78f0a2d01949f1575ca025f4dd7f2e4c2761b757697b1cb5ba8e9c5294fbbd6e",
+      "bytes": 96938
+    },
+    "assets/art/the-dahlia/skill.png": {
+      "sha256": "60da4fa3ea19ad13b6734c2e4395eb21dc64d3373d98fbf34b8889da69c9822c",
+      "bytes": 14852
+    },
+    "assets/spine/the-dahlia/the-dahlia.atlas": {
+      "sha256": "1e27d0ffd7749931e79a43bb0310015247bc59830433ae2ebd353720b2707f2d",
+      "bytes": 4925
+    },
+    "assets/spine/the-dahlia/the-dahlia.png": {
+      "sha256": "3d1c4665dafc9b1fdd2f0b94190868fc0bb7259ac5e015a8696f51cf13e2ff50",
+      "bytes": 586827
+    },
+    "assets/spine/the-dahlia/the-dahlia.skel": {
+      "sha256": "70ef453df735fff0968a52f3f4aac6a7e708ead6c06630c467e9be19489f40bd",
+      "bytes": 562690
+    },
+    "data/operator.json": {
+      "sha256": "2a2d07e7acf4f0627f9c598013641b8d64ca2ced44da443c6e6571c370026ac6",
+      "bytes": 2331
+    },
+    "data/trait.json": {
+      "sha256": "9609e306881daaf11544e54de0b2e4f4f1fb2c84391946245ff1bcf40bc423e1",
+      "bytes": 1258
+    },
+    "i18n/en.json": {
+      "sha256": "b93f680d81349f5ea4f79fdbc37af8c7c3ab827d769e32ec2e51e66e47301e13",
+      "bytes": 4522
+    },
+    "i18n/ja.json": {
+      "sha256": "cee9165b7c1aeba778b36227195bfc077d8bd37263a7e1101f8b0b0fde9bd200",
+      "bytes": 4868
+    },
+    "i18n/ko.json": {
+      "sha256": "3039d0084cb81aa6f1623babe054d07f31f382f6ecf24b591d54526456debc30",
+      "bytes": 4882
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "f2261768d5814faac5550b3683cc68aaebf664b5281e35fc07c9cfcce3a31711",
+      "bytes": 4519
+    },
+    "plugin.json": {
+      "sha256": "e4e86ec11b5a2c758ca9d424d3d0767b233c043c7e1214bdcead779f4272400b",
+      "bytes": 1681
+    },
+    "sim/index.js": {
+      "sha256": "1d856c45dd2354d0675d365e7caedf371962182d541081133d5a0c5914981b78",
+      "bytes": 6629
+    }
+  },
+  "spine": {
+    "assets/spine/the-dahlia/the-dahlia.skel": {
+      "sha256": "70ef453df735fff0968a52f3f4aac6a7e708ead6c06630c467e9be19489f40bd",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 3.333,
+        "AimRange": 3.333,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -237.382,
+        "y": 0,
+        "width": 422.117,
+        "height": 389.128
+      }
+    }
+  }
+}

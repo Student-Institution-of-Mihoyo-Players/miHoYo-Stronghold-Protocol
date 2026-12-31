@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_fu_xuan_one_a": {
+        "name": "Fu Xuan",
+        "skill": {
+          "name": "Woes of Many Morphed to One",
+          "desc": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it.",
+          "descRaw": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it."
+        },
+        "skills": [
+          {
+            "name": "Woes of Many Morphed to One",
+            "desc": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it.",
+            "descRaw": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it."
+          }
+        ],
+        "trait": {
+          "desc": "Taps an enemy with a fingertip, dealing Physical damage equal to 100% ATK. Talent: Friendly units on the field gain 20% Sanctuary. When Fu Xuan suffers a lethal effect, prevents it and sets her HP to 50%. Triggers up to 2 times per battle.",
+          "descRaw": "Taps an enemy with a fingertip, dealing Physical damage equal to 100% ATK. Talent: Friendly units on the field gain 20% Sanctuary. When Fu Xuan suffers a lethal effect, prevents it and sets her HP to 50%. Triggers up to 2 times per battle."
+        }
+      },
+      "chess_x_hsr_fu_xuan_one_b": {
+        "name": "Fu Xuan",
+        "skill": {
+          "name": "Woes of Many Morphed to One",
+          "desc": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it.",
+          "descRaw": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it."
+        },
+        "skills": [
+          {
+            "name": "Woes of Many Morphed to One",
+            "desc": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it.",
+            "descRaw": "Stops attacking, restores 1 use of her Talent and blocks all enemies. When other friendly units take damage, Fu Xuan takes over 40% of it."
+          }
+        ],
+        "trait": {
+          "desc": "Taps an enemy with a fingertip, dealing Physical damage equal to 100% ATK. Talent: Friendly units on the field gain 20% Sanctuary. When Fu Xuan suffers a lethal effect, prevents it and sets her HP to 50%. Triggers up to 2 times per battle.",
+          "descRaw": "Taps an enemy with a fingertip, dealing Physical damage equal to 100% ATK. Talent: Friendly units on the field gain 20% Sanctuary. When Fu Xuan suffers a lethal effect, prevents it and sets her HP to 50%. Triggers up to 2 times per battle."
+        },
+        "traitBase": {
+          "desc": "Taps an enemy with a fingertip, dealing Physical damage equal to 100% ATK. Talent: Friendly units on the field gain 20% Sanctuary. When Fu Xuan suffers a lethal effect, prevents it and sets her HP to 50%. Triggers up to 2 times per battle.",
+          "descRaw": "Taps an enemy with a fingertip, dealing Physical damage equal to 100% ATK. Talent: Friendly units on the field gain 20% Sanctuary. When Fu Xuan suffers a lethal effect, prevents it and sets her HP to 50%. Triggers up to 2 times per battle."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_fu_xuan_prep_layers": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> Active bonds of Fu Xuan and the character 1 tile behind her gain +3 layers.",
+        "descRaw": "<When prep ends> Active bonds of Fu Xuan and the character 1 tile behind her gain <@ba.vup>+3</> layers."
+      },
+      "garrison_x_hsr_fu_xuan_prep_layers_elite": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> Active bonds of Fu Xuan and the character 1 tile behind her gain +6 layers.",
+        "descRaw": "<When prep ends> Active bonds of Fu Xuan and the character 1 tile behind her gain <@ba.vup>+6</> layers."
+      }
+    }
+  }
+}
