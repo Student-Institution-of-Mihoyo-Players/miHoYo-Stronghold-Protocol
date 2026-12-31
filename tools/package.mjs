@@ -168,15 +168,20 @@ export const PLAYER_DOC_DIRS = ['docs/examples/ui-theme-demo/'];
 export const AUTHOR_TEST_FILES = ['test/helpers/battleHarness.js', 'test/fixtures/operator-kits-data.json'];
 const MARCH7_FILES = [
   MARCH7_LOCK,
-  ...['README.md', 'plugin.json', 'data/operator.json'].map((file) => `plugins/hsr-march-test/${file}`),
+  ...['README.md', 'plugin.json', 'data/operator.json', 'i18n/en.json'].map((file) => `plugins/hsr-march-test/${file}`),
 ];
 const ANAXA_FILES = ['i18n/en.json', 'README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json'].map(
   (file) => `plugins/hsr-anaxa-test/${file}`,
 );
-const EVERNIGHT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'data/operator.json', 'data/token.json'].map(
-  (file) => `plugins/hsr-evernight-test/${file}`,
-);
-const WELT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'operators/hsr_welt.json'].map(
+const EVERNIGHT_FILES = [
+  'README.md',
+  'plugin.json',
+  'plugin.lock.json',
+  'data/operator.json',
+  'data/token.json',
+  'i18n/en.json',
+].map((file) => `plugins/hsr-evernight-test/${file}`);
+const WELT_FILES = ['README.md', 'plugin.json', 'plugin.lock.json', 'operators/hsr_welt.json', 'i18n/en.json'].map(
   (file) => `plugins/hsr-welt/${file}`,
 );
 const HYSILENS_FILES = [
@@ -291,7 +296,11 @@ const HSR_NEW_CHARACTER_FILES = [
     'data/operator.json',
     'data/trait.json',
     'sim/index.js',
+    // Some of these characters are translated into English only; a language without a file adds nothing.
     'i18n/en.json',
+    'i18n/ja.json',
+    'i18n/ko.json',
+    'i18n/zh-TW.json',
     ...(['hsr-castorice', 'hsr-lingsha', 'hsr-summeretto-robin'].includes(id) ? ['data/token.json'] : []),
     ...(HSR_META_SCRIPTS.has(id) ? ['meta/index.js'] : []),
   ].map((file) => `plugins/${id}/${file}`),
@@ -302,6 +311,7 @@ const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap((id) =>
     'plugin.json',
     'plugin.lock.json',
     'data/operator.json',
+    'data/trait.json',
     'i18n/en.json',
     'voice-catalog.json',
     ...(id === 'hsr-hyacine' ? ['data/token.json'] : []),
