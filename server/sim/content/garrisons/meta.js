@@ -193,8 +193,12 @@ H.HSR_CIPHER_COINS = {
 };
 H.HSR_MYDEI_REPEAT = {
   run(ctx) {
-    ctx.setCounter('mydei:round', ctx.round);
-    ctx.setCounter('mydei:pending', 1);
+    // The dispatcher has already spent at most one old stack. Each pass now earns one.
+    if (ctx.counter('mydei:round') !== ctx.round) {
+      ctx.setCounter('mydei:round', ctx.round);
+      ctx.setCounter('mydei:pending', 0);
+    }
+    ctx.incCounter('mydei:pending');
   },
 };
 

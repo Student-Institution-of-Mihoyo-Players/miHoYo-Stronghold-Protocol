@@ -2,7 +2,9 @@
 
 Enable `currency-protocol` and `hsr-mydei` in the room. Mydei is a tier-2 melee Guard with two block in both forms. His faction bonds are Beast Garden and The Grand Restaurant. Follow-Up is his combat style bond.
 
-On acquisition, repeat the next other character’s acquisition trait once this round. Every 200 HP lost or restored grants 1 SP and adds 10% to the next skill multiplier. The first three lethal hits set HP to 50% of maximum.
+Each activation of Mydei's On Obtain trait grants one stack for this round. When a character with an On Obtain trait is acquired, spend one existing stack to trigger the whole trait one additional time. This includes Mydei himself. Consume the stack before granting new ones. The Grand Restaurant adds a separate extra trigger, so acquiring Mydei with both bonuses spends one stack and grants three.
+
+Every 200 HP lost or restored grants 1 SP and adds 10% to the next skill multiplier. The first three lethal hits set HP to 50% of maximum.
 
 ## Throne of Bones (诛天焚骨的王座)
 

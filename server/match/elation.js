@@ -1,3 +1,4 @@
+import { takeGainBonus } from './operatorTraits.js';
 import { ELATION } from '../../shared/elation.js';
 import { clearGardenRollOverlays } from './beastGarden.js';
 import { miracles } from './elationCards.js';
@@ -34,10 +35,11 @@ function expireShopEffects(e) {
   e.twin = e.rebate = 0;
 }
 
-export function gainAha(ps, rec) {
+export function gainAha(ps, rec, gain) {
   if (!isAha(rec) || !rec.bonds?.includes(ELATION)) return;
-  state(ps).special++;
-  ps.shop.freeRefreshes++;
+  const count = 1 + takeGainBonus(ps, gain);
+  state(ps).special += count;
+  ps.shop.freeRefreshes += count;
 }
 const left = (ps, five = false) => ps.hand.find((p) => p?.kind === 'chess' && (!five || ps.gd.tierOf(p.id) === 5));
 const rewards = (ps, card) =>

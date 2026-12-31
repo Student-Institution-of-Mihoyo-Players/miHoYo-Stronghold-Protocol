@@ -21,7 +21,10 @@
   },
   "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
   "i18n": {
-    "en": "i18n/en.json"
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
   },
   "assets": {
     "chars": {

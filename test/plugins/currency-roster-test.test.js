@@ -36,6 +36,141 @@ const rosterChess = (data, key) => {
 };
 const HUNTER_PLUGINS = ['hsr-kafka', 'hsr-blade', 'hsr-silver-wolf-lv999', 'hsr-firefly'];
 
+test('The Grand Restaurant counts bench members and repeats only subsequent gains, banking letters once', (t) => {
+  const set = composed(t, ['hsr-mydei', 'hsr-castorice'], true);
+  const id = 'bond_x_currency_protocol_grand_restaurant';
+  const members = Object.values(set.data.chess).filter((c) => !c.isGolden && c.bonds?.includes(id));
+  assert.deepEqual(members.map((c) => c.name).sort(), ['万敌', '遐蝶', shown('白厄'), shown('昔涟')].sort());
+  const files = contentSetFiles(set);
+  for (const lang of ['en', 'ja', 'ko', 'zh-TW']) {
+    const localized = JSON.parse(files.get('i18n/' + lang + '.json').body.toString('utf8')).files;
+    const entry = localized.bonds[id];
+    const tag = { en: '<On Acquire>', ja: '<獲得時>', ko: '<획득 시>', 'zh-TW': '<獲得時>' }[lang];
+    for (const rank of ['normal', 'elite']) {
+      const trait = localized.garrisons['garrison_x_hsr_mydei_' + rank];
+      assert.equal(trait.desc.split(tag).length, 3);
+      assert.equal(trait.descRaw, trait.desc);
+    }
+    assert.match(entry.desc, /^<3.*\n.*<[^>]+>.*1.*\n<.*50/);
+    if (lang === 'en') assert.equal(entry.name, 'The Grand Restaurant');
+  }
+  const h = makeMatch({
+    data: set.data,
+    rules: set.rules,
+    mode: 'solo',
+    modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+    test: true,
+    fake: true,
+  }).start();
+  t.after(() => h.m.dispose());
+  h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+  const ps = h.ps('p_0');
+  const chess = (n) => rosterChess(set.data, n + '_a');
+  const get = (n) => ps.acquireChess(chess(n), { fromPool: false });
+  give(h.m, ps, chess('018'), 'hand');
+  give(h.m, ps, chess('018'), 'hand');
+  give(h.m, ps, chess('043'), 'hand');
+  assert.equal(ps.bonds[id].count, 2);
+  assert.equal(ps.bonds[id].active, false);
+  const third = get('007');
+  assert.ok(third);
+  assert.equal(ps.bonds[id].active, true);
+  assert.equal(ps.privateView().bonds.find((b) => b.bondId === id).countsHand, true);
+  assert.equal(ps.layers[id], 1);
+  get('007');
+  assert.equal(ps.layers[id], 3);
+  const letters = () => ps.counters['grandRestaurant:pendingLetters'] ?? 0;
+  ps.addLayers(id, 46);
+  assert.equal(letters(), 0);
+  ps.addLayers(id, 101);
+  assert.equal(letters(), 3);
+  const i = ps.hand.findIndex((p) => p?.id === chess('043'));
+  const [mydei] = ps.hand.splice(i, 1, null);
+  ps.recompute();
+  assert.equal(ps.bonds[id].active, false);
+  ps.hand[i] = mydei;
+  ps.recompute();
+  assert.equal(letters(), 3);
+  ps.hand[i] = null;
+  ps.recompute();
+  ps.addLayers(id, 50);
+  assert.equal(letters(), 3);
+  ps.hand[i] = mydei;
+  ps.recompute();
+  assert.equal(letters(), 4);
+  const free = ps.shop.freeRefreshes;
+  get('009');
+  assert.equal(ps.shop.freeRefreshes, free + 2);
+  get('043');
+  assert.equal(ps.counters['mydei:pending'], 2);
+  get('043');
+  assert.equal(ps.counters['mydei:pending'], 4, '2 - 1 + 3, even on merging Mydei');
+  get('009');
+  assert.equal(ps.shop.freeRefreshes, free + 5);
+  assert.equal(ps.counters['mydei:pending'], 3);
+  const layers = ps.layers[id];
+  get('007');
+  assert.equal(ps.layers[id], layers + 3);
+  assert.equal(ps.counters['mydei:pending'], 2);
+  // Old stacks neither trigger nor carry into Mydei's first grant of a new round.
+  h.m.round++;
+  get('043');
+  assert.equal(ps.counters['mydei:round'], h.m.round);
+  assert.equal(ps.counters['mydei:pending'], 2);
+});
+
+test('Grand Restaurant transformation snapshots membership after removing the carrier and filling the Bench', (t) => {
+  const set = composed(t, ['hsr-mydei']);
+  const id = 'bond_x_currency_protocol_grand_restaurant';
+  const targetBond = 'bond_x_currency_protocol_area_attack';
+  const chess = (n) => rosterChess(set.data, n + '_a');
+  for (const activates of [false, true]) {
+    for (const mydeiBonus of [false, true]) {
+      const h = makeMatch({
+        data: set.data,
+        rules: set.rules,
+        mode: 'solo',
+        modeId: officialModeId(set.data.config, 'solo', 'NORMAL'),
+        test: true,
+        fake: true,
+      }).start();
+      t.after(() => h.m.dispose());
+      h.toPrep(1, { band: h.m.gd.bandIds()[0] });
+      const ps = h.ps('p_0');
+      if (mydeiBonus) {
+        assert.ok(ps.acquireChess(chess('043'), { fromPool: false }));
+        assert.equal(ps.counters['mydei:pending'], 1);
+      } else give(h.m, ps, chess('043'));
+      give(h.m, ps, chess('018'));
+
+      let carrier;
+      if (activates) {
+        // Fill the regular Bench with non-members and put the third member in overflow.
+        carrier = give(h.m, ps, chess('002'));
+        for (let i = 0; i < ps.hand.length; i++) if (!ps.hand[i]) give(h.m, ps, chess('002'), 'hand', i);
+        const third = give(h.m, ps, chess('007'), 'temp', ps.temp.length);
+        assert.equal(ps.find(third.uid).area, 'temp');
+        assert.equal(ps.bonds[id].count, 2);
+        assert.equal(ps.bonds[id].active, false);
+        // The removed carrier frees a regular slot for the third member before the replacement is acquired.
+      } else {
+        carrier = give(h.m, ps, chess('007'));
+        assert.equal(ps.bonds[id].count, 3);
+        assert.equal(ps.bonds[id].active, true);
+      }
+
+      const before = ps.layers[targetBond] ?? 0;
+      const next = ps.transformChess(carrier, chess('005'));
+      assert.ok(next);
+      assert.equal(ps.find(carrier.uid), null);
+      assert.equal(ps.bonds[id].count, activates ? 3 : 2);
+      assert.equal(ps.bonds[id].active, activates);
+      assert.equal(ps.layers[targetBond], before + 1 + Number(activates) + Number(mydeiBonus));
+      if (mydeiBonus) assert.equal(ps.counters['mydei:pending'], 0);
+    }
+  }
+});
+
 test('Elation rolls at most one paid cover, protects the underlying shop and reserves special rolls for Aha', (t) => {
   const set = composed(t);
   const h = makeMatch({

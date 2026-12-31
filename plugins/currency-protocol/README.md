@@ -10,6 +10,8 @@ Do not move character records or art into this plugin yet. After the roster and 
 
 ## Current modules
 
+- [The Grand Restaurant (黄金大饭店)](modules/bonds/grand-restaurant/README.md) counts the bench, repeats On Obtain traits and tracks pending Bond Recruitment Letters.
+
 - [Summon (召唤)](modules/bonds/summon/README.md) boosts explicitly tagged summons at 2 members and weakens each enemy per distinct allied attacker at 3.
 
 - [Stellaron Hunters (星核猎手)](modules/bonds/stellaron-hunters/README.md) grants consumable bounties at 2 and 3 deployed members.
@@ -47,7 +49,7 @@ The 21 December design update specifies thresholds of 2, 3 and 5. The shared bon
 
 2 人口引爆倍率为单跳伤害的 100% + 1% × 层数。3 人口每个实例增伤 2% + 0.02% × 层数，减速固定 4%，最多计入 10 个。5 人口新施加的效果延长 2 秒。敌人倒下时，剩余效果转移到 1 格内最近的敌人，保留原来源、剩余跳数和下一跳时间。
 
-Mydei belongs to Beast Garden and The Grand Restaurant (faction bonds) and Counter (a combat style bond). The Grand Restaurant and Counter modules supply the icons, membership and board-count thresholds. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
+Mydei belongs to Beast Garden, The Grand Restaurant and Follow-Up. Beast Garden's shop covers, collection, bond layers and first battle effect are implemented; see the module README for the current rules and assumptions.
 
 Sunday belongs to Trailblaze Silver Rail and Phantasmoon Games (faction bonds) and Energy (a combat style bond).
 

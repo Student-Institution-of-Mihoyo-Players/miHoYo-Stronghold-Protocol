@@ -59,13 +59,13 @@
     "garrisons": {
       "garrison_x_hsr_mydei_normal": {
         "eventTypeDesc": "Special",
-        "desc": "On acquisition, repeat the next acquisition trait of another character once this round.",
-        "descRaw": "On acquisition, repeat the next acquisition trait of another character once this round."
+        "desc": "<On Acquire> The next time another character's <On Acquire> trait is triggered this round, it triggers one additional time.",
+        "descRaw": "<On Acquire> The next time another character's <On Acquire> trait is triggered this round, it triggers one additional time."
       },
       "garrison_x_hsr_mydei_elite": {
         "eventTypeDesc": "Special",
-        "desc": "On acquisition, repeat the next acquisition trait of another character once this round.",
-        "descRaw": "On acquisition, repeat the next acquisition trait of another character once this round."
+        "desc": "<On Acquire> The next time another character's <On Acquire> trait is triggered this round, it triggers one additional time.",
+        "descRaw": "<On Acquire> The next time another character's <On Acquire> trait is triggered this round, it triggers one additional time."
       }
     }
   }

@@ -220,7 +220,8 @@ test('Castorice dual SERVER_GAIN traits add +3 to own bonds and +3 to highest ac
 
 test('Mydei repeats the complete Castorice acquisition trait in order in either form', (t) => {
   const built = copyMediaFree(t, 'trusted', 'hsr-mydei', 'hsr-hyacine');
-  for (const [mydeiForm, form, manual] of [
+  for (const [mydeiForm, form, manual, restaurant = true] of [
+    ['a', 'a', false, false],
     ['a', 'a', false],
     ['b', 'b', false],
     ['b', 'b', true],
@@ -237,16 +238,16 @@ test('Mydei repeats the complete Castorice acquisition trait in order in either 
     const amount = form === 'a' ? 3 : 6;
     const energy = amount + 2;
     ps.layers = { [BOND_RESTAURANT]: 1, [BOND_ENERGY]: energy };
-    ps.bondCountBonus = { [BOND_RESTAURANT]: 10, [BOND_ENERGY]: 10 };
+    ps.bondCountBonus = { [BOND_RESTAURANT]: restaurant ? 10 : 0, [BOND_ENERGY]: 10 };
     ps.recompute();
     assert.ok(ps.bonds[BOND_ENERGY].active);
-    assert.ok(ps.bonds[BOND_RESTAURANT].active);
+    assert.equal(!!ps.bonds[BOND_RESTAURANT]?.active, restaurant);
 
     const mydei = ps.acquireChess('chess_x_hsr_mydei_one_' + mydeiForm, { fromPool: false });
     assert.ok(mydei);
     const trait = built.data.garrisons['garrison_x_hsr_mydei_' + (mydeiForm === 'a' ? 'normal' : 'elite')];
     assert.equal(trait.bb.count, 1);
-    assert.equal(ps.counters['mydei:pending'], 1);
+    assert.equal(ps.counters['mydei:pending'], restaurant ? 2 : 1);
 
     // Force a nested single-effect acquisition during the first native garrison.
     // It must neither steal nor share the compound trait's reserved repeat.
@@ -269,19 +270,26 @@ test('Mydei repeats the complete Castorice acquisition trait in order in either 
       const cas = give(h.m, ps, CHESS_PREFIX + form, 'hand');
       assert.equal(h.m.dispatcher.triggerGarrisons(ps, cas, 'SERVER_GAIN'), 2);
     } else assert.ok(ps.acquireChess(CHESS_PREFIX + form, { fromPool: false }));
-    assert.equal(ps.counters['mydei:pending'], 0);
-    // Self, top, self, top: Energy stays ahead of Restaurant. Self, self, top, top incorrectly picks Restaurant.
-    assert.equal(ps.layers[BOND_RESTAURANT], 1 + 2 * amount);
-    assert.equal(ps.layers[BOND_SUMMON], 2 * amount);
-    assert.equal(ps.layers[BOND_ENERGY], energy + 2 * amount);
+    const remaining = restaurant && form !== 'a' ? 1 : 0;
+    assert.equal(ps.counters['mydei:pending'], remaining);
+    // Complete passes (base, optional Restaurant, Mydei): Energy stays ahead of Restaurant. Self, self, top, top incorrectly picks Restaurant.
+    const first = restaurant ? 3 : 2;
+    assert.equal(ps.layers[BOND_RESTAURANT], 1 + first * amount);
+    assert.equal(ps.layers[BOND_SUMMON], first * amount);
+    assert.equal(ps.layers[BOND_ENERGY], energy + first * amount);
     if (!manual && form === 'a') {
-      assert.equal(nestedPending, 0);
-      assert.equal(ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length, 1);
+      assert.equal(nestedPending, restaurant ? 1 : 0);
+      assert.equal(
+        ps.gardens.bond_x_currency_protocol_chimera_garden.overlays.filter(Boolean).length,
+        restaurant ? 3 : 1,
+      );
     }
     assert.ok(ps.acquireChess(CHESS_PREFIX + form, { fromPool: false }));
-    assert.equal(ps.layers[BOND_RESTAURANT], 1 + 3 * amount);
-    assert.equal(ps.layers[BOND_SUMMON], 3 * amount);
-    assert.equal(ps.layers[BOND_ENERGY], energy + 3 * amount);
+    const total = (restaurant ? 5 : 3) + remaining;
+    assert.equal(ps.counters['mydei:pending'], 0);
+    assert.equal(ps.layers[BOND_RESTAURANT], 1 + total * amount);
+    assert.equal(ps.layers[BOND_SUMMON], total * amount);
+    assert.equal(ps.layers[BOND_ENERGY], energy + total * amount);
   }
 });
 

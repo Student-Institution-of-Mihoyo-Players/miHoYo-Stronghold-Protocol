@@ -6,15 +6,14 @@
       "id": "bond_x_currency_protocol_grand_restaurant",
       "value": {
         "name": "黄金大饭店",
-        "desc": "阵营羁绊，按在场成员人数计数。",
+        "desc": "<3人口>备战席的【黄金大饭店】也可以用于激活羁绊。\n角色<获得时>的特质可以额外触发1次。\n<每叠加50层>获得一个「羁绊聘请书」（待实装）。",
         "thresholds": [
-          2,
-          3,
-          4
+          3
         ],
-        "countMode": "BOARD",
+        "countMode": "BOARD_AND_DECK",
         "isCore": true,
-        "weight": 0
+        "weight": 0,
+        "activeCount": 3
       }
     }
   ]
