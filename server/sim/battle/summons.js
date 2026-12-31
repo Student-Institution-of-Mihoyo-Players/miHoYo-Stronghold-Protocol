@@ -68,7 +68,7 @@ export class BattleSummons {
     }
     if (!Number.isInteger(row) || !Number.isInteger(col) || !this.grid.inRect(row, col)) return null;
     const occ = this._occ[row * COLS + col];
-    if (!offGrid && occ && occ.alive && !opts.force) return null;
+    if (!offGrid && def.raw?.groundPatrol !== true && occ && occ.alive && !opts.force) return null;
     const dir =
       opts.dir != null
         ? normDir(opts.dir)

@@ -66,6 +66,7 @@ export const HOOKS = Object.freeze([
   'onBuy',
   'onSpend',
   'onMerge',
+  'onPromote',
   'onLevelUp',
   'onBattleStart',
   'onBattleResult',

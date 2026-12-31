@@ -1,0 +1,84 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_topaz_one",
+  "name": "托帕&账账",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 1,
+    "bonds": ["bond_x_currency_protocol_ten_thousand_stars", "bond_x_currency_protocol_summon"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_topaz_trait"],
+      "golden": ["garrison_x_hsr_topaz_trait_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1250,
+        "atk": 255,
+        "def": 110,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ],
+      "tokens": ["token_x_hsr_topaz_numby"]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1580,
+        "atk": 325,
+        "def": 135,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ],
+      "tokens": ["token_x_hsr_topaz_numby"]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_topaz_skill",
+      "name": "扭亏为盈！",
+      "desc": "若账账不在场或已被击倒，在托帕攻击范围内的地面格重新部署账账。其接下来3次冲刺额外造成100%攻击力的物理伤害，并对命中的敌人施加1秒晕眩。第3次冲刺后技能结束，恢复回能，冷却10秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": -1,
+      "spCost": 19,
+      "initSp": 0,
+      "bb": {
+        "end_cooldown": 10
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "远程物理单体。开技时若账账不在场，在托帕攻击范围内的地面格召唤账账。造成伤害后转移【负债证明】至目标，受到伤害提高15%，来自召唤物的伤害额外提高15%。"
+  },
+  "kit": "generic"
+}

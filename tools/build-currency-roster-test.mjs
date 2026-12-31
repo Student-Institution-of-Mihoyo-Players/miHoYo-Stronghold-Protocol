@@ -82,7 +82,7 @@ const write = (name, doc) => {
 // Keep the full workbook above for membership checks. Standalone kits own both
 // forms and must never receive a second shop entry or a placeholder reward.
 const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 35);
+assert.equal(templates.length, 32);
 const operators = templates.map((c) => {
   const id = c.id;
   const position = positions[c.profession.split('+')[0]];

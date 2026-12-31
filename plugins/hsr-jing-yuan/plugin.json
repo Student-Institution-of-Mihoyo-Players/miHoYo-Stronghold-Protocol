@@ -1,0 +1,50 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-jing-yuan",
+  "name": {
+    "zh": "星穹铁道 · 景元",
+    "en": "HSR · Jing Yuan"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json", "data/token.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json"
+  },
+  "description": {
+    "zh": "近战物理单体。每2次普攻使神君获得1段攻击段数，段数无上限。叠加后达到或超过10段时，若技能未开启，额外回复1点能量。",
+    "en": "Melee Physical. Every two basic attacks grant Lightning-Lord one hit with no cap. At 10 or more hits, each such gain also restores 1 SP while the skill is inactive."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_jing_yuan_one": {
+        "spine": {
+          "front": {
+            "skel": "assets/spine/jing-yuan/jing-yuan.skel",
+            "atlas": "assets/spine/jing-yuan/jing-yuan.atlas",
+            "textures": ["assets/spine/jing-yuan/jing-yuan.png"]
+          }
+        },
+        "avatar": "assets/art/jing-yuan/avatar.webp",
+        "portrait": "assets/art/jing-yuan/portrait.webp",
+        "illust": "assets/art/jing-yuan/illust.webp"
+      }
+    },
+    "skills": {
+      "skx_hsr_jing_yuan_skill": "assets/art/jing-yuan/skill.png"
+    }
+  }
+}

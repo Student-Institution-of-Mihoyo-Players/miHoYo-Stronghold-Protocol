@@ -263,6 +263,9 @@ const HSR_NEW_CHARACTER_FILES = [
   'hsr-sparkle',
   'hsr-kafka',
   'hsr-firefly',
+  'hsr-topaz',
+  'hsr-jing-yuan',
+  'hsr-fugue',
   'hsr-blade',
   'hsr-aventurine',
   'hsr-yao-guang',
@@ -276,8 +279,10 @@ const HSR_NEW_CHARACTER_FILES = [
     'data/trait.json',
     'sim/index.js',
     'i18n/en.json',
-    ...(id === 'hsr-castorice' ? ['data/token.json'] : []),
-    ...(['hsr-aventurine', 'hsr-yao-guang', 'hsr-silver-wolf-lv999'].includes(id) ? ['meta/index.js'] : []),
+    ...(['hsr-castorice', 'hsr-topaz', 'hsr-jing-yuan'].includes(id) ? ['data/token.json'] : []),
+    ...(['hsr-topaz', 'hsr-fugue', 'hsr-aventurine', 'hsr-yao-guang', 'hsr-silver-wolf-lv999'].includes(id)
+      ? ['meta/index.js']
+      : []),
   ].map((file) => `plugins/${id}/${file}`),
 );
 const HSR_SUPPORT_FILES = ['hsr-cipher', 'hsr-hyacine'].flatMap((id) =>

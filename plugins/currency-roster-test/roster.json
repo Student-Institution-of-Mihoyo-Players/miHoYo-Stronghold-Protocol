@@ -941,7 +941,8 @@
         "召唤"
       ],
       "template": 2,
-      "id": "048"
+      "id": "048",
+      "standalonePlugin": "hsr-topaz"
     },
     {
       "name": "景元",
@@ -952,7 +953,8 @@
         "召唤"
       ],
       "template": 3,
-      "id": "049"
+      "id": "049",
+      "standalonePlugin": "hsr-jing-yuan"
     },
     {
       "name": "桂乃芬",
@@ -1002,7 +1004,8 @@
         "击破"
       ],
       "template": 3,
-      "id": "053"
+      "id": "053",
+      "standalonePlugin": "hsr-fugue"
     },
     {
       "name": "黑天鹅",
