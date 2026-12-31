@@ -42,7 +42,7 @@ export function cipherKit(bb) {
             target,
             amount,
             type: 'true',
-            calculation: 'resolved',
+            fixedTrue: true,
             attackType: 'NONE',
             isSkill: true,
           });

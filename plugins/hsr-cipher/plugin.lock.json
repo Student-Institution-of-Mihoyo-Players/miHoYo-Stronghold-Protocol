@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "e525ee743722b2e6096be9c0ce12cefa60294667f79607a3f6197c049f138e11",
-      "bytes": 1938
+      "sha256": "523678dcbe4643270d1931e14e6378d4f5c744f113216709d9601d20723b7451",
+      "bytes": 1983
     },
     "assets/art/cipher/avatar.png": {
       "sha256": "99a6483fbb7a2a904479e142fe897d7e4c10181518754a1f28d1b51747f1c9fe",

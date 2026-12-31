@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "b1504c8e43206326dcc16d31f529fa7e7e35ec05993ef4cd5d3fb86a9583e511",
-      "bytes": 2982
+      "sha256": "1eebbee9fe0623172de9295d9c86efcbe72788e0cb4e7399de7abb611e92aaff",
+      "bytes": 3034
     },
     "assets/art/fu-xuan/avatar.webp": {
       "sha256": "822d628fe47d72f6fd1102b781468a15955389dd8d41e7bbfd61283fa9a23b39",

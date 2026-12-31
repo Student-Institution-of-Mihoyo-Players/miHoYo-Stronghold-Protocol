@@ -4,7 +4,7 @@ Enable Currency Protocol 0.1.6 or later and this plugin in the room. Both forms 
 
 At prep start, Cipher grants one Bond Coin (two when elite). With Beast Garden active, this also works from the bench.
 
-Cipher records 10% of the non-True HP damage that enemies in her attack range take, from any source. Her instant skill (30 SP, 10 initial, 10s cooldown) needs an enemy on her own tile or one of the eight tiles around it. It deals 100% ATK Arts damage to that enemy, pays out the whole record as True damage and applies 20% Vulnerability and 20% Weaken (the engine's ATK reduction) for 10s. Both forms use the same numbers.
+Cipher records 10% of the non-True HP damage that enemies in her attack range take, from any source. Her instant skill (30 SP, 10 initial, 10s cooldown) needs an enemy on her own tile or one of the eight tiles around it. It deals 100% ATK Arts damage to that enemy, pays out the whole record as True damage, which ignores shields and damage modifiers, and applies 20% Vulnerability and 20% Weaken (the engine's ATK reduction) for 10s. Both forms use the same numbers.
 
 - [ASSUMED] The skill's own hit joins the record before the payout when the target is also in her attack range. The debuffs follow the payout, so they do not raise it.
 - [ASSUMED] If the hit defeats the target, the record stays for the next cast.

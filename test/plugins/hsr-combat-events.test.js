@@ -202,5 +202,15 @@ test('takeOver moves settled damage as True DMG, multiplies between takers and n
   near(direct[0], 100);
   b.addBuff(first, { key: 'test:cut', mods: { physTakenMul: 0.1 } });
   near(hit('phys')[1], alone * 0.4);
+  // The share is True DMG: the taker's own shield and damage modifiers do not act, lethal prevention does.
+  b.addBuff(first, { key: 'test:shield', shield: 1e6 });
+  b.addBuff(first, { key: 'test:less', mods: { dmgTakenMul: 0.1 } });
+  near(hit('phys')[1], alone * 0.4);
+  first.hp = 1;
+  b.on('fatal', (ev) => {
+    if (ev.unit === first) ev.prevented = true;
+  });
+  hit('phys');
+  assert.ok(first.alive);
   assert.deepEqual(b.errors, []);
 });

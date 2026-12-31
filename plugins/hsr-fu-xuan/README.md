@@ -13,7 +13,7 @@ Standalone character plugin for 符玄. It requires `currency-protocol` 0.1.21 o
 
 The trait uses the built-in `SERVER_ADD_BOND_POSITION` effect. It works from the board only, and Galactic Voyager repeats it. A bond both characters share gains the layers twice, as with the original trait.
 
-Taking over follows the archive glossary. It happens after the victim's own DEF, Sanctuary and shields, and she receives the share as True DMG from the same source. Several Fu Xuans act in deployment order and multiply (40%, then 40% of the rest). True DMG and HP loss are never shared, so no share is passed on twice. A share can be lethal and then uses her talent.
+Taking over follows the archive glossary. It happens after the victim's own DEF, Sanctuary and shields, and she receives the share as True DMG from the same source, which ignores her own shields and damage modifiers. Several Fu Xuans act in deployment order and multiply (40%, then 40% of the rest). True DMG and HP loss are never shared, so no share is passed on twice. A share can be lethal and then uses her talent.
 
 ## Assumptions
 

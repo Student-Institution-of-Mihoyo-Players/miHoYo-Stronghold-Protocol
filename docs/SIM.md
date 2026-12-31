@@ -2147,7 +2147,7 @@ A buff with `data: { hsrBreak: { effect, efficiency } }` gives its holder Break 
 
 ### Taking damage over (代替承受)
 
-`battle.takeOver(ctx, unit, ratio)`, called from an `hpDamage` handler, moves that share of the settled damage to `unit` as True DMG with the same credit. The victim's mitigation and shields have already acted; the taker's shields and reductions do not. Several takers multiply in call order. True DMG, gauge fills and HP loss are never shared. It costs one plugin action and returns the amount taken. See `server/sim/content/hsr/takeOver.js`.
+`battle.takeOver(ctx, unit, ratio)`, called from an `hpDamage` handler, moves that share of the settled damage to `unit` as True DMG with the same credit. The victim's mitigation and shields have already acted; the taker's shields and reductions do not (`fixedTrue`), while lethal prevention does. Several takers multiply in call order. True DMG, gauge fills and HP loss are never shared. It costs one plugin action and returns the amount taken. See `server/sim/content/hsr/takeOver.js`.
 
 ### Extra skill casts
 

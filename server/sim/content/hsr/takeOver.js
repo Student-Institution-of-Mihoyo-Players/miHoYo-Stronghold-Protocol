@@ -23,7 +23,7 @@ export function takeOver(battle, ctx, unit, ratio) {
       target: unit,
       amount,
       type: 'true',
-      calculation: 'resolved',
+      fixedTrue: true, // the taker's own shields and modifiers do not act; lethal prevention does
       tags: [TAG],
     });
   });
