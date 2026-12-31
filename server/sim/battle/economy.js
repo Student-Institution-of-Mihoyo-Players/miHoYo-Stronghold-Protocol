@@ -3,6 +3,7 @@
 // Installed on Battle.prototype by server/sim/Battle.js (a method container: never instantiated; `this` is the battle).
 
 import { layerGainRoom } from '../../../shared/constants.js';
+import { battleLayerSource, noteLayers } from '../../../shared/layerSources.js';
 
 export class BattleEconomy {
   // Optional source is presentation attribution; the return value and DP arithmetic stay unchanged.
@@ -63,6 +64,10 @@ export class BattleEconomy {
     const add = layerGainRoom(real, ctx.n);
     if (!(add > 0)) return 0;
     pp.layerGains[bondId] = (pp.layerGains[bondId] ?? 0) + add;
+    // display only (叠层详情); the field exists once something was gained. An extra from the hook counts for the same source.
+    pp.layerSources ??= {};
+    noteLayers(pp.layerSources, bondId, battleLayerSource({ reason, source, bondId, bandId: ps?.bandId }), add);
+    if (ps) ps.layerSources = pp.layerSources;
     if (ps?.ensembleRealLayers?.[bondId] != null) ps.ensembleRealLayers[bondId] = real + add;
     if (ps && ps.bonds[bondId]) {
       const current = ps.bonds[bondId].layers ?? 0;

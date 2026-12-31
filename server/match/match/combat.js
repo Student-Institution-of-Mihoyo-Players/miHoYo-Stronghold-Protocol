@@ -226,6 +226,7 @@ export class MatchCombat {
         const gains = pp && pp.layerGains && typeof pp.layerGains === 'object' ? pp.layerGains : null;
         if (ps && gains && Object.keys(gains).length) {
           ps.pendingLayerGains = { ...gains };
+          ps.pendingLayerSources = pp.layerSources ?? null;
           ps.dirty();
         }
       }

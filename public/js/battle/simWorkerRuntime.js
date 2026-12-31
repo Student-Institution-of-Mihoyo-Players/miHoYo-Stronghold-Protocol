@@ -1,11 +1,22 @@
 // Kept separate from the browser port so the same engine/packets can be verified with a Node worker.
 import { InPageSimHost } from './simHost.js';
+import { trackCombat, COMBAT_SNAPSHOT_SECONDS } from './metrics.js';
 
 export function createSimWorker({ loadSim, prepareScripts = browserScripts } = {}) {
   const host = new InPageSimHost(loadSim ? { loadSim } : {});
   let loaded = false;
   let loadingStarted = false;
   let installScripts = null;
+  // 作战统计: the meter runs beside the Battle here and only its totals travel. Null unless `start` asked for it.
+  let combat = null;
+  let combatSentAt = -Infinity;
+  const combatSnapshot = () => {
+    if (!combat) return null;
+    const b = host.battle;
+    if (!b.finished && b.time - combatSentAt < COMBAT_SNAPSHOT_SECONDS) return null;
+    combatSentAt = b.time;
+    return combat();
+  };
   const packet = (step = null) => {
     const b = host.battle;
     const pids = (host.spec.players || []).map((p) => p.playerId);
@@ -37,11 +48,16 @@ export function createSimWorker({ loadSim, prepareScripts = browserScripts } = {
       players: Object.fromEntries(
         pids.map((id) => [
           id,
-          { bonds: b.getPlayer(id)?.bonds, ensembleRealLayers: b.getPlayer(id)?.ensembleRealLayers },
+          {
+            bonds: b.getPlayer(id)?.bonds,
+            ensembleRealLayers: b.getPlayer(id)?.ensembleRealLayers,
+            layerSources: b.getPlayer(id)?.layerSources,
+          },
         ]),
       ),
       ops: Object.fromEntries(pids.map((id) => [id, host.ownerOps(id)])),
       meter: { lp: host.meter.lp },
+      combat: combatSnapshot(),
       progress: host.progress(),
       left: host.spec.kind === 'unite' ? host.uniteLeft() : null,
       result: b.finished
@@ -73,6 +89,8 @@ export function createSimWorker({ loadSim, prepareScripts = browserScripts } = {
     switch (method) {
       case 'start':
         host.start(args[0]);
+        combat = args[1]?.combatMetrics ? trackCombat(host.battle) : null;
+        combatSentAt = -Infinity;
         return packet();
       case 'step': {
         if (!Number.isInteger(args[0]) || args[0] < 0 || args[0] > 600) throw new Error('invalid step count');
@@ -84,6 +102,10 @@ export function createSimWorker({ loadSim, prepareScripts = browserScripts } = {
         return host.ownerOps(args[0]);
       case 'syncPool':
         host.syncPool(...args);
+        return true;
+      case 'stopCombat':
+        combat?.stop();
+        combat = null;
         return true;
       case 'forceEnd':
         host.forceEnd(args[0]);

@@ -8,6 +8,8 @@
 
 import { startMiracleLog, prepareElation, elationInput } from '../elation.js';
 import { deploymentBonds } from '../../../shared/pluginDeployment.js';
+import { layerGainRoom } from '../../../shared/constants.js';
+import { copyLayerBook, noteBattleLayers } from '../../../shared/layerSources.js';
 import { boardOrder, pieceDir } from '../board.js';
 import { equippedItemProgress } from '../itemProgress.js';
 import { syncCommand, commandBattleInput, keepsFunds } from '../bandCommands.js';
@@ -26,6 +28,7 @@ export class PlayerRound {
     startMiracleLog(this);
     this.round = { refreshes: 0, buys: 0, sells: 0, spent: 0, gainedChess: 0, arts: 0 };
     this.pendingLayerGains = null; // settled (or lapsed) at the last SETTLE
+    this.pendingLayerSources = null;
     if (r > 1) this.shop.upgradePrice = Math.max(0, this.shop.upgradePrice - 1);
     // onIncome handlers may rewrite ev.income / ev.pending (e.g. 老鲤 withholds R1–R2 income until R3)
     const ev = { round: r, income: this.gd.income(r), pending: this.pendingFunds };
@@ -174,6 +177,16 @@ export class PlayerRound {
    */
   bondsView() {
     return bondsWithGains(this.bonds, this.pendingLayerGains);
+  }
+
+  /** Where the layers of bondsView() came from: the book plus the same pending gains (m.private `layerSources`). */
+  layerSourcesView() {
+    const book = copyLayerBook(this.layerSources);
+    for (const [bondId, n] of Object.entries(this.pendingLayerGains || {})) {
+      const add = this.gd.bond(bondId) ? layerGainRoom(this.layers[bondId] || 0, Math.floor(Number(n) || 0)) : 0;
+      noteBattleLayers(book, bondId, add, this.pendingLayerSources?.[bondId]);
+    }
+    return book;
   }
 
   /**

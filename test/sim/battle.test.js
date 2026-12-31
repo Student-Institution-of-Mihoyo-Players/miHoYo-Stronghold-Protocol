@@ -768,6 +768,7 @@ test('layers & coins: addLayers records gains (normal field) and emits client ev
   h.step();
   assert.equal(h.b.addLayers('p1', 'yanShip', 3, 'test'), 3);
   assert.equal(h.b.getPlayer('p1').bonds.yanShip.layers, 13);
+  assert.deepEqual(h.b.getPlayer('p1').layerSources, { yanShip: { other: 3 } }, 'a gain without a source is other');
   h.b.addCoins('p1', 2);
   h.b.forceEnd('forced');
   const r = h.result();

@@ -2824,14 +2824,14 @@
     calc(100vw - var(--sa-l, 0px) - var(--sa-r, 0px) - 0.48rem)
   );
   max-height: min(
-    max(6.6rem, calc(280px * var(--sp-ui, 1))),
+    max(8.4rem, calc(380px * var(--sp-ui, 1))),
     calc(
       100vh - var(--combat-corner-height, 110px) - max(0.9rem, calc(48px * var(--sp-ui, 1))) - 0.34rem -
         var(--sa-t, 0px) - var(--sa-b, 0px)
     )
   );
   max-height: min(
-    max(6.6rem, calc(280px * var(--sp-ui, 1))),
+    max(8.4rem, calc(380px * var(--sp-ui, 1))),
     calc(
       100dvh - var(--combat-corner-height, 110px) - max(0.9rem, calc(48px * var(--sp-ui, 1))) - 0.34rem -
         var(--sa-t, 0px) - var(--sa-b, 0px)
@@ -2893,7 +2893,8 @@
 .combat-metrics__tools {
   display: flex;
   flex: none;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px max(0.14rem, calc(10px * var(--sp-ui, 1)));
 }
 .combat-metrics__head > .combat-metrics__tools {
@@ -2910,7 +2911,9 @@
   flex: 1;
   min-width: 0;
   padding: 4px 6px;
-  min-height: 32px;
+  min-height: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text-lo);
   background: var(--bg-1);
   border: 1px solid var(--line-2);
@@ -2941,9 +2944,6 @@
   color: var(--text-hi);
   font-size: max(calc(0.18 * var(--t)), 14px);
   overflow-wrap: anywhere;
-}
-.combat-metrics__totals span:last-child b {
-  color: var(--accent-400);
 }
 .combat-metrics__legend {
   display: flex;
@@ -2981,9 +2981,50 @@
 .combat-metrics__segment--elemental {
   --damage-color: #cf9fff;
 }
-.combat-metrics__sort {
-  margin-left: auto;
-  color: var(--text-lo);
+/* Tag categories (途径 / 来源 / 攻击方式 / 机制): fixed slots, told apart by colour-blind players in this order. */
+.combat-metrics__type--s1,
+.combat-metrics__segment--s1 {
+  --damage-color: #338ced;
+}
+.combat-metrics__type--s2,
+.combat-metrics__segment--s2 {
+  --damage-color: #e76624;
+}
+.combat-metrics__type--s3,
+.combat-metrics__segment--s3 {
+  --damage-color: #00a888;
+}
+.combat-metrics__type--s4,
+.combat-metrics__segment--s4 {
+  --damage-color: #d28e05;
+}
+.combat-metrics__type--s5,
+.combat-metrics__segment--s5 {
+  --damage-color: #e24d8b;
+}
+.combat-metrics__type--s6,
+.combat-metrics__segment--s6 {
+  --damage-color: #0aac23;
+}
+.combat-metrics__type--s7,
+.combat-metrics__segment--s7 {
+  --damage-color: #9887ef;
+}
+.combat-metrics__type--other,
+.combat-metrics__segment--other {
+  --damage-color: var(--line-3);
+}
+.combat-metrics__legend b {
+  font-family: var(--font-num);
+  color: var(--text-hi);
+}
+.combat-metrics__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 3px;
+  color: var(--text-md);
+  font-size: max(calc(0.1 * var(--t)), 10px);
 }
 .combat-metrics__list {
   flex: 1 1 auto;
@@ -3045,7 +3086,7 @@
 }
 .combat-metrics__values {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
@@ -3064,9 +3105,6 @@
   overflow-wrap: anywhere;
   font-size: max(calc(0.14 * var(--t)), 12px);
   font-weight: 500;
-}
-.combat-metrics__values .combat-metrics__heal b {
-  color: var(--accent-400);
 }
 .combat-metrics__empty {
   padding: 20px 8px;
@@ -3220,6 +3258,9 @@
   }
   .combat-metrics__values b {
     font-size: max(calc(0.18 * var(--t)), 9px);
+  }
+  .combat-metrics__parts {
+    font-size: max(calc(0.14 * var(--t)), 8px);
   }
   .combat-metrics__note {
     padding: max(0.06rem, calc(6px * var(--sp-ui, 1))) max(0.12rem, calc(8px * var(--sp-ui, 1)));

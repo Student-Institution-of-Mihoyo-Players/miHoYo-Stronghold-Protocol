@@ -37,6 +37,7 @@
 import { Battle } from './Battle.js';
 import { toDataSource, withUnitLoadouts } from './simdata.js';
 import { isPotential, isCultivate } from '../../shared/potential.js';
+import { LAYER_SOURCES_MAX, isLayerSource } from '../../shared/layerSources.js';
 import { isContentHash } from '../../shared/plugins/identity.js';
 import { BOSS_POOL_MIN_HP } from './constants.js';
 import { DEFAULT_VERSION, versionById, versionOfData } from '../../shared/versions.js';
@@ -538,6 +539,15 @@ export function compactResult(res) {
     if (resolved != null) perPlayer[pid].resolved = resolved;
     // 规程 temporary layers. Omitted when empty so a default result stays the same shape.
     if (p.quintetCasts != null) perPlayer[pid].quintetCasts = p.quintetCasts;
+    const layerSources = {};
+    for (const [k, row] of Object.entries(p.layerSources || {}).slice(0, 40)) {
+      if (!isKey(k) || !(layerGains[k] > 0)) continue;
+      const parts = Object.entries(row || {})
+        .filter(([key, v]) => isLayerSource(key) && fnum(v) > 0)
+        .slice(0, LAYER_SOURCES_MAX);
+      if (parts.length) layerSources[k] = Object.fromEntries(parts.map(([key, v]) => [key, Math.min(1e4, fnum(v))]));
+    }
+    if (Object.keys(layerSources).length) perPlayer[pid].layerSources = layerSources;
     const tempLayerGains = {};
     for (const [k, v] of Object.entries(p.tempLayerGains || {}).slice(0, 40)) {
       if (isKey(k) && fnum(v) > 0) tempLayerGains[k] = Math.min(1e4, Math.floor(fnum(v)));

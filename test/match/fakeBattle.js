@@ -167,6 +167,7 @@ export class FakeBattle {
         leaked,
         perfect: !leaked.some((l) => l.counted !== false),
         layerGains: { ...(this.plan.layerGains[pid] || {}) },
+        ...(this.plan.layerSources?.[pid] ? { layerSources: this.plan.layerSources[pid] } : {}),
         coins: this.plan.coins[pid] || 0,
         damageDealt: this.plan.damage[pid] || 1000,
         bossDamage: 0,

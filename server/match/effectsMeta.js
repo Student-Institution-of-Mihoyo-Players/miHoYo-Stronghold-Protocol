@@ -51,6 +51,7 @@ import { registerBuiltins } from './builtinMeta.js';
 import { msg, dn } from '../../shared/i18n.js';
 import { onGiftTicker } from './botEmotes.js';
 import { previewContext } from './preview.js';
+import { prepLayerSource } from '../../shared/layerSources.js';
 import { deriveSeed } from '../sim/rng.js';
 import { commandMetaHandler, openSkillChangeDraft } from './bandCommands.js';
 
@@ -877,7 +878,11 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
 
     // ---- layers
     addLayers: (bondId, n, opts = {}) =>
-      ps.addLayers(bondId, n, { requireActive: !!opts.requireActive, reason: opts.reason || source.key || '' }),
+      ps.addLayers(bondId, n, {
+        requireActive: !!opts.requireActive,
+        reason: opts.reason || source.key || '',
+        source: prepLayerSource(source),
+      }),
 
     // ---- pieces
     grantChess: (chessId, opts = {}) => {
