@@ -205,7 +205,7 @@ test('her basic attack hits one enemy for 100% ATK and may target flyers', () =>
   assert.deepEqual(h.b.errors, []);
 });
 
-test('a skill of another operator in range strengthens one attack to 200% and gives 4 Energy', () => {
+test('a skill of an operator in range strengthens one attack to 200% and gives 4 Energy', () => {
   const h = battle([
     ['n', 10, 3],
     ['ally', 10, 5],
@@ -226,7 +226,7 @@ test('a skill of another operator in range strengthens one attack to 200% and gi
   near(attack(h, n, [e]).get(e), 600, 'two casts do not stack');
   near(n.skill.spTotal, 14, 'no Energy without the bonus');
   cast(n);
-  assert.equal(armed(n), false, 'her own cast');
+  assert.equal(armed(n), true, 'her own cast');
   assert.deepEqual(h.b.errors, []);
 });
 
@@ -303,8 +303,10 @@ test('transformed, she hits every enemy in the larger range for 125%, 225% when 
   };
   let seen = strike();
   assert.equal(seen.size, inside.length);
-  for (const e of inside) near(seen.get(e), 750, 'sweep');
+  for (const e of inside) near(seen.get(e), 1350, 'her own cast strengthens the first sweep');
   for (const e of outside) assert.equal(seen.has(e), false);
+  seen = strike();
+  for (const e of inside) near(seen.get(e), 750, 'sweep');
   h.b.emit('hsr:trainPassed', { ownerId: 'p1' });
   const left = n.skill.timeLeft;
   seen = strike();
@@ -386,9 +388,11 @@ test('leaving the field drops the bonus and the transformation', () => {
   const [n, other] = [h.unit('n'), h.unit('other')];
   hold(n, other);
   cast(n);
+  assert.equal(armed(other), false, 'n stands outside the range of the other copy');
+  n.mem.himekoDeparture.ready = false;
   cast(other);
   assert.equal(armed(n), true, "a partner's operator in range");
-  assert.equal(armed(other), false, 'n stands outside the range of the other copy');
+  other.mem.himekoDeparture.ready = false;
   h.b.retreat(n);
   assert.equal(n.skill.active, false);
   h.b.emit('hsr:trainPassed', { ownerId: 'p1' });

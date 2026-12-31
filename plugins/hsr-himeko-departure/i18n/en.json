@@ -18,8 +18,8 @@
           }
         ],
         "trait": {
-          "desc": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or another character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards.",
-          "descRaw": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or another character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards."
+          "desc": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or a character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards.",
+          "descRaw": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or a character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards."
         }
       },
       "chess_x_hsr_himeko_departure_one_b": {
@@ -37,12 +37,12 @@
           }
         ],
         "trait": {
-          "desc": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or another character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards.",
-          "descRaw": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or another character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards."
+          "desc": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or a character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards.",
+          "descRaw": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or a character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards."
         },
         "traitBase": {
-          "desc": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or another character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards.",
-          "descRaw": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or another character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards."
+          "desc": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or a character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards.",
+          "descRaw": "Fires a laser, dealing Physical damage equal to 100% ATK to one enemy. Talent: After the Astral Express charges, or a character in range casts a skill, her next basic attack is strengthened: its multiplier increases by 100%, and it restores 4 Energy afterwards."
         }
       }
     },

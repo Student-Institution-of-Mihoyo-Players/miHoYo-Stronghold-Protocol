@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "811211b6480e7d8983ee2af979bc5ef28ed0735b5d9308981ef5806ee344bf7f",
-      "bytes": 3172
+      "sha256": "8260f4676d868527c072b8a843d50b8e8d82d3ab292fc8ef60afb988cf5d5777",
+      "bytes": 3084
     },
     "assets/art/himeko-departure/avatar.webp": {
       "sha256": "96ce34923d7b2321f8b856fe37e2eacf9ca3affafe386c2632f8bb7e83483b5c",
@@ -37,36 +37,36 @@
       "bytes": 10822
     },
     "data/operator.json": {
-      "sha256": "6ba7c9e168de85a080c2fb2685df46d7237bf66b029946045545de01932c77b6",
-      "bytes": 2405
+      "sha256": "daaabfcb5f98c834bd9614a7d9197d02b1b3722c3e103a69ed0deb9c8ed321f4",
+      "bytes": 2399
     },
     "data/trait.json": {
       "sha256": "43574699e20ddd6c459ddd8631b28b2e69cf560387083cd42149b8392453b199",
       "bytes": 978
     },
     "i18n/en.json": {
-      "sha256": "0b3b496009e7b0569f4c47c3c2d27ce4fb18eeda907df1775dbd4f6e5665a442",
-      "bytes": 5148
+      "sha256": "267faca2a507271d82954ae47d9e3aa301cd60b98b357d49dc099b8edf7a67d8",
+      "bytes": 5112
     },
     "i18n/ja.json": {
-      "sha256": "0ffd037fbcd731ec3cc0f7551a3f7572da0b469e5222754a7f1f521c02335df6",
-      "bytes": 6090
+      "sha256": "cdb609334423e877652d68098e330b80011916621af8bb5c7073906e7dab7da5",
+      "bytes": 6054
     },
     "i18n/ko.json": {
-      "sha256": "5fd72fc026b65e86ca61d3530773126a9f45bef3f0cf0bf660545f1715e3faca",
-      "bytes": 5990
+      "sha256": "c251aa7ec5b9543598250cda27d6ab057095e6a14a02bc40046ca636ef7a9c67",
+      "bytes": 5948
     },
     "i18n/zh-TW.json": {
-      "sha256": "5dbb57ca7190d281ab4d380198132d00f0519764b39e4b3eafdb9afa2ddf5d07",
-      "bytes": 4917
+      "sha256": "d39b51f002a18159caf6946cd8ac935ead9381e74b2795b4ad477dd634409acc",
+      "bytes": 4881
     },
     "plugin.json": {
       "sha256": "15bbc1aa2231d15259067403e49fb2c2e088337a72accf778a2be806777068e8",
       "bytes": 1810
     },
     "sim/index.js": {
-      "sha256": "679bb193b5fc53e49264872e879e88c7c9d13e00e12731d58fe871ea9cc28024",
-      "bytes": 4275
+      "sha256": "95e47f2bc13427a436229471c21c021669d2bb5ad6ca50802eb423bd0aac52e3",
+      "bytes": 4278
     }
   },
   "spine": {

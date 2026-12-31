@@ -66,11 +66,11 @@ export default function setup(sp) {
         };
 
         battle.on('hsr:trainPassed', ({ ownerId }) => ownerId === unit.ownerId && arm(), { owner: unit });
-        // [ASSUMED] "After a character releases a skill" is the moment the skill starts.
+        // [ASSUMED] "After a character releases a skill" is the moment the skill starts. Her own skill counts.
         battle.on(
           'skillStart',
           ({ unit: caster }) => {
-            if (caster === unit || caster?.kind !== 'op' || !fielded(caster)) return;
+            if (caster?.kind !== 'op' || !fielded(caster)) return;
             if (unit.rangeKeySet?.has(caster.tileR * constants.COLS + caster.tileC)) arm();
           },
           { owner: unit },
