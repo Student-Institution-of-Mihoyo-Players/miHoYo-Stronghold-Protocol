@@ -2,57 +2,13 @@ import { kit } from 'sp:sdk@1';
 
 const CHAR = 'char_x_hsr_imbibitor_lunae_one';
 const TOKEN = 'token_x_hsr_imbibitor_lunae_terrae';
-const COUNTER = 'bond_x_currency_protocol_counter';
-const SHARE = 'hsr:counterShare';
 const live = (unit) => unit?.alive && unit.deployed;
-
-function companion(player, owner) {
-  return player.units.find((u) => u.kind === 'token' && u.defId === TOKEN && u.ownerUnit === owner && live(u));
-}
-
-function installCounter(battle, player) {
-  const choices = new Map(player.input.units.map((u) => [u.uid, u.deployBond]));
-  const isCounter = (u) => choices.get(u.uid) === COUNTER || (u.def.bonds ?? u.def.raw?.bonds)?.includes(COUNTER);
-  // Only the share of a Counter member is diverted. Direct hits on the
-  // summoner and the summon's own hits must not start another split.
-  battle.on('damageApplying', (ctx) => {
-    const { source, target, dmg, amount } = ctx;
-    if (
-      !player.bonds[COUNTER]?.active ||
-      target.ownerId !== player.playerId ||
-      target.kind !== 'op' ||
-      !(amount > 0) ||
-      source?.side !== 'enemy' ||
-      dmg.tags.includes(SHARE) ||
-      isCounter(target)
-    )
-      return;
-    const members = player.units.filter((u) => u.kind === 'op' && live(u) && isCounter(u));
-    if (!members.length) return;
-    const share = (amount * 0.4) / members.length;
-    ctx.amount = amount * 0.6;
-    for (const u of members) {
-      const recipient = companion(player, u) ?? u;
-      battle.dealDamage({
-        source,
-        target: recipient,
-        type: 'true',
-        amount: share,
-        calculation: 'resolved',
-        canDodge: false,
-        tags: [SHARE],
-      });
-    }
-  });
-}
 
 function installSupport(battle) {
   battle.on('battleStart', () => {
     for (const player of battle.players) {
       const owners = player.units.filter((u) => u.def.charId === CHAR);
       if (!owners.length) continue;
-      if (player.bonds[COUNTER]?.active && player.input.units.some((u) => u.deployBond === COUNTER))
-        installCounter(battle, player);
       battle.on('hsr:trainDeparture', (ev) => {
         if ((ev.ownerId ?? ev.source?.ownerId) !== player.playerId) return;
         for (const owner of owners) {

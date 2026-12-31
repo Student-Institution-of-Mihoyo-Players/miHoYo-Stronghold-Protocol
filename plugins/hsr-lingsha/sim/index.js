@@ -25,6 +25,9 @@ export default function setup(sp) {
         allyTargets: false,
         endCooldown: kit.num(bb?.end_cooldown, 4),
         onStart({ battle, unit }) {
+          const { fallen } = unit.mem.lingsha;
+          if (fallen && battle.spawnToken(unit, TOKEN, fallen.row, fallen.col, { dir: fallen.dir }))
+            unit.mem.lingsha.fallen = null;
           for (const target of enemies(battle, unit)) {
             if (!target.alive) continue;
             battle.dealDamage({
@@ -44,13 +47,15 @@ export default function setup(sp) {
       install(battle, unit) {
         const stacks = { id: 'mellow-drunk', count: 0, max: maxStack };
         unit.mem.traitStacks = [stacks];
+        const state = { fallen: null }; // where a defeated Fuyuan comes back
+        unit.mem.lingsha = state;
 
         battle.on(
           'hsr:toughnessReduced',
           ({ target }) => {
             if (!unit.alive || !unit.deployed || !enemies(battle, unit).includes(target)) return;
             stacks.count++;
-            if (stacks.count <= maxStack) return;
+            if (stacks.count < maxStack) return;
             stacks.count = 0;
             mist(battle, unit);
           },
@@ -75,7 +80,9 @@ export default function setup(sp) {
         );
         battle.on(
           'death',
-          ({ unit: departed }) => {
+          ({ unit: departed, reason }) => {
+            if (isFuyuan(unit, departed) && reason === 'killed')
+              state.fallen = { row: departed.homeR, col: departed.homeC, dir: departed.dir };
             if (departed !== unit) return;
             stacks.count = 0;
             // [ASSUMED] Fuyuan is placed in prep only, so it does not come back with a redeployed Lingsha.

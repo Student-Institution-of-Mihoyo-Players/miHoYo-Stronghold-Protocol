@@ -15,7 +15,6 @@ Standalone character plugin for 银狼LV.999. It requires `currency-protocol` 0.
 - [ASSUMED] The Spine model is the ordinary Silver Wolf rig, used as a stand-in at the maintainer's request.
 - Skill hits set their own Elation multiplier (`dmg.elationScale`): 40% or 100% of the Elation base, never of ATK. Only basic attacks outside the skill use ATK. [ASSUMED] Without an active Elation bond the base is the plain 800.
 - [ASSUMED] Her skill state at the moment of each gain (`hsr:punchlineGain`) decides its effect. During the skill, every 10 Punchline extends it by 1s at once and adds one attack. Outside the skill it becomes Energy, paid every 0.2s.
-- [ASSUMED] Block is empty in the archive and set to 0.
 - [ASSUMED] The extra character choice is queued beside the normal promotion reward, only for merges.
 
 ## Media

@@ -18,8 +18,8 @@
           }
         ],
         "trait": {
-          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
-          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile. Ambience is capped at 300 layers.",
+          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile. Ambience is capped at 300 layers.",
           "stacks": {
             "ambience": "Ambience: {count} layers"
           }
@@ -40,15 +40,15 @@
           }
         ],
         "trait": {
-          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
-          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile. Ambience is capped at 300 layers.",
+          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile. Ambience is capped at 300 layers.",
           "stacks": {
             "ambience": "Ambience: {count} layers"
           }
         },
         "traitBase": {
-          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
-          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile.",
+          "desc": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile. Ambience is capped at 300 layers.",
+          "descRaw": "Strikes a single enemy with musical notes, dealing Arts damage equal to 100% of ATK. Talent: Each time an allied unit in range performs a Basic Attack / casts a skill, gains 1 / 2 layers of Ambience, up to 2 layers per second from each unit. For every 30 layers gained, restores 3 Energy and, with fewer than 3 Clear Sky Musicians on the field, deploys 1 on her own tile. Ambience is capped at 300 layers.",
           "stacks": {
             "ambience": "Ambience: {count} layers"
           }

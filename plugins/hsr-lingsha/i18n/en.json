@@ -7,19 +7,19 @@
         "name": "Lingsha",
         "skill": {
           "name": "Dripping Mistscape",
-          "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
-          "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+          "desc": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+          "descRaw": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
         },
         "skills": [
           {
             "name": "Dripping Mistscape",
-            "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
-            "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+            "desc": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+            "descRaw": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
           }
         ],
         "trait": {
-          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
-          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. At 10 stacks, removes them all and heals all allies in range for 50% ATK.",
+          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. At 10 stacks, removes them all and heals all allies in range for 50% ATK.",
           "stacks": {
             "mellow-drunk": "Mellow Drunk: {count} stacks"
           }
@@ -29,26 +29,26 @@
         "name": "Lingsha",
         "skill": {
           "name": "Dripping Mistscape",
-          "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
-          "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+          "desc": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+          "descRaw": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
         },
         "skills": [
           {
             "name": "Dripping Mistscape",
-            "desc": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
-            "descRaw": "Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
+            "desc": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once.",
+            "descRaw": "If Fuyuan has been defeated, redeploys it. Deals Arts damage equal to 100% ATK and 50 Toughness Reduction to all enemies in range, then immediately triggers the healing effect of her Talent once."
           }
         ],
         "trait": {
-          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
-          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. At 10 stacks, removes them all and heals all allies in range for 50% ATK.",
+          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. At 10 stacks, removes them all and heals all allies in range for 50% ATK.",
           "stacks": {
             "mellow-drunk": "Mellow Drunk: {count} stacks"
           }
         },
         "traitBase": {
-          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
-          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. When the stacks exceed 10, removes them all and heals all allies in range for 50% ATK.",
+          "desc": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. At 10 stacks, removes them all and heals all allies in range for 50% ATK.",
+          "descRaw": "Heals 1 ally in range for 50% ATK. Talent: When an enemy in range suffers Toughness Reduction, gains 1 stack of Mellow Drunk. At 10 stacks, removes them all and heals all allies in range for 50% ATK.",
           "stacks": {
             "mellow-drunk": "Mellow Drunk: {count} stacks"
           }

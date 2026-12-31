@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "8b00577656bbc12c2cf67765399f7b842324946df62bb29d14eb5eda0de27ad3",
-      "bytes": 2869
+      "sha256": "786d3af266a62b90c0f6e5828d1fe6aa906551e9ce434dc5905cb36c612a4b48",
+      "bytes": 2908
     },
     "assets/art/lingsha/avatar.webp": {
       "sha256": "8146a0ca0564c358b87b12cfb6029e504787642513cffee90a3295a563882472",
@@ -41,8 +41,8 @@
       "bytes": 306914
     },
     "data/operator.json": {
-      "sha256": "b3aa8bf1c5bb419bdbfacd4f2398069026a24fb3a7400ae51dfd0feeb51e7ec7",
-      "bytes": 2397
+      "sha256": "c099b991bbb958c0b7bfd4d00f17afcc427007e094b3d8a2cea101f27c13e93a",
+      "bytes": 2461
     },
     "data/token.json": {
       "sha256": "d8c5a67fa1698839d1db052e1f67d40260b408d7708397ba54bdff2b8bd48202",
@@ -53,20 +53,20 @@
       "bytes": 1300
     },
     "i18n/en.json": {
-      "sha256": "c8212827736f8344eecbf3836d9f7c6a257d9fe300085688eab0827812a9a723",
-      "bytes": 5202
+      "sha256": "66a146387456f91e20d43435f818452732564d8b3d36679e1b2ecc6f50e675b1",
+      "bytes": 5468
     },
     "i18n/ja.json": {
-      "sha256": "d00b172dc2bcf8ff23e9414e3cc885e5f00c1cccf9b8bb1cb523633c7c78671c",
-      "bytes": 5830
+      "sha256": "644ce3d50979393b59e1a85d073b3c111c97aef2b3205c9ba06fd21d5b9ea0d6",
+      "bytes": 6328
     },
     "i18n/ko.json": {
-      "sha256": "96db6d7ef099ed5af1a7d34e56c2f1d3fbdeaf44f29bc6a3d1a09dc290a98256",
-      "bytes": 5989
+      "sha256": "fe4febf727f578e17bf41352a644614222f5014a3816c0185d78a34e2e9476ca",
+      "bytes": 6475
     },
     "i18n/zh-TW.json": {
-      "sha256": "9af814d472018983f1ff186fe42b7fabe8e9bbcbcb09ec7a301fba1646b6e41e",
-      "bytes": 5074
+      "sha256": "51ea17b934cef252a4b8b48102e4226cfa35cdf62ef349fcff35ebb13f63e812",
+      "bytes": 5572
     },
     "meta/index.js": {
       "sha256": "b59b3e5daec3ecda67e12e88fa70cc2e8ebcf7455fbb17685cbbd8c3cee13c8f",
@@ -77,8 +77,8 @@
       "bytes": 1784
     },
     "sim/index.js": {
-      "sha256": "5f6cad28488923ded6cf45f3196cc98ae4d97dc83fbc5385c1c490b65472a6fb",
-      "bytes": 3247
+      "sha256": "072a0c3bd4ca9b79cfe270561a358ee91a08687c78fd0183480c21fcb304710e",
+      "bytes": 3717
     }
   },
   "spine": {

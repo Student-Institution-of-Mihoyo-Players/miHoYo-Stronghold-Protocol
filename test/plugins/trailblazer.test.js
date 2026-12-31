@@ -158,7 +158,7 @@ test('Trailblazer composes media-free with shared bonds, translates i18n, and ex
   const afterCast = await host.step(285);
   const hit = afterCast.snap.units.find((u) => u[0] === enemy[0]);
   assert.equal(hit[1], 8);
-  assert.equal(enemy[3] - hit[3], 520);
+  assert.equal(enemy[3] - hit[3], 430);
   assert.ok(afterCast.snap.units.find((u) => u[0] === row[0])[5] < 1);
 });
 async function setupField(t) {
@@ -225,6 +225,7 @@ test('Aha Instant converts Trailblazer direct skill wave but not skill-applied D
   const wave = hits.find((hit) => hit.tags.includes('trailblazer_wave'));
   assert.ok(wave?.tags.includes('elation'));
   assert.ok(wave.amount >= 800);
+  assert.equal(hits.filter((hit) => hit.tags.includes('trailblazer_impact')).length, 0, 'the listener came later');
   h.b.applyDot(target, { source: u, key: 'test:skill-dot', amount: 0.01, type: 'true', ticks: 1 });
   h.step(32);
   const dot = hits.find((hit) => hit.tags.includes('dot'));
@@ -275,12 +276,24 @@ test('Wave, impact, splash and active bond layers', async (t) => {
   h.b.emit('hsr:trainImpact', { ownerId: u.ownerId, enemy: close });
   assert.equal(close.hp, 200000 - 400, '50% of the Elation base, independent of ATK');
   assert.ok(Math.abs(close.x - 6) < 1e-5);
-  const farHp = d.hp;
+  const own = spawn(4);
+  h.step();
+  const [ownHp, farHp] = [own.hp, d.hp];
   h.b.emit('hsr:trainImpact', { ownerId: u.ownerId, enemy: d });
+  assert.equal(own.hp, ownHp, 'one departure answers once');
+  h.b.emit('hsr:trainDeparture', { ownerId: u.ownerId });
+  h.b.emit('hsr:trainImpact', { ownerId: 'other', enemy: d });
+  assert.equal(own.hp, ownHp);
+  h.b.emit('hsr:trainImpact', { ownerId: u.ownerId, enemy: d });
+  assert.equal(own.hp, ownHp - 400, 'the whole skill range is hit wherever the train struck');
+  assert.ok(Math.abs(own.x - 5) < 1e-5);
+  h.step();
+  h.b.emit('hsr:ahaMoment', { ownerId: u.ownerId });
+  assert.equal(own.hp, ownHp - 800, 'Aha Instant triggers it too');
   assert.equal(d.hp, farHp);
   h.b.emit('hsr:trainDeparture', { ownerId: 'other' });
   const bonds = h.b.getPlayer(u.ownerId).bonds;
-  assert.equal(bonds[BOND_EXPRESS].layers, 0);
+  assert.equal(bonds[BOND_EXPRESS].layers, 2, 'one own departure and one Aha Instant');
   for (let i = 0; i < 12; i++) h.b.emit(i % 2 ? 'hsr:trainDeparture' : 'hsr:ahaMoment', { ownerId: u.ownerId });
   assert.equal(bonds[BOND_EXPRESS].layers, 10);
   const elite = field(true, 'b');

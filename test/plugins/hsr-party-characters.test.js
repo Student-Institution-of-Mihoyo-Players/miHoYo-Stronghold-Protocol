@@ -37,7 +37,7 @@ const CAST = {
   'silver-wolf-lv999': {
     tier: 3,
     position: 'RANGED',
-    block: 0,
+    block: 1,
     bonds: ['elation', 'phantasmoon_games', 'stellaron_hunters'],
   },
 };
@@ -482,7 +482,7 @@ test('Firefly reduces 10 Toughness per basic, 15 against elites, without the Bre
   }
 });
 
-test('Blade scales with the Quintet and survives four lethal hits, never a fifth', () => {
+test('Blade scales with the Quintet and survives five lethal effects, never a sixth', () => {
   const bonds = { [B('high_cloud_quintet')]: { active: true, tier: 1, count: 2, layers: 10 } };
   const plain = battle([['b', 'blade', 10, 3]]).unit('b').s.atk;
   near(battle([['b', 'blade', 10, 3]], bonds).unit('b').s.atk, plain * 1.03, 'normal ATK', 0.6);
@@ -494,16 +494,17 @@ test('Blade scales with the Quintet and survives four lethal hits, never a fifth
   const enemy = h.spawn(WALL, { pos: [10, 4] });
   const casts = record(h, 'skillStart', (c) => (c.unit === b ? c.extra : undefined));
   const strikes = record(h, 'damageApplied', (c) => (c.source === b && c.dmg.isSkill ? c.hpRemoved : undefined));
-  for (let i = 1; i <= 4; i++) {
-    h.b.dealDamage({ source: enemy, target: b, type: 'true', amount: 1e6 });
+  for (let i = 1; i <= 5; i++) {
+    if (i % 2) h.b.dealDamage({ source: enemy, target: b, type: 'true', amount: 1e6 });
+    else h.b.dealHPLose({ source: null, target: b, amount: 1e6 });
     assert.equal(b.alive, true, `revival ${i}`);
     near(b.hp, b.s.maxHp * 0.5, 'half HP');
     assert.equal(b.s.blockCnt, 5 - i);
     h.step(6);
     near(b.hp, b.s.maxHp * 0.5 + 200, 'skill heal');
   }
-  assert.deepEqual(casts, [true, true, true, true]);
-  assert.equal(strikes.length, 4);
+  assert.deepEqual(casts, [true, true, true, true, true]);
+  assert.equal(strikes.length, 5);
   near(strikes[0], b.s.maxHp, '100% Max HP');
   h.b.dealDamage({ source: enemy, target: b, type: 'true', amount: 1e6 });
   assert.equal(b.alive, false);

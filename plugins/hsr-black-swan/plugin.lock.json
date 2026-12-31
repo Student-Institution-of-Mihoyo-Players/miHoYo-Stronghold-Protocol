@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "4503f569a151998b0e7518c9c73869f5f13529efdc7f216791da720569e25b65",
-      "bytes": 1625
+      "sha256": "e56ffb8b7fe84f09ea7c32fcca5c3f9d4fe26a610e4d8bd005f4a8bd6a1cbfdd",
+      "bytes": 1529
     },
     "assets/art/black-swan/avatar.png": {
       "sha256": "9016fb2edffc0358b8fb5a82834a0eae418490496387ab1c19b4dd69749dc451",
@@ -37,8 +37,8 @@
       "bytes": 781340
     },
     "data/operator.json": {
-      "sha256": "67e343b409d7cfc99ddbd5d8e55ae15e3d40c84c3bf36ec73522df91d536d23a",
-      "bytes": 2109
+      "sha256": "e75c9c4bb24a1bfbfcbae14a62dc55ca07a19c6060425b3d83ee5c33df52336d",
+      "bytes": 2108
     },
     "data/trait.json": {
       "sha256": "84bbc3f031a7b560a3040a453aef456ee2633d0445bcf1e4ceb303d4f83d3846",

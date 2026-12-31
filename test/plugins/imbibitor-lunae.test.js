@@ -28,7 +28,7 @@ const BOND_EXPRESS = 'bond_x_currency_protocol_express_rail';
 
 const CLOUD = 'bond_x_currency_protocol_high_cloud_quintet';
 const TOKEN = 'token_x_hsr_imbibitor_lunae_terrae';
-const styles = ['counter', 'combo', 'summon', 'guard'].map((s) => 'bond_x_currency_protocol_' + s);
+const styles = ['combo', 'summon', 'guard'].map((s) => 'bond_x_currency_protocol_' + s);
 after(() => resetExtensions());
 
 function copyMediaFree(t, scriptMode = 'trusted', extra = []) {
@@ -165,12 +165,12 @@ test('Imbibitor Lunae composes media-free with shared bonds, translates i18n, an
   const afterCast = await host.step(435);
   const hit = afterCast.snap.units.find((u) => u[0] === enemy[0]);
   assert.equal(hit[1], 5);
-  assert.ok(enemy[3] - hit[3] >= 1860);
+  assert.ok(enemy[3] - hit[3] >= 1920);
   const token = host.battle.fieldMeta().units.find((u) => u.defId === TOKEN);
   assert.ok(token && snap.units.some((u) => u[0] === token.id && u[3] > 0));
   assert.ok(afterCast.snap.units.find((u) => u[0] === row[0])[5] < 1);
 });
-test('Water bolts, extra train casts, Terrae retaliation and Counter sharing', async (t) => {
+test('Water bolts, extra train casts, and Terrae retaliation', async (t) => {
   const built = copyMediaFree(t, 'trusted');
   installOfficialBounds(built.bounds);
   await loadScripts(built.scripts, {
@@ -245,15 +245,13 @@ test('Water bolts, extra train casts, Terrae retaliation and Counter sharing', a
   assert.equal(waitingField.b._pp('p1').quintetCasts, 0);
   assert.deepEqual(waitingField.b.errors, []);
 
-  const counter = styles[0];
   const h = makeBattle({
     data,
     units: [
-      { kind: 'chess', uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 4, dir: 'RIGHT', deployBond: counter },
+      { kind: 'chess', uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 4, dir: 'RIGHT' },
       { kind: 'token', uid: 2, tokenId: TOKEN, ownerUid: 1, row: 10, col: 7 },
       { kind: 'chess', uid: 3, chessId: 'chess_char_1_01_a', row: 11, col: 3, dir: 'RIGHT' },
     ],
-    bonds: { [counter]: { count: 2, active: true, tier: 1, layers: 20 } },
   });
   h.step();
   const [owner, token, ally] = [1, 2, 3].map((uid) => h.b.allyUnits.find((u) => u.uid === uid));
@@ -266,26 +264,24 @@ test('Water bolts, extra train casts, Terrae retaliation and Counter sharing', a
   h.step();
   const initial = [a.hp, b.hp, c.hp];
   assert.ok(owner.skill.activate('test', { free: true }));
-  assert.deepEqual([a.hp, b.hp, c.hp], [initial[0] - 1860, initial[1] - 1860, initial[2]]);
+  assert.deepEqual([a.hp, b.hp, c.hp], [initial[0] - 1920, initial[1] - 1920, initial[2]]);
   const sp = owner.skill.sp,
     until = owner.skill.cooldownUntil;
   h.b.emit('hsr:trainDeparture', { ownerId: 'other' });
   assert.equal(owner.skill.activations, 1);
   h.b.emit('hsr:trainDeparture', { ownerId: 'p1' });
   assert.deepEqual([owner.skill.activations, owner.skill.sp, owner.skill.cooldownUntil], [2, sp, until]);
-  assert.equal(b.hp, initial[1] - 3720);
+  assert.equal(b.hp, initial[1] - 3840);
+  // Terrae takes and shares nothing for the others: each unit takes its own damage.
   const hurt = (target) => h.b.dealDamage({ source: a, target, type: 'true', amount: 100, canDodge: false });
   const health = [owner.hp, token.hp, ally.hp, a.hp];
   hurt(ally);
-  assert.deepEqual(h.b.errors, []);
-  assert.deepEqual([owner.hp, token.hp, ally.hp, a.hp], [health[0], health[1] - 40, health[2] - 60, health[3] - 124]);
-  hurt(token);
-  assert.equal(a.hp, health[3] - 248);
   hurt(owner);
-  assert.equal(owner.hp, health[0] - 100);
-  h.b.retreat(token, { permanent: true });
-  hurt(ally);
-  assert.equal(owner.hp, health[0] - 140);
+  assert.deepEqual([owner.hp, token.hp, ally.hp, a.hp], [health[0] - 100, health[1], health[2] - 100, health[3]]);
+  hurt(token);
+  assert.equal(token.hp, health[1] - 100);
+  assert.equal(a.hp, health[3] - 128, "the attacker takes 20% of Lunae's ATK");
+  assert.deepEqual([token.base.maxHp, token.base.def, token.base.atk], [2600, 390, 128]);
   h.step(70);
   assert.equal(token.stats.attacks, 0);
   assert.deepEqual(h.b.errors, []);
@@ -309,7 +305,7 @@ test('Water bolts, extra train casts, Terrae retaliation and Counter sharing', a
   }
 });
 
-test('Prep validates four styles and removes only the temporary layers on withdrawal', (t) => {
+test('Prep validates three styles and removes only the temporary layers on withdrawal', (t) => {
   const built = copyMediaFree(t);
   const h = makeMatch({ mode: 'solo', seed: 42, data: built.data, fake: true }).start();
   h.toPrep(1);
@@ -323,7 +319,7 @@ test('Prep validates four styles and removes only the temporary layers on withdr
   const [row, col] = legalTileFor(m, ps, piece.id);
   const deploy = (deployBond) => ps.move(piece.uid, { area: 'board', row, col, deployBond }, 'RIGHT');
   ps.layers = { [CLOUD]: 7 };
-  assert.equal(deploy(CLOUD).error, 'BAD_TARGET');
+  for (const bond of [CLOUD, 'bond_x_currency_protocol_counter']) assert.equal(deploy(bond).error, 'BAD_TARGET', bond);
   assert.equal(ps.find(piece.uid).area, 'hand');
   for (const style of styles) {
     assert.ok(deploy(style).ok);
@@ -341,14 +337,14 @@ test('Prep validates four styles and removes only the temporary layers on withdr
     assert.equal(piece.deployBond, undefined);
   }
 
-  assert.ok(deploy(styles[2]).ok);
+  assert.ok(deploy(styles[1]).ok);
   const need = ps.gd.mergeCount(piece.id);
   for (let i = 1; i < need; i++) ps.acquireChess(piece.id, { silent: true });
   ps.recompute();
   const elite = [...ps.board.values()].find((p) => p.id === CHESS_PREFIX + 'b');
   assert.ok(elite);
-  assert.equal(elite.deployBond, styles[2]);
-  assert.equal(ps.bonds[styles[2]].layers, 40);
+  assert.equal(elite.deployBond, styles[1]);
+  assert.equal(ps.bonds[styles[1]].layers, 40);
   assert.equal(ps.bonds[styles[0]].count, 0);
 });
 

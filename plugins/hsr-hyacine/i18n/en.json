@@ -6,59 +6,78 @@
       "chess_x_hsr_hyacine_one_a": {
         "name": "Hyacine",
         "trait": {
-          "desc": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile.",
-          "descRaw": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile."
+          "desc": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep.",
+          "descRaw": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep."
         },
         "skill": {
           "name": "We Who Fly Into Twilight",
-          "desc": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally.",
-          "descRaw": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally."
+          "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+          "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
         },
         "skills": [
           {
             "name": "We Who Fly Into Twilight",
-            "desc": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally.",
-            "descRaw": "After Rain raises Max HP in range by 15% for 8s and immediately heals all allies in range for 6% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 4% of Hyacine’s Max HP and grants +20 ASPD for 4s. Cooldown 2s per ally."
+            "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+            "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
           }
         ],
         "talents": [
           {
             "name": "Emergency Rescue",
-            "desc": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation.",
-            "descRaw": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation."
+            "desc": "When a lethal effect hits an allied character in range, prevents it and heals all allied characters in range for 50% of their Max HP. Once per battle, refreshed by casting the skill.",
+            "descRaw": "When a lethal effect hits an allied character in range, prevents it and heals all allied characters in range for 50% of their Max HP. Once per battle, refreshed by casting the skill."
           }
         ]
       },
       "chess_x_hsr_hyacine_one_b": {
         "name": "Hyacine",
         "trait": {
-          "desc": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile.",
-          "descRaw": "Heal the most injured ally by HP percentage for 10% of Hyacine’s Max HP. Little Ica follows without occupying a tile."
+          "desc": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep.",
+          "descRaw": "Heals one ally for 10% of Hyacine's Max HP, lowest HP percentage first. Little Ica can be deployed during prep."
         },
         "skill": {
           "name": "We Who Fly Into Twilight",
-          "desc": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally.",
-          "descRaw": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally."
+          "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+          "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
         },
         "skills": [
           {
             "name": "We Who Fly Into Twilight",
-            "desc": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally.",
-            "descRaw": "After Rain raises Max HP in range by 20% for 8s and immediately heals all allies in range for 8% of Hyacine’s Max HP. During After Rain, Little Ica heals surviving allies hit by enemies for 5% of Hyacine’s Max HP and grants +30 ASPD for 4s. Cooldown 2s per ally."
+            "desc": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s.",
+            "descRaw": "Immediately redeploys Little Ica. While active, Little Ica recovers 10% of its Max HP every second, and allied units in range gain +20% Max HP and +20 ASPD. Summons gain another +10% Max HP and +10 ASPD. Lasts 16s, cooldown 14s."
           }
         ],
         "talents": [
           {
             "name": "Emergency Rescue",
-            "desc": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation.",
-            "descRaw": "Prevent a lethal hit on an allied character in range and heal all characters in range for 50% of their own Max HP. Once per battle, refreshed on skill activation."
+            "desc": "When a lethal effect hits an allied character in range, prevents it and heals all allied characters in range for 50% of their Max HP. Once per battle, refreshed by casting the skill.",
+            "descRaw": "When a lethal effect hits an allied character in range, prevents it and heals all allied characters in range for 50% of their Max HP. Once per battle, refreshed by casting the skill."
           }
         ]
       }
     },
     "tokens": {
       "token_x_hsr_hyacine_ica": {
-        "name": "Little Ica"
+        "name": "Little Ica",
+        "desc": "Can only be deployed during prep, inside Hyacine's attack range, and roams the field in battle. Cannot attack, can be attacked, blocks 1 ground enemy. Leaves with Hyacine.",
+        "variants": {
+          "chess_x_hsr_hyacine_one_a": {
+            "talents": [
+              {
+                "name": "Roaming Care",
+                "desc": "Roams the field. When an allied unit in range takes damage, Little Ica loses 1% of its Max HP and heals that unit for 400% of the loss."
+              }
+            ]
+          },
+          "chess_x_hsr_hyacine_one_b": {
+            "talents": [
+              {
+                "name": "Roaming Care",
+                "desc": "Roams the field. When an allied unit in range takes damage, Little Ica loses 1% of its Max HP and heals that unit for 400% of the loss."
+              }
+            ]
+          }
+        }
       }
     },
     "garrisons": {

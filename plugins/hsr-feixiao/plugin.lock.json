@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "dae27c198f20c1652eb1812192e27fd5a67c6e07a05e0d9d186f3129e2be566c",
-      "bytes": 1720
+      "sha256": "66e9eeaaa48fbf4b1c9d145c51ea7b458a1bdef5309abfa5d45fc8e05af80629",
+      "bytes": 1910
     },
     "assets/art/feixiao/avatar.png": {
       "sha256": "798aa5e9c215381760d882e3569d5fdd5ba211d8233f53fc4f94f2b340b2f5cf",
@@ -37,8 +37,8 @@
       "bytes": 567039
     },
     "data/operator.json": {
-      "sha256": "30f4b53a5942a11e023b390afd583771af7380fa889e68166c2e3fc99992a9aa",
-      "bytes": 3011
+      "sha256": "58deacedc41c568fb5401c52e437837cbaba61b09aebd0335f2dd93af016cf47",
+      "bytes": 3090
     },
     "data/trait.json": {
       "sha256": "649ea108425b57f7ac3aab321843d9a53ebeb6d7ea0ded7569b424c0d41b2d31",
@@ -49,16 +49,16 @@
       "bytes": 4155
     },
     "i18n/en.json": {
-      "sha256": "f1bcb63bd6a939377d902aceb5139dee1ea635ad64c8a482d9c25c2440bc2a54",
-      "bytes": 4737
+      "sha256": "65df38ca5903424e854d385a83ef558dc814e592c76c0e534db7f08ef7f5067f",
+      "bytes": 4885
     },
     "plugin.json": {
       "sha256": "253caaa070d3b78b179f1bcaf86de3b4fced69e088752bed077dcb1c3bd58bde",
       "bytes": 1742
     },
     "sim/index.js": {
-      "sha256": "867eda8e5c0fe02262f465addf6bff708ab108f84ffc1d96e486771457eea99b",
-      "bytes": 3782
+      "sha256": "26f3aa0ef21c955166369fedf43274074175b327a8032d854142a18ba3c6fe46",
+      "bytes": 3697
     }
   },
   "spine": {

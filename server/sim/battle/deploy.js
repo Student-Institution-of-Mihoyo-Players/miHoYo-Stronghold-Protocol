@@ -21,6 +21,8 @@ export class BattleDeploy {
     const R0 = tile ? tile[0] : u.homeR,
       C0 = tile ? tile[1] : u.homeC;
     const mobile = u.kind === 'token' && (u.mem?.lethaniaPursuit === true || u.mem?.companion === true);
+    // A roaming summon the player placed starts at the centre of its board tile (makeRoaming).
+    if (mobile && !mobilePosition && u.uid != null) mobilePosition = { x: C0, y: R0 };
     if (mobile && (!mobilePosition || !Number.isFinite(mobilePosition.x) || !Number.isFinite(mobilePosition.y))) {
       this.log(`mobile token ${u} needs an explicit position; not deployed`);
       return false;

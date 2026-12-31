@@ -1,6 +1,8 @@
 import { kit } from 'sp:sdk@1';
 
+// The skill range of the archive. The Talent uses it too.
 const WAVE = [
+  [0, 0],
   [0, 1],
   [0, 2],
   [0, 3],
@@ -56,12 +58,9 @@ export default function setup(sp) {
       }
       battle.on('hsr:trainDeparture', gain, { owner: unit });
       battle.on('hsr:ahaMoment', gain, { owner: unit });
-      battle.on(
-        'hsr:trainImpact',
-        (event) => {
-          const target = event.enemy ?? event.target;
-          if (!own(event) || !kit.enemiesInGrid(battle, unit, null, GROUND).includes(target)) return;
-          // Tagged damage: the shared Elation formula reads 50% ATK as 50% of the Elation base.
+      // Tagged damage: the shared Elation formula reads 50% ATK as 50% of the Elation base.
+      function cheer() {
+        for (const target of kit.enemiesInGrid(battle, unit, WAVE, GROUND)) {
           battle.dealDamage({
             source: unit,
             target,
@@ -70,6 +69,18 @@ export default function setup(sp) {
             tags: ['elation', 'trailblazer_impact'],
           });
           push(battle, unit, target, 1);
+        }
+      }
+      let departures = 0;
+      let answered = -1; // the departure whose impact the Talent has already answered
+      battle.on('hsr:trainDeparture', (event) => own(event) && departures++, { owner: unit });
+      battle.on('hsr:ahaMoment', (event) => own(event) && cheer(), { owner: unit });
+      battle.on(
+        'hsr:trainImpact',
+        (event) => {
+          if (answered === departures || !own(event)) return;
+          answered = departures;
+          cheer();
         },
         { owner: unit },
       );

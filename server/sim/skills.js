@@ -120,7 +120,6 @@ export class SkillRuntime {
       null;
     // kit options: an injured, healable ally of the trigger grid with an HP ratio of at most `hpAtMost` (SKILL_RANGE:
     // instead of an enemy; DEFAULT: a heal target at the normal attack cadence)
-    this.extendCustomRange = !!trig.extendCustomRange;
     this.triggerAllies = !!trig.allies;
     this.triggerEnemies = !!trig.enemies; // mixed attack/heal skills may also open for a selectable enemy
     this.triggerRangeOnly = !!trig.rangeOnly;
@@ -534,14 +533,10 @@ export class SkillRuntime {
   _triggerKeys() {
     const u = this.unit;
     const tile = u.tileR * COLS + u.tileC;
-    // SINGLE_ENEMY previews the running skill. Custom grids stay fixed unless explicitly linked to permanent range.
+    // SINGLE_ENEMY previews the running skill. Custom grids stay fixed.
     let ext = 0;
     if (this.rule === 'SINGLE_ENEMY') ext = skillRangeExtend(u, this.spec.targeting);
-    else if (
-      (this.rule === 'ACTIVE_RANGE' || (this.rule === 'CUSTOM_RANGE' && this.extendCustomRange)) &&
-      !this.spec.targeting?.noRangeExtend
-    )
-      ext = u.s.baseRangeExtend || 0;
+    else if (this.rule === 'ACTIVE_RANGE' && !this.spec.targeting?.noRangeExtend) ext = u.s.baseRangeExtend || 0;
     if (!this._trigKeys || this._trigTile !== tile || this._trigDir !== u.dir || this._trigExt !== ext) {
       this._trigKeys = absoluteRangeKeys(this.triggerGrid || u.rangeGrid || [[0, 0]], u.tileR, u.tileC, u.dir, ext);
       this._trigSet = new Set(this._trigKeys);

@@ -175,23 +175,28 @@ test('Castorice composes media-free with Pollux, translates i18n, pins Spine 3.8
     battleId: 'cas-sandbox',
     stageId: 'act1autochess_m01',
     rect: { r0: 9, r1: 12, c0: 0, c1: 10 },
-    timeLimit: 13,
+    timeLimit: 25,
     players: [
       {
         playerId: 'p1',
         seat: 0,
-        units: [{ kind: 'chess', uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 3, dir: 'RIGHT' }],
+        units: [
+          { kind: 'chess', uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 3, dir: 'RIGHT' },
+          { kind: 'token', uid: 2, tokenId: TOKEN_ID, ownerUid: 1, row: 10, col: 4, dir: 'RIGHT' },
+        ],
         bonds: {},
       },
     ],
     routes: [{ start: [9, 10], end: [9, 3], motion: 'WALK' }],
-    spawns: [{ time: 0, enemyKey: 'enemy_1001_bigbo', count: 1, routeIndex: 0 }],
+    spawns: [{ time: 0, enemyKey: 'enemy_1007_slime', count: 1, routeIndex: 0, pos: [10, 5] }],
+    enemyOverrides: { enemy_1007_slime: { stats: { maxHp: 1000000, def: 0, moveSpeed: 0, atk: 0 } } },
   };
   await host.start(spec);
-  // initSp=10 -> spCost=20 at t=10s summons Pollux in SES sandbox!
-  const { snap } = await host.step(30 * 11);
-  const polluxRow = snap.units.find((u) => u[4] === 3600);
-  assert.ok(polluxRow, 'Castorice skill summons Pollux onto adjacent open melee tile in SES sandbox');
+  const dragon = async (seconds) => (await host.step(30 * seconds)).snap.units.find((u) => u[4] === 1900);
+  const placed = await dragon(1.5);
+  assert.ok(placed && placed[3] < 1900, 'the placed Pollux fights and loses HP');
+  assert.equal(await dragon(6), undefined, 'and falls');
+  assert.ok(await dragon(14), 'the skill (initSp 9 -> spCost 29 at 20s) redeploys it');
 });
 
 test('Castorice dual SERVER_GAIN traits add +3 to own bonds and +3 to highest active bond', (t) => {
@@ -293,72 +298,7 @@ test('Mydei repeats the complete Castorice acquisition trait in order in either 
   }
 });
 
-test('Castorice accumulates Newbud on ally HP loss, drains non-lethally to summon Pollux, heals/bursts/retreats cleanly', async (t) => {
-  const built = copyMediaFree(t, 'trusted');
-  installOfficialBounds(built.bounds);
-  await loadScripts(built.scripts, {
-    hashInput: built.index,
-    sdkUrl: pathToFileURL(path.join(ROOT, 'shared/plugins/sdk.js')).href,
-  });
-  setGameData(built.data);
-  t.after(() => setGameData(null));
-
-  const data = makeCastoriceData(new DataSource(built.data));
-  const h = makeBattle({
-    data,
-    units: [
-      { uid: 'cas', chessId: CHESS_PREFIX + 'a', row: 10, col: 2, dir: 'RIGHT' },
-      { uid: 'tank', chessId: 'chess_char_1_01_a', row: 10, col: 4, dir: 'RIGHT' },
-    ],
-  });
-  h.step();
-  const cas = h.unit('cas');
-  const tank = h.unit('tank');
-  const e1 = h.spawn(DUMMY_STILL, { pos: [10, 3] });
-
-  // Ally HP loss raises Newbud and restores 0.5 SP.
-  const spBefore = cas.skill.sp;
-  h.b.dealHPLose({ source: null, credit: null, target: tank, amount: Math.round(tank.s.maxHp * 0.25), type: 'true' });
-  assert.equal(cas.mem.castorice.stacks.count, 10);
-  assert.ok(Math.abs(cas.skill.sp - (spBefore + 0.5)) < 1e-6);
-
-  // Set tank near 1 HP to verify non-lethal drain.
-  tank.hp = 1;
-  cas.skill.gainSp(20, 'talent');
-  h.step(3);
-  assert.equal(tank.alive && tank.hp === 1, true, '15% HP drain never kills an ally at 1 HP');
-  const pollux = cas.mem.castorice.pollux;
-  assert.ok(pollux && pollux.alive && pollux.defId === TOKEN_ID, 'Pollux summoned on open melee tile');
-  assert.ok(e1.hp < e1.s.maxHp, 'Pollux Nether Breath deals AoE Arts damage on summon');
-
-  // Recasting while Pollux is injured heals Pollux to full HP.
-  pollux.hp = 500;
-  tank.hp = 1000;
-  h.step(30 * 6); // pass 6s endCooldown
-  cas.skill.gainSp(20, 'talent');
-  h.step(3);
-  assert.equal(pollux.hp, pollux.s.maxHp, 'Recast restores Pollux to full Max HP');
-  assert.ok(tank.hp < 1000, 'Skill drains 15% current HP from living allied operators');
-
-  // Killing Pollux triggers radius-2 deathburst and heals nearby allies.
-  const enemyHpBefore = e1.hp;
-  const tankHpBefore = tank.hp;
-  h.b.kill(pollux, null);
-  assert.ok(e1.hp < enemyHpBefore, 'Pollux defeat deals deathburst Arts damage to nearby enemies');
-  assert.ok(tank.hp > tankHpBefore, 'Pollux defeat heals nearby friendly units');
-
-  // Summon Pollux once more and defeat Castorice -> Pollux retreats cleanly without errors.
-  h.step(30 * 6);
-  cas.skill.gainSp(20, 'talent');
-  h.step(3);
-  const pollux2 = cas.mem.castorice.pollux;
-  assert.ok(pollux2?.alive);
-  h.b.kill(cas, null);
-  assert.equal(pollux2.alive, false, 'Pollux retreats when Castorice dies');
-  assert.deepEqual(h.b.errors, []);
-});
-
-test('Summon counts Pollux direct Nether Breath immediately and does not recount the first basic hit', async (t) => {
+async function castoriceField(t, { units, bonds } = {}) {
   const built = copyMediaFree(t, 'trusted');
   installOfficialBounds(built.bounds);
   await loadScripts(built.scripts, {
@@ -369,49 +309,140 @@ test('Summon counts Pollux direct Nether Breath immediately and does not recount
   t.after(() => setGameData(null));
   const h = makeBattle({
     data: makeCastoriceData(new DataSource(built.data)),
-    units: [{ uid: 'cas', chessId: CHESS_PREFIX + 'a', row: 10, col: 2, dir: 'RIGHT' }],
-    bonds: { [BOND_SUMMON]: { active: true, tier: 2, count: 3, layers: 0 } },
+    units: [
+      { uid: 1, chessId: CHESS_PREFIX + 'a', row: 10, col: 2, dir: 'RIGHT' },
+      ...(units ?? [{ kind: 'token', uid: 2, tokenId: TOKEN_ID, ownerUid: 1, row: 10, col: 3, dir: 'RIGHT' }]),
+    ],
+    ...(bonds && { bonds }),
     autoFinish: false,
   });
   h.step();
-  const cas = h.unit('cas');
-  cas.atkCd = 100; // Isolate Pollux: Castorice must not add her own basic hit.
-  const enemy = h.spawn(DUMMY_STILL, { pos: [10, 3] });
+  h.unit(1).atkCd = 1e6;
+  return { h, cas: h.unit(1), dragon: () => h.b.allyUnits.find((u) => u.defId === TOKEN_ID && u.alive) };
+}
+
+test('Pollux breathes on four enemies, loses more HP every second and ends with six strikes', async (t) => {
+  const { h, cas, dragon } = await castoriceField(t);
+  const pollux = dragon();
+  assert.deepEqual([pollux.s.maxHp, pollux.s.def, pollux.s.blockCnt], [1900, 125, 9]);
+  const born = h.b.time;
+  const lost = [];
+  h.b.on('hpChanged', ({ target, delta }) => target === pollux && delta < 0 && lost.push(-delta));
   const hits = [];
-  let countAtBreath, countAtFirstBasic;
-  h.b.on(
-    'damageApplied',
-    ({ source, target, dmg }) => {
-      if (source?.defId !== TOKEN_ID || target !== enemy) return;
-      hits.push(dmg);
-      if (dmg.tags?.includes('breath')) countAtBreath = target.mem.summonCount?.slice();
-      if (dmg.isAttack && countAtFirstBasic == null) countAtFirstBasic = target.mem.summonCount?.slice();
-    },
-    { priority: -100 },
-  );
-  cas.skill.gainSp(20, 'talent');
-  h.step(3);
-  const pollux = cas.mem.castorice.pollux;
-  assert.ok(pollux?.alive);
-  assert.ok(hits[0]?.isSkill && hits[0].attackType === 'BUFF' && hits[0].tags?.includes('breath'));
-  assert.deepEqual(countAtBreath, [1, 6], 'count updates during the Nether Breath damage event itself');
-  assert.deepEqual(enemy.mem.summonCount, [1, 6]);
-  if (!hits.some((dmg) => dmg.isAttack)) assert.equal(h.b.forceAttack(pollux, [enemy]), true);
-  assert.ok(hits.some((dmg) => dmg.isAttack));
-  assert.deepEqual(countAtFirstBasic, [1, 6], 'the first basic hit does not add Pollux twice');
-  assert.deepEqual(enemy.mem.summonCount, [1, 6]);
-  const other = h.spawn(DUMMY_STILL, { pos: [10, 4] });
-  h.b.dealDamage({
-    source: pollux,
-    target: other,
-    type: 'arts',
-    amount: 10,
-    attackType: 'BUFF',
-    isSkill: true,
-    tags: ['dot'],
+  h.b.on('damageApplied', ({ source, target, dmg, hpRemoved }) => {
+    if (source === pollux) hits.push({ target, hp: hpRemoved, finale: dmg.tags.includes('finale'), at: h.b.time });
   });
-  assert.equal(other.mem.summonCount, undefined, 'periodic skill damage cannot add a count');
-  h.b.dealDamage({ source: pollux, target: other, type: 'arts', amount: 10, attackType: 'BUFF', isAttack: true });
-  assert.equal(other.mem.summonCount, undefined, 'generic BUFF damage cannot add a count');
+  for (let i = 0; i < 5; i++) h.spawn(DUMMY_STILL, { pos: [10, 4 + (i % 2)] });
+  h.runUntil(() => hits.length > 0, 0.95);
+  const first = hits.filter((hit) => hit.at === hits[0].at);
+  assert.equal(new Set(first.map((hit) => hit.target)).size, 4);
+  for (const hit of first)
+    assert.ok(Math.abs(hit.hp - 1900 * 0.2 * 0.8) < 1e-6, `20% Max HP against 20 RES: ${hit.hp}`);
+
+  assert.ok(h.runUntil(() => pollux.s.flags.invulnerable, 6));
+  assert.ok(Math.abs(h.b.time - born - 4) < 0.1, 'the fourth loss is lethal');
+  for (const [i, share] of [0.25, 0.275, 0.3].entries()) assert.ok(Math.abs(lost[i] - 1900 * share) < 1e-6, lost[i]);
+  assert.equal(pollux.hp, 1);
+  const hp = pollux.hp;
+  h.b.dealDamage({ source: hits[0].target, target: pollux, type: 'true', amount: 1e6 });
+  assert.equal(pollux.hp, hp, 'invulnerable during the last second');
+  hits.length = 0;
+  assert.ok(h.runUntil(() => !pollux.alive, 1.2));
+  assert.equal(hits.length, 6);
+  for (const hit of hits) {
+    assert.ok(hit.finale);
+    assert.ok(Math.abs(hit.hp - 1900 * 0.3 * 1.4 * 0.8) < 1e-6, 'with the damage growth of four seconds');
+  }
+  assert.equal(cas.skill.activations, 0);
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('HP changes of allies heal a living Pollux and otherwise charge Castorice', async (t) => {
+  const { h, cas, dragon } = await castoriceField(t, {
+    units: [
+      { kind: 'token', uid: 2, tokenId: TOKEN_ID, ownerUid: 1, row: 10, col: 3, dir: 'RIGHT' },
+      { uid: 3, chessId: 'chess_char_1_01_a', row: 11, col: 2, dir: 'RIGHT' },
+    ],
+  });
+  const tank = h.unit(3);
+  const change = (amount) => h.b.dealHPLose({ source: null, target: tank, amount });
+  const pollux = dragon();
+  const heals = [];
+  h.b.on('hpChanged', ({ target, delta }) => target === pollux && delta > 0 && heals.push(delta));
+  h.run(1.05);
+  const sp = cas.skill.sp;
+  change(120);
+  h.b.heal({ source: tank, target: tank, amount: 80 });
+  assert.equal(cas.skill.sp, sp);
+  h.run(0.3);
+  assert.equal(Math.round(heals.reduce((a, n) => a + n, 0)), 200, 'losses and heals both count');
+
+  h.b.retreat(pollux, { permanent: true });
+  assert.equal(dragon(), undefined);
+  let before = cas.skill.sp;
+  change(250);
+  assert.ok(Math.abs(cas.skill.sp - before - 0.2) < 1e-9, '0.1 for every full 100');
+  before = cas.skill.sp;
+  change(50);
+  assert.ok(Math.abs(cas.skill.sp - before - 0.1) < 1e-9, 'the rest is kept');
+  assert.deepEqual(h.b.errors, []);
+});
+
+test('the skill redeploys Pollux, attacks two enemies and ends when Pollux falls', async (t) => {
+  const { h, cas, dragon } = await castoriceField(t);
+  const old = dragon();
+  const enemies = [0, 1, 2].map(() => h.spawn(DUMMY_STILL, { pos: [10, 4] }));
+  h.run(1.5);
+  assert.ok(old.hp < 1900);
+  cas.skill.gainSp(29, 'talent');
+  h.step(2);
+  assert.ok(cas.skill.active, 'replacing Pollux does not end the skill');
+  const fresh = dragon();
+  assert.ok(!old.alive && fresh !== old);
+  assert.deepEqual([fresh.tileR, fresh.tileC, fresh.hp], [10, 3, 1900], 'a fresh one on the prep tile');
+  const struck = new Set();
+  h.b.on('damageApplied', ({ source, target }) => source === cas && struck.add(target));
+  cas.atkCd = 0;
+  h.run(0.8);
+  assert.equal(struck.size, 2);
+  cas.atkCd = 1e6;
+  assert.ok(h.runUntil(() => !fresh.alive, 8));
+  assert.equal(cas.skill.active, false);
+  assert.ok(cas.skill.cooldownUntil - h.b.time > 8.9);
+
+  h.run(9);
+  cas.skill.gainSp(29, 'talent');
+  h.step(2);
+  assert.ok(dragon());
+  h.b.kill(cas, enemies[0]);
+  assert.equal(dragon(), undefined, 'Pollux leaves with Castorice');
+
+  // [ASSUMED] Without a prep placement it takes a free ground tile.
+  const bare = await castoriceField(t, { units: [] });
+  assert.equal(bare.dragon(), undefined);
+  bare.h.spawn(DUMMY_STILL, { pos: [10, 3] });
+  bare.cas.skill.gainSp(29, 'talent');
+  bare.h.step(2);
+  assert.ok(bare.dragon());
+  for (const field of [h, bare.h]) assert.deepEqual(field.b.errors, []);
+});
+
+test('Summon counts Pollux once, by its breath and not by periodic damage', async (t) => {
+  const { h, dragon } = await castoriceField(t, {
+    units: [{ kind: 'token', uid: 2, tokenId: TOKEN_ID, ownerUid: 1, row: 10, col: 3, dir: 'RIGHT' }],
+    bonds: { [BOND_SUMMON]: { active: true, tier: 2, count: 3, layers: 0 } },
+  });
+  const pollux = dragon();
+  const enemy = h.spawn(DUMMY_STILL, { pos: [10, 4] });
+  assert.equal(h.b.forceAttack(pollux, [enemy]), true);
+  assert.deepEqual(enemy.mem.summonCount, [1, 6]);
+  h.b.forceAttack(pollux, [enemy]);
+  assert.deepEqual(enemy.mem.summonCount, [1, 6]);
+  const other = h.spawn(DUMMY_STILL, { pos: [10, 9] });
+  const deal = (extra) =>
+    h.b.dealDamage({ source: pollux, target: other, type: 'arts', amount: 10, attackType: 'BUFF', ...extra });
+  deal({ isSkill: true, tags: ['dot'] });
+  deal({ isAttack: true });
+  assert.equal(other.mem.summonCount, undefined);
   assert.deepEqual(h.b.errors, []);
 });

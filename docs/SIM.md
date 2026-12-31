@@ -1039,8 +1039,7 @@ count as negative effects for the five-member payout, but are not eligible for g
 custom callbacks that close over the originating target (e.g. mixed-roster Arknights effects) from leaking state across
 targets. Catalogue statuses, engine DoTs and current HSR effects use their normal application paths.
 
-Cipher mark copies link to the original Patron assignment and clear with it; the original ledger remains exclusive to
-the designated Patron. Sunday's copied Thorns starts a separate movement window without inheriting accumulated distance.
+Sunday's copied Thorns starts a separate movement window without inheriting accumulated distance.
 
 AoE ATK uses `fixedTrue: true` with a true damage request. After target and hit checks, this bypasses ordinary calculation, damage modifiers and barriers. Leader hit cancellation, HP guards, transfers and attribution still apply. See the [AoE ATK rules](../plugins/currency-protocol/modules/bonds/area-attack/README.md) for debuff application and spread timing.
 `amount` and `hpRemoved` are different quantities: a positive damage instance can remove zero HP under special

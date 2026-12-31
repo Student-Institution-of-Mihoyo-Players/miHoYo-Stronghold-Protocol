@@ -6,7 +6,7 @@ The single-operator trial checks the water bolts and area skill. Use a solo room
 
 ## Deployment
 
-Deploy the tier-5 Caster, choose a facing and select Counter, Combo, Summon or Defender.
+Deploy the tier-5 Caster, choose a facing and select Combo, Summon or Defender.
 Imbibitor Lunae also belongs to Trailblaze Silver Rail and the High-Cloud Quintet.
 Each of his bonds gains 20 temporary layers (40 for elite). Moving or rotating keeps the style, withdrawing
 removes the bonus, and deploying again offers a new choice. Deploy Dan Heng • Permansor Terrae
@@ -20,21 +20,14 @@ The [character and summon records](https://claude.ai/artifact/G1BYHTpFHgkvSbQ51Y
 The skill deals 300% ATK to all enemies in the 3×5 attack grid, including airborne enemies.
 It starts with 5 of 20 SP, recovers naturally and has a 5s cooldown. A train departure
 immediately grants another cast. Five Knights Synergy also grants an extra cast, which waits for an enemy in range.
-When Counter is selected and active, 40% of damage to
-a non-Counter operator is shared among deployed Counter members. The companion takes
-the owner's share while present. Other members keep their shares.
 
 ### Prototype defaults [ASSUMED]
 
-- The record leaves base stats blank. The Caster has 1800/2350 HP, 620/810 ATK, 150/195 DEF,
-  20 RES, a 1.6s interval and 22 DP. Both forms deal Arts damage and block one.
-  The companion has 3800/5000 HP, 420/560 DEF and 20 RES. He leaves with the owner.
+- Both forms use 20 RES and 22 DP, deal Arts damage and block one. The archive lists none of these but the block count.
+  The companion has 20 RES and leaves with the owner. His 128/154 ATK is unused, because he cannot attack.
 - Extra casts consume neither SP nor the normal cooldown. A matching `hsr:trainDeparture` from the shared Space Anchor
   schedule triggers an immediate extra cast; the High-Cloud Quintet's Five Knights Synergy queues at most one extra
   cast, retained until a target is in range or the deployment ends.
-  Counter transfers resolved damage and
-  returns it to the owner when the companion is absent. This plugin implements the
-  sharing needed for the talent. It does not assign unspecified team HP or reflection scaling.
 - The supplied 1213 export contains idle and emotes. Combat clips use a 0.30s attack cue.
   The companion uses a jade-tinted echo of that rig until separate source art is available.
   The avatar, portrait, illustration and skill icon follow the [shared HSR art standard](../../docs/PLUGIN-GUIDE.md#currency-protocol-character-art) and are built by `local-art/hsr-media-tools/build-art.py`.

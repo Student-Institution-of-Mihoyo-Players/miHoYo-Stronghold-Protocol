@@ -24,8 +24,8 @@
         "talents": [
           {
             "name": "Express Support",
-            "desc": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter.",
-            "descRaw": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter."
+            "desc": "Cast an extra skill after each train departure.",
+            "descRaw": "Cast an extra skill after each train departure."
           }
         ]
       },
@@ -50,8 +50,8 @@
         "talents": [
           {
             "name": "Express Support",
-            "desc": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter.",
-            "descRaw": "Cast an extra skill after each train departure. While deployed, Dan Heng • Permansor Terrae takes the damage shared by Counter."
+            "desc": "Cast an extra skill after each train departure.",
+            "descRaw": "Cast an extra skill after each train departure."
           }
         ]
       }
@@ -65,13 +65,13 @@
     "garrisons": {
       "garrison_x_hsr_imbibitor_lunae_styles": {
         "eventTypeDesc": "Combat",
-        "desc": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn.",
-        "descRaw": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn."
+        "desc": "<On deployment during Prep> Join Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn.",
+        "descRaw": "<On deployment during Prep> Join Combo, Summon or Defender. All personal bonds gain 20 temporary layers until withdrawn."
       },
       "garrison_x_hsr_imbibitor_lunae_styles_elite": {
         "eventTypeDesc": "Combat",
-        "desc": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 40 temporary layers until withdrawn.",
-        "descRaw": "<On deployment during Prep> Join Counter, Combo, Summon or Defender. All personal bonds gain 40 temporary layers until withdrawn."
+        "desc": "<On deployment during Prep> Join Combo, Summon or Defender. All personal bonds gain 40 temporary layers until withdrawn.",
+        "descRaw": "<On deployment during Prep> Join Combo, Summon or Defender. All personal bonds gain 40 temporary layers until withdrawn."
       }
     }
   }

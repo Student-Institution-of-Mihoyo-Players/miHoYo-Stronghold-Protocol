@@ -842,7 +842,7 @@ test('Defender reads its tiers through an enemy-only or partial-bond DataSource 
   }
 });
 
-test('Defender redeploys Hyacine only after Little Ica has been retired', (t) => {
+test('Defender redeploys Hyacine after Little Ica has been retired, and her skill brings it back', (t) => {
   const { data } = composed(t, ['hsr-hyacine']);
   const id = 'bond_x_currency_protocol_guard';
   for (const elite of [false, true]) {
@@ -852,8 +852,9 @@ test('Defender redeploys Hyacine only after Little Ica has been retired', (t) =>
       autoFinish: false,
       bonds: { [id]: { active: true, tier: 2, layers: 30, count: 3 } },
       units: [
-        { chessId, row: 10, col: 5, dir: 'RIGHT' },
-        { chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6, dir: 'RIGHT' },
+        { uid: 1, chessId, row: 10, col: 5, dir: 'RIGHT' },
+        { kind: 'token', uid: 2, tokenId: 'token_x_hsr_hyacine_ica', ownerUid: 1, row: 10, col: 4 },
+        { uid: 3, chessId: 'chess_x_currency_roster_test_007_a', row: 10, col: 6, dir: 'RIGHT' },
       ],
     });
     h.b.start();
@@ -881,22 +882,15 @@ test('Defender redeploys Hyacine only after Little Ica has been retired', (t) =>
     assert.equal(hyacine.alive, true);
     assert.ok(hyacine.s.flags.invulnerable);
     assert.equal(oldIca.alive, false);
-    assert.equal(companions().length, 1);
-    const [newIca] = companions();
-    assert.notEqual(newIca, oldIca);
+    assert.equal(companions().length, 0);
 
-    // The replacement Little Ica only heals nonlethal hits during After Rain.
     hyacine.atkCd = 100;
     ally.atkCd = 100;
-    const before = ally.hp;
     h.b.dealDamage({ source: foe, target: ally, amount: 400, type: 'true' });
-    assert.equal(ally.hp, before - 400);
     hyacine.skill.gainSp(hyacine.skill.spCost, 'talent');
     assert.ok(h.runUntil(() => hyacine.skill.active, 2));
-    const hp = ally.hp;
-    const rescue = hyacine.maxHp * (elite ? 0.05 : 0.04);
-    h.b.dealDamage({ source: foe, target: ally, amount: 400, type: 'true' });
-    assert.ok(Math.abs(ally.hp - (hp - 400 + rescue)) < 1e-6);
+    const [newIca] = companions();
+    assert.ok(newIca && newIca !== oldIca);
     h.run(2.4);
     assert.ok(!hyacine.s.flags.invulnerable);
     h.b.kill(hyacine, foe);

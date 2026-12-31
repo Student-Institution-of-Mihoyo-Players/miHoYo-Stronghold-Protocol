@@ -7,14 +7,14 @@
         "name": "Trailblazer",
         "skill": {
           "name": "I Said Elation! Are You Deaf?",
-          "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
-          "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+          "desc": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s.",
+          "descRaw": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s."
         },
         "skills": [
           {
             "name": "I Said Elation! Are You Deaf?",
-            "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
-            "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+            "desc": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s.",
+            "descRaw": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s."
           }
         ],
         "trait": {
@@ -24,8 +24,8 @@
         "talents": [
           {
             "name": "Train Impact",
-            "desc": "When a train hits an enemy in attack range, deal 50% Elation DMG and push it back one tile.",
-            "descRaw": "When a train hits an enemy in attack range, deal 50% Elation DMG and push it back one tile."
+            "desc": "When Aha Instant starts, or after a Star Rail train hits enemies, deal 50% Elation DMG to all ground enemies in the skill range and push them back one tile.",
+            "descRaw": "When Aha Instant starts, or after a Star Rail train hits enemies, deal 50% Elation DMG to all ground enemies in the skill range and push them back one tile."
           }
         ]
       },
@@ -33,14 +33,14 @@
         "name": "Trailblazer",
         "skill": {
           "name": "I Said Elation! Are You Deaf?",
-          "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
-          "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+          "desc": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s.",
+          "descRaw": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s."
         },
         "skills": [
           {
             "name": "I Said Elation! Are You Deaf?",
-            "desc": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s.",
-            "descRaw": "Deals 100% ATK as Physical damage to all ground enemies in the three tiles straight ahead and pushes them back 3 tiles. Cooldown 5s."
+            "desc": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s.",
+            "descRaw": "Deals 100% ATK as Physical damage to all ground enemies on the Trailblazer’s own tile and the three tiles straight ahead (the skill range) and pushes them back 3 tiles. Cooldown 5s."
           }
         ],
         "trait": {
@@ -50,8 +50,8 @@
         "talents": [
           {
             "name": "Train Impact",
-            "desc": "When a train hits an enemy in attack range, deal 50% Elation DMG and push it back one tile.",
-            "descRaw": "When a train hits an enemy in attack range, deal 50% Elation DMG and push it back one tile."
+            "desc": "When Aha Instant starts, or after a Star Rail train hits enemies, deal 50% Elation DMG to all ground enemies in the skill range and push them back one tile.",
+            "descRaw": "When Aha Instant starts, or after a Star Rail train hits enemies, deal 50% Elation DMG to all ground enemies in the skill range and push them back one tile."
           }
         ]
       }

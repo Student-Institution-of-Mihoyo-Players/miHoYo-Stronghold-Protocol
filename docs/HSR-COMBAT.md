@@ -110,9 +110,8 @@ Apply the current unit extension plus `targeting.rangeExtend`. With `targeting.n
 the skill extension applies. For example, a three-tile line with +1 from equipment and +1 from the
 skill reaches tile five, or tile four if the skill ignores equipment. This leaves basic range unchanged.
 
-`CUSTOM_RANGE` grids stay fixed by default. Cipher sets `trigger.extendCustomRange` to true so the cast
-check includes the same permanent extension as the Patron search. Temporary bonuses do not expand
-that grid. Test targets on the last eligible tile and one tile beyond it, before and after a range buff.
+`CUSTOM_RANGE` grids stay fixed. Test targets on the last eligible tile and one tile beyond it, before
+and after a range buff.
 
 ## Character exceptions
 
@@ -154,8 +153,7 @@ Only the temporary test roster still receives a table override. No new active sk
 - March 7th, Aventurine and Cerydra deploy on the ground but use ranged attacks. Jade uses a melee
   attack from a high tile. High-tile deployment also allows ground tiles under the usual board rules.
 - An archive count of zero still includes the operator's own tile. The range diagram's origin is
-  always included. Natasha, Welt and Silver Wolf LV.999 use a provisional block count of 0 in both
-  forms until the design specifies a value. [ASSUMED] The Herta uses 1, like the other ranged characters.
+  always included. [ASSUMED] The Herta uses a block count of 1, like the other ranged characters.
   Ruan Mei had no matching directory entry and retains her recorded form data.
 - [ASSUMED] Hyacine's 10% heal uses her own maximum HP. Healing splash uses the primary heal amount
   times the listed splash ratio. Existing damage types and provisional panel values are retained.
@@ -164,14 +162,13 @@ Only the temporary test roster still receives a table override. No new active sk
 
 ### Skill and talent differences to review separately
 
-| Character  | Retained implementation                                       | Archive design                                                                                          |
-| ---------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Cipher     | Highest-max-HP Patron, previous search area and shared payout | Record non-true damage in range, single target in the eight surrounding tiles, Vulnerability and Weaken |
-| March 7th  | Shield the lowest HP injured ally                             | Area arrow rain and Freeze                                                                              |
-| Evernight  | Heal and speed up the jellyfish                               | Reduce the summon deployment timer and carry over excess                                                |
-| Aglaea     | Share speed stacks and trigger follow-ups                     | Redeploy or accelerate Garmentmaker                                                                     |
-| Black Swan | Apply DoT                                                     | Also deal an initial direct hit                                                                         |
-| Anaxa      | Unfinished skill left alone                                   | Single-target hit and three bounces                                                                     |
-| Hysilens   | Uses the incoming-damage trigger from PR #56                  | Incoming damage during the skill can apply DoT to the attacker. Implementation belongs to PR #56.       |
+| Character  | Retained implementation                      | Archive design                                                                                    |
+| ---------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| March 7th  | Shield the lowest HP injured ally            | Area arrow rain and Freeze                                                                        |
+| Evernight  | Heal and speed up the jellyfish              | Reduce the summon deployment timer and carry over excess                                          |
+| Aglaea     | Share speed stacks and trigger follow-ups    | Redeploy or accelerate Garmentmaker                                                               |
+| Black Swan | Apply DoT                                    | Also deal an initial direct hit                                                                   |
+| Anaxa      | Unfinished skill left alone                  | Single-target hit and three bounces                                                               |
+| Hysilens   | Uses the incoming-damage trigger from PR #56 | Incoming damage during the skill can apply DoT to the attacker. Implementation belongs to PR #56. |
 
 PR #56 introduced the Guinaifen and Natasha changes. Guinaifen uses `SINGLE_ENEMY` for her skill.

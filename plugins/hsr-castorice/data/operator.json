@@ -19,11 +19,11 @@
     "normal": {
       "stats": {
         "maxHp": 2400,
-        "atk": 520,
-        "def": 130,
+        "atk": 345,
+        "def": 250,
         "res": 20,
         "aspd": 100,
-        "bat": 1.6,
+        "bat": 1.4,
         "cost": 16,
         "blockCnt": 2
       },
@@ -42,12 +42,12 @@
     },
     "elite": {
       "stats": {
-        "maxHp": 3100,
-        "atk": 670,
-        "def": 170,
+        "maxHp": 3050,
+        "atk": 425,
+        "def": 310,
         "res": 25,
         "aspd": 100,
-        "bat": 1.6,
+        "bat": 1.4,
         "cost": 16,
         "blockCnt": 2
       },
@@ -66,27 +66,27 @@
     }
   },
   "traitBase": {
-    "desc": "释放冥蝶光球对敌人造成100%攻击力的法术伤害。",
-    "stacks": {
-      "newbud": "当前【新蕊】：{count}/{max}"
-    }
+    "desc": "使用镰刀对敌人造成100%攻击力的法术伤害。"
   },
   "skills": [
     {
       "skillId": "skx_hsr_castorice_doom_shriek",
-      "name": "亡喉咆哮，苏生之铃",
-      "desc": "消耗在场友方干员15%当前生命值（至少保留1点），召唤死龙·玻吕刻斯协同作战并喷吐冥息造成范围法术伤害；若死龙已在场则使其恢复至满生命。死龙退场时造成范围法术爆发并治疗周围友方。",
+      "name": "亡喉怒哮，苏生之颂铃",
+      "desc": "开启时，令【死龙】立刻重新部署。持续期间内，可以同时攻击2名敌方单位。【死龙】倒下时，结束技能。持续30秒，冷却9秒。",
       "skillType": "AUTO",
       "spType": "INCREASE_WITH_TIME",
-      "duration": 0,
-      "spCost": 20,
-      "initSp": 10,
+      "duration": 30,
+      "spCost": 29,
+      "initSp": 9,
       "bb": {
-        "drain_pct": 0.15,
-        "breath_ratio": 1.8,
-        "deathburst_ratio": 1.4,
-        "death_heal_pct": 0.15,
-        "end_cooldown": 6
+        "energy_per_hp": 0.001,
+        "breath_ratio": 0.2,
+        "decay_ratio": 0.25,
+        "growth": 0.1,
+        "finale_ratio": 0.3,
+        "finale_hits": 6,
+        "finale_time": 1,
+        "end_cooldown": 9
       },
       "default": true
     }
@@ -94,8 +94,8 @@
   "kit": "generic",
   "talents": [
     {
-      "name": "新蕊",
-      "desc": "同阵营友方损失生命时，遐蝶获得【新蕊】并回复能量。"
+      "name": "生死流转",
+      "desc": "除【死龙】外的友方单位生命值变动时，若【死龙】存活，则对【死龙】造成等量的生命恢复；否则按变动量，每100点使遐蝶获得0.1点能量。"
     }
   ]
 }

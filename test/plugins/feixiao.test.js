@@ -192,7 +192,7 @@ test('Feixiao equipment interval trait, Flying Aureus talent, and Terrasplit amm
 
   const data = makeFeixiaoData(new DataSource(built.data));
 
-  // 1) Equipment trait: 0 items -> 1.3s interval; 2 items -> -40% interval (0.78s).
+  // 1) Equipment trait: 0 items -> 1.25s interval; 2 items -> -40% interval (0.75s).
   {
     const h = makeBattle({
       data,
@@ -207,44 +207,41 @@ test('Feixiao equipment interval trait, Flying Aureus talent, and Terrasplit amm
     assert.ok(Math.abs(elite.s.interval - elite.base.bat * 0.7) < 1e-6);
     const fx0 = h.unit('fx0');
     const fx2 = h.unit('fx2');
-    assert.ok(Math.abs(fx0.s.interval - 1.3) < 1e-6, `0 items interval 1.3s (got ${fx0.s.interval})`);
-    assert.ok(Math.abs(fx2.s.interval - 1.3 * 0.6) < 1e-6, `2 items interval 0.78s (got ${fx2.s.interval})`);
+    assert.ok(Math.abs(fx0.s.interval - 1.25) < 1e-6, `0 items interval 1.25s (got ${fx0.s.interval})`);
+    assert.ok(Math.abs(fx2.s.interval - 1.25 * 0.6) < 1e-6, `2 items interval 0.75s (got ${fx2.s.interval})`);
     assert.deepEqual(h.b.errors, []);
   }
 
-  // 2) Talent【飞黄】& Skill【凿破大荒】: in-range non-true dmg gives +0.5 SP & +1 stack; true/out-of-range ignored.
+  // 2) Talent【飞黄】& Skill【凿破大荒】: each attack of a character in range gives +0.5 SP & +1 stack.
   {
     const h = makeBattle({
       data,
       units: [
         { uid: 'fx', chessId: CHESS_PREFIX + 'a', row: 10, col: 3, dir: 'RIGHT' },
-        { uid: 'helper', chessId: 'chess_char_1_01_a', row: 10, col: 2, dir: 'RIGHT' },
+        { uid: 'helper', chessId: 'chess_char_1_01_a', row: 10, col: 4, dir: 'RIGHT' },
+        { uid: 'far', chessId: 'chess_char_1_01_a', row: 10, col: 2, dir: 'RIGHT' },
       ],
     });
     h.step();
     const fx = h.unit('fx');
     const helper = h.unit('helper');
+    const far = h.unit('far');
+    for (const u of [fx, helper, far]) u.atkCd = 100;
     const eIn = h.spawn(DUMMY_STILL, { pos: [10, 5] }); // dCol = +2 (in range)
-    const eOut = h.spawn(DUMMY_STILL, { pos: [10, 8] }); // dCol = +5 (out of range)
 
     const sp0 = fx.skill.sp;
     assert.deepEqual(h.b.snapshot().traitStacks, [[fx.id, 'feihuang', 0, 999]]);
 
-    // True damage inside range -> 0 SP, 0 stacks.
-    h.b.dealDamage({ source: helper, target: eIn, amount: 100, type: 'true' });
-    assert.equal(fx.skill.sp, sp0, 'True damage does not grant SP');
-    assert.equal(fx.mem.feixiao.stacks.count, 0, 'True damage does not grant Flying Aureus');
+    // Damage that is no attack, and attacks from behind her, give nothing.
+    h.b.dealDamage({ source: helper, target: eIn, amount: 100, type: 'arts', calculation: 'precomputed' });
+    h.b.forceAttack(far, [eIn]);
+    assert.equal(fx.skill.sp, sp0);
+    assert.equal(fx.mem.feixiao.stacks.count, 0);
 
-    // Non-true damage outside range -> 0 SP, 0 stacks.
-    h.b.dealDamage({ source: helper, target: eOut, amount: 100, type: 'arts', calculation: 'precomputed' });
-    assert.equal(fx.skill.sp, sp0, 'Out-of-range damage does not grant SP');
-    assert.equal(fx.mem.feixiao.stacks.count, 0, 'Out-of-range damage does not grant stacks');
-
-    // 10 hits of Arts damage inside range -> +5 SP and 10 Flying Aureus stacks.
-    for (let i = 0; i < 10; i++) {
-      h.b.dealDamage({ source: helper, target: eIn, amount: 100, type: 'arts', calculation: 'precomputed' });
-    }
-    assert.ok(Math.abs(fx.skill.sp - (sp0 + 5)) < 1e-6, '10 non-true in-range hits restore 5 SP');
+    // 10 attacks of an ally in range, wherever the target stands -> +5 SP and 10 Flying Aureus stacks.
+    const eOut = h.spawn(DUMMY_STILL, { pos: [10, 8] });
+    for (let i = 0; i < 10; i++) h.b.forceAttack(helper, [i % 2 ? eIn : eOut]);
+    assert.ok(Math.abs(fx.skill.sp - (sp0 + 5)) < 1e-6, '10 attacks restore 5 SP');
     assert.equal(fx.mem.feixiao.stacks.count, 10, '10 Flying Aureus stacks accumulated');
     assert.deepEqual(h.b.snapshot().traitStacks, [[fx.id, 'feihuang', 10, 999]]);
 
@@ -254,10 +251,11 @@ test('Feixiao equipment interval trait, Flying Aureus talent, and Terrasplit amm
       if (unit === fx) casts += 1;
     });
     fx.skill.gainSp(35, 'talent');
-    h.b.forceAttack(fx, [eIn]);
     const stacksBeforeActivate = fx.mem.feixiao.stacks.count;
+    fx.atkCd = 0;
     h.step(5);
     assert.equal(casts, 1, 'Terrasplit activated');
+    assert.ok(fx.s.flags.liftoff && fx.s.flags.noBlock, 'airborne: blocks nobody');
     const ampBuff = fx.findBuff('plugin:hsr-feixiao:terrasplit-amp');
     const consumed = ampBuff?.data?.consumed;
     assert.equal(consumed, stacksBeforeActivate, 'Terrasplit consumed all Flying Aureus stacks on activation');
@@ -273,14 +271,15 @@ test('Feixiao equipment interval trait, Flying Aureus talent, and Terrasplit amm
       h.step(2);
     }
     assert.equal(fx.skill.active, false, 'Terrasplit ends after all 6 ammo strikes');
-    // Note first attack fired on activation step + 5 attacks above = 6 empowered hits; next attack returns to base ATK (590).
+    assert.ok(!fx.s.flags.liftoff && !fx.s.flags.noBlock, 'back on the ground');
+    // Note first attack fired on activation step + 5 attacks above = 6 empowered hits; next attack returns to base ATK (480).
     h.b.forceAttack(fx, [eIn]);
     h.step(2);
     const empowered = hitAmounts[0];
     const postSkill = hitAmounts[hitAmounts.length - 1];
     // No Lord distance penalty, including on Terrasplit's empowered attacks.
-    const expectedEmpowered = 590 * (2 + 0.02 * consumed);
-    const expectedPost = 590;
+    const expectedEmpowered = 480 * (2 + 0.02 * consumed);
+    const expectedPost = 480;
     assert.ok(
       Math.abs(empowered - expectedEmpowered) < 2,
       `Empowered strike expected ~${expectedEmpowered} (${2 + 0.02 * consumed}x), got ${empowered}`,
@@ -296,9 +295,7 @@ test('Feixiao equipment interval trait, Flying Aureus talent, and Terrasplit amm
     h.b.forceAttack(fx, [eIn]);
     h.step(2);
     assert.equal(casts, 1, 'endCooldown prevents recast before 6s have elapsed');
-    h.step(70); // > 6s elapsed
-    h.b.forceAttack(fx, [eIn]);
-    h.step(2);
+    h.runUntil(() => casts === 2, 4); // the first attack after 6s
     assert.equal(casts, 2, 'skill recasts once 6s endCooldown expires');
     assert.deepEqual(h.b.errors, []);
   }

@@ -18,8 +18,8 @@
           }
         ],
         "trait": {
-          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1.",
-          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1."
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal effects, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 0.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal effects, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 0."
         }
       },
       "chess_x_hsr_blade_one_b": {
@@ -37,12 +37,12 @@
           }
         ],
         "trait": {
-          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1.",
-          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1."
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal effects, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 0.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal effects, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 0."
         },
         "traitBase": {
-          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1.",
-          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal damage, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 1."
+          "desc": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal effects, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 0.",
+          "descRaw": "Deals Physical damage equal to 100% ATK. Talent: Survives lethal effects, sets HP to 50%, casts his skill once for free and loses 1 Block. Stops working once Block reaches 0."
         }
       }
     },
