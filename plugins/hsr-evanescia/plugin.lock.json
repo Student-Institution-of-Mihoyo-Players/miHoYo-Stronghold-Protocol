@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "08f14280b587e77a543d66bf584fa78e0561b64f549666ab79a28916d7285b54",
-      "bytes": 2279
+      "sha256": "adf8d0d3a294a1bd2d83eb8ee9980b750011066d40691181a111140fdf818022",
+      "bytes": 2340
     },
     "assets/art/evanescia/avatar.webp": {
       "sha256": "8e89c24b4424c4275316bea6b170716e050257d1afa334a0bae9b09e20ac2838",
@@ -65,8 +65,8 @@
       "bytes": 1632
     },
     "sim/index.js": {
-      "sha256": "bf65288521e2bc9fb2c710eb1875c893b9c8bfd6a0223ecfb8b7c547124fd158",
-      "bytes": 1905
+      "sha256": "7eb1c9ce40a28e0806b5935adec8f6a5916c6dddf63957f3091cf8ac4feb3d05",
+      "bytes": 2066
     }
   },
   "spine": {

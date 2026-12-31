@@ -23,7 +23,7 @@ Standalone character plugin for 知更鸟•晴歌. It requires `currency-protoc
 - [ASSUMED] A redeployed Robin starts with 0 Ambience. The limit of 3 musicians is counted for each Robin.
 - [ASSUMED] The musicians hit aerial units but block ground enemies only. Enemies that cannot attack aerial units cannot attack them. A musician stops while it blocks.
 - [ASSUMED] The archive's move speed 0.3 means tiles per second. On the game's own scale (0.5 tiles per second at 1) it would be 0.15.
-- The trait counts refreshes like the official 拉普兰德: each copy counts the manual refreshes it saw this round, free ones included. A tie goes to the first bond in the game's order.
+- The trait counts refreshes like the official 拉普兰德: each copy counts the manual refreshes it saw this round, free ones included. If the shop was refreshed before she was acquired, the next manual refresh is her first and triggers the trait. A tie goes to the first bond in the game's order.
 
 ## Media
 

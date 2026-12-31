@@ -5,8 +5,8 @@
   "generator": "tools/plugin.mjs pack",
   "files": {
     "README.md": {
-      "sha256": "cdf47dadef8bdc75f7d88c597af0fa69182f7269f7df33eee221e3cc8d4f9a2d",
-      "bytes": 4160
+      "sha256": "660bd432fb512872bda1fee622a8f382347fef97bc9639a813c9e683e7800b83",
+      "bytes": 4272
     },
     "assets/art/summeretto-robin/avatar.webp": {
       "sha256": "787f8269fe543269cf2cd79345dcf8ec47116c1f140bd520aff04bb14ba1959e",

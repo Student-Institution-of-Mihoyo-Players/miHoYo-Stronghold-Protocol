@@ -17,7 +17,8 @@ export default function setup(sp) {
       // "Max Energy counts as 60" is three charges (maxChargeTime) of 20 SP.
       skill: {
         kind: 'charges',
-        trigger: 'SEARCH',
+        // A ground enemy inside her range opens the skill, which also hits flying enemies there (as Mydei's does).
+        trigger: { rule: 'SEARCH', rangeOnly: true, canHitFly: false },
         allyTargets: false,
         endCooldown: kit.num(bb?.end_cooldown, 6),
         onStart({ battle, unit }) {

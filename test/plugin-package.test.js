@@ -321,6 +321,32 @@ test('full and lite include author resources, refuse even tracked private plugin
   }
 });
 
+/** Every data, translation and script file a manifest names. Media is distributed separately. */
+function declaredFiles(manifest) {
+  const files = [];
+  const walk = (value) => {
+    if (typeof value === 'string') {
+      if (/^[\w./-]+\.(json|js)$/.test(value)) files.push(value);
+    } else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+  };
+  for (const [key, value] of Object.entries(manifest)) if (key !== 'assets') walk(value);
+  return files;
+}
+
+test('full and lite ship every data, translation and script file the shipped plugins declare', () => {
+  for (const lite of [false, true]) {
+    const files = new Set(plan(ROOT, { lite, allowDirty: true, scan: false, measure: false }).files);
+    const manifests = [...files].filter((file) => /^plugins\/(hsr|currency)-[^/]+\/plugin\.json$/.test(file));
+    assert.ok(manifests.includes('plugins/hsr-evanescia/plugin.json'));
+    const missing = manifests.flatMap((file) =>
+      declaredFiles(JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')))
+        .map((rel) => path.posix.join(path.posix.dirname(file), rel))
+        .filter((rel) => !files.has(rel)),
+    );
+    assert.deepEqual(missing, [], lite ? 'lite' : 'full');
+  }
+});
+
 test('stage guard allows the exact harness but rejects private plugin and extra test leaves', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-plugin-stage-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

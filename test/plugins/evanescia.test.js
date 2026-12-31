@@ -233,6 +233,32 @@ test('an enemy she cannot reach in the air does not spend a charge', () => {
   assert.equal(e.skill.activations, 0);
 });
 
+test('only a ground enemy inside her range opens the skill, which also hits flyers there', () => {
+  const h = battle([[eva('e', 10, 3)]]);
+  const e = h.unit('e');
+  const hit = new Set();
+  h.b.on('damageApplied', (c) => c.source === e && c.dmg.isSkill && hit.add(c.target));
+  e.skill.gainSp(20, 'test');
+  h.spawn('enemy_1005_yokai', { route: { motion: 'FLY', start: [10, 4], end: [10, 2], checkpoints: [] } });
+  const flyer = h.enemies()[0];
+  h.run(0.5);
+  assert.equal(e.skill.activations, 0, 'a flying enemy alone does not open it');
+  const outside = [
+    [10, 5],
+    [11, 3],
+    [10, 2],
+  ].map((pos) => h.spawn(WALL, { pos }));
+  h.run(0.5);
+  assert.equal(e.skill.activations, 0, 'ground enemies outside the range do not open it');
+  assert.equal(e.skill.activate('test'), false, 'nor does a direct activation');
+  const ground = h.spawn(WALL, { pos: [10, 4] });
+  h.run(0.5);
+  assert.equal(e.skill.activations, 1);
+  assert.deepEqual(hit, new Set([flyer, ground]));
+  assert.ok(outside.every((enemy) => !hit.has(enemy)));
+  assert.deepEqual(h.b.errors, []);
+});
+
 test('Energy stops at 60 and three stored casts are at least 6s apart', () => {
   const h = battle([[eva('e', 10, 3)]]);
   const e = h.unit('e');
@@ -252,6 +278,8 @@ test('she recovers 10% of the Energy spent by allies and by herself, once per co
   for (const form of ['a', 'b']) {
     const h = battle([[eva('e', 10, 3, form), eva('f', 11, 3, form), ally('m', 10, 8)]]);
     const [e, f, m] = ['e', 'f', 'm'].map((id) => h.unit(id));
+    h.spawn(WALL, { pos: [10, 4] }); // her skill needs a ground enemy in range
+    h.step();
     let before = [e.skill.spTotal, f.skill.spTotal];
     cast(m);
     near(e.skill.spTotal - before[0], 3, 'an ally spends 30');
