@@ -1,7 +1,6 @@
 import { dir, kit } from 'sp:sdk@1';
 
 const ID = 'plugin:hsr-luocha';
-const bondsOf = (u) => u.def?.bonds ?? u.def?.raw?.bonds ?? [];
 const present = (u) => u.alive && u.deployed && !u.hidden;
 
 // Control statuses and stat reductions of the engine's status catalogue.
@@ -56,18 +55,11 @@ export default function setup(sp) {
       const [row, col] = dir.offsetTile(unit.tileR, unit.tileC, 0, 1, unit.dir);
       const holder = battle.allyUnits.find((a) => a.kind === 'op' && present(a) && a.tileR === row && a.tileC === col);
       if (!holder) return;
-      const gained = new Map();
       battle.on(
         'skillStart',
         (ctx) => {
-          if (ctx.unit !== holder) return;
-          const bonds = battle.getPlayer(holder.ownerId)?.bonds ?? {};
-          for (const id of bondsOf(holder)) {
-            const room = layerCap - (gained.get(id) ?? 0);
-            if (!bonds[id]?.active || room <= 0) continue;
-            const added = battle.addLayers(holder.ownerId, id, Math.min(layerGain, room), ID, { source: holder });
-            if (added > 0) gained.set(id, (gained.get(id) ?? 0) + added);
-          }
+          if (ctx.unit === holder)
+            battle.traitLayers(holder, { id: ID, key: `${ID}:${unit.id}`, gain: layerGain, cap: layerCap });
         },
         { owner: holder },
       );

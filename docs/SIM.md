@@ -41,7 +41,7 @@ so collisions remain active until the tail clears the lane.
 Only the strongest Benison applies. Engine and carriage hits keep a null damage source. The first non-reserve
 Silver Rail operator in the owner's starting lineup receives damage and kill credit for that player's trains.
 After the engine hits a surviving enemy,
-it emits `hsr:trainImpact` with `{ enemy, ownerId }` before displacement so Thorns counts the knockback.
+it emits `hsr:trainImpact` with `{ enemy, ownerId }` before displacement so Thorns counts the knockback. `hsr:trainPassed` with `{ ownerId }` fires once per train when its engine has crossed the lane.
 Carriages deal damage without refreshing Thorns.
 Snapshots expose the next departure times for client audio. Each anchor sends one `silverRailApproach` FX
 ahead of departure for the headlight, without advancing the collision schedule. A train emits one `silverRailImpact` FX at its
@@ -2149,6 +2149,24 @@ A buff with `data: { hsrBreak: { effect, efficiency } }` gives its holder Break 
 ### Taking damage over (代替承受)
 
 `battle.takeOver(ctx, unit, ratio)`, called from an `hpDamage` handler, moves that share of the settled damage to `unit` as True DMG with the same credit. The victim's mitigation and shields have already acted; the taker's shields and reductions do not (`fixedTrue`), while lethal prevention does. Several takers multiply in call order. True DMG, gauge fills and HP loss are never shared. It costs one plugin action and returns the amount taken. See `server/sim/content/hsr/takeOver.js`.
+
+### Capped layer traits
+
+`battle.traitLayers(unit, { id, gain, cap, key, source })` adds `gain` layers to every active bond of `unit`. The cap counts per bond, unit and `key` (default `id`) for one battle and survives a redeployment. Without `cap` the gain is unlimited. `source` (default `unit`) is the unit whose trait feeds the bonds. Extra layers added by a `layerGain` handler do not use the cap up. A buff with `data: { hsrLayerCap: n }` raises the caps of its holder's traits while it stands, official ones included. Values under different buff keys add up. A trait that hands out such buffs to its neighbours states the number as `hsr_layer_cap` in its garrison `bb`, so that the check of a client's battle report allows the extra layers.
+
+`battle.bondsOf(unit)` lists the bonds of a unit, those from equipment included.
+
+### Longer damage over time
+
+`battle.extendDots(target, seconds, max)` lengthens every damage-over-time effect on `target` by `seconds`, to at most `max` seconds left, and adds the matching ticks. It never shortens one, keeps the tick limit of `applyDot`, and returns how many effects it lengthened.
+
+### Shared equipment
+
+`battle.shareItem(unit, itemId)` gives `unit` the battle effects of an item for the rest of the battle, without a slot or an entry in `unit.items`. It returns a function that takes the item back, or null when the item has no battle effect.
+
+### Energy lost to a running skill
+
+`spBlocked` reports `{ unit, amount, reason, skill }` when a running timed skill turns an energy gift away. `amount` is the gift before any recovery bonus.
 
 ### Extra skill casts
 

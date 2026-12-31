@@ -1,0 +1,41 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_huohuo_survivor_layers",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗结束时>每有1名存活的友方角色，使其已激活的羁绊层数+1。",
+        "descRaw": "<战斗结束时>每有1名存活的友方角色，使其已激活的羁绊层数<@ba.vup>+1</>。",
+        "bb": {
+          "bond_add_count": 1
+        },
+        "bbStr": {
+          "bond_type": "bond_self"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_huohuo_survivor_layers_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗结束时>每有1名存活的友方角色，使其已激活的羁绊层数+2。",
+        "descRaw": "<战斗结束时>每有1名存活的友方角色，使其已激活的羁绊层数<@ba.vup>+2</>。",
+        "bb": {
+          "bond_add_count": 2
+        },
+        "bbStr": {
+          "bond_type": "bond_self"
+        }
+      }
+    }
+  ]
+}

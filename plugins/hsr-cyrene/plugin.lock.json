@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-cyrene",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "f9a442966dc75a86b49ec6946382b2a8629ae427ee1e2d190370dc28d9c95ca1",
+      "bytes": 3696
+    },
+    "assets/art/cyrene/avatar.webp": {
+      "sha256": "d7b05df75d882c305e9d9bacb05661cc2a23b083be1ec277380e34f30bcc8bfc",
+      "bytes": 13416
+    },
+    "assets/art/cyrene/illust.webp": {
+      "sha256": "5c89e38abd71b333019a601b096c745d4026f59baf844240537227184df957f4",
+      "bytes": 237030
+    },
+    "assets/art/cyrene/portrait.webp": {
+      "sha256": "8a87fe42bdaff8750ac69aa75801d267c04590103cfde13e97bd16d5c62a8840",
+      "bytes": 114936
+    },
+    "assets/art/cyrene/skill.png": {
+      "sha256": "c9075719d93a8a935d39ac813560867d5d49db37894a22b46df206872e95d2f1",
+      "bytes": 15757
+    },
+    "assets/spine/cyrene/cyrene.atlas": {
+      "sha256": "291f244813ba600121ef8e795619eabdbf2ce9696c05d37cbc809c83ad857eb9",
+      "bytes": 4056
+    },
+    "assets/spine/cyrene/cyrene.png": {
+      "sha256": "3dad61560b2b91bbaaf904abcd3a02d45e6b92d6e84cd41cc3986fde3ec36903",
+      "bytes": 574546
+    },
+    "assets/spine/cyrene/cyrene.skel": {
+      "sha256": "9aef3e1aec610247b6661467c0ab587660744dafe0430927f40ff719fdccc1f6",
+      "bytes": 637251
+    },
+    "data/operator.json": {
+      "sha256": "646131174cccfe004b540fd099ff58c93f96f94220f53606941730d661d7b8d3",
+      "bytes": 2454
+    },
+    "data/trait.json": {
+      "sha256": "c5c023fff629e22a532fda41b58dfc1ea2ac89ecf9ebe33aafec775f4b6c2f50",
+      "bytes": 1326
+    },
+    "i18n/en.json": {
+      "sha256": "1ee7070fb1d493092106069e724c07bc78a82aba7c71f0e3500434f5675d5386",
+      "bytes": 5688
+    },
+    "i18n/ja.json": {
+      "sha256": "61a7ccb48200e95658c58215acfb8616d406bbabc757f5c813d86e8c296ed22d",
+      "bytes": 6608
+    },
+    "i18n/ko.json": {
+      "sha256": "f98eae5c5e6b4a4f9c9e1e3cd1737b8bb499ac091cbf5a8672be99b0635b8e42",
+      "bytes": 6566
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "67cf97934e9688f3f61f6bfe4db5f22fbe7a55b38169912d949e934bee26a120",
+      "bytes": 5465
+    },
+    "plugin.json": {
+      "sha256": "813cec53f2ca7d21840f9ddc8714a7bff648ea11f19b5bbac656e3e058a2cc7b",
+      "bytes": 1589
+    },
+    "sim/index.js": {
+      "sha256": "28ca295ac7f0eb84aa3fcfe268efd1690adf30b783f5c84d84dfdcb7f6494476",
+      "bytes": 6552
+    }
+  },
+  "spine": {
+    "assets/spine/cyrene/cyrene.skel": {
+      "sha256": "9aef3e1aec610247b6661467c0ab587660744dafe0430927f40ff719fdccc1f6",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -210.007,
+        "y": 0,
+        "width": 328.037,
+        "height": 458.109
+      }
+    }
+  }
+}

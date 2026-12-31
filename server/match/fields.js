@@ -789,6 +789,8 @@ function layerAllowanceOf(p, gd) {
     const bb = g.bb || {};
     if (Number.isFinite(bb.extra_cnt)) {
       extra = true;
+      // 希露瓦 (a script trait, effectKey NONE) adds to every gain, also of traits whose data states no layer count
+      if (g.effectKey === 'NONE') for (const b of lineup) out.set(b, Infinity);
       return;
     }
     if (!Number.isFinite(bb.bond_add_count) && !Number.isFinite(bb.bond_add_count_multi)) return;
@@ -807,6 +809,9 @@ function layerAllowanceOf(p, gd) {
     for (const gid of gd.chess(u.chessId)?.garrisonIds || []) {
       const g = gd.garrison(gid);
       if (!g || g.eventType !== 'IN_BATTLE') continue;
+      // 缇宝 raises the cap of the four operators next to her, whichever bonds they have
+      const raise = Number(g.bb?.hsr_layer_cap) || 0;
+      if (raise > 0) for (const b of lineup) out.set(b, (out.get(b) || 0) + 4 * raise);
       if (g.effectKey !== 'ADD_BOND') {
         credit(g, 1, u.commandLayerCapBonus || 0);
         continue;

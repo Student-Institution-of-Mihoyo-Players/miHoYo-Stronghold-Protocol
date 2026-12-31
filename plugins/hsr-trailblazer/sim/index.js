@@ -44,17 +44,9 @@ export default function setup(sp) {
     },
     install(battle, unit) {
       const own = (event) => live(unit) && (event.ownerId ?? event.source?.ownerId) === unit.ownerId;
-      const gains = new Map();
       const amount = unit.def.golden ? 2 : 1;
       function gain(event) {
-        if (!own(event)) return;
-        const bonds = battle.getPlayer(unit.ownerId).bonds;
-        for (const id of unit.def.bonds ?? unit.def.raw.bonds) {
-          const n = gains.get(id) ?? 0;
-          if (!bonds[id]?.active || n >= 10 * amount) continue;
-          const added = battle.addLayers(unit.ownerId, id, amount, 'plugin:hsr-trailblazer', { source: unit });
-          if (added > 0) gains.set(id, n + amount);
-        }
+        if (own(event)) battle.traitLayers(unit, { id: 'plugin:hsr-trailblazer', gain: amount, cap: 10 * amount });
       }
       battle.on('hsr:trainDeparture', gain, { owner: unit });
       battle.on('hsr:ahaMoment', gain, { owner: unit });

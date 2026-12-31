@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-acheron",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "2271c3876ba63ec2b4d4b484d1fce485e8c3a581bf6fac970cb9c6b4a6e5c52d",
+      "bytes": 3392
+    },
+    "assets/art/acheron/avatar.webp": {
+      "sha256": "04dda3b131a6352c70e3608cfe8ee4f804823263d21ba6a38de30c7b3b24ff4b",
+      "bytes": 15100
+    },
+    "assets/art/acheron/illust.webp": {
+      "sha256": "3da0d1fe90b37dcf66b22999e3e8a635c5e40169741565e46f391b887ba257a2",
+      "bytes": 181494
+    },
+    "assets/art/acheron/portrait.webp": {
+      "sha256": "f20b5769d1d412195bd85d9b1c2e5a0d2fb0a7ebfa77d64c8b9d7fa7315818fb",
+      "bytes": 104582
+    },
+    "assets/art/acheron/skill.png": {
+      "sha256": "762f42741a219f4100d1b6043ab70e5463732c4d8f5004473c8274d65470e777",
+      "bytes": 17344
+    },
+    "assets/spine/acheron/acheron.atlas": {
+      "sha256": "cc7b4c17e26c597d6e35b6102f0974f0e435c11ae09d459b8b981055163ec529",
+      "bytes": 2491
+    },
+    "assets/spine/acheron/acheron.png": {
+      "sha256": "749aa237b3d38420231e4044df7069928092558f54bd682442dfcc4b72e401f8",
+      "bytes": 315494
+    },
+    "assets/spine/acheron/acheron.skel": {
+      "sha256": "e0cb194412bb0a4787b112d1588489e06b439b43ad7e9551f14b99b17cc85fbf",
+      "bytes": 344022
+    },
+    "data/operator.json": {
+      "sha256": "26434abd63f299e42ede15192ff205d6132a5f390272f14bc77c0acc46cd1a8e",
+      "bytes": 2264
+    },
+    "data/trait.json": {
+      "sha256": "bc75632c56dc55373398e2e0a0b68d0d66918cd5cdbd3bc70d1c04360ee92885",
+      "bytes": 1410
+    },
+    "i18n/en.json": {
+      "sha256": "b18b93f4fc62bca7b13a29cf2830798dfe496d0bb73b9b1dbef6a03118a21afa",
+      "bytes": 6168
+    },
+    "i18n/ja.json": {
+      "sha256": "69895242b7e941d6aef9a1b52fe48298768aa16bc66441d718ae1be1fb0ee043",
+      "bytes": 6766
+    },
+    "i18n/ko.json": {
+      "sha256": "43dc57ef20f22542768c65f7d350360ccbae1f89c02dede9a14c885a48a9792d",
+      "bytes": 6784
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "3f565582e19f5b27bfa09a935ebd6e7abdf40b64f88a2aee27c0423c396055fd",
+      "bytes": 5905
+    },
+    "plugin.json": {
+      "sha256": "ffa2c0b8e2990a40696af477e1c3d8ac6dd8eb0d6b13426285bbeeeaf0c5a9a1",
+      "bytes": 1623
+    },
+    "sim/index.js": {
+      "sha256": "e788c31a1b5595561558a7f64e793478d72c482ea3847101745a1388211b5f37",
+      "bytes": 4675
+    }
+  },
+  "spine": {
+    "assets/spine/acheron/acheron.skel": {
+      "sha256": "e0cb194412bb0a4787b112d1588489e06b439b43ad7e9551f14b99b17cc85fbf",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 4,
+        "AimRange": 4,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -161.48,
+        "y": 0,
+        "width": 277.151,
+        "height": 406.09
+      }
+    }
+  }
+}

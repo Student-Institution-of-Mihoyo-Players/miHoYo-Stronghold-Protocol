@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_acheron_one_a": {
+        "name": "Acheron",
+        "skill": {
+          "name": "Slashed Dream Cries in Red",
+          "desc": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks.",
+          "descRaw": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks."
+        },
+        "skills": [
+          {
+            "name": "Slashed Dream Cries in Red",
+            "desc": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks.",
+            "descRaw": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks."
+          }
+        ],
+        "trait": {
+          "desc": "Slashes with her tachi, dealing Physical damage equal to 50% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: When an enemy in range is inflicted with a debuff, applies 1 stack of [Crimson Knot] to it and regenerates 2 Energy. When a unit with [Crimson Knot] is defeated, its stacks are transferred to a random enemy within 1 tile.",
+          "descRaw": "Slashes with her tachi, dealing Physical damage equal to 50% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: When an enemy in range is inflicted with a debuff, applies 1 stack of [Crimson Knot] to it and regenerates 2 Energy. When a unit with [Crimson Knot] is defeated, its stacks are transferred to a random enemy within 1 tile."
+        }
+      },
+      "chess_x_hsr_acheron_one_b": {
+        "name": "Acheron",
+        "skill": {
+          "name": "Slashed Dream Cries in Red",
+          "desc": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks.",
+          "descRaw": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks."
+        },
+        "skills": [
+          {
+            "name": "Slashed Dream Cries in Red",
+            "desc": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks.",
+            "descRaw": "Enhanced Basic ATK: Each attack deals Physical damage equal to 50% ATK to all enemies in range, then removes every stack of [Crimson Knot] from the one with the most stacks and deals additional Physical damage equal to 20% ATK to it per stack removed. Lasts for 4 attacks."
+          }
+        ],
+        "trait": {
+          "desc": "Slashes with her tachi, dealing Physical damage equal to 50% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: When an enemy in range is inflicted with a debuff, applies 1 stack of [Crimson Knot] to it and regenerates 2 Energy. When a unit with [Crimson Knot] is defeated, its stacks are transferred to a random enemy within 1 tile.",
+          "descRaw": "Slashes with her tachi, dealing Physical damage equal to 50% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: When an enemy in range is inflicted with a debuff, applies 1 stack of [Crimson Knot] to it and regenerates 2 Energy. When a unit with [Crimson Knot] is defeated, its stacks are transferred to a random enemy within 1 tile."
+        },
+        "traitBase": {
+          "desc": "Slashes with her tachi, dealing Physical damage equal to 50% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: When an enemy in range is inflicted with a debuff, applies 1 stack of [Crimson Knot] to it and regenerates 2 Energy. When a unit with [Crimson Knot] is defeated, its stacks are transferred to a random enemy within 1 tile.",
+          "descRaw": "Slashes with her tachi, dealing Physical damage equal to 50% ATK to an enemy and 50% of it as splash damage to enemies within 1 tile of the target. Talent: When an enemy in range is inflicted with a debuff, applies 1 stack of [Crimson Knot] to it and regenerates 2 Energy. When a unit with [Crimson Knot] is defeated, its stacks are transferred to a random enemy within 1 tile."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_acheron_kill_layers": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time she defeats an enemy, her own active bonds gain +1 layers (up to 16 per round).",
+        "descRaw": "<In battle> Each time she defeats an enemy, her own active bonds gain <@ba.vup>+1</> layers (up to 16 per round)."
+      },
+      "garrison_x_hsr_acheron_kill_layers_elite": {
+        "eventTypeDesc": "Combat",
+        "desc": "<In battle> Each time she defeats an enemy, her own active bonds gain +2 layers (up to 32 per round).",
+        "descRaw": "<In battle> Each time she defeats an enemy, her own active bonds gain <@ba.vup>+2</> layers (up to 32 per round)."
+      }
+    }
+  }
+}

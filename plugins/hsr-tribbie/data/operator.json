@@ -1,0 +1,97 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_tribbie_one",
+  "name": "缇宝",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "basicCombat": {
+    "atkScale": 0.5,
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_follow_up", "bond_x_currency_protocol_little_giants"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_tribbie_layer_cap"],
+      "golden": ["garrison_x_hsr_tribbie_layer_cap_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1420,
+        "atk": 330,
+        "def": 130,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1800,
+        "atk": 410,
+        "def": 160,
+        "aspd": 100,
+        "bat": 1.7,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [-1, -1],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [0, -1],
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, -1],
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_tribbie_guess_who",
+      "name": "猜猜这里住着谁",
+      "desc": "开启时，对范围内所有敌人造成100%攻击力的物理伤害，此后范围内的角色对敌人造成攻击伤害后，缇宝对该敌人额外造成缇宝20%攻击力的真实伤害。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WHEN_ATTACK",
+      "duration": 12,
+      "spCost": 50,
+      "initSp": 6,
+      "bb": {
+        "atk_scale": 1,
+        "additional_atk_scale": 0.2,
+        "dmg_bonus": 0.3,
+        "ally_attack_sp": 0.2,
+        "end_cooldown": 6
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "发射火箭，对敌方单体造成50%攻击力的物理伤害，并对目标周围1格内的其他敌人造成该伤害的50%。天赋：范围内的角色造成的伤害+30%，且进行攻击后，缇宝回复0.2点能量。"
+  },
+  "kit": "generic"
+}

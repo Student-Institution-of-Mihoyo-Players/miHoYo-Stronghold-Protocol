@@ -1,0 +1,102 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_huohuo_one",
+  "name": "藿藿",
+  "position": "RANGED",
+  "attackKind": "heal",
+  "dmgType": "heal",
+  "basicCombat": {
+    "healScale": 0.5,
+    "healRadius": 1,
+    "secondaryHeal": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": [
+      "bond_x_currency_protocol_energy",
+      "bond_x_currency_protocol_healing",
+      "bond_x_currency_protocol_little_giants"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_huohuo_survivor_layers"],
+      "golden": ["garrison_x_hsr_huohuo_survivor_layers_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1380,
+        "atk": 290,
+        "def": 120,
+        "aspd": 100,
+        "bat": 1.8,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1740,
+        "atk": 355,
+        "def": 150,
+        "aspd": 100,
+        "bat": 1.8,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_huohuo_spiritual_domination",
+      "name": "尾巴•遣神役鬼",
+      "desc": "对范围内其他友方角色各造成100%攻击力的生命恢复，使其回复20%能量，使其攻击力+40%，持续10秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 46,
+      "initSp": 26,
+      "bb": {
+        "heal_scale": 1,
+        "sp_ratio": 0.2,
+        "atk_up": 0.4,
+        "buff_duration": 10,
+        "talent_heal_scale": 0.5,
+        "end_cooldown": 10
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "挥动令旗，对友方造成50%攻击力的生命恢复，并对其周围1格内的友方造成该治疗量50%的生命恢复。天赋：范围内的友方角色开启技能时，对其造成50%攻击力的生命恢复，并对范围内生命值百分比最低的友方单位造成50%攻击力的生命恢复。"
+  },
+  "kit": "generic"
+}

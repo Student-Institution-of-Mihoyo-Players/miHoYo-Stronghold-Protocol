@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-waveflair-aventurine",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "31dbe61df1238be91bcec42b03f5350efd1c89aca1754acc5dc681af7c400f93",
+      "bytes": 3150
+    },
+    "assets/art/waveflair-aventurine/avatar.webp": {
+      "sha256": "86f2259bf5f4d3c87eacda0bd6099026fb747e239bc245a465ae4e6989aa5003",
+      "bytes": 23996
+    },
+    "assets/art/waveflair-aventurine/illust.webp": {
+      "sha256": "6ce56298235ccebdaa5d288a9f7d026ac4146b3e1f2c0e0568ea1f183c19887b",
+      "bytes": 173272
+    },
+    "assets/art/waveflair-aventurine/portrait.webp": {
+      "sha256": "c24e869f8c9b8bc9496120ef53479bf3f0b4585e188d66380de887684fe71d12",
+      "bytes": 83948
+    },
+    "assets/art/waveflair-aventurine/skill.png": {
+      "sha256": "12cb70ef5bcb1d9864aa9fd9ade9b7cc21b9fa1517b9eb2d157f62ebdf1efd47",
+      "bytes": 15620
+    },
+    "assets/spine/waveflair-aventurine/waveflair-aventurine.atlas": {
+      "sha256": "a9366c5f52abaaaa4123bbb96707eae9767df6ce783f8f4c7e1f055fde2db867",
+      "bytes": 113
+    },
+    "assets/spine/waveflair-aventurine/waveflair-aventurine.png": {
+      "sha256": "77262faa53366c566e806fb56ff95fc3e0d7b95dfaedc0eb9dfc62f1e5c590bb",
+      "bytes": 188611
+    },
+    "assets/spine/waveflair-aventurine/waveflair-aventurine.skel": {
+      "sha256": "0321ebc2fc09bd845098eb5200e1a7a6c1ff1b8ddc6432b6fae65b8c129d2093",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "3c938516240f497cc5368a025194f35accabe7148a5d3cafca0f65e1bc2bc847",
+      "bytes": 2140
+    },
+    "data/trait.json": {
+      "sha256": "da01e648b390bee246135cdeb9cd00b42c4f8e7c2fa7b58305f75ba94d87d499",
+      "bytes": 1524
+    },
+    "i18n/en.json": {
+      "sha256": "1cbfafa48c87f09a3baab8e487264ee691d1a45c56f6398dba874c1cc41df282",
+      "bytes": 3770
+    },
+    "i18n/ja.json": {
+      "sha256": "90667780265ca836b5616a3b15830e3d91337f21c002cf24d121e81c008eea83",
+      "bytes": 4450
+    },
+    "i18n/ko.json": {
+      "sha256": "673696810ea55cb3b2d97282ddd9042f0b20d3b05fa037076cbc0fd9706693c7",
+      "bytes": 4296
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "264dcbb85ad7cfcf88507b8dee0b7f073447ef25456681a68b4499c581e27c3c",
+      "bytes": 3745
+    },
+    "plugin.json": {
+      "sha256": "ae6326a730c0990e0389045e7b9febda5a88c7af731d223d1b1f8773ebace24e",
+      "bytes": 1780
+    },
+    "sim/index.js": {
+      "sha256": "34defbc9f150463796481c05a52d9f36a09876e02d185184c516f6de0daac2a9",
+      "bytes": 2406
+    }
+  },
+  "spine": {
+    "assets/spine/waveflair-aventurine/waveflair-aventurine.skel": {
+      "sha256": "0321ebc2fc09bd845098eb5200e1a7a6c1ff1b8ddc6432b6fae65b8c129d2093",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -156.137,
+        "y": 0,
+        "width": 312.273,
+        "height": 330
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_cyrene_one_a": {
+        "name": "Cyrene",
+        "skill": {
+          "name": "Verse ◦ Vow ∞",
+          "desc": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%.",
+          "descRaw": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%."
+        },
+        "skills": [
+          {
+            "name": "Verse ◦ Vow ∞",
+            "desc": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%.",
+            "descRaw": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%."
+          }
+        ],
+        "trait": {
+          "desc": "Fires an arrow at one enemy for 100% ATK as Physical damage. Talent: Attacks have a 24% chance to apply Cold for 4s.",
+          "descRaw": "Fires an arrow at one enemy for 100% ATK as Physical damage. Talent: Attacks have a 24% chance to apply Cold for 4s."
+        }
+      },
+      "chess_x_hsr_cyrene_one_b": {
+        "name": "Cyrene",
+        "skill": {
+          "name": "Verse ◦ Vow ∞",
+          "desc": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%.",
+          "descRaw": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%."
+        },
+        "skills": [
+          {
+            "name": "Verse ◦ Vow ∞",
+            "desc": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%.",
+            "descRaw": "When activated, removes all debuffs from allied units. For the duration, attack range expands to the entire map. Allied units in range deal 12% more damage (an additional 12% for summons), and debuffs applied to them last 24% shorter. Enemies in range are 24% Sluggish. Cyrene's attacks are enhanced: they deal additional damage equal to 10% of her Max HP, and the chance to apply a debuff rises to 48%."
+          }
+        ],
+        "trait": {
+          "desc": "Fires an arrow at one enemy for 100% ATK as Physical damage. Talent: Attacks have a 24% chance to apply Cold for 4s.",
+          "descRaw": "Fires an arrow at one enemy for 100% ATK as Physical damage. Talent: Attacks have a 24% chance to apply Cold for 4s."
+        },
+        "traitBase": {
+          "desc": "Fires an arrow at one enemy for 100% ATK as Physical damage. Talent: Attacks have a 24% chance to apply Cold for 4s.",
+          "descRaw": "Fires an arrow at one enemy for 100% ATK as Physical damage. Talent: Attacks have a 24% chance to apply Cold for 4s."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_cyrene_front": {
+        "eventTypeDesc": "Specialized",
+        "desc": "<At the start of the prep phase> Triggers the <On acquisition> traits of characters within 1 tile in front one additional time.",
+        "descRaw": "<At the start of the prep phase> Triggers the <On acquisition> traits of characters within 1 tile in front one additional time."
+      },
+      "garrison_x_hsr_cyrene_front_elite": {
+        "eventTypeDesc": "Specialized",
+        "desc": "<At the start of the prep phase> Triggers the <On acquisition> traits of characters within 2 tiles in front one additional time.",
+        "descRaw": "<At the start of the prep phase> Triggers the <On acquisition> traits of characters within 2 tiles in front one additional time."
+      }
+    }
+  }
+}

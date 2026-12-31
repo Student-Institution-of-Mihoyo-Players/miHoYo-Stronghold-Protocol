@@ -90,9 +90,9 @@ export const byEnemyAttack = byEnemyDamage;
 export const hurtSpDamage = (ctx) => !!ctx.dmg && !ctx.dmg.noSp && ctx.type !== 'element' && ctx.amount > 0;
 /** A timed skill is running (no SP may be gained). */
 export const skillBusy = (u) => !!(u.skill && u.skill.active && u.skill.isTimed);
-/** Give SP unless a timed skill is running (AK: no SP gain during a skill). */
+/** Give SP. A running timed skill turns it away in gainSp (AK: no SP gain during a skill), which reports `spBlocked`. */
 export function giveSp(u, n, reason = 'talent') {
-  if (!u || !u.skill || u.skill.noSkill || skillBusy(u) || !(n > 0)) return 0;
+  if (!u || !u.skill || u.skill.noSkill || !(n > 0)) return 0;
   return u.skill.gainSp(n, reason);
 }
 

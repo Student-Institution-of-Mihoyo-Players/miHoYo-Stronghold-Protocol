@@ -1817,7 +1817,7 @@ export function lendItemEffects(battle, fromUnit, toUnit, { maxTier = 5, duratio
     if (!rec || num(rec.tier, 99) > maxTier || !hasBattleEffect(rec)) continue;
     let g = gm.get(`lend:${id}`);
     if (!g) g = installItem(battle, toUnit, id, { lent: true });
-    if (!g) continue;
+    if (!g || g.shared) continue;
     if (g.timer) g.timer.cancel();
     g.until = battle.time + dur;
     g.timer = battle.after(dur, () => g.dispose());
@@ -1825,6 +1825,27 @@ export function lendItemEffects(battle, fromUnit, toUnit, { maxTier = 5, duratio
   }
   if (n) fxOn(battle, 'buff', toUnit, 'item:lend', 'lend', { from: fromUnit.id, n, duration: dur });
   return n;
+}
+
+/**
+ * 寒鸦 "视为装备着": `toUnit` has the battle effects of `itemId` for the rest of the battle, without a slot or an entry in
+ * `items`. Sharing an id twice holds one copy. Returns the undo of this share, or null when nothing was installed.
+ */
+export function shareItem(battle, toUnit, itemId) {
+  // Units are not alive before the first deployment, and own equipment is installed then too.
+  if (!battle || !isOp(toUnit) || toUnit.removed) return null;
+  const held = grantsOf(runtime(battle), toUnit).get(`lend:${itemId}`);
+  if (held?.timer) held.timer.cancel();
+  const grant = held ?? installItem(battle, toUnit, itemId, { lent: true });
+  if (!grant) return null;
+  grant.timer = null;
+  grant.shared = (grant.shared ?? 0) + 1;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    if (--grant.shared <= 0) grant.dispose();
+  };
 }
 
 /** Active grants of a unit (tests / UI): [{ id, key, lent, until? }]. */

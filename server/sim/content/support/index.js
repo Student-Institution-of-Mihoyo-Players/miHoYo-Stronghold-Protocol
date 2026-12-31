@@ -483,7 +483,8 @@ export function battleStore(battle, ns, init = () => ({})) {
  *   requireActive  "使已激活的【X】层数+N" (default true); false = "（无需激活盟约）"
  *   source         unit that caused the gain (garrison owner; 魔王's +1 keys on it through the `layerGain` hook)
  *   reason         'garrison' for 特质 gains (魔王 only boosts those), else 'bond' / 'item' / 'band' / 'choice'
- *   cap, capKey    per-battle cap per (capKey, bond) — "每场战斗至多N层"; hook extras (魔王) don't count toward it
+ *   cap, capKey    per-battle cap per (capKey, bond) — "每场战斗至多N层"; hook extras (魔王) don't count toward it. A buff
+ *                  with `data.hsrLayerCap` on the source raises it while it stands (缇宝)
  * Returns the layers actually added (sum over bonds).
  */
 export function gainLayers(
@@ -505,7 +506,7 @@ export function gainLayers(
     if (caps) {
       ck = `${capKey}|${b}`;
       const used = caps.get(ck) ?? 0;
-      k = Math.min(k, Math.max(0, Math.floor(cap) - used));
+      k = Math.min(k, Math.max(0, Math.floor(cap) + layerCapBonus(source) - used));
       if (!(k > 0)) continue;
     }
     const added = battle.addLayers(playerId, b, k, reason, { source });
@@ -515,6 +516,13 @@ export function gainLayers(
     }
   }
   return total;
+}
+
+/** What `data.hsrLayerCap` buffs add to the caps of a unit's own layer traits; different keys add up. */
+function layerCapBonus(unit) {
+  let n = 0;
+  for (const buff of unit?.buffs ?? []) n += Math.max(0, num(buff.data?.hsrLayerCap, 0));
+  return n;
 }
 
 /** Layers already added this battle under (capKey, bond) — for tests / UI. */

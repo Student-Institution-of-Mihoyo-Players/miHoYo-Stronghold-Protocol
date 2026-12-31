@@ -1,0 +1,43 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_waveflair_aventurine_refresh",
+      "value": {
+        "effectKey": "SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>此回合每刷新过1次，使已激活的【欢愉】羁绊层数+1。",
+        "descRaw": "<整备期结束时>此回合每刷新过1次，使已激活的【欢愉】羁绊层数<@ba.vup>+1</>。",
+        "bb": {
+          "multiplier": 1
+        },
+        "bbStr": {
+          "bond": "bond_x_currency_protocol_elation",
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_waveflair_aventurine_refresh_elite",
+      "value": {
+        "effectKey": "SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER",
+        "eventType": "SERVER_PREP_FIN",
+        "eventTypeDesc": "持续叠加",
+        "eventTypeIcon": "icon_bond",
+        "desc": "<整备期结束时>此回合每刷新过1次，使已激活的【欢愉】羁绊层数+2。",
+        "descRaw": "<整备期结束时>此回合每刷新过1次，使已激活的【欢愉】羁绊层数<@ba.vup>+2</>。",
+        "bb": {
+          "multiplier": 2
+        },
+        "bbStr": {
+          "bond": "bond_x_currency_protocol_elation",
+          "conditionkey": "character_target_inboard"
+        }
+      }
+    }
+  ]
+}

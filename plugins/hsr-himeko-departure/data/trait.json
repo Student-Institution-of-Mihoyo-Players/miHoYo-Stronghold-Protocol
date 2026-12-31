@@ -1,0 +1,33 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_himeko_departure_haste",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>自身羁绊每叠加4层，攻击速度+1。",
+        "descRaw": "<战斗中>自身羁绊每叠加4层，攻击速度<@ba.vup>+1</>。",
+        "bb": {},
+        "bbStr": {}
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_himeko_departure_haste_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>自身羁绊每叠加2层，攻击速度+1。",
+        "descRaw": "<战斗中>自身羁绊每叠加2层，攻击速度<@ba.vup>+1</>。",
+        "bb": {},
+        "bbStr": {}
+      }
+    }
+  ]
+}

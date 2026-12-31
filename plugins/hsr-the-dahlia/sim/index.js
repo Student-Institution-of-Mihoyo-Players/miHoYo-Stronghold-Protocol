@@ -5,7 +5,6 @@ const ID = 'plugin:hsr-the-dahlia';
 const AURA = `${ID}:break-aura`;
 const SYNC = 0.25;
 const BREAK_TAGS = new Set(['hsr:break', 'hsr:superBreak']);
-const bondsOf = (u) => u.def?.bonds ?? u.def?.raw?.bonds ?? [];
 const present = (u) => !!u?.alive && u.deployed && !u.hidden;
 const performing = (u) => present(u) && !!u.skill?.active;
 
@@ -28,14 +27,8 @@ export default function setup(sp) {
 
     /** Trait of one copy: a Break by anyone on an enemy in her range. The cap is per bond and outlives a redeploy. */
     function gainLayers(battle, unit) {
-      const { gain, cap, gained } = unit.mem.dahlia;
-      const bonds = battle.getPlayer(unit.ownerId)?.bonds ?? {};
-      for (const id of bondsOf(unit)) {
-        const room = cap - (gained.get(id) ?? 0);
-        if (!bonds[id]?.active || room <= 0) continue;
-        const added = battle.addLayers(unit.ownerId, id, Math.min(gain, room), ID, { source: unit });
-        if (added > 0) gained.set(id, (gained.get(id) ?? 0) + added);
-      }
+      const { gain, cap } = unit.mem.dahlia;
+      battle.traitLayers(unit, { id: ID, gain, cap });
     }
 
     function stateOf(battle) {
@@ -150,7 +143,7 @@ export default function setup(sp) {
         },
       },
       install(battle, unit) {
-        unit.mem.dahlia = { gain: layerGain, cap: layerCap, gained: new Map(), burning: null };
+        unit.mem.dahlia = { gain: layerGain, cap: layerCap, burning: null };
         stateOf(battle).dahlias.add(unit);
       },
     };

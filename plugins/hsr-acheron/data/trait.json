@@ -1,0 +1,43 @@
+{
+  "records": 1,
+  "entries": [
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_acheron_kill_layers",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>每击杀1名敌人，使自身已激活的羁绊层数+1（每回合至多叠加16层）。",
+        "descRaw": "<战斗中>每击杀1名敌人，使自身已激活的羁绊层数<@ba.vup>+1</>（每回合至多叠加16层）。",
+        "bb": {
+          "bond_add_count": 1,
+          "max_add_count_per_battle": 16
+        },
+        "bbStr": {
+          "bond_type": "bond_self"
+        }
+      }
+    },
+    {
+      "file": "garrisons",
+      "id": "garrison_x_hsr_acheron_kill_layers_elite",
+      "value": {
+        "effectKey": "NONE",
+        "eventType": "IN_BATTLE",
+        "eventTypeDesc": "作战能力",
+        "eventTypeIcon": "icon_battle",
+        "desc": "<战斗中>每击杀1名敌人，使自身已激活的羁绊层数+2（每回合至多叠加32层）。",
+        "descRaw": "<战斗中>每击杀1名敌人，使自身已激活的羁绊层数<@ba.vup>+2</>（每回合至多叠加32层）。",
+        "bb": {
+          "bond_add_count": 2,
+          "max_add_count_per_battle": 32
+        },
+        "bbStr": {
+          "bond_type": "bond_self"
+        }
+      }
+    }
+  ]
+}

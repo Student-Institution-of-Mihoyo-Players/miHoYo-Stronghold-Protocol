@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lang": "en",
+  "files": {
+    "chess": {
+      "chess_x_hsr_waveflair_aventurine_one_a": {
+        "name": "Aventurine • Waveflair",
+        "skill": {
+          "name": "Grand Slam, Crest That High Tide",
+          "desc": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier.",
+          "descRaw": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier."
+        },
+        "skills": [
+          {
+            "name": "Grand Slam, Crest That High Tide",
+            "desc": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier.",
+            "descRaw": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK and 50% splash damage to other enemies within 1 tile of the target. Talent: When Aha Instant begins, casts the skill 1 extra time with +100% multiplier.",
+          "descRaw": "Deals Physical damage equal to 100% ATK and 50% splash damage to other enemies within 1 tile of the target. Talent: When Aha Instant begins, casts the skill 1 extra time with +100% multiplier."
+        }
+      },
+      "chess_x_hsr_waveflair_aventurine_one_b": {
+        "name": "Aventurine • Waveflair",
+        "skill": {
+          "name": "Grand Slam, Crest That High Tide",
+          "desc": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier.",
+          "descRaw": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier."
+        },
+        "skills": [
+          {
+            "name": "Grand Slam, Crest That High Tide",
+            "desc": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier.",
+            "descRaw": "Deals 300% Elation DMG to all enemies in range. Each point of Punchline adds 1% to the multiplier."
+          }
+        ],
+        "trait": {
+          "desc": "Deals Physical damage equal to 100% ATK and 50% splash damage to other enemies within 1 tile of the target. Talent: When Aha Instant begins, casts the skill 1 extra time with +100% multiplier.",
+          "descRaw": "Deals Physical damage equal to 100% ATK and 50% splash damage to other enemies within 1 tile of the target. Talent: When Aha Instant begins, casts the skill 1 extra time with +100% multiplier."
+        },
+        "traitBase": {
+          "desc": "Deals Physical damage equal to 100% ATK and 50% splash damage to other enemies within 1 tile of the target. Talent: When Aha Instant begins, casts the skill 1 extra time with +100% multiplier.",
+          "descRaw": "Deals Physical damage equal to 100% ATK and 50% splash damage to other enemies within 1 tile of the target. Talent: When Aha Instant begins, casts the skill 1 extra time with +100% multiplier."
+        }
+      }
+    },
+    "garrisons": {
+      "garrison_x_hsr_waveflair_aventurine_refresh": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> For every 1 shop refresh this round, the active 【Elation】 bond gains +1 layers.",
+        "descRaw": "<When prep ends> For every 1 shop refresh this round, the active 【Elation】 bond gains <@ba.vup>+1</> layers."
+      },
+      "garrison_x_hsr_waveflair_aventurine_refresh_elite": {
+        "eventTypeDesc": "Recurring",
+        "desc": "<When prep ends> For every 1 shop refresh this round, the active 【Elation】 bond gains +2 layers.",
+        "descRaw": "<When prep ends> For every 1 shop refresh this round, the active 【Elation】 bond gains <@ba.vup>+2</> layers."
+      }
+    }
+  }
+}

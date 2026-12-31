@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-huohuo",
+  "name": {
+    "zh": "星穹铁道 · 藿藿",
+    "en": "HSR · Huohuo"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台治疗角色，在队友开启技能时回血，并以技能为队友回复能量、提高攻击力。",
+    "en": "A healer who restores HP whenever allies use skills, and whose own skill gives them Energy and ATK."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_huohuo_one": {
+        "avatar": "assets/art/huohuo/avatar.webp",
+        "portrait": "assets/art/huohuo/portrait.webp",
+        "illust": "assets/art/huohuo/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/huohuo/huohuo.skel",
+            "atlas": "assets/spine/huohuo/huohuo.atlas",
+            "textures": ["assets/spine/huohuo/huohuo.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_huohuo_spiritual_domination": "assets/art/huohuo/skill.png"
+    }
+  }
+}

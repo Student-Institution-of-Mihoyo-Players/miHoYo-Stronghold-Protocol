@@ -44,7 +44,7 @@ test('generated roster files match the source without rewriting them', () => {
       cwd: ROOT,
       encoding: 'utf8',
     }),
-    /Built 21 operators/,
+    /Built 13 operators/,
   );
 });
 
@@ -53,8 +53,8 @@ test('the design roster is the only visible shop roster in its test version', (t
   const gd = new GameData(data);
   const visible = gd.visibleChess.map((id) => gd.chess(id));
   const consoleOptions = testChessOptions(data.chess);
-  assert.equal(visible.length, 21);
-  assert.equal(consoleOptions.length, 42);
+  assert.equal(visible.length, 13);
+  assert.equal(consoleOptions.length, 26);
   const source = new DataSource(data);
   for (const rec of Object.values(data.chess).filter((c) => c.charId?.startsWith('char_x_currency_roster_test_'))) {
     assert.ok(rec.name.endsWith(UNIMPLEMENTED), rec.name);
@@ -99,7 +99,7 @@ test('the design roster is the only visible shop roster in its test version', (t
     3: '<释放技能时>所属的已激活盟约层数+1。',
   };
   const standalone = roster.characters.filter((c) => c.standalonePlugin);
-  assert.equal(standalone.length, 39);
+  assert.equal(standalone.length, 47);
   for (const { id, standalonePlugin } of standalone)
     assert.ok(fs.existsSync(path.join(ROOT, 'plugins', standalonePlugin, 'plugin.json')), id);
   for (const character of roster.characters) {
@@ -158,7 +158,7 @@ test('the design roster is the only visible shop roster in its test version', (t
   assert.ok(visible.every((c) => c.charId.startsWith('char_x_currency_roster_test_')));
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((cost) => visible.filter((c) => c.tier === cost).length),
-    [6, 0, 0, 8, 7],
+    [6, 0, 0, 0, 7],
   );
   assert.ok(!visible.some((c) => c.name === shown('灵砂')));
   const art = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/currency-roster-test/plugin.json'), 'utf8')).assets
@@ -390,7 +390,7 @@ test('High-Cloud Quintet carries nine casts, rewards only deployed members and s
 });
 
 test('Energy counts distinct board members and fills squad SP from a match snapshot', (t) => {
-  const set = composed(t, ['hsr-summeretto-robin', 'hsr-evanescia'], true);
+  const set = composed(t, ['hsr-summeretto-robin', 'hsr-evanescia', 'hsr-huohuo', 'hsr-himeko-departure'], true);
   const energy = 'bond_x_currency_protocol_energy';
   const h = makeMatch({
     data: set.data,
@@ -412,10 +412,10 @@ test('Energy counts distinct board members and fills squad SP from a match snaps
   ps.layers[energy] = 40;
   deploy('hsr_summeretto_robin_one_a');
   const duplicate = deploy('hsr_summeretto_robin_one_b');
-  give(h.m, ps, 'chess_x_currency_roster_test_020_a', 'hand');
+  give(h.m, ps, 'chess_x_hsr_himeko_departure_one_a', 'hand');
   assert.equal(ps.bonds[energy].tier, 0);
   ps.board.delete(duplicate);
-  const huohuo = deploy('014_a');
+  const huohuo = deploy('hsr_huohuo_one_a');
   deploy('002_a'); // Clara, outside Energy
   assert.equal(ps.bonds[energy].tier, 1);
   const input = ps.battleInput();
@@ -703,13 +703,16 @@ test('skill template grants only active bonds when the placeholder skill starts'
 
 test('Heal bond composes the roster members, standalone members and localized layer tooltip', async (t) => {
   const id = 'bond_x_currency_protocol_healing';
-  const set = composed(t, ['hsr-hyacine', 'hsr-natasha', 'hsr-bailu', 'hsr-lingsha', 'hsr-luocha'], true);
-  const records = Object.values(set.data.chess);
-  const members = records.filter(
-    (c) => c.charId.startsWith('char_x_currency_roster_test_') && !c.isGolden && c.bonds.includes(id),
+  const names = ['hyacine', 'natasha', 'bailu', 'lingsha', 'luocha', 'huohuo'];
+  const set = composed(
+    t,
+    names.map((name) => 'hsr-' + name),
+    true,
   );
-  assert.deepEqual(members.map((c) => c.charId.slice(-3)).sort(), ['014']);
-  for (const name of ['hyacine', 'natasha', 'bailu', 'lingsha', 'luocha']) {
+  const records = Object.values(set.data.chess);
+  // Every member has its own plugin now.
+  assert.ok(!records.some((c) => c.charId.startsWith('char_x_currency_roster_test_') && c.bonds.includes(id)));
+  for (const name of names) {
     const prefix = 'char_x_hsr_' + name;
     const standalone = records.filter((c) => c.charId.startsWith(prefix));
     assert.ok(standalone.length > 0);
@@ -721,7 +724,7 @@ test('Heal bond composes the roster members, standalone members and localized la
   assert.deepEqual(set.data.bonds[id].thresholds, [2, 3]);
   // Exercise the real lobby bond counter: distinct base characters on the board, not copies or bench pieces.
   const gd = new GameData(set.data, 'mode_multi_normal');
-  const [a] = members;
+  const a = set.data.chess.chess_x_hsr_huohuo_one_a;
   const b = set.data.chess.chess_x_hsr_luocha_one_a;
   const c = set.data.chess.chess_x_hsr_bailu_one_a;
   assert.ok(a.goldenId && set.data.chess[a.goldenId]);
@@ -796,7 +799,7 @@ test('Heal bond composes the roster members, standalone members and localized la
 });
 
 test('Heal bond: two-member HP bonus and three-member per-source healing on the actual field', (t) => {
-  const { data } = composed(t);
+  const { data } = composed(t, ['hsr-huohuo']);
   const id = 'bond_x_currency_protocol_healing';
   const close = (actual, expected, message) =>
     assert.ok(Math.abs(actual - expected) < 1e-6, message ?? actual + ' vs ' + expected);
@@ -971,10 +974,10 @@ test('Heal bond: two-member HP bonus and three-member per-source healing on the 
   assert.deepEqual(b.errors, []);
 
   // A real composed roster member uses the same path without a synthetic ID.
-  const actualHealerRec = data.chess.chess_x_currency_roster_test_014_a;
+  const actualHealerRec = data.chess.chess_x_hsr_huohuo_one_a;
   for (const [sourceData, layers, maxHp, healRatio] of [
-    [new DataSource(data), 1, 3281.2, 0.1612],
-    [new DataSource({ enemies: {} }, new DataSource(data)), 0, 3250, 0.16],
+    [new DataSource(data), 1, 1741.56, 0.1612],
+    [new DataSource({ enemies: {} }, new DataSource(data)), 0, 1725, 0.16],
   ]) {
     const real = makeBattle({
       data: sourceData,
@@ -983,7 +986,7 @@ test('Heal bond: two-member HP bonus and three-member per-source healing on the 
       bonds: { [id]: { count: 3, active: true, tier: 2, layers } },
     });
     real.step();
-    assert.equal(real.unit(1).base.maxHp, 2600);
+    assert.equal(real.unit(1).base.maxHp, 1380);
     const source = real.unit(1);
     close(source.s.maxHp, maxHp);
     source.atkCd = 999;
@@ -1245,9 +1248,9 @@ test('Break roster: tier-specific Toughness, Super Break payouts and percentage 
   assert.deepEqual(b.errors, []);
 });
 
-test('roster heals use the designed base, splash ratio and ally eligibility', (t) => {
+test('roster heals use the designed base and ally eligibility', (t) => {
   const data = new DataSource(composed(t).data);
-  for (const [id, ratio] of [['014', 0.5]]) {
+  for (const [id, ratio] of [['010', 0]]) {
     const h = makeBattle({
       data,
       autoFinish: false,

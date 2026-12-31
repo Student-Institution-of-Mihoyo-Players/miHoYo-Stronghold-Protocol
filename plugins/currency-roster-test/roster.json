@@ -501,7 +501,8 @@
         "连击"
       ],
       "template": 3,
-      "id": "011"
+      "id": "011",
+      "standalonePlugin": "hsr-serval"
     },
     {
       "name": "刃",
@@ -524,7 +525,8 @@
         "连击"
       ],
       "template": 2,
-      "id": "013"
+      "id": "013",
+      "standalonePlugin": "hsr-hanya"
     },
     {
       "name": "藿藿",
@@ -536,7 +538,8 @@
         "治疗"
       ],
       "template": 1,
-      "id": "014"
+      "id": "014",
+      "standalonePlugin": "hsr-huohuo"
     },
     {
       "name": "黄泉",
@@ -547,7 +550,8 @@
         "群攻"
       ],
       "template": 1,
-      "id": "015"
+      "id": "015",
+      "standalonePlugin": "hsr-acheron"
     },
     {
       "name": "缇宝",
@@ -558,7 +562,8 @@
         "追击"
       ],
       "template": 2,
-      "id": "016"
+      "id": "016",
+      "standalonePlugin": "hsr-tribbie"
     },
     {
       "name": "风堇",
@@ -582,7 +587,8 @@
         "召唤"
       ],
       "template": 3,
-      "id": "018"
+      "id": "018",
+      "standalonePlugin": "hsr-cyrene"
     },
     {
       "name": "千冶•刃",
@@ -606,7 +612,8 @@
         "能量"
       ],
       "template": 2,
-      "id": "020"
+      "id": "020",
+      "standalonePlugin": "hsr-himeko-departure"
     },
     {
       "name": "砂金•戏浪",
@@ -617,7 +624,8 @@
         "欢愉"
       ],
       "template": 1,
-      "id": "021"
+      "id": "021",
+      "standalonePlugin": "hsr-waveflair-aventurine"
     },
     {
       "name": "砂金",

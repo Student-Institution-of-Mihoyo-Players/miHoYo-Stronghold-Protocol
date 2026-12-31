@@ -119,6 +119,7 @@ function finishEngine(battle, train, rails) {
       allowDead: true,
       mods: directMods({ atk: trainAttack(train.layers) }),
     });
+  battle.emit('hsr:trainPassed', { ownerId: train.playerId });
   if (!train.five) return;
   const first = train.axis === 'row' ? battle.rect.c0 : battle.rect.r0;
   const last = train.axis === 'row' ? battle.rect.c1 : battle.rect.r1;

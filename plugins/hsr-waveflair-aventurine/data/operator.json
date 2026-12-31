@@ -1,0 +1,95 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_waveflair_aventurine_one",
+  "name": "砂金•戏浪",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "basicCombat": {
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
+  "rarity": 6,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_elation", "bond_x_currency_protocol_ten_thousand_stars"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_waveflair_aventurine_refresh"],
+      "golden": ["garrison_x_hsr_waveflair_aventurine_refresh_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1400,
+        "atk": 400,
+        "def": 115,
+        "aspd": 100,
+        "bat": 2,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1790,
+        "atk": 490,
+        "def": 140,
+        "aspd": 100,
+        "bat": 2,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_waveflair_aventurine_high_tide",
+      "name": "胜局，凌越飓浪之上",
+      "desc": "对攻击范围内的所有敌人造成300%的欢愉伤害，每有1点笑点，倍率额外+1%。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 0,
+      "spCost": 34,
+      "initSp": 15,
+      "bb": {
+        "atk_scale": 3,
+        "punchline_scale": 0.01,
+        "aha_scale": 1,
+        "end_cooldown": 5
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "对敌人造成100%攻击力的物理伤害，对目标周围1格内的其他敌人造成50%的溅射伤害。天赋：阿哈时刻开始时，额外释放一次倍率+100%的技能。"
+  },
+  "kit": "generic"
+}

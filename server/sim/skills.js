@@ -387,7 +387,12 @@ export class SkillRuntime {
   // ignoreLock is reserved for explicitly documented exceptions (黄沙罗盘), not ordinary SP gifts.
   gainSp(amount, reason = 'time', silent = false, { ignoreLock = false } = {}) {
     if (this.noSkill || this.kind === 'passive' || !(amount > 0)) return 0;
-    if (this.active && this.isTimed && reason !== 'init' && !ignoreLock) return 0;
+    if (this.active && this.isTimed && reason !== 'init' && !ignoreLock) {
+      // the gift is lost, but an effect may still count it (姬子•启行: energy received lengthens the running skill)
+      if (!silent && this.battle._hooks.spBlocked)
+        this.battle.emit('spBlocked', { unit: this.unit, amount, reason, skill: this });
+      return 0;
+    }
     // 阻回 (the operators' 凋亡 burst, attack/element.js): "停止并阻止任意形式的技力回复" — no SP of any kind (time, attack, hurt, gifts)
     if (reason !== 'init' && !ignoreLock && this.unit.s.flags.noSp) return 0;
     let cost = this.spCost;

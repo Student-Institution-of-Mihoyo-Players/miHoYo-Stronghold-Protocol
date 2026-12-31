@@ -82,7 +82,7 @@ const write = (name, doc) => {
 // Keep the full workbook above for membership checks. Standalone kits own both
 // forms and must never receive a second shop entry or a placeholder reward.
 const templates = source.characters.filter((c) => !c.standalonePlugin);
-assert.equal(templates.length, 21);
+assert.equal(templates.length, 13);
 const operators = templates.map((c) => {
   const id = c.id;
   const position = positions[c.profession.split('+')[0]];
@@ -200,7 +200,7 @@ for (const file of ['bands', 'choices', 'effects']) {
   const visit = (value, path = []) => {
     if (typeof value === 'string' && /^chess_char_.*_a$/.test(value) && chess[value]) {
       if (!replacements.has(value)) {
-        // Tiers 2 and 3 have no placeholder left: fall back to the next cheaper tier that has one, never a dearer one.
+        // Tiers 2 to 4 have no placeholder left: fall back to the next cheaper tier that has one, never a dearer one.
         let tier = chess[value].tier;
         while (tier > 1 && !operators.some((op) => op.chess.tier === tier)) tier--;
         const candidates = operators

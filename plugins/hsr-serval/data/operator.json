@@ -1,0 +1,115 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_serval_one",
+  "name": "希露瓦",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "arts",
+  "basicCombat": {
+    "splashRadius": 1,
+    "splashScale": 0.5
+  },
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": [
+      "bond_x_currency_protocol_combo",
+      "bond_x_currency_protocol_damage_over_time",
+      "bond_x_currency_protocol_girls_band"
+    ],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_serval_front_extra"],
+      "golden": ["garrison_x_hsr_serval_front_extra_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1300,
+        "atk": 420,
+        "def": 95,
+        "aspd": 100,
+        "bat": 1.8,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-2, 2],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [2, 0],
+        [2, 1],
+        [2, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1650,
+        "atk": 520,
+        "def": 120,
+        "aspd": 100,
+        "bat": 1.8,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [-2, 0],
+        [-2, 1],
+        [-2, 2],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [2, 0],
+        [2, 1],
+        [2, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_serval_mechanical_fever",
+      "name": "机械热潮登场！",
+      "desc": "对范围内的所有敌人造成50%攻击力的伤害，施加1层麻痹，并令其当前所有持续伤害时间延长1秒（至多延长至10秒）。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "spCost": 20,
+      "initSp": 10,
+      "bb": {
+        "atk_scale": 0.5,
+        "palsy": 1,
+        "extend_sec": 1,
+        "extend_max": 10,
+        "dot_ratio": 1,
+        "dot_duration": 3,
+        "basic_dot_ratio": 0.2,
+        "basic_dot_duration": 2,
+        "end_cooldown": 12
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "用音浪降下闪电，击中敌人，造成100%攻击力的法术伤害，对其周围1格内的其他敌人造成50%的溅射伤害。天赋：普通攻击命中后，对其施加20%攻击力的持续伤害，持续2秒；技能命中后，对其施加100%攻击力的持续伤害，持续3秒。"
+  },
+  "kit": "generic"
+}

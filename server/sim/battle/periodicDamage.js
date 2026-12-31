@@ -39,9 +39,8 @@ export function applyDot(battle, target, spec) {
   const bonus = extend ? (battle.dotExtension?.(source, target) ?? 0) : 0;
   const base = ticks + Math.floor(bonus / interval + 1e-9);
   const extended = battle.areaAttack?.extend(target, { source, key, tags: ['dot'] });
-  const span = Math.min(maxTicks, base * (extended ? 1.25 : 1));
-  const count = Math.floor(span + 1e-9);
-  if (base > maxTicks || !Number.isFinite(span * interval)) return null;
+  const total = Math.min(maxTicks, base * (extended ? 1.25 : 1));
+  if (base > maxTicks || !Number.isFinite(total * interval)) return null;
   if (target.buffs.filter((buff) => pulses.has(buff)).length >= maxEffects) return null;
   const start = battle.time;
   const labels = tags.includes('dot') ? tags : [...tags, 'dot'];
@@ -68,7 +67,8 @@ export function applyDot(battle, target, spec) {
       tags: labels.slice(),
     });
   }
-  function attach(victim, mode, tick = 1, spread = false) {
+  function attach(victim, mode, tick = 1, spread = false, span = total) {
+    let count = Math.floor(span + 1e-9);
     const effect = battle.addBuff(victim, {
       key,
       source,
@@ -94,7 +94,18 @@ export function applyDot(battle, target, spec) {
         pulse,
         transfer(to, spread = false) {
           // A lethal natural tick has already advanced the clock. Never replay it or renew the duration.
-          if (tick <= count || battle.time < start + span * interval) return attach(to, 'independent', tick, spread);
+          if (tick <= count || battle.time < start + span * interval)
+            return attach(to, 'independent', tick, spread, span);
+        },
+        extend(seconds, max) {
+          const left = start + span * interval - battle.time;
+          const add = Math.min(seconds, max - left, (maxTicks - span) * interval);
+          if (!(add > 0)) return false;
+          span += add / interval;
+          count = Math.floor(span + 1e-9);
+          effect.timeLeft += add;
+          effect.duration = Math.max(effect.duration, effect.timeLeft);
+          return true;
         },
       });
     return effect;
@@ -120,6 +131,13 @@ export function transferDots(battle, from, to, eligible) {
     battle.removeBuff(from, buff);
     if (room > 0 && clock.transfer(to)) room--;
   }
+}
+
+/** Lengthen every periodic effect on `target` by `seconds`, to at most `max` seconds left; never shortens one. */
+export function extendDots(target, seconds, max = Infinity) {
+  let n = 0;
+  if (target?.alive && seconds > 0) for (const buff of target.buffs) if (pulses.get(buff)?.extend(seconds, max)) n++;
+  return n;
 }
 
 export function detonateDots(targets, scale) {

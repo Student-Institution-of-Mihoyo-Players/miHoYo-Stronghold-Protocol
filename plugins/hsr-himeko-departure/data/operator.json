@@ -1,0 +1,99 @@
+{
+  "op": 1,
+  "charId": "char_x_hsr_himeko_departure_one",
+  "name": "姬子•启行",
+  "position": "RANGED",
+  "attackKind": "ranged",
+  "dmgType": "phys",
+  "projectile": "beam",
+  "basicCombat": {},
+  "rarity": 5,
+  "as": "chess",
+  "chess": {
+    "tier": 4,
+    "bonds": ["bond_x_currency_protocol_energy", "bond_x_currency_protocol_express_rail"],
+    "garrisonIds": {
+      "normal": ["garrison_x_hsr_himeko_departure_haste"],
+      "golden": ["garrison_x_hsr_himeko_departure_haste_elite"]
+    }
+  },
+  "forms": {
+    "normal": {
+      "stats": {
+        "maxHp": 1350,
+        "atk": 600,
+        "def": 110,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 1],
+        [-1, 2],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "elite": {
+      "stats": {
+        "maxHp": 1730,
+        "atk": 730,
+        "def": 125,
+        "aspd": 100,
+        "bat": 1.6,
+        "blockCnt": 1
+      },
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 1],
+        [-1, 2],
+        [1, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "skills": [
+    {
+      "skillId": "skx_hsr_himeko_departure_stride_the_stars",
+      "name": "我们，亦是逐星的巨人",
+      "desc": "变身为【拓星者】，攻击范围扩大，攻击改为以180°角挥砍范围内所有敌人，造成125%攻击力的物理伤害。持续期间受回复能量效果影响时，每点能量令技能持续时间延长0.25秒。",
+      "skillType": "AUTO",
+      "spType": "INCREASE_WITH_TIME",
+      "duration": 10,
+      "spCost": 60,
+      "initSp": 40,
+      "rangeGrid": [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [-1, 0],
+        [-1, 1],
+        [-1, 2],
+        [-2, 0],
+        [-2, 1],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [2, 0],
+        [2, 1]
+      ],
+      "bb": {
+        "atk_scale": 1.25,
+        "extend_per_sp": 0.25,
+        "bonus_scale": 1,
+        "sp_after_attack": 4,
+        "end_cooldown": 10
+      },
+      "default": true
+    }
+  ],
+  "traitBase": {
+    "desc": "射出一道激光，对敌方单体造成100%攻击力的物理伤害。天赋：星穹列车冲撞后，或范围内的其他角色释放技能后，强化下一次普通攻击，令之倍率增加100%，并在释放后回复4点能量。"
+  },
+  "kit": "generic"
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "manifest": 2,
+  "id": "hsr-himeko-departure",
+  "name": {
+    "zh": "星穹铁道 · 姬子•启行",
+    "en": "HSR · Himeko • Nova"
+  },
+  "version": "1.0.0",
+  "app": ">=0.4.0 <0.5.0",
+  "api": 3,
+  "class": "script",
+  "scope": ["room"],
+  "permissions": ["sim.code", "data.add", "assets.add"],
+  "requires": {
+    "currency-protocol": "^0.1.21"
+  },
+  "versions": ["act2autochess", "act2autochess@V2_1", "act1autochess", "act1autochess@V1_1", "act3autochess@V3_1"],
+  "data": ["data/trait.json"],
+  "operators": ["data/operator.json"],
+  "entry": {
+    "sim": "sim/index.js"
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "ja": "i18n/ja.json",
+    "ko": "i18n/ko.json",
+    "zh-TW": "i18n/zh-TW.json"
+  },
+  "description": {
+    "zh": "高台远程输出，队友释放技能或星穹列车冲撞后强化普攻，变身后横扫范围内所有敌人，并以能量延长变身。",
+    "en": "A ranged attacker whose next attack is strengthened by ally skills and the Astral Express, and who transforms to sweep every enemy in range, extended by Energy."
+  },
+  "assets": {
+    "chars": {
+      "char_x_hsr_himeko_departure_one": {
+        "avatar": "assets/art/himeko-departure/avatar.webp",
+        "portrait": "assets/art/himeko-departure/portrait.webp",
+        "illust": "assets/art/himeko-departure/illust.webp",
+        "spine": {
+          "front": {
+            "skel": "assets/spine/himeko-departure/himeko-departure.skel",
+            "atlas": "assets/spine/himeko-departure/himeko-departure.atlas",
+            "textures": ["assets/spine/himeko-departure/himeko-departure.png"]
+          }
+        }
+      }
+    },
+    "skills": {
+      "skx_hsr_himeko_departure_stride_the_stars": "assets/art/himeko-departure/skill.png"
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "lock": 1,
+  "id": "hsr-serval",
+  "version": "1.0.0",
+  "generator": "tools/plugin.mjs pack",
+  "files": {
+    "README.md": {
+      "sha256": "f01367dcb7f925cc14065f0e75e065a0db43a25fe7f0e4884b2f8f71fa6fbfac",
+      "bytes": 2906
+    },
+    "assets/art/serval/avatar.webp": {
+      "sha256": "5ad7e2e54138e3a1c907923e201694ca67b653807d5053c2403f4588b3ae5bcf",
+      "bytes": 19812
+    },
+    "assets/art/serval/illust.webp": {
+      "sha256": "2d7ada970a8339aa58e6758d3c3d482c355a3f095cf5eff9e24a5199118774d2",
+      "bytes": 180314
+    },
+    "assets/art/serval/portrait.webp": {
+      "sha256": "a7e74f82f7d2ae1f1ead22e7667c51b57b0f4c690dc35a942c02d63f2afe0fdd",
+      "bytes": 80132
+    },
+    "assets/art/serval/skill.png": {
+      "sha256": "b856fe3cc22411efa3bb31105da345793aee37f3bc8f67df447af576486926f7",
+      "bytes": 13537
+    },
+    "assets/spine/serval/serval.atlas": {
+      "sha256": "1a86f1db89b08652f39f935cb04a664311b3ce64267ae0194257b302696cee48",
+      "bytes": 100
+    },
+    "assets/spine/serval/serval.png": {
+      "sha256": "f5afe8353f193e3e27bd4577d49d564714e8debadc6944e9f45bc54984c38d8c",
+      "bytes": 616752
+    },
+    "assets/spine/serval/serval.skel": {
+      "sha256": "d2e0057b669cc5a45870ff4f1be72d4a25e56f823ad621060ef553e0cb052ff9",
+      "bytes": 10822
+    },
+    "data/operator.json": {
+      "sha256": "96fb7ea691fe3da8d5c09fc4ffeac5505e13a909a439db2941acf0280dd78ee3",
+      "bytes": 2630
+    },
+    "data/trait.json": {
+      "sha256": "67ca570d0594629b75443adae06bf59103f6afcd7780d8afd25a2462c4c45087",
+      "bytes": 1266
+    },
+    "i18n/en.json": {
+      "sha256": "5de8aea8a2b5875e45b109a17ad2cd25790c73eba322eddaa13c55e1609ed4f3",
+      "bytes": 4874
+    },
+    "i18n/ja.json": {
+      "sha256": "478bcfe95c0b524ffb270031dd5352b88b45ab2d64745a5c51826a86aef8e78f",
+      "bytes": 5954
+    },
+    "i18n/ko.json": {
+      "sha256": "95dece00ee64a8b1881ac6bd5b962c89520b39cb4c0cebb346b58119417699a6",
+      "bytes": 5764
+    },
+    "i18n/zh-TW.json": {
+      "sha256": "b7024b35499406b057f3235888eefc4035394f565d8c0fc738db9e2b87b66e36",
+      "bytes": 4799
+    },
+    "plugin.json": {
+      "sha256": "d19eced283bf5140c900162773531d9ba5089e31a85237ab2b9911a1fc349a3a",
+      "bytes": 1715
+    },
+    "sim/index.js": {
+      "sha256": "6af4763a5ae05c7ddf1d0886fc1aaa0cc8e98512601d3f3abe2a7c37911b1487",
+      "bytes": 2924
+    }
+  },
+  "spine": {
+    "assets/spine/serval/serval.skel": {
+      "sha256": "d2e0057b669cc5a45870ff4f1be72d4a25e56f823ad621060ef553e0cb052ff9",
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Start",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": null,
+        "stun": null,
+        "skills": {
+          "0": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 0,
+            "idle": null
+          },
+          "1": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 1,
+            "idle": null
+          },
+          "2": {
+            "begin": null,
+            "loop": "Skill",
+            "end": null,
+            "index": 2,
+            "idle": null
+          }
+        }
+      },
+      "animations": {
+        "Idle": 2,
+        "AimRange": 2,
+        "Start": 0.833,
+        "Attack": 1.333,
+        "Skill": 2.5,
+        "Die": 1
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.6
+        ],
+        "Skill": [
+          0.567
+        ]
+      },
+      "bounds": {
+        "x": -165,
+        "y": 0,
+        "width": 330,
+        "height": 307.219
+      }
+    }
+  }
+}
